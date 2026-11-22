@@ -22,6 +22,14 @@ enum NLENearbyPlaceNames {
     private(set) static var storedCandidates: [String: [StayPlaceCandidate]] = UserDefaults.standard.data(forKey: candidateKey)
         .flatMap { try? JSONDecoder().decode([String: [StayPlaceCandidate]].self, from: $0) } ?? [:]
 
+    /// 기억한 이름·후보를 모두 지운다. 시험이 다른 시험이나 시뮬레이터에서 쓰던 실제 주변 이름에 끌려가지 않게 한다.
+    static func removeStored(_ defaults: UserDefaults = .standard) {
+        cache.removeAll()
+        storedCandidates.removeAll()
+        defaults.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: candidateKey)
+    }
+
     private static func remember(_ candidates: [StayPlaceCandidate], for key: String) {
         if storedCandidates.count >= cacheLimit { storedCandidates.removeAll(keepingCapacity: true) }
         storedCandidates[key] = candidates

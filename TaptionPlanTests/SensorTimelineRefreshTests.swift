@@ -55,6 +55,12 @@ final class SensorTimelineRefreshTests: XCTestCase {
 
     private var directories: [URL] = []
 
+    override func setUp() {
+        super.setUp()
+        // 고정 결과는 「머무름」이다. 시뮬레이터에 남은 주변 장소 이름(stayPlaceNames)이 있으면 실제 주소로 바뀌어 버린다.
+        NLENearbyPlaceNames.removeStored()
+    }
+
     override func tearDown() {
         for directory in directories { try? FileManager.default.removeItem(at: directory) }
         directories = []
