@@ -120,6 +120,15 @@ export const KEY_CATALOG = [
   { name: "AWS_BEDROCK_MODEL_ID", kind: "ai", where: "server", provider: "AWS Bedrock", group: "AI 도우미(AWS Bedrock)", optional: true,
     feature: "AI 도우미 — 쓸 모델 ID(비밀 아님, 예: Haiku 추론 프로필 ID)", missing: "기본값 us.amazon.nova-lite-v1:0을 씁니다",
     usage: { kind: "none", reason: "사용량 개념 없음(설정값)", where: "AWS 콘솔 › Bedrock › 모델 액세스" }, expiryHint: "만료 없음(설정값)" },
+  { name: "AZURE_OPENAI_ENDPOINT", kind: "ai", where: "server", provider: "Microsoft Azure OpenAI", group: "AI 도우미(Azure 보조)", optional: true,
+    feature: "복희 AI /ai/command — Bedrock이 실패할 때 쓰는 보조 공급자의 주소(https://<이름>.openai.azure.com, AIG1122A01)", missing: "Azure 보조 없이 Bedrock만 씁니다",
+    usage: { kind: "none", reason: "사용량 개념 없음(설정값)", where: "Azure 포털 › Azure OpenAI › 리소스 › 키 및 엔드포인트" }, expiryHint: "만료 없음(설정값)" },
+  { name: "AZURE_OPENAI_API_KEY", kind: "ai", where: "server", provider: "Microsoft Azure OpenAI", group: "AI 도우미(Azure 보조)", optional: true,
+    feature: "복희 AI /ai/command — Azure 보조 호출 키", missing: "Azure 보조가 꺼집니다",
+    usage: { kind: "unavailable", reason: "서버가 호출 수·토큰 수를 내보내지 않음", where: "Azure 포털 › 비용 관리 › 비용 분석(서비스: Azure OpenAI)" }, expiryHint: "키는 만료가 없음 — 키1/키2를 번갈아 교체" },
+  { name: "AZURE_OPENAI_DEPLOYMENT", kind: "ai", where: "server", provider: "Microsoft Azure OpenAI", group: "AI 도우미(Azure 보조)", optional: true,
+    feature: "복희 AI /ai/command — Azure 배포 이름(비밀 아님, 경량 모델 권장)", missing: "Azure 보조가 꺼집니다",
+    usage: { kind: "none", reason: "사용량 개념 없음(설정값)", where: "Azure AI Foundry › 배포" }, expiryHint: "만료 없음(설정값)" },
 ];
 
 export const KIND_LABEL = { external: "서버 외부 API", ai: "서버 AI·검색", internal: "서버 내부 시크릿", app: "iOS 앱 키(서버 시크릿 아님)", custom: "직접 추가" };

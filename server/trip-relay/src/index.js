@@ -21,6 +21,7 @@ import { fxRoute } from "./fx.js";
 import { publicRoute as publicAssets } from "./public.js";
 import * as classifier from "./classifier.js";
 import * as aiCore from "./ai-core.js";
+import { commandRoute } from "./ai-gateway.js";
 import * as merchants from "./merchants.js";
 import { open, seal, sha256Hex, storageCryptoKey, vault } from "./crypto.js";
 import { bearer, json, limited, readBody, tooMany, writeAllowed } from "./http.js";
@@ -459,6 +460,10 @@ const ROUTES = {
   // AIG1122A01 Step 1: 복희 AI 쿼터·에이전트(설계서 3·10절). 앱(주인 키)만.
   "/ai/quota": {
     GET: ["master", (request, ctx) => aiCore.quotaRoute(request, ctx)],
+  },
+  // AIG1122A01 Step 2: 서버 AI 단일 관문. 위치는 장소 이름만(대표 결정 2026-11-22).
+  "/ai/command": {
+    POST: ["master", withBody(commandRoute)],
   },
   "/ai/agents": {
     GET: ["master", (request, ctx) => aiCore.agentsRoute(request, ctx)],

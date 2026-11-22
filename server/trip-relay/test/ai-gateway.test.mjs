@@ -1,0 +1,167 @@
+// AIG1122A01 Step 2: /ai/command — 문맥(장소 이름만)·쿼터 차감·중복 요청·Bedrock→Azure 폴백·장소 도구 순서·확신도 실행 단계·여행 가안. 키·장소·사람은 모두 가짜다.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { newId } from "../src/ai-core.js";
+import { COMMAND_LIMITS, readCommand, searchPlaces, shapeResult } from "../src/ai-gateway.js";
+import { handle } from "../src/index.js";
+import { FakeD1 } from "./fake-d1.mjs";
+import { makeEnv } from "./fakes.mjs";
+
+const ORIGIN = "https://relay.example.com";
+const BEDROCK = { AWS_ACCESS_KEY_ID: "TESTKEYID0000000", AWS_SECRET_ACCESS_KEY: "test-secret-not-a-real-key", AWS_REGION: "ap-northeast-2" };
+const AZURE = { AZURE_OPENAI_ENDPOINT: "https://fake-bokki.openai.azure.com", AZURE_OPENAI_API_KEY: "fake-azure-key", AZURE_OPENAI_DEPLOYMENT: "gpt-fake" };
+const randomKey = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+
+const bedrockTool = (name, input, id = "t1") => ({ output: { message: { role: "assistant", content: [{ toolUse: { toolUseId: id, name, input } }] } }, stopReason: "tool_use", usage: { inputTokens: 100, outputTokens: 30 } });
+const reply = (input) => bedrockTool("bokki_reply", { intent: "record", confidence: 0.95, ...input });
+
+/** 상류 가짜: 주소로 공급자를 가르고, 정한 답을 차례로 준다. */
+function upstream(script) {
+  const calls = [];
+  const queue = { bedrock: [...(script.bedrock ?? [])], azure: [...(script.azure ?? [])] };
+  const fetcher = async (url, init = {}) => {
+    const href = String(url);
+    const kind = href.includes("bedrock-runtime") ? "bedrock" : href.includes("openai.azure.com") ? "azure" : href.includes("algolia.net") ? "algolia"
+      : href.includes("apis.data.go.kr") ? "tour" : href.includes("dapi.kakao.com") ? "kakao" : "other";
+    calls.push({ kind, url: href, body: init.body ? JSON.parse(init.body) : null });
+    if (kind === "bedrock" || kind === "azure") {
+      const next = queue[kind].shift();
+      if (next === undefined || typeof next === "number") return new Response("{}", { status: next ?? 500 });
+      return new Response(JSON.stringify(next), { status: 200 });
+    }
+    const answer = script[kind];
+    if (answer === undefined) return new Response("{}", { status: 500 });
+    return new Response(JSON.stringify(answer), { status: 200 });
+  };
+  return { calls, fetcher };
+}
+
+async function owner(script = {}, env = BEDROCK) {
+  const up = upstream(script);
+  const made = makeEnv({ ...env, RELAY_DB: new FakeD1(), FETCH: up.fetcher, ...(script.env ?? {}) });
+  const key = randomKey();
+  assert.equal((await handle(new Request(`${ORIGIN}/register`, { method: "POST", headers: { authorization: `Bearer ${key}` } }), { ...made.env, POST_LIMIT: undefined })).status, 201);
+  return { env: made.env, clock: made.clock, key, up };
+}
+const command = (text, extra = {}) => ({ format: "bokki-ai-command", version: 1, reqId: newId("req"), text, ...extra });
+const ask = (o, body) => handle(new Request(`${ORIGIN}/ai/command`, { method: "POST", headers: { authorization: `Bearer ${o.key}`, "content-type": "application/json" }, body: JSON.stringify(body) }), o.env);
+
+test("readCommand: 정한 칸만 옮기고 좌표 칸·글 속 좌표·카드번호는 지운다", () => {
+  const parsed = readCommand(command("아까 거기 주차비 이천 원 넣어줘 37.4012, 126.7311", {
+    turns: [{ role: "assistant", text: "무엇을 도와드릴까요?" }, { role: "user", text: "카드 4111 1111 1111 1111" }],
+    context: {
+      today: "2026-11-22", timeZone: "+09:00", tz: "Asia/Seoul", language: "ko", placeName: "동아웰빙타운", latitude: 37.4, lng: 126.7, location: { lat: 1, lng: 2 },
+      recent: [{ start: "13:05", end: "13:20", kind: "move", mode: "automotive", placeName: "동아웰빙타운 주차장", lat: 37.4 }, { start: "bad", kind: "x" }],
+      schedule: [{ start: "2026-11-22T15:00:00+09:00", title: "치과" }], memos: [{ time: "12:00", text: "주차 편함" }],
+    },
+  }));
+  assert.equal(parsed.error, undefined);
+  assert.equal(parsed.text.includes("37.4012"), false);
+  assert.deepEqual(parsed.redacted, ["cardNumber", "coordinates"]);
+  assert.equal(parsed.tz, "Asia/Seoul");
+  assert.deepEqual(parsed.context.recent, [{ start: "13:05", kind: "move", end: "13:20", mode: "automotive", placeName: "동아웰빙타운 주차장" }]);
+  const flat = JSON.stringify(parsed);
+  for (const bad of ["latitude", "\"lat\"", "\"lng\"", "location", "126.7"]) assert.equal(flat.includes(bad), false, bad);
+  for (const [body, error] of [[{ ...command("x"), format: "x" }, "bad_format"], [{ ...command("x"), reqId: "req_short" }, "bad_req_id"], [command(" "), "bad_text"], [command("가".repeat(1001)), "text_too_long"]]) {
+    assert.equal(readCommand(body).error, error);
+  }
+});
+
+test("확신도 3단계: 확신이 높은 하나는 auto, 모호하거나 여러 개·가안은 confirm, 바꿀 것이 없으면 none", () => {
+  const memo = { action: "addMemo", text: "주차 편했고 화장실 깔끔함" };
+  assert.equal(shapeResult({ reply: "적어 둘게요", intent: "record", confidence: 0.92, commands: [memo] }).execution, "auto");
+  const low = shapeResult({ reply: "등록할까요?", intent: "record", confidence: 0.6, commands: [{ action: "addExpense", amount: 2000, title: "동아웰빙타운 주차장" }], confirmText: "동아웰빙타운 주차장 2,000원 등록할까요?" });
+  assert.deepEqual([low.execution, low.confirmText], ["confirm", "동아웰빙타운 주차장 2,000원 등록할까요?"]);
+  assert.equal(shapeResult({ reply: "x", intent: "record", confidence: 0.99, needsConfirm: true, commands: [memo] }).execution, "confirm");
+  assert.equal(shapeResult({ reply: "x", intent: "record", confidence: 0.99, commands: [memo, memo] }).execution, "confirm");
+  assert.equal(shapeResult({ reply: "지난주 토요일엔 카페에 갔어요", intent: "question", confidence: 0.9 }).execution, "none");
+  const bad = shapeResult({ reply: "x", intent: "nope", confidence: 7, commands: [{ action: "deleteMemo", id: "m1" }, { action: "addMemo" }] });
+  assert.deepEqual([bad.intent, bad.confidence, bad.commands.length, bad.dropped], ["other", 1, 0, 2], "고치기·지우기와 빈 명령은 버린다");
+});
+
+test("여행 가안: 1박 2일 항공 가안 블록이 is_draft로 돌아오고 항상 확인을 받는다", () => {
+  const trip = {
+    title: "도쿄 쇼핑 1박 2일", startDate: "2026-12-12", endDate: "2026-12-13", items: [
+      { id: "f1", type: "flight", title: "[가안] 김포 → 도쿄", start: "2026-12-12T06:30:00+09:00", place: { name: "김포공항", latitude: 37.5 } },
+      { id: "s1", type: "activity", title: "시부야 쇼핑", start: "2026-12-12T13:00:00+09:00" },
+      { id: "f2", type: "flight", title: "[가안] 도쿄 → 김포", start: "2026-12-13T19:00:00+09:00" },
+    ],
+  };
+  const out = shapeResult({ reply: "가안을 만들었어요", intent: "plan_trip", confidence: 0.9, trip });
+  assert.equal(out.execution, "confirm");
+  assert.equal(out.draft.is_draft, true);
+  assert.equal(out.draft.trip.format, "bokki-trip");
+  assert.equal(out.draft.trip.items.every((item) => item.is_draft === true), true);
+  assert.deepEqual(out.draft.trip.items.map((i) => i.title), ["[가안] 김포 → 도쿄", "시부야 쇼핑", "[가안] 도쿄 → 김포"]);
+  assert.equal(JSON.stringify(out).includes("latitude"), false);
+});
+
+test("장소 도구 순서: Algolia → TourAPI → 카카오, 좌표는 돌려주지 않고 카카오는 서버 하루 30건", async () => {
+  const algolia = { ALGOLIA_APP_ID: "TESTAPP123", ALGOLIA_SEARCH_KEY: "fake-search" };
+  const hit = { hits: [{ objectID: "c:1:a", nameKo: "라멘 가게", area: "신주쿠", category: "restaurant", lat: 35.6, lng: 139.7 }] };
+  const tour = { response: { body: { items: { item: [{ title: "경복궁", addr1: "서울 종로구", mapx: "126.97", mapy: "37.57" }] } } } };
+  const kakao = { documents: [{ place_name: "동아웰빙타운 주차장", road_address_name: "예시로 1", category_group_name: "주차장", x: "126.7", y: "37.4" }] };
+  let o = await owner({ algolia: hit, tour, kakao, env: { ...algolia, TOUR_API_KEY: "fake-tour", KAKAO_REST_API_KEY: "fake-kakao" } });
+  assert.deepEqual(await searchPlaces(o.env, { query: "라멘", area: "신주쿠" }), { source: "algolia", places: [{ name: "라멘 가게", address: "신주쿠", category: "restaurant" }] });
+  o = await owner({ algolia: { hits: [] }, tour, kakao, env: { ...algolia, TOUR_API_KEY: "fake-tour", KAKAO_REST_API_KEY: "fake-kakao" } });
+  assert.equal((await searchPlaces(o.env, { query: "경복궁" })).source, "tourapi");
+  o = await owner({ kakao, env: { KAKAO_REST_API_KEY: "fake-kakao" } });
+  const found = await searchPlaces(o.env, { query: "동아웰빙타운" });
+  assert.equal(found.source, "kakao");
+  assert.equal(JSON.stringify(found).match(/126\.7|37\.4|"x"|"y"/), null, "좌표 없음");
+  for (let i = 1; i < COMMAND_LIMITS.kakaoGlobalDaily; i++) await searchPlaces(o.env, { query: "동아웰빙타운" });
+  assert.equal((await searchPlaces(o.env, { query: "동아웰빙타운" })).source, null, "하루 30건 하드 캡");
+});
+
+test("/ai/command: 성공 응답만 쿼터 1회 차감, 같은 reqId는 409, 맥락은 장소 이름만 상류로 간다", async () => {
+  const o = await owner({ bedrock: [reply({ reply: "메모했어요", commands: [{ action: "addMemo", text: "주차 편했고 화장실 깔끔함" }] }), 500, 500] });
+  const body = command("방금 동아웰빙타운 주차 편했고 화장실 깔끔함 메모", { context: { tz: "Asia/Seoul", placeName: "동아웰빙타운", latitude: 37.4012 } });
+  const response = await ask(o, body);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual([result.source, result.execution, result.commands[0].action, result.quota.daily.used, result.provider], ["built_in_ai", "auto", "addMemo", 1, "bedrock"]);
+  assert.match(result.agtId, /^agt_/);
+  const sent = JSON.stringify(o.up.calls.find((c) => c.kind === "bedrock").body);
+  assert.equal(sent.includes("동아웰빙타운"), true);
+  assert.equal(sent.includes("37.4012"), false, "좌표는 AI로 가지 않는다");
+  assert.equal((await ask(o, body)).status, 409, "같은 reqId는 한 번만");
+  // 상류가 실패하면 차감하지 않고 on_device로 넘긴다.
+  const failed = await ask(o, command("오늘 일정 알려줘"));
+  assert.equal(failed.status, 502);
+  assert.equal((await failed.json()).fallback, "on_device");
+  const quota = await (await handle(new Request(`${ORIGIN}/ai/quota`, { headers: { authorization: `Bearer ${o.key}` } }), o.env)).json();
+  assert.equal(quota.daily.used, 1, "실패는 세지 않는다");
+});
+
+test("/ai/command: 쿼터가 다 차면 429 quota_exceeded + fallback on_device, 상류는 부르지 않는다", async () => {
+  const o = await owner({ bedrock: Array.from({ length: 16 }, () => reply({ reply: "네" })) });
+  for (let i = 0; i < 15; i++) assert.equal((await ask(o, command(`질문 ${i}`))).status, 200);
+  const before = o.up.calls.length;
+  const over = await ask(o, command("하나 더"));
+  assert.equal(over.status, 429);
+  assert.deepEqual([(await over.json()).error], ["quota_exceeded"]);
+  assert.equal(o.up.calls.length, before);
+});
+
+test("/ai/command: Bedrock이 실패하면 Azure로 넘어가고, 장소 도구 결과를 넣어 한 번 더 묻는다", async () => {
+  const azureSearch = { choices: [{ message: { content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "search_places", arguments: JSON.stringify({ query: "동아웰빙타운" }) } }] }, finish_reason: "tool_calls" }], usage: { prompt_tokens: 50, completion_tokens: 10 } };
+  const azureReply = { choices: [{ message: { content: null, tool_calls: [{ id: "c2", type: "function", function: { name: "bokki_reply", arguments: JSON.stringify({ reply: "등록할까요?", intent: "record", confidence: 0.7, needsConfirm: true, confirmText: "동아웰빙타운 주차장 2,000원 등록할까요?", commands: [{ action: "addExpense", amount: 2000, title: "동아웰빙타운 주차장", category: "transport" }] }) } }] }, finish_reason: "tool_calls" }], usage: { prompt_tokens: 80, completion_tokens: 30 } };
+  const o = await owner({ bedrock: [503, 503], azure: [azureSearch, azureReply], kakao: { documents: [{ place_name: "동아웰빙타운 주차장", road_address_name: "예시로 1" }] }, env: { KAKAO_REST_API_KEY: "fake-kakao" } }, { ...BEDROCK, ...AZURE });
+  const response = await ask(o, command("아까 거기 주차비 이천 원 넣어줘", { context: { placeName: "동아웰빙타운" } }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual([result.provider, result.execution, result.confirmText, result.commands[0].amount, result.placeSources], ["azure", "confirm", "동아웰빙타운 주차장 2,000원 등록할까요?", 2000, ["kakao"]]);
+  const second = o.up.calls.filter((c) => c.kind === "azure")[1].body;
+  const toolMessage = second.messages.find((m) => m.role === "tool");
+  assert.equal(JSON.parse(toolMessage.content).places[0].name, "동아웰빙타운 주차장");
+  assert.equal(second.tools.length, 2);
+});
+
+test("/ai/command: AI 키가 하나도 없으면 503 + on_device, 주인 키가 없으면 401", async () => {
+  const o = await owner({}, {});
+  const none = await ask(o, command("메모해 줘"));
+  assert.equal(none.status, 503);
+  assert.deepEqual(await none.json(), { error: "ai_unavailable", fallback: "on_device" });
+  const anon = await handle(new Request(`${ORIGIN}/ai/command`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(command("x")) }), o.env);
+  assert.equal(anon.status, 401);
+});

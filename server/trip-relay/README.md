@@ -180,6 +180,18 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 - **아직 아님**: 기존 `/tasks`·`/command`(Durable Object 큐)는 그대로이고 `ai_tasks`와는 Step 2 게이트웨이에서 잇는다. Pro 판정은 운영자 수동(`plan_source = manual`)뿐이고 App Store 구매 확인은 앱 구매 화면과 함께 붙인다. 그때까지 `byo_agent_requires_pro`는 꺼 둔다(지금 연결해 쓰는 사용자를 끊지 않게).
 - **배포**: `npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml` 뒤 `npx wrangler deploy --config wrangler.local.toml`(대표 확인 사안).
 
+## 복희 AI 2단 구조 — Step 2: 서버 AI 단일 관문 `/ai/command` (AIG1122A01)
+
+코드 `src/ai-gateway.js`(관문)·`src/ai-models.js`(Bedrock → Azure). 설계서 1·2·9·12절 B.
+
+- **요청**(주인 키): `{format:"bokki-ai-command", version:1, reqId:"req_…", text, turns?:[최근 3턴], context?:{today, timeZone, tz, language, region, placeName, recent:[{start,end,kind,mode,placeName,title}], schedule:[{start,end,title}], memos:[{time,text}], trip, categories}}`.
+- **위치는 장소 이름만**(대표 결정 2026-11-22): 좌표 칸은 어디에 있어도 옮기지 않고, 글 속 좌표·카드번호·주민번호는 지운다. 서버는 문맥을 저장하지 않는다(앱이 매번 보냄).
+- **흐름**: 쿼터 확인(넘으면 `429 quota_exceeded`+`fallback:"on_device"`) → `ai_tasks`에 `req_`로 한 번만(같은 reqId는 409) → Bedrock(실패 시 Azure) → 필요하면 `search_places` 도구(Algolia → TourAPI → 카카오, 카카오는 서버 전체 하루 30건, 좌표 미반환, 한 요청에 두 번까지) → `bokki_reply`.
+- **확신도 3단계**: 확신 0.85 이상이고 바꿀 것이 하나면 `execution:"auto"`, 모호·여러 개·`needsConfirm`·여행 가안이면 `"confirm"`+`confirmText`(앱이 [확인]/[수정] 칩), 바꿀 것이 없으면 `"none"`. 만들기만(add*) 되고 고치기·지우기는 이 길로 오지 않는다.
+- **여행 가안**: 다일 여행은 `draft:{is_draft:true, trip:{bokki-trip, is_draft:true, items[].is_draft:true}}`. 확정 안 된 항공은 `[가안] 김포 → 도쿄` 같은 블록.
+- **차감**: 성공한 응답만 1회. 상류 실패·키 없음은 차감 없이 `fallback:"on_device"`.
+- **비밀**: 기존 `AWS_*`, 선택 `AZURE_OPENAI_ENDPOINT`·`AZURE_OPENAI_API_KEY`·`AZURE_OPENAI_DEPLOYMENT`, 장소 도구 `ALGOLIA_APP_ID`·`ALGOLIA_SEARCH_KEY`·`TOUR_API_KEY`·`KAKAO_REST_API_KEY`(있는 것만 씀). 서버 전체 하루 상한 `AI_COMMAND_GLOBAL_DAILY`(기본 500).
+
 ## 등록·PIN·Durable Object·OAuth (SEC1110A02·AIR1110A03)
 
 - `POST /register`: 앱이 만든 키만 등록(서로 다른 글자 20개 미만은 422). 등록하지 않은 키는 모든 경로에서 401.
