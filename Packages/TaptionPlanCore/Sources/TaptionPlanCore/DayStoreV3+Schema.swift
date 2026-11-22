@@ -245,6 +245,9 @@ extension TaptionPlanV3Store {
             throw error(code: result, message: message)
         }
         defer { sqlite3_close(handle) }
+        // 다른 연결이 막 스키마를 만들거나 WAL로 바꾸는 중이면 쓰기 잠금이 잡혀 있다.
+        // 대기 시간이 없으면 이 점검 연결은 기다리지 않고 곧바로 "database is locked"로 실패한다(동시 첫 열기).
+        try sqliteExecute(handle, "PRAGMA busy_timeout=5000;")
 
         let hasSchemaTable = try sqliteTableExists(handle, "schema_meta")
         if hasSchemaTable {
