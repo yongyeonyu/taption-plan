@@ -87,9 +87,12 @@ export async function converse(config, request, { fetcher = fetch, now = Date.no
   }
   if (!response.ok) {
     try { await response.body?.cancel(); } catch { /* 본문은 읽지 않는다 */ }
-    if (response.status === 429) return { ok: false, status: 429, error: "upstream_throttled" };
-    if (response.status === 403 || response.status === 401) return { ok: false, status: 502, error: "upstream_denied" };
-    return { ok: false, status: 502, error: "upstream", upstreamStatus: response.status };
+    // 오류 종류 이름(예: AccessDeniedException, ValidationException)만 남긴다. 본문은 읽지 않는다.
+    const upstreamType = (response.headers?.get?.("x-amzn-errortype") ?? "").split(":")[0].replace(/[^A-Za-z]/g, "").slice(0, 60);
+    const kind = upstreamType ? { upstreamType } : {};
+    if (response.status === 429) return { ok: false, status: 429, error: "upstream_throttled", ...kind };
+    if (response.status === 403 || response.status === 401) return { ok: false, status: 502, error: "upstream_denied", upstreamStatus: response.status, ...kind };
+    return { ok: false, status: 502, error: "upstream", upstreamStatus: response.status, ...kind };
   }
   try {
     return { ok: true, output: await response.json() };

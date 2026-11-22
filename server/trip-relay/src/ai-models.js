@@ -45,13 +45,21 @@ function toBedrockMessages(messages) {
   return out;
 }
 
+/** Amazon Nova는 도구 호출에 탐욕 디코딩(temperature 0·topK 1)을 권한다. 아니면 424 ModelErrorException(잘못된 도구 호출 형식)이 잦다. */
+export const isNovaModel = (modelId) => /(^|[.:/])amazon\.nova-/.test(modelId);
+
 async function callBedrock(config, { system, messages, tools, maxTokens, temperature }, options) {
-  const result = await converse(config, {
+  const nova = isNovaModel(config.modelId);
+  const body = {
     system: [{ text: system }],
     messages: toBedrockMessages(messages),
-    inferenceConfig: { maxTokens, temperature },
+    inferenceConfig: { maxTokens, temperature: nova ? 0 : temperature },
     toolConfig: { tools: tools.map((t) => ({ toolSpec: { name: t.name, description: t.description, inputSchema: { json: t.schema } } })), toolChoice: { any: {} } },
-  }, options);
+    ...(nova ? { additionalModelRequestFields: { inferenceConfig: { topK: 1 } } } : {}),
+  };
+  let result = await converse(config, body, options);
+  // 424(모델이 낸 답 형식 오류)는 일시적이라 한 번만 다시 부른다. 다른 실패는 다음 공급자로 넘긴다.
+  if (!result.ok && result.upstreamStatus === 424) result = await converse(config, body, options);
   if (!result.ok) return result;
   const content = Array.isArray(result.output?.output?.message?.content) ? result.output.output.message.content : [];
   const toolCalls = content.filter((b) => b?.toolUse && typeof b.toolUse.input === "object" && b.toolUse.input !== null)

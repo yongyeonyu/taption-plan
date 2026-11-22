@@ -277,6 +277,8 @@ export async function commandRoute(ctx, body) {
   for (let round = 0; round <= COMMAND_LIMITS.toolRounds; round++) {
     const result = await callModel(list, { system: commandPrompt(parsed.context), messages, tools: round < COMMAND_LIMITS.toolRounds ? TOOLS : TOOLS.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now });
     if (!result.ok) {
+      // 진단용 한 줄(실시간 tail에서만 보임): 오류 이름·상류 상태만. 키·대화·상류 본문은 남기지 않는다.
+      console.warn(JSON.stringify({ ai: "command_failed", round, error: result.error, upstreamStatus: result.upstreamStatus, upstreamType: result.upstreamType }));
       await close("failed");
       return result.status === 429 ? tooMany(result.error, 30, { fallback: "on_device" }) : fail(result.status, result.error);
     }
@@ -286,7 +288,10 @@ export async function commandRoute(ctx, body) {
     final = result.toolCalls.find((c) => c.name === "bokki_reply") ?? null;
     if (final) break;
     const searches = result.toolCalls.filter((c) => c.name === "search_places").slice(0, 2);
-    if (!searches.length) break;
+    if (!searches.length) {
+      console.warn(JSON.stringify({ ai: "command_no_reply", round, provider, stopReason: result.stopReason, tools: result.toolCalls.map((c) => c.name).slice(0, 4), textChars: result.text.length }));
+      break;
+    }
     const results = [];
     for (const call of searches) {
       const found = await searchPlaces(ctx.env, call.input);

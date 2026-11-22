@@ -26,7 +26,7 @@ function upstream(script) {
     calls.push({ kind, url: href, body: init.body ? JSON.parse(init.body) : null });
     if (kind === "bedrock" || kind === "azure") {
       const next = queue[kind].shift();
-      if (next === undefined || typeof next === "number") return new Response("{}", { status: next ?? 500 });
+      if (next === undefined || typeof next === "number") return new Response("{}", { status: next ?? 500, headers: next === 424 ? { "x-amzn-errortype": "ModelErrorException:http://internal.amazon.com/" } : {} });
       return new Response(JSON.stringify(next), { status: 200 });
     }
     const answer = script[kind];
@@ -172,4 +172,22 @@ test("/ai/command: AI 키가 하나도 없으면 503 + on_device, 주인 키가 
   assert.deepEqual(await none.json(), { error: "ai_unavailable", fallback: "on_device" });
   const anon = await handle(new Request(`${ORIGIN}/ai/command`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(command("x")) }), o.env);
   assert.equal(anon.status, 401);
+});
+
+test("Nova: 도구 호출은 탐욕 디코딩으로 부르고, 424 ModelErrorException은 한 번 다시 부른다", async () => {
+  const o = await owner({ bedrock: [424, reply({ reply: "회의를 넣을게요", commands: [{ action: "addMemo", text: "11시 회의" }] })] });
+  const response = await ask(o, command("오늘 11시 회의"));
+  assert.equal(response.status, 200);
+  const sent = o.up.calls.filter((c) => c.kind === "bedrock");
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].body.inferenceConfig.temperature, 0);
+  assert.deepEqual(sent[0].body.additionalModelRequestFields, { inferenceConfig: { topK: 1 } });
+});
+
+test("Nova: 424가 두 번이면 502 upstream, 세 번째는 부르지 않는다", async () => {
+  const o = await owner({ bedrock: [424, 424, reply({ reply: "x" })] });
+  const response = await ask(o, command("오늘 11시 회의"));
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).error, "upstream");
+  assert.equal(o.up.calls.filter((c) => c.kind === "bedrock").length, 2);
 });

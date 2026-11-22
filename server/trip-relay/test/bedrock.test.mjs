@@ -71,8 +71,9 @@ test("the signature changes with the body and the session token is signed", asyn
 
 test("converse hides the upstream body and maps failures", async () => {
   const config = { accessKeyId: FAKE.AWS_ACCESS_KEY_ID, secretAccessKey: FAKE.AWS_SECRET_ACCESS_KEY, region: "us-east-1", modelId: "m" };
-  const denied = await converse(config, { messages: [] }, { fetcher: async () => new Response(`{"message":"key ${FAKE.AWS_ACCESS_KEY_ID} is not authorized"}`, { status: 403 }) });
-  assert.deepEqual(denied, { ok: false, status: 502, error: "upstream_denied" });
+  const denied = await converse(config, { messages: [] }, { fetcher: async () => new Response(`{"message":"key ${FAKE.AWS_ACCESS_KEY_ID} is not authorized"}`, { status: 403, headers: { "x-amzn-errortype": "AccessDeniedException:http://internal.amazon.com/coral/com.amazon.bedrock/" } }) });
+  assert.deepEqual(denied, { ok: false, status: 502, error: "upstream_denied", upstreamStatus: 403, upstreamType: "AccessDeniedException" });
+  assert.equal(JSON.stringify(denied).includes(FAKE.AWS_ACCESS_KEY_ID), false, "상류 본문은 돌려주지 않는다");
   assert.deepEqual(await converse(config, { messages: [] }, { fetcher: async () => new Response("{}", { status: 429 }) }), { ok: false, status: 429, error: "upstream_throttled" });
   assert.deepEqual(await converse(config, { messages: [] }, { fetcher: async () => { throw new Error("dns"); } }), { ok: false, status: 502, error: "upstream_failed" });
 });
