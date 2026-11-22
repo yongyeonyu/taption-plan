@@ -34,10 +34,13 @@ enum MapHomeRangeSampleLoader {
             } else {
                 let daySpan = TimeSpan(start: dayStart, end: min(next, span.end))
                 let loaded = await model.routeReadingsForRange(in: daySpan)
+                // nil이면 헬스킷을 못 읽었다(꺼짐·실패). 걷기를 뺀 이 결과는 이번 영상에만 쓰고 캐시에 두지 않는다.
                 let walkingSpans = await model.healthWalkingSpansForRange(in: daySpan)
-                daySamples = MapHomeRangeTripPlan.applying(travel, to: await thinnedSamples(from: loaded.readings, healthWalkingSpans: walkingSpans))
+                // 캐시에는 앱 구간 값을 입히기 전의 표본을 둔다. 구간을 지우거나 줄여도 원래 판정으로 돌아갈 수 있어야 한다.
+                let raw = await thinnedSamples(from: loaded.readings, healthWalkingSpans: walkingSpans ?? [])
+                daySamples = MapHomeRangeTripPlan.applying(travel, to: raw)
                 if Task.isCancelled { return nil }
-                await storeSamples(daySamples, dayStart: dayStart, calendar: calendar)
+                if walkingSpans != nil { await storeSamples(raw, dayStart: dayStart, calendar: calendar) }
             }
             if Task.isCancelled { return nil }
             samples += daySamples

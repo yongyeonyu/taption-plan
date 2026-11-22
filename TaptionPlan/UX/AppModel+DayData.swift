@@ -122,10 +122,11 @@ extension AppModel {
         return (archived.readings + photoBackfillReadings(in: span, existingReadings: archived.readings), archived.isComplete)
     }
 
-    /// 구간 영상의 걷기 판정용: 헬스킷이 걷기로 인식한 구간. 헬스킷이 꺼져 있으면 비어 있다.
-    func healthWalkingSpansForRange(in span: TimeSpan) async -> [TimeSpan] {
+    /// 구간 영상의 걷기 판정용: 헬스킷이 걷기로 인식한 구간.
+    /// 헬스킷이 꺼져 있거나 읽지 못하면(잠금 중 등) nil — 「걷기 없음」과 구분해 캐시에 굳히지 않게 한다.
+    func healthWalkingSpansForRange(in span: TimeSpan) async -> [TimeSpan]? {
         guard settings.healthEnabled,
-              let evidence = try? await healthService.movementEvidence(in: span) else { return [] }
+              let evidence = try? await healthService.movementEvidence(in: span) else { return nil }
         return MapHomeRangeTripPlan.healthWalkingSpans(from: evidence)
     }
 

@@ -9,11 +9,11 @@ const SECRET = "learning-key-for-tests-only-0123456789abcdef";
 const config = { host: "relay.test" };
 const store = { keys: { CLASSIFIER_ADMIN_TOKEN: { value: "admin" }, AI_LEARNING_KEY: { value: SECRET } } };
 
-async function seal(secret, id, value) {
+async function seal(secret, id, value, aad = `ai-learning|${id}`) {
   const material = await webcrypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
   const key = await webcrypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("bokki-ai-learning-v1"), info: enc.encode("ai-learning") }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
   const iv = webcrypto.getRandomValues(new Uint8Array(12));
-  const ct = await webcrypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(`ai-learning|${id}`) }, key, enc.encode(JSON.stringify(value)));
+  const ct = await webcrypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, key, enc.encode(JSON.stringify(value)));
   return { iv: Buffer.from(iv).toString("base64"), ct: Buffer.from(ct).toString("base64") };
 }
 const expense = (title, category) => ({ intent: "record", execution: "auto", actions: [{ action: "addExpense", title, category }] });
@@ -40,7 +40,10 @@ test("야간 학습: 봉인을 풀어 가게별로 세고, 후보만 올린다(�
     events.push({ id, created_at: 100 + i, sealed: await seal(SECRET, id, expense(title, category)) });
   }
   events.push({ id: "req_bad", created_at: 200, sealed: await seal("other-key-for-tests-only-0123456789abcdef", "req_bad", expense("x", "food")) });
-  const feedback = [{ seq: 1, created_at: 150, ai_output: { title: "가짜관리단" }, user_corrected_output: { title: "가짜관리단", category: "living" } }];
+  // 서버처럼 칸마다 봉인한 오답 노트(AAD: ai-feedback|user_hash|created_at|칸).
+  const sealNote = (field, value) => seal(SECRET, null, value, `ai-feedback|uh_test|150|${field}`);
+  const feedback = [{ seq: 1, user_hash: "uh_test", created_at: 150, ai_output: await sealNote("ai_output", { title: "가짜관리단" }),
+    user_corrected_output: await sealNote("user_corrected_output", { title: "가짜관리단", category: "living" }) }];
   let asked = null;
   const runner = async (input) => { asked = JSON.parse(input); return '```json\n{"rules":[{"pattern":"가짜웰빙타운","title":"가짜웰빙타운 주차장","category":"transport","confidence":0.9},{"pattern":"카드 1234","title":"x","category":"food"}]}\n```'; };
 

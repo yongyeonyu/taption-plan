@@ -47,6 +47,23 @@ export async function openEvent(key, event) {
   } catch { return null; }
 }
 
+/** 오답 노트 한 줄을 푼다. 서버는 칸마다 따로 봉인한다(AAD: ai-feedback|user_hash|created_at|칸). 봉인 전 옛 줄은 그대로, 못 풀면 null. */
+export async function openNote(key, note) {
+  const sealed = (value) => typeof value?.iv === "string" && typeof value?.ct === "string";
+  if (!sealed(note?.ai_output) && !sealed(note?.user_corrected_output)) return note;
+  const open = async (field) => {
+    if (!sealed(note[field])) return note[field] ?? null;
+    try {
+      const plain = await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(note[field].iv, "base64"),
+        additionalData: enc.encode(`ai-feedback|${note.user_hash}|${note.created_at}|${field}`) }, key, Buffer.from(note[field].ct, "base64"));
+      return JSON.parse(new TextDecoder().decode(plain));
+    } catch { return undefined; }
+  };
+  const aiOutput = await open("ai_output"), corrected = await open("user_corrected_output");
+  if (aiOutput === undefined || corrected === undefined) return null;
+  return { ...note, ai_output: aiOutput, user_corrected_output: corrected };
+}
+
 /** 가게 이름별로 분류 표를 센다. 오답 노트의 고친 분류는 3배로 친다(사람이 고친 것). */
 export function aggregate(patterns, feedback) {
   const byTitle = new Map();
@@ -117,7 +134,12 @@ export async function runNightly({ config, store, since = 0, dryRun = false, fet
       const pattern = await openEvent(key, event);
       if (pattern) patterns.push(pattern); else unreadable++;
     }
-    for (const note of notes) if (!seenNotes.has(note.seq)) { seenNotes.add(note.seq); feedback.push(note); }
+    for (const note of notes) {
+      if (seenNotes.has(note.seq)) continue;
+      seenNotes.add(note.seq);
+      const opened = await openNote(key, note);
+      if (opened) feedback.push(opened); else unreadable++;
+    }
     // 두 목록은 따로 잘린다. 꽉 찬 목록이 있으면 그 마지막 때까지만 나아가야 사이 기록을 건너뛰지 않는다(겹친 것은 위에서 거른다).
     const lastOf = (rows) => Math.max(cursor, ...rows.map((r) => r.created_at));
     const full = [events, notes].filter((rows) => rows.length >= NIGHTLY_LIMITS.perPage);

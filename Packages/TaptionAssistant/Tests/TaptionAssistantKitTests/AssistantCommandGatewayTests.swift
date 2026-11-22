@@ -64,6 +64,9 @@ struct AssistantCommandGatewayTests {
         #expect(quota == .failure(.quotaExceeded(resetAt: "x")))
         #expect(AssistantCommandGateway.decode(status: 429, data: Data(#"{"error":"upstream_throttled","retryAfter":30}"#.utf8)) == .failure(.limited(retryAfter: 30)))
         #expect(AssistantCommandGateway.decode(status: 409, data: Data()) == .failure(.duplicate))
+        #expect(AssistantCommandGateway.decode(status: 409, data: Data(#"{"error":"duplicate_request","status":"done"}"#.utf8)) == .failure(.duplicate))
+        // 아직 처리 중인 같은 reqId는 버리지 않고 잠시 뒤 다시 보낸다(오프라인 큐).
+        #expect(AssistantCommandGateway.decode(status: 409, data: Data(#"{"error":"duplicate_request","status":"in_progress"}"#.utf8)) == .failure(.limited(retryAfter: 60)))
         #expect(AssistantCommandGateway.decode(status: 503, data: Data()) == .failure(.unavailable))
         #expect(AssistantCommandGateway.decode(status: 200, data: Data(#"{"reply":"x"}"#.utf8)) == .failure(.server))
         #expect(AssistantCommandGateway.Failure.unavailable.fallsBackOnDevice)
@@ -145,6 +148,9 @@ struct AssistantLearningFeedTests {
         #expect(AssistantLearningFeed.correction(from: [a], to: [a]) == nil)
         #expect(AssistantLearningFeed.correction(from: [a, E(title: "가짜카페", category: "cafe")], to: [E(title: "가짜카페", category: "food")])?.ai.title == "가짜카페")
         #expect(AssistantLearningFeed.correction(from: [a, a], to: [E(title: "다른", category: "food")]) == nil)
+        // 가게를 바꾼 수정은 분류 오답이 아니다. 이름을 조금 다듬은 것은 같은 가게로 본다.
+        #expect(AssistantLearningFeed.correction(from: [E(title: "가짜카페", category: "cafe")], to: [E(title: "가짜편의점", category: "living")]) == nil)
+        #expect(AssistantLearningFeed.correction(from: [E(title: "가짜카페", category: "cafe")], to: [E(title: "가짜카페 강남점", category: "food")])?.corrected.category == "food")
     }
 
     @Test func feedbackNeedsLearningConsentAndCarriesNameAndCategoryOnly() throws {

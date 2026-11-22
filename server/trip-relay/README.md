@@ -186,7 +186,7 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 
 - **요청**(주인 키): `{format:"bokki-ai-command", version:1, reqId:"req_…", text, turns?:[최근 3턴], context?:{today, timeZone, tz, language, region, placeName, recent:[{start,end,kind,mode,placeName,title}], schedule:[{start,end,title}], memos:[{time,text}], trip, categories}}`.
 - **위치는 장소 이름만**(대표 결정 2026-11-22): 좌표 칸은 어디에 있어도 옮기지 않고, 글 속 좌표·카드번호·주민번호는 지운다. 서버는 문맥을 저장하지 않는다(앱이 매번 보냄).
-- **흐름**: 쿼터 확인(넘으면 `429 quota_exceeded`+`fallback:"on_device"`) → `ai_tasks`에 `req_`로 한 번만(같은 reqId는 409) → Bedrock(실패 시 Azure) → 필요하면 `search_places` 도구(Algolia → TourAPI → 카카오, 카카오는 서버 전체 하루 30건, 좌표 미반환, 한 요청에 두 번까지) → `bokki_reply`.
+- **흐름**: 쿼터 확인(넘으면 `429 quota_exceeded`+`fallback:"on_device"`) → `ai_tasks`에 `req_`로 한 번만(끝난 reqId는 409 `status:"done"`, 실패한 내 reqId는 다시 열어 처리, 처리 중이면 409 `status:"in_progress"` — 앱 오프라인 큐가 같은 reqId로 다시 보낸다) → Bedrock(실패 시 Azure) → 필요하면 `search_places` 도구(Algolia → TourAPI → 카카오, 카카오는 서버 전체 하루 30건, 좌표 미반환, 한 요청에 두 번까지) → `bokki_reply`.
 - **확신도 3단계**: 확신 0.85 이상이고 바꿀 것이 하나면 `execution:"auto"`, 모호·여러 개·`needsConfirm`·여행 가안이면 `"confirm"`+`confirmText`(앱이 [확인]/[수정] 칩), 바꿀 것이 없으면 `"none"`. 만들기만(add*) 되고 고치기·지우기는 이 길로 오지 않는다.
 - **여행 가안**: 다일 여행은 `draft:{is_draft:true, trip:{bokki-trip, is_draft:true, items[].is_draft:true}}`. 확정 안 된 항공은 `[가안] 김포 → 도쿄` 같은 블록.
 - **차감**: 성공한 응답만 1회. 상류 실패·키 없음은 차감 없이 `fallback:"on_device"`.
@@ -197,7 +197,7 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 코드 `src/ai-learning.js`. 설계서 4·10절 C.
 
 - **학습 기록**: `/ai/command` 요청에 `consent.learning:true`가 있을 때만, 그리고 비밀 `AI_LEARNING_KEY`(32자 이상)가 있을 때만 `ai_learning_events`에 남긴다. 남기는 것은 말의 모양(숫자는 `#`), 의도·확신도·실행 단계, 지출이면 가게 이름(숫자 가림)·분류뿐이고 일정 제목·메모 글·금액·사용자 번호는 남기지 않는다(`user_hash`는 HMAC). 내용은 HKDF→AES-GCM으로 봉인하고 AAD에 요청 번호를 묶는다. 키가 없으면 아무것도 남기지 않고 답은 그대로 준다.
-- **오답 노트**: `POST /ai/feedback`(주인 키, `consent.learning` 없으면 403) — `{taskType, aiOutput, corrected}`에서 가게 이름(숫자 가림)·분류만 `ai_feedback_logs`에.
+- **오답 노트**: `POST /ai/feedback`(주인 키, `consent.learning` 없으면 403) — `{taskType, aiOutput, corrected}`에서 가게 이름(숫자 가림)·분류만 `ai_feedback_logs`에 칸마다 AES-GCM 봉인(AAD `ai-feedback|user_hash|created_at|칸`)해 둔다. `AI_LEARNING_KEY`가 없으면 202로 받기만 하고 남기지 않는다(평문 저장 없음).
 - **가맹점 규칙**: 운영자 토큰 `GET/POST /ai/admin/rules`(POST는 후보로만 넣고 이미 승인된 규칙은 덮어쓰지 않음), `POST /ai/admin/rules/status {pattern, status: candidate|active|retired}`. 앱 1단은 `GET /ai/rules`(주인 키)로 **승인된** 규칙만 받는다.
 - **내보내기·통계**: `GET /ai/admin/learning?since=&limit=`(봉인된 채로), `GET /ai/admin/stats`(7일 처리량·학습 기록·오답 노트·규칙 수).
 - **적극도 레버**: `ai_config.auto_confidence`(기본 0.85, 0.5~0.99) — 이 확신도 이상이면 `execution:"auto"`.

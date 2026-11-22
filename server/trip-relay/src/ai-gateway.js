@@ -6,7 +6,7 @@
 //   4) 확신도 3단계: 확신이 높고 하나만 바꾸면 auto, 모호하거나 여러 개·여행 가안이면 confirm(앱이 [확인]/[수정] 칩)
 //   5) 성공한 응답만 쿼터에서 1회 차감. 실패는 차감하지 않는다. 같은 reqId는 한 번만 처리한다(ai_tasks).
 // 반영은 하지 않는다. 앱이 결과를 보고(또는 auto면 바로) 스스로 반영한다.
-import { BUILT_IN_AGENT, chargeQuota, claimTask, createTask, ensureUser, finishTask, isId, quotaExceeded, quotaView, readConfig, validTimeZone } from "./ai-core.js";
+import { BUILT_IN_AGENT, chargeQuota, claimTask, createTask, ensureUser, finishTask, isId, quotaExceeded, quotaView, readConfig, reopenTask, validTimeZone } from "./ai-core.js";
 import { callModel, providers } from "./ai-models.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
 import { searchConfig, INDEX_NAME } from "./algolia.js";
@@ -253,9 +253,17 @@ export async function commandRoute(ctx, body) {
 
   const task = await createTask(db, { userId: user.user_id, taskType: "command", reqId: parsed.reqId, hasExternal: false, config, now });
   if (task.error) return json({ error: task.error }, 400);
-  if (!task.created) return json({ error: "duplicate_request", reqId: parsed.reqId, status: task.status }, 409);
+  if (!task.created) {
+    // 같은 reqId 재시도(앱의 오프라인 큐): 끝나지 못한 내 작업은 다시 맡는다. 실패한 것은 다시 열고,
+    // 대기 중이거나 선점이 만료된 것은 아래 claimTask가 맡는다. 이미 끝난 것과 남의 작업만 409.
+    const row = await db.prepare("SELECT user_id, status FROM ai_tasks WHERE req_id = ?").bind(parsed.reqId).first();
+    if (!row || row.user_id !== user.user_id || row.status === "done") {
+      return json({ error: "duplicate_request", reqId: parsed.reqId, status: row?.user_id === user.user_id ? row.status : null }, 409);
+    }
+    if (row.status === "failed") await reopenTask(db, { reqId: parsed.reqId, userId: user.user_id, now });
+  }
   const claim = await claimTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, source: "built_in_ai", now, leaseMs: config.claim_lease_minutes * 60_000 });
-  if (!claim.claimed) return json({ error: "duplicate_request", reqId: parsed.reqId }, 409);
+  if (!claim.claimed) return json({ error: "duplicate_request", reqId: parsed.reqId, status: claim.error === "already_finished" ? "done" : "in_progress" }, 409);
   const close = (status) => finishTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, version: claim.version, status, now });
 
   const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : COMMAND_LIMITS.globalCallsPerDay, now });

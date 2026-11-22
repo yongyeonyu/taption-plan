@@ -316,6 +316,9 @@ struct MapHomeAIMiniChat: View {
         input = ""
         pending = nil
         fallbackText = nil
+        // [수정] 바로 다음에 보낸 이 말에만 고치기 전 답을 잇는다. 실패하거나 다른 길로 가도 다음 말에 남지 않는다.
+        let correcting = correctingFrom
+        correctingFrom = nil
         // 「메모: …」는 모델 없이 바로 메모로 남긴다.
         if case .quickMemo(let body) = AssistantConverseRouter.intent(text, isFirstTurn: true) {
             saveMemo(body)
@@ -338,7 +341,7 @@ struct MapHomeAIMiniChat: View {
             context.learningConsent = consent.learning
             let reqID = AssistantCommandGateway.newRequestID()
             switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: Array(turns), context: context, env: .live) {
-            case .success(let result): await handle(result, original: text)
+            case .success(let result): await handle(result, original: text, correcting: correcting)
             case .failure(.network):
                 // 연결이 없으면 기기에 모아 두고 다음에 미니 채팅을 열 때 1단부터 이어서 처리한다.
                 offlineQueue.add(text, reqID: reqID)
@@ -386,7 +389,12 @@ struct MapHomeAIMiniChat: View {
                     handled += 1
                     lines.append(Line(role: .user, text: item.text))
                     await handle(reply, original: item.text)
-                case .failure(.duplicate), .failure(.rejected):
+                case .failure(.duplicate):
+                    // 서버가 이미 끝낸 말이다(결과는 다시 받을 수 없다). 조용히 버리지 않고 알린다.
+                    queue.remove(item.reqID)
+                    lines.append(Line(role: .user, text: item.text))
+                    say(message(for: .duplicate))
+                case .failure(.rejected):
                     queue.remove(item.reqID)
                 case .failure:
                     break
@@ -400,11 +408,10 @@ struct MapHomeAIMiniChat: View {
         }
     }
 
-    private func handle(_ result: AssistantCommandGateway.Result, original: String) async {
+    private func handle(_ result: AssistantCommandGateway.Result, original: String, correcting: [AssistantLearningFeed.Expense]? = nil) async {
         var batch = AssistantCommandParser.parse(result.commandsJSON) ?? AssistantCommandBatch(commands: [], invalidIDs: [])
         batch = AssistantCommandBatch(commands: batch.commands.map { var command = $0; command.source = "ai_command"; return command }, invalidIDs: [])
-        if let before = correctingFrom {
-            correctingFrom = nil
+        if let before = correcting {
             if let pair = AssistantLearningFeed.correction(from: before, to: AssistantLearningFeed.expenses(batch)) {
                 let learning = AssistantAIConsent.current().learning
                 Task { await AssistantLearningFeed.sendFeedback(ai: pair.ai, corrected: pair.corrected, learning: learning, env: .live) }

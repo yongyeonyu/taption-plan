@@ -32,13 +32,27 @@ public enum AssistantLearningFeed {
         }
     }
 
-    /// 처음 답과 고친 답에서 분류가 바뀐 지출 한 쌍(가게 이름이 같거나, 지출이 하나씩뿐일 때만).
+    /// 처음 답과 고친 답에서 분류가 바뀐 지출 한 쌍. 같은 가게일 때만 짝짓는다:
+    /// 지출이 하나씩뿐이면 이름이 같거나 한쪽이 다른 쪽을 품을 때(「스벅」→「스벅 강남점」), 여럿이면 이름이 같을 때.
+    /// 가게를 아예 바꾼 수정(「스타벅스」→「편의점」)은 분류 오답이 아니라 다른 지출이라 보내지 않는다.
     public static func correction(from before: [Expense], to after: [Expense]) -> (ai: Expense, corrected: Expense)? {
         let pairs: [(Expense, Expense)]
-        if before.count == 1, after.count == 1 { pairs = [(before[0], after[0])] } else {
-            pairs = after.compactMap { fixed in before.first { $0.title == fixed.title }.map { ($0, fixed) } }
+        if before.count == 1, after.count == 1 {
+            pairs = sameShop(before[0].title, after[0].title) ? [(before[0], after[0])] : []
+        } else {
+            pairs = after.compactMap { fixed in before.first { key($0.title) == key(fixed.title) }.map { ($0, fixed) } }
         }
         return pairs.first { $0.0.category != $0.1.category }
+    }
+
+    private static func key(_ title: String) -> String {
+        title.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).filter { !$0.isWhitespace }
+    }
+
+    private static func sameShop(_ a: String, _ b: String) -> Bool {
+        let x = key(a), y = key(b)
+        guard !x.isEmpty, !y.isEmpty else { return false }
+        return x == y || (min(x.count, y.count) >= 2 && (x.contains(y) || y.contains(x)))
     }
 
     /// 오답 노트 본문. 학습 동의가 없으면 만들지 않는다.

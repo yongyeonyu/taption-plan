@@ -250,7 +250,10 @@ public enum AssistantCommandGateway {
         case 429:
             if object?["error"] as? String == "quota_exceeded" { return .failure(.quotaExceeded(resetAt: object?["resetAt"] as? String)) }
             return .failure(.limited(retryAfter: (object?["retryAfter"] as? NSNumber)?.doubleValue ?? 60))
-        case 409: return .failure(.duplicate)
+        case 409:
+            // 이미 끝난 요청만 중복이다. 아직 처리 중이면(선점 만료 전) 잠시 뒤 같은 reqId로 다시 보낼 수 있게 한도로 돌려준다.
+            if object?["status"] as? String == "in_progress" { return .failure(.limited(retryAfter: 60)) }
+            return .failure(.duplicate)
         case 503: return .failure(.unavailable)
         case 400, 413: return .failure(.rejected)
         case 401, 403: return .failure(.notConnected)

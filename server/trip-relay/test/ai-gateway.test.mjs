@@ -124,11 +124,19 @@ test("/ai/command: 성공 응답만 쿼터 1회 차감, 같은 reqId는 409, 맥
   const sent = JSON.stringify(o.up.calls.find((c) => c.kind === "bedrock").body);
   assert.equal(sent.includes("동아웰빙타운"), true);
   assert.equal(sent.includes("37.4012"), false, "좌표는 AI로 가지 않는다");
-  assert.equal((await ask(o, body)).status, 409, "같은 reqId는 한 번만");
+  const again = await ask(o, body);
+  assert.equal(again.status, 409, "같은 reqId는 한 번만");
+  assert.equal((await again.json()).status, "done");
   // 상류가 실패하면 차감하지 않고 on_device로 넘긴다.
-  const failed = await ask(o, command("오늘 일정 알려줘"));
+  const failedBody = command("오늘 일정 알려줘");
+  const failed = await ask(o, failedBody);
   assert.equal(failed.status, 502);
   assert.equal((await failed.json()).fallback, "on_device");
+  // 실패한 reqId는 다시 보내면(오프라인 큐) 다시 처리한다. 버리지 않는다.
+  o.up.calls.length = 0;
+  const retried = await ask(o, failedBody);
+  assert.notEqual(retried.status, 409, "실패한 작업은 같은 reqId로 다시 맡는다");
+  assert.equal(o.up.calls.some((c) => c.kind === "bedrock"), true);
   const quota = await (await handle(new Request(`${ORIGIN}/ai/quota`, { headers: { authorization: `Bearer ${o.key}` } }), o.env)).json();
   assert.equal(quota.daily.used, 1, "실패는 세지 않는다");
 });

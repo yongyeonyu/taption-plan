@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { webcrypto } from "node:crypto";
 import { newId } from "../src/ai-core.js";
-import { checkRule, commandPattern, maskDigits } from "../src/ai-learning.js";
+import { checkRule, commandPattern, feedbackAad, maskDigits } from "../src/ai-learning.js";
 import { handle } from "../src/index.js";
 import { FakeD1 } from "./fake-d1.mjs";
 import { makeEnv } from "./fakes.mjs";
@@ -32,11 +32,11 @@ const call = (o, path, { method = "GET", token = o.key, body } = {}) => handle(n
 const command = (text, learning) => ({ format: "bokki-ai-command", version: 1, reqId: newId("req"), text, context: { today: "2026-11-22", timeZone: "+09:00", language: "ko" }, consent: { learning } });
 const expense = reply({ reply: "넣었어요", intent: "record", confidence: 0.95, commands: [{ action: "addExpense", amount: 2000, title: "가짜웰빙타운 주차장 B2", category: "transport" }] });
 
-async function openSealed(secret, id, sealed) {
+async function openSealed(secret, id, sealed, aad = `ai-learning|${id}`) {
   const enc = new TextEncoder();
   const material = await webcrypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
   const key = await webcrypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("bokki-ai-learning-v1"), info: enc.encode("ai-learning") }, material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  const plain = await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(sealed.iv, "base64"), additionalData: enc.encode(`ai-learning|${id}`) }, key, Buffer.from(sealed.ct, "base64"));
+  const plain = await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(sealed.iv, "base64"), additionalData: enc.encode(aad) }, key, Buffer.from(sealed.ct, "base64"));
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
@@ -65,15 +65,23 @@ test("학습 키가 없으면 동의해도 아무것도 남기지 않고 답은 
   assert.deepEqual([exported.keyConfigured, exported.events.length], [false, 0]);
 });
 
-test("오답 노트: 동의가 없으면 403, 있으면 가게 이름(숫자 가림)·분류만 남긴다", async () => {
-  const o = await setup();
+test("오답 노트: 동의가 없으면 403, 있으면 가게 이름(숫자 가림)·분류만 봉인해 남긴다, 키가 없으면 남기지 않는다", async () => {
+  const bare = await setup();
+  const plainBody = { format: "bokki-ai-feedback", version: 1, taskType: "ledger_category", consent: { learning: true },
+    aiOutput: { action: "addExpense", title: "가짜가게", category: "food" }, corrected: { title: "가짜가게", category: "cafe" } };
+  assert.equal((await call(bare, "/ai/feedback", { method: "POST", body: plainBody })).status, 202);
+  assert.equal((await (await call(bare, "/ai/admin/learning", { token: ADMIN })).json()).feedback.length, 0, "키가 없으면 평문으로도 남기지 않는다");
+  const o = await setup({ env: { AI_LEARNING_KEY: LEARNING } });
   const feedback = (consent) => ({ format: "bokki-ai-feedback", version: 1, taskType: "ledger_category", consent: { learning: consent },
     aiOutput: { action: "addExpense", title: "가짜관리단 1588", category: "living", note: "버려야 함" }, corrected: { title: "가짜관리단 1588", category: "transport" } });
   assert.equal((await call(o, "/ai/feedback", { method: "POST", body: feedback(false) })).status, 403);
   assert.equal((await call(o, "/ai/feedback", { method: "POST", body: feedback(true) })).status, 201);
   const exported = await (await call(o, "/ai/admin/learning", { token: ADMIN })).json();
-  assert.deepEqual(exported.feedback[0].ai_output, { action: "addExpense", title: "가짜관리단 ####", category: "living" });
-  assert.deepEqual(exported.feedback[0].user_corrected_output, { title: "가짜관리단 ####", category: "transport" });
+  const row = exported.feedback[0];
+  assert.equal(JSON.stringify(row).includes("가짜관리단"), false, "가게 이름은 봉인된 채로만 나간다");
+  const open = (field) => openSealed(LEARNING, null, row[field], feedbackAad(row.user_hash, row.created_at, field));
+  assert.deepEqual(await open("ai_output"), { action: "addExpense", title: "가짜관리단 ####", category: "living" });
+  assert.deepEqual(await open("user_corrected_output"), { title: "가짜관리단 ####", category: "transport" });
 });
 
 test("규칙: 배치 후보는 승인해야 앱 1단(GET /ai/rules)으로 나가고, 승인된 규칙은 배치가 덮어쓰지 않는다", async () => {

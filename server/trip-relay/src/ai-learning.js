@@ -84,6 +84,9 @@ const FEEDBACK_FIELDS = (value) => {
   return Object.keys(out).length ? out : null;
 };
 
+/** 오답 노트 칸 하나의 봉인 AAD. 야간 배치(tools/admin-console/ai-learning.mjs)가 같은 값으로 푼다. */
+export const feedbackAad = (userHash, createdAt, field) => `ai-feedback|${userHash}|${createdAt}|${field}`;
+
 /** POST /ai/feedback (주인 키). 학습 동의가 있을 때만 앱이 보낸다. 가게 이름·분류·이동 수단만 받는다. */
 export async function feedbackRoute(ctx, body) {
   const db = ctx.env.RELAY_DB;
@@ -94,12 +97,16 @@ export async function feedbackRoute(ctx, body) {
   const before = FEEDBACK_FIELDS(body.aiOutput);
   const after = FEEDBACK_FIELDS(body.corrected);
   if (!taskType || !before || !after) return json({ error: "bad_feedback" }, 422);
+  // 학습 이벤트와 같이 봉인해서만 남긴다. 키가 없으면 받기만 하고 남기지 않는다(평문 저장 없음).
+  if (!learningConfigured(ctx.env)) return json({ ok: true, stored: false }, 202);
   const user = await ensureUser(db, ctx.master, ctx.now);
   const userHash = await learningUserHash(user.user_id);
+  const key = await learningKey(ctx.env.AI_LEARNING_KEY);
+  const sealField = async (field, value) => JSON.stringify(await encryptBytes(key, feedbackAad(userHash, ctx.now, field), encoder.encode(JSON.stringify(value))));
   await db.prepare(
     "INSERT INTO ai_feedback_logs (user_hash, task_type, ai_output, user_corrected_output, anonymized_context, created_at) VALUES (?, ?, ?, ?, NULL, ?)",
-  ).bind(userHash, taskType, JSON.stringify(before), JSON.stringify(after), ctx.now).run();
-  return json({ ok: true }, 201);
+  ).bind(userHash, taskType, await sealField("ai_output", before), await sealField("user_corrected_output", after), ctx.now).run();
+  return json({ ok: true, stored: true }, 201);
 }
 
 // MARK: 앱 1단 규칙

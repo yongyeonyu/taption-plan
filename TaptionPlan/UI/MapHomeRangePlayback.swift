@@ -826,7 +826,7 @@ private extension MapHomeRangeTripPlan.Sample {
 enum MapHomeRangeSampleCache {
     static var defaultDirectory: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("PlaybackRangeSamples-v3", isDirectory: true)
+            .appendingPathComponent("PlaybackRangeSamples-v4", isDirectory: true)
     }
 
     /// 오늘과 어제는 아직 기록이 들어올 수 있어 두지 않는다.
@@ -848,12 +848,23 @@ enum MapHomeRangeSampleCache {
         _ samples: [MapHomeRangeTripPlan.Sample], dayStart: Date, calendar: Calendar, directory: URL = defaultDirectory
     ) {
         guard !samples.isEmpty, let data = try? JSONEncoder().encode(samples) else { return }
+        if directory == defaultDirectory { removeLegacy() }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: fileURL(dayStart, calendar: calendar, directory: directory), options: .atomic)
     }
 
     static func removeAll(directory: URL = defaultDirectory) {
         try? FileManager.default.removeItem(at: directory)
+        if directory == defaultDirectory { removeLegacy() }
+    }
+
+    /// 예전 판의 캐시(v2: 구간 값 없음, v3: 구간 값을 입힌 채 저장)는 새 판과 섞이지 않게 지운다.
+    private static func removeLegacy() {
+        let caches = defaultDirectory.deletingLastPathComponent()
+        for name in ["PlaybackRangeSamples-v2", "PlaybackRangeSamples-v3"] {
+            let url = caches.appendingPathComponent(name, isDirectory: true)
+            if FileManager.default.fileExists(atPath: url.path) { try? FileManager.default.removeItem(at: url) }
+        }
     }
 
     private static func fileURL(_ dayStart: Date, calendar: Calendar, directory: URL) -> URL {
