@@ -56,3 +56,5 @@ design/APS1115A01/source/promo-clips/
 tools/admin-console/config.local.json
 # API 키 원문·만료일(KEY1121A01, 권한 600). 일반 설정(config.local.json)과 따로 둔다
 tools/admin-console/secrets.local.json
+# 야간 학습 시작점(AIG1122A01 Step 5)
+tools/admin-console/ai-learning.state.json

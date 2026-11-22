@@ -7,6 +7,7 @@
 // 사용자 신원은 주인 키의 해시뿐이다. 좌표·글 원문은 이 모듈에 오지 않는다.
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, readBody } from "./http.js";
+import { learningAdmin } from "./ai-learning.js";
 
 // MARK: 16자리 ID
 
@@ -49,6 +50,8 @@ export const AI_CONFIG_DEFAULTS = Object.freeze({
   byo_agent_requires_pro: false, // 구매 확인(App Store) 전까지는 꺼 둔다: 지금 연결해 쓰는 사용자를 끊지 않는다
   pro_max_agents: 5,
   claim_lease_minutes: 30,
+  // Step 5: 내장 AI 개입 적극도. 확신도가 이 값 이상이고 한 가지만 바꾸면 바로 반영(auto), 아니면 확인 칩. 낮출수록 적극적.
+  auto_confidence: 0.85,
 });
 
 const CONFIG_RULES = {
@@ -67,6 +70,8 @@ export function checkConfigPatch(patch) {
       if (Number.isInteger(value) && value >= low && value <= high) out[key] = value; else errors.push(`${key}: ${low}~${high} 정수`);
     } else if (key === "fallback_minutes") {
       if (FALLBACK_CHOICES.includes(value)) out[key] = value; else errors.push(`fallback_minutes: ${FALLBACK_CHOICES.join("/")} 중 하나(0 = 내장 AI 즉시 우선)`);
+    } else if (key === "auto_confidence") {
+      if (typeof value === "number" && value >= 0.5 && value <= 0.99) out[key] = Math.round(value * 100) / 100; else errors.push("auto_confidence: 0.5~0.99");
     } else if (key === "external_first" || key === "byo_agent_requires_pro") {
       if (typeof value === "boolean") out[key] = value; else errors.push(`${key}: true/false`);
     } else errors.push(`${key}: 모르는 항목`);
@@ -378,5 +383,6 @@ export async function adminRoute(request, env, url, now) {
       agents: agents?.n ?? 0,
     }, 200);
   }
-  return json({ error: "not_found" }, 404);
+  const learning = await learningAdmin(request, env, url, now);
+  return learning ?? json({ error: "not_found" }, 404);
 }

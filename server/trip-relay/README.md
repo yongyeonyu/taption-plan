@@ -192,6 +192,17 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 - **차감**: 성공한 응답만 1회. 상류 실패·키 없음은 차감 없이 `fallback:"on_device"`.
 - **비밀**: 기존 `AWS_*`, 선택 `AZURE_OPENAI_ENDPOINT`·`AZURE_OPENAI_API_KEY`·`AZURE_OPENAI_DEPLOYMENT`, 장소 도구 `ALGOLIA_APP_ID`·`ALGOLIA_SEARCH_KEY`·`TOUR_API_KEY`·`KAKAO_REST_API_KEY`(있는 것만 씀). 서버 전체 하루 상한 `AI_COMMAND_GLOBAL_DAILY`(기본 500).
 
+## 복희 AI 2단 구조 — Step 5: 암호화 학습 루프·가맹점 규칙 (AIG1122A01)
+
+코드 `src/ai-learning.js`. 설계서 4·10절 C.
+
+- **학습 기록**: `/ai/command` 요청에 `consent.learning:true`가 있을 때만, 그리고 비밀 `AI_LEARNING_KEY`(32자 이상)가 있을 때만 `ai_learning_events`에 남긴다. 남기는 것은 말의 모양(숫자는 `#`), 의도·확신도·실행 단계, 지출이면 가게 이름(숫자 가림)·분류뿐이고 일정 제목·메모 글·금액·사용자 번호는 남기지 않는다(`user_hash`는 HMAC). 내용은 HKDF→AES-GCM으로 봉인하고 AAD에 요청 번호를 묶는다. 키가 없으면 아무것도 남기지 않고 답은 그대로 준다.
+- **오답 노트**: `POST /ai/feedback`(주인 키, `consent.learning` 없으면 403) — `{taskType, aiOutput, corrected}`에서 가게 이름(숫자 가림)·분류만 `ai_feedback_logs`에.
+- **가맹점 규칙**: 운영자 토큰 `GET/POST /ai/admin/rules`(POST는 후보로만 넣고 이미 승인된 규칙은 덮어쓰지 않음), `POST /ai/admin/rules/status {pattern, status: candidate|active|retired}`. 앱 1단은 `GET /ai/rules`(주인 키)로 **승인된** 규칙만 받는다.
+- **내보내기·통계**: `GET /ai/admin/learning?since=&limit=`(봉인된 채로), `GET /ai/admin/stats`(7일 처리량·학습 기록·오답 노트·규칙 수).
+- **적극도 레버**: `ai_config.auto_confidence`(기본 0.85, 0.5~0.99) — 이 확신도 이상이면 `execution:"auto"`.
+- **야간 학습**은 서버가 아니라 운영자 맥에서 돈다: `node tools/admin-console/ai-learning-nightly.mjs [--dry-run]` 또는 운영 페이지 [AI 현황 · 학습]. 같은 `AI_LEARNING_KEY`로 풀어 모은 뒤 `claude -p`에게 규칙 후보만 묻고 후보로 올린다. 승인은 사람이 한다.
+
 ## 등록·PIN·Durable Object·OAuth (SEC1110A02·AIR1110A03)
 
 - `POST /register`: 앱이 만든 키만 등록(서로 다른 글자 20개 미만은 422). 등록하지 않은 키는 모든 경로에서 401.

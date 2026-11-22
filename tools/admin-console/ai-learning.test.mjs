@@ -1,0 +1,80 @@
+// AIG1122A01 Step 5: 야간 학습(운영자 맥) — 봉인을 풀어 모으고, claude 후보를 걸러 올린다. 값은 모두 가짜다.
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import test from "node:test";
+import { adminCall, aggregate, cleanCandidates, NIGHTLY_LIMITS, runNightly } from "./ai-learning.mjs";
+
+const enc = new TextEncoder();
+const SECRET = "learning-key-for-tests-only-0123456789abcdef";
+const config = { host: "relay.test" };
+const store = { keys: { CLASSIFIER_ADMIN_TOKEN: { value: "admin" }, AI_LEARNING_KEY: { value: SECRET } } };
+
+async function seal(secret, id, value) {
+  const material = await webcrypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
+  const key = await webcrypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("bokki-ai-learning-v1"), info: enc.encode("ai-learning") }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const iv = webcrypto.getRandomValues(new Uint8Array(12));
+  const ct = await webcrypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(`ai-learning|${id}`) }, key, enc.encode(JSON.stringify(value)));
+  return { iv: Buffer.from(iv).toString("base64"), ct: Buffer.from(ct).toString("base64") };
+}
+const expense = (title, category) => ({ intent: "record", execution: "auto", actions: [{ action: "addExpense", title, category }] });
+
+function fakeServer(events, feedback) {
+  const calls = [];
+  const fetcher = async (url, init) => {
+    calls.push({ url: String(url), method: init.method, body: init.body ? JSON.parse(init.body) : null });
+    const u = new URL(url);
+    if (u.pathname === "/ai/admin/learning") {
+      const since = Number(u.searchParams.get("since")), limit = Number(u.searchParams.get("limit"));
+      return Response.json({ events: events.filter((e) => e.created_at > since).slice(0, limit), feedback: feedback.filter((f) => f.created_at > since).slice(0, limit) });
+    }
+    if (u.pathname === "/ai/admin/rules") return Response.json({ added: init.body ? JSON.parse(init.body).rules.length : 0 });
+    return new Response("", { status: 404 });
+  };
+  return { fetcher, calls };
+}
+
+test("야간 학습: 봉인을 풀어 가게별로 세고, 후보만 올린다(시험 실행은 올리지 않음)", async () => {
+  const events = [];
+  for (const [i, [title, category]] of [["가짜웰빙타운 주차장", "transport"], ["가짜웰빙타운 주차장", "transport"], ["가짜 한번", "food"]].entries()) {
+    const id = `req_${i}`;
+    events.push({ id, created_at: 100 + i, sealed: await seal(SECRET, id, expense(title, category)) });
+  }
+  events.push({ id: "req_bad", created_at: 200, sealed: await seal("other-key-for-tests-only-0123456789abcdef", "req_bad", expense("x", "food")) });
+  const feedback = [{ seq: 1, created_at: 150, ai_output: { title: "가짜관리단" }, user_corrected_output: { title: "가짜관리단", category: "living" } }];
+  let asked = null;
+  const runner = async (input) => { asked = JSON.parse(input); return '```json\n{"rules":[{"pattern":"가짜웰빙타운","title":"가짜웰빙타운 주차장","category":"transport","confidence":0.9},{"pattern":"카드 1234","title":"x","category":"food"}]}\n```'; };
+
+  const dry = fakeServer(events, feedback);
+  const first = await runNightly({ config, store, dryRun: true, fetcher: dry.fetcher, runner });
+  assert.equal(first.ok, true);
+  assert.deepEqual([first.summary.events, first.unreadable, first.summary.corrections, first.since], [3, 1, 1, 200]);
+  assert.deepEqual(asked.merchants.map((m) => m.title).sort(), ["가짜관리단", "가짜웰빙타운 주차장"], "한 번만 나온 가게는 묻지 않는다(오답 노트는 3배)");
+  assert.deepEqual(first.candidates.map((c) => c.pattern), ["가짜웰빙타운"]);
+  assert.equal(dry.calls.some((c) => c.method === "POST"), false);
+
+  const live = fakeServer(events, feedback);
+  const second = await runNightly({ config, store, fetcher: live.fetcher, runner });
+  assert.equal(second.uploaded.added, 1);
+  assert.equal(live.calls.at(-1).body.rules[0].source, "claude_nightly");
+});
+
+test("야간 학습: 키가 없으면 풀지 않고, 한쪽 목록만 꽉 차도 사이 기록을 건너뛰지 않는다", async () => {
+  assert.equal((await runNightly({ config, store: { keys: {} } })).reason, "no_key");
+  const events = [];
+  for (let i = 0; i < NIGHTLY_LIMITS.perPage + 3; i++) events.push({ id: `req_${i}`, created_at: 10 + i, sealed: await seal(SECRET, `req_${i}`, expense("가짜가게", "food")) });
+  const feedback = [{ seq: 9, created_at: 5000, user_corrected_output: { title: "가짜가게", category: "food" } }];
+  const { fetcher } = fakeServer(events, feedback);
+  const result = await runNightly({ config, store, dryRun: true, fetcher, runner: async () => '{"rules":[]}' });
+  assert.deepEqual([result.summary.events, result.summary.corrections, result.unreadable], [events.length, 1, 0]);
+});
+
+test("후보 거르기·집계·운영자 호출 실패 안내", async () => {
+  assert.deepEqual(cleanCandidates("not json"), []);
+  const cleaned = cleanCandidates(JSON.stringify({ rules: [{ pattern: " AB ", title: "가게", category: "food", confidence: 9 }, { pattern: "ab", title: "중복", category: "food" }, { pattern: "a@b", title: "x", category: "food" }, { pattern: "가게", title: "x", category: "nope" }] }));
+  assert.deepEqual(cleaned, [{ pattern: "ab", title: "가게", category: "food", confidence: 1, source: "claude_nightly" }]);
+  const agg = aggregate([expense("A", "food"), expense("A", "cafe"), expense("B", "bogus")], []);
+  assert.deepEqual(agg.merchants, [{ title: "A", hits: 2, categories: { food: 1, cafe: 1 } }]);
+  assert.equal((await adminCall(config, { keys: {} }, "/ai/admin/stats")).reason, "no_token");
+  assert.equal((await adminCall(config, store, "/ai/admin/stats", {}, async () => new Response("", { status: 404 }))).reason, "not_deployed");
+  assert.equal((await adminCall(config, store, "/ai/admin/stats", {}, async () => { throw new Error("down"); })).reason, "offline");
+});

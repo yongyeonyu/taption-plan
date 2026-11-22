@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { createServer } from "node:http";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { adminCall as aiAdmin, runClaudeRules, runNightly } from "./ai-learning.mjs";
 import { KEYS_FILE, KIND_LABEL, LEGACY_KEYS_FILE, checkCustom, migrateLegacy, checkMeta, checkValue, knownKey, parseSecretList, publicView, readStore, storeMode, writeStore } from "./keys.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -100,6 +101,13 @@ export async function currentMerchants(config, store, fetcher = fetch) {
   if (body?.format !== "bokki-merchants-admin" || !Array.isArray(body.items)) return { ok: false, reason: "failed", message: "서버 응답 모양이 다릅니다." };
   return { ok: true, totals: body.totals, items: body.items };
 }
+
+// ---- 복희 AI 학습 상태(AIG1122A01 Step 5) ----
+const LEARNING_STATE = process.env.ADMIN_CONSOLE_LEARNING_STATE ?? join(dirname(fileURLToPath(import.meta.url)), "ai-learning.state.json");
+function readLearningState() {
+  try { return JSON.parse(readFileSync(LEARNING_STATE, "utf8")); } catch { return { since: 0 }; }
+}
+function writeLearningState(value) { writeFileSync(LEARNING_STATE, JSON.stringify(value) + "\n", { mode: 0o600 }); }
 
 // ---- 공지 영어 번역(대표 지시 2026-11-22) ----
 // 이 맥의 `claude` 명령(구독 로그인)으로 번역한다. API 키가 따로 필요 없고, 보내는 글은 어차피 공개할 공지 제목·본문뿐이다.
@@ -349,7 +357,7 @@ export function allowedHost(header, port) {
 
 const STATIC = { "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
 
-export function createConsole({ port, token, dryRun = false, now = () => new Date(), translator = runClaudeTranslate }) {
+export function createConsole({ port, token, dryRun = false, now = () => new Date(), translator = runClaudeTranslate, learner = runClaudeRules, fetcher = fetch }) {
   const logs = [];
   let busy = null;
   const log = (line) => { if (!line) return; for (const part of String(line).split("\n")) logs.push(`${now().toLocaleTimeString("ko-KR", { hour12: false })} ${part}`); while (logs.length > 400) logs.shift(); };
@@ -387,6 +395,36 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       return { config: next };
     },
     "GET /api/dashboard/merchants": async () => currentMerchants(loadConfig(), readStore()),
+    // AIG1122A01 Step 5: [AI 현황 · 학습] 탭. 서버 운영자 길(/ai/admin/*)을 이 맥의 토큰으로 대신 부른다.
+    "GET /api/ai/overview": async () => {
+      const config = loadConfig(), store = readStore();
+      const [stats, settings, rules] = await Promise.all([
+        aiAdmin(config, store, "/ai/admin/stats", {}, fetcher), aiAdmin(config, store, "/ai/admin/config", {}, fetcher),
+        aiAdmin(config, store, "/ai/admin/rules", {}, fetcher),
+      ]);
+      if (!stats.ok) return stats;
+      return { ok: true, stats: stats.data, config: settings.ok ? settings.data.config : null, defaults: settings.ok ? settings.data.defaults : null,
+        rules: rules.ok ? rules.data.rules : [], localLearningKey: Boolean(store.keys?.AI_LEARNING_KEY?.value) };
+    },
+    "POST /api/ai/config": async (body) => {
+      const result = await aiAdmin(loadConfig(), readStore(), "/ai/admin/config", { method: "PUT", body: body?.patch ?? {} }, fetcher);
+      if (!result.ok) throw Object.assign(new Error(result.message), { status: 422 });
+      log(`AI 운영 레버 바꿈: ${Object.keys(body?.patch ?? {}).join(", ")}`);
+      return result.data;
+    },
+    "POST /api/ai/rule": async (body) => {
+      const result = await aiAdmin(loadConfig(), readStore(), "/ai/admin/rules/status", { method: "POST", body: { pattern: body?.pattern, status: body?.status } }, fetcher);
+      if (!result.ok) throw Object.assign(new Error(result.message), { status: 422 });
+      log(`가맹점 규칙 ${body?.pattern} → ${body?.status}`);
+      return result.data;
+    },
+    "POST /api/ai/learn": (body) => exclusive("야간 학습", async () => {
+      const state = readLearningState();
+      const result = await runNightly({ config: loadConfig(), store: readStore(), since: state.since ?? 0, dryRun: dryRun || body?.dryRun === true, fetcher, runner: learner, log });
+      if (!result.ok) throw Object.assign(new Error(result.message), { status: 422 });
+      if (!result.dryRun) writeLearningState({ since: result.since, at: now().toISOString() });
+      return result;
+    }),
     "GET /api/announcements": async () => currentAnnouncements(loadConfig()),
     "POST /api/translate": (body) => translateNotice(body, translator),
     "POST /api/announcements/preview": async (body) => planAnnouncements(await currentAnnouncements(loadConfig()), specOf(body)),

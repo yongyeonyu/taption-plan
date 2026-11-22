@@ -1,0 +1,117 @@
+// AIG1122A01 Step 5: 암호화 학습 루프 — 동의한 요청만 봉인해 남김, 키 없으면 남기지 않음, 숫자 가림, 오답 노트, 규칙 후보·승인·앱 1단 배포, 통계, 적극도 레버. 값은 모두 가짜다.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { webcrypto } from "node:crypto";
+import { newId } from "../src/ai-core.js";
+import { checkRule, commandPattern, maskDigits } from "../src/ai-learning.js";
+import { handle } from "../src/index.js";
+import { FakeD1 } from "./fake-d1.mjs";
+import { makeEnv } from "./fakes.mjs";
+
+const ORIGIN = "https://relay.example.com";
+const BEDROCK = { AWS_ACCESS_KEY_ID: "TESTKEYID0000000", AWS_SECRET_ACCESS_KEY: "test-secret-not-a-real-key", AWS_REGION: "ap-northeast-2" };
+const ADMIN = "admin-token-for-tests-only-0123456789abcdef";
+const LEARNING = "learning-key-for-tests-only-0123456789abcdef";
+const randomKey = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+const reply = (input) => ({ output: { message: { role: "assistant", content: [{ toolUse: { toolUseId: "t1", name: "bokki_reply", input } }] } }, stopReason: "tool_use", usage: { inputTokens: 10, outputTokens: 5 } });
+
+async function setup({ env = {}, replies = [] } = {}) {
+  const queue = [...replies];
+  const fetcher = async (url) => {
+    if (String(url).includes("bedrock-runtime")) return new Response(JSON.stringify(queue.shift() ?? {}), { status: queue.length >= 0 ? 200 : 500 });
+    return new Response("{}", { status: 500 });
+  };
+  const made = makeEnv({ ...BEDROCK, CLASSIFIER_ADMIN_TOKEN: ADMIN, RELAY_DB: new FakeD1(), FETCH: fetcher, ...env });
+  const key = randomKey();
+  assert.equal((await handle(new Request(`${ORIGIN}/register`, { method: "POST", headers: { authorization: `Bearer ${key}` } }), { ...made.env, POST_LIMIT: undefined })).status, 201);
+  return { env: made.env, key };
+}
+const call = (o, path, { method = "GET", token = o.key, body } = {}) => handle(new Request(`${ORIGIN}${path}`, {
+  method, headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined,
+}), o.env);
+const command = (text, learning) => ({ format: "bokki-ai-command", version: 1, reqId: newId("req"), text, context: { today: "2026-11-22", timeZone: "+09:00", language: "ko" }, consent: { learning } });
+const expense = reply({ reply: "넣었어요", intent: "record", confidence: 0.95, commands: [{ action: "addExpense", amount: 2000, title: "가짜웰빙타운 주차장 B2", category: "transport" }] });
+
+async function openSealed(secret, id, sealed) {
+  const enc = new TextEncoder();
+  const material = await webcrypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
+  const key = await webcrypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("bokki-ai-learning-v1"), info: enc.encode("ai-learning") }, material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(sealed.iv, "base64"), additionalData: enc.encode(`ai-learning|${id}`) }, key, Buffer.from(sealed.ct, "base64"));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+test("학습: 동의한 요청만 봉인해 남기고, 숫자는 #, 사용자 번호는 남지 않는다", async () => {
+  const o = await setup({ env: { AI_LEARNING_KEY: LEARNING }, replies: [expense, expense] });
+  const yes = command("아까 거기 주차비 2000원 010-1234-5678", true);
+  assert.equal((await call(o, "/ai/command", { method: "POST", body: yes })).status, 200);
+  assert.equal((await call(o, "/ai/command", { method: "POST", body: command("점심 9000원", false) })).status, 200);
+  const exported = await (await call(o, "/ai/admin/learning", { token: ADMIN })).json();
+  assert.equal(exported.events.length, 1, "동의하지 않은 요청은 남기지 않는다");
+  const event = exported.events[0];
+  assert.equal(event.id, yes.reqId);
+  assert.equal(event.source, "built_in_ai");
+  const flat = JSON.stringify(event);
+  for (const bad of ["2000", "1234", "주차비", "usr_"]) assert.equal(flat.includes(bad), false, `${bad}는 평문으로 남으면 안 된다`);
+  const pattern = await openSealed(LEARNING, event.id, event.sealed);
+  assert.equal(pattern.text.includes("2000"), false);
+  assert.equal(pattern.text.includes("####"), true);
+  assert.deepEqual(pattern.actions, [{ action: "addExpense", title: "가짜웰빙타운 주차장 B#", category: "transport" }]);
+});
+
+test("학습 키가 없으면 동의해도 아무것도 남기지 않고 답은 그대로 준다", async () => {
+  const o = await setup({ replies: [expense] });
+  assert.equal((await call(o, "/ai/command", { method: "POST", body: command("주차비 2천 원", true) })).status, 200);
+  const exported = await (await call(o, "/ai/admin/learning", { token: ADMIN })).json();
+  assert.deepEqual([exported.keyConfigured, exported.events.length], [false, 0]);
+});
+
+test("오답 노트: 동의가 없으면 403, 있으면 가게 이름(숫자 가림)·분류만 남긴다", async () => {
+  const o = await setup();
+  const feedback = (consent) => ({ format: "bokki-ai-feedback", version: 1, taskType: "ledger_category", consent: { learning: consent },
+    aiOutput: { action: "addExpense", title: "가짜관리단 1588", category: "living", note: "버려야 함" }, corrected: { title: "가짜관리단 1588", category: "transport" } });
+  assert.equal((await call(o, "/ai/feedback", { method: "POST", body: feedback(false) })).status, 403);
+  assert.equal((await call(o, "/ai/feedback", { method: "POST", body: feedback(true) })).status, 201);
+  const exported = await (await call(o, "/ai/admin/learning", { token: ADMIN })).json();
+  assert.deepEqual(exported.feedback[0].ai_output, { action: "addExpense", title: "가짜관리단 ####", category: "living" });
+  assert.deepEqual(exported.feedback[0].user_corrected_output, { title: "가짜관리단 ####", category: "transport" });
+});
+
+test("규칙: 배치 후보는 승인해야 앱 1단(GET /ai/rules)으로 나가고, 승인된 규칙은 배치가 덮어쓰지 않는다", async () => {
+  const o = await setup();
+  const post = (rules) => call(o, "/ai/admin/rules", { method: "POST", token: ADMIN, body: { rules } });
+  const added = await (await post([
+    { pattern: "가짜웰빙타운관리단", title: "가짜웰빙타운 주차장", category: "transport", confidence: 0.9 },
+    { pattern: "카드 1234 5678", title: "x", category: "transport" },
+    { pattern: "가짜", title: "x", category: "nope" },
+  ])).json();
+  assert.deepEqual([added.added, added.rejected], [1, 2]);
+  assert.equal((await (await call(o, "/ai/rules")).json()).rules.length, 0, "후보는 아직 나가지 않는다");
+  assert.equal((await call(o, "/ai/admin/rules/status", { method: "POST", token: ADMIN, body: { pattern: "가짜웰빙타운관리단", status: "active" } })).status, 200);
+  const live = await (await call(o, "/ai/rules")).json();
+  assert.deepEqual(live.rules, [{ pattern: "가짜웰빙타운관리단", title: "가짜웰빙타운 주차장", category: "transport", confidence: 0.9 }]);
+  await post([{ pattern: "가짜웰빙타운관리단", title: "다른 이름", category: "living" }]);
+  assert.equal((await (await call(o, "/ai/rules")).json()).rules[0].title, "가짜웰빙타운 주차장");
+  assert.equal((await call(o, "/ai/admin/rules", { token: o.key })).status, 401, "운영자 토큰만");
+});
+
+test("통계·적극도 레버: stats는 7일 처리량을 세고, auto_confidence를 낮추면 같은 답이 바로 반영된다", async () => {
+  const half = reply({ reply: "넣었어요", intent: "record", confidence: 0.7, commands: [{ action: "addMemo", text: "우산" }] });
+  const o = await setup({ replies: [half, half] });
+  const first = await (await call(o, "/ai/command", { method: "POST", body: command("메모 우산", false) })).json();
+  assert.equal(first.execution, "confirm");
+  assert.equal((await call(o, "/ai/admin/config", { method: "PUT", token: ADMIN, body: { auto_confidence: 0.65 } })).status, 200);
+  assert.equal((await call(o, "/ai/admin/config", { method: "PUT", token: ADMIN, body: { auto_confidence: 0.2 } })).status, 422);
+  const second = await (await call(o, "/ai/command", { method: "POST", body: command("메모 우산", false) })).json();
+  assert.equal(second.execution, "auto");
+  const stats = await (await call(o, "/ai/admin/stats", { token: ADMIN })).json();
+  assert.equal(stats.tasks.find((t) => t.status === "done")?.count, 2);
+  assert.equal(stats.learningKey, false);
+});
+
+test("순수 함수: maskDigits·checkRule·commandPattern", () => {
+  assert.equal(maskDigits("주차 2,000원  010-1111", 50), "주차 #,###원 ###-####");
+  assert.equal(checkRule({ pattern: "a@b", title: "x", category: "food" }), null);
+  assert.equal(checkRule({ pattern: "가게", title: "가게", category: "food", confidence: 3 }).confidence, 1);
+  const p = commandPattern({ text: "일정 3시" }, { intent: "record", confidence: 0.9, execution: "auto", commands: [{ action: "addSchedule", title: "가짜 병원 진료" }] });
+  assert.deepEqual(p.actions, [{ action: "addSchedule" }], "일정 제목은 남기지 않는다");
+});

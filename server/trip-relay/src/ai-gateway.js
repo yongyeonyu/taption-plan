@@ -8,6 +8,7 @@
 // 반영은 하지 않는다. 앱이 결과를 보고(또는 auto면 바로) 스스로 반영한다.
 import { BUILT_IN_AGENT, chargeQuota, claimTask, createTask, ensureUser, finishTask, isId, quotaExceeded, quotaView, readConfig, validTimeZone } from "./ai-core.js";
 import { callModel, providers } from "./ai-models.js";
+import { commandPattern, recordLearningEvent } from "./ai-learning.js";
 import { searchConfig, INDEX_NAME } from "./algolia.js";
 import { readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS } from "./assist.js";
 import { EXPENSE_CATEGORIES, TRIP_STATUSES } from "./validate.js";
@@ -90,7 +91,7 @@ export function readCommand(body, limits = COMMAND_LIMITS) {
   }).filter(Boolean);
   if (memos.length) context.memos = memos;
   const tz = validTimeZone(raw.tz) ? raw.tz : null;
-  return { reqId: body.reqId, text, turns, context, tz, redacted: [...found].sort() };
+  return { reqId: body.reqId, text, turns, context, tz, learning: body.consent?.learning === true, redacted: [...found].sort() };
 }
 
 // MARK: 프롬프트·도구
@@ -288,7 +289,13 @@ export async function commandRoute(ctx, body) {
   }
   if (!final) { await close("failed"); return fail(502, "ai_no_reply"); }
 
-  const shaped = shapeResult(final.input);
+  const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence });
+  // Step 5: 학습 동의가 있으면 비식별 패턴만 봉인해 남긴다. 실패해도 답은 돌려준다.
+  if (parsed.learning) {
+    try {
+      await recordLearningEvent(ctx.env, { id: parsed.reqId, userId: user.user_id, agtId: BUILT_IN_AGENT, source: "built_in_ai", taskType: "command", pattern: commandPattern(parsed, shaped), now });
+    } catch { /* 학습 기록은 답보다 덜 중요하다 */ }
+  }
   await chargeQuota(db, user, config, now); // 성공한 응답만 센다. 경합으로 막혀도 이미 한 일은 돌려준다.
   await close("done");
   const fresh = await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(user.user_id).first();

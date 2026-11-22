@@ -40,10 +40,11 @@ function fail(error) { alert(error.message); refreshState(); }
 for (const tab of document.querySelectorAll(".tab")) {
   tab.addEventListener("click", () => {
     for (const other of document.querySelectorAll(".tab")) other.classList.toggle("on", other === tab);
-    for (const id of ["notices", "packs", "reset", "keys", "status", "settings"]) $(id).hidden = id !== tab.dataset.tab;
+    for (const id of ["notices", "packs", "reset", "keys", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
     if (tab.dataset.tab === "packs") loadPacks();
     if (tab.dataset.tab === "reset") loadReset();
     if (tab.dataset.tab === "status") loadMerchants();
+    if (tab.dataset.tab === "ai") loadAI();
     if (tab.dataset.tab === "keys" || tab.dataset.tab === "settings") loadKeys();
   });
 }
@@ -74,6 +75,72 @@ $("copyMerchants").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(text); $("merchantMessage").hidden = false; $("merchantMessage").textContent = "상위 30개를 복사했습니다(이름·요청 수·보낸 사람)."; }
   catch { $("merchantMessage").hidden = false; $("merchantMessage").textContent = "복사하지 못했습니다."; }
 });
+
+// ---- AI 현황 · 학습(AIG1122A01 Step 5) ----
+const RULE_STATUS = { candidate: "후보", active: "승인", retired: "폐기" };
+const aiCard = (title, value, note = "") => el("div", { class: "card" }, el("div", { class: "muted small", textContent: title }), el("div", { class: "big", textContent: value }), note ? el("div", { class: "muted small", textContent: note }) : null);
+
+async function loadAI() {
+  const message = $("aiMessage");
+  message.hidden = false; message.textContent = "읽는 중…";
+  try {
+    const result = await api("GET", "/api/ai/overview");
+    if (!result.ok) { message.textContent = result.message; $("aiStats").replaceChildren(); $("aiRuleTable").hidden = true; return; }
+    const { stats, config, rules } = result;
+    const sum = (filter) => stats.tasks.filter(filter).reduce((n, t) => n + t.count, 0);
+    const users = stats.usage.reduce((n, u) => n + u.users, 0);
+    $("aiTotals").textContent = `사용자 ${users}명`;
+    $("aiStats").replaceChildren(
+      aiCard("서버 AI 처리(7일)", String(sum((t) => t.status === "done")), `실패 ${sum((t) => t.status === "failed")}건`),
+      aiCard("내장 AI / 외부 에이전트", `${sum((t) => t.source === "built_in_ai" && t.status === "done")} / ${sum((t) => t.source === "external_agent" && t.status === "done")}`),
+      aiCard("학습 기록(7일)", String((stats.learningEvents.built_in_ai ?? 0) + (stats.learningEvents.external_agent ?? 0)), stats.learningKey ? "서버 봉인 키 있음" : "서버에 AI_LEARNING_KEY 없음(기록 안 남김)"),
+      aiCard("오답 노트(7일)", String(stats.feedback)),
+      aiCard("가맹점 규칙", `${stats.rules.active?.count ?? 0} 승인`, `후보 ${stats.rules.candidate?.count ?? 0} · 1단 적중 ${stats.rules.active?.hits ?? 0}`),
+      aiCard("이 맥의 학습 키", result.localLearningKey ? "있음" : "없음", result.localLearningKey ? "" : "API 키 탭에 AI_LEARNING_KEY 저장"),
+    );
+    if (config) {
+      const form = $("aiLevers");
+      for (const name of ["free_welcome_days", "free_welcome_daily", "free_daily", "free_monthly", "pro_monthly", "fallback_minutes", "auto_confidence"]) form[name].value = String(config[name]);
+      form.external_first.checked = config.external_first === true;
+    }
+    $("aiRuleTotals").textContent = rules.length ? `${rules.length}개` : "";
+    $("aiRuleRows").replaceChildren(...rules.map((rule) => el("tr", {},
+      el("td", { textContent: rule.pattern }), el("td", { textContent: rule.normalized_title }), el("td", { textContent: rule.category }),
+      el("td", { class: "num", textContent: Number(rule.confidence).toFixed(2) }), el("td", { textContent: rule.source }),
+      el("td", { textContent: RULE_STATUS[rule.status] ?? rule.status }),
+      el("td", {}, ...["active", "retired"].filter((s) => s !== rule.status).map((status) => el("button", {
+        textContent: status === "active" ? "승인" : "폐기",
+        onclick: async () => { try { await api("POST", "/api/ai/rule", { pattern: rule.pattern, status }); loadAI(); } catch (error) { fail(error); } },
+      }))))));
+    $("aiRuleTable").hidden = rules.length === 0;
+    message.hidden = true;
+  } catch (error) { message.textContent = error.message; }
+}
+$("reloadAI").addEventListener("click", loadAI);
+$("aiLevers").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target, patch = {};
+  for (const name of ["free_welcome_days", "free_welcome_daily", "free_daily", "free_monthly", "pro_monthly", "fallback_minutes"]) patch[name] = Number(form[name].value);
+  patch.auto_confidence = Number(form.auto_confidence.value);
+  patch.external_first = form.external_first.checked;
+  if (!(await confirmDialog("서버 AI 운영 레버를 바꿉니다. 모든 사용자에게 바로 적용됩니다.", "저장"))) return;
+  try { await api("POST", "/api/ai/config", { patch }); $("aiLeverStatus").textContent = "저장했습니다."; loadAI(); } catch (error) { fail(error); }
+});
+async function learn(dryRun) {
+  const out = $("aiLearnResult");
+  out.hidden = false; out.textContent = dryRun ? "시험 실행 중(후보를 올리지 않음)…" : "야간 학습 중…";
+  try {
+    const result = await api("POST", "/api/ai/learn", { dryRun });
+    out.textContent = [
+      `학습 기록 ${result.summary.events}건 · 오답 노트 ${result.summary.corrections}건 · 풀지 못함 ${result.unreadable}건`,
+      `규칙 후보 ${result.candidates.length}개${result.dryRun ? "(올리지 않음)" : `, 서버에 새로 ${result.uploaded?.added ?? 0}개`}`,
+      ...result.candidates.slice(0, 20).map((c) => `  ${c.pattern} → ${c.title} (${c.category}, ${c.confidence})`),
+    ].join("\n");
+    if (!result.dryRun) loadAI();
+  } catch (error) { out.textContent = error.message; }
+}
+$("learnDry").addEventListener("click", () => learn(true));
+$("learnNow").addEventListener("click", () => learn(false));
 
 // ---- 상태·기록 ----
 async function refreshState() {

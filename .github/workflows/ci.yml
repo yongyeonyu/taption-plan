@@ -52,7 +52,7 @@ jobs:
         run: npm test
         working-directory: server/trip-relay
       - name: Test admin console
-        run: node --test tools/admin-console/server.test.mjs
+        run: node --test tools/admin-console/server.test.mjs tools/admin-console/ai-learning.test.mjs
 
   app:
     if: github.event_name != 'schedule'

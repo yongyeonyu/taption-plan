@@ -22,6 +22,7 @@ import { publicRoute as publicAssets } from "./public.js";
 import * as classifier from "./classifier.js";
 import * as aiCore from "./ai-core.js";
 import { commandRoute } from "./ai-gateway.js";
+import { feedbackRoute, publicRules } from "./ai-learning.js";
 import * as merchants from "./merchants.js";
 import { open, seal, sha256Hex, storageCryptoKey, vault } from "./crypto.js";
 import { bearer, json, limited, readBody, tooMany, writeAllowed } from "./http.js";
@@ -464,6 +465,13 @@ const ROUTES = {
   // AIG1122A01 Step 2: 서버 AI 단일 관문. 위치는 장소 이름만(대표 결정 2026-11-22).
   "/ai/command": {
     POST: ["master", withBody(commandRoute)],
+  },
+  // Step 5: 오답 노트(학습 동의한 앱만)와 승인된 가맹점 규칙(앱 1단 사전).
+  "/ai/feedback": {
+    POST: ["master", withBody(feedbackRoute)],
+  },
+  "/ai/rules": {
+    GET: ["search", (request, ctx) => publicRules(ctx.env)],
   },
   "/ai/agents": {
     GET: ["master", (request, ctx) => aiCore.agentsRoute(request, ctx)],

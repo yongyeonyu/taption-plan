@@ -548,3 +548,14 @@ test("공지 영어 번역: 제목·본문을 한 번에 번역하고, 코드 �
 test("번역 길은 토큰이 있어야 열린다", async () => {
   assert.equal((await call("POST", "/api/translate", { body: { title: "가", body: "나" }, token: "x".repeat(32) })).status, 401);
 });
+
+test("AI 현황·학습: 운영자 토큰·학습 키가 없으면 서버를 부르지 않고 무엇을 저장할지 알려 준다", async () => {
+  const overview = await call("GET", "/api/ai/overview");
+  assert.equal(overview.status, 200);
+  assert.deepEqual([overview.json.ok, overview.json.reason], [false, "no_token"]);
+  const learn = await call("POST", "/api/ai/learn", { body: { dryRun: true } });
+  assert.equal(learn.status, 422);
+  assert.match(learn.text, /AI_LEARNING_KEY/);
+  const rule = await call("POST", "/api/ai/rule", { body: { pattern: "가짜", status: "nope" } });
+  assert.notEqual(rule.status, 200);
+});

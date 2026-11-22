@@ -1,0 +1,145 @@
+// AIG1122A01 Step 5: 복희 AI 야간 학습(설계서 4·10절 C) — 운영자 맥에서만 돈다.
+//   1) 서버 /ai/admin/learning에서 봉인된 학습 기록·오답 노트를 받는다(운영자 토큰).
+//   2) 이 맥의 AI_LEARNING_KEY로 푼다(서버와 같은 HKDF·AES-GCM). 풀린 내용은 디스크에 쓰지 않는다.
+//   3) 가게 이름·분류를 모아 `claude -p`(구독 로그인, 도구 없음, 임시 폴더)에게 가맹점 규칙 후보를 묻는다.
+//   4) 후보만 /ai/admin/rules로 올린다. 승인(active)은 운영 페이지에서 사람이 한다.
+// 실행: node tools/admin-console/ai-learning-nightly.mjs [--dry-run] — 또는 운영 페이지 [AI 현황 · 학습] › 「야간 학습 지금 돌리기」.
+import { execFile } from "node:child_process";
+import { webcrypto } from "node:crypto";
+import { tmpdir } from "node:os";
+
+const enc = new TextEncoder();
+export const NIGHTLY_LIMITS = { pages: 10, perPage: 500, minHits: 2, maxCandidates: 100, promptItems: 300 };
+export const CATEGORIES = ["food", "cafe", "transport", "shopping", "living", "health", "culture", "travel", "lodging", "education", "gift", "salary", "other"];
+
+/** 운영자 길 하나 부르기. 실패는 {ok:false, reason, message}. */
+export async function adminCall(config, store, path, { method = "GET", body } = {}, fetcher = fetch) {
+  if (!config?.host) return { ok: false, reason: "no_host", message: "설정에 서버 주소가 없습니다." };
+  const token = store.keys?.CLASSIFIER_ADMIN_TOKEN?.value;
+  if (!token) return { ok: false, reason: "no_token", message: "API 키 탭에 CLASSIFIER_ADMIN_TOKEN을 저장하면 읽을 수 있습니다." };
+  let response;
+  try {
+    response = await fetcher(`https://${config.host}${path}`, {
+      method, headers: { authorization: `Bearer ${token}`, "cache-control": "no-cache", ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (error) { return { ok: false, reason: "offline", message: `서버에 연결하지 못했습니다(${error.cause?.code ?? error.message}).` }; }
+  if (response.status === 404) return { ok: false, reason: "not_deployed", message: "서버에 이 기능이 아직 배포되지 않았습니다(배포와 D1 마이그레이션 0004 뒤에 보입니다)." };
+  if (response.status === 401) return { ok: false, reason: "unauthorized", message: "서버의 운영자 토큰과 저장한 값이 다릅니다." };
+  if (response.status === 503) return { ok: false, reason: "unavailable", message: "서버에 운영자 토큰이나 D1 저장소가 아직 없습니다." };
+  const data = await response.json().catch(() => null);
+  if (!response.ok) return { ok: false, reason: "failed", message: `서버가 ${response.status}로 답했습니다${data?.errors ? `: ${data.errors.join(", ")}` : ""}.` };
+  return { ok: true, data };
+}
+
+async function learningKey(secret) {
+  const material = await webcrypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
+  return webcrypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("bokki-ai-learning-v1"), info: enc.encode("ai-learning") },
+    material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+}
+
+/** 봉인 하나를 푼다. 못 풀면 null(키가 바뀌었거나 깨짐). */
+export async function openEvent(key, event) {
+  try {
+    const plain = await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(event.sealed.iv, "base64"), additionalData: enc.encode(`ai-learning|${event.id}`) },
+      key, Buffer.from(event.sealed.ct, "base64"));
+    return JSON.parse(new TextDecoder().decode(plain));
+  } catch { return null; }
+}
+
+/** 가게 이름별로 분류 표를 센다. 오답 노트의 고친 분류는 3배로 친다(사람이 고친 것). */
+export function aggregate(patterns, feedback) {
+  const byTitle = new Map();
+  const add = (title, category, weight) => {
+    if (typeof title !== "string" || !title.trim() || !CATEGORIES.includes(category)) return;
+    const key = title.trim();
+    const row = byTitle.get(key) ?? { title: key, hits: 0, categories: {} };
+    row.hits += weight;
+    row.categories[category] = (row.categories[category] ?? 0) + weight;
+    byTitle.set(key, row);
+  };
+  for (const p of patterns) for (const a of p?.actions ?? []) if (a.action === "addExpense") add(a.title, a.category, 1);
+  for (const f of feedback) add(f.user_corrected_output?.title ?? f.ai_output?.title, f.user_corrected_output?.category, 3);
+  const intents = {};
+  for (const p of patterns) intents[p?.intent ?? "other"] = (intents[p?.intent ?? "other"] ?? 0) + 1;
+  const execution = {};
+  for (const p of patterns) execution[p?.execution ?? "none"] = (execution[p?.execution ?? "none"] ?? 0) + 1;
+  return { merchants: [...byTitle.values()].sort((a, b) => b.hits - a.hits), intents, execution, events: patterns.length, corrections: feedback.length };
+}
+
+const NIGHTLY_PROMPT = [
+  "You maintain the shared merchant dictionary of the BOKKI Plan ledger app (Korea). Input on stdin is JSON {merchants:[{title, hits, categories:{category:count}}], categories:[...]}.",
+  "Titles are shop names as written on payment texts or said by users; digits were replaced by #.",
+  "Propose rules only for real businesses that appear consistently in one category. Skip person names, generic words (e.g. 결제, 카드, 승인), and anything that looks like an address or account.",
+  "For each rule give pattern (a lowercase substring that identifies the shop, 2~40 chars, no # if avoidable), title (clean display name, <=40 chars), category (one of the given list) and confidence (0~1).",
+  "Output only JSON {\"rules\":[...]} with no code fences.",
+].join(" ");
+
+export function runClaudeRules(input) {
+  return new Promise((resolveRun, reject) => {
+    const child = execFile("claude", ["-p", "--model", "sonnet", "--tools", "", "--no-session-persistence", "--system-prompt", NIGHTLY_PROMPT],
+      { cwd: tmpdir(), timeout: 180_000, maxBuffer: 4 << 20 }, (error, stdout) => (error ? reject(error) : resolveRun(stdout)));
+    child.stdin.end(input);
+  });
+}
+
+/** claude가 낸 후보를 서버 규칙과 같은 모양으로 거른다. */
+export function cleanCandidates(raw) {
+  let parsed;
+  try { parsed = JSON.parse(String(raw).trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch { return []; }
+  const seen = new Set();
+  return (Array.isArray(parsed?.rules) ? parsed.rules : []).map((r) => ({
+    pattern: typeof r?.pattern === "string" ? r.pattern.trim().toLowerCase() : "",
+    title: typeof r?.title === "string" ? r.title.trim() : "",
+    category: r?.category, confidence: Number.isFinite(r?.confidence) ? Math.min(1, Math.max(0, r.confidence)) : 0.5, source: "claude_nightly",
+  })).filter((r) => r.pattern.length >= 2 && r.pattern.length <= 40 && !/\d{3,}|@|\*/.test(r.pattern) && r.title && r.title.length <= 40
+    && CATEGORIES.includes(r.category) && !seen.has(r.pattern) && seen.add(r.pattern)).slice(0, NIGHTLY_LIMITS.maxCandidates);
+}
+
+/**
+ * 야간 학습 한 번. since(ms)부터 받은 기록을 처리하고 다음 since를 돌려준다.
+ * dryRun이면 후보를 올리지 않는다. 결과에는 집계 숫자와 후보만 있고 풀린 원문은 없다.
+ */
+export async function runNightly({ config, store, since = 0, dryRun = false, fetcher = fetch, runner = runClaudeRules, log = () => {} }) {
+  const secret = store.keys?.AI_LEARNING_KEY?.value;
+  if (!secret || secret.length < 32) return { ok: false, reason: "no_key", message: "API 키 탭에 AI_LEARNING_KEY(서버와 같은 값)를 저장해야 학습 기록을 풀 수 있습니다." };
+  const key = await learningKey(secret);
+  const patterns = [], feedback = [];
+  let cursor = since, unreadable = 0;
+  const seenEvents = new Set(), seenNotes = new Set();
+  for (let page = 0; page < NIGHTLY_LIMITS.pages; page++) {
+    const got = await adminCall(config, store, `/ai/admin/learning?since=${cursor}&limit=${NIGHTLY_LIMITS.perPage}`, {}, fetcher);
+    if (!got.ok) return got;
+    const { events = [], feedback: notes = [] } = got.data ?? {};
+    for (const event of events) {
+      if (seenEvents.has(event.id)) continue;
+      seenEvents.add(event.id);
+      const pattern = await openEvent(key, event);
+      if (pattern) patterns.push(pattern); else unreadable++;
+    }
+    for (const note of notes) if (!seenNotes.has(note.seq)) { seenNotes.add(note.seq); feedback.push(note); }
+    // 두 목록은 따로 잘린다. 꽉 찬 목록이 있으면 그 마지막 때까지만 나아가야 사이 기록을 건너뛰지 않는다(겹친 것은 위에서 거른다).
+    const lastOf = (rows) => Math.max(cursor, ...rows.map((r) => r.created_at));
+    const full = [events, notes].filter((rows) => rows.length >= NIGHTLY_LIMITS.perPage);
+    const next = full.length ? Math.min(...full.map(lastOf)) : Math.max(lastOf(events), lastOf(notes));
+    const done = full.length === 0 || next === cursor;
+    cursor = next;
+    if (done) break;
+  }
+  const summary = aggregate(patterns, feedback);
+  log(`학습 기록 ${summary.events}건(풀지 못함 ${unreadable}), 오답 노트 ${summary.corrections}건, 가게 이름 ${summary.merchants.length}개`);
+  const worth = summary.merchants.filter((m) => m.hits >= NIGHTLY_LIMITS.minHits).slice(0, NIGHTLY_LIMITS.promptItems);
+  let candidates = [];
+  if (worth.length) {
+    try { candidates = cleanCandidates(await runner(JSON.stringify({ merchants: worth, categories: CATEGORIES }))); }
+    catch (error) { return { ok: false, reason: "claude_failed", message: error.code === "ENOENT" ? "이 맥에서 claude 명령을 찾지 못했습니다." : `claude 분석이 실패했습니다(${error.killed ? "시간 초과" : error.message}).` }; }
+  }
+  log(`규칙 후보 ${candidates.length}개${dryRun ? "(시험 실행: 올리지 않음)" : ""}`);
+  let uploaded = null;
+  if (!dryRun && candidates.length) {
+    const posted = await adminCall(config, store, "/ai/admin/rules", { method: "POST", body: { rules: candidates } }, fetcher);
+    if (!posted.ok) return posted;
+    uploaded = posted.data;
+  }
+  return { ok: true, since: cursor, unreadable, summary: { ...summary, merchants: summary.merchants.slice(0, 30) }, candidates, uploaded, dryRun };
+}
