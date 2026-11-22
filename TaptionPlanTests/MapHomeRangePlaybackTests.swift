@@ -72,6 +72,48 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         XCTAssertGreaterThan(plan.overviewDistance, 3_000_000)
     }
 
+    /// 센서가 걷기라도 헬스킷이 같은 시각 걷기로 인식하지 않았으면 걷기로 쓰지 않는다(대표 결정 2026-11-22).
+    func testSensorWalkingNeedsHealthKitWalking() {
+        let time = start.addingTimeInterval(600)
+        let reading = SensorReading(
+            timestamp: time,
+            point: GeoPoint(latitude: 13.75, longitude: 100.50, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 3),
+            motion: .walking, motionConfidence: .high
+        )
+        XCTAssertNil(Plan.samples(from: [reading]).first?.mode)
+        let confirmed = TimeSpan(start: time.addingTimeInterval(-120), end: time.addingTimeInterval(120))
+        XCTAssertEqual(Plan.samples(from: [reading], healthWalkingSpans: [confirmed]).first?.mode, .walking)
+        let elsewhere = TimeSpan(start: time.addingTimeInterval(3_600), end: time.addingTimeInterval(3_900))
+        XCTAssertNil(Plan.samples(from: [reading], healthWalkingSpans: [elsewhere]).first?.mode)
+    }
+
+    /// 자동차 판정은 헬스킷 기록과 상관없이 그대로 쓴다.
+    func testSensorCarIsNotChangedByHealthKit() {
+        let reading = SensorReading(
+            timestamp: start.addingTimeInterval(600),
+            point: GeoPoint(latitude: 13.75, longitude: 100.50, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 3),
+            motion: .automotive, motionConfidence: .high
+        )
+        XCTAssertEqual(Plan.samples(from: [reading]).first?.mode, .car)
+    }
+
+    /// 걸음 수가 있는 걸음 기록과 걷기 운동만 걷기 구간이다.
+    func testHealthWalkingSpansKeepOnlyWalkingEvidence() {
+        let steps = AppleMovementEvidence(
+            span: span, source: .iPhone, kind: .steps, stepCount: 120, sourceName: "HealthKit"
+        )
+        let emptySteps = AppleMovementEvidence(
+            span: span, source: .iPhone, kind: .steps, stepCount: 0, sourceName: "HealthKit"
+        )
+        let walkingWorkout = AppleMovementEvidence(
+            span: span, source: .appleWatch, kind: .workout, workoutMode: .walking, sourceName: "HealthKit"
+        )
+        let carWorkout = AppleMovementEvidence(
+            span: span, source: .appleWatch, kind: .workout, workoutMode: .car, sourceName: "HealthKit"
+        )
+        XCTAssertEqual(Plan.healthWalkingSpans(from: [steps, emptySteps, walkingWorkout, carWorkout]), [span, span])
+    }
+
     func testIsolatedJumpIsRemoved() {
         let samples = [
             sample(0, 13.75, 100.50), sample(1, 13.7501, 100.50),

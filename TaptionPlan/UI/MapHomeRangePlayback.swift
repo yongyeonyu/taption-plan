@@ -116,6 +116,8 @@ struct MapHomeRangeTripPlan: Sendable {
         static let mergeStayMeters = 300.0
         static let ignoredMoveMeters = 200.0
         static let trustedAccuracyMeters = 150.0
+        /// 헬스킷 걷기 구간 가장자리의 여유(초). 걸음 기록 구간과 위치 표본 시각이 조금 어긋나는 것을 흡수한다.
+        static let healthWalkingToleranceSeconds: TimeInterval = 60
         /// 공유 영상에서 집·직장 등 주변을 빼는 반경(대표 선택 PLR1104A01).
         static let hiddenPlaceMeters = 500.0
         /// 이웃 표본 사이가 이보다 멀면 따로 떼어 긴 이동으로 본다.
@@ -169,7 +171,8 @@ struct MapHomeRangeTripPlan: Sendable {
     // MARK: - 표본 압축
 
     /// 하루치 측정값에서 믿을 수 있는 위치만 남긴다. 그날의 `SensorReading`은 곧바로 버려도 된다.
-    static func samples(from readings: [SensorReading]) -> [Sample] {
+    /// `healthWalkingSpans`는 헬스킷이 걷기로 인식한 구간이다. 센서가 걷기라고 해도 여기 없으면 걷기로 쓰지 않는다.
+    static func samples(from readings: [SensorReading], healthWalkingSpans: [TimeSpan] = []) -> [Sample] {
         readings.compactMap { reading in
             guard let point = reading.point,
                   reading.locationFixQuality != .approximate,
@@ -179,8 +182,32 @@ struct MapHomeRangeTripPlan: Sendable {
                 time: reading.timestamp.timeIntervalSinceReferenceDate,
                 latitude: point.latitude,
                 longitude: point.longitude,
-                mode: travelMode(for: reading)
+                mode: rangeMode(for: reading, healthWalkingSpans: healthWalkingSpans)
             )
+        }
+    }
+
+    /// 헬스킷 걷기 인식 구간에 드는 걷기만 걷기로 쓴다(대표 결정 2026-11-22). 아니면 nil로 두고 평균 속도로 고른다.
+    static func rangeMode(for reading: SensorReading, healthWalkingSpans: [TimeSpan]) -> TravelMode? {
+        let mode = travelMode(for: reading)
+        guard mode == .walking else { return mode }
+        let time = reading.timestamp
+        let confirmed = healthWalkingSpans.contains { span in
+            span.start.addingTimeInterval(-Tuning.healthWalkingToleranceSeconds) <= time
+                && time <= span.end.addingTimeInterval(Tuning.healthWalkingToleranceSeconds)
+        }
+        return confirmed ? .walking : nil
+    }
+
+    /// 헬스킷 판정에서 걷기로 볼 구간. 걸음 수가 있는 걸음 기록과 걷기 운동 기록이다.
+    static func healthWalkingSpans(from evidence: [AppleMovementEvidence]) -> [TimeSpan] {
+        evidence.compactMap { record in
+            switch record.kind {
+            case .steps:
+                return (record.stepCount ?? 0) > 0 ? record.span : nil
+            case .workout:
+                return record.workoutMode == .walking ? record.span : nil
+            }
         }
     }
 
@@ -799,7 +826,7 @@ private extension MapHomeRangeTripPlan.Sample {
 enum MapHomeRangeSampleCache {
     static var defaultDirectory: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("PlaybackRangeSamples-v2", isDirectory: true)
+            .appendingPathComponent("PlaybackRangeSamples-v3", isDirectory: true)
     }
 
     /// 오늘과 어제는 아직 기록이 들어올 수 있어 두지 않는다.

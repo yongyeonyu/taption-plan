@@ -1259,6 +1259,13 @@
 
 ## 검증 기록
 
+### HWK1122A01 · 구간 영상 걷기는 헬스킷 걷기 인식만 씀 (2026-11-22, 맥·시뮬레이터 iPhone 17)
+
+- 대표 결정 2026-11-22: 센서가 걷기여도 헬스킷이 같은 시각 걷기로 인식하지 않았으면 걷기로 쓰지 않는다. 구현은 평균 속도 대체(구간 수단 유지 아님).
+- 단위 시험 `MapHomeRangePlaybackTests`·`TravelMapTests`·`MapHomeRangeRenderBenchTests`: 47 실행, 실패 0, 건너뜀 1 (`build/validation/HWK1122A01/unit.log`).
+- 실데이터 재실행(원본 2일 export, 임시 시험 파일 사용 후 되돌림): 자동차 구간 734 일치·불일치 0, 걷기 구간 80 일치·불일치 1, 자동차→걷기 0건 (`build/validation/HWK1122A01/real2.log`).
+- 한계: 원본 export에는 시각별 헬스킷 기록이 없어 travel 기록의 헬스킷·Watch 걸음 근거를 대체로 썼다. 실제 헬스킷 판정과 같은 수치가 아니다.
+
 ### AIR1114A01 · 동시 완료 보고가 덮어쓰던 문제 닫음 (2026-11-22)
 
 - 2026-11-14 `bc53f9b3`(AIX1114A01 P2)에서 일 목록을 기기별 Durable Object(`taskFinish`·`taskClaim`, 차례로 처리)로 옮겨 이미 해결되어 있었다. 서버 시험 `tasks: five results sent at once all land (AIR1114A01)` 통과(2026-11-22 다시 실행), 오늘 서버 배포(버전 `9b8ba6b6`)에 포함. 남은 작업 색인과 상세에서 뺌.

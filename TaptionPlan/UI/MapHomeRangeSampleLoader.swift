@@ -28,8 +28,10 @@ enum MapHomeRangeSampleLoader {
             if let cached = await cachedSamples(dayStart: dayStart, calendar: calendar) {
                 daySamples = cached
             } else {
-                let loaded = await model.routeReadingsForRange(in: TimeSpan(start: dayStart, end: min(next, span.end)))
-                daySamples = await thinnedSamples(from: loaded.readings)
+                let daySpan = TimeSpan(start: dayStart, end: min(next, span.end))
+                let loaded = await model.routeReadingsForRange(in: daySpan)
+                let walkingSpans = await model.healthWalkingSpansForRange(in: daySpan)
+                daySamples = await thinnedSamples(from: loaded.readings, healthWalkingSpans: walkingSpans)
                 if Task.isCancelled { return nil }
                 await storeSamples(daySamples, dayStart: dayStart, calendar: calendar)
             }
@@ -48,9 +50,11 @@ enum MapHomeRangeSampleLoader {
     }
 
     /// 주 스레드 밖에서 하루치를 표본으로 줄인다.
-    private nonisolated static func thinnedSamples(from readings: [SensorReading]) async -> [MapHomeRangeTripPlan.Sample] {
+    private nonisolated static func thinnedSamples(
+        from readings: [SensorReading], healthWalkingSpans: [TimeSpan]
+    ) async -> [MapHomeRangeTripPlan.Sample] {
         MapHomeRangeTripPlan.thinned(
-            MapHomeRangeTripPlan.samples(from: readings).sorted { $0.time < $1.time }
+            MapHomeRangeTripPlan.samples(from: readings, healthWalkingSpans: healthWalkingSpans).sorted { $0.time < $1.time }
         )
     }
 

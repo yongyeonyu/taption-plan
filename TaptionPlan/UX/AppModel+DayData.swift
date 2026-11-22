@@ -122,6 +122,13 @@ extension AppModel {
         return (archived.readings + photoBackfillReadings(in: span, existingReadings: archived.readings), archived.isComplete)
     }
 
+    /// 구간 영상의 걷기 판정용: 헬스킷이 걷기로 인식한 구간. 헬스킷이 꺼져 있으면 비어 있다.
+    func healthWalkingSpansForRange(in span: TimeSpan) async -> [TimeSpan] {
+        guard settings.healthEnabled,
+              let evidence = try? await healthService.movementEvidence(in: span) else { return [] }
+        return MapHomeRangeTripPlan.healthWalkingSpans(from: evidence)
+    }
+
     /// Loads the WBS-style day snapshot: one source snapshot plus one bounded
     /// sensor read. Every consumer receives derived arrays from that captured
     /// value, so an async load cannot mix two revisions or rewrite raw data.
