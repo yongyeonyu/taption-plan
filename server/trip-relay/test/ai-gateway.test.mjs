@@ -191,3 +191,16 @@ test("Nova: 424가 두 번이면 502 upstream, 세 번째는 부르지 않는다
   assert.equal((await response.json()).error, "upstream");
   assert.equal(o.up.calls.filter((c) => c.kind === "bedrock").length, 2);
 });
+
+test("도구 스키마: ACTION_GUIDE의 칸이 commands 항목 스키마에 모두 있고, trip은 칸이 적힌 객체다(Nova 제약 디코딩)", async () => {
+  const { TOOLS } = await import("../src/ai-gateway.js");
+  const reply = TOOLS.find((t) => t.name === "bokki_reply").schema.properties;
+  const fields = Object.keys(reply.commands.items.properties);
+  for (const name of ["action", "title", "start", "end", "note", "categoryId", "important", "plannedSpend", "text", "date", "time", "amount", "currency", "category", "kind", "tripId", "status", "countryCode", "regionName"]) assert.ok(fields.includes(name), name);
+  assert.deepEqual(Object.keys(reply.trip.properties), ["title", "startDate", "endDate", "items"]);
+  const visit = (schema, path) => {
+    if (schema.type === "object") { assert.ok(schema.properties && Object.keys(schema.properties).length, `${path}: 빈 객체 스키마`); for (const [k, v] of Object.entries(schema.properties)) visit(v, `${path}.${k}`); }
+    if (schema.type === "array") visit(schema.items, `${path}[]`);
+  };
+  for (const tool of TOOLS) visit(tool.schema, tool.name);
+});

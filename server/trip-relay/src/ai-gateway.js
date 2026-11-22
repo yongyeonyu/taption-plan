@@ -120,6 +120,43 @@ export function commandPrompt(context) {
   ].join("\n");
 }
 
+// Nova는 스키마에 적힌 칸만 낼 수 있다(제약 디코딩). 적히지 않은 칸을 쓰려 하면 424 ModelErrorException이 난다.
+// 그래서 ACTION_GUIDE의 칸을 모두 적는다. 동작별로 쓰지 않는 칸은 비워 두고, 걸러 내기는 shapeCommand가 한다.
+const STR = { type: "string" };
+const COMMAND_ITEM_SCHEMA = {
+  type: "object",
+  required: ["action"],
+  properties: {
+    action: { type: "string", enum: CONVERSE_ACTIONS },
+    title: STR, text: STR, note: STR,
+    start: { type: "string", description: "ISO 8601 with offset for addSchedule; YYYY-MM-DD for addGoal and addTrip" },
+    end: STR, date: { type: "string", description: "YYYY-MM-DD" }, time: { type: "string", description: "HH:mm" },
+    categoryId: STR, important: { type: "boolean" }, plannedSpend: { type: "number" },
+    amount: { type: "number" }, currency: STR, category: { type: "string", enum: EXPENSE_CATEGORIES }, kind: { type: "string", enum: ["expense", "income"] },
+    tripId: STR, status: { type: "string", enum: TRIP_STATUSES },
+    countryCode: STR, regionName: STR,
+  },
+};
+const TRIP_DRAFT_SCHEMA = {
+  type: "object",
+  description: "Draft bokki-trip for a multi-day plan.",
+  required: ["title", "startDate", "endDate", "items"],
+  properties: {
+    title: STR, startDate: STR, endDate: STR,
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "type", "title", "start"],
+        properties: {
+          id: STR, type: { type: "string", enum: ["flight", "lodging", "activity", "meal", "transport", "other"] }, title: STR, start: STR, end: STR,
+          place: { type: "object", required: ["name"], properties: { name: STR, address: STR } },
+        },
+      },
+    },
+  },
+};
+
 export const TOOLS = [
   {
     name: "bokki_reply",
@@ -133,8 +170,8 @@ export const TOOLS = [
         confidence: { type: "number", minimum: 0, maximum: 1 },
         needsConfirm: { type: "boolean" },
         confirmText: { type: "string" },
-        commands: { type: "array", items: { type: "object", required: ["action"], properties: { action: { type: "string", enum: CONVERSE_ACTIONS } } } },
-        trip: { type: "object", description: "Draft bokki-trip for a multi-day plan." },
+        commands: { type: "array", items: COMMAND_ITEM_SCHEMA },
+        trip: TRIP_DRAFT_SCHEMA,
       },
     },
   },
