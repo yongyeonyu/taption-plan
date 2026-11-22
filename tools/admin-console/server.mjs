@@ -420,9 +420,9 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
     },
     "POST /api/ai/learn": (body) => exclusive("야간 학습", async () => {
       const state = readLearningState();
-      const result = await runNightly({ config: loadConfig(), store: readStore(), since: state.since ?? 0, dryRun: dryRun || body?.dryRun === true, fetcher, runner: learner, log });
+      const result = await runNightly({ config: loadConfig(), store: readStore(), since: state.since ?? 0, cursors: state.cursors ?? null, dryRun: dryRun || body?.dryRun === true, fetcher, runner: learner, log });
       if (!result.ok) throw Object.assign(new Error(result.message), { status: 422 });
-      if (!result.dryRun) writeLearningState({ since: result.since, at: now().toISOString() });
+      if (!result.dryRun) writeLearningState({ since: result.since, cursors: result.cursors, at: now().toISOString() });
       return result;
     }),
     "GET /api/announcements": async () => currentAnnouncements(loadConfig()),

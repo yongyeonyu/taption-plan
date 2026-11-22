@@ -24,10 +24,21 @@ function fakeServer(events, feedback) {
     calls.push({ url: String(url), method: init.method, body: init.body ? JSON.parse(init.body) : null });
     const u = new URL(url);
     if (u.pathname === "/ai/admin/learning") {
-      const since = Number(u.searchParams.get("since")), limit = Number(u.searchParams.get("limit"));
-      return Response.json({ events: events.filter((e) => e.created_at > since).slice(0, limit), feedback: feedback.filter((f) => f.created_at > since).slice(0, limit) });
+      // 서버와 같은 (때, 번호) 복합 커서.
+      const limit = Number(u.searchParams.get("limit"));
+      const [eAt, eId] = u.searchParams.get("eventsAfter").split(/:(.*)/s);
+      const [fAt, fSeq] = u.searchParams.get("feedbackAfter").split(/:(.*)/s);
+      const byEvent = (a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      const after = (row, at, key, field) => row.created_at > Number(at) || (row.created_at === Number(at) && (field === "seq" ? row.seq > Number(key) : row.id > key));
+      return Response.json({
+        events: events.filter((e) => after(e, eAt, eId, "id")).sort(byEvent).slice(0, limit),
+        feedback: feedback.filter((f) => after(f, fAt, fSeq, "seq")).sort((a, b) => a.created_at - b.created_at || a.seq - b.seq).slice(0, limit),
+      });
     }
-    if (u.pathname === "/ai/admin/rules") return Response.json({ added: init.body ? JSON.parse(init.body).rules.length : 0 });
+    if (u.pathname === "/ai/admin/rules") {
+      if (init.method === "POST") return Response.json({ added: JSON.parse(init.body).rules.length });
+      return Response.json({ rules: [{ pattern: "가짜관리단", status: "active" }] });
+    }
     return new Response("", { status: 404 });
   };
   return { fetcher, calls };
@@ -50,7 +61,7 @@ test("야간 학습: 봉인을 풀어 가게별로 세고, 후보만 올린다(�
   const dry = fakeServer(events, feedback);
   const first = await runNightly({ config, store, dryRun: true, fetcher: dry.fetcher, runner });
   assert.equal(first.ok, true);
-  assert.deepEqual([first.summary.events, first.unreadable, first.summary.corrections, first.since], [3, 1, 1, 200]);
+  assert.deepEqual([first.summary.events, first.unreadable, first.summary.corrections, first.cursors.events, first.cursors.feedback], [3, 1, 1, { at: 200, id: "req_bad" }, { at: 150, seq: 1 }]);
   assert.deepEqual(asked.merchants.map((m) => m.title).sort(), ["가짜관리단", "가짜웰빙타운 주차장"], "한 번만 나온 가게는 묻지 않는다(오답 노트는 3배)");
   assert.deepEqual(first.candidates.map((c) => c.pattern), ["가짜웰빙타운"]);
   assert.equal(dry.calls.some((c) => c.method === "POST"), false);
@@ -59,6 +70,8 @@ test("야간 학습: 봉인을 풀어 가게별로 세고, 후보만 올린다(�
   const second = await runNightly({ config, store, fetcher: live.fetcher, runner });
   assert.equal(second.uploaded.added, 1);
   assert.equal(live.calls.at(-1).body.rules[0].source, "claude_nightly");
+  // 적중 수: 이미 있는 규칙(가짜관리단, 오답 노트 3배)과 새 후보(가짜웰빙타운, 2번)를 함께 올린다.
+  assert.deepEqual(live.calls.at(-1).body.hits.sort((a, b) => a.pattern.localeCompare(b.pattern)), [{ pattern: "가짜관리단", hits: 3 }, { pattern: "가짜웰빙타운", hits: 2 }]);
 });
 
 test("야간 학습: 키가 없으면 풀지 않고, 한쪽 목록만 꽉 차도 사이 기록을 건너뛰지 않는다", async () => {
@@ -69,6 +82,19 @@ test("야간 학습: 키가 없으면 풀지 않고, 한쪽 목록만 꽉 차도
   const { fetcher } = fakeServer(events, feedback);
   const result = await runNightly({ config, store, dryRun: true, fetcher, runner: async () => '{"rules":[]}' });
   assert.deepEqual([result.summary.events, result.summary.corrections, result.unreadable], [events.length, 1, 0]);
+});
+
+test("야간 학습: 같은 밀리초의 기록이 페이지 경계에 걸려도 하나도 건너뛰지 않고, 다음 밤에는 다시 읽지 않는다", async () => {
+  const events = [];
+  for (let i = 0; i < NIGHTLY_LIMITS.perPage + 7; i++) {
+    const id = `req_${String(i).padStart(4, "0")}`;
+    events.push({ id, created_at: 777, sealed: await seal(SECRET, id, expense("가짜가게", "food")) });
+  }
+  const { fetcher } = fakeServer(events, []);
+  const first = await runNightly({ config, store, dryRun: true, fetcher, runner: async () => '{"rules":[]}' });
+  assert.equal(first.summary.events, events.length);
+  const again = await runNightly({ config, store, cursors: first.cursors, dryRun: true, fetcher, runner: async () => '{"rules":[]}' });
+  assert.equal(again.summary.events, 0);
 });
 
 test("후보 거르기·집계·운영자 호출 실패 안내", async () => {

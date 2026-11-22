@@ -143,6 +143,15 @@ function sinceParam(url) {
   return Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
+/** `때:번호` 커서. 모양이 틀리면 null. */
+function cursorParam(url, name, readKey) {
+  const raw = url.searchParams.get(name);
+  const match = raw ? /^(\d{1,15}):(.+)$/.exec(raw) : null;
+  if (!match) return null;
+  const key = readKey(match[2]);
+  return key === null ? null : { at: Number(match[1]), key };
+}
+
 /** /ai/admin/learning·/ai/admin/rules·/ai/admin/stats. 운영자 토큰은 ai-core adminRoute가 이미 확인했다. */
 export async function learningAdmin(request, env, url, now) {
   const db = env.RELAY_DB;
@@ -151,12 +160,15 @@ export async function learningAdmin(request, env, url, now) {
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
     const since = sinceParam(url);
     const limit = Math.min(LEARNING_LIMITS.exportMax, Math.max(1, Number(url.searchParams.get("limit") ?? 200) || 200));
+    // 목록마다 (때, 번호) 복합 커서: 같은 밀리초의 줄이 페이지 경계에 걸려도 건너뛰지 않는다. 없으면 since(그 때 다음부터).
+    const eventsAfter = cursorParam(url, "eventsAfter", (v) => (isId(v, "req") ? v : null)) ?? { at: since, key: "~" };
+    const feedbackAfter = cursorParam(url, "feedbackAfter", (v) => (/^\d{1,15}$/.test(v) ? Number(v) : null)) ?? { at: since, key: Number.MAX_SAFE_INTEGER };
     const events = await db.prepare(
-      "SELECT id, user_hash, agt_id, source, task_type, sealed, created_at FROM ai_learning_events WHERE created_at > ? ORDER BY created_at LIMIT ?",
-    ).bind(since, limit).all();
+      "SELECT id, user_hash, agt_id, source, task_type, sealed, created_at FROM ai_learning_events WHERE created_at > ?1 OR (created_at = ?1 AND id > ?2) ORDER BY created_at, id LIMIT ?3",
+    ).bind(eventsAfter.at, eventsAfter.key, limit).all();
     const feedback = await db.prepare(
-      "SELECT seq, user_hash, task_type, ai_output, user_corrected_output, created_at FROM ai_feedback_logs WHERE created_at > ? ORDER BY created_at LIMIT ?",
-    ).bind(since, limit).all();
+      "SELECT seq, user_hash, task_type, ai_output, user_corrected_output, created_at FROM ai_feedback_logs WHERE created_at > ?1 OR (created_at = ?1 AND seq > ?2) ORDER BY created_at, seq LIMIT ?3",
+    ).bind(feedbackAfter.at, feedbackAfter.key, limit).all();
     return json({
       format: "bokki-ai-learning-export", version: 1, keyConfigured: learningConfigured(env),
       events: events.results.map((r) => ({ ...r, sealed: safeJSON(r.sealed) })),
@@ -188,7 +200,16 @@ export async function learningAdmin(request, env, url, now) {
         ).bind(rule.pattern, rule.title, rule.category, rule.confidence, rule.source, now).run();
         if ((result?.meta?.changes ?? 0) > 0) added++;
       }
-      return json({ ok: true, added, rejected }, 200);
+      // 야간 배치가 센 적중 수(그 밤 학습 기록 속 가게 이름에 패턴이 든 횟수)를 더한다. 앱 1단 규칙 순서와 운영 통계에 쓴다.
+      let counted = 0;
+      const hits = Array.isArray(body.value?.hits) ? body.value.hits.slice(0, LEARNING_LIMITS.publicRules) : [];
+      for (const item of hits) {
+        const pattern = typeof item?.pattern === "string" ? item.pattern.trim().toLowerCase() : "";
+        if (!pattern || pattern.length > LEARNING_LIMITS.patternChars || !Number.isInteger(item.hits) || item.hits < 1 || item.hits > 1_000_000) continue;
+        const result = await db.prepare("UPDATE merchant_rules SET hit_count = hit_count + ? WHERE pattern = ?").bind(item.hits, pattern).run();
+        counted += result?.meta?.changes ?? 0;
+      }
+      return json({ ok: true, added, rejected, counted }, 200);
     }
     return json({ error: "method_not_allowed" }, 405, { allow: "GET, POST" });
   }

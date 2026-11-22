@@ -163,8 +163,9 @@ export function limitsFor(row, config, now) {
 export function quotaView(row, config, now) {
   const limits = limitsFor(row, config, now);
   const clock = localClock(now, row.time_zone);
-  const dailyUsed = row.day_key === clock.day ? row.daily_cloud_count : 0;
-  const monthlyUsed = row.month_key === clock.month ? row.monthly_cloud_count : 0;
+  // 날짜 키는 앞으로만 간다: 시간대를 바꿔 날짜가 뒤로 가도 그날 쓴 수를 그대로 센다(시간대 왕복으로 리셋하지 못하게).
+  const dailyUsed = row.day_key && row.day_key >= clock.day ? row.daily_cloud_count : 0;
+  const monthlyUsed = row.month_key && row.month_key >= clock.month ? row.monthly_cloud_count : 0;
   const left = (used, cap) => (cap === null ? null : Math.max(0, cap - used));
   const remaining = [left(dailyUsed, limits.daily), limits.countsMonth ? left(monthlyUsed, limits.monthly) : null].filter((n) => n !== null);
   const exhausted = remaining.some((n) => n === 0);
@@ -181,7 +182,8 @@ export function quotaView(row, config, now) {
 
 /**
  * 성공한 서버 AI 응답 한 번을 센다. 상한 안이면 한 번의 조건부 UPDATE로 올리고 true, 넘으면 아무것도 바꾸지 않고 false.
- * 날짜가 바뀌었으면 같은 UPDATE 안에서 0부터 다시 센다(현지 자정 리셋).
+ * 날짜가 앞으로 바뀌었으면 같은 UPDATE 안에서 0부터 다시 센다(현지 자정 리셋). 날짜 키는 뒤로 가지 않는다
+ * (시간대를 앞뒤로 바꿔 보내 하루 상한을 되풀이해 비우는 것을 막는다. 서쪽으로 여행하면 그날 쓴 수를 조금 더 오래 센다).
  */
 export async function chargeQuota(db, row, config, now) {
   const limits = limitsFor(row, config, now);
@@ -189,11 +191,11 @@ export async function chargeQuota(db, row, config, now) {
   const month = limits.countsMonth ? 1 : 0;
   const result = await db.prepare(
     "UPDATE user_ai_quotas SET "
-    + "daily_cloud_count = (CASE WHEN day_key = ?1 THEN daily_cloud_count ELSE 0 END) + 1, "
-    + "monthly_cloud_count = (CASE WHEN month_key = ?2 THEN monthly_cloud_count ELSE 0 END) + ?3, "
-    + "day_key = ?1, month_key = ?2, reset_at = ?4 "
-    + "WHERE user_id = ?5 AND (CASE WHEN day_key = ?1 THEN daily_cloud_count ELSE 0 END) < ?6 "
-    + "AND (CASE WHEN month_key = ?2 THEN monthly_cloud_count ELSE 0 END) + ?3 <= ?7",
+    + "daily_cloud_count = (CASE WHEN day_key >= ?1 THEN daily_cloud_count ELSE 0 END) + 1, "
+    + "monthly_cloud_count = (CASE WHEN month_key >= ?2 THEN monthly_cloud_count ELSE 0 END) + ?3, "
+    + "day_key = MAX(COALESCE(day_key, ''), ?1), month_key = MAX(COALESCE(month_key, ''), ?2), reset_at = MAX(COALESCE(reset_at, 0), ?4) "
+    + "WHERE user_id = ?5 AND (CASE WHEN day_key >= ?1 THEN daily_cloud_count ELSE 0 END) < ?6 "
+    + "AND (CASE WHEN month_key >= ?2 THEN monthly_cloud_count ELSE 0 END) + ?3 <= ?7",
   ).bind(clock.day, clock.month, month, clock.resetAt, row.user_id, limits.daily ?? NO_CAP, limits.countsMonth ? (limits.monthly ?? NO_CAP) : NO_CAP).run();
   return changes(result) === 1;
 }

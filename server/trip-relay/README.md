@@ -174,7 +174,7 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 
 - **표**: `user_ai_quotas`(usr_·플랜·현지 날짜별 사용량), `merchant_rules`, `ai_feedback_logs`, `ai_learning_events`(봉인 본문만), `system_ai_config`(운영 레버), `agent_tokens`(에이전트 신원, 토큰 원문 없음), `ai_tasks`(선점·완료 잠금). 좌표·글 원문·주인 키 원문은 두지 않는다.
 - **ID**: `usr_`·`agt_`·`req_` + 혼동 문자(0 O 1 l I)를 뺀 57자 중 16자. 내장 AI는 `agt_BokkiHouseAgent2`.
-- **쿼터**: Free 첫 7일 하루 15회(월 상한 없음) → 이후 하루 5회·월 30회, Pro(원타임 A안) 월 100회·하루 상한 없음. 사용자 현지 자정(`?tz=`) 리셋. 성공한 서버 AI 응답만 조건부 UPDATE 한 번으로 센다(동시 요청도 상한을 넘지 않음). 넘으면 `429 {error:"quota_exceeded", fallback:"on_device"}`.
+- **쿼터**: Free 첫 7일 하루 15회(월 상한 없음) → 이후 하루 5회·월 30회, Pro(원타임 A안) 월 100회·하루 상한 없음. 사용자 현지 자정(`?tz=`) 리셋. 날짜 키는 앞으로만 간다(시간대를 앞뒤로 바꿔 보내도 하루 상한이 다시 차지 않음). 성공한 서버 AI 응답만 조건부 UPDATE 한 번으로 센다(동시 요청도 상한을 넘지 않음). 넘으면 `429 {error:"quota_exceeded", fallback:"on_device"}`.
 - **작업 선점**: `UPDATE ai_tasks SET status='claimed' … WHERE req_id=? AND status IN (…)` 한 번. 외부 에이전트가 있으면 `pending_external`로 기다리고 `fallback_minutes`(기본 10분, 0/3/10/30) 뒤 내장 AI가 맡는다. 끝내기는 맡은 AI + `version` 일치만, 끝난 것은 사용자가 다시 요청할 때만 다시 연다.
 - **라우트**: `GET /ai/quota?tz=`(주인 키), `GET/POST/DELETE /ai/agents`(주인 키). 운영자 토큰(`CLASSIFIER_ADMIN_TOKEN`): `GET/PUT /ai/admin/config`, `POST /ai/admin/plan {userId, plan}`, `GET /ai/admin/usage`.
 - **아직 아님**: 기존 `/tasks`·`/command`(Durable Object 큐)는 그대로이고 `ai_tasks`와는 Step 2 게이트웨이에서 잇는다. Pro 판정은 운영자 수동(`plan_source = manual`)뿐이고 App Store 구매 확인은 앱 구매 화면과 함께 붙인다. 그때까지 `byo_agent_requires_pro`는 꺼 둔다(지금 연결해 쓰는 사용자를 끊지 않게).
@@ -198,8 +198,8 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 
 - **학습 기록**: `/ai/command` 요청에 `consent.learning:true`가 있을 때만, 그리고 비밀 `AI_LEARNING_KEY`(32자 이상)가 있을 때만 `ai_learning_events`에 남긴다. 남기는 것은 말의 모양(숫자는 `#`), 의도·확신도·실행 단계, 지출이면 가게 이름(숫자 가림)·분류뿐이고 일정 제목·메모 글·금액·사용자 번호는 남기지 않는다(`user_hash`는 HMAC). 내용은 HKDF→AES-GCM으로 봉인하고 AAD에 요청 번호를 묶는다. 키가 없으면 아무것도 남기지 않고 답은 그대로 준다.
 - **오답 노트**: `POST /ai/feedback`(주인 키, `consent.learning` 없으면 403) — `{taskType, aiOutput, corrected}`에서 가게 이름(숫자 가림)·분류만 `ai_feedback_logs`에 칸마다 AES-GCM 봉인(AAD `ai-feedback|user_hash|created_at|칸`)해 둔다. `AI_LEARNING_KEY`가 없으면 202로 받기만 하고 남기지 않는다(평문 저장 없음).
-- **가맹점 규칙**: 운영자 토큰 `GET/POST /ai/admin/rules`(POST는 후보로만 넣고 이미 승인된 규칙은 덮어쓰지 않음), `POST /ai/admin/rules/status {pattern, status: candidate|active|retired}`. 앱 1단은 `GET /ai/rules`(주인 키)로 **승인된** 규칙만 받는다.
-- **내보내기·통계**: `GET /ai/admin/learning?since=&limit=`(봉인된 채로), `GET /ai/admin/stats`(7일 처리량·학습 기록·오답 노트·규칙 수).
+- **가맹점 규칙**: 운영자 토큰 `GET/POST /ai/admin/rules`(POST는 후보로만 넣고 이미 승인된 규칙은 덮어쓰지 않음, `hits:[{pattern, hits}]`로 야간 배치가 센 적중 수를 더해 공개 순서에 씀), `POST /ai/admin/rules/status {pattern, status: candidate|active|retired}`. 앱 1단은 `GET /ai/rules`(주인 키)로 **승인된** 규칙만 받는다.
+- **내보내기·통계**: `GET /ai/admin/learning?limit=&eventsAfter=때:req_…&feedbackAfter=때:seq`(봉인된 채로, (때, 번호) 복합 커서라 같은 밀리초 줄도 빠지지 않음, 옛 `since=`도 받음), `GET /ai/admin/stats`(7일 처리량·학습 기록·오답 노트·규칙 수).
 - **적극도 레버**: `ai_config.auto_confidence`(기본 0.85, 0.5~0.99) — 이 확신도 이상이면 `execution:"auto"`.
 - **야간 학습**은 서버가 아니라 운영자 맥에서 돈다: `node tools/admin-console/ai-learning-nightly.mjs [--dry-run]` 또는 운영 페이지 [AI 현황 · 학습]. 같은 `AI_LEARNING_KEY`로 풀어 모은 뒤 `claude -p`에게 규칙 후보만 묻고 후보로 올린다. 승인은 사람이 한다.
 

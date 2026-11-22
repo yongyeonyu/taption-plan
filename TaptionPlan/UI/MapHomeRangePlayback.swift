@@ -118,6 +118,8 @@ struct MapHomeRangeTripPlan: Sendable {
         static let trustedAccuracyMeters = 150.0
         /// 헬스킷 걷기 구간 가장자리의 여유(초). 걸음 기록 구간과 위치 표본 시각이 조금 어긋나는 것을 흡수한다.
         static let healthWalkingToleranceSeconds: TimeInterval = 60
+        /// 걸음 기록을 걷기 구간으로 볼 최소 분당 걸음 수. 보통 걷기는 분당 100걸음 안팎이다.
+        static let healthWalkingStepsPerMinute = 40.0
         /// 공유 영상에서 집·직장 등 주변을 빼는 반경(대표 선택 PLR1104A01).
         static let hiddenPlaceMeters = 500.0
         /// 이웃 표본 사이가 이보다 멀면 따로 떼어 긴 이동으로 본다.
@@ -204,7 +206,10 @@ struct MapHomeRangeTripPlan: Sendable {
         evidence.compactMap { record in
             switch record.kind {
             case .steps:
-                return (record.stepCount ?? 0) > 0 ? record.span : nil
+                // 걸음 기록은 몇 분짜리로 묶여 온다. 걸음이 조금이라도 있다고 그 시간 전체를 걷기로 보면
+                // 주차장까지 걸은 30걸음이 그 뒤 운전까지 걷기로 만든다. 분당 걸음이 걷는 빠르기일 때만 쓴다.
+                let minutes = max(1, record.span.duration / 60)
+                return Double(record.stepCount ?? 0) / minutes >= Tuning.healthWalkingStepsPerMinute ? record.span : nil
             case .workout:
                 return record.workoutMode == .walking ? record.span : nil
             }
@@ -884,33 +889,51 @@ extension MapHomeRangeTripPlan {
         var mode: TravelMode
     }
 
-    /// 범위와 겹치는 이동 구간을 시작 시각 순으로. 길이가 없는 것은 뺀다.
+    /// 범위와 겹치는 이동 구간을 겹치지 않게 정리해 시작 시각 순으로. 길이가 없는 것은 뺀다.
     static func modeSpans(from travel: [TravelSegment], in span: TimeSpan) -> [ModeSpan] {
-        travel.compactMap { segment -> ModeSpan? in
+        normalized(travel.compactMap { segment -> ModeSpan? in
             guard segment.span.end > segment.span.start, segment.span.end > span.start, segment.span.start < span.end else { return nil }
             return ModeSpan(
                 start: segment.span.start.timeIntervalSinceReferenceDate,
                 end: segment.span.end.timeIntervalSinceReferenceDate,
                 mode: segment.mode
             )
-        }
-        .sorted { $0.start < $1.start }
+        })
     }
 
-    /// 시각을 품은 이동 구간. 겹치면 나중에 시작한 것. 구간은 시작 시각 순이어야 한다.
+    /// 겹치는 구간을 겹치지 않는 조각으로 나눈다. 겹친 곳은 나중에 시작한 구간이 가진다
+    /// (긴 「자동차」 안에 짧은 「걷기」가 끼면 자동차·걷기·자동차 세 조각). 그래서 찾기는 바로 앞 조각 하나만 보면 된다.
+    static func normalized(_ spans: [ModeSpan]) -> [ModeSpan] {
+        let valid = spans.filter { $0.end > $0.start }.sorted { $0.start < $1.start }
+        guard valid.count > 1 else { return valid }
+        let bounds = Array(Set(valid.flatMap { [$0.start, $0.end] })).sorted()
+        var out: [ModeSpan] = []
+        var lastOwner = -1
+        for (from, to) in zip(bounds, bounds.dropFirst()) {
+            // 이 조각을 덮는 구간 중 가장 나중에 시작한 것.
+            guard let owner = valid.indices.last(where: { valid[$0].start <= from && valid[$0].end >= to }) else {
+                lastOwner = -1
+                continue
+            }
+            if owner == lastOwner, let tail = out.last, tail.end == from {
+                out[out.count - 1].end = to
+            } else {
+                out.append(ModeSpan(start: from, end: to, mode: valid[owner].mode))
+            }
+            lastOwner = owner
+        }
+        return out
+    }
+
+    /// 시각을 품은 이동 구간. `normalized`로 정리한(겹치지 않는) 시작 시각 순 구간이어야 한다.
     static func modeSpan(containing time: TimeInterval, in spans: [ModeSpan]) -> ModeSpan? {
         var lower = 0, upper = spans.count
         while lower < upper {
             let middle = (lower + upper) / 2
             if spans[middle].start <= time { lower = middle + 1 } else { upper = middle }
         }
-        var index = lower - 1
-        // 긴 구간 안에 짧은 구간이 끼어 있을 수 있어 몇 개 앞까지 본다.
-        while index >= 0, index >= lower - 4 {
-            if time <= spans[index].end { return spans[index] }
-            index -= 1
-        }
-        return nil
+        guard lower > 0, time <= spans[lower - 1].end else { return nil }
+        return spans[lower - 1]
     }
 
     /// 이동 구간 안의 표본은 그 구간의 이동 수단을 쓴다. 센서 점 판정(예: 차 안에서 걷기로 잡힌 점)의 흔들림을 앱 기록에 맞춘다.

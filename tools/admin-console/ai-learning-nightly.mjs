@@ -11,7 +11,7 @@ import { loadConfig } from "./server.mjs";
 const STATE = join(dirname(fileURLToPath(import.meta.url)), "ai-learning.state.json");
 const dryRun = process.argv.includes("--dry-run");
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { since: 0 };
-const result = await runNightly({ config: loadConfig(), store: readStore(), since: state.since ?? 0, dryRun, log: (line) => console.log(line) });
+const result = await runNightly({ config: loadConfig(), store: readStore(), since: state.since ?? 0, cursors: state.cursors ?? null, dryRun, log: (line) => console.log(line) });
 if (!result.ok) { console.error(result.message); process.exit(1); }
-if (!dryRun) writeFileSync(STATE, JSON.stringify({ since: result.since, at: new Date().toISOString() }) + "\n", { mode: 0o600 });
+if (!dryRun) writeFileSync(STATE, JSON.stringify({ since: result.since, cursors: result.cursors, at: new Date().toISOString() }) + "\n", { mode: 0o600 });
 console.log(JSON.stringify({ since: result.since, candidates: result.candidates.length, uploaded: result.uploaded, execution: result.summary.execution }));

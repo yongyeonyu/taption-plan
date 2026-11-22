@@ -100,6 +100,13 @@ export function runClaudeRules(input) {
   });
 }
 
+/** 패턴마다 가게 이름(소문자)에 든 횟수의 합. 0인 것은 뺀다. */
+export function ruleHits(patterns, merchants) {
+  return patterns.map((pattern) => ({
+    pattern, hits: merchants.reduce((sum, m) => sum + (m.title.toLowerCase().includes(pattern) ? m.hits : 0), 0),
+  })).filter((r) => r.hits > 0);
+}
+
 /** claude가 낸 후보를 서버 규칙과 같은 모양으로 거른다. */
 export function cleanCandidates(raw) {
   let parsed;
@@ -117,37 +124,42 @@ export function cleanCandidates(raw) {
  * 야간 학습 한 번. since(ms)부터 받은 기록을 처리하고 다음 since를 돌려준다.
  * dryRun이면 후보를 올리지 않는다. 결과에는 집계 숫자와 후보만 있고 풀린 원문은 없다.
  */
-export async function runNightly({ config, store, since = 0, dryRun = false, fetcher = fetch, runner = runClaudeRules, log = () => {} }) {
+export async function runNightly({ config, store, since = 0, cursors = null, dryRun = false, fetcher = fetch, runner = runClaudeRules, log = () => {} }) {
   const secret = store.keys?.AI_LEARNING_KEY?.value;
   if (!secret || secret.length < 32) return { ok: false, reason: "no_key", message: "API 키 탭에 AI_LEARNING_KEY(서버와 같은 값)를 저장해야 학습 기록을 풀 수 있습니다." };
   const key = await learningKey(secret);
   const patterns = [], feedback = [];
-  let cursor = since, unreadable = 0;
-  const seenEvents = new Set(), seenNotes = new Set();
-  for (let page = 0; page < NIGHTLY_LIMITS.pages; page++) {
-    const got = await adminCall(config, store, `/ai/admin/learning?since=${cursor}&limit=${NIGHTLY_LIMITS.perPage}`, {}, fetcher);
+  let unreadable = 0;
+  // 목록마다 (때, 번호) 커서를 따로 둔다. 같은 밀리초의 줄이 페이지 경계에 걸려도 건너뛰지 않는다. 옛 상태(since만)는 그 때 다음부터.
+  const cursor = {
+    events: cursors?.events ?? { at: since, id: "~" },
+    feedback: cursors?.feedback ?? { at: since, seq: Number.MAX_SAFE_INTEGER },
+  };
+  const open = { events: true, feedback: true };
+  for (let page = 0; page < NIGHTLY_LIMITS.pages && (open.events || open.feedback); page++) {
+    const query = new URLSearchParams({ limit: String(NIGHTLY_LIMITS.perPage),
+      eventsAfter: `${cursor.events.at}:${cursor.events.id}`, feedbackAfter: `${cursor.feedback.at}:${cursor.feedback.seq}` });
+    const got = await adminCall(config, store, `/ai/admin/learning?${query}`, {}, fetcher);
     if (!got.ok) return got;
     const { events = [], feedback: notes = [] } = got.data ?? {};
-    for (const event of events) {
-      if (seenEvents.has(event.id)) continue;
-      seenEvents.add(event.id);
-      const pattern = await openEvent(key, event);
-      if (pattern) patterns.push(pattern); else unreadable++;
+    if (open.events) {
+      for (const event of events) {
+        const pattern = await openEvent(key, event);
+        if (pattern) patterns.push(pattern); else unreadable++;
+      }
+      if (events.length) cursor.events = { at: events.at(-1).created_at, id: events.at(-1).id };
+      open.events = events.length >= NIGHTLY_LIMITS.perPage;
     }
-    for (const note of notes) {
-      if (seenNotes.has(note.seq)) continue;
-      seenNotes.add(note.seq);
-      const opened = await openNote(key, note);
-      if (opened) feedback.push(opened); else unreadable++;
+    if (open.feedback) {
+      for (const note of notes) {
+        const opened = await openNote(key, note);
+        if (opened) feedback.push(opened); else unreadable++;
+      }
+      if (notes.length) cursor.feedback = { at: notes.at(-1).created_at, seq: notes.at(-1).seq };
+      open.feedback = notes.length >= NIGHTLY_LIMITS.perPage;
     }
-    // 두 목록은 따로 잘린다. 꽉 찬 목록이 있으면 그 마지막 때까지만 나아가야 사이 기록을 건너뛰지 않는다(겹친 것은 위에서 거른다).
-    const lastOf = (rows) => Math.max(cursor, ...rows.map((r) => r.created_at));
-    const full = [events, notes].filter((rows) => rows.length >= NIGHTLY_LIMITS.perPage);
-    const next = full.length ? Math.min(...full.map(lastOf)) : Math.max(lastOf(events), lastOf(notes));
-    const done = full.length === 0 || next === cursor;
-    cursor = next;
-    if (done) break;
   }
+  const nextSince = Math.min(cursor.events.at, cursor.feedback.at);
   const summary = aggregate(patterns, feedback);
   log(`학습 기록 ${summary.events}건(풀지 못함 ${unreadable}), 오답 노트 ${summary.corrections}건, 가게 이름 ${summary.merchants.length}개`);
   const worth = summary.merchants.filter((m) => m.hits >= NIGHTLY_LIMITS.minHits).slice(0, NIGHTLY_LIMITS.promptItems);
@@ -157,11 +169,15 @@ export async function runNightly({ config, store, since = 0, dryRun = false, fet
     catch (error) { return { ok: false, reason: "claude_failed", message: error.code === "ENOENT" ? "이 맥에서 claude 명령을 찾지 못했습니다." : `claude 분석이 실패했습니다(${error.killed ? "시간 초과" : error.message}).` }; }
   }
   log(`규칙 후보 ${candidates.length}개${dryRun ? "(시험 실행: 올리지 않음)" : ""}`);
+  // 규칙 적중 수: 서버에 있는 규칙과 새 후보의 패턴이 이 밤 가게 이름에 몇 번 들었는지(오답 노트는 3배).
+  const listed = await adminCall(config, store, "/ai/admin/rules", {}, fetcher);
+  const rulePatterns = new Set([...(listed.ok ? listed.data?.rules ?? [] : []).map((r) => r.pattern), ...candidates.map((c) => c.pattern)].filter((p) => typeof p === "string" && p));
+  const hits = ruleHits([...rulePatterns], summary.merchants);
   let uploaded = null;
-  if (!dryRun && candidates.length) {
-    const posted = await adminCall(config, store, "/ai/admin/rules", { method: "POST", body: { rules: candidates } }, fetcher);
+  if (!dryRun && (candidates.length || hits.length)) {
+    const posted = await adminCall(config, store, "/ai/admin/rules", { method: "POST", body: { rules: candidates, hits } }, fetcher);
     if (!posted.ok) return posted;
     uploaded = posted.data;
   }
-  return { ok: true, since: cursor, unreadable, summary: { ...summary, merchants: summary.merchants.slice(0, 30) }, candidates, uploaded, dryRun };
+  return { ok: true, since: nextSince, cursors: cursor, hits, unreadable, summary: { ...summary, merchants: summary.merchants.slice(0, 30) }, candidates, uploaded, dryRun };
 }

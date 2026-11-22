@@ -40,7 +40,7 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
     private var cachedDate: (day: Int, text: String)?
     /// 표본의 이동 수단이 이 간격(초) 안에 있을 때만 쓴다. 멈춘 동안 표본은 5분 간격으로 드문드문하다.
     private static let modeToleranceSeconds = 120.0
-    /// 앱이 저장한 이동 구간(시작 시각 순). 구간 안이면 표본보다 먼저 쓴다(MVR1121A03).
+    /// 앱이 저장한 이동 구간(겹치지 않게 정리, 시작 시각 순). 구간 안이면 표본보다 먼저 쓴다(MVR1121A03).
     private let travel: [MapHomeRangeTripPlan.ModeSpan]
 
     init(
@@ -48,7 +48,7 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
         places: [MapHomeRangeVideoPlace] = [], samples: [MapHomeRangeTripPlan.Sample] = [],
         travel: [MapHomeRangeTripPlan.ModeSpan] = []
     ) {
-        self.travel = travel.sorted { $0.start < $1.start }
+        self.travel = MapHomeRangeTripPlan.normalized(travel)
         self.plan = plan
         self.language = language
         self.accessoryID = accessoryID

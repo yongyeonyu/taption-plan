@@ -97,10 +97,15 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         XCTAssertEqual(Plan.samples(from: [reading]).first?.mode, .car)
     }
 
-    /// 걸음 수가 있는 걸음 기록과 걷기 운동만 걷기 구간이다.
+    /// 걷는 빠르기의 걸음 기록과 걷기 운동만 걷기 구간이다.
     func testHealthWalkingSpansKeepOnlyWalkingEvidence() {
+        let walk = TimeSpan(start: start, end: start.addingTimeInterval(120))
         let steps = AppleMovementEvidence(
-            span: span, source: .iPhone, kind: .steps, stepCount: 120, sourceName: "HealthKit"
+            span: walk, source: .iPhone, kind: .steps, stepCount: 200, sourceName: "HealthKit"
+        )
+        // 10분 묶음에 30걸음(주차장까지 걷고 운전): 그 10분 전체를 걷기로 보지 않는다.
+        let sparseSteps = AppleMovementEvidence(
+            span: TimeSpan(start: start, end: start.addingTimeInterval(600)), source: .iPhone, kind: .steps, stepCount: 30, sourceName: "HealthKit"
         )
         let emptySteps = AppleMovementEvidence(
             span: span, source: .iPhone, kind: .steps, stepCount: 0, sourceName: "HealthKit"
@@ -111,7 +116,7 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         let carWorkout = AppleMovementEvidence(
             span: span, source: .appleWatch, kind: .workout, workoutMode: .car, sourceName: "HealthKit"
         )
-        XCTAssertEqual(Plan.healthWalkingSpans(from: [steps, emptySteps, walkingWorkout, carWorkout]), [span, span])
+        XCTAssertEqual(Plan.healthWalkingSpans(from: [steps, sparseSteps, emptySteps, walkingWorkout, carWorkout]), [walk, span])
     }
 
     func testIsolatedJumpIsRemoved() {
@@ -415,6 +420,16 @@ final class MapHomeRangePlaybackTests: XCTestCase {
                                     in: TimeSpan(start: start, end: start.addingTimeInterval(86_400)))
         XCTAssertEqual(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 42 * 60, in: nested)?.mode, .walking)
         XCTAssertEqual(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 90 * 60, in: nested)?.mode, .car, "짧은 구간 뒤에도 긴 구간을 찾는다")
+        // 긴 구간 안에 짧은 구간이 다섯 개 넘게 끼어도 긴 구간을 놓치지 않는다.
+        var crowdedSegments = [segment(.car, from: 0, to: 200)]
+        for index in 0..<6 {
+            let from = Double(10 + index * 20)
+            crowdedSegments.append(segment(.walking, from: from, to: from + 5))
+        }
+        let crowded = Plan.modeSpans(from: crowdedSegments, in: span)
+        XCTAssertEqual(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 190 * 60, in: crowded)?.mode, .car)
+        XCTAssertEqual(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 112 * 60, in: crowded)?.mode, .walking)
+        XCTAssertEqual(crowded.count, 13, "자동차 7조각 + 걷기 6조각, 서로 겹치지 않는다")
     }
 
     func testSamplesInsideAppSegmentTakeItsMode() {

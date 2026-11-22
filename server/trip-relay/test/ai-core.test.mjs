@@ -65,6 +65,20 @@ test("Free 웰컴 7일: 하루 15회, 월 상한 없음, 현지 자정에 리셋
   assert.deepEqual([after.daily_cloud_count, after.day_key, after.monthly_cloud_count], [1, "2026-11-22", 0], "웰컴 기간 사용은 월 상한에 세지 않는다");
 });
 
+test("시간대를 앞뒤로 바꿔 보내도 하루 상한이 다시 차지 않는다(날짜 키는 앞으로만)", async () => {
+  const db = new FakeD1();
+  const owner = randomKey();
+  let row = await ensureUser(db, owner, T0, "Pacific/Kiritimati");
+  for (let i = 0; i < 15; i++) assert.equal(await chargeQuota(db, row, config, T0), true);
+  assert.equal(await chargeQuota(db, row, config, T0), false);
+  // 하루 뒤 날짜인 시간대에서 다 쓰고, 날짜가 하루 앞선 시간대로 바꾸면 예전에는 0부터 다시 셌다.
+  row = await ensureUser(db, owner, T0, "Pacific/Pago_Pago");
+  assert.equal(await chargeQuota(db, row, config, T0), false, "시간대를 바꿔도 리셋되지 않는다");
+  assert.equal(quotaView(row, config, T0).remaining, 0);
+  row = await ensureUser(db, owner, T0, "Pacific/Kiritimati");
+  assert.equal(await chargeQuota(db, row, config, T0), false);
+});
+
 test("Free 웰컴 뒤: 하루 5회·월 30회", async () => {
   const db = new FakeD1();
   const row = await user(db, T0 - 8 * DAY);

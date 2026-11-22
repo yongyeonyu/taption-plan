@@ -84,6 +84,29 @@ test("오답 노트: 동의가 없으면 403, 있으면 가게 이름(숫자 가
   assert.deepEqual(await open("user_corrected_output"), { title: "가짜관리단 ####", category: "transport" });
 });
 
+test("규칙 적중 수는 배치가 보낸 만큼 더해 공개 순서에 쓰고, 내보내기는 같은 밀리초 줄도 (때, 번호) 커서로 빠짐없이 넘긴다", async () => {
+  const o = await setup({ env: { AI_LEARNING_KEY: LEARNING } });
+  const post = (body) => call(o, "/ai/admin/rules", { method: "POST", token: ADMIN, body });
+  await post({ rules: [{ pattern: "가짜가게하나", title: "가짜가게 하나", category: "food" }, { pattern: "가짜가게둘", title: "가짜가게 둘", category: "cafe" }] });
+  for (const pattern of ["가짜가게하나", "가짜가게둘"]) await call(o, "/ai/admin/rules/status", { method: "POST", token: ADMIN, body: { pattern, status: "active" } });
+  const counted = await (await post({ rules: [], hits: [{ pattern: "가짜가게둘", hits: 5 }, { pattern: "없는패턴", hits: 1 }, { pattern: "가짜가게하나", hits: -3 }] })).json();
+  assert.equal(counted.counted, 1);
+  const pub = await (await call(o, "/ai/rules")).json();
+  assert.deepEqual(pub.rules.map((r) => r.pattern), ["가짜가게둘", "가짜가게하나"], "많이 쓰인 규칙이 먼저");
+  // 같은 때의 오답 노트 3줄을 한 줄씩 넘긴다.
+  const db = o.env.RELAY_DB;
+  for (let i = 0; i < 3; i++) db.db.prepare("INSERT INTO ai_feedback_logs (user_hash, task_type, ai_output, user_corrected_output, created_at) VALUES ('h', 'ledger_category', '{}', '{}', 999)").run();
+  const seen = [];
+  let after = "0:0";
+  for (let page = 0; page < 5; page++) {
+    const rows = (await (await call(o, `/ai/admin/learning?limit=1&feedbackAfter=${after}`, { token: ADMIN })).json()).feedback;
+    if (!rows.length) break;
+    seen.push(rows[0].seq);
+    after = `${rows[0].created_at}:${rows[0].seq}`;
+  }
+  assert.equal(seen.length, 3, "같은 밀리초 줄도 빠지지 않는다");
+});
+
 test("규칙: 배치 후보는 승인해야 앱 1단(GET /ai/rules)으로 나가고, 승인된 규칙은 배치가 덮어쓰지 않는다", async () => {
   const o = await setup();
   const post = (rules) => call(o, "/ai/admin/rules", { method: "POST", token: ADMIN, body: { rules } });
