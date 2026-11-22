@@ -384,6 +384,10 @@ extension MapHomeView {
     ///
     /// 메뉴는 2026-10-26까지 왼쪽 위 원형 단추였다. 지도와 날짜 줄을 가리고,
     /// 손이 닿지 않는 구석이라 아래로 내렸다(대표 요청). 항목은 늘리지 않았다.
+    ///
+    /// 2026-11-22(대표 결정, AIG1122A01 Step 3): 메모 단추를 빼고 가운데에 AI 단추를 둔다. 집은 AI 바로 오른쪽.
+    /// 순서: 메뉴·달력·위치·**AI**·집·재생·녹화. 메모는 AI 길게 누르기(편집기)·미니 채팅의 ✏️ 직접 쓰기·
+    /// ✏️ 메모로 바로 저장·타임라인 카드·왼쪽 위 메모 목록으로 그대로 닿는다. 가계부는 미니 채팅의 칩으로 옮겼다.
     var bottomActionBar: some View {
         HStack(spacing: 0) {
             bottomBarButton("line.3.horizontal", language.text("메뉴", "Menu")) {
@@ -396,7 +400,20 @@ extension MapHomeView {
                 // 날짜를 오늘로 맞추는 일은 requestAndFollowUserLocation이 함께 한다.
                 requestAndFollowUserLocation(using: nil, fixedScale: true)
             }
-            // 하단 가운데 집 버튼: 지도를 집으로 옮기고 땅 타일이 보이는 배율까지 확대한다(요약·성장 시트는 지도의 집 아이콘).
+            // 가운데 AI: 누르면 미니 채팅(기기 안 음성으로 바로 듣기), 길게 누르면 메모 편집기.
+            MapHomeBottomBarButton(
+                title: language.text("AI", "AI"),
+                action: {
+                    MapHomeInteractionMonitor.shared.begin("popup_ai_chat", duration: 1.2)
+                    isAIChatPresented = true
+                },
+                longPress: { addMemo() },
+                longPressLabel: language.text("메모 쓰기", "Write memo")
+            ) {
+                TaptionBarIcon(systemImage: "sparkles")
+            }
+            .accessibilityHint(language.text("길게 누르면 메모를 씁니다", "Long-press to write a memo"))
+            // 집 버튼: 지도를 집으로 옮기고 땅 타일이 보이는 배율까지 확대한다(요약·성장 시트는 지도의 집 아이콘).
             bottomBarButton("house.fill", language.text("집", "Home")) {
                 // 집이 없으면 focusMapOnHome이 안내만 띄우므로 요약은 열지 않는다.
                 guard model.settings.frequentPlaces.contains(where: { $0.kind == .home && $0.point != nil }) else {
@@ -425,11 +442,6 @@ extension MapHomeView {
             bottomBarButton("record.circle", language.text("녹화", "Record")) {
                 openRecordingOptions()
             }
-            bottomBarButton("plus", language.text("메모", "Memo")) {
-                addMemo()
-            }
-            // 길게 누르면 가계부(결제 문자 붙여넣기·영수증이 맨 위에 있다, LED1111A03).
-            .contextMenu { Button(language.text("가계부 · 결제 문자 · 영수증", "Ledger · payment text · receipt"), systemImage: "wonsign.circle") { LedgerPresenter.shared.isPresented = true } }
         }
         .padding(.horizontal, 8)
         .mapHomeBottomBarPill(showsTab: showsPhotoRingTab)

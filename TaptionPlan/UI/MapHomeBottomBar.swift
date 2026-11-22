@@ -13,25 +13,44 @@ enum MapHomeBottomBarMetrics {
 struct MapHomeBottomBarButton<Icon: View>: View {
     let title: String
     let action: () -> Void
+    /// 길게 누르기(AI 버튼 → 메모 편집기, AIG1122A01 Step 3). 없으면 보통 단추다.
+    var longPress: (() -> Void)?
+    var longPressLabel: String?
     @ViewBuilder let icon: Icon
 
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                icon
-                    .frame(width: 26, height: 26)
-                Text(title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
-                    .foregroundStyle(Color.tpSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .frame(height: 12)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
+    private var face: some View {
+        VStack(spacing: 4) {
+            icon
+                .frame(width: 26, height: 26)
+            Text(title)
+                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                .foregroundStyle(Color.tpSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .frame(height: 12)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
+    var body: some View {
+        if let longPress {
+            face
+                .onTapGesture(perform: action)
+                .onLongPressGesture(minimumDuration: 0.45) {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    longPress()
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(title)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, action)
+                .accessibilityAction(named: Text(longPressLabel ?? title), longPress)
+        } else {
+            Button(action: action) { face }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+        }
     }
 }
 

@@ -111,6 +111,11 @@ final class MapHomeDictation {
     var onTranscribed: ((String) -> Void)?
     /// 녹음이 끝나면 파일 위치를 넘겨준다(메모 첨부용).
     var onRecorded: ((URL) -> Void)?
+    /// 인식 힌트(장소 이름·카테고리·자주 쓰는 말). 기기 안 인식이 고유명사를 더 잘 알아듣는다(AIG1122A01 Step 3).
+    var contextualStrings: [String] = []
+    /// 말을 한 뒤 이만큼 새 글자가 없으면 스스로 멈춘다(침묵 자동 전송). nil이면 끄고, 사용자가 직접 멈춘다.
+    var silenceAutoStop: TimeInterval?
+    private var silenceTask: Task<Void, Never>?
 
     private var engine: AVAudioEngine?
     private var collected = MapHomeDictationTranscript()
@@ -293,6 +298,7 @@ final class MapHomeDictation {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.requiresOnDeviceRecognition = true
+        if !contextualStrings.isEmpty { request.contextualStrings = Self.hints(contextualStrings) }
         requestBox.set(request)
         liveRequest = request
         taskToken &+= 1
@@ -310,7 +316,10 @@ final class MapHomeDictation {
         collected.receive(text)
         let full = collected.text
         guard finished else {
-            if !full.isEmpty { onPartial?(full) }
+            if !full.isEmpty {
+                onPartial?(full)
+                armSilenceStop()
+            }
             return
         }
         liveTask = nil
@@ -327,8 +336,32 @@ final class MapHomeDictation {
         if !full.isEmpty { onTranscribed?(full) }
     }
 
+    /// 새 글자가 올 때마다 침묵 시계를 다시 건다. 시계가 다 가면 녹음을 끝내 확정 글자가 onTranscribed로 간다.
+    private func armSilenceStop() {
+        silenceTask?.cancel()
+        guard let seconds = silenceAutoStop, seconds > 0, isListening else { return }
+        silenceTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled, let self, self.isListening else { return }
+            TaptionPlanDiagnosticsLogger.shared.record("voice_silence_auto_stop")
+            self.stop()
+        }
+    }
+
+    /// 힌트는 짧고 겹치지 않게 100개까지만 넘긴다.
+    nonisolated static func hints(_ words: [String]) -> [String] {
+        var seen = Set<String>()
+        return words.compactMap { word -> String? in
+            let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (2...40).contains(trimmed.count), seen.insert(trimmed).inserted else { return nil }
+            return trimmed
+        }.prefix(100).map { $0 }
+    }
+
     /// 녹음을 끝낸다. 마지막 글자는 인식이 확정되면 onTranscribed로 간다.
     func stop() {
+        silenceTask?.cancel()
+        silenceTask = nil
         guard isListening else { return }
         if let interruptionObserver {
             NotificationCenter.default.removeObserver(interruptionObserver)

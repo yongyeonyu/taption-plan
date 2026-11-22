@@ -1,0 +1,72 @@
+import Foundation
+import Testing
+@testable import TaptionAssistantKit
+
+/// AIG1122A01 Step 3: 미니 채팅 → `/ai/command` 본문·답 읽기. 값은 모두 가짜다.
+struct AssistantCommandGatewayTests {
+    private let base = AssistantConverse.Context(today: "2026-11-22", timeZone: "+09:00", language: "ko", region: "가짜시")
+
+    private func object(_ data: Data?) throws -> [String: Any] {
+        let data = try #require(data)
+        return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    @Test func requestIDsMatchTheServerAlphabet() {
+        for _ in 0..<50 {
+            let id = AssistantCommandGateway.newRequestID()
+            #expect(AssistantCommandGateway.isRequestID(id))
+            #expect(!id.dropFirst(4).contains { "0O1lI".contains($0) })
+        }
+        #expect(!AssistantCommandGateway.isRequestID("req_short"))
+        #expect(!AssistantCommandGateway.isRequestID("usr_23456789ABCDEFGH"))
+    }
+
+    @Test func bodyCarriesPlaceNamesOnlyAndScrubsText() throws {
+        let context = AssistantCommandGateway.Context(
+            base: base, tz: "Asia/Seoul", placeName: "가짜 주차장",
+            recent: [.init(start: "13:10", end: "13:40", kind: "visit", placeName: "가짜 카페 37.12345, 127.12345"), .init(start: "bad", kind: "visit")],
+            schedule: [.init(start: "2026-11-22T18:00+09:00", title: "가짜 저녁")],
+            memos: [.init(time: "12:00", text: "우산")]
+        )
+        let id = AssistantCommandGateway.newRequestID()
+        let body = try object(AssistantCommandGateway.body(reqID: id, text: "아까 거기 주차비 이천 원, 카드 4111 1111 1111 1111", turns: [.init(role: .assistant, text: "네")], context: context))
+        #expect(body["format"] as? String == "bokki-ai-command")
+        #expect(body["reqId"] as? String == id)
+        let text = String(data: try JSONSerialization.data(withJSONObject: body), encoding: .utf8) ?? ""
+        #expect(!text.contains("4111 1111 1111") && !text.contains("37.12345"))
+        #expect(!text.contains("latitude") && !text.contains("\"lat\""))
+        let ctx = try #require(body["context"] as? [String: Any])
+        #expect(ctx["placeName"] as? String == "가짜 주차장")
+        #expect(ctx["tz"] as? String == "Asia/Seoul")
+        #expect((ctx["recent"] as? [[String: String]])?.count == 1)
+        #expect((ctx["schedule"] as? [[String: String]])?.first?["title"] == "가짜 저녁")
+    }
+
+    @Test func bodyRefusesEmptyTextOrBadID() {
+        let context = AssistantCommandGateway.Context(base: base, tz: "Asia/Seoul")
+        #expect(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "  ", turns: [], context: context) == nil)
+        #expect(AssistantCommandGateway.body(reqID: "req_x", text: "안녕", turns: [], context: context) == nil)
+    }
+
+    @Test func decodeReadsExecutionCommandsDraftAndQuota() throws {
+        let data = Data(#"{"format":"bokki-ai-command-result","version":1,"reqId":"req_23456789ABCDEFGH","source":"built_in_ai","reply":"넣을까요?","intent":"record","confidence":0.6,"execution":"confirm","confirmText":"가짜 주차장 2,000원 등록할까요?","commands":[{"format":"bokki-command","version":1,"id":"c1","action":"addExpense","amount":2000,"title":"주차"}],"draft":{"is_draft":true,"trip":{"format":"bokki-trip","version":1,"is_draft":true,"items":[]}},"quota":{"remaining":4,"resetAt":"2026-11-22T15:00:00.000Z","plan":"free"}}"#.utf8)
+        let result = try AssistantCommandGateway.decode(status: 200, data: data).get()
+        #expect(result.execution == .confirm)
+        #expect(result.confirmText?.contains("2,000원") == true)
+        #expect(result.commandCount == 1)
+        #expect(result.draftTripJSON?.contains("bokki-trip") == true)
+        #expect(result.quota == .init(remaining: 4, resetAt: "2026-11-22T15:00:00.000Z", plan: "free"))
+    }
+
+    @Test func decodeMapsFailuresAndFallback() {
+        let quota = AssistantCommandGateway.decode(status: 429, data: Data(#"{"error":"quota_exceeded","fallback":"on_device","resetAt":"x"}"#.utf8))
+        #expect(quota == .failure(.quotaExceeded(resetAt: "x")))
+        #expect(AssistantCommandGateway.decode(status: 429, data: Data(#"{"error":"upstream_throttled","retryAfter":30}"#.utf8)) == .failure(.limited(retryAfter: 30)))
+        #expect(AssistantCommandGateway.decode(status: 409, data: Data()) == .failure(.duplicate))
+        #expect(AssistantCommandGateway.decode(status: 503, data: Data()) == .failure(.unavailable))
+        #expect(AssistantCommandGateway.decode(status: 200, data: Data(#"{"reply":"x"}"#.utf8)) == .failure(.server))
+        #expect(AssistantCommandGateway.Failure.unavailable.fallsBackOnDevice)
+        #expect(AssistantCommandGateway.Failure.quotaExceeded(resetAt: nil).fallsBackOnDevice)
+        #expect(!AssistantCommandGateway.Failure.rejected.fallsBackOnDevice)
+    }
+}

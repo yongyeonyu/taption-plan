@@ -218,6 +218,7 @@
 		A1A1110A0200000000000009 /* AssistantCommandEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1110A0200000000000009 /* AssistantCommandEditTests.swift */; };
 		D15ABA1114A1500000000005 /* AssistantDigestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15ABA1114A1500000000006 /* AssistantDigestTests.swift */; };
 		D22A1114A220000000000005 /* AssistantMoreActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1114A220000000000006 /* AssistantMoreActionTests.swift */; };
+		D22A1122A030000000000005 /* MapHomeAIMiniChatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */; };
 		ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRL1116A01000000000003 /* SharedRuleStoreTests.swift */; };
 		A1A1110A0300000000000010 /* AssistantPhase3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */; };
 		A1A1120A0100000000000002 /* AssistantLiveSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0100000000000002 /* AssistantLiveSyncTests.swift */; };
@@ -843,6 +844,7 @@
 		A1C11121A040000000000004 /* LedgerMerchantIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A040000000000003 /* LedgerMerchantIconTests.swift */; };
 		CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1A1111A010000000000003 /* AITaskPanel.swift */; };
 		A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11121A010000000000001 /* AssistantConverseView.swift */; };
+		A1C11122A030000000000002 /* MapHomeAIMiniChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */; };
 		A51002000000000000000003 /* PlanDaySeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000003 /* PlanDaySeal.swift */; };
 		A51002000000000000000001 /* PlanDayDataSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000001 /* PlanDayDataSnapshot.swift */; };
 		A51002000000000000000002 /* MapHomeInteractionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000002 /* MapHomeInteractionPolicy.swift */; };
@@ -1149,6 +1151,7 @@
 		F1A1110A0200000000000009 /* AssistantCommandEditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantCommandEditTests.swift; sourceTree = "<group>"; };
 		D15ABA1114A1500000000006 /* AssistantDigestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantDigestTests.swift; sourceTree = "<group>"; };
 		D22A1114A220000000000006 /* AssistantMoreActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantMoreActionTests.swift; sourceTree = "<group>"; };
+		D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChatTests.swift; sourceTree = "<group>"; };
 		FRL1116A01000000000003 /* SharedRuleStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedRuleStoreTests.swift; sourceTree = "<group>"; };
 		F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPhase3Tests.swift; sourceTree = "<group>"; };
 		F1A1120A0100000000000002 /* AssistantLiveSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantLiveSyncTests.swift; sourceTree = "<group>"; };
@@ -1731,6 +1734,7 @@
 		F1C11121A040000000000003 /* LedgerMerchantIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMerchantIconTests.swift; sourceTree = "<group>"; };
 		CA1A1111A010000000000003 /* AITaskPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITaskPanel.swift; sourceTree = "<group>"; };
 		A1C11121A010000000000001 /* AssistantConverseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantConverseView.swift; sourceTree = "<group>"; };
+		A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChat.swift; sourceTree = "<group>"; };
 		F100000000000000000000F4 /* MapHomeSectionDetailEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeSectionDetailEngine.swift; sourceTree = "<group>"; };
 		F10000000000000000000073 /* WatchObjCExceptionCatcher.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WatchObjCExceptionCatcher.h; sourceTree = "<group>"; };
 		F10000000000000000000074 /* WatchObjCExceptionCatcher.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WatchObjCExceptionCatcher.m; sourceTree = "<group>"; };
@@ -1970,6 +1974,7 @@
 				F1A1110A0200000000000009 /* AssistantCommandEditTests.swift */,
 				D15ABA1114A1500000000006 /* AssistantDigestTests.swift */,
 				D22A1114A220000000000006 /* AssistantMoreActionTests.swift */,
+				D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */,
 				FRL1116A01000000000003 /* SharedRuleStoreTests.swift */,
 				F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */,
 				F1A1120A0100000000000002 /* AssistantLiveSyncTests.swift */,
@@ -2377,6 +2382,7 @@
 				F1C11121A050000000000001 /* LedgerMerchantCollector.swift */,
 				CA1A1111A010000000000003 /* AITaskPanel.swift */,
 				A1C11121A010000000000001 /* AssistantConverseView.swift */,
+				A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */,
 				F1L1111R0200000000000001 /* LedgerReviewBand.swift */,
 				F1G1111X0300000000000001 /* MapHomePorcelainMap.swift */,
 				F1G1111X0200000000000001 /* GPXExportCard.swift */,
@@ -3516,6 +3522,7 @@
 				A1C11121A050000000000002 /* LedgerMerchantCollector.swift in Sources */,
 				CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */,
 				A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */,
+				A1C11122A030000000000002 /* MapHomeAIMiniChat.swift in Sources */,
 				A100000000000000000000F4 /* MapHomeSectionDetailEngine.swift in Sources */,
 				5A00000000000000000000A1 /* PlanTextSuggestion.swift in Sources */,
 				A1A11102A0100000000000A1 /* MemoTextPolish.swift in Sources */,
@@ -3767,6 +3774,7 @@
 				A1A1110A0200000000000009 /* AssistantCommandEditTests.swift in Sources */,
 				D15ABA1114A1500000000005 /* AssistantDigestTests.swift in Sources */,
 				D22A1114A220000000000005 /* AssistantMoreActionTests.swift in Sources */,
+				D22A1122A030000000000005 /* MapHomeAIMiniChatTests.swift in Sources */,
 				ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */,
 				A1A1110A0300000000000010 /* AssistantPhase3Tests.swift in Sources */,
 				A1A1120A0100000000000002 /* AssistantLiveSyncTests.swift in Sources */,

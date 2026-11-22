@@ -324,6 +324,8 @@ struct MapHomeView: View {
     @State var isLongPressMenuPresented = false
 
     @State var isDaySummaryPresented = false
+    /// 하단 가운데 AI 단추의 미니 채팅(AIG1122A01 Step 3).
+    @State var isAIChatPresented = false
 
     /// 하루 요약을 화랑이에서 열었는지. 열려 있는 동안 카메라 맞춤의 기준이 집 대신 화랑이가 된다.
     @State var daySummaryFocusesCat = false
