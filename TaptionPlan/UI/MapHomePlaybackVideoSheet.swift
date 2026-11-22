@@ -36,7 +36,7 @@ struct MapHomePlaybackVideoSheet: View {
     /// 구간 안에서 위치 기록을 읽지 못한 날 수. 없는 경로를 지어내지 않고 알려 준다.
     @State private var missingRangeDays = 0
     /// 영상 길이·가리기만 바꿀 때 1년치를 다시 읽지 않도록 줄인 표본을 시트가 열린 동안 둔다.
-    @State private var loadedRange: (span: TimeSpan, samples: [MapHomeRangeTripPlan.Sample], missing: Int)?
+    @State private var loadedRange: (span: TimeSpan, samples: [MapHomeRangeTripPlan.Sample], missing: Int, travel: [MapHomeRangeTripPlan.ModeSpan])?
     /// 경로 재생(`route`) 또는 도시 여행 지도(`cities`, TRV1108A01).
     @AppStorage("playbackVideoStyle") private var styleRaw = "route"
     @State private var isTravelMapBusy = false
@@ -228,7 +228,7 @@ struct MapHomePlaybackVideoSheet: View {
             frames: { plan.frames(fps: $0) },
             overlay: MapHomeRangeVideoOverlay(
                 plan: plan, language: language, accessoryID: accessoryID,
-                places: videoPlaces, samples: loadedRange?.samples ?? []
+                places: videoPlaces, samples: loadedRange?.samples ?? [], travel: loadedRange?.travel ?? []
             )
         )
     }
@@ -257,7 +257,7 @@ struct MapHomePlaybackVideoSheet: View {
         let seconds = Double(targetSeconds == 0 ? MapHomeRangePreset.automaticSeconds(forDays: days) : targetSeconds)
         let hiddenPlaces = hiddenPlaces
         let calendar = Calendar.autoupdatingCurrent
-        let loaded: (span: TimeSpan, samples: [MapHomeRangeTripPlan.Sample], missing: Int)
+        let loaded: (span: TimeSpan, samples: [MapHomeRangeTripPlan.Sample], missing: Int, travel: [MapHomeRangeTripPlan.ModeSpan])
         if let cached = loadedRange, calendar.isDate(cached.span.start, inSameDayAs: span.start),
            calendar.isDate(cached.span.end, inSameDayAs: span.end) {
             loaded = cached
@@ -265,7 +265,7 @@ struct MapHomePlaybackVideoSheet: View {
             guard let read = await MapHomeRangeSampleLoader.read(model: model, span: span, calendar: calendar, progress: {
                 rangeLoadPercent = $0
             }) else { return }
-            loaded = (read.span, read.samples, read.missing)
+            loaded = (read.span, read.samples, read.missing, read.travel)
             loadedRange = loaded
         }
         let plan = await Self.makePlan(samples: loaded.samples, span: span, seconds: seconds, hiddenPlaces: hiddenPlaces)

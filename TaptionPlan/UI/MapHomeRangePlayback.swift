@@ -835,3 +835,54 @@ enum MapHomeRangeSampleCache {
     }
 }
 
+
+// MARK: 앱 이동 구간의 이동 수단 (MVR1121A03, 대표 결정 「앱 이동 구간 값 사용」)
+
+extension MapHomeRangeTripPlan {
+    /// 앱이 저장한 이동 구간(`TravelSegment`) 하나의 때와 이동 수단. 사용자가 고친 값도 여기 들어 있다.
+    struct ModeSpan: Hashable, Sendable, Codable {
+        var start: TimeInterval
+        var end: TimeInterval
+        var mode: TravelMode
+    }
+
+    /// 범위와 겹치는 이동 구간을 시작 시각 순으로. 길이가 없는 것은 뺀다.
+    static func modeSpans(from travel: [TravelSegment], in span: TimeSpan) -> [ModeSpan] {
+        travel.compactMap { segment -> ModeSpan? in
+            guard segment.span.end > segment.span.start, segment.span.end > span.start, segment.span.start < span.end else { return nil }
+            return ModeSpan(
+                start: segment.span.start.timeIntervalSinceReferenceDate,
+                end: segment.span.end.timeIntervalSinceReferenceDate,
+                mode: segment.mode
+            )
+        }
+        .sorted { $0.start < $1.start }
+    }
+
+    /// 시각을 품은 이동 구간. 겹치면 나중에 시작한 것. 구간은 시작 시각 순이어야 한다.
+    static func modeSpan(containing time: TimeInterval, in spans: [ModeSpan]) -> ModeSpan? {
+        var lower = 0, upper = spans.count
+        while lower < upper {
+            let middle = (lower + upper) / 2
+            if spans[middle].start <= time { lower = middle + 1 } else { upper = middle }
+        }
+        var index = lower - 1
+        // 긴 구간 안에 짧은 구간이 끼어 있을 수 있어 몇 개 앞까지 본다.
+        while index >= 0, index >= lower - 4 {
+            if time <= spans[index].end { return spans[index] }
+            index -= 1
+        }
+        return nil
+    }
+
+    /// 이동 구간 안의 표본은 그 구간의 이동 수단을 쓴다. 센서 점 판정(예: 차 안에서 걷기로 잡힌 점)의 흔들림을 앱 기록에 맞춘다.
+    static func applying(_ spans: [ModeSpan], to samples: [Sample]) -> [Sample] {
+        guard !spans.isEmpty else { return samples }
+        return samples.map { sample in
+            guard let span = modeSpan(containing: sample.time, in: spans) else { return sample }
+            var changed = sample
+            changed.mode = span.mode
+            return changed
+        }
+    }
+}

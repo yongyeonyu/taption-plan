@@ -353,4 +353,60 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         XCTAssertEqual(Renderer.frameTimeout(from: start, to: small, atPlaybackSpeed: true), Renderer.playbackSpeedFrameTimeout)
         XCTAssertEqual(Renderer.frameTimeout(from: start, to: far, atPlaybackSpeed: true), Renderer.playbackSpeedLargeMoveTimeout)
     }
+
+    // MARK: MVR1121A03 앱 이동 구간 값 사용
+
+    private func segment(_ mode: TravelMode, from: Double, to: Double) -> TravelSegment {
+        TravelSegment(mode: mode, span: TimeSpan(start: start.addingTimeInterval(from * 60), end: start.addingTimeInterval(to * 60)),
+                      distanceMeters: 1_000, confidence: .high, evidence: [], isConfirmed: false)
+    }
+
+    func testModeSpansKeepOverlappingSegmentsInOrder() {
+        let spans = Plan.modeSpans(from: [
+            segment(.car, from: 60, to: 80), segment(.walking, from: 10, to: 20), segment(.bus, from: 30, to: 30),
+            segment(.subway, from: 10_000, to: 10_010),
+        ], in: TimeSpan(start: start, end: start.addingTimeInterval(86_400)))
+        XCTAssertEqual(spans.map(\.mode), [.walking, .car], "길이 없는 것과 범위 밖은 뺀다")
+        XCTAssertEqual(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 70 * 60, in: spans)?.mode, .car)
+        XCTAssertNil(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 40 * 60, in: spans))
+        let nested = Plan.modeSpans(from: [segment(.car, from: 0, to: 100), segment(.walking, from: 40, to: 45)],
+                                    in: TimeSpan(start: start, end: start.addingTimeInterval(86_400)))
+        XCTAssertEqual(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 42 * 60, in: nested)?.mode, .walking)
+        XCTAssertEqual(Plan.modeSpan(containing: start.timeIntervalSinceReferenceDate + 90 * 60, in: nested)?.mode, .car, "짧은 구간 뒤에도 긴 구간을 찾는다")
+    }
+
+    func testSamplesInsideAppSegmentTakeItsMode() {
+        var samples = localTrip()
+        for index in samples.indices where samples[index].time > start.timeIntervalSinceReferenceDate + 60 * 60 { samples[index].mode = .walking }
+        let spans = Plan.modeSpans(from: [segment(.car, from: 60, to: 81)], in: span)
+        let applied = Plan.applying(spans, to: samples)
+        let inside = applied.filter { $0.time > start.timeIntervalSinceReferenceDate + 60 * 60 && $0.time <= start.timeIntervalSinceReferenceDate + 81 * 60 }
+        XCTAssertFalse(inside.isEmpty)
+        XCTAssertTrue(inside.allSatisfy { $0.mode == .car })
+        XCTAssertEqual(applied.last?.mode, .walking, "구간 밖 표본은 센서 판정 그대로")
+        XCTAssertEqual(Plan.applying([], to: samples), samples)
+    }
+
+    @MainActor func testOverlayUsesAppSegmentBeforeSensorSamples() throws {
+        var samples = localTrip()
+        for index in samples.indices { samples[index].mode = .walking }
+        let plan = try XCTUnwrap(Plan.make(samples: samples, span: span, durationSeconds: 30))
+        let spans = Plan.modeSpans(from: [segment(.car, from: 60, to: 81)], in: span)
+        let withTravel = MapHomeRangeVideoOverlay(plan: plan, language: .korean, accessoryID: nil, samples: samples, travel: spans)
+        let without = MapHomeRangeVideoOverlay(plan: plan, language: .korean, accessoryID: nil, samples: samples)
+        let moving = start.timeIntervalSinceReferenceDate + 70 * 60
+        XCTAssertEqual(withTravel.recordedMode(atTime: moving), .car)
+        XCTAssertEqual(without.recordedMode(atTime: moving), .walking)
+        var checked = 0
+        var second = 0.0
+        while second < plan.bodySeconds {
+            if let position = plan.position(atSecond: second), position.kind == .move,
+               Plan.modeSpan(containing: position.time, in: spans) != nil {
+                XCTAssertEqual(withTravel.stickman(atSecond: second)?.action, MapHomeStickmanActionResolver.action(for: .car))
+                checked += 1
+            }
+            second += 0.05
+        }
+        XCTAssertGreaterThan(checked, 0)
+    }
 }

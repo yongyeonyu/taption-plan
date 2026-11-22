@@ -10,6 +10,8 @@ enum MapHomeRangeSampleLoader {
         let span: TimeSpan
         let samples: [MapHomeRangeTripPlan.Sample]
         let missing: Int
+        /// 앱이 저장한 이동 구간의 이동 수단(MVR1121A03). 영상의 이동 동작은 이것을 먼저 쓴다.
+        var travel: [MapHomeRangeTripPlan.ModeSpan] = []
     }
 
     /// 취소되면 nil. `progress`는 0...100 정수다.
@@ -18,18 +20,20 @@ enum MapHomeRangeSampleLoader {
     ) async -> Loaded? {
         let days = max(1, Int((span.duration / 86_400).rounded(.up)))
         var samples: [MapHomeRangeTripPlan.Sample] = []
+        // 사용자가 나중에 고친 이동 수단도 반영되게, 캐시 표본에도 읽을 때마다 앱 구간 값을 다시 입힌다.
+        let travel = MapHomeRangeTripPlan.modeSpans(from: model.snapshot.travel, in: span)
         var missing = 0
         var dayIndex = 0
         var dayStart = span.start
         var lastPercent = -1
         while dayStart < span.end {
             let next = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: dayStart)) ?? span.end
-            let daySamples: [MapHomeRangeTripPlan.Sample]
+            var daySamples: [MapHomeRangeTripPlan.Sample]
             if let cached = await cachedSamples(dayStart: dayStart, calendar: calendar) {
-                daySamples = cached
+                daySamples = MapHomeRangeTripPlan.applying(travel, to: cached)
             } else {
                 let loaded = await model.routeReadingsForRange(in: TimeSpan(start: dayStart, end: min(next, span.end)))
-                daySamples = await thinnedSamples(from: loaded.readings)
+                daySamples = MapHomeRangeTripPlan.applying(travel, to: await thinnedSamples(from: loaded.readings))
                 if Task.isCancelled { return nil }
                 await storeSamples(daySamples, dayStart: dayStart, calendar: calendar)
             }
@@ -44,7 +48,7 @@ enum MapHomeRangeSampleLoader {
             }
             dayStart = next
         }
-        return Loaded(span: span, samples: samples, missing: missing)
+        return Loaded(span: span, samples: samples, missing: missing, travel: travel)
     }
 
     /// 주 스레드 밖에서 하루치를 표본으로 줄인다.

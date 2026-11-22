@@ -40,11 +40,15 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
     private var cachedDate: (day: Int, text: String)?
     /// 표본의 이동 수단이 이 간격(초) 안에 있을 때만 쓴다. 멈춘 동안 표본은 5분 간격으로 드문드문하다.
     private static let modeToleranceSeconds = 120.0
+    /// 앱이 저장한 이동 구간(시작 시각 순). 구간 안이면 표본보다 먼저 쓴다(MVR1121A03).
+    private let travel: [MapHomeRangeTripPlan.ModeSpan]
 
     init(
         plan: MapHomeRangeTripPlan, language: MapHomeLanguage, accessoryID: String?,
-        places: [MapHomeRangeVideoPlace] = [], samples: [MapHomeRangeTripPlan.Sample] = []
+        places: [MapHomeRangeVideoPlace] = [], samples: [MapHomeRangeTripPlan.Sample] = [],
+        travel: [MapHomeRangeTripPlan.ModeSpan] = []
     ) {
+        self.travel = travel.sorted { $0.start < $1.start }
         self.plan = plan
         self.language = language
         self.accessoryID = accessoryID
@@ -98,8 +102,9 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
         }
     }
 
-    /// 시각에 가장 가까운 판정 표본의 이동 수단. 허용 간격 밖이면 nil.
-    private func recordedMode(atTime time: TimeInterval) -> TravelMode? {
+    /// 앱 이동 구간 안이면 그 구간의 이동 수단, 아니면 시각에 가장 가까운 판정 표본의 이동 수단. 허용 간격 밖이면 nil.
+    func recordedMode(atTime time: TimeInterval) -> TravelMode? {
+        if let span = MapHomeRangeTripPlan.modeSpan(containing: time, in: travel) { return span.mode }
         var lower = 0, upper = samples.count
         while lower < upper {
             let middle = (lower + upper) / 2
