@@ -338,6 +338,8 @@ final class TaptionPlanAppDelegate:
         AssistantRuleStore.refreshSnapshot()
         // 공통 규칙은 하루에 한 번만 확인한다(SRL1116A01). 백그라운드 작업은 만들지 않고 앱이 켜질 때 한다.
         Task { @MainActor in await SharedRuleStore.sync() }
+        // 승인된 복희 AI 가맹점 규칙도 하루에 한 번(AIG1122A01 Step 5).
+        Task { @MainActor in await AIMerchantRuleStore.sync() }
         AppleHealthService.shared.startObservingChanges {
             guard await TaptionProAccessController.currentAccessGranted() else {
                 return

@@ -38,7 +38,9 @@ let package = Package(
         ]),
         .testTarget(name: "TaptionAssistantProtocolTests", dependencies: ["TaptionAssistantProtocol"]),
         // 중계 서버 전송·키 보관·등록·맡긴 일. 앱 모델·화면을 모르고, 앱 설정·잠금은 `AssistantEnvironment`로 받는다.
-        .target(name: "TaptionAssistantKit", dependencies: ["TaptionAssistantProtocol"]),
-        .testTarget(name: "TaptionAssistantKitTests", dependencies: ["TaptionAssistantKit"])
+        .target(name: "TaptionAssistantKit", dependencies: [
+            "TaptionAssistantProtocol", "TaptionRules", .product(name: "TaptionLedgerCore", package: "TaptionLedgerCore")
+        ]),
+        .testTarget(name: "TaptionAssistantKitTests", dependencies: ["TaptionAssistantKit", "TaptionRules"])
     ]
 )

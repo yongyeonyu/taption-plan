@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TaptionAssistantKit
+import TaptionRules
 
 /// AIG1122A01 Step 3: 미니 채팅 → `/ai/command` 본문·답 읽기. 값은 모두 가짜다.
 struct AssistantCommandGatewayTests {
@@ -131,5 +132,39 @@ struct AssistantCommandOfflineQueueTests {
     @Test func tierOneHandlesQuickMemosWithoutTheServer() {
         #expect(AssistantCommandOfflineQueue.tier("메모: 우산 챙기기") == .onDeviceMemo("우산 챙기기"))
         #expect(AssistantCommandOfflineQueue.tier("아까 거기 주차비 2천 원") == .server)
+    }
+}
+
+/// AIG1122A01 Step 5: 오답 노트·승인 규칙. 값은 모두 가짜다.
+struct AssistantLearningFeedTests {
+    typealias E = AssistantLearningFeed.Expense
+
+    @Test func correctionFindsTheChangedCategoryOnly() {
+        let a = E(title: "가짜관리단", category: "living"), b = E(title: "가짜관리단", category: "transport")
+        #expect(AssistantLearningFeed.correction(from: [a], to: [b])?.corrected == b)
+        #expect(AssistantLearningFeed.correction(from: [a], to: [a]) == nil)
+        #expect(AssistantLearningFeed.correction(from: [a, E(title: "가짜카페", category: "cafe")], to: [E(title: "가짜카페", category: "food")])?.ai.title == "가짜카페")
+        #expect(AssistantLearningFeed.correction(from: [a, a], to: [E(title: "다른", category: "food")]) == nil)
+    }
+
+    @Test func feedbackNeedsLearningConsentAndCarriesNameAndCategoryOnly() throws {
+        let a = E(title: "가짜관리단", category: "living"), b = E(title: "가짜관리단", category: "transport")
+        #expect(AssistantLearningFeed.feedbackBody(ai: a, corrected: b, learning: false) == nil)
+        let data = try #require(AssistantLearningFeed.feedbackBody(ai: a, corrected: b, learning: true))
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["taskType"] as? String == "ledger_category")
+        #expect((object["consent"] as? [String: Bool]) == ["learning": true])
+        #expect((object["aiOutput"] as? [String: String]) == ["action": "addExpense", "title": "가짜관리단", "category": "living"])
+        #expect((object["corrected"] as? [String: String]) == ["title": "가짜관리단", "category": "transport"])
+    }
+
+    @Test func rulesBecomeMerchantCategoryRules() throws {
+        let data = Data(#"{"rules":[{"pattern":"가짜웰빙타운관리단","title":"가짜웰빙타운 주차장","category":"transport","confidence":0.9},{"pattern":"x","category":"food"},{"pattern":"가짜가게","category":"nope"}]}"#.utf8)
+        let rules = try #require(AssistantLearningFeed.decodeRules(data))
+        #expect(rules.count == 1)
+        let hit = RuleEngine.merchantCategory(merchant: "가짜웰빙타운관리단 B2", rules: rules)
+        #expect(hit?.category == "transport")
+        #expect(hit?.title == "가짜웰빙타운 주차장")
+        #expect(AssistantLearningFeed.decodeRules(Data("nope".utf8)) == nil)
     }
 }

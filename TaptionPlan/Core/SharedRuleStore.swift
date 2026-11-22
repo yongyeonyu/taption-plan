@@ -174,3 +174,27 @@ enum SharedRuleStore {
 private extension JSONEncoder {
     static var sorted: JSONEncoder { let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]; return encoder }
 }
+
+/// 복희 AI가 배워 운영자가 승인한 가맹점 규칙(AIG1122A01 Step 5). 하루에 한 번 받아 1단 가계부 분류에 쓴다.
+/// 내 규칙·공통 규칙 뒤에 붙으므로 사용자가 정한 것이 언제나 먼저다. 받기만 하고 기기 정보는 보내지 않는다.
+@MainActor
+enum AIMerchantRuleStore {
+    nonisolated static let rulesKey = "aiMerchantRules"
+    static let checkedKey = "aiMerchantRulesCheckedAt"
+    static let checkInterval: TimeInterval = 86_400
+
+    nonisolated static func stored(_ defaults: UserDefaults = .standard) -> [Rule] {
+        defaults.data(forKey: rulesKey).flatMap { try? JSONDecoder().decode([Rule].self, from: $0) } ?? []
+    }
+
+    @discardableResult
+    static func sync(force: Bool = false, now: Date = .now, env: AssistantRegistration.Environment = .live) async -> Bool {
+        let defaults = env.defaults
+        if !force, let last = defaults.object(forKey: checkedKey) as? Date, abs(now.timeIntervalSince(last)) < checkInterval { return false }
+        guard let rules = await AssistantLearningFeed.fetchRules(env: env), let data = try? JSONEncoder().encode(rules) else { return false }
+        defaults.set(now, forKey: checkedKey)
+        defaults.set(data, forKey: rulesKey)
+        AssistantRuleStore.refreshSnapshot(defaults)
+        return true
+    }
+}

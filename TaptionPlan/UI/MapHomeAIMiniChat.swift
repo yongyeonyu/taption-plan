@@ -90,6 +90,8 @@ struct MapHomeAIMiniChat: View {
     @State private var input = ""
     @State private var isSending = false
     @State private var pending: Pending?
+    /// [수정]으로 고치기 전 답의 지출들. 고친 답의 분류가 다르면 오답 노트로 알린다(학습 동의한 때만, Step 5).
+    @State private var correctingFrom: [AssistantLearningFeed.Expense]?
     /// 서버를 못 써서 메모로 남길 수 있는 말.
     @State private var fallbackText: String?
     @State private var dictation = MapHomeDictation()
@@ -189,6 +191,8 @@ struct MapHomeAIMiniChat: View {
                         }
                     }
                     chip(language.text("수정", "Edit"), "pencil") {
+                        let expenses = AssistantLearningFeed.expenses(pending.batch)
+                        correctingFrom = expenses.isEmpty ? nil : expenses
                         input = pending.original
                         self.pending = nil
                         inputFocused = true
@@ -399,6 +403,13 @@ struct MapHomeAIMiniChat: View {
     private func handle(_ result: AssistantCommandGateway.Result, original: String) async {
         var batch = AssistantCommandParser.parse(result.commandsJSON) ?? AssistantCommandBatch(commands: [], invalidIDs: [])
         batch = AssistantCommandBatch(commands: batch.commands.map { var command = $0; command.source = "ai_command"; return command }, invalidIDs: [])
+        if let before = correctingFrom {
+            correctingFrom = nil
+            if let pair = AssistantLearningFeed.correction(from: before, to: AssistantLearningFeed.expenses(batch)) {
+                let learning = AssistantAIConsent.current().learning
+                Task { await AssistantLearningFeed.sendFeedback(ai: pair.ai, corrected: pair.corrected, learning: learning, env: .live) }
+            }
+        }
         switch result.execution {
         case .auto where !batch.commands.isEmpty && result.draftTripJSON == nil:
             let notice = await applied(batch)

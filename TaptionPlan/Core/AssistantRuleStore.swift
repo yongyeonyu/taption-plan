@@ -68,8 +68,9 @@ enum AssistantRuleStore {
     /// 사본이 바뀌면 판단에 쓰는 사본과, 결제 문자 읽기 규칙(정규식)을 맞춘다.
     static func refreshSnapshot(_ defaults: UserDefaults = .standard) {
         let rules = split(effective(defaults)).rules
-        // 공통 규칙(SRL1116A01)은 내 규칙·내 AI 규칙 뒤에 붙인다. 결제 문자 정규식은 아래 거울에 넣지 않고 읽을 때 따로 더한다.
-        AssistantRuleSnapshot.set(rules + SharedRuleStore.active(defaults).filter { RuleType(rawValue: $0.type).map(appliedTypes.contains) ?? false })
+        // 공통 규칙(SRL1116A01)은 내 규칙·내 AI 규칙 뒤에, 승인된 복희 AI 가맹점 규칙(AIG1122A01)은 맨 뒤에 붙인다. 결제 문자 정규식은 아래 거울에 넣지 않고 읽을 때 따로 더한다.
+        AssistantRuleSnapshot.set(rules + SharedRuleStore.active(defaults).filter { RuleType(rawValue: $0.type).map(appliedTypes.contains) ?? false }
+            + AIMerchantRuleStore.stored(defaults))
         mirrorPaymentRules(rules, defaults: defaults)
     }
 
