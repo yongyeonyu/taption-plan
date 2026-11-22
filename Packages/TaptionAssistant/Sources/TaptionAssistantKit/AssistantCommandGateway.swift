@@ -65,7 +65,11 @@ public enum AssistantCommandGateway {
         public var recent: [Recent]
         public var schedule: [Plan]
         public var memos: [Memo]
-        public init(base: AssistantConverse.Context, tz: String, placeName: String? = nil, recent: [Recent] = [], schedule: [Plan] = [], memos: [Memo] = []) {
+        /// 비식별 패턴 학습 동의(선택). 서버는 참일 때만 학습 이벤트를 남긴다(Step 5).
+        public var learningConsent: Bool
+        public init(base: AssistantConverse.Context, tz: String, placeName: String? = nil, recent: [Recent] = [], schedule: [Plan] = [], memos: [Memo] = [],
+                    learningConsent: Bool = false) {
+            self.learningConsent = learningConsent
             self.base = base
             self.tz = tz
             self.placeName = placeName
@@ -192,7 +196,8 @@ public enum AssistantCommandGateway {
             return out
         }
         if !memos.isEmpty { ctx["memos"] = memos }
-        let body: [String: Any] = ["format": "bokki-ai-command", "version": 1, "reqId": reqID, "text": trimmed, "turns": lines, "context": ctx]
+        let body: [String: Any] = ["format": "bokki-ai-command", "version": 1, "reqId": reqID, "text": trimmed, "turns": lines, "context": ctx,
+                                   "consent": ["learning": context.learningConsent]]
         return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
 
@@ -268,5 +273,112 @@ public enum AssistantCommandGateway {
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 35) else { return .failure(.rejected) }
         guard let reply = await TripRelay.send(request, session: env.session) else { return .failure(.network) }
         return decode(status: reply.status, data: reply.data)
+    }
+}
+
+// MARK: 첫 사용 동의
+
+/// 서버 AI를 처음 쓰기 전에 받는 동의(AIG1122A01 Step 4, 설계서 3절 「심사 가드」).
+/// ① 제3자 AI 전송(필수: 없으면 서버 AI를 쓰지 않고 기기 안에서만 처리) ② 비식별 패턴 학습(선택, 기본 꺼짐).
+/// 문구가 바뀌면 `version`을 올려 다시 묻는다.
+public struct AssistantAIConsent: Equatable, Sendable {
+    public static let version = 1
+    static let versionKey = "aiCloudConsentVersion"
+    static let learningKey = "aiLearningConsent"
+    static let declinedKey = "aiCloudConsentDeclined"
+
+    public var cloud: Bool
+    public var learning: Bool
+    public var declined: Bool
+
+    public init(cloud: Bool, learning: Bool, declined: Bool = false) {
+        self.cloud = cloud
+        self.learning = learning
+        self.declined = declined
+    }
+
+    public static func current(_ defaults: UserDefaults = .standard) -> Self {
+        let cloud = defaults.integer(forKey: versionKey) >= version
+        return Self(cloud: cloud, learning: cloud && defaults.bool(forKey: learningKey), declined: !cloud && defaults.bool(forKey: declinedKey))
+    }
+
+    /// 아직 묻지 않았으면 참(거절한 사람에게는 스스로 다시 묻지 않는다).
+    public static func needsAsking(_ defaults: UserDefaults = .standard) -> Bool {
+        let now = current(defaults)
+        return !now.cloud && !now.declined
+    }
+
+    public static func accept(learning: Bool, _ defaults: UserDefaults = .standard) {
+        defaults.set(version, forKey: versionKey)
+        defaults.set(learning, forKey: learningKey)
+        defaults.removeObject(forKey: declinedKey)
+    }
+
+    public static func decline(_ defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: versionKey)
+        defaults.set(false, forKey: learningKey)
+        defaults.set(true, forKey: declinedKey)
+    }
+
+    /// 동의를 거둔다(설정에서). 다음에 다시 묻는다.
+    public static func reset(_ defaults: UserDefaults = .standard) {
+        [versionKey, learningKey, declinedKey].forEach(defaults.removeObject(forKey:))
+    }
+}
+
+// MARK: 오프라인 복귀 배치
+
+/// 연결이 없을 때 미니 채팅에 한 말을 기기에 잠시 모아 두었다가, 연결되면 1단(기기 안 규칙)부터 처리한다(AIG1122A01 Step 4, 설계서 3절).
+/// 1단에서 끝나는 것(「메모: …」)은 서버를 부르지 않고 쿼터도 쓰지 않는다. 남은 것만 차례로 서버에 보낸다.
+/// 기기 안에만 두고(UserDefaults), 3일이 지나면 버린다. 요청 ID는 넣을 때 정해 두어 다시 보내도 서버가 한 번만 처리한다.
+public struct AssistantCommandOfflineQueue {
+    public struct Item: Codable, Equatable, Sendable {
+        public var reqID: String
+        public var text: String
+        public var createdAt: Date
+        public init(reqID: String, text: String, createdAt: Date) {
+            self.reqID = reqID
+            self.text = text
+            self.createdAt = createdAt
+        }
+    }
+
+    /// 1단에서 처리할 것과 서버로 넘길 것.
+    public enum Tier: Equatable, Sendable {
+        case onDeviceMemo(String)
+        case server
+    }
+
+    public static let key = "aiCommandOfflineQueue"
+    public static let limit = 20
+    public static let keep: TimeInterval = 3 * 86_400
+
+    private let defaults: UserDefaults
+    public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    public func items(now: Date = .now) -> [Item] {
+        guard let data = defaults.data(forKey: Self.key), let list = try? JSONDecoder().decode([Item].self, from: data) else { return [] }
+        return list.filter { now.timeIntervalSince($0.createdAt) < Self.keep }
+    }
+
+    public func add(_ text: String, reqID: String = AssistantCommandGateway.newRequestID(), now: Date = .now) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var list = items(now: now).filter { $0.text != trimmed }
+        list.append(Item(reqID: reqID, text: String(trimmed.prefix(AssistantCommandGateway.maxText)), createdAt: now))
+        save(Array(list.suffix(Self.limit)))
+    }
+
+    public func remove(_ reqID: String) { save(items().filter { $0.reqID != reqID }) }
+    public func remove(text: String) { save(items().filter { $0.text != text.trimmingCharacters(in: .whitespacesAndNewlines) }) }
+
+    private func save(_ list: [Item]) {
+        if list.isEmpty { defaults.removeObject(forKey: Self.key) } else { defaults.set(try? JSONEncoder().encode(list), forKey: Self.key) }
+    }
+
+    /// 1단 우선: 모델 없이 끝나는 말은 기기에서.
+    public static func tier(_ text: String) -> Tier {
+        if case .quickMemo(let body) = AssistantConverseRouter.intent(text, isFirstTurn: true) { return .onDeviceMemo(body) }
+        return .server
     }
 }

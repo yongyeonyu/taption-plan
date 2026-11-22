@@ -40,12 +40,13 @@ extension MapHomeView {
 
     var hasMapSearchResults: Bool {
         !mapSearchResults.isEmpty || !mapSearchCompleter.results.isEmpty || !mapSearchCompleter.kakaoResults.isEmpty
-            || mapSearchNotice != nil || !localSearchMatches.isEmpty
+            || mapSearchNotice != nil || !localSearchMatches.isEmpty || showsAskAIRow
     }
 
     var mapSearchResultCount: Int {
         mapSearchResults.isEmpty
             ? mapSearchCompleter.results.count + mapSearchCompleter.kakaoResults.count + localSearchMatches.count + (mapSearchNotice == nil ? 0 : 1)
+                + recordSearchRowCount
             : mapSearchResults.count
     }
 
@@ -814,7 +815,7 @@ extension MapHomeView {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                 TextField(
-                    language.text("장소·주소 검색", "Search places or addresses"),
+                    language.text("장소·일정·메모·가계부 검색", "Search places and your records"),
                     text: $mapSearchText
                 )
                 .focused($isMapSearchFocused)
@@ -875,6 +876,7 @@ extension MapHomeView {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if mapSearchResults.isEmpty {
+                            recordSearchRows
                             if let mapSearchNotice {
                                 Text(mapSearchNotice)
                                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))

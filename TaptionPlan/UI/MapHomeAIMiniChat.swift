@@ -61,6 +61,8 @@ enum MapHomeAICommandContext {
 struct MapHomeAIMiniChat: View {
     let model: AppModel
     let language: MapHomeLanguage
+    /// 상단 통합 검색에서 넘어온 질문. 있으면 듣지 않고 바로 보낸다.
+    var initialText: String? = nil
     /// ✏️ 직접 쓰기: 시트를 닫고 메모 편집기를 연다.
     var onWriteMemo: () -> Void
 
@@ -93,9 +95,16 @@ struct MapHomeAIMiniChat: View {
     @State private var dictation = MapHomeDictation()
     @State private var tripDraft: TripDraft?
     @State private var day: AssistantActivityDay?
+    /// 첫 서버 AI 사용 동의를 기다리는 말.
+    @State private var consentText: String?
+    /// 서버 AI를 거절한 사람에게 [서버 AI 켜기] 칩을 보인다.
+    @State private var offersConsent = false
     @FocusState private var inputFocused: Bool
 
     static let silenceSeconds: TimeInterval = 1.3
+    /// 미니 채팅을 한 번 열 때 서버로 이어 보낼 맡긴 말의 수.
+    static let offlineBatch = 5
+    private var offlineQueue: AssistantCommandOfflineQueue { AssistantCommandOfflineQueue() }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -110,6 +119,22 @@ struct MapHomeAIMiniChat: View {
         .onDisappear { dictation.stop() }
         .sheet(item: $tripDraft) { draft in
             MapHomeTripImportSheet(model: model, language: language, initialText: draft.text)
+        }
+        .sheet(isPresented: Binding(get: { consentText != nil }, set: { if !$0 { consentText = nil } })) {
+            MapHomeAIConsentSheet(language: language) { learning in
+                AssistantAIConsent.accept(learning: learning)
+                let text = consentText
+                consentText = nil
+                offersConsent = false
+                if let text { input = text; send() }
+            } onDecline: {
+                AssistantAIConsent.decline()
+                let text = consentText
+                consentText = nil
+                if let text { declinedCloud(text) }
+            }
+            .presentationDetents([.large])
+            .interactiveDismissDisabled()
         }
     }
 
@@ -174,6 +199,12 @@ struct MapHomeAIMiniChat: View {
                     }
                 } else if let fallbackText {
                     chip(language.text("메모로 저장", "Save as memo"), "square.and.pencil", prominent: true) { saveMemo(fallbackText) }
+                    if offersConsent {
+                        chip(language.text("서버 AI 켜기", "Turn on server AI"), "sparkles") {
+                            self.fallbackText = nil
+                            consentText = fallbackText
+                        }
+                    }
                     chip(language.text("직접 쓰기", "Write"), "pencil.line") { writeMemo() }
                 } else {
                     chip(language.text("직접 쓰기", "Write"), "pencil.line") { writeMemo() }
@@ -253,6 +284,12 @@ struct MapHomeAIMiniChat: View {
         }
         // 대화에는 녹음 파일이 필요 없다. 글자만 쓰고 바로 지운다.
         dictation.onRecorded = { try? FileManager.default.removeItem(at: $0) }
+        await processOfflineQueue(base: base(), consent: AssistantAIConsent.current())
+        if let initialText, !trimmed(initialText).isEmpty {
+            input = initialText
+            send()
+            return
+        }
         // 기본은 말하기다. 권한이 없으면 글자 입력으로 둔다.
         if !MapHomeDictation.isPermissionDenied { listen() } else { inputFocused = true }
     }
@@ -284,17 +321,78 @@ struct MapHomeAIMiniChat: View {
             offerMemo(text, because: .notConnected)
             return
         }
+        // 서버 AI를 처음 쓰기 전에 제3자 AI 전송·비식별 학습을 알리고 묻는다. 거절하면 기기 안에서만 처리한다.
+        let consent = AssistantAIConsent.current()
+        guard consent.cloud else {
+            if AssistantAIConsent.needsAsking() { consentText = text } else { declinedCloud(text) }
+            return
+        }
         isSending = true
         Task { @MainActor in
             defer { isSending = false }
-            var base = AssistantConverse.Context.now(language: language == .english ? "en" : "ko")
-            base.categories = categoryNames
-            let context = MapHomeAICommandContext.make(day: day, base: base, timeZone: .current, now: .now)
-            switch await AssistantCommandGateway.send(text: text, turns: Array(turns), context: context, env: .live) {
+            var context = MapHomeAICommandContext.make(day: day, base: base(), timeZone: .current, now: .now)
+            context.learningConsent = consent.learning
+            let reqID = AssistantCommandGateway.newRequestID()
+            switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: Array(turns), context: context, env: .live) {
             case .success(let result): await handle(result, original: text)
+            case .failure(.network):
+                // 연결이 없으면 기기에 모아 두고 다음에 미니 채팅을 열 때 1단부터 이어서 처리한다.
+                offlineQueue.add(text, reqID: reqID)
+                fallbackText = text
+                say(language.text("연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
+                                  "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now."))
             case .failure(let failure):
                 if failure.fallsBackOnDevice { offerMemo(text, because: failure) } else { say(message(for: failure)) }
             }
+        }
+    }
+
+    private func base() -> AssistantConverse.Context {
+        var base = AssistantConverse.Context.now(language: language == .english ? "en" : "ko")
+        base.categories = categoryNames
+        return base
+    }
+
+    /// 오프라인일 때 맡긴 말을 이어서 처리한다. 1단(「메모: …」)은 기기에서 끝내고, 남은 것만 서버로 차례로 보낸다.
+    /// 서버를 못 쓰면(동의 없음·연결 없음) 그대로 남겨 두고, 쿼터·한도에 걸리면 거기서 멈춘다.
+    private func processOfflineQueue(base: AssistantConverse.Context, consent: AssistantAIConsent) async {
+        let queue = offlineQueue
+        let items = queue.items()
+        guard !items.isEmpty else { return }
+        var handled = 0
+        var waiting: [AssistantCommandOfflineQueue.Item] = []
+        for item in items {
+            if case .onDeviceMemo(let body) = AssistantCommandOfflineQueue.tier(item.text) {
+                let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: body, at: item.createdAt), source: "app")
+                _ = await applied(AssistantCommandBatch(commands: [command], invalidIDs: []))
+                queue.remove(item.reqID)
+                handled += 1
+            } else {
+                waiting.append(item)
+            }
+        }
+        if serverReady, consent.cloud {
+            var context = MapHomeAICommandContext.make(day: day, base: base, timeZone: .current, now: .now)
+            context.learningConsent = consent.learning
+            for item in waiting.prefix(Self.offlineBatch) {
+                let result = await AssistantCommandGateway.send(reqID: item.reqID, text: item.text, turns: [], context: context, env: .live)
+                switch result {
+                case .success(let reply):
+                    queue.remove(item.reqID)
+                    handled += 1
+                    lines.append(Line(role: .user, text: item.text))
+                    await handle(reply, original: item.text)
+                case .failure(.duplicate), .failure(.rejected):
+                    queue.remove(item.reqID)
+                case .failure:
+                    break
+                }
+                if case .failure(let failure) = result, failure != .duplicate, failure != .rejected { break }
+                if pending != nil { break } // 확인이 필요한 답이 오면 사용자가 고를 때까지 멈춘다.
+            }
+        }
+        if handled > 0 {
+            say(language.text("연결이 없을 때 맡겨 둔 말 \(handled)개를 처리했어요.", "Handled \(handled) items kept while offline."))
         }
     }
 
@@ -337,12 +435,21 @@ struct MapHomeAIMiniChat: View {
         say(message(for: failure) + " " + language.text("메모로 남겨 둘까요?", "Save it as a memo?"))
     }
 
+    /// 서버 AI를 거절했다: 메모로 남길 수 있게 하고, 마음이 바뀌면 켤 칩을 둔다.
+    private func declinedCloud(_ text: String) {
+        fallbackText = text
+        offersConsent = true
+        say(language.text("서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
+                          "You chose not to use server AI, so this stays on the device. Save it as a memo?"))
+    }
+
     private func saveMemo(_ raw: String) {
         let text = trimmed(raw)
         guard !text.isEmpty else { return }
         if dictation.isListening { dictation.stop() }
         input = ""
         fallbackText = nil
+        offlineQueue.remove(text: text)
         let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: text, at: .now), source: "app")
         Task { @MainActor in
             say(await applied(AssistantCommandBatch(commands: [command], invalidIDs: [])) ?? language.text("메모로 남겼어요.", "Saved as a memo."))
@@ -365,6 +472,63 @@ struct MapHomeAIMiniChat: View {
         case .rejected: language.text("너무 길어요. 짧게 나눠 말해 주세요.", "Too long. Please say it in shorter parts.")
         case .network: language.text("인터넷 연결을 확인해 주세요.", "Check your internet connection.")
         case .server: language.text("AI가 답하지 못했어요.", "The AI couldn't answer.")
+        }
+    }
+}
+
+/// 첫 서버 AI 사용 동의(AIG1122A01 Step 4). 보내는 것·안 보내는 것·학습(선택)을 알리고 고르게 한다.
+struct MapHomeAIConsentSheet: View {
+    let language: MapHomeLanguage
+    var onAccept: (_ learning: Bool) -> Void
+    var onDecline: () -> Void
+    @State private var learning = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(language.text("서버 AI를 쓰기 전에 알려 드려요", "Before using server AI"))
+                        .font(.taptionStyle(.title3, weight: .bold))
+                    section("paperplane", language.text("보내는 것", "What is sent"),
+                            language.text("말하거나 적은 글과 그때 필요한 문맥(오늘 날짜·시간대, 지금 있는 장소 이름, 최근 3시간의 활동·이동, 오늘 일정, 최근 메모 5개, 직전 대화 3줄)을 BOKKI 중계 서버를 거쳐 AI 회사(Amazon Bedrock, 막히면 Microsoft Azure OpenAI)로 보냅니다.",
+                                          "Your words and the context they need (today's date and time zone, the name of the place you're at, the last 3 hours of activity and moves, today's schedule, 5 recent memos, the last 3 chat lines) go through the BOKKI relay server to an AI provider (Amazon Bedrock, or Microsoft Azure OpenAI if it's unavailable)."))
+                    section("hand.raised", language.text("보내지 않는 것", "What is never sent"),
+                            language.text("위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.",
+                                          "Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent."))
+                    section("gauge.with.dots.needle.33percent", language.text("쓰는 횟수", "Usage"),
+                            language.text("서버 AI는 하루·한 달 쓸 수 있는 횟수가 정해져 있고 성공한 답만 셉니다. 다 쓰면 기기 안 처리(메모로 저장)로 넘어갑니다. 상단 검색의 단어 찾기는 기기 안에서만 하므로 세지 않습니다.",
+                                          "Server AI has daily and monthly limits and only successful answers count. When used up, the app falls back to on-device handling (save as memo). Word search at the top runs on the device and never counts."))
+                    Toggle(isOn: $learning) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(language.text("비식별 패턴 학습에 함께하기 (선택)", "Help improve with anonymized patterns (optional)"))
+                                .font(.taptionStyle(.callout, weight: .semibold))
+                            Text(language.text("AI가 고친 가게 이름·분류 같은 패턴만 이름·기기를 떼고 암호화해 모두의 규칙을 고치는 데 씁니다. 원문 글은 쓰지 않으며 언제든 끌 수 있어요.",
+                                               "Only patterns such as corrected shop names and categories are encrypted without your name or device and used to improve shared rules. Your original text isn't used, and you can turn this off anytime."))
+                                .font(.taptionStyle(.caption))
+                                .foregroundStyle(Color.tpSecondary)
+                        }
+                    }
+                    VStack(spacing: 10) {
+                        Button { onAccept(learning) } label: {
+                            Text(language.text("동의하고 계속", "Agree and continue")).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button { onDecline() } label: {
+                            Text(language.text("기기 안에서만 쓰기", "Use on this device only")).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    .controlSize(.large)
+                }
+                .padding(20)
+            }
+        }
+    }
+
+    private func section(_ icon: String, _ title: String, _ body: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon).font(.taptionStyle(.callout, weight: .semibold))
+            Text(body).font(.taptionStyle(.callout)).foregroundStyle(Color.tpSecondary)
         }
     }
 }

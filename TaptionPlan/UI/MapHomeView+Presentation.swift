@@ -85,8 +85,8 @@ extension MapHomeView {
         }
         .sheet(isPresented: $isShortcutsGuidePresented) { BokkiShortcutsGuide(language: language) }
         // 미니 채팅: 낮게 떠서 뒤 지도를 그대로 만질 수 있고, 위로 끌면 크게 펼친다.
-        .sheet(isPresented: $isAIChatPresented) {
-            MapHomeAIMiniChat(model: model, language: language) {
+        .sheet(isPresented: $isAIChatPresented, onDismiss: { aiChatInitialText = nil }) {
+            MapHomeAIMiniChat(model: model, language: language, initialText: aiChatInitialText) {
                 // 시트가 닫히는 애니메이션과 겹치지 않게 한 박자 뒤에 편집기를 연다.
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(350))

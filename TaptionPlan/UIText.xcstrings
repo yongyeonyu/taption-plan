@@ -8240,6 +8240,83 @@
         }
       }
     },
+    "AI가 고친 가게 이름·분류 같은 패턴만 이름·기기를 떼고 암호화해 모두의 규칙을 고치는 데 씁니다. 원문 글은 쓰지 않으며 언제든 끌 수 있어요.|Only patterns such as corrected shop names and categories are encrypted without your name or device and used to improve shared rules. Your original text isn't used, and you can turn this off anytime." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修正された店名や分類などのパターンだけを、お名前や端末の情報を外して暗号化し、みんなのルール改善に使います。元の文章は使わず、いつでもオフにできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅将AI修正过的店名、分类等模式去除姓名和设备信息后加密,用于改进大家共用的规则。不会使用原始文字,您可随时关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅將AI修正過的店名、分類等模式去除姓名與裝置資訊後加密,用於改進大家共用的規則。不會使用原始文字,您可隨時關閉。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Muster wie korrigierte Geschäftsnamen und Kategorien werden ohne Ihren Namen und Ihr Gerät verschlüsselt und zur Verbesserung gemeinsamer Regeln verwendet. Ihr Originaltext wird nicht verwendet, und Sie können dies jederzeit ausschalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les schémas comme les noms de commerces et catégories corrigés sont chiffrés, sans votre nom ni votre appareil, et servent à améliorer les règles communes. Votre texte d'origine n'est pas utilisé, et vous pouvez désactiver cette option à tout moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo schemi come nomi di negozi e categorie corretti vengono cifrati senza il tuo nome o dispositivo e usati per migliorare le regole condivise. Il testo originale non viene usato e puoi disattivarlo in qualsiasi momento."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo patrones como nombres de comercios y categorías corregidos se cifran sin su nombre ni dispositivo y se usan para mejorar las reglas compartidas. Su texto original no se usa y puede desactivarlo cuando quiera."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente padrões como nomes de lojas e categorias corrigidos são criptografados, sem seu nome ou dispositivo, e usados para melhorar as regras compartilhadas. Seu texto original não é usado e você pode desativar isso quando quiser."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ các mẫu như tên cửa hàng và phân loại đã được sửa mới được mã hóa, không kèm tên hay thiết bị của bạn, và dùng để cải thiện quy tắc chung. Nội dung gốc của bạn không được sử dụng, và bạn có thể tắt bất cứ lúc nào."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya pola seperti nama toko dan kategori yang sudah dikoreksi yang dienkripsi tanpa nama atau perangkat Anda, lalu dipakai untuk memperbaiki aturan bersama. Teks asli Anda tidak dipakai, dan Anda dapat mematikannya kapan saja."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะรูปแบบ เช่น ชื่อร้านและหมวดหมู่ที่แก้ไขแล้ว เท่านั้นที่จะถูกเข้ารหัสโดยไม่มีชื่อหรืออุปกรณ์ของคุณ และใช้ปรับปรุงกฎส่วนกลาง ข้อความต้นฉบับของคุณจะไม่ถูกนำไปใช้ และคุณปิดได้ทุกเมื่อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल ठीक किए गए दुकान के नाम और श्रेणियों जैसे पैटर्न, आपके नाम या डिवाइस के बिना एन्क्रिप्ट करके, साझा नियमों को बेहतर बनाने में उपयोग किए जाते हैं। आपका मूल टेक्स्ट उपयोग नहीं होता, और आप इसे कभी भी बंद कर सकते हैं।"
+          }
+        }
+      }
+    },
     "AI가 끝내지 못한 일이 {0}건 있어요|Your AI couldn't finish {0} task(s)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10238,6 +10315,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "आपके AI को भेजा गया। मेमो › AI में देखें।"
+          }
+        }
+      }
+    },
+    "AI에게 물어보기|Ask AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIに聞く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向AI提问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向AI提問"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI fragen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander à l'IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi all'IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar a la IA"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perguntar à IA"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hỏi AI"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanya AI"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถาม AI"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI से पूछें"
           }
         }
       }
@@ -29565,6 +29719,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} रातें, {1} दिन"
+          }
+        }
+      }
+    },
+    "{0}번|{0}×" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}回"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}次"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}×"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} ×"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}×"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}×"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}×"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}×"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}×"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} ครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}×"
           }
         }
       }
@@ -223070,6 +223301,83 @@
         }
       }
     },
+    "검색어를 AI 미니 채팅으로 보냅니다|Sends the search to the AI mini chat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索ワードをAIミニチャットに送ります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将搜索词发送到AI迷你聊天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將搜尋字詞傳送到AI迷你聊天"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendet die Suche an den KI-Minichat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie la recherche au mini-chat IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia la ricerca alla mini chat IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía la búsqueda al minichat de IA"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia a busca para o minichat de IA"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi từ khóa tìm kiếm đến mini chat AI"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengirim pencarian ke mini chat AI"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งคำค้นหาไปยังมินิแชต AI"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोज को AI मिनी चैट में भेजता है"
+          }
+        }
+      }
+    },
     "검색하지 못했습니다. 연결을 확인해 주세요.|Search failed. Check your connection." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -239240,6 +239548,83 @@
         }
       }
     },
+    "기기 안에서만 쓰기|Use on this device only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この端末内だけで使う"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在本设备上使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅在此裝置上使用"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf diesem Gerät nutzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser uniquement sur cet appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa solo su questo dispositivo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar solo en este dispositivo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar somente neste dispositivo"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ dùng trên thiết bị này"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan hanya di perangkat ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้บนอุปกรณ์นี้เท่านั้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल इसी डिवाइस पर उपयोग करें"
+          }
+        }
+      }
+    },
     "기기 암호가 있어야 볼 수 있습니다. 설정 앱에서 기기 암호를 켠 뒤 다시 시도해 주세요.|A device passcode is required to show it. Turn on a passcode in Settings and try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -248788,6 +249173,83 @@
         }
       }
     },
+    "내 가계부|My ledger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイ家計簿"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的账本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的帳本"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Haushaltsbuch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon budget"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mio registro spese"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi libro de cuentas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meu controle financeiro"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sổ chi tiêu của tôi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buku keuangan saya"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีรายรับรายจ่ายของฉัน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरा खाता-बही"
+          }
+        }
+      }
+    },
     "내 것|Mine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -249712,6 +250174,83 @@
         }
       }
     },
+    "내 메모|My memos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイメモ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的备忘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的備忘"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Notizen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes mémos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I miei memo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis notas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minhas notas"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi chú của tôi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memo saya"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกของฉัน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरे मेमो"
+          }
+        }
+      }
+    },
     "내 몫|My share" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -250324,6 +250863,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "हाल की लोकेशन नहीं मिली।"
+          }
+        }
+      }
+    },
+    "내 이동 이력|Places I visited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訪れた場所"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我去过的地方"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我去過的地方"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besuchte Orte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lieux visités"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luoghi visitati"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lugares visitados"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lugares visitados"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nơi tôi đã đến"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempat yang saya kunjungi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานที่ที่ฉันไปมา"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरे देखे हुए स्थान"
+          }
+        }
+      }
+    },
+    "내 일정|My schedule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイ予定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的日程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的行程"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Zeitplan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon planning"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mio programma"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi agenda"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minha agenda"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lịch của tôi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jadwal saya"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตารางนัดของฉัน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरा शेड्यूल"
           }
         }
       }
@@ -263341,6 +264034,83 @@
         }
       }
     },
+    "동의하고 계속|Agree and continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意して続ける"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意并继续"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意並繼續"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zustimmen und fortfahren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepter et continuer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accetta e continua"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar y continuar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concordar e continuar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng ý và tiếp tục"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setuju dan lanjutkan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยอมรับและดำเนินการต่อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सहमत होकर आगे बढ़ें"
+          }
+        }
+      }
+    },
     "동작 · 피트니스|Motion · Fitness" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -268419,6 +269189,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बोलें या लिखें। जैसे “वहाँ पार्किंग 2,000 वॉन”, “कल 3 बजे दाँतों का डॉक्टर”"
+          }
+        }
+      }
+    },
+    "말하거나 적은 글과 그때 필요한 문맥(오늘 날짜·시간대, 지금 있는 장소 이름, 최근 3시간의 활동·이동, 오늘 일정, 최근 메모 5개, 직전 대화 3줄)을 BOKKI 중계 서버를 거쳐 AI 회사(Amazon Bedrock, 막히면 Microsoft Azure OpenAI)로 보냅니다.|Your words and the context they need (today's date and time zone, the name of the place you're at, the last 3 hours of activity and moves, today's schedule, 5 recent memos, the last 3 chat lines) go through the BOKKI relay server to an AI provider (Amazon Bedrock, or Microsoft Azure OpenAI if it's unavailable)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話した内容や入力した文章と、必要な文脈(今日の日付・タイムゾーン、今いる場所の名前、直近3時間の活動・移動、今日の予定、最近のメモ5件、直前の会話3行)を、BOKKI中継サーバー経由でAI事業者(Amazon Bedrock、利用できない場合はMicrosoft Azure OpenAI)に送信します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您说出或写下的内容及所需的上下文(今天的日期和时区、您所在地点的名称、最近3小时的活动和移动、今天的日程、最近5条备忘、上一段对话的3行)将通过BOKKI中转服务器发送给AI服务商(Amazon Bedrock,无法使用时为Microsoft Azure OpenAI)。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您說出或寫下的內容及所需的上下文(今天的日期和時區、您所在地點的名稱、最近3小時的活動和移動、今天的行程、最近5則備忘、上一段對話的3行)將透過BOKKI中繼伺服器傳送給AI供應商(Amazon Bedrock,無法使用時為Microsoft Azure OpenAI)。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Worte und der nötige Kontext (heutiges Datum und Zeitzone, Name Ihres aktuellen Orts, Aktivitäten und Wege der letzten 3 Stunden, heutiger Zeitplan, 5 neueste Notizen, letzte 3 Chatzeilen) werden über den BOKKI-Relay-Server an einen KI-Anbieter gesendet (Amazon Bedrock, bei Nichtverfügbarkeit Microsoft Azure OpenAI)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos paroles et le contexte nécessaire (date et fuseau horaire du jour, nom du lieu où vous êtes, activités et déplacements des 3 dernières heures, planning du jour, 5 derniers mémos, 3 dernières lignes de discussion) transitent par le serveur relais BOKKI vers un fournisseur d'IA (Amazon Bedrock, ou Microsoft Azure OpenAI en cas d'indisponibilité)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue parole e il contesto necessario (data e fuso orario di oggi, nome del luogo in cui ti trovi, attività e spostamenti delle ultime 3 ore, programma di oggi, 5 memo recenti, ultime 3 righe di chat) passano dal server relay BOKKI a un fornitore di IA (Amazon Bedrock o, se non disponibile, Microsoft Azure OpenAI)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus palabras y el contexto necesario (fecha y zona horaria de hoy, nombre del lugar donde está, actividad y desplazamientos de las últimas 3 horas, agenda de hoy, 5 notas recientes, últimas 3 líneas del chat) pasan por el servidor de retransmisión de BOKKI hasta un proveedor de IA (Amazon Bedrock o, si no está disponible, Microsoft Azure OpenAI)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas palavras e o contexto necessário (data e fuso horário de hoje, nome do lugar onde você está, atividades e deslocamentos das últimas 3 horas, agenda de hoje, 5 notas recentes, últimas 3 linhas do chat) passam pelo servidor de retransmissão do BOKKI até um provedor de IA (Amazon Bedrock ou, se indisponível, Microsoft Azure OpenAI)."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời bạn nói hoặc viết cùng ngữ cảnh cần thiết (ngày và múi giờ hôm nay, tên nơi bạn đang ở, hoạt động và di chuyển trong 3 giờ qua, lịch hôm nay, 5 ghi chú gần đây, 3 dòng trò chuyện trước đó) được gửi qua máy chủ trung chuyển BOKKI đến nhà cung cấp AI (Amazon Bedrock, hoặc Microsoft Azure OpenAI nếu không dùng được)."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ucapan atau tulisan Anda beserta konteks yang diperlukan (tanggal dan zona waktu hari ini, nama tempat Anda berada, aktivitas dan perpindahan 3 jam terakhir, jadwal hari ini, 5 memo terbaru, 3 baris obrolan terakhir) dikirim melalui server relai BOKKI ke penyedia AI (Amazon Bedrock, atau Microsoft Azure OpenAI jika tidak tersedia)."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่คุณพูดหรือพิมพ์ พร้อมบริบทที่จำเป็น (วันที่และเขตเวลาของวันนี้ ชื่อสถานที่ที่คุณอยู่ กิจกรรมและการเดินทางใน 3 ชั่วโมงที่ผ่านมา ตารางนัดวันนี้ บันทึกล่าสุด 5 รายการ บทสนทนา 3 บรรทัดล่าสุด) จะถูกส่งผ่านเซิร์ฟเวอร์รีเลย์ของ BOKKI ไปยังผู้ให้บริการ AI (Amazon Bedrock หรือ Microsoft Azure OpenAI หากใช้ไม่ได้)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी बोली या लिखी बात और उसके लिए ज़रूरी संदर्भ (आज की तारीख और समय क्षेत्र, आप जहाँ हैं उस जगह का नाम, पिछले 3 घंटे की गतिविधि और आवाजाही, आज का शेड्यूल, 5 हाल के मेमो, पिछली 3 चैट पंक्तियाँ) BOKKI रिले सर्वर के ज़रिए AI प्रदाता (Amazon Bedrock, उपलब्ध न होने पर Microsoft Azure OpenAI) को भेजे जाते हैं।"
           }
         }
       }
@@ -286595,6 +287442,83 @@
         }
       }
     },
+    "보내는 것|What is sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信するもの"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送的內容"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was gesendet wird"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui est envoyé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa viene inviato"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que se envía"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que é enviado"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dữ liệu được gửi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang dikirim"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่ส่ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जो भेजा जाता है"
+          }
+        }
+      }
+    },
     "보내는 중…|Sending…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -286745,6 +287669,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "भेजा नहीं जा सका। अपना कनेक्शन जाँचें।"
+          }
+        }
+      }
+    },
+    "보내지 않는 것|What is never sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信しないもの"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会发送的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不會傳送的內容"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was nie gesendet wird"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui n'est jamais envoyé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa non viene mai inviato"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que nunca se envía"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que nunca é enviado"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dữ liệu không bao giờ được gửi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang tidak pernah dikirim"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่ไม่ส่งเด็ดขาด"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जो कभी नहीं भेजा जाता"
           }
         }
       }
@@ -292674,6 +293675,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पासवर्ड सहेजा गया।"
+          }
+        }
+      }
+    },
+    "비식별 패턴 학습에 함께하기 (선택)|Help improve with anonymized patterns (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匿名化したパターンの学習に協力する(任意)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参与匿名化模式学习(可选)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "參與匿名化模式學習(選用)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit anonymisierten Mustern zur Verbesserung beitragen (optional)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aider à améliorer avec des schémas anonymisés (facultatif)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contribuisci con schemi anonimizzati (facoltativo)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayudar a mejorar con patrones anonimizados (opcional)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajudar a melhorar com padrões anonimizados (opcional)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Góp phần cải thiện bằng mẫu ẩn danh (tùy chọn)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bantu tingkatkan dengan pola anonim (opsional)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร่วมพัฒนาด้วยรูปแบบแบบไม่ระบุตัวตน (ไม่บังคับ)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनाम पैटर्न से सुधार में मदद करें (वैकल्पिक)"
           }
         }
       }
@@ -300455,6 +301533,83 @@
         }
       }
     },
+    "서버 AI 켜기|Turn on server AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAIをオンにする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启服务器AI"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟伺服器AI"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server-KI aktivieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer l'IA serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva l'IA del server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar la IA del servidor"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativar a IA do servidor"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật AI máy chủ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan AI server"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด AI บนเซิร์ฟเวอร์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर AI चालू करें"
+          }
+        }
+      }
+    },
     "서버 AI가 아직 켜져 있지 않아요.|The server AI isn't on yet." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -300605,6 +301760,237 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "सर्वर AI अभी चालू नहीं है।"
+          }
+        }
+      }
+    },
+    "서버 AI는 하루·한 달 쓸 수 있는 횟수가 정해져 있고 성공한 답만 셉니다. 다 쓰면 기기 안 처리(메모로 저장)로 넘어갑니다. 상단 검색의 단어 찾기는 기기 안에서만 하므로 세지 않습니다.|Server AI has daily and monthly limits and only successful answers count. When used up, the app falls back to on-device handling (save as memo). Word search at the top runs on the device and never counts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAIには1日・1か月の利用回数の上限があり、成功した回答のみカウントされます。上限に達すると、端末内の処理(メモとして保存)に切り替わります。上部の検索での単語検索は端末内だけで行うため、カウントされません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器AI每天和每月都有使用次数上限,仅统计成功的回答。用完后将转为设备内处理(保存为备忘)。顶部搜索中的词语查找仅在设备上进行,不计入次数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器AI每天和每月都有使用次數上限,僅計算成功的回答。用完後將改為裝置內處理(儲存為備忘)。頂端搜尋中的字詞尋找僅在裝置上進行,不計入次數。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server-KI hat Tages- und Monatslimits, und nur erfolgreiche Antworten zählen. Ist das Limit erreicht, verarbeitet die App auf dem Gerät weiter (als Notiz speichern). Die Wortsuche oben läuft auf dem Gerät und zählt nie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA serveur est limitée par jour et par mois, et seules les réponses réussies comptent. Une fois la limite atteinte, l'app traite sur l'appareil (enregistrement en mémo). La recherche de mots en haut s'exécute sur l'appareil et ne compte jamais."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA del server ha limiti giornalieri e mensili e contano solo le risposte riuscite. Esauriti i limiti, l'app elabora sul dispositivo (salvataggio come memo). La ricerca di parole in alto avviene sul dispositivo e non viene mai conteggiata."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA del servidor tiene límites diarios y mensuales, y solo cuentan las respuestas correctas. Al agotarse, la app pasa al procesamiento en el dispositivo (guardar como nota). La búsqueda de palabras de arriba se hace en el dispositivo y nunca cuenta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA do servidor tem limites diários e mensais, e só respostas bem-sucedidas contam. Ao esgotar, o app passa ao processamento no dispositivo (salvar como nota). A busca de palavras no topo roda no dispositivo e nunca conta."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI máy chủ có giới hạn theo ngày và theo tháng, và chỉ tính các câu trả lời thành công. Khi hết lượt, ứng dụng chuyển sang xử lý trên thiết bị (lưu thành ghi chú). Tìm từ ở thanh tìm kiếm phía trên chạy trên thiết bị nên không tính lượt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI server memiliki batas harian dan bulanan, dan hanya jawaban yang berhasil yang dihitung. Jika habis, aplikasi beralih ke pemrosesan di perangkat (simpan sebagai memo). Pencarian kata di bagian atas berjalan di perangkat dan tidak pernah dihitung."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI บนเซิร์ฟเวอร์มีขีดจำกัดต่อวันและต่อเดือน และนับเฉพาะคำตอบที่สำเร็จ เมื่อใช้หมดแล้ว แอปจะเปลี่ยนไปประมวลผลบนอุปกรณ์ (บันทึกเป็นบันทึก) การค้นหาคำที่ด้านบนทำงานบนอุปกรณ์เท่านั้นและไม่นับจำนวน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर AI की दैनिक और मासिक सीमा है, और केवल सफल उत्तर गिने जाते हैं। सीमा पूरी होने पर ऐप डिवाइस पर प्रोसेसिंग (मेमो के रूप में सहेजना) पर चला जाता है। ऊपर की खोज में शब्द खोजना डिवाइस पर ही होता है और गिना नहीं जाता।"
+          }
+        }
+      }
+    },
+    "서버 AI를 쓰기 전에 알려 드려요|Before using server AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAIを使う前に"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用服务器AI之前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用伺服器AI之前"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor der Nutzung der Server-KI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant d'utiliser l'IA serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima di usare l'IA del server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de usar la IA del servidor"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de usar a IA do servidor"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trước khi dùng AI máy chủ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelum memakai AI server"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก่อนใช้ AI บนเซิร์ฟเวอร์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर AI उपयोग करने से पहले"
+          }
+        }
+      }
+    },
+    "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?|You chose not to use server AI, so this stays on the device. Save it as a memo?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAIを使わない設定のため、端末内だけで処理します。メモとして残しますか?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您选择了不使用服务器AI,因此仅在设备内处理。要保存为备忘吗?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您選擇不使用伺服器AI,因此僅在裝置內處理。要儲存為備忘嗎?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie haben die Server-KI abgelehnt, daher bleibt dies auf dem Gerät. Als Notiz speichern?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez choisi de ne pas utiliser l'IA serveur, donc cela reste sur l'appareil. L'enregistrer en mémo ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai scelto di non usare l'IA del server, quindi resta sul dispositivo. Salvarlo come memo?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eligió no usar la IA del servidor, así que esto se queda en el dispositivo. ¿Guardarlo como nota?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você optou por não usar a IA do servidor, então isto fica no dispositivo. Salvar como nota?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn đã chọn không dùng AI máy chủ nên nội dung này chỉ xử lý trên thiết bị. Lưu thành ghi chú nhé?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda memilih untuk tidak memakai AI server, jadi ini diproses di perangkat saja. Simpan sebagai memo?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเลือกไม่ใช้ AI บนเซิร์ฟเวอร์ จึงประมวลผลบนอุปกรณ์เท่านั้น ต้องการบันทึกเป็นบันทึกไหม"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपने सर्वर AI का उपयोग न करना चुना है, इसलिए यह डिवाइस पर ही रहेगा। इसे मेमो के रूप में सहेजें?"
           }
         }
       }
@@ -315312,6 +316698,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "हृदय गति। ऐप सिर्फ़ Watch से ही हृदय गति पढ़ सकता है।"
+          }
+        }
+      }
+    },
+    "쓰는 횟수|Usage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用回数"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用次数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用次數"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizzo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lượt dùng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemakaian"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนครั้งที่ใช้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उपयोग"
           }
         }
       }
@@ -335105,6 +336568,160 @@
         }
       }
     },
+    "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.|No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続がないため、この内容を端末に預かっています。接続が戻ったら続けて処理します。今すぐメモとして残すこともできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前无网络连接,这段话已暂存在设备上,联网后会继续处理。您也可以现在就保存为备忘。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有網路連線,這段話已暫存在裝置上,連線後會繼續處理。您也可以現在就儲存為備忘。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung. Dies wird auf dem Gerät aufbewahrt und bearbeitet, sobald Sie wieder online sind. Sie können es auch jetzt als Notiz speichern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de connexion : ceci est conservé sur l'appareil et sera traité au retour de la connexion. Vous pouvez aussi l'enregistrer en mémo maintenant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna connessione: questo resta sul dispositivo e verrà elaborato al ritorno online. Puoi anche salvarlo subito come memo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión: esto se guarda en el dispositivo y se procesará cuando vuelva a tener conexión. También puede guardarlo como nota ahora."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem conexão: isto fica guardado no dispositivo e será processado quando você voltar a ficar online. Você também pode salvar como nota agora."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có kết nối nên nội dung này được giữ trên thiết bị và sẽ xử lý khi bạn trực tuyến trở lại. Bạn cũng có thể lưu thành ghi chú ngay bây giờ."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada koneksi, jadi ini disimpan di perangkat dan akan diproses saat Anda kembali online. Anda juga bisa menyimpannya sebagai memo sekarang."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีการเชื่อมต่อ จึงเก็บข้อความนี้ไว้บนอุปกรณ์ และจะประมวลผลต่อเมื่อกลับมาออนไลน์ คุณจะบันทึกเป็นบันทึกตอนนี้เลยก็ได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्शन नहीं है, इसलिए यह डिवाइस पर रखा गया है और ऑनलाइन होने पर प्रोसेस होगा। आप इसे अभी मेमो के रूप में भी सहेज सकते हैं।"
+          }
+        }
+      }
+    },
+    "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.|Handled {0} items kept while offline." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフライン中に預かっていた内容{0}件を処理しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已处理离线期间暂存的{0}条内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已處理離線期間暫存的{0}則內容。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} offline aufbewahrte Einträge wurden verarbeitet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} éléments conservés hors connexion ont été traités."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elaborati {0} elementi conservati offline."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se procesaron {0} elementos guardados sin conexión."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} itens guardados offline foram processados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xử lý {0} mục được giữ lại khi ngoại tuyến."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} item yang disimpan saat offline telah diproses."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประมวลผลรายการที่เก็บไว้ตอนออฟไลน์แล้ว {0} รายการ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑफ़लाइन के दौरान रखे गए {0} आइटम प्रोसेस किए गए।"
+          }
+        }
+      }
+    },
     "연결하기|Connect" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -346424,6 +348041,83 @@
         }
       }
     },
+    "원| KRW" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " ウォン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " 韩元"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " 韓元"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " KRW"
+          }
+        }
+      }
+    },
     "원래대로 되돌리기|Restore original" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -349885,6 +351579,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "स्थान सटीकता "
+          }
+        }
+      }
+    },
+    "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.|Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置の座標・移動経路・住所、カード・口座・マイナンバーなどの長い番号は、まず端末上で消してから送信するため、送られません。音声は端末内で文字に変換し、音声そのものは送信しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置坐标、移动路线、地址,以及银行卡、账户、身份证号等长串数字会先在设备上删除,不会发送。语音在设备内转为文字,不会发送音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置座標、移動路線、地址,以及信用卡、帳戶、身分證字號等長串數字會先在裝置上刪除,不會傳送。語音在裝置內轉為文字,不會傳送音訊。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koordinaten, Routen und Adressen sowie lange Nummern wie Karten-, Konto- oder Ausweisnummern werden zuerst auf dem Gerät entfernt. Sprache wird auf dem Gerät in Text umgewandelt; Audio wird nie gesendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les coordonnées, itinéraires et adresses, ainsi que les longs numéros (carte, compte, pièce d'identité) sont d'abord supprimés sur l'appareil. La voix est convertie en texte sur l'appareil ; l'audio n'est jamais envoyé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordinate, percorsi e indirizzi, e numeri lunghi come carte, conti o documenti vengono prima rimossi sul dispositivo. La voce viene trasformata in testo sul dispositivo; l'audio non viene mai inviato."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las coordenadas, rutas y direcciones, y los números largos como los de tarjeta, cuenta o documento de identidad se eliminan primero en el dispositivo. La voz se convierte en texto en el dispositivo; el audio nunca se envía."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordenadas, rotas e endereços, e números longos como de cartão, conta ou documento são removidos primeiro no dispositivo. A voz é convertida em texto no dispositivo; o áudio nunca é enviado."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tọa độ vị trí, lộ trình, địa chỉ và các dãy số dài như số thẻ, tài khoản, giấy tờ tùy thân sẽ được xóa trên thiết bị trước khi gửi. Giọng nói được chuyển thành văn bản trên thiết bị; âm thanh không bao giờ được gửi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koordinat, rute, dan alamat, serta nomor panjang seperti nomor kartu, rekening, atau identitas dihapus lebih dulu di perangkat. Suara diubah menjadi teks di perangkat; audio tidak pernah dikirim."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พิกัดตำแหน่ง เส้นทาง ที่อยู่ และตัวเลขยาว ๆ เช่น เลขบัตร บัญชี หรือบัตรประชาชน จะถูกลบบนอุปกรณ์ก่อนส่ง เสียงจะถูกแปลงเป็นข้อความบนอุปกรณ์ และจะไม่ส่งเสียงออกไป"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्थान के निर्देशांक, यात्रा मार्ग और पते, तथा कार्ड, खाता या पहचान संख्या जैसी लंबी संख्याएँ पहले डिवाइस पर ही हटा दी जाती हैं। आवाज़ डिवाइस पर टेक्स्ट में बदली जाती है; ऑडियो कभी नहीं भेजा जाता।"
           }
         }
       }
@@ -373605,79 +375376,79 @@
         }
       }
     },
-    "장소·주소 검색|Search places or addresses" : {
+    "장소·일정·메모·가계부 검색|Search places and your records" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "場所または住所を検索"
+            "value" : "場所・予定・メモ・家計簿を検索"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索地点或地址"
+            "value" : "搜索地点、日程、备忘和账本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋地點或地址"
+            "value" : "搜尋地點、行程、備忘和帳本"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Orte oder Adressen suchen"
+            "value" : "Orte und Einträge durchsuchen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechercher des lieux ou adresses"
+            "value" : "Rechercher lieux et enregistrements"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca luoghi o indirizzi"
+            "value" : "Cerca luoghi e registrazioni"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar lugares o direcciones"
+            "value" : "Buscar lugares y registros"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar lugares ou endereços"
+            "value" : "Buscar lugares e registros"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tìm địa điểm hoặc địa chỉ"
+            "value" : "Tìm địa điểm và bản ghi của bạn"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cari tempat atau alamat"
+            "value" : "Cari tempat dan catatan Anda"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ค้นหาสถานที่หรือที่อยู่"
+            "value" : "ค้นหาสถานที่และบันทึกของคุณ"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जगहें या पते खोजें"
+            "value" : "स्थान और अपने रिकॉर्ड खोजें"
           }
         }
       }
@@ -414719,6 +416490,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "साथी (अल्पविराम से अलग)"
+          }
+        }
+      }
+    },
+    "합계 |Total " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合計 "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合计 "
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合計 "
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamt "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total "
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totale "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total "
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total "
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổng "
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total "
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รวม "
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुल "
           }
         }
       }

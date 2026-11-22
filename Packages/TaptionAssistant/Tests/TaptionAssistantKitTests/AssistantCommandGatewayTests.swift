@@ -70,3 +70,66 @@ struct AssistantCommandGatewayTests {
         #expect(!AssistantCommandGateway.Failure.rejected.fallsBackOnDevice)
     }
 }
+
+struct AssistantAIConsentTests {
+    private func defaults() -> UserDefaults {
+        let name = "consent-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    @Test func asksOnceAndRemembersTheAnswer() {
+        let d = defaults()
+        #expect(AssistantAIConsent.needsAsking(d))
+        AssistantAIConsent.decline(d)
+        #expect(!AssistantAIConsent.needsAsking(d))
+        #expect(AssistantAIConsent.current(d) == .init(cloud: false, learning: false, declined: true))
+        AssistantAIConsent.accept(learning: true, d)
+        #expect(AssistantAIConsent.current(d) == .init(cloud: true, learning: true))
+        AssistantAIConsent.reset(d)
+        #expect(AssistantAIConsent.needsAsking(d))
+    }
+
+    @Test func bodyCarriesTheLearningChoiceOnly() throws {
+        let base = AssistantConverse.Context(today: "2026-11-22", timeZone: "+09:00", language: "ko")
+        let data = try #require(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "안녕", turns: [],
+                                                             context: .init(base: base, tz: "Asia/Seoul", learningConsent: true)))
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect((object["consent"] as? [String: Bool]) == ["learning": true])
+    }
+}
+
+struct AssistantCommandOfflineQueueTests {
+    private func queue() -> AssistantCommandOfflineQueue {
+        let name = "offline-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return AssistantCommandOfflineQueue(defaults: defaults)
+    }
+
+    @Test func keepsItemsInOrderDropsDuplicatesAndExpires() {
+        let q = queue()
+        let start = Date.now.addingTimeInterval(-60)
+        q.add("주차비 2천 원", now: start)
+        q.add("메모: 우산", now: start.addingTimeInterval(10))
+        q.add("주차비 2천 원", now: start.addingTimeInterval(20))
+        #expect(q.items(now: start.addingTimeInterval(30)).map(\.text) == ["메모: 우산", "주차비 2천 원"])
+        #expect(q.items(now: start.addingTimeInterval(30)).allSatisfy { AssistantCommandGateway.isRequestID($0.reqID) })
+        #expect(q.items(now: start.addingTimeInterval(4 * 86_400)).isEmpty)
+        q.remove(text: "메모: 우산")
+        #expect(q.items(now: start.addingTimeInterval(30)).count == 1)
+    }
+
+    @Test func capsTheQueue() {
+        let q = queue()
+        for i in 0..<30 { q.add("말 \(i)") }
+        #expect(q.items().count == AssistantCommandOfflineQueue.limit)
+        #expect(q.items().last?.text == "말 29")
+    }
+
+    @Test func tierOneHandlesQuickMemosWithoutTheServer() {
+        #expect(AssistantCommandOfflineQueue.tier("메모: 우산 챙기기") == .onDeviceMemo("우산 챙기기"))
+        #expect(AssistantCommandOfflineQueue.tier("아까 거기 주차비 2천 원") == .server)
+    }
+}
