@@ -90,7 +90,7 @@ extension AppModel {
             at: directory,
             withIntermediateDirectories: true
         )
-        let url = directory.appendingPathComponent("Taption-Plan-Data.json")
+        let url = directory.appendingPathComponent("BOKKI-Plan-Data.json")
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }

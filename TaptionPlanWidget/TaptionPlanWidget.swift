@@ -133,7 +133,7 @@ struct TaptionScheduleWidget: Widget {
                     AppLanguagePreference.current.resolvedLanguage.locale
                 )
         }
-        .configurationDisplayName("Taption 시간표")
+        .configurationDisplayName("BOKKI 시간표")
         .description("현재선 중심의 시간표에서 계획을 바로 처리합니다.")
         .supportedFamilies([.systemMedium, .systemLarge, .systemExtraLarge])
         .contentMarginsDisabled()

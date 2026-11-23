@@ -6,7 +6,7 @@ import TaptionPlanCore
 import WidgetKit
 
 struct TaptionWidgetActionIntent: AppIntent {
-    static let title: LocalizedStringResource = "Taption 계획 처리"
+    static let title: LocalizedStringResource = "BOKKI 계획 처리"
     static let description = IntentDescription("위젯에서 계획을 완료하거나 이동합니다.")
     static let openAppWhenRun = false
 

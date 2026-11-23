@@ -1104,7 +1104,7 @@ struct TaptionProAccessView: View {
             await controller.refresh()
         }
         .alert(
-            "Taption Plan Pro",
+            "BOKKI Plan Pro",
             isPresented: Binding(
                 get: { controller.message != nil },
                 set: { if !$0 { controller.message = nil } }
@@ -1127,7 +1127,7 @@ struct TaptionProAccessView: View {
     private var trialTitle: String {
         switch controller.state {
         case .loading:
-            "Taption Plan Pro"
+            "BOKKI Plan Pro"
         case .trialNotStarted:
             language.text("14일 무료 체험", "14-day free trial")
         case .trial(_, let remainingDays):

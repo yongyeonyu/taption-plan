@@ -935,7 +935,7 @@ extension FeatureEngineTests {
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: stale.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: export.path))
-        XCTAssertEqual(export.lastPathComponent, "Taption-Plan-Data.json")
+        XCTAssertEqual(export.lastPathComponent, "BOKKI-Plan-Data.json")
     }
 
     func testSnapshotCompressionRejectsOversizedHeaderBeforeAllocation() {

@@ -439,7 +439,7 @@
         }
       }
     },
-    "Taption 계획 처리" : {
+    "BOKKI 계획 처리" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -450,78 +450,78 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taptionプランを管理"
+            "value" : "BOKKIプランを管理"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理 Taption 计划"
+            "value" : "管理 BOKKI 计划"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理 Taption 計畫"
+            "value" : "管理 BOKKI 計畫"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption-Pläne verwalten"
+            "value" : "BOKKI-Pläne verwalten"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gérer les plans Taption"
+            "value" : "Gérer les plans BOKKI"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestisci i piani Taption"
+            "value" : "Gestisci i piani BOKKI"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestionar planes de Taption"
+            "value" : "Gestionar planes de BOKKI"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerenciar planos do Taption"
+            "value" : "Gerenciar planos do BOKKI"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quản lý kế hoạch Taption"
+            "value" : "Quản lý kế hoạch BOKKI"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kelola rencana Taption"
+            "value" : "Kelola rencana BOKKI"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "จัดการแผน Taption"
+            "value" : "จัดการแผน BOKKI"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption प्लान प्रबंधित करें"
+            "value" : "BOKKI प्लान प्रबंधित करें"
           }
         }
       }
     },
-    "Taption 시간표" : {
+    "BOKKI 시간표" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -532,84 +532,84 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taptionタイムライン"
+            "value" : "BOKKIタイムライン"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption 时间线"
+            "value" : "BOKKI 时间线"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption 時間軸"
+            "value" : "BOKKI 時間軸"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption-Zeitleiste"
+            "value" : "BOKKI-Zeitleiste"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chronologie Taption"
+            "value" : "Chronologie BOKKI"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Timeline Taption"
+            "value" : "Timeline BOKKI"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Línea de tiempo de Taption"
+            "value" : "Línea de tiempo de BOKKI"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linha do tempo do Taption"
+            "value" : "Linha do tempo do BOKKI"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dòng thời gian Taption"
+            "value" : "Dòng thời gian BOKKI"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garis waktu Taption"
+            "value" : "Garis waktu BOKKI"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไทม์ไลน์ Taption"
+            "value" : "ไทม์ไลน์ BOKKI"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption टाइमलाइन"
+            "value" : "BOKKI टाइमलाइन"
           }
         }
       }
     },
-    "Taption 측정" : {
+    "BOKKI 측정" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Measurement"
+            "value" : "BOKKI Measurement"
           }
         }
       }

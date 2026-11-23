@@ -6535,84 +6535,84 @@
         }
       }
     },
-    "Taption Plan Pro" : {
+    "BOKKI Plan Pro" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Plan Pro"
+            "value" : "BOKKI Plan Pro"
           }
         }
       }

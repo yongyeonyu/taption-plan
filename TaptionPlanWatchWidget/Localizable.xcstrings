@@ -109,13 +109,13 @@
         }
       }
     },
-    "Taption 측정" : {
+    "BOKKI 측정" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taption Measurement"
+            "value" : "BOKKI Measurement"
           }
         }
       }

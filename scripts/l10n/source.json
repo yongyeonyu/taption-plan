@@ -41,7 +41,7 @@
    "ko": " (출근)",
    "en": " (to work)",
    "files": [
-    "LedgerTollGate.swift:321"
+    "LedgerTollGate.swift:322"
    ],
    "args": [],
    "targets": [
@@ -53,7 +53,7 @@
    "ko": " (퇴근)",
    "en": " (to home)",
    "files": [
-    "LedgerTollGate.swift:322"
+    "LedgerTollGate.swift:323"
    ],
    "args": [],
    "targets": [
@@ -4057,7 +4057,7 @@
    "ko": "{0} → {1} 통행료",
    "en": "Toll: {0} → {1}",
    "files": [
-    "LedgerTollGate.swift:314"
+    "LedgerTollGate.swift:315"
    ],
    "args": [
     "from",
@@ -4506,7 +4506,7 @@
    "ko": "{0} 영업소",
    "en": "{0} toll plaza",
    "files": [
-    "LedgerTollGate.swift:361"
+    "LedgerTollGate.swift:362"
    ],
    "args": [
     "name"
@@ -4765,9 +4765,9 @@
    "ko": "{0} 통행료",
    "en": "Toll: {0}",
    "files": [
-    "LedgerTollGate.swift:312",
-    "LedgerTollGate.swift:318",
-    "LedgerTollGate.swift:584"
+    "LedgerTollGate.swift:313",
+    "LedgerTollGate.swift:319",
+    "LedgerTollGate.swift:585"
    ],
    "args": [
     "road"
@@ -5136,7 +5136,7 @@
    "ko": "{0}고속도로 지선",
    "en": "{0} Expressway branch",
    "files": [
-    "LedgerTollGate.swift:352"
+    "LedgerTollGate.swift:353"
    ],
    "args": [
     "trunk"
@@ -5150,7 +5150,7 @@
    "ko": "{0}고속도로",
    "en": "{0} Expressway",
    "files": [
-    "LedgerTollGate.swift:357"
+    "LedgerTollGate.swift:358"
    ],
    "args": [
     "base"
@@ -35724,7 +35724,7 @@
    "ko": "같은 영업소의 지난 금액",
    "en": "Last amount for this toll plaza",
    "files": [
-    "LedgerTollGate.swift:297"
+    "LedgerTollGate.swift:298"
    ],
    "args": [],
    "targets": [
@@ -37545,7 +37545,7 @@
    "ko": "고속도로",
    "en": "Expressway",
    "files": [
-    "LedgerTollGate.swift:583"
+    "LedgerTollGate.swift:584"
    ],
    "args": [],
    "targets": [
@@ -39160,7 +39160,7 @@
    "ko": "금액을 채워 주세요",
    "en": "Please fill in the amount",
    "files": [
-    "LedgerTollGate.swift:296"
+    "LedgerTollGate.swift:297"
    ],
    "args": [],
    "targets": [
@@ -64097,7 +64097,7 @@
    "ko": "지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가",
    "en": "Toll plaza passed · same commute amount, added automatically",
    "files": [
-    "LedgerTollGate.swift:274"
+    "LedgerTollGate.swift:275"
    ],
    "args": [],
    "targets": [
@@ -64109,7 +64109,7 @@
    "ko": "지난 톨게이트 · 요금을 몰라 확인 필요",
    "en": "Toll plaza passed · fare unknown, please check",
    "files": [
-    "LedgerTollGate.swift:295"
+    "LedgerTollGate.swift:296"
    ],
    "args": [],
    "targets": [
@@ -66721,7 +66721,7 @@
    "ko": "카카오 길찾기로 자동 추가",
    "en": "Added from Kakao directions",
    "files": [
-    "LedgerTollGate.swift:588"
+    "LedgerTollGate.swift:589"
    ],
    "args": [],
    "targets": [
@@ -66733,7 +66733,7 @@
    "ko": "카카오 예상 통행료",
    "en": "Kakao estimated toll",
    "files": [
-    "LedgerTollGate.swift:589"
+    "LedgerTollGate.swift:590"
    ],
    "args": [],
    "targets": [
@@ -71059,6 +71059,14 @@
   },
   {
    "table": "Localizable",
+   "key": "BOKKI Plan Pro",
+   "en": "BOKKI Plan Pro",
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "table": "Localizable",
    "key": "BOKKI Plan에 저장",
    "en": "Save to BOKKI Plan",
    "targets": [
@@ -71071,6 +71079,22 @@
    "en": "BOKKI Plan reads your location, health data, and calendars to record your day for you. Allow only what you need, and change permissions anytime in Settings.",
    "targets": [
     "TaptionPlan"
+   ]
+  },
+  {
+   "table": "Localizable",
+   "key": "BOKKI 계획 처리",
+   "en": "Manage Taption plans",
+   "targets": [
+    "TaptionPlanWidget"
+   ]
+  },
+  {
+   "table": "Localizable",
+   "key": "BOKKI 시간표",
+   "en": "Taption timeline",
+   "targets": [
+    "TaptionPlanWidget"
    ]
   },
   {
@@ -71159,30 +71183,6 @@
    "en": "Your AI has a question",
    "targets": [
     "TaptionPlan"
-   ]
-  },
-  {
-   "table": "Localizable",
-   "key": "Taption Plan Pro",
-   "en": "Taption Plan Pro",
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "table": "Localizable",
-   "key": "Taption 계획 처리",
-   "en": "Manage Taption plans",
-   "targets": [
-    "TaptionPlanWidget"
-   ]
-  },
-  {
-   "table": "Localizable",
-   "key": "Taption 시간표",
-   "en": "Taption timeline",
-   "targets": [
-    "TaptionPlanWidget"
    ]
   },
   {

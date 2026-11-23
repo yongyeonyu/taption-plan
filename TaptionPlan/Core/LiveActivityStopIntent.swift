@@ -6,7 +6,7 @@ import WidgetKit
 /// 잠금 화면·다이나믹 아일랜드의 「종료」. `LiveActivityIntent`라 앱을 열지 않고 앱 프로세스에서
 /// 바로 돈다. 앱 대상과 위젯 대상에 같이 넣어 시스템이 앱 쪽에서 실행한다(WLA1117A01).
 struct TaptionLiveActivityStopIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Taption 활동 종료"
+    static let title: LocalizedStringResource = "BOKKI 활동 종료"
     static let description = IntentDescription("Live Activity의 지금 계획을 끝냅니다.")
     static let openAppWhenRun = false
     static let isDiscoverable = false
