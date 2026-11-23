@@ -259,6 +259,90 @@ final class LedgerTollGateTests: XCTestCase {
         XCTAssertEqual(LedgerTollRepeat.merged([drive(8, 8.3, named: true), drive(8.65, 9, named: true)]).count, 1, "이름 있는 이동은 예전처럼 30분")
         XCTAssertEqual(LedgerTollGate.highway("호남지선", language: .korean), "호남고속도로 지선")
     }
+
+    // MARK: 요금을 모를 때(TOL1123A01)
+
+    /// 출발 이름 모르는 이동이 본선 영업소 하나를 지났고 요금표가 0건인 경우(11-23 출근 누락과 같은 모양).
+    private func mainline(_ hour: Double) -> LedgerTollGate.Pass {
+        var plaza = pass(north, hour)
+        plaza.route = north.route
+        return plaza
+    }
+
+    private func unknownDrive(cells: Int = 3, points: Int = 0) -> LedgerTollRepeat.Drive {
+        var drive = LedgerTollRepeat.Drive(from: "", to: "회사", start: at(8), end: at(8.5))
+        drive.named = false
+        drive.passes = [mainline(8.2)]
+        drive.cells = Set((0..<cells).map { "c\($0)" })
+        drive.points = (0..<points).map { LedgerTollKakao.Point(at: at(8 + Double($0) / 100), latitude: 10, longitude: 20) }
+        return drive
+    }
+
+    func testUnknownFareGoesToReviewWithZeroThenLearnsTheConfirmedAmount() throws {
+        let drive = unknownDrive()
+        let first = LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [drive], unknownFare: [drive.key], entries: [], handled: [], asked: [], direction: { _ in .toWork }, language: .korean)
+        let review = try XCTUnwrap(first.first)
+        XCTAssertEqual(review.key, drive.key)
+        XCTAssertEqual(review.entry.amount, 0, "배운 금액이 없으면 0원으로 올려 사용자가 채운다")
+        XCTAssertEqual(review.entry.title, "가짜고속도로 통행료 (출근)")
+        XCTAssertEqual(review.entry.category, .transport)
+        XCTAssertTrue(LedgerTollRepeat.isToll(review.entry), "통행료로 알아봐야 같은 무렵 두 번 넣지 않는다")
+        XCTAssertTrue(review.entry.note?.contains("가짜북 영업소") == true)
+
+        // 사용자가 900원으로 고쳐 확인하면 다음에는 그 금액으로 올린다.
+        var confirmed = review.entry
+        confirmed.amount = 900
+        let later = unknownDrive()
+        var next = later
+        next.start = at(32); next.end = at(32.5)
+        next.passes = [mainline(32.2)]
+        let second = LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [next], unknownFare: [next.key], entries: [confirmed], handled: [], asked: [], direction: { _ in nil }, language: .korean)
+        XCTAssertEqual(second.first?.entry.amount, 900)
+        XCTAssertEqual(second.first?.entry.title, "가짜고속도로 통행료")
+    }
+
+    func testUnknownFareWaitsForKakaoAndSkipsHandledOrKnownFare() {
+        let long = unknownDrive(cells: 20, points: 30)
+        XCTAssertTrue(LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [long], unknownFare: [long.key], entries: [], handled: [], asked: [], direction: { _ in nil }, language: .korean).isEmpty,
+            "카카오가 아직 물을 수 있으면 기다린다")
+        XCTAssertEqual(LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [long], unknownFare: [long.key], entries: [], handled: [], asked: [long.key], direction: { _ in nil }, language: .korean).count, 1,
+            "카카오가 물었는데도 못 넣었으면 올린다")
+        XCTAssertTrue(LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [long], unknownFare: [long.key], entries: [], handled: [long.key], asked: [long.key], direction: { _ in nil }, language: .korean).isEmpty,
+            "이미 처리한 이동은 다시 올리지 않는다")
+        let short = unknownDrive()
+        XCTAssertTrue(LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [short], unknownFare: [], entries: [], handled: [], asked: [], direction: { _ in nil }, language: .korean).isEmpty,
+            "요금표가 0건이 아니면 건드리지 않는다")
+    }
+
+    func testUnknownFareReviewEntryIsRetitledLikeGateEntries() throws {
+        let drive = unknownDrive()
+        var entry = try XCTUnwrap(LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [drive], unknownFare: [drive.key], entries: [], handled: [], asked: [], direction: { _ in nil }, language: .korean).first).entry
+        entry.title = LedgerTollGate.title(trip: try XCTUnwrap(LedgerTollGate.trip(drive.passes)), direction: nil, language: .korean, road: false)
+        let fixed = LedgerTollGate.retitled(entry, drives: [drive], direction: { _ in .toWork }, language: .korean)
+        XCTAssertEqual(fixed?.title, "가짜고속도로 통행료 (출근)")
+    }
+
+    func testCheckFieldsSayWhereTheTollStoppedWithoutCoordinates() {
+        let drive = unknownDrive()
+        let missing = LedgerTollRepeatRunner.checkFields(drive: drive, units: 1200, entries: [], handled: [], outcome: "fare_missing")
+        XCTAssertEqual(missing, ["units": "1200", "passes": "1", "nearest_m": "20", "precise": "1", "named": "0", "gate": "fare_missing", "done": "0"])
+        XCTAssertEqual(LedgerTollRepeatRunner.checkFields(drive: drive, units: 0, entries: [], handled: [], outcome: nil)["gate"], "no_units")
+        var plain = drive
+        plain.passes = []
+        XCTAssertEqual(LedgerTollRepeatRunner.checkFields(drive: plain, units: 5, entries: [], handled: [drive.key], outcome: nil)["gate"], "no_pass")
+        XCTAssertEqual(LedgerTollRepeatRunner.checkFields(drive: plain, units: 5, entries: [], handled: [drive.key], outcome: nil)["done"], "1")
+        var paid = LedgerEntry(occurredAt: at(8.3), amount: 900, title: "통행료")
+        paid.category = .transport
+        XCTAssertEqual(LedgerTollRepeatRunner.checkFields(drive: drive, units: 5, entries: [paid], handled: [], outcome: nil)["gate"], "existing_toll")
+        for value in missing.values { XCTAssertFalse(value.contains("."), "좌표 같은 소수는 담지 않는다") }
+    }
 }
 
 /// KDR1118A01: 도로공사로 모를 때만 카카오 길찾기. 좌표는 모두 가짜다.

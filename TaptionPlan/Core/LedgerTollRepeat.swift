@@ -544,9 +544,64 @@ enum LedgerTollRepeatRunner {
             TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_repeat_added", fields: ["amount": String(Int(addition.entry.amount))])
         }
         // 지난 톨게이트도 같은 길도 아니면 카카오 길찾기에 묻는다(KDR1118A01). 결과는 늘 「확인 필요」로.
-        let kakao = await LedgerTollKakaoRunner.run(drives: drives, existing: entries, handled: Set(handled), now: now, defaults: defaults, language: language)
+        // 출발 이름을 모르는 이동도 영업소를 지났으면 묻는다(TOL1123A01). 카카오는 이름이 아니라 위치 점만 쓴다.
+        let kakaoDrives = drives + routed.filter { !$0.named && !$0.passes.isEmpty }
+        let kakao = await LedgerTollKakaoRunner.run(drives: kakaoDrives, existing: entries, handled: Set(handled), now: now, defaults: defaults, language: language)
         handled += kakao
-        if !additions.isEmpty || !kakao.isEmpty { defaults.set(Array(handled.suffix(200)), forKey: handledKey) }
+        // 영업소는 지났는데 요금을 끝내 모르면 「확인 필요」에 올린다(TOL1123A01). 아무 말 없이 빠뜨리지 않는다.
+        let unknown = unknownFareReviews(
+            drives: routed, unknownFare: gate.unknownFare, entries: entries, handled: Set(handled),
+            asked: Set(defaults.stringArray(forKey: LedgerTollKakao.askedKey) ?? []), direction: direction, language: language
+        )
+        for item in unknown {
+            LedgerReviewStore.shared.add(item.entry, reason: .toll, now: now)
+            handled.append(item.key)
+            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_unknown_fare", fields: ["learned": item.entry.amount > 0 ? "1" : "0"])
+        }
+        if !additions.isEmpty || !kakao.isEmpty || !unknown.isEmpty { defaults.set(Array(handled.suffix(200)), forKey: handledKey) }
+        logChecks(drives: routed, units: units.count, entries: entries, handled: Set(handled), outcomes: gate.outcomes, now: now)
+    }
+
+    /// 요금을 모르는(요금표 0건) 이동 가운데 같은 길·카카오로도 넣지 못한 것. 카카오가 아직 물을 수 있는 이동(한도·네트워크로 미룸)은 기다린다.
+    static func unknownFareReviews(
+        drives: [LedgerTollRepeat.Drive], unknownFare: Set<String>, entries: [LedgerEntry], handled: Set<String>, asked: Set<String>,
+        direction: (LedgerTollRepeat.Drive) -> LedgerTollGate.Direction?, language: MapHomeLanguage
+    ) -> [(key: String, entry: LedgerEntry)] {
+        LedgerTollRepeat.merged(drives).compactMap { drive in
+            guard unknownFare.contains(drive.key), !handled.contains(drive.key), let trip = LedgerTollGate.trip(drive.passes) else { return nil }
+            let kakaoCanAsk = drive.cells.count >= LedgerTollKakao.minimumCells && drive.points.count >= 2
+            guard !kakaoCanAsk || asked.contains(drive.key) else { return nil }
+            let learned = LedgerTollGate.learnedAmount(trip: trip, entries: entries, language: language)
+            return (drive.key, LedgerTollGate.unknownFareEntry(trip: trip, learned: learned, direction: direction(drive), language: language))
+        }
+    }
+
+    /// 자리 잡은 자동차 이동마다 한 번, 통행료 판정이 어디서 멈췄는지 남긴다(TOL1123A01).
+    /// 좌표·장소 이름은 담지 않고, 영업소 수·가장 가까웠던 거리(10m 단위)·결말만.
+    private static var checkedKeys = Set<String>()
+
+    static func checkFields(drive: LedgerTollRepeat.Drive, units: Int, entries: [LedgerEntry], handled: Set<String>, outcome: String?) -> [String: String] {
+        let tolls = entries.filter(LedgerTollRepeat.isToll).map(\.occurredAt)
+        let result: String = if units == 0 { "no_units" }
+            else if drive.passes.isEmpty { "no_pass" }
+            else if let outcome { outcome }
+            else if tolls.contains(where: { LedgerTollRepeat.covers(drive, $0) }) { "existing_toll" }
+            else { "not_checked" }
+        let nearest = drive.passes.map(\.meters).min().map { String(Int(($0 / 10).rounded()) * 10) } ?? ""
+        return [
+            "units": String(units), "passes": String(drive.passes.count), "nearest_m": nearest,
+            "precise": drive.passes.contains(where: \.isPrecise) ? "1" : "0", "named": drive.named ? "1" : "0",
+            "gate": result, "done": handled.contains(drive.key) ? "1" : "0",
+        ]
+    }
+
+    private static func logChecks(drives: [LedgerTollRepeat.Drive], units: Int, entries: [LedgerEntry], handled: Set<String>, outcomes: [String: String], now: Date) {
+        for drive in LedgerTollRepeat.merged(drives)
+        where drive.end <= now.addingTimeInterval(-LedgerTollRepeat.settle) && !checkedKeys.contains(drive.key) {
+            checkedKeys.insert(drive.key)
+            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_checked",
+                                                       fields: checkFields(drive: drive, units: units, entries: entries, handled: handled, outcome: outcomes[drive.key]))
+        }
     }
 
     /// 자동차 이동. 이름 모르는 「머문 곳」이 낀 이동은 같은 길로 보지 않아 `includeUnnamed`일 때만 `named = false`로 담는다.

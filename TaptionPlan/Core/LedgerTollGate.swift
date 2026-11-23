@@ -203,16 +203,15 @@ enum LedgerTollGate {
         func rate(_ date: Date) -> LedgerTollDiscount.Applied {
             applied(at: date, distanceKm: distanceKm, vehicle: vehicle, isOffDay: isOffDay(date), calendar: calendar)
         }
-        let paidAt: Date, sameRate: Bool, route: String
+        let paidAt: Date, sameRate: Bool
+        let route = routeText(trip, language: language)
         switch trip.kind {
         case let .closed(entry, exit):
             paidAt = exit.at
             sameRate = rate(entry.at) == rate(exit.at)
-            route = "\(plaza(entry.name, language: language)) → \(plaza(exit.name, language: language))"
         case let .single(pass):
             paidAt = pass.at
             sameRate = true
-            route = plaza(pass.name, language: language)
         }
         let title = title(trip: trip, direction: direction, language: language)
         let discount = rate(paidAt)
@@ -223,6 +222,45 @@ enum LedgerTollGate {
                        language.text("정상요금 \(money)", "Normal fare \(money)")]
             + [LedgerTollDiscount.label(discount, language: language)].compactMap { $0 }).joined(separator: " · ")
         return Addition(entry: entry, applied: discount, certain: trip.isPrecise && fareKnown && sameRate)
+    }
+
+    /// 메모에 적는 영업소 길(`가 영업소 → 나 영업소` 또는 본선 `가 영업소`).
+    static func routeText(_ trip: Trip, language: MapHomeLanguage) -> String {
+        switch trip.kind {
+        case let .closed(entry, exit): "\(plaza(entry.name, language: language)) → \(plaza(exit.name, language: language))"
+        case let .single(pass): plaza(pass.name, language: language)
+        }
+    }
+
+    // MARK: 요금을 모를 때(TOL1123A01)
+
+    /// 영업소는 지났는데 요금표가 0건이고 같은 길·카카오로도 못 넣은 이동. 늘 「확인 필요」로 올린다.
+    static let unknownFareNotes = ["지난 톨게이트 · 요금을 몰라 확인 필요", "Toll plaza passed · fare unknown, please check"]
+
+    /// 같은 영업소 길로 전에 가계부에 들어간(사용자가 확인한) 통행료 금액. 「확인 필요」를 거쳐 들어간 기록도 메모가 같아 여기서 배운다.
+    static func learnedAmount(trip: Trip, entries: [LedgerEntry], language: MapHomeLanguage) -> Double? {
+        let route = routeText(trip, language: language)
+        return entries
+            .filter { entry in
+                guard LedgerTollRepeat.isToll(entry), entry.amount > 0, let note = entry.note else { return false }
+                let parts = note.components(separatedBy: " · ")
+                return (notes + unknownFareNotes).contains(where: { note.hasPrefix($0) }) && parts.contains(route)
+            }
+            .max { $0.occurredAt < $1.occurredAt }?.amount
+    }
+
+    /// 요금을 모르는 통행료 기록. 배운 금액이 있으면 그 금액, 없으면 0원(사용자가 금액을 채운다).
+    static func unknownFareEntry(trip: Trip, learned: Double?, direction: Direction?, language: MapHomeLanguage) -> LedgerEntry {
+        let paidAt: Date = switch trip.kind {
+        case let .closed(_, exit): exit.at
+        case let .single(pass): pass.at
+        }
+        var entry = LedgerEntry(occurredAt: paidAt, amount: learned ?? 0, title: title(trip: trip, direction: direction, language: language))
+        entry.category = .transport
+        entry.note = [language.text("지난 톨게이트 · 요금을 몰라 확인 필요", "Toll plaza passed · fare unknown, please check"), routeText(trip, language: language),
+                      learned == nil ? language.text("금액을 채워 주세요", "Please fill in the amount")
+                                     : language.text("같은 영업소의 지난 금액", "Last amount for this toll plaza")].joined(separator: " · ")
+        return entry
     }
 
     /// 출근길인지 퇴근길인지(TGT1120A03). 같은 길 통행료의 「(출근)」「(퇴근)」과 같은 꼴로 제목 끝에 붙인다.
@@ -254,7 +292,7 @@ enum LedgerTollGate {
     /// 예전에 영업소 이름·출퇴근 없이 들어간 통행료의 제목을 지금 형식으로. 손으로 고친 제목이면 nil.
     static func retitled(_ entry: LedgerEntry, drives: [LedgerTollRepeat.Drive], direction: (LedgerTollRepeat.Drive) -> Direction?, language: MapHomeLanguage) -> LedgerEntry? {
         let note = entry.note ?? ""
-        guard notes.contains(where: { note.hasPrefix($0) }),
+        guard (notes + unknownFareNotes).contains(where: { note.hasPrefix($0) }),
               let drive = { () -> LedgerTollRepeat.Drive? in
                   // 그 시각을 품은 이동을 먼저, 없으면 그 무렵의 이동(연달아 오간 날 엉뚱한 이동을 고르지 않게).
                   let all = LedgerTollRepeat.merged(drives).filter { !$0.passes.isEmpty }
@@ -400,23 +438,32 @@ enum LedgerTollGateRunner {
         drives: [LedgerTollRepeat.Drive], existing: [LedgerEntry], handled: Set<String>, now: Date,
         vehicle: LedgerTollDiscount.Vehicle, isOffDay: @escaping (Date) -> Bool, calendar: Calendar, language: MapHomeLanguage,
         direction: (LedgerTollRepeat.Drive) -> LedgerTollGate.Direction? = { _ in nil }
-    ) async -> (done: [String], unknownFare: Set<String>) {
+    ) async -> (done: [String], unknownFare: Set<String>, outcomes: [String: String]) {
         var done: [String] = []
         var unknownFare = Set<String>()
+        // 이동마다 어디서 멈췄는지(TOL1123A01 진단 기록). 좌표는 담지 않는다.
+        var outcomes: [String: String] = [:]
         for candidate in LedgerTollGate.candidates(drives: drives, existing: existing, handled: handled, now: now) {
             let codes = candidate.trip.codes
-            guard let fare = await LedgerTollFareStore.fare(from: codes.from, to: codes.to, now: now) else { continue }
-            if fare == .missing { unknownFare.insert(candidate.drive.key) }
+            guard let fare = await LedgerTollFareStore.fare(from: codes.from, to: codes.to, now: now) else {
+                outcomes[candidate.drive.key] = "fare_error"
+                continue
+            }
+            if fare == .missing {
+                unknownFare.insert(candidate.drive.key)
+                outcomes[candidate.drive.key] = "fare_missing"
+            }
             guard let addition = LedgerTollGate.addition(trip: candidate.trip, fare: fare, vehicle: vehicle, isOffDay: isOffDay,
                                                          calendar: calendar, language: language, direction: direction(candidate.drive)) else { continue }
             // 대표 결정: 확실하면 바로 넣고, 아니면 「확인 필요」에 올린다(지하철 요금과 같은 방식).
             if addition.certain { await LedgerBook.shared.save(addition.entry) } else { LedgerReviewStore.shared.add(addition.entry, reason: .toll, now: now) }
+            outcomes[candidate.drive.key] = addition.certain ? "added" : "review"
             done.append(candidate.drive.key)
             TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_added", fields: [
                 "amount": String(Int(addition.entry.amount)), "certain": addition.certain ? "1" : "0",
             ])
         }
-        return (done, unknownFare)
+        return (done, unknownFare, outcomes)
     }
 }
 
@@ -486,8 +533,10 @@ enum LedgerTollKakao {
         let named = highways.isEmpty ? language.text("고속도로", "Expressway") : highways.prefix(2).joined(separator: "·")
         var entry = LedgerEntry(occurredAt: drive.end, amount: route.toll, title: language.text("\(named) 통행료", "Toll: \(named)"))
         entry.category = .transport
-        entry.note = [language.text("카카오 길찾기로 자동 추가", "Added from Kakao directions"), "\(drive.from) → \(drive.to)",
-                      language.text("카카오 예상 통행료", "Kakao estimated toll")].joined(separator: " · ")
+        // 출발·도착 이름을 모르는 이동(TOL1123A01)은 이름 칸을 빼고 적는다.
+        let names = drive.from.isEmpty || drive.to.isEmpty ? [] : ["\(drive.from) → \(drive.to)"]
+        entry.note = ([language.text("카카오 길찾기로 자동 추가", "Added from Kakao directions")] + names
+            + [language.text("카카오 예상 통행료", "Kakao estimated toll")]).joined(separator: " · ")
         return entry
     }
 }
