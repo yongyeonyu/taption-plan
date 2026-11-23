@@ -852,6 +852,7 @@
 		A1C11121A030000000000002 /* LaunchChoiceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A030000000000001 /* LaunchChoiceSheet.swift */; };
 		A1C11121A040000000000002 /* LedgerMerchantIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A040000000000001 /* LedgerMerchantIcon.swift */; };
 		A1C11121A050000000000002 /* LedgerMerchantCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A050000000000001 /* LedgerMerchantCollector.swift */; };
+		A1C11124A020000000000002 /* LedgerIconRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11124A020000000000001 /* LedgerIconRequest.swift */; };
 		A1C11121A040000000000004 /* LedgerMerchantIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A040000000000003 /* LedgerMerchantIconTests.swift */; };
 		CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1A1111A010000000000003 /* AITaskPanel.swift */; };
 		A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11121A010000000000001 /* AssistantConverseView.swift */; };
@@ -1755,6 +1756,7 @@
 		F1C11121A030000000000001 /* LaunchChoiceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchChoiceSheet.swift; sourceTree = "<group>"; };
 		F1C11121A040000000000001 /* LedgerMerchantIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMerchantIcon.swift; sourceTree = "<group>"; };
 		F1C11121A050000000000001 /* LedgerMerchantCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMerchantCollector.swift; sourceTree = "<group>"; };
+		F1C11124A020000000000001 /* LedgerIconRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerIconRequest.swift; sourceTree = "<group>"; };
 		F1C11121A040000000000003 /* LedgerMerchantIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMerchantIconTests.swift; sourceTree = "<group>"; };
 		CA1A1111A010000000000003 /* AITaskPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITaskPanel.swift; sourceTree = "<group>"; };
 		A1C11121A010000000000001 /* AssistantConverseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantConverseView.swift; sourceTree = "<group>"; };
@@ -2414,6 +2416,7 @@
 				F1C11121A030000000000001 /* LaunchChoiceSheet.swift */,
 				F1C11121A040000000000001 /* LedgerMerchantIcon.swift */,
 				F1C11121A050000000000001 /* LedgerMerchantCollector.swift */,
+				F1C11124A020000000000001 /* LedgerIconRequest.swift */,
 				CA1A1111A010000000000003 /* AITaskPanel.swift */,
 				A1C11121A010000000000001 /* AssistantConverseView.swift */,
 				A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */,
@@ -3566,6 +3569,7 @@
 				A1C11121A030000000000002 /* LaunchChoiceSheet.swift in Sources */,
 				A1C11121A040000000000002 /* LedgerMerchantIcon.swift in Sources */,
 				A1C11121A050000000000002 /* LedgerMerchantCollector.swift in Sources */,
+				A1C11124A020000000000002 /* LedgerIconRequest.swift in Sources */,
 				CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */,
 				A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */,
 				A1C11122A030000000000002 /* MapHomeAIMiniChat.swift in Sources */,

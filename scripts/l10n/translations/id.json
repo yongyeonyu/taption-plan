@@ -6533,6 +6533,27 @@
 "구글 지도|Google map": "Google Maps",
 "구글 지도|Google Map": "Google Maps",
 "확인 필요 · {0}|Review · {0}": "Periksa · {0}",
-"{0} {1} 확인 필요|{0} {1} needs review": "Periksa {0} {1}"
+"{0} {1} 확인 필요|{0} {1} needs review": "Periksa {0} {1}",
+"보내지 못했어요. 잠시 뒤 다시 해 주세요.|Couldn't send. Try again shortly.": "Gagal mengirim. Coba lagi sebentar lagi.",
+"이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols.": "Nama ini tidak bisa dikirim. Tulis nama tokonya saja tanpa angka atau simbol.",
+"가게 이름|Merchant name": "Nama toko",
+"가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.|Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.": "Hanya nama toko, ikon yang dipilih, dan catatanmu yang dikirim ke pengembang. Jumlah, waktu, lokasi, dan akun tidak pernah dikirim.",
+"마트|Mart": "Supermarket",
+"메모 (예: 꽃집이라 꽃 그림)|Note (e.g. florist, so a flower)": "Catatan (mis. toko bunga, jadi gambar bunga)",
+"배|Ferry": "Feri",
+"보냈어요. 고맙습니다!|Sent. Thank you!": "Terkirim. Terima kasih!",
+"새 아이콘|New icon": "Ikon baru",
+"세탁소|Laundry": "Laundry",
+"수리|Repair": "Servis",
+"아이콘 요청·수정|Request or fix an icon": "Minta atau perbaiki ikon",
+"약국|Pharmacy": "Apotek",
+"원하는 아이콘|Icon you want": "Ikon yang diinginkan",
+"은행|Bank": "Bank",
+"자동차·택시|Car / taxi": "Mobil / taksi",
+"주유|Fuel": "BBM",
+"주차|Parking": "Parkir",
+"지금 아이콘|Current icon": "Ikon sekarang",
+"커피|Coffee": "Kopi",
+"통행료|Toll": "Tol"
 }
 }

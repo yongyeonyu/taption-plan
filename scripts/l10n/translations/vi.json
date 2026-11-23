@@ -6533,6 +6533,27 @@
 "구글 지도|Google map": "Google Maps",
 "구글 지도|Google Map": "Google Maps",
 "확인 필요 · {0}|Review · {0}": "Cần kiểm tra · {0}",
-"{0} {1} 확인 필요|{0} {1} needs review": "Cần kiểm tra {0} {1}"
+"{0} {1} 확인 필요|{0} {1} needs review": "Cần kiểm tra {0} {1}",
+"보내지 못했어요. 잠시 뒤 다시 해 주세요.|Couldn't send. Try again shortly.": "Không gửi được. Hãy thử lại sau ít phút.",
+"이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols.": "Không thể gửi tên này. Chỉ ghi tên cửa hàng, không có số hay ký hiệu.",
+"가게 이름|Merchant name": "Tên cửa hàng",
+"가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.|Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.": "Chỉ tên cửa hàng, biểu tượng đã chọn và ghi chú của bạn được gửi cho nhà phát triển. Không bao giờ gửi số tiền, thời gian, vị trí hay tài khoản.",
+"마트|Mart": "Siêu thị",
+"메모 (예: 꽃집이라 꽃 그림)|Note (e.g. florist, so a flower)": "Ghi chú (vd: tiệm hoa nên vẽ bông hoa)",
+"배|Ferry": "Phà",
+"보냈어요. 고맙습니다!|Sent. Thank you!": "Đã gửi. Cảm ơn!",
+"새 아이콘|New icon": "Biểu tượng mới",
+"세탁소|Laundry": "Giặt ủi",
+"수리|Repair": "Sửa chữa",
+"아이콘 요청·수정|Request or fix an icon": "Yêu cầu hoặc sửa biểu tượng",
+"약국|Pharmacy": "Nhà thuốc",
+"원하는 아이콘|Icon you want": "Biểu tượng mong muốn",
+"은행|Bank": "Ngân hàng",
+"자동차·택시|Car / taxi": "Ô tô / taxi",
+"주유|Fuel": "Xăng",
+"주차|Parking": "Đỗ xe",
+"지금 아이콘|Current icon": "Biểu tượng hiện tại",
+"커피|Coffee": "Cà phê",
+"통행료|Toll": "Phí cầu đường"
 }
 }

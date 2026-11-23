@@ -4,7 +4,7 @@ import SwiftUI
 /// 병원과 약국, 버스와 지하철, 자동차·주유·주차장, 배, 비행기, 식사와 커피숍을 나눈다.
 /// 나눌 수 없으면 그 통화의 기호(₩ 등)를 보이고, 그 가맹점 이름은 「가맹점 이름 보내기」를 켠 사용자에 한해 서버로 모인다(`LedgerMerchantCollector`).
 enum LedgerMerchantKind: String, CaseIterable, Sendable {
-    case hospital, pharmacy, bus, subway, car, fuel, parking, ship, airplane, meal, coffee, bank, repair
+    case hospital, pharmacy, bus, subway, car, fuel, parking, ship, airplane, meal, coffee, bank, repair, laundry, mart
 
     var symbol: String {
         switch self {
@@ -22,6 +22,8 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .bank: "building.columns.fill"
         // 드라이버와 스패너가 X자로 겹친 그림(대표 지시 2026-11-23).
         case .repair: "wrench.and.screwdriver.fill"
+        case .laundry: "washer.fill"
+        case .mart: "cart.fill"
         }
     }
 
@@ -41,10 +43,33 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .coffee: "#8B5A2B"
         case .bank: "#475D8A"
         case .repair: "#0F766E"
+        case .laundry: "#0284C7"
+        case .mart: "#E11D48"
         }
     }
 
     var tint: Color { Color(hex: tintHex) }
+
+    /// 아이콘 요청 화면에서 고를 때 쓰는 이름.
+    func title(_ language: MapHomeLanguage) -> String {
+        switch self {
+        case .hospital: language.text("병원", "Hospital")
+        case .pharmacy: language.text("약국", "Pharmacy")
+        case .bus: language.text("버스", "Bus")
+        case .subway: language.text("지하철", "Subway")
+        case .car: language.text("자동차·택시", "Car / taxi")
+        case .fuel: language.text("주유", "Fuel")
+        case .parking: language.text("주차", "Parking")
+        case .ship: language.text("배", "Ferry")
+        case .airplane: language.text("비행기", "Flight")
+        case .meal: language.text("식사", "Meal")
+        case .coffee: language.text("커피", "Coffee")
+        case .bank: language.text("은행", "Bank")
+        case .repair: language.text("수리", "Repair")
+        case .laundry: language.text("세탁소", "Laundry")
+        case .mart: language.text("마트", "Mart")
+        }
+    }
 
     // 키워드는 소문자·공백 없는 글에서 찾는다. 먼저 맞는 종류가 이긴다: 「카페리」가 커피숍이, 「현대오일뱅크」가 은행이 되지 않게 배·주유를 앞에 둔다.
     private static let fuelWords = ["주유", "오일뱅크", "에스오일", "s-oil", "soil", "gs칼텍스", "칼텍스", "sk에너지", "알뜰주유", "충전소", "gasstation", "fuel"]
@@ -54,6 +79,7 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
     private static let subwayWords = ["지하철", "도시철도", "서울교통공사", "전철", "subway"]
     private static let busWords = ["버스", "시내버스", "고속버스", "시외버스", "마을버스", "광역버스"]
     private static let carWords = ["택시", "카카오t", "쏘카", "그린카", "렌터카", "렌트카", "대리운전", "세차", "카센터", "정비", "자동차", "taxi"]
+    private static let laundryWords = ["세탁", "크린토피아", "빨래방", "런드리", "크리닝", "클리닝", "laundry", "cleaners"]
     private static let repairWords = ["수리", "리페어", "수선", "repair", "fixit"]
     private static let pharmacyWords = ["약국", "pharmacy"]
     private static let hospitalWords = ["병원", "의원", "클리닉", "치과", "한의원", "정형외과", "내과", "외과", "이비인후과", "피부과", "안과", "소아과", "산부인과", "비뇨기과", "의료원", "의학과", "통증", "재활", "정신건강", "보건소", "검진", "hospital", "clinic", "dental"]
@@ -61,6 +87,8 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
     private static let mealWords = ["식당", "음식", "한식", "중식", "일식", "양식", "분식", "치킨", "피자", "국밥", "삼겹", "고기", "갈비", "초밥", "스시", "돈까스", "돈가스", "맥도날드", "롯데리아", "버거킹", "맘스터치", "서브웨이",
                                    "김밥", "족발", "보쌈", "횟집", "순대", "설렁탕", "곱창", "라멘", "우동", "냉면", "칼국수", "짜장", "짬뽕", "만두", "샤브", "뷔페", "배달의민족", "요기요", "쿠팡이츠", "반점", "포차",
                                    "주점", "이자카야", "호프", "restaurant", "pizza", "burger", "sushi", "ramen"]
+    // 「마트」만 있어도 마트로 보되 「스마트」(스마트스토어 등)는 뺀다(대표 지시 2026-11-24).
+    private static let martWords = ["이마트", "롯데마트", "홈플러스", "코스트코", "트레이더스", "하나로마트", "농협하나로", "메가마트", "노브랜드", "킴스클럽", "gs더프레시", "롯데슈퍼", "슈퍼마켓", "식자재", "costco", "emart", "homeplus"]
     private static let bankWords = ["은행", "뱅크", "bank"]
 
     /// 이름·장소·메모로 종류를 알아본다. 모르면 nil. 분류가 식사·카페로 정해져 있으면 그 분류를 따른다.
@@ -74,12 +102,15 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         if has(subwayWords) { return .subway }
         if has(busWords) { return .bus }
         // 「아이폰수리」「자동차 수리」처럼 「수리」가 들면 차보다 먼저 수리점으로 본다(대표 지시 2026-11-23).
+        // 세탁소는 수선도 하므로 「수리」보다 먼저 본다(대표 지시 2026-11-24).
+        if has(laundryWords) { return .laundry }
         if has(repairWords) { return .repair }
         if has(carWords) { return .car }
         if has(pharmacyWords) { return .pharmacy }
         if has(hospitalWords) { return .hospital }
         if has(coffeeWords) { return .coffee }
         if has(mealWords) { return .meal }
+        if has(martWords) || (text.replacingOccurrences(of: "스마트", with: "").contains("마트")) { return .mart }
         if has(bankWords) { return .bank }
         switch category {
         case .cafe: return .coffee

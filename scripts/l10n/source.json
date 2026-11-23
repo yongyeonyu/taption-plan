@@ -205,7 +205,7 @@
    "ko": "1 {0} ≈ {1}원",
    "en": "1 {0} ≈ ₩{1}",
    "files": [
-    "LedgerSheet.swift:435"
+    "LedgerSheet.swift:450"
    ],
    "args": [
     "entry.currency",
@@ -1418,7 +1418,7 @@
    "ko": "AI가 넣음",
    "en": "Added by AI",
    "files": [
-    "LedgerSheet.swift:322"
+    "LedgerSheet.swift:325"
    ],
    "args": [],
    "targets": [
@@ -2300,7 +2300,7 @@
    "ko": "BOKKI 가계부 {0}",
    "en": "BOKKI ledger {0}",
    "files": [
-    "LedgerSheet.swift:261"
+    "LedgerSheet.swift:264"
    ],
    "args": [
     "monthTitle"
@@ -2314,7 +2314,7 @@
    "ko": "BOKKI 가계부 전체",
    "en": "BOKKI ledger (all)",
    "files": [
-    "LedgerSheet.swift:265"
+    "LedgerSheet.swift:268"
    ],
    "args": [],
    "targets": [
@@ -4648,7 +4648,7 @@
    "ko": "{0} 장부 만들기",
    "en": "Start a ledger for {0}",
    "files": [
-    "LedgerSheet.swift:136"
+    "LedgerSheet.swift:138"
    ],
    "args": [
     "trip.name"
@@ -5237,7 +5237,7 @@
    "ko": "{0}년 {1}월",
    "en": "{0}/{1}",
    "files": [
-    "LedgerSheet.swift:274",
+    "LedgerSheet.swift:277",
     "MapHomeSettingsSheets.swift:704"
    ],
    "args": [
@@ -35246,6 +35246,30 @@
    ]
   },
   {
+   "key": "가게 이름|Merchant name",
+   "ko": "가게 이름",
+   "en": "Merchant name",
+   "files": [
+    "LedgerIconRequest.swift:99"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.|Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.",
+   "ko": "가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.",
+   "en": "Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.",
+   "files": [
+    "LedgerIconRequest.swift:137"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "가게 이름을 읽지 못했거나, 방금 같은 금액의 결제가 있었거나, 이체로 보이는 결제예요. 넣기 전에는 합계에 들어가지 않아요.|These had no shop name, matched a payment just added, or look like a transfer. They don't count until you add them.",
    "ko": "가게 이름을 읽지 못했거나, 방금 같은 금액의 결제가 있었거나, 이체로 보이는 결제예요. 넣기 전에는 합계에 들어가지 않아요.",
    "en": "These had no shop name, matched a payment just added, or look like a transfer. They don't count until you add them.",
@@ -35262,7 +35286,7 @@
    "ko": "가계부 {0} 표",
    "en": "Ledger {0} table",
    "files": [
-    "LedgerSheet.swift:262"
+    "LedgerSheet.swift:265"
    ],
    "args": [
     "monthTitle"
@@ -35339,7 +35363,7 @@
    "ko": "가계부 전체 표",
    "en": "Whole ledger table",
    "files": [
-    "LedgerSheet.swift:266"
+    "LedgerSheet.swift:269"
    ],
    "args": [],
    "targets": [
@@ -36668,7 +36692,7 @@
    "en": "Add payment texts automatically",
    "files": [
     "LedgerExport.swift:156",
-    "LedgerSheet.swift:173"
+    "LedgerSheet.swift:175"
    ],
    "args": [],
    "targets": [
@@ -36693,7 +36717,7 @@
    "en": "Payment text",
    "files": [
     "LedgerExport.swift:50",
-    "LedgerSheet.swift:323"
+    "LedgerSheet.swift:326"
    ],
    "args": [],
    "targets": [
@@ -39139,7 +39163,7 @@
    "ko": "금액(원)",
    "en": "Amount (KRW)",
    "files": [
-    "LedgerSheet.swift:460"
+    "LedgerSheet.swift:475"
    ],
    "args": [],
    "targets": [
@@ -39151,7 +39175,7 @@
    "ko": "금액",
    "en": "Amount",
    "files": [
-    "LedgerSheet.swift:429",
+    "LedgerSheet.swift:444",
     "LedgerSummary.swift:132",
     "LedgerSummary.swift:137"
    ],
@@ -39462,7 +39486,7 @@
    "ko": "기록 고치기",
    "en": "Edit entry",
    "files": [
-    "LedgerSheet.swift:406"
+    "LedgerSheet.swift:420"
    ],
    "args": [],
    "targets": [
@@ -39486,8 +39510,8 @@
    "ko": "기록 더하기",
    "en": "Add entry",
    "files": [
-    "LedgerSheet.swift:75",
-    "LedgerSheet.swift:406"
+    "LedgerSheet.swift:76",
+    "LedgerSheet.swift:420"
    ],
    "args": [],
    "targets": [
@@ -40428,7 +40452,7 @@
    "ko": "나",
    "en": "Me",
    "files": [
-    "LedgerSheet.swift:582",
+    "LedgerSheet.swift:597",
     "LedgerTripView.swift:118",
     "TripShareMembersView.swift:73"
    ],
@@ -40502,7 +40526,7 @@
    "ko": "나도 포함해 똑같이 나눠요. 기록의 「낸 사람」이 비었으면 내가 낸 것이에요.",
    "en": "Split equally including you. A blank payer means you paid.",
    "files": [
-    "LedgerSheet.swift:580"
+    "LedgerSheet.swift:595"
    ],
    "args": [],
    "targets": [
@@ -41582,7 +41606,7 @@
    "ko": "내용 (예: 커피)",
    "en": "What (e.g. Coffee)",
    "files": [
-    "LedgerSheet.swift:424"
+    "LedgerSheet.swift:439"
    ],
    "args": [],
    "targets": [
@@ -41608,7 +41632,7 @@
    "ko": "낸 사람 (비우면 나)",
    "en": "Paid by (blank = me)",
    "files": [
-    "LedgerSheet.swift:379"
+    "LedgerSheet.swift:383"
    ],
    "args": [],
    "targets": [
@@ -41632,7 +41656,7 @@
    "ko": "낸 사람을 적으면 「정산하기」에서 나눌 돈을 계산해요.",
    "en": "Add who paid to split costs in Settle up.",
    "files": [
-    "LedgerSheet.swift:384"
+    "LedgerSheet.swift:388"
    ],
    "args": [],
    "targets": [
@@ -42491,9 +42515,9 @@
    "ko": "닫기",
    "en": "Close",
    "files": [
+    "LedgerIconRequest.swift:151",
     "AIConnectNudge.swift:40",
-    "AnnouncementBanner.swift:31",
-    "AnnouncementBanner.swift:115"
+    "AnnouncementBanner.swift:31"
    ],
    "args": [],
    "targets": [
@@ -43925,8 +43949,8 @@
    "ko": "때",
    "en": "When",
    "files": [
-    "LedgerSheet.swift:443",
-    "LedgerSheet.swift:463"
+    "LedgerSheet.swift:458",
+    "LedgerSheet.swift:478"
    ],
    "args": [],
    "targets": [
@@ -44190,6 +44214,18 @@
    "args": [
     "latestBackupText"
    ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "마트|Mart",
+   "ko": "마트",
+   "en": "Mart",
+   "files": [
+    "LedgerMerchantIcon.swift:70"
+   ],
+   "args": [],
    "targets": [
     "TaptionPlan"
    ]
@@ -44802,6 +44838,18 @@
    ]
   },
   {
+   "key": "메모 (예: 꽃집이라 꽃 그림)|Note (e.g. florist, so a flower)",
+   "ko": "메모 (예: 꽃집이라 꽃 그림)",
+   "en": "Note (e.g. florist, so a flower)",
+   "files": [
+    "LedgerIconRequest.swift:133"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "메모 {0}|Memo {0}",
    "ko": "메모 {0}",
    "en": "Memo {0}",
@@ -45072,7 +45120,7 @@
    "ko": "메모",
    "en": "Note",
    "files": [
-    "LedgerSheet.swift:382"
+    "LedgerSheet.swift:386"
    ],
    "args": [],
    "targets": [
@@ -46583,6 +46631,18 @@
    ]
   },
   {
+   "key": "배|Ferry",
+   "ko": "배",
+   "en": "Ferry",
+   "files": [
+    "LedgerMerchantIcon.swift:63"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "배|Ship",
    "ko": "배",
    "en": "Ship",
@@ -47065,6 +47125,7 @@
    "ko": "버스",
    "en": "Bus",
    "files": [
+    "LedgerMerchantIcon.swift:58",
     "TravelMapTrip.swift:36",
     "record-classification.json:0"
    ],
@@ -47294,6 +47355,7 @@
    "ko": "병원",
    "en": "Hospital",
    "files": [
+    "LedgerMerchantIcon.swift:56",
     "MapHomeStickmanAction.swift:152",
     "record-classification.json:0"
    ],
@@ -47371,6 +47433,7 @@
    "ko": "보내기",
    "en": "Send",
    "files": [
+    "LedgerIconRequest.swift:153",
     "AssistantConverseView.swift:162",
     "MapHomeAIMiniChat.swift:488"
    ],
@@ -47397,6 +47460,18 @@
    "en": "Sending…",
    "files": [
     "MapHomeClassificationUploadSheet.swift:73"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "보내지 못했어요. 잠시 뒤 다시 해 주세요.|Couldn't send. Try again shortly.",
+   "ko": "보내지 못했어요. 잠시 뒤 다시 해 주세요.",
+   "en": "Couldn't send. Try again shortly.",
+   "files": [
+    "LedgerIconRequest.swift:191"
    ],
    "args": [],
    "targets": [
@@ -47483,7 +47558,7 @@
    "ko": "보낼 돈",
    "en": "Transfers",
    "files": [
-    "LedgerSheet.swift:585"
+    "LedgerSheet.swift:600"
    ],
    "args": [],
    "targets": [
@@ -47511,6 +47586,18 @@
    "files": [
     "TripShareSettlementSection.swift:158",
     "TripShareSettlementSection.swift:163"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "보냈어요. 고맙습니다!|Sent. Thank you!",
+   "ko": "보냈어요. 고맙습니다!",
+   "en": "Sent. Thank you!",
+   "files": [
+    "LedgerIconRequest.swift:185"
    ],
    "args": [],
    "targets": [
@@ -47985,7 +48072,7 @@
    "ko": "분류",
    "en": "Category",
    "files": [
-    "LedgerSheet.swift:440",
+    "LedgerSheet.swift:455",
     "MapHomeNLEClipEditor.swift:565",
     "MapHomeNLERawDetail.swift:50"
    ],
@@ -48476,6 +48563,7 @@
    "ko": "비행기",
    "en": "Flight",
    "files": [
+    "LedgerMerchantIcon.swift:64",
     "TravelMapTrip.swift:40"
    ],
    "args": [],
@@ -48836,7 +48924,7 @@
    "ko": "사진 {0}/{1}, {2}",
    "en": "Photo {0} of {1}, {2}",
    "files": [
-    "MapHomePhotoLayer.swift:716"
+    "MapHomePhotoLayer.swift:718"
    ],
    "args": [
     "index + 1",
@@ -48988,8 +49076,8 @@
    "ko": "사진 접기",
    "en": "Hide photos",
    "files": [
-    "MapHomePhotoLayer.swift:729",
-    "MapHomePhotoLayer.swift:776"
+    "MapHomePhotoLayer.swift:731",
+    "MapHomePhotoLayer.swift:778"
    ],
    "args": [],
    "targets": [
@@ -49001,7 +49089,7 @@
    "ko": "사진 펼치기",
    "en": "Show photos",
    "files": [
-    "MapHomePhotoLayer.swift:776"
+    "MapHomePhotoLayer.swift:778"
    ],
    "args": [],
    "targets": [
@@ -49389,11 +49477,23 @@
    ]
   },
   {
+   "key": "새 아이콘|New icon",
+   "ko": "새 아이콘",
+   "en": "New icon",
+   "files": [
+    "LedgerIconRequest.swift:125"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "새 여행 장부|New trip ledger",
    "ko": "새 여행 장부",
    "en": "New trip ledger",
    "files": [
-    "LedgerSheet.swift:140"
+    "LedgerSheet.swift:142"
    ],
    "args": [],
    "targets": [
@@ -50500,6 +50600,18 @@
    ]
   },
   {
+   "key": "세탁소|Laundry",
+   "ko": "세탁소",
+   "en": "Laundry",
+   "files": [
+    "LedgerMerchantIcon.swift:69"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "세후 금액으로 보기|Show after-tax amounts",
    "ko": "세후 금액으로 보기",
    "en": "Show after-tax amounts",
@@ -50841,6 +50953,18 @@
    "en": "Picked up",
    "files": [
     "TravelPrepSheet.swift:67"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "수리|Repair",
+   "ko": "수리",
+   "en": "Repair",
+   "files": [
+    "LedgerMerchantIcon.swift:68"
    ],
    "args": [],
    "targets": [
@@ -51978,9 +52102,9 @@
    "ko": "식사",
    "en": "Meal",
    "files": [
+    "LedgerMerchantIcon.swift:65",
     "MapHomeStickmanAction.swift:181",
-    "TripImportSheet.swift:527",
-    "record-classification.json:0"
+    "TripImportSheet.swift:527"
    ],
    "args": [],
    "targets": [
@@ -52412,6 +52536,20 @@
    "en": "Enter one below and tap Next to save it.",
    "files": [
     "FirstRunTutorialView.swift:685"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "아이콘 요청·수정|Request or fix an icon",
+   "ko": "아이콘 요청·수정",
+   "en": "Request or fix an icon",
+   "files": [
+    "LedgerIconRequest.swift:148",
+    "LedgerExport.swift:161",
+    "LedgerSheet.swift:395"
    ],
    "args": [],
    "targets": [
@@ -53650,6 +53788,18 @@
    ]
   },
   {
+   "key": "약국|Pharmacy",
+   "ko": "약국",
+   "en": "Pharmacy",
+   "files": [
+    "LedgerMerchantIcon.swift:57"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "어느 노선인가요?|Which line?",
    "ko": "어느 노선인가요?",
    "en": "Which line?",
@@ -54049,9 +54199,9 @@
    "ko": "없음",
    "en": "None",
    "files": [
+    "LedgerIconRequest.swift:111",
     "AssistantMoreActions.swift:88",
-    "LedgerTripView.swift:23",
-    "TripShareSettlementSection.swift:84"
+    "LedgerTripView.swift:23"
    ],
    "args": [],
    "targets": [
@@ -54496,7 +54646,7 @@
    "ko": "여행 예산은 일상에서 「여행 경비」로 나가고, 여행이 끝나면 남은 돈이 「여행 정산」으로 돌아와요.",
    "en": "A trip budget leaves daily as a trip expense; leftovers come back as a trip refund when it ends.",
    "files": [
-    "LedgerSheet.swift:145"
+    "LedgerSheet.swift:147"
    ],
    "args": [],
    "targets": [
@@ -54508,7 +54658,7 @@
    "ko": "여행 예산이에요. 고치면 일상의 「여행 경비」와 여행의 「경비 받음」이 함께 바뀌어요.",
    "en": "This is the trip budget. Editing it changes both the daily and trip sides.",
    "files": [
-    "LedgerSheet.swift:466"
+    "LedgerSheet.swift:481"
    ],
    "args": [],
    "targets": [
@@ -54689,7 +54839,7 @@
    "ko": "여행 장부",
    "en": "Trip ledger",
    "files": [
-    "LedgerSheet.swift:51",
+    "LedgerSheet.swift:52",
     "LedgerTripView.swift:300"
    ],
    "args": [],
@@ -54702,7 +54852,7 @@
    "ko": "여행 장부",
    "en": "Trip ledgers",
    "files": [
-    "LedgerSheet.swift:143"
+    "LedgerSheet.swift:145"
    ],
    "args": [],
    "targets": [
@@ -54726,7 +54876,7 @@
    "ko": "여행 정산이에요. 고치면 그 금액으로 고정돼요. 일상 쪽 수입이면 반납, 지출이면 추가 경비예요.",
    "en": "This is the trip settlement. Editing fixes it to this amount. Daily income means returned, expense means extra.",
    "files": [
-    "LedgerSheet.swift:467"
+    "LedgerSheet.swift:482"
    ],
    "args": [],
    "targets": [
@@ -56128,7 +56278,7 @@
    "ko": "영상 재생",
    "en": "Play video",
    "files": [
-    "MapHomePhotoLayer.swift:427"
+    "MapHomePhotoLayer.swift:429"
    ],
    "args": [],
    "targets": [
@@ -56203,7 +56353,7 @@
    "en": "Receipt",
    "files": [
     "LedgerExport.swift:51",
-    "LedgerSheet.swift:324"
+    "LedgerSheet.swift:327"
    ],
    "args": [],
    "targets": [
@@ -56215,7 +56365,7 @@
    "ko": "영수증·캡처",
    "en": "Receipt or capture",
    "files": [
-    "LedgerSheet.swift:167"
+    "LedgerSheet.swift:169"
    ],
    "args": [],
    "targets": [
@@ -56318,7 +56468,7 @@
    "ko": "예산 남음",
    "en": "Budget left",
    "files": [
-    "LedgerSheet.swift:236",
+    "LedgerSheet.swift:238",
     "LedgerSummary.swift:94"
    ],
    "args": [],
@@ -56367,7 +56517,7 @@
    "ko": "예산",
    "en": "Budget",
    "files": [
-    "LedgerSheet.swift:545",
+    "LedgerSheet.swift:560",
     "LedgerSummary.swift:94",
     "LedgerTripView.swift:23"
    ],
@@ -56717,7 +56867,7 @@
    "ko": "오늘 손익(세후 월급 기준)",
    "en": "Today's net (after-tax pay)",
    "files": [
-    "LedgerSheet.swift:241"
+    "LedgerSheet.swift:243"
    ],
    "args": [],
    "targets": [
@@ -57682,6 +57832,18 @@
    ]
   },
   {
+   "key": "원하는 아이콘|Icon you want",
+   "ko": "원하는 아이콘",
+   "en": "Icon you want",
+   "files": [
+    "LedgerIconRequest.swift:130"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "원화만|Home currency only",
    "ko": "원화만",
    "en": "Home currency only",
@@ -57784,7 +57946,7 @@
    "ko": "위아래로 쓸어 넘기고, 두 번 눌러 크게 봅니다",
    "en": "Swipe up or down to change, double-tap to enlarge",
    "files": [
-    "MapHomePhotoLayer.swift:720"
+    "MapHomePhotoLayer.swift:722"
    ],
    "args": [],
    "targets": [
@@ -58489,6 +58651,18 @@
    "files": [
     "FirstRunTutorialGuides.swift:475",
     "FirstRunTutorialGuides.swift:475"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "은행|Bank",
+   "ko": "은행",
+   "en": "Bank",
+   "files": [
+    "LedgerMerchantIcon.swift:67"
    ],
    "args": [],
    "targets": [
@@ -59221,7 +59395,7 @@
    "ko": "이 달 지출 예산(원)",
    "en": "Spending budget this month (KRW)",
    "files": [
-    "LedgerSheet.swift:539"
+    "LedgerSheet.swift:554"
    ],
    "args": [],
    "targets": [
@@ -59245,7 +59419,7 @@
    "ko": "이 달에는 기록이 없어요. + 로 더해 보세요.",
    "en": "No entries this month. Tap + to add one.",
    "files": [
-    "LedgerSheet.swift:58"
+    "LedgerSheet.swift:59"
    ],
    "args": [],
    "targets": [
@@ -59504,6 +59678,18 @@
    "files": [
     "MapHomeLocationSheets.swift:84",
     "MapHomeTransitSheets.swift:235"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols.",
+   "ko": "이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.",
+   "en": "This name can't be sent. Write just the shop name without numbers or symbols.",
+   "files": [
+    "LedgerIconRequest.swift:189"
    ],
    "args": [],
    "targets": [
@@ -60121,7 +60307,7 @@
    "ko": "이름을 넣으면 계산해요.",
    "en": "Enter names to calculate.",
    "files": [
-    "LedgerSheet.swift:587"
+    "LedgerSheet.swift:602"
    ],
    "args": [],
    "targets": [
@@ -60398,7 +60584,7 @@
    "en": "Carried over",
    "files": [
     "LedgerExport.swift:86",
-    "LedgerSheet.swift:229",
+    "LedgerSheet.swift:231",
     "LedgerSummary.swift:92"
    ],
    "args": [],
@@ -61281,7 +61467,7 @@
    "ko": "읽지 못해 AI에게 확인을 맡겼어요. 메모 › AI에서 볼 수 있어요.",
    "en": "Couldn't read it, so it was sent to your AI. See Memo › AI.",
    "files": [
-    "LedgerSheet.swift:187"
+    "LedgerSheet.swift:189"
    ],
    "args": [],
    "targets": [
@@ -61293,7 +61479,7 @@
    "ko": "읽지 못했어요. + 로 직접 넣어 주세요.",
    "en": "Couldn't read it. Tap + to enter it yourself.",
    "files": [
-    "LedgerSheet.swift:190"
+    "LedgerSheet.swift:192"
    ],
    "args": [],
    "targets": [
@@ -61506,7 +61692,7 @@
    "ko": "자동 정산으로 되돌리기",
    "en": "Back to automatic settlement",
    "files": [
-    "LedgerSheet.swift:471"
+    "LedgerSheet.swift:486"
    ],
    "args": [],
    "targets": [
@@ -61589,6 +61775,18 @@
     "TaptionPlanWidget",
     "TaptionPlanWatch",
     "TaptionPlanWatchWidget"
+   ]
+  },
+  {
+   "key": "자동차·택시|Car / taxi",
+   "ko": "자동차·택시",
+   "en": "Car / taxi",
+   "files": [
+    "LedgerMerchantIcon.swift:60"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
    ]
   },
   {
@@ -61854,7 +62052,7 @@
    "en": "Balance",
    "files": [
     "LedgerExport.swift:24",
-    "LedgerSheet.swift:232",
+    "LedgerSheet.swift:234",
     "LedgerSummary.swift:93"
    ],
    "args": [],
@@ -62094,7 +62292,7 @@
    "ko": "장소",
    "en": "Place",
    "files": [
-    "LedgerSheet.swift:381",
+    "LedgerSheet.swift:385",
     "MapHomeNLEClipEditor.swift:253"
    ],
    "args": [],
@@ -62280,8 +62478,8 @@
    "ko": "저장",
    "en": "Save",
    "files": [
-    "LedgerSheet.swift:411",
-    "LedgerSheet.swift:551",
+    "LedgerSheet.swift:426",
+    "LedgerSheet.swift:566",
     "LedgerTripView.swift:305"
    ],
    "args": [],
@@ -62976,7 +63174,7 @@
    "en": "Settle up",
    "files": [
     "LedgerExport.swift:155",
-    "LedgerSheet.swift:601"
+    "LedgerSheet.swift:616"
    ],
    "args": [],
    "targets": [
@@ -63314,8 +63512,8 @@
    "ko": "종류",
    "en": "Type",
    "files": [
-    "LedgerSheet.swift:419",
-    "LedgerSheet.swift:453"
+    "LedgerSheet.swift:434",
+    "LedgerSheet.swift:468"
    ],
    "args": [],
    "targets": [
@@ -63530,11 +63728,35 @@
    ]
   },
   {
+   "key": "주유|Fuel",
+   "ko": "주유",
+   "en": "Fuel",
+   "files": [
+    "LedgerMerchantIcon.swift:61"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "주중|Weekdays",
    "ko": "주중",
    "en": "Weekdays",
    "files": [
     "AppModel+Plans.swift:628"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "주차|Parking",
+   "ko": "주차",
+   "en": "Parking",
+   "files": [
+    "LedgerMerchantIcon.swift:62"
    ],
    "args": [],
    "targets": [
@@ -63855,6 +64077,18 @@
    "en": "Your rate is already under 90% of base; more hours lower it further.",
    "files": [
     "MapHomeAlarm.swift:377"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "지금 아이콘|Current icon",
+   "ko": "지금 아이콘",
+   "en": "Current icon",
+   "files": [
+    "LedgerIconRequest.swift:102"
    ],
    "args": [],
    "targets": [
@@ -64755,8 +64989,8 @@
    "ko": "지우기",
    "en": "Delete",
    "files": [
-    "LedgerSheet.swift:49",
-    "LedgerSheet.swift:388",
+    "LedgerSheet.swift:50",
+    "LedgerSheet.swift:402",
     "LedgerTripView.swift:36"
    ],
    "args": [],
@@ -64781,7 +65015,7 @@
    "ko": "지우면 이 메모는 「메모로만」이 돼 다시 가계부에 들어오지 않아요.",
    "en": "Deleting makes this memo note-only so it won't come back to the ledger.",
    "files": [
-    "LedgerSheet.swift:397"
+    "LedgerSheet.swift:411"
    ],
    "args": [],
    "targets": [
@@ -64910,7 +65144,7 @@
    "ko": "지출",
    "en": "Spent",
    "files": [
-    "LedgerSheet.swift:231",
+    "LedgerSheet.swift:233",
     "MapHomeInteractionPolicy.swift:455"
    ],
    "args": [],
@@ -65007,6 +65241,7 @@
    "ko": "지하철",
    "en": "Subway",
    "files": [
+    "LedgerMerchantIcon.swift:59",
     "TravelMapTrip.swift:37",
     "record-classification.json:0"
    ],
@@ -65128,7 +65363,7 @@
    "ko": "직접 넣는 환율 (1단위 = 원)",
    "en": "Manual rate (1 unit = KRW)",
    "files": [
-    "LedgerSheet.swift:438"
+    "LedgerSheet.swift:453"
    ],
    "args": [],
    "targets": [
@@ -66474,7 +66709,7 @@
    "files": [
     "FlightFare.swift:106",
     "LedgerMemoPanel.swift:274",
-    "LedgerSheet.swift:299"
+    "LedgerSheet.swift:302"
    ],
    "args": [],
    "targets": [
@@ -66641,7 +66876,7 @@
    "ko": "카드 결제 문자를 복사해 붙여 넣거나 영수증 사진·결제 화면 캡처를 고르면 채워 드려요. 「결제 문자 자동으로 넣기」로 단축어를 걸면 문자가 오자마자 들어가요.",
    "en": "Paste a card payment text, or pick a receipt photo or a payment screenshot, to fill an entry. Set up \"Add payment texts automatically\" so texts go in as they arrive.",
    "files": [
-    "LedgerSheet.swift:177"
+    "LedgerSheet.swift:179"
    ],
    "args": [],
    "targets": [
@@ -67113,6 +67348,18 @@
    "en": "Connect as a connector",
    "files": [
     "AssistantConnectView.swift:370"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "커피|Coffee",
+   "ko": "커피",
+   "en": "Coffee",
+   "files": [
+    "LedgerMerchantIcon.swift:66"
    ],
    "args": [],
    "targets": [
@@ -67660,6 +67907,18 @@
    "en": "Toll vehicle",
    "files": [
     "AssistantDataCommands.swift:688"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "통행료|Toll",
+   "ko": "통행료",
+   "en": "Toll",
+   "files": [
+    "LedgerIconRequest.swift:108"
    ],
    "args": [],
    "targets": [
@@ -69032,7 +69291,7 @@
    "ko": "함께 쓴 돈",
    "en": "Total spent",
    "files": [
-    "LedgerSheet.swift:594"
+    "LedgerSheet.swift:609"
    ],
    "args": [],
    "targets": [
@@ -69059,7 +69318,7 @@
    "ko": "함께한 사람 (쉼표로, 예: 민수, 지영)",
    "en": "People (comma separated)",
    "files": [
-    "LedgerSheet.swift:578"
+    "LedgerSheet.swift:593"
    ],
    "args": [],
    "targets": [
@@ -70247,7 +70506,7 @@
    "ko": "환율을 몰라요. 아래에 직접 넣어 주세요.",
    "en": "Rate unknown. Enter it below.",
    "files": [
-    "LedgerSheet.swift:436"
+    "LedgerSheet.swift:451"
    ],
    "args": [],
    "targets": [

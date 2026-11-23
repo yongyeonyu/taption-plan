@@ -1,3 +1,4 @@
+import Synchronization
 import XCTest
 @testable import TaptionPlan
 
@@ -38,6 +39,19 @@ final class LedgerMerchantIconTests: XCTestCase {
         // 대표 지시 2026-11-23: 「수리」는 공구 그림, 마취통증의학과 같은 「○○의학과」는 병원.
         XCTAssertEqual(kind("부천아이폰수리 수리마블"), .repair)
         XCTAssertEqual(LedgerMerchantKind.repair.symbol, "wrench.and.screwdriver.fill")
+        // 대표 지시 2026-11-24: 세탁소는 세탁기 그림. 수선을 함께 해도 세탁소다.
+        XCTAssertEqual(kind("크린토피아 부천점"), .laundry)
+        XCTAssertEqual(kind("행복세탁소"), .laundry)
+        XCTAssertEqual(kind("코인빨래방"), .laundry)
+        XCTAssertEqual(kind("명품세탁수선"), .laundry)
+        XCTAssertEqual(kind("손세차"), .car)
+        XCTAssertEqual(LedgerMerchantKind.laundry.symbol, "washer.fill")
+        // 대표 지시 2026-11-24: 마트는 장바구니. 「스마트」는 마트가 아니다.
+        for name in ["이마트 부천점", "롯데마트", "홈플러스 작전점", "코스트코 일산점", "이마트 트레이더스", "농협하나로마트", "동네마트"] {
+            XCTAssertEqual(kind(name), .mart, name)
+        }
+        XCTAssertNil(kind("한빛 스마트스토어"))
+        XCTAssertEqual(LedgerMerchantKind.mart.symbol, "cart.fill")
         XCTAssertEqual(kind("더본마취통증의학과"), .hospital)
         XCTAssertEqual(kind("가정의학과의원"), .hospital)
         XCTAssertEqual(kind("카센터 정비"), .car)
@@ -122,4 +136,57 @@ final class LedgerMerchantCollectorTests: XCTestCase {
         let result = await LedgerMerchantCollector.sendIfDue(defaults: defaults, now: now, entries: [entry("마블상회")])
         XCTAssertEqual(result.failure, .disabled)
     }
+}
+
+/// 가계부 아이콘 요청·수정(ICN1124A02): 사용자가 고른 것만, 이름·아이콘·메모만 보낸다.
+@MainActor
+final class LedgerIconRequestTests: XCTestCase {
+    func testPropertiesCarryOnlyNameIconsAndNote() throws {
+        let props = try XCTUnwrap(LedgerIconRequest.properties(merchant: "  꽃담  플라워 ", current: "none", wanted: .other, note: "꽃집이라\n꽃 그림"))
+        XCTAssertEqual(props["merchant"] as? String, "꽃담 플라워")
+        XCTAssertEqual(props["request_type"] as? String, "new")
+        XCTAssertEqual(props["current_icon"] as? String, "none")
+        XCTAssertEqual(props["wanted_icon"] as? String, "other")
+        XCTAssertEqual(props["note"] as? String, "꽃집이라 꽃 그림")
+        XCTAssertEqual(Set(props.keys), ["source", "request_type", "merchant", "current_icon", "wanted_icon", "note", "app_version", "app_build"])
+    }
+
+    func testFixRequestAndRejectedNames() throws {
+        let fix = try XCTUnwrap(LedgerIconRequest.properties(merchant: "더본마취통증의학과", current: "meal", wanted: .kind(.hospital), note: ""))
+        XCTAssertEqual(fix["request_type"] as? String, "fix")
+        XCTAssertNil(fix["note"])
+        XCTAssertNil(LedgerIconRequest.properties(merchant: "홍*동 1234-5678", current: "none", wanted: .other, note: "x"))
+    }
+
+    func testNoteHidesLongNumbersAndIsCut() {
+        XCTAssertEqual(LedgerIconRequest.cleanNote("전화 01012345678 로 연락"), "전화 ########### 로 연락")
+        XCTAssertEqual(LedgerIconRequest.cleanNote("3층 가게"), "3층 가게")
+        XCTAssertEqual(LedgerIconRequest.cleanNote(String(repeating: "가", count: 300)).count, LedgerIconRequest.noteLimit)
+    }
+
+    func testSendBuildsOnePostHogEvent() async {
+        let captured = CapturedBodies()
+        let uploader = PostHogDiagnosticsUploader { body, _ in captured.append(body); return .ok }
+        let outcome = await LedgerIconRequest.send(merchant: "크린토피아", current: "none", wanted: .kind(.laundry), note: "",
+                                                   config: PostHogConfig(host: "example.invalid", apiKey: "test"), uploader: uploader)
+        XCTAssertEqual(outcome, .sent)
+        let bodies = captured.all
+        XCTAssertEqual(bodies.count, 1)
+        let object = (try? JSONSerialization.jsonObject(with: bodies[0])) as? [String: Any]
+        let event = (object?["batch"] as? [[String: Any]])?.first
+        XCTAssertEqual(event?["event"] as? String, LedgerIconRequest.event)
+        XCTAssertEqual((event?["properties"] as? [String: Any])?["wanted_icon"] as? String, "laundry")
+        let none = await LedgerIconRequest.send(merchant: "크린토피아", current: "none", wanted: .other, note: "x", config: nil, uploader: uploader)
+        XCTAssertEqual(none, .notConfigured)
+    }
+
+    func testMoreMenuHasIconRequest() {
+        XCTAssertTrue(LedgerMoreMenuItem.all(language: .korean).contains { $0.action == .iconRequest })
+    }
+}
+
+private final class CapturedBodies: Sendable {
+    private let bodies = Mutex<[Data]>([])
+    func append(_ data: Data) { bodies.withLock { $0.append(data) } }
+    var all: [Data] { bodies.withLock { $0 } }
 }

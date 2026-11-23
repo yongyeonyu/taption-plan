@@ -6533,6 +6533,27 @@
 "구글 지도|Google map": "Google Maps",
 "구글 지도|Google Map": "Google Maps",
 "확인 필요 · {0}|Review · {0}": "À vérifier · {0}",
-"{0} {1} 확인 필요|{0} {1} needs review": "{0} {1} à vérifier"
+"{0} {1} 확인 필요|{0} {1} needs review": "{0} {1} à vérifier",
+"보내지 못했어요. 잠시 뒤 다시 해 주세요.|Couldn't send. Try again shortly.": "Envoi impossible. Réessayez dans un instant.",
+"이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols.": "Ce nom ne peut pas être envoyé. Indiquez seulement le nom du commerce, sans chiffres ni symboles.",
+"가게 이름|Merchant name": "Nom du commerce",
+"가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.|Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.": "Seuls le nom du commerce, l’icône choisie et votre note sont envoyés au développeur. Les montants, heures, lieux et comptes ne sont jamais envoyés.",
+"마트|Mart": "Supermarché",
+"메모 (예: 꽃집이라 꽃 그림)|Note (e.g. florist, so a flower)": "Note (ex. : fleuriste, donc une fleur)",
+"배|Ferry": "Ferry",
+"보냈어요. 고맙습니다!|Sent. Thank you!": "Envoyé. Merci !",
+"새 아이콘|New icon": "Nouvelle icône",
+"세탁소|Laundry": "Pressing",
+"수리|Repair": "Réparation",
+"아이콘 요청·수정|Request or fix an icon": "Demander ou corriger une icône",
+"약국|Pharmacy": "Pharmacie",
+"원하는 아이콘|Icon you want": "Icône souhaitée",
+"은행|Bank": "Banque",
+"자동차·택시|Car / taxi": "Voiture / taxi",
+"주유|Fuel": "Carburant",
+"주차|Parking": "Stationnement",
+"지금 아이콘|Current icon": "Icône actuelle",
+"커피|Coffee": "Café",
+"통행료|Toll": "Péage"
 }
 }

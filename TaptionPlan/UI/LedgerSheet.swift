@@ -18,6 +18,7 @@ struct LedgerSheet: View {
     @State private var isSettling = false
     @State private var isShowingShortcutGuide = false
     @State private var isShowingOwnAccounts = false
+    @State private var isRequestingIcon = false
     @State private var draft: LedgerEntry?
     @State private var receiptItem: PhotosPickerItem?
     @State private var captureNote: String?
@@ -108,6 +109,7 @@ struct LedgerSheet: View {
             .sheet(item: $editing) { entry in LedgerEntryForm(language: language, entry: entry, isNew: false) }
             .sheet(item: $draft) { entry in LedgerEntryForm(language: language, entry: entry) }
             .sheet(item: $captureBatch) { batch in LedgerCapturePreviewSheet(language: language, batch: batch) }
+            .sheet(isPresented: $isRequestingIcon) { LedgerIconRequestSheet(language: language) }
             .onChange(of: receiptItem) { _, item in
                 guard let item else { return }
                 Task { await readReceipt(item) }
@@ -250,6 +252,7 @@ struct LedgerSheet: View {
         case .settle: isSettling = true
         case .shortcuts: isShowingShortcutGuide = true
         case .ownAccounts: isShowingOwnAccounts = true
+        case .iconRequest: isRequestingIcon = true
         case .exportMonth, .exportAll: break
         }
     }
@@ -339,6 +342,7 @@ struct LedgerEntryForm: View {
     @State private var manualRateText = ""
     @State private var shareScope = TripShareExpenseScope.ownHidden
     @State private var shareFailure: TripShareLedger.Failure?
+    @State private var isRequestingIcon = false
     private var book: LedgerBook { .shared }
     /// 「누구 몫」을 사용자가 직접 고르면 표지를 남긴다(자동 기록의 「다 같이」와 가르기, TSA1117A01).
     /// 보이는 값은 실제로 쓰는 몫이다: 표지 없는 자동 기록은 「나만」으로 보이고, 「다 같이」를 누르면 표지가 남는다.
@@ -383,6 +387,16 @@ struct LedgerEntryForm: View {
                 } footer: {
                     Text(language.text("낸 사람을 적으면 「정산하기」에서 나눌 돈을 계산해요.", "Add who paid to split costs in Settle up."))
                 }
+                if !isNew, entry.transfer == nil, entry.kind == .expense {
+                    Section {
+                        Button {
+                            isRequestingIcon = true
+                        } label: {
+                            Label(language.text("아이콘 요청·수정", "Request or fix an icon"), systemImage: "paintbrush")
+                        }
+                        .accessibilityIdentifier("ledgerEntryIconRequest")
+                    }
+                }
                 if !isNew {
                     Section {
                         Button(language.text("지우기", "Delete"), role: .destructive) {
@@ -404,6 +418,7 @@ struct LedgerEntryForm: View {
         .tpListStyle()
             .font(.taptionStyle(.subheadline))
             .navigationTitle(isNew ? language.text("기록 더하기", "Add entry") : language.text("기록 고치기", "Edit entry"))
+            .sheet(isPresented: $isRequestingIcon) { LedgerIconRequestSheet(language: language, entry: entry) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(language.text("취소", "Cancel")) { dismiss() } }

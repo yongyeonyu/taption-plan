@@ -6533,6 +6533,27 @@
 "구글 지도|Google map": "Google 地圖",
 "구글 지도|Google Map": "Google 地圖",
 "확인 필요 · {0}|Review · {0}": "待確認 · {0}",
-"{0} {1} 확인 필요|{0} {1} needs review": "{0} {1} 待確認"
+"{0} {1} 확인 필요|{0} {1} needs review": "{0} {1} 待確認",
+"보내지 못했어요. 잠시 뒤 다시 해 주세요.|Couldn't send. Try again shortly.": "傳送失敗，請稍後再試。",
+"이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols.": "無法傳送這個名稱。請只寫店名，不要數字或符號。",
+"가게 이름|Merchant name": "商家名稱",
+"가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.|Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.": "只會把商家名稱、所選圖示和你的備註傳給開發者。金額、時間、位置和帳戶都不會傳送。",
+"마트|Mart": "超市",
+"메모 (예: 꽃집이라 꽃 그림)|Note (e.g. florist, so a flower)": "備註（例：花店，所以用花的圖示）",
+"배|Ferry": "船",
+"보냈어요. 고맙습니다!|Sent. Thank you!": "已傳送，謝謝！",
+"새 아이콘|New icon": "新圖示",
+"세탁소|Laundry": "洗衣店",
+"수리|Repair": "維修",
+"아이콘 요청·수정|Request or fix an icon": "申請或修改圖示",
+"약국|Pharmacy": "藥局",
+"원하는 아이콘|Icon you want": "想要的圖示",
+"은행|Bank": "銀行",
+"자동차·택시|Car / taxi": "汽車·計程車",
+"주유|Fuel": "加油",
+"주차|Parking": "停車",
+"지금 아이콘|Current icon": "目前圖示",
+"커피|Coffee": "咖啡",
+"통행료|Toll": "通行費"
 }
 }

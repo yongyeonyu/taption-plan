@@ -6533,6 +6533,27 @@
 "구글 지도|Google map": "गूगल मैप्स",
 "구글 지도|Google Map": "गूगल मैप्स",
 "확인 필요 · {0}|Review · {0}": "जाँचें · {0}",
-"{0} {1} 확인 필요|{0} {1} needs review": "{0} {1} जाँचें"
+"{0} {1} 확인 필요|{0} {1} needs review": "{0} {1} जाँचें",
+"보내지 못했어요. 잠시 뒤 다시 해 주세요.|Couldn't send. Try again shortly.": "भेजा नहीं जा सका। थोड़ी देर बाद फिर कोशिश करें।",
+"이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols.": "यह नाम नहीं भेजा जा सकता। अंक या चिह्न हटाकर सिर्फ़ दुकान का नाम लिखें।",
+"가게 이름|Merchant name": "दुकान का नाम",
+"가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.|Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.": "सिर्फ़ दुकान का नाम, चुना गया आइकन और आपका नोट डेवलपर को जाता है। राशि, समय, स्थान और खाते कभी नहीं भेजे जाते।",
+"마트|Mart": "मार्ट",
+"메모 (예: 꽃집이라 꽃 그림)|Note (e.g. florist, so a flower)": "नोट (जैसे: फूलों की दुकान, तो फूल)",
+"배|Ferry": "फ़ेरी",
+"보냈어요. 고맙습니다!|Sent. Thank you!": "भेज दिया। धन्यवाद!",
+"새 아이콘|New icon": "नया आइकन",
+"세탁소|Laundry": "लॉन्ड्री",
+"수리|Repair": "मरम्मत",
+"아이콘 요청·수정|Request or fix an icon": "आइकन माँगें या ठीक करें",
+"약국|Pharmacy": "दवा की दुकान",
+"원하는 아이콘|Icon you want": "चाहा गया आइकन",
+"은행|Bank": "बैंक",
+"자동차·택시|Car / taxi": "कार / टैक्सी",
+"주유|Fuel": "ईंधन",
+"주차|Parking": "पार्किंग",
+"지금 아이콘|Current icon": "अभी का आइकन",
+"커피|Coffee": "कॉफ़ी",
+"통행료|Toll": "टोल"
 }
 }

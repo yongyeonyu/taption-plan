@@ -861,9 +861,9 @@ final class LedgerTests: XCTestCase {
 final class LedgerMoreMenuTests: XCTestCase {
     func testItemsKeepOrderTitlesAndSymbols() {
         let items = LedgerMoreMenuItem.all(language: .korean)
-        XCTAssertEqual(items.map(\.action), [.budget, .settle, .shortcuts, .ownAccounts, .exportMonth, .exportAll])
-        XCTAssertEqual(items.map(\.title), ["이 달 예산", "정산하기", "결제 문자 자동으로 넣기", "내 계좌 이름", "이 달 표로 내보내기", "전체 표로 내보내기"])
-        XCTAssertEqual(items.map(\.systemImage), [nil, nil, "message.badge", "building.columns", "tablecells", "square.and.arrow.up"])
+        XCTAssertEqual(items.map(\.action), [.budget, .settle, .shortcuts, .ownAccounts, .exportMonth, .exportAll, .iconRequest])
+        XCTAssertEqual(items.map(\.title), ["이 달 예산", "정산하기", "결제 문자 자동으로 넣기", "내 계좌 이름", "이 달 표로 내보내기", "전체 표로 내보내기", "아이콘 요청·수정"])
+        XCTAssertEqual(items.map(\.systemImage), [nil, nil, "message.badge", "building.columns", "tablecells", "square.and.arrow.up", "paintbrush"])
     }
 
     func testMenuIsBuiltOnlyWhenAskedAndActionsRouteToSheet() {
@@ -876,7 +876,7 @@ final class LedgerMoreMenuTests: XCTestCase {
         let actions = coordinator.menuActions(from: nil).compactMap { $0 as? UIAction }
         XCTAssertEqual(coordinator.builtMenus, 1)
         XCTAssertEqual(actions.map(\.title), LedgerMoreMenuItem.all(language: .korean).map(\.title))
-        XCTAssertEqual(actions.map { $0.image != nil }, [false, false, true, true, true, true])
+        XCTAssertEqual(actions.map { $0.image != nil }, [false, false, true, true, true, true, true])
         for action in [LedgerMoreMenuItem.Action.budget, .settle, .shortcuts, .ownAccounts, .exportAll] {
             coordinator.select(action, from: nil)
         }

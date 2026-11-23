@@ -142,7 +142,7 @@ struct LedgerTableFile: Transferable {
 
 /// 가계부 도구 막대 「…」 메뉴 항목(PRF1117A02 고침 9). 순서·문구·그림은 예전 SwiftUI 메뉴와 같다.
 struct LedgerMoreMenuItem: Equatable {
-    enum Action: Equatable { case budget, settle, shortcuts, ownAccounts, exportMonth, exportAll }
+    enum Action: Equatable { case budget, settle, shortcuts, ownAccounts, exportMonth, exportAll, iconRequest }
 
     let action: Action
     let title: String
@@ -157,6 +157,8 @@ struct LedgerMoreMenuItem: Equatable {
             .init(action: .ownAccounts, title: language.text("내 계좌 이름", "My account names"), systemImage: "building.columns"),
             .init(action: .exportMonth, title: language.text("이 달 표로 내보내기", "Export this month as a table"), systemImage: "tablecells"),
             .init(action: .exportAll, title: language.text("전체 표로 내보내기", "Export everything as a table"), systemImage: "square.and.arrow.up"),
+            // 아이콘이 없거나 틀린 가게를 개발자에게 알린다(ICN1124A02).
+            .init(action: .iconRequest, title: language.text("아이콘 요청·수정", "Request or fix an icon"), systemImage: "paintbrush"),
         ]
     }
 }
