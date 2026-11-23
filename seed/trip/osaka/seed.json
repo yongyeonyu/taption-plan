@@ -1,0 +1,287 @@
+{
+ "format": "bokki-trip-seed",
+ "schema": 1,
+ "city": "osaka",
+ "version": 1,
+ "nameKo": "오사카",
+ "country": "JP",
+ "categories": [
+  "sight",
+  "park",
+  "market",
+  "shopping",
+  "station"
+ ],
+ "items": [
+  {
+   "id": "sight-osaka-castle",
+   "category": "sight",
+   "name": "Osaka Castle",
+   "nameKo": "오사카성",
+   "area": "주오구",
+   "lat": 34.6873,
+   "lng": 135.5262,
+   "tags": [
+    "성",
+    "공원",
+    "벚꽃"
+   ],
+   "note": "천수각 안은 박물관. 둘레 공원이 넓다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-dotonbori",
+   "category": "sight",
+   "name": "Dotonbori",
+   "nameKo": "도톤보리",
+   "area": "난바",
+   "lat": 34.6687,
+   "lng": 135.5013,
+   "tags": [
+    "거리",
+    "야경",
+    "먹거리"
+   ],
+   "note": "운하를 따라 간판과 먹거리가 늘어선 거리.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-shinsekai",
+   "category": "sight",
+   "name": "Shinsekai",
+   "nameKo": "신세카이",
+   "area": "나니와구",
+   "lat": 34.6513,
+   "lng": 135.5058,
+   "tags": [
+    "거리",
+    "쿠시카쓰"
+   ],
+   "note": "쓰텐카쿠 둘레의 옛 거리. 쿠시카쓰 가게가 많다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-tsutenkaku",
+   "category": "sight",
+   "name": "Tsutenkaku",
+   "nameKo": "쓰텐카쿠",
+   "area": "나니와구",
+   "lat": 34.6525,
+   "lng": 135.5063,
+   "tags": [
+    "전망대"
+   ],
+   "note": "신세카이 한가운데 전망탑.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-umeda-sky",
+   "category": "sight",
+   "name": "Umeda Sky Building",
+   "nameKo": "우메다 스카이 빌딩",
+   "area": "우메다",
+   "lat": 34.7053,
+   "lng": 135.4906,
+   "tags": [
+    "전망대",
+    "야경"
+   ],
+   "note": "두 동을 잇는 공중정원 전망대.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-shitennoji",
+   "category": "sight",
+   "name": "Shitenno-ji",
+   "nameKo": "시텐노지",
+   "area": "덴노지",
+   "lat": 34.6536,
+   "lng": 135.5164,
+   "tags": [
+    "절",
+    "사찰"
+   ],
+   "note": "쇼토쿠 태자가 세웠다는 오래된 절.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-sumiyoshi",
+   "category": "sight",
+   "name": "Sumiyoshi Taisha",
+   "nameKo": "스미요시 타이샤",
+   "area": "스미요시",
+   "lat": 34.6125,
+   "lng": 135.493,
+   "tags": [
+    "신사"
+   ],
+   "note": "반달 모양 붉은 다리가 있는 큰 신사.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "park-nakanoshima",
+   "category": "park",
+   "name": "Nakanoshima Park",
+   "nameKo": "나카노시마 공원",
+   "area": "기타구",
+   "lat": 34.693,
+   "lng": 135.508,
+   "tags": [
+    "공원",
+    "장미"
+   ],
+   "note": "강 사이 섬의 공원. 장미 정원이 있다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "park-tennoji",
+   "category": "park",
+   "name": "Tennoji Park",
+   "nameKo": "덴노지 공원",
+   "area": "덴노지",
+   "lat": 34.6505,
+   "lng": 135.51,
+   "tags": [
+    "공원",
+    "동물원"
+   ],
+   "note": "덴노지 동물원·미술관이 붙은 공원.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "market-kuromon",
+   "category": "market",
+   "name": "Kuromon Market",
+   "nameKo": "구로몬 시장",
+   "area": "닛폰바시",
+   "lat": 34.6655,
+   "lng": 135.5065,
+   "tags": [
+    "시장",
+    "해산물"
+   ],
+   "note": "해산물·과일 노점이 모인 시장. 저녁엔 일찍 닫는다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "shop-shinsaibashi",
+   "category": "shopping",
+   "name": "Shinsaibashi-suji",
+   "nameKo": "신사이바시스지",
+   "area": "신사이바시",
+   "lat": 34.674,
+   "lng": 135.5013,
+   "tags": [
+    "상점가",
+    "쇼핑"
+   ],
+   "note": "지붕 덮인 긴 쇼핑 상점가.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "shop-den-den",
+   "category": "shopping",
+   "name": "Den Den Town",
+   "nameKo": "덴덴 타운",
+   "area": "닛폰바시",
+   "lat": 34.66,
+   "lng": 135.506,
+   "tags": [
+    "전자제품",
+    "애니메이션"
+   ],
+   "note": "전자제품·애니메이션 상점 거리.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "shop-tenjinbashi",
+   "category": "shopping",
+   "name": "Tenjinbashi-suji",
+   "nameKo": "덴진바시스지 상점가",
+   "area": "기타구",
+   "lat": 34.701,
+   "lng": 135.512,
+   "tags": [
+    "상점가"
+   ],
+   "note": "일본에서 가장 긴 축에 드는 지붕 상점가.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "station-osaka",
+   "category": "station",
+   "name": "Osaka Station",
+   "nameKo": "오사카역",
+   "area": "우메다",
+   "lat": 34.7025,
+   "lng": 135.4959,
+   "tags": [
+    "역"
+   ],
+   "note": "JR 중심역. 우메다 지하상가와 이어진다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "station-namba",
+   "category": "station",
+   "name": "Namba Station",
+   "nameKo": "난바역",
+   "area": "난바",
+   "lat": 34.6664,
+   "lng": 135.5003,
+   "tags": [
+    "역",
+    "공항철도"
+   ],
+   "note": "간사이 공항행 난카이선이 서는 역.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "station-shin-osaka",
+   "category": "station",
+   "name": "Shin-Osaka Station",
+   "nameKo": "신오사카역",
+   "area": "요도가와구",
+   "lat": 34.7334,
+   "lng": 135.5002,
+   "tags": [
+    "역",
+    "신칸센"
+   ],
+   "note": "신칸센이 서는 역.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  }
+ ]
+}

@@ -141,3 +141,26 @@ test("index and settings routes are owner-only and read the pack from R2", async
   await send(bare, "/register", "POST", {}, other);
   assert.equal((await send(bare, "/search/packs/settings", "POST", undefined, other)).status, 503);
 });
+
+test("the admin routes index and apply settings with the operator token only", async () => {
+  const calls = [];
+  const fetcher = async (url, init) => { calls.push({ url }); return new Response("{}", { status: 200 }); };
+  const bucket = new MemoryBucket();
+  await bucket.put("packs/trip/fixture-city/2/items.json", JSON.stringify(pack(2)));
+  const admin = "a".repeat(40);
+  const { env } = makeEnv({ ALGOLIA_APP_ID: "TESTAPP123", ALGOLIA_WRITE_KEY: "write-secret", PUBLIC_BUCKET: bucket, FETCH: fetcher, CLASSIFIER_ADMIN_TOKEN: admin });
+  assert.equal((await send(env, "/search/admin/settings", "POST")).status, 401);
+  assert.equal((await send(env, "/search/admin/settings", "POST", undefined, "b".repeat(40))).status, 401);
+  const owner = randomKey();
+  await send(env, "/register", "POST", {}, owner);
+  assert.equal((await send(env, "/search/admin/index", "POST", { city: "fixture-city", version: 2 }, owner)).status, 401, "앱 주인 키로는 운영자 길을 못 연다");
+  assert.equal((await send(env, "/search/admin/settings", "GET", undefined, admin)).status, 405);
+  assert.equal((await send(env, "/search/admin/settings", "POST", undefined, admin)).status, 200);
+  const indexed = await send(env, "/search/admin/index", "POST", { city: "fixture-city", version: 2 }, admin);
+  assert.equal(indexed.status, 200);
+  assert.equal((await indexed.json()).indexed, 2);
+  assert.equal((await send(env, "/search/admin/index", "POST", { city: "fixture-city", version: 9 }, admin)).status, 404);
+  assert.equal((await send(env, "/search/admin/nope", "POST", undefined, admin)).status, 404);
+  const closed = makeEnv({ FETCH: fetcher }).env;
+  assert.equal((await send(closed, "/search/admin/settings", "POST", undefined, admin)).status, 503, "운영자 토큰이 없으면 닫힌다");
+});

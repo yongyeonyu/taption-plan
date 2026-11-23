@@ -674,6 +674,7 @@ async function route(request, env, url, exec) {
       if (url.pathname === "/classifier-samples/admin") return classifier.adminRoute(request, env, url);
       if (url.pathname === "/merchants/admin") return merchants.adminRoute(request, env, url);
       if (url.pathname.startsWith("/ai/admin/")) return aiCore.adminRoute(request, env, url, now);
+      if (url.pathname.startsWith("/search/admin/")) return algolia.adminRoute(request, env, url, env.FETCH ?? fetch);
       const room = share.ROOM_PATH.exec(url.pathname);
       if (room) return share.roomRoute(request, env, room, now);
       const keyed = MCP_KEY_PATH.exec(url.pathname);

@@ -22,6 +22,8 @@ node tools/admin-console/server.mjs --dry-run   # 연습: 명령을 기록만 �
 
 - **AI 현황 · 학습**(AIG1122A01 Step 5): 서버 AI 7일 처리량(내장 AI/외부 에이전트·실패), 학습 기록·오답 노트 수, 가맹점 규칙(후보/승인/폐기)을 봅니다. **운영 레버**로 무료 웰컴·무료 하루·한 달·Pro 한 달 횟수, 외부 에이전트를 기다린 뒤 내장 AI로 넘기는 시간(즉시·3·10·30분), 외부 에이전트 먼저, 내장 AI 적극도(바로 반영할 확신도 0.95~0.65)를 바꿉니다(모든 사용자에게 바로 적용, 확인 창). 규칙은 「승인」해야 앱 1단으로 나갑니다. 「야간 학습 지금 돌리기」는 `ai-learning-nightly.mjs`와 같은 일을 하고, 「시험 실행」은 후보를 보여 주기만 합니다. 학습 기록을 풀려면 API 키 탭에 서버와 같은 `AI_LEARNING_KEY`가 있어야 하며, 풀린 내용은 디스크에 쓰지 않습니다(진행 위치만 `ai-learning.state.json`, git 제외). 매일 돌리려면 이 맥의 launchd·cron에 `node tools/admin-console/ai-learning-nightly.mjs`를 걸면 됩니다.
 
+- **도시 팩 검색 색인**(SRCH1121A01, 2026-11-23): `node tools/admin-console/search-index.mjs tokyo:1 osaka:1`. 서버 `/search/admin/settings`(색인 설정·동의어)를 먼저 적용하고 도시마다 `/search/admin/index`를 부릅니다. 앱 주인 키 대신 API 키 탭의 `CLASSIFIER_ADMIN_TOKEN`을 씁니다. 팩은 `scripts/trip-pack/build_trip_pack.py seed/trip/<도시>`로 만들어 R2 `packs/trip/<도시>/<판>/`에 먼저 올려야 합니다.
+
 ## 바깥으로 열리지 않게
 - `127.0.0.1`에만 묶고, `Host` 머리글이 `127.0.0.1:<포트>`·`localhost:<포트>`가 아니면 421(DNS 리바인딩 차단).
 - 로그인 대신 실행마다 새로 만드는 토큰. 페이지는 `?t=` 토큰이 맞아야 열리고, API는 `X-Admin-Token` 머리글이 맞아야 답합니다. POST는 JSON만 받아 다른 사이트의 폼 전송을 막고, CORS에는 답하지 않습니다.

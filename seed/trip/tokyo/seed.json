@@ -1,0 +1,327 @@
+{
+ "format": "bokki-trip-seed",
+ "schema": 1,
+ "city": "tokyo",
+ "version": 1,
+ "nameKo": "도쿄",
+ "country": "JP",
+ "categories": [
+  "sight",
+  "park",
+  "market",
+  "shopping",
+  "station"
+ ],
+ "items": [
+  {
+   "id": "sight-sensoji",
+   "category": "sight",
+   "name": "Senso-ji",
+   "nameKo": "센소지",
+   "area": "아사쿠사",
+   "lat": 35.7148,
+   "lng": 139.7967,
+   "tags": [
+    "절",
+    "사찰",
+    "아사쿠사"
+   ],
+   "note": "도쿄에서 가장 오래된 절. 가미나리몬과 나카미세 거리가 이어진다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-skytree",
+   "category": "sight",
+   "name": "Tokyo Skytree",
+   "nameKo": "도쿄 스카이트리",
+   "area": "오시아게",
+   "lat": 35.7101,
+   "lng": 139.8107,
+   "tags": [
+    "전망대",
+    "야경"
+   ],
+   "note": "634m 전파탑. 전망대는 예약하면 덜 기다린다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-tokyo-tower",
+   "category": "sight",
+   "name": "Tokyo Tower",
+   "nameKo": "도쿄 타워",
+   "area": "시바",
+   "lat": 35.6586,
+   "lng": 139.7454,
+   "tags": [
+    "전망대",
+    "야경"
+   ],
+   "note": "시바 공원 옆 전파탑. 해 질 무렵 조명이 켜진다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-meiji-jingu",
+   "category": "sight",
+   "name": "Meiji Jingu",
+   "nameKo": "메이지 신궁",
+   "area": "하라주쿠",
+   "lat": 35.6764,
+   "lng": 139.6993,
+   "tags": [
+    "신사",
+    "숲"
+   ],
+   "note": "하라주쿠역 바로 옆의 큰 신사와 숲길.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-shibuya-crossing",
+   "category": "sight",
+   "name": "Shibuya Scramble Crossing",
+   "nameKo": "시부야 스크램블 교차로",
+   "area": "시부야",
+   "lat": 35.6595,
+   "lng": 139.7005,
+   "tags": [
+    "교차로",
+    "시부야"
+   ],
+   "note": "한 번에 사방으로 건너는 큰 교차로. 하치코 동상 앞.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-imperial-east-garden",
+   "category": "park",
+   "name": "Imperial Palace East Gardens",
+   "nameKo": "고쿄 히가시교엔",
+   "area": "지요다",
+   "lat": 35.6852,
+   "lng": 139.7528,
+   "tags": [
+    "정원",
+    "공원"
+   ],
+   "note": "옛 에도성 터의 정원. 월·금요일은 쉬는 날이 많다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "park-ueno",
+   "category": "park",
+   "name": "Ueno Park",
+   "nameKo": "우에노 공원",
+   "area": "우에노",
+   "lat": 35.7156,
+   "lng": 139.7745,
+   "tags": [
+    "공원",
+    "박물관",
+    "벚꽃"
+   ],
+   "note": "박물관·동물원이 모인 공원. 봄 벚꽃 명소.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "park-shinjuku-gyoen",
+   "category": "park",
+   "name": "Shinjuku Gyoen",
+   "nameKo": "신주쿠 교엔",
+   "area": "신주쿠",
+   "lat": 35.6852,
+   "lng": 139.71,
+   "tags": [
+    "정원",
+    "공원",
+    "벚꽃"
+   ],
+   "note": "유료 국민정원. 월요일 휴원이 많고 술 반입 금지.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "park-yoyogi",
+   "category": "park",
+   "name": "Yoyogi Park",
+   "nameKo": "요요기 공원",
+   "area": "하라주쿠",
+   "lat": 35.6717,
+   "lng": 139.6949,
+   "tags": [
+    "공원"
+   ],
+   "note": "메이지 신궁 옆 넓은 공원. 주말 행사가 자주 열린다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "market-tsukiji-outer",
+   "category": "market",
+   "name": "Tsukiji Outer Market",
+   "nameKo": "쓰키지 장외시장",
+   "area": "쓰키지",
+   "lat": 35.6655,
+   "lng": 139.7707,
+   "tags": [
+    "시장",
+    "초밥",
+    "스시",
+    "해산물"
+   ],
+   "note": "해산물 노점과 초밥집이 모인 시장. 오전에 가야 문을 연 곳이 많다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "market-ameyoko",
+   "category": "market",
+   "name": "Ameya-Yokocho",
+   "nameKo": "아메요코",
+   "area": "우에노",
+   "lat": 35.7101,
+   "lng": 139.7745,
+   "tags": [
+    "시장",
+    "거리"
+   ],
+   "note": "우에노~오카치마치 고가 아래 상점가.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "shop-nakamise",
+   "category": "shopping",
+   "name": "Nakamise-dori",
+   "nameKo": "나카미세 거리",
+   "area": "아사쿠사",
+   "lat": 35.7118,
+   "lng": 139.7963,
+   "tags": [
+    "기념품",
+    "거리"
+   ],
+   "note": "센소지 앞 기념품·간식 거리.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "shop-takeshita",
+   "category": "shopping",
+   "name": "Takeshita Street",
+   "nameKo": "다케시타 거리",
+   "area": "하라주쿠",
+   "lat": 35.6716,
+   "lng": 139.7031,
+   "tags": [
+    "거리",
+    "패션"
+   ],
+   "note": "하라주쿠역 앞 좁은 패션·간식 거리.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "shop-akihabara",
+   "category": "shopping",
+   "name": "Akihabara Electric Town",
+   "nameKo": "아키하바라 전자상가",
+   "area": "아키하바라",
+   "lat": 35.6984,
+   "lng": 139.7731,
+   "tags": [
+    "전자제품",
+    "애니메이션"
+   ],
+   "note": "전자제품·애니메이션 상점이 모인 거리.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "shop-ginza",
+   "category": "shopping",
+   "name": "Ginza Chuo-dori",
+   "nameKo": "긴자 주오도리",
+   "area": "긴자",
+   "lat": 35.6717,
+   "lng": 139.765,
+   "tags": [
+    "백화점",
+    "거리"
+   ],
+   "note": "백화점이 늘어선 큰길. 주말 낮에는 보행자 천국.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "station-tokyo",
+   "category": "station",
+   "name": "Tokyo Station",
+   "nameKo": "도쿄역",
+   "area": "마루노우치",
+   "lat": 35.6812,
+   "lng": 139.7671,
+   "tags": [
+    "역",
+    "신칸센"
+   ],
+   "note": "신칸센이 서는 중심역. 붉은 벽돌 역사가 볼거리.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "station-shinjuku",
+   "category": "station",
+   "name": "Shinjuku Station",
+   "nameKo": "신주쿠역",
+   "area": "신주쿠",
+   "lat": 35.6896,
+   "lng": 139.7006,
+   "tags": [
+    "역"
+   ],
+   "note": "이용객이 가장 많은 역. 출구를 미리 정해 두면 편하다.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  },
+  {
+   "id": "sight-odaiba",
+   "category": "sight",
+   "name": "Odaiba Seaside Park",
+   "nameKo": "오다이바 해변공원",
+   "area": "오다이바",
+   "lat": 35.6298,
+   "lng": 139.7754,
+   "tags": [
+    "바다",
+    "야경",
+    "공원"
+   ],
+   "note": "레인보우 브리지가 보이는 바닷가 공원.",
+   "source": "seed",
+   "checkedAt": "2026-11-23",
+   "checkedBy": "클로드"
+  }
+ ]
+}

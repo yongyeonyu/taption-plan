@@ -4,6 +4,7 @@
 //   검색 키가 없으면 쓰기 키로 대신하지 않고 503을 준다.
 // - 색인에는 팩 항목의 검색용 필드만 보낸다(address·phone·note·좌표 외 개인 값 없음). 사용자 현재 좌표는 받지도 보내지도 않는다(geo-search 금지).
 import { json } from "./http.js";
+import { sameText } from "./crypto.js";
 
 export const INDEX_NAME = "trip_packs_v1";
 const BATCH_SIZE = 500;
@@ -209,4 +210,17 @@ export async function settingsRoute(env, fetcher) {
   if (!config) return json({ error: "algolia_not_configured" }, 503);
   const result = await applySettings(config, fetcher);
   return result.ok ? json(result, 200) : json({ error: result.error, status: result.status }, 502);
+}
+
+/** 운영자 토큰 길(CLASSIFIER_ADMIN_TOKEN, 운영 콘솔이 부른다): 앱 주인 키 없이 색인·설정을 돌린다.
+ *  POST /search/admin/settings, POST /search/admin/index {city, version}. 하는 일은 위 두 길과 같다. */
+export async function adminRoute(request, env, url, fetcher) {
+  const token = env.CLASSIFIER_ADMIN_TOKEN;
+  if (typeof token !== "string" || token.length < 32) return json({ error: "unavailable" }, 503);
+  const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!sameText(given, token)) return json({ error: "unauthorized" }, 401);
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+  if (url.pathname === "/search/admin/settings") return settingsRoute(env, fetcher);
+  if (url.pathname === "/search/admin/index") return indexRoute(request, env, fetcher);
+  return json({ error: "not_found" }, 404);
 }
