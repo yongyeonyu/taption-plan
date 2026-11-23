@@ -422,6 +422,8 @@ struct MapHomeAIMiniChat: View {
                     .symbolEffect(.pulse, isActive: dictation.isListening)
             }
             .accessibilityLabel(dictation.isListening ? language.text("말하기 멈추기", "Stop speaking") : language.text("말하기", "Speak"))
+            // AIC1123A01(대표 2026-11-23): AI 고르기는 마이크 오른쪽 작은 알약, 보내기는 키보드 엔터.
+            aiPicker
             TextField(dictation.isListening ? language.text("듣고 있어요…", "Listening…") : language.text("무엇을 할까요?", "What should I do?"),
                       text: $input, axis: .vertical)
                 .lineLimit(1...3)
@@ -429,23 +431,35 @@ struct MapHomeAIMiniChat: View {
                 .focused($inputFocused)
                 .submitLabel(.send)
                 .onSubmit { send() }
+                // 여러 줄 입력칸은 엔터가 줄바꿈으로 들어와 onSubmit이 불리지 않는다. 끝에 엔터 하나가 들어오면 보내기로 읽는다.
+                .onChange(of: input) { old, new in
+                    if let text = Self.returnPressed(old: old, new: new) {
+                        input = text
+                        send()
+                    }
+                }
                 .onChange(of: inputFocused) { _, focused in if focused, dictation.isListening { dictation.stop() } }
             Button { saveMemo(input) } label: { Image(systemName: "square.and.pencil").font(.title3) }
                 .disabled(trimmed(input).isEmpty)
                 .accessibilityLabel(language.text("메모로 바로 저장", "Save as memo now"))
-            // 보내기와 AI 고르기 사이를 띄워 서로 잘못 눌리지 않게 한다.
-            VStack(spacing: 8) {
+            // 키보드가 없을 때(말하기로 채운 뒤)만 보내기 단추를 둔다.
+            if !inputFocused, !trimmed(input).isEmpty {
                 Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
-                    .disabled(isSending || trimmed(input).isEmpty)
+                    .disabled(isSending)
                     .accessibilityLabel(language.text("보내기", "Send"))
-                aiPicker
             }
         }
     }
 
+    /// 엔터 한 번이 입력 끝에 들어왔으면 그 줄바꿈을 뺀 글. 붙여 넣기·중간 줄바꿈은 nil(그대로 둔다).
+    static func returnPressed(old: String, new: String) -> String? {
+        guard new.hasSuffix("\n"), new.count == old.count + 1, new.hasPrefix(old) else { return nil }
+        return old
+    }
+
     private var selectedConnection: Connection? { aiTarget.isEmpty ? nil : connections.first { $0.id == aiTarget } }
 
-    /// 오른쪽 아래 AI 고르기: 기본 AI(서버) 또는 연결해 둔 AI. 연결이 없으면 「AI 연결하기」.
+    /// 마이크 오른쪽 AI 고르기(작은 알약): 기본 AI(서버) 또는 연결해 둔 AI. 연결이 없으면 「AI 연결하기」.
     private var aiPicker: some View {
         Menu {
             Button { aiTarget = "" } label: {
@@ -466,16 +480,18 @@ struct MapHomeAIMiniChat: View {
             }
         } label: {
             // 글자만이 아니라 캡슐 전체가 눌리도록: 배경·테두리·여백을 주고 모양을 터치 영역으로 쓴다.
-            HStack(spacing: 2) {
-                Text(selectedConnection?.name ?? language.text("기본 AI", "Built-in"))
-                    .lineLimit(1)
-                    .frame(maxWidth: 56)
-                Image(systemName: "chevron.up.chevron.down")
-                    .imageScale(.small)
+            // 작게: 기본 AI는 반짝이 아이콘만, 연결한 AI는 이름 앞 몇 글자.
+            Group {
+                if let name = selectedConnection?.name {
+                    Text(name).lineLimit(1).frame(maxWidth: 40)
+                } else {
+                    Image(systemName: "sparkles")
+                }
             }
             .font(.taptionStyle(.caption2))
             .foregroundStyle(Color.tpSecondary)
-            .padding(.horizontal, 8)
+            .frame(minWidth: 18, minHeight: 18)
+            .padding(.horizontal, 6)
             .padding(.vertical, 5)
             .background(Capsule().fill(Color.tpSurface))
             .overlay(Capsule().stroke(Color.tpBorder, lineWidth: 0.5))

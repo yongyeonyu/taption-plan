@@ -174,4 +174,13 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         XCTAssertEqual(Set(resolved.remaining.keys), ["wait", "work", "gone"], "기다리는 일과 목록에 아직 없는 일은 남긴다")
     }
 
+
+    func testReturnAtTheEndSendsButPastedOrMiddleNewlinesStay() {
+        // AIC1123A01: 여러 줄 입력칸에서 엔터는 보내기.
+        XCTAssertEqual(MapHomeAIMiniChat.returnPressed(old: "어제 지출", new: "어제 지출\n"), "어제 지출")
+        XCTAssertNil(MapHomeAIMiniChat.returnPressed(old: "어제", new: "어제 지출\n"), "붙여 넣기는 보내지 않는다")
+        XCTAssertNil(MapHomeAIMiniChat.returnPressed(old: "어제지출", new: "어제\n지출"), "중간 줄바꿈")
+        XCTAssertNil(MapHomeAIMiniChat.returnPressed(old: "어제 지출", new: "어제 지출!"))
+        XCTAssertEqual(MapHomeAIMiniChat.returnPressed(old: "", new: "\n"), "", "빈 글은 send가 걸러 낸다")
+    }
 }
