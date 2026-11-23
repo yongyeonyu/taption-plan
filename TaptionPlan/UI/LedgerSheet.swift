@@ -387,7 +387,7 @@ struct LedgerEntryForm: View {
                 } footer: {
                     Text(language.text("낸 사람을 적으면 「정산하기」에서 나눌 돈을 계산해요.", "Add who paid to split costs in Settle up."))
                 }
-                if !isNew, entry.transfer == nil, entry.kind == .expense {
+                if !isNew, entry.transfer == nil, entry.kind == .expense, LedgerIconRequest.isAvailable {
                     Section {
                         Button {
                             isRequestingIcon = true

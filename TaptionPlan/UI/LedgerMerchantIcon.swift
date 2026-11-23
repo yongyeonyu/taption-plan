@@ -27,7 +27,7 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         }
     }
 
-    /// 종류마다 겹치지 않는 색(앱 분류 팔레트와 같은 결의 채도).
+    /// 종류마다 겹치지 않는 색(앱 분류 팔레트와 같은 결의 채도). 세탁소·마트는 병원·비행기·배와 멀리 벌렸다(REV1124A04).
     var tintHex: String {
         switch self {
         case .hospital: "#DC2626"
@@ -43,8 +43,8 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .coffee: "#8B5A2B"
         case .bank: "#475D8A"
         case .repair: "#0F766E"
-        case .laundry: "#0284C7"
-        case .mart: "#E11D48"
+        case .laundry: "#14B8A6"
+        case .mart: "#C026D3"
         }
     }
 
@@ -71,13 +71,13 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         }
     }
 
-    // 키워드는 소문자·공백 없는 글에서 찾는다. 먼저 맞는 종류가 이긴다: 「카페리」가 커피숍이, 「현대오일뱅크」가 은행이 되지 않게 배·주유를 앞에 둔다.
-    private static let fuelWords = ["주유", "오일뱅크", "에스오일", "s-oil", "soil", "gs칼텍스", "칼텍스", "sk에너지", "알뜰주유", "충전소", "gasstation", "fuel"]
+    // 키워드는 소문자이고 공백·`-`·`.`·`&`가 없는 글에서 찾는다. 먼저 맞는 종류가 이긴다: 「카페리」가 커피숍이, 「현대오일뱅크」가 은행이 되지 않게 배·주유를 앞에 둔다.
+    private static let fuelWords = ["주유", "오일뱅크", "에스오일", "soil", "gs칼텍스", "칼텍스", "sk에너지", "알뜰주유", "충전소", "gasstation", "fuel"]
     private static let parkingWords = ["주차", "파킹", "parking"]
     private static let airplaneWords = ["항공", "airlines", "airline", "에어부산", "에어서울", "에어프레미아", "진에어", "티웨이", "이스타", "플라이강원"]
     private static let shipWords = ["여객선", "카페리", "크루즈", "선박", "배편", "ferry"]
     private static let subwayWords = ["지하철", "도시철도", "서울교통공사", "전철", "subway"]
-    private static let busWords = ["버스", "시내버스", "고속버스", "시외버스", "마을버스", "광역버스"]
+    private static let busWords = ["버스"]
     private static let carWords = ["택시", "카카오t", "쏘카", "그린카", "렌터카", "렌트카", "대리운전", "세차", "카센터", "정비", "자동차", "taxi"]
     private static let laundryWords = ["세탁", "크린토피아", "빨래방", "런드리", "크리닝", "클리닝", "laundry", "cleaners"]
     private static let repairWords = ["수리", "리페어", "수선", "repair", "fixit"]
@@ -87,33 +87,64 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
     private static let mealWords = ["식당", "음식", "한식", "중식", "일식", "양식", "분식", "치킨", "피자", "국밥", "삼겹", "고기", "갈비", "초밥", "스시", "돈까스", "돈가스", "맥도날드", "롯데리아", "버거킹", "맘스터치", "서브웨이",
                                    "김밥", "족발", "보쌈", "횟집", "순대", "설렁탕", "곱창", "라멘", "우동", "냉면", "칼국수", "짜장", "짬뽕", "만두", "샤브", "뷔페", "배달의민족", "요기요", "쿠팡이츠", "반점", "포차",
                                    "주점", "이자카야", "호프", "restaurant", "pizza", "burger", "sushi", "ramen"]
-    // 「마트」만 있어도 마트로 보되 「스마트」(스마트스토어 등)는 뺀다(대표 지시 2026-11-24).
-    private static let martWords = ["이마트", "롯데마트", "홈플러스", "코스트코", "트레이더스", "하나로마트", "농협하나로", "메가마트", "노브랜드", "킴스클럽", "gs더프레시", "롯데슈퍼", "슈퍼마켓", "식자재", "costco", "emart", "homeplus"]
+    // 「마트」「mart」만 있어도 마트로 본다. 「스마트」「smart」(스마트스토어 등)는 정규화에서 미리 뺀다(대표 지시 2026-11-24).
+    private static let martWords = ["마트", "홈플러스", "코스트코", "트레이더스", "농협하나로", "노브랜드", "킴스클럽", "gs더프레시", "gsthefresh", "롯데슈퍼", "슈퍼", "식자재",
+                                   "mart", "costco", "homeplus", "supermarket", "grocery", "traderjoes"]
     private static let bankWords = ["은행", "뱅크", "bank"]
 
-    /// 이름·장소·메모로 종류를 알아본다. 모르면 nil. 분류가 식사·카페로 정해져 있으면 그 분류를 따른다.
-    static func classify(title: String, place: String? = nil, note: String? = nil, category: LedgerCategory = .other, isTransfer: Bool = false) -> LedgerMerchantKind? {
-        // 띄어쓰기를 빼고 찾으므로 「네이버 스마트스토어」가 「네이버스…」로 버스가 되지 않게 「네이버」를 먼저 뺀다.
-        let text = [title, place, note].compactMap { $0 }.joined(separator: " ").lowercased()
-            .replacingOccurrences(of: "네이버", with: " ").replacingOccurrences(of: " ", with: "")
-        func has(_ words: [String]) -> Bool { words.contains { text.contains($0) } }
+    // 낱말이 다른 말 속에 우연히 들어 있는 경우. 이 말들을 먼저 지운 뒤 찾는다(REV1124A04).
+    private static let shipExclusions = ["카페리조트", "카페리뷰"]
+    private static let busExclusions = ["리버스", "유버스", "유니버스", "옴니버스", "메타버스", "컨버스", "캔버스", "콜럼버스", "콜롬버스", "버스킹"]
+    private static let laundryExclusions = ["세탁기", "세탁세제", "세탁조", "세탁망", "세탁비누", "세탁용품", "세탁볼"]
+    private static let martExclusions = ["martin", "martial", "martini"]
+
+    /// 한 필드를 찾기 좋게 고른다: 소문자, 「네이버」「스마트」「smart」 빼기, 공백·`-`·`.`·`&` 빼기. 필드마다 한 번만 한다.
+    /// 「네이버 스마트스토어」가 「네이버스…」로 버스가, 「E-Mart」가 못 알아보는 이름이 되지 않게 한다.
+    static func normalized(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        var text = raw.lowercased()
+        for token in ["네이버", "스마트", "smart"] where text.contains(token) {
+            text = text.replacingOccurrences(of: token, with: " ")
+        }
+        text.removeAll { $0 == " " || $0 == "-" || $0 == "." || $0 == "&" || $0.isNewline }
+        return text.isEmpty ? nil : text
+    }
+
+    /// 이미 고른 필드들에서 종류를 찾는다. 낱말은 한 필드 안에서만 찾는다(필드를 이어 붙이면 「카페」+「리스」가 「카페리」가 된다).
+    private static func kind(in fields: [String], isTransfer: Bool) -> LedgerMerchantKind? {
+        func has(_ words: [String], excluding exclusions: [String] = []) -> Bool {
+            fields.contains { field in
+                var text = field
+                for exclusion in exclusions where text.contains(exclusion) { text = text.replacingOccurrences(of: exclusion, with: " ") }
+                return words.contains { text.contains($0) }
+            }
+        }
         if !isTransfer, has(fuelWords) { return .fuel }
         if has(parkingWords) { return .parking }
         if has(airplaneWords) { return .airplane }
-        if has(shipWords) { return .ship }
+        if has(shipWords, excluding: shipExclusions) { return .ship }
         if has(subwayWords) { return .subway }
-        if has(busWords) { return .bus }
+        if has(busWords, excluding: busExclusions) { return .bus }
         // 「아이폰수리」「자동차 수리」처럼 「수리」가 들면 차보다 먼저 수리점으로 본다(대표 지시 2026-11-23).
-        // 세탁소는 수선도 하므로 「수리」보다 먼저 본다(대표 지시 2026-11-24).
-        if has(laundryWords) { return .laundry }
+        // 세탁소는 수선도 하므로 「수리」보다 먼저 본다(대표 지시 2026-11-24). 「세탁기」「세탁세제」는 세탁소가 아니다. 「세탁소」가 함께 있으면 세탁소다.
+        if has(["세탁소"]) || has(laundryWords, excluding: laundryExclusions) { return .laundry }
         if has(repairWords) { return .repair }
         if has(carWords) { return .car }
         if has(pharmacyWords) { return .pharmacy }
         if has(hospitalWords) { return .hospital }
         if has(coffeeWords) { return .coffee }
         if has(mealWords) { return .meal }
-        if has(martWords) || (text.replacingOccurrences(of: "스마트", with: "").contains("마트")) { return .mart }
+        if has(martWords, excluding: martExclusions) { return .mart }
         if has(bankWords) { return .bank }
+        return nil
+    }
+
+    /// 이름·장소·메모로 종류를 알아본다. 모르면 nil. 이름·장소로 못 정할 때만 메모를 본다(메모는 상황을 적는 곳이라 틀리기 쉽다).
+    /// 그래도 모르면 분류가 식사·카페로 정해져 있을 때 그 분류를 따른다.
+    static func classify(title: String, place: String? = nil, note: String? = nil, category: LedgerCategory = .other, isTransfer: Bool = false) -> LedgerMerchantKind? {
+        let main = [normalized(title), normalized(place)].compactMap { $0 }
+        if let kind = kind(in: main, isTransfer: isTransfer) { return kind }
+        if let memo = normalized(note), let kind = kind(in: [memo], isTransfer: isTransfer) { return kind }
         switch category {
         case .cafe: return .coffee
         case .food: return .meal

@@ -149,8 +149,8 @@ struct LedgerMoreMenuItem: Equatable {
     let systemImage: String?
 
     @MainActor
-    static func all(language: MapHomeLanguage) -> [LedgerMoreMenuItem] {
-        [
+    static func all(language: MapHomeLanguage, canRequestIcon: Bool = LedgerIconRequest.isAvailable) -> [LedgerMoreMenuItem] {
+        let items: [LedgerMoreMenuItem] = [
             .init(action: .budget, title: language.text("이 달 예산", "Monthly budget"), systemImage: nil),
             .init(action: .settle, title: language.text("정산하기", "Settle up"), systemImage: nil),
             .init(action: .shortcuts, title: language.text("결제 문자 자동으로 넣기", "Add payment texts automatically"), systemImage: "message.badge"),
@@ -160,6 +160,8 @@ struct LedgerMoreMenuItem: Equatable {
             // 아이콘이 없거나 틀린 가게를 개발자에게 알린다(ICN1124A02).
             .init(action: .iconRequest, title: language.text("아이콘 요청·수정", "Request or fix an icon"), systemImage: "paintbrush"),
         ]
+        // 보낼 곳(PostHog 키)이 없는 빌드에서는 항목을 숨긴다(REV1124A03).
+        return canRequestIcon ? items : items.filter { $0.action != .iconRequest }
     }
 }
 

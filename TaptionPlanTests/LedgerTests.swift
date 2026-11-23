@@ -860,7 +860,9 @@ final class LedgerTests: XCTestCase {
 @MainActor
 final class LedgerMoreMenuTests: XCTestCase {
     func testItemsKeepOrderTitlesAndSymbols() {
-        let items = LedgerMoreMenuItem.all(language: .korean)
+        // PostHog 키가 없는 빌드(CI)에서는 아이콘 요청이 숨는다. 순서 시험은 키가 있는 경우로 고정한다(REV1124A03).
+        let items = LedgerMoreMenuItem.all(language: .korean, canRequestIcon: true)
+        XCTAssertEqual(LedgerMoreMenuItem.all(language: .korean, canRequestIcon: false).map(\.action), [.budget, .settle, .shortcuts, .ownAccounts, .exportMonth, .exportAll])
         XCTAssertEqual(items.map(\.action), [.budget, .settle, .shortcuts, .ownAccounts, .exportMonth, .exportAll, .iconRequest])
         XCTAssertEqual(items.map(\.title), ["이 달 예산", "정산하기", "결제 문자 자동으로 넣기", "내 계좌 이름", "이 달 표로 내보내기", "전체 표로 내보내기", "아이콘 요청·수정"])
         XCTAssertEqual(items.map(\.systemImage), [nil, nil, "message.badge", "building.columns", "tablecells", "square.and.arrow.up", "paintbrush"])
@@ -876,7 +878,7 @@ final class LedgerMoreMenuTests: XCTestCase {
         let actions = coordinator.menuActions(from: nil).compactMap { $0 as? UIAction }
         XCTAssertEqual(coordinator.builtMenus, 1)
         XCTAssertEqual(actions.map(\.title), LedgerMoreMenuItem.all(language: .korean).map(\.title))
-        XCTAssertEqual(actions.map { $0.image != nil }, [false, false, true, true, true, true, true])
+        XCTAssertEqual(actions.map { $0.image != nil }, LedgerMoreMenuItem.all(language: .korean).map { $0.systemImage != nil })
         for action in [LedgerMoreMenuItem.Action.budget, .settle, .shortcuts, .ownAccounts, .exportAll] {
             coordinator.select(action, from: nil)
         }

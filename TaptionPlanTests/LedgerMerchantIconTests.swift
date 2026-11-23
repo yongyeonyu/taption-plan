@@ -61,6 +61,58 @@ final class LedgerMerchantIconTests: XCTestCase {
         XCTAssertNil(kind("모모 가게", category: .health), "건강 분류만으로는 병원·약국을 가르지 않는다")
     }
 
+    /// 브리지 리뷰(20261124-0205) P1-8 표: 메모·장소가 섞였을 때와 낱말이 우연히 들어 있는 이름.
+    func testFieldsAreMatchedSeparatelyAndNoteIsLastResort() {
+        func kind(_ title: String, place: String? = nil, note: String? = nil) -> LedgerMerchantKind? {
+            LedgerMerchantKind.classify(title: title, place: place, note: note)
+        }
+        XCTAssertEqual(kind("이마트 세탁세제"), .mart, "세탁세제는 세탁소가 아니다")
+        XCTAssertEqual(kind("아이폰 수리", note: "세탁소 옆"), .repair, "이름으로 정해지면 메모는 보지 않는다")
+        XCTAssertNil(kind("세탁기 설치비"), "세탁기는 세탁소가 아니다")
+        XCTAssertEqual(kind("세탁소 세탁기 수리"), .laundry, "세탁소가 함께 있으면 세탁소")
+        XCTAssertEqual(kind("카페", note: "리스 내일"), .coffee, "필드를 이어 붙여 「카페리」를 만들지 않는다")
+        XCTAssertEqual(kind("카페리조트"), .coffee)
+        XCTAssertNil(kind("리버스"))
+        XCTAssertNil(kind("유버스"))
+        XCTAssertEqual(kind("마블상회", note: "햇살약국에서 삼"), .pharmacy, "이름·장소로 못 정하면 메모를 본다")
+        XCTAssertEqual(kind("마블상회", place: "바른치과", note: "스타벅스 옆"), .hospital, "장소가 메모보다 먼저")
+    }
+
+    /// 같은 리뷰 P1-9 표: 영문·하이픈 상호.
+    func testEnglishAndHyphenatedMartNames() {
+        for name in ["E-Mart", "GS THE FRESH", "Walmart", "Lotte Mart", "슈퍼", "동네 슈퍼", "Trader Joe's Grocery"] {
+            XCTAssertEqual(kind(name), .mart, name)
+        }
+        XCTAssertNil(kind("Smart Store"), "smart는 마트가 아니다")
+        XCTAssertNil(kind("Martin Tailor"))
+        XCTAssertEqual(kind("S-OIL 셀프"), .fuel, "하이픈을 빼도 주유소는 그대로")
+        XCTAssertEqual(kind("Coin Laundry"), .laundry)
+        XCTAssertEqual(kind("ABC Dry Cleaners"), .laundry)
+    }
+
+    func testNormalizedRemovesNoiseOnce() {
+        XCTAssertEqual(LedgerMerchantKind.normalized("  E-Mart & Co. "), "emartco")
+        XCTAssertEqual(LedgerMerchantKind.normalized("네이버 스마트스토어"), "스토어")
+        XCTAssertNil(LedgerMerchantKind.normalized("  "))
+        XCTAssertNil(LedgerMerchantKind.normalized(nil))
+    }
+
+    /// 작은 배지에서 헷갈리지 않게 색 사이가 벌어져 있다(P2-9). 세탁소·마트는 다른 모든 색과 더 멀다.
+    func testLaundryAndMartColorsAreFarFromTheOthers() {
+        func rgb(_ hex: String) -> [Double] {
+            let value = Int(hex.dropFirst(), radix: 16) ?? 0
+            return [Double((value >> 16) & 0xFF), Double((value >> 8) & 0xFF), Double(value & 0xFF)]
+        }
+        func distance(_ a: LedgerMerchantKind, _ b: LedgerMerchantKind) -> Double {
+            zip(rgb(a.tintHex), rgb(b.tintHex)).map { ($0 - $1) * ($0 - $1) }.reduce(0, +).squareRoot()
+        }
+        for kind in [LedgerMerchantKind.laundry, .mart] {
+            for other in LedgerMerchantKind.allCases where other != kind {
+                XCTAssertGreaterThan(distance(kind, other), 70, "\(kind) ↔ \(other)")
+            }
+        }
+    }
+
     func testTransfersDoNotBecomeFuel() {
         XCTAssertNil(kind("주유 적립금 이체", transfer: true))
     }
@@ -160,7 +212,36 @@ final class LedgerIconRequestTests: XCTestCase {
         XCTAssertNil(LedgerIconRequest.properties(merchant: "홍*동 1234-5678", current: "none", wanted: .other, note: "x"))
     }
 
+    /// 리뷰 P1-3: 지금 아이콘을 그대로 보내는 요청(same)은 화면에서 막는다. 아무것도 고르지 않았으면 보낼 수 없다.
+    func testCanSendNeedsAChoiceDifferentFromCurrent() throws {
+        let same = try XCTUnwrap(LedgerIconRequest.properties(merchant: "행복세탁", current: "laundry", wanted: .kind(.laundry), note: ""))
+        XCTAssertEqual(same["request_type"] as? String, "same")
+        XCTAssertFalse(LedgerIconRequest.canSend(merchant: "행복세탁", current: "laundry", wanted: .kind(.laundry), note: ""))
+        XCTAssertFalse(LedgerIconRequest.canSend(merchant: "행복세탁", current: "laundry", wanted: nil, note: "메모"))
+        XCTAssertTrue(LedgerIconRequest.canSend(merchant: "행복세탁", current: "laundry", wanted: .kind(.repair), note: ""))
+        XCTAssertFalse(LedgerIconRequest.canSend(merchant: "  ", current: "none", wanted: .kind(.repair), note: ""))
+        XCTAssertFalse(LedgerIconRequest.canSend(merchant: "꽃담", current: "none", wanted: .other, note: " "), "새 아이콘은 메모가 있어야 한다")
+        XCTAssertTrue(LedgerIconRequest.canSend(merchant: "꽃담", current: "none", wanted: .other, note: "꽃"))
+    }
+
+    /// 리뷰 P1-4: 이름을 고쳐 적어도 그 기록의 장소 문맥으로 지금 아이콘을 본다(fix가 new로 바뀌지 않는다).
+    func testCurrentIconKeepsEntryContextWhenNameIsEdited() throws {
+        var entry = LedgerEntry(occurredAt: Date(timeIntervalSince1970: 1_800_000_000), amount: 30_000, title: "마블")
+        entry.place = "바른치과"
+        XCTAssertEqual(LedgerIconRequest.currentIcon(merchant: "마블", entry: entry), "hospital")
+        XCTAssertEqual(LedgerIconRequest.currentIcon(merchant: "마블상회", entry: entry), "hospital")
+        let props = try XCTUnwrap(LedgerIconRequest.properties(
+            merchant: "마블상회", current: LedgerIconRequest.currentIcon(merchant: "마블상회", entry: entry), wanted: .kind(.repair), note: ""))
+        XCTAssertEqual(props["request_type"] as? String, "fix")
+        XCTAssertEqual(LedgerIconRequest.currentIcon(merchant: "마블상회", entry: nil), "none")
+    }
+
     func testNoteHidesLongNumbersAndIsCut() {
+        XCTAssertEqual(LedgerIconRequest.cleanNote("전화 010-1234-5678 로"), "전화 ###-####-#### 로", "하이픈으로 이은 번호는 통째로 가린다")
+        XCTAssertEqual(LedgerIconRequest.cleanNote("０１０１２３４５６７８"), "###########", "전각 숫자도 가린다")
+        XCTAssertEqual(LedgerIconRequest.cleanNote("카드 1234 5678"), "카드 #### ####")
+        XCTAssertEqual(LedgerIconRequest.cleanNote("2층 3번 창구"), "2층 3번 창구")
+        XCTAssertNil(LedgerMerchantCollector.clean("가게 ０１０１２３４"), "이름 거르기도 전각 숫자를 센다")
         XCTAssertEqual(LedgerIconRequest.cleanNote("전화 01012345678 로 연락"), "전화 ########### 로 연락")
         XCTAssertEqual(LedgerIconRequest.cleanNote("3층 가게"), "3층 가게")
         XCTAssertEqual(LedgerIconRequest.cleanNote(String(repeating: "가", count: 300)).count, LedgerIconRequest.noteLimit)
@@ -178,12 +259,21 @@ final class LedgerIconRequestTests: XCTestCase {
         let event = (object?["batch"] as? [[String: Any]])?.first
         XCTAssertEqual(event?["event"] as? String, LedgerIconRequest.event)
         XCTAssertEqual((event?["properties"] as? [String: Any])?["wanted_icon"] as? String, "laundry")
+        // 리뷰 P1-6: 진단 업로드의 익명 ID와 다른, 요청마다 새 값.
+        let distinct = try? XCTUnwrap(event?["distinct_id"] as? String ?? (event?["properties"] as? [String: Any])?["distinct_id"] as? String)
+        XCTAssertEqual(distinct?.hasPrefix("icon-"), true)
+        XCTAssertNotEqual(distinct, PostHogUploadModel.anonymousID())
+        _ = await LedgerIconRequest.send(merchant: "크린토피아", current: "none", wanted: .kind(.laundry), note: "",
+                                         config: PostHogConfig(host: "example.invalid", apiKey: "test"), uploader: uploader)
+        let second = ((try? JSONSerialization.jsonObject(with: captured.all[1])) as? [String: Any]).flatMap { ($0["batch"] as? [[String: Any]])?.first }
+        XCTAssertNotEqual(second?["distinct_id"] as? String ?? (second?["properties"] as? [String: Any])?["distinct_id"] as? String, distinct)
         let none = await LedgerIconRequest.send(merchant: "크린토피아", current: "none", wanted: .other, note: "x", config: nil, uploader: uploader)
         XCTAssertEqual(none, .notConfigured)
     }
 
     func testMoreMenuHasIconRequest() {
-        XCTAssertTrue(LedgerMoreMenuItem.all(language: .korean).contains { $0.action == .iconRequest })
+        XCTAssertTrue(LedgerMoreMenuItem.all(language: .korean, canRequestIcon: true).contains { $0.action == .iconRequest })
+        XCTAssertFalse(LedgerMoreMenuItem.all(language: .korean, canRequestIcon: false).contains { $0.action == .iconRequest }, "보낼 곳이 없으면 숨긴다")
     }
 }
 

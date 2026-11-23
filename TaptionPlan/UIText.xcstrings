@@ -364981,6 +364981,83 @@
         }
       }
     },
+    "이 빌드에서는 요청을 보낼 수 없어요.|Requests can't be sent from this build." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このビルドではリクエストを送信できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本无法发送请求。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本無法傳送請求。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus diesem Build können keine Anfragen gesendet werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’envoyer des demandes depuis cette version."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è possibile inviare richieste da questa build."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden enviar solicitudes desde esta compilación."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível enviar solicitações nesta versão."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể gửi yêu cầu từ bản dựng này."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan tidak dapat dikirim dari build ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถส่งคำขอจากบิลด์นี้ได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बिल्ड से अनुरोध नहीं भेजे जा सकते।"
+          }
+        }
+      }
+    },
     "이 사람을 내보낼까요? 그 기기의 사본은 남아요.|Remove this person? The copy on their device stays." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -365905,79 +365982,79 @@
         }
       }
     },
-    "이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols." : {
+    "이 이름은 보낼 수 없어요. 2~40자로, 긴 숫자와 기호(* @ : /)를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Use 2–40 characters with just the shop name, without long numbers or symbols (* @ : /)." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この名前は送れません。数字や記号を除いて店名だけ入力してください。"
+            "value" : "この名前は送信できません。2〜40文字で、長い数字や記号（* @ : /）を除き、店名だけを入力してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法发送这个名称。请只写店名，不要数字或符号。"
+            "value" : "无法发送此名称。请只填写店名，2–40 个字符，不要包含长数字或符号（* @ : /）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法傳送這個名稱。請只寫店名，不要數字或符號。"
+            "value" : "無法傳送此名稱。請只填寫店名，2–40 個字元，不要包含長數字或符號（* @ : /）。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Name kann nicht gesendet werden. Bitte nur den Geschäftsnamen ohne Zahlen oder Zeichen eingeben."
+            "value" : "Dieser Name kann nicht gesendet werden. Gib nur den Namen des Geschäfts mit 2–40 Zeichen ein, ohne lange Zahlen oder Symbole (* @ : /)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce nom ne peut pas être envoyé. Indiquez seulement le nom du commerce, sans chiffres ni symboles."
+            "value" : "Ce nom ne peut pas être envoyé. Saisissez uniquement le nom du commerce, de 2 à 40 caractères, sans longs nombres ni symboles (* @ : /)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo nome non può essere inviato. Scrivi solo il nome del negozio, senza numeri o simboli."
+            "value" : "Questo nome non può essere inviato. Scrivi solo il nome del negozio, da 2 a 40 caratteri, senza numeri lunghi o simboli (* @ : /)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este nombre no se puede enviar. Escribe solo el nombre de la tienda, sin números ni símbolos."
+            "value" : "Este nombre no se puede enviar. Escribe solo el nombre de la tienda, de 2 a 40 caracteres, sin números largos ni símbolos (* @ : /)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este nome não pode ser enviado. Escreva só o nome da loja, sem números ou símbolos."
+            "value" : "Este nome não pode ser enviado. Escreva apenas o nome da loja, com 2 a 40 caracteres, sem números longos nem símbolos (* @ : /)."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể gửi tên này. Chỉ ghi tên cửa hàng, không có số hay ký hiệu."
+            "value" : "Không thể gửi tên này. Chỉ nhập tên cửa hàng, 2–40 ký tự, không có dãy số dài hay ký hiệu (* @ : /)."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nama ini tidak bisa dikirim. Tulis nama tokonya saja tanpa angka atau simbol."
+            "value" : "Nama ini tidak dapat dikirim. Tulis hanya nama toko, 2–40 karakter, tanpa angka panjang atau simbol (* @ : /)."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ส่งชื่อนี้ไม่ได้ เขียนเฉพาะชื่อร้านโดยไม่มีตัวเลขหรือสัญลักษณ์"
+            "value" : "ไม่สามารถส่งชื่อนี้ได้ กรุณาใส่เฉพาะชื่อร้าน 2–40 ตัวอักษร โดยไม่มีตัวเลขยาวหรือสัญลักษณ์ (* @ : /)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यह नाम नहीं भेजा जा सकता। अंक या चिह्न हटाकर सिर्फ़ दुकान का नाम लिखें।"
+            "value" : "यह नाम नहीं भेजा जा सकता। केवल दुकान का नाम लिखें, 2–40 अक्षरों में, बिना लंबे अंकों या चिह्नों (* @ : /) के।"
           }
         }
       }
@@ -393621,6 +393698,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "मौजूदा पासवर्ड से अलग पासवर्ड रखें।"
+          }
+        }
+      }
+    },
+    "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今とは違うアイコンを選んでください。「新しいアイコン」は、何を描くかをメモに書いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择与当前不同的图标。选择“新图标”时，请在备注中写明要画什么。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇與目前不同的圖示。選擇「新圖示」時，請在備註中寫明要畫什麼。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein anderes Symbol als das aktuelle. Bei „Neues Symbol“ beschreibe in der Notiz, was gezeichnet werden soll."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une icône différente de l’actuelle. Pour « Nouvelle icône », décrivez dans la note ce qu’il faut dessiner."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un’icona diversa da quella attuale. Per «Nuova icona», descrivi nella nota cosa disegnare."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un icono distinto del actual. Para «Icono nuevo», describe en la nota qué dibujar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um ícone diferente do atual. Para “Novo ícone”, descreva na nota o que desenhar."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy chọn biểu tượng khác với biểu tượng hiện tại. Với “Biểu tượng mới”, hãy mô tả trong ghi chú cần vẽ gì."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih ikon yang berbeda dari ikon saat ini. Untuk “Ikon baru”, jelaskan di catatan apa yang harus digambar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกไอคอนที่ต่างจากไอคอนปัจจุบัน สำหรับ “ไอคอนใหม่” โปรดอธิบายในบันทึกว่าต้องการให้วาดอะไร"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौजूदा आइकन से अलग आइकन चुनें। “नया आइकन” के लिए नोट में लिखें कि क्या बनाना है।"
           }
         }
       }

@@ -6554,6 +6554,9 @@
 "주차|Parking": "停車",
 "지금 아이콘|Current icon": "目前圖示",
 "커피|Coffee": "咖啡",
-"통행료|Toll": "通行費"
+"통행료|Toll": "通行費",
+"이 빌드에서는 요청을 보낼 수 없어요.|Requests can't be sent from this build.": "此版本無法傳送請求。",
+"이 이름은 보낼 수 없어요. 2~40자로, 긴 숫자와 기호(* @ : /)를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Use 2–40 characters with just the shop name, without long numbers or symbols (* @ : /).": "無法傳送此名稱。請只填寫店名，2–40 個字元，不要包含長數字或符號（* @ : /）。",
+"지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "請選擇與目前不同的圖示。選擇「新圖示」時，請在備註中寫明要畫什麼。"
 }
 }

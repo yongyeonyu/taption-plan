@@ -76,10 +76,9 @@ extension MapHomeView {
         let trailing = isSidebarVisible ? timeRailWidth + 12 : 12
         if isDayPlaybackRunning, recordingShows(\.photos), let minute = dayPlaybackCurrentMinute, !playbackPhotos.isEmpty {
             MapHomePlaybackPhotoStrip(minute: minute, photos: playbackPhotos).playbackPlacement(trailing: trailing)
-        } else if isMenuOpen {
-            // 메뉴가 열려 있으면 사진 반달(링·펼친 사진)을 숨긴다. 고른 사진은 그대로 두어 메뉴를 닫으면 다시 나온다(PHO1124A01, 대표 지시).
-            EmptyView()
         } else if let photoBrowserSelection, !isDayPlaybackRunning, !browsablePhotos.isEmpty {
+            // 메뉴·달력·요약·장소 상세 같은 창이 뜨면 가리기만 한다. 뷰를 없애면 넘겨 보던 사진 번호가 사라진다(PHO1124A01 → REV1124A02).
+            let isCovered = isPhotoRingCovered
             MapHomePhotoArcBrowser(
                 moments: browsablePhotos,
                 startID: photoBrowserSelection.startID,
@@ -88,6 +87,9 @@ extension MapHomeView {
             ) { self.photoBrowserSelection = nil }
             .id(photoBrowserSelection.startID)
             .transition(.opacity)
+            .opacity(isCovered ? 0 : 1)
+            .allowsHitTesting(!isCovered)
+            .accessibilityHidden(isCovered)
         } else if showsPhotoRingTab, isPhotoRingFolded {
             // 접히면 하단 메뉴 위 반달만 남는다(`bottomBar`가 그린다).
             EmptyView()

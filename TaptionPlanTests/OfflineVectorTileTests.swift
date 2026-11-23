@@ -315,19 +315,20 @@ private final class FakeFetcher: OfflineVectorFetching {
 final class PhotoLibraryQueueTests: XCTestCase {
     /// 사진 조회는 한 번에 하나씩만 돈다. 사진 서비스가 느려도 막히는 스레드는 하나뿐이다.
     func testRunsOneAtATime() async {
-        let state = Mutex((running: 0, peak: 0))
+        // `Mutex`는 복사할 수 없어 `sending` 클로저가 직접 잡으면 CI의 Swift가 거절한다. Sendable 상자에 담아 넘긴다(REV1124A01).
+        let counter = PeakCounter()
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<8 {
                 group.addTask {
                     await PhotoLibraryQueue.run {
-                        state.withLock { $0.running += 1; $0.peak = max($0.peak, $0.running) }
+                        counter.state.withLock { $0.running += 1; $0.peak = max($0.peak, $0.running) }
                         Thread.sleep(forTimeInterval: 0.02)
-                        state.withLock { $0.running -= 1 }
+                        counter.state.withLock { $0.running -= 1 }
                     }
                 }
             }
         }
-        XCTAssertEqual(state.withLock { $0.peak }, 1)
+        XCTAssertEqual(counter.state.withLock { $0.peak }, 1)
     }
 
     /// 조회가 오래 막혀 있어도 다른 비동기 작업(벡터 지도 타일 읽기 등)은 계속 돈다.
@@ -352,4 +353,8 @@ final class PhotoLibraryQueueTests: XCTestCase {
         OfflineVectorMap.detachBackgroundFileSourcePause()
         OfflineVectorMap.detachBackgroundFileSourcePause()
     }
+}
+
+private final class PeakCounter: Sendable {
+    let state = Mutex((running: 0, peak: 0))
 }

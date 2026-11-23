@@ -35250,7 +35250,7 @@
    "ko": "가게 이름",
    "en": "Merchant name",
    "files": [
-    "LedgerIconRequest.swift:99"
+    "LedgerIconRequest.swift:117"
    ],
    "args": [],
    "targets": [
@@ -35262,7 +35262,7 @@
    "ko": "가게 이름과 고른 아이콘, 메모만 개발자에게 보내요. 금액·시각·위치·계정은 보내지 않아요.",
    "en": "Only the merchant name, the chosen icon and your note are sent to the developer. Amounts, times, locations and accounts are never sent.",
    "files": [
-    "LedgerIconRequest.swift:137"
+    "LedgerIconRequest.swift:166"
    ],
    "args": [],
    "targets": [
@@ -35486,7 +35486,7 @@
    "ko": "가계부에서 아이콘을 정하지 못한 가게 이름만 개발자에게 보내 아이콘을 늘리는 데 써요. 금액·시각·위치·계정은 보내지 않고, 끄면 보내지 않아요.",
    "en": "Only the names of merchants whose icon couldn't be chosen are sent to the developer to add more icons. Amounts, times, locations and accounts are never sent, and nothing is sent when off.",
    "files": [
-    "LedgerMerchantCollector.swift:184"
+    "LedgerMerchantCollector.swift:190"
    ],
    "args": [],
    "targets": [
@@ -35548,7 +35548,7 @@
    "ko": "가맹점 이름 보내기",
    "en": "Share merchant names",
    "files": [
-    "LedgerMerchantCollector.swift:172"
+    "LedgerMerchantCollector.swift:178"
    ],
    "args": [],
    "targets": [
@@ -42515,9 +42515,9 @@
    "ko": "닫기",
    "en": "Close",
    "files": [
-    "LedgerIconRequest.swift:151",
     "AIConnectNudge.swift:40",
-    "AnnouncementBanner.swift:31"
+    "AnnouncementBanner.swift:31",
+    "AnnouncementBanner.swift:115"
    ],
    "args": [],
    "targets": [
@@ -44842,7 +44842,7 @@
    "ko": "메모 (예: 꽃집이라 꽃 그림)",
    "en": "Note (e.g. florist, so a flower)",
    "files": [
-    "LedgerIconRequest.swift:133"
+    "LedgerIconRequest.swift:157"
    ],
    "args": [],
    "targets": [
@@ -47433,8 +47433,8 @@
    "ko": "보내기",
    "en": "Send",
    "files": [
-    "LedgerIconRequest.swift:153",
     "AssistantConverseView.swift:162",
+    "LedgerIconRequest.swift:188",
     "MapHomeAIMiniChat.swift:488"
    ],
    "args": [],
@@ -47459,6 +47459,7 @@
    "ko": "보내는 중…",
    "en": "Sending…",
    "files": [
+    "LedgerIconRequest.swift:226",
     "MapHomeClassificationUploadSheet.swift:73"
    ],
    "args": [],
@@ -47471,7 +47472,7 @@
    "ko": "보내지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't send. Try again shortly.",
    "files": [
-    "LedgerIconRequest.swift:191"
+    "LedgerIconRequest.swift:243"
    ],
    "args": [],
    "targets": [
@@ -47534,7 +47535,7 @@
    "ko": "보낸 이름 지우기",
    "en": "Delete sent names",
    "files": [
-    "LedgerMerchantCollector.swift:196"
+    "LedgerMerchantCollector.swift:202"
    ],
    "args": [],
    "targets": [
@@ -47570,7 +47571,7 @@
    "ko": "보낼 이름 {0}개",
    "en": "{0} names to send",
    "files": [
-    "LedgerMerchantCollector.swift:192"
+    "LedgerMerchantCollector.swift:198"
    ],
    "args": [
     "pending"
@@ -47597,7 +47598,7 @@
    "ko": "보냈어요. 고맙습니다!",
    "en": "Sent. Thank you!",
    "files": [
-    "LedgerIconRequest.swift:185"
+    "LedgerIconRequest.swift:232"
    ],
    "args": [],
    "targets": [
@@ -49481,7 +49482,7 @@
    "ko": "새 아이콘",
    "en": "New icon",
    "files": [
-    "LedgerIconRequest.swift:125"
+    "LedgerIconRequest.swift:143"
    ],
    "args": [],
    "targets": [
@@ -50052,7 +50053,7 @@
    "ko": "서버에서 지웠어요",
    "en": "Deleted from the server",
    "files": [
-    "LedgerMerchantCollector.swift:200"
+    "LedgerMerchantCollector.swift:206"
    ],
    "args": [],
    "targets": [
@@ -52547,8 +52548,8 @@
    "ko": "아이콘 요청·수정",
    "en": "Request or fix an icon",
    "files": [
-    "LedgerIconRequest.swift:148",
     "LedgerExport.swift:161",
+    "LedgerIconRequest.swift:183",
     "LedgerSheet.swift:395"
    ],
    "args": [],
@@ -54199,8 +54200,8 @@
    "ko": "없음",
    "en": "None",
    "files": [
-    "LedgerIconRequest.swift:111",
     "AssistantMoreActions.swift:88",
+    "LedgerIconRequest.swift:131",
     "LedgerTripView.swift:23"
    ],
    "args": [],
@@ -57836,7 +57837,7 @@
    "ko": "원하는 아이콘",
    "en": "Icon you want",
    "files": [
-    "LedgerIconRequest.swift:130"
+    "LedgerIconRequest.swift:149"
    ],
    "args": [],
    "targets": [
@@ -59538,6 +59539,18 @@
    ]
   },
   {
+   "key": "이 빌드에서는 요청을 보낼 수 없어요.|Requests can't be sent from this build.",
+   "ko": "이 빌드에서는 요청을 보낼 수 없어요.",
+   "en": "Requests can't be sent from this build.",
+   "files": [
+    "LedgerIconRequest.swift:241"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "이 사람을 내보낼까요? 그 기기의 사본은 남아요.|Remove this person? The copy on their device stays.",
    "ko": "이 사람을 내보낼까요? 그 기기의 사본은 남아요.",
    "en": "Remove this person? The copy on their device stays.",
@@ -59685,11 +59698,11 @@
    ]
   },
   {
-   "key": "이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Write just the shop name without numbers or symbols.",
-   "ko": "이 이름은 보낼 수 없어요. 숫자·기호를 빼고 가게 이름만 적어 주세요.",
-   "en": "This name can't be sent. Write just the shop name without numbers or symbols.",
+   "key": "이 이름은 보낼 수 없어요. 2~40자로, 긴 숫자와 기호(* @ : /)를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Use 2–40 characters with just the shop name, without long numbers or symbols (* @ : /).",
+   "ko": "이 이름은 보낼 수 없어요. 2~40자로, 긴 숫자와 기호(* @ : /)를 빼고 가게 이름만 적어 주세요.",
+   "en": "This name can't be sent. Use 2–40 characters with just the shop name, without long numbers or symbols (* @ : /).",
    "files": [
-    "LedgerIconRequest.swift:189"
+    "LedgerIconRequest.swift:236"
    ],
    "args": [],
    "targets": [
@@ -64088,7 +64101,7 @@
    "ko": "지금 아이콘",
    "en": "Current icon",
    "files": [
-    "LedgerIconRequest.swift:102"
+    "LedgerIconRequest.swift:122"
    ],
    "args": [],
    "targets": [
@@ -64222,6 +64235,18 @@
    "en": "Choose a password different from the current one.",
    "files": [
     "TripShareHost.swift:76"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.",
+   "ko": "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.",
+   "en": "Pick an icon different from the current one. For “New icon”, describe what to draw in the note.",
+   "files": [
+    "LedgerIconRequest.swift:151"
    ],
    "args": [],
    "targets": [
@@ -65027,7 +65052,7 @@
    "ko": "지우지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't delete. Try again shortly.",
    "files": [
-    "LedgerMerchantCollector.swift:200"
+    "LedgerMerchantCollector.swift:206"
    ],
    "args": [],
    "targets": [
@@ -67918,7 +67943,7 @@
    "ko": "통행료",
    "en": "Toll",
    "files": [
-    "LedgerIconRequest.swift:108"
+    "LedgerIconRequest.swift:128"
    ],
    "args": [],
    "targets": [

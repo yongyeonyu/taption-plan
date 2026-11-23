@@ -46,13 +46,19 @@ enum LedgerMerchantCollector {
     // MARK: 이름 거르기
 
     /// 서버가 받는 이름이면 다듬은 이름, 아니면 nil(`server/trip-relay/src/merchants.js`의 `cleanName`과 같은 규칙).
+    /// ASCII 숫자와 전각 숫자(０~９). 한자 숫자(一二三)는 상호에 흔해 세지 않는다.
+    static func isDigit(_ character: Character) -> Bool {
+        (character.isASCII && character.isNumber) || ("０"..."９").contains(character)
+    }
+
     static func clean(_ raw: String) -> String? {
         let name = raw.precomposedStringWithCanonicalMapping.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard (2...40).contains(name.count) else { return nil }
         let compact = name.filter { !" ,.-".contains($0) }
         var run = 0
         for character in compact {
-            run = character.isASCII && character.isNumber ? run + 1 : 0
+            // 전각 숫자(０１０…)도 숫자로 센다(REV1124A03).
+            run = LedgerMerchantCollector.isDigit(character) ? run + 1 : 0
             if run >= 4 { return nil }
         }
         if name.contains(where: { "*@:/\\<>".contains($0) }) || name.localizedCaseInsensitiveContains("http") || name.localizedCaseInsensitiveContains("www.") { return nil }
