@@ -10,7 +10,10 @@ enum GoogleCalendarConfig {
     static let clientID = "550391792619-kqj6favjige5ub747d8jcvf6kttc8p73.apps.googleusercontent.com"
     static let redirectScheme = "com.googleusercontent.apps.550391792619-kqj6favjige5ub747d8jcvf6kttc8p73"
     static let redirectURI = redirectScheme + ":/oauth2redirect"
-    static let scope = "https://www.googleapis.com/auth/calendar.readonly"
+    /// 읽기(캘린더 목록·일정)와 일정 쓰기(CAL1123A01: 미니 채팅 「구글 캘린더에 넣어 줘」). 쓰기는 일정만이고 캘린더 자체는 못 바꾼다.
+    static let readScope = "https://www.googleapis.com/auth/calendar.readonly"
+    static let writeScope = "https://www.googleapis.com/auth/calendar.events"
+    static let scope = readScope + " " + writeScope
 }
 
 enum GoogleCalendarError: LocalizedError {
@@ -19,6 +22,10 @@ enum GoogleCalendarError: LocalizedError {
     case requestFailed
     /// 리프레시 토큰이 거부됐거나 앱 권한이 취소됐다. 다시 연결해야 한다.
     case authExpired
+    /// 읽기만 허락한 예전 연결(또는 동의 화면에서 쓰기를 뺌). 다시 연결해 쓰기를 허락해야 한다.
+    case writeScopeMissing
+    /// 일정을 넣지 못했다(네트워크·구글 거절).
+    case writeFailed
 
     var errorDescription: String? {
         switch self {
@@ -26,6 +33,8 @@ enum GoogleCalendarError: LocalizedError {
         case .notConnected: "구글 계정이 연결되어 있지 않아요."
         case .requestFailed: "구글 캘린더를 불러오지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요."
         case .authExpired: "구글 연결이 만료됐어요. 설정에서 다시 연결해 주세요."
+        case .writeScopeMissing: "구글 캘린더에 일정을 넣을 권한이 없어요. 설정에서 구글 캘린더를 다시 연결해 쓰기를 허락해 주세요."
+        case .writeFailed: "구글 캘린더에 일정을 넣지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요."
         }
     }
 }
@@ -38,6 +47,8 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
 
     private static let keychainService = "com.taption.plan.googleCalendar"
     private static let keychainAccount = "refreshToken"
+    /// 구글이 마지막으로 알려 준 허락 범위(공백 구분). 비밀이 아니라 UserDefaults에 둔다.
+    private static let grantedScopesKey = "googleCalendarGrantedScopes"
 
     private(set) var isConnected: Bool
     @ObservationIgnored private var cachedCalendars: (entries: [CalendarEntry], at: Date)?
@@ -67,6 +78,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             URLQueryItem(name: "code_challenge", value: challenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "access_type", value: "offline"),
+            URLQueryItem(name: "include_granted_scopes", value: "true"),
             URLQueryItem(name: "prompt", value: "consent"),
         ]
         let callback = try await authenticate(url: components.url!)
@@ -85,7 +97,23 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         guard Self.saveRefreshToken(refresh) else { throw GoogleCalendarError.requestFailed }
         accessToken = token.accessToken
         accessTokenExpiry = Self.expiry(afterSeconds: token.expiresIn)
+        Self.rememberScopes(token.scope)
         isConnected = true
+    }
+
+    /// 일정 쓰기를 허락받았는지. 구글이 범위를 알려 주지 않은 예전 연결은 nil(넣어 보고 403이면 다시 연결을 안내한다).
+    var canWriteEvents: Bool? {
+        guard isConnected, let scopes = UserDefaults.standard.string(forKey: Self.grantedScopesKey) else { return nil }
+        return Self.allowsWrite(scopes)
+    }
+
+    nonisolated static func allowsWrite(_ scopes: String) -> Bool {
+        scopes.split(separator: " ").contains { $0 == GoogleCalendarConfig.writeScope || $0 == "https://www.googleapis.com/auth/calendar" }
+    }
+
+    private static func rememberScopes(_ scopes: String?) {
+        guard let scopes, !scopes.isEmpty else { return }
+        UserDefaults.standard.set(scopes, forKey: grantedScopesKey)
     }
 
     func disconnect() {
@@ -94,6 +122,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             Task { await Self.revoke(refresh) }
         }
         Self.deleteRefreshToken()
+        UserDefaults.standard.removeObject(forKey: Self.grantedScopesKey)
         accessToken = nil
         isConnected = false
     }
@@ -140,6 +169,64 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
             return lhs.span.start < rhs.span.start
         }
+    }
+
+    /// 일정 하나를 넣는다(`POST /calendar/v3/calendars/{id}/events`). 돌려준 일정은 화면 목록과 같은 꼴(`google-<id>`)이다.
+    /// 읽기만 허락한 연결이면 `writeScopeMissing`을 던진다. 일정 내용은 진단 기록에 남기지 않는다.
+    @discardableResult
+    func createEvent(
+        title: String, start: Date, end: Date, notes: String? = nil,
+        calendarID: String = "primary", timeZone: TimeZone = .autoupdatingCurrent, calendar: Calendar = .current
+    ) async throws -> CalendarRecord {
+        if canWriteEvents == false { throw GoogleCalendarError.writeScopeMissing }
+        let token = try await validAccessToken()
+        var components = URLComponents(string: "https://www.googleapis.com")!
+        components.percentEncodedPath = Self.eventsPath(calendarID: calendarID)
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Self.eventBody(title: title, start: start, end: end, notes: notes, timeZone: timeZone)
+        let data: Data, response: URLResponse
+        do { (data, response) = try await send(request) } catch { throw GoogleCalendarError.writeFailed }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let reason = (try? JSONDecoder().decode(ErrorResponse.self, from: data))?.error.errors?.first?.reason
+        guard status == 200 || status == 201 else {
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "google_calendar_request_failed", level: .error,
+                fields: ["request": "insert_event", "status": String(status), "reason": reason ?? "unknown"]
+            )
+            if status == 401 { forgetConnection(); throw GoogleCalendarError.authExpired }
+            if Self.isScopeRefusal(status: status, reason: reason) {
+                UserDefaults.standard.set(GoogleCalendarConfig.readScope, forKey: Self.grantedScopesKey)
+                throw GoogleCalendarError.writeScopeMissing
+            }
+            throw GoogleCalendarError.writeFailed
+        }
+        guard let event = try? JSONDecoder().decode(Event.self, from: data),
+              var record = event.record(parser: Event.Parser(calendar: calendar)) else { throw GoogleCalendarError.writeFailed }
+        record.calendarTitle = "구글 캘린더"
+        TaptionPlanDiagnosticsLogger.shared.record("google_calendar_event_created", metrics: ["events": 1])
+        return record
+    }
+
+    /// 쓰기 범위가 없어 거절된 것인지(구글은 403 `insufficientPermissions`로 답한다).
+    nonisolated static func isScopeRefusal(status: Int, reason: String?) -> Bool {
+        status == 403 && ["insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT"].contains(reason ?? "")
+    }
+
+    /// 넣을 일정의 본문. 시각은 오프셋이 든 RFC 3339, 시간대 이름을 함께 보내 구글 화면에서도 같은 시각으로 보인다.
+    nonisolated static func eventBody(title: String, start: Date, end: Date, notes: String?, timeZone: TimeZone) -> Data {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        formatter.timeZone = timeZone
+        var body: [String: Any] = [
+            "summary": title,
+            "start": ["dateTime": formatter.string(from: start), "timeZone": timeZone.identifier],
+            "end": ["dateTime": formatter.string(from: max(end, start)), "timeZone": timeZone.identifier],
+        ]
+        if let notes, !notes.isEmpty { body["description"] = notes }
+        return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
     }
 
     private func eventList(calendarID: String, start: Date, end: Date, token: String) async throws -> EventList {
@@ -228,6 +315,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             ], isRefresh: true)
             accessToken = token.accessToken
             accessTokenExpiry = Self.expiry(afterSeconds: token.expiresIn)
+            Self.rememberScopes(token.scope)
             return token.accessToken
         } catch GoogleCalendarError.authExpired {
             forgetConnection()
@@ -239,6 +327,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
     private func forgetConnection() {
         cachedCalendars = nil
         Self.deleteRefreshToken()
+        UserDefaults.standard.removeObject(forKey: Self.grantedScopesKey)
         accessToken = nil
         accessTokenExpiry = .distantPast
         isConnected = false
@@ -263,8 +352,11 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         var accessToken: String
         var expiresIn: Int
         var refreshToken: String?
+        /// 허락된 범위(공백 구분).
+        var scope: String?
 
         enum CodingKeys: String, CodingKey {
+            case scope
             case accessToken = "access_token"
             case expiresIn = "expires_in"
             case refreshToken = "refresh_token"

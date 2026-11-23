@@ -978,7 +978,7 @@
    "ko": "AI 비서 요청을 반영했어요",
    "en": "Applied AI assistant requests",
    "files": [
-    "AssistantCommands.swift:289"
+    "AssistantCommands.swift:297"
    ],
    "args": [],
    "targets": [
@@ -12550,6 +12550,30 @@
    ]
   },
   {
+   "key": "|Added to Apple Calendar.",
+   "ko": "애플 캘린더에 넣었어요.",
+   "en": "Added to Apple Calendar.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:34"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "|Added to Google Calendar.",
+   "ko": "구글 캘린더에 넣었어요.",
+   "en": "Added to Google Calendar.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:32"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "|Addis Ababa",
    "ko": "아디스아바바",
    "en": "Addis Ababa",
@@ -17353,6 +17377,30 @@
    ]
   },
   {
+   "key": "|Couldn't add to Apple Calendar, so it was added to the app only.",
+   "ko": "애플 캘린더에 넣지 못해 앱 일정에만 넣었어요.",
+   "en": "Couldn't add to Apple Calendar, so it was added to the app only.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:57"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.",
+   "ko": "구글 캘린더에 넣지 못해 앱 일정에만 넣었어요. 잠시 뒤 다시 해 주세요.",
+   "en": "Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:45"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "|Couldn't save the change, so it was undone.",
    "ko": "변경 내용을 저장하지 못해 편집 전으로 되돌렸습니다.",
    "en": "Couldn't save the change, so it was undone.",
@@ -19966,6 +20014,18 @@
    "en": "Gongsanseong",
    "files": [
     "MapHomeKoreaPlaceBookData.swift:180"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.",
+   "ko": "구글 캘린더가 연결되어 있지 않아 앱 일정에만 넣었어요. 오늘 일정에서 구글 캘린더를 연결해 주세요.",
+   "en": "Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:37"
    ],
    "args": [],
    "targets": [
@@ -25824,6 +25884,42 @@
    ]
   },
   {
+   "key": "|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.",
+   "ko": "캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.",
+   "en": "No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:49"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.",
+   "ko": "연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.",
+   "en": "No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:61"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.",
+   "ko": "구글 캘린더에 쓸 권한이 없어 앱 일정에만 넣었어요. 구글 캘린더 연결을 해제한 뒤 다시 연결해 쓰기를 허락해 주세요.",
+   "en": "No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:41"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "|No recent upload",
    "ko": "최근 전송 없음",
    "en": "No recent upload",
@@ -25841,6 +25937,18 @@
    "en": "No records today",
    "files": [
     "AppModel.swift:319"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "|No writable calendar on this device, so it was added to the app only.",
+   "ko": "쓸 수 있는 기기 캘린더가 없어 앱 일정에만 넣었어요.",
+   "en": "No writable calendar on this device, so it was added to the app only.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:53"
    ],
    "args": [],
    "targets": [
@@ -34975,7 +35083,7 @@
    "en": "{0} ledger entr(ies)",
    "files": [
     "AssistantOperationReading.swift:48",
-    "AssistantCommands.swift:286"
+    "AssistantCommands.swift:294"
    ],
    "args": [
     "count"
@@ -35061,7 +35169,7 @@
    "ko": "가계부",
    "en": "Ledger",
    "files": [
-    "AssistantConverseView.swift:280",
+    "AssistantConverseView.swift:282",
     "AssistantDataCommands.swift:486",
     "AssistantDigest.swift:80"
    ],
@@ -35210,7 +35318,7 @@
    "ko": "가림",
    "en": "Hidden",
    "files": [
-    "AssistantCommandEdits.swift:243"
+    "AssistantCommandEdits.swift:251"
    ],
    "args": [],
    "targets": [
@@ -38008,6 +38116,18 @@
    ]
   },
   {
+   "key": "구글 캘린더가 연결되어 있지 않아 앱 일정에만 넣었어요. 오늘 일정에서 구글 캘린더를 연결해 주세요.|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.",
+   "ko": "구글 캘린더가 연결되어 있지 않아 앱 일정에만 넣었어요. 오늘 일정에서 구글 캘린더를 연결해 주세요.",
+   "en": "Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:36"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "구글 캘린더를 불러오지 못했어요. 설정에서 연결을 확인해 주세요.|Could not load Google Calendar. Check the connection in Settings.",
    "ko": "구글 캘린더를 불러오지 못했어요. 설정에서 연결을 확인해 주세요.",
    "en": "Could not load Google Calendar. Check the connection in Settings.",
@@ -38025,6 +38145,54 @@
    "en": "Google Calendar connected.",
    "files": [
     "MapHomeTodayCalendar.swift:361"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구글 캘린더에 넣었어요.|Added to Google Calendar.",
+   "ko": "구글 캘린더에 넣었어요.",
+   "en": "Added to Google Calendar.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:32"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구글 캘린더에 넣지 못해 앱 일정에만 넣었어요. 잠시 뒤 다시 해 주세요.|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.",
+   "ko": "구글 캘린더에 넣지 못해 앱 일정에만 넣었어요. 잠시 뒤 다시 해 주세요.",
+   "en": "Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:44"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구글 캘린더에 쓸 권한이 없어 앱 일정에만 넣었어요. 구글 캘린더 연결을 해제한 뒤 다시 연결해 쓰기를 허락해 주세요.|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.",
+   "ko": "구글 캘린더에 쓸 권한이 없어 앱 일정에만 넣었어요. 구글 캘린더 연결을 해제한 뒤 다시 연결해 쓰기를 허락해 주세요.",
+   "en": "No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:40"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구글 캘린더에도|also Google Calendar",
+   "ko": "구글 캘린더에도",
+   "en": "also Google Calendar",
+   "files": [
+    "AssistantConverseView.swift:296"
    ],
    "args": [],
    "targets": [
@@ -39053,7 +39221,7 @@
    "en": "{0} record edit(s)",
    "files": [
     "AssistantOperationReading.swift:46",
-    "AssistantCommands.swift:283"
+    "AssistantCommands.swift:291"
    ],
    "args": [
     "count"
@@ -43788,7 +43956,7 @@
    "ko": "말풍선 {0}개",
    "en": "{0} bubble(s)",
    "files": [
-    "AssistantCommands.swift:285"
+    "AssistantCommands.swift:293"
    ],
    "args": [
     "bubbles"
@@ -44352,7 +44520,7 @@
    "en": "{0} memo(s)",
    "files": [
     "AssistantOperationReading.swift:44",
-    "AssistantCommands.swift:281"
+    "AssistantCommands.swift:289"
    ],
    "args": [
     "count"
@@ -44941,7 +45109,7 @@
    "ko": "목표",
    "en": "Goal",
    "files": [
-    "AssistantConverseView.swift:282"
+    "AssistantConverseView.swift:284"
    ],
    "args": [],
    "targets": [
@@ -44965,7 +45133,7 @@
    "ko": "못 한 것 {0}개",
    "en": "{0} not done",
    "files": [
-    "AssistantCommands.swift:288"
+    "AssistantCommands.swift:296"
    ],
    "args": [
     "rejected"
@@ -49571,7 +49739,7 @@
    "en": "{0} setting(s)",
    "files": [
     "AssistantOperationReading.swift:47",
-    "AssistantCommands.swift:284"
+    "AssistantCommands.swift:292"
    ],
    "args": [
     "count"
@@ -51742,6 +51910,18 @@
    ]
   },
   {
+   "key": "쓸 수 있는 기기 캘린더가 없어 앱 일정에만 넣었어요.|No writable calendar on this device, so it was added to the app only.",
+   "ko": "쓸 수 있는 기기 캘린더가 없어 앱 일정에만 넣었어요.",
+   "en": "No writable calendar on this device, so it was added to the app only.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:52"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "아니요|No",
    "ko": "아니요",
    "en": "No",
@@ -52473,6 +52653,42 @@
    "en": "Apple Calendar connected.",
    "files": [
     "MapHomeTodayCalendar.swift:371"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "애플 캘린더에 넣었어요.|Added to Apple Calendar.",
+   "ko": "애플 캘린더에 넣었어요.",
+   "en": "Added to Apple Calendar.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:34"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "애플 캘린더에 넣지 못해 앱 일정에만 넣었어요.|Couldn't add to Apple Calendar, so it was added to the app only.",
+   "ko": "애플 캘린더에 넣지 못해 앱 일정에만 넣었어요.",
+   "en": "Couldn't add to Apple Calendar, so it was added to the app only.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:56"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "애플 캘린더에도|also Apple Calendar",
+   "ko": "애플 캘린더에도",
+   "en": "also Apple Calendar",
+   "files": [
+    "AssistantConverseView.swift:297"
    ],
    "args": [],
    "targets": [
@@ -53976,7 +54192,7 @@
    "ko": "여행 일정",
    "en": "Trip stop",
    "files": [
-    "AssistantConverseView.swift:281"
+    "AssistantConverseView.swift:283"
    ],
    "args": [],
    "targets": [
@@ -54158,7 +54374,7 @@
    "ko": "여행",
    "en": "Trip",
    "files": [
-    "AssistantConverseView.swift:283",
+    "AssistantConverseView.swift:285",
     "LedgerSummary.swift:16"
    ],
    "args": [],
@@ -54813,6 +55029,18 @@
    "en": "No output connected",
    "files": [
     "MapHomeCarAudioSheet.swift:131"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.",
+   "ko": "연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.",
+   "en": "No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:60"
    ],
    "args": [],
    "targets": [
@@ -60084,7 +60312,7 @@
    "en": "{0} schedule(s)",
    "files": [
     "AssistantOperationReading.swift:45",
-    "AssistantCommands.swift:282"
+    "AssistantCommands.swift:290"
    ],
    "args": [
     "count"
@@ -60334,7 +60562,7 @@
    "en": "Schedule",
    "files": [
     "WidgetShared.swift:70",
-    "AssistantConverseView.swift:277",
+    "AssistantConverseView.swift:278",
     "AssistantDigest.swift:79"
    ],
    "args": [],
@@ -64647,7 +64875,7 @@
    "ko": "질문 {0}개",
    "en": "{0} question(s)",
    "files": [
-    "AssistantCommands.swift:287"
+    "AssistantCommands.swift:295"
    ],
    "args": [
     "questions"
@@ -66079,6 +66307,18 @@
    ]
   },
   {
+   "key": "캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.",
+   "ko": "캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.",
+   "en": "No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.",
+   "files": [
+    "AppModel+ExternalCalendarWrite.swift:48"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "캘린더 앱에 추가한 Apple·Google·Naver 일정을 봅니다.|See Apple, Google, and Naver events added to the Calendar app.",
    "ko": "캘린더 앱에 추가한 Apple·Google·Naver 일정을 봅니다.",
    "en": "See Apple, Google, and Naver events added to the Calendar app.",
@@ -66251,6 +66491,18 @@
    "args": [
     "error.localizedDescription"
    ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "캘린더에도|also your calendar",
+   "ko": "캘린더에도",
+   "en": "also your calendar",
+   "files": [
+    "AssistantConverseView.swift:298"
+   ],
+   "args": [],
    "targets": [
     "TaptionPlan"
    ]

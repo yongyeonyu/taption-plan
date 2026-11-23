@@ -6459,6 +6459,27 @@
 "외부 AI에게 맡기기|Hand to your AI": "An deine KI übergeben",
 "일정 지우기|Delete plan": "Termin löschen",
 "일정|Plan": "Termin",
-"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Auf der Karte nach „{0}“ suchen"
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Auf der Karte nach „{0}“ suchen",
+"|Added to Apple Calendar.": "Zum Apple Kalender hinzugefügt.",
+"|Added to Google Calendar.": "Zum Google Kalender hinzugefügt.",
+"|Couldn't add to Apple Calendar, so it was added to the app only.": "Konnte nicht zum Apple Kalender hinzugefügt werden, daher nur in der App gespeichert.",
+"|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "Konnte nicht zum Google Kalender hinzugefügt werden, daher nur in der App gespeichert. Versuche es gleich noch einmal.",
+"|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "Google Kalender ist nicht verbunden, daher nur im App-Zeitplan gespeichert. Verbinde Google Kalender unter „Heutige Termine“.",
+"|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Kein Kalenderzugriff, daher nur in der App gespeichert. Erlaube ihn unter Einstellungen › Datenschutz › Kalender.",
+"|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Kein Kalender verbunden, daher nur in der App gespeichert. Verbinde Google Kalender oder erlaube den Kalenderzugriff.",
+"|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Keine Schreibberechtigung für Google Kalender, daher nur in der App gespeichert. Trenne Google Kalender und verbinde ihn erneut, um das Schreiben zu erlauben.",
+"|No writable calendar on this device, so it was added to the app only.": "Kein beschreibbarer Kalender auf diesem Gerät, daher nur in der App gespeichert.",
+"구글 캘린더가 연결되어 있지 않아 앱 일정에만 넣었어요. 오늘 일정에서 구글 캘린더를 연결해 주세요.|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "Google Kalender ist nicht verbunden, daher nur im App-Zeitplan gespeichert. Verbinde Google Kalender unter „Heutige Termine“.",
+"구글 캘린더에 넣었어요.|Added to Google Calendar.": "Zum Google Kalender hinzugefügt.",
+"구글 캘린더에 넣지 못해 앱 일정에만 넣었어요. 잠시 뒤 다시 해 주세요.|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "Konnte nicht zum Google Kalender hinzugefügt werden, daher nur in der App gespeichert. Versuche es gleich noch einmal.",
+"구글 캘린더에 쓸 권한이 없어 앱 일정에만 넣었어요. 구글 캘린더 연결을 해제한 뒤 다시 연결해 쓰기를 허락해 주세요.|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Keine Schreibberechtigung für Google Kalender, daher nur in der App gespeichert. Trenne Google Kalender und verbinde ihn erneut, um das Schreiben zu erlauben.",
+"구글 캘린더에도|also Google Calendar": "auch Google Kalender",
+"쓸 수 있는 기기 캘린더가 없어 앱 일정에만 넣었어요.|No writable calendar on this device, so it was added to the app only.": "Kein beschreibbarer Kalender auf diesem Gerät, daher nur in der App gespeichert.",
+"애플 캘린더에 넣었어요.|Added to Apple Calendar.": "Zum Apple Kalender hinzugefügt.",
+"애플 캘린더에 넣지 못해 앱 일정에만 넣었어요.|Couldn't add to Apple Calendar, so it was added to the app only.": "Konnte nicht zum Apple Kalender hinzugefügt werden, daher nur in der App gespeichert.",
+"애플 캘린더에도|also Apple Calendar": "auch Apple Kalender",
+"연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Kein Kalender verbunden, daher nur in der App gespeichert. Verbinde Google Kalender oder erlaube den Kalenderzugriff.",
+"캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Kein Kalenderzugriff, daher nur in der App gespeichert. Erlaube ihn unter Einstellungen › Datenschutz › Kalender.",
+"캘린더에도|also your calendar": "auch dein Kalender"
 }
 }

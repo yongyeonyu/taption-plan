@@ -6459,6 +6459,27 @@
 "외부 AI에게 맡기기|Hand to your AI": "Passar para sua IA",
 "일정 지우기|Delete plan": "Excluir compromisso",
 "일정|Plan": "Compromisso",
-"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Procurar \"{0}\" no mapa"
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Procurar \"{0}\" no mapa",
+"|Added to Apple Calendar.": "Adicionado ao Calendário da Apple.",
+"|Added to Google Calendar.": "Adicionado ao Google Agenda.",
+"|Couldn't add to Apple Calendar, so it was added to the app only.": "Não foi possível adicionar ao Calendário da Apple, então foi adicionado só ao app.",
+"|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "Não foi possível adicionar ao Google Agenda, então foi adicionado só ao app. Tente de novo em instantes.",
+"|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "O Google Agenda não está conectado, então foi adicionado só à agenda do app. Conecte o Google Agenda pela agenda de hoje.",
+"|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Sem acesso ao Calendário, então foi adicionado só ao app. Permita em Ajustes › Privacidade › Calendários.",
+"|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Nenhum calendário conectado, então foi adicionado só ao app. Conecte o Google Agenda ou permita o acesso ao Calendário.",
+"|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Sem permissão para escrever no Google Agenda, então foi adicionado só ao app. Desconecte e reconecte o Google Agenda para permitir a escrita.",
+"|No writable calendar on this device, so it was added to the app only.": "Nenhum calendário editável neste dispositivo, então foi adicionado só ao app.",
+"구글 캘린더가 연결되어 있지 않아 앱 일정에만 넣었어요. 오늘 일정에서 구글 캘린더를 연결해 주세요.|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "O Google Agenda não está conectado, então foi adicionado só à agenda do app. Conecte o Google Agenda pela agenda de hoje.",
+"구글 캘린더에 넣었어요.|Added to Google Calendar.": "Adicionado ao Google Agenda.",
+"구글 캘린더에 넣지 못해 앱 일정에만 넣었어요. 잠시 뒤 다시 해 주세요.|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "Não foi possível adicionar ao Google Agenda, então foi adicionado só ao app. Tente de novo em instantes.",
+"구글 캘린더에 쓸 권한이 없어 앱 일정에만 넣었어요. 구글 캘린더 연결을 해제한 뒤 다시 연결해 쓰기를 허락해 주세요.|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Sem permissão para escrever no Google Agenda, então foi adicionado só ao app. Desconecte e reconecte o Google Agenda para permitir a escrita.",
+"구글 캘린더에도|also Google Calendar": "também Google Agenda",
+"쓸 수 있는 기기 캘린더가 없어 앱 일정에만 넣었어요.|No writable calendar on this device, so it was added to the app only.": "Nenhum calendário editável neste dispositivo, então foi adicionado só ao app.",
+"애플 캘린더에 넣었어요.|Added to Apple Calendar.": "Adicionado ao Calendário da Apple.",
+"애플 캘린더에 넣지 못해 앱 일정에만 넣었어요.|Couldn't add to Apple Calendar, so it was added to the app only.": "Não foi possível adicionar ao Calendário da Apple, então foi adicionado só ao app.",
+"애플 캘린더에도|also Apple Calendar": "também Calendário da Apple",
+"연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Nenhum calendário conectado, então foi adicionado só ao app. Conecte o Google Agenda ou permita o acesso ao Calendário.",
+"캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Sem acesso ao Calendário, então foi adicionado só ao app. Permita em Ajustes › Privacidade › Calendários.",
+"캘린더에도|also your calendar": "também seu calendário"
 }
 }

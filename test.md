@@ -1259,6 +1259,16 @@
 
 ## 검증 기록
 
+### 미니 채팅 「구글 캘린더에 넣어 줘」·「캘린더에 넣어 줘」 외부 캘린더 쓰기 (2026-11-23, CAL1123A01, 대표 지시)
+
+- 명령: `addSchedule`에 `target`(plan|google_calendar|apple_calendar|calendar). 사용자가 캘린더에 넣어 달라고 분명히 말했을 때만 붙고(서버 프롬프트 규칙, `/ai/command`·`/assist` 공용), 없으면 앱 일정만. `calendar`는 구글이 연결돼 있으면 구글, 아니면 기기(애플) 캘린더. 앱 일정(`plans`)은 늘 먼저 만들고, 외부 일정을 넣으면 그 일정에 `externalCalendarID`·`externalEventID`를 묶어 오늘 일정에 두 번 보이지 않게 함(기존 「캘린더로 보내기」와 같은 방식).
+- 구글: 스코프 `calendar.readonly` + `calendar.events`, `include_granted_scopes=true`. `createEvent(title:start:end:notes:calendarID:)` = `POST /calendar/v3/calendars/primary/events`(오프셋 든 RFC 3339 + 시간대 이름). 토큰 응답의 허락 범위를 기억해 읽기 전용 연결이면 부르지 않고, 403 `insufficientPermissions`면 「다시 연결해 쓰기를 허락해 주세요」. 일정 내용은 진단 기록에 남기지 않음.
+- 애플: `canWriteEvents()`(전체·쓰기 전용 허락), `createEvent`는 고른 캘린더 → 기본 캘린더 → 쓸 수 있는 첫 캘린더(읽기 전용·구독 캘린더 제외), `EKEventStore.save(_:span:commit:)`. 권한을 아직 묻지 않았으면 묻고, 거절이면 설정 안내.
+- 피드백: 반영 알림 끝에 「구글 캘린더에 넣었어요.」/「애플 캘린더에 넣었어요.」, 실패면 「…앱 일정에만 넣었어요.」와 이유(미연결·쓰기 권한 없음·권한 없음·쓸 캘린더 없음). 확인 화면 줄에 「구글 캘린더에도」. 넣은 뒤 오늘 일정 목록을 바로 다시 읽음(`ExternalCalendarWrites.version`을 다시 읽기 키에 넣음).
+- 검증: 서버 `npm test` 406 통과(새 `calendar-target.test.mjs` 4건), 앱 전체 3326(건너뜀 26) 실패 0(새 `ExternalCalendarWriteTests` 6건), TaptionAssistant 25 통과, 번역 21문구×12언어 점검 실패 0, 구조 지표·import 경계 통과.
+- 남은 것: 서버 미배포(배포해야 AI가 `target`을 냄). 실기기에서 구글·애플에 실제로 들어가는지 미확인. 「AI가 한 일」에서 되돌리면 앱 일정만 지워지고 외부 캘린더 일정은 남음. 367 이하 앱은 `target`을 무시하고 앱 일정만 만듦.
+- 구글 콘솔 영향: `calendar.events`는 `calendar.readonly`와 같은 민감(sensitive) 범위. OAuth 동의 화면 「데이터 액세스」에 범위를 더해야 하고, 앱이 게시·검증된 상태라면 새 범위로 다시 검증을 받기 전까지 「확인되지 않은 앱」 경고·사용자 100명 상한이 걸림. 테스트 모드면 테스트 사용자만 쓸 수 있고 리프레시 토큰이 7일 뒤 만료됨. 기존 연결 사용자는 한 번 다시 연결해야 쓰기가 됨.
+
 ### 미니 채팅: 날씨·검색·연결 AI 고르기·외부 AI 맡기기, 일정 카드 지우기·시간 막대 계획 띠 (2026-11-23, 대표 지시)
 
 - Nova 424(`ModelErrorException`) 원인: `bokki_reply` 도구 스키마의 명령 항목에 `action`만 있어 일정의 `title`·`start`를 낼 수 없었음 → 명령·여행 초안·검색 칸을 모두 적음(`/ai/command`와 `/assist` 공용, 빈 객체 스키마 금지 시험). Nova는 탐욕 디코딩(temperature 0·topK 1)·424 한 번 재시도, 실패 시 오류 종류 이름만 진단 한 줄. 366에서 「오늘 11시 회의」가 일정으로 들어가는 것 대표 확인.

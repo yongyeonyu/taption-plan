@@ -8,10 +8,10 @@ enum MapHomeCalendarAccessProblem: Equatable {
 
 /// 그날 일정을 읽는다. 구글을 직접 연결했으면 구글, 아니면 기기 캘린더다.
 enum MapHomeDayCalendarLoader {
-    /// 날짜나 구글 연결 상태가 바뀌면 일정을 다시 읽는다.
+    /// 날짜나 구글 연결 상태가 바뀌거나, 앱이 외부 캘린더에 일정을 넣으면(CAL1123A01) 일정을 다시 읽는다.
     @MainActor
     static func key(day: Date) -> String {
-        "\(day.timeIntervalSinceReferenceDate)-\(GoogleCalendarAccount.shared.isConnected)"
+        "\(day.timeIntervalSinceReferenceDate)-\(GoogleCalendarAccount.shared.isConnected)-\(ExternalCalendarWrites.shared.version)"
     }
 
     @MainActor

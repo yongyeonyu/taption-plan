@@ -6459,6 +6459,27 @@
 "외부 AI에게 맡기기|Hand to your AI": "Pasar a tu IA",
 "일정 지우기|Delete plan": "Eliminar plan",
 "일정|Plan": "Plan",
-"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Buscar «{0}» en el mapa"
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Buscar «{0}» en el mapa",
+"|Added to Apple Calendar.": "Añadido al Calendario de Apple.",
+"|Added to Google Calendar.": "Añadido a Google Calendar.",
+"|Couldn't add to Apple Calendar, so it was added to the app only.": "No se pudo añadir al Calendario de Apple, así que solo se añadió a la app.",
+"|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "No se pudo añadir a Google Calendar, así que solo se añadió a la app. Inténtalo de nuevo en un momento.",
+"|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "Google Calendar no está conectado, así que solo se añadió a la agenda de la app. Conecta Google Calendar desde la agenda de hoy.",
+"|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Sin acceso al Calendario, así que solo se añadió a la app. Permítelo en Ajustes › Privacidad › Calendarios.",
+"|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "No hay ningún calendario conectado, así que solo se añadió a la app. Conecta Google Calendar o permite el acceso al Calendario.",
+"|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Sin permiso para escribir en Google Calendar, así que solo se añadió a la app. Desconecta y vuelve a conectar Google Calendar para permitir la escritura.",
+"|No writable calendar on this device, so it was added to the app only.": "No hay ningún calendario editable en este dispositivo, así que solo se añadió a la app.",
+"구글 캘린더가 연결되어 있지 않아 앱 일정에만 넣었어요. 오늘 일정에서 구글 캘린더를 연결해 주세요.|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "Google Calendar no está conectado, así que solo se añadió a la agenda de la app. Conecta Google Calendar desde la agenda de hoy.",
+"구글 캘린더에 넣었어요.|Added to Google Calendar.": "Añadido a Google Calendar.",
+"구글 캘린더에 넣지 못해 앱 일정에만 넣었어요. 잠시 뒤 다시 해 주세요.|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "No se pudo añadir a Google Calendar, así que solo se añadió a la app. Inténtalo de nuevo en un momento.",
+"구글 캘린더에 쓸 권한이 없어 앱 일정에만 넣었어요. 구글 캘린더 연결을 해제한 뒤 다시 연결해 쓰기를 허락해 주세요.|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Sin permiso para escribir en Google Calendar, así que solo se añadió a la app. Desconecta y vuelve a conectar Google Calendar para permitir la escritura.",
+"구글 캘린더에도|also Google Calendar": "también Google Calendar",
+"쓸 수 있는 기기 캘린더가 없어 앱 일정에만 넣었어요.|No writable calendar on this device, so it was added to the app only.": "No hay ningún calendario editable en este dispositivo, así que solo se añadió a la app.",
+"애플 캘린더에 넣었어요.|Added to Apple Calendar.": "Añadido al Calendario de Apple.",
+"애플 캘린더에 넣지 못해 앱 일정에만 넣었어요.|Couldn't add to Apple Calendar, so it was added to the app only.": "No se pudo añadir al Calendario de Apple, así que solo se añadió a la app.",
+"애플 캘린더에도|also Apple Calendar": "también Calendario de Apple",
+"연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "No hay ningún calendario conectado, así que solo se añadió a la app. Conecta Google Calendar o permite el acceso al Calendario.",
+"캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Sin acceso al Calendario, así que solo se añadió a la app. Permítelo en Ajustes › Privacidad › Calendarios.",
+"캘린더에도|also your calendar": "también tu calendario"
 }
 }

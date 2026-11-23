@@ -157,6 +157,34 @@ final class AppleCalendarService {
         }.joined(separator: ";")
     }
 
+    /// 일정을 넣을 수 있는지. 쓰기 전용 허락(iOS 17)도 넣기에는 충분하다(CAL1123A01).
+    func canWriteEvents() -> Bool {
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .fullAccess, .authorized, .writeOnly: true
+        default: false
+        }
+    }
+
+    /// 일정 하나를 기기(애플) 캘린더에 넣는다. 고른 캘린더가 쓸 수 없으면 기본 캘린더, 그것도 읽기 전용이면 쓸 수 있는 첫 캘린더.
+    func createEvent(
+        title: String, start: Date, end: Date, notes: String?, calendarID: String?
+    ) throws -> (eventID: String, calendarID: String) {
+        guard canWriteEvents() else { throw AppleCalendarWriteError.notAllowed }
+        let writable = eventStore.calendars(for: .event).filter(\.allowsContentModifications)
+        let fallback = eventStore.defaultCalendarForNewEvents.flatMap { $0.allowsContentModifications ? $0 : nil }
+        guard let target = calendarID.flatMap({ id in writable.first { $0.calendarIdentifier == id } }) ?? fallback ?? writable.first
+        else { throw AppleCalendarWriteError.noWritableCalendar }
+        let event = EKEvent(eventStore: eventStore)
+        event.title = title
+        event.startDate = start
+        event.endDate = max(end, start)
+        event.notes = notes
+        event.calendar = target
+        try eventStore.save(event, span: .thisEvent, commit: true)
+        guard let eventID = event.eventIdentifier else { throw AppleCalendarWriteError.saveFailed }
+        return (eventID, target.calendarIdentifier)
+    }
+
     func addPlan(
         _ plan: PlanRecord,
         to calendarID: String? = nil
@@ -197,6 +225,14 @@ final class AppleCalendarService {
             Int(blue * 255)
         )
     }
+}
+
+enum AppleCalendarWriteError: Error, Equatable {
+    /// 캘린더 권한을 허락하지 않았다.
+    case notAllowed
+    /// 쓸 수 있는 캘린더가 없다(모두 구독·읽기 전용).
+    case noWritableCalendar
+    case saveFailed
 }
 
 enum CalendarNotesText {

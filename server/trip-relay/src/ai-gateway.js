@@ -11,7 +11,7 @@ import { callModel, providers } from "./ai-models.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
 import { searchConfig, validCity, INDEX_NAME } from "./algolia.js";
 import { readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS, COMMAND_ITEM_SCHEMA, TRIP_DRAFT_SCHEMA } from "./assist.js";
-import { EXPENSE_CATEGORIES, TRIP_STATUSES } from "./validate.js";
+import { EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES } from "./validate.js";
 import { json, tooMany } from "./http.js";
 import { userState } from "./state.js";
 
@@ -123,7 +123,7 @@ export function readCommand(body, limits = COMMAND_LIMITS) {
 // MARK: 프롬프트·도구
 
 const ACTION_GUIDE = [
-  "addSchedule: title, start (ISO 8601 with offset), end?, note?, categoryId? (only an id from context.categories), important?, plannedSpend? (KRW)",
+  "addSchedule: title, start (ISO 8601 with offset), end?, note?, categoryId? (only an id from context.categories), important?, plannedSpend? (KRW), target? (" + SCHEDULE_TARGETS.join("|") + "; set only when the user explicitly asks to put it in a calendar: 구글 캘린더 → google_calendar, 애플·아이폰·iCloud 캘린더 → apple_calendar, just 캘린더 → calendar; a plain 일정 추가 has no target)",
   "addMemo: text (<=1000), date? (YYYY-MM-DD), time? (HH:mm)",
   "addExpense: amount (>0, number), currency? (ISO 4217, default KRW), title (<=60), category? (" + EXPENSE_CATEGORIES.join("|") + "), kind? (expense|income), date?, time?, tripId? (context.trip.id), note?",
   "addTripStop: title, date (YYYY-MM-DD), tripId? (context.trip.id), status? (" + TRIP_STATUSES.join("|") + ")",
@@ -140,6 +140,7 @@ export function commandPrompt(context) {
     "Never guess an amount or a date that is not stated or clearly implied. Never output coordinates, card numbers or ID numbers; places are names only. [위치 생략] marks removed private data; do not ask for it.",
     "You may call search_places (at most twice) only when a place name must be found or checked. It returns names and addresses, never coordinates.",
     "Weather: context.weather is the weather the app already shows (current tempC, condition, today's minC/maxC, precipChance 0-1, hourlySummary). When the user asks about weather, rain, umbrella, clothes or temperature, answer directly from context.weather with concrete numbers (e.g. \"지금 3도, 비 올 확률 90%예요. 우산 챙기세요\"), intent question. Never tell the user to check another weather app or service. If context.weather is missing, say the app has not loaded today's weather yet.",
+    "Outside calendars: only when the user explicitly says to put a schedule in a calendar (구글 캘린더에 넣어줘, 애플 캘린더에, 캘린더에 등록해줘), set addSchedule target. The app always keeps its own schedule too and reports where it went; in confirmText or reply say which calendar (e.g. \"구글 캘린더에도 넣을까요?\"), never that it is already there.",
     "Search: when the user wants to find something, set search { scope, query, city?, category? } and intent search. scope records = the user's own records, memos, schedule and spending (the app searches them on the device; do not invent results; query is the key words only, e.g. \"병원\"). scope places = places or shops to find on the map. scope trip_pack = places in a city guide for a trip (city is a lowercase English slug like tokyo, osaka). For places and trip_pack the server attaches results; reply briefly that you looked them up.",
     "For a multi-day trip request, return trip as a draft bokki-trip { title, startDate, endDate, items: [{ id, type (flight|lodging|activity|meal|transport|other), title, start (ISO 8601 with offset), end?, place?: { name, address? } }] }. Unconfirmed flights get titles like \"[가안] 김포 → 도쿄\" with plausible times matching the request (e.g. early morning out, evening back). Do not also return addTrip for the same trip.",
     "Allowed command actions and fields (adding only; edits and deletes are not available here):",

@@ -63,6 +63,8 @@ extension AssistantCommandParser {
         let important: Bool?, parentGoalId: String?
         // RMN1114A22: addSchedule·updateSchedule의 장소(이름+좌표)·예상 지출·장소 지우기.
         let placeName: String?, plannedSpend: Double?, clearPlace: Bool?
+        // CAL1123A01: addSchedule을 외부 캘린더에도 넣을지(plan|google_calendar|apple_calendar|calendar).
+        let target: String?
     }
 
     /// `{"commands":[...]}`를 읽는다. 서버와 같은 규칙으로 다시 본다.
@@ -107,7 +109,11 @@ extension AssistantCommandParser {
             let end = raw.end.flatMap(instant)
             if raw.end != nil, end.map({ $0 > start }) != true { return nil }
             if let note = raw.note, note.count > 2_000 { return nil }
-            guard let extras = scheduleExtras(raw, allowsDetach: false) else { return nil }
+            guard var extras = scheduleExtras(raw, allowsDetach: false) else { return nil }
+            if let text = raw.target {
+                guard let target = AssistantCalendarTarget(rawValue: text) else { return nil }
+                extras.calendarTarget = target
+            }
             return .addSchedule(title: title, start: start, end: end, note: clean(raw.note, max: 2_000), extras: extras)
         case "updateActivity":
             guard let date = raw.date, let day = self.day(date, calendar: calendar) else { return nil }
@@ -246,6 +252,8 @@ struct AssistantCommandOutcome: Equatable, Sendable {
     var questions = 0
     /// 「AI가 한 일」에 남길 항목(AIR1110A02).
     var entries: [AssistantLogEntry] = []
+    /// 외부 캘린더에 넣은 결과 문구(CAL1123A01). 알림 끝에 그대로 붙인다.
+    var calendarNotices: [String] = []
 
     mutating func count(_ kind: AssistantActionKind) {
         switch kind {
@@ -286,7 +294,8 @@ struct AssistantCommandOutcome: Equatable, Sendable {
         if ledger > 0 { parts.append(language.text("가계부 \(ledger)개", "\(ledger) ledger entr(ies)")) }
         if questions > 0 { parts.append(language.text("질문 \(questions)개", "\(questions) question(s)")) }
         if rejected > 0 { parts.append(language.text("못 한 것 \(rejected)개", "\(rejected) not done")) }
-        return language.text("AI 비서 요청을 반영했어요", "Applied AI assistant requests") + ": " + parts.joined(separator: " · ")
+        let summary = language.text("AI 비서 요청을 반영했어요", "Applied AI assistant requests") + ": " + parts.joined(separator: " · ")
+        return calendarNotices.isEmpty ? summary : summary + "\n" + calendarNotices.joined(separator: "\n")
     }
 }
 
@@ -335,6 +344,7 @@ extension AppModel {
             let result = await applyAssistantAction(command.action, preferences: preferences)
             let item = AssistantCommandOutcome.Result(id: command.id, applied: result.reason == nil, reason: result.reason)
             outcome.results.append(item)
+            if let notice = result.calendarNotice { outcome.calendarNotices.append(notice) }
             let entry = result.reason == nil ? assistantLogEntry(command, result: result, before: before, defaults: defaults) : nil
             if let entry {
                 outcome.count(kind)

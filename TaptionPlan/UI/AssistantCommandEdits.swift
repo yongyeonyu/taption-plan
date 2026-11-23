@@ -117,6 +117,8 @@ struct AssistantEditResult: Equatable, Sendable {
     var suppressedActualIDs: Set<UUID> = []
     /// 되돌릴 수 없는 일(ACT1114A09: 새로고침·추적 끝내기·캘린더 끊기). 「AI가 한 일」에 되돌리기 단추가 없다.
     var cannotUndo = false
+    /// 외부 캘린더에 넣은 결과 문구(CAL1123A01: 「구글 캘린더에 넣었어요」·「…앱 일정에만 넣었어요」).
+    var calendarNotice: String?
 
     static func rejected(_ reason: String) -> Self { Self(reason: reason) }
 }
@@ -221,7 +223,13 @@ extension AppModel {
                 )
             }
             if let note { addMemo(text: note, kind: .idea, to: planID) }
-            return AssistantEditResult(after: snapshot.plans.first { $0.id == planID }.map(AssistantEditText.plan) ?? title)
+            var result = AssistantEditResult(after: snapshot.plans.first { $0.id == planID }.map(AssistantEditText.plan) ?? title)
+            // CAL1123A01: 「구글 캘린더에 넣어 줘」처럼 분명히 말했을 때만 외부 캘린더에도 넣는다. 앱 일정은 이미 만들어졌다.
+            if let target = extras.calendarTarget, target != .plan,
+               let written = await exportPlanToExternalCalendar(planID, target: target, notes: note) {
+                result.calendarNotice = written.notice
+            }
+            return result
         case let .updateActivity(day, recordID, startTime, title, categoryID):
             if let categoryID, !isAssistantCategory(categoryID) { return .rejected("unknown_category") }
             guard let actual = AssistantActivityTarget.record(id: recordID, at: startTime, day: day, in: snapshot.actuals) else { return .rejected("no_record") }

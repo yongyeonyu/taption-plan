@@ -37,6 +37,15 @@ public struct AssistantSchedulePlace: Equatable, Sendable {
     }
 }
 
+/// 일정을 어디에 넣을지(CAL1123A01). 앱 일정은 늘 만들고, 외부 캘린더는 사용자가 분명히 말했을 때만 함께 넣는다.
+/// `calendar`는 「캘린더에 넣어 줘」처럼 어느 캘린더인지 말하지 않은 경우: 구글이 연결돼 있으면 구글, 아니면 기기(애플) 캘린더.
+public enum AssistantCalendarTarget: String, Equatable, Sendable, CaseIterable {
+    case plan
+    case googleCalendar = "google_calendar"
+    case appleCalendar = "apple_calendar"
+    case calendar
+}
+
 /// 일정의 분류·중요·상위 루틴(ACT1114A07)과 장소·예상 지출(RMN1114A22). nil인 칸은 그대로 둔다. `parentGoalID`가 빈 글이면 루틴에서 뗀다.
 public struct AssistantScheduleExtras: Equatable, Sendable {
     /// 예상 지출 상한(원). 가계부 금액 칸과 같다.
@@ -52,6 +61,8 @@ public struct AssistantScheduleExtras: Equatable, Sendable {
     public var plannedSpend: Double?
     /// 참이면 장소를 지운다(고칠 때만).
     public var clearPlace = false
+    /// 외부 캘린더에도 넣을지(addSchedule만, CAL1123A01). nil·`plan`이면 앱 일정만.
+    public var calendarTarget: AssistantCalendarTarget?
 
     public init(
         categoryID: String? = nil, important: Bool? = nil, parentGoalID: String? = nil,

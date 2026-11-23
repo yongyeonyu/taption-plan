@@ -1,5 +1,5 @@
 {
- "ui": 5607,
+ "ui": 5628,
  "catalog": 509,
  "unread": [
   {
@@ -211,6 +211,18 @@
    "line": 130,
    "ko": "amount",
    "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/AssistantConverseView.swift",
+   "line": 279,
+   "ko": "$0",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/AssistantConverseView.swift",
+   "line": 293,
+   "ko": "_ target: AssistantCalendarTarget",
+   "en": "_ language: MapHomeLanguage"
   },
   {
    "file": "TaptionPlan/UI/AssistantDataActions.swift",

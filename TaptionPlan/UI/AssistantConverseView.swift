@@ -274,7 +274,9 @@ struct AssistantConverseView: View {
         let moment = Date.FormatStyle(date: .abbreviated, time: .shortened)
         switch command.action {
         case let .addMemo(text, _): return language.text("메모", "Memo") + " · " + text
-        case let .addSchedule(title, start, _, _, _): return language.text("일정", "Schedule") + " · " + title + " · " + start.formatted(moment)
+        case let .addSchedule(title, start, _, _, extras):
+            let line = language.text("일정", "Schedule") + " · " + title + " · " + start.formatted(moment)
+            return extras.calendarTarget.flatMap { AssistantCalendarTargetLabel.text($0, language) }.map { line + " · " + $0 } ?? line
         case let .addExpense(entry):
             let amount = entry.amount.formatted(.number.precision(.fractionLength(0...2)))
             return language.text("가계부", "Ledger") + " · " + entry.title + " · " + amount + " " + entry.currency
@@ -282,6 +284,18 @@ struct AssistantConverseView: View {
         case let .addGoal(title, start, _, _): return language.text("목표", "Goal") + " · " + title + " · " + start.formatted(day)
         case let .addTrip(trip): return language.text("여행", "Trip") + " · " + trip.title + " · " + trip.startDay
         default: return command.action.kind.title(language)
+        }
+    }
+}
+
+/// 확인 화면에 보일 「어느 캘린더에」(CAL1123A01). 앱 일정만이면 nil.
+enum AssistantCalendarTargetLabel {
+    static func text(_ target: AssistantCalendarTarget, _ language: MapHomeLanguage) -> String? {
+        switch target {
+        case .plan: nil
+        case .googleCalendar: language.text("구글 캘린더에도", "also Google Calendar")
+        case .appleCalendar: language.text("애플 캘린더에도", "also Apple Calendar")
+        case .calendar: language.text("캘린더에도", "also your calendar")
         }
     }
 }

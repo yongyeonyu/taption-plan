@@ -6459,6 +6459,27 @@
 "외부 AI에게 맡기기|Hand to your AI": "Serahkan ke AI-mu",
 "일정 지우기|Delete plan": "Hapus rencana",
 "일정|Plan": "Rencana",
-"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Cari \"{0}\" di peta"
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Cari \"{0}\" di peta",
+"|Added to Apple Calendar.": "Ditambahkan ke Kalender Apple.",
+"|Added to Google Calendar.": "Ditambahkan ke Google Kalender.",
+"|Couldn't add to Apple Calendar, so it was added to the app only.": "Tidak bisa ditambahkan ke Kalender Apple, jadi hanya ditambahkan ke aplikasi.",
+"|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "Tidak bisa ditambahkan ke Google Kalender, jadi hanya ditambahkan ke aplikasi. Coba lagi sebentar lagi.",
+"|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "Google Kalender belum terhubung, jadi hanya ditambahkan ke jadwal aplikasi. Hubungkan Google Kalender dari jadwal hari ini.",
+"|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Tidak ada akses Kalender, jadi hanya ditambahkan ke aplikasi. Izinkan di Pengaturan › Privasi › Kalender.",
+"|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Tidak ada kalender yang terhubung, jadi hanya ditambahkan ke aplikasi. Hubungkan Google Kalender atau izinkan akses Kalender.",
+"|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Tidak ada izin menulis ke Google Kalender, jadi hanya ditambahkan ke aplikasi. Putuskan lalu hubungkan lagi Google Kalender untuk mengizinkan menulis.",
+"|No writable calendar on this device, so it was added to the app only.": "Tidak ada kalender yang bisa ditulis di perangkat ini, jadi hanya ditambahkan ke aplikasi.",
+"구글 캘린더가 연결되어 있지 않아 앱 일정에만 넣었어요. 오늘 일정에서 구글 캘린더를 연결해 주세요.|Google Calendar isn't connected, so it was added to the app's schedule only. Connect Google Calendar from Today's schedule.": "Google Kalender belum terhubung, jadi hanya ditambahkan ke jadwal aplikasi. Hubungkan Google Kalender dari jadwal hari ini.",
+"구글 캘린더에 넣었어요.|Added to Google Calendar.": "Ditambahkan ke Google Kalender.",
+"구글 캘린더에 넣지 못해 앱 일정에만 넣었어요. 잠시 뒤 다시 해 주세요.|Couldn't add to Google Calendar, so it was added to the app only. Try again shortly.": "Tidak bisa ditambahkan ke Google Kalender, jadi hanya ditambahkan ke aplikasi. Coba lagi sebentar lagi.",
+"구글 캘린더에 쓸 권한이 없어 앱 일정에만 넣었어요. 구글 캘린더 연결을 해제한 뒤 다시 연결해 쓰기를 허락해 주세요.|No permission to write to Google Calendar, so it was added to the app only. Disconnect and reconnect Google Calendar to allow writing.": "Tidak ada izin menulis ke Google Kalender, jadi hanya ditambahkan ke aplikasi. Putuskan lalu hubungkan lagi Google Kalender untuk mengizinkan menulis.",
+"구글 캘린더에도|also Google Calendar": "juga Google Kalender",
+"쓸 수 있는 기기 캘린더가 없어 앱 일정에만 넣었어요.|No writable calendar on this device, so it was added to the app only.": "Tidak ada kalender yang bisa ditulis di perangkat ini, jadi hanya ditambahkan ke aplikasi.",
+"애플 캘린더에 넣었어요.|Added to Apple Calendar.": "Ditambahkan ke Kalender Apple.",
+"애플 캘린더에 넣지 못해 앱 일정에만 넣었어요.|Couldn't add to Apple Calendar, so it was added to the app only.": "Tidak bisa ditambahkan ke Kalender Apple, jadi hanya ditambahkan ke aplikasi.",
+"애플 캘린더에도|also Apple Calendar": "juga Kalender Apple",
+"연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Tidak ada kalender yang terhubung, jadi hanya ditambahkan ke aplikasi. Hubungkan Google Kalender atau izinkan akses Kalender.",
+"캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Tidak ada akses Kalender, jadi hanya ditambahkan ke aplikasi. Izinkan di Pengaturan › Privasi › Kalender.",
+"캘린더에도|also your calendar": "juga kalender Anda"
 }
 }

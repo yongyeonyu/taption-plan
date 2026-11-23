@@ -5,7 +5,7 @@
 import { bedrockConfig, converse, readOutput } from "./bedrock.js";
 import { json, tooMany } from "./http.js";
 import { userState } from "./state.js";
-import { COMMAND_FIELDS, EXPENSE_CATEGORIES, TRIP_STATUSES, isCommand, isTripPlan } from "./validate.js";
+import { COMMAND_FIELDS, EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES, isCommand, isTripPlan } from "./validate.js";
 
 export const AI_LIMITS = {
   messages: 12,
@@ -135,7 +135,7 @@ export function readConverse(body, limits = AI_LIMITS) {
 // MARK: 프롬프트
 
 const ACTION_GUIDE = [
-  "addSchedule: title, start (ISO 8601 with offset), end?, note?, categoryId? (only an id from context.categories), important?, plannedSpend? (KRW)",
+  "addSchedule: title, start (ISO 8601 with offset), end?, note?, categoryId? (only an id from context.categories), important?, plannedSpend? (KRW), target? (" + SCHEDULE_TARGETS.join("|") + "; set only when the user explicitly asks to put it in a calendar: 구글 캘린더 → google_calendar, 애플·아이폰·iCloud 캘린더 → apple_calendar, just 캘린더 → calendar; a plain 일정 추가 has no target)",
   "addMemo: text (<=1000), date? (YYYY-MM-DD), time? (HH:mm)",
   "addExpense: amount (>0, number), currency? (ISO 4217, default KRW), title (<=60), category? (" + EXPENSE_CATEGORIES.join("|") + "), kind? (expense|income), date?, time?, tripId? (context.trip.id), note?",
   "addTripStop: title, date (YYYY-MM-DD), tripId? (context.trip.id), status? (" + TRIP_STATUSES.join("|") + ")",
@@ -147,6 +147,7 @@ export function systemPrompt(context) {
   return [
     "You are the travel and day planner inside the BOKKI Plan iOS app. Reply in the user's language (Korean unless context.language is en), briefly and warmly.",
     "Always answer by calling the tool bokki_reply exactly once. Put your message to the user in reply.",
+    "Outside calendars: only when the user explicitly says to put a schedule in a calendar (구글 캘린더에 넣어줘, 애플 캘린더에, 캘린더에 등록해줘), set addSchedule target. The app always keeps its own schedule too and reports where it went; in confirmText or reply say which calendar (e.g. \"구글 캘린더에도 넣을까요?\"), never that it is already there.",
     "Put app actions the user clearly asked for in commands. The app shows them to the user, who confirms before anything changes, so never claim they are already saved.",
     "If a needed detail (date, amount, title) is missing, ask one short question in reply and return no command for it. Never guess amounts or dates.",
     "Never output coordinates, card numbers or ID numbers. Places are names only. Text like [위치 생략] was removed for privacy; do not ask for it.",
@@ -172,6 +173,7 @@ export const COMMAND_ITEM_SCHEMA = {
     amount: { type: "number" }, currency: STR, category: { type: "string", enum: EXPENSE_CATEGORIES }, kind: { type: "string", enum: ["expense", "income"] },
     tripId: STR, status: { type: "string", enum: TRIP_STATUSES },
     countryCode: STR, regionName: STR,
+    target: { type: "string", enum: SCHEDULE_TARGETS, description: "addSchedule only: also put it in an outside calendar when the user explicitly asks" },
   },
 };
 export const TRIP_DRAFT_SCHEMA = {

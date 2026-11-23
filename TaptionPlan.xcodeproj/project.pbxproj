@@ -31,6 +31,7 @@
 		A1000000000000000D1104A1 /* NearbyMemoNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000D1104A1 /* NearbyMemoNotifications.swift */; };
 		A1D14A140000000000000001 /* ArrivalDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D14A140000000000000001 /* ArrivalDetector.swift */; };
 		A10000000000000000CA1003 /* AppModel+CalendarTitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1003 /* AppModel+CalendarTitles.swift */; };
+		A10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift */; };
 		A10000000000000000CA1001 /* CalendarTitleClassification.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1001 /* CalendarTitleClassification.swift */; };
 		A10000000000000000BB1106 /* WorkBreakPattern.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000BB1106 /* WorkBreakPattern.swift */; };
 		A10000000000000000BB1107 /* SubwayTrackCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000BB1107 /* SubwayTrackCatalog.swift */; };
@@ -219,6 +220,7 @@
 		D15ABA1114A1500000000005 /* AssistantDigestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15ABA1114A1500000000006 /* AssistantDigestTests.swift */; };
 		D22A1114A220000000000005 /* AssistantMoreActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1114A220000000000006 /* AssistantMoreActionTests.swift */; };
 		D22A1122A030000000000005 /* MapHomeAIMiniChatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */; };
+		D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */; };
 		D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */; };
 		ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRL1116A01000000000003 /* SharedRuleStoreTests.swift */; };
 		A1A1110A0300000000000010 /* AssistantPhase3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */; };
@@ -979,6 +981,7 @@
 		F1000000000000000D1104A1 /* NearbyMemoNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NearbyMemoNotifications.swift"; sourceTree = "<group>"; };
 		F1D14A140000000000000001 /* ArrivalDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrivalDetector.swift; sourceTree = "<group>"; };
 		F10000000000000000CA1003 /* AppModel+CalendarTitles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+CalendarTitles.swift"; sourceTree = "<group>"; };
+		F10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+ExternalCalendarWrite.swift"; sourceTree = "<group>"; };
 		F10000000000000000CA1001 /* CalendarTitleClassification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarTitleClassification.swift"; sourceTree = "<group>"; };
 		F10000000000000000BB1106 /* WorkBreakPattern.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkBreakPattern.swift"; sourceTree = "<group>"; };
 		F10000000000000000BB1107 /* SubwayTrackCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SubwayTrackCatalog.swift"; sourceTree = "<group>"; };
@@ -1155,6 +1158,7 @@
 		D15ABA1114A1500000000006 /* AssistantDigestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantDigestTests.swift; sourceTree = "<group>"; };
 		D22A1114A220000000000006 /* AssistantMoreActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantMoreActionTests.swift; sourceTree = "<group>"; };
 		D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChatTests.swift; sourceTree = "<group>"; };
+		D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalCalendarWriteTests.swift; sourceTree = "<group>"; };
 		D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRecordSearchTests.swift; sourceTree = "<group>"; };
 		FRL1116A01000000000003 /* SharedRuleStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedRuleStoreTests.swift; sourceTree = "<group>"; };
 		F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPhase3Tests.swift; sourceTree = "<group>"; };
@@ -1981,6 +1985,7 @@
 				D15ABA1114A1500000000006 /* AssistantDigestTests.swift */,
 				D22A1114A220000000000006 /* AssistantMoreActionTests.swift */,
 				D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */,
+				D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */,
 				D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */,
 				FRL1116A01000000000003 /* SharedRuleStoreTests.swift */,
 				F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */,
@@ -2437,6 +2442,7 @@
 				DC0B1116A01000000000A001 /* DailyCardBubblePrompt.swift */,
 				F1000000000000000B1105C7 /* SensorTimelineDerivation.swift */,
 				F10000000000000000CA1003 /* AppModel+CalendarTitles.swift */,
+				F10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift */,
 				F5B1102A0200000000000026 /* AppModel+DayData.swift */,
 				F5B1102A0200000000000024 /* AppModel+EditHistory.swift */,
 				F5B1102A0200000000000022 /* AppModel+Export.swift */,
@@ -3600,6 +3606,7 @@
 				A1000000000000000B1101A3 /* SensorEfficiencyPolicies.swift in Sources */,
 				A1000000000000000000F0C1 /* GoogleCalendarAccount.swift in Sources */,
 				A10000000000000000CA1003 /* AppModel+CalendarTitles.swift in Sources */,
+				A10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift in Sources */,
 				A10000000000000000CA1001 /* CalendarTitleClassification.swift in Sources */,
 				A10000000000000000CA1000 /* HomeChorePattern.swift in Sources */,
 				A10000000000000000BB1108 /* SubwayTrackData.swift in Sources */,
@@ -3786,6 +3793,7 @@
 				D15ABA1114A1500000000005 /* AssistantDigestTests.swift in Sources */,
 				D22A1114A220000000000005 /* AssistantMoreActionTests.swift in Sources */,
 				D22A1122A030000000000005 /* MapHomeAIMiniChatTests.swift in Sources */,
+				D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */,
 				D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */,
 				ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */,
 				A1A1110A0300000000000010 /* AssistantPhase3Tests.swift in Sources */,

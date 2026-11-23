@@ -336,7 +336,8 @@ const TOOLS = [
       placeName: str("Name of the place, 1-100 characters; give latitude and longitude with it", { maxLength: 100 }),
       latitude: { type: "number", minimum: -90, maximum: 90, description: "Latitude of the place (with placeName and longitude)" },
       longitude: { type: "number", minimum: -180, maximum: 180, description: "Longitude of the place (with placeName and latitude)" },
-      plannedSpend: { type: "number", exclusiveMinimum: 0, maximum: 1e10, description: "Money the user expects to spend, in KRW" } }, ["title", "start"]),
+      plannedSpend: { type: "number", exclusiveMinimum: 0, maximum: 1e10, description: "Money the user expects to spend, in KRW" },
+      target: enumOf("Also put it in an outside calendar, only when the user explicitly asks: google_calendar, apple_calendar, or calendar (Google if connected, else the device calendar). Omit or plan for the app only", ["plan", "google_calendar", "apple_calendar", "calendar"]) }, ["title", "start"]),
   commandTool("update_activity", "updateActivity", "Rename or recategorize a record", "Correct a record's title and/or category. Target by recordId or the startTime it covers.",
     { date: DATE, recordId: str("Record id from get_activity"), startTime: HHMM("A time the record covers"), title: str("New title"), categoryId: str("Category id from get_activity") }, ["date"]),
   commandTool("classify_unconfirmed", "classifyUnconfirmed", "Classify unconfirmed time", "Fill time the app could not classify (get_activity unconfirmed) with a category. "
