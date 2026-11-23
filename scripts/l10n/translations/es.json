@@ -6525,6 +6525,10 @@
 "검색 결과 보기|Show search results": "Ver resultados de búsqueda",
 "찾은 기록|Found": "Encontrado",
 "평균 {0}예요.|Average {0}.": "Promedio {0}.",
-"합계 {0}예요({1}건).|Total {0} ({1} items).": "Total {0} ({1} elementos)."
+"합계 {0}예요({1}건).|Total {0} ({1} items).": "Total {0} ({1} elementos).",
+"현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.|Your location isn't available yet. Use Write to add the memo.": "Aún no hay ubicación disponible. Usa «Escribir» para añadir la nota.",
+"{0} 메모|Memo {0}": "Nota {0}",
+"메모 작성|Quick memo": "Nota rápida",
+"지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text.": "Nota guardada con tu lugar y hora actuales. Tócala en el mapa para editar el texto."
 }
 }

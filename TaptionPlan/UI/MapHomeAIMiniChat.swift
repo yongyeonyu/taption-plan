@@ -151,6 +151,8 @@ struct MapHomeAIMiniChat: View {
     var initialText: String? = nil
     /// ✏️ 직접 쓰기: 시트를 닫고 메모 편집기를 연다.
     var onWriteMemo: () -> Void
+    /// 📝 메모 작성: 지금 위치·시간으로 바로 메모를 남긴다(나중에 지도·메모에서 고친다). 위치를 모르면 false.
+    var onQuickMemo: () -> Bool = { false }
     /// AI가 「내 기록」 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(기기 안에서 찾는다).
     var onSearch: (String) -> Void = { _ in }
     /// 검색 결과 장소를 지도에 핀으로 띄운다(시트는 낮게 내려 지도가 보이게).
@@ -426,6 +428,7 @@ struct MapHomeAIMiniChat: View {
                     chip(language.text("직접 쓰기", "Write"), "pencil.line") { writeMemo() }
                 } else {
                     chip(language.text("직접 쓰기", "Write"), "pencil.line") { writeMemo() }
+                    chip(language.text("메모 작성", "Quick memo"), "note.text.badge.plus") { quickMemo() }
                     chip(language.text("가계부", "Ledger"), "wonsign.circle") {
                         dismiss()
                         LedgerPresenter.shared.isPresented = true
@@ -821,6 +824,18 @@ struct MapHomeAIMiniChat: View {
         let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: text, at: .now), source: "app")
         Task { @MainActor in
             say(await applied(AssistantCommandBatch(commands: [command], invalidIDs: [])) ?? language.text("메모로 남겼어요.", "Saved as a memo."))
+        }
+    }
+
+    /// 지금 위치·시간으로 메모를 바로 남기고 채팅에 알린다. 글은 나중에 고친다.
+    private func quickMemo() {
+        if dictation.isListening { dictation.stop() }
+        if onQuickMemo() {
+            say(language.text("지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
+                              "Saved a memo at your current place and time. Tap it on the map to edit the text."))
+        } else {
+            say(language.text("현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
+                              "Your location isn't available yet. Use Write to add the memo."))
         }
     }
 

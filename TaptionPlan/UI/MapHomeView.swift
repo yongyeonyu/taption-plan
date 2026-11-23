@@ -322,6 +322,8 @@ struct MapHomeView: View {
     @AppStorage(MapHomeFogStrength.storageKey) var fogStrengthRaw = MapHomeFogStrength.light.rawValue
 
     @State var isLongPressMenuPresented = false
+    /// 길게 누른 자리(창 좌표). 「지도에 메모 추가」 말풍선을 핀 위에 놓는다.
+    @State var longPressBubblePoint: CGPoint?
 
     @State var isDaySummaryPresented = false
     /// 하단 가운데 AI 단추의 미니 채팅(AIG1122A01 Step 3).

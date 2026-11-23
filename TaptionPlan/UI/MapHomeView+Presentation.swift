@@ -92,6 +92,8 @@ extension MapHomeView {
                     try? await Task.sleep(for: .milliseconds(350))
                     addMemo()
                 }
+            }, onQuickMemo: {
+                quickMapMemoHere()
             }, onSearch: { query in
                 // AI가 「내 기록」·지도 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(내 기록 칸은 기기 안에서 찾는다).
                 isAIChatPresented = false
@@ -367,16 +369,9 @@ extension MapHomeView {
                 .presentationDragIndicator(.visible)
         }
         // + 버튼은 바로 메모 편집 화면을 연다. 시간·위치·스티커는 그 화면에서 고른다.
-        .confirmationDialog(
-            language.text("지도에 메모 추가", "Add map memo"),
-            isPresented: $isLongPressMenuPresented,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("추가", "Add")) { routeLongPress(.memo) }
-            Button(language.text("취소", "Cancel"), role: .cancel) {
-                pendingLongPressCoordinate = nil
-                selectedSearchPin = nil
-            }
+        // 말풍선은 누른 자리의 핀 바로 위에 뜬다(화면 위쪽 대화상자로 뜨면 핀에서 멀어 어디 것인지 알기 어렵다).
+        .overlay {
+            if isLongPressMenuPresented { longPressBubble }
         }
         .overlay {
             if isDayPlaybackRunning, recordingShows(\.mapMemos), let minute = dayPlaybackCurrentMinute {
@@ -482,5 +477,62 @@ extension MapHomeView {
             guard isOpen else { return TaptionFont.applyPending() }
             Task { @MainActor in await model.refreshPermissions() }
         }
+    }
+}
+
+extension MapHomeView {
+    private func dismissLongPressBubble() {
+        isLongPressMenuPresented = false
+        pendingLongPressCoordinate = nil
+        selectedSearchPin = nil
+        longPressBubblePoint = nil
+    }
+
+    /// 길게 누른 핀 위에 뜨는 「지도에 메모 추가」 말풍선. 바깥을 누르면 닫는다.
+    @ViewBuilder var longPressBubble: some View {
+        GeometryReader { proxy in
+            let origin = proxy.frame(in: .global).origin
+            let size = proxy.size
+            let width: CGFloat = 220
+            let tip = longPressBubblePoint.map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y) } ?? CGPoint(x: size.width / 2, y: size.height / 2)
+            // 핀 머리 높이만큼 위에서 끝나게 하고, 화면 가장자리에서는 가로로 밀어 넣는다.
+            let tailHeight: CGFloat = 10
+            let bubbleHeight: CGFloat = 96
+            let pinTop = tip.y - 40
+            let centerX = min(max(tip.x, width / 2 + 12), size.width - width / 2 - 12)
+            let top = max(pinTop - tailHeight - bubbleHeight, 8)
+            ZStack(alignment: .topLeading) {
+                Color.black.opacity(0.001)
+                    .contentShape(Rectangle())
+                    .onTapGesture { dismissLongPressBubble() }
+                VStack(spacing: 0) {
+                    VStack(spacing: 10) {
+                        Text(language.text("지도에 메모 추가", "Add map memo"))
+                            .font(.taptionStyle(.callout))
+                            .foregroundStyle(Color.tpInk)
+                        HStack(spacing: 8) {
+                            Button(language.text("취소", "Cancel")) { dismissLongPressBubble() }
+                                .buttonStyle(.bordered)
+                            Button(language.text("추가", "Add")) {
+                                isLongPressMenuPresented = false
+                                longPressBubblePoint = nil
+                                routeLongPress(.memo)
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
+                    .padding(14)
+                    .frame(width: width, height: bubbleHeight)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    MapHomeBubbleTail()
+                        .fill(.regularMaterial)
+                        .frame(width: 18, height: tailHeight)
+                        .offset(x: tip.x - centerX)
+                }
+                .position(x: centerX, y: top + (bubbleHeight + tailHeight) / 2)
+            }
+        }
+        .ignoresSafeArea()
+        .transition(.opacity)
     }
 }

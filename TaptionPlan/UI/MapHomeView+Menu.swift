@@ -119,6 +119,7 @@ extension MapHomeView {
         isMapSearchFocused = false
         isSearchExpanded = false
         pendingLongPressCoordinate = coordinate
+        longPressBubblePoint = MapHomeMapGestures.lastLongPressWindowPoint
         // 누른 자리에 핀이 먼저 꽂힌 다음 메뉴가 뜬다.
         selectedSearchPin = MapHomeSearchResult(
             title: language.text("사용자 지점", "User location"),

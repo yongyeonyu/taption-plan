@@ -1,5 +1,5 @@
 {
- "ui": 5668,
+ "ui": 5672,
  "catalog": 509,
  "unread": [
   {
@@ -844,19 +844,19 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeView+Menu.swift",
-   "line": 371,
+   "line": 372,
    "ko": "spent",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/MapHomeView+Menu.swift",
-   "line": 1079,
+   "line": 1080,
    "ko": "strength.koreanLabel",
    "en": "strength.englishLabel"
   },
   {
    "file": "TaptionPlan/UI/MapHomeView+Menu.swift",
-   "line": 1087,
+   "line": 1088,
    "ko": "fogStrength.koreanLabel",
    "en": "fogStrength.englishLabel"
   },

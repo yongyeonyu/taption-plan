@@ -580,6 +580,22 @@ extension MapHomeView {
         )
     }
 
+    /// AI 채팅의 「메모 작성」: 지금 위치(없으면 마지막으로 안 위치)·지금 시각으로 편집기 없이 바로 남긴다. 글은 나중에 고친다.
+    func quickMapMemoHere() -> Bool {
+        guard let coordinate = currentCoordinate ?? lastKnownCoordinate else { return false }
+        let now = Date.now
+        let point = GeoPoint(latitude: coordinate.latitude, longitude: coordinate.longitude, altitude: 0, horizontalAccuracy: 0, verticalAccuracy: 0)
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: now)
+        let clock = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+        return model.addMapMemo(
+            text: language.text("\(clock) 메모", "Memo \(clock)"),
+            kind: .idea,
+            mapPoint: point,
+            planID: MapMemoLinkEngine.plan(containing: now, in: model.snapshot.plans)?.id,
+            occurredAt: now
+        ) != nil
+    }
+
     func addMapMemo(at coordinate: CLLocationCoordinate2D) {
         let point = GeoPoint(
             latitude: coordinate.latitude,

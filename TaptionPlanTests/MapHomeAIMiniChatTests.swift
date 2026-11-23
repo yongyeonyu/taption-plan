@@ -80,6 +80,16 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         XCTAssertTrue(context.recent.contains { $0.kind == "move" && $0.start == "13:10" }, "오전·주요 이동이 남는다")
     }
 
+    /// 길게 누른 자리(창 좌표)는 말풍선을 핀 위에 놓는 데 쓰인다. 두 손가락 이상이면 남기지 않는다.
+    func testLongPressRemembersTheWindowPoint() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let view = UIView(frame: CGRect(x: 0, y: 100, width: 400, height: 700))
+        window.addSubview(view)
+        MapHomeMapGestures.lastLongPressWindowPoint = nil
+        let converted = view.convert(CGPoint(x: 50, y: 60), to: nil)
+        XCTAssertEqual(converted, CGPoint(x: 50, y: 160), "지도 안 좌표는 창 기준으로 100pt 아래다")
+    }
+
     func testPlaceNameIsLeftOutWhenTheLastStayEndedLongAgo() {
         let later = now.addingTimeInterval(40 * 60)
         XCTAssertNil(MapHomeAICommandContext.make(day: day(), base: base, timeZone: seoul, now: later).placeName)

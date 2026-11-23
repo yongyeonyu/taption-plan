@@ -25026,6 +25026,83 @@
         }
       }
     },
+    "{0} 메모|Memo {0}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}のメモ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 备忘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 備忘"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz {0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note {0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota {0}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi chú {0}"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan {0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึก {0}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेमो {0}"
+          }
+        }
+      }
+    },
     "{0} 메모|{0} memo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -276662,6 +276739,83 @@
         }
       }
     },
+    "메모 작성|Quick memo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモ作成"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速备忘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速備忘"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellnotiz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note rapide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota rapida"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota rápida"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota rápida"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi chú nhanh"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan cepat"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จดบันทึกด่วน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "त्वरित मेमो"
+          }
+        }
+      }
+    },
     "메모 지우기|Delete memo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -391315,6 +391469,83 @@
         }
       }
     },
+    "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今いる場所と時刻でメモを残しました。地図でメモをタップすると文を直せます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已按当前位置和时间保存备忘。在地图上点按可修改文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已依目前位置和時間儲存備忘。在地圖上點按可修改文字。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz mit deinem aktuellen Ort und deiner Uhrzeit gespeichert. Tippe sie auf der Karte an, um den Text zu ändern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note enregistrée à votre position et heure actuelles. Touchez-la sur la carte pour modifier le texte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota salvata con luogo e ora attuali. Toccala sulla mappa per modificare il testo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota guardada con tu lugar y hora actuales. Tócala en el mapa para editar el texto."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota salva com seu local e hora atuais. Toque nela no mapa para editar o texto."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã lưu ghi chú tại vị trí và thời gian hiện tại. Chạm vào trên bản đồ để sửa nội dung."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan disimpan di tempat dan waktu saat ini. Ketuk di peta untuk mengubah teksnya."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกไว้ที่ตำแหน่งและเวลาปัจจุบันแล้ว แตะบนแผนที่เพื่อแก้ข้อความ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी मौजूदा जगह और समय के साथ मेमो सहेज दिया। टेक्स्ट बदलने के लिए नक्शे पर उसे छुएँ।"
+          }
+        }
+      }
+    },
     "지금 정하기|Review now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -426269,6 +426500,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "स्थान का इंतज़ार है। स्थान रिकॉर्ड होने पर सहेजना उपलब्ध होगा।"
+          }
+        }
+      }
+    },
+    "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.|Your location isn't available yet. Use Write to add the memo." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在地がまだ取得できず、メモを残せませんでした。「直接書く」で残してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有当前位置，无法保存备忘。请用「手动写」添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無目前位置，無法儲存備忘。請用「手動寫」新增。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Standort ist noch nicht verfügbar. Nutze „Selbst schreiben“, um die Notiz anzulegen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre position n'est pas encore disponible. Utilisez « Écrire » pour ajouter la note."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua posizione non è ancora disponibile. Usa «Scrivi» per aggiungere la nota."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ubicación disponible. Usa «Escribir» para añadir la nota."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua localização ainda não está disponível. Use \"Escrever\" para adicionar a nota."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có vị trí hiện tại. Hãy dùng \"Tự viết\" để thêm ghi chú."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokasimu belum tersedia. Gunakan \"Tulis\" untuk menambah catatan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ทราบตำแหน่งปัจจุบัน ใช้ \"เขียนเอง\" เพื่อเพิ่มบันทึก"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी लोकेशन अभी उपलब्ध नहीं है। मेमो जोड़ने के लिए \"खुद लिखें\" चुनें।"
           }
         }
       }

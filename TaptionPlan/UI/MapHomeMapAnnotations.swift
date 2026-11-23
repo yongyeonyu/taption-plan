@@ -948,6 +948,7 @@ private struct MapHomePanGestureObserver: UIViewRepresentable {
         ) {
             guard gesture.state == .began,
                   let mapView = attachedMapView else { return }
+            MapHomeMapGestures.lastLongPressWindowPoint = mapView.convert(gesture.location(in: mapView), to: nil)
             onLongPress?(
                 mapView.convert(
                     gesture.location(in: mapView),
