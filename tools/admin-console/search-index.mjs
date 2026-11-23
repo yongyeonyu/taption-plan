@@ -3,6 +3,7 @@
 //   node tools/admin-console/search-index.mjs tokyo:1 osaka:1
 // 먼저 /search/admin/settings(색인 설정·동의어)를 적용하고, 도시마다 /search/admin/index {city, version}을 부른다.
 // 팩은 R2 `packs/trip/<city>/<version>/items.json`에 먼저 올라가 있어야 한다. 토큰은 API 키 탭의 CLASSIFIER_ADMIN_TOKEN.
+import { pathToFileURL } from "node:url";
 import { adminCall } from "./ai-learning.mjs";
 import { readStore } from "./keys.mjs";
 import { loadConfig } from "./server.mjs";
@@ -29,7 +30,7 @@ export async function runIndex({ config, store, targets, fetcher = fetch, log = 
   return { ok: true, results };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let targets;
   try { targets = parseTargets(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exit(2); }
   if (!targets.length) { console.error("색인할 도시를 적으세요. 예: tokyo:1 osaka:1"); process.exit(2); }
