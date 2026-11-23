@@ -192,6 +192,21 @@ enum KakaoMapAvailability {
     }
 }
 
+/// 카카오 지도를 맨 위·새 설치 기본으로(KMP1123A01, 대표 지시 2026-11-23). 키가 없으면 예전 순서·기본(산책 지도) 그대로.
+enum MapStyleDefaultPolicy {
+    static let appliedKey = "mapStyleKakaoDefaultApplied.v1"
+
+    static func menuStyles(kakaoAvailable: Bool) -> [MapDisplayStyle] {
+        (kakaoAvailable ? [.kakao] : []) + MapDisplayStyle.openFreeMapStyles + MapDisplayStyle.appleStyles
+    }
+
+    /// 새 설치(첫 사용 안내를 처음부터 보이는 사람)에서 아직 고른 적 없는 기본 지도면 카카오로. 한 번만 본다.
+    static func initialStyle(current: MapDisplayStyle, kakaoAvailable: Bool, isNewInstall: Bool, alreadyApplied: Bool) -> MapDisplayStyle? {
+        guard kakaoAvailable, isNewInstall, !alreadyApplied, current == AppFeatureSettings.defaults.mapDisplayStyle else { return nil }
+        return .kakao
+    }
+}
+
 /// 카카오 지도의 화면 점 ↔ 좌표 변환(KMP1114A04). 카카오 SDK에는 좌표 → 화면 변환이 없어,
 /// 화면 세 점의 좌표(`getPosition`)로 「화면 → 웹 메르카토르」 아핀 변환을 풀고 그 역으로 투영한다. 기울기는 꺼 둔다.
 struct MapHomeKakaoProjection: Equatable, Sendable {

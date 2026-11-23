@@ -260,3 +260,22 @@ final class MapHomeKakaoProjectionTests: XCTestCase {
         XCTAssertTrue(projection.differs(from: MapHomeKakaoProjection(center: center, cameraDistance: 550, heading: 31, size: size)))
     }
 }
+
+/// KMP1123A01: 카카오 지도를 메뉴 맨 위·새 설치 기본으로. 키가 없으면 예전 그대로.
+final class MapStyleDefaultPolicyTests: XCTestCase {
+    func testKakaoIsFirstOnlyWhenAvailable() {
+        XCTAssertEqual(MapStyleDefaultPolicy.menuStyles(kakaoAvailable: true).first, .kakao)
+        XCTAssertEqual(MapStyleDefaultPolicy.menuStyles(kakaoAvailable: true).dropFirst().map { $0 },
+                       MapDisplayStyle.openFreeMapStyles + MapDisplayStyle.appleStyles)
+        XCTAssertFalse(MapStyleDefaultPolicy.menuStyles(kakaoAvailable: false).contains(.kakao))
+    }
+
+    func testNewInstallGetsKakaoOnceAndChosenStylesStay() {
+        let base = AppFeatureSettings.defaults.mapDisplayStyle
+        XCTAssertEqual(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: true, isNewInstall: true, alreadyApplied: false), .kakao)
+        XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: false, isNewInstall: true, alreadyApplied: false), "키가 없으면 산책 지도 그대로")
+        XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: true, isNewInstall: false, alreadyApplied: false), "기존 사용자는 바꾸지 않는다")
+        XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: true, isNewInstall: true, alreadyApplied: true), "한 번만")
+        XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: .hybrid, kakaoAvailable: true, isNewInstall: true, alreadyApplied: false), "이미 고른 지도는 두기")
+    }
+}

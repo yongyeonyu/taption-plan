@@ -1056,7 +1056,7 @@ extension MapHomeView {
                 // 지도 스타일을 맨 위에 둔다. 드롭다운은 같은 행 모양으로 통일한다.
                 Menu {
                     // 계절을 맨 위에 두고, 나머지 벡터 스타일, Apple 스타일 순으로 보여 준다(대표 지시 2026-11-14, MDF1114A01).
-                    ForEach(MapDisplayStyle.openFreeMapStyles + MapDisplayStyle.appleStyles + (KakaoMapAvailability.isAvailable ? [.kakao] : []), id: \.self) { style in
+                    ForEach(MapStyleDefaultPolicy.menuStyles(kakaoAvailable: KakaoMapAvailability.isAvailable), id: \.self) { style in
                         Button {
                             model.setMapDisplayStyle(style)
                         } label: {

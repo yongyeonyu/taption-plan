@@ -584,8 +584,18 @@ struct AppShellView: View {
         )
         switch decision {
         case .present(let step):
+            let isNewInstall = store.savedStep == nil && step == .welcome
             store.save(step: step)
             isFirstRunTutorialPending = true
+            // 새 설치는 카카오 지도를 기본으로(KMP1123A01). 이미 한 번 본 뒤에는 사용자가 고른 지도를 두기.
+            let defaults = UserDefaults.standard
+            if let style = MapStyleDefaultPolicy.initialStyle(
+                current: model.settings.mapDisplayStyle, kakaoAvailable: KakaoMapAvailability.isAvailable,
+                isNewInstall: isNewInstall, alreadyApplied: defaults.bool(forKey: MapStyleDefaultPolicy.appliedKey)
+            ) {
+                model.setMapDisplayStyle(style)
+            }
+            defaults.set(true, forKey: MapStyleDefaultPolicy.appliedKey)
             return true
         case .markExistingUser:
             store.finish(.existingUser)

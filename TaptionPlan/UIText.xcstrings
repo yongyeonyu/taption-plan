@@ -32264,79 +32264,79 @@
         }
       }
     },
-    "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.|Sent to {0}. I'll tell you here when it's done." : {
+    "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)|Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{0}に送りました。確認して反映したらここでお知らせします。"
+            "value" : "{0}に送りました。確認して反映したらここでお知らせします。（最大5分ほどかかることがあります）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已发送给{0}。处理完成后会在这里告诉你。"
+            "value" : "已发送给{0}。处理完成后会在这里告诉你。（最多可能需要 5 分钟）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已傳送給{0}。處理完成後會在這裡告訴你。"
+            "value" : "已傳送給{0}。處理完成後會在這裡告訴你。（最多可能需要 5 分鐘）"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An {0} gesendet. Ich sage dir hier Bescheid, wenn es erledigt ist."
+            "value" : "An {0} gesendet. Ich sage dir hier Bescheid, wenn es erledigt ist. (Kann bis zu 5 Minuten dauern)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoyé à {0}. Je te préviens ici quand c'est fait."
+            "value" : "Envoyé à {0}. Je te préviens ici quand c'est fait. (Cela peut prendre jusqu'à 5 minutes)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inviato a {0}. Ti avviso qui quando è fatto."
+            "value" : "Inviato a {0}. Ti avviso qui quando è fatto. (Può richiedere fino a 5 minuti)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviado a {0}. Te aviso aquí cuando esté hecho."
+            "value" : "Enviado a {0}. Te aviso aquí cuando esté hecho. (Puede tardar hasta 5 minutos)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviado para {0}. Aviso aqui quando estiver pronto."
+            "value" : "Enviado para {0}. Aviso aqui quando estiver pronto. (Pode levar até 5 minutos)"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã gửi cho {0}. Tôi sẽ báo ở đây khi xong."
+            "value" : "Đã gửi cho {0}. Tôi sẽ báo ở đây khi xong. (Có thể mất đến 5 phút)"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terkirim ke {0}. Saya kabari di sini setelah selesai."
+            "value" : "Terkirim ke {0}. Saya kabari di sini setelah selesai. (Bisa memakan waktu hingga 5 menit)"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ส่งให้ {0} แล้ว จะแจ้งที่นี่เมื่อเสร็จ"
+            "value" : "ส่งให้ {0} แล้ว จะแจ้งที่นี่เมื่อเสร็จ (อาจใช้เวลาถึง 5 นาที)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{0} को भेजा गया। हो जाने पर मैं यहीं बताऊँगा।"
+            "value" : "{0} को भेजा गया। हो जाने पर मैं यहीं बताऊँगा। (इसमें 5 मिनट तक लग सकते हैं)"
           }
         }
       }

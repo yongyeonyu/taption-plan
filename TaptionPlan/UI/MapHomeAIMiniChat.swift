@@ -751,8 +751,9 @@ struct MapHomeAIMiniChat: View {
             return
         }
         handedOff[id] = connection.name
-        say(language.text("\(connection.name)에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.",
-                          "Sent to \(connection.name). I'll tell you here when it's done."))
+        // 연결 AI는 서버 큐를 주기적으로 가져가서 바로 답하지 않는다(대표 지시 2026-11-23, MCH1123A03).
+        say(language.text("\(connection.name)에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
+                          "Sent to \(connection.name). I'll tell you here when it's done. (May take up to 5 minutes)"))
         startWatchingHandOffs()
     }
 
