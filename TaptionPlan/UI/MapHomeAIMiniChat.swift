@@ -391,7 +391,8 @@ struct MapHomeAIMiniChat: View {
             Button { saveMemo(input) } label: { Image(systemName: "square.and.pencil").font(.title3) }
                 .disabled(trimmed(input).isEmpty)
                 .accessibilityLabel(language.text("메모로 바로 저장", "Save as memo now"))
-            VStack(spacing: 2) {
+            // 보내기와 AI 고르기 사이를 띄워 서로 잘못 눌리지 않게 한다.
+            VStack(spacing: 8) {
                 Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
                     .disabled(isSending || trimmed(input).isEmpty)
                     .accessibilityLabel(language.text("보내기", "Send"))
@@ -422,11 +423,21 @@ struct MapHomeAIMiniChat: View {
                 }
             }
         } label: {
-            Text(selectedConnection?.name ?? language.text("기본 AI", "Built-in"))
-                .font(.taptionStyle(.caption2))
-                .lineLimit(1)
-                .frame(maxWidth: 56)
-                .foregroundStyle(Color.tpSecondary)
+            // 글자만이 아니라 캡슐 전체가 눌리도록: 배경·테두리·여백을 주고 모양을 터치 영역으로 쓴다.
+            HStack(spacing: 2) {
+                Text(selectedConnection?.name ?? language.text("기본 AI", "Built-in"))
+                    .lineLimit(1)
+                    .frame(maxWidth: 56)
+                Image(systemName: "chevron.up.chevron.down")
+                    .imageScale(.small)
+            }
+            .font(.taptionStyle(.caption2))
+            .foregroundStyle(Color.tpSecondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Color.tpSurface))
+            .overlay(Capsule().stroke(Color.tpBorder, lineWidth: 0.5))
+            .contentShape(Capsule())
         }
         .accessibilityLabel(language.text("보낼 AI 고르기", "Choose the AI"))
         .accessibilityValue(selectedConnection?.name ?? language.text("기본 AI", "Built-in AI"))
