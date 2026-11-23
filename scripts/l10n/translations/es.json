@@ -6507,6 +6507,9 @@
 "어린이|child": "niño",
 "요금표로 자동 계산 · {0} · {1}km|Calculated from the fare table · {0} · {1} km": "Calculado con la tabla de tarifas · {0} · {1} km",
 "청소년(만 13~18세)|Teen (13–18)": "Joven (13–18)",
-"청소년|teen": "joven"
+"청소년|teen": "joven",
+"메모 고치기|Edit memo": "Editar nota",
+"메모 지우기|Delete memo": "Eliminar nota",
+"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Peaje cruzado · mismo importe del trayecto diario, añadido automáticamente"
 }
 }

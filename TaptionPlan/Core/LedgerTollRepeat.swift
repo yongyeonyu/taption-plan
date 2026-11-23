@@ -575,12 +575,16 @@ enum LedgerTollRepeatRunner {
         // 영업소는 지났는데 요금을 끝내 모르면 「확인 필요」에 올린다(TOL1123A01). 아무 말 없이 빠뜨리지 않는다.
         let unknown = unknownFareReviews(
             drives: routed, unknownFare: gate.unknownFare, entries: entries, handled: Set(handled),
-            asked: Set(defaults.stringArray(forKey: LedgerTollKakao.askedKey) ?? []), direction: direction, language: language
+            asked: Set(defaults.stringArray(forKey: LedgerTollKakao.askedKey) ?? []), direction: direction, language: language,
+            calendar: calendar
         )
         for item in unknown {
-            LedgerReviewStore.shared.add(item.entry, reason: .toll, now: now)
+            // 날마다 같은 출퇴근 금액이면 바로 넣고, 아니면 「확인 필요」(TOL1123A05).
+            if item.automatic { await LedgerBook.shared.save(item.entry) } else { LedgerReviewStore.shared.add(item.entry, reason: .toll, now: now) }
             handled.append(item.key)
-            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_unknown_fare", fields: ["learned": item.entry.amount > 0 ? "1" : "0"])
+            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_unknown_fare", fields: [
+                "learned": item.entry.amount > 0 ? "1" : "0", "automatic": item.automatic ? "1" : "0",
+            ])
         }
         if !additions.isEmpty || !kakao.isEmpty || !unknown.isEmpty { defaults.set(Array(handled.suffix(200)), forKey: handledKey) }
         logChecks(drives: routed, units: units.count, entries: entries, handled: Set(handled), outcomes: gate.outcomes, now: now)
@@ -589,14 +593,20 @@ enum LedgerTollRepeatRunner {
     /// 요금을 모르는(요금표 0건) 이동 가운데 같은 길·카카오로도 넣지 못한 것. 카카오가 아직 물을 수 있는 이동(한도·네트워크로 미룸)은 기다린다.
     static func unknownFareReviews(
         drives: [LedgerTollRepeat.Drive], unknownFare: Set<String>, entries: [LedgerEntry], handled: Set<String>, asked: Set<String>,
-        direction: (LedgerTollRepeat.Drive) -> LedgerTollGate.Direction?, language: MapHomeLanguage
-    ) -> [(key: String, entry: LedgerEntry)] {
+        direction: (LedgerTollRepeat.Drive) -> LedgerTollGate.Direction?, language: MapHomeLanguage,
+        calendar: Calendar = .current
+    ) -> [(key: String, entry: LedgerEntry, automatic: Bool)] {
         LedgerTollRepeat.merged(drives).compactMap { drive in
             guard unknownFare.contains(drive.key), !handled.contains(drive.key), let trip = LedgerTollGate.trip(drive.passes) else { return nil }
+            let way = direction(drive)
+            // 같은 출퇴근 금액이 두 번 넘게 쌓였으면 카카오를 기다리지 않고 바로 넣는다(TOL1123A05).
+            if let amount = LedgerTollGate.repeatedCommuteAmount(trip: trip, entries: entries, direction: way, language: language, calendar: calendar) {
+                return (drive.key, LedgerTollGate.repeatedCommuteEntry(trip: trip, amount: amount, direction: way, language: language), true)
+            }
             let kakaoCanAsk = drive.cells.count >= LedgerTollKakao.minimumCells && drive.points.count >= 2
             guard !kakaoCanAsk || asked.contains(drive.key) else { return nil }
             let learned = LedgerTollGate.learnedAmount(trip: trip, entries: entries, language: language)
-            return (drive.key, LedgerTollGate.unknownFareEntry(trip: trip, learned: learned, direction: direction(drive), language: language))
+            return (drive.key, LedgerTollGate.unknownFareEntry(trip: trip, learned: learned, direction: way, language: language), false)
         }
     }
 
@@ -610,6 +620,8 @@ enum LedgerTollRepeatRunner {
             else if drive.passes.isEmpty { "no_pass" }
             else if let outcome { outcome }
             else if tolls.contains(where: { LedgerTollRepeat.covers(drive, $0) }) { "existing_toll" }
+            // 처리했는데 가계부에 없으면 「확인 필요」로 보냈거나 사용자가 지운 것(11-23 로그의 not_checked가 이것이었다).
+            else if handled.contains(drive.key) { "handled" }
             else { "not_checked" }
         let nearest = drive.passes.map(\.meters).min().map { String(Int(($0 / 10).rounded()) * 10) } ?? ""
         return [

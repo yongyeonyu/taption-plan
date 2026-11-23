@@ -207,6 +207,23 @@ final class MapHomeKakaoProjectionTests: XCTestCase {
         XCTAssertEqual(projection.heading, 90, accuracy: 1e-9)
     }
 
+    func testRotationSignFollowsWhatTheEngineActuallyShows() {
+        // MAP1123A01: 엔진이 반시계로 돌면(30° 보냈는데 화면 방위 330°) 부호를 뒤집고, 시계면 그대로.
+        let thirty = 30 * Double.pi / 180
+        XCTAssertEqual(MapHomeKakaoProjection.rotationSign(engineRotation: thirty, screenHeading: 330, current: 1), -1)
+        XCTAssertEqual(MapHomeKakaoProjection.rotationSign(engineRotation: thirty, screenHeading: 30, current: -1), 1)
+        // 0°·180° 근처는 부호를 가릴 수 없고, 맞지 않는 값(돌리는 중)은 지금 값을 둔다.
+        XCTAssertEqual(MapHomeKakaoProjection.rotationSign(engineRotation: 0.01, screenHeading: 359, current: -1), -1)
+        XCTAssertEqual(MapHomeKakaoProjection.rotationSign(engineRotation: .pi, screenHeading: 180, current: -1), -1)
+        XCTAssertEqual(MapHomeKakaoProjection.rotationSign(engineRotation: thirty, screenHeading: 120, current: 1), 1)
+        XCTAssertEqual(MapHomeKakaoProjection.rotationSign(engineRotation: .nan, screenHeading: 30, current: 1), 1)
+        // 재생 한 프레임이 보내는 값(부호×부호×엔진각)은 부호와 상관없이 엔진 값과 같다 → 프레임마다 뒤집히지 않는다.
+        for sign in [1.0, -1.0] {
+            let heading = sign * thirty * 180 / .pi
+            XCTAssertEqual(sign * heading * .pi / 180, thirty, accuracy: 1e-12)
+        }
+    }
+
     func testThreeScreenSamplesRecoverTheSameProjection() throws {
         let truth = MapHomeKakaoProjection(center: center, cameraDistance: 1_800, heading: 217, size: size)
         let screen = MapHomeKakaoProjection.samplePoints(in: size)

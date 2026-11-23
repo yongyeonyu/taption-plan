@@ -6507,6 +6507,9 @@
 "어린이|child": "bambino",
 "요금표로 자동 계산 · {0} · {1}km|Calculated from the fare table · {0} · {1} km": "Calcolato dalla tabella tariffe · {0} · {1} km",
 "청소년(만 13~18세)|Teen (13–18)": "Ragazzo (13–18)",
-"청소년|teen": "ragazzo"
+"청소년|teen": "ragazzo",
+"메모 고치기|Edit memo": "Modifica nota",
+"메모 지우기|Delete memo": "Elimina nota",
+"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Casello superato · stesso importo del tragitto abituale, aggiunto automaticamente"
 }
 }

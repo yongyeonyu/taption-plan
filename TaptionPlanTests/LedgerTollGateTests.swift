@@ -339,6 +339,38 @@ final class LedgerTollGateTests: XCTestCase {
         XCTAssertEqual(second.first?.entry.title, "가짜고속도로 통행료")
     }
 
+    func testRepeatedCommuteAmountIsAddedWithoutAskingEvenBeforeKakao() throws {
+        // TOL1123A05: 요금표 0건 본선이라도 같은 출근 통행료가 비슷한 시각에 두 번 같은 금액이면 바로 넣는다.
+        let drive = unknownDrive(cells: 20, points: 30)
+        func paid(_ hour: Double, _ amount: Double, title: String = "가짜고속도로 통행료 (출근)") -> LedgerEntry {
+            var entry = LedgerEntry(occurredAt: at(hour), amount: amount, title: title)
+            entry.category = .transport
+            return entry
+        }
+        let history = [paid(8.5 - 24, 900), paid(7.8 - 48, 900), paid(18.5 - 24, 720, title: "가짜고속도로 통행료 (퇴근)")]
+        let auto = try XCTUnwrap(LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [drive], unknownFare: [drive.key], entries: history, handled: [], asked: [], direction: { _ in .toWork },
+            language: .korean, calendar: utc).first)
+        XCTAssertTrue(auto.automatic, "카카오를 기다리지 않는다")
+        XCTAssertEqual(auto.entry.amount, 900)
+        XCTAssertEqual(auto.entry.title, "가짜고속도로 통행료 (출근)")
+        XCTAssertTrue(LedgerTollRepeat.isToll(auto.entry))
+        XCTAssertTrue(auto.entry.note?.hasPrefix("지난 톨게이트 · 같은 출퇴근 금액") == true)
+
+        func asks(_ entries: [LedgerEntry], direction: LedgerTollGate.Direction? = .toWork) -> Bool {
+            LedgerTollRepeatRunner.unknownFareReviews(
+                drives: [drive], unknownFare: [drive.key], entries: entries, handled: [], asked: [drive.key], direction: { _ in direction },
+                language: .korean, calendar: utc).first?.automatic == false
+        }
+        XCTAssertTrue(asks([paid(8.5 - 24, 900)]), "한 번뿐이면 확인")
+        XCTAssertTrue(asks([paid(8.5 - 24, 900), paid(8.5 - 48, 450)]), "최근 두 번 금액이 다르면 확인")
+        XCTAssertTrue(asks([paid(12 - 24, 900), paid(12 - 48, 900)]), "시각이 멀면(할인 시간대가 다를 수 있다) 확인")
+        XCTAssertTrue(asks(history, direction: nil), "쉬는 날·출퇴근 아닌 길은 확인")
+        var canceled = paid(8.5 - 24, 900)
+        canceled.canceledAt = at(9)
+        XCTAssertTrue(asks([canceled, paid(8.5 - 48, 900)]), "취소한 기록은 세지 않는다")
+    }
+
     func testUnknownFareWaitsForKakaoAndSkipsHandledOrKnownFare() {
         let long = unknownDrive(cells: 20, points: 30)
         XCTAssertTrue(LedgerTollRepeatRunner.unknownFareReviews(

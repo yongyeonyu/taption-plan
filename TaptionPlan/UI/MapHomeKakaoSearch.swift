@@ -274,6 +274,20 @@ struct MapHomeKakaoProjection: Equatable, Sendable {
          CGPoint(x: size.width * 0.25, y: size.height * 0.75)]
     }
 
+    /// 엔진 회전각(라디안, 엔진 부호 그대로)과 화면에서 읽은 방위(시계 방향 도)를 견줘 회전 부호를 정한다.
+    /// 회전이 0°·180° 근처라 부호를 가릴 수 없거나 둘 다 맞지 않으면(돌리는 중) 지금 값을 그대로 둔다(MAP1123A01).
+    static func rotationSign(engineRotation: Double, screenHeading: Double, current: Double) -> Double {
+        guard engineRotation.isFinite, screenHeading.isFinite, abs(sin(engineRotation)) > 0.1 else { return current }
+        let degrees = engineRotation * 180 / .pi
+        func distance(_ a: Double, _ b: Double) -> Double {
+            let delta = abs((a - b).truncatingRemainder(dividingBy: 360))
+            return min(delta, 360 - delta)
+        }
+        if distance(screenHeading, degrees) < 5 { return 1 }
+        if distance(screenHeading, -degrees) < 5 { return -1 }
+        return current
+    }
+
     private var scale: Double { hypot(m11, m21) }
 
     /// 화면 위쪽이 가리키는 방위(북 0, 시계 방향 도). MapLibre의 heading과 같은 뜻이다.
@@ -579,6 +593,14 @@ struct MapHomeKakaoMap: UIViewRepresentable {
             if ratio.isFinite, (0.05...50).contains(ratio) { heightPerVisibleMeter = ratio }
         }
 
+        /// 엔진이 실제로 돈 방향을 화면에서 읽어 회전 부호를 맞춘다. 방향 따라가기·재생은 확인 명령을 거치지 않아
+        /// 부호가 틀린 채 남을 수 있었다(MAP1123A01).
+        private func learnRotationSign(from sampled: MapHomeKakaoProjection) {
+            guard let map else { return }
+            rotationSign = MapHomeKakaoProjection.rotationSign(engineRotation: map.rotationAngle,
+                                                               screenHeading: sampled.heading, current: rotationSign)
+        }
+
         private func markerPoints(in projection: MapHomeKakaoProjection) -> [String: CGPoint] {
             let center = projection.center, span = projection.span
             return markerProjector.points(
@@ -642,6 +664,7 @@ struct MapHomeKakaoMap: UIViewRepresentable {
             let now = uptime
             if parent.playbackDriver == nil, now >= sampleHoldUptime, let sampled = sampleProjection() {
                 calibrate(with: sampled)
+                learnRotationSign(from: sampled)
                 if projection.map({ sampled.differs(from: $0) }) ?? true {
                     projection = sampled
                     lastChangeUptime = now
@@ -783,9 +806,13 @@ struct MapHomeKakaoMap: UIViewRepresentable {
         /// 재생 한 프레임: 카메라를 그 자리에 바로 놓는다. 카카오는 놓은 카메라를 다음 그리기에야 돌려줄 수 있어,
         /// 화면 좌표는 엔진에서 읽지 않고 놓은 값으로 계산한다(읽으면 한 프레임 늦어 화랑이가 튄다, PLY1029A06).
         func applyPlaybackFrame(_ frame: MapHomePlaybackDriverFrame) {
-            guard map != nil, let size = viewSize, let coordinate = frame.coordinate else { return }
-            // 재생 중 손으로 돌린 방향은 엔진에서 읽어 이어 간다.
-            let heading = (sampleProjection() ?? projection)?.heading ?? 0
+            guard let map, let size = viewSize, let coordinate = frame.coordinate else { return }
+            // 재생 중 손으로 돌린 방향은 엔진 회전각을 그대로 이어 간다. 화면에서 읽은 방위를 부호 변환해 다시 보내면
+            // 부호가 틀렸을 때 매 프레임 +θ/−θ로 뒤집혀 지도가 흔들렸다(MAP1123A01). 보내는 값 = 엔진 값이 되게 한다.
+            if let sampled = sampleProjection() { learnRotationSign(from: sampled) }
+            let rotation = map.rotationAngle.isFinite ? map.rotationAngle : 0
+            // 정규화하지 않는다: move가 부호를 다시 곱하면 엔진 값이 그대로 돌아간다.
+            let heading = rotationSign * rotation * 180 / .pi
             move(to: Target(center: coordinate, distance: frame.cameraDistance, heading: heading))
             let predicted = MapHomeKakaoProjection(center: coordinate, cameraDistance: frame.cameraDistance, heading: heading, size: size)
             projection = predicted

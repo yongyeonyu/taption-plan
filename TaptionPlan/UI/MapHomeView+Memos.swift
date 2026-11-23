@@ -316,7 +316,20 @@ extension MapHomeView {
     func todoPanelRow(_ row: MapHomeTodoPanelRow) -> some View {
         switch row {
         case .memo(let memo):
-            memoCard(memo, showsTime: memo.isTimeless != true)
+            // MSW1123A01: 메모 카드도 계획 카드처럼 밀면 고치기·지우기 단추가 나온다.
+            MapHomePlanSwipeRow(
+                id: memo.id,
+                openID: $openPlanSwipeID,
+                language: language,
+                canEdit: true,
+                onEdit: { selectedMapStickerEditor = .memo(memo.id) },
+                onDelete: { withAnimation(.snappy) { model.deleteMemo(memo.id) } },
+                editLabel: language.text("메모 고치기", "Edit memo"),
+                deleteLabel: language.text("메모 지우기", "Delete memo")
+            ) {
+                memoCard(memo, showsTime: memo.isTimeless != true)
+            }
+            .accessibilityHint(language.text("좌우로 밀면 고치거나 지울 수 있어요", "Swipe sideways to edit or delete"))
         case .event(let event):
             MapHomeTodoScheduleCard(systemImage: "calendar", title: event.title,
                                     time: MapHomeTodoScheduleCard.time(event.span, allDay: event.isAllDay, language: language))

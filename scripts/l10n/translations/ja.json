@@ -6507,6 +6507,9 @@
 "어린이|child": "子ども",
 "요금표로 자동 계산 · {0} · {1}km|Calculated from the fare table · {0} · {1} km": "運賃表から自動計算 · {0} · {1}km",
 "청소년(만 13~18세)|Teen (13–18)": "青少年（13〜18歳）",
-"청소년|teen": "青少年"
+"청소년|teen": "青少年",
+"메모 고치기|Edit memo": "メモを編集",
+"메모 지우기|Delete memo": "メモを削除",
+"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "料金所を通過 · いつもの通勤と同じ金額で自動追加"
 }
 }

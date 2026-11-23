@@ -1,7 +1,7 @@
 import SwiftUI
 import TaptionPlanCore
 
-/// 할 일 패널의 앱 계획 카드(PSW1123A01). 좌우로 밀면 편집(연필)·삭제(휴지통) 단추가 드러난다.
+/// 할 일 패널의 앱 계획·메모 카드(PSW1123A01, 메모는 MSW1123A01). 좌우로 밀면 편집(연필)·삭제(휴지통) 단추가 드러난다.
 /// 가로로 민 것만 잡아서 세로 스크롤은 그대로 둔다. 한 번에 한 카드만 열린다(`openID`).
 struct MapHomePlanSwipeRow<Content: View>: View {
     let id: UUID
@@ -10,7 +10,13 @@ struct MapHomePlanSwipeRow<Content: View>: View {
     let canEdit: Bool
     let onEdit: () -> Void
     let onDelete: () -> Void
+    /// 단추 이름(보이스오버). 비우면 일정 이름.
+    var editLabel: String? = nil
+    var deleteLabel: String? = nil
     @ViewBuilder let content: Content
+
+    private var editText: String { editLabel ?? language.text("일정 고치기", "Edit plan") }
+    private var deleteText: String { deleteLabel ?? language.text("일정 지우기", "Delete plan") }
 
     enum Side { case leading, trailing }
 
@@ -56,20 +62,20 @@ struct MapHomePlanSwipeRow<Content: View>: View {
         .onDisappear { side = nil; drag = 0 }
         .accessibilityElement(children: .combine)
         .accessibilityActions {
-            if canEdit { Button(language.text("일정 고치기", "Edit plan"), action: onEdit) }
-            Button(language.text("일정 지우기", "Delete plan"), action: onDelete)
+            if canEdit { Button(editText, action: onEdit) }
+            Button(deleteText, action: onDelete)
         }
     }
 
     private var actions: some View {
         HStack(spacing: 8) {
             if canEdit {
-                actionButton("pencil", tint: Color.tpReferenceBlue, label: language.text("일정 고치기", "Edit plan")) {
+                actionButton("pencil", tint: Color.tpReferenceBlue, label: editText) {
                     close()
                     onEdit()
                 }
             }
-            actionButton("trash", tint: .red, label: language.text("일정 지우기", "Delete plan")) {
+            actionButton("trash", tint: .red, label: deleteText) {
                 close()
                 onDelete()
             }

@@ -235,7 +235,46 @@ enum LedgerTollGate {
     // MARK: 요금을 모를 때(TOL1123A01)
 
     /// 영업소는 지났는데 요금표가 0건이고 같은 길·카카오로도 못 넣은 이동. 늘 「확인 필요」로 올린다.
-    static let unknownFareNotes = ["지난 톨게이트 · 요금을 몰라 확인 필요", "Toll plaza passed · fare unknown, please check"]
+    static let unknownFareNotes = ["지난 톨게이트 · 요금을 몰라 확인 필요", "Toll plaza passed · fare unknown, please check",
+                                   "지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가", "Toll plaza passed · same commute amount, added automatically"]
+
+    /// 영업소를 지난 때(통행료를 낸 때).
+    static func paidAt(_ trip: Trip) -> Date {
+        switch trip.kind {
+        case let .closed(_, exit): exit.at
+        case let .single(pass): pass.at
+        }
+    }
+
+    /// 같은 출퇴근 통행료(제목이 같다: 같은 고속도로·같은 방향)가 비슷한 시각(±60분)에 최근 두 번 같은 금액으로 들어갔으면 그 금액.
+    /// 요금표가 0건인 본선 영업소도 날마다 같은 출근길이면 묻지 않고 넣는다(TOL1123A05, 대표 「앱이 먼저 넣고, 의심스러우면 확인」).
+    /// 시간대 할인으로 아침·저녁 금액이 다르니 시각이 가까운 것만 본다. 출퇴근이 아니면(쉬는 날·다른 곳) nil.
+    static func repeatedCommuteAmount(trip: Trip, entries: [LedgerEntry], direction: Direction?, language: MapHomeLanguage,
+                                      calendar: Calendar = .current) -> Double? {
+        guard let direction else { return nil }
+        let title = title(trip: trip, direction: direction, language: language), paid = paidAt(trip)
+        func minute(_ date: Date) -> Int {
+            let parts = calendar.dateComponents([.hour, .minute], from: date)
+            return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        }
+        let recent = entries
+            .filter { entry in
+                LedgerTollRepeat.isToll(entry) && entry.amount > 0 && entry.canceledAt == nil && entry.title == title
+                    && entry.occurredAt < paid && abs(minute(entry.occurredAt) - minute(paid)) <= 60
+            }
+            .sorted { $0.occurredAt > $1.occurredAt }
+        guard recent.count >= 2, recent[0].amount == recent[1].amount else { return nil }
+        return recent[0].amount
+    }
+
+    /// 같은 출퇴근 금액으로 바로 넣는 기록.
+    static func repeatedCommuteEntry(trip: Trip, amount: Double, direction: Direction?, language: MapHomeLanguage) -> LedgerEntry {
+        var entry = LedgerEntry(occurredAt: paidAt(trip), amount: amount, title: title(trip: trip, direction: direction, language: language))
+        entry.category = .transport
+        entry.note = [language.text("지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가", "Toll plaza passed · same commute amount, added automatically"),
+                      routeText(trip, language: language)].joined(separator: " · ")
+        return entry
+    }
 
     /// 같은 영업소 길로 전에 가계부에 들어간(사용자가 확인한) 통행료 금액. 「확인 필요」를 거쳐 들어간 기록도 메모가 같아 여기서 배운다.
     static func learnedAmount(trip: Trip, entries: [LedgerEntry], language: MapHomeLanguage) -> Double? {
@@ -251,11 +290,7 @@ enum LedgerTollGate {
 
     /// 요금을 모르는 통행료 기록. 배운 금액이 있으면 그 금액, 없으면 0원(사용자가 금액을 채운다).
     static func unknownFareEntry(trip: Trip, learned: Double?, direction: Direction?, language: MapHomeLanguage) -> LedgerEntry {
-        let paidAt: Date = switch trip.kind {
-        case let .closed(_, exit): exit.at
-        case let .single(pass): pass.at
-        }
-        var entry = LedgerEntry(occurredAt: paidAt, amount: learned ?? 0, title: title(trip: trip, direction: direction, language: language))
+        var entry = LedgerEntry(occurredAt: paidAt(trip), amount: learned ?? 0, title: title(trip: trip, direction: direction, language: language))
         entry.category = .transport
         entry.note = [language.text("지난 톨게이트 · 요금을 몰라 확인 필요", "Toll plaza passed · fare unknown, please check"), routeText(trip, language: language),
                       learned == nil ? language.text("금액을 채워 주세요", "Please fill in the amount")
