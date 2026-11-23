@@ -16,14 +16,10 @@ enum PhotoServiceError: Error {
 enum PhotoLibraryQueue {
     private static let queue = DispatchQueue(label: "com.taption.plan.photo-library", qos: .userInitiated)
 
-    /// 사진 앱 객체(PHAsset)는 대기열 밖으로 넘길 때 이 상자에 담는다(읽기 전용으로만 쓴다).
-    struct Box<Value>: @unchecked Sendable { let value: Value }
-
-    static func run<Value>(_ work: @escaping @Sendable () -> Value) async -> Value {
-        let box: Box<Value> = await withCheckedContinuation { continuation in
-            queue.async { continuation.resume(returning: Box(value: work())) }
+    static func run<Value>(_ work: @escaping @Sendable () -> sending Value) async -> sending Value {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: work()) }
         }
-        return box.value
     }
 
     static func asset(_ localIdentifier: String) async -> PHAsset? {
