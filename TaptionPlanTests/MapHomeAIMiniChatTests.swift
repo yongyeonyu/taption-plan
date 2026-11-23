@@ -123,4 +123,55 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         XCTAssertTrue(hints.contains("가짜 주차장"))
         XCTAssertEqual(MapHomeDictation.hints(Array(repeating: "가짜", count: 3) + (0..<200).map { "장소\($0)" }).count, 100)
     }
+
+    // MARK: MCH1123A01·A02 대화 저장과 맡긴 일
+
+    private func defaults() -> (UserDefaults, String) {
+        let name = "MiniChatStore-\(UUID().uuidString)"
+        return (UserDefaults(suiteName: name)!, name)
+    }
+
+    func testStoreKeepsLinesAcrossLoadsAndCapsAtLimit() {
+        let (store, name) = defaults()
+        defer { store.removePersistentDomain(forName: name) }
+        XCTAssertTrue(MapHomeAIMiniChatStore.lines(store).isEmpty)
+        let lines = (0..<(MapHomeAIMiniChatStore.lineLimit + 5)).map {
+            MapHomeAIMiniChat.Line(role: $0.isMultiple(of: 2) ? .user : .assistant, text: "가짜 말 \($0)")
+        }
+        MapHomeAIMiniChatStore.saveLines(lines, store)
+        let loaded = MapHomeAIMiniChatStore.lines(store)
+        XCTAssertEqual(loaded.count, MapHomeAIMiniChatStore.lineLimit)
+        XCTAssertEqual(loaded, Array(lines.suffix(MapHomeAIMiniChatStore.lineLimit)), "최근 말이 남고 id·역할·글이 그대로")
+        MapHomeAIMiniChatStore.saveLines([], store)
+        XCTAssertNil(store.data(forKey: MapHomeAIMiniChatStore.linesKey), "대화 삭제는 저장소도 비운다")
+    }
+
+    func testStoreKeepsHandOffs() {
+        let (store, name) = defaults()
+        defer { store.removePersistentDomain(forName: name) }
+        MapHomeAIMiniChatStore.saveHandOffs(["t1": "피클"], store)
+        XCTAssertEqual(MapHomeAIMiniChatStore.handOffs(store), ["t1": "피클"])
+        MapHomeAIMiniChatStore.saveHandOffs([:], store)
+        XCTAssertNil(store.object(forKey: MapHomeAIMiniChatStore.handOffsKey))
+    }
+
+    func testResolveShowsFinishedAnswersAndKeepsWaitingOnes() {
+        let handOffs = ["done": "피클", "fail": "피클", "ask": "피클", "wait": "피클", "work": "피클", "gone": "피클"]
+        let tasks: [AITaskQueue.Task] = [
+            .init(id: "done", kind: .miniChat, status: .done, result: "내일 3시 치과를 넣었어요."),
+            .init(id: "fail", kind: .miniChat, status: .failed, reason: "권한 없음"),
+            .init(id: "ask", kind: .miniChat, status: .asked),
+            .init(id: "wait", kind: .miniChat, status: .waiting),
+            .init(id: "work", kind: .miniChat, status: .processing),
+            .init(id: "other", kind: .miniChat, status: .done, result: "남의 일"),
+        ]
+        let resolved = MapHomeAIMiniChatStore.resolve(tasks, handOffs: handOffs, language: .korean)
+        XCTAssertEqual(resolved.messages, [
+            "피클: 내일 3시 치과를 넣었어요.",
+            "피클가 처리하지 못했어요. (권한 없음)",
+            "피클가 물어볼 게 있어요. AI 탭에서 답해 주세요.",
+        ])
+        XCTAssertEqual(Set(resolved.remaining.keys), ["wait", "work", "gone"], "기다리는 일과 목록에 아직 없는 일은 남긴다")
+    }
+
 }

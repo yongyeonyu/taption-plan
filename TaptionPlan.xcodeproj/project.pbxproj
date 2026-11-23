@@ -849,6 +849,7 @@
 		CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1A1111A010000000000003 /* AITaskPanel.swift */; };
 		A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11121A010000000000001 /* AssistantConverseView.swift */; };
 		A1C11122A030000000000002 /* MapHomeAIMiniChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */; };
+		A1M5C1123A00000000000002 /* MapHomeAIMiniChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1M5C1123A00000000000001 /* MapHomeAIMiniChatStore.swift */; };
 		A1C11122A040000000000002 /* MapHomeRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A040000000000001 /* MapHomeRecordSearch.swift */; };
 		A1C11122A050000000000002 /* MapHomeView+RecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A050000000000001 /* MapHomeView+RecordSearch.swift */; };
 		A51002000000000000000003 /* PlanDaySeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000003 /* PlanDaySeal.swift */; };
@@ -1745,6 +1746,7 @@
 		CA1A1111A010000000000003 /* AITaskPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITaskPanel.swift; sourceTree = "<group>"; };
 		A1C11121A010000000000001 /* AssistantConverseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantConverseView.swift; sourceTree = "<group>"; };
 		A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChat.swift; sourceTree = "<group>"; };
+		A1M5C1123A00000000000001 /* MapHomeAIMiniChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChatStore.swift; sourceTree = "<group>"; };
 		A1C11122A040000000000001 /* MapHomeRecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRecordSearch.swift; sourceTree = "<group>"; };
 		A1C11122A050000000000001 /* MapHomeView+RecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MapHomeView+RecordSearch.swift"; sourceTree = "<group>"; };
 		F100000000000000000000F4 /* MapHomeSectionDetailEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeSectionDetailEngine.swift; sourceTree = "<group>"; };
@@ -2398,6 +2400,7 @@
 				CA1A1111A010000000000003 /* AITaskPanel.swift */,
 				A1C11121A010000000000001 /* AssistantConverseView.swift */,
 				A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */,
+				A1M5C1123A00000000000001 /* MapHomeAIMiniChatStore.swift */,
 				A1C11122A040000000000001 /* MapHomeRecordSearch.swift */,
 				A1C11122A050000000000001 /* MapHomeView+RecordSearch.swift */,
 				F1L1111R0200000000000001 /* LedgerReviewBand.swift */,
@@ -3542,6 +3545,7 @@
 				CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */,
 				A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */,
 				A1C11122A030000000000002 /* MapHomeAIMiniChat.swift in Sources */,
+				A1M5C1123A00000000000002 /* MapHomeAIMiniChatStore.swift in Sources */,
 				A1C11122A040000000000002 /* MapHomeRecordSearch.swift in Sources */,
 				A1C11122A050000000000002 /* MapHomeView+RecordSearch.swift in Sources */,
 				A100000000000000000000F4 /* MapHomeSectionDetailEngine.swift in Sources */,

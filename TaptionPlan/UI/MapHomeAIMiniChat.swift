@@ -133,8 +133,9 @@ struct MapHomeAIMiniChat: View {
         let name: String
     }
 
-    struct Line: Identifiable, Equatable {
-        let id = UUID()
+    /// 대화 한 줄. 기기에 남겨 다음에 열어도 이어진다(MCH1123A01).
+    struct Line: Identifiable, Equatable, Codable {
+        var id = UUID()
         var role: AssistantConverse.Role
         var text: String
     }
@@ -153,7 +154,8 @@ struct MapHomeAIMiniChat: View {
     }
 
     @Environment(\.dismiss) private var dismiss
-    @State private var lines: [Line] = []
+    /// 쌓인 대화. 열 때 기기에 남긴 것을 읽고, 바뀔 때마다 다시 적는다(MCH1123A01).
+    @State private var lines: [Line] = MapHomeAIMiniChatStore.lines()
     @State private var input = ""
     @State private var isSending = false
     @State private var pending: Pending?
@@ -168,8 +170,10 @@ struct MapHomeAIMiniChat: View {
     /// 고른 AI. 빈 값이면 기본 AI(서버 Bedrock/Azure), 아니면 연결 id.
     @AppStorage("miniChatAITarget") private var aiTarget = ""
     @State private var connections: [Connection] = []
-    /// 연결 AI에게 맡기고 답을 기다리는 일: 작업 id → 연결 이름.
-    @State private var handedOff: [String: String] = [:]
+    /// 연결 AI에게 맡기고 답을 기다리는 일: 작업 id → 연결 이름. 닫아도 남아 다음에 열 때 답을 이어 보인다(MCH1123A02).
+    @State private var handedOff: [String: String] = MapHomeAIMiniChatStore.handOffs()
+    /// 채팅이 열려 있는 동안 맡긴 일을 확인하는 작업. 닫으면 멈춘다.
+    @State private var handOffWatcher: Task<Void, Never>?
     @State private var day: AssistantActivityDay?
     /// 첫 서버 AI 사용 동의를 기다리는 말.
     @State private var consentText: String?
@@ -184,6 +188,7 @@ struct MapHomeAIMiniChat: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            if !lines.isEmpty { header }
             transcript
             chips
             inputBar
@@ -191,8 +196,17 @@ struct MapHomeAIMiniChat: View {
         .padding(.horizontal, 14)
         .padding(.top, 14)
         .padding(.bottom, 8)
-        .task { await prepare() }
-        .onDisappear { dictation.stop() }
+        .task {
+            await resumeHandOffs()
+            await prepare()
+        }
+        .onDisappear {
+            dictation.stop()
+            handOffWatcher?.cancel()
+            handOffWatcher = nil
+        }
+        .onChange(of: lines) { _, new in MapHomeAIMiniChatStore.saveLines(new) }
+        .onChange(of: handedOff) { _, new in MapHomeAIMiniChatStore.saveHandOffs(new) }
         .sheet(item: $tripDraft) { draft in
             MapHomeTripImportSheet(model: model, language: language, initialText: draft.text)
         }
@@ -216,6 +230,30 @@ struct MapHomeAIMiniChat: View {
 
     // MARK: 화면
 
+    /// 쌓인 대화를 지우는 단추(MCH1123A01). 대화가 있을 때만 보인다. 맡긴 일의 답은 계속 기다린다.
+    private var header: some View {
+        HStack {
+            Spacer(minLength: 0)
+            Button(action: clearConversation) {
+                Label(language.text("대화 삭제", "Clear"), systemImage: "trash")
+                    .font(.taptionStyle(.caption, weight: .semibold))
+                    .foregroundStyle(Color.tpSecondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("mini-chat-clear")
+        }
+    }
+
+    private func clearConversation() {
+        lines = []
+        foundPlaces = nil
+        pending = nil
+        fallbackText = nil
+        MapHomeAIMiniChatStore.saveLines([])
+        // 설정 파일(AppSettingsFile)은 백그라운드로 갈 때만 적힌다. 그 전에 앱이 꺼지면 지운 대화가 켤 때 되살아나므로 바로 적는다.
+        AppSettingsFile.save()
+    }
+
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -226,14 +264,17 @@ struct MapHomeAIMiniChat: View {
                             .font(.taptionStyle(.caption))
                             .foregroundStyle(Color.tpSecondary)
                     }
-                    ForEach(lines.suffix(3)) { bubble($0) }
+                    ForEach(lines) { bubble($0) }
                     if let foundPlaces { placeResults(foundPlaces) }
                     if isSending { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
                     Color.clear.frame(height: 1).id("end")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .onChange(of: lines.count) { _, _ in withAnimation { proxy.scrollTo("end") } }
+            // 열 때는 맨 아래(가장 최근 말)에서 시작하고, 새 말이 오면 따라 내려간다.
+            .defaultScrollAnchor(.bottom)
+            .onAppear { proxy.scrollTo("end", anchor: .bottom) }
+            .onChange(of: lines.count) { _, _ in withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
         }
     }
 
@@ -712,31 +753,41 @@ struct MapHomeAIMiniChat: View {
         handedOff[id] = connection.name
         say(language.text("\(connection.name)에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.",
                           "Sent to \(connection.name). I'll tell you here when it's done."))
-        Task { await watchHandOffs() }
+        startWatchingHandOffs()
     }
 
-    /// 채팅이 열려 있는 동안 맡긴 일의 결과를 확인한다(10초마다, 최대 5분). 답(result)을 채팅에 보인다.
-    private func watchHandOffs() async {
-        for _ in 0..<30 {
-            try? await Task.sleep(for: .seconds(10))
-            guard !handedOff.isEmpty, let tasks = await AITaskQueue.refresh() else { if handedOff.isEmpty { return }; continue }
-            for task in tasks where handedOff[task.id] != nil {
-                let name = handedOff[task.id] ?? ""
-                switch task.status {
-                case .done:
-                    handedOff[task.id] = nil
-                    say(task.result.map { "\(name): \($0)" } ?? language.text("\(name)가 처리했어요.", "\(name) handled it."))
-                case .failed, .expired:
-                    handedOff[task.id] = nil
-                    say(language.text("\(name)가 처리하지 못했어요.", "\(name) couldn't handle it.") + (task.reason.map { " (\($0))" } ?? ""))
-                case .asked:
-                    handedOff[task.id] = nil
-                    say(language.text("\(name)가 물어볼 게 있어요. AI 탭에서 답해 주세요.", "\(name) has a question. Answer it in the AI tab."))
-                default: break
-                }
-            }
-            if handedOff.isEmpty { return }
+    /// 열 때(MCH1123A02): 닫혀 있는 동안 끝난 맡긴 일의 답을 바로 채팅에 보이고, 남은 일이 있으면 계속 확인한다.
+    private func resumeHandOffs() async {
+        guard !handedOff.isEmpty else { return }
+        await checkHandOffs()
+        if !handedOff.isEmpty { startWatchingHandOffs() }
+    }
+
+    private func startWatchingHandOffs() {
+        guard handOffWatcher == nil else { return }
+        handOffWatcher = Task {
+            await watchHandOffs()
+            handOffWatcher = nil
         }
+    }
+
+    /// 채팅이 열려 있는 동안 맡긴 일이 모두 끝날 때까지 8초마다 확인한다. 닫으면 멈추고, 다음에 열 때 이어 확인한다.
+    private func watchHandOffs() async {
+        while !handedOff.isEmpty, !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(Self.handOffInterval))
+            guard !Task.isCancelled else { return }
+            await checkHandOffs()
+        }
+    }
+
+    static let handOffInterval: TimeInterval = 8
+
+    /// 서버 작업 목록을 한 번 읽어 끝난 일의 답을 채팅에 더하고 기다림에서 뺀다.
+    private func checkHandOffs() async {
+        guard !handedOff.isEmpty, let tasks = await AITaskQueue.refresh() else { return }
+        let resolved = MapHomeAIMiniChatStore.resolve(tasks, handOffs: handedOff, language: language)
+        handedOff = resolved.remaining
+        resolved.messages.forEach(say)
     }
 
     private func message(for failure: AssistantCommandGateway.Failure) -> String {
