@@ -35,7 +35,12 @@ final class LedgerMerchantIconTests: XCTestCase {
 
     func testBankIsKeptAndUnknownStaysUnknown() {
         XCTAssertEqual(kind("카카오뱅크"), .bank)
-        XCTAssertNil(kind("부천아이폰수리 수리마블"), "구분할 수 없으면 nil이라 통화 기호가 보인다")
+        // 대표 지시 2026-11-23: 「수리」는 공구 그림, 마취통증의학과 같은 「○○의학과」는 병원.
+        XCTAssertEqual(kind("부천아이폰수리 수리마블"), .repair)
+        XCTAssertEqual(LedgerMerchantKind.repair.symbol, "wrench.and.screwdriver.fill")
+        XCTAssertEqual(kind("더본마취통증의학과"), .hospital)
+        XCTAssertEqual(kind("가정의학과의원"), .hospital)
+        XCTAssertEqual(kind("카센터 정비"), .car)
         XCTAssertNil(kind("다이소 부천점", category: .shopping))
         XCTAssertNil(kind("모모 가게", category: .health), "건강 분류만으로는 병원·약국을 가르지 않는다")
     }

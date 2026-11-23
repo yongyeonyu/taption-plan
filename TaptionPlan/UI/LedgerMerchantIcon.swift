@@ -4,7 +4,7 @@ import SwiftUI
 /// 병원과 약국, 버스와 지하철, 자동차·주유·주차장, 배, 비행기, 식사와 커피숍을 나눈다.
 /// 나눌 수 없으면 그 통화의 기호(₩ 등)를 보이고, 그 가맹점 이름은 「가맹점 이름 보내기」를 켠 사용자에 한해 서버로 모인다(`LedgerMerchantCollector`).
 enum LedgerMerchantKind: String, CaseIterable, Sendable {
-    case hospital, pharmacy, bus, subway, car, fuel, parking, ship, airplane, meal, coffee, bank
+    case hospital, pharmacy, bus, subway, car, fuel, parking, ship, airplane, meal, coffee, bank, repair
 
     var symbol: String {
         switch self {
@@ -20,6 +20,8 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .meal: "fork.knife"
         case .coffee: "cup.and.saucer.fill"
         case .bank: "building.columns.fill"
+        // 드라이버와 스패너가 X자로 겹친 그림(대표 지시 2026-11-23).
+        case .repair: "wrench.and.screwdriver.fill"
         }
     }
 
@@ -38,6 +40,7 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .meal: "#F76B15"
         case .coffee: "#8B5A2B"
         case .bank: "#475D8A"
+        case .repair: "#0F766E"
         }
     }
 
@@ -51,8 +54,9 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
     private static let subwayWords = ["지하철", "도시철도", "서울교통공사", "전철", "subway"]
     private static let busWords = ["버스", "시내버스", "고속버스", "시외버스", "마을버스", "광역버스"]
     private static let carWords = ["택시", "카카오t", "쏘카", "그린카", "렌터카", "렌트카", "대리운전", "세차", "카센터", "정비", "자동차", "taxi"]
+    private static let repairWords = ["수리", "리페어", "수선", "repair", "fixit"]
     private static let pharmacyWords = ["약국", "pharmacy"]
-    private static let hospitalWords = ["병원", "의원", "클리닉", "치과", "한의원", "정형외과", "내과", "외과", "이비인후과", "피부과", "안과", "소아과", "산부인과", "비뇨기과", "의료원", "hospital", "clinic", "dental"]
+    private static let hospitalWords = ["병원", "의원", "클리닉", "치과", "한의원", "정형외과", "내과", "외과", "이비인후과", "피부과", "안과", "소아과", "산부인과", "비뇨기과", "의료원", "의학과", "통증", "재활", "정신건강", "보건소", "검진", "hospital", "clinic", "dental"]
     private static let coffeeWords = ["카페", "커피", "스타벅스", "이디야", "투썸", "빽다방", "메가mgc", "메가커피", "컴포즈", "할리스", "폴바셋", "블루보틀", "공차", "탐앤탐스", "엔제리너스", "cafe", "coffee", "starbucks"]
     private static let mealWords = ["식당", "음식", "한식", "중식", "일식", "양식", "분식", "치킨", "피자", "국밥", "삼겹", "고기", "갈비", "초밥", "스시", "돈까스", "돈가스", "맥도날드", "롯데리아", "버거킹", "맘스터치", "서브웨이",
                                    "김밥", "족발", "보쌈", "횟집", "순대", "설렁탕", "곱창", "라멘", "우동", "냉면", "칼국수", "짜장", "짬뽕", "만두", "샤브", "뷔페", "배달의민족", "요기요", "쿠팡이츠", "반점", "포차",
@@ -69,6 +73,8 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         if has(shipWords) { return .ship }
         if has(subwayWords) { return .subway }
         if has(busWords) { return .bus }
+        // 「아이폰수리」「자동차 수리」처럼 「수리」가 들면 차보다 먼저 수리점으로 본다(대표 지시 2026-11-23).
+        if has(repairWords) { return .repair }
         if has(carWords) { return .car }
         if has(pharmacyWords) { return .pharmacy }
         if has(hospitalWords) { return .hospital }
