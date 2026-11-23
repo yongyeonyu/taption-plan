@@ -1268,6 +1268,7 @@
 - 일정 카드: 「일정」 칸의 앱 계획 카드를 누르면 「일정 지우기」 확인(여행 일정·정류장에 묶인 계획은 그 묶음째). 시간 막대 왼쪽 반에 그날 앱 일정 띠를 다시 그림(대표 결정 「계획 띠 다시 켜기」).
 - 검증: 서버 `npm test` 400 통과, TaptionAssistant 패키지 25 통과, 서버 배포 `bb90a8b9`→`0fba1fa2`→`516afab4`→`0816b6d7`. 앱 전체 3320(건너뜀 26) 실패 0, 번역 점검 실패 0, 구조 지표·import 경계 통과.
 - 실기기 미확인: 날씨 질문 답, 검색 카드·지도 핀, AI 고르기 메뉴, 연결 AI에게 맡긴 뒤 답 표시.
+- 배포(TFB1123A03): TestFlight 367 처리 VALID·내부 그룹 연결 확인, 외부 그룹 「TP 지인 테스트」 연결·베타 심사 APPROVED(IN_BETA_TESTING). 서버에 `ALGOLIA_APP_ID`·`ALGOLIA_SEARCH_KEY`·`ALGOLIA_WRITE_KEY`는 대표가 등록함. 첫 색인은 못 함: R2 `taption-trip-public`에 `packs/trip/<도시>/<판>/items.json`이 하나도 없고(계절 팩만 있음), 저장소에는 가짜 시드(`seed/trip/_fixture`)뿐이며, `/search/packs/settings`·`/search/packs/index`는 앱 주인 키만 받는데 이 Mac에는 없음. 그때까지 places·trip_pack 검색은 빈 색인을 지나 TourAPI·카카오로 찾음.
 
 ### 리뷰 1~10번 수정·시험 격리·하루 저장소 v3 동시 열기 (2026-11-22~23, TFB1122A04·TFB1123A01)
 
