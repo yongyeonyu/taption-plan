@@ -46,6 +46,61 @@ enum MapHomeAICommandContext {
         return context
     }
 
+    /// 앱이 이미 가진 오늘 날씨(시간 막대에 그리는 것)를 AI용 요약으로. 좌표·장소 이름은 넣지 않는다.
+    /// 지금 값은 지금 이전의 마지막 값(없으면 가장 가까운 값), 최저·최고는 오늘 값 전체, 강수확률은 지금부터 오늘 끝까지의 최댓값,
+    /// 시간별은 지금 이후 시각마다 하나씩 6칸까지.
+    static func weather(_ contexts: [WeatherContext], timeZone: TimeZone, now: Date) -> AssistantCommandGateway.Weather? {
+        var clock = Calendar(identifier: .gregorian)
+        clock.timeZone = timeZone
+        let today = contexts.filter { clock.isDate($0.observedAt, inSameDayAs: now) && $0.temperatureCelsius.isFinite }
+            .sorted { $0.observedAt < $1.observedAt }
+        guard !today.isEmpty else { return nil }
+        let hhmm = { (date: Date) -> String in
+            let parts = clock.dateComponents([.hour, .minute], from: date)
+            return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+        }
+        let current = today.last { $0.observedAt <= now } ?? today.min { abs($0.observedAt.timeIntervalSince(now)) < abs($1.observedAt.timeIntervalSince(now)) }
+        let temps = today.map(\.temperatureCelsius)
+        let ahead = today.filter { $0.observedAt >= now.addingTimeInterval(-1_800) }
+        let chances = (ahead.isEmpty ? [current].compactMap { $0 } : ahead).compactMap(\.precipitationChance)
+        var seenHours = Set<Int>()
+        var hours: [AssistantCommandGateway.Weather.Hour] = []
+        for item in ahead where item.observedAt > now {
+            let hour = clock.component(.hour, from: item.observedAt)
+            guard seenHours.insert(hour).inserted else { continue }
+            hours.append(.init(time: hhmm(item.observedAt), tempC: item.temperatureCelsius, condition: item.condition, precipChance: item.precipitationChance))
+            if hours.count == 6 { break }
+        }
+        return AssistantCommandGateway.Weather(
+            tempC: current?.temperatureCelsius, condition: current?.condition, minC: temps.min(), maxC: temps.max(),
+            precipChance: chances.max(), observedAt: current.map { hhmm($0.observedAt) }, hourlySummary: hours
+        )
+    }
+
+    /// 연결 AI 작업 큐용 문맥(글자 사전). 서버 큐 문맥은 2,000자까지라 칸마다 짧게 줄인다. 좌표는 없다.
+    static func taskContext(_ context: AssistantCommandGateway.Context) -> [String: String] {
+        var out: [String: String] = ["today": context.base.today, "timeZone": context.tz]
+        if let place = context.placeName { out["placeName"] = String(place.prefix(60)) }
+        let join = { (rows: [String], max: Int) in String(rows.joined(separator: "; ").prefix(max)) }
+        let recent = context.recent.map { [$0.start + ($0.end.map { "-" + $0 } ?? ""), $0.kind, $0.mode, $0.placeName, $0.title].compactMap { $0 }.joined(separator: " ") }
+        if !recent.isEmpty { out["recent"] = join(recent, 400) }
+        let schedule = context.schedule.map { "\($0.start) \($0.title)" }
+        if !schedule.isEmpty { out["schedule"] = join(schedule, 400) }
+        let memos = context.memos.map { [$0.time, String($0.text.prefix(80))].compactMap { $0 }.joined(separator: " ") }
+        if !memos.isEmpty { out["memos"] = join(memos, 300) }
+        if let weather = context.weather {
+            let degrees = { (value: Double?) in value.map { String(format: "%.0f°C", $0) } }
+            var parts: [String] = []
+            if let now = degrees(weather.tempC) { parts.append("now " + now + (weather.condition.map { " " + $0 } ?? "")) }
+            if let low = degrees(weather.minC), let high = degrees(weather.maxC) { parts.append("today \(low)~\(high)") }
+            if let chance = weather.precipChance { parts.append("rain \(Int((chance * 100).rounded()))%") }
+            let hours = weather.hourlySummary.map { [$0.time, degrees($0.tempC), $0.condition, $0.precipChance.map { "\(Int(($0 * 100).rounded()))%" }].compactMap { $0 }.joined(separator: " ") }
+            if !hours.isEmpty { parts.append("hourly " + hours.joined(separator: ", ")) }
+            if !parts.isEmpty { out["weather"] = join(parts, 400) }
+        }
+        return out
+    }
+
     /// 받아쓰기 힌트: 오늘 장소 이름·분류 이름·일정 제목.
     static func hints(day: AssistantActivityDay?, categories: [String]) -> [String] {
         var words = categories
@@ -65,6 +120,18 @@ struct MapHomeAIMiniChat: View {
     var initialText: String? = nil
     /// ✏️ 직접 쓰기: 시트를 닫고 메모 편집기를 연다.
     var onWriteMemo: () -> Void
+    /// AI가 「내 기록」 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(기기 안에서 찾는다).
+    var onSearch: (String) -> Void = { _ in }
+    /// 검색 결과 장소를 지도에 핀으로 띄운다(시트는 낮게 내려 지도가 보이게).
+    var onShowPlace: (AssistantCommandGateway.Search.Place) -> Void = { _ in }
+    /// 연결한 AI가 없을 때 「AI 연결하기」: 시트를 닫고 AI 연결 화면을 연다.
+    var onOpenAIConnections: () -> Void = {}
+
+    /// 미니 채팅에서 고를 수 있는 연결 AI(수정 가능 연결만: 일을 맡고 끝낼 수 있다).
+    struct Connection: Identifiable, Equatable {
+        let id: String
+        let name: String
+    }
 
     struct Line: Identifiable, Equatable {
         let id = UUID()
@@ -96,6 +163,13 @@ struct MapHomeAIMiniChat: View {
     @State private var fallbackText: String?
     @State private var dictation = MapHomeDictation()
     @State private var tripDraft: TripDraft?
+    /// 서버가 찾아 준 장소(places·trip_pack).
+    @State private var foundPlaces: AssistantCommandGateway.Search?
+    /// 고른 AI. 빈 값이면 기본 AI(서버 Bedrock/Azure), 아니면 연결 id.
+    @AppStorage("miniChatAITarget") private var aiTarget = ""
+    @State private var connections: [Connection] = []
+    /// 연결 AI에게 맡기고 답을 기다리는 일: 작업 id → 연결 이름.
+    @State private var handedOff: [String: String] = [:]
     @State private var day: AssistantActivityDay?
     /// 첫 서버 AI 사용 동의를 기다리는 말.
     @State private var consentText: String?
@@ -153,6 +227,7 @@ struct MapHomeAIMiniChat: View {
                             .foregroundStyle(Color.tpSecondary)
                     }
                     ForEach(lines.suffix(3)) { bubble($0) }
+                    if let foundPlaces { placeResults(foundPlaces) }
                     if isSending { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
                     Color.clear.frame(height: 1).id("end")
                 }
@@ -160,6 +235,51 @@ struct MapHomeAIMiniChat: View {
             }
             .onChange(of: lines.count) { _, _ in withAnimation { proxy.scrollTo("end") } }
         }
+    }
+
+    /// 서버가 찾은 장소 카드: [지도]로 핀을 띄우고 [일정]으로 다음 정시 1시간 일정을 제안한다(확인 뒤 반영).
+    @ViewBuilder private func placeResults(_ search: AssistantCommandGateway.Search) -> some View {
+        if search.results.isEmpty {
+            chip(language.text("지도 검색에서 「\(search.query)」 찾기", "Search the map for \"\(search.query)\""), "magnifyingglass", prominent: true) {
+                foundPlaces = nil
+                onSearch(search.query)
+            }
+        } else {
+            ForEach(search.results.prefix(5)) { place in
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(place.name).font(.taptionStyle(.callout)).foregroundStyle(Color.tpInk).lineLimit(1)
+                        if let detail = [place.address, place.category].compactMap({ $0 }).first {
+                            Text(detail).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    if place.latitude != nil {
+                        chip(language.text("지도", "Map"), "map") { onShowPlace(place) }
+                    }
+                    chip(language.text("일정", "Plan"), "calendar.badge.plus") { proposePlan(place) }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    /// 장소를 다음 정시부터 1시간 일정으로 제안한다. 바로 넣지 않고 [적용]을 받는다.
+    private func proposePlan(_ place: AssistantCommandGateway.Search.Place) {
+        let start = Self.nextHour(after: .now)
+        let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addSchedule(title: place.name, start: start, end: start.addingTimeInterval(3_600), note: place.address),
+                                       source: "ai_command")
+        let question = language.text("「\(place.name)」을 \(start.formatted(date: .omitted, time: .shortened))부터 1시간 일정으로 넣을까요?",
+                                     "Add \"\(place.name)\" as a 1-hour plan from \(start.formatted(date: .omitted, time: .shortened))?")
+        say(question)
+        pending = Pending(original: place.name, question: question, batch: AssistantCommandBatch(commands: [command], invalidIDs: []), draftTrip: nil)
+    }
+
+    static func nextHour(after date: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
+        let hour = calendar.dateInterval(of: .hour, for: date)?.start ?? date
+        return hour.addingTimeInterval(3_600)
     }
 
     private func bubble(_ line: Line) -> some View {
@@ -203,6 +323,22 @@ struct MapHomeAIMiniChat: View {
                     }
                 } else if let fallbackText {
                     chip(language.text("메모로 저장", "Save as memo"), "square.and.pencil", prominent: true) { saveMemo(fallbackText) }
+                    // 서버 AI가 못 받았을 때: 연결해 둔 AI에게 맡긴다(여러 개면 고른다).
+                    if connections.count == 1, let only = connections.first {
+                        chip(language.text("\(only.name)에게 맡기기", "Hand to \(only.name)"), "arrowshape.turn.up.right") { handOff(fallbackText, to: only) }
+                    } else if connections.count > 1 {
+                        Menu {
+                            ForEach(connections) { connection in
+                                Button(connection.name) { handOff(fallbackText, to: connection) }
+                            }
+                        } label: {
+                            Label(language.text("외부 AI에게 맡기기", "Hand to your AI"), systemImage: "arrowshape.turn.up.right")
+                                .font(.taptionStyle(.caption))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.tpSurface, in: Capsule())
+                        }
+                    }
                     if offersConsent {
                         chip(language.text("서버 AI 켜기", "Turn on server AI"), "sparkles") {
                             self.fallbackText = nil
@@ -255,10 +391,45 @@ struct MapHomeAIMiniChat: View {
             Button { saveMemo(input) } label: { Image(systemName: "square.and.pencil").font(.title3) }
                 .disabled(trimmed(input).isEmpty)
                 .accessibilityLabel(language.text("메모로 바로 저장", "Save as memo now"))
-            Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
-                .disabled(isSending || trimmed(input).isEmpty)
-                .accessibilityLabel(language.text("보내기", "Send"))
+            VStack(spacing: 2) {
+                Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
+                    .disabled(isSending || trimmed(input).isEmpty)
+                    .accessibilityLabel(language.text("보내기", "Send"))
+                aiPicker
+            }
         }
+    }
+
+    private var selectedConnection: Connection? { aiTarget.isEmpty ? nil : connections.first { $0.id == aiTarget } }
+
+    /// 오른쪽 아래 AI 고르기: 기본 AI(서버) 또는 연결해 둔 AI. 연결이 없으면 「AI 연결하기」.
+    private var aiPicker: some View {
+        Menu {
+            Button { aiTarget = "" } label: {
+                Label(language.text("기본 AI", "Built-in AI"), systemImage: aiTarget.isEmpty || selectedConnection == nil ? "checkmark" : "sparkles")
+            }
+            if connections.isEmpty {
+                Button { dismiss(); onOpenAIConnections() } label: {
+                    Label(language.text("AI 연결하기", "Connect an AI"), systemImage: "link.badge.plus")
+                }
+            } else {
+                Section(language.text("연결한 AI", "Connected AI")) {
+                    ForEach(connections) { connection in
+                        Button { aiTarget = connection.id } label: {
+                            Label(connection.name, systemImage: aiTarget == connection.id ? "checkmark" : "person.crop.circle.badge.checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            Text(selectedConnection?.name ?? language.text("기본 AI", "Built-in"))
+                .font(.taptionStyle(.caption2))
+                .lineLimit(1)
+                .frame(maxWidth: 56)
+                .foregroundStyle(Color.tpSecondary)
+        }
+        .accessibilityLabel(language.text("보낼 AI 고르기", "Choose the AI"))
+        .accessibilityValue(selectedConnection?.name ?? language.text("기본 AI", "Built-in AI"))
     }
 
     // MARK: 흐름
@@ -288,6 +459,8 @@ struct MapHomeAIMiniChat: View {
         }
         // 대화에는 녹음 파일이 필요 없다. 글자만 쓰고 바로 지운다.
         dictation.onRecorded = { try? FileManager.default.removeItem(at: $0) }
+        connections = await Self.loadConnections()
+        if !aiTarget.isEmpty, !connections.contains(where: { $0.id == aiTarget }), !connections.isEmpty { aiTarget = "" }
         await processOfflineQueue(base: base(), consent: AssistantAIConsent.current())
         if let initialText, !trimmed(initialText).isEmpty {
             input = initialText
@@ -324,6 +497,10 @@ struct MapHomeAIMiniChat: View {
             saveMemo(body)
             return
         }
+        if let connection = selectedConnection {
+            handOff(text, to: connection)
+            return
+        }
         guard serverReady else {
             offerMemo(text, because: .notConnected)
             return
@@ -339,6 +516,7 @@ struct MapHomeAIMiniChat: View {
             defer { isSending = false }
             var context = MapHomeAICommandContext.make(day: day, base: base(), timeZone: .current, now: .now)
             context.learningConsent = consent.learning
+            context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: .now)
             let reqID = AssistantCommandGateway.newRequestID()
             switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: Array(turns), context: context, env: .live) {
             case .success(let result): await handle(result, original: text, correcting: correcting)
@@ -381,6 +559,7 @@ struct MapHomeAIMiniChat: View {
         if serverReady, consent.cloud {
             var context = MapHomeAICommandContext.make(day: day, base: base, timeZone: .current, now: .now)
             context.learningConsent = consent.learning
+            context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: .now)
             for item in waiting.prefix(Self.offlineBatch) {
                 let result = await AssistantCommandGateway.send(reqID: item.reqID, text: item.text, turns: [], context: context, env: .live)
                 switch result {
@@ -416,6 +595,22 @@ struct MapHomeAIMiniChat: View {
                 let learning = AssistantAIConsent.current().learning
                 Task { await AssistantLearningFeed.sendFeedback(ai: pair.ai, corrected: pair.corrected, learning: learning, env: .live) }
             }
+        }
+        if let search = result.search {
+            switch search.scope {
+            case .records:
+                say(result.reply.isEmpty ? language.text("내 기록에서 「\(search.query)」를 찾아볼게요.", "Searching your records for \"\(search.query)\".") : result.reply)
+                // 대화가 읽히게 한 박자 둔 뒤 상단 검색으로 넘긴다.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(600))
+                    onSearch(search.query)
+                }
+                return
+            case .places, .tripPack:
+                foundPlaces = search
+            }
+        } else {
+            foundPlaces = nil
         }
         switch result.execution {
         case .auto where !batch.commands.isEmpty && result.draftTripJSON == nil:
@@ -478,6 +673,59 @@ struct MapHomeAIMiniChat: View {
         dictation.stop()
         dismiss()
         onWriteMemo()
+    }
+
+    // MARK: 연결 AI에게 맡기기
+
+    /// 서버에 등록된 연결 중 수정 가능하고 만료되지 않은 것. 이름은 기기 이름표 → AI 이름 → OAuth 앱 이름 순.
+    static func loadConnections(now: Date = .now) async -> [Connection] {
+        guard let keys = await TripRelay.scopedKeys() else { return [] }
+        return connections(from: keys, now: now) { AssistantConnectionName.name(keyID: $0.id, source: $0.source) ?? $0.client }
+    }
+
+    static func connections(from keys: [AssistantScopedKey], now: Date, name: (AssistantScopedKey) -> String?) -> [Connection] {
+        keys.filter { $0.scope == .write && ($0.expiresAt.map { $0 > now } ?? true) }
+            .map { Connection(id: $0.id, name: name($0).flatMap { $0.isEmpty ? nil : String($0.prefix(20)) } ?? "AI \($0.id.prefix(4))") }
+    }
+
+    /// 말과 문맥(오늘 날짜·장소 이름·최근 활동·일정·메모·날씨, 좌표 없음)을 고른 연결의 작업 큐에 넣는다.
+    private func handOff(_ text: String, to connection: Connection) {
+        fallbackText = nil
+        var context = MapHomeAICommandContext.make(day: day, base: base(), timeZone: .current, now: .now)
+        context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: .now)
+        let id = UUID().uuidString
+        guard AITaskQueue.enqueue(.miniChat, text: text, day: .now, context: MapHomeAICommandContext.taskContext(context), target: connection.id, id: id) else {
+            offerMemo(text, because: .notConnected)
+            return
+        }
+        handedOff[id] = connection.name
+        say(language.text("\(connection.name)에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.",
+                          "Sent to \(connection.name). I'll tell you here when it's done."))
+        Task { await watchHandOffs() }
+    }
+
+    /// 채팅이 열려 있는 동안 맡긴 일의 결과를 확인한다(10초마다, 최대 5분). 답(result)을 채팅에 보인다.
+    private func watchHandOffs() async {
+        for _ in 0..<30 {
+            try? await Task.sleep(for: .seconds(10))
+            guard !handedOff.isEmpty, let tasks = await AITaskQueue.refresh() else { if handedOff.isEmpty { return }; continue }
+            for task in tasks where handedOff[task.id] != nil {
+                let name = handedOff[task.id] ?? ""
+                switch task.status {
+                case .done:
+                    handedOff[task.id] = nil
+                    say(task.result.map { "\(name): \($0)" } ?? language.text("\(name)가 처리했어요.", "\(name) handled it."))
+                case .failed, .expired:
+                    handedOff[task.id] = nil
+                    say(language.text("\(name)가 처리하지 못했어요.", "\(name) couldn't handle it.") + (task.reason.map { " (\($0))" } ?? ""))
+                case .asked:
+                    handedOff[task.id] = nil
+                    say(language.text("\(name)가 물어볼 게 있어요. AI 탭에서 답해 주세요.", "\(name) has a question. Answer it in the AI tab."))
+                default: break
+                }
+            }
+            if handedOff.isEmpty { return }
+        }
     }
 
     private func message(for failure: AssistantCommandGateway.Failure) -> String {

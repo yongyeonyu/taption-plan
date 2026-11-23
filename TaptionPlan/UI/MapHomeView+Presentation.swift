@@ -86,13 +86,31 @@ extension MapHomeView {
         .sheet(isPresented: $isShortcutsGuidePresented) { BokkiShortcutsGuide(language: language) }
         // 미니 채팅: 낮게 떠서 뒤 지도를 그대로 만질 수 있고, 위로 끌면 크게 펼친다.
         .sheet(isPresented: $isAIChatPresented, onDismiss: { aiChatInitialText = nil }) {
-            MapHomeAIMiniChat(model: model, language: language, initialText: aiChatInitialText) {
+            MapHomeAIMiniChat(model: model, language: language, initialText: aiChatInitialText, onWriteMemo: {
                 // 시트가 닫히는 애니메이션과 겹치지 않게 한 박자 뒤에 편집기를 연다.
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(350))
                     addMemo()
                 }
-            }
+            }, onSearch: { query in
+                // AI가 「내 기록」·지도 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(내 기록 칸은 기기 안에서 찾는다).
+                isAIChatPresented = false
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    openSearchFromAI(query)
+                }
+            }, onShowPlace: { place in
+                guard let lat = place.latitude, let lng = place.longitude else { return }
+                // 서버 결과 좌표는 저장하지 않고 이번 표시에만 쓴다.
+                selectSearchResult(MapHomeSearchResult(title: place.name, subtitle: place.address ?? place.category ?? "",
+                                                       coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng), isLiveOnly: true))
+            }, onOpenAIConnections: {
+                isAIChatPresented = false
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    openAssistantScreen(.aiConnection)
+                }
+            })
             .presentationDetents([.height(260), .large])
             .presentationBackgroundInteraction(.enabled(upThrough: .height(260)))
             .presentationDragIndicator(.visible)

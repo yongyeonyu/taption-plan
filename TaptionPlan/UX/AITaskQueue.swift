@@ -9,12 +9,13 @@ extension AITaskQueue {
 
     /// 넣고 올린다. 연결된 AI가 없으면 넣지 않는다(맡길 곳이 없다).
     @discardableResult
-    static func enqueue(_ kind: Kind, text: String, day: Date? = nil, context: [String: String]? = nil,
+    static func enqueue(_ kind: Kind, text: String, day: Date? = nil, context: [String: String]? = nil, target: String? = nil,
                         id: String = UUID().uuidString, defaults: UserDefaults = .standard) -> Bool {
         let masked = mask(text).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !masked.isEmpty, MemoPolishQueue.hasConnection(defaults) else { return false }
         var list = pendingUploads(defaults)
-        list.append(Upload(id: id, kind: kind, text: String(masked.prefix(2_000)), date: day.map(dayText), context: context))
+        list.append(Upload(id: id, kind: kind, text: String(masked.prefix(2_000)), date: day.map(dayText), context: context,
+                           target: target.flatMap { $0.range(of: #"^[a-f0-9]{8}$"#, options: .regularExpression) == nil ? nil : $0 }))
         if list.count > uploadLimit { list.removeFirst(list.count - uploadLimit) }
         save(list, defaults)
         TaptionPlanDiagnosticsLogger.shared.record("ai_task_enqueued", fields: ["kind": kind.rawValue])

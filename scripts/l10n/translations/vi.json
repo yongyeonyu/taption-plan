@@ -6442,6 +6442,23 @@
 "원| KRW": " KRW",
 "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.|Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.": "Tọa độ vị trí, lộ trình, địa chỉ và các dãy số dài như số thẻ, tài khoản, giấy tờ tùy thân sẽ được xóa trên thiết bị trước khi gửi. Giọng nói được chuyển thành văn bản trên thiết bị; âm thanh không bao giờ được gửi.",
 "장소·일정·메모·가계부 검색|Search places and your records": "Tìm địa điểm và bản ghi của bạn",
-"합계 |Total ": "Tổng "
+"합계 |Total ": "Tổng ",
+"{0}가 물어볼 게 있어요. AI 탭에서 답해 주세요.|{0} has a question. Answer it in the AI tab.": "{0} có câu hỏi. Hãy trả lời trong thẻ AI.",
+"{0}가 처리하지 못했어요.|{0} couldn't handle it.": "{0} không xử lý được.",
+"{0}가 처리했어요.|{0} handled it.": "{0} đã xử lý.",
+"{0}에게 맡기기|Hand to {0}": "Giao cho {0}",
+"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.|Sent to {0}. I'll tell you here when it's done.": "Đã gửi cho {0}. Tôi sẽ báo ở đây khi xong.",
+"「{0}」을 {1}부터 1시간 일정으로 넣을까요?|Add \"{0}\" as a 1-hour plan from {1}?": "Thêm \"{0}\" làm lịch 1 giờ từ {1}?",
+"기본 AI|Built-in": "Tích hợp",
+"기본 AI|Built-in AI": "AI tích hợp",
+"내 기록에서 「{0}」를 찾아볼게요.|Searching your records for \"{0}\".": "Đang tìm \"{0}\" trong ghi chép của bạn.",
+"누르면 지울 수 있어요|Tap to delete": "Chạm để xóa",
+"미니 채팅 요청|Mini chat request": "Yêu cầu mini chat",
+"보낼 AI 고르기|Choose the AI": "Chọn AI",
+"연결한 AI|Connected AI": "AI đã kết nối",
+"외부 AI에게 맡기기|Hand to your AI": "Giao cho AI của bạn",
+"일정 지우기|Delete plan": "Xóa lịch",
+"일정|Plan": "Lịch",
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Tìm \"{0}\" trên bản đồ"
 }
 }

@@ -128,6 +128,16 @@ extension MapHomeView {
         isAIChatPresented = true
     }
 
+    /// 미니 채팅 AI가 검색을 골랐을 때: 상단 통합 검색을 그 말로 연다. 「내 기록」 칸과 지도 결과가 함께 뜬다.
+    func openSearchFromAI(_ query: String) {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        withAnimation(.easeInOut(duration: 0.2)) { isSearchExpanded = true }
+        mapSearchText = text
+        // 창이 마운트된 다음 런루프에 포커스를 줘야 @FocusState가 무시되지 않는다.
+        DispatchQueue.main.async { isMapSearchFocused = true }
+    }
+
     func closeSearchForRecord() {
         withAnimation(.easeInOut(duration: 0.2)) {
             isMapSearchFocused = false

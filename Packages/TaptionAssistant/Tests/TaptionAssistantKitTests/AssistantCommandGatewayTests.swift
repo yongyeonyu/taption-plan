@@ -73,6 +73,49 @@ struct AssistantCommandGatewayTests {
         #expect(AssistantCommandGateway.Failure.quotaExceeded(resetAt: nil).fallsBackOnDevice)
         #expect(!AssistantCommandGateway.Failure.rejected.fallsBackOnDevice)
     }
+    @Test func weatherGoesIntoContextAsSummaryWithoutCoordinates() throws {
+        var context = AssistantCommandGateway.Context(base: base, tz: "Asia/Seoul", placeName: "가짜역")
+        var hours: [AssistantCommandGateway.Weather.Hour] = []
+        for offset in 0..<8 {
+            hours.append(AssistantCommandGateway.Weather.Hour(time: String(format: "%02d:00", 9 + offset), tempC: Double(offset), condition: "비", precipChance: 0.9))
+        }
+        hours.append(AssistantCommandGateway.Weather.Hour(time: "bad", tempC: 1))
+        context.weather = AssistantCommandGateway.Weather(tempC: 3.04, condition: "비", minC: 2, maxC: 13.26, precipChance: 0.934, observedAt: "08:30", hourlySummary: hours)
+        let body = try object(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "우산 필요해?", turns: [], context: context))
+        let ctx = try #require(body["context"] as? [String: Any])
+        let weather = try #require(ctx["weather"] as? [String: Any])
+        #expect(weather["tempC"] as? Double == 3)
+        #expect(weather["maxC"] as? Double == 13.3)
+        #expect(weather["precipChance"] as? Double == 0.93)
+        #expect(weather["condition"] as? String == "비")
+        #expect(weather["observedAt"] as? String == "08:30")
+        #expect(weather["feelsLikeC"] == nil)
+        let sent = try #require(weather["hourlySummary"] as? [[String: Any]])
+        #expect(sent.count == 6)
+        #expect(sent.first?["time"] as? String == "09:00")
+        let text = String(decoding: try #require(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "우산", turns: [], context: context)), as: UTF8.self)
+        #expect(!text.contains("lat") && !text.contains("lng") && !text.contains("latitude"))
+        context.weather = AssistantCommandGateway.Weather()
+        let empty = try object(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "우산", turns: [], context: context))
+        #expect((empty["context"] as? [String: Any])?["weather"] == nil)
+    }
+
+    @Test func searchResultIsDecodedWithPlaceCoordinates() throws {
+        let json = #"{"format":"bokki-ai-command-result","reqId":"req_abcdefghjkmnpqrs","reply":"찾아봤어요","intent":"search","execution":"none","commands":[],"#
+            + #""search":{"scope":"trip_pack","query":"라멘","city":"tokyo","source":"algolia","notice":"algolia_not_configured","results":[{"name":"가짜 라멘","address":"가짜구","category":"food","lat":35.66,"lng":139.7},{"name":"좌표 없음"},{"name":"","lat":1,"lng":2},{"name":"틀린 좌표","lat":135,"lng":1}]}}"#
+        let result = try AssistantCommandGateway.decode(status: 200, data: Data(json.utf8)).get()
+        let search = try #require(result.search)
+        #expect(search.scope == .tripPack)
+        #expect(search.city == "tokyo")
+        #expect(search.notice == "algolia_not_configured")
+        #expect(search.results.map(\.name) == ["가짜 라멘", "좌표 없음", "틀린 좌표"])
+        #expect(search.results[0].latitude == 35.66 && search.results[0].longitude == 139.7)
+        #expect(search.results[2].latitude == nil)
+        let records = #"{"format":"bokki-ai-command-result","reqId":"req_abcdefghjkmnpqrs","reply":"x","search":{"scope":"records","query":"병원"}}"#
+        #expect(try AssistantCommandGateway.decode(status: 200, data: Data(records.utf8)).get().search == .init(scope: .records, query: "병원"))
+        let none = #"{"format":"bokki-ai-command-result","reqId":"req_abcdefghjkmnpqrs","reply":"x","search":{"scope":"web","query":"x"}}"#
+        #expect(try AssistantCommandGateway.decode(status: 200, data: Data(none.utf8)).get().search == nil)
+    }
 }
 
 struct AssistantAIConsentTests {
@@ -173,4 +216,5 @@ struct AssistantLearningFeedTests {
         #expect(hit?.title == "가짜웰빙타운 주차장")
         #expect(AssistantLearningFeed.decodeRules(Data("nope".utf8)) == nil)
     }
+
 }

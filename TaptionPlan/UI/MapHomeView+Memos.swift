@@ -269,6 +269,17 @@ extension MapHomeView {
         .background(Color.tpBackground.opacity(0.92), in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
         .taptionShadow(.floating)
+        .confirmationDialog(
+            planActionTarget?.title ?? "",
+            isPresented: Binding(get: { planActionTarget != nil }, set: { if !$0 { planActionTarget = nil } }),
+            titleVisibility: .visible,
+            presenting: planActionTarget
+        ) { plan in
+            Button(language.text("일정 지우기", "Delete plan"), role: .destructive) {
+                Task { await deletePlanFromPanel(plan) }
+            }
+            Button(language.text("취소", "Cancel"), role: .cancel) {}
+        }
     }
 
     static let todoPanelCollapsedRows = 4
@@ -320,8 +331,23 @@ extension MapHomeView {
     }
 
     func planCard(_ plan: PlanRecord) -> some View {
-        MapHomeTodoScheduleCard(systemImage: "checkmark.circle", title: plan.title,
-                                time: MapHomeTodoScheduleCard.time(plan.span, allDay: false, language: language))
+        Button { planActionTarget = plan } label: {
+            MapHomeTodoScheduleCard(systemImage: "checkmark.circle", title: plan.title,
+                                    time: MapHomeTodoScheduleCard.time(plan.span, allDay: false, language: language))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(language.text("누르면 지울 수 있어요", "Tap to delete"))
+    }
+
+    /// 앱 계획 지우기. 여행 일정·여행 정류장에 묶인 계획은 그 묶음째 지운다(남겨 두면 다시 그려진다).
+    func deletePlanFromPanel(_ plan: PlanRecord) async {
+        if let item = (model.settings.travelTripItems ?? []).first(where: { $0.planID == plan.id }) {
+            _ = await TripSharePlanEditor.deleteItem(model: model, tripID: item.tripID, itemID: item.itemID)
+        } else if let stop = model.settings.travelPlanStops.first(where: { $0.planID == plan.id }) {
+            await model.removeTravelStop(stop.id)
+        } else {
+            await model.deletePlan(plan.id)
+        }
     }
 
     @ViewBuilder

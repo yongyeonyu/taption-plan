@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { newId } from "../src/ai-core.js";
-import { COMMAND_LIMITS, readCommand, searchPlaces, shapeResult } from "../src/ai-gateway.js";
+import { COMMAND_LIMITS, readCommand, readWeather, searchPlaces, shapeResult, shapeSearch } from "../src/ai-gateway.js";
 import { handle } from "../src/index.js";
 import { FakeD1 } from "./fake-d1.mjs";
 import { makeEnv } from "./fakes.mjs";
@@ -203,4 +203,67 @@ test("도구 스키마: ACTION_GUIDE의 칸이 commands 항목 스키마에 모�
     if (schema.type === "array") visit(schema.items, `${path}[]`);
   };
   for (const tool of TOOLS) visit(tool.schema, tool.name);
+});
+
+test("날씨 맥락: 정한 칸만 받고 좌표·모양이 틀린 값은 버린다", () => {
+  const weather = readWeather({
+    tempC: 3.04, feelsLikeC: -1, condition: "비", minC: 2, maxC: 13, precipChance: 0.93, lat: 37.4, lng: 126.7, point: { lat: 1, lng: 2 },
+    hourlySummary: [{ time: "09:00", tempC: 3, condition: "비", precipChance: 0.9, lat: 1 }, { time: "bad", tempC: 4 }, { time: "12:00", tempC: 999 }, { time: "15:00", tempC: 12 }],
+  });
+  assert.deepEqual(weather, {
+    tempC: 3, feelsLikeC: -1, condition: "비", minC: 2, maxC: 13, precipChance: 0.93,
+    hourlySummary: [{ time: "09:00", tempC: 3, condition: "비", precipChance: 0.9 }, { time: "15:00", tempC: 12 }],
+  });
+  assert.equal(readWeather("맑음"), undefined);
+  assert.equal(readWeather({ hourlySummary: [] }), undefined);
+  const parsed = readCommand(command("오늘 우산 필요해?", { context: { tz: "Asia/Seoul", weather: { tempC: 3, condition: "비", precipChance: 0.93 } } }));
+  assert.deepEqual(parsed.context.weather, { tempC: 3, condition: "비", precipChance: 0.93 });
+});
+
+test("/ai/command: 날씨 맥락이 시스템 프롬프트로 가고, 다른 날씨 앱을 권하지 말라고 지시한다", async () => {
+  const o = await owner({ bedrock: [reply({ reply: "지금 3도, 비 올 확률 93%예요. 우산 챙기세요.", intent: "question", confidence: 0.9 })] });
+  const response = await ask(o, command("오늘 우산 필요해?", { context: { tz: "Asia/Seoul", weather: { tempC: 3, condition: "비", precipChance: 0.93, minC: 2, maxC: 13 } } }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.execution, "none");
+  const system = o.up.calls.find((c) => c.kind === "bedrock").body.system[0].text;
+  assert.match(system, /"weather":\{"tempC":3,"condition":"비","minC":2,"maxC":13,"precipChance":0.93\}/);
+  assert.match(system, /Never tell the user to check another weather app/);
+});
+
+test("search 칸 다듬기: 범위·도시 슬러그·분류만", () => {
+  assert.deepEqual(shapeSearch({ scope: "trip_pack", query: " 라멘 ", city: "Tokyo", category: "food" }), { scope: "trip_pack", query: "라멘", city: "tokyo", category: "food" });
+  assert.deepEqual(shapeSearch({ scope: "records", query: "병원", city: "서울 시내" }), { scope: "records", query: "병원" });
+  assert.equal(shapeSearch({ scope: "web", query: "x" }), undefined);
+  assert.equal(shapeSearch({ scope: "places", query: "  " }), undefined);
+});
+
+test("/ai/command: search records는 결과 없이 돌려주고(앱이 기기 안에서 찾음), 상류에 장소 검색을 하지 않는다", async () => {
+  const o = await owner({ bedrock: [reply({ reply: "내 기록에서 찾아볼게요.", intent: "search", confidence: 0.9, search: { scope: "records", query: "병원" } })], env: { KAKAO_REST_API_KEY: "fake-kakao" } });
+  const result = await (await ask(o, command("지난주 병원 기록 찾아줘"))).json();
+  assert.deepEqual(result.search, { scope: "records", query: "병원" });
+  assert.equal(o.up.calls.some((c) => c.kind === "kakao"), false);
+});
+
+test("/ai/command: search places는 장소 결과(장소 좌표 포함)를 붙이고, Algolia 키가 없으면 알린다. AI 도구 결과에는 좌표가 없다", async () => {
+  const kakao = { documents: [{ place_name: "멘야 예시", road_address_name: "예시로 2", category_group_name: "음식점", x: "139.7", y: "35.69" }] };
+  const o = await owner({ bedrock: [bedrockTool("search_places", { query: "라멘" }), reply({ reply: "찾아봤어요.", intent: "search", confidence: 0.9, search: { scope: "places", query: "라멘" } })], kakao, env: { KAKAO_REST_API_KEY: "fake-kakao" } });
+  const result = await (await ask(o, command("근처 라멘집 찾아줘", { context: { latitude: 37.4, lng: 126.7 } }))).json();
+  assert.deepEqual(result.search, {
+    scope: "places", query: "라멘", source: "kakao", notice: "algolia_not_configured",
+    results: [{ name: "멘야 예시", address: "예시로 2", category: "음식점", lat: 35.69, lng: 139.7 }],
+  });
+  const second = o.up.calls.filter((c) => c.kind === "bedrock")[1].body;
+  assert.equal(JSON.stringify(second).includes("35.69"), false, "AI에게는 장소 좌표도 넘기지 않는다");
+  assert.equal(JSON.stringify(o.up.calls.filter((c) => c.kind === "bedrock").map((c) => c.body)).includes("37.4"), false, "사용자 좌표는 상류로 가지 않는다");
+});
+
+test("/ai/command: search trip_pack은 Algolia에 도시·분류 필터를 걸어 찾는다", async () => {
+  const algolia = { hits: [{ name: "Ichiran", nameKo: "이치란", area: "Shibuya", category: "food", lat: 35.66, lng: 139.7 }] };
+  const o = await owner({ bedrock: [reply({ reply: "도쿄 라멘집이에요.", intent: "search", confidence: 0.9, search: { scope: "trip_pack", query: "라멘", city: "tokyo", category: "food" } })], algolia, env: { ALGOLIA_APP_ID: "TESTAPP123", ALGOLIA_SEARCH_KEY: "search-only-key" } });
+  const result = await (await ask(o, command("도쿄 라멘집 찾아줘"))).json();
+  assert.deepEqual(result.search, { scope: "trip_pack", query: "라멘", city: "tokyo", category: "food", source: "algolia", results: [{ name: "이치란", address: "Shibuya", category: "food", lat: 35.66, lng: 139.7 }] });
+  const sent = o.up.calls.find((c) => c.kind === "algolia").body;
+  assert.equal(sent.filters, "city:tokyo AND category:food");
+  assert.equal(JSON.stringify(o.up.calls).includes("ALGOLIA_WRITE"), false);
 });

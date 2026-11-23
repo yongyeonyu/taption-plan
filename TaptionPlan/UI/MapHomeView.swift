@@ -510,6 +510,8 @@ struct MapHomeView: View {
     @State var isPlaceBookPresented = false
     @State var isPassportPresented = false
     @State var memoLedgerFilter = LedgerMemoFilter.today
+    /// 할 일 패널 「일정」 칸에서 누른 앱 계획. 삭제 확인을 띄운다.
+    @State var planActionTarget: PlanRecord?
     /// 할 일 목록 패널의 「확인할 것」. 패널을 열 때 읽는다(TDP1113A01).
     @State var todoItems: [MapHomeLaunchPrompt] = []
     @State var memoLedgerLinkedIDs: Set<UUID> = []

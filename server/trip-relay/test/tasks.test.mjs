@@ -311,3 +311,28 @@ test("tasks: DELETE ?all=1 also removes open tasks when the app stops sharing (R
   assert.equal((await send(env, "/tasks?all=1", "DELETE", undefined, master)).status, 204);
   assert.equal((await send(env, "/tasks", "GET", undefined, master)).status, 204, "nothing left");
 });
+
+test("tasks mini_chat: 고른 연결(target)만 가져가고, 미니 채팅 일이 맨 앞이며, 결과 답이 앱에 돌아온다", async () => {
+  const { env, master, ai } = await setup();
+  const other = randomKey();
+  assert.equal((await send(env, "/keys", "POST", { keys: [{ token: other, scope: "write", expiresAt: null }], pin: PIN }, master)).status, 201);
+  const aiId = (await sha256Hex(ai)).slice(0, 8);
+  const C = "C1B2C3D4-E5F6-4789-9ABC-DEF012345678";
+  const saved = await send(env, "/tasks", "POST", upload([
+    { id: A, kind: "payment_text", text: "[Web발신] 12,000원 가짜카페" },
+    { id: B, kind: "mini_chat", text: "오늘 11시 회의", context: { today: "2026-11-23", placeName: "가짜역", weather: { tempC: 3, condition: "rain" } }, target: aiId },
+    { id: C, kind: "mini_chat", text: "우산 필요해?" },
+  ]), master);
+  assert.equal(saved.status, 201);
+  assert.equal((await send(env, "/tasks", "POST", upload([{ id: "D1B2C3D4-E5F6-4789-9ABC-DEF012345678", kind: "mini_chat", text: "x", target: "not-a-key" }]), master)).status, 422);
+
+  const theirs = await (await send(env, "/tasks/claim", "POST", undefined, other)).json();
+  assert.deepEqual(theirs.tasks.map((t) => [t.id, t.kind]), [[C, "mini_chat"], [A, "payment_text"]], "다른 연결은 target이 다른 일을 못 보고, 미니 채팅이 먼저");
+  const mine = await (await send(env, "/tasks/claim", "POST", undefined, ai)).json();
+  assert.deepEqual(mine.tasks.map((t) => t.id), [B], "고른 연결은 자기 일을 가져간다(나머지는 이미 다른 연결이 맡음)");
+  assert.equal(mine.tasks[0].context.placeName, "가짜역");
+  assert.equal((await send(env, "/tasks/result", "POST", { id: B, status: "done", result: "11시 회의를 일정에 넣었어요." }, ai)).status, 200);
+  const listed = await (await send(env, "/tasks?v=2", "GET", undefined, master)).json();
+  const done = listed.tasks.find((t) => t.id === B);
+  assert.deepEqual([done.kind, done.status, done.result, done.target], ["mini_chat", "done", "11시 회의를 일정에 넣었어요.", aiId]);
+});

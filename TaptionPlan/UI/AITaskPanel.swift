@@ -312,6 +312,7 @@ struct AITaskPanel: View {
         case .paymentRule: language.text("결제 문자 규칙 요청", "Payment rule request")
         case .replan: language.text("남은 일정 재조정", "Replan the rest")
         case .notificationReview: language.text("알림 분석", "Notification review")
+        case .miniChat: language.text("미니 채팅 요청", "Mini chat request")
         case .other: language.text("기타 확인", "Other")
         }
     }
@@ -328,6 +329,7 @@ struct AITaskPanel: View {
         case .paymentRule: "text.badge.plus"
         case .replan: "calendar.badge.clock"
         case .notificationReview: "bell.badge"
+        case .miniChat: "bubble.left.and.text.bubble.right"
         case .other: "questionmark.bubble"
         }
     }

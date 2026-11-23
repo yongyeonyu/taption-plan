@@ -6442,6 +6442,23 @@
 "원| KRW": " 韓元",
 "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.|Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.": "位置座標、移動路線、地址,以及信用卡、帳戶、身分證字號等長串數字會先在裝置上刪除,不會傳送。語音在裝置內轉為文字,不會傳送音訊。",
 "장소·일정·메모·가계부 검색|Search places and your records": "搜尋地點、行程、備忘和帳本",
-"합계 |Total ": "合計 "
+"합계 |Total ": "合計 ",
+"{0}가 물어볼 게 있어요. AI 탭에서 답해 주세요.|{0} has a question. Answer it in the AI tab.": "{0}有個問題，請在 AI 分頁中回答。",
+"{0}가 처리하지 못했어요.|{0} couldn't handle it.": "{0}無法處理。",
+"{0}가 처리했어요.|{0} handled it.": "{0}已處理。",
+"{0}에게 맡기기|Hand to {0}": "交給{0}",
+"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.|Sent to {0}. I'll tell you here when it's done.": "已傳送給{0}。處理完成後會在這裡告訴你。",
+"「{0}」을 {1}부터 1시간 일정으로 넣을까요?|Add \"{0}\" as a 1-hour plan from {1}?": "要把「{0}」加入為從{1}開始的1小時行程嗎？",
+"기본 AI|Built-in": "內建",
+"기본 AI|Built-in AI": "內建 AI",
+"내 기록에서 「{0}」를 찾아볼게요.|Searching your records for \"{0}\".": "正在你的紀錄中尋找「{0}」。",
+"누르면 지울 수 있어요|Tap to delete": "點一下即可刪除",
+"미니 채팅 요청|Mini chat request": "迷你聊天請求",
+"보낼 AI 고르기|Choose the AI": "選擇 AI",
+"연결한 AI|Connected AI": "已連結的 AI",
+"외부 AI에게 맡기기|Hand to your AI": "交給外部 AI",
+"일정 지우기|Delete plan": "刪除行程",
+"일정|Plan": "行程",
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "在地圖搜尋中尋找「{0}」"
 }
 }

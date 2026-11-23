@@ -6442,6 +6442,23 @@
 "원| KRW": " KRW",
 "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.|Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.": "Koordinaten, Routen und Adressen sowie lange Nummern wie Karten-, Konto- oder Ausweisnummern werden zuerst auf dem Gerät entfernt. Sprache wird auf dem Gerät in Text umgewandelt; Audio wird nie gesendet.",
 "장소·일정·메모·가계부 검색|Search places and your records": "Orte und Einträge durchsuchen",
-"합계 |Total ": "Gesamt "
+"합계 |Total ": "Gesamt ",
+"{0}가 물어볼 게 있어요. AI 탭에서 답해 주세요.|{0} has a question. Answer it in the AI tab.": "{0} hat eine Frage. Antworte im KI-Tab.",
+"{0}가 처리하지 못했어요.|{0} couldn't handle it.": "{0} konnte es nicht erledigen.",
+"{0}가 처리했어요.|{0} handled it.": "{0} hat es erledigt.",
+"{0}에게 맡기기|Hand to {0}": "An {0} übergeben",
+"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.|Sent to {0}. I'll tell you here when it's done.": "An {0} gesendet. Ich sage dir hier Bescheid, wenn es erledigt ist.",
+"「{0}」을 {1}부터 1시간 일정으로 넣을까요?|Add \"{0}\" as a 1-hour plan from {1}?": "„{0}“ als 1-Stunden-Termin ab {1} hinzufügen?",
+"기본 AI|Built-in": "Integriert",
+"기본 AI|Built-in AI": "Integrierte KI",
+"내 기록에서 「{0}」를 찾아볼게요.|Searching your records for \"{0}\".": "Ich suche in deinen Einträgen nach „{0}“.",
+"누르면 지울 수 있어요|Tap to delete": "Zum Löschen tippen",
+"미니 채팅 요청|Mini chat request": "Mini-Chat-Anfrage",
+"보낼 AI 고르기|Choose the AI": "KI auswählen",
+"연결한 AI|Connected AI": "Verbundene KI",
+"외부 AI에게 맡기기|Hand to your AI": "An deine KI übergeben",
+"일정 지우기|Delete plan": "Termin löschen",
+"일정|Plan": "Termin",
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "Auf der Karte nach „{0}“ suchen"
 }
 }

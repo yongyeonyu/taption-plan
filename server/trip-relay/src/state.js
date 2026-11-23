@@ -110,7 +110,8 @@ function chargeBudget(budget, entry, now) {
 }
 
 const TASK_OPEN = new Set(["waiting", "processing", "asked"]);
-const TASK_PRIORITY = ["payment_text", "receipt_text", "payment_rule", "notification_review"];
+// mini_chat은 사용자가 미니 채팅에서 답을 기다리는 일이라 맨 앞.
+const TASK_PRIORITY = ["mini_chat", "payment_text", "receipt_text", "payment_rule", "notification_review"];
 const taskRank = (kind) => { const i = TASK_PRIORITY.indexOf(kind); return i < 0 ? TASK_PRIORITY.length : i; };
 
 // 시간이 지난 일을 정리하고 남은 것을 돌려준다. 가져간 지 오래된 것은 대기로, 여러 번 넘긴 것은 실패로,
@@ -188,7 +189,7 @@ const OPS = {
     let added = 0;
     for (const item of items) {
       if (known.has(item.id)) continue;
-      const row = { id: item.id, kind: item.kind, ...(item.date ? { date: item.date } : {}), status: "waiting", attempts: 0, createdAt: now, updatedAt: now, sealed: item.sealed };
+      const row = { id: item.id, kind: item.kind, ...(item.date ? { date: item.date } : {}), ...(item.target ? { target: item.target } : {}), status: "waiting", attempts: 0, createdAt: now, updatedAt: now, sealed: item.sealed };
       await s.put("task:" + item.id, row);
       rows.push(row);
       known.add(item.id);
@@ -223,7 +224,9 @@ const OPS = {
   // 대기 중인 것과 이 연결이 맡은 것을 준다. 급한 종류부터, 그다음 오래된 것부터. claim이면 맡았다고 적는다.
   async taskClaim(s, { keyId, now, limit, claim = true }) {
     const rows = await sweepTasks(s, now);
-    const mine = rows.filter((t) => t.status === "waiting" || (t.status === "processing" && (!t.claimedBy || t.claimedBy === keyId)))
+    // target이 있는 일(미니 채팅에서 사용자가 고른 연결)은 그 연결만 본다.
+    const mine = rows.filter((t) => (!t.target || t.target === keyId)
+      && (t.status === "waiting" || (t.status === "processing" && (!t.claimedBy || t.claimedBy === keyId))))
       .sort((a, b) => taskRank(a.kind) - taskRank(b.kind) || a.createdAt - b.createdAt)
       .slice(0, Math.max(1, Math.min(limit ?? LIMITS.taskClaimBatch, LIMITS.taskClaimBatch)));
     if (claim) {

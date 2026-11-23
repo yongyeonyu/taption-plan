@@ -1,5 +1,6 @@
 import XCTest
 import TaptionAssistantKit
+import TaptionPlanCore
 @testable import TaptionPlan
 
 /// AIG1122A01 Step 3: 미니 채팅이 `/ai/command`로 보낼 문맥. 장소는 이름만, 최근 3시간만, 시각은 현지 HH:mm. 값은 모두 가짜다.
@@ -50,6 +51,69 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         let later = now.addingTimeInterval(40 * 60)
         XCTAssertNil(MapHomeAICommandContext.make(day: day(), base: base, timeZone: seoul, now: later).placeName)
         XCTAssertEqual(MapHomeAICommandContext.make(day: nil, base: base, timeZone: seoul, now: now).recent, [])
+    }
+
+    /// 앱이 가진 오늘 날씨를 AI용 요약으로: 지금 값·오늘 최저/최고·지금부터 강수확률 최댓값·앞으로 시간별 6칸. 어제 값과 좌표는 빠진다.
+    func testWeatherSummaryUsesTodaysAppWeatherWithoutCoordinates() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = seoul
+        func at(_ hour: Int, day: Int = 22) -> Date { calendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour))! }
+        var contexts = [WeatherContext(observedAt: at(10, day: 21), condition: "clear", symbolName: "sun.max", temperatureCelsius: 30, precipitationChance: 0)]
+        for (offset, hour) in (8...23).enumerated() {
+            contexts.append(WeatherContext(observedAt: at(hour), condition: hour < 15 ? "rain" : "cloudy", symbolName: "cloud", temperatureCelsius: Double(2 + offset),
+                                           precipitationChance: hour == 18 ? 0.95 : 0.4, point: GeoPoint(latitude: 37.1, longitude: 127.1, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5)))
+        }
+        let weather = try XCTUnwrap(MapHomeAICommandContext.weather(contexts, timeZone: seoul, now: now))
+        XCTAssertEqual(weather.tempC, 8, "14:05의 지금 값은 14시 값")
+        XCTAssertEqual(weather.condition, "rain")
+        XCTAssertEqual(weather.observedAt, "14:00")
+        XCTAssertEqual(weather.minC, 2)
+        XCTAssertEqual(weather.maxC, 17, "어제 30도는 빠진다")
+        XCTAssertEqual(weather.precipChance, 0.95)
+        XCTAssertEqual(weather.hourlySummary.map(\.time), ["15:00", "16:00", "17:00", "18:00", "19:00", "20:00"])
+        var context = MapHomeAICommandContext.make(day: nil, base: base, timeZone: seoul, now: now)
+        context.weather = weather
+        let body = String(decoding: try XCTUnwrap(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "우산?", turns: [], context: context)), as: UTF8.self)
+        XCTAssertFalse(body.contains("37.1"))
+        XCTAssertTrue(body.contains("\"weather\""))
+        XCTAssertNil(MapHomeAICommandContext.weather([], timeZone: seoul, now: now))
+    }
+
+    /// 연결 AI 작업 큐 문맥: 글자 사전, 칸마다 짧게, 좌표 없음, 서버 상한(2,000자) 안.
+    func testTaskContextIsShortTextWithoutCoordinates() throws {
+        var context = MapHomeAICommandContext.make(day: day(), base: base, timeZone: seoul, now: now)
+        context.weather = AssistantCommandGateway.Weather(tempC: 3.2, condition: "rain", minC: 2, maxC: 13, precipChance: 0.93,
+                                                          hourlySummary: [.init(time: "15:00", tempC: 12, condition: "rain", precipChance: 0.9)])
+        context.schedule = (0..<30).map { .init(start: "2026-11-22T\(10 + $0 % 10):00+09:00", end: nil, title: String(repeating: "긴 일정 제목", count: 5)) }
+        let out = MapHomeAICommandContext.taskContext(context)
+        XCTAssertEqual(out["today"], "2026-11-22")
+        XCTAssertEqual(out["placeName"], "가짜 주차장")
+        XCTAssertEqual(out["weather"], "now 3°C rain; today 2°C~13°C; rain 93%; hourly 15:00 12°C rain 90%")
+        XCTAssertLessThanOrEqual(out["schedule"]?.count ?? 0, 400)
+        let json = try JSONSerialization.data(withJSONObject: out)
+        XCTAssertLessThanOrEqual(json.count, 2_000 * 3)
+        XCTAssertLessThanOrEqual(String(decoding: json, as: UTF8.self).count, 2_000)
+        XCTAssertFalse(String(decoding: json, as: UTF8.self).contains("lat"))
+    }
+
+    /// 고를 수 있는 연결: 수정 가능하고 만료되지 않은 것만, 이름이 없으면 「AI + id 앞 4자」.
+    func testConnectionsAreWritableAndUnexpired() {
+        let keys = [
+            AssistantScopedKey(id: "aaaa1111", scope: .write, expiresAt: nil),
+            AssistantScopedKey(id: "bbbb2222", scope: .read, expiresAt: nil),
+            AssistantScopedKey(id: "cccc3333", scope: .write, expiresAt: now.addingTimeInterval(-60)),
+            AssistantScopedKey(id: "dddd4444", scope: .write, expiresAt: now.addingTimeInterval(3_600)),
+        ]
+        let list = MapHomeAIMiniChat.connections(from: keys, now: now) { $0.id == "aaaa1111" ? "피클" : nil }
+        XCTAssertEqual(list.map(\.id), ["aaaa1111", "dddd4444"])
+        XCTAssertEqual(list.map(\.name), ["피클", "AI dddd"])
+    }
+
+    func testPlacePlanStartsAtTheNextFullHour() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = seoul
+        let next = MapHomeAIMiniChat.nextHour(after: now, calendar: calendar)
+        XCTAssertEqual(calendar.dateComponents([.hour, .minute], from: next), DateComponents(hour: 15, minute: 0))
     }
 
     func testDictationHintsAreShortAndUnique() {

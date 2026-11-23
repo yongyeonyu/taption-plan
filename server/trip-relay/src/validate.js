@@ -549,7 +549,9 @@ export function isCommandResults(value) {
 }
 
 // AI 확인 목록(AIQ1111A01). 앱이 처리하지 못했거나 불분명한 것을 올리고, AI가 가져가 처리한 뒤 완료·실패를 남긴다.
-export const TASK_KINDS = ["payment_text", "receipt_text", "payment_rule", "notification_review", "memo_polish", "route_check", "fare_check", "merge_review", "stay_place", "replan", "other"];
+export const TASK_KINDS = ["payment_text", "receipt_text", "payment_rule", "notification_review", "memo_polish", "route_check", "fare_check", "merge_review", "stay_place", "replan", "mini_chat", "other"];
+// 특정 연결만 가져가게 할 때의 연결 id(GET /keys의 id, 해시 앞 8자).
+export const isTaskTarget = (v) => typeof v === "string" && /^[a-f0-9]{8}$/.test(v);
 export const TASK_STATUSES = ["waiting", "processing", "asked", "done", "failed", "expired"];
 export const TASK_LIMIT = 100;
 const contextOK = (v) => !given(v) || (typeof v === "object" && !Array.isArray(v) && JSON.stringify(v).length <= 2000);
@@ -558,7 +560,8 @@ export function isTaskUpload(value) {
     && value.tasks.length >= 1 && value.tasks.length <= 20
     && new Set(value.tasks.map((t) => t?.id)).size === value.tasks.length
     && value.tasks.every((t) => t && targetID(t.id) && TASK_KINDS.includes(t.kind) && typeof t.text === "string"
-      && codePoints(t.text.trim()) >= 1 && codePoints(t.text) <= 2000 && optional(t.date, isDate) && contextOK(t.context));
+      && codePoints(t.text.trim()) >= 1 && codePoints(t.text) <= 2000 && optional(t.date, isDate) && contextOK(t.context)
+      && optional(t.target, isTaskTarget));
 }
 export function isTaskResult(value) {
   return targetID(value?.id) && ["done", "failed"].includes(value?.status)

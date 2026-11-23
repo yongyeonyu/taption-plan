@@ -427,9 +427,15 @@ private func < (lhs: DateComponents, rhs: DateComponents) -> Bool {
 private func > (lhs: DateComponents, rhs: DateComponents) -> Bool { rhs < lhs }
 
 extension MapHomeView {
-    /// 시간 막대의 여행 계획 띠(TVC1112A01). 계획 띠를 켜던 옛 지도 여행 모드를 걷어 늘 비어 있다(RFT1116A02).
-    /// 시간 막대(`MapHomeView+Timeline`·`MapHomeTimeSidebar`)는 성능 작업 중이라 넘기는 자리는 그대로 둔다.
-    var travelPlanBand: [MapHomeRailPlanSpan] { [] }
+    /// 시간 막대의 계획 띠(TVC1112A01). 옛 지도 여행 모드와 함께 꺼 두었다가(RFT1116A02) 대표 결정(2026-11-23)으로 다시 켠다:
+    /// 그날 앱 일정(「일정」 탭과 같은 목록, 캘린더에서 가져온 것 제외)을 왼쪽 반에, 실제 기록을 오른쪽 반에 그린다.
+    var travelPlanBand: [MapHomeRailPlanSpan] {
+        let plans = dayPlans
+        guard !plans.isEmpty else { return [] }
+        let statuses = Dictionary((model.settings.travelTripItems ?? []).compactMap { item in item.planID.map { ($0, item.status) } }, uniquingKeysWith: { first, _ in first })
+        let segments = TravelPlanBand.segments(plans: plans, day: model.selectedDate, statuses: statuses)
+        return TravelPlanBand.spans(plan: segments, actual: timeRailSegments, day: model.selectedDate, now: Date())
+    }
 }
 
 /// 여행 모드에서 실제 기록 옆에 나란히 그리는 계획 한 칸(TVC1112A01).
@@ -473,6 +479,19 @@ struct MapHomeRailPlanBandView: View {
 
 /// 계획 띠 만들기: 그날의 계획과 실제 기록을 견줘 일정마다 상태를 붙인다.
 enum TravelPlanBand {
+    /// 그날 앱 일정을 시간 막대 칸(분)으로. 날을 넘는 일정은 그날 안쪽만, 여행 일정 상태(예약·미정)는 띠 진하기에 쓴다.
+    static func segments(plans: [PlanRecord], day: Date, statuses: [UUID: String?] = [:], calendar: Calendar = .autoupdatingCurrent) -> [MapHomeTimeRailSegment] {
+        let dayStart = calendar.startOfDay(for: day)
+        return plans.compactMap { plan in
+            let start = Int((plan.span.start.timeIntervalSince(dayStart) / 60).rounded(.down))
+            let end = Int((plan.span.end.timeIntervalSince(dayStart) / 60).rounded(.up))
+            guard end > 0, start < 1_440, end > start else { return nil }
+            var segment = MapHomeTimeRailSegment(startMinute: start, endMinute: end, categoryID: plan.categoryID, title: plan.title, sourceID: plan.id)
+            segment.tripStatus = statuses[plan.id].flatMap { $0 }.flatMap(TripItemStatus.init(rawValue:))
+            return segment
+        }
+    }
+
     static func spans(
         plan: [MapHomeTimeRailSegment], actual: [MapHomeTimeRailSegment], day: Date, now: Date, calendar: Calendar = .autoupdatingCurrent
     ) -> [MapHomeRailPlanSpan] {

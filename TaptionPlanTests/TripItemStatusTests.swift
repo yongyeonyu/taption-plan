@@ -1377,6 +1377,20 @@ final class TravelPlanBandTests: XCTestCase {
         XCTAssertEqual(band.map(\.startMinute), [600, 720, 840, 1_080])
     }
 
+    /// 대표 결정(2026-11-23): 그날 앱 일정을 계획 띠 칸으로. 날을 넘는 일정은 그날 안쪽만, 다른 날 일정은 빠진다.
+    func testSegmentsFromDayPlansClipToDayAndCarryTripStatus() {
+        let meeting = PlanRecord(title: "11시 회의", span: TimeSpan(start: at(11), end: at(12)), categoryID: "activity")
+        let overnight = PlanRecord(title: "야간 이동", span: TimeSpan(start: at(23, day: 19), end: at(1, 30)), categoryID: "movement")
+        let tomorrow = PlanRecord(title: "내일", span: TimeSpan(start: at(9, day: 21), end: at(10, day: 21)), categoryID: "activity")
+        let segments = TravelPlanBand.segments(plans: [meeting, overnight, tomorrow], day: at(0), statuses: [meeting.id: "booked"], calendar: calendar)
+        XCTAssertEqual(segments.map(\.title), ["11시 회의", "야간 이동"])
+        XCTAssertEqual(segments.map(\.startMinute), [660, 0])
+        XCTAssertEqual(segments.map(\.endMinute), [720, 90])
+        XCTAssertEqual(segments.map(\.tripStatus), [.booked, nil])
+        let band = TravelPlanBand.spans(plan: segments, actual: [], day: at(0), now: at(8, 38), calendar: calendar)
+        XCTAssertEqual(band.map(\.status), [.pending, .skipped])
+    }
+
     /// 시간 막대에 계획 띠와 실제 띠가 나란히 그려지는지 그림으로 남긴다(시뮬레이터에서만 파일을 쓴다).
     @MainActor
     func testSidebarDrawsPlanBesideActual() throws {

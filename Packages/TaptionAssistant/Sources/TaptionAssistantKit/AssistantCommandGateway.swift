@@ -57,6 +57,76 @@ public enum AssistantCommandGateway {
         }
     }
 
+    /// 앱이 이미 가진 날씨 요약(좌표 없음). 기온은 섭씨, 강수확률은 0~1.
+    public struct Weather: Equatable, Sendable {
+        public struct Hour: Equatable, Sendable {
+            public var time: String
+            public var tempC: Double?
+            public var condition: String?
+            public var precipChance: Double?
+            public init(time: String, tempC: Double? = nil, condition: String? = nil, precipChance: Double? = nil) {
+                self.time = time
+                self.tempC = tempC
+                self.condition = condition
+                self.precipChance = precipChance
+            }
+        }
+        public var tempC: Double?
+        public var feelsLikeC: Double?
+        public var condition: String?
+        public var minC: Double?
+        public var maxC: Double?
+        public var precipChance: Double?
+        public var observedAt: String?
+        public var hourlySummary: [Hour]
+        public init(tempC: Double? = nil, feelsLikeC: Double? = nil, condition: String? = nil, minC: Double? = nil, maxC: Double? = nil,
+                    precipChance: Double? = nil, observedAt: String? = nil, hourlySummary: [Hour] = []) {
+            self.tempC = tempC
+            self.feelsLikeC = feelsLikeC
+            self.condition = condition
+            self.minC = minC
+            self.maxC = maxC
+            self.precipChance = precipChance
+            self.observedAt = observedAt
+            self.hourlySummary = hourlySummary
+        }
+    }
+
+    /// 서버가 준 검색(`search`). records는 앱이 기기 안에서 찾고, places·trip_pack은 서버가 찾은 장소를 싣는다.
+    public struct Search: Equatable, Sendable {
+        public enum Scope: String, Equatable, Sendable { case records, places, tripPack = "trip_pack" }
+        public struct Place: Equatable, Sendable, Identifiable {
+            public var id: String { "\(name)|\(address ?? "")" }
+            public var name: String
+            public var address: String?
+            public var category: String?
+            public var latitude: Double?
+            public var longitude: Double?
+            public init(name: String, address: String? = nil, category: String? = nil, latitude: Double? = nil, longitude: Double? = nil) {
+                self.name = name
+                self.address = address
+                self.category = category
+                self.latitude = latitude
+                self.longitude = longitude
+            }
+        }
+        public var scope: Scope
+        public var query: String
+        public var city: String?
+        public var category: String?
+        public var results: [Place]
+        /// 예: `algolia_not_configured`(서버에 도시 팩 검색 키가 없음).
+        public var notice: String?
+        public init(scope: Scope, query: String, city: String? = nil, category: String? = nil, results: [Place] = [], notice: String? = nil) {
+            self.scope = scope
+            self.query = query
+            self.city = city
+            self.category = category
+            self.results = results
+            self.notice = notice
+        }
+    }
+
     public struct Context: Equatable, Sendable {
         public var base: AssistantConverse.Context
         /// IANA 시간대(쿼터 현지 자정 리셋용).
@@ -67,9 +137,11 @@ public enum AssistantCommandGateway {
         public var memos: [Memo]
         /// 비식별 패턴 학습 동의(선택). 서버는 참일 때만 학습 이벤트를 남긴다(Step 5).
         public var learningConsent: Bool
+        public var weather: Weather?
         public init(base: AssistantConverse.Context, tz: String, placeName: String? = nil, recent: [Recent] = [], schedule: [Plan] = [], memos: [Memo] = [],
-                    learningConsent: Bool = false) {
+                    learningConsent: Bool = false, weather: Weather? = nil) {
             self.learningConsent = learningConsent
+            self.weather = weather
             self.base = base
             self.tz = tz
             self.placeName = placeName
@@ -105,8 +177,11 @@ public enum AssistantCommandGateway {
         /// 가안(is_draft) 여행 bokki-trip JSON. 여행 가져오기 미리보기로 넘긴다.
         public var draftTripJSON: String?
         public var quota: Quota?
+        public var search: Search?
         public init(reqID: String, reply: String, intent: String = "other", confidence: Double = 0, execution: Execution = .none, confirmText: String? = nil,
-                    commandsJSON: Data = Data(#"{"commands":[]}"#.utf8), commandCount: Int = 0, draftTripJSON: String? = nil, quota: Quota? = nil) {
+                    commandsJSON: Data = Data(#"{"commands":[]}"#.utf8), commandCount: Int = 0, draftTripJSON: String? = nil, quota: Quota? = nil,
+                    search: Search? = nil) {
+            self.search = search
             self.reqID = reqID
             self.reply = reply
             self.intent = intent
@@ -196,9 +271,34 @@ public enum AssistantCommandGateway {
             return out
         }
         if !memos.isEmpty { ctx["memos"] = memos }
+        if let weather = context.weather.flatMap(weatherObject) { ctx["weather"] = weather }
         let body: [String: Any] = ["format": "bokki-ai-command", "version": 1, "reqId": reqID, "text": trimmed, "turns": lines, "context": ctx,
                                    "consent": ["learning": context.learningConsent]]
         return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+    }
+
+    /// 날씨 → 본문 칸. 숫자는 소수 한 자리(강수확률은 두 자리), 시간별은 6칸까지, 빈 값은 뺀다.
+    static func weatherObject(_ weather: Weather) -> [String: Any]? {
+        func temp(_ value: Double?) -> Double? { value.flatMap { $0.isFinite && (-80...70).contains($0) ? ($0 * 10).rounded() / 10 : nil } }
+        func chance(_ value: Double?) -> Double? { value.flatMap { $0.isFinite && (0...1).contains($0) ? ($0 * 100).rounded() / 100 : nil } }
+        var out: [String: Any] = [:]
+        out["tempC"] = temp(weather.tempC)
+        out["feelsLikeC"] = temp(weather.feelsLikeC)
+        out["condition"] = clean(weather.condition, 30)
+        out["minC"] = temp(weather.minC)
+        out["maxC"] = temp(weather.maxC)
+        out["precipChance"] = chance(weather.precipChance)
+        if let observed = weather.observedAt, isTime(observed) { out["observedAt"] = observed }
+        let hours: [[String: Any]] = weather.hourlySummary.prefix(6).compactMap { hour in
+            guard isTime(hour.time) else { return nil }
+            var row: [String: Any] = ["time": hour.time]
+            row["tempC"] = temp(hour.tempC)
+            row["condition"] = clean(hour.condition, 30)
+            row["precipChance"] = chance(hour.precipChance)
+            return row.count > 1 ? row : nil
+        }
+        if !hours.isEmpty { out["hourlySummary"] = hours }
+        return out.isEmpty ? nil : out
     }
 
     private static func contextObject(_ context: AssistantConverse.Context) -> [String: Any] {
@@ -228,6 +328,20 @@ public enum AssistantCommandGateway {
 
     // MARK: 답 읽기
 
+    static func search(_ object: [String: Any]?) -> Search? {
+        guard let object, let scope = (object["scope"] as? String).flatMap(Search.Scope.init(rawValue:)),
+              let query = (object["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !query.isEmpty else { return nil }
+        let results: [Search.Place] = (object["results"] as? [[String: Any]] ?? []).prefix(10).compactMap { row in
+            guard let name = (row["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
+            let lat = (row["lat"] as? NSNumber)?.doubleValue, lng = (row["lng"] as? NSNumber)?.doubleValue
+            let valid = lat.map { abs($0) <= 90 } == true && lng.map { abs($0) <= 180 } == true
+            return Search.Place(name: String(name.prefix(80)), address: row["address"] as? String, category: row["category"] as? String,
+                                latitude: valid ? lat : nil, longitude: valid ? lng : nil)
+        }
+        return Search(scope: scope, query: String(query.prefix(60)), city: object["city"] as? String, category: object["category"] as? String,
+                      results: results, notice: object["notice"] as? String)
+    }
+
     public static func decode(status: Int, data: Data) -> Swift.Result<Result, Failure> {
         let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         switch status {
@@ -245,7 +359,7 @@ public enum AssistantCommandGateway {
                 reqID: reqID, reply: reply, intent: object["intent"] as? String ?? "other",
                 confidence: (object["confidence"] as? NSNumber)?.doubleValue ?? 0, execution: execution,
                 confirmText: object["confirmText"] as? String, commandsJSON: envelope, commandCount: commands.count,
-                draftTripJSON: draft, quota: quota(object["quota"] as? [String: Any])
+                draftTripJSON: draft, quota: quota(object["quota"] as? [String: Any]), search: search(object["search"] as? [String: Any])
             ))
         case 429:
             if object?["error"] as? String == "quota_exceeded" { return .failure(.quotaExceeded(resetAt: object?["resetAt"] as? String)) }

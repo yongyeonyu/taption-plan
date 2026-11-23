@@ -9,7 +9,7 @@
 import { BUILT_IN_AGENT, chargeQuota, claimTask, createTask, ensureUser, finishTask, isId, quotaExceeded, quotaView, readConfig, reopenTask, validTimeZone } from "./ai-core.js";
 import { callModel, providers } from "./ai-models.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
-import { searchConfig, INDEX_NAME } from "./algolia.js";
+import { searchConfig, validCity, INDEX_NAME } from "./algolia.js";
 import { readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS, COMMAND_ITEM_SCHEMA, TRIP_DRAFT_SCHEMA } from "./assist.js";
 import { EXPENSE_CATEGORIES, TRIP_STATUSES } from "./validate.js";
 import { json, tooMany } from "./http.js";
@@ -27,6 +27,7 @@ export const COMMAND_LIMITS = {
   maxTokens: 1500,
   toolRounds: 2,
   placeResults: 5,
+  weatherHours: 6,
   kakaoGlobalDaily: 30,
   globalCallsPerDay: 500,
   commands: 10,
@@ -38,6 +39,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)$/;
 const CODE = /^[a-z][A-Za-z0-9_-]{0,31}$/;
+const CATEGORY = /^[A-Za-z0-9_-]{1,30}$/;
 
 // MARK: 요청 읽기
 
@@ -47,6 +49,28 @@ function cleanText(value, max, found) {
   const r = redact(value.trim().slice(0, max));
   r.found.forEach((kind) => found.add(kind));
   return r.text;
+}
+
+const temp = (value) => (Number.isFinite(value) && value >= -80 && value <= 70 ? Math.round(value * 10) / 10 : undefined);
+const chance = (value) => (Number.isFinite(value) && value >= 0 && value <= 1 ? Math.round(value * 100) / 100 : undefined);
+const compact = (object) => Object.fromEntries(Object.entries(object).filter(([, v]) => v !== undefined));
+
+/** 앱이 가진 날씨 요약(좌표 없음). 기온은 섭씨, 강수확률은 0~1. 모양이 틀린 칸은 버린다. */
+export function readWeather(raw, found = new Set(), limits = COMMAND_LIMITS) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const condition = cleanText(raw.condition, 30, found);
+  const out = compact({
+    tempC: temp(raw.tempC), feelsLikeC: temp(raw.feelsLikeC), condition, minC: temp(raw.minC), maxC: temp(raw.maxC),
+    precipChance: chance(raw.precipChance), placeName: cleanText(raw.placeName, limits.nameChars, found),
+    observedAt: TIME.test(raw.observedAt ?? "") ? raw.observedAt : undefined,
+  });
+  const hourly = (Array.isArray(raw.hourlySummary) ? raw.hourlySummary : []).slice(0, limits.weatherHours).map((h) => {
+    if (!TIME.test(h?.time ?? "")) return null;
+    const row = compact({ time: h.time, tempC: temp(h.tempC), condition: cleanText(h.condition, 30, found), precipChance: chance(h.precipChance) });
+    return Object.keys(row).length > 1 ? row : null;
+  }).filter(Boolean);
+  if (hourly.length) out.hourlySummary = hourly;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** 본문 → { reqId, text, turns, context, tz, redacted } 또는 { error }. 좌표 칸은 어디에 있어도 옮기지 않는다(정한 칸만 복사). */
@@ -90,6 +114,8 @@ export function readCommand(body, limits = COMMAND_LIMITS) {
     return memoText ? { ...(TIME.test(item?.time ?? "") ? { time: item.time } : {}), text: memoText } : null;
   }).filter(Boolean);
   if (memos.length) context.memos = memos;
+  const weather = readWeather(raw.weather, found);
+  if (weather) context.weather = weather;
   const tz = validTimeZone(raw.tz) ? raw.tz : null;
   return { reqId: body.reqId, text, turns, context, tz, learning: body.consent?.learning === true, redacted: [...found].sort() };
 }
@@ -113,12 +139,27 @@ export function commandPrompt(context) {
     "Set intent, and confidence between 0 and 1 for how sure you are about what to change and its date, place and amount. If a date, place or amount is ambiguous, set needsConfirm true and write confirmText as one short question that states your interpretation (e.g. \"동아웰빙타운 주차장 2,000원 등록할까요?\").",
     "Never guess an amount or a date that is not stated or clearly implied. Never output coordinates, card numbers or ID numbers; places are names only. [위치 생략] marks removed private data; do not ask for it.",
     "You may call search_places (at most twice) only when a place name must be found or checked. It returns names and addresses, never coordinates.",
+    "Weather: context.weather is the weather the app already shows (current tempC, condition, today's minC/maxC, precipChance 0-1, hourlySummary). When the user asks about weather, rain, umbrella, clothes or temperature, answer directly from context.weather with concrete numbers (e.g. \"지금 3도, 비 올 확률 90%예요. 우산 챙기세요\"), intent question. Never tell the user to check another weather app or service. If context.weather is missing, say the app has not loaded today's weather yet.",
+    "Search: when the user wants to find something, set search { scope, query, city?, category? } and intent search. scope records = the user's own records, memos, schedule and spending (the app searches them on the device; do not invent results; query is the key words only, e.g. \"병원\"). scope places = places or shops to find on the map. scope trip_pack = places in a city guide for a trip (city is a lowercase English slug like tokyo, osaka). For places and trip_pack the server attaches results; reply briefly that you looked them up.",
     "For a multi-day trip request, return trip as a draft bokki-trip { title, startDate, endDate, items: [{ id, type (flight|lodging|activity|meal|transport|other), title, start (ISO 8601 with offset), end?, place?: { name, address? } }] }. Unconfirmed flights get titles like \"[가안] 김포 → 도쿄\" with plausible times matching the request (e.g. early morning out, evening back). Do not also return addTrip for the same trip.",
     "Allowed command actions and fields (adding only; edits and deletes are not available here):",
     ...ACTION_GUIDE.map((line) => "- " + line),
     "Context: " + JSON.stringify(context),
   ].join("\n");
 }
+
+export const SEARCH_SCOPES = ["records", "places", "trip_pack"];
+const SEARCH_SCHEMA = {
+  type: "object",
+  description: "Set when the user wants to find something.",
+  required: ["scope", "query"],
+  properties: {
+    scope: { type: "string", enum: SEARCH_SCOPES },
+    query: { type: "string" },
+    city: { type: "string", description: "Lowercase English city slug for trip_pack, e.g. tokyo" },
+    category: { type: "string" },
+  },
+};
 
 export const TOOLS = [
   {
@@ -135,6 +176,7 @@ export const TOOLS = [
         confirmText: { type: "string" },
         commands: { type: "array", items: COMMAND_ITEM_SCHEMA },
         trip: TRIP_DRAFT_SCHEMA,
+        search: SEARCH_SCHEMA,
       },
     },
   },
@@ -152,19 +194,27 @@ export const TOOLS = [
 // MARK: 장소 도구(Algolia → TourAPI → 카카오)
 
 const short = (value, max) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined);
-const place = (name, address, category) => Object.fromEntries(Object.entries({ name: short(name, 80), address: short(address, 120), category: short(category, 40) }).filter(([, v]) => v));
+const coord = (value, max) => { const n = Number(value); return Number.isFinite(n) && Math.abs(n) <= max ? Math.round(n * 1e6) / 1e6 : undefined; };
+/** 장소 한 줄. 좌표(lat·lng)는 앱에 돌려줄 결과에만 쓰고, AI에게 넘길 때는 `forModel`로 뺀다. */
+const place = (name, address, category, lat, lng) => {
+  const out = Object.fromEntries(Object.entries({ name: short(name, 80), address: short(address, 120), category: short(category, 40) }).filter(([, v]) => v));
+  const la = coord(lat, 90), ln = coord(lng, 180);
+  return la !== undefined && ln !== undefined ? { ...out, lat: la, lng: ln } : out;
+};
+const forModel = ({ lat, lng, ...rest }) => rest;
 
-async function fromAlgolia(env, query, fetcher) {
+async function fromAlgolia(env, query, fetcher, { city, category } = {}) {
   const config = searchConfig(env);
   if (!config) return null;
+  const filters = [validCity(city) ? `city:${city}` : null, CATEGORY.test(category ?? "") ? `category:${category}` : null].filter(Boolean).join(" AND ");
   try {
     const response = await fetcher(`https://${config.appId}-dsn.algolia.net/1/indexes/${encodeURIComponent(INDEX_NAME)}/query`, {
       method: "POST", headers: { "x-algolia-application-id": config.appId, "x-algolia-api-key": config.key, "content-type": "application/json" },
-      body: JSON.stringify({ query, hitsPerPage: COMMAND_LIMITS.placeResults, attributesToRetrieve: ["name", "nameKo", "area", "category"] }),
+      body: JSON.stringify({ query, hitsPerPage: COMMAND_LIMITS.placeResults, attributesToRetrieve: ["name", "nameKo", "area", "category", "lat", "lng"], ...(filters ? { filters } : {}) }),
     });
     if (!response.ok) return null;
     const hits = (await response.json())?.hits;
-    return (Array.isArray(hits) ? hits : []).map((h) => place(h?.nameKo || h?.name, h?.area, h?.category)).filter((p) => p.name);
+    return (Array.isArray(hits) ? hits : []).map((h) => place(h?.nameKo || h?.name, h?.area, h?.category, h?.lat, h?.lng)).filter((p) => p.name);
   } catch { return null; }
 }
 
@@ -177,7 +227,7 @@ async function fromTour(env, query, fetcher) {
     const response = await fetcher(target);
     if (!response.ok) return null;
     const items = (await response.json())?.response?.body?.items?.item;
-    return (Array.isArray(items) ? items : []).map((i) => place(i?.title, i?.addr1, "tour")).filter((p) => p.name);
+    return (Array.isArray(items) ? items : []).map((i) => place(i?.title, i?.addr1, "tour", i?.mapy, i?.mapx)).filter((p) => p.name);
   } catch { return null; }
 }
 
@@ -193,20 +243,53 @@ async function fromKakao(env, query, fetcher) {
     const response = await fetcher(target, { headers: { authorization: `KakaoAK ${env.KAKAO_REST_API_KEY}` } });
     if (!response.ok) return null;
     const docs = (await response.json())?.documents;
-    return (Array.isArray(docs) ? docs : []).map((d) => place(d?.place_name, d?.road_address_name || d?.address_name, d?.category_group_name)).filter((p) => p.name);
+    return (Array.isArray(docs) ? docs : []).map((d) => place(d?.place_name, d?.road_address_name || d?.address_name, d?.category_group_name, d?.y, d?.x)).filter((p) => p.name);
   } catch { return null; }
 }
 
-/** 장소 찾기. 앞 공급자가 비었거나 꺼져 있으면 다음으로. 좌표는 어느 공급자에서도 돌려주지 않는다. */
-export async function searchPlaces(env, input, fetcher = env.FETCH ?? fetch) {
-  const query = [short(input?.query, 60), short(input?.area, 40)].filter(Boolean).join(" ");
-  if (!query) return { source: null, places: [] };
+async function findPlaces(env, query, fetcher, filters = {}) {
   const redacted = redact(query).text;
   for (const [source, run] of [["algolia", fromAlgolia], ["tourapi", fromTour], ["kakao", fromKakao]]) {
-    const places = await run(env, redacted, fetcher);
+    const places = await run(env, redacted, fetcher, filters);
     if (places?.length) return { source, places: places.slice(0, COMMAND_LIMITS.placeResults) };
   }
   return { source: null, places: [] };
+}
+
+/** AI 도구용 장소 찾기. 앞 공급자가 비었거나 꺼져 있으면 다음으로. AI에게는 좌표를 넘기지 않는다. */
+export async function searchPlaces(env, input, fetcher = env.FETCH ?? fetch) {
+  const query = [short(input?.query, 60), short(input?.area, 40)].filter(Boolean).join(" ");
+  if (!query) return { source: null, places: [] };
+  const found = await findPlaces(env, query, fetcher);
+  return { source: found.source, places: found.places.map(forModel) };
+}
+
+/**
+ * bokki_reply의 search → 앱에 줄 검색 결과. records는 서버에 개인 원문이 없어 앱이 기기 안에서 찾는다(결과 없음).
+ * places·trip_pack은 Algolia(도시·분류 필터) → TourAPI → 카카오 순으로 찾아 장소 좌표를 붙여 준다(사용자 좌표는 쓰지 않는다).
+ */
+export async function searchForApp(env, search, fetcher = env.FETCH ?? fetch) {
+  if (!search) return undefined;
+  const out = { scope: search.scope, query: search.query, ...(search.city ? { city: search.city } : {}), ...(search.category ? { category: search.category } : {}) };
+  if (search.scope === "records") return out;
+  const algolia = Boolean(searchConfig(env));
+  const query = search.scope === "trip_pack" && !algolia && search.city ? `${search.query} ${search.city}` : search.query;
+  const found = await findPlaces(env, query, fetcher, { city: search.city, category: search.category });
+  return {
+    ...out, results: found.places, source: found.source ?? "none",
+    // Algolia 검색 키가 서버에 없으면 도시 팩 색인을 못 쓴다. 앱이 알 수 있게 남긴다.
+    ...(algolia ? {} : { notice: "algolia_not_configured" }),
+  };
+}
+
+/** bokki_reply의 search 칸 다듬기. */
+export function shapeSearch(raw) {
+  if (!raw || typeof raw !== "object" || !SEARCH_SCOPES.includes(raw.scope)) return undefined;
+  const query = short(redact(String(raw.query ?? "")).text, 60);
+  if (!query) return undefined;
+  const city = typeof raw.city === "string" ? raw.city.trim().toLowerCase() : "";
+  const category = typeof raw.category === "string" ? raw.category.trim() : "";
+  return { scope: raw.scope, query, ...(validCity(city) ? { city } : {}), ...(CATEGORY.test(category) ? { category } : {}) };
 }
 
 // MARK: 응답 다듬기
@@ -221,13 +304,14 @@ export function shapeResult(input, limits = COMMAND_LIMITS) {
   const trip = input?.trip ? shapeTrip(input.trip) : null;
   const draft = trip ? { is_draft: true, trip: { ...trip, is_draft: true, items: trip.items.map((item) => ({ ...item, is_draft: true })) } } : null;
   const confirmText = short(input?.confirmText, 200);
+  const search = shapeSearch(input?.search);
   const changes = commands.length + (draft ? 1 : 0);
   const confirm = Boolean(draft) || input?.needsConfirm === true || confidence < limits.autoConfidence || commands.length > 1;
   return {
     reply, intent, confidence: Math.round(confidence * 100) / 100,
     execution: changes === 0 ? "none" : confirm ? "confirm" : "auto",
     ...(changes && confirm ? { confirmText: confirmText ? redact(confirmText).text : reply } : {}),
-    commands, ...(draft ? { draft } : {}),
+    commands, ...(draft ? { draft } : {}), ...(search ? { search } : {}),
     dropped: raw.length - commands.length + (input?.trip && !trip ? 1 : 0),
   };
 }
@@ -303,6 +387,10 @@ export async function commandRoute(ctx, body) {
   if (!final) { await close("failed"); return fail(502, "ai_no_reply"); }
 
   const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence });
+  if (shaped.search) {
+    shaped.search = await searchForApp(ctx.env, shaped.search, ctx.env.FETCH ?? fetch);
+    if (shaped.search.notice) console.warn(JSON.stringify({ ai: "command_search", scope: shaped.search.scope, source: shaped.search.source, notice: shaped.search.notice }));
+  }
   // Step 5: 학습 동의가 있으면 비식별 패턴만 봉인해 남긴다. 실패해도 답은 돌려준다.
   if (parsed.learning) {
     try {

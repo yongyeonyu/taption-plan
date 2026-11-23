@@ -6442,6 +6442,23 @@
 "원| KRW": " ウォン",
 "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.|Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.": "位置の座標・移動経路・住所、カード・口座・マイナンバーなどの長い番号は、まず端末上で消してから送信するため、送られません。音声は端末内で文字に変換し、音声そのものは送信しません。",
 "장소·일정·메모·가계부 검색|Search places and your records": "場所・予定・メモ・家計簿を検索",
-"합계 |Total ": "合計 "
+"합계 |Total ": "合計 ",
+"{0}가 물어볼 게 있어요. AI 탭에서 답해 주세요.|{0} has a question. Answer it in the AI tab.": "{0}から質問があります。AIタブで答えてください。",
+"{0}가 처리하지 못했어요.|{0} couldn't handle it.": "{0}は処理できませんでした。",
+"{0}가 처리했어요.|{0} handled it.": "{0}が処理しました。",
+"{0}에게 맡기기|Hand to {0}": "{0}に任せる",
+"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.|Sent to {0}. I'll tell you here when it's done.": "{0}に送りました。確認して反映したらここでお知らせします。",
+"「{0}」을 {1}부터 1시간 일정으로 넣을까요?|Add \"{0}\" as a 1-hour plan from {1}?": "「{0}」を{1}から1時間の予定に入れますか？",
+"기본 AI|Built-in": "標準AI",
+"기본 AI|Built-in AI": "標準AI",
+"내 기록에서 「{0}」를 찾아볼게요.|Searching your records for \"{0}\".": "記録から「{0}」を探します。",
+"누르면 지울 수 있어요|Tap to delete": "タップすると削除できます",
+"미니 채팅 요청|Mini chat request": "ミニチャットの依頼",
+"보낼 AI 고르기|Choose the AI": "送るAIを選ぶ",
+"연결한 AI|Connected AI": "接続したAI",
+"외부 AI에게 맡기기|Hand to your AI": "外部AIに任せる",
+"일정 지우기|Delete plan": "予定を削除",
+"일정|Plan": "予定",
+"지도 검색에서 「{0}」 찾기|Search the map for \"{0}\"": "地図検索で「{0}」を探す"
 }
 }

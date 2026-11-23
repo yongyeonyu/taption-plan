@@ -188,7 +188,7 @@ async function openTask(ctx, row) {
   return {
     id: row.id, kind: row.kind, ...(body?.text ? { text: body.text } : {}), ...(row.date ? { date: row.date } : {}),
     ...(body?.context ? { context: body.context } : {}), status: row.status, createdAt: iso(row.createdAt), updatedAt: iso(row.updatedAt),
-    ...(row.claimedBy ? { claimedBy: row.claimedBy } : {}), ...(row.attempts ? { attempts: row.attempts } : {}),
+    ...(row.claimedBy ? { claimedBy: row.claimedBy } : {}), ...(row.target ? { target: row.target } : {}), ...(row.attempts ? { attempts: row.attempts } : {}),
     ...(body?.result ? { result: body.result } : {}),
     ...(body?.reason ? { reason: body.reason } : row.code === "timeout" ? { reason: "timeout" } : row.code === "overflow" ? { reason: "overflow" } : row.status === "expired" ? { reason: "expired" } : {}),
     ...(body?.outcome ? { outcome: body.outcome } : {}),
@@ -199,10 +199,10 @@ export async function saveTasks(ctx, value) {
   if (!isTaskUpload(value)) return json({ error: "not_task_list" }, 422);
   await ensureTasks(ctx);
   const items = [];
-  for (const { id, kind, text, date, context } of value.tasks) {
+  for (const { id, kind, text, date, context, target } of value.tasks) {
     // 337 앱이 지난 기록 전체의 노선 확인을 올린다(RDX1114A01). 사흘 넘은 날짜의 것은 받지 않는다.
     if (kind === "route_check" && context?.moveId && date && ctx.now - Date.parse(date + "T00:00:00Z") > 3 * DAY_MS) continue;
-    items.push({ id, kind, ...(date ? { date } : {}), sealed: await sealTask(ctx, id, { text, ...(context ? { context } : {}) }) });
+    items.push({ id, kind, ...(date ? { date } : {}), ...(target ? { target } : {}), sealed: await sealTask(ctx, id, { text, ...(context ? { context } : {}) }) });
   }
   const { added } = items.length ? await ctx.state.call("taskAdd", { items, now: ctx.now }) : { added: 0 };
   publish(ctx, { type: "patch", entity: "tasks" });

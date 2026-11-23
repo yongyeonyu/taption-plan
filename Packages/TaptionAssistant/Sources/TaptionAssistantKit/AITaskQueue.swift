@@ -22,6 +22,8 @@ public enum AITaskQueue {
         case replan
         /// 가계부로 읽지 않은 알림(예매·예약·배송 같은 안내)을 AI가 일정·메모로 정리해 달라는 부탁(NTR1119A01).
         case notificationReview = "notification_review"
+        /// 미니 채팅에서 연결한 AI에게 직접 보냈거나, 서버 AI가 못 받아 맡긴 말(AIG1123A02). 결과(result)가 채팅 답이 된다.
+        case miniChat = "mini_chat"
         case other
 
         /// 서버가 새 종류를 더해도 목록이 깨지지 않게 모르는 값은 `other`로 읽는다(AIP1114A05).
@@ -72,6 +74,8 @@ public enum AITaskQueue {
         public var updatedAt: Date?
         /// 맡은 연결 키 id, 맡은 횟수, 끝낸 결과(`GET /tasks?v=2`). 예전 캐시에는 없다.
         public var claimedBy: String?
+        /// 사용자가 고른 연결(연결 id). 그 연결만 가져간다.
+        public var target: String?
         public var attempts: Int?
         public var outcome: Outcome?
 
@@ -101,8 +105,11 @@ public enum AITaskQueue {
         public var text: String
         public var date: String?
         public var context: [String: String]?
+        /// 특정 연결만 가져가게 할 때 그 연결 id(8자리 16진수).
+        public var target: String?
 
-        public init(id: String, kind: Kind, text: String, date: String? = nil, context: [String: String]? = nil) {
+        public init(id: String, kind: Kind, text: String, date: String? = nil, context: [String: String]? = nil, target: String? = nil) {
+            self.target = target
             self.id = id
             self.kind = kind
             self.text = text
