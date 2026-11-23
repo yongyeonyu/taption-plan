@@ -3,7 +3,7 @@ import TaptionAssistantKit
 import TaptionPlanCore
 @testable import TaptionPlan
 
-/// AIG1122A01 Step 3: 미니 채팅이 `/ai/command`로 보낼 문맥. 장소는 이름만, 최근 3시간만, 시각은 현지 HH:mm. 값은 모두 가짜다.
+/// AIG1122A01 Step 3: 미니 채팅이 `/ai/command`로 보낼 문맥. 장소는 이름만, 오늘 0시부터(RQY1123A01), 시각은 현지 HH:mm. 값은 모두 가짜다.
 @MainActor
 final class MapHomeAIMiniChatTests: XCTestCase {
     private let seoul = TimeZone(identifier: "Asia/Seoul")!
@@ -21,7 +21,18 @@ final class MapHomeAIMiniChatTests: XCTestCase {
             .init(place: "아침 가짜 카페", start: "2026-11-22T07:00+09:00", end: "2026-11-22T08:00+09:00", minutes: 60),
             .init(place: "가짜 주차장", start: "2026-11-22T13:20+09:00", end: "2026-11-22T14:00+09:00", minutes: 40),
         ]
-        day.moves = [.init(from: "가짜 식당", to: "가짜 주차장", mode: "car", start: "2026-11-22T13:10+09:00", end: "2026-11-22T13:20+09:00", minutes: 10)]
+        day.moves = [
+            .init(from: "가짜 식당", to: "가짜 주차장", mode: "car", start: "2026-11-22T13:10+09:00", end: "2026-11-22T13:20+09:00", minutes: 10),
+            .init(from: "가짜 주차장", to: "가짜 편의점", mode: "walk", start: "2026-11-22T14:00+09:00", end: "2026-11-22T14:03+09:00", minutes: 3),
+        ]
+        day.summary.steps = 4_321
+        day.summary.categories = [.init(id: "meal", title: "식사", minutes: 40), .init(id: "rest", title: "휴식", minutes: 0)]
+        day.sleep = [.init(recordId: "s1", start: "2026-11-21T23:30+09:00", end: "2026-11-22T06:30+09:00", minutes: 420, source: "auto")]
+        day.expenses = [
+            .init(id: "e1", time: "12:40", title: "가짜 점심", category: "food", kind: "expense", amount: 9_000, currency: "KRW", amountKRW: 9_000),
+            .init(id: "e2", time: "13:00", title: "가짜 커피", category: "cafe", kind: "expense", amount: 3, currency: "USD", amountKRW: 4_200),
+            .init(id: "e3", time: "13:30", title: "가짜 환급", category: "other", kind: "income", amount: 1_000, currency: "KRW", amountKRW: nil),
+        ]
         return day
     }
 
@@ -31,12 +42,20 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         return calendar.date(from: DateComponents(year: 2026, month: 11, day: 22, hour: 14, minute: 5))!
     }
 
-    func testContextKeepsTheLastThreeHoursWithPlaceNamesOnly() throws {
+    /// 브리지 20261123-1805: 오늘 0시부터 전체(최대 30개), 5분 미만 이동은 뺀다. 1810: 오늘 요약도 싣는다.
+    func testContextCarriesTheWholeDayWithPlaceNamesOnly() throws {
         let context = MapHomeAICommandContext.make(day: day(), base: base, timeZone: seoul, now: now)
         XCTAssertEqual(context.placeName, "가짜 주차장")
         XCTAssertEqual(context.tz, "Asia/Seoul")
-        XCTAssertEqual(context.recent.map(\.kind), ["activity", "move", "visit"])
-        XCTAssertFalse(context.recent.contains { $0.placeName == "아침 가짜 카페" }, "3시간보다 오래된 장소는 빼야 한다")
+        XCTAssertEqual(context.recent.map(\.kind), ["visit", "activity", "move", "visit"])
+        XCTAssertEqual(context.recent.first?.placeName, "아침 가짜 카페", "오전 기록도 빠지지 않아야 한다")
+        XCTAssertFalse(context.recent.contains { $0.placeName == "가짜 편의점" }, "5분 미만 이동은 뺀다")
+        let summary = try XCTUnwrap(context.todaySummary)
+        XCTAssertEqual(summary.steps, 4_321)
+        XCTAssertEqual(summary.sleepMinutes, 420)
+        XCTAssertEqual(summary.expenseKRW, 13_200)
+        XCTAssertEqual(summary.incomeKRW, 1_000)
+        XCTAssertEqual(summary.categories.map(\.id), ["meal"], "0분 대분류는 뺀다")
         XCTAssertEqual(context.recent.last?.start, "13:20")
         XCTAssertEqual(context.recent.last?.end, "14:00")
         XCTAssertEqual(context.schedule.first?.title, "가짜 저녁 약속")
@@ -45,6 +64,20 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         let body = try XCTUnwrap(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "아까 거기 주차비 2천 원", turns: [], context: context))
         let text = try XCTUnwrap(String(data: body, encoding: .utf8))
         for word in ["latitude", "longitude", "\"lat\"", "\"lng\"", "coordinate"] { XCTAssertFalse(text.contains(word), word) }
+    }
+
+    /// 30개를 넘으면 짧은 것부터 빼고 오전 기록은 남긴다(브리지 20261123-1805 오답 재발 방지).
+    func testOverflowDropsShortBlocksNotTheMorning() {
+        var many = day()
+        many.visits = [.init(place: "아침 가짜 카페", start: "2026-11-22T07:00+09:00", end: "2026-11-22T08:00+09:00", minutes: 60)]
+            + (0..<40).map { i in
+                let minute = String(format: "%02d", i)
+                return .init(place: "가짜 짧은 곳 \(i)", start: "2026-11-22T13:\(minute)+09:00", end: "2026-11-22T13:\(minute)+09:00", minutes: 0)
+            }
+        let context = MapHomeAICommandContext.make(day: many, base: base, timeZone: seoul, now: now)
+        XCTAssertEqual(context.recent.count, 30)
+        XCTAssertEqual(context.recent.first?.placeName, "아침 가짜 카페")
+        XCTAssertTrue(context.recent.contains { $0.kind == "move" && $0.start == "13:10" }, "오전·주요 이동이 남는다")
     }
 
     func testPlaceNameIsLeftOutWhenTheLastStayEndedLongAgo() {

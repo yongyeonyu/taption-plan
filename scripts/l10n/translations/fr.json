@@ -6510,6 +6510,21 @@
 "청소년|teen": "jeune",
 "메모 고치기|Edit memo": "Modifier la note",
 "메모 지우기|Delete memo": "Supprimer la note",
-"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Péage franchi · même montant que le trajet habituel, ajouté automatiquement"
+"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Péage franchi · même montant que le trajet habituel, ajouté automatiquement",
+"기록에서 {0}를 찾지 못했어요.|Couldn't find {0} in your records.": "Impossible de trouver {0} dans vos données.",
+"기록에서 찾지 못했어요.|Couldn't find it in your records.": "Introuvable dans vos données.",
+" {0}건|: {0}": " : {0}",
+"{0} 기록|Records for {0}": "Données pour {0}",
+"{0} 날은 {1}이에요({2}).|{0} day was {1} ({2}).": "{0} jour était le {1} ({2}).",
+"{0}건이에요.|{0} found.": "{0} trouvé(s).",
+"{0}까지 {1}일 남았어요({2}).|{0} days to {1} ({2}).": "Plus que {1} jours avant {0} ({2}).",
+"{0}월 {1}일|{0}/{1}": "{1}/{0}",
+"「{0}」|\"{0}\"": "« {0} »",
+"가장 많았던|The highest": "Le plus élevé",
+"가장 적었던|The lowest": "Le plus bas",
+"검색 결과 보기|Show search results": "Voir les résultats",
+"찾은 기록|Found": "Trouvé",
+"평균 {0}예요.|Average {0}.": "Moyenne {0}.",
+"합계 {0}예요({1}건).|Total {0} ({1} items).": "Total {0} ({1} éléments)."
 }
 }

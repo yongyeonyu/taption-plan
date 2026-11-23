@@ -6510,6 +6510,21 @@
 "청소년|teen": "remaja",
 "메모 고치기|Edit memo": "Edit memo",
 "메모 지우기|Delete memo": "Hapus memo",
-"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Melewati gerbang tol · jumlah perjalanan kerja yang sama, ditambahkan otomatis"
+"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Melewati gerbang tol · jumlah perjalanan kerja yang sama, ditambahkan otomatis",
+"기록에서 {0}를 찾지 못했어요.|Couldn't find {0} in your records.": "Tidak menemukan {0} di catatanmu.",
+"기록에서 찾지 못했어요.|Couldn't find it in your records.": "Tidak ditemukan di catatanmu.",
+" {0}건|: {0}": ": {0}",
+"{0} 기록|Records for {0}": "Catatan untuk {0}",
+"{0} 날은 {1}이에요({2}).|{0} day was {1} ({2}).": "Hari {0} adalah {1} ({2}).",
+"{0}건이에요.|{0} found.": "{0} ditemukan.",
+"{0}까지 {1}일 남았어요({2}).|{0} days to {1} ({2}).": "{1} hari lagi menuju {0} ({2}).",
+"{0}월 {1}일|{0}/{1}": "{1}/{0}",
+"「{0}」|\"{0}\"": "\"{0}\"",
+"가장 많았던|The highest": "tertinggi",
+"가장 적었던|The lowest": "terendah",
+"검색 결과 보기|Show search results": "Lihat hasil pencarian",
+"찾은 기록|Found": "Ditemukan",
+"평균 {0}예요.|Average {0}.": "Rata-rata {0}.",
+"합계 {0}예요({1}건).|Total {0} ({1} items).": "Total {0} ({1} item)."
 }
 }

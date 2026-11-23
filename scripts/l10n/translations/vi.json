@@ -6510,6 +6510,21 @@
 "청소년|teen": "thanh thiếu niên",
 "메모 고치기|Edit memo": "Sửa ghi chú",
 "메모 지우기|Delete memo": "Xóa ghi chú",
-"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Đã qua trạm thu phí · cùng số tiền đi làm, tự động thêm"
+"지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가|Toll plaza passed · same commute amount, added automatically": "Đã qua trạm thu phí · cùng số tiền đi làm, tự động thêm",
+"기록에서 {0}를 찾지 못했어요.|Couldn't find {0} in your records.": "Không tìm thấy {0} trong ghi chép của bạn.",
+"기록에서 찾지 못했어요.|Couldn't find it in your records.": "Không tìm thấy trong ghi chép của bạn.",
+" {0}건|: {0}": ": {0}",
+"{0} 기록|Records for {0}": "Ghi chép về {0}",
+"{0} 날은 {1}이에요({2}).|{0} day was {1} ({2}).": "Ngày {0} là {1} ({2}).",
+"{0}건이에요.|{0} found.": "Tìm thấy {0}.",
+"{0}까지 {1}일 남았어요({2}).|{0} days to {1} ({2}).": "Còn {1} ngày đến {0} ({2}).",
+"{0}월 {1}일|{0}/{1}": "{1}/{0}",
+"「{0}」|\"{0}\"": "\"{0}\"",
+"가장 많았던|The highest": "cao nhất",
+"가장 적었던|The lowest": "thấp nhất",
+"검색 결과 보기|Show search results": "Xem kết quả tìm kiếm",
+"찾은 기록|Found": "Đã tìm thấy",
+"평균 {0}예요.|Average {0}.": "Trung bình {0}.",
+"합계 {0}예요({1}건).|Total {0} ({1} items).": "Tổng {0} ({1} mục)."
 }
 }

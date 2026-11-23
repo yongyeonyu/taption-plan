@@ -117,7 +117,11 @@ public enum AssistantCommandGateway {
         public var results: [Place]
         /// 예: `algolia_not_configured`(서버에 도시 팩 검색 키가 없음).
         public var notice: String?
-        public init(scope: Scope, query: String, city: String? = nil, category: String? = nil, results: [Place] = [], notice: String? = nil) {
+        /// records일 때 AI가 만든 조건(RQY1123A01). 없으면 `query` 낱말로만 찾는다.
+        public var record: AssistantRecordQuery?
+        public init(scope: Scope, query: String, city: String? = nil, category: String? = nil, results: [Place] = [], notice: String? = nil,
+                    record: AssistantRecordQuery? = nil) {
+            self.record = record
             self.scope = scope
             self.query = query
             self.city = city
@@ -138,6 +142,11 @@ public enum AssistantCommandGateway {
         /// 비식별 패턴 학습 동의(선택). 서버는 참일 때만 학습 이벤트를 남긴다(Step 5).
         public var learningConsent: Bool
         public var weather: Weather?
+        /// 오늘·어제 요약(숫자·대분류 이름만).
+        public var todaySummary: AssistantDaySummary?
+        public var yesterdaySummary: AssistantDaySummary?
+        /// 기기에서 찾은 기록(2차 왕복). 있으면 AI는 이 값만 근거로 답한다.
+        public var recordResult: AssistantRecordResult?
         public init(base: AssistantConverse.Context, tz: String, placeName: String? = nil, recent: [Recent] = [], schedule: [Plan] = [], memos: [Memo] = [],
                     learningConsent: Bool = false, weather: Weather? = nil) {
             self.learningConsent = learningConsent
@@ -237,7 +246,10 @@ public enum AssistantCommandGateway {
 
     // MARK: 본문
 
-    public static func body(reqID: String, text: String, turns: [Turn], context: Context) -> Data? {
+    /// 오늘 문맥에 싣는 주요 활동·이동 수(브리지 20261123-1805: 3시간·12건 → 오늘 하루·30건).
+    public static let maxRecent = 30
+
+    public static func body(reqID: String, text: String, turns: [Turn], context: Context, followUp: String? = nil) -> Data? {
         let trimmed = AssistantConverse.scrubbed(String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxText)))
         guard isRequestID(reqID), !trimmed.isEmpty else { return nil }
         let lines: [[String: String]] = turns.suffix(maxTurns).compactMap { turn in
@@ -247,7 +259,7 @@ public enum AssistantCommandGateway {
         var ctx = contextObject(context.base)
         ctx["tz"] = context.tz
         if let place = clean(context.placeName, 60) { ctx["placeName"] = place }
-        let recent: [[String: String]] = context.recent.suffix(12).compactMap { item in
+        let recent: [[String: String]] = context.recent.suffix(maxRecent).compactMap { item in
             guard isTime(item.start) else { return nil }
             var out = ["start": item.start, "kind": item.kind]
             if let end = item.end, isTime(end) { out["end"] = end }
@@ -272,8 +284,13 @@ public enum AssistantCommandGateway {
         }
         if !memos.isEmpty { ctx["memos"] = memos }
         if let weather = context.weather.flatMap(weatherObject) { ctx["weather"] = weather }
-        let body: [String: Any] = ["format": "bokki-ai-command", "version": 1, "reqId": reqID, "text": trimmed, "turns": lines, "context": ctx,
+        if let today = context.todaySummary.flatMap(summaryObject) { ctx["todaySummary"] = today }
+        if let yesterday = context.yesterdaySummary.flatMap(summaryObject) { ctx["yesterdaySummary"] = yesterday }
+        if let result = context.recordResult { ctx["recordResult"] = recordResultObject(result) }
+        var body: [String: Any] = ["format": "bokki-ai-command", "version": 1, "reqId": reqID, "text": trimmed, "turns": lines, "context": ctx,
                                    "consent": ["learning": context.learningConsent]]
+        // 2차 왕복: 1차 요청 ID를 알리면 서버가 쿼터를 한 번 더 깎지 않는다.
+        if let followUp, isRequestID(followUp), followUp != reqID { body["followUp"] = followUp }
         return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
 
@@ -316,13 +333,13 @@ public enum AssistantCommandGateway {
         return out
     }
 
-    private static func clean(_ value: String?, _ max: Int) -> String? {
+    static func clean(_ value: String?, _ max: Int) -> String? {
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
         let out = AssistantConverse.scrubbed(String(value.prefix(max)))
         return out.isEmpty ? nil : out
     }
 
-    private static func isTime(_ value: String) -> Bool {
+    static func isTime(_ value: String) -> Bool {
         value.range(of: #"^([01]\d|2[0-3]):[0-5]\d$"#, options: .regularExpression) != nil
     }
 
@@ -338,8 +355,9 @@ public enum AssistantCommandGateway {
             return Search.Place(name: String(name.prefix(80)), address: row["address"] as? String, category: row["category"] as? String,
                                 latitude: valid ? lat : nil, longitude: valid ? lng : nil)
         }
+        let record = scope == .records ? AssistantRecordQuery.parse(object["record"] as? [String: Any], query: query) : nil
         return Search(scope: scope, query: String(query.prefix(60)), city: object["city"] as? String, category: object["category"] as? String,
-                      results: results, notice: object["notice"] as? String)
+                      results: results, notice: object["notice"] as? String, record: record)
     }
 
     public static func decode(status: Int, data: Data) -> Swift.Result<Result, Failure> {
@@ -383,10 +401,10 @@ public enum AssistantCommandGateway {
     /// 서버로 보낸다. 주인 키가 없으면 `.notConnected`.
     @MainActor
     public static func send(
-        reqID: String = newRequestID(), text: String, turns: [Turn], context: Context, env: AssistantRegistration.Environment
+        reqID: String = newRequestID(), text: String, turns: [Turn], context: Context, followUp: String? = nil, env: AssistantRegistration.Environment
     ) async -> Swift.Result<Result, Failure> {
         guard env.host != nil, AssistantRegistration.isReady(env) else { return .failure(.notConnected) }
-        guard let body = body(reqID: reqID, text: text, turns: turns, context: context),
+        guard let body = body(reqID: reqID, text: text, turns: turns, context: context, followUp: followUp),
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 35) else { return .failure(.rejected) }
         guard let reply = await TripRelay.send(request, session: env.session) else { return .failure(.network) }
         return decode(status: reply.status, data: reply.data)

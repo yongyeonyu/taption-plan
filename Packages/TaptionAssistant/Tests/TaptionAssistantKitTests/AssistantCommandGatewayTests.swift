@@ -116,6 +116,37 @@ struct AssistantCommandGatewayTests {
         let none = #"{"format":"bokki-ai-command-result","reqId":"req_abcdefghjkmnpqrs","reply":"x","search":{"scope":"web","query":"x"}}"#
         #expect(try AssistantCommandGateway.decode(status: 200, data: Data(none.utf8)).get().search == nil)
     }
+
+    /// RQY1123A01: records 검색에 붙은 조건(record)을 읽고, 틀린 칸은 버린다.
+    @Test func recordQueryIsDecodedFromRecordsSearch() throws {
+        let json = #"{"format":"bokki-ai-command-result","reqId":"req_abcdefghjkmnpqrs","reply":"x","search":{"scope":"records","query":"커피","#
+            + #""record":{"kind":"ledger","aggregation":"list","keyword":" 커피 ","amount":7000,"relative":"this_month","from":"11월","categoryId":"bad id!","metric":"nope"}}}"#
+        let record = try #require(try AssistantCommandGateway.decode(status: 200, data: Data(json.utf8)).get().search?.record)
+        #expect(record == AssistantRecordQuery(kind: .ledger, aggregation: .list, relative: .thisMonth, keyword: "커피", amount: 7000))
+        #expect(AssistantRecordQuery.parse(["kind": "web"], query: "x") == nil)
+        #expect(AssistantRecordQuery.parse(["kind": "activity", "metric": "steps", "aggregation": "max"], query: "x")?.metric == .steps)
+    }
+
+    /// 2차 왕복 본문: 결과는 10건까지, 요약은 범위 안 숫자만, 1차 요청 ID는 followUp으로.
+    @Test func followUpBodyCarriesTheResultAndSummaries() throws {
+        var context = AssistantCommandGateway.Context(base: .init(today: "2026-11-23", timeZone: "+09:00", language: "ko"), tz: "Asia/Seoul")
+        let items = (1...15).map { AssistantRecordResult.Item(date: "2026-11-\(String(format: "%02d", $0))", time: "25:00", title: "가짜 \($0)", amountKRW: 1000) }
+        context.recordResult = AssistantRecordResult(kind: .ledger, aggregation: .list, total: 15, value: 15000, unit: "KRW", items: items)
+        context.todaySummary = AssistantDaySummary(steps: 100, sleepMinutes: 5000, categories: [.init(id: "meal", title: "식사", minutes: 30), .init(id: "bad id!", title: "x", minutes: 3)])
+        let first = AssistantCommandGateway.newRequestID()
+        let body = try object(AssistantCommandGateway.body(reqID: AssistantCommandGateway.newRequestID(), text: "커피", turns: [], context: context, followUp: first))
+        #expect(body["followUp"] as? String == first)
+        let ctx = try #require(body["context"] as? [String: Any])
+        let result = try #require(ctx["recordResult"] as? [String: Any])
+        #expect((result["items"] as? [[String: Any]])?.count == 10)
+        #expect((result["items"] as? [[String: Any]])?.first?["time"] == nil, "틀린 시각은 뺀다")
+        #expect(result["total"] as? Int == 15)
+        let today = try #require(ctx["todaySummary"] as? [String: Any])
+        #expect(today["sleepMinutes"] == nil)
+        #expect((today["categories"] as? [[String: Any]])?.count == 1)
+        let same = try object(AssistantCommandGateway.body(reqID: first, text: "커피", turns: [], context: context, followUp: first))
+        #expect(same["followUp"] == nil, "자기 자신은 followUp이 아니다")
+    }
 }
 
 struct AssistantAIConsentTests {

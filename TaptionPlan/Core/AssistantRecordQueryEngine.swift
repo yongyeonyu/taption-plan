@@ -1,0 +1,380 @@
+import Foundation
+import TaptionAssistantKit
+import TaptionLedgerCore
+import TaptionPlanCore
+import TaptionPlanStore
+
+/// 기록 질문을 기기 안에서 푼다(RQY1123A01, 브리지 20261123-1822).
+/// 기간 제한 없이 전체 기록을 보고(확정한 하루 요약·다녀온 곳·일정·캘린더·메모·가계부·여행), AI에는 숫자와 최대 10건만 넘긴다.
+/// 하루 지표(시간·걸음·거리·수면)는 `sealed_days`(하루 하나의 집계 행)에서 바로 비교한다. 원본 센서 기록을 다시 훑지 않는다.
+enum AssistantRecordQueryEngine {
+    struct Sources {
+        var sealedDays: [TaptionSealedDay] = []
+        var stays: [PlaceStay] = []
+        var plans: [PlanRecord] = []
+        var calendarEvents: [CalendarRecord] = []
+        var memos: [ActionMemo] = []
+        var ledger: [LedgerEntry] = []
+        var trips: [TravelTrip] = []
+        var ledgerTrips: [LedgerTrip] = []
+    }
+
+    typealias Query = AssistantRecordQuery
+    typealias Result = AssistantRecordResult
+
+    // MARK: 기간
+
+    /// [시작, 끝) 범위. nil이면 그쪽 끝이 열려 있다(전체 기간).
+    static func range(_ query: Query, now: Date, calendar: Calendar) -> (start: Date?, end: Date?) {
+        let parse = { (text: String?) -> Date? in
+            guard let text else { return nil }
+            let parts = text.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        }
+        if query.from != nil || query.to != nil {
+            let start = parse(query.from)
+            let end = parse(query.to).flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
+            return (start, end)
+        }
+        let today = calendar.startOfDay(for: now)
+        let day = { (offset: Int) in calendar.date(byAdding: .day, value: offset, to: today)! }
+        switch query.relative {
+        case .today: return (today, day(1))
+        case .yesterday: return (day(-1), today)
+        case .thisWeek:
+            let week = calendar.dateInterval(of: .weekOfYear, for: now)
+            return (week?.start, week?.end)
+        case .lastWeek:
+            let week = calendar.dateInterval(of: .weekOfYear, for: day(-7))
+            return (week?.start, week?.end)
+        case .thisMonth:
+            let month = calendar.dateInterval(of: .month, for: now)
+            return (month?.start, month?.end)
+        case .lastMonth:
+            let start = calendar.dateInterval(of: .month, for: now)?.start
+            let month = start.flatMap { calendar.date(byAdding: .day, value: -1, to: $0) }.flatMap { calendar.dateInterval(of: .month, for: $0) }
+            return (month?.start, month?.end)
+        case .thisYear:
+            let year = calendar.dateInterval(of: .year, for: now)
+            return (year?.start, year?.end)
+        case .last7d: return (day(-6), day(1))
+        case .last30d: return (day(-29), day(1))
+        case .next7d: return (today, day(8))
+        case .next30d: return (today, day(31))
+        case .all, nil: return (nil, nil)
+        }
+    }
+
+    private static func contains(_ range: (start: Date?, end: Date?), _ date: Date) -> Bool {
+        (range.start.map { date >= $0 } ?? true) && (range.end.map { date < $0 } ?? true)
+    }
+
+    private static func dayText(_ date: Date, _ calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    private static func timeText(_ date: Date, _ calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    }
+
+    // MARK: 찾기
+
+    static func run(_ query: Query, sources: Sources, now: Date, calendar: Calendar) -> Result {
+        let span = range(query, now: now, calendar: calendar)
+        let keys = MapHomeRecordSearch.tokens(query.keyword ?? "")
+        var result: Result
+        switch query.kind {
+        case .activity:
+            result = query.metric == nil || !keys.isEmpty
+                ? visits(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
+                : dayMetric(query, span: span, sources: sources, now: now, calendar: calendar)
+        case .ledger: result = ledger(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
+        case .memos: result = memos(query, keys: keys, span: span, sources: sources, calendar: calendar)
+        case .schedule: result = schedule(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
+        case .trips: result = trips(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
+        case .weather: result = weather(query, keys: keys, span: span, sources: sources, calendar: calendar)
+        }
+        if result.from == nil, let start = span.start { result.from = dayText(start, calendar) }
+        if result.to == nil, let end = span.end { result.to = dayText(end.addingTimeInterval(-1), calendar) }
+        return result
+    }
+
+    /// 조건 없이 낱말만 왔을 때(옛 서버): 다녀온 곳 → 일정 → 가계부 → 메모 순으로 처음 찾은 것.
+    static func keyword(_ text: String, sources: Sources, now: Date, calendar: Calendar) -> (query: Query, result: Result) {
+        let kinds: [Query.Kind] = [.activity, .schedule, .ledger, .memos]
+        var first: (Query, Result)?
+        for kind in kinds {
+            let query = Query(kind: kind, keyword: text)
+            let result = run(query, sources: sources, now: now, calendar: calendar)
+            if first == nil { first = (query, result) }
+            if !result.isEmpty { return (query, result) }
+        }
+        return first!
+    }
+
+    /// 다녀온 곳: 같은 날은 한 줄(그날 처음 간 시각), 최근 날부터. 이름이 맞는 일정 장소도 함께 본다.
+    private static func visits(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+        var byDay: [String: (date: Date, title: String)] = [:]
+        func add(_ date: Date, _ title: String) {
+            let day = dayText(date, calendar)
+            if let found = byDay[day], found.date <= date { return }
+            byDay[day] = (date, title)
+        }
+        for stay in sources.stays where !stay.displayName.isEmpty && contains(span, stay.span.start)
+            && MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
+            add(stay.span.start, stay.displayName)
+        }
+        for plan in sources.plans where plan.status != .skipped && plan.span.start <= now && contains(span, plan.span.start)
+            && MapHomeRecordSearch.matches(keys, [plan.place?.name]) {
+            add(plan.span.start, plan.place?.name ?? plan.title)
+        }
+        let days = byDay.sorted { $0.value.date > $1.value.date }
+        let items = days.map { Result.Item(date: $0.key, time: timeText($0.value.date, calendar), title: $0.value.title) }
+        let aggregation: Query.Aggregation = query.aggregation == .count ? .count : .list
+        return Result(kind: .activity, aggregation: aggregation, from: days.last?.key, to: days.first?.key, total: days.count,
+                      value: aggregation == .count ? Double(days.count) : nil, unit: aggregation == .count ? "days" : nil, items: items)
+    }
+
+    /// 하루 지표(대분류 시간·걸음·거리·운전 거리·수면): 확정한 하루 요약에서 날마다 한 값.
+    private static func dayMetric(_ query: Query, span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+        let metric = query.metric ?? .minutes
+        let unit: String
+        let value: (TaptionSealedDay) -> Double
+        switch metric {
+        case .steps: unit = "steps"; value = { Double($0.stepCount) }
+        case .distance: unit = "meters"; value = { $0.distanceMeters }
+        case .driveDistance: unit = "meters"; value = { $0.metrics[MapHomeCalendarTimeKind.carDistance.rawValue] ?? 0 }
+        case .sleepMinutes: unit = "minutes"; value = { Double($0.categorySeconds["sleep"] ?? 0) / 60 }
+        case .minutes, .amount, .count:
+            unit = "minutes"
+            let id = query.categoryID ?? "movement"
+            value = { Double($0.categorySeconds[id] ?? 0) / 60 }
+        }
+        // 0은 기록이 없던 날로 본다(가장 적게 잔 날이 「기록 없는 날」이 되지 않게).
+        let days = sources.sealedDays.filter { contains(span, $0.dayStart) }.map { ($0.dayStart, value($0)) }.filter { $0.1 > 0 }
+        let today = calendar.startOfDay(for: now)
+        let todayMissing = contains(span, today) && !sources.sealedDays.contains { calendar.isDate($0.dayStart, inSameDayAs: today) }
+        let note = todayMissing ? "today_not_sealed" : nil
+        let row = { (day: (Date, Double)) in Result.Item(date: dayText(day.0, calendar), title: metric.rawValue, value: day.1) }
+        let first = days.map(\.0).min().map { dayText($0, calendar) }, last = days.map(\.0).max().map { dayText($0, calendar) }
+        switch query.aggregation {
+        case .max, .min:
+            let pick = query.aggregation == .max ? days.max { $0.1 < $1.1 } : days.min { $0.1 < $1.1 }
+            return Result(kind: .activity, aggregation: query.aggregation, from: first, to: last, total: days.count, value: pick?.1, unit: unit,
+                          items: pick.map { [row($0)] } ?? [], note: note)
+        case .sum:
+            return Result(kind: .activity, aggregation: .sum, from: first, to: last, total: days.count, value: days.isEmpty ? nil : days.reduce(0) { $0 + $1.1 },
+                          unit: unit, note: note)
+        case .avg:
+            return Result(kind: .activity, aggregation: .avg, from: first, to: last, total: days.count,
+                          value: days.isEmpty ? nil : days.reduce(0) { $0 + $1.1 } / Double(days.count), unit: unit, note: note)
+        case .count:
+            return Result(kind: .activity, aggregation: .count, from: first, to: last, total: days.count, value: Double(days.count), unit: "days", note: note)
+        case .list, .dday:
+            let recent = days.sorted { $0.0 > $1.0 }
+            return Result(kind: .activity, aggregation: .list, from: first, to: last, total: recent.count, unit: unit, items: recent.map(row), note: note)
+        }
+    }
+
+    /// 확정한 하루 한 행과 그날 가계부로 만든 요약(어제 요약, 브리지 20261123-1810). 수면은 대분류 `sleep` 시간.
+    static func summary(_ sealed: TaptionSealedDay?, titles: [String: String], ledger: [LedgerEntry], calendar: Calendar) -> AssistantDaySummary? {
+        let day = sealed.map { calendar.startOfDay(for: $0.dayStart) }
+        let entries = day.map { start in ledger.filter { $0.canceledAt == nil && $0.transfer == nil && calendar.isDate($0.occurredAt, inSameDayAs: start) } } ?? []
+        let sum = { (kind: LedgerEntry.Kind) -> Int? in
+            let rows = entries.filter { $0.kind == kind }.compactMap(krw)
+            return rows.isEmpty ? nil : Int(rows.reduce(0, +).rounded())
+        }
+        guard let sealed else { return nil }
+        let sleep = (sealed.categorySeconds["sleep"] ?? 0) / 60
+        let categories = sealed.categorySeconds.filter { $0.value >= 60 && $0.key != "sleep" }
+            .sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+            .map { AssistantDaySummary.Category(id: $0.key, title: titles[$0.key] ?? $0.key, minutes: $0.value / 60) }
+        let summary = AssistantDaySummary(steps: sealed.stepCount > 0 ? sealed.stepCount : nil, incomeKRW: sum(.income), expenseKRW: sum(.expense),
+                                          sleepMinutes: sleep > 0 ? sleep : nil, categories: categories)
+        return summary.isEmpty ? nil : summary
+    }
+
+    static func krw(_ entry: LedgerEntry) -> Double? {
+        entry.amountKRW ?? (entry.currency == "KRW" ? entry.amount : nil)
+    }
+
+    private static func ledger(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+        let kind: LedgerEntry.Kind = query.income ? .income : .expense
+        let found = sources.ledger.filter { entry in
+            entry.canceledAt == nil && entry.transfer == nil && entry.kind == kind && contains(span, entry.occurredAt)
+                && (keys.isEmpty || MapHomeRecordSearch.matches(keys, [entry.title, entry.place, entry.note]))
+                && (query.categoryID.map { $0 == entry.category.rawValue } ?? true)
+                && (query.amount.map { amount in krw(entry).map { abs($0 - amount) < 0.5 } ?? (abs(entry.amount - amount) < 0.005) } ?? true)
+        }.sorted { $0.occurredAt > $1.occurredAt }
+        let total = found.compactMap(krw).reduce(0, +)
+        let first = found.last.map { dayText($0.occurredAt, calendar) }, last = found.first.map { dayText($0.occurredAt, calendar) }
+        let row = { (entry: LedgerEntry) in
+            Result.Item(date: dayText(entry.occurredAt, calendar), time: timeText(entry.occurredAt, calendar), title: entry.title, place: entry.place, amountKRW: krw(entry))
+        }
+        switch query.aggregation {
+        case .sum:
+            return Result(kind: .ledger, aggregation: .sum, from: first, to: last, total: found.count, value: found.isEmpty ? nil : total, unit: "KRW", items: found.map(row))
+        case .count:
+            return Result(kind: .ledger, aggregation: .count, from: first, to: last, total: found.count, value: Double(found.count), unit: "count")
+        case .max, .min:
+            // 가장 많이·적게 쓴 날: 날마다 합한 뒤 비교.
+            var byDay: [String: Double] = [:]
+            for entry in found { byDay[dayText(entry.occurredAt, calendar), default: 0] += krw(entry) ?? 0 }
+            let pick = query.aggregation == .max ? byDay.max { $0.value < $1.value } : byDay.min { $0.value < $1.value }
+            return Result(kind: .ledger, aggregation: query.aggregation, from: first, to: last, total: byDay.count, value: pick?.value, unit: "KRW",
+                          items: pick.map { day in [Result.Item(date: day.key, title: "day_total", amountKRW: day.value)] } ?? [])
+        case .avg:
+            // 하루 평균: 기간 첫날부터 (기간 끝과 오늘 중 이른 날)까지의 날 수로 나눈다.
+            guard let earliest = span.start ?? found.last?.occurredAt else {
+                return Result(kind: .ledger, aggregation: .avg, total: 0, unit: "KRW")
+            }
+            let endDay = min(span.end ?? calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!,
+                             calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!)
+            let dayCount = max(1, calendar.dateComponents([.day], from: calendar.startOfDay(for: earliest), to: endDay).day ?? 1)
+            return Result(kind: .ledger, aggregation: .avg, from: dayText(earliest, calendar), to: last, total: found.count,
+                          value: found.isEmpty ? nil : total / Double(dayCount), unit: "KRW")
+        case .list, .dday:
+            return Result(kind: .ledger, aggregation: .list, from: first, to: last, total: found.count, value: found.isEmpty ? nil : total, unit: "KRW", items: found.map(row))
+        }
+    }
+
+    /// 메모: 본문 전체에서 찾고, 보내는 것은 찾은 말 둘레 80자만.
+    private static func memos(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, calendar: Calendar) -> Result {
+        let found = sources.memos.filter { contains(span, $0.occurredAt) && (keys.isEmpty || MapHomeRecordSearch.matches(keys, [$0.text])) }
+            .sorted { $0.occurredAt > $1.occurredAt }
+        let items = found.map { Result.Item(date: dayText($0.occurredAt, calendar), time: timeText($0.occurredAt, calendar), title: snippet($0.text, around: keys.first)) }
+        return Result(kind: .memos, aggregation: query.aggregation == .count ? .count : .list, total: found.count,
+                      value: query.aggregation == .count ? Double(found.count) : nil, items: items)
+    }
+
+    static func snippet(_ text: String, around key: String?, length: Int = 80) -> String {
+        let flat = text.replacingOccurrences(of: "\n", with: " ")
+        guard flat.count > length, let key, let hit = flat.lowercased().range(of: key) else { return String(flat.prefix(length)) }
+        let offset = flat.lowercased().distance(from: flat.lowercased().startIndex, to: hit.lowerBound)
+        let start = max(0, min(offset - length / 3, flat.count - length))
+        let from = flat.index(flat.startIndex, offsetBy: start)
+        return (start > 0 ? "…" : "") + String(flat[from...].prefix(length))
+    }
+
+    /// 일정: 앱 계획 + 읽어 온 캘린더(구글·애플). 앞으로의 범위면 이른 것부터, 아니면 최근 것부터.
+    private static func schedule(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+        var rows: [(date: Date, item: Result.Item)] = []
+        for plan in sources.plans where plan.status != .skipped && contains(span, plan.span.start)
+            && (keys.isEmpty || MapHomeRecordSearch.matches(keys, [plan.title, plan.place?.name])) {
+            rows.append((plan.span.start, Result.Item(date: dayText(plan.span.start, calendar), time: timeText(plan.span.start, calendar), title: plan.title, place: plan.place?.name)))
+        }
+        for event in sources.calendarEvents where event.isCancelled != true && contains(span, event.span.start)
+            && (keys.isEmpty || MapHomeRecordSearch.matches(keys, [event.title])) {
+            // 같은 일정이 앱 계획으로도 들어와 있으면 한 번만.
+            guard !rows.contains(where: { $0.item.title == event.title && abs($0.date.timeIntervalSince(event.span.start)) < 60 }) else { continue }
+            rows.append((event.span.start, Result.Item(date: dayText(event.span.start, calendar), time: event.isAllDay ? nil : timeText(event.span.start, calendar),
+                                                       title: event.title, place: event.calendarTitle.isEmpty ? nil : event.calendarTitle)))
+        }
+        let ahead = span.start.map { $0 >= calendar.startOfDay(for: now) } ?? false
+        rows.sort { ahead ? $0.date < $1.date : $0.date > $1.date }
+        return Result(kind: .schedule, aggregation: query.aggregation == .count ? .count : .list, total: rows.count,
+                      value: query.aggregation == .count ? Double(rows.count) : nil, items: rows.map(\.item))
+    }
+
+    private static func trips(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+        let parse = { (text: String) -> Date? in
+            let parts = text.split(separator: "-").compactMap { Int($0) }
+            return parts.count == 3 ? calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) : nil
+        }
+        var rows: [(start: Date, end: Date, title: String, place: String?)] = []
+        for trip in sources.trips {
+            guard let start = parse(trip.startDay) else { continue }
+            rows.append((start, parse(trip.endDay) ?? start, trip.title, trip.regionName ?? trip.countryCode))
+        }
+        for trip in sources.ledgerTrips where !rows.contains(where: { $0.title == trip.name }) {
+            rows.append((calendar.startOfDay(for: trip.start), calendar.startOfDay(for: trip.end), trip.name, nil))
+        }
+        rows = rows.filter { (keys.isEmpty || MapHomeRecordSearch.matches(keys, [$0.title, $0.place])) && contains(span, $0.start) }
+        let today = calendar.startOfDay(for: now)
+        let item = { (row: (start: Date, end: Date, title: String, place: String?)) in
+            Result.Item(date: dayText(row.start, calendar), title: row.title, place: row.place,
+                        value: Double(max(0, calendar.dateComponents([.day], from: row.start, to: row.end).day ?? 0) + 1))
+        }
+        if query.aggregation == .dday {
+            guard let next = rows.filter({ $0.end >= today }).min(by: { $0.start < $1.start }) else {
+                return Result(kind: .trips, aggregation: .dday, total: 0, unit: "days")
+            }
+            let left = calendar.dateComponents([.day], from: today, to: next.start).day ?? 0
+            return Result(kind: .trips, aggregation: .dday, total: 1, value: Double(max(0, left)), unit: "days", items: [item(next)],
+                          note: left < 0 ? "in_progress" : nil)
+        }
+        let sorted = rows.sorted { $0.start > $1.start }
+        return Result(kind: .trips, aggregation: .list, total: sorted.count, items: sorted.map(item))
+    }
+
+    /// 지난 날씨: 확정한 하루에 남긴 날씨 한 줄(하루 한 번 관측)에서 낱말로 찾는다.
+    private static func weather(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, calendar: Calendar) -> Result {
+        let days = sources.sealedDays.filter { day in
+            guard let weather = day.weather, contains(span, day.dayStart) else { return false }
+            return keys.isEmpty || MapHomeRecordSearch.matches(keys, [weather.condition, weather.symbolName])
+        }.sorted { $0.dayStart > $1.dayStart }
+        let items = days.map { day in
+            Result.Item(date: dayText(day.dayStart, calendar), title: day.weather?.condition ?? "", place: day.weather?.placeName, value: day.weather?.temperatureCelsius)
+        }
+        return Result(kind: .weather, aggregation: .list, total: days.count, unit: "celsius", items: items, note: "one_reading_per_day")
+    }
+
+    // MARK: 기기 안 답(서버를 못 쓸 때·0건일 때)
+
+    static func sentence(_ result: Result, query: Query, language: MapHomeLanguage, calendar: Calendar) -> String {
+        let word = query.keyword.map { language.text("「\($0)」", "\"\($0)\"") }
+        guard !result.isEmpty else {
+            return word.map { language.text("기록에서 \($0)를 찾지 못했어요.", "Couldn't find \($0) in your records.") }
+                ?? language.text("기록에서 찾지 못했어요.", "Couldn't find it in your records.")
+        }
+        let day = { (text: String) -> String in
+            let parts = text.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return text }
+            return language.text("\(parts[1])월 \(parts[2])일", "\(parts[1])/\(parts[2])")
+        }
+        let amount = { (value: Double) in language.text("\(Int(value.rounded()).formatted())원", "₩\(Int(value.rounded()).formatted())") }
+        let measure = { (value: Double, unit: String?) -> String in
+            switch unit {
+            case "minutes":
+                let minutes = Int(value.rounded())
+                return minutes >= 60 ? language.text("\(minutes / 60)시간 \(minutes % 60)분", "\(minutes / 60)h \(minutes % 60)m") : language.text("\(minutes)분", "\(minutes) min")
+            case "steps": return language.text("\(Int(value.rounded()).formatted())걸음", "\(Int(value.rounded()).formatted()) steps")
+            case "meters": return String(format: "%.1f km", value / 1000)
+            case "KRW": return amount(value)
+            case "days": return language.text("\(Int(value))일", "\(Int(value)) days")
+            default: return Int(value.rounded()).formatted()
+            }
+        }
+        switch result.aggregation {
+        case .max, .min:
+            guard let item = result.items.first, let value = result.value else { break }
+            let most = result.aggregation == .max ? language.text("가장 많았던", "The highest") : language.text("가장 적었던", "The lowest")
+            return language.text("\(most) 날은 \(day(item.date))이에요(\(measure(value, result.unit))).", "\(most) day was \(day(item.date)) (\(measure(value, result.unit))).")
+        case .sum:
+            guard let value = result.value else { break }
+            return language.text("합계 \(measure(value, result.unit))예요(\(result.total)건).", "Total \(measure(value, result.unit)) (\(result.total) items).")
+        case .avg:
+            guard let value = result.value else { break }
+            return language.text("평균 \(measure(value, result.unit))예요.", "Average \(measure(value, result.unit)).")
+        case .count:
+            return language.text("\(result.total)건이에요.", "\(result.total) found.")
+        case .dday:
+            guard let item = result.items.first, let value = result.value else { break }
+            return language.text("\(item.title)까지 \(Int(value))일 남았어요(\(day(item.date))).", "\(Int(value)) days to \(item.title) (\(day(item.date))).")
+        case .list:
+            break
+        }
+        let shown = result.items.prefix(3).map { item -> String in
+            var parts = [day(item.date)]
+            if let time = item.time { parts.append(time) }
+            var line = parts.joined(separator: " ") + " " + item.title
+            if let won = item.amountKRW { line += " " + amount(won) }
+            return line
+        }
+        let head = (word.map { language.text("\($0) 기록", "Records for \($0)") } ?? language.text("찾은 기록", "Found")) + language.text(" \(result.total)건", ": \(result.total)")
+        return head + (shown.isEmpty ? "" : " — " + shown.joined(separator: ", ")) + language.text(".", ".")
+    }
+}

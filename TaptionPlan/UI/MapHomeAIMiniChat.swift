@@ -10,10 +10,12 @@ import TaptionPlanCore
 
 /// 미니 채팅에 보낼 문맥. 장소는 이름만, 시각은 현지 HH:mm(대표 결정 2026-11-22). 좌표 칸이 없다.
 enum MapHomeAICommandContext {
-    static let recentWindow: TimeInterval = 3 * 3_600
     static let hereWindow: TimeInterval = 15 * 60
+    /// 이보다 짧은 이동은 싣지 않는다(브리지 20261123-1805: 오늘 전체 중 큰 덩어리만).
+    static let shortMove: TimeInterval = 5 * 60
 
-    /// 하루 활동(장소 이름 공유 수준에서 만든 것)에서 최근 3시간·오늘 일정·최근 메모만 뽑는다.
+    /// 하루 활동(장소 이름 공유 수준에서 만든 것)에서 오늘 0시부터 지금까지의 큰 덩어리(최대 30개)·오늘 일정·최근 메모를 뽑는다.
+    /// 예전에는 최근 3시간만 보내 「오늘 어디 갔지?」에 오전 기록이 빠졌다(RQY1123A01).
     @MainActor
     static func make(day: AssistantActivityDay?, base: AssistantConverse.Context, timeZone: TimeZone, now: Date) -> AssistantCommandGateway.Context {
         var context = AssistantCommandGateway.Context(base: base, tz: timeZone.identifier)
@@ -25,25 +27,54 @@ enum MapHomeAICommandContext {
             let parts = clock.dateComponents([.hour, .minute], from: date)
             return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
         }
-        let since = now.addingTimeInterval(-recentWindow)
-        var recent: [(Date, AssistantCommandGateway.Recent)] = []
+        let since = clock.startOfDay(for: now)
+        var recent: [(Date, TimeInterval, AssistantCommandGateway.Recent)] = []
         for visit in day.visits ?? [] {
             guard let start = parse(visit.start), let end = parse(visit.end), end >= since, start <= now else { continue }
-            recent.append((start, .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "visit", placeName: visit.place)))
+            recent.append((start, min(end, now).timeIntervalSince(max(start, since)), .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "visit", placeName: visit.place)))
             if now.timeIntervalSince(end) <= hereWindow { context.placeName = visit.place }
         }
         for move in day.moves ?? [] {
-            guard let start = parse(move.start), let end = parse(move.end), end >= since, start <= now else { continue }
-            recent.append((start, .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "move", mode: move.mode, placeName: move.to)))
+            guard let start = parse(move.start), let end = parse(move.end), end >= since, start <= now,
+                  end.timeIntervalSince(start) >= shortMove else { continue }
+            recent.append((start, min(end, now).timeIntervalSince(max(start, since)), .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "move", mode: move.mode, placeName: move.to)))
         }
         for record in day.records {
             guard let start = parse(record.start), let end = parse(record.end), end >= since, start <= now else { continue }
-            recent.append((start, .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "activity", title: record.category.title)))
+            recent.append((start, min(end, now).timeIntervalSince(max(start, since)), .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "activity", title: record.category.title)))
         }
-        context.recent = recent.sorted { $0.0 < $1.0 }.suffix(12).map(\.1)
+        context.recent = trimmed(recent, limit: AssistantCommandGateway.maxRecent)
         context.schedule = day.plans.prefix(10).map { .init(start: $0.start, end: $0.end, title: $0.title) }
         context.memos = day.memos.suffix(5).map { .init(time: $0.time, text: $0.text) }
+        context.todaySummary = summary(day)
         return context
+    }
+
+    /// 상한을 넘으면 오래된 것(오전)이 아니라 짧은 덩어리부터 뺀다. 하루 전체가 남고 시간순으로 보낸다.
+    static func trimmed(_ items: [(Date, TimeInterval, AssistantCommandGateway.Recent)], limit: Int) -> [AssistantCommandGateway.Recent] {
+        let kept = items.count > limit
+            ? Array(items.enumerated().sorted { $0.element.1 == $1.element.1 ? $0.offset > $1.offset : $0.element.1 > $1.element.1 }.prefix(limit).map(\.element))
+            : items
+        return kept.sorted { $0.0 < $1.0 }.map(\.2)
+    }
+
+    /// 오늘 요약(브리지 20261123-1810): 대분류 시간·걸음·수면·수입·지출. 숫자와 대분류 이름만.
+    static func summary(_ day: AssistantActivityDay) -> AssistantDaySummary? {
+        let expenses = day.expenses ?? []
+        let sum = { (kind: String) -> Int? in
+            let rows = expenses.filter { $0.kind == kind }.compactMap { $0.amountKRW ?? ($0.currency == "KRW" ? $0.amount : nil) }
+            return rows.isEmpty ? nil : Int(rows.reduce(0, +).rounded())
+        }
+        let sleep = (day.sleep ?? []).map(\.minutes).reduce(0, +)
+        let summary = AssistantDaySummary(
+            steps: day.summary.steps,
+            incomeKRW: sum("income"),
+            expenseKRW: sum("expense"),
+            sleepMinutes: sleep > 0 ? sleep : nil,
+            categories: day.summary.categories.filter { $0.minutes > 0 }.sorted { $0.minutes > $1.minutes }
+                .map { .init(id: $0.id, title: $0.title, minutes: $0.minutes) }
+        )
+        return summary.isEmpty ? nil : summary
     }
 
     /// 앱이 이미 가진 오늘 날씨(시간 막대에 그리는 것)를 AI용 요약으로. 좌표·장소 이름은 넣지 않는다.
@@ -167,6 +198,8 @@ struct MapHomeAIMiniChat: View {
     @State private var tripDraft: TripDraft?
     /// 서버가 찾아 준 장소(places·trip_pack).
     @State private var foundPlaces: AssistantCommandGateway.Search?
+    /// 기기 안에서 답한 기록 질문의 낱말. [검색 결과 보기]로 상단 검색을 연다(RQY1123A01).
+    @State private var recordSearch: String?
     /// 고른 AI. 빈 값이면 기본 AI(서버 Bedrock/Azure), 아니면 연결 id.
     @AppStorage("miniChatAITarget") private var aiTarget = ""
     @State private var connections: [Connection] = []
@@ -266,6 +299,9 @@ struct MapHomeAIMiniChat: View {
                     }
                     ForEach(lines) { bubble($0) }
                     if let foundPlaces { placeResults(foundPlaces) }
+                    if let recordSearch {
+                        chip(language.text("검색 결과 보기", "Show search results"), "magnifyingglass") { onSearch(recordSearch) }
+                    }
                     if isSending { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
                     Color.clear.frame(height: 1).id("end")
                 }
@@ -558,6 +594,7 @@ struct MapHomeAIMiniChat: View {
         input = ""
         pending = nil
         fallbackText = nil
+        recordSearch = nil
         // [수정] 바로 다음에 보낸 이 말에만 고치기 전 답을 잇는다. 실패하거나 다른 길로 가도 다음 말에 남지 않는다.
         let correcting = correctingFrom
         correctingFrom = nil
@@ -583,9 +620,7 @@ struct MapHomeAIMiniChat: View {
         isSending = true
         Task { @MainActor in
             defer { isSending = false }
-            var context = MapHomeAICommandContext.make(day: day, base: base(), timeZone: .current, now: .now)
-            context.learningConsent = consent.learning
-            context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: .now)
+            let context = commandContext(base: base(), consent: consent)
             let reqID = AssistantCommandGateway.newRequestID()
             switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: Array(turns), context: context, env: .live) {
             case .success(let result): await handle(result, original: text, correcting: correcting)
@@ -598,6 +633,62 @@ struct MapHomeAIMiniChat: View {
             case .failure(let failure):
                 if failure.fallsBackOnDevice { offerMemo(text, because: failure) } else { say(message(for: failure)) }
             }
+        }
+    }
+
+    /// 서버에 싣는 문맥: 오늘 전체 기록·오늘/어제 요약·날씨. 좌표는 없다.
+    private func commandContext(base: AssistantConverse.Context, consent: AssistantAIConsent) -> AssistantCommandGateway.Context {
+        let now = Date.now
+        var context = MapHomeAICommandContext.make(day: day, base: base, timeZone: .current, now: now)
+        context.learningConsent = consent.learning
+        context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: now)
+        if day != nil, let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) {
+            let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+            context.yesterdaySummary = AssistantRecordQueryEngine.summary(model.sealedDay(for: yesterday), titles: titles,
+                                                                          ledger: LedgerBook.shared.entries, calendar: .current)
+        }
+        return context
+    }
+
+    /// 기록 질문을 기기에서 찾을 자료. 기간 제한 없이 앱이 가진 전체.
+    private func recordSources() -> AssistantRecordQueryEngine.Sources {
+        let snapshot = model.snapshot
+        return .init(sealedDays: Array(model.sealedDays.values), stays: snapshot.places, plans: snapshot.plans,
+                     calendarEvents: snapshot.calendarEvents, memos: snapshot.memos, ledger: LedgerBook.shared.entries,
+                     trips: snapshot.settings.travelTrips ?? [], ledgerTrips: LedgerBook.shared.trips)
+    }
+
+    /// 기록 질문(브리지 20261123-1822): AI가 만든 조건으로 기기에서 찾고, 찾은 숫자·최대 10건만 다시 보내 답을 받는다.
+    /// 0건이면 서버에 다시 묻지 않고 기기에서 답한다. 두 번째 답을 못 받으면 기기 문장으로 답한다.
+    private func answerRecords(_ search: AssistantCommandGateway.Search, original: String, firstReqID: String) async {
+        let calendar = Calendar.current
+        let now = Date.now
+        let sources = recordSources()
+        let query: AssistantRecordQuery
+        let found: AssistantRecordResult
+        if let record = search.record {
+            query = record
+            found = AssistantRecordQueryEngine.run(record, sources: sources, now: now, calendar: calendar)
+        } else {
+            (query, found) = AssistantRecordQueryEngine.keyword(search.query, sources: sources, now: now, calendar: calendar)
+        }
+        recordSearch = search.query.isEmpty ? nil : search.query
+        let local = AssistantRecordQueryEngine.sentence(found, query: query, language: language, calendar: calendar)
+        let consent = AssistantAIConsent.current()
+        guard !found.isEmpty, serverReady, consent.cloud else {
+            say(local)
+            return
+        }
+        var context = commandContext(base: base(), consent: consent)
+        context.recordResult = found
+        let turns = lines.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
+        isSending = true
+        defer { isSending = false }
+        let second = await AssistantCommandGateway.send(text: original, turns: Array(turns), context: context, followUp: firstReqID, env: .live)
+        if case .success(let reply) = second, reply.search == nil, !reply.reply.isEmpty {
+            say(reply.reply)
+        } else {
+            say(local)
         }
     }
 
@@ -626,9 +717,7 @@ struct MapHomeAIMiniChat: View {
             }
         }
         if serverReady, consent.cloud {
-            var context = MapHomeAICommandContext.make(day: day, base: base, timeZone: .current, now: .now)
-            context.learningConsent = consent.learning
-            context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: .now)
+            let context = commandContext(base: base, consent: consent)
             for item in waiting.prefix(Self.offlineBatch) {
                 let result = await AssistantCommandGateway.send(reqID: item.reqID, text: item.text, turns: [], context: context, env: .live)
                 switch result {
@@ -668,12 +757,9 @@ struct MapHomeAIMiniChat: View {
         if let search = result.search {
             switch search.scope {
             case .records:
-                say(result.reply.isEmpty ? language.text("내 기록에서 「\(search.query)」를 찾아볼게요.", "Searching your records for \"\(search.query)\".") : result.reply)
-                // 대화가 읽히게 한 박자 둔 뒤 상단 검색으로 넘긴다.
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(600))
-                    onSearch(search.query)
-                }
+                // 상단 검색으로 넘기지 않고 채팅 안에서 바로 답한다(브리지 20261123-1812). 목록은 [검색 결과 보기]로 연다.
+                foundPlaces = nil
+                await answerRecords(search, original: original, firstReqID: result.reqID)
                 return
             case .places, .tripPack:
                 foundPlaces = search

@@ -1,6 +1,8 @@
 // AIG1122A01 Step 2: 서버 AI 단일 관문 `POST /ai/command`(설계서 1·2·9·12절 B).
 //   1) 쿼터 확인(Step 1) → 넘으면 429 quota_exceeded + fallback:on_device
-//   2) 문맥 조립: 앱이 보낸 정한 칸만(오늘·시간대·지금 있는 장소 이름·최근 3시간 활동·오늘 일정·최근 메모·직전 대화 2~3턴)
+//   2) 문맥 조립: 앱이 보낸 정한 칸만(오늘·시간대·지금 있는 장소 이름·오늘 0시부터 활동 30개·오늘 일정·최근 메모·오늘/어제 요약·직전 대화 2~3턴)
+//      기록 질문(RQY1123A01, 브리지 20261123-1822): AI는 search.record 조건만 만들고, 기기가 찾은 숫자·최대 10건을 recordResult로 실어
+//      다시 보내면(followUp = 1차 reqId) 그 값만으로 답한다. 2차는 쿼터를 깎지 않는다.
 //      대표 결정 2026-11-22: 위치는 장소 이름만 보낸다. 좌표 칸은 이름이 무엇이든 받지 않고, 글 속 좌표·카드·주민번호는 지운다(AGENTS.md 3절).
 //   3) AI 두뇌: Bedrock → Azure(ai-models.js). 장소 도구는 Algolia → TourAPI → 카카오(서버 전체 하루 30건 하드 캡) 순서
 //   4) 확신도 3단계: 확신이 높고 하나만 바꾸면 auto, 모호하거나 여러 개·여행 가안이면 confirm(앱이 [확인]/[수정] 칩)
@@ -20,7 +22,10 @@ export const COMMAND_LIMITS = {
   textChars: 1000,
   turns: 3,
   turnChars: 500,
-  recent: 12,
+  recent: 30,
+  recordItems: 10,
+  summaryCategories: 12,
+  followUpMinutes: 10,
   schedule: 10,
   memos: 5,
   memoChars: 200,
@@ -41,6 +46,14 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)$/;
 const CODE = /^[a-z][A-Za-z0-9_-]{0,31}$/;
 const CATEGORY = /^[A-Za-z0-9_-]{1,30}$/;
+const RECORD_ID = /^[A-Za-z0-9_.-]{1,60}$/;
+
+// 기록 질문 조건(앱 AssistantRecordQuery와 같은 칸).
+export const RECORD_KINDS = ["activity", "ledger", "memos", "schedule", "trips", "weather"];
+export const RECORD_METRICS = ["minutes", "steps", "distance", "sleepMinutes", "driveDistance", "amount", "count"];
+export const RECORD_AGGREGATIONS = ["list", "sum", "max", "min", "avg", "count", "dday"];
+export const RECORD_RELATIVE = ["today", "yesterday", "this_week", "last_week", "this_month", "last_month", "last_7d", "last_30d", "next_7d", "next_30d", "this_year", "all"];
+const RESULT_UNITS = ["minutes", "steps", "meters", "KRW", "days", "count", "celsius"];
 
 // MARK: 요청 읽기
 
@@ -72,6 +85,50 @@ export function readWeather(raw, found = new Set(), limits = COMMAND_LIMITS) {
   }).filter(Boolean);
   if (hourly.length) out.hourlySummary = hourly;
   return Object.keys(out).length ? out : undefined;
+}
+
+const whole = (value, max) => (Number.isInteger(value) && value >= 0 && value <= max ? value : undefined);
+const finite = (value) => (Number.isFinite(value) && Math.abs(value) < 1e12 ? Math.round(value * 10) / 10 : undefined);
+
+/** 오늘·어제 요약(브리지 20261123-1810): 숫자와 대분류 이름만. */
+export function readSummary(raw, found = new Set(), limits = COMMAND_LIMITS) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out = compact({
+    steps: whole(raw.steps, 1_000_000), incomeKRW: whole(raw.incomeKRW, 1e9), expenseKRW: whole(raw.expenseKRW, 1e9),
+    sleepMinutes: whole(raw.sleepMinutes, 1_440),
+  });
+  const categories = (Array.isArray(raw.categories) ? raw.categories : []).slice(0, limits.summaryCategories).map((c) => {
+    const title = cleanText(c?.title, 30, found);
+    const minutes = whole(c?.minutes, 1_440);
+    return title && minutes && RECORD_ID.test(c?.id ?? "") ? { id: c.id, title, minutes } : null;
+  }).filter(Boolean);
+  if (categories.length) out.categories = categories;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** 기기가 찾은 기록 결과. 모양이 틀리면 { error }(422 bad_record_query). 좌표·주소 칸은 옮기지 않는다. */
+export function readRecordResult(raw, found = new Set(), limits = COMMAND_LIMITS) {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== "object" || Array.isArray(raw) || !RECORD_KINDS.includes(raw.kind) || !RECORD_AGGREGATIONS.includes(raw.aggregation)
+      || !Number.isInteger(raw.total) || raw.total < 0) return { error: "bad_record_query" };
+  if (raw.unit !== undefined && !RESULT_UNITS.includes(raw.unit)) return { error: "bad_record_query" };
+  if (!Array.isArray(raw.items ?? []) || (raw.items ?? []).length > limits.recordItems) return { error: "bad_record_query" };
+  const items = [];
+  for (const item of raw.items ?? []) {
+    const title = cleanText(item?.title, 80, found);
+    if (!DATE.test(item?.date ?? "") || !title) return { error: "bad_record_query" };
+    items.push(compact({
+      date: item.date, time: TIME.test(item.time ?? "") ? item.time : undefined, title,
+      place: cleanText(item.place, limits.nameChars, found), amountKRW: finite(item.amountKRW), value: finite(item.value),
+    }));
+  }
+  return {
+    value: compact({
+      kind: raw.kind, aggregation: raw.aggregation, total: raw.total,
+      from: DATE.test(raw.from ?? "") ? raw.from : undefined, to: DATE.test(raw.to ?? "") ? raw.to : undefined,
+      value: finite(raw.value), unit: raw.unit, note: CODE.test(raw.note ?? "") ? raw.note : undefined, items,
+    }),
+  };
 }
 
 /** 본문 → { reqId, text, turns, context, tz, redacted } 또는 { error }. 좌표 칸은 어디에 있어도 옮기지 않는다(정한 칸만 복사). */
@@ -117,8 +174,20 @@ export function readCommand(body, limits = COMMAND_LIMITS) {
   if (memos.length) context.memos = memos;
   const weather = readWeather(raw.weather, found);
   if (weather) context.weather = weather;
+  const today = readSummary(raw.todaySummary, found);
+  if (today) context.todaySummary = today;
+  const yesterday = readSummary(raw.yesterdaySummary, found);
+  if (yesterday) context.yesterdaySummary = yesterday;
+  const record = readRecordResult(raw.recordResult, found);
+  if (record.error) return { error: record.error };
+  if (record.value) context.recordResult = record.value;
+  let followUp = null;
+  if (body.followUp !== undefined) {
+    if (!isId(body.followUp, "req") || body.followUp === body.reqId || !record.value) return { error: "bad_follow_up" };
+    followUp = body.followUp;
+  }
   const tz = validTimeZone(raw.tz) ? raw.tz : null;
-  return { reqId: body.reqId, text, turns, context, tz, learning: body.consent?.learning === true, redacted: [...found].sort() };
+  return { reqId: body.reqId, text, turns, context, tz, followUp, learning: body.consent?.learning === true, redacted: [...found].sort() };
 }
 
 // MARK: 프롬프트·도구
@@ -135,14 +204,18 @@ const ACTION_GUIDE = [
 export function commandPrompt(context) {
   return [
     "You are Bokki, the built-in assistant of the BOKKI Plan iOS app (day log, ledger, schedule, travel). The user spoke or typed one short request; it may come from on-device speech recognition and contain typos, spoken numbers (이천 원 = 2000) or pronouns (아까 거기 = the place in context.recent or context.placeName).",
-    "Resolve the request using the context: placeName is where the user is now (a name only), recent is the last 3 hours of activities/moves, schedule is today's plan, memos are recent notes, and the earlier turns are the last mini-chat lines.",
+    "Resolve the request using the context: placeName is where the user is now (a name only), recent is today's activities, visits and moves since midnight (up to 30, moves under 5 minutes left out), todaySummary/yesterdaySummary are minutes per category, steps, sleepMinutes and incomeKRW/expenseKRW, schedule is today's plan, memos are recent notes, and the earlier turns are the last mini-chat lines.",
+    "Today and yesterday questions (오늘 어디 갔어, 오늘 뭐 했어, 어제 몇 걸음, 어제 얼마 썼어) are answered directly from recent and the summaries with concrete names, times and numbers, intent question. Never say there is no record when recent or a summary has data.",
     "Finish by calling bokki_reply exactly once. Reply in the user's language (Korean unless context.language is en), in one or two short sentences.",
     "Set intent, and confidence between 0 and 1 for how sure you are about what to change and its date, place and amount. If a date, place or amount is ambiguous, set needsConfirm true and write confirmText as one short question that states your interpretation (e.g. \"동아웰빙타운 주차장 2,000원 등록할까요?\").",
     "Never guess an amount or a date that is not stated or clearly implied. Never output coordinates, card numbers or ID numbers; places are names only. [위치 생략] marks removed private data; do not ask for it.",
     "You may call search_places (at most twice) only when a place name must be found or checked. It returns names and addresses, never coordinates.",
     "Weather: context.weather is the weather the app already shows (current tempC, condition, today's minC/maxC, precipChance 0-1, hourlySummary). When the user asks about weather, rain, umbrella, clothes or temperature, answer directly from context.weather with concrete numbers (e.g. \"지금 3도, 비 올 확률 90%예요. 우산 챙기세요\"), intent question. Never tell the user to check another weather app or service. If context.weather is missing, say the app has not loaded today's weather yet.",
     "Outside calendars: only when the user explicitly says to put a schedule in a calendar (구글 캘린더에 넣어줘, 애플 캘린더에, 캘린더에 등록해줘), set addSchedule target. The app always keeps its own schedule too and reports where it went; in confirmText or reply say which calendar (e.g. \"구글 캘린더에도 넣을까요?\"), never that it is already there.",
-    "Search: when the user wants to find something, set search { scope, query, city?, category? } and intent search. scope records = the user's own records, memos, schedule and spending (the app searches them on the device; do not invent results; query is the key words only, e.g. \"병원\"). scope places = places or shops to find on the map. scope trip_pack = places in a city guide for a trip (city is a lowercase English slug like tokyo, osaka). For places and trip_pack the server attaches results; reply briefly that you looked them up.",
+    "Search: when the user wants to find something, set search { scope, query, city?, category? } and intent search. scope records = the user's own records, memos, schedule and spending (the app searches them on the device; do not invent results; query is the key words only, e.g. \"병원\").",
+    "Past records (before yesterday, any period, most/least/average/total, when did I go to X, how much was Y, D-day): set search scope records with record { kind (" + RECORD_KINDS.join("|") + "), metric? (" + RECORD_METRICS.join("|") + "), aggregation (" + RECORD_AGGREGATIONS.join("|") + "), from?/to? (YYYY-MM-DD) or relative? (" + RECORD_RELATIVE.join("|") + "), keyword?, categoryId? (a ledger category " + EXPENSE_CATEGORIES.join("|") + " or an id from context.categories), amount? (KRW, an exact price), income? }. Leave the range empty for all time; never limit the period yourself. Examples: 가장 많이 걸은 날 → activity steps max; 가장 적게 잔 날 → activity sleepMinutes min; 이번 달 병원비 → ledger sum this_month categoryId health; 7천원 커피 어디 → ledger list keyword 커피 amount 7000; 천안 언제 → activity list keyword 천안; 여행까지 며칠 → trips dday. The reply then only says you are looking it up.",
+    "When context.recordResult is present, it is what the app found for this same question on the device: answer in one or two sentences using only its numbers, dates, titles and places (total is the full count, items at most 10, newest first; value is the sum/avg/max/min/days in unit). Do not set search again and do not add facts that are not in it. If note is today_not_sealed, say today is not counted yet.",
+    "Search scopes places and trip_pack: scope places = places or shops to find on the map. scope trip_pack = places in a city guide for a trip (city is a lowercase English slug like tokyo, osaka). For places and trip_pack the server attaches results; reply briefly that you looked them up.",
     "For a multi-day trip request, return trip as a draft bokki-trip { title, startDate, endDate, items: [{ id, type (flight|lodging|activity|meal|transport|other), title, start (ISO 8601 with offset), end?, place?: { name, address? } }] }. Unconfirmed flights get titles like \"[가안] 김포 → 도쿄\" with plausible times matching the request (e.g. early morning out, evening back). Do not also return addTrip for the same trip.",
     "Allowed command actions and fields (adding only; edits and deletes are not available here):",
     ...ACTION_GUIDE.map((line) => "- " + line),
@@ -160,6 +233,23 @@ const SEARCH_SCHEMA = {
     query: { type: "string" },
     city: { type: "string", description: "Lowercase English city slug for trip_pack, e.g. tokyo" },
     category: { type: "string" },
+    record: {
+      type: "object",
+      description: "Only with scope records: the condition the app runs on the device over all of the user's records.",
+      required: ["kind", "aggregation"],
+      properties: {
+        kind: { type: "string", enum: RECORD_KINDS },
+        metric: { type: "string", enum: RECORD_METRICS },
+        aggregation: { type: "string", enum: RECORD_AGGREGATIONS },
+        from: { type: "string", description: "YYYY-MM-DD" },
+        to: { type: "string", description: "YYYY-MM-DD" },
+        relative: { type: "string", enum: RECORD_RELATIVE },
+        keyword: { type: "string" },
+        categoryId: { type: "string" },
+        amount: { type: "number" },
+        income: { type: "boolean" },
+      },
+    },
   },
 };
 
@@ -274,7 +364,7 @@ export async function searchPlaces(env, input, fetcher = env.FETCH ?? fetch) {
 export async function searchForApp(env, search, fetcher = env.FETCH ?? fetch) {
   if (!search) return undefined;
   const out = { scope: search.scope, query: search.query, ...(search.city ? { city: search.city } : {}), ...(search.category ? { category: search.category } : {}) };
-  if (search.scope === "records") return out;
+  if (search.scope === "records") return search.record ? { ...out, record: search.record } : out;
   const algolia = Boolean(searchConfig(env));
   const query = search.scope === "trip_pack" && !algolia && search.city ? `${search.query} ${search.city}` : search.query;
   const found = await findPlaces(env, query, fetcher, { city: search.city, category: search.category });
@@ -292,7 +382,25 @@ export function shapeSearch(raw) {
   if (!query) return undefined;
   const city = typeof raw.city === "string" ? raw.city.trim().toLowerCase() : "";
   const category = typeof raw.category === "string" ? raw.category.trim() : "";
-  return { scope: raw.scope, query, ...(validCity(city) ? { city } : {}), ...(CATEGORY.test(category) ? { category } : {}) };
+  const record = raw.scope === "records" ? shapeRecordQuery(raw.record) : undefined;
+  return { scope: raw.scope, query, ...(validCity(city) ? { city } : {}), ...(CATEGORY.test(category) ? { category } : {}), ...(record ? { record } : {}) };
+}
+
+/** search.record 조건 다듬기. 틀린 칸은 버리고, kind·aggregation이 틀리면 조건 전체를 버린다(앱은 query 낱말로 찾는다). */
+export function shapeRecordQuery(raw) {
+  if (!raw || typeof raw !== "object" || !RECORD_KINDS.includes(raw.kind)) return undefined;
+  const aggregation = RECORD_AGGREGATIONS.includes(raw.aggregation) ? raw.aggregation : "list";
+  const keyword = short(redact(String(raw.keyword ?? "")).text, 40);
+  const amount = Number.isFinite(raw.amount) && raw.amount > 0 && raw.amount < 1e10 ? raw.amount : undefined;
+  return compact({
+    kind: raw.kind, aggregation,
+    metric: RECORD_METRICS.includes(raw.metric) ? raw.metric : undefined,
+    from: DATE.test(raw.from ?? "") ? raw.from : undefined, to: DATE.test(raw.to ?? "") ? raw.to : undefined,
+    relative: RECORD_RELATIVE.includes(raw.relative) ? raw.relative : undefined,
+    keyword: keyword || undefined,
+    categoryId: RECORD_ID.test(raw.categoryId ?? "") ? raw.categoryId : undefined,
+    amount, income: raw.income === true ? true : undefined,
+  });
 }
 
 // MARK: 응답 다듬기
@@ -328,30 +436,47 @@ export async function commandRoute(ctx, body) {
   const db = ctx.env.RELAY_DB;
   if (!db) return fail(503, "unavailable");
   const parsed = readCommand(body);
-  if (parsed.error) return json({ error: parsed.error }, 400);
+  if (parsed.error) return json({ error: parsed.error }, parsed.error === "bad_record_query" ? 422 : 400);
   const list = providers(ctx.env);
   if (!list.length) return fail(503, "ai_unavailable");
   const now = ctx.now;
 
   const user = await ensureUser(db, ctx.master, now, parsed.tz);
   const config = await readConfig(db);
+  // 2차 왕복: 내 1차 질문이 끝났고 최근이며 아직 2차를 받지 않았을 때만. 1차 작업의 종류를 바꿔 한 번만 쓰게 한다(경합에도 하나만 이긴다).
+  let followUp = null;
+  if (parsed.followUp) {
+    const since = now - COMMAND_LIMITS.followUpMinutes * 60_000;
+    const taken = await db.prepare("UPDATE ai_tasks SET task_type = 'command_answered' WHERE req_id = ? AND user_id = ? AND task_type = 'command' AND status = 'done' AND updated_at >= ?")
+      .bind(parsed.followUp, user.user_id, since).run();
+    if ((taken?.meta?.changes ?? taken?.changes ?? 0) !== 1) return json({ error: "follow_up_unavailable", fallback: "on_device" }, 409);
+    followUp = parsed.followUp;
+  }
+  const releaseFollowUp = async () => {
+    if (followUp) await db.prepare("UPDATE ai_tasks SET task_type = 'command' WHERE req_id = ? AND task_type = 'command_answered'").bind(followUp).run();
+  };
   const before = quotaView(user, config, now);
-  if (before.remaining === 0) return quotaExceeded(before);
+  if (before.remaining === 0 && !followUp) return quotaExceeded(before);
 
-  const task = await createTask(db, { userId: user.user_id, taskType: "command", reqId: parsed.reqId, hasExternal: false, config, now });
-  if (task.error) return json({ error: task.error }, 400);
+  const task = await createTask(db, { userId: user.user_id, taskType: followUp ? "command_followup" : "command", reqId: parsed.reqId, hasExternal: false, config, now });
+  if (task.error) { await releaseFollowUp(); return json({ error: task.error }, 400); }
   if (!task.created) {
     // 같은 reqId 재시도(앱의 오프라인 큐): 끝나지 못한 내 작업은 다시 맡는다. 실패한 것은 다시 열고,
     // 대기 중이거나 선점이 만료된 것은 아래 claimTask가 맡는다. 이미 끝난 것과 남의 작업만 409.
     const row = await db.prepare("SELECT user_id, status FROM ai_tasks WHERE req_id = ?").bind(parsed.reqId).first();
     if (!row || row.user_id !== user.user_id || row.status === "done") {
+      await releaseFollowUp();
       return json({ error: "duplicate_request", reqId: parsed.reqId, status: row?.user_id === user.user_id ? row.status : null }, 409);
     }
     if (row.status === "failed") await reopenTask(db, { reqId: parsed.reqId, userId: user.user_id, now });
   }
   const claim = await claimTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, source: "built_in_ai", now, leaseMs: config.claim_lease_minutes * 60_000 });
+  if (!claim.claimed) await releaseFollowUp();
   if (!claim.claimed) return json({ error: "duplicate_request", reqId: parsed.reqId, status: claim.error === "already_finished" ? "done" : "in_progress" }, 409);
-  const close = (status) => finishTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, version: claim.version, status, now });
+  const close = async (status) => {
+    if (status === "failed") await releaseFollowUp();
+    return finishTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, version: claim.version, status, now });
+  };
 
   const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : COMMAND_LIMITS.globalCallsPerDay, now });
   if (!global.ok) { await close("failed"); return tooMany("daily_ai_server_limit", global.retryAfter, { fallback: "on_device" }); }
@@ -400,7 +525,8 @@ export async function commandRoute(ctx, body) {
       await recordLearningEvent(ctx.env, { id: parsed.reqId, userId: user.user_id, agtId: BUILT_IN_AGENT, source: "built_in_ai", taskType: "command", pattern: commandPattern(parsed, shaped), now });
     } catch { /* 학습 기록은 답보다 덜 중요하다 */ }
   }
-  await chargeQuota(db, user, config, now); // 성공한 응답만 센다. 경합으로 막혀도 이미 한 일은 돌려준다.
+  // 성공한 응답만 센다. 경합으로 막혀도 이미 한 일은 돌려준다. 2차 왕복은 1차에서 이미 셌다.
+  if (!followUp) await chargeQuota(db, user, config, now);
   await close("done");
   const fresh = await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(user.user_id).first();
   return json({
