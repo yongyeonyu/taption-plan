@@ -189,7 +189,7 @@ export async function keyRoute(request, env, now, charge) {
   return json({ appId: config.appId, index: INDEX_NAME, key: await securedKey(config.key, { city, version, validUntil }), validUntil, ttl }, 200);
 }
 
-/** POST /search/packs/index {city, version} — R2의 팩(packs/trip/<city>/<version>/items.json)을 읽어 색인한다. 앱 주인 키만. */
+/** POST /search/packs/index {city, version} — R2의 팩(packs/trip/<city>/<version>/items.json)을 읽어 색인한다. 운영자 토큰 길(`adminRoute`)만 부른다. */
 export async function indexRoute(request, env, fetcher) {
   const config = writeConfig(env);
   if (!config) return json({ error: "algolia_not_configured" }, 503);
@@ -205,7 +205,7 @@ export async function indexRoute(request, env, fetcher) {
   return result.ok ? json(result, 200) : json({ error: result.error, status: result.status }, result.error === "bad_pack" ? 422 : 502);
 }
 
-/** POST /search/packs/settings — 색인 설정과 동의어를 적용한다. 앱 주인 키만. */
+/** POST /search/packs/settings — 색인 설정과 동의어를 적용한다. 운영자 토큰 길(`adminRoute`)만 부른다. */
 export async function settingsRoute(env, fetcher) {
   const config = writeConfig(env);
   if (!config) return json({ error: "algolia_not_configured" }, 503);

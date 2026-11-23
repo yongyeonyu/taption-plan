@@ -33,6 +33,13 @@ test("rule shapes: the shared fixtures (the app's evaluator reads the same file)
   assert.deepEqual(cleanRule({ ...cafe, extra: 1, match: { ...cafe.match, junk: true } }), { type: "merchant_category", appliesTo: 1, match: { contains: ["빵집"] }, result: { category: "cafe" } }, "unknown fields are dropped");
   assert.equal(safePattern("(?<amount>[\\d,]+)원"), true);
   assert.equal(safePattern("x".repeat(301)), false);
+  // SEC1124A01: 몇 겹으로 감싸도, `|`로 겹쳐도 지수 시간 정규식은 받지 않는다.
+  for (const bad of ["(a+)+", "((a+))+", "(a|aa)+$", "(?<merchant>(\\S+ ?)+) (?<amount>[0-9,]+)원", "(\\d+,?)+원", "(?:(?:x*)y)*", "(a+){2,}"]) {
+    assert.equal(safePattern(bad), false, bad);
+  }
+  for (const good of ["(?<amount>[\\d,]+)원", "삼성\\d{4}승인 (?<merchant>.+?) (?<amount>[\\d,]+)원", "(?:원|won)", "[+*]+(?<amount>\\d+)", "(체크|신용) (?<amount>[\\d,]+)원", "(a+)?b", "\\(a+\\)+"]) {
+    assert.equal(safePattern(good), true, good);
+  }
 });
 
 test("rules: AI saves, version rises, 304 when unchanged, bodies are not readable in storage", async () => {

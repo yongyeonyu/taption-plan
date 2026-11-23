@@ -117,29 +117,34 @@ test("the key route gives a short-lived Secured Key, validates input, and stops 
   assert.equal((await capped.json()).error, "algolia_key_daily_limit");
 });
 
-test("index and settings routes are owner-only and read the pack from R2", async () => {
+test("index and settings run only through the operator-token route, never with an install key", async () => {
   const calls = [];
   const fetcher = async (url, init) => { calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined }); return new Response("{}", { status: 200 }); };
   const bucket = new MemoryBucket();
   await bucket.put("packs/trip/fixture-city/2/items.json", JSON.stringify(pack(2)));
-  const { env } = makeEnv({ ALGOLIA_APP_ID: "TESTAPP123", ALGOLIA_WRITE_KEY: "write-secret", PUBLIC_BUCKET: bucket, FETCH: fetcher });
+  const admin = "a".repeat(40);
+  const { env } = makeEnv({ ALGOLIA_APP_ID: "TESTAPP123", ALGOLIA_WRITE_KEY: "write-secret", PUBLIC_BUCKET: bucket, FETCH: fetcher, CLASSIFIER_ADMIN_TOKEN: admin });
   const search = randomKey();
   const owner = randomKey();
   await send(env, "/register", "POST", { purpose: "search" }, search);
   await send(env, "/register", "POST", {}, owner);
-  assert.notEqual((await send(env, "/search/packs/index", "POST", { city: "fixture-city", version: 2 }, search)).status, 200, "검색 키로는 색인할 수 없다");
-  const response = await send(env, "/search/packs/index", "POST", { city: "fixture-city", version: 2 }, owner);
+  // 설치 키(주인 키 포함)로는 색인·설정 길이 없다(SEC1124A01).
+  for (const key of [search, owner]) {
+    assert.equal((await send(env, "/search/packs/index", "POST", { city: "fixture-city", version: 2 }, key)).status, 404);
+    assert.equal((await send(env, "/search/packs/settings", "POST", undefined, key)).status, 404);
+    assert.equal((await send(env, "/search/admin/index", "POST", { city: "fixture-city", version: 2 }, key)).status, 401);
+  }
+  assert.equal(calls.length, 0);
+  const response = await send(env, "/search/admin/index", "POST", { city: "fixture-city", version: 2 }, admin);
   assert.equal(response.status, 200);
   assert.equal((await response.json()).indexed, 2);
   assert.equal(calls.length, 2);
-  assert.equal((await send(env, "/search/packs/index", "POST", { city: "fixture-city", version: 9 }, owner)).status, 404);
-  const settings = await send(env, "/search/packs/settings", "POST", undefined, owner);
+  assert.equal((await send(env, "/search/admin/index", "POST", { city: "fixture-city", version: 9 }, admin)).status, 404);
+  const settings = await send(env, "/search/admin/settings", "POST", undefined, admin);
   assert.equal(settings.status, 200);
   assert.ok(calls.some((call) => /settings$/.test(call.url)));
   const bare = makeEnv({ FETCH: fetcher }).env;
-  const other = randomKey();
-  await send(bare, "/register", "POST", {}, other);
-  assert.equal((await send(bare, "/search/packs/settings", "POST", undefined, other)).status, 503);
+  assert.equal((await send(bare, "/search/admin/settings", "POST", undefined, admin)).status, 503, "운영자 토큰이 없는 서버에서는 닫혀 있다");
 });
 
 test("the admin routes index and apply settings with the operator token only", async () => {

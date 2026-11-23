@@ -1,6 +1,7 @@
 // Body contracts the app reads (TRP1110A04, TRP1110A07, CLN1110A01).
 
 import { realDay, registry } from "./actions.js";
+import { safePattern } from "./rules.js";
 export const QUEUE_LIMIT = 50;
 const RETENTION_DAYS = new Set([1, 7, 30]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -481,9 +482,9 @@ export function isCommand(value) {
         : kind === "event";
       return isDate(v.date) && window && !!bubbleText(v.text).text;
     }
-    // 서버는 모양·길이만 본다. ignore가 아니면 금액 그룹이 있어야 한다. 정규식이 sample에 맞는지는 앱이 확인한다.
+    // 서버는 모양·길이와 겹친 반복(지수 시간)만 본다. ignore가 아니면 금액 그룹이 있어야 한다. 정규식이 sample에 맞는지는 앱이 확인한다.
     case "addPaymentRule":
-      return nonEmpty(v.name, 40) && nonEmpty(v.pattern, 300) && nonEmpty(v.sample, 1000)
+      return nonEmpty(v.name, 40) && nonEmpty(v.pattern, 300) && nonEmpty(v.sample, 1000) && safePattern(v.pattern)
         && optional(v.kind, oneOf(PAYMENT_RULE_KINDS)) && (v.kind === "ignore" || v.pattern.includes("(?<amount>"));
     // ACX1112A01. amountKRW 0은 그 달 예산을 없앤다. month가 없으면 앱의 이번 달.
     case "setBudget":

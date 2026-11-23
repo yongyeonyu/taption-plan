@@ -247,6 +247,8 @@ const OPS = {
     // AIF1118A01: 끝난 일(완료·실패·만료)은 다시 끝내지 못한다. 다른 연결이 낸 결과를 덮지 않게.
     if (!TASK_OPEN.has(t.status)) return { ok: false, error: "already_finished" };
     if (t.status === "processing" && t.claimedBy && t.claimedBy !== keyId) return { ok: false, error: "not_claimer" };
+    // 사용자가 고른 연결에 맡긴 일은 그 연결만 끝낸다. 다른 연결이 읽은 id로 닫지 못하게(SEC1124A01).
+    if (t.target && t.target !== keyId) return { ok: false, error: "not_claimer" };
     Object.assign(t, { status: askedId ? "asked" : status, sealed, updatedAt: now, ...(askedId ? { askedId } : {}) });
     delete t.code;
     await s.put("task:" + id, t);

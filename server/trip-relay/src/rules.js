@@ -22,11 +22,40 @@ const words = (v) => Array.isArray(v) && v.length >= 1 && v.length <= RULE_LIMIT
 const oneOf = (values) => (v) => values.includes(v);
 const flag = (v) => typeof v === "boolean";
 // 정규식: 300자, 묶음 12개까지. 되돌아보기·역참조·겹친 반복(지수 시간)은 받지 않는다.
+// 겹친 반복: 반복되는 묶음(`(...)+`·`(...)*`·`(...){n,}`) 안에 — 몇 겹 안쪽이든 — 반복이나 `|`가 있는 것.
+// `((a+))+`·`(a|aa)+`·`(\S+ ?)+`를 모두 막는다(SEC1124A01). 문자 묶음 `[...]` 안과 `\` 뒤 글자는 세지 않는다.
+export function nestedRepeat(v) {
+  const stack = [];
+  let closed = null;
+  for (let i = 0; i < v.length; i += 1) {
+    const c = v[i];
+    const justClosed = closed;
+    closed = null;
+    if (c === "\\") { i += 1; continue; }
+    if (c === "[") {
+      for (i += 1; i < v.length && v[i] !== "]"; i += 1) if (v[i] === "\\") i += 1;
+      continue;
+    }
+    if (c === "(") { stack.push({ risky: false }); continue; }
+    if (c === ")") {
+      closed = stack.pop() ?? { risky: false };
+      continue;
+    }
+    const repeats = c === "+" || c === "*" || (c === "{" && /^\{\d*,?\d*\}/.test(v.slice(i)));
+    if (repeats && justClosed?.risky) return true;
+    if (repeats || c === "|") for (const group of stack) group.risky = true;
+    // 닫힌 묶음이 위험했다면 그 바깥 묶음도 위험하다.
+    if (justClosed?.risky) for (const group of stack) group.risky = true;
+    if (repeats && justClosed) for (const group of stack) group.risky = true;
+  }
+  return false;
+}
+
 export function safePattern(v) {
   if (typeof v !== "string" || v.length < 1 || v.length > 300) return false;
   if ((v.match(/\((?!\?[:=!])/g) ?? []).length > 12) return false;
   if (/\(\?<[=!]/.test(v) || /\\[1-9]/.test(v) || /\\k</.test(v)) return false;
-  return !/\([^()]*[+*][^()]*\)\s*[+*{]/.test(v);
+  return !nestedRepeat(v);
 }
 
 /** 종류마다 match·result에 받는 칸. `!`가 붙은 이름은 꼭 있어야 한다. `any`는 그 가운데 하나는 있어야 하는 칸들. */

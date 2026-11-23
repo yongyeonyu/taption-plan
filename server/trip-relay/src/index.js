@@ -548,16 +548,11 @@ const ROUTES = {
   "/flights/status": {
     GET: ["search", flightsRoute],
   },
-  // SRCH1121A01: 도시 팩 검색(Algolia). 앱은 검색 키로 Secured Key만 받고, 색인·설정은 앱 주인 키만.
+  // SRCH1121A01: 도시 팩 검색(Algolia). 앱은 검색 키로 Secured Key만 받는다.
   "/search/packs/key": {
     GET: ["search", (request, ctx) => algolia.keyRoute(request, ctx.env, ctx.now, () => userState(ctx.env, "global:algolia-key").call("countDaily", { name: "algolia-key", limit: algolia.keyDailyBudget(ctx.env), now: ctx.now }))],
   },
-  "/search/packs/index": {
-    POST: ["master", (request, ctx) => algolia.indexRoute(request, ctx.env, ctx.env.FETCH ?? fetch)],
-  },
-  "/search/packs/settings": {
-    POST: ["master", (request, ctx) => algolia.settingsRoute(ctx.env, ctx.env.FETCH ?? fetch)],
-  },
+  // 색인·설정은 운영자 토큰 길(`/search/admin/*`)만 한다. 설치 키는 누구나 만들 수 있어 서버의 쓰기 키를 쓰게 두지 않는다(SEC1124A01).
   // AI1121A01: 앱 안 AI 대화(Bedrock). 주인 키만, 답과 확인할 명령 후보를 돌려주고 큐에는 넣지 않는다.
   "/ai/converse": {
     POST: ["master", withBody(converseRoute)],

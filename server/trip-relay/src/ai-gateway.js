@@ -453,7 +453,7 @@ export async function commandRoute(ctx, body) {
     followUp = parsed.followUp;
   }
   const releaseFollowUp = async () => {
-    if (followUp) await db.prepare("UPDATE ai_tasks SET task_type = 'command' WHERE req_id = ? AND task_type = 'command_answered'").bind(followUp).run();
+    if (followUp) await db.prepare("UPDATE ai_tasks SET task_type = 'command' WHERE req_id = ? AND user_id = ? AND task_type = 'command_answered'").bind(followUp, user.user_id).run();
   };
   const before = quotaView(user, config, now);
   if (before.remaining === 0 && !followUp) return quotaExceeded(before);
