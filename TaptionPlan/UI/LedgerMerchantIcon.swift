@@ -93,7 +93,9 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
 
     /// 이름·장소·메모로 종류를 알아본다. 모르면 nil. 분류가 식사·카페로 정해져 있으면 그 분류를 따른다.
     static func classify(title: String, place: String? = nil, note: String? = nil, category: LedgerCategory = .other, isTransfer: Bool = false) -> LedgerMerchantKind? {
-        let text = [title, place, note].compactMap { $0 }.joined(separator: " ").lowercased().replacingOccurrences(of: " ", with: "")
+        // 띄어쓰기를 빼고 찾으므로 「네이버 스마트스토어」가 「네이버스…」로 버스가 되지 않게 「네이버」를 먼저 뺀다.
+        let text = [title, place, note].compactMap { $0 }.joined(separator: " ").lowercased()
+            .replacingOccurrences(of: "네이버", with: " ").replacingOccurrences(of: " ", with: "")
         func has(_ words: [String]) -> Bool { words.contains { text.contains($0) } }
         if !isTransfer, has(fuelWords) { return .fuel }
         if has(parkingWords) { return .parking }

@@ -51,6 +51,8 @@ final class LedgerMerchantIconTests: XCTestCase {
             XCTAssertEqual(kind(name), .mart, name)
         }
         XCTAssertNil(kind("한빛 스마트스토어"))
+        XCTAssertNil(kind("네이버 스마트스토어"), "네이버스… 가 버스가 되면 안 된다")
+        XCTAssertEqual(kind("네이버 버스 예매"), .bus)
         XCTAssertEqual(LedgerMerchantKind.mart.symbol, "cart.fill")
         XCTAssertEqual(kind("더본마취통증의학과"), .hospital)
         XCTAssertEqual(kind("가정의학과의원"), .hospital)
