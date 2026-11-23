@@ -22,6 +22,10 @@ node tools/admin-console/server.mjs --dry-run   # 연습: 명령을 기록만 �
 
 - **AI 현황 · 학습**(AIG1122A01 Step 5): 서버 AI 7일 처리량(내장 AI/외부 에이전트·실패), 학습 기록·오답 노트 수, 가맹점 규칙(후보/승인/폐기)을 봅니다. **운영 레버**로 무료 웰컴·무료 하루·한 달·Pro 한 달 횟수, 외부 에이전트를 기다린 뒤 내장 AI로 넘기는 시간(즉시·3·10·30분), 외부 에이전트 먼저, 내장 AI 적극도(바로 반영할 확신도 0.95~0.65)를 바꿉니다(모든 사용자에게 바로 적용, 확인 창). 규칙은 「승인」해야 앱 1단으로 나갑니다. 「야간 학습 지금 돌리기」는 `ai-learning-nightly.mjs`와 같은 일을 하고, 「시험 실행」은 후보를 보여 주기만 합니다. 학습 기록을 풀려면 API 키 탭에 서버와 같은 `AI_LEARNING_KEY`가 있어야 하며, 풀린 내용은 디스크에 쓰지 않습니다(진행 위치만 `ai-learning.state.json`, git 제외). 매일 돌리려면 이 맥의 launchd·cron에 `node tools/admin-console/ai-learning-nightly.mjs`를 걸면 됩니다.
 
+- **API 사용량**(API1124A01): 외부 API의 오늘 사용량·한도·남은 양·상태를 카드로 봅니다(읽기 전용, 쓰는 단추 없음). 서버 `GET /admin/api-usage`를 이 맥의 `CLASSIFIER_ADMIN_TOKEN`으로 대신 부르고(`GET /api/api-usage`, 60초 캐시, 「새로 읽기」는 바로) 토큰은 브라우저로 내보내지 않습니다. 서버가 센 것만 숫자로 보이고, 셀 수 없는 것은 「확인 불가」와 확인하는 곳, 키·연동이 없는 것은 「미연결」, 표가 아직 없는 것은 「아직 없음」입니다. 80% 이상은 주황·「경고」, 100%는 빨강·「소진」(색과 배지 글자를 함께). 이 탭이 보이고 창이 활성일 때만 60초마다 다시 읽습니다. 한도 숫자는 `server/trip-relay/src/api-limits.js` 한 곳에서 오고, `API 키` 탭의 「오늘 쓴 수」도 같은 응답을 씁니다(값이 없으면 「확인 불가」). AI 공급자(Bedrock·Azure)는 「AI 현황 · 학습」 탭에 있습니다. 그릴 내용을 만드는 함수는 `usage-view.js`입니다.
+
+- **공용 검색 색인**(ALG1124A01): `node tools/admin-console/search-index.mjs public:tokyo:1`은 R2의 `packs/trip/tokyo/1/index.json`(도시 요약)을 색인 `trip_public_v1`에 넣습니다(`/search/admin/public`). 도시 팩 색인과 함께 쓰려면 `tokyo:1 public:tokyo:1`.
+
 - **도시 팩 검색 색인**(SRCH1121A01, 2026-11-23): `node tools/admin-console/search-index.mjs tokyo:1 osaka:1`. 서버 `/search/admin/settings`(색인 설정·동의어)를 먼저 적용하고 도시마다 `/search/admin/index`를 부릅니다. 앱 주인 키 대신 API 키 탭의 `CLASSIFIER_ADMIN_TOKEN`을 씁니다. 팩은 `scripts/trip-pack/build_trip_pack.py seed/trip/<도시>`로 만들어 R2 `packs/trip/<도시>/<판>/`에 먼저 올려야 합니다.
 
 ## 바깥으로 열리지 않게
@@ -31,12 +35,12 @@ node tools/admin-console/server.mjs --dry-run   # 연습: 명령을 기록만 �
 - API 키 값은 저장소 밖 파일에만 두고, 화면·API·기록에는 원문을 내보내지 않습니다(아래).
 
 ## API 키 관리 (KEY1121A01)
-탭 순서: `공지 · 시즌 팩 · API 키 · 현황 · 설정 · 초기화`. `API 키` 탭은 앱과 중계 서버가 쓰는 키를 묶음별로 보여 줍니다. 목록은 `tools/admin-console/keys.mjs`의 `KEY_CATALOG`입니다.
+탭 순서: `공지 · 시즌 팩 · API 키 · API 사용량 · 현황 · AI 현황·학습 · 설정 · 초기화`. `API 키` 탭은 앱과 중계 서버가 쓰는 키를 묶음별로 보여 줍니다. 목록은 `tools/admin-console/keys.mjs`의 `KEY_CATALOG`입니다.
 
 | 묶음 | 키 |
 |---|---|
 | 서버 외부 API(10) | `ICN_API_KEY`·`KAC_API_KEY`(항공편), `EX_API_KEY`(고속도로 요금), `TAGO_SERVICE_KEY`(버스), `KAKAO_REST_API_KEY`(장소 검색), `GOOGLE_PLACES_KEY`·`MAPILLARY_TOKEN`·`TOUR_API_KEY`·`UNSPLASH_ACCESS_KEY`·`PEXELS_API_KEY`(사진) |
-| 서버 AI·검색(8) | `ALGOLIA_APP_ID`·`ALGOLIA_WRITE_KEY`·`ALGOLIA_SEARCH_KEY`(도시 팩 검색, 없으면 기기 로컬 검색으로 폴백), `AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`·`AWS_SESSION_TOKEN`(선택)·`AWS_REGION`·`AWS_BEDROCK_MODEL_ID`(AI 도우미) |
+| 서버 AI·검색(9) | `ALGOLIA_APP_ID`·`ALGOLIA_WRITE_KEY`·`ALGOLIA_SEARCH_KEY`(도시 팩 검색, 없으면 기기 로컬 검색으로 폴백), `VOYAGE_API_KEY`(의미 검색), `AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`·`AWS_SESSION_TOKEN`(선택)·`AWS_REGION`·`AWS_BEDROCK_MODEL_ID`(AI 도우미) |
 | 서버 내부 시크릿(8) | `APNS_KEY_P8`·`APNS_KEY_ID`·`APNS_TEAM_ID`·`APNS_TOPIC`(푸시), `PIN_PEPPER`, `CLASSIFIER_ADMIN_TOKEN`, `SHARED_RULES_ADMIN_TOKEN`, `SHARED_RULES_PUBLIC_KEY` |
 | iOS 앱 키(2, 서버 시크릿 아님) | `KAKAO_NATIVE_APP_KEY`(카카오 지도), `POSTHOG_API_KEY`(진단 업로드) |
 | 직접 추가 | 「칸 직접 추가」로 넣는 목록 밖 키 |
@@ -50,7 +54,7 @@ node tools/admin-console/server.mjs --dry-run   # 연습: 명령을 기록만 �
   ```
   `--print-key`는 파이프로 넘길 때만 값을 내보냅니다. 시크릿을 넣으면 Worker가 새 버전이 되므로 대표 승인 뒤에 실행합니다. iOS 앱 키는 `TaptionPlan/AppSecrets.local.xcconfig`에 적고 다시 빌드합니다(화면에는 xcconfig 값이 저장한 값과 같은지/다른지/비었는지만).
 - **서버에 들어 있는지**: 「서버 시크릿 이름 읽기」가 `npx wrangler secret list`(이름만)를 불러 키마다 「서버: 들어 있음/없음」을 표시합니다. 읽기만 합니다.
-- **사용량**은 세 가지로만 씁니다: 「한도」(코드·README에 적힌 값만: 항공편 서버 하루 400회, 카카오 검색 키마다 하루 500회, 구글 하루 30건, Algolia Secured Key 발급 하루 3,000회), 「확인 불가(콘솔 안내)」(이유와 공급자 화면 위치), 「관리 불필요」(식별자·설정값·내부 토큰). 오늘 쓴 수는 서버가 내보내지 않아 모두 확인 불가입니다.
+- **사용량**은 세 가지로만 씁니다: 「한도」(코드·README에 적힌 값만: 항공편 서버 하루 400회, 카카오 검색 키마다 하루 500회, 구글 하루 30건, Algolia Secured Key 발급 하루 3,000회), 「확인 불가(콘솔 안내)」(이유와 공급자 화면 위치), 「관리 불필요」(식별자·설정값·내부 토큰). 오늘 쓴 수는 서버 카운터가 있는 키(항공편·카카오·구글·Algolia·TourAPI·도로공사·버스·Voyage)만 「API 사용량」 탭과 같은 값(`12 / 400`)으로 보이고, 서버가 답하지 않거나 카운터가 없는 키는 지금처럼 확인 불가입니다.
 - **만료일**: 날짜(그날 끝까지 유효)와 갱신 주기 메모. 만료됨·7일 이내는 빨강, 30일 이내는 주황, 그 밖은 초록. 자동으로 알려 주는 공급자는 없습니다.
 - **조심**: `PIN_PEPPER`는 서버 값을 바꾸면 모든 사용자의 PIN이 맞지 않게 됩니다. 기록용으로만 두세요.
 

@@ -6,6 +6,7 @@
 <meta name="admin-token" content="__TOKEN__">
 <title>BOKKI 운영</title>
 <link rel="stylesheet" href="/app.css">
+<script src="/usage-view.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
@@ -15,6 +16,7 @@
     <button data-tab="notices" class="tab on">공지</button>
     <button data-tab="packs" class="tab">시즌 팩</button>
     <button data-tab="keys" class="tab">API 키</button>
+    <button data-tab="usage" class="tab">API 사용량</button>
     <button data-tab="status" class="tab">현황</button>
     <button data-tab="ai" class="tab">AI 현황 · 학습</button>
     <button data-tab="settings" class="tab">설정</button>
@@ -134,6 +136,17 @@
       <label class="wide">설명(어떤 기능에 쓸지)<input name="feature" maxlength="200"></label>
       <div class="wide row"><button type="submit">칸 추가</button></div>
     </form>
+  </section>
+
+  <section id="usage" class="panel" hidden>
+    <div class="row between">
+      <h2>API 사용량 <span id="usageSummary" class="muted"></span></h2>
+      <div class="row"><span id="usageFetched" class="muted small"></span><button id="reloadUsage">새로 읽기</button></div>
+    </div>
+    <p class="muted small">중계 서버가 직접 센 오늘 수(UTC 날짜 기준)와 한도·남은 양입니다. 읽기만 합니다. 서버가 셀 수 없는 것은 「확인 불가」와 확인하는 곳을, 키·연동이 없는 것은 「미연결」을 보입니다(추측한 숫자 없음). 이 탭이 보일 때만 60초마다 다시 읽습니다.</p>
+    <p id="usageMessage" class="muted" hidden></p>
+    <div id="usageCards" class="usagecards"></div>
+    <p class="muted small">AI 공급자(Bedrock·Azure)는 「AI 현황 · 학습」 탭에서 봅니다.</p>
   </section>
 
   <section id="status" class="panel" hidden>

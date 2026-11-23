@@ -59,6 +59,13 @@ namespace_id = "1003"
 # (변수 이름의 KV는 옛 이름 그대로.) 유료 요금제로 바꾸면 이 값을 올린다.
 [vars]
 KV_DAILY_WRITE_BUDGET = "80000"
+# 아래는 선택 값이다(없으면 `src/api-limits.js`의 기본값). 값은 대표가 정해 `wrangler.local.toml`에 넣는다.
+# ALGOLIA_SEARCH_DAILY: 공용 검색 프록시 하루 수(기본 5000, ALG1124A01). ALGOLIA_KEY_DAILY: Secured Key 발급 하루 수(기본 3000).
+# KAKAO_DAILY(기본 10000) · GOOGLE_PLACES_DAILY(기본 30, 장소 하나에 2) · TOUR_DAILY(기본 1000): 서버 전체 하루 상류 호출 수(API1124A01).
+# EX_DAILY · TAGO_DAILY: 비워 두면 막지 않고 세기만 한다(공급자 한도를 확인한 뒤에 넣는다).
+# VOYAGE_EMBED_MODEL(voyage-4-lite) · VOYAGE_RERANK_MODEL(rerank-3-lite) · VOYAGE_RPM(3) · VOYAGE_TPM(10000)
+# · VOYAGE_DAILY_TOKEN_CAP(1000000) · VOYAGE_TOTAL_TOKEN_CAP(150000000) · VOYAGE_INPUT_TYPE(off면 input_type을 보내지 않음): 의미 검색(VYG1124A01).
+# 비밀값 VOYAGE_API_KEY는 여기 두지 않는다: `npx wrangler secret put VOYAGE_API_KEY --config wrangler.local.toml`.
 
 # 주인 키마다 하나인 Durable Object(SEC1110A02): 키 목록·영구 폐기 표시·명령 큐·24시간 한도·PIN 시도·요청 예산·카카오 하루 수.
 # SQLite 저장소 DO라 Workers 무료 요금제에서 쓸 수 있다. 이 migration은 처음 배포할 때 한 번 적용되고 되돌릴 수 없다.

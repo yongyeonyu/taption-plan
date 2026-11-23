@@ -15,7 +15,7 @@ process.env.ADMIN_CONSOLE_KEYS = join(dir, "keys", "secrets.local.json");
 process.env.ADMIN_CONSOLE_KEYS_LEGACY = join(dir, "legacy", "keys.json");
 writeFileSync(process.env.ADMIN_CONSOLE_CONFIG, JSON.stringify({ host: "relay.test", bucket: "test-bucket", wranglerConfig: join(dir, "wrangler.local.toml") }));
 
-const { allowedHost, catalogHash, currentMerchants, checkSchedule, cleanItem, createConsole, localPacks, mainCheckout, planAnnouncements, planReset, putArgs, resetScopes, resolveResetDir, translateNotice, validateConfig, withSchedule, withoutPack } = await import("./server.mjs");
+const { allowedHost, catalogHash, currentApiUsage, currentMerchants, checkSchedule, cleanItem, createConsole, localPacks, mainCheckout, planAnnouncements, planReset, putArgs, resetScopes, resolveResetDir, translateNotice, validateConfig, withSchedule, withoutPack } = await import("./server.mjs");
 
 const KEYS = await import("./keys.mjs");
 
@@ -558,4 +558,191 @@ test("AI 현황·학습: 운영자 토큰·학습 키가 없으면 서버를 부
   assert.match(learn.text, /AI_LEARNING_KEY/);
   const rule = await call("POST", "/api/ai/rule", { body: { pattern: "가짜", status: "nope" } });
   assert.notEqual(rule.status, 200);
+});
+
+// ---- API 사용량(API1124A01) ----
+const { createRequire } = await import("node:module");
+const UsageView = createRequire(import.meta.url)("./usage-view.js");
+const { API_LIMITS } = await import("../../server/trip-relay/src/api-limits.js");
+const USAGE_ADMIN = "u".repeat(40);
+
+/** 서버 `/admin/api-usage`가 주는 모양의 가짜 응답: 한도 표의 모든 줄 + 경계값(79%·80%·100%)과 값 없는 줄. */
+function fakeUsage() {
+  const filled = {
+    algolia: { used: 3, limit: 5000, status: "ok" }, kakao: { used: 8000, limit: 10000, status: "warn" }, google_places: { used: 30, limit: 30, status: "full" },
+    tour: { used: 790, limit: 1000, status: "ok" }, cloudflare: { used: 12, limit: 80000, status: "ok" }, ex: { used: 41, limit: null, status: "unknown" },
+  };
+  const rows = API_LIMITS.map((entry) => {
+    const hit = filled[entry.id];
+    const status = hit?.status ?? (entry.source === "unconnected" ? "unconnected" : entry.id === "voyage" ? "absent" : "unknown");
+    return {
+      id: entry.id, label: entry.label, provider: entry.provider, unit: entry.unit, source: entry.id === "voyage" ? "absent" : entry.source,
+      used: { today: hit?.used ?? null, month: null, total: null }, limit: { today: hit ? hit.limit : entry.today, month: null, total: entry.total },
+      remaining: { today: hit && hit.limit !== null ? Math.max(0, hit.limit - hit.used) : null }, percent: hit && hit.limit ? hit.used / hit.limit : null,
+      status, configured: entry.configured ? Boolean(hit) : null, ...(entry.badge ? { badge: entry.badge } : {}),
+      ...(entry.id === "algolia" ? { parts: [{ label: "Secured Key 발급", source: "server", used: 2, limit: 3000 }, { label: "기기 보고", source: "device", used: 25, limit: null, devices: 2, reportedAt: "2026-11-24T00:00:00.000Z" }] } : {}),
+      note: entry.note, where: entry.where,
+    };
+  });
+  return { format: "bokki-api-usage", version: 1, day: "2026-11-24", fetchedAt: "2026-11-24T00:00:00.000Z", rows,
+    counters: [{ name: "flights", day: 20000, count: 12, limit: 400 }, { name: "ex", day: 20000, count: 41, limit: null }, { name: "algolia-search", day: 20000, count: 3, limit: 5000 }],
+    device: { day: "2026-11-24", reportedAt: "2026-11-24T00:00:00.000Z", devices: 2 }, adminToken: USAGE_ADMIN };
+}
+
+/** 가짜 fetch를 넣은 운영 페이지 하나(진짜 서버를 부르지 않는다). 운영자 토큰은 임시 키 파일에 잠깐 넣었다가 되돌린다. */
+async function withUsageConsole(port, fetcher, work, { adminToken = USAGE_ADMIN, clock } = {}) {
+  const before = KEYS.readStore();
+  const store = KEYS.readStore();
+  if (adminToken) store.keys.CLASSIFIER_ADMIN_TOKEN = { value: adminToken }; else delete store.keys.CLASSIFIER_ADMIN_TOKEN;
+  KEYS.writeStore(store);
+  const usageServer = createConsole({ port, token: TOKEN, dryRun: true, fetcher, ...(clock ? { now: () => new Date(clock.at) } : {}) });
+  await new Promise((resolve) => usageServer.listen(port, "127.0.0.1", resolve));
+  const get = (path) => new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port, method: "GET", path, headers: { host: `127.0.0.1:${port}`, "x-admin-token": TOKEN } }, (res) => {
+      let text = ""; res.on("data", (c) => (text += c)); res.on("end", () => { let json; try { json = JSON.parse(text); } catch {} resolve({ status: res.statusCode, text, json }); });
+    });
+    req.on("error", reject); req.end();
+  });
+  try { return await work(get); } finally { await new Promise((resolve) => usageServer.close(resolve)); KEYS.writeStore(before); }
+}
+
+// 8절 10
+test("API 사용량: 가짜 응답으로 모든 카드가 그려지고, 80%는 주황·100%는 빨강이며 배지 글자가 함께 있다", async () => {
+  const calls = [];
+  const fetcher = async (url, init) => { calls.push({ url: String(url), auth: init.headers.authorization, method: init.method }); return Response.json(fakeUsage()); };
+  await withUsageConsole(18743, fetcher, async (get) => {
+    const response = await get("/api/api-usage");
+    assert.equal(response.status, 200);
+    assert.equal(response.json.ok, true);
+    assert.deepEqual(calls, [{ url: "https://relay.test/admin/api-usage", auth: `Bearer ${USAGE_ADMIN}`, method: "GET" }], "읽기만 한다");
+    const cards = response.json.rows.map(UsageView.cardModel);
+    assert.equal(cards.length, API_LIMITS.length);
+    for (const id of ["voyage", "algolia", "google_places", "google_maps_ios", "tour", "kakao", "ex", "tago", "cloudflare", "posthog"]) assert.ok(cards.some((card) => card.id === id), id);
+    const by = Object.fromEntries(cards.map((card) => [card.id, card]));
+    assert.deepEqual([by.algolia.usageText, by.algolia.remainingText, by.algolia.badge.text, by.algolia.bar.level], ["오늘 3 / 5,000 requests", "남은 4,997", "정상", "ok"]);
+    assert.deepEqual(by.algolia.bar, { label: "Algolia 오늘 사용량", now: 3, min: 0, max: 5000, percent: 0.1, level: "ok" });
+    assert.deepEqual([by.tour.bar.level, by.tour.badge.text], ["ok", "정상"], "79%는 아직 정상");
+    assert.deepEqual([by.kakao.bar.level, by.kakao.bar.percent, by.kakao.badge.text, by.kakao.badge.level], ["warn", 80, "경고", "warn"]);
+    assert.deepEqual([by.google_places.bar.level, by.google_places.bar.percent, by.google_places.badge.text, by.google_places.remainingText], ["full", 100, "소진", "남은 0"]);
+    assert.deepEqual([by.ex.usageText, by.ex.bar, by.ex.badge.text], ["오늘 41(한도 미확인) requests", null, "확인 불가"], "한도를 모르면 막대가 없다");
+    assert.deepEqual([by.voyage.badge.text, by.hotpepper.badge.text, by.posthog.badge.text, by.posthog.extraBadge], ["아직 없음", "미연결", "확인 불가", "잠금됨"]);
+    assert.equal(by.google_maps_ios.usageText, "오늘 쓴 수: 확인 불가");
+    assert.match(by.hotpepper.usageText, /확인 불가 · 한도 1,000/);
+    for (const card of cards) {
+      assert.ok(card.badge.text && card.where.length > "확인하는 곳: ".length, card.id);
+      if (card.bar) assert.ok(card.bar.label && card.bar.min === 0 && card.bar.max > 0 && card.bar.now >= 0, `${card.id} 막대의 aria 값`);
+    }
+    assert.deepEqual(by.algolia.parts.map((part) => part.text), ["2 / 3,000", "25(한도 미확인) · 기기 2대 보고 · 마지막 2026-11-24T00:00:00.000Z"]);
+    assert.equal(UsageView.summary(response.json.rows).text, "실측 6종 · 확인 불가 3종 · 미연결 2종");
+    // 「API 키」 탭의 「오늘 쓴 수」도 같은 응답에서 온다. 값이 없는 키는 null(지금 문구 유지).
+    assert.equal(UsageView.keyUsageText({ counter: "flights" }, response.json), "12 / 400");
+    assert.equal(UsageView.keyUsageText({ counter: "ex" }, response.json), "41(한도 미확인)");
+    assert.equal(UsageView.keyUsageText({ api: "voyage" }, response.json), null);
+    assert.equal(UsageView.keyUsageText({ counter: "tago" }, response.json), null);
+    assert.equal(UsageView.keyUsageText({ counter: "flights" }, { ok: false, message: "x" }), null);
+    assert.equal(UsageView.keyUsageText(null, response.json), null);
+    // 60초 안에는 서버를 다시 부르지 않고, 「새로 읽기」(fresh=1)는 바로 다시 읽는다.
+    assert.equal((await get("/api/api-usage")).json.cached, true);
+    assert.equal(calls.length, 1);
+    await get("/api/api-usage?fresh=1");
+    assert.equal(calls.length, 2);
+  });
+  // 키 화면: 서버 카운터가 있는 키는 어느 값을 읽을지(usageRef)를 함께 준다.
+  const keys = (await call("GET", "/api/keys")).json.keys;
+  const ref = Object.fromEntries(keys.map((key) => [key.name, key.usageRef]));
+  assert.deepEqual([ref.ICN_API_KEY, ref.KAC_API_KEY, ref.GOOGLE_PLACES_KEY, ref.VOYAGE_API_KEY, ref.PIN_PEPPER], [{ counter: "flights" }, { counter: "flights" }, { counter: "google-places" }, { api: "voyage" }, null]);
+  assert.match(keys.find((key) => key.name === "ICN_API_KEY").usage.limit, /하루 400회/);
+  assert.match(keys.find((key) => key.name === "ALGOLIA_SEARCH_KEY").usage.limit, /5,000회.*3,000회/);
+});
+
+// 8절 11
+test("API 사용량: 엔드포인트가 실패하면 이유를 말하고 다른 탭은 그대로 동작한다", async () => {
+  const config = { host: "relay.test", bucket: "b", wranglerConfig: "w" };
+  const store = { keys: { CLASSIFIER_ADMIN_TOKEN: { value: USAGE_ADMIN } } };
+  assert.deepEqual((({ ok, reason }) => [ok, reason])(await currentApiUsage(config, { keys: {} }, async () => { throw new Error("호출되면 안 된다"); })), [false, "no_token"]);
+  const status = (code) => currentApiUsage(config, store, async () => new Response("", { status: code }));
+  for (const [code, reason] of [[404, "not_deployed"], [401, "unauthorized"], [503, "unavailable"], [500, "failed"]]) {
+    const result = await status(code);
+    assert.deepEqual([result.ok, result.reason], [false, reason]);
+    assert.ok(result.message.length > 5, reason);
+  }
+  assert.equal((await currentApiUsage(config, store, async () => { throw Object.assign(new Error("fetch failed"), { cause: { code: "ENOTFOUND" } }); })).reason, "offline");
+  assert.equal((await currentApiUsage(config, store, async () => Response.json({ hello: 1 }))).reason, "failed");
+
+  await withUsageConsole(18744, async () => new Response("", { status: 503 }), async (get) => {
+    const failed = await get("/api/api-usage");
+    assert.equal(failed.status, 200);
+    assert.deepEqual([failed.json.ok, failed.json.reason], [false, "unavailable"]);
+    assert.match(failed.json.message, /운영자 토큰/);
+    assert.equal((await get("/api/keys")).status, 200, "키 탭은 그대로");
+    assert.equal((await get("/api/state")).status, 200);
+    assert.equal((await get("/api/announcements")).status, 200, "공지 탭도 그대로");
+    assert.equal((await get("/usage-view.js")).status, 200);
+  });
+  // 운영자 토큰이 없으면 서버를 부르지 않고 무엇을 저장할지 알려 준다. 접속 토큰이 없으면 401.
+  await withUsageConsole(18745, async () => { throw new Error("호출되면 안 된다"); }, async (get) => {
+    const response = await get("/api/api-usage");
+    assert.deepEqual([response.status, response.json.ok, response.json.reason], [200, false, "no_token"]);
+  }, { adminToken: null });
+  assert.equal((await call("GET", "/api/api-usage", { token: null })).status, 401);
+});
+
+// 8절 12
+test("API 사용량: 응답 JSON에 운영자 토큰이 없다(서버가 섞어 줘도 아는 칸만 넘긴다)", async () => {
+  await withUsageConsole(18746, async () => Response.json(fakeUsage()), async (get) => {
+    const response = await get("/api/api-usage");
+    assert.equal(response.json.ok, true);
+    assert.equal(response.text.includes(USAGE_ADMIN), false);
+    assert.equal("adminToken" in response.json, false);
+    assert.deepEqual(Object.keys(response.json).sort(), ["counters", "day", "device", "fetchedAt", "ok", "rows"]);
+    assert.equal((await get("/api/keys")).text.includes(USAGE_ADMIN), false);
+    assert.equal((await get("/api/state")).text.includes(USAGE_ADMIN), false, "기록에도 없다");
+  });
+});
+
+// 8절 13
+test("API 사용량: 탭이 보일 때만 60초마다 다시 읽고, 숨거나 창이 비활성이면 멈춘다", () => {
+  let visible = false, loads = 0, nextId = 1;
+  const timers = new Map();
+  const refresher = UsageView.createRefresher({
+    load: () => { loads++; }, isVisible: () => visible,
+    setTimer: (fn, ms) => { const id = nextId++; timers.set(id, { fn, ms }); return id; }, clearTimer: (id) => timers.delete(id),
+  });
+  const tick = () => { for (const timer of [...timers.values()]) timer.fn(); };
+  refresher.sync();
+  assert.deepEqual([loads, timers.size, refresher.running], [0, 0, false], "숨어 있으면 읽지도 타이머를 걸지도 않는다");
+  visible = true;
+  refresher.sync();
+  assert.deepEqual([loads, timers.size, [...timers.values()][0].ms], [1, 1, 60_000], "보이면 바로 한 번 읽고 60초 타이머");
+  refresher.sync();
+  assert.deepEqual([loads, timers.size], [1, 1], "이미 돌고 있으면 겹쳐 걸지 않는다");
+  tick(); tick();
+  assert.equal(loads, 3);
+  visible = false;
+  refresher.sync();
+  assert.deepEqual([timers.size, refresher.running], [0, false], "탭이 숨으면 멈춘다");
+  tick();
+  assert.equal(loads, 3);
+  // sync가 불리지 않은 채 숨어도 다음 틱에서 읽지 않고 스스로 멈춘다.
+  visible = true; refresher.sync();
+  assert.equal(loads, 4);
+  visible = false; tick();
+  assert.deepEqual([loads, timers.size], [4, 0]);
+});
+
+test("API 사용량 탭: 「API 키」 바로 뒤에 있고, 읽기 전용이다(쓰는 단추·POST 길 없음)", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const tabs = [...html.matchAll(/data-tab="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ["notices", "packs", "keys", "usage", "status", "ai", "settings", "reset"]);
+  for (const tab of tabs) assert.match(html, new RegExp(`<section id="${tab}" class="panel"`), tab);
+  const section = html.slice(html.indexOf('<section id="usage"'), html.indexOf('<section id="status"'));
+  assert.deepEqual([...section.matchAll(/<button id="([A-Za-z]+)"/g)].map((m) => m[1]), ["reloadUsage"]);
+  assert.match(section, /AI 현황/);
+  assert.ok(html.indexOf("/usage-view.js") < html.indexOf("/app.js"), "그리는 함수가 먼저 읽힌다");
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.equal(/api\("POST", "\/api\/api-usage/.test(app), false);
+  assert.match(app, /role", "progressbar"/);
+  for (const name of ["aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-label"]) assert.ok(app.includes(name), name);
+  const server = readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
+  assert.equal(server.includes('"POST /api/api-usage'), false);
 });

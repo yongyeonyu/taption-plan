@@ -139,3 +139,23 @@ div.card .big { font-size: 22px; font-weight: 600; margin: 4px 0; }
 #aiLevers { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; align-items: end; }
 #aiLevers label { display: flex; flex-direction: column; gap: 4px; }
 #aiLevers label.check { flex-direction: row; align-items: center; }
+/* API 사용량(API1124A01). 색만으로 구분하지 않고 배지 글자를 함께 쓴다. */
+.usagecards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.usagecard { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 6px; }
+.usagecard.st-ok { border-left-color: var(--ok); }
+.usagecard.st-warn { border-left-color: var(--warn); }
+.usagecard.st-full { border-left-color: var(--bad); }
+.usagecard .top { margin-top: 0; align-items: flex-start; }
+.usagecard .right { text-align: right; }
+.usagecard .big { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.usagecard .parts { margin: 0; padding-left: 16px; font-size: 13px; }
+.badge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); margin-left: 4px; white-space: nowrap; }
+.badge.ok { color: var(--ok); border-color: var(--ok); }
+.badge.warn { color: var(--warn); border-color: var(--warn); }
+.badge.full { background: var(--bad); color: var(--accent-ink); border-color: var(--bad); }
+.badge.unknown, .badge.unconnected, .badge.absent { color: var(--muted); }
+.badge.lock { color: var(--ink); }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar .fill { height: 100%; background: var(--ok); }
+.bar.warn .fill { background: var(--warn); }
+.bar.full .fill { background: var(--bad); }

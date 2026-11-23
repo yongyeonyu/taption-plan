@@ -40,14 +40,72 @@ function fail(error) { alert(error.message); refreshState(); }
 for (const tab of document.querySelectorAll(".tab")) {
   tab.addEventListener("click", () => {
     for (const other of document.querySelectorAll(".tab")) other.classList.toggle("on", other === tab);
-    for (const id of ["notices", "packs", "reset", "keys", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
+    for (const id of ["notices", "packs", "reset", "keys", "usage", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
     if (tab.dataset.tab === "packs") loadPacks();
     if (tab.dataset.tab === "reset") loadReset();
     if (tab.dataset.tab === "status") loadMerchants();
     if (tab.dataset.tab === "ai") loadAI();
     if (tab.dataset.tab === "keys" || tab.dataset.tab === "settings") loadKeys();
+    usageRefresher.sync();
   });
 }
+
+// ---- API 사용량(API1124A01): 읽기 전용. 그릴 내용은 usage-view.js(UsageView)가 만든다 ----
+let latestUsage = null; // 「API 키」 탭의 「오늘 쓴 수」도 같은 응답에서 읽는다
+
+function usageBar(bar) {
+  if (!bar) return null;
+  const track = el("div", { class: `bar ${bar.level}` }, el("div", { class: "fill" }));
+  track.setAttribute("role", "progressbar");
+  track.setAttribute("aria-label", bar.label);
+  track.setAttribute("aria-valuenow", String(bar.now));
+  track.setAttribute("aria-valuemin", String(bar.min));
+  track.setAttribute("aria-valuemax", String(bar.max));
+  track.firstChild.style.width = `${bar.percent}%`;
+  return track;
+}
+
+function usageCard(row) {
+  const card = UsageView.cardModel(row);
+  return el("div", { class: `usagecard st-${card.badge.level}` },
+    el("div", { class: "row between top" },
+      el("div", {}, el("b", { textContent: card.title }), el("div", { class: "muted small", textContent: `${card.provider}${card.source ? ` · ${card.source}` : ""}` })),
+      el("div", { class: "right" },
+        el("span", { class: `badge ${card.badge.level}`, textContent: card.badge.text }),
+        card.extraBadge ? el("span", { class: "badge lock", textContent: card.extraBadge }) : null,
+        card.configuredText ? el("div", { class: "muted small", textContent: card.configuredText }) : null)),
+    el("div", { class: "big", textContent: card.usageText }),
+    usageBar(card.bar),
+    card.remainingText ? el("div", { textContent: card.remainingText }) : null,
+    card.totalText ? el("div", { class: "muted", textContent: card.totalText }) : null,
+    card.parts.length ? el("ul", { class: "parts" }, card.parts.map((part) => el("li", {}, el("span", { class: "muted", textContent: `${part.label}: ` }), part.text, usageBar(part.bar)))) : null,
+    card.note ? el("div", { class: "muted small", textContent: card.note }) : null,
+    el("div", { class: "muted small", textContent: card.where }));
+}
+
+async function loadUsage(fresh = false) {
+  const message = $("usageMessage");
+  try {
+    const result = await api("GET", `/api/api-usage${fresh ? "?fresh=1" : ""}`);
+    latestUsage = result;
+    if (!result.ok) {
+      // 실패하면 이 자리에 이유만 적는다. 다른 탭은 그대로 동작한다.
+      message.hidden = false; message.textContent = result.message;
+      $("usageSummary").textContent = ""; $("usageFetched").textContent = ""; $("usageCards").replaceChildren();
+      return;
+    }
+    message.hidden = true;
+    $("usageSummary").textContent = UsageView.summary(result.rows).text;
+    $("usageFetched").textContent = result.fetchedAt ? `${result.day} · ${seenAt(result.fetchedAt)} 읽음` : "";
+    $("usageCards").replaceChildren(...result.rows.map(usageCard));
+  } catch (error) { message.hidden = false; message.textContent = error.message; }
+}
+// 탭이 보이고 창이 활성일 때만 60초마다 다시 읽는다.
+const usageRefresher = UsageView.createRefresher({ load: () => loadUsage(), isVisible: () => !$("usage").hidden && document.visibilityState === "visible" && document.hasFocus() });
+document.addEventListener("visibilitychange", () => usageRefresher.sync());
+window.addEventListener("focus", () => usageRefresher.sync());
+window.addEventListener("blur", () => usageRefresher.sync());
+$("reloadUsage").addEventListener("click", () => loadUsage(true));
 
 // ---- 현황: 아이콘을 정하지 못한 가맹점(MER1121A01) ----
 let merchantItems = [];
@@ -590,9 +648,13 @@ function keyCard(key) {
     refreshState();
   } });
 
+  // 「오늘 쓴 수」는 「API 사용량」 탭과 같은 응답에서 읽는다(API1124A01). 값이 없으면 지금 문구를 유지한다.
+  const usedToday = UsageView.keyUsageText(key.usageRef, latestUsage);
   const usage = key.usage.kind === "limit"
-    ? [el("div", {}, el("span", { class: "usage limit", textContent: "한도" }), ` ${key.usage.limit}`), el("div", { class: "muted" }, "오늘 쓴 수: 확인 불가 — ", key.usage.reason)]
-    : [el("div", {}, el("span", { class: `usage ${key.usage.kind}`, textContent: key.usage.label }), el("span", { class: "muted", textContent: ` ${key.usage.reason}` }))];
+    ? [el("div", {}, el("span", { class: "usage limit", textContent: "한도" }), ` ${key.usage.limit}`),
+      usedToday ? el("div", {}, `오늘 쓴 수: ${usedToday}`) : el("div", { class: "muted" }, "오늘 쓴 수: 확인 불가 — ", key.usage.reason)]
+    : [el("div", {}, el("span", { class: `usage ${key.usage.kind}`, textContent: key.usage.label }), el("span", { class: "muted", textContent: ` ${key.usage.reason}` })),
+      usedToday ? el("div", {}, `오늘 쓴 수: ${usedToday}`) : null];
 
   const dropSlot = key.custom ? el("button", { class: "danger mini", textContent: "칸 지우기", onclick: async () => {
     if (!(await confirmDialog(`${key.name}: 직접 추가한 칸과 이 맥에 저장한 값·만료일을 지웁니다. 계속할까요?`, "지우기"))) return;
@@ -646,6 +708,8 @@ function renderKeys(view) {
 }
 
 async function loadKeys() {
+  // 오늘 쓴 수(서버 응답, 60초 캐시)를 먼저 읽는다. 실패해도 키 목록은 그대로 보인다.
+  try { latestUsage = await api("GET", "/api/api-usage"); } catch { latestUsage = null; }
   try { renderKeys(await api("GET", "/api/keys")); }
   catch (error) { $("keyList").replaceChildren(el("p", { class: "bad", textContent: `키 목록을 읽지 못했습니다: ${error.message}` })); }
 }

@@ -1,0 +1,179 @@
+// API1124A01: 외부 API 사용량을 세고(상류를 부를 때마다) 운영 콘솔에 읽어 준다.
+//   GET  /admin/api-usage  운영자 토큰(CLASSIFIER_ADMIN_TOKEN). 읽기만 한다. 한도 표(api-limits.js) + 오늘 수 + 상태.
+//   POST /usage/report     주인 키. 기기에서만 일어나는 수(Algolia 검색·구글 지도 로드)를 숫자만 하루치로 보고한다.
+// - 응답에 키·토큰·사용자 식별자는 넣지 않는다. 키가 서버에 있는지는 `configured` 불리언뿐이다.
+// - 모르는 한도는 null로 둔다(추측 없음). D1이 없거나 표가 없으면 그 값만 null이고 나머지는 그대로 준다.
+// - Durable Object 읽기는 이 운영자 길에서만 한다. 요청 경로에는 「상류를 실제로 부를 때 1씩」만 더한다(캐시 적중은 세지 않는다).
+import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFor, counterLimit } from "./api-limits.js";
+import { sameText, sha256Hex } from "./crypto.js";
+import { json, tooMany } from "./http.js";
+import { chargeWrites, userState } from "./state.js";
+import { readUsage, usageDay, voyageConfig } from "./voyage.js";
+
+const DAY_MS = 86_400_000;
+const NO_LIMIT = Number.MAX_SAFE_INTEGER; // 한도를 모르는 카운터는 막지 않고 세기만 한다
+
+// MARK: 세기
+
+/**
+ * 상류 주소를 보고 맞는 서버 전체 카운터(`global:<이름>`)에서 1을 뺀 뒤 부르는 fetch.
+ * 한도가 다 되면 상류를 부르지 않고 던지며 `meter.over`에 남긴다. 세는 일 자체가 실패하면 세지 않고 그냥 부른다.
+ */
+export function meteredFetch(ctx) {
+  const base = ctx.env.FETCH ?? fetch;
+  const meter = { over: null };
+  meter.fetch = async (target, init) => {
+    const name = counterFor(target instanceof Request ? target.url : target);
+    if (name) {
+      let counted = { ok: true };
+      try { counted = await userState(ctx.env, "global:" + name).call("countDaily", { name, limit: counterLimit(ctx.env, name) ?? NO_LIMIT, now: ctx.now }); } catch { /* 세지 못해도 요청은 한다 */ }
+      if (!counted.ok) {
+        meter.over = { name, retryAfter: counted.retryAfter ?? 3_600 };
+        throw new Error("daily_limit");
+      }
+    }
+    return base(target, init);
+  };
+  return meter;
+}
+
+/** 서버 전체 하루 한도로 상류를 못 불러 실패한 응답이면 429로 바꾼다. 다른 답(캐시·부분 성공)은 그대로 둔다. */
+export const meteredResponse = (meter, response) => (meter.over && response.status >= 400
+  ? tooMany(`${meter.over.name.replace(/-/g, "_")}_daily_limit`, meter.over.retryAfter)
+  : response);
+
+// MARK: 읽기(운영자)
+
+async function readCounter(env, name, now) {
+  try {
+    const found = await userState(env, "global:" + name).call("readDaily", { names: [name], now });
+    return found.ok ? found.counts[name] : null;
+  } catch { return null; }
+}
+
+const isConfigured = (env, groups) => (groups ? groups.every((names) => names.some((name) => typeof env[name] === "string" && env[name].trim() !== "")) : null);
+
+async function deviceUsage(db, now) {
+  if (!db) return null;
+  // 기기 현지 날짜라 서버(UTC) 오늘과 하루까지 어긋난다. 어제부터 온 것 가운데 가장 최근 날짜의 합을 보인다.
+  try {
+    const since = usageDay(now - DAY_MS);
+    const latest = await db.prepare("SELECT MAX(day) AS day, MAX(updated_at) AS at FROM device_usage_daily WHERE day >= ?").bind(since).first();
+    if (!latest?.day) return { day: null, reportedAt: null, devices: 0, counts: {} };
+    const rows = (await db.prepare("SELECT api, SUM(count) AS n, COUNT(DISTINCT owner_hash) AS devices FROM device_usage_daily WHERE day = ? GROUP BY api").bind(latest.day).all()).results ?? [];
+    const devices = await db.prepare("SELECT COUNT(DISTINCT owner_hash) AS n FROM device_usage_daily WHERE day = ?").bind(latest.day).first();
+    return { day: latest.day, reportedAt: new Date(Number(latest.at)).toISOString(), devices: Number(devices?.n ?? 0), counts: Object.fromEntries(rows.map((row) => [row.api, Number(row.n)])) };
+  } catch { return null; }
+}
+
+const percentOf = (used, limit) => (Number.isFinite(used) && Number.isFinite(limit) && limit > 0 ? Math.round((used / limit) * 10_000) / 10_000 : null);
+const statusOf = (percent) => (percent === null ? "unknown" : percent >= 1 ? "full" : percent >= 0.8 ? "warn" : "ok");
+const remainingOf = (used, limit) => (Number.isFinite(used) && Number.isFinite(limit) ? Math.max(0, limit - used) : null);
+
+/** 한 줄: 한도 표의 항목 + 읽은 수. */
+function row(entry, { env, counts, voyage, device }) {
+  const configured = isConfigured(env, entry.configured);
+  const limit = { today: entry.counter ? counterLimit(env, entry.counter) : entry.today, month: entry.month, total: entry.total };
+  const used = { today: null, month: null, total: null };
+  let source = entry.source, status;
+  const parts = [];
+  if (entry.id === "voyage") {
+    const config = voyageConfig(env);
+    limit.today = config?.dailyTokenCap ?? entry.today;
+    limit.total = config?.totalTokenCap ?? entry.total;
+    if (!voyage) source = "absent"; // D1이 없거나 voyage_usage 표가 아직 없다
+    else { used.today = voyage.today; used.total = voyage.total; }
+  } else if (entry.counter) {
+    const main = counts[entry.counter];
+    const extra = (entry.also ?? []).map((name) => counts[name]);
+    used.today = main === null || main === undefined ? null : main + extra.reduce((sum, n) => sum + (n ?? 0), 0);
+  }
+  if (entry.deviceApi) {
+    const reported = device?.day ? device.counts[entry.deviceApi] ?? 0 : null;
+    if (entry.source === "device") used.today = reported;
+    parts.push({ label: "기기 보고", source: "device", used: reported, limit: null, devices: device?.devices ?? 0, reportedAt: device?.reportedAt ?? null });
+  }
+  if (entry.id === "algolia") {
+    parts.unshift(
+      { label: "Secured Key 발급", source: "server", used: counts["algolia-key"] ?? null, limit: counterLimit(env, "algolia-key") },
+      { label: "검색(서버 프록시)", source: "server", used: counts["algolia-search"] ?? null, limit: counterLimit(env, "algolia-search") },
+    );
+    parts.push({ label: "월 검색·레코드·크레딧", source: "provider", used: null, limit: null });
+  }
+  if (entry.id === "cloudflare") {
+    parts.push(
+      { label: "D1 행 쓰기", source: "server", used: counts.writes ?? null, limit: counterLimit(env, "writes") },
+      { label: "Workers 요청", source: "provider", used: null, limit: null },
+      { label: "D1 읽기", source: "provider", used: null, limit: null },
+      { label: "R2", source: "provider", used: null, limit: null },
+    );
+  }
+  const percent = percentOf(used.today, limit.today);
+  const totalPercent = percentOf(used.total, limit.total);
+  if (source === "absent") status = "absent";
+  else if (source === "unconnected" || configured === false) status = "unconnected";
+  else status = statusOf(percent === null ? totalPercent : Math.max(percent, totalPercent ?? 0));
+  return {
+    id: entry.id, label: entry.label, provider: entry.provider, unit: entry.unit, source,
+    used, limit, remaining: { today: remainingOf(used.today, limit.today), ...(limit.total !== null ? { total: remainingOf(used.total, limit.total) } : {}) },
+    percent, status, configured,
+    ...(entry.badge ? { badge: entry.badge } : {}),
+    ...(parts.length ? { parts } : {}),
+    note: entry.note, where: entry.where,
+  };
+}
+
+/** GET /admin/api-usage — `ai-core.adminRoute`와 같은 운영자 토큰 검사(32자 이상, sameText). D1은 없어도 된다. */
+export async function adminUsageRoute(request, env, now) {
+  const token = env.CLASSIFIER_ADMIN_TOKEN;
+  if (typeof token !== "string" || token.length < 32) return json({ error: "unavailable" }, 503);
+  const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!sameText(given, token)) return json({ error: "unauthorized" }, 401);
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+  const db = env.RELAY_DB ?? null;
+  const read = await Promise.all(COUNTERS.map((counter) => readCounter(env, counter.name, now)));
+  const counts = Object.fromEntries(COUNTERS.map((counter, i) => [counter.name, read[i]]));
+  const [voyage, device] = await Promise.all([db ? readUsage(db, now) : null, deviceUsage(db, now)]);
+  const day = Math.floor(now / DAY_MS);
+  return json({
+    format: "bokki-api-usage", version: 1,
+    day: usageDay(now), fetchedAt: new Date(now).toISOString(),
+    rows: API_LIMITS.map((entry) => row(entry, { env, counts, voyage, device })),
+    counters: COUNTERS.map((counter) => ({ name: counter.name, day, count: counts[counter.name], limit: counterLimit(env, counter.name) })),
+    device: { day: device?.day ?? null, reportedAt: device?.reportedAt ?? null, devices: device?.devices ?? 0 },
+  }, 200);
+}
+
+// MARK: 기기 보고
+
+export const REPORT_LIMITS = Object.freeze({ items: 10, count: 1_000_000_000, keepDays: 35 });
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+const ownerHash = (master) => sha256Hex(`usage|${master}`);
+
+/** 기기 현지의 「오늘·어제」로 볼 수 있는 날짜들. 시간대가 UTC와 14시간까지 벌어지므로 서버의 어제~내일(UTC)을 받는다. */
+const reportDays = (now) => new Set([usageDay(now - DAY_MS), usageDay(now), usageDay(now + 14 * 3_600_000)]);
+
+/** POST /usage/report {format, version, day, items:[{api, count}]} → 204. 같은 날 다시 오면 마지막 값으로 덮는다(행은 하나). */
+export async function reportRoute(ctx, body) {
+  const db = ctx.env.RELAY_DB;
+  if (!db) return json({ error: "unavailable" }, 503);
+  if (body?.format !== "bokki-usage-report" || body.version !== 1 || !Array.isArray(body.items)) return json({ error: "invalid_payload" }, 422);
+  if (typeof body.day !== "string" || !DAY_TEXT.test(body.day) || !reportDays(ctx.now).has(body.day)) return json({ error: "bad_day" }, 422);
+  if (body.items.length < 1 || body.items.length > REPORT_LIMITS.items) return json({ error: "bad_item_count", max: REPORT_LIMITS.items }, 422);
+  const counts = new Map();
+  for (const item of body.items) {
+    if (!item || typeof item !== "object" || !DEVICE_APIS.includes(item.api)) return json({ error: "bad_api" }, 422);
+    if (!Number.isInteger(item.count) || item.count < 0 || item.count > REPORT_LIMITS.count) return json({ error: "bad_count" }, 422);
+    counts.set(item.api, item.count); // 같은 이름이 두 번 오면 뒤의 값
+  }
+  const charge = await chargeWrites(ctx.env, ctx.state, counts.size + 1, ctx.now);
+  if (!charge.ok) return tooMany(charge.error, charge.retryAfter);
+  const owner = await ownerHash(ctx.master);
+  for (const [api, count] of counts) {
+    await db.prepare("INSERT INTO device_usage_daily(owner_hash, day, api, count, updated_at) VALUES(?,?,?,?,?) ON CONFLICT(owner_hash, day, api) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at")
+      .bind(owner, body.day, api, count, ctx.now).run();
+  }
+  // 오래된 내 줄은 치운다(표가 끝없이 자라지 않게).
+  await db.prepare("DELETE FROM device_usage_daily WHERE owner_hash = ? AND day < ?").bind(owner, usageDay(ctx.now - REPORT_LIMITS.keepDays * DAY_MS)).run();
+  return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+}

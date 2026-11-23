@@ -102,6 +102,22 @@ export async function currentMerchants(config, store, fetcher = fetch) {
   return { ok: true, totals: body.totals, items: body.items };
 }
 
+/**
+ * API 사용량(API1124A01): 서버의 운영자 길 `/admin/api-usage`를 이 맥의 토큰으로 대신 부른다. 읽기만 한다.
+ * 토큰은 브라우저로 내보내지 않고, 서버 응답에서도 아는 칸(날짜·줄·카운터·기기 보고)만 골라 넘긴다.
+ */
+export async function currentApiUsage(config, store, fetcher = fetch) {
+  const result = await aiAdmin(config, store, "/admin/api-usage", {}, fetcher);
+  if (!result.ok) {
+    const message = result.reason === "not_deployed" ? "서버에 이 기능이 아직 배포되지 않았습니다(서버 배포 뒤에 보입니다)."
+      : result.reason === "unavailable" ? "서버에 운영자 토큰(CLASSIFIER_ADMIN_TOKEN, 32자 이상)이 아직 없습니다." : result.message;
+    return { ok: false, reason: result.reason, message };
+  }
+  const data = result.data;
+  if (data?.format !== "bokki-api-usage" || !Array.isArray(data.rows) || !Array.isArray(data.counters)) return { ok: false, reason: "failed", message: "서버 응답 모양이 다릅니다." };
+  return { ok: true, day: data.day ?? null, fetchedAt: data.fetchedAt ?? null, rows: data.rows, counters: data.counters, device: data.device ?? null };
+}
+
 // ---- 복희 AI 학습 상태(AIG1122A01 Step 5) ----
 const LEARNING_STATE = process.env.ADMIN_CONSOLE_LEARNING_STATE ?? join(dirname(fileURLToPath(import.meta.url)), "ai-learning.state.json");
 function readLearningState() {
@@ -355,7 +371,8 @@ export function allowedHost(header, port) {
   return header === `127.0.0.1:${port}` || header === `localhost:${port}`;
 }
 
-const STATIC = { "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
+const STATIC = { "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/usage-view.js": ["usage-view.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
+export const USAGE_CACHE_MS = 60_000;
 
 export function createConsole({ port, token, dryRun = false, now = () => new Date(), translator = runClaudeTranslate, learner = runClaudeRules, fetcher = fetch }) {
   const logs = [];
@@ -363,6 +380,7 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
   const log = (line) => { if (!line) return; for (const part of String(line).split("\n")) logs.push(`${now().toLocaleTimeString("ko-KR", { hour12: false })} ${part}`); while (logs.length > 400) logs.shift(); };
   const builds = new Map();
   let lastReset = null;
+  let usageCache = null; // { at, value } — 서버의 운영자 길을 60초에 한 번만 부른다(「새로 읽기」는 바로 다시 읽는다)
   let serverSecrets = null; // { names: Set, at } — `wrangler secret list`로 읽은 이름만(값은 wrangler도 주지 않는다)
 
   const keysView = () => {
@@ -395,6 +413,14 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       return { config: next };
     },
     "GET /api/dashboard/merchants": async () => currentMerchants(loadConfig(), readStore()),
+    // API1124A01: [API 사용량] 탭과 [API 키] 탭의 「오늘 쓴 수」가 같은 값을 읽는다. 읽기만 하므로 exclusive로 감싸지 않는다.
+    "GET /api/api-usage": async (body, url) => {
+      const fresh = url?.searchParams.get("fresh") === "1";
+      if (!fresh && usageCache && now().getTime() - usageCache.at < USAGE_CACHE_MS) return { ...usageCache.value, cached: true };
+      const value = await currentApiUsage(loadConfig(), readStore(), fetcher);
+      usageCache = value.ok ? { at: now().getTime(), value } : null;
+      return value;
+    },
     // AIG1122A01 Step 5: [AI 현황 · 학습] 탭. 서버 운영자 길(/ai/admin/*)을 이 맥의 토큰으로 대신 부른다.
     "GET /api/ai/overview": async () => {
       const config = loadConfig(), store = readStore();
@@ -720,7 +746,7 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
         const errors = validateConfig(loadConfig());
         if (errors.length) return send(res, 422, { errors: ["먼저 설정을 채우세요", ...errors] });
       }
-      const result = await route(body);
+      const result = await route(body, url);
       if (result && typeof result.status === "number" && result.body) return send(res, result.status, result.body);
       return send(res, 200, result);
     } catch (error) {

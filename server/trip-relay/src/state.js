@@ -11,6 +11,8 @@ import { clientIp } from "./http.js";
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
+const COUNTER_NAME = /^[a-z][a-z0-9-]{0,39}$/; // readDaily가 받는 카운터 이름
+
 export const LIMITS = {
   // 요청 예산(N6): 주인 키는 자기 몫, 연결들은 함께 쓰는 몫과 연결마다의 몫을 따로 센다.
   perMinute: 120,
@@ -512,6 +514,19 @@ const OPS = {
     await s.put("count:" + name, { day, count: count + amount });
     if (expire && s.setAlarm) await s.setAlarm((day + 1) * DAY_MS + MINUTE_MS);
     return { ok: true };
+  },
+
+  // 하루 수를 읽기만 한다. 쓰지 않고, 한도도 차감하지 않는다(운영 콘솔 전용, API1124A01).
+  // 날짜가 바뀌었으면 0이다(그날 아직 안 씀) — countDaily와 같은 판정.
+  async readDaily(s, { names, now }) {
+    if (!Array.isArray(names) || names.length < 1 || names.length > 20 || !names.every((name) => typeof name === "string" && COUNTER_NAME.test(name))) return { ok: false, error: "bad_names" };
+    const day = Math.floor(now / DAY_MS);
+    const counts = {};
+    for (const name of names) {
+      const row = await s.get("count:" + name);
+      counts[name] = row?.day === day ? row.count : 0;
+    }
+    return { ok: true, day, counts };
   },
 
   // MARK: PIN (DEK로 잠근 검증값과 시도 수)

@@ -8,6 +8,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, w
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+// API1124A01: 한도 숫자는 서버의 한도 표 하나에서 읽는다(같은 저장소, 의존 패키지 없음). 여기에 숫자를 다시 적지 않는다.
+import { VOYAGE_CAPS, counterDefault } from "../../server/trip-relay/src/api-limits.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -25,6 +27,9 @@ export const KEYS_FILE = process.env.ADMIN_CONSOLE_KEYS ?? join(mainRepo(), "too
 /** 처음(KEY1121A01 첫 판)에 쓰던 저장소 밖 파일. 있으면 한 번 옮겨 온다. */
 export const LEGACY_KEYS_FILE = process.env.ADMIN_CONSOLE_KEYS_LEGACY ?? join(homedir(), ".bokki-admin-console", "keys.json");
 
+const perDay = (counter) => counterDefault(counter).toLocaleString("en-US");
+/** 오늘 쓴 수를 읽는 길: 서버 `GET /admin/api-usage`(「API 사용량」 탭과 같은 값). 서버가 답하지 않으면 지금처럼 확인 불가로 보인다. */
+const TODAY_FROM_SERVER = "서버가 센 수를 「API 사용량」 탭과 같은 길(/admin/api-usage)로 읽습니다. 서버가 답하지 않으면 확인 불가";
 const DATA_GO_KR = "공공데이터포털(data.go.kr) › 마이페이지 › 데이터활용 › 활용신청 현황에서 키별 활용기간·트래픽을 봅니다";
 
 /**
@@ -34,34 +39,34 @@ const DATA_GO_KR = "공공데이터포털(data.go.kr) › 마이페이지 › �
 export const KEY_CATALOG = [
   { name: "ICN_API_KEY", kind: "external", where: "server", provider: "인천국제공항공사(공공데이터포털)", group: "항공편",
     feature: "항공편 조회 — 인천공항 정기 스케줄과 당일 운항현황(지연·탑승구)", missing: "인천 항공편 조회가 503(flight_key_missing)이 되고 앱은 「직접 입력 + 편명으로 검색」으로 넘어갑니다",
-    usage: { kind: "limit", limit: "서버 전체 하루 400회(FLIGHT_DAILY_CALLS 기본값, KAC와 함께 셈) · 공급자 개발계정 일 500회", reason: "서버가 Durable Object(global:flights)에서 세지만 읽는 경로가 없어 오늘 쓴 수는 확인 불가", where: DATA_GO_KR },
+    usage: { kind: "limit", limit: `서버 전체 하루 ${perDay("flights")}회(FLIGHT_DAILY_CALLS 기본값, KAC와 함께 셈) · 공급자 개발계정 일 500회`, reason: TODAY_FROM_SERVER, where: DATA_GO_KR }, usageRef: { counter: "flights" },
     expiryHint: "공공데이터포털 활용기간(신청 화면에 표시)" },
   { name: "KAC_API_KEY", kind: "external", where: "server", provider: "한국공항공사(공공데이터포털)", group: "항공편",
     feature: "항공편 조회 — 김포·제주 등 전국 공항 국내선·국제선 스케줄(인천 제외)", missing: "인천 밖 공항의 항공편 조회가 503(flight_key_missing)이 되고 앱은 직접 입력으로 넘어갑니다",
-    usage: { kind: "limit", limit: "서버 전체 하루 400회(FLIGHT_DAILY_CALLS 기본값, ICN과 함께 셈)", reason: "오늘 쓴 수는 서버가 내보내지 않아 확인 불가", where: DATA_GO_KR },
+    usage: { kind: "limit", limit: `서버 전체 하루 ${perDay("flights")}회(FLIGHT_DAILY_CALLS 기본값, ICN과 함께 셈)`, reason: TODAY_FROM_SERVER, where: DATA_GO_KR }, usageRef: { counter: "flights" },
     expiryHint: "공공데이터포털 활용기간(신청 화면에 표시)" },
   { name: "EX_API_KEY", kind: "external", where: "server", provider: "한국도로공사(data.ex.co.kr)", group: "길·교통",
     feature: "고속도로 요금 — 영업소 위치·영업소간 통행료(차종별)", missing: "/ex/units·/ex/fare가 503(ex_key_missing)이 되고 앱은 같은 길의 지난 통행료만 씁니다",
-    usage: { kind: "unavailable", reason: "공급자 사용량 API가 없고 서버도 따로 세지 않음(캐시: 영업소 7일·요금 1일)", where: "data.ex.co.kr › OpenAPI 활용 › 인증키 화면" },
+    usage: { kind: "unavailable", reason: "공급자 한도는 코드에 적힌 값이 없음. 서버가 상류 호출 수만 셈(global:ex, 캐시: 영업소 7일·요금 1일)", where: "data.ex.co.kr › OpenAPI 활용 › 인증키 화면" }, usageRef: { counter: "ex" },
     expiryHint: "data.ex.co.kr 인증키 화면(공공데이터포털 키와 다름)" },
   { name: "TAGO_SERVICE_KEY", kind: "external", where: "server", provider: "국토교통부 TAGO(공공데이터포털)", group: "길·교통",
     feature: "버스 정류장·노선 조회(/tago/stops·/tago/routes). TOUR_API_KEY가 없으면 관광공사 사진에도 대신 쓰입니다", missing: "버스 정류장·노선 조회가 503이 되어 꺼지고, TOUR_API_KEY도 없으면 관광공사 사진도 꺼집니다",
-    usage: { kind: "unavailable", reason: "서버는 카카오와 같은 검색 한도(키마다 하루 500)로 막기만 하고 공급자별로 세지 않음", where: DATA_GO_KR },
+    usage: { kind: "unavailable", reason: "공급자 한도는 코드에 적힌 값이 없음. 서버는 카카오와 같은 검색 한도(키마다 하루 500)로 막고 상류 호출 수만 셈(global:tago)", where: DATA_GO_KR }, usageRef: { counter: "tago" },
     expiryHint: "공공데이터포털 활용기간(「일반 인증키 Decoding」 값)" },
   { name: "KAKAO_REST_API_KEY", kind: "external", where: "server", provider: "카카오 디벨로퍼스", group: "길·교통",
     feature: "장소 검색(카카오 로컬 키워드)·길찾기 중계·고속도로 영업소 좌표 보정", missing: "/kakao/keyword가 503이 되고 앱은 Apple 검색만 씁니다(길찾기 중계도 꺼짐)",
-    usage: { kind: "limit", limit: "검색 키(설치)마다 하루 500회, IP당 1분 60회(서버 한도)", reason: "공급자 전체 호출 수는 서버에서 읽을 수 없어 확인 불가", where: "카카오 디벨로퍼스 › 내 애플리케이션 › 해당 앱 화면" },
+    usage: { kind: "limit", limit: `검색 키(설치)마다 하루 500회, IP당 1분 60회(서버 한도) · 서버 전체 하루 ${perDay("kakao")}회(KAKAO_DAILY 기본값)`, reason: TODAY_FROM_SERVER, where: "카카오 디벨로퍼스 › 내 애플리케이션 › 해당 앱 화면" }, usageRef: { counter: "kakao" },
     expiryHint: "REST 키는 재발급 전까지 쓰는 방식 — 갱신일을 직접 적어 두세요" },
   { name: "GOOGLE_PLACES_KEY", kind: "external", where: "server", provider: "Google Cloud(Places API New)", group: "사진",
     feature: "장소 사진 — 구글 장소의 첫 사진(장소 하나에 호출 두 번)", missing: "사진 출처 google이 503이 되고 앱은 다음 출처로 넘어갑니다",
-    usage: { kind: "limit", limit: "하루 30건(대표가 구글 콘솔에서 건 상한, 코드 주석 GPH1114A11)", reason: "실제 쓴 수는 구글 콘솔에만 있어 확인 불가", where: "Google Cloud 콘솔 › API 및 서비스 › Places API › 할당량·측정항목" },
+    usage: { kind: "limit", limit: `하루 ${perDay("google-places")}건(대표가 구글 콘솔에서 건 상한, 코드 주석 GPH1114A11 · 서버도 호출마다 셈)`, reason: TODAY_FROM_SERVER, where: "Google Cloud 콘솔 › API 및 서비스 › Places API › 할당량·측정항목" }, usageRef: { counter: "google-places" },
     expiryHint: "API 키 자체는 만료가 없고 결제 계정 상태를 확인" },
   { name: "MAPILLARY_TOKEN", kind: "external", where: "server", provider: "Mapillary", group: "사진",
     feature: "장소 사진 — 좌표 둘레 약 60m 거리 사진", missing: "사진 출처 mapillary가 503이 되어 꺼집니다",
     usage: { kind: "unavailable", reason: "공급자 사용량 API를 쓰지 않고 서버도 세지 않음", where: "Mapillary 개발자 화면(앱 토큰)" }, expiryHint: "공급자 화면에서 확인" },
   { name: "TOUR_API_KEY", kind: "external", where: "server", provider: "한국관광공사 TourAPI(공공데이터포털)", group: "사진",
     feature: "장소 사진 — 관광공사 관광지 대표 사진(이름 검색, 좌표 3km 안)", missing: "TAGO_SERVICE_KEY로 대신 부르고, 둘 다 없으면 사진 출처 tour가 꺼집니다",
-    usage: { kind: "unavailable", reason: "서버가 따로 세지 않음", where: DATA_GO_KR }, expiryHint: "공공데이터포털 활용기간" },
+    usage: { kind: "unavailable", reason: "공급자 한도는 활용신청 화면에서 확인 필요. 서버가 상류 호출 수를 셈(global:tour)", where: DATA_GO_KR }, usageRef: { counter: "tour" }, expiryHint: "공공데이터포털 활용기간" },
   { name: "UNSPLASH_ACCESS_KEY", kind: "external", where: "server", provider: "Unsplash", group: "사진",
     feature: "장소 사진 — 이름으로 찾은 풍경 사진(3장)", missing: "사진 출처 unsplash가 503이 되어 꺼집니다",
     usage: { kind: "unavailable", reason: "서버가 세지 않음(공급자는 응답 머리글로 시간당 남은 수를 알려 주지만 서버가 저장하지 않음)", where: "unsplash.com/oauth/applications › 해당 앱" }, expiryHint: "공급자 화면에서 확인" },
@@ -107,7 +112,11 @@ export const KEY_CATALOG = [
     usage: { kind: "unavailable", reason: "서버가 색인 쓰기 수를 내보내지 않음", where: "Algolia 대시보드 › Usage(레코드·요청 수)" }, expiryHint: "Algolia 키는 만료를 걸지 않았다면 없음 — 대시보드 API Keys에서 확인" },
   { name: "ALGOLIA_SEARCH_KEY", kind: "ai", where: "server", provider: "Algolia", group: "도시 팩 검색(Algolia)",
     feature: "도시 팩 검색 — 검색 전용 키. 서버가 이 키로 도시·버전 필터와 유효 시간을 건 Secured API Key를 만들어 앱에 줍니다", missing: "앱에 줄 Secured Key를 발급하지 못해(503 algolia_key_missing, 쓰기 키로 대신하지 않음) 앱은 기기 로컬 검색으로 폴백합니다",
-    usage: { kind: "limit", limit: "Secured Key 발급 하루 3,000회(ALGOLIA_KEY_DAILY 기본값, 작업 중 코드 기준)", reason: "오늘 발급 수·검색 수는 서버가 내보내지 않아 확인 불가", where: "Algolia 대시보드 › Usage" }, expiryHint: "Algolia 키는 만료를 걸지 않았다면 없음 — 대시보드 API Keys에서 확인" },
+    usage: { kind: "limit", limit: `검색 프록시 하루 ${perDay("algolia-search")}회(ALGOLIA_SEARCH_DAILY 기본값) · Secured Key 발급 하루 ${perDay("algolia-key")}회(ALGOLIA_KEY_DAILY 기본값)`, reason: TODAY_FROM_SERVER, where: "Algolia 대시보드 › Usage" }, usageRef: { counter: "algolia-search" }, expiryHint: "Algolia 키는 만료를 걸지 않았다면 없음 — 대시보드 API Keys에서 확인" },
+  { name: "VOYAGE_API_KEY", kind: "ai", where: "server", provider: "Voyage AI(MongoDB Atlas)", group: "의미 검색(Voyage AI)",
+    feature: "의미 검색(VYG1124A01) — 기록·장소·여행의 임베딩·리랭크. 서버(/search/embed·/search/rerank)에서만 씁니다", missing: "의미 검색 길이 503(unavailable)이 되고 앱은 기기 안 검색만 씁니다",
+    usage: { kind: "limit", limit: `하루 ${VOYAGE_CAPS.dailyTokens.toLocaleString("en-US")} 토큰 · 누적 ${VOYAGE_CAPS.totalTokens.toLocaleString("en-US")} 토큰(VOYAGE_DAILY_TOKEN_CAP·VOYAGE_TOTAL_TOKEN_CAP 기본값) · 현재 ${VOYAGE_CAPS.rpm} RPM / ${VOYAGE_CAPS.tpm.toLocaleString("en-US")} TPM`, reason: TODAY_FROM_SERVER, where: "MongoDB Atlas › AI Model APIs › 사용량" },
+    usageRef: { api: "voyage" }, expiryHint: "Atlas 콘솔의 API 키 화면에서 확인 — 무료 토큰은 다시 차지 않음" },
   { name: "AWS_ACCESS_KEY_ID", kind: "ai", where: "server", provider: "AWS(IAM)", group: "AI 도우미(AWS Bedrock)",
     feature: "AI 도우미 — Bedrock Converse 호출용 IAM 액세스 키 ID(AI1121A01)", missing: "AWS_SECRET_ACCESS_KEY와 둘 중 하나라도 없으면 Bedrock 호출이 꺼집니다",
     usage: { kind: "unavailable", reason: "서버가 호출 수·토큰 수를 내보내지 않음", where: "AWS 콘솔 › Billing and Cost Management › 비용 탐색기(서비스: Bedrock), Bedrock › 사용량" }, expiryHint: "IAM 액세스 키는 만료가 없음 — 교체 주기(예: 90일)를 메모" },
@@ -271,7 +280,7 @@ export function publicView(store, { now = new Date(), xcconfigText = null, serve
     const view = {
       name: entry.name, kind: entry.kind, kindLabel: KIND_LABEL[entry.kind], custom: entry.custom === true, danger: entry.danger ?? null, optional: entry.optional === true,
       where: entry.where, group: entry.group, provider: entry.provider, feature: entry.feature, missing: entry.missing,
-      multiline: entry.multiline === true, usage: { ...entry.usage, label: USAGE_LABEL[entry.usage.kind] }, expiryHint: entry.expiryHint,
+      multiline: entry.multiline === true, usage: { ...entry.usage, label: USAGE_LABEL[entry.usage.kind] }, usageRef: entry.usageRef ?? null, expiryHint: entry.expiryHint,
       hasValue: !!value, masked: maskValue(value), savedAt: saved.savedAt ?? null,
       expiresAt: saved.expiresAt ?? null, note: saved.note ?? "", expiry: expiryState(saved.expiresAt, now),
     };

@@ -15,6 +15,8 @@ import { createSetup, readSetup } from "./setup.js";
 import { exFare, exUnits } from "./expressway.js";
 import { dailyBudget, flightsSchedule, flightsStatus } from "./flights.js";
 import * as algolia from "./algolia.js";
+import { embedRoute, rerankRoute } from "./voyage.js";
+import { adminUsageRoute, meteredFetch, meteredResponse, reportRoute } from "./api-usage.js";
 import { converseRoute } from "./assist.js";
 import { kakaoDirections } from "./directions.js";
 import { fxRoute } from "./fx.js";
@@ -219,7 +221,9 @@ async function photoRoute(request, ctx) {
     const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
-  return photoSearch(request, ctx.env, ctx.env.FETCH);
+  // API1124A01: 구글 Places·TourAPI는 상류를 부를 때마다 서버 전체 하루 수를 센다(다른 출처는 세지 않는다).
+  const meter = meteredFetch(ctx);
+  return meteredResponse(meter, await photoSearch(request, ctx.env, meter.fetch));
 }
 
 // 버스 노선 중계(BRT1113A01, 대표 지시 「버스노선 api 추가하자」). 국토교통부 TAGO(공공데이터포털) 버스정류소 정보.
@@ -318,9 +322,10 @@ async function tagoRoute(request, ctx) {
     const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
-  return new URL(request.url).pathname.startsWith("/seoul/")
-    ? seoulBusProxy(request, ctx.env, ctx.env.FETCH)
-    : tagoProxy(request, ctx.env, ctx.env.FETCH);
+  const meter = meteredFetch(ctx); // API1124A01: `global:tago`(한도 없으면 세기만)
+  return meteredResponse(meter, await (new URL(request.url).pathname.startsWith("/seoul/")
+    ? seoulBusProxy(request, ctx.env, meter.fetch)
+    : tagoProxy(request, ctx.env, meter.fetch)));
 }
 
 // 고속도로 영업소·통행료(TGT1118A01). 버스 중계와 같은 검색 범위·하루 한도를 쓴다. 좌표는 받지 않는다.
@@ -329,9 +334,10 @@ async function expresswayRoute(request, ctx) {
     const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
-  return new URL(request.url).pathname === "/ex/units"
-    ? exUnits(request, ctx.env, ctx.env.FETCH)
-    : exFare(request, ctx.env, ctx.env.FETCH);
+  const meter = meteredFetch(ctx); // API1124A01: `global:ex`(캐시가 맞으면 상류를 안 불러 세지 않는다). 좌표 보정의 카카오 호출은 `global:kakao`.
+  return meteredResponse(meter, await (new URL(request.url).pathname === "/ex/units"
+    ? exUnits(request, ctx.env, meter.fetch)
+    : exFare(request, ctx.env, meter.fetch)));
 }
 
 // 국내 공항 무료 항공편 조회(FLT1119A01). 공공데이터 하루 호출 한도(개발계정 500회) 안에 머물도록, 상류를 부를 때마다
@@ -366,9 +372,11 @@ async function kakaoRoute(request, ctx) {
     const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
-  if (path === "/kakao/directions") return kakaoDirections(request, ctx.env, ctx.env.FETCH);
-  if (path === "/kakao/image") return kakaoImage(request, ctx.env, ctx.env.FETCH);
-  return kakaoKeyword(request, ctx.env, ctx.env.FETCH, path === "/kakao/category"); // FETCH: 시험용 바꿔치기
+  // API1124A01: IP·키 한도 옆에, 상류를 실제로 부를 때 서버 전체 하루 수(`global:kakao`)도 센다.
+  const meter = meteredFetch(ctx); // env.FETCH: 시험용 바꿔치기
+  if (path === "/kakao/directions") return meteredResponse(meter, await kakaoDirections(request, ctx.env, meter.fetch));
+  if (path === "/kakao/image") return meteredResponse(meter, await kakaoImage(request, ctx.env, meter.fetch));
+  return meteredResponse(meter, await kakaoKeyword(request, ctx.env, meter.fetch, path === "/kakao/category"));
 }
 
 const ROUTES = {
@@ -552,7 +560,22 @@ const ROUTES = {
   "/search/packs/key": {
     GET: ["search", (request, ctx) => algolia.keyRoute(request, ctx.env, ctx.now, () => userState(ctx.env, "global:algolia-key").call("countDaily", { name: "algolia-key", limit: algolia.keyDailyBudget(ctx.env), now: ctx.now }))],
   },
+  // ALG1124A01: 공용 검색 프록시. 서버가 검색 키로 대신 찾고, 상류를 부르기 전에 서버 전체 하루 검색 수를 센다.
+  "/search/public": {
+    GET: ["search", (request, ctx) => algolia.publicSearchRoute(request, ctx.env, ctx.env.FETCH ?? fetch, () => userState(ctx.env, "global:algolia-search").call("countDaily", { name: "algolia-search", limit: algolia.searchDailyBudget(ctx.env), now: ctx.now }))],
+  },
   // 색인·설정은 운영자 토큰 길(`/search/admin/*`)만 한다. 설치 키는 누구나 만들 수 있어 서버의 쓰기 키를 쓰게 두지 않는다(SEC1124A01).
+  // VYG1124A01: 의미 검색(Voyage AI 임베딩·리랭크). `/ai/*`처럼 주인 키만. 글·벡터는 서버에 남기지 않는다.
+  "/search/embed": {
+    POST: ["master", withBody(embedRoute)],
+  },
+  "/search/rerank": {
+    POST: ["master", withBody(rerankRoute)],
+  },
+  // API1124A01: 기기에서만 일어나는 API 사용 수(Algolia 검색·구글 지도 로드)를 숫자만 하루치로 보고한다.
+  "/usage/report": {
+    POST: ["master", withBody(reportRoute)],
+  },
   // AI1121A01: 앱 안 AI 대화(Bedrock). 주인 키만, 답과 확인할 명령 후보를 돌려주고 큐에는 넣지 않는다.
   "/ai/converse": {
     POST: ["master", withBody(converseRoute)],
@@ -674,6 +697,7 @@ async function route(request, env, url, exec) {
       if (url.pathname === "/merchants/admin") return merchants.adminRoute(request, env, url);
       if (url.pathname.startsWith("/ai/admin/")) return aiCore.adminRoute(request, env, url, now);
       if (url.pathname.startsWith("/search/admin/")) return algolia.adminRoute(request, env, url, env.FETCH ?? fetch);
+      if (url.pathname === "/admin/api-usage") return adminUsageRoute(request, env, now);
       const room = share.ROOM_PATH.exec(url.pathname);
       if (room) return share.roomRoute(request, env, room, now);
       const keyed = MCP_KEY_PATH.exec(url.pathname);

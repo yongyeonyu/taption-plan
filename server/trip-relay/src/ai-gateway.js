@@ -13,6 +13,7 @@ import { callModel, providers } from "./ai-models.js";
 import { tourKey } from "./ai-ping.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
 import { searchConfig, validCity, INDEX_NAME } from "./algolia.js";
+import { counterLimit } from "./api-limits.js";
 import { readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS, COMMAND_ITEM_SCHEMA, TRIP_DRAFT_SCHEMA } from "./assist.js";
 import { EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES } from "./validate.js";
 import { json, tooMany } from "./http.js";
@@ -317,6 +318,10 @@ async function fromTour(env, query, fetcher) {
   const target = new URL("https://apis.data.go.kr/B551011/KorService2/searchKeyword2");
   for (const [name, value] of [["serviceKey", key], ["MobileOS", "IOS"], ["MobileApp", "BOKKIPlan"], ["_type", "json"], ["numOfRows", String(COMMAND_LIMITS.placeResults)], ["pageNo", "1"], ["keyword", query]]) target.searchParams.set(name, value);
   try {
+    // API1124A01: 사진 출처 tour와 같은 서버 전체 하루 수(`global:tour`)를 센다. 다 쓰면 다음 출처(카카오)로 넘어간다.
+    let budget = { ok: true };
+    try { budget = await userState(env, "global:tour").call("countDaily", { name: "tour", limit: counterLimit(env, "tour") ?? Number.MAX_SAFE_INTEGER, now: env.NOW?.() ?? Date.now() }); } catch { /* 세지 못해도 찾기는 한다 */ }
+    if (!budget.ok) return null;
     const response = await fetcher(target);
     if (!response.ok) return null;
     const items = (await response.json())?.response?.body?.items?.item;

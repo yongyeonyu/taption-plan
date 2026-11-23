@@ -14,6 +14,11 @@
 
 막힌 이유의 표기: **대표 결정**(객관식으로 물을 것) · **대표 몫**(키·비밀값·서버 배포·계정 설정처럼 대표만 할 수 있는 것) · **실기기**(`## 실기기 확인 목록`에 손 순서가 있음) · **승인**(Apple·외부 기관) · **코드**(지금 할 수 있음) · **자료**(실제 기록이 쌓여야 함).
 
+### 브리지 지시서 서버 부분: Voyage 의미 검색·Algolia 공용 검색·운영 대시보드 API 사용량 (2026-11-24, VYG1124A01·ALG1124A01·API1124A01, 맥)
+- 서버: `src/voyage.js`(`POST /search/embed`·`/search/rerank`, 주인 키, 128개·2,000자·합계 20,000자·리랭크 50건, 좌표·긴 숫자·이메일·전화 거르기, 실패는 200 저하, 토큰은 D1 `voyage_usage`에 숫자만), `GET /search/public`(검색 키, `global:algolia-search` 하루 5,000, 키 없음·상류 실패는 200 저하), `POST /search/admin/public`(운영자 토큰), `GET /admin/api-usage`(운영자 토큰, 읽기 전용), `POST /usage/report`(주인 키, 숫자만), 새 서버 전체 카운터 `global:kakao`·`google-places`·`tour`·`ex`·`tago`, 한도 표 `src/api-limits.js`, 마이그레이션 `0005_voyage_usage`·`0006_api_usage`. 콘솔 「API 사용량」 탭.
+- 시험: `server/trip-relay` `npm test` 448건 통과·실패 0, `tools/admin-console` 59건 통과·실패 0. 실제 공급자 호출·콘솔 화면 눈 확인은 안 함.
+- 남은 것: 앱 쪽(의미 검색 스위치·색인기·`PRIVACY.md`·`AGENTS.md` 4절 한 줄, 통합 검색 「여행 팩·도시」 칸, 하루 1회 숫자 보고) — **코드**. 서버 배포·마이그레이션 적용·`VOYAGE_API_KEY` 시크릿·색인 실행 — **대표 몫**.
+
 ### 전체 코드 리뷰 결함 수정 1차 (2026-11-24, RVW1124A02, 맥·시뮬레이터 iPhone 17)
 - 근거: `docs/CODE_REVIEW_20261124.md`(RVW1124A01). 고친 것: L1 같은 취소 두 번(문자+알림), L2 규칙으로 읽힌 「승인취소」가 지출로, L3 이체 상대 이름이 가맹점 이름으로 전송(한글 3자+흔한 성, 두 글자 성 4자, 「님」), L4 홈 「지출」 합계가 여행 이체를 두 번 셈·한 번만 훑기, L5 「수입맥주」가 수입, L6 빈 기간 엑셀 순환 참조, L12 동행 이름 겹치면 죽음, M2 전체 화면 사진 캐시 150MB 한도, M3 재생 다시 시작 때 옛 구동기 멈춤, M4 늦게 끝난 사진 조회가 다른 날로 덮어씀, A2 공유 보관함 비우기 재진입.
 - 시험: `TaptionPlanTests` 3,383건 실행·26건 건너뜀·실패 0. 새 시험 `LedgerReviewFixTests` 6건, `AssistantPhase3Tests.testExpenseRuleReadsCancelTextAsCancel`. l10n 실패 0.

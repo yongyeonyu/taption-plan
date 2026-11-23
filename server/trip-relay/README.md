@@ -377,3 +377,47 @@ npx wrangler deploy --config wrangler.local.toml
 - 비밀값(둘 다 없으면 관리 길은 503): `npx wrangler secret put SHARED_RULES_PUBLIC_KEY`(Ed25519 공개 키 base64), `npx wrangler secret put SHARED_RULES_ADMIN_TOKEN`(32자 이상). 서명 개인 키는 서버에 두지 않는다.
 - 저장: Durable Object 인스턴스 `shared:rules`(묶음 하나·후보 지문별 한 줄, 누가 올렸는지는 적지 않음)와 사용자 인스턴스의 `sharedSent`(올린 지문) 및 하루 수.
 
+## 의미 검색 — Voyage AI 임베딩·리랭크 (VYG1124A01)
+
+앱이 「의미 검색」 스위치를 켠 사용자에 한해 부르는 길입니다. 상류는 MongoDB Atlas의 Voyage 엔드포인트(`ai.mongodb.com/v1/embeddings`·`/v1/rerank`) 두 개뿐이고, 글과 벡터는 서버 어디에도 남기지 않습니다(D1에는 날짜·모델·종류별 토큰 수만).
+
+| 요청 | 범위 | 응답 |
+| --- | --- | --- |
+| `POST /search/embed` `{texts:[1~128개], inputType?: "query"\|"document"}` | 주인 | `200 {format:"bokki-embed", version:1, model, dim, vectors:[[…]\|null], skipped, tokens, limits:{rpm,tpm,batch}}`. 저하: `200 {vectors:null, reason, retryAfter?, cap?}`. `422` 빈 배열·129개·글 2,000자·합계 20,000자 초과, `503 unavailable` 키나 D1 없음 |
+| `POST /search/rerank` `{query, documents:[1~50개], topK?: 1~50(기본 10)}` | 주인 | `200 {format:"bokki-rerank", version:1, model, scores:[{index, score}], skipped, tokens, limits}`(점수 높은 순, `index`는 받은 `documents`의 자리). 저하: `200 {scores:null, reason}` |
+
+- **거르기**: 좌표 쌍·다섯 자리 이상 숫자·끊어 쓴 카드·계좌(9자리 이상)·이메일·전화 꼴이 든 글은 상류로 보내지 않고 그 자리를 `null`로 둡니다(`skipped`에 셈). 질문이 걸리면 리랭크는 `reason:"filtered"`로 저하합니다.
+- **저하**: 429·5xx·8초 타임아웃은 한 번만 다시 부르고(`Retry-After`를 따르되 10초를 넘으면 기다리지 않음), 그래도 안 되면 `reason: rate_limited | upstream`으로 답합니다. 502를 주지 않습니다. `reason: token_cap`(임베딩만 멈춤, `cap: daily|total`), `accounting_unavailable`(표가 없음 — 마이그레이션 전).
+- **env**: 비밀 `VOYAGE_API_KEY`. 선택 `VOYAGE_EMBED_MODEL`(기본 `voyage-4-lite`)·`VOYAGE_RERANK_MODEL`(기본 `rerank-3-lite`)·`VOYAGE_RPM`(3)·`VOYAGE_TPM`(10000)·`VOYAGE_DAILY_TOKEN_CAP`(1,000,000)·`VOYAGE_TOTAL_TOKEN_CAP`(150,000,000)·`VOYAGE_INPUT_TYPE=off`(상류가 `input_type`을 거절할 때). 기본 숫자는 `src/api-limits.js` 한 곳에 있습니다.
+- `/openapi.json`에는 넣지 않습니다(AI가 부르는 경로만 담는 문서이고, 이 길은 앱 주인 키 전용).
+
+## 공용 검색 프록시 — Algolia (ALG1124A01)
+
+| 요청 | 범위 | 응답 |
+| --- | --- | --- |
+| `GET /search/public?q=<1~60자>&city=<슬러그>&kind=place\|city&limit=<1~20, 기본 10>` | 검색 | `200 {format:"bokki-search", version:1, hits:[…], total, source:"algolia", degraded:false}`. 키 없음·상류 실패는 `200 {hits:[], total:0, source:"local", degraded:true, notice:"algolia_not_configured"\|"algolia_failed"}`. `422` 입력 틀림, `429 algolia_search_daily_limit` |
+| `POST /search/admin/public {city, version}` | 운영자 토큰 | R2 `packs/trip/<도시>/<판>/index.json` → 색인 `trip_public_v1`(도시 문서 1건) + 설정 적용 + 같은 도시의 옛 판 삭제 |
+
+- 서버가 `ALGOLIA_SEARCH_KEY`로 `trip_packs_v1`·`trip_public_v1`을 한 번에 찾고(팩 항목이 도시 문서보다 앞), 상류를 부르기 전에 `global:algolia-search`(env `ALGOLIA_SEARCH_DAILY`, 기본 5,000)에서 1을 뺍니다. 기존 `/search/packs/key`(발급 3,000/일)는 그대로입니다.
+- 응답 칸은 허용 목록뿐입니다(`index`·`objectID`·`kind`·`city`·`version`·`name`·`nameKo`·`category`·`area`·`tags`·`hours`·`priceHint`·`photo`·`lat`·`lng`·`source`·`checkedAt`, 도시 문서는 `country`·`categories`·`count`·`generatedAt`). 주소·전화·메모·출처 주소는 없습니다.
+- 새 시크릿은 없습니다(관리 키는 `ALGOLIA_WRITE_KEY` 하나). 색인 순서: 팩 업로드 → `/search/admin/settings` → `/search/admin/index` → `/search/admin/public`(`node tools/admin-console/search-index.mjs <도시>:<판> public:<도시>:<판>`).
+
+## 외부 API 사용량 (API1124A01)
+
+| 요청 | 범위 | 응답 |
+| --- | --- | --- |
+| `GET /admin/api-usage` | 운영자 토큰 | `200 {format:"bokki-api-usage", version:1, day, fetchedAt, rows:[{id, label, provider, unit, source, used, limit, remaining, percent, status, configured, parts?, note, where}], counters:[{name, day, count, limit}], device}`. 읽기만 합니다. 토큰이 32자 미만이면 `503`, 틀리면 `401`. D1이 없어도 `200` |
+| `POST /usage/report` `{format:"bokki-usage-report", version:1, day, items:[{api, count}]}` | 주인 | `204`. `api`는 `algolia_search`·`google_map_load`만, `items` 1~10개, `count` 0~10억 정수, `day`는 서버 기준 어제~내일(UTC, 기기 현지의 오늘·어제). 같은 날은 마지막 값으로 덮습니다. 35일 지난 내 줄은 지웁니다 |
+
+- 한도 표는 `src/api-limits.js` 하나입니다(운영 콘솔도 이 파일을 읽습니다). 모르는 한도는 `null`입니다.
+- 새 서버 전체 카운터(상류를 실제로 부를 때 1씩, 캐시 적중·검증 실패·키 없음은 세지 않음): `global:kakao`(`KAKAO_DAILY`, 기본 10,000)·`global:google-places`(`GOOGLE_PLACES_DAILY`, 기본 30 — 장소 하나에 2)·`global:tour`(`TOUR_DAILY`, 기본 1,000)·`global:ex`(`EX_DAILY`, 기본 없음 = 세기만)·`global:tago`(`TAGO_DAILY`, 기본 없음). 한도를 넘어 상류를 못 불렀으면 `429 <이름>_daily_limit`.
+- `percent`는 0~1 비율입니다(`>= 0.8` warn, `>= 1` full). `status`: `ok`·`warn`·`full`·`unknown`·`unconnected`·`absent`.
+
+### 배포 (대표님이 하는 일 — 아직 안 했습니다)
+
+```sh
+npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml   # 0005_voyage_usage, 0006_api_usage
+npx wrangler secret put VOYAGE_API_KEY --config wrangler.local.toml                          # 의미 검색을 켤 때
+npm test
+npx wrangler deploy --config wrangler.local.toml
+```
