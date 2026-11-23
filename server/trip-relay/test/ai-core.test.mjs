@@ -239,3 +239,50 @@ test("운영자 길: 토큰 없으면 401, 설정 읽기·바꾸기, 플랜 바�
   const usage = await (await call(env, "GET", "/ai/admin/usage", { token: ADMIN })).json();
   assert.deepEqual(usage.users, { pro: 1 });
 });
+
+test("운영 점검 /ai/admin/ping: 운영자 토큰만, 공급자·TourAPI 성공 여부와 키 출처 이름만 돌려준다(AIG1123A01)", async () => {
+  const seen = [];
+  const fetcher = async (target) => {
+    const url = new URL(String(target.url ?? target));
+    seen.push(url);
+    if (url.hostname.startsWith("bedrock-runtime.")) {
+      return Response.json({ output: { message: { role: "assistant", content: [{ toolUse: { toolUseId: "t1", name: "pong", input: { ok: true } } }] } }, stopReason: "tool_use", usage: { inputTokens: 5, outputTokens: 3 } });
+    }
+    if (url.hostname === "apis.data.go.kr") return Response.json({ response: { header: { resultCode: "0000" }, body: { items: { item: [{ title: "가짜 궁" }] } } } });
+    return new Response("no", { status: 404 });
+  };
+  const { env } = makeEnv({
+    RELAY_DB: new FakeD1(), CLASSIFIER_ADMIN_TOKEN: ADMIN, FETCH: fetcher,
+    AWS_ACCESS_KEY_ID: "AKIAFAKEFAKEFAKE0000", AWS_SECRET_ACCESS_KEY: "fake-secret-value-fake-secret-value-0000", TAGO_SERVICE_KEY: "fake-tago-key",
+  });
+  assert.equal((await call(env, "GET", "/ai/admin/ping")).status, 401);
+  assert.equal((await call(env, "POST", "/ai/admin/ping", { token: ADMIN })).status, 405);
+  const response = await call(env, "GET", "/ai/admin/ping", { token: ADMIN });
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  for (const secret of ["AKIAFAKEFAKEFAKE0000", "fake-secret-value", "fake-tago-key", "가짜 궁"]) assert.equal(text.includes(secret), false, "키·상류 내용은 돌려주지 않는다: " + secret);
+  const body = JSON.parse(text);
+  assert.deepEqual(body.configured, { bedrock: true, azure: false });
+  assert.equal(body.models.length, 1);
+  assert.deepEqual([body.models[0].provider, body.models[0].ok, body.models[0].toolCalled, body.models[0].region, body.models[0].model], ["bedrock", true, true, "us-east-1", "us.amazon.nova-lite-v1:0"]);
+  assert.deepEqual([body.tour.ok, body.tour.keySource, body.tour.results], [true, "TAGO_SERVICE_KEY", 1], "TourAPI 키가 없으면 TAGO_SERVICE_KEY로");
+  assert.equal(seen.find((u) => u.hostname === "apis.data.go.kr").searchParams.get("serviceKey"), "fake-tago-key");
+});
+
+test("운영 점검: 상류 실패는 상태 코드만, 공공데이터포털이 활용 신청 안 된 키에 주는 비 JSON 답은 upstream_not_json", async () => {
+  const fetcher = async (target) => {
+    const url = new URL(String(target.url ?? target));
+    if (url.hostname.startsWith("bedrock-runtime.")) return Response.json({ message: "You don't have access to the model" }, { status: 403 });
+    return new Response("SERVICE_KEY_IS_NOT_REGISTERED_ERROR", { status: 401 });
+  };
+  const { env } = makeEnv({
+    RELAY_DB: new FakeD1(), CLASSIFIER_ADMIN_TOKEN: ADMIN, FETCH: fetcher,
+    AWS_ACCESS_KEY_ID: "AKIAFAKEFAKEFAKE0000", AWS_SECRET_ACCESS_KEY: "fake-secret-value-fake-secret-value-0000", TOUR_API_KEY: "own-tour-key", TAGO_SERVICE_KEY: "fake-tago-key",
+  });
+  const body = await (await call(env, "GET", "/ai/admin/ping", { token: ADMIN })).json();
+  assert.equal(body.models[0].ok, false);
+  assert.equal(typeof body.models[0].status, "number");
+  assert.equal(typeof body.models[0].error, "string");
+  assert.equal(JSON.stringify(body).includes("access to the model"), false, "상류 본문은 버린다");
+  assert.deepEqual([body.tour.ok, body.tour.keySource, body.tour.status, body.tour.error], [false, "TOUR_API_KEY", 401, "upstream_not_json"]);
+});

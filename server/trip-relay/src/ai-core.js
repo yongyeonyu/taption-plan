@@ -8,6 +8,7 @@
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, readBody } from "./http.js";
 import { learningAdmin } from "./ai-learning.js";
+import { pingRoute } from "./ai-ping.js";
 
 // MARK: 16자리 ID
 
@@ -346,7 +347,7 @@ export async function agentsRoute(request, ctx) {
   return json({ error: "method_not_allowed" }, 405);
 }
 
-/** 운영자 토큰 길: /ai/admin/config (GET·PUT), /ai/admin/plan (POST {userId, plan}), /ai/admin/usage (GET). */
+/** 운영자 토큰 길: /ai/admin/config (GET·PUT), /ai/admin/plan (POST {userId, plan}), /ai/admin/usage (GET), /ai/admin/ping (GET, AIG1123A01). */
 export async function adminRoute(request, env, url, now) {
   const token = env.CLASSIFIER_ADMIN_TOKEN;
   const db = env.RELAY_DB;
@@ -384,6 +385,10 @@ export async function adminRoute(request, env, url, now) {
       tasks: tasks.results.map((r) => ({ status: r.status, source: r.source || null, count: r.n })),
       agents: agents?.n ?? 0,
     }, 200);
+  }
+  if (path === "/ai/admin/ping") {
+    if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+    return json(await pingRoute(env, { now }), 200, { "cache-control": "no-store" });
   }
   const learning = await learningAdmin(request, env, url, now);
   return learning ?? json({ error: "not_found" }, 404);

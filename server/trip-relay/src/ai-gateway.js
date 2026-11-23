@@ -8,6 +8,7 @@
 // 반영은 하지 않는다. 앱이 결과를 보고(또는 auto면 바로) 스스로 반영한다.
 import { BUILT_IN_AGENT, chargeQuota, claimTask, createTask, ensureUser, finishTask, isId, quotaExceeded, quotaView, readConfig, reopenTask, validTimeZone } from "./ai-core.js";
 import { callModel, providers } from "./ai-models.js";
+import { tourKey } from "./ai-ping.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
 import { searchConfig, validCity, INDEX_NAME } from "./algolia.js";
 import { readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS, COMMAND_ITEM_SCHEMA, TRIP_DRAFT_SCHEMA } from "./assist.js";
@@ -220,7 +221,8 @@ async function fromAlgolia(env, query, fetcher, { city, category } = {}) {
 }
 
 async function fromTour(env, query, fetcher) {
-  const key = env.TOUR_API_KEY;
+  // TourAPI 키가 따로 없으면 같은 공공데이터포털 키(TAGO_SERVICE_KEY)를 쓴다(AIG1123A01).
+  const key = tourKey(env)?.key;
   if (!key) return null;
   const target = new URL("https://apis.data.go.kr/B551011/KorService2/searchKeyword2");
   for (const [name, value] of [["serviceKey", key], ["MobileOS", "IOS"], ["MobileApp", "BOKKIPlan"], ["_type", "json"], ["numOfRows", String(COMMAND_LIMITS.placeResults)], ["pageNo", "1"], ["keyword", query]]) target.searchParams.set(name, value);
