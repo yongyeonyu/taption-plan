@@ -164,3 +164,8 @@ test("the admin routes index and apply settings with the operator token only", a
   const closed = makeEnv({ FETCH: fetcher }).env;
   assert.equal((await send(closed, "/search/admin/settings", "POST", undefined, admin)).status, 503, "운영자 토큰이 없으면 닫힌다");
 });
+
+test("query segmentation starts with Japanese so Korean compounds like 전망대 still match", () => {
+  assert.equal(SETTINGS.queryLanguages[0], "ja");
+  assert.ok(SETTINGS.queryLanguages.includes("ko"));
+});

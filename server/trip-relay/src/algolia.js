@@ -73,7 +73,8 @@ export const SETTINGS = {
   searchableAttributes: ["unordered(nameKo)", "unordered(name)", "tags", "area", "category"],
   attributesForFaceting: ["filterOnly(city)", "filterOnly(version)", "category", "tags"],
   attributesToRetrieve: ["objectID", "name", "nameKo", "category", "area", "tags", "hours", "priceHint", "lat", "lng", "source", "checkedAt", "photo", "city", "version"],
-  queryLanguages: ["ko", "ja", "en"],
+  // 첫 언어가 검색어 분절을 정한다. ko가 앞이면 「전망대」·「전망」이 색인 토큰과 어긋나 0건이었다(2026-11-23 실측). ja를 앞에 둔다.
+  queryLanguages: ["ja", "ko", "en"],
   indexLanguages: ["ko", "ja", "en"],
   typoTolerance: true,
   ignorePlurals: true,
