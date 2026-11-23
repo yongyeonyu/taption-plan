@@ -6480,6 +6480,8 @@
 "애플 캘린더에도|also Apple Calendar": "cả Lịch Apple",
 "연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Chưa có lịch nào được kết nối nên chỉ thêm vào ứng dụng. Hãy kết nối Google Lịch hoặc cho phép truy cập Lịch.",
 "캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Chưa có quyền truy cập Lịch nên chỉ thêm vào ứng dụng. Hãy cho phép trong Cài đặt › Quyền riêng tư › Lịch.",
-"캘린더에도|also your calendar": "cả lịch của bạn"
+"캘린더에도|also your calendar": "cả lịch của bạn",
+"일정 이름|Plan name": "Tên kế hoạch",
+"좌우로 밀면 고치거나 지울 수 있어요|Swipe sideways to edit or delete": "Vuốt sang bên để sửa hoặc xóa"
 }
 }

@@ -6480,6 +6480,8 @@
 "애플 캘린더에도|also Apple Calendar": "Apple कैलेंडर में भी",
 "연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "कोई कैलेंडर जुड़ा नहीं है, इसलिए सिर्फ़ ऐप में जोड़ा। Google कैलेंडर जोड़ें या कैलेंडर की अनुमति दें।",
 "캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "कैलेंडर की अनुमति नहीं है, इसलिए सिर्फ़ ऐप में जोड़ा। सेटिंग्स › गोपनीयता › कैलेंडर में अनुमति दें।",
-"캘린더에도|also your calendar": "आपके कैलेंडर में भी"
+"캘린더에도|also your calendar": "आपके कैलेंडर में भी",
+"일정 이름|Plan name": "योजना का नाम",
+"좌우로 밀면 고치거나 지울 수 있어요|Swipe sideways to edit or delete": "संपादित या हटाने के लिए बगल में स्वाइप करें"
 }
 }

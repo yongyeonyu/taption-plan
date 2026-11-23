@@ -6480,6 +6480,8 @@
 "애플 캘린더에도|also Apple Calendar": "同時加入 Apple 行事曆",
 "연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "沒有已連結的行事曆，因此只加入了 App 行程。請連結 Google 日曆或允許行事曆存取。",
 "캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "沒有行事曆存取權限，因此只加入了 App 行程。請在設定 › 隱私權 › 行事曆中允許。",
-"캘린더에도|also your calendar": "同時加入行事曆"
+"캘린더에도|also your calendar": "同時加入行事曆",
+"일정 이름|Plan name": "行程名稱",
+"좌우로 밀면 고치거나 지울 수 있어요|Swipe sideways to edit or delete": "左右滑動即可編輯或刪除"
 }
 }

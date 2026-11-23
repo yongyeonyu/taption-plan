@@ -87,6 +87,8 @@ struct TaptionPlanApp: App {
                 TaptionFontRoot { FirstRunTutorialView(model: AppModel(), mode: .replay, startStep: step ?? .welcome) {} }
             } else if ProcessInfo.processInfo.arguments.contains("-planRealityPreview") {
                 TaptionFontRoot { PlanRealityPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-planSwipePreview") {
+                TaptionFontRoot { MapHomePlanSwipePreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-arrivalStackPreview") {
                 TaptionFontRoot { ArrivalStackPreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview") {

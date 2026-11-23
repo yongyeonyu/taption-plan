@@ -269,16 +269,17 @@ extension MapHomeView {
         .background(Color.tpBackground.opacity(0.92), in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
         .taptionShadow(.floating)
-        .confirmationDialog(
-            planActionTarget?.title ?? "",
-            isPresented: Binding(get: { planActionTarget != nil }, set: { if !$0 { planActionTarget = nil } }),
-            titleVisibility: .visible,
-            presenting: planActionTarget
-        ) { plan in
-            Button(language.text("일정 지우기", "Delete plan"), role: .destructive) {
-                Task { await deletePlanFromPanel(plan) }
+        // 밖(패널의 다른 곳)을 누르면 열린 계획 카드를 닫는다.
+        .simultaneousGesture(TapGesture().onEnded { if openPlanSwipeID != nil { openPlanSwipeID = nil } })
+        .onChange(of: memoLedgerFilter) { _, _ in openPlanSwipeID = nil }
+        .sheet(item: $editingPlan) { plan in
+            MapHomePlanEditSheet(plan: plan, language: language) { title, span, isImportant in
+                model.updatePlan(
+                    plan.id, title: title, categoryID: plan.categoryID,
+                    middleCategoryName: plan.middleCategoryName, subCategoryName: plan.subCategoryName,
+                    span: span, parentID: plan.parentID, isImportant: isImportant, repeatRules: plan.repeatRules
+                )
             }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
         }
     }
 
@@ -330,13 +331,20 @@ extension MapHomeView {
         }
     }
 
+    /// 앱 계획 카드(PSW1123A01): 좌우로 밀면 편집·삭제 단추가 나온다. 캘린더 고정 일정은 지우기만.
     func planCard(_ plan: PlanRecord) -> some View {
-        Button { planActionTarget = plan } label: {
+        MapHomePlanSwipeRow(
+            id: plan.id,
+            openID: $openPlanSwipeID,
+            language: language,
+            canEdit: !plan.isFixed,
+            onEdit: { editingPlan = plan },
+            onDelete: { Task { await deletePlanFromPanel(plan) } }
+        ) {
             MapHomeTodoScheduleCard(systemImage: "checkmark.circle", title: plan.title,
                                     time: MapHomeTodoScheduleCard.time(plan.span, allDay: false, language: language))
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(language.text("누르면 지울 수 있어요", "Tap to delete"))
+        .accessibilityHint(language.text("좌우로 밀면 고치거나 지울 수 있어요", "Swipe sideways to edit or delete"))
     }
 
     /// 앱 계획 지우기. 여행 일정·여행 정류장에 묶인 계획은 그 묶음째 지운다(남겨 두면 다시 그려진다).

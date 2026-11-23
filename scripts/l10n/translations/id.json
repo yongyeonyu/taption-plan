@@ -6480,6 +6480,8 @@
 "애플 캘린더에도|also Apple Calendar": "juga Kalender Apple",
 "연결된 캘린더가 없어 앱 일정에만 넣었어요. 구글 캘린더를 연결하거나 캘린더 권한을 허용해 주세요.|No calendar is connected, so it was added to the app only. Connect Google Calendar or allow Calendar access.": "Tidak ada kalender yang terhubung, jadi hanya ditambahkan ke aplikasi. Hubungkan Google Kalender atau izinkan akses Kalender.",
 "캘린더 권한이 없어 앱 일정에만 넣었어요. 설정 › 개인정보 보호 › 캘린더에서 허용해 주세요.|No Calendar access, so it was added to the app only. Allow it in Settings › Privacy › Calendars.": "Tidak ada akses Kalender, jadi hanya ditambahkan ke aplikasi. Izinkan di Pengaturan › Privasi › Kalender.",
-"캘린더에도|also your calendar": "juga kalender Anda"
+"캘린더에도|also your calendar": "juga kalender Anda",
+"일정 이름|Plan name": "Nama rencana",
+"좌우로 밀면 고치거나 지울 수 있어요|Swipe sideways to edit or delete": "Geser ke samping untuk mengedit atau menghapus"
 }
 }

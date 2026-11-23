@@ -632,6 +632,7 @@
 		A1LGS1115A01000000000001 /* MapHomeLiveGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1LGS1115A01000000000001 /* MapHomeLiveGate.swift */; };
 		A1L1111A0300000000000001 /* LedgerMemoChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0300000000000001 /* LedgerMemoChip.swift */; };
 		A1L1111A0300000000000003 /* LedgerMemoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0300000000000003 /* LedgerMemoPanel.swift */; };
+		A1P5W1123A00000000000001 /* MapHomePlanSwipeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1P5W1123A00000000000001 /* MapHomePlanSwipeRow.swift */; };
 		A1HWY1111A01000000000010 /* LedgerHighwayShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1HWY1111A01000000000010 /* LedgerHighwayShield.swift */; };
 		A1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift */; };
 		A1L1111A0400000000000001 /* LedgerExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0400000000000001 /* LedgerExport.swift */; };
@@ -1545,6 +1546,7 @@
 		F1LGS1115A01000000000001 /* MapHomeLiveGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLiveGate.swift; sourceTree = "<group>"; };
 		F1L1111A0300000000000001 /* LedgerMemoChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMemoChip.swift; sourceTree = "<group>"; };
 		F1L1111A0300000000000003 /* LedgerMemoPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMemoPanel.swift; sourceTree = "<group>"; };
+		F1P5W1123A00000000000001 /* MapHomePlanSwipeRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlanSwipeRow.swift; sourceTree = "<group>"; };
 		F1HWY1111A01000000000010 /* LedgerHighwayShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerHighwayShield.swift; sourceTree = "<group>"; };
 		F1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeUnconfirmedBatchSheet.swift; sourceTree = "<group>"; };
 		F1L1111A0400000000000001 /* LedgerExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerExport.swift; sourceTree = "<group>"; };
@@ -2233,6 +2235,7 @@
 				F1LGS1115A01000000000001 /* MapHomeLiveGate.swift */,
 				F1L1111A0300000000000001 /* LedgerMemoChip.swift */,
 				F1L1111A0300000000000003 /* LedgerMemoPanel.swift */,
+				F1P5W1123A00000000000001 /* MapHomePlanSwipeRow.swift */,
 				F1HWY1111A01000000000010 /* LedgerHighwayShield.swift */,
 				F1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift */,
 				F1L1111A0400000000000001 /* LedgerExport.swift */,
@@ -3365,6 +3368,7 @@
 				A1LGS1115A01000000000001 /* MapHomeLiveGate.swift in Sources */,
 				A1L1111A0300000000000001 /* LedgerMemoChip.swift in Sources */,
 				A1L1111A0300000000000003 /* LedgerMemoPanel.swift in Sources */,
+				A1P5W1123A00000000000001 /* MapHomePlanSwipeRow.swift in Sources */,
 				A1HWY1111A01000000000010 /* LedgerHighwayShield.swift in Sources */,
 				A1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift in Sources */,
 				A1L1111A0400000000000001 /* LedgerExport.swift in Sources */,
