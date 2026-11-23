@@ -576,11 +576,11 @@ enum LedgerTollRepeatRunner {
         let unknown = unknownFareReviews(
             drives: routed, unknownFare: gate.unknownFare, entries: entries, handled: Set(handled),
             asked: Set(defaults.stringArray(forKey: LedgerTollKakao.askedKey) ?? []), direction: direction, language: language,
-            calendar: calendar
+            calendar: calendar, now: now
         )
         for item in unknown {
             // 날마다 같은 출퇴근 금액이면 바로 넣고, 아니면 「확인 필요」(TOL1123A05).
-            if item.automatic { await LedgerBook.shared.save(item.entry) } else { LedgerReviewStore.shared.add(item.entry, reason: .toll, now: now) }
+            if item.automatic { await LedgerBook.shared.save(item.entry) } else { LedgerReviewStore.shared.add(item.entry, reason: .toll, now: now, point: item.point) }
             handled.append(item.key)
             TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_unknown_fare", fields: [
                 "learned": item.entry.amount > 0 ? "1" : "0", "automatic": item.automatic ? "1" : "0",
@@ -590,23 +590,31 @@ enum LedgerTollRepeatRunner {
         logChecks(drives: routed, units: units.count, entries: entries, handled: Set(handled), outcomes: gate.outcomes, now: now)
     }
 
+    /// 영업소를 지났는데 카카오 답을 기다리는 최대 시간.
+    static let kakaoWait: TimeInterval = 60 * 60
+
     /// 요금을 모르는(요금표 0건) 이동 가운데 같은 길·카카오로도 넣지 못한 것. 카카오가 아직 물을 수 있는 이동(한도·네트워크로 미룸)은 기다린다.
     static func unknownFareReviews(
         drives: [LedgerTollRepeat.Drive], unknownFare: Set<String>, entries: [LedgerEntry], handled: Set<String>, asked: Set<String>,
         direction: (LedgerTollRepeat.Drive) -> LedgerTollGate.Direction?, language: MapHomeLanguage,
-        calendar: Calendar = .current
-    ) -> [(key: String, entry: LedgerEntry, automatic: Bool)] {
+        calendar: Calendar = .current, now: Date = .now
+    ) -> [(key: String, entry: LedgerEntry, automatic: Bool, point: GeoPoint?)] {
         LedgerTollRepeat.merged(drives).compactMap { drive in
             guard unknownFare.contains(drive.key), !handled.contains(drive.key), let trip = LedgerTollGate.trip(drive.passes) else { return nil }
             let way = direction(drive)
             // 같은 출퇴근 금액이 두 번 넘게 쌓였으면 카카오를 기다리지 않고 바로 넣는다(TOL1123A05).
             if let amount = LedgerTollGate.repeatedCommuteAmount(trip: trip, entries: entries, direction: way, language: language, calendar: calendar) {
-                return (drive.key, LedgerTollGate.repeatedCommuteEntry(trip: trip, amount: amount, direction: way, language: language), true)
+                return (drive.key, LedgerTollGate.repeatedCommuteEntry(trip: trip, amount: amount, direction: way, language: language), true,
+                        LedgerTollGate.paidPoint(trip))
             }
+            // 카카오가 아직 물을 수 있으면 기다리되, 끝없이 기다리지는 않는다. 카카오가 계속 실패하면(키·한도·네트워크)
+            // 아무것도 뜨지 않았다(11-23 퇴근 청라IC). 도착 뒤 `kakaoWait`이 지나면 묻지 못했어도 「확인 필요」에 올린다(TOL1123A07).
             let kakaoCanAsk = drive.cells.count >= LedgerTollKakao.minimumCells && drive.points.count >= 2
-            guard !kakaoCanAsk || asked.contains(drive.key) else { return nil }
+            let waitedEnough = now.timeIntervalSince(drive.end) >= kakaoWait
+            guard !kakaoCanAsk || asked.contains(drive.key) || waitedEnough else { return nil }
             let learned = LedgerTollGate.learnedAmount(trip: trip, entries: entries, language: language)
-            return (drive.key, LedgerTollGate.unknownFareEntry(trip: trip, learned: learned, direction: way, language: language), false)
+            return (drive.key, LedgerTollGate.unknownFareEntry(trip: trip, learned: learned, direction: way, language: language), false,
+                    LedgerTollGate.paidPoint(trip))
         }
     }
 

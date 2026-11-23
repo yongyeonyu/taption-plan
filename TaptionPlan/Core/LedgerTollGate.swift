@@ -49,6 +49,9 @@ enum LedgerTollGate {
         var accuracy: Double
         /// 노선 이름(`경인선`). 기록 제목에 고속도로 이름을 넣어 노선 표지를 단다(TGT1120A01).
         var route: String = ""
+        /// 영업소 자리(「확인 필요」 기록을 지도에서 그 톨게이트 위에 띄운다, TOL1123A07).
+        var latitude: Double = 0
+        var longitude: Double = 0
 
         var isPrecise: Bool { meters <= LedgerTollGate.preciseMeters && accuracy <= LedgerTollGate.preciseAccuracy }
     }
@@ -113,7 +116,8 @@ enum LedgerTollGate {
         var best: Pass?
         func consider(_ meters: Double, at: Date, accuracy: Double) {
             guard meters <= passMeters, best.map({ meters < $0.meters }) ?? true else { return }
-            best = Pass(code: unit.code, name: unit.name, at: at, meters: meters, accuracy: accuracy, route: unit.route)
+            best = Pass(code: unit.code, name: unit.name, at: at, meters: meters, accuracy: accuracy, route: unit.route,
+                        latitude: unit.lat, longitude: unit.lng)
         }
         for (index, fix) in fixes.enumerated() {
             let here = local(fix, around: unit)
@@ -224,6 +228,13 @@ enum LedgerTollGate {
         return Addition(entry: entry, applied: discount, certain: trip.isPrecise && fareKnown && sameRate)
     }
 
+    /// 바로 넣을지. 민자 고정 요금은 시간대 할인을 몰라 할인이 붙는 시각이면 확인을 받는다.
+    /// 같은 출퇴근 길(같은 제목·비슷한 시각)에서 사용자가 이미 같은 금액을 확인했으면, 영업소 좌표 오차만으로 다시 묻지 않는다(TOL1123A07).
+    static func isCertain(_ addition: Addition, fixedFare: Bool, confirmedAmount: Double?) -> Bool {
+        if fixedFare, addition.applied.reason != .none { return false }
+        return addition.certain || confirmedAmount == addition.entry.amount
+    }
+
     /// 메모에 적는 영업소 길(`가 영업소 → 나 영업소` 또는 본선 `가 영업소`).
     static func routeText(_ trip: Trip, language: MapHomeLanguage) -> String {
         switch trip.kind {
@@ -237,6 +248,21 @@ enum LedgerTollGate {
     /// 영업소는 지났는데 요금표가 0건이고 같은 길·카카오로도 못 넣은 이동. 늘 「확인 필요」로 올린다.
     static let unknownFareNotes = ["지난 톨게이트 · 요금을 몰라 확인 필요", "Toll plaza passed · fare unknown, please check",
                                    "지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가", "Toll plaza passed · same commute amount, added automatically"]
+
+    /// 통행료를 낸 영업소(폐쇄식은 출구, 본선은 그 영업소).
+    static func paidPass(_ trip: Trip) -> Pass {
+        switch trip.kind {
+        case let .closed(_, exit): exit
+        case let .single(pass): pass
+        }
+    }
+
+    /// 지도에 「확인 필요」를 띄울 자리.
+    static func paidPoint(_ trip: Trip) -> GeoPoint? {
+        let pass = paidPass(trip)
+        guard pass.latitude != 0 || pass.longitude != 0 else { return nil }
+        return GeoPoint(latitude: pass.latitude, longitude: pass.longitude, altitude: 0, horizontalAccuracy: 0, verticalAccuracy: -1)
+    }
 
     /// 영업소를 지난 때(통행료를 낸 때).
     static func paidAt(_ trip: Trip) -> Date {
@@ -384,7 +410,7 @@ enum TollUnitStore {
     }
 
     static func units(now: Date = .now, env: AssistantRegistration.Environment = .live) async -> [TollUnit] {
-        await serverUnits(now: now, env: env).map { merged($0, TollUnitBundled.units) } ?? TollUnitBundled.units
+        TollUnitCorrections.apply(await serverUnits(now: now, env: env).map { merged($0, TollUnitBundled.units) } ?? TollUnitBundled.units)
     }
 
     /// 서버 목록 위에 바닥 목록을 합친다. 코드가 같으면 서버 값(좌표·이름)을 쓴다.
@@ -496,7 +522,10 @@ enum LedgerTollGateRunner {
         var outcomes: [String: String] = [:]
         for candidate in LedgerTollGate.candidates(drives: drives, existing: existing, handled: handled, now: now) {
             let codes = candidate.trip.codes
-            guard let fare = await LedgerTollFareStore.fare(from: codes.from, to: codes.to, car: vehicle.fareClass, now: now) else {
+            // 민자 고정 요금이 있으면 서버에 묻지 않는다(도로공사 요금표에 없다, TOL1123A07).
+            let fixed = TollUnitCorrections.fixedFare(candidate.trip, fareClass: vehicle.fareClass)
+            let asked = fixed == nil ? await LedgerTollFareStore.fare(from: codes.from, to: codes.to, car: vehicle.fareClass, now: now) : nil
+            guard let fare = fixed ?? asked else {
                 outcomes[candidate.drive.key] = "fare_error"
                 continue
             }
@@ -504,14 +533,24 @@ enum LedgerTollGateRunner {
                 unknownFare.insert(candidate.drive.key)
                 outcomes[candidate.drive.key] = "fare_missing"
             }
+            let way = direction(candidate.drive)
             guard let addition = LedgerTollGate.addition(trip: candidate.trip, fare: fare, vehicle: vehicle, isOffDay: isOffDay,
-                                                         calendar: calendar, language: language, direction: direction(candidate.drive)) else { continue }
-            // 대표 결정: 확실하면 바로 넣고, 아니면 「확인 필요」에 올린다(지하철 요금과 같은 방식).
-            if addition.certain { await LedgerBook.shared.save(addition.entry) } else { LedgerReviewStore.shared.add(addition.entry, reason: .toll, now: now) }
-            outcomes[candidate.drive.key] = addition.certain ? "added" : "review"
+                                                         calendar: calendar, language: language, direction: way) else { continue }
+            let confirmedAmount = LedgerTollGate.repeatedCommuteAmount(trip: candidate.trip, entries: existing, direction: way,
+                                                                       language: language, calendar: calendar)
+            let confirmed = confirmedAmount == addition.entry.amount
+            let certain = LedgerTollGate.isCertain(addition, fixedFare: fixed != nil, confirmedAmount: confirmedAmount)
+            // 대표 결정: 확실하면 바로 넣고, 아니면 「확인 필요」에 올린다(지하철 요금과 같은 방식). 확인 건은 지도에서 그 톨게이트 위에 뜬다.
+            if certain {
+                await LedgerBook.shared.save(addition.entry)
+            } else {
+                LedgerReviewStore.shared.add(addition.entry, reason: .toll, now: now, point: LedgerTollGate.paidPoint(candidate.trip))
+            }
+            outcomes[candidate.drive.key] = certain ? (addition.certain ? "added" : "added_confirmed") : "review"
             done.append(candidate.drive.key)
             TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_added", fields: [
-                "amount": String(Int(addition.entry.amount)), "certain": addition.certain ? "1" : "0",
+                "amount": String(Int(addition.entry.amount)), "certain": certain ? "1" : "0",
+                "confirmed": confirmed ? "1" : "0", "fixed": fixed == nil ? "0" : "1",
             ])
         }
         return (done, unknownFare, outcomes)

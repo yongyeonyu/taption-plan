@@ -6531,6 +6531,8 @@
 "메모 작성|Quick memo": "メモ作成",
 "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text.": "今いる場所と時刻でメモを残しました。地図でメモをタップすると文を直せます。",
 "구글 지도|Google map": "Google マップ",
-"구글 지도|Google Map": "Google マップ"
+"구글 지도|Google Map": "Google マップ",
+"확인 필요 · {0}|Review · {0}": "要確認 · {0}",
+"{0} {1} 확인 필요|{0} {1} needs review": "{0} {1} 要確認"
 }
 }

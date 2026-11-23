@@ -626,7 +626,7 @@ extension MapHomeView {
                 )
             )
         }
-        markers += inputs.photos.map {
+        markers += ledgerReviewMarkers + inputs.photos.map {
             MapHomeVectorMarker(id: vectorPhotoMarkerID($0.id), coordinate: $0.coordinate)
         }
         markers += inputs.memos.compactMap { memo in
@@ -721,9 +721,9 @@ extension MapHomeView {
             photoBrowserSelection = MapHomePhotoBrowserSelection(startID: cluster.moments.first?.id)
             return true
         }
+        if handleLedgerReviewTap({ hit($0) }) { return true }
         if let candidate = transitBoardingCandidates.last(where: { hit(vectorBoardingCandidateMarkerID($0.id)) }) {
-            selectedTransitBoardingCandidate = candidate
-            return true
+            selectedTransitBoardingCandidate = candidate; return true
         }
         if let place = transitAnnotations.last(where: { hit(vectorTransitMarkerID($0.id)) }) {
             selectedUserLocation = .transit(place.id)

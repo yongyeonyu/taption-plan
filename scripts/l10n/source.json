@@ -41,7 +41,7 @@
    "ko": " (출근)",
    "en": " (to work)",
    "files": [
-    "LedgerTollGate.swift:322"
+    "LedgerTollGate.swift:348"
    ],
    "args": [],
    "targets": [
@@ -53,7 +53,7 @@
    "ko": " (퇴근)",
    "en": " (to home)",
    "files": [
-    "LedgerTollGate.swift:323"
+    "LedgerTollGate.swift:349"
    ],
    "args": [],
    "targets": [
@@ -2069,7 +2069,7 @@
    "ko": "Apple 지도",
    "en": "Apple map",
    "files": [
-    "MapHomeView+Map.swift:321"
+    "MapHomeView+Map.swift:317"
    ],
    "args": [],
    "targets": [
@@ -3829,12 +3829,27 @@
    "ko": "{0} {1} 탑승 확인",
    "en": "Confirm boarding at {0} {1}",
    "files": [
-    "MapHomeView+Map.swift:462",
-    "MapHomeView+Routes.swift:789"
+    "MapHomeView+Map.swift:458",
+    "MapHomeView+Routes.swift:791"
    ],
    "args": [
     "candidate.name",
     "candidate.kind.englishTitle"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "{0} {1} 확인 필요|{0} {1} needs review",
+   "ko": "{0} {1} 확인 필요",
+   "en": "{0} {1} needs review",
+   "files": [
+    "MapHomeLedgerReviewPins.swift:62"
+   ],
+   "args": [
+    "item.entry.title",
+    "money"
    ],
    "targets": [
     "TaptionPlan"
@@ -4057,7 +4072,7 @@
    "ko": "{0} → {1} 통행료",
    "en": "Toll: {0} → {1}",
    "files": [
-    "LedgerTollGate.swift:315"
+    "LedgerTollGate.swift:341"
    ],
    "args": [
     "from",
@@ -4203,8 +4218,8 @@
    "ko": "{0} 메모 스티커",
    "en": "{0} memo sticker",
    "files": [
-    "MapHomeView+Map.swift:478",
-    "MapHomeView+Routes.swift:812"
+    "MapHomeView+Map.swift:474",
+    "MapHomeView+Routes.swift:814"
    ],
    "args": [
     "sticker.title"
@@ -4304,8 +4319,8 @@
    "en": "{0} user location menu",
    "files": [
     "MapHomePlaybackStaticLayers.swift:193",
-    "MapHomeView+Map.swift:435",
-    "MapHomeView+Map.swift:447"
+    "MapHomeView+Map.swift:431",
+    "MapHomeView+Map.swift:443"
    ],
    "args": [
     "place.name"
@@ -4506,7 +4521,7 @@
    "ko": "{0} 영업소",
    "en": "{0} toll plaza",
    "files": [
-    "LedgerTollGate.swift:362"
+    "LedgerTollGate.swift:388"
    ],
    "args": [
     "name"
@@ -4548,8 +4563,8 @@
    "ko": "{0} 위치 추가",
    "en": "Add {0} location",
    "files": [
-    "MapHomeView+Map.swift:528",
-    "MapHomeView+Routes.swift:960"
+    "MapHomeView+Map.swift:524",
+    "MapHomeView+Routes.swift:962"
    ],
    "args": [
     "selectedSearchPin.title"
@@ -4661,8 +4676,8 @@
    "ko": "{0} 지도 메모, {1}",
    "en": "{0} map memo, {1}",
    "files": [
-    "MapHomeView+Map.swift:504",
-    "MapHomeView+Routes.swift:856"
+    "MapHomeView+Map.swift:500",
+    "MapHomeView+Routes.swift:858"
    ],
    "args": [
     "memo.text",
@@ -4705,7 +4720,7 @@
    "ko": "{0} 지하철 임시 위치",
    "en": "{0} temporary subway location",
    "files": [
-    "MapHomeView+Map.swift:423",
+    "MapHomeView+Map.swift:419",
     "MapHomeView+Routes.swift:720"
    ],
    "args": [
@@ -4765,9 +4780,9 @@
    "ko": "{0} 통행료",
    "en": "Toll: {0}",
    "files": [
-    "LedgerTollGate.swift:313",
-    "LedgerTollGate.swift:319",
-    "LedgerTollGate.swift:585"
+    "LedgerTollGate.swift:339",
+    "LedgerTollGate.swift:345",
+    "LedgerTollGate.swift:624"
    ],
    "args": [
     "road"
@@ -5136,7 +5151,7 @@
    "ko": "{0}고속도로 지선",
    "en": "{0} Expressway branch",
    "files": [
-    "LedgerTollGate.swift:353"
+    "LedgerTollGate.swift:379"
    ],
    "args": [
     "trunk"
@@ -5150,7 +5165,7 @@
    "ko": "{0}고속도로",
    "en": "{0} Expressway",
    "files": [
-    "LedgerTollGate.swift:358"
+    "LedgerTollGate.swift:384"
    ],
    "args": [
     "base"
@@ -35724,7 +35739,7 @@
    "ko": "같은 영업소의 지난 금액",
    "en": "Last amount for this toll plaza",
    "files": [
-    "LedgerTollGate.swift:298"
+    "LedgerTollGate.swift:324"
    ],
    "args": [],
    "targets": [
@@ -36478,7 +36493,7 @@
    "ko": "검색 결과가 없습니다.",
    "en": "No results.",
    "files": [
-    "MapHomeView+Map.swift:1093",
+    "MapHomeView+Map.swift:1089",
     "TravelMapTripEditorSheet.swift:157"
    ],
    "args": [],
@@ -36503,7 +36518,7 @@
    "ko": "검색 지우기",
    "en": "Clear search",
    "files": [
-    "MapHomeView+Map.swift:861"
+    "MapHomeView+Map.swift:857"
    ],
    "args": [],
    "targets": [
@@ -36551,7 +36566,7 @@
    "ko": "검색하지 못했습니다. 연결을 확인해 주세요.",
    "en": "Search failed. Check your connection.",
    "files": [
-    "MapHomeView+Map.swift:1092",
+    "MapHomeView+Map.swift:1088",
     "TravelMapTripEditorSheet.swift:156"
    ],
    "args": [],
@@ -37079,7 +37094,7 @@
    "en": "Seasons",
    "files": [
     "AssistantDataActions.swift:389",
-    "MapHomeView+Map.swift:950"
+    "MapHomeView+Map.swift:946"
    ],
    "args": [],
    "targets": [
@@ -37243,7 +37258,7 @@
    "ko": "계획과 기록은 삭제되지 않습니다.",
    "en": "Your plans and records will not be deleted.",
    "files": [
-    "MapHomeView+Presentation.swift:460"
+    "MapHomeView+Presentation.swift:461"
    ],
    "args": [],
    "targets": [
@@ -37545,7 +37560,7 @@
    "ko": "고속도로",
    "en": "Expressway",
    "files": [
-    "LedgerTollGate.swift:584"
+    "LedgerTollGate.swift:623"
    ],
    "args": [],
    "targets": [
@@ -38336,8 +38351,8 @@
    "en": "Google map",
    "files": [
     "AssistantDataActions.swift:394",
-    "MapHomeView+Map.swift:186",
-    "MapHomeView+Map.swift:955"
+    "MapHomeView+Map.swift:182",
+    "MapHomeView+Map.swift:951"
    ],
    "args": [],
    "targets": [
@@ -39174,7 +39189,7 @@
    "ko": "금액을 채워 주세요",
    "en": "Please fill in the amount",
    "files": [
-    "LedgerTollGate.swift:297"
+    "LedgerTollGate.swift:323"
    ],
    "args": [],
    "targets": [
@@ -39484,7 +39499,7 @@
    "ko": "기록 발자국 ",
    "en": "Recorded paw ",
    "files": [
-    "MapHomeView+Map.swift:553",
+    "MapHomeView+Map.swift:549",
     "MapHomeView+Routes.swift:680"
    ],
    "args": [],
@@ -42800,7 +42815,7 @@
    "ko": "대중교통 요금",
    "en": "Transit fare",
    "files": [
-    "LedgerTransitFare.swift:97"
+    "LedgerTransitFare.swift:108"
    ],
    "args": [],
    "targets": [
@@ -44478,7 +44493,7 @@
    "ko": "머문 곳",
    "en": "Place",
    "files": [
-    "LedgerTollRepeat.swift:646",
+    "LedgerTollRepeat.swift:654",
     "AssistantActivity.swift:207",
     "AssistantActivity.swift:300"
    ],
@@ -46940,7 +46955,7 @@
    "en": "Porcelain",
    "files": [
     "AssistantDataActions.swift:392",
-    "MapHomeView+Map.swift:953"
+    "MapHomeView+Map.swift:949"
    ],
    "args": [],
    "targets": [
@@ -47002,7 +47017,7 @@
    "ko": "버스 요금",
    "en": "Bus fare",
    "files": [
-    "LedgerTransitFare.swift:95"
+    "LedgerTransitFare.swift:106"
    ],
    "args": [],
    "targets": [
@@ -48837,7 +48852,7 @@
    "ko": "사진 {0}장",
    "en": "{0} photos",
    "files": [
-    "MapHomeView+Map.swift:491"
+    "MapHomeView+Map.swift:487"
    ],
    "args": [
     "cluster.count"
@@ -50052,7 +50067,7 @@
    "ko": "설명 보기",
    "en": "Show info",
    "files": [
-    "MapHomeView+Routes.swift:925"
+    "MapHomeView+Routes.swift:927"
    ],
    "args": [],
    "targets": [
@@ -50204,7 +50219,7 @@
    "files": [
     "MapHomeView+Menu2.swift:220",
     "MapHomeView+Menu2.swift:237",
-    "MapHomeView+Presentation.swift:454"
+    "MapHomeView+Presentation.swift:455"
    ],
    "args": [],
    "targets": [
@@ -50278,7 +50293,7 @@
    "ko": "설정을 기본값으로 초기화할까요?",
    "en": "Reset settings to defaults?",
    "files": [
-    "MapHomeView+Presentation.swift:450"
+    "MapHomeView+Presentation.swift:451"
    ],
    "args": [],
    "targets": [
@@ -50918,7 +50933,7 @@
    "en": "Ink Wash",
    "files": [
     "AssistantDataActions.swift:391",
-    "MapHomeView+Map.swift:952"
+    "MapHomeView+Map.swift:948"
    ],
    "args": [],
    "targets": [
@@ -52078,7 +52093,7 @@
    "en": "Outdoor (high contrast)",
    "files": [
     "AssistantDataActions.swift:388",
-    "MapHomeView+Map.swift:949"
+    "MapHomeView+Map.swift:945"
    ],
    "args": [],
    "targets": [
@@ -53087,7 +53102,7 @@
    "en": "Apple Maps",
    "files": [
     "AssistantDataActions.swift:385",
-    "MapHomeView+Map.swift:945"
+    "MapHomeView+Map.swift:941"
    ],
    "args": [],
    "targets": [
@@ -53627,7 +53642,7 @@
    "en": "Night",
    "files": [
     "AssistantDataActions.swift:387",
-    "MapHomeView+Map.swift:948"
+    "MapHomeView+Map.swift:944"
    ],
    "args": [],
    "targets": [
@@ -56392,7 +56407,7 @@
    "ko": "예상 경로 선택",
    "en": "Select predicted route",
    "files": [
-    "MapHomeView+Map.swift:551",
+    "MapHomeView+Map.swift:547",
     "MapHomeView+Routes.swift:687"
    ],
    "args": [],
@@ -57245,7 +57260,7 @@
    "ko": "요금표로 자동 계산 · {0} · {1}km",
    "en": "Calculated from the fare table · {0} · {1} km",
    "files": [
-    "LedgerTransitFare.swift:124"
+    "LedgerTransitFare.swift:135"
    ],
    "args": [
     "who",
@@ -57757,7 +57772,7 @@
    "en": "Satellite",
    "files": [
     "AssistantDataActions.swift:386",
-    "MapHomeView+Map.swift:946"
+    "MapHomeView+Map.swift:942"
    ],
    "args": [],
    "targets": [
@@ -58376,7 +58391,7 @@
    "ko": "위치를 '항상 허용'으로 바꿔 주세요",
    "en": "Set location to Always",
    "files": [
-    "MapHomeView+Presentation.swift:382"
+    "MapHomeView+Presentation.swift:383"
    ],
    "args": [],
    "targets": [
@@ -61290,7 +61305,7 @@
    "ko": "임시 위치",
    "en": "Temporary",
    "files": [
-    "MapHomeView+Map.swift:421",
+    "MapHomeView+Map.swift:417",
     "MapHomeView+Routes.swift:706"
    ],
    "args": [],
@@ -61907,7 +61922,7 @@
    "files": [
     "MapHomePlaceBookTools.swift:597",
     "MapHomePlaceBookTools.swift:783",
-    "MapHomeView+Map.swift:161"
+    "MapHomeView+Map.swift:158"
    ],
    "args": [],
    "targets": [
@@ -62104,7 +62119,7 @@
    "ko": "장소·일정·메모·가계부 검색",
    "en": "Search places and your records",
    "files": [
-    "MapHomeView+Map.swift:821"
+    "MapHomeView+Map.swift:817"
    ],
    "args": [],
    "targets": [
@@ -62985,7 +63000,7 @@
    "ko": "정상요금 {0}",
    "en": "Normal fare {0}",
    "files": [
-    "LedgerTollGate.swift:222"
+    "LedgerTollGate.swift:226"
    ],
    "args": [
     "money"
@@ -64111,7 +64126,7 @@
    "ko": "지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가",
    "en": "Toll plaza passed · same commute amount, added automatically",
    "files": [
-    "LedgerTollGate.swift:275"
+    "LedgerTollGate.swift:301"
    ],
    "args": [],
    "targets": [
@@ -64123,7 +64138,7 @@
    "ko": "지난 톨게이트 · 요금을 몰라 확인 필요",
    "en": "Toll plaza passed · fare unknown, please check",
    "files": [
-    "LedgerTollGate.swift:296"
+    "LedgerTollGate.swift:322"
    ],
    "args": [],
    "targets": [
@@ -64135,7 +64150,7 @@
    "ko": "지난 톨게이트로 자동 추가",
    "en": "Added from the toll plazas passed",
    "files": [
-    "LedgerTollGate.swift:221"
+    "LedgerTollGate.swift:225"
    ],
    "args": [],
    "targets": [
@@ -64343,7 +64358,7 @@
    "ko": "지도 축소",
    "en": "Zoom map out",
    "files": [
-    "MapHomeView+Map.swift:1161"
+    "MapHomeView+Map.swift:1157"
    ],
    "args": [],
    "targets": [
@@ -64443,7 +64458,7 @@
    "ko": "지도 확대",
    "en": "Zoom map in",
    "files": [
-    "MapHomeView+Map.swift:1160"
+    "MapHomeView+Map.swift:1156"
    ],
    "args": [],
    "targets": [
@@ -64578,7 +64593,7 @@
    "ko": "지도에 메모 추가",
    "en": "Add map memo",
    "files": [
-    "MapHomeView+Presentation.swift:510"
+    "MapHomeView+Presentation.swift:511"
    ],
    "args": [],
    "targets": [
@@ -64956,7 +64971,7 @@
    "ko": "지하철 요금",
    "en": "Subway fare",
    "files": [
-    "LedgerTransitFare.swift:96"
+    "LedgerTransitFare.swift:107"
    ],
    "args": [],
    "targets": [
@@ -66735,7 +66750,7 @@
    "ko": "카카오 길찾기로 자동 추가",
    "en": "Added from Kakao directions",
    "files": [
-    "LedgerTollGate.swift:589"
+    "LedgerTollGate.swift:628"
    ],
    "args": [],
    "targets": [
@@ -66747,7 +66762,7 @@
    "ko": "카카오 예상 통행료",
    "en": "Kakao estimated toll",
    "files": [
-    "LedgerTollGate.swift:590"
+    "LedgerTollGate.swift:629"
    ],
    "args": [],
    "targets": [
@@ -66760,7 +66775,7 @@
    "en": "Kakao Map",
    "files": [
     "AssistantDataActions.swift:393",
-    "MapHomeView+Map.swift:954"
+    "MapHomeView+Map.swift:950"
    ],
    "args": [],
    "targets": [
@@ -66772,7 +66787,7 @@
    "ko": "카카오 지도",
    "en": "Kakao map",
    "files": [
-    "MapHomeView+Map.swift:186"
+    "MapHomeView+Map.swift:182"
    ],
    "args": [],
    "targets": [
@@ -67774,7 +67789,7 @@
    "en": "Fantasy",
    "files": [
     "AssistantDataActions.swift:390",
-    "MapHomeView+Map.swift:951"
+    "MapHomeView+Map.swift:947"
    ],
    "args": [],
    "targets": [
@@ -70022,6 +70037,20 @@
    ],
    "args": [
     "store.items.count"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "확인 필요 · {0}|Review · {0}",
+   "ko": "확인 필요 · {0}",
+   "en": "Review · {0}",
+   "files": [
+    "MapHomeLedgerReviewPins.swift:53"
+   ],
+   "args": [
+    "money"
    ],
    "targets": [
     "TaptionPlan"

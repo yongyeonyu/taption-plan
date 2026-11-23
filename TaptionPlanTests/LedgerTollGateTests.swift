@@ -26,7 +26,7 @@ final class LedgerTollGateTests: XCTestCase {
     }
 
     private func pass(_ unit: TollUnit, _ hour: Double, meters: Double = 20, accuracy: Double = 10) -> LedgerTollGate.Pass {
-        .init(code: unit.code, name: unit.name, at: at(hour), meters: meters, accuracy: accuracy)
+        .init(code: unit.code, name: unit.name, at: at(hour), meters: meters, accuracy: accuracy, latitude: unit.lat, longitude: unit.lng)
     }
 
     // MARK: 판정
@@ -375,8 +375,15 @@ final class LedgerTollGateTests: XCTestCase {
     func testUnknownFareWaitsForKakaoAndSkipsHandledOrKnownFare() {
         let long = unknownDrive(cells: 20, points: 30)
         XCTAssertTrue(LedgerTollRepeatRunner.unknownFareReviews(
-            drives: [long], unknownFare: [long.key], entries: [], handled: [], asked: [], direction: { _ in nil }, language: .korean).isEmpty,
+            drives: [long], unknownFare: [long.key], entries: [], handled: [], asked: [], direction: { _ in nil }, language: .korean,
+            now: long.end.addingTimeInterval(600)).isEmpty,
             "카카오가 아직 물을 수 있으면 기다린다")
+        // TOL1123A07: 카카오가 계속 실패해도 끝없이 기다리지 않는다(11-23 퇴근은 아무것도 뜨지 않았다).
+        let late = LedgerTollRepeatRunner.unknownFareReviews(
+            drives: [long], unknownFare: [long.key], entries: [], handled: [], asked: [], direction: { _ in nil }, language: .korean,
+            now: long.end.addingTimeInterval(LedgerTollRepeatRunner.kakaoWait + 1))
+        XCTAssertEqual(late.count, 1, "도착 뒤 한 시간이 지나면 묻지 못했어도 「확인 필요」에 올린다")
+        XCTAssertEqual(late.first?.point?.latitude, long.passes.first?.latitude, "지도에서 그 톨게이트 위에 띄울 자리")
         XCTAssertEqual(LedgerTollRepeatRunner.unknownFareReviews(
             drives: [long], unknownFare: [long.key], entries: [], handled: [], asked: [long.key], direction: { _ in nil }, language: .korean).count, 1,
             "카카오가 물었는데도 못 넣었으면 올린다")
@@ -412,6 +419,51 @@ final class LedgerTollGateTests: XCTestCase {
         XCTAssertEqual(LedgerTollRepeatRunner.checkFields(drive: drive, units: 5, entries: [paid], handled: [], outcome: nil)["gate"], "existing_toll")
         for value in missing.values { XCTAssertFalse(value.contains("."), "좌표 같은 소수는 담지 않는다") }
     }
+
+    // MARK: TOL1123A07 영업소 좌표 바로잡기·민자 고정 요금·확인한 출퇴근
+
+    func testCorrectionsMoveWrongPlazasAndDropUnverifiedOnes() {
+        let units = [
+            TollUnit(code: "097", name: "인천공항", route: "인천국제공항선", lat: 37.56985, lng: 126.668121),
+            TollUnit(code: "099", name: "청라", route: "인천국제공항선", lat: 37.514316, lng: 126.620273),
+            TollUnit(code: "500", name: "가짜", route: "가짜선", lat: 10, lng: 20),
+        ]
+        let fixed = TollUnitCorrections.apply(units)
+        XCTAssertEqual(fixed.map(\.code), ["099", "500"], "자리를 확인하지 못한 잘못된 좌표는 판정에서 뺀다")
+        XCTAssertEqual(fixed[0].lat, TollUnitCorrections.positions["099"]?.lat)
+        XCTAssertEqual(fixed[1], units[2], "고칠 것이 없는 영업소는 그대로")
+        // 고친 자리 바로 옆을 지나면 확실하게 잡힌다(전에는 4km 떨어져 못 잡았다).
+        let spot = TollUnitCorrections.positions["099"]!
+        let fixes = [LedgerTollGate.Fix(at: at(18.7), latitude: spot.lat, longitude: spot.lng + 0.0003, accuracy: 10),
+                     LedgerTollGate.Fix(at: at(18.71), latitude: spot.lat - 0.003, longitude: spot.lng - 0.004, accuracy: 10)]
+        let passes = LedgerTollGate.passes(units: fixed, fixes: fixes)
+        XCTAssertEqual(passes.map(\.code), ["099"])
+        XCTAssertTrue(passes.first?.isPrecise == true)
+    }
+
+    func testFixedPrivateFareIsKnownOnlyForClassOne() throws {
+        var plaza = pass(north, 18.7)
+        plaza.code = "099"
+        let trip = LedgerTollGate.Trip(kind: .single(plaza), middlePrecise: false)
+        XCTAssertEqual(TollUnitCorrections.fixedFare(trip, fareClass: 1), .known(normal: 2_500, distanceKm: nil))
+        XCTAssertNil(TollUnitCorrections.fixedFare(trip, fareClass: 2), "다른 차종 금액은 모른다")
+        XCTAssertNil(TollUnitCorrections.fixedFare(LedgerTollGate.Trip(kind: .single(pass(north, 8)), middlePrecise: false), fareClass: 1))
+    }
+
+    @MainActor
+    func testConfirmedCommuteAmountSkipsReviewButFixedFareInDiscountHoursDoesNot() {
+        var entry = LedgerEntry(occurredAt: at(9.5), amount: 900, title: "가짜고속도로 통행료 (출근)")
+        entry.category = .transport
+        let unsure = LedgerTollGate.Addition(entry: entry, applied: .init(rate: 0, reason: .none), certain: false)
+        XCTAssertFalse(LedgerTollGate.isCertain(unsure, fixedFare: false, confirmedAmount: nil), "처음이면 확인")
+        XCTAssertTrue(LedgerTollGate.isCertain(unsure, fixedFare: false, confirmedAmount: 900), "같은 금액을 확인한 출퇴근이면 바로")
+        XCTAssertFalse(LedgerTollGate.isCertain(unsure, fixedFare: false, confirmedAmount: 720), "금액이 다르면 확인")
+        let sure = LedgerTollGate.Addition(entry: entry, applied: .init(rate: 0, reason: .none), certain: true)
+        XCTAssertTrue(LedgerTollGate.isCertain(sure, fixedFare: true, confirmedAmount: nil))
+        let discounted = LedgerTollGate.Addition(entry: entry, applied: .init(rate: 0.5, reason: .commuteHalf), certain: true)
+        XCTAssertFalse(LedgerTollGate.isCertain(discounted, fixedFare: true, confirmedAmount: nil), "민자 고정 요금은 할인 시간대면 확인")
+    }
+
 }
 
 /// KDR1118A01: 도로공사로 모를 때만 카카오 길찾기. 좌표는 모두 가짜다.

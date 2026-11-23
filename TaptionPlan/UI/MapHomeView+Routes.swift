@@ -768,6 +768,8 @@ extension MapHomeView {
                 }
             }
 
+            ledgerReviewPinLayer(viewport: viewport)
+
             ForEach(inputs.boarding) { candidate in
                 if let point = vectorPoint(
                     in: viewport,

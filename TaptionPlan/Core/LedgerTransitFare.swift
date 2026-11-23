@@ -88,6 +88,17 @@ enum LedgerTransitFare {
         return TravelFareEstimate.region(CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude))
     }
 
+    /// 탄 자리: 탄 시각 앞뒤 5분 안에서 가장 가까운 정확한 위치. 없으면 nil(지도에 띄우지 않는다).
+    static func boardingPoint(at start: Date, readings: [SensorReading]) -> GeoPoint? {
+        readings
+            .compactMap { reading -> (TimeInterval, GeoPoint)? in
+                guard let point = reading.point, point.horizontalAccuracy >= 0, point.horizontalAccuracy <= 100 else { return nil }
+                let gap = abs(reading.timestamp.timeIntervalSince(start))
+                return gap <= 5 * 60 ? (gap, point) : nil
+            }
+            .min { $0.0 < $1.0 }?.1
+    }
+
     static func key(_ start: Date) -> String { "fare|\(Int(start.timeIntervalSince1970))" }
 
     static func title(_ legs: [FareLeg], language: MapHomeLanguage) -> String {
@@ -141,14 +152,15 @@ enum LedgerTransitFareRunner {
         lastRunAt = now
         defer { isRunning = false }
         let calendar = Calendar.autoupdatingCurrent
-        var groups: [(rides: [LedgerTransitFare.Ride], region: String)] = []
+        var groups: [(rides: [LedgerTransitFare.Ride], region: String, readings: [SensorReading])] = []
         for offset in 0..<2 {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: calendar.startOfDay(for: now)),
                   let input = await model.assistantActivityInput(for: day, now: now, calendar: calendar) else { continue }
             // 내린 뒤 30분이 지나야 본다: 아직 환승 중일 수 있다.
             let rides = LedgerTransitFare.rides(input.travel).filter { now.timeIntervalSince($0.end) >= LedgerTransitFare.settleDelay }
             guard let first = rides.first, let region = LedgerTransitFare.region(near: first.start, stays: input.stays) else { continue }
-            groups.append((rides, region))
+            // 「확인 필요」를 지도에서 탄 정류장·역 위에 띄우려고 그날 위치를 함께 둔다(TOL1123A07). 기기 밖으로 나가지 않는다.
+            groups.append((rides, region, await model.planDayDataSnapshot(for: day, forceReload: false).readings))
         }
         guard !groups.isEmpty else { return }
         await LedgerBook.shared.load()
@@ -163,7 +175,14 @@ enum LedgerTransitFareRunner {
             )
             for addition in additions {
                 // 앱이 먼저 넣고, 요금이 다를 수 있으면 「확인 필요」에 올린다(대표 지시, 통행료와 같은 방식).
-                if addition.suspicious { LedgerReviewStore.shared.add(addition.entry, reason: .fare, now: now) } else { await LedgerBook.shared.save(addition.entry) }
+                if addition.suspicious {
+                    let ride = group.rides.first { $0.start == addition.entry.occurredAt }
+                    LedgerReviewStore.shared.add(addition.entry, reason: .fare, now: now,
+                                                 point: LedgerTransitFare.boardingPoint(at: addition.entry.occurredAt, readings: group.readings),
+                                                 placeKind: ride?.mode == .subway ? .subwayStation : .busStop)
+                } else {
+                    await LedgerBook.shared.save(addition.entry)
+                }
                 handled.append(addition.key)
                 added = true
                 TaptionPlanDiagnosticsLogger.shared.record("ledger_transit_fare_added", fields: ["amount": String(Int(addition.entry.amount))])

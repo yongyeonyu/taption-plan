@@ -347,6 +347,7 @@ struct MapHomeView: View {
     @State var selectedUserLocation: MapHomeUserLocationSelection?
 
     @State var selectedTransitBoardingCandidate: TransitBoardingCandidate?
+    @State var isLedgerReviewSheetPresented = false
 
     @State var selectedPredictedRoute: MapPredictedRoute?
 

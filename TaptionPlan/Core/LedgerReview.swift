@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TaptionPlanCore
 
 /// 가계부 「확인 필요」(LRV1111A01, 대표 결정). 가게 이름이 없거나 중복·이체가 의심되는 결제는 조용히 넣지 않고
 /// 여기 모아 사용자가 넣거나 버린다. 문자 원문은 두지 않고 읽어 낸 기록만 기기에 둔다.
@@ -13,6 +14,25 @@ final class LedgerReviewStore {
         var entry: LedgerEntry
         var reason: Reason
         var receivedAt = Date()
+        /// 확인할 자리(톨게이트·정류장·역·항구·공항). 있으면 지도에서 그 위에 띄운다(TOL1123A07). 예전 기록에는 없다.
+        var point: GeoPoint?
+        var placeKind: PlaceKind?
+    }
+
+    /// 지도 핀 모양을 정하는 자리 종류.
+    enum PlaceKind: String, Codable, Sendable {
+        case tollPlaza, busStop, subwayStation, trainStation, port, airport
+
+        var systemImage: String {
+            switch self {
+            case .tollPlaza: "road.lanes"
+            case .busStop: "bus.fill"
+            case .subwayStation: "tram.fill"
+            case .trainStation: "train.side.front.car"
+            case .port: "ferry.fill"
+            case .airport: "airplane"
+            }
+        }
     }
 
     static let shared = LedgerReviewStore()
@@ -27,10 +47,10 @@ final class LedgerReviewStore {
         items = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
     }
 
-    func add(_ entry: LedgerEntry, reason: Reason, now: Date = .now) {
+    func add(_ entry: LedgerEntry, reason: Reason, now: Date = .now, point: GeoPoint? = nil, placeKind: PlaceKind? = nil) {
         // 같은 결제가 문자·앱 알림으로 두 번 와도 한 줄만 둔다.
         guard !items.contains(where: { LedgerMessageParser.isSamePayment($0.entry, entry) }) else { return }
-        items.append(Item(entry: entry, reason: reason, receivedAt: now))
+        items.append(Item(entry: entry, reason: reason, receivedAt: now, point: point, placeKind: point == nil ? nil : placeKind ?? (reason == .toll ? .tollPlaza : nil)))
         if items.count > Self.limit { items.removeFirst(items.count - Self.limit) }
         persist()
     }

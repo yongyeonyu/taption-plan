@@ -238,6 +238,7 @@ extension MapHomeView {
                 onRequestLocation: { id in beginMemoLocationPick(id) }
             )
         }
+        .sheet(isPresented: $isLedgerReviewSheetPresented) { LedgerReviewSheet(language: language) }
         .sheet(item: $selectedTransitBoardingCandidate) { candidate in
             MapHomeTransitBoardingCandidateSheet(
                 model: model,

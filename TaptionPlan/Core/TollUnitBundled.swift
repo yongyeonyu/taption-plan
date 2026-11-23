@@ -1,5 +1,5 @@
 // 만든 파일이다. 고치지 말고 `node scripts/toll-units-bundle.mjs`를 다시 돌린다(TOL1123A03).
-/// 앱에 넣어 둔 영업소 바닥 목록(126곳). 서버 목록이 없을 때(첫 실행·오프라인·받기 실패)도 지난 톨게이트를 알아보게 한다.
+/// 앱에 넣어 둔 영업소 바닥 목록(125곳). 서버 목록이 없을 때(첫 실행·오프라인·받기 실패)도 지난 톨게이트를 알아보게 한다.
 enum TollUnitBundled {
     static let units: [TollUnit] = [
         .init(code: "004", name: "중랑", route: "세종포천선", lat: 37.611444, lng: 127.11416),
@@ -18,9 +18,8 @@ enum TollUnitBundled {
         .init(code: "046", name: "흥도IC", route: "평택화성선", lat: 37.621541, lng: 126.858525),
         .init(code: "084", name: "서수지", route: "용인서울선", lat: 37.323599, lng: 127.055717),
         .init(code: "085", name: "금토", route: "용인서울선", lat: 37.410713, lng: 127.081427),
-        .init(code: "097", name: "인천공항", route: "인천국제공항선", lat: 37.56985, lng: 126.668121),
         .init(code: "098", name: "북인천", route: "인천국제공항선", lat: 37.554545, lng: 126.617108),
-        .init(code: "099", name: "청라", route: "인천국제공항선", lat: 37.514316, lng: 126.620273),
+        .init(code: "099", name: "청라", route: "인천국제공항선", lat: 37.571, lng: 126.66833),
         .init(code: "128", name: "금왕꽃동네", route: "평택-음성선", lat: 36.951719, lng: 127.552767),
         .init(code: "246", name: "가락", route: "남해제2지선", lat: 35.168393, lng: 128.894093),
         .init(code: "324", name: "새만금", route: "새만금포항선", lat: 35.850759, lng: 126.717712),

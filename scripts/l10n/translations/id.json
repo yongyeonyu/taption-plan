@@ -6531,6 +6531,8 @@
 "메모 작성|Quick memo": "Catatan cepat",
 "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text.": "Catatan disimpan di tempat dan waktu saat ini. Ketuk di peta untuk mengubah teksnya.",
 "구글 지도|Google map": "Google Maps",
-"구글 지도|Google Map": "Google Maps"
+"구글 지도|Google Map": "Google Maps",
+"확인 필요 · {0}|Review · {0}": "Periksa · {0}",
+"{0} {1} 확인 필요|{0} {1} needs review": "Periksa {0} {1}"
 }
 }
