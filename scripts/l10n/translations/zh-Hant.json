@@ -6491,6 +6491,22 @@
 "BOKKI Plan Pro · 한 번 구매|BOKKI Plan Pro · one-time purchase": "BOKKI Plan Pro · 一次性購買",
 "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment.": "無需額外付費，持續使用每月 100 次伺服器 AI 與多個外部 AI 代理。",
 "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.": "App 的所有功能仍然免費。一次購買 Pro，即可每月使用最多 100 次伺服器 AI，並連接多個外部 AI 代理。不會自動續訂。",
-"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)|Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)": "已傳送給{0}。處理完成後會在這裡告訴你。（最多可能需要 5 分鐘）"
+"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)|Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)": "已傳送給{0}。處理完成後會在這裡告訴你。（最多可能需要 5 分鐘）",
+"2종(중형)|Class 2 (mid-size)": "2類（中型）",
+"3종(대형)|Class 3 (large)": "3類（大型）",
+"4종(대형 화물)|Class 4 (large truck)": "4類（大型貨車）",
+"5종(특수 화물)|Class 5 (special truck)": "5類（特種貨車）",
+"경로우대(지하철 무임)|Senior (free subway)": "敬老優待（地鐵免費）",
+"경로우대|senior": "敬老優待",
+"고속도로 통행료를 자동으로 넣을 때 차종 요금과 할인을 계산해요. 경차는 50%, 전기·수소차는 올해 30%, 평일 출퇴근 시간에는 20~50%(1~3종)예요. 하이브리드는 일반(1종)이에요.|Used for highway toll fares and discounts when tolls are added automatically: compact cars 50%, EVs 30% this year, weekday commute hours 20–50% (classes 1–3). Hybrids count as standard (class 1).": "自動記入高速公路通行費時依車型計算費用與折扣：輕型車50%，電動·氫能車今年30%，平日通勤時段20–50%（1–3類）。油電混合依一般（1類）計。",
+"대중교통 요금 대상|Transit fare group": "大眾運輸票價類別",
+"버스·지하철 요금|Bus and subway fare": "公車·地鐵票價",
+"성인(일반)|Adult": "成人（一般）",
+"성인|adult": "成人",
+"어린이(만 6~12세)|Child (6–12)": "兒童（6–12歲）",
+"어린이|child": "兒童",
+"요금표로 자동 계산 · {0} · {1}km|Calculated from the fare table · {0} · {1} km": "依票價表自動計算 · {0} · {1}km",
+"청소년(만 13~18세)|Teen (13–18)": "青少年（13–18歲）",
+"청소년|teen": "青少年"
 }
 }

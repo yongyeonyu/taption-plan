@@ -575,12 +575,14 @@ extension AssistantSetting {
         case .watchAcceleration, .watchDataSync, .location, .photos: "appSetting.\(rawValue)"
         case .memoDisplay: "mapHomeMemoDisplay"
         case .strideCentimeters: MapHomeStride.storageKey
+        case .transitRider: LedgerTransitFare.Rider.key
         }
     }
 
     private var kind: AssistantSettingKind {
         switch self {
         case .tollVehicle: .choice(LedgerTollDiscount.Vehicle.allCases.map(\.rawValue))
+        case .transitRider: .choice(LedgerTransitFare.Rider.allCases.map(\.rawValue))
         case .salaryMode: .choice(["salary", "hourly"])
         case .hourlyTax: .choice(MapHomeSalaryPolicy.HourlyTax.allCases.map(\.rawValue))
         case .annualPay: .amount(1e11)
@@ -684,6 +686,7 @@ extension AssistantSetting {
     func title(_ language: MapHomeLanguage) -> String {
         switch self {
         case .tollVehicle: language.text("통행료 차종", "Toll vehicle")
+        case .transitRider: language.text("대중교통 요금 대상", "Transit fare group")
         case .salaryMode: language.text("급여 방식", "Pay type")
         case .annualPay: language.text("연봉", "Annual pay")
         case .monthlyPay: language.text("월급", "Monthly pay")

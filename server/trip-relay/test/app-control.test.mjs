@@ -305,6 +305,8 @@ test("trip and setting commands are validated; app state carries trips", async (
     ["addTrip", { title: "당일치기", start: "2026-12-01" }], ["addTrip", { title: "언젠가 아이슬란드", wishDays: 7 }],
     ["updateTrip", { tripId: "trip-1", start: "2026-12-02" }], ["updateTrip", { tripId: "trip-1", title: "교토" }], ["deleteTrip", { tripId: "trip-1" }],
     ["setSetting", { setting: "tollVehicle", value: "electric" }], ["setSetting", { setting: "annualPay", value: 50000000 }],
+    // TOL1123A02·TRF1123A01
+    ["setSetting", { setting: "tollVehicle", value: "class3" }], ["setSetting", { setting: "transitRider", value: "senior" }],
     ["setSetting", { setting: "weeklyHolidayPay", value: true }], ["setSetting", { setting: "hourlyTax", value: "none" }],
     // ACC1112A01
     ["setSetting", { setting: "reduceMotion", value: true }], ["setSetting", { setting: "gpsIntervalSeconds", value: 300 }],
@@ -324,7 +326,7 @@ test("trip and setting commands are validated; app state carries trips", async (
     ["setSetting", { setting: "toString", value: 1 }], ["setSetting", { setting: "tollVehicle" }],
     ["setSetting", { setting: "notifications", value: true }], ["setSetting", { setting: "gpsIntervalSeconds", value: 45 }],
     ["setSetting", { setting: "gpsIntervalSeconds", value: 3600 }], ["setSetting", { setting: "cat", value: "tiger" }],
-    ["setSetting", { setting: "healthEnabled", value: false }],
+    ["setSetting", { setting: "healthEnabled", value: false }], ["setSetting", { setting: "transitRider", value: "baby" }], ["setSetting", { setting: "tollVehicle", value: "class6" }],
     ["requestApproval", {}], ["requestApproval", { request: "shareLevel" }], ["requestApproval", { request: "shareLevel", value: "everything" }],
     ["requestApproval", { request: "retentionDays", value: 365 }], ["requestApproval", { request: "eraseAllData", value: true }],
     ["requestApproval", { request: "sendMoney" }], ["requestApproval", { request: "constructor" }],

@@ -90,6 +90,42 @@ final class LedgerTollGateTests: XCTestCase {
         XCTAssertEqual(LedgerTollGate.applied(at: at(8.5), distanceKm: nil, vehicle: .standard, isOffDay: false, calendar: utc), .init(rate: 0.2, reason: .commuteFifth), "거리를 모르면 시각만 본다")
     }
 
+    /// TOL1123A02: 차종 1~5종. 요금은 그 종으로 묻고(경차·전기차는 1종), 출퇴근 할인·주말 할증은 1~3종만.
+    func testVehicleClassesPickFareClassAndTimeRates() {
+        XCTAssertEqual(LedgerTollDiscount.Vehicle.allCases.map(\.fareClass), [1, 1, 1, 2, 3, 4, 5])
+        XCTAssertEqual(LedgerTollDiscount.applied(at: at(8.5), vehicle: .class3, isOffDay: false, calendar: utc), .init(rate: 0.2, reason: .commuteFifth))
+        XCTAssertEqual(LedgerTollDiscount.applied(at: at(8.5), vehicle: .class4, isOffDay: false, calendar: utc), .init(rate: 0, reason: .none), "4종 화물은 출퇴근 할인 없음")
+        XCTAssertEqual(LedgerTollDiscount.applied(at: at(12), vehicle: .class2, isOffDay: true, calendar: utc), .init(rate: -0.05, reason: .weekend))
+        XCTAssertEqual(LedgerTollDiscount.applied(at: at(12), vehicle: .class5, isOffDay: true, calendar: utc), .init(rate: 0, reason: .none), "5종은 주말 할증 없음")
+        XCTAssertEqual(LedgerTollGate.applied(at: at(8.5), distanceKm: 25, vehicle: .class2, isOffDay: false, calendar: utc), .init(rate: 0, reason: .none), "20km 넘으면 2종도 할인 없음")
+        XCTAssertEqual(LedgerTollFareStore.cacheName(from: "101", to: "102", car: 1), "101|102|1", "1종은 예전 열쇠 그대로")
+        XCTAssertNotEqual(LedgerTollFareStore.cacheName(from: "101", to: "102", car: 3), LedgerTollFareStore.cacheName(from: "101", to: "102", car: 1))
+        XCTAssertEqual(LedgerTollDiscount.name(.class3, language: .korean), "3종(대형)")
+        let defaults = UserDefaults(suiteName: "vehicle-\(UUID().uuidString)")!
+        defaults.set("class4", forKey: LedgerTollDiscount.vehicleKey)
+        XCTAssertEqual(LedgerTollDiscount.vehicle(defaults), .class4)
+        let trip = LedgerTollGate.Trip(kind: .single(pass(north, 12)), middlePrecise: false)
+        let added = LedgerTollGate.addition(trip: trip, fare: .known(normal: 2_300, distanceKm: 5), vehicle: .class4,
+                                            isOffDay: { _ in true }, calendar: utc, language: .korean)
+        XCTAssertEqual(added?.entry.amount, 2_300, "4종 정상요금 그대로(할증 없음)")
+    }
+
+    /// TOL1123A03: 앱에 든 바닥 목록. 서버 목록과 코드로 합치고(서버 우선), 서버 목록이 없어도 민자 영업소를 알아본다.
+    func testBundledUnitsMergeUnderServerListAndStillMatch() throws {
+        let bundled = TollUnitBundled.units
+        XCTAssertGreaterThan(bundled.count, 50)
+        XCTAssertEqual(Set(bundled.map(\.code)).count, bundled.count, "코드는 한 번씩")
+        XCTAssertTrue(bundled.allSatisfy { abs($0.lat) <= 90 && abs($0.lng) <= 180 && !$0.name.isEmpty })
+        let fixed = try XCTUnwrap(bundled.first)
+        let moved = TollUnit(code: fixed.code, name: "서버 이름", route: fixed.route, lat: fixed.lat + 0.001, lng: fixed.lng)
+        let merged = TollUnitStore.merged([moved, north], bundled)
+        XCTAssertEqual(merged.filter { $0.code == fixed.code }, [moved], "같은 코드는 서버 값")
+        XCTAssertEqual(merged.count, bundled.count + 1)
+        XCTAssertEqual(TollUnitStore.merged([], bundled), bundled)
+        let drive = (0...6).map { LedgerTollGate.Fix(at: at(8 + Double($0) / 60), latitude: fixed.lat - 0.003 + Double($0) * 0.001, longitude: fixed.lng, accuracy: 10) }
+        XCTAssertEqual(LedgerTollGate.passes(units: TollUnitStore.merged([], bundled), fixes: drive).first?.code, fixed.code, "서버 목록 없이도 지남")
+    }
+
     // MARK: 표시와 넣기
 
     private func addition(_ trip: LedgerTollGate.Trip, _ fare: LedgerTollGate.Fare, vehicle: LedgerTollDiscount.Vehicle = .standard, direction: LedgerTollGate.Direction? = nil) -> LedgerTollGate.Addition? {

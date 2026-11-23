@@ -3928,6 +3928,83 @@
         }
       }
     },
+    "2종(중형)|Class 2 (mid-size)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2種（中型）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2类（中型）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2類（中型）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse 2 (mittel)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 2 (moyen)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 2 (media)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clase 2 (mediano)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 2 (médio)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loại 2 (trung)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golongan 2 (sedang)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภท 2 (กลาง)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "श्रेणी 2 (मध्यम)"
+          }
+        }
+      }
+    },
     "3. Muse 채팅에 안내를 붙여 넣은 화면|3. The setup pasted into the Muse chat" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4313,6 +4390,83 @@
         }
       }
     },
+    "3종(대형)|Class 3 (large)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3種（大型）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3类（大型）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3類（大型）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse 3 (groß)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 3 (grand)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 3 (grande)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clase 3 (grande)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 3 (grande)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loại 3 (lớn)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golongan 3 (besar)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภท 3 (ใหญ่)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "श्रेणी 3 (बड़ा)"
+          }
+        }
+      }
+    },
     "3초|3 s" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4621,6 +4775,83 @@
         }
       }
     },
+    "4종(대형 화물)|Class 4 (large truck)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4種（大型貨物）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4类（大型货车）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4類（大型貨車）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse 4 (großer Lkw)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 4 (gros camion)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 4 (camion grande)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clase 4 (camión grande)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 4 (caminhão grande)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loại 4 (xe tải lớn)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golongan 4 (truk besar)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภท 4 (รถบรรทุกใหญ่)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "श्रेणी 4 (बड़ा ट्रक)"
+          }
+        }
+      }
+    },
     "5. Muse 연결 완료 메시지|5. Muse's connected message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4694,6 +4925,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "5. Muse का कनेक्शन पूरा होने का संदेश"
+          }
+        }
+      }
+    },
+    "5종(특수 화물)|Class 5 (special truck)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5種（特殊貨物）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5类（特种货车）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5類（特種貨車）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse 5 (Spezial-Lkw)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 5 (camion spécial)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 5 (camion speciale)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clase 5 (camión especial)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe 5 (caminhão especial)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loại 5 (xe tải đặc biệt)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golongan 5 (truk khusus)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภท 5 (รถบรรทุกพิเศษ)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "श्रेणी 5 (विशेष ट्रक)"
           }
         }
       }
@@ -227305,6 +227613,160 @@
         }
       }
     },
+    "경로우대(지하철 무임)|Senior (free subway)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "敬老優待（地下鉄無料）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "敬老优待（地铁免费）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "敬老優待（地鐵免費）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senioren (U-Bahn frei)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senior (métro gratuit)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anziani (metro gratis)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mayor (metro gratis)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idoso (metrô grátis)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người cao tuổi (tàu điện ngầm miễn phí)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lansia (kereta bawah tanah gratis)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้สูงอายุ (รถไฟใต้ดินฟรี)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वरिष्ठ नागरिक (मेट्रो मुफ़्त)"
+          }
+        }
+      }
+    },
+    "경로우대|senior" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "敬老優待"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "敬老优待"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "敬老優待"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senioren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "senior"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "anziano"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mayor"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "idoso"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "người cao tuổi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lansia"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้สูงอายุ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वरिष्ठ"
+          }
+        }
+      }
+    },
     "경비 받음|Budget received" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -230539,79 +231001,79 @@
         }
       }
     },
-    "고속도로 통행료를 자동으로 넣을 때 할인을 계산해요. 경차는 50%, 전기·수소차는 올해 30%, 평일 출퇴근 시간에는 20~50%예요. 하이브리드는 일반이에요.|Used for highway toll discounts when tolls are added automatically: compact cars 50%, EVs 30% this year, weekday commute hours 20–50%. Hybrids count as standard." : {
+    "고속도로 통행료를 자동으로 넣을 때 차종 요금과 할인을 계산해요. 경차는 50%, 전기·수소차는 올해 30%, 평일 출퇴근 시간에는 20~50%(1~3종)예요. 하이브리드는 일반(1종)이에요.|Used for highway toll fares and discounts when tolls are added automatically: compact cars 50%, EVs 30% this year, weekday commute hours 20–50% (classes 1–3). Hybrids count as standard (class 1)." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高速道路の通行料を自動で入れるときに割引を計算します。軽自動車は50%、EV・水素車は今年30%、平日の通勤時間帯は20〜50%です。ハイブリッド車は一般です。"
+            "value" : "高速道路料金を自動で入れるとき、車種の料金と割引を計算します。軽自動車は50%、電気・水素車は今年30%、平日の通勤時間帯は20〜50%（1〜3種）です。ハイブリッドは一般（1種）です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动添加高速通行费时按此计算折扣：微型车 50%，电动·氢能车今年 30%，工作日通勤时段 20%～50%。混合动力车按普通计算。"
+            "value" : "自动记入高速公路通行费时按车型计算费用和折扣：轻型车50%，电动·氢能车今年30%，工作日通勤时段20–50%（1–3类）。混合动力按普通（1类）计。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自動加入高速公路通行費時依此計算折扣：輕型車 50%，電動·氫能車今年 30%，平日通勤時段 20%～50%。油電混合車視為一般。"
+            "value" : "自動記入高速公路通行費時依車型計算費用與折扣：輕型車50%，電動·氫能車今年30%，平日通勤時段20–50%（1–3類）。油電混合依一般（1類）計。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird für Mautrabatte verwendet, wenn Mautgebühren automatisch hinzugefügt werden: Kleinstwagen 50 %, E-Autos dieses Jahr 30 %, werktags zu Pendlerzeiten 20–50 %. Hybride zählen als Standard."
+            "value" : "Wird für Autobahnmaut-Tarife und Rabatte verwendet, wenn Maut automatisch eingetragen wird: Kleinwagen 50 %, E-Autos dieses Jahr 30 %, werktags zu Pendelzeiten 20–50 % (Klassen 1–3). Hybride gelten als normal (Klasse 1)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sert à calculer les réductions de péage lors de l'ajout automatique : mini-voitures 50 %, VE 30 % cette année, heures de pointe en semaine 20–50 %. Les hybrides comptent comme standard."
+            "value" : "Sert aux tarifs et réductions de péage quand ils sont ajoutés automatiquement : petites voitures 50 %, électriques 30 % cette année, heures de pointe en semaine 20–50 % (classes 1 à 3). Les hybrides comptent comme standard (classe 1)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serve per gli sconti sui pedaggi aggiunti automaticamente: utilitarie 50%, EV 30% quest'anno, orari dei pendolari nei giorni feriali 20–50%. Le ibride contano come standard."
+            "value" : "Usato per tariffe e sconti del pedaggio quando vengono aggiunti automaticamente: auto piccole 50%, elettriche 30% quest'anno, orari di pendolarismo feriali 20–50% (classi 1–3). Le ibride contano come standard (classe 1)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se usa para los descuentos de peaje al añadirlos automáticamente: coches compactos 50 %, VE 30 % este año, horas punta entre semana 20–50 %. Los híbridos cuentan como estándar."
+            "value" : "Se usa para las tarifas y descuentos de peaje al añadirlos automáticamente: coches pequeños 50 %, eléctricos 30 % este año, horas punta laborables 20–50 % (clases 1–3). Los híbridos cuentan como estándar (clase 1)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usado para descontos de pedágio ao adicioná-los automaticamente: carros compactos 50%, VEs 30% este ano, horários de pico em dias úteis 20–50%. Híbridos contam como padrão."
+            "value" : "Usado nas tarifas e descontos de pedágio quando são adicionados automaticamente: carros pequenos 50%, elétricos 30% este ano, horários de ida e volta do trabalho em dias úteis 20–50% (classes 1–3). Híbridos contam como padrão (classe 1)."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dùng để tính giảm giá phí đường cao tốc khi tự động thêm: xe cỡ nhỏ 50%, xe điện 30% trong năm nay, giờ đi làm ngày thường 20–50%. Xe hybrid tính là thông thường."
+            "value" : "Dùng để tính phí và giảm giá cao tốc theo loại xe khi tự thêm: xe nhỏ 50%, xe điện năm nay 30%, giờ đi làm ngày thường 20–50% (loại 1–3). Xe hybrid tính là thường (loại 1)."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dipakai untuk menghitung diskon tol saat ditambahkan otomatis: mobil kecil 50%, EV 30% tahun ini, jam komuter hari kerja 20–50%. Hibrida dihitung sebagai standar."
+            "value" : "Dipakai untuk tarif dan diskon tol saat ditambahkan otomatis: mobil kecil 50%, listrik 30% tahun ini, jam berangkat-pulang kerja hari kerja 20–50% (golongan 1–3). Hibrida dihitung standar (golongan 1)."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้คำนวณส่วนลดค่าทางด่วนเมื่อเพิ่มอัตโนมัติ: รถขนาดเล็ก 50% รถ EV 30% ในปีนี้ ช่วงเดินทางไปทำงานวันธรรมดา 20–50% รถไฮบริดนับเป็นทั่วไป"
+            "value" : "ใช้คิดค่าผ่านทางและส่วนลดตามประเภทรถเมื่อเพิ่มอัตโนมัติ: รถเล็ก 50% รถไฟฟ้าปีนี้ 30% ช่วงเดินทางไปกลับที่ทำงานวันธรรมดา 20–50% (ประเภท 1–3) รถไฮบริดนับเป็นรถทั่วไป (ประเภท 1)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "टोल अपने आप जोड़ते समय छूट की गणना के लिए: छोटी कार 50%, EV इस साल 30%, कार्यदिवस के आवागमन समय 20–50%. हाइब्रिड सामान्य गिनी जाती है।"
+            "value" : "टोल अपने-आप जोड़ते समय वाहन श्रेणी का किराया और छूट गिनी जाती है: छोटी कार 50%, इलेक्ट्रिक इस साल 30%, कार्यदिवस आने-जाने के समय 20–50% (श्रेणी 1–3)। हाइब्रिड सामान्य (श्रेणी 1) माने जाते हैं।"
           }
         }
       }
@@ -262186,6 +262648,83 @@
         }
       }
     },
+    "대중교통 요금 대상|Transit fare group" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公共交通の運賃区分"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公共交通票价类别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大眾運輸票價類別"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifgruppe ÖPNV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catégorie tarifaire transports"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fascia tariffaria trasporti"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo de tarifa de transporte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categoria de tarifa do transporte"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhóm giá vé giao thông công cộng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelompok tarif angkutan umum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลุ่มค่าโดยสารขนส่งสาธารณะ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सार्वजनिक परिवहन किराया वर्ग"
+          }
+        }
+      }
+    },
     "대중교통 요금|Transit fare" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -287981,6 +288520,83 @@
         }
       }
     },
+    "버스·지하철 요금|Bus and subway fare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バス・地下鉄運賃"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公交·地铁票价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公車·地鐵票價"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bus- und U-Bahn-Tarif"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarif bus et métro"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tariffa bus e metro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifa de autobús y metro"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifa de ônibus e metrô"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giá vé xe buýt và tàu điện ngầm"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarif bus dan kereta bawah tanah"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าโดยสารรถเมล์และรถไฟใต้ดิน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बस और मेट्रो किराया"
+          }
+        }
+      }
+    },
     "버스를 탔나요?|Did you take a bus?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -308232,6 +308848,160 @@
         }
       }
     },
+    "성인(일반)|Adult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大人（一般）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成人（普通）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成人（一般）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erwachsene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adulte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adulto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adulto"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adulto"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người lớn"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dewasa"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้ใหญ่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वयस्क"
+          }
+        }
+      }
+    },
+    "성인|adult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大人"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成人"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erwachsene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adulte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adulto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adulto"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adulto"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "người lớn"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dewasa"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้ใหญ่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वयस्क"
+          }
+        }
+      }
+    },
     "세금 없음|None" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -327940,6 +328710,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "आप कौन-सा AI इस्तेमाल करते हैं?"
+          }
+        }
+      }
+    },
+    "어린이(만 6~12세)|Child (6–12)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子ども（6〜12歳）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儿童（6–12岁）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兒童（6–12歲）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinder (6–12)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enfant (6–12 ans)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambino (6–12)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niño (6–12)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criança (6–12)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trẻ em (6–12)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anak (6–12)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เด็ก (6–12)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बच्चा (6–12)"
+          }
+        }
+      }
+    },
+    "어린이|child" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子ども"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儿童"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兒童"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enfant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bambino"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "niño"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "criança"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trẻ em"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "anak"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เด็ก"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बच्चा"
           }
         }
       }
@@ -349042,79 +349966,79 @@
         }
       }
     },
-    "요금표로 자동 계산 · 성인 · {0}km|Calculated from the fare table · adult · {0} km" : {
+    "요금표로 자동 계산 · {0} · {1}km|Calculated from the fare table · {0} · {1} km" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "運賃表で自動計算 · 大人 · {0}km"
+            "value" : "運賃表から自動計算 · {0} · {1}km"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按票价表自动计算 · 成人 · {0} 公里"
+            "value" : "按票价表自动计算 · {0} · {1}km"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依票價表自動計算 · 成人 · {0} 公里"
+            "value" : "依票價表自動計算 · {0} · {1}km"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus der Tariftabelle berechnet · Erwachsene · {0} km"
+            "value" : "Aus dem Tarif berechnet · {0} · {1} km"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calculé d’après la grille tarifaire · adulte · {0} km"
+            "value" : "Calculé avec la grille tarifaire · {0} · {1} km"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calcolato dalla tabella tariffe · adulto · {0} km"
+            "value" : "Calcolato dalla tabella tariffe · {0} · {1} km"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calculado con la tabla de tarifas · adulto · {0} km"
+            "value" : "Calculado con la tabla de tarifas · {0} · {1} km"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calculado pela tabela de tarifas · adulto · {0} km"
+            "value" : "Calculado pela tabela de tarifas · {0} · {1} km"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tính theo bảng giá vé · người lớn · {0} km"
+            "value" : "Tính từ bảng giá vé · {0} · {1} km"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dihitung dari tabel tarif · dewasa · {0} km"
+            "value" : "Dihitung dari tabel tarif · {0} · {1} km"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำนวณจากตารางค่าโดยสาร · ผู้ใหญ่ · {0} กม."
+            "value" : "คำนวณจากตารางค่าโดยสาร · {0} · {1} กม."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "किराया तालिका से गणना · वयस्क · {0} किमी"
+            "value" : "किराया तालिका से गणना · {0} · {1} किमी"
           }
         }
       }
@@ -400474,6 +401398,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "हरा-नीला झंडा"
+          }
+        }
+      }
+    },
+    "청소년(만 13~18세)|Teen (13–18)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "青少年（13〜18歳）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "青少年（13–18岁）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "青少年（13–18歲）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugendliche (13–18)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeune (13–18 ans)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ragazzo (13–18)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joven (13–18)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jovem (13–18)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thanh thiếu niên (13–18)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remaja (13–18)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เยาวชน (13–18)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किशोर (13–18)"
+          }
+        }
+      }
+    },
+    "청소년|teen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "青少年"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "青少年"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "青少年"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugendliche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jeune"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ragazzo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "joven"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jovem"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "thanh thiếu niên"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "remaja"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เยาวชน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किशोर"
           }
         }
       }

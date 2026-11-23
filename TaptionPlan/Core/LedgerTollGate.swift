@@ -19,7 +19,7 @@ struct TollUnit: Codable, Equatable, Sendable {
 ///   하나라도 아니면 「확인 필요」에 올린다. 영업소를 못 찾으면 같은 길 통행료(`LedgerTollRepeat`)에 맡긴다.
 /// - 요금 0건(개방식 일부 구간·민자 노선): 요금을 모르는 것이라 같은 길의 배운 금액으로 넣되 늘 「확인 필요」에 올린다.
 ///   서버에 묻지 못했으면(키 없음·네트워크) 같은 길 방식 그대로 두고, 다음에 다시 묻는다.
-/// - 할인: 1종 정상요금에 `LedgerTollDiscount`를 한 번만 적용한다(경차는 6종 금액을 쓰지 않고 1종에 경차 50%).
+/// - 할인: 내 차종(1~5종) 정상요금에 `LedgerTollDiscount`를 한 번만 적용한다(경차는 6종 금액을 쓰지 않고 1종에 경차 50%).
 ///   포털의 시간대 할인 칸(odn1·odn2)은 쓰지 않는다. 출퇴근 할인은 영업소 사이 20km 이상이면 뺀다.
 enum LedgerTollGate {
     /// 이만큼 가까우면 지난 것으로 본다.
@@ -328,6 +328,7 @@ enum LedgerTollGate {
 }
 
 /// 기기에 둔 영업소 목록. 7일마다 새로 받고, 받지 못하면 있던 것을 쓰고 1시간 뒤 다시 본다.
+/// 앱에 넣어 둔 바닥 목록(`TollUnitBundled`, TOL1123A03)을 늘 합친다: 같은 코드면 서버 값이 앞서고, 바닥에만 있는 영업소는 더한다.
 @MainActor
 enum TollUnitStore {
     nonisolated static let maximumUnits = 3_000
@@ -347,12 +348,22 @@ enum TollUnitStore {
     }
 
     static func units(now: Date = .now, env: AssistantRegistration.Environment = .live) async -> [TollUnit] {
+        await serverUnits(now: now, env: env).map { merged($0, TollUnitBundled.units) } ?? TollUnitBundled.units
+    }
+
+    /// 서버 목록 위에 바닥 목록을 합친다. 코드가 같으면 서버 값(좌표·이름)을 쓴다.
+    nonisolated static func merged(_ server: [TollUnit], _ bundled: [TollUnit]) -> [TollUnit] {
+        let codes = Set(server.map(\.code))
+        return Array((server + bundled.filter { !codes.contains($0.code) }).prefix(maximumUnits))
+    }
+
+    private static func serverUnits(now: Date, env: AssistantRegistration.Environment) async -> [TollUnit]? {
         let saved = memory ?? read()
         memory = saved
         if let saved, now.timeIntervalSince(saved.savedAt) < refreshAfter { return saved.units }
-        guard now.timeIntervalSince(lastAttempt) >= retryAfter else { return saved?.units ?? [] }
+        guard now.timeIntervalSince(lastAttempt) >= retryAfter else { return saved?.units }
         lastAttempt = now
-        guard let fresh = await fetch(env: env) else { return saved?.units ?? [] }
+        guard let fresh = await fetch(env: env) else { return saved?.units }
         let next = Saved(savedAt: now, units: fresh)
         memory = next
         if let data = try? JSONEncoder().encode(next), data.count <= maximumBytes { try? data.write(to: file, options: .atomic) }
@@ -380,7 +391,7 @@ enum TollUnitStore {
     }
 }
 
-/// 영업소 사이 요금. 영업소 코드와 차종(1종)만 보낸다. 받은 값은 30일(없다는 답은 1일) 기기에 둔다.
+/// 영업소 사이 요금. 영업소 코드와 차종(1~5종)만 보낸다. 받은 값은 30일(없다는 답은 1일) 기기에 둔다.
 @MainActor
 enum LedgerTollFareStore {
     static let key = "ledgerTollGateFares"
@@ -411,13 +422,17 @@ enum LedgerTollFareStore {
         }
     }
 
+    /// 차종마다 따로 둔다(1종은 예전 열쇠 그대로).
+    nonisolated static func cacheName(from: String, to: String, car: Int) -> String { "\(from)|\(to)|\(car)" }
+
     /// 묻지 못하면(키 없음·네트워크) nil.
-    static func fare(from: String, to: String, now: Date = .now, defaults: UserDefaults = .standard,
+    static func fare(from: String, to: String, car: Int = 1, now: Date = .now, defaults: UserDefaults = .standard,
                      env: AssistantRegistration.Environment = .live) async -> LedgerTollGate.Fare? {
-        let name = "\(from)|\(to)|1"
+        let car = (1...5).contains(car) ? car : 1
+        let name = cacheName(from: from, to: to, car: car)
         var saved = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([String: Saved].self, from: $0) } ?? [:]
         if let hit = saved[name], now.timeIntervalSince(hit.savedAt) < (hit.fare == .missing ? 86_400 : 30 * 86_400) { return hit.fare.fare }
-        let query = [URLQueryItem(name: "from", value: from), URLQueryItem(name: "to", value: to), URLQueryItem(name: "car", value: "1")]
+        let query = [URLQueryItem(name: "from", value: from), URLQueryItem(name: "to", value: to), URLQueryItem(name: "car", value: String(car))]
         guard let token = await AssistantRegistration.searchToken(),
               let reply = await TripRelay.send(TripRelay.relayRequest("/ex/fare", method: "GET", query: query, token: token, host: env.host, client: env.client()), session: env.session),
               reply.status == 200, let fare = LedgerTollGate.fare(reply.data, from: from, to: to) else { return nil }
@@ -445,7 +460,7 @@ enum LedgerTollGateRunner {
         var outcomes: [String: String] = [:]
         for candidate in LedgerTollGate.candidates(drives: drives, existing: existing, handled: handled, now: now) {
             let codes = candidate.trip.codes
-            guard let fare = await LedgerTollFareStore.fare(from: codes.from, to: codes.to, now: now) else {
+            guard let fare = await LedgerTollFareStore.fare(from: codes.from, to: codes.to, car: vehicle.fareClass, now: now) else {
                 outcomes[candidate.drive.key] = "fare_error"
                 continue
             }

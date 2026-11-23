@@ -369,6 +369,7 @@
 		A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ANN1119A01000000000001 /* AnnouncementFeed.swift */; };
 		A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */; };
 		A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TGT1118A01000000000001 /* LedgerTollGate.swift */; };
+		A1TOL1123A03000000000001 /* TollUnitBundled.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TOL1123A03000000000001 /* TollUnitBundled.swift */; };
 		A1FLT1119A0100000000062 /* ShareTextRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000062 /* ShareTextRouter.swift */; };
 		A1FLT1119A0100000000061 /* ShareScheduleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000061 /* ShareScheduleParser.swift */; };
 		A1FLT1119A0100000000052 /* FlightLayoverMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000052 /* FlightLayoverMarks.swift */; };
@@ -1294,6 +1295,7 @@
 		F1ANN1119A01000000000001 /* AnnouncementFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementFeed.swift; sourceTree = "<group>"; };
 		F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPackAdapter.swift; sourceTree = "<group>"; };
 		F1TGT1118A01000000000001 /* LedgerTollGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTollGate.swift; sourceTree = "<group>"; };
+		F1TOL1123A03000000000001 /* TollUnitBundled.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TollUnitBundled.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000062 /* ShareTextRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareTextRouter.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000061 /* ShareScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareScheduleParser.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000052 /* FlightLayoverMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightLayoverMarks.swift; sourceTree = "<group>"; };
@@ -2603,6 +2605,7 @@
 				F1ANN1119A01000000000001 /* AnnouncementFeed.swift */,
 				F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */,
 				F1TGT1118A01000000000001 /* LedgerTollGate.swift */,
+				F1TOL1123A03000000000001 /* TollUnitBundled.swift */,
 				F1FLT1119A0100000000062 /* ShareTextRouter.swift */,
 				F1FLT1119A0100000000061 /* ShareScheduleParser.swift */,
 				F1FLT1119A0100000000052 /* FlightLayoverMarks.swift */,
@@ -3676,6 +3679,7 @@
 				A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */,
 				A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */,
 				A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */,
+				A1TOL1123A03000000000001 /* TollUnitBundled.swift in Sources */,
 				A1FLT1119A0100000000062 /* ShareTextRouter.swift in Sources */,
 				A1FLT1119A0100000000061 /* ShareScheduleParser.swift in Sources */,
 				A1FLT1119A0100000000052 /* FlightLayoverMarks.swift in Sources */,

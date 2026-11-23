@@ -6491,6 +6491,22 @@
 "BOKKI Plan Pro · 한 번 구매|BOKKI Plan Pro · one-time purchase": "BOKKI Plan Pro · ซื้อครั้งเดียว",
 "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment.": "ใช้ AI เซิร์ฟเวอร์เดือนละ 100 ครั้งและเชื่อมเอเจนต์ AI ภายนอกได้หลายตัวต่อไปโดยไม่ต้องจ่ายเพิ่ม",
 "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.": "ทุกฟีเจอร์ของแอปยังใช้ได้ฟรี ซื้อ Pro ครั้งเดียวเพื่อใช้ AI เซิร์ฟเวอร์ได้สูงสุดเดือนละ 100 ครั้งและเชื่อมเอเจนต์ AI ภายนอกได้หลายตัว ไม่มีการต่ออายุอัตโนมัติ",
-"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)|Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)": "ส่งให้ {0} แล้ว จะแจ้งที่นี่เมื่อเสร็จ (อาจใช้เวลาถึง 5 นาที)"
+"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)|Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)": "ส่งให้ {0} แล้ว จะแจ้งที่นี่เมื่อเสร็จ (อาจใช้เวลาถึง 5 นาที)",
+"2종(중형)|Class 2 (mid-size)": "ประเภท 2 (กลาง)",
+"3종(대형)|Class 3 (large)": "ประเภท 3 (ใหญ่)",
+"4종(대형 화물)|Class 4 (large truck)": "ประเภท 4 (รถบรรทุกใหญ่)",
+"5종(특수 화물)|Class 5 (special truck)": "ประเภท 5 (รถบรรทุกพิเศษ)",
+"경로우대(지하철 무임)|Senior (free subway)": "ผู้สูงอายุ (รถไฟใต้ดินฟรี)",
+"경로우대|senior": "ผู้สูงอายุ",
+"고속도로 통행료를 자동으로 넣을 때 차종 요금과 할인을 계산해요. 경차는 50%, 전기·수소차는 올해 30%, 평일 출퇴근 시간에는 20~50%(1~3종)예요. 하이브리드는 일반(1종)이에요.|Used for highway toll fares and discounts when tolls are added automatically: compact cars 50%, EVs 30% this year, weekday commute hours 20–50% (classes 1–3). Hybrids count as standard (class 1).": "ใช้คิดค่าผ่านทางและส่วนลดตามประเภทรถเมื่อเพิ่มอัตโนมัติ: รถเล็ก 50% รถไฟฟ้าปีนี้ 30% ช่วงเดินทางไปกลับที่ทำงานวันธรรมดา 20–50% (ประเภท 1–3) รถไฮบริดนับเป็นรถทั่วไป (ประเภท 1)",
+"대중교통 요금 대상|Transit fare group": "กลุ่มค่าโดยสารขนส่งสาธารณะ",
+"버스·지하철 요금|Bus and subway fare": "ค่าโดยสารรถเมล์และรถไฟใต้ดิน",
+"성인(일반)|Adult": "ผู้ใหญ่",
+"성인|adult": "ผู้ใหญ่",
+"어린이(만 6~12세)|Child (6–12)": "เด็ก (6–12)",
+"어린이|child": "เด็ก",
+"요금표로 자동 계산 · {0} · {1}km|Calculated from the fare table · {0} · {1} km": "คำนวณจากตารางค่าโดยสาร · {0} · {1} กม.",
+"청소년(만 13~18세)|Teen (13–18)": "เยาวชน (13–18)",
+"청소년|teen": "เยาวชน"
 }
 }

@@ -172,6 +172,7 @@ struct LedgerSheet: View {
             Button { isShowingShortcutGuide = true } label: {
                 Label(language.text("결제 문자 자동으로 넣기", "Add payment texts automatically"), systemImage: "message.badge")
             }
+            LedgerTransitRiderPicker(language: language)
         } footer: {
             Text(captureNote ?? language.text("카드 결제 문자를 복사해 붙여 넣거나 영수증 사진·결제 화면 캡처를 고르면 채워 드려요. 「결제 문자 자동으로 넣기」로 단축어를 걸면 문자가 오자마자 들어가요.", "Paste a card payment text, or pick a receipt photo or a payment screenshot, to fill an entry. Set up \"Add payment texts automatically\" so texts go in as they arrive."))
         }

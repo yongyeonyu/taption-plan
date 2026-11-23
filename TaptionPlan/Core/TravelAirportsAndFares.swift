@@ -32,12 +32,14 @@ enum TravelFareEstimate {
     }
 
     static func won(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D, mode: String?,
-                    calculator: FareCalculator? = .bundled) -> Int? {
+                    calculator: FareCalculator? = .bundled, rider: LedgerTransitFare.Rider = .current()) -> Int? {
         guard let region = region(a), region == self.region(b), let tableMode = tableMode(mode, region: region), let calculator else { return nil }
         let km = CLLocation(latitude: a.latitude, longitude: a.longitude)
             .distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude)) / 1_000 * routeFactor
         guard km >= 0.5 else { return nil }
-        return calculator.fare(region: region, mode: tableMode, distanceKm: km)
+        // 요금 대상은 가계부와 같은 설정(TRF1123A01). 경로우대의 지하철은 0원.
+        guard rider.pays(tableMode) else { return 0 }
+        return calculator.fare(region: region, mode: tableMode, distanceKm: km, age: rider.band)
     }
 }
 

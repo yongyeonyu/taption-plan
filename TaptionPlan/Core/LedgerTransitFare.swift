@@ -3,10 +3,42 @@ import Foundation
 import TaptionPlanEngine
 
 /// 버스·지하철 요금 자동 넣기(TRF1113A01, 대표 지시 「버스 한번 탔는데 그것도 알고리즘으로 구현해」).
-/// 하루의 버스·지하철 이동을 요금표(`FareCalculator`, 수도권 통합환승·거리 비례)로 계산해 성인 요금을 가계부에 넣는다.
+/// 하루의 버스·지하철 이동을 요금표(`FareCalculator`, 수도권 통합환승·거리 비례)로 계산해 내 요금 대상(`Rider`)의 요금을 가계부에 넣는다.
 /// 이미 그 시간대에 교통비가 있으면(카드 알림·직접 입력) 넣지 않는다. 광역버스처럼 요금이 다를 수 있으면 「확인 필요」에 둔다.
 /// 요금표 밖 지역이나 위치를 모르는 이동은 넣지 않는다(예전처럼 AI 「교통비 확인」이 맡는다).
 enum LedgerTransitFare {
+    /// 요금 대상(TRF1123A01, 대표 지시 2026-11-23). 기본은 성인.
+    /// 경로우대(만 65세 이상)는 도시철도가 무임이라 지하철 구간을 빼고 버스만 일반 요금으로 계산한다(버스는 경로 할인이 없다).
+    enum Rider: String, CaseIterable, Sendable {
+        case adult, teen, child, senior
+
+        static let key = "ledgerTransitRider"
+
+        static func current(_ defaults: UserDefaults = .standard) -> Rider {
+            defaults.string(forKey: key).flatMap(Rider.init) ?? .adult
+        }
+
+        var band: FareAgeBand {
+            switch self {
+            case .adult, .senior: .adult
+            case .teen: .teen
+            case .child: .child
+            }
+        }
+
+        /// 이 대상이 요금을 내는 요금표 수단인지(경로우대의 지하철은 무임).
+        func pays(_ tableMode: String) -> Bool { self != .senior || tableMode != "rail" }
+
+        func name(_ language: MapHomeLanguage) -> String {
+            switch self {
+            case .adult: language.text("성인", "adult")
+            case .teen: language.text("청소년", "teen")
+            case .child: language.text("어린이", "child")
+            case .senior: language.text("경로우대", "senior")
+            }
+        }
+    }
+
     struct Ride: Equatable, Sendable {
         var mode: TravelMode
         var start: Date
@@ -68,12 +100,14 @@ enum LedgerTransitFare {
     /// 넣을 요금. 환승은 한 번에 묶어 한 건이다.
     static func additions(
         rides: [Ride], region: String, existing: [LedgerEntry], handled: Set<String>,
-        calculator: FareCalculator, language: MapHomeLanguage
+        calculator: FareCalculator, language: MapHomeLanguage, rider: Rider = .adult
     ) -> [Addition] {
         let legs = rides.compactMap { ride in
             (ride.fareMode ?? tableMode(ride.mode)).map { FareLeg(mode: $0, distanceKm: ride.meters / 1_000, boardedAt: ride.start, alightedAt: ride.end) }
         }
-        guard !legs.isEmpty, let trips = calculator.trips(region: region, legs: legs, age: .adult) else { return [] }
+        // 무임 구간(경로우대 지하철)은 0원 지출을 만들지 않게 아예 뺀다.
+        .filter { rider.pays($0.mode) }
+        guard !legs.isEmpty, let trips = calculator.trips(region: region, legs: legs, age: rider.band) else { return [] }
         return trips.compactMap { trip -> Addition? in
             guard let start = trip.legs.first?.boardedAt, let end = trip.legs.last?.alightedAt, trip.fare > 0 else { return nil }
             let key = key(start)
@@ -86,7 +120,8 @@ enum LedgerTransitFare {
             var entry = LedgerEntry(occurredAt: start, amount: Double(trip.fare), title: title(trip.legs, language: language))
             entry.category = .transport
             let km = (trip.distanceKm * 10).rounded() / 10
-            entry.note = language.text("요금표로 자동 계산 · 성인 · \(km)km", "Calculated from the fare table · adult · \(km) km")
+            let who = rider.name(language)
+            entry.note = language.text("요금표로 자동 계산 · \(who) · \(km)km", "Calculated from the fare table · \(who) · \(km) km")
             let suspicious = trip.legs.contains { $0.mode == "서울_간선지선" && $0.distanceKm > longBusKm }
             return Addition(key: key, entry: entry, suspicious: suspicious)
         }
@@ -124,7 +159,7 @@ enum LedgerTransitFareRunner {
         for group in groups {
             let additions = LedgerTransitFare.additions(
                 rides: group.rides, region: group.region, existing: LedgerBook.shared.entries, handled: Set(handled),
-                calculator: calculator, language: language
+                calculator: calculator, language: language, rider: LedgerTransitFare.Rider.current(defaults)
             )
             for addition in additions {
                 // 앱이 먼저 넣고, 요금이 다를 수 있으면 「확인 필요」에 올린다(대표 지시, 통행료와 같은 방식).

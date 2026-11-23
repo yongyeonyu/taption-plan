@@ -302,10 +302,11 @@ const hexColor = (v) => typeof v === "string" && /^#[0-9A-Fa-f]{6}$/.test(v);
 // ACB1112A01: 여행 이름 1~60자, 날짜 없는 여행은 1~60일. 설정은 이 표의 이름만 받는다(값의 형과 범위).
 export const TRIP_LIMITS = { title: 60, region: 40, wishDays: 60, trips: 100 };
 const amountUpTo = (max) => (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
-export const TOLL_VEHICLES = ["standard", "compact", "electric"];
+export const TOLL_VEHICLES = ["standard", "compact", "electric", "class2", "class3", "class4", "class5"];
 export const SALARY_MODES = ["salary", "hourly"];
 export const HOURLY_TAXES = ["threePointThree", "fourInsurance", "none"];
 export const CATS = ["white", "calico", "mackerel"];
+export const TRANSIT_RIDERS = ["adult", "teen", "child", "senior"];
 export const WATCH_PROFILES = ["off", "batterySaver", "balanced", "accuracy"];
 export const SETTINGS = {
   tollVehicle: oneOf(TOLL_VEHICLES),
@@ -333,6 +334,8 @@ export const SETTINGS = {
   watchDataSync: oneOf(WATCH_PROFILES),
   location: (v) => v === false,
   photos: (v) => v === false,
+  // TRF1123A01: 대중교통 요금 대상(성인·청소년·어린이·경로우대).
+  transitRider: oneOf(TRANSIT_RIDERS),
 };
 export const SETTING_NAMES = Object.keys(SETTINGS);
 // ACD1112A01: 승인 요청 종류. 값이 있는 것은 그 값만, 없는 것은 값을 받지 않는다.

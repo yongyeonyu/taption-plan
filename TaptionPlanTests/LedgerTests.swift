@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 @testable import TaptionPlan
 import TaptionPlanEngine
@@ -1898,6 +1899,41 @@ final class LedgerTransitFareTests: XCTestCase {
 
     func testLongBusRideAsksForReview() {
         XCTAssertEqual(additions([ride(.bus, 0, 70, km: 45)]).first?.suspicious, true)
+    }
+
+    /// TRF1123A01: 요금 대상. 청소년·어린이는 요금표의 그 칸, 경로우대는 지하철 무임·버스는 일반 요금.
+    func testRiderGroupsUseTheirFaresAndNotes() {
+        func run(_ rides: [LedgerTransitFare.Ride], _ rider: LedgerTransitFare.Rider) -> [LedgerTransitFare.Addition] {
+            LedgerTransitFare.additions(rides: rides, region: "수도권", existing: [], handled: [], calculator: calculator, language: .korean, rider: rider)
+        }
+        let bus = [ride(.bus, 0, 25, km: 8)]
+        for (rider, band, word) in [(LedgerTransitFare.Rider.teen, FareAgeBand.teen, "청소년"), (.child, .child, "어린이")] {
+            let result = run(bus, rider)
+            XCTAssertEqual(result.first?.entry.amount, calculator.fare(region: "수도권", mode: "서울_간선지선", distanceKm: 8, age: band).map(Double.init))
+            XCTAssertLessThan(result.first?.entry.amount ?? 9_999, 1_500, "\(word) 요금은 성인보다 싸다")
+            XCTAssertEqual(result.first?.entry.note, "요금표로 자동 계산 · \(word) · 8.0km")
+        }
+        XCTAssertEqual(run(bus, .adult).first?.entry.note, "요금표로 자동 계산 · 성인 · 8.0km")
+        XCTAssertTrue(run([ride(.subway, 0, 25, km: 14)], .senior).isEmpty, "경로우대 지하철만 탔으면 0원 지출을 만들지 않는다")
+        let mixed = run([ride(.bus, 0, 15, km: 6), ride(.subway, 20, 25, km: 14)], .senior)
+        XCTAssertEqual(mixed.count, 1)
+        XCTAssertEqual(mixed.first?.entry.amount, 1_500, "버스만 일반 요금")
+        XCTAssertEqual(mixed.first?.entry.title, "버스 요금")
+        XCTAssertEqual(mixed.first?.entry.note, "요금표로 자동 계산 · 경로우대 · 6.0km")
+    }
+
+    func testRiderSettingDefaultsToAdultAndTravelEstimateFollowsIt() {
+        let defaults = UserDefaults(suiteName: "rider-\(UUID().uuidString)")!
+        XCTAssertEqual(LedgerTransitFare.Rider.current(defaults), .adult)
+        defaults.set("senior", forKey: LedgerTransitFare.Rider.key)
+        XCTAssertEqual(LedgerTransitFare.Rider.current(defaults), .senior)
+        defaults.set("baby", forKey: LedgerTransitFare.Rider.key)
+        XCTAssertEqual(LedgerTransitFare.Rider.current(defaults), .adult, "모르는 값은 성인")
+        let a = CLLocationCoordinate2D(latitude: 37.50, longitude: 127.00), b = CLLocationCoordinate2D(latitude: 37.58, longitude: 127.00)
+        XCTAssertEqual(TravelFareEstimate.won(from: a, to: b, mode: "subway", rider: .senior), 0)
+        let adult = TravelFareEstimate.won(from: a, to: b, mode: "subway", rider: .adult) ?? 0
+        XCTAssertGreaterThan(adult, TravelFareEstimate.won(from: a, to: b, mode: "subway", rider: .child) ?? adult)
+        XCTAssertEqual(AssistantSetting.transitRider.key, LedgerTransitFare.Rider.key)
     }
 
     func testShortRidesAndOtherModesAreIgnored() {

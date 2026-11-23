@@ -286,11 +286,12 @@ const TOOLS = [
     + "asked for it. Undoable.",
     { tripId: str("Trip id") }, ["tripId"]),
   commandTool("set_setting", "setSetting", "Change an app setting", "Change one app setting the user asked you to change. setting and value: "
-    + "tollVehicle standard|compact|electric (toll discounts); salaryMode salary|hourly; annualPay, monthlyPay, hourlyPay (numbers in the user's "
+    + "tollVehicle standard|compact|electric|class2|class3|class4|class5 (toll fare class and discounts); salaryMode salary|hourly; annualPay, monthlyPay, hourlyPay (numbers in the user's "
     + "currency, 0 clears); payIsNet, hourlyPayIsNet (the amount entered is after tax), showsNetPay (show after-tax amounts), "
     + "hourlyTax threePointThree|fourInsurance|none, weeklyHolidayPay true|false; reduceMotion, weather (weather on the timeline), "
     + "weatherSidebar true|false; gpsIntervalSeconds 30-1800 in steps of 30 (how often location is logged; longer saves battery); "
     + "cat white|calico|mackerel (the map cat); memoDisplay all|located|hidden (which memos show on the map); strideCentimeters 30-150 (step length used to turn steps into distance); "
+    + "transitRider adult|teen|child|senior (bus and subway fare group; senior rides the subway free); "
     + "watchAcceleration, watchDataSync off|batterySaver|balanced|accuracy (what the Apple Watch app collects and how often it sends); "
     + "notifications, location (location logging), photos (photos on the map) false only (turning notifications, Health, Photos, Calendar or location ON "
     + "needs an iOS permission prompt the user must answer: use open_screen settings and tell them what to tap). Current values are in "
@@ -503,6 +504,7 @@ const RAW_VALUES = {
   // ACT1114A09
   ...Object.fromEntries(["location", "photos"].map((k) => [k, oneOf("true", "false")])),
   strideCentimeters: (v) => /^\d{2,3}$/.test(v),
+  transitRider: oneOf("adult", "teen", "child", "senior"),
   ...Object.fromEntries(["watchAcceleration", "watchDataSync"].map((k) => [k, oneOf("off", "batterySaver", "balanced", "accuracy")])),
   hourlyTax: oneOf("threePointThree", "fourInsurance", "none"),
   status: oneOf("applied", "rejected", "running", "completed", ...TRIP_STATUSES, ...TASK_STATUSES, ...ANSWER_STATUSES),
@@ -513,7 +515,7 @@ const RAW_VALUES = {
   category: oneOf(...EXPENSE_CATEGORIES),
   icon: oneOf(...CATEGORY_ICONS),
   country: (v) => /^[A-Z]{2}$/.test(v),
-  tollVehicle: oneOf("standard", "compact", "electric"),
+  tollVehicle: oneOf("standard", "compact", "electric", "class2", "class3", "class4", "class5"),
   salaryMode: oneOf("salary", "hourly"),
   color: (v) => /^#[0-9A-Fa-f]{6}$/.test(v),
   currency: (v) => /^[A-Z]{3}$/.test(v),

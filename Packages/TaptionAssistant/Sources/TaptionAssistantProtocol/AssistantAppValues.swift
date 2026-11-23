@@ -54,6 +54,8 @@ public enum AssistantSetting: String, CaseIterable, Codable, Sendable {
     case memoDisplay
     /// ACT1114A09: 보폭(cm, 보폭 보정 화면과 같은 키), Watch 수집 단계, 위치 수집·사진은 끄기만(켜기는 iOS 권한 창이 필요하다).
     case strideCentimeters, watchAcceleration, watchDataSync, location, photos
+    /// TRF1123A01: 버스·지하철 요금 대상(adult·teen·child·senior). 가계부 자동 요금이 이 값을 따른다.
+    case transitRider
 
     public static let tripTitleLimit = 60
     /// Watch 수집 단계 이름. 차례가 `TaptionWatchAccelerationProfile`·`TaptionWatchDataSyncProfile`의 값이다.

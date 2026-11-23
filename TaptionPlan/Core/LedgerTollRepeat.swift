@@ -379,8 +379,26 @@ enum LedgerTollRoute {
 /// - 평일(공휴일 제외) 05~07시·20~22시 50%, 07~09시·18~20시 20%. 원래는 요금소 사이 20km 미만에만 주지만 앱은 그 거리를 몰라 시각만 본다.
 /// - 경차 50%. 전기·수소차 2025년 40%, 2026년 30%, 2027년 20%, 그 뒤 없음(국토교통부 2024-11-15 발표).
 /// - 주말·공휴일 07~21시 5% 할증(할인받는 차는 빼고).
+/// - 차종(TOL1123A02, 대표 지시 2026-11-23): 2~5종은 그 종의 정상요금을 묻는다. 출퇴근 할인과 주말 할증은 1~3종만(4·5종 화물은 없음).
+///   경차는 1종 요금에 50%(6종 금액을 쓰지 않음), 전기·수소차는 1종으로 본다.
 enum LedgerTollDiscount {
-    enum Vehicle: String, CaseIterable, Sendable { case standard, compact, electric }
+    enum Vehicle: String, CaseIterable, Sendable {
+        case standard, compact, electric, class2, class3, class4, class5
+
+        /// 한국도로공사 차종(`/ex/fare?car=`). 경차·전기차는 1종 요금에 할인을 따로 준다.
+        var fareClass: Int {
+            switch self {
+            case .standard, .compact, .electric: 1
+            case .class2: 2
+            case .class3: 3
+            case .class4: 4
+            case .class5: 5
+            }
+        }
+
+        /// 출퇴근 할인·주말 할증을 받는 차종(1~3종).
+        var getsTimeRates: Bool { fareClass <= 3 }
+    }
     enum Reason: String, Equatable, Sendable { case none, commuteHalf, commuteFifth, compact, electric, weekend }
     struct Applied: Equatable, Sendable {
         /// 0.5는 50% 할인, -0.05는 5% 할증.
@@ -399,6 +417,7 @@ enum LedgerTollDiscount {
         case .standard: 0
         case .compact: 0.5
         case .electric: year <= 2024 ? 0.5 : year == 2025 ? 0.4 : year == 2026 ? 0.3 : year == 2027 ? 0.2 : 0
+        case .class2, .class3, .class4, .class5: 0
         }
     }
 
@@ -407,6 +426,7 @@ enum LedgerTollDiscount {
         let hour = parts.hour ?? 12
         let own = vehicleRate(vehicle, year: parts.year ?? 2026)
         var best = own > 0 ? Applied(rate: own, reason: vehicle == .compact ? .compact : .electric) : Applied(rate: 0, reason: .none)
+        guard vehicle.getsTimeRates else { return best }
         if !isOffDay {
             let commute: Applied? = switch hour {
             case 5, 6, 20, 21: Applied(rate: 0.5, reason: .commuteHalf)
@@ -440,6 +460,10 @@ enum LedgerTollDiscount {
         case .standard: language.text("일반", "Standard")
         case .compact: language.text("경차", "Compact")
         case .electric: language.text("전기·수소차", "EV · hydrogen")
+        case .class2: language.text("2종(중형)", "Class 2 (mid-size)")
+        case .class3: language.text("3종(대형)", "Class 3 (large)")
+        case .class4: language.text("4종(대형 화물)", "Class 4 (large truck)")
+        case .class5: language.text("5종(특수 화물)", "Class 5 (special truck)")
         }
     }
 }

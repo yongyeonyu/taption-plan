@@ -88,14 +88,40 @@ struct LedgerTollVehiclePicker: View {
                     Text(LedgerTollDiscount.name(vehicle, language: language)).tag(vehicle.rawValue)
                 }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             Text(language.text(
-                "고속도로 통행료를 자동으로 넣을 때 할인을 계산해요. 경차는 50%, 전기·수소차는 올해 30%, 평일 출퇴근 시간에는 20~50%예요. 하이브리드는 일반이에요.",
-                "Used for highway toll discounts when tolls are added automatically: compact cars 50%, EVs 30% this year, weekday commute hours 20–50%. Hybrids count as standard."
+                "고속도로 통행료를 자동으로 넣을 때 차종 요금과 할인을 계산해요. 경차는 50%, 전기·수소차는 올해 30%, 평일 출퇴근 시간에는 20~50%(1~3종)예요. 하이브리드는 일반(1종)이에요.",
+                "Used for highway toll fares and discounts when tolls are added automatically: compact cars 50%, EVs 30% this year, weekday commute hours 20–50% (classes 1–3). Hybrids count as standard (class 1)."
             ))
             .font(.taptionStyle(.caption))
             .foregroundStyle(Color.tpSecondary)
         }
         .onChange(of: raw) { _, _ in Task { await LedgerTollRepeatRunner.run(model: model, force: true) } }
+    }
+}
+
+/// 버스·지하철 요금 대상(TRF1123A01). 가계부가 요금표로 교통비를 넣을 때 이 대상의 요금을 쓴다. 가계부 화면에 둔다.
+struct LedgerTransitRiderPicker: View {
+    let language: MapHomeLanguage
+    @AppStorage(LedgerTransitFare.Rider.key) private var raw = LedgerTransitFare.Rider.adult.rawValue
+
+    var body: some View {
+        Picker(selection: $raw) {
+            ForEach(LedgerTransitFare.Rider.allCases, id: \.rawValue) { rider in
+                Text(Self.label(rider, language: language)).tag(rider.rawValue)
+            }
+        } label: {
+            Label(language.text("버스·지하철 요금", "Bus and subway fare"), systemImage: "tram")
+        }
+        .pickerStyle(.menu)
+    }
+
+    static func label(_ rider: LedgerTransitFare.Rider, language: MapHomeLanguage) -> String {
+        switch rider {
+        case .adult: language.text("성인(일반)", "Adult")
+        case .teen: language.text("청소년(만 13~18세)", "Teen (13–18)")
+        case .child: language.text("어린이(만 6~12세)", "Child (6–12)")
+        case .senior: language.text("경로우대(지하철 무임)", "Senior (free subway)")
+        }
     }
 }

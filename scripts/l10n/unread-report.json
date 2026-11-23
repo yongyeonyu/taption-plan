@@ -1,5 +1,5 @@
 {
- "ui": 5638,
+ "ui": 5652,
  "catalog": 509,
  "unread": [
   {
@@ -388,61 +388,61 @@
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 228,
+   "line": 229,
    "ko": "monthCarryOver",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 229,
+   "line": 230,
    "ko": "earned",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 230,
+   "line": 231,
    "ko": "spent",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 231,
+   "line": 232,
    "ko": "monthCarryOver + earned - spent",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 235,
+   "line": 236,
    "ko": "left",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 240,
+   "line": 241,
    "ko": "net",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 304,
+   "line": 305,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 309,
+   "line": 310,
    "ko": "krw",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 589,
+   "line": 590,
    "ko": "transfer.amountKRW",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 593,
+   "line": 594,
    "ko": "LedgerBook.total(entries, .expense)",
    "en": "language"
   },

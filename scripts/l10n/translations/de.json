@@ -6491,6 +6491,22 @@
 "BOKKI Plan Pro · 한 번 구매|BOKKI Plan Pro · one-time purchase": "BOKKI Plan Pro · Einmalkauf",
 "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment.": "100 Server-KI-Anfragen pro Monat und mehrere externe KI-Agenten – ohne weitere Zahlung.",
 "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.": "Alle App-Funktionen bleiben kostenlos. Kaufe Pro einmal für bis zu 100 Server-KI-Anfragen pro Monat und mehrere externe KI-Agenten. Keine automatische Verlängerung.",
-"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)|Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)": "An {0} gesendet. Ich sage dir hier Bescheid, wenn es erledigt ist. (Kann bis zu 5 Minuten dauern)"
+"{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)|Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)": "An {0} gesendet. Ich sage dir hier Bescheid, wenn es erledigt ist. (Kann bis zu 5 Minuten dauern)",
+"2종(중형)|Class 2 (mid-size)": "Klasse 2 (mittel)",
+"3종(대형)|Class 3 (large)": "Klasse 3 (groß)",
+"4종(대형 화물)|Class 4 (large truck)": "Klasse 4 (großer Lkw)",
+"5종(특수 화물)|Class 5 (special truck)": "Klasse 5 (Spezial-Lkw)",
+"경로우대(지하철 무임)|Senior (free subway)": "Senioren (U-Bahn frei)",
+"경로우대|senior": "Senioren",
+"고속도로 통행료를 자동으로 넣을 때 차종 요금과 할인을 계산해요. 경차는 50%, 전기·수소차는 올해 30%, 평일 출퇴근 시간에는 20~50%(1~3종)예요. 하이브리드는 일반(1종)이에요.|Used for highway toll fares and discounts when tolls are added automatically: compact cars 50%, EVs 30% this year, weekday commute hours 20–50% (classes 1–3). Hybrids count as standard (class 1).": "Wird für Autobahnmaut-Tarife und Rabatte verwendet, wenn Maut automatisch eingetragen wird: Kleinwagen 50 %, E-Autos dieses Jahr 30 %, werktags zu Pendelzeiten 20–50 % (Klassen 1–3). Hybride gelten als normal (Klasse 1).",
+"대중교통 요금 대상|Transit fare group": "Tarifgruppe ÖPNV",
+"버스·지하철 요금|Bus and subway fare": "Bus- und U-Bahn-Tarif",
+"성인(일반)|Adult": "Erwachsene",
+"성인|adult": "Erwachsene",
+"어린이(만 6~12세)|Child (6–12)": "Kinder (6–12)",
+"어린이|child": "Kinder",
+"요금표로 자동 계산 · {0} · {1}km|Calculated from the fare table · {0} · {1} km": "Aus dem Tarif berechnet · {0} · {1} km",
+"청소년(만 13~18세)|Teen (13–18)": "Jugendliche (13–18)",
+"청소년|teen": "Jugendliche"
 }
 }

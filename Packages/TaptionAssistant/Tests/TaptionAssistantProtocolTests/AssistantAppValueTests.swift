@@ -17,7 +17,7 @@ final class AssistantAppValueTests: XCTestCase {
         XCTAssertEqual(AssistantSetting.allCases.map(\.rawValue), [
             "tollVehicle", "salaryMode", "annualPay", "monthlyPay", "payIsNet", "showsNetPay", "hourlyPay", "hourlyPayIsNet", "hourlyTax", "weeklyHolidayPay",
             "reduceMotion", "weather", "weatherSidebar", "gpsIntervalSeconds", "cat", "notifications",
-            "memoDisplay", "strideCentimeters", "watchAcceleration", "watchDataSync", "location", "photos",
+            "memoDisplay", "strideCentimeters", "watchAcceleration", "watchDataSync", "location", "photos", "transitRider",
         ])
         XCTAssertEqual([AssistantBubbleKind.routine.rawValue, AssistantBubbleKind.event.rawValue], ["routine", "event"])
         XCTAssertEqual(AssistantSetting.watchProfiles, ["off", "batterySaver", "balanced", "accuracy"])
