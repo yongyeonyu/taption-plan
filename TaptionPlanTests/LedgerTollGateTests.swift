@@ -340,7 +340,7 @@ final class LedgerTollGateTests: XCTestCase {
     }
 
     func testRepeatedCommuteAmountIsAddedWithoutAskingEvenBeforeKakao() throws {
-        // TOL1123A05: 요금표 0건 본선이라도 같은 출근 통행료가 비슷한 시각에 두 번 같은 금액이면 바로 넣는다.
+        // TOL1123A05: 요금표 0건 본선이라도 같은 출근 통행료를 비슷한 시각에 확인한 적이 있으면(최근 두 번이 다르면 제외) 바로 넣는다.
         let drive = unknownDrive(cells: 20, points: 30)
         func paid(_ hour: Double, _ amount: Double, title: String = "가짜고속도로 통행료 (출근)") -> LedgerEntry {
             var entry = LedgerEntry(occurredAt: at(hour), amount: amount, title: title)
@@ -362,13 +362,14 @@ final class LedgerTollGateTests: XCTestCase {
                 drives: [drive], unknownFare: [drive.key], entries: entries, handled: [], asked: [drive.key], direction: { _ in direction },
                 language: .korean, calendar: utc).first?.automatic == false
         }
-        XCTAssertTrue(asks([paid(8.5 - 24, 900)]), "한 번뿐이면 확인")
+        XCTAssertFalse(asks([paid(8.5 - 24, 900)]), "확인한 기록이 한 번이라도 있으면 그 금액으로 바로 넣는다")
+        XCTAssertTrue(asks([]), "처음이면 확인")
         XCTAssertTrue(asks([paid(8.5 - 24, 900), paid(8.5 - 48, 450)]), "최근 두 번 금액이 다르면 확인")
         XCTAssertTrue(asks([paid(12 - 24, 900), paid(12 - 48, 900)]), "시각이 멀면(할인 시간대가 다를 수 있다) 확인")
         XCTAssertTrue(asks(history, direction: nil), "쉬는 날·출퇴근 아닌 길은 확인")
         var canceled = paid(8.5 - 24, 900)
         canceled.canceledAt = at(9)
-        XCTAssertTrue(asks([canceled, paid(8.5 - 48, 900)]), "취소한 기록은 세지 않는다")
+        XCTAssertTrue(asks([canceled]), "취소한 기록은 세지 않는다")
     }
 
     func testUnknownFareWaitsForKakaoAndSkipsHandledOrKnownFare() {

@@ -263,8 +263,9 @@ enum LedgerTollGate {
                     && entry.occurredAt < paid && abs(minute(entry.occurredAt) - minute(paid)) <= 60
             }
             .sorted { $0.occurredAt > $1.occurredAt }
-        guard recent.count >= 2, recent[0].amount == recent[1].amount else { return nil }
-        return recent[0].amount
+        // 확인한 기록이 한 번이라도 있으면 그 금액을 쓴다(첫 승인 뒤부터 자동). 최근 두 번이 서로 다르면 확인을 받는다.
+        guard let latest = recent.first, recent.count < 2 || recent[1].amount == latest.amount else { return nil }
+        return latest.amount
     }
 
     /// 같은 출퇴근 금액으로 바로 넣는 기록.
