@@ -39,6 +39,9 @@ struct AITaskPanel: View {
             let next = AssistantActionLog.load()
             if next != log { log = next }
         }
+        .onReceive(NotificationCenter.default.publisher(for: PaymentInbox.didChange)) { _ in
+            inbox = PaymentInbox.items().reversed()
+        }
         .sheet(item: $opened, onDismiss: { inbox = PaymentInbox.items().reversed(); tasks = Self.merged() }) {
             PaymentInboxDetail(language: language, item: $0)
         }
@@ -54,6 +57,19 @@ struct AITaskPanel: View {
                 PaymentInboxList(language: language, items: items) { opened = $0 }
             }
             .frame(maxHeight: 360)
+        }
+        // 결제가 아니라 넣지 않은 알림을 그날 것만 한꺼번에 지운다(INB1123A02). 결제 글·다른 날은 그대로.
+        if items.contains(where: PaymentInbox.isNonPayment) {
+            Button {
+                PaymentInbox.removeNonPayment(on: day)
+                inbox = PaymentInbox.items().reversed()
+            } label: {
+                Label(language.text("결제 아닌 알람 삭제", "Clear non-payment alerts"), systemImage: "trash")
+                    .font(.taptionStyle(.caption, weight: .semibold))
+                    .foregroundStyle(Color.tpSecondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("inbox-clear-non-payment")
         }
     }
 

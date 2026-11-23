@@ -126,7 +126,12 @@ enum PaymentInbox {
         var choice: LedgerMessageRules.Kind?
         /// 「내부」로 정한 글(INT1114A01): 내 계좌 사이 이체·지역카드·교통카드 충전. 지출·수입이 아니다.
         var isInternal: Bool?
+        /// 결제 문자가 아니라 넣지 않은 글(INB1123A02). 기록할 때 가리기 전 원문으로 정한다. 예전 글은 없다.
+        var isNonPayment: Bool?
     }
+
+    /// 문자함이 바뀌었을 때(INB1123A02). 「내역」 탭 개수를 다시 센다.
+    static let didChange = Notification.Name("PaymentInbox.didChange")
 
     static let key = "paymentInbox"
     static let limit = 30
@@ -147,7 +152,10 @@ enum PaymentInbox {
     @MainActor
     static func record(_ text: String, outcome: Outcome, message: String, source: String? = nil, now: Date = .now, defaults: UserDefaults = .standard) {
         var list = items(defaults, now: now)
-        list.append(Item(text: stored(text), receivedAt: now, outcome: outcome, message: message, source: source))
+        // 결제 후보가 아니어서 건너뛴 글만 「결제 아님」. 내 계좌 이체처럼 결제지만 넣지 않은 글은 아니다.
+        let nonPayment = outcome == .skipped && !LedgerMessageParser.isPaymentCandidate(text)
+        list.append(Item(text: stored(text), receivedAt: now, outcome: outcome, message: message, source: source,
+                         isNonPayment: nonPayment ? true : nil))
         if list.count > limit { list.removeFirst(list.count - limit) }
         save(list, defaults)
     }
@@ -161,6 +169,34 @@ enum PaymentInbox {
 
     static func remove(_ id: UUID, defaults: UserDefaults = .standard) {
         save(items(defaults).filter { $0.id != id }, defaults)
+    }
+
+    /// 「가계부에 넣을 결제 문자가 아니에요.」로 남은 글(INB1123A02).
+    /// 새 글은 기록 때 정한 표시로, 표시가 없는 예전 글은 결과·원문·안내 문구가 모두 맞을 때만 그렇게 본다(결제 글을 잘못 지우지 않게).
+    static func isNonPayment(_ item: Item) -> Bool {
+        guard item.outcome == .skipped, item.isInternal != true else { return false }
+        if let flag = item.isNonPayment { return flag }
+        return !LedgerMessageParser.isPaymentCandidate(item.text) && nonPaymentMessages.contains(item.message)
+    }
+
+    static let nonPaymentKorean = "가계부에 넣을 결제 문자가 아니에요."
+    static let nonPaymentEnglish = "Not a payment message, so nothing was added."
+    /// 안내는 기록 때 고른 언어로 남는다. 한국어·영어와 지금 언어 문구를 함께 본다.
+    static var nonPaymentMessages: Set<String> {
+        [nonPaymentKorean, nonPaymentEnglish, AppLanguagePreference.runtimeText(nonPaymentKorean, nonPaymentEnglish)]
+    }
+
+    /// 그날 받은 글 가운데 결제 아닌 것만 지운다. 지운 개수를 돌려주고, 지웠으면 바뀜을 알린다.
+    @discardableResult
+    static func removeNonPayment(on day: Date, calendar: Calendar = .autoupdatingCurrent,
+                                 defaults: UserDefaults = .standard, now: Date = .now) -> Int {
+        let list = items(defaults, now: now)
+        let kept = list.filter { !(calendar.isDate($0.receivedAt, inSameDayAs: day) && isNonPayment($0)) }
+        let removed = list.count - kept.count
+        guard removed > 0 else { return 0 }
+        save(kept, defaults)
+        NotificationCenter.default.post(name: didChange, object: nil)
+        return removed
     }
 
     /// 규칙이 생기면 읽을 수 있게 된 글. 못 읽었거나 AI에게 맡긴 것만 다시 본다.

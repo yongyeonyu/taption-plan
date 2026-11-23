@@ -43,6 +43,52 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(PaymentInbox.items(defaults).map(\.id), [transfer.id, plain.id])
     }
 
+    /// INB1123A02: 결제 후보가 아니라 건너뛴 글만 기록 때 「결제 아님」 표시. 결제지만 넣지 않은 글(내 계좌 이체 등)은 아니다.
+    func testPaymentInboxRecordMarksOnlyNonPaymentSkips() {
+        let name = "PaymentInboxNonPayment-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let now = Date()
+        let payment = "[Web발신] 신한카드 승인 12,000원 일시불 스타벅스"
+        XCTAssertTrue(LedgerMessageParser.isPaymentCandidate(payment))
+        PaymentInbox.record("택배 배송이 시작되었습니다", outcome: .skipped, message: "x", now: now, defaults: defaults)
+        PaymentInbox.record(payment, outcome: .skipped, message: "y", now: now, defaults: defaults)
+        PaymentInbox.record("택배 배송 완료 안내", outcome: .askedAI, message: "z", now: now, defaults: defaults)
+        let items = PaymentInbox.items(defaults, now: now)
+        XCTAssertEqual(items.map(PaymentInbox.isNonPayment), [true, false, false])
+        XCTAssertEqual(items.map(\.isNonPayment), [true, nil, nil])
+    }
+
+    /// INB1123A02: 「결제 아닌 알람 삭제」는 그날의 결제 아닌 글만 지운다. 결제 글·다른 날·표시 없는 결제 후보는 남고, 바뀜을 알린다.
+    func testPaymentInboxRemoveNonPaymentKeepsPaymentsAndOtherDays() throws {
+        let name = "PaymentInboxClear-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let calendar = Calendar.autoupdatingCurrent
+        let now = Date()
+        let day = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: now)!
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: day)!
+        var flagged = PaymentInbox.Item(text: "택배 배송 시작", receivedAt: day, outcome: .skipped, message: "")
+        flagged.isNonPayment = true
+        // 표시가 없는 예전 글: 원문·안내 문구가 모두 맞아야 결제 아님으로 본다.
+        let legacy = PaymentInbox.Item(text: "공연 예매 안내", receivedAt: day, outcome: .skipped,
+                                       message: PaymentInbox.nonPaymentKorean)
+        let legacyPayment = PaymentInbox.Item(text: "신한카드 승인 9,000원 편의점", receivedAt: day, outcome: .skipped,
+                                              message: PaymentInbox.nonPaymentKorean)
+        let ownTransfer = PaymentInbox.Item(text: "출금 50,000원 내 통장", receivedAt: day, outcome: .skipped, message: "내 계좌")
+        let added = PaymentInbox.Item(text: "신한카드 승인 3,000원", receivedAt: day, outcome: .added, message: "")
+        var otherDay = PaymentInbox.Item(text: "택배 도착", receivedAt: yesterday, outcome: .skipped, message: "")
+        otherDay.isNonPayment = true
+        defaults.set(try JSONEncoder().encode([flagged, legacy, legacyPayment, ownTransfer, added, otherDay]), forKey: PaymentInbox.key)
+
+        let posted = expectation(forNotification: PaymentInbox.didChange, object: nil)
+        XCTAssertEqual(PaymentInbox.removeNonPayment(on: day, calendar: calendar, defaults: defaults, now: now), 2)
+        wait(for: [posted], timeout: 1)
+        XCTAssertEqual(PaymentInbox.items(defaults, now: now).map(\.id), [legacyPayment.id, ownTransfer.id, added.id, otherDay.id])
+        // 지울 것이 없으면 그대로 두고 0.
+        XCTAssertEqual(PaymentInbox.removeNonPayment(on: day, calendar: calendar, defaults: defaults, now: now), 0)
+    }
+
     func testRideLabelShowsSubwayLinesAndNothingForUnknownBus() {
         let span = TimeSpan(start: Date(timeIntervalSince1970: 1_800_000_000), end: Date(timeIntervalSince1970: 1_800_001_800))
         func segment(_ mode: TravelMode) -> TravelSegment {

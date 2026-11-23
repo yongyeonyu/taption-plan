@@ -184,10 +184,16 @@ struct LedgerMemoHeader: View {
         }
         // 내역 개수는 날짜가 바뀌거나 탭을 바꿀 때만 다시 센다(지도 화면이 다시 그려질 때마다 읽지 않게).
         .task(id: "\(day.timeIntervalSince1970)|\(filter.rawValue)") {
-            let count = PaymentInbox.items().filter { Calendar.autoupdatingCurrent.isDate($0.receivedAt, inSameDayAs: day) }.count
-            if count != inboxCount { inboxCount = count }
+            recountInbox()
         }
+        // 「결제 아닌 알람 삭제」처럼 문자함이 바뀌면 배지를 바로 맞춘다(INB1123A02).
+        .onReceive(NotificationCenter.default.publisher(for: PaymentInbox.didChange)) { _ in recountInbox() }
         .onChange(of: book.entries) { _, _ in publishLinkedIDs() }
+    }
+
+    private func recountInbox() {
+        let count = PaymentInbox.items().filter { Calendar.autoupdatingCurrent.isDate($0.receivedAt, inSameDayAs: day) }.count
+        if count != inboxCount { inboxCount = count }
     }
 
     private func publishLinkedIDs() {

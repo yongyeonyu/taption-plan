@@ -1076,8 +1076,8 @@
    "ko": "AI 승인 요청",
    "en": "AI approval request",
    "files": [
-    "AITaskPanel.swift:488",
-    "AITaskPanel.swift:543",
+    "AITaskPanel.swift:504",
+    "AITaskPanel.swift:559",
     "AITaskQueue.swift:137"
    ],
    "args": [],
@@ -1227,7 +1227,7 @@
    "ko": "AI 연결이 없어요. 메뉴 › AI 연결에서 연결하면 앱이 못한 일을 AI가 처리해요.",
    "en": "No AI is connected. Connect one in Menu › AI connection to let it handle what the app couldn't.",
    "files": [
-    "AITaskPanel.swift:68"
+    "AITaskPanel.swift:84"
    ],
    "args": [],
    "targets": [
@@ -1290,8 +1290,8 @@
    "ko": "AI 질문",
    "en": "AI question",
    "files": [
-    "AITaskPanel.swift:403",
-    "AITaskPanel.swift:544",
+    "AITaskPanel.swift:419",
+    "AITaskPanel.swift:560",
     "AITaskQueue.swift:137"
    ],
    "args": [],
@@ -1454,7 +1454,7 @@
    "ko": "AI가 시간 안에 끝내지 못했어요",
    "en": "The AI didn't finish in time",
    "files": [
-    "AITaskPanel.swift:194"
+    "AITaskPanel.swift:210"
    ],
    "args": [],
    "targets": [
@@ -1504,7 +1504,7 @@
    "ko": "AI가 한 일",
    "en": "What the AI did",
    "files": [
-    "AITaskPanel.swift:88",
+    "AITaskPanel.swift:104",
     "AssistantSafetyViews.swift:358",
     "AssistantSettingsView.swift:29"
    ],
@@ -1641,7 +1641,7 @@
    "ko": "AI에게 맡겼어요. 규칙이 오면 이 문자도 다시 읽어 넣어요.",
    "en": "Sent to your AI. When the rule arrives this text is read again.",
    "files": [
-    "LedgerMessageRules.swift:309"
+    "LedgerMessageRules.swift:345"
    ],
    "args": [],
    "targets": [
@@ -1677,7 +1677,7 @@
    "ko": "AI에게 요청하기",
    "en": "Ask your AI now",
    "files": [
-    "AITaskPanel.swift:76"
+    "AITaskPanel.swift:92"
    ],
    "args": [],
    "targets": [
@@ -1689,7 +1689,7 @@
    "ko": "AI에게 이 형식을 읽는 규칙을 부탁해요",
    "en": "Asks your AI for a rule that reads this format",
    "files": [
-    "LedgerMessageRules.swift:263"
+    "LedgerMessageRules.swift:299"
    ],
    "args": [],
    "targets": [
@@ -4890,7 +4890,7 @@
    "ko": "{0}개는 그 뒤에 바뀌어 되돌리지 못했어요",
    "en": "{0} changed afterwards and couldn't be undone",
    "files": [
-    "AITaskPanel.swift:179"
+    "AITaskPanel.swift:195"
    ],
    "args": [
     "failed"
@@ -4904,7 +4904,7 @@
    "ko": "{0}개를 되돌렸어요",
    "en": "Undid {0} change(s)",
    "files": [
-    "AITaskPanel.swift:178"
+    "AITaskPanel.swift:194"
    ],
    "args": [
     "undone"
@@ -4946,7 +4946,7 @@
    "ko": "{0}건",
    "en": "{0} entries",
    "files": [
-    "LedgerMemoPanel.swift:367"
+    "LedgerMemoPanel.swift:373"
    ],
    "args": [
     "list.count"
@@ -5177,7 +5177,7 @@
    "ko": "{0}번째 시도",
    "en": "Attempt {0}",
    "files": [
-    "AITaskPanel.swift:186"
+    "AITaskPanel.swift:202"
    ],
    "args": [
     "attempts"
@@ -35020,7 +35020,7 @@
    "ko": "「학습」을 누르면 AI가 이 형식을 읽는 규칙을 보내고, 그 뒤 같은 글은 앱이 스스로 넣어요.",
    "en": "Teach asks your AI for a rule for this format; after that the app reads the same kind of text by itself.",
    "files": [
-    "LedgerMessageRules.swift:271"
+    "LedgerMessageRules.swift:307"
    ],
    "args": [],
    "targets": [
@@ -35231,7 +35231,7 @@
    "ko": "가계부에 넣음",
    "en": "Added to the ledger",
    "files": [
-    "LedgerMessageRules.swift:553"
+    "LedgerMessageRules.swift:589"
    ],
    "args": [],
    "targets": [
@@ -35606,7 +35606,7 @@
    "ko": "개발자에게 반영 요청",
    "en": "Ask the developer to add it",
    "files": [
-    "LedgerMessageRules.swift:275"
+    "LedgerMessageRules.swift:311"
    ],
    "args": [],
    "targets": [
@@ -35618,7 +35618,7 @@
    "ko": "개발자에게 보내면 다음 버전에 모두에게 반영돼요.",
    "en": "Mail the developer to get it built in for everyone.",
    "files": [
-    "LedgerMessageRules.swift:278"
+    "LedgerMessageRules.swift:314"
    ],
    "args": [],
    "targets": [
@@ -35707,7 +35707,7 @@
    "ko": "거절",
    "en": "Decline",
    "files": [
-    "AITaskPanel.swift:503"
+    "AITaskPanel.swift:519"
    ],
    "args": [],
    "targets": [
@@ -35719,7 +35719,7 @@
    "ko": "거절함",
    "en": "Declined",
    "files": [
-    "AITaskPanel.swift:381"
+    "AITaskPanel.swift:397"
    ],
    "args": [],
    "targets": [
@@ -35996,7 +35996,7 @@
    "ko": "건너뛰기",
    "en": "Skip",
    "files": [
-    "AITaskPanel.swift:427",
+    "AITaskPanel.swift:443",
     "FirstRunTutorialView.swift:88",
     "PermissionOnboardingSheet.swift:280"
    ],
@@ -36010,7 +36010,7 @@
    "ko": "건너뜀",
    "en": "Skipped",
    "files": [
-    "AITaskPanel.swift:379",
+    "AITaskPanel.swift:395",
     "TravelTodayCard.swift:244"
    ],
    "args": [],
@@ -36377,7 +36377,7 @@
    "ko": "결제 문자 규칙 요청",
    "en": "Payment rule request",
    "files": [
-    "AITaskPanel.swift:312"
+    "AITaskPanel.swift:328"
    ],
    "args": [],
    "targets": [
@@ -36438,7 +36438,7 @@
    "ko": "결제 문자 확인",
    "en": "Payment text",
    "files": [
-    "AITaskPanel.swift:305"
+    "AITaskPanel.swift:321"
    ],
    "args": [],
    "targets": [
@@ -36512,6 +36512,18 @@
    "en": "Couldn't read the payment text. Add it in the ledger yourself.",
    "files": [
     "LedgerIntents.swift:164"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "결제 아닌 알람 삭제|Clear non-payment alerts",
+   "ko": "결제 아닌 알람 삭제",
+   "en": "Clear non-payment alerts",
+   "files": [
+    "AITaskPanel.swift:67"
    ],
    "args": [],
    "targets": [
@@ -36682,7 +36694,7 @@
    "ko": "경로 확인",
    "en": "Route check",
    "files": [
-    "AITaskPanel.swift:308"
+    "AITaskPanel.swift:324"
    ],
    "args": [],
    "targets": [
@@ -37985,7 +37997,7 @@
    "ko": "교통비 확인",
    "en": "Fare check",
    "files": [
-    "AITaskPanel.swift:309"
+    "AITaskPanel.swift:325"
    ],
    "args": [],
    "targets": [
@@ -38631,7 +38643,7 @@
    "ko": "그날 AI에게 맡긴 일이 없어요.",
    "en": "Nothing was handed to your AI that day.",
    "files": [
-    "AITaskPanel.swift:71"
+    "AITaskPanel.swift:87"
    ],
    "args": [],
    "targets": [
@@ -38643,7 +38655,7 @@
    "ko": "그날 받은 결제 문자·알림이 없어요.",
    "en": "No payment texts or alerts that day.",
    "files": [
-    "AITaskPanel.swift:51"
+    "AITaskPanel.swift:54"
    ],
    "args": [],
    "targets": [
@@ -38655,8 +38667,8 @@
    "ko": "그날 지출이 없어요. 메모에 「커피 4500」처럼 쓰면 들어가요.",
    "en": "No spending that day. Write a memo like \"Coffee 4500\" to add one.",
    "files": [
-    "LedgerMemoPanel.swift:231",
-    "LedgerMemoPanel.swift:366"
+    "LedgerMemoPanel.swift:237",
+    "LedgerMemoPanel.swift:372"
    ],
    "args": [],
    "targets": [
@@ -39720,7 +39732,7 @@
    "ko": "기타 확인",
    "en": "Other",
    "files": [
-    "AITaskPanel.swift:316"
+    "AITaskPanel.swift:332"
    ],
    "args": [],
    "targets": [
@@ -39746,7 +39758,7 @@
    "ko": "기한 지남",
    "en": "Expired",
    "files": [
-    "AITaskPanel.swift:284"
+    "AITaskPanel.swift:300"
    ],
    "args": [],
    "targets": [
@@ -39985,7 +39997,7 @@
    "ko": "끔",
    "en": "Off",
    "files": [
-    "LedgerMessageRules.swift:688",
+    "LedgerMessageRules.swift:724",
     "AssistantDataActions.swift:688",
     "AssistantDataActions.swift:404"
    ],
@@ -40011,8 +40023,8 @@
    "ko": "끝",
    "en": "End",
    "files": [
-    "MapHomePlanSwipeRow.swift:160",
     "LedgerTripView.swift:273",
+    "MapHomePlanSwipeRow.swift:162",
     "MapHomeSectionEditSheet.swift:214"
    ],
    "args": [],
@@ -40050,7 +40062,7 @@
    "ko": "끝난 일 지우기",
    "en": "Clear finished",
    "files": [
-    "AITaskPanel.swift:104"
+    "AITaskPanel.swift:120"
    ],
    "args": [],
    "targets": [
@@ -40062,7 +40074,7 @@
    "ko": "끝난 질문 지우기",
    "en": "Clear answered questions",
    "files": [
-    "AITaskPanel.swift:362"
+    "AITaskPanel.swift:378"
    ],
    "args": [],
    "targets": [
@@ -40587,7 +40599,7 @@
    "ko": "남은 일정 재조정",
    "en": "Replan the rest",
    "files": [
-    "AITaskPanel.swift:313"
+    "AITaskPanel.swift:329"
    ],
    "args": [],
    "targets": [
@@ -42267,7 +42279,7 @@
    "ko": "답 기다림",
    "en": "Waiting for your answer",
    "files": [
-    "AITaskPanel.swift:283"
+    "AITaskPanel.swift:299"
    ],
    "args": [],
    "targets": [
@@ -42279,7 +42291,7 @@
    "ko": "답하기",
    "en": "Answer",
    "files": [
-    "AITaskPanel.swift:422"
+    "AITaskPanel.swift:438"
    ],
    "args": [],
    "targets": [
@@ -42291,7 +42303,7 @@
    "ko": "답할 질문이 없어요.",
    "en": "No questions to answer.",
    "files": [
-    "AITaskPanel.swift:569"
+    "AITaskPanel.swift:585"
    ],
    "args": [],
    "targets": [
@@ -42329,7 +42341,7 @@
    "ko": "대기",
    "en": "Waiting",
    "files": [
-    "AITaskPanel.swift:281",
+    "AITaskPanel.swift:297",
     "MapHomeView+Support2.swift:928",
     "SensorCollectionLiveActivity.swift:266"
    ],
@@ -43244,8 +43256,8 @@
    "ko": "되돌렸어요",
    "en": "Undone",
    "files": [
-    "AITaskPanel.swift:125",
-    "AITaskPanel.swift:147",
+    "AITaskPanel.swift:141",
+    "AITaskPanel.swift:163",
     "AssistantBeforeAfterView.swift:168"
    ],
    "args": [],
@@ -44191,7 +44203,7 @@
    "ko": "머문 장소 확인",
    "en": "Stay place",
    "files": [
-    "AITaskPanel.swift:311"
+    "AITaskPanel.swift:327"
    ],
    "args": [],
    "targets": [
@@ -44559,7 +44571,7 @@
    "ko": "메모 다듬기",
    "en": "Polish memo",
    "files": [
-    "AITaskPanel.swift:307"
+    "AITaskPanel.swift:323"
    ],
    "args": [],
    "targets": [
@@ -45258,7 +45270,7 @@
    "ko": "미니 채팅 요청",
    "en": "Mini chat request",
    "files": [
-    "AITaskPanel.swift:315"
+    "AITaskPanel.swift:331"
    ],
    "args": [],
    "targets": [
@@ -45749,7 +45761,7 @@
    "ko": "반영 안 됨",
    "en": "Not applied",
    "files": [
-    "AITaskPanel.swift:137"
+    "AITaskPanel.swift:153"
    ],
    "args": [],
    "targets": [
@@ -45909,7 +45921,7 @@
    "ko": "받은 결제 문자·알림",
    "en": "Payment texts received",
    "files": [
-    "LedgerMessageRules.swift:192"
+    "LedgerMessageRules.swift:228"
    ],
    "args": [],
    "targets": [
@@ -45945,7 +45957,7 @@
    "ko": "받은 문자",
    "en": "Received text",
    "files": [
-    "LedgerMessageRules.swift:284"
+    "LedgerMessageRules.swift:320"
    ],
    "args": [],
    "targets": [
@@ -46627,7 +46639,7 @@
    "ko": "버림",
    "en": "Discarded",
    "files": [
-    "LedgerMessageRules.swift:546"
+    "LedgerMessageRules.swift:582"
    ],
    "args": [],
    "targets": [
@@ -46793,7 +46805,7 @@
    "ko": "번호는 가려서 이 기기에만 7일 동안 둬요.",
    "en": "Numbers are masked. Kept on this device only, for 7 days.",
    "files": [
-    "LedgerMessageRules.swift:253"
+    "LedgerMessageRules.swift:289"
    ],
    "args": [],
    "targets": [
@@ -47635,7 +47647,7 @@
    "ko": "분류별",
    "en": "By category",
    "files": [
-    "LedgerMemoPanel.swift:363"
+    "LedgerMemoPanel.swift:369"
    ],
    "args": [],
    "targets": [
@@ -47660,7 +47672,7 @@
    "ko": "불러오는 중…",
    "en": "Loading…",
    "files": [
-    "AITaskPanel.swift:71"
+    "AITaskPanel.swift:87"
    ],
    "args": [],
    "targets": [
@@ -48711,7 +48723,7 @@
    "ko": "삭제",
    "en": "Delete",
    "files": [
-    "LedgerMessageRules.swift:264",
+    "LedgerMessageRules.swift:300",
     "MapHomePlaceBookTools.swift:845",
     "MapHomeSettingsSheets.swift:111"
    ],
@@ -49106,7 +49118,7 @@
    "ko": "새로",
    "en": "New",
    "files": [
-    "AITaskPanel.swift:139",
+    "AITaskPanel.swift:155",
     "AssistantBeforeAfterView.swift:135"
    ],
    "args": [],
@@ -50613,7 +50625,7 @@
    "ko": "수입",
    "en": "Income",
    "files": [
-    "LedgerMessageRules.swift:689",
+    "LedgerMessageRules.swift:725",
     "PaymentAlertSources.swift:170",
     "PaymentAlertSources.swift:389"
    ],
@@ -50973,7 +50985,7 @@
    "ko": "승인",
    "en": "Approve",
    "files": [
-    "AITaskPanel.swift:500"
+    "AITaskPanel.swift:516"
    ],
    "args": [],
    "targets": [
@@ -51021,7 +51033,7 @@
    "ko": "승인함",
    "en": "Approved",
    "files": [
-    "AITaskPanel.swift:381"
+    "AITaskPanel.swift:397"
    ],
    "args": [],
    "targets": [
@@ -51253,7 +51265,7 @@
    "ko": "시간순",
    "en": "By time",
    "files": [
-    "LedgerMemoPanel.swift:364"
+    "LedgerMemoPanel.swift:370"
    ],
    "args": [],
    "targets": [
@@ -51454,9 +51466,9 @@
    "ko": "시작",
    "en": "Start",
    "files": [
-    "MapHomePlanSwipeRow.swift:155",
     "FirstRunTutorialView.swift:160",
-    "LedgerTripView.swift:272"
+    "LedgerTripView.swift:272",
+    "MapHomePlanSwipeRow.swift:157"
    ],
    "args": [],
    "targets": [
@@ -51814,7 +51826,7 @@
    "ko": "실패",
    "en": "Failed",
    "files": [
-    "AITaskPanel.swift:286",
+    "AITaskPanel.swift:302",
     "AppModel+Export.swift:30"
    ],
    "args": [],
@@ -52466,7 +52478,7 @@
    "ko": "알림 분석",
    "en": "Notification review",
    "files": [
-    "AITaskPanel.swift:314"
+    "AITaskPanel.swift:330"
    ],
    "args": [],
    "targets": [
@@ -53753,7 +53765,7 @@
    "ko": "여러 개 고를 수 있어요.",
    "en": "You can pick more than one.",
    "files": [
-    "AITaskPanel.swift:411"
+    "AITaskPanel.swift:427"
    ],
    "args": [],
    "targets": [
@@ -54944,7 +54956,7 @@
    "ko": "연결된 AI가 없어요. 메뉴 › AI 연결에서 먼저 연결해 주세요.",
    "en": "No AI is connected. Connect one in Menu › AI connection first.",
    "files": [
-    "LedgerMessageRules.swift:303"
+    "LedgerMessageRules.swift:339"
    ],
    "args": [],
    "targets": [
@@ -55742,7 +55754,7 @@
    "ko": "영수증 확인",
    "en": "Receipt",
    "files": [
-    "AITaskPanel.swift:306"
+    "AITaskPanel.swift:322"
    ],
    "args": [],
    "targets": [
@@ -55883,7 +55895,7 @@
    "ko": "예산 없음",
    "en": "No budget",
    "files": [
-    "LedgerMessageRules.swift:506"
+    "LedgerMessageRules.swift:542"
    ],
    "args": [],
    "targets": [
@@ -56442,7 +56454,7 @@
    "ko": "오늘",
    "en": "Today",
    "files": [
-    "LedgerMemoPanel.swift:209",
+    "LedgerMemoPanel.swift:215",
     "MapHomeDateStrip.swift:60",
     "PlanRealityView.swift:241"
    ],
@@ -56690,9 +56702,9 @@
    "ko": "완료",
    "en": "Done",
    "files": [
-    "LedgerMessageRules.swift:286",
+    "LedgerMessageRules.swift:322",
     "PaymentAlertSources.swift:372",
-    "AITaskPanel.swift:285"
+    "AITaskPanel.swift:301"
    ],
    "args": [],
    "targets": [
@@ -56842,7 +56854,7 @@
    "ko": "요청 글을 복사했어요. {0}에 붙여 넣고 보내 주세요.",
    "en": "Request copied. Paste it into {0} and send.",
    "files": [
-    "AITaskPanel.swift:213"
+    "AITaskPanel.swift:229"
    ],
    "args": [
     "provider.title(language)"
@@ -59066,7 +59078,7 @@
    "ko": "이 일로 바뀐 것 되돌리기",
    "en": "Undo this task's changes",
    "files": [
-    "AITaskPanel.swift:154"
+    "AITaskPanel.swift:170"
    ],
    "args": [],
    "targets": [
@@ -59936,7 +59948,7 @@
    "ko": "이번 달",
    "en": "This month",
    "files": [
-    "LedgerMemoPanel.swift:212"
+    "LedgerMemoPanel.swift:218"
    ],
    "args": [],
    "targets": [
@@ -60341,9 +60353,9 @@
    "ko": "일정 고치기",
    "en": "Edit plan",
    "files": [
-    "MapHomePlanSwipeRow.swift:57",
-    "MapHomePlanSwipeRow.swift:65",
-    "MapHomePlanSwipeRow.swift:166"
+    "MapHomePlanSwipeRow.swift:59",
+    "MapHomePlanSwipeRow.swift:67",
+    "MapHomePlanSwipeRow.swift:168"
    ],
    "args": [],
    "targets": [
@@ -60456,7 +60468,7 @@
    "ko": "일정 이름",
    "en": "Plan name",
    "files": [
-    "MapHomePlanSwipeRow.swift:152"
+    "MapHomePlanSwipeRow.swift:154"
    ],
    "args": [],
    "targets": [
@@ -60528,8 +60540,8 @@
    "ko": "일정 지우기",
    "en": "Delete plan",
    "files": [
-    "MapHomePlanSwipeRow.swift:58",
-    "MapHomePlanSwipeRow.swift:70"
+    "MapHomePlanSwipeRow.swift:60",
+    "MapHomePlanSwipeRow.swift:72"
    ],
    "args": [],
    "targets": [
@@ -61833,9 +61845,9 @@
    "ko": "저장",
    "en": "Save",
    "files": [
-    "MapHomePlanSwipeRow.swift:173",
     "LedgerSheet.swift:410",
-    "LedgerSheet.swift:550"
+    "LedgerSheet.swift:550",
+    "LedgerTripView.swift:305"
    ],
    "args": [],
    "targets": [
@@ -62591,7 +62603,7 @@
    "ko": "정하지 않음",
    "en": "Not set",
    "files": [
-    "LedgerMessageRules.swift:602",
+    "LedgerMessageRules.swift:638",
     "AssistantDataActions.swift:624",
     "TravelNewTripSheet.swift:74"
    ],
@@ -62741,7 +62753,7 @@
    "ko": "조각 합침 검토",
    "en": "Merge review",
    "files": [
-    "AITaskPanel.swift:310"
+    "AITaskPanel.swift:326"
    ],
    "args": [],
    "targets": [
@@ -62892,7 +62904,7 @@
    "ko": "종일",
    "en": "All day",
    "files": [
-    "LedgerMemoPanel.swift:455",
+    "LedgerMemoPanel.swift:461",
     "MapHomeTodayCalendar.swift:238"
    ],
    "args": [],
@@ -63258,7 +63270,7 @@
    "ko": "중요",
    "en": "Important",
    "files": [
-    "MapHomePlanSwipeRow.swift:163",
+    "MapHomePlanSwipeRow.swift:165",
     "TripShareNoticeViews.swift:156"
    ],
    "args": [],
@@ -64333,9 +64345,9 @@
    "ko": "지움",
    "en": "Deleted",
    "files": [
-    "LedgerMessageRules.swift:530",
-    "LedgerMessageRules.swift:536",
-    "LedgerMessageRules.swift:558"
+    "LedgerMessageRules.swift:566",
+    "LedgerMessageRules.swift:572",
+    "LedgerMessageRules.swift:594"
    ],
    "args": [],
    "targets": [
@@ -64412,7 +64424,7 @@
    "ko": "지출",
    "en": "Spending",
    "files": [
-    "LedgerMessageRules.swift:689",
+    "LedgerMessageRules.swift:725",
     "PaymentAlertSources.swift:169",
     "PaymentAlertSources.swift:388"
    ],
@@ -64719,7 +64731,7 @@
    "ko": "직접 입력",
    "en": "Type your own answer",
    "files": [
-    "AITaskPanel.swift:417"
+    "AITaskPanel.swift:433"
    ],
    "args": [],
    "targets": [
@@ -65207,7 +65219,7 @@
    "ko": "처리중",
    "en": "Working",
    "files": [
-    "AITaskPanel.swift:282"
+    "AITaskPanel.swift:298"
    ],
    "args": [],
    "targets": [
@@ -65938,9 +65950,9 @@
    "ko": "취소",
    "en": "Cancel",
    "files": [
-    "MapHomePlanSwipeRow.swift:170",
     "AssistantBubble.swift:436",
-    "AssistantConnectView.swift:205"
+    "AssistantConnectView.swift:205",
+    "AssistantPINReset.swift:96"
    ],
    "args": [],
    "targets": [
@@ -65953,7 +65965,7 @@
    "en": "Canceled",
    "files": [
     "FlightFare.swift:106",
-    "LedgerMemoPanel.swift:268",
+    "LedgerMemoPanel.swift:274",
     "LedgerSheet.swift:298"
    ],
    "args": [],
@@ -66681,7 +66693,7 @@
    "ko": "켬",
    "en": "On",
    "files": [
-    "LedgerMessageRules.swift:688",
+    "LedgerMessageRules.swift:724",
     "AssistantDataActions.swift:688",
     "AssistantDataActions.swift:404"
    ],
@@ -67928,7 +67940,7 @@
    "ko": "하루 지출",
    "en": "Daily spending",
    "files": [
-    "LedgerMemoPanel.swift:360"
+    "LedgerMemoPanel.swift:366"
    ],
    "args": [],
    "targets": [
@@ -68152,7 +68164,7 @@
    "ko": "학습",
    "en": "Teach",
    "files": [
-    "LedgerMessageRules.swift:260"
+    "LedgerMessageRules.swift:296"
    ],
    "args": [],
    "targets": [
