@@ -295,4 +295,37 @@ final class MapStyleDefaultPolicyTests: XCTestCase {
         XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: true, isNewInstall: true, alreadyApplied: true), "한 번만")
         XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: .hybrid, kakaoAvailable: true, isNewInstall: true, alreadyApplied: false), "이미 고른 지도는 두기")
     }
+
+    /// GGL1123A01: 구글 지도는 키가 있을 때만 목록에 나오고, 일본은 구글·한국은 카카오가 기본, 직접 고른 지도는 그대로.
+    func testGoogleListedOnlyWithKeyAndCountryDefaults() {
+        XCTAssertFalse(MapStyleDefaultPolicy.menuStyles(kakaoAvailable: true).contains(.googleStandard))
+        XCTAssertEqual(MapStyleDefaultPolicy.menuStyles(kakaoAvailable: true, googleAvailable: true).prefix(2).map { $0 }, [.kakao, .googleStandard])
+        let base = AppFeatureSettings.defaults.mapDisplayStyle
+        XCTAssertEqual(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: true, isNewInstall: true, alreadyApplied: false,
+                                                          googleAvailable: true, countryCode: "JP"), .googleStandard)
+        XCTAssertEqual(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: true, isNewInstall: true, alreadyApplied: false,
+                                                          googleAvailable: true, countryCode: "KR"), .kakao)
+        XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: base, kakaoAvailable: false, isNewInstall: true, alreadyApplied: false,
+                                                        googleAvailable: false, countryCode: "JP"))
+        XCTAssertNil(MapStyleDefaultPolicy.initialStyle(current: .mapLibreInk, kakaoAvailable: true, isNewInstall: true, alreadyApplied: false,
+                                                        googleAvailable: true, countryCode: "JP"), "직접 고른 지도는 존중")
+    }
+
+    func testGoogleZoomRoundTripsCameraDistance() {
+        let height = 800.0, latitude = 35.68
+        for distance in [300.0, 2_000, 50_000] {
+            let zoom = MapHomeGoogleZoom.zoom(cameraDistance: distance, latitude: latitude, height: height)
+            let perPoint = MapHomeGoogleZoom.metersPerPoint(zoom: zoom, latitude: latitude)
+            let back = perPoint * height * MapHomeKakaoProjection.distancePerVisibleMeter
+            XCTAssertEqual(back / distance, 1, accuracy: 0.001)
+        }
+    }
+
+    @MainActor
+    func testGoogleUnavailableWithoutKey() {
+        if GoogleMapAvailability.apiKey == nil {
+            XCTAssertFalse(GoogleMapAvailability.isAvailable)
+            XCTAssertFalse(GoogleMapAvailability.initializeIfNeeded(), "키가 없으면 SDK를 켜지 않는다")
+        }
+    }
 }

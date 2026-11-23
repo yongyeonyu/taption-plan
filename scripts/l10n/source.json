@@ -352,7 +352,7 @@
    "ko": "14일 무료 체험 · {0}일 남음",
    "en": "14-day free trial · {0} days left",
    "files": [
-    "AppShellView.swift:1134",
+    "AppShellView.swift:1135",
     "MapHomeView+Menu2.swift:250"
    ],
    "args": [
@@ -367,7 +367,7 @@
    "ko": "14일 무료 체험 시작",
    "en": "Start 14-day free trial",
    "files": [
-    "AppShellView.swift:1197"
+    "AppShellView.swift:1198"
    ],
    "args": [],
    "targets": [
@@ -379,7 +379,7 @@
    "ko": "14일 무료 체험",
    "en": "14-day free trial",
    "files": [
-    "AppShellView.swift:1132"
+    "AppShellView.swift:1133"
    ],
    "args": [],
    "targets": [
@@ -391,7 +391,7 @@
    "ko": "14일 무료 체험이 끝나도 자동 결제되지 않으며, 한 번 구매하면 계속 사용할 수 있습니다.",
    "en": "The trial does not renew automatically. A single purchase unlocks Pro permanently.",
    "files": [
-    "AppShellView.swift:1169"
+    "AppShellView.swift:1170"
    ],
    "args": [],
    "targets": [
@@ -403,7 +403,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "AppShellView.swift:1280"
+    "AppShellView.swift:1281"
    ],
    "args": [],
    "targets": [
@@ -415,7 +415,7 @@
    "ko": "14일 무료 체험이 종료되었습니다",
    "en": "Your 14-day free trial has ended",
    "files": [
-    "AppShellView.swift:1141"
+    "AppShellView.swift:1142"
    ],
    "args": [],
    "targets": [
@@ -1883,7 +1883,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "AppShellView.swift:1298"
+    "AppShellView.swift:1299"
    ],
    "args": [],
    "targets": [
@@ -2069,7 +2069,7 @@
    "ko": "Apple 지도",
    "en": "Apple map",
    "files": [
-    "MapHomeView+Map.swift:318"
+    "MapHomeView+Map.swift:321"
    ],
    "args": [],
    "targets": [
@@ -2117,7 +2117,7 @@
    "ko": "BOKKI Plan Pro · 한 번 구매",
    "en": "BOKKI Plan Pro · one-time purchase",
    "files": [
-    "AppShellView.swift:1122"
+    "AppShellView.swift:1123"
    ],
    "args": [],
    "targets": [
@@ -3033,7 +3033,7 @@
    "ko": "Pro 상태 확인 중",
    "en": "Checking Pro status",
    "files": [
-    "AppShellView.swift:1089"
+    "AppShellView.swift:1090"
    ],
    "args": [],
    "targets": [
@@ -3045,7 +3045,7 @@
    "ko": "Pro 영구 구매",
    "en": "Buy Pro permanently",
    "files": [
-    "AppShellView.swift:1273"
+    "AppShellView.swift:1274"
    ],
    "args": [],
    "targets": [
@@ -3057,7 +3057,7 @@
    "ko": "Pro 영구 구매가 완료되었습니다.",
    "en": "Your permanent Pro purchase is complete.",
    "files": [
-    "AppShellView.swift:1294"
+    "AppShellView.swift:1295"
    ],
    "args": [],
    "targets": [
@@ -3069,7 +3069,7 @@
    "ko": "Pro를 영구 이용 중입니다",
    "en": "You own Pro permanently",
    "files": [
-    "AppShellView.swift:1139"
+    "AppShellView.swift:1140"
    ],
    "args": [],
    "targets": [
@@ -3459,7 +3459,7 @@
    "ko": "iCloud 백업과 기기 연동",
    "en": "iCloud backup and device sync",
    "files": [
-    "AppShellView.swift:1075"
+    "AppShellView.swift:1076"
    ],
    "args": [],
    "targets": [
@@ -3829,7 +3829,7 @@
    "ko": "{0} {1} 탑승 확인",
    "en": "Confirm boarding at {0} {1}",
    "files": [
-    "MapHomeView+Map.swift:459",
+    "MapHomeView+Map.swift:462",
     "MapHomeView+Routes.swift:789"
    ],
    "args": [
@@ -3970,7 +3970,7 @@
    "ko": "{0} · {1}번째",
    "en": "{0} · #{1}",
    "files": [
-    "AssistantDataActions.swift:703"
+    "AssistantDataActions.swift:705"
    ],
    "args": [
     "visible[from].name",
@@ -4203,7 +4203,7 @@
    "ko": "{0} 메모 스티커",
    "en": "{0} memo sticker",
    "files": [
-    "MapHomeView+Map.swift:475",
+    "MapHomeView+Map.swift:478",
     "MapHomeView+Routes.swift:812"
    ],
    "args": [
@@ -4304,8 +4304,8 @@
    "en": "{0} user location menu",
    "files": [
     "MapHomePlaybackStaticLayers.swift:193",
-    "MapHomeView+Map.swift:432",
-    "MapHomeView+Map.swift:444"
+    "MapHomeView+Map.swift:435",
+    "MapHomeView+Map.swift:447"
    ],
    "args": [
     "place.name"
@@ -4548,7 +4548,7 @@
    "ko": "{0} 위치 추가",
    "en": "Add {0} location",
    "files": [
-    "MapHomeView+Map.swift:525",
+    "MapHomeView+Map.swift:528",
     "MapHomeView+Routes.swift:960"
    ],
    "args": [
@@ -4661,7 +4661,7 @@
    "ko": "{0} 지도 메모, {1}",
    "en": "{0} map memo, {1}",
    "files": [
-    "MapHomeView+Map.swift:501",
+    "MapHomeView+Map.swift:504",
     "MapHomeView+Routes.swift:856"
    ],
    "args": [
@@ -4705,7 +4705,7 @@
    "ko": "{0} 지하철 임시 위치",
    "en": "{0} temporary subway location",
    "files": [
-    "MapHomeView+Map.swift:420",
+    "MapHomeView+Map.swift:423",
     "MapHomeView+Routes.swift:720"
    ],
    "args": [
@@ -5267,7 +5267,7 @@
    "ko": "{0}로 Pro 영구 구매",
    "en": "Buy Pro permanently for {0}",
    "files": [
-    "AppShellView.swift:1268"
+    "AppShellView.swift:1269"
    ],
    "args": [
     "displayPrice"
@@ -5944,7 +5944,7 @@
    "ko": "{0}일(날짜 미정)",
    "en": "{0} day(s), no dates",
    "files": [
-    "AssistantDataActions.swift:521"
+    "AssistantDataActions.swift:523"
    ],
    "args": [
     "trip.wishDays ?? 1"
@@ -6033,7 +6033,7 @@
    "ko": "{0}자리 비밀번호",
    "en": "{0}-digit PIN",
    "files": [
-    "AppShellView.swift:797"
+    "AppShellView.swift:798"
    ],
    "args": [
     "pinDigits"
@@ -6110,7 +6110,7 @@
    "ko": "{0}층",
    "en": "Floor {0}",
    "files": [
-    "AssistantDataActions.swift:685"
+    "AssistantDataActions.swift:687"
    ],
    "args": [
     "$0"
@@ -14095,7 +14095,7 @@
    "ko": "앱 잠금 해제 필요",
    "en": "App unlock required",
    "files": [
-    "AppShellView.swift:706"
+    "AppShellView.swift:707"
    ],
    "args": [],
    "targets": [
@@ -34682,7 +34682,7 @@
    "ko": "{0}자리 비밀번호",
    "en": "{0}-digit PIN",
    "files": [
-    "AppShellView.swift:798"
+    "AppShellView.swift:799"
    ],
    "args": [
     "pinDigits"
@@ -35797,7 +35797,7 @@
    "ko": "개발자 체험 14일 초기화",
    "en": "Reset developer trial for 14 days",
    "files": [
-    "AppShellView.swift:1211"
+    "AppShellView.swift:1212"
    ],
    "args": [],
    "targets": [
@@ -35809,7 +35809,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "AppShellView.swift:1288"
+    "AppShellView.swift:1289"
    ],
    "args": [],
    "targets": [
@@ -35994,7 +35994,7 @@
    "ko": "건강 데이터",
    "en": "Health Data",
    "files": [
-    "AppShellView.swift:987"
+    "AppShellView.swift:988"
    ],
    "args": [],
    "targets": [
@@ -36478,7 +36478,7 @@
    "ko": "검색 결과가 없습니다.",
    "en": "No results.",
    "files": [
-    "MapHomeView+Map.swift:1088",
+    "MapHomeView+Map.swift:1093",
     "TravelMapTripEditorSheet.swift:157"
    ],
    "args": [],
@@ -36503,7 +36503,7 @@
    "ko": "검색 지우기",
    "en": "Clear search",
    "files": [
-    "MapHomeView+Map.swift:858"
+    "MapHomeView+Map.swift:861"
    ],
    "args": [],
    "targets": [
@@ -36551,7 +36551,7 @@
    "ko": "검색하지 못했습니다. 연결을 확인해 주세요.",
    "en": "Search failed. Check your connection.",
    "files": [
-    "MapHomeView+Map.swift:1087",
+    "MapHomeView+Map.swift:1092",
     "TravelMapTripEditorSheet.swift:156"
    ],
    "args": [],
@@ -37041,7 +37041,7 @@
    "ko": "계속 사용",
    "en": "Continue",
    "files": [
-    "AppShellView.swift:1252"
+    "AppShellView.swift:1253"
    ],
    "args": [],
    "targets": [
@@ -37053,7 +37053,7 @@
    "ko": "계속 사용하려면 Pro를 한 번 구매하거나 기존 구매 내역을 복원해 주세요.",
    "en": "Purchase Pro once or restore an existing purchase to continue.",
    "files": [
-    "AppShellView.swift:1179"
+    "AppShellView.swift:1180"
    ],
    "args": [],
    "targets": [
@@ -37078,8 +37078,8 @@
    "ko": "계절",
    "en": "Seasons",
    "files": [
-    "AssistantDataActions.swift:388",
-    "MapHomeView+Map.swift:947"
+    "AssistantDataActions.swift:389",
+    "MapHomeView+Map.swift:950"
    ],
    "args": [],
    "targets": [
@@ -38331,6 +38331,20 @@
    ]
   },
   {
+   "key": "구글 지도|Google map",
+   "ko": "구글 지도",
+   "en": "Google map",
+   "files": [
+    "AssistantDataActions.swift:394",
+    "MapHomeView+Map.swift:186",
+    "MapHomeView+Map.swift:955"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "구글 지도에서 보기|Open in Google Maps",
    "ko": "구글 지도에서 보기",
    "en": "Open in Google Maps",
@@ -38479,7 +38493,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "AppShellView.swift:1314"
+    "AppShellView.swift:1315"
    ],
    "args": [],
    "targets": [
@@ -38491,7 +38505,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "AppShellView.swift:1310"
+    "AppShellView.swift:1311"
    ],
    "args": [],
    "targets": [
@@ -38503,7 +38517,7 @@
    "ko": "구매 및 체험 상태를 확인하고 있습니다.",
    "en": "Checking your purchase and trial status.",
    "files": [
-    "AppShellView.swift:1159"
+    "AppShellView.swift:1160"
    ],
    "args": [],
    "targets": [
@@ -38515,7 +38529,7 @@
    "ko": "구매 복원",
    "en": "Restore purchase",
    "files": [
-    "AppShellView.swift:1245"
+    "AppShellView.swift:1246"
    ],
    "args": [],
    "targets": [
@@ -38527,7 +38541,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "AppShellView.swift:1296"
+    "AppShellView.swift:1297"
    ],
    "args": [],
    "targets": [
@@ -38539,7 +38553,7 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "AppShellView.swift:1303"
+    "AppShellView.swift:1304"
    ],
    "args": [],
    "targets": [
@@ -38551,7 +38565,7 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "AppShellView.swift:1305"
+    "AppShellView.swift:1306"
    ],
    "args": [],
    "targets": [
@@ -39470,7 +39484,7 @@
    "ko": "기록 발자국 ",
    "en": "Recorded paw ",
    "files": [
-    "MapHomeView+Map.swift:550",
+    "MapHomeView+Map.swift:553",
     "MapHomeView+Routes.swift:680"
    ],
    "args": [],
@@ -40275,8 +40289,8 @@
    "en": "Off",
    "files": [
     "LedgerMessageRules.swift:724",
-    "AssistantDataActions.swift:688",
-    "AssistantDataActions.swift:404"
+    "AssistantDataActions.swift:690",
+    "AssistantDataActions.swift:406"
    ],
    "args": [],
    "targets": [
@@ -41308,7 +41322,7 @@
    "ko": "내 차 아님",
    "en": "Not my car",
    "files": [
-    "AssistantDataActions.swift:610"
+    "AssistantDataActions.swift:612"
    ],
    "args": [],
    "targets": [
@@ -41383,7 +41397,7 @@
    "ko": "내 차로 등록",
    "en": "Registered as my car",
    "files": [
-    "AssistantDataActions.swift:610"
+    "AssistantDataActions.swift:612"
    ],
    "args": [],
    "targets": [
@@ -42145,7 +42159,7 @@
    "ko": "다시 묻지 않음",
    "en": "Won't ask again",
    "files": [
-    "AssistantDataActions.swift:593"
+    "AssistantDataActions.swift:595"
    ],
    "args": [],
    "targets": [
@@ -43470,7 +43484,7 @@
    "ko": "동작 및 피트니스",
    "en": "Motion & Fitness",
    "files": [
-    "AppShellView.swift:985",
+    "AppShellView.swift:986",
     "MapHomeView+Support2.swift:907"
    ],
    "args": [],
@@ -45311,7 +45325,7 @@
    "ko": "모든 권한이 확인되면 GPS와 센서 기록이 5분 간격으로 자동 시작됩니다.",
    "en": "GPS and sensor recording starts automatically every 5 minutes after all permissions are verified.",
    "files": [
-    "AppShellView.swift:859"
+    "AppShellView.swift:860"
    ],
    "args": [],
    "targets": [
@@ -45796,7 +45810,7 @@
    "ko": "미확인",
    "en": "Unconfirmed",
    "files": [
-    "AssistantDataActions.swift:142",
+    "AssistantDataActions.swift:143",
     "MapHomeNLEClipEditor.swift:458",
     "MapHomeStickmanAction.swift:183"
    ],
@@ -46925,8 +46939,8 @@
    "ko": "백자",
    "en": "Porcelain",
    "files": [
-    "AssistantDataActions.swift:391",
-    "MapHomeView+Map.swift:950"
+    "AssistantDataActions.swift:392",
+    "MapHomeView+Map.swift:953"
    ],
    "args": [],
    "targets": [
@@ -47115,7 +47129,7 @@
    "ko": "버튼을 누르면 14일 무료 체험이 시작됩니다. 자동 결제는 없습니다.",
    "en": "Tap the button to start a 14-day free trial. You will not be charged automatically.",
    "files": [
-    "AppShellView.swift:1164"
+    "AppShellView.swift:1165"
    ],
    "args": [],
    "targets": [
@@ -47787,7 +47801,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "AppShellView.swift:1312"
+    "AppShellView.swift:1313"
    ],
    "args": [],
    "targets": [
@@ -47920,7 +47934,7 @@
    "ko": "분류 안 함",
    "en": "Not classified",
    "files": [
-    "AssistantDataActions.swift:619"
+    "AssistantDataActions.swift:621"
    ],
    "args": [],
    "targets": [
@@ -48823,7 +48837,7 @@
    "ko": "사진 {0}장",
    "en": "{0} photos",
    "files": [
-    "MapHomeView+Map.swift:488"
+    "MapHomeView+Map.swift:491"
    ],
    "args": [
     "cluster.count"
@@ -49641,7 +49655,7 @@
    "ko": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
    "en": "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
    "files": [
-    "AppShellView.swift:1148"
+    "AppShellView.swift:1149"
    ],
    "args": [],
    "targets": [
@@ -50174,7 +50188,7 @@
    "ko": "설정 열기",
    "en": "Open Settings",
    "files": [
-    "AppShellView.swift:970",
+    "AppShellView.swift:971",
     "MapHomeScreenRecording.swift:704",
     "MapHomeStickerEditor.swift:266"
    ],
@@ -50202,7 +50216,7 @@
    "ko": "설정 필요",
    "en": "Required",
    "files": [
-    "AppShellView.swift:923"
+    "AppShellView.swift:924"
    ],
    "args": [],
    "targets": [
@@ -50903,8 +50917,8 @@
    "ko": "수묵",
    "en": "Ink Wash",
    "files": [
-    "AssistantDataActions.swift:390",
-    "MapHomeView+Map.swift:949"
+    "AssistantDataActions.swift:391",
+    "MapHomeView+Map.swift:952"
    ],
    "args": [],
    "targets": [
@@ -51158,7 +51172,7 @@
    "ko": "숨김",
    "en": "Hidden",
    "files": [
-    "AssistantDataActions.swift:493"
+    "AssistantDataActions.swift:495"
    ],
    "args": [],
    "targets": [
@@ -51476,7 +51490,7 @@
    "ko": "시간 사이드바",
    "en": "Time sidebar",
    "files": [
-    "AssistantDataActions.swift:401",
+    "AssistantDataActions.swift:403",
     "MapHomeScreenRecording.swift:627"
    ],
    "args": [],
@@ -51576,7 +51590,7 @@
    "ko": "시간대별 날씨 기록",
    "en": "Hourly weather records",
    "files": [
-    "AppShellView.swift:1063"
+    "AppShellView.swift:1064"
    ],
    "args": [],
    "targets": [
@@ -51990,7 +52004,7 @@
    "ko": "실시간 GPS와 이동 경로",
    "en": "Live GPS and travel routes",
    "files": [
-    "AppShellView.swift:1067"
+    "AppShellView.swift:1068"
    ],
    "args": [],
    "targets": [
@@ -52039,7 +52053,7 @@
    "ko": "실시간 현황",
    "en": "Live Activities",
    "files": [
-    "AppShellView.swift:993"
+    "AppShellView.swift:994"
    ],
    "args": [],
    "targets": [
@@ -52063,8 +52077,8 @@
    "ko": "실외(고대비)",
    "en": "Outdoor (high contrast)",
    "files": [
-    "AssistantDataActions.swift:387",
-    "MapHomeView+Map.swift:946"
+    "AssistantDataActions.swift:388",
+    "MapHomeView+Map.swift:949"
    ],
    "args": [],
    "targets": [
@@ -52910,7 +52924,7 @@
    "ko": "알림",
    "en": "Notifications",
    "files": [
-    "AppShellView.swift:991",
+    "AppShellView.swift:992",
     "AssistantDataCommands.swift:704",
     "PermissionOnboardingSheet.swift:80"
    ],
@@ -53072,8 +53086,8 @@
    "ko": "애플맵",
    "en": "Apple Maps",
    "files": [
-    "AssistantDataActions.swift:384",
-    "MapHomeView+Map.swift:942"
+    "AssistantDataActions.swift:385",
+    "MapHomeView+Map.swift:945"
    ],
    "args": [],
    "targets": [
@@ -53149,7 +53163,7 @@
    "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
    "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
    "files": [
-    "AppShellView.swift:1150"
+    "AppShellView.swift:1151"
    ],
    "args": [],
    "targets": [
@@ -53367,7 +53381,7 @@
    "ko": "앱 잠금 해제 필요",
    "en": "App unlock required",
    "files": [
-    "AppShellView.swift:705"
+    "AppShellView.swift:706"
    ],
    "args": [],
    "targets": [
@@ -53612,8 +53626,8 @@
    "ko": "야간",
    "en": "Night",
    "files": [
-    "AssistantDataActions.swift:386",
-    "MapHomeView+Map.swift:945"
+    "AssistantDataActions.swift:387",
+    "MapHomeView+Map.swift:948"
    ],
    "args": [],
    "targets": [
@@ -56378,7 +56392,7 @@
    "ko": "예상 경로 선택",
    "en": "Select predicted route",
    "files": [
-    "MapHomeView+Map.swift:548",
+    "MapHomeView+Map.swift:551",
     "MapHomeView+Routes.swift:687"
    ],
    "args": [],
@@ -57742,8 +57756,8 @@
    "ko": "위성",
    "en": "Satellite",
    "files": [
-    "AssistantDataActions.swift:385",
-    "MapHomeView+Map.swift:943"
+    "AssistantDataActions.swift:386",
+    "MapHomeView+Map.swift:946"
    ],
    "args": [],
    "targets": [
@@ -58273,7 +58287,7 @@
    "ko": "위치 항상 허용",
    "en": "Always Location",
    "files": [
-    "AppShellView.swift:981",
+    "AppShellView.swift:982",
     "MapHomeView+Support2.swift:903"
    ],
    "args": [],
@@ -58757,7 +58771,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "AppShellView.swift:1282"
+    "AppShellView.swift:1283"
    ],
    "args": [],
    "targets": [
@@ -61276,7 +61290,7 @@
    "ko": "임시 위치",
    "en": "Temporary",
    "files": [
-    "MapHomeView+Map.swift:418",
+    "MapHomeView+Map.swift:421",
     "MapHomeView+Routes.swift:706"
    ],
    "args": [],
@@ -61414,7 +61428,7 @@
    "ko": "자동 기록에 필요한 권한입니다. 빠진 권한이 있으면 기록 화면을 사용할 수 없습니다.",
    "en": "These permissions are required for automatic recording. The timeline remains locked until all are enabled.",
    "files": [
-    "AppShellView.swift:886"
+    "AppShellView.swift:887"
    ],
    "args": [],
    "targets": [
@@ -61893,7 +61907,7 @@
    "files": [
     "MapHomePlaceBookTools.swift:597",
     "MapHomePlaceBookTools.swift:783",
-    "MapHomeView+Map.swift:159"
+    "MapHomeView+Map.swift:161"
    ],
    "args": [],
    "targets": [
@@ -62090,7 +62104,7 @@
    "ko": "장소·일정·메모·가계부 검색",
    "en": "Search places and your records",
    "files": [
-    "MapHomeView+Map.swift:818"
+    "MapHomeView+Map.swift:821"
    ],
    "args": [],
    "targets": [
@@ -63010,7 +63024,7 @@
    "en": "Not set",
    "files": [
     "LedgerMessageRules.swift:638",
-    "AssistantDataActions.swift:624",
+    "AssistantDataActions.swift:626",
     "TravelNewTripSheet.swift:74"
    ],
    "args": [],
@@ -63052,7 +63066,7 @@
    "ko": "정확한 위치",
    "en": "Precise Location",
    "files": [
-    "AppShellView.swift:983",
+    "AppShellView.swift:984",
     "MapHomeView+Support2.swift:905"
    ],
    "args": [],
@@ -63117,7 +63131,7 @@
    "ko": "제안한 곳",
    "en": "Suggested place",
    "files": [
-    "AssistantDataActions.swift:589"
+    "AssistantDataActions.swift:591"
    ],
    "args": [],
    "targets": [
@@ -64329,7 +64343,7 @@
    "ko": "지도 축소",
    "en": "Zoom map out",
    "files": [
-    "MapHomeView+Map.swift:1156"
+    "MapHomeView+Map.swift:1161"
    ],
    "args": [],
    "targets": [
@@ -64429,7 +64443,7 @@
    "ko": "지도 확대",
    "en": "Zoom map in",
    "files": [
-    "MapHomeView+Map.swift:1155"
+    "MapHomeView+Map.swift:1160"
    ],
    "args": [],
    "targets": [
@@ -64552,7 +64566,7 @@
    "ko": "지도에 경로 선",
    "en": "Route lines on map",
    "files": [
-    "AssistantDataActions.swift:399"
+    "AssistantDataActions.swift:401"
    ],
    "args": [],
    "targets": [
@@ -64576,7 +64590,7 @@
    "ko": "지도에 발자국",
    "en": "Footprints on map",
    "files": [
-    "AssistantDataActions.swift:400"
+    "AssistantDataActions.swift:402"
    ],
    "args": [],
    "targets": [
@@ -64600,7 +64614,7 @@
    "ko": "지도에 사진",
    "en": "Photos on map",
    "files": [
-    "AssistantDataActions.swift:398"
+    "AssistantDataActions.swift:400"
    ],
    "args": [],
    "targets": [
@@ -64994,7 +65008,7 @@
    "ko": "지하철·버스 자동 판정",
    "en": "Automatic subway and bus detection",
    "files": [
-    "AppShellView.swift:1071"
+    "AppShellView.swift:1072"
    ],
    "args": [],
    "targets": [
@@ -66050,7 +66064,7 @@
    "ko": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.",
    "en": "Keep using every feature with no additional payment or renewal.",
    "files": [
-    "AppShellView.swift:1174"
+    "AppShellView.swift:1175"
    ],
    "args": [],
    "targets": [
@@ -66505,7 +66519,7 @@
    "ko": "층 없음",
    "en": "No floor",
    "files": [
-    "AssistantDataActions.swift:685"
+    "AssistantDataActions.swift:687"
    ],
    "args": [],
    "targets": [
@@ -66745,8 +66759,8 @@
    "ko": "카카오 지도",
    "en": "Kakao Map",
    "files": [
-    "AssistantDataActions.swift:392",
-    "MapHomeView+Map.swift:951"
+    "AssistantDataActions.swift:393",
+    "MapHomeView+Map.swift:954"
    ],
    "args": [],
    "targets": [
@@ -66758,7 +66772,7 @@
    "ko": "카카오 지도",
    "en": "Kakao map",
    "files": [
-    "MapHomeView+Map.swift:183"
+    "MapHomeView+Map.swift:186"
    ],
    "args": [],
    "targets": [
@@ -66931,7 +66945,7 @@
    "ko": "캘린더 전체 접근",
    "en": "Full Calendar Access",
    "files": [
-    "AppShellView.swift:989"
+    "AppShellView.swift:990"
    ],
    "args": [],
    "targets": [
@@ -67173,8 +67187,8 @@
    "en": "On",
    "files": [
     "LedgerMessageRules.swift:724",
-    "AssistantDataActions.swift:688",
-    "AssistantDataActions.swift:404"
+    "AssistantDataActions.swift:690",
+    "AssistantDataActions.swift:406"
    ],
    "args": [],
    "targets": [
@@ -67466,7 +67480,7 @@
    "ko": "탈것 표시",
    "en": "Show vehicles",
    "files": [
-    "AssistantDataActions.swift:402",
+    "AssistantDataActions.swift:404",
     "MapHomeView+Menu2.swift:21"
    ],
    "args": [],
@@ -67759,8 +67773,8 @@
    "ko": "판타지",
    "en": "Fantasy",
    "files": [
-    "AssistantDataActions.swift:389",
-    "MapHomeView+Map.swift:948"
+    "AssistantDataActions.swift:390",
+    "MapHomeView+Map.swift:951"
    ],
    "args": [],
    "targets": [
@@ -68250,7 +68264,7 @@
    "ko": "필수 권한 설정",
    "en": "Required permissions",
    "files": [
-    "AppShellView.swift:882"
+    "AppShellView.swift:883"
    ],
    "args": [],
    "targets": [
@@ -68734,7 +68748,7 @@
    "ko": "한 번 결제 · 자동 갱신 없음",
    "en": "One-time purchase · No auto-renewal",
    "files": [
-    "AppShellView.swift:1233"
+    "AppShellView.swift:1234"
    ],
    "args": [],
    "targets": [
@@ -69434,7 +69448,7 @@
    "ko": "허용됨",
    "en": "Allowed",
    "files": [
-    "AppShellView.swift:924",
+    "AppShellView.swift:925",
     "FirstRunTutorialPolicy.swift:198"
    ],
    "args": [],
@@ -69447,7 +69461,7 @@
    "ko": "허용됨",
    "en": "Granted",
    "files": [
-    "AppShellView.swift:949"
+    "AppShellView.swift:950"
    ],
    "args": [],
    "targets": [
@@ -69459,7 +69473,7 @@
    "ko": "허용하기",
    "en": "Allow",
    "files": [
-    "AppShellView.swift:972",
+    "AppShellView.swift:973",
     "FirstRunTutorialGuides.swift:548",
     "MapHomeView+Support2.swift:918"
    ],
@@ -70067,7 +70081,7 @@
    "ko": "확인",
    "en": "OK",
    "files": [
-    "AppShellView.swift:1113",
+    "AppShellView.swift:1114",
     "AssistantConnectView.swift:219",
     "AssistantPINSheet.swift:61"
    ],

@@ -591,7 +591,8 @@ struct AppShellView: View {
             let defaults = UserDefaults.standard
             if let style = MapStyleDefaultPolicy.initialStyle(
                 current: model.settings.mapDisplayStyle, kakaoAvailable: KakaoMapAvailability.isAvailable,
-                isNewInstall: isNewInstall, alreadyApplied: defaults.bool(forKey: MapStyleDefaultPolicy.appliedKey)
+                isNewInstall: isNewInstall, alreadyApplied: defaults.bool(forKey: MapStyleDefaultPolicy.appliedKey),
+                googleAvailable: GoogleMapAvailability.isAvailable, countryCode: Locale.current.region?.identifier
             ) {
                 model.setMapDisplayStyle(style)
             }

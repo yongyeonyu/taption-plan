@@ -92,11 +92,10 @@ extension MapHomeView {
     @ViewBuilder
     var map: some View {
         // 지도 provider가 OpenFreeMap(벡터, RPG 등)이면 무료 벡터 렌더러를 쓰고,
-        // Apple 스타일이면 기존 MapKit 경로를 유지한다. 경로 재생·마커는 벡터
-        // 렌더러도 지원한다(MapHomeVectorRoute/Marker).
-        if model.settings.mapDisplayStyle == .kakao, KakaoMapAvailability.isAvailable {
-            // 카카오 지도는 타일만 다르고 위에 얹는 화면 층은 벡터 지도와 같다(KMP1114A04). 밝은 지도라 밝은 스타일 색을 쓴다.
-            vectorMap(style: .contrast, usesKakao: true)
+        // Apple 스타일이면 기존 MapKit 경로를 유지한다. 경로 재생·마커는 벡터 렌더러도 지원한다.
+        if usesGoogleEngine || usesKakaoEngine {
+            // 카카오·구글 지도는 타일만 다르고 위에 얹는 화면 층은 벡터 지도와 같다(KMP1114A04·GGL1123A01). 밝은 지도라 밝은 스타일 색을 쓴다.
+            vectorMap(style: .contrast, usesKakao: usesKakaoEngine, usesGoogle: usesGoogleEngine)
         } else if let vectorStyle = model.settings.mapDisplayStyle.runtimeStyle.mapHomeVectorStyle {
             vectorMap(style: vectorStyle)
         } else {
@@ -163,14 +162,14 @@ extension MapHomeView {
     /// 카메라 이동 명령 경로를 실제 렌더 엔진에 맞춰 고르는 데 쓴다.
     var rendersVectorMap: Bool {
         model.settings.mapDisplayStyle.runtimeStyle.mapHomeVectorStyle != nil
-            || (model.settings.mapDisplayStyle == .kakao && KakaoMapAvailability.isAvailable)
+            || usesKakaoEngine || usesGoogleEngine
     }
 
     var vectorMapContentInsets: UIEdgeInsets {
         .zero
     }
 
-    func vectorMap(style: MapHomeVectorStyle, usesKakao: Bool = false) -> some View {
+    func vectorMap(style: MapHomeVectorStyle, usesKakao: Bool = false, usesGoogle: Bool = false) -> some View {
         let cameraRevision = mapCameraRevision
         let waypoints = pawprintWaypoints
         // 재생 분과 무관한 고정 레이어. 내용이 같으면 정렬·색 계산을 다시 하지 않는다(OPT1102A01).
@@ -180,8 +179,8 @@ extension MapHomeView {
         let playback = appleMapPlayback
         let displayedSpeed = displayedSpeedMetersPerSecond
         let activeSegments = vectorActiveRouteSegments
-        let kakaoLabel = language.text("카카오 지도", "Kakao map")
-        return MapHomeViewportEngineMap(usesKakao: usesKakao, kakaoLabel: kakaoLabel, inputs: MapHomeVectorMap(
+        let kakaoLabel = language.text(usesGoogle ? "구글 지도" : "카카오 지도", usesGoogle ? "Google map" : "Kakao map")
+        return MapHomeViewportEngineMap(usesKakao: usesKakao, usesGoogle: usesGoogle, kakaoLabel: kakaoLabel, inputs: MapHomeVectorMap(
             style: style,
             cameraPosition: mapPosition,
             cameraRevision: mapCameraRevision,
@@ -949,6 +948,7 @@ extension MapHomeView {
         case .mapLibreInk: language.text("수묵", "Ink Wash")
         case .mapLibrePorcelain: language.text("백자", "Porcelain")
         case .kakao: language.text("카카오 지도", "Kakao Map")
+        case .googleStandard: language.text("구글 지도", "Google map")
         }
     }
 
@@ -963,6 +963,7 @@ extension MapHomeView {
         case .mapLibreInk: "paintbrush.pointed.fill"
         case .mapLibrePorcelain: "cup.and.saucer.fill"
         case .kakao: "map.fill"
+        case .googleStandard: "map.fill"
         }
     }
 

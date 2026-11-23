@@ -80,6 +80,7 @@ extension AppModel {
         case let .setMapStyle(style):
             // 카카오 지도는 키가 든 빌드에서만 고를 수 있다(화면의 지도 고르기와 같다).
             if style == .kakao, !KakaoMapAvailability.isAvailable { return .rejected("not_available") }
+            if style == .googleStandard, !GoogleMapAvailability.isAvailable { return .rejected("not_available") }
             let before = snapshot.settings.mapDisplayStyle
             setMapDisplayStyle(style)
             return AssistantEditResult(
@@ -390,6 +391,7 @@ enum AssistantDataText {
         case .mapLibreInk: language.text("수묵", "Ink Wash")
         case .mapLibrePorcelain: language.text("백자", "Porcelain")
         case .kakao: language.text("카카오 지도", "Kakao Map")
+        case .googleStandard: language.text("구글 지도", "Google map")
         }
     }
 

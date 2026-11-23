@@ -1,5 +1,5 @@
 {
- "ui": 5672,
+ "ui": 5673,
  "catalog": 509,
  "unread": [
   {
@@ -232,13 +232,13 @@
   },
   {
    "file": "TaptionPlan/UI/AssistantDataActions.swift",
-   "line": 741,
+   "line": 743,
    "ko": "stop.kind.title",
    "en": "stop.kind.englishTitle"
   },
   {
    "file": "TaptionPlan/UI/AssistantDataActions.swift",
-   "line": 160,
+   "line": 161,
    "ko": "before.amount",
    "en": "before.currency"
   },

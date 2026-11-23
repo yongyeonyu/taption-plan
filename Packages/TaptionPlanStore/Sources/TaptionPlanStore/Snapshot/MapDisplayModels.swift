@@ -80,6 +80,8 @@ public enum MapDisplayStyle: String, Codable, CaseIterable, Sendable {
     /// 카카오 지도(KMP1113A01, 대표 결정: 고르는 지도 하나로). 앱에 카카오 지도 키가 없으면 고를 수 없고 Apple 지도로 그린다.
     /// 예전 앱은 모르는 값을 `standard`로 읽는다.
     case kakao
+    /// 구글 지도(GGL1123A01): 병렬 엔진. 키가 없는 빌드에서는 고를 수 없고 Apple 지도로 그린다. 예전 앱은 모르는 값을 `standard`로 읽는다.
+    case googleStandard
 
     /// 없앤 스타일(밝게·파스텔 UIX1101A03, 실외 고대비 MCR1114A01 대표 지시)로 저장된 값은 가장 비슷한 산책 지도로 읽는다.
     public static let retiredRawValues: Set<String> = ["mapLibreLight", "mapLibrePastel", "mapLibreContrast"]
@@ -162,7 +164,7 @@ extension MapDisplayStyle {
     public var provider: MapDisplayProvider {
         switch self {
         // 카카오 지도는 따로 공급자를 두지 않고, 키가 없을 때 Apple 지도로 그리므로 Apple 쪽에 둔다(KMP1113A01).
-        case .standard, .hybrid, .kakao:
+        case .standard, .hybrid, .kakao, .googleStandard:
             .apple
         case .mapLibreNight,
              .mapLibreContrast,

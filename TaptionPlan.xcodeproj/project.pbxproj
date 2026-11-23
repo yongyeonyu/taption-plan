@@ -585,6 +585,7 @@
 		B1080900000000000000A0D1 /* MapHomePlaceBookDescriptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000F0D1 /* MapHomePlaceBookDescriptions.swift */; };
 		B1080900000000000000A0A0 /* MapHomePassportBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000A0F0 /* MapHomePassportBook.swift */; };
 		B1080900000000000000A0A1 /* MapHomeKakaoSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000A0F1 /* MapHomeKakaoSearch.swift */; };
+		B1123A01000000000000A0A1 /* MapHomeGoogleMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1123A01000000000000A0F1 /* MapHomeGoogleMap.swift */; };
 		B1080900000000000000A0A2 /* MapHomeVisitLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000A0F2 /* MapHomeVisitLedger.swift */; };
 		B1080900000000000000A0A6 /* TripImportModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000F0A6 /* TripImportModel.swift */; };
 		B1080900000000000000A0A7 /* TripImportPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000F0A7 /* TripImportPrompt.swift */; };
@@ -662,6 +663,7 @@
 		B10809000000000000000A05 /* MapHomeInkPreviewHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10809000000000000000F05 /* MapHomeInkPreviewHost.swift */; };
 		A50000000000000000000002 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000002 /* MapLibre */; };
 		A50000000000000000000005 /* KakaoMapsSDK_SPM in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000006 /* KakaoMapsSDK_SPM */; };
+		A50000000000000000000007 /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000008 /* GoogleMaps */; };
 		A60000000000000000000001 /* HealthKitTypeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* HealthKitTypeCatalog.swift */; };
 		A60000000000000000000002 /* HealthKitImportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000002 /* HealthKitImportStore.swift */; };
 		A60000000000000000000003 /* HealthKitImportCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000003 /* HealthKitImportCoordinator.swift */; };
@@ -1503,6 +1505,7 @@
 		B1080900000000000000F0D1 /* MapHomePlaceBookDescriptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaceBookDescriptions.swift; sourceTree = "<group>"; };
 		B1080900000000000000A0F0 /* MapHomePassportBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePassportBook.swift; sourceTree = "<group>"; };
 		B1080900000000000000A0F1 /* MapHomeKakaoSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeKakaoSearch.swift; sourceTree = "<group>"; };
+		B1123A01000000000000A0F1 /* MapHomeGoogleMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeGoogleMap.swift; sourceTree = "<group>"; };
 		B1080900000000000000A0F2 /* MapHomeVisitLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeVisitLedger.swift; sourceTree = "<group>"; };
 		B1080900000000000000F0A6 /* TripImportModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripImportModel.swift; sourceTree = "<group>"; };
 		B1080900000000000000F0A7 /* TripImportPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripImportPrompt.swift; sourceTree = "<group>"; };
@@ -1801,6 +1804,7 @@
 				C0FFEE000000000000000021 /* TaptionWatchSync in Frameworks */,
 				A50000000000000000000002 /* MapLibre in Frameworks */,
 				A50000000000000000000005 /* KakaoMapsSDK_SPM in Frameworks */,
+				A50000000000000000000007 /* GoogleMaps in Frameworks */,
 				A30000000000000000000001 /* TaptionPlanCore in Frameworks */,
 				A70000000000000000000001 /* TaptionPlanEngine in Frameworks */,
 				C0FFEE000000000000000011 /* TaptionPlanStore in Frameworks */,
@@ -2194,6 +2198,7 @@
 				B1080900000000000000F0D1 /* MapHomePlaceBookDescriptions.swift */,
 				B1080900000000000000A0F0 /* MapHomePassportBook.swift */,
 				B1080900000000000000A0F1 /* MapHomeKakaoSearch.swift */,
+				B1123A01000000000000A0F1 /* MapHomeGoogleMap.swift */,
 				B1080900000000000000A0F2 /* MapHomeVisitLedger.swift */,
 				B1080900000000000000F0A6 /* TripImportModel.swift */,
 				B1080900000000000000F0A7 /* TripImportPrompt.swift */,
@@ -2827,6 +2832,7 @@
 				C0FFEE0000000000000000A4 /* TaptionAssistantProtocol */,
 				X50000000000000000000002 /* MapLibre */,
 				X50000000000000000000006 /* KakaoMapsSDK_SPM */,
+				X50000000000000000000008 /* GoogleMaps */,
 			);
 			productName = TaptionPlan;
 			productReference = C10000000000000000000001 /* TaptionPlan.app */;
@@ -3066,6 +3072,7 @@
 				SEA1119A010000000000B002 /* XCLocalSwiftPackageReference "SeasonPackKit" */,
 				X50000000000000000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 				X50000000000000000000005 /* XCRemoteSwiftPackageReference "KakaoMapsSDK-SPM" */,
+				X50000000000000000000007 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */,
 			);
 			mainGroup = 810000000000000000000001;
 			productRefGroup = 810000000000000000000002 /* Products */;
@@ -3330,6 +3337,7 @@
 				B1080900000000000000A0D1 /* MapHomePlaceBookDescriptions.swift in Sources */,
 				B1080900000000000000A0A0 /* MapHomePassportBook.swift in Sources */,
 				B1080900000000000000A0A1 /* MapHomeKakaoSearch.swift in Sources */,
+				B1123A01000000000000A0A1 /* MapHomeGoogleMap.swift in Sources */,
 				B1080900000000000000A0A2 /* MapHomeVisitLedger.swift in Sources */,
 				B1080900000000000000A0A6 /* TripImportModel.swift in Sources */,
 				B1080900000000000000A0A7 /* TripImportPrompt.swift in Sources */,
@@ -4602,6 +4610,14 @@
 				version = 2.9.4;
 			};
 		};
+		X50000000000000000000007 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlemaps/ios-maps-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 11.4.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -4634,6 +4650,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = X50000000000000000000005 /* XCRemoteSwiftPackageReference "KakaoMapsSDK-SPM" */;
 			productName = KakaoMapsSDK_SPM;
+		};
+		X50000000000000000000008 /* GoogleMaps */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = X50000000000000000000007 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */;
+			productName = GoogleMaps;
 		};
 		C0FFEE000000000000000002 /* TaptionPlanStore */ = {
 			isa = XCSwiftPackageProductDependency;

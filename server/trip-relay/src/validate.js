@@ -70,7 +70,9 @@ export const LANGUAGES = ["automatic", "korean", "english", "ja", "zh-Hans", "zh
 export const THEMES = ["classic", "navy", "purple", "brown", "ink"];
 export const MAP_STYLES = ["standard", "hybrid", "mapLibreNight", "mapLibreContrast", "mapLibreCasual", "mapLibreRPG", "mapLibreInk", "mapLibrePorcelain",
   // ACT1114A07: 카카오 지도(앱에 카카오 키가 없으면 앱이 not_available로 거절한다).
-  "kakao"];
+  "kakao",
+  // GGL1123A01: 구글 지도(키가 없는 빌드는 앱이 not_available로 거절한다).
+  "googleStandard"];
 // ACT1114A07: sidebar(시간 사이드바)·vehicles(탈것 모습).
 export const DISPLAY_OPTIONS = ["mapPhotos", "mapRoutes", "mapFootprints", "sidebar", "vehicles"];
 export const TRIP_STATUSES = ["booked", "planned", "tentative"];

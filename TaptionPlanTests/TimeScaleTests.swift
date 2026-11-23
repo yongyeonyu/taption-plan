@@ -3990,6 +3990,7 @@ final class TimeScaleTests: XCTestCase {
                 .mapLibreInk,
                 .mapLibrePorcelain,
                 .kakao,
+                .googleStandard,
             ]
         )
         XCTAssertEqual(try JSONDecoder().decode(MapDisplayStyle.self, from: Data("\"mapLibreContrast\"".utf8)), .mapLibreCasual, "없앤 고대비는 계절 지도로 읽는다(MCR1114A01)")

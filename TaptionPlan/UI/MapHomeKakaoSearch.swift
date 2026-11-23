@@ -196,14 +196,25 @@ enum KakaoMapAvailability {
 enum MapStyleDefaultPolicy {
     static let appliedKey = "mapStyleKakaoDefaultApplied.v1"
 
-    static func menuStyles(kakaoAvailable: Bool) -> [MapDisplayStyle] {
-        (kakaoAvailable ? [.kakao] : []) + MapDisplayStyle.openFreeMapStyles + MapDisplayStyle.appleStyles
+    static func menuStyles(kakaoAvailable: Bool, googleAvailable: Bool = false) -> [MapDisplayStyle] {
+        (kakaoAvailable ? [.kakao] : []) + (googleAvailable ? [.googleStandard] : []) + MapDisplayStyle.openFreeMapStyles + MapDisplayStyle.appleStyles
+    }
+
+    /// 나라별 기본 지도(GGL1123A01): 일본은 구글, 한국은 카카오, 그 밖은 지금 그대로. 키가 없는 엔진은 고르지 않는다.
+    static func countryDefault(countryCode: String?, kakaoAvailable: Bool, googleAvailable: Bool) -> MapDisplayStyle? {
+        switch countryCode?.uppercased() {
+        case "JP": googleAvailable ? .googleStandard : nil
+        case "KR": kakaoAvailable ? .kakao : nil
+        default: nil
+        }
     }
 
     /// 새 설치(첫 사용 안내를 처음부터 보이는 사람)에서 아직 고른 적 없는 기본 지도면 카카오로. 한 번만 본다.
-    static func initialStyle(current: MapDisplayStyle, kakaoAvailable: Bool, isNewInstall: Bool, alreadyApplied: Bool) -> MapDisplayStyle? {
-        guard kakaoAvailable, isNewInstall, !alreadyApplied, current == AppFeatureSettings.defaults.mapDisplayStyle else { return nil }
-        return .kakao
+    static func initialStyle(current: MapDisplayStyle, kakaoAvailable: Bool, isNewInstall: Bool, alreadyApplied: Bool,
+                             googleAvailable: Bool = false, countryCode: String? = nil) -> MapDisplayStyle? {
+        guard isNewInstall, !alreadyApplied, current == AppFeatureSettings.defaults.mapDisplayStyle else { return nil }
+        if let style = countryDefault(countryCode: countryCode, kakaoAvailable: kakaoAvailable, googleAvailable: googleAvailable) { return style }
+        return kakaoAvailable ? .kakao : nil
     }
 }
 
@@ -348,11 +359,14 @@ struct MapHomeKakaoProjection: Equatable, Sendable {
 /// 같은 입력으로 벡터 지도나 카카오 지도를 그린다. 위에 얹는 화면 층은 둘이 같다.
 struct MapHomeViewportEngineMap: View {
     let usesKakao: Bool
+    var usesGoogle = false
     let kakaoLabel: String
     let inputs: MapHomeVectorMap
 
     var body: some View {
-        if usesKakao {
+        if usesGoogle {
+            MapHomeGoogleMap(inputs: inputs).accessibilityLabel(kakaoLabel)
+        } else if usesKakao {
             MapHomeKakaoMap(inputs: inputs).accessibilityLabel(kakaoLabel)
         } else {
             inputs.id(inputs.style.rawValue)

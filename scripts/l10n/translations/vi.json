@@ -6529,6 +6529,8 @@
 "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.|Your location isn't available yet. Use Write to add the memo.": "Chưa có vị trí hiện tại. Hãy dùng \"Tự viết\" để thêm ghi chú.",
 "{0} 메모|Memo {0}": "Ghi chú {0}",
 "메모 작성|Quick memo": "Ghi chú nhanh",
-"지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text.": "Đã lưu ghi chú tại vị trí và thời gian hiện tại. Chạm vào trên bản đồ để sửa nội dung."
+"지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text.": "Đã lưu ghi chú tại vị trí và thời gian hiện tại. Chạm vào trên bản đồ để sửa nội dung.",
+"구글 지도|Google map": "Google Maps",
+"구글 지도|Google Map": "Google Maps"
 }
 }

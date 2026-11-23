@@ -4316,3 +4316,8 @@ P1 결정(남긴다)에 따라 P2로 넘어갔으나, 표를 쪼개기 전에 �
 - 사전 점검 → 아카이브 → 업로드 → 처리 상태 VALID → 내부 그룹 연결 확인. 보고서 `build/validation/TFB1121A02/testflight-report.json`(git 제외).
 - 담긴 것: CI 컴파일·시험 환경 수정, 도시 팩 Algolia 검색 서비스(화면 연결 전), AI 대화 화면(서버 Bedrock 배포 전이라 안내 문구만), 앱 스타일 고르기 시트, AI 화면 번역 12개 언어, 새 알림 단축어 링크, **PostHog 키 포함**(로그 업로드 켜짐).
 - 실기기 시험 없음.
+
+### GGL1123A01 — 구글 지도 병렬 엔진 1단계(키 없이 코드부터)
+- 넣은 것: Google Maps iOS SDK 11.4.0(SPM 고정), `MapDisplayStyle.googleStandard`, `GoogleMapAvailability`(Info.plist `GOOGLE_MAPS_API_KEY`, 키 없으면 SDK 미시작·목록 숨김·AI 명령 `not_available`), `MapHomeGoogleMap`(타일·경로선·뷰포트 보고·길게 누르기·한 번 누르기·카메라 명령·재생 프레임), 새 설치 나라별 기본(JP 구글·KR 카카오), 서버 `MAP_STYLES`, 12개 언어 「구글 지도」.
+- 시험: 정책·줌 환산·키 없음 3건 추가, 전체 단위 시험은 아래 결과 참고. **실제 키로 지도가 뜨는지·경로선·핀 위치·길게 누르기는 시험하지 못함**(키는 대표 몫).
+- 남은 것: 키 발급·`AppSecrets.local.xcconfig` 입력 → 기기 확인(핀이 지도에 붙어 움직이는지, 일본 한밤 등), 2단계(구글 위 발자국·말풍선·재생 확인).

@@ -6529,6 +6529,8 @@
 "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.|Your location isn't available yet. Use Write to add the memo.": "現在地がまだ取得できず、メモを残せませんでした。「直接書く」で残してください。",
 "{0} 메모|Memo {0}": "{0}のメモ",
 "메모 작성|Quick memo": "メモ作成",
-"지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text.": "今いる場所と時刻でメモを残しました。地図でメモをタップすると文を直せます。"
+"지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.|Saved a memo at your current place and time. Tap it on the map to edit the text.": "今いる場所と時刻でメモを残しました。地図でメモをタップすると文を直せます。",
+"구글 지도|Google map": "Google マップ",
+"구글 지도|Google Map": "Google マップ"
 }
 }
