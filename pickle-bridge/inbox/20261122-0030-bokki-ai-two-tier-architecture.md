@@ -288,3 +288,15 @@ basis: 설계서 1~12절, test.md AIG1122A01 줄
 2. TourAPI 키(장소 도구 2순위).
 3. Pro 상품(App Store Connect)과 구매를 켤 시점.
 4. 아이폰 11에서 실기기 확인: 미니 채팅, 말하기 자동 전송, 길게 누르기, 상단 검색. 확인 항목은 `test.md`의 AIG1122A01 Step 3·4 줄에 있다.
+
+### 덧붙임(2026-11-23, 대표 답 뒤)
+- 1번 서버 AI 모델 키: 확인 완료.
+  - 운영 점검 `GET /ai/admin/ping`(운영자 토큰)으로 Bedrock을 불렀다. 기본 지역·모델(`us-east-1`, `us.amazon.nova-lite-v1:0`)로 도구 호출까지 답했다.
+  - 서버 버전은 `5ec06f25`.
+- 2번 TourAPI: `TOUR_API_KEY`가 없으면 `TAGO_SERVICE_KEY`를 쓰게 했다. 같은 점검에서 결과가 왔다(resultCode 0000). 따로 키는 필요 없다.
+- 3번 Pro: 대표 결정 「지금 등록」에 따라 원타임 구매를 켰다(PRO1123A01).
+  - 앱은 잠그지 않는다(A안).
+  - 서버가 StoreKit 서명 거래를 Apple 인증서 사슬로 직접 확인해 Pro로 바꾼다.
+  - App Store Connect 상품 등록·가격·유료 앱 계약은 대표 몫이다.
+- 4번 실기기 확인은 대표가 한다.
+

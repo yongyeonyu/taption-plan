@@ -826,9 +826,17 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
         XCTAssertFalse(values.contains(touching))
     }
 
-    func testCommercePolicyTemporarilyDisablesPaidPurchaseWithoutAds() {
+    /// PRO1123A01: Pro 원타임 판매를 켰지만 앱은 잠그지 않는다(A안: 무료로 계속 쓰고 Pro는 서버 AI만 넓힘).
+    func testCommercePolicySellsProOnceWithoutAdsOrAppGate() {
         XCTAssertFalse(TaptionCommercePolicy.isAdSupportedFreeMode)
-        XCTAssertFalse(TaptionCommercePolicy.supportsPaidPurchase)
+        XCTAssertTrue(TaptionCommercePolicy.supportsPaidPurchase)
+        XCTAssertFalse(TaptionCommercePolicy.gatesAppAccess)
+        XCTAssertEqual(TaptionProServerSync.path, "/ai/plan/app-store")
+        XCTAssertTrue(TaptionProServerSync.accepted(status: 200))
+        XCTAssertTrue(TaptionProServerSync.accepted(status: 409), "환불은 서버가 껐다는 답")
+        XCTAssertFalse(TaptionProServerSync.accepted(status: 422), "서버가 믿지 못하면 다음에 다시 보낸다")
+        let body = try? JSONSerialization.jsonObject(with: TaptionProServerSync.body(jws: "a.b.c") ?? Data()) as? [String: String]
+        XCTAssertEqual(body, ["signedTransaction": "a.b.c"])
         XCTAssertEqual(
             TaptionCommercePolicy.proProductID,
             "com.taption.plan.pro"

@@ -9,6 +9,7 @@ import { sameText, sha256Hex } from "./crypto.js";
 import { json, readBody } from "./http.js";
 import { learningAdmin } from "./ai-learning.js";
 import { pingRoute } from "./ai-ping.js";
+import { grantsPro, verifySignedTransaction } from "./app-store.js";
 
 // MARK: 16자리 ID
 
@@ -320,6 +321,31 @@ export async function quotaRoute(request, ctx) {
   if (tz !== null && !validTimeZone(tz)) return json({ error: "bad_time_zone" }, 422);
   const row = await ensureUser(db, ctx.master, ctx.now, tz);
   return json(quotaView(row, await readConfig(db), ctx.now), 200);
+}
+
+/**
+ * POST /ai/plan/app-store (주인 키) {signedTransaction}: StoreKit 2 서명 거래로 Pro를 켠다(PRO1123A01).
+ * 서버가 Apple 인증서 사슬·서명·묶음 ID·상품 ID를 직접 확인한다. 환불된 거래면 App Store로 켠 Pro만 끈다(운영자가 켠 것은 두기).
+ */
+export async function appStorePlanRoute(request, ctx, verify = verifySignedTransaction) {
+  const db = ctx.env.RELAY_DB;
+  if (!db) return unavailable();
+  const body = await readBody(request);
+  if (body.error) return body.error;
+  const verified = await verify(body.value?.signedTransaction, { now: ctx.now });
+  if (!verified.ok) return json({ error: "bad_transaction", reason: verified.error }, 422);
+  const row = await ensureUser(db, ctx.master, ctx.now, null);
+  const tx = verified.transaction;
+  if (tx?.bundleId !== "com.taption.plan" || tx?.productId !== "com.taption.plan.pro") return json({ error: "wrong_product" }, 422);
+  if (grantsPro(tx)) {
+    if (row.plan !== "pro") await db.prepare("UPDATE user_ai_quotas SET plan = 'pro', plan_source = 'app_store' WHERE user_id = ?").bind(row.user_id).run();
+    const fresh = { ...row, plan: "pro", plan_source: row.plan === "pro" ? row.plan_source : "app_store" };
+    return json(quotaView(fresh, await readConfig(db), ctx.now), 200);
+  }
+  if (row.plan === "pro" && row.plan_source === "app_store") {
+    await db.prepare("UPDATE user_ai_quotas SET plan = 'free' WHERE user_id = ? AND plan_source = 'app_store'").bind(row.user_id).run();
+  }
+  return json({ error: "revoked" }, 409);
 }
 
 /** /ai/agents (주인 키): GET 목록, POST {label} 등록, DELETE ?id=agt_… 해제. */

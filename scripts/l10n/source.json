@@ -41,7 +41,7 @@
    "ko": " (출근)",
    "en": " (to work)",
    "files": [
-    "LedgerTollGate.swift:248"
+    "LedgerTollGate.swift:286"
    ],
    "args": [],
    "targets": [
@@ -53,7 +53,7 @@
    "ko": " (퇴근)",
    "en": " (to home)",
    "files": [
-    "LedgerTollGate.swift:249"
+    "LedgerTollGate.swift:287"
    ],
    "args": [],
    "targets": [
@@ -338,7 +338,7 @@
    "ko": "14일 무료 체험 · {0}일 남음",
    "en": "14-day free trial · {0} days left",
    "files": [
-    "AppShellView.swift:1116",
+    "AppShellView.swift:1120",
     "MapHomeView+Menu2.swift:250"
    ],
    "args": [
@@ -353,7 +353,7 @@
    "ko": "14일 무료 체험 시작",
    "en": "Start 14-day free trial",
    "files": [
-    "AppShellView.swift:1168"
+    "AppShellView.swift:1179"
    ],
    "args": [],
    "targets": [
@@ -365,7 +365,7 @@
    "ko": "14일 무료 체험",
    "en": "14-day free trial",
    "files": [
-    "AppShellView.swift:1114"
+    "AppShellView.swift:1118"
    ],
    "args": [],
    "targets": [
@@ -377,7 +377,7 @@
    "ko": "14일 무료 체험이 끝나도 자동 결제되지 않으며, 한 번 구매하면 계속 사용할 수 있습니다.",
    "en": "The trial does not renew automatically. A single purchase unlocks Pro permanently.",
    "files": [
-    "AppShellView.swift:1140"
+    "AppShellView.swift:1151"
    ],
    "args": [],
    "targets": [
@@ -389,7 +389,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "AppShellView.swift:1251"
+    "AppShellView.swift:1262"
    ],
    "args": [],
    "targets": [
@@ -401,7 +401,7 @@
    "ko": "14일 무료 체험이 종료되었습니다",
    "en": "Your 14-day free trial has ended",
    "files": [
-    "AppShellView.swift:1123"
+    "AppShellView.swift:1127"
    ],
    "args": [],
    "targets": [
@@ -1191,7 +1191,7 @@
    "ko": "AI 연결이 아직 없어요.",
    "en": "No AI connection yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:793"
+    "MapHomeAIMiniChat.swift:795"
    ],
    "args": [],
    "targets": [
@@ -1252,7 +1252,7 @@
    "en": "Connect an AI",
    "files": [
     "AIConnectNudge.swift:29",
-    "MapHomeAIMiniChat.swift:453"
+    "MapHomeAIMiniChat.swift:455"
    ],
    "args": [],
    "targets": [
@@ -1330,7 +1330,7 @@
    "ko": "AI가 고친 가게 이름·분류 같은 패턴만 이름·기기를 떼고 암호화해 모두의 규칙을 고치는 데 씁니다. 원문 글은 쓰지 않으며 언제든 끌 수 있어요.",
    "en": "Only patterns such as corrected shop names and categories are encrypted without your name or device and used to improve shared rules. Your original text isn't used, and you can turn this off anytime.",
    "files": [
-    "MapHomeAIMiniChat.swift:831"
+    "MapHomeAIMiniChat.swift:833"
    ],
    "args": [],
    "targets": [
@@ -1380,7 +1380,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:800"
+    "MapHomeAIMiniChat.swift:802"
    ],
    "args": [],
    "targets": [
@@ -1416,7 +1416,7 @@
    "ko": "AI가 바빠요.",
    "en": "The AI is busy.",
    "files": [
-    "MapHomeAIMiniChat.swift:796"
+    "MapHomeAIMiniChat.swift:798"
    ],
    "args": [],
    "targets": [
@@ -1821,7 +1821,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "AppShellView.swift:1269"
+    "AppShellView.swift:1280"
    ],
    "args": [],
    "targets": [
@@ -2044,6 +2044,18 @@
    "en": "Ask BOKKI Plan AI",
    "files": [
     "BokkiShortcutsGuide.swift:55"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "BOKKI Plan Pro · 한 번 구매|BOKKI Plan Pro · one-time purchase",
+   "ko": "BOKKI Plan Pro · 한 번 구매",
+   "en": "BOKKI Plan Pro · one-time purchase",
+   "files": [
+    "AppShellView.swift:1112"
    ],
    "args": [],
    "targets": [
@@ -2971,7 +2983,7 @@
    "ko": "Pro 영구 구매",
    "en": "Buy Pro permanently",
    "files": [
-    "AppShellView.swift:1244"
+    "AppShellView.swift:1255"
    ],
    "args": [],
    "targets": [
@@ -2983,7 +2995,7 @@
    "ko": "Pro 영구 구매가 완료되었습니다.",
    "en": "Your permanent Pro purchase is complete.",
    "files": [
-    "AppShellView.swift:1265"
+    "AppShellView.swift:1276"
    ],
    "args": [],
    "targets": [
@@ -2995,7 +3007,7 @@
    "ko": "Pro를 영구 이용 중입니다",
    "en": "You own Pro permanently",
    "files": [
-    "AppShellView.swift:1121"
+    "AppShellView.swift:1125"
    ],
    "args": [],
    "targets": [
@@ -3983,7 +3995,7 @@
    "ko": "{0} → {1} 통행료",
    "en": "Toll: {0} → {1}",
    "files": [
-    "LedgerTollGate.swift:241"
+    "LedgerTollGate.swift:279"
    ],
    "args": [
     "from",
@@ -4388,7 +4400,7 @@
    "ko": "{0} 영업소",
    "en": "{0} toll plaza",
    "files": [
-    "LedgerTollGate.swift:288"
+    "LedgerTollGate.swift:326"
    ],
    "args": [
     "name"
@@ -4647,9 +4659,9 @@
    "ko": "{0} 통행료",
    "en": "Toll: {0}",
    "files": [
-    "LedgerTollGate.swift:239",
-    "LedgerTollGate.swift:245",
-    "LedgerTollGate.swift:487"
+    "LedgerTollGate.swift:277",
+    "LedgerTollGate.swift:283",
+    "LedgerTollGate.swift:534"
    ],
    "args": [
     "road"
@@ -5004,7 +5016,7 @@
    "ko": "{0}고속도로 지선",
    "en": "{0} Expressway branch",
    "files": [
-    "LedgerTollGate.swift:279"
+    "LedgerTollGate.swift:317"
    ],
    "args": [
     "trunk"
@@ -5018,7 +5030,7 @@
    "ko": "{0}고속도로",
    "en": "{0} Expressway",
    "files": [
-    "LedgerTollGate.swift:284"
+    "LedgerTollGate.swift:322"
    ],
    "args": [
     "base"
@@ -5119,7 +5131,7 @@
    "ko": "{0}로 Pro 영구 구매",
    "en": "Buy Pro permanently for {0}",
    "files": [
-    "AppShellView.swift:1239"
+    "AppShellView.swift:1250"
    ],
    "args": [
     "displayPrice"
@@ -5582,7 +5594,7 @@
    "ko": "{0}에게 맡기기",
    "en": "Hand to {0}",
    "files": [
-    "MapHomeAIMiniChat.swift:367"
+    "MapHomeAIMiniChat.swift:369"
    ],
    "args": [
     "only.name"
@@ -5625,7 +5637,7 @@
    "ko": "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요.",
    "en": "Sent to {0}. I'll tell you here when it's done.",
    "files": [
-    "MapHomeAIMiniChat.swift:752"
+    "MapHomeAIMiniChat.swift:754"
    ],
    "args": [
     "connection.name"
@@ -34881,7 +34893,7 @@
    "ko": "「{0}」을 {1}부터 1시간 일정으로 넣을까요?",
    "en": "Add \"{0}\" as a 1-hour plan from {1}?",
    "files": [
-    "MapHomeAIMiniChat.swift:313"
+    "MapHomeAIMiniChat.swift:315"
    ],
    "args": [
     "place.name",
@@ -35517,6 +35529,18 @@
    ]
   },
   {
+   "key": "같은 영업소의 지난 금액|Last amount for this toll plaza",
+   "ko": "같은 영업소의 지난 금액",
+   "en": "Last amount for this toll plaza",
+   "files": [
+    "LedgerTollGate.swift:262"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "같은 원본 구간끼리만 합쳐집니다.|Only clips from the same source segment merge.",
    "ko": "같은 원본 구간끼리만 합쳐집니다.",
    "en": "Only clips from the same source segment merge.",
@@ -35582,7 +35606,7 @@
    "ko": "개발자 체험 14일 초기화",
    "en": "Reset developer trial for 14 days",
    "files": [
-    "AppShellView.swift:1182"
+    "AppShellView.swift:1193"
    ],
    "args": [],
    "targets": [
@@ -35594,7 +35618,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "AppShellView.swift:1259"
+    "AppShellView.swift:1270"
    ],
    "args": [],
    "targets": [
@@ -36790,7 +36814,7 @@
    "ko": "계속 사용",
    "en": "Continue",
    "files": [
-    "AppShellView.swift:1223"
+    "AppShellView.swift:1234"
    ],
    "args": [],
    "targets": [
@@ -36802,7 +36826,7 @@
    "ko": "계속 사용하려면 Pro를 한 번 구매하거나 기존 구매 내역을 복원해 주세요.",
    "en": "Purchase Pro once or restore an existing purchase to continue.",
    "files": [
-    "AppShellView.swift:1150"
+    "AppShellView.swift:1161"
    ],
    "args": [],
    "targets": [
@@ -37294,7 +37318,7 @@
    "ko": "고속도로",
    "en": "Expressway",
    "files": [
-    "LedgerTollGate.swift:486"
+    "LedgerTollGate.swift:533"
    ],
    "args": [],
    "targets": [
@@ -38228,7 +38252,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "AppShellView.swift:1285"
+    "AppShellView.swift:1296"
    ],
    "args": [],
    "targets": [
@@ -38240,7 +38264,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "AppShellView.swift:1281"
+    "AppShellView.swift:1292"
    ],
    "args": [],
    "targets": [
@@ -38252,7 +38276,7 @@
    "ko": "구매 및 체험 상태를 확인하고 있습니다.",
    "en": "Checking your purchase and trial status.",
    "files": [
-    "AppShellView.swift:1130"
+    "AppShellView.swift:1141"
    ],
    "args": [],
    "targets": [
@@ -38264,7 +38288,7 @@
    "ko": "구매 복원",
    "en": "Restore purchase",
    "files": [
-    "AppShellView.swift:1216"
+    "AppShellView.swift:1227"
    ],
    "args": [],
    "targets": [
@@ -38276,7 +38300,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "AppShellView.swift:1267"
+    "AppShellView.swift:1278"
    ],
    "args": [],
    "targets": [
@@ -38288,7 +38312,7 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "AppShellView.swift:1274"
+    "AppShellView.swift:1285"
    ],
    "args": [],
    "targets": [
@@ -38300,7 +38324,7 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "AppShellView.swift:1276"
+    "AppShellView.swift:1287"
    ],
    "args": [],
    "targets": [
@@ -38905,6 +38929,18 @@
    ]
   },
   {
+   "key": "금액을 채워 주세요|Please fill in the amount",
+   "ko": "금액을 채워 주세요",
+   "en": "Please fill in the amount",
+   "files": [
+    "LedgerTollGate.swift:261"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "급여 방식|Pay type",
    "ko": "급여 방식",
    "en": "Pay type",
@@ -39042,7 +39078,7 @@
    "ko": "기기 안에서만 쓰기",
    "en": "Use on this device only",
    "files": [
-    "MapHomeAIMiniChat.swift:843"
+    "MapHomeAIMiniChat.swift:845"
    ],
    "args": [],
    "targets": [
@@ -39467,7 +39503,7 @@
    "ko": "기본 AI",
    "en": "Built-in",
    "files": [
-    "MapHomeAIMiniChat.swift:467"
+    "MapHomeAIMiniChat.swift:469"
    ],
    "args": [],
    "targets": [
@@ -39479,8 +39515,8 @@
    "ko": "기본 AI",
    "en": "Built-in AI",
    "files": [
-    "MapHomeAIMiniChat.swift:449",
-    "MapHomeAIMiniChat.swift:482"
+    "MapHomeAIMiniChat.swift:451",
+    "MapHomeAIMiniChat.swift:484"
    ],
    "args": [],
    "targets": [
@@ -40799,7 +40835,7 @@
    "ko": "내 기록에서 「{0}」를 찾아볼게요.",
    "en": "Searching your records for \"{0}\".",
    "files": [
-    "MapHomeAIMiniChat.swift:652"
+    "MapHomeAIMiniChat.swift:654"
    ],
    "args": [
     "search.query"
@@ -41376,7 +41412,7 @@
    "ko": "너무 길어요. 짧게 나눠 말해 주세요.",
    "en": "Too long. Please say it in shorter parts.",
    "files": [
-    "MapHomeAIMiniChat.swift:798"
+    "MapHomeAIMiniChat.swift:800"
    ],
    "args": [],
    "targets": [
@@ -41400,7 +41436,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:668"
+    "MapHomeAIMiniChat.swift:670"
    ],
    "args": [],
    "targets": [
@@ -41460,7 +41496,7 @@
    "ko": "넣지 않았어요.",
    "en": "Nothing was added.",
    "files": [
-    "MapHomeAIMiniChat.swift:361"
+    "MapHomeAIMiniChat.swift:363"
    ],
    "args": [],
    "targets": [
@@ -43159,7 +43195,7 @@
    "ko": "동의하고 계속",
    "en": "Agree and continue",
    "files": [
-    "MapHomeAIMiniChat.swift:839"
+    "MapHomeAIMiniChat.swift:841"
    ],
    "args": [],
    "targets": [
@@ -43413,7 +43449,7 @@
    "ko": "듣고 있어요…",
    "en": "Listening…",
    "files": [
-    "MapHomeAIMiniChat.swift:422"
+    "MapHomeAIMiniChat.swift:424"
    ],
    "args": [],
    "targets": [
@@ -44007,7 +44043,7 @@
    "ko": "말하거나 적어 주세요. 예: 「아까 거기 주차비 2천 원」, 「내일 3시 치과」",
    "en": "Speak or type. e.g. \"2,000 won parking back there\", \"Dentist tomorrow at 3\"",
    "files": [
-    "MapHomeAIMiniChat.swift:260"
+    "MapHomeAIMiniChat.swift:262"
    ],
    "args": [],
    "targets": [
@@ -44019,7 +44055,7 @@
    "ko": "말하거나 적은 글과 그때 필요한 문맥(오늘 날짜·시간대, 지금 있는 장소 이름, 최근 3시간의 활동·이동, 오늘 일정, 최근 메모 5개, 직전 대화 3줄)을 BOKKI 중계 서버를 거쳐 AI 회사(Amazon Bedrock, 막히면 Microsoft Azure OpenAI)로 보냅니다.",
    "en": "Your words and the context they need (today's date and time zone, the name of the place you're at, the last 3 hours of activity and moves, today's schedule, 5 recent memos, the last 3 chat lines) go through the BOKKI relay server to an AI provider (Amazon Bedrock, or Microsoft Azure OpenAI if it's unavailable).",
    "files": [
-    "MapHomeAIMiniChat.swift:819"
+    "MapHomeAIMiniChat.swift:821"
    ],
    "args": [],
    "targets": [
@@ -44031,7 +44067,7 @@
    "ko": "말하기 멈추기",
    "en": "Stop speaking",
    "files": [
-    "MapHomeAIMiniChat.swift:421"
+    "MapHomeAIMiniChat.swift:423"
    ],
    "args": [],
    "targets": [
@@ -44043,7 +44079,7 @@
    "ko": "말하기",
    "en": "Speak",
    "files": [
-    "MapHomeAIMiniChat.swift:421"
+    "MapHomeAIMiniChat.swift:423"
    ],
    "args": [],
    "targets": [
@@ -44189,7 +44225,7 @@
    "ko": "머문 곳",
    "en": "Place",
    "files": [
-    "LedgerTollRepeat.swift:555",
+    "LedgerTollRepeat.swift:610",
     "AssistantActivity.swift:207",
     "AssistantActivity.swift:300"
    ],
@@ -44768,7 +44804,7 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:698"
+    "MapHomeAIMiniChat.swift:700"
    ],
    "args": [],
    "targets": [
@@ -44780,7 +44816,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:718"
+    "MapHomeAIMiniChat.swift:720"
    ],
    "args": [],
    "targets": [
@@ -44804,7 +44840,7 @@
    "ko": "메모로 바로 저장",
    "en": "Save as memo now",
    "files": [
-    "MapHomeAIMiniChat.swift:432"
+    "MapHomeAIMiniChat.swift:434"
    ],
    "args": [],
    "targets": [
@@ -44816,7 +44852,7 @@
    "ko": "메모로 저장",
    "en": "Save as memo",
    "files": [
-    "MapHomeAIMiniChat.swift:364"
+    "MapHomeAIMiniChat.swift:366"
    ],
    "args": [],
    "targets": [
@@ -45210,7 +45246,7 @@
    "ko": "무엇을 할까요?",
    "en": "What should I do?",
    "files": [
-    "MapHomeAIMiniChat.swift:422"
+    "MapHomeAIMiniChat.swift:424"
    ],
    "args": [],
    "targets": [
@@ -46792,7 +46828,7 @@
    "ko": "버튼을 누르면 14일 무료 체험이 시작됩니다. 자동 결제는 없습니다.",
    "en": "Tap the button to start a 14-day free trial. You will not be charged automatically.",
    "files": [
-    "AppShellView.swift:1135"
+    "AppShellView.swift:1146"
    ],
    "args": [],
    "targets": [
@@ -47020,7 +47056,7 @@
    "en": "Send",
    "files": [
     "AssistantConverseView.swift:162",
-    "MapHomeAIMiniChat.swift:437"
+    "MapHomeAIMiniChat.swift:439"
    ],
    "args": [],
    "targets": [
@@ -47032,7 +47068,7 @@
    "ko": "보내는 것",
    "en": "What is sent",
    "files": [
-    "MapHomeAIMiniChat.swift:818"
+    "MapHomeAIMiniChat.swift:820"
    ],
    "args": [],
    "targets": [
@@ -47068,7 +47104,7 @@
    "ko": "보내지 않는 것",
    "en": "What is never sent",
    "files": [
-    "MapHomeAIMiniChat.swift:821"
+    "MapHomeAIMiniChat.swift:823"
    ],
    "args": [],
    "targets": [
@@ -47119,7 +47155,7 @@
    "ko": "보낼 AI 고르기",
    "en": "Choose the AI",
    "files": [
-    "MapHomeAIMiniChat.swift:481"
+    "MapHomeAIMiniChat.swift:483"
    ],
    "args": [],
    "targets": [
@@ -47464,7 +47500,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "AppShellView.swift:1283"
+    "AppShellView.swift:1294"
    ],
    "args": [],
    "targets": [
@@ -48047,7 +48083,7 @@
    "ko": "비식별 패턴 학습에 함께하기 (선택)",
    "en": "Help improve with anonymized patterns (optional)",
    "files": [
-    "MapHomeAIMiniChat.swift:829"
+    "MapHomeAIMiniChat.swift:831"
    ],
    "args": [],
    "targets": [
@@ -49314,11 +49350,23 @@
    ]
   },
   {
+   "key": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
+   "ko": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
+   "en": "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
+   "files": [
+    "AppShellView.swift:1134"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "서버 AI 켜기|Turn on server AI",
    "ko": "서버 AI 켜기",
    "en": "Turn on server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:382"
+    "MapHomeAIMiniChat.swift:384"
    ],
    "args": [],
    "targets": [
@@ -49330,7 +49378,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't on yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:795"
+    "MapHomeAIMiniChat.swift:797"
    ],
    "args": [],
    "targets": [
@@ -49354,7 +49402,7 @@
    "ko": "서버 AI는 하루·한 달 쓸 수 있는 횟수가 정해져 있고 성공한 답만 셉니다. 다 쓰면 기기 안 처리(메모로 저장)로 넘어갑니다. 상단 검색의 단어 찾기는 기기 안에서만 하므로 세지 않습니다.",
    "en": "Server AI has daily and monthly limits and only successful answers count. When used up, the app falls back to on-device handling (save as memo). Word search at the top runs on the device and never counts.",
    "files": [
-    "MapHomeAIMiniChat.swift:825"
+    "MapHomeAIMiniChat.swift:827"
    ],
    "args": [],
    "targets": [
@@ -49366,7 +49414,7 @@
    "ko": "서버 AI를 쓰기 전에 알려 드려요",
    "en": "Before using server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:816"
+    "MapHomeAIMiniChat.swift:818"
    ],
    "args": [],
    "targets": [
@@ -49378,7 +49426,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:705"
+    "MapHomeAIMiniChat.swift:707"
    ],
    "args": [],
    "targets": [
@@ -50663,7 +50711,7 @@
    "ko": "수정",
    "en": "Edit",
    "files": [
-    "MapHomeAIMiniChat.swift:352"
+    "MapHomeAIMiniChat.swift:354"
    ],
    "args": [],
    "targets": [
@@ -51899,7 +51947,7 @@
    "ko": "쓰는 횟수",
    "en": "Usage",
    "files": [
-    "MapHomeAIMiniChat.swift:824"
+    "MapHomeAIMiniChat.swift:826"
    ],
    "args": [],
    "targets": [
@@ -52416,7 +52464,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:670"
+    "MapHomeAIMiniChat.swift:672"
    ],
    "args": [],
    "targets": [
@@ -52779,6 +52827,18 @@
    "en": "The action item's time must fall within the routine's period.",
    "files": [
     "AppModel+Plans.swift:255"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
+   "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
+   "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
+   "files": [
+    "AppShellView.swift:1136"
    ],
    "args": [],
    "targets": [
@@ -55201,7 +55261,7 @@
    "ko": "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
    "en": "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.",
    "files": [
-    "MapHomeAIMiniChat.swift:577"
+    "MapHomeAIMiniChat.swift:579"
    ],
    "args": [],
    "targets": [
@@ -55213,7 +55273,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:636"
+    "MapHomeAIMiniChat.swift:638"
    ],
    "args": [
     "handled"
@@ -55263,7 +55323,7 @@
    "ko": "연결한 AI",
    "en": "Connected AI",
    "files": [
-    "MapHomeAIMiniChat.swift:456"
+    "MapHomeAIMiniChat.swift:458"
    ],
    "args": [],
    "targets": [
@@ -56317,7 +56377,7 @@
    "ko": "오늘 쓸 수 있는 AI를 다 썼어요.",
    "en": "You've used today's AI.",
    "files": [
-    "MapHomeAIMiniChat.swift:794"
+    "MapHomeAIMiniChat.swift:796"
    ],
    "args": [],
    "targets": [
@@ -56752,7 +56812,7 @@
    "ko": "외부 AI에게 맡기기",
    "en": "Hand to your AI",
    "files": [
-    "MapHomeAIMiniChat.swift:374"
+    "MapHomeAIMiniChat.swift:376"
    ],
    "args": [],
    "targets": [
@@ -57792,7 +57852,7 @@
    "ko": "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.",
    "en": "Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:822"
+    "MapHomeAIMiniChat.swift:824"
    ],
    "args": [],
    "targets": [
@@ -58361,7 +58421,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "AppShellView.swift:1253"
+    "AppShellView.swift:1264"
    ],
    "args": [],
    "targets": [
@@ -59259,7 +59319,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:673"
+    "MapHomeAIMiniChat.swift:675"
    ],
    "args": [],
    "targets": [
@@ -59793,7 +59853,7 @@
    "ko": "이미 보낸 말이에요.",
    "en": "Already sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:797"
+    "MapHomeAIMiniChat.swift:799"
    ],
    "args": [],
    "targets": [
@@ -60112,7 +60172,7 @@
    "en": "Check your internet connection.",
    "files": [
     "AssistantConverseView.swift:267",
-    "MapHomeAIMiniChat.swift:799"
+    "MapHomeAIMiniChat.swift:801"
    ],
    "args": [],
    "targets": [
@@ -60589,7 +60649,7 @@
    "ko": "일정",
    "en": "Plan",
    "files": [
-    "MapHomeAIMiniChat.swift:299"
+    "MapHomeAIMiniChat.swift:301"
    ],
    "args": [],
    "targets": [
@@ -60641,7 +60701,7 @@
    "ko": "일정에 가안 넣기",
    "en": "Add draft to plan",
    "files": [
-    "MapHomeAIMiniChat.swift:347"
+    "MapHomeAIMiniChat.swift:349"
    ],
    "args": [],
    "targets": [
@@ -62057,7 +62117,7 @@
    "ko": "적용",
    "en": "Apply",
    "files": [
-    "MapHomeAIMiniChat.swift:344",
+    "MapHomeAIMiniChat.swift:346",
     "MapHomeNLEClipEditor.swift:220"
    ],
    "args": [],
@@ -62577,7 +62637,7 @@
    "ko": "정상요금 {0}",
    "en": "Normal fare {0}",
    "files": [
-    "LedgerTollGate.swift:223"
+    "LedgerTollGate.swift:222"
    ],
    "args": [
     "money"
@@ -63617,7 +63677,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:255",
-    "MapHomeAIMiniChat.swift:681"
+    "MapHomeAIMiniChat.swift:683"
    ],
    "args": [],
    "targets": [
@@ -63686,11 +63746,23 @@
    ]
   },
   {
+   "key": "지난 톨게이트 · 요금을 몰라 확인 필요|Toll plaza passed · fare unknown, please check",
+   "ko": "지난 톨게이트 · 요금을 몰라 확인 필요",
+   "en": "Toll plaza passed · fare unknown, please check",
+   "files": [
+    "LedgerTollGate.swift:260"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "지난 톨게이트로 자동 추가|Added from the toll plazas passed",
    "ko": "지난 톨게이트로 자동 추가",
    "en": "Added from the toll plazas passed",
    "files": [
-    "LedgerTollGate.swift:222"
+    "LedgerTollGate.swift:221"
    ],
    "args": [],
    "targets": [
@@ -63714,7 +63786,7 @@
    "ko": "지도 검색에서 「{0}」 찾기",
    "en": "Search the map for \"{0}\"",
    "files": [
-    "MapHomeAIMiniChat.swift:282"
+    "MapHomeAIMiniChat.swift:284"
    ],
    "args": [
     "search.query"
@@ -64036,7 +64108,7 @@
    "en": "Map",
    "files": [
     "FirstRunAIConnectPage.swift:140",
-    "MapHomeAIMiniChat.swift:297",
+    "MapHomeAIMiniChat.swift:299",
     "MapHomeScreenRecording.swift:613"
    ],
    "args": [],
@@ -64692,8 +64764,8 @@
    "ko": "직접 쓰기",
    "en": "Write",
    "files": [
-    "MapHomeAIMiniChat.swift:387",
-    "MapHomeAIMiniChat.swift:389"
+    "MapHomeAIMiniChat.swift:389",
+    "MapHomeAIMiniChat.swift:391"
    ],
    "args": [],
    "targets": [
@@ -65583,7 +65655,7 @@
    "ko": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.",
    "en": "Keep using every feature with no additional payment or renewal.",
    "files": [
-    "AppShellView.swift:1145"
+    "AppShellView.swift:1156"
    ],
    "args": [],
    "targets": [
@@ -66254,7 +66326,7 @@
    "ko": "카카오 길찾기로 자동 추가",
    "en": "Added from Kakao directions",
    "files": [
-    "LedgerTollGate.swift:489"
+    "LedgerTollGate.swift:538"
    ],
    "args": [],
    "targets": [
@@ -66266,7 +66338,7 @@
    "ko": "카카오 예상 통행료",
    "en": "Kakao estimated toll",
    "files": [
-    "LedgerTollGate.swift:490"
+    "LedgerTollGate.swift:539"
    ],
    "args": [],
    "targets": [
@@ -68253,7 +68325,7 @@
    "ko": "한 번 결제 · 자동 갱신 없음",
    "en": "One-time purchase · No auto-renewal",
    "files": [
-    "AppShellView.swift:1204"
+    "AppShellView.swift:1215"
    ],
    "args": [],
    "targets": [

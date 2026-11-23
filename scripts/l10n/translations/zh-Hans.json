@@ -6484,6 +6484,12 @@
 "일정 이름|Plan name": "日程名称",
 "좌우로 밀면 고치거나 지울 수 있어요|Swipe sideways to edit or delete": "左右滑动即可编辑或删除",
 "결제 아닌 알람 삭제|Clear non-payment alerts": "删除非付款提醒",
-"대화 삭제|Clear": "删除对话"
+"대화 삭제|Clear": "删除对话",
+"같은 영업소의 지난 금액|Last amount for this toll plaza": "该收费站上次的金额",
+"금액을 채워 주세요|Please fill in the amount": "请填写金额",
+"지난 톨게이트 · 요금을 몰라 확인 필요|Toll plaza passed · fare unknown, please check": "经过收费站 · 费用未知，请确认",
+"BOKKI Plan Pro · 한 번 구매|BOKKI Plan Pro · one-time purchase": "BOKKI Plan Pro · 一次性购买",
+"서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment.": "无需额外付费，持续使用每月 100 次服务器 AI 和多个外部 AI 代理。",
+"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.": "应用的全部功能仍然免费。一次购买 Pro，即可每月使用最多 100 次服务器 AI，并连接多个外部 AI 代理。不会自动续费。"
 }
 }

@@ -2,10 +2,15 @@ import Foundation
 import Observation
 import Security
 import StoreKit
+import TaptionAssistantKit
 
 enum TaptionCommercePolicy {
     static let isAdSupportedFreeMode = false
-    static let supportsPaidPurchase = false
+    /// Pro 원타임 구매를 판다(PRO1123A01, 대표 결정 2026-11-23 「지금 등록」).
+    static let supportsPaidPurchase = true
+    /// 예전 설계(14일 체험 뒤 앱 전체 잠금)를 쓸지. 확정 A안(설계서 AIG1122A01 3절)은 무료로 앱을 계속 쓰고,
+    /// Pro는 서버 AI 월 한도와 외부 AI 에이전트 여러 개를 연다. 그래서 앱은 잠그지 않는다.
+    static let gatesAppAccess = false
     static let proProductID = "com.taption.plan.pro"
     static let trialDuration: TimeInterval = 14 * 24 * 60 * 60
 
@@ -416,6 +421,17 @@ actor StoreKitPurchaseService {
         )
     }
 
+    /// 지금 가진 Pro 구매의 서명 거래(JWS)와 거래 ID. 서버가 Apple 사슬을 직접 검증한다(PRO1123A01).
+    func proEntitlementJWS() async -> (id: String, jws: String)? {
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result,
+                  TaptionCommercePolicy.grantsProAccess(productID: transaction.productID, productType: transaction.productType,
+                                                         revocationDate: transaction.revocationDate) else { continue }
+            return (String(transaction.id), result.jwsRepresentation)
+        }
+        return nil
+    }
+
     func hasProEntitlement() async -> Bool {
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result else {
@@ -502,7 +518,7 @@ final class TaptionProAccessController {
     }
 
     var grantsAccess: Bool {
-        !TaptionCommercePolicy.supportsPaidPurchase || state.grantsAccess
+        !TaptionCommercePolicy.gatesAppAccess || !TaptionCommercePolicy.supportsPaidPurchase || state.grantsAccess
     }
 
     var hasPermanentAccess: Bool {
@@ -514,14 +530,14 @@ final class TaptionProAccessController {
         case .purchased:
             .purchased
         case .trial(_, let remainingDays):
-            .trial(remainingDays: remainingDays)
+            TaptionCommercePolicy.gatesAppAccess ? .trial(remainingDays: remainingDays) : .purchase
         case .loading, .trialNotStarted, .expired:
             .purchase
         }
     }
 
     static func currentAccessGranted(now: Date = .now) async -> Bool {
-        guard TaptionCommercePolicy.supportsPaidPurchase else { return true }
+        guard TaptionCommercePolicy.gatesAppAccess, TaptionCommercePolicy.supportsPaidPurchase else { return true }
         if await StoreKitPurchaseService().hasProEntitlement() {
             return true
         }
@@ -542,6 +558,9 @@ final class TaptionProAccessController {
         guard generation == refreshGeneration else { return }
         if hasEntitlement {
             setState(.purchased)
+            if let entitlement = await purchaseService.proEntitlementJWS() {
+                await TaptionProServerSync.sync(id: entitlement.id, jws: entitlement.jws)
+            }
         } else {
             let record = trialPersistence.record(observedAt: now)
             setState(TaptionProTrialPolicy.state(record: record, now: now))
@@ -598,6 +617,9 @@ final class TaptionProAccessController {
             switch try await purchaseService.purchasePro() {
             case .purchased(let transaction):
                 grantPermanentAccess()
+                if let entitlement = await purchaseService.proEntitlementJWS() {
+                    await TaptionProServerSync.sync(id: entitlement.id, jws: entitlement.jws, force: true)
+                }
                 await transaction.finish()
                 message = .purchaseCompleted
                 isPurchaseSheetPresented = false
@@ -645,8 +667,13 @@ final class TaptionProAccessController {
                         revocationDate: transaction.revocationDate
                     ) {
                         self?.grantPermanentAccess()
+                        await TaptionProServerSync.sync(id: String(transaction.id), jws: result.jwsRepresentation, force: true)
                         await transaction.finish()
                     } else {
+                        // 환불된 Pro는 서버에도 알려 App Store로 켠 Pro를 끈다.
+                        if transaction.productID == TaptionCommercePolicy.proProductID, transaction.revocationDate != nil {
+                            await TaptionProServerSync.sync(id: String(transaction.id) + ":revoked", jws: result.jwsRepresentation, force: true)
+                        }
                         await transaction.finish()
                         await self?.refresh()
                     }
@@ -679,5 +706,29 @@ final class TaptionProAccessController {
             }
             await self?.refresh()
         }
+    }
+}
+
+/// Pro 구매를 서버 AI 등급에 알린다(PRO1123A01). 서명 거래만 보내고, 서버가 Apple 인증서 사슬로 직접 확인한다.
+/// 앱을 켤 때마다 한 번(주인 키를 새로 받았거나 서버가 놓친 경우에도 맞춰지게), 구매·환불 때는 바로 보낸다.
+@MainActor
+enum TaptionProServerSync {
+    nonisolated static let path = "/ai/plan/app-store"
+    private static var sentThisLaunch = Set<String>()
+
+    nonisolated static func body(jws: String) -> Data? {
+        try? JSONSerialization.data(withJSONObject: ["signedTransaction": jws], options: [.sortedKeys])
+    }
+
+    /// 서버 답. 200이면 Pro가 켜졌고, 409는 환불(서버가 껐음). 422는 서버가 거래를 믿지 못한 것이라 다음에 다시 보낸다.
+    nonisolated static func accepted(status: Int) -> Bool { status == 200 || status == 409 }
+
+    static func sync(id: String, jws: String, force: Bool = false, env: AssistantRegistration.Environment = .live) async {
+        guard env.host != nil, AssistantRegistration.isReady(env), force || !sentThisLaunch.contains(id),
+              let body = body(jws: jws),
+              let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 20),
+              let reply = await TripRelay.send(request, session: env.session) else { return }
+        if accepted(status: reply.status) { sentThisLaunch.insert(id) }
+        TaptionPlanDiagnosticsLogger.shared.record("pro_server_sync", fields: ["status": String(reply.status)])
     }
 }

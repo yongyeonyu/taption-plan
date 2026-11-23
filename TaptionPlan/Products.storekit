@@ -10,12 +10,12 @@
       "internalID" : "TPPLANPRO0002",
       "localizations" : [
         {
-          "description" : "모든 Taption Plan 기능을 영구적으로 사용합니다.",
+          "description" : "한 번 구매로 서버 AI 월 100회와 외부 AI 에이전트 여러 개를 엽니다.",
           "displayName" : "Taption Plan Pro 영구 이용권",
           "locale" : "ko_KR"
         },
         {
-          "description" : "Unlock every Taption Plan feature permanently.",
+          "description" : "One purchase unlocks 100 server AI requests a month and multiple AI agents.",
           "displayName" : "Taption Plan Pro Lifetime",
           "locale" : "en_US"
         }

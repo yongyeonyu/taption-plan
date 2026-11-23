@@ -1107,6 +1107,14 @@ struct TaptionProAccessView: View {
     }
 
     private var title: String {
+        // A안(PRO1123A01): 앱은 무료로 계속 쓰고 Pro는 한 번 구매로 서버 AI를 넓힌다. 체험 화면은 보이지 않는다.
+        if !TaptionCommercePolicy.gatesAppAccess, controller.state != .purchased, controller.state != .loading {
+            return language.text("BOKKI Plan Pro · 한 번 구매", "BOKKI Plan Pro · one-time purchase")
+        }
+        return trialTitle
+    }
+
+    private var trialTitle: String {
         switch controller.state {
         case .loading:
             "Taption Plan Pro"
@@ -1125,6 +1133,17 @@ struct TaptionProAccessView: View {
     }
 
     private var detail: String {
+        if !TaptionCommercePolicy.gatesAppAccess, controller.state != .loading {
+            return controller.state == .purchased
+                ? language.text("서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
+                                "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.")
+                : language.text("앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
+                                "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.")
+        }
+        return trialDetail
+    }
+
+    private var trialDetail: String {
         switch controller.state {
         case .loading:
             language.text(
@@ -1161,7 +1180,7 @@ struct TaptionProAccessView: View {
     @ViewBuilder
     private var actionButtons: some View {
         VStack(spacing: 12) {
-            if controller.state == .trialNotStarted {
+            if TaptionCommercePolicy.gatesAppAccess, controller.state == .trialNotStarted {
                 Button {
                     controller.startTrial()
                 } label: {
@@ -1175,7 +1194,7 @@ struct TaptionProAccessView: View {
             }
 
 #if DEBUG
-            if case .expired = controller.state {
+            if TaptionCommercePolicy.gatesAppAccess, case .expired = controller.state {
                 Button {
                     controller.resetTrialForTesting()
                 } label: {

@@ -1,5 +1,5 @@
 {
- "ui": 5632,
+ "ui": 5638,
  "catalog": 509,
  "unread": [
   {
@@ -166,7 +166,7 @@
   },
   {
    "file": "TaptionPlan/Core/LedgerTollGate.swift",
-   "line": 221,
+   "line": 220,
    "ko": "normal",
    "en": "language"
   },

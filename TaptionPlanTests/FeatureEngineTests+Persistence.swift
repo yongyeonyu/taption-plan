@@ -988,8 +988,9 @@ extension FeatureEngineTests {
     }
 
     @MainActor
-    func testDisabledCommerceGrantsAccessWithoutLoadingAProduct() async throws {
-        let suiteName = "commerce-disabled-\(UUID().uuidString)"
+    /// PRO1123A01: 예전 14일 체험이 끝났어도 앱은 잠기지 않는다(A안). 메뉴는 체험 대신 「Pro 구매」.
+    func testExpiredTrialNoLongerLocksTheApp() async throws {
+        let suiteName = "commerce-ungated-\(UUID().uuidString)"
         let localStore = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { localStore.removePersistentDomain(forName: suiteName) }
         let expiredStart = makeDate(2026, 8, 1, 12)
@@ -1004,14 +1005,16 @@ extension FeatureEngineTests {
             now: makeDate(2026, 9, 7, 12)
         )
 
-        await controller.refresh()
-        await controller.purchase()
-        await controller.restore()
-
         XCTAssertTrue(controller.grantsAccess)
-        XCTAssertNil(controller.product)
-        XCTAssertNil(controller.message)
-        XCTAssertFalse(controller.isActionInFlight)
+        XCTAssertEqual(controller.menuPresentation, .purchase)
+        let trialing = TaptionProAccessController(
+            trialPersistence: persistence,
+            now: makeDate(2026, 8, 3, 12)
+        )
+        XCTAssertTrue(trialing.grantsAccess)
+        XCTAssertEqual(trialing.menuPresentation, .purchase, "체험 남은 날을 보이지 않는다")
+        let granted = await TaptionProAccessController.currentAccessGranted(now: makeDate(2026, 9, 7, 12))
+        XCTAssertTrue(granted)
     }
 
     @MainActor

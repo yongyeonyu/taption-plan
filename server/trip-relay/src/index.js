@@ -473,6 +473,10 @@ const ROUTES = {
   "/ai/rules": {
     GET: ["search", (request, ctx) => publicRules(ctx.env)],
   },
+  // PRO1123A01: Pro 원타임 구매 확인(StoreKit 2 서명 거래, 서버가 Apple 사슬을 직접 검증).
+  "/ai/plan/app-store": {
+    POST: ["master", async (request, ctx) => ((await writeAllowed(request, ctx.env)) ? aiCore.appStorePlanRoute(request, ctx) : tooMany())],
+  },
   "/ai/agents": {
     GET: ["master", (request, ctx) => aiCore.agentsRoute(request, ctx)],
     POST: ["master", async (request, ctx) => ((await writeAllowed(request, ctx.env)) ? aiCore.agentsRoute(request, ctx) : tooMany())],
