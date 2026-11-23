@@ -6557,6 +6557,7 @@
 "통행료|Toll": "Péage",
 "이 빌드에서는 요청을 보낼 수 없어요.|Requests can't be sent from this build.": "Impossible d’envoyer des demandes depuis cette version.",
 "이 이름은 보낼 수 없어요. 2~40자로, 긴 숫자와 기호(* @ : /)를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Use 2–40 characters with just the shop name, without long numbers or symbols (* @ : /).": "Ce nom ne peut pas être envoyé. Saisissez uniquement le nom du commerce, de 2 à 40 caractères, sans longs nombres ni symboles (* @ : /).",
-"지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "Choisissez une icône différente de l’actuelle. Pour « Nouvelle icône », décrivez dans la note ce qu’il faut dessiner."
+"지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "Choisissez une icône différente de l’actuelle. Pour « Nouvelle icône », décrivez dans la note ce qu’il faut dessiner.",
+"이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "Ce paiement est déjà marqué comme annulé."
 }
 }

@@ -18,10 +18,22 @@ enum LedgerMemoAmount {
     private static let codeWords = ["비번", "비밀번호", "번호", "코드", "계좌", "인증", "우편", "사번", "학번", "호선", "출구", "좌석", "게이트"]
     private static let notMoneyUnits = ["시", "분", "초", "번", "층", "호", "명", "개", "살", "세", "km", "m", "kg", "g", "%", "일", "월", "년", "차", "회", "점", "등", "위", "cm", "mm", "ml", "l", "보", "걸음", "kcal", "칼로리", "장", "권", "곡", "편", "p"]
 
+    /// 「수입」 뒤에 한글이 바로 붙으면 수입이 아니다(「수입맥주」「수입과자」). 「수입 30만원」「이번 달 수입」은 수입이다(RVW1124A02).
+    static func hasIncomeWord(_ line: String) -> Bool {
+        var search = line.startIndex..<line.endIndex
+        while let found = line.range(of: "수입", range: search) {
+            let next = found.upperBound < line.endIndex ? line[found.upperBound] : nil
+            let isHangul = next.map { $0.unicodeScalars.allSatisfy { (0xAC00...0xD7A3).contains($0.value) } } ?? false
+            if !isHangul { return true }
+            search = found.upperBound..<line.endIndex
+        }
+        return false
+    }
+
     static func find(_ text: String) -> Found? {
         let line = text.split(separator: "\n").first.map(String.init) ?? text
         guard line.count <= 200 else { return nil }
-        let income = line.hasPrefix("+") || ["월급", "급여", "수입", "용돈 받"].contains(where: line.contains)
+        let income = line.hasPrefix("+") || ["월급", "급여", "용돈 받"].contains(where: line.contains) || hasIncomeWord(line)
         // 1) 통화 표시가 붙은 금액
         if let match = line.firstMatch(of: /([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\s*원/), let value = LedgerMessageParser.number(String(match.1)), value > 0 {
             return found(value, "KRW", income, line, String(match.0))

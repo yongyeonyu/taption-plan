@@ -19,7 +19,8 @@ extension MapHomeView {
             return
         }
         let calendar = Calendar.autoupdatingCurrent
-        let dayStart = calendar.startOfDay(for: model.selectedDate)
+        let requestedDay = model.selectedDate
+        let dayStart = calendar.startOfDay(for: requestedDay)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
         let library = photoLibrary
         let readings = currentDayReadings
@@ -29,7 +30,8 @@ extension MapHomeView {
                 readings: readings
             )
         }.value
-        guard !Task.isCancelled else { return }
+        // 조회하는 사이 날짜가 바뀌었으면 버린다. 늦게 끝난 조회가 다른 날 사진으로 덮어쓰지 않게(RVW1124A02).
+        guard !Task.isCancelled, requestedDay == model.selectedDate else { return }
         // 위치를 끝내 못 구한 사진이 있으면 하루 데이터가 들어온 뒤 한 번 더 맞춘다.
         photosNeedReadingRetry = moments.contains { $0.location == nil }
         photoMoments = MapHomePhotoPolicy.locatedMoments(moments)

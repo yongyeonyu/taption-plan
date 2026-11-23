@@ -156,6 +156,15 @@ extension LedgerMessageParser {
         return candidates.first { !lacksMerchant(cancel) && normalizedName($0.title) == name } ?? candidates.first
     }
 
+    /// 같은 취소가 문자와 앱 알림으로 두 번 온 경우(RVW1124A02): 같은 금액·통화의 지출이 이 취소 시각 ±10분에 이미 「취소됨」이면 다시 처리하지 않는다.
+    /// 다시 처리하면 다른 결제를 취소로 표시하거나 「환불 수입」이 한 건 생긴다.
+    static func cancelAlreadyApplied(_ cancel: LedgerEntry, in entries: [LedgerEntry]) -> Bool {
+        entries.contains {
+            guard $0.kind == .expense, $0.amount == cancel.amount, $0.currency == cancel.currency, let canceledAt = $0.canceledAt else { return false }
+            return abs(canceledAt.timeIntervalSince(cancel.occurredAt)) <= 600
+        }
+    }
+
     /// 급여 입금 문자(LIN1111A01): 「입금」과 급여 낱말, 금액이 있고 광고·안내가 아닐 때만 수입으로 넣는다.
     static func salaryDeposit(_ text: String, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> LedgerEntry? {
         let flat = text.replacingOccurrences(of: "\r", with: "\n")

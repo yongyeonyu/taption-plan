@@ -1703,7 +1703,7 @@
    "ko": "AI에게 맡겼어요. 규칙이 오면 이 문자도 다시 읽어 넣어요.",
    "en": "Sent to your AI. When the rule arrives this text is read again.",
    "files": [
-    "LedgerMessageRules.swift:345"
+    "LedgerMessageRules.swift:346"
    ],
    "args": [],
    "targets": [
@@ -1751,7 +1751,7 @@
    "ko": "AI에게 이 형식을 읽는 규칙을 부탁해요",
    "en": "Asks your AI for a rule that reads this format",
    "files": [
-    "LedgerMessageRules.swift:299"
+    "LedgerMessageRules.swift:300"
    ],
    "args": [],
    "targets": [
@@ -3784,7 +3784,8 @@
    "ko": "{0} {1} 결제를 취소됨으로 표시했어요.",
    "en": "Marked {0} {1} as canceled.",
    "files": [
-    "LedgerIntents.swift:181"
+    "LedgerIntents.swift:138",
+    "LedgerIntents.swift:197"
    ],
    "args": [
     "original.title",
@@ -3892,8 +3893,8 @@
    "ko": "{0} {1}을 가계부에 넣었어요.",
    "en": "Added {0} {1} to the ledger.",
    "files": [
-    "LedgerIntents.swift:133",
-    "LedgerIntents.swift:212",
+    "LedgerIntents.swift:146",
+    "LedgerIntents.swift:228",
     "SiriIntents.swift:96"
    ],
    "args": [
@@ -3924,7 +3925,7 @@
    "ko": "{0} {1}을 수입으로 넣었어요.",
    "en": "Added {0} {1} as income.",
    "files": [
-    "LedgerIntents.swift:146"
+    "LedgerIntents.swift:159"
    ],
    "args": [
     "saved.title",
@@ -4015,7 +4016,7 @@
    "ko": "{0} · 다 같이",
    "en": "{0} · everyone",
    "files": [
-    "LedgerSummary.swift:155"
+    "LedgerSummary.swift:162"
    ],
    "args": [
     "payer"
@@ -4043,7 +4044,7 @@
    "ko": "{0} · 받은 문자 {1}건 넣음",
    "en": "{0} · added {1} received text(s)",
    "files": [
-    "LedgerMessageRules.swift:107"
+    "LedgerMessageRules.swift:108"
    ],
    "args": [
     "rule.name",
@@ -4087,7 +4088,7 @@
    "ko": "{0} 결제를 「확인 필요」에 두었어요. 메모 › 지출에서 넣거나 버릴 수 있어요.",
    "en": "{0} is waiting in Needs review. Add or discard it in Memo › Spending.",
    "files": [
-    "LedgerIntents.swift:201"
+    "LedgerIntents.swift:217"
    ],
    "args": [
     "money"
@@ -5079,7 +5080,7 @@
    "ko": "{0}건",
    "en": "{0} entries",
    "files": [
-    "LedgerMemoPanel.swift:373"
+    "LedgerMemoPanel.swift:386"
    ],
    "args": [
     "list.count"
@@ -5759,7 +5760,7 @@
    "ko": "{0}에게 받을 돈",
    "en": "From {0}",
    "files": [
-    "LedgerSummary.swift:171",
+    "LedgerSummary.swift:178",
     "LedgerTripView.swift:146"
    ],
    "args": [
@@ -5774,7 +5775,7 @@
    "ko": "{0}에게 받음",
    "en": "from {0}",
    "files": [
-    "LedgerSummary.swift:152"
+    "LedgerSummary.swift:159"
    ],
    "args": [
     "$0"
@@ -5802,7 +5803,7 @@
    "ko": "{0}에게 줄 돈",
    "en": "To {0}",
    "files": [
-    "LedgerSummary.swift:173",
+    "LedgerSummary.swift:180",
     "LedgerTripView.swift:148"
    ],
    "args": [
@@ -35214,7 +35215,7 @@
    "ko": "「학습」을 누르면 AI가 이 형식을 읽는 규칙을 보내고, 그 뒤 같은 글은 앱이 스스로 넣어요.",
    "en": "Teach asks your AI for a rule for this format; after that the app reads the same kind of text by itself.",
    "files": [
-    "LedgerMessageRules.swift:307"
+    "LedgerMessageRules.swift:308"
    ],
    "args": [],
    "targets": [
@@ -35339,7 +35340,7 @@
    "ko": "가계부 엑셀",
    "en": "Ledger spreadsheet",
    "files": [
-    "LedgerSummary.swift:321"
+    "LedgerSummary.swift:328"
    ],
    "args": [],
    "targets": [
@@ -35437,7 +35438,7 @@
    "ko": "가계부에 넣을 결제 문자가 아니에요.",
    "en": "Not a payment message, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:152"
+    "LedgerIntents.swift:165"
    ],
    "args": [],
    "targets": [
@@ -35449,7 +35450,7 @@
    "ko": "가계부에 넣음",
    "en": "Added to the ledger",
    "files": [
-    "LedgerMessageRules.swift:589"
+    "LedgerMessageRules.swift:590"
    ],
    "args": [],
    "targets": [
@@ -35486,7 +35487,7 @@
    "ko": "가계부에서 아이콘을 정하지 못한 가게 이름만 개발자에게 보내 아이콘을 늘리는 데 써요. 금액·시각·위치·계정은 보내지 않고, 끄면 보내지 않아요.",
    "en": "Only the names of merchants whose icon couldn't be chosen are sent to the developer to add more icons. Amounts, times, locations and accounts are never sent, and nothing is sent when off.",
    "files": [
-    "LedgerMerchantCollector.swift:190"
+    "LedgerMerchantCollector.swift:202"
    ],
    "args": [],
    "targets": [
@@ -35548,7 +35549,7 @@
    "ko": "가맹점 이름 보내기",
    "en": "Share merchant names",
    "files": [
-    "LedgerMerchantCollector.swift:178"
+    "LedgerMerchantCollector.swift:190"
    ],
    "args": [],
    "targets": [
@@ -35860,7 +35861,7 @@
    "ko": "개발자에게 반영 요청",
    "en": "Ask the developer to add it",
    "files": [
-    "LedgerMessageRules.swift:311"
+    "LedgerMessageRules.swift:312"
    ],
    "args": [],
    "targets": [
@@ -35872,7 +35873,7 @@
    "ko": "개발자에게 보내면 다음 버전에 모두에게 반영돼요.",
    "en": "Mail the developer to get it built in for everyone.",
    "files": [
-    "LedgerMessageRules.swift:314"
+    "LedgerMessageRules.swift:315"
    ],
    "args": [],
    "targets": [
@@ -36765,7 +36766,7 @@
    "ko": "결제 문자를 읽지 못해 AI에게 확인을 맡겼어요.",
    "en": "Couldn't read the payment text, so it was sent to your AI to check.",
    "files": [
-    "LedgerIntents.swift:162"
+    "LedgerIntents.swift:175"
    ],
    "args": [],
    "targets": [
@@ -36777,7 +36778,7 @@
    "ko": "결제 문자를 읽지 못했어요. 가계부에서 직접 넣어 주세요.",
    "en": "Couldn't read the payment text. Add it in the ledger yourself.",
    "files": [
-    "LedgerIntents.swift:164"
+    "LedgerIntents.swift:177"
    ],
    "args": [],
    "targets": [
@@ -38159,7 +38160,7 @@
    "ko": "과거 위치 {0}",
    "en": "Past location {0}",
    "files": [
-    "MapHomeView+Playback.swift:862"
+    "MapHomeView+Playback.swift:864"
    ],
    "args": [
     "time"
@@ -38872,7 +38873,7 @@
    "ko": "그 밖의 수입",
    "en": "Other income",
    "files": [
-    "LedgerSummary.swift:167",
+    "LedgerSummary.swift:174",
     "LedgerTripView.swift:131"
    ],
    "args": [],
@@ -38971,8 +38972,8 @@
    "ko": "그날 지출이 없어요. 메모에 「커피 4500」처럼 쓰면 들어가요.",
    "en": "No spending that day. Write a memo like \"Coffee 4500\" to add one.",
    "files": [
-    "LedgerMemoPanel.swift:237",
-    "LedgerMemoPanel.swift:372"
+    "LedgerMemoPanel.swift:250",
+    "LedgerMemoPanel.swift:385"
    ],
    "args": [],
    "targets": [
@@ -39176,8 +39177,8 @@
    "en": "Amount",
    "files": [
     "LedgerSheet.swift:444",
-    "LedgerSummary.swift:132",
-    "LedgerSummary.swift:137"
+    "LedgerSummary.swift:139",
+    "LedgerSummary.swift:144"
    ],
    "args": [],
    "targets": [
@@ -40327,7 +40328,7 @@
    "ko": "끔",
    "en": "Off",
    "files": [
-    "LedgerMessageRules.swift:724",
+    "LedgerMessageRules.swift:725",
     "AssistantDataActions.swift:690",
     "AssistantDataActions.swift:406"
    ],
@@ -41105,7 +41106,7 @@
    "ko": "내 계좌로 옮긴 돈이라 가계부에 넣지 않았어요.",
    "en": "That was a transfer to your own account, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:156"
+    "LedgerIntents.swift:169"
    ],
    "args": [],
    "targets": [
@@ -41178,7 +41179,7 @@
    "ko": "내 몫",
    "en": "My share",
    "files": [
-    "LedgerSummary.swift:165",
+    "LedgerSummary.swift:172",
     "LedgerTripView.swift:136"
    ],
    "args": [],
@@ -41448,7 +41449,7 @@
    "ko": "내가 낸 돈",
    "en": "I paid",
    "files": [
-    "LedgerSummary.swift:162",
+    "LedgerSummary.swift:169",
     "LedgerTripView.swift:132"
    ],
    "args": [],
@@ -42010,7 +42011,7 @@
    "ko": "다 같이 쓴 돈",
    "en": "Spent together",
    "files": [
-    "LedgerSummary.swift:164",
+    "LedgerSummary.swift:171",
     "LedgerTripView.swift:135"
    ],
    "args": [],
@@ -42863,8 +42864,8 @@
    "ko": "대차대조(내 기준)",
    "en": "Balance (for me)",
    "files": [
-    "LedgerSummary.swift:132",
-    "LedgerSummary.swift:271"
+    "LedgerSummary.swift:139",
+    "LedgerSummary.swift:278"
    ],
    "args": [],
    "targets": [
@@ -46321,7 +46322,7 @@
    "ko": "받은 결제 문자·알림",
    "en": "Payment texts received",
    "files": [
-    "LedgerMessageRules.swift:228"
+    "LedgerMessageRules.swift:229"
    ],
    "args": [],
    "targets": [
@@ -46357,7 +46358,7 @@
    "ko": "받은 문자",
    "en": "Received text",
    "files": [
-    "LedgerMessageRules.swift:320"
+    "LedgerMessageRules.swift:321"
    ],
    "args": [],
    "targets": [
@@ -46443,7 +46444,7 @@
    "ko": "방금 같은 금액의 결제가 있어 「확인 필요」에 두었어요.",
    "en": "A payment of the same amount was just added, so this one is waiting in Needs review.",
    "files": [
-    "LedgerIntents.swift:189"
+    "LedgerIntents.swift:205"
    ],
    "args": [],
    "targets": [
@@ -47051,7 +47052,7 @@
    "ko": "버림",
    "en": "Discarded",
    "files": [
-    "LedgerMessageRules.swift:582"
+    "LedgerMessageRules.swift:583"
    ],
    "args": [],
    "targets": [
@@ -47230,7 +47231,7 @@
    "ko": "번호는 가려서 이 기기에만 7일 동안 둬요.",
    "en": "Numbers are masked. Kept on this device only, for 7 days.",
    "files": [
-    "LedgerMessageRules.swift:289"
+    "LedgerMessageRules.swift:290"
    ],
    "args": [],
    "targets": [
@@ -47535,7 +47536,7 @@
    "ko": "보낸 이름 지우기",
    "en": "Delete sent names",
    "files": [
-    "LedgerMerchantCollector.swift:202"
+    "LedgerMerchantCollector.swift:214"
    ],
    "args": [],
    "targets": [
@@ -47571,7 +47572,7 @@
    "ko": "보낼 이름 {0}개",
    "en": "{0} names to send",
    "files": [
-    "LedgerMerchantCollector.swift:198"
+    "LedgerMerchantCollector.swift:210"
    ],
    "args": [
     "pending"
@@ -48099,7 +48100,7 @@
    "ko": "분류별",
    "en": "By category",
    "files": [
-    "LedgerMemoPanel.swift:369"
+    "LedgerMemoPanel.swift:382"
    ],
    "args": [],
    "targets": [
@@ -48512,7 +48513,7 @@
    "en": "Share",
    "files": [
     "LedgerExport.swift:100",
-    "LedgerSummary.swift:122"
+    "LedgerSummary.swift:129"
    ],
    "args": [],
    "targets": [
@@ -48925,7 +48926,7 @@
    "ko": "사진 {0}/{1}, {2}",
    "en": "Photo {0} of {1}, {2}",
    "files": [
-    "MapHomePhotoLayer.swift:718"
+    "MapHomePhotoLayer.swift:730"
    ],
    "args": [
     "index + 1",
@@ -49077,8 +49078,8 @@
    "ko": "사진 접기",
    "en": "Hide photos",
    "files": [
-    "MapHomePhotoLayer.swift:731",
-    "MapHomePhotoLayer.swift:778"
+    "MapHomePhotoLayer.swift:743",
+    "MapHomePhotoLayer.swift:790"
    ],
    "args": [],
    "targets": [
@@ -49090,7 +49091,7 @@
    "ko": "사진 펼치기",
    "en": "Show photos",
    "files": [
-    "MapHomePhotoLayer.swift:778"
+    "MapHomePhotoLayer.swift:790"
    ],
    "args": [],
    "targets": [
@@ -49176,7 +49177,7 @@
    "ko": "삭제",
    "en": "Delete",
    "files": [
-    "LedgerMessageRules.swift:300",
+    "LedgerMessageRules.swift:301",
     "MapHomePlaceBookTools.swift:845",
     "MapHomeSettingsSheets.swift:111"
    ],
@@ -50053,7 +50054,7 @@
    "ko": "서버에서 지웠어요",
    "en": "Deleted from the server",
    "files": [
-    "LedgerMerchantCollector.swift:206"
+    "LedgerMerchantCollector.swift:218"
    ],
    "args": [],
    "targets": [
@@ -51138,7 +51139,7 @@
    "ko": "수입/지출",
    "en": "In/Out",
    "files": [
-    "LedgerSummary.swift:224"
+    "LedgerSummary.swift:231"
    ],
    "args": [],
    "targets": [
@@ -51150,7 +51151,7 @@
    "ko": "수입",
    "en": "Income",
    "files": [
-    "LedgerMessageRules.swift:725",
+    "LedgerMessageRules.swift:726",
     "PaymentAlertSources.swift:170",
     "PaymentAlertSources.swift:389"
    ],
@@ -51790,7 +51791,7 @@
    "ko": "시간순",
    "en": "By time",
    "files": [
-    "LedgerMemoPanel.swift:370"
+    "LedgerMemoPanel.swift:383"
    ],
    "args": [],
    "targets": [
@@ -54226,7 +54227,7 @@
    "ko": "엑셀",
    "en": "Excel",
    "files": [
-    "LedgerSummary.swift:322"
+    "LedgerSummary.swift:329"
    ],
    "args": [],
    "targets": [
@@ -54696,7 +54697,7 @@
    "en": "Trip transfer",
    "files": [
     "LedgerExport.swift:42",
-    "LedgerSummary.swift:127"
+    "LedgerSummary.swift:134"
    ],
    "args": [],
    "targets": [
@@ -55543,7 +55544,7 @@
    "ko": "연결된 AI가 없어요. 메뉴 › AI 연결에서 먼저 연결해 주세요.",
    "en": "No AI is connected. Connect one in Menu › AI connection first.",
    "files": [
-    "LedgerMessageRules.swift:339"
+    "LedgerMessageRules.swift:340"
    ],
    "args": [],
    "targets": [
@@ -56279,7 +56280,7 @@
    "ko": "영상 재생",
    "en": "Play video",
    "files": [
-    "MapHomePhotoLayer.swift:429"
+    "MapHomePhotoLayer.swift:441"
    ],
    "args": [],
    "targets": [
@@ -56438,7 +56439,7 @@
    "ko": "예산 {0} · 남음 {1}",
    "en": "Budget {0} · left {1}",
    "files": [
-    "LedgerSummary.swift:215"
+    "LedgerSummary.swift:222"
    ],
    "args": [
     "LedgerMoney.text(budget, language: language)",
@@ -56482,7 +56483,7 @@
    "ko": "예산 없음",
    "en": "No budget",
    "files": [
-    "LedgerMessageRules.swift:542"
+    "LedgerMessageRules.swift:543"
    ],
    "args": [],
    "targets": [
@@ -57041,7 +57042,7 @@
    "ko": "오늘",
    "en": "Today",
    "files": [
-    "LedgerMemoPanel.swift:215",
+    "LedgerMemoPanel.swift:228",
     "MapHomeDateStrip.swift:60",
     "PlanRealityView.swift:241"
    ],
@@ -57289,7 +57290,7 @@
    "ko": "완료",
    "en": "Done",
    "files": [
-    "LedgerMessageRules.swift:322",
+    "LedgerMessageRules.swift:323",
     "PaymentAlertSources.swift:372",
     "AITaskPanel.swift:301"
    ],
@@ -57947,7 +57948,7 @@
    "ko": "위아래로 쓸어 넘기고, 두 번 눌러 크게 봅니다",
    "en": "Swipe up or down to change, double-tap to enlarge",
    "files": [
-    "MapHomePhotoLayer.swift:722"
+    "MapHomePhotoLayer.swift:734"
    ],
    "args": [],
    "targets": [
@@ -58913,7 +58914,7 @@
    "ko": "이 기간에는 기록이 없어요.",
    "en": "No entries in this period.",
    "files": [
-    "LedgerSummary.swift:249"
+    "LedgerSummary.swift:256"
    ],
    "args": [],
    "targets": [
@@ -60344,8 +60345,8 @@
    "ko": "이미 가계부에 넣은 결제예요.",
    "en": "That payment is already in the ledger.",
    "files": [
-    "LedgerIntents.swift:129",
-    "LedgerIntents.swift:185"
+    "LedgerIntents.swift:142",
+    "LedgerIntents.swift:201"
    ],
    "args": [],
    "targets": [
@@ -60357,7 +60358,7 @@
    "ko": "이미 가계부에 넣은 입금이에요.",
    "en": "That deposit is already in the ledger.",
    "files": [
-    "LedgerIntents.swift:142"
+    "LedgerIntents.swift:155"
    ],
    "args": [],
    "targets": [
@@ -60474,11 +60475,24 @@
    ]
   },
   {
+   "key": "이미 취소로 표시한 결제예요.|That payment is already marked as canceled.",
+   "ko": "이미 취소로 표시한 결제예요.",
+   "en": "That payment is already marked as canceled.",
+   "files": [
+    "LedgerIntents.swift:131",
+    "LedgerIntents.swift:191"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "이미지|Image",
    "ko": "이미지",
    "en": "Image",
    "files": [
-    "LedgerSummary.swift:326"
+    "LedgerSummary.swift:333"
    ],
    "args": [],
    "targets": [
@@ -60490,8 +60504,8 @@
    "ko": "이미지를 만들지 못했어요.",
    "en": "Couldn't make the image.",
    "files": [
-    "LedgerSummary.swift:348",
-    "LedgerSummary.swift:356"
+    "LedgerSummary.swift:355",
+    "LedgerSummary.swift:363"
    ],
    "args": [],
    "targets": [
@@ -60584,7 +60598,7 @@
    "ko": "이번 달",
    "en": "This month",
    "files": [
-    "LedgerMemoPanel.swift:218"
+    "LedgerMemoPanel.swift:231"
    ],
    "args": [],
    "targets": [
@@ -60870,7 +60884,7 @@
    "ko": "일상에서 더 보낼 돈",
    "en": "More from daily",
    "files": [
-    "LedgerSummary.swift:176",
+    "LedgerSummary.swift:183",
     "LedgerTripView.swift:151"
    ],
    "args": [],
@@ -60883,7 +60897,7 @@
    "ko": "일상에서 받은 예산",
    "en": "Budget from daily",
    "files": [
-    "LedgerSummary.swift:161",
+    "LedgerSummary.swift:168",
     "LedgerTripView.swift:130"
    ],
    "args": [],
@@ -60922,7 +60936,7 @@
    "en": "Date",
    "files": [
     "LedgerExport.swift:23",
-    "LedgerSummary.swift:221"
+    "LedgerSummary.swift:228"
    ],
    "args": [],
    "targets": [
@@ -63089,7 +63103,7 @@
    "ko": "정산 뒤 일상으로 돌아갈 돈",
    "en": "Back to daily after settling",
    "files": [
-    "LedgerSummary.swift:176",
+    "LedgerSummary.swift:183",
     "LedgerTripView.swift:151"
    ],
    "args": [],
@@ -63138,7 +63152,7 @@
    "ko": "정산",
    "en": "Settle up",
    "files": [
-    "LedgerSummary.swift:137"
+    "LedgerSummary.swift:144"
    ],
    "args": [],
    "targets": [
@@ -63249,7 +63263,7 @@
    "ko": "정하지 않음",
    "en": "Not set",
    "files": [
-    "LedgerMessageRules.swift:638",
+    "LedgerMessageRules.swift:639",
     "AssistantDataActions.swift:626",
     "TravelNewTripSheet.swift:74"
    ],
@@ -63550,7 +63564,7 @@
    "ko": "종일",
    "en": "All day",
    "files": [
-    "LedgerMemoPanel.swift:461",
+    "LedgerMemoPanel.swift:474",
     "MapHomeTodayCalendar.swift:238"
    ],
    "args": [],
@@ -64028,7 +64042,7 @@
    "ko": "지금 남은 돈",
    "en": "Cash left now",
    "files": [
-    "LedgerSummary.swift:163",
+    "LedgerSummary.swift:170",
     "LedgerTripView.swift:133"
    ],
    "args": [],
@@ -65052,7 +65066,7 @@
    "ko": "지우지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't delete. Try again shortly.",
    "files": [
-    "LedgerMerchantCollector.swift:206"
+    "LedgerMerchantCollector.swift:218"
    ],
    "args": [],
    "targets": [
@@ -65076,9 +65090,9 @@
    "ko": "지움",
    "en": "Deleted",
    "files": [
-    "LedgerMessageRules.swift:566",
-    "LedgerMessageRules.swift:572",
-    "LedgerMessageRules.swift:594"
+    "LedgerMessageRules.swift:567",
+    "LedgerMessageRules.swift:573",
+    "LedgerMessageRules.swift:595"
    ],
    "args": [],
    "targets": [
@@ -65155,7 +65169,7 @@
    "ko": "지출",
    "en": "Spending",
    "files": [
-    "LedgerMessageRules.swift:725",
+    "LedgerMessageRules.swift:726",
     "PaymentAlertSources.swift:169",
     "PaymentAlertSources.swift:388"
    ],
@@ -66733,7 +66747,7 @@
    "en": "Canceled",
    "files": [
     "FlightFare.swift:106",
-    "LedgerMemoPanel.swift:274",
+    "LedgerMemoPanel.swift:287",
     "LedgerSheet.swift:302"
    ],
    "args": [],
@@ -66873,7 +66887,7 @@
    "ko": "친구에게 미리 받은 돈",
    "en": "Collected from friends",
    "files": [
-    "LedgerSummary.swift:168",
+    "LedgerSummary.swift:175",
     "LedgerTripView.swift:134"
    ],
    "args": [],
@@ -67473,7 +67487,7 @@
    "ko": "켬",
    "en": "On",
    "files": [
-    "LedgerMessageRules.swift:724",
+    "LedgerMessageRules.swift:725",
     "AssistantDataActions.swift:690",
     "AssistantDataActions.swift:406"
    ],
@@ -68746,7 +68760,7 @@
    "ko": "하루 지출",
    "en": "Daily spending",
    "files": [
-    "LedgerMemoPanel.swift:366"
+    "LedgerMemoPanel.swift:379"
    ],
    "args": [],
    "targets": [
@@ -68970,7 +68984,7 @@
    "ko": "학습",
    "en": "Teach",
    "files": [
-    "LedgerMessageRules.swift:296"
+    "LedgerMessageRules.swift:297"
    ],
    "args": [],
    "targets": [
@@ -69184,7 +69198,7 @@
    "ko": "함께 간 사람: ",
    "en": "With: ",
    "files": [
-    "LedgerSummary.swift:143"
+    "LedgerSummary.swift:150"
    ],
    "args": [],
    "targets": [
@@ -69383,7 +69397,8 @@
    "en": "Total",
    "files": [
     "LedgerExport.swift:98",
-    "LedgerSummary.swift:116"
+    "LedgerSummary.swift:118",
+    "LedgerSummary.swift:122"
    ],
    "args": [],
    "targets": [
@@ -69565,7 +69580,7 @@
    "ko": "항목·적요",
    "en": "Category · description",
    "files": [
-    "LedgerSummary.swift:222"
+    "LedgerSummary.swift:229"
    ],
    "args": [],
    "targets": [
@@ -69578,8 +69593,8 @@
    "en": "Spending by category",
    "files": [
     "LedgerExport.swift:100",
-    "LedgerSummary.swift:121",
-    "LedgerSummary.swift:254"
+    "LedgerSummary.swift:128",
+    "LedgerSummary.swift:261"
    ],
    "args": [],
    "targets": [

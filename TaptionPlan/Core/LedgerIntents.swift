@@ -125,6 +125,19 @@ enum PaymentTextCapture {
             var entry = LedgerMessageParser.entry(draft, now: now)
             if income { entry.kind = .income }
             await LedgerBook.shared.load()
+            // 규칙으로 읽힌 「승인취소」도 지출로 넣지 않고 원래 결제를 취소로 표시한다(RVW1124A02).
+            if draft.isCancel, !income {
+                if LedgerMessageParser.cancelAlreadyApplied(entry, in: LedgerBook.shared.entries) {
+                    return (language.text("이미 취소로 표시한 결제예요.", "That payment is already marked as canceled."), .duplicate)
+                }
+                if var original = LedgerMessageParser.canceledOriginal(for: entry, in: LedgerBook.shared.entries) {
+                    original.canceledAt = entry.occurredAt
+                    await LedgerBook.shared.save(original)
+                    await FlightFareLinker.canceled(original.id)
+                    let money = LedgerMoney.text(original.amount, currency: original.currency, language: language)
+                    return (language.text("\(original.title) \(money) 결제를 취소됨으로 표시했어요.", "Marked \(original.title) \(money) as canceled."), .added)
+                }
+            }
             guard LedgerMessageParser.duplicateVerdict(entry, in: LedgerBook.shared.entries) == .none else {
                 return (language.text("이미 가계부에 넣은 결제예요.", "That payment is already in the ledger."), .duplicate)
             }
@@ -174,6 +187,9 @@ enum PaymentTextCapture {
         await LedgerBook.shared.load()
         let money = LedgerMoney.text(entry.amount, currency: entry.currency, language: language)
         // 취소 문자는 원래 결제를 찾아 「취소됨」으로 표시한다. 못 찾으면 예전처럼 환불 수입으로 넣는다(LCN1111A01).
+        if draft.isCancel, LedgerMessageParser.cancelAlreadyApplied(entry, in: LedgerBook.shared.entries) {
+            return (language.text("이미 취소로 표시한 결제예요.", "That payment is already marked as canceled."), .duplicate)
+        }
         if draft.isCancel, var original = LedgerMessageParser.canceledOriginal(for: entry, in: LedgerBook.shared.entries) {
             original.canceledAt = entry.occurredAt
             await LedgerBook.shared.save(original)

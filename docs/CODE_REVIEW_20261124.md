@@ -10,27 +10,27 @@
 
 | # | 등급 | 위치 | 무엇이 틀렸나 → 실패 시나리오 | 상태 |
 | --- | --- | --- | --- | --- |
-| L1 | P1 | `Core/LedgerIntents.swift:177`, `Core/LedgerReview.swift:150` | 같은 취소가 문자와 앱 알림으로 두 번 오면, 두 번째가 다른 결제를 취소 표시하거나 「환불 수입」으로 들어간다 | 예정 |
-| L2 | P1 | `Core/LedgerIntents.swift:115`, `Core/LedgerMessageRules.swift:55` | 내 규칙(정규식)으로 읽힌 문자는 늘 `isCancel: false`라 「승인취소」가 지출로 한 건 더 들어간다 | 예정 |
-| L3 | P1 | `UI/LedgerMerchantCollector.swift:85` | 이체 기록은 제목이 상대 이름이라, 「가맹점 이름 보내기」를 켠 사용자는 사람 이름이 서버로 간다 | 예정 |
-| L4 | P1 | `UI/LedgerMemoPanel.swift:204` | 홈 「지출」 탭 합계가 여행 이체를 두 번 세고(40만 → 100만), 그릴 때마다 장부 전체를 훑는다 | 예정 |
-| L5 | P2 | `Core/LedgerMemoLink.swift:24` | 메모에 「수입맥주」가 있으면 수입으로 기록 | 예정 |
-| L6 | P2 | `UI/LedgerSummary.swift:115` | 기록 없는 기간의 엑셀 합계가 자기 칸을 더해 순환 참조 | 예정 |
+| L1 | P1 | `Core/LedgerIntents.swift:177`, `Core/LedgerReview.swift:150` | 같은 취소가 문자와 앱 알림으로 두 번 오면, 두 번째가 다른 결제를 취소 표시하거나 「환불 수입」으로 들어간다 | 고침(RVW1124A02) |
+| L2 | P1 | `Core/LedgerIntents.swift:115`, `Core/LedgerMessageRules.swift:55` | 내 규칙(정규식)으로 읽힌 문자는 늘 `isCancel: false`라 「승인취소」가 지출로 한 건 더 들어간다 | 고침(RVW1124A02) |
+| L3 | P1 | `UI/LedgerMerchantCollector.swift:85` | 이체 기록은 제목이 상대 이름이라, 「가맹점 이름 보내기」를 켠 사용자는 사람 이름이 서버로 간다 | 고침(RVW1124A02) |
+| L4 | P1 | `UI/LedgerMemoPanel.swift:204` | 홈 「지출」 탭 합계가 여행 이체를 두 번 세고(40만 → 100만), 그릴 때마다 장부 전체를 훑는다 | 고침(RVW1124A02) |
+| L5 | P2 | `Core/LedgerMemoLink.swift:24` | 메모에 「수입맥주」가 있으면 수입으로 기록 | 고침(RVW1124A02) |
+| L6 | P2 | `UI/LedgerSummary.swift:115` | 기록 없는 기간의 엑셀 합계가 자기 칸을 더해 순환 참조 | 고침(RVW1124A02) |
 | L7 | P2 | `UI/TripShareLedger.swift:429`, `Core/TripShareMapping.swift:227` | 방에서 금액이 바뀌어도 옛 원화 환산을 되살린다(USD 100 / 14,000원) | 예정 |
 | L8 | P2 | `UI/LedgerSheet.swift:503`, `TaptionLedgerCore/LedgerCore.swift:158` | 한 번 넣은 수동 환율이 영구히 서버 환율을 이긴다 | 대표(환율 우선순위는 동작 결정) |
 | L9 | P2 | `Core/LedgerTollGate.swift:186`, `Core/LedgerTollRepeat.swift:313` | 금방 되돌아오는 길의 통행료가 가는 길 통행료에 가려 빠진다 | 예정 |
 | L10 | P2 | `Core/LedgerMessageRules.swift:49` | AI·공통 규칙 정규식을 시간 제한 없이 메인 액터에서 돌린다(ReDoS) — 서버 S4와 같은 뿌리 | 예정 |
 | L11 | P2 | `Core/LedgerTollGate.swift:103`, `Core/LedgerTollRepeat.swift:495` | 영업소 통과 판정이 메인 액터에서 영업소 × 위치 전수 계산(실측 안 함) | 예정(2단계 리팩토링과 함께) |
-| L12 | P2 | `TaptionLedgerCore/LedgerTrips.swift:140` | 동행 이름이 겹치면 `Dictionary(uniqueKeysWithValues:)`가 죽어 가계부를 못 연다 | 예정 |
+| L12 | P2 | `TaptionLedgerCore/LedgerTrips.swift:140` | 동행 이름이 겹치면 `Dictionary(uniqueKeysWithValues:)`가 죽어 가계부를 못 연다 | 고침(RVW1124A02) |
 
 ## 2. 지도 3엔진·재생·사진
 
 | # | 등급 | 위치 | 무엇이 틀렸나 → 실패 시나리오 | 상태 |
 | --- | --- | --- | --- | --- |
 | M1 | P1 | `UI/MapHomeGoogleMap.swift:81,324` | 구글 지도에서 하루 재생 중 발자국이 그려지지 않는다(벡터·카카오에는 있는 마커 층이 없음) | 예정 |
-| M2 | P1 | `UI/MapHomePhotoLayer.swift:164,204,405` | 전체 화면 사진(약 48MB/장)이 한도 없는 캐시에 쌓여 20~30장 넘기면 메모리로 종료될 수 있다 | 예정 |
-| M3 | P2 | `UI/MapHomePlaybackDriver.swift:86`, `UI/MapHomeView+Playback.swift:242,532` | 재생을 다시 시작할 때 이전 구동기를 멈추지 않아 고아 구동기가 계속 돈다 | 예정 |
-| M4 | P2 | `UI/MapHomeView+Photos.swift:21`, `UI/MapHomeView+Support.swift:292` | 늦게 끝난 사진 조회가 다른 날짜 결과로 덮어쓴다(범위 밖 접근 가능) | 예정 |
+| M2 | P1 | `UI/MapHomePhotoLayer.swift:164,204,405` | 전체 화면 사진(약 48MB/장)이 한도 없는 캐시에 쌓여 20~30장 넘기면 메모리로 종료될 수 있다 | 고침(RVW1124A02) |
+| M3 | P2 | `UI/MapHomePlaybackDriver.swift:86`, `UI/MapHomeView+Playback.swift:242,532` | 재생을 다시 시작할 때 이전 구동기를 멈추지 않아 고아 구동기가 계속 돈다 | 고침(RVW1124A02) |
+| M4 | P2 | `UI/MapHomeView+Photos.swift:21`, `UI/MapHomeView+Support.swift:292` | 늦게 끝난 사진 조회가 다른 날짜 결과로 덮어쓴다(범위 밖 접근 가능) | 고침(RVW1124A02) |
 | M5 | P2 | `UX/AppModel+ExternalData.swift:308`, `Core/ApplePhotoLibraryService.swift:79` | 사진 조회 일부가 메인 스레드·`PhotoLibraryQueue` 밖에서 돈다(PHO1123A01의 남은 길) | 예정 |
 | M6 | P2 | `Core/OfflineVectorTiles.swift:110`, `Core/OfflineVectorTileCache.swift:138` | 저장된 타일이 영원히 갱신되지 않는다 | 대표(캐시 기간은 성능·자료량 결정) |
 | M7 | P1 | `UI/MapHomeGoogleMap.swift:13` | 구글이 키를 거절해도 안내·폴백이 없다. 잘못된 키로 시뮬레이터에서 확인하니 타일 완료 콜백이 그대로 와 「콜백 없음」 판정은 못 쓴다(재현함) | 보류(판정 방법 필요) |
@@ -58,7 +58,7 @@
 | # | 등급 | 위치 | 무엇이 틀렸나 → 실패 시나리오 | 상태 |
 | --- | --- | --- | --- | --- |
 | A1 | P1 | `UI/AppShellView.swift:17`, `TaptionPlanApp.swift:36`, `UX/AppModel.swift:740` | `@State` 기본값의 `AppModel(...)`이 뷰 초기화마다 만들어져, 버려지는 인스턴스가 전역 참조·WCSession delegate를 가져갈 수 있다(실행으로 확인 안 됨) | 예정(진단 로그로 먼저 확인) |
-| A2 | P1 | `Core/FlightShareIntake.swift:8` | 공유 보관함 비우기에 재진입 방지가 없어 일정·메모가 두 번 생긴다 | 예정 |
+| A2 | P1 | `Core/FlightShareIntake.swift:8` | 공유 보관함 비우기에 재진입 방지가 없어 일정·메모가 두 번 생긴다 | 고침(RVW1124A02) |
 | A3 | P1 | `TaptionPlanWidget/TaptionPlanWidget.swift:63,99` | 위젯 타임라인이 15분치뿐이라 하루 예산이 바닥나면 몇 시간 묵는다 | 예정 |
 | A4 | P2 | `UX/AppModel+WidgetLiveActivity.swift:370` | 위젯 명령 반영 때 스냅샷을 통째 바꿔 메모리에만 있던 변경이 사라질 수 있다 | 예정 |
 | A5 | P2 | `TaptionPlanShare/FlightShareStore.swift:40` | 공유 보관함 색인을 잠금 없이 읽고-고쳐-쓴다 | 예정 |

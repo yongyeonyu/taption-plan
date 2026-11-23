@@ -46,6 +46,20 @@ enum LedgerMerchantCollector {
     // MARK: 이름 거르기
 
     /// 서버가 받는 이름이면 다듬은 이름, 아니면 nil(`server/trip-relay/src/merchants.js`의 `cleanName`과 같은 규칙).
+    private static let surnames: Set<Character> = Set("김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용")
+
+    private static let doubleSurnames = ["남궁", "황보", "제갈", "선우", "독고", "사공", "서문"]
+
+    /// 이체·송금 기록은 제목이 상대 이름이다(「홍길동」). 사람 이름으로 보이면 보내지 않는다(RVW1124A02).
+    /// 한글 3자이고 흔한 성으로 시작하거나(두 글자 성이면 4자), 「님」으로 끝나는 이름. 가게 이름이 일부 걸러지지만 사람 이름이 나가는 것보다 낫다.
+    static func looksLikePersonName(_ name: String) -> Bool {
+        let compact = name.filter { !$0.isWhitespace }
+        if compact.hasSuffix("님") { return true }
+        guard compact.unicodeScalars.allSatisfy({ (0xAC00...0xD7A3).contains($0.value) }), let first = compact.first else { return false }
+        if compact.count == 3 { return surnames.contains(first) }
+        return compact.count == 4 && doubleSurnames.contains(where: compact.hasPrefix)
+    }
+
     /// ASCII 숫자와 전각 숫자(０~９). 한자 숫자(一二三)는 상호에 흔해 세지 않는다.
     static func isDigit(_ character: Character) -> Bool {
         (character.isASCII && character.isNumber) || ("０"..."９").contains(character)
@@ -74,7 +88,7 @@ enum LedgerMerchantCollector {
         var counts: [String: Int] = [:]
         var ids: [UUID] = []
         for entry in entries where isCandidate(entry, since: since) && !reported.contains(entry.id) {
-            guard let name = clean(entry.title) else { continue }
+            guard let name = clean(entry.title), !looksLikePersonName(name) else { continue }
             counts[name, default: 0] += 1
             ids.append(entry.id)
         }

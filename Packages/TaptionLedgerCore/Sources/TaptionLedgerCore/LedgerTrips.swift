@@ -137,7 +137,8 @@ public enum LedgerTripMath {
             for name in [entry.payer].compactMap({ $0 }) + (entry.effectiveShareNames ?? []) where !people.contains(name) { people.append(name) }
         }
         // 모두 원 단위 정수로 센다: 지출마다 몫의 합이 그 지출과 같아 잔액 합이 늘 0이다(STL1111A01).
-        var balances = Dictionary(uniqueKeysWithValues: people.map { ($0, 0) })
+        // 이름이 겹쳐도 죽지 않게 한다(잘린 긴 이름·복원한 옛 자료, RVW1124A02).
+        var balances = Dictionary(people.map { ($0, 0) }, uniquingKeysWith: { first, _ in first })
         var myPaid = 0, myCost = 0, shared = 0, received = 0, otherIncome = 0.0
         for entry in mine where entry.transfer == nil {
             let amount = entry.countedKRW

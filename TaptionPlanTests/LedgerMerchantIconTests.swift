@@ -1,4 +1,5 @@
 import Synchronization
+import UIKit
 import XCTest
 @testable import TaptionPlan
 
@@ -282,3 +283,87 @@ private final class CapturedBodies: Sendable {
     func append(_ data: Data) { bodies.withLock { $0.append(data) } }
     var all: [Data] { bodies.withLock { $0 } }
 }
+
+
+/// 전체 코드 리뷰(RVW1124A01)에서 나온 가계부 결함의 회귀 시험. 이름은 모두 지어낸 것이다.
+@MainActor
+final class LedgerReviewFixTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func expense(_ title: String, _ amount: Double, at date: Date) -> LedgerEntry {
+        LedgerEntry(occurredAt: date, amount: amount, amountKRW: amount, title: title)
+    }
+
+    func testSecondCopyOfTheSameCancelIsNotAppliedAgain() {
+        var paid = expense("마블상회", 12_000, at: now.addingTimeInterval(-3_600))
+        let other = expense("마블상회", 12_000, at: now.addingTimeInterval(-86_400))
+        var cancel = expense("마블상회", 12_000, at: now)
+        cancel.kind = .income
+        XCTAssertFalse(LedgerMessageParser.cancelAlreadyApplied(cancel, in: [paid, other]))
+        XCTAssertEqual(LedgerMessageParser.canceledOriginal(for: cancel, in: [paid, other])?.id, paid.id)
+        paid.canceledAt = now.addingTimeInterval(-40)
+        XCTAssertTrue(LedgerMessageParser.cancelAlreadyApplied(cancel, in: [paid, other]), "같은 취소가 다른 길로 한 번 더 온 것")
+        var later = cancel
+        later.occurredAt = now.addingTimeInterval(3_600)
+        XCTAssertFalse(LedgerMessageParser.cancelAlreadyApplied(later, in: [paid, other]), "한 시간 뒤의 취소는 다른 취소다")
+        var differentAmount = cancel
+        differentAmount.amount = 9_000
+        XCTAssertFalse(LedgerMessageParser.cancelAlreadyApplied(differentAmount, in: [paid, other]))
+    }
+
+    func testPersonNamesAreNotCollectedAsMerchants() {
+        for name in ["홍길동", "김철수", "이영희님", "남궁민수", "박 지 성"] {
+            XCTAssertTrue(LedgerMerchantCollector.looksLikePersonName(name), name)
+        }
+        for name in ["다이소 부천점", "마블상회", "마블상회 본점", "ABC Store", "올리브영", "행복한 꽃집", "정육"] {
+            XCTAssertFalse(LedgerMerchantCollector.looksLikePersonName(name), name)
+        }
+        var transfer = expense("홍길동", 30_000, at: now.addingTimeInterval(-3_600))
+        transfer.source = .message
+        var shop = expense("다이소 부천점", 5_000, at: now.addingTimeInterval(-3_600))
+        shop.source = .message
+        let pending = LedgerMerchantCollector.pending(entries: [transfer, shop], reported: [], now: now)
+        XCTAssertEqual(pending.items.map(\.name), ["다이소 부천점"], "이체 상대 이름은 보내지 않는다")
+    }
+
+    func testHomeExpenseSummarySkipsTransfersAndOtherMonths() {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = now
+        var funding = expense("여행 경비", 500_000, at: day)
+        funding.transfer = LedgerTransfer(kind: .funding, tripID: "trip")
+        let spent = expense("마블상회", 40_000, at: day)
+        let earlier = expense("마블상회", 10_000, at: calendar.date(byAdding: .day, value: -1, to: day)!)
+        var income = expense("월급", 3_000_000, at: day)
+        income.kind = .income
+        let lastYear = expense("옛 가게", 99_000, at: calendar.date(byAdding: .year, value: -1, to: day)!)
+        let totals = LedgerMemoHeader.expenseTotals([funding, spent, earlier, income, lastYear], day: day, calendar: calendar)
+        XCTAssertEqual(totals.day, 40_000)
+        let sameMonth = calendar.isDate(earlier.occurredAt, equalTo: day, toGranularity: .month)
+        XCTAssertEqual(totals.month, sameMonth ? 50_000 : 40_000)
+    }
+
+    func testImportedGoodsAreNotIncome() {
+        XCTAssertFalse(LedgerMemoAmount.hasIncomeWord("수입맥주 4캔 11,000원"))
+        XCTAssertFalse(LedgerMemoAmount.hasIncomeWord("수입과자 5000"))
+        XCTAssertTrue(LedgerMemoAmount.hasIncomeWord("수입 300,000원"))
+        XCTAssertTrue(LedgerMemoAmount.hasIncomeWord("이번 달 수입"))
+        XCTAssertTrue(LedgerMemoAmount.hasIncomeWord("수입맥주 말고 수입 5만원"))
+        XCTAssertEqual(LedgerMemoAmount.find("수입맥주 4캔 11,000원")?.kind, .expense)
+    }
+
+    func testTripSheetSurvivesDuplicateMemberNames() {
+        let trip = LedgerTrip(id: "trip", name: "여행", start: now, end: now.addingTimeInterval(86_400), members: ["가을", "가을"])
+        var entry = expense("저녁", 30_000, at: now)
+        entry.tripID = trip.id
+        let sheet = LedgerTripMath.sheet(trip, entries: [entry])
+        XCTAssertEqual(sheet.balances.keys.filter { $0 == "가을" }.count, 1)
+    }
+
+    func testPhotoCacheHasAByteLimitAndCountsBitmapBytes() {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }())
+            .image { _ in }
+        XCTAssertGreaterThanOrEqual(MapHomePhotoImageLoader.byteCost(of: image), 300)
+        XCTAssertEqual(MapHomePhotoImageLoader.cacheByteLimit, 150 * 1_024 * 1_024)
+    }
+}
+

@@ -113,10 +113,17 @@ struct LedgerSummary: Equatable {
             ])
         }
         let last = max(first, sheet.rows.count)
-        sheet.add([C(value: .text(language.text("합계", "Total")), style: .bold), C(value: .empty), C(value: .empty), C(value: .empty),
-                   C(value: .formula("SUM(E\(first):E\(last))", cached: income), style: .moneyBold),
-                   C(value: .formula("SUM(F\(first):F\(last))", cached: expense), style: .moneyBold),
-                   C(value: .formula("G\(carryRow)+SUM(E\(first):E\(last))-SUM(F\(first):F\(last))", cached: balance), style: .moneyBold)])
+        if sheet.rows.count < first {
+            // 줄이 없으면 합계 줄이 `first`행에 놓여 SUM이 자기 칸을 가리킨다(순환 참조). 0과 이월 잔액을 그대로 쓴다(RVW1124A02).
+            sheet.add([C(value: .text(language.text("합계", "Total")), style: .bold), C(value: .empty), C(value: .empty), C(value: .empty),
+                       C(value: .number(0), style: .moneyBold), C(value: .number(0), style: .moneyBold),
+                       C(value: .formula("G\(carryRow)", cached: balance), style: .moneyBold)])
+        } else {
+            sheet.add([C(value: .text(language.text("합계", "Total")), style: .bold), C(value: .empty), C(value: .empty), C(value: .empty),
+                       C(value: .formula("SUM(E\(first):E\(last))", cached: income), style: .moneyBold),
+                       C(value: .formula("SUM(F\(first):F\(last))", cached: expense), style: .moneyBold),
+                       C(value: .formula("G\(carryRow)+SUM(E\(first):E\(last))-SUM(F\(first):F\(last))", cached: balance), style: .moneyBold)])
+        }
         sheet.add([])
         sheet.add([C(value: .text(language.text("항목별 지출", "Spending by category")), style: .header),
                    C(value: .text(language.text("지출", "Expense")), style: .header), C(value: .text(language.text("비율", "Share")), style: .header)])

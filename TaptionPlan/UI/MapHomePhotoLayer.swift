@@ -161,7 +161,19 @@ private final class LockedRequestID: @unchecked Sendable {
 @MainActor
 final class MapHomePhotoImageLoader {
     static let shared = MapHomePhotoImageLoader()
-    private let cache = NSCache<NSString, UIImage>()
+    /// 전체 화면 사진은 한 장이 수십 MB라 크기 한도를 둔다(한도가 없으면 20~30장 넘길 때 메모리로 종료될 수 있다, RVW1124A02).
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = MapHomePhotoImageLoader.cacheByteLimit
+        return cache
+    }()
+    static let cacheByteLimit = 150 * 1_024 * 1_024
+
+    /// 디코드된 비트맵 크기(바이트).
+    static func byteCost(of image: UIImage) -> Int {
+        guard let cgImage = image.cgImage else { return Int(image.size.width * image.size.height * image.scale * image.scale) * 4 }
+        return cgImage.bytesPerRow * cgImage.height
+    }
 
     func playerItem(localIdentifier: String) async -> AVPlayerItem? {
         guard let asset = await PhotoLibraryQueue.asset(localIdentifier) else { return nil }
@@ -207,7 +219,7 @@ final class MapHomePhotoImageLoader {
         let scale = UIScreen.main.scale
         if PerfBenchBefore.has("photo") { _ = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject }
         let image = await Self.requestImage(localIdentifier, size: CGSize(width: side * scale, height: side * scale))
-        if let image { cache.setObject(image, forKey: key) }
+        if let image { cache.setObject(image, forKey: key, cost: Self.byteCost(of: image)) }
         return image
     }
 

@@ -55,7 +55,8 @@ enum LedgerMessageRules {
             let draft = LedgerMessageParser.Draft(
                 amount: value, currency: found["currency"].map { $0.uppercased() }.flatMap { $0.count == 3 ? $0 : nil } ?? "KRW",
                 merchant: merchant.flatMap { $0.isEmpty ? nil : String($0.prefix(40)) }, card: rule.name,
-                occurredAt: date(found, now: now, calendar: calendar), isCancel: false
+                // 지출 규칙이 「승인취소」 문자에 맞으면 취소로 읽는다. 지출로 한 건 더 들어가지 않게(RVW1124A02).
+                occurredAt: date(found, now: now, calendar: calendar), isCancel: rule.kind == .expense && text.contains("취소")
             )
             return .draft(draft, income: rule.kind == .income)
         }

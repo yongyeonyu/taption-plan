@@ -202,10 +202,23 @@ struct LedgerMemoHeader: View {
     }
 
     private var summary: String {
-        let today = LedgerBook.total(book.entries(on: day), .expense)
-        let month = LedgerBook.total(book.entries(inMonth: LedgerBook.monthKey(day)), .expense)
+        let (today, month) = Self.expenseTotals(book.entries, day: day)
         let dayLabel = Self.periodLabels(day: day, now: .now, language: language)
         return "\(dayLabel.day) \(LedgerMoney.text(today, language: language)) · \(dayLabel.month) \(LedgerMoney.text(month, language: language))"
+    }
+
+    /// 그날과 그 달에 실제로 쓴 돈. 이체(여행 경비·정산 반납)는 세지 않는다 — 세면 여행 지출이 두 번 들어간다(RVW1124A02).
+    /// 기록을 한 번만 훑는다.
+    static func expenseTotals(_ entries: [LedgerEntry], day: Date, calendar: Calendar = .autoupdatingCurrent) -> (day: Double, month: Double) {
+        let dayStart = calendar.startOfDay(for: day)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
+        guard let month = calendar.dateInterval(of: .month, for: day) else { return (0, 0) }
+        var today = 0.0, total = 0.0
+        for entry in entries where entry.kind == .expense && entry.transfer == nil && entry.occurredAt >= month.start && entry.occurredAt < month.end {
+            total += entry.countedKRW
+            if entry.occurredAt >= dayStart, entry.occurredAt < dayEnd { today += entry.countedKRW }
+        }
+        return (today, total)
     }
 
     /// 오늘이면 「오늘 · 이번 달」, 다른 날이면 그 날짜와 그 달(대표 지시 2026-11-11, LDT1111A01).

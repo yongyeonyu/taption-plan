@@ -322,9 +322,10 @@ struct LedgerTripForm: View {
     }
 
     private func addMember(_ raw: String) {
-        let name = raw.trimmingCharacters(in: .whitespaces)
+        // 자른 뒤의 이름으로 겹치는지 본다(앞 30자가 같은 두 이름).
+        let name = String(raw.trimmingCharacters(in: .whitespaces).prefix(30))
         guard !name.isEmpty, name != LedgerTrip.me, !trip.members.contains(name) else { return }
-        trip.members.append(String(name.prefix(30)))
+        trip.members.append(name)
         newMember = ""
     }
 }

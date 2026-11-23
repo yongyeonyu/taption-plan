@@ -1243,6 +1243,19 @@ final class AssistantPaymentRuleTests: XCTestCase {
         XCTAssertEqual(failure(pattern, sample: ""), .tooLong)
     }
 
+    /// RVW1124A02: 지출 규칙이 「취소」 문자에 맞으면 취소로 읽는다(지출로 한 건 더 넣지 않는다).
+    func testExpenseRuleReadsCancelTextAsCancel() throws {
+        let store = defaults()
+        LedgerMessageRules.add(try rule(), defaults: store)
+        guard case let .draft(plain, _) = LedgerMessageRules.match(sample, now: at(11, 12, 9), calendar: calendar, defaults: store),
+              case let .draft(cancel, _) = LedgerMessageRules.match(sample + "\n취소", now: at(11, 12, 9), calendar: calendar, defaults: store) else {
+            return XCTFail("규칙이 두 글을 모두 읽어야 한다")
+        }
+        XCTAssertFalse(plain.isCancel)
+        XCTAssertTrue(cancel.isCancel)
+        XCTAssertEqual(LedgerMessageParser.entry(cancel).kind, .income, "원래 결제를 못 찾으면 환불 수입")
+    }
+
     func testRuleReadsAmountMerchantAndDate() throws {
         let store = defaults()
         XCTAssertNil(LedgerMessageRules.match(sample, now: at(11, 12, 9), calendar: calendar, defaults: store))

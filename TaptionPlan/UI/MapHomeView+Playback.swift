@@ -471,6 +471,8 @@ extension MapHomeView {
     func startDriverPlayback(
         startMinute: Double, endMinute: Double, movingRanges: [MapHomePlaybackMovementRange]
     ) {
+        // 앞선 구동기가 남아 있으면 멈춘다. 덮어쓰기만 하면 옛 구동기가 계속 돌며 카메라를 번갈아 놓는다(RVW1124A02).
+        playbackDriver?.stop()
         let driver = MapHomePlaybackDriver(inputs: playbackDriverInputs(
             startMinute: startMinute, endMinute: endMinute, movingRanges: movingRanges, zoomPlan: playbackZoomPlan
         ))
