@@ -76,6 +76,9 @@ extension MapHomeView {
         let trailing = isSidebarVisible ? timeRailWidth + 12 : 12
         if isDayPlaybackRunning, recordingShows(\.photos), let minute = dayPlaybackCurrentMinute, !playbackPhotos.isEmpty {
             MapHomePlaybackPhotoStrip(minute: minute, photos: playbackPhotos).playbackPlacement(trailing: trailing)
+        } else if isMenuOpen {
+            // 메뉴가 열려 있으면 사진 반달(링·펼친 사진)을 숨긴다. 고른 사진은 그대로 두어 메뉴를 닫으면 다시 나온다(PHO1124A01, 대표 지시).
+            EmptyView()
         } else if let photoBrowserSelection, !isDayPlaybackRunning, !browsablePhotos.isEmpty {
             MapHomePhotoArcBrowser(
                 moments: browsablePhotos,
