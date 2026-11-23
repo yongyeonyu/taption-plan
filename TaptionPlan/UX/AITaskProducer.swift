@@ -280,14 +280,18 @@ enum ReceiptPhotoScanner {
         isRunning = true
         defer { isRunning = false }
         let cursor = startCursor(now: now, defaults: defaults)
-        let options = PHFetchOptions()
-        options.predicate = NSPredicate(format: "creationDate > %@ AND mediaType == %d", cursor as NSDate, PHAssetMediaType.image.rawValue)
-        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
-        options.fetchLimit = batchLimit
         await markEarlier(before: cursor, defaults: defaults)
-        let found = PHAsset.fetchAssets(with: options)
-        var assets: [PHAsset] = []
-        found.enumerateObjects { asset, _, _ in assets.append(asset) }
+        let limit = batchLimit
+        // 사진 앱 조회는 한 줄 대기열에서 한다(PHO1123A01).
+        let assets: [PHAsset] = await PhotoLibraryQueue.run {
+            let options = PHFetchOptions()
+            options.predicate = NSPredicate(format: "creationDate > %@ AND mediaType == %d", cursor as NSDate, PHAssetMediaType.image.rawValue)
+            options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+            options.fetchLimit = limit
+            var found: [PHAsset] = []
+            PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in found.append(asset) }
+            return found
+        }
         var sent = 0, seen = 0
         for asset in assets {
             if let deadline, Date.now >= deadline { break }
@@ -324,13 +328,17 @@ enum ReceiptPhotoScanner {
     /// 표시가 생기기 전에 이미 읽은 사진(하루 치)에 한 번만 표시를 채운다. AI에게 다시 보내지 않는다.
     private static func markEarlier(before cursor: Date, defaults: UserDefaults) async {
         guard !defaults.bool(forKey: ReceiptPhotoMarks.backfillKey) else { return }
-        let options = PHFetchOptions()
-        options.predicate = NSPredicate(format: "creationDate > %@ AND creationDate <= %@ AND mediaType == %d",
-                                        cursor.addingTimeInterval(-lookback) as NSDate, cursor as NSDate, PHAssetMediaType.image.rawValue)
-        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        options.fetchLimit = 24
-        var assets: [PHAsset] = []
-        PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in assets.append(asset) }
+        let earliest = cursor.addingTimeInterval(-lookback)
+        let assets: [PHAsset] = await PhotoLibraryQueue.run {
+            let options = PHFetchOptions()
+            options.predicate = NSPredicate(format: "creationDate > %@ AND creationDate <= %@ AND mediaType == %d",
+                                            earliest as NSDate, cursor as NSDate, PHAssetMediaType.image.rawValue)
+            options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+            options.fetchLimit = 24
+            var found: [PHAsset] = []
+            PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in found.append(asset) }
+            return found
+        }
         for asset in assets {
             // 기기가 잠겨 못 읽으면 다음에 다시 한다.
             guard let image = await image(asset) else { return }

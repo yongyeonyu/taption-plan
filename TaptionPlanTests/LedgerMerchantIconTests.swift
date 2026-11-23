@@ -80,24 +80,24 @@ final class LedgerMerchantCollectorTests: XCTestCase {
 
     func testOnlyUnclassifiedPaymentTextExpensesAreCollectedByNameAndCount() {
         let entries = [
-            entry("수리마블"), entry("수리마블"), entry("다이소 부천점", category: .shopping),
+            entry("마블상회"), entry("마블상회"), entry("다이소 부천점", category: .shopping),
             entry("스타벅스 부평점"),                 // 종류를 아는 것은 보내지 않는다
             entry("경인고속도로 통행료"),              // 통행료
-            entry("수리마블", source: .manual),        // 직접 쓴 것
-            entry("수리마블", source: .assistant),     // AI가 쓴 것
+            entry("마블상회", source: .manual),        // 직접 쓴 것
+            entry("마블상회", source: .assistant),     // AI가 쓴 것
             entry("월급", kind: .income),               // 수입
             entry("취소된 가게", canceled: true),       // 취소
             entry("옛 가게", daysAgo: 90),             // 기간 밖
         ]
         let pending = LedgerMerchantCollector.pending(entries: entries, reported: [], now: now)
-        XCTAssertEqual(pending.items, [.init(name: "수리마블", count: 2), .init(name: "다이소 부천점", count: 1)])
+        XCTAssertEqual(pending.items, [.init(name: "마블상회", count: 2), .init(name: "다이소 부천점", count: 1)])
         XCTAssertEqual(pending.entryIDs.count, 3)
     }
 
     func testReportedEntriesAreNotCountedAgain() {
-        let first = entry("수리마블"), second = entry("수리마블")
+        let first = entry("마블상회"), second = entry("마블상회")
         let pending = LedgerMerchantCollector.pending(entries: [first, second], reported: [first.id], now: now)
-        XCTAssertEqual(pending.items, [.init(name: "수리마블", count: 1)])
+        XCTAssertEqual(pending.items, [.init(name: "마블상회", count: 1)])
     }
 
     func testNamesThatCouldCarryPersonalDataAreFilteredOnTheDevice() {
@@ -109,7 +109,7 @@ final class LedgerMerchantCollectorTests: XCTestCase {
     }
 
     func testBodyCarriesOnlyNamesAndCounts() throws {
-        let data = LedgerMerchantCollector.body([.init(name: "수리마블", count: 2)])
+        let data = LedgerMerchantCollector.body([.init(name: "마블상회", count: 2)])
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["format", "version", "items"])
         let item = try XCTUnwrap((object["items"] as? [[String: Any]])?.first)
@@ -119,7 +119,7 @@ final class LedgerMerchantCollectorTests: XCTestCase {
     func testNothingIsSentWhileOffAndTheSwitchDefaultsToOff() async {
         let defaults = UserDefaults(suiteName: "LedgerMerchantCollectorTests-\(UUID().uuidString)")!
         XCTAssertFalse(LedgerMerchantCollector.isEnabled(defaults))
-        let result = await LedgerMerchantCollector.sendIfDue(defaults: defaults, now: now, entries: [entry("수리마블")])
+        let result = await LedgerMerchantCollector.sendIfDue(defaults: defaults, now: now, entries: [entry("마블상회")])
         XCTAssertEqual(result.failure, .disabled)
     }
 }

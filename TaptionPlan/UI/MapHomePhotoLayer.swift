@@ -164,7 +164,7 @@ final class MapHomePhotoImageLoader {
     private let cache = NSCache<NSString, UIImage>()
 
     func playerItem(localIdentifier: String) async -> AVPlayerItem? {
-        guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject else { return nil }
+        guard let asset = await PhotoLibraryQueue.asset(localIdentifier) else { return nil }
         let options = PHVideoRequestOptions()
         options.isNetworkAccessAllowed = true
         return await withCheckedContinuation { continuation in
@@ -194,9 +194,11 @@ final class MapHomePhotoImageLoader {
     }
 
     nonisolated private static func fetchVideoDuration(_ localIdentifier: String) async -> TimeInterval? {
-        guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject,
-              asset.mediaType == .video else { return nil }
-        return asset.duration
+        await PhotoLibraryQueue.run {
+            guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject,
+                  asset.mediaType == .video else { return nil }
+            return asset.duration
+        }
     }
 
     func image(localIdentifier: String, side: CGFloat) async -> UIImage? {
@@ -210,7 +212,7 @@ final class MapHomePhotoImageLoader {
     }
 
     nonisolated private static func requestImage(_ localIdentifier: String, size: CGSize) async -> UIImage? {
-        guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject else {
+        guard let asset = await PhotoLibraryQueue.asset(localIdentifier) else {
             return nil
         }
         let requestID = LockedRequestID()

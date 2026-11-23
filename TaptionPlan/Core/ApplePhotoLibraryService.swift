@@ -9,6 +9,28 @@ enum PhotoServiceError: Error {
     case requestCancelled
 }
 
+/// 사진 앱 조회(`PHAsset.fetchAssets`)는 사진 서비스 응답을 동기로 기다린다.
+/// Swift 비동기 스레드(코어 수만큼만 있다)에서 여러 개를 한꺼번에 부르면 사진 서비스가 느릴 때 모두 막혀,
+/// 같은 스레드를 쓰는 벡터 지도 타일 읽기까지 멈추고 재생이 멈춘 것처럼 보였다(PHO1123A01).
+/// 그래서 조회는 이 한 줄 대기열에서 하나씩 한다.
+enum PhotoLibraryQueue {
+    private static let queue = DispatchQueue(label: "com.taption.plan.photo-library", qos: .userInitiated)
+
+    /// 사진 앱 객체(PHAsset)는 대기열 밖으로 넘길 때 이 상자에 담는다(읽기 전용으로만 쓴다).
+    struct Box<Value>: @unchecked Sendable { let value: Value }
+
+    static func run<Value>(_ work: @escaping @Sendable () -> Value) async -> Value {
+        let box: Box<Value> = await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: Box(value: work())) }
+        }
+        return box.value
+    }
+
+    static func asset(_ localIdentifier: String) async -> PHAsset? {
+        await run { PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject }
+    }
+}
+
 final class ApplePhotoLibraryService: @unchecked Sendable {
     private let imageManager: PHImageManager
 
@@ -49,12 +71,12 @@ final class ApplePhotoLibraryService: @unchecked Sendable {
 
     /// 기간 안 사진 수. 격리되지 않은 async라 메인 스레드 밖에서 읽는다(하루 카드 고르기 값).
     func momentCount(in span: TimeSpan) async -> Int {
-        moments(in: span).count
+        await PhotoLibraryQueue.run { [self] in moments(in: span).count }
     }
 
     /// 기간 안에 찍은 첫 사진의 번호(화면 캡처 제외). 격리되지 않은 async라 메인 스레드 밖에서 읽는다(여행 코스 보기의 그림).
     func firstPhotoID(in span: TimeSpan) async -> String? {
-        moments(in: span).first { $0.isScreenshot != true }?.id
+        await PhotoLibraryQueue.run { [self] in moments(in: span).first { $0.isScreenshot != true }?.id }
     }
 
     /// `includingVideos`는 지도·하단 링처럼 영상도 함께 보여 주는 화면만 켠다(사진 수 집계는 그대로).
@@ -108,11 +130,7 @@ final class ApplePhotoLibraryService: @unchecked Sendable {
         size: CGSize,
         quality: CGFloat = 0.8
     ) async throws -> Data {
-        let assets = PHAsset.fetchAssets(
-            withLocalIdentifiers: [localIdentifier],
-            options: nil
-        )
-        guard let asset = assets.firstObject else {
+        guard let asset = await PhotoLibraryQueue.asset(localIdentifier) else {
             throw PhotoServiceError.imageUnavailable
         }
         let options = PHImageRequestOptions()

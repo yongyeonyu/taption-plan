@@ -291,6 +291,7 @@ enum OfflineVectorMap {
     @MainActor
     static func install() {
         OfflineVectorNetworkStatus.shared.start()
+        detachBackgroundFileSourcePause()
         let manager = MLNNetworkConfiguration.sharedManager
         let configuration: URLSessionConfiguration = manager.sessionConfiguration
         let existing = configuration.protocolClasses ?? []
@@ -309,5 +310,17 @@ enum OfflineVectorMap {
         center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { _ in
             cache.handleMemoryPressure()
         }
+    }
+
+    /// MapLibre는 앱이 백그라운드로 갈 때 메인 스레드에서 지도 파일 스레드가 멈출 때까지 기다린다(`pauseFileSource:`).
+    /// 그 스레드가 다른 대기열에 막혀 있으면 메인이 영영 풀리지 않아 시스템이 앱을 강제 종료했다
+    /// (2026-11-23 23:03, 빌드 374, 0x8BADF00D, PHO1123A01). 백그라운드에서는 지도를 그리지 않고 시스템이 앱을 멈추므로
+    /// 이 기다림은 빼도 된다. 앞으로 돌아올 때 부르는 `unpauseFileSource:`는 멈춘 적이 없으면 아무 일도 하지 않는다.
+    static func detachBackgroundFileSourcePause(center: NotificationCenter = .default) {
+        center.removeObserver(
+            MLNOfflineStorage.shared,
+            name: UIApplication.didEnterBackgroundNotification,
+            object: nil
+        )
     }
 }
