@@ -1269,7 +1269,7 @@
 - 검증: 서버 `npm test` 400 통과, TaptionAssistant 패키지 25 통과, 서버 배포 `bb90a8b9`→`0fba1fa2`→`516afab4`→`0816b6d7`. 앱 전체 3320(건너뜀 26) 실패 0, 번역 점검 실패 0, 구조 지표·import 경계 통과.
 - 실기기 미확인: 날씨 질문 답, 검색 카드·지도 핀, AI 고르기 메뉴, 연결 AI에게 맡긴 뒤 답 표시.
 - 배포(TFB1123A03): TestFlight 367 처리 VALID·내부 그룹 연결 확인, 외부 그룹 「TP 지인 테스트」 연결·베타 심사 APPROVED(IN_BETA_TESTING). 서버에 `ALGOLIA_APP_ID`·`ALGOLIA_SEARCH_KEY`·`ALGOLIA_WRITE_KEY`는 대표가 등록함. 첫 색인은 못 함: R2 `taption-trip-public`에 `packs/trip/<도시>/<판>/items.json`이 하나도 없고(계절 팩만 있음), 저장소에는 가짜 시드(`seed/trip/_fixture`)뿐이며, `/search/packs/settings`·`/search/packs/index`는 앱 주인 키만 받는데 이 Mac에는 없음. 그때까지 places·trip_pack 검색은 빈 색인을 지나 TourAPI·카카오로 찾음.
-- 첫 색인 준비(대표 선택 1): 실제 도시 시드 `seed/trip/tokyo`(18곳)·`seed/trip/osaka`(16곳)를 만듦. 공개 명소·공원·시장·상점가·역만 넣었고(식당은 폐업 위험으로 뺌), 좌표는 지도로 하나하나 대조하지 않은 근삿값이라 `checkedBy: 클로드`. 팩을 빌드해 R2 `packs/trip/{tokyo,osaka}/1/{items,index}.json`에 올림. 서버에 운영자 토큰 길 `POST /search/admin/settings`·`/search/admin/index`(CLASSIFIER_ADMIN_TOKEN, 앱 주인 키로는 못 엶) 추가, 운영 콘솔 `search-index.mjs`. 서버 `npm test` 401 통과, 콘솔 시험 53 통과. **서버 배포 전**(대표 확인 대기), 배포 뒤 콘솔 API 키 탭에 `CLASSIFIER_ADMIN_TOKEN` 저장이 필요함(대표 몫).
+- 첫 색인 준비(대표 선택 1): 실제 도시 시드 `seed/trip/tokyo`(18곳)·`seed/trip/osaka`(16곳)를 만듦. 공개 명소·공원·시장·상점가·역만 넣었고(식당은 폐업 위험으로 뺌), 좌표는 지도로 하나하나 대조하지 않은 근삿값이라 `checkedBy: 클로드`. 팩을 빌드해 R2 `packs/trip/{tokyo,osaka}/1/{items,index}.json`에 올림. 서버에 운영자 토큰 길 `POST /search/admin/settings`·`/search/admin/index`(CLASSIFIER_ADMIN_TOKEN, 앱 주인 키로는 못 엶) 추가, 운영 콘솔 `search-index.mjs`. 서버 `npm test` 401 통과, 콘솔 시험 53 통과. 서버 배포 `9f4de696`(대표 승인), 토큰 없이 부르면 두 길 모두 401 확인. 첫 색인은 콘솔 API 키 탭에 `CLASSIFIER_ADMIN_TOKEN` 저장 뒤(대표 몫) `search-index.mjs tokyo:1 osaka:1`.
 
 ### 리뷰 1~10번 수정·시험 격리·하루 저장소 v3 동시 열기 (2026-11-22~23, TFB1122A04·TFB1123A01)
 
