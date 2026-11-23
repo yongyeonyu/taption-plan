@@ -331,8 +331,9 @@ struct MapHomeAIMiniChat: View {
                 .font(.taptionStyle(.callout))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
+                // 긴 답도 자르지 않고 다 보인다(MCH1123A04, 대표 지시 2026-11-23). 세로로 늘고 대화 칸이 스크롤된다.
+                .fixedSize(horizontal: false, vertical: true)
                 .background(mine ? Color.tpAccent.opacity(0.18) : Color.tpSurface, in: RoundedRectangle(cornerRadius: 12))
-                .lineLimit(4)
             if !mine { Spacer(minLength: 32) }
         }
     }

@@ -142,13 +142,13 @@ const TOOLS = [
     + "booking with a date and time: add_schedule (title, start, place if the text names one) with detailId "
     + "activity.performanceMovie so it is filed as Activity > Performance/Movie (detailId sets the category too; builds without detailId support ignore it, then the title words classify it). (b) a restaurant, clinic, salon or "
     + "other reservation with a date and time: add_schedule with the title, start time and place from the text. (c) a delivery or notice worth keeping but with no time to plan: add_memo. "
-    + "(d) an advertisement or anything not worth keeping: create nothing and complete with status done and a short result such as \"ignored: advertisement\" (up to 300 characters). "
+    + "(d) an advertisement or anything not worth keeping: create nothing and complete with status done and a short result such as \"ignored: advertisement\" (up to 2000 characters). "
     + "If the date or time is unknown, never guess: use add_memo or ask_user. "
     + "mini_chat: text is what the user typed or said to you in the app's mini chat (their own words; they picked you or the built-in AI could not answer). "
     + "context may hold today, timeZone, placeName (where they are, a name only), recent (last hours of activity), schedule (today's plans), memos and weather "
     + "(tempC, condition, minC, maxC, precipChance 0-1, hourlySummary). Do what they ask with the usual tools (add_schedule, add_memo, add_expense, add_trip, ...); "
     + "never guess a date, time or amount that is not stated or clearly implied (use ask_user instead). Then complete the task with status done and result = "
-    + "a short reply in the user's language (up to 300 characters) that the app shows in the chat, e.g. \"11시 회의를 일정에 넣었어요.\" "
+    + "a short reply in the user's language (up to 2000 characters, it is shown in full) that the app shows in the chat, e.g. \"11시 회의를 일정에 넣었어요.\" "
     + "For a question (weather, what is on today) just answer in result without creating anything. "
     + "memo_polish: polish context.memoId with update_memo (keep facts). "
     + "route_check / merge_review / stay_place: read get_activity for date, then fix with update_activity, merge_records, update_record_time, "
@@ -164,7 +164,7 @@ const TOOLS = [
     (ctx, a) => claimTasks(ctx, a.limit, allows(ctx.auth.scope, "write")), { empty: "No AI tasks waiting.", changesWith: "write" }),
   // 끝내기는 쓰기 연결만 한다(AIP1114A05).
   writeRunTool("complete_ai_task", "Complete AI task", "Report one AI task as done (with a short result the user sees) or failed (with a reason). Needs a write connection.",
-    object({ id: str("Task id from get_ai_tasks"), status: enumOf("done or failed", ["done", "failed"]), result: str("Up to 300 characters, what you did"),
+    object({ id: str("Task id from get_ai_tasks"), status: enumOf("done or failed", ["done", "failed"]), result: str("Up to 2000 characters, what you did"),
       reason: str("Up to 200 characters, why it failed"),
       outcome: { type: "object", additionalProperties: false, description: "Optional structured result the app uses: what this task changed.",
         properties: {

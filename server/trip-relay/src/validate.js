@@ -306,6 +306,8 @@ export const TOLL_VEHICLES = ["standard", "compact", "electric", "class2", "clas
 export const SALARY_MODES = ["salary", "hourly"];
 export const HOURLY_TAXES = ["threePointThree", "fourInsurance", "none"];
 export const CATS = ["white", "calico", "mackerel"];
+// MCH1123A04: 미니 채팅 답이 길어도 받는다(예전 300자).
+export const TASK_RESULT_LIMIT = 2000;
 export const TRANSIT_RIDERS = ["adult", "teen", "child", "senior"];
 export const WATCH_PROFILES = ["off", "batterySaver", "balanced", "accuracy"];
 export const SETTINGS = {
@@ -571,7 +573,7 @@ export function isTaskUpload(value) {
 }
 export function isTaskResult(value) {
   return targetID(value?.id) && ["done", "failed"].includes(value?.status)
-    && optional(value.result, (v) => typeof v === "string" && codePoints(v) <= 300)
+    && optional(value.result, (v) => typeof v === "string" && codePoints(v) <= TASK_RESULT_LIMIT)
     && optional(value.reason, (v) => typeof v === "string" && codePoints(v) <= 200)
     && optional(value.outcome, isTaskOutcome);
 }

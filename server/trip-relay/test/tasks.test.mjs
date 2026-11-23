@@ -336,3 +336,15 @@ test("tasks mini_chat: 고른 연결(target)만 가져가고, 미니 채팅 일�
   const done = listed.tasks.find((t) => t.id === B);
   assert.deepEqual([done.kind, done.status, done.result, done.target], ["mini_chat", "done", "11시 회의를 일정에 넣었어요.", aiId]);
 });
+
+test("tasks: 긴 결과(MCH1123A04)는 2000자까지 받아 그대로 돌려주고, 넘으면 422", async () => {
+  const { env, master, ai } = await setup();
+  await send(env, "/tasks", "POST", upload([{ id: A, kind: "payment_text", text: "12,000원" }, { id: B, kind: "payment_text", text: "3,000원" }]), master);
+  await send(env, "/tasks/claim", "POST", undefined, ai);
+  const long = "가".repeat(500) + "\n두 번째 줄\n세 번째 줄\n네 번째 줄\n다섯 번째 줄";
+  assert.equal((await send(env, "/tasks/result", "POST", { id: B, status: "done", result: "나".repeat(2001) }, ai)).status, 422, "2000자 넘음");
+  assert.equal((await send(env, "/tasks/result", "POST", { id: A, status: "done", result: long }, ai)).status, 200);
+  assert.equal((await send(env, "/tasks/result", "POST", { id: B, status: "done", result: "😀".repeat(2000) }, ai)).status, 200, "글자(코드 포인트)로 센다");
+  const listed = await (await send(env, "/tasks", "GET", undefined, master)).json();
+  assert.equal(listed.tasks.find((t) => t.id === A).result, long);
+});

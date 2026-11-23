@@ -248,7 +248,7 @@ export function openapi(origin) {
       "/tasks/result": {
         post: {
           operationId: "completeAiTask",
-          summary: "Report one AI task as done (result: up to 300 characters the user sees) or failed (reason up to 200 characters). Needs a write key.",
+          summary: "Report one AI task as done (result: up to 2000 characters the user sees) or failed (reason up to 200 characters). Needs a write key.",
           requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["id", "status"], properties: {
             id: { type: "string" }, status: { type: "string", enum: ["done", "failed"] }, result: { type: "string" }, reason: { type: "string" } } } } } },
           responses: { 200: ok("{ok:true,id,status}", { type: "object" }), 404: { description: "No such task" }, 422: { description: "Bad result" }, ...errors },
