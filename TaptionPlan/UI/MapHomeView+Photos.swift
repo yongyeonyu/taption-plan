@@ -126,13 +126,8 @@ extension MapHomeView {
 
     /// 메뉴·달력 같은 창이 떠 있으면 하단 링을 숨긴다(RNG1105A03).
     var isPhotoRingCovered: Bool {
-        let panels = isMenuOpen || isCalendarPresented || isDaySummaryPresented || isDailyCardPresented
-            || isSearchExpanded || todayCalendarExpanded
-        let sheets = isRecordingOptionsPresented || isPlaybackVideoPresented || isCarAudioSheetPresented
-            || isSalarySettingsPresented || isStrideCalibrationPresented || isTransitLocationsPresented
-            || isSearchPinMenuPresented || isAlarmSettingsPresented || isMapAttributionPresented || isPlaceBookPresented
-            || isCalendarConnectPresented || isDataProtectionPresented || isCategoryAddPresented
-            || isUnconfirmedReviewPresented || proAccess.isPurchaseSheetPresented
+        let panels = isMenuOpen || isSearchExpanded || todayCalendarExpanded
+        let sheets = isPhotoRingCoveredByPresentation || proAccess.isPurchaseSheetPresented
         let items = recordedVideoShare != nil || selectedMarkerInfo != nil || counterDetail != nil
             || selectedLocationDestination != nil || selectedUserLocation != nil || selectedMapStickerEditor != nil
             || selectedTransitBoardingCandidate != nil || selectedPredictedRoute != nil || pendingAlarm != nil

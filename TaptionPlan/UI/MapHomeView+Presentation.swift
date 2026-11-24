@@ -38,7 +38,7 @@ extension MapHomeView {
                 dateText: snapshot.dateText
             )
         }
-        .mapHomeWidePanel(isPresented: $isDaySummaryPresented, viewportWidth: mapViewportSize.width, language: language) {
+        .mapHomeWidePanel(isPresented: presentationBinding(.daySummary), viewportWidth: mapViewportSize.width, language: language) {
             MapHomeDaySummarySheet(
                 date: model.selectedDate,
                 categories: daySummaryCategories,
@@ -77,15 +77,15 @@ extension MapHomeView {
         .onChange(of: daySummaryDetent) { _, _ in
             applyDaySummaryCameraCoverage()
         }
-        .sheet(isPresented: $isCarAudioSheetPresented, onDismiss: {
+        .sheet(isPresented: presentationBinding(.carAudio), onDismiss: {
             // 등록을 바꾸면 오늘 이동을 다시 판정한다.
             Task { _ = await model.refreshSensorTimeline() }
         }) {
             MapHomeCarAudioSheet(model: model, language: language)
         }
-        .sheet(isPresented: $isShortcutsGuidePresented) { BokkiShortcutsGuide(language: language) }
+        .sheet(isPresented: presentationBinding(.shortcutsGuide)) { BokkiShortcutsGuide(language: language) }
         // 미니 채팅: 낮게 떠서 뒤 지도를 그대로 만질 수 있고, 위로 끌면 크게 펼친다.
-        .sheet(isPresented: $isAIChatPresented, onDismiss: { aiChatInitialText = nil }) {
+        .sheet(isPresented: presentationBinding(.aiChat), onDismiss: { aiChatInitialText = nil }) {
             MapHomeAIMiniChat(model: model, language: language, initialText: aiChatInitialText, onWriteMemo: {
                 // 시트가 닫히는 애니메이션과 겹치지 않게 한 박자 뒤에 편집기를 연다.
                 Task { @MainActor in
@@ -117,8 +117,8 @@ extension MapHomeView {
             .presentationBackgroundInteraction(.enabled(upThrough: .height(260)))
             .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $isPlanRealityPresented) { PlanRealityView(model: model, language: language) }
-        .sheet(isPresented: $isSalarySettingsPresented) {
+        .sheet(isPresented: presentationBinding(.planReality)) { PlanRealityView(model: model, language: language) }
+        .sheet(isPresented: presentationBinding(.salarySettings)) {
             MapHomeSalarySettingsSheet(
                 language: language,
                 monthWorkSeconds: salaryLive?.month?.workSeconds ?? 0,
@@ -142,7 +142,7 @@ extension MapHomeView {
         }
         .alert(
             language.text("집이 등록돼 있지 않아요", "No home place yet"),
-            isPresented: $isHomeMissingAlertPresented
+            isPresented: presentationBinding(.homeMissingAlert)
         ) {
             Button(language.text("나중에", "Not now"), role: .cancel) {}
             Button(language.text("위치 설정 열기", "Open location settings")) { openLocationSettings() }
@@ -158,12 +158,12 @@ extension MapHomeView {
 
     func presentationMapModifiers(_ content: some View) -> some View {
         content
-        .sheet(isPresented: $isStrideCalibrationPresented) {
+        .sheet(isPresented: presentationBinding(.strideCalibration)) {
             MapHomeStrideCalibrationSheet(language: language)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .mapHomeWidePanel(isPresented: $isCalendarPresented, kind: .calendar, title: language.text("달력", "Calendar"), viewportWidth: mapViewportSize.width, language: language) {
+        .mapHomeWidePanel(isPresented: presentationBinding(.calendar), kind: .calendar, title: language.text("달력", "Calendar"), viewportWidth: mapViewportSize.width, language: language) {
             MapHomeCalendarSheet(
                 selectedDate: calendarSelectedDateBinding,
                 starredDays: travelPlanDays,
@@ -217,7 +217,7 @@ extension MapHomeView {
         .sheet(item: $selectedLocationDestination) { destination in
             locationDestinationSheet(for: destination)
         }
-        .sheet(isPresented: $isTransitLocationsPresented) {
+        .sheet(isPresented: presentationBinding(.transitLocations)) {
             MapHomeTransitLocationsSheet(
                 model: model,
                 language: language,
@@ -238,7 +238,7 @@ extension MapHomeView {
                 onRequestLocation: { id in beginMemoLocationPick(id) }
             )
         }
-        .sheet(isPresented: $isLedgerReviewSheetPresented) { LedgerReviewSheet(language: language) }
+        .sheet(isPresented: presentationBinding(.ledgerReview)) { LedgerReviewSheet(language: language) }
         .sheet(item: $selectedTransitBoardingCandidate) { candidate in
             MapHomeTransitBoardingCandidateSheet(
                 model: model,
@@ -254,7 +254,7 @@ extension MapHomeView {
                 .presentationDragIndicator(.visible)
         }
         .sheet(
-            isPresented: $isSearchPinMenuPresented,
+            isPresented: presentationBinding(.searchPinMenu),
             onDismiss: {
                 if let selection = pendingUserLocationSelection {
                     pendingUserLocationSelection = nil
@@ -291,12 +291,12 @@ extension MapHomeView {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $isAlarmSettingsPresented) {
+        .sheet(isPresented: presentationBinding(.alarmSettings)) {
             MapHomeAlarmSettingsSheet(language: language) { model.scheduleNearbyMemoSync() }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .mapHomeWidePanel(isPresented: $isDailyCardPresented, title: language.text("하루 카드", "Day card"), viewportWidth: mapViewportSize.width, language: language) {
+        .mapHomeWidePanel(isPresented: presentationBinding(.dailyCard), title: language.text("하루 카드", "Day card"), viewportWidth: mapViewportSize.width, language: language) {
             MapHomeDailyCardSheet(
                 initialDay: model.selectedDate,
                 language: language,
@@ -337,12 +337,12 @@ extension MapHomeView {
             }
         }
         .onChange(of: TripShareInbox.shared.pending != nil, initial: true) { _, invited in if invited { isTravelHomePresented = true } }
-        .travelModeCover(isPresented: $isTravelHomePresented) {
+        .travelModeCover(isPresented: presentationBinding(.travelHome)) {
             // 받은 여행 계획(붙여넣기·중계)도 여기서 가져온다. 예전 지도 여행 모드로는 가지 않는다(TVX1116A01).
             TravelModeView(model: model, language: language, importText: pastedTripText)
                 .onDisappear { pastedTripText = nil }
         }
-        .fullScreenCover(isPresented: $isPlaceBookPresented) {
+        .fullScreenCover(isPresented: presentationBinding(.placeBook)) {
             MapHomePlaceBookSheet(
                 source: model.placeBookVisitSource,
                 language: language,
@@ -350,7 +350,7 @@ extension MapHomeView {
                 onSelect: showPlaceBookEntryOnMap
             )
         }
-        .fullScreenCover(isPresented: $isPassportPresented) {
+        .fullScreenCover(isPresented: presentationBinding(.passport)) {
             MapHomePassportSheet(
                 source: model.placeBookVisitSource,
                 language: language,
@@ -363,8 +363,8 @@ extension MapHomeView {
                 }
             )
         }
-        .mapHomeUsageGuide(isPresented: $isHomeGuidePresented, language: language)
-        .sheet(isPresented: $isMapAttributionPresented) {
+        .mapHomeUsageGuide(isPresented: presentationBinding(.homeGuide), language: language)
+        .sheet(isPresented: presentationBinding(.mapAttribution)) {
             MapHomeAttributionSheet(language: language)
                 .presentationDetents([.height(360), .large])
                 .presentationDragIndicator(.visible)
@@ -380,19 +380,19 @@ extension MapHomeView {
             }
         }
         .onChange(of: model.selectedDate) { _, _ in photoBrowserSelection = nil }
-        .alert(language.text("위치를 '항상 허용'으로 바꿔 주세요", "Set location to Always"), isPresented: $isLocationAlwaysPromptPresented) {
+        .alert(language.text("위치를 '항상 허용'으로 바꿔 주세요", "Set location to Always"), isPresented: presentationBinding(.locationAlwaysPrompt)) {
             Button(language.text("설정 열기", "Open Settings")) { LocationAlwaysPrompt.settingsURL.map { UIApplication.shared.open($0) } }
             Button(language.text("나중에", "Later"), role: .cancel) {}
         } message: {
             Text(LocationAlwaysPrompt.message(language))
         }
-        .sheet(isPresented: $isCalendarConnectPresented) { MapHomeCalendarConnectSheet(model: model, language: language) }
-        .sheet(isPresented: $isDataProtectionPresented) {
+        .sheet(isPresented: presentationBinding(.calendarConnect)) { MapHomeCalendarConnectSheet(model: model, language: language) }
+        .sheet(isPresented: presentationBinding(.dataProtection)) {
             MapHomeSecuritySheet(model: model, language: language)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $isCategoryAddPresented) {
+        .sheet(isPresented: presentationBinding(.categoryAdd)) {
             MapHomeCategoryAddSheet(model: model, language: language)
                 .presentationDetents([.height(320)])
                 .presentationDragIndicator(.visible)
@@ -411,7 +411,7 @@ extension MapHomeView {
             .presentationDragIndicator(.visible)
         }
         .sheet(
-            isPresented: $isUnconfirmedReviewPresented,
+            isPresented: presentationBinding(.unconfirmedReview),
             onDismiss: {
                 focusedUnconfirmedReviewSegment = nil
                 guard let minute = pendingUnconfirmedEditMinute else { return }
@@ -449,7 +449,7 @@ extension MapHomeView {
         }
         .confirmationDialog(
             language.text("설정을 기본값으로 초기화할까요?", "Reset settings to defaults?"),
-            isPresented: $isSettingsResetConfirmationPresented,
+            isPresented: presentationBinding(.settingsResetConfirmation),
             titleVisibility: .visible
         ) {
             Button(language.text("설정 초기화", "Reset settings"), role: .destructive) {
@@ -473,7 +473,7 @@ extension MapHomeView {
             clipEditorSheet(for: selection)
         }
         .animation(.easeInOut(duration: 0.22), value: isMenuOpen)
-        .mapHomeWidePanelsExclusive(viewportWidth: mapViewportSize.width, [$isMenuOpen, $isCalendarPresented, $isDaySummaryPresented, $isDailyCardPresented, $isSearchExpanded, $todayCalendarExpanded])
+        .mapHomeWidePanelsExclusive(viewportWidth: mapViewportSize.width, [$isMenuOpen, presentationBinding(.calendar), presentationBinding(.daySummary), presentationBinding(.dailyCard), $isSearchExpanded, $todayCalendarExpanded])
         .onChange(of: isMenuOpen) { _, isOpen in
             guard isOpen else { return TaptionFont.applyPending() }
             Task { @MainActor in await model.refreshPermissions() }
