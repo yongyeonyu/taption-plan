@@ -344,6 +344,21 @@ POI 팩·모델도 같은 방식(`packs/…`, `models/…`). 배포 뒤 확인: 
 
 무료 한도(2026-11-19 Cloudflare 문서 기준): R2 저장 10GB·월, Class A(쓰기·목록) 월 100만, Class B(읽기) 월 1,000만, 나가기 전송료 무료. Worker 요청은 무료 계정 하루 10만 건에 함께 세어지므로 공지는 엣지 캐시로 R2 읽기를 줄입니다. 유료 전환은 대표 결정 없이 하지 않습니다. iOS 연동(언제·얼마나 자주 부르는지, `kind`별 표시, 읽음 표시)은 이번 범위가 아니며 별도 후속 요청입니다.
 
+## D1 정리 cron (CLN1124A01, 리뷰 S7)
+
+`wrangler.toml` `[triggers] crons = ["17 18 * * *"]`(UTC 18:17 = 한국 03:17)에 `scheduled` → `src/cleanup.js`가 돕니다. 이미 약속·코드에 있는 보관 기간만 쓰고, 만료 전 행은 지우지 않습니다.
+
+| 표 | 지우는 것 |
+| --- | --- |
+| `kv_entries` | `expires_at`이 지난 행(읽기에서 이미 「없음」). 옛 KV(`PLANS`)가 묶여 있으면 만료된 삭제 표식만 |
+| `misclass_samples` · `unknown_merchants` | 1년 지난 행(각 모듈 `retentionMs`) |
+| `device_usage_daily` · `device_ai_route_daily` | 35일 지난 날(`REPORT_LIMITS.keepDays`) |
+| `ai_tasks` | 마지막으로 바뀐 지 30일 지난 줄(`AI_TASK_KEEP_DAYS`). 선점이 살아 있는 줄은 남김 |
+
+- 지우지 않는 표: `voyage_usage`(누적 토큰 상한의 근거), `user_ai_quotas`·`merchant_rules`·`agent_tokens`·`system_ai_config`, `ai_learning_events`·`ai_feedback_logs`(보관 기간 미정 — 대표 결정 전).
+- 한 번에 묶어서: `DELETE … WHERE rowid IN (SELECT rowid … LIMIT 500)`, 표당 2,000행·전체 6,000행까지. 남은 것은 다음 날 이어서. 이 삭제는 `KV_DAILY_WRITE_BUDGET`에 세지 않습니다(무료 하루 10만 행 쓰기 가운데 예산 8만 밖의 여유 안).
+- 배포는 `--config wrangler.local.toml`이라 **그 파일에도 같은 `[triggers]` 블록**을 넣어야 cron이 걸립니다.
+
 ## 오분류 교정 표본 모으기 (CLS1119A01)
 
 앱의 「분류 개선 데이터 수집」(MSC1119A01)을 켠 사용자가 **「보내기」를 눌렀을 때만** 올리는 비식별 표본을 D1 표 `misclass_samples`에 쌓습니다(마이그레이션 `migrations/0002_misclass_samples.sql`). 앱의 「서버로 보내기」(MSC1119B01)가 이 경로를 부르고, 모인 표본은 `scripts/classifier-report.mjs`로 맥에서 집계합니다(아래). 코드는 `src/classifier.js`.
@@ -356,7 +371,7 @@ POI 팩·모델도 같은 방식(`packs/…`, `models/…`). 배포 뒤 확인: 
 
 - **허용 목록 검사**: 표본은 앱 형식의 열쇠(15개, 특징 9개)와 일치해야 하고, 문자열은 짧은 영문 코드 모양(`^[a-z][A-Za-z0-9_-]{0,31}$` 등)만 받습니다. 한글·공백·긴 글·모르는 열쇠·범위 밖 숫자는 거부합니다. 그래서 좌표·이름·제목이 실수로 들어와도 저장되지 않습니다.
 - **저장**: `owner`는 주인 키 유래 해시(하루 한도·「내 표본 지우기」용)로 표본 안에 없고, 받은 시각(`received_at`)은 보관 기간과 하루 한도에만 씁니다.
-- **보관 1년**(대표 결정 2026-11-19): 올릴 때마다 1년이 지난 표본을 지웁니다(예약 작업 없음).
+- **보관 1년**(대표 결정 2026-11-19): 올릴 때마다 1년이 지난 표본을 지우고, 하루 한 번 cron(위 「D1 정리 cron」)도 같은 기준으로 지웁니다.
 - **한도**(대표 결정 2026-11-19): 한 번 200건·1MB, 하루 2,000건(주인별).
 
 ### 맥에서 표본 집계 (MSC1119B02)
@@ -432,6 +447,8 @@ npx wrangler deploy --config wrangler.local.toml
 - 한도 표는 `src/api-limits.js` 하나입니다(운영 콘솔도 이 파일을 읽습니다). 모르는 한도는 `null`입니다.
 - 새 서버 전체 카운터(상류를 실제로 부를 때 1씩, 캐시 적중·검증 실패·키 없음은 세지 않음): `global:kakao`(`KAKAO_DAILY`, 기본 10,000)·`global:google-places`(`GOOGLE_PLACES_DAILY`, 기본 30 — 장소 하나에 2)·`global:tour`(`TOUR_DAILY`, 기본 1,000)·`global:ex`(`EX_DAILY`, 기본 없음 = 세기만)·`global:tago`(`TAGO_DAILY`, 기본 없음). 한도를 넘어 상류를 못 불렀으면 `429 <이름>_daily_limit`.
 - `percent`는 0~1 비율입니다(`>= 0.8` warn, `>= 1` full). `status`: `ok`·`warn`·`full`·`unknown`·`unconnected`·`absent`.
+- **MongoDB Atlas 줄(API1124B01)**: `voyage` 바로 뒤. M0는 요청/일 쿼터가 없어 한도는 모두 `null`이고, `global:atlas-index`(색인 문서 1건당 1)·`global:atlas-query`·`global:atlas-delete`(요청 1회당 1)를 막지 않고 셉니다. 저장소를 실제로 부르기 직전에 세는 **시도 수**라 Atlas 호출이 실패해도 이미 올라가 있습니다. `parts`의 「색인된 벡터 문서 수」는 이 운영자 길에서만 어댑터 `count()`(`estimatedDocumentCount`)로 읽고, 저장소가 없거나 실패하면 `null`입니다. 저장 용량(Logical Size)·연결·Opscounter는 Atlas 화면 값만 봅니다.
+- **Voyage 조직 상한**: `VOYAGE_TIER1`(2026-11-24 Usage Tier 1, 2,000 RPM · voyage-4-lite 16,000,000 TPM)은 화면 문구용입니다. 서버가 실제로 지키는 속도는 `VOYAGE_RPM`·`VOYAGE_TPM` env(기본 3 / 10,000)입니다.
 
 ### 배포 (대표님이 하는 일 — 아직 안 했습니다)
 

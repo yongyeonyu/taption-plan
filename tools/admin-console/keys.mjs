@@ -9,7 +9,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 // API1124A01: 한도 숫자는 서버의 한도 표 하나에서 읽는다(같은 저장소, 의존 패키지 없음). 여기에 숫자를 다시 적지 않는다.
-import { VOYAGE_CAPS, counterDefault } from "../../server/trip-relay/src/api-limits.js";
+import { VOYAGE_CAPS, counterDefault, voyageTier1Text } from "../../server/trip-relay/src/api-limits.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -115,7 +115,7 @@ export const KEY_CATALOG = [
     usage: { kind: "limit", limit: `검색 프록시 하루 ${perDay("algolia-search")}회(ALGOLIA_SEARCH_DAILY 기본값) · Secured Key 발급 하루 ${perDay("algolia-key")}회(ALGOLIA_KEY_DAILY 기본값)`, reason: TODAY_FROM_SERVER, where: "Algolia 대시보드 › Usage" }, usageRef: { counter: "algolia-search" }, expiryHint: "Algolia 키는 만료를 걸지 않았다면 없음 — 대시보드 API Keys에서 확인" },
   { name: "VOYAGE_API_KEY", kind: "ai", where: "server", provider: "Voyage AI(MongoDB Atlas)", group: "의미 검색(Voyage AI)",
     feature: "의미 검색(VYG1124A01) — 기록·장소·여행의 임베딩·리랭크. 서버(/search/embed·/search/rerank)에서만 씁니다", missing: "의미 검색 길이 503(unavailable)이 되고 앱은 기기 안 검색만 씁니다",
-    usage: { kind: "limit", limit: `하루 ${VOYAGE_CAPS.dailyTokens.toLocaleString("en-US")} 토큰 · 누적 ${VOYAGE_CAPS.totalTokens.toLocaleString("en-US")} 토큰(VOYAGE_DAILY_TOKEN_CAP·VOYAGE_TOTAL_TOKEN_CAP 기본값) · 현재 ${VOYAGE_CAPS.rpm} RPM / ${VOYAGE_CAPS.tpm.toLocaleString("en-US")} TPM`, reason: TODAY_FROM_SERVER, where: "MongoDB Atlas › AI Model APIs › 사용량" },
+    usage: { kind: "limit", limit: `하루 ${VOYAGE_CAPS.dailyTokens.toLocaleString("en-US")} 토큰 · 누적 ${VOYAGE_CAPS.totalTokens.toLocaleString("en-US")} 토큰(VOYAGE_DAILY_TOKEN_CAP·VOYAGE_TOTAL_TOKEN_CAP 기본값) · ${voyageTier1Text()} · 서버 기본 ${VOYAGE_CAPS.rpm} RPM / ${VOYAGE_CAPS.tpm.toLocaleString("en-US")} TPM(VOYAGE_RPM·VOYAGE_TPM)`, reason: TODAY_FROM_SERVER, where: "MongoDB Atlas › AI Model APIs › 사용량" },
     usageRef: { api: "voyage" }, expiryHint: "Atlas 콘솔의 API 키 화면에서 확인 — 무료 토큰은 다시 차지 않음" },
   { name: "AWS_ACCESS_KEY_ID", kind: "ai", where: "server", provider: "AWS(IAM)", group: "AI 도우미(AWS Bedrock)",
     feature: "AI 도우미 — Bedrock Converse 호출용 IAM 액세스 키 ID(AI1121A01)", missing: "AWS_SECRET_ACCESS_KEY와 둘 중 하나라도 없으면 Bedrock 호출이 꺼집니다",

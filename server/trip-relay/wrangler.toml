@@ -11,6 +11,11 @@ preview_urls = false
 [observability]
 enabled = false
 
+# CLN1124A01(리뷰 S7, 대표 결정 2026-11-24): 하루 한 번 D1 정리(`src/cleanup.js`). UTC 18:17 = 한국 03:17.
+# 지우는 것은 만료 행과 약속한 보관 기간이 지난 행뿐이다. 배포는 `--config wrangler.local.toml`이라 그 파일에도 같은 블록을 넣는다.
+[triggers]
+crons = ["17 18 * * *"]
+
 # D1R1119A01: 저장소는 D1이다. 만든 뒤 실제 database_id는 git에 없는 `wrangler.local.toml`에만 넣는다
 # (`npx wrangler d1 create taption-trip-relay`). 이 파일에는 자리표시자만 둔다.
 [[d1_databases]]

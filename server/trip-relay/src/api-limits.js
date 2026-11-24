@@ -14,6 +14,10 @@ export const COUNTERS = Object.freeze([
   { name: "ai-places-kakao", env: null, limit: 30 },
   { name: "ex", env: "EX_DAILY", limit: null },
   { name: "tago", env: "TAGO_DAILY", limit: null },
+  // API1124B01: MongoDB Atlas(M0) 호출 시도 수. 요청/일 쿼터가 없어 막지 않고 세기만 한다(대표가 조절할 한도가 없어 env도 없다).
+  { name: "atlas-index", env: null, limit: null },
+  { name: "atlas-query", env: null, limit: null },
+  { name: "atlas-delete", env: null, limit: null },
   { name: "writes", env: "KV_DAILY_WRITE_BUDGET", limit: 80_000 },
 ]);
 
@@ -49,6 +53,20 @@ export function counterFor(target) {
 /** Voyage AI 상한 기본값(VYG1124A01). env `VOYAGE_DAILY_TOKEN_CAP`·`VOYAGE_TOTAL_TOKEN_CAP`·`VOYAGE_RPM`·`VOYAGE_TPM`으로만 바꾼다. */
 export const VOYAGE_CAPS = Object.freeze({ dailyTokens: 1_000_000, totalTokens: 150_000_000, rpm: 3, tpm: 10_000 });
 
+/** 카드 등록(2026-11-24) 뒤 조직 상한 — Usage Tier 1(API1124B01). 화면 문구용. 서버가 스스로 조절하는 값은 VOYAGE_CAPS·env 쪽이다. */
+export const VOYAGE_TIER1 = Object.freeze({
+  tier: 1, at: "2026-11-24", rpm: 2_000,
+  tpm: Object.freeze({ "voyage-4-lite": 16_000_000, "voyage-3.5-lite": 16_000_000, "voyage-4": 8_000_000,
+    "voyage-3.5": 8_000_000, "voyage-code-4": 8_000_000, "voyage-4-large": 3_000_000, rerank: 4_000_000 }),
+});
+
+const en = (n) => n.toLocaleString("en-US");
+/** Voyage 조직 상한 한 줄(서버 note·콘솔 키 문구가 함께 쓴다). */
+export const voyageTier1Text = () => `조직 상한(${VOYAGE_TIER1.at} 결제수단 등록 → Usage Tier ${VOYAGE_TIER1.tier}): ${en(VOYAGE_TIER1.rpm)} RPM / voyage-4-lite ${en(VOYAGE_TIER1.tpm["voyage-4-lite"])} TPM`
+  + `(voyage-4 ${en(VOYAGE_TIER1.tpm["voyage-4"])} · rerank ${en(VOYAGE_TIER1.tpm.rerank)})`;
+/** 서버가 스스로 조절하는 Voyage 속도(env가 없을 때의 기본값). */
+export const voyageSelfCapText = () => `서버가 스스로 조절하는 값은 VOYAGE_RPM·VOYAGE_TPM env입니다(기본 ${VOYAGE_CAPS.rpm} / ${en(VOYAGE_CAPS.tpm)} — 대표가 올리면 그 값으로 동작)`;
+
 /** 기기가 숫자만 보고하는 API 이름(`POST /usage/report`). */
 export const DEVICE_APIS = Object.freeze(["algolia_search", "google_map_load"]);
 
@@ -64,7 +82,14 @@ export const API_LIMITS = Object.freeze([
   { id: "voyage", label: "Voyage AI", provider: "Voyage AI(MongoDB Atlas)", unit: "tokens",
     today: VOYAGE_CAPS.dailyTokens, month: null, total: VOYAGE_CAPS.totalTokens, source: "server", configured: [["VOYAGE_API_KEY"]],
     where: "MongoDB Atlas › AI Model APIs › 사용량",
-    note: `의미 검색(임베딩·리랭크). 우리가 건 상한이고 무료 토큰은 다시 차지 않습니다. 현재 ${VOYAGE_CAPS.rpm} RPM / ${VOYAGE_CAPS.tpm.toLocaleString("en-US")} TPM(카드 등록 전)` },
+    note: `의미 검색(임베딩·리랭크). 우리가 건 상한이고 무료 토큰은 다시 차지 않습니다. ${voyageTier1Text()}. ${voyageSelfCapText()}` },
+  // API1124B01: Voyage와 같은 회사(MongoDB)라 바로 뒤에 둔다. M0에는 요청/일 쿼터가 없어 한도는 모두 null이다(추측하지 않는다).
+  { id: "mongodb_atlas", label: "MongoDB Atlas (벡터 색인)", provider: "MongoDB Atlas", unit: "requests",
+    today: null, month: null, total: null, source: "server",
+    counter: "atlas-query", also: ["atlas-index", "atlas-delete"],
+    configured: [["ATLAS_URI"]],
+    where: "MongoDB Atlas 대시보드 › Metrics(Logical Size=저장 용량·Connections·Opscounter) · Database › Collections(문서 수)",
+    note: "무료 M0: 저장 0.5GB(문서+인덱스) · Search·Vector 인덱스 합계 3개(우리는 1,024차원 1개) · 100 ops/sec · 연결 500 · 7일간 10GB in/out. 요청/일 쿼터는 없습니다. 1건 약 4KB 계산으로 약 10만 건대 — 계산값이고 실제 Logical Size·문서 수는 Atlas 화면 값만 적습니다. 보유 크레딧 $500은 유료 클러스터 전환 때만 씁니다(만료 2027-11-20)" },
   { id: "algolia", label: "Algolia", provider: "Algolia", unit: "requests",
     today: counterDefault("algolia-search"), month: null, total: null, source: "server", counter: "algolia-search", deviceApi: "algolia_search",
     configured: [["ALGOLIA_APP_ID"], ["ALGOLIA_SEARCH_KEY"]],

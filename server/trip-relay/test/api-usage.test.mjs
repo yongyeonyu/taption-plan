@@ -311,5 +311,5 @@ test("한도 표는 한 곳: 코드의 기본값과 같은 숫자이고, env로�
     assert.ok(entry.where && entry.note && entry.label && entry.provider && entry.unit, entry.id);
     for (const field of ["today", "month", "total"]) assert.ok(entry[field] === null || (Number.isInteger(entry[field]) && entry[field] > 0), `${entry.id}.${field}`);
   }
-  assert.deepEqual(API_LIMITS.filter((entry) => entry.today === null).map((entry) => entry.id), ["google_maps_ios", "ex", "tago", "posthog"]);
+  assert.deepEqual(API_LIMITS.filter((entry) => entry.today === null).map((entry) => entry.id), ["mongodb_atlas", "google_maps_ios", "ex", "tago", "posthog"], "Atlas M0는 요청/일 쿼터가 없다(API1124B01)");
 });

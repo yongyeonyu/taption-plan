@@ -15,6 +15,7 @@
 //   Atlas 벡터 인덱스: path "vector", numDimensions 1024, similarity "cosine", filter 필드 "owner_hash"
 import { sha256Hex } from "./crypto.js";
 import { json } from "./http.js";
+import { userState } from "./state.js";
 
 export const SEARCH_DIM = 1024;           // voyage-4-lite 기본 차원(VYG1124A01). 인덱스 차원은 나중에 바꿀 수 없다
 export const SEARCH_KINDS = ["activity", "ledger", "memos", "schedule", "trips"];
@@ -51,6 +52,10 @@ export function atlasStore(collection, { index = "bokki_search_vector" } = {}) {
         { $project: { _id: 0, doc_id: 1, kind: 1, day: 1, score: { $meta: "vectorSearchScore" } } },
       ]).toArray();
       return { ok: true, hits: rows.map((row) => ({ docId: row.doc_id, kind: row.kind, day: row.day, score: row.score })) };
+    },
+    // API1124B01: 색인된 문서 수(컬렉션 메타데이터의 추정값, 싸고 빠르다). 운영자 길 `GET /admin/api-usage`에서만 부른다.
+    async count() {
+      return Number(await collection.estimatedDocumentCount());
     },
   };
 }
@@ -89,24 +94,33 @@ export function readQuery(body) {
 
 const closed = () => json({ error: "search_unavailable", fallback: "on_device" }, 503);
 
+/**
+ * API1124B01: Atlas 호출 시도 수(서버 전체 하루 카운터 `global:atlas-*`). 한도가 없어 막지 않고 세기만 하며, 세기 실패는 요청을 막지 않는다.
+ * 저장소를 실제로 부르기 직전에 센다(저장소가 없어 503이면 세지 않는다). 시도 수라 Atlas 호출이 실패해도 이미 올라가 있다.
+ */
+async function countAtlas(ctx, name, amount = 1) {
+  try { await userState(ctx.env, "global:" + name).call("countDaily", { name, limit: Number.MAX_SAFE_INTEGER, amount, now: ctx.now }); } catch { /* 세지 못해도 요청은 한다 */ }
+}
+
 /** 저장소를 부르는 일을 감싼다: 저장소가 없거나 실패하면 503 search_unavailable(상류 오류 내용은 돌려주지 않는다). */
-async function withStore(ctx, open, run) {
+async function withStore(ctx, open, counter, run) {
   const store = open(ctx.env);
   if (!store) return closed();
+  await countAtlas(ctx, counter.name, counter.amount);
   try { return await run(store); } catch { return closed(); }
 }
 
 export async function indexRoute(ctx, body, open = openSearchStore) {
   const doc = readIndexDoc(body);
   if (doc.error) return json({ error: doc.error, ...(doc.dim ? { dim: doc.dim } : {}) }, 422);
-  return withStore(ctx, open, async (store) => {
+  return withStore(ctx, open, { name: "atlas-index", amount: 1 }, async (store) => { // 요청 하나가 문서 1건이다
     await store.index({ ...doc.value, ownerHash: await searchOwner(ctx.master), updatedAt: ctx.now });
     return json({ ok: true, docId: doc.value.docId }, 200);
   });
 }
 
 export async function deleteIndexRoute(ctx, open = openSearchStore) {
-  return withStore(ctx, open, async (store) => {
+  return withStore(ctx, open, { name: "atlas-delete" }, async (store) => {
     const result = await store.delete(await searchOwner(ctx.master));
     return json({ ok: true, deleted: result.deleted }, 200);
   });
@@ -115,7 +129,7 @@ export async function deleteIndexRoute(ctx, open = openSearchStore) {
 export async function queryRoute(ctx, body, open = openSearchStore) {
   const query = readQuery(body);
   if (query.error) return json({ error: query.error, ...(query.dim ? { dim: query.dim } : {}) }, 422);
-  return withStore(ctx, open, async (store) => {
+  return withStore(ctx, open, { name: "atlas-query" }, async (store) => {
     const result = await store.query(await searchOwner(ctx.master), query.value.vector, query.value.topK);
     return json({ format: "bokki-search-hits", version: 1, hits: result.hits }, 200);
   });

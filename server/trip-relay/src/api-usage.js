@@ -9,6 +9,7 @@ import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFor, counterLimit } from "./a
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, tooMany } from "./http.js";
 import { chargeWrites, userState } from "./state.js";
+import { openSearchStore } from "./search-store.js";
 import { readUsage, usageDay, voyageConfig } from "./voyage.js";
 
 const DAY_MS = 86_400_000;
@@ -72,7 +73,7 @@ const statusOf = (percent) => (percent === null ? "unknown" : percent >= 1 ? "fu
 const remainingOf = (used, limit) => (Number.isFinite(used) && Number.isFinite(limit) ? Math.max(0, limit - used) : null);
 
 /** 한 줄: 한도 표의 항목 + 읽은 수. */
-function row(entry, { env, counts, voyage, device }) {
+function row(entry, { env, counts, voyage, device, atlasDocs }) {
   const configured = isConfigured(env, entry.configured);
   const limit = { today: entry.counter ? counterLimit(env, entry.counter) : entry.today, month: entry.month, total: entry.total };
   const used = { today: null, month: null, total: null };
@@ -101,6 +102,12 @@ function row(entry, { env, counts, voyage, device }) {
     );
     parts.push({ label: "월 검색·레코드·크레딧", source: "provider", used: null, limit: null });
   }
+  if (entry.id === "mongodb_atlas") {
+    parts.push(
+      { label: "색인된 벡터 문서 수", source: "server", used: atlasDocs, limit: null },
+      { label: "저장 용량·연결", source: "provider", used: null, limit: null },
+    );
+  }
   if (entry.id === "cloudflare") {
     parts.push(
       { label: "D1 행 쓰기", source: "server", used: counts.writes ?? null, limit: counterLimit(env, "writes") },
@@ -124,8 +131,18 @@ function row(entry, { env, counts, voyage, device }) {
   };
 }
 
-/** GET /admin/api-usage — `ai-core.adminRoute`와 같은 운영자 토큰 검사(32자 이상, sameText). D1은 없어도 된다. */
-export async function adminUsageRoute(request, env, now) {
+/** API1124B01: 색인된 벡터 문서 수. 저장소가 없거나 count가 없거나 실패하면 null(오류로 만들지 않는다). 이 운영자 길에서만 부른다. */
+async function atlasDocCount(env, open) {
+  try {
+    const store = open(env);
+    if (!store || typeof store.count !== "function") return null;
+    const n = await store.count();
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  } catch { return null; }
+}
+
+/** GET /admin/api-usage — `ai-core.adminRoute`와 같은 운영자 토큰 검사(32자 이상, sameText). D1은 없어도 된다. open은 시험에서만 바꾼다. */
+export async function adminUsageRoute(request, env, now, open = openSearchStore) {
   const token = env.CLASSIFIER_ADMIN_TOKEN;
   if (typeof token !== "string" || token.length < 32) return json({ error: "unavailable" }, 503);
   const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
@@ -134,12 +151,12 @@ export async function adminUsageRoute(request, env, now) {
   const db = env.RELAY_DB ?? null;
   const read = await Promise.all(COUNTERS.map((counter) => readCounter(env, counter.name, now)));
   const counts = Object.fromEntries(COUNTERS.map((counter, i) => [counter.name, read[i]]));
-  const [voyage, device] = await Promise.all([db ? readUsage(db, now) : null, deviceUsage(db, now)]);
+  const [voyage, device, atlasDocs] = await Promise.all([db ? readUsage(db, now) : null, deviceUsage(db, now), atlasDocCount(env, open)]);
   const day = Math.floor(now / DAY_MS);
   return json({
     format: "bokki-api-usage", version: 1,
     day: usageDay(now), fetchedAt: new Date(now).toISOString(),
-    rows: API_LIMITS.map((entry) => row(entry, { env, counts, voyage, device })),
+    rows: API_LIMITS.map((entry) => row(entry, { env, counts, voyage, device, atlasDocs })),
     counters: COUNTERS.map((counter) => ({ name: counter.name, day, count: counts[counter.name], limit: counterLimit(env, counter.name) })),
     device: { day: device?.day ?? null, reportedAt: device?.reportedAt ?? null, devices: device?.devices ?? 0 },
   }, 200);

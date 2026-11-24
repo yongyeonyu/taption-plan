@@ -563,7 +563,7 @@ test("AI 현황·학습: 운영자 토큰·학습 키가 없으면 서버를 부
 // ---- API 사용량(API1124A01) ----
 const { createRequire } = await import("node:module");
 const UsageView = createRequire(import.meta.url)("./usage-view.js");
-const { API_LIMITS } = await import("../../server/trip-relay/src/api-limits.js");
+const { API_LIMITS, VOYAGE_TIER1, voyageTier1Text } = await import("../../server/trip-relay/src/api-limits.js");
 const USAGE_ADMIN = "u".repeat(40);
 
 /** 서버 `/admin/api-usage`가 주는 모양의 가짜 응답: 한도 표의 모든 줄 + 경계값(79%·80%·100%)과 값 없는 줄. */
@@ -574,9 +574,10 @@ function fakeUsage() {
   };
   const rows = API_LIMITS.map((entry) => {
     const hit = filled[entry.id];
-    const status = hit?.status ?? (entry.source === "unconnected" ? "unconnected" : entry.id === "voyage" ? "absent" : "unknown");
+    const absent = entry.id === "voyage" || entry.id === "mongodb_atlas"; // 저장소가 아직 없는 줄(API1124B01 1-4 모양)
+    const status = hit?.status ?? (entry.source === "unconnected" ? "unconnected" : absent ? "absent" : "unknown");
     return {
-      id: entry.id, label: entry.label, provider: entry.provider, unit: entry.unit, source: entry.id === "voyage" ? "absent" : entry.source,
+      id: entry.id, label: entry.label, provider: entry.provider, unit: entry.unit, source: absent ? "absent" : entry.source,
       used: { today: hit?.used ?? null, month: null, total: null }, limit: { today: hit ? hit.limit : entry.today, month: null, total: entry.total },
       remaining: { today: hit && hit.limit !== null ? Math.max(0, hit.limit - hit.used) : null }, percent: hit && hit.limit ? hit.used / hit.limit : null,
       status, configured: entry.configured ? Boolean(hit) : null, ...(entry.badge ? { badge: entry.badge } : {}),
@@ -617,7 +618,8 @@ test("API 사용량: 가짜 응답으로 모든 카드가 그려지고, 80%는 �
     assert.deepEqual(calls, [{ url: "https://relay.test/admin/api-usage", auth: `Bearer ${USAGE_ADMIN}`, method: "GET" }], "읽기만 한다");
     const cards = response.json.rows.map(UsageView.cardModel);
     assert.equal(cards.length, API_LIMITS.length);
-    for (const id of ["voyage", "algolia", "google_places", "google_maps_ios", "tour", "kakao", "ex", "tago", "cloudflare", "posthog"]) assert.ok(cards.some((card) => card.id === id), id);
+    assert.equal(cards.length, 12, "API1124B01: MongoDB Atlas 줄이 더해져 12장");
+    for (const id of ["voyage", "mongodb_atlas", "algolia", "google_places", "google_maps_ios", "tour", "kakao", "ex", "tago", "cloudflare", "posthog"]) assert.ok(cards.some((card) => card.id === id), id);
     const by = Object.fromEntries(cards.map((card) => [card.id, card]));
     assert.deepEqual([by.algolia.usageText, by.algolia.remainingText, by.algolia.badge.text, by.algolia.bar.level], ["오늘 3 / 5,000 requests", "남은 4,997", "정상", "ok"]);
     assert.deepEqual(by.algolia.bar, { label: "Algolia 오늘 사용량", now: 3, min: 0, max: 5000, percent: 0.1, level: "ok" });
@@ -633,7 +635,10 @@ test("API 사용량: 가짜 응답으로 모든 카드가 그려지고, 80%는 �
       if (card.bar) assert.ok(card.bar.label && card.bar.min === 0 && card.bar.max > 0 && card.bar.now >= 0, `${card.id} 막대의 aria 값`);
     }
     assert.deepEqual(by.algolia.parts.map((part) => part.text), ["2 / 3,000", "25(한도 미확인) · 기기 2대 보고 · 마지막 2026-11-24T00:00:00.000Z"]);
-    assert.equal(UsageView.summary(response.json.rows).text, "실측 6종 · 확인 불가 3종 · 미연결 2종");
+    assert.equal(by.mongodb_atlas.badge.text, "아직 없음");
+    const sum = UsageView.summary(response.json.rows);
+    assert.equal(sum.text, "실측 6종 · 확인 불가 3종 · 미연결 3종");
+    assert.equal(sum.measured + sum.unknown + sum.unconnected, 12, "요약 숫자가 12줄과 맞는다");
     // 「API 키」 탭의 「오늘 쓴 수」도 같은 응답에서 온다. 값이 없는 키는 null(지금 문구 유지).
     assert.equal(UsageView.keyUsageText({ counter: "flights" }, response.json), "12 / 400");
     assert.equal(UsageView.keyUsageText({ counter: "ex" }, response.json), "41(한도 미확인)");
@@ -652,6 +657,11 @@ test("API 사용량: 가짜 응답으로 모든 카드가 그려지고, 80%는 �
   const ref = Object.fromEntries(keys.map((key) => [key.name, key.usageRef]));
   assert.deepEqual([ref.ICN_API_KEY, ref.KAC_API_KEY, ref.GOOGLE_PLACES_KEY, ref.VOYAGE_API_KEY, ref.PIN_PEPPER], [{ counter: "flights" }, { counter: "flights" }, { counter: "google-places" }, { api: "voyage" }, null]);
   assert.match(keys.find((key) => key.name === "ICN_API_KEY").usage.limit, /하루 400회/);
+  // API1124B01 11: Voyage 키 문구의 조직 상한은 서버 한도 표의 VOYAGE_TIER1 한 곳에서 온다.
+  const voyageLimit = keys.find((key) => key.name === "VOYAGE_API_KEY").usage.limit;
+  assert.ok(voyageLimit.includes(voyageTier1Text()), voyageLimit);
+  assert.ok(voyageLimit.includes(VOYAGE_TIER1.rpm.toLocaleString("en-US")) && voyageLimit.includes(VOYAGE_TIER1.tpm["voyage-4-lite"].toLocaleString("en-US")));
+  assert.equal(/현재 3 RPM/.test(voyageLimit), false, "카드 등록 전 문구는 없다");
   assert.match(keys.find((key) => key.name === "ALGOLIA_SEARCH_KEY").usage.limit, /5,000회.*3,000회/);
 });
 
@@ -745,4 +755,20 @@ test("API 사용량 탭: 「API 키」 바로 뒤에 있고, 읽기 전용이다
   for (const name of ["aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-label"]) assert.ok(app.includes(name), name);
   const server = readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
   assert.equal(server.includes('"POST /api/api-usage'), false);
+});
+
+// API1124B01 10: Atlas 줄에 값이 있으면 숫자로, 문서 수를 못 읽으면 「확인 불가」로 그린다. Voyage 카드와 숫자가 섞이지 않는다.
+test("API 사용량: MongoDB Atlas 카드는 호출 수·색인 문서 수를 그대로 쓰고, 값이 없으면 확인 불가다", () => {
+  const atlas = (docs) => ({ id: "mongodb_atlas", label: "MongoDB Atlas (벡터 색인)", provider: "MongoDB Atlas", unit: "requests", source: "server",
+    used: { today: 8, month: null, total: null }, limit: { today: null, month: null, total: null }, remaining: { today: null }, percent: null, status: "unknown", configured: true,
+    parts: [{ label: "색인된 벡터 문서 수", source: "server", used: docs, limit: null }, { label: "저장 용량·연결", source: "provider", used: null, limit: null }], note: "n", where: "w" });
+  const voyage = { id: "voyage", label: "Voyage AI", provider: "Voyage AI(MongoDB Atlas)", unit: "tokens", source: "server",
+    used: { today: 500, month: null, total: 900 }, limit: { today: 1_000_000, month: null, total: 150_000_000 }, remaining: { today: 999_500 }, percent: 0.0005, status: "ok", configured: true, note: "n", where: "w" };
+  const shown = UsageView.cardModel(atlas(12_345));
+  assert.deepEqual([shown.usageText, shown.bar, shown.badge.text], ["오늘 8(한도 미확인) requests", null, "확인 불가"], "한도가 없어 막대가 없다");
+  assert.deepEqual(shown.parts.map((part) => part.text), ["12,345(한도 미확인)", "확인 불가"]);
+  assert.deepEqual(UsageView.cardModel(atlas(null)).parts.map((part) => part.text), ["확인 불가", "확인 불가"]);
+  const v = UsageView.cardModel(voyage);
+  assert.equal(v.usageText, "오늘 500 / 1,000,000 tokens");
+  assert.equal(v.usageText.includes("8"), false, "Voyage 카드는 Atlas 호출 수를 쓰지 않는다");
 });

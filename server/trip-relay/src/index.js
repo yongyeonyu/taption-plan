@@ -5,6 +5,7 @@
 // AIR1110A02/SEC1110A01 add scoped AI keys, per-user DEK encryption (v2), summaries, a remote MCP endpoint and OpenAPI.
 // SEC1110A02 requires registration (/register), adds a PIN, a per-master Durable Object (keys, queue, budgets, PIN tries),
 // per-route limits and encrypted metadata. AIR1110A03 adds OAuth 2.1 for MCP connectors and more AI actions.
+import { runCleanup } from "./cleanup.js";
 import { withD1 } from "./d1kv.js";
 import * as apns from "./apns.js";
 import * as rules from "./rules.js";
@@ -727,5 +728,11 @@ async function route(request, env, url, exec) {
 export default {
   fetch(request, env, exec) {
     return handle(request, env, exec);
+  },
+  // CLN1124A01: 하루 한 번(wrangler.toml [triggers] crons) 만료·보관 기간이 지난 D1 행을 정리한다. 내용은 남기지 않는다.
+  scheduled(controller, env, exec) {
+    const run = runCleanup(env, env.NOW?.() ?? controller?.scheduledTime ?? Date.now());
+    exec?.waitUntil?.(run);
+    return run;
   },
 };
