@@ -23,8 +23,8 @@ PACKAGE_TARGETS = {
 }
 # 영어만 코드에 있고 화면에서 번역 조회를 거치는 표: 파일 이름, 정의 이름.
 EN_TABLES = [
-    ("TaptionPlan/UI/MapHomeTimeSidebar.swift", "localizedTitle"),
-    ("TaptionPlan/UI/MapHomeTimeSidebar.swift", "english"),
+    ("TaptionPlan/UI/MapHomeTimeRailSegmentEngine.swift", "localizedTitle"),
+    ("TaptionPlan/UI/MapHomeSidebarSupport.swift", "english"),
     ("TaptionPlan/UI/MapHomeGrowthSheet.swift", "countryName"),
     ("TaptionPlan/UI/MapHomeGrowthSheet.swift", "categoryName"),
     ("TaptionPlan/UI/MapHomeFogLayer.swift", "englishLabel"),

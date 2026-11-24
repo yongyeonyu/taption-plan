@@ -711,6 +711,11 @@
 		A1000000000000000000F0B1 /* MapHomeTodayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000F0B1 /* MapHomeTodayCalendar.swift */; };
 		A1000000000000000000F0A2 /* MapHomePhotoLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000F0A2 /* MapHomePhotoLayer.swift */; };
 		A10000000000000000000083 /* MapHomeTimeSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000083 /* MapHomeTimeSidebar.swift */; };
+		A1D21125A010000000000001 /* MapHomeTimeSidebarPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000001 /* MapHomeTimeSidebarPolicies.swift */; };
+		A1D21125A010000000000002 /* MapHomeTimeRailSegmentEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000002 /* MapHomeTimeRailSegmentEngine.swift */; };
+		A1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift */; };
+		A1D21125A010000000000004 /* MapHomeWeatherSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000004 /* MapHomeWeatherSidebar.swift */; };
+		A1D21125A010000000000005 /* MapHomeSidebarSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000005 /* MapHomeSidebarSupport.swift */; };
 		CDE11111A010000000000002 /* MapHomeTimeRailRidePhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE11111A010000000000001 /* MapHomeTimeRailRidePhase.swift */; };
 		A1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift */; };
 		A1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift */; };
@@ -1644,6 +1649,11 @@
 		F1000000000000000000F0B1 /* MapHomeTodayCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTodayCalendar.swift; sourceTree = "<group>"; };
 		F1000000000000000000F0A2 /* MapHomePhotoLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePhotoLayer.swift; sourceTree = "<group>"; };
 		F10000000000000000000083 /* MapHomeTimeSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTimeSidebar.swift; sourceTree = "<group>"; };
+		F1D21125A010000000000001 /* MapHomeTimeSidebarPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTimeSidebarPolicies.swift; sourceTree = "<group>"; };
+		F1D21125A010000000000002 /* MapHomeTimeRailSegmentEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTimeRailSegmentEngine.swift; sourceTree = "<group>"; };
+		F1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeUnconfirmedReviewSheet.swift; sourceTree = "<group>"; };
+		F1D21125A010000000000004 /* MapHomeWeatherSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeWeatherSidebar.swift; sourceTree = "<group>"; };
+		F1D21125A010000000000005 /* MapHomeSidebarSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeSidebarSupport.swift; sourceTree = "<group>"; };
 		CDE11111A010000000000001 /* MapHomeTimeRailRidePhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTimeRailRidePhase.swift; sourceTree = "<group>"; };
 		F1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackPerformance.swift; sourceTree = "<group>"; };
 		F1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackStaticLayers.swift; sourceTree = "<group>"; };
@@ -2361,6 +2371,11 @@
 				F1000000000000000000F0B1 /* MapHomeTodayCalendar.swift */,
 				F1000000000000000000F0A2 /* MapHomePhotoLayer.swift */,
 				F10000000000000000000083 /* MapHomeTimeSidebar.swift */,
+				F1D21125A010000000000001 /* MapHomeTimeSidebarPolicies.swift */,
+				F1D21125A010000000000002 /* MapHomeTimeRailSegmentEngine.swift */,
+				F1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift */,
+				F1D21125A010000000000004 /* MapHomeWeatherSidebar.swift */,
+				F1D21125A010000000000005 /* MapHomeSidebarSupport.swift */,
 				CDE11111A010000000000001 /* MapHomeTimeRailRidePhase.swift */,
 				F1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift */,
 				F1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift */,
@@ -3514,6 +3529,11 @@
 				A1000000000000000000F0B1 /* MapHomeTodayCalendar.swift in Sources */,
 				A1000000000000000000F0A2 /* MapHomePhotoLayer.swift in Sources */,
 				A10000000000000000000083 /* MapHomeTimeSidebar.swift in Sources */,
+				A1D21125A010000000000001 /* MapHomeTimeSidebarPolicies.swift in Sources */,
+				A1D21125A010000000000002 /* MapHomeTimeRailSegmentEngine.swift in Sources */,
+				A1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift in Sources */,
+				A1D21125A010000000000004 /* MapHomeWeatherSidebar.swift in Sources */,
+				A1D21125A010000000000005 /* MapHomeSidebarSupport.swift in Sources */,
 				CDE11111A010000000000002 /* MapHomeTimeRailRidePhase.swift in Sources */,
 				A1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift in Sources */,
 				A1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift in Sources */,

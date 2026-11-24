@@ -24,7 +24,7 @@
 
 | # | 파일 | 줄 | 최장 함수 | 타입 | 3개월 수정 | 점수 | 문제 | 할 일 | 위험 | 겹침 | 상태 | 뒤 줄 수 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | ---: |
-| 1 | `TaptionPlan/UI/MapHomeTimeSidebar.swift` (동결) | 2,733 | 461 `sidebarBody` | 27 | 115 | 174.3 | 한도의 2.3배, 타입 25개, 본문 461줄 | 타입별 파일, 본문을 구역별로 | 중 | home-ux | 성능 작업 뒤(RFT1116A02 때 성능 세션이 고치는 중) | |
+| 1 | `TaptionPlan/UI/MapHomeTimeSidebar.swift` (동결) | 2,733 | 461 `sidebarBody` | 27 | 115 | 174.3 | 한도의 2.3배, 타입 25개, 본문 461줄 | 타입별 파일, 본문을 구역별로 | 중 | home-ux | 완료(파일만) RFT1125A01 — 타입 묶음 5개 파일, `sidebarBody`는 그대로 | 1,140 |
 | 2 | `TaptionPlan/Core/RouteTimelineData.swift` (동결) | 2,754 | 191 `requests` | 18 | 36 | 145.3 | 값 타입·색인·예상 경로 엔진(730줄)·타임라인 엔진(1,392줄)이 한 파일 | 값·색인 / 예상 경로 엔진 / 타임라인 엔진(extension으로 둘)로 가름 | 하 | 없음 | 완료 `7dcd30c1` | 641 |
 | 3 | `TaptionPlan/UI/SettingsView.swift` (동결) | 2,097 | 455 `body` | 10 | 47 | 135.9 | 본문 455줄, 한 타입 1,402줄 | 구역별 하위 뷰 파일 | 중 | mode-transition | 완료 `77dea72b`(RFT1116A02) — 연결·자주 가는 곳 extension, 장소 상세 화면 파일. `body` 455줄은 그대로 | 826 |
 | 4 | `TaptionPlan/Core/PlanningEngine.swift` (동결) | 2,260 | 187 `make` | 29 | 25 | 128.4 | 서로 무관한 엔진 29개(타임라인·메모·목표·관계·날씨·수면) | 주제별 파일 5~6개 | 하 | 없음 | 완료 `d0fff0b9` | 532 |
@@ -102,6 +102,22 @@
   - `TravelPlacePhotos`: 다른 작업(사진 출처)이 고치는 중.
   - `Packages/TaptionAssistant`의 등록·명령·공유 코드: 패키지가 앱 `Core`를 볼 수 없음. 패키지 안 같은 도우미는 패키지를 옮기는 작업 때.
 - 줄 수: 옮긴 17개 파일 +70 −85(−15), 새 도우미 95줄, 새 시험 `RelayCallTests` 157줄(시험 10개: 요청 모양·예전 빌더와 같음·주소 없음·상태별 결과·긴/짧은 `Retry-After`·몸통 `retryAfter`·15초 기본·60초 상한·`singleAttempt`·응답 없음). 시험은 `Phase3RelayStub`(URLProtocol)을 다시 씀.
+
+## 결과 5 (RFT1125A01, 2026-11-25) — 시간 막대 파일 가르기(표 1번, 계획 7번)
+
+`MapHomeTimeSidebar.swift`(동결, 2,746줄)를 옮기기만으로 나눴습니다. 성능 작업이 끝나 「성능 작업 뒤」로 두었던 1번을 이제 합니다.
+
+| 새 파일 | 줄 | 옮긴 것 |
+| --- | ---: | --- |
+| `MapHomeTimeSidebarPolicies` | 254 | 날씨 표시·끌기/화면 투영·모양·날씨 레일 배치·손잡이 쪽·활동·이동 아이콘 |
+| `MapHomeTimeRailSegmentEngine` | 831 | 대분류 모형·레일 구간·미확인 검토 정책·레일 스냅숏·구간 엔진·손잡이 끌기 |
+| `MapHomeUnconfirmedReviewSheet` | 207 | 미확인 빠른 분류 배치·미확인 검토 시트 |
+| `MapHomeWeatherSidebar` | 188 | 날씨 레일 뷰와 날씨 기호 색(파일 안 `private` 함수, 이 뷰만 씀) |
+| `MapHomeSidebarSupport` | 136 | 두 번 탭 판정·시간 표기·활동 이름 표·펼침 전환 |
+
+- 원본은 1,140줄(`MapHomeTimeSidebar` 본체·눈금 줄·미확인 무늬, 본체만 쓰는 `private` 두 개는 그대로 `private`). 공백·`import`를 뺀 줄 묶음이 원본과 같음을 비교로 확인했고, 접근 수준을 푼 곳은 없습니다.
+- 번역 추출기의 영어 표 경로(`extract.py` `EN_TABLES`)를 새 파일로 고쳤습니다. 카탈로그(`xcstrings`) 변화 없음, `source.json`은 위치 줄만 바뀜.
+- 동결 파일이 모두 1,200줄 아래가 되어(`AppShellView` 1,177·`HealthKitImportCoordinator` 1,080·`MapHomeNLEClipEditor` 1,174·`MapHomeVectorMap` 910은 이미 내려와 있었음) `docs/architecture-baseline.json`의 `frozen_files`를 비웠습니다. 이제 어느 파일도 1,200줄을 넘으면 실패합니다.
 
 ## 옛 「지도 여행 모드」 죽은 코드 (RFT1116A02)
 
