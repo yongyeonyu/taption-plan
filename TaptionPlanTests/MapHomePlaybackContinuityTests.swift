@@ -329,3 +329,19 @@ final class MapStyleDefaultPolicyTests: XCTestCase {
         }
     }
 }
+
+/// KRF1124A01: 카카오 지도에서 떨어진 같은 색 조각이 직선으로 이어지던 것.
+final class MapHomeKakaoRouteRunsTests: XCTestCase {
+    private func c(_ lat: Double, _ lon: Double) -> CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lon) }
+
+    func testSameColorPiecesJoinOnlyWhenTheyTouch() {
+        let a = [c(37.50, 126.80), c(37.50, 126.81)]
+        let b = [c(37.50, 126.81), c(37.50, 126.82)]          // a의 끝에서 이어짐
+        let far = [c(37.55, 126.60), c(37.55, 126.61)]        // 같은 색, 멀리 떨어짐
+        let other = [c(37.50, 126.82), c(37.50, 126.83)]      // 다른 색
+        let runs = MapHomeKakaoRouteRuns.runs([("g", a), ("g", b), ("g", far), ("r", other), ("g", [c(37.6, 126.7)])])
+        XCTAssertEqual(runs.map(\.styleID), ["g", "g", "r"], "떨어진 조각은 따로, 점 하나뿐인 조각은 버림")
+        XCTAssertEqual(runs[0].coordinates.count, 3, "맞닿은 점은 한 번만")
+        XCTAssertEqual(runs[1].coordinates.first?.longitude, 126.60)
+    }
+}

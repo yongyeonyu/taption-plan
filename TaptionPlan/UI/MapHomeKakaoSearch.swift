@@ -216,6 +216,28 @@ enum MapStyleDefaultPolicy {
 
 /// 카카오 지도의 화면 점 ↔ 좌표 변환(KMP1114A04). 카카오 SDK에는 좌표 → 화면 변환이 없어,
 /// 화면 세 점의 좌표(`getPosition`)로 「화면 → 웹 메르카토르」 아핀 변환을 풀고 그 역으로 투영한다. 기울기는 꺼 둔다.
+/// 카카오 Route 묶기(KRF1124A01). Route 하나는 안의 점을 모두 차례로 이은 선이라, 같은 색이라도
+/// 앞 조각의 끝과 다음 조각의 시작이 맞닿을 때만 한 Route로 잇는다. 순서는 그대로 지킨다.
+enum MapHomeKakaoRouteRuns {
+    /// 맞닿았다고 보는 거리(미터).
+    static let joinMeters: CLLocationDistance = 1
+
+    static func runs(_ pieces: [(styleID: String, coordinates: [CLLocationCoordinate2D])]) -> [(styleID: String, coordinates: [CLLocationCoordinate2D])] {
+        var result: [(styleID: String, coordinates: [CLLocationCoordinate2D])] = []
+        for piece in pieces where piece.coordinates.count >= 2 {
+            if let last = result.last, last.styleID == piece.styleID,
+               let end = last.coordinates.last, let start = piece.coordinates.first,
+               CLLocation(latitude: end.latitude, longitude: end.longitude)
+                .distance(from: CLLocation(latitude: start.latitude, longitude: start.longitude)) <= joinMeters {
+                result[result.count - 1].coordinates += piece.coordinates.dropFirst()
+            } else {
+                result.append(piece)
+            }
+        }
+        return result
+    }
+}
+
 struct MapHomeKakaoProjection: Equatable, Sendable {
     /// 세계 좌표(웹 메르카토르 0...1, y는 남쪽이 큼) = origin + m·(x, y).
     let originX: Double, originY: Double
@@ -971,18 +993,16 @@ struct MapHomeKakaoMap: UIViewRepresentable {
                 else { continue }
                 drawnRouteKeys[group.id] = key
                 layer.clearAllRoutes()
-                // 색 하나에 스타일 하나. 같은 색 구간은 한 경로로 묶는다.
-                var segments: [String: [RouteSegment]] = [:], styleOrder: [String] = []
-                for route in group.routes where route.coordinates.count >= 2 {
-                    let styleID = routeStyleID(hex: group.fixed?.hex ?? route.colorHex, opacity: group.fixed?.opacity ?? route.opacity,
-                                               width: group.width, dotted: group.dotted, manager: manager)
-                    if segments[styleID] == nil { styleOrder.append(styleID) }
-                    let points = route.coordinates.map { MapPoint(longitude: $0.longitude, latitude: $0.latitude) }
-                    segments[styleID, default: []].append(RouteSegment(points: points, styleIndex: 0))
+                // 카카오 Route는 안의 조각을 모두 차례로 이어 그린다. 떨어진 같은 색 조각을 한 Route에 넣으면
+                // 그 사이가 직선으로 이어지므로(KRF1124A01) 끝과 시작이 맞닿은 같은 색 조각만 한 Route로 잇는다.
+                let pieces = group.routes.filter { $0.coordinates.count >= 2 }.map { route in
+                    (styleID: routeStyleID(hex: group.fixed?.hex ?? route.colorHex, opacity: group.fixed?.opacity ?? route.opacity,
+                                           width: group.width, dotted: group.dotted, manager: manager),
+                     coordinates: route.coordinates)
                 }
-                for (index, styleID) in styleOrder.enumerated() {
-                    let option = RouteOptions(routeID: "\(group.id)-\(index)", styleID: styleID, zOrder: index)
-                    option.segments = segments[styleID] ?? []
+                for (index, run) in MapHomeKakaoRouteRuns.runs(pieces).enumerated() {
+                    let option = RouteOptions(routeID: "\(group.id)-\(index)", styleID: run.styleID, zOrder: index)
+                    option.segments = [RouteSegment(points: run.coordinates.map { MapPoint(longitude: $0.longitude, latitude: $0.latitude) }, styleIndex: 0)]
                     layer.addRoute(option: option)?.show()
                 }
             }
