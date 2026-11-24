@@ -123,15 +123,7 @@
 
 - `TaptionFont.swift`에 `Font.tp(_ size:, _ weight: = .regular)`를 두고, `.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(N)), weight: W)` 꼴 558곳(79개 파일)을 `.tp(N, W)`로 바꿨습니다. 도우미가 같은 식을 그대로 돌려주므로 글꼴·크기·굵기·글자 크기 설정 반영은 그대로입니다.
 - 남긴 곳: 인자에 괄호가 있는 2곳(`AppShellView` 여러 줄 호출, `taptionStyle` 안의 `weight ?? (…)`)과 `TaptionType.label`·`caption` 같은 상수를 쓰는 호출(`snapped`를 거치지 않아 값이 다름).
-- 시트 표시 불리언 29개 묶기(계획 4번)는 대표 결정을 받아 RFT1125A03(결과 7)에서 했습니다.
-
-## 결과 7 (RFT1125A03, 2026-11-25) — 시트·패널 불리언 29개를 하나로(계획 4번, 대표 「하나로 묶어 29개」)
-
-- `MapHomeView`의 `@State` 불리언 29개(`isCalendarPresented`·`isDaySummaryPresented`·`isAIChatPresented` 등)를 `@State var presentation: MapHomePresentation?` 하나로 바꿨습니다. enum은 `TaptionPlan/UI/MapHomePresentation.swift`(29 case).
-- 호출부는 그대로 읽히게 `is…Presented` 29개를 계산 속성으로 남겼습니다(켜기는 `present`, 끄기는 「그것이 열려 있을 때만」 닫음). `.sheet(isPresented: $isX)`는 `presentationBinding(.x)`로 31곳 바꿨고, `isPhotoRingCovered`는 enum의 `coversPhotoRing`(예전과 같은 17개)에서 파생합니다.
-- **동작이 달라지는 점(대표 결정으로 받아들임)**: 하나를 켜면 열려 있던 다른 것이 닫힙니다. 예: 하루 요약 패널이 열린 채 AI 단추를 누르면 요약이 닫힘, 넓은 화면에서 패널이 열린 채 지도를 길게 누르면 패널이 닫힘. 끄기는 다른 것을 건드리지 않습니다.
-- 시트에서 시트로 바로 바꾸면 SwiftUI가 뒤 것을 놓칠 수 있어, 말풍선·넓은 패널끼리를 뺀 바꿈은 먼저 닫고 0.45초 뒤에 엽니다(녹화 옵션 → 영상 시트가 쓰던 값).
-- 시험 `MapHomePresentationTests` 4개: 29개, 사진 링 가림 목록이 예전과 같음, 바꿈 규칙.
+- 시트 표시 불리언 29개를 enum 하나로 묶는 일(계획 4번)은 「동시에 두 시트」가 막히는 동작 변화라 대표 확인 뒤로 미룹니다.
 
 ## 옛 「지도 여행 모드」 죽은 코드 (RFT1116A02)
 

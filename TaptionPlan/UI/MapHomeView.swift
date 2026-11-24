@@ -21,8 +21,6 @@ struct MapHomeView: View {
 
     let onInitialDataReady: () -> Void
 
-    /// 지금 떠 있는 시트·패널·알림·말풍선 하나(RFT1125A03). 켜고 끄는 `is…Presented`는 `MapHomePresentation.swift`의 계산 속성이다.
-    @State var presentation: MapHomePresentation?
     @State var mapPosition: MapCameraPosition = .automatic
 
     @State var mapCameraRevision = 0
@@ -35,9 +33,11 @@ struct MapHomeView: View {
 
     @State var isDateWeekExpanded = false
 
+    @State var isCalendarPresented = false
 
     @State var selectedLocationDestination: MapHomeLocationDestination?
 
+    @State var isTransitLocationsPresented = false
 
     @State var isLocationMenuExpanded = false
 
@@ -47,6 +47,7 @@ struct MapHomeView: View {
 
     @State var expandedCategoryDetails: Set<String> = []
 
+    @State var isCategoryAddPresented = false
     @State var editingUserCategory: MapUserActivityCategory?
 
     @State var isDisplayMenuExpanded = false
@@ -74,8 +75,13 @@ struct MapHomeView: View {
     /// 지도 뷰의 뷰포트 공간 프레임. 지도는 위 안전 영역까지 덮어 뷰포트보다 위에서 시작하므로(18 Pro Max에서 62pt), 지도 안 점과 뷰포트 탭을 이 원점으로 맞춘다.
     @State var mapFrameInViewport = CGRect.zero
 
+    @State var isStrideCalibrationPresented = false
 
+    @State var isSalarySettingsPresented = false
 
+    @State var isCarAudioSheetPresented = false
+    @State var isShortcutsGuidePresented = false
+    @State var isPlanRealityPresented = false
 
     @AppStorage(MapHomeSalaryPolicy.annualKey) var salaryAnnualPay = 0.0
     @AppStorage(MapHomeAllowancePolicy.isSelectedKey) var allowanceIsSelected = false
@@ -126,6 +132,7 @@ struct MapHomeView: View {
 
     @State var calendarService = AppleCalendarService()
 
+    @State var isHomeMissingAlertPresented = false
 
     @State var isPlacingMapMemo = false
 
@@ -140,7 +147,9 @@ struct MapHomeView: View {
     @State var isSettingsMenuExpanded = false
 
 
+    @State var isDataProtectionPresented = false
 
+    @State var isSettingsResetConfirmationPresented = false
 
     @AppStorage(
         AppLanguagePreference.sharedDefaultsKey,
@@ -204,17 +213,22 @@ struct MapHomeView: View {
 
     @AppStorage("mapHomeCounter.collapsed") var isCounterCollapsed = false
 
+    @State var isCalendarConnectPresented = false
 
     @State var pendingMemoLocationID: UUID?
 
+    @State var isMapAttributionPresented = false
 
     /// 홈 사용법 한 장과 메뉴 찾기·최근에 연 줄(HUX1116A05).
+    @State var isHomeGuidePresented = false
     @State var menuSearchQuery = ""
     @AppStorage("mapHomeMenuRecent") var menuRecentRaw = ""
 
+    @State var isAlarmSettingsPresented = false
 
     @State var pendingAlarm: (kind: MapHomeAlarmKind, at: Date)?
 
+    @State var isDailyCardPresented = false
 
     /// 땅은 벡터 지도에서만 그려져서, 붙일 타일이 있고 집 근처로 확대하면 벡터 스타일로 자동 전환했다가 끝나면 되돌린다.
     @AppStorage("mapHomeAutoLandStyle") var autoLandStyleEnabled = true
@@ -228,7 +242,9 @@ struct MapHomeView: View {
 
     let photoLibrary = ApplePhotoLibraryService()
 
+    @State var isRecordingOptionsPresented = false
 
+    @State var isPlaybackVideoPresented = false
 
     @State var recordedVideoShare: URL?
 
@@ -260,6 +276,7 @@ struct MapHomeView: View {
 
     @State var sectionEditSelection: MapHomeSectionEditSelection?
 
+    @State var isUnconfirmedReviewPresented = false
     /// 앱을 열 때 묻는 질문 하나와, 이번에 이미 물은 것(ASK1111A01).
     @State var launchPrompt: MapHomeLaunchPrompt?
 
@@ -293,6 +310,7 @@ struct MapHomeView: View {
 
     @State var selectedSearchPin: MapHomeSearchResult?
 
+    @State var isSearchPinMenuPresented = false
 
     @State var selectedMarkerInfo: MapHomeMarkerInfoKind?
 
@@ -305,10 +323,13 @@ struct MapHomeView: View {
     /// 안개 탐험 강도. 앱을 다시 열어도 고른 세기가 남는다.
     @AppStorage(MapHomeFogStrength.storageKey) var fogStrengthRaw = MapHomeFogStrength.light.rawValue
 
+    @State var isLongPressMenuPresented = false
     /// 길게 누른 자리(창 좌표). 「지도에 메모 추가」 말풍선을 핀 위에 놓는다.
     @State var longPressBubblePoint: CGPoint?
 
+    @State var isDaySummaryPresented = false
     /// 하단 가운데 AI 단추의 미니 채팅(AIG1122A01 Step 3).
+    @State var isAIChatPresented = false
     /// 상단 검색의 [✨ AI에게 물어보기]가 미니 채팅에 넘기는 말.
     @State var aiChatInitialText: String?
 
@@ -328,6 +349,7 @@ struct MapHomeView: View {
     @State var selectedUserLocation: MapHomeUserLocationSelection?
 
     @State var selectedTransitBoardingCandidate: TransitBoardingCandidate?
+    @State var isLedgerReviewSheetPresented = false
 
     @State var selectedPredictedRoute: MapPredictedRoute?
 
@@ -488,6 +510,8 @@ struct MapHomeView: View {
     @State var homeWeatherBadgeMemo = MapHomeMemo<MapHomeHomeWeatherKey, MapHomeHomeWeatherBadge?>()
     /// 수묵 테마 핀 도장: 보고 있는 날 머문 등록 장소 키(INK1108A01).
     @State var placeStampMemo = MapHomeMemo<MapHomePlaceStampKey, Set<String>>()
+    @State var isPlaceBookPresented = false
+    @State var isPassportPresented = false
     @State var memoLedgerFilter = LedgerMemoFilter.today
     /// 할 일 패널에서 옆으로 밀어 편집·삭제 단추를 연 계획 카드(PSW1123A01). 한 번에 하나.
     @State var openPlanSwipeID: UUID?
@@ -496,13 +520,16 @@ struct MapHomeView: View {
     /// 할 일 목록 패널의 「확인할 것」. 패널을 열 때 읽는다(TDP1113A01).
     @State var todoItems: [MapHomeLaunchPrompt] = []
     @State var memoLedgerLinkedIDs: Set<UUID> = []
+    @State var isLocationAlwaysPromptPresented = false
     @State var isTripClipboardOfferVisible = false
     @State var pastedTripText: String?
     /// 메뉴 → AI 비서 화면과 명령 반영 알림(AIR1110A01·TRP1110A07).
+    @State var isAssistantPresented = false
     /// 여권 도장을 눌러 나온 쪽. 있으면 왼쪽 위에 돌아가기 단추가 뜬다.
     @State var passportReturnPage: Int?
     @State var passportStartPage = 0
     /// 여행 모드 화면(TVB1112A01): 지구본과 여행 목록, 여행별 화면.
+    @State var isTravelHomePresented = false
 
     @State var stickmanActionMemo = MapHomeMemo<MapHomeStickmanActionKey, MapHomeStickmanAction>()
 

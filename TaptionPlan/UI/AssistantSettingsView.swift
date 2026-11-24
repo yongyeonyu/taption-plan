@@ -247,7 +247,7 @@ extension MapHomeView {
     /// AI 비서 시트·알림·기록 올리기를 지도 화면에 붙인다.
     func assistantLayers<Content: View>(_ content: Content) -> some View {
         content
-            .sheet(isPresented: presentationBinding(.assistant)) {
+            .sheet(isPresented: $isAssistantPresented) {
                 AssistantSettingsView(model: model, language: language)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)

@@ -225,7 +225,6 @@
 		A1C61124A010000000000003 /* ServerRecordSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61124A010000000000003 /* ServerRecordSearchTests.swift */; };
 		A1CD1124A50100000000002A /* AssistantServerEraseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */; };
 		A1D11124A010000000000002 /* RelayCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D11124A010000000000002 /* RelayCallTests.swift */; };
-		A1D31125A030000000000002 /* MapHomePresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D31125A030000000000002 /* MapHomePresentationTests.swift */; };
 		A1D01124A02000000000002A /* TravelPhotoAttributionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D01124A02000000000002A /* TravelPhotoAttributionTests.swift */; };
 		D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */; };
 		D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */; };
@@ -717,7 +716,6 @@
 		A1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift */; };
 		A1D21125A010000000000004 /* MapHomeWeatherSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000004 /* MapHomeWeatherSidebar.swift */; };
 		A1D21125A010000000000005 /* MapHomeSidebarSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D21125A010000000000005 /* MapHomeSidebarSupport.swift */; };
-		A1D31125A030000000000001 /* MapHomePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D31125A030000000000001 /* MapHomePresentation.swift */; };
 		CDE11111A010000000000002 /* MapHomeTimeRailRidePhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE11111A010000000000001 /* MapHomeTimeRailRidePhase.swift */; };
 		A1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift */; };
 		A1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift */; };
@@ -1205,7 +1203,6 @@
 		F1C61124A010000000000003 /* ServerRecordSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRecordSearchTests.swift; sourceTree = "<group>"; };
 		F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerEraseTests.swift; sourceTree = "<group>"; };
 		F1D11124A010000000000002 /* RelayCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayCallTests.swift; sourceTree = "<group>"; };
-		F1D31125A030000000000002 /* MapHomePresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePresentationTests.swift; sourceTree = "<group>"; };
 		F1D01124A02000000000002A /* TravelPhotoAttributionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelPhotoAttributionTests.swift; sourceTree = "<group>"; };
 		D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalCalendarWriteTests.swift; sourceTree = "<group>"; };
 		D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRecordSearchTests.swift; sourceTree = "<group>"; };
@@ -1657,7 +1654,6 @@
 		F1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeUnconfirmedReviewSheet.swift; sourceTree = "<group>"; };
 		F1D21125A010000000000004 /* MapHomeWeatherSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeWeatherSidebar.swift; sourceTree = "<group>"; };
 		F1D21125A010000000000005 /* MapHomeSidebarSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeSidebarSupport.swift; sourceTree = "<group>"; };
-		F1D31125A030000000000001 /* MapHomePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePresentation.swift; sourceTree = "<group>"; };
 		CDE11111A010000000000001 /* MapHomeTimeRailRidePhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTimeRailRidePhase.swift; sourceTree = "<group>"; };
 		F1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackPerformance.swift; sourceTree = "<group>"; };
 		F1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackStaticLayers.swift; sourceTree = "<group>"; };
@@ -2073,7 +2069,6 @@
 				F1C61124A010000000000003 /* ServerRecordSearchTests.swift */,
 				F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */,
 				F1D11124A010000000000002 /* RelayCallTests.swift */,
-				F1D31125A030000000000002 /* MapHomePresentationTests.swift */,
 				F1D01124A02000000000002A /* TravelPhotoAttributionTests.swift */,
 				D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */,
 				D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */,
@@ -2381,7 +2376,6 @@
 				F1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift */,
 				F1D21125A010000000000004 /* MapHomeWeatherSidebar.swift */,
 				F1D21125A010000000000005 /* MapHomeSidebarSupport.swift */,
-				F1D31125A030000000000001 /* MapHomePresentation.swift */,
 				CDE11111A010000000000001 /* MapHomeTimeRailRidePhase.swift */,
 				F1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift */,
 				F1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift */,
@@ -3540,7 +3534,6 @@
 				A1D21125A010000000000003 /* MapHomeUnconfirmedReviewSheet.swift in Sources */,
 				A1D21125A010000000000004 /* MapHomeWeatherSidebar.swift in Sources */,
 				A1D21125A010000000000005 /* MapHomeSidebarSupport.swift in Sources */,
-				A1D31125A030000000000001 /* MapHomePresentation.swift in Sources */,
 				CDE11111A010000000000002 /* MapHomeTimeRailRidePhase.swift in Sources */,
 				A1000000000000000B1101A2 /* MapHomePlaybackPerformance.swift in Sources */,
 				A1000000000000000CC30001 /* MapHomePlaybackStaticLayers.swift in Sources */,
@@ -3952,7 +3945,6 @@
 				A1C61124A010000000000003 /* ServerRecordSearchTests.swift in Sources */,
 				A1CD1124A50100000000002A /* AssistantServerEraseTests.swift in Sources */,
 				A1D11124A010000000000002 /* RelayCallTests.swift in Sources */,
-				A1D31125A030000000000002 /* MapHomePresentationTests.swift in Sources */,
 				A1D01124A02000000000002A /* TravelPhotoAttributionTests.swift in Sources */,
 				D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */,
 				D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */,

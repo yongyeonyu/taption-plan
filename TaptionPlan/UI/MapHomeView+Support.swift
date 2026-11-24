@@ -294,7 +294,7 @@ extension MapHomeView {
         .onChange(of: isDayDataLoading) { _, loading in
             if !loading, photosNeedReadingRetry { Task { await loadPhotoMoments(asksPermission: false) } }
         }
-        .sheet(isPresented: presentationBinding(.recordingOptions)) {
+        .sheet(isPresented: $isRecordingOptionsPresented) {
             MapHomeRecordingOptionsSheet(
                 layers: Binding(
                     get: { recordingLayers },
@@ -326,7 +326,7 @@ extension MapHomeView {
             .presentationDragIndicator(.visible)
             .presentationBackground(Color.tpBackground)
         }
-        .sheet(isPresented: presentationBinding(.playbackVideo)) {
+        .sheet(isPresented: $isPlaybackVideoPresented) {
             MapHomePlaybackVideoSheet(model: model, language: language, selectedDate: model.selectedDate, accessoryID: homeGrowthHistory.season.equippedAccessory, makeRenderer: makePlaybackVideoRenderer)
                 .presentationDetents([.height(520), .large])
                 .presentationDragIndicator(.visible)
