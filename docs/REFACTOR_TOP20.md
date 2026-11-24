@@ -123,7 +123,7 @@
 
 - `TaptionFont.swift`에 `Font.tp(_ size:, _ weight: = .regular)`를 두고, `.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(N)), weight: W)` 꼴 558곳(79개 파일)을 `.tp(N, W)`로 바꿨습니다. 도우미가 같은 식을 그대로 돌려주므로 글꼴·크기·굵기·글자 크기 설정 반영은 그대로입니다.
 - 남긴 곳: 인자에 괄호가 있는 2곳(`AppShellView` 여러 줄 호출, `taptionStyle` 안의 `weight ?? (…)`)과 `TaptionType.label`·`caption` 같은 상수를 쓰는 호출(`snapped`를 거치지 않아 값이 다름).
-- 시트 표시 불리언 29개를 enum 하나로 묶는 일(계획 4번)은 「동시에 두 시트」가 막히는 동작 변화라 대표 확인 뒤로 미룹니다.
+- 시트 표시 불리언 29개를 enum 하나로 묶는 일(계획 4번)은 하지 않습니다. 한 번 묶었다가(RFT1125A03, `bb3acc82`) 대표가 「묶지 마」로 되돌렸습니다(`2eca040d`). 「동시에 두 시트가 뜨는 장면」이 실제로 있는지 확인된 적이 없어, 확인 전에는 다시 제안하지 않습니다.
 
 ## 옛 「지도 여행 모드」 죽은 코드 (RFT1116A02)
 
