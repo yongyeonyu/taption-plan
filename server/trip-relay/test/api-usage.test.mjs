@@ -37,7 +37,8 @@ async function registered(extra = {}) {
 // 8절 1
 test("운영자 토큰이 없으면 401, 서버 토큰이 32자 미만이면 503이고 그때 Durable Object를 부르지 않는다", async () => {
   const { env, owner } = await registered();
-  const before = env.USER_STATE.requests;
+  const known = new Set(env.USER_STATE.instances.keys());
+  const counters = JSON.stringify([...env.USER_STATE.instances].filter(([name]) => name.startsWith("global:")).map(([name, o]) => [name, [...o.storage.map]]));
   assert.equal((await send(env, "/admin/api-usage")).status, 401);
   assert.equal((await send(env, "/admin/api-usage", "GET", undefined, "d".repeat(40))).status, 401);
   assert.equal((await send(env, "/admin/api-usage", "GET", undefined, owner)).status, 401, "앱 주인 키로는 못 연다");
@@ -46,7 +47,9 @@ test("운영자 토큰이 없으면 401, 서버 토큰이 32자 미만이면 503
     assert.equal((await send(closed, "/admin/api-usage", "GET", undefined, token ?? ADMIN)).status, 503);
     assert.equal(closed.USER_STATE.requests, 0);
   }
-  assert.equal(env.USER_STATE.requests, before);
+  // SEC1124A01: 틀린 토큰은 그 IP의 실패 잠금(`ip:` DO)에만 센다. 카운터(global:)·주인 DO는 건드리지 않는다.
+  assert.deepEqual([...env.USER_STATE.instances.keys()].filter((name) => !known.has(name)).every((name) => name.startsWith("ip:")), true);
+  assert.equal(JSON.stringify([...env.USER_STATE.instances].filter(([name]) => name.startsWith("global:")).map(([name, o]) => [name, [...o.storage.map]])), counters);
   assert.equal((await send(env, "/admin/api-usage", "POST", {}, ADMIN)).status, 405);
   assert.equal((await send(env, "/admin/api-usage", "GET", undefined, ADMIN)).status, 200);
 });

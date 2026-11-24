@@ -292,6 +292,9 @@ export async function tagoProxy(request, env, fetcher = fetch) {
 
 // 서울 시내버스(BRT1113B01): TAGO에서 빠지는 서울은 서울특별시_정류소정보조회로 찾는다. 공공데이터포털 공통 키라 같은 비밀값을 쓴다.
 // /seoul/stops?lat&lng: 좌표 근처 정류소(getStationByPos, 반경 100m). /seoul/routes?arsId: 정류소별 경유노선(getRouteByStation).
+// SEC1124A01: https로 바꾸지 않는다. ws.bus.go.kr는 443을 열지 않아(2026-11-24 확인: https는 연결 시간 초과, http는 응답) 바꾸면 서울 조회가 끊긴다.
+// 그래서 이 구간(중계 서버 → 서울시)은 serviceKey가 주소에 든 평문이다. 앱은 TAGO(https)를 먼저 쓰고 서울은 남은 경우에만 부른다(AGENTS.md 4절 좌표 예외 3).
+// 상류가 https를 열면 이 줄만 바꾸고 test/sec1124.test.mjs의 http 확인을 고친다.
 const SEOUL_BASE = "http://ws.bus.go.kr/api/rest/stationinfo/";
 const ARS_ID = /^\d{5}$/;
 
@@ -363,6 +366,9 @@ const withBody = (op) => async (request, ctx) => {
   const body = await readBody(request);
   return body.error ?? op(ctx, body.value);
 };
+// SEC1124A01: 본문이 없거나 스스로 본문을 읽는 POST도 같은 IP당 POST_LIMIT을 받는다(/tasks/claim·/setup·/session/end·표본 올리기).
+// /pin·/oauth/code·/keys·/pin/reset은 함수 안에서 이미 센다.
+const postLimited = (op) => async (request, ctx) => ((await writeAllowed(request, ctx.env)) ? op(request, ctx) : tooMany());
 const query = (request, name) => new URL(request.url).searchParams.get(name);
 // QTA1124A01 18-6: 서버 의미 검색 라우트는 Pro·베타(hasProAccess)만. 본문을 읽기 전에 막는다.
 const proSearch = (op) => async (request, ctx) => (await aiCore.serverSearchDenied(ctx)) ?? op(request, ctx);
@@ -387,11 +393,11 @@ const ROUTES = {
   // CLS1119A01: 오분류 교정 표본. 앱이 사용자가 「보내기」를 눌렀을 때만 올린다.
   // MER1121A01: 아이콘을 정하지 못한 가맹점 이름 모으기(앱 동의 뒤에만). 운영자 읽기는 `/merchants/admin`.
   "/merchants/unknown": {
-    POST: ["master", (request, ctx) => merchants.upload(request, ctx)],
+    POST: ["master", postLimited((request, ctx) => merchants.upload(request, ctx))],
     DELETE: ["master", (request, ctx) => merchants.erase(ctx)],
   },
   "/classifier-samples": {
-    POST: ["master", (request, ctx) => classifier.upload(request, ctx)],
+    POST: ["master", postLimited((request, ctx) => classifier.upload(request, ctx))],
     DELETE: ["master", (request, ctx) => classifier.erase(ctx)],
   },
   // RTA1120A02: 앱 전면 실시간 반영 소켓(주인 키만).
@@ -415,7 +421,7 @@ const ROUTES = {
     DELETE: ["master", (request, ctx) => store.deleteCommands(ctx, query(request, "ids"))],
   },
   "/session/end": {
-    POST: ["read", (request, ctx) => store.endConversation(ctx)],
+    POST: ["read", postLimited((request, ctx) => store.endConversation(ctx))],
   },
   "/polish": {
     GET: ["read", (request, ctx) => store.readPolish(ctx)],
@@ -460,7 +466,7 @@ const ROUTES = {
   },
   // 맡기·끝내기는 쓰기 연결만(AIP1114A05). 읽기 연결은 `GET /tasks`로 보기만 한다.
   "/tasks/claim": {
-    POST: ["write", (request, ctx) => store.claimTasks(ctx)],
+    POST: ["write", postLimited((request, ctx) => store.claimTasks(ctx))],
   },
   "/tasks/result": {
     POST: ["write", withBody(store.finishTask)],
@@ -508,7 +514,7 @@ const ROUTES = {
     GET: ["master", pinRoute],
   },
   "/setup": {
-    POST: ["master", createSetup],
+    POST: ["master", postLimited(createSetup)],
   },
   "/pin/reset": {
     POST: ["master", pinResetRoute],
@@ -687,6 +693,34 @@ export async function handle(request, rawEnv, exec) {
   return cors ? withCors(response) : response;
 }
 
+// 운영자 토큰 길(CLASSIFIER_ADMIN_TOKEN, 공통 규칙은 SHARED_RULES_ADMIN_TOKEN). 토큰 비교(sameText)는 각 함수가 그대로 한다.
+function adminHandler(path) {
+  if (path.startsWith("/shared/admin/")) return (request, env, url, now) => shared.adminRoute(request, env, url, now);
+  if (path === "/classifier-samples/admin") return (request, env, url) => classifier.adminRoute(request, env, url);
+  if (path === "/merchants/admin") return (request, env, url) => merchants.adminRoute(request, env, url);
+  if (path.startsWith("/ai/admin/")) return (request, env, url, now) => aiCore.adminRoute(request, env, url, now);
+  if (path.startsWith("/search/admin/")) return (request, env, url) => algolia.adminRoute(request, env, url, env.FETCH ?? fetch);
+  if (path === "/admin/api-usage") return (request, env, url, now) => adminUsageRoute(request, env, now);
+  return null;
+}
+
+// SEC1124A01: 운영자 토큰을 IP마다 15분 안에 5번 틀리면 15분 동안 429(admin_locked). 잠긴 동안은 토큰을 비교하지도 않는다.
+// 실패는 그 IP의 `ip:` DO에 센다(새 비밀값·새 바인딩 없음). 맞는 토큰은 잠금 확인 한 번만 더한다.
+// 서버에 토큰이 없거나 짧으면(각 함수가 503) 잠금을 보지 않는다 — 꺼진 길에는 DO를 부르지 않는다.
+async function adminGuard(request, env, url, now, run) {
+  const token = url.pathname.startsWith("/shared/admin/") ? env.SHARED_RULES_ADMIN_TOKEN : env.CLASSIFIER_ADMIN_TOKEN;
+  if (typeof token !== "string" || token.length < 32) return run(request, env, url, now);
+  const ip = await ipState(env, request);
+  const lock = await ip.call("failCheck", { name: "admin", now });
+  if (lock.locked) return tooMany("admin_locked", lock.retryAfter);
+  const response = await run(request, env, url, now);
+  if (response.status === 401) {
+    const failed = await ip.call("failAdd", { name: "admin", limit: LIMITS.adminFailures, windowMs: LIMITS.adminWindowMs, lockMs: LIMITS.adminLockMs, now });
+    if (failed.locked) return tooMany("admin_locked", failed.retryAfter);
+  }
+  return response;
+}
+
 const MCP_KEY_PATH = /^\/mcp\/([A-Za-z0-9_-]{43})$/;
 const SETUP_PATH = /^\/s\/([A-Za-z0-9]{1,20})$/;
 
@@ -708,13 +742,9 @@ async function route(request, env, url, exec) {
     default: {
       // Claude 맞춤 커넥터 「로그인 없음」용: `/mcp/<연결 키>`(CLD1110A01). 모바일에서 주소 하나만 붙여 넣는다.
       const setup = SETUP_PATH.exec(url.pathname);
-      if (setup) return request.method === "GET" ? readSetup(env, setup[1], now) : json({ error: "method_not_allowed" }, 405);
-      if (url.pathname.startsWith("/shared/admin/")) return shared.adminRoute(request, env, url, now);
-      if (url.pathname === "/classifier-samples/admin") return classifier.adminRoute(request, env, url);
-      if (url.pathname === "/merchants/admin") return merchants.adminRoute(request, env, url);
-      if (url.pathname.startsWith("/ai/admin/")) return aiCore.adminRoute(request, env, url, now);
-      if (url.pathname.startsWith("/search/admin/")) return algolia.adminRoute(request, env, url, env.FETCH ?? fetch);
-      if (url.pathname === "/admin/api-usage") return adminUsageRoute(request, env, now);
+      if (setup) return request.method === "GET" ? readSetup(env, setup[1], now, request) : json({ error: "method_not_allowed" }, 405);
+      const admin = adminHandler(url.pathname);
+      if (admin) return adminGuard(request, env, url, now, admin);
       const room = share.ROOM_PATH.exec(url.pathname);
       if (room) return share.roomRoute(request, env, room, now);
       const keyed = MCP_KEY_PATH.exec(url.pathname);

@@ -74,6 +74,26 @@ export function d1kv(db, legacy, { now = () => Date.now() } = {}) {
       return parse(text, options);
     },
 
+    // SEC1124A01: 여러 키를 한 번에(80개씩 SELECT 한 번). 살아 있는 D1 행만 바로 쓰고, 없거나 만료·표식인 키는
+    // get 하나와 같은 길(옛 KV 읽기·표식·정리)로 따로 본다. 반환: Map(키 → 값 또는 null), 들어온 순서 그대로.
+    async getMany(keys, options) {
+      const out = new Map(keys.map((key) => [key, null]));
+      const t = now();
+      const slow = [];
+      for (const part of chunks([...new Set(keys)])) {
+        const rows = await all(`SELECT key, value, expires_at FROM kv_entries WHERE key IN (${marks(part.length)})`, ...part);
+        const found = new Map(rows.map((row) => [row.key, row]));
+        for (const key of part) {
+          const row = found.get(key);
+          if (row && isExpired(row, t)) slow.push(key); // 정리는 get이 한다
+          else if (row) out.set(key, row.value === TOMBSTONE ? null : parse(row.value, options));
+          else if (legacy) slow.push(key); // 옛 KV에서 옮겨 올 수 있다
+        }
+      }
+      for (const key of slow) out.set(key, await this.get(key, options));
+      return out;
+    },
+
     async put(key, value, options = {}) {
       let expiresAt = null;
       if (options.expirationTtl !== undefined) expiresAt = now() + Number(options.expirationTtl) * 1000;

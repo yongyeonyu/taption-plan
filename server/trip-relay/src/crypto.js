@@ -102,7 +102,17 @@ export function vault(kv, keys, now = Date.now()) {
   const store = {
     // reseal: false면 예전 값을 읽기만 한다(이름을 옮기는 이전 작업용).
     async get(name, { reseal = true } = {}) {
-      const raw = await kv.get(name);
+      return store.open(name, await kv.get(name), { reseal });
+    },
+    // SEC1124A01: 여러 이름을 한 번에 읽어 푼다. 저장소에 getMany(D1 어댑터)가 있으면 SELECT 한 번, 없으면(옛 KV·시험) 나란히 get.
+    // 반환은 이름 순서대로의 배열(없으면 null). 푸는 규칙(v2·v1 다시 잠그기·변조 지우기)은 get과 같다.
+    async getMany(names, { reseal = true } = {}) {
+      const raws = typeof kv.getMany === "function"
+        ? await kv.getMany(names).then((map) => names.map((name) => map.get(name) ?? null))
+        : await Promise.all(names.map((name) => kv.get(name)));
+      return Promise.all(names.map((name, i) => store.open(name, raws[i], { reseal })));
+    },
+    async open(name, raw, { reseal = true } = {}) {
       if (raw === null || raw === undefined) return null;
       const version = storedVersion(raw);
       if (version === 2) {

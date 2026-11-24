@@ -414,8 +414,9 @@ export async function readActivity(ctx, date) {
   }
   const newest = (await storedDays(ctx)).reverse().slice(0, 7);
   const days = [];
-  for (const { name } of newest) {
-    const day = parse((await ctx.store.get(name)) ?? "null", null);
+  // SEC1124A01: 날마다 하나씩 읽지 않고 한 번에 읽는다(D1이면 SELECT 한 번). 순서·모양은 그대로.
+  for (const text of await ctx.store.getMany(newest.map((d) => d.name))) {
+    const day = parse(text ?? "null", null);
     if (day) days.push(day);
   }
   const extras = parse((await ctx.store.get(extrasName(ctx))) ?? "{}", {});
@@ -480,11 +481,13 @@ export async function readSummary(ctx, range, end) {
   const last = end ?? [utcDate(ctx.now), all.at(-1)?.date ?? ""].sort().at(-1);
   const start = utcDate(Date.parse(last + "T00:00:00Z") - (length - 1) * DAY_MS);
   const days = [];
-  for (const { name, date } of all.filter((d) => d.date >= start && d.date <= last)) {
-    const day = parse((await ctx.store.get(name)) ?? "null", null);
+  const wanted = all.filter((d) => d.date >= start && d.date <= last);
+  const texts = await ctx.store.getMany(wanted.map((d) => d.name)); // SEC1124A01: 한 번에 읽기
+  wanted.forEach(({ date }, i) => {
+    const day = parse(texts[i] ?? "null", null);
     if (isDate(day?.date)) days.push(day);
     else if (day) days.push({ ...day, date });
-  }
+  });
   return days.length ? json(await withSync(ctx, summarize(days, range, start, last)), 200) : json(null, 204);
 }
 

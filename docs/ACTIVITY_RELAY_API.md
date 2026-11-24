@@ -37,7 +37,7 @@
 | `GET /polish` | AI·읽기 | 없음 | `200` 위 목록(모르는 칸은 버림), `204` 없음. AI는 다듬은 글을 `updateMemo`로 보낸다. MCP `get_polish_requests` |
 | `DELETE /polish` | 앱 | 없음 | `204`. 앱은 목록이 비면 지운다 |
 | `POST /setup` | 앱 | `{"text":"<연결 안내, 8,000자까지>"}` (SET1110A01) | `201` `{"ok":true,"code":"<10자>","url":"https://…/s/<코드>","expiresInSeconds":600}`, `422` `not_setup`, `429` `daily_setup_limit`(하루 30개) |
-| `GET /s/<코드>` | 누구나(코드를 아는 쪽) | 없음 | `200` 안내 글(`text/plain`, `no-store`), `404` 없음·끝남. 코드에서 HKDF로 만든 키로 잠그고 이름은 코드의 해시라 서버에 코드·키가 그대로 남지 않는다. 10분 또는 3번 읽으면 사라진다(링크 미리보기가 먼저 열어도 AI가 읽게) |
+| `GET /s/<코드>` | 누구나(코드를 아는 쪽) | 없음 | `200` 안내 글(`text/plain`, `no-store`), `404` 없음·끝남. 코드에서 HKDF로 만든 키로 잠그고 이름은 코드의 해시라 서버에 코드·키가 그대로 남지 않는다. 10분 또는 3번 읽으면 사라진다. 링크 미리보기 봇(User-Agent로 알아봄, SEC1124A01)은 내용 없는 안내 한 줄(`200`)만 받고 읽은 수를 깎지 않는다 |
 | `GET /plan` · `POST /plan` | AI·읽기 · AI·쓰기 | 여행 JSON(`docs/TRIP_RELAY_API.md`) | 그대로. `DELETE /plan`은 앱만 |
 | `POST /register` | 새 키 자신(Authorization) | `{}` · `{"purpose":"search"}` (`pinVerifier`는 무시) | 12장 |
 | `POST /keys` · `GET /keys` · `DELETE /keys[?id=]` | 앱 | 7장(만들 때 `"pin"` 필요) | 7장 |

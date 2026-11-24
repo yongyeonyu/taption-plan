@@ -56,6 +56,10 @@ export const LIMITS = {
   pinFailures: 5,
   pinWindowMs: 15 * MINUTE_MS,
   pinLockMs: 15 * MINUTE_MS,
+  // 운영자 토큰 실패 잠금(SEC1124A01): IP마다 15분 안에 5번 틀리면 15분 동안 운영자 길을 막는다(PIN 잠금과 같은 수).
+  adminFailures: 5,
+  adminWindowMs: 15 * MINUTE_MS,
+  adminLockMs: 15 * MINUTE_MS,
   registrationsPerIpDay: 20,
   registrationsPerDay: 500,
   keysPerRequest: 3,
@@ -514,6 +518,22 @@ const OPS = {
     await s.put("count:" + name, { day, count: count + amount });
     if (expire && s.setAlarm) await s.setAlarm((day + 1) * DAY_MS + MINUTE_MS);
     return { ok: true };
+  },
+
+  // 실패 잠금(SEC1124A01, `ip:` 인스턴스): 창(windowMs) 안의 실패 수가 limit에 닿으면 lockMs 동안 잠근다.
+  // 알람은 countDaily와 같은 다음 날 시각으로만 건다(그보다 앞당기면 하루 수까지 지워진다).
+  async failCheck(s, { name, now }) {
+    const row = await s.get("fail:" + name);
+    return row?.lockedUntil > now ? { locked: true, retryAfter: seconds(row.lockedUntil - now) } : { locked: false };
+  },
+  async failAdd(s, { name, limit, windowMs, lockMs, now }) {
+    const row = (await s.get("fail:" + name)) ?? {};
+    const fresh = row.since > now - windowMs;
+    const count = (fresh ? row.count : 0) + 1;
+    const lockedUntil = count >= limit ? now + lockMs : null;
+    await s.put("fail:" + name, { since: fresh ? row.since : now, count: lockedUntil ? 0 : count, ...(lockedUntil ? { lockedUntil } : {}) });
+    if (s.setAlarm) await s.setAlarm((Math.floor(now / DAY_MS) + 1) * DAY_MS + MINUTE_MS);
+    return lockedUntil ? { locked: true, retryAfter: seconds(lockMs) } : { locked: false, remaining: limit - count };
   },
 
   // 분 단위 수 세기(QTA1124A01 10-4): 서버 AI 기기별 분당 상한. countDaily와 같은 모양이고 버킷만 1분이다.

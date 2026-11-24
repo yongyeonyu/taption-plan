@@ -439,14 +439,18 @@ export async function createTask(db, { userId, taskType, reqId = newId("req"), h
  * - 내장 AI: pending, 기다림이 끝난 pending_external, 또는 선점이 만료된 claimed
  * 이기면 { claimed: true, version }을 돌려준다(끝낼 때 이 version을 내야 한다).
  */
-export async function claimTask(db, { reqId, agtId, source, now, leaseMs }) {
+// SEC1124A01: userId를 주면 그 사용자의 작업일 때만 바꾼다(req_id만으로 남의 행을 건드리지 않게). 없으면 예전처럼 req_id만.
+const ownerClause = (userId, slot) => (userId === undefined || userId === null ? "" : ` AND user_id = ?${slot}`);
+const ownerArgs = (userId) => (userId === undefined || userId === null ? [] : [userId]);
+
+export async function claimTask(db, { reqId, agtId, source, now, leaseMs, userId }) {
   if (!isId(reqId, "req") || !isId(agtId, "agt") || !["built_in_ai", "external_agent"].includes(source)) return { claimed: false, error: "bad_claim" };
   const open = source === "external_agent"
     ? "(status IN ('pending', 'pending_external') OR (status = 'claimed' AND claim_until < ?3))"
     : "(status = 'pending' OR (status = 'pending_external' AND fallback_at <= ?3) OR (status = 'claimed' AND claim_until < ?3))";
   const result = await db.prepare(
-    `UPDATE ai_tasks SET status = 'claimed', owner_agt_id = ?2, source = ?4, claim_until = ?3 + ?5, version = version + 1, updated_at = ?3 WHERE req_id = ?1 AND ${open}`,
-  ).bind(reqId, agtId, now, source, leaseMs).run();
+    `UPDATE ai_tasks SET status = 'claimed', owner_agt_id = ?2, source = ?4, claim_until = ?3 + ?5, version = version + 1, updated_at = ?3 WHERE req_id = ?1 AND ${open}${ownerClause(userId, 6)}`,
+  ).bind(reqId, agtId, now, source, leaseMs, ...ownerArgs(userId)).run();
   if (changes(result) !== 1) {
     const row = await db.prepare("SELECT status, owner_agt_id FROM ai_tasks WHERE req_id = ?").bind(reqId).first();
     return { claimed: false, error: !row ? "no_task" : row.status === "pending_external" ? "waiting_external" : ["done", "failed"].includes(row.status) ? "already_finished" : "taken" };
@@ -463,18 +467,18 @@ export async function claimDue(db, { userId, agtId, source, now, leaseMs, limit 
   const { results } = await db.prepare(`SELECT req_id FROM ai_tasks WHERE user_id = ?1 AND ${open} ORDER BY created_at LIMIT ?3`).bind(userId, now, limit).all();
   const won = [];
   for (const { req_id: reqId } of results) {
-    const outcome = await claimTask(db, { reqId, agtId, source, now, leaseMs });
+    const outcome = await claimTask(db, { reqId, agtId, source, now, leaseMs, userId });
     if (outcome.claimed) won.push({ reqId, version: outcome.version });
   }
   return won;
 }
 
 /** 맡은 AI가 version을 맞춰 끝낸다. 다른 AI·옛 version·이미 끝난 작업은 바꾸지 못한다(완료 잠금 + 낙관적 락). */
-export async function finishTask(db, { reqId, agtId, version, status, now }) {
+export async function finishTask(db, { reqId, agtId, version, status, now, userId }) {
   if (!["done", "failed"].includes(status) || !Number.isInteger(version)) return { ok: false, error: "bad_finish" };
   const result = await db.prepare(
-    "UPDATE ai_tasks SET status = ?1, version = version + 1, updated_by_agt_id = ?2, claim_until = NULL, updated_at = ?3 WHERE req_id = ?4 AND owner_agt_id = ?2 AND status = 'claimed' AND version = ?5",
-  ).bind(status, agtId, now, reqId, version).run();
+    "UPDATE ai_tasks SET status = ?1, version = version + 1, updated_by_agt_id = ?2, claim_until = NULL, updated_at = ?3 WHERE req_id = ?4 AND owner_agt_id = ?2 AND status = 'claimed' AND version = ?5" + ownerClause(userId, 6),
+  ).bind(status, agtId, now, reqId, version, ...ownerArgs(userId)).run();
   if (changes(result) === 1) return { ok: true, version: version + 1 };
   const row = await db.prepare("SELECT status, owner_agt_id, version FROM ai_tasks WHERE req_id = ?").bind(reqId).first();
   if (!row) return { ok: false, error: "no_task" };

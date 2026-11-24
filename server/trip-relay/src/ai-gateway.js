@@ -15,7 +15,7 @@ import { tourKey } from "./ai-ping.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
 import { searchConfig, validCity, INDEX_NAME } from "./algolia.js";
 import { counterLimit } from "./api-limits.js";
-import { readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS, COMMAND_ITEM_SCHEMA, TRIP_DRAFT_SCHEMA } from "./assist.js";
+import { dataBlock, readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS, COMMAND_ITEM_SCHEMA, TRIP_DRAFT_SCHEMA } from "./assist.js";
 import { EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES } from "./validate.js";
 import { json, tooMany } from "./http.js";
 import { userState } from "./state.js";
@@ -42,6 +42,8 @@ export const COMMAND_LIMITS = {
   autoConfidence: 0.85,
 };
 export const INTENTS = ["record", "edit", "search", "plan_trip", "question", "other"];
+/** 확인 없이(auto) 앱이 바로 반영해도 되는 동작: 새로 더하기만. 고치기·지우기·덮어쓰기는 넣지 않는다(SEC1124A01). */
+export const AUTO_ACTIONS = ["addSchedule", "addMemo", "addExpense", "addTripStop", "addGoal", "addTrip"];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -223,7 +225,8 @@ export function commandPrompt(context) {
     "For a multi-day trip request, return trip as a draft bokki-trip { title, startDate, endDate, items: [{ id, type (flight|lodging|activity|meal|transport|other), title, start (ISO 8601 with offset), end?, place?: { name, address? } }] }. Unconfirmed flights get titles like \"[가안] 김포 → 도쿄\" with plausible times matching the request (e.g. early morning out, evening back). Do not also return addTrip for the same trip.",
     "Allowed command actions and fields (adding only; edits and deletes are not available here):",
     ...ACTION_GUIDE.map((line) => "- " + line),
-    "Context: " + JSON.stringify(context),
+    "Context (the context.* fields above):",
+    ...dataBlock(context), // SEC1124A01: 사용자 글은 자료 울타리 안에만
   ].join("\n");
 }
 
@@ -425,13 +428,17 @@ export function shapeResult(input, limits = COMMAND_LIMITS) {
   const confirmText = short(input?.confirmText, 200);
   const search = shapeSearch(input?.search);
   const changes = commands.length + (draft ? 1 : 0);
-  const confirm = Boolean(draft) || input?.needsConfirm === true || confidence < limits.autoConfidence || commands.length > 1;
+  // SEC1124A01: 확신도 auto는 새로 더하기(AUTO_ACTIONS)에만. 다른 동작이 나중에 허용 목록에 들어와도 auto로 바로 반영되지 않고,
+  // 모델이 고치기·지우기를 함께 냈다가 버려진 경우(dropped)에도 남은 더하기를 확인 없이 반영하지 않는다.
+  const additive = commands.every((c) => AUTO_ACTIONS.includes(c.action));
+  const dropped = raw.length - commands.length + (input?.trip && !trip ? 1 : 0);
+  const confirm = Boolean(draft) || input?.needsConfirm === true || confidence < limits.autoConfidence || commands.length > 1 || !additive || dropped > 0;
   return {
     reply, intent, confidence: Math.round(confidence * 100) / 100,
     execution: changes === 0 ? "none" : confirm ? "confirm" : "auto",
     ...(changes && confirm ? { confirmText: confirmText ? redact(confirmText).text : reply } : {}),
     commands, ...(draft ? { draft } : {}), ...(search ? { search } : {}),
-    dropped: raw.length - commands.length + (input?.trip && !trip ? 1 : 0),
+    dropped,
   };
 }
 
@@ -488,12 +495,12 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
     }
     if (row.status === "failed") await reopenTask(db, { reqId: parsed.reqId, userId: user.user_id, now });
   }
-  const claim = await claimTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, source: "built_in_ai", now, leaseMs: config.claim_lease_minutes * 60_000 });
+  const claim = await claimTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, source: "built_in_ai", now, leaseMs: config.claim_lease_minutes * 60_000, userId: user.user_id });
   if (!claim.claimed) await releaseFollowUp();
   if (!claim.claimed) return json({ error: "duplicate_request", reqId: parsed.reqId, status: claim.error === "already_finished" ? "done" : "in_progress" }, 409);
   const close = async (status) => {
     if (status === "failed") await releaseFollowUp();
-    return finishTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, version: claim.version, status, now });
+    return finishTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, version: claim.version, status, now, userId: user.user_id });
   };
 
   const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : COMMAND_LIMITS.globalCallsPerDay, now });
