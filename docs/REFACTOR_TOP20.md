@@ -40,7 +40,7 @@
 | 14 | `TaptionPlan/UI/AppShellView.swift` (동결) | 1,420 | 106 `body` | 5 | 71 | 88.1 | 한도 초과, 수정 71회 | 시작 관문·잠금 화면 분리 | 중 | mode-transition | 성능 작업 뒤(RFT1116A02 때 성능 세션이 고치는 중) | |
 | 15 | `TaptionPlan/UI/MapHomeLocationPresentation.swift` | 1,199 | 102 | 11 | 63 | 86.4 | 한도 1줄 앞, 타입 11개 | 타입별 파일 | 하 | 홈 영역 | 완료 `4a319fc8`(RFT1116A02) | 168 |
 | 16 | `TaptionPlan/UX/AppModel+Classification.swift` | 1,160 | 534 `performSensorTimelineRefresh` | 1 | 27 | 86.3 | 함수 하나가 534줄 | 단계별 함수로 쪼개기 | 상(하루 갱신 본줄기) | 없음 | 완료(RFT1116A03) — 먼저 `SensorTimelineRefreshTests` 7개로 결과·되돌리기·취소를 고정한 뒤, 되돌리기 값은 `SensorRefreshRollbackPoint`, 근거는 `SensorRefreshEvidence`·`SensorRouteEvidence`, 계산 결과는 `SensorDayDerivation`으로 묶어 단계 함수로 나눔. 파일: 갱신 진입·되돌리기 / `+SensorRefreshEvidence`(근거 읽기) / `+SensorRefreshRebuild`(지문 같은 날·다시 만드는 날) / `+ClassifierOutput`(하루 자동 분류) / `+SleepClassification` / `+RecordNaming`. 가장 긴 함수 534→109줄(`applyChargingInactivitySleepRecords`, 옮기기만 함), 갱신 경로에서는 74줄(`deriveSensorDay`) | 160 |
-| 17 | `TaptionPlan/Core/TravelModeClassifier.swift` (동결) | 1,368 | 839 `classify` | 1 | 4 | 84.2 | 함수 하나가 839줄 | 판정 단계별 함수로 쪼개기 | 상(분류 결과) | 없음 | 완료(파일만) `bcf9f3e6` — `classify` 839줄은 그대로(판정 순서가 결과라 시험을 먼저 늘린 뒤) | 864 |
+| 17 | `TaptionPlan/Core/TravelModeClassifier.swift` (동결) | 1,368 | 839 `classify` | 1 | 4 | 84.2 | 함수 하나가 839줄 | 판정 단계별 함수로 쪼개기 | 상(분류 결과) | 없음 | 완료 — 파일 `bcf9f3e6`, `classify` 단계 분리 RFT1125A04(결과 7) | 864 |
 | 18 | `TaptionPlanWidget/TaptionPlanWidget.swift` | 1,162 | 148 `body` | 13 | 39 | 83.1 | 제공자·뷰·트랙·고양이·인텐트 동거 | 뷰·트랙·인텐트 파일(위젯 타깃) | 하 | 없음 | 완료 `3bbb1c97` | 175 |
 | 19 | `TaptionPlanWatch/WatchConnectivityController.swift` (동결) | 1,620 | 122 | 2 | 16 | 79.6 | 클래스 하나가 1,612줄, 중복 15 | 기능 extension 파일 | 중(Watch는 빌드로만 확인) | 없음 | 완료 `078ff6ef` | 888 |
 | 20 | `TaptionPlan/UI/MapHomeLiveMapPolicies.swift` | 1,188 | 75 | 31 | 27 | 79.4 | 정책 타입 31개 | 주제별 파일 | 하 | 홈 영역 | 완료 `32b99917`(RFT1116A02) | 236 |
@@ -53,7 +53,7 @@
 - 원본 14개 합계 줄 수 24,706 → 10,383(나머지는 새 파일 40개로 옮김). 전체로는 +307줄(파일 머리의 `import`와 `extension` 줄).
 - 방법: 줄 범위를 그대로 새 파일로 옮기고, 클래스·actor는 `extension`으로 감쌌습니다. 저장 속성은 원래 타입에 남겼습니다. 다른 파일에서 쓰게 된 `private` 이름만 컴파일러가 알려 준 만큼 internal로 풀었습니다(공개 API·저장 형식·문구·접근성 식별자·번역 키 변경 없음). `extension` 안에 둘 수 없는 저장 상수 하나(`pendingAccelerationChunksFile`)는 같은 값을 돌려주는 계산 속성으로 바꿨습니다.
 - 확인: 앱 시험 890개(7개 건너뜀 — 원본 기록 재생용, 자료가 없으면 건너뜀)+103개, `TaptionPlanCore` 패키지 XCTest 89개·Swift Testing 11개(저장 바이트 고정 시험 포함), Watch 스킴 빌드, 구조 점검·import 경계. 14개 묶음을 합친 상태에서 한 번에 돌렸고 중간 커밋 하나하나를 따로 빌드하지는 않았습니다. 실기기 확인 없음.
-- 함수 쪼개기는 `AppModel.init`만 했습니다. `classify`(839줄)·`receiveEnvelope`(254줄)·`performSensorTimelineRefresh`(534줄)는 결과를 고정하는 시험을 먼저 늘린 뒤 따로 합니다.
+- 함수 쪼개기는 `AppModel.init`만 했습니다. `classify`(839줄, 2026-11-25 결과 7에서 완료)·`receiveEnvelope`(254줄)·`performSensorTimelineRefresh`(534줄)는 결과를 고정하는 시험을 먼저 늘린 뒤 따로 합니다.
 - RFT1116A03(2026-11-16): `performSensorTimelineRefresh`를 시험을 먼저 더하고 갈랐습니다(16번 줄). 남긴 것: 동작 기록(Core Motion) 분기·HealthKit 경로·Watch 요약·다시 계산(`recomputing`) 분기는 시뮬레이터에서 원본을 넣을 길이 없어 새 시험이 붙잡지 못하고, 코드를 옮기기만 했습니다. 이 파일은 동결 목록에 없어 낮출 예산이 없습니다.
 
 ## 결과 2 (RFT1116A02, 2026-11-16)
@@ -124,6 +124,12 @@
 - `TaptionFont.swift`에 `Font.tp(_ size:, _ weight: = .regular)`를 두고, `.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(N)), weight: W)` 꼴 558곳(79개 파일)을 `.tp(N, W)`로 바꿨습니다. 도우미가 같은 식을 그대로 돌려주므로 글꼴·크기·굵기·글자 크기 설정 반영은 그대로입니다.
 - 남긴 곳: 인자에 괄호가 있는 2곳(`AppShellView` 여러 줄 호출, `taptionStyle` 안의 `weight ?? (…)`)과 `TaptionType.label`·`caption` 같은 상수를 쓰는 호출(`snapped`를 거치지 않아 값이 다름).
 - 시트 표시 불리언 29개를 enum 하나로 묶는 일(계획 4번)은 하지 않습니다. 한 번 묶었다가(RFT1125A03, `bb3acc82`) 대표가 「묶지 마」로 되돌렸습니다(`2eca040d`). 「동시에 두 시트가 뜨는 장면」이 실제로 있는지 확인된 적이 없어, 확인 전에는 다시 제안하지 않습니다.
+
+## 결과 7 (RFT1125A04, 2026-11-25) — `classify` 단계 함수로 쪼개기(표 17번)
+
+- 839줄 함수 하나를 `TravelModeClassifier.swift`의 순서만 남긴 몸통과 `TravelModeClassifier+Stages.swift`(1,158줄)의 단계 함수 14개로 나눴습니다: 먼저 확정(`earlyAuthoritativeInference`) → 기본 신호 → 라벨·걸음·기기 움직임·속도대 점수 → 철도 맥락·점수 → 지하철 확정 → 도로·버스·항공·배 점수 → 물리 한계 → Core Motion 우선 → 최종 판정. 본문 줄은 옮기기만 했고, 단계 사이 값은 `Travel*` 묶음 타입으로 넘깁니다.
+- 먼저 결과를 고정했습니다: 시드가 정해진 입력 1,500개의 결과 해시(`TravelModeClassifierGoldenTests`).
+- 그 과정에서 원래 있던 흔들림을 찾았습니다. 지하철 이웃 역 목록이 `Set` 순서라, 비용이 같은 길을 앱을 켤 때마다 다르게 고를 수 있었습니다. `SubwayStationCatalog.adjacency`를 정렬해 고정했습니다(**동작 변화는 이것 하나**: 같은 비용의 길 중 늘 같은 길). 기준값은 이 수정만 넣은 원본 `classify`로 세 번 기록해 같음을 확인했고, 분리본도 세 번 모두 일치합니다.
 
 ## 옛 「지도 여행 모드」 죽은 코드 (RFT1116A02)
 

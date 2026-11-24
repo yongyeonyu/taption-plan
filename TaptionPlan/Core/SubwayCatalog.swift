@@ -222,7 +222,8 @@ enum SubwayStationCatalog {
                 }
             }
         }
-        return edges.map(Array.init)
+        // 이웃 순서를 고정한다. Set 순서 그대로면 비용이 같은 길을 실행마다 다르게 고른다(RFT1125A04).
+        return edges.map { $0.sorted() }
     }()
 
     static func stationNames(from readings: [SensorReading]) -> [String] {
