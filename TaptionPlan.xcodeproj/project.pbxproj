@@ -832,6 +832,7 @@
 		T5H1114A26000000000B0015 /* TripShareNoticeAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0015 /* TripShareNoticeAlerts.swift */; };
 		T5H1114A26000000000B0016 /* TripShareEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0016 /* TripShareEnvironment.swift */; };
 		T5H1114A26000000000B0017 /* TripShareStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0017 /* TripShareStore.swift */; };
+		A1CF1124A02000000000001A /* TripShareErase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CF1124A02000000000001A /* TripShareErase.swift */; };
 		L0C1116S01000000000B0001 /* TripLiveLocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0C1116S01000000000F0001 /* TripLiveLocationService.swift */; };
 		L0C1116S01000000000B0000 /* TripLiveLocationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */; };
 		T5H1114A26000000000B0018 /* TripShareSidecar.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0018 /* TripShareSidecar.swift */; };
@@ -840,6 +841,7 @@
 		T5H1114A26000000000B0021 /* TripShareFoundationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0021 /* TripShareFoundationTests.swift */; };
 		L0C1116S01000000000B0004 /* TripLiveLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0C1116S01000000000F0004 /* TripLiveLocationTests.swift */; };
 		T5H1114A26000000000B0022 /* TripShareRoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0022 /* TripShareRoomTests.swift */; };
+		A1CF1124A02000000000002A /* TripShareEraseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CF1124A02000000000002A /* TripShareEraseTests.swift */; };
 		T5H1114A26000000000B0023 /* TripSharePlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0023 /* TripSharePlanTests.swift */; };
 		TVY1116B0100000000000B03 /* TravelDayBoardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TVY1116B0100000000000F03 /* TravelDayBoardTests.swift */; };
 		REV1117A0100000000000B02 /* TravelTimeZonesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REV1117A0100000000000F02 /* TravelTimeZonesTests.swift */; };
@@ -1758,6 +1760,7 @@
 		T5H1114A26000000000F0015 /* TripShareNoticeAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareNoticeAlerts.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0016 /* TripShareEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareEnvironment.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0017 /* TripShareStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareStore.swift; sourceTree = "<group>"; };
+		F1CF1124A02000000000001A /* TripShareErase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareErase.swift; sourceTree = "<group>"; };
 		L0C1116S01000000000F0001 /* TripLiveLocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripLiveLocationService.swift; sourceTree = "<group>"; };
 		L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripLiveLocationPolicy.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0018 /* TripShareSidecar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareSidecar.swift; sourceTree = "<group>"; };
@@ -1766,6 +1769,7 @@
 		T5H1114A26000000000F0021 /* TripShareFoundationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareFoundationTests.swift; sourceTree = "<group>"; };
 		L0C1116S01000000000F0004 /* TripLiveLocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripLiveLocationTests.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0022 /* TripShareRoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareRoomTests.swift; sourceTree = "<group>"; };
+		F1CF1124A02000000000002A /* TripShareEraseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareEraseTests.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0023 /* TripSharePlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripSharePlanTests.swift; sourceTree = "<group>"; };
 		TVY1116B0100000000000F03 /* TravelDayBoardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelDayBoardTests.swift; sourceTree = "<group>"; };
 		REV1117A0100000000000F02 /* TravelTimeZonesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelTimeZonesTests.swift; sourceTree = "<group>"; };
@@ -2147,6 +2151,7 @@
 				T5H1114A26000000000F0021 /* TripShareFoundationTests.swift */,
 				L0C1116S01000000000F0004 /* TripLiveLocationTests.swift */,
 				T5H1114A26000000000F0022 /* TripShareRoomTests.swift */,
+				F1CF1124A02000000000002A /* TripShareEraseTests.swift */,
 				T5H1114A26000000000F0023 /* TripSharePlanTests.swift */,
 				TVY1116B0100000000000F03 /* TravelDayBoardTests.swift */,
 				REV1117A0100000000000F02 /* TravelTimeZonesTests.swift */,
@@ -2706,6 +2711,7 @@
 				F1L1111A0500000000000001 /* LedgerTrips.swift */,
 				T5H1114A26000000000F0016 /* TripShareEnvironment.swift */,
 				T5H1114A26000000000F0017 /* TripShareStore.swift */,
+				F1CF1124A02000000000001A /* TripShareErase.swift */,
 				L0C1116S01000000000F0001 /* TripLiveLocationService.swift */,
 				L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */,
 				T5H1114A26000000000F0018 /* TripShareSidecar.swift */,
@@ -3585,6 +3591,7 @@
 				T5H1114A26000000000B0015 /* TripShareNoticeAlerts.swift in Sources */,
 				T5H1114A26000000000B0016 /* TripShareEnvironment.swift in Sources */,
 				T5H1114A26000000000B0017 /* TripShareStore.swift in Sources */,
+				A1CF1124A02000000000001A /* TripShareErase.swift in Sources */,
 				L0C1116S01000000000B0001 /* TripLiveLocationService.swift in Sources */,
 				L0C1116S01000000000B0000 /* TripLiveLocationPolicy.swift in Sources */,
 				T5H1114A26000000000B0018 /* TripShareSidecar.swift in Sources */,
@@ -4004,6 +4011,7 @@
 				T5H1114A26000000000B0021 /* TripShareFoundationTests.swift in Sources */,
 				L0C1116S01000000000B0004 /* TripLiveLocationTests.swift in Sources */,
 				T5H1114A26000000000B0022 /* TripShareRoomTests.swift in Sources */,
+				A1CF1124A02000000000002A /* TripShareEraseTests.swift in Sources */,
 				T5H1114A26000000000B0023 /* TripSharePlanTests.swift in Sources */,
 				TVY1116B0100000000000B03 /* TravelDayBoardTests.swift in Sources */,
 				REV1117A0100000000000B02 /* TravelTimeZonesTests.swift in Sources */,

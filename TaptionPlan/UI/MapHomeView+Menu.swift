@@ -1093,7 +1093,7 @@ extension MapHomeView {
 
                 counterMenuItem
                 displayToggle(
-                    language.text("하루 요약 띠 (시험)", "Day summary bar (trial)"),
+                    language.text("하루 요약 띠", "Day summary bar"),
                     systemImage: "sun.max.fill",
                     isOn: $showsDaySummaryBand
                 )

@@ -385,11 +385,6 @@ struct FirstRunAppleWatchPage: View {
             title: language.text("iPhone의 Watch 앱에서", "In iPhone's Watch app"),
             detail: language.text("나의 시계 > 사용 가능한 앱에서 BOKKI Plan 옆의 설치를 누르세요. 설치되면 여기에 바로 표시됩니다.", "Go to My Watch > Available Apps and tap Install next to BOKKI Plan. It shows here as soon as it's installed.")
         )
-        FirstRunRowView(
-            badge: .icon("airplane"),
-            title: language.text("TestFlight로 받았다면", "If you use TestFlight"),
-            detail: language.text("TestFlight 앱의 BOKKI Plan 화면에서 Apple Watch에 설치할 수 있습니다.", "You can install to Apple Watch from BOKKI Plan's page in the TestFlight app.")
-        )
         if couldNotOpenWatchApp {
             Text(language.text("Watch 앱을 열지 못했습니다. iPhone에서 Watch 앱을 직접 열어 주세요.", "Couldn't open the Watch app. Open it on your iPhone."))
                 .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))

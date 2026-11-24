@@ -6607,6 +6607,8 @@
 "AI가 과거 맥락을 함께 보므로 여행 계획과 요약이 훨씬 정확해집니다.|The AI sees the past context too, so trip plans and summaries get much more accurate.": "AI 也會參考過去的情況，旅行計畫和摘要會準確得多。",
 "검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.|When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it.": "搜尋時，候選紀錄的簡短文字會經過伺服器進行排序。伺服器不會保存。",
 "끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.|Turn it off to search on this device only; the app asks the server to delete its search data.": "關閉後只在本裝置內搜尋，並請求伺服器刪除其搜尋資料。",
-"검색할 때 기록의 짧은 글이 서버를 거칩니다|Short text from your records passes through the server when you search": "搜尋時，紀錄中的簡短文字會經過伺服器"
+"검색할 때 기록의 짧은 글이 서버를 거칩니다|Short text from your records passes through the server when you search": "搜尋時，紀錄中的簡短文字會經過伺服器",
+"하루 요약 띠|Day summary bar": "當天總結列",
+"내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.|Shared trip rooms you created end for everyone, and you leave rooms you joined.": "你建立的共享旅行房間會對所有同行者關閉，你加入的房間則會退出。"
 }
 }

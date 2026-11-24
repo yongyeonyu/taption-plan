@@ -130,3 +130,27 @@ test("a failing step does not stop the others and is reported for a retry", asyn
   assert.equal((await send(env, "/account/data", "DELETE", undefined, owner)).status, 200, "다시 부르면 마저 지운다");
   assert.equal((await counts(owner)).tasks, 0);
 });
+
+// ASR1124A02(대표 결정 2026-11-24): 구매·체험 줄은 두고 시간대 칸만 비운다. 읽는 쪽은 기본 시간대로 보고, 앱이 시간대를 보내면 다시 채운다.
+test("erasing keeps the purchase and trial row but blanks its time zone, and readers fall back to the default", async () => {
+  const { env, db, owner, other, ids } = await setup();
+  for (const key of [owner, other]) assert.equal((await send(env, "/ai/quota?tz=Europe/Paris", "GET", undefined, key)).status, 200);
+  const zone = (key) => db.db.prepare("SELECT time_zone FROM user_ai_quotas WHERE user_id = ?").get(ids.get(key).userId).time_zone;
+  assert.deepEqual([zone(owner), zone(other)], ["Europe/Paris", "Europe/Paris"]);
+  const before = db.db.prepare("SELECT plan, plan_source, pro_ref, created_at FROM user_ai_quotas WHERE user_id = ?").get(ids.get(owner).userId);
+
+  assert.equal((await send(env, "/account/data", "DELETE", undefined, owner)).status, 200);
+  assert.equal(zone(owner), "", "시간대만 비운다");
+  assert.equal(zone(other), "Europe/Paris", "남의 줄은 그대로");
+  assert.deepEqual({ ...db.db.prepare("SELECT plan, plan_source, pro_ref, created_at FROM user_ai_quotas WHERE user_id = ?").get(ids.get(owner).userId) }, { ...before }, "구매·체험 기록은 그대로");
+
+  const blank = await send(env, "/ai/quota", "GET", undefined, owner);
+  assert.equal(blank.status, 200);
+  const view = await blank.json();
+  assert.equal(view.userId, ids.get(owner).userId, "같은 사용자 줄을 쓴다");
+  assert.equal(view.timeZone, "Asia/Seoul", "빈 칸은 기본 시간대로 읽는다");
+  assert.equal(zone(owner), "", "시간대 없이 읽기만 하면 비운 채로 둔다");
+
+  assert.equal((await send(env, "/ai/quota?tz=Asia/Tokyo", "GET", undefined, owner)).status, 200);
+  assert.equal(zone(owner), "Asia/Tokyo", "앱이 시간대를 보내면 다시 채운다");
+});

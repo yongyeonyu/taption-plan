@@ -114,6 +114,8 @@ struct TaptionPlanApp: App {
             if phase == .active { Task { await DailyCardBubblePrompt.run() } }
             // 기기에서만 세는 API 사용 수(Algolia 검색·구글 지도 로드)를 하루 한 번 숫자만 보고한다(API1124A01).
             if phase == .active { Task { await DeviceUsageReport.reportIfDue() } }
+            // 「모든 데이터 삭제」 때 서버에 닿지 못한 공유 방 지우기·나가기를 마저 한다(ASR1124A02).
+            if phase == .active, TripShareErase.isPending() { Task { await TripShareErase.resume() } }
             // 서버 AI 남은 주간 한도를 전면으로 돌아올 때 한 번 읽는다(QTA1124A01 9-2, 폴링 없음).
             if phase == .active, TripRelay.host != nil, AssistantRegistration.isReady(.live) {
                 Task { _ = await AssistantCommandGateway.fetchQuota(env: .live) }

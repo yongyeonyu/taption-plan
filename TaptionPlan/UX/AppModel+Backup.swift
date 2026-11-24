@@ -349,6 +349,8 @@ extension AppModel {
         GoogleCalendarAccount.shared.disconnect()
         await nearbyMemoScheduler.cancelAll()
         await ArrivalAlertScheduler.shared.cancelAll()
+        // 공유 방: 만든 방은 서버에서 지우고 들어간 방은 나간다. 기록을 지우기 전에 잊어야 방 변화가 지운 여행을 되살리지 않는다(ASR1124A02).
+        await TripShareErase.request(contactServer: !AssistantRegistration.isTestHost)
         var empty = TaptionDataSnapshot.empty
         empty.categories = CategoryCatalog.builtIn
         empty.settings.permissions = snapshot.settings.permissions

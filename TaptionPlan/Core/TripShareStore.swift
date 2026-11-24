@@ -174,17 +174,27 @@ final class TripShareStore {
     /// 이 기기에서 방을 잊는다: 세션을 닫고 비밀과 곁 파일, 그 여행의 위치 공유 켬을 지운다. **서버에는 알리지 않고, 로컬 여행은 남는다.**
     func forget(tripID: String) async {
         guard let roomID = link(tripID: tripID)?.roomID else { return }
+        await forget(roomID: roomID, keepingSecrets: false)
+    }
+
+    /// 「모든 데이터 삭제」(ASR1124A02): 이 기기의 방을 모두 잊는다. `keepingSecrets`에 든 방의 키체인 비밀은
+    /// 서버에 지우기·나가기를 알릴 때까지 남긴다(`TripShareErase`가 알린 뒤 지운다).
+    func forgetAll(keepingSecrets kept: Set<String>) async {
+        for link in links { await forget(roomID: link.roomID, keepingSecrets: kept.contains(link.roomID)) }
+    }
+
+    private func forget(roomID: String, keepingSecrets: Bool) async {
         await inTurn(roomID) {
-            guard let link = self.link(tripID: tripID), link.roomID == roomID else { return }
+            guard let link = self.link(roomID: roomID) else { return }
             await self.closeNow(link)
             self.saving.removeValue(forKey: roomID)?.cancel()
-            try? self.environment.secrets.remove(roomID: roomID)
+            if !keepingSecrets { try? self.environment.secrets.remove(roomID: roomID) }
             try? self.environment.sidecar.remove(roomID: roomID)
             self.links.removeAll { $0.roomID == roomID }
             self.storedMembers[roomID] = nil
             self.keys[roomID] = nil
             self.seenNames[roomID] = nil
-            TripLiveLocationService.shared.forget(tripID: tripID)
+            TripLiveLocationService.shared.forget(tripID: link.tripID)
         }
     }
 

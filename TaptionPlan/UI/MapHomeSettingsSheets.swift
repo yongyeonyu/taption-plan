@@ -913,6 +913,10 @@ struct MapHomeDataControlsRow: View {
             Text(language.text(
                 "계획, 실제 기록, 메모, 자동 이동 기록이 삭제됩니다. 구매 내역과 체험 사용 여부는 유지되며, 이 작업은 되돌릴 수 없습니다.",
                 "Plans, actual records, memos and automatic movement records are deleted. Purchases and trial status are kept. This cannot be undone."
+            )) + Text(" ") + Text(language.text(
+                // 대표 결정 2026-11-24(ASR1124A02): 내가 만든 공유 방은 지우고 들어간 방은 나간다.
+                "내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.",
+                "Shared trip rooms you created end for everyone, and you leave rooms you joined."
             ))
         }
         .confirmationDialog(

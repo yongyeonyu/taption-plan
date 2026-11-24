@@ -19174,160 +19174,6 @@
         }
       }
     },
-    "TestFlight 앱의 BOKKI Plan 화면에서 Apple Watch에 설치할 수 있습니다.|You can install to Apple Watch from BOKKI Plan's page in the TestFlight app." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TestFlight AppのBOKKI PlanのページからApple Watchにインストールできます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你可以在 TestFlight App 的 BOKKI Plan 页面中安装到 Apple Watch。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你可以在 TestFlight App 的 BOKKI Plan 頁面中安裝到 Apple Watch。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In der TestFlight-App kannst du auf der Seite von BOKKI Plan die Installation auf der Apple Watch starten."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pouvez l’installer sur l’Apple Watch depuis la page de BOKKI Plan dans l’app TestFlight."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puoi installarla su Apple Watch dalla pagina di BOKKI Plan nell’app TestFlight."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes instalarla en el Apple Watch desde la página de BOKKI Plan en la app TestFlight."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você pode instalar no Apple Watch pela página do BOKKI Plan no app TestFlight."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn có thể cài lên Apple Watch từ trang BOKKI Plan trong ứng dụng TestFlight."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anda dapat memasangnya di Apple Watch dari halaman BOKKI Plan di app TestFlight."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คุณติดตั้งบน Apple Watch ได้จากหน้า BOKKI Plan ในแอป TestFlight"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आप TestFlight ऐप में BOKKI Plan के पेज से इसे Apple Watch पर इंस्टॉल कर सकते हैं।"
-          }
-        }
-      }
-    },
-    "TestFlight로 받았다면|If you use TestFlight" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TestFlightで入手した場合"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果通过 TestFlight 获取"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果透過 TestFlight 取得"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn du es über TestFlight erhalten hast"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si vous l’avez obtenue via TestFlight"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se l’hai ottenuta con TestFlight"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si la obtuviste con TestFlight"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se você baixou pelo TestFlight"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nếu bạn tải qua TestFlight"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jika Anda mengunduh lewat TestFlight"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หากได้รับผ่าน TestFlight"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अगर TestFlight से मिला है"
-          }
-        }
-      }
-    },
     "Watch 본체 확인|Watch device check" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -255795,6 +255641,83 @@
         }
       }
     },
+    "내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.|Shared trip rooms you created end for everyone, and you leave rooms you joined." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分が作った共有旅行ルームは同行者からも消え、参加したルームからは退出します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你创建的共享旅行房间会对所有同行者关闭，你加入的房间则会退出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你建立的共享旅行房間會對所有同行者關閉，你加入的房間則會退出。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Reiseräume, die du erstellt hast, enden für alle, und beigetretene Räume verlässt du."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les salons de voyage partagés que vous avez créés prennent fin pour tous, et vous quittez ceux que vous avez rejoints."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stanze di viaggio condivise che hai creato terminano per tutti e lasci quelle a cui ti sei unito."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las salas de viaje compartidas que creaste se cierran para todos y sales de las salas a las que te uniste."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As salas de viagem compartilhadas que você criou são encerradas para todos, e você sai das salas em que entrou."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phòng chuyến đi chia sẻ do bạn tạo sẽ kết thúc với mọi người, và bạn sẽ rời các phòng đã tham gia."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruang perjalanan bersama yang Anda buat berakhir untuk semua orang, dan Anda keluar dari ruang yang Anda ikuti."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องทริปที่แชร์ซึ่งคุณสร้างจะหายไปสำหรับทุกคน และคุณจะออกจากห้องที่เข้าร่วม"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके बनाए साझा यात्रा कमरे सभी के लिए बंद हो जाएंगे, और जिन कमरों में आप शामिल हुए उनसे आप बाहर हो जाएंगे।"
+          }
+        }
+      }
+    },
     "내가 만든 분류 지우기|Delete my categories" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -419959,79 +419882,79 @@
         }
       }
     },
-    "하루 요약 띠 (시험)|Day summary bar (trial)" : {
+    "하루 요약 띠|Day summary bar" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1日のまとめバー（試験）"
+            "value" : "1日のまとめバー"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当天总结条（试用）"
+            "value" : "当天总结条"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當天總結列（試用）"
+            "value" : "當天總結列"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tagesleiste (Test)"
+            "value" : "Tagesleiste"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barre du jour (essai)"
+            "value" : "Barre du jour"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barra del giorno (prova)"
+            "value" : "Barra del giorno"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barra del día (prueba)"
+            "value" : "Barra del día"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barra do dia (teste)"
+            "value" : "Barra do dia"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thanh tóm tắt ngày (thử)"
+            "value" : "Thanh tóm tắt ngày"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bilah ringkasan hari (uji)"
+            "value" : "Bilah ringkasan hari"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แถบสรุปวัน (ทดลอง)"
+            "value" : "แถบสรุปวัน"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दिन सारांश पट्टी (परीक्षण)"
+            "value" : "दिन सारांश पट्टी"
           }
         }
       }

@@ -119,7 +119,7 @@
    "ko": " 위치 설정",
    "en": " location",
    "files": [
-    "MapHomeSettingsSheets.swift:976"
+    "MapHomeSettingsSheets.swift:980"
    ],
    "args": [],
    "targets": [
@@ -3130,37 +3130,11 @@
    ]
   },
   {
-   "key": "TestFlight 앱의 BOKKI Plan 화면에서 Apple Watch에 설치할 수 있습니다.|You can install to Apple Watch from BOKKI Plan's page in the TestFlight app.",
-   "ko": "TestFlight 앱의 BOKKI Plan 화면에서 Apple Watch에 설치할 수 있습니다.",
-   "en": "You can install to Apple Watch from BOKKI Plan's page in the TestFlight app.",
-   "files": [
-    "FirstRunTutorialGuides.swift:391",
-    "FirstRunTutorialGuides.swift:391"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "TestFlight로 받았다면|If you use TestFlight",
-   "ko": "TestFlight로 받았다면",
-   "en": "If you use TestFlight",
-   "files": [
-    "FirstRunTutorialGuides.swift:390",
-    "FirstRunTutorialGuides.swift:390"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "Watch 본체 확인|Watch device check",
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:459"
+    "AppModel+Backup.swift:461"
    ],
    "args": [],
    "targets": [
@@ -3210,8 +3184,8 @@
    "ko": "Watch 앱 다시 열기",
    "en": "Open Watch app again",
    "files": [
-    "FirstRunTutorialGuides.swift:398",
-    "FirstRunTutorialGuides.swift:398"
+    "FirstRunTutorialGuides.swift:393",
+    "FirstRunTutorialGuides.swift:393"
    ],
    "args": [],
    "targets": [
@@ -3259,8 +3233,8 @@
    "ko": "Watch 앱 열기",
    "en": "Open Watch app",
    "files": [
-    "FirstRunTutorialGuides.swift:418",
-    "FirstRunTutorialGuides.swift:418"
+    "FirstRunTutorialGuides.swift:413",
+    "FirstRunTutorialGuides.swift:413"
    ],
    "args": [],
    "targets": [
@@ -3272,8 +3246,8 @@
    "ko": "Watch 앱을 열지 못했습니다. iPhone에서 Watch 앱을 직접 열어 주세요.",
    "en": "Couldn't open the Watch app. Open it on your iPhone.",
    "files": [
-    "FirstRunTutorialGuides.swift:394",
-    "FirstRunTutorialGuides.swift:394"
+    "FirstRunTutorialGuides.swift:389",
+    "FirstRunTutorialGuides.swift:389"
    ],
    "args": [],
    "targets": [
@@ -3421,8 +3395,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:406",
-    "AppModel+Backup.swift:411"
+    "AppModel+Backup.swift:408",
+    "AppModel+Backup.swift:413"
    ],
    "args": [],
    "targets": [
@@ -3471,7 +3445,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:491"
+    "AppModel+Backup.swift:493"
    ],
    "args": [],
    "targets": [
@@ -3507,7 +3481,7 @@
    "ko": "iCloud 백업도 영구 삭제할까요?",
    "en": "Permanently delete the iCloud backups too?",
    "files": [
-    "MapHomeSettingsSheets.swift:919"
+    "MapHomeSettingsSheets.swift:923"
    ],
    "args": [],
    "targets": [
@@ -3519,7 +3493,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:524"
+    "AppModel+Backup.swift:526"
    ],
    "args": [],
    "targets": [
@@ -3630,8 +3604,8 @@
    "ko": "iOS 설정 > BOKKI Plan",
    "en": "iOS Settings > BOKKI Plan",
    "files": [
-    "FirstRunTutorialGuides.swift:692",
-    "FirstRunTutorialGuides.swift:692"
+    "FirstRunTutorialGuides.swift:687",
+    "FirstRunTutorialGuides.swift:687"
    ],
    "args": [],
    "targets": [
@@ -3643,9 +3617,9 @@
    "ko": "iOS 설정에서 바꾸기",
    "en": "Change in iOS Settings",
    "files": [
-    "FirstRunTutorialGuides.swift:559",
+    "FirstRunTutorialGuides.swift:554",
     "PermissionOnboardingSheet.swift:116",
-    "FirstRunTutorialGuides.swift:559"
+    "FirstRunTutorialGuides.swift:554"
    ],
    "args": [],
    "targets": [
@@ -3681,7 +3655,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:428"
+    "AppModel+Backup.swift:430"
    ],
    "args": [],
    "targets": [
@@ -3767,8 +3741,8 @@
    "ko": "iPhone의 Watch 앱에서 먼저 페어링하세요. 지금 하지 않아도 앱은 그대로 쓸 수 있습니다.",
    "en": "Pair it in iPhone's Watch app first. You can keep using the app without it.",
    "files": [
-    "FirstRunTutorialGuides.swift:417",
-    "FirstRunTutorialGuides.swift:417"
+    "FirstRunTutorialGuides.swift:412",
+    "FirstRunTutorialGuides.swift:412"
    ],
    "args": [],
    "targets": [
@@ -14119,7 +14093,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:418"
+    "AppModel+Backup.swift:420"
    ],
    "args": [],
    "targets": [
@@ -18262,7 +18236,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:450"
+    "AppModel+Backup.swift:452"
    ],
    "args": [],
    "targets": [
@@ -18298,7 +18272,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:517"
+    "AppModel+Backup.swift:519"
    ],
    "args": [],
    "targets": [
@@ -18890,7 +18864,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:567"
+    "AppModel+Backup.swift:569"
    ],
    "args": [],
    "targets": [
@@ -21406,7 +21380,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:438"
+    "AppModel+Backup.swift:440"
    ],
    "args": [],
    "targets": [
@@ -26823,7 +26797,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:469"
+    "AppModel+Backup.swift:471"
    ],
    "args": [],
    "targets": [
@@ -27226,7 +27200,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:478"
+    "AppModel+Backup.swift:480"
    ],
    "args": [],
    "targets": [
@@ -29558,7 +29532,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:573"
+    "AppModel+Backup.swift:575"
    ],
    "args": [],
    "targets": [
@@ -33100,7 +33074,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:459"
+    "AppModel+Backup.swift:461"
    ],
    "args": [],
    "targets": [
@@ -33232,7 +33206,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:509"
+    "AppModel+Backup.swift:511"
    ],
    "args": [],
    "targets": [
@@ -34370,7 +34344,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:491"
+    "AppModel+Backup.swift:493"
    ],
    "args": [],
    "targets": [
@@ -34382,7 +34356,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:524"
+    "AppModel+Backup.swift:526"
    ],
    "args": [],
    "targets": [
@@ -34407,8 +34381,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:406",
-    "AppModel+Backup.swift:411"
+    "AppModel+Backup.swift:408",
+    "AppModel+Backup.swift:413"
    ],
    "args": [],
    "targets": [
@@ -34435,7 +34409,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:428"
+    "AppModel+Backup.swift:430"
    ],
    "args": [],
    "targets": [
@@ -35934,7 +35908,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:438"
+    "AppModel+Backup.swift:440"
    ],
    "args": [],
    "targets": [
@@ -38272,8 +38246,8 @@
    "ko": "구글 계정 직접 연결",
    "en": "Connect Google directly",
    "files": [
-    "FirstRunTutorialGuides.swift:567",
-    "FirstRunTutorialGuides.swift:567"
+    "FirstRunTutorialGuides.swift:562",
+    "FirstRunTutorialGuides.swift:562"
    ],
    "args": [],
    "targets": [
@@ -38285,8 +38259,8 @@
    "ko": "구글 로그인으로 Google Calendar를 바로 읽습니다. 캘린더 앱에 넣지 않아도 됩니다.",
    "en": "Sign in to read Google Calendar directly, without adding it to the Calendar app.",
    "files": [
-    "FirstRunTutorialGuides.swift:568",
-    "FirstRunTutorialGuides.swift:568"
+    "FirstRunTutorialGuides.swift:563",
+    "FirstRunTutorialGuides.swift:563"
    ],
    "args": [],
    "targets": [
@@ -38298,8 +38272,8 @@
    "ko": "구글 연결",
    "en": "Connect Google",
    "files": [
-    "FirstRunTutorialGuides.swift:572",
-    "FirstRunTutorialGuides.swift:572"
+    "FirstRunTutorialGuides.swift:567",
+    "FirstRunTutorialGuides.swift:567"
    ],
    "args": [],
    "targets": [
@@ -38613,9 +38587,9 @@
    "ko": "권한 설정",
    "en": "Permission settings",
    "files": [
-    "FirstRunTutorialGuides.swift:780",
-    "FirstRunTutorialGuides.swift:800",
-    "FirstRunTutorialGuides.swift:780"
+    "FirstRunTutorialGuides.swift:775",
+    "FirstRunTutorialGuides.swift:795",
+    "FirstRunTutorialGuides.swift:775"
    ],
    "args": [],
    "targets": [
@@ -38665,8 +38639,8 @@
    "ko": "권한, 설정, 화면 사용법",
    "en": "Permissions, setup, how to use the screen",
    "files": [
-    "FirstRunTutorialGuides.swift:832",
-    "FirstRunTutorialGuides.swift:832"
+    "FirstRunTutorialGuides.swift:827",
+    "FirstRunTutorialGuides.swift:827"
    ],
    "args": [],
    "targets": [
@@ -39294,7 +39268,7 @@
    "ko": "기기 데이터와 iCloud 백업 영구 삭제",
    "en": "Permanently delete device data and backups",
    "files": [
-    "MapHomeSettingsSheets.swift:923"
+    "MapHomeSettingsSheets.swift:927"
    ],
    "args": [],
    "targets": [
@@ -39366,7 +39340,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:450"
+    "AppModel+Backup.swift:452"
    ],
    "args": [],
    "targets": [
@@ -40645,7 +40619,7 @@
    "en": "Change later",
    "files": [
     "FirstRunTutorialGuides.swift:275",
-    "FirstRunTutorialGuides.swift:516",
+    "FirstRunTutorialGuides.swift:511",
     "FirstRunTutorialGuides.swift:275"
    ],
    "args": [],
@@ -40672,7 +40646,7 @@
    "files": [
     "AssistantLiveSync.swift:254",
     "FirstRunTutorialGuides.swift:372",
-    "FirstRunTutorialGuides.swift:419"
+    "FirstRunTutorialGuides.swift:414"
    ],
    "args": [],
    "targets": [
@@ -40845,7 +40819,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:469"
+    "AppModel+Backup.swift:471"
    ],
    "args": [],
    "targets": [
@@ -41468,6 +41442,18 @@
    "files": [
     "LedgerSummary.swift:169",
     "LedgerTripView.swift:132"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.|Shared trip rooms you created end for everyone, and you leave rooms you joined.",
+   "ko": "내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.",
+   "en": "Shared trip rooms you created end for everyone, and you leave rooms you joined.",
+   "files": [
+    "MapHomeSettingsSheets.swift:916"
    ],
    "args": [],
    "targets": [
@@ -42228,8 +42214,8 @@
    "ko": "다시 보기",
    "en": "Watch again",
    "files": [
-    "FirstRunTutorialGuides.swift:754",
-    "FirstRunTutorialGuides.swift:754"
+    "FirstRunTutorialGuides.swift:749",
+    "FirstRunTutorialGuides.swift:749"
    ],
    "args": [],
    "targets": [
@@ -43893,8 +43879,8 @@
    "ko": "등록됨",
    "en": "Set",
    "files": [
-    "FirstRunTutorialGuides.swift:712",
-    "FirstRunTutorialGuides.swift:712"
+    "FirstRunTutorialGuides.swift:707",
+    "FirstRunTutorialGuides.swift:707"
    ],
    "args": [],
    "targets": [
@@ -44674,8 +44660,8 @@
    "ko": "메뉴 > 설정 > 데이터 보호",
    "en": "Menu > Settings > Data Protection",
    "files": [
-    "FirstRunTutorialGuides.swift:714",
-    "FirstRunTutorialGuides.swift:714"
+    "FirstRunTutorialGuides.swift:709",
+    "FirstRunTutorialGuides.swift:709"
    ],
    "args": [],
    "targets": [
@@ -44687,8 +44673,8 @@
    "ko": "메뉴 > 설정 > 튜토리얼 다시 보기",
    "en": "Menu > Settings > Replay tutorial",
    "files": [
-    "FirstRunTutorialGuides.swift:755",
-    "FirstRunTutorialGuides.swift:755"
+    "FirstRunTutorialGuides.swift:750",
+    "FirstRunTutorialGuides.swift:750"
    ],
    "args": [],
    "targets": [
@@ -44713,8 +44699,8 @@
    "ko": "메뉴 > 위치",
    "en": "Menu > Location",
    "files": [
-    "FirstRunTutorialGuides.swift:672",
-    "FirstRunTutorialGuides.swift:672"
+    "FirstRunTutorialGuides.swift:667",
+    "FirstRunTutorialGuides.swift:667"
    ],
    "args": [],
    "targets": [
@@ -44738,8 +44724,8 @@
    "ko": "메뉴 > 카운터",
    "en": "Menu > Counters",
    "files": [
-    "FirstRunTutorialGuides.swift:700",
-    "FirstRunTutorialGuides.swift:700"
+    "FirstRunTutorialGuides.swift:695",
+    "FirstRunTutorialGuides.swift:695"
    ],
    "args": [],
    "targets": [
@@ -44800,8 +44786,8 @@
    "ko": "메뉴를 열고 ‘오늘 하루’ 옆 고양이를 누릅니다.",
    "en": "Open Menu and tap the cat next to ‘Today’.",
    "files": [
-    "FirstRunTutorialGuides.swift:517",
-    "FirstRunTutorialGuides.swift:517"
+    "FirstRunTutorialGuides.swift:512",
+    "FirstRunTutorialGuides.swift:512"
    ],
    "args": [],
    "targets": [
@@ -46758,7 +46744,7 @@
    "ko": "백업 비밀번호",
    "en": "Backup password",
    "files": [
-    "FirstRunTutorialGuides.swift:709",
+    "FirstRunTutorialGuides.swift:704",
     "FirstRunTutorialView.swift:189",
     "MapHomeSettingsSheets.swift:513"
    ],
@@ -47803,7 +47789,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:478"
+    "AppModel+Backup.swift:480"
    ],
    "args": [],
    "targets": [
@@ -48560,7 +48546,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:566"
+    "AppModel+Backup.swift:568"
    ],
    "args": [],
    "targets": [
@@ -50438,8 +50424,8 @@
    "ko": "설치가 확인됐습니다",
    "en": "Installation confirmed",
    "files": [
-    "FirstRunTutorialGuides.swift:407",
-    "FirstRunTutorialGuides.swift:407"
+    "FirstRunTutorialGuides.swift:402",
+    "FirstRunTutorialGuides.swift:402"
    ],
    "args": [],
    "targets": [
@@ -51245,8 +51231,8 @@
    "ko": "수컷 · 흰 털 · 파란 눈",
    "en": "Male · white · blue eyes",
    "files": [
-    "FirstRunTutorialGuides.swift:473",
-    "FirstRunTutorialGuides.swift:473"
+    "FirstRunTutorialGuides.swift:468",
+    "FirstRunTutorialGuides.swift:468"
    ],
    "args": [],
    "targets": [
@@ -52595,8 +52581,8 @@
    "ko": "아이폰 캘린더",
    "en": "iPhone Calendar",
    "files": [
-    "FirstRunTutorialGuides.swift:543",
-    "FirstRunTutorialGuides.swift:543"
+    "FirstRunTutorialGuides.swift:538",
+    "FirstRunTutorialGuides.swift:538"
    ],
    "args": [],
    "targets": [
@@ -52755,9 +52741,9 @@
    "ko": "아직 없음",
    "en": "Not yet",
    "files": [
-    "FirstRunTutorialGuides.swift:670",
-    "FirstRunTutorialGuides.swift:698",
-    "FirstRunTutorialGuides.swift:712"
+    "FirstRunTutorialGuides.swift:665",
+    "FirstRunTutorialGuides.swift:693",
+    "FirstRunTutorialGuides.swift:707"
    ],
    "args": [],
    "targets": [
@@ -53100,8 +53086,8 @@
    "ko": "암컷 · 삼색 털 · 호박색 눈",
    "en": "Female · calico · amber eyes",
    "files": [
-    "FirstRunTutorialGuides.swift:474",
-    "FirstRunTutorialGuides.swift:474"
+    "FirstRunTutorialGuides.swift:469",
+    "FirstRunTutorialGuides.swift:469"
    ],
    "args": [],
    "targets": [
@@ -53113,8 +53099,8 @@
    "ko": "암컷 · 줄무늬 · 흰 가슴과 양말",
    "en": "Female · tabby · white chest and socks",
    "files": [
-    "FirstRunTutorialGuides.swift:475",
-    "FirstRunTutorialGuides.swift:475"
+    "FirstRunTutorialGuides.swift:470",
+    "FirstRunTutorialGuides.swift:470"
    ],
    "args": [],
    "targets": [
@@ -53313,7 +53299,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:418"
+    "AppModel+Backup.swift:420"
    ],
    "args": [],
    "targets": [
@@ -55142,9 +55128,9 @@
    "ko": "연결 안 함",
    "en": "Not connected",
    "files": [
-    "FirstRunTutorialGuides.swift:569",
-    "FirstRunTutorialGuides.swift:704",
-    "FirstRunTutorialGuides.swift:569"
+    "FirstRunTutorialGuides.swift:564",
+    "FirstRunTutorialGuides.swift:699",
+    "FirstRunTutorialGuides.swift:564"
    ],
    "args": [],
    "targets": [
@@ -56034,8 +56020,8 @@
    "ko": "연봉",
    "en": "Salary",
    "files": [
-    "FirstRunTutorialGuides.swift:697",
-    "FirstRunTutorialGuides.swift:697"
+    "FirstRunTutorialGuides.swift:692",
+    "FirstRunTutorialGuides.swift:692"
    ],
    "args": [],
    "targets": [
@@ -57009,8 +56995,8 @@
    "ko": "오늘 할 일은 없습니다",
    "en": "Nothing else to do today",
    "files": [
-    "FirstRunTutorialGuides.swift:749",
-    "FirstRunTutorialGuides.swift:749"
+    "FirstRunTutorialGuides.swift:744",
+    "FirstRunTutorialGuides.swift:744"
    ],
    "args": [],
    "targets": [
@@ -57968,7 +57954,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:509"
+    "AppModel+Backup.swift:511"
    ],
    "args": [],
    "targets": [
@@ -58080,8 +58066,8 @@
    "ko": "위치 권한",
    "en": "Location access",
    "files": [
-    "FirstRunTutorialGuides.swift:684",
-    "FirstRunTutorialGuides.swift:684"
+    "FirstRunTutorialGuides.swift:679",
+    "FirstRunTutorialGuides.swift:679"
    ],
    "args": [],
    "targets": [
@@ -58498,8 +58484,8 @@
    "ko": "위치, 건강, 사진, 캘린더, 알림",
    "en": "Location, Health, Photos, Calendar, Notifications",
    "files": [
-    "FirstRunTutorialGuides.swift:782",
-    "FirstRunTutorialGuides.swift:782"
+    "FirstRunTutorialGuides.swift:777",
+    "FirstRunTutorialGuides.swift:777"
    ],
    "args": [],
    "targets": [
@@ -58658,8 +58644,8 @@
    "ko": "윤복이",
    "en": "Yunbok",
    "files": [
-    "FirstRunTutorialGuides.swift:475",
-    "FirstRunTutorialGuides.swift:475"
+    "FirstRunTutorialGuides.swift:470",
+    "FirstRunTutorialGuides.swift:470"
    ],
    "args": [],
    "targets": [
@@ -59138,7 +59124,7 @@
    "ko": "이 기기의 모든 기록과 iCloud Drive의 BOKKI Plan 백업 파일이 모두 삭제됩니다. 백업을 지우면 복원할 방법이 없으며, 이 작업은 되돌릴 수 없습니다.",
    "en": "All records on this device and every BOKKI Plan backup file in iCloud Drive will be deleted. Once the backups are gone they cannot be restored, and this cannot be undone.",
    "files": [
-    "MapHomeSettingsSheets.swift:928"
+    "MapHomeSettingsSheets.swift:932"
    ],
    "args": [],
    "targets": [
@@ -60845,7 +60831,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:572"
+    "AppModel+Backup.swift:574"
    ],
    "args": [],
    "targets": [
@@ -61101,8 +61087,8 @@
    "ko": "일정 보는 곳",
    "en": "Where to see events",
    "files": [
-    "FirstRunTutorialGuides.swift:587",
-    "FirstRunTutorialGuides.swift:587"
+    "FirstRunTutorialGuides.swift:582",
+    "FirstRunTutorialGuides.swift:582"
    ],
    "args": [],
    "targets": [
@@ -61601,8 +61587,8 @@
    "ko": "입력함",
    "en": "Entered",
    "files": [
-    "FirstRunTutorialGuides.swift:698",
-    "FirstRunTutorialGuides.swift:698"
+    "FirstRunTutorialGuides.swift:693",
+    "FirstRunTutorialGuides.swift:693"
    ],
    "args": [],
    "targets": [
@@ -62566,8 +62552,8 @@
    "ko": "저장된 위치 삭제",
    "en": "Delete saved location",
    "files": [
-    "MapHomeSettingsSheets.swift:1084",
-    "MapHomeSettingsSheets.swift:1115"
+    "MapHomeSettingsSheets.swift:1088",
+    "MapHomeSettingsSheets.swift:1119"
    ],
    "args": [],
    "targets": [
@@ -62579,7 +62565,7 @@
    "ko": "저장된 위치를 삭제할까요?",
    "en": "Delete the saved location?",
    "files": [
-    "MapHomeSettingsSheets.swift:1107"
+    "MapHomeSettingsSheets.swift:1111"
    ],
    "args": [],
    "targets": [
@@ -62591,7 +62577,7 @@
    "ko": "저장됨",
    "en": "Saved",
    "files": [
-    "FirstRunTutorialGuides.swift:670",
+    "FirstRunTutorialGuides.swift:665",
     "FirstRunTutorialView.swift:502",
     "FirstRunTutorialView.swift:512"
    ],
@@ -62703,7 +62689,7 @@
    "en": "Floor to save",
    "files": [
     "MapHomeLocationSheets.swift:249",
-    "MapHomeSettingsSheets.swift:1030",
+    "MapHomeSettingsSheets.swift:1034",
     "MapHomeTransitSheets.swift:430"
    ],
    "args": [],
@@ -64615,8 +64601,8 @@
    "ko": "지도 왼쪽 위 구글 단추",
    "en": "Google button, top left of the map",
    "files": [
-    "FirstRunTutorialGuides.swift:706",
-    "FirstRunTutorialGuides.swift:706"
+    "FirstRunTutorialGuides.swift:701",
+    "FirstRunTutorialGuides.swift:701"
    ],
    "args": [],
    "targets": [
@@ -64628,8 +64614,8 @@
    "ko": "지도 왼쪽 위 구글 단추와 시간 막대에 나타납니다.",
    "en": "Events appear under the Google button at the top left and on the time bar.",
    "files": [
-    "FirstRunTutorialGuides.swift:588",
-    "FirstRunTutorialGuides.swift:588"
+    "FirstRunTutorialGuides.swift:583",
+    "FirstRunTutorialGuides.swift:583"
    ],
    "args": [],
    "targets": [
@@ -65638,7 +65624,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:517"
+    "AppModel+Backup.swift:519"
    ],
    "args": [],
    "targets": [
@@ -65738,7 +65724,7 @@
    "files": [
     "AssistantMoreActions.swift:28",
     "FirstRunGuideStage.swift:647",
-    "FirstRunTutorialGuides.swift:694"
+    "FirstRunTutorialGuides.swift:689"
    ],
    "args": [],
    "targets": [
@@ -66135,8 +66121,8 @@
    "ko": "초기값 {0}",
    "en": "Default {0}",
    "files": [
-    "FirstRunTutorialGuides.swift:711",
-    "FirstRunTutorialGuides.swift:711"
+    "FirstRunTutorialGuides.swift:706",
+    "FirstRunTutorialGuides.swift:706"
    ],
    "args": [
     "FirstRunTutorialPolicy.defaultPIN"
@@ -66515,8 +66501,8 @@
    "ko": "춘향이",
    "en": "Chunhyang",
    "files": [
-    "FirstRunTutorialGuides.swift:474",
-    "FirstRunTutorialGuides.swift:474"
+    "FirstRunTutorialGuides.swift:469",
+    "FirstRunTutorialGuides.swift:469"
    ],
    "args": [],
    "targets": [
@@ -66881,7 +66867,7 @@
    "ko": "층수 저장",
    "en": "Save floor",
    "files": [
-    "MapHomeSettingsSheets.swift:1046"
+    "MapHomeSettingsSheets.swift:1050"
    ],
    "args": [],
    "targets": [
@@ -67183,8 +67169,8 @@
    "ko": "캘린더 앱에 추가한 Apple·Google·Naver 일정을 봅니다.",
    "en": "See Apple, Google, and Naver events added to the Calendar app.",
    "files": [
-    "FirstRunTutorialGuides.swift:544",
-    "FirstRunTutorialGuides.swift:544"
+    "FirstRunTutorialGuides.swift:539",
+    "FirstRunTutorialGuides.swift:539"
    ],
    "args": [],
    "targets": [
@@ -67308,7 +67294,7 @@
    "ko": "캘린더",
    "en": "Calendar",
    "files": [
-    "FirstRunTutorialGuides.swift:703",
+    "FirstRunTutorialGuides.swift:698",
     "PermissionOnboardingSheet.swift:74",
     "AppModel.swift:368"
    ],
@@ -68063,8 +68049,8 @@
    "ko": "튜토리얼 다시 보기",
    "en": "Replay tutorial",
    "files": [
-    "FirstRunTutorialGuides.swift:830",
-    "FirstRunTutorialGuides.swift:830"
+    "FirstRunTutorialGuides.swift:825",
+    "FirstRunTutorialGuides.swift:825"
    ],
    "args": [],
    "targets": [
@@ -68137,8 +68123,8 @@
    "ko": "페어링된 Watch를 찾지 못했습니다",
    "en": "No paired Watch found",
    "files": [
-    "FirstRunTutorialGuides.swift:417",
-    "FirstRunTutorialGuides.swift:417"
+    "FirstRunTutorialGuides.swift:412",
+    "FirstRunTutorialGuides.swift:412"
    ],
    "args": [],
    "targets": [
@@ -68287,8 +68273,8 @@
    "ko": "평소처럼 지내면 하루가 쌓입니다. 저녁에 지도를 열고 재생해 보세요.",
    "en": "Go about your day and it builds up. Open the map tonight and tap Play.",
    "files": [
-    "FirstRunTutorialGuides.swift:750",
-    "FirstRunTutorialGuides.swift:750"
+    "FirstRunTutorialGuides.swift:745",
+    "FirstRunTutorialGuides.swift:745"
    ],
    "args": [],
    "targets": [
@@ -68624,9 +68610,9 @@
    ]
   },
   {
-   "key": "하루 요약 띠 (시험)|Day summary bar (trial)",
-   "ko": "하루 요약 띠 (시험)",
-   "en": "Day summary bar (trial)",
+   "key": "하루 요약 띠|Day summary bar",
+   "ko": "하루 요약 띠",
+   "en": "Day summary bar",
    "files": [
     "MapHomeView+Menu.swift:1096"
    ],
@@ -69764,7 +69750,7 @@
    "ko": "허용하기",
    "en": "Allow",
    "files": [
-    "FirstRunTutorialGuides.swift:548",
+    "FirstRunTutorialGuides.swift:543",
     "MapHomeView+Support2.swift:918",
     "PermissionOnboardingSheet.swift:274"
    ],
@@ -69871,7 +69857,7 @@
    "ko": "현재 위치로 다시 저장",
    "en": "Update current location",
    "files": [
-    "MapHomeSettingsSheets.swift:1067"
+    "MapHomeSettingsSheets.swift:1071"
    ],
    "args": [],
    "targets": [
@@ -69896,7 +69882,7 @@
    "ko": "현재 위치로 저장",
    "en": "Save current location",
    "files": [
-    "MapHomeSettingsSheets.swift:1066"
+    "MapHomeSettingsSheets.swift:1070"
    ],
    "args": [],
    "targets": [
@@ -69932,7 +69918,7 @@
    "ko": "현재 위치를 기준으로 저장할 수 있습니다",
    "en": "Save this place from your current location",
    "files": [
-    "MapHomeSettingsSheets.swift:989"
+    "MapHomeSettingsSheets.swift:993"
    ],
    "args": [],
    "targets": [
@@ -69956,7 +69942,7 @@
    "ko": "현재 위치를 받는 중입니다. 위치 기록이 잡히면 저장할 수 있습니다.",
    "en": "Waiting for location. Save becomes available when a location is recorded.",
    "files": [
-    "MapHomeSettingsSheets.swift:1020"
+    "MapHomeSettingsSheets.swift:1024"
    ],
    "args": [],
    "targets": [
@@ -69992,7 +69978,7 @@
    "ko": "현재 위치를 이 장소의 기준 위치로 저장합니다. 좌표는 화면에 표시하지 않습니다.",
    "en": "Save the current location as this place. Coordinates are not shown.",
    "files": [
-    "MapHomeSettingsSheets.swift:1016"
+    "MapHomeSettingsSheets.swift:1020"
    ],
    "args": [],
    "targets": [
@@ -70004,7 +69990,7 @@
    "ko": "현재 저장 상태",
    "en": "Saved",
    "files": [
-    "MapHomeSettingsSheets.swift:981"
+    "MapHomeSettingsSheets.swift:985"
    ],
    "args": [],
    "targets": [
@@ -70116,8 +70102,8 @@
    "ko": "화랑이",
    "en": "Hwarang",
    "files": [
-    "FirstRunTutorialGuides.swift:473",
-    "FirstRunTutorialGuides.swift:473"
+    "FirstRunTutorialGuides.swift:468",
+    "FirstRunTutorialGuides.swift:468"
    ],
    "args": [],
    "targets": [
@@ -70724,7 +70710,7 @@
    "en": "Work",
    "files": [
     "AssistantMoreActions.swift:31",
-    "FirstRunTutorialGuides.swift:695",
+    "FirstRunTutorialGuides.swift:690",
     "MapHomeLaunchPrompts.swift:606"
    ],
    "args": [],

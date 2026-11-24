@@ -225,6 +225,9 @@ export function localClock(ms, zone) {
 // MARK: 사용자·쿼터
 
 const NO_CAP = 1_000_000_000;
+/** 사용자 줄의 기본 시간대(표의 DEFAULT와 같다). 「모든 데이터 삭제」가 비운 칸(ASR1124A02)도 이것으로 읽는다. */
+export const DEFAULT_TIME_ZONE = "Asia/Seoul";
+export const userTimeZone = (row) => (validTimeZone(row?.time_zone) ? row.time_zone : DEFAULT_TIME_ZONE);
 export const userHash = (master) => sha256Hex(`ai-user|${master}`);
 const iso = (ms) => new Date(ms).toISOString();
 
@@ -233,7 +236,7 @@ export async function ensureUser(db, master, now, timeZone) {
   const owner = await userHash(master);
   let row = await db.prepare("SELECT * FROM user_ai_quotas WHERE owner_hash = ?").bind(owner).first();
   if (!row) {
-    const zone = validTimeZone(timeZone) ? timeZone : "Asia/Seoul";
+    const zone = validTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE;
     await db.prepare("INSERT OR IGNORE INTO user_ai_quotas (user_id, owner_hash, created_at, time_zone) VALUES (?, ?, ?, ?)").bind(newId("usr"), owner, now, zone).run();
     row = await db.prepare("SELECT * FROM user_ai_quotas WHERE owner_hash = ?").bind(owner).first();
   } else if (validTimeZone(timeZone) && timeZone !== row.time_zone) {
@@ -283,7 +286,7 @@ export function quotaView(row, config, now) {
   const lifetimeBinds = lifetimeLeft !== null && lifetimeLeft <= weekLeft;
   const remaining = lifetimeBinds ? lifetimeLeft : weekLeft;
   return {
-    format: "bokki-ai-quota", version: 2, userId: row.user_id, plan: limits.plan, ...(limits.beta ? { beta: true } : {}), timeZone: row.time_zone,
+    format: "bokki-ai-quota", version: 2, userId: row.user_id, plan: limits.plan, ...(limits.beta ? { beta: true } : {}), timeZone: userTimeZone(row),
     serverAi: limits.serverAi, ...(limits.reason ? { reason: limits.reason } : {}),
     scope: lifetimeBinds ? "lifetime" : "week",
     limit: limits.weekly, used: weekUsed, remaining, resetAt: limits.resetAt,
