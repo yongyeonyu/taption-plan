@@ -71,6 +71,21 @@
 - `SettingsView`가 1,200줄 아래로 내려가 `frozen_files`에서 뺐습니다. 번역 추출기가 읽는 표(`englishName`)는 원래 파일에 남아 경로를 고칠 일이 없었고, 추출·생성 뒤 위젯 카탈로그는 그대로, 앱 카탈로그에서 빠지는 것은 걷은 선택 창 제목 하나뿐입니다(아래).
 - 동작 고정 시험: 뷰 파일(`SettingsView`·시트 연결)은 단위 시험으로 고정할 수 없어 Debug 빌드와 전체 시험으로 확인했습니다. 순수 타입(화랑이 판정·줌·캐시)은 기존 시험(`MapHomeStickmanTests`·`MapHomeLiveMapTests` 등)이 있었습니다.
 
+## 결과 3 (RFT1124A08, 2026-11-24)
+
+한도 1,200줄에 딱 걸린 파일 3개를 옮기기만으로 내렸습니다. 상태: 완료(커밋 전).
+
+| 원본 | 전 | 후 | 새 파일(줄) |
+| --- | ---: | ---: | --- |
+| `TaptionPlan/UI/MapHomeSectionEditSheet.swift` | 1,200 | 1,004 | `MapHomeSectionEditSheet+Gestures`(200) — 경계 손잡이·자르기·경계 끌기·세로 스크롤·확대 제스처 |
+| `TaptionPlan/Core/TaptionBackupEngine.swift` | 1,200 | 1,040 | `TaptionBackupEngine+RowCodec`(170) — JSON Lines ↔ 행 변환 정적 도우미와 복원 묶음(`RestoreBuffer`·`flush`) |
+| `TaptionPlan/Core/StationaryContextClassifier.swift` | 1,200 | 998 | `RestaurantMealActualEngine`(203) — 등록 식당 식사 투영 enum 통째 |
+
+- 방법은 앞과 같음(줄 범위 그대로, `extension`). 논리·문턱값·판정 순서·백업 형식 변경 없음.
+- 다른 파일에서 쓰게 된 것만 internal로: `MapHomeSectionEditSheet`의 `@State` 11개(`startMinute`·`endMinute`·`cutMinute`·`cutDragBaseMinute`·`dragBaseMinute`·`lastDragPublishUptime`·`isHandleDragging`·`viewport`·`panOrigin`·`magnifyOrigin`·`lastMagnifyPublishUptime`)·`visibleRange`·`yPosition`, 옮긴 제스처 중 원본이 부르는 4개(`boundaryHandle`·`cutDragGesture`·`sectionPanGesture`·`sectionMagnifyGesture`, 나머지 셋은 `private` 그대로). `TaptionBackupEngine`의 옮긴 정적 도우미·`RestoreBuffer`(저장 속성·`store`는 그대로 `private`). 식당 엔진은 접근 수준 변경 없음.
+- 세 파일은 한도를 넘은 적이 없어 `docs/architecture-baseline.json`의 `frozen_files`에 없었고(파일별 예산은 1,200 넘는 파일만 기록), 기준선은 고치지 않았습니다.
+- 확인: 구조 점검·import 경계·앱 단위 시험 전체(`TaptionPlanTests`).
+
 ## 옛 「지도 여행 모드」 죽은 코드 (RFT1116A02)
 
 `MapHomeView`의 `@State var isTravelMode = false`와 그것만 쓰는 코드입니다. `main` `edd6222a` 기준으로 닿을 수 없음을 확인하고 걷었습니다.

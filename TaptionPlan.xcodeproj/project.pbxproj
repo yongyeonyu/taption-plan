@@ -163,6 +163,7 @@
 		99F70A4FD813F1270426E15A /* PlanGoalEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */; };
 		A10000000000000000000012 /* TemplatesAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* TemplatesAndSettings.swift */; };
 		A10000000000000000000071 /* StationaryContextClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000071 /* StationaryContextClassifier.swift */; };
+		A1CE11240000000000000001 /* RestaurantMealActualEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CE11240000000000000001 /* RestaurantMealActualEngine.swift */; };
 		A1C71124A010000000000001 /* RestaurantRadiusEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */; };
 		A5B1102A020000000000001E /* AppleIntegrationPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */; };
 		A5B1102A020000000000001C /* AppleCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000001B /* AppleCalendarService.swift */; };
@@ -429,6 +430,7 @@
 		A10000000000000000000076 /* WatchMeasurementAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000077 /* WatchMeasurementAlertTests.swift */; };
 		A1000000000000000000007A /* DiagnosticsLogSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000007A /* DiagnosticsLogSupport.swift */; };
 		5B00000000000000000000A3 /* TaptionBackupEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B00000000000000000000F3 /* TaptionBackupEngine.swift */; };
+		A1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift */; };
 		5B0000000000000000000B4A /* PlanBackupEngineAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000B4F /* PlanBackupEngineAdapter.swift */; };
 		5B0000000000000000000B3A /* PlanBackupPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000B3F /* PlanBackupPresentation.swift */; };
 		A100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift */; };
@@ -568,6 +570,7 @@
 		A100000000000000C1102A12 /* MapHomeRouteReadings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A12 /* MapHomeRouteReadings.swift */; };
 		A100000000000000C1102A13 /* MapHomeSectionEditMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A13 /* MapHomeSectionEditMath.swift */; };
 		A100000000000000C1102A14 /* MapHomeSectionEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A14 /* MapHomeSectionEditSheet.swift */; };
+		A1CE11240000000000000003 /* MapHomeSectionEditSheet+Gestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CE11240000000000000003 /* MapHomeSectionEditSheet+Gestures.swift */; };
 		A100000000000000C1102A15 /* MapHomeSettingsSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A15 /* MapHomeSettingsSheets.swift */; };
 		A100000000000000C1102A16 /* MapHomeStickerEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A16 /* MapHomeStickerEditor.swift */; };
 		A100000000000000C1104B01 /* MapHomeStickerPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1104B01 /* MapHomeStickerPicker.swift */; };
@@ -1128,6 +1131,7 @@
 		033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanGoalEngines.swift; sourceTree = "<group>"; };
 		F10000000000000000000012 /* TemplatesAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesAndSettings.swift; sourceTree = "<group>"; };
 		F10000000000000000000071 /* StationaryContextClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationaryContextClassifier.swift; sourceTree = "<group>"; };
+		F1CE11240000000000000001 /* RestaurantMealActualEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantMealActualEngine.swift; sourceTree = "<group>"; };
 		F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantRadiusEvidence.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleIntegrationPolicies.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000001B /* AppleCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleCalendarService.swift; sourceTree = "<group>"; };
@@ -1370,6 +1374,7 @@
 		F10000000000000000000072 /* WatchSensorQueryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSensorQueryPlan.swift; sourceTree = "<group>"; };
 		F1000000000000000000007A /* DiagnosticsLogSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsLogSupport.swift; sourceTree = "<group>"; };
 		5B00000000000000000000F3 /* TaptionBackupEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionBackupEngine.swift; sourceTree = "<group>"; };
+		F1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TaptionBackupEngine+RowCodec.swift"; sourceTree = "<group>"; };
 		5B0000000000000000000B4F /* PlanBackupEngineAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBackupEngineAdapter.swift; sourceTree = "<group>"; };
 		5B0000000000000000000B3F /* PlanBackupPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBackupPresentation.swift; sourceTree = "<group>"; };
 		F100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBackupRouteFallbackEngine.swift; sourceTree = "<group>"; };
@@ -1507,6 +1512,7 @@
 		F100000000000000C1102A12 /* MapHomeRouteReadings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRouteReadings.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A13 /* MapHomeSectionEditMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeSectionEditMath.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A14 /* MapHomeSectionEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeSectionEditSheet.swift; sourceTree = "<group>"; };
+		F1CE11240000000000000003 /* MapHomeSectionEditSheet+Gestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MapHomeSectionEditSheet+Gestures.swift"; sourceTree = "<group>"; };
 		F100000000000000C1102A15 /* MapHomeSettingsSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeSettingsSheets.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A16 /* MapHomeStickerEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeStickerEditor.swift; sourceTree = "<group>"; };
 		F100000000000000C1104B01 /* MapHomeStickerPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeStickerPicker.swift; sourceTree = "<group>"; };
@@ -2209,6 +2215,7 @@
 				F100000000000000C1102A12 /* MapHomeRouteReadings.swift */,
 				F100000000000000C1102A13 /* MapHomeSectionEditMath.swift */,
 				F100000000000000C1102A14 /* MapHomeSectionEditSheet.swift */,
+				F1CE11240000000000000003 /* MapHomeSectionEditSheet+Gestures.swift */,
 				F100000000000000C1102A15 /* MapHomeSettingsSheets.swift */,
 				F100000000000000C1102A16 /* MapHomeStickerEditor.swift */,
 				F100000000000000C1104B01 /* MapHomeStickerPicker.swift */,
@@ -2591,6 +2598,7 @@
 				53F940955247968F220F267E /* TravelModeClassifier+Signals.swift */,
 				F1FA11F59DB022FC67C16D22 /* RealtimeSensorMapProjection.swift */,
 				F10000000000000000000071 /* StationaryContextClassifier.swift */,
+				F1CE11240000000000000001 /* RestaurantMealActualEngine.swift */,
 				F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */,
 				F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */,
 				F5B1102A020000000000001B /* AppleCalendarService.swift */,
@@ -2719,6 +2727,7 @@
 				F1000000000000000000007A /* DiagnosticsLogSupport.swift */,
 				5A00000000000000000000F3 /* TaptionStoreRepository.swift */,
 				5B00000000000000000000F3 /* TaptionBackupEngine.swift */,
+				F1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift */,
 				5B0000000000000000000B4F /* PlanBackupEngineAdapter.swift */,
 				5B0000000000000000000B3F /* PlanBackupPresentation.swift */,
 				F100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift */,
@@ -3358,6 +3367,7 @@
 				A100000000000000C1102A12 /* MapHomeRouteReadings.swift in Sources */,
 				A100000000000000C1102A13 /* MapHomeSectionEditMath.swift in Sources */,
 				A100000000000000C1102A14 /* MapHomeSectionEditSheet.swift in Sources */,
+				A1CE11240000000000000003 /* MapHomeSectionEditSheet+Gestures.swift in Sources */,
 				A100000000000000C1102A15 /* MapHomeSettingsSheets.swift in Sources */,
 				A100000000000000C1102A16 /* MapHomeStickerEditor.swift in Sources */,
 				A100000000000000C1104B01 /* MapHomeStickerPicker.swift in Sources */,
@@ -3673,6 +3683,7 @@
 				607F3CFDF67827418A7A8A47 /* TravelModeClassifier+Signals.swift in Sources */,
 				A1FA1117E59F5515E80AEB17 /* RealtimeSensorMapProjection.swift in Sources */,
 				A10000000000000000000071 /* StationaryContextClassifier.swift in Sources */,
+				A1CE11240000000000000001 /* RestaurantMealActualEngine.swift in Sources */,
 				A1C71124A010000000000001 /* RestaurantRadiusEvidence.swift in Sources */,
 				A5B1102A020000000000001E /* AppleIntegrationPolicies.swift in Sources */,
 				A5B1102A020000000000001C /* AppleCalendarService.swift in Sources */,
@@ -3796,6 +3807,7 @@
 				A1000000000000000000007A /* DiagnosticsLogSupport.swift in Sources */,
 				5A00000000000000000000A3 /* TaptionStoreRepository.swift in Sources */,
 				5B00000000000000000000A3 /* TaptionBackupEngine.swift in Sources */,
+				A1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift in Sources */,
 				5B0000000000000000000B4A /* PlanBackupEngineAdapter.swift in Sources */,
 				5B0000000000000000000B3A /* PlanBackupPresentation.swift in Sources */,
 				A100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift in Sources */,

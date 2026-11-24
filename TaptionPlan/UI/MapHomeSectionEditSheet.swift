@@ -9,23 +9,23 @@ struct MapHomeSectionEditSheet: View {
     let language: MapHomeLanguage
     let onSaved: (ActivitySectionEditSaveResult) -> Void
 
-    @State private var startMinute: Int
-    @State private var endMinute: Int
+    @State var startMinute: Int
+    @State var endMinute: Int
     @State private var selectedCategoryID: String
     @State private var selectedMovementMode: TravelMode?
     @State private var movementSelectionWasChanged = false
-    @State private var dragBaseMinute: Int?
-    @State private var lastDragPublishUptime: TimeInterval = 0
-    @State private var viewport: MapHomeSectionViewportState
-    @State private var magnifyOrigin: MapHomeSectionViewportState?
-    @State private var panOrigin: MapHomeSectionViewportState?
+    @State var dragBaseMinute: Int?
+    @State var lastDragPublishUptime: TimeInterval = 0
+    @State var viewport: MapHomeSectionViewportState
+    @State var magnifyOrigin: MapHomeSectionViewportState?
+    @State var panOrigin: MapHomeSectionViewportState?
     /// 손잡이를 끄는 중인지. 끄는 동안에는 세로 스크롤이 함께 움직이지 않는다.
-    @State private var isHandleDragging = false
+    @State var isHandleDragging = false
     /// 누른 상세 활동. 테두리를 진하게 표시한다.
     @State private var selectedDetailID: UUID?
-    @State private var lastMagnifyPublishUptime: TimeInterval = 0
-    @State private var cutMinute: Int?
-    @State private var cutDragBaseMinute: Int?
+    @State var lastMagnifyPublishUptime: TimeInterval = 0
+    @State var cutMinute: Int?
+    @State var cutDragBaseMinute: Int?
     @State private var insertedDetailID: UUID?
     @State private var draggingDetailID: UUID?
     @State private var detailDragTranslation: CGFloat = 0
@@ -87,7 +87,7 @@ struct MapHomeSectionEditSheet: View {
         )
     }
 
-    private var visibleRange: ClosedRange<Int> {
+    var visibleRange: ClosedRange<Int> {
         viewport.range
     }
 
@@ -795,143 +795,6 @@ struct MapHomeSectionEditSheet: View {
         .frame(width: width, height: blockHeight)
     }
 
-    private func boundaryHandle(
-        isStart: Bool,
-        x: CGFloat,
-        width: CGFloat,
-        height: CGFloat
-    ) -> some View {
-        Capsule()
-            .fill(Color.white)
-            .overlay(Capsule().stroke(Color.tpInk.opacity(0.25), lineWidth: 1))
-            .frame(
-                width: width - 20,
-                height: MapHomeSectionEditLayout.boundaryHandleHeight
-            )
-            .contentShape(Rectangle().inset(by: -12))
-            .position(
-                x: x + width / 2,
-                y: MapHomeSectionEditLayout.handleCenterY(
-                    boundaryY: yPosition(
-                        isStart ? startMinute : endMinute,
-                        height: height
-                    ),
-                    frameHeight: height
-                )
-            )
-            .highPriorityGesture(
-                boundaryDragGesture(isStart: isStart, trackHeight: height)
-            )
-    }
-
-    private func cutDragGesture(trackHeight: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                updateCutMinute(
-                    translation: value.translation.height,
-                    trackHeight: trackHeight,
-                    isFinal: false
-                )
-            }
-            .onEnded { value in
-                updateCutMinute(
-                    translation: value.translation.height,
-                    trackHeight: trackHeight,
-                    isFinal: true
-                )
-                cutDragBaseMinute = nil
-                lastDragPublishUptime = 0
-            }
-    }
-
-    private func updateCutMinute(
-        translation: CGFloat,
-        trackHeight: CGFloat,
-        isFinal: Bool
-    ) {
-        if cutDragBaseMinute == nil {
-            cutDragBaseMinute = cutMinute
-        }
-        guard let cutDragBaseMinute else { return }
-        let uptime = ProcessInfo.processInfo.systemUptime
-        guard MapHomeSectionBoundaryMath.shouldPublish(
-            lastUptime: lastDragPublishUptime,
-            currentUptime: uptime,
-            isFinal: isFinal
-        ) else { return }
-        lastDragPublishUptime = uptime
-        let delta = Int(
-            (translation / max(trackHeight, 1)
-                * CGFloat(viewport.durationMinutes)).rounded()
-        )
-        cutMinute = min(
-            max(cutDragBaseMinute + delta, selection.segment.startMinute + 1),
-            selection.segment.endMinute - 1
-        )
-    }
-
-    private func boundaryDragGesture(
-        isStart: Bool,
-        trackHeight: CGFloat
-    ) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                isHandleDragging = true
-                updateBoundary(
-                    translation: value.translation.height,
-                    isStart: isStart,
-                    trackHeight: trackHeight,
-                    isFinal: false
-                )
-            }
-            .onEnded { value in
-                updateBoundary(
-                    translation: value.translation.height,
-                    isStart: isStart,
-                    trackHeight: trackHeight,
-                    isFinal: true
-                )
-                isHandleDragging = false
-                dragBaseMinute = nil
-                lastDragPublishUptime = 0
-            }
-    }
-
-    private func updateBoundary(
-        translation: CGFloat,
-        isStart: Bool,
-        trackHeight: CGFloat,
-        isFinal: Bool
-    ) {
-        if dragBaseMinute == nil {
-            dragBaseMinute = isStart ? startMinute : endMinute
-        }
-        guard let dragBaseMinute else { return }
-        let uptime = ProcessInfo.processInfo.systemUptime
-        guard MapHomeSectionBoundaryMath.shouldPublish(
-            lastUptime: lastDragPublishUptime,
-            currentUptime: uptime,
-            isFinal: isFinal
-        ) else { return }
-        lastDragPublishUptime = uptime
-        let projectedMinute = MapHomeSectionBoundaryMath.minute(
-            baseMinute: dragBaseMinute,
-            translation: translation,
-            trackHeight: trackHeight,
-            visibleRange: visibleRange,
-            limit: isStart ? endMinute : startMinute,
-            isStart: isStart
-        )
-        let minute = isStart
-            ? max(projectedMinute, selection.segment.startMinute)
-            : min(projectedMinute, selection.segment.endMinute)
-        if isStart {
-            if startMinute != minute { startMinute = minute }
-        } else if endMinute != minute {
-            endMinute = minute
-        }
-    }
-
     /// 선택한 구간 밖의 상세 활동을 흐리게 그린다. 선택한 구간의 상세 활동은 아래 층에서 진하게 그린다.
     private func otherDayDetailsLayer(height: CGFloat) -> some View {
         let selectedIDs = Set(selection.details.map(\.id))
@@ -986,65 +849,6 @@ struct MapHomeSectionEditSheet: View {
         .allowsHitTesting(false)
     }
 
-    /// 세로로 끌면 보이는 시간 범위를 옮긴다(확대된 상태에서 위아래로 스크롤).
-    private func sectionPanGesture(height: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 12)
-            .onChanged { value in
-                guard !isHandleDragging,
-                      abs(value.translation.height) > abs(value.translation.width) else { return }
-                if panOrigin == nil { panOrigin = viewport }
-                guard let panOrigin else { return }
-                let minutesPerPoint = CGFloat(panOrigin.durationMinutes) / max(height, 1)
-                let shift = Int((-value.translation.height * minutesPerPoint).rounded())
-                let maxStart = 1_440 - panOrigin.durationMinutes
-                let next = MapHomeSectionViewportState(
-                    startMinute: min(max(panOrigin.startMinute + shift, 0), maxStart),
-                    durationMinutes: panOrigin.durationMinutes
-                )
-                if viewport != next { viewport = next }
-            }
-            .onEnded { _ in
-                panOrigin = nil
-            }
-    }
-
-    private func sectionMagnifyGesture(
-        height: CGFloat
-    ) -> some Gesture {
-        MagnifyGesture(minimumScaleDelta: 0.005)
-            .onChanged { value in
-                if magnifyOrigin == nil {
-                    magnifyOrigin = viewport
-                }
-                guard let magnifyOrigin else { return }
-                let uptime = ProcessInfo.processInfo.systemUptime
-                guard MapHomeSectionBoundaryMath.shouldPublish(
-                    lastUptime: lastMagnifyPublishUptime,
-                    currentUptime: uptime,
-                    isFinal: false
-                ) else { return }
-                lastMagnifyPublishUptime = uptime
-                viewport = MapHomeSectionViewportMath.zoomed(
-                    from: magnifyOrigin,
-                    magnification: value.magnification,
-                    anchorY: value.startLocation.y,
-                    height: height
-                )
-            }
-            .onEnded { value in
-                if let magnifyOrigin {
-                    viewport = MapHomeSectionViewportMath.zoomed(
-                        from: magnifyOrigin,
-                        magnification: value.magnification,
-                        anchorY: value.startLocation.y,
-                        height: height
-                    )
-                }
-                self.magnifyOrigin = nil
-                lastMagnifyPublishUptime = 0
-            }
-    }
-
     /// 선택한 구간 밖(위·아래)을 흐리게 덮어, 편집 중인 구간이 돋보이게 한다.
     private func dimOutsideSelection(height: CGFloat) -> some View {
         let top = min(max(yPosition(selection.segment.startMinute, height: height), 0), height)
@@ -1063,7 +867,7 @@ struct MapHomeSectionEditSheet: View {
         .allowsHitTesting(false)
     }
 
-    private func yPosition(_ minute: Int, height: CGFloat) -> CGFloat {
+    func yPosition(_ minute: Int, height: CGFloat) -> CGFloat {
         let duration = max(1, visibleRange.upperBound - visibleRange.lowerBound)
         return height * CGFloat(minute - visibleRange.lowerBound) / CGFloat(duration)
     }
