@@ -1,0 +1,688 @@
+---
+id: 20261124-0945-bokki-ai-server-usage-quota-budget
+created_at: 2026-11-24T09:45+09:00
+status: pending
+title: 서버 AI 사용량 한도(무료 28일 주 5회·유료 주 100회/평생 5,200회)·월 $50 예산 차단·온디바이스/서버 라우팅 경계·외부 AI 연결 Pro 전용
+from: 비야
+request_id: QTA1124A01
+basis: 대표 직접 지시 (2026-11-24 09:20~09:43 출근길 통화) — 「카드로 새지 않게 막는 스위치」, 「한도에 닿으면 서버 호출을 끊고 온디바이스 모델로 넘기게요」에 「그거 넣어라」 · 「유료 사용자의 주당 이 한도를 표시해야 하는 것도 지시서에 넣어라」 · 「무료 사용자는 주 5회를 한 다음에 한 달 동안만 쓰게 해주지 뭐」 · 「주 5회, 그래, 주 5회로 가자」 · 「온디바이스에는 정해진 명령만, 어려운 건 서버」 승인 · 「외부 AI 연결도 유료 모델만 가능하고, 무료 모델은 불가능이야」
+---
+
+# 서버 AI 사용량 한도·평생 상한·월 예산 차단·라우팅 경계
+
+- **작성**: 2026-11-24 09:45 (Asia/Seoul)
+- **무엇을 하는가**: 앱의 서버 기본 AI(Bedrock Nova Lite)에 **쿼터**를 넣고, **일회성 Pro 구매 1건당 평생 누적 상한**을 걸고, **월 지출 임계에서 계정 전체 서버 AI를 자동으로 끊는 서킷 브레이커**를 둡니다. 함께 **무엇을 기기에서 처리하고 무엇만 서버로 보낼지의 경계**를 정하고, **외부 AI 연결을 구매자 전용으로 잠급니다**. 한도에 닿으면 앱은 **온디바이스 AI로 조용히 내려가고**, 사용자에게는 "기기에서 무료로 계속 됩니다"만 알립니다.
+- **왜 지금**: 앱의 Pro는 **원타임 구매**입니다. 사용자가 늘면 매달 나가는 서버 원가만 늘고 새 매출은 없습니다. 지금 구조는 Pro 월 100회 상한뿐이고(`ai-core.js` `pro_monthly: 100`), **총량 상한도, 계정 전체 지출 차단도, 화면 표시도, 무료와 유료의 접근 경계도 없습니다.** 대표님 걱정 그대로입니다 — "사람이 몇 명 안 되면 상관없는데".
+- **어디에 합류하는가**: 이 문서는 **`AIG1122A01` Step 1(D1·ID·쿼터·락)과 Step 2(서버 AI 두뇌 묶음)에 합류**하는 확장입니다. 그 구현을 대체하지 않고, 이미 있는 `limitsFor`·`quotaView`·`chargeQuota`·`429 quota_exceeded`·`GET /ai/quota`를 고쳐 씁니다. Pro 구매 확인(`PRO1123A01`)도 그대로 쓰고 구매 시점에 평생 카운터를 새로 시작하는 것만 더합니다.
+- **이 문서는 코드를 쓰지 않습니다.** 비야는 지시서만 올리고, 구현·시험·커밋은 클로드 코드가 `AGENTS.md`·`pickle-bridge/README.md` 규약대로 합니다.
+
+---
+
+## 0. 범위
+
+**만드는 것**
+
+1. **쿼터**: 무료 = 등록 후 **28일 동안 주 5회**(7일 창), 유료 = **주 100회**(7일 창) + **평생 5,200회**.
+2. **7일 창 카운터와 평생 카운터**를 D1 `user_ai_quotas`에 더하고, 성공한 응답만 한 번의 조건부 UPDATE로 센다(지금 `chargeQuota` 방식 그대로).
+3. **체험 종료·한도 소진·예산 차단** 모두 `fallback: "on_device"`로 응답하고, 앱은 오류 팝업 없이 기기 AI로 내려간다.
+4. **월 지출 서킷 브레이커**: D1에 월별 추정 지출을 누적하고, 임계(`spend_month_cap_usd`, 기본 **$50**)에 닿으면 계정 전체 서버 AI를 자동 차단 + 대표님 알림.
+5. **라우팅 경계**: 정해진 구조화 명령은 기기, 자유 대화·여행·장문·전체 데이터 질의만 서버. **요청 종류로만** 결정하고 실패 시 서버로 자동 승격하지 않는다(5절).
+6. **접근 잠금**: 외부 AI 연결(커넥터·`/mcp`)은 **Pro 전용**. 무료는 서버 AI 체험 28일 뒤 기기 AI + 로컬 기능만(4절).
+7. **화면 표시**: 유료 `남은 횟수 / 100`, 무료 `남은 횟수 / 5` + 남은 체험 일수. 20% 이하 주의, 0이면 폴백 안내. 평생 잔여는 설정 한 곳에만.
+8. **응답 규격**: AI 응답에 `quota: {limit, used, remaining, resetAt, scope}`를 싣고, D1을 단일 진실로 둔다.
+9. **제공자 교체 어댑터**: Bedrock 호출부를 어댑터 한 곳으로 분리해 모델·공급자를 갈아 끼울 수 있게만 한다(**실제 전환은 하지 않는다**).
+
+**만들지 않는 것**
+
+- 새 요금제·새 상품·가격 결정(App Store Connect, 대표 몫).
+- **요금 청구**: 이 한도는 사용량 카운터일 뿐이고, **카드 자동 청구는 어떤 경우에도 일어나면 안 된다**. AWS 예산 알림·결제수단·계정 설정은 대표님 승인 없이 건드리지 않는다.
+- 서버 배포·D1 마이그레이션 적용·시크릿 입력(대표 몫).
+- 다른 공급자로의 실제 전환(Cloudflare Workers AI·Google·Groq·자체 GPU) — 어댑터 자리만 만든다.
+- 이미 있는 「AI 현황 · 학습」 탭·`/ai/admin/usage`를 없애거나 합치는 일.
+
+---
+
+## 1. 확정 값 (대표님 직접, 2026-11-24 09:20~09:43 통화)
+
+| 항목 | 확정 값 | 비고 |
+| --- | --- | --- |
+| 서버 기본 AI 모델 | AWS Bedrock `us.amazon.nova-lite-v1:0` | 지금 운영 중인 기본 모델 |
+| 입력 단가 | **$0.00006 / 1K 토큰** | 대표님 콘솔 실측 |
+| 출력 단가 | **$0.00024 / 1K 토큰** | 대표님 콘솔 실측 |
+| 호출 1회 | **9,500 입력 + 500 출력 = 10,000 토큰 = $0.00069** | 맥락이 통째로 들어가 약 1만 토큰 |
+| **무료 쿼터** | **등록 후 28일 동안 주 5회**(7일 창), 체험 중 최대 20회 | 28일이 지나면 서버 AI·외부 AI 모두 잠금 |
+| **유료(Pro 원타임) 쿼터** | **주 100회**(7일 창), **평생 누적 5,200회** | 5,200회 = 1년치 주 100회 |
+| **월 지출 차단** | **$50** (운영 레버로 조정) | 넘으면 계정 전체 서버 AI 정지 |
+| **외부 AI 연결** | **유료 전용** | 무료는 등록·접근·호출 모두 차단 |
+| 보유 크레딧 | $1,100 (FOUNDERS $1,000 + Free Tier $100) | 계정 식별자는 이 문서에 쓰지 않는다 |
+| 무료 1인 최대 원가 | **20회 × $0.00069 = $0.0138 (약 1.4센트)** | |
+| 유료 1인 최대 원가 | **5,200회 × $0.00069 = $3.588 (약 $3.6)** | |
+
+- **무료는 총량 상한 변수를 따로 두지 않는다.** 체험 기간(`FREE_TRIAL_DAYS = 28`)과 주 한도(`FREE_WEEKLY_LIMIT = 5`) 둘로만 관리하고, 28일 ÷ 7일 × 5회 = **최대 20회**가 자동으로 나온다.
+- 단가·토큰 수는 **2026-11-24 콘솔 실측값**이다. 나중에 모델이나 단가가 바뀌면 `src/ai-pricing.js` 한 곳만 고친다(12절). 이 문서의 값과 코드·콘솔이 다르면 **콘솔 실측이 먼저**다.
+
+---
+
+## 2. 지금 저장소 상태 (2026-11-24 09:4x, `origin/main` `dfe9d839` 기준 — 착수 때 다시 확인)
+
+| 곳 | 지금 있는 것 | 이번에 볼 점 |
+| --- | --- | --- |
+| `server/trip-relay/src/ai-core.js:43` `AI_CONFIG_DEFAULTS` | `free_welcome_days: 7`, `free_welcome_daily: 15`, `free_daily: 5`, `free_monthly: 30`, `pro_monthly: 100`, `pro_daily: 0`, `byo_agent_requires_pro: false` | 무료 옛 2단·Pro 월 100은 **대표 결정으로 폐기**. `byo_agent_requires_pro`는 **true로** 바꾼다(4절) |
+| `ai-core.js:155` `limitsFor` | free 웰컴/일/월, pro 일/월 | **주 단위 + 평생**으로 바꾼다. 반환 모양이 바뀌므로 `quotaView`·`chargeQuota`·`quotaExceeded`를 함께 고친다 |
+| `ai-core.js:165` `quotaView` | `daily`·`monthly`·`remaining`(min)·`resetAt`(다음 현지 자정) | `quota: {limit, used, remaining, resetAt, scope:"week"}` + `lifetime` + `trial`로. **옛 필드는 앱 호환을 위해 한동안 남긴다** |
+| `ai-core.js:190` `chargeQuota` | 조건부 UPDATE 한 번으로 일/월 카운터 증가, 성공 시에만 호출 | 같은 방식으로 **주 카운터·창 시작·평생 카운터·지출**을 한 UPDATE에 넣는다 |
+| `ai-core.js:206` `quotaExceeded` | `429 {error:"quota_exceeded", fallback:"on_device", plan, resetAt, daily, monthly}` | `quota` 블록·`scope`를 더한다. 앱이 읽는 최상위 `resetAt`은 유지 |
+| `ai-core.js:317` `quotaRoute` | `GET /ai/quota?tz=` | 앱 위젯이 읽을 곳. **지금 앱은 이 경로를 부르지 않는다** → 앱이 새로 부른다 |
+| `ai-core.js:330` `appStorePlanRoute` | 서명 거래 검증 후 `plan='pro'`, 환불 시 `plan='free'` | **구매 1건당 평생 카운터 시작**(7-5) |
+| `ai-core.js:220` `registerAgent` | `row.plan !== "pro" && config.byo_agent_requires_pro` → `pro_required` | 레버 기본값을 true로. 이 경로는 이미 있다 |
+| `server/trip-relay/src/ai-gateway.js:462` | `quotaView` 확인 → `remaining === 0`이면 `quotaExceeded` | 여기에 **체험 종료(403)·예산 차단(503)·분당·동시 락**을 같은 자리에 넣는다 |
+| `ai-gateway.js:486` | `global:ai-command` 하루 전체 상한(DO) | 유지. 그 앞에 사용자 분당 상한·동시 1건 락(10-4) |
+| `ai-gateway.js:534` | 성공한 응답만 `chargeQuota`, 2차 왕복은 세지 않음 | 그대로. 지출 누적도 같은 시점 |
+| `ai-gateway.js:540` | 응답에 `quota: quotaView(...)` | 새 모양으로 |
+| `server/trip-relay/src/assist.js:272` `converseRoute` (`POST /ai/converse`) | **D1 쿼터를 보지 않는다.** DO 사용자 하루 `ai-converse`·토큰 상한만(279~286) | **같은 모델을 부르는 두 번째 길**이다. 같은 관문을 태운다(7-4) |
+| `server/trip-relay/src/index.js:515` `"/mcp"` · `:673` `MCP_KEY_PATH`(`/mcp/<연결 키>`) | 키 범위(`scope`)로만 검사한다. **플랜을 보지 않는다** | **플랜 검사**를 더한다(4절) |
+| `server/trip-relay/src/state.js:496` `claim`/`release` | `lock:<이름>` 시각 + `LIMITS.lockMs`(1분, `state.js:37`) | 만료가 이미 60초라 **그대로 쓴다**(새 인자·새 메서드 없음). AI 이름으로만 건다 |
+| `state.js:509` `countDaily` | 하루 수, 한도 검사 | 분 단위 버킷 `countMinute`을 더한다(10-4) |
+| `server/trip-relay/migrations/` | `0001`~`0006` | 새 파일 **`0007_ai_quota_week_lifetime.sql`**. 착수 때 번호가 이미 쓰였으면 다음 번호 |
+| `TaptionPlan/.../AssistantCommandGateway.swift:165` `Quota` | `{remaining, resetAt, plan}` | `limit`·`used`·`scope`·`lifetime`·`trialEndsAt`를 더한다(9-4) |
+| 같은 파일 `:207` `Failure`, `:363` `decode` | `429 quota_exceeded → .quotaExceeded`, `503 → .unavailable`, **`401·403 → .notConnected`** | **403을 `.notConnected`로 보면 "연결이 끊겼다"고 잘못 알린다.** `.proRequired`를 새로 만들고 기기 폴백으로(9-1) |
+| `TaptionPlan/UI/MapHomeAIMiniChat.swift:591` `send()` / `:804` `offerMemo` / `:915` 문구 | 서버 실패 시 `fallsBackOnDevice`면 메모로 내려간다 | 체험 종료·한도 소진 문구를 여기서 조용히 말한다(결제 유도 팝업 금지) |
+| `TaptionPlan/UI/AssistantSettingsView.swift:26` · `AssistantProviderListSection` | 외부 AI 연결 목록이 **무료에게도 그대로 보인다** | 무료: 숨기거나 「구매 후 사용 가능」(4절) |
+| `AppleModelEnvironment.swift` · `Packages/.../AppleModelRouter.swift` · `AITaskQueue.swift` | Apple 모델 3단계 길 | 폴백이 내려갈 곳. **새 폴백 체계를 만들지 말고 이 길을 쓴다** |
+
+---
+
+## 3. 쿼터 설계 (확정)
+
+### 3-1. 값
+
+| 티어 | 주 한도 | 평생 상한 | 체험 | 서버 원가 상한 |
+| --- | --- | --- | --- | --- |
+| **무료** | **5회 / 7일 창** | 없음(기간으로만 제한) | **등록 후 28일** | **$0.0138** (최대 20회) |
+| **유료(Pro 원타임)** | **100회 / 7일 창** | **5,200회** | 없음 | **$3.588** |
+
+- 무료 체험은 `user_ai_quotas.created_at`(첫 등록) + `FREE_TRIAL_DAYS × 1일`이 끝이다. **28일이 지나면 서버 AI와 외부 AI는 잠기고, 앱의 나머지 기능과 온디바이스 AI는 그대로 동작한다.** 이 경계를 흐리지 않는다(4절 표).
+- 유료의 평생 5,200회는 **구매 1건당**이다. 구매 확인 1건에 5,200회가 붙고, **환불로 `plan`이 free로 돌아가도 `lifetime_count`는 지우지 않는다**(다시 사면 새 구매로 새로 시작 — 7-5).
+- 무료 사용분은 `lifetime_count`에 **세지 않는다**. 그래야 나중에 Pro를 사면 5,200회가 온전히 남는다.
+
+### 3-2. 7일 창 — "롤링"이라고 쓰지 않는다
+
+- 구현은 **첫 호출 기준 7일 고정 창**이다: `week_started_at`에 창 시작을 적고, `now >= week_started_at + 7일`이면 그 호출에서 창을 0으로 되돌린다(새 창 시작 = 지금).
+- **진짜 미끄러지는(sliding) 창이 아니다.** 호출별 기록(`ai_call_log`)을 남겨야 하는데, 요청마다 D1 행이 하나씩 늘어 무료 한도(D1 쓰기 80,000/일, `KV_DAILY_WRITE_BUDGET`)를 갉아먹는다. **비용을 아끼려고 고정 창을 골랐고, 이 사실을 회신·문서·앱 설명에 그대로 적는다.** 화면·응답·주석에 "롤링"이라는 말을 쓰지 않는다.
+- 고정 창의 대가: 창 경계에서 짧은 시간에 두 창 몫이 몰릴 수 있다(예: 6일째 100회 + 7일째 100회). 그래서 **분당 6회 상한과 동시 1건 락**(10-4)을 함께 둔다. 이걸로 사용자 체감은 "주 100회"로 충분하다.
+- 창 시작·리셋 시각은 **epoch 밀리초**로만 다룬다(여행·시간대 변경으로 창을 되돌리는 꼼수를 막는다). 화면에는 `resetAt`(ISO)만 보여 준다.
+- 시각 계산은 새로 만들지 말고 `ai-core.js`의 `localClock`·`DAY_MS` 규칙을 따른다.
+
+### 3-3. 차감 규칙 (지금 원칙 유지)
+
+- **성공한 응답만 1회 차감**한다. 서버 오류·상류 429·거절은 세지 않는다.
+- **2차 왕복(기록 질문 후속)은 1차에서 이미 셌으므로 세지 않는다**(`ai-gateway.js:534`의 `if (!followUp)`).
+- 한 요청이 도구 호출을 여러 번 돌아도(`toolRounds`) **1회**다.
+- 동시에 두 요청이 와서 한도 1회가 남았으면 **조건부 UPDATE로 한 건만 성공**한다(지금 `chargeQuota`가 `changes === 1`로 판정하는 방식 그대로).
+
+---
+
+## 4. 접근 잠금 범위 (확정 — 이 표가 계약이다)
+
+| 기능 | **무료** | **유료(Pro 원타임)** |
+| --- | --- | --- |
+| **서버 AI**(기본 AI: `/ai/command`·`/ai/converse`) | **체험 28일 동안 주 5회**. 28일 뒤 **403 `pro_required`(사유 `trial_expired`)** | **주 100회**, **평생 5,200회** |
+| **외부 AI 연결**(내 커넥터 연결·`/mcp`·`/mcp/<연결 키>`·`/ai/agents`) | **불가.** 연결 UI 숨김 또는 「구매 후 사용 가능」 표시. 등록·접근·호출 모두 **403 `pro_required`** | 평생. `pro_max_agents`(기본 5)까지 동시 연결 |
+| **온디바이스 AI**(Apple Foundation Models → PCC → 규칙 기반) | **무제한·무료** | **무제한·무료** |
+| **로컬 기능**(기록·가계부·지도·말풍선·검색·통계·메모) | **무제한·무료. 체험 종료 뒤에도 그대로** | 무제한·무료 |
+
+### 4-1. 서버 구현
+
+- `AI_CONFIG_DEFAULTS.byo_agent_requires_pro`를 **`false` → `true`**로 바꾼다(대표 결정 2026-11-24). 그러면 `registerAgent`(`ai-core.js:220`)가 이미 `pro_required`를 돌려준다.
+- **`/mcp`·`/mcp/<연결 키>`에도 플랜 검사를 더한다.** 지금은 키 범위(`scope`)만 본다(`index.js:515`·`:673`). `ctx.master`로 `ensureUser`를 불러 `plan === "pro"`인지 확인하고, 아니면 `403 {error:"pro_required", code:"pro_required", message:"외부 AI 연결은 구매 후 사용할 수 있어요."}`. **도구를 하나도 실행하지 않고** 끝낸다.
+  - 검사는 **키 검증(401) 뒤, 도구 실행 앞**에 둔다. 프레임워크 초기화(`initialize`)까지는 허용해도 되지만, **도구 나열·호출은 막는다**.
+  - 매 요청 D1을 새로 읽지 않게 `ctx` 안(요청 수명)에 한 번만 읽어 재사용한다. 실패(캐시 없음)면 **막는 쪽**으로 판단한다(열어 두는 쪽으로 실패하지 않는다).
+- `POST /ai/agents`는 레버로 이미 막히지만, **`GET /ai/agents`도 무료에겐 빈 목록**을 돌려준다(연결 이름·개수 노출 금지).
+- **이미 연결해 쓰던 Free 사용자의 커넥터 행은 지우지 않는다**(`agent_tokens` 보존). 호출만 403이 된다. 되돌리면 그대로 다시 동작한다.
+- 회신에 **지금 Free인데 에이전트가 연결된 사용자 수**(개수만, 식별자 없이)를 적어 주세요. 대표님이 누가 영향을 받는지 알아야 한다.
+
+### 4-2. 11-22 확정안에서 폐기한 것 (이력으로만 남긴다)
+
+- **폐기(2026-11-24 대표님 지시)**: "무료도 외부 에이전트를 연결할 수 있고, 외부 에이전트가 10분 무응답이면 내장 AI가 폴백한다"는 11-22 안. 무료는 외부 에이전트를 연결할 수 없으므로 **무료에 대한 10분 폴백 자체가 의미가 없다**.
+- 코드에서 지울 것은 **없다**: `fallback_minutes`·`external_first`는 **Pro 사용자의 외부 에이전트 작업**에 계속 쓰인다(대표 결정 2026-11-22). 무료 쪽 안내 문구·문서에서만 "무료도 연결 가능"을 지운다.
+- 지시서 본문·주석·앱 문구·`test.md` 어디에도 "무료 외부 에이전트"를 남기지 않는다. 남겨야 하는 곳은 이 절(폐기 이력)뿐이다.
+
+### 4-3. 앱
+
+- `AssistantProviderListSection`·`AssistantConnectionsSection`(`AssistantSettingsView.swift:21~23`): 플랜이 `free`면
+  - 커넥터 목록·연결 단추를 **그리지 않고**, 같은 자리에 잠금 행 하나: `외부 AI 연결은 구매 후 사용할 수 있어요` / `External AI connections need the purchase`.
+  - **연결 키 발급·주소 복사·`/mcp` 주소 보여 주기**도 하지 않는다(주소를 복사해 밖에서 붙이면 서버가 403을 주지만, 애초에 보여 주지 않는 편이 정직하다).
+  - 플랜을 모르는 상태(서버 값 없음)면 **연결 UI를 그리지 않는다**(모르는 채로 열어 주지 않는다).
+- 잠금 문구에는 **가격·구매 단추를 넣지 않는다**. 앱이 이미 파는 화면(StoreKit)이 따로 있다.
+
+---
+
+## 5. AI 요청 라우팅 경계 (대표 승인: "온디바이스에는 정해진 명령만, 어려운 건 서버")
+
+### 5-1. 규칙 (요청 **종류**로만 정한다)
+
+| 요청 종류 | 처리 | 사유 코드 |
+| --- | --- | --- |
+| 지출·수입 기록 | **온디바이스** | `expense` |
+| 말풍선 요청·변경 | **온디바이스** | `bubble` |
+| 일정·할 일 추가/수정 | **온디바이스** | `plan` |
+| 활동 분류·이동수단 교정 | **온디바이스**(가맹점·패턴 사전 먼저) | `classify` |
+| 짧은 요약(하루·구간) | **온디바이스** | `short_summary` |
+| 알림·문자 파싱 | **온디바이스** | `parse` |
+| 문맥 보정(지명·가맹점명) | **온디바이스** | `normalize` |
+| 자유 대화·잡담·설명 요청 | **서버** | `freeform` |
+| 여행 계획·다단계 추론 | **서버** | `travel` |
+| 장문 맥락 요약(여러 날·여러 기록) | **서버** | `long_context` |
+| 앱 전체 데이터를 가로지르는 질의 | **서버**(기기에서 찾아 숫자·최대 10건만 보냄) | `cross_app` |
+
+- 순서는 **Apple Foundation Models(기기) → PrivateCloudComputeLanguageModel(PCC) → 규칙 기반**이다. **PCC는 지금 꺼져 있다**(`AppleModelEnvironment.isPrivateCloudComputeEnabled = false`, 대표 결정 2026-11-18 — entitlement 승인 전). 이 순서는 "켜지면 이 자리"라는 뜻이고, **이번에 PCC 스위치를 켜지 않는다.**
+- 라우터는 **모델을 부르지 않고 판단만** 한다(지금 `AppleModelRouter`의 성격 그대로). 판단 자리는 앱의 얇은 층 한 곳으로 모으고, 미니 채팅 안에 두 번째 판단을 만들지 않는다.
+
+### 5-2. 품질 근거 — 실패해도 서버로 승격하지 않는다
+
+- 기기 모델은 **30억 파라미터급**이라 **한국어 유창성과 장문 추론이 Nova Lite보다 명확히 떨어진다**. 이것은 **우리가 잰 값이 아니라 모델 등급에 근거한 판단**이며, 그렇게 표기한다(측정값처럼 쓰지 않는다).
+- 그런데도 실패 시 서버로 올리지 않는 이유: 올리면 **무료·체험 종료 기기에서 한도가 조용히 새고, 그 새는 양은 사용자가 볼 수 없다**. 대표님 지시("카드로 새지 않게 막는 스위치")와 정면으로 어긋난다.
+- 그래서 **기기에서 실패하면 기기 안에서 끝낸다**: 규칙 기반 문장, 메모 저장 제안(`offerMemo`), 또는 "이건 기기에서 못 해요" 안내. **자동 승격 코드를 만들지 않는다.**
+- 사용자가 **직접** "서버 AI로 물어보기"를 누르는 길은 있어도 된다(그때는 한도가 보이고 차감된다). 자동으로 넘어가는 길은 없다.
+
+### 5-3. 측정 — 서버로 새는 요청을 나중에 감사할 수 있게
+
+- **서버로 온 요청**: 앱이 `/ai/command` 본문에 `route: { decided: "server", reason: "<위 사유 코드>" }`를 실어 보내고, 서버는 **받은 사유별로** DO 카운터(`countDaily("ai-route:"+reason)`)에 1씩 센다. 모르는 사유 코드는 `other`로 묶는다.
+- **기기에서 끝난 요청**: 기기가 하루 한 번 숫자만 보고한다(`POST /usage/report`, `API1124A01` 형식 그대로). 새 표 `device_ai_route_daily`(8절 마이그레이션)에 `owner_hash`·날짜·`route`(`on_device`/`server_blocked`)·`reason`·횟수.
+  - **내용·문장·좌표를 보내지 않는다.** 숫자와 사유 코드뿐.
+- 감사 화면: 콘솔 「AI 현황 · 학습」 탭에 한 줄 — `지난 7일: 기기 N건 / 서버 M건 / 차단된 서버 요청 K건(사유별)`. **이 숫자가 "무료가 서버로 새는지"를 판정하는 근거**다. 새 탭을 만들지 않는다.
+- **차단된 서버 요청**(체험 종료 후 `freeform`·`travel` 등이 서버로 온 경우)은 **반드시 세어 둔다** — 앱 버그로 라우팅이 뚫렸는지 여기서 드러난다.
+
+### 5-4. 체험 종료 안내는 정직하게
+
+- 체험 종료 뒤 무료 사용자가 서버 전용 요청을 하면: `403 pro_required (trial_expired)` + **기기에서 할 수 있는 대체 동작 제안**을 함께 보여 준다.
+  - 문구(한국어): `기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요.`
+  - 영어: `On-device AI stays free. Longer conversations and trip planning come with the purchase.`
+  - 그 아래 **구체적인 대체 동작 칩**: `지출 기록` · `일정 추가` · `오늘 요약`(기기에서 되는 것만). "기기에서 해 드릴 수 있는 건 이거예요"로 읽히게.
+- **못 하는 것을 할 수 있는 척하지 않는다.** "무료로 다 됩니다" 같은 문구·심사 문구·상품 설명 어디에도 쓰지 않는다.
+
+---
+
+## 6. D1 스키마 `migrations/0007_ai_quota_week_lifetime.sql`
+
+```sql
+-- QTA1124A01: 서버 AI 주 한도·평생 상한·월 지출 누적·라우팅 감사. 사용자 식별자는 기존 owner_hash 규칙 그대로.
+ALTER TABLE user_ai_quotas ADD COLUMN week_started_at INTEGER NOT NULL DEFAULT 0;  -- 7일 창 시작(epoch ms). 0이면 아직 창 없음
+ALTER TABLE user_ai_quotas ADD COLUMN week_count     INTEGER NOT NULL DEFAULT 0;  -- 이번 창에서 성공한 서버 AI 호출 수
+ALTER TABLE user_ai_quotas ADD COLUMN lifetime_count INTEGER NOT NULL DEFAULT 0;  -- Pro 구매 1건당 누적(무료는 세지 않음)
+ALTER TABLE user_ai_quotas ADD COLUMN pro_ref        TEXT;                        -- 마지막으로 인정한 구매 참조(거래 ID의 SHA-256 앞 32자)
+ALTER TABLE user_ai_quotas ADD COLUMN spend_key      TEXT NOT NULL DEFAULT '';    -- 지출을 센 달(YYYY-MM, UTC)
+ALTER TABLE user_ai_quotas ADD COLUMN spend_micros   INTEGER NOT NULL DEFAULT 0;  -- 그 달 추정 지출(마이크로달러)
+CREATE INDEX IF NOT EXISTS user_ai_quotas_week ON user_ai_quotas (week_started_at);
+
+-- 기기가 하루 한 번 보고하는 라우팅 횟수(숫자만). 문장·내용·좌표는 두지 않는다.
+CREATE TABLE IF NOT EXISTS device_ai_route_daily (
+  owner_hash TEXT NOT NULL,
+  day        TEXT NOT NULL,                 -- YYYY-MM-DD(기기 현지)
+  route      TEXT NOT NULL CHECK (route IN ('on_device','server_blocked')),
+  reason     TEXT NOT NULL,                 -- expense·bubble·plan·classify·short_summary·parse·normalize·freeform·travel·long_context·cross_app·other
+  count      INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (owner_hash, day, route, reason)
+);
+CREATE INDEX IF NOT EXISTS device_ai_route_daily_day ON device_ai_route_daily (day, route, reason);
+```
+
+- **마이크로달러(µ$)를 쓴다.** 호출 1회 $0.00069 = **690 µ$**, $50 = **50,000,000 µ$**. 정수라 `REAL` 오차가 없다.
+- `pro_ref`에는 **거래 ID 원문을 쓰지 않는다.** `SHA-256("pro|" + transactionId)` 앞 32자.
+- `spend_key`는 UTC 월(`YYYY-MM`). 사용자 시간대를 따라가면 월 경계가 흔들려 지출이 두 달에 걸친다.
+- **옛 컬럼(`day_key`·`daily_cloud_count`·`month_key`·`monthly_cloud_count`)은 지우지 않는다.** 지난 값·되돌리기 여지를 남기고 코드에서만 쓰지 않는다.
+- `0005`·`0006`은 다른 지시서(`VYG1124A01`·`API1124A01`) 몫이다. **번호를 가로채지 않는다.**
+
+---
+
+## 7. 서버 구현 (`server/trip-relay`)
+
+### 7-1. 상수와 운영 레버
+
+`src/ai-core.js` 맨 위:
+
+```js
+export const DAY_MS = 86_400_000;
+export const WEEK_MS = 7 * DAY_MS;
+export const FREE_TRIAL_DAYS = 28;        // 대표 결정 2026-11-24: 등록 후 28일
+export const FREE_WEEKLY_LIMIT = 5;       // 대표 결정 2026-11-24: 무료 주 5회
+export const PRO_WEEKLY_LIMIT = 100;      // 대표 결정 2026-11-24
+export const PRO_LIFETIME_LIMIT = 5200;   // 52주 × 100회 = 1년치
+export const SPEND_MONTH_CAP_USD = 50;    // 대표 결정 2026-11-24: 월 $50에서 정지
+```
+
+`AI_CONFIG_DEFAULTS`에 **레버 세 개**를 더한다(배포 없이 콘솔에서 바꾸는 값, 11-22 확정 방식과 같다):
+
+| 키 | 기본값 | 범위 | 뜻 |
+| --- | --- | --- | --- |
+| `pro_weekly` | `100` | 0~1,000 | 유료 주 한도 |
+| `pro_lifetime` | `5200` | 0~100,000 | 유료 평생 상한 |
+| `spend_month_cap_usd` | `50` | 0~100,000 | 월 지출 정지선(달러) |
+
+- `free_weekly`는 **레버로 두지 않는다**(대표 결정값 5를 상수로 고정). 무료 체험을 조이거나 늘릴 때는 `FREE_TRIAL_DAYS`·`FREE_WEEKLY_LIMIT` 두 상수를 고친다.
+- 옛 키(`free_welcome_days`·`free_welcome_daily`·`free_daily`·`free_monthly`·`pro_monthly`·`pro_daily`)는 **지우지 않고** 남기되 `limitsFor`가 더 이상 읽지 않는다. 각 줄 위에 `// QTA1124A01: 대표 결정 2026-11-24로 쓰지 않는다(주 단위로 통일). 지우지 않는 이유: 콘솔에 저장된 값·되돌리기 여지.` 주석.
+
+### 7-2. `limitsFor`·`quotaView`·`chargeQuota` 새 모양
+
+`limitsFor(row, config, now)` 반환:
+
+```js
+// 유료
+{ plan: "pro", serverAi: true, scope: "week",
+  weekly: config.pro_weekly, lifetime: config.pro_lifetime,
+  trial: null, resetAt: <창 끝 ISO> }
+// 무료 · 체험 중
+{ plan: "free", serverAi: true, scope: "week",
+  weekly: FREE_WEEKLY_LIMIT, lifetime: null,
+  trial: { endsAt: <ISO>, daysLeft: <0~28> }, resetAt: <창 끝 ISO> }
+// 무료 · 체험 끝
+{ plan: "free", serverAi: false, reason: "trial_expired", scope: "week",
+  weekly: 0, lifetime: null, trial: { endsAt: <ISO>, daysLeft: 0 }, resetAt: null }
+```
+
+- 무료 체험 판정: `now >= row.created_at + FREE_TRIAL_DAYS * DAY_MS`.
+- 창 판정: `const windowEnd = row.week_started_at ? row.week_started_at + WEEK_MS : now + WEEK_MS;` → `now >= windowEnd`면 이번 호출에서 새 창(`week_started_at = now`, `week_count = 0`).
+- `daysLeft = Math.max(0, Math.ceil((created_at + 28일 - now) / DAY_MS))`.
+
+`quotaView(row, config, now)` 반환(응답 규격은 8절):
+
+```js
+{ format: "bokki-ai-quota", version: 2, userId, plan, timeZone,
+  scope: "week",
+  limit, used, remaining, resetAt,
+  lifetime: { used, limit, remaining },     // 무료는 limit·remaining 이 null
+  trial: { endsAt, daysLeft } | null,
+  ...(exhausted ? { fallback: "on_device" } : {}) }
+```
+
+- `version`을 1 → **2**로 올린다(나중에 옛 앱을 구분할 수 있게).
+- **옛 앱 호환**: 최상위 `resetAt`(ISO)과 `daily`·`monthly`를 **당분간 함께 내보낸다**. `daily`에는 `{used: weekUsed, limit: weekly}`, `monthly`에는 `{used: lifetimeUsed, limit: lifetimeLimit}`를 넣어 옛 앱이 "0회 남음"으로 잘못 읽지 않게 한다. 정리는 앱의 새 빌드가 올라간 뒤 대표가 정한다.
+
+`chargeQuota(db, row, config, now, spendMicros)` — **한 번의 조건부 UPDATE**:
+
+```sql
+UPDATE user_ai_quotas SET
+  week_count      = (CASE WHEN week_started_at + ?1 > ?2 THEN week_count ELSE 0 END) + 1,
+  week_started_at = (CASE WHEN week_started_at + ?1 > ?2 THEN week_started_at ELSE ?2 END),
+  lifetime_count  = lifetime_count + (CASE WHEN ?3 = 1 THEN 1 ELSE 0 END),
+  spend_micros    = (CASE WHEN spend_key = ?4 THEN spend_micros ELSE 0 END) + ?5,
+  spend_key       = ?4
+WHERE user_id = ?6
+  AND (CASE WHEN week_started_at + ?1 > ?2 THEN week_count ELSE 0 END) < ?7
+  AND (CASE WHEN ?3 = 1 THEN lifetime_count + 1 ELSE 0 END) <= ?8
+```
+
+- `?1 = WEEK_MS`, `?2 = now`, `?3 = plan==='pro' ? 1 : 0`, `?4 = UTC 월 키`, `?5 = 추정 지출 µ$`, `?7 = weekly`, `?8 = pro_lifetime`(무료는 `1_000_000_000`).
+- 지출은 **성공 뒤 실제 토큰**으로 누적한다. 실패한 호출은 지출도 세지 않는다(상류가 429·오류를 내면 과금이 없다). 다만 **도구 왕복 중 실패한 앞선 왕복의 토큰은 이미 나갔다**: 그 경우 `usage` 누적값을 그대로 지출에 넣는다.
+- `changes !== 1`이면 한도에 걸린 것 → 429.
+
+### 7-3. `POST /ai/command` 관문 순서 (지금 `ai-gateway.js:450~470` 자리)
+
+앞 단계에서 걸리면 **모델을 부르지 않고, DO 카운터도 쓰지 않고, `ai_tasks` 행도 만들지 않는다**(비용 0).
+
+1. `RELAY_DB` 없음 → 503 `unavailable` (그대로)
+2. 본문 검사 (그대로)
+3. 공급자 없음 → 503 `ai_unavailable` (그대로)
+4. `ensureUser` · `readConfig`
+5. **체험 종료**: `limits.serverAi === false` → `403 {error:"pro_required", code:"trial_expired", fallback:"on_device", plan:"free"}`. **2차 왕복(`followUp`)에도 똑같이** 적용하고, `releaseFollowUp`을 거친 뒤 응답한다. 이때 **차단 카운터**(5-3의 `server_blocked`)를 사유와 함께 센다.
+6. **예산 차단**: 이번 달 지출 ≥ 유효 임계(10절) → `503 {error:"budget_paused", code:"budget_paused", fallback:"on_device"}`
+7. **주·평생 한도**: `remaining === 0` → `429`(지금 `quotaExceeded` 자리)
+8. **분당 상한·동시 락**(10-4) → `429 {error:"rate_limited", retryAfter, fallback:"on_device"}`
+9. 그대로: `followUp` 확인 → `createTask`/`claimTask` → `global:ai-command` → 모델 → 성공 시 `chargeQuota` → 응답(`route.reason` 카운터 포함)
+
+### 7-4. `POST /ai/converse` 도 같은 관문을 탄다 (이번에 발견한 구멍)
+
+- 지금 `converseRoute`(`assist.js:272`)는 **D1 쿼터를 보지 않는다.** DO의 하루 호출 수·토큰 상한만 있어서 **주 한도·체험·평생 상한을 우회하는 두 번째 길**이다.
+- `converseRoute`에도 **7-3의 5·6·7·8단계와 같은 검사**를 넣는다(`ensureUser`·`readConfig`를 먼저). 성공 뒤 같은 `chargeQuota`.
+- **두 길이 서로 다른 숫자를 말하면 안 된다.** `GET /ai/quota`·두 응답의 `quota` 블록이 모두 같은 `user_ai_quotas` 행에서 나온다.
+- 앱에서 `POST /ai/converse`를 쓰는 화면 목록을 회신에 적어 주세요(이 문서는 그 화면들을 하나하나 확인하지 않았다).
+
+### 7-5. 구매 확인에서 평생 카운터 시작 (`appStorePlanRoute`)
+
+- 서명 검증을 통과한 **새 구매 참조**가 오면 `plan='pro'`, `plan_source='app_store'`, `pro_ref=<해시>`를 쓰고 **`lifetime_count = 0`, `week_count = 0`, `week_started_at = 0`**으로 되돌린다(구매 1건 = 5,200회 새로).
+- **같은 `pro_ref`가 다시 오면**(앱 시작 때마다 재검증) **아무것도 되돌리지 않는다.** 이게 없으면 앱을 열 때마다 평생 한도가 리셋된다.
+- **환불** → `plan='free'`, `pro_ref`는 그대로, `lifetime_count`도 유지. 다시 사면 새 참조라 리셋된다.
+- 구매 참조 해시는 `SHA-256("pro|" + transactionId)` 앞 32자. **거래 ID 원문·영수증은 D1·응답·로그 어디에도 남기지 않는다.**
+
+### 7-6. `GET /ai/quota` (앱 위젯의 출처)
+
+- 지금 모양을 7-2의 `quotaView` v2로 바꾼다. `?tz=`는 그대로.
+- **부르는 것만으로 카운터가 늘지 않는다**(읽기 전용).
+- `Cache-Control: no-store`.
+
+### 7-7. `POST /usage/report` 확장 (라우팅 감사)
+
+- 지금 허용 `api`: `algolia_search`, `google_map_load`(`API1124A01`). 여기에 **`ai_route` 항목**을 더하되, `items`의 `api` 이름을 늘리는 대신 **별도 필드**를 쓴다:
+
+```json
+{ "format": "bokki-usage-report", "version": 1, "day": "2026-11-24",
+  "items": [{ "api": "algolia_search", "count": 12 }],
+  "aiRoutes": [{ "route": "on_device", "reason": "expense", "count": 14 },
+               { "route": "server_blocked", "reason": "travel", "count": 2 }] }
+```
+
+- `aiRoutes`는 최대 20개, `count` 정수 0~1,000,000,000, `reason`은 5-1의 코드 + `other`, 밖의 값은 `422`. 표는 `device_ai_route_daily`(6절) **upsert**.
+- **문장·내용·좌표를 받지 않는다.** 숫자와 코드뿐. `API1124A01`의 "숫자만" 원칙 그대로.
+
+---
+
+## 8. 응답 규격 — `quota`
+
+성공 응답(`POST /ai/command`, `POST /ai/converse`, `GET /ai/quota`)에 싣는 모양:
+
+```json
+"quota": {
+  "scope": "week",
+  "limit": 100,
+  "used": 12,
+  "remaining": 88,
+  "resetAt": "2026-12-01T09:12:00.000Z",
+  "plan": "pro",
+  "lifetime": { "used": 12, "limit": 5200, "remaining": 5188 },
+  "trial": null
+}
+```
+
+```json
+"quota": {
+  "scope": "week",
+  "limit": 5,
+  "used": 2,
+  "remaining": 3,
+  "resetAt": "2026-11-27T09:12:00.000Z",
+  "plan": "free",
+  "lifetime": { "used": null, "limit": null, "remaining": null },
+  "trial": { "endsAt": "2026-12-18T00:00:00.000Z", "daysLeft": 24 }
+}
+```
+
+- **D1이 단일 진실**이다. 앱은 화면의 숫자를 서버 응답으로만 갱신하고 스스로 세지 않는다(오프라인이면 마지막 응답값 + "마지막 확인" 시각만).
+- `GET /app`에는 넣지 않는다. 그 경로는 **앱이 올린 자기 상태를 그대로 돌려주는 곳**(`store.js:140`)이라 서버 상태를 섞으면 앱 문서와 서버 값이 한 응답에 뒤섞인다. 앱이 상태를 읽는 곳은 `GET /ai/quota` 하나로 둔다.
+- `remaining`이 `null`인 경우는 없다(두 티어 모두 주 한도가 있다). `lifetime`은 무료에서 `null` 묶음이다.
+
+**상태 코드 표**
+
+| 상황 | 코드 | 본문 | 앱 동작 |
+| --- | --- | --- | --- |
+| 체험 28일 종료 | **403** | `{error:"pro_required", code:"trial_expired", fallback:"on_device"}` | 조용히 기기 AI로, 5-4 문구 + 대체 동작 칩 |
+| 주 한도 소진 | **429** | `{error:"quota_exceeded", scope:"week", resetAt, quota:{…}, fallback:"on_device"}` | 조용히 기기 AI로, "이번 주 서버 AI는 다 썼어요. OO(요일)에 다시 열려요. 기기에서는 계속 무료입니다" |
+| 평생 상한 소진 | **429** | `{error:"quota_exceeded", scope:"lifetime", quota:{…}, fallback:"on_device"}` | 위와 같되 리셋 날짜 없이 "구매하신 서버 AI를 다 썼어요. 기기에서는 계속 무료입니다" |
+| 월 예산 정지 | **503** | `{error:"budget_paused", code:"budget_paused", fallback:"on_device"}` | 같은 조용한 폴백. **서버 사정을 사용자에게 설명하지 않는다** |
+| 분당 초과 | **429** | `{error:"rate_limited", retryAfter, fallback:"on_device"}` | 잠시 뒤 다시(지금 `.limited` 경로) |
+| 무료의 외부 AI 접근 | **403** | `{error:"pro_required", code:"pro_required"}` | 앱이 애초에 UI를 열지 않으므로 보통 오지 않는다. 오면 조용히 닫는다 |
+
+- **결제·업그레이드 유도 팝업을 띄우지 않는다.** 대표님 지시는 "한도에 닿으면 서버 호출을 끊고 온디바이스로 넘기는 스위치"다. 화면에 남는 것은 **한 줄 안내와 위젯의 남은 횟수**뿐이다.
+- 403은 지금 앱이 `.notConnected`("AI 연결이 끊겼어요")로 읽는다. **그대로 두면 거짓 안내가 된다** — 9-1과 반드시 함께 한다.
+
+---
+
+## 9. 앱 — 폴백과 화면 표시
+
+### 9-1. 폴백 (오류 아님, 정상 경로)
+
+- `AssistantCommandGateway.Failure`에 **`.proRequired(reason: String?)`** 를 더한다(사유: `trial_expired`·`pro_required`). `decode`의 `case 401, 403`을 나눠 **403 + `error == "pro_required"`는 `.proRequired`**, 나머지 403은 지금처럼.
+- `.proRequired`의 `fallsBackOnDevice`는 **true**. `.rejected`·`.duplicate`처럼 오류로 취급하지 않는다.
+- `429 quota_exceeded`의 `scope`를 읽어 `lifetime`이면 리셋 날짜 없는 문구.
+- 폴백이 내려갈 곳은 **지금 있는 Apple 모델 3단계 길**(`AppleModelRouter` · `AppleModelEnvironment` · `AITaskQueue`)이다. **새 폴백 체계·새 큐를 만들지 않는다.**
+- 폴백에서도 못 하는 입력은 지금처럼 `offerMemo`(`MapHomeAIMiniChat.swift:804`)로 메모 저장을 제안한다.
+- 문구(한국어·영어, `MapHomeLanguage.text` 규칙):
+  - 체험 종료: `"기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요."` / `"On-device AI stays free. Longer conversations and trip planning come with the purchase."`
+  - 주 한도 소진: `"이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다."` / `"You've used this week's server AI. It continues free on this device."`
+  - 평생 소진: `"구매하신 서버 AI를 다 썼어요. 기기에서 무료로 계속 됩니다."` / `"You've used all the server AI included with your purchase. It continues free on this device."`
+- **어떤 경우에도 앱 기본 기능(기록·지도·가계부·일정·메모·검색)과 온디바이스 AI는 잠기지 않는다.** 서버 AI만 잠긴다. 이 경계를 회신과 `test.md` 실기기 목록에 한 줄로 적는다.
+
+### 9-2. 남은 주간 한도 위젯 (대표 직접 지시: "유료 사용자의 주당 이 한도를 표시")
+
+**위치 두 곳 — 같은 값을 보여 준다.**
+
+1. **미니 채팅 하단 입력줄 근처**: 입력 바 위 한 줄, 오른쪽 정렬, 작은 글씨. 지금 입력 바 구성(`[🎤 말하기] · [메시지 입력…]`)을 바꾸지 않고 **그 위에 한 줄만** 더한다.
+2. **설정 → AI 연결 → 「AI가 할 수 있는 일」 섹션 위**: `Section` 하나(`서버 AI 사용량`)를 더한다. 위젯 + 9-3의 평생 잔여 + 남은 체험 일수.
+
+**표시 내용**
+
+| 티어 | 문구(한국어) | 문구(영어) |
+| --- | --- | --- |
+| 유료 | `이번 주 서버 AI 88 / 100 남음` | `88 of 100 server AI left this week` |
+| 무료(체험 중) | `이번 주 서버 AI 3 / 5 남음 · 체험 24일 남음` | `3 of 5 server AI left this week · 24 days of trial left` |
+| 무료(체험 종료) | `서버 AI 체험 종료 · 기기에서 계속 무료` | `Server AI trial ended · still free on this device` |
+
+- 숫자 형식은 **`남은 횟수 / 한도`**로 고정한다(대표 지시). 문구·글꼴·색은 기존 앱 UI 컴포넌트(`TaptionType`, `.secondary`, `tpSurface`) 규칙을 따르고 **새 디자인 체계를 만들지 않는다**.
+- **주의 시점**: 남은 횟수가 한도의 **20% 이하**일 때(유료 `remaining ≤ 20`, 무료 `remaining ≤ 1`) 색과 문구를 가볍게 바꾼다(예: `.secondary` → 주의 색, 끝에 `곧 다 써요`). **색만으로 구분하지 않고 글자도 바꾼다**(접근성).
+- **0회**: `이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다` + `resetAt`을 요일·시각으로. 위젯을 숨기지 않고 0으로 남겨 **다음 창이 언제 열리는지** 보이게 한다.
+- **남은 체험 7일 이하**: 위젯에 `체험 7일 남음`을 덧붙인다(주의 색까지 올리지 않는다 — 서버 AI만 잠기는 일이다).
+- **서버 값이 없을 때**(오프라인·첫 실행): 위젯을 숨긴다. `0 / 100`처럼 **모르는 값을 0으로 그리지 않는다**. 마지막 값이 있으면 그 값 + `마지막 확인` 시각만.
+- 값을 새로 받는 시점: 미니 채팅을 열 때, 설정의 AI 화면을 열 때, 서버 AI 응답을 받았을 때(응답의 `quota`), 앱이 전면으로 돌아올 때 **한 번**. **폴링을 만들지 않는다.**
+
+### 9-3. 평생 잔여는 설정 한 곳에만
+
+- 설정의 `서버 AI 사용량` 섹션에만, 위 위젯 아래 작은 글씨로: `평생 남은 서버 AI 5,188회` / `5,188 server AI uses left in total`. 유료가 아니면 이 줄을 그리지 않는다.
+- **미니 채팅·홈·배지 등 상시 노출되는 곳에는 쓰지 않는다.** 매일 보는 숫자는 주간 남은 횟수뿐이다.
+- 평생 잔여가 20% 이하일 때도 **색·경고를 올리지 않는다**(구매한 것을 다 쓴 사실은 알리되 재구매 압박으로 읽히지 않게).
+
+### 9-4. `Quota` 구조체 확장
+
+`AssistantCommandGateway.Quota`(`:165`)를 다음으로 넓힌다(기존 필드 유지 — 옛 서버 응답도 읽혀야 한다):
+
+```swift
+public struct Quota: Equatable, Sendable {
+    public var remaining: Int?
+    public var resetAt: String?
+    public var plan: String
+    public var limit: Int?          // 주 한도
+    public var used: Int?
+    public var scope: String?       // "week" | "lifetime"
+    public var lifetimeUsed: Int?
+    public var lifetimeLimit: Int?
+    public var trialEndsAt: String?
+    public var trialDaysLeft: Int?
+}
+```
+
+- `decode`의 `quota(_:)`가 `lifetime`·`trial` 하위 객체를 읽는다. 없는 필드는 `nil`(옛 서버·옛 캐시 응답).
+- 이 구조체를 그대로 위젯에 넘겨 **앱이 따로 세지 않게** 한다.
+
+### 9-5. 외부 AI 연결 UI (4-3과 같은 지시)
+
+- 무료: 연결 목록·단추·주소를 그리지 않고 잠금 행 하나. 플랜을 모르면 그리지 않는다.
+- 유료: 지금 그대로.
+
+---
+
+## 10. 월 지출 서킷 브레이커 (일회성 상한과 별개로 계정 전체를 지킨다)
+
+### 10-1. 지출 누적
+
+- 성공한 호출마다 `spend_micros += 입력토큰 × 입력단가 + 출력토큰 × 출력단가`(µ$ 반올림).
+- 단가표는 **`src/ai-pricing.js` 한 파일**에 둔다(지금 단가표가 없다 — `ai-models.js`는 토큰만 돌려준다):
+
+```js
+// QTA1124A01: 서버 AI 단가(1K 토큰당 USD). 대표님 콘솔 실측 2026-11-24.
+export const AI_PRICING = {
+  "us.amazon.nova-lite-v1:0": { inputPer1k: 0.00006, outputPer1k: 0.00024 },
+};
+// 모르는 모델은 null → 지출을 세지 않고 "확인 불가 N회"로만 남긴다(0으로 채우지 않는다).
+export function estimateMicros(model, usage) { … }
+```
+
+- 모델 ID가 표에 없으면 **0으로 채우지 않고** `spend_unknown_calls`를 세기만 한다(콘솔에 "확인 불가 N회"). 추측 단가 금지 — 저장소의 기존 원칙(`api-limits.js`)과 같다.
+- Azure 경로로 갈 때 단가가 없으면 같은 규칙.
+
+### 10-2. 차단과 알림
+
+- 유효 임계 = `min(spend_month_cap_usd, credit_remaining_usd - credit_floor_usd)` 중 **알 수 있는 값**. 크레딧 잔여를 모르면 `spend_month_cap_usd`만 쓴다.
+- 이번 달 `spend_micros/1e6 >= 임계`이면 7-3의 6단계에서 **503 `budget_paused`**. 판정은 **요청 경로에서 이미 읽는 행 하나**로 끝낸다(새 D1 왕복 금지).
+- 차단에 들어간 그 순간 **대표님께 한 번 알린다**: 기존 푸시 길(`apns.js` `notify`)로 종류만 실은 알림(`k: "ai_budget"`) + `GET /ai/admin/usage`·콘솔 「AI 현황 · 학습」 탭에 한 줄(`이번 달 서버 AI 지출 $50.02 · 정지됨 · 대표 확인 필요`). **같은 달에 두 번 보내지 않는다**(`system_ai_config`의 `spend_paused_notified: "<YYYY-MM>"`).
+- 앱이 모르는 푸시 종류는 무시하므로 앱에 새 화면을 만들지 않아도 깨지지 않는다. 앱 문구가 필요하면 회신에 "필요"라고 적어 주세요(이 문서는 요구하지 않는다).
+- **해제는 대표님 손**: 콘솔에서 `spend_month_cap_usd`를 올리거나 `credit_remaining_usd`를 채우거나, 다음 달이 되면 자동 해제(월 키가 바뀌면 지출 0). **자동으로 임계를 올리는 코드를 넣지 않는다.**
+
+### 10-3. 크레딧 잔여 레버
+
+- AWS 크레딧 잔액은 API로 읽으려면 Cost Explorer 권한·호출 비용이 든다(이번 범위 밖). 그래서 **콘솔에서 대표님이 숫자를 넣는 레버**로 둔다: `credit_remaining_usd`(모르면 비움), `credit_floor_usd`(기본 50).
+- 이 값이 없으면 월 $50 상한만으로 동작한다. **크레딧을 확인하지 않은 채 "크레딧이 얼마 남았다"고 응답·화면·문서에 쓰지 않는다.**
+
+### 10-4. 요청 폭주 방어
+
+- **기기별 분당 6회**: `state.js`에 `countMinute(s, { name, limit, now })`을 더한다(`countDaily`와 같은 모양, 분 버킷만). AI 두 라우트에서 `countMinute({name:"ai-cmd", limit:6})` → 넘으면 `429 rate_limited`. **상류를 부르기 전에** 센다.
+- **동시 1건 락**: 기존 `claim`/`release`(`state.js:496`)를 **AI 전용 이름**으로 쓴다. `LIMITS.lockMs`가 이미 1분(`state.js:37`)이라 **그대로 60초 락**이다 — 새 인자·새 메서드를 만들지 않는다. 못 잡으면 `429 {error:"rate_limited", retryAfter: 5}`.
+- 락은 **반드시 `finally`에서 푼다**(상류 오류·타임아웃에도 남지 않게). 만료 60초라 프로세스가 죽어도 스스로 풀린다.
+- `global:ai-command` 하루 전체 상한(`AI_COMMAND_GLOBAL_DAILY`)은 **그대로 둔다** — 지출 차단과 별개의 마지막 방벽이다.
+
+---
+
+## 11. 비용 계산 (최종 — 이 표가 이 지시서의 근거다)
+
+호출 1회 = 10,000 토큰 = **$0.00069**(입력 9,500 × $0.00006/1K + 출력 500 × $0.00024/1K).
+
+| 항목 | 계산 | 값 |
+| --- | --- | --- |
+| 호출 1회 | 9,500 × $0.00006/1K + 500 × $0.00024/1K | **$0.00069** |
+| 유료 1주(100회) | 100 × $0.00069 = 100만 토큰 | **$0.069** |
+| 유료 1인 평생(5,200회) | 5,200 × $0.00069 = 5,200만 토큰 | **$3.588 ≈ $3.6** |
+| 무료 1주(5회) | 5 × $0.00069 = 5만 토큰 | **$0.0035** |
+| 무료 1인 최대(28일 = 4창 × 5회 = 20회) | 20 × $0.00069 | **$0.0138 ≈ 1.4센트** |
+| 무료 활성 1,000명 전원이 꽉 채움 | 1,000 × $0.0138 | **$13.8 (약 $14)** |
+| 유료 1,000명 전원이 평생 꽉 채움 | 1,000 × $3.588 | **$3,588** |
+| 보유 크레딧으로 감당되는 유료 사용자 | $1,100 ÷ $3.588 | **약 306명분** |
+| 월 $50에서 몇 번 부를 수 있나 | $50 ÷ $0.00069 | **약 72,400회** |
+| 월 $50 ≈ 유료 몇 명(주 100 꽉) | 72,400 ÷ 433회/월 | **약 167명** |
+
+- **무료가 사실상 0인 이유**: 무료 1인 최대 $0.0138는 유료 1인 평생 $3.6의 **0.4%**이고, 무료 1,000명이 전부 꽉 채워도 **약 $14**다. 크레딧 $1,100에서 차지하는 비중이 1.3%다. 그래서 **무료는 총량 상한 없이 체험 기간으로만 제한**한다. 이 한 줄을 회신·문서에 그대로 남긴다.
+- **일회성 구매의 위험은 유료 쪽에만 있다**: 주 100회만 걸면 사용자가 늘수록 매달 원가가 나가는데 매출은 첫 달뿐이다. **평생 5,200회를 걸면 "구매자 수 × $3.6"이 판매 시점에 이미 확정**되어, 판매 가격이 $3.6보다 높은 한 어떤 규모에서도 서버 원가가 매출을 앞지르지 않는다. 크레딧 $1,100은 그 상한 안에서 약 306명분의 여유다.
+- **판매 가격은 이 문서가 정하지 않는다**(App Store Connect, 대표 몫). 위 문장은 "가격이 $3.6보다 높으면"이라는 조건 위에서만 참이다 — 가격을 확정값처럼 쓰지 않는다.
+
+---
+
+## 12. 제공자 교체 어댑터 (지금은 구조만)
+
+- `src/ai-models.js`의 `providers(env)` → `callModel(list, …)`가 이미 **"부를 순서 목록"** 구조다. 여기에 **모델만 갈아 끼우는 자리**를 더한다:
+  - `src/ai-providers/index.js`: `{ id, label, configured(env), call(request, options) }` 목록. 지금은 `bedrock`·`azure`만 `configured`가 참이 될 수 있고, **`workers-ai`는 어댑터 파일만 두고 `configured`가 항상 false**.
+  - 선택은 env `AI_PROVIDER_ORDER`(예: `bedrock,azure`)로만. **값이 없으면 지금과 똑같이 bedrock → azure.**
+  - 호출부(`ai-gateway.js`·`assist.js`)는 **`callModel` 하나만** 부른다(지금 그대로). 공급자 이름을 라우트에서 직접 다루지 않는다.
+- 폴백 후보와 대략의 단가(지금 값, **배포 시점에 재실측**):
+
+| 후보 | 이점 | 지금 알아 둔 값 |
+| --- | --- | --- |
+| ① Cloudflare Workers AI | 중계가 이미 Cloudflare 위 — 키·배포 추가 없음 | 호출당 약 $0.0002 수준(모델별, 배포 시 재실측) |
+| ② Google AI Studio 무료 티어 / Groq 무료 티어 | 무료 한도 안에서 원가 0 | 한도·정책이 자주 바뀜 — 쓸 때 재확인 |
+| ③ 자체 GPU(KakaoCloud Rocket Launcher) | 시간당 과금, 토큰비 0 | 시간당 648원, 월 24시간 기준 약 47만원 |
+| ④ 대표님 맥미니 로컬 모델 | 토큰비 0 | 상시 켜 둘 수 없어 서버 대체 불가 |
+
+- **지금 실제 전환은 하지 않는다.** 어댑터 자리와 "모델만 바꾸면 되는" 경계만 만든다. 전환은 대표님 결정 사항이다.
+
+---
+
+## 13. 판매·심사 고지 문구 (App Store)
+
+- 상품 설명·인앱 구매 화면·심사 메모에 **숫자와 경계를 정확히** 쓴다.
+
+| 곳 | 문구(한국어) | 문구(영어) |
+| --- | --- | --- |
+| 상품 설명 | `무료는 한 달간 매주 서버 AI 5회, 구매자는 매주 100회(평생 5,200회)입니다. 외부 AI 연결은 구매자 전용입니다.` | `Free includes 5 server AI requests a week for one month. The purchase includes 100 a week, 5,200 in total, and external AI connections.` |
+| 체험 안내 | `체험은 설치 후 28일간이며, 끝나도 기기 안 AI와 모든 기본 기능(기록·가계부·지도·일정)은 계속 무료입니다.` | `The trial lasts 28 days after install. On-device AI and every basic feature stay free after it ends.` |
+| 심사 메모 | `서버 AI는 체험 28일(주 5회)·구매 시 주 100회/평생 5,200회입니다. 한도에 닿으면 앱이 기기 안 모델로 자동 전환되어 기능이 멈추지 않습니다. 외부 AI 연결은 구매자 전용이며, 무료에서는 연결 화면이 열리지 않습니다.` | `Server AI is limited to 5/week for a 28-day trial and 100/week (5,200 lifetime) after purchase. At the limit the app falls back to the on-device model, so nothing stops working. External AI connections are purchase-only; the connection screen does not open on the free tier.` |
+
+- **"무제한"이라는 말을 쓰지 않는다.** 유료도 주 100회·평생 5,200회다.
+- **결제를 유도하는 표현("지금 구매", "업그레이드")을 한도 안내 문구에 넣지 않는다.** 심사에서도 이 경계가 분명해야 한다.
+- 무료 사용자가 못 하는 것(자유 대화·여행 계획·외부 AI)을 **할 수 있는 것처럼 쓰지 않는다**(5-4).
+
+---
+
+## 14. 프라이버시·공개 저장소
+
+- 이 저장소는 **공개**다(`AGENTS.md` 8절). 이 문서·코드·시험·주석에 **실명·전화번호·메일·계정 ID·AWS 계정번호·실제 도메인·실제 좌표·실제 집/동네 이름**을 쓰지 않는다. 금액·토큰 수치는 써도 된다.
+- 새로 저장하는 것은 **숫자**뿐이다: 주 카운터·평생 카운터·지출 µ$·구매 참조 해시·라우팅 사유별 횟수. **대화 내용·좌표·장소 이름은 새 표에 넣지 않는다.**
+- `PRIVACY.md`를 고쳐야 하는지 판단해 회신에 한 줄로 적어 주세요(이번 판단: 사용량 횟수·추정 지출·라우팅 횟수는 이미 있는 사용량 카운터의 확장이라 개인정보 수집 항목을 늘리지 않는다 — 근거와 함께).
+- 이 한도는 **요금 청구가 아니다**. 카드에 청구되는 경로를 만들지 않고, AWS 예산 알림·결제수단·계정 설정은 대표님 승인 없이 건드리지 않는다.
+
+---
+
+## 15. 시험
+
+**서버 (`cd server/trip-relay && npm test`)**
+
+1. **무료 체험 중**: 등록 0·14·27일에 5회까지 200, 6번째는 `429 quota_exceeded`·`scope:"week"`·`fallback:"on_device"`. `quota.limit == 5`.
+2. **7일 창**: `week_started_at`을 8일 전으로 두면 다음 호출이 0부터 다시 센다(`remaining == 4`). 창 경계 전후로 몰아 부르면 두 창 합계가 10을 넘지 않는다.
+3. **무료 체험 종료**: 등록 29일째 → `403 {error:"pro_required", code:"trial_expired"}`. **모델 호출 0회·DO 카운터 0회·`ai_tasks` 행 0개**임을 가짜 상류로 확인.
+4. **무료는 `lifetime_count`가 늘지 않는다.** Pro로 바꾸면 평생 잔여가 5,200 그대로.
+5. **유료**: 100회까지 200, 101번째 429. 평생 5,200회를 다 쓰면 `scope:"lifetime"`으로 429.
+6. **평생 리셋**: 같은 `pro_ref` 재검증 → 그대로. 새 `pro_ref` → `lifetime_count 0`.
+7. **동시성**: 남은 1회에서 요청 2건 동시 → 한 건만 200, 다른 한 건 429, `lifetime_count`가 2가 되지 않는다.
+8. **성공만 센다**: 상류 429·5xx·타임아웃 → 카운터·지출 증가 0.
+9. **2차 왕복**: 후속 질문은 주 카운터를 한 번 더 올리지 않는다.
+10. **`/ai/converse`**: 같은 체험 종료·주 한도·예산 차단을 받는다. 두 라우트가 **같은 `quota` 숫자**를 돌려준다.
+11. **예산 차단**: `spend_micros`를 임계 위로 두면 두 라우트 모두 `503 budget_paused`, 모델 호출 0회. 같은 달 두 번째 요청에서 알림이 두 번 가지 않는다.
+12. **지출 계산**: 9,500/500 토큰 → `spend_micros == 690`. 단가표에 없는 모델 → 지출 0이 아니라 `spend_unknown_calls` 증가.
+13. **분당 6회**: 7번째가 `429 rate_limited`. **동시 락**: 두 번째가 락을 못 잡으면 429, 끝난 뒤 락이 풀려 있다.
+14. **`GET /ai/quota`**: 카운터를 올리지 않는다. 옛 앱 호환 필드(`resetAt`·`daily`·`monthly`)가 함께 있다.
+15. **외부 AI 잠금**: Free로 `/ai/agents` POST → 403 `pro_required`. Free로 `/mcp` 도구 호출 → **403, 도구 실행 0회**(가짜 키). Pro로는 지금과 같이 동작. `byo_agent_requires_pro` 기본값이 true인지 확인.
+16. **라우팅 기록**: `route.reason`이 오면 DO 카운터에 사유별로 1 증가, 모르는 사유는 `other`. `POST /usage/report`의 `aiRoutes`가 `device_ai_route_daily`에 upsert되고, 잘못된 `route`/`reason`은 422. 응답·표에 문장이 없다.
+17. **응답에 개인정보·거래 ID·영수증이 없다**(grep으로 확인).
+
+**앱 (`TaptionPlanTests` + 패키지 시험)**
+
+18. `decode`: 200 응답의 `quota.lifetime`·`quota.trial`을 읽는다. `limit` 없던 옛 응답도 깨지지 않는다.
+19. `decode`: `403 + error:"pro_required"` → **`.notConnected`가 아니라 `.proRequired`**, `fallsBackOnDevice == true`.
+20. `429 quota_exceeded`의 `scope:"lifetime"`이면 리셋 날짜 없는 문구.
+21. 위젯: 유료 `88 / 100`, 무료 `3 / 5 · 체험 24일`, 남은 20% 이하에서 글자가 바뀐다(색만 아님), 서버 값 없으면 숨긴다(**`0 / 100`을 그리지 않는다**).
+22. 평생 잔여 줄은 유료일 때만, 설정 화면에만 있다.
+23. 라우터: 5-1 표의 요청 종류마다 `on_device`/`server`가 정해지고, **기기 실패 시에도 `server`로 승격되지 않는다**(실패를 넣어 확인).
+24. 무료: 외부 AI 연결 UI가 그려지지 않고 잠금 행만 있다. 플랜을 모르면 그리지 않는다.
+25. 문구는 `MapHomeLanguage.text(한국어, 영어)`로 넣고, `UIText.xcstrings`에 넣어야 하는 문구는 기존 다국어 규칙을 따른다 — **l10n 시험 실패 0**.
+
+---
+
+## 16. 하지 말 것
+
+- **`GET /app`에 `quota`를 끼워 넣지 마세요.** 그 경로는 앱이 올린 자기 상태를 돌려주는 곳이다(8절).
+- **403을 `.notConnected`로 두지 마세요.** 거짓 안내가 되고, 앱이 "연결이 끊겼다"며 재연결을 시킨다.
+- **결제·업그레이드 팝업을 만들지 마세요.** 한도에 닿으면 조용히 기기로 내려간다.
+- **기기 실패를 서버 호출로 자동 승격하지 마세요.** 라우팅은 요청 종류로만(5-2).
+- **무료 쿼터를 총량 상한 컬럼/변수로 만들지 마세요.** `FREE_TRIAL_DAYS`·`FREE_WEEKLY_LIMIT` 둘로만.
+- **무료에게 외부 AI 연결 UI·주소·키 발급을 열지 마세요.** 서버에서 403을 주는 것과 별개로 화면에서도 열지 않는다.
+- **옛 컬럼·옛 응답 필드를 지우지 마세요.** 앱의 새 빌드가 올라간 뒤 대표가 정한다.
+- **모르는 모델 단가를 추측해 채우지 마세요.** 지출 0이 아니라 "확인 불가"다.
+- **크레딧 잔액을 확인하지 않고 "남은 크레딧"을 화면·문서에 쓰지 마세요.**
+- **AWS 예산·결제수단·계정 설정을 건드리지 마세요**(대표 몫).
+- **공급자를 실제로 바꾸지 마세요.** 어댑터 자리만.
+- **요청 경로에 D1 왕복을 더 늘리지 마세요.** 한도·지출 판정은 이미 읽는 행 하나로 끝낸다.
+- **`0005`·`0006` 마이그레이션 번호를 가로채지 마세요**(`VYG1124A01`·`API1124A01` 몫).
+- **서버 배포·마이그레이션 적용·시크릿 입력·TestFlight를 하지 마세요**(대표 몫, `AGENTS.md` 10절).
+- **`free_*`·`pro_monthly` 레버를 몰래 지우지 마세요.** 쓰지 않게만 하고 주석으로 남긴다.
+- **PCC 스위치(`isPrivateCloudComputeEnabled`)를 켜지 마세요.** 대표 결정 2026-11-18 그대로 둔다.
+
+---
+
+## 17. 확인 기준 (회신에 반드시 담을 것)
+
+- 15절 시험의 **실제 통과·실패 수**(돌리지 않은 것은 「확인 안 함」). 서버 `npm test`, 앱 `TaptionPlanTests`, 패키지 시험을 나눠서.
+- 바꾼 파일 목록(예상): `server/trip-relay/src/ai-core.js` · `src/ai-gateway.js` · `src/assist.js` · `src/ai-pricing.js`(새) · `src/ai-providers/`(새) · `src/state.js` · `src/mcp.js`/`src/index.js`(플랜 검사) · `migrations/0007_ai_quota_week_lifetime.sql`(새) · 관련 시험 · `server/trip-relay/README.md` · `AssistantCommandGateway.swift` · `MapHomeAIMiniChat.swift` · `AssistantSettingsView.swift` · 라우터(앱) · 새 위젯 뷰 · `UIText.xcstrings`/`Localizable.xcstrings`.
+- **`/ai/converse`를 쓰는 앱 화면 목록**(7-4).
+- **지금 Free인데 에이전트가 연결된 사용자 수**(4-1, 개수만).
+- **옛 앱(지금 TestFlight 빌드)이 새 응답을 받았을 때** 어떻게 보이는지: `quota` v2 + 호환 필드로 "0회 남음"이 되지 않는지 실제로 확인한 결과.
+- **배포 때 대표가 할 일**(하지 않음): `npx wrangler d1 migrations apply <DB> --remote --config wrangler.local.toml`(0007) → `npx wrangler deploy --config wrangler.local.toml`. 그리고 콘솔에서 넣을 레버 값(`credit_remaining_usd`·`credit_floor_usd`)과, 새 레버 세 개(`pro_weekly`·`pro_lifetime`·`spend_month_cap_usd`)가 「AI 현황 · 학습」 탭에 보이는지.
+- **실기기 확인 항목**(`test.md` `## 실기기 확인 목록`에 표로): 위젯 두 위치, 20% 이하 문구, 0회 문구, 체험 종료 안내, 체험 종료 뒤에도 기본 기능·기기 AI가 도는지, 무료에서 연결 화면이 열리지 않는지.
+- **PRIVACY.md 판단 한 줄**, 그리고 판매·심사 문구(13절)를 App Store Connect에 넣을 때 대표가 쓸 최종 문장.
+- **`test.md`에 `QTA1124A01` 한 줄 + 상세 + 검증 기록**(`AGENTS.md` 2절).
+
+---
+
+## 참고
+
+- `server/trip-relay/src/ai-core.js` — `AI_CONFIG_DEFAULTS`(43) · `limitsFor`(155) · `quotaView`(165) · `chargeQuota`(190) · `quotaExceeded`(206) · `registerAgent`(220) · `quotaRoute`(317) · `appStorePlanRoute`(330).
+- `server/trip-relay/src/ai-gateway.js` — `commandRoute`(440~) · 쿼터 확인(462~464) · `global:ai-command`(486) · `chargeQuota`(534) · 응답 `quota`(540).
+- `server/trip-relay/src/assist.js` — `aiLimits`(30) · `converseRoute`(272~311, **D1 쿼터 없음**).
+- `server/trip-relay/src/index.js` — `/mcp`(515) · `/mcp/<연결 키>`(673) · `/.well-known/oauth-protected-resource/mcp`(596).
+- `server/trip-relay/src/mcp.js` — 도구 표·키 범위 검사(1~10줄 주석).
+- `server/trip-relay/src/state.js` — `claim`/`release`(496) · `countDaily`(509) · `readDaily`(521) · `chargeBudget`(97).
+- `server/trip-relay/src/ai-models.js` — `providers`(21) · `callModel`(117) · `usage` 반환(68·107).
+- `server/trip-relay/migrations/0004_ai_core.sql` — `user_ai_quotas`(5~18) · `system_ai_config`(59).
+- `server/trip-relay/src/apns.js` — `notify`(90) · 푸시에 종류만 싣는 규칙(1~3줄 주석).
+- `Packages/TaptionAssistant/Sources/TaptionAssistantKit/AssistantCommandGateway.swift` — `Quota`(165) · `Failure`(207) · `decode`(363) · `quota(_:)`(396).
+- `Packages/TaptionAssistant/Sources/TaptionAssistantKit/AppleModelRouter.swift` — Apple 모델 3단계 길(폴백이 내려갈 곳, `AppleModelTask` 종류).
+- `TaptionPlan/UI/MapHomeAIMiniChat.swift` — `send()`(591) · `offerMemo`(804) · `quotaExceeded` 문구(915).
+- `TaptionPlan/UI/AssistantSettingsView.swift`(21~28) — AI 연결·할 수 있는 일 섹션.
+- 지시서 `AIG1122A01`(`pickle-bridge/inbox/20261122-0030-bokki-ai-two-tier-architecture.md`) — 2단 구조·Step 1 D1 쿼터·Step 2 서버 AI. 이 문서는 그 위에 얹는다(대체 아님). **그 3절의 "무료 첫 7일 일 15회 → 월 30회"와 "무료도 외부 에이전트(10분 폴백)"는 2026-11-24 대표 지시로 폐기**됐다(3·4-2절).
+- 지시서 `PRO1123A01`(위 문서 3·5절 회신) — Pro 원타임 구매 확인. 평생 카운터 시작점이 여기다.
+- 지시서 `API1124A01`(`pickle-bridge/inbox/20261124-0835-운영대시보드-전체API-사용량-리미트.md`) — `POST /usage/report`·`device_usage_daily`. **AI 공급자 줄은 그 표에 넣지 않기로** 했으므로 이 문서의 지출·차단·라우팅 상태는 「AI 현황 · 학습」 탭과 `GET /ai/admin/usage`에 붙인다.
+- `AGENTS.md` 4절(대표 결정)·5절(빌드·시험)·8절(공개 저장소·비밀)·10절(배포)·12절(브리지).
