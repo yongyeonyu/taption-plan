@@ -28,7 +28,7 @@ extension AITaskQueue {
     static func refresh(env: AssistantRegistration.Environment = .live) async -> [Task]? {
         await upload(env: env)
         guard let master = env.secrets.read(.master),
-              let reply = await TripRelay.send(TripRelay.relayRequest("/tasks", method: "GET", query: [URLQueryItem(name: "v", value: "2")], token: master, host: env.host, client: env.client()), session: env.session)
+              let reply = await RelayCall("/tasks", method: "GET", query: [URLQueryItem(name: "v", value: "2")]).send(token: master, env: env).reply
         else { return nil }
         let tasks: [Task]
         switch reply.status {

@@ -131,8 +131,8 @@ struct DeviceUsageReportLive: DeviceUsageReportTransport {
         guard !AssistantRegistration.isTestHost else { return false }
         let env = AssistantEnvironment.live
         guard !env.client().locked, AssistantRegistration.isReady(env), let master = env.secrets.read(.master) else { return false }
-        let request = TripRelay.relayRequest("/usage/report", method: "POST", body: body, token: master, host: env.host, client: env.client())
-        let reply = await TripRelay.$singleAttempt.withValue(true) { await TripRelay.send(request, session: env.session) }
-        return reply?.status == 204
+        let request = RelayCall("/usage/report", method: "POST", body: body).request(token: master, env: env)
+        let result = await TripRelay.$singleAttempt.withValue(true) { await RelayCall.send(request, session: env.session) }
+        return result.status == 204
     }
 }

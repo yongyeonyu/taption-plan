@@ -646,16 +646,9 @@ struct TravelCourseView: View {
                 Text(clock(block.startMinute) + " – " + clock(block.endMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language))
                     .font(.caption.monospacedDigit()).opacity(0.8)
                 ProgressView(value: TravelCourse.progress(block, minute: playMinute)).tint(TravelInk.plan)
-                // 받아 온 사진에는 작가·라이선스나 출처 사이트를 함께 적는다(지도 그림은 표시가 없다).
-                // 웹 사진은 출처 표시를 누르면 원래 쪽(블로그 글 등)을 연다(ASR1124A01).
-                if images[block.id] == nil, let photo = placePhotos[block.id], !photo.credit.isEmpty {
-                    if let page = photo.page {
-                        Link(destination: page) { Text(photo.credit).underline() }
-                            .font(.system(size: 9)).opacity(0.6).lineLimit(1).accessibilityIdentifier("travelCoursePhotoCredit")
-                    } else {
-                        Text(photo.credit).font(.system(size: 9)).opacity(0.6).lineLimit(1).accessibilityIdentifier("travelCoursePhotoCredit")
-                    }
-                }
+                // 받아 온 사진에는 작가·라이선스나 출처 사이트를 함께 적는다(지도 그림·내 사진은 표시가 없다).
+                // 웹 사진은 출처 표시를 누르면 원래 쪽(블로그 글 등)을 연다(ASR1124A01). 목록·지도 핀의 작은 사진을 누르면 이 카드로 온다(WPA1124A02).
+                if images[block.id] == nil, let photo = placePhotos[block.id] { photoCredit(photo) }
                 HStack {
                     Text(clock(playMinute)).font(.caption2.monospacedDigit()).opacity(0.7)
                     Spacer()
@@ -678,6 +671,23 @@ struct TravelCourseView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .accessibilityIdentifier("travelCourseNow")
+    }
+
+    @ViewBuilder
+    private func photoCredit(_ photo: TravelPlacePhoto) -> some View {
+        if let credit = TravelPhotoAttribution.text(credit: photo.credit, source: photo.source, language: language) {
+            if let page = photo.page {
+                Link(destination: page) { Text(credit).underline() }
+                    .font(.taptionFixed(size: TaptionType.caption)).opacity(0.6).lineLimit(1)
+                    .accessibilityLabel(credit)
+                    .accessibilityHint(language.text("출처 쪽을 엽니다", "Opens the source page"))
+                    .accessibilityIdentifier("travelCoursePhotoCredit")
+            } else {
+                Text(credit).font(.taptionFixed(size: TaptionType.caption)).opacity(0.6).lineLimit(1)
+                    .accessibilityLabel(credit)
+                    .accessibilityIdentifier("travelCoursePhotoCredit")
+            }
+        }
     }
 
     private func step(_ symbol: String, _ label: String, to minute: Int?) -> some View {

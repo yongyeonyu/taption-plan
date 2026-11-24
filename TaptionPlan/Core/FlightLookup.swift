@@ -145,9 +145,9 @@ enum FlightLookup {
     ) async -> Outcome {
         guard env.host != nil else { return .unavailable(.noServer) }
         guard let token = await AssistantRegistration.searchToken(),
-              let request = TripRelay.relayRequest("/flights/\(kind.rawValue)", method: "GET", query: query(airport: airport, day: day, direction: direction, flight: flight),
-                                                   token: token, host: env.host, client: env.client(), timeout: 20),
-              let reply = await TripRelay.send(request, session: env.session) else { return .unavailable(.failed) }
+              let reply = await RelayCall(
+                  "/flights/\(kind.rawValue)", method: "GET", query: query(airport: airport, day: day, direction: direction, flight: flight), timeout: 20
+              ).send(token: token, env: env).reply else { return .unavailable(.failed) }
         return decode(reply.data, status: reply.status, now: now)
     }
 }

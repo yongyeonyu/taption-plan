@@ -448,9 +448,8 @@ enum TollUnitStore {
 
     private static func fetch(env: AssistantRegistration.Environment) async -> [TollUnit]? {
         guard let token = await AssistantRegistration.searchToken(),
-              let reply = await TripRelay.send(TripRelay.relayRequest("/ex/units", method: "GET", token: token, host: env.host, client: env.client(), timeout: 20), session: env.session),
-              reply.status == 200 else { return nil }
-        return decode(reply.data)
+              case .success(200, let data) = await RelayCall("/ex/units", method: "GET", timeout: 20).send(token: token, env: env) else { return nil }
+        return decode(data)
     }
 }
 
@@ -497,8 +496,8 @@ enum LedgerTollFareStore {
         if let hit = saved[name], now.timeIntervalSince(hit.savedAt) < (hit.fare == .missing ? 86_400 : 30 * 86_400) { return hit.fare.fare }
         let query = [URLQueryItem(name: "from", value: from), URLQueryItem(name: "to", value: to), URLQueryItem(name: "car", value: String(car))]
         guard let token = await AssistantRegistration.searchToken(),
-              let reply = await TripRelay.send(TripRelay.relayRequest("/ex/fare", method: "GET", query: query, token: token, host: env.host, client: env.client()), session: env.session),
-              reply.status == 200, let fare = LedgerTollGate.fare(reply.data, from: from, to: to) else { return nil }
+              case .success(200, let data) = await RelayCall("/ex/fare", method: "GET", query: query).send(token: token, env: env),
+              let fare = LedgerTollGate.fare(data, from: from, to: to) else { return nil }
         saved[name] = Saved(fare: Stored(fare), savedAt: now)
         if saved.count > limit {
             for old in saved.sorted(by: { $0.value.savedAt < $1.value.savedAt }).prefix(saved.count - limit) { saved[old.key] = nil }
@@ -652,9 +651,8 @@ enum LedgerTollKakaoRunner {
         for drive in candidates.prefix(perRun) {
             guard let body = LedgerTollKakao.body(drive.points) else { continue }
             guard let token = await AssistantRegistration.searchToken(),
-                  let reply = await TripRelay.send(TripRelay.relayRequest("/kakao/directions", method: "POST", body: body, token: token,
-                                                                          host: env.host, client: env.client()), session: env.session),
-                  reply.status == 200, let route = LedgerTollKakao.decode(reply.data) else {
+                  case .success(200, let data) = await RelayCall("/kakao/directions", method: "POST", body: body).send(token: token, env: env),
+                  let route = LedgerTollKakao.decode(data) else {
                 pausedUntil = now.addingTimeInterval(60 * 60)
                 break
             }

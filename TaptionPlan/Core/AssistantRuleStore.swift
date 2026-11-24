@@ -129,8 +129,8 @@ enum AssistantRuleStore {
             let pending = Array(outbox(defaults).prefix(opsPerRequest))
             if pending.isEmpty { break }
             let body = try? JSONEncoder().encode(OpsBody(baseVersion: stored(defaults).version, ops: pending))
-            let request = body.flatMap { TripRelay.relayRequest("/rules/ops", method: "POST", body: $0, token: master, host: env.host, client: env.client()) }
-            guard let reply = await TripRelay.send(request, session: env.session), (200..<300).contains(reply.status) else { return false }
+            let call = body.map { RelayCall("/rules/ops", method: "POST", body: $0) }
+            guard await call?.send(token: master, env: env).isSuccess == true else { return false }
             // 올리는 사이에 더해진 것은 남긴다.
             uploaded.formUnion(pending.filter { $0.op == "put" }.map(\.id))
             let rest = outbox(defaults).filter { !pending.contains($0) }
@@ -142,7 +142,7 @@ enum AssistantRuleStore {
         let version = stored(defaults).version
         let since = defaults.data(forKey: setKey) == nil || defaults.integer(forKey: ackedKey) < 0 ? nil : String(version)
         let query = since.map { [URLQueryItem(name: "since", value: $0)] } ?? []
-        guard let reply = await TripRelay.send(TripRelay.relayRequest("/rules", method: "GET", query: query, token: master, host: env.host, client: env.client()), session: env.session) else { return false }
+        guard let reply = await RelayCall("/rules", method: "GET", query: query).send(token: master, env: env).reply else { return false }
         if reply.status == 200, let set = try? JSONDecoder().decode(RuleSet.self, from: reply.data), defaults.data(forKey: setKey) != nil,
            set.version < stored(defaults).version {
             // 버전은 오르기만 하므로 낮아졌으면 새 서버 자리(키를 바꾼 뒤)다. 빈 목록으로 덮어 기기 규칙·결제 문자 정규식을
@@ -170,8 +170,7 @@ enum AssistantRuleStore {
         let signature = current.version * 1_000 + skipped.count
         guard defaults.integer(forKey: ackedKey) != signature else { return true }
         let ack = try? JSONEncoder().encode(AckBody(version: current.version, engine: RuleEngine.version, skipped: skipped))
-        if let reply = await TripRelay.send(ack.flatMap { TripRelay.relayRequest("/rules/ack", method: "POST", body: $0, token: master, host: env.host, client: env.client()) }, session: env.session),
-           (200..<300).contains(reply.status) {
+        if let call = ack.map({ RelayCall("/rules/ack", method: "POST", body: $0) }), await call.send(token: master, env: env).isSuccess {
             defaults.set(signature, forKey: ackedKey)
         }
         return true
@@ -181,7 +180,7 @@ enum AssistantRuleStore {
     /// 다 올린 뒤에만 예전 자리에서 지운다. 하나라도 실패하면 false — 예전 자리는 그대로이고 바꾸기는 다음에 다시 돈다.
     static func move(from old: String, to fresh: String, env: AssistantRegistration.Environment) async -> Bool {
         let defaults = env.defaults
-        guard let reply = await TripRelay.send(TripRelay.relayRequest("/rules", method: "GET", token: old, host: env.host, client: env.client()), session: env.session),
+        guard let reply = await RelayCall("/rules", method: "GET").send(token: old, env: env).reply,
               reply.status == 200, let listed = try? JSONDecoder().decode(RuleSet.self, from: reply.data) else { return false }
         let rules = applying(outbox(defaults), to: listed).rules
         guard !rules.isEmpty || !listed.rules.isEmpty else { return true }
@@ -189,15 +188,14 @@ enum AssistantRuleStore {
         for start in stride(from: 0, to: rules.count, by: opsPerRequest) {
             let ops = rules[start..<min(start + opsPerRequest, rules.count)].map { Op(op: "put", id: $0.id, rule: $0) }
             let body = try? JSONEncoder().encode(OpsBody(baseVersion: version, ops: Array(ops)))
-            guard let reply = await TripRelay.send(body.flatMap { TripRelay.relayRequest("/rules/ops", method: "POST", body: $0, token: fresh, host: env.host, client: env.client()) }, session: env.session),
-                  (200..<300).contains(reply.status) else { return false }
+            guard let call = body.map({ RelayCall("/rules/ops", method: "POST", body: $0) }),
+                  let reply = await call.send(token: fresh, env: env).reply, (200..<300).contains(reply.status) else { return false }
             version = ((try? JSONSerialization.jsonObject(with: reply.data)) as? [String: Any])?["version"] as? Int ?? version
         }
         let oldIDs = listed.rules.map(\.id)
         for start in stride(from: 0, to: oldIDs.count, by: opsPerRequest) {
             let ids = oldIDs[start..<min(start + opsPerRequest, oldIDs.count)].joined(separator: ",")
-            let request = TripRelay.relayRequest("/rules", method: "DELETE", query: [URLQueryItem(name: "ids", value: ids)], token: old, host: env.host, client: env.client())
-            guard let reply = await TripRelay.send(request, session: env.session), (200..<300).contains(reply.status) else { return false }
+            guard await RelayCall("/rules", method: "DELETE", query: [URLQueryItem(name: "ids", value: ids)]).send(token: old, env: env).isSuccess else { return false }
         }
         // 기기 사본은 새 자리 버전부터 센다. 올린 것이 곧 서버 것이라 다시 올릴 것은 없다.
         if let data = try? JSONEncoder().encode(RuleSet(version: version, rules: rules)) { defaults.set(data, forKey: setKey) }

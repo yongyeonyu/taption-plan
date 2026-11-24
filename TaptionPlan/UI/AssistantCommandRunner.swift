@@ -323,8 +323,7 @@ enum AssistantPush {
         }
         requested = false
         guard env.defaults.string(forKey: uploadedKey) != nil, let master = env.secrets.read(.master),
-              let reply = await TripRelay.send(TripRelay.relayRequest("/push/token", method: "DELETE", token: master, host: env.host, client: env.client()), session: env.session),
-              (200..<300).contains(reply.status) else { return }
+              await RelayCall("/push/token", method: "DELETE").send(token: master, env: env).isSuccess else { return }
         env.defaults.removeObject(forKey: uploadedKey)
         env.defaults.removeObject(forKey: uploadedAtKey)
     }
@@ -344,8 +343,8 @@ enum AssistantPush {
             payload["build"] = build
         }
         let body = try? JSONSerialization.data(withJSONObject: payload)
-        let request = body.flatMap { TripRelay.relayRequest("/push/token", method: "POST", body: $0, token: master, host: env.host, client: env.client()) }
-        guard let reply = await TripRelay.send(request, session: env.session), (200..<300).contains(reply.status) else { return }
+        let call = body.map { RelayCall("/push/token", method: "POST", body: $0) }
+        guard await call?.send(token: master, env: env).isSuccess == true else { return }
         env.defaults.set("\(environment):\(token)", forKey: uploadedKey)
         env.defaults.set(Date.now.timeIntervalSince1970, forKey: uploadedAtKey)
     }

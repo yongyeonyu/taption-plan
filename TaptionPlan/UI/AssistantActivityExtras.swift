@@ -594,9 +594,9 @@ enum AssistantAppStateSync {
             return
         }
         guard !defaults.bool(forKey: aiCopiesClearedKey) else { return }
-        let tasks = await TripRelay.send(TripRelay.relayRequest("/tasks", method: "DELETE", query: [URLQueryItem(name: "all", value: "1")], token: master, host: env.host, client: env.client()), session: env.session)
-        let polish = await TripRelay.send(TripRelay.relayRequest("/polish", method: "DELETE", token: master, host: env.host, client: env.client()), session: env.session)
-        guard let tasks, let polish, (200..<300).contains(tasks.status), (200..<300).contains(polish.status) else { return }
+        let tasks = await RelayCall("/tasks", method: "DELETE", query: [URLQueryItem(name: "all", value: "1")]).send(token: master, env: env)
+        let polish = await RelayCall("/polish", method: "DELETE").send(token: master, env: env)
+        guard tasks.isSuccess, polish.isSuccess else { return }
         defaults.set(true, forKey: aiCopiesClearedKey)
         if !MemoPolishQueue.items(defaults).isEmpty { defaults.set(true, forKey: MemoPolishQueue.needsUploadKey) }
     }
@@ -610,8 +610,7 @@ enum AssistantAppStateSync {
         await syncAICopies(sharing: sharing, master: master, defaults: defaults, env: env)
         guard AssistantShareLevel.current(defaults) != .off else {
             guard defaults.string(forKey: hashKey) != nil else { return }
-            let reply = await TripRelay.send(TripRelay.relayRequest("/app", method: "DELETE", token: master, host: env.host, client: env.client()), session: env.session)
-            if let reply, (200..<300).contains(reply.status) { defaults.removeObject(forKey: hashKey) }
+            if await RelayCall("/app", method: "DELETE").send(token: master, env: env).isSuccess { defaults.removeObject(forKey: hashKey) }
             return
         }
         guard !TaptionExternalPrivacyStore.isLocked else { return }
@@ -623,8 +622,7 @@ enum AssistantAppStateSync {
         guard defaults.string(forKey: hashKey) != tag || !isFresh else { return }
         state.updatedAt = AssistantActivityBuilder.Stamp(calendar: calendar).instant(now)
         guard let payload = body(state),
-              let reply = await TripRelay.send(TripRelay.relayRequest("/app", method: "POST", body: payload, token: master, host: env.host, client: env.client()), session: env.session),
-              reply.status == 201 else { return }
+              await RelayCall("/app", method: "POST", body: payload).send(token: master, env: env).status == 201 else { return }
         defaults.set(tag, forKey: hashKey)
         defaults.set(now.timeIntervalSince1970, forKey: sentAtKey)
     }

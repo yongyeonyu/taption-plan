@@ -40,8 +40,7 @@ enum AssistantServerErase {
         isRunning = true
         defer { isRunning = false }
         // 서버가 여러 저장소를 차례로 지우므로 보통 요청보다 오래 기다린다.
-        let request = TripRelay.relayRequest(path, method: "DELETE", token: master, host: env.host, client: env.client(), timeout: 30)
-        guard let reply = await TripRelay.send(request, session: env.session) else { return false }
+        guard let reply = await RelayCall(path, method: "DELETE", timeout: 30).send(token: master, env: env).reply else { return false }
         if reply.status == 404, await !eraseOneByOne(master, env: env) { return false }
         if reply.status != 404, !(200..<300).contains(reply.status) { return false }
         finish(env.defaults, env: env)
@@ -50,8 +49,7 @@ enum AssistantServerErase {
 
     private static func eraseOneByOne(_ master: String, env: AssistantRegistration.Environment) async -> Bool {
         for (path, query) in fallbackPaths {
-            let request = TripRelay.relayRequest(path, method: "DELETE", query: query, token: master, host: env.host, client: env.client())
-            guard let reply = await TripRelay.send(request, session: env.session),
+            guard let reply = await RelayCall(path, method: "DELETE", query: query).send(token: master, env: env).reply,
                   (200..<300).contains(reply.status) || reply.status == 404 else { return false }
         }
         return true

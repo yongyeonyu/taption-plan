@@ -86,6 +86,23 @@
 - 세 파일은 한도를 넘은 적이 없어 `docs/architecture-baseline.json`의 `frozen_files`에 없었고(파일별 예산은 1,200 넘는 파일만 기록), 기준선은 고치지 않았습니다.
 - 확인: 구조 점검·import 경계·앱 단위 시험 전체(`TaptionPlanTests`).
 
+## 결과 4 (RFT1124A01, 2026-11-24) — 중계 서버 부르기 한 길로 (계획 1·10번)
+
+상태: 1번(같은 부르기 순서 되풀이) 부분 완료, 10번(부르기 도우미) 완료. 커밋 전.
+
+- 새 도우미 `TaptionPlan/Core/RelayCall.swift`(95줄): `RelayCall(path, method:, query:, body:, timeout: 10)`가 `TripRelay.relayRequest`로 요청(주소·`Authorization: Bearer`·`x-bokki-client`·JSON 몸통·시간 제한)을 만들고 `TripRelay.sendResponse`로 보낸 뒤(429 다시 보내기·`singleAttempt` 그대로) `RelayResult`로 돌려준다 — `success(status:data:)`(2xx) / `notFound` / `unauthorized`(401·403) / `rateLimited(retryAfter:)`(`TripRelay.retryDelay` 그대로: 헤더 → 몸통 `retryAfter` → 15초, 0~60) / `serverError` / `offline`(요청을 못 만들었거나 응답 없음). 예전 꼴이 필요한 곳은 `.reply`(상태·몸통)·`.status`·`.isSuccess`를 쓴다. `RelayCall.preparedMaster(env)`는 `AssistantRegistration.prepare` 뒤 주 키.
+- 옮긴 곳(17개 파일, 부르는 곳 34곳): `AssistantRuleStore`(6)·`SharedRuleStore`(2)·`AssistantServerErase`(2, 시간 제한 30초 그대로)·`LedgerCore`(`/fx`)·`LedgerTollGate`(3, `/ex/units` 20초 그대로)·`FlightLookup`(20초)·`AITaskQueue`·`AssistantPINReset`(2)·`LedgerMerchantCollector`(2)·`MisclassificationUploader`·`MemoAIEdits`·`AssistantCommandRunner`(2)·`AssistantActivityExtras`(4)·`AssistantActivitySync`(2)·`DeviceUsageReport`(`singleAttempt` 그대로)·`AssistantKeys`(목록 1)·`AssistantAIProvider`(2).
+- 동작은 그대로: 경로·방법·몸통·헤더·시간 제한·성공으로 보는 상태(200만/201만/2xx/204·304 등)·실패 대응(오류 이름·진단 이벤트 이름·기다림 계산)은 부르는 쪽에 그대로 둠. 몸통을 못 만들면(`try?` 실패) 예전처럼 보내지 않음(`body.map { RelayCall(…) }`). 주 키가 없을 때 연동 키로 대신 부르지 않게 `clearRemote`는 주 키가 있을 때만 부름.
+- 그대로 둔 곳과 이유:
+  - `AssistantRealtime`(`/rt/ws`): WebSocket.
+  - `AssistantKeys.registerScopedKey`·`AssistantCommands`(`/command`): `AssistantServerRefusal.parse`에 `Retry-After` 원문 헤더를 넘겨야 함(결과 꼴로 바꾸면 거절 해석이 달라질 수 있음).
+  - `AssistantKeys.revokeScopedKey`: 환경 없이 연동 키·`.live`·기본 주소로 부름.
+  - `StoreKitSupport`(`TaptionProServerSync`)·`ServerRecordSearch`: 요청을 `TripRelay.commandRequest`(연결 키 쪽 빌더)로 만듦.
+  - `AnnouncementFeed`·`TripPublicSearch`·`TripPackSearch`·`MapHomeKakaoSearch`·`BusStopCheck`: 손으로 만든 `URLRequest`(캐시 정책·5~8초·헤더가 다름, 일부 `nonisolated`). 
+  - `TravelPlacePhotos`: 다른 작업(사진 출처)이 고치는 중.
+  - `Packages/TaptionAssistant`의 등록·명령·공유 코드: 패키지가 앱 `Core`를 볼 수 없음. 패키지 안 같은 도우미는 패키지를 옮기는 작업 때.
+- 줄 수: 옮긴 17개 파일 +70 −85(−15), 새 도우미 95줄, 새 시험 `RelayCallTests` 157줄(시험 10개: 요청 모양·예전 빌더와 같음·주소 없음·상태별 결과·긴/짧은 `Retry-After`·몸통 `retryAfter`·15초 기본·60초 상한·`singleAttempt`·응답 없음). 시험은 `Phase3RelayStub`(URLProtocol)을 다시 씀.
+
 ## 옛 「지도 여행 모드」 죽은 코드 (RFT1116A02)
 
 `MapHomeView`의 `@State var isTravelMode = false`와 그것만 쓰는 코드입니다. `main` `edd6222a` 기준으로 닿을 수 없음을 확인하고 걷었습니다.

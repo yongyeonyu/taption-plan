@@ -64,24 +64,25 @@ enum MisclassificationUploader {
         guard !env.client().locked else { result.failure = .locked; return result }
         let all = collector.samples()
         guard !all.isEmpty else { return result }
-        guard await AssistantRegistration.prepare(env), let master = env.secrets.read(.master) else { result.failure = .notReady; return result }
+        guard let master = await RelayCall.preparedMaster(env) else { result.failure = .notReady; return result }
         for start in stride(from: 0, to: all.count, by: batchSize) {
             let batch = Array(all[start..<min(start + batchSize, all.count)])
             let body = MisclassificationSample.exportData(batch, ruleVersion: ClassificationRules.version)
-            let request = TripRelay.relayRequest("/classifier-samples", method: "POST", body: body, token: master, host: env.host, client: env.client())
-            guard let reply = await TripRelay.send(request, session: env.session) else { result.failure = .offline; return result }
-            switch reply.status {
-            case 201:
-                let counts = (try? JSONSerialization.jsonObject(with: reply.data)) as? [String: Any]
+            switch await RelayCall("/classifier-samples", method: "POST", body: body).send(token: master, env: env) {
+            case .offline:
+                result.failure = .offline
+                return result
+            case .success(201, let data):
+                let counts = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
                 result.accepted += counts?["accepted"] as? Int ?? 0
                 result.duplicates += counts?["duplicates"] as? Int ?? 0
                 result.rejected += counts?["rejected"] as? Int ?? 0
                 result.removed += collector.remove(ids: Set(batch.map(\.id)))
-            case 429:
+            case .rateLimited:
                 result.failure = .dailyLimit
                 return result
-            default:
-                result.failure = .server(reply.status)
+            case let other:
+                result.failure = .server(other.status ?? 0)
                 return result
             }
         }

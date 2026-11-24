@@ -106,9 +106,9 @@ enum MemoPolishQueue {
     static func upload(env: AssistantRegistration.Environment = .live) async {
         guard env.defaults.bool(forKey: needsUploadKey), AITaskQueue.isSharing(env.client()), let master = env.secrets.read(.master) else { return }
         let list = items(env.defaults)
-        let request: URLRequest?
+        let call: RelayCall?
         if list.isEmpty {
-            request = TripRelay.relayRequest("/polish", method: "DELETE", token: master, host: env.host, client: env.client())
+            call = RelayCall("/polish", method: "DELETE")
         } else {
             let memos: [[String: String]] = list.map { item in
                 var memo = ["id": item.memoID.uuidString, "text": item.text]
@@ -116,9 +116,9 @@ enum MemoPolishQueue {
                 return memo
             }
             let body = try? JSONSerialization.data(withJSONObject: ["format": "bokki-polish", "version": 1, "memos": memos] as [String: Any])
-            request = body.flatMap { TripRelay.relayRequest("/polish", method: "POST", body: $0, token: master, host: env.host, client: env.client()) }
+            call = body.map { RelayCall("/polish", method: "POST", body: $0) }
         }
-        guard let reply = await TripRelay.send(request, session: env.session), (200..<300).contains(reply.status) else { return }
+        guard await call?.send(token: master, env: env).isSuccess == true else { return }
         // 올리는 사이 목록이 바뀌었으면 다음에 다시 올린다.
         if items(env.defaults) == list { env.defaults.set(false, forKey: needsUploadKey) }
     }

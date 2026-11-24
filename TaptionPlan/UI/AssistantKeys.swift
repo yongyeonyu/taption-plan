@@ -56,7 +56,7 @@ extension TripRelay {
     @MainActor
     static func scopedKeys(env: AssistantRegistration.Environment = .live) async -> [AssistantScopedKey]? {
         guard let master = env.secrets.read(.master),
-              let reply = await send(relayRequest("/keys", method: "GET", token: master, host: env.host, client: env.client()), session: env.session) else { return nil }
+              let reply = await RelayCall("/keys", method: "GET").send(token: master, env: env).reply else { return nil }
         let keys: [AssistantScopedKey]? = reply.status == 204 ? [] : (reply.status == 200 ? parseKeys(reply.data) : nil)
         // 서버가 아는 연결 수를 적어 둔다. Claude처럼 OAuth로 붙은 연결은 기기에 이름표가 없다(OAC1113A01).
         if let keys {

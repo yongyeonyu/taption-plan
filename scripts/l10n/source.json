@@ -963,7 +963,7 @@
    "ko": "AI 규칙 받음",
    "en": "AI rule received",
    "files": [
-    "AssistantRuleStore.swift:262"
+    "AssistantRuleStore.swift:260"
    ],
    "args": [],
    "targets": [
@@ -1177,7 +1177,7 @@
    "ko": "AI 연결 PIN을 지우려면 본인 확인이 필요해요.",
    "en": "Confirm it's you to erase the AI connection PIN.",
    "files": [
-    "AssistantPINReset.swift:93"
+    "AssistantPINReset.swift:91"
    ],
    "args": [],
    "targets": [
@@ -2897,7 +2897,7 @@
    "ko": "PIN 지우고 연결 모두 끊기",
    "en": "Erase PIN and cut all connections",
    "files": [
-    "AssistantPINReset.swift:92"
+    "AssistantPINReset.swift:90"
    ],
    "args": [],
    "targets": [
@@ -2947,7 +2947,7 @@
    "ko": "PIN을 지우면 모든 AI 연결이 끊겨요. 새 PIN을 정한 뒤 쓰던 AI를 다시 연결해 주세요.",
    "en": "Erasing the PIN cuts every AI connection. Set a new PIN, then reconnect the AIs you use.",
    "files": [
-    "AssistantPINReset.swift:98"
+    "AssistantPINReset.swift:96"
    ],
    "args": [],
    "targets": [
@@ -2959,7 +2959,7 @@
    "ko": "PIN을 지우지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't erase the PIN. Try again in a moment.",
    "files": [
-    "AssistantPINReset.swift:118"
+    "AssistantPINReset.swift:116"
    ],
    "args": [],
    "targets": [
@@ -2971,7 +2971,7 @@
    "ko": "PIN을 지울까요?",
    "en": "Erase the PIN?",
    "files": [
-    "AssistantPINReset.swift:90"
+    "AssistantPINReset.swift:88"
    ],
    "args": [],
    "targets": [
@@ -2983,7 +2983,7 @@
    "ko": "PIN을 지웠어요. 새 PIN을 정해 주세요.",
    "en": "The PIN was erased. Set a new one.",
    "files": [
-    "AssistantPINReset.swift:114"
+    "AssistantPINReset.swift:112"
    ],
    "args": [],
    "targets": [
@@ -3408,7 +3408,7 @@
    "ko": "iCloud 동기화 시작",
    "en": "iCloud sync started",
    "files": [
-    "AssistantCommandRunner.swift:420"
+    "AssistantCommandRunner.swift:419"
    ],
    "args": [],
    "targets": [
@@ -4799,7 +4799,7 @@
    "files": [
     "LedgerTollGate.swift:340",
     "LedgerTollGate.swift:346",
-    "LedgerTollGate.swift:626"
+    "LedgerTollGate.swift:625"
    ],
    "args": [
     "road"
@@ -5891,7 +5891,7 @@
    "en": "₩{0}",
    "files": [
     "AssistantRecordQueryEngine.swift:353",
-    "LedgerCore.swift:398",
+    "LedgerCore.swift:397",
     "MapHomeAIOnDevice.swift:79"
    ],
    "args": [
@@ -36082,7 +36082,7 @@
    "ko": "건강 연동 끔",
    "en": "Health sync off",
    "files": [
-    "AssistantCommandRunner.swift:522"
+    "AssistantCommandRunner.swift:521"
    ],
    "args": [],
    "targets": [
@@ -37495,7 +37495,7 @@
    "ko": "고속도로",
    "en": "Expressway",
    "files": [
-    "LedgerTollGate.swift:625"
+    "LedgerTollGate.swift:624"
    ],
    "args": [],
    "targets": [
@@ -38347,7 +38347,7 @@
    "ko": "구글 캘린더",
    "en": "Google Calendar",
    "files": [
-    "AssistantCommandRunner.swift:451"
+    "AssistantCommandRunner.swift:450"
    ],
    "args": [],
    "targets": [
@@ -39365,7 +39365,7 @@
    "ko": "기기 캘린더",
    "en": "Device calendars",
    "files": [
-    "AssistantCommandRunner.swift:446"
+    "AssistantCommandRunner.swift:445"
    ],
    "args": [],
    "targets": [
@@ -39542,7 +39542,7 @@
    "ko": "기록 새로고침",
    "en": "Records refreshed",
    "files": [
-    "AssistantCommandRunner.swift:416"
+    "AssistantCommandRunner.swift:415"
    ],
    "args": [],
    "targets": [
@@ -42366,7 +42366,7 @@
    "ko": "다음 일정",
    "en": "Next plan",
    "files": [
-    "TravelModeSupport.swift:674"
+    "TravelModeSupport.swift:667"
    ],
    "args": [],
    "targets": [
@@ -42390,7 +42390,7 @@
    "ko": "다음: {0}",
    "en": "Next: {0}",
    "files": [
-    "TravelModeSupport.swift:867"
+    "TravelModeSupport.swift:877"
    ],
    "args": [
     "$0.title"
@@ -49067,6 +49067,21 @@
    ]
   },
   {
+   "key": "사진: {0} · {1}|Photo by {0} on {1}",
+   "ko": "사진: {0} · {1}",
+   "en": "Photo by {0} on {1}",
+   "files": [
+    "TravelPhotoAttribution.swift:28"
+   ],
+   "args": [
+    "photographer",
+    "site"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "사진|Photos",
    "ko": "사진",
    "en": "Photos",
@@ -50821,7 +50836,7 @@
    "ko": "속성",
    "en": "Details",
    "files": [
-    "TravelModeSupport.swift:709",
+    "TravelModeSupport.swift:719",
     "TravelPlanTable.swift:518",
     "TravelQuickEntrySheet.swift:223"
    ],
@@ -51295,7 +51310,7 @@
    "ko": "순서 편집",
    "en": "Reorder",
    "files": [
-    "TravelModeSupport.swift:664"
+    "TravelModeSupport.swift:657"
    ],
    "args": [],
    "targets": [
@@ -52779,7 +52794,7 @@
    "ko": "아직 일정이 없습니다",
    "en": "No plans yet",
    "files": [
-    "TravelModeSupport.swift:867"
+    "TravelModeSupport.swift:877"
    ],
    "args": [],
    "targets": [
@@ -55079,8 +55094,8 @@
    "ko": "연결 끊음",
    "en": "Disconnected",
    "files": [
-    "AssistantCommandRunner.swift:446",
-    "AssistantCommandRunner.swift:451"
+    "AssistantCommandRunner.swift:445",
+    "AssistantCommandRunner.swift:450"
    ],
    "args": [],
    "targets": [
@@ -56514,7 +56529,7 @@
    "ko": "예상 {0}",
    "en": "Planned {0}",
    "files": [
-    "TravelModeSupport.swift:871"
+    "TravelModeSupport.swift:881"
    ],
    "args": [
     "plannedText"
@@ -60670,7 +60685,7 @@
    "ko": "이전 일정",
    "en": "Previous plan",
    "files": [
-    "TravelModeSupport.swift:673"
+    "TravelModeSupport.swift:666"
    ],
    "args": [],
    "targets": [
@@ -60955,7 +60970,7 @@
    "ko": "일정 {0}개",
    "en": "{0} plans",
    "files": [
-    "TravelModeSupport.swift:871"
+    "TravelModeSupport.swift:881"
    ],
    "args": [
     "items.count"
@@ -66451,7 +66466,7 @@
    "ko": "추적 끝냄",
    "en": "Tracking stopped",
    "files": [
-    "AssistantCommandRunner.swift:432"
+    "AssistantCommandRunner.swift:431"
    ],
    "args": [],
    "targets": [
@@ -66633,6 +66648,32 @@
    ]
   },
   {
+   "key": "출처 쪽을 엽니다|Opens the source page",
+   "ko": "출처 쪽을 엽니다",
+   "en": "Opens the source page",
+   "files": [
+    "TravelModeSupport.swift:683"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "출처: {0}|Source: {0}",
+   "ko": "출처: {0}",
+   "en": "Source: {0}",
+   "files": [
+    "TravelPhotoAttribution.swift:29"
+   ],
+   "args": [
+    "site"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "출퇴근 포함 {0}|With commute {0}",
    "ko": "출퇴근 포함 {0}",
    "en": "With commute {0}",
@@ -66769,7 +66810,7 @@
    "files": [
     "AssistantBubble.swift:436",
     "AssistantConnectView.swift:205",
-    "AssistantPINReset.swift:96"
+    "AssistantPINReset.swift:94"
    ],
    "args": [],
    "targets": [
@@ -67059,7 +67100,7 @@
    "ko": "카카오 길찾기로 자동 추가",
    "en": "Added from Kakao directions",
    "files": [
-    "LedgerTollGate.swift:630"
+    "LedgerTollGate.swift:629"
    ],
    "args": [],
    "targets": [
@@ -67071,7 +67112,7 @@
    "ko": "카카오 예상 통행료",
    "en": "Kakao estimated toll",
    "files": [
-    "LedgerTollGate.swift:631"
+    "LedgerTollGate.swift:630"
    ],
    "args": [],
    "targets": [

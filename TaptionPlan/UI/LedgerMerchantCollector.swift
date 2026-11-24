@@ -144,21 +144,22 @@ enum LedgerMerchantCollector {
         let work = pending(entries: entries, reported: reportedIDs(defaults), now: now)
         guard !work.items.isEmpty else { return result }
         defaults.set(now, forKey: lastAttemptKey)
-        guard await AssistantRegistration.prepare(env), let master = env.secrets.read(.master) else { result.failure = .notReady; return result }
+        guard let master = await RelayCall.preparedMaster(env) else { result.failure = .notReady; return result }
         for start in stride(from: 0, to: work.items.count, by: batchSize) {
             let batch = Array(work.items[start..<min(start + batchSize, work.items.count)])
-            let request = TripRelay.relayRequest("/merchants/unknown", method: "POST", body: body(batch), token: master, host: env.host, client: env.client())
-            guard let reply = await TripRelay.send(request, session: env.session) else { result.failure = .offline; return result }
-            switch reply.status {
-            case 201:
-                let counts = (try? JSONSerialization.jsonObject(with: reply.data)) as? [String: Any]
+            switch await RelayCall("/merchants/unknown", method: "POST", body: body(batch)).send(token: master, env: env) {
+            case .offline:
+                result.failure = .offline
+                return result
+            case .success(201, let data):
+                let counts = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
                 result.accepted += counts?["accepted"] as? Int ?? 0
                 result.rejected += counts?["rejected"] as? Int ?? 0
-            case 429:
+            case .rateLimited:
                 result.failure = .dailyLimit
                 return result
-            default:
-                result.failure = .server(reply.status)
+            case let other:
+                result.failure = .server(other.status ?? 0)
                 return result
             }
         }
@@ -168,9 +169,8 @@ enum LedgerMerchantCollector {
 
     /// 지금까지 보낸 이름을 서버에서 지운다.
     static func eraseSent(env: AssistantRegistration.Environment = .live, defaults: UserDefaults = .standard) async -> Bool {
-        guard !env.client().locked, await AssistantRegistration.prepare(env), let master = env.secrets.read(.master) else { return false }
-        let request = TripRelay.relayRequest("/merchants/unknown", method: "DELETE", body: nil, token: master, host: env.host, client: env.client())
-        guard let reply = await TripRelay.send(request, session: env.session), reply.status == 200 else { return false }
+        guard !env.client().locked, let master = await RelayCall.preparedMaster(env) else { return false }
+        guard await RelayCall("/merchants/unknown", method: "DELETE").send(token: master, env: env).status == 200 else { return false }
         defaults.removeObject(forKey: reportedKey)
         return true
     }

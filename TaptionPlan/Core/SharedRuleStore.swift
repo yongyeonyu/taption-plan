@@ -113,7 +113,7 @@ enum SharedRuleStore {
         if !force, let last = defaults.object(forKey: checkedKey) as? Date, abs(now.timeIntervalSince(last)) < checkInterval { return false }
         guard let token = await AssistantRegistration.searchToken(env) else { return false }
         let since = stored(defaults).map { [URLQueryItem(name: "since", value: String($0.version))] } ?? []
-        guard let reply = await TripRelay.send(TripRelay.relayRequest("/shared/rules", method: "GET", query: since, token: token, host: env.host, client: env.client()), session: env.session) else { return false }
+        guard let reply = await RelayCall("/shared/rules", method: "GET", query: since).send(token: token, env: env).reply else { return false }
         if reply.status == 401 { AssistantRegistration.searchTokenRejected(defaults: defaults) }
         guard reply.status == 200 || reply.status == 304 else { return false }
         defaults.set(now, forKey: checkedKey)
@@ -164,8 +164,7 @@ enum SharedRuleStore {
         let sent = Set(defaults.stringArray(forKey: sentKey) ?? [])
         let batch = Array(pending(rules: AssistantRuleStore.effective(defaults).rules, sent: sent).prefix(20))
         guard !batch.isEmpty, let body = try? JSONEncoder().encode(UploadBody(rules: batch.map(\.upload))),
-              let reply = await TripRelay.send(TripRelay.relayRequest("/shared/candidates", method: "POST", body: body, token: master, host: env.host, client: env.client()), session: env.session),
-              (200..<300).contains(reply.status) else { return 0 }
+              await RelayCall("/shared/candidates", method: "POST", body: body).send(token: master, env: env).isSuccess else { return 0 }
         defaults.set(Array(((defaults.stringArray(forKey: sentKey) ?? []) + batch.map(\.mark)).suffix(sentLimit)), forKey: sentKey)
         return batch.count
     }

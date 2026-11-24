@@ -197,9 +197,8 @@ extension TripRelay {
     static func setupLinkText(for text: String, env: AssistantRegistration.Environment = .live) async -> String? {
         guard let master = env.secrets.read(.master),
               let body = try? JSONSerialization.data(withJSONObject: ["text": text]),
-              let reply = await send(relayRequest("/setup", method: "POST", body: body, token: master, host: env.host, client: env.client()), session: env.session),
-              reply.status == 201,
-              let object = (try? JSONSerialization.jsonObject(with: reply.data)) as? [String: Any],
+              case .success(201, let data) = await RelayCall("/setup", method: "POST", body: body).send(token: master, env: env),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let url = object["url"] as? String, let host = env.host, url.hasPrefix("https://\(host)/s/") else { return nil }
         return setupLinkMessage(url)
     }
@@ -256,8 +255,7 @@ extension TripRelay {
     @MainActor
     static func requestOAuthCode(env: AssistantRegistration.Environment = .live, now: Date = .now) async -> OAuthCodeReply {
         guard let master = env.secrets.read(.master) else { return .failed }
-        let request = relayRequest("/oauth/code", method: "POST", body: Data("{}".utf8), token: master, host: env.host, client: env.client())
-        guard let reply = await send(request, session: env.session) else { return .failed }
+        guard let reply = await RelayCall("/oauth/code", method: "POST", body: Data("{}".utf8)).send(token: master, env: env).reply else { return .failed }
         if (200..<300).contains(reply.status) { return AssistantOAuthCode.parse(reply.data, now: now).map(OAuthCodeReply.code) ?? .failed }
         guard AssistantServerRefusal.parse(status: reply.status, data: reply.data)?.kind == .pinNotSet else { return .failed }
         AssistantPINStore.mark(isSet: false, defaults: env.defaults)

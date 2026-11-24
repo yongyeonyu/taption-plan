@@ -6609,6 +6609,9 @@
 "끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.|Turn it off to search on this device only; the app asks the server to delete its search data.": "オフにすると端末内の検索だけを使い、サーバーに検索データの削除を依頼します。",
 "검색할 때 기록의 짧은 글이 서버를 거칩니다|Short text from your records passes through the server when you search": "検索するとき、記録の短い文がサーバーを通ります",
 "하루 요약 띠|Day summary bar": "1日のまとめバー",
-"내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.|Shared trip rooms you created end for everyone, and you leave rooms you joined.": "自分が作った共有旅行ルームは同行者からも消え、参加したルームからは退出します。"
+"내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.|Shared trip rooms you created end for everyone, and you leave rooms you joined.": "自分が作った共有旅行ルームは同行者からも消え、参加したルームからは退出します。",
+"사진: {0} · {1}|Photo by {0} on {1}": "写真: {0} · {1}",
+"출처: {0}|Source: {0}": "出典: {0}",
+"출처 쪽을 엽니다|Opens the source page": "出典ページを開きます"
 }
 }

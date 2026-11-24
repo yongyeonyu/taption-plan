@@ -138,8 +138,7 @@ enum AssistantActivitySync {
         guard let master = env.secrets.read(.master) else { return }
         var count = 0
         for batch in batches {
-            let request = TripRelay.relayRequest("/activity", method: "POST", body: batch.body, token: master, host: env.host, client: env.client())
-            let reply = await TripRelay.send(request, session: env.session)
+            let reply = await RelayCall("/activity", method: "POST", body: batch.body).send(token: master, env: env).reply
             guard reply?.status == 201 else {
                 record("assistant_activity_upload_failed", status: reply?.status ?? -1, days: batch.days.count)
                 if let reply, reply.status == 429 || reply.status == 503 {
@@ -167,8 +166,8 @@ enum AssistantActivitySync {
     /// 서버의 날들을 지운다. 지웠을 때만 true이고, 다음 실행이 새 설정으로 다시 올린다.
     @discardableResult
     static func clearRemote(defaults: UserDefaults = .standard, env: AssistantRegistration.Environment = .live) async -> Bool {
-        let request = env.secrets.read(.master).flatMap { TripRelay.relayRequest("/activity", method: "DELETE", token: $0, host: env.host, client: env.client()) }
-        let reply = await TripRelay.send(request, session: env.session)
+        // 주 키가 없으면 연동 키로 대신 부르지 않는다.
+        let reply = if let master = env.secrets.read(.master) { await RelayCall("/activity", method: "DELETE").send(token: master, env: env).reply } else { nil as (status: Int, data: Data)? }
         guard let reply, (200..<300).contains(reply.status) else {
             record("assistant_activity_clear_failed", status: reply?.status ?? -1, days: 0)
             return false
