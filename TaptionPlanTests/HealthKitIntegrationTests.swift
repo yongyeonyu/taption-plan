@@ -948,7 +948,51 @@ final class HealthKitIntegrationTests: XCTestCase {
         XCTAssertEqual(finalState, deletedState)
     }
 
-    func testHealthKitStoreRecomputesMaximumDurationWhenItsMetaIsMissing() async throws {
+    /// D6: 긴 샘플 하나가 모든 조회 범위를 몇 주씩 넓히지 않는다. 그 샘플에 걸치는 조회만 넓힌다.
+    func testLongSampleWidensOnlyQueriesItOverlaps() async throws {
+        let url = temporaryDatabaseURL()
+        defer { removeDatabase(at: url) }
+        let store = try HealthKitImportStore(databaseURL: url)
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+        let day: TimeInterval = 86_400
+        let long = HealthKitSampleRecord(
+            uuid: UUID(),
+            typeIdentifier: "HKWorkoutTypeIdentifier",
+            startDate: base.addingTimeInterval(-30 * day),
+            endDate: base.addingTimeInterval(3_600)
+        )
+        let sleep = HealthKitSampleRecord(
+            uuid: UUID(),
+            typeIdentifier: "HKCategoryTypeIdentifierSleepAnalysis",
+            startDate: base.addingTimeInterval(60 * day - 20 * 3_600),
+            endDate: base.addingTimeInterval(60 * day + 3_600)
+        )
+        try await store.upsert([long, sleep])
+
+        let later = base.addingTimeInterval(60 * day)
+        let laterStart = try await store.queryStart(for: later)
+        XCTAssertEqual(laterStart, later.addingTimeInterval(-day), "긴 샘플이 끝난 뒤의 조회는 하루만 넓힌다")
+        let laterRecords = try await store.records(from: later, through: later.addingTimeInterval(day))
+        XCTAssertEqual(laterRecords, [sleep], "하루보다 짧은 샘플은 앞에서 시작해도 찾는다")
+        let overlapStart = try await store.queryStart(for: base)
+        XCTAssertEqual(overlapStart, long.startDate)
+
+        try await store.apply(
+            records: [],
+            deletedIDs: [long.uuid],
+            state: HealthKitTypeSyncState(typeIdentifier: long.typeIdentifier)
+        )
+        let afterDelete = try await store.queryStart(for: base)
+        XCTAssertEqual(afterDelete, base.addingTimeInterval(-day), "지운 긴 샘플은 더 넓히지 않는다")
+
+        let stored = try await TaptionStoreV2(url: url)
+        try await stored.setMeta("healthkit.maximum-record-duration-v1", String(30 * day))
+        try await stored.deleteMeta("healthkit.long-record-spans-v1")
+        let afterLegacy = try await store.queryStart(for: later)
+        XCTAssertEqual(afterLegacy, later.addingTimeInterval(-day), "예전에 커진 최대 길이 값은 쓰지 않는다")
+    }
+
+    func testHealthKitStoreRecomputesLongRecordSpansWhenItsMetaIsMissing() async throws {
         let url = temporaryDatabaseURL()
         defer { removeDatabase(at: url) }
         let queryStart = Date(timeIntervalSince1970: 1_800_000_000)
@@ -962,7 +1006,7 @@ final class HealthKitIntegrationTests: XCTestCase {
         )
         let store = try HealthKitImportStore(databaseURL: url)
         try await store.upsert([record])
-        try await TaptionStoreV2(url: url).deleteMeta("healthkit.maximum-record-duration-v1")
+        try await TaptionStoreV2(url: url).deleteMeta("healthkit.long-record-spans-v1")
 
         let first = try await store.records(
             from: queryStart,

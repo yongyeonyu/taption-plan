@@ -75,6 +75,12 @@ final class ApplePhotoLibraryService: @unchecked Sendable {
         await PhotoLibraryQueue.run { [self] in moments(in: span).first { $0.isScreenshot != true }?.id }
     }
 
+    /// 기간 안 사진을 `PhotoLibraryQueue`에서 읽는다. 메인 스레드·Swift 비동기 스레드를 막지 않는다(PHO1123A01, REV1124 M5).
+    func loadMoments(in span: TimeSpan, includingVideos: Bool = false) async -> [PhotoMoment] {
+        await PhotoLibraryQueue.run { [self] in moments(in: span, includingVideos: includingVideos) }
+    }
+
+    /// 동기 조회. `PhotoLibraryQueue.run` 안에서 부른다(밖에서는 `loadMoments`).
     /// `includingVideos`는 지도·하단 링처럼 영상도 함께 보여 주는 화면만 켠다(사진 수 집계는 그대로).
     func moments(in span: TimeSpan, includingVideos: Bool = false) -> [PhotoMoment] {
         // 권한이 정해지기 전의 조회는 시스템 팝업을 띄운다.

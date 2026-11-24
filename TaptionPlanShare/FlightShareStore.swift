@@ -40,11 +40,13 @@ enum FlightShareStore {
     static func enqueue(text: String, now: Date = .now, container: URL? = nil) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.utf8.count <= maximumTextBytes, let folder = directory(container: container) else { return false }
-        var entries = load(folder, now: now)
-        // 같은 글을 연달아 공유해도 한 번만 둔다.
-        if entries.contains(where: { $0.kind == .text && $0.text == trimmed }) { return true }
-        entries.append(Entry(id: UUID().uuidString, kind: .text, text: trimmed, file: nil, at: now))
-        return save(entries, folder: folder)
+        return withIndexLock(folder) {
+            var entries = load(folder, now: now)
+            // 같은 글을 연달아 공유해도 한 번만 둔다.
+            if entries.contains(where: { $0.kind == .text && $0.text == trimmed }) { return true }
+            entries.append(Entry(id: UUID().uuidString, kind: .text, text: trimmed, file: nil, at: now))
+            return save(entries, folder: folder)
+        }
     }
 
     /// 탑승권(`.pkpass`) 파일을 둔다. 비었거나 너무 크면 거절한다.
@@ -53,9 +55,31 @@ enum FlightShareStore {
         guard !passData.isEmpty, passData.count <= maximumPassBytes, let folder = directory(container: container) else { return false }
         let name = UUID().uuidString + ".pkpass"
         guard (try? passData.write(to: folder.appendingPathComponent(name), options: .atomic)) != nil else { return false }
-        var entries = load(folder, now: now)
-        entries.append(Entry(id: UUID().uuidString, kind: .pass, text: nil, file: name, at: now))
-        return save(entries, folder: folder)
+        return withIndexLock(folder) {
+            var entries = load(folder, now: now)
+            entries.append(Entry(id: UUID().uuidString, kind: .pass, text: nil, file: name, at: now))
+            return save(entries, folder: folder)
+        }
+    }
+
+    /// 공유된 항목 값을 글로 바꾼다. 글이 파일(`file://`)로 오면 경로가 아니라 내용을 UTF-8로 읽는다(REV1124 A6).
+    /// 파일이 `maximumTextBytes`보다 크거나 UTF-8이 아니면 nil.
+    static func sharedText(from value: Any?) -> String? {
+        switch value {
+        case let string as String: return string
+        case let data as Data: return data.count <= maximumTextBytes ? String(data: data, encoding: .utf8) : nil
+        case let url as URL: return url.isFileURL ? fileText(at: url) : url.absoluteString
+        default: return nil
+        }
+    }
+
+    private static func fileText(at url: URL) -> String? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: maximumTextBytes + 1), data.count <= maximumTextBytes else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     // MARK: 앱이 읽는 쪽
@@ -63,7 +87,7 @@ enum FlightShareStore {
     /// 기다리는 항목(오래된 순). 30일이 지난 것은 지운다.
     static func pending(now: Date = .now, container: URL? = nil) -> [Entry] {
         guard let folder = directory(container: container) else { return [] }
-        return load(folder, now: now)
+        return withIndexLock(folder) { load(folder, now: now) }
     }
 
     static func passData(for entry: Entry, container: URL? = nil) -> Data? {
@@ -75,12 +99,26 @@ enum FlightShareStore {
     /// 처리한 항목을 지운다(탑승권 파일도).
     static func remove(_ ids: [String], now: Date = .now, container: URL? = nil) {
         guard !ids.isEmpty, let folder = directory(container: container) else { return }
-        let all = load(folder, now: now)
-        for entry in all where ids.contains(entry.id) { if let file = entry.file, !file.contains("/") { try? FileManager.default.removeItem(at: folder.appendingPathComponent(file)) } }
-        _ = save(all.filter { !ids.contains($0.id) }, folder: folder)
+        withIndexLock(folder) {
+            let all = load(folder, now: now)
+            for entry in all where ids.contains(entry.id) { if let file = entry.file, !file.contains("/") { try? FileManager.default.removeItem(at: folder.appendingPathComponent(file)) } }
+            _ = save(all.filter { !ids.contains($0.id) }, folder: folder)
+        }
     }
 
     // MARK: 파일
+
+    /// 앱과 확장이 색인을 읽고-고쳐-쓰는 동안 서로 덮어쓰지 않게 잠근다(REV1124 A5).
+    /// 위젯 명령 파일과 같은 `flock` 잠금이다(`WidgetCommandStore`). 잠금 파일을 못 열면 잠그지 않고 그대로 한다.
+    @discardableResult
+    private static func withIndexLock<T>(_ folder: URL, _ body: () -> T) -> T {
+        let descriptor = open(folder.appendingPathComponent("inbox.lock").path, O_CREAT | O_RDWR, 0o644)
+        guard descriptor >= 0 else { return body() }
+        defer { close(descriptor) }
+        flock(descriptor, LOCK_EX)
+        defer { flock(descriptor, LOCK_UN) }
+        return body()
+    }
 
     private static func load(_ folder: URL, now: Date) -> [Entry] {
         guard let data = try? Data(contentsOf: indexURL(folder)), let all = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }

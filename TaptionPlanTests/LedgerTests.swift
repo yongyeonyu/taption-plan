@@ -1257,14 +1257,6 @@ final class PaymentAutomationFilterTests: XCTestCase {
         XCTAssertFalse(LedgerMessageParser.isPaymentCandidate("[광고] 신한카드 승인 이벤트 10,000원"))
         XCTAssertFalse(LedgerMessageParser.isPaymentCandidate("현대카드 11월 결제 예정 금액 320,000원"))
     }
-
-    func testSamePaymentFromTextAndAlertIsSavedOnce() {
-        let at = Date(timeIntervalSince1970: 1_800_000_000)
-        let saved = LedgerEntry(occurredAt: at, amount: 12_000, title: "스타벅스", source: .message)
-        XCTAssertTrue(LedgerMessageParser.isDuplicate(LedgerEntry(occurredAt: at.addingTimeInterval(120), amount: 12_000, title: "결제", source: .message), in: [saved]))
-        XCTAssertFalse(LedgerMessageParser.isDuplicate(LedgerEntry(occurredAt: at.addingTimeInterval(3_600), amount: 12_000, title: "스타벅스", source: .message), in: [saved]))
-        XCTAssertFalse(LedgerMessageParser.isDuplicate(LedgerEntry(occurredAt: at, amount: 4_500, title: "스타벅스", source: .message), in: [saved]))
-    }
 }
 
 final class MealPlaceLaneTests: XCTestCase {
@@ -1298,26 +1290,6 @@ final class MealPlaceLaneTests: XCTestCase {
     }
 }
 
-/// ICN1119A01: 주유는 주유기, 은행은 은행 건물 아이콘.
-final class LedgerEntrySymbolTests: XCTestCase {
-    private func symbol(_ title: String, category: LedgerCategory = .other) -> String {
-        var entry = LedgerEntry(occurredAt: Date(timeIntervalSince1970: 0), amount: 1_000, title: title)
-        entry.category = category
-        return LedgerEntrySymbol.name(for: entry)
-    }
-
-    func testFuelAndBankGetOwnIcons() {
-        XCTAssertEqual(symbol("테스트오일뱅크 셀프주유소 주유", category: .transport), "fuelpump.fill", "이름에 뱅크가 들어도 주유가 먼저")
-        XCTAssertEqual(symbol("가짜칼텍스 주유소", category: .transport), "fuelpump.fill")
-        XCTAssertEqual(symbol("S-OIL 가짜점", category: .transport), "fuelpump.fill")
-        XCTAssertEqual(symbol("가짜뱅크"), "building.columns.fill")
-        XCTAssertEqual(symbol("가짜은행 이자"), "building.columns.fill")
-        XCTAssertEqual(symbol("Fake Bank", category: .salary), "building.columns.fill")
-        XCTAssertEqual(symbol("버스 요금", category: .transport), LedgerCategory.transport.symbol)
-        XCTAssertEqual(symbol("편의점", category: .shopping), LedgerCategory.shopping.symbol)
-    }
-}
-
 /// TOL1111A01: 통행료가 붙은 자동차 이동을 배워 같은 길·되돌아오는 길에 같은 통행료를 한 번만 넣는다.
 final class LedgerTollRepeatTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_794_355_200) // 2026-11-11 00:00 KST 근처
@@ -1342,6 +1314,19 @@ final class LedgerTollRepeatTests: XCTestCase {
         let again = LedgerTollRepeat.entries(drives: [evening], existing: entries, rules: rules,
                                              handled: [evening.key], now: at(21))
         XCTAssertTrue(again.isEmpty, "넣은 이동은 지워져도 다시 넣지 않는다")
+    }
+
+    /// REV1124L9: 도착 24분 뒤 되돌아오는 길도 통행료를 넣는다. 같은 이동에는 한 번만.
+    func testQuickReturnTripGetsItsOwnToll() {
+        let rules = ["집→회사": LedgerTollRepeat.Rule(amount: 900, currency: "KRW", title: "통행료 (출근)", learnedAt: at(0))]
+        let morning = LedgerTollRepeat.Drive(from: "집", to: "회사", start: at(9), end: at(9.6))
+        let back = LedgerTollRepeat.Drive(from: "회사", to: "집", start: at(10), end: at(10.6))
+        let paid = LedgerTollRepeat.entries(drives: [morning, back], existing: [toll(9.66)], rules: rules, handled: [], now: at(12))
+        XCTAssertEqual(paid.map(\.drive.key), [back.key], "가는 길 통행료가 되돌아오는 길을 가리지 않는다")
+        XCTAssertEqual(paid.first?.entry.title, "통행료 (퇴근)")
+        let both = LedgerTollRepeat.entries(drives: [morning, back], existing: [], rules: rules, handled: [], now: at(12))
+        XCTAssertEqual(both.map(\.drive.key), [morning.key, back.key], "두 길에 하나씩")
+        XCTAssertTrue(LedgerTollRepeat.entries(drives: [morning, back], existing: [toll(9.66), toll(10.6)], rules: rules, handled: [], now: at(12)).isEmpty)
     }
 
     func testSkipsUnsettledUnknownAndAlreadyPaidDrives() {

@@ -92,7 +92,7 @@ extension AppModel {
             : nil
         let photoTask = photoSpan.map { span in
             Task.detached(priority: .utility) { [photoService] in
-                photoService.moments(in: span)
+                await photoService.loadMoments(in: span)
             }
         }
         defer { photoTask?.cancel() }
@@ -305,9 +305,14 @@ extension AppModel {
         }
     }
 
+    /// 사진 조회는 `PhotoLibraryQueue`에서 하고 결과만 메인에서 바꾼다(REV1124 M5).
     func refreshPhotos() {
         let span = visibleDataSpan
-        replacePhotos(photoService.moments(in: span), in: span)
+        let photoService = photoService
+        Task { @MainActor [weak self] in
+            let fresh = await photoService.loadMoments(in: span)
+            self?.replacePhotos(fresh, in: span)
+        }
     }
 
     private func replacePhotos(_ fresh: [PhotoMoment], in span: TimeSpan) {

@@ -191,6 +191,12 @@ enum TravelWikiPhoto {
     }
 }
 
+/// 알림 옵저버 토큰을 들고 있다가 함께 사라질 때 뗀다(REV1124 A8).
+final class TravelPlacePhotoObserverToken {
+    var token: (any NSObjectProtocol)?
+    deinit { if let token { NotificationCenter.default.removeObserver(token) } }
+}
+
 /// 일정 번호 → 장소 사진. 보이는 곳부터 하나씩 차례로 받는다(위키미디어가 잦은 요청을 막으므로 사이를 둔다).
 /// 받은 사진은 `Caches/TravelPlacePhotos`에 둔다(파생 캐시: 30MB까지, 오래 안 쓴 것부터 지움, 백업에 들지 않음).
 @MainActor @Observable
@@ -213,6 +219,8 @@ final class TravelPlacePhotoStore {
     @ObservationIgnored private let session: URLSession
     @ObservationIgnored private let folder: URL?
     @ObservationIgnored private let agent: String?
+    /// 메모리 경고 옵저버 토큰. 가게가 사라질 때 떼어 낸다(REV1124 A8).
+    @ObservationIgnored private let memoryWarningObserver = TravelPlacePhotoObserverToken()
 
     init(session: URLSession = .shared) {
         self.session = session
@@ -221,7 +229,7 @@ final class TravelPlacePhotoStore {
             contact: Bundle.main.object(forInfoDictionaryKey: "WIKIMEDIA_CONTACT") as? String,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
         )
-        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+        memoryWarningObserver.token = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.dropMemory() }
         }
     }

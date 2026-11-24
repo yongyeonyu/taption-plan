@@ -700,9 +700,9 @@ extension MapHomeView {
         }
         if includePhotos, enabled.contains(.photos) {
             let library = photoLibrary
-            let counts = await Task.detached(priority: .utility) {
+            let counts = await PhotoLibraryQueue.run { // 사진 조회는 한 줄로(M5)
                 MapHomeCalendarTimeTotalsPolicy.photoCounts(in: month, moments: { library.moments(in: $0) }, calendar: MapHomeGrowthPolicy.localCalendar)
-            }.value
+            }
             for (day, count) in counts {
                 result[day, default: [:]][MapHomeCalendarTimeKind.photos.rawValue] = count
             }

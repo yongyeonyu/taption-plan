@@ -94,10 +94,6 @@ enum MapHomeKakaoSearch {
     /// 음식점·카페·병원·약국·대형마트·문화시설·관광명소·학교·학원·은행·공공기관·숙박.
     static let stayCategories = ["FD6", "CE7", "HP8", "PM9", "MT1", "CT1", "AT4", "SC4", "AC5", "BK9", "PO3", "AD5"]
 
-    static func nearestStayName(at center: CLLocationCoordinate2D, radiusMeters: Int = 50) async -> String? {
-        await stayCandidates(at: center, radiusMeters: radiusMeters)?.first?.name
-    }
-
     /// 그 자리 반경 안의 가게들(가까운 순, 최대 8곳). 머문 곳 이름 고르기와 후보 목록에 쓴다(SPC1114A01). 못 부르면 nil.
     static func stayCandidates(at center: CLLocationCoordinate2D, radiusMeters: Int = 50) async -> [StayPlaceCandidate]? {
         guard isAvailable(at: center), let token = await AssistantRegistration.searchToken() else { return nil }

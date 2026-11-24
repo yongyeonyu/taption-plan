@@ -255,7 +255,7 @@ extension MapHomeView {
                 let now = ProcessInfo.processInfo.systemUptime
                 let shouldFocus: Bool
                 if isDayPlaybackRunning {
-                    shouldFocus = !isPlaybackIntroActive && TimelineInteractionFrameGate.shouldRender(
+                    shouldFocus = TimelineInteractionFrameGate.shouldRender(
                         lastUptime: &lastPlaybackMapFocusUptime,
                         nowUptime: now,
                         minimumInterval: interval
@@ -1136,60 +1136,6 @@ extension MapHomeView {
             .frame(width: timeRailWidth, height: railHeight)
             .allowsHitTesting(false)
         .taptionShadow(.floating)
-    }
-
-    func mapZoomButton(
-        systemImage: String,
-        direction: Int,
-        proxy: MapProxy?
-    ) -> some View {
-        Button {
-            adjustMapZoom(direction: direction, proxy: proxy)
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: Layout.mapControlIcon, weight: .bold))
-                .foregroundStyle(Color.tpInk)
-                .frame(width: Layout.mapControlSize, height: Layout.mapControlSize)
-        }
-        .accessibilityLabel(
-            direction > 0
-                ? language.text("지도 확대", "Zoom map in")
-                : language.text("지도 축소", "Zoom map out")
-        )
-        .disabled(
-            MapHomeCameraZoomMath.isAtLimit(
-                distance: visibleMapCamera?.distance,
-                direction: direction
-            )
-        )
-    }
-
-    func adjustMapZoom(direction: Int, proxy: MapProxy?) {
-        guard let camera = visibleMapCamera else { return }
-        let distance = MapHomeCameraZoomMath.distance(
-            from: camera.distance,
-            direction: direction
-        )
-        guard distance != camera.distance else { return }
-        recordUserMapAdjustment()
-        let anchor = userTrackingMode.keepsCameraLocked || isMapCenteredOnUser
-            ? displayedLocationCoordinate ?? camera.centerCoordinate
-            : camera.centerCoordinate
-        let center = MapHomeCameraZoomMath.centerPreservingAnchor(
-            cameraCenter: camera.centerCoordinate,
-            anchor: anchor,
-            oldDistance: camera.distance,
-            newDistance: distance
-        )
-        setMapPosition(.camera(
-            MapCamera(
-                centerCoordinate: center,
-                distance: distance,
-                heading: camera.heading,
-                pitch: camera.pitch
-            )
-        ))
-        updateUserCenterState(using: proxy)
     }
 
     var userFrequentPlaces: [FrequentPlace] {

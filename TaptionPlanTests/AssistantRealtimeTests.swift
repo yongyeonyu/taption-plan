@@ -66,6 +66,19 @@ final class AssistantRealtimeTests: XCTestCase {
         XCTAssertEqual(AssistantRealtimeBackoff.delay(attempt: 2, jitter: 0.25), 2.5)
     }
 
+    /// REV1124 S8: 붙자마자 끊기면 간격이 계속 늘고(60초 상한), 오래 붙어 있던 접속 뒤에만 1초로 돌아온다.
+    func testReconnectBacksOffUntilAStableSessionResetsIt() {
+        var reconnect = AssistantRealtimeReconnect()
+        let flapping = (0..<8).map { _ in reconnect.delay(afterHello: true, connectedFor: 1, jitter: 0) }
+        XCTAssertEqual(flapping, [1, 2, 4, 8, 16, 32, 60, 60], "인사만 받고 곧 끊기면 성공으로 치지 않는다")
+        XCTAssertEqual(reconnect.delay(afterHello: false, connectedFor: 600, jitter: 0), 60, "인사 없이 오래 걸린 접속도 실패")
+        XCTAssertEqual(reconnect.delay(afterHello: true, connectedFor: AssistantRealtimeReconnect.stableSeconds, jitter: 0), 1)
+        XCTAssertEqual(reconnect.delay(afterHello: true, connectedFor: 0, jitter: 0), 2)
+        reconnect.reset()
+        XCTAssertEqual(reconnect.delay(afterHello: false, connectedFor: 0, jitter: 0.25), 1.25)
+        XCTAssertTrue(AssistantRealtime.socketSession === AssistantRealtime.socketSession, "소켓 세션은 하나를 다시 쓴다")
+    }
+
     func testCommandEventRefreshesOnceAndCursorIsSavedAndRestored() async {
         let d = defaults()
         let realtime = AssistantRealtime()

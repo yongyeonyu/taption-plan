@@ -13,6 +13,6 @@ extension TaptionStoreV2 {
         defer { sqlite3_finalize(statement) }
         bind(statement, 1, .real(start))
         bind(statement, 2, .real(end))
-        return sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int64(statement, 0)) : 0
+        return try nextRow(db, statement) ? Int(sqlite3_column_int64(statement, 0)) : 0
     }
 }

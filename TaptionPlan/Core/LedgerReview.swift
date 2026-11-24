@@ -21,16 +21,13 @@ final class LedgerReviewStore {
 
     /// 지도 핀 모양을 정하는 자리 종류.
     enum PlaceKind: String, Codable, Sendable {
-        case tollPlaza, busStop, subwayStation, trainStation, port, airport
+        case tollPlaza, busStop, subwayStation
 
         var systemImage: String {
             switch self {
             case .tollPlaza: "road.lanes"
             case .busStop: "bus.fill"
             case .subwayStation: "tram.fill"
-            case .trainStation: "train.side.front.car"
-            case .port: "ferry.fill"
-            case .airport: "airplane"
             }
         }
     }

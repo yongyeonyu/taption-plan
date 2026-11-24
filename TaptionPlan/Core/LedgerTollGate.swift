@@ -184,9 +184,10 @@ enum LedgerTollGate {
         drives: [LedgerTollRepeat.Drive], existing: [LedgerEntry], handled: Set<String>, now: Date
     ) -> [(drive: LedgerTollRepeat.Drive, trip: Trip)] {
         let tolls = existing.filter(LedgerTollRepeat.isToll).map(\.occurredAt)
-        return LedgerTollRepeat.merged(drives).compactMap { drive in
+        let all = LedgerTollRepeat.merged(drives)
+        return all.compactMap { drive in
             guard !handled.contains(drive.key), drive.end <= now.addingTimeInterval(-LedgerTollRepeat.settle),
-                  !tolls.contains(where: { LedgerTollRepeat.covers(drive, $0) }),
+                  !tolls.contains(where: { LedgerTollRepeat.claims(drive, $0, among: all) }),
                   let trip = trip(drive.passes) else { return nil }
             return (drive, trip)
         }
@@ -608,11 +609,12 @@ enum LedgerTollKakao {
         drives: [LedgerTollRepeat.Drive], existing: [LedgerEntry], handled: Set<String>, asked: Set<String>, now: Date
     ) -> [LedgerTollRepeat.Drive] {
         let tolls = existing.filter(LedgerTollRepeat.isToll).map(\.occurredAt)
-        return LedgerTollRepeat.merged(drives).filter { drive in
+        let all = LedgerTollRepeat.merged(drives)
+        return all.filter { drive in
             !handled.contains(drive.key) && !asked.contains(drive.key)
                 && drive.end <= now.addingTimeInterval(-LedgerTollRepeat.settle)
                 && drive.cells.count >= minimumCells && drive.points.count >= 2
-                && !tolls.contains { LedgerTollRepeat.covers(drive, $0) }
+                && !tolls.contains { LedgerTollRepeat.claims(drive, $0, among: all) }
         }
     }
 

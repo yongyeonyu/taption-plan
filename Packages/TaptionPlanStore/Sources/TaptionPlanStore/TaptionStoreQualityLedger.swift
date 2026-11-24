@@ -33,19 +33,23 @@ public final class TaptionStoreQualityLedger: Sendable {
         public var unreadableReasons: [String: Int] = [:]
         public var driftedDays = 0
         public var driftedRows = 0
+        /// 복원 메모 표시는 있는데 준비 파일이 없어 메모를 합치지 못한 횟수(REV1124D8).
+        public var missingRestoreMemoFiles = 0
 
         public init(
             demotedColumns: [String: Int] = [:],
             unreadableRows: Int = 0,
             unreadableReasons: [String: Int] = [:],
             driftedDays: Int = 0,
-            driftedRows: Int = 0
+            driftedRows: Int = 0,
+            missingRestoreMemoFiles: Int = 0
         ) {
             self.demotedColumns = demotedColumns
             self.unreadableRows = unreadableRows
             self.unreadableReasons = unreadableReasons
             self.driftedDays = driftedDays
             self.driftedRows = driftedRows
+            self.missingRestoreMemoFiles = missingRestoreMemoFiles
         }
     }
 
@@ -61,6 +65,7 @@ public final class TaptionStoreQualityLedger: Sendable {
         var unreadableReasons: [String: Int] = [:]
         var driftedDays = 0
         var driftedRows = 0
+        var missingRestoreMemoFiles = 0
         var lastDemotionEmitted = 0
         var lastUnreadableEmitted = 0
     }
@@ -140,6 +145,22 @@ public final class TaptionStoreQualityLedger: Sendable {
         )
     }
 
+    // MARK: 복원 메모 준비 파일 없음
+
+    /// 커밋 뒤 남은 메모 표시를 마저 하려는데 준비 파일이 없다(지워졌거나 옮겨졌다). 그 메모는 이 기기에 합쳐지지 않았으므로
+    /// 조용히 넘기지 않고 매번 진단 로그에 남긴다(드물어 묶지 않는다).
+    public func recordMissingRestoreMemoFile() {
+        let total = counters.withLock { state in
+            state.missingRestoreMemoFiles += 1
+            return state.missingRestoreMemoFiles
+        }
+        TaptionStoreDiagnostics.record(
+            "store_restore_memos_missing",
+            fields: ["cause": "stagingFileMissing"],
+            metrics: ["total": Double(total)]
+        )
+    }
+
     // MARK: 조회
 
     public func snapshot() -> Snapshot {
@@ -149,7 +170,8 @@ public final class TaptionStoreQualityLedger: Sendable {
                 unreadableRows: state.unreadableRows,
                 unreadableReasons: state.unreadableReasons,
                 driftedDays: state.driftedDays,
-                driftedRows: state.driftedRows
+                driftedRows: state.driftedRows,
+                missingRestoreMemoFiles: state.missingRestoreMemoFiles
             )
         }
     }

@@ -55,22 +55,15 @@ struct TaptionWidgetLocationTrackingIntent: AppIntent {
         self.enabled = enabled
     }
 
+    /// 위젯 프로세스는 요청 표시만 남기고 앱이 열리면서 반영한다(`applyPendingLocationTrackingRequest`).
+    /// 전체 스냅샷을 위젯 메모리로 읽고 쓰지 않는다(REV1124 A7). 위젯 단추는 받아 둔 payload의 표시만 바꿔 바로 따라온다.
     func perform() async throws -> some IntentResult {
         TaptionLocationTrackingRequestStore.write(enabled)
-        if let repository = try? TaptionStoreRepository.appGroup(),
-           var snapshot = try? await repository.load() {
-            snapshot.settings.locationEnabled = enabled
-            if !enabled {
-                snapshot.settings.backgroundPreciseLocationEnabled = false
-            }
-            snapshot.updatedAt = .now
-            if (try? await repository.save(snapshot)) != nil {
-                let payload = TaptionWidgetPayloadFactory.make(
-                    from: snapshot,
-                    hidesSensitiveContent: TaptionExternalPrivacyStore.isLocked
-                )
-                try? TaptionWidgetSharedStore.writePayload(payload)
-            }
+        let url = TaptionWidgetSharedStore.fileURL(TaptionWidgetSharedStore.payloadFileName)
+        if var payload = TaptionWidgetSharedStore.decodePayload(try? Data(contentsOf: url)).value,
+           payload.locationTrackingEnabled != enabled {
+            payload.locationTrackingEnabled = enabled
+            try? TaptionWidgetSharedStore.writePayload(payload)
         }
         WidgetCenter.shared.reloadTimelines(ofKind: TaptionWidgetKind.schedule)
         return .result()

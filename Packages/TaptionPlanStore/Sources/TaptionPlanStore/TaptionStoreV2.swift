@@ -235,7 +235,7 @@ public actor TaptionStoreV2 {
         defer { sqlite3_finalize(statement) }
         var ranges: [ClosedRange<Date>] = []
         var driftedDays = 0
-        while sqlite3_step(statement) == SQLITE_ROW {
+        while try nextRow(db, statement) {
             let stored = Int(sqlite3_column_int64(statement, 0))
             let lower = Date(timeIntervalSince1970: sqlite3_column_double(statement, 1))
             let upper = Date(timeIntervalSince1970: sqlite3_column_double(statement, 2))
@@ -609,7 +609,7 @@ public actor TaptionStoreV2 {
             let statement = try prepare(db, "SELECT COUNT(*) FROM records WHERE kind = ?")
             defer { sqlite3_finalize(statement) }
             bind(statement, 1, .text(kind))
-            return sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int64(statement, 0)) : 0
+            return try nextRow(db, statement) ? Int(sqlite3_column_int64(statement, 0)) : 0
         }
         return try scalarInt("SELECT COUNT(*) FROM records")
     }
@@ -631,7 +631,7 @@ public actor TaptionStoreV2 {
         defer { sqlite3_finalize(statement) }
         bind(statement, 1, .real(from))
         bind(statement, 2, .real(to))
-        guard sqlite3_step(statement) == SQLITE_ROW else { return (0, 0, nil, nil) }
+        guard try nextRow(db, statement) else { return (0, 0, nil, nil) }
         func optional(_ column: Int32) -> Double? {
             sqlite3_column_type(statement, column) == SQLITE_NULL ? nil : sqlite3_column_double(statement, column)
         }
@@ -717,7 +717,7 @@ public actor TaptionStoreV2 {
                 sqlite3_clear_bindings(lookup)
                 bind(lookup, 1, .text(record.kind))
                 bind(lookup, 2, .text(record.id))
-                if sqlite3_step(lookup) == SQLITE_ROW {
+                if try nextRow(db, lookup) {
                     let existing = TaptionRecordMerge.Existing(
                         updated: sqlite3_column_double(lookup, 0),
                         isDeleted: sqlite3_column_int(lookup, 1) != 0,
@@ -828,7 +828,7 @@ public actor TaptionStoreV2 {
             """)
         defer { sqlite3_finalize(statement) }
         var days: [Int] = []
-        while sqlite3_step(statement) == SQLITE_ROW { days.append(Int(sqlite3_column_int64(statement, 0))) }
+        while try nextRow(db, statement) { days.append(Int(sqlite3_column_int64(statement, 0))) }
         return days
     }
 
@@ -895,7 +895,7 @@ public actor TaptionStoreV2 {
         let statement = try prepare(db, "SELECT payload FROM sealed_days WHERE day = ?")
         defer { sqlite3_finalize(statement) }
         bind(statement, 1, .int(Int64(Self.dayNumber(for: day, calendar: calendar))))
-        guard sqlite3_step(statement) == SQLITE_ROW, let blob = Self.blob(statement, 0) else { return nil }
+        guard try nextRow(db, statement), let blob = Self.blob(statement, 0) else { return nil }
         return Self.decodeSealedDay(blob)
     }
 
@@ -952,7 +952,7 @@ public actor TaptionStoreV2 {
         let statement = try prepare(db, "SELECT value FROM meta WHERE key = ?")
         defer { sqlite3_finalize(statement) }
         bind(statement, 1, .text(key))
-        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
+        guard try nextRow(db, statement) else { return nil }
         return String(cString: sqlite3_column_text(statement, 0))
     }
 
@@ -1036,7 +1036,7 @@ public actor TaptionStoreV2 {
             throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
         }
         defer { sqlite3_finalize(statement) }
-        let current = sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int(statement, 0)) : 0
+        let current = try hasRow(sqlite3_step(statement), db) ? Int(sqlite3_column_int(statement, 0)) : 0
         if current > schemaVersion { throw TaptionStoreV2Error.unsupportedSchema(current) }
         try createRawEventsTable(db)
         if current == 0 {
@@ -1112,7 +1112,7 @@ public actor TaptionStoreV2 {
         }
         defer { sqlite3_finalize(statement) }
         var hasOrd = false
-        while sqlite3_step(statement) == SQLITE_ROW {
+        while try hasRow(sqlite3_step(statement), db) {
             if let name = sqlite3_column_text(statement, 1), String(cString: name) == "ord" { hasOrd = true }
         }
         guard !hasOrd else { return }
@@ -1163,7 +1163,7 @@ public actor TaptionStoreV2 {
         let db = try handle()
         let statement = try prepare(db, sql)
         defer { sqlite3_finalize(statement) }
-        return sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int64(statement, 0)) : 0
+        return try nextRow(db, statement) ? Int(sqlite3_column_int64(statement, 0)) : 0
     }
 
     nonisolated func bind(_ statement: OpaquePointer, _ index: Int32, _ value: TaptionReadingRowCodec.Value) {

@@ -100,7 +100,7 @@ extension TaptionStoreV2 {
             bind(statement, index, .text(idPrefix))
         }
         var result: [TaptionRawEvent] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
+        while try nextRow(db, statement) {
             result.append(try Self.event(from: statement))
         }
         return result
@@ -111,7 +111,7 @@ extension TaptionStoreV2 {
         let statement = try prepare(db, "SELECT COUNT(*) FROM raw_events WHERE kind = ?")
         defer { sqlite3_finalize(statement) }
         bind(statement, 1, .text(kind))
-        return sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int64(statement, 0)) : 0
+        return try nextRow(db, statement) ? Int(sqlite3_column_int64(statement, 0)) : 0
     }
 
     /// `[from, to)`에 든 `kinds` 이벤트 수. 원본 이벤트만 있는 달도 백업 대상으로 센다(REV1110A04).
@@ -127,7 +127,7 @@ extension TaptionStoreV2 {
         for kind in kinds { bind(statement, index, .text(kind)); index += 1 }
         bind(statement, index, .real(from))
         bind(statement, index + 1, .real(to))
-        return sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int64(statement, 0)) : 0
+        return try nextRow(db, statement) ? Int(sqlite3_column_int64(statement, 0)) : 0
     }
 
     /// 이벤트가 있는 현지 날짜마다 첫·마지막 시각 범위. `kind`를 주지 않으면 모든 종류.
@@ -140,7 +140,7 @@ extension TaptionStoreV2 {
         defer { sqlite3_finalize(statement) }
         if let kind { bind(statement, 1, .text(kind)) }
         var ranges: [ClosedRange<Date>] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
+        while try nextRow(db, statement) {
             let lower = Date(timeIntervalSince1970: sqlite3_column_double(statement, 0))
             let upper = Date(timeIntervalSince1970: sqlite3_column_double(statement, 1))
             ranges.append(lower...max(lower, upper))
@@ -230,7 +230,7 @@ extension TaptionStoreV2 {
             sqlite3_clear_bindings(statement)
             bind(statement, 1, .text(kind))
             bind(statement, 2, .text(id))
-            if sqlite3_step(statement) == SQLITE_ROW { found.insert(id) }
+            if try nextRow(db, statement) { found.insert(id) }
         }
         return found
     }
@@ -248,7 +248,7 @@ extension TaptionStoreV2 {
         defer { sqlite3_finalize(statement) }
         bind(statement, 1, .text(kind))
         bind(statement, 2, .text(id))
-        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
+        guard try nextRow(db, statement) else { return nil }
         return try Self.event(from: statement)
     }
 

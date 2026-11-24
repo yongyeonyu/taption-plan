@@ -24,12 +24,13 @@ extension MapHomeView {
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
         let library = photoLibrary
         let readings = currentDayReadings
-        let moments = await Task.detached(priority: .utility) {
+        // 사진 조회는 PhotoLibraryQueue 하나로 줄 세운다(M5).
+        let moments = await PhotoLibraryQueue.run {
             MapHomePhotoPolicy.placingUnlocated(
                 library.moments(in: TimeSpan(start: dayStart, end: dayEnd), includingVideos: true),
                 readings: readings
             )
-        }.value
+        }
         // 조회하는 사이 날짜가 바뀌었으면 버린다. 늦게 끝난 조회가 다른 날 사진으로 덮어쓰지 않게(RVW1124A02).
         guard !Task.isCancelled, requestedDay == model.selectedDate else { return }
         // 위치를 끝내 못 구한 사진이 있으면 하루 데이터가 들어온 뒤 한 번 더 맞춘다.

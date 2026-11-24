@@ -234,33 +234,6 @@ struct LedgerMemoHeader: View {
     }
 }
 
-/// 「지출」로 거르면 그날 가계부 기록을 메모 카드처럼 보인다. 누르면 가계부가 열린다.
-/// 「전체」에서는 메모로 넣지 않은 지출(직접·AI·결제 문자·영수증)만 메모 아래에 붙인다(LDT1111A01).
-struct LedgerDayCards: View {
-    let language: MapHomeLanguage
-    let day: Date
-    var onlyUnlinked = false
-    private var book: LedgerBook { .shared }
-
-    var body: some View {
-        let entries = book.entries(on: day)
-            .filter { !onlyUnlinked || $0.memoID == nil }
-            .sorted { $0.occurredAt < $1.occurredAt }
-        if entries.isEmpty, !onlyUnlinked {
-            Text(language.text("그날 지출이 없어요. 메모에 「커피 4500」처럼 쓰면 들어가요.", "No spending that day. Write a memo like \"Coffee 4500\" to add one."))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .regular))
-                .foregroundStyle(Color.tpSecondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .mapHomeGlass(in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-        }
-        ForEach(entries) { entry in
-            Button { LedgerPresenter.shared.isPresented = true } label: { LedgerMemoCard(entry: entry, language: language) }
-                .buttonStyle(.plain)
-        }
-    }
-}
-
 /// 메모 카드와 같은 모양의 가계부 기록 한 줄: 동그란 아이콘, 13pt 제목, 11pt 금액·시각.
 struct LedgerMemoCard: View {
     let entry: LedgerEntry

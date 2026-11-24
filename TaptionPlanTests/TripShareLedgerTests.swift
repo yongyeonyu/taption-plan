@@ -187,6 +187,31 @@ final class TripShareLedgerTests: XCTestCase {
         await waitUntil("지움 전파") { !self.book.entries.contains { $0.id == dinner.id } }
     }
 
+    /// REV1124L7: 방에서 외화 금액이 바뀌었는데 원화 환산이 비어 오면, 옛 환산(USD 100 = 14만 원)을 되살리지 않고 다시 환산한다.
+    func testChangedForeignAmountFromTheRoomIsConvertedAgain() async throws {
+        let defaults = UserDefaults.standard
+        let saved = [LedgerBook.manualRatesKey, LedgerBook.manualRateUntilKey].map { ($0, defaults.object(forKey: $0)) }
+        defer { for (key, value) in saved { defaults.set(value, forKey: key) } }
+        LedgerBook.storeManualRate(1_400, currency: "USD", until: .now.addingTimeInterval(86_400))
+        try await openRoom()
+        let friend = try await join("봄")
+
+        let snackID = UUID()
+        let roomSnackID = TripShareMapping.roomItemID(entryID: snackID)
+        let snack = ShareExpenseContent(title: "간식", amount: 10_000, currency: "USD", payer: .member(2), split: [.member(1), .member(2)], at: 1_950_000_100_000, by: 2)
+        _ = try await friend.write([.create(id: roomSnackID, content: .sharedExpense(snack), group: nil)])
+        await waitUntil("투영") { self.book.entries.contains { $0.id == snackID } }
+        XCTAssertEqual(book.entries.first { $0.id == snackID }?.amountKRW, 140_000, "이 기기가 원화를 채운다")
+
+        var cheaper = snack
+        cheaper.amount = 5_000
+        try await friend.lock(items: [roomSnackID])
+        _ = try await friend.write([.update(id: roomSnackID, content: .sharedExpense(cheaper))])
+        try await friend.unlock(items: [roomSnackID])
+        await waitUntil("고친 금액") { self.book.entries.first { $0.id == snackID }?.amount == 50 }
+        XCTAssertEqual(book.entries.first { $0.id == snackID }?.amountKRW, 70_000, "새 금액으로 다시 환산한다")
+    }
+
     func testOwnScopesAndChangingScopeMakesANewItem() async throws {
         try await openRoom()
         let friend = try await join("봄")

@@ -190,8 +190,17 @@ public actor HealthKitImportStore {
     public static let eventDomain = "healthkit-sample"
 
     private static let stateKind = "healthkit-sync-state"
-    private static let maximumRecordDurationMetadataKey =
-        "healthkit.maximum-record-duration-v1"
+    private static let longRecordSpansMetadataKey = "healthkit.long-record-spans-v1"
+    /// 예전에 쓰던 「가장 긴 샘플 길이」 값. 늘기만 해서 긴 샘플 하나로 모든 조회가 몇 주씩 넓어졌다(D6).
+    private static let legacyMaximumRecordDurationMetadataKey = "healthkit.maximum-record-duration-v1"
+    /// 조회 범위를 앞으로 넓히는 기본 폭. 이보다 긴 샘플은 따로 적어 둔 구간으로 찾는다.
+    static let queryLookback: TimeInterval = 86_400
+
+    /// 기본 폭보다 긴 샘플의 구간. 조회 범위에 걸칠 때만 그 시작까지 넓힌다.
+    struct LongRecordSpan: Codable, Equatable, Sendable {
+        let start: Date
+        let end: Date
+    }
 
     private let store: TaptionStoreV2
     private let writeLockURL: URL
@@ -218,21 +227,11 @@ public actor HealthKitImportStore {
         try checkDataGeneration(generation)
         let uniqueRecords = Self.unique(records)
         let rows = try uniqueRecords.map(makeRow)
-        try await updateMaximumRecordDuration(for: uniqueRecords)
+        try await addLongRecordSpans(for: uniqueRecords)
         try checkDataGeneration(generation)
         try await store.upsertRecords(rows)
+        try await removeLongRecordSpans(shortened: uniqueRecords, deleted: [])
         return rows.count
-    }
-
-    public func delete(ids: [UUID]) async throws {
-        let generation = dataDeletionGeneration
-        let lock = try await TaptionDataFileLock.acquire(url: writeLockURL)
-        defer { lock.unlock() }
-        try checkDataGeneration(generation)
-        try await store.applyRecordChanges(
-            upserts: [],
-            deletes: ids.map { (Self.eventDomain, HealthKitSampleRecord.eventID(for: $0)) }
-        )
     }
 
     public func existingRecordIDs(_ ids: [UUID]) async throws -> Set<UUID> {
@@ -258,18 +257,18 @@ public actor HealthKitImportStore {
         try validate(typeIdentifier: state.typeIdentifier)
         let uniqueRecords = Self.unique(records)
         let rows = try uniqueRecords.map(makeRow) + [makeStateRow(state)]
-        try await updateMaximumRecordDuration(for: uniqueRecords)
+        try await addLongRecordSpans(for: uniqueRecords)
         try checkDataGeneration(generation)
         try await store.applyRecordChanges(
             upserts: rows,
             deletes: deletedIDs.map { (Self.eventDomain, HealthKitSampleRecord.eventID(for: $0)) }
         )
+        try await removeLongRecordSpans(shortened: uniqueRecords, deleted: deletedIDs)
     }
 
     public func records(from start: Date, through end: Date) async throws -> [HealthKitSampleRecord] {
         guard start <= end else { throw HealthKitImportStoreError.invalidDateRange }
-        let maximumDuration = try await maximumRecordDuration()
-        let queryStart = start.addingTimeInterval(-maximumDuration)
+        let queryStart = try await queryStart(for: start)
         // 저장소의 범위 조회는 끝을 포함하지 않으므로 끝 바로 다음 시각까지 읽고 아래에서 걸러 낸다.
         let queryEnd = Date(timeIntervalSince1970: end.timeIntervalSince1970.nextUp)
         let rows = try await store.records(kind: Self.eventDomain, from: queryStart, to: queryEnd)
@@ -319,7 +318,22 @@ public actor HealthKitImportStore {
         dataDeletionGeneration = generation
             ?? TaptionDataDeletionFence.currentGeneration()
         try await store.deleteRecords(kinds: [Self.eventDomain, Self.stateKind])
-        try await store.deleteMeta(Self.maximumRecordDurationMetadataKey)
+        try await store.deleteMeta(Self.longRecordSpansMetadataKey)
+        try await store.deleteMeta(Self.legacyMaximumRecordDurationMetadataKey)
+    }
+
+    /// 범위 조회를 시작할 시각. 기본은 하루 앞이고, 범위에 걸치는 긴 샘플이 있을 때만 그 시작까지 넓힌다.
+    func queryStart(for start: Date) async throws -> Date {
+        Self.queryStart(for: start, longSpans: try await longRecordSpans().values)
+    }
+
+    static func queryStart(for start: Date, longSpans: some Sequence<LongRecordSpan>) -> Date {
+        let base = start.addingTimeInterval(-queryLookback)
+        let earliest = longSpans.lazy
+            .filter { $0.end >= start && $0.start < base }
+            .map(\.start)
+            .min()
+        return earliest.map { min(base, $0) } ?? base
     }
 
     private func checkDataGeneration(_ generation: UInt64) throws {
@@ -329,30 +343,57 @@ public actor HealthKitImportStore {
         }
     }
 
-    private func updateMaximumRecordDuration(
+    /// 쓰기 전에 긴 샘플 구간을 더한다. 쓰기가 실패해도 남는 것은 조회를 조금 넓히는 구간뿐이다.
+    private func addLongRecordSpans(
         for records: some Collection<HealthKitSampleRecord>
     ) async throws {
-        guard let candidate = records.lazy
-            .compactMap(Self.recordDuration)
-            .max() else { return }
-        let current = try await maximumRecordDuration()
-        guard candidate > current else { return }
-        try await store.setMeta(Self.maximumRecordDurationMetadataKey, String(candidate))
+        var spans = try await longRecordSpans()
+        var changed = false
+        for record in records {
+            guard let span = Self.longSpan(record), spans[record.eventID] != span else { continue }
+            spans[record.eventID] = span
+            changed = true
+        }
+        if changed { try await saveLongRecordSpans(spans) }
     }
 
-    /// 가장 긴 샘플의 길이. 조회 범위를 이만큼 앞으로 넓혀 범위에 걸치는 긴 샘플을 놓치지 않는다.
-    private func maximumRecordDuration() async throws -> TimeInterval {
-        if let value = try await store.meta(Self.maximumRecordDurationMetadataKey),
-           let duration = TimeInterval(value), duration.isFinite, duration >= 0 {
-            return duration
+    /// 쓰기가 끝난 뒤에만 짧아진·지운 샘플의 구간을 뺀다.
+    private func removeLongRecordSpans(
+        shortened records: some Collection<HealthKitSampleRecord>,
+        deleted ids: [UUID]
+    ) async throws {
+        var spans = try await longRecordSpans()
+        let stale = records.filter { Self.longSpan($0) == nil }.map(\.eventID)
+            + ids.map(HealthKitSampleRecord.eventID(for:))
+        var changed = false
+        for key in stale where spans.removeValue(forKey: key) != nil { changed = true }
+        if changed { try await saveLongRecordSpans(spans) }
+    }
+
+    /// 기본 폭보다 긴 샘플의 구간(키는 기록 ID). 값이 없으면 저장된 샘플을 한 번 훑어 다시 만든다.
+    private func longRecordSpans() async throws -> [String: LongRecordSpan] {
+        if let value = try await store.meta(Self.longRecordSpansMetadataKey),
+           let spans = try? JSONDecoder().decode([String: LongRecordSpan].self, from: Data(value.utf8)) {
+            return spans
         }
-        var maximum: TimeInterval = 0
+        var spans: [String: LongRecordSpan] = [:]
         for row in try await store.records(kind: Self.eventDomain) {
             let record = try Self.decode(HealthKitSampleRecord.self, from: row.body)
-            maximum = max(maximum, Self.recordDuration(record) ?? 0)
+            if let span = Self.longSpan(record) { spans[record.eventID] = span }
         }
-        try await store.setMeta(Self.maximumRecordDurationMetadataKey, String(maximum))
-        return maximum
+        try await saveLongRecordSpans(spans)
+        try await store.deleteMeta(Self.legacyMaximumRecordDurationMetadataKey)
+        return spans
+    }
+
+    private func saveLongRecordSpans(_ spans: [String: LongRecordSpan]) async throws {
+        let data = try JSONEncoder().encode(spans)
+        try await store.setMeta(Self.longRecordSpansMetadataKey, String(decoding: data, as: UTF8.self))
+    }
+
+    private static func longSpan(_ record: HealthKitSampleRecord) -> LongRecordSpan? {
+        guard let duration = recordDuration(record), duration > queryLookback else { return nil }
+        return LongRecordSpan(start: record.startDate, end: record.endDate)
     }
 
     private static func recordDuration(

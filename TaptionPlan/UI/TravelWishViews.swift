@@ -27,66 +27,6 @@ struct TravelWishCard: View {
     }
 }
 
-/// 날짜 없는 여행의 아래 판: 날짜를 정하면 보통 여행이 되어 일정을 넣을 수 있다.
-struct TravelWishFooter: View {
-    @Bindable var model: AppModel
-    let language: MapHomeLanguage
-    let entry: TravelTripDirectory.Entry
-
-    @State private var isPicking = false
-    @State private var start = Date.now
-
-    var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Label(language.text("언젠가 갈 여행", "A trip for someday"), systemImage: "star.fill").font(.subheadline.weight(.medium))
-                Text(language.text("날짜를 정하면 일정을 넣을 수 있습니다", "Set dates to start adding plans")).font(.caption).opacity(0.8)
-            }
-            Spacer(minLength: 0)
-            Button(language.text("날짜 정하기", "Set dates")) { isPicking = true }
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 14).frame(height: TaptionControl.primary)
-                .foregroundStyle(TravelInk.land)
-                .background(TravelInk.plan, in: Capsule())
-                .accessibilityIdentifier("travelWishSetDates")
-        }
-        .foregroundStyle(TravelInk.plan)
-        .padding(.leading, 20)
-        .padding(.trailing, 6)
-        .frame(minHeight: MapHomeBottomBarMetrics.pillHeight)
-        .background(TravelInk.panel, in: RoundedRectangle(cornerRadius: MapHomeBottomBarMetrics.pillHeight / 2, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: MapHomeBottomBarMetrics.pillHeight / 2, style: .continuous)
-                .stroke(TravelInk.border, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-        }
-        .padding(.horizontal, MapHomeBottomBarMetrics.edgeMargin)
-        .padding(.bottom, MapHomeBottomBarMetrics.edgeMargin)
-        .ignoresSafeArea(edges: .bottom)
-        .sheet(isPresented: $isPicking) {
-            NavigationStack {
-                DatePicker(language.text("첫날", "First day"), selection: $start, displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .padding(.horizontal)
-                    .navigationTitle(language.text("날짜 정하기", "Set dates"))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button(language.text("취소", "Cancel")) { isPicking = false } }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button(language.text("정하기", "Set")) {
-                                let trip = TravelTripDirectory.scheduled(entry.trip, startDay: TravelModeView.dayKey(start))
-                                Task {
-                                    if await TripSharePlanEditor.saveTrip(model: model, trip: trip) != nil { isPicking = false }
-                                }
-                            }
-                        }
-                    }
-            }
-            .presentationDetents([.medium, .large])
-            .preferredColorScheme(.light)
-        }
-    }
-}
-
 /// 고양이 동작 그림(TVW1112A01): 일정 종류와 이동 수단에 맞는 장면을 움직이는 그림으로 만들어 둔다.
 @MainActor
 final class TravelActorArt {

@@ -41,7 +41,7 @@
    "ko": " (출근)",
    "en": " (to work)",
    "files": [
-    "LedgerTollGate.swift:348"
+    "LedgerTollGate.swift:349"
    ],
    "args": [],
    "targets": [
@@ -53,7 +53,7 @@
    "ko": " (퇴근)",
    "en": " (to home)",
    "files": [
-    "LedgerTollGate.swift:349"
+    "LedgerTollGate.swift:350"
    ],
    "args": [],
    "targets": [
@@ -352,7 +352,7 @@
    "ko": "14일 무료 체험 · {0}일 남음",
    "en": "14-day free trial · {0} days left",
    "files": [
-    "AppShellView.swift:1135",
+    "AppShellView.swift:973",
     "MapHomeView+Menu2.swift:250"
    ],
    "args": [
@@ -367,7 +367,7 @@
    "ko": "14일 무료 체험 시작",
    "en": "Start 14-day free trial",
    "files": [
-    "AppShellView.swift:1198"
+    "AppShellView.swift:1036"
    ],
    "args": [],
    "targets": [
@@ -379,7 +379,7 @@
    "ko": "14일 무료 체험",
    "en": "14-day free trial",
    "files": [
-    "AppShellView.swift:1133"
+    "AppShellView.swift:971"
    ],
    "args": [],
    "targets": [
@@ -391,7 +391,7 @@
    "ko": "14일 무료 체험이 끝나도 자동 결제되지 않으며, 한 번 구매하면 계속 사용할 수 있습니다.",
    "en": "The trial does not renew automatically. A single purchase unlocks Pro permanently.",
    "files": [
-    "AppShellView.swift:1170"
+    "AppShellView.swift:1008"
    ],
    "args": [],
    "targets": [
@@ -403,7 +403,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "AppShellView.swift:1281"
+    "AppShellView.swift:1119"
    ],
    "args": [],
    "targets": [
@@ -415,7 +415,7 @@
    "ko": "14일 무료 체험이 종료되었습니다",
    "en": "Your 14-day free trial has ended",
    "files": [
-    "AppShellView.swift:1142"
+    "AppShellView.swift:980"
    ],
    "args": [],
    "targets": [
@@ -647,7 +647,7 @@
    "ko": "2종(중형)",
    "en": "Class 2 (mid-size)",
    "files": [
-    "LedgerTollRepeat.swift:463"
+    "LedgerTollRepeat.swift:481"
    ],
    "args": [],
    "targets": [
@@ -720,7 +720,7 @@
    "ko": "3종(대형)",
    "en": "Class 3 (large)",
    "files": [
-    "LedgerTollRepeat.swift:464"
+    "LedgerTollRepeat.swift:482"
    ],
    "args": [],
    "targets": [
@@ -780,7 +780,7 @@
    "ko": "4종(대형 화물)",
    "en": "Class 4 (large truck)",
    "files": [
-    "LedgerTollRepeat.swift:465"
+    "LedgerTollRepeat.swift:483"
    ],
    "args": [],
    "targets": [
@@ -804,7 +804,7 @@
    "ko": "5종(특수 화물)",
    "en": "Class 5 (special truck)",
    "files": [
-    "LedgerTollRepeat.swift:466"
+    "LedgerTollRepeat.swift:484"
    ],
    "args": [],
    "targets": [
@@ -1907,7 +1907,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "AppShellView.swift:1299"
+    "AppShellView.swift:1137"
    ],
    "args": [],
    "targets": [
@@ -2141,7 +2141,7 @@
    "ko": "BOKKI Plan Pro · 한 번 구매",
    "en": "BOKKI Plan Pro · one-time purchase",
    "files": [
-    "AppShellView.swift:1123"
+    "AppShellView.swift:961"
    ],
    "args": [],
    "targets": [
@@ -3057,7 +3057,7 @@
    "ko": "Pro 상태 확인 중",
    "en": "Checking Pro status",
    "files": [
-    "AppShellView.swift:1090"
+    "AppShellView.swift:928"
    ],
    "args": [],
    "targets": [
@@ -3069,7 +3069,7 @@
    "ko": "Pro 영구 구매",
    "en": "Buy Pro permanently",
    "files": [
-    "AppShellView.swift:1274"
+    "AppShellView.swift:1112"
    ],
    "args": [],
    "targets": [
@@ -3081,7 +3081,7 @@
    "ko": "Pro 영구 구매가 완료되었습니다.",
    "en": "Your permanent Pro purchase is complete.",
    "files": [
-    "AppShellView.swift:1295"
+    "AppShellView.swift:1133"
    ],
    "args": [],
    "targets": [
@@ -3093,7 +3093,7 @@
    "ko": "Pro를 영구 이용 중입니다",
    "en": "You own Pro permanently",
    "files": [
-    "AppShellView.swift:1140"
+    "AppShellView.swift:978"
    ],
    "args": [],
    "targets": [
@@ -3483,7 +3483,7 @@
    "ko": "iCloud 백업과 기기 연동",
    "en": "iCloud backup and device sync",
    "files": [
-    "AppShellView.swift:1076"
+    "AppShellView.swift:914"
    ],
    "args": [],
    "targets": [
@@ -3693,7 +3693,7 @@
    "ko": "iPhone 실시간 연결",
    "en": "iPhone connected",
    "files": [
-    "WatchConnectivityController.swift:893"
+    "WatchConnectivityController.swift:857"
    ],
    "args": [],
    "targets": [
@@ -3718,7 +3718,7 @@
    "en": "Connecting to iPhone",
    "files": [
     "WatchConnectivityController.swift:23",
-    "WatchConnectivityController.swift:888"
+    "WatchConnectivityController.swift:852"
    ],
    "args": [],
    "targets": [
@@ -4115,7 +4115,7 @@
    "ko": "{0} → {1} 통행료",
    "en": "Toll: {0} → {1}",
    "files": [
-    "LedgerTollGate.swift:341"
+    "LedgerTollGate.swift:342"
    ],
    "args": [
     "from",
@@ -4564,7 +4564,7 @@
    "ko": "{0} 영업소",
    "en": "{0} toll plaza",
    "files": [
-    "LedgerTollGate.swift:388"
+    "LedgerTollGate.swift:389"
    ],
    "args": [
     "name"
@@ -4823,9 +4823,9 @@
    "ko": "{0} 통행료",
    "en": "Toll: {0}",
    "files": [
-    "LedgerTollGate.swift:339",
-    "LedgerTollGate.swift:345",
-    "LedgerTollGate.swift:624"
+    "LedgerTollGate.swift:340",
+    "LedgerTollGate.swift:346",
+    "LedgerTollGate.swift:626"
    ],
    "args": [
     "road"
@@ -5122,7 +5122,7 @@
    "ko": "{0}건",
    "en": "{0} entries",
    "files": [
-    "LedgerMemoPanel.swift:386"
+    "LedgerMemoPanel.swift:359"
    ],
    "args": [
     "list.count"
@@ -5194,7 +5194,7 @@
    "ko": "{0}고속도로 지선",
    "en": "{0} Expressway branch",
    "files": [
-    "LedgerTollGate.swift:379"
+    "LedgerTollGate.swift:380"
    ],
    "args": [
     "trunk"
@@ -5208,7 +5208,7 @@
    "ko": "{0}고속도로",
    "en": "{0} Expressway",
    "files": [
-    "LedgerTollGate.swift:384"
+    "LedgerTollGate.swift:385"
    ],
    "args": [
     "base"
@@ -5325,7 +5325,7 @@
    "ko": "{0}로 Pro 영구 구매",
    "en": "Buy Pro permanently for {0}",
    "files": [
-    "AppShellView.swift:1269"
+    "AppShellView.swift:1107"
    ],
    "args": [
     "displayPrice"
@@ -6002,7 +6002,7 @@
    "ko": "{0}일 달력",
    "en": "Calendar, day {0}",
    "files": [
-    "MapHomeMapAnnotations.swift:1127"
+    "MapHomeMapAnnotations.swift:1086"
    ],
    "args": [
     "day"
@@ -8124,8 +8124,8 @@
    "ko": "같은 이름의 자주가는 곳이 이미 있습니다.",
    "en": "A frequent place with the same name already exists.",
    "files": [
-    "AppModel+FrequentPlaces.swift:546",
-    "AppModel+FrequentPlaces.swift:573"
+    "AppModel+FrequentPlaces.swift:477",
+    "AppModel+FrequentPlaces.swift:504"
    ],
    "args": [],
    "targets": [
@@ -9121,7 +9121,7 @@
    "ko": "같은 이름의 대분류가 이미 있습니다.",
    "en": "A major category with the same name already exists.",
    "files": [
-    "AppModel+Plans.swift:951"
+    "AppModel+Plans.swift:705"
    ],
    "args": [],
    "targets": [
@@ -11133,18 +11133,6 @@
    ]
   },
   {
-   "key": "|A routine's sub-items cannot be relinked.",
-   "ko": "루틴의 하위 항목을 다시 연결할 수 없습니다.",
-   "en": "A routine's sub-items cannot be relinked.",
-   "files": [
-    "AppModel+Plans.swift:261"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "|A scenic coastal area at the southern tip of Yeongdo-gu, Busan. Cliffs, a lighthouse and forest paths are linked by a loop train.",
    "ko": "부산 영도구 남쪽 끝에 있는 해안 절경지다. 절벽과 등대, 숲길이 이어지며 순환 열차도 이용할 수 있다.",
    "en": "A scenic coastal area at the southern tip of Yeongdo-gu, Busan. Cliffs, a lighthouse and forest paths are linked by a loop train.",
@@ -11641,7 +11629,7 @@
    "ko": "하위 계획은 상위 루틴 기간 안에서만 옮길 수 있습니다.",
    "en": "A sub-plan can only be moved within its parent routine's period.",
    "files": [
-    "AppModel+Plans.swift:836"
+    "AppModel+Plans.swift:590"
    ],
    "args": [],
    "targets": [
@@ -12839,7 +12827,7 @@
    "ko": "상위·하위 계획의 기간을 벗어나지 않도록 길이를 조절해 주세요.",
    "en": "Adjust the length so it stays within the period of the parent and child plans.",
    "files": [
-    "AppModel+Plans.swift:892"
+    "AppModel+Plans.swift:646"
    ],
    "args": [],
    "targets": [
@@ -13016,18 +13004,6 @@
    "en": "Alpensia",
    "files": [
     "MapHomeKoreaPlaceBookData.swift:171"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|Altitude fluctuated by %.1f m, so calibration was cancelled. Stay in one place and try again.",
-   "ko": "고도가 %.1fm나 흔들려 보정을 취소했습니다. 한자리에 선 채로 다시 시도해 주세요.",
-   "en": "Altitude fluctuated by %.1f m, so calibration was cancelled. Stay in one place and try again.",
-   "files": [
-    "AppModel+FrequentPlaces.swift:302"
    ],
    "args": [],
    "targets": [
@@ -13760,18 +13736,6 @@
    "en": "An island south of Tongyeong, South Gyeongsang, known for sweet potatoes and fishing. Ilchulbong offers sea views, and a road circles the island.",
    "files": [
     "MapHomePlaceBookDescriptions.swift:674"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|An item cannot be linked to itself.",
-   "ko": "같은 항목에는 연결할 수 없습니다.",
-   "en": "An item cannot be linked to itself.",
-   "files": [
-    "AppModel+Plans.swift:365"
    ],
    "args": [],
    "targets": [
@@ -16157,8 +16121,8 @@
    "ko": "변경 내용을 저장소에서 다시 확인하지 못했습니다.",
    "en": "Changes could not be verified against storage again.",
    "files": [
-    "AppModel+ActualEditing.swift:320",
-    "AppModel+ActualEditing.swift:334"
+    "AppModel+ActualEditing.swift:210",
+    "AppModel+ActualEditing.swift:224"
    ],
    "args": [],
    "targets": [
@@ -16242,7 +16206,7 @@
    "ko": "위치 좌표를 확인해 주세요.",
    "en": "Check the location coordinates.",
    "files": [
-    "AppModel+FrequentPlaces.swift:607"
+    "AppModel+FrequentPlaces.swift:538"
    ],
    "args": [],
    "targets": [
@@ -16267,18 +16231,6 @@
    "en": "Check your 6-digit PIN and try again.",
    "files": [
     "AppLockAndPIN.swift:146"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|Check your microphone input device.",
-   "ko": "마이크 입력 장치를 확인해 주세요.",
-   "en": "Check your microphone input device.",
-   "files": [
-    "AppModel+Memos.swift:498"
    ],
    "args": [],
    "targets": [
@@ -17120,21 +17072,7 @@
    "ko": "대분류를 추가하지 못했습니다. {0}",
    "en": "Could not add the major category. {0}",
    "files": [
-    "AppModel+Plans.swift:923"
-   ],
-   "args": [
-    "error.localizedDescription"
-   ],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|Could not add the plan to Calendar. {0}",
-   "ko": "계획을 캘린더에 추가하지 못했습니다. {0}",
-   "en": "Could not add the plan to Calendar. {0}",
-   "files": [
-    "AppModel+Plans.swift:777"
+    "AppModel+Plans.swift:677"
    ],
    "args": [
     "error.localizedDescription"
@@ -17148,7 +17086,7 @@
    "ko": "계획 길이를 조절하지 못했습니다.",
    "en": "Could not adjust the plan length.",
    "files": [
-    "AppModel+Plans.swift:897"
+    "AppModel+Plans.swift:651"
    ],
    "args": [],
    "targets": [
@@ -17215,7 +17153,7 @@
    "ko": "대분류를 삭제하지 못했습니다. {0}",
    "en": "Could not delete the major category. {0}",
    "files": [
-    "AppModel+Plans.swift:1038"
+    "AppModel+Plans.swift:792"
    ],
    "args": [
     "error.localizedDescription"
@@ -17229,7 +17167,7 @@
    "ko": "대분류를 수정하지 못했습니다. {0}",
    "en": "Could not edit the major category. {0}",
    "files": [
-    "AppModel+Plans.swift:967"
+    "AppModel+Plans.swift:721"
    ],
    "args": [
     "error.localizedDescription"
@@ -17243,7 +17181,7 @@
    "ko": "연결할 실제 기록 또는 루틴을 찾지 못했습니다.",
    "en": "Could not find the actual record or routine to link.",
    "files": [
-    "AppModel+Plans.swift:285"
+    "AppModel+Plans.swift:213"
    ],
    "args": [],
    "targets": [
@@ -17255,7 +17193,7 @@
    "ko": "삭제할 실제 기록을 찾지 못했습니다.",
    "en": "Could not find the actual record to delete.",
    "files": [
-    "AppModel+ActualEditing.swift:414"
+    "AppModel+ActualEditing.swift:304"
    ],
    "args": [],
    "targets": [
@@ -17268,43 +17206,6 @@
    "en": "Could not find the plan to edit.",
    "files": [
     "AppModel+Plans.swift:107"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|Could not find the plan to send to Calendar.",
-   "ko": "캘린더로 보낼 계획을 찾지 못했습니다.",
-   "en": "Could not find the plan to send to Calendar.",
-   "files": [
-    "AppModel+Plans.swift:746"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|Could not find the routine or action item to link.",
-   "ko": "연결할 루틴 또는 액션아이템을 찾지 못했습니다.",
-   "en": "Could not find the routine or action item to link.",
-   "files": [
-    "AppModel+Plans.swift:213",
-    "AppModel+Plans.swift:349"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|Could not find the routine.",
-   "ko": "루틴을 찾지 못했습니다.",
-   "en": "Could not find the routine.",
-   "files": [
-    "AppModel+Plans.swift:422"
    ],
    "args": [],
    "targets": [
@@ -17340,23 +17241,11 @@
    ]
   },
   {
-   "key": "|Could not link the action item to the routine.",
-   "ko": "액션아이템을 루틴에 연결하지 못했습니다.",
-   "en": "Could not link the action item to the routine.",
-   "files": [
-    "AppModel+Plans.swift:266"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "|Could not move the plan.",
    "ko": "계획을 옮기지 못했습니다.",
    "en": "Could not move the plan.",
    "files": [
-    "AppModel+Plans.swift:841"
+    "AppModel+Plans.swift:595"
    ],
    "args": [],
    "targets": [
@@ -17380,7 +17269,7 @@
    "ko": "음성 메모를 재생하지 못했습니다. {0}",
    "en": "Could not play the voice memo. {0}",
    "files": [
-    "AppModel+Memos.swift:523"
+    "AppModel+Memos.swift:461"
    ],
    "args": [
     "error.localizedDescription"
@@ -17408,7 +17297,7 @@
    "ko": "건강 데이터를 읽지 못했습니다. {0}",
    "en": "Could not read Health data. {0}",
    "files": [
-    "AppModel+ExternalData.swift:626"
+    "AppModel+ExternalData.swift:631"
    ],
    "args": [
     "error.localizedDescription"
@@ -17422,7 +17311,7 @@
    "ko": "앱 사용시간을 읽지 못했습니다. {0}",
    "en": "Could not read app usage time. {0}",
    "files": [
-    "AppModel+ExternalData.swift:726"
+    "AppModel+ExternalData.swift:731"
    ],
    "args": [
     "error.localizedDescription"
@@ -17532,20 +17421,6 @@
    ]
   },
   {
-   "key": "|Could not start voice recording. {0}",
-   "ko": "음성 녹음을 시작하지 못했습니다. {0}",
-   "en": "Could not start voice recording. {0}",
-   "files": [
-    "AppModel+Memos.swift:502"
-   ],
-   "args": [
-    "reason"
-   ],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "|Could not sync with iCloud. {0}",
    "ko": "iCloud와 동기화하지 못했습니다. {0}",
    "en": "Could not sync with iCloud. {0}",
@@ -17564,7 +17439,7 @@
    "ko": "건강 데이터 자동 갱신을 켜지 못했습니다. ",
    "en": "Could not turn on automatic Health data refresh. ",
    "files": [
-    "AppModel+ExternalData.swift:803"
+    "AppModel+ExternalData.swift:808"
    ],
    "args": [],
    "targets": [
@@ -17714,9 +17589,7 @@
    "ko": "현재 위치를 아직 읽지 못했습니다. 위치 권한을 켠 뒤 잠시 후 다시 시도해 주세요.",
    "en": "Current location is not available yet. Turn on location access and try again shortly.",
    "files": [
-    "AppModel+FrequentPlaces.swift:34",
-    "AppModel+FrequentPlaces.swift:262",
-    "AppModel+FrequentPlaces.swift:284"
+    "AppModel+FrequentPlaces.swift:34"
    ],
    "args": [],
    "targets": [
@@ -18060,7 +17933,7 @@
    "ko": "매일",
    "en": "Daily",
    "files": [
-    "AppModel+Plans.swift:625"
+    "AppModel+Plans.swift:421"
    ],
    "args": [],
    "targets": [
@@ -19044,7 +18917,7 @@
    "ko": "위치 이름을 입력해 주세요.",
    "en": "Enter a location name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:600"
+    "AppModel+FrequentPlaces.swift:531"
    ],
    "args": [],
    "targets": [
@@ -19056,7 +18929,7 @@
    "ko": "장소 이름을 입력해 주세요.",
    "en": "Enter a place name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:537"
+    "AppModel+FrequentPlaces.swift:468"
    ],
    "args": [],
    "targets": [
@@ -19068,7 +18941,7 @@
    "ko": "식당 이름을 입력해 주세요.",
    "en": "Enter a restaurant name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:564"
+    "AppModel+FrequentPlaces.swift:495"
    ],
    "args": [],
    "targets": [
@@ -19349,7 +19222,7 @@
    "ko": "캘린더의 고정 일정은 이곳에서 옮길 수 없습니다.",
    "en": "Fixed calendar events cannot be moved here.",
    "files": [
-    "AppModel+Plans.swift:831"
+    "AppModel+Plans.swift:585"
    ],
    "args": [],
    "targets": [
@@ -24971,18 +24844,6 @@
    ]
   },
   {
-   "key": "|Microphone access is required to use voice memos.",
-   "ko": "음성 메모를 사용하려면 마이크 권한이 필요합니다.",
-   "en": "Microphone access is required to use voice memos.",
-   "files": [
-    "AppModel+Memos.swift:472"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "|Mihwangsa",
    "ko": "미황사",
    "en": "Mihwangsa",
@@ -27192,18 +27053,6 @@
    ]
   },
   {
-   "key": "|Please allow Calendar access.",
-   "ko": "캘린더 권한을 허용해 주세요.",
-   "en": "Please allow Calendar access.",
-   "files": [
-    "AppModel+Plans.swift:759"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "|Pompeii",
    "ko": "폼페이 포룸",
    "en": "Pompeii",
@@ -27756,20 +27605,7 @@
    "ko": "반복 세그먼트와 일정은 연결 대상으로 사용할 수 없습니다.",
    "en": "Repeating segments and events cannot be used as link targets.",
    "files": [
-    "AppModel+Plans.swift:303",
-    "AppModel+Plans.swift:357"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "|Repeating segments and routines cannot be linked as action items.",
-   "ko": "반복 세그먼트와 루틴은 액션아이템으로 연결할 수 없습니다.",
-   "en": "Repeating segments and routines cannot be linked as action items.",
-   "files": [
-    "AppModel+Plans.swift:227"
+    "AppModel+Plans.swift:231"
    ],
    "args": [],
    "targets": [
@@ -29633,8 +29469,7 @@
    "ko": "수면·활동 기록은 루틴에만 연결할 수 있습니다.",
    "en": "Sleep and activity records can only be linked to routines.",
    "files": [
-    "AppModel+Plans.swift:312",
-    "AppModel+Plans.swift:381"
+    "AppModel+Plans.swift:240"
    ],
    "args": [],
    "targets": [
@@ -30327,7 +30162,7 @@
    "ko": "일,월,화,수,목,금,토",
    "en": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
    "files": [
-    "AppModel+Plans.swift:635"
+    "AppModel+Plans.swift:431"
    ],
    "args": [],
    "targets": [
@@ -30980,23 +30815,11 @@
    ]
   },
   {
-   "key": "|The action item's time must fall within the routine's period.",
-   "ko": "액션아이템의 시간이 루틴 기간 안에 있어야 합니다.",
-   "en": "The action item's time must fall within the routine's period.",
-   "files": [
-    "AppModel+Plans.swift:256"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "|The actual record's time must fall within the routine's period.",
    "ko": "실제 기록 시간이 루틴 기간 안에 있어야 합니다.",
    "en": "The actual record's time must fall within the routine's period.",
    "files": [
-    "AppModel+Plans.swift:294"
+    "AppModel+Plans.swift:222"
    ],
    "args": [],
    "targets": [
@@ -33301,7 +33124,7 @@
    "ko": "주중",
    "en": "Weekdays",
    "files": [
-    "AppModel+Plans.swift:628"
+    "AppModel+Plans.swift:424"
    ],
    "args": [],
    "targets": [
@@ -33313,7 +33136,7 @@
    "ko": "주말",
    "en": "Weekends",
    "files": [
-    "AppModel+Plans.swift:631"
+    "AppModel+Plans.swift:427"
    ],
    "args": [],
    "targets": [
@@ -34807,7 +34630,7 @@
    "ko": "·",
    "en": ", ",
    "files": [
-    "AppModel+Plans.swift:641"
+    "AppModel+Plans.swift:437"
    ],
    "args": [],
    "targets": [
@@ -35612,7 +35435,7 @@
    "ko": "가계부에서 아이콘을 정하지 못한 가게 이름만 개발자에게 보내 아이콘을 늘리는 데 써요. 금액·시각·위치·계정은 보내지 않고, 끄면 보내지 않아요.",
    "en": "Only the names of merchants whose icon couldn't be chosen are sent to the developer to add more icons. Amounts, times, locations and accounts are never sent, and nothing is sent when off.",
    "files": [
-    "LedgerMerchantCollector.swift:204"
+    "LedgerMerchantCollector.swift:203"
    ],
    "args": [],
    "targets": [
@@ -35674,7 +35497,7 @@
    "ko": "가맹점 이름 보내기",
    "en": "Share merchant names",
    "files": [
-    "LedgerMerchantCollector.swift:192"
+    "LedgerMerchantCollector.swift:191"
    ],
    "args": [],
    "targets": [
@@ -35825,7 +35648,7 @@
    "ko": "같은 길 통행료 자동 추가",
    "en": "Same-route toll, added automatically",
    "files": [
-    "LedgerTollRepeat.swift:561"
+    "LedgerTollRepeat.swift:579"
    ],
    "args": [],
    "targets": [
@@ -35889,7 +35712,7 @@
    "ko": "같은 영업소의 지난 금액",
    "en": "Last amount for this toll plaza",
    "files": [
-    "LedgerTollGate.swift:324"
+    "LedgerTollGate.swift:325"
    ],
    "args": [],
    "targets": [
@@ -35913,7 +35736,7 @@
    "ko": "같은 이름의 대분류가 이미 있습니다.",
    "en": "A major category with the same name already exists.",
    "files": [
-    "AppModel+Plans.swift:950"
+    "AppModel+Plans.swift:704"
    ],
    "args": [],
    "targets": [
@@ -35925,8 +35748,8 @@
    "ko": "같은 이름의 자주가는 곳이 이미 있습니다.",
    "en": "A frequent place with the same name already exists.",
    "files": [
-    "AppModel+FrequentPlaces.swift:545",
-    "AppModel+FrequentPlaces.swift:572"
+    "AppModel+FrequentPlaces.swift:476",
+    "AppModel+FrequentPlaces.swift:503"
    ],
    "args": [],
    "targets": [
@@ -35946,23 +35769,11 @@
    ]
   },
   {
-   "key": "같은 항목에는 연결할 수 없습니다.|An item cannot be linked to itself.",
-   "ko": "같은 항목에는 연결할 수 없습니다.",
-   "en": "An item cannot be linked to itself.",
-   "files": [
-    "AppModel+Plans.swift:364"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "개발자 체험 14일 초기화|Reset developer trial for 14 days",
    "ko": "개발자 체험 14일 초기화",
    "en": "Reset developer trial for 14 days",
    "files": [
-    "AppShellView.swift:1212"
+    "AppShellView.swift:1050"
    ],
    "args": [],
    "targets": [
@@ -35974,7 +35785,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "AppShellView.swift:1289"
+    "AppShellView.swift:1127"
    ],
    "args": [],
    "targets": [
@@ -36135,7 +35946,7 @@
    "ko": "건강 데이터 자동 갱신을 켜지 못했습니다. ",
    "en": "Could not turn on automatic Health data refresh. ",
    "files": [
-    "AppModel+ExternalData.swift:802"
+    "AppModel+ExternalData.swift:807"
    ],
    "args": [],
    "targets": [
@@ -36148,18 +35959,6 @@
    "en": "Health",
    "files": [
     "PermissionOnboardingSheet.swift:62"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "건강 데이터|Health Data",
-   "ko": "건강 데이터",
-   "en": "Health Data",
-   "files": [
-    "AppShellView.swift:988"
    ],
    "args": [],
    "targets": [
@@ -36197,7 +35996,7 @@
    "ko": "건강 데이터를 읽지 못했습니다. {0}",
    "en": "Could not read Health data. {0}",
    "files": [
-    "AppModel+ExternalData.swift:625"
+    "AppModel+ExternalData.swift:630"
    ],
    "args": [
     "error.localizedDescription"
@@ -37208,7 +37007,7 @@
    "ko": "경차 할인 50%",
    "en": "Compact car discount 50%",
    "files": [
-    "LedgerTollRepeat.swift:452"
+    "LedgerTollRepeat.swift:470"
    ],
    "args": [],
    "targets": [
@@ -37220,7 +37019,7 @@
    "ko": "경차",
    "en": "Compact",
    "files": [
-    "LedgerTollRepeat.swift:461"
+    "LedgerTollRepeat.swift:479"
    ],
    "args": [],
    "targets": [
@@ -37244,7 +37043,7 @@
    "ko": "계속 사용",
    "en": "Continue",
    "files": [
-    "AppShellView.swift:1253"
+    "AppShellView.swift:1091"
    ],
    "args": [],
    "targets": [
@@ -37256,7 +37055,7 @@
    "ko": "계속 사용하려면 Pro를 한 번 구매하거나 기존 구매 내역을 복원해 주세요.",
    "en": "Purchase Pro once or restore an existing purchase to continue.",
    "files": [
-    "AppShellView.swift:1180"
+    "AppShellView.swift:1018"
    ],
    "args": [],
    "targets": [
@@ -37333,7 +37132,7 @@
    "ko": "계획 길이를 조절하지 못했습니다.",
    "en": "Could not adjust the plan length.",
    "files": [
-    "AppModel+Plans.swift:896"
+    "AppModel+Plans.swift:650"
    ],
    "args": [],
    "targets": [
@@ -37497,7 +37296,7 @@
    "ko": "계획을 옮기지 못했습니다.",
    "en": "Could not move the plan.",
    "files": [
-    "AppModel+Plans.swift:840"
+    "AppModel+Plans.swift:594"
    ],
    "args": [],
    "targets": [
@@ -37522,20 +37321,6 @@
    "en": "Could not process the plan. {0}",
    "files": [
     "AppModel+WidgetLiveActivity.swift:216"
-   ],
-   "args": [
-    "error.localizedDescription"
-   ],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "계획을 캘린더에 추가하지 못했습니다. {0}|Could not add the plan to Calendar. {0}",
-   "ko": "계획을 캘린더에 추가하지 못했습니다. {0}",
-   "en": "Could not add the plan to Calendar. {0}",
-   "files": [
-    "AppModel+Plans.swift:776"
    ],
    "args": [
     "error.localizedDescription"
@@ -37627,18 +37412,6 @@
    "args": [],
    "targets": [
     "TaptionPlanWidget"
-   ]
-  },
-  {
-   "key": "고도가 %.1fm나 흔들려 보정을 취소했습니다. 한자리에 선 채로 다시 시도해 주세요.|Altitude fluctuated by %.1f m, so calibration was cancelled. Stay in one place and try again.",
-   "ko": "고도가 %.1fm나 흔들려 보정을 취소했습니다. 한자리에 선 채로 다시 시도해 주세요.",
-   "en": "Altitude fluctuated by %.1f m, so calibration was cancelled. Stay in one place and try again.",
-   "files": [
-    "AppModel+FrequentPlaces.swift:301"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
    ]
   },
   {
@@ -37748,7 +37521,7 @@
    "ko": "고속도로",
    "en": "Expressway",
    "files": [
-    "LedgerTollGate.swift:623"
+    "LedgerTollGate.swift:625"
    ],
    "args": [],
    "targets": [
@@ -38335,7 +38108,7 @@
    "ko": "과거 위치 {0}",
    "en": "Past location {0}",
    "files": [
-    "MapHomeView+Playback.swift:864"
+    "MapHomeView+Playback.swift:829"
    ],
    "args": [
     "time"
@@ -38708,7 +38481,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "AppShellView.swift:1315"
+    "AppShellView.swift:1153"
    ],
    "args": [],
    "targets": [
@@ -38720,7 +38493,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "AppShellView.swift:1311"
+    "AppShellView.swift:1149"
    ],
    "args": [],
    "targets": [
@@ -38732,7 +38505,7 @@
    "ko": "구매 및 체험 상태를 확인하고 있습니다.",
    "en": "Checking your purchase and trial status.",
    "files": [
-    "AppShellView.swift:1160"
+    "AppShellView.swift:998"
    ],
    "args": [],
    "targets": [
@@ -38744,7 +38517,7 @@
    "ko": "구매 복원",
    "en": "Restore purchase",
    "files": [
-    "AppShellView.swift:1246"
+    "AppShellView.swift:1084"
    ],
    "args": [],
    "targets": [
@@ -38756,7 +38529,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "AppShellView.swift:1297"
+    "AppShellView.swift:1135"
    ],
    "args": [],
    "targets": [
@@ -38768,7 +38541,7 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "AppShellView.swift:1304"
+    "AppShellView.swift:1142"
    ],
    "args": [],
    "targets": [
@@ -38780,7 +38553,7 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "AppShellView.swift:1306"
+    "AppShellView.swift:1144"
    ],
    "args": [],
    "targets": [
@@ -39085,7 +38858,7 @@
    "ko": "그 사이 다른 사람이 고쳤어요. 최신 내용을 확인하고 다시 해 주세요.",
    "en": "Someone else changed this meanwhile. Check the latest and try again.",
    "files": [
-    "TripShareLedger.swift:487"
+    "TripShareLedger.swift:489"
    ],
    "args": [],
    "targets": [
@@ -39159,8 +38932,7 @@
    "ko": "그날 지출이 없어요. 메모에 「커피 4500」처럼 쓰면 들어가요.",
    "en": "No spending that day. Write a memo like \"Coffee 4500\" to add one.",
    "files": [
-    "LedgerMemoPanel.swift:250",
-    "LedgerMemoPanel.swift:385"
+    "LedgerMemoPanel.swift:358"
    ],
    "args": [],
    "targets": [
@@ -39401,7 +39173,7 @@
    "ko": "금액을 채워 주세요",
    "en": "Please fill in the amount",
    "files": [
-    "LedgerTollGate.swift:323"
+    "LedgerTollGate.swift:324"
    ],
    "args": [],
    "targets": [
@@ -40180,18 +39952,6 @@
    "en": "Pressure ",
    "files": [
     "MapHomeNLEClipFactory.swift:588"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "기압 센서를 읽지 못해 보정을 취소했습니다. 위치 기록을 켠 뒤 다시 시도해 주세요.|Calibration was cancelled because the barometer could not be read. Turn on location recording and try again.",
-   "ko": "기압 센서를 읽지 못해 보정을 취소했습니다. 위치 기록을 켠 뒤 다시 시도해 주세요.",
-   "en": "Calibration was cancelled because the barometer could not be read. Turn on location recording and try again.",
-   "files": [
-    "AppModel+FrequentPlaces.swift:291"
    ],
    "args": [],
    "targets": [
@@ -41032,19 +40792,6 @@
    ]
   },
   {
-   "key": "날짜 정하기|Set dates",
-   "ko": "날짜 정하기",
-   "en": "Set dates",
-   "files": [
-    "TravelWishViews.swift:46",
-    "TravelWishViews.swift:70"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "날짜 줄 늘 펼치기|Date strip from any day",
    "ko": "날짜 줄 늘 펼치기",
    "en": "Date strip from any day",
@@ -41074,7 +40821,6 @@
    "en": "Date",
    "files": [
     "MapHomeDailyCard.swift:374",
-    "MapHomePlaceBookTools.swift:782",
     "TravelNewTripSheet.swift:58"
    ],
    "args": [],
@@ -41088,18 +40834,6 @@
    "en": "Dates",
    "files": [
     "StickerArtBasics.swift:23"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "날짜를 정하면 일정을 넣을 수 있습니다|Set dates to start adding plans",
-   "ko": "날짜를 정하면 일정을 넣을 수 있습니다",
-   "en": "Set dates to start adding plans",
-   "files": [
-    "TravelWishViews.swift:43"
    ],
    "args": [],
    "targets": [
@@ -41952,7 +41686,7 @@
    "ko": "낸 사람이나 나눌 사람 가운데 이 여행에 없는 이름이 있어요.",
    "en": "Someone in Paid by or For whom isn't in this trip.",
    "files": [
-    "TripShareLedger.swift:486"
+    "TripShareLedger.swift:488"
    ],
    "args": [],
    "targets": [
@@ -42430,7 +42164,7 @@
    "ko": "다른 사람이 고치는 중이에요. 잠시 뒤에 다시 해 주세요.",
    "en": "Someone else is editing this. Try again in a moment.",
    "files": [
-    "TripShareLedger.swift:485",
+    "TripShareLedger.swift:487",
     "TripSharePlanEditor.swift:19"
    ],
    "args": [],
@@ -43033,7 +42767,7 @@
    "ko": "대분류를 삭제하지 못했습니다. {0}",
    "en": "Could not delete the major category. {0}",
    "files": [
-    "AppModel+Plans.swift:1037"
+    "AppModel+Plans.swift:791"
    ],
    "args": [
     "error.localizedDescription"
@@ -43047,7 +42781,7 @@
    "ko": "대분류를 수정하지 못했습니다. {0}",
    "en": "Could not edit the major category. {0}",
    "files": [
-    "AppModel+Plans.swift:966"
+    "AppModel+Plans.swift:720"
    ],
    "args": [
     "error.localizedDescription"
@@ -43061,7 +42795,7 @@
    "ko": "대분류를 추가하지 못했습니다. {0}",
    "en": "Could not add the major category. {0}",
    "files": [
-    "AppModel+Plans.swift:922"
+    "AppModel+Plans.swift:676"
    ],
    "args": [
     "error.localizedDescription"
@@ -43807,7 +43541,6 @@
    "ko": "동작 및 피트니스",
    "en": "Motion & Fitness",
    "files": [
-    "AppShellView.swift:986",
     "MapHomeView+Support2.swift:907"
    ],
    "args": [],
@@ -44379,30 +44112,6 @@
    ]
   },
   {
-   "key": "루틴을 찾지 못했습니다.|Could not find the routine.",
-   "ko": "루틴을 찾지 못했습니다.",
-   "en": "Could not find the routine.",
-   "files": [
-    "AppModel+Plans.swift:421"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "루틴의 하위 항목을 다시 연결할 수 없습니다.|A routine's sub-items cannot be relinked.",
-   "ko": "루틴의 하위 항목을 다시 연결할 수 없습니다.",
-   "en": "A routine's sub-items cannot be relinked.",
-   "files": [
-    "AppModel+Plans.swift:260"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "링크만으로는 들어올 수 없어요. 비밀번호는 링크와 다른 방법으로 따로 알려 주세요.|The link alone isn't enough to join. Send the password separately from the link.",
    "ko": "링크만으로는 들어올 수 없어요. 비밀번호는 링크와 다른 방법으로 따로 알려 주세요.",
    "en": "The link alone isn't enough to join. Send the password separately from the link.",
@@ -44444,18 +44153,6 @@
    "en": "The microphone input device is unavailable.",
    "files": [
     "VoiceMemoServices.swift:139"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "마이크 입력 장치를 확인해 주세요.|Check your microphone input device.",
-   "ko": "마이크 입력 장치를 확인해 주세요.",
-   "en": "Check your microphone input device.",
-   "files": [
-    "AppModel+Memos.swift:497"
    ],
    "args": [],
    "targets": [
@@ -44789,7 +44486,7 @@
    "ko": "매일",
    "en": "Daily",
    "files": [
-    "AppModel+Plans.swift:625"
+    "AppModel+Plans.swift:421"
    ],
    "args": [],
    "targets": [
@@ -44827,7 +44524,7 @@
    "ko": "머문 곳",
    "en": "Place",
    "files": [
-    "LedgerTollRepeat.swift:654",
+    "LedgerTollRepeat.swift:672",
     "AssistantActivity.swift:207",
     "AssistantActivity.swift:300"
    ],
@@ -45683,18 +45380,6 @@
    ]
   },
   {
-   "key": "모든 권한이 확인되면 GPS와 센서 기록이 5분 간격으로 자동 시작됩니다.|GPS and sensor recording starts automatically every 5 minutes after all permissions are verified.",
-   "ko": "모든 권한이 확인되면 GPS와 센서 기록이 5분 간격으로 자동 시작됩니다.",
-   "en": "GPS and sensor recording starts automatically every 5 minutes after all permissions are verified.",
-   "files": [
-    "AppShellView.swift:860"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "모든 데이터 삭제 화면을 열까요?|Open the screen to erase all data?",
    "ko": "모든 데이터 삭제 화면을 열까요?",
    "en": "Open the screen to erase all data?",
@@ -46431,24 +46116,11 @@
    ]
   },
   {
-   "key": "반복 세그먼트와 루틴은 액션아이템으로 연결할 수 없습니다.|Repeating segments and routines cannot be linked as action items.",
-   "ko": "반복 세그먼트와 루틴은 액션아이템으로 연결할 수 없습니다.",
-   "en": "Repeating segments and routines cannot be linked as action items.",
-   "files": [
-    "AppModel+Plans.swift:226"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "반복 세그먼트와 일정은 연결 대상으로 사용할 수 없습니다.|Repeating segments and events cannot be used as link targets.",
    "ko": "반복 세그먼트와 일정은 연결 대상으로 사용할 수 없습니다.",
    "en": "Repeating segments and events cannot be used as link targets.",
    "files": [
-    "AppModel+Plans.swift:302",
-    "AppModel+Plans.swift:356"
+    "AppModel+Plans.swift:230"
    ],
    "args": [],
    "targets": [
@@ -47036,7 +46708,7 @@
    "ko": "백그라운드 동기화",
    "en": "Background sync",
    "files": [
-    "WatchConnectivityController.swift:894"
+    "WatchConnectivityController.swift:858"
    ],
    "args": [],
    "targets": [
@@ -47504,7 +47176,7 @@
    "ko": "버튼을 누르면 14일 무료 체험이 시작됩니다. 자동 결제는 없습니다.",
    "en": "Tap the button to start a 14-day free trial. You will not be charged automatically.",
    "files": [
-    "AppShellView.swift:1165"
+    "AppShellView.swift:1003"
    ],
    "args": [],
    "targets": [
@@ -47579,8 +47251,8 @@
    "ko": "변경 내용을 저장소에서 다시 확인하지 못했습니다.",
    "en": "Changes could not be verified against storage again.",
    "files": [
-    "AppModel+ActualEditing.swift:319",
-    "AppModel+ActualEditing.swift:333"
+    "AppModel+ActualEditing.swift:209",
+    "AppModel+ActualEditing.swift:223"
    ],
    "args": [],
    "targets": [
@@ -47834,7 +47506,7 @@
    "ko": "보낸 이름 지우기",
    "en": "Delete sent names",
    "files": [
-    "LedgerMerchantCollector.swift:216"
+    "LedgerMerchantCollector.swift:215"
    ],
    "args": [],
    "targets": [
@@ -47870,7 +47542,7 @@
    "ko": "보낼 이름 {0}개",
    "en": "{0} names to send",
    "files": [
-    "LedgerMerchantCollector.swift:212"
+    "LedgerMerchantCollector.swift:211"
    ],
    "args": [
     "pending"
@@ -48203,7 +47875,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "AppShellView.swift:1313"
+    "AppShellView.swift:1151"
    ],
    "args": [],
    "targets": [
@@ -48398,7 +48070,7 @@
    "ko": "분류별",
    "en": "By category",
    "files": [
-    "LedgerMemoPanel.swift:382"
+    "LedgerMemoPanel.swift:355"
    ],
    "args": [],
    "targets": [
@@ -49476,8 +49148,8 @@
    "en": "Delete",
    "files": [
     "LedgerMessageRules.swift:306",
-    "MapHomePlaceBookTools.swift:845",
-    "MapHomeSettingsSheets.swift:111"
+    "MapHomeSettingsSheets.swift:111",
+    "MapHomeSettingsSheets.swift:144"
    ],
    "args": [],
    "targets": [
@@ -49501,7 +49173,7 @@
    "ko": "삭제할 실제 기록을 찾지 못했습니다.",
    "en": "Could not find the actual record to delete.",
    "files": [
-    "AppModel+ActualEditing.swift:413"
+    "AppModel+ActualEditing.swift:303"
    ],
    "args": [],
    "targets": [
@@ -49669,7 +49341,7 @@
    "ko": "상위·하위 계획의 기간을 벗어나지 않도록 길이를 조절해 주세요.",
    "en": "Adjust the length so it stays within the period of the parent and child plans.",
    "files": [
-    "AppModel+Plans.swift:891"
+    "AppModel+Plans.swift:645"
    ],
    "args": [],
    "targets": [
@@ -50095,7 +49767,7 @@
    "ko": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
    "en": "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
    "files": [
-    "AppShellView.swift:1149"
+    "AppShellView.swift:987"
    ],
    "args": [],
    "targets": [
@@ -50401,7 +50073,7 @@
    "ko": "서버에서 지웠어요",
    "en": "Deleted from the server",
    "files": [
-    "LedgerMerchantCollector.swift:220"
+    "LedgerMerchantCollector.swift:219"
    ],
    "args": [],
    "targets": [
@@ -50652,9 +50324,9 @@
    "ko": "설정 열기",
    "en": "Open Settings",
    "files": [
-    "AppShellView.swift:971",
     "MapHomeScreenRecording.swift:704",
-    "MapHomeStickerEditor.swift:266"
+    "MapHomeStickerEditor.swift:266",
+    "MapHomeView+Presentation.swift:384"
    ],
    "args": [],
    "targets": [
@@ -50669,18 +50341,6 @@
     "MapHomeView+Menu2.swift:220",
     "MapHomeView+Menu2.swift:237",
     "MapHomeView+Presentation.swift:455"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "설정 필요|Required",
-   "ko": "설정 필요",
-   "en": "Required",
-   "files": [
-    "AppShellView.swift:924"
    ],
    "args": [],
    "targets": [
@@ -51380,8 +51040,7 @@
    "ko": "수면·활동 기록은 루틴에만 연결할 수 있습니다.",
    "en": "Sleep and activity records can only be linked to routines.",
    "files": [
-    "AppModel+Plans.swift:311",
-    "AppModel+Plans.swift:380"
+    "AppModel+Plans.swift:239"
    ],
    "args": [],
    "targets": [
@@ -52092,7 +51751,7 @@
    "ko": "시간대별 날씨 기록",
    "en": "Hourly weather records",
    "files": [
-    "AppShellView.swift:1064"
+    "AppShellView.swift:902"
    ],
    "args": [],
    "targets": [
@@ -52152,7 +51811,7 @@
    "ko": "시간순",
    "en": "By time",
    "files": [
-    "LedgerMemoPanel.swift:383"
+    "LedgerMemoPanel.swift:356"
    ],
    "args": [],
    "targets": [
@@ -52416,7 +52075,7 @@
    "ko": "식당 이름을 입력해 주세요.",
    "en": "Enter a restaurant name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:563"
+    "AppModel+FrequentPlaces.swift:494"
    ],
    "args": [],
    "targets": [
@@ -52506,7 +52165,7 @@
    "ko": "실시간 GPS와 이동 경로",
    "en": "Live GPS and travel routes",
    "files": [
-    "AppShellView.swift:1068"
+    "AppShellView.swift:906"
    ],
    "args": [],
    "targets": [
@@ -52544,18 +52203,6 @@
    "en": "With live status",
    "files": [
     "FlightPickerSheet.swift:266"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "실시간 현황|Live Activities",
-   "ko": "실시간 현황",
-   "en": "Live Activities",
-   "files": [
-    "AppShellView.swift:994"
    ],
    "args": [],
    "targets": [
@@ -52632,7 +52279,7 @@
    "ko": "실제 기록 시간이 루틴 기간 안에 있어야 합니다.",
    "en": "The actual record's time must fall within the routine's period.",
    "files": [
-    "AppModel+Plans.swift:293"
+    "AppModel+Plans.swift:221"
    ],
    "args": [],
    "targets": [
@@ -53001,18 +52648,6 @@
    "en": "No location fix yet (check location permission and collection).",
    "files": [
     "TripLiveLocationBand.swift:159"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "아직 담은 곳이 없습니다.|No stops yet.",
-   "ko": "아직 담은 곳이 없습니다.",
-   "en": "No stops yet.",
-   "files": [
-    "MapHomePlaceBookTools.swift:788"
    ],
    "args": [],
    "targets": [
@@ -53452,7 +53087,6 @@
    "ko": "알림",
    "en": "Notifications",
    "files": [
-    "AppShellView.swift:992",
     "AssistantDataCommands.swift:704",
     "PermissionOnboardingSheet.swift:80"
    ],
@@ -53663,35 +53297,11 @@
    ]
   },
   {
-   "key": "액션아이템을 루틴에 연결하지 못했습니다.|Could not link the action item to the routine.",
-   "ko": "액션아이템을 루틴에 연결하지 못했습니다.",
-   "en": "Could not link the action item to the routine.",
-   "files": [
-    "AppModel+Plans.swift:265"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "액션아이템의 시간이 루틴 기간 안에 있어야 합니다.|The action item's time must fall within the routine's period.",
-   "ko": "액션아이템의 시간이 루틴 기간 안에 있어야 합니다.",
-   "en": "The action item's time must fall within the routine's period.",
-   "files": [
-    "AppModel+Plans.swift:255"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
    "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
    "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
    "files": [
-    "AppShellView.swift:1151"
+    "AppShellView.swift:989"
    ],
    "args": [],
    "targets": [
@@ -53835,7 +53445,7 @@
    "ko": "앱 사용시간을 읽지 못했습니다. {0}",
    "en": "Could not read app usage time. {0}",
    "files": [
-    "AppModel+ExternalData.swift:725"
+    "AppModel+ExternalData.swift:730"
    ],
    "args": [
     "error.localizedDescription"
@@ -54443,18 +54053,6 @@
    ]
   },
   {
-   "key": "언젠가 갈 여행|A trip for someday",
-   "ko": "언젠가 갈 여행",
-   "en": "A trip for someday",
-   "files": [
-    "TravelWishViews.swift:42"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "언젠가|Someday",
    "ko": "언젠가",
    "en": "Someday",
@@ -54652,7 +54250,7 @@
    "ko": "여권으로 돌아가기",
    "en": "Back to passport",
    "files": [
-    "MapHomePlaceBookTools.swift:941"
+    "MapHomePlaceBookTools.swift:848"
    ],
    "args": [],
    "targets": [
@@ -54863,18 +54461,6 @@
    "en": "Preview trip plan draft",
    "files": [
     "AssistantConverseView.swift:126"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "여행 계획|Trip plan",
-   "ko": "여행 계획",
-   "en": "Trip plan",
-   "files": [
-    "MapHomePlaceBookTools.swift:780"
    ],
    "args": [],
    "targets": [
@@ -55410,7 +54996,7 @@
    "ko": "여행으로 가기",
    "en": "Go to travel",
    "files": [
-    "MapHomePlaceBookTools.swift:969"
+    "MapHomePlaceBookTools.swift:876"
    ],
    "args": [],
    "targets": [
@@ -55520,7 +55106,7 @@
    "ko": "연결 대기",
    "en": "Waiting for connection",
    "files": [
-    "WatchConnectivityController.swift:890"
+    "WatchConnectivityController.swift:854"
    ],
    "args": [],
    "targets": [
@@ -55544,7 +55130,7 @@
    "ko": "연결 상태 확인 중",
    "en": "Checking connection",
    "files": [
-    "WatchConnectivityController.swift:896"
+    "WatchConnectivityController.swift:860"
    ],
    "args": [],
    "targets": [
@@ -56257,24 +55843,11 @@
    ]
   },
   {
-   "key": "연결할 루틴 또는 액션아이템을 찾지 못했습니다.|Could not find the routine or action item to link.",
-   "ko": "연결할 루틴 또는 액션아이템을 찾지 못했습니다.",
-   "en": "Could not find the routine or action item to link.",
-   "files": [
-    "AppModel+Plans.swift:212",
-    "AppModel+Plans.swift:348"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "연결할 실제 기록 또는 루틴을 찾지 못했습니다.|Could not find the actual record or routine to link.",
    "ko": "연결할 실제 기록 또는 루틴을 찾지 못했습니다.",
    "en": "Could not find the actual record or routine to link.",
    "files": [
-    "AppModel+Plans.swift:284"
+    "AppModel+Plans.swift:212"
    ],
    "args": [],
    "targets": [
@@ -58766,7 +58339,7 @@
    "ko": "위치 이름을 입력해 주세요.",
    "en": "Enter a location name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:599"
+    "AppModel+FrequentPlaces.swift:530"
    ],
    "args": [],
    "targets": [
@@ -58852,7 +58425,7 @@
    "ko": "위치 좌표를 확인해 주세요.",
    "en": "Check the location coordinates.",
    "files": [
-    "AppModel+FrequentPlaces.swift:606"
+    "AppModel+FrequentPlaces.swift:537"
    ],
    "args": [],
    "targets": [
@@ -58901,7 +58474,6 @@
    "ko": "위치 항상 허용",
    "en": "Always Location",
    "files": [
-    "AppShellView.swift:982",
     "MapHomeView+Support2.swift:903"
    ],
    "args": [],
@@ -59107,20 +58679,6 @@
    ]
   },
   {
-   "key": "음성 녹음을 시작하지 못했습니다. {0}|Could not start voice recording. {0}",
-   "ko": "음성 녹음을 시작하지 못했습니다. {0}",
-   "en": "Could not start voice recording. {0}",
-   "files": [
-    "AppModel+Memos.swift:501"
-   ],
-   "args": [
-    "reason"
-   ],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "음성 메모 재생을 시작하지 못했습니다.|Voice memo playback could not be started.",
    "ko": "음성 메모 재생을 시작하지 못했습니다.",
    "en": "Voice memo playback could not be started.",
@@ -59145,23 +58703,11 @@
    ]
   },
   {
-   "key": "음성 메모를 사용하려면 마이크 권한이 필요합니다.|Microphone access is required to use voice memos.",
-   "ko": "음성 메모를 사용하려면 마이크 권한이 필요합니다.",
-   "en": "Microphone access is required to use voice memos.",
-   "files": [
-    "AppModel+Memos.swift:471"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "음성 메모를 재생하지 못했습니다. {0}|Could not play the voice memo. {0}",
    "ko": "음성 메모를 재생하지 못했습니다. {0}",
    "en": "Could not play the voice memo. {0}",
    "files": [
-    "AppModel+Memos.swift:522"
+    "AppModel+Memos.swift:460"
    ],
    "args": [
     "error.localizedDescription"
@@ -59229,7 +58775,7 @@
    "ko": "음악을 넣지 못해 음악 없이 저장했습니다.",
    "en": "Couldn't add music, so the video was saved without it.",
    "files": [
-    "MapHomeView+Playback.swift:228"
+    "MapHomeView+Playback.swift:198"
    ],
    "args": [],
    "targets": [
@@ -59397,7 +58943,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "AppShellView.swift:1283"
+    "AppShellView.swift:1121"
    ],
    "args": [],
    "targets": [
@@ -61249,7 +60795,7 @@
    "ko": "일,월,화,수,목,금,토",
    "en": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
    "files": [
-    "AppModel+Plans.swift:634"
+    "AppModel+Plans.swift:430"
    ],
    "args": [],
    "targets": [
@@ -61273,7 +60819,7 @@
    "ko": "일반",
    "en": "Standard",
    "files": [
-    "LedgerTollRepeat.swift:460"
+    "LedgerTollRepeat.swift:478"
    ],
    "args": [],
    "targets": [
@@ -61347,7 +60893,7 @@
    "ko": "일상",
    "en": "Everyday",
    "files": [
-    "MapHomePlaceBookTools.swift:956"
+    "MapHomePlaceBookTools.swift:863"
    ],
    "args": [],
    "targets": [
@@ -62140,18 +61686,6 @@
    ]
   },
   {
-   "key": "자동 기록에 필요한 권한입니다. 빠진 권한이 있으면 기록 화면을 사용할 수 없습니다.|These permissions are required for automatic recording. The timeline remains locked until all are enabled.",
-   "ko": "자동 기록에 필요한 권한입니다. 빠진 권한이 있으면 기록 화면을 사용할 수 없습니다.",
-   "en": "These permissions are required for automatic recording. The timeline remains locked until all are enabled.",
-   "files": [
-    "AppShellView.swift:887"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "자동 기록으로 만든 하루|A day from automatic records",
    "ko": "자동 기록으로 만든 하루",
    "en": "A day from automatic records",
@@ -62410,7 +61944,7 @@
    "ko": "자주 가는 곳",
    "en": "Frequent place",
    "files": [
-    "AppModel+FrequentPlaces.swift:782"
+    "AppModel+FrequentPlaces.swift:713"
    ],
    "args": [],
    "targets": [
@@ -62648,7 +62182,6 @@
    "en": "Search places",
    "files": [
     "MapHomePlaceBookTools.swift:597",
-    "MapHomePlaceBookTools.swift:783",
     "MapHomeView+Map.swift:158"
    ],
    "args": [],
@@ -62785,7 +62318,7 @@
    "ko": "장소 이름을 입력해 주세요.",
    "en": "Enter a place name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:536"
+    "AppModel+FrequentPlaces.swift:467"
    ],
    "args": [],
    "targets": [
@@ -63145,7 +62678,7 @@
    "ko": "저장하지 못했어요. 잠시 뒤에 다시 해 주세요.",
    "en": "Couldn't save. Try again in a moment.",
    "files": [
-    "TripShareLedger.swift:488"
+    "TripShareLedger.swift:490"
    ],
    "args": [],
    "targets": [
@@ -63244,7 +62777,7 @@
    "ko": "전기·수소차 할인",
    "en": "EV discount",
    "files": [
-    "LedgerTollRepeat.swift:453"
+    "LedgerTollRepeat.swift:471"
    ],
    "args": [],
    "targets": [
@@ -63256,7 +62789,7 @@
    "ko": "전기·수소차",
    "en": "EV · hydrogen",
    "files": [
-    "LedgerTollRepeat.swift:462"
+    "LedgerTollRepeat.swift:480"
    ],
    "args": [],
    "targets": [
@@ -63678,7 +63211,7 @@
    "ko": "정산을 마감해서 공동 지출은 바꿀 수 없어요.",
    "en": "Settlement is closed, so shared expenses can't be changed.",
    "files": [
-    "TripShareLedger.swift:484"
+    "TripShareLedger.swift:486"
    ],
    "args": [],
    "targets": [
@@ -63727,23 +63260,11 @@
    "ko": "정상요금 {0}",
    "en": "Normal fare {0}",
    "files": [
-    "LedgerTollGate.swift:226"
+    "LedgerTollGate.swift:227"
    ],
    "args": [
     "money"
    ],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "정하기|Set",
-   "ko": "정하기",
-   "en": "Set",
-   "files": [
-    "TravelWishViews.swift:75"
-   ],
-   "args": [],
    "targets": [
     "TaptionPlan"
    ]
@@ -63808,7 +63329,6 @@
    "ko": "정확한 위치",
    "en": "Precise Location",
    "files": [
-    "AppShellView.swift:984",
     "MapHomeView+Support2.swift:905"
    ],
    "args": [],
@@ -64066,7 +63586,7 @@
    "ko": "종일",
    "en": "All day",
    "files": [
-    "LedgerMemoPanel.swift:474",
+    "LedgerMemoPanel.swift:447",
     "MapHomeTodayCalendar.swift:238"
    ],
    "args": [],
@@ -64189,7 +63709,7 @@
    "ko": "주말 할증 5%",
    "en": "Weekend surcharge 5%",
    "files": [
-    "LedgerTollRepeat.swift:454"
+    "LedgerTollRepeat.swift:472"
    ],
    "args": [],
    "targets": [
@@ -64201,7 +63721,7 @@
    "ko": "주말",
    "en": "Weekends",
    "files": [
-    "AppModel+Plans.swift:631"
+    "AppModel+Plans.swift:427"
    ],
    "args": [],
    "targets": [
@@ -64273,7 +63793,7 @@
    "ko": "주중",
    "en": "Weekdays",
    "files": [
-    "AppModel+Plans.swift:628"
+    "AppModel+Plans.swift:424"
    ],
    "args": [],
    "targets": [
@@ -64913,7 +64433,7 @@
    "ko": "지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가",
    "en": "Toll plaza passed · same commute amount, added automatically",
    "files": [
-    "LedgerTollGate.swift:301"
+    "LedgerTollGate.swift:302"
    ],
    "args": [],
    "targets": [
@@ -64925,7 +64445,7 @@
    "ko": "지난 톨게이트 · 요금을 몰라 확인 필요",
    "en": "Toll plaza passed · fare unknown, please check",
    "files": [
-    "LedgerTollGate.swift:322"
+    "LedgerTollGate.swift:323"
    ],
    "args": [],
    "targets": [
@@ -64937,7 +64457,7 @@
    "ko": "지난 톨게이트로 자동 추가",
    "en": "Added from the toll plazas passed",
    "files": [
-    "LedgerTollGate.swift:225"
+    "LedgerTollGate.swift:226"
    ],
    "args": [],
    "targets": [
@@ -65141,18 +64661,6 @@
    ]
   },
   {
-   "key": "지도 축소|Zoom map out",
-   "ko": "지도 축소",
-   "en": "Zoom map out",
-   "files": [
-    "MapHomeView+Map.swift:1157"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "지도 출처|Map attribution",
    "ko": "지도 출처",
    "en": "Map attribution",
@@ -65234,18 +64742,6 @@
    "en": "Items without a map pin",
    "files": [
     "TripItemStatus.swift:126"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "지도 확대|Zoom map in",
-   "ko": "지도 확대",
-   "en": "Zoom map in",
-   "files": [
-    "MapHomeView+Map.swift:1156"
    ],
    "args": [],
    "targets": [
@@ -65580,7 +65076,7 @@
    "ko": "지우지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't delete. Try again shortly.",
    "files": [
-    "LedgerMerchantCollector.swift:220"
+    "LedgerMerchantCollector.swift:219"
    ],
    "args": [],
    "targets": [
@@ -65837,7 +65333,7 @@
    "ko": "지하철·버스 자동 판정",
    "en": "Automatic subway and bus detection",
    "files": [
-    "AppShellView.swift:1072"
+    "AppShellView.swift:910"
    ],
    "args": [],
    "targets": [
@@ -66553,8 +66049,7 @@
    "ko": "첫날",
    "en": "First day",
    "files": [
-    "TravelNewTripSheet.swift:58",
-    "TravelWishViews.swift:67"
+    "TravelNewTripSheet.swift:58"
    ],
    "args": [],
    "targets": [
@@ -66907,7 +66402,7 @@
    "ko": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.",
    "en": "Keep using every feature with no additional payment or renewal.",
    "files": [
-    "AppShellView.swift:1175"
+    "AppShellView.swift:1013"
    ],
    "args": [],
    "targets": [
@@ -67170,7 +66665,7 @@
    "ko": "출퇴근 할인 20%",
    "en": "Commute discount 20%",
    "files": [
-    "LedgerTollRepeat.swift:451"
+    "LedgerTollRepeat.swift:469"
    ],
    "args": [],
    "targets": [
@@ -67182,7 +66677,7 @@
    "ko": "출퇴근 할인 50%",
    "en": "Commute discount 50%",
    "files": [
-    "LedgerTollRepeat.swift:450"
+    "LedgerTollRepeat.swift:468"
    ],
    "args": [],
    "targets": [
@@ -67301,7 +66796,7 @@
    "en": "Canceled",
    "files": [
     "FlightFare.swift:106",
-    "LedgerMemoPanel.swift:287",
+    "LedgerMemoPanel.swift:260",
     "LedgerSheet.swift:302"
    ],
    "args": [],
@@ -67578,7 +67073,7 @@
    "ko": "카카오 길찾기로 자동 추가",
    "en": "Added from Kakao directions",
    "files": [
-    "LedgerTollGate.swift:628"
+    "LedgerTollGate.swift:630"
    ],
    "args": [],
    "targets": [
@@ -67590,7 +67085,7 @@
    "ko": "카카오 예상 통행료",
    "en": "Kakao estimated toll",
    "files": [
-    "LedgerTollGate.swift:629"
+    "LedgerTollGate.swift:631"
    ],
    "args": [],
    "targets": [
@@ -67665,18 +67160,6 @@
    "en": "Edit fixed calendar events in the Calendar app.",
    "files": [
     "AppModel+Plans.swift:114"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "캘린더 권한을 허용해 주세요.|Please allow Calendar access.",
-   "ko": "캘린더 권한을 허용해 주세요.",
-   "en": "Please allow Calendar access.",
-   "files": [
-    "AppModel+Plans.swift:758"
    ],
    "args": [],
    "targets": [
@@ -67784,18 +67267,6 @@
    ]
   },
   {
-   "key": "캘린더 전체 접근|Full Calendar Access",
-   "ko": "캘린더 전체 접근",
-   "en": "Full Calendar Access",
-   "files": [
-    "AppShellView.swift:990"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "캘린더 접근 허용|Allow calendar access",
    "ko": "캘린더 접근 허용",
    "en": "Allow calendar access",
@@ -67847,18 +67318,6 @@
    ]
   },
   {
-   "key": "캘린더로 보낼 계획을 찾지 못했습니다.|Could not find the plan to send to Calendar.",
-   "ko": "캘린더로 보낼 계획을 찾지 못했습니다.",
-   "en": "Could not find the plan to send to Calendar.",
-   "files": [
-    "AppModel+Plans.swift:745"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "캘린더를 연결하지 못했습니다. {0}|Could not connect Calendar. {0}",
    "ko": "캘린더를 연결하지 못했습니다. {0}",
    "en": "Could not connect Calendar. {0}",
@@ -67889,7 +67348,7 @@
    "ko": "캘린더의 고정 일정은 이곳에서 옮길 수 없습니다.",
    "en": "Fixed calendar events cannot be moved here.",
    "files": [
-    "AppModel+Plans.swift:830"
+    "AppModel+Plans.swift:584"
    ],
    "args": [],
    "targets": [
@@ -68885,20 +68344,6 @@
    ]
   },
   {
-   "key": "표본이 {0}개뿐이라 보정을 취소했습니다. 잠시 후 다시 시도해 주세요.|Calibration was cancelled because only {0} samples were collected. Try again shortly.",
-   "ko": "표본이 {0}개뿐이라 보정을 취소했습니다. 잠시 후 다시 시도해 주세요.",
-   "en": "Calibration was cancelled because only {0} samples were collected. Try again shortly.",
-   "files": [
-    "AppModel+FrequentPlaces.swift:291"
-   ],
-   "args": [
-    "collected"
-   ],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "표시 간격|Update every",
    "ko": "표시 간격",
    "en": "Update every",
@@ -69154,18 +68599,6 @@
    ]
   },
   {
-   "key": "필수 권한 설정|Required permissions",
-   "ko": "필수 권한 설정",
-   "en": "Required permissions",
-   "files": [
-    "AppShellView.swift:883"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "하교했어요|Left school",
    "ko": "하교했어요",
    "en": "Left school",
@@ -69277,30 +68710,6 @@
    ]
   },
   {
-   "key": "하루 재생 일시 정지|Pause day playback",
-   "ko": "하루 재생 일시 정지",
-   "en": "Pause day playback",
-   "files": [
-    "MapHomeView+Playback.swift:146"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "하루 재생|Play day",
-   "ko": "하루 재생",
-   "en": "Play day",
-   "files": [
-    "MapHomeView+Playback.swift:147"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "하루 재생을 60fps 영상으로 그립니다. 끊김 없이 저장됩니다.|Renders the day at 60 fps with no dropped frames.",
    "ko": "하루 재생을 60fps 영상으로 그립니다. 끊김 없이 저장됩니다.",
    "en": "Renders the day at 60 fps with no dropped frames.",
@@ -69341,7 +68750,7 @@
    "ko": "하루 지출",
    "en": "Daily spending",
    "files": [
-    "LedgerMemoPanel.swift:379"
+    "LedgerMemoPanel.swift:352"
    ],
    "args": [],
    "targets": [
@@ -69492,7 +68901,7 @@
    "ko": "하위 계획은 상위 루틴 기간 안에서만 옮길 수 있습니다.",
    "en": "A sub-plan can only be moved within its parent routine's period.",
    "files": [
-    "AppModel+Plans.swift:835"
+    "AppModel+Plans.swift:589"
    ],
    "args": [],
    "targets": [
@@ -69642,7 +69051,7 @@
    "ko": "한 번 결제 · 자동 갱신 없음",
    "en": "One-time purchase · No auto-renewal",
    "files": [
-    "AppShellView.swift:1234"
+    "AppShellView.swift:1072"
    ],
    "args": [],
    "targets": [
@@ -70343,20 +69752,7 @@
    "ko": "허용됨",
    "en": "Allowed",
    "files": [
-    "AppShellView.swift:925",
     "FirstRunTutorialPolicy.swift:198"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "허용됨|Granted",
-   "ko": "허용됨",
-   "en": "Granted",
-   "files": [
-    "AppShellView.swift:950"
    ],
    "args": [],
    "targets": [
@@ -70368,9 +69764,9 @@
    "ko": "허용하기",
    "en": "Allow",
    "files": [
-    "AppShellView.swift:973",
     "FirstRunTutorialGuides.swift:548",
-    "MapHomeView+Support2.swift:918"
+    "MapHomeView+Support2.swift:918",
+    "PermissionOnboardingSheet.swift:274"
    ],
    "args": [],
    "targets": [
@@ -70584,9 +69980,7 @@
    "ko": "현재 위치를 아직 읽지 못했습니다. 위치 권한을 켠 뒤 잠시 후 다시 시도해 주세요.",
    "en": "Current location is not available yet. Turn on location access and try again shortly.",
    "files": [
-    "AppModel+FrequentPlaces.swift:33",
-    "AppModel+FrequentPlaces.swift:261",
-    "AppModel+FrequentPlaces.swift:283"
+    "AppModel+FrequentPlaces.swift:33"
    ],
    "args": [],
    "targets": [
@@ -70990,7 +70384,7 @@
    "ko": "확인",
    "en": "OK",
    "files": [
-    "AppShellView.swift:1114",
+    "AppShellView.swift:952",
     "AssistantConnectView.swift:219",
     "AssistantPINSheet.swift:61"
    ],

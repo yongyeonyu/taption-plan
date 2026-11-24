@@ -495,8 +495,6 @@ struct MapHomeView: View {
 
     @State var routeDocumentProjectionGate = MapHomeRouteDocumentProjectionGate()
 
-    @State var isPlaybackIntroActive = false
-
     @State var playbackClock = MapHomePlaybackClock()
 
     @State var dayReadingsCache = MapHomeDayReadingsCache()

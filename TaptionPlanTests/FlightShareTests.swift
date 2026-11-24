@@ -24,6 +24,36 @@ final class FlightShareTests: XCTestCase {
 
     // MARK: 보관함
 
+    /// REV1124 A6: 글이 파일로 오면 경로가 아니라 내용을 읽는다(크기 상한·UTF-8).
+    func testSharedTextReadsFileContentsInsteadOfPath() throws {
+        let file = container.appendingPathComponent("notice.txt")
+        try Data(booking.utf8).write(to: file)
+        XCTAssertEqual(FlightShareStore.sharedText(from: file), booking)
+        XCTAssertEqual(FlightShareStore.sharedText(from: file as NSURL), booking)
+        XCTAssertEqual(FlightShareStore.sharedText(from: booking), booking)
+        XCTAssertEqual(FlightShareStore.sharedText(from: Data(booking.utf8)), booking)
+        XCTAssertEqual(FlightShareStore.sharedText(from: URL(string: "https://example.com/booking")), "https://example.com/booking")
+
+        let big = container.appendingPathComponent("big.txt")
+        try Data(repeating: 0x61, count: FlightShareStore.maximumTextBytes + 1).write(to: big)
+        XCTAssertNil(FlightShareStore.sharedText(from: big), "상한을 넘는 파일은 읽지 않는다")
+        let binary = container.appendingPathComponent("bin.txt")
+        try Data([0xFF, 0xFE, 0xFD]).write(to: binary)
+        XCTAssertNil(FlightShareStore.sharedText(from: binary), "UTF-8이 아니면 버린다")
+        XCTAssertNil(FlightShareStore.sharedText(from: container.appendingPathComponent("missing.txt")))
+        XCTAssertNil(FlightShareStore.sharedText(from: 42))
+    }
+
+    /// REV1124 A5: 여러 쪽이 동시에 넣어도 색인이 서로 덮어쓰지 않는다.
+    func testConcurrentEnqueuesKeepEveryEntry() {
+        let container = container!
+        let now = now
+        DispatchQueue.concurrentPerform(iterations: 12) { index in
+            _ = FlightShareStore.enqueue(text: "가짜 알림 \(index)", now: now, container: container)
+        }
+        XCTAssertEqual(FlightShareStore.pending(now: now, container: container).count, 12)
+    }
+
     func testStoreQueuesTextAndPassAndClearsThemAfterProcessing() throws {
         XCTAssertTrue(FlightShareStore.enqueue(text: "  \(booking)  ", now: now, container: container))
         XCTAssertTrue(FlightShareStore.enqueue(passData: Data("zip".utf8), now: now.addingTimeInterval(1), container: container))

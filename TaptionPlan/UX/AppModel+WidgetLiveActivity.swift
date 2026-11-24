@@ -372,12 +372,12 @@ extension AppModel {
               !commands.isEmpty else {
             return
         }
-        if !repositoryAlreadyLoaded,
-           commands.contains(where: {
-               $0.appliedToSharedRepository == true
-           }),
+        // 위젯이 저장소에 이미 쓴 명령은 그 계획과 그 계획의 실제 기록만 저장소 값으로 옮긴다.
+        // 통째로 바꾸면 아직 저장 안 한 메모리 변경이 사라진다(REV1124 A4).
+        let sharedPlanIDs = Set(commands.filter { $0.appliedToSharedRepository == true }.map(\.planID))
+        if !repositoryAlreadyLoaded, !sharedPlanIDs.isEmpty,
            let reloaded = try? await repository.load() {
-            snapshot = reloaded
+            snapshot = TaptionWidgetCommandMerge.merging(planIDs: sharedPlanIDs, from: reloaded, into: snapshot)
         }
         for command in commands {
             guard command.appliedToSharedRepository != true else {
@@ -722,5 +722,40 @@ extension AppModel {
             WidgetCenter.shared.reloadAllTimelines()
             Self.integrationLogger.notice("Widget timeline reload requested")
         }
+    }
+}
+
+/// 위젯 명령이 바꾼 계획·실제 기록만 저장소 스냅샷에서 현재 스냅샷으로 옮긴다(REV1124 A4).
+/// 명령을 다시 적용하지 않고 값을 옮기므로 여러 번 불러도 같다(30분 미루기가 두 번 되지 않는다).
+enum TaptionWidgetCommandMerge {
+    static func merging(
+        planIDs: Set<UUID>,
+        from stored: TaptionDataSnapshot,
+        into current: TaptionDataSnapshot
+    ) -> TaptionDataSnapshot {
+        guard !planIDs.isEmpty else { return current }
+        var merged = current
+        var changed = false
+        for planID in planIDs {
+            guard let plan = stored.plans.first(where: { $0.id == planID }) else { continue }
+            if let index = merged.plans.firstIndex(where: { $0.id == planID }) {
+                if merged.plans[index] != plan { merged.plans[index] = plan; changed = true }
+            } else {
+                merged.plans.append(plan)
+                changed = true
+            }
+            // 명령은 실제 기록을 끝내거나 더하기만 한다. 메모리에만 있는 그 계획의 기록은 남긴다.
+            var actuals = merged.actuals
+            for actual in stored.actuals where actual.planID == planID {
+                if let index = actuals.firstIndex(where: { $0.id == actual.id }) {
+                    actuals[index] = actual
+                } else {
+                    actuals.append(actual)
+                }
+            }
+            if actuals != merged.actuals { merged.actuals = actuals; changed = true }
+        }
+        if changed { merged.updatedAt = max(current.updatedAt, stored.updatedAt) }
+        return merged
     }
 }

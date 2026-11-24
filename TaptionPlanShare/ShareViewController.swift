@@ -74,10 +74,9 @@ final class ShareViewController: UIViewController {
 
     private func loadString(_ provider: NSItemProvider, type: String) async -> String? {
         await withCheckedContinuation { continuation in
+            // 글이 파일로 오면 경로가 아니라 내용을 읽는다(REV1124 A6).
             provider.loadItem(forTypeIdentifier: type, options: nil) { value, _ in
-                if let string = value as? String { continuation.resume(returning: string) }
-                else if let url = value as? URL { continuation.resume(returning: url.absoluteString) }
-                else { continuation.resume(returning: nil) }
+                continuation.resume(returning: FlightShareStore.sharedText(from: value))
             }
         }
     }

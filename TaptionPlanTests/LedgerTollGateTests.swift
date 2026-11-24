@@ -224,6 +224,25 @@ final class LedgerTollGateTests: XCTestCase {
         XCTAssertTrue(LedgerTollGate.candidates(drives: [plain], existing: [], handled: [], now: at(10)).isEmpty, "영업소를 못 찾으면 같은 길 방식")
     }
 
+    /// REV1124L9: 금방 되돌아오는 길(가는 길 도착 18분 뒤 출발)의 통행료가 가는 길 통행료에 가려 빠지지 않는다.
+    func testQuickReturnIsNotHiddenByTheOutboundToll() {
+        var outbound = LedgerTollRepeat.Drive(from: "집", to: "회사", start: at(8), end: at(8.6))
+        outbound.passes = [pass(north, 8.1), pass(south, 8.5)]
+        var back = LedgerTollRepeat.Drive(from: "회사", to: "집", start: at(8.9), end: at(9.7))
+        back.passes = [pass(south, 9.0), pass(north, 9.6)]
+        XCTAssertTrue(LedgerTollRepeat.covers(back, at(8.5)), "가는 길 통행료가 되돌아오는 길의 「그 무렵」에 든다")
+        var paid = LedgerEntry(occurredAt: at(8.5), amount: 900, title: "통행료")
+        paid.category = .transport
+        XCTAssertEqual(LedgerTollGate.candidates(drives: [outbound, back], existing: [paid], handled: [], now: at(11)).map(\.drive.key), [back.key])
+        var paidBack = paid
+        paidBack.occurredAt = at(9.6)
+        XCTAssertTrue(LedgerTollGate.candidates(drives: [outbound, back], existing: [paid, paidBack], handled: [], now: at(11)).isEmpty, "두 길 다 냈으면 더 넣지 않는다")
+        // 되돌아오는 길이 아니면(다른 곳으로 이어 간 길) 예전처럼 그 무렵 통행료가 가린다.
+        var onward = back
+        onward.to = "카페"
+        XCTAssertTrue(LedgerTollGate.candidates(drives: [outbound, onward], existing: [paid], handled: [], now: at(11)).isEmpty)
+    }
+
     func testFragmentsMergeTheirPassesOnce() {
         var first = LedgerTollRepeat.Drive(from: "회사", to: "집", start: at(19), end: at(19.3))
         first.passes = [pass(north, 19.1, meters: 60)]

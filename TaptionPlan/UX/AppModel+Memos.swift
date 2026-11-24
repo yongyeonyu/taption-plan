@@ -443,68 +443,6 @@ extension AppModel {
         }
     }
 
-    /// 음성 메모도 붙일 항목을 찾지 않는다. 메모 입력이 열려 있으면 그 순간에
-    /// 놓인다.
-    func toggleVoiceMemo(kind: MemoKind) async {
-        guard memoEntry != nil else { return }
-
-        if isRecordingVoiceMemo {
-            guard let url = voiceMemoRecorder.stop() else {
-                isRecordingVoiceMemo = false
-                return
-            }
-            isRecordingVoiceMemo = false
-            addAttachmentMemoAtEntryInstant(
-                kind: kind,
-                attachmentKind: .audio,
-                localIdentifier: url.path
-            )
-            return
-        }
-
-        voiceMemoPlayer.stop()
-        playingVoiceAttachmentID = nil
-        let granted = await voiceMemoRecorder.requestPermission()
-        snapshot.settings.permissions[.microphone] =
-            granted ? .authorized : .denied
-        guard granted else {
-            userFacingError = AppLanguagePreference.text(
-                korean: "음성 메모를 사용하려면 마이크 권한이 필요합니다.",
-                english: "Microphone access is required to use voice memos."
-            )
-            await persist()
-            return
-        }
-
-        do {
-            let root = try FileManager.default.url(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask,
-                appropriateFor: nil,
-                create: true
-            )
-            _ = try voiceMemoRecorder.start(
-                in: root.appendingPathComponent(
-                    "TaptionPlan/VoiceMemos",
-                    isDirectory: true
-                )
-            )
-            isRecordingVoiceMemo = true
-            await persist()
-        } catch {
-            isRecordingVoiceMemo = false
-            let reason = (error as? VoiceMemoRecordingError)?.localizedDescription
-                ?? AppLanguagePreference.text(
-                    korean: "마이크 입력 장치를 확인해 주세요.",
-                    english: "Check your microphone input device."
-                )
-            userFacingError = AppLanguagePreference.text(
-                korean: "음성 녹음을 시작하지 못했습니다. \(reason)",
-                english: "Could not start voice recording. \(reason)"
-            )
-        }
-    }
-
     func toggleVoicePlayback(_ attachment: MemoAttachment) {
         guard attachment.kind == .audio else { return }
         if playingVoiceAttachmentID == attachment.id {

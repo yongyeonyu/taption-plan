@@ -104,6 +104,25 @@ enum AssistantRealtimeBackoff {
     }
 }
 
+/// 재연결 순번(REV1124 S8). 끊길 때마다 한 칸 올라 간격이 1→2→4…60초로 늘고,
+/// 인사(`hello`)를 받고 `stableSeconds` 넘게 붙어 있던 접속만 성공으로 보고 처음으로 돌린다.
+/// 붙자마자 끊기는 서버에 1초마다 다시 붙지 않게 한다.
+struct AssistantRealtimeReconnect: Equatable, Sendable {
+    static let stableSeconds: TimeInterval = 60
+    private(set) var attempt = 0
+
+    mutating func delay(
+        afterHello gotHello: Bool, connectedFor seconds: TimeInterval,
+        jitter: Double = Double.random(in: -0.25...0.25)
+    ) -> TimeInterval {
+        if gotHello, seconds >= Self.stableSeconds { attempt = 0 }
+        attempt += 1
+        return AssistantRealtimeBackoff.delay(attempt: attempt, jitter: jitter)
+    }
+
+    mutating func reset() { attempt = 0 }
+}
+
 protocol AssistantSocket: Sendable {
     func receive() async throws -> String
     func send(_ text: String) async throws
@@ -156,25 +175,27 @@ final class AssistantRealtime {
     ) async {
         var cursor = AssistantRealtimeCursor(value: defaults.integer(forKey: Self.cursorKey))
         var attempt = 0
+        var reconnect = AssistantRealtimeReconnect()
         while !Task.isCancelled {
             guard Self.isEnabled(defaults: defaults), AssistantLiveSync.mode(defaults: defaults) != .off else {
                 setConnected(false)
                 await wait(10)
                 continue
             }
-            if isDown { await wait(Self.retryAfterDown); if Task.isCancelled { break }; isDown = false; failures = 0 }
+            if isDown { await wait(Self.retryAfterDown); if Task.isCancelled { break }; isDown = false; failures = 0; reconnect.reset() }
             guard let socket = makeSocket(cursor.value) else { await wait(60); continue }
             cursor.beginConnection()
             counters.connects += 1
             if attempt > 0 { counters.reconnects += 1 }
             attempt += 1
+            let openedAt = ProcessInfo.processInfo.systemUptime
             let outcome = await session(socket, cursor: &cursor, defaults: defaults, wait: wait, apply: apply)
             socket.cancel()
             setConnected(false)
             if Task.isCancelled { break }
-            if outcome.gotHello { failures = 0; attempt = 1 } else { failures += 1 }
+            if outcome.gotHello { failures = 0 } else { failures += 1 }
             if failures >= Self.failuresBeforeDown { isDown = true; counters.downs += 1; continue }
-            await wait(AssistantRealtimeBackoff.delay(attempt: max(failures, 1)))
+            await wait(reconnect.delay(afterHello: outcome.gotHello, connectedFor: ProcessInfo.processInfo.systemUptime - openedAt))
         }
         setConnected(false)
     }
@@ -212,6 +233,13 @@ final class AssistantRealtime {
         return outcome
     }
 
+    /// 소켓마다 새 세션을 만들면 무효화하지 않은 세션이 쌓인다(REV1124 S8). 하나를 계속 쓴다.
+    nonisolated static let socketSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }()
+
     /// 실제 소켓: `wss://<중계>/rt/ws?since=<커서>`, 헤더 인증(쿼리에 키를 넣지 않는다).
     static func liveSocket(since: Int, env: AssistantRegistration.Environment = .live) -> AssistantSocket? {
         guard env.host != nil,
@@ -220,9 +248,7 @@ final class AssistantRealtime {
         parts.scheme = "wss"
         guard let url = parts.url else { return nil }
         request.url = url
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.waitsForConnectivity = false
-        let task = URLSession(configuration: configuration).webSocketTask(with: request)
+        let task = socketSession.webSocketTask(with: request)
         task.maximumMessageSize = AssistantRealtimeMessage.maximumBytes
         task.resume()
         return LiveAssistantSocket(task: task)

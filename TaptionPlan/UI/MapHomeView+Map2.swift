@@ -501,21 +501,6 @@ extension MapHomeView {
         )
     }
 
-    func toggleMapHeadingMode(using proxy: MapProxy? = nil) {
-        compassControlState = compassControlState.toggled
-        if compassControlState.followsHeading {
-            headingMonitor.start()
-            applyMapHeading(using: proxy)
-        } else {
-            headingMonitor.stop()
-            focusUserLocation(
-                using: proxy,
-                heading: compassControlState.mapCameraHeading,
-                preservesCamera: true
-            )
-        }
-    }
-
     func applyMapHeading(using proxy: MapProxy?) {
         guard isHeadingMode else { return }
         let heading = headingMonitor.headingDegrees
@@ -600,12 +585,5 @@ extension MapHomeView {
            abs(level - sharedZoomLevel) > 0.02 {
             sharedZoomLevel = level
         }
-    }
-
-    func flushMapCameraFrame(using proxy: MapProxy) {
-        guard let frame = mapCameraFrameProjection.finish(
-            nowUptime: ProcessInfo.processInfo.systemUptime
-        ) else { return }
-        applyMapCameraFrame(frame, using: proxy)
     }
 }

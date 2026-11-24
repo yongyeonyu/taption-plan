@@ -794,6 +794,45 @@ extension FeatureEngineTests {
         )
     }
 
+    /// REV1124 A4: 위젯이 저장소에 쓴 명령은 그 계획·실제 기록만 옮기고, 메모리에만 있던 다른 변경은 남긴다.
+    func testWidgetCommandMergeKeepsUnsavedChangesAndIsIdempotent() throws {
+        let base = makeDate(2026, 7, 30, 9)
+        let plan = PlanRecord(
+            title: "집중 작업",
+            span: TimeSpan(start: base, end: base.addingTimeInterval(hour)),
+            categoryID: "project"
+        )
+        let other = PlanRecord(
+            title: "가짜 산책",
+            span: TimeSpan(start: base.addingTimeInterval(2 * hour), end: base.addingTimeInterval(3 * hour)),
+            categoryID: "exercise"
+        )
+        var stored = TaptionDataSnapshot.empty
+        stored.plans = [plan, other]
+        stored = try TaptionWidgetCommandEngine.apply(
+            TaptionWidgetCommand(planID: plan.id, kind: .complete, requestedAt: base.addingTimeInterval(45 * 60)),
+            to: stored
+        )
+
+        var current = TaptionDataSnapshot.empty
+        var editedOther = other
+        editedOther.title = "메모리에서 고친 산책"
+        current.plans = [plan, editedOther]
+
+        let merged = TaptionWidgetCommandMerge.merging(planIDs: [plan.id], from: stored, into: current)
+        XCTAssertEqual(merged.plans.first { $0.id == plan.id }?.status, .completed)
+        XCTAssertEqual(merged.plans.first { $0.id == other.id }?.title, "메모리에서 고친 산책", "다른 계획의 저장 안 한 변경은 남는다")
+        XCTAssertEqual(merged.actuals.count, 1)
+        XCTAssertEqual(merged.actuals.first?.planID, plan.id)
+
+        let again = TaptionWidgetCommandMerge.merging(planIDs: [plan.id], from: stored, into: merged)
+        XCTAssertEqual(again, merged, "두 번 불러도 같다")
+        XCTAssertEqual(
+            TaptionWidgetCommandMerge.merging(planIDs: [], from: stored, into: current),
+            current
+        )
+    }
+
     func testWidgetSyncStatusUsesGroundTruthFingerprint() {
         var groundTruth = TaptionWidgetPayload.empty
         groundTruth.sourceFingerprint = "ground-truth"

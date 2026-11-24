@@ -36,7 +36,6 @@ enum LedgerMerchantCollector {
         var accepted = 0
         var rejected = 0
         var failure: Failure?
-        var skippedTooSoon = false
     }
 
     static func isEnabled(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: enabledKey) }
@@ -130,7 +129,7 @@ enum LedgerMerchantCollector {
     ) async -> Result {
         guard isEnabled(defaults) else { return Result(failure: .disabled) }
         if let last = defaults.object(forKey: lastAttemptKey) as? Date, now.timeIntervalSince(last) < minimumInterval {
-            return Result(skippedTooSoon: true)
+            return Result()
         }
         return await send(env: env, defaults: defaults, now: now, entries: entries)
     }

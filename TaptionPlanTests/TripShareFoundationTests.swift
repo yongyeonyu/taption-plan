@@ -201,6 +201,26 @@ final class TripShareFoundationTests: XCTestCase {
         XCTAssertNil(ShareContent.ownExpense(own, visibility: .hidden), "비공개는 올릴 것이 없다")
     }
 
+    /// REV1124L7: 방에서 금액·통화가 바뀐 외화 개인 지출은 옛 원화 환산을 버린다. 그대로면 이 기기가 채운 값을 지킨다.
+    func testOwnExpenseDropsTheOldKRWWhenTheAmountChanges() throws {
+        let roomID = TripShareMapping.roomItemID(entryID: UUID())
+        let usd = ShareOwnExpenseContent(amount: 10_000, currency: "USD", memo: "기념품", at: 1_950_000_000_000, by: 2)
+        var existing = try XCTUnwrap(TripShareMapping.entry(usd, roomItemID: roomID, tripID: "t1"))
+        XCTAssertNil(existing.amountKRW)
+        existing.amountKRW = 140_000
+        XCTAssertEqual(TripShareMapping.entry(usd, roomItemID: roomID, tripID: "t1", existing: existing)?.amountKRW, 140_000, "금액이 그대로면 지킨다")
+        var cheaper = usd
+        cheaper.amount = 5_000
+        XCTAssertNil(TripShareMapping.entry(cheaper, roomItemID: roomID, tripID: "t1", existing: existing)?.amountKRW, "금액이 바뀌면 옛 환산(USD 100 = 14만 원)을 쓰지 않는다")
+        var yen = usd
+        yen.currency = "JPY"
+        XCTAssertNil(TripShareMapping.entry(yen, roomItemID: roomID, tripID: "t1", existing: existing)?.amountKRW, "통화가 바뀌어도 버린다")
+        var won = usd
+        won.currency = "KRW"
+        won.amount = 30_000
+        XCTAssertEqual(TripShareMapping.entry(won, roomItemID: roomID, tripID: "t1", existing: existing)?.amountKRW, 30_000)
+    }
+
     func testTripMetaRoundTripsAndKeepsLocalFlag() {
         let trip = TravelTrip(
             id: "t1", title: "가을 여행", startDay: "2031-10-01", endDay: "2031-10-04", countryCode: "JP", regionName: "간사이",

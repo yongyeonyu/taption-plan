@@ -24,7 +24,6 @@ final class MapHomeViewWork {
     var expectedRouteRefreshGeneration: UInt64 = 0
     var expectedRouteRefreshGate = MapHomeExpectedRouteRefreshGate<MapHomeExpectedRouteBuildSignature>()
     var liveRouteProjectionRefreshTask: Task<Void, Never>?
-    var playbackIntroTask: Task<Void, Never>?
     var dayPlaybackTask: Task<Void, Never>?
     var lastPlaybackTraceUptime: TimeInterval = 0
     var lastPlaybackRouteProjectionUptime: TimeInterval = 0
@@ -107,10 +106,6 @@ extension MapHomeView {
     var liveRouteProjectionRefreshTask: Task<Void, Never>? {
         get { work.liveRouteProjectionRefreshTask }
         nonmutating set { work.liveRouteProjectionRefreshTask = newValue }
-    }
-    var playbackIntroTask: Task<Void, Never>? {
-        get { work.playbackIntroTask }
-        nonmutating set { work.playbackIntroTask = newValue }
     }
     var dayPlaybackTask: Task<Void, Never>? {
         get { work.dayPlaybackTask }

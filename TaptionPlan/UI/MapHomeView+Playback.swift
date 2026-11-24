@@ -118,36 +118,6 @@ extension MapHomeView {
         return all.filter { $0.timestamp.map { $0 <= now } ?? true }
     }
 
-    var dayPlaybackButton: some View {
-        Button {
-            toggleDayPlayback()
-        } label: {
-            Image(systemName: isDayPlaybackRunning ? "pause.fill" : "play.fill")
-                .font(.system(size: MapHomeSearchLayoutMath.playbackIconSize, weight: .bold))
-                .foregroundStyle(Color.tpInk)
-                .frame(
-                    width: MapHomeSearchLayoutMath.playbackVisualSize,
-                    height: MapHomeSearchLayoutMath.playbackVisualSize
-                )
-                .background(Color.tpSurface.opacity(0.96), in: Circle())
-                .overlay {
-                    Circle().stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
-                }
-                .taptionShadow(.floating)
-                .frame(
-                    width: MapHomeSearchLayoutMath.playbackTouchSize,
-                    height: MapHomeSearchLayoutMath.playbackTouchSize
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            isDayPlaybackRunning
-                ? language.text("하루 재생 일시 정지", "Pause day playback")
-                : language.text("하루 재생", "Play day")
-        )
-    }
-
     var recordingLayers: MapHomeRecordingLayers {
         MapHomeRecordingLayers(rawValue: recordingLayersRaw)
     }
@@ -288,8 +258,6 @@ extension MapHomeView {
         recordCurrentPlaybackAlignment()
         lastPlaybackRouteProjectionUptime = ProcessInfo.processInfo.systemUptime
         // 재생은 개요 연출 없이 00시 위치로 바로 포커싱한다(대표 지시, ARC1030A05).
-        isPlaybackIntroActive = false
-        playbackIntroTask?.cancel()
         // 벡터 지도와 Apple 지도 모두 구동기가 프레임마다 지도 엔진에 카메라를 바로 놓는다(대표 지시, ARC1030A04).
         startDriverPlayback(
             startMinute: currentMinute, endMinute: playbackEndMinute, movingRanges: movingRanges
@@ -478,7 +446,6 @@ extension MapHomeView {
         ))
         syncPlaybackDriverProjection(driver)
         driver.isAdaptiveZoom = MapHomePlaybackZoomMode(rawValue: playbackZoomModeRaw) != .fixed
-        driver.isCameraSuppressed = { isPlaybackIntroActive }
         // 측정용: `-benchMinute=none|sel|cur|proj`면 분 알림이 하는 일을 골라서 한다(정지 원인을 가를 때만 쓴다, ARC1030A01).
         let benchMinute = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("-benchMinute=") }?
             .dropFirst("-benchMinute=".count)
@@ -564,8 +531,6 @@ extension MapHomeView {
     func stopDayPlayback(resetProgress: Bool) {
         playbackDriver?.stop()
         playbackDriver = nil
-        playbackIntroTask?.cancel()
-        isPlaybackIntroActive = false
         selectedPawprintTimestamp = nil
         selectedPawprintCoordinate = nil
         let wasRunning = isDayPlaybackRunning
@@ -1058,7 +1023,6 @@ extension MapHomeView {
     /// Apple 지도의 재생 중 속도 비례 줌. 가운데 맞추기는 지도 뷰가 하고, 여기서는 거리만 바꾼다.
     func advanceApplePlaybackZoom() {
         guard isDayPlaybackRunning,
-              !isPlaybackIntroActive,
               TimelineInteractionFrameGate.shouldRender(
                   lastUptime: &lastPlaybackMapFocusUptime,
                   nowUptime: ProcessInfo.processInfo.systemUptime,

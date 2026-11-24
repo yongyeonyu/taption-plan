@@ -706,47 +706,6 @@ struct MapHomeVectorPlayerTriangle: Shape {
     }
 }
 
-private struct MapHomeLocationButtonIcon: View {
-    let state: MapHomeLocationButtonState
-    let showsGPSDot: Bool
-
-    private let dotColor = Color(hex: "#E5352B")
-
-    private var targetColor: Color {
-        switch state {
-        case .unavailable: Color.tpPastelGray
-        case .locating: Color.tpPastelSky.opacity(0.55)
-        case .available: Color.tpPastelSky
-        case .following: Color.tpReferenceBlue
-        }
-    }
-
-    var body: some View {
-        ZStack {
-            Image(systemName: "scope")
-                .font(.system(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .semibold))
-                .foregroundStyle(targetColor)
-
-            if state.showsTrackingDot {
-                Circle()
-                    .stroke(Color.tpReferenceBlue.opacity(0.5), lineWidth: 2)
-                    .frame(width: 30, height: 30)
-            }
-
-            if showsGPSDot {
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: 7, height: 7)
-                    .overlay {
-                        Circle()
-                            .stroke(.white, lineWidth: 1.2)
-                    }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 struct MapHomeHistoricalLocationMarker: View {
     var body: some View {
         Canvas { context, size in

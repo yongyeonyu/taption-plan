@@ -76,14 +76,6 @@ enum LedgerMessageParser {
         return !(hasPaymentSign(body) && amount(body) != nil)
     }
     private static let aiNeverWords = ["비밀번호", "보안코드", "otp", "verification code", "광고)", "수신거부", "무료거부", "080-"]
-
-    /// 문자 자동화와 앱 알림 자동화가 같은 결제를 두 번 넘기면 하나만 남긴다. 같은 금액·통화·종류가 10분 안에 이미 있으면 같은 결제다.
-    static func isDuplicate(_ entry: LedgerEntry, in entries: [LedgerEntry]) -> Bool {
-        entries.contains {
-            $0.source == .message && $0.amount == entry.amount && $0.currency == entry.currency && $0.kind == entry.kind
-                && abs($0.occurredAt.timeIntervalSince(entry.occurredAt)) <= 600
-        }
-    }
     private static let currencies = ["USD", "JPY", "EUR", "CNY", "TWD", "HKD", "THB", "VND", "SGD", "PHP", "IDR", "GBP", "AUD", "CAD"]
     /// 해외 승인 문자에만 쓰는 통화. 「KRW 39,050 해외승인」은 원화다.
     private static let messageCurrencies = currencies + ["KRW", "RUB", "CHF", "MYR", "NZD", "MOP", "INR", "AED", "TRY", "MXN", "SEK", "NOK", "DKK"]
@@ -284,12 +276,6 @@ enum LedgerMessageParser {
         var result = line
         for amount in wonAmounts(line).reversed() { result.removeSubrange(amount.range) }
         return result
-    }
-
-    /// 한 줄짜리 앱 알림(「KB국민은행 출금 12,000원 스타벅스강남 잔액 …」)의 가게: 금액이 있는 줄에서
-    /// 잔액·누적·금액·카드 이름·결제 낱말·시각을 뺀 나머지.
-    static func inlineMerchant(_ text: String) -> String? {
-        text.split(separator: "\n").map(String.init).lazy.filter { !wonAmounts($0).isEmpty }.compactMap { merchant($0, after: nil) }.first
     }
 
     // MARK: 가게 이름 찾기

@@ -46,8 +46,6 @@ final class MapHomePlaybackDriver {
     var expectedCoordinate: (Date) -> GeoPoint? = { _ in nil }
     /// 적응 줌이 꺼져 있으면 카메라 거리를 바꾸지 않는다.
     var isAdaptiveZoom = true
-    /// 재생 시작 연출 동안에는 카메라를 움직이지 않는다.
-    var isCameraSuppressed: () -> Bool = { false }
     weak var sink: MapHomePlaybackSink?
     var onMinute: (Double) -> Void = { _ in }
     var onFinished: () -> Void = {}
@@ -116,8 +114,8 @@ final class MapHomePlaybackDriver {
         // 00시에 위치 기록이 없어도 하루의 첫 위치로 바로 포커싱한다. 예전에는 이동이 시작돼서야 카메라가 움직였다(ARC1030A05).
         let coordinate = smoothedPosition(at: date) ?? lastCoordinate ?? firstCoordinate
         if let coordinate { lastCoordinate = coordinate }
-        if isCameraSuppressed() || sink == nil { frameStats.cameraSkips += 1 }
-        if !isCameraSuppressed(), let sink {
+        if sink == nil { frameStats.cameraSkips += 1 }
+        if let sink {
             frameStats.cameraApplies += 1
             let current = sink.playbackCameraDistance
             let distance: Double

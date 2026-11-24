@@ -122,7 +122,7 @@ extension TaptionStoreV2 {
             LIMIT 1
             """)
         defer { sqlite3_finalize(conflict) }
-        if sqlite3_step(conflict) == SQLITE_ROW {
+        if try nextRow(db, conflict) {
             throw TaptionStoreV2Error.rawEventConflict(
                 kind: String(cString: sqlite3_column_text(conflict, 0)), id: String(cString: sqlite3_column_text(conflict, 1))
             )
@@ -244,26 +244,46 @@ public enum TaptionRestoreStaging {
 
     /// 커밋 뒤 끝내지 못한 메모 합치기를 마저 하고(멱등), 그 밖의 남은 준비 파일을 지운다.
     /// 실패하면 표시와 그 준비 파일을 남겨 다음 작업이 다시 한다.
-    public static func recover(store: TaptionStoreV2, memoStore: TaptionStoreV2?) async {
+    /// `recover`가 남은 메모 표시를 어떻게 처리했는지. 앱은 지금 결과를 버리고, 진단 로그(`store_restore_memos_missing`)와
+    /// `TaptionStoreQualityLedger.snapshot().missingRestoreMemoFiles`로 본다.
+    public enum RecoverOutcome: Equatable, Sendable {
+        case nothingPending
+        case finished
+        /// 표시는 있는데 준비 파일이 없어 메모를 합칠 수 없었다(REV1124D8). 표시는 지운다(다시 해도 파일이 생기지 않는다).
+        case memoFileMissing
+        /// 표시를 읽지 못했거나, 메모 저장소가 없거나, 합치기·표시 지우기가 실패해 다음 작업이 다시 한다.
+        case retryLater
+    }
+
+    @discardableResult
+    public static func recover(store: TaptionStoreV2, memoStore: TaptionStoreV2?) async -> RecoverOutcome {
         let root = root(of: store)
         var keep: String?
+        var outcome = RecoverOutcome.nothingPending
         // D3: 표시를 읽지 못하면(DB 오류 등) 아무것도 지우지 않는다. 지워 버리면 아직 합치지 못한 메모 준비 파일이 사라진다.
         let marker: String?
-        do { marker = try await store.meta(pendingMemoKey) } catch { return }
+        do { marker = try await store.meta(pendingMemoKey) } catch { return .retryLater }
         if let pending = marker, !pending.isEmpty {
             let file = root.appendingPathComponent(pending, isDirectory: true).appendingPathComponent(fileName)
+            let fileExists = FileManager.default.fileExists(atPath: file.path)
             do {
-                if let memoStore, FileManager.default.fileExists(atPath: file.path) {
+                if fileExists {
+                    // 메모 저장소 없이 열린 실행에서는 준비 파일을 지우지 않고 남겨 둔다(지우면 메모가 사라진다).
+                    guard let memoStore else { throw TaptionStoreV2Error.openFailed("memo store missing") }
                     _ = try await applyMemos(file, to: memoStore)
                 }
                 try await store.setMeta(pendingMemoKey, "")
+                outcome = fileExists ? .finished : .memoFileMissing
+                if !fileExists { TaptionStoreQualityLedger.shared.recordMissingRestoreMemoFile() }
             } catch {
                 keep = pending
+                outcome = .retryLater
             }
         }
         for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [] where name != keep {
             try? FileManager.default.removeItem(at: root.appendingPathComponent(name))
         }
+        return outcome
     }
 
     private static func applyMemos(_ file: URL, to memoStore: TaptionStoreV2) async throws -> Int {

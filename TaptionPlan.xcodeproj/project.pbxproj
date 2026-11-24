@@ -50,7 +50,6 @@
 		A1FA119C943D414BBBC9CDA9 /* MapHomeStride.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11501F768BFA9562791B /* MapHomeStride.swift */; };
 		A1FA114B649575874095E7E4 /* MapHomeCalendarPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1117C18536CF5C5AE2C0 /* MapHomeCalendarPolicies.swift */; };
 		A1FA113C5869FE29648957F6 /* TimelineDetailPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA114C9607F825D87DDABD /* TimelineDetailPanel.swift */; };
-		A1FA11EB640567D972E12891 /* TimelineSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11013C73958F69782D38 /* TimelineSelection.swift */; };
 		B10802000000000000000012 /* OfflineVectorTileCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10802000000000000000002 /* OfflineVectorTileCache.swift */; };
 		B10802000000000000000011 /* OfflineVectorTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10802000000000000000001 /* OfflineVectorTiles.swift */; };
 		A1FA115BFD9ADB6D5F57D8C1 /* SensorReadingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11E186E821582D4654B6 /* SensorReadingModels.swift */; };
@@ -1024,7 +1023,6 @@
 		F1FA11501F768BFA9562791B /* MapHomeStride.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeStride.swift; sourceTree = "<group>"; };
 		F1FA1117C18536CF5C5AE2C0 /* MapHomeCalendarPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeCalendarPolicies.swift; sourceTree = "<group>"; };
 		F1FA114C9607F825D87DDABD /* TimelineDetailPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDetailPanel.swift; sourceTree = "<group>"; };
-		F1FA11013C73958F69782D38 /* TimelineSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSelection.swift; sourceTree = "<group>"; };
 		B10802000000000000000002 /* OfflineVectorTileCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVectorTileCache.swift; sourceTree = "<group>"; };
 		B10802000000000000000001 /* OfflineVectorTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVectorTiles.swift; sourceTree = "<group>"; };
 		F1FA11E186E821582D4654B6 /* SensorReadingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorReadingModels.swift; sourceTree = "<group>"; };
@@ -2476,7 +2474,6 @@
 				2513A32EA4ABA9F5A424BC91 /* MapHomeStickmanMarker.swift */,
 				F10000000000000000000005 /* AppShellView.swift */,
 				F1FA114C9607F825D87DDABD /* TimelineDetailPanel.swift */,
-				F1FA11013C73958F69782D38 /* TimelineSelection.swift */,
 				5A00000000000000000000F1 /* PlanTextSuggestion.swift */,
 				F1A11102A0100000000000F1 /* MemoTextPolish.swift */,
 				F1C11181A0100000000000F1 /* AppleModelEnvironment.swift */,
@@ -3304,7 +3301,6 @@
 				A10000000000000000000004 /* Theme.swift in Sources */,
 				A10000000000000000000005 /* AppShellView.swift in Sources */,
 				A1FA113C5869FE29648957F6 /* TimelineDetailPanel.swift in Sources */,
-				A1FA11EB640567D972E12891 /* TimelineSelection.swift in Sources */,
 				A1000000000000000000007D /* MapHomeView.swift in Sources */,
 				A1E4059E918F755B11D98A00 /* MapHomeView+Photos.swift in Sources */,
 				A1E97732D0E6C0A80F86DCD0 /* MapHomeView+Memos.swift in Sources */,

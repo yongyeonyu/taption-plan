@@ -425,8 +425,10 @@ enum TripShareLedger {
             case .ownExpense(let content): projected = TripShareMapping.entry(content, roomItemID: item.id, tripID: tripID, existing: existing)
             default: break
             }
-            // 원화 환산이 방에 없으면 이 기기가 채워 둔 값을 지킨다(매번 다시 쓰지 않게).
-            if projected?.amountKRW == nil { projected?.amountKRW = existing?.amountKRW }
+            // 원화 환산이 방에 없으면 이 기기가 채워 둔 값을 지킨다(매번 다시 쓰지 않게). 금액·통화가 바뀌었으면 비워 두어 저장할 때 다시 환산한다.
+            if projected?.amountKRW == nil, let existing, projected?.amount == existing.amount, projected?.currency == existing.currency {
+                projected?.amountKRW = existing.amountKRW
+            }
             guard let projected, projected != existing else { continue }
             await ensureTrip(tripID, view: view)
             await book.save(projected)

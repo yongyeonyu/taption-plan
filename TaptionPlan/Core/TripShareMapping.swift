@@ -228,7 +228,12 @@ enum TripShareMapping {
         entry.occurredAt = date(milliseconds: content.at)
         entry.amount = amount(minorUnits: content.amount, currency: content.currency)
         entry.currency = content.currency
-        if content.currency == ShareSettlementCalculator.baseCurrency { entry.amountKRW = entry.amount }
+        // 원화면 금액 그대로. 금액·통화가 바뀐 외화는 옛 환산을 버린다(저장할 때 다시 환산).
+        if content.currency == ShareSettlementCalculator.baseCurrency {
+            entry.amountKRW = entry.amount
+        } else if entry.amount != existing?.amount || entry.currency != existing?.currency {
+            entry.amountKRW = nil
+        }
         entry.kind = .expense
         entry.category = content.category.flatMap(LedgerCategory.init(rawValue:)) ?? .other
         entry.tripID = tripID

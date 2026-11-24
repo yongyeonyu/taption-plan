@@ -199,8 +199,9 @@ enum LedgerTollRepeat {
         func rate(_ date: Date) -> LedgerTollDiscount.Applied {
             LedgerTollDiscount.applied(at: date, vehicle: vehicle, isOffDay: isOffDay(date), calendar: calendar)
         }
-        for drive in merged(drives) where !handled.contains(drive.key) && drive.end <= now.addingTimeInterval(-settle) {
-            guard !tolls.contains(where: { covers(drive, $0) }) else { continue }
+        let all = merged(drives)
+        for drive in all where !handled.contains(drive.key) && drive.end <= now.addingTimeInterval(-settle) {
+            guard !tolls.contains(where: { claims(drive, $0, among: all) }) else { continue }
             // 같은 길 규칙이 있을 때만 넣는다. 길이 다르거나, 길 모양을 모르는 규칙은 카카오 길찾기가 이어받는다(TGT1119A01).
             guard let chosen = choose(drive, rules: rules) else { continue }
             let rule = chosen.rule
@@ -312,6 +313,23 @@ enum LedgerTollRepeat {
 
     static func covers(_ drive: Drive, _ date: Date) -> Bool {
         date >= drive.start.addingTimeInterval(-before) && date <= drive.end.addingTimeInterval(after)
+    }
+
+    /// 그 무렵 통행료(`covers`)를 이 이동의 것으로 볼지. 금방 되돌아오는 길(출발·도착이 맞바뀐 이름 있는 이동)이
+    /// 그 시각에 더 가까우면 그쪽 통행료라 이 이동을 가리지 않는다(REV1124L9). 같은 길 조각·겹친 이동은 예전처럼 가린다.
+    static func claims(_ drive: Drive, _ date: Date, among drives: [Drive]) -> Bool {
+        guard covers(drive, date) else { return false }
+        let own = gap(drive, date)
+        return !drives.contains { other in
+            other.key != drive.key && other.named && drive.named && drive.from != drive.to
+                && other.from == drive.to && other.to == drive.from && gap(other, date) < own
+        }
+    }
+
+    /// 그 시각이 이동(출발~도착) 밖으로 떨어진 시간. 안이면 0.
+    private static func gap(_ drive: Drive, _ date: Date) -> TimeInterval {
+        if date < drive.start { return drive.start.timeIntervalSince(date) }
+        return max(0, date.timeIntervalSince(drive.end))
     }
 }
 

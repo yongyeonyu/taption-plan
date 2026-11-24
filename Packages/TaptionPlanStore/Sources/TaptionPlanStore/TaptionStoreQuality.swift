@@ -73,7 +73,7 @@ extension TaptionStoreV2 {
         let statement = try prepare(db, "SELECT day, COUNT(*), MIN(ts), MAX(ts) FROM readings GROUP BY day")
         defer { sqlite3_finalize(statement) }
         var drift = DayDrift()
-        while sqlite3_step(statement) == SQLITE_ROW {
+        while try nextRow(db, statement) {
             let stored = Int(sqlite3_column_int64(statement, 0))
             let count = Int(sqlite3_column_int64(statement, 1))
             let first = Date(timeIntervalSince1970: sqlite3_column_double(statement, 2))
