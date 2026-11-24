@@ -6605,8 +6605,8 @@
 "끄는 중…|Turning off…": "正在关闭…",
 "켜면 “지난달에 부산 갔을 때 어디 들렀지?”처럼 날짜나 단어가 기억나지 않아도 의미로 과거 기록을 찾아 줍니다.|Turn this on and you can find past records by meaning — even when you don't remember the date or the exact word.": "开启后，即使不记得日期或确切的词，也能按意思找到过去的记录。",
 "AI가 과거 맥락을 함께 보므로 여행 계획과 요약이 훨씬 정확해집니다.|The AI sees the past context too, so trip plans and summaries get much more accurate.": "AI 也会参考过去的情况，旅行计划和摘要会准确得多。",
-"기록 원문은 기기에 있고, 서버에는 검색용 벡터만 올라갑니다.|Your records stay on this device; only search vectors go to the server.": "记录原文保留在本设备上，只有搜索用向量会上传到服务器。",
-"끄면 기기 안 검색만 쓰고, 서버에 올린 벡터는 바로 지웁니다.|Turn it off to search on this device only — the vectors on the server are deleted right away.": "关闭后只在本设备内搜索，服务器上的向量会立即删除。",
-"서버에 검색용 벡터가 올라갑니다|Search vectors will be uploaded to the server": "搜索用向量将上传到服务器"
+"검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.|When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it.": "搜索时，候选记录的简短文字会经过服务器进行排序。服务器不会保存。",
+"끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.|Turn it off to search on this device only; the app asks the server to delete its search data.": "关闭后只在本设备内搜索，并请求服务器删除其搜索数据。",
+"검색할 때 기록의 짧은 글이 서버를 거칩니다|Short text from your records passes through the server when you search": "搜索时，记录中的简短文字会经过服务器"
 }
 }

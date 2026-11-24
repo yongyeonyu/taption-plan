@@ -5520,12 +5520,12 @@
    "ko": "{0}분",
    "en": "{0}m",
    "files": [
-    "MapHomeAIOnDevice.swift:127",
     "HealthAndSensorModels.swift:706",
-    "RecordSummaryEngine.swift:30"
+    "RecordSummaryEngine.swift:30",
+    "FlightSearchViews.swift:138"
    ],
    "args": [
-    "rest"
+    "minutes"
    ],
    "targets": [
     "TaptionPlan",
@@ -5605,13 +5605,13 @@
    "ko": "{0}시간 {1}분",
    "en": "{0}h {1}m",
    "files": [
-    "MapHomeAIOnDevice.swift:128",
     "AssistantRecordQueryEngine.swift:358",
-    "RecordSummaryEngine.swift:32"
+    "RecordSummaryEngine.swift:32",
+    "FlightSearchViews.swift:138"
    ],
    "args": [
-    "hours",
-    "rest"
+    "minutes / 60",
+    "minutes % 60"
    ],
    "targets": [
     "TaptionPlan"
@@ -5697,8 +5697,8 @@
    "ko": "{0}시간",
    "en": "{0}h",
    "files": [
-    "MapHomeAIOnDevice.swift:128",
     "RecordSummaryEngine.swift:31",
+    "MapHomeAIOnDevice.swift:128",
     "MapHomeCalendarSheet.swift:479"
    ],
    "args": [
@@ -5916,12 +5916,12 @@
    "ko": "{0}원",
    "en": "₩{0}",
    "files": [
-    "MapHomeAIOnDevice.swift:79",
     "AssistantRecordQueryEngine.swift:353",
-    "LedgerCore.swift:375"
+    "LedgerCore.swift:375",
+    "MapHomeAIOnDevice.swift:79"
    ],
    "args": [
-    "number"
+    "Int(value.rounded()).formatted()"
    ],
    "targets": [
     "TaptionPlan"
@@ -36739,6 +36739,30 @@
    ]
   },
   {
+   "key": "검색할 때 기록의 짧은 글이 서버를 거칩니다|Short text from your records passes through the server when you search",
+   "ko": "검색할 때 기록의 짧은 글이 서버를 거칩니다",
+   "en": "Short text from your records passes through the server when you search",
+   "files": [
+    "ServerSearchSettingSection.swift:54"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.|When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it.",
+   "ko": "검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.",
+   "en": "When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it.",
+   "files": [
+    "ServerSearchSettingSection.swift:46"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "게임|Games",
    "ko": "게임",
    "en": "Games",
@@ -39833,18 +39857,6 @@
    ]
   },
   {
-   "key": "기록 원문은 기기에 있고, 서버에는 검색용 벡터만 올라갑니다.|Your records stay on this device; only search vectors go to the server.",
-   "ko": "기록 원문은 기기에 있고, 서버에는 검색용 벡터만 올라갑니다.",
-   "en": "Your records stay on this device; only search vectors go to the server.",
-   "files": [
-    "ServerSearchSettingSection.swift:46"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "기록 이름·분류 고치기|Rename or reclassify records",
    "ko": "기록 이름·분류 고치기",
    "en": "Rename or reclassify records",
@@ -40509,9 +40521,9 @@
    ]
   },
   {
-   "key": "끄면 기기 안 검색만 쓰고, 서버에 올린 벡터는 바로 지웁니다.|Turn it off to search on this device only — the vectors on the server are deleted right away.",
-   "ko": "끄면 기기 안 검색만 쓰고, 서버에 올린 벡터는 바로 지웁니다.",
-   "en": "Turn it off to search on this device only — the vectors on the server are deleted right away.",
+   "key": "끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.|Turn it off to search on this device only; the app asks the server to delete its search data.",
+   "ko": "끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.",
+   "en": "Turn it off to search on this device only; the app asks the server to delete its search data.",
    "files": [
     "ServerSearchSettingSection.swift:48"
    ],
@@ -50313,18 +50325,6 @@
    ]
   },
   {
-   "key": "서버에 검색용 벡터가 올라갑니다|Search vectors will be uploaded to the server",
-   "ko": "서버에 검색용 벡터가 올라갑니다",
-   "en": "Search vectors will be uploaded to the server",
-   "files": [
-    "ServerSearchSettingSection.swift:54"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "서버에 닿지 못해 공유를 끝내지 못했어요. 여행은 지우지 않았어요. 한 번 더 지우면 이 기기에서만 지워요.|Couldn't reach the server to end sharing, so the trip wasn't deleted. Delete again to remove it from this device only.",
    "ko": "서버에 닿지 못해 공유를 끝내지 못했어요. 여행은 지우지 않았어요. 한 번 더 지우면 이 기기에서만 지워요.",
    "en": "Couldn't reach the server to end sharing, so the trip wasn't deleted. Delete again to remove it from this device only.",
@@ -57465,8 +57465,8 @@
    "ko": "오늘",
    "en": "Today",
    "files": [
-    "MapHomeAIOnDevice.swift:121",
     "LedgerMemoPanel.swift:228",
+    "MapHomeAIOnDevice.swift:121",
     "MapHomeDateStrip.swift:60"
    ],
    "args": [],
@@ -61712,8 +61712,8 @@
    "ko": "일정",
    "en": "Plan",
    "files": [
-    "MapHomeAIOnDevice.swift:89",
-    "MapHomeAIMiniChat.swift:347"
+    "MapHomeAIMiniChat.swift:347",
+    "MapHomeAIOnDevice.swift:89"
    ],
    "args": [],
    "targets": [
@@ -67286,9 +67286,9 @@
    "ko": "취소",
    "en": "Cancel",
    "files": [
-    "ServerSearchSettingSection.swift:56",
     "AssistantBubble.swift:436",
-    "AssistantConnectView.swift:205"
+    "AssistantConnectView.swift:205",
+    "AssistantPINReset.swift:96"
    ],
    "args": [],
    "targets": [

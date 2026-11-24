@@ -164,6 +164,7 @@
 		99F70A4FD813F1270426E15A /* PlanGoalEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */; };
 		A10000000000000000000012 /* TemplatesAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* TemplatesAndSettings.swift */; };
 		A10000000000000000000071 /* StationaryContextClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000071 /* StationaryContextClassifier.swift */; };
+		A1C71124A010000000000001 /* RestaurantRadiusEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */; };
 		A5B1102A020000000000001E /* AppleIntegrationPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */; };
 		A5B1102A020000000000001C /* AppleCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000001B /* AppleCalendarService.swift */; };
 		A5B1102A020000000000001A /* ApplePhotoLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000019 /* ApplePhotoLibraryService.swift */; };
@@ -1125,6 +1126,7 @@
 		033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanGoalEngines.swift; sourceTree = "<group>"; };
 		F10000000000000000000012 /* TemplatesAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesAndSettings.swift; sourceTree = "<group>"; };
 		F10000000000000000000071 /* StationaryContextClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationaryContextClassifier.swift; sourceTree = "<group>"; };
+		F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantRadiusEvidence.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleIntegrationPolicies.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000001B /* AppleCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleCalendarService.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000019 /* ApplePhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePhotoLibraryService.swift; sourceTree = "<group>"; };
@@ -2582,6 +2584,7 @@
 				53F940955247968F220F267E /* TravelModeClassifier+Signals.swift */,
 				F1FA11F59DB022FC67C16D22 /* RealtimeSensorMapProjection.swift */,
 				F10000000000000000000071 /* StationaryContextClassifier.swift */,
+				F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */,
 				F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */,
 				F5B1102A020000000000001B /* AppleCalendarService.swift */,
 				F5B1102A0200000000000019 /* ApplePhotoLibraryService.swift */,
@@ -3662,6 +3665,7 @@
 				607F3CFDF67827418A7A8A47 /* TravelModeClassifier+Signals.swift in Sources */,
 				A1FA1117E59F5515E80AEB17 /* RealtimeSensorMapProjection.swift in Sources */,
 				A10000000000000000000071 /* StationaryContextClassifier.swift in Sources */,
+				A1C71124A010000000000001 /* RestaurantRadiusEvidence.swift in Sources */,
 				A5B1102A020000000000001E /* AppleIntegrationPolicies.swift in Sources */,
 				A5B1102A020000000000001C /* AppleCalendarService.swift in Sources */,
 				A5B1102A020000000000001A /* ApplePhotoLibraryService.swift in Sources */,

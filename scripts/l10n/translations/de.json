@@ -6605,8 +6605,8 @@
 "끄는 중…|Turning off…": "Wird ausgeschaltet…",
 "켜면 “지난달에 부산 갔을 때 어디 들렀지?”처럼 날짜나 단어가 기억나지 않아도 의미로 과거 기록을 찾아 줍니다.|Turn this on and you can find past records by meaning — even when you don't remember the date or the exact word.": "Wenn du das einschaltest, findest du frühere Einträge nach ihrer Bedeutung – auch wenn du dich nicht an das Datum oder das genaue Wort erinnerst.",
 "AI가 과거 맥락을 함께 보므로 여행 계획과 요약이 훨씬 정확해집니다.|The AI sees the past context too, so trip plans and summaries get much more accurate.": "Die KI sieht auch den früheren Zusammenhang, dadurch werden Reisepläne und Zusammenfassungen viel genauer.",
-"기록 원문은 기기에 있고, 서버에는 검색용 벡터만 올라갑니다.|Your records stay on this device; only search vectors go to the server.": "Deine Einträge bleiben auf diesem Gerät; nur Suchvektoren gehen an den Server.",
-"끄면 기기 안 검색만 쓰고, 서버에 올린 벡터는 바로 지웁니다.|Turn it off to search on this device only — the vectors on the server are deleted right away.": "Ausgeschaltet wird nur auf diesem Gerät gesucht – die Vektoren auf dem Server werden sofort gelöscht.",
-"서버에 검색용 벡터가 올라갑니다|Search vectors will be uploaded to the server": "Suchvektoren werden auf den Server hochgeladen"
+"검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.|When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it.": "Bei der Suche werden kurze Texte aus passenden Einträgen zum Sortieren über den Server geschickt. Der Server speichert sie nicht.",
+"끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.|Turn it off to search on this device only; the app asks the server to delete its search data.": "Ausgeschaltet wird nur auf dem Gerät gesucht, und die App bittet den Server, seine Suchdaten zu löschen.",
+"검색할 때 기록의 짧은 글이 서버를 거칩니다|Short text from your records passes through the server when you search": "Bei der Suche gehen kurze Texte aus deinen Einträgen über den Server"
 }
 }

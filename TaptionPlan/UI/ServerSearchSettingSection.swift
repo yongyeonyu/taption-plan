@@ -43,15 +43,15 @@ struct ServerSearchSettingSection: View {
                                    "Turn this on and you can find past records by meaning — even when you don't remember the date or the exact word."))
                 Text(language.text("AI가 과거 맥락을 함께 보므로 여행 계획과 요약이 훨씬 정확해집니다.",
                                    "The AI sees the past context too, so trip plans and summaries get much more accurate."))
-                Text(language.text("기록 원문은 기기에 있고, 서버에는 검색용 벡터만 올라갑니다.",
-                                   "Your records stay on this device; only search vectors go to the server."))
-                Text(language.text("끄면 기기 안 검색만 쓰고, 서버에 올린 벡터는 바로 지웁니다.",
-                                   "Turn it off to search on this device only — the vectors on the server are deleted right away."))
+                Text(language.text("검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.",
+                                   "When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it."))
+                Text(language.text("끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.",
+                                   "Turn it off to search on this device only; the app asks the server to delete its search data."))
             }
             .font(.taptionStyle(.caption))
             .foregroundStyle(.secondary)
         }
-        .alert(language.text("서버에 검색용 벡터가 올라갑니다", "Search vectors will be uploaded to the server"), isPresented: $isConfirming) {
+        .alert(language.text("검색할 때 기록의 짧은 글이 서버를 거칩니다", "Short text from your records passes through the server when you search"), isPresented: $isConfirming) {
             Button(language.text("켜기", "Turn on")) { enabled = true }
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         }

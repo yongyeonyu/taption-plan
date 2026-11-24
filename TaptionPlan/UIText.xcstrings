@@ -226920,6 +226920,160 @@
         }
       }
     },
+    "검색할 때 기록의 짧은 글이 서버를 거칩니다|Short text from your records passes through the server when you search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索するとき、記録の短い文がサーバーを通ります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索时，记录中的简短文字会经过服务器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋時，紀錄中的簡短文字會經過伺服器"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei der Suche gehen kurze Texte aus deinen Einträgen über den Server"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lors d'une recherche, de courts extraits de vos entrées passent par le serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durante la ricerca, brevi testi dei tuoi record passano dal server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al buscar, textos breves de tus registros pasan por el servidor"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao pesquisar, trechos curtos dos seus registros passam pelo servidor"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi tìm kiếm, đoạn văn ngắn trong bản ghi của bạn đi qua máy chủ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat mencari, potongan singkat catatan Anda melewati server"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อค้นหา ข้อความสั้นจากบันทึกของคุณจะผ่านเซิร์ฟเวอร์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोजते समय आपके रिकॉर्ड के छोटे अंश सर्वर से होकर जाते हैं"
+          }
+        }
+      }
+    },
+    "검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.|When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索するとき、候補の記録の短い文が並べ替えのためにサーバーを通ります。サーバーは保存しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索时，候选记录的简短文字会经过服务器进行排序。服务器不会保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋時，候選紀錄的簡短文字會經過伺服器進行排序。伺服器不會保存。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei der Suche werden kurze Texte aus passenden Einträgen zum Sortieren über den Server geschickt. Der Server speichert sie nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lors d'une recherche, de courts extraits des entrées trouvées passent par le serveur pour être classés. Le serveur ne les garde pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durante la ricerca, brevi testi dei record trovati passano dal server per essere ordinati. Il server non li conserva."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al buscar, textos breves de los registros coincidentes pasan por el servidor para ordenarlos. El servidor no los guarda."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao pesquisar, trechos curtos dos registros encontrados passam pelo servidor para serem ordenados. O servidor não os guarda."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi tìm kiếm, đoạn văn ngắn của các bản ghi phù hợp đi qua máy chủ để xếp thứ tự. Máy chủ không lưu lại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat mencari, potongan singkat dari catatan yang cocok melewati server untuk diurutkan. Server tidak menyimpannya."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อค้นหา ข้อความสั้นจากบันทึกที่ตรงกันจะผ่านเซิร์ฟเวอร์เพื่อจัดลำดับ เซิร์ฟเวอร์ไม่เก็บไว้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोजते समय मिलते-जुलते रिकॉर्ड के छोटे अंश क्रम तय करने के लिए सर्वर से होकर जाते हैं। सर्वर उन्हें सहेजता नहीं है।"
+          }
+        }
+      }
+    },
     "게임|Games" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -245785,83 +245939,6 @@
         }
       }
     },
-    "기록 원문은 기기에 있고, 서버에는 검색용 벡터만 올라갑니다.|Your records stay on this device; only search vectors go to the server." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記録の原文はこの端末にあり、サーバーには検索用ベクトルだけが送られます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "记录原文保留在本设备上，只有搜索用向量会上传到服务器。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記錄原文保留在本裝置上，只有搜尋用向量會上傳到伺服器。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Einträge bleiben auf diesem Gerät; nur Suchvektoren gehen an den Server."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos enregistrements restent sur cet appareil ; seuls des vecteurs de recherche sont envoyés au serveur."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I tuoi registri restano su questo dispositivo; al server vanno solo i vettori di ricerca."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus registros se quedan en este dispositivo; al servidor solo van vectores de búsqueda."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seus registros ficam neste dispositivo; só vetores de busca vão para o servidor."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bản ghi gốc nằm trên thiết bị này; chỉ vectơ tìm kiếm được gửi lên máy chủ."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catatan asli tetap di perangkat ini; hanya vektor pencarian yang dikirim ke server."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "บันทึกต้นฉบับอยู่ในอุปกรณ์นี้ มีเพียงเวกเตอร์สำหรับค้นหาที่ส่งไปยังเซิร์ฟเวอร์"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आपके रिकॉर्ड इसी डिवाइस पर रहते हैं; सर्वर पर सिर्फ़ खोज वाले वेक्टर जाते हैं।"
-          }
-        }
-      }
-    },
     "기록 이름·분류 고치기|Rename or reclassify records" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -249789,79 +249866,79 @@
         }
       }
     },
-    "끄면 기기 안 검색만 쓰고, 서버에 올린 벡터는 바로 지웁니다.|Turn it off to search on this device only — the vectors on the server are deleted right away." : {
+    "끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.|Turn it off to search on this device only; the app asks the server to delete its search data." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフにすると端末内の検索だけを使い、サーバーのベクトルはすぐに削除されます。"
+            "value" : "オフにすると端末内の検索だけを使い、サーバーに検索データの削除を依頼します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭后只在本设备内搜索，服务器上的向量会立即删除。"
+            "value" : "关闭后只在本设备内搜索，并请求服务器删除其搜索数据。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉後只在本裝置內搜尋，伺服器上的向量會立即刪除。"
+            "value" : "關閉後只在本裝置內搜尋，並請求伺服器刪除其搜尋資料。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ausgeschaltet wird nur auf diesem Gerät gesucht – die Vektoren auf dem Server werden sofort gelöscht."
+            "value" : "Ausgeschaltet wird nur auf dem Gerät gesucht, und die App bittet den Server, seine Suchdaten zu löschen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Désactivée, la recherche se fait sur cet appareil uniquement et les vecteurs du serveur sont supprimés aussitôt."
+            "value" : "Désactivé, la recherche se fait uniquement sur l'appareil et l'app demande au serveur d'effacer ses données de recherche."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disattivandola si cerca solo su questo dispositivo e i vettori sul server vengono eliminati subito."
+            "value" : "Se lo spegni, la ricerca avviene solo sul dispositivo e l'app chiede al server di eliminare i suoi dati di ricerca."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al desactivarla solo se busca en este dispositivo y los vectores del servidor se eliminan al instante."
+            "value" : "Si lo apagas, solo se busca en este dispositivo y la app pide al servidor que borre sus datos de búsqueda."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desativada, a busca é feita só neste dispositivo e os vetores no servidor são apagados na hora."
+            "value" : "Desligado, a busca é feita só neste aparelho e o app pede ao servidor que apague os dados de busca."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tắt đi thì chỉ tìm trên thiết bị này, và vectơ trên máy chủ bị xóa ngay."
+            "value" : "Khi tắt, chỉ tìm trên thiết bị này và ứng dụng yêu cầu máy chủ xóa dữ liệu tìm kiếm."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jika dimatikan, pencarian hanya di perangkat ini dan vektor di server langsung dihapus."
+            "value" : "Jika dimatikan, pencarian hanya di perangkat ini dan aplikasi meminta server menghapus data pencariannya."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อปิด จะค้นหาในอุปกรณ์นี้เท่านั้น และเวกเตอร์บนเซิร์ฟเวอร์จะถูกลบทันที"
+            "value" : "ปิดแล้วจะค้นหาในเครื่องนี้เท่านั้น และแอปจะขอให้เซิร์ฟเวอร์ลบข้อมูลการค้นหา"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बंद करने पर सिर्फ़ इस डिवाइस पर खोज होती है और सर्वर के वेक्टर तुरंत मिटा दिए जाते हैं।"
+            "value" : "बंद करने पर खोज सिर्फ़ इस डिवाइस पर होती है और ऐप सर्वर से उसका खोज डेटा हटाने को कहता है।"
           }
         }
       }
@@ -309614,83 +309691,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "सर्वर को भेजें"
-          }
-        }
-      }
-    },
-    "서버에 검색용 벡터가 올라갑니다|Search vectors will be uploaded to the server" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "検索用ベクトルがサーバーに送られます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜索用向量将上传到服务器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜尋用向量將上傳到伺服器"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suchvektoren werden auf den Server hochgeladen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des vecteurs de recherche seront envoyés au serveur"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I vettori di ricerca verranno caricati sul server"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se subirán vectores de búsqueda al servidor"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vetores de busca serão enviados ao servidor"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vectơ tìm kiếm sẽ được tải lên máy chủ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vektor pencarian akan diunggah ke server"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เวกเตอร์สำหรับค้นหาจะถูกอัปโหลดไปยังเซิร์ฟเวอร์"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "खोज वाले वेक्टर सर्वर पर अपलोड होंगे"
           }
         }
       }

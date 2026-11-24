@@ -696,7 +696,7 @@ enum StationaryContextActualEngine {
             let titled = inference.kind == .call ? nil : classifier.coveringEvent(in: calendarEvents, stay: stay.span).flatMap { event in
                 CalendarTitleClassification.detail(for: event.title, stored: calendarTitleDetails, at: placeKinds[stay.placeKey])
             }
-            if let titled { evidence.append(titled.evidence) }
+            evidence += [titled?.evidence, RestaurantRadiusEvidence.label(for: stay, placeKinds: placeKinds, anchors: placeAnchors)].compactMap { $0 }
             return ActualRecord(
                 id: stableID(placeKey: stay.placeKey, span: stay.span),
                 planID: nil,
@@ -1002,7 +1002,8 @@ enum StationaryContextActualEngine {
 /// 식당 기준을 그대로 적용하기 위해 원본 위치 표본을 직접 읽는다.
 enum RestaurantMealActualEngine {
     static let modelVersion = AutomaticModelVersion.restaurantMeal
-    static let minimumDuration: TimeInterval = 15 * 60
+    /// 관측 10분이면 식사(대표 결정 2026-11-24, RST1124A02). 15분 넘게 관측돼야 확신 높음.
+    static let minimumDuration: TimeInterval = 10 * 60, highConfidenceDuration: TimeInterval = 15 * 60
     /// 실내에서는 iOS가 위치를 멈춰 표본이 길게 빈다. 앞뒤가 식당 안이면 이만큼까지 이어 식사로 본다.
     static let maximumSampleGap: TimeInterval = 60 * 60
 
@@ -1040,7 +1041,7 @@ enum RestaurantMealActualEngine {
                         }
                         var evidence = [
                             "등록 식당: \(restaurant.displayName)",
-                            "반경 내 15분 이상 연속 체류",
+                            "반경 내 10분 이상 연속 체류",
                         ]
                         if !stay.unobserved.isEmpty {
                             evidence.append("관측 안 된 시간 \(Int((stay.span.duration - stay.observedDuration) / 60))분")
@@ -1058,7 +1059,7 @@ enum RestaurantMealActualEngine {
                             startedAt: span.start,
                             endedAt: span.end,
                             source: .location,
-                            confidence: stay.observedDuration < minimumDuration ? .medium : .high,
+                            confidence: stay.observedDuration < highConfidenceDuration ? .medium : .high,
                             createdAt: span.start,
                             behavior: "meal",
                             evidence: evidence,
