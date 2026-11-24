@@ -142,8 +142,9 @@ test("/ai/command: 성공 응답만 쿼터 1회 차감, 같은 reqId는 409, 맥
 });
 
 test("/ai/command: 쿼터가 다 차면 429 quota_exceeded + fallback on_device, 상류는 부르지 않는다", async () => {
-  const o = await owner({ bedrock: Array.from({ length: 16 }, () => reply({ reply: "네" })) });
-  for (let i = 0; i < 15; i++) assert.equal((await ask(o, command(`질문 ${i}`))).status, 200);
+  // QTA1124A01: 무료 체험은 주 5회(예전 웰컴 하루 15회에서 바뀜).
+  const o = await owner({ bedrock: Array.from({ length: 6 }, () => reply({ reply: "네" })) });
+  for (let i = 0; i < 5; i++) assert.equal((await ask(o, command(`질문 ${i}`))).status, 200);
   const before = o.up.calls.length;
   const over = await ask(o, command("하나 더"));
   assert.equal(over.status, 429);

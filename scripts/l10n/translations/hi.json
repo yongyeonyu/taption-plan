@@ -6560,6 +6560,20 @@
 "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "मौजूदा आइकन से अलग आइकन चुनें। “नया आइकन” के लिए नोट में लिखें कि क्या बनाना है।",
 "이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "यह भुगतान पहले से रद्द के रूप में चिह्नित है।",
 "여행 팩|Trip pack": "यात्रा पैक",
-"여행 팩·도시|Trips & cities": "यात्राएँ और शहर"
+"여행 팩·도시|Trips & cities": "यात्राएँ और शहर",
+"AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.|Couldn't check the AI connection status yet. Open this again when you're online.": "अभी AI कनेक्शन की स्थिति जाँची नहीं जा सकी। ऑनलाइन होने पर इसे फिर खोलें।",
+"{0}에 다시 열려요|opens again {0}": "{0} फिर खुलेगा",
+"곧 다 써요|almost used up": "लगभग खत्म",
+"구매하신 서버 AI를 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used all the server AI included with your purchase. It continues free on this device.": "आपने खरीद में शामिल सारा सर्वर AI इस्तेमाल कर लिया है। इस डिवाइस पर यह मुफ़्त चलता रहेगा।",
+"기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요.|On-device AI stays free. Longer conversations and trip planning come with the purchase.": "डिवाइस पर AI हमेशा मुफ़्त है। लंबी बातचीत और यात्रा योजना खरीद के साथ मिलती है।",
+"마지막 확인 {0}|Last checked {0}": "आख़िरी जाँच {0}",
+"서버 AI 사용량|Server AI usage": "सर्वर AI उपयोग",
+"서버 AI 체험 종료 · 기기에서 계속 무료|Server AI trial ended · still free on this device": "सर्वर AI ट्रायल खत्म · इस डिवाइस पर अब भी मुफ़्त",
+"외부 AI 연결은 구매 후 사용할 수 있어요|External AI connections need the purchase": "बाहरी AI कनेक्शन के लिए खरीद ज़रूरी है",
+"이번 주 서버 AI {0} / {1} 남음|{0} of {1} server AI left this week": "इस हफ़्ते सर्वर AI {1} में से {0} बाकी",
+"이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used this week's server AI. It continues free on this device.": "आपने इस हफ़्ते का सर्वर AI इस्तेमाल कर लिया है। इस डिवाइस पर यह मुफ़्त चलता रहेगा।",
+"지금은 기기에서 처리할게요.|Handling this on the device for now.": "अभी मैं इसे डिवाइस पर ही करूँगा।",
+"체험 {0}일 남음|{0} days of trial left": "ट्रायल के {0} दिन बाकी",
+"평생 남은 서버 AI {0}회|{0} server AI uses left in total": "कुल {0} सर्वर AI उपयोग बाकी"
 }
 }

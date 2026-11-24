@@ -136,6 +136,8 @@ $("copyMerchants").addEventListener("click", async () => {
 
 // ---- AI 현황 · 학습(AIG1122A01 Step 5) ----
 const RULE_STATUS = { candidate: "후보", active: "승인", retired: "폐기" };
+// QTA1124A01: 주 단위 한도·월 예산 레버. 옛 하루/월 레버(free_welcome_* 등)는 서버가 더 읽지 않아 화면에서 뺐다(서버 값은 남는다).
+const AI_LEVERS = ["pro_weekly", "pro_lifetime", "spend_month_cap_usd", "credit_remaining_usd", "credit_floor_usd", "fallback_minutes"];
 const aiCard = (title, value, note = "") => el("div", { class: "card" }, el("div", { class: "muted small", textContent: title }), el("div", { class: "big", textContent: value }), note ? el("div", { class: "muted small", textContent: note }) : null);
 
 async function loadAI() {
@@ -156,9 +158,11 @@ async function loadAI() {
       aiCard("가맹점 규칙", `${stats.rules.active?.count ?? 0} 승인`, `후보 ${stats.rules.candidate?.count ?? 0} · 1단 적중 ${stats.rules.active?.hits ?? 0}`),
       aiCard("이 맥의 학습 키", result.localLearningKey ? "있음" : "없음", result.localLearningKey ? "" : "API 키 탭에 AI_LEARNING_KEY 저장"),
     );
+    $("aiLines").textContent = [result.lines?.spend, result.lines?.routes].filter(Boolean).join("\n");
+    $("aiLines").hidden = !$("aiLines").textContent;
     if (config) {
       const form = $("aiLevers");
-      for (const name of ["free_welcome_days", "free_welcome_daily", "free_daily", "free_monthly", "pro_monthly", "fallback_minutes", "auto_confidence"]) form[name].value = String(config[name]);
+      for (const name of [...AI_LEVERS, "auto_confidence"]) form[name].value = String(config[name] ?? "");
       form.external_first.checked = config.external_first === true;
     }
     $("aiRuleTotals").textContent = rules.length ? `${rules.length}개` : "";
@@ -178,7 +182,11 @@ $("reloadAI").addEventListener("click", loadAI);
 $("aiLevers").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.target, patch = {};
-  for (const name of ["free_welcome_days", "free_welcome_daily", "free_daily", "free_monthly", "pro_monthly", "fallback_minutes"]) patch[name] = Number(form[name].value);
+  for (const name of AI_LEVERS) {
+    const value = form[name].value.trim();
+    if (name === "credit_remaining_usd" && value === "") patch[name] = null; // 모르면 비움
+    else patch[name] = Number(value);
+  }
   patch.auto_confidence = Number(form.auto_confidence.value);
   patch.external_first = form.external_first.checked;
   if (!(await confirmDialog("서버 AI 운영 레버를 바꿉니다. 모든 사용자에게 바로 적용됩니다.", "저장"))) return;

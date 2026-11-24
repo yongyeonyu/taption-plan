@@ -114,6 +114,10 @@ struct TaptionPlanApp: App {
             if phase == .active { Task { await DailyCardBubblePrompt.run() } }
             // 기기에서만 세는 API 사용 수(Algolia 검색·구글 지도 로드)를 하루 한 번 숫자만 보고한다(API1124A01).
             if phase == .active { Task { await DeviceUsageReport.reportIfDue() } }
+            // 서버 AI 남은 주간 한도를 전면으로 돌아올 때 한 번 읽는다(QTA1124A01 9-2, 폴링 없음).
+            if phase == .active, TripRelay.host != nil, AssistantRegistration.isReady(.live) {
+                Task { _ = await AssistantCommandGateway.fetchQuota(env: .live) }
+            }
         }
     }
 }

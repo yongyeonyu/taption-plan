@@ -16,6 +16,7 @@ import { exFare, exUnits } from "./expressway.js";
 import { dailyBudget, flightsSchedule, flightsStatus } from "./flights.js";
 import * as algolia from "./algolia.js";
 import { embedRoute, rerankRoute } from "./voyage.js";
+import { deleteIndexRoute, indexRoute, queryRoute } from "./search-store.js";
 import { adminUsageRoute, meteredFetch, meteredResponse, reportRoute } from "./api-usage.js";
 import { converseRoute } from "./assist.js";
 import { kakaoDirections } from "./directions.js";
@@ -362,6 +363,8 @@ const withBody = (op) => async (request, ctx) => {
   return body.error ?? op(ctx, body.value);
 };
 const query = (request, name) => new URL(request.url).searchParams.get(name);
+// QTA1124A01 18-6: 서버 의미 검색 라우트는 Pro·베타(hasProAccess)만. 본문을 읽기 전에 막는다.
+const proSearch = (op) => async (request, ctx) => (await aiCore.serverSearchDenied(ctx)) ?? op(request, ctx);
 
 // 검색 키는 누구나 등록할 수 있으므로 IP마다 하루 수도 센다(finding 4).
 async function kakaoRoute(request, ctx) {
@@ -572,6 +575,14 @@ const ROUTES = {
   "/search/rerank": {
     POST: ["master", withBody(rerankRoute)],
   },
+  // QTA1124A01 18절: 서버 의미 검색 저장(Atlas M0, 어댑터 search-store.js). 유료·베타만, 무료는 403 pro_required. 끄기 = DELETE(그 소유자 문서 전부).
+  "/search/index": {
+    POST: ["master", proSearch(withBody(indexRoute))],
+    DELETE: ["master", proSearch((request, ctx) => deleteIndexRoute(ctx))],
+  },
+  "/search/query": {
+    POST: ["master", proSearch(withBody(queryRoute))],
+  },
   // API1124A01: 기기에서만 일어나는 API 사용 수(Algolia 검색·구글 지도 로드)를 숫자만 하루치로 보고한다.
   "/usage/report": {
     POST: ["master", withBody(reportRoute)],
@@ -651,6 +662,11 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
   if (!allows(auth.scope, need)) return json({ error: "forbidden", scope: auth.scope }, 403);
   const ring = keyring(auth);
   const ctx = { env, kv: env.PLANS, store: vault(env.PLANS, ring, now), state, auth, ring, master: auth.master, now, legacy: admission.legacy };
+  // QTA1124A01 4-1: 외부 AI 연결(AI 연결 키·OAuth 토큰 — /mcp·/mcp/<연결 키>·REST 모두)은 Pro·베타만. 키 검증(401) 뒤, 도구·라우트 실행 앞.
+  if (auth.kind !== "master") {
+    const access = await aiCore.externalAiAccess(ctx);
+    if (!access.ok) return access.response();
+  }
   if (auth.legacyWrap) await resealLegacyWrap(ctx);
   if (part === "keys" && !ctx.legacy.keys) await importLegacyKeys(ctx);
   // 푸시처럼 응답 뒤에 해도 되는 일. 실행 문맥이 없으면(시험) 응답 전에 기다린다.

@@ -45,6 +45,11 @@ async function setup(extra = {}, up = upstream()) {
   const made = makeEnv({ VOYAGE_API_KEY: KEY, RELAY_DB: new FakeD1(), FETCH: up.fetcher, SLEEP: pause.sleep, ...extra });
   const owner = randomKey();
   await send(made.env, "/register", "POST", {}, owner);
+  // QTA1124A01 18절: 서버 의미 검색은 유료·베타 전용이라 이 시험의 사용자는 Pro로 둔다(무료 403은 아래 따로 본다).
+  if (made.env.RELAY_DB && !extra.free) {
+    await send(made.env, "/ai/quota", "GET", undefined, owner);
+    made.env.RELAY_DB.db.prepare("UPDATE user_ai_quotas SET plan = 'pro'").run();
+  }
   return { ...made, owner, up, pause, db: made.env.RELAY_DB };
 }
 const usageRows = (db) => db.db.prepare("SELECT day, model, kind, tokens, requests FROM voyage_usage ORDER BY kind").all().map((row) => ({ ...row }));

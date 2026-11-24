@@ -1,4 +1,4 @@
-// AIG1122A01 Step 1: 16자리 ID, 쿼터(현지 자정 리셋·웰컴 7일·Pro 월 100회), 에이전트 등록 게이트, 작업 선점·끝내기·외부 우선 폴백. 값은 전부 가짜다.
+// AIG1122A01 Step 1: 16자리 ID, 쿼터(QTA1124A01: 무료 28일 주 5회·Pro 주 100회/평생 5,200회), 에이전트 등록 게이트, 작업 선점·끝내기·외부 우선 폴백. 값은 전부 가짜다.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -48,61 +48,69 @@ test("현지 날짜·다음 현지 자정", () => {
 
 async function user(db, now = T0, tz = "Asia/Seoul") { return ensureUser(db, randomKey(), now, tz); }
 
-test("Free 웰컴 7일: 하루 15회, 월 상한 없음, 현지 자정에 리셋", async () => {
+// QTA1124A01: 예전 계약(무료 웰컴 7일 하루 15회 → 하루 5회·월 30회, Pro 월 100회)은 대표 결정 2026-11-24로 바뀌었다.
+// 아래 다섯 시험은 같은 자리(차감·리셋·시간대·Pro 레버·동시성)를 새 계약(무료 28일 주 5회, Pro 주 100회·평생 5,200회)으로 본다.
+test("무료 체험 중: 주 5회, 6번째는 막히고 평생 수에는 세지 않는다", async () => {
   const db = new FakeD1();
   const row = await user(db);
   assert.match(row.user_id, /^usr_/);
-  for (let i = 0; i < 15; i++) assert.equal(await chargeQuota(db, row, config, T0 + i), true, `#${i + 1}`);
-  assert.equal(await chargeQuota(db, row, config, T0 + 100), false, "16번째는 막힌다");
+  for (let i = 0; i < 5; i++) assert.ok(await chargeQuota(db, row, config, T0 + i), `#${i + 1}`);
+  assert.equal(await chargeQuota(db, row, config, T0 + 100), null, "6번째는 막힌다");
   const fresh = await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(row.user_id).first();
   const view = quotaView(fresh, config, T0 + 100);
-  assert.deepEqual([view.plan, view.daily.used, view.daily.limit, view.monthly.limit, view.remaining, view.fallback], ["free", 15, 15, null, 0, "on_device"]);
-  assert.ok(view.welcome);
-  // KST 자정이 지나면 다시 15회.
-  const nextDay = Date.UTC(2026, 10, 21, 15, 0, 1);
-  assert.equal(await chargeQuota(db, fresh, config, nextDay), true);
-  const after = await db.prepare("SELECT daily_cloud_count, day_key, monthly_cloud_count FROM user_ai_quotas WHERE user_id = ?").bind(row.user_id).first();
-  assert.deepEqual([after.daily_cloud_count, after.day_key, after.monthly_cloud_count], [1, "2026-11-22", 0], "웰컴 기간 사용은 월 상한에 세지 않는다");
+  assert.deepEqual([view.version, view.plan, view.scope, view.limit, view.used, view.remaining, view.fallback], [2, "free", "week", 5, 5, 0, "on_device"]);
+  assert.deepEqual(view.lifetime, { used: null, limit: null, remaining: null });
+  assert.deepEqual(view.trial, { endsAt: new Date(T0 + 28 * DAY).toISOString(), daysLeft: 28 });
+  assert.equal(view.resetAt, new Date(T0 + 7 * DAY).toISOString(), "창은 첫 호출 시각부터 7일");
+  assert.equal(fresh.lifetime_count, 0, "무료 사용분은 평생 수에 세지 않는다");
+  // 옛 앱 호환 칸: daily = 이번 주, monthly = 평생.
+  assert.deepEqual([view.daily, view.monthly, view.welcome], [{ used: 5, limit: 5 }, { used: 0, limit: null }, null]);
 });
 
-test("시간대를 앞뒤로 바꿔 보내도 하루 상한이 다시 차지 않는다(날짜 키는 앞으로만)", async () => {
+test("7일 창은 epoch 밀리초라 시간대를 앞뒤로 바꿔 보내도 다시 차지 않는다", async () => {
   const db = new FakeD1();
   const owner = randomKey();
   let row = await ensureUser(db, owner, T0, "Pacific/Kiritimati");
-  for (let i = 0; i < 15; i++) assert.equal(await chargeQuota(db, row, config, T0), true);
-  assert.equal(await chargeQuota(db, row, config, T0), false);
-  // 하루 뒤 날짜인 시간대에서 다 쓰고, 날짜가 하루 앞선 시간대로 바꾸면 예전에는 0부터 다시 셌다.
+  for (let i = 0; i < 5; i++) assert.ok(await chargeQuota(db, row, config, T0));
+  assert.equal(await chargeQuota(db, row, config, T0), null);
   row = await ensureUser(db, owner, T0, "Pacific/Pago_Pago");
-  assert.equal(await chargeQuota(db, row, config, T0), false, "시간대를 바꿔도 리셋되지 않는다");
+  assert.equal(await chargeQuota(db, row, config, T0), null, "시간대를 바꿔도 리셋되지 않는다");
   assert.equal(quotaView(row, config, T0).remaining, 0);
-  row = await ensureUser(db, owner, T0, "Pacific/Kiritimati");
-  assert.equal(await chargeQuota(db, row, config, T0), false);
 });
 
-test("Free 웰컴 뒤: 하루 5회·월 30회", async () => {
+test("7일 창이 지나면 그 호출에서 0부터, 체험 28일이 지나면 서버 AI가 잠긴다(trial_expired)", async () => {
   const db = new FakeD1();
-  const row = await user(db, T0 - 8 * DAY);
-  const view0 = quotaView(row, config, T0);
-  assert.deepEqual([view0.welcome, view0.daily.limit, view0.monthly.limit], [null, 5, 30]);
-  for (let i = 0; i < 5; i++) assert.equal(await chargeQuota(db, row, config, T0), true);
-  assert.equal(await chargeQuota(db, row, config, T0), false, "하루 5회");
-  // 월 30회: 날을 바꿔 가며 채운다.
-  let used = 5;
-  for (let d = 1; used < 30; d++) for (let i = 0; i < 5 && used < 30; i++, used++) assert.equal(await chargeQuota(db, row, config, T0 + d * DAY), true);
-  assert.equal(await chargeQuota(db, row, config, T0 + 7 * DAY), false, "월 30회가 차면 다른 날에도 막힌다");
-  // 다음 달(현지)이 되면 풀린다.
-  assert.equal(await chargeQuota(db, row, config, Date.UTC(2026, 11, 1, 1)), true);
+  const row = await user(db, T0 - 10 * DAY);
+  db.db.prepare("UPDATE user_ai_quotas SET week_started_at = ?, week_count = 5 WHERE user_id = ?").run(T0 - 8 * DAY, row.user_id);
+  const old = await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(row.user_id).first();
+  assert.equal(quotaView(old, config, T0).remaining, 5, "8일 전 창은 끝났다");
+  const charged = await chargeQuota(db, old, config, T0);
+  assert.deepEqual([charged.week_count, charged.week_started_at], [1, T0], "새 창은 지금부터");
+  assert.equal(quotaView(charged, config, T0).remaining, 4);
+  // 등록 28일 뒤: 서버 AI 잠김. 차감도 하지 않는다.
+  const late = T0 + 18 * DAY;
+  const expired = quotaView(charged, config, late);
+  assert.deepEqual([expired.serverAi, expired.reason, expired.limit, expired.remaining, expired.resetAt, expired.trial.daysLeft], [false, "trial_expired", 0, 0, null, 0]);
+  assert.equal(await chargeQuota(db, charged, config, late), null);
 });
 
-test("Pro 원타임 A안: 월 100회, 하루 상한 없음, 운영 레버로 바꾼 값을 따른다", async () => {
+test("Pro 원타임: 주 100회, 운영 레버(pro_weekly)를 따르고 평생 5,200회를 다 쓰면 scope lifetime", async () => {
   const db = new FakeD1();
   const row = { ...(await user(db, T0 - 30 * DAY)), plan: "pro" };
   await db.prepare("UPDATE user_ai_quotas SET plan = 'pro' WHERE user_id = ?").bind(row.user_id).run();
-  for (let i = 0; i < 100; i++) assert.equal(await chargeQuota(db, row, config, T0), true);
-  assert.equal(await chargeQuota(db, row, config, T0), false);
-  const promo = (await writeConfig(db, { pro_monthly: 120 }, T0)).value;
-  assert.equal(promo.pro_monthly, 120);
-  assert.equal(await chargeQuota(db, row, await readConfig(db), T0), true, "운영 레버로 올리면 바로 반영");
+  for (let i = 0; i < 100; i++) assert.ok(await chargeQuota(db, row, config, T0));
+  assert.equal(await chargeQuota(db, row, config, T0), null);
+  const promo = (await writeConfig(db, { pro_weekly: 120 }, T0)).value;
+  assert.equal(promo.pro_weekly, 120);
+  const fresh = await chargeQuota(db, row, await readConfig(db), T0);
+  assert.equal(fresh.lifetime_count, 101, "운영 레버로 올리면 바로 반영, 평생 수도 같이 오른다");
+  const view = quotaView(fresh, promo, T0);
+  assert.deepEqual([view.plan, view.trial, view.lifetime], ["pro", null, { used: 101, limit: 5200, remaining: 5099 }]);
+  db.db.prepare("UPDATE user_ai_quotas SET lifetime_count = 5200, week_count = 0 WHERE user_id = ?").run(row.user_id);
+  const spent = await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(row.user_id).first();
+  const done = quotaView(spent, config, T0);
+  assert.deepEqual([done.scope, done.remaining, done.fallback], ["lifetime", 0, "on_device"]);
+  assert.equal(await chargeQuota(db, spent, config, T0), null, "평생 상한에서 막힌다");
 });
 
 test("동시에 와도 상한을 넘지 않는다(조건부 UPDATE 한 번)", async () => {
@@ -123,14 +131,16 @@ test("운영 레버 검사: 폴백은 0/3/10/30분만, 모르는 항목·범위 
   assert.deepEqual(await readConfig(db), AI_CONFIG_DEFAULTS);
 });
 
-test("에이전트 등록: Free는 1개(레버가 켜지면 Pro 전용), Pro는 다중·상한, 해제", async () => {
+test("에이전트 등록: 기본은 Pro·베타 전용(QTA1124A01), 레버를 끄면 Free 1개, Pro는 다중·상한, 해제", async () => {
   const db = new FakeD1();
+  assert.equal(config.byo_agent_requires_pro, true, "대표 결정 2026-11-24: 기본 켬");
+  assert.equal((await registerAgent(db, await user(db), config, "피클", T0)).error, "pro_required");
   const free = await user(db);
-  const one = await registerAgent(db, free, config, " 피클 ", T0);
+  const open = { ...config, byo_agent_requires_pro: false }; // 배포 순서용으로 레버를 끈 경우(예전 동작)
+  const one = await registerAgent(db, free, open, " 피클 ", T0);
   assert.match(one.value.agtId, /^agt_/);
   assert.equal(one.value.label, "피클");
-  assert.equal((await registerAgent(db, free, config, "클로드", T0)).error, "too_many_agents");
-  assert.equal((await registerAgent(db, await user(db), { ...config, byo_agent_requires_pro: true }, "피클", T0)).error, "pro_required");
+  assert.equal((await registerAgent(db, free, open, "클로드", T0)).error, "too_many_agents");
   const pro = { ...(await user(db)), plan: "pro" };
   for (let i = 0; i < config.pro_max_agents; i++) assert.ok((await registerAgent(db, pro, config, `봇${i}`, T0)).value);
   assert.equal((await registerAgent(db, pro, config, "하나 더", T0)).error, "too_many_agents");
@@ -206,9 +216,12 @@ test("라우트: /ai/quota는 주인 키로 usr_를 만들고 시간대를 받�
   assert.equal((await call(env, "GET", "/ai/quota?tz=Mars/Base", { key })).status, 422);
   const quota = await (await call(env, "GET", "/ai/quota?tz=Asia/Seoul", { key })).json();
   assert.match(quota.userId, /^usr_/);
-  assert.deepEqual([quota.plan, quota.daily.limit, quota.timeZone], ["free", 15, "Asia/Seoul"]);
+  assert.deepEqual([quota.plan, quota.limit, quota.daily.limit, quota.timeZone], ["free", 5, 5, "Asia/Seoul"]);
   const again = await (await call(env, "GET", "/ai/quota", { key })).json();
   assert.equal(again.userId, quota.userId, "같은 주인 키는 같은 usr_");
+  // QTA1124A01: 외부 AI 연결은 Pro·베타 전용이라 무료는 403, 목록은 비어 보인다.
+  assert.equal((await call(env, "POST", "/ai/agents", { key, body: { label: "피클" } })).status, 403);
+  assert.equal((await call(env, "POST", "/ai/admin/plan", { token: ADMIN, body: { userId: quota.userId, plan: "pro" } })).status, 200);
   const created = await call(env, "POST", "/ai/agents", { key, body: { label: "피클" } });
   assert.equal(created.status, 201);
   const { agtId } = await created.json();
@@ -227,15 +240,14 @@ test("운영자 길: 토큰 없으면 401, 설정 읽기·바꾸기, 플랜 바�
   const read = await (await call(env, "GET", "/ai/admin/config", { token: ADMIN })).json();
   assert.equal(read.config.fallback_minutes, 10);
   assert.equal((await call(env, "PUT", "/ai/admin/config", { token: ADMIN, body: { fallback_minutes: 7 } })).status, 422);
-  const put = await (await call(env, "PUT", "/ai/admin/config", { token: ADMIN, body: { fallback_minutes: 3, free_welcome_daily: 20 } })).json();
-  assert.deepEqual([put.config.fallback_minutes, put.config.free_welcome_daily], [3, 20]);
+  const put = await (await call(env, "PUT", "/ai/admin/config", { token: ADMIN, body: { fallback_minutes: 3, pro_weekly: 120 } })).json();
+  assert.deepEqual([put.config.fallback_minutes, put.config.pro_weekly], [3, 120]);
   const { userId } = await (await call(env, "GET", "/ai/quota", { key })).json();
-  assert.equal((await (await call(env, "GET", "/ai/quota", { key })).json()).daily.limit, 20, "운영 레버가 바로 앱 응답에 반영");
   assert.equal((await call(env, "POST", "/ai/admin/plan", { token: ADMIN, body: { userId, plan: "gold" } })).status, 422);
   assert.equal((await call(env, "POST", "/ai/admin/plan", { token: ADMIN, body: { userId: newId("usr"), plan: "pro" } })).status, 404);
   assert.equal((await call(env, "POST", "/ai/admin/plan", { token: ADMIN, body: { userId, plan: "pro" } })).status, 200);
   const pro = await (await call(env, "GET", "/ai/quota", { key })).json();
-  assert.deepEqual([pro.plan, pro.monthly.limit, pro.daily.limit], ["pro", 100, null]);
+  assert.deepEqual([pro.plan, pro.limit, pro.lifetime.limit, pro.monthly.limit, pro.daily.limit], ["pro", 120, 5200, 5200, 120], "운영 레버(pro_weekly)가 바로 앱 응답에 반영");
   const usage = await (await call(env, "GET", "/ai/admin/usage", { token: ADMIN })).json();
   assert.deepEqual(usage.users, { pro: 1 });
 });

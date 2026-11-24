@@ -516,6 +516,16 @@ const OPS = {
     return { ok: true };
   },
 
+  // 분 단위 수 세기(QTA1124A01 10-4): 서버 AI 기기별 분당 상한. countDaily와 같은 모양이고 버킷만 1분이다.
+  async countMinute(s, { name, limit, amount = 1, now }) {
+    const minute = Math.floor(now / MINUTE_MS);
+    const row = (await s.get("minute:" + name)) ?? {};
+    const count = row.minute === minute ? row.count : 0;
+    if (count + amount > limit) return { ok: false, retryAfter: seconds((minute + 1) * MINUTE_MS - now) };
+    await s.put("minute:" + name, { minute, count: count + amount });
+    return { ok: true };
+  },
+
   // 하루 수를 읽기만 한다. 쓰지 않고, 한도도 차감하지 않는다(운영 콘솔 전용, API1124A01).
   // 날짜가 바뀌었으면 0이다(그날 아직 안 씀) — countDaily와 같은 판정.
   async readDaily(s, { names, now }) {

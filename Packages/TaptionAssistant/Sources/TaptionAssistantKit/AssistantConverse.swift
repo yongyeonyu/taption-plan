@@ -80,6 +80,10 @@ public enum AssistantConverse {
         case unavailable
         /// 하루 한도(429). daily면 내일까지.
         case limited(retryAfter: Double, daily: Bool)
+        /// 403 pro_required(사유 `trial_expired` 등). 기기 AI로 내려간다.
+        case proRequired(reason: String?)
+        /// 서버 월 예산 정지. 사용자에게 서버 사정을 설명하지 않는다.
+        case budgetPaused
         case rejected
         case network
         case server
@@ -152,9 +156,11 @@ public enum AssistantConverse {
             ))
         case 429:
             let error = object?["error"] as? String ?? ""
-            return .failure(.limited(retryAfter: object?["retryAfter"] as? Double ?? 60, daily: error.hasPrefix("daily_")))
-        case 503: return .failure(.unavailable)
+            return .failure(.limited(retryAfter: object?["retryAfter"] as? Double ?? 60, daily: error.hasPrefix("daily_") || error == "quota_exceeded"))
+        case 503: return .failure(object?["error"] as? String == "budget_paused" ? .budgetPaused : .unavailable)
         case 400, 413: return .failure(.rejected)
+        // QTA1124A01: 체험 종료·구매 필요는 연결 끊김이 아니다(재연결을 시키지 않는다).
+        case 403 where object?["error"] as? String == "pro_required": return .failure(.proRequired(reason: object?["code"] as? String))
         case 401, 403: return .failure(.notConnected)
         default: return .failure(.server)
         }
@@ -169,6 +175,7 @@ public enum AssistantConverse {
         guard let body = body(messages, context: context),
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 35) else { return .failure(.notConnected) }
         guard let reply = await TripRelay.send(request, session: env.session) else { return .failure(.network) }
+        if let value = AssistantCommandGateway.quota(in: reply.data) { AssistantQuotaStore.shared.save(value) }
         return decode(status: reply.status, data: reply.data)
     }
 }

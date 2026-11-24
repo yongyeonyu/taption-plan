@@ -4,6 +4,7 @@ import test from "node:test";
 import { handle } from "../src/index.js";
 import { canonicalUri, converse, converseUrl, signRequest } from "../src/bedrock.js";
 import { readReply, redact, shapeCommand, shapeTrip } from "../src/assist.js";
+import { FakeD1 } from "./fake-d1.mjs";
 import { makeEnv } from "./fakes.mjs";
 
 // AWS SigV4 문서의 공개 예시 자격 증명(실제 계정이 아님)과 시험 묶음 get-vanilla·post-vanilla의 기대 서명.
@@ -36,7 +37,8 @@ const toolAnswer = (input, usage = { inputTokens: 120, outputTokens: 40 }) => ({
 
 async function owner(extra = {}) {
   const bedrock = extra.bedrock ?? fakeBedrock();
-  const { env, clock } = makeEnv({ ...FAKE, FETCH: bedrock.fetcher, ...extra.env });
+  // QTA1124A01 7-4: /ai/converse도 D1 쿼터 관문을 탄다(D1이 없으면 503).
+  const { env, clock } = makeEnv({ ...FAKE, RELAY_DB: new FakeD1(), FETCH: bedrock.fetcher, ...extra.env });
   const key = randomKey();
   await send(env, "/register", "POST", {}, key);
   return { env, clock, key, bedrock };

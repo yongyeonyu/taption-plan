@@ -226,6 +226,8 @@ struct MapHomeAIMiniChat: View {
             if !lines.isEmpty { header }
             transcript
             chips
+            // QTA1124A01 9-2: 입력 바는 그대로 두고 그 위에 남은 주간 서버 AI 한 줄만.
+            ServerAIQuotaLine(language: language)
             inputBar
         }
         .padding(.horizontal, 14)
@@ -567,6 +569,7 @@ struct MapHomeAIMiniChat: View {
         }
         // 대화에는 녹음 파일이 필요 없다. 글자만 쓰고 바로 지운다.
         dictation.onRecorded = { try? FileManager.default.removeItem(at: $0) }
+        if serverReady { _ = await AssistantCommandGateway.fetchQuota(env: .live) }
         connections = await Self.loadConnections()
         if !aiTarget.isEmpty, !connections.contains(where: { $0.id == aiTarget }), !connections.isEmpty { aiTarget = "" }
         await processOfflineQueue(base: base(), consent: AssistantAIConsent.current())
@@ -912,7 +915,8 @@ struct MapHomeAIMiniChat: View {
     private func message(for failure: AssistantCommandGateway.Failure) -> String {
         switch failure {
         case .notConnected: language.text("AI 연결이 아직 없어요.", "No AI connection yet.")
-        case .quotaExceeded: language.text("오늘 쓸 수 있는 AI를 다 썼어요.", "You've used today's AI.")
+        case .quotaExceeded, .lifetimeExceeded, .proRequired, .budgetPaused:
+            ServerAIQuotaText.failure(failure, language: language, weekly: AssistantQuotaStore.shared.load()?.quota.isWeekly == true) ?? ""
         case .unavailable: language.text("서버 AI가 아직 켜져 있지 않아요.", "The server AI isn't on yet.")
         case .limited: language.text("AI가 바빠요.", "The AI is busy.")
         case .duplicate: language.text("이미 보낸 말이에요.", "Already sent.")

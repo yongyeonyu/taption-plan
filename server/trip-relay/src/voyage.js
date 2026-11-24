@@ -7,6 +7,8 @@
 // - 실패는 오류가 아니라 저하다: 429·5xx·타임아웃은 한 번 다시 부르고, 그래도 안 되면 `{vectors:null}`·`{scores:null}`로 답한다.
 //   앱은 그때 기기 안 검색 순서 그대로 답한다.
 // - 무료 토큰은 다시 차지 않아서 하루·누적 상한을 건다. 상한에 닿으면 임베딩만 멈추고 리랭크는 계속한다.
+// - QTA1124A01 18절: 서버 의미 검색은 유료·베타 전용이다. 무료는 403 pro_required(기기 안 검색만). 판정은 ai-core.hasProAccess 하나.
+import { serverSearchDenied } from "./ai-core.js";
 import { VOYAGE_CAPS } from "./api-limits.js";
 import { json } from "./http.js";
 
@@ -224,6 +226,8 @@ const options = (ctx) => ({ fetcher: ctx.env.FETCH ?? fetch, sleep: ctx.env.SLEE
 export async function embedRoute(ctx, body) {
   const config = voyageConfig(ctx.env), db = ctx.env.RELAY_DB;
   if (!config || !db) return unavailable();
+  const denied = await serverSearchDenied(ctx);
+  if (denied) return denied;
   const texts = body?.texts, inputType = body?.inputType;
   const problem = checkTexts(texts, VOYAGE_LIMITS.batch);
   if (problem) return unprocessable(problem);
@@ -244,6 +248,8 @@ export async function embedRoute(ctx, body) {
 export async function rerankRoute(ctx, body) {
   const config = voyageConfig(ctx.env), db = ctx.env.RELAY_DB;
   if (!config || !db) return unavailable();
+  const denied = await serverSearchDenied(ctx);
+  if (denied) return denied;
   const query = body?.query, documents = body?.documents, topK = body?.topK ?? VOYAGE_LIMITS.topK;
   if (!isText(query) || !query.trim() || [...query].length > VOYAGE_LIMITS.textChars) return unprocessable("bad_query");
   const problem = checkTexts(documents, VOYAGE_LIMITS.documents);

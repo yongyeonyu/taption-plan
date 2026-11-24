@@ -170,13 +170,14 @@
     <p class="muted small">지난 7일 서버 AI 처리량, 비식별 학습 기록(동의한 사용자만, 봉인 저장), 오답 노트, 가맹점 규칙 후보를 봅니다. 규칙은 「승인」해야 앱의 1단(서버 AI 없이 바로 분류)으로 나갑니다. 학습 기록을 풀려면 API 키 탭에 서버와 같은 <code>AI_LEARNING_KEY</code>가 있어야 합니다.</p>
     <p id="aiMessage" class="muted" hidden></p>
     <div id="aiStats" class="cards"></div>
+    <pre id="aiLines" class="muted small" hidden></pre>
     <h3>운영 레버</h3>
     <form id="aiLevers" class="grid">
-      <label>무료 웰컴 기간(일) <input name="free_welcome_days" type="number" min="0" max="60"></label>
-      <label>무료 웰컴 하루 횟수 <input name="free_welcome_daily" type="number" min="0" max="1000"></label>
-      <label>무료 하루 횟수 <input name="free_daily" type="number" min="0" max="1000"></label>
-      <label>무료 한 달 횟수 <input name="free_monthly" type="number" min="0" max="30000"></label>
-      <label>Pro 한 달 횟수 <input name="pro_monthly" type="number" min="0" max="100000"></label>
+      <label>Pro 주 횟수 <input name="pro_weekly" type="number" min="0" max="1000"></label>
+      <label>Pro 평생 횟수(구매 1건) <input name="pro_lifetime" type="number" min="0" max="100000"></label>
+      <label>월 지출 상한(USD) <input name="spend_month_cap_usd" type="number" min="0" max="100000" step="1"></label>
+      <label>AWS 크레딧 잔액(USD, 모르면 비움) <input name="credit_remaining_usd" type="number" min="0" step="0.01"></label>
+      <label>크레딧 남길 몫(USD) <input name="credit_floor_usd" type="number" min="0" max="100000" step="1"></label>
       <label>외부 에이전트 대기 후 내장 AI <select name="fallback_minutes"><option value="0">내장 AI 즉시 우선</option><option value="3">3분</option><option value="10">10분</option><option value="30">30분</option></select></label>
       <label>내장 AI 적극도(바로 반영할 확신도) <select name="auto_confidence"><option value="0.95">보수(0.95)</option><option value="0.85">보통(0.85)</option><option value="0.75">적극(0.75)</option><option value="0.65">매우 적극(0.65)</option></select></label>
       <label class="check"><input name="external_first" type="checkbox"> 외부 에이전트 먼저</label>

@@ -5,6 +5,8 @@
 import { bedrockConfig, converse, readOutput } from "./bedrock.js";
 import { json, tooMany } from "./http.js";
 import { userState } from "./state.js";
+import { routeReason } from "./ai-core.js";
+import { openGate, settleSuccess } from "./ai-gate.js";
 import { COMMAND_FIELDS, EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES, isCommand, isTripPlan } from "./validate.js";
 
 export const AI_LIMITS = {
@@ -268,13 +270,30 @@ export function readReply(output) {
 
 // MARK: 경로
 
-/** POST /ai/converse (주인 키). ctx는 index.js의 인증 문맥. */
+/**
+ * POST /ai/converse (주인 키). ctx는 index.js의 인증 문맥.
+ * QTA1124A01 7-4: /ai/command와 같은 모델을 부르는 두 번째 길이라 같은 관문(ai-gate.js)을 탄다 — 체험 종료·월 예산·주/평생 한도·분당/동시,
+ * 성공하면 같은 user_ai_quotas 행에서 1회 차감하고 같은 quota 블록을 싣는다. 아래 DO 하루 호출·토큰 상한은 그 뒤에 그대로 둔다.
+ */
 export async function converseRoute(ctx, body) {
   const limits = aiLimits(ctx.env);
   const parsed = readConverse(body, limits);
   if (parsed.error) return json({ error: parsed.error }, 400);
   const config = bedrockConfig(ctx.env);
   if (!config) return json({ error: "ai_unavailable" }, 503);
+  const db = ctx.env.RELAY_DB;
+  if (!db) return json({ error: "unavailable", fallback: "on_device" }, 503);
+  const reason = routeReason(body?.route?.decided === "server" ? body.route : null);
+  const gate = await openGate(ctx, { db, reason });
+  if (gate.response) return gate.response;
+  try {
+    return await runConverse(ctx, db, parsed, limits, config, gate, reason);
+  } finally {
+    await gate.release();
+  }
+}
+
+async function runConverse(ctx, db, parsed, limits, config, gate, reason) {
   const now = ctx.now;
   const own = await ctx.state.call("countDaily", { name: "ai-converse", limit: limits.userCallsPerDay, now });
   if (!own.ok) return tooMany("daily_ai_limit", own.retryAfter);
@@ -299,6 +318,7 @@ export async function converseRoute(ctx, body) {
   const commands = reply.rawCommands.slice(0, limits.commands).map(shapeCommand).filter(Boolean);
   const trip = reply.rawTrip ? shapeTrip(reply.rawTrip, limits) : null;
   const dropped = Math.min(reply.rawCommands.length, limits.commands) - commands.length + (reply.rawTrip && !trip ? 1 : 0);
+  const quota = await settleSuccess(ctx, db, gate, { rounds: [{ model: config.modelId, usage: reply.usage }], reason });
   return json({
     reply: reply.reply,
     commands,
@@ -307,5 +327,6 @@ export async function converseRoute(ctx, body) {
     redacted: parsed.redacted,
     truncated: reply.stopReason === "max_tokens",
     usage: reply.usage,
+    quota,
   }, 200);
 }

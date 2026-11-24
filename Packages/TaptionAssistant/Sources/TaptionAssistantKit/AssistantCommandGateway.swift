@@ -162,15 +162,47 @@ public enum AssistantCommandGateway {
 
     public enum Execution: String, Equatable, Sendable { case auto, confirm, none }
 
-    public struct Quota: Equatable, Sendable {
+    /// 서버 AI 한도(QTA1124A01 8절). 옛 서버 응답(remaining·resetAt·plan만)도 그대로 읽힌다.
+    public struct Quota: Equatable, Sendable, Codable {
         public var remaining: Int?
         public var resetAt: String?
         public var plan: String
-        public init(remaining: Int?, resetAt: String?, plan: String) {
+        /// 주 한도. 옛 응답에는 없다.
+        public var limit: Int?
+        public var used: Int?
+        /// "week" | "lifetime"
+        public var scope: String?
+        public var lifetimeUsed: Int?
+        public var lifetimeLimit: Int?
+        public var trialEndsAt: String?
+        public var trialDaysLeft: Int?
+        /// 베타 기기(4-4). 앱은 이 값으로 갈리지 않고 `plan`만 따른다(표시 참고용).
+        public var beta: Bool
+        /// 새 규격(주 창 + 평생/체험 묶음)으로 온 응답인지. 옛 서버 응답이면 거짓이다.
+        public var isWeekly: Bool
+        /// 서버 AI가 닫힌 사유(`trial_expired`). 열려 있으면 nil.
+        public var reason: String?
+
+        public init(remaining: Int?, resetAt: String?, plan: String, limit: Int? = nil, used: Int? = nil, scope: String? = nil,
+                    lifetimeUsed: Int? = nil, lifetimeLimit: Int? = nil, trialEndsAt: String? = nil, trialDaysLeft: Int? = nil,
+                    beta: Bool = false, isWeekly: Bool = false, reason: String? = nil) {
             self.remaining = remaining
             self.resetAt = resetAt
             self.plan = plan
+            self.limit = limit
+            self.used = used
+            self.scope = scope
+            self.lifetimeUsed = lifetimeUsed
+            self.lifetimeLimit = lifetimeLimit
+            self.trialEndsAt = trialEndsAt
+            self.trialDaysLeft = trialDaysLeft
+            self.beta = beta
+            self.isWeekly = isWeekly
+            self.reason = reason
         }
+
+        /// 외부 AI 연결·서버 검색을 열어도 되는지. 서버가 베타 기기에도 `plan: "pro"`를 내려 준다(4-4).
+        public var hasProAccess: Bool { plan == "pro" }
     }
 
     public struct Result: Equatable, Sendable {
@@ -208,6 +240,12 @@ public enum AssistantCommandGateway {
         case notConnected
         /// 서버 AI 쿼터를 다 썼다. 기기 안 처리(메모로 저장)로 내려간다.
         case quotaExceeded(resetAt: String?)
+        /// 구매에 붙은 평생 서버 AI 횟수를 다 썼다(리셋 날짜 없음, QTA1124A01 8절).
+        case lifetimeExceeded
+        /// 403 pro_required. 사유 `trial_expired`(무료 체험 끝) 또는 `pro_required`. 오류가 아니라 기기 AI로 내려가는 정상 길이다.
+        case proRequired(reason: String?)
+        /// 서버 월 예산 정지(503 budget_paused). 사용자에게 서버 사정을 설명하지 않고 조용히 기기로 내려간다.
+        case budgetPaused
         /// 서버에 AI 키가 없거나 상류가 막혔다.
         case unavailable
         case limited(retryAfter: Double)
@@ -288,7 +326,9 @@ public enum AssistantCommandGateway {
         if let yesterday = context.yesterdaySummary.flatMap(summaryObject) { ctx["yesterdaySummary"] = yesterday }
         if let result = context.recordResult { ctx["recordResult"] = recordResultObject(result) }
         var body: [String: Any] = ["format": "bokki-ai-command", "version": 1, "reqId": reqID, "text": trimmed, "turns": lines, "context": ctx,
-                                   "consent": ["learning": context.learningConsent]]
+                                   "consent": ["learning": context.learningConsent],
+                                   // QTA1124A01 5-3: 서버로 새는 요청을 사유별로 셀 수 있게 종류 코드만 싣는다(문장 없음).
+                                   "route": AssistantRequestRoute.serverField(for: trimmed)]
         // 2차 왕복: 1차 요청 ID를 알리면 서버가 쿼터를 한 번 더 깎지 않는다.
         if let followUp, isRequestID(followUp), followUp != reqID { body["followUp"] = followUp }
         return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
@@ -380,22 +420,60 @@ public enum AssistantCommandGateway {
                 draftTripJSON: draft, quota: quota(object["quota"] as? [String: Any]), search: search(object["search"] as? [String: Any])
             ))
         case 429:
-            if object?["error"] as? String == "quota_exceeded" { return .failure(.quotaExceeded(resetAt: object?["resetAt"] as? String)) }
+            if object?["error"] as? String == "quota_exceeded" {
+                if object?["scope"] as? String == "lifetime" { return .failure(.lifetimeExceeded) }
+                return .failure(.quotaExceeded(resetAt: object?["resetAt"] as? String))
+            }
             return .failure(.limited(retryAfter: (object?["retryAfter"] as? NSNumber)?.doubleValue ?? 60))
         case 409:
             // 이미 끝난 요청만 중복이다. 아직 처리 중이면(선점 만료 전) 잠시 뒤 같은 reqId로 다시 보낼 수 있게 한도로 돌려준다.
             if object?["status"] as? String == "in_progress" { return .failure(.limited(retryAfter: 60)) }
             return .failure(.duplicate)
-        case 503: return .failure(.unavailable)
+        case 503: return .failure(object?["error"] as? String == "budget_paused" ? .budgetPaused : .unavailable)
         case 400, 413: return .failure(.rejected)
+        case 403 where object?["error"] as? String == "pro_required":
+            return .failure(.proRequired(reason: object?["code"] as? String))
         case 401, 403: return .failure(.notConnected)
         default: return .failure(.server)
         }
     }
 
+    /// 응답의 `quota` 묶음(또는 `GET /ai/quota`처럼 묶음 자체). 없는 필드는 nil(옛 서버·옛 캐시).
     static func quota(_ object: [String: Any]?) -> Quota? {
         guard let object else { return nil }
-        return Quota(remaining: (object["remaining"] as? NSNumber)?.intValue, resetAt: object["resetAt"] as? String, plan: object["plan"] as? String ?? "free")
+        func int(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
+        let lifetime = object["lifetime"] as? [String: Any]
+        let trial = object["trial"] as? [String: Any]
+        let scope = object["scope"] as? String
+        return Quota(remaining: int(object["remaining"]), resetAt: object["resetAt"] as? String, plan: object["plan"] as? String ?? "free",
+                     limit: int(object["limit"]), used: int(object["used"]), scope: scope,
+                     lifetimeUsed: int(lifetime?["used"]), lifetimeLimit: int(lifetime?["limit"]),
+                     trialEndsAt: trial?["endsAt"] as? String, trialDaysLeft: int(trial?["daysLeft"]),
+                     beta: object["beta"] as? Bool ?? false,
+                     isWeekly: int(object["limit"]) != nil && object.keys.contains("lifetime"),
+                     reason: object["reason"] as? String)
+    }
+
+    /// 성공·한도 초과 응답 어디에 실려 오든 `quota`를 꺼낸다(위젯 갱신용, 앱이 스스로 세지 않는다).
+    public static func quota(in data: Data) -> Quota? {
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        if let inner = object["quota"] as? [String: Any] { return quota(inner) }
+        return object["plan"] != nil && object["remaining"] != nil ? quota(object) : nil
+    }
+
+    public static let quotaPath = "/ai/quota"
+
+    /// `GET /ai/quota`(읽기 전용, 카운터를 올리지 않는다). 받은 값은 `AssistantQuotaStore`에 남긴다.
+    @MainActor
+    public static func fetchQuota(env: AssistantRegistration.Environment, timeZone: TimeZone = .current,
+                                  store: AssistantQuotaStore = .shared) async -> Quota? {
+        guard env.host != nil, AssistantRegistration.isReady(env) else { return nil }
+        guard let request = TripRelay.commandRequest(quotaPath, method: "GET", query: [URLQueryItem(name: "tz", value: timeZone.identifier)],
+                                                     env: env, timeout: 15),
+              let reply = await TripRelay.send(request, session: env.session), reply.status == 200,
+              let value = quota(in: reply.data) else { return nil }
+        store.save(value)
+        return value
     }
 
     /// 서버로 보낸다. 주인 키가 없으면 `.notConnected`.
@@ -407,8 +485,44 @@ public enum AssistantCommandGateway {
         guard let body = body(reqID: reqID, text: text, turns: turns, context: context, followUp: followUp),
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 35) else { return .failure(.rejected) }
         guard let reply = await TripRelay.send(request, session: env.session) else { return .failure(.network) }
+        if let value = quota(in: reply.data) { AssistantQuotaStore.shared.save(value) }
         return decode(status: reply.status, data: reply.data)
     }
+}
+
+// MARK: 마지막 한도 값
+
+/// 서버가 마지막으로 알려 준 한도와 그 시각(QTA1124A01 9-2). 앱은 숫자를 스스로 세지 않고 이 값만 보여 준다.
+/// 오프라인이면 마지막 값 + 「마지막 확인」 시각만 쓴다.
+public final class AssistantQuotaStore: Sendable {
+    public struct Snapshot: Equatable, Sendable, Codable {
+        public var quota: AssistantCommandGateway.Quota
+        public var checkedAt: Date
+        public init(quota: AssistantCommandGateway.Quota, checkedAt: Date) {
+            self.quota = quota
+            self.checkedAt = checkedAt
+        }
+    }
+
+    public static let shared = AssistantQuotaStore()
+    public static let changed = Notification.Name("AssistantQuotaStore.changed")
+    static let key = "assistant.serverQuota.v2"
+
+    private let suite: String?
+    public init(suiteName: String? = nil) { suite = suiteName }
+    private var defaults: UserDefaults { suite.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
+
+    public func load() -> Snapshot? {
+        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
+    }
+
+    public func save(_ quota: AssistantCommandGateway.Quota, at date: Date = .now) {
+        guard let data = try? JSONEncoder().encode(Snapshot(quota: quota, checkedAt: date)) else { return }
+        defaults.set(data, forKey: Self.key)
+        NotificationCenter.default.post(name: Self.changed, object: nil)
+    }
+
+    public func clear() { defaults.removeObject(forKey: Self.key) }
 }
 
 // MARK: 첫 사용 동의

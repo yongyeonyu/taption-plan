@@ -174,11 +174,31 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 
 - **표**: `user_ai_quotas`(usr_·플랜·현지 날짜별 사용량), `merchant_rules`, `ai_feedback_logs`, `ai_learning_events`(봉인 본문만), `system_ai_config`(운영 레버), `agent_tokens`(에이전트 신원, 토큰 원문 없음), `ai_tasks`(선점·완료 잠금). 좌표·글 원문·주인 키 원문은 두지 않는다.
 - **ID**: `usr_`·`agt_`·`req_` + 혼동 문자(0 O 1 l I)를 뺀 57자 중 16자. 내장 AI는 `agt_BokkiHouseAgent2`.
-- **쿼터**: Free 첫 7일 하루 15회(월 상한 없음) → 이후 하루 5회·월 30회, Pro(원타임 A안) 월 100회·하루 상한 없음. 사용자 현지 자정(`?tz=`) 리셋. 날짜 키는 앞으로만 간다(시간대를 앞뒤로 바꿔 보내도 하루 상한이 다시 차지 않음). 성공한 서버 AI 응답만 조건부 UPDATE 한 번으로 센다(동시 요청도 상한을 넘지 않음). 넘으면 `429 {error:"quota_exceeded", fallback:"on_device"}`.
+- **쿼터**: QTA1124A01로 바뀌었다(아래 「서버 AI 한도·예산」 절). 옛 하루/월 계약(Free 웰컴 하루 15회, Pro 월 100회)은 더 쓰지 않는다.
 - **작업 선점**: `UPDATE ai_tasks SET status='claimed' … WHERE req_id=? AND status IN (…)` 한 번. 외부 에이전트가 있으면 `pending_external`로 기다리고 `fallback_minutes`(기본 10분, 0/3/10/30) 뒤 내장 AI가 맡는다. 끝내기는 맡은 AI + `version` 일치만, 끝난 것은 사용자가 다시 요청할 때만 다시 연다.
 - **라우트**: `GET /ai/quota?tz=`(주인 키), `GET/POST/DELETE /ai/agents`(주인 키). 운영자 토큰(`CLASSIFIER_ADMIN_TOKEN`): `GET/PUT /ai/admin/config`, `POST /ai/admin/plan {userId, plan}`, `GET /ai/admin/usage`.
 - **아직 아님**: 기존 `/tasks`·`/command`(Durable Object 큐)는 그대로이고 `ai_tasks`와는 Step 2 게이트웨이에서 잇는다. Pro 판정은 운영자 수동(`plan_source = manual`)뿐이고 App Store 구매 확인은 앱 구매 화면과 함께 붙인다. 그때까지 `byo_agent_requires_pro`는 꺼 둔다(지금 연결해 쓰는 사용자를 끊지 않게).
 - **배포**: `npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml` 뒤 `npx wrangler deploy --config wrangler.local.toml`(대표 확인 사안).
+
+## 서버 AI 한도·예산·외부 AI 잠금·베타 (QTA1124A01)
+
+브리지 `20261124-0945-bokki-ai-server-usage-quota-budget.md`. 코드 `src/ai-core.js`(한도·레버·예산·베타), `src/ai-gate.js`(관문), `src/ai-pricing.js`(단가), `src/ai-providers/`(공급자 어댑터), `src/search-store.js`(서버 의미 검색 경계). D1 `migrations/0007_ai_quota_week_lifetime.sql`.
+
+- **한도(고정 7일 창)**: 창은 그 사용자의 첫 호출 시각부터 7일이고, 창이 끝난 뒤 첫 호출에서 새 창이 시작된다(이동 창이 아니다). epoch 밀리초라 시간대와 무관하다.
+  - 무료: 등록 후 28일 체험 동안 주 5회. 29일째부터 서버 AI는 잠긴다(`403 pro_required` · `code:"trial_expired"`, 모델·카운터 0회). 체험이 끝난 무료 사용자의 서버 AI 비용은 사실상 0이다. 무료 사용분은 평생 수에 세지 않는다.
+  - 유료(원타임): 주 100회(`pro_weekly`) + 구매 1건당 평생 5,200회(`pro_lifetime`). 같은 구매 참조(`originalTransactionId`의 해시)로 다시 확인해도 그대로, 새 구매 참조면 평생·주 수를 0부터. 환불이면 plan만 free(평생 수·참조 유지).
+  - 베타: `beta_access = 1`이면 plan과 무관하게 Pro와 같은 주 100회, 체험 축·평생 축 없음. 판매 기록(plan·plan_source·pro_ref)은 건드리지 않는다.
+  - 성공한 응답만 조건부 UPDATE 한 번으로 센다(2차 왕복은 다시 세지 않음). `/ai/converse`도 같은 관문·같은 행에서 차감한다.
+- **관문 순서**(`/ai/command`·`/ai/converse`): 체험 종료 → 월 예산 → 주/평생 남은 수 → 분당 6회(주인 키마다) → 동시 1건 락 → 모델 → 성공 시 차감·지출·사유 카운트 → 락 해제.
+- **응답**: `GET /ai/quota`(no-store, 읽기만) = `{format:"bokki-ai-quota", version:2, userId, plan, beta?, timeZone, serverAi, reason?, scope:"week"|"lifetime", limit, used, remaining, resetAt, lifetime:{used,limit,remaining}, trial:{endsAt,daysLeft}|null, welcome:null, daily, monthly, fallback?}` — `daily`·`monthly`는 옛 앱 호환(이번 주·평생).
+  `429 quota_exceeded {scope, fallback:"on_device", resetAt, quota}` · `403 pro_required {code:"trial_expired"}` · `503 budget_paused` · `429 rate_limited {retryAfter}` + `Retry-After`. 모두 `fallback:"on_device"`.
+- **월 예산**: 성공한 호출의 실제 토큰 × `ai-pricing.js` 단가를 µ$로 사용자 행과 `system_ai_config.spend_month`(UTC 달)에 쌓는다. 단가표에 없는 모델은 0으로 채우지 않고 「확인 불가」 회수로만 센다. 임계 = min(`spend_month_cap_usd` 기본 $50, `credit_remaining_usd` − `credit_floor_usd`). 넘으면 두 길 모두 503, 그 달 한 번 `console.warn`과 `/ai/admin/usage`의 `spend.line`으로 알린다. 해제는 대표가 레버를 올리거나 다음 달.
+- **외부 AI 연결(MCP·AI 키·OAuth)**: `byo_agent_requires_pro` 기본 켬 → Pro·베타만. 무료는 `/ai/agents` POST·`/mcp`·`/mcp/<키>`·AI 키 REST가 `403 pro_required`, `GET /ai/agents`는 빈 목록. `agent_tokens` 행은 지우지 않는다.
+- **라우팅 감사**: 앱이 `/ai/command`·`/ai/converse` 본문에 `route:{decided:"server", reason}`을 실으면 사유별 하루 수를 센다(모르는 사유는 `other`). 기기 처리·차단 수는 `/usage/report`의 `aiRoutes:[{route:"on_device"|"server_blocked", reason, count}]`(최대 20, upsert)로 `device_ai_route_daily`에 둔다.
+- **운영자 라우트**: `GET/PUT /ai/admin/config`(새 레버 `pro_weekly`·`pro_lifetime`·`spend_month_cap_usd`·`credit_remaining_usd`·`credit_floor_usd`·`beta_end_at`·`beta_notice_days`), `GET /ai/admin/usage`(spend·routes·beta·freeWithAgents), `GET /ai/admin/beta`, `POST /ai/admin/beta {userId|ownerHash(앞 8~64자), on}`. `beta_end_at` 7일 전부터 베타 기기에 조용한 푸시(`k:"beta_end"`)를 기기당 한 번 보낸다(베타를 자동으로 끄지는 않는다).
+- **공급자 순서**: 변수 `AI_PROVIDER_ORDER`(기본 `bedrock,azure`). `workers-ai`는 자리만 있다.
+- **서버 의미 검색**: `/search/index`(POST·DELETE)·`/search/query`·`/search/embed`·`/search/rerank`는 Pro·베타만. 저장소는 MongoDB Atlas M0로 정했으나 접속은 아직 묶지 않아 `503 search_unavailable`. 묶을 이름: 비밀값 `ATLAS_URI`, 변수 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`.
+- **배포 순서(대표 확인 사안)**: 지금 무료로 연결해 쓰는 사용자를 한꺼번에 끊지 않게 ① `PUT /ai/admin/config {byo_agent_requires_pro:false}` ② `npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml`(0007) ③ `npx wrangler deploy --config wrangler.local.toml` ④ 베타 사용자 `POST /ai/admin/beta` ⑤ `PUT /ai/admin/config {byo_agent_requires_pro:true}`. 마이그레이션 전에 배포하면 새 칸이 없어 서버 AI 요청이 실패한다(②를 ③보다 먼저).
 
 ## 복희 AI 2단 구조 — Step 2: 서버 AI 단일 관문 `/ai/command` (AIG1122A01)
 

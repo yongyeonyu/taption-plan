@@ -1,9 +1,10 @@
 // API1124A01: 외부 API 사용량을 세고(상류를 부를 때마다) 운영 콘솔에 읽어 준다.
 //   GET  /admin/api-usage  운영자 토큰(CLASSIFIER_ADMIN_TOKEN). 읽기만 한다. 한도 표(api-limits.js) + 오늘 수 + 상태.
-//   POST /usage/report     주인 키. 기기에서만 일어나는 수(Algolia 검색·구글 지도 로드)를 숫자만 하루치로 보고한다.
+//   POST /usage/report     주인 키. 기기에서만 일어나는 수(Algolia 검색·구글 지도 로드)와 AI 라우팅 수(QTA1124A01)를 숫자만 하루치로 보고한다.
 // - 응답에 키·토큰·사용자 식별자는 넣지 않는다. 키가 서버에 있는지는 `configured` 불리언뿐이다.
 // - 모르는 한도는 null로 둔다(추측 없음). D1이 없거나 표가 없으면 그 값만 null이고 나머지는 그대로 준다.
 // - Durable Object 읽기는 이 운영자 길에서만 한다. 요청 경로에는 「상류를 실제로 부를 때 1씩」만 더한다(캐시 적중은 세지 않는다).
+import { ROUTE_CODES } from "./ai-core.js";
 import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFor, counterLimit } from "./api-limits.js";
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, tooMany } from "./http.js";
@@ -146,34 +147,62 @@ export async function adminUsageRoute(request, env, now) {
 
 // MARK: 기기 보고
 
-export const REPORT_LIMITS = Object.freeze({ items: 10, count: 1_000_000_000, keepDays: 35 });
+export const REPORT_LIMITS = Object.freeze({ items: 10, aiRoutes: 20, count: 1_000_000_000, keepDays: 35 });
+// QTA1124A01 5-3·7-7: 기기에서 끝난 AI 요청(on_device)과 서버로 못 간 요청(server_blocked)을 사유 코드별 숫자로만 받는다.
+export const AI_ROUTES = ["on_device", "server_blocked"];
+export const AI_ROUTE_REASONS = ROUTE_CODES; // expense·bubble·plan·classify·short_summary·parse·normalize·freeform·travel·long_context·cross_app·other
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
 const ownerHash = (master) => sha256Hex(`usage|${master}`);
 
 /** 기기 현지의 「오늘·어제」로 볼 수 있는 날짜들. 시간대가 UTC와 14시간까지 벌어지므로 서버의 어제~내일(UTC)을 받는다. */
 const reportDays = (now) => new Set([usageDay(now - DAY_MS), usageDay(now), usageDay(now + 14 * 3_600_000)]);
 
-/** POST /usage/report {format, version, day, items:[{api, count}]} → 204. 같은 날 다시 오면 마지막 값으로 덮는다(행은 하나). */
+/** aiRoutes 검사: 없으면 빈 목록, 틀리면 { error }. 같은 (route, reason)이 두 번 오면 뒤의 값. */
+function readAiRoutes(raw) {
+  if (raw === undefined) return { value: new Map() };
+  if (!Array.isArray(raw) || raw.length > REPORT_LIMITS.aiRoutes) return { error: "bad_ai_route_count" };
+  const out = new Map();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object" || !AI_ROUTES.includes(entry.route) || !AI_ROUTE_REASONS.includes(entry.reason)) return { error: "bad_ai_route" };
+    if (!Number.isInteger(entry.count) || entry.count < 0 || entry.count > REPORT_LIMITS.count) return { error: "bad_count" };
+    out.set(`${entry.route}|${entry.reason}`, { route: entry.route, reason: entry.reason, count: entry.count });
+  }
+  return { value: out };
+}
+
+/**
+ * POST /usage/report {format, version, day, items:[{api, count}], aiRoutes?:[{route, reason, count}]} → 204.
+ * 같은 날 다시 오면 마지막 값으로 덮는다(행은 하나). 문장·내용·좌표 칸은 받지 않는다(숫자와 코드뿐).
+ * items와 aiRoutes 가운데 하나는 있어야 한다.
+ */
 export async function reportRoute(ctx, body) {
   const db = ctx.env.RELAY_DB;
   if (!db) return json({ error: "unavailable" }, 503);
   if (body?.format !== "bokki-usage-report" || body.version !== 1 || !Array.isArray(body.items)) return json({ error: "invalid_payload" }, 422);
   if (typeof body.day !== "string" || !DAY_TEXT.test(body.day) || !reportDays(ctx.now).has(body.day)) return json({ error: "bad_day" }, 422);
-  if (body.items.length < 1 || body.items.length > REPORT_LIMITS.items) return json({ error: "bad_item_count", max: REPORT_LIMITS.items }, 422);
+  const routes = readAiRoutes(body.aiRoutes);
+  if (routes.error) return json({ error: routes.error, ...(routes.error === "bad_ai_route_count" ? { max: REPORT_LIMITS.aiRoutes } : {}) }, 422);
+  if (body.items.length > REPORT_LIMITS.items || (body.items.length < 1 && routes.value.size < 1)) return json({ error: "bad_item_count", max: REPORT_LIMITS.items }, 422);
   const counts = new Map();
   for (const item of body.items) {
     if (!item || typeof item !== "object" || !DEVICE_APIS.includes(item.api)) return json({ error: "bad_api" }, 422);
     if (!Number.isInteger(item.count) || item.count < 0 || item.count > REPORT_LIMITS.count) return json({ error: "bad_count" }, 422);
     counts.set(item.api, item.count); // 같은 이름이 두 번 오면 뒤의 값
   }
-  const charge = await chargeWrites(ctx.env, ctx.state, counts.size + 1, ctx.now);
+  const charge = await chargeWrites(ctx.env, ctx.state, counts.size + routes.value.size + (routes.value.size ? 2 : 1), ctx.now);
   if (!charge.ok) return tooMany(charge.error, charge.retryAfter);
   const owner = await ownerHash(ctx.master);
   for (const [api, count] of counts) {
     await db.prepare("INSERT INTO device_usage_daily(owner_hash, day, api, count, updated_at) VALUES(?,?,?,?,?) ON CONFLICT(owner_hash, day, api) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at")
       .bind(owner, body.day, api, count, ctx.now).run();
   }
+  for (const { route, reason, count } of routes.value.values()) {
+    await db.prepare("INSERT INTO device_ai_route_daily(owner_hash, day, route, reason, count, updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(owner_hash, day, route, reason) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at")
+      .bind(owner, body.day, route, reason, count, ctx.now).run();
+  }
   // 오래된 내 줄은 치운다(표가 끝없이 자라지 않게).
-  await db.prepare("DELETE FROM device_usage_daily WHERE owner_hash = ? AND day < ?").bind(owner, usageDay(ctx.now - REPORT_LIMITS.keepDays * DAY_MS)).run();
+  const before = usageDay(ctx.now - REPORT_LIMITS.keepDays * DAY_MS);
+  await db.prepare("DELETE FROM device_usage_daily WHERE owner_hash = ? AND day < ?").bind(owner, before).run();
+  if (routes.value.size) await db.prepare("DELETE FROM device_ai_route_daily WHERE owner_hash = ? AND day < ?").bind(owner, before).run();
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }

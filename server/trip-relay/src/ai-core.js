@@ -1,15 +1,22 @@
 // AIG1122A01 Step 1: 복희 AI 2단 구조의 서버 바탕(설계서 3·5·10·11절). D1(`RELAY_DB`) 위에서 돈다.
 //   - 16자리 ID: usr_·agt_·req_ + 혼동 문자(0 O 1 l I)를 뺀 57자 중 16자(약 93비트).
-//   - 쿼터: Free 첫 7일 일 15회 → 이후 일 5회·월 30회, Pro(원타임 A안) 월 100회. 사용자 현지 자정 리셋. 성공한 서버 AI 응답만 센다(조건부 UPDATE 한 번).
+//   - 쿼터(QTA1124A01, 대표 결정 2026-11-24): 무료 = 등록 후 28일 동안 주 5회, 유료(Pro 원타임) = 주 100회 + 구매 1건당 평생 5,200회,
+//     베타 기기 = 구매 없이 Pro 동등(주 100회, 평생 상한 없음). 주는 첫 호출 기준 7일 고정 창이다(호출마다 행을 남기지 않으려고 고른 방식).
+//     성공한 서버 AI 응답만 센다(조건부 UPDATE 한 번). 무료 사용분은 평생 수에 세지 않는다.
+//   - 월 지출 차단: 성공한 호출의 추정 지출(µ$, ai-pricing.js)을 달마다 쌓고, 유효 임계(기본 $50)에 닿으면 서버 AI 전체를 멈춘다.
 //   - 작업 선점: `UPDATE … WHERE req_id=? AND status IN (…)` 한 번으로 먼저 온 AI 하나만 맡는다. 끝내기는 맡은 AI + version 일치만.
 //   - 외부 우선 대기: 외부 에이전트가 있는 사용자의 작업은 `pending_external`로 시작하고 fallback_at이 지나면 내장 AI가 맡는다(기본 10분, 운영 레버).
+//   - 외부 AI 연결(커넥터·/mcp·AI 연결 키·/ai/agents)은 Pro·베타만(`hasProAccess`, 레버 byo_agent_requires_pro).
 //   - 운영 레버: `system_ai_config`(없으면 아래 기본값). 운영자 토큰(CLASSIFIER_ADMIN_TOKEN)으로만 읽고 바꾼다.
-// 사용자 신원은 주인 키의 해시뿐이다. 좌표·글 원문은 이 모듈에 오지 않는다.
+// 사용자 신원은 주인 키의 해시뿐이다. 좌표·글 원문·거래 ID 원문은 이 모듈에 남지 않는다.
 import { sameText, sha256Hex } from "./crypto.js";
-import { json, readBody } from "./http.js";
+import { json, readBody, tooMany } from "./http.js";
 import { learningAdmin } from "./ai-learning.js";
 import { pingRoute } from "./ai-ping.js";
+import { MICROS_PER_USD } from "./ai-pricing.js";
 import { grantsPro, verifySignedTransaction } from "./app-store.js";
+import { notifyOwner } from "./apns.js";
+import { userState } from "./state.js";
 
 // MARK: 16자리 ID
 
@@ -38,18 +45,41 @@ export const isId = (value, prefix) => typeof value === "string" && ID_PATTERN.t
 /** 내장 서버 AI의 고정 에이전트 ID. */
 export const BUILT_IN_AGENT = "agt_BokkiHouseAgent2";
 
+// MARK: 상수(대표 결정 2026-11-24, QTA1124A01)
+
+export const DAY_MS = 86_400_000;
+export const WEEK_MS = 7 * DAY_MS;
+export const FREE_TRIAL_DAYS = 28;        // 대표 결정 2026-11-24: 등록 후 28일
+export const FREE_WEEKLY_LIMIT = 5;       // 대표 결정 2026-11-24: 무료 주 5회(28일 ÷ 7일 × 5회 = 최대 20회). 레버로 두지 않는다
+export const PRO_WEEKLY_LIMIT = 100;      // 대표 결정 2026-11-24
+export const PRO_LIFETIME_LIMIT = 5200;   // 52주 × 100회 = 1년치, 구매 1건당
+export const SPEND_MONTH_CAP_USD = 50;    // 대표 결정 2026-11-24: 월 $50에서 정지
+
 // MARK: 운영 레버
 
 export const AI_CONFIG_DEFAULTS = Object.freeze({
+  // QTA1124A01: 대표 결정 2026-11-24로 쓰지 않는다(주 단위로 통일). 지우지 않는 이유: 콘솔에 저장된 값·되돌리기 여지.
   free_welcome_days: 7,
+  // QTA1124A01: 대표 결정 2026-11-24로 쓰지 않는다(주 단위로 통일). 지우지 않는 이유: 콘솔에 저장된 값·되돌리기 여지.
   free_welcome_daily: 15,
+  // QTA1124A01: 대표 결정 2026-11-24로 쓰지 않는다(주 단위로 통일). 지우지 않는 이유: 콘솔에 저장된 값·되돌리기 여지.
   free_daily: 5,
+  // QTA1124A01: 대표 결정 2026-11-24로 쓰지 않는다(주 단위로 통일). 지우지 않는 이유: 콘솔에 저장된 값·되돌리기 여지.
   free_monthly: 30,
+  // QTA1124A01: 대표 결정 2026-11-24로 쓰지 않는다(주 단위로 통일). 지우지 않는 이유: 콘솔에 저장된 값·되돌리기 여지.
   pro_monthly: 100,
-  pro_daily: 0, // 0이면 하루 상한 없음
+  // QTA1124A01: 대표 결정 2026-11-24로 쓰지 않는다(주 단위로 통일). 지우지 않는 이유: 콘솔에 저장된 값·되돌리기 여지.
+  pro_daily: 0,
+  pro_weekly: PRO_WEEKLY_LIMIT,         // 유료·베타 주 한도
+  pro_lifetime: PRO_LIFETIME_LIMIT,     // 유료 구매 1건당 평생 상한
+  spend_month_cap_usd: SPEND_MONTH_CAP_USD, // 월 지출 정지선(달러, UTC 달). 0이면 서버 AI를 바로 멈춘다
+  credit_remaining_usd: null,           // 대표가 콘솔에서 읽어 넣는 크레딧 잔액(모르면 null — 그때는 월 상한만 쓴다)
+  credit_floor_usd: 50,                 // 크레딧을 이만큼은 남기고 멈춘다
+  beta_end_at: 0,                       // 베타 종료 시각(epoch ms). 0이면 종료 예고 없음
+  beta_notice_days: 7,                  // 종료 며칠 전에 베타 기기에 한 번 알릴지
   fallback_minutes: 10, // 0이면 내장 AI 즉시 우선
   external_first: true,
-  byo_agent_requires_pro: false, // 구매 확인(App Store) 전까지는 꺼 둔다: 지금 연결해 쓰는 사용자를 끊지 않는다
+  byo_agent_requires_pro: true, // 대표 결정 2026-11-24: 외부 AI 연결은 Pro·베타만. 배포 순서는 README 「QTA1124A01 배포」
   pro_max_agents: 5,
   claim_lease_minutes: 30,
   // Step 5: 내장 AI 개입 적극도. 확신도가 이 값 이상이고 한 가지만 바꾸면 바로 반영(auto), 아니면 확인 칩. 낮출수록 적극적.
@@ -59,6 +89,8 @@ export const AI_CONFIG_DEFAULTS = Object.freeze({
 const CONFIG_RULES = {
   free_welcome_days: [0, 60], free_welcome_daily: [0, 1000], free_daily: [0, 1000], free_monthly: [0, 30_000],
   pro_monthly: [0, 100_000], pro_daily: [0, 10_000], pro_max_agents: [1, 50], claim_lease_minutes: [1, 240],
+  pro_weekly: [0, 1000], pro_lifetime: [0, 100_000], spend_month_cap_usd: [0, 100_000], credit_floor_usd: [0, 100_000],
+  beta_end_at: [0, 4_000_000_000_000], beta_notice_days: [0, 60],
 };
 export const FALLBACK_CHOICES = [0, 3, 10, 30];
 
@@ -74,6 +106,9 @@ export function checkConfigPatch(patch) {
       if (FALLBACK_CHOICES.includes(value)) out[key] = value; else errors.push(`fallback_minutes: ${FALLBACK_CHOICES.join("/")} 중 하나(0 = 내장 AI 즉시 우선)`);
     } else if (key === "auto_confidence") {
       if (typeof value === "number" && value >= 0.5 && value <= 0.99) out[key] = Math.round(value * 100) / 100; else errors.push("auto_confidence: 0.5~0.99");
+    } else if (key === "credit_remaining_usd") {
+      if (value === null || (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 10_000_000)) out[key] = value === null ? null : Math.round(value * 100) / 100;
+      else errors.push("credit_remaining_usd: 0~10,000,000 또는 null(모름)");
     } else if (key === "external_first" || key === "byo_agent_requires_pro") {
       if (typeof value === "boolean") out[key] = value; else errors.push(`${key}: true/false`);
     } else errors.push(`${key}: 모르는 항목`);
@@ -81,17 +116,29 @@ export function checkConfigPatch(patch) {
   return errors.length ? { errors } : { value: out };
 }
 
-export async function readConfig(db) {
+// 레버가 아닌 운영 상태(같은 표, 같은 SELECT로 읽는다 — 요청 경로의 D1 왕복을 늘리지 않으려고).
+const SPEND_STATE = "spend_month";              // {"month":"YYYY-MM","micros":N,"unknown":N} 서버 전체 이번 달 추정 지출
+const PAUSE_NOTICE = "spend_paused_notified";    // "YYYY-MM": 그 달 정지 알림을 이미 남겼다
+
+/** 레버와 운영 상태를 한 번에 읽는다. { config, spend: {month, micros, unknown}, pausedNotified } */
+export async function readSystem(db) {
   const { results } = await db.prepare("SELECT key, value FROM system_ai_config").bind().all();
   const config = { ...AI_CONFIG_DEFAULTS };
+  let spend = { month: "", micros: 0, unknown: 0 }, pausedNotified = "";
   for (const row of results) {
-    if (!Object.hasOwn(AI_CONFIG_DEFAULTS, row.key)) continue;
-    try {
-      const value = JSON.parse(row.value);
-      if (checkConfigPatch({ [row.key]: value }).value) config[row.key] = value;
-    } catch { /* 깨진 값은 기본값 */ }
+    let value;
+    try { value = JSON.parse(row.value); } catch { continue; } // 깨진 값은 기본값
+    if (row.key === SPEND_STATE) {
+      if (typeof value?.month === "string") spend = { month: value.month, micros: Number.isFinite(value.micros) ? value.micros : 0, unknown: Number.isFinite(value.unknown) ? value.unknown : 0 };
+    } else if (row.key === PAUSE_NOTICE) {
+      if (typeof value === "string") pausedNotified = value;
+    } else if (Object.hasOwn(AI_CONFIG_DEFAULTS, row.key) && checkConfigPatch({ [row.key]: value }).value) config[row.key] = value;
   }
-  return config;
+  return { config, spend, pausedNotified };
+}
+
+export async function readConfig(db) {
+  return (await readSystem(db)).config;
 }
 
 export async function writeConfig(db, patch, now) {
@@ -102,6 +149,51 @@ export async function writeConfig(db, patch, now) {
       .bind(key, JSON.stringify(value), now).run();
   }
   return { value: await readConfig(db) };
+}
+
+// MARK: 월 지출 서킷 브레이커(10절)
+
+/** 지출을 세는 달(UTC). 사용자 시간대를 따라가면 월 경계가 흔들린다. */
+export const spendMonth = (now) => new Date(now).toISOString().slice(0, 7);
+
+/** 이번 달 지출과 유효 임계. 임계 = min(월 상한, 크레딧 잔액 − 남길 몫) 가운데 아는 값. */
+export function budgetState(system, config, now) {
+  const month = spendMonth(now);
+  const same = system.spend.month === month;
+  const micros = same ? system.spend.micros : 0;
+  const caps = [config.spend_month_cap_usd];
+  if (typeof config.credit_remaining_usd === "number") caps.push(config.credit_remaining_usd - config.credit_floor_usd);
+  const capUsd = Math.min(...caps);
+  return {
+    month, micros, unknownCalls: same ? system.spend.unknown : 0, capUsd,
+    capSource: caps.length > 1 && caps[1] < caps[0] ? "credit" : "month_cap",
+    paused: micros >= capUsd * MICROS_PER_USD, notified: system.pausedNotified === month,
+  };
+}
+
+/** 서버 전체 이번 달 지출에 더한다(한 문장, 달이 바뀌면 0부터). */
+export async function addSpend(db, now, { micros = 0, unknown = 0 } = {}) {
+  if (micros <= 0 && unknown <= 0) return;
+  const month = spendMonth(now);
+  await db.prepare(
+    "INSERT INTO system_ai_config (key, value, updated_at) VALUES (?1, json_object('month', ?2, 'micros', ?3, 'unknown', ?4), ?5) "
+    + "ON CONFLICT(key) DO UPDATE SET value = CASE WHEN json_extract(system_ai_config.value, '$.month') = ?2 "
+    + "THEN json_object('month', ?2, 'micros', COALESCE(json_extract(system_ai_config.value, '$.micros'), 0) + ?3, 'unknown', COALESCE(json_extract(system_ai_config.value, '$.unknown'), 0) + ?4) "
+    + "ELSE excluded.value END, updated_at = ?5",
+  ).bind(SPEND_STATE, month, micros, unknown, now).run();
+}
+
+/**
+ * 정지에 들어간 달에 한 번만 알린다. 그 달 처음이면 true.
+ * 알림은 운영 기록 한 줄(실시간 tail)과 `GET /ai/admin/usage`의 spend 줄이다. 대표 기기로 가는 푸시 길은 서버에 없다(README).
+ */
+export async function notePause(db, budget, now) {
+  const result = await db.prepare(
+    "INSERT INTO system_ai_config (key, value, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE system_ai_config.value <> excluded.value",
+  ).bind(PAUSE_NOTICE, JSON.stringify(budget.month), now).run();
+  const first = changes(result) === 1;
+  if (first) console.warn(JSON.stringify({ ai: "budget_paused", month: budget.month, spentUsd: Math.round(budget.micros / 10_000) / 100, capUsd: budget.capUsd, capSource: budget.capSource }));
+  return first;
 }
 
 // MARK: 현지 날짜
@@ -132,9 +224,9 @@ export function localClock(ms, zone) {
 
 // MARK: 사용자·쿼터
 
-const DAY_MS = 86_400_000;
 const NO_CAP = 1_000_000_000;
 const userHash = (master) => sha256Hex(`ai-user|${master}`);
+const iso = (ms) => new Date(ms).toISOString();
 
 /** 주인 키로 사용자 줄을 찾고 없으면 만든다(usr_ 발급). 시간대가 오면 갱신한다. */
 export async function ensureUser(db, master, now, timeZone) {
@@ -151,61 +243,150 @@ export async function ensureUser(db, master, now, timeZone) {
   return row;
 }
 
-/** 지금 이 사용자에게 걸리는 상한. 웰컴 기간에는 월 상한을 세지 않는다. */
-export function limitsFor(row, config, now) {
-  const welcomeUntil = row.created_at + config.free_welcome_days * DAY_MS;
-  if (row.plan === "pro") return { plan: "pro", welcome: false, welcomeUntil: null, daily: config.pro_daily || null, monthly: config.pro_monthly, countsMonth: true };
-  const welcome = now < welcomeUntil;
-  return welcome
-    ? { plan: "free", welcome: true, welcomeUntil, daily: config.free_welcome_daily, monthly: null, countsMonth: false }
-    : { plan: "free", welcome: false, welcomeUntil, daily: config.free_daily, monthly: config.free_monthly, countsMonth: true };
+/** Pro 권한(외부 AI 연결·서버 의미 검색·주 100회). 베타 기기는 구매 없이 같은 권한이다(4-4). 판정은 이 함수 하나로만 한다. */
+export const hasProAccess = (row) => row?.plan === "pro" || row?.beta_access === 1;
+
+/** 지금 7일 창: 쓴 수와 창 끝. 창이 없거나 지났으면 0이고, 다음 호출이 지금부터 새 창을 연다. */
+export function weekWindow(row, now) {
+  const started = Number(row.week_started_at) || 0;
+  const live = started > 0 && started + WEEK_MS > now;
+  return { used: live ? Number(row.week_count) || 0 : 0, endsAt: live ? started + WEEK_MS : now + WEEK_MS };
 }
 
-/** 사용량 보고(앱·운영 화면용). */
+/**
+ * 지금 이 사용자에게 걸리는 상한(7-2). 베타 판정은 여기서만 한다: 판매 기록(plan·plan_source·pro_ref)은 그대로 두고
+ * 돌려주는 plan만 "pro"다. 평생 축은 구매 1건에 붙어 있으므로 베타·무료에는 없다(lifetime: null).
+ */
+export function limitsFor(row, config, now) {
+  const resetAt = iso(weekWindow(row, now).endsAt);
+  if (row.beta_access === 1) return { plan: "pro", beta: true, serverAi: true, scope: "week", weekly: config.pro_weekly, lifetime: null, trial: null, resetAt };
+  if (row.plan === "pro") return { plan: "pro", serverAi: true, scope: "week", weekly: config.pro_weekly, lifetime: config.pro_lifetime, trial: null, resetAt };
+  const trialEnd = row.created_at + FREE_TRIAL_DAYS * DAY_MS;
+  if (now >= trialEnd) {
+    return { plan: "free", serverAi: false, reason: "trial_expired", scope: "week", weekly: 0, lifetime: null, trial: { endsAt: iso(trialEnd), daysLeft: 0 }, resetAt: null };
+  }
+  const daysLeft = Math.max(0, Math.ceil((trialEnd - now) / DAY_MS));
+  return { plan: "free", serverAi: true, scope: "week", weekly: FREE_WEEKLY_LIMIT, lifetime: null, trial: { endsAt: iso(trialEnd), daysLeft }, resetAt };
+}
+
+/**
+ * 사용량 보고(앱 위젯·응답의 quota 블록, 8절). D1 행 하나가 단일 진실이다.
+ * scope는 지금 묶는 축이다: 평생 잔여가 주 잔여 이하이면 "lifetime"(리셋 날짜 없음), 아니면 "week".
+ * 옛 앱 호환: welcome·daily·monthly를 당분간 같이 낸다(daily = 이번 주, monthly = 평생). 정리는 새 앱 배포 뒤 대표가 정한다.
+ */
 export function quotaView(row, config, now) {
   const limits = limitsFor(row, config, now);
-  const clock = localClock(now, row.time_zone);
-  // 날짜 키는 앞으로만 간다: 시간대를 바꿔 날짜가 뒤로 가도 그날 쓴 수를 그대로 센다(시간대 왕복으로 리셋하지 못하게).
-  const dailyUsed = row.day_key && row.day_key >= clock.day ? row.daily_cloud_count : 0;
-  const monthlyUsed = row.month_key && row.month_key >= clock.month ? row.monthly_cloud_count : 0;
-  const left = (used, cap) => (cap === null ? null : Math.max(0, cap - used));
-  const remaining = [left(dailyUsed, limits.daily), limits.countsMonth ? left(monthlyUsed, limits.monthly) : null].filter((n) => n !== null);
-  const exhausted = remaining.some((n) => n === 0);
+  const weekUsed = weekWindow(row, now).used;
+  const weekLeft = Math.max(0, limits.weekly - weekUsed);
+  const lifetimeUsed = limits.lifetime === null ? null : Number(row.lifetime_count) || 0;
+  const lifetimeLeft = limits.lifetime === null ? null : Math.max(0, limits.lifetime - lifetimeUsed);
+  const lifetimeBinds = lifetimeLeft !== null && lifetimeLeft <= weekLeft;
+  const remaining = lifetimeBinds ? lifetimeLeft : weekLeft;
   return {
-    format: "bokki-ai-quota", version: 1, userId: row.user_id, plan: limits.plan, timeZone: row.time_zone,
-    welcome: limits.welcome ? { until: new Date(limits.welcomeUntil).toISOString() } : null,
-    daily: { used: dailyUsed, limit: limits.daily },
-    monthly: { used: monthlyUsed, limit: limits.countsMonth ? limits.monthly : null },
-    remaining: remaining.length ? Math.min(...remaining) : null,
-    resetAt: new Date(clock.resetAt).toISOString(),
-    ...(exhausted ? { fallback: "on_device" } : {}),
+    format: "bokki-ai-quota", version: 2, userId: row.user_id, plan: limits.plan, ...(limits.beta ? { beta: true } : {}), timeZone: row.time_zone,
+    serverAi: limits.serverAi, ...(limits.reason ? { reason: limits.reason } : {}),
+    scope: lifetimeBinds ? "lifetime" : "week",
+    limit: limits.weekly, used: weekUsed, remaining, resetAt: limits.resetAt,
+    lifetime: { used: lifetimeUsed, limit: limits.lifetime, remaining: lifetimeLeft },
+    trial: limits.trial,
+    welcome: null,
+    daily: { used: weekUsed, limit: limits.weekly },
+    monthly: { used: Number(row.lifetime_count) || 0, limit: limits.lifetime },
+    ...(remaining === 0 ? { fallback: "on_device" } : {}),
   };
 }
 
 /**
- * 성공한 서버 AI 응답 한 번을 센다. 상한 안이면 한 번의 조건부 UPDATE로 올리고 true, 넘으면 아무것도 바꾸지 않고 false.
- * 날짜가 앞으로 바뀌었으면 같은 UPDATE 안에서 0부터 다시 센다(현지 자정 리셋). 날짜 키는 뒤로 가지 않는다
- * (시간대를 앞뒤로 바꿔 보내 하루 상한을 되풀이해 비우는 것을 막는다. 서쪽으로 여행하면 그날 쓴 수를 조금 더 오래 센다).
+ * 성공한 서버 AI 응답 한 번을 센다(7-2). 한 번의 조건부 UPDATE로 주 수·창 시작·평생 수·이 사용자의 달 지출을 함께 올린다.
+ * 창이 지났으면 같은 UPDATE 안에서 지금부터 새 창(0부터). 상한 안이면 바뀐 행, 넘거나 서버 AI가 잠겼으면 null(아무것도 안 바꿈).
+ * 창 시각은 epoch 밀리초라 시간대·여행으로 되돌릴 수 없다. 무료·베타는 평생 수를 올리지 않는다.
  */
-export async function chargeQuota(db, row, config, now) {
+export async function chargeQuota(db, row, config, now, spend = {}) {
   const limits = limitsFor(row, config, now);
-  const clock = localClock(now, row.time_zone);
-  const month = limits.countsMonth ? 1 : 0;
-  const result = await db.prepare(
+  if (!limits.serverAi) return null;
+  const lifetime = limits.lifetime !== null ? 1 : 0;
+  return db.prepare(
     "UPDATE user_ai_quotas SET "
-    + "daily_cloud_count = (CASE WHEN day_key >= ?1 THEN daily_cloud_count ELSE 0 END) + 1, "
-    + "monthly_cloud_count = (CASE WHEN month_key >= ?2 THEN monthly_cloud_count ELSE 0 END) + ?3, "
-    + "day_key = MAX(COALESCE(day_key, ''), ?1), month_key = MAX(COALESCE(month_key, ''), ?2), reset_at = MAX(COALESCE(reset_at, 0), ?4) "
-    + "WHERE user_id = ?5 AND (CASE WHEN day_key >= ?1 THEN daily_cloud_count ELSE 0 END) < ?6 "
-    + "AND (CASE WHEN month_key >= ?2 THEN monthly_cloud_count ELSE 0 END) + ?3 <= ?7",
-  ).bind(clock.day, clock.month, month, clock.resetAt, row.user_id, limits.daily ?? NO_CAP, limits.countsMonth ? (limits.monthly ?? NO_CAP) : NO_CAP).run();
-  return changes(result) === 1;
+    + "week_count = (CASE WHEN week_started_at + ?1 > ?2 THEN week_count ELSE 0 END) + 1, "
+    + "week_started_at = (CASE WHEN week_started_at + ?1 > ?2 THEN week_started_at ELSE ?2 END), "
+    + "lifetime_count = lifetime_count + ?3, "
+    + "spend_micros = (CASE WHEN spend_key = ?4 THEN spend_micros ELSE 0 END) + ?5, "
+    + "spend_unknown_calls = (CASE WHEN spend_key = ?4 THEN spend_unknown_calls ELSE 0 END) + ?6, "
+    + "spend_key = ?4 "
+    + "WHERE user_id = ?7 AND (CASE WHEN week_started_at + ?1 > ?2 THEN week_count ELSE 0 END) < ?8 "
+    + "AND lifetime_count + ?3 <= ?9 RETURNING *",
+  ).bind(WEEK_MS, now, lifetime, spendMonth(now), spend.micros ?? 0, spend.unknown ?? 0, row.user_id, limits.weekly, lifetime ? limits.lifetime : NO_CAP).first();
 }
 
-/** 쿼터를 넘었을 때의 통일 응답(5절 4): 앱은 오류 대신 온디바이스로 넘어간다. */
-export const quotaExceeded = (view) => json({ error: "quota_exceeded", fallback: "on_device", plan: view.plan, resetAt: view.resetAt, daily: view.daily, monthly: view.monthly }, 429);
+// MARK: 관문 응답(8절 상태 코드 표). 모두 fallback:"on_device" — 앱은 오류 팝업 없이 기기 AI로 내려간다.
+
+/** 주·평생 한도 소진: 429. 최상위 resetAt은 옛 앱이 읽는 칸이라 남긴다(평생 소진이면 null). */
+export const quotaExceeded = (view) => json({
+  error: "quota_exceeded", scope: view.scope, fallback: "on_device", plan: view.plan,
+  resetAt: view.scope === "week" ? view.resetAt : null, daily: view.daily, monthly: view.monthly, quota: view,
+}, 429);
+
+/** 무료 체험 28일 종료: 403 pro_required(trial_expired). */
+export const trialExpired = (view) => json({ error: "pro_required", code: "trial_expired", fallback: "on_device", plan: view.plan, quota: view }, 403);
+
+/** 월 지출 임계: 503. 서버 사정을 사용자에게 설명하지 않는다. */
+export const budgetPaused = () => json({ error: "budget_paused", code: "budget_paused", fallback: "on_device" }, 503);
+
+/** 분당 상한·동시 1건: 429 rate_limited(Retry-After). */
+export const rateLimited = (retryAfter) => tooMany("rate_limited", retryAfter, { fallback: "on_device" });
+
+/** 무료의 외부 AI·서버 검색 접근: 403. */
+export const proRequired = () => json({ error: "pro_required", code: "pro_required", message: "외부 AI 연결은 구매 후 사용할 수 있어요." }, 403);
 
 const changes = (result) => result?.meta?.changes ?? result?.changes ?? 0;
+
+/**
+ * 외부 AI 연결(커넥터·/mcp·/mcp/<연결 키>·AI 연결 키·OAuth 토큰)의 접근 판정(4-1). 요청 하나에 한 번만 읽고 ctx에 둔다.
+ * 레버 byo_agent_requires_pro가 꺼져 있으면 연다(배포 순서용). D1을 읽다 실패하면 막는다(열어 두는 쪽으로 실패하지 않는다).
+ * D1 바인딩 자체가 없는 배치(옛 KV 전용 개발 환경)에는 플랜이 없으므로 판정하지 않는다 — 운영 wrangler.toml은 RELAY_DB를 늘 묶는다.
+ */
+export async function externalAiAccess(ctx) {
+  if (ctx.externalAi) return ctx.externalAi;
+  const db = ctx.env.RELAY_DB;
+  if (!db) return (ctx.externalAi = { ok: true });
+  try {
+    const row = await ensureUser(db, ctx.master, ctx.now, null);
+    const config = await readConfig(db);
+    ctx.externalAi = !config.byo_agent_requires_pro || hasProAccess(row) ? { ok: true } : { ok: false, response: proRequired };
+  } catch {
+    ctx.externalAi = { ok: false, response: () => json({ error: "unavailable" }, 503) };
+  }
+  return ctx.externalAi;
+}
+
+/** 서버 의미 검색(/search/embed·/search/rerank·/search/index·/search/query, 18절)은 Pro·베타만. 막으면 응답, 통과면 null. */
+export async function serverSearchDenied(ctx) {
+  const db = ctx.env.RELAY_DB;
+  if (!db) return json({ error: "unavailable" }, 503);
+  try {
+    return hasProAccess(await ensureUser(db, ctx.master, ctx.now, null)) ? null : json({ error: "pro_required", code: "pro_required" }, 403);
+  } catch {
+    return json({ error: "unavailable" }, 503);
+  }
+}
+
+// MARK: 베타 종료 예고(4-4)
+
+const BETA_END_PUSH = { payload: { aps: { "content-available": 1 }, k: "beta_end" }, pushType: "background", collapseId: "beta_end" };
+
+/**
+ * 베타 기기에 종료를 `beta_notice_days`일 전에 한 번 알린다(종류만 실은 조용한 푸시). 이미 알린 기기는 beta_notice_sent로 다시 보내지 않는다.
+ * 조건부 UPDATE 한 번이라 동시에 와도 한 번만 간다. 문구·가격·구매 유도는 푸시에 없다(앱이 종류만 보고 정한다).
+ */
+export async function maybeBetaNotice(ctx, db, row, config, now) {
+  if (row.beta_access !== 1 || !config.beta_end_at || row.beta_notice_sent) return false;
+  if (now < config.beta_end_at - config.beta_notice_days * DAY_MS || now >= config.beta_end_at) return false;
+  const sent = await db.prepare("UPDATE user_ai_quotas SET beta_notice_sent = ? WHERE user_id = ? AND beta_access = 1 AND beta_notice_sent = ''")
+    .bind(iso(now).slice(0, 10), row.user_id).run();
+  if (changes(sent) !== 1) return false;
+  notifyOwner(ctx, BETA_END_PUSH);
+  return true;
+}
 
 // MARK: 에이전트(Pro 다중 연결)
 
@@ -216,13 +397,13 @@ export async function activeAgents(db, userId) {
   return results;
 }
 
-/** 외부 에이전트를 등록한다. Free는 운영 레버(byo_agent_requires_pro)가 켜져 있으면 막고, Pro는 pro_max_agents까지. */
+/** 외부 에이전트를 등록한다. Pro·베타가 아니면 운영 레버(byo_agent_requires_pro, 기본 켬)로 막고, Pro·베타는 pro_max_agents까지. */
 export async function registerAgent(db, row, config, label, now, keyRef = null) {
   const clean = typeof label === "string" ? label.normalize("NFC").replace(/\s+/g, " ").trim() : "";
   if (!clean || [...clean].length > AGENT_LABEL_MAX || /[\u0000-\u001f\u007f]/.test(clean)) return { error: "bad_label" };
-  if (row.plan !== "pro" && config.byo_agent_requires_pro) return { error: "pro_required" };
+  if (!hasProAccess(row) && config.byo_agent_requires_pro) return { error: "pro_required" };
   const current = await activeAgents(db, row.user_id);
-  const cap = row.plan === "pro" ? config.pro_max_agents : 1;
+  const cap = hasProAccess(row) ? config.pro_max_agents : 1;
   if (current.length >= cap) return { error: "too_many_agents", max: cap };
   const agtId = newId("agt");
   await db.prepare("INSERT INTO agent_tokens (agt_id, user_id, kind, label, key_ref, created_at) VALUES (?, ?, 'external', ?, ?, ?)").bind(agtId, row.user_id, clean, keyRef, now).run();
@@ -309,18 +490,124 @@ export async function reopenTask(db, { reqId, userId, now }) {
   return changes(result) === 1;
 }
 
+// MARK: 라우팅 카운터(5-3). 이름은 readDaily가 받는 모양(소문자·숫자·줄표)으로.
+
+export const ROUTE_CODES = ["expense", "bubble", "plan", "classify", "short_summary", "parse", "normalize", "freeform", "travel", "long_context", "cross_app", "other"];
+export const ROUTE_COUNTER = "global:ai-route";
+export const routeCounter = (prefix, reason) => `${prefix}-${reason.replace(/_/g, "-")}`;
+/** 앱이 실어 보낸 route.reason. 모르는 값·없는 값은 other. */
+export const routeReason = (route) => (ROUTE_CODES.includes(route?.reason) ? route.reason : "other");
+
+/** 서버로 온 요청(ai-route-…)·체험 종료로 막은 요청(ai-blocked-…)을 사유별로 하루 수에 1 더한다. 세지 못해도 요청은 막지 않는다. */
+export async function countRoute(env, prefix, reason, now) {
+  try {
+    await userState(env, ROUTE_COUNTER).call("countDaily", { name: routeCounter(prefix, reason), limit: Number.MAX_SAFE_INTEGER, now });
+  } catch { /* 감사 수는 답보다 덜 중요하다 */ }
+}
+
+// MARK: 운영자 보기(10-2·5-3·4-4)
+
+const usd = (micros) => Math.round(micros / 10_000) / 100;
+
+/** 이번 달 지출 한 줄. 크레딧 잔액은 대표가 넣은 값만 쓰고 짐작하지 않는다. */
+function spendView(budget) {
+  const spent = usd(budget.micros);
+  const unknown = budget.unknownCalls ? ` · 확인 불가 ${budget.unknownCalls}회` : "";
+  const state = budget.paused ? " · 정지됨 · 대표 확인 필요" : ` · 정지선 $${budget.capUsd}`;
+  return {
+    month: budget.month, usd: spent, micros: budget.micros, unknownCalls: budget.unknownCalls, capUsd: budget.capUsd, capSource: budget.capSource, paused: budget.paused,
+    line: `이번 달 서버 AI 지출 $${spent.toFixed(2)}${unknown}${state}`,
+  };
+}
+
+/**
+ * 라우팅 감사(5-3): 지난 7일 기기 보고(기기에서 끝남·차단된 서버 요청, 사유별)와 서버가 끝낸 /ai/command 작업 수, 오늘 서버 카운터.
+ * 「무료가 서버로 새는지」를 이 숫자로 본다. 표·카운터를 읽지 못하면 그 칸만 null이다.
+ */
+async function routeAudit(env, db, now) {
+  const since = iso(now - 7 * DAY_MS).slice(0, 10);
+  let device = null, server = null, today = null;
+  try {
+    const rows = (await db.prepare("SELECT route, reason, SUM(count) AS n FROM device_ai_route_daily WHERE day >= ? GROUP BY route, reason").bind(since).all()).results ?? [];
+    device = { onDevice: {}, serverBlocked: {} };
+    for (const row of rows) device[row.route === "on_device" ? "onDevice" : "serverBlocked"][row.reason] = Number(row.n);
+  } catch { device = null; }
+  try {
+    const row = await db.prepare("SELECT COUNT(*) AS n FROM ai_tasks WHERE task_type IN ('command', 'command_answered', 'command_followup') AND status = 'done' AND updated_at >= ?").bind(now - 7 * DAY_MS).first();
+    server = Number(row?.n ?? 0);
+  } catch { server = null; }
+  try {
+    const counter = userState(env, ROUTE_COUNTER);
+    const names = (prefix) => ROUTE_CODES.map((reason) => routeCounter(prefix, reason));
+    const served = await counter.call("readDaily", { names: names("ai-route"), now });
+    const blocked = await counter.call("readDaily", { names: names("ai-blocked"), now });
+    if (served.ok && blocked.ok) {
+      today = { served: {}, blocked: {} };
+      for (const reason of ROUTE_CODES) {
+        const a = served.counts[routeCounter("ai-route", reason)], b = blocked.counts[routeCounter("ai-blocked", reason)];
+        if (a) today.served[reason] = a;
+        if (b) today.blocked[reason] = b;
+      }
+    }
+  } catch { today = null; }
+  const sum = (object) => Object.values(object ?? {}).reduce((a, b) => a + b, 0);
+  const blockedList = Object.entries(device?.serverBlocked ?? {}).map(([reason, n]) => `${reason} ${n}`).join(", ");
+  const deviceCount = device ? sum(device.onDevice) : "?";
+  const blockedCount = device ? sum(device.serverBlocked) : "?";
+  return {
+    since, device, server, today,
+    line: `지난 7일: 기기 ${deviceCount}건 / 서버 ${server ?? "?"}건 / 차단된 서버 요청 ${blockedCount}건${blockedList ? `(${blockedList})` : ""}`,
+  };
+}
+
+const OWNER_HASH = /^[0-9a-f]{8,64}$/;
+
+/** GET: 베타 기기 수·불투명 ID 목록. POST {userId | ownerHash, on}: 베타 플래그 하나를 켜고 끈다. 사람 정보는 받지도 두지도 않는다. */
+async function betaAdmin(request, db, now) {
+  if (request.method === "GET") {
+    const { results } = await db.prepare("SELECT user_id, beta_updated_at FROM user_ai_quotas WHERE beta_access = 1 ORDER BY beta_updated_at").bind().all();
+    return json({ format: "bokki-ai-beta", version: 1, count: results.length, users: results.map((r) => ({ userId: r.user_id, updatedAt: r.beta_updated_at ? iso(r.beta_updated_at) : null })) }, 200, { "cache-control": "no-store" });
+  }
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "GET, POST" });
+  const body = await readBody(request);
+  if (body.error) return body.error;
+  const { userId, ownerHash, on } = body.value ?? {};
+  if (typeof on !== "boolean" || (userId === undefined) === (ownerHash === undefined)) return json({ error: "bad_beta" }, 422);
+  if (userId !== undefined && !isId(userId, "usr")) return json({ error: "bad_beta" }, 422);
+  if (ownerHash !== undefined && !(typeof ownerHash === "string" && OWNER_HASH.test(ownerHash))) return json({ error: "bad_beta" }, 422);
+  let target = userId;
+  if (ownerHash !== undefined) {
+    // 앞 8자 이상이면 받는다. 둘 이상 맞으면 고르지 않는다.
+    const { results } = await db.prepare("SELECT user_id FROM user_ai_quotas WHERE substr(owner_hash, 1, ?) = ? LIMIT 2").bind(ownerHash.length, ownerHash).all();
+    if (results.length > 1) return json({ error: "ambiguous_owner" }, 409);
+    target = results[0]?.user_id;
+    if (!target) return json({ error: "no_user" }, 404);
+  }
+  // 켜고 끌 때마다 종료 예고 표시를 비운다(다시 켜면 다시 한 번 알린다). 판매 기록(plan·plan_source·pro_ref·lifetime_count)은 건드리지 않는다.
+  const result = await db.prepare("UPDATE user_ai_quotas SET beta_access = ?, beta_updated_at = ?, beta_notice_sent = '' WHERE user_id = ?").bind(on ? 1 : 0, now, target).run();
+  return changes(result) === 1 ? json({ ok: true, userId: target, beta: on }, 200) : json({ error: "no_user" }, 404);
+}
+
 // MARK: 라우트
 
 const unavailable = () => json({ error: "unavailable" }, 503);
 
-/** GET /ai/quota?tz=Asia/Seoul (주인 키): 내 플랜·남은 횟수·리셋 시각. 처음 부르면 usr_ ID가 생긴다. */
+/** GET /ai/quota?tz=Asia/Seoul (주인 키): 앱 위젯의 출처(quotaView v2). 읽기 전용이라 카운터를 올리지 않는다. 처음 부르면 usr_ ID가 생긴다. */
 export async function quotaRoute(request, ctx) {
   const db = ctx.env.RELAY_DB;
   if (!db) return unavailable();
   const tz = new URL(request.url).searchParams.get("tz");
   if (tz !== null && !validTimeZone(tz)) return json({ error: "bad_time_zone" }, 422);
   const row = await ensureUser(db, ctx.master, ctx.now, tz);
-  return json(quotaView(row, await readConfig(db), ctx.now), 200);
+  const config = await readConfig(db);
+  await maybeBetaNotice(ctx, db, row, config, ctx.now);
+  return json(quotaView(row, config, ctx.now), 200, { "cache-control": "no-store" });
+}
+
+/** 구매 참조: SHA-256("pro|" + 거래 ID) 앞 32자. 원타임 구매는 복원해도 같은 originalTransactionId라 그것을 먼저 쓴다. 원문은 남기지 않는다. */
+export async function purchaseRef(tx) {
+  const id = tx?.originalTransactionId ?? tx?.transactionId;
+  return typeof id === "string" && id || typeof id === "number" ? (await sha256Hex(`pro|${id}`)).slice(0, 32) : null;
 }
 
 /**
@@ -338,10 +625,17 @@ export async function appStorePlanRoute(request, ctx, verify = verifySignedTrans
   const tx = verified.transaction;
   if (tx?.bundleId !== "com.taption.plan" || tx?.productId !== "com.taption.plan.pro") return json({ error: "wrong_product" }, 422);
   if (grantsPro(tx)) {
-    if (row.plan !== "pro") await db.prepare("UPDATE user_ai_quotas SET plan = 'pro', plan_source = 'app_store' WHERE user_id = ?").bind(row.user_id).run();
-    const fresh = { ...row, plan: "pro", plan_source: row.plan === "pro" ? row.plan_source : "app_store" };
+    // QTA1124A01 7-5: 새 구매 참조면 평생 5,200회를 새로 시작한다(주 창도 비운다). 같은 참조의 재검증(앱 시작마다)은 아무것도 되돌리지 않는다.
+    const ref = await purchaseRef(tx);
+    if (ref && ref !== row.pro_ref) {
+      await db.prepare("UPDATE user_ai_quotas SET plan = 'pro', plan_source = 'app_store', pro_ref = ?, lifetime_count = 0, week_count = 0, week_started_at = 0 WHERE user_id = ?").bind(ref, row.user_id).run();
+    } else if (row.plan !== "pro") {
+      await db.prepare("UPDATE user_ai_quotas SET plan = 'pro', plan_source = 'app_store' WHERE user_id = ?").bind(row.user_id).run();
+    }
+    const fresh = await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(row.user_id).first();
     return json(quotaView(fresh, await readConfig(db), ctx.now), 200);
   }
+  // 환불: plan만 free로. pro_ref·lifetime_count는 그대로 둔다(다시 사면 새 참조라 그때 새로 시작한다).
   if (row.plan === "pro" && row.plan_source === "app_store") {
     await db.prepare("UPDATE user_ai_quotas SET plan = 'free' WHERE user_id = ? AND plan_source = 'app_store'").bind(row.user_id).run();
   }
@@ -354,14 +648,17 @@ export async function agentsRoute(request, ctx) {
   if (!db) return unavailable();
   const row = await ensureUser(db, ctx.master, ctx.now, null);
   if (request.method === "GET") {
-    const agents = await activeAgents(db, row.user_id);
-    return json({ format: "bokki-ai-agents", version: 1, plan: row.plan, agents: agents.map((a) => ({ agtId: a.agt_id, label: a.label, createdAt: new Date(a.created_at).toISOString() })) }, 200);
+    // 외부 AI 연결이 잠긴 사용자에게는 연결 이름·개수를 보이지 않는다(행은 지우지 않는다 — 다시 열면 그대로 보인다).
+    const config = await readConfig(db);
+    const locked = config.byo_agent_requires_pro && !hasProAccess(row);
+    const agents = locked ? [] : await activeAgents(db, row.user_id);
+    return json({ format: "bokki-ai-agents", version: 1, plan: hasProAccess(row) ? "pro" : row.plan, agents: agents.map((a) => ({ agtId: a.agt_id, label: a.label, createdAt: new Date(a.created_at).toISOString() })) }, 200);
   }
   if (request.method === "POST") {
     const body = await readBody(request);
     if (body.error) return body.error;
     const outcome = await registerAgent(db, row, await readConfig(db), body.value?.label, ctx.now);
-    if (outcome.error === "pro_required") return json({ error: "pro_required", plan: row.plan }, 403);
+    if (outcome.error === "pro_required") return json({ error: "pro_required", code: "pro_required", plan: row.plan, message: "외부 AI 연결은 구매 후 사용할 수 있어요." }, 403);
     if (outcome.error === "too_many_agents") return json({ error: "too_many_agents", max: outcome.max }, 409);
     if (outcome.error) return json({ error: outcome.error }, 422);
     return json({ ok: true, ...outcome.value }, 201);
@@ -373,7 +670,7 @@ export async function agentsRoute(request, ctx) {
   return json({ error: "method_not_allowed" }, 405);
 }
 
-/** 운영자 토큰 길: /ai/admin/config (GET·PUT), /ai/admin/plan (POST {userId, plan}), /ai/admin/usage (GET), /ai/admin/ping (GET, AIG1123A01). */
+/** 운영자 토큰 길: /ai/admin/config (GET·PUT), /ai/admin/plan (POST {userId, plan}), /ai/admin/usage (GET), /ai/admin/beta (GET·POST, QTA1124A01), /ai/admin/ping (GET, AIG1123A01). */
 export async function adminRoute(request, env, url, now) {
   const token = env.CLASSIFIER_ADMIN_TOKEN;
   const db = env.RELAY_DB;
@@ -405,13 +702,23 @@ export async function adminRoute(request, env, url, now) {
     const users = await db.prepare("SELECT plan, COUNT(*) AS n FROM user_ai_quotas GROUP BY plan").bind().all();
     const tasks = await db.prepare("SELECT status, COALESCE(source, '') AS source, COUNT(*) AS n FROM ai_tasks GROUP BY status, source").bind().all();
     const agents = await db.prepare("SELECT COUNT(*) AS n FROM agent_tokens WHERE revoked_at IS NULL").bind().first();
+    const beta = await db.prepare("SELECT COUNT(*) AS n FROM user_ai_quotas WHERE beta_access = 1").bind().first();
+    // 4-1: 지금 Free(베타 아님)인데 외부 에이전트가 연결된 사용자 수(개수만, 식별자 없이).
+    const freeWithAgents = await db.prepare("SELECT COUNT(DISTINCT q.user_id) AS n FROM user_ai_quotas q JOIN agent_tokens a ON a.user_id = q.user_id WHERE a.revoked_at IS NULL AND q.plan <> 'pro' AND q.beta_access = 0").bind().first();
+    const system = await readSystem(db);
+    const budget = budgetState(system, system.config, now);
     return json({
-      format: "bokki-ai-usage", version: 1,
+      format: "bokki-ai-usage", version: 2,
       users: Object.fromEntries(users.results.map((r) => [r.plan, r.n])),
+      beta: beta?.n ?? 0,
+      freeWithAgents: freeWithAgents?.n ?? 0,
       tasks: tasks.results.map((r) => ({ status: r.status, source: r.source || null, count: r.n })),
       agents: agents?.n ?? 0,
-    }, 200);
+      spend: spendView(budget),
+      routes: await routeAudit(env, db, now),
+    }, 200, { "cache-control": "no-store" });
   }
+  if (path === "/ai/admin/beta") return betaAdmin(request, db, now);
   if (path === "/ai/admin/ping") {
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
     return json(await pingRoute(env, { now }), 200, { "cache-control": "no-store" });

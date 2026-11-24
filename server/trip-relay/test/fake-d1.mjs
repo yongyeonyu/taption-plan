@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 export class FakeD1 {
   constructor() {
     this.db = new DatabaseSync(":memory:");
-    for (const file of ["0001_kv_entries.sql", "0002_misclass_samples.sql", "0003_unknown_merchants.sql", "0004_ai_core.sql", "0005_voyage_usage.sql", "0006_api_usage.sql"]) {
+    for (const file of ["0001_kv_entries.sql", "0002_misclass_samples.sql", "0003_unknown_merchants.sql", "0004_ai_core.sql", "0005_voyage_usage.sql", "0006_api_usage.sql", "0007_ai_quota_week_lifetime.sql"]) {
       this.db.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
     }
     this.writes = 0; // INSERT·UPDATE·DELETE 실행 수

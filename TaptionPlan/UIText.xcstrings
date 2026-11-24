@@ -7393,6 +7393,83 @@
         }
       }
     },
+    "AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.|Couldn't check the AI connection status yet. Open this again when you're online." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI接続の状態をまだ確認できませんでした。インターネットに接続してからもう一度開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法确认 AI 连接状态。请联网后再次打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法確認 AI 連線狀態。請連上網路後再次開啟。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Status der KI-Verbindung konnte noch nicht geprüft werden. Öffne dies erneut, wenn du online bist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier l’état de la connexion IA pour l’instant. Rouvrez ceci une fois en ligne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è ancora stato possibile verificare lo stato della connessione IA. Riapri quando sei online."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se pudo comprobar el estado de la conexión de IA. Vuelve a abrir esto cuando tengas conexión."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não foi possível verificar o status da conexão de IA. Abra novamente quando estiver online."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa kiểm tra được trạng thái kết nối AI. Hãy mở lại khi có mạng."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status koneksi AI belum bisa diperiksa. Buka lagi saat sudah online."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังตรวจสอบสถานะการเชื่อมต่อ AI ไม่ได้ เปิดอีกครั้งเมื่อออนไลน์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी AI कनेक्शन की स्थिति जाँची नहीं जा सकी। ऑनलाइन होने पर इसे फिर खोलें।"
+          }
+        }
+      }
+    },
     "AI 연결 추가|Add AI connection" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32876,6 +32953,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} के लिए कनेक्शन कुंजी बनाता है। कुंजी के बिना कॉपी करने के लिए रद्द करें।"
+          }
+        }
+      }
+    },
+    "{0}에 다시 열려요|opens again {0}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}に再開"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}重新开放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}重新開放"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wieder verfügbar {0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rouvre {0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "riapre {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vuelve a abrir {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reabre {0}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mở lại {0}"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dibuka lagi {0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดอีกครั้ง {0}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} फिर खुलेगा"
           }
         }
       }
@@ -233003,6 +233157,83 @@
         }
       }
     },
+    "곧 다 써요|almost used up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まもなく上限"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将用完"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即將用完"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bald aufgebraucht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bientôt épuisé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quasi esaurito"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "casi agotado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quase no fim"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sắp hết"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hampir habis"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใกล้หมดแล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लगभग खत्म"
+          }
+        }
+      }
+    },
     "곧 출발 {0}|Departing soon {0}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -238470,6 +238701,83 @@
         }
       }
     },
+    "구매하신 서버 AI를 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used all the server AI included with your purchase. It continues free on this device." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入分のサーバーAIを使い切りました。この端末では引き続き無料で使えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用完购买所含的服务器 AI。在本设备上可继续免费使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用完購買所含的伺服器 AI。在本裝置上可繼續免費使用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die im Kauf enthaltene Server-KI aufgebraucht. Auf diesem Gerät geht es kostenlos weiter."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez utilisé toute l’IA serveur incluse dans votre achat. Elle reste gratuite sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai usato tutta l’IA del server inclusa nell’acquisto. Continua gratis su questo dispositivo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has usado toda la IA del servidor incluida en tu compra. Sigue gratis en este dispositivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você usou toda a IA do servidor incluída na compra. Continua grátis neste dispositivo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn đã dùng hết AI máy chủ đi kèm giao dịch mua. Vẫn miễn phí trên thiết bị này."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu sudah memakai semua AI server dari pembelian. Tetap gratis di perangkat ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณใช้ AI เซิร์ฟเวอร์ที่มาพร้อมการซื้อครบแล้ว ยังใช้ฟรีบนอุปกรณ์นี้ได้ต่อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपने खरीद में शामिल सारा सर्वर AI इस्तेमाल कर लिया है। इस डिवाइस पर यह मुफ़्त चलता रहेगा।"
+          }
+        }
+      }
+    },
     "구분|Type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -242778,6 +243086,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "अवधि वीडियो बनाने पर लागू होती है। स्क्रीन रिकॉर्डिंग एक दिन की होती है और चुना गया संगीत सहेजते समय जोड़ा जाता है।"
+          }
+        }
+      }
+    },
+    "기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요.|On-device AI stays free. Longer conversations and trip planning come with the purchase." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端末のAIはずっと無料です。長い会話や旅行プランは購入後に使えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备端 AI 一直免费。较长的对话和旅行规划需购买后使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置端 AI 一直免費。較長的對話與旅行規劃需購買後使用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI auf dem Gerät bleibt kostenlos. Längere Gespräche und Reiseplanung gibt es mit dem Kauf."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA sur l’appareil reste gratuite. Les conversations longues et la planification de voyage viennent avec l’achat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA sul dispositivo resta gratuita. Conversazioni più lunghe e pianificazione dei viaggi arrivano con l’acquisto."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA del dispositivo sigue siendo gratis. Las conversaciones largas y la planificación de viajes llegan con la compra."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA do dispositivo continua grátis. Conversas longas e planejamento de viagens vêm com a compra."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI trên thiết bị luôn miễn phí. Trò chuyện dài và lập kế hoạch chuyến đi có sau khi mua."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI di perangkat tetap gratis. Percakapan panjang dan perencanaan perjalanan tersedia setelah pembelian."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI บนอุปกรณ์ยังฟรีเสมอ บทสนทนายาวและการวางแผนทริปใช้ได้หลังซื้อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिवाइस पर AI हमेशा मुफ़्त है। लंबी बातचीत और यात्रा योजना खरीद के साथ मिलती है।"
           }
         }
       }
@@ -272269,6 +272654,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "आख़िरी बैकअप: {0}"
+          }
+        }
+      }
+    },
+    "마지막 확인 {0}|Last checked {0}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最終確認 {0}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次确认 {0}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次確認 {0}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt geprüft {0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière vérification {0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimo controllo {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última comprobación {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última verificação {0}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra lần cuối {0}"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terakhir diperiksa {0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบล่าสุด {0}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आख़िरी जाँच {0}"
           }
         }
       }
@@ -306307,6 +306769,83 @@
         }
       }
     },
+    "서버 AI 사용량|Server AI usage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAIの利用状況"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器 AI 用量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器 AI 用量"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server-KI-Nutzung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisation de l’IA serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizzo IA del server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso de IA del servidor"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso da IA do servidor"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mức dùng AI máy chủ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemakaian AI server"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การใช้ AI เซิร์ฟเวอร์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर AI उपयोग"
+          }
+        }
+      }
+    },
     "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -306380,6 +306919,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बिना अतिरिक्त भुगतान के हर महीने 100 सर्वर AI अनुरोध और कई बाहरी AI एजेंट इस्तेमाल करते रहें।"
+          }
+        }
+      }
+    },
+    "서버 AI 체험 종료 · 기기에서 계속 무료|Server AI trial ended · still free on this device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAIの体験終了 · 端末では引き続き無料"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器 AI 试用已结束 · 本设备上仍可免费使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器 AI 試用已結束 · 本裝置上仍可免費使用"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server-KI-Testphase beendet · auf diesem Gerät weiter kostenlos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essai de l’IA serveur terminé · toujours gratuit sur cet appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova IA del server terminata · ancora gratis su questo dispositivo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba de IA del servidor terminada · sigue gratis en este dispositivo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste da IA do servidor encerrado · ainda grátis neste dispositivo"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hết dùng thử AI máy chủ · vẫn miễn phí trên thiết bị này"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uji coba AI server berakhir · tetap gratis di perangkat ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ้นสุดการทดลอง AI เซิร์ฟเวอร์ · ยังฟรีบนอุปกรณ์นี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर AI ट्रायल खत्म · इस डिवाइस पर अब भी मुफ़्त"
           }
         }
       }
@@ -351737,6 +352353,83 @@
         }
       }
     },
+    "외부 AI 연결은 구매 후 사용할 수 있어요|External AI connections need the purchase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外部AI連携は購入後に使えます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买后即可使用外部 AI 连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購買後即可使用外部 AI 連線"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Externe KI-Verbindungen erfordern den Kauf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les connexions IA externes nécessitent l’achat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le connessioni IA esterne richiedono l’acquisto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conexiones de IA externas requieren la compra"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexões de IA externas exigem a compra"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối AI bên ngoài cần mua"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi AI eksternal memerlukan pembelian"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมต่อ AI ภายนอกต้องซื้อก่อน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाहरी AI कनेक्शन के लिए खरीद ज़रूरी है"
+          }
+        }
+      }
+    },
     "외부 AI에게 맡기기|Hand to your AI" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -371753,6 +372446,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "इस महीने"
+          }
+        }
+      }
+    },
+    "이번 주 서버 AI {0} / {1} 남음|{0} of {1} server AI left this week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週のサーバーAI 残り {0} / {1}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本周服务器 AI 剩余 {0} / {1}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本週伺服器 AI 剩餘 {0} / {1}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch {0} von {1} Server-KI diese Woche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il reste {0} sur {1} d’IA serveur cette semaine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restano {0} di {1} IA del server questa settimana"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan {0} de {1} de IA del servidor esta semana"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restam {0} de {1} de IA do servidor nesta semana"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Còn {0} / {1} lượt AI máy chủ tuần này"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa {0} dari {1} AI server minggu ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI เซิร์ฟเวอร์สัปดาห์นี้เหลือ {0} / {1}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस हफ़्ते सर्वर AI {1} में से {0} बाकी"
+          }
+        }
+      }
+    },
+    "이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used this week's server AI. It continues free on this device." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週のサーバーAIを使い切りました。この端末では引き続き無料で使えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本周服务器 AI 已用完。在本设备上可继续免费使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本週伺服器 AI 已用完。在本裝置上可繼續免費使用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die Server-KI dieser Woche aufgebraucht. Auf diesem Gerät geht es kostenlos weiter."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez utilisé l’IA serveur de cette semaine. Elle reste gratuite sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai usato l’IA del server di questa settimana. Continua gratis su questo dispositivo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has usado la IA del servidor de esta semana. Sigue gratis en este dispositivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você usou a IA do servidor desta semana. Continua grátis neste dispositivo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn đã dùng hết AI máy chủ tuần này. Vẫn miễn phí trên thiết bị này."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu sudah memakai AI server minggu ini. Tetap gratis di perangkat ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณใช้ AI เซิร์ฟเวอร์ของสัปดาห์นี้หมดแล้ว ยังใช้ฟรีบนอุปกรณ์นี้ได้ต่อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपने इस हफ़्ते का सर्वर AI इस्तेमाल कर लिया है। इस डिवाइस पर यह मुफ़्त चलता रहेगा।"
           }
         }
       }
@@ -394164,6 +395011,83 @@
         }
       }
     },
+    "지금은 기기에서 처리할게요.|Handling this on the device for now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今は端末で処理します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在改在设备上处理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在改在裝置上處理。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich erledige das vorerst auf dem Gerät."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je m’en occupe sur l’appareil pour l’instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ora lo gestisco sul dispositivo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora lo hago en el dispositivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por enquanto, vou resolver no dispositivo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm thời tôi sẽ xử lý trên thiết bị."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk sekarang saya tangani di perangkat."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตอนนี้จะจัดการบนอุปกรณ์ก่อน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी मैं इसे डिवाइस पर ही करूँगा।"
+          }
+        }
+      }
+    },
     "지금은 다듬을 수 없어요.|Can't polish that right now." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -404863,6 +405787,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "किशोर"
+          }
+        }
+      }
+    },
+    "체험 {0}일 남음|{0} days of trial left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "体験 残り{0}日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试用剩余 {0} 天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試用剩餘 {0} 天"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch {0} Tage Testphase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} jours d’essai restants"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} giorni di prova rimasti"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan {0} días de prueba"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} dias de teste restantes"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Còn {0} ngày dùng thử"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa {0} hari uji coba"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เหลือทดลอง {0} วัน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ट्रायल के {0} दिन बाकी"
           }
         }
       }
@@ -417799,6 +418800,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "औसत {0}।"
+          }
+        }
+      }
+    },
+    "평생 남은 서버 AI {0}회|{0} server AI uses left in total" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAI 残り合計{0}回"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器 AI 总共剩余 {0} 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器 AI 總共剩餘 {0} 次"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insgesamt noch {0} Server-KI-Nutzungen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} utilisations d’IA serveur restantes au total"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} utilizzi di IA del server rimasti in totale"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan {0} usos de IA del servidor en total"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} usos de IA do servidor restantes no total"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Còn tổng cộng {0} lượt AI máy chủ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa total {0} kali AI server"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI เซิร์ฟเวอร์เหลือทั้งหมด {0} ครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुल {0} सर्वर AI उपयोग बाकी"
           }
         }
       }

@@ -263,6 +263,8 @@ struct AssistantConverseView: View {
         case .limited(_, let daily): daily
             ? language.text("오늘 쓸 수 있는 AI 대화를 다 썼어요. 내일 다시 해 주세요.", "You've used today's AI chats. Try again tomorrow.")
             : language.text("AI가 바빠요. 잠시 뒤 다시 해 주세요.", "The AI is busy. Try again shortly.")
+        case .proRequired: ServerAIQuotaText.failure(.proRequired(reason: nil), language: language, weekly: true) ?? ""
+        case .budgetPaused: ServerAIQuotaText.failure(.budgetPaused, language: language, weekly: true) ?? ""
         case .rejected: language.text("대화가 너무 길어요. 짧게 나눠 보내 주세요.", "That's too long. Please send it in shorter parts.")
         case .network: language.text("인터넷 연결을 확인해 주세요.", "Check your internet connection.")
         case .server: language.text("AI가 답하지 못했어요. 잠시 뒤 다시 해 주세요.", "The AI couldn't answer. Try again shortly.")

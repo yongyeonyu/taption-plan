@@ -424,13 +424,15 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
     // AIG1122A01 Step 5: [AI 현황 · 학습] 탭. 서버 운영자 길(/ai/admin/*)을 이 맥의 토큰으로 대신 부른다.
     "GET /api/ai/overview": async () => {
       const config = loadConfig(), store = readStore();
-      const [stats, settings, rules] = await Promise.all([
+      const [stats, settings, rules, usage] = await Promise.all([
         aiAdmin(config, store, "/ai/admin/stats", {}, fetcher), aiAdmin(config, store, "/ai/admin/config", {}, fetcher),
-        aiAdmin(config, store, "/ai/admin/rules", {}, fetcher),
+        aiAdmin(config, store, "/ai/admin/rules", {}, fetcher), aiAdmin(config, store, "/ai/admin/usage", {}, fetcher),
       ]);
       if (!stats.ok) return stats;
+      // QTA1124A01: 지출·라우팅 감사 한 줄씩(서버가 만든 문장 그대로). 옛 서버면 없다.
+      const lines = usage.ok ? { spend: usage.data.spend?.line ?? null, routes: usage.data.routes?.line ?? null } : null;
       return { ok: true, stats: stats.data, config: settings.ok ? settings.data.config : null, defaults: settings.ok ? settings.data.defaults : null,
-        rules: rules.ok ? rules.data.rules : [], localLearningKey: Boolean(store.keys?.AI_LEARNING_KEY?.value) };
+        rules: rules.ok ? rules.data.rules : [], lines, localLearningKey: Boolean(store.keys?.AI_LEARNING_KEY?.value) };
     },
     "POST /api/ai/config": async (body) => {
       const result = await aiAdmin(loadConfig(), readStore(), "/ai/admin/config", { method: "PUT", body: body?.patch ?? {} }, fetcher);

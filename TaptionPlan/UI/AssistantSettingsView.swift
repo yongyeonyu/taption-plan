@@ -12,18 +12,35 @@ struct AssistantSettingsView: View {
     @State private var store = AssistantConnectionStore()
     @State private var selected: AssistantAIProvider?
     @AppStorage(AssistantRegistration.reconnectKey) private var needsReconnect = false
+    @State private var access = ServerAIConnectionAccess.from(AssistantQuotaStore.shared.load())
 
     var body: some View {
         NavigationStack {
             Form {
             Group {
                 if needsReconnect { reconnectSection }
-                AssistantProviderListSection(language: language, store: store) { selected = $0 }
-                if let relayKey, let host = TripRelay.host {
-                    AssistantConnectionsSection(language: language, host: host, masterKey: relayKey, store: store)
+                // QTA1124A01 4-3: 외부 AI 연결은 구매(또는 베타) 뒤에만. 무료는 잠금 한 줄, 플랜을 모르면 그리지 않는다.
+                switch access {
+                case .open:
+                    AssistantProviderListSection(language: language, store: store) { selected = $0 }
+                    if let relayKey, let host = TripRelay.host {
+                        AssistantConnectionsSection(language: language, host: host, masterKey: relayKey, store: store)
+                    }
+                case .locked:
+                    Section {
+                        Label(language.text("외부 AI 연결은 구매 후 사용할 수 있어요", "External AI connections need the purchase"), systemImage: "lock")
+                            .foregroundStyle(.secondary)
+                    }
+                case .unknown:
+                    Section {
+                        Text(language.text("AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.",
+                                           "Couldn't check the AI connection status yet. Open this again when you're online."))
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 SharedRulesContributeSection(language: language)
                 Section { AssistantLiveSyncSettingRow(language: language) }
+                ServerAIQuotaSection(language: language)
                 Section {
                     NavigationLink(language.text("AI가 할 수 있는 일", "What the AI can do")) { AssistantActionTogglesView(language: language) }
                     NavigationLink(language.text("AI가 한 일", "What the AI did")) { AssistantActionLogView(model: model, language: language) }
@@ -51,6 +68,8 @@ struct AssistantSettingsView: View {
                 if selected == nil, let active = AssistantGuideMemory.shared.activeProvider() { selected = active }
                 await AssistantRegistration.ensureReady()
                 relayKey = TripRelay.key
+                _ = await AssistantCommandGateway.fetchQuota(env: .live)
+                access = ServerAIConnectionAccess.from(AssistantQuotaStore.shared.load())
                 await store.reload()
             }
         }

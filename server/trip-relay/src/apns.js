@@ -92,3 +92,10 @@ export function notify(ctx, push) {
   const work = deliver(ctx, push).catch(() => {});
   if (ctx.defer) ctx.defer(work);
 }
+
+/** 서버가 그 주인 기기에 직접 알릴 일(QTA1124A01 베타 종료 예고, k만). 주인 키 요청 안에서도 보낸다. 간격·하루 수는 같은 pushGate가 본다. */
+export function notifyOwner(ctx, push) {
+  if (!configured(ctx.env) || !ctx.state || !ctx.ring) return;
+  const work = deliver(ctx, push).catch(() => {});
+  if (ctx.defer) ctx.defer(work);
+}

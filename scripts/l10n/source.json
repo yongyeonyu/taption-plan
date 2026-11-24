@@ -977,7 +977,7 @@
    "files": [
     "AssistantDataCommands.swift:500",
     "AssistantSafetyViews.swift:524",
-    "AssistantSettingsView.swift:30"
+    "AssistantSettingsView.swift:47"
    ],
    "args": [],
    "targets": [
@@ -1078,7 +1078,7 @@
    "ko": "AI 서버 기록 모두 지우기",
    "en": "Erase all AI server records",
    "files": [
-    "AssistantSettingsView.swift:87"
+    "AssistantSettingsView.swift:106"
    ],
    "args": [],
    "targets": [
@@ -1185,6 +1185,18 @@
    ]
   },
   {
+   "key": "AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.|Couldn't check the AI connection status yet. Open this again when you're online.",
+   "ko": "AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.",
+   "en": "Couldn't check the AI connection status yet. Open this again when you're online.",
+   "files": [
+    "AssistantSettingsView.swift:36"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "AI 연결 추가|Add AI connection",
    "ko": "AI 연결 추가",
    "en": "Add AI connection",
@@ -1215,7 +1227,7 @@
    "en": "AI connections",
    "files": [
     "AssistantDataCommands.swift:485",
-    "AssistantSettingsView.swift:38",
+    "AssistantSettingsView.swift:55",
     "MapHomeMenuShortcuts.swift:19"
    ],
    "args": [],
@@ -1253,7 +1265,7 @@
    "ko": "AI 연결이 아직 없어요.",
    "en": "No AI connection yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:914"
+    "MapHomeAIMiniChat.swift:917"
    ],
    "args": [],
    "targets": [
@@ -1314,7 +1326,7 @@
    "en": "Connect an AI",
    "files": [
     "AIConnectNudge.swift:29",
-    "MapHomeAIMiniChat.swift:509"
+    "MapHomeAIMiniChat.swift:511"
    ],
    "args": [],
    "targets": [
@@ -1392,7 +1404,7 @@
    "ko": "AI가 고친 가게 이름·분류 같은 패턴만 이름·기기를 떼고 암호화해 모두의 규칙을 고치는 데 씁니다. 원문 글은 쓰지 않으며 언제든 끌 수 있어요.",
    "en": "Only patterns such as corrected shop names and categories are encrypted without your name or device and used to improve shared rules. Your original text isn't used, and you can turn this off anytime.",
    "files": [
-    "MapHomeAIMiniChat.swift:952"
+    "MapHomeAIMiniChat.swift:956"
    ],
    "args": [],
    "targets": [
@@ -1430,7 +1442,7 @@
    "ko": "AI가 답하지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "The AI couldn't answer. Try again shortly.",
    "files": [
-    "AssistantConverseView.swift:268"
+    "AssistantConverseView.swift:270"
    ],
    "args": [],
    "targets": [
@@ -1442,7 +1454,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:921"
+    "MapHomeAIMiniChat.swift:925"
    ],
    "args": [],
    "targets": [
@@ -1478,7 +1490,7 @@
    "ko": "AI가 바빠요.",
    "en": "The AI is busy.",
    "files": [
-    "MapHomeAIMiniChat.swift:917"
+    "MapHomeAIMiniChat.swift:921"
    ],
    "args": [],
    "targets": [
@@ -1568,7 +1580,7 @@
    "files": [
     "AITaskPanel.swift:104",
     "AssistantSafetyViews.swift:358",
-    "AssistantSettingsView.swift:29"
+    "AssistantSettingsView.swift:46"
    ],
    "args": [],
    "targets": [
@@ -1581,7 +1593,7 @@
    "en": "What the AI can do",
    "files": [
     "AssistantSafetyViews.swift:331",
-    "AssistantSettingsView.swift:28"
+    "AssistantSettingsView.swift:45"
    ],
    "args": [],
    "targets": [
@@ -5742,11 +5754,25 @@
    ]
   },
   {
+   "key": "{0}에 다시 열려요|opens again {0}",
+   "ko": "{0}에 다시 열려요",
+   "en": "opens again {0}",
+   "files": [
+    "ServerAIQuotaLine.swift:46"
+   ],
+   "args": [
+    "when"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "{0}에게 맡기기|Hand to {0}",
    "ko": "{0}에게 맡기기",
    "en": "Hand to {0}",
    "files": [
-    "MapHomeAIMiniChat.swift:408"
+    "MapHomeAIMiniChat.swift:410"
    ],
    "args": [
     "only.name"
@@ -5789,7 +5815,7 @@
    "ko": "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
    "en": "Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)",
    "files": [
-    "MapHomeAIMiniChat.swift:873"
+    "MapHomeAIMiniChat.swift:876"
    ],
    "args": [
     "connection.name"
@@ -35076,7 +35102,7 @@
    "ko": "「{0}」을 {1}부터 1시간 일정으로 넣을까요?",
    "en": "Add \"{0}\" as a 1-hour plan from {1}?",
    "files": [
-    "MapHomeAIMiniChat.swift:353"
+    "MapHomeAIMiniChat.swift:355"
    ],
    "args": [
     "place.name",
@@ -35388,7 +35414,7 @@
    "ko": "가계부",
    "en": "Ledger",
    "files": [
-    "AssistantConverseView.swift:282",
+    "AssistantConverseView.swift:284",
     "AssistantDataCommands.swift:486",
     "AssistantDigest.swift:80"
    ],
@@ -36506,7 +36532,7 @@
    "ko": "검색 결과 보기",
    "en": "Show search results",
    "files": [
-    "MapHomeAIMiniChat.swift:305"
+    "MapHomeAIMiniChat.swift:307"
    ],
    "args": [],
    "targets": [
@@ -37725,6 +37751,18 @@
    ]
   },
   {
+   "key": "곧 다 써요|almost used up",
+   "ko": "곧 다 써요",
+   "en": "almost used up",
+   "files": [
+    "ServerAIQuotaLine.swift:28"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "곧 출발 {0}|Departing soon {0}",
    "ko": "곧 출발 {0}",
    "en": "Departing soon {0}",
@@ -38509,7 +38547,7 @@
    "ko": "구글 캘린더에도",
    "en": "also Google Calendar",
    "files": [
-    "AssistantConverseView.swift:296"
+    "AssistantConverseView.swift:298"
    ],
    "args": [],
    "targets": [
@@ -38606,6 +38644,18 @@
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
     "AppShellView.swift:1306"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구매하신 서버 AI를 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used all the server AI included with your purchase. It continues free on this device.",
+   "ko": "구매하신 서버 AI를 다 썼어요. 기기에서 무료로 계속 됩니다.",
+   "en": "You've used all the server AI included with your purchase. It continues free on this device.",
+   "files": [
+    "ServerAIQuotaLine.swift:60"
    ],
    "args": [],
    "targets": [
@@ -39319,6 +39369,18 @@
    ]
   },
   {
+   "key": "기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요.|On-device AI stays free. Longer conversations and trip planning come with the purchase.",
+   "ko": "기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요.",
+   "en": "On-device AI stays free. Longer conversations and trip planning come with the purchase.",
+   "files": [
+    "ServerAIQuotaLine.swift:53"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "기기 데이터와 iCloud 백업 영구 삭제|Permanently delete device data and backups",
    "ko": "기기 데이터와 iCloud 백업 영구 삭제",
    "en": "Permanently delete device data and backups",
@@ -39359,7 +39421,7 @@
    "ko": "기기 안에서만 쓰기",
    "en": "Use on this device only",
    "files": [
-    "MapHomeAIMiniChat.swift:964"
+    "MapHomeAIMiniChat.swift:968"
    ],
    "args": [],
    "targets": [
@@ -39810,8 +39872,8 @@
    "ko": "기본 AI",
    "en": "Built-in AI",
    "files": [
-    "MapHomeAIMiniChat.swift:505",
-    "MapHomeAIMiniChat.swift:540"
+    "MapHomeAIMiniChat.swift:507",
+    "MapHomeAIMiniChat.swift:542"
    ],
    "args": [],
    "targets": [
@@ -41693,7 +41755,7 @@
    "ko": "너무 길어요. 짧게 나눠 말해 주세요.",
    "en": "Too long. Please say it in shorter parts.",
    "files": [
-    "MapHomeAIMiniChat.swift:919"
+    "MapHomeAIMiniChat.swift:923"
    ],
    "args": [],
    "targets": [
@@ -41717,7 +41779,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:776"
+    "MapHomeAIMiniChat.swift:779"
    ],
    "args": [],
    "targets": [
@@ -41777,7 +41839,7 @@
    "ko": "넣지 않았어요.",
    "en": "Nothing was added.",
    "files": [
-    "MapHomeAIMiniChat.swift:402"
+    "MapHomeAIMiniChat.swift:404"
    ],
    "args": [],
    "targets": [
@@ -42889,7 +42951,7 @@
    "ko": "대화 삭제",
    "en": "Clear",
    "files": [
-    "MapHomeAIMiniChat.swift:273"
+    "MapHomeAIMiniChat.swift:275"
    ],
    "args": [],
    "targets": [
@@ -42901,7 +42963,7 @@
    "ko": "대화가 너무 길어요. 짧게 나눠 보내 주세요.",
    "en": "That's too long. Please send it in shorter parts.",
    "files": [
-    "AssistantConverseView.swift:266"
+    "AssistantConverseView.swift:268"
    ],
    "args": [],
    "targets": [
@@ -43488,7 +43550,7 @@
    "ko": "동의하고 계속",
    "en": "Agree and continue",
    "files": [
-    "MapHomeAIMiniChat.swift:960"
+    "MapHomeAIMiniChat.swift:964"
    ],
    "args": [],
    "targets": [
@@ -43742,7 +43804,7 @@
    "ko": "듣고 있어요…",
    "en": "Listening…",
    "files": [
-    "MapHomeAIMiniChat.swift:466"
+    "MapHomeAIMiniChat.swift:468"
    ],
    "args": [],
    "targets": [
@@ -44220,6 +44282,20 @@
    ]
   },
   {
+   "key": "마지막 확인 {0}|Last checked {0}",
+   "ko": "마지막 확인 {0}",
+   "en": "Last checked {0}",
+   "files": [
+    "ServerAIQuotaLine.swift:125"
+   ],
+   "args": [
+    "when"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "마트|Mart",
    "ko": "마트",
    "en": "Mart",
@@ -44348,7 +44424,7 @@
    "ko": "말하거나 적어 주세요. 예: 「아까 거기 주차비 2천 원」, 「내일 3시 치과」",
    "en": "Speak or type. e.g. \"2,000 won parking back there\", \"Dentist tomorrow at 3\"",
    "files": [
-    "MapHomeAIMiniChat.swift:297"
+    "MapHomeAIMiniChat.swift:299"
    ],
    "args": [],
    "targets": [
@@ -44360,7 +44436,7 @@
    "ko": "말하거나 적은 글과 그때 필요한 문맥(오늘 날짜·시간대, 지금 있는 장소 이름, 최근 3시간의 활동·이동, 오늘 일정, 최근 메모 5개, 직전 대화 3줄)을 BOKKI 중계 서버를 거쳐 AI 회사(Amazon Bedrock, 막히면 Microsoft Azure OpenAI)로 보냅니다.",
    "en": "Your words and the context they need (today's date and time zone, the name of the place you're at, the last 3 hours of activity and moves, today's schedule, 5 recent memos, the last 3 chat lines) go through the BOKKI relay server to an AI provider (Amazon Bedrock, or Microsoft Azure OpenAI if it's unavailable).",
    "files": [
-    "MapHomeAIMiniChat.swift:940"
+    "MapHomeAIMiniChat.swift:944"
    ],
    "args": [],
    "targets": [
@@ -44372,7 +44448,7 @@
    "ko": "말하기 멈추기",
    "en": "Stop speaking",
    "files": [
-    "MapHomeAIMiniChat.swift:463"
+    "MapHomeAIMiniChat.swift:465"
    ],
    "args": [],
    "targets": [
@@ -44384,7 +44460,7 @@
    "ko": "말하기",
    "en": "Speak",
    "files": [
-    "MapHomeAIMiniChat.swift:463"
+    "MapHomeAIMiniChat.swift:465"
    ],
    "args": [],
    "targets": [
@@ -45032,7 +45108,7 @@
    "ko": "메모 작성",
    "en": "Quick memo",
    "files": [
-    "MapHomeAIMiniChat.swift:431"
+    "MapHomeAIMiniChat.swift:433"
    ],
    "args": [],
    "targets": [
@@ -45093,7 +45169,7 @@
    "ko": "메모",
    "en": "Memo",
    "files": [
-    "AssistantConverseView.swift:276",
+    "AssistantConverseView.swift:278",
     "FirstRunGuideStage.swift:650",
     "MapHomeStickerEditor.swift:574"
    ],
@@ -45157,7 +45233,7 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:806"
+    "MapHomeAIMiniChat.swift:809"
    ],
    "args": [],
    "targets": [
@@ -45169,7 +45245,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:826"
+    "MapHomeAIMiniChat.swift:829"
    ],
    "args": [],
    "targets": [
@@ -45193,7 +45269,7 @@
    "ko": "메모로 바로 저장",
    "en": "Save as memo now",
    "files": [
-    "MapHomeAIMiniChat.swift:483"
+    "MapHomeAIMiniChat.swift:485"
    ],
    "args": [],
    "targets": [
@@ -45205,7 +45281,7 @@
    "ko": "메모로 저장",
    "en": "Save as memo",
    "files": [
-    "MapHomeAIMiniChat.swift:405"
+    "MapHomeAIMiniChat.swift:407"
    ],
    "args": [],
    "targets": [
@@ -45511,7 +45587,7 @@
    "ko": "목표",
    "en": "Goal",
    "files": [
-    "AssistantConverseView.swift:284"
+    "AssistantConverseView.swift:286"
    ],
    "args": [],
    "targets": [
@@ -45599,7 +45675,7 @@
    "ko": "무엇을 할까요?",
    "en": "What should I do?",
    "files": [
-    "MapHomeAIMiniChat.swift:466"
+    "MapHomeAIMiniChat.swift:468"
    ],
    "args": [],
    "targets": [
@@ -45891,7 +45967,7 @@
    "ko": "바꾸고 모두 지우기",
    "en": "Replace and delete everything",
    "files": [
-    "AssistantSettingsView.swift:93"
+    "AssistantSettingsView.swift:112"
    ],
    "args": [],
    "targets": [
@@ -47436,7 +47512,7 @@
    "files": [
     "AssistantConverseView.swift:162",
     "LedgerIconRequest.swift:188",
-    "MapHomeAIMiniChat.swift:488"
+    "MapHomeAIMiniChat.swift:490"
    ],
    "args": [],
    "targets": [
@@ -47448,7 +47524,7 @@
    "ko": "보내는 것",
    "en": "What is sent",
    "files": [
-    "MapHomeAIMiniChat.swift:939"
+    "MapHomeAIMiniChat.swift:943"
    ],
    "args": [],
    "targets": [
@@ -47497,7 +47573,7 @@
    "ko": "보내지 않는 것",
    "en": "What is never sent",
    "files": [
-    "MapHomeAIMiniChat.swift:942"
+    "MapHomeAIMiniChat.swift:946"
    ],
    "args": [],
    "targets": [
@@ -47548,7 +47624,7 @@
    "ko": "보낼 AI 고르기",
    "en": "Choose the AI",
    "files": [
-    "MapHomeAIMiniChat.swift:539"
+    "MapHomeAIMiniChat.swift:541"
    ],
    "args": [],
    "targets": [
@@ -47674,7 +47750,7 @@
    "ko": "보안 업데이트로 예전 AI 연결을 모두 끊었어요. 쓰던 AI를 아래에서 다시 연결해 주세요.",
    "en": "A security update disconnected your previous AI connections. Reconnect the AIs you use below.",
    "files": [
-    "AssistantSettingsView.swift:61"
+    "AssistantSettingsView.swift:80"
    ],
    "args": [],
    "targets": [
@@ -48488,7 +48564,7 @@
    "ko": "비식별 패턴 학습에 함께하기 (선택)",
    "en": "Help improve with anonymized patterns (optional)",
    "files": [
-    "MapHomeAIMiniChat.swift:950"
+    "MapHomeAIMiniChat.swift:954"
    ],
    "args": [],
    "targets": [
@@ -49556,7 +49632,7 @@
    "ko": "새 키로 바꿀까요?",
    "en": "Replace the link key?",
    "files": [
-    "AssistantSettingsView.swift:91"
+    "AssistantSettingsView.swift:110"
    ],
    "args": [],
    "targets": [
@@ -49768,6 +49844,18 @@
    ]
   },
   {
+   "key": "서버 AI 사용량|Server AI usage",
+   "ko": "서버 AI 사용량",
+   "en": "Server AI usage",
+   "files": [
+    "ServerAIQuotaLine.swift:98"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
    "ko": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
    "en": "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
@@ -49780,11 +49868,23 @@
    ]
   },
   {
+   "key": "서버 AI 체험 종료 · 기기에서 계속 무료|Server AI trial ended · still free on this device",
+   "ko": "서버 AI 체험 종료 · 기기에서 계속 무료",
+   "en": "Server AI trial ended · still free on this device",
+   "files": [
+    "ServerAIQuotaLine.swift:16"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "서버 AI 켜기|Turn on server AI",
    "ko": "서버 AI 켜기",
    "en": "Turn on server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:423"
+    "MapHomeAIMiniChat.swift:425"
    ],
    "args": [],
    "targets": [
@@ -49796,7 +49896,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't on yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:916"
+    "MapHomeAIMiniChat.swift:920"
    ],
    "args": [],
    "targets": [
@@ -49820,7 +49920,7 @@
    "ko": "서버 AI는 하루·한 달 쓸 수 있는 횟수가 정해져 있고 성공한 답만 셉니다. 다 쓰면 기기 안 처리(메모로 저장)로 넘어갑니다. 상단 검색의 단어 찾기는 기기 안에서만 하므로 세지 않습니다.",
    "en": "Server AI has daily and monthly limits and only successful answers count. When used up, the app falls back to on-device handling (save as memo). Word search at the top runs on the device and never counts.",
    "files": [
-    "MapHomeAIMiniChat.swift:946"
+    "MapHomeAIMiniChat.swift:950"
    ],
    "args": [],
    "targets": [
@@ -49832,7 +49932,7 @@
    "ko": "서버 AI를 쓰기 전에 알려 드려요",
    "en": "Before using server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:937"
+    "MapHomeAIMiniChat.swift:941"
    ],
    "args": [],
    "targets": [
@@ -49844,7 +49944,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:813"
+    "MapHomeAIMiniChat.swift:816"
    ],
    "args": [],
    "targets": [
@@ -50030,7 +50130,7 @@
    "ko": "서버에 올린 기록과 모든 AI 연결, PIN을 지워요. 쓰던 AI는 다시 연결해야 해요. 연결 키가 새어 나간 것 같을 때 쓰세요.",
    "en": "Deletes the records on the server, every AI connection and the PIN. You'll need to reconnect the AIs you use. Use it if a connection key may have leaked.",
    "files": [
-    "AssistantSettingsView.swift:81"
+    "AssistantSettingsView.swift:100"
    ],
    "args": [],
    "targets": [
@@ -50042,7 +50142,7 @@
    "ko": "서버에 올린 기록과 모든 AI 연결, PIN이 지워져요. 쓰던 AI는 다시 연결해야 해요.",
    "en": "The records on the server, every AI connection and the PIN are deleted. You'll need to reconnect the AIs you use.",
    "files": [
-    "AssistantSettingsView.swift:96"
+    "AssistantSettingsView.swift:115"
    ],
    "args": [],
    "targets": [
@@ -51177,7 +51277,7 @@
    "ko": "수정",
    "en": "Edit",
    "files": [
-    "MapHomeAIMiniChat.swift:393"
+    "MapHomeAIMiniChat.swift:395"
    ],
    "args": [],
    "targets": [
@@ -52413,7 +52513,7 @@
    "ko": "쓰는 횟수",
    "en": "Usage",
    "files": [
-    "MapHomeAIMiniChat.swift:945"
+    "MapHomeAIMiniChat.swift:949"
    ],
    "args": [],
    "targets": [
@@ -52944,7 +53044,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:778"
+    "MapHomeAIMiniChat.swift:781"
    ],
    "args": [],
    "targets": [
@@ -52956,7 +53056,7 @@
    "ko": "알겠어요",
    "en": "Got it",
    "files": [
-    "AssistantSettingsView.swift:65"
+    "AssistantSettingsView.swift:84"
    ],
    "args": [],
    "targets": [
@@ -53229,7 +53329,7 @@
    "ko": "애플 캘린더에도",
    "en": "also Apple Calendar",
    "files": [
-    "AssistantConverseView.swift:297"
+    "AssistantConverseView.swift:299"
    ],
    "args": [],
    "targets": [
@@ -54781,7 +54881,7 @@
    "ko": "여행 일정",
    "en": "Trip stop",
    "files": [
-    "AssistantConverseView.swift:283"
+    "AssistantConverseView.swift:285"
    ],
    "args": [],
    "targets": [
@@ -54988,7 +55088,7 @@
    "ko": "여행",
    "en": "Trip",
    "files": [
-    "AssistantConverseView.swift:285",
+    "AssistantConverseView.swift:287",
     "LedgerSummary.swift:16"
    ],
    "args": [],
@@ -55802,7 +55902,7 @@
    "ko": "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
    "en": "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.",
    "files": [
-    "MapHomeAIMiniChat.swift:634"
+    "MapHomeAIMiniChat.swift:637"
    ],
    "args": [],
    "targets": [
@@ -55814,7 +55914,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:747"
+    "MapHomeAIMiniChat.swift:750"
    ],
    "args": [
     "handled"
@@ -55864,7 +55964,7 @@
    "ko": "연결한 AI",
    "en": "Connected AI",
    "files": [
-    "MapHomeAIMiniChat.swift:512"
+    "MapHomeAIMiniChat.swift:514"
    ],
    "args": [],
    "targets": [
@@ -56918,7 +57018,7 @@
    "ko": "오늘 쓸 수 있는 AI를 다 썼어요.",
    "en": "You've used today's AI.",
    "files": [
-    "MapHomeAIMiniChat.swift:915"
+    "ServerAIQuotaLine.swift:58"
    ],
    "args": [],
    "targets": [
@@ -57349,11 +57449,23 @@
    ]
   },
   {
+   "key": "외부 AI 연결은 구매 후 사용할 수 있어요|External AI connections need the purchase",
+   "ko": "외부 AI 연결은 구매 후 사용할 수 있어요",
+   "en": "External AI connections need the purchase",
+   "files": [
+    "AssistantSettingsView.swift:31"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "외부 AI에게 맡기기|Hand to your AI",
    "ko": "외부 AI에게 맡기기",
    "en": "Hand to your AI",
    "files": [
-    "MapHomeAIMiniChat.swift:415"
+    "MapHomeAIMiniChat.swift:417"
    ],
    "args": [],
    "targets": [
@@ -58406,7 +58518,7 @@
    "ko": "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.",
    "en": "Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:943"
+    "MapHomeAIMiniChat.swift:947"
    ],
    "args": [],
    "targets": [
@@ -59909,7 +60021,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:781"
+    "MapHomeAIMiniChat.swift:784"
    ],
    "args": [],
    "targets": [
@@ -60443,7 +60555,7 @@
    "ko": "이미 보낸 말이에요.",
    "en": "Already sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:918"
+    "MapHomeAIMiniChat.swift:922"
    ],
    "args": [],
    "targets": [
@@ -60631,6 +60743,34 @@
    ]
   },
   {
+   "key": "이번 주 서버 AI {0} / {1} 남음|{0} of {1} server AI left this week",
+   "ko": "이번 주 서버 AI {0} / {1} 남음",
+   "en": "{0} of {1} server AI left this week",
+   "files": [
+    "ServerAIQuotaLine.swift:23"
+   ],
+   "args": [
+    "remaining",
+    "limit"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used this week's server AI. It continues free on this device.",
+   "ko": "이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다.",
+   "en": "You've used this week's server AI. It continues free on this device.",
+   "files": [
+    "ServerAIQuotaLine.swift:19",
+    "ServerAIQuotaLine.swift:57"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "이월잔액|Carried over",
    "ko": "이월잔액",
    "en": "Carried over",
@@ -60774,8 +60914,8 @@
    "ko": "인터넷 연결을 확인해 주세요.",
    "en": "Check your internet connection.",
    "files": [
-    "AssistantConverseView.swift:267",
-    "MapHomeAIMiniChat.swift:920"
+    "AssistantConverseView.swift:269",
+    "MapHomeAIMiniChat.swift:924"
    ],
    "args": [],
    "targets": [
@@ -61250,7 +61390,7 @@
    "ko": "일정",
    "en": "Plan",
    "files": [
-    "MapHomeAIMiniChat.swift:339"
+    "MapHomeAIMiniChat.swift:341"
    ],
    "args": [],
    "targets": [
@@ -61263,7 +61403,7 @@
    "en": "Schedule",
    "files": [
     "WidgetShared.swift:70",
-    "AssistantConverseView.swift:278",
+    "AssistantConverseView.swift:280",
     "AssistantDigest.swift:79"
    ],
    "args": [],
@@ -61302,7 +61442,7 @@
    "ko": "일정에 가안 넣기",
    "en": "Add draft to plan",
    "files": [
-    "MapHomeAIMiniChat.swift:388"
+    "MapHomeAIMiniChat.swift:390"
    ],
    "args": [],
    "targets": [
@@ -62730,7 +62870,7 @@
    "ko": "적용",
    "en": "Apply",
    "files": [
-    "MapHomeAIMiniChat.swift:385",
+    "MapHomeAIMiniChat.swift:387",
     "MapHomeNLEClipEditor.swift:220"
    ],
    "args": [],
@@ -64188,7 +64328,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:834"
+    "MapHomeAIMiniChat.swift:837"
    ],
    "args": [],
    "targets": [
@@ -64322,6 +64462,18 @@
    ]
   },
   {
+   "key": "지금은 기기에서 처리할게요.|Handling this on the device for now.",
+   "ko": "지금은 기기에서 처리할게요.",
+   "en": "Handling this on the device for now.",
+   "files": [
+    "ServerAIQuotaLine.swift:63"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "지금은 다듬을 수 없어요.|Can't polish that right now.",
    "ko": "지금은 다듬을 수 없어요.",
    "en": "Can't polish that right now.",
@@ -64351,7 +64503,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:255",
-    "MapHomeAIMiniChat.swift:789"
+    "MapHomeAIMiniChat.swift:792"
    ],
    "args": [],
    "targets": [
@@ -64472,7 +64624,7 @@
    "ko": "지도 검색에서 「{0}」 찾기",
    "en": "Search the map for \"{0}\"",
    "files": [
-    "MapHomeAIMiniChat.swift:322"
+    "MapHomeAIMiniChat.swift:324"
    ],
    "args": [
     "search.query"
@@ -64794,7 +64946,7 @@
    "en": "Map",
    "files": [
     "FirstRunAIConnectPage.swift:140",
-    "MapHomeAIMiniChat.swift:337",
+    "MapHomeAIMiniChat.swift:339",
     "MapHomeScreenRecording.swift:613"
    ],
    "args": [],
@@ -65129,7 +65281,7 @@
    "ko": "지웠어요.",
    "en": "Erased.",
    "files": [
-    "AssistantSettingsView.swift:117"
+    "AssistantSettingsView.swift:136"
    ],
    "args": [],
    "targets": [
@@ -65451,8 +65603,8 @@
    "ko": "직접 쓰기",
    "en": "Write",
    "files": [
-    "MapHomeAIMiniChat.swift:428",
-    "MapHomeAIMiniChat.swift:430"
+    "MapHomeAIMiniChat.swift:430",
+    "MapHomeAIMiniChat.swift:432"
    ],
    "args": [],
    "targets": [
@@ -66078,6 +66230,20 @@
     "LedgerTransitFare.swift:35"
    ],
    "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "체험 {0}일 남음|{0} days of trial left",
+   "ko": "체험 {0}일 남음",
+   "en": "{0} days of trial left",
+   "files": [
+    "ServerAIQuotaLine.swift:25"
+   ],
+   "args": [
+    "days"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -67348,7 +67514,7 @@
    "ko": "캘린더에도",
    "en": "also your calendar",
    "files": [
-    "AssistantConverseView.swift:298"
+    "AssistantConverseView.swift:300"
    ],
    "args": [],
    "targets": [
@@ -68249,6 +68415,20 @@
    ],
    "args": [
     "measure(value, result.unit)"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "평생 남은 서버 AI {0}회|{0} server AI uses left in total",
+   "ko": "평생 남은 서버 AI {0}회",
+   "en": "{0} server AI uses left in total",
+   "files": [
+    "ServerAIQuotaLine.swift:36"
+   ],
+   "args": [
+    "left"
    ],
    "targets": [
     "TaptionPlan"
@@ -70016,7 +70196,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:837"
+    "MapHomeAIMiniChat.swift:840"
    ],
    "args": [],
    "targets": [

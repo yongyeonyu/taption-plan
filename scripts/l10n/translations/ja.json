@@ -6560,6 +6560,20 @@
 "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "今とは違うアイコンを選んでください。「新しいアイコン」は、何を描くかをメモに書いてください。",
 "이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "この支払いはすでにキャンセル済みと表示されています。",
 "여행 팩|Trip pack": "旅行パック",
-"여행 팩·도시|Trips & cities": "旅行パック・都市"
+"여행 팩·도시|Trips & cities": "旅行パック・都市",
+"AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.|Couldn't check the AI connection status yet. Open this again when you're online.": "AI接続の状態をまだ確認できませんでした。インターネットに接続してからもう一度開いてください。",
+"{0}에 다시 열려요|opens again {0}": "{0}に再開",
+"곧 다 써요|almost used up": "まもなく上限",
+"구매하신 서버 AI를 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used all the server AI included with your purchase. It continues free on this device.": "購入分のサーバーAIを使い切りました。この端末では引き続き無料で使えます。",
+"기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요.|On-device AI stays free. Longer conversations and trip planning come with the purchase.": "端末のAIはずっと無料です。長い会話や旅行プランは購入後に使えます。",
+"마지막 확인 {0}|Last checked {0}": "最終確認 {0}",
+"서버 AI 사용량|Server AI usage": "サーバーAIの利用状況",
+"서버 AI 체험 종료 · 기기에서 계속 무료|Server AI trial ended · still free on this device": "サーバーAIの体験終了 · 端末では引き続き無料",
+"외부 AI 연결은 구매 후 사용할 수 있어요|External AI connections need the purchase": "外部AI連携は購入後に使えます",
+"이번 주 서버 AI {0} / {1} 남음|{0} of {1} server AI left this week": "今週のサーバーAI 残り {0} / {1}",
+"이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used this week's server AI. It continues free on this device.": "今週のサーバーAIを使い切りました。この端末では引き続き無料で使えます。",
+"지금은 기기에서 처리할게요.|Handling this on the device for now.": "今は端末で処理します。",
+"체험 {0}일 남음|{0} days of trial left": "体験 残り{0}日",
+"평생 남은 서버 AI {0}회|{0} server AI uses left in total": "サーバーAI 残り合計{0}回"
 }
 }

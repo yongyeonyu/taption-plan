@@ -1,5 +1,5 @@
 // AIG1122A01 Step 2: 서버 AI 단일 관문 `POST /ai/command`(설계서 1·2·9·12절 B).
-//   1) 쿼터 확인(Step 1) → 넘으면 429 quota_exceeded + fallback:on_device
+//   1) 관문(ai-gate.js, QTA1124A01): 체험 종료 403 · 월 예산 503 · 주/평생 한도 429 · 분당 6회/동시 1건 429. 모두 fallback:on_device
 //   2) 문맥 조립: 앱이 보낸 정한 칸만(오늘·시간대·지금 있는 장소 이름·오늘 0시부터 활동 30개·오늘 일정·최근 메모·오늘/어제 요약·직전 대화 2~3턴)
 //      기록 질문(RQY1123A01, 브리지 20261123-1822): AI는 search.record 조건만 만들고, 기기가 찾은 숫자·최대 10건을 recordResult로 실어
 //      다시 보내면(followUp = 1차 reqId) 그 값만으로 답한다. 2차는 쿼터를 깎지 않는다.
@@ -8,7 +8,8 @@
 //   4) 확신도 3단계: 확신이 높고 하나만 바꾸면 auto, 모호하거나 여러 개·여행 가안이면 confirm(앱이 [확인]/[수정] 칩)
 //   5) 성공한 응답만 쿼터에서 1회 차감. 실패는 차감하지 않는다. 같은 reqId는 한 번만 처리한다(ai_tasks).
 // 반영은 하지 않는다. 앱이 결과를 보고(또는 auto면 바로) 스스로 반영한다.
-import { BUILT_IN_AGENT, chargeQuota, claimTask, createTask, ensureUser, finishTask, isId, quotaExceeded, quotaView, readConfig, reopenTask, validTimeZone } from "./ai-core.js";
+import { BUILT_IN_AGENT, claimTask, createTask, finishTask, isId, reopenTask, routeReason, validTimeZone } from "./ai-core.js";
+import { openGate, settleFailure, settleSuccess } from "./ai-gate.js";
 import { callModel, providers } from "./ai-models.js";
 import { tourKey } from "./ai-ping.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
@@ -188,7 +189,9 @@ export function readCommand(body, limits = COMMAND_LIMITS) {
     followUp = body.followUp;
   }
   const tz = validTimeZone(raw.tz) ? raw.tz : null;
-  return { reqId: body.reqId, text, turns, context, tz, followUp, learning: body.consent?.learning === true, redacted: [...found].sort() };
+  // QTA1124A01 5-3: 앱이 서버로 보낸 사유(route.reason). 모양이 틀려도 거절하지 않고 other로 센다(옛 앱은 보내지 않는다).
+  const route = body.route && typeof body.route === "object" && body.route.decided === "server" ? { reason: body.route.reason } : null;
+  return { reqId: body.reqId, text, turns, context, tz, followUp, route, learning: body.consent?.learning === true, redacted: [...found].sort() };
 }
 
 // MARK: 프롬프트·도구
@@ -436,7 +439,10 @@ export function shapeResult(input, limits = COMMAND_LIMITS) {
 
 const fail = (status, error, extra = {}) => json({ error, fallback: "on_device", ...extra }, status);
 
-/** POST /ai/command (주인 키). */
+/**
+ * POST /ai/command (주인 키). 관문(ai-gate.js, QTA1124A01 7-3) → 2차 왕복 확인 → 작업 선점 → 서버 전체 하루 상한 → 모델 → 성공 시 차감.
+ * 관문에서 걸리면 모델·쿼터 카운터·ai_tasks 행이 모두 0이다. 동시 1건 락은 어떤 경우에도 finally에서 푼다.
+ */
 export async function commandRoute(ctx, body) {
   const db = ctx.env.RELAY_DB;
   if (!db) return fail(503, "unavailable");
@@ -444,10 +450,19 @@ export async function commandRoute(ctx, body) {
   if (parsed.error) return json({ error: parsed.error }, parsed.error === "bad_record_query" ? 422 : 400);
   const list = providers(ctx.env);
   if (!list.length) return fail(503, "ai_unavailable");
-  const now = ctx.now;
+  const reason = routeReason(parsed.route);
+  const gate = await openGate(ctx, { db, tz: parsed.tz, reason, counted: !parsed.followUp });
+  if (gate.response) return gate.response;
+  try {
+    return await runCommand(ctx, db, parsed, list, gate, reason);
+  } finally {
+    await gate.release();
+  }
+}
 
-  const user = await ensureUser(db, ctx.master, now, parsed.tz);
-  const config = await readConfig(db);
+async function runCommand(ctx, db, parsed, list, gate, reason) {
+  const now = ctx.now;
+  const { user, config } = gate;
   // 2차 왕복: 내 1차 질문이 끝났고 최근이며 아직 2차를 받지 않았을 때만. 1차 작업의 종류를 바꿔 한 번만 쓰게 한다(경합에도 하나만 이긴다).
   let followUp = null;
   if (parsed.followUp) {
@@ -460,8 +475,6 @@ export async function commandRoute(ctx, body) {
   const releaseFollowUp = async () => {
     if (followUp) await db.prepare("UPDATE ai_tasks SET task_type = 'command' WHERE req_id = ? AND user_id = ? AND task_type = 'command_answered'").bind(followUp, user.user_id).run();
   };
-  const before = quotaView(user, config, now);
-  if (before.remaining === 0 && !followUp) return quotaExceeded(before);
 
   const task = await createTask(db, { userId: user.user_id, taskType: followUp ? "command_followup" : "command", reqId: parsed.reqId, hasExternal: false, config, now });
   if (task.error) { await releaseFollowUp(); return json({ error: task.error }, 400); }
@@ -489,6 +502,7 @@ export async function commandRoute(ctx, body) {
   const messages = [...parsed.turns.map((t) => ({ role: t.role, text: t.text })), { role: "user", text: parsed.text }];
   while (messages.length && messages[0].role !== "user") messages.shift();
   const usage = { inputTokens: 0, outputTokens: 0 };
+  const rounds = []; // 왕복마다 { model, usage } — 지출(ai-pricing.js)은 성공한 왕복의 실제 토큰으로만 센다
   const searched = [];
   let provider = null, final = null;
   for (let round = 0; round <= COMMAND_LIMITS.toolRounds; round++) {
@@ -496,12 +510,14 @@ export async function commandRoute(ctx, body) {
     if (!result.ok) {
       // 진단용 한 줄(실시간 tail에서만 보임): 오류 이름·상류 상태만. 키·대화·상류 본문은 남기지 않는다.
       console.warn(JSON.stringify({ ai: "command_failed", round, error: result.error, upstreamStatus: result.upstreamStatus, upstreamType: result.upstreamType }));
+      await settleFailure(ctx, db, rounds);
       await close("failed");
       return result.status === 429 ? tooMany(result.error, 30, { fallback: "on_device" }) : fail(result.status, result.error);
     }
     provider = result.provider;
     usage.inputTokens += result.usage.inputTokens;
     usage.outputTokens += result.usage.outputTokens;
+    rounds.push({ model: result.model, usage: result.usage });
     final = result.toolCalls.find((c) => c.name === "bokki_reply") ?? null;
     if (final) break;
     const searches = result.toolCalls.filter((c) => c.name === "search_places").slice(0, 2);
@@ -517,7 +533,7 @@ export async function commandRoute(ctx, body) {
     }
     messages.push({ role: "assistant", toolCalls: searches }, { role: "tool", results });
   }
-  if (!final) { await close("failed"); return fail(502, "ai_no_reply"); }
+  if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply"); }
 
   const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence });
   if (shaped.search) {
@@ -530,13 +546,12 @@ export async function commandRoute(ctx, body) {
       await recordLearningEvent(ctx.env, { id: parsed.reqId, userId: user.user_id, agtId: BUILT_IN_AGENT, source: "built_in_ai", taskType: "command", pattern: commandPattern(parsed, shaped), now });
     } catch { /* 학습 기록은 답보다 덜 중요하다 */ }
   }
-  // 성공한 응답만 센다. 경합으로 막혀도 이미 한 일은 돌려준다. 2차 왕복은 1차에서 이미 셌다.
-  if (!followUp) await chargeQuota(db, user, config, now);
+  // 성공한 응답만 센다(QTA1124A01 3-3). 2차 왕복은 1차에서 이미 셌다. 지출은 2차 왕복도 쌓는다(실제로 토큰을 썼다).
+  const quota = await settleSuccess(ctx, db, gate, { rounds, counted: !followUp, reason });
   await close("done");
-  const fresh = await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(user.user_id).first();
   return json({
     format: "bokki-ai-command-result", version: 1, reqId: parsed.reqId, source: "built_in_ai", agtId: BUILT_IN_AGENT,
     ...shaped, ...(searched.length ? { placeSources: [...new Set(searched)] } : {}),
-    redacted: parsed.redacted, provider, usage, quota: quotaView(fresh ?? user, config, now),
+    redacted: parsed.redacted, provider, usage, quota,
   }, 200);
 }

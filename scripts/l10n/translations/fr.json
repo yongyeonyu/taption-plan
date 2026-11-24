@@ -6560,6 +6560,20 @@
 "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "Choisissez une icône différente de l’actuelle. Pour « Nouvelle icône », décrivez dans la note ce qu’il faut dessiner.",
 "이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "Ce paiement est déjà marqué comme annulé.",
 "여행 팩|Trip pack": "Pack voyage",
-"여행 팩·도시|Trips & cities": "Voyages et villes"
+"여행 팩·도시|Trips & cities": "Voyages et villes",
+"AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.|Couldn't check the AI connection status yet. Open this again when you're online.": "Impossible de vérifier l’état de la connexion IA pour l’instant. Rouvrez ceci une fois en ligne.",
+"{0}에 다시 열려요|opens again {0}": "rouvre {0}",
+"곧 다 써요|almost used up": "bientôt épuisé",
+"구매하신 서버 AI를 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used all the server AI included with your purchase. It continues free on this device.": "Vous avez utilisé toute l’IA serveur incluse dans votre achat. Elle reste gratuite sur cet appareil.",
+"기기 AI는 계속 무료예요. 복잡한 대화와 여행 계획은 구매 후 쓸 수 있어요.|On-device AI stays free. Longer conversations and trip planning come with the purchase.": "L’IA sur l’appareil reste gratuite. Les conversations longues et la planification de voyage viennent avec l’achat.",
+"마지막 확인 {0}|Last checked {0}": "Dernière vérification {0}",
+"서버 AI 사용량|Server AI usage": "Utilisation de l’IA serveur",
+"서버 AI 체험 종료 · 기기에서 계속 무료|Server AI trial ended · still free on this device": "Essai de l’IA serveur terminé · toujours gratuit sur cet appareil",
+"외부 AI 연결은 구매 후 사용할 수 있어요|External AI connections need the purchase": "Les connexions IA externes nécessitent l’achat",
+"이번 주 서버 AI {0} / {1} 남음|{0} of {1} server AI left this week": "Il reste {0} sur {1} d’IA serveur cette semaine",
+"이번 주 서버 AI는 다 썼어요. 기기에서 무료로 계속 됩니다.|You've used this week's server AI. It continues free on this device.": "Vous avez utilisé l’IA serveur de cette semaine. Elle reste gratuite sur cet appareil.",
+"지금은 기기에서 처리할게요.|Handling this on the device for now.": "Je m’en occupe sur l’appareil pour l’instant.",
+"체험 {0}일 남음|{0} days of trial left": "{0} jours d’essai restants",
+"평생 남은 서버 AI {0}회|{0} server AI uses left in total": "{0} utilisations d’IA serveur restantes au total"
 }
 }
