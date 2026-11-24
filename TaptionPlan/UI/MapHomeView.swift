@@ -305,6 +305,8 @@ struct MapHomeView: View {
     @State var mapSearchResults: [MapHomeSearchResult] = []
     /// 검색 결과가 없거나 실패했을 때 목록 자리에 보일 한 줄(SRC1107A01).
     @State var mapSearchNotice: String?
+    /// 공용 검색(「여행 팩·도시」 칸)이 마지막으로 받은 답과 그 검색어(ALG1124A01).
+    @State var tripSearchHits = MapHomeTripSearchHits()
 
     @State var selectedSearchPin: MapHomeSearchResult?
 

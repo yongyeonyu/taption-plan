@@ -14,6 +14,11 @@
 
 막힌 이유의 표기: **대표 결정**(객관식으로 물을 것) · **대표 몫**(키·비밀값·서버 배포·계정 설정처럼 대표만 할 수 있는 것) · **실기기**(`## 실기기 확인 목록`에 손 순서가 있음) · **승인**(Apple·외부 기관) · **코드**(지금 할 수 있음) · **자료**(실제 기록이 쌓여야 함).
 
+### 공용 검색 「여행 팩·도시」 칸·하루 1회 사용 수 보고 — 앱 쪽 (2026-11-24, ALG1124A01·API1124A01, 맥·시뮬레이터 iPhone 17)
+- 넣은 것: `TripPublicSearch`(2~60자, 400ms, 10분 캐시 40건, 늦은 답 버림, 하루 60회는 `TripPackSearchBudget` 같이 씀, 3초, 저하·실패면 칸 없음), 통합 검색의 「여행 팩·도시」 칸(내 기록 칸 뒤, 좌표 있는 줄만 핀), `DeviceUsageReport`(전면 진입 때 하루 한 번 어제(UTC) 숫자 `algolia_search`·`google_map_load`만, 큐·재시도 폭주 없음).
+- 판단: 구글 지도 로드는 `GMSMapView`를 새로 만들 때만 센다(SDK 과금 단위). 검색어 상한은 서버 422 기준에 맞춰 60자. `PRIVACY.md`는 고치지 않음(검색어·분류·개수와 날짜별 횟수만 우리 서버로 가고 기록·좌표·식별자 없음).
+- 시험: `TaptionPlanTests` 3,396건 실행·26건 건너뜀·실패 0(새 13건). 구조 지표·엔진 경계 통과. 화면 눈 확인·실서버 호출 안 함(R2 팩 0건이라 지금은 칸이 안 뜸).
+
 ### 브리지 지시서 서버 부분: Voyage 의미 검색·Algolia 공용 검색·운영 대시보드 API 사용량 (2026-11-24, VYG1124A01·ALG1124A01·API1124A01, 맥)
 - 서버: `src/voyage.js`(`POST /search/embed`·`/search/rerank`, 주인 키, 128개·2,000자·합계 20,000자·리랭크 50건, 좌표·긴 숫자·이메일·전화 거르기, 실패는 200 저하, 토큰은 D1 `voyage_usage`에 숫자만), `GET /search/public`(검색 키, `global:algolia-search` 하루 5,000, 키 없음·상류 실패는 200 저하), `POST /search/admin/public`(운영자 토큰), `GET /admin/api-usage`(운영자 토큰, 읽기 전용), `POST /usage/report`(주인 키, 숫자만), 새 서버 전체 카운터 `global:kakao`·`google-places`·`tour`·`ex`·`tago`, 한도 표 `src/api-limits.js`, 마이그레이션 `0005_voyage_usage`·`0006_api_usage`. 콘솔 「API 사용량」 탭.
 - 시험: `server/trip-relay` `npm test` 448건 통과·실패 0, `tools/admin-console` 59건 통과·실패 0. 실제 공급자 호출·콘솔 화면 눈 확인은 안 함.

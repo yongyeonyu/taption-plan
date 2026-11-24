@@ -63,6 +63,8 @@ struct MapHomeGoogleMap: UIViewRepresentable {
         let start = inputs.displayedCoordinate ?? inputs.homeCoordinate ?? MapHomeStartupCameraPolicy.fallbackCenter
         options.camera = GMSCameraPosition(target: start, zoom: 15)
         let mapView = GMSMapView(options: options)
+        // 구글 지도 SDK는 지도 객체를 만들 때마다 지도 로드 1회로 과금한다. 카메라 이동은 세지 않는다(API1124A01).
+        DeviceUsageReport.recordGoogleMapLoad()
         mapView.delegate = context.coordinator
         // 화면 층은 기울기 없는 지도만 맞출 수 있다.
         mapView.settings.tiltGestures = false

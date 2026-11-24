@@ -6558,6 +6558,8 @@
 "이 빌드에서는 요청을 보낼 수 없어요.|Requests can't be sent from this build.": "此版本无法发送请求。",
 "이 이름은 보낼 수 없어요. 2~40자로, 긴 숫자와 기호(* @ : /)를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Use 2–40 characters with just the shop name, without long numbers or symbols (* @ : /).": "无法发送此名称。请只填写店名，2–40 个字符，不要包含长数字或符号（* @ : /）。",
 "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "请选择与当前不同的图标。选择“新图标”时，请在备注中写明要画什么。",
-"이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "该笔付款已标记为已取消。"
+"이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "该笔付款已标记为已取消。",
+"여행 팩|Trip pack": "旅行包",
+"여행 팩·도시|Trips & cities": "旅行包·城市"
 }
 }

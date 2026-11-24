@@ -6558,6 +6558,8 @@
 "이 빌드에서는 요청을 보낼 수 없어요.|Requests can't be sent from this build.": "Permintaan tidak dapat dikirim dari build ini.",
 "이 이름은 보낼 수 없어요. 2~40자로, 긴 숫자와 기호(* @ : /)를 빼고 가게 이름만 적어 주세요.|This name can't be sent. Use 2–40 characters with just the shop name, without long numbers or symbols (* @ : /).": "Nama ini tidak dapat dikirim. Tulis hanya nama toko, 2–40 karakter, tanpa angka panjang atau simbol (* @ : /).",
 "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.|Pick an icon different from the current one. For “New icon”, describe what to draw in the note.": "Pilih ikon yang berbeda dari ikon saat ini. Untuk “Ikon baru”, jelaskan di catatan apa yang harus digambar.",
-"이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "Pembayaran itu sudah ditandai sebagai dibatalkan."
+"이미 취소로 표시한 결제예요.|That payment is already marked as canceled.": "Pembayaran itu sudah ditandai sebagai dibatalkan.",
+"여행 팩|Trip pack": "Paket perjalanan",
+"여행 팩·도시|Trips & cities": "Perjalanan & kota"
 }
 }

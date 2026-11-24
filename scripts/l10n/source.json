@@ -1727,7 +1727,7 @@
    "ko": "AI에게 물어보기",
    "en": "Ask AI",
    "files": [
-    "MapHomeView+RecordSearch.swift:102"
+    "MapHomeView+RecordSearch.swift:181"
    ],
    "args": [],
    "targets": [
@@ -5327,7 +5327,7 @@
    "ko": "{0}번",
    "en": "{0}×",
    "files": [
-    "MapHomeRecordSearch.swift:79"
+    "MapHomeRecordSearch.swift:84"
    ],
    "args": [
     "item.visits"
@@ -35487,7 +35487,7 @@
    "ko": "가계부에서 아이콘을 정하지 못한 가게 이름만 개발자에게 보내 아이콘을 늘리는 데 써요. 금액·시각·위치·계정은 보내지 않고, 끄면 보내지 않아요.",
    "en": "Only the names of merchants whose icon couldn't be chosen are sent to the developer to add more icons. Amounts, times, locations and accounts are never sent, and nothing is sent when off.",
    "files": [
-    "LedgerMerchantCollector.swift:202"
+    "LedgerMerchantCollector.swift:204"
    ],
    "args": [],
    "targets": [
@@ -35549,7 +35549,7 @@
    "ko": "가맹점 이름 보내기",
    "en": "Share merchant names",
    "files": [
-    "LedgerMerchantCollector.swift:190"
+    "LedgerMerchantCollector.swift:192"
    ],
    "args": [],
    "targets": [
@@ -36579,7 +36579,7 @@
    "ko": "검색어를 AI 미니 채팅으로 보냅니다",
    "en": "Sends the search to the AI mini chat",
    "files": [
-    "MapHomeView+RecordSearch.swift:112"
+    "MapHomeView+RecordSearch.swift:191"
    ],
    "args": [],
    "targets": [
@@ -41008,7 +41008,7 @@
    "ko": "내 가계부",
    "en": "My ledger",
    "files": [
-    "MapHomeView+RecordSearch.swift:55"
+    "MapHomeView+RecordSearch.swift:134"
    ],
    "args": [],
    "targets": [
@@ -41167,7 +41167,7 @@
    "ko": "내 메모",
    "en": "My memos",
    "files": [
-    "MapHomeView+RecordSearch.swift:54"
+    "MapHomeView+RecordSearch.swift:133"
    ],
    "args": [],
    "targets": [
@@ -41278,7 +41278,7 @@
    "ko": "내 이동 이력",
    "en": "Places I visited",
    "files": [
-    "MapHomeView+RecordSearch.swift:53"
+    "MapHomeView+RecordSearch.swift:132"
    ],
    "args": [],
    "targets": [
@@ -41290,7 +41290,7 @@
    "ko": "내 일정",
    "en": "My schedule",
    "files": [
-    "MapHomeView+RecordSearch.swift:52"
+    "MapHomeView+RecordSearch.swift:131"
    ],
    "args": [],
    "targets": [
@@ -47536,7 +47536,7 @@
    "ko": "보낸 이름 지우기",
    "en": "Delete sent names",
    "files": [
-    "LedgerMerchantCollector.swift:214"
+    "LedgerMerchantCollector.swift:216"
    ],
    "args": [],
    "targets": [
@@ -47572,7 +47572,7 @@
    "ko": "보낼 이름 {0}개",
    "en": "{0} names to send",
    "files": [
-    "LedgerMerchantCollector.swift:210"
+    "LedgerMerchantCollector.swift:212"
    ],
    "args": [
     "pending"
@@ -50054,7 +50054,7 @@
    "ko": "서버에서 지웠어요",
    "en": "Deleted from the server",
    "files": [
-    "LedgerMerchantCollector.swift:218"
+    "LedgerMerchantCollector.swift:220"
    ],
    "args": [],
    "targets": [
@@ -54947,6 +54947,31 @@
    ]
   },
   {
+   "key": "여행 팩|Trip pack",
+   "ko": "여행 팩",
+   "en": "Trip pack",
+   "files": [
+    "MapHomeView+RecordSearch.swift:57",
+    "MapHomeView+RecordSearch.swift:91"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "여행 팩·도시|Trips & cities",
+   "ko": "여행 팩·도시",
+   "en": "Trips & cities",
+   "files": [
+    "MapHomeView+RecordSearch.swift:40"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "여행|Travel",
    "ko": "여행",
    "en": "Travel",
@@ -57787,7 +57812,7 @@
    "ko": "원",
    "en": " KRW",
    "files": [
-    "MapHomeView+RecordSearch.swift:40"
+    "MapHomeView+RecordSearch.swift:119"
    ],
    "args": [],
    "targets": [
@@ -65066,7 +65091,7 @@
    "ko": "지우지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't delete. Try again shortly.",
    "files": [
-    "LedgerMerchantCollector.swift:218"
+    "LedgerMerchantCollector.swift:220"
    ],
    "args": [],
    "targets": [
@@ -69384,7 +69409,7 @@
    "ko": "합계 ",
    "en": "Total ",
    "files": [
-    "MapHomeView+RecordSearch.swift:40"
+    "MapHomeView+RecordSearch.swift:119"
    ],
    "args": [],
    "targets": [

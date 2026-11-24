@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import TaptionPlanCore
 
@@ -6,12 +7,90 @@ extension MapHomeView {
     /// 검색 결과 목록 맨 위에 놓는 「내 기록」 칸. 문장형 질문이면 [AI에게 물어보기]가 맨 위, 단어면 칸들 아래.
     @ViewBuilder var recordSearchRows: some View {
         let asksFirst = MapHomeRecordSearch.looksLikeQuestion(mapSearchText)
+        // 높이 0의 자리: 검색어가 바뀔 때마다 공용 검색을 다시 건다(이전 작업은 취소, 늦은 답은 generation으로 버림).
+        Color.clear.frame(height: 0).task(id: tripSearchQuery) { await refreshTripSearch(tripSearchQuery) }
         if showsAskAIRow && asksFirst { askAISearchRow }
         ForEach(recordSearchSections, id: \.kind) { section in
             recordSearchHeader(section)
             ForEach(section.hits) { hit in recordSearchRow(hit) }
         }
+        // 내 기록 칸 뒤에 공용 「여행 팩·도시」 칸. 답이 오기 전·실패·저하면 그리지 않는다.
+        let tripHits = visibleTripSearchHits
+        if !tripHits.isEmpty {
+            tripSearchHeader
+            ForEach(tripHits) { hit in tripSearchRow(hit) }
+        }
         if showsAskAIRow && !asksFirst { askAISearchRow }
+    }
+
+    /// 공용 검색에 보낼 검색어. 목록 결과(검색 단추)를 보고 있거나 입력 중이 아니면 비운다.
+    var tripSearchQuery: String {
+        guard isMapSearchFocused, mapSearchResults.isEmpty else { return "" }
+        return mapSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var visibleTripSearchHits: [TripPublicSearchHit] { tripSearchHits.visible(for: tripSearchQuery) }
+
+    func refreshTripSearch(_ query: String) async {
+        guard let hits = await TripPublicSearch.shared.debouncedSearch(query), !Task.isCancelled else { return }
+        tripSearchHits = MapHomeTripSearchHits(query: query, hits: hits)
+    }
+
+    var tripSearchHeader: some View {
+        Text(language.text("여행 팩·도시", "Trips & cities"))
+            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .frame(height: MapHomeSearchLayoutMath.searchRowHeight, alignment: .bottom)
+    }
+
+    func tripSearchTitle(_ hit: TripPublicSearchHit) -> String {
+        let korean = hit.nameKo.flatMap { $0.isEmpty ? nil : $0 }
+        let local = hit.name.flatMap { $0.isEmpty ? nil : $0 }
+        return (language == .korean ? korean ?? local : local ?? korean) ?? hit.city
+    }
+
+    /// 좌표가 있는 팩 항목만 누를 수 있다(지도에 핀). 도시 문서는 보이기만 한다(팩 상세 화면은 아직 없음).
+    func tripSearchRow(_ hit: TripPublicSearchHit) -> some View {
+        let detail = [hit.isCity ? hit.country : hit.area, hit.category].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let badge = language.text("여행 팩", "Trip pack")
+        return Button {
+            openTripSearchHit(hit)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: hit.isCity ? "building.2" : "suitcase")
+                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .foregroundStyle(Color.tpAccent)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tripSearchTitle(hit))
+                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .lineLimit(1)
+                    Text(detail.isEmpty ? badge : badge + " · " + detail)
+                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .frame(height: MapHomeSearchLayoutMath.searchRowHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(hit.lat != nil && hit.lng != nil)
+    }
+
+    /// 팩 항목의 공개 좌표에 핀을 꽂고 「여행 팩」 배지를 붙인다.
+    func openTripSearchHit(_ hit: TripPublicSearchHit) {
+        guard let lat = hit.lat, let lng = hit.lng else { return }
+        let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lng)
+        guard CLLocationCoordinate2DIsValid(coordinate) else { return }
+        let badge = language.text("여행 팩", "Trip pack")
+        let detail = [hit.area, hit.category].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        selectSearchResult(MapHomeSearchResult(title: tripSearchTitle(hit), subtitle: detail.isEmpty ? badge : badge + " · " + detail, coordinate: coordinate))
     }
 
     /// 통합 검색의 「내 기록」 칸(AIG1122A01 Step 4). 기기 안에서만 찾고 AI를 부르지 않는다.
@@ -29,7 +108,7 @@ extension MapHomeView {
     }
 
     var recordSearchRowCount: Int {
-        recordSearchSections.reduce(0) { $0 + $1.hits.count + 1 } + (showsAskAIRow ? 1 : 0)
+        MapHomeRecordSearch.rowCount(sections: recordSearchSections, tripHits: visibleTripSearchHits.count, showsAskAI: showsAskAIRow)
     }
 
     func recordSearchHeader(_ section: MapHomeRecordSearch.Section) -> some View {

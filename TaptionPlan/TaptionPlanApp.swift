@@ -112,6 +112,8 @@ struct TaptionPlanApp: App {
             if phase == .background || phase == .inactive { AppSettingsFile.save() }
             // 하루 카드 1시간 전 창이면 연결된 AI에게 말풍선을 맡긴다(DCB1116A01).
             if phase == .active { Task { await DailyCardBubblePrompt.run() } }
+            // 기기에서만 세는 API 사용 수(Algolia 검색·구글 지도 로드)를 하루 한 번 숫자만 보고한다(API1124A01).
+            if phase == .active { Task { await DeviceUsageReport.reportIfDue() } }
         }
     }
 }

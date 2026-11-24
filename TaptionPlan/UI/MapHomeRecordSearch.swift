@@ -29,6 +29,11 @@ enum MapHomeRecordSearch {
     static let perSection = 3
     static let minimumQuery = 1
 
+    /// 검색 목록 높이에 들어갈 줄 수: 칸마다 제목 1줄 + 결과, 「여행 팩·도시」 칸(결과가 있을 때만), [AI에게 물어보기] 줄.
+    static func rowCount(sections: [Section], tripHits: Int, showsAskAI: Bool) -> Int {
+        sections.reduce(0) { $0 + $1.hits.count + 1 } + (tripHits > 0 ? tripHits + 1 : 0) + (showsAskAI ? 1 : 0)
+    }
+
     /// 검색어를 공백으로 나눈 조각이 모두 들어 있으면 맞는다(띄어쓰기·대소문자 무시).
     static func tokens(_ query: String) -> [String] {
         query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init).filter { !$0.isEmpty }

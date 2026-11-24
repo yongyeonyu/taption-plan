@@ -52,6 +52,18 @@ struct TripPackSearchBudget: Sendable {
         let used = day == current ? count : 0
         return used < Self.dailyLimit ? TripPackSearchBudget(day: current, count: used + 1) : nil
     }
+
+    static func stored(_ defaults: UserDefaults) -> TripPackSearchBudget {
+        let saved = defaults.dictionary(forKey: storageKey)
+        return TripPackSearchBudget(day: saved?["day"] as? String ?? "", count: saved?["count"] as? Int ?? 0)
+    }
+
+    /// 하루 호출 수를 하나 쓴다. 몫이 없으면 false. 도시 팩 검색과 공용 검색(`TripPublicSearch`)이 같은 몫을 나눠 쓴다.
+    static func spend(defaults: UserDefaults, now: Date) -> Bool {
+        guard let next = stored(defaults).charged(now: now) else { return false }
+        defaults.set(["day": next.day, "count": next.count], forKey: storageKey)
+        return true
+    }
 }
 
 actor TripPackSearch {
@@ -116,11 +128,7 @@ actor TripPackSearch {
 
     /// 하루 호출 수를 센다. 몫이 없으면 false라 기기 검색으로 넘어간다.
     private func spendCall() -> Bool {
-        let saved = defaults.dictionary(forKey: TripPackSearchBudget.storageKey)
-        let current = TripPackSearchBudget(day: saved?["day"] as? String ?? "", count: saved?["count"] as? Int ?? 0)
-        guard let next = current.charged(now: now()) else { return false }
-        defaults.set(["day": next.day, "count": next.count], forKey: TripPackSearchBudget.storageKey)
-        return true
+        TripPackSearchBudget.spend(defaults: defaults, now: now())
     }
 
     /// Algolia가 준 순서를 지키되 기기 팩에 있는 항목만, 지금 앱이 아는 카테고리만 쓴다.
