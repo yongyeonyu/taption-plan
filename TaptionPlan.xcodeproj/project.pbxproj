@@ -222,6 +222,7 @@
 		D22A1122A030000000000005 /* MapHomeAIMiniChatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */; };
 		D2RQY1123A01000000000001 /* AssistantRecordQueryEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2RQY1123A01000000000002 /* AssistantRecordQueryEngineTests.swift */; };
 		A1C61124A010000000000003 /* ServerRecordSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61124A010000000000003 /* ServerRecordSearchTests.swift */; };
+		A1CD1124A50100000000002A /* AssistantServerEraseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */; };
 		D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */; };
 		D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */; };
 		ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRL1116A01000000000003 /* SharedRuleStoreTests.swift */; };
@@ -374,6 +375,7 @@
 		A1TRF1113A01000000000001 /* LedgerTransitFare.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRF1113A01000000000001 /* LedgerTransitFare.swift */; };
 		A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */; };
 		A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61124A010000000000001 /* ServerRecordSearch.swift */; };
+		A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000001A /* AssistantServerErase.swift */; };
 		A1MSC1119A01000000000001 /* MisclassificationSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1MSC1119A01000000000001 /* MisclassificationSample.swift */; };
 		A1MSC1119A01000000000002 /* MisclassificationCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1MSC1119A01000000000002 /* MisclassificationCollector.swift */; };
 		A1ENC1119A01000000000001 /* EnergyCurveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ENC1119A01000000000001 /* EnergyCurveEngine.swift */; };
@@ -1184,6 +1186,7 @@
 		D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChatTests.swift; sourceTree = "<group>"; };
 		D2RQY1123A01000000000002 /* AssistantRecordQueryEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRecordQueryEngineTests.swift; sourceTree = "<group>"; };
 		F1C61124A010000000000003 /* ServerRecordSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRecordSearchTests.swift; sourceTree = "<group>"; };
+		F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerEraseTests.swift; sourceTree = "<group>"; };
 		D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalCalendarWriteTests.swift; sourceTree = "<group>"; };
 		D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRecordSearchTests.swift; sourceTree = "<group>"; };
 		FRL1116A01000000000003 /* SharedRuleStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedRuleStoreTests.swift; sourceTree = "<group>"; };
@@ -1321,6 +1324,7 @@
 		F1TRF1113A01000000000001 /* LedgerTransitFare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTransitFare.swift; sourceTree = "<group>"; };
 		F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRecordQueryEngine.swift; sourceTree = "<group>"; };
 		F1C61124A010000000000001 /* ServerRecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRecordSearch.swift; sourceTree = "<group>"; };
+		F1CD1124A50100000000001A /* AssistantServerErase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerErase.swift; sourceTree = "<group>"; };
 		F1MSC1119A01000000000001 /* MisclassificationSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MisclassificationSample.swift; sourceTree = "<group>"; };
 		F1MSC1119A01000000000002 /* MisclassificationCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MisclassificationCollector.swift; sourceTree = "<group>"; };
 		F1ENC1119A01000000000001 /* EnergyCurveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyCurveEngine.swift; sourceTree = "<group>"; };
@@ -2035,6 +2039,7 @@
 				D22A1122A030000000000006 /* MapHomeAIMiniChatTests.swift */,
 				D2RQY1123A01000000000002 /* AssistantRecordQueryEngineTests.swift */,
 				F1C61124A010000000000003 /* ServerRecordSearchTests.swift */,
+				F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */,
 				D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */,
 				D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */,
 				FRL1116A01000000000003 /* SharedRuleStoreTests.swift */,
@@ -2660,6 +2665,7 @@
 				F1TRF1113A01000000000001 /* LedgerTransitFare.swift */,
 				F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */,
 				F1C61124A010000000000001 /* ServerRecordSearch.swift */,
+				F1CD1124A50100000000001A /* AssistantServerErase.swift */,
 				F1MSC1119A01000000000001 /* MisclassificationSample.swift */,
 				F1MSC1119A01000000000002 /* MisclassificationCollector.swift */,
 				F1ENC1119A01000000000001 /* EnergyCurveEngine.swift */,
@@ -3748,6 +3754,7 @@
 				A1TRF1113A01000000000001 /* LedgerTransitFare.swift in Sources */,
 				A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */,
 				A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */,
+				A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */,
 				A1MSC1119A01000000000001 /* MisclassificationSample.swift in Sources */,
 				A1MSC1119A01000000000002 /* MisclassificationCollector.swift in Sources */,
 				A1ENC1119A01000000000001 /* EnergyCurveEngine.swift in Sources */,
@@ -3883,6 +3890,7 @@
 				D22A1122A030000000000005 /* MapHomeAIMiniChatTests.swift in Sources */,
 				D2RQY1123A01000000000001 /* AssistantRecordQueryEngineTests.swift in Sources */,
 				A1C61124A010000000000003 /* ServerRecordSearchTests.swift in Sources */,
+				A1CD1124A50100000000002A /* AssistantServerEraseTests.swift in Sources */,
 				D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */,
 				D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */,
 				ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */,

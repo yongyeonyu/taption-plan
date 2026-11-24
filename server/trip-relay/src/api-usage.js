@@ -169,7 +169,7 @@ export const REPORT_LIMITS = Object.freeze({ items: 10, aiRoutes: 20, count: 1_0
 export const AI_ROUTES = ["on_device", "server_blocked"];
 export const AI_ROUTE_REASONS = ROUTE_CODES; // expense·bubble·plan·classify·short_summary·parse·normalize·freeform·travel·long_context·cross_app·other
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
-const ownerHash = (master) => sha256Hex(`usage|${master}`);
+export const ownerHash = (master) => sha256Hex(`usage|${master}`);
 
 /** 기기 현지의 「오늘·어제」로 볼 수 있는 날짜들. 시간대가 UTC와 14시간까지 벌어지므로 서버의 어제~내일(UTC)을 받는다. */
 const reportDays = (now) => new Set([usageDay(now - DAY_MS), usageDay(now), usageDay(now + 14 * 3_600_000)]);

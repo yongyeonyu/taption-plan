@@ -810,7 +810,10 @@ final class TravelTripUnitTests: XCTestCase {
         ])
         // 서버의 사진 중계가 돌려준 것: https 주소만.
         let relay = #"{"documents":[{"image":"https://img.example.com/s.jpg","site":"Mapillary · walker","page":"https://example.com/p"},{"image":"http://img.example.com/x.jpg","site":"x"},{"site":"no image"}]}"#
-        XCTAssertEqual(TravelWikiPhoto.pickRelay(Data(relay.utf8)), [.init(image: try XCTUnwrap(URL(string: "https://img.example.com/s.jpg")), site: "Mapillary · walker")])
+        XCTAssertEqual(TravelWikiPhoto.pickRelay(Data(relay.utf8)), [.init(image: try XCTUnwrap(URL(string: "https://img.example.com/s.jpg")), site: "Mapillary · walker", page: URL(string: "https://example.com/p"))])
+        // ASR1124A01: 웹 검색의 출처 쪽 주소도 받는다(https만).
+        let pages = #"{"documents":[{"image":"https://img.example.com/a.jpg","width":800,"height":600,"site":"어느 블로그","page":"https://blog.example.com/post/1"},{"image":"https://img.example.com/b.jpg","width":800,"height":600,"site":"평문","page":"http://blog.example.com/post/2"}]}"#
+        XCTAssertEqual(TravelWikiPhoto.pickWeb(Data(pages.utf8)).map(\.page), [URL(string: "https://blog.example.com/post/1"), nil])
         XCTAssertEqual(TravelPlacePhotoStore.fitted(CGSize(width: 1_600, height: 800), longSide: 640), CGSize(width: 640, height: 320))
         XCTAssertEqual(TravelPlacePhotoStore.fitted(CGSize(width: 300, height: 200), longSide: 640), CGSize(width: 300, height: 200), "small pictures are not enlarged")
     }

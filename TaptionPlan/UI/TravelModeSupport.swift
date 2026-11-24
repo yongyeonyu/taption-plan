@@ -647,8 +647,14 @@ struct TravelCourseView: View {
                     .font(.caption.monospacedDigit()).opacity(0.8)
                 ProgressView(value: TravelCourse.progress(block, minute: playMinute)).tint(TravelInk.plan)
                 // 받아 온 사진에는 작가·라이선스나 출처 사이트를 함께 적는다(지도 그림은 표시가 없다).
-                if images[block.id] == nil, let credit = placePhotos[block.id]?.credit, !credit.isEmpty {
-                    Text(credit).font(.system(size: 9)).opacity(0.6).lineLimit(1).accessibilityIdentifier("travelCoursePhotoCredit")
+                // 웹 사진은 출처 표시를 누르면 원래 쪽(블로그 글 등)을 연다(ASR1124A01).
+                if images[block.id] == nil, let photo = placePhotos[block.id], !photo.credit.isEmpty {
+                    if let page = photo.page {
+                        Link(destination: page) { Text(photo.credit).underline() }
+                            .font(.system(size: 9)).opacity(0.6).lineLimit(1).accessibilityIdentifier("travelCoursePhotoCredit")
+                    } else {
+                        Text(photo.credit).font(.system(size: 9)).opacity(0.6).lineLimit(1).accessibilityIdentifier("travelCoursePhotoCredit")
+                    }
                 }
                 HStack {
                     Text(clock(playMinute)).font(.caption2.monospacedDigit()).opacity(0.7)

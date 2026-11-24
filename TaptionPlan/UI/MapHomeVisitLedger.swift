@@ -288,6 +288,7 @@ extension AppModel {
     }
 
     func runPlaceBookAuditIfRequested() async {
+        #if DEBUG || BENCH // 측정·점검 판에서만(ASR1124A01)
         guard ProcessInfo.processInfo.arguments.contains("-placeBookAudit") else { return }
         for _ in 0..<60 where snapshot.places.isEmpty { try? await Task.sleep(for: .seconds(1)) }
         let places = MapHomeKoreaPlaceBookData.places.filter { Self.placeBookAuditIDs.contains($0.id) }
@@ -330,5 +331,6 @@ extension AppModel {
         if let data = try? JSONSerialization.data(withJSONObject: summary, options: [.prettyPrinted, .sortedKeys]) {
             try? data.write(to: directory.appendingPathComponent("place-book-audit.json"), options: .atomic)
         }
+        #endif
     }
 }

@@ -18890,7 +18890,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:564"
+    "AppModel+Backup.swift:567"
    ],
    "args": [],
    "targets": [
@@ -29558,7 +29558,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:570"
+    "AppModel+Backup.swift:573"
    ],
    "args": [],
    "targets": [
@@ -42380,7 +42380,7 @@
    "ko": "다음 일정",
    "en": "Next plan",
    "files": [
-    "TravelModeSupport.swift:668"
+    "TravelModeSupport.swift:674"
    ],
    "args": [],
    "targets": [
@@ -42404,7 +42404,7 @@
    "ko": "다음: {0}",
    "en": "Next: {0}",
    "files": [
-    "TravelModeSupport.swift:861"
+    "TravelModeSupport.swift:867"
    ],
    "args": [
     "$0.title"
@@ -48560,7 +48560,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:563"
+    "AppModel+Backup.swift:566"
    ],
    "args": [],
    "targets": [
@@ -50835,7 +50835,7 @@
    "ko": "속성",
    "en": "Details",
    "files": [
-    "TravelModeSupport.swift:703",
+    "TravelModeSupport.swift:709",
     "TravelPlanTable.swift:518",
     "TravelQuickEntrySheet.swift:223"
    ],
@@ -51309,7 +51309,7 @@
    "ko": "순서 편집",
    "en": "Reorder",
    "files": [
-    "TravelModeSupport.swift:658"
+    "TravelModeSupport.swift:664"
    ],
    "args": [],
    "targets": [
@@ -52793,7 +52793,7 @@
    "ko": "아직 일정이 없습니다",
    "en": "No plans yet",
    "files": [
-    "TravelModeSupport.swift:861"
+    "TravelModeSupport.swift:867"
    ],
    "args": [],
    "targets": [
@@ -56528,7 +56528,7 @@
    "ko": "예상 {0}",
    "en": "Planned {0}",
    "files": [
-    "TravelModeSupport.swift:865"
+    "TravelModeSupport.swift:871"
    ],
    "args": [
     "plannedText"
@@ -60684,7 +60684,7 @@
    "ko": "이전 일정",
    "en": "Previous plan",
    "files": [
-    "TravelModeSupport.swift:667"
+    "TravelModeSupport.swift:673"
    ],
    "args": [],
    "targets": [
@@ -60845,7 +60845,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:569"
+    "AppModel+Backup.swift:572"
    ],
    "args": [],
    "targets": [
@@ -60969,7 +60969,7 @@
    "ko": "일정 {0}개",
    "en": "{0} plans",
    "files": [
-    "TravelModeSupport.swift:865"
+    "TravelModeSupport.swift:871"
    ],
    "args": [
     "items.count"

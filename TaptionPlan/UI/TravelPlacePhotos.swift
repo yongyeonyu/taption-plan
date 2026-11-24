@@ -12,6 +12,8 @@ struct TravelPlacePhoto: Equatable {
     /// 저작권 표시(작가 · 라이선스) 또는 출처 사이트. 지도 그림은 비어 있다.
     var credit: String
     var source: Source = .wiki
+    /// 사진이 실린 원래 쪽(블로그 글·사진가 쪽). 서버가 알려 준 웹 사진만 있고, 출처 표시를 누르면 연다(ASR1124A01).
+    var page: URL? = nil
 }
 
 /// 위키백과 요청과 응답 읽기. 네트워크 없이 시험할 수 있게 계산만 둔다.
@@ -149,6 +151,12 @@ enum TravelWikiPhoto {
     struct WebCandidate: Equatable {
         var image: URL
         var site: String
+        var page: URL? = nil
+    }
+
+    /// 출처 쪽 주소. https만 쓴다.
+    static func pageURL(_ value: Any?) -> URL? {
+        (value as? String).flatMap(URL.init(string:)).flatMap { $0.scheme == "https" ? $0 : nil }
     }
 
     /// 쓸 만한 사진: 너무 작지 않고(긴 쪽 300 이상), 지나치게 길쭉하지 않은 것. 큰 사진 주소가 없으면 작은 그림 주소.
@@ -158,7 +166,7 @@ enum TravelWikiPhoto {
             let width = item["width"] as? Double ?? 0, height = item["height"] as? Double ?? 0
             guard max(width, height) >= 300, min(width, height) > 0, max(width, height) / min(width, height) <= 2.5,
                   let link = (item["image"] as? String) ?? (item["thumbnail"] as? String), let url = URL(string: link), url.scheme == "https" else { return nil }
-            return WebCandidate(image: url, site: (item["site"] as? String ?? "").trimmingCharacters(in: .whitespaces))
+            return WebCandidate(image: url, site: (item["site"] as? String ?? "").trimmingCharacters(in: .whitespaces), page: pageURL(item["page"]))
         }
     }
 
@@ -167,7 +175,7 @@ enum TravelWikiPhoto {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let documents = root["documents"] as? [[String: Any]] else { return [] }
         return documents.compactMap { item in
             guard let link = item["image"] as? String, let url = URL(string: link), url.scheme == "https" else { return nil }
-            return WebCandidate(image: url, site: (item["site"] as? String ?? "").trimmingCharacters(in: .whitespaces))
+            return WebCandidate(image: url, site: (item["site"] as? String ?? "").trimmingCharacters(in: .whitespaces), page: pageURL(item["page"]))
         }
     }
 
@@ -267,7 +275,8 @@ final class TravelPlacePhotoStore {
             if fetched == nil, link == nil || photos[place.itemID] == nil { fetched = await fetch(place) }
             if let fetched, let data = fetched.image.jpegData(compressionQuality: 0.85) {
                 try? data.write(to: folder.appendingPathComponent(key + ".jpg"))
-                try? Data((fetched.source.rawValue + "\n" + fetched.credit).utf8).write(to: folder.appendingPathComponent(key + ".txt"))
+                try? Data(([fetched.source.rawValue, fetched.credit] + (fetched.page.map { [$0.absoluteString] } ?? [])).joined(separator: "\n").utf8)
+                    .write(to: folder.appendingPathComponent(key + ".txt"))
                 photos[place.itemID] = fetched
                 trim(folder)
             } else {
@@ -285,10 +294,11 @@ final class TravelPlacePhotoStore {
         let file = folder.appendingPathComponent(key + ".jpg")
         guard let data = try? Data(contentsOf: file), let image = UIImage(data: data),
               let note = try? String(contentsOf: folder.appendingPathComponent(key + ".txt"), encoding: .utf8), !note.isEmpty else { return nil }
-        // 첫 줄이 출처 종류다. 예전 파일은 한 줄(저작권 표시)뿐이고 위키백과 것이다.
-        let lines = note.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        let source = lines.count == 2 ? TravelPlacePhoto.Source(rawValue: lines[0]) ?? .wiki : .wiki
-        let credit = lines.count == 2 ? lines[1] : note
+        // 첫 줄이 출처 종류, 둘째 줄이 출처 표시, 셋째 줄(있으면)이 출처 쪽 주소다. 예전 파일은 한 줄(저작권 표시)뿐이고 위키백과 것이다.
+        let lines = note.split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+        let source = lines.count >= 2 ? TravelPlacePhoto.Source(rawValue: lines[0]) ?? .wiki : .wiki
+        let credit = lines.count >= 2 ? lines[1] : note
+        let page = lines.count == 3 ? TravelWikiPhoto.pageURL(lines[2]) : nil
         if source == .web {
             let saved = (try? FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(key + ".txt").path))?[.modificationDate] as? Date ?? .distantPast
             guard Date().timeIntervalSince(saved) < Self.webSeconds else {
@@ -298,7 +308,7 @@ final class TravelPlacePhotoStore {
         } else {
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
         }
-        return TravelPlacePhoto(image: image, credit: credit, source: source)
+        return TravelPlacePhoto(image: image, credit: credit, source: source, page: page)
     }
 
     private func isRecentMiss(_ key: String, in folder: URL) -> Bool {
@@ -355,7 +365,7 @@ final class TravelPlacePhotoStore {
         for candidate in TravelWikiPhoto.pickRelay(data).prefix(2) {
             guard let (bytes, reply) = try? await session.data(from: candidate.image), (reply as? HTTPURLResponse)?.statusCode == 200,
                   bytes.count <= 4_000_000, let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
-            return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? "web" : candidate.site, source: .web)
+            return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil
     }
@@ -404,7 +414,7 @@ final class TravelPlacePhotoStore {
             picture.setValue("image/*", forHTTPHeaderField: "Accept")
             guard let (bytes, reply) = try? await session.data(for: picture), (reply as? HTTPURLResponse)?.statusCode == 200,
                   bytes.count <= 4_000_000, let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
-            return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? "web" : candidate.site, source: .web)
+            return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil
     }

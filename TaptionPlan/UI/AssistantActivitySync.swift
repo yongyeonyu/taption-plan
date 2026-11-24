@@ -113,6 +113,8 @@ enum AssistantActivitySync {
             AssistantRelayGate.end()
         }
         lastRunAt = .now
+        // 「모든 데이터 삭제」의 서버 지우기를 마치기 전에는 아무것도 다시 올리지 않는다(ASR1124A01).
+        if AssistantServerErase.isPending(defaults), await !AssistantServerErase.resume(env: env) { return }
         let level = AssistantShareLevel.current(defaults)
         guard level != .off else {
             if defaults.bool(forKey: sharedKey) || defaults.bool(forKey: pendingClearKey) { await clearRemote(defaults: defaults, env: env) }

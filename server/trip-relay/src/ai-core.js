@@ -225,7 +225,7 @@ export function localClock(ms, zone) {
 // MARK: 사용자·쿼터
 
 const NO_CAP = 1_000_000_000;
-const userHash = (master) => sha256Hex(`ai-user|${master}`);
+export const userHash = (master) => sha256Hex(`ai-user|${master}`);
 const iso = (ms) => new Date(ms).toISOString();
 
 /** 주인 키로 사용자 줄을 찾고 없으면 만든다(usr_ 발급). 시간대가 오면 갱신한다. */

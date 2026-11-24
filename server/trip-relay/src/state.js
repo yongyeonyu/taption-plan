@@ -376,6 +376,24 @@ const OPS = {
     return { before: meta.version, version, changed };
   },
 
+  // ASR1124A01: 「모든 데이터 지우기」. 규칙을 모두 지우고 버전을 올린다(앱이 빈 묶음을 받아 간다). 지운 id는 기억하지 않는다.
+  async ruleClear(s, { now }) {
+    const rows = await values(s, "rule:");
+    for (const [name] of rows) await s.delete(name);
+    const meta = (await s.get("rulesMeta")) ?? { version: 0 };
+    if (!rows.length) return { version: meta.version, removed: 0 };
+    const version = meta.version + 1;
+    await s.put("rulesMeta", { ...meta, version, updatedAt: now });
+    await s.delete("rulesGone");
+    return { version, removed: rows.length };
+  },
+
+  // ASR1124A01: 앱·AI가 다녀간 흔적(기기 종류·빌드·시각)과 공통 규칙 후보로 보낸 지문을 지운다. 한도 수·등록·PIN은 둔다.
+  async eraseTraces(s) {
+    for (const name of ["appSeen", "appUploaded", "aiSeen", "aiEnded", "sharedSent"]) await s.delete(name);
+    return { ok: true };
+  },
+
   async ruleAck(s, { version, engine, skipped, now }) {
     const meta = (await s.get("rulesMeta")) ?? { version: 0 };
     await s.put("rulesMeta", { ...meta, app: { version, engine, skipped, seenAt: now } });

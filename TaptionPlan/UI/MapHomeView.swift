@@ -615,7 +615,6 @@ struct MapHomeView: View {
             ])
             return
         }
-        #endif
         // 측정용: `-autoBenchMapPan`이면 지도가 뜬 뒤 12초 동안 지도를 자동으로 좌우로 밀고(손가락 팬과 같은 경로),
         // 함수별 시간(`playback_probe`)과 프레임 간격(`interaction_stats` bench_pan)을 남긴 뒤 로그 패키지를 만든다(PRF1030A02).
         if ProcessInfo.processInfo.arguments.contains("-autoBenchMapPan") {
@@ -667,6 +666,7 @@ struct MapHomeView: View {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             await model.makeDiagnosticsPackageLocally()
         }
+        #endif
     }
 
     var body: some View {

@@ -192,6 +192,7 @@
 
 ### 배포·운영·출시
 
+- ASR1124A01 · 심사 준비: 「모든 데이터 삭제」가 서버 자료도 지움(`DELETE /account/data` + 앱 호출·재시도), 측정 훅 Release 숨김, 웹 사진 출처 쪽 링크. 남은 것: 서버 배포·여행 공유 방/TestFlight 문구/「(시험)」 표시 결정 · 대표 몫(배포·결정) · 아래 상세
 - ADM1120A03 · 운영 페이지 「초기화」 탭(공지·팩 카탈로그·기간 되돌리기, 백업·되돌리기) 구현·시험 완료. 남은 것: 실제 서버에서 한 번 실행·되돌리기해 보고 앱이 받는 시간 실측 · 대표 몫(콘솔 실행) · `tools/admin-console/README.md`
 - CI(app job) · 기존 `TravelModeView.swift` 978행 `cannot call value of non-function type 'TravelPlanTableModel'`(Xcode 26, actor 격리)로 실패 중 · 대표 지시로 건드리지 않음
 - CI(packages job) · `DayStoreV3Tests.testConcurrentColdOpensInitializeOneV3Schema`가 「database is locked」로 간헐 실패(로컬 15번 중 2번) · 코드
@@ -221,6 +222,12 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### ASR1124A01 · App Store 심사 준비(코드 쪽)
+- 원인: 지침 5.1.1(v) — 「모든 데이터 삭제」가 기기만 지우고 중계 서버의 하루 기록·계획·AI 사본·규칙·연결 키·가맹점 이름·AI 일/학습 등은 남겼다. 명령 결과(`cmdres:`)·규칙 전체·AI D1 행·기기 사용 수에는 지우는 길이 없었다. 측정 훅 일부(`-autoBenchMapPan`·`-autoStartDayPlayback`·`-placeBookAudit`)가 Release에 들어 있었다. 웹 사진의 출처 쪽 주소(`page`)를 서버가 주는데 앱이 버렸다.
+- 해결: 서버 `src/account.js` `DELETE /account/data`(주인 키, 칸마다 지우고 실패 칸만 503으로 알림, 구매·체험 줄은 둠). 앱 `AssistantServerErase`(지울 것을 적고 바로 시도, 실패면 다음 `AssistantActivitySync.run`이 올리기 전에 먼저, 404면 예전 경로 하나씩), 기기 설정의 AI 사본(다듬을 메모·AI 일·AI 수정 표시)도 지움. 측정 훅은 `#if DEBUG || BENCH`. 웹 사진 출처 표시를 누르면 원래 쪽을 연다.
+- 검증 기준: 서버 `npm test` 전부 통과, 앱 `AssistantServerEraseTests`·`TripItemStatusTests`·`AppModelBackupConnectionTests` 통과, Release 빌드 성공.
+- 대표 결정 대기: 서버 배포(배포 전에는 앱이 404를 보고 예전 경로로 지움, 규칙은 못 지움), 여행 공유 방을 지울지(동행 자료이기도 함), 첫 실행 안내의 「TestFlight로 받았다면」 줄·「하루 요약 띠 (시험)」 표시를 출시본에서 어떻게 할지, 웹 이미지 검색을 기본 켬으로 둘지(WPA1114A01).
 
 #### AI1121A01 · 앱 안 AI 대화(AWS Bedrock)
 - 원인: 앱 안에서 말·글로 여행·하루 계획을 짜고 일정·메모·가계부를 바로 넣는 AI가 없었다(외부 AI 앱 + 연결 키만 있었음).

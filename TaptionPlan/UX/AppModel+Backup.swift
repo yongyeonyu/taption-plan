@@ -532,6 +532,9 @@ extension AppModel {
         diagnosticsExportStatusKey = .ready
         // PostHog 진단 업로드가 남긴 위치 원본 사본·상태와 동의·익명 ID·마지막 결과까지 지운다(PHG1120A01).
         PostHogUploadModel.shared.eraseLocalTraces(defaults: diagnosticsDefaults)
+        // 중계 서버에 올린 기록·AI 사본·연결도 지운다. 기다리지 않고, 못 지우면 다음 올리기 전에 다시 한다(ASR1124A01).
+        AssistantServerErase.clearLocalCopies()
+        if !AssistantRegistration.isTestHost { AssistantServerErase.request() }
         if let applicationSupport = try? FileManager.default.url(
             for: .applicationSupportDirectory,
             in: .userDomainMask,

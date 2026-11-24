@@ -28,6 +28,7 @@ import * as aiCore from "./ai-core.js";
 import { commandRoute } from "./ai-gateway.js";
 import { feedbackRoute, publicRules } from "./ai-learning.js";
 import * as merchants from "./merchants.js";
+import { eraseAccountData } from "./account.js";
 import { open, seal, sha256Hex, storageCryptoKey, vault } from "./crypto.js";
 import { bearer, json, limited, readBody, tooMany, writeAllowed } from "./http.js";
 import { allows, buryLegacyWrap, importLegacyKeys, keyring, keysRoute, pinResetRoute, pinRoute, registerRoute, resealLegacyWrap, resolveKey, sealInfo } from "./keys.js";
@@ -399,6 +400,10 @@ const ROUTES = {
   "/classifier-samples": {
     POST: ["master", postLimited((request, ctx) => classifier.upload(request, ctx))],
     DELETE: ["master", (request, ctx) => classifier.erase(ctx)],
+  },
+  // ASR1124A01: 앱의 「모든 데이터 삭제」. 이 주인 키로 쌓인 서버 자료를 한 번에 지운다(account.js). "keys": 예전 키 목록을 먼저 옮겨 함께 폐기한다.
+  "/account/data": {
+    DELETE: ["master", (request, ctx) => eraseAccountData(ctx), "keys"],
   },
   // RTA1120A02: 앱 전면 실시간 반영 소켓(주인 키만).
   "/rt/ws": { GET: ["master", (request, ctx) => realtimeRoute(request, ctx)] },

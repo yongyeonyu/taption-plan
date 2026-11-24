@@ -597,6 +597,12 @@ export async function saveResults(ctx, value) {
   return merged.ok ? json({ ok: true }, 201) : json({ error: "busy" }, 503, { "retry-after": "2" });
 }
 
+// ASR1124A01: 「모든 데이터 지우기」(`DELETE /account/data`)가 명령 결과 목록도 지운다.
+export async function deleteResults(ctx) {
+  if ((await ctx.kv.get(resultName(ctx))) != null) await ctx.kv.delete(resultName(ctx));
+  return json(null, 204);
+}
+
 export async function readResults(ctx) {
   const results = parse((await ctx.store.get(resultName(ctx))) ?? "[]", []);
   return Array.isArray(results) && results.length ? json({ results }, 200) : json(null, 204);
