@@ -340,6 +340,7 @@ struct LedgerEntryForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var amountText = ""
     @State private var manualRateText = ""
+    @State private var exchangeAmountText = ""
     @State private var shareScope = TripShareExpenseScope.ownHidden
     @State private var shareFailure: TripShareLedger.Failure?
     @State private var isRequestingIcon = false
@@ -370,6 +371,7 @@ struct LedgerEntryForm: View {
                     transferSection(transfer)
                 } else {
                     entrySection
+                    exchangeSection
                 }
                 if let tripID = entry.tripID, entry.kind == .expense, TripShareLedger.handles(entry) {
                     TripShareExpenseScopePicker(language: language, tripID: tripID, entry: entry, isNew: isNew, scope: $shareScope, payer: $entry.payer, shareNames: chosenShareNames, failure: $shareFailure)
@@ -446,16 +448,57 @@ struct LedgerEntryForm: View {
                     .labelsHidden()
             }
             if entry.currency != "KRW" {
-                let rate = LedgerFX.krwPerUnit(entry.currency, table: book.fx, manual: book.manualRates)
-                Text(rate.map { language.text("1 \(entry.currency) ≈ \(Int($0.rounded()))원", "1 \(entry.currency) ≈ ₩\(Int($0.rounded()))") }
-                     ?? language.text("환율을 몰라요. 아래에 직접 넣어 주세요.", "Rate unknown. Enter it below."))
-                    .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                let code = entry.currency
+                let left = book.exchangeRemaining()
+                if let lot = exchanges.first(where: { (left[$0.id] ?? 0) > 0 }) {
+                    let rest = Self.plain(left[lot.id] ?? 0)
+                    Text(language.text("환전한 돈으로 셈해요: 1 \(code) = \(Self.plain(lot.krwPerUnit))원 · 남은 돈 \(rest) \(code)", "Using exchanged cash: 1 \(code) = ₩\(Self.plain(lot.krwPerUnit)) · \(rest) \(code) left"))
+                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                } else {
+                    let rate = book.dailyRate(code)
+                    Text(rate.map { language.text("1 \(code) ≈ \(Int($0.rounded()))원", "1 \(code) ≈ ₩\(Int($0.rounded()))") }
+                         ?? language.text("환율을 몰라요. 아래에 직접 넣어 주세요.", "Rate unknown. Enter it below."))
+                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                }
                 TextField(language.text("직접 넣는 환율 (1단위 = 원)", "Manual rate (1 unit = KRW)"), text: $manualRateText).keyboardType(.decimalPad)
+                TextField(language.text("환전한 금액 (\(code), 비우면 환율만)", "Amount exchanged (\(code), blank = rate only)"), text: $exchangeAmountText)
+                    .keyboardType(.decimalPad)
+                    .accessibilityIdentifier("ledgerEntryExchangeAmount")
             }
             Picker(language.text("분류", "Category"), selection: $entry.category) {
                 ForEach(LedgerCategory.allCases) { Label($0.title(language), systemImage: $0.symbol).tag($0) }
             }
             DatePicker(language.text("때", "When"), selection: $entry.occurredAt)
+        }
+    }
+
+    /// 이 통화의 환전 기록, 먼저 한 것부터(L8).
+    private var exchanges: [LedgerExchange] {
+        book.exchanges.filter { $0.currency == entry.currency }.sorted { ($0.occurredAt, $0.createdAt) < ($1.occurredAt, $1.createdAt) }
+    }
+
+    @ViewBuilder private var exchangeSection: some View {
+        let list = exchanges
+        if entry.transfer == nil, entry.currency != "KRW", !list.isEmpty {
+            let left = book.exchangeRemaining()
+            Section {
+                ForEach(list) { lot in
+                    let code = lot.currency
+                    let rest = Self.plain(left[lot.id] ?? 0)
+                    Text(language.text(
+                        "\(lot.occurredAt.formatted(date: .abbreviated, time: .omitted)) · \(Self.plain(lot.amount)) \(code) · 1 = \(Self.plain(lot.krwPerUnit))원 · 남은 \(rest)",
+                        "\(lot.occurredAt.formatted(date: .abbreviated, time: .omitted)) · \(Self.plain(lot.amount)) \(code) · 1 = ₩\(Self.plain(lot.krwPerUnit)) · \(rest) left"
+                    ))
+                }
+                .onDelete { offsets in
+                    let ids = offsets.map { list[$0].id }
+                    Task { for id in ids { await book.deleteExchange(id) } }
+                }
+            } header: {
+                Text(language.text("환전 기록", "Exchanges"))
+            } footer: {
+                Text(language.text("환전한 돈을 다 쓸 때까지 그 환율로 셈하고, 다 쓰면 그날 환율로 셈해요. 밀어서 지울 수 있어요.", "Spending uses each exchange's rate until that cash runs out, then the daily rate. Swipe to delete."))
+            }
         }
     }
 
@@ -500,8 +543,13 @@ struct LedgerEntryForm: View {
     private func save() {
         let original = entry
         entry.amount = LedgerNumber.parse(amountText) ?? 0
-        let rate = LedgerNumber.parse(manualRateText).flatMap { $0 > 0 ? $0 : nil }
-        if let rate {
+        let rate = LedgerNumber.parse(manualRateText).flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+        let exchanged = LedgerNumber.parse(exchangeAmountText).flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+        // 환전한 금액과 환율을 함께 넣으면 환전 기록이다(L8): 그 돈을 다 쓸 때까지 이 환율. 환율만 넣으면 예전처럼 직접 넣는 환율.
+        let exchange = rate.flatMap { rate in
+            exchanged.map { LedgerExchange(occurredAt: entry.occurredAt, currency: entry.currency, amount: $0, krwPerUnit: rate) }
+        }
+        if let rate, exchange == nil, entry.currency != "KRW" {
             var rates = book.manualRates
             rates[entry.currency] = rate
             book.manualRates = rates
@@ -510,8 +558,12 @@ struct LedgerEntryForm: View {
         if isNew || rate != nil || entry.amountKRW == nil || entry.amount != original.amount || entry.currency != original.currency {
             entry.amountKRW = book.krw(entry.amount, currency: entry.currency)
         }
-        let value = entry
+        let saved = entry
         Task {
+            var value = saved
+            if let exchange, value.transfer == nil, exchange.currency == value.currency { await book.saveExchange(exchange) }
+            // 환전한 돈으로 덮는 지출은 그 환율로(함께 쓰는 여행 방에도 같은 원화가 올라가게 먼저 셈한다).
+            if let priced = book.exchangeKRW(for: value) { value.amountKRW = priced }
             if value.transfer != nil {
                 await book.saveTransfer(value)
                 return dismiss()

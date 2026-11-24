@@ -197,7 +197,9 @@ extension FeatureEngineTests {
         let readings = (0..<6).map { index in
             SensorReading(
                 timestamp: base.addingTimeInterval(Double(index) * 2 * 60),
-                speedMetersPerSecond: 8,
+                // 걷는 속도. 8 m/s처럼 걷기와 맞지 않는 속도면 D2(대표 결정 2026-11-24)로 속도가 먼저다 —
+                // `ClassifierRuleDecisionTests`가 그 경우를 본다.
+                speedMetersPerSecond: 1.4,
                 motion: .automotive,
                 motionConfidence: .high,
                 stepCount: index * 100

@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "TaptionLedgerCore", targets: ["TaptionLedgerCore"])
     ],
     targets: [
-        .target(name: "TaptionLedgerCore")
+        .target(name: "TaptionLedgerCore"),
+        .testTarget(name: "TaptionLedgerCoreTests", dependencies: ["TaptionLedgerCore"])
     ]
 )

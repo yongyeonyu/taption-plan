@@ -185,6 +185,24 @@ final class OfflineVectorTileTests: XCTestCase {
         XCTAssertFalse(store.shouldServe(try XCTUnwrap(URL(string: "https://example.com/a.pbf")), isOnline: false))
     }
 
+    /// M6(대표 결정 2026-11-24): 7일 지난 타일은 저장할 수 있는 연결이면 다시 받고, 오프라인·저장 불가 연결이면 옛 타일을 쓴다.
+    func testTilesOlderThanSevenDaysRefreshOnlyWhenTheyCanBeStored() throws {
+        let clock = TestClock()
+        let store = OfflineVectorTileStore(root: root, now: { clock.now })
+        let url = tileURL(x: 3, y: 4)
+        try store.write(Data([9]), for: .tile(OfflineVectorTileID(z: 14, x: 3, y: 4)))
+        clock.advance(6 * 24 * 3_600)
+        XCTAssertTrue(store.shouldServe(url, isOnline: true, canRefresh: true), "7일 안은 저장본")
+        clock.advance(2 * 24 * 3_600)
+        XCTAssertFalse(store.shouldServe(url, isOnline: true, canRefresh: true), "7일이 지나면 새로 받는다")
+        XCTAssertTrue(store.shouldServe(url, isOnline: true, canRefresh: false), "저장할 수 없는 연결이면 옛 타일")
+        XCTAssertTrue(store.shouldServe(url, isOnline: false, canRefresh: true), "오프라인이면 옛 타일")
+        _ = store.data(for: .tile(OfflineVectorTileID(z: 14, x: 3, y: 4)))
+        XCTAssertFalse(store.shouldServe(url, isOnline: true, canRefresh: true), "읽기만 해서는 받은 시각이 바뀌지 않는다")
+        try store.write(Data([10]), for: .tile(OfflineVectorTileID(z: 14, x: 3, y: 4)))
+        XCTAssertTrue(store.shouldServe(url, isOnline: true, canRefresh: true), "새로 받으면 다시 7일")
+    }
+
     func testUnusedTilesAreEvictedAfterMaxAge() throws {
         let clock = TestClock()
         let store = OfflineVectorTileStore(root: root, now: { clock.now })

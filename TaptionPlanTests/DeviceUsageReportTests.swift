@@ -1,4 +1,5 @@
 import XCTest
+import TaptionAssistantKit
 @testable import TaptionPlan
 
 /// API1124A01 6절·8절(앱 14·15): 기기 사용 수 보고 `POST /usage/report`. 서버는 가짜 전송으로 바꾼다.
@@ -99,5 +100,54 @@ final class DeviceUsageReportTests: XCTestCase {
         DeviceUsageReport.recordGoogleMapLoad(defaults: defaults, now: start.addingTimeInterval(86_400))
         XCTAssertEqual(DeviceUsageReport.count(DeviceUsageReport.googleMapLoadKey, on: day, defaults: defaults), 0, "날이 바뀌면 새로 센다")
         XCTAssertEqual(DeviceUsageReport.count(DeviceUsageReport.googleMapLoadKey, on: TripPackSearchBudget.today(start.addingTimeInterval(86_400)), defaults: defaults), 1)
+    }
+
+    // QTA1124A01 5-3: AI 처리 자리 수는 UTC 하루마다 새로 세고, 보고 전일 수 있는 어제 것만 하루 더 둔다.
+    func testAIRouteCountersResetPerDay() {
+        let defaults = store()
+        let day1 = start, day2 = start.addingTimeInterval(86_400), day3 = start.addingTimeInterval(2 * 86_400)
+        DeviceUsageReport.recordAIRoute(.onDevice, reason: .expense, defaults: defaults, now: day1)
+        DeviceUsageReport.recordAIRoute(.onDevice, reason: .expense, defaults: defaults, now: day1)
+        DeviceUsageReport.recordAIRoute(.onDevice, reason: .expense, defaults: defaults, now: day2)
+        let key1 = TripPackSearchBudget.today(day1), key2 = TripPackSearchBudget.today(day2)
+        XCTAssertEqual(DeviceUsageReport.aiRoutes(on: key1, defaults: defaults), [.init(route: "on_device", reason: "expense", count: 2)])
+        XCTAssertEqual(DeviceUsageReport.aiRoutes(on: key2, defaults: defaults), [.init(route: "on_device", reason: "expense", count: 1)], "날이 바뀌면 새로 센다")
+        DeviceUsageReport.recordAIRoute(.serverBlocked, reason: .freeform, defaults: defaults, now: day3)
+        XCTAssertTrue(DeviceUsageReport.aiRoutes(on: key1, defaults: defaults).isEmpty, "그제 것은 버린다")
+        XCTAssertEqual(DeviceUsageReport.aiRoutes(on: key2, defaults: defaults).count, 1)
+    }
+
+    /// 다른 사용 수가 0이어도 AI 처리 자리 수가 있으면 보낸다. 줄마다 route·reason·count만 있다.
+    func testBodyCarriesAIRoutesAsNumbersAndCodesOnly() async throws {
+        let defaults = store()
+        let yesterday = start.addingTimeInterval(-86_400)
+        DeviceUsageReport.recordAIRoute(.onDevice, reason: .expense, defaults: defaults, now: yesterday)
+        DeviceUsageReport.recordAIRoute(.onDevice, reason: .expense, defaults: defaults, now: yesterday)
+        DeviceUsageReport.recordAIRoute(.serverBlocked, reason: .travel, defaults: defaults, now: yesterday)
+        let transport = FakeTransport()
+        let outcome = await DeviceUsageReport.reportIfDue(transport: transport, defaults: defaults, now: start)
+        XCTAssertEqual(outcome, .sent)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(transport.bodies.first)) as? [String: Any])
+        XCTAssertEqual(Set(object.keys), ["format", "version", "day", "items", "aiRoutes"])
+        let routes = try XCTUnwrap(object["aiRoutes"] as? [[String: Any]])
+        XCTAssertEqual(routes.map { Set($0.keys) }, [["route", "reason", "count"], ["route", "reason", "count"]])
+        XCTAssertEqual(routes.compactMap { $0["route"] as? String }, ["on_device", "server_blocked"])
+        XCTAssertEqual(routes.compactMap { $0["reason"] as? String }, ["expense", "travel"])
+        XCTAssertEqual(routes.compactMap { $0["count"] as? Int }, [2, 1])
+    }
+
+    func testAIRoutesAreCappedAtTheServerLimit() {
+        let defaults = store()
+        for reason in AssistantRequestRoute.Reason.allCases {
+            DeviceUsageReport.recordAIRoute(.onDevice, reason: reason, defaults: defaults, now: start)
+            DeviceUsageReport.recordAIRoute(.serverBlocked, reason: reason, defaults: defaults, now: start)
+        }
+        let rows = DeviceUsageReport.aiRoutes(on: TripPackSearchBudget.today(start), defaults: defaults)
+        XCTAssertEqual(rows.count, DeviceUsageReport.maxAIRoutes)
+        XCTAssertEqual(DeviceUsageReport.maxAIRoutes, 20)
+        XCTAssertTrue(rows.allSatisfy { ["on_device", "server_blocked"].contains($0.route) && $0.count > 0 })
+        let body = DeviceUsageReport.body(day: "2026-11-24", items: [], aiRoutes: rows + rows)
+        let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+        XCTAssertEqual((object?["aiRoutes"] as? [Any])?.count, 20)
     }
 }

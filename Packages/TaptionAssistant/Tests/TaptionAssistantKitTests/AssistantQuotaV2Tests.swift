@@ -66,6 +66,8 @@ struct AssistantQuotaV2Tests {
         typealias R = AssistantRequestRoute
         #expect(R.reason(for: "점심 12,000원 썼어") == .expense)
         #expect(R.reason(for: "내일 3시 치과 일정 추가") == .plan)
+        #expect(R.reason(for: "아까 거기 주차비 2천 원") == .expense)
+        #expect(R.reason(for: "내일 3시 치과") == .plan)
         #expect(R.reason(for: "다음 달 부산 여행 코스 짜 줘") == .travel)
         #expect(R.reason(for: "오늘 요약해 줘") == .shortSummary)
         #expect(R.reason(for: "지난달 카페 몇 번 갔어?") == .crossApp)

@@ -319,6 +319,38 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(book.entries.count, 2)
     }
 
+    /// L8(대표 결정 2026-11-24): 환전한 돈을 다 쓸 때까지 그 환율, 다음 환전은 그 뒤부터, 지운 환전은 풀린다.
+    func testBookPricesForeignSpendsFromExchangesFirstInFirstOut() async throws {
+        let book = LedgerBook(store: { nil })
+        func spend(_ amount: Double, _ hour: Int, source: LedgerEntry.Source = .manual) -> LedgerEntry {
+            LedgerEntry(occurredAt: at(hour), amount: amount, currency: "TWD", amountKRW: 999, title: "지출 \(hour)", source: source, createdAt: at(hour))
+        }
+        let first = LedgerExchange(occurredAt: at(8), currency: "TWD", amount: 100, krwPerUnit: 40, createdAt: at(8))
+        await book.saveExchange(first)
+        let e1 = await book.save(spend(60, 10))
+        let e2 = await book.save(spend(40, 11))
+        let card = await book.save(spend(50, 12, source: .message))
+        await book.saveExchange(LedgerExchange(occurredAt: at(13), currency: "TWD", amount: 50, krwPerUnit: 45, createdAt: at(13)))
+        let e3 = await book.save(spend(30, 14))
+        XCTAssertEqual([e1, e2, e3].map(\.amountKRW), [2_400, 1_600, 1_350])
+        XCTAssertEqual(card.amountKRW, 999, "카드 알림은 환전한 돈을 쓰지 않는다")
+        func krw(_ entry: LedgerEntry) -> Double? { book.entries.first { $0.id == entry.id }?.amountKRW }
+        // 앞에 끼워 넣은 지출이 첫 환전을 먼저 쓴다: e2는 30만 덮이고 나머지 환율을 몰라 비운다. 둘째 환전을 쓰는 e3는 그대로.
+        let e0 = await book.save(spend(10, 9))
+        XCTAssertEqual(e0.amountKRW, 400)
+        XCTAssertEqual(krw(e1), 2_400)
+        XCTAssertNil(krw(e2))
+        XCTAssertEqual(krw(e3), 1_350)
+        XCTAssertEqual(book.exchangeRemaining()[first.id], 0)
+        await book.delete(e0.id)
+        XCTAssertEqual(krw(e2), 1_600)
+        XCTAssertEqual(book.exchangeKRW(for: spend(20, 15)), 900, "새 지출은 둘째 환전의 남은 20")
+        await book.deleteExchange(first.id)
+        XCTAssertNil(krw(e1), "지운 환전의 몫은 하루 환율로 다시 셈한다(여기서는 몰라 비움)")
+        XCTAssertEqual(krw(e3), 1_350)
+        XCTAssertEqual(krw(card), 999)
+    }
+
     func testAssistantExpenseAppliesAndUndoes() async throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "LedgerTests.\(UUID().uuidString)"))
         let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)

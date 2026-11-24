@@ -32,10 +32,13 @@ public enum AssistantRequestRoute {
             return has(["며칠", "일주일", "여러", "week", "days"]) ? .longContext : .shortSummary
         }
         if has(["말풍선", "bubble"]) { return .bubble }
-        if lower.range(of: #"\d[\d,]*\s*(원|₩|krw)"#, options: .regularExpression) != nil || has(["지출", "결제", "샀어", "썼어", "수입", "expense", "spent"]) {
+        if lower.range(of: #"\d[\d,.]*\s*(천|만)?\s*(원|₩|krw)"#, options: .regularExpression) != nil || has(["지출", "결제", "샀어", "썼어", "수입", "expense", "spent"]) {
             return .expense
         }
         if has(["일정", "약속", "할 일", "할일", "알려 줘", "알려줘", "리마인", "schedule", "remind"]) { return .plan }
+        // 「내일 3시 치과」처럼 날짜 낱말 + 시각이면 일정이다.
+        let dayWord = has(["오늘", "내일", "모레", "다음 주", "다음주", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일", "tomorrow"])
+        if dayWord, lower.range(of: #"\d{1,2}\s*(시|:\d{2})"#, options: .regularExpression) != nil { return .plan }
         if has(["걸어서", "버스", "지하철", "운전", "택시", "이동수단", "분류"]) { return .classify }
         return .freeform
     }

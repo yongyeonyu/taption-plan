@@ -1,0 +1,98 @@
+import XCTest
+import TaptionAssistantKit
+import TaptionLedgerCore
+import TaptionPlanCore
+@testable import TaptionPlan
+
+/// QTA1124A01 5-1·5-2·5-4: 미니 채팅의 정해진 명령은 기기에서 끝내고, 기기에서 못 해도 서버로 올리지 않는다. 값은 모두 가짜다.
+@MainActor
+final class MapHomeAIOnDeviceTests: XCTestCase {
+    private let seoul = TimeZone(identifier: "Asia/Seoul")!
+    /// 2026-11-24 10:00 KST
+    private let now = Date(timeIntervalSince1970: 1_795_482_000)
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = seoul
+        return calendar
+    }
+
+    private func outcome(_ text: String, summary: AssistantDaySummary? = nil) -> MapHomeAIOnDevice.Outcome? {
+        guard let reason = MapHomeAIOnDevice.onDeviceReason(for: text) else { return nil }
+        return MapHomeAIOnDevice.outcome(text, reason: reason, summary: summary, now: now, calendar: calendar, language: .korean)
+    }
+
+    /// 기기 몫 말은 처리하지 못해도 기기 안에서 끝난다(서버로 가는 결과가 없다).
+    func testOnDeviceKindsStayOnDeviceEvenWhenTheHandlerFails() {
+        let cases: [(String, AssistantRequestRoute.Reason)] = [
+            ("지출 기록해 줘", .expense), ("일정 하나 넣어줘", .plan), ("말풍선 바꿔줘", .bubble), ("버스로 고쳐", .classify),
+        ]
+        for (text, reason) in cases {
+            XCTAssertEqual(MapHomeAIOnDevice.onDeviceReason(for: text), reason, text)
+            XCTAssertEqual(AssistantRequestRoute.reason(for: text).decision, .onDevice, text)
+            guard case .unsupported(let line)? = outcome(text) else { return XCTFail("기기에서 끝나야 한다: \(text)") }
+            XCTAssertFalse(line.isEmpty)
+        }
+        for reason in AssistantRequestRoute.Reason.allCases where reason.decision == .onDevice {
+            let result = MapHomeAIOnDevice.outcome("가짜", reason: reason, summary: nil, now: now, calendar: calendar, language: .korean)
+            switch result {
+            case .propose, .answer, .unsupported: break
+            }
+        }
+    }
+
+    func testServerKindsAreNotTakenOnDevice() {
+        XCTAssertNil(MapHomeAIOnDevice.onDeviceReason(for: "오늘 기분이 좀 그래"))
+        XCTAssertNil(MapHomeAIOnDevice.onDeviceReason(for: "가짜 도시 여행 코스 짜 줘"))
+        XCTAssertNil(MapHomeAIOnDevice.onDeviceReason(for: "지난달 지출 전부 알려줘"))
+    }
+
+    func testExpenseProposesAnExpenseForConfirmation() throws {
+        guard case .propose(let command, let question)? = outcome("커피 4500원") else { return XCTFail("지출 제안이어야 한다") }
+        guard case .addExpense(let entry) = command.action else { return XCTFail("addExpense여야 한다") }
+        XCTAssertEqual(entry.amount, 4_500)
+        XCTAssertEqual(entry.currency, "KRW")
+        XCTAssertEqual(entry.kind, .expense)
+        XCTAssertEqual(entry.title, "커피")
+        XCTAssertEqual(entry.source, .assistant)
+        XCTAssertEqual(command.source, "ai_command")
+        XCTAssertTrue(question.contains("4,500원"), question)
+    }
+
+    func testPlanProposesAScheduleForConfirmation() throws {
+        guard case .propose(let command, _)? = outcome("내일 오후 3시 치과 일정 넣어줘") else { return XCTFail("일정 제안이어야 한다") }
+        guard case .addSchedule(let title, let start, let end, _, _) = command.action else { return XCTFail("addSchedule여야 한다") }
+        XCTAssertTrue(title.contains("치과"), title)
+        XCTAssertFalse(title.contains("넣어"), title)
+        let parts = calendar.dateComponents([.day, .hour, .minute], from: start)
+        XCTAssertEqual(parts.day, 25)
+        XCTAssertEqual(parts.hour, 15)
+        XCTAssertEqual(parts.minute, 0)
+        XCTAssertGreaterThan(try XCTUnwrap(end), start)
+    }
+
+    func testShortSummaryAnswersFromNumbersOnly() {
+        let summary = AssistantDaySummary(steps: 4_321, expenseKRW: 12_000, sleepMinutes: 420,
+                                          categories: [.init(id: "meal", title: "식사", minutes: 40)])
+        guard case .answer(let line)? = outcome("오늘 요약해줘", summary: summary) else { return XCTFail("요약 답이어야 한다") }
+        XCTAssertTrue(line.hasPrefix("오늘:"), line)
+        XCTAssertTrue(line.contains("걸음 4,321"), line)
+        XCTAssertTrue(line.contains("지출 12,000원"), line)
+        XCTAssertTrue(line.contains("잠 7시간"), line)
+        XCTAssertTrue(line.contains("식사 40분"), line)
+        XCTAssertEqual(outcome("오늘 요약해줘"), .answer("아직 정리할 기록이 없어요."))
+        XCTAssertTrue(MapHomeAIOnDevice.asksYesterday("어제 요약해줘"))
+    }
+
+    /// 요금·한도로 막힌 응답만 `server_blocked`로 세고, 체험 종료에만 대체 동작 칩을 보인다.
+    func testServerBlocksAndAlternatives() {
+        XCTAssertTrue(MapHomeAIOnDevice.blocksServer(.proRequired(reason: "trial_expired")))
+        XCTAssertTrue(MapHomeAIOnDevice.blocksServer(.quotaExceeded(resetAt: nil)))
+        XCTAssertTrue(MapHomeAIOnDevice.blocksServer(.lifetimeExceeded))
+        XCTAssertTrue(MapHomeAIOnDevice.blocksServer(.budgetPaused))
+        XCTAssertFalse(MapHomeAIOnDevice.blocksServer(.network))
+        XCTAssertFalse(MapHomeAIOnDevice.blocksServer(.notConnected))
+        XCTAssertTrue(MapHomeAIOnDevice.offersAlternatives(.proRequired(reason: nil)))
+        XCTAssertFalse(MapHomeAIOnDevice.offersAlternatives(.quotaExceeded(resetAt: nil)))
+    }
+}

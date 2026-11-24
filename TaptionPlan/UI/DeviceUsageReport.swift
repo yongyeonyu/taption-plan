@@ -1,4 +1,5 @@
 import Foundation
+import TaptionAssistantKit
 
 /// 기기에서만 일어나는 API 사용 수를 하루 한 번 숫자만 보고한다(API1124A01 6절, `POST /usage/report`).
 /// - `algolia_search`: 그날 `TripPackSearchBudget`이 센 검색 호출 수(도시 팩 검색·공용 검색이 같은 몫을 쓴다).
@@ -6,6 +7,7 @@ import Foundation
 /// - 앱이 전면이 될 때 그날(UTC) 아직 처리하지 않았으면, 다 끝난 어제의 숫자를 한 번 보낸다. 두 수가 0이면 보내지 않는다.
 /// - 실패는 조용히 넘기고 다음 전면에서 한 번만 다시 시도한다. 오프라인 큐는 없다(날이 지나면 그 숫자는 버린다).
 /// - 본문에는 형식·날짜·API 이름·횟수만 있다. 검색어·장소 이름·좌표·기기 이름은 없다.
+/// - QTA1124A01 5-3: 미니 채팅에서 기기가 끝낸 요청(`on_device`)과 서버가 막은 요청(`server_blocked`)을 사유 코드별 숫자로만 `aiRoutes`에 싣는다(최대 20줄).
 
 /// 보고 전송. 시험에서는 가짜로 바꾼다. 서버가 받아들였으면(204) true.
 @MainActor
@@ -19,6 +21,21 @@ enum DeviceUsageReport {
     static let dayKey = "usageReport.day"
     /// 구글 지도 로드 수 `{day, count}`(그날 것만 든다).
     static let googleMapLoadKey = "usageReport.googleMapLoad"
+    /// AI 처리 자리 수 `{day: {"route|reason": count}}`(오늘·어제만 든다).
+    static let aiRoutesKey = "usageReport.aiRoutes"
+    /// 서버 `REPORT_LIMITS.aiRoutes`.
+    static let maxAIRoutes = 20
+
+    enum AIRoute: String, Equatable {
+        case onDevice = "on_device"
+        case serverBlocked = "server_blocked"
+    }
+
+    struct AIRouteCount: Equatable {
+        var route: String
+        var reason: String
+        var count: Int
+    }
 
     enum Outcome: Equatable {
         case alreadyHandled, nothingToReport, sent, failed, busy
@@ -38,6 +55,27 @@ enum DeviceUsageReport {
         defaults.set(["day": day, "count": current + 1], forKey: googleMapLoadKey)
     }
 
+    /// 미니 채팅이 요청 하나를 기기에서 끝냈거나 서버가 막았을 때 한 번 부른다. 숫자와 사유 코드만 남는다.
+    static func recordAIRoute(_ route: AIRoute, reason: AssistantRequestRoute.Reason, defaults: UserDefaults = .standard, now: Date = .now) {
+        let day = TripPackSearchBudget.today(now)
+        let yesterday = TripPackSearchBudget.today(now.addingTimeInterval(-86_400))
+        // 날이 바뀌면 새로 센다. 어제 것은 아직 보고 전일 수 있어 하루만 더 둔다.
+        var all = (defaults.dictionary(forKey: aiRoutesKey) as? [String: [String: Int]] ?? [:]).filter { $0.key == day || $0.key == yesterday }
+        all[day, default: [:]]["\(route.rawValue)|\(reason.rawValue)", default: 0] += 1
+        defaults.set(all, forKey: aiRoutesKey)
+    }
+
+    /// 그날의 AI 처리 자리 수. 0은 빼고 많은 순(같으면 이름순)으로 20줄까지.
+    static func aiRoutes(on day: String, defaults: UserDefaults) -> [AIRouteCount] {
+        let counts = (defaults.dictionary(forKey: aiRoutesKey) as? [String: [String: Int]])?[day] ?? [:]
+        let rows = counts.compactMap { key, count -> AIRouteCount? in
+            let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, count > 0, AIRoute(rawValue: parts[0]) != nil, AssistantRequestRoute.Reason(rawValue: parts[1]) != nil else { return nil }
+            return AIRouteCount(route: parts[0], reason: parts[1], count: count)
+        }
+        return Array(rows.sorted { $0.count != $1.count ? $0.count > $1.count : ($0.route, $0.reason) < ($1.route, $1.reason) }.prefix(maxAIRoutes))
+    }
+
     static func count(_ key: String, on day: String, defaults: UserDefaults) -> Int {
         let saved = defaults.dictionary(forKey: key)
         return saved?["day"] as? String == day ? saved?["count"] as? Int ?? 0 : 0
@@ -52,11 +90,14 @@ enum DeviceUsageReport {
         ]
     }
 
-    static func body(day: String, items: [Item]) -> Data {
-        let object: [String: Any] = [
+    static func body(day: String, items: [Item], aiRoutes: [AIRouteCount] = []) -> Data {
+        var object: [String: Any] = [
             "format": "bokki-usage-report", "version": 1, "day": day,
             "items": items.map { ["api": $0.api, "count": $0.count] },
         ]
+        if !aiRoutes.isEmpty {
+            object["aiRoutes"] = aiRoutes.prefix(maxAIRoutes).map { ["route": $0.route, "reason": $0.reason, "count": $0.count] as [String: Any] }
+        }
         return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
     }
 
@@ -70,12 +111,13 @@ enum DeviceUsageReport {
         guard !isSending else { return .busy }
         let yesterday = TripPackSearchBudget.today(now.addingTimeInterval(-86_400))
         let items = items(on: yesterday, defaults: defaults)
-        guard items.contains(where: { $0.count > 0 }) else {
+        let routes = aiRoutes(on: yesterday, defaults: defaults)
+        guard items.contains(where: { $0.count > 0 }) || !routes.isEmpty else {
             defaults.set(today, forKey: dayKey)
             return .nothingToReport
         }
         isSending = true
-        let accepted = await transport.send(body(day: yesterday, items: items))
+        let accepted = await transport.send(body(day: yesterday, items: items, aiRoutes: routes))
         isSending = false
         guard accepted else { return .failed }
         defaults.set(today, forKey: dayKey)

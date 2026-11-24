@@ -78,6 +78,8 @@ final class LedgerBook {
 
     private(set) var entries: [LedgerEntry] = []
     private(set) var budgets: [LedgerBudget] = []
+    /// 환전 기록(L8). 그 돈을 다 쓸 때까지 그 환율로 원화를 셈한다.
+    private(set) var exchanges: [LedgerExchange] = []
     /// 여행 장부(LED1111A05). 일상 장부 아래 칸이다.
     var trips: [LedgerTrip] = []
     private(set) var fx: LedgerFX.Table?
@@ -119,17 +121,25 @@ final class LedgerBook {
         let rows = (try? await store.records(kind: Self.entryKind)) ?? []
         let budgetRows = (try? await store.records(kind: Self.budgetKind)) ?? []
         let tripRows = (try? await store.records(kind: LedgerTrip.kind)) ?? []
+        let exchangeRows = (try? await store.records(kind: LedgerExchange.kind)) ?? []
         guard generation == started else { return }
         let readTrips = Self.decodeRows(tripRows.map(\.body), as: LedgerTrip.self)
         let readEntries = Self.decodeRows(rows.map(\.body), as: LedgerEntry.self)
         let readBudgets = Self.decodeRows(budgetRows.map(\.body), as: LedgerBudget.self)
-        let failed = [LedgerTrip.kind: readTrips.failed, Self.entryKind: readEntries.failed, Self.budgetKind: readBudgets.failed].filter { $0.value > 0 }
+        let readExchanges = Self.decodeRows(exchangeRows.map(\.body), as: LedgerExchange.self)
+        let failed = [
+            LedgerTrip.kind: readTrips.failed, Self.entryKind: readEntries.failed, Self.budgetKind: readBudgets.failed,
+            LedgerExchange.kind: readExchanges.failed,
+        ].filter { $0.value > 0 }
         if unreadable != failed { unreadable = failed }
         if !failed.isEmpty { Self.log.error("ledger rows left unread: \(failed.description, privacy: .public)") }
         trips = readTrips.values.sorted { $0.start > $1.start }
         let saved = entries
         entries = readEntries.values.sorted(by: LedgerEntry.newestFirst)
         budgets = readBudgets.values
+        let savedExchanges = exchanges
+        exchanges = readExchanges.values
+        for exchange in savedExchanges where !exchanges.contains(where: { $0.id == exchange.id }) { exchanges.append(exchange) }
         // 읽는 동안 메모리에만 들어온 기록(저장소가 없는 시험 포함)은 남긴다.
         for entry in saved where !entries.contains(where: { $0.id == entry.id }) { entries.append(entry) }
         entries.sort(by: LedgerEntry.newestFirst)
@@ -155,6 +165,7 @@ final class LedgerBook {
         loading = nil
         entries = []
         budgets = []
+        exchanges = []
         trips = []
         unreadable = [:]
         isLoaded = false
@@ -171,8 +182,14 @@ final class LedgerBook {
         set { UserDefaults.standard.set(newValue, forKey: Self.manualRatesKey) }
     }
 
+    /// 하루 환율로 셈한 원화. 환전한 돈으로 덮는 지출은 `save`가 환전 환율로 다시 셈한다.
     func krw(_ amount: Double, currency: String) -> Double? {
-        LedgerFX.krwPerUnit(currency, table: fx, manual: manualRates).map { ($0 * amount).rounded() }
+        dailyRate(currency).map { ($0 * amount).rounded() }
+    }
+
+    /// 1단위 = 원(서버 환율, 환전이 없는 통화면 직접 넣은 값이 먼저).
+    func dailyRate(_ currency: String) -> Double? {
+        LedgerFX.krwPerUnit(currency, table: fx, manual: manualRates, exchanges: exchanges)
     }
 
     /// 넣거나 바꾼다. 원화 환산이 비었으면 지금 환율로 채운다.
@@ -181,23 +198,32 @@ final class LedgerBook {
         await load()
         var value = entry
         // 단축어·AI처럼 가계부를 열기 전에 들어온 외화도 원화로 채운다. 환율을 못 받으면 비워 두고 다음에 채운다.
-        if value.amountKRW == nil, value.currency != "KRW", fx == nil, manualRates[value.currency] == nil,
+        if value.amountKRW == nil, value.currency != "KRW", fx == nil, dailyRate(value.currency) == nil,
            Date.now.timeIntervalSince(lastRateAttempt) > 600 { await refreshRates() }
         if value.amountKRW == nil { value.amountKRW = krw(value.amount, currency: value.currency) }
+        let before = exchangeCovers()
         if let index = entries.firstIndex(where: { $0.id == value.id }) { entries[index] = value } else { entries.append(value) }
         entries.sort(by: LedgerEntry.newestFirst)
+        let after = exchangeCovers()
+        if let priced = exchangePriced(value, before: before[value.id], after: after[value.id], always: true) {
+            value = priced
+            if let index = entries.firstIndex(where: { $0.id == value.id }) { entries[index] = value }
+        }
         revision += 1
         await write(value, deleted: false)
+        await reprice(before: before, after: after, except: value.id)
         return value
     }
 
     func delete(_ id: UUID) async {
         await load()
         let entry = entries.first { $0.id == id } ?? LedgerEntry(id: id, occurredAt: .now, amount: 0, title: "")
+        let before = exchangeCovers()
         entries.removeAll { $0.id == id }
         revision += 1
         // 메모리에 없어도 지움 표시를 남긴다(되돌리기가 저장소 행을 놓치지 않게).
         await write(entry, deleted: true)
+        await reprice(before: before, after: exchangeCovers(), except: id)
         // 항공편 카드의 가격 연결을 푼다. 카드는 남는다(FLT1120A01 C).
         await FlightFareLinker.released(id)
     }
@@ -218,6 +244,75 @@ final class LedgerBook {
         if let budget { budgets.append(budget) }
         guard let store = storeFactory(), let body = try? JSONEncoder().encode(value), let text = String(data: body, encoding: .utf8) else { return }
         try? await store.upsertRecords([TaptionStoreRecord(id: value.id, kind: Self.budgetKind, updatedAt: .now, origin: .user, isDeleted: budget == nil, body: text)])
+    }
+
+    // MARK: 환전(L8, 대표 결정 2026-11-24)
+
+    /// 환전을 넣거나 지운다. 그 뒤 덮는 몫이 바뀐 지출의 원화를 다시 셈한다.
+    func saveExchange(_ exchange: LedgerExchange) async {
+        await load()
+        guard exchange.isUsable else { return }
+        let before = exchangeCovers()
+        if let index = exchanges.firstIndex(where: { $0.id == exchange.id }) { exchanges[index] = exchange } else { exchanges.append(exchange) }
+        await writeExchange(exchange, deleted: false)
+        await reprice(before: before, after: exchangeCovers(), except: nil)
+    }
+
+    func deleteExchange(_ id: UUID) async {
+        await load()
+        guard let exchange = exchanges.first(where: { $0.id == id }) else { return }
+        let before = exchangeCovers()
+        exchanges.removeAll { $0.id == id }
+        await writeExchange(exchange, deleted: true)
+        await reprice(before: before, after: exchangeCovers(), except: nil)
+    }
+
+    /// 이 기록을 넣었을 때 환전한 돈으로 덮는 몫이 있으면 그 원화. 없으면 nil(부른 쪽이 하루 환율로 둔다).
+    func exchangeKRW(for entry: LedgerEntry) -> Double? {
+        guard !exchanges.isEmpty, LedgerExchangeLots.isSpend(entry) else { return nil }
+        let list = entries.filter { $0.id != entry.id } + [entry]
+        guard let cover = LedgerExchangeLots.allocate(LedgerExchangeLots.spends(list), lots: exchanges)[entry.id] else { return nil }
+        return LedgerExchangeLots.krw(amount: entry.amount, cover: cover, fallback: dailyRate(entry.currency))
+    }
+
+    /// 환전마다 남은 외화.
+    func exchangeRemaining() -> [UUID: Double] {
+        LedgerExchangeLots.remaining(LedgerExchangeLots.spends(entries), lots: exchanges)
+    }
+
+    private func exchangeCovers() -> [UUID: LedgerExchangeLots.Cover] {
+        exchanges.isEmpty ? [:] : LedgerExchangeLots.allocate(LedgerExchangeLots.spends(entries), lots: exchanges)
+    }
+
+    /// 덮는 몫이 있으면 환전 환율로, 덮던 것이 풀렸으면 하루 환율로 원화를 셈한다. 바꿀 것이 없으면 nil.
+    /// `always`면 덮는 몫이 그대로여도 다시 셈한다(지금 저장하는 기록: 부른 쪽이 하루 환율로 채웠을 수 있다).
+    private func exchangePriced(_ entry: LedgerEntry, before: LedgerExchangeLots.Cover?, after: LedgerExchangeLots.Cover?, always: Bool) -> LedgerEntry? {
+        guard after != nil || before != nil, always || before != after else { return nil }
+        var value = entry
+        value.amountKRW = LedgerExchangeLots.krw(amount: entry.amount, cover: after, fallback: dailyRate(entry.currency))
+        return value.amountKRW == entry.amountKRW ? nil : value
+    }
+
+    /// 덮는 몫이 바뀐 다른 지출만 다시 쓴다(나머지 옛 기록의 원화는 그대로). 함께 쓰는 여행 기록은 방 값을 따르므로 두다.
+    private func reprice(before: [UUID: LedgerExchangeLots.Cover], after: [UUID: LedgerExchangeLots.Cover], except: UUID?) async {
+        let changed = Set(before.keys).union(after.keys).filter { $0 != except && before[$0] != after[$0] }
+        guard !changed.isEmpty else { return }
+        for id in changed {
+            guard let index = entries.firstIndex(where: { $0.id == id }), !TripShareLedger.handles(entries[index]),
+                  let value = exchangePriced(entries[index], before: before[id], after: after[id], always: false) else { continue }
+            entries[index] = value
+            await write(value, deleted: false)
+        }
+        revision += 1
+    }
+
+    private func writeExchange(_ exchange: LedgerExchange, deleted: Bool) async {
+        revision += 1
+        guard let store = storeFactory(), let body = try? JSONEncoder().encode(exchange), let text = String(data: body, encoding: .utf8) else { return }
+        try? await store.upsertRecords([TaptionStoreRecord(
+            id: exchange.id.uuidString, kind: LedgerExchange.kind, start: exchange.occurredAt, end: exchange.occurredAt,
+            updatedAt: .now, origin: .user, isDeleted: deleted, body: text
+        )])
     }
 
     private func write(_ entry: LedgerEntry, deleted: Bool) async {

@@ -135,7 +135,8 @@ final class OfflineVectorTileCache: Sendable {
 
     func load(_ request: URLRequest) async throws -> Loaded {
         guard let url = request.url, let key = OfflineVectorKey(url: url) else { throw URLError(.unsupportedURL) }
-        if store.shouldServe(url, isOnline: network.current.isOnline), let stored = stored(key, url: url) {
+        let current = network.current
+        if store.shouldServe(url, isOnline: current.isOnline, canRefresh: current.allowsCaching), let stored = stored(key, url: url) {
             return stored
         }
         do {

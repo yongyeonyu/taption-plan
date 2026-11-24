@@ -70,7 +70,7 @@ struct TravelModeClassifier: Sendable {
         if let watchWorkout = authoritativeWatchWorkout(
             in: inferenceSpan,
             evidence: healthEvidence
-        ) {
+        ), !Self.workoutContradictsSpeed(watchWorkout.workoutMode, averageSpeed: trimmedMean(speedSeries(for: ordered))) {
             return MovementInference(
                 mode: watchWorkout.workoutMode ?? .walking,
                 confidence: .high,
@@ -302,7 +302,14 @@ struct TravelModeClassifier: Sendable {
                 add(.running, 0.12, "달리기 속도대")
                 add(.cycling, 0.14, "자전거 속도대")
             } else if averageSpeed > 55 {
-                add(.airplane, 0.65, "고속 이동")
+                // D3(대표 결정 2026-11-24): 198km/h를 넘어도 공항·고도 근거가 있을 때만 비행기. 없으면 고속철도 쪽으로 본다.
+                let nearAirport = ordered.contains(where: \.nearAirport)
+                let highAltitude = (ordered.compactMap { $0.point?.altitude }.max() ?? 0) >= 1_500
+                if nearAirport || highAltitude {
+                    add(.airplane, 0.65, "고속 이동·공항 또는 고고도")
+                } else {
+                    add(.train, 0.3, "고속철도 가능 속도(공항·고도 근거 없음)")
+                }
             } else if averageSpeed > 18 {
                 add(.train, 0.2, "철도 가능 속도")
                 add(.car, 0.16, "도로 이동 가능 속도")
@@ -860,5 +867,17 @@ struct TravelModeClassifier: Sendable {
             evidence: Array(Set(winnerEvidence)).sorted(),
             subwayRoute: subwayRoute
         )
+    }
+}
+
+extension TravelModeClassifier {
+    /// D2(대표 결정 2026-11-24): 속도가 운동 종류로 낼 수 없는 수준이면 Watch 운동을 확정 근거로 쓰지 않는다
+    /// (걷기 운동을 켠 채 운전·대중교통). 걷기·달리기·하이킹은 평균 7m/s(약 25km/h), 자전거는 15m/s(54km/h) 초과.
+    static func workoutContradictsSpeed(_ mode: TravelMode?, averageSpeed: Double) -> Bool {
+        switch mode ?? .walking {
+        case .cycling: averageSpeed > 15
+        case .walking, .running: averageSpeed > 7
+        default: false
+        }
     }
 }

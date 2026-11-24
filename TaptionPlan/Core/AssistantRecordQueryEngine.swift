@@ -82,20 +82,21 @@ enum AssistantRecordQueryEngine {
 
     // MARK: 찾기
 
-    static func run(_ query: Query, sources: Sources, now: Date, calendar: Calendar) -> Result {
+    /// `limit`은 결과 줄 수. AI에 싣는 것은 늘 `Result.maxItems`(10)이고, 더 큰 값은 서버 의미 검색의 후보 고르기(VYG1124A01)만 쓴다.
+    static func run(_ query: Query, sources: Sources, now: Date, calendar: Calendar, limit: Int = Result.maxItems) -> Result {
         let span = range(query, now: now, calendar: calendar)
         let keys = MapHomeRecordSearch.tokens(query.keyword ?? "")
         var result: Result
         switch query.kind {
         case .activity:
-            result = query.metric == nil || !keys.isEmpty
-                ? visits(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
-                : dayMetric(query, span: span, sources: sources, now: now, calendar: calendar)
-        case .ledger: result = ledger(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
-        case .memos: result = memos(query, keys: keys, span: span, sources: sources, calendar: calendar)
-        case .schedule: result = schedule(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
-        case .trips: result = trips(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar)
-        case .weather: result = weather(query, keys: keys, span: span, sources: sources, calendar: calendar)
+            result = isDayMetric(query)
+                ? dayMetric(query, span: span, sources: sources, now: now, calendar: calendar)
+                : visits(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar, limit: limit)
+        case .ledger: result = ledger(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar, limit: limit)
+        case .memos: result = memos(query, keys: keys, span: span, sources: sources, calendar: calendar, limit: limit)
+        case .schedule: result = schedule(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar, limit: limit)
+        case .trips: result = trips(query, keys: keys, span: span, sources: sources, now: now, calendar: calendar, limit: limit)
+        case .weather: result = weather(query, keys: keys, span: span, sources: sources, calendar: calendar, limit: limit)
         }
         if result.from == nil, let start = span.start { result.from = dayText(start, calendar) }
         if result.to == nil, let end = span.end { result.to = dayText(end.addingTimeInterval(-1), calendar) }
@@ -115,8 +116,20 @@ enum AssistantRecordQueryEngine {
         return first!
     }
 
+    /// 낱말 없이 하루 지표(시간·걸음·거리·수면)를 묻는 질문. 날마다 한 값이라 의미 순서를 매기지 않는다.
+    static func isDayMetric(_ query: Query) -> Bool {
+        query.kind == .activity && query.metric != nil && MapHomeRecordSearch.tokens(query.keyword ?? "").isEmpty
+    }
+
+    /// `Result`는 10건으로 줄여 만들어지므로, 후보를 더 받을 때는 줄 목록을 다시 채운다.
+    private static func listing(_ result: Result, _ items: [Result.Item], _ limit: Int) -> Result {
+        var result = result
+        result.items = Array(items.prefix(limit))
+        return result
+    }
+
     /// 다녀온 곳: 같은 날은 한 줄(그날 처음 간 시각), 최근 날부터. 이름이 맞는 일정 장소도 함께 본다.
-    private static func visits(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+    private static func visits(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
         var byDay: [String: (date: Date, title: String)] = [:]
         func add(_ date: Date, _ title: String) {
             let day = dayText(date, calendar)
@@ -134,8 +147,8 @@ enum AssistantRecordQueryEngine {
         let days = byDay.sorted { $0.value.date > $1.value.date }
         let items = days.map { Result.Item(date: $0.key, time: timeText($0.value.date, calendar), title: $0.value.title) }
         let aggregation: Query.Aggregation = query.aggregation == .count ? .count : .list
-        return Result(kind: .activity, aggregation: aggregation, from: days.last?.key, to: days.first?.key, total: days.count,
-                      value: aggregation == .count ? Double(days.count) : nil, unit: aggregation == .count ? "days" : nil, items: items)
+        return listing(Result(kind: .activity, aggregation: aggregation, from: days.last?.key, to: days.first?.key, total: days.count,
+                              value: aggregation == .count ? Double(days.count) : nil, unit: aggregation == .count ? "days" : nil, items: items), items, limit)
     }
 
     /// 하루 지표(대분류 시간·걸음·거리·운전 거리·수면): 확정한 하루 요약에서 날마다 한 값.
@@ -201,7 +214,7 @@ enum AssistantRecordQueryEngine {
         entry.amountKRW ?? (entry.currency == "KRW" ? entry.amount : nil)
     }
 
-    private static func ledger(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+    private static func ledger(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
         let kind: LedgerEntry.Kind = query.income ? .income : .expense
         let found = sources.ledger.filter { entry in
             entry.canceledAt == nil && entry.transfer == nil && entry.kind == kind && contains(span, entry.occurredAt)
@@ -216,7 +229,8 @@ enum AssistantRecordQueryEngine {
         }
         switch query.aggregation {
         case .sum:
-            return Result(kind: .ledger, aggregation: .sum, from: first, to: last, total: found.count, value: found.isEmpty ? nil : total, unit: "KRW", items: found.map(row))
+            let items = found.map(row)
+            return listing(Result(kind: .ledger, aggregation: .sum, from: first, to: last, total: found.count, value: found.isEmpty ? nil : total, unit: "KRW", items: items), items, limit)
         case .count:
             return Result(kind: .ledger, aggregation: .count, from: first, to: last, total: found.count, value: Double(found.count), unit: "count")
         case .max, .min:
@@ -237,17 +251,18 @@ enum AssistantRecordQueryEngine {
             return Result(kind: .ledger, aggregation: .avg, from: dayText(earliest, calendar), to: last, total: found.count,
                           value: found.isEmpty ? nil : total / Double(dayCount), unit: "KRW")
         case .list, .dday:
-            return Result(kind: .ledger, aggregation: .list, from: first, to: last, total: found.count, value: found.isEmpty ? nil : total, unit: "KRW", items: found.map(row))
+            let items = found.map(row)
+            return listing(Result(kind: .ledger, aggregation: .list, from: first, to: last, total: found.count, value: found.isEmpty ? nil : total, unit: "KRW", items: items), items, limit)
         }
     }
 
     /// 메모: 본문 전체에서 찾고, 보내는 것은 찾은 말 둘레 80자만.
-    private static func memos(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, calendar: Calendar) -> Result {
+    private static func memos(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, calendar: Calendar, limit: Int) -> Result {
         let found = sources.memos.filter { contains(span, $0.occurredAt) && (keys.isEmpty || MapHomeRecordSearch.matches(keys, [$0.text])) }
             .sorted { $0.occurredAt > $1.occurredAt }
         let items = found.map { Result.Item(date: dayText($0.occurredAt, calendar), time: timeText($0.occurredAt, calendar), title: snippet($0.text, around: keys.first)) }
-        return Result(kind: .memos, aggregation: query.aggregation == .count ? .count : .list, total: found.count,
-                      value: query.aggregation == .count ? Double(found.count) : nil, items: items)
+        return listing(Result(kind: .memos, aggregation: query.aggregation == .count ? .count : .list, total: found.count,
+                              value: query.aggregation == .count ? Double(found.count) : nil, items: items), items, limit)
     }
 
     static func snippet(_ text: String, around key: String?, length: Int = 80) -> String {
@@ -260,7 +275,7 @@ enum AssistantRecordQueryEngine {
     }
 
     /// 일정: 앱 계획 + 읽어 온 캘린더(구글·애플). 앞으로의 범위면 이른 것부터, 아니면 최근 것부터.
-    private static func schedule(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+    private static func schedule(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
         var rows: [(date: Date, item: Result.Item)] = []
         for plan in sources.plans where plan.status != .skipped && contains(span, plan.span.start)
             && (keys.isEmpty || MapHomeRecordSearch.matches(keys, [plan.title, plan.place?.name])) {
@@ -275,11 +290,11 @@ enum AssistantRecordQueryEngine {
         }
         let ahead = span.start.map { $0 >= calendar.startOfDay(for: now) } ?? false
         rows.sort { ahead ? $0.date < $1.date : $0.date > $1.date }
-        return Result(kind: .schedule, aggregation: query.aggregation == .count ? .count : .list, total: rows.count,
-                      value: query.aggregation == .count ? Double(rows.count) : nil, items: rows.map(\.item))
+        return listing(Result(kind: .schedule, aggregation: query.aggregation == .count ? .count : .list, total: rows.count,
+                              value: query.aggregation == .count ? Double(rows.count) : nil, items: rows.map(\.item)), rows.map(\.item), limit)
     }
 
-    private static func trips(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar) -> Result {
+    private static func trips(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
         let parse = { (text: String) -> Date? in
             let parts = text.split(separator: "-").compactMap { Int($0) }
             return parts.count == 3 ? calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) : nil
@@ -307,11 +322,11 @@ enum AssistantRecordQueryEngine {
                           note: left < 0 ? "in_progress" : nil)
         }
         let sorted = rows.sorted { $0.start > $1.start }
-        return Result(kind: .trips, aggregation: .list, total: sorted.count, items: sorted.map(item))
+        return listing(Result(kind: .trips, aggregation: .list, total: sorted.count, items: sorted.map(item)), sorted.map(item), limit)
     }
 
     /// 지난 날씨: 확정한 하루에 남긴 날씨 한 줄(하루 한 번 관측)에서 낱말로 찾는다.
-    private static func weather(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, calendar: Calendar) -> Result {
+    private static func weather(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, calendar: Calendar, limit: Int) -> Result {
         let days = sources.sealedDays.filter { day in
             guard let weather = day.weather, contains(span, day.dayStart) else { return false }
             return keys.isEmpty || MapHomeRecordSearch.matches(keys, [weather.condition, weather.symbolName])
@@ -319,7 +334,7 @@ enum AssistantRecordQueryEngine {
         let items = days.map { day in
             Result.Item(date: dayText(day.dayStart, calendar), title: day.weather?.condition ?? "", place: day.weather?.placeName, value: day.weather?.temperatureCelsius)
         }
-        return Result(kind: .weather, aggregation: .list, total: days.count, unit: "celsius", items: items, note: "one_reading_per_day")
+        return listing(Result(kind: .weather, aggregation: .list, total: days.count, unit: "celsius", items: items, note: "one_reading_per_day"), items, limit)
     }
 
     // MARK: 기기 안 답(서버를 못 쓸 때·0건일 때)

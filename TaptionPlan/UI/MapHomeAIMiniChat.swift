@@ -214,6 +214,10 @@ struct MapHomeAIMiniChat: View {
     @State private var consentText: String?
     /// 서버 AI를 거절한 사람에게 [서버 AI 켜기] 칩을 보인다.
     @State private var offersConsent = false
+    /// 기기에서 못 한 말. 사용자가 [서버 AI로 물어보기]를 눌렀을 때만 서버로 보낸다(QTA1124A01 5-2, 자동 승격 없음).
+    @State private var askServerText: String?
+    /// 체험 종료(`pro_required`) 뒤 기기에서 되는 대체 동작 칩(5-4).
+    @State private var offersOnDeviceActions = false
     @FocusState private var inputFocused: Bool
 
     static let silenceSeconds: TimeInterval = 1.3
@@ -286,6 +290,8 @@ struct MapHomeAIMiniChat: View {
         foundPlaces = nil
         pending = nil
         fallbackText = nil
+        askServerText = nil
+        offersOnDeviceActions = false
         MapHomeAIMiniChatStore.saveLines([])
         // 설정 파일(AppSettingsFile)은 백그라운드로 갈 때만 적힌다. 그 전에 앱이 꺼지면 지운 대화가 켤 때 되살아나므로 바로 적는다.
         AppSettingsFile.save()
@@ -421,6 +427,14 @@ struct MapHomeAIMiniChat: View {
                                 .background(Color.tpSurface, in: Capsule())
                         }
                     }
+                    if offersOnDeviceActions { onDeviceActionChips }
+                    if let askServerText, serverReady, AssistantAIConsent.current().cloud {
+                        chip(language.text("서버 AI로 물어보기", "Ask server AI"), "sparkles") {
+                            self.askServerText = nil
+                            self.fallbackText = nil
+                            askServer(askServerText, turns: turns(before: askServerText))
+                        }
+                    }
                     if offersConsent {
                         chip(language.text("서버 AI 켜기", "Turn on server AI"), "sparkles") {
                             self.fallbackText = nil
@@ -438,6 +452,32 @@ struct MapHomeAIMiniChat: View {
                 }
             }
         }
+    }
+
+    /// 5-4: 「기기에서 해 드릴 수 있는 건 이거예요」. 기기에서 되는 것만 둔다.
+    @ViewBuilder private var onDeviceActionChips: some View {
+        chip(language.text("지출 기록", "Log expense"), "wonsign.circle") {
+            leaveFallback()
+            say(language.text("「커피 4500원」처럼 말하거나 적어 주세요.", "Say or type something like \"coffee 4,500 won\"."))
+            inputFocused = true
+        }
+        chip(language.text("일정 추가", "Add plan"), "calendar.badge.plus") {
+            leaveFallback()
+            say(language.text("「내일 3시 치과 일정」처럼 말하거나 적어 주세요.", "Say or type something like \"dentist plan tomorrow at 3\"."))
+            inputFocused = true
+        }
+        chip(language.text("오늘 요약", "Today's summary"), "text.alignleft") {
+            leaveFallback()
+            let title = language.text("오늘 요약", "Today's summary")
+            lines.append(Line(role: .user, text: title))
+            runOnDevice(title, reason: .shortSummary)
+        }
+    }
+
+    private func leaveFallback() {
+        fallbackText = nil
+        askServerText = nil
+        offersOnDeviceActions = false
     }
 
     private func chip(_ title: String, _ icon: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
@@ -599,7 +639,7 @@ struct MapHomeAIMiniChat: View {
         lines.append(Line(role: .user, text: text))
         input = ""
         pending = nil
-        fallbackText = nil
+        leaveFallback()
         recordSearch = nil
         // [수정] 바로 다음에 보낸 이 말에만 고치기 전 답을 잇는다. 실패하거나 다른 길로 가도 다음 말에 남지 않는다.
         let correcting = correctingFrom
@@ -613,6 +653,16 @@ struct MapHomeAIMiniChat: View {
             handOff(text, to: connection)
             return
         }
+        // QTA1124A01 5-1(대표 결정 2026-11-24): 정해진 명령은 기기에서 끝내고 서버로 보내지 않는다. 기기에서 못 해도 올리지 않는다(5-2).
+        if let reason = MapHomeAIOnDevice.onDeviceReason(for: text) {
+            runOnDevice(text, reason: reason)
+            return
+        }
+        askServer(text, turns: Array(turns), correcting: correcting)
+    }
+
+    /// 서버 AI로 보낸다: 자유 대화·여행 같은 서버 몫, 또는 사용자가 [서버 AI로 물어보기]를 직접 누른 말.
+    private func askServer(_ text: String, turns: [AssistantCommandGateway.Turn], correcting: [AssistantLearningFeed.Expense]? = nil) {
         guard serverReady else {
             offerMemo(text, because: .notConnected)
             return
@@ -628,7 +678,7 @@ struct MapHomeAIMiniChat: View {
             defer { isSending = false }
             let context = commandContext(base: base(), consent: consent)
             let reqID = AssistantCommandGateway.newRequestID()
-            switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: Array(turns), context: context, env: .live) {
+            switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, env: .live) {
             case .success(let result): await handle(result, original: text, correcting: correcting)
             case .failure(.network):
                 // 연결이 없으면 기기에 모아 두고 다음에 미니 채팅을 열 때 1단부터 이어서 처리한다.
@@ -637,9 +687,59 @@ struct MapHomeAIMiniChat: View {
                 say(language.text("연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
                                   "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now."))
             case .failure(let failure):
+                countServerBlock(failure, text: text)
                 if failure.fallsBackOnDevice { offerMemo(text, because: failure) } else { say(message(for: failure)) }
+                if MapHomeAIOnDevice.offersAlternatives(failure) {
+                    offersOnDeviceActions = true
+                    say(language.text("기기에서 해 드릴 수 있는 건 아래와 같아요.", "Here's what I can do on this device."))
+                }
             }
         }
+    }
+
+    /// 기기에서 처리한다(QTA1124A01 5-1·5-2). 못 하면 메모 저장을 제안하고, 서버로는 사용자가 직접 누를 때만 간다.
+    private func runOnDevice(_ text: String, reason: AssistantRequestRoute.Reason) {
+        Task { @MainActor in
+            let summary = reason == .shortSummary ? await onDeviceSummary(yesterday: MapHomeAIOnDevice.asksYesterday(text)) : nil
+            switch MapHomeAIOnDevice.outcome(text, reason: reason, summary: summary, now: .now, language: language) {
+            case .propose(let command, let question):
+                say(question)
+                pending = Pending(original: text, question: question, batch: AssistantCommandBatch(commands: [command], invalidIDs: []), draftTrip: nil)
+            case .answer(let line):
+                say(line)
+            case .unsupported(let line):
+                fallbackText = text
+                askServerText = text
+                say(line + " " + language.text("메모로 남겨 둘까요?", "Save it as a memo?"))
+            }
+            DeviceUsageReport.recordAIRoute(.onDevice, reason: reason)
+        }
+    }
+
+    /// 짧은 요약 숫자: 어제는 확정한 하루, 오늘은 열 때 만든 하루(공유를 꺼 두었으면 기기 안에서만 다시 만든다).
+    private func onDeviceSummary(yesterday: Bool) async -> AssistantDaySummary? {
+        let now = Date.now
+        if yesterday {
+            guard let date = Calendar.current.date(byAdding: .day, value: -1, to: now) else { return nil }
+            let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+            return AssistantRecordQueryEngine.summary(model.sealedDay(for: date), titles: titles, ledger: LedgerBook.shared.entries, calendar: .current)
+        }
+        if let day { return MapHomeAICommandContext.summary(day) }
+        guard let input = await model.assistantActivityInput(for: now, now: now, calendar: .current),
+              let built = AssistantActivityBuilder.make(input, level: .summary) else { return nil }
+        return MapHomeAICommandContext.summary(built)
+    }
+
+    /// 서버가 막은 요청(체험 종료·한도·예산)을 사유 코드별로 센다(5-3). 숫자만 남는다.
+    private func countServerBlock(_ failure: AssistantCommandGateway.Failure, text: String) {
+        guard MapHomeAIOnDevice.blocksServer(failure) else { return }
+        DeviceUsageReport.recordAIRoute(.serverBlocked, reason: AssistantRequestRoute.reason(for: text))
+    }
+
+    /// 그 말 앞까지의 대화(서버 AI로 물어볼 때 잇는다).
+    private func turns(before text: String) -> [AssistantCommandGateway.Turn] {
+        let earlier = lines.lastIndex { $0.role == .user && $0.text == text }.map { Array(lines[..<$0]) } ?? lines
+        return earlier.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
     }
 
     /// 서버에 싣는 문맥: 오늘 전체 기록·오늘/어제 요약·날씨. 좌표는 없다.
@@ -671,16 +771,20 @@ struct MapHomeAIMiniChat: View {
         let now = Date.now
         let sources = recordSources()
         let query: AssistantRecordQuery
-        let found: AssistantRecordResult
+        var found: AssistantRecordResult
         if let record = search.record {
             query = record
             found = AssistantRecordQueryEngine.run(record, sources: sources, now: now, calendar: calendar)
         } else {
             (query, found) = AssistantRecordQueryEngine.keyword(search.query, sources: sources, now: now, calendar: calendar)
         }
+        let consent = AssistantAIConsent.current()
+        // VYG1124A01: 유료·베타가 서버 AI 검색을 켰을 때만 후보 순서를 다시 매긴다. 실패하면 기기 순서 그대로.
+        if serverReady, consent.cloud, let rerank = ServerRecordRerank.live() {
+            found = await AssistantRecordQueryEngine.reranked(query, question: original, sources: sources, now: now, calendar: calendar, using: rerank)
+        }
         recordSearch = search.query.isEmpty ? nil : search.query
         let local = AssistantRecordQueryEngine.sentence(found, query: query, language: language, calendar: calendar)
-        let consent = AssistantAIConsent.current()
         guard !found.isEmpty, serverReady, consent.cloud else {
             say(local)
             return
@@ -722,7 +826,16 @@ struct MapHomeAIMiniChat: View {
                 waiting.append(item)
             }
         }
-        if serverReady, consent.cloud {
+        // 예전에 맡긴 말 가운데 기기 몫(5-1)은 서버로 보내지 않고 하나씩 기기에서 처리한다.
+        let local = waiting.filter { MapHomeAIOnDevice.onDeviceReason(for: $0.text) != nil }
+        waiting.removeAll { MapHomeAIOnDevice.onDeviceReason(for: $0.text) != nil }
+        if let first = local.first, let reason = MapHomeAIOnDevice.onDeviceReason(for: first.text) {
+            queue.remove(first.reqID)
+            handled += 1
+            lines.append(Line(role: .user, text: first.text))
+            runOnDevice(first.text, reason: reason)
+        }
+        if local.isEmpty, serverReady, consent.cloud {
             let context = commandContext(base: base, consent: consent)
             for item in waiting.prefix(Self.offlineBatch) {
                 let result = await AssistantCommandGateway.send(reqID: item.reqID, text: item.text, turns: [], context: context, env: .live)
@@ -742,7 +855,10 @@ struct MapHomeAIMiniChat: View {
                 case .failure:
                     break
                 }
-                if case .failure(let failure) = result, failure != .duplicate, failure != .rejected { break }
+                if case .failure(let failure) = result {
+                    countServerBlock(failure, text: item.text)
+                    if failure != .duplicate, failure != .rejected { break }
+                }
                 if pending != nil { break } // 확인이 필요한 답이 오면 사용자가 고를 때까지 멈춘다.
             }
         }

@@ -72,7 +72,12 @@ final class OfflineVectorTileStore: Sendable {
     private struct Entry: Sendable {
         var bytes: Int
         var lastUsed: Date
+        /// 받아 저장한 시각(파일 만든 날짜). 이보다 `maxTileAge`가 지나면 연결돼 있을 때 새로 받는다(M6).
+        var savedAt: Date
     }
+
+    /// 저장한 타일을 새로 받기까지의 기간(대표 결정 2026-11-24: 7일). 오프라인이거나 저장할 수 없는 연결이면 옛 타일을 그대로 쓴다.
+    static let maxTileAge: TimeInterval = 7 * 24 * 3600
 
     private struct State: Sendable {
         /// 처음 필요할 때 디렉터리를 훑어 만든다. 메모리 압력이 오면 버린다.
@@ -106,11 +111,18 @@ final class OfflineVectorTileStore: Sendable {
         }
     }
 
-    /// 오프라인 우선: 타일은 저장돼 있으면 늘 쓴다. 판 정보(TileJSON)·글꼴·아이콘은 네트워크가 없을 때만 쓴다.
-    func shouldServe(_ url: URL, isOnline: Bool) -> Bool {
+    /// 오프라인 우선: 타일은 저장돼 있으면 쓴다. 다만 7일이 지난 타일은 새로 받아 저장할 수 있는 연결(`canRefresh`)이면 다시 받는다.
+    /// 판 정보(TileJSON)·글꼴·아이콘은 네트워크가 없을 때만 쓴다.
+    func shouldServe(_ url: URL, isOnline: Bool, canRefresh: Bool = false) -> Bool {
         guard let key = OfflineVectorKey(url: url) else { return false }
         if case .resource = key, isOnline { return false }
-        return contains(key)
+        let date = now()
+        return state.withLock { state in
+            loadIndexIfNeeded(&state)
+            guard let entry = state.index?[key.relativePath] else { return false }
+            if isOnline, canRefresh, date.timeIntervalSince(entry.savedAt) > Self.maxTileAge { return false }
+            return true
+        }
     }
 
     func data(for key: OfflineVectorKey) -> Data? {
@@ -123,8 +135,9 @@ final class OfflineVectorTileStore: Sendable {
         let date = now()
         let needsTouch = state.withLock { state -> Bool in
             loadIndexIfNeeded(&state)
-            let previous = state.index?[path]?.lastUsed ?? .distantPast
-            state.index?[path] = Entry(bytes: data.count, lastUsed: date)
+            let old = state.index?[path]
+            let previous = old?.lastUsed ?? .distantPast
+            state.index?[path] = Entry(bytes: data.count, lastUsed: date, savedAt: old?.savedAt ?? date)
             return date.timeIntervalSince(previous) >= Self.touchInterval
         }
         if needsTouch {
@@ -144,7 +157,7 @@ final class OfflineVectorTileStore: Sendable {
         try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: fileURL.path)
         state.withLock { state in
             loadIndexIfNeeded(&state)
-            state.index?[path] = Entry(bytes: data.count, lastUsed: date)
+            state.index?[path] = Entry(bytes: data.count, lastUsed: date, savedAt: date)
         }
     }
 
@@ -196,7 +209,8 @@ final class OfflineVectorTileStore: Sendable {
                       attributes[.type] as? FileAttributeType == .typeRegular else { continue }
                 let bytes = (attributes[.size] as? NSNumber)?.intValue ?? 0
                 let date = attributes[.modificationDate] as? Date ?? .distantPast
-                index[path] = Entry(bytes: bytes, lastUsed: date)
+                // 원자적 쓰기는 새 파일을 만들므로 만든 날짜가 받은 시각이다.
+                index[path] = Entry(bytes: bytes, lastUsed: date, savedAt: attributes[.creationDate] as? Date ?? date)
             }
         }
         state.index = index

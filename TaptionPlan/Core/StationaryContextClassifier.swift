@@ -421,13 +421,17 @@ struct StationaryContextClassifier: Sendable {
         return hour >= 9 && hour < 18
     }
 
-    fileprivate func containsMealWord(_ value: String) -> Bool {
+    /// D4(대표 결정 2026-11-24): 「저녁 회의」·「아침햇살 카페」는 식사가 아니다. 식사를 뜻하는 낱말이 있거나 짧은 제목에 때 낱말이 홀로 있을 때만.
+    static func containsMealWord(_ value: String) -> Bool {
         let text = value.lowercased()
-        return [
-            "아침", "점심", "저녁", "식사", "식당", "restaurant", "lunch",
-            "dinner", "breakfast",
-        ].contains(where: text.contains)
+        if ["회의", "미팅", "면담", "세미나", "발표", "워크숍", "meeting", "call", "standup", "review", "sync"].contains(where: text.contains) { return false }
+        if ["식사", "식당", "밥", "점심 약속", "저녁 약속", "점심식사", "저녁식사", "아침식사", "점심 식사", "저녁 식사", "아침 식사", "회식", "브런치",
+            "restaurant", "lunch", "dinner", "breakfast", "brunch"].contains(where: text.contains) { return true }
+        let words = text.split(whereSeparator: { $0.isWhitespace || $0.isPunctuation }).map(String.init)
+        return words.count <= 3 && words.contains { ["아침", "점심", "저녁"].contains($0) }
     }
+
+    fileprivate func containsMealWord(_ value: String) -> Bool { Self.containsMealWord(value) }
 
     private func isLowMotion(
         _ readings: [SensorReading],
