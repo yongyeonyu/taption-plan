@@ -15,7 +15,7 @@ struct LedgerReviewBand: View {
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").foregroundStyle(Color.tpSecondary)
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpInk)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)

@@ -307,11 +307,11 @@ struct MapHomeCounterDetailSheet: View {
     private var titleBar: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("카운터 상세")
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold))
+                .font(.tp(20, .bold))
                 .foregroundStyle(Color.tpInk)
             Spacer(minLength: 8)
             Text(dateText)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .foregroundStyle(Color.tpSecondary)
         }
         .padding(.horizontal, 20)
@@ -347,7 +347,7 @@ struct MapHomeCounterDetailSheet: View {
             Image(systemName: content.systemImage)
                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
             Text(content.title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                .font(.tp(13, .bold))
         }
         .foregroundStyle(isSelected ? Color.white : Color.tpInk)
         .padding(.horizontal, 14)
@@ -370,7 +370,7 @@ struct MapHomeCounterDetailSheet: View {
                 if !content.hourly.isEmpty { hourlyChart(content.hourly) }
                 if let note = content.note {
                     Text(note)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                        .font(.tp(14, .medium))
                         .foregroundStyle(Color.tpSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
@@ -395,17 +395,17 @@ struct MapHomeCounterDetailSheet: View {
                 .background(Color.tpAccent.opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(content.title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpSecondary)
                 Text(content.value)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(32)), weight: .bold))
+                    .font(.tp(32, .bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .foregroundStyle(Color.tpInk)
                 if let caption = content.caption {
                     Text(caption)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                        .font(.tp(12, .medium))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
@@ -434,7 +434,7 @@ struct MapHomeCounterDetailSheet: View {
             HStack {
                 ForEach([0, 6, 12, 18, 24], id: \.self) { hour in
                     Text("\(hour)")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .medium))
+                        .font(.tp(10, .medium))
                         .foregroundStyle(Color.tpSecondary)
                     if hour != 24 { Spacer(minLength: 0) }
                 }
@@ -447,7 +447,7 @@ struct MapHomeCounterDetailSheet: View {
     private func sectionCard(_ section: MapHomeCounterDetailContent.Section) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(section.title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                .font(.tp(13, .bold))
                 .foregroundStyle(Color.tpSecondary)
                 .padding(.leading, 4)
             VStack(spacing: 0) {
@@ -465,18 +465,18 @@ struct MapHomeCounterDetailSheet: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.title)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                        .font(.tp(15, .semibold))
                         .foregroundStyle(Color.tpInk)
                     if let subtitle = row.subtitle {
                         Text(subtitle)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                            .font(.tp(12, .medium))
                             .foregroundStyle(Color.tpSecondary)
                     }
                 }
                 Spacer(minLength: 8)
                 if !row.value.isEmpty {
                     Text(row.value)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                        .font(.tp(15, .bold))
                         .monospacedDigit()
                         .foregroundStyle(Color.tpInk)
                 }

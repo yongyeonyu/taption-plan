@@ -61,14 +61,14 @@ struct TravelMapVideoSection: View {
         VStack(alignment: .leading, spacing: 10) {
             if let trip, trip.isRenderable {
                 routeText(trip)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                    .font(.tp(14, .bold))
                     .foregroundStyle(Color.tpInk)
                 Text(summary(trip))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium).monospacedDigit())
+                    .font(.tp(12, .medium).monospacedDigit())
                     .foregroundStyle(Color.tpSecondary)
             }
             Text(message)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
             if phase == .rendering || phase == .saving {
                 progressRow(progress)
@@ -111,7 +111,7 @@ struct TravelMapVideoSection: View {
         ProgressView(value: value)
             .tint(Color.tpAccent)
         Text("\(Int((value * 100).rounded(.down)))%")
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium).monospacedDigit())
+            .font(.tp(12, .medium).monospacedDigit())
             .foregroundStyle(Color.tpSecondary)
     }
 
@@ -152,7 +152,7 @@ struct TravelMapVideoSection: View {
             EmptyView()
         case .saved:
             Label(language.text("사진에 저장됨", "Saved to Photos"), systemImage: "checkmark.circle.fill")
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                .font(.tp(15, .bold))
                 .foregroundStyle(Color.tpAccent)
         case .idle, .failed:
             Button(action: openEditor) {
@@ -160,7 +160,7 @@ struct TravelMapVideoSection: View {
                     isManual ? language.text("경로 편집", "Edit route") : language.text("직접 고치기", "Edit as manual trip"),
                     systemImage: "list.bullet"
                 )
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .medium))
+                .font(.tp(15, .medium))
                 .frame(maxWidth: .infinity, minHeight: TaptionControl.primary)
                 .foregroundStyle(Color.tpInk)
                 .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -168,7 +168,7 @@ struct TravelMapVideoSection: View {
             .buttonStyle(.plain)
             Button(action: start) {
                 Label(language.text("영상 만들기", "Make video"), systemImage: "film")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                    .font(.tp(16, .bold))
                     .frame(maxWidth: .infinity, minHeight: TaptionControl.primary)
                     .foregroundStyle(.white)
                     .background(Color.tpPrimaryFill, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))

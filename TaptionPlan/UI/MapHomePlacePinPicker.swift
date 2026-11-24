@@ -62,7 +62,7 @@ struct MapHomePlacePinPicker: View {
                 Text(canSave
                     ? language.text("이 위치로 저장", "Save this location")
                     : language.text("지도를 움직여 핀을 맞추세요", "Move the map to place the pin"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                    .font(.tp(15, .bold))
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .foregroundStyle(canSave ? Color.white : Color.tpSecondary)
                     .background(canSave ? tint : Color.tpBackground, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))

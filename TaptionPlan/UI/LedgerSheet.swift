@@ -295,23 +295,23 @@ struct LedgerRow: View {
             LedgerEntryIcon(entry: entry, size: 24).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .regular))
+                    .font(.tp(15, .regular))
                     .foregroundStyle(Color.tpInk)
                 // 시각을 맨 앞에(LDU1111A01).
                 Text([entry.occurredAt.formatted(date: .omitted, time: .shortened), entry.category.title(language), entry.payer, sourceText,
                       entry.canceledAt == nil ? nil : language.text("취소됨", "Canceled")].compactMap { $0 }.joined(separator: " · "))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .regular))
+                    .font(.tp(12, .regular))
                     .foregroundStyle(Color.tpSecondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                    .font(.tp(15, .semibold))
                     .strikethrough(entry.canceledAt != nil)
                     .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.green)
                 if entry.currency != "KRW", let krw = entry.amountKRW {
                     Text(LedgerMoney.text(krw, language: language))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .regular))
+                        .font(.tp(12, .regular))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }

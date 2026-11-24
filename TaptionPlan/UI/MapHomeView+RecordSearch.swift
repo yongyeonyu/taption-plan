@@ -38,7 +38,7 @@ extension MapHomeView {
 
     var tripSearchHeader: some View {
         Text(language.text("여행 팩·도시", "Trips & cities"))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+            .font(.tp(11, .semibold))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
@@ -65,10 +65,10 @@ extension MapHomeView {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tripSearchTitle(hit))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                         .lineLimit(1)
                     Text(detail.isEmpty ? badge : badge + " · " + detail)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                        .font(.tp(11, .regular))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -120,7 +120,7 @@ extension MapHomeView {
                     .monospacedDigit()
             }
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+        .font(.tp(11, .semibold))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 12)
         .frame(height: MapHomeSearchLayoutMath.searchRowHeight, alignment: .bottom)
@@ -152,10 +152,10 @@ extension MapHomeView {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(hit.title)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                         .lineLimit(1)
                     Text(hit.detail)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                        .font(.tp(11, .regular))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -179,7 +179,7 @@ extension MapHomeView {
                     .foregroundStyle(Color.tpAccent)
                     .frame(width: 22)
                 Text(language.text("AI에게 물어보기", "Ask AI"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpAccent)
                 Spacer(minLength: 0)
             }

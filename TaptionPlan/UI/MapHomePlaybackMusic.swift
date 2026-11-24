@@ -418,7 +418,7 @@ struct MapHomePlaybackMusicPicker: View {
             .disabled(!canPreview)
             .accessibilityLabel(preview.playing == nil ? language.text("미리듣기", "Preview") : language.text("미리듣기 멈춤", "Stop preview"))
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+        .font(.tp(14, .semibold))
         .onDisappear { preview.stop() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { preview.stop() }

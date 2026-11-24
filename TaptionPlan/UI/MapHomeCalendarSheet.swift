@@ -129,7 +129,7 @@ struct MapHomeCalendarSheet: View {
                 .padding(.top, 12)
             if selectedKind == .calories {
                 Text(caloriesNote)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(Color.tpSecondary)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -281,12 +281,12 @@ struct MapHomeCalendarSheet: View {
                         HStack(spacing: 4) {
                             TaptionCuteIcon(kind.systemImage, size: 18)
                             Text(kind.title(language))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                                .font(.tp(13, .medium))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
                         Text(MapHomeCalendarChipValue.text(kind: kind, value: chipSeconds(of: kind), language: language) ?? "–")
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                            .font(.tp(11, .medium))
                             .foregroundStyle(Color.tpSecondary)
                     }
                     .foregroundStyle(isOn ? tint : Color.tpInk)
@@ -314,7 +314,7 @@ struct MapHomeCalendarSheet: View {
             HStack(spacing: 5) {
                 TaptionCuteIcon("chart.bar.xaxis", size: 16)
                 Text(language.text("한달 평균", "Month avg"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -347,7 +347,7 @@ struct MapHomeCalendarSheet: View {
             HStack(spacing: 5) {
                 TaptionCuteIcon("plus", size: 16)
                 Text(language.text("추가", "Add"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
             }
             .foregroundStyle(Color.tpSecondary)
             .frame(maxWidth: .infinity, minHeight: 44)
@@ -383,22 +383,22 @@ struct MapHomeCalendarSheet: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(kind.title(language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                    .font(.tp(15, .semibold))
                     .foregroundStyle(Color.tpInk)
                 Spacer()
                 if showsMonthAverage {
                     Text(language.text("\(calendar.component(.month, from: monthStart))월 하루 평균", "Monthly daily average"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                        .font(.tp(12, .medium))
                         .foregroundStyle(Color.tpSecondary)
                 } else if selectedInMonth {
                     Text(language.runtimeText("\(calendar.component(.month, from: selected))월 \(calendar.component(.day, from: selected))일",
                                        selected.formatted(Date.FormatStyle().month(.abbreviated).day().locale(language.locale))))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                        .font(.tp(12, .medium))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
             Text(panelText(showsMonthAverage ? sum / Double(elapsedDays) : (selectedInMonth ? seconds(of: kind, on: selected) : 0), for: kind))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(26)), weight: .bold))
+                .font(.tp(26, .bold))
                 .foregroundStyle(tint)
             HStack(alignment: .bottom, spacing: 2) {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
@@ -431,12 +431,12 @@ struct MapHomeCalendarSheet: View {
     private var placeVisitList: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(language.text("방문한 곳 (10분 이상 · 30m 이내는 한 곳)", "Visited (10+ min, within 30 m merged)"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .padding(.bottom, 8)
             if visits.isEmpty {
                 Text(language.text("조건에 맞는 방문 장소가 없어요", "No places match"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpSecondary)
                     .padding(.vertical, 8)
             }
@@ -446,21 +446,21 @@ struct MapHomeCalendarSheet: View {
                         .foregroundStyle(Color.tpAccent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(visit.name)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                            .font(.tp(14, .medium))
                             .foregroundStyle(Color.tpInk)
                         if let building = visit.buildingName, !building.isEmpty, building != visit.name {
                             Text(building)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                                .font(.tp(11, .medium))
                                 .foregroundStyle(Color.tpSecondary)
                         }
                         Text("\(visit.arrival.formatted(date: .omitted, time: .shortened)) – \(visit.departure.formatted(date: .omitted, time: .shortened))"
                              + (visit.visitCount > 1 ? language.text(" · \(visit.visitCount)번", " · \(visit.visitCount)x") : ""))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                            .font(.tp(11, .medium))
                             .foregroundStyle(Color.tpSecondary)
                     }
                     Spacer(minLength: 8)
                     Text(Self.durationText(visit.seconds, language: language))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                         .foregroundStyle(Color.tpInk)
                 }
                 .padding(.vertical, 8)
@@ -483,8 +483,8 @@ struct MapHomeCalendarSheet: View {
 
     private func timeStat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
-            Text(value).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold)).foregroundStyle(Color.tpInk)
+            Text(title).font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
+            Text(value).font(.tp(14, .semibold)).foregroundStyle(Color.tpInk)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
@@ -511,7 +511,7 @@ struct MapHomeCalendarSheet: View {
                 jumpToToday()
             } label: {
                 Text(monthTitle)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(19)), weight: .bold))
+                    .font(.tp(19, .bold))
                     .foregroundStyle(Color.tpInk)
                     .padding(.horizontal, 8)
                     .frame(minHeight: 34)
@@ -541,7 +541,7 @@ struct MapHomeCalendarSheet: View {
         return LazyVGrid(columns: gridColumns, spacing: 0) {
             ForEach(Array(weekdays.enumerated()), id: \.offset) { index, weekday in
                 Text(weekday)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .medium))
+                    .font(.tp(10, .medium))
                     .foregroundStyle(weekdayColor(index: index))
                     .frame(maxWidth: .infinity)
             }
@@ -586,7 +586,7 @@ struct MapHomeCalendarSheet: View {
         } label: {
             VStack(spacing: 2) {
                 Text(String(day))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: isSelected ? .semibold : .regular))
+                    .font(.tp(15, isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? Color.white : dayColor(weekday: weekday, holiday: holiday))
                     .frame(width: 32, height: 28)
                     .background {
@@ -607,7 +607,7 @@ struct MapHomeCalendarSheet: View {
 
                 if let selectedKind {
                     Text(cellValueText(selectedKind, on: date))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .medium))
+                        .font(.tp(10, .medium))
                         .foregroundStyle(selectedKind.usesAccentTint ? Color.tpAccent : timeTint(selectedKind.rawValue))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)

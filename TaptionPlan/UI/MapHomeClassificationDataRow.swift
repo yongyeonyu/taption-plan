@@ -29,13 +29,13 @@ struct MapHomeClassificationDataRow: View {
                 }
             ))
             .tint(Color.tpReferenceMint)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+            .font(.tp(13, .semibold))
             .accessibilityIdentifier("classificationDataToggle")
             Text(language.text(
                 "켜면 분류를 고칠 때마다 시간대·길이·평균 속도·걸음 수·바꾸기 전 분류 → 바꾼 분류·확신도만 기기에 쌓아요. 좌표·장소 이름·일정 제목·날짜는 넣지 않아요. 자동으로 보내지 않고, 「내보내기」(파일) 또는 「서버로 보내기」(미리보기 확인 뒤)를 누를 때만 나가요.",
                 "When on, each time you fix a classification only the time of day, length, average speed, step count and the classification before → after with its confidence are kept on this device. Coordinates, place names, event titles and dates are never included. Nothing is sent automatically; data leaves only when you tap Export (a file) or Send to server (after a preview you confirm)."
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             if !isOn, total > 0 {
@@ -43,12 +43,12 @@ struct MapHomeClassificationDataRow: View {
                     "끄면 더 모으지 않아요. 이미 모은 \(total)건은 그대로 두고, 지우려면 「지우기」를 누르세요.",
                     "Turning it off stops collecting. The \(total) already collected stay until you tap Delete."
                 ))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                .font(.tp(11, .medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
             Text(language.text("기기에 \(total)건 모음", "\(total) collected on this device"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .accessibilityIdentifier("classificationDataCount")
             HStack(spacing: 10) {
@@ -65,7 +65,7 @@ struct MapHomeClassificationDataRow: View {
                     .buttonStyle(.bordered)
                     .disabled(total == 0)
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+            .font(.tp(13, .medium))
         }
         .task { reload() }
         .sheet(item: $exportFile) { file in

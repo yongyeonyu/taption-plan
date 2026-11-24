@@ -74,17 +74,17 @@ struct MapHomeSidebarNoteBubble: View {
                         MapHomeCalendarSourceLogo().frame(width: 12, height: 12)
                     }
                     Text(note.time)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                        .font(.tp(10, .semibold))
                         .foregroundStyle(Color.tpSecondary)
                         .monospacedDigit()
                 }
                 Text(note.title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                    .font(.tp(13, .bold))
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(3)
                 if let detail = note.detail, !detail.isEmpty {
                     Text(detail)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                        .font(.tp(11, .medium))
                         .foregroundStyle(Color.tpSecondary)
                         .lineLimit(6)
                 }

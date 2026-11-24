@@ -23,7 +23,7 @@ struct MapHomeBottomBarButton<Icon: View>: View {
             icon
                 .frame(width: 26, height: 26)
             Text(title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                .font(.tp(10, .semibold))
                 .foregroundStyle(Color.tpSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)

@@ -861,7 +861,7 @@ extension MapHomeView {
                 // 지금 모드 이름을 붙인다. 배치가 밀리지 않게 단추 밖에 얹는다(HUX1116A02).
                 .overlay(alignment: .bottom) {
                     Text(language.text("일상", "Everyday"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
+                        .font(.tp(10, .bold))
                         .foregroundStyle(Color.tpInk)
                         .lineLimit(1)
                         .fixedSize()

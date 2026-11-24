@@ -161,7 +161,7 @@ extension MapHomeNLEClipEditor {
                     if minute.isMultiple(of: labelEvery) {
                         context.draw(
                             Text(rulerLabel(minute))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .semibold))
+                                .font(.tp(9, .semibold))
                                 .foregroundStyle(Color.tpSecondary),
                             at: CGPoint(x: gutterWidth - 7, y: labelY),
                             anchor: .trailing
@@ -171,7 +171,7 @@ extension MapHomeNLEClipEditor {
                     if isDay, minute < track.rangeEndMinute {
                         context.draw(
                             Text(NLEDayWindow.dayLabel(dayIndex: NLEDayWindow.dayIndex(minute), baseDate: date))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(8)), weight: .bold))
+                                .font(.tp(8, .bold))
                                 .foregroundStyle(Color.tpAccent),
                             at: CGPoint(x: gutterWidth - 7, y: labelY + 11),
                             anchor: .trailing

@@ -275,7 +275,7 @@ struct MapHomeTodoButton: View {
                 .overlay(alignment: .topTrailing) {
                     if count > 0, !isOpen {
                         Text("\(count)")
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                            .font(.tp(10, .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
@@ -303,7 +303,7 @@ struct MapHomeTodoRows: View {
         ForEach(items) { item in
             VStack(alignment: .leading, spacing: 8) {
                 Text(MapHomeTodoRows.title(item, language: language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpInk)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
@@ -319,7 +319,7 @@ struct MapHomeTodoRows: View {
                             .tint(Color.tpAccent)
                     }
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .controlSize(.small)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

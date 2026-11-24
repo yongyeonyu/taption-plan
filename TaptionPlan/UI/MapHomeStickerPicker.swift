@@ -138,7 +138,7 @@ struct MapHomeStickerPickerSheet: View {
                             categoryID = category.id
                         } label: {
                             Text(category.title)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                                .font(.tp(13, .bold))
                                 .foregroundStyle(categoryID == category.id ? Color.white : Color.tpInk)
                                 .padding(.horizontal, 12)
                                 .frame(minHeight: TaptionMenuMetrics.minimumHitSize)

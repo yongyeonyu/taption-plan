@@ -26,13 +26,13 @@ struct GPXExportCard: View {
                     .frame(height: 130)
                     .background(Color.tpReferenceBlue.opacity(0.07), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                 Text(verbatim: summary(preview))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11.5)), weight: .semibold))
+                    .font(.tp(11.5, .semibold))
                     .monospacedDigit()
             }
             if let file {
                 ShareLink(item: file) {
                     Label(language.text("공유", "Share"), systemImage: "square.and.arrow.up")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                 }
                 .buttonStyle(.bordered)
                 .tint(Color.tpReferenceBlue)
@@ -41,7 +41,7 @@ struct GPXExportCard: View {
                  ? language.text("위치 점(위도·경도·고도·시각)만 담아요. 활동·건강·가계부·메모는 들어가지 않고, 다른 지도·운동 앱에서 열 수 있어요.",
                                  "Contains location points only (latitude, longitude, altitude, time). No activities, health, ledger or memos. Opens in other map and fitness apps.")
                  : status)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                .font(.tp(10.5, .medium))
                 .foregroundStyle(.secondary)
         }
         .task(id: Range(from: from, to: to)) { await load() }
@@ -132,7 +132,7 @@ struct GPSDataMenuSection<Row: View>: View {
             if isOpen {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(language.text("GPS 로그", "GPS log"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                     GPXExportCard(model: model, language: language)
                 }
                 .padding(12)

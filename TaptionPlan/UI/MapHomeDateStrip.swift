@@ -58,7 +58,7 @@ struct MapHomeDateStrip: View {
             if let onToday {
                 Button(action: onToday) {
                     Text(language.text("오늘", "Today"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                        .font(.tp(12, .bold))
                         .foregroundStyle(Color.tpAccent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -82,7 +82,7 @@ struct MapHomeDateStrip: View {
     private var monthLabel: some View {
         let month = calendar.component(.month, from: visibleDay)
         return Text(language.runtimeText("\(month)월", monthAbbreviation(for: visibleDay)))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
+            .font(.tp(11, .bold))
             .foregroundStyle(Color.tpInk)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -146,10 +146,10 @@ struct MapHomeDateStrip: View {
         } label: {
             VStack(spacing: 0) {
                 Text(weekday)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                    .font(.tp(10, .semibold))
                     .foregroundStyle(tint(for: day))
                 Text(String(calendar.component(.day, from: day)))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                    .font(.tp(16, .bold))
                     .foregroundStyle(Color.tpInk)
                     .monospacedDigit()
             }

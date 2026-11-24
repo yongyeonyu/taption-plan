@@ -158,7 +158,7 @@ private struct MapHomeWidePanelPresenter<Panel: View>: ViewModifier {
             if let title {
                 HStack {
                     Text(title)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                        .font(.tp(17, .bold))
                         .foregroundStyle(Color.tpInk)
                     Spacer()
                     closeButton

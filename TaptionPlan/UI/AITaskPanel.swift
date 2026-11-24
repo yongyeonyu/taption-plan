@@ -561,7 +561,7 @@ struct AssistantQuestionHost: View {
                     } icon: {
                         Image(systemName: "questionmark.bubble")
                     }
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpInk)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)

@@ -82,7 +82,7 @@ struct MapHomeCalendarTitleMenu: View {
                 Text(label)
                 Image(systemName: "chevron.up.chevron.down")
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(Color.tpReferenceBlue)
             .taptionMenuHitFrame(visualHeight: 13)
         }
@@ -108,7 +108,7 @@ struct MapHomeCalendarButton: View {
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
                         Text("\(count)")
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                            .font(.tp(10, .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
@@ -157,14 +157,14 @@ struct MapHomeTodayCalendarList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                .font(.tp(12, .semibold))
                 .foregroundStyle(Color.tpSecondary)
             switch state {
             case .loading:
                 ProgressView().controlSize(.small)
             case .needsPermission:
                 Text(language.text("구글 계정 일정을 보려면 캘린더 접근을 허용해 주세요.", "Allow calendar access to see Google events."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
                 Button(language.text("캘린더 접근 허용", "Allow calendar access")) {
                     Task {
@@ -172,33 +172,33 @@ struct MapHomeTodayCalendarList: View {
                         await load()
                     }
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                .font(.tp(12, .semibold))
             case .failed:
                 Text(language.text("구글 캘린더를 불러오지 못했어요. 설정에서 연결을 확인해 주세요.", "Could not load Google Calendar. Check the connection in Settings."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
             case .denied:
                 Text(language.text("캘린더 접근이 꺼져 있어요. 설정 > 개인정보 보호에서 허용해 주세요.", "Calendar access is off. Enable it in Settings > Privacy."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
             case .loaded(let events) where events.isEmpty:
                 Text(emptyText)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
             case .loaded(let events):
                 ForEach(events) { event in
                         VStack(alignment: .leading, spacing: 1) {
                             // 제목 위에 시간을 적어 제목이 길어도 언제인지 바로 보인다.
                             Text(timeText(event))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                                .font(.tp(11, .semibold))
                                 .foregroundStyle(Color.tpAccent)
                             Text(event.title)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                                .font(.tp(13, .medium))
                                 .foregroundStyle(Color.tpInk)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let notes = event.notes {
                                 Text(notes)
-                                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                                    .font(.tp(11, .medium))
                                     .foregroundStyle(Color.tpSecondary)
                                     .lineLimit(6)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -304,12 +304,12 @@ struct MapHomeCalendarConnectSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text(language.text("캘린더 연결", "Connect calendar"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(21)), weight: .bold))
+                    .font(.tp(21, .bold))
                 Spacer()
                 Button(language.text("닫기", "Close")) { dismiss() }
             }
             Text(language.text("일정을 읽어 지도와 활동 판정에 씁니다. 일정은 기기에만 저장합니다.", "Events are read for the map and activity detection and stay on this device."))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
             connectButton(
                 GoogleCalendarAccount.shared.isConnected ? language.text("구글 캘린더 연결 해제", "Disconnect Google") : language.text("구글 캘린더 바로 연결", "Connect Google Calendar"),
@@ -321,7 +321,7 @@ struct MapHomeCalendarConnectSheet: View {
             )
             if let message {
                 Text(message)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpAccent)
             }
             Spacer(minLength: 0)
@@ -339,7 +339,7 @@ struct MapHomeCalendarConnectSheet: View {
         } label: {
             HStack(spacing: 12) {
                 logo.frame(width: 22, height: 22)
-                Text(title).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold)).foregroundStyle(Color.tpInk)
+                Text(title).font(.tp(15, .semibold)).foregroundStyle(Color.tpInk)
                 Spacer()
             }
             .padding(.horizontal, 16)

@@ -283,11 +283,11 @@ struct LedgerDaySummarySection: View {
             if !entries.isEmpty {
                 HStack {
                     Label(language.text("지출", "Spending"), systemImage: "wonsign.circle.fill")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
                     Text(LedgerMoney.text(LedgerBook.total(entries, .expense), language: language))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                        .font(.tp(15, .bold))
                         .foregroundStyle(Color.tpInk)
                 }
                 ForEach(entries) { entry in
@@ -302,7 +302,7 @@ struct LedgerDaySummarySection: View {
                             .monospacedDigit()
                             .foregroundStyle(Color.tpInk)
                     }
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                    .font(.tp(14, .medium))
                 }
             }
         }

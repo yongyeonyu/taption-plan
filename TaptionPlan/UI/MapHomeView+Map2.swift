@@ -27,7 +27,7 @@ extension MapHomeView {
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(place.displayName)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12.5)), weight: .semibold))
+                        .font(.tp(12.5, .semibold))
                         .lineLimit(1)
                     Text(
                         place.point == nil
@@ -36,7 +36,7 @@ extension MapHomeView {
                                 ? language.text("등록 식당", "Restaurant")
                                 : language.text("사용자 위치", "User location")
                     )
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9.5)), weight: .medium))
+                        .font(.tp(9.5, .medium))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)

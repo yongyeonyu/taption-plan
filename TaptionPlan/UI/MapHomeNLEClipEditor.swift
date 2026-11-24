@@ -196,7 +196,7 @@ struct MapHomeNLEClipEditor: View {
                 dismiss()
             } label: {
                 Text(language.text("닫기", "Close"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .foregroundStyle(Color.tpReferenceRose)
                     .padding(.horizontal, 15)
                     .frame(minHeight: 38)
@@ -205,7 +205,7 @@ struct MapHomeNLEClipEditor: View {
             .buttonStyle(.plain)
             Spacer()
             Text(visibleDateTitle)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                .font(.tp(17, .bold))
                 .foregroundStyle(Color.tpInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -220,7 +220,7 @@ struct MapHomeNLEClipEditor: View {
                         Text(language.text("적용", "Apply"))
                     }
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                .font(.tp(14, .bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 15)
                 .frame(minHeight: 38)
@@ -262,7 +262,7 @@ struct MapHomeNLEClipEditor: View {
 
     private func laneTitle(_ text: String, width: CGFloat) -> some View {
         Text(text)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .bold))
+            .font(.tp(9, .bold))
             .foregroundStyle(Color.tpSecondary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -378,12 +378,12 @@ struct MapHomeNLEClipEditor: View {
             if blockHeight >= (isSelected ? 38 : 26), width > 34 {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Self.mainTitle(clip.option, language: language))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                        .font(.tp(12, .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     if blockHeight >= (isSelected ? 52 : 44), width > 78 {
                         Text(Self.rangeLabel(clip.startMinute, clip.endMinute))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                            .font(.tp(10, .semibold))
                             .opacity(0.88)
                             .lineLimit(1)
                     }
@@ -446,17 +446,17 @@ struct MapHomeNLEClipEditor: View {
                     .fill(Self.tint(for: clip.option.categoryID))
                     .frame(width: 10, height: 10)
                 Text(Self.mainTitle(clip.option, language: language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                    .font(.tp(14, .bold))
                     .lineLimit(1)
                 Text(Self.rangeLabel(clip.startMinute, clip.endMinute))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                    .font(.tp(12, .semibold))
                     .foregroundStyle(Color.tpSecondary)
                 Text(Self.durationLabel(clip.lengthMinutes, language: language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
                 if clip.isGap {
                     Text(language.text("미확인", "Unconfirmed"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
+                        .font(.tp(10, .bold))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
                         .background(Color.tpInk.opacity(0.08), in: Capsule())
@@ -464,7 +464,7 @@ struct MapHomeNLEClipEditor: View {
                 }
             } else {
                 Text(language.text("클립을 고르세요", "Select a clip"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpSecondary)
             }
             Spacer(minLength: 0)
@@ -563,7 +563,7 @@ struct MapHomeNLEClipEditor: View {
                 Image(systemName: "square.grid.2x2")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
                 Text(language.text("분류", "Category"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                    .font(.tp(11, .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }

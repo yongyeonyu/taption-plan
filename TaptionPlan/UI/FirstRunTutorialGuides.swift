@@ -89,7 +89,7 @@ struct FirstRunWelcomePage: View {
                 FirstRunMascot(scene: .groom, size: 120)
                     .frame(maxWidth: .infinity)
                 Text("BOKKI Plan")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(30)), weight: .bold))
+                    .font(.tp(30, .bold))
                     .foregroundStyle(Color.tpInk)
                     .accessibilityAddTraits(.isHeader)
                 Text(language.text("하루가 지도 위에 저절로 기록됩니다. 무엇부터 하면 되는지 차례로 알려 드릴게요.", "Your day records itself on a map. Here's what to do first, one step at a time."))
@@ -331,7 +331,7 @@ struct FirstRunAppleWatchPage: View {
     private var askContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(language.text("Apple Watch가 있나요?", "Do you have an Apple Watch?"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                .font(.tp(17, .bold))
                 .foregroundStyle(Color.tpInk)
             actionButton(language.text("있어요", "Yes"), identifier: "firstRunWatchYes") { hasWatchAnswer = true }
             actionButton(language.text("없어요", "No"), identifier: "firstRunWatchNo", isPrimary: false) { hasWatchAnswer = false }
@@ -377,7 +377,7 @@ struct FirstRunAppleWatchPage: View {
         HStack(spacing: 10) {
             ProgressView()
             Text(language.text("설치를 기다리는 중입니다", "Waiting for installation"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                .font(.tp(15, .semibold))
                 .foregroundStyle(Color.tpInk)
         }
         FirstRunRowView(
@@ -387,7 +387,7 @@ struct FirstRunAppleWatchPage: View {
         )
         if couldNotOpenWatchApp {
             Text(language.text("Watch 앱을 열지 못했습니다. iPhone에서 Watch 앱을 직접 열어 주세요.", "Couldn't open the Watch app. Open it on your iPhone."))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
         }
         actionButton(language.text("Watch 앱 다시 열기", "Open Watch app again"), identifier: "firstRunWatchOpen", isPrimary: false, action: openWatchApp)
@@ -400,7 +400,7 @@ struct FirstRunAppleWatchPage: View {
                 .foregroundStyle(Color.tpAccent)
                 .accessibilityHidden(true)
             Text(language.text("설치가 확인됐습니다", "Installation confirmed"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                .font(.tp(15, .semibold))
                 .foregroundStyle(Color.tpInk)
         }
         .accessibilityIdentifier("firstRunWatchInstalled")
@@ -421,7 +421,7 @@ struct FirstRunAppleWatchPage: View {
     private func actionButton(_ title: String, identifier: String, isPrimary: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                .font(.tp(15, .semibold))
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .foregroundStyle(isPrimary ? Color.white : Color.tpInk)
                 .background(isPrimary ? Color.tpAccent : Color.tpSurface, in: Capsule())
@@ -773,9 +773,9 @@ struct FirstRunPermissionSettingsRow: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("권한 설정", "Permission settings"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                        .font(.tp(14, .medium))
                     Text(language.text("위치, 건강, 사진, 캘린더, 알림", "Location, Health, Photos, Calendar, Notifications"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                        .font(.tp(10.5, .medium))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -793,7 +793,7 @@ struct FirstRunPermissionSettingsRow: View {
         .sheet(isPresented: $isPresented) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(language.text("권한 설정", "Permission settings"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(18)), weight: .bold))
+                    .font(.tp(18, .bold))
                     .foregroundStyle(Color.tpInk)
                     .padding(.horizontal, 18)
                     .padding(.top, 22)
@@ -823,9 +823,9 @@ struct FirstRunTutorialReplayRow: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("튜토리얼 다시 보기", "Replay tutorial"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                        .font(.tp(14, .medium))
                     Text(language.text("권한, 설정, 화면 사용법", "Permissions, setup, how to use the screen"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                        .font(.tp(10.5, .medium))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()

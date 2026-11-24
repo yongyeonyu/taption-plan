@@ -94,16 +94,16 @@ extension MapHomeView {
                 .overlay(Circle().stroke(Color(hex: memo.colorHex), lineWidth: 1))
             VStack(alignment: .leading, spacing: 3) {
                 Text(memo.title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .lineLimit(1)
                 if let text = memo.memo, !text.isEmpty {
                     Text(text)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                        .font(.tp(12, .medium))
                         .foregroundStyle(Color.tpSecondary)
                         .lineLimit(2)
                 }
                 Text(memo.occurredAt.formatted(date: .omitted, time: .shortened))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(Color.tpSecondary)
             }
             .foregroundStyle(Color.tpInk)
@@ -253,7 +253,7 @@ extension MapHomeView {
                             queueExpanded ? language.text("접기", "Collapse") : "+\(rows.count - Self.todoPanelCollapsedRows)",
                             systemImage: queueExpanded ? "chevron.up" : "chevron.down"
                         )
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                        .font(.tp(11, .semibold))
                         .foregroundStyle(Color.tpSecondary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
@@ -376,7 +376,7 @@ extension MapHomeView {
         if todoItems.isEmpty {
             if showsEmpty {
                 Text(language.text("지금 확인할 것이 없어요.", "Nothing to check right now."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .regular))
+                    .font(.tp(12, .regular))
                     .foregroundStyle(Color.tpSecondary)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
@@ -395,7 +395,7 @@ extension MapHomeView {
             }
             if memoLedgerFilter == .check {
                 Text(MapHomeTodoRows.footer(canUseAI: canUseAI, language: language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                    .font(.tp(11, .regular))
                     .foregroundStyle(Color.tpSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
@@ -438,13 +438,13 @@ extension MapHomeView {
                 .background(Color.white.opacity(0.9), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(memo.text)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(2)
                 LedgerMemoBadge(memoID: memo.id, language: language)
                 if showsTime {
                     Text(memo.occurredAt.formatted(date: .omitted, time: .shortened))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                        .font(.tp(11, .regular))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
@@ -517,7 +517,7 @@ extension MapHomeView {
         ZStack {
             VStack {
                 Text(language.text("지도를 움직여 핀 위치를 맞추세요", "Move the map to place the pin"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpInk)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
@@ -537,7 +537,7 @@ extension MapHomeView {
                         if pendingMemoLocationID != nil { finishMemoLocationPick(apply: false) }
                     } label: {
                         Text(language.text("취소", "Cancel"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                            .font(.tp(14, .semibold))
                             .foregroundStyle(Color.tpInk)
                             .padding(.horizontal, 18)
                             .frame(minHeight: 40)
@@ -555,7 +555,7 @@ extension MapHomeView {
                         Text(pendingMemoLocationID != nil
                              ? language.text("이 위치로", "Use this spot")
                              : language.text("여기에 메모", "Memo here"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                            .font(.tp(14, .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 18)
                             .frame(minHeight: 40)

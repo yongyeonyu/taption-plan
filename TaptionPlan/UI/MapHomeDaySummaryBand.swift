@@ -59,7 +59,7 @@ struct MapHomeDaySummaryBand: View, Equatable {
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
                     .foregroundStyle(Color.tpInk.opacity(0.55))
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+            .font(.tp(12, .semibold))
             .foregroundStyle(Color.tpInk)
             .padding(.horizontal, 14)
             .frame(minHeight: TaptionMenuMetrics.minimumHitSize)

@@ -29,7 +29,7 @@ struct MapHomeMapStickerMarker: View {
                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
                 .foregroundStyle(Color(hex: sticker.colorHex))
             Text(sticker.title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
+                .font(.tp(10, .bold))
                 .lineLimit(1)
                 .foregroundStyle(Color.tpInk)
                 .padding(.horizontal, 6)
@@ -55,10 +55,10 @@ struct MapHomeMapMemoMarker: View {
                 StickerGlyph(symbol: memo.iconSymbol(), colorHex: memo.iconColorHex, size: 24)
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
                 Text(memo.occurredAt.formatted(date: .omitted, time: .shortened))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .bold))
+                    .font(.tp(9, .bold))
             }
             Text(memo.text)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                .font(.tp(10, .semibold))
                 .lineLimit(1)
                 .frame(maxWidth: 118, alignment: .leading)
         }
@@ -259,14 +259,14 @@ struct MapHomeStickerEditorSheet: View {
         VStack(spacing: 6) {
             if let message = dictation.errorMessage {
                 Text(message)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(Color.tpHoliday)
                     .multilineTextAlignment(.center)
                 if MapHomeDictation.isPermissionDenied {
                     Button(language.text("설정 열기", "Open Settings")) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                    .font(.tp(12, .bold))
                 }
             }
             if dictation.isListening {
@@ -288,7 +288,7 @@ struct MapHomeStickerEditorSheet: View {
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .semibold))
                     // 지금 어떤 언어로 받아 적는지 버튼 안에 보여 준다.
                     Text(MapHomeDictation.languageName(forLocale: MapHomeDictation.speechLocaleIdentifier()))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
+                        .font(.tp(10, .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -340,10 +340,10 @@ struct MapHomeStickerEditorSheet: View {
                         memoPolishButton
                     }
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                .font(.tp(13, .bold))
                 if let aiMark, aiMark.text == memoText, !wantsAIPolish {
                     Label(MemoAIEditMarks.text(aiMark, language: language), systemImage: "sparkles")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                        .font(.tp(11, .semibold))
                         .foregroundStyle(Color.tpAccent)
                         .accessibilityIdentifier("memo-ai-edited")
                 }
@@ -352,14 +352,14 @@ struct MapHomeStickerEditorSheet: View {
                     Text(wantsAIPolish
                         ? language.text("저장하면 연결된 AI에게 맡겨요. 다음에 AI와 대화할 때 다듬어 보내 줘요.", "Saving hands it to your connected AI. It polishes it the next time you chat.")
                         : language.text("연결된 AI에게 맡겼어요. 다듬은 글이 오면 바뀌어요.", "Handed to your connected AI. It changes when the polished text arrives."))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                        .font(.tp(11, .medium))
                         .foregroundStyle(Color.tpSecondary)
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let message = memoPolishMessage {
                     Text(message.text)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                        .font(.tp(11, .medium))
                         .foregroundStyle(message.isFailure ? Color.tpHoliday : Color.tpSecondary)
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
@@ -496,7 +496,7 @@ struct MapHomeStickerEditorSheet: View {
         ZStack(alignment: .topLeading) {
             if memoText.isEmpty {
                 (prompt ?? Text(language.text("메모 내용", "Memo text")))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17))))
+                    .font(.tp(17))
                     .foregroundStyle(Color.tpSecondary)
                     .allowsHitTesting(false)
             }
@@ -553,7 +553,7 @@ struct MapHomeStickerEditorSheet: View {
                     TaptionCuteIcon("figure.walk", size: 15)
                         .foregroundStyle(Color.tpAccent)
                     Text(title)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                        .font(.tp(13, .bold))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
@@ -593,7 +593,7 @@ struct MapHomeStickerEditorSheet: View {
                 }
                 if editedPoint != nil {
                     Text(language.text("지도와 사이드바에 이 아이콘으로 보여요.", "This icon shows on the map and in the sidebar."))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                        .font(.tp(11, .medium))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
@@ -640,7 +640,7 @@ struct MapHomeStickerEditorSheet: View {
                 .frame(height: 150)
                 .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                 Text(String(format: "%.5f, %.5f", point.latitude, point.longitude))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
                 Button(language.text("위치 다시 고르기", "Choose again")) { requestLocation() }
                 Button(language.text("위치 지우기", "Remove location"), role: .destructive) {
@@ -661,7 +661,7 @@ struct MapHomeStickerEditorSheet: View {
                     revertStickerToMemo()
                 }
                 Text(language.text("스티커 내용을 메모로 다시 만들고 스티커는 지워요.", "Creates a memo with this text and removes the sticker."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(Color.tpSecondary)
             }
         }

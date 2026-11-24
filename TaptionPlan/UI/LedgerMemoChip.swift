@@ -15,7 +15,7 @@ struct LedgerMemoChip: View {
                 LedgerMemoOptOut.pending[memoID] = optedOut
             } label: {
                 Label(label(found), systemImage: optedOut ? "note.text" : (found.kind == .income ? "plus.circle.fill" : "wonsign.circle.fill"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                    .font(.tp(12, .bold))
                     .foregroundStyle(optedOut ? Color.tpSecondary : Color.tpAccent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)

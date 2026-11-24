@@ -58,7 +58,7 @@ struct LedgerMemoTabs: View {
                             Text(tab.title(language)).lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                    .font(.tp(12, .semibold))
                     .foregroundStyle(isSelected ? Color.tpInk : Color.tpSecondary)
                     .frame(maxWidth: isSelected ? .infinity : nil, minHeight: 30)
                     .padding(.horizontal, isSelected ? 8 : 6)
@@ -68,7 +68,7 @@ struct LedgerMemoTabs: View {
                     .overlay(alignment: .topTrailing) {
                         if let badge {
                             Text(badge)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .bold))
+                                .font(.tp(9, .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 4)
@@ -170,7 +170,7 @@ struct LedgerMemoHeader: View {
                     .accessibilityLabel(language.text("지출 넣기", "Add spending"))
                     .accessibilityIdentifier("memo-ledger-add")
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .mapHomeGlass(in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -252,17 +252,17 @@ struct LedgerMemoCard: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(2)
                 // 취소된 결제는 줄을 긋고 합계에서 뺀다(LCN1111A01).
                 Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language)
                      + (entry.canceledAt == nil ? "" : " · " + language.text("취소됨", "Canceled")))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                    .font(.tp(12, .semibold))
                     .strikethrough(entry.canceledAt != nil)
                     .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpAccent : Color.green)
                 Text("\(entry.occurredAt.formatted(date: .omitted, time: .shortened)) · \(entry.category.title(language))")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                    .font(.tp(11, .regular))
                     .foregroundStyle(Color.tpSecondary)
             }
             Spacer(minLength: 0)
@@ -290,7 +290,7 @@ struct LedgerMemoBadge: View {
     var body: some View {
         if let entry = LedgerBook.shared.entry(forMemo: memoID) {
             Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                .font(.tp(11, .semibold))
                 .foregroundStyle(Color.tpAccent)
         }
     }
@@ -428,11 +428,11 @@ struct MapHomeTodoScheduleCard: View {
                 .background(Color.white.opacity(0.9), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(2)
                 Text(time)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                    .font(.tp(11, .regular))
                     .foregroundStyle(Color.tpSecondary)
             }
             Spacer(minLength: 0)

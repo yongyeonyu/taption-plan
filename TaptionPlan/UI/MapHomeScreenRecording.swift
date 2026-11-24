@@ -589,10 +589,10 @@ struct MapHomeRecordingOptionsSheet: View {
         ScrollView(showsIndicators: false) {
         VStack(alignment: .leading, spacing: 14) {
             Text(language.text("재생 화면 녹화", "Record playback"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold))
+                .font(.tp(20, .bold))
                 .foregroundStyle(Color.tpInk)
             Text(language.text("지도는 항상 보입니다. 영상에 넣을 항목을 고르세요.", "The map is always shown. Choose what to include."))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
             permissionRow
             MapHomePlaybackRangePicker(language: language)
@@ -601,7 +601,7 @@ struct MapHomeRecordingOptionsSheet: View {
                 "기간은 영상 만들기에 들어갑니다. 화면 녹화는 하루만 담고, 고른 음악은 저장할 때 넣습니다.",
                 "Period applies to Render video. Screen recording captures one day, and your music is added when it saves."
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             Menu {
@@ -611,11 +611,11 @@ struct MapHomeRecordingOptionsSheet: View {
             } label: {
                 HStack {
                     Text(language.text("지도", "Map"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                        .font(.tp(14, .semibold))
                         .foregroundStyle(Color.tpInk)
                     Spacer()
                     Text(mapStyleTitle)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                        .font(.tp(13, .medium))
                         .foregroundStyle(Color.tpSecondary)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
@@ -659,7 +659,7 @@ struct MapHomeRecordingOptionsSheet: View {
             if MapHomeRangePreset.stored(rangePresetRaw) == .day {
             Button(action: onStart) {
                 Label(language.text("녹화하며 재생", "Record and play"), systemImage: "record.circle")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                    .font(.tp(16, .bold))
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(.white)
                     .background(Color.tpAccent, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -669,7 +669,7 @@ struct MapHomeRecordingOptionsSheet: View {
             if let onRenderVideo {
                 Button(action: onRenderVideo) {
                     Label(language.text("끊김 없는 영상 만들기", "Render smooth video"), systemImage: "film")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                        .font(.tp(16, .bold))
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .foregroundStyle(Color.tpAccent)
                         .background(Color.tpAccent.opacity(0.12), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -679,7 +679,7 @@ struct MapHomeRecordingOptionsSheet: View {
                     "프레임을 한 장씩 그려 60fps 영상으로 만듭니다. 화면 녹화와 달리 끊기지 않지만 만드는 데 몇 분 걸립니다.",
                     "Draws every frame into a 60 fps video. Unlike screen recording it never stutters, but takes a few minutes."
                 ))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                .font(.tp(11, .medium))
                 .foregroundStyle(.secondary)
             }
         }
@@ -696,20 +696,20 @@ struct MapHomeRecordingOptionsSheet: View {
             Text(photoAllowed
                  ? language.text("사진 저장 권한 허용됨 · 화면 녹화 권한은 녹화 시작 때 시스템이 묻습니다", "Photo saving allowed · The system asks for screen recording when it starts")
                  : language.text("사진 저장 권한이 필요합니다", "Photo saving permission is needed"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpSecondary)
             Spacer(minLength: 0)
             if !photoAllowed, photoStatus != .notDetermined,
                let url = URL(string: UIApplication.openSettingsURLString) {
                 Button(language.text("설정 열기", "Open Settings")) { UIApplication.shared.open(url) }
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                    .font(.tp(12, .bold))
             }
         }
     }
 
     private func toggle(_ title: String, _ isOn: Binding<Bool>) -> some View {
         Toggle(title, isOn: isOn)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+            .font(.tp(15, .semibold))
             .tint(Color.tpAccent)
     }
 }

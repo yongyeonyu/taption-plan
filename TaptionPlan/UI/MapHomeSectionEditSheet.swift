@@ -114,7 +114,7 @@ struct MapHomeSectionEditSheet: View {
                 dismiss()
             } label: {
                 Text(language.text("닫기", "Close"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .foregroundStyle(Color.tpReferenceRose)
                     .padding(.horizontal, 15)
                     .frame(minHeight: 38)
@@ -126,7 +126,7 @@ struct MapHomeSectionEditSheet: View {
             .buttonStyle(.plain)
             Spacer()
             Text(language.text("행동 구간 편집", "Edit activity section"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold))
+                .font(.tp(20, .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer()
@@ -134,7 +134,7 @@ struct MapHomeSectionEditSheet: View {
                 save()
             } label: {
                 Text(language.text("저장", "Save"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                    .font(.tp(14, .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 15)
                     .frame(minHeight: 38)
@@ -243,7 +243,7 @@ struct MapHomeSectionEditSheet: View {
                             ? "xmark.circle.fill"
                             : "rectangle.split.1x2"
                     )
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .foregroundStyle(isSlicing ? Color.white : sliceTint)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
@@ -304,7 +304,7 @@ struct MapHomeSectionEditSheet: View {
                 Text(language.text("대분류", "Category"))
                     .frame(width: 118)
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+            .font(.tp(13, .bold))
             .foregroundStyle(.secondary)
 
             GeometryReader { proxy in
@@ -366,13 +366,13 @@ struct MapHomeSectionEditSheet: View {
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(language.text("클립 편집", "Clip editor"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                        .font(.tp(14, .bold))
                         .foregroundStyle(Color.tpInk)
                     Text(language.text(
                         "24시간 대분류 클립과 서브클립을 동영상처럼 편집",
                         "Edit 24h clips and sub-clips like video"
                     ))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(Color.tpSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -457,7 +457,7 @@ struct MapHomeSectionEditSheet: View {
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
                     .foregroundStyle(.secondary)
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+            .font(.tp(13, .semibold))
             // 메뉴는 라벨 틀만 누르는 자리로 써서, 바깥 캡슐(44pt)의 여백까지 라벨 틀로 채운다(MNU1118A01).
             .frame(maxWidth: .infinity).padding(.horizontal, 10).frame(maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -509,7 +509,7 @@ struct MapHomeSectionEditSheet: View {
         } label: {
             VStack(spacing: 1) {
                 Text(title).font(.taptionFixed(size: 11)).foregroundStyle(.secondary)
-                Text(timeLabel(minute)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                Text(timeLabel(minute)).font(.tp(13, .bold))
             }
             .frame(width: 70, height: 44)
             .background(Color.tpSurface, in: Capsule())
@@ -526,7 +526,7 @@ struct MapHomeSectionEditSheet: View {
                 }
                 .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
                 Text(timeLabel(minute))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .semibold))
+                    .font(.tp(9, .semibold))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 5)
                     .position(x: 23, y: max(7, y + 7))
@@ -785,10 +785,10 @@ struct MapHomeSectionEditSheet: View {
                     Text(piece.category.localizedTitle(language)).lineLimit(1)
                     if blockHeight >= 54 {
                         Text("\(timeLabel(piece.startMinute))–\(timeLabel(piece.endMinute))")
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(8)), weight: .bold))
+                            .font(.tp(8, .bold))
                     }
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
+                .font(.tp(10, .bold))
                 .foregroundStyle(adaptiveLabelColor(on: piece.category.tint))
             }
         }

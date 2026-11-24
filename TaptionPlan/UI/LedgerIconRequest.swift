@@ -204,7 +204,7 @@ struct LedgerIconRequestSheet: View {
                 icon()
                 Text(title)
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(Color.tpInk)
             .frame(maxWidth: .infinity, minHeight: 64)
             .background(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.tpReferenceBlue : .clear, lineWidth: 2))

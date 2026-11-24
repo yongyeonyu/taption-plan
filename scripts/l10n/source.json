@@ -4781,12 +4781,12 @@
    "ko": "{0} 탑승",
    "en": "{0} ride",
    "files": [
+    "MapHomeSectionDetailEngine.swift:141",
     "MapHomeSidebarSupport.swift:111",
-    "MapHomeTimeRailSegmentEngine.swift:556",
-    "MapHomeSectionDetailEngine.swift:141"
+    "MapHomeTimeRailSegmentEngine.swift:556"
    ],
    "args": [
-    "name"
+    "MovementPresentation.englishTitle(for: item.mode)"
    ],
    "targets": [
     "TaptionPlan"
@@ -5494,12 +5494,12 @@
    "ko": "{0}분",
    "en": "{0}m",
    "files": [
-    "MapHomeUnconfirmedReviewSheet.swift:202",
     "HealthAndSensorModels.swift:706",
-    "RecordSummaryEngine.swift:30"
+    "RecordSummaryEngine.swift:30",
+    "FlightSearchViews.swift:138"
    ],
    "args": [
-    "remainder"
+    "minutes"
    ],
    "targets": [
     "TaptionPlan",
@@ -5579,13 +5579,13 @@
    "ko": "{0}시간 {1}분",
    "en": "{0}h {1}m",
    "files": [
-    "MapHomeUnconfirmedReviewSheet.swift:205",
     "AssistantRecordQueryEngine.swift:358",
-    "RecordSummaryEngine.swift:32"
+    "RecordSummaryEngine.swift:32",
+    "FlightSearchViews.swift:138"
    ],
    "args": [
-    "hours",
-    "remainder"
+    "minutes / 60",
+    "minutes % 60"
    ],
    "targets": [
     "TaptionPlan"
@@ -5671,9 +5671,9 @@
    "ko": "{0}시간",
    "en": "{0}h",
    "files": [
-    "MapHomeUnconfirmedReviewSheet.swift:204",
     "RecordSummaryEngine.swift:31",
-    "MapHomeAIOnDevice.swift:128"
+    "MapHomeAIOnDevice.swift:128",
+    "MapHomeCalendarSheet.swift:479"
    ],
    "args": [
     "hours"
@@ -34477,11 +34477,11 @@
    "ko": "{0} 탑승",
    "en": "{0} ride",
    "files": [
-    "MapHomeTimeRailSegmentEngine.swift:556",
-    "MapHomeSectionDetailEngine.swift:142"
+    "MapHomeSectionDetailEngine.swift:142",
+    "MapHomeTimeRailSegmentEngine.swift:556"
    ],
    "args": [
-    "MovementPresentation.englishTitle(for: segment.mode)"
+    "MovementPresentation.englishTitle(for: item.mode)"
    ],
    "targets": [
     "TaptionPlan"
@@ -39049,7 +39049,7 @@
    "ko": "글꼴 선택",
    "en": "Choose font",
    "files": [
-    "TaptionFont.swift:172"
+    "TaptionFont.swift:180"
    ],
    "args": [],
    "targets": [
@@ -39061,7 +39061,7 @@
    "ko": "글꼴",
    "en": "Font",
    "files": [
-    "TaptionFont.swift:158"
+    "TaptionFont.swift:166"
    ],
    "args": [],
    "targets": [

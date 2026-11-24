@@ -178,13 +178,13 @@ struct MapHomeTimeSidebar: View {
                     } label: {
                         ZStack(alignment: .topTrailing) {
                             Image(systemName: group.count == 1 ? group.first.flatMap { unconfirmedMode?($0)?.outlineSymbolName } ?? "questionmark" : "questionmark")
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                                .font(.tp(12, .bold))
                                 .foregroundStyle(Color.tpInk)
                                 .frame(width: 26, height: 26)
                                 .taptionRaised(.circle, fill: .tpSurface)
                             if group.count > 1 {
                                 Text("\(group.count)")
-                                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .bold))
+                                    .font(.tp(9, .bold))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 4)
                                     .background(Color.tpReferenceBlue, in: Capsule())
@@ -1103,7 +1103,7 @@ struct MapHomeTimeSidebar: View {
         if timeFormat == .twelveHour {
             VStack(spacing: -1) {
                 Text(minute / 60 % 24 < 12 ? MapHomeLanguage.current.text("오전", "AM") : MapHomeLanguage.current.text("오후", "PM"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(8)), weight: .bold))
+                    .font(.tp(8, .bold))
                 Text(timeFormat.timeLabel(minute, includesPeriod: false))
             }
         } else {

@@ -221,7 +221,7 @@ struct MapHomeWeatherNoticeView: View {
                 ))
             }
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .semibold))
+        .font(.tp(9, .semibold))
         .foregroundStyle(Color.tpInk.opacity(0.78))
         .multilineTextAlignment(.trailing)
         .padding(.horizontal, 7)

@@ -129,19 +129,19 @@ struct MapHomeStrideCalibrationSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(language.text("보폭 보정", "Stride calibration"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
+                    .font(.tp(22, .bold))
                 Text(language.text(
                     "현재 보폭 \(String(format: "%.0f", currentStride * 100))cm · 걸음 수 × 보폭으로 걸음 환산 거리를 계산합니다.",
                     "Stride \(String(format: "%.0f", currentStride * 100)) cm · used for step-based distance."
                 ))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text(language.text("1. 시작을 누르고 정한 거리를 걸은 뒤 종료를 누르세요.", "1. Tap Start, walk a known distance, then tap Stop."))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                     Text(language.text("\(steps)걸음", "\(steps) steps"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(34)), weight: .bold))
+                        .font(.tp(34, .bold))
                         .monospacedDigit()
                     Button(isMeasuring ? language.text("종료", "Stop") : language.text("시작", "Start")) {
                         isMeasuring ? stop() : start()
@@ -150,7 +150,7 @@ struct MapHomeStrideCalibrationSheet: View {
                     .tint(isMeasuring ? Color.tpHoliday : Color.tpAccent)
                     HStack {
                         Text(language.text("2. 걸은 거리", "2. Distance walked"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                            .font(.tp(13, .semibold))
                         TextField("10", text: $distanceText)
                             .keyboardType(.decimalPad)
                             .textFieldStyle(.roundedBorder)
@@ -167,7 +167,7 @@ struct MapHomeStrideCalibrationSheet: View {
 
                 HStack {
                     Text(language.text("직접 입력", "Manual"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                     TextField("75", text: $manualCentimeters)
                         .keyboardType(.decimalPad)
                         .textFieldStyle(.roundedBorder)
@@ -177,7 +177,7 @@ struct MapHomeStrideCalibrationSheet: View {
                     Button(language.text("저장", "Save")) { saveManual() }.buttonStyle(.bordered)
                 }
                 if let message {
-                    Text(message).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium)).foregroundStyle(Color.tpAccent)
+                    Text(message).font(.tp(13, .medium)).foregroundStyle(Color.tpAccent)
                 }
             }
             .padding(22)

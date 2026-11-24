@@ -60,7 +60,7 @@ extension Font {
         size: CGFloat,
         weight: Font.Weight = .regular
     ) -> Font {
-        .taptionFixed(size: TaptionType.scaled(TaptionType.snapped(size + 2)), weight: weight)
+        .tp(size + 2, weight)
     }
 }
 

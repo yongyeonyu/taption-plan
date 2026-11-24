@@ -511,7 +511,7 @@ extension MapHomeView {
                             ? language.text("위치 권한이 모자라요", "Location access is limited")
                             : language.text("위치 기록을 기다리는 중", "Waiting for location")
                 )
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 9)
@@ -587,11 +587,11 @@ extension MapHomeView {
     func displayDropdownRow(_ systemImage: String, _ title: String, _ value: String) -> some View {
         HStack(spacing: 8) {
             Label(title, systemImage: systemImage)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                .font(.tp(14, .semibold))
                 .foregroundStyle(Color.tpInk)
             Spacer()
             Text(value)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .lineLimit(1)
             Image(systemName: "chevron.up.chevron.down")
@@ -607,7 +607,7 @@ extension MapHomeView {
     func displaySubRow(_ systemImage: String, _ title: String) -> some View {
         HStack(spacing: 8) {
             Label(title, systemImage: systemImage)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                .font(.tp(14, .semibold))
                 .foregroundStyle(Color.tpInk)
             Spacer()
             Image(systemName: "chevron.right")
@@ -630,7 +630,7 @@ extension MapHomeView {
             HStack(spacing: 13) {
                 MapHomeMenuIconChip(systemImage: systemImage, tint: tint)
                 Text(title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                    .font(.tp(16, .semibold))
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
@@ -646,7 +646,7 @@ extension MapHomeView {
 
     func menuGroupLabel(_ title: String) -> some View {
         Text(title)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+            .font(.tp(12, .bold))
             .foregroundStyle(Color.tpSecondary)
             .modifier(MapHomeMenuGroupLabelPadding())
             .padding(.bottom, 6)
@@ -680,7 +680,7 @@ extension MapHomeView {
                 HStack(spacing: 13) {
                     MapHomeMenuIconChip(systemImage: "paintpalette.fill", tint: .tpMenuChip("#9A5B8F"))
                     Text(language.text("행동 분류", "Activity categories"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                        .font(.tp(16, .semibold))
                     Spacer()
                     Image(systemName: isCategoryMenuExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
@@ -714,7 +714,7 @@ extension MapHomeView {
                                 .frame(width: 60, height: MapHomeGrowthAccessoryCatalog.hatAssetName(for: homeGrowthHistory.season.equippedAccessory) == nil ? 46 : 60)
                                 .clipped()
                                 Text(category.localizedTitle(language))
-                                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                                    .font(.tp(13, .medium))
                                 Spacer()
                                 if !MapHomeCategoryDetailRows.menuDetails(for: category.id).isEmpty {
                                     Button {
@@ -752,7 +752,7 @@ extension MapHomeView {
                                             Image(systemName: activePaletteCategoryID == category.id
                                                 ? "chevron.up"
                                                 : "paintpalette.fill")
-                                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .bold))
+                                                .font(.tp(9, .bold))
                                                 .foregroundStyle(.white)
                                         }
                                 }
@@ -802,7 +802,7 @@ extension MapHomeView {
                                         ),
                                         supportsOpacity: false
                                     )
-                                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
+                                    .font(.tp(10, .semibold))
                                     .frame(maxWidth: .infinity, minHeight: 28)
                                     .padding(.horizontal, 5)
                                     .background(Color.tpInk.opacity(0.07), in: Capsule())
@@ -831,7 +831,7 @@ extension MapHomeView {
                             Image(systemName: "plus.circle.fill")
                                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
                             Text(language.text("사용자 추가", "Add custom"))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                                .font(.tp(13, .semibold))
                             Spacer()
                         }
                         .foregroundStyle(Color.tpReferenceBlue)
@@ -850,7 +850,7 @@ extension MapHomeView {
                                     .foregroundStyle(Color(hex: category.hex))
                                     .frame(width: 20)
                                 Text(category.title)
-                                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                                    .font(.tp(13, .medium))
                                 Spacer()
                                 Button {
                                     editingUserCategory = category
@@ -913,7 +913,7 @@ extension MapHomeView {
                 }
                 .padding(.leading, 12)
                 Text(language.text("색상을 선택하면 즉시 저장됩니다.", "Colors save immediately."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                    .font(.tp(10.5, .medium))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 20)
             }
@@ -928,7 +928,7 @@ extension MapHomeView {
                 HStack(spacing: 13) {
                     MapHomeMenuIconChip(systemImage: "mappin.and.ellipse", tint: .tpMenuChip("#C8553D"))
                     Text(language.text("위치", "Location"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                        .font(.tp(16, .semibold))
                     Spacer()
                     Image(systemName: isLocationMenuExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
@@ -966,14 +966,14 @@ extension MapHomeView {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(language.text("사용자", "User"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                            .font(.tp(14, .semibold))
                         Text(
                             language.text(
                                 "등록된 사용자 위치 \(userLocationCount)개",
                                 "\(userLocationCount) saved user locations"
                             )
                         )
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                            .font(.tp(10.5, .medium))
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -999,7 +999,7 @@ extension MapHomeView {
                 VStack(alignment: .leading, spacing: 4) {
                     if userLocationCount == 0 {
                         Text(language.text("등록된 사용자 위치가 없습니다.", "No saved user locations."))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                            .font(.tp(11, .medium))
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 6)
@@ -1020,7 +1020,7 @@ extension MapHomeView {
                             language.text("사용자 위치 관리", "Manage user locations"),
                             systemImage: "slider.horizontal.3"
                         )
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11.5)), weight: .semibold))
+                        .font(.tp(11.5, .semibold))
                         .foregroundStyle(Color.tpReferenceBlue)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 6)
@@ -1040,7 +1040,7 @@ extension MapHomeView {
                 HStack(spacing: 13) {
                     MapHomeMenuIconChip(systemImage: "square.3.layers.3d", tint: .tpMenuChip("#C98A3F"))
                     Text(language.text("표시", "Display"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                        .font(.tp(16, .semibold))
                     Spacer()
                     Image(systemName: isDisplayMenuExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
@@ -1110,7 +1110,7 @@ extension MapHomeView {
         } label: {
             HStack(spacing: 8) {
                 Label(title, systemImage: systemImage)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .foregroundStyle(Color.tpInk)
                 Spacer()
                 Image(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down")
@@ -1127,7 +1127,7 @@ extension MapHomeView {
     func displayToggle(_ title: String, systemImage: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             Label(title, systemImage: systemImage)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                .font(.tp(14, .semibold))
         }
         .tint(Color.tpReferenceBlue)
         .padding(.vertical, 8)

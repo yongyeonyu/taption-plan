@@ -251,10 +251,10 @@ extension MapHomeView {
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(location.name)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12.5)), weight: .semibold))
+                        .font(.tp(12.5, .semibold))
                         .lineLimit(1)
                     Text(language.runtimeText(location.kind.title, location.kind.englishTitle))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9.5)), weight: .medium))
+                        .font(.tp(9.5, .medium))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -280,9 +280,9 @@ extension MapHomeView {
                     MapHomeLocationThumbnail(destination: destination, size: 34)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(language.runtimeText(destination.koreanName, destination.englishName))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                            .font(.tp(14, .semibold))
                         Text(locationDestinationSubtitle(destination))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                            .font(.tp(10.5, .medium))
                             .foregroundStyle(destination == .user ? destination.tint : .secondary)
                     }
                     Spacer()

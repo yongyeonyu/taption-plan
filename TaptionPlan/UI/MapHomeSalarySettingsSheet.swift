@@ -122,7 +122,7 @@ struct MapHomeSalarySettingsSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 if !showsOnlyPayInput {
                     Text(language.text("연봉 카운터", "Salary counter"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
+                        .font(.tp(22, .bold))
                     Text(isAILinked
                         ? language.text(
                             "업무 시간에만 번 돈이 쌓여요. AI를 연결했다면 급여 설정을 AI도 읽고 바꿀 수 있어요.",
@@ -132,7 +132,7 @@ struct MapHomeSalarySettingsSheet: View {
                             "업무 시간에만 번 돈이 쌓여요. 금액은 이 기기에만 저장돼요.",
                             "Earnings grow only during work time. Stored only on this device."
                         ))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpSecondary)
                 }
 
@@ -148,7 +148,7 @@ struct MapHomeSalarySettingsSheet: View {
                     }
                     .pickerStyle(.segmented)
                     Text(language.text("고른 하나만 카운터에 쓰여요. 적은 금액은 나머지 칸에 환산해 보여 줘요.", "Only the selected one runs the counter. Other tabs show the converted amount."))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                     if inputTab == .allowance {
                         allowanceFields
                     } else if inputTab == .hourly {
@@ -177,13 +177,13 @@ struct MapHomeSalarySettingsSheet: View {
                         }
                         .pickerStyle(.segmented)
                         Toggle(language.text("주휴수당 포함(주 15시간 이상)", "Include weekly holiday pay"), isOn: $weeklyHoliday)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                            .font(.tp(13, .medium))
                             .tint(Color.tpAccent)
                         Text(language.text(
                             "시간 = 돈. 근무 시간이 늘면 금액도 같이 올라요. 입력하지 않은 쪽은 세금 방식으로 자동 계산해요.",
                             "Time = money. Earnings rise with work hours. The other field is computed from the tax method."
                         ))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                     } else {
                         let grossWon = MapHomeSalaryPolicy.linkedAnnualGross(linkedSettings)
                         let netWon = MapHomeSalaryPolicy.netOfGross(grossWon)
@@ -210,7 +210,7 @@ struct MapHomeSalarySettingsSheet: View {
                             annualText = String(Int(annualPay.rounded()))
                         }
                         Text(language.text("연봉이나 월급 중 하나만 적으면 나머지는 자동 계산돼요(월급제면 월급만).", "Enter either annual or monthly; the other is computed."))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                            .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                     }
                 }
 
@@ -222,7 +222,7 @@ struct MapHomeSalarySettingsSheet: View {
                     }
                     .pickerStyle(.segmented)
                     Text(language.text("연봉·시급 모두 여기서 고른 기준으로 카운터와 누적 금액을 보여 줘요.", "Counter and totals use this basis for annual and hourly pay."))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                 }
                 }
 
@@ -233,11 +233,11 @@ struct MapHomeSalarySettingsSheet: View {
                 // 2-1. 지난달 실제 받은 월급(수당 포함) → 수당 모델
                 card {
                     Text(language.text("받은 월급 기록(실수령 세후, 수당 포함)", "Pay received (net, incl. overtime)"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                        .font(.tp(13, .medium))
                     ForEach(pastMonthKeys, id: \.self) { key in
                         let hours = (pastMonthWorkSeconds[key] ?? 0) / 3_600
                         HStack {
-                            Text(monthLabel(key)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                            Text(monthLabel(key)).font(.tp(13, .medium))
                             Text(language.text("근무 \(String(format: "%.0f", hours))시간", "\(String(format: "%.0f", hours)) h"))
                                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)))).foregroundStyle(Color.tpSecondary)
                             Spacer()
@@ -249,7 +249,7 @@ struct MapHomeSalarySettingsSheet: View {
                             .multilineTextAlignment(.trailing)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 130)
-                            Text(currencyUnit).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13))))
+                            Text(currencyUnit).font(.tp(13))
                         }
                     }
                     Text(model.sampleCount == 0
@@ -258,7 +258,7 @@ struct MapHomeSalarySettingsSheet: View {
                             "기록 \(model.sampleCount)개월로 맞춤: 고정 \(won(model.fixedMonthly)) + 209시간 초과 1시간당 \(won(model.overtimeHourly)).",
                             "Fitted from \(model.sampleCount) months: fixed \(won(model.fixedMonthly)) + \(won(model.overtimeHourly)) per hour over 209."
                          ))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                     if let expectedPay {
                         row(language.text("이번 달 예상 월급(\(basis))", "Expected this month (\(basis))"), won(expectedPay), bold: true)
                     }
@@ -278,7 +278,7 @@ struct MapHomeSalarySettingsSheet: View {
                         "근무 \(String(format: "%.1f", monthWorkSeconds / 3_600))시간 기준 계산값 \(won(computed)). 실제와 다르면 고쳐 주세요(비우면 계산값).",
                         "Computed \(won(computed)) for \(String(format: "%.1f", monthWorkSeconds / 3_600)) h. Edit if different."
                     ))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                    .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                 }
 
                 // 4. 누적 시급(고칠 수 없음)
@@ -288,12 +288,12 @@ struct MapHomeSalarySettingsSheet: View {
                         "이번 달 예상 월급 ÷ 예상 근무 \(String(format: "%.0f", max(projectedMonthWorkSeconds, monthWorkSeconds) / 3_600))시간(지금까지 \(String(format: "%.0f", monthWorkSeconds / 3_600))시간 + 최근 8주 요일별 추세). 야근이 늘면 수당도 같이 늘고, 월말엔 그 달 월급과 맞아요. 누적을 고쳤으면 누적 ÷ 근무 시간.",
                         "Expected pay ÷ projected \(String(format: "%.0f", max(projectedMonthWorkSeconds, monthWorkSeconds) / 3_600)) h (\(String(format: "%.0f", monthWorkSeconds / 3_600)) h so far + 8-week trend). Overtime raises both; exact at month end."
                     ))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                 }
 
                 // 5. 간격별 금액
                 Text(language.text("표시 간격", "Update every"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                 Picker("", selection: $tickSeconds) {
                     ForEach(MapHomeSalaryPolicy.tickChoices, id: \.self) { seconds in
                         Text(MapHomeSalaryPolicy.intervalTitle(seconds, language: language)).tag(seconds)
@@ -313,13 +313,13 @@ struct MapHomeSalarySettingsSheet: View {
 
                 // PAY1112A02: 끄면 급여 설정을 AI에게 올리지 않고 AI가 바꾸지도 못한다.
                 Toggle(language.text("AI 연동", "AI link"), isOn: $isAILinked)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .tint(Color.tpAccent)
                 Text(language.text(
                     "끄면 연결된 AI가 급여 금액과 설정을 읽거나 바꿀 수 없어요.",
                     "When off, a connected AI cannot read or change your pay amounts and settings."
                 ))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
 
                 if settings.isConfigured {
                     Button(language.text("연봉 카운터 끄기", "Turn off"), role: .destructive) {
@@ -372,7 +372,7 @@ struct MapHomeSalarySettingsSheet: View {
             }
             HStack {
                 Text(language.text("금액", "Amount"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                 Spacer()
                 TextField("0", text: $directText)
                     .keyboardType(region.usesDecimalCurrency ? .decimalPad : .numberPad)
@@ -380,7 +380,7 @@ struct MapHomeSalarySettingsSheet: View {
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 130)
                     .onChange(of: directText) { _, _ in saveDirectAmount() }
-                Text(currencyUnit).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13))))
+                Text(currencyUnit).font(.tp(13))
             }
             Picker("", selection: Binding(
                 get: { isHourly ? hourlyIsNet : isNetInput },
@@ -397,7 +397,7 @@ struct MapHomeSalarySettingsSheet: View {
                 "입력한 금액을 그대로 써요. 세금은 계산하지 않아요.",
                 "The amount is used as entered. Taxes are not calculated."
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+            .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
         }
     }
 
@@ -425,7 +425,7 @@ struct MapHomeSalarySettingsSheet: View {
             dismiss()
         } label: {
             Text(language.text("저장", "Save"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                .font(.tp(16, .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(Color.tpAccent, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -471,7 +471,7 @@ struct MapHomeSalarySettingsSheet: View {
             "근무·수면과 상관없이 24시간 내내 쌓여요. 카운터에는 그날 0시부터 번 돈이 보여요.",
             "Grows around the clock. The counter shows what you earned since midnight."
         ))
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -493,7 +493,7 @@ struct MapHomeSalarySettingsSheet: View {
     /// 입력은 바로 저장한다.
     private func field(_ title: String, text: Binding<String>, unit: String, placeholder: String, onChange: @escaping () -> Void) -> some View {
         HStack {
-            Text(title).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+            Text(title).font(.tp(13, .medium))
             Spacer()
             TextField(grouped(placeholder), text: Binding(
                 get: { grouped(text.wrappedValue) },
@@ -504,7 +504,7 @@ struct MapHomeSalarySettingsSheet: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 130)
                 .onChange(of: text.wrappedValue) { _, _ in onChange() }
-            Text(unit).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13))))
+            Text(unit).font(.tp(13))
         }
     }
 

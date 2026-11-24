@@ -54,7 +54,7 @@ struct MapHomeUnconfirmedBatchSheet: View {
                         ForEach(categories) { category in
                             Button { Task { await confirm(category) } } label: {
                                 Label(category.localizedTitle(language), systemImage: category.systemImage)
-                                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                                    .font(.tp(13, .semibold))
                                     .frame(maxWidth: .infinity, minHeight: 44)
                             }
                             .buttonStyle(.bordered)

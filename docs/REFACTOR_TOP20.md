@@ -119,6 +119,12 @@
 - 번역 추출기의 영어 표 경로(`extract.py` `EN_TABLES`)를 새 파일로 고쳤습니다. 카탈로그(`xcstrings`) 변화 없음, `source.json`은 위치 줄만 바뀜.
 - 동결 파일이 모두 1,200줄 아래가 되어(`AppShellView` 1,177·`HealthKitImportCoordinator` 1,080·`MapHomeNLEClipEditor` 1,174·`MapHomeVectorMap` 910은 이미 내려와 있었음) `docs/architecture-baseline.json`의 `frozen_files`를 비웠습니다. 이제 어느 파일도 1,200줄을 넘으면 실패합니다.
 
+## 결과 6 (RFT1125A02, 2026-11-25) — 글꼴 호출 짧게(계획 2번)
+
+- `TaptionFont.swift`에 `Font.tp(_ size:, _ weight: = .regular)`를 두고, `.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(N)), weight: W)` 꼴 558곳(79개 파일)을 `.tp(N, W)`로 바꿨습니다. 도우미가 같은 식을 그대로 돌려주므로 글꼴·크기·굵기·글자 크기 설정 반영은 그대로입니다.
+- 남긴 곳: 인자에 괄호가 있는 2곳(`AppShellView` 여러 줄 호출, `taptionStyle` 안의 `weight ?? (…)`)과 `TaptionType.label`·`caption` 같은 상수를 쓰는 호출(`snapped`를 거치지 않아 값이 다름).
+- 시트 표시 불리언 29개를 enum 하나로 묶는 일(계획 4번)은 「동시에 두 시트」가 막히는 동작 변화라 대표 확인 뒤로 미룹니다.
+
 ## 옛 「지도 여행 모드」 죽은 코드 (RFT1116A02)
 
 `MapHomeView`의 `@State var isTravelMode = false`와 그것만 쓰는 코드입니다. `main` `edd6222a` 기준으로 닿을 수 없음을 확인하고 걷었습니다.

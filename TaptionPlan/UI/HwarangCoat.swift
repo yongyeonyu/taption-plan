@@ -164,7 +164,7 @@ struct MapHomeMenuHeaderTitle: View {
     var body: some View {
         let quote = Self.quote(on: .now)
         Text("“\(quote.text)” — \(quote.author)")
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+            .font(.tp(12, .semibold))
             .foregroundStyle(Color.tpInk)
             .multilineTextAlignment(.center)
             .lineLimit(3)

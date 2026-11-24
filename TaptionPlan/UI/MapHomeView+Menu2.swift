@@ -49,7 +49,7 @@ extension MapHomeView {
                         language.text("카운터", "Counters"),
                         systemImage: "gauge.with.dots.needle.50percent"
                     )
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .foregroundStyle(Color.tpInk)
                     Spacer()
                     Text(
@@ -58,7 +58,7 @@ extension MapHomeView {
                             "\(enabledCounterKinds.count + (showsSalaryCounter && (salaryLive != nil || MapHomeAllowancePolicy.load().isConfigured) ? 1 : 0)) on"
                         )
                     )
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(Color.tpSecondary)
                     Image(systemName: isCounterMenuExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
@@ -77,7 +77,7 @@ extension MapHomeView {
                     // 설정 톱니는 스위치 왼쪽에 둔다(대표 지시, ARC1030A04).
                     HStack(spacing: 18) {
                         Label(language.text("연봉 카운터", "Salary counter"), systemImage: "wonsign.circle.fill")
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                            .font(.tp(13, .semibold))
                         Spacer(minLength: 0)
                         Button { isSalarySettingsPresented = true } label: {
                             Image(systemName: "gearshape.fill").foregroundStyle(Color.tpSecondary).frame(width: 32, height: 32)
@@ -99,7 +99,7 @@ extension MapHomeView {
                     ForEach(MapHomeCounterKind.allCases) { kind in
                         Toggle(isOn: counterBinding(kind)) {
                             Label(kind.menuTitle(language), systemImage: kind.systemImage)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                                .font(.tp(13, .semibold))
                         }
                         .tint(Color.tpAccent)
                         .padding(.vertical, 6)
@@ -153,7 +153,7 @@ extension MapHomeView {
                 HStack(spacing: 13) {
                     MapHomeMenuIconChip(systemImage: "gearshape.fill", tint: .tpMenuChip("#8A6A4F"))
                     Text(language.text("설정", "Settings"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                        .font(.tp(16, .semibold))
                     Spacer()
                     Image(systemName: isSettingsMenuExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
@@ -171,7 +171,7 @@ extension MapHomeView {
             if isSettingsMenuExpanded {
                 Button { performMenuShortcut(.homeGuide) } label: {
                     Label(language.text("홈 사용법", "Home guide"), systemImage: "hand.tap.fill")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                        .font(.tp(14, .semibold))
                         .foregroundStyle(Color.primary)
                         .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                         .padding(.horizontal, 8)
@@ -187,9 +187,9 @@ extension MapHomeView {
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(language.text("데이터 보호", "Data Protection"))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                                .font(.tp(14, .semibold))
                             Text(dataProtectionStatusText)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                                .font(.tp(10.5, .medium))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -218,9 +218,9 @@ extension MapHomeView {
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(language.text("설정 초기화", "Reset settings"))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                                .font(.tp(14, .semibold))
                             Text(language.text("화면·연동 설정을 기본값으로 복원", "Restore display and integration settings"))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10.5)), weight: .medium))
+                                .font(.tp(10.5, .medium))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -267,12 +267,12 @@ extension MapHomeView {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(language.text("GPS 및 센서 데이터", "GPS & Sensor Data"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                    .font(.tp(16, .semibold))
                 Text(sensorCollectionStatusText)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(.secondary)
                 Text(language.text("자동 기록을 위해 저전력으로 위치 변화를 지켜보는 동안 상단에 위치 표시가 보일 수 있습니다.", "The location icon may stay visible while the app watches for movement at low power to keep automatic records."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                    .font(.tp(11, .regular))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -294,7 +294,7 @@ extension MapHomeView {
                     .foregroundStyle(isSelected ? Color.tpAccent : Color.tpInk.opacity(0.55))
                     .frame(width: 26, alignment: .center)
                 Text(title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: isSelected ? .bold : .medium))
+                    .font(.tp(16, isSelected ? .bold : .medium))
                     .foregroundStyle(isSelected ? Color.tpAccent : Color.tpInk)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")

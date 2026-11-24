@@ -102,10 +102,10 @@ struct AssistantServerEraseRow: View {
                 "서버에 올린 기록과 모든 AI 연결, PIN을 지워요. 쓰던 AI는 다시 연결해야 해요. 연결 키가 새어 나간 것 같을 때 쓰세요.",
                 "Deletes the records on the server, every AI connection and the PIN. You'll need to reconnect the AIs you use. Use it if a connection key may have leaked."
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(.secondary)
             Button(language.text("AI 서버 기록 모두 지우기", "Erase all AI server records"), role: .destructive) { isConfirming = true }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .disabled(isRotating || AssistantRelayGate.isRotating || TripRelay.key == nil)
                 .confirmationDialog(
                     language.text("새 키로 바꿀까요?", "Replace the link key?"), isPresented: $isConfirming, titleVisibility: .visible
@@ -119,7 +119,7 @@ struct AssistantServerEraseRow: View {
                     ))
                 }
             if let note {
-                Text(note).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium)).foregroundStyle(.secondary)
+                Text(note).font(.tp(11, .medium)).foregroundStyle(.secondary)
             }
         }
     }
@@ -225,7 +225,7 @@ private struct AssistantNoticeBanner: View {
     var body: some View {
         Button(action: onClose) {
             Label(text, systemImage: "sparkles")
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .foregroundStyle(Color.tpInk)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)

@@ -226,8 +226,8 @@ struct MapHomeDailyCardView: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(data.dateText).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(34)), weight: .bold))
-                        Text(data.weekdayText).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(18)), weight: .semibold)).foregroundStyle(Color.tpSecondary)
+                        Text(data.dateText).font(.tp(34, .bold))
+                        Text(data.weekdayText).font(.tp(18, .semibold)).foregroundStyle(Color.tpSecondary)
                     }
                     Spacer()
                     if let level = data.homeLevel { homeBadge(level: level) }
@@ -243,11 +243,11 @@ struct MapHomeDailyCardView: View {
                 }
                 // 고른 항목이 없으면 통계 줄을 아예 그리지 않는다. 예전에는 비어 있으면 기본 항목이 채워졌다(대표 지시, ARC1030A11).
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(data.totalText).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                    Text(data.totalText).font(.tp(14, .medium)).foregroundStyle(Color.tpSecondary)
                     ForEach(data.categories.prefix(5)) { entry in
                         HStack(spacing: 10) {
                             TaptionCuteIcon(entry.systemImage).foregroundStyle(entry.tint).frame(width: 22)
-                            Text(entry.title).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .medium)).frame(width: 90, alignment: .leading)
+                            Text(entry.title).font(.tp(16, .medium)).frame(width: 90, alignment: .leading)
                             GeometryReader { proxy in
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(Color.tpLine.opacity(0.5))
@@ -256,18 +256,18 @@ struct MapHomeDailyCardView: View {
                             }
                             .frame(height: 12)
                             Text(MapHomeAlarmPolicy.hoursText(entry.seconds))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium)).monospacedDigit()
+                                .font(.tp(14, .medium)).monospacedDigit()
                                 .frame(width: 96, alignment: .trailing)
-                            Text("\(Int((entry.ratio * 100).rounded()))%").font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold)).monospacedDigit().frame(width: 46, alignment: .trailing)
+                            Text("\(Int((entry.ratio * 100).rounded()))%").font(.tp(15, .semibold)).monospacedDigit().frame(width: 46, alignment: .trailing)
                         }
                     }
                 }
                 Spacer(minLength: 0)
                 HStack {
-                    Text("BOKKI Plan").font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold)).foregroundStyle(Color.tpAccent)
+                    Text("BOKKI Plan").font(.tp(14, .semibold)).foregroundStyle(Color.tpAccent)
                     Spacer()
                     Text(language.text("자동 기록으로 만든 하루", "A day from automatic records"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium)).foregroundStyle(Color.tpSecondary)
+                        .font(.tp(12, .medium)).foregroundStyle(Color.tpSecondary)
                 }
             }
             .padding(36)
@@ -284,10 +284,10 @@ struct MapHomeDailyCardView: View {
                 .scaledToFit()
                 .frame(width: 78, height: 78)
             Text(MapHomeGrowthPolicy.dayLabel(level: level, language: language))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                .font(.tp(12, .semibold))
                 .foregroundStyle(Color.tpInk)
             Text(MapHomeGrowthPolicy.homeName(level: level, language: language))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                .font(.tp(11, .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -300,12 +300,12 @@ struct MapHomeDailyCardView: View {
             HStack(spacing: 4) {
                 TaptionCuteIcon(symbol, size: 16)
                 Text(title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
             .foregroundStyle(Color.tpSecondary)
-            Text(value).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(.tp(20, .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -365,7 +365,7 @@ struct MapHomeDailyCardSheet: View {
     private var header: some View {
         HStack(spacing: 4) {
             Text(language.text("하루 카드", "Day card"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
+                .font(.tp(22, .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 4)
@@ -419,7 +419,7 @@ struct MapHomeDailyCardSheet: View {
     private var metricPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(language.text("공유할 항목 (최대 4개)", "Items to share (up to 4)"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                .font(.tp(14, .medium))
             HStack(spacing: 8) {
                 ForEach(0..<MapHomeCardMetricSelection.maximum, id: \.self) { index in
                     slot(index)
@@ -429,7 +429,7 @@ struct MapHomeDailyCardSheet: View {
                 isPickerPresented = true
             } label: {
                 Label(language.text("항목 추가", "Add item"), systemImage: "plus.circle.fill")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 40)
             }
             .buttonStyle(.bordered)
@@ -451,9 +451,9 @@ struct MapHomeDailyCardSheet: View {
             VStack(spacing: 4) {
                 if let filled {
                     TaptionCuteIcon(filled.systemImage).foregroundStyle(Color.tpAccent)
-                    Text(filled.title(language)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .medium)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(filled.title(language)).font(.tp(10, .medium)).lineLimit(1).minimumScaleFactor(0.6)
                     Text(filled.valueText(dayValues[filled.id] ?? 0))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                        .font(.tp(12, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                 } else {
                     Image(systemName: "plus").font(.system(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold)).foregroundStyle(Color.tpSecondary)
                 }
@@ -540,10 +540,10 @@ struct MapHomeDailyCardSheet: View {
                 }
                 .disabled(image == nil || !isDayReady)
                 if let message {
-                    Text(message).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium)).foregroundStyle(Color.tpAccent)
+                    Text(message).font(.tp(13, .medium)).foregroundStyle(Color.tpAccent)
                 }
                 Text(language.text("1080×1080 · 인스타그램 피드 크기", "1080×1080 · Instagram feed size"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)))).foregroundStyle(Color.tpSecondary)
+                    .font(.tp(12)).foregroundStyle(Color.tpSecondary)
                 }
             }
             .padding(22)

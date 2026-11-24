@@ -152,8 +152,8 @@ struct MapHomeUsageGuideSheet: View {
                         .foregroundStyle(Color.tpAccent)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(row.1).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
-                        Text(row.2).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .regular))
+                        Text(row.1).font(.tp(15, .semibold))
+                        Text(row.2).font(.tp(13, .regular))
                             .foregroundStyle(Color.tpSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -245,7 +245,7 @@ extension MapHomeView {
                 .accessibilityLabel(language.text("지우기", "Clear"))
             }
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .medium))
+        .font(.tp(15, .medium))
         .padding(.horizontal, 14)
         .frame(minHeight: TaptionMenuMetrics.minimumHitSize)
         .mapHomeGlass(in: Capsule())
@@ -257,7 +257,7 @@ extension MapHomeView {
             menuGroupCard {
                 if found.isEmpty {
                     Text(language.text("찾는 메뉴가 없어요", "No matching menu"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .regular))
+                        .font(.tp(13, .regular))
                         .foregroundStyle(Color.tpSecondary)
                         .modifier(MapHomeMenuRowPadding())
                         .padding(.horizontal, 12)

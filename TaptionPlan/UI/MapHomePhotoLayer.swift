@@ -335,7 +335,7 @@ struct MapHomePhotoPin: View {
             .overlay(alignment: .topTrailing) {
                 if count > 1 {
                     Text("\(count)")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
+                        .font(.tp(11, .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -551,7 +551,7 @@ struct MapHomePhotoPager: View {
                     VStack(spacing: 8) {
                         MapHomePhotoFullImage(localIdentifier: moment.id)
                         Text(moment.capturedAt.formatted(date: .abbreviated, time: .shortened))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                            .font(.tp(13, .medium))
                             .foregroundStyle(.white.opacity(0.8))
                     }
                     .tag(offset)
@@ -686,7 +686,7 @@ struct MapHomePhotoArcBrowser: View {
 
     private var caption: some View {
         Text("\(moments[index].capturedAt.formatted(date: .omitted, time: .shortened)) · \(index + 1)/\(moments.count)")
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+            .font(.tp(13, .bold))
             .foregroundStyle(Color.tpInk)
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
@@ -1007,7 +1007,7 @@ struct MapHomePlaybackMomentsOverlay: View {
         VStack {
             if let shown {
                 Text(shown.text)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                    .font(.tp(15, .semibold))
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(3)
                     .padding(.horizontal, 14).padding(.vertical, 10)

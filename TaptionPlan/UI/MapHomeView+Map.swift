@@ -878,7 +878,7 @@ extension MapHomeView {
                             recordSearchRows
                             if let mapSearchNotice {
                                 Text(mapSearchNotice)
-                                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                                    .font(.tp(13, .medium))
                                     .foregroundStyle(.secondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 12)
@@ -980,10 +980,10 @@ extension MapHomeView {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                     if !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular))
+                            .font(.tp(11, .regular))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }

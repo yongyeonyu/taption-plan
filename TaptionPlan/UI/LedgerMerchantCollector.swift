@@ -198,18 +198,18 @@ struct LedgerMerchantShareRow: View {
                 }
             ))
             .tint(Color.tpReferenceMint)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+            .font(.tp(13, .semibold))
             .accessibilityIdentifier("merchantShareToggle")
             Text(language.text(
                 "가계부에서 아이콘을 정하지 못한 가게 이름만 개발자에게 보내 아이콘을 늘리는 데 써요. 금액·시각·위치·계정은 보내지 않고, 끄면 보내지 않아요.",
                 "Only the names of merchants whose icon couldn't be chosen are sent to the developer to add more icons. Amounts, times, locations and accounts are never sent, and nothing is sent when off."
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             if isOn {
                 Text(language.text("보낼 이름 \(pending)개", "\(pending) names to send"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
             }
             Button(language.text("보낸 이름 지우기", "Delete sent names"), role: .destructive) {
@@ -222,11 +222,11 @@ struct LedgerMerchantShareRow: View {
                 }
             }
             .buttonStyle(.bordered)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+            .font(.tp(13, .medium))
             .disabled(isBusy)
             if let status {
                 Text(status)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                    .font(.tp(11, .medium))
                     .foregroundStyle(Color.tpReferenceBlue)
             }
         }

@@ -162,7 +162,7 @@ struct MapHomeNLEOverwriteSheet: View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: $clearsDetails) {
                 Text(language.text("상세활동도 지움", "Clear detail activities too"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .foregroundStyle(Color.tpInk)
             }
             .tint(Color.tpAccent)
@@ -173,7 +173,7 @@ struct MapHomeNLEOverwriteSheet: View {
                     "Clears \(detailCount) detail activit(ies) in range and fills them with the new category."
                 )
                 : language.text("끄면 상세활동은 그대로 남습니다.", "When off, detail activities stay."))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(Color.tpSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -183,12 +183,12 @@ struct MapHomeNLEOverwriteSheet: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("전체 덮기", "Overwrite all"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(19)), weight: .bold))
+                    .font(.tp(19, .bold))
                 Text(language.text(
                     "나뉜 클립을 한 번에 같은 분류로 바꿉니다",
                     "Change every split clip to one category at once"
                 ))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                .font(.tp(11, .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .lineLimit(2)
             }
@@ -222,7 +222,7 @@ struct MapHomeNLEOverwriteSheet: View {
             .labelsHidden()
             .tint(Color.tpAccent)
             Text(scope.explanation(language))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                .font(.tp(11, .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -266,7 +266,7 @@ struct MapHomeNLEOverwriteSheet: View {
                     .foregroundStyle(category.tint)
                     .frame(width: 16)
                 Text(category.localizedTitle(language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -298,7 +298,7 @@ struct MapHomeNLEOverwriteSheet: View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: $mergesAfter) {
                 Text(language.text("같은 분류끼리 합치기", "Merge same categories"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
                     .foregroundStyle(Color.tpInk)
             }
             .tint(Color.tpAccent)
@@ -310,7 +310,7 @@ struct MapHomeNLEOverwriteSheet: View {
                 "같은 원본 구간끼리만 합쳐집니다.",
                 "Only clips from the same source segment merge."
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(Color.tpSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -319,7 +319,7 @@ struct MapHomeNLEOverwriteSheet: View {
     private var footer: some View {
         VStack(spacing: 8) {
             Text(summaryLine)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                .font(.tp(12, .semibold))
                 .foregroundStyle(pickedCategory == nil ? Color.tpSecondary : Color.tpAccent)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(2)
@@ -329,7 +329,7 @@ struct MapHomeNLEOverwriteSheet: View {
                 language: language
             ) {
                 Label(sleepLine, systemImage: "bed.double.fill")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                    .font(.tp(12, .semibold))
                     .foregroundStyle(Color.tpInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("nleOverwriteSleepChange")
@@ -341,7 +341,7 @@ struct MapHomeNLEOverwriteSheet: View {
                         dismiss()
                     } label: {
                         Text(language.text("합치기만", "Merge only"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                            .font(.tp(14, .bold))
                             .foregroundStyle(Color.tpAccent)
                             .padding(.horizontal, 14)
                             .frame(minHeight: TaptionMenuMetrics.minimumHitSize)
@@ -363,7 +363,7 @@ struct MapHomeNLEOverwriteSheet: View {
                     }
                 } label: {
                     Text(language.text("덮기", "Overwrite"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                        .font(.tp(15, .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 22)
                         .frame(minHeight: TaptionMenuMetrics.minimumHitSize)
@@ -392,7 +392,7 @@ struct MapHomeNLEOverwriteSheet: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
+            .font(.tp(11, .bold))
             .foregroundStyle(Color.tpSecondary)
     }
 }

@@ -87,6 +87,14 @@ extension Font {
 }
 
 extension Font {
+    /// 단계에 맞추고 시스템 글자 크기를 반영한 앱 글자(RFT1125A02).
+    /// `.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(size)), weight:)`와 같은 값이다.
+    static func tp(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .taptionFixed(size: TaptionType.scaled(TaptionType.snapped(size)), weight: weight)
+    }
+}
+
+extension Font {
     /// 시스템 글자 모양(`.caption`·`.footnote`·`.headline` 등)을 앱 글꼴로(FNT1111A01). 시스템 모양을 직접 쓰면
     /// 메뉴에서 글꼴을 바꿔도 그 글자만 시스템 글꼴로 남는다.
     static func taptionStyle(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
@@ -156,10 +164,10 @@ struct TaptionFontMenuRow: View {
             HStack(spacing: 13) {
                 MapHomeMenuIconChip(systemImage: "textformat", tint: .tpMenuChip("#B5654A"))
                 Text(language.text("글꼴", "Font"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                    .font(.tp(16, .semibold))
                 Spacer()
                 Text(current.title(language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(.secondary)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))

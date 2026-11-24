@@ -42,7 +42,7 @@ struct MapHomePlaceNameEditor: View {
             let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
             VStack(alignment: .leading, spacing: 10) {
                 Text(language.text("이름", "Name"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                    .font(.tp(14, .bold))
                 TextField(language.text("장소 이름", "Place name"), text: $name)
                     .textFieldStyle(.roundedBorder)
                 Button(language.text("이름 저장", "Save name")) {
@@ -83,13 +83,13 @@ struct MapHomePlaceRangeEditor: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(language.text("범위 지정", "Range"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                        .font(.tp(14, .bold))
                     Spacer()
                     Toggle(language.text("지도에 범위 표시", "Show on map"), isOn: $showsRanges)
                         .labelsHidden()
                         .tint(Color.tpAccent)
                     Text(language.text("지도 표시", "Map"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                        .font(.tp(12, .semibold))
                         .foregroundStyle(Color.tpSecondary)
                 }
                 MapHomePlaceRangeMap(center: center, radiusMeters: radiusMeters, tint: UIColor(Color.tpAccent))
@@ -97,10 +97,10 @@ struct MapHomePlaceRangeEditor: View {
                 .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                 HStack {
                     Text(language.text("반경", "Radius"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                     Spacer()
                     Text("\(Int(radiusMeters.rounded()))m")
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                        .font(.tp(13, .bold))
                 }
                 Slider(value: $radiusMeters, in: 30...500, step: 10)
                     .tint(Color.tpAccent)
@@ -139,12 +139,12 @@ struct MapHomeMarkerInfoSheet: View {
                         .frame(width: 52, height: 52)
                         .background(Color.tpAccent.opacity(0.12), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                     Text(title)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold))
+                        .font(.tp(20, .bold))
                         .foregroundStyle(Color.tpInk)
                     Spacer()
                 }
                 Text(detail)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                    .font(.tp(14, .medium))
                     .foregroundStyle(Color.tpSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let model, let placeID {
@@ -283,20 +283,20 @@ struct MapHomeDaySummarySheet: View {
                 Label(language.text("오늘 번 돈", "Earned today"), systemImage: MapHomeCounterSalary.symbol(language: language))
                     .foregroundStyle(Color.tpSecondary)
                 Spacer()
-                Text(MapHomeSalaryPolicy.wonText(today)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                Text(MapHomeSalaryPolicy.wonText(today)).font(.tp(16, .bold))
             }
             HStack {
                 Text(language.text("이번 달 예상 월급", "Expected this month"))
                     .foregroundStyle(Color.tpSecondary)
                 Spacer()
-                Text(MapHomeSalaryPolicy.wonText(salary.expectedMonthPay)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                Text(MapHomeSalaryPolicy.wonText(salary.expectedMonthPay)).font(.tp(14, .semibold))
             }
             if let month = salary.month {
                 HStack {
                     Text(language.text("이번 달 \(Int(month.workSeconds / 3_600))시간 근무", "This month \(Int(month.workSeconds / 3_600)) h"))
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
-                    Text(MapHomeSalaryPolicy.wonText(month.earnings)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    Text(MapHomeSalaryPolicy.wonText(month.earnings)).font(.tp(14, .semibold))
                 }
             }
             HStack {
@@ -307,14 +307,14 @@ struct MapHomeDaySummarySheet: View {
                         .foregroundStyle(Color.tpAccent)
                 }
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+            .font(.tp(12, .semibold))
             Text(AppRegion.current.isOverseas
                  ? (salary.showsNet ? language.text("세후", "Net") : language.text("세전", "Gross"))
                  : (salary.showsNet ? language.text("세후 추정", "After-tax estimate") : language.text("세전 추정", "Pre-tax estimate")))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .medium))
+                .font(.tp(10, .medium))
                 .foregroundStyle(Color.tpSecondary)
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+        .font(.tp(13, .medium))
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -331,21 +331,21 @@ struct MapHomeDaySummarySheet: View {
         if let homeArtwork { homeArtwork }
         VStack(alignment: .leading, spacing: 8) {
             Text(MapHomeGrowthPolicy.homeTitle(level: card.level, language: language))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                .font(.tp(14, .bold))
                 .foregroundStyle(Color.tpInk)
                 .lineLimit(2)
             HStack(spacing: 6) {
                 Text("Lv.\(card.level)")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(18)), weight: .bold))
+                    .font(.tp(18, .bold))
                     .monospacedDigit()
                     .foregroundStyle(Color.tpInk)
                 Spacer(minLength: 8)
                 Label(language.text("연속 \(card.streak)일", "\(card.streak)-day streak"), systemImage: "flame.fill")
                 Label(language.text("보상 \(card.pendingWeeklyRewards)", "Rewards \(card.pendingWeeklyRewards)"), systemImage: "gift.fill")
             }
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+            .font(.tp(11, .semibold))
             Text(card.status)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(card.isQualifiedToday ? Color.tpAccent : Color.tpSecondary)
                 .lineLimit(2)
             Capsule()
@@ -420,10 +420,10 @@ struct MapHomeDaySummarySheet: View {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(language.text("하루 요약", "Day Summary"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
+                            .font(.tp(22, .bold))
                             .foregroundStyle(Color.tpInk)
                         Text(dateText)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                            .font(.tp(13, .medium))
                             .foregroundStyle(Color.tpSecondary)
                     }
                     Spacer(minLength: 8)
@@ -457,7 +457,7 @@ struct MapHomeDaySummarySheet: View {
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
                     Text(language.text("\(memoCounts.total)개 · 지도 \(memoCounts.map)개", "\(memoCounts.total) · map \(memoCounts.map)"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                        .font(.tp(15, .bold))
                 }
             }
 
@@ -473,7 +473,7 @@ struct MapHomeDaySummarySheet: View {
                         .monospacedDigit()
                         .foregroundStyle(Color.tpInk)
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                .font(.tp(14, .medium))
             }
 
             if categories.isEmpty {
@@ -482,7 +482,7 @@ struct MapHomeDaySummarySheet: View {
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(30)), weight: .semibold))
                         .foregroundStyle(Color.tpSecondary)
                     Text(language.text("이 날의 기록이 아직 없습니다", "No records for this day yet"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                        .font(.tp(14, .medium))
                         .foregroundStyle(Color.tpSecondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 160)
@@ -493,7 +493,7 @@ struct MapHomeDaySummarySheet: View {
                         "\(DurationText.english(totalSeconds)) recorded"
                     )
                 )
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .foregroundStyle(Color.tpSecondary)
 
                 VStack(spacing: 12) {
@@ -519,7 +519,7 @@ struct MapHomeDaySummarySheet: View {
     private var travelDistanceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(language.text("이동 거리", "Distance by mode"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .foregroundStyle(Color.tpSecondary)
             ForEach(travelDistances) { entry in
                 HStack(spacing: 10) {
@@ -528,11 +528,11 @@ struct MapHomeDaySummarySheet: View {
                         .foregroundStyle(Color.tpAccent)
                         .frame(width: 24)
                     Text(language.runtimeText(entry.mode.summaryKoreanTitle, entry.mode.summaryEnglishTitle))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                        .font(.tp(15, .semibold))
                         .foregroundStyle(Color.tpInk)
                     Spacer()
                     Text(MapHomeDayTravelSummary.distanceText(entry.meters))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                        .font(.tp(14, .bold))
                         .monospacedDigit()
                         .foregroundStyle(Color.tpInk)
                 }
@@ -548,14 +548,14 @@ struct MapHomeDaySummarySheet: View {
                     .foregroundStyle(entry.tint)
                     .frame(width: 24)
                 Text(entry.title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                    .font(.tp(15, .semibold))
                     .foregroundStyle(Color.tpInk)
                 Spacer()
                 Text("\(Int((entry.ratio * 100).rounded()))%")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                    .font(.tp(14, .bold))
                     .foregroundStyle(Color.tpInk)
                 Text(DurationText.localized(entry.seconds, english: language == .english))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
             }
             GeometryReader { proxy in

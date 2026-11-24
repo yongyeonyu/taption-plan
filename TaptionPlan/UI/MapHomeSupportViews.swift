@@ -112,7 +112,7 @@ struct MapHomeAttributionSheet: View {
     private var attributionList: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(language.text("지도 출처", "Map attribution"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold))
+                .font(.tp(20, .bold))
                 .foregroundStyle(Color.tpInk)
             attributionRow("OpenFreeMap", "© OpenMapTiles · Data from OpenStreetMap")
             attributionRow(
@@ -126,12 +126,12 @@ struct MapHomeAttributionSheet: View {
             attributionRow(language.text("지도 표시", "Map rendering"), "MapLibre Native")
             Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
                 Label(language.text("OpenStreetMap 저작권 보기", "OpenStreetMap copyright"), systemImage: "arrow.up.right.square")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                    .font(.tp(14, .semibold))
             }
             .tint(Color.tpAccent)
             VStack(alignment: .leading, spacing: 6) {
                 Text(language.text("날씨", "Weather"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                    .font(.tp(13, .bold))
                     .foregroundStyle(Color.tpSecondary)
                 WeatherAttributionView(language: language)
             }
@@ -146,10 +146,10 @@ struct MapHomeAttributionSheet: View {
     private func attributionRow(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
+                .font(.tp(13, .bold))
                 .foregroundStyle(Color.tpSecondary)
             Text(text)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .medium))
+                .font(.tp(15, .medium))
                 .foregroundStyle(Color.tpInk)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,14 +175,14 @@ struct WeatherAttributionView: View {
                 .frame(height: 16)
             } else {
                 Text(attribution.serviceName)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                    .font(.tp(15, .semibold))
                     .foregroundStyle(Color.tpInk)
             }
             Link(
                 language.text("날씨 데이터 출처 및 법적 고지", "Weather data sources and legal notice"),
                 destination: attribution.legalPageURL
             )
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+            .font(.tp(13, .semibold))
             .tint(Color.tpAccent)
         }
         .task { attribution = await WeatherAttributionStore.shared.current() }
@@ -383,7 +383,7 @@ struct MapHomePinPreviewHost: View {
     private var hostBoundsSample: some View {
         VStack(spacing: 6) {
             Text("지도 호스트 \(Int(MapHomePlacePinLayout.appleHomeHostWidth))×\(Int(MapHomePlacePinLayout.appleHomeHostHeight))")
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                .font(.tp(10, .semibold)).foregroundStyle(.white.opacity(0.85))
             marker(showsCatAtHome: true, weather: true)
                 .frame(width: MapHomePlacePinLayout.appleHomeHostWidth, height: MapHomePlacePinLayout.appleHomeHostHeight)
                 .overlay { Rectangle().stroke(Color.white.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
@@ -536,13 +536,13 @@ struct MapHomeStatusBand: View, Equatable {
         if let kind, dismissedToken != MapHomeStatusBandPolicy.dismissalToken(kind, dayKey: dayKey) {
             HStack(spacing: 8) {
                 Text(message(kind))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpInk)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Button(action: action(kind)) {
                     Text(actionTitle(kind))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                        .font(.tp(12, .bold))
                         .foregroundStyle(Color.tpAccent)
                         .lineLimit(1)
                         .frame(minWidth: TaptionMenuMetrics.minimumHitSize, minHeight: TaptionMenuMetrics.minimumHitSize)

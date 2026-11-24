@@ -328,7 +328,7 @@ extension MapHomeNLEClipEditor {
             .overlay(alignment: .topLeading) {
                 if height >= 18 {
                     Text(segment.title)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: segment.kind == .visited ? .regular : .semibold))
+                        .font(.tp(10, segment.kind == .visited ? .regular : .semibold))
                         .foregroundStyle(Color.tpInk)
                         .lineLimit(max(1, Int(height / 14)))
                         .minimumScaleFactor(0.8)

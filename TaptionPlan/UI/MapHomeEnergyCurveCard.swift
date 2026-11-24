@@ -27,10 +27,10 @@ struct MapHomeEnergyCurveCard: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("컨디션 에너지 곡선", "Condition energy curve"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                    .font(.tp(15, .bold))
                     .foregroundStyle(Color.tpInk)
                 Text(day.formatted(Date.FormatStyle().month().day().weekday().locale(language.locale)))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
             }
             if let result, !result.isEmpty {
@@ -40,7 +40,7 @@ struct MapHomeEnergyCurveCard: View {
                 }
             } else if isLoaded {
                 Text(Self.insightLine(.noData, day: day, language: language))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpSecondary)
                     .accessibilityIdentifier("daySummaryEnergyCurveEmpty")
             }
@@ -60,7 +60,7 @@ struct MapHomeEnergyCurveCard: View {
 
     private func insightRow(_ insight: EnergyCurveInsight, result: EnergyCurveResult) -> some View {
         Text(Self.insightLine(insight, day: result.day?.start ?? day, language: language))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+            .font(.tp(13, .medium))
             .foregroundStyle(Color.tpInk)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -130,7 +130,7 @@ struct MapHomeEnergyCurveChart: View, Equatable {
         let count = max(1, result.buckets.count)
         func x(_ index: Int) -> CGFloat { rect.minX + rect.width * (CGFloat(index) + 0.5) / CGFloat(count) }
         func y(_ value: Double) -> CGFloat { rect.maxY - rect.height * CGFloat(value) }
-        let label = Font.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .regular)
+        let label = Font.tp(11, .regular)
 
         for fraction in [0.0, 0.5, 1.0] {
             var grid = Path()

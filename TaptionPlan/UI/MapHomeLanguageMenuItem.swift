@@ -38,10 +38,10 @@ struct MapHomeLanguageMenuItem: View {
             HStack(spacing: 13) {
                 MapHomeMenuIconChip(systemImage: "globe", tint: .tpMenuChip("#4E9C8F"))
                 Text(language.text("언어", "Language"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                    .font(.tp(16, .semibold))
                 Spacer()
                 Text(languagePreferenceTitle(languagePreference))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(.secondary)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))

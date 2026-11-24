@@ -105,10 +105,10 @@ struct MapHomeUserLocationActionSheet: View {
                     )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(locationName)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(19)), weight: .bold))
+                        .font(.tp(19, .bold))
                         .lineLimit(1)
                     Text(locationSubtitle)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                        .font(.tp(11, .medium))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -223,13 +223,13 @@ struct MapHomeSearchPinLocationSheet: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(language.text("위치 추가", "Add location"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold))
+                .font(.tp(20, .bold))
             VStack(alignment: .leading, spacing: 3) {
                 Text(result.title)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                    .font(.tp(15, .semibold))
                 if !result.subtitle.isEmpty {
                     Text(result.subtitle)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                        .font(.tp(11, .medium))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -240,7 +240,7 @@ struct MapHomeSearchPinLocationSheet: View {
             }
             if result.isLiveOnly, !isResolving, appleCoordinate == nil {
                 Text(language.text("이 장소는 바로 저장할 수 없어요. 지도를 길게 눌러 직접 추가해 주세요.", "This place can't be saved directly. Long-press the map to add it."))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(.secondary)
             }
 
@@ -275,7 +275,7 @@ struct MapHomeSearchPinLocationSheet: View {
                                 .scaledToFit()
                                 .frame(width: 24, height: 24)
                             Text(language.runtimeText(destination.koreanName, destination.englishName))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                                .font(.tp(13, .semibold))
                             Spacer()
                         }
                         .padding(.horizontal, 10)
@@ -294,7 +294,7 @@ struct MapHomeSearchPinLocationSheet: View {
             Divider()
 
             Text(language.text("대중교통 위치", "Transit location"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .foregroundStyle(.secondary)
 
             LazyVGrid(
@@ -315,7 +315,7 @@ struct MapHomeSearchPinLocationSheet: View {
                                     kind.englishTitle
                                 )
                             )
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                                .font(.tp(13, .semibold))
                             Spacer()
                         }
                         .padding(.horizontal, 10)

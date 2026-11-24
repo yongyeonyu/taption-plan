@@ -805,7 +805,7 @@ private struct AppLockPINSheet: View {
                 .keyboardType(.numberPad)
                 .textContentType(.password)
                 .multilineTextAlignment(.center)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
+                .font(.tp(22, .bold))
                 .foregroundStyle(Color.tpInk)
                 .padding(.horizontal, 18)
                 .frame(width: 210, height: 48)
@@ -890,7 +890,7 @@ struct TaptionProAccessView: View {
                         ))
                         .foregroundStyle(Color.tpInk)
                     Text(detail)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+                        .font(.tp(14, .medium))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1034,7 +1034,7 @@ struct TaptionProAccessView: View {
                     controller.startTrial()
                 } label: {
                     Text(language.text("14일 무료 체험 시작", "Start 14-day free trial"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                        .font(.tp(17, .bold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                 }
@@ -1051,7 +1051,7 @@ struct TaptionProAccessView: View {
                         "개발자 체험 14일 초기화",
                         "Reset developer trial for 14 days"
                     ))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                        .font(.tp(17, .bold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                 }
@@ -1067,14 +1067,14 @@ struct TaptionProAccessView: View {
                 } label: {
                     VStack(spacing: 3) {
                         Text(purchaseTitle)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                            .font(.tp(16, .bold))
                         Text(
                             language.text(
                                 "한 번 결제 · 자동 갱신 없음",
                                 "One-time purchase · No auto-renewal"
                             )
                         )
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                            .font(.tp(11, .medium))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -1084,12 +1084,12 @@ struct TaptionProAccessView: View {
                 Button(language.text("구매 복원", "Restore purchase")) {
                     Task { await controller.restore() }
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                .font(.tp(14, .semibold))
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.tpReferenceBlue)
             } else if allowsDismiss {
                 Button(language.text("계속 사용", "Continue")) { dismiss() }
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                    .font(.tp(17, .bold))
                     .buttonStyle(.borderedProminent)
                     .tint(Color.tpPrimaryFill)
             }
@@ -1166,7 +1166,7 @@ struct TaptionProAccessView: View {
                 .foregroundStyle(Color.tpReferenceBlue)
                 .frame(width: 24)
             Text(title)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                .font(.tp(15, .semibold))
                 .foregroundStyle(Color.tpInk)
         }
     }

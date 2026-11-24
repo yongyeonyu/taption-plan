@@ -18,7 +18,7 @@ struct AnnouncementBanner: View {
                         .foregroundStyle(Color.tpInk)
                         .lineLimit(2)
                     Text(AnnouncementPolicy.body(of: item, code: code))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .regular))
+                        .font(.tp(12, .regular))
                         .foregroundStyle(Color.tpSecondary)
                         .lineLimit(2)
                 }
@@ -87,7 +87,7 @@ struct AnnouncementSheet: View {
                                 Image(systemName: AnnouncementBanner.symbol(item.kind)).foregroundStyle(AnnouncementBanner.tint(item.kind))
                             }
                             Text(AnnouncementPolicy.body(of: item, code: code))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .regular))
+                                .font(.tp(13, .regular))
                                 .foregroundStyle(Color.tpSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             HStack(spacing: 16) {
@@ -97,7 +97,7 @@ struct AnnouncementSheet: View {
                                 Button(language.text("이 공지 닫기", "Dismiss")) { service.dismiss(item.id) }
                                     .foregroundStyle(Color.tpSecondary)
                             }
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                            .font(.tp(13, .medium))
                         }
                         .accessibilityElement(children: .contain)
                     }

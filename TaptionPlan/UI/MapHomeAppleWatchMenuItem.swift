@@ -20,9 +20,9 @@ struct MapHomeAppleWatchMenuItem: View {
                     MapHomeMenuIconChip(systemImage: "applewatch", tint: .tpMenuChip("#6FA84F"))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(language.text("Apple Watch 데이터", "Apple Watch data"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
+                            .font(.tp(16, .semibold))
                         Text(appleWatchDataStatusText)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                            .font(.tp(11, .medium))
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -40,14 +40,14 @@ struct MapHomeAppleWatchMenuItem: View {
             if isAppleWatchMenuExpanded {
                 Toggle(isOn: $isAppleWatchLinkEnabled) {
                     Text(language.text("Apple Watch 연동", "Apple Watch link"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                 }
                 .tint(Color.tpAccent)
                 .padding(.horizontal, 12)
                 .onChange(of: isAppleWatchLinkEnabled) { _, _ in model.applyAppleWatchLinkChange() }
                 appleWatchAppSection
                 Text(appleWatchHealthStatusText)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 12)
                 Button {
@@ -60,7 +60,7 @@ struct MapHomeAppleWatchMenuItem: View {
                     Text(language.text("지금 가져오기", "Import now")).frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(Color.tpAccent.opacity(0.10), in: Capsule()).contentShape(Capsule())
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                .font(.tp(12, .bold))
                 .foregroundStyle(Color.tpAccent)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
@@ -107,7 +107,7 @@ struct MapHomeAppleWatchMenuItem: View {
                 set: { model.setWatchAccelerationProfile($0 ? .balanced : .off) }
             )) {
                 Text(language.text("움직임 수집", "Motion collection"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
             }
             .tint(Color.tpAccent)
             Picker(selection: Binding(
@@ -119,7 +119,7 @@ struct MapHomeAppleWatchMenuItem: View {
                 }
             } label: {
                 Text(language.text("건강 데이터 보내기", "Send health data"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
             }
             .tint(Color.tpAccent)
         }
@@ -138,7 +138,7 @@ struct MapHomeAppleWatchMenuItem: View {
 
     private func appleWatchNote(_ text: String) -> some View {
         Text(text)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+            .font(.tp(12, .medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 12)
     }
@@ -148,7 +148,7 @@ struct MapHomeAppleWatchMenuItem: View {
             Text(title).frame(maxWidth: .infinity).padding(.vertical, 10)
                 .background(Color.tpAccent.opacity(0.10), in: Capsule()).contentShape(Capsule())
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+        .font(.tp(12, .bold))
         .foregroundStyle(Color.tpAccent)
         .padding(.horizontal, 12)
     }

@@ -452,7 +452,7 @@ struct MapHomeRideLabelBadge: View {
 
     var body: some View {
         Text(verbatim: text)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .heavy))
+            .font(.tp(10, .heavy))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()

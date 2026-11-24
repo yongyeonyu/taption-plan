@@ -129,7 +129,7 @@ struct MapHomePlacePin: View {
                     .taptionShadow(.floating)
                     .overlay(alignment: .topTrailing) { stampSeal }
                 Text(AppLanguagePreference.runtimeText(FloorLabel.korean(floor ?? 1), FloorLabel.english(floor ?? 1)))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
+                    .font(.tp(11, .bold))
                     .foregroundStyle(Color.tpInk)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
@@ -234,7 +234,7 @@ struct MapHomePlacePin: View {
     private func homeLevelLabel(level: Int) -> some View {
         // 「318일째」만 보인다(HLV1113A01, 대표 지시 2026-11-14: 레벨 숫자는 같은 값이라 뺌).
         let label = Text(MapHomeGrowthPolicy.dayLabel(level: level, language: .current))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
+            .font(.tp(11, .bold))
             .monospacedDigit()
             .foregroundStyle(Color.tpInk)
             .padding(.horizontal, 12)
@@ -256,7 +256,7 @@ struct MapHomePlacePin: View {
     /// 원 위쪽 가운데의 현재 기온. 날씨는 원 안 그림으로 보여 준다.
     private func homeTemperature(_ badge: MapHomeHomeWeatherBadge) -> some View {
         Text(badge.temperatureText)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .heavy))
+            .font(.tp(11, .heavy))
             .monospacedDigit()
             .foregroundStyle(Color(hex: "#3E2C22"))
             .shadow(color: .white, radius: 1.2)
@@ -440,7 +440,7 @@ struct MapHomeCatSpeechBubble: View {
         HStack(spacing: -1) {
             if side == .right { tail(pointsLeft: true) }
             Text(ai ?? shown.text)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                .font(.tp(11, .semibold))
                 .foregroundStyle(Color.tpInk)
                 .lineLimit(ai == nil ? 1 : AssistantBubbleLayout.maxLines)
                 .frame(width: ai.map(Self.width))
@@ -966,7 +966,7 @@ struct MapHomeMarkerLabel: View {
 
     var body: some View {
         Text(title)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+            .font(.tp(12, .semibold))
             .foregroundStyle(Color.tpInk)
             .padding(.horizontal, 13)
             .padding(.vertical, 7)

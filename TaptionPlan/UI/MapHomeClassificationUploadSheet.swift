@@ -36,31 +36,31 @@ struct MapHomeClassificationUploadSheet: View {
     private func previewView(_ preview: MisclassificationUploader.Preview) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(language.text("\(preview.total)건을 보내요", "Sending \(preview.total) samples"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                .font(.tp(17, .bold))
                 .accessibilityIdentifier("classificationUploadCount")
             Text(language.text(
                 "활동 \(preview.activity)건 · 이동 \(preview.travel)건 · 규칙 \(preview.ruleVersion)",
                 "\(preview.activity) activity · \(preview.travel) travel · rules \(preview.ruleVersion)"
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+            .font(.tp(12, .medium))
             .foregroundStyle(.secondary)
             Text(language.text(
                 "표본에는 시간대·요일·길이·평균 속도·걸음 수·바꾸기 전 분류 → 바꾼 분류·확신도만 있어요. 좌표·장소 이름·일정 제목·날짜·이름은 없어요. 보낸 표본은 이 기기에서 지워요. 설정의 「지우기」와 달리 서버에는 남아 분류 규칙을 고치는 데 쓰고, 1년 뒤 지워요.",
                 "Each sample has only the time of day, weekday, length, average speed, step count and the classification before → after with its confidence. No coordinates, place names, event titles, dates or names. Sent samples are removed from this device. Unlike Delete in settings, the server keeps them to improve the classification rules and deletes them after one year."
             ))
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+            .font(.tp(12, .medium))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             if !preview.lines.isEmpty {
                 Text(language.text("최근 표본", "Latest samples"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                 ForEach(preview.lines, id: \.self) { line in
                     Text(line).font(.system(size: 12, design: .monospaced)).foregroundStyle(Color.tpSecondary)
                 }
             }
             if !preview.example.isEmpty {
                 Text(language.text("서버로 가는 표본 한 건의 실제 모습", "What one sample looks like on the wire"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                 Text(preview.example)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Color.tpSecondary)
@@ -85,17 +85,17 @@ struct MapHomeClassificationUploadSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             if result.sent > 0 {
                 Text(language.text("\(result.sent)건을 보냈어요", "Sent \(result.sent) samples"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                    .font(.tp(17, .bold))
                 Text(language.text(
                     "새로 \(result.accepted)건 · 이미 있음 \(result.duplicates)건 · 받지 않음 \(result.rejected)건. 보낸 표본은 이 기기에서 지웠어요.",
                     "\(result.accepted) new · \(result.duplicates) already there · \(result.rejected) not accepted. Sent samples were removed from this device."
                 ))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(.secondary)
             }
             if let failure = result.failure {
                 Text(message(failure))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                    .font(.tp(13, .semibold))
                     .foregroundStyle(Color.red)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("classificationUploadError")

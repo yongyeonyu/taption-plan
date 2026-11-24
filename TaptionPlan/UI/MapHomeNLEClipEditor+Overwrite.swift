@@ -153,7 +153,7 @@ extension MapHomeNLEClipEditor {
     var editorNoticeBanner: some View {
         if let editorNotice {
             Text(editorNotice)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .foregroundStyle(Color.tpInk)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 14)

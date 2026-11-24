@@ -81,7 +81,7 @@ struct MapHomePlaybackVideoSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(language.text("재생 영상 만들기", "Make playback video"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(20)), weight: .bold))
+                    .font(.tp(20, .bold))
                     .foregroundStyle(Color.tpInk)
                 Spacer(minLength: 8)
                 Button(phase == .rendering || isTravelMapBusy ? language.text("취소", "Cancel") : language.text("닫기", "Close")) {
@@ -89,7 +89,7 @@ struct MapHomePlaybackVideoSheet: View {
                     task?.cancel()
                     dismiss()
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
+                .font(.tp(15, .semibold))
                 .foregroundStyle(Color.tpAccent)
             }
             if (phase == .idle || isFailed) && !isTravelMapBusy {
@@ -117,10 +117,10 @@ struct MapHomePlaybackVideoSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(periodText)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
+                    .font(.tp(14, .bold))
                     .foregroundStyle(Color.tpInk)
                 Text(message)
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                    .font(.tp(13, .medium))
                     .foregroundStyle(Color.tpSecondary)
                 if phase == .rendering || phase == .saving {
                     progressRow(progress)
@@ -144,7 +144,7 @@ struct MapHomePlaybackVideoSheet: View {
         ProgressView(value: value)
             .tint(Color.tpAccent)
         Text("\(Int((value * 100).rounded(.down)))%")
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold).monospacedDigit())
+            .font(.tp(12, .semibold).monospacedDigit())
             .foregroundStyle(Color.tpSecondary)
     }
 
@@ -174,7 +174,7 @@ struct MapHomePlaybackVideoSheet: View {
             }
             Toggle(language.text("집·직장 주변 가리기", "Hide home and work areas"), isOn: $hidesPrivatePlaces)
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .medium))
+        .font(.tp(14, .medium))
     }
 
     private func choiceRow(_ choices: [(String, String)], selected: String, select: @escaping (String) -> Void) -> some View {
@@ -182,7 +182,7 @@ struct MapHomePlaybackVideoSheet: View {
             ForEach(choices, id: \.0) { id, label in
                 Button { select(id) } label: {
                     Text(label)
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                        .font(.tp(13, .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 36)
@@ -324,12 +324,12 @@ struct MapHomePlaybackVideoSheet: View {
             EmptyView()
         case .saved:
             Label(language.text("사진에 저장됨", "Saved to Photos"), systemImage: "checkmark.circle.fill")
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
+                .font(.tp(15, .bold))
                 .foregroundStyle(Color.tpAccent)
         case .idle, .failed:
             Button(action: start) {
                 Label(language.text("영상 만들기", "Make video"), systemImage: "film")
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .bold))
+                    .font(.tp(16, .bold))
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(.white)
                     .background(Color.tpPrimaryFill, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -459,6 +459,6 @@ struct MapHomePlaybackRangePicker: View {
                 )
             }
         }
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+        .font(.tp(14, .semibold))
     }
 }

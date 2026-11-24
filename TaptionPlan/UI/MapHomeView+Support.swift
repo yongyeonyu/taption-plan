@@ -138,7 +138,7 @@ extension MapHomeView {
                         .controlSize(.small)
                     Text(language.text("날짜 데이터 불러오는 중", "Loading day data"))
                 }
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                .font(.tp(12, .semibold))
                 .foregroundStyle(Color.tpInk)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -414,12 +414,12 @@ extension MapHomeView {
                                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
                                 .foregroundStyle(Color.tpReferenceBlue)
                             Text(row.title)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
+                                .font(.tp(12, .semibold))
                                 .foregroundStyle(Color.tpInk)
                                 .lineLimit(1)
                             Spacer(minLength: 4)
                             Text(row.time)
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+                                .font(.tp(11, .medium))
                                 .foregroundStyle(Color.tpSecondary)
                         }
                         .contentShape(Rectangle())

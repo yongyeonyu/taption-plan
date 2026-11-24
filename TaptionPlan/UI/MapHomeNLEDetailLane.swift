@@ -58,7 +58,7 @@ extension MapHomeNLEClipEditor {
                 if height >= 15 {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(RecordClassificationCatalog.localizedDetailTitle(clip.option.title, language: language))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
+                            .font(.tp(10, .bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         if height >= 28 {
@@ -145,7 +145,7 @@ extension MapHomeNLEClipEditor {
                 Image(systemName: "text.badge.plus")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .semibold))
                 Text(language.text("상세", "Detail"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                    .font(.tp(11, .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }

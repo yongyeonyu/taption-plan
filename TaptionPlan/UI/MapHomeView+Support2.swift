@@ -468,10 +468,10 @@ extension MapHomeView {
         let color: Color = info.isHoliday || info.weekday == 1 ? .tpSundayText : (info.weekday == 7 ? .tpSaturdayText : .tpInk)
         let face = VStack(spacing: 0) {
             Text(info.weekdayText)
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .semibold))
+                .font(.tp(9, .semibold))
                 .foregroundStyle(color)
             Text(String(info.day))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .bold))
+                .font(.tp(17, .bold))
                 .foregroundStyle(Color.tpInk)
                 .monospacedDigit()
         }
@@ -795,7 +795,7 @@ extension MapHomeView {
                 "BOKKI Plan \(version) (Build \(build))"
             )
         )
-        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+        .font(.tp(11, .medium))
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
@@ -821,7 +821,7 @@ extension MapHomeView {
                 language.text("자동 기록 권한", "Automatic recording permissions"),
                 systemImage: "sensor.fill"
             )
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+            .font(.tp(14, .semibold))
             .foregroundStyle(Color.tpAccent)
 
             Text(
@@ -830,7 +830,7 @@ extension MapHomeView {
                     "Manual records and map memos are available now. Allow only the permissions needed for automatic recording."
                 )
             )
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .medium))
+            .font(.tp(11, .medium))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
 
@@ -853,10 +853,10 @@ extension MapHomeView {
                                 .controlSize(.small)
                         } else {
                             Text(sensorPermissionActionTitle(permission))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
+                                .font(.tp(10, .bold))
                         }
                     }
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                    .font(.tp(12, .medium))
                     .foregroundStyle(Color.primary)
                     .padding(.horizontal, 9)
                     .frame(minHeight: 36)
@@ -1080,7 +1080,7 @@ extension MapHomeView {
         let weekdayName = MapHomeDateText.string(
             from: model.selectedDate, format: language.weekdayFormat, locale: language.locale)
         let weekdayText = Text(" \(weekdayName)")
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .semibold))
+            .font(.tp(17, .semibold))
             .foregroundStyle(dateColor(weekday: weekday))
         return datePartTitleLabel + weekdayText
     }
@@ -1089,7 +1089,7 @@ extension MapHomeView {
         let datePart = MapHomeDateText.string(
             from: model.selectedDate, format: language.datePartFormat, locale: language.locale)
         return Text(datePart)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(17)), weight: .semibold))
+            .font(.tp(17, .semibold))
             .foregroundStyle(
                 dateColor(
                     weekday: Calendar.autoupdatingCurrent.component(

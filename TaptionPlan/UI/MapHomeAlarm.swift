@@ -480,12 +480,12 @@ struct MapHomeAlarmSettingsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(language.text("알림", "Alerts"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
+                    .font(.tp(22, .bold))
                 Text(language.text(
                     "앱이 기록을 갱신할 때(켜져 있을 때·iOS가 허용한 백그라운드 새로 고침) 찾은 일을 알려요. 위치 '항상 허용'이 있어야 앱이 꺼져 있어도 받을 수 있어요.",
                     "Sent when the app refreshes its records (foreground or iOS-allowed background refresh). 'Always' location access lets alerts arrive while closed."
                 ))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .medium))
+                .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpSecondary)
 
                 if isAuthorized == false {
@@ -493,7 +493,7 @@ struct MapHomeAlarmSettingsSheet: View {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     } label: {
                         Label(language.text("알림 권한이 꺼져 있어요 · 설정 열기", "Notifications are off · Open Settings"), systemImage: "bell.slash.fill")
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                            .font(.tp(13, .semibold))
                             .foregroundStyle(Color.tpHoliday)
                     }
                 }
@@ -501,7 +501,7 @@ struct MapHomeAlarmSettingsSheet: View {
                 ForEach(MapHomeAlarmKind.Group.allCases, id: \.self) { group in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(group.title(language))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                            .font(.tp(13, .semibold))
                             .foregroundStyle(Color.tpSecondary)
                         VStack(spacing: 0) {
                             ForEach(MapHomeAlarmKind.allCases.filter { $0.group == group }) { kind in
@@ -511,8 +511,8 @@ struct MapHomeAlarmSettingsSheet: View {
                                             .foregroundStyle(Color.tpAccent)
                                             .frame(width: 22)
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(kind.title(language)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
-                                            Text(kind.detail(language)).font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11)))).foregroundStyle(Color.tpSecondary)
+                                            Text(kind.title(language)).font(.tp(14, .semibold))
+                                            Text(kind.detail(language)).font(.tp(11)).foregroundStyle(Color.tpSecondary)
                                         }
                                     }
                                 }
@@ -526,7 +526,7 @@ struct MapHomeAlarmSettingsSheet: View {
                     if group == .day {
                         HStack {
                             Text(language.text("하루 카드 알림 시각", "Day card time"))
-                                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                                .font(.tp(14, .semibold))
                             Spacer()
                             DatePicker("", selection: cardTimeBinding, displayedComponents: .hourAndMinute)
                                 .labelsHidden()
@@ -549,7 +549,7 @@ struct MapHomeAlarmSettingsSheet: View {
     private var nearbyMemoRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(language.text("메모", "Memos"))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
+                .font(.tp(13, .semibold))
                 .foregroundStyle(Color.tpSecondary)
             Toggle(isOn: $isNearbyMemoEnabled) {
                 HStack(spacing: 10) {
@@ -558,9 +558,9 @@ struct MapHomeAlarmSettingsSheet: View {
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(language.text("근처에 남긴 메모", "Memos left nearby"))
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
+                            .font(.tp(14, .semibold))
                         Text(nearbyMemoDetail)
-                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(11))))
+                            .font(.tp(11))
                             .foregroundStyle(Color.tpSecondary)
                     }
                 }
@@ -642,9 +642,9 @@ struct MapHomeAlarmConfirmSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(kind.title(language))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
+                .font(.tp(22, .bold))
             Text(language.text("시간을 확인하고 고쳐 주세요. 확인을 누르면 그 시각부터 기록돼요.", "Check the time and edit if needed. Recording starts from this time."))
-                .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
             DatePicker("", selection: $at, displayedComponents: [.date, .hourAndMinute])
                 .datePickerStyle(.graphical)

@@ -158,7 +158,7 @@ struct MapHomeCategoryDetailRows: View {
                     .frame(width: 46, height: 38)
                     .clipped()
                     Text(detail.localizedTitle(language))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .medium))
+                        .font(.tp(13, .medium))
                         .foregroundStyle(Color.tpInk)
                     Spacer(minLength: 0)
                 }
