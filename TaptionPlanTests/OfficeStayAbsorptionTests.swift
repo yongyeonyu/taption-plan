@@ -169,6 +169,36 @@ final class OfficeStayAbsorptionTests: XCTestCase, UTCDateFixture {
         XCTAssertEqual(atMeeting?.startedAt, meeting.span.start)
     }
 
+    /// 회사 바로 옆(130m) 등록 식당에서 막 나온 꼬리: 반경이 겹쳐도 식당 표본은 식당, 회사로 돌아온 표본은 회사로 나뉜다.
+    /// 식당 칸이 회사 복귀 뒤까지 늘거나 꼬리 전체가 회사로 묶이지 않는다(RST1124A01, 2026-11-24 점심).
+    func testOngoingTailSplitsBetweenAdjacentRestaurantAndOffice() {
+        let restaurantKey = "frequent-restaurant"
+        let stays = [
+            officeStay(start: makeDate(2026, 10, 29, 9, 0), end: makeDate(2026, 10, 29, 11, 40)),
+            PlaceStay(placeKey: restaurantKey, displayName: "식당",
+                      span: TimeSpan(start: makeDate(2026, 10, 29, 11, 44), end: makeDate(2026, 10, 29, 11, 56)),
+                      confidence: .high, point: officePoint(130), isConfirmed: true),
+        ]
+        let reading = { (minute: Int, hour: Int, north: Double) in
+            SensorReading(timestamp: self.makeDate(2026, 10, 29, hour, minute), point: self.officePoint(north),
+                          motion: .stationary, motionConfidence: .high)
+        }
+        let readings = [reading(57, 11, 130), reading(58, 11, 128), reading(59, 11, 132), reading(20, 12, 2), reading(21, 12, 0)]
+        let day = TimeSpan(start: makeDate(2026, 10, 29, 0, 0), end: makeDate(2026, 10, 30, 0, 0))
+        let records = StationaryContextActualEngine.records(
+            stays: stays, placeKinds: [officeKey: .company, restaurantKey: .restaurant],
+            placeAnchors: [officeKey: FrequentPlaceAnchor(point: officePoint(0), radiusMeters: 70),
+                           restaurantKey: FrequentPlaceAnchor(point: officePoint(130), radiusMeters: 70)],
+            readings: readings, inside: day, calendar: utcCalendar, now: makeDate(2026, 10, 29, 12, 21)
+        )
+        func at(_ hour: Int, _ minute: Int) -> ActualRecord? {
+            let time = makeDate(2026, 10, 29, hour, minute).addingTimeInterval(30)
+            return records.first { $0.startedAt <= time && ($0.endedAt ?? .distantPast) > time }
+        }
+        XCTAssertEqual(at(11, 58)?.behavior, StationaryContextKind.mealPlace.rawValue)
+        XCTAssertNotEqual(at(12, 20)?.behavior, StationaryContextKind.mealPlace.rawValue, "회사로 돌아온 뒤는 식당 칸이 아니다")
+    }
+
     // MARK: - 재료
 
     private func officePoint(_ metersNorth: Double) -> GeoPoint {

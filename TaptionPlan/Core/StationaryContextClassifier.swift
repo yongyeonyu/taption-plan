@@ -742,12 +742,8 @@ enum StationaryContextActualEngine {
         }
     }
 
-    /// 문맥의 근거는 장소 체류지만, 실내처럼 GPS가 끊긴 시간에는 체류가
-    /// 아예 만들어지지 않는다. 그 시간이 "정지·휴식" 한 덩어리로 남지 않게
-    /// 체류가 덮지 못한 정지 구간도 후보로 넣는다. 근거가 없으면 분류를
-    /// 지어내지 않고 "머무름"으로 남는다.
-    /// 돌아온 지 얼마 안 돼 체류가 아직 생기지 않은 마지막 위치들. 모두 한 등록 장소 반경 안이면 그 곳의 조각으로 본다(CAL1111A02).
-    /// 같은 곳의 앞 체류와 이어져야만 기록이 되고(짧은 조각은 잇고 난 뒤 걸러진다), 원본 체류는 바꾸지 않는다.
+    /// 돌아온 지 얼마 안 돼 체류가 아직 생기지 않은 마지막 위치들. 모두 등록 장소 반경 안이면 그 곳의 조각으로 본다(CAL1111A02). 같은 곳의 앞 체류와
+    /// 이어져야만 기록이 되고 원본 체류는 바꾸지 않는다. 반경이 겹치면(식당 옆 회사) 표본마다 가장 가까운 곳으로 보고, 곳이 바뀌면 나눈다(RST1124A01).
     private static func ongoingTail(
         after stays: [PlaceStay],
         readings: [SensorReading],
@@ -763,12 +759,19 @@ enum StationaryContextActualEngine {
                 return (reading.timestamp, point)
             }
             .sorted { $0.0 < $1.0 }
-        guard tail.count >= 2, let first = tail.first, let end = tail.last else { return [] }
-        guard let key = anchors.first(where: { entry in
-            registeredKeys.contains(entry.key) && tail.allSatisfy { !outside($0.1, entry.value) }
-        })?.key else { return [] }
-        let name = stays.last { $0.placeKey == key }?.displayName ?? key
-        return [PlaceStay(placeKey: key, displayName: name, span: TimeSpan(start: first.0, end: end.0), confidence: .low, point: first.1)]
+        let registered = anchors.filter { registeredKeys.contains($0.key) }.sorted { $0.key < $1.key }
+        let keys = tail.map { sample in
+            registered.filter { !outside(sample.1, $0.value) }.min { distanceMeters(sample.1, $0.value.point) < distanceMeters(sample.1, $1.value.point) }?.key
+        }
+        guard tail.count >= 2, !keys.contains(nil) else { return [] }
+        var runs: [(key: String, from: Int, to: Int)] = []
+        for (index, key) in keys.enumerated() {
+            if let run = runs.last, run.key == key { runs[runs.count - 1].to = index } else { runs.append((key!, index, index)) }
+        }
+        return runs.filter { $0.to > $0.from }.map { run in
+            let name = stays.last { $0.placeKey == run.key }?.displayName ?? run.key
+            return PlaceStay(placeKey: run.key, displayName: name, span: TimeSpan(start: tail[run.from].0, end: tail[run.to].0), confidence: .low, point: tail[run.from].1)
+        }
     }
 
     /// 위치가 끊긴 체류 사이를 일정으로 이어도 되는 시간: 종일·취소 아닌 일정 가운데 차·대중교통 이동과 겹치지 않는 부분.
