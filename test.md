@@ -1336,6 +1336,12 @@
 
 ## 검증 기록
 
+### 베타 테스터 릴리즈 382 (2026-11-24, TFB1124A06, 대표 지시 「베타 릴리즈」)
+
+- `python3 scripts/testflight/external.py --build 382 --group <TP 지인 테스트> --notes "…"`(테스트할 내용 한국어 5항목: 미니 채팅 기기 처리·「서버 AI로 물어보기」, 환전한 금액 환율, 등록 식당 10분 식사, 이동 분류(운동 켠 채 운전·고속철도), 지도 타일 7일). 동행 위치(`TripLiveLocationService.isAvailable`)는 꺼진 채(LOC1116S01).
+- 읽은 상태: `betaReviewState` `APPROVED`·`externalBuildState` `IN_BETA_TESTING`·`internalBuildState` `IN_BETA_TESTING`·그룹 연결 참.
+- 서버는 아직 옛 배포라 서버 AI 남은 횟수 줄·외부 AI 잠금·서버 AI 검색은 배포 전까지 보이지 않거나 지금처럼 동작한다.
+
 ### 식사 10분·식당 반경 근무 승계 막기·서버 검색 문구 (2026-11-24, RST1124A02~A04, 대표 결정)
 
 - 대표 결정(2026-11-24 객관식): 식사 문턱 「관측 10분이면 식사」, 근무 승계 「식당 반경이면 안 물려받음」, 서버 AI 검색 문구 「실제 동작대로 바꿈」, `ai_tasks` 보존 「30일」(코드 그대로).
