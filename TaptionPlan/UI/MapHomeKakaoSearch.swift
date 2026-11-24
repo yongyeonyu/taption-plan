@@ -836,9 +836,8 @@ struct MapHomeKakaoMap: UIViewRepresentable {
             // 발자국 레이어는 지도와 같은 틱에 옮기고, SwiftUI로 가는 뷰포트만 60Hz로 묶는다.
             guard publishes || !markerLayer.isEmpty else { return }
             let points = markerPoints(in: predicted)
-            markerLayer.apply(points: points, at: parent.playbackDriver.map {
-                $0.inputs.dayStart.addingTimeInterval(frame.minute * 60)
-            } ?? .distantFuture)
+            markerLayer.apply(points: points, at: MapHomeCoordinatorMarkerLayer.revealDate(
+                minute: frame.minute, dayStart: parent.playbackDriver?.inputs.dayStart))
             guard publishes else { return }
             lastPlaybackViewportUptime = now
             parent.onPlaybackViewport(viewport(of: predicted, markerPoints: points))
@@ -846,14 +845,7 @@ struct MapHomeKakaoMap: UIViewRepresentable {
 
         private func updateMarkerLayer() {
             guard let container else { return }
-            let host = markerLayer.host
-            if host.superlayer == nil, !parent.layerPawprints.isEmpty {
-                host.contentsScale = container.traitCollection.displayScale
-                container.layer.addSublayer(host)
-            }
-            if host.frame != container.bounds { host.frame = container.bounds }
-            markerLayer.update(parent.layerPawprints)
-            if markerLayer.isEmpty { host.removeFromSuperlayer() }
+            markerLayer.sync(parent.layerPawprints, in: container)
         }
 
         // MARK: 카카오 지도 알림

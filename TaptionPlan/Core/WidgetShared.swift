@@ -221,6 +221,58 @@ enum TaptionWidgetPlaybackEngine {
     }
 }
 
+/// 홈 화면 위젯 타임라인 계획(A3). 하루 갱신 예산이 바닥나 WidgetKit이 다시 묻지 않아도
+/// 현재선·시각·지금 칸이 넘어가도록 몇 시간치 항목을 미리 만든다. 다시 묻는 시각은 전과 같은
+/// 15분 뒤라 예산을 더 쓰지 않고, 그 사이 갱신되면 새 타임라인이 남은 항목을 대신한다.
+enum TaptionWidgetTimelinePlanner {
+    /// WidgetKit에 다시 묻는 시각(전과 같음).
+    static let refreshInterval: TimeInterval = 15 * 60
+    /// 미리 만드는 항목의 끝.
+    static let entryHorizon: TimeInterval = 4 * 3_600
+    /// 항목 수 상한. 4시간 분 단위(241) + 일정 경계 + 고양이 걸음보다 넉넉하다.
+    static let maxEntryCount = 480
+
+    struct Plan: Equatable {
+        var entryDates: [Date]
+        var refreshDate: Date
+    }
+
+    static func plan(
+        for items: [TaptionWidgetItem],
+        from now: Date,
+        reducesMotion: Bool
+    ) -> Plan {
+        let horizon = now.addingTimeInterval(entryHorizon)
+        var dates = TaptionWidgetPlaybackEngine.timelineDates(
+            for: items,
+            from: now,
+            horizon: horizon
+        )
+        // WidgetKit may put a widget in its low-frequency rendering mode,
+        // where AnimationTimelineSchedule is evaluated only once.  Keep a
+        // short explicit playback window as a fallback so the cat still
+        // advances on the home screen.  The entries are limited to one walk
+        // cycle; real data boundaries continue to control the long timeline.
+        if !reducesMotion {
+            let step = TaptionWidgetCatWalkEngine.defaultStepDuration
+            let playbackEnd = min(
+                horizon,
+                now.addingTimeInterval(TaptionWidgetCatWalkEngine.sequenceDuration)
+            )
+            var frame = now.addingTimeInterval(step)
+            while frame <= playbackEnd {
+                dates.append(frame)
+                frame = frame.addingTimeInterval(step)
+            }
+        }
+        let entryDates = Array(Array(Set(dates)).sorted().prefix(maxEntryCount))
+        return Plan(
+            entryDates: entryDates,
+            refreshDate: now.addingTimeInterval(refreshInterval)
+        )
+    }
+}
+
 enum TaptionWidgetAutoScrollEngine {
     static let visibleRowCount = 4
     static let cycleDuration: TimeInterval = 6

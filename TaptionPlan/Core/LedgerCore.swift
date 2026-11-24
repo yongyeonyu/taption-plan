@@ -75,6 +75,8 @@ final class LedgerBook {
     static let entryKind = "ledger-entry"
     static let budgetKind = "ledger-budget"
     static let manualRatesKey = "ledgerManualRates"
+    /// 통화별로 직접 넣은 환율을 쓸 수 있는 마지막 시각(1970 기준 초).
+    static let manualRateUntilKey = "ledgerManualRateUntil"
 
     private(set) var entries: [LedgerEntry] = []
     private(set) var budgets: [LedgerBudget] = []
@@ -177,9 +179,30 @@ final class LedgerBook {
         if let table = await LedgerFX.fetch() { fx = table }
     }
 
+    /// 지금 쓸 수 있는 직접 넣은 환율. 그 여행 동안만 쓴다(대표 결정 2026-11-24, FXW1124A01).
     var manualRates: [String: Double] {
-        get { (UserDefaults.standard.dictionary(forKey: Self.manualRatesKey) as? [String: Double]) ?? [:] }
-        set { UserDefaults.standard.set(newValue, forKey: Self.manualRatesKey) }
+        let defaults = UserDefaults.standard
+        let rates = (defaults.dictionary(forKey: Self.manualRatesKey) as? [String: Double]) ?? [:]
+        return LedgerManualRateWindow.active(rates, until: Self.manualRateUntil(defaults), trips: trips, now: .now, calendar: .current)
+    }
+
+    /// 직접 넣은 환율을 그 날짜의 여행이 끝날 때까지 쓰게 적는다.
+    func setManualRate(_ rate: Double, currency: String, date: Date, tripID: String?) {
+        Self.storeManualRate(rate, currency: currency, until: LedgerManualRateWindow.until(for: date, tripID: tripID, trips: trips, calendar: .current))
+    }
+
+    static func storeManualRate(_ rate: Double, currency: String, until: Date, defaults: UserDefaults = .standard) {
+        let rates = (defaults.dictionary(forKey: manualRatesKey) as? [String: Double]) ?? [:]
+        defaults.set(rates.merging([currency: rate]) { $1 }, forKey: manualRatesKey)
+        defaults.set(manualRateUntilStored(defaults).merging([currency: until.timeIntervalSince1970]) { $1 }, forKey: manualRateUntilKey)
+    }
+
+    static func manualRateUntilStored(_ defaults: UserDefaults) -> [String: Double] {
+        (defaults.dictionary(forKey: manualRateUntilKey) as? [String: Double]) ?? [:]
+    }
+
+    static func manualRateUntil(_ defaults: UserDefaults) -> [String: Date] {
+        manualRateUntilStored(defaults).mapValues { Date(timeIntervalSince1970: $0) }
     }
 
     /// 하루 환율로 셈한 원화. 환전한 돈으로 덮는 지출은 `save`가 환전 환율로 다시 셈한다.

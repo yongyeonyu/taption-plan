@@ -202,18 +202,18 @@ private struct TaptionLiveActivityLockScreenView: View {
 #Preview(as: .systemMedium) {
     TaptionScheduleWidget()
 } timeline: {
-    TaptionScheduleEntry(date: .now, payload: .placeholder)
+    TaptionScheduleEntry(date: .now, basePayload: .placeholder)
 }
 
 #Preview(as: .systemLarge) {
     TaptionScheduleWidget()
 } timeline: {
-    TaptionScheduleEntry(date: .now, payload: .placeholder)
+    TaptionScheduleEntry(date: .now, basePayload: .placeholder)
 }
 
 #Preview(as: .systemExtraLarge) {
     TaptionScheduleWidget()
 } timeline: {
-    TaptionScheduleEntry(date: .now, payload: .placeholder)
+    TaptionScheduleEntry(date: .now, basePayload: .placeholder)
 }
 #endif

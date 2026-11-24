@@ -311,9 +311,8 @@ struct MapHomeVectorMap: UIViewRepresentable {
             // 발자국 레이어는 지도와 같은 틱(최대 120Hz)에 옮긴다. SwiftUI로 가는 뷰포트만 60Hz로 묶는다.
             guard publishes || !markerLayer.isEmpty else { return }
             let points = projectedMarkerPoints(in: mapView)
-            markerLayer.apply(points: points, at: parent.playbackDriver.map {
-                $0.inputs.dayStart.addingTimeInterval(frame.minute * 60)
-            } ?? .distantFuture)
+            markerLayer.apply(points: points, at: MapHomeCoordinatorMarkerLayer.revealDate(
+                minute: frame.minute, dayStart: parent.playbackDriver?.inputs.dayStart))
             guard publishes else { return }
             lastPlaybackViewportUptime = now
             parent.onPlaybackViewport(currentViewport(of: mapView, markerPoints: points))
@@ -325,14 +324,7 @@ struct MapHomeVectorMap: UIViewRepresentable {
         private let markerLayer = MapHomeCoordinatorMarkerLayer()
 
         func updateMarkerLayer(in mapView: MLNMapView) {
-            let host = markerLayer.host
-            if host.superlayer == nil, !parent.layerPawprints.isEmpty {
-                host.contentsScale = mapView.traitCollection.displayScale
-                mapView.layer.addSublayer(host)
-            }
-            if host.frame != mapView.bounds { host.frame = mapView.bounds }
-            markerLayer.update(parent.layerPawprints)
-            if markerLayer.isEmpty { host.removeFromSuperlayer() }
+            markerLayer.sync(parent.layerPawprints, in: mapView)
         }
 
         private func projectedMarkerPoints(in mapView: MLNMapView) -> [String: CGPoint] {

@@ -24,7 +24,12 @@ struct TaptionPlanWidgetBundle: WidgetBundle {
 
 struct TaptionScheduleEntry: TimelineEntry {
     var date: Date
-    var payload: TaptionWidgetPayload
+    /// 항목 수백 개가 한 payload를 나눠 쓰도록 원본만 들고, 열린 기록은 그릴 때 늘린다(A3).
+    var basePayload: TaptionWidgetPayload
+
+    var payload: TaptionWidgetPayload {
+        basePayload.extendingOpenEndedItems(to: date)
+    }
 }
 
 struct TaptionScheduleProvider: TimelineProvider {
@@ -34,7 +39,7 @@ struct TaptionScheduleProvider: TimelineProvider {
     )
 
     func placeholder(in context: Context) -> TaptionScheduleEntry {
-        TaptionScheduleEntry(date: .now, payload: .placeholder)
+        TaptionScheduleEntry(date: .now, basePayload: .placeholder)
     }
 
     func getSnapshot(
@@ -45,9 +50,9 @@ struct TaptionScheduleProvider: TimelineProvider {
         completion(
             TaptionScheduleEntry(
                 date: .now,
-                payload: context.isPreview
+                basePayload: context.isPreview
                     ? .placeholder
-                    : groundTruthPayload().extendingOpenEndedItems(to: .now)
+                    : groundTruthPayload()
             )
         )
     }
@@ -60,43 +65,17 @@ struct TaptionScheduleProvider: TimelineProvider {
         UITextPack.reloadSelection()
         let now = Date.now
         let payload = groundTruthPayload(at: now)
-        let horizon = now.addingTimeInterval(15 * 60)
-        var refreshDates = TaptionWidgetPlaybackEngine.timelineDates(
+        // 몇 시간치 항목을 미리 만들어 갱신 예산이 바닥나도 화면이 넘어가게 하고,
+        // 다시 묻는 시각은 전과 같은 15분 뒤로 둔다(A3).
+        let plan = TaptionWidgetTimelinePlanner.plan(
             for: payload.items,
             from: now,
-            horizon: horizon
+            reducesMotion: payload.reducesMotion == true
         )
-        // WidgetKit may put a widget in its low-frequency rendering mode,
-        // where AnimationTimelineSchedule is evaluated only once.  Keep a
-        // short explicit playback window as a fallback so the cat still
-        // advances on the home screen.  The entries are limited to one walk
-        // cycle; real data boundaries continue to control the long timeline.
-        if payload.reducesMotion != true {
-            let playbackEnd = min(
-                horizon,
-                now.addingTimeInterval(
-                    TaptionWidgetCatWalkEngine.sequenceDuration
-                )
-            )
-            var frame = now.addingTimeInterval(
-                TaptionWidgetCatWalkEngine.defaultStepDuration
-            )
-            while frame <= playbackEnd {
-                refreshDates.append(frame)
-                frame = frame.addingTimeInterval(
-                    TaptionWidgetCatWalkEngine.defaultStepDuration
-                )
-            }
+        let entries = plan.entryDates.map {
+            TaptionScheduleEntry(date: $0, basePayload: payload)
         }
-        let entries = Array(Set(refreshDates))
-            .sorted()
-            .map {
-                TaptionScheduleEntry(
-                    date: $0,
-                    payload: payload.extendingOpenEndedItems(to: $0)
-                )
-            }
-        completion(Timeline(entries: entries, policy: .after(horizon)))
+        completion(Timeline(entries: entries, policy: .after(plan.refreshDate)))
     }
 
     private func groundTruthPayload(

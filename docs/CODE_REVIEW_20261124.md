@@ -19,7 +19,7 @@
 | L7 | P2 | `UI/TripShareLedger.swift:429`, `Core/TripShareMapping.swift:227` | 방에서 금액이 바뀌어도 옛 원화 환산을 되살린다(USD 100 / 14,000원) | 예정 |
 | L8 | P2 | `UI/LedgerSheet.swift:503`, `TaptionLedgerCore/LedgerCore.swift:158` | 한 번 넣은 수동 환율이 영구히 서버 환율을 이긴다 | 고침(RVW1124A06, 대표 결정 2026-11-24: 환전한 금액의 환율을 그 통화를 다 쓸 때까지, 먼저 환전한 것부터) |
 | L9 | P2 | `Core/LedgerTollGate.swift:186`, `Core/LedgerTollRepeat.swift:313` | 금방 되돌아오는 길의 통행료가 가는 길 통행료에 가려 빠진다 | 예정 |
-| L10 | P2 | `Core/LedgerMessageRules.swift:49` | AI·공통 규칙 정규식을 시간 제한 없이 메인 액터에서 돌린다(ReDoS) — 서버 S4와 같은 뿌리 | 예정 |
+| L10 | P2 | `Core/LedgerMessageRules.swift:49` | AI·공통 규칙 정규식을 시간 제한 없이 메인 액터에서 돌린다(ReDoS) — 서버 S4와 같은 뿌리 | 고침(S4와 함께: 맞춤 0.1초 상한·저장된 규칙 다시 검사) |
 | L11 | P2 | `Core/LedgerTollGate.swift:103`, `Core/LedgerTollRepeat.swift:495` | 영업소 통과 판정이 메인 액터에서 영업소 × 위치 전수 계산(실측 안 함) | 예정(2단계 리팩토링과 함께) |
 | L12 | P2 | `TaptionLedgerCore/LedgerTrips.swift:140` | 동행 이름이 겹치면 `Dictionary(uniqueKeysWithValues:)`가 죽어 가계부를 못 연다 | 고침(RVW1124A02) |
 
@@ -27,7 +27,7 @@
 
 | # | 등급 | 위치 | 무엇이 틀렸나 → 실패 시나리오 | 상태 |
 | --- | --- | --- | --- | --- |
-| M1 | P1 | `UI/MapHomeGoogleMap.swift:81,324` | 구글 지도에서 하루 재생 중 발자국이 그려지지 않는다(벡터·카카오에는 있는 마커 층이 없음) | 예정 |
+| M1 | P1 | `UI/MapHomeGoogleMap.swift:81,324` | 구글 지도에서 하루 재생 중 발자국이 그려지지 않는다(벡터·카카오에는 있는 마커 층이 없음) | 고침(공통 `MapHomeCoordinatorMarkerLayer.sync`·`revealDate`, 구글 코디네이터에 층 — 겹침 순서는 기기 확인) |
 | M2 | P1 | `UI/MapHomePhotoLayer.swift:164,204,405` | 전체 화면 사진(약 48MB/장)이 한도 없는 캐시에 쌓여 20~30장 넘기면 메모리로 종료될 수 있다 | 고침(RVW1124A02) |
 | M3 | P2 | `UI/MapHomePlaybackDriver.swift:86`, `UI/MapHomeView+Playback.swift:242,532` | 재생을 다시 시작할 때 이전 구동기를 멈추지 않아 고아 구동기가 계속 돈다 | 고침(RVW1124A02) |
 | M4 | P2 | `UI/MapHomeView+Photos.swift:21`, `UI/MapHomeView+Support.swift:292` | 늦게 끝난 사진 조회가 다른 날짜 결과로 덮어쓴다(범위 밖 접근 가능) | 고침(RVW1124A02) |
@@ -44,7 +44,7 @@
 | S1 | P1 | `server state.js:691`, `UI/AssistantCommandRunner.swift:107,169` | 이미 쓴 명령 id를 다시 쓰면 서버는 201, 앱은 조용히 지워 AI가 「반영됨」으로 보고한다 | 예정(서버는 배포 대기) |
 | S2 | P1 | `UI/AssistantLiveSync.swift:32,183`, `server state.js:16,95` | 소켓이 없을 때 3초 폴링이 하루 예산 2,000건을 약 100분에 쓰고, 그 뒤에도 3초마다 429를 두드린다 | 예정(뒤로 물러나기만. 주기 자체는 4절 결정) |
 | S3 | P1 | `server index.js:555`, `algolia.js:193` | 검색 색인·설정 덮어쓰기가 아무 설치 키로 열린다 | 예정(배포 대기) |
-| S4 | P1 | `server validate.js:485`, `rules.js:24`, `Core/LedgerMessageRules.swift:21` | 결제 규칙 정규식에 ReDoS 검사가 없거나 우회된다 | 예정 |
+| S4 | P1 | `server validate.js:485`, `rules.js:24`, `Core/LedgerMessageRules.swift:21` | 결제 규칙 정규식에 ReDoS 검사가 없거나 우회된다 | 고침(앱·서버 같은 검사 `LedgerRegexGuard`·`patternRisk`, 견본 `regex-guard.json` — 서버는 배포 대기) |
 | S5 | P2 | `server ai-gateway.js:458,481,529` | `/ai/command` 쿼터를 병렬 요청으로 넘길 수 있다 | 예정(배포 대기) |
 | S6 | P2 | `server ai-gateway.js:435`, `UI/MapHomeAIMiniChat.swift:630` | 시간 초과 뒤 같은 요청을 다시 보내면 답을 잃고, 예외 경로에서 작업이 30분 잠긴다 | 예정(배포 대기) |
 | S7 | P2 | `server d1kv.js:56`, `ai-core.js:248` | 만료 행·작업 기록이 정리 없이 쌓인다 | 고침(CLN1124A01, 대표 결정 2026-11-24: 하루 한 번 cron — 배포 때 `[triggers]`는 대표) |
@@ -59,7 +59,7 @@
 | --- | --- | --- | --- | --- |
 | A1 | P1 | `UI/AppShellView.swift:17`, `TaptionPlanApp.swift:36`, `UX/AppModel.swift:740` | `@State` 기본값의 `AppModel(...)`이 뷰 초기화마다 만들어져, 버려지는 인스턴스가 전역 참조·WCSession delegate를 가져갈 수 있다(실행으로 확인 안 됨) | 예정(진단 로그로 먼저 확인) |
 | A2 | P1 | `Core/FlightShareIntake.swift:8` | 공유 보관함 비우기에 재진입 방지가 없어 일정·메모가 두 번 생긴다 | 고침(RVW1124A02) |
-| A3 | P1 | `TaptionPlanWidget/TaptionPlanWidget.swift:63,99` | 위젯 타임라인이 15분치뿐이라 하루 예산이 바닥나면 몇 시간 묵는다 | 예정 |
+| A3 | P1 | `TaptionPlanWidget/TaptionPlanWidget.swift:63,99` | 위젯 타임라인이 15분치뿐이라 하루 예산이 바닥나면 몇 시간 묵는다 | 고침(`TaptionWidgetTimelinePlanner` 4시간치·최대 480개, 다시 묻기는 15분 그대로) |
 | A4 | P2 | `UX/AppModel+WidgetLiveActivity.swift:370` | 위젯 명령 반영 때 스냅샷을 통째 바꿔 메모리에만 있던 변경이 사라질 수 있다 | 예정 |
 | A5 | P2 | `TaptionPlanShare/FlightShareStore.swift:40` | 공유 보관함 색인을 잠금 없이 읽고-고쳐-쓴다 | 예정 |
 | A6 | P2 | `TaptionPlanShare/ShareViewController.swift:65` | 파일로 온 글은 경로 문자열이 본문으로 저장된다 | 예정 |

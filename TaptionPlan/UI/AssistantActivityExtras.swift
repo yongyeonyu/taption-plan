@@ -569,7 +569,9 @@ enum AssistantAppStateSync {
                 (setting.isModelBacked ? setting.read(model: model) : setting.read(defaults)).map { (setting.rawValue, $0) }
             }),
             paymentSources: PaymentAlertSources.all(defaults), skipWords: PaymentAlertSources.skipWords(defaults),
-            fxRates: (defaults.dictionary(forKey: LedgerBook.manualRatesKey) as? [String: Double]) ?? [:],
+            // 기한이 지난 직접 환율은 보이지 않는다(FXW1124A01).
+            fxRates: LedgerManualRateWindow.active((defaults.dictionary(forKey: LedgerBook.manualRatesKey) as? [String: Double]) ?? [:],
+                                                   until: LedgerBook.manualRateUntil(defaults), trips: book.trips, now: now, calendar: .current),
             boarding: AssistantBoardingCandidates.current,
             myStops: model.snapshot.settings.userTransitLocations,
             dayCard: .init(items: MapHomeCardMetricSelection.load(defaults), time: AssistantOperations.dayCardTime(defaults)),

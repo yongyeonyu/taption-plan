@@ -144,6 +144,33 @@ final class RuntimeEfficiencyTests: XCTestCase {
         XCTAssertEqual(layer.host.sublayers?.count ?? 0, 0)
     }
 
+    /// M1: 벡터·카카오·구글 지도가 같은 붙이기 규칙을 쓴다. 재생 발자국이 있으면 엔진 뷰 위에, 없으면 뗀다.
+    func testMarkerLayerSyncAttachesToEngineViewOnlyWhilePawprintsExist() {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let layer = MapHomeCoordinatorMarkerLayer()
+        layer.sync([], in: view)
+        XCTAssertNil(layer.host.superlayer, "재생이 아니면 붙이지 않는다")
+
+        layer.sync([pawprint("a", revealsAt: nil)], in: view)
+        XCTAssertTrue(layer.host.superlayer === view.layer)
+        XCTAssertEqual(layer.host.frame, view.bounds)
+        XCTAssertEqual(layer.host.sublayers?.count, 1)
+
+        view.frame.size = CGSize(width: 400, height: 600)
+        layer.sync([pawprint("a", revealsAt: nil)], in: view)
+        XCTAssertEqual(layer.host.frame, view.bounds, "지도 크기가 바뀌면 따라간다")
+
+        layer.sync([], in: view)
+        XCTAssertNil(layer.host.superlayer, "재생이 끝나면 뗀다")
+    }
+
+    func testMarkerLayerRevealDateFollowsPlaybackMinute() {
+        let dayStart = Date(timeIntervalSince1970: 86_400)
+        XCTAssertEqual(MapHomeCoordinatorMarkerLayer.revealDate(minute: 90.5, dayStart: dayStart),
+                       dayStart.addingTimeInterval(90.5 * 60))
+        XCTAssertEqual(MapHomeCoordinatorMarkerLayer.revealDate(minute: 90, dayStart: nil), .distantFuture)
+    }
+
     func testLivePlaybackViewportRevisionMovesOnlyOnRealChange() {
         let store = MapHomeVectorViewportStore()
         let first = viewport(x: 1), second = viewport(x: 2)

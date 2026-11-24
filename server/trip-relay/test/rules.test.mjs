@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { handle } from "../src/index.js";
-import { RULE_TYPES, cleanRule, safePattern } from "../src/rules.js";
+import { RULE_TYPES, cleanRule, patternRisk, safePattern } from "../src/rules.js";
 import { makeEnv } from "./fakes.mjs";
 
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures/rules.json", import.meta.url), "utf8"));
@@ -40,6 +40,18 @@ test("rule shapes: the shared fixtures (the app's evaluator reads the same file)
   for (const good of ["(?<amount>[\\d,]+)원", "삼성\\d{4}승인 (?<merchant>.+?) (?<amount>[\\d,]+)원", "(?:원|won)", "[+*]+(?<amount>\\d+)", "(체크|신용) (?<amount>[\\d,]+)원", "(a+)?b", "\\(a+\\)+"]) {
     assert.equal(safePattern(good), true, good);
   }
+});
+
+// S4: 앱(LedgerRegexGuard)과 같은 견본. 정상 규칙은 통과하고, 위험한 꼴은 까닭까지 같다.
+test("payment regex guard: shared fixture with the app, ICU-only syntax and polynomial repeats", () => {
+  const guard = JSON.parse(readFileSync(new URL("./fixtures/regex-guard.json", import.meta.url), "utf8"));
+  for (const good of guard.good) assert.equal(patternRisk(good), null, good);
+  for (const { pattern, why } of guard.bad) assert.equal(patternRisk(pattern), why, pattern);
+  for (const rule of fixtures.valid.filter((r) => r.type === "payment_text")) assert.equal(safePattern(rule.match.pattern), true, rule.match.pattern);
+  // 규칙 저장소(rules 동기화)로도 같은 검사를 거친다.
+  const payment = (pattern) => ({ type: "payment_text", match: { pattern, sample: "가게 1,000원 승인" }, result: { kind: "expense" } });
+  assert.ok(cleanRule(payment("(?<merchant>.+) (?<amount>[\\d,]+)원 승인")));
+  for (const { pattern } of guard.bad) assert.equal(cleanRule(payment(pattern)), null, pattern);
 });
 
 test("rules: AI saves, version rises, 304 when unchanged, bodies are not readable in storage", async () => {

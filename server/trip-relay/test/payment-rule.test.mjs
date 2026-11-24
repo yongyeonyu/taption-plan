@@ -82,6 +82,12 @@ test("addPaymentRule: rejects bad lengths, types, kinds and a missing amount gro
     [rule({ sample: "" }), "empty sample"],
     [rule({ sample: "s".repeat(1001) }), "sample over 1000"],
     [rule({ sample: undefined }), "sample required"],
+    // S4: 지수·다항 시간 정규식과 ICU만 아는 꼴(검사를 비켜 가는 길).
+    [rule({ pattern: "(?<amount>[\\d,]+)원(a?){25}a{25}" }), "optional inside a repeated group"],
+    [rule({ pattern: "(?<amount>[\\d,]+)원.*.*.*.*.*x" }), "five wide repeats side by side"],
+    [rule({ pattern: "(?<amount>[\\d,]+)원\\Q[\\E(a+)+" }), "quoted bracket hides a nested repeat"],
+    [rule({ pattern: "(?<amount>[\\d,]+)원(?#[)(a+)+]" }), "comment hides a nested repeat"],
+    [rule({ pattern: "(?<amount>[\\d,]+)원a{5000}" }), "count over 1000"],
   ];
   for (const [value, why] of bad) assert.equal(await post(value), 422, why);
   assert.equal((await queued()).length, 0);

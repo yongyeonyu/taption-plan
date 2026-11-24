@@ -20,7 +20,9 @@ enum LedgerMessageRules {
     /// 견본과 맞고 금액을 읽어 내는 규칙만 받는다. 너무 넓은 규칙(견본 없이 아무 글이나)은 견본 검사로 걸러지지 않으므로 길이만 막는다.
     static func validated(name: String, pattern: String, sample: String, kind: Kind) -> Result<Rule, Failure> {
         guard (1...300).contains(pattern.count), (1...1_000).contains(sample.count), name.count <= 40 else { return .failure(.tooLong) }
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else { return .failure(.badPattern) }
+        // 지수·다항 시간 정규식은 명령·규칙 동기화·공통 규칙 어느 길로 와도 받지 않는다(S4).
+        guard LedgerRegexGuard.isSafe(pattern),
+              let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else { return .failure(.badPattern) }
         guard let found = fields(regex, in: sample) else { return .failure(.noMatch) }
         if kind != .ignore, found["amount"].flatMap(amount) == nil { return .failure(.noAmount) }
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -47,7 +49,9 @@ enum LedgerMessageRules {
         guard text.count <= 1_000 else { return nil }
         // 내 AI 규칙(새것부터) 다음에 공통 규칙(SRL1116A01).
         for rule in rules(defaults).reversed() + shared {
-            guard let regex = try? NSRegularExpression(pattern: rule.pattern, options: [.dotMatchesLineSeparators]),
+            // 검사 전 빌드에서 저장됐거나 백업으로 돌아온 규칙도 여기서 다시 본다(S4).
+            guard LedgerRegexGuard.isSafe(rule.pattern),
+                  let regex = try? NSRegularExpression(pattern: rule.pattern, options: [.dotMatchesLineSeparators]),
                   let found = fields(regex, in: text) else { continue }
             if rule.kind == .ignore { return .ignore }
             guard let value = found["amount"].flatMap(amount) else { continue }
@@ -64,7 +68,8 @@ enum LedgerMessageRules {
     }
 
     private static func fields(_ regex: NSRegularExpression, in text: String) -> [String: String]? {
-        guard let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        // 시간 상한(0.1초)을 넘기면 맞지 않은 것으로 본다. 결제 문자는 1,000자까지라 정상 규칙은 한참 못 미친다.
+        guard let match = LedgerRegexGuard.firstMatch(regex, in: text) else { return nil }
         var result: [String: String] = [:]
         for name in groups {
             let range = match.range(withName: name)
@@ -704,13 +709,21 @@ extension AssistantOperations.ClassifyInboxItem: AssistantOperation {
 
 extension AssistantOperations.SetFxRate: AssistantOperation {
     func apply(host: AssistantOperationHost) async -> AssistantEditResult {
-        // `LedgerBook.manualRates`와 같은 키다. 시험은 따로 만든 저장소에 쓴다.
+        // `LedgerBook.manualRates`와 같은 키다. 시험은 따로 만든 저장소에 쓴다. 지금 여행(없으면 다음 여행)이 끝날 때까지만 쓴다(FXW1124A01).
         let key = LedgerBook.manualRatesKey
         let rates = (host.defaults.dictionary(forKey: key) as? [String: Double]) ?? [:]
-        guard let change = host.changing(key, { host.defaults.set(rates.merging([currency: rate]) { $1 }, forKey: key) }) else { return .rejected("no_change") }
+        await host.book.load()
+        let until = LedgerManualRateWindow.until(for: .now, tripID: nil, trips: host.book.trips, calendar: .current)
+        var window: AssistantAppChange.Stored?
+        guard let change = host.changing(key, {
+            window = host.changing(LedgerBook.manualRateUntilKey) {
+                host.defaults.set(LedgerBook.manualRateUntilStored(host.defaults).merging([currency: until.timeIntervalSince1970]) { $1 }, forKey: LedgerBook.manualRateUntilKey)
+            }
+            host.defaults.set(rates.merging([currency: rate]) { $1 }, forKey: key)
+        }) else { return .rejected("no_change") }
         func describe(_ value: Double) -> String { "1 \(currency) = \(LedgerMoney.text(value, language: host.language))" }
         var result = AssistantEditResult(before: rates[currency].map(describe) ?? "", after: describe(rate))
-        result.appChange = AssistantAppChange(stored: [change])
+        result.appChange = AssistantAppChange(stored: [change] + [window].compactMap { $0 })
         return result
     }
 }

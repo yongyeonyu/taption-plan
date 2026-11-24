@@ -1336,6 +1336,23 @@
 
 ## 검증 기록
 
+### 수동 환율은 그 여행 동안만·가계부 결정 정리 (2026-11-24, FXW1124A01, 대표 결정)
+
+- 대표 결정(2026-11-24 객관식): 수동 환율 「그 여행 동안만」, 카드 결제는 환전 묶음에서 「빼기」(이미 `source != .message`로 빠짐, `LedgerTests` 기존 시험), 학습·피드백 보존 「1년」(코드 그대로).
+- 바꾼 것: 새 `TaptionLedgerCore/LedgerManualRateWindow.swift`(고른 여행 → 그 날짜를 덮는 여행 → 다음 여행의 끝날 다음 0시, 여행이 없으면 그날만). `LedgerBook.manualRates`는 기한 지난 값을 빼고 읽고, 새 키 `ledgerManualRateUntil`에 통화별 기한을 둔다. 가계부 저장·AI `setFxRate`(되돌리기 포함)·AI 내보내기·전체 지우기가 같은 기한을 쓴다. 기한 없는 예전 값은 안 끝난 여행이 있을 때만 쓴다.
+- 검증: `swift test` TaptionLedgerCore 8개 통과(새 `LedgerManualRateWindowTests` 3개). 앱 `TaptionPlanTests` 3,438 실행·26 건너뜀·실패 0, 서버 `npm test` 485 통과, l10n 실패 0, 구조 지표·엔진 경계 통과(아래 P1 세 건과 같은 실행).
+
+### 리뷰 P1 세 건: 구글 재생 발자국·결제 규칙 정규식·위젯 타임라인 (2026-11-24, REV1124M1·S4·A3)
+
+- M1: 구글 지도 코디네이터에 재생 발자국 층이 없었다 → 벡터·카카오와 같은 `MapHomeCoordinatorMarkerLayer`를 붙이고, 붙이기·재생 분→시각 계산을 공통 `sync`·`revealDate`로 묶음(벡터·카카오는 동작 그대로). 새 시험 2건(`RuntimeEfficiencyTests`).
+- S4·L10: 서버 `rules.js` `patternRisk`(`?` 반복·나란한 넓은 반복 4개 상한·반복 1,000 상한·`\Q…\E`·`(?#)`·`(?x)`·묶음 안 `[` 거부)와 같은 검사를 앱 새 `LedgerRegexGuard.swift`에. 규칙 받을 때와 문자 읽을 때 둘 다 검사, 맞춤 하나 0.1초 상한. 판정 견본 `server/trip-relay/test/fixtures/regex-guard.json`(정상 17·위험 24)을 앱·서버 시험이 같이 쓴다. **서버는 배포 대기(대표).**
+- A3: 위젯 타임라인을 15분치에서 4시간치(분마다 241 + 일정 경계 + 고양이 걸음 40, 최대 480)로. 다시 묻는 시각은 15분 뒤 그대로라 예산은 같다. 항목은 원본만 들고 열린 기록 막대는 그릴 때 늘린다. 새 시험 2건(`FeatureEngineTests+Widget`).
+
+| 항목 | 할 일 | 기대 결과 | 결과 |
+| --- | --- | --- | --- |
+| REV1124M1 | 구글 지도로 하루 재생 | 발자국이 지도 그림 위에 차례로 나타남 | |
+| REV1124A3 | 홈 화면 위젯을 1시간 넘게 그대로 두기 | 현재선·지금 칸·남은 일정이 넘어감 | |
+
 ### 베타 테스터 릴리즈 382 (2026-11-24, TFB1124A06, 대표 지시 「베타 릴리즈」)
 
 - `python3 scripts/testflight/external.py --build 382 --group <TP 지인 테스트> --notes "…"`(테스트할 내용 한국어 5항목: 미니 채팅 기기 처리·「서버 AI로 물어보기」, 환전한 금액 환율, 등록 식당 10분 식사, 이동 분류(운동 켠 채 운전·고속철도), 지도 타일 7일). 동행 위치(`TripLiveLocationService.isAvailable`)는 꺼진 채(LOC1116S01).

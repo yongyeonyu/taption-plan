@@ -47,6 +47,22 @@ final class MapHomeCoordinatorMarkerLayer {
 
     var isEmpty: Bool { pawprints.isEmpty }
 
+    /// 지도 엔진(벡터·카카오·구글) 공통: 엔진 뷰에 레이어를 붙이고 내용을 맞춘다. 발자국이 없으면(재생이 아니면) 뗀다.
+    func sync(_ next: [MapHomeLayerPawprint], in view: UIView) {
+        if host.superlayer == nil, !next.isEmpty {
+            host.contentsScale = view.traitCollection.displayScale
+            view.layer.addSublayer(host)
+        }
+        if host.frame != view.bounds { host.frame = view.bounds }
+        update(next)
+        if isEmpty { host.removeFromSuperlayer() }
+    }
+
+    /// 재생 프레임이 가리키는 시각. 이 시각까지 지난 발자국만 드러낸다. 구동기가 없으면 모두 드러낸다.
+    static func revealDate(minute: Double, dayStart: Date?) -> Date {
+        dayStart.map { $0.addingTimeInterval(minute * 60) } ?? .distantFuture
+    }
+
     /// 내용이 바뀌었을 때만 부른다. 배열 순서가 그리는 순서다(뒤가 위).
     func update(_ next: [MapHomeLayerPawprint]) {
         guard next != pawprints else { return }

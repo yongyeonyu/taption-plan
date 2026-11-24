@@ -22,40 +22,92 @@ const words = (v) => Array.isArray(v) && v.length >= 1 && v.length <= RULE_LIMIT
 const oneOf = (values) => (v) => values.includes(v);
 const flag = (v) => typeof v === "boolean";
 // 정규식: 300자, 묶음 12개까지. 되돌아보기·역참조·겹친 반복(지수 시간)은 받지 않는다.
-// 겹친 반복: 반복되는 묶음(`(...)+`·`(...)*`·`(...){n,}`) 안에 — 몇 겹 안쪽이든 — 반복이나 `|`가 있는 것.
-// `((a+))+`·`(a|aa)+`·`(\S+ ?)+`를 모두 막는다(SEC1124A01). 문자 묶음 `[...]` 안과 `\` 뒤 글자는 세지 않는다.
-export function nestedRepeat(v) {
+// 겹친 반복: 반복되는 묶음(`(...)+`·`(...)*`·`(...){n,}`) 안에 — 몇 겹 안쪽이든 — 반복·`?`·`|`가 있는 것.
+// `((a+))+`·`(a|aa)+`·`(\S+ ?)+`·`(a?){20}`를 모두 막는다(SEC1124A01, S4). 문자 묶음 `[...]` 안과 `\` 뒤 글자는 세지 않는다.
+// 앱의 `LedgerRegexGuard.swift`가 같은 검사를 한다. 바꾸면 둘 다 바꾼다.
+export const PATTERN_LIMITS = { chars: 300, groups: 12, wide: 4, count: 1000, bounded: 50 };
+// 넓은 글자(`.`·`\S`·`\D`·`\W`·`\w`·`\X`·`\p{}`·`[^...]`)에 끝없는 반복이 붙은 것은 4개까지(`.*.*.*.*.*`처럼 나란한 반복은 다항 시간).
+const WIDE_ESCAPES = "SDWwXpPR";
+
+/** 위험하면 그 까닭(낱말), 아니면 null. */
+export function patternRisk(v) {
+  if (typeof v !== "string" || v.length < 1 || v.length > PATTERN_LIMITS.chars) return "length";
+  if ((v.match(/\((?!\?[:=!])/g) ?? []).length > PATTERN_LIMITS.groups) return "groups";
+  if (/\(\?<[=!]/.test(v) || /\\[1-9]/.test(v) || /\\k[<{']/.test(v)) return "backref";
+  // ICU만 아는 꼴: `\Q...\E` 따옴, `(?#...)` 주석, `(?x)` 띄어 쓰기는 아래 훑기가 ICU와 다르게 읽으므로 받지 않는다.
+  if (/\\Q/.test(v) || /\(\?#/.test(v) || /\(\?[a-zA-Z-]*x/.test(v)) return "syntax";
   const stack = [];
-  let closed = null;
+  let closed = null, atom = null, wide = 0;
   for (let i = 0; i < v.length; i += 1) {
     const c = v[i];
-    const justClosed = closed;
+    const justClosed = closed, before = atom;
     closed = null;
-    if (c === "\\") { i += 1; continue; }
-    if (c === "[") {
-      for (i += 1; i < v.length && v[i] !== "]"; i += 1) if (v[i] === "\\") i += 1;
+    atom = "plain";
+    if (c === "\\") {
+      const e = v[i + 1];
+      i += 1;
+      if (e === undefined) return "syntax";
+      if ("pPxN".includes(e) && v[i + 1] === "{") {
+        const end = v.indexOf("}", i + 1);
+        if (end < 0) return "syntax";
+        i = end;
+      }
+      if (WIDE_ESCAPES.includes(e)) atom = "wide";
       continue;
     }
-    if (c === "(") { stack.push({ risky: false }); continue; }
+    if (c === "[") {
+      const negated = v[i + 1] === "^";
+      let ended = false;
+      for (i += 1; i < v.length; i += 1) {
+        if (v[i] === "\\") { i += 1; continue; }
+        if (v[i] === "[") return "syntax"; // ICU의 겹친 묶음·집합 연산(`[[a]&&[b]]`)
+        if (v[i] === "]") { ended = true; break; }
+      }
+      if (!ended) return "syntax";
+      atom = negated ? "wide" : "plain";
+      continue;
+    }
+    if (c === ".") { atom = "wide"; continue; }
+    if (c === "(") { stack.push({ risky: false }); atom = null; continue; }
     if (c === ")") {
       closed = stack.pop() ?? { risky: false };
+      atom = "group";
       continue;
     }
-    const repeats = c === "+" || c === "*" || (c === "{" && /^\{\d*,?\d*\}/.test(v.slice(i)));
-    if (repeats && justClosed?.risky) return true;
-    if (repeats || c === "|") for (const group of stack) group.risky = true;
+    // 반복 기호: `+`·`*`·`{n,m}`은 반복, `?`·`{0,1}`은 「있거나 없거나」. `(?`의 물음표와 `+?`·`++`(게으른·소유 반복)는 기호가 아니다.
+    let repeats = false, unbounded = false, optional = false;
+    if (c === "+" || c === "*") { repeats = true; unbounded = true; }
+    else if (c === "?") optional = true;
+    else if (c === "{") {
+      const m = /^\{(\d*)(,?)(\d*)\}/.exec(v.slice(i));
+      if (m && (m[1] !== "" || m[3] !== "")) {
+        const low = Number(m[1] || 0), high = m[2] === "" ? low : (m[3] === "" ? null : Number(m[3]));
+        if (low > PATTERN_LIMITS.count || (high ?? 0) > PATTERN_LIMITS.count) return "count";
+        if (high !== null && high <= 1) optional = high === 1 && low === 0;
+        else { repeats = true; unbounded = high === null || high > PATTERN_LIMITS.bounded; }
+        i += m[0].length - 1;
+        if (!repeats && !optional) { atom = before; continue; }
+      }
+    }
+    if (repeats || optional) {
+      if (before === null || before === "quantifier") { atom = before; continue; }
+      atom = "quantifier";
+    } else if (c === "|") atom = null;
+    if (repeats && justClosed?.risky) return "nested";
+    if (unbounded && before === "wide" && (wide += 1) > PATTERN_LIMITS.wide) return "wide";
+    if (repeats || optional || c === "|") for (const group of stack) group.risky = true;
     // 닫힌 묶음이 위험했다면 그 바깥 묶음도 위험하다.
     if (justClosed?.risky) for (const group of stack) group.risky = true;
     if (repeats && justClosed) for (const group of stack) group.risky = true;
   }
-  return false;
+  return null;
 }
 
+/** 겹친 반복만 따로(예전 이름). */
+export const nestedRepeat = (v) => patternRisk(v) === "nested";
+
 export function safePattern(v) {
-  if (typeof v !== "string" || v.length < 1 || v.length > 300) return false;
-  if ((v.match(/\((?!\?[:=!])/g) ?? []).length > 12) return false;
-  if (/\(\?<[=!]/.test(v) || /\\[1-9]/.test(v) || /\\k</.test(v)) return false;
-  return !nestedRepeat(v);
+  return patternRisk(v) === null;
 }
 
 /** 종류마다 match·result에 받는 칸. `!`가 붙은 이름은 꼭 있어야 한다. `any`는 그 가운데 하나는 있어야 하는 칸들. */

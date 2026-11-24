@@ -113,6 +113,8 @@ struct MapHomeGoogleMap: UIViewRepresentable {
 
         private var drawnRouteKeys: [String: [MapHomeVectorRouteContentKey]] = [:]
         private var polylines: [String: [GMSPolyline]] = [:]
+        /// 재생 중 발자국(벡터·카카오와 같은 레이어, M1).
+        private let markerLayer = MapHomeCoordinatorMarkerLayer()
 
         init(parent: MapHomeVectorMap) { self.parent = parent }
 
@@ -157,6 +159,7 @@ struct MapHomeGoogleMap: UIViewRepresentable {
             singleTapGesture = nil
             for lines in polylines.values { lines.forEach { $0.map = nil } }
             polylines = [:]
+            markerLayer.host.removeFromSuperlayer()
             mapView?.delegate = nil
         }
 
@@ -241,6 +244,7 @@ struct MapHomeGoogleMap: UIViewRepresentable {
 
         func refresh() {
             updateRoutes()
+            if let mapView { markerLayer.sync(parent.layerPawprints, in: mapView) }
             if let projection, projection.size == viewSize, lastProjectedMarkers != parent.markers {
                 publishViewport(projection, force: true)
             }
@@ -331,9 +335,15 @@ struct MapHomeGoogleMap: UIViewRepresentable {
             projection = predicted
             parent.onPlaybackStickmanPoint(predicted.point(for: coordinate))
             let now = uptime
-            guard now - lastPlaybackViewportUptime >= Self.playbackViewportInterval else { return }
+            let publishes = now - lastPlaybackViewportUptime >= Self.playbackViewportInterval
+            // 발자국 레이어는 지도와 같은 틱에 옮기고, SwiftUI로 가는 뷰포트만 60Hz로 묶는다(벡터·카카오와 같다).
+            guard publishes || !markerLayer.isEmpty else { return }
+            let points = markerPoints(in: predicted)
+            markerLayer.apply(points: points, at: MapHomeCoordinatorMarkerLayer.revealDate(
+                minute: frame.minute, dayStart: parent.playbackDriver?.inputs.dayStart))
+            guard publishes else { return }
             lastPlaybackViewportUptime = now
-            parent.onPlaybackViewport(viewport(of: predicted, markerPoints: markerPoints(in: predicted)))
+            parent.onPlaybackViewport(viewport(of: predicted, markerPoints: points))
         }
 
         // MARK: 구글 지도 알림

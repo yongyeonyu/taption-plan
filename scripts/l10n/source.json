@@ -1727,7 +1727,7 @@
    "ko": "AI에게 맡겼어요. 규칙이 오면 이 문자도 다시 읽어 넣어요.",
    "en": "Sent to your AI. When the rule arrives this text is read again.",
    "files": [
-    "LedgerMessageRules.swift:346"
+    "LedgerMessageRules.swift:351"
    ],
    "args": [],
    "targets": [
@@ -1775,7 +1775,7 @@
    "ko": "AI에게 이 형식을 읽는 규칙을 부탁해요",
    "en": "Asks your AI for a rule that reads this format",
    "files": [
-    "LedgerMessageRules.swift:300"
+    "LedgerMessageRules.swift:305"
    ],
    "args": [],
    "targets": [
@@ -3160,7 +3160,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:458"
+    "AppModel+Backup.swift:459"
    ],
    "args": [],
    "targets": [
@@ -3421,8 +3421,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:405",
-    "AppModel+Backup.swift:410"
+    "AppModel+Backup.swift:406",
+    "AppModel+Backup.swift:411"
    ],
    "args": [],
    "targets": [
@@ -3471,7 +3471,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:490"
+    "AppModel+Backup.swift:491"
    ],
    "args": [],
    "targets": [
@@ -3519,7 +3519,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:523"
+    "AppModel+Backup.swift:524"
    ],
    "args": [],
    "targets": [
@@ -3681,7 +3681,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:427"
+    "AppModel+Backup.swift:428"
    ],
    "args": [],
    "targets": [
@@ -4086,7 +4086,7 @@
    "ko": "{0} · 받은 문자 {1}건 넣음",
    "en": "{0} · added {1} received text(s)",
    "files": [
-    "LedgerMessageRules.swift:108"
+    "LedgerMessageRules.swift:113"
    ],
    "args": [
     "rule.name",
@@ -5917,7 +5917,7 @@
    "en": "₩{0}",
    "files": [
     "AssistantRecordQueryEngine.swift:353",
-    "LedgerCore.swift:375",
+    "LedgerCore.swift:398",
     "MapHomeAIOnDevice.swift:79"
    ],
    "args": [
@@ -14155,7 +14155,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:417"
+    "AppModel+Backup.swift:418"
    ],
    "args": [],
    "targets": [
@@ -18389,7 +18389,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:449"
+    "AppModel+Backup.swift:450"
    ],
    "args": [],
    "targets": [
@@ -18425,7 +18425,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:516"
+    "AppModel+Backup.swift:517"
    ],
    "args": [],
    "targets": [
@@ -19017,7 +19017,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:563"
+    "AppModel+Backup.swift:564"
    ],
    "args": [],
    "targets": [
@@ -21533,7 +21533,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:437"
+    "AppModel+Backup.swift:438"
    ],
    "args": [],
    "targets": [
@@ -26962,7 +26962,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:468"
+    "AppModel+Backup.swift:469"
    ],
    "args": [],
    "targets": [
@@ -27377,7 +27377,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:477"
+    "AppModel+Backup.swift:478"
    ],
    "args": [],
    "targets": [
@@ -29723,7 +29723,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:569"
+    "AppModel+Backup.swift:570"
    ],
    "args": [],
    "targets": [
@@ -33277,7 +33277,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:458"
+    "AppModel+Backup.swift:459"
    ],
    "args": [],
    "targets": [
@@ -33409,7 +33409,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:508"
+    "AppModel+Backup.swift:509"
    ],
    "args": [],
    "targets": [
@@ -34547,7 +34547,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:490"
+    "AppModel+Backup.swift:491"
    ],
    "args": [],
    "targets": [
@@ -34559,7 +34559,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:523"
+    "AppModel+Backup.swift:524"
    ],
    "args": [],
    "targets": [
@@ -34584,8 +34584,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:405",
-    "AppModel+Backup.swift:410"
+    "AppModel+Backup.swift:406",
+    "AppModel+Backup.swift:411"
    ],
    "args": [],
    "targets": [
@@ -34612,7 +34612,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:427"
+    "AppModel+Backup.swift:428"
    ],
    "args": [],
    "targets": [
@@ -35340,7 +35340,7 @@
    "ko": "「학습」을 누르면 AI가 이 형식을 읽는 규칙을 보내고, 그 뒤 같은 글은 앱이 스스로 넣어요.",
    "en": "Teach asks your AI for a rule for this format; after that the app reads the same kind of text by itself.",
    "files": [
-    "LedgerMessageRules.swift:308"
+    "LedgerMessageRules.swift:313"
    ],
    "args": [],
    "targets": [
@@ -35575,7 +35575,7 @@
    "ko": "가계부에 넣음",
    "en": "Added to the ledger",
    "files": [
-    "LedgerMessageRules.swift:590"
+    "LedgerMessageRules.swift:595"
    ],
    "args": [],
    "targets": [
@@ -35986,7 +35986,7 @@
    "ko": "개발자에게 반영 요청",
    "en": "Ask the developer to add it",
    "files": [
-    "LedgerMessageRules.swift:312"
+    "LedgerMessageRules.swift:317"
    ],
    "args": [],
    "targets": [
@@ -35998,7 +35998,7 @@
    "ko": "개발자에게 보내면 다음 버전에 모두에게 반영돼요.",
    "en": "Mail the developer to get it built in for everyone.",
    "files": [
-    "LedgerMessageRules.swift:315"
+    "LedgerMessageRules.swift:320"
    ],
    "args": [],
    "targets": [
@@ -36123,7 +36123,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:437"
+    "AppModel+Backup.swift:438"
    ],
    "args": [],
    "targets": [
@@ -39594,7 +39594,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:449"
+    "AppModel+Backup.swift:450"
    ],
    "args": [],
    "targets": [
@@ -40611,7 +40611,7 @@
    "ko": "끔",
    "en": "Off",
    "files": [
-    "LedgerMessageRules.swift:725",
+    "LedgerMessageRules.swift:738",
     "AssistantDataActions.swift:690",
     "AssistantDataActions.swift:406"
    ],
@@ -40736,7 +40736,7 @@
    "ko": "나",
    "en": "Me",
    "files": [
-    "LedgerSheet.swift:649",
+    "LedgerSheet.swift:647",
     "LedgerTripView.swift:118",
     "TripShareMembersView.swift:73"
    ],
@@ -40810,7 +40810,7 @@
    "ko": "나도 포함해 똑같이 나눠요. 기록의 「낸 사람」이 비었으면 내가 낸 것이에요.",
    "en": "Split equally including you. A blank payer means you paid.",
    "files": [
-    "LedgerSheet.swift:647"
+    "LedgerSheet.swift:645"
    ],
    "args": [],
    "targets": [
@@ -41111,7 +41111,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:468"
+    "AppModel+Backup.swift:469"
    ],
    "args": [],
    "targets": [
@@ -46620,7 +46620,7 @@
    "ko": "받은 결제 문자·알림",
    "en": "Payment texts received",
    "files": [
-    "LedgerMessageRules.swift:229"
+    "LedgerMessageRules.swift:234"
    ],
    "args": [],
    "targets": [
@@ -46656,7 +46656,7 @@
    "ko": "받은 문자",
    "en": "Received text",
    "files": [
-    "LedgerMessageRules.swift:321"
+    "LedgerMessageRules.swift:326"
    ],
    "args": [],
    "targets": [
@@ -47350,7 +47350,7 @@
    "ko": "버림",
    "en": "Discarded",
    "files": [
-    "LedgerMessageRules.swift:583"
+    "LedgerMessageRules.swift:588"
    ],
    "args": [],
    "targets": [
@@ -47529,7 +47529,7 @@
    "ko": "번호는 가려서 이 기기에만 7일 동안 둬요.",
    "en": "Numbers are masked. Kept on this device only, for 7 days.",
    "files": [
-    "LedgerMessageRules.swift:290"
+    "LedgerMessageRules.swift:295"
    ],
    "args": [],
    "targets": [
@@ -47858,7 +47858,7 @@
    "ko": "보낼 돈",
    "en": "Transfers",
    "files": [
-    "LedgerSheet.swift:652"
+    "LedgerSheet.swift:650"
    ],
    "args": [],
    "targets": [
@@ -48131,7 +48131,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:477"
+    "AppModel+Backup.swift:478"
    ],
    "args": [],
    "targets": [
@@ -48888,7 +48888,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:562"
+    "AppModel+Backup.swift:563"
    ],
    "args": [],
    "targets": [
@@ -49475,7 +49475,7 @@
    "ko": "삭제",
    "en": "Delete",
    "files": [
-    "LedgerMessageRules.swift:301",
+    "LedgerMessageRules.swift:306",
     "MapHomePlaceBookTools.swift:845",
     "MapHomeSettingsSheets.swift:111"
    ],
@@ -51512,7 +51512,7 @@
    "ko": "수입",
    "en": "Income",
    "files": [
-    "LedgerMessageRules.swift:726",
+    "LedgerMessageRules.swift:739",
     "PaymentAlertSources.swift:170",
     "PaymentAlertSources.swift:389"
    ],
@@ -53703,7 +53703,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:417"
+    "AppModel+Backup.swift:418"
    ],
    "args": [],
    "targets": [
@@ -55954,7 +55954,7 @@
    "ko": "연결된 AI가 없어요. 메뉴 › AI 연결에서 먼저 연결해 주세요.",
    "en": "No AI is connected. Connect one in Menu › AI connection first.",
    "files": [
-    "LedgerMessageRules.swift:340"
+    "LedgerMessageRules.swift:345"
    ],
    "args": [],
    "targets": [
@@ -56893,7 +56893,7 @@
    "ko": "예산 없음",
    "en": "No budget",
    "files": [
-    "LedgerMessageRules.swift:543"
+    "LedgerMessageRules.swift:548"
    ],
    "args": [],
    "targets": [
@@ -56929,7 +56929,7 @@
    "ko": "예산",
    "en": "Budget",
    "files": [
-    "LedgerSheet.swift:612",
+    "LedgerSheet.swift:610",
     "LedgerSummary.swift:94",
     "LedgerTripView.swift:23"
    ],
@@ -57713,7 +57713,7 @@
    "ko": "완료",
    "en": "Done",
    "files": [
-    "LedgerMessageRules.swift:323",
+    "LedgerMessageRules.swift:328",
     "PaymentAlertSources.swift:372",
     "AITaskPanel.swift:301"
    ],
@@ -58395,7 +58395,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:508"
+    "AppModel+Backup.swift:509"
    ],
    "args": [],
    "targets": [
@@ -59832,7 +59832,7 @@
    "ko": "이 달 지출 예산(원)",
    "en": "Spending budget this month (KRW)",
    "files": [
-    "LedgerSheet.swift:606"
+    "LedgerSheet.swift:604"
    ],
    "args": [],
    "targets": [
@@ -60768,7 +60768,7 @@
    "ko": "이름을 넣으면 계산해요.",
    "en": "Enter names to calculate.",
    "files": [
-    "LedgerSheet.swift:654"
+    "LedgerSheet.swift:652"
    ],
    "args": [],
    "targets": [
@@ -61299,7 +61299,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:568"
+    "AppModel+Backup.swift:569"
    ],
    "args": [],
    "targets": [
@@ -63008,7 +63008,7 @@
    "en": "Save",
    "files": [
     "LedgerSheet.swift:428",
-    "LedgerSheet.swift:618",
+    "LedgerSheet.swift:616",
     "LedgerTripView.swift:305"
    ],
    "args": [],
@@ -63703,7 +63703,7 @@
    "en": "Settle up",
    "files": [
     "LedgerExport.swift:155",
-    "LedgerSheet.swift:668"
+    "LedgerSheet.swift:666"
    ],
    "args": [],
    "targets": [
@@ -63765,7 +63765,7 @@
    "ko": "정하지 않음",
    "en": "Not set",
    "files": [
-    "LedgerMessageRules.swift:639",
+    "LedgerMessageRules.swift:644",
     "AssistantDataActions.swift:626",
     "TravelNewTripSheet.swift:74"
    ],
@@ -65604,9 +65604,9 @@
    "ko": "지움",
    "en": "Deleted",
    "files": [
-    "LedgerMessageRules.swift:567",
-    "LedgerMessageRules.swift:573",
-    "LedgerMessageRules.swift:595"
+    "LedgerMessageRules.swift:572",
+    "LedgerMessageRules.swift:578",
+    "LedgerMessageRules.swift:600"
    ],
    "args": [],
    "targets": [
@@ -65709,7 +65709,7 @@
    "ko": "지출",
    "en": "Spending",
    "files": [
-    "LedgerMessageRules.swift:726",
+    "LedgerMessageRules.swift:739",
     "PaymentAlertSources.swift:169",
     "PaymentAlertSources.swift:388"
    ],
@@ -66142,7 +66142,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:516"
+    "AppModel+Backup.swift:517"
    ],
    "args": [],
    "targets": [
@@ -68054,7 +68054,7 @@
    "ko": "켬",
    "en": "On",
    "files": [
-    "LedgerMessageRules.swift:725",
+    "LedgerMessageRules.swift:738",
     "AssistantDataActions.swift:690",
     "AssistantDataActions.swift:406"
    ],
@@ -69565,7 +69565,7 @@
    "ko": "학습",
    "en": "Teach",
    "files": [
-    "LedgerMessageRules.swift:297"
+    "LedgerMessageRules.swift:302"
    ],
    "args": [],
    "targets": [
@@ -69911,7 +69911,7 @@
    "ko": "함께 쓴 돈",
    "en": "Total spent",
    "files": [
-    "LedgerSheet.swift:661"
+    "LedgerSheet.swift:659"
    ],
    "args": [],
    "targets": [
@@ -69938,7 +69938,7 @@
    "ko": "함께한 사람 (쉼표로, 예: 민수, 지영)",
    "en": "People (comma separated)",
    "files": [
-    "LedgerSheet.swift:645"
+    "LedgerSheet.swift:643"
    ],
    "args": [],
    "targets": [

@@ -467,6 +467,84 @@ extension FeatureEngineTests {
         XCTAssertEqual(dates, dates.sorted())
     }
 
+    /// A3: 갱신 예산이 바닥나도 몇 시간 동안 분 단위로 넘어가고, 다시 묻는 시각은 15분 뒤 그대로다.
+    func testWidgetTimelinePlanCoversHoursWhileRefreshStaysAtFifteenMinutes() {
+        let base = makeDate(2026, 8, 1, 12, 0)
+        let lunch = TaptionWidgetItem(
+            id: UUID(),
+            title: "점심",
+            categoryID: "calendar",
+            startsAt: base.addingTimeInterval(3 * 3_600 + 17),
+            endsAt: base.addingTimeInterval(3 * 3_600 + 3_617),
+            status: "planned",
+            isFixed: true,
+            lane: .schedule
+        )
+        let plan = TaptionWidgetTimelinePlanner.plan(
+            for: [lunch],
+            from: base,
+            reducesMotion: false
+        )
+
+        XCTAssertEqual(plan.refreshDate, base.addingTimeInterval(15 * 60))
+        XCTAssertEqual(plan.entryDates.first, base)
+        XCTAssertEqual(plan.entryDates.last, base.addingTimeInterval(4 * 3_600))
+        XCTAssertEqual(plan.entryDates, plan.entryDates.sorted())
+        XCTAssertEqual(Set(plan.entryDates).count, plan.entryDates.count)
+        // 15분 뒤에도 분마다 항목이 있어 시각·현재선이 넘어간다.
+        for minute in stride(from: 16, through: 240, by: 1) {
+            XCTAssertTrue(
+                plan.entryDates.contains(base.addingTimeInterval(TimeInterval(minute * 60))),
+                "missing minute \(minute)"
+            )
+        }
+        // 15분 밖의 일정 경계도 정확한 시각에 항목이 있다.
+        XCTAssertTrue(plan.entryDates.contains(lunch.startsAt))
+        // 4시간 밖은 만들지 않는다.
+        XCTAssertFalse(plan.entryDates.contains(lunch.endsAt))
+        // 고양이 걸음 한 바퀴(0.5초 × 40)는 그대로다.
+        let walkFrames = plan.entryDates.filter {
+            $0.timeIntervalSince(base).truncatingRemainder(dividingBy: 60) != 0
+                && $0.timeIntervalSince(base) <= TaptionWidgetCatWalkEngine.sequenceDuration
+        }
+        XCTAssertEqual(walkFrames.count, TaptionWidgetCatWalkEngine.stepCount)
+        XCTAssertLessThanOrEqual(plan.entryDates.count, TaptionWidgetTimelinePlanner.maxEntryCount)
+
+        let calm = TaptionWidgetTimelinePlanner.plan(
+            for: [lunch],
+            from: base,
+            reducesMotion: true
+        )
+        XCTAssertEqual(calm.entryDates.count, 241 + 1)
+        XCTAssertEqual(calm.refreshDate, plan.refreshDate)
+    }
+
+    func testWidgetTimelinePlanCapsEntryCountForDenseBoundaries() {
+        let base = makeDate(2026, 8, 1, 12, 0)
+        let dense: [TaptionWidgetItem] = (0..<600).map { (index: Int) -> TaptionWidgetItem in
+            let offset = TimeInterval(index) * 13
+            return TaptionWidgetItem(
+                id: UUID(),
+                title: "앱",
+                categoryID: "appUsage",
+                startsAt: base.addingTimeInterval(offset + 7),
+                endsAt: base.addingTimeInterval(offset + 11),
+                status: "recorded",
+                isFixed: true,
+                lane: .appUsage
+            )
+        }
+        let plan = TaptionWidgetTimelinePlanner.plan(
+            for: dense,
+            from: base,
+            reducesMotion: false
+        )
+
+        XCTAssertEqual(plan.entryDates.count, TaptionWidgetTimelinePlanner.maxEntryCount)
+        XCTAssertEqual(plan.entryDates.first, base)
+        XCTAssertEqual(plan.entryDates, plan.entryDates.sorted())
+    }
+
     func testWidgetCatShowsDetailSceneOnlyWhileRestingWithAtlasCoat() {
         func scene(
             style: String = "calico",

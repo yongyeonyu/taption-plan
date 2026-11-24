@@ -1,0 +1,120 @@
+{
+  "about": "S4: 결제 규칙 정규식 검사. 서버 rules.js patternRisk와 앱 LedgerRegexGuard가 같은 결과를 낸다.",
+  "good": [
+    "신한카드\\([\\d*]+\\) 승인 \\S+ (?<amount>[\\d,]+)원\\(\\S+\\) (?<month>\\d+)/(?<day>\\d+) (?<hour>\\d+):(?<minute>\\d+) (?<merchant>.+)",
+    "신한카드 승인 .+? (?<amount>[0-9,]+)원 (?<month>[0-9]+)/(?<day>[0-9]+) (?<hour>[0-9]+):(?<minute>[0-9]+) (?<merchant>.+)",
+    "(?<amount>[0-9,]+)원.{0,20}",
+    "\\[OO카드\\] 승인 \\S+ (?<amount>[\\d,]+)원 (?<month>\\d{1,2})/(?<day>\\d{1,2}) (?<hour>\\d{1,2}):(?<minute>\\d{2}) (?<merchant>.+)",
+    "\\[Web발신\\]\\s*(?<merchant>.+) (?<amount>[\\d,]+)원 승인",
+    "토스뱅크 체크\\((?:\\d{4})\\) (?<amount>[\\d,]+)원",
+    "(?<amount>[\\d,]+)원",
+    "삼성\\d{4}승인 (?<merchant>.+?) (?<amount>[\\d,]+)원",
+    "(?:원|won)",
+    "[+*]+(?<amount>\\d+)",
+    "(체크|신용) (?<amount>[\\d,]+)원",
+    "(a+)?b",
+    "\\(a+\\)+",
+    "OO카드",
+    "\\[CJ대한통운\\] 고객님의 상품이",
+    ".+님 (?<amount>[\\d,]+)원 입금",
+    "OO카드\\] 승인 \\S+ (?<amount>[\\d,]+)원"
+  ],
+  "bad": [
+    {
+      "pattern": "(a+)+",
+      "why": "nested"
+    },
+    {
+      "pattern": "((a+))+",
+      "why": "nested"
+    },
+    {
+      "pattern": "(a|aa)+$",
+      "why": "nested"
+    },
+    {
+      "pattern": "(?<merchant>(\\S+ ?)+) (?<amount>[0-9,]+)원",
+      "why": "nested"
+    },
+    {
+      "pattern": "(\\d+,?)+원",
+      "why": "nested"
+    },
+    {
+      "pattern": "(?:(?:x*)y)*",
+      "why": "nested"
+    },
+    {
+      "pattern": "(a+){2,}",
+      "why": "nested"
+    },
+    {
+      "pattern": "(a?){25}a{25}",
+      "why": "nested"
+    },
+    {
+      "pattern": "(a?a?)+b",
+      "why": "nested"
+    },
+    {
+      "pattern": "(?<amount>[\\d,]+)원(.*)*",
+      "why": "nested"
+    },
+    {
+      "pattern": ".*.*.*.*.*x",
+      "why": "wide"
+    },
+    {
+      "pattern": "\\S+\\S+\\S+\\S+\\S+x",
+      "why": "wide"
+    },
+    {
+      "pattern": "\\Q[\\E(a+)+",
+      "why": "syntax"
+    },
+    {
+      "pattern": "(?x)# [\n(a+)+ ]",
+      "why": "syntax"
+    },
+    {
+      "pattern": "(?#[)(a+)+]",
+      "why": "syntax"
+    },
+    {
+      "pattern": "[[a]](a+)+",
+      "why": "syntax"
+    },
+    {
+      "pattern": "[abc",
+      "why": "syntax"
+    },
+    {
+      "pattern": "a\\",
+      "why": "syntax"
+    },
+    {
+      "pattern": "a{5000}",
+      "why": "count"
+    },
+    {
+      "pattern": "(?<=원)\\d+",
+      "why": "backref"
+    },
+    {
+      "pattern": "(a)\\1",
+      "why": "backref"
+    },
+    {
+      "pattern": "(?<n>a)\\k<n>",
+      "why": "backref"
+    },
+    {
+      "pattern": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "why": "length"
+    },
+    {
+      "pattern": "((((((((((((((a))))))))))))))",
+      "why": "groups"
+    }
+  ]
+}

@@ -226,6 +226,7 @@
 		D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */; };
 		D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */; };
 		ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRL1116A01000000000003 /* SharedRuleStoreTests.swift */; };
+		A1C91124S400000000000002 /* LedgerRegexGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C91124S400000000000002 /* LedgerRegexGuardTests.swift */; };
 		A1A1110A0300000000000010 /* AssistantPhase3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */; };
 		A1A1120A0100000000000002 /* AssistantLiveSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0100000000000002 /* AssistantLiveSyncTests.swift */; };
 		A1A1120A0400000000000002 /* AssistantRealtimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0400000000000002 /* AssistantRealtimeTests.swift */; };
@@ -367,6 +368,7 @@
 		A1G1111X0100000000000001 /* GPXTrackExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1G1111X0100000000000001 /* GPXTrackExport.swift */; };
 		A1L1111T0100000000000001 /* LedgerTollRepeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111T0100000000000001 /* LedgerTollRepeat.swift */; };
 		A1PRL1112A01000000000001 /* LedgerMessageRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1PRL1112A01000000000001 /* LedgerMessageRules.swift */; };
+		A1C91124S400000000000001 /* LedgerRegexGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C91124S400000000000001 /* LedgerRegexGuard.swift */; };
 		ARL1116A01000000000001 /* SharedRuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRL1116A01000000000001 /* SharedRuleStore.swift */; };
 		A1AIX1114A01000000000001 /* AssistantRuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1AIX1114A01000000000001 /* AssistantRuleStore.swift */; };
 		A1PAS1113A01000000000001 /* PaymentAlertSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1PAS1113A01000000000001 /* PaymentAlertSources.swift */; };
@@ -1187,6 +1189,7 @@
 		D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalCalendarWriteTests.swift; sourceTree = "<group>"; };
 		D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRecordSearchTests.swift; sourceTree = "<group>"; };
 		FRL1116A01000000000003 /* SharedRuleStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedRuleStoreTests.swift; sourceTree = "<group>"; };
+		F1C91124S400000000000002 /* LedgerRegexGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerRegexGuardTests.swift; sourceTree = "<group>"; };
 		F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPhase3Tests.swift; sourceTree = "<group>"; };
 		F1A1120A0100000000000002 /* AssistantLiveSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantLiveSyncTests.swift; sourceTree = "<group>"; };
 		F1A1120A0400000000000002 /* AssistantRealtimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRealtimeTests.swift; sourceTree = "<group>"; };
@@ -1313,6 +1316,7 @@
 		F1G1111X0100000000000001 /* GPXTrackExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPXTrackExport.swift; sourceTree = "<group>"; };
 		F1L1111T0100000000000001 /* LedgerTollRepeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTollRepeat.swift; sourceTree = "<group>"; };
 		F1PRL1112A01000000000001 /* LedgerMessageRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMessageRules.swift; sourceTree = "<group>"; };
+		F1C91124S400000000000001 /* LedgerRegexGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerRegexGuard.swift; sourceTree = "<group>"; };
 		FRL1116A01000000000001 /* SharedRuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedRuleStore.swift; sourceTree = "<group>"; };
 		F1AIX1114A01000000000001 /* AssistantRuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRuleStore.swift; sourceTree = "<group>"; };
 		F1PAS1113A01000000000001 /* PaymentAlertSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentAlertSources.swift; sourceTree = "<group>"; };
@@ -2036,6 +2040,7 @@
 				D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */,
 				D22A1122A040000000000006 /* MapHomeRecordSearchTests.swift */,
 				FRL1116A01000000000003 /* SharedRuleStoreTests.swift */,
+				F1C91124S400000000000002 /* LedgerRegexGuardTests.swift */,
 				F1A1110A0300000000000010 /* AssistantPhase3Tests.swift */,
 				F1A1120A0100000000000002 /* AssistantLiveSyncTests.swift */,
 				F1A1120A0400000000000002 /* AssistantRealtimeTests.swift */,
@@ -2651,6 +2656,7 @@
 				F1G1111X0100000000000001 /* GPXTrackExport.swift */,
 				F1L1111T0100000000000001 /* LedgerTollRepeat.swift */,
 				F1PRL1112A01000000000001 /* LedgerMessageRules.swift */,
+				F1C91124S400000000000001 /* LedgerRegexGuard.swift */,
 				FRL1116A01000000000001 /* SharedRuleStore.swift */,
 				F1AIX1114A01000000000001 /* AssistantRuleStore.swift */,
 				F1PAS1113A01000000000001 /* PaymentAlertSources.swift */,
@@ -3739,6 +3745,7 @@
 				A1G1111X0100000000000001 /* GPXTrackExport.swift in Sources */,
 				A1L1111T0100000000000001 /* LedgerTollRepeat.swift in Sources */,
 				A1PRL1112A01000000000001 /* LedgerMessageRules.swift in Sources */,
+				A1C91124S400000000000001 /* LedgerRegexGuard.swift in Sources */,
 				ARL1116A01000000000001 /* SharedRuleStore.swift in Sources */,
 				A1AIX1114A01000000000001 /* AssistantRuleStore.swift in Sources */,
 				A1PAS1113A01000000000001 /* PaymentAlertSources.swift in Sources */,
@@ -3883,6 +3890,7 @@
 				D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */,
 				D22A1122A040000000000005 /* MapHomeRecordSearchTests.swift in Sources */,
 				ARL1116A01000000000003 /* SharedRuleStoreTests.swift in Sources */,
+				A1C91124S400000000000002 /* LedgerRegexGuardTests.swift in Sources */,
 				A1A1110A0300000000000010 /* AssistantPhase3Tests.swift in Sources */,
 				A1A1120A0100000000000002 /* AssistantLiveSyncTests.swift in Sources */,
 				A1A1120A0400000000000002 /* AssistantRealtimeTests.swift in Sources */,

@@ -550,9 +550,7 @@ struct LedgerEntryForm: View {
             exchanged.map { LedgerExchange(occurredAt: entry.occurredAt, currency: entry.currency, amount: $0, krwPerUnit: rate) }
         }
         if let rate, exchange == nil, entry.currency != "KRW" {
-            var rates = book.manualRates
-            rates[entry.currency] = rate
-            book.manualRates = rates
+            book.setManualRate(rate, currency: entry.currency, date: entry.occurredAt, tripID: entry.tripID)
         }
         // 금액·통화·환율을 바꿨거나 환산이 비었을 때만 다시 계산한다(메모만 고친 옛 외화 기록의 원화 값은 그대로).
         if isNew || rate != nil || entry.amountKRW == nil || entry.amount != original.amount || entry.currency != original.currency {
