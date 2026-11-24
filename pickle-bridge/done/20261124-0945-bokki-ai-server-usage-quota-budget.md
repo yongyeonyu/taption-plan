@@ -1,7 +1,9 @@
 ---
 id: 20261124-0945-bokki-ai-server-usage-quota-budget
 created_at: 2026-11-24T09:45+09:00
-status: pending
+status: done
+finished_at: 2026-11-24T12:10+09:00
+commit: 79f3a3e7
 title: 서버 AI 사용량 한도(무료 28일 주 5회·유료 주 100회/평생 5,200회)·월 $50 예산 차단·온디바이스/서버 라우팅 경계·외부 AI 연결 Pro 전용
 from: 비야
 request_id: QTA1124A01
@@ -875,3 +877,21 @@ export function estimateMicros(model, usage) { … }
 - 지시서 `ALG1124A01`(`pickle-bridge/inbox/20261124-0830-Algolia-검색-연동.md`) — 공용 검색(도시 팩·가이드). 18절의 **개인 기록 검색과 다른 축**이다.
 - 지시서 `RQY1123A01`(`pickle-bridge/inbox/20261123-1822-기록질문-기본AI-통합지시서.md`) — 기록 질문 2단 검색. 18절은 그 후보 고르기 자리만 바꾼다.
 - `AGENTS.md` 4절(대표 결정)·5절(빌드·시험)·8절(공개 저장소·비밀)·10절(배포)·12절(브리지).
+
+## 클로드 코드 회신
+
+- 처리: 완료(코드·시험). 서버 배포·마이그레이션·베타 지정·시크릿은 대표 몫으로 남김.
+- 요청 ID: QTA1124A01 (`test.md` 색인·실기기 확인 목록 3줄·검증 기록 2건)
+- 커밋: ec8104ba(서버·앱 한도·잠금·베타·P1-5), 586e9ac6(하루 정리 cron·Atlas 줄), 79f3a3e7(기기 라우팅·서버 AI 검색 스위치)
+- 시험(실제 값): 서버 `npm test` 484 통과·실패 0(`qta.test.mjs` 25건 포함), 콘솔 60 통과·실패 0, TaptionAssistant 32 통과, TaptionLedgerCore 5 통과, 앱 `TaptionPlanTests` 3,427 실행·26 건너뜀·실패 0. 실 D1·Bedrock·APNs·Atlas 호출과 화면 눈 확인은 확인 안 함.
+- 바꾼 파일: 서버 `src/ai-gate.js`(새)·`ai-pricing.js`(새)·`ai-providers/`(새)·`search-store.js`(새)·`ai-core.js`·`assist.js`·`index.js`(`/mcp` 플랜 검사)·`cleanup.js`(새)·`migrations/0007_ai_quota_week_lifetime.sql`·시험·`README.md`·콘솔. 앱 `AssistantCommandGateway.swift`(Quota v2·`fetchQuota`·`AssistantQuotaStore`)·`AssistantConverse.swift`·`AssistantRequestRoute.swift`(새, 5-1 표)·`ServerAIQuotaLine.swift`(새, 위젯·설정 섹션·연결 잠금)·`MapHomeAIOnDevice.swift`(새, 기기 처리)·`MapHomeAIMiniChat.swift`·`AssistantSettingsView.swift`·`AssistantConverseView.swift`·`DeviceUsageReport.swift`(라우팅 수)·`ServerRecordSearch.swift`(새)·`ServerSearchSettingSection.swift`(새)·`UIText.xcstrings`.
+- `/ai/converse`를 쓰는 앱 화면(7-4): 미니 채팅(`MapHomeAIMiniChat`), AI 대화 화면(`AssistantConverseView`), 메모 화면의 AI 묻기(`MapHomeView+Memos`). 셋 다 같은 관문·같은 실패 문구.
+- 지금 Free인데 에이전트가 연결된 사용자 수(4-1): **확인 안 함** — 실 D1을 읽지 않았다. 배포 뒤 `GET /ai/admin/usage`의 `freeWithAgents`(개수만)로 읽을 수 있게 넣었다. 그래서 README 배포 순서 ①에서 잠금 레버를 먼저 끄고 ⑤에서 켜게 했다.
+- 옛 앱(지금 TestFlight 379 이전)이 새 응답을 받을 때: 서버는 `daily`·`monthly`·`resetAt`·`remaining`을 계속 준다(시험으로 고정). 실제 옛 빌드로는 **확인 안 함**. 코드로 읽은 판단: 유료·베타·체험 중 무료는 「0회 남음」이 되지 않는다. 체험이 끝난 무료는 `limit 0·remaining 0`이라 옛 앱이 「오늘 쓸 수 있는 AI를 다 썼어요」로 보일 수 있다(기본 기능은 그대로). 새 빌드는 「서버 AI 체험 종료 · 기기에서 계속 무료」.
+- 배포 때 대표가 할 일(하지 않음, README 순서 그대로): ① `PUT /ai/admin/config {byo_agent_requires_pro:false}` ② `npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml`(0007) ③ `npx wrangler deploy --config wrangler.local.toml` ④ 베타 기기 `POST /ai/admin/beta` ⑤ `byo_agent_requires_pro:true`. `wrangler.local.toml`에 `[triggers] crons = ["17 18 * * *"]`(하루 정리). 콘솔 레버 `credit_remaining_usd`·`credit_floor_usd` 값 넣기, 새 레버 `pro_weekly`·`pro_lifetime`·`spend_month_cap_usd`가 「AI 현황 · 학습」 탭에 보이는지.
+- 베타 예외(4-4): 배포 순서는 `beta_access` 칸(0007)과 `hasProAccess`가 먼저 들어가고, `/mcp` 플랜 검사는 ⑤ 레버로 마지막에 켠다 — 지켰다. 베타 기기에서 `/mcp` 200·`88 / 100`·평생 줄 없음·플래그 끄면 403은 서버 시험으로만 확인, 실기기는 확인 안 함.
+- 정해진 명령의 기기 처리(대표 결정: 지금 켜기): 지출·일정·짧은 요약은 기기가 먼저 제안·답을 내고 「서버 AI로 물어보기」 칩을 붙인다. `pro_required` 뒤에는 대체 동작 칩. 하루 라우팅 수는 숫자만 `POST /usage/report`로.
+- 서버 의미 검색(18절): 무료는 스위치가 없고 아무것도 보내지 않는다(시험). 유료·베타 스위치 기본 꺼짐. 켜면 지금은 리랭크만 한다(후보 짧은 글을 보내 순서만 받음, 서버 저장 0). 끄면 `DELETE /search/index`. Atlas 저장·색인기와 구매 후 첫 실행 카드(18-4)는 서버 저장소가 503으로 닫혀 있어 **아직 안 함**. Atlas M0 동작과 배포 첫 달 실측치(MB·문서 수·지연)는 확인 안 함. Vectorize·유료 클러스터는 나중 결정이고 지금 범위가 아니다.
+- **대표 결정 필요(아침)**: 18-3 셋째 줄 「서버에는 검색용 벡터만 올라갑니다」는 지금 동작과 다르다(리랭크는 짧은 글을 보낸다, 저장은 안 함). 문구를 그대로 둘지, 「검색할 때 후보의 짧은 글이 순서를 매기러 서버를 거칩니다(저장 안 함)」로 바꿀지 정해 주세요. `PRIVACY.md`는 실제 동작대로 적었다.
+- PRIVACY.md 판단: 아이콘 요청(P1-5)과 서버 AI 검색 문단을 더했다. 한도·라우팅은 숫자만 가므로 문구를 더하지 않았다.
+- 판매·심사 문구(13절)를 App Store Connect에 넣을 최종 문장 제안: 「기기 AI는 무료로 계속 쓸 수 있습니다. 서버 AI는 무료 체험 28일 동안 주 5회, 구매 후 주 100회(총 5,200회)까지 쓸 수 있습니다.」
