@@ -1349,6 +1349,7 @@
 - 원래 있던 흔들림 수정: 비용이 같은 지하철 길을 실행마다 다르게 고르던 것을 이웃 역 정렬로 고정.
 - 새 `TravelModeClassifierGoldenTests` 3건(1,500개 입력 결과 고정·모든 수단 포함·이웃 순서 고정), 분리 전(순서 고정만)·후 각 3회 일치.
 - 검증: 시뮬레이터 `99AC6F35…` 전체 `TaptionPlanTests` 3,473건(건너뜀 26) 실패 0(세 번째 실행, 08:49~08:56). 앞의 두 실행은 시스템 부하(첫째 약 19~32, 둘째 최고 127) 속에서 속도 시험이 1건씩 실패(`testColumnCodecIsFasterThanTheLegacyJSONPath`, `testThirtyDayAppColdAndWarmLoadP95StaysInteractive`, 서로 다른 시험). 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과. 이 변경이 든 개발 서명 Release 빌드를 아이폰 11 Pro에 설치해 번들 389 확인(실행·기능 확인 전)
+- 배포(TFB1125A02): TestFlight 390 처리 VALID·내부 그룹 연결 확인. 외부 베타 그룹에는 올리지 않음(취침 중 지시가 내부 그룹만 허용해 보류).
 
 ### 글꼴 호출 짧게 (2026-11-25, RFT1125A02, 대표 취침 중 판단)
 
