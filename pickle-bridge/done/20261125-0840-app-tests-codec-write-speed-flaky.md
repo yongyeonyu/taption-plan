@@ -3,7 +3,7 @@ id: 20261125-0840-app-tests-codec-write-speed-flaky
 created_at: 2026-11-25T08:40+09:00
 status: done
 request_id: CIF1125A01
-finished_at: 2026-11-25T10:30+09:00
+finished_at: 2026-11-25T10:05+09:00
 commit: "18212407"
 title: app-tests 실패 — 코덱 쓰기 속도 비교 시험이 공유 러너 잡음에 흔들림(코드 회귀 아님)
 from: 비야
