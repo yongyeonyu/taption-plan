@@ -177,6 +177,7 @@
 
 ### 성능·구조
 
+- CIF1125A01 · `app-tests`가 코덱 쓰기 속도 비교 한 건에 흔들림: 상한(1.05×)으로 바꾸고 「5% 이상 빠름」은 `CODEC_BENCH=1`일 때만. 남은 것: CI 초록 확인 · 코드 · 아래 상세
 - REL1121A01 · 출시 전 점검(2026-11-21, 읽기 전용 점검 3건): **고친 것** 상단·하단 알림과 계획 도착 카드 전환·접근성, 항공편 시트 목록 스타일·오류 색·스왑 라벨·스켈레톤·공항 코드 폭, 「모든 데이터 삭제」가 PostHog 원본 사본·상태·동의·익명 ID를 지움, 소켓 알림이 갱신과 겹칠 때 버려지지 않음, `resync` 뒤 커서, 연결 해제 뒤 옛 실패 문구, 「박」 판정 · **남은 것(코드)** 가계부 저장 실패 삼킴(`LedgerCore`)·말풍선 파일 읽기 실패 시 덮어쓰기(`AssistantBubble.load`)·`DayStoreV3` 동시 열기 간헐 실패·CI app job 격리 오류·`FlightFare` 소수 금액 반올림·`liveSocket` URLSession 재사용·편집 카운터 짝 어긋남 · **남은 것(UI)** 데이터 보호 카드 패딩·11pt 설명·저장 단추 높이, 여행 모드 고정 높이·흰 카드 배경·9pt 글자, 항공편 시트 글자 토큰화, `.orange/.red` 49곳 일괄, 공지 배너 `Button`화 · **남은 것(성능, 대표 승인 필요)** 지도 위 표지 층 24~30Hz→Core Animation, 첫 읽기 장소 9.5MB, 날짜 전환 끊김, 모달 위 홈 정지(`MapHomeCover` 확장), 사진 썸네일 캐시 한도·iCloud 내려받기 · 코드, 대표 승인 · 점검 보고 2026-11-21
 - LAG1120A01 · 시즌 팩 적용 뒤 시작 버벅임: 원인은 눈꽃송이 층(매 프레임 다시 그림), Core Animation으로 옮겨 켬−끔 대기 CPU 차이가 +1,000ms → −100ms. 남은 것: 아이폰 18 Pro Max(120Hz)에서 체감 확인 · 실기기 · `docs/PERFORMANCE_PLAN.md`
 - CRV1120A01 · 코드 검토 문서(2026-11-20) P0 16건 중 15건 고침. 남은 것: T-08(대표 결정 대기), S3 Cloudflare 속도 제한 규칙(대표 몫, `server/trip-relay/README.md`), 서버 배포(대표 몫), P1·P2 94여 건 · 코드, 대표 몫
@@ -222,6 +223,11 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### CIF1125A01 · 코덱 쓰기 속도 시험의 공유 러너 잡음(브리지 20261125-0840)
+- 원인: `testColumnCodecIsFasterThanTheLegacyJSONPath`가 벽시계로 「쓰기 5% 이상 빠름」을 요구. 실행 45450532671(문서만 바꾼 커밋)에서 예전 경로 기준값까지 함께 느려져 217.6 → 217.7ms(1.00×)로 실패.
+- 해결: 평소 단언은 `legacyWrite * 1.05` 상한, 엄격한 `* 0.95`는 `CODEC_BENCH=1`일 때만. 제품 코드·다른 단언은 그대로.
+- 검증 기준: `TaptionStoreColumnCodingTests` 전체 통과, CI `app-tests` 통과와 로그의 `codec 1,000행` 줄.
 
 #### ASR1124A01 · App Store 심사 준비(코드 쪽)
 - 원인: 지침 5.1.1(v) — 「모든 데이터 삭제」가 기기만 지우고 중계 서버의 하루 기록·계획·AI 사본·규칙·연결 키·가맹점 이름·AI 일/학습 등은 남겼다. 명령 결과(`cmdres:`)·규칙 전체·AI D1 행·기기 사용 수에는 지우는 길이 없었다. 측정 훅 일부(`-autoBenchMapPan`·`-autoStartDayPlayback`·`-placeBookAudit`)가 Release에 들어 있었다. 웹 사진의 출처 쪽 주소(`page`)를 서버가 주는데 앱이 버렸다.
@@ -1342,6 +1348,12 @@
 | COM1016A01·IAP905G002 | 개인정보 라벨, IAP 보류 상태 | 대표 결정대로 | |
 
 ## 검증 기록
+
+### 코덱 쓰기 속도 시험 잡음 (2026-11-25, CIF1125A01, 브리지 20261125-0840)
+
+- 시험 파일 한 곳만 고침(`git diff --stat`: `TaptionStoreColumnCodingTests.swift` 5줄 추가·1줄 삭제), 제품 코드 변경 없음.
+- 시뮬레이터 `99AC6F35…` `TaptionStoreColumnCodingTests` 11건 실패 0: 환경 변수 없이 쓰기 121.6 → 98.8ms(1.23×)·읽기 64.5 → 58.9ms(1.10×), `TEST_RUNNER_CODEC_BENCH=1`로 쓰기 115.6 → 90.1ms(1.28×)·읽기 73.4 → 74.6ms(0.98×).
+- 이 변경 뒤 전체 `TaptionPlanTests`는 다시 돌리지 않음(직전 커밋에서 3,484건 실패 0). CI `app-tests` 결과: 확인 전.
 
 ### Watch 수신 함수 나누기 (2026-11-25, RFT1125A05, 대표 「receiveEnvelope 분리」)
 
