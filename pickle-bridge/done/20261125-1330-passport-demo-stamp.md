@@ -1,3 +1,14 @@
+---
+id: 20261125-1330-passport-demo-stamp
+created_at: 2026-11-25T13:30+09:00
+status: done
+request_id: PAS1125A01
+finished_at: 2026-11-25T13:48+09:00
+commit: "a4da3f11"
+title: 여권 시트 시연용 임의 도장 찍기 지원
+from: 비야
+---
+
 # 여권 시트 시연용 임의 도장 찍기 지원 (PAS1125A01)
 
 ## 배경
@@ -18,3 +29,16 @@
    - 첫 시연 도장들은 한국/서울 주요 명소(예: 인천/서울 대표 장소)가 우선 찍히고, 이후 계속 탭하면 `MapHomeKoreaPlaceBookData.places`에서 아직 안 찍힌 장소들이 이어서 찍히도록 구성해 주세요.
 5. **검증**
    - `test.md` 기준 관련 단위 테스트를 추가·실행해 통과 여부를 보고해 주세요.
+
+## 클로드 코드 회신
+
+- 처리: 완료
+- 요청 ID: PAS1125A01 (`test.md` 「검증 기록」·「실기기 확인 목록」)
+- 시작·끝: 2026-11-25 13:34 ~ 13:48 (KST)
+- 커밋: `a4da3f11` 작업, 이 커밋 문서 이동
+- 바꾼 파일: `TaptionPlan/UI/MapHomePassportBook.swift`, `TaptionPlanTests/InkWashThemeTests.swift`, `TaptionPlan/UIText.xcstrings`, `scripts/l10n/`, `test.md`
+- 한 것: 왼쪽 위 도장 단추(누르면 하나씩, 길게 누르면 지우기 메뉴), 해당 쪽으로 이동해 눌려 찍히는 연출과 가벼운 햅틱(동작 줄이기에서는 바로 표시), 서울·인천 명소 6곳 먼저·이후 도감의 안 찍힌 곳. 시연 도장은 시트 메모리에만 두어 방문 장부에 쓰지 않고, 닫거나 지우면 실제 기록만 남음.
+- 알림: 이 단추는 Debug 전용이 아니라 **TestFlight와 출시 빌드에도 보임**. App Store 출시 전에 남길지 대표 확인이 필요함.
+- 검증: `InkWashThemeTests` 64건(건너뜀 1) 실패 0, 전체 `TaptionPlanTests` 3,490건(건너뜀 26) 실패 0. 시뮬레이터에서 찍기·쪽 이동·지우기 확인. 번역 점검·구조 지표·엔진 임포트 경계 통과.
+- 확인 안 함: 눌려 찍히는 움직임·햅틱·동작 줄이기, 실제 홈에서 연 여권(실기기).
+- 참고: 지시서에 frontmatter와 `basis`가 없어 대기 문서로 보고 처리했고, 이 회신과 함께 frontmatter를 넣음.
