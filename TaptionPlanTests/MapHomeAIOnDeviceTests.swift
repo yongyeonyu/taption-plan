@@ -41,6 +41,35 @@ final class MapHomeAIOnDeviceTests: XCTestCase {
         }
     }
 
+    func testDayMovementQuestionsStayOnDevice() {
+        for text in ["어제 이동거리는 얼마야", "어제 이동 시간 알려줘", "어제 몇 시간 걸었어", "오늘 몇 km 이동했어", "How far did I go yesterday?"] {
+            XCTAssertEqual(MapHomeAIOnDevice.onDeviceReason(for: text), .shortSummary, text)
+        }
+        XCTAssertFalse(AssistantRequestRoute.asksDayMovement("지난주 이동 거리 알려줘"))
+        XCTAssertFalse(AssistantRequestRoute.asksDayMovement("내일 얼마나 이동해야 해"))
+    }
+
+    func testMovementSentenceSumsTheDayByMode() {
+        let start = calendar.startOfDay(for: now)
+        let day = TimeSpan(start: start, end: start.addingTimeInterval(86_400))
+        func leg(_ mode: TravelMode, hour: Double, minutes: Double, meters: Double) -> TravelSegment {
+            let begin = start.addingTimeInterval(hour * 3_600)
+            return TravelSegment(
+                mode: mode, span: TimeSpan(start: begin, end: begin.addingTimeInterval(minutes * 60)),
+                distanceMeters: meters, confidence: .high, evidence: []
+            )
+        }
+        let travel = [leg(.walking, hour: 9, minutes: 30, meters: 2_000), leg(.subway, hour: 10, minutes: 60, meters: 21_700),
+                      leg(.walking, hour: -2, minutes: 30, meters: 900)]
+        let movements = MapHomeAIOnDevice.movements(travel, day: day)
+        XCTAssertEqual(movements.reduce(0) { $0 + $1.meters }, 23_700)
+        let line = MapHomeAIOnDevice.movementSentence(movements, movingSeconds: 229 * 60, yesterday: true, language: .korean)
+        XCTAssertTrue(line.hasPrefix("어제: 이동 시간 "), line)
+        XCTAssertTrue(line.contains("49분"), line)
+        XCTAssertTrue(line.contains(MapHomeDayTravelSummary.distanceText(23_700)), line)
+        XCTAssertEqual(MapHomeAIOnDevice.movementSentence([], movingSeconds: 0, yesterday: false, language: .korean), "오늘 이동 기록이 아직 없어요.")
+    }
+
     func testServerKindsAreNotTakenOnDevice() {
         XCTAssertNil(MapHomeAIOnDevice.onDeviceReason(for: "오늘 기분이 좀 그래"))
         XCTAssertNil(MapHomeAIOnDevice.onDeviceReason(for: "가짜 도시 여행 코스 짜 줘"))

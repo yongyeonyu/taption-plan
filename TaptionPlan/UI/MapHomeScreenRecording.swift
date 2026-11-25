@@ -12,8 +12,10 @@ import UIKit
 struct MapHomeDictationTranscript: Equatable {
     private(set) var committed = ""
     private(set) var current = ""
+    /// 인식 작업 안에서 구간이 바뀌었는지. 이때는 새 구간이 앞 구간 끝말을 다시 들려줄 수 있다.
+    private var mayRepeatTail = false
 
-    var text: String { Self.joined(committed, current) }
+    var text: String { Self.joined(mayRepeatTail ? Self.dropping(repeatedBy: current, from: committed) : committed, current) }
 
     mutating func receive(_ partial: String) {
         guard !partial.isEmpty else { return }
@@ -22,6 +24,7 @@ struct MapHomeDictationTranscript: Equatable {
             committed = ""
         } else if Self.isNewSegment(previous: current, next: partial) {
             committed = text
+            mayRepeatTail = true
         }
         current = partial
     }
@@ -30,6 +33,19 @@ struct MapHomeDictationTranscript: Equatable {
     mutating func commitSegment() {
         committed = text
         current = ""
+        mayRepeatTail = false
+    }
+
+    /// `next`의 첫머리와 똑같은 `previous`의 끝 낱말들(네 글자 이상)을 뗀다. 「어제 이동거리는」 뒤에
+    /// 「이동거리는 얼마야」가 오면 겹친 말이 한 번만 남는다(VOI1126A01).
+    private static func dropping(repeatedBy next: String, from previous: String) -> String {
+        let words = previous.split(whereSeparator: \.isWhitespace)
+        let head = compact(next)
+        for index in words.indices {
+            let tail = words[index...].joined()
+            if tail.count >= 4, head.hasPrefix(tail) { return words[..<index].joined(separator: " ") }
+        }
+        return previous
     }
 
     /// 녹음 시작 전 메모 뒤에 전사를 이어 붙일 기준 글자.

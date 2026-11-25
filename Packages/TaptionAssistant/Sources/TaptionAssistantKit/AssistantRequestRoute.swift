@@ -21,6 +21,15 @@ public enum AssistantRequestRoute {
         }
     }
 
+    /// 오늘·어제의 이동 거리·이동 시간·걸은 시간을 묻는 말. 숫자는 기기 기록으로만 답한다(서버에 넘기는 요약에는 거리가 없다).
+    public static func asksDayMovement(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        func has(_ words: [String]) -> Bool { words.contains { lower.contains($0) } }
+        guard has(["오늘", "어제", "today", "yesterday"]) else { return false }
+        return has(["이동 거리", "이동거리", "이동 시간", "이동시간", "걸은 시간", "걸은시간", "걸은 거리", "걸은거리",
+                    "시간 걸었", "얼마나 걸었", "얼마나 이동", "몇 키로", "몇 킬로", "몇 km", "distance", "how far", "how long did i walk"])
+    }
+
     /// 말 한 줄의 종류를 낱말로 어림한다. 모르면 `freeform`(자유 대화)이다.
     public static func reason(for text: String) -> Reason {
         let lower = text.lowercased()
@@ -31,6 +40,7 @@ public enum AssistantRequestRoute {
         if has(["요약", "정리해", "summary", "summarize"]) {
             return has(["며칠", "일주일", "여러", "week", "days"]) ? .longContext : .shortSummary
         }
+        if asksDayMovement(text) { return .shortSummary }
         if has(["말풍선", "bubble"]) { return .bubble }
         if lower.range(of: #"\d[\d,.]*\s*(천|만)?\s*(원|₩|krw)"#, options: .regularExpression) != nil || has(["지출", "결제", "샀어", "썼어", "수입", "expense", "spent"]) {
             return .expense

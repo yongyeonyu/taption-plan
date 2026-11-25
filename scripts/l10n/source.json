@@ -1265,7 +1265,7 @@
    "ko": "AI 연결이 아직 없어요.",
    "en": "No AI connection yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1033"
+    "MapHomeAIMiniChat.swift:1063"
    ],
    "args": [],
    "targets": [
@@ -1404,7 +1404,7 @@
    "ko": "AI가 고친 가게 이름·분류 같은 패턴만 이름·기기를 떼고 암호화해 모두의 규칙을 고치는 데 씁니다. 원문 글은 쓰지 않으며 언제든 끌 수 있어요.",
    "en": "Only patterns such as corrected shop names and categories are encrypted without your name or device and used to improve shared rules. Your original text isn't used, and you can turn this off anytime.",
    "files": [
-    "MapHomeAIMiniChat.swift:1072"
+    "MapHomeAIMiniChat.swift:1102"
    ],
    "args": [],
    "targets": [
@@ -1466,7 +1466,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:1041"
+    "MapHomeAIMiniChat.swift:1071"
    ],
    "args": [],
    "targets": [
@@ -1502,7 +1502,7 @@
    "ko": "AI가 바빠요.",
    "en": "The AI is busy.",
    "files": [
-    "MapHomeAIMiniChat.swift:1037"
+    "MapHomeAIMiniChat.swift:1067"
    ],
    "args": [],
    "targets": [
@@ -4605,6 +4605,20 @@
    ]
   },
   {
+   "key": "{0} 이동 기록이 아직 없어요.|{0}: no movement recorded yet.",
+   "ko": "{0} 이동 기록이 아직 없어요.",
+   "en": "{0}: no movement recorded yet.",
+   "files": [
+    "MapHomeAIOnDevice.swift:149"
+   ],
+   "args": [
+    "head"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "{0} 이름 편집|Edit {0}",
    "ko": "{0} 이름 편집",
    "en": "Edit {0}",
@@ -5672,7 +5686,7 @@
    "en": "{0}h",
    "files": [
     "RecordSummaryEngine.swift:31",
-    "MapHomeAIOnDevice.swift:128",
+    "MapHomeAIOnDevice.swift:174",
     "MapHomeCalendarSheet.swift:479"
    ],
    "args": [
@@ -5819,7 +5833,7 @@
    "ko": "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
    "en": "Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)",
    "files": [
-    "MapHomeAIMiniChat.swift:992"
+    "MapHomeAIMiniChat.swift:1022"
    ],
    "args": [
     "connection.name"
@@ -36909,7 +36923,7 @@
    "ko": "경로",
    "en": "Route",
    "files": [
-    "MapHomeScreenRecording.swift:632"
+    "MapHomeScreenRecording.swift:648"
    ],
    "args": [],
    "targets": [
@@ -39244,7 +39258,7 @@
    "ko": "기간은 영상 만들기에 들어갑니다. 화면 녹화는 하루만 담고, 고른 음악은 저장할 때 넣습니다.",
    "en": "Period applies to Render video. Screen recording captures one day, and your music is added when it saves.",
    "files": [
-    "MapHomeScreenRecording.swift:600"
+    "MapHomeScreenRecording.swift:616"
    ],
    "args": [],
    "targets": [
@@ -39316,7 +39330,7 @@
    "ko": "기기 안에서만 쓰기",
    "en": "Use on this device only",
    "files": [
-    "MapHomeAIMiniChat.swift:1084"
+    "MapHomeAIMiniChat.swift:1114"
    ],
    "args": [],
    "targets": [
@@ -40000,8 +40014,8 @@
    "ko": "기차",
    "en": "Train",
    "files": [
-    "MapHomeTripLegs.swift:53",
     "MapHomeStickmanAction.swift:139",
+    "MapHomeTripLegs.swift:53",
     "TravelMapTrip.swift:38"
    ],
    "args": [],
@@ -40333,7 +40347,7 @@
    "ko": "끊김 없는 영상 만들기",
    "en": "Render smooth video",
    "files": [
-    "MapHomeScreenRecording.swift:671"
+    "MapHomeScreenRecording.swift:687"
    ],
    "args": [],
    "targets": [
@@ -40682,7 +40696,7 @@
    "ko": "날씨 사이드바",
    "en": "Weather sidebar",
    "files": [
-    "MapHomeScreenRecording.swift:628"
+    "MapHomeScreenRecording.swift:644"
    ],
    "args": [],
    "targets": [
@@ -41696,7 +41710,7 @@
    "ko": "너무 길어요. 짧게 나눠 말해 주세요.",
    "en": "Too long. Please say it in shorter parts.",
    "files": [
-    "MapHomeAIMiniChat.swift:1039"
+    "MapHomeAIMiniChat.swift:1069"
    ],
    "args": [],
    "targets": [
@@ -41720,7 +41734,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:895"
+    "MapHomeAIMiniChat.swift:925"
    ],
    "args": [],
    "targets": [
@@ -41879,7 +41893,7 @@
    "ko": "녹화하며 재생",
    "en": "Record and play",
    "files": [
-    "MapHomeScreenRecording.swift:661"
+    "MapHomeScreenRecording.swift:677"
    ],
    "args": [],
    "targets": [
@@ -43515,7 +43529,7 @@
    "ko": "동의하고 계속",
    "en": "Agree and continue",
    "files": [
-    "MapHomeAIMiniChat.swift:1080"
+    "MapHomeAIMiniChat.swift:1110"
    ],
    "args": [],
    "targets": [
@@ -43829,7 +43843,7 @@
    "ko": "등록 지점 아이콘",
    "en": "Saved place icons",
    "files": [
-    "MapHomeScreenRecording.swift:636"
+    "MapHomeScreenRecording.swift:652"
    ],
    "args": [],
    "targets": [
@@ -44364,7 +44378,7 @@
    "ko": "말하거나 적은 글과 그때 필요한 문맥(오늘 날짜·시간대, 지금 있는 장소 이름, 최근 3시간의 활동·이동, 오늘 일정, 최근 메모 5개, 직전 대화 3줄)을 BOKKI 중계 서버를 거쳐 AI 회사(Amazon Bedrock, 막히면 Microsoft Azure OpenAI)로 보냅니다.",
    "en": "Your words and the context they need (today's date and time zone, the name of the place you're at, the last 3 hours of activity and moves, today's schedule, 5 recent memos, the last 3 chat lines) go through the BOKKI relay server to an AI provider (Amazon Bedrock, or Microsoft Azure OpenAI if it's unavailable).",
    "files": [
-    "MapHomeAIMiniChat.swift:1060"
+    "MapHomeAIMiniChat.swift:1090"
    ],
    "args": [],
    "targets": [
@@ -45161,8 +45175,8 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:713",
-    "MapHomeAIMiniChat.swift:925"
+    "MapHomeAIMiniChat.swift:718",
+    "MapHomeAIMiniChat.swift:955"
    ],
    "args": [],
    "targets": [
@@ -45174,7 +45188,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:945"
+    "MapHomeAIMiniChat.swift:975"
    ],
    "args": [],
    "targets": [
@@ -46386,7 +46400,7 @@
    "ko": "발자국",
    "en": "Footprints",
    "files": [
-    "MapHomeScreenRecording.swift:633",
+    "MapHomeScreenRecording.swift:649",
     "MapHomeView+Menu2.swift:16"
    ],
    "args": [],
@@ -47106,8 +47120,8 @@
    "ko": "버스",
    "en": "Bus",
    "files": [
-    "MapHomeTripLegs.swift:52",
     "LedgerMerchantIcon.swift:58",
+    "MapHomeTripLegs.swift:52",
     "TravelMapTrip.swift:36"
    ],
    "args": [],
@@ -47428,7 +47442,7 @@
    "ko": "보내는 것",
    "en": "What is sent",
    "files": [
-    "MapHomeAIMiniChat.swift:1059"
+    "MapHomeAIMiniChat.swift:1089"
    ],
    "args": [],
    "targets": [
@@ -47477,7 +47491,7 @@
    "ko": "보내지 않는 것",
    "en": "What is never sent",
    "files": [
-    "MapHomeAIMiniChat.swift:1062"
+    "MapHomeAIMiniChat.swift:1092"
    ],
    "args": [],
    "targets": [
@@ -48468,7 +48482,7 @@
    "ko": "비식별 패턴 학습에 함께하기 (선택)",
    "en": "Help improve with anonymized patterns (optional)",
    "files": [
-    "MapHomeAIMiniChat.swift:1070"
+    "MapHomeAIMiniChat.swift:1100"
    ],
    "args": [],
    "targets": [
@@ -48846,7 +48860,7 @@
    "ko": "사이드바 메모",
    "en": "Sidebar memos",
    "files": [
-    "MapHomeScreenRecording.swift:629"
+    "MapHomeScreenRecording.swift:645"
    ],
    "args": [],
    "targets": [
@@ -48894,7 +48908,7 @@
    "ko": "사진 (시간에 맞춰 나타남)",
    "en": "Photos (appear with time)",
    "files": [
-    "MapHomeScreenRecording.swift:631"
+    "MapHomeScreenRecording.swift:647"
    ],
    "args": [],
    "targets": [
@@ -49009,7 +49023,7 @@
    "ko": "사진 저장 권한 허용됨 · 화면 녹화 권한은 녹화 시작 때 시스템이 묻습니다",
    "en": "Photo saving allowed · The system asks for screen recording when it starts",
    "files": [
-    "MapHomeScreenRecording.swift:697"
+    "MapHomeScreenRecording.swift:713"
    ],
    "args": [],
    "targets": [
@@ -49046,7 +49060,7 @@
    "ko": "사진 저장 권한이 필요합니다",
    "en": "Photo saving permission is needed",
    "files": [
-    "MapHomeScreenRecording.swift:698"
+    "MapHomeScreenRecording.swift:714"
    ],
    "args": [],
    "targets": [
@@ -49828,7 +49842,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't on yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1036"
+    "MapHomeAIMiniChat.swift:1066"
    ],
    "args": [],
    "targets": [
@@ -49852,7 +49866,7 @@
    "ko": "서버 AI는 하루·한 달 쓸 수 있는 횟수가 정해져 있고 성공한 답만 셉니다. 다 쓰면 기기 안 처리(메모로 저장)로 넘어갑니다. 상단 검색의 단어 찾기는 기기 안에서만 하므로 세지 않습니다.",
    "en": "Server AI has daily and monthly limits and only successful answers count. When used up, the app falls back to on-device handling (save as memo). Word search at the top runs on the device and never counts.",
    "files": [
-    "MapHomeAIMiniChat.swift:1066"
+    "MapHomeAIMiniChat.swift:1096"
    ],
    "args": [],
    "targets": [
@@ -49876,7 +49890,7 @@
    "ko": "서버 AI를 쓰기 전에 알려 드려요",
    "en": "Before using server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:1057"
+    "MapHomeAIMiniChat.swift:1087"
    ],
    "args": [],
    "targets": [
@@ -49888,7 +49902,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:932"
+    "MapHomeAIMiniChat.swift:962"
    ],
    "args": [],
    "targets": [
@@ -50349,7 +50363,7 @@
    "ko": "설정 열기",
    "en": "Open Settings",
    "files": [
-    "MapHomeScreenRecording.swift:704",
+    "MapHomeScreenRecording.swift:720",
     "MapHomeStickerEditor.swift:266",
     "MapHomeView+Presentation.swift:384"
    ],
@@ -50847,7 +50861,7 @@
    "ko": "속도에 따라 가변",
    "en": "Vary zoom with speed",
    "files": [
-    "MapHomeScreenRecording.swift:637",
+    "MapHomeScreenRecording.swift:653",
     "MapHomeView+Menu2.swift:23"
    ],
    "args": [],
@@ -51677,7 +51691,7 @@
    "en": "Time sidebar",
    "files": [
     "AssistantDataActions.swift:403",
-    "MapHomeScreenRecording.swift:627"
+    "MapHomeScreenRecording.swift:643"
    ],
    "args": [],
    "targets": [
@@ -52472,7 +52486,7 @@
    "ko": "쓰는 횟수",
    "en": "Usage",
    "files": [
-    "MapHomeAIMiniChat.swift:1065"
+    "MapHomeAIMiniChat.swift:1095"
    ],
    "args": [],
    "targets": [
@@ -53003,7 +53017,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:897"
+    "MapHomeAIMiniChat.swift:927"
    ],
    "args": [],
    "targets": [
@@ -53972,7 +53986,8 @@
    "ko": "어제",
    "en": "Yesterday",
    "files": [
-    "MapHomeAIOnDevice.swift:121"
+    "MapHomeAIOnDevice.swift:121",
+    "MapHomeAIOnDevice.swift:146"
    ],
    "args": [],
    "targets": [
@@ -55836,7 +55851,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:866"
+    "MapHomeAIMiniChat.swift:896"
    ],
    "args": [
     "handled"
@@ -57091,7 +57106,7 @@
    "files": [
     "LedgerMemoPanel.swift:228",
     "MapHomeAIOnDevice.swift:121",
-    "MapHomeDateStrip.swift:60"
+    "MapHomeAIOnDevice.swift:146"
    ],
    "args": [],
    "targets": [
@@ -58440,7 +58455,7 @@
    "ko": "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.",
    "en": "Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:1063"
+    "MapHomeAIMiniChat.swift:1093"
    ],
    "args": [],
    "targets": [
@@ -59928,7 +59943,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:900"
+    "MapHomeAIMiniChat.swift:930"
    ],
    "args": [],
    "targets": [
@@ -59958,6 +59973,20 @@
    ],
    "args": [
     "legs.count"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이동 거리 {0}|Distance {0}",
+   "ko": "이동 거리 {0}",
+   "en": "Distance {0}",
+   "files": [
+    "MapHomeAIOnDevice.swift:158"
+   ],
+   "args": [
+    "distance"
    ],
    "targets": [
     "TaptionPlan"
@@ -60034,6 +60063,20 @@
     "TravelMapTripEditorSheet.swift:81"
    ],
    "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이동 시간 {0}|Moving {0}",
+   "ko": "이동 시간 {0}",
+   "en": "Moving {0}",
+   "files": [
+    "MapHomeAIOnDevice.swift:154"
+   ],
+   "args": [
+    "time"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -60462,7 +60505,7 @@
    "ko": "이미 보낸 말이에요.",
    "en": "Already sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:1038"
+    "MapHomeAIMiniChat.swift:1068"
    ],
    "args": [],
    "targets": [
@@ -60822,7 +60865,7 @@
    "en": "Check your internet connection.",
    "files": [
     "AssistantConverseView.swift:269",
-    "MapHomeAIMiniChat.swift:1040"
+    "MapHomeAIMiniChat.swift:1070"
    ],
    "args": [],
    "targets": [
@@ -61865,8 +61908,8 @@
    "ko": "자동차",
    "en": "Car",
    "files": [
-    "MapHomeTripLegs.swift:55",
     "MapHomeStickmanAction.swift:186",
+    "MapHomeTripLegs.swift:55",
     "TravelMapTrip.swift:35"
    ],
    "args": [],
@@ -62515,7 +62558,7 @@
    "ko": "재생 화면 녹화",
    "en": "Record playback",
    "files": [
-    "MapHomeScreenRecording.swift:591",
+    "MapHomeScreenRecording.swift:607",
     "MapHomeView+Support2.swift:584"
    ],
    "args": [],
@@ -64236,7 +64279,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:953"
+    "MapHomeAIMiniChat.swift:983"
    ],
    "args": [],
    "targets": [
@@ -64411,7 +64454,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:255",
-    "MapHomeAIMiniChat.swift:908"
+    "MapHomeAIMiniChat.swift:938"
    ],
    "args": [],
    "targets": [
@@ -64582,7 +64625,7 @@
    "ko": "지도 메모",
    "en": "Map memos",
    "files": [
-    "MapHomeScreenRecording.swift:630"
+    "MapHomeScreenRecording.swift:646"
    ],
    "args": [],
    "targets": [
@@ -64831,7 +64874,7 @@
    "files": [
     "FirstRunAIConnectPage.swift:140",
     "MapHomeAIMiniChat.swift:345",
-    "MapHomeScreenRecording.swift:613"
+    "MapHomeScreenRecording.swift:629"
    ],
    "args": [],
    "targets": [
@@ -64843,7 +64886,7 @@
    "ko": "지도는 항상 보입니다. 영상에 넣을 항목을 고르세요.",
    "en": "The map is always shown. Choose what to include.",
    "files": [
-    "MapHomeScreenRecording.swift:594"
+    "MapHomeScreenRecording.swift:610"
    ],
    "args": [],
    "targets": [
@@ -65367,8 +65410,8 @@
    "ko": "지하철",
    "en": "Subway",
    "files": [
-    "MapHomeTripLegs.swift:51",
     "LedgerMerchantIcon.swift:59",
+    "MapHomeTripLegs.swift:51",
     "TravelMapTrip.swift:37"
    ],
    "args": [],
@@ -67101,7 +67144,7 @@
    "ko": "카운터 위젯",
    "en": "Counter widget",
    "files": [
-    "MapHomeScreenRecording.swift:635"
+    "MapHomeScreenRecording.swift:651"
    ],
    "args": [],
    "targets": [
@@ -67860,7 +67903,7 @@
    "ko": "키보드 숨기기",
    "en": "Hide keyboard",
    "files": [
-    "MapHomeScreenRecording.swift:787"
+    "MapHomeScreenRecording.swift:803"
    ],
    "args": [],
    "targets": [
@@ -68522,7 +68565,7 @@
    "ko": "프레임을 한 장씩 그려 60fps 영상으로 만듭니다. 화면 녹화와 달리 끊기지 않지만 만드는 데 몇 분 걸립니다.",
    "en": "Draws every frame into a 60 fps video. Unlike screen recording it never stutters, but takes a few minutes.",
    "files": [
-    "MapHomeScreenRecording.swift:678"
+    "MapHomeScreenRecording.swift:694"
    ],
    "args": [],
    "targets": [
@@ -70069,7 +70112,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:956"
+    "MapHomeAIMiniChat.swift:986"
    ],
    "args": [],
    "targets": [
@@ -70155,7 +70198,7 @@
    "ko": "화랑이 (끄면 화살표)",
    "en": "Character (arrow when off)",
    "files": [
-    "MapHomeScreenRecording.swift:634"
+    "MapHomeScreenRecording.swift:650"
    ],
    "args": [],
    "targets": [

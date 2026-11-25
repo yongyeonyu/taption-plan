@@ -492,6 +492,17 @@ final class MapHomeLiveMapTests: XCTestCase {
 
     // MARK: - 메모 받아쓰기
 
+    /// 구간이 바뀐 뒤 새 구간이 앞 구간 끝말을 다시 들려줘도 한 번만 남는다(VOI1126A01).
+    func testDictationSegmentRepeatingTailIsNotDoubled() {
+        var transcript = MapHomeDictationTranscript()
+        for partial in ["어제 이동거리는", "얼마", "이동거리는 얼마야"] { transcript.receive(partial) }
+        XCTAssertEqual(transcript.text, "어제 이동거리는 얼마야")
+        transcript.receive("어제 이동거리는 얼마야")
+        XCTAssertEqual(transcript.text, "어제 이동거리는 얼마야")
+        transcript.commitSegment()
+        XCTAssertEqual(transcript.text, "어제 이동거리는 얼마야")
+    }
+
     func testDictationRepeatedPartialsDoNotDuplicate() {
         var transcript = MapHomeDictationTranscript()
         for partial in ["오늘", "오늘 회의", "오늘 회의", "오늘 회의는", "오늘 회의는"] {

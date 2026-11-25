@@ -6618,6 +6618,9 @@
 "대중교통|Transit": "Transporte público",
 "도보|Walk": "A pé",
 "택시|Taxi": "Táxi",
-"항공|Flight": "Voo"
+"항공|Flight": "Voo",
+"{0} 이동 기록이 아직 없어요.|{0}: no movement recorded yet.": "{0}: ainda não há deslocamentos registrados.",
+"이동 거리 {0}|Distance {0}": "Distância {0}",
+"이동 시간 {0}|Moving {0}": "Em movimento {0}"
 }
 }

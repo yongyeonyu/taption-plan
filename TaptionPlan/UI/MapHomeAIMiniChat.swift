@@ -700,6 +700,11 @@ struct MapHomeAIMiniChat: View {
     /// 기기에서 처리한다(QTA1124A01 5-1·5-2). 못 하면 메모 저장을 제안하고, 서버로는 사용자가 직접 누를 때만 간다.
     private func runOnDevice(_ text: String, reason: AssistantRequestRoute.Reason) {
         Task { @MainActor in
+            if reason == .shortSummary, AssistantRequestRoute.asksDayMovement(text) {
+                say(await onDeviceMovement(yesterday: MapHomeAIOnDevice.asksYesterday(text)))
+                DeviceUsageReport.recordAIRoute(.onDevice, reason: reason)
+                return
+            }
             let summary = reason == .shortSummary ? await onDeviceSummary(yesterday: MapHomeAIOnDevice.asksYesterday(text)) : nil
             switch MapHomeAIOnDevice.outcome(text, reason: reason, summary: summary, now: .now, language: language) {
             case .propose(let command, let question):
@@ -714,6 +719,31 @@ struct MapHomeAIMiniChat: View {
             }
             DeviceUsageReport.recordAIRoute(.onDevice, reason: reason)
         }
+    }
+
+    /// 이동 거리·시간: 하루 카드처럼 그날 기록에서 만든다. 확정한 날의 이동 시간은 저장해 둔 값을 먼저 쓴다.
+    private func onDeviceMovement(yesterday: Bool) async -> String {
+        let calendar = Calendar.current
+        let now = Date.now
+        let today = calendar.startOfDay(for: now)
+        let start = yesterday ? calendar.date(byAdding: .day, value: -1, to: today) ?? today : today
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+        let snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
+        let day = TimeSpan(start: start, end: min(end, now))
+        let seconds: [String: TimeInterval]
+        if let sealed = model.sealedDay(for: start), !sealed.categorySeconds.isEmpty {
+            seconds = sealed.categoryDurations
+        } else {
+            seconds = TaptionSealedDayBuilder.categoryDurations(
+                actuals: snapshot.actuals, travel: snapshot.travel, stays: snapshot.places,
+                placeKinds: FrequentPlaceResolutionEngine().kindsByPlaceKey(model.snapshot.settings.frequentPlaces),
+                day: TimeSpan(start: start, end: end), asOf: now
+            )
+        }
+        return MapHomeAIOnDevice.movementSentence(
+            MapHomeAIOnDevice.movements(snapshot.travel, day: day), movingSeconds: seconds["movement"] ?? 0,
+            yesterday: yesterday, language: language
+        )
     }
 
     /// 짧은 요약 숫자: 어제는 확정한 하루, 오늘은 열 때 만든 하루(공유를 꺼 두었으면 기기 안에서만 다시 만든다).

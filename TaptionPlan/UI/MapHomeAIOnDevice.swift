@@ -122,6 +122,52 @@ enum MapHomeAIOnDevice {
         return "\(head): " + parts.joined(separator: " · ")
     }
 
+    /// 수단 하나의 하루 이동.
+    struct Movement: Equatable {
+        var mode: TravelMode
+        var meters: Double
+        var seconds: TimeInterval
+    }
+
+    /// 거리는 하루 카드와 같은 합계, 시간은 그날 안에 걸친 이동 구간을 수단별로 더한 값.
+    static func movements(_ travel: [TravelSegment], day: TimeSpan) -> [Movement] {
+        var seconds: [TravelMode: TimeInterval] = [:]
+        for segment in travel {
+            let overlap = min(segment.span.end, day.end).timeIntervalSince(max(segment.span.start, day.start))
+            if overlap > 0 { seconds[segment.mode, default: 0] += overlap }
+        }
+        let inDay = travel.filter { $0.span.start < day.end && $0.span.end > day.start }
+        return MapHomeDayTravelSummary.entries(from: inDay).map {
+            Movement(mode: $0.mode, meters: $0.meters, seconds: seconds[$0.mode] ?? 0)
+        }
+    }
+
+    static func movementSentence(_ movements: [Movement], movingSeconds: TimeInterval, yesterday: Bool, language: MapHomeLanguage) -> String {
+        let head = yesterday ? language.text("어제", "Yesterday") : language.text("오늘", "Today")
+        let meters = movements.reduce(0) { $0 + $1.meters }
+        guard meters > 0 || movingSeconds >= 60 else {
+            return language.text("\(head) 이동 기록이 아직 없어요.", "\(head): no movement recorded yet.")
+        }
+        var parts: [String] = []
+        if movingSeconds >= 60 {
+            let time = duration(Int(movingSeconds / 60), language: language)
+            parts.append(language.text("이동 시간 \(time)", "Moving \(time)"))
+        }
+        if meters > 0 {
+            let distance = MapHomeDayTravelSummary.distanceText(meters)
+            parts.append(language.text("이동 거리 \(distance)", "Distance \(distance)"))
+        }
+        let modes = movements.map { movement in
+            let title = language.runtimeText(movement.mode.summaryKoreanTitle, movement.mode.summaryEnglishTitle)
+            let distance = MapHomeDayTravelSummary.distanceText(movement.meters)
+            return movement.seconds >= 60
+                ? "\(title) \(distance) \(duration(Int(movement.seconds / 60), language: language))"
+                : "\(title) \(distance)"
+        }
+        let detail = modes.isEmpty ? "" : " (\(modes.joined(separator: ", ")))"
+        return "\(head): " + parts.joined(separator: " · ") + detail
+    }
+
     static func duration(_ minutes: Int, language: MapHomeLanguage) -> String {
         let hours = minutes / 60, rest = minutes % 60
         guard hours > 0 else { return language.text("\(rest)분", "\(rest)m") }

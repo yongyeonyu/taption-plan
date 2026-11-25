@@ -6618,6 +6618,9 @@
 "대중교통|Transit": "Phương tiện công cộng",
 "도보|Walk": "Đi bộ",
 "택시|Taxi": "Taxi",
-"항공|Flight": "Chuyến bay"
+"항공|Flight": "Chuyến bay",
+"{0} 이동 기록이 아직 없어요.|{0}: no movement recorded yet.": "{0}: chưa có ghi nhận di chuyển.",
+"이동 거리 {0}|Distance {0}": "Quãng đường {0}",
+"이동 시간 {0}|Moving {0}": "Thời gian di chuyển {0}"
 }
 }
