@@ -195,7 +195,12 @@ const OPS = {
     let added = 0;
     for (const item of items) {
       if (known.has(item.id)) continue;
-      const row = { id: item.id, kind: item.kind, ...(item.date ? { date: item.date } : {}), ...(item.target ? { target: item.target } : {}), status: "waiting", attempts: 0, createdAt: now, updatedAt: now, sealed: item.sealed };
+      const row = {
+        id: item.id, kind: item.kind, ...(item.date ? { date: item.date } : {}), ...(item.target ? { target: item.target } : {}),
+        // AIG1126A01: 앱이 학습 동의를 실어 보낸 일만 표시한다(외부 AI 결과 학습, 설계서 10절 C).
+        ...(item.learn === true ? { learn: true } : {}),
+        status: "waiting", attempts: 0, createdAt: now, updatedAt: now, sealed: item.sealed,
+      };
       await s.put("task:" + item.id, row);
       rows.push(row);
       known.add(item.id);
@@ -255,10 +260,42 @@ const OPS = {
     if (t.status === "processing" && t.claimedBy && t.claimedBy !== keyId) return { ok: false, error: "not_claimer" };
     // 사용자가 고른 연결에 맡긴 일은 그 연결만 끝낸다. 다른 연결이 읽은 id로 닫지 못하게(SEC1124A01).
     if (t.target && t.target !== keyId) return { ok: false, error: "not_claimer" };
-    Object.assign(t, { status: askedId ? "asked" : status, sealed, updatedAt: now, ...(askedId ? { askedId } : {}) });
+    const before = t.sealed; // 학습 동의한 일이면 원래 글을 한 번 돌려준다(결과로 덮기 전)
+    // AIG1126A01: 사용자에게 물은 일은 원래 글·맥락을 따로 두었다가 답이 오면 되살린다(답 뒤에 맡은 AI가 무엇을 고칠지 알게).
+    const origin = askedId ? (t.origin ?? before) : null;
+    Object.assign(t, { status: askedId ? "asked" : status, sealed, updatedAt: now, ...(askedId ? { askedId, origin } : {}) });
+    if (!askedId) delete t.origin;
     delete t.code;
     await s.put("task:" + id, t);
-    return { ok: true, id, status: t.status };
+    return { ok: true, id, status: t.status, kind: t.kind, ...(t.learn ? { learn: true, before } : {}) };
+  },
+
+  // AIG1126A01: 내장 AI 폴백이 고른 일만 맡는다. 아직 대기 중이고, 연결을 고른 일이 아니며, 마지막으로 바뀐 지 waitMs가 지난 것만.
+  // 고르는 동안 외부 AI가 먼저 가져갔으면 건너뛴다(같은 일을 둘이 하지 않게).
+  async taskClaimIds(s, { ids, keyId, now, waitMs = 0 }) {
+    await sweepTasks(s, now);
+    const claimed = [];
+    for (const id of ids.slice(0, LIMITS.taskClaimBatch)) {
+      const t = await s.get("task:" + id);
+      if (!t || t.status !== "waiting" || t.target || now - t.updatedAt < waitMs) continue;
+      Object.assign(t, { status: "processing", claimedBy: keyId, attempts: (t.attempts ?? 0) + 1, updatedAt: now });
+      await s.put("task:" + id, t);
+      claimed.push(t);
+    }
+    return { tasks: claimed };
+  },
+
+  // 맡았다가 처리하지 못한 일을 대기로 되돌린다(외부 AI가 다시 가져갈 수 있게). 맡은 연결만.
+  async taskRelease(s, { ids, keyId, now }) {
+    let released = 0;
+    for (const id of ids) {
+      const t = await s.get("task:" + id);
+      if (!t || t.status !== "processing" || t.claimedBy !== keyId) continue;
+      Object.assign(t, { status: "waiting", claimedBy: null, attempts: Math.max(0, (t.attempts ?? 1) - 1) });
+      await s.put("task:" + id, t);
+      released++;
+    }
+    return { released };
   },
 
   // 사용자가 답한 질문을 기다리던 일은 다시 대기로 돌아간다.
@@ -267,7 +304,7 @@ const OPS = {
     let woken = 0;
     for (const [name, t] of await values(s, "task:")) {
       if (t.status !== "asked" || !answered.has(t.askedId)) continue;
-      Object.assign(t, { status: "waiting", claimedBy: null, updatedAt: now });
+      Object.assign(t, { status: "waiting", claimedBy: null, updatedAt: now, ...(t.origin ? { sealed: t.origin } : {}) });
       await s.put(name, t);
       woken++;
     }

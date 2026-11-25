@@ -217,11 +217,24 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 코드 `src/ai-learning.js`. 설계서 4·10절 C.
 
 - **학습 기록**: `/ai/command` 요청에 `consent.learning:true`가 있을 때만, 그리고 비밀 `AI_LEARNING_KEY`(32자 이상)가 있을 때만 `ai_learning_events`에 남긴다. 남기는 것은 말의 모양(숫자는 `#`), 의도·확신도·실행 단계, 지출이면 가게 이름(숫자 가림)·분류뿐이고 일정 제목·메모 글·금액·사용자 번호는 남기지 않는다(`user_hash`는 HMAC). 내용은 HKDF→AES-GCM으로 봉인하고 AAD에 요청 번호를 묶는다. 키가 없으면 아무것도 남기지 않고 답은 그대로 준다.
-- **오답 노트**: `POST /ai/feedback`(주인 키, `consent.learning` 없으면 403) — `{taskType, aiOutput, corrected}`에서 가게 이름(숫자 가림)·분류만 `ai_feedback_logs`에 칸마다 AES-GCM 봉인(AAD `ai-feedback|user_hash|created_at|칸`)해 둔다. `AI_LEARNING_KEY`가 없으면 202로 받기만 하고 남기지 않는다(평문 저장 없음).
+- **오답 노트**: `POST /ai/feedback`(주인 키, `consent.learning` 없으면 403) — `{taskType, aiOutput, corrected}`에서 가게 이름(숫자 가림)·분류·이동 수단, 노선(`line` 20자, 이동 수단 교정), 음성 실패의 들은 말·다시 한 말(`text`, 숫자 가림 80자, `taskType:"voice_retry"`)만 `ai_feedback_logs`에 칸마다 AES-GCM 봉인(AAD `ai-feedback|user_hash|created_at|칸`)해 둔다. `AI_LEARNING_KEY`가 없으면 202로 받기만 하고 남기지 않는다(평문 저장 없음).
 - **가맹점 규칙**: 운영자 토큰 `GET/POST /ai/admin/rules`(POST는 후보로만 넣고 이미 승인된 규칙은 덮어쓰지 않음, `hits:[{pattern, hits}]`로 야간 배치가 센 적중 수를 더해 공개 순서에 씀), `POST /ai/admin/rules/status {pattern, status: candidate|active|retired}`. 앱 1단은 `GET /ai/rules`(주인 키)로 **승인된** 규칙만 받는다.
-- **내보내기·통계**: `GET /ai/admin/learning?limit=&eventsAfter=때:req_…&feedbackAfter=때:seq`(봉인된 채로, (때, 번호) 복합 커서라 같은 밀리초 줄도 빠지지 않음, 옛 `since=`도 받음), `GET /ai/admin/stats`(7일 처리량·학습 기록·오답 노트·규칙 수).
+- **내보내기·통계**: `GET /ai/admin/learning?limit=&eventsAfter=때:req_…&feedbackAfter=때:seq`(봉인된 채로, (때, 번호) 복합 커서라 같은 밀리초 줄도 빠지지 않음, 옛 `since=`도 받음), `GET /ai/admin/stats`(7일 처리량·학습 기록·오답 노트·규칙 수, 주 단위 사용량 `usage[].week·lifetime`, 4주 추이 `trend[{from, feedback, events, builtIn, external}]`, 지출 속도 `burn{perDayUsd, projectedMonthUsd, creditLeftUsd, creditDaysLeft}`, 1단 규칙 승격 비율 `promotion`).
 - **적극도 레버**: `ai_config.auto_confidence`(기본 0.85, 0.5~0.99) — 이 확신도 이상이면 `execution:"auto"`. 값을 낮춰도 auto는 새로 더하기에만(SEC1124A01).
 - **야간 학습**은 서버가 아니라 운영자 맥에서 돈다: `node tools/admin-console/ai-learning-nightly.mjs [--dry-run]` 또는 운영 페이지 [AI 현황 · 학습]. 같은 `AI_LEARNING_KEY`로 풀어 모은 뒤 `claude -p`에게 규칙 후보만 묻고 후보로 올린다. 승인은 사람이 한다.
+
+## 복희 AI 2단 구조 — 외부 AI 우선, 기다림 뒤 내장 AI 폴백 (AIG1126A01)
+
+코드 `src/ai-fallback.js`. 대표 결정 2026-11-26: 서버 AI에 동의한 Pro(베타 포함)만, 외부 AI가 `fallback_minutes`(기본 10분, `external_first`가 꺼져 있으면 바로) 안에 맡지 않은 일만, 모델을 부른 일은 성공한 것만 주 한도에서 1회씩 차감.
+
+- **왜 앱이 부르나**: `/tasks`의 일은 주인 키에서 나온 DEK로 봉인되어 있어 서버 cron은 풀 수 없다. 그래서 앱(주인 키)이 켜질 때·백그라운드 새로 고침 때 `POST /ai/tasks/fallback`을 부른다.
+- **요청**(주인 키): `{format:"bokki-ai-fallback", version:1, consent:{serverAI:true, learning?}, tz?}`. `consent.serverAI`가 없으면 403 `no_consent`, Pro가 아니면 403 `pro_required`.
+- **맡는 일**: 연결을 고르지 않은(`target` 없음) 대기 중인 일 가운데 마지막으로 바뀐 지 기다림이 지난 것, 한 번에 10개·모델 일 3개까지. 결제 문자·영수증(이미 넣은 항목을 고치는 `context.entryId`는 외부 AI 몫)과 알림은 모델(`bokki_task` 도구, 결제·영수증은 `addExpense`, 알림은 `addSchedule`·`addMemo`만), 노선 확인은 모델 없이(후보 하나면 바로 `setTravelMode`, 2~4개면 `askUser`로 묻고, 답이 오면 고른 노선으로 `setTravelMode`). 요금 확인 등 나머지는 외부 AI 몫으로 둔다.
+- **같은 길**: 결과 명령은 외부 AI와 같은 명령 큐에 `keyId:"builtin"`·`source:"built_in_ai"`·`taskId`로 들어가고, 일은 같은 DO 규칙(`taskClaimIds` → `taskFinish`)으로 끝난다. 그 사이 외부 AI가 가져간 일은 빠진다. 앱은 서버 AI 동의가 있을 때만 `builtin` 명령을 받는다.
+- **관문**: 모델 일이 있으면 `/ai/command`와 같은 관문(월 예산·주/평생 한도·분당·동시 1건)을 한 번 연다. 막히면 모델 일은 대기로 남기고 `blocked` 사유를 돌려주며, 노선 일은 그대로 한다. 모델 실패·명령이 모두 버려진 응답은 차감하지 않고 일을 대기로 되돌린다.
+- **운영 기록**: 내장 AI가 끝낸 일은 `ai_tasks`에 `bg_<종류>`·`built_in_ai`로, 외부 AI가 `/tasks/result`로 끝낸 일은 `bg_<종류>`·`external_agent`로 센다. 앱이 일을 올릴 때 `learn:true`를 붙인(학습 동의) 일만 비식별 패턴(숫자 가림 글 200자·결과·명령 수)을 `ai_learning_events`에 봉인한다.
+- **물은 일**: AI가 `askUser`로 물은 일은 원래 글·맥락을 따로 두었다가 답이 오면 되살린다(답 뒤에 맡는 AI가 무엇을 고칠지 알게).
+- **응답**: `{format:"bokki-ai-fallback-result", version:1, handled:[{id, kind, status: done|failed|asked, commands}], waiting, blocked?, quota?}`.
 
 ## 등록·PIN·Durable Object·OAuth (SEC1110A02·AIR1110A03)
 

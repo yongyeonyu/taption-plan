@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import test from "node:test";
-import { adminCall, aggregate, cleanCandidates, NIGHTLY_LIMITS, runNightly } from "./ai-learning.mjs";
+import { adminCall, aggregate, cleanCandidates, NIGHTLY_LIMITS, runNightly, utterancePatterns, utteranceShape } from "./ai-learning.mjs";
 
 const enc = new TextEncoder();
 const SECRET = "learning-key-for-tests-only-0123456789abcdef";
@@ -106,4 +106,23 @@ test("후보 거르기·집계·운영자 호출 실패 안내", async () => {
   assert.equal((await adminCall(config, { keys: {} }, "/ai/admin/stats")).reason, "no_token");
   assert.equal((await adminCall(config, store, "/ai/admin/stats", {}, async () => new Response("", { status: 404 }))).reason, "not_deployed");
   assert.equal((await adminCall(config, store, "/ai/admin/stats", {}, async () => { throw new Error("down"); })).reason, "offline");
+});
+
+test("처리 못 한 말 꼴(AIG1126A01 [29]): 뜻 못 잡음·실행 없음·음성 다시 말하기를 꼴별로 묶고, 두 번 넘는 것만 프롬프트 후보로", () => {
+  const patterns = [
+    { kind: "command", text: "가짜 커피 ####원 넣어", intent: "unknown", actions: [] },
+    { kind: "command", text: "가짜 커피, 어제 거", intent: "record", execution: "none", actions: [] },
+    { kind: "command", text: "점심 ####원", intent: "record", execution: "auto", actions: [{ action: "addExpense" }] },
+    { kind: "task", text: "x" },
+  ];
+  const feedback = [
+    { task_type: "voice_retry", ai_output: { text: "가짜 커피 사천" }, user_corrected_output: { action: "addExpense", text: "가짜커피 ####원" } },
+    { task_type: "travel_mode", ai_output: { mode: "car" }, user_corrected_output: { mode: "bus" } },
+  ];
+  const { groups, prompts } = utterancePatterns(patterns, feedback);
+  assert.deepEqual(groups.map((g) => [g.shape, g.count]), [["가짜 커피", 3]]);
+  assert.deepEqual(groups[0].reasons, { intent: 1, no_action: 1, voice_retry: 1 });
+  assert.equal(prompts.length, 1);
+  assert.ok(prompts[0].includes("addExpense"));
+  assert.equal(utteranceShape("  가짜!  커피~ 줘 "), "가짜 커피");
 });

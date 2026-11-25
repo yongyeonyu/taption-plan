@@ -150,14 +150,20 @@ async function loadAI() {
     const sum = (filter) => stats.tasks.filter(filter).reduce((n, t) => n + t.count, 0);
     const users = stats.usage.reduce((n, u) => n + u.users, 0);
     $("aiTotals").textContent = `사용자 ${users}명`;
-    $("aiStats").replaceChildren(
+    $("aiStats").replaceChildren(...[
       aiCard("서버 AI 처리(7일)", String(sum((t) => t.status === "done")), `실패 ${sum((t) => t.status === "failed")}건`),
       aiCard("내장 AI / 외부 에이전트", `${sum((t) => t.source === "built_in_ai" && t.status === "done")} / ${sum((t) => t.source === "external_agent" && t.status === "done")}`),
       aiCard("학습 기록(7일)", String((stats.learningEvents.built_in_ai ?? 0) + (stats.learningEvents.external_agent ?? 0)), stats.learningKey ? "서버 봉인 키 있음" : "서버에 AI_LEARNING_KEY 없음(기록 안 남김)"),
       aiCard("오답 노트(7일)", String(stats.feedback)),
+      stats.trend ? aiCard("4주 추이(오답 노트 / 학습 기록)", stats.trend.map((w) => `${w.feedback}/${w.events}`).join(" → "),
+        `백그라운드 일 내장/외부: ${stats.trend.map((w) => `${w.builtIn}/${w.external}`).join(" → ")}`) : null,
+      stats.burn ? aiCard("크레딧 소진", `하루 $${stats.burn.perDayUsd}`,
+        `이번 달 $${stats.burn.spentUsd} · 달 끝 예상 $${stats.burn.projectedMonthUsd} / 정지선 $${stats.burn.capUsd}`
+        + (stats.burn.creditDaysLeft === null ? " · 잔액 모름" : ` · 잔액(바닥 제외) $${stats.burn.creditLeftUsd} ≈ ${stats.burn.creditDaysLeft}일`)) : null,
+      stats.promotion ? aiCard("1단 규칙 승격", stats.promotion.ratio === null ? "-" : `${Math.round(stats.promotion.ratio * 100)}%`, `승인 ${stats.promotion.active} / 전체 ${stats.promotion.total}`) : null,
       aiCard("가맹점 규칙", `${stats.rules.active?.count ?? 0} 승인`, `후보 ${stats.rules.candidate?.count ?? 0} · 1단 적중 ${stats.rules.active?.hits ?? 0}`),
       aiCard("이 맥의 학습 키", result.localLearningKey ? "있음" : "없음", result.localLearningKey ? "" : "API 키 탭에 AI_LEARNING_KEY 저장"),
-    );
+    ].filter(Boolean));
     $("aiLines").textContent = [result.lines?.spend, result.lines?.routes].filter(Boolean).join("\n");
     $("aiLines").hidden = !$("aiLines").textContent;
     if (config) {
@@ -201,6 +207,9 @@ async function learn(dryRun) {
       `학습 기록 ${result.summary.events}건 · 오답 노트 ${result.summary.corrections}건 · 풀지 못함 ${result.unreadable}건`,
       `규칙 후보 ${result.candidates.length}개${result.dryRun ? "(올리지 않음)" : `, 서버에 새로 ${result.uploaded?.added ?? 0}개`}`,
       ...result.candidates.slice(0, 20).map((c) => `  ${c.pattern} → ${c.title} (${c.category}, ${c.confidence})`),
+      ...(result.utterances?.groups?.length ? [`처리 못 한 말 꼴 ${result.utterances.groups.length}개(보고만, 서버에 올리지 않음)`,
+        ...result.utterances.groups.slice(0, 10).map((g) => `  ${g.shape} ×${g.count} ${Object.entries(g.reasons).map(([k, v]) => `${k} ${v}`).join(" · ")}`)] : []),
+      ...(result.utterances?.prompts?.length ? ["프롬프트 후보(사람이 보고 반영)", ...result.utterances.prompts.map((line) => `  ${line}`)] : []),
     ].join("\n");
     if (!result.dryRun) loadAI();
   } catch (error) { out.textContent = error.message; }

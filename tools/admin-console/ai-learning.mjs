@@ -9,7 +9,7 @@ import { webcrypto } from "node:crypto";
 import { tmpdir } from "node:os";
 
 const enc = new TextEncoder();
-export const NIGHTLY_LIMITS = { pages: 10, perPage: 500, minHits: 2, maxCandidates: 100, promptItems: 300 };
+export const NIGHTLY_LIMITS = { pages: 10, perPage: 500, minHits: 2, maxCandidates: 100, promptItems: 300, utterances: 20, utteranceExamples: 3 };
 export const CATEGORIES = ["food", "cafe", "transport", "shopping", "living", "health", "culture", "travel", "lodging", "education", "gift", "salary", "other"];
 
 /** 운영자 길 하나 부르기. 실패는 {ok:false, reason, message}. */
@@ -82,6 +82,46 @@ export function aggregate(patterns, feedback) {
   const execution = {};
   for (const p of patterns) execution[p?.execution ?? "none"] = (execution[p?.execution ?? "none"] ?? 0) + 1;
   return { merchants: [...byTitle.values()].sort((a, b) => b.hits - a.hits), intents, execution, events: patterns.length, corrections: feedback.length };
+}
+
+/** 말 앞부분 두 낱말(공백·문장부호 정리, 숫자는 이미 #). 같은 꼴의 실패를 묶는다. */
+export const utteranceShape = (text) => (typeof text === "string" ? text.replace(/[.,!?~·]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 2).join(" ") : "");
+
+/**
+ * AIG1126A01 [29]: 서버 AI가 처리하지 못한 말(뜻을 못 잡음·실행 없음·확인으로 넘김)과 음성을 다시 말한 기록을 꼴별로 센다.
+ * 프롬프트·기기 규칙을 고칠 때 볼 보고용이다. 서버로 올리지 않고 결과 화면에만 보인다(원문은 이미 숫자를 가린 짧은 말).
+ */
+export function utterancePatterns(patterns, feedback) {
+  const groups = new Map();
+  const add = (shape, reason, example, fixed) => {
+    if (!shape) return;
+    const row = groups.get(shape) ?? { shape, count: 0, reasons: {}, examples: [], fixedAs: {} };
+    row.count++;
+    row.reasons[reason] = (row.reasons[reason] ?? 0) + 1;
+    if (example && row.examples.length < NIGHTLY_LIMITS.utteranceExamples && !row.examples.includes(example)) row.examples.push(example);
+    if (fixed) row.fixedAs[fixed] = (row.fixedAs[fixed] ?? 0) + 1;
+    groups.set(shape, row);
+  };
+  for (const p of patterns) {
+    if (p?.kind !== "command" || typeof p.text !== "string") continue;
+    const reason = p.intent === "unknown" || p.intent === "other" ? "intent"
+      : !(p.actions?.length) && p.execution !== "answer" ? "no_action"
+      : p.execution === "confirm" ? "confirm" : null;
+    if (reason) add(utteranceShape(p.text), reason, p.text.slice(0, 60));
+  }
+  for (const f of feedback) {
+    if (f?.task_type !== "voice_retry") continue;
+    const heard = f.ai_output?.text, said = f.user_corrected_output?.text;
+    add(utteranceShape(heard ?? said), "voice_retry", typeof heard === "string" ? `${heard.slice(0, 40)} → ${String(said ?? "").slice(0, 40)}` : null, f.user_corrected_output?.action);
+  }
+  const list = [...groups.values()].sort((a, b) => b.count - a.count || a.shape.localeCompare(b.shape)).slice(0, NIGHTLY_LIMITS.utterances);
+  // 프롬프트 후보: 같은 꼴로 minHits번 넘게 실패한 것. 다시 말해 고친 동작이 모이면 「이 꼴은 이 동작」, 아니면 예시 추가 검토.
+  const prompts = list.filter((g) => g.count >= NIGHTLY_LIMITS.minHits).map((g) => {
+    const [action] = Object.entries(g.fixedAs).sort((a, b) => b[1] - a[1])[0] ?? [];
+    const example = g.examples[0] ?? g.shape;
+    return action ? `「${g.shape} …」 꼴의 말은 ${action}로 처리(예: ${example})` : `「${g.shape} …」 꼴을 ${g.count}번 처리하지 못함(예: ${example}) — 예시 추가 검토`;
+  });
+  return { groups: list, prompts };
 }
 
 const NIGHTLY_PROMPT = [
@@ -179,5 +219,7 @@ export async function runNightly({ config, store, since = 0, cursors = null, dry
     if (!posted.ok) return posted;
     uploaded = posted.data;
   }
-  return { ok: true, since: nextSince, cursors: cursor, hits, unreadable, summary: { ...summary, merchants: summary.merchants.slice(0, 30) }, candidates, uploaded, dryRun };
+  const utterances = utterancePatterns(patterns, feedback);
+  log(`처리 못 한 말 꼴 ${utterances.groups.length}개 · 프롬프트 후보 ${utterances.prompts.length}개(보고만)`);
+  return { ok: true, since: nextSince, cursors: cursor, hits, unreadable, summary: { ...summary, merchants: summary.merchants.slice(0, 30) }, candidates, uploaded, utterances, dryRun };
 }

@@ -3,6 +3,7 @@
 // SEC1110A02: 하루 기록 이름은 `act:<주인>:<HMAC(날짜)>`이고 날짜 목록은 DO가 잠근 채 가진다(KV list를 쓰지 않는다).
 // 명령 큐와 24시간 한도는 DO가 가진다. 여행 계획·명령 결과·추가 칸(goals·trips·placeBook)은 KV에 잠가 둔다.
 import { publish } from "./realtime.js";
+import { noteExternalTask } from "./ai-learning.js";
 import { registry } from "./actions.js";
 import { notify, pushForCommand, pushForTask } from "./apns.js";
 import { nameKey, openJson, sealJson, tagOf } from "./crypto.js";
@@ -199,10 +200,10 @@ export async function saveTasks(ctx, value) {
   if (!isTaskUpload(value)) return json({ error: "not_task_list" }, 422);
   await ensureTasks(ctx);
   const items = [];
-  for (const { id, kind, text, date, context, target } of value.tasks) {
+  for (const { id, kind, text, date, context, target, learn } of value.tasks) {
     // 337 앱이 지난 기록 전체의 노선 확인을 올린다(RDX1114A01). 사흘 넘은 날짜의 것은 받지 않는다.
     if (kind === "route_check" && context?.moveId && date && ctx.now - Date.parse(date + "T00:00:00Z") > 3 * DAY_MS) continue;
-    items.push({ id, kind, ...(date ? { date } : {}), ...(target ? { target } : {}), sealed: await sealTask(ctx, id, { text, ...(context ? { context } : {}) }) });
+    items.push({ id, kind, ...(date ? { date } : {}), ...(target ? { target } : {}), ...(learn === true ? { learn: true } : {}), sealed: await sealTask(ctx, id, { text, ...(context ? { context } : {}) }) });
   }
   const { added } = items.length ? await ctx.state.call("taskAdd", { items, now: ctx.now }) : { added: 0 };
   publish(ctx, { type: "patch", entity: "tasks" });
@@ -254,7 +255,34 @@ export async function finishTask(ctx, value) {
   if (result.error === "no_task") return json({ error: "no_task" }, 404);
   if (result.error === "not_claimer" || result.error === "already_finished") return json({ error: result.error }, 409);
   notify(ctx, pushForTask(outcome));
+  // AIG1126A01: 외부 AI가 끝낸 일을 운영 통계에 세고, 학습 동의한 일이면 비식별 패턴을 봉인해 남긴다. 실패해도 답은 그대로.
+  try {
+    const original = result.before ? await openJson(await ctx.ring.dek(), taskAad(ctx, value.id), result.before) : null;
+    await noteExternalTask(ctx, { kind: result.kind, status: result.status, learn: result.learn === true, text: original?.text, result: value.result ?? value.reason, outcome });
+  } catch { /* 통계·학습은 답보다 덜 중요하다 */ }
   return json({ ok: true, id: result.id, status: result.status });
+}
+
+// MARK: 내장 AI 폴백이 쓰는 도구(AIG1126A01, ai-fallback.js)
+
+/** DO 줄 → 봉인을 푼 일 하나. */
+export const openTaskRow = (ctx, row) => openTask(ctx, row);
+/** 열린 일 목록(만료 정리 포함). 예전 KV 문서도 먼저 옮긴다. */
+export async function openTaskRows(ctx) {
+  await ensureTasks(ctx);
+  return (await ctx.state.call("taskList", { now: ctx.now })).tasks;
+}
+/** keyId로 맡은 일을 끝낸다(외부 AI의 /tasks/result와 같은 봉인·같은 DO 규칙). */
+export async function finishTaskAs(ctx, keyId, { id, status, result, reason, outcome, askedId }) {
+  const clean = cleanTaskOutcome(outcome);
+  const body = { ...(result ? { result } : {}), ...(reason ? { reason } : {}), ...(clean ? { outcome: clean } : {}) };
+  return ctx.state.call("taskFinish", { id, keyId, status, sealed: await sealTask(ctx, id, body), now: ctx.now, ...(askedId ? { askedId } : {}) });
+}
+/** 사용자 답 목록(없으면 빈 배열). */
+export async function readAnswerList(ctx) {
+  const text = await ctx.store.get(answersName(ctx));
+  const doc = text ? parse(text, null) : null;
+  return Array.isArray(doc?.answers) ? doc.answers : [];
 }
 
 // 앱이 끝난 항목(완료·실패·만료)을 지운다. `all`이면 열린 일도 지운다(공유를 끄거나 잠갔을 때, REV1117A02).

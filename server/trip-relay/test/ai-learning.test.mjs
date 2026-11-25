@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { webcrypto } from "node:crypto";
 import { newId } from "../src/ai-core.js";
-import { checkRule, commandPattern, feedbackAad, maskDigits } from "../src/ai-learning.js";
+import { burnView, checkRule, commandPattern, feedbackAad, maskDigits } from "../src/ai-learning.js";
 import { handle } from "../src/index.js";
 import { FakeD1 } from "./fake-d1.mjs";
 import { makeEnv } from "./fakes.mjs";
@@ -82,6 +82,45 @@ test("오답 노트: 동의가 없으면 403, 있으면 가게 이름(숫자 가
   const open = (field) => openSealed(LEARNING, null, row[field], feedbackAad(row.user_hash, row.created_at, field));
   assert.deepEqual(await open("ai_output"), { action: "addExpense", title: "가짜관리단 ####", category: "living" });
   assert.deepEqual(await open("user_corrected_output"), { title: "가짜관리단 ####", category: "transport" });
+});
+
+test("오답 노트(AIG1126A01): 이동 수단 교정은 노선, 음성 실패는 들은 말·다시 한 말(숫자 가림·80자)까지 봉인해 남긴다", async () => {
+  const o = await setup({ env: { AI_LEARNING_KEY: LEARNING } });
+  const travel = { format: "bokki-ai-feedback", version: 1, taskType: "travel_mode", consent: { learning: true },
+    aiOutput: { mode: "car" }, corrected: { mode: "bus", line: "가짜22" } };
+  assert.equal((await call(o, "/ai/feedback", { method: "POST", body: travel })).status, 201);
+  const voice = { format: "bokki-ai-feedback", version: 1, taskType: "voice_retry", consent: { learning: true },
+    aiOutput: { action: "unknown", text: "가짜 커피 사천오백 원 4500" }, corrected: { action: "addExpense", text: "가짜커피 4500원 " + "가".repeat(120) } };
+  assert.equal((await call(o, "/ai/feedback", { method: "POST", body: voice })).status, 201);
+  const rows = (await (await call(o, "/ai/admin/learning", { token: ADMIN })).json()).feedback;
+  const open = (row, field) => openSealed(LEARNING, null, row[field], feedbackAad(row.user_hash, row.created_at, field));
+  const byType = Object.fromEntries(rows.map((r) => [r.task_type, r]));
+  assert.deepEqual(await open(byType.travel_mode, "user_corrected_output"), { mode: "bus", line: "가짜22" });
+  assert.deepEqual(await open(byType.voice_retry, "ai_output"), { action: "unknown", text: "가짜 커피 사천오백 원 ####" });
+  const corrected = await open(byType.voice_retry, "user_corrected_output");
+  assert.equal(corrected.text.length, 80);
+  assert.ok(corrected.text.startsWith("가짜커피 ####원"));
+});
+
+test("통계(AIG1126A01 [30]): 4주 추이·주 단위 사용량·1단 승격 비율·크레딧 소진 예측", async () => {
+  const o = await setup();
+  const db = o.env.RELAY_DB;
+  const stats0 = await (await call(o, "/ai/admin/stats", { token: ADMIN })).json();
+  assert.equal(stats0.trend.length, 4);
+  const at = Date.parse(stats0.trend[3].from + "T12:00:00Z");
+  db.db.prepare("INSERT INTO ai_feedback_logs (user_hash, task_type, ai_output, user_corrected_output, created_at) VALUES ('h', 'travel_mode', '{}', '{}', ?)").run(at);
+  db.db.prepare("INSERT INTO ai_tasks (req_id, user_id, task_type, status, source, created_at, updated_at) VALUES (?, 'usr_x', 'bg_payment_text', 'done', 'external_agent', ?, ?)").run(newId("req"), at, at);
+  db.db.prepare("INSERT INTO merchant_rules (pattern, normalized_title, category, confidence, source, status, hit_count, created_at, updated_at) VALUES ('가짜a', '가짜a', 'food', 0.9, 'manual', 'active', 0, 1, 1), ('가짜b', '가짜b', 'food', 0.9, 'manual', 'candidate', 0, 1, 1)").run();
+  const stats = await (await call(o, "/ai/admin/stats", { token: ADMIN })).json();
+  assert.deepEqual([stats.trend[3].feedback, stats.trend[3].external, stats.trend[3].builtIn], [1, 1, 0]);
+  assert.deepEqual(stats.promotion, { active: 1, total: 2, ratio: 0.5 });
+  db.db.prepare("INSERT INTO user_ai_quotas (user_id, owner_hash, plan, week_count, lifetime_count, created_at) VALUES ('usr_x', 'h', 'pro', 3, 9, 1)").run();
+  const usage = (await (await call(o, "/ai/admin/stats", { token: ADMIN })).json()).usage;
+  assert.deepEqual(usage.map((u) => ({ ...u })), [{ plan: "pro", users: 1, week: 3, lifetime: 9 }], "옛 하루·월 칸 대신 주·평생");
+  assert.equal(stats.burn.creditDaysLeft, null, "잔액을 모르면 null");
+  // 11월 10일까지 $20을 썼다면 하루 $2(10일 경과 기준 근사)·달 끝 $60, 크레딧 $50(바닥 $10) → 20일.
+  const burn = burnView({ month: "2026-11", micros: 20_000_000, capUsd: 50 }, { credit_remaining_usd: 50, credit_floor_usd: 10 }, Date.parse("2026-11-11T00:00:00Z"));
+  assert.deepEqual(burn, { month: "2026-11", spentUsd: 20, perDayUsd: 2, projectedMonthUsd: 60, capUsd: 50, creditLeftUsd: 40, creditDaysLeft: 20 });
 });
 
 test("규칙 적중 수는 배치가 보낸 만큼 더해 공개 순서에 쓰고, 내보내기는 같은 밀리초 줄도 (때, 번호) 커서로 빠짐없이 넘긴다", async () => {

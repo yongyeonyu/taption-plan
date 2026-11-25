@@ -4,7 +4,7 @@
 //   - 본문은 AES-256-GCM으로 봉인(키: 비밀값 AI_LEARNING_KEY에서 HKDF). 키가 없으면 아무것도 남기지 않는다(평문 저장 없음).
 //   - 풀기는 운영자 맥의 야간 배치(tools/admin-console/ai-learning-nightly.mjs)가 같은 키로 한다. Worker는 봉인한 채 넘긴다.
 //   - 배치가 만든 가맹점 규칙 후보(merchant_rules)는 운영 페이지에서 승인(active)해야 앱의 1단(GET /ai/rules)으로 나간다.
-import { ensureUser, isId } from "./ai-core.js";
+import { budgetState, ensureUser, isId, newId, readSystem } from "./ai-core.js";
 import { encryptBytes, sha256Hex } from "./crypto.js";
 import { EXPENSE_CATEGORIES } from "./validate.js";
 import { json, readBody } from "./http.js";
@@ -17,6 +17,8 @@ export const LEARNING_LIMITS = {
   rulesPerPost: 200,
   publicRules: 2000,
   patternChars: 40,
+  feedbackTextChars: 80,
+  trendWeeks: 4,
 };
 export const RULE_CATEGORIES = EXPENSE_CATEGORIES; // 앱 가계부 분류와 같은 값
 const RULE_SOURCES = ["claude_nightly", "manual", "external_agent"];
@@ -71,6 +73,46 @@ export async function recordLearningEvent(env, { id, userId, agtId, source, task
   return (result?.meta?.changes ?? 0) === 1;
 }
 
+// MARK: 외부 AI가 끝낸 일(AIG1126A01, 설계서 10절 C)
+
+/** 학습에 남길 글이 있는 일 종류. 나머지(노선·병합·체류)는 종류·결과만 남긴다. */
+export const TASK_TEXT_KINDS = ["payment_text", "receipt_text", "payment_rule", "notification_review"];
+export const EXTERNAL_AGENT = "agt_RemoteAgentsXYZ2"; // 외부 AI 몫을 한데 묶는 표시(연결별 id는 남기지 않는다)
+
+/** 앱 일(AI 확인 목록)의 비식별 패턴. 글·결과는 숫자를 #로 바꿔 짧게, 명령은 개수만. */
+export function taskPattern({ kind, status, text, result, outcome }) {
+  return {
+    v: 1, kind: "task", taskKind: kind, status,
+    ...(TASK_TEXT_KINDS.includes(kind) && maskDigits(text, LEARNING_LIMITS.textChars) ? { text: maskDigits(text, LEARNING_LIMITS.textChars) } : {}),
+    ...(maskDigits(result, LEARNING_LIMITS.textChars) ? { result: maskDigits(result, LEARNING_LIMITS.textChars) } : {}),
+    commands: outcome?.commandIds?.length ?? 0, ...(outcome?.needsUser ? { needsUser: true } : {}),
+  };
+}
+
+/** /ai/tasks 종류 이름을 ai_tasks.task_type으로(bg_ 접두사). */
+export const backgroundTaskType = (kind) => "bg_" + (typeof kind === "string" && /^[a-z_]{1,24}$/.test(kind) ? kind : "other");
+
+/**
+ * 외부 AI가 /tasks/result로 끝낸 일. ai_tasks에 한 줄(운영 통계의 외부 몫)을 남기고, 앱이 학습 동의를 실어 올린 일이면
+ * 비식별 패턴을 봉인해 남긴다. D1이 없으면 아무것도 하지 않는다.
+ */
+export async function noteExternalTask(ctx, { kind, status, learn, text, result, outcome }) {
+  const db = ctx.env.RELAY_DB;
+  if (!db || !kind || (status !== "done" && status !== "failed" && status !== "asked")) return;
+  const user = await ensureUser(db, ctx.master, ctx.now);
+  const reqId = newId("req");
+  const finished = status === "failed" ? "failed" : "done";
+  await db.prepare(
+    "INSERT OR IGNORE INTO ai_tasks (req_id, user_id, task_type, status, source, owner_agt_id, updated_by_agt_id, created_at, updated_at) VALUES (?, ?, ?, ?, 'external_agent', ?, ?, ?, ?)",
+  ).bind(reqId, user.user_id, backgroundTaskType(kind), finished, EXTERNAL_AGENT, EXTERNAL_AGENT, ctx.now, ctx.now).run();
+  if (learn) {
+    await recordLearningEvent(ctx.env, {
+      id: reqId, userId: user.user_id, agtId: EXTERNAL_AGENT, source: "external_agent", taskType: backgroundTaskType(kind),
+      pattern: taskPattern({ kind, status, text, result, outcome }), now: ctx.now,
+    });
+  }
+}
+
 // MARK: 오답 노트(사용자가 AI 결과를 고침)
 
 const FEEDBACK_FIELDS = (value) => {
@@ -81,6 +123,10 @@ const FEEDBACK_FIELDS = (value) => {
   if (title) out.title = title;
   if (typeof value.category === "string" && /^[a-z_]{1,24}$/.test(value.category)) out.category = value.category;
   if (typeof value.mode === "string" && /^[a-z_]{1,24}$/.test(value.mode)) out.mode = value.mode;
+  // AIG1126A01: 이동 수단 교정의 노선(버스 번호·호선)과 음성 실패의 들은 말·다시 한 말. 숫자는 노선만 남기고 글에서는 가린다.
+  if (typeof value.line === "string" && value.line.trim() && value.line.length <= 20) out.line = value.line.trim();
+  const text = maskDigits(value.text, LEARNING_LIMITS.feedbackTextChars);
+  if (text) out.text = text;
   return Object.keys(out).length ? out : null;
 };
 
@@ -231,9 +277,15 @@ export async function learningAdmin(request, env, url, now) {
     const events = await db.prepare("SELECT source, COUNT(*) AS n FROM ai_learning_events WHERE created_at > ? GROUP BY source").bind(weekAgo).all();
     const feedback = await db.prepare("SELECT COUNT(*) AS n FROM ai_feedback_logs WHERE created_at > ?").bind(weekAgo).first();
     const rules = await db.prepare("SELECT status, COUNT(*) AS n, COALESCE(SUM(hit_count), 0) AS hits FROM merchant_rules GROUP BY status").bind().all();
+    // QTA1124A01: 한도는 주 단위(+Pro 평생). 옛 하루·월 칸은 더 세지 않는다.
     const usage = await db.prepare(
-      "SELECT plan, COUNT(*) AS users, COALESCE(SUM(daily_cloud_count), 0) AS daily, COALESCE(SUM(monthly_cloud_count), 0) AS monthly FROM user_ai_quotas GROUP BY plan",
+      "SELECT plan, COUNT(*) AS users, COALESCE(SUM(week_count), 0) AS week, COALESCE(SUM(lifetime_count), 0) AS lifetime FROM user_ai_quotas GROUP BY plan",
     ).bind().all();
+    const trend = await weeklyTrend(db, now);
+    const system = await readSystem(db);
+    const burn = burnView(budgetState(system, system.config, now), system.config, now);
+    const ruleRows = Object.fromEntries(rules.results.map((r) => [r.status, r.n]));
+    const ruleTotal = (ruleRows.active ?? 0) + (ruleRows.candidate ?? 0) + (ruleRows.retired ?? 0);
     return json({
       format: "bokki-ai-stats", version: 1, windowDays: 7, learningKey: learningConfigured(env),
       tasks: tasks.results.map((r) => ({ source: r.source || null, status: r.status, count: r.n })),
@@ -241,9 +293,47 @@ export async function learningAdmin(request, env, url, now) {
       feedback: feedback?.n ?? 0,
       rules: Object.fromEntries(rules.results.map((r) => [r.status, { count: r.n, hits: r.hits }])),
       usage: usage.results,
+      // AIG1126A01 [30]: 4주 추이·크레딧 소진 속도·1단 규칙 승격 비율.
+      trend, burn,
+      promotion: { active: ruleRows.active ?? 0, total: ruleTotal, ratio: ruleTotal ? Math.round(((ruleRows.active ?? 0) / ruleTotal) * 1000) / 1000 : null },
     }, 200);
   }
   return null;
+}
+
+const WEEK_MS = 7 * 86_400_000;
+
+/** 지난 4주(오래된 주부터) 주마다 오답 노트·학습 기록·백그라운드 일(내장/외부) 수. 주는 지금부터 7일씩 끊는다. */
+async function weeklyTrend(db, now) {
+  const start = now - LEARNING_LIMITS.trendWeeks * WEEK_MS;
+  const bucket = (at) => Math.min(LEARNING_LIMITS.trendWeeks - 1, Math.floor((at - start) / WEEK_MS));
+  const weeks = Array.from({ length: LEARNING_LIMITS.trendWeeks }, (_, i) => ({
+    from: new Date(start + i * WEEK_MS).toISOString().slice(0, 10), feedback: 0, events: 0, builtIn: 0, external: 0,
+  }));
+  const feedback = await db.prepare("SELECT created_at FROM ai_feedback_logs WHERE created_at > ?").bind(start).all();
+  for (const r of feedback.results) weeks[bucket(r.created_at)].feedback++;
+  const events = await db.prepare("SELECT created_at FROM ai_learning_events WHERE created_at > ?").bind(start).all();
+  for (const r of events.results) weeks[bucket(r.created_at)].events++;
+  const tasks = await db.prepare("SELECT source, created_at FROM ai_tasks WHERE created_at > ? AND substr(task_type, 1, 3) = 'bg_'").bind(start).all();
+  for (const r of tasks.results) weeks[bucket(r.created_at)][r.source === "built_in_ai" ? "builtIn" : "external"]++;
+  return weeks;
+}
+
+/** 이번 달 지출 속도(하루 평균)로 달 끝 예상과, 대표가 넣은 크레딧 잔액(바닥 제외)이 며칠 버티는지. 모르면 null. */
+export function burnView(budget, config, now) {
+  const day = new Date(now);
+  const monthStart = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1);
+  const monthDays = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate();
+  const elapsedDays = Math.max(1 / 24, (now - monthStart) / 86_400_000);
+  const spentUsd = budget.micros / 1_000_000;
+  const perDayUsd = spentUsd / elapsedDays;
+  const round = (n) => Math.round(n * 100) / 100;
+  const credit = typeof config.credit_remaining_usd === "number" ? config.credit_remaining_usd - config.credit_floor_usd : null;
+  return {
+    month: budget.month, spentUsd: round(spentUsd), perDayUsd: round(perDayUsd), projectedMonthUsd: round(perDayUsd * monthDays),
+    capUsd: budget.capUsd, creditLeftUsd: credit === null ? null : round(credit),
+    creditDaysLeft: credit === null || perDayUsd <= 0 ? null : Math.max(0, Math.floor(credit / perDayUsd)),
+  };
 }
 
 function safeJSON(text) {

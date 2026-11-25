@@ -26,6 +26,7 @@ import { publicRoute as publicAssets } from "./public.js";
 import * as classifier from "./classifier.js";
 import * as aiCore from "./ai-core.js";
 import { commandRoute } from "./ai-gateway.js";
+import { fallbackRoute } from "./ai-fallback.js";
 import { feedbackRoute, publicRules } from "./ai-learning.js";
 import * as merchants from "./merchants.js";
 import { eraseAccountData } from "./account.js";
@@ -490,6 +491,10 @@ const ROUTES = {
     POST: ["master", withBody(commandRoute)],
   },
   // Step 5: 오답 노트(학습 동의한 앱만)와 승인된 가맹점 규칙(앱 1단 사전).
+  // AIG1126A01: 외부 AI가 기다림 안에 맡지 않은 일을 내장 AI가 맡는다(서버 AI 동의한 Pro만, 앱이 켜질 때 부른다).
+  "/ai/tasks/fallback": {
+    POST: ["master", withBody(fallbackRoute)],
+  },
   "/ai/feedback": {
     POST: ["master", withBody(feedbackRoute)],
   },
