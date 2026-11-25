@@ -1,7 +1,10 @@
 ---
 id: 20261125-0840-app-tests-codec-write-speed-flaky
 created_at: 2026-11-25T08:40+09:00
-status: pending
+status: done
+request_id: CIF1125A01
+finished_at: 2026-11-25T10:30+09:00
+commit: "18212407"
 title: app-tests 실패 — 코덱 쓰기 속도 비교 시험이 공유 러너 잡음에 흔들림(코드 회귀 아님)
 from: 비야
 basis: 대표 직접 지시 (2026-11-25 새벽 「CI 실패 지시 올려」)
@@ -51,3 +54,16 @@ basis: 대표 직접 지시 (2026-11-25 새벽 「CI 실패 지시 올려」)
 - **영향 범위**: 이 한 시험이 `app-tests` 잡 전체를 빨갛게 만들어, 다른 회귀가 생겨도 묻힙니다. 앱·패키지·relay·architecture 잡은 이번 실행에서 모두 성공했습니다.
 - 같은 날 다른 실행의 실패는 **별건**입니다(이번 지시 범위 밖): 45394322246 `app-tests`는 `TripSharePlanTests.testMovingAndDeletingAPlaceWithManyDetailsStaysWithinTheLockLimit`(「다 쓰고 잠금을 푼다」)와 `checkout` 중 github.com 443 연결 실패, 45427698915는 러너 미배정(`The job was not acquired by Runner of type hosted`), 45377841229 `packages`는 `DayStoreV3Tests.testConcurrentColdOpensInitializeOneV3Schema`(`database(code: 10, message: "disk I/O error")`, 기존 간헐 계열).
 - 선택(대표 확인 필요): 문서 커밋 `e872310`만 재실행(`gh run rerun 45450532671`)해 같은 시험이 통과하는지 보는 방법이 있습니다. 같은 코드가 이미 1.25×로 통과한 전례가 있어 재실행은 **대표가 원할 때만** 하세요.
+
+## 클로드 코드 회신
+
+- 처리: 완료
+- 요청 ID: CIF1125A01 (`test.md` 「요청 상세」·「검증 기록」)
+- 시작·끝: 2026-11-25 09:33 ~ 10:05 (KST, CI 대기 포함)
+- 커밋: `18212407` 작업, 이 커밋 문서 이동
+- 바꾼 파일: `TaptionPlanTests/TaptionStoreColumnCodingTests.swift`(5줄 추가·1줄 삭제), `test.md`. 코덱 제품 코드는 바꾸지 않음.
+- 한 것: 쓰기 단언을 `legacyWrite * 1.05` 상한으로 바꾸고, `* 0.95` 단언은 `CODEC_BENCH=1`일 때만. `print` 줄·다른 단언은 그대로.
+- 검증: 시뮬레이터 `TaptionStoreColumnCodingTests` 11건 실패 0(환경 변수 없이 쓰기 1.23×, `CODEC_BENCH=1`로 1.28×). CI 실행 45519257746 `app-tests` 3,483건(건너뜀 27) 실패 0, 로그 `codec 1,000행 쓰기 153.1ms → 128.5ms (1.19×), 읽기 90.0ms → 88.2ms (1.02×)`.
+- 확인 안 함: 이 변경만 둔 상태의 로컬 전체 시험(이어진 커밋에서 3,486건 실패 0). 실패했던 옛 실행의 재실행(지시대로 하지 않음).
+- 참고: 같은 날 로컬 전체 시험에서 부하가 높을 때 다른 속도 시험 `testThirtyDayAppColdAndWarmLoadP95StaysInteractive`도 한 번 실패했음(재실행 통과). 이 지시 범위 밖이라 고치지 않음.
+
