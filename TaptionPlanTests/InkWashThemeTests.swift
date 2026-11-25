@@ -272,6 +272,50 @@ final class InkWashThemeTests: XCTestCase {
         XCTAssertEqual(MapHomeKoreaPlaceBookData.places.filter { $0.theme == "airport" }.count, 6)
     }
 
+    /// PAS1125A01: 시연 도장은 서울·인천 명소부터, 이미 찍힌 곳은 건너뛰고 한 번에 하나씩.
+    func testDemoStampsStartInSeoulAndIncheonAndSkipStampedPlaces() throws {
+        var stamped: Set<String> = ["kr.gyeongbokgung"]
+        var order: [String] = []
+        for _ in 0..<8 {
+            let visa = try XCTUnwrap(MapHomePassportDemo.next(excluding: stamped, now: day))
+            XCTAssertFalse(stamped.contains(visa.placeID))
+            XCTAssertEqual(visa.date, day)
+            stamped.insert(visa.placeID)
+            order.append(visa.placeID)
+        }
+        XCTAssertEqual(Array(order.prefix(5)), Array(MapHomePassportDemo.priority.dropFirst()))
+        let rest = MapHomeKoreaPlaceBookData.places.map(\.id).filter { !MapHomePassportDemo.priority.contains($0) }
+        XCTAssertEqual(Array(order.dropFirst(5)), Array(rest.prefix(3)))
+        XCTAssertNil(MapHomePassportDemo.next(excluding: Set(MapHomeKoreaPlaceBookData.places.map(\.id)), now: day))
+    }
+
+    func testDemoPriorityPlacesExist() {
+        let known = Dictionary(uniqueKeysWithValues: MapHomeKoreaPlaceBookData.places.map { ($0.id, $0.region) })
+        XCTAssertEqual(MapHomePassportDemo.priority.count, 6)
+        for id in MapHomePassportDemo.priority {
+            XCTAssertTrue(["seoul", "incheon"].contains(known[id] ?? ""), id)
+        }
+    }
+
+    func testDemoStampsFollowRealOnesAndOpenTheirPage() throws {
+        let real = MapHomePassportVisa.all(visits: ["kr.namsan": [day.addingTimeInterval(86_400 * 30)]])
+        let demo = try XCTUnwrap(MapHomePassportDemo.next(excluding: ["kr.namsan"], now: day))
+        let pages = MapHomePassportLayout.pages(real + [demo])
+        XCTAssertEqual(pages[0].last, demo, "날짜가 앞서도 시연 도장은 실제 도장 뒤에 찍힌다")
+        XCTAssertEqual(MapHomePassportDemo.bookPage(ofVisaAt: 0), 1, "표지가 0쪽")
+        XCTAssertEqual(MapHomePassportDemo.bookPage(ofVisaAt: MapHomePassportLayout.stampsPerPage), 2)
+    }
+
+    @MainActor
+    func testStampPressPlaysOnce() {
+        let press = MapHomePassportPress()
+        press.arm("a")
+        XCTAssertTrue(press.isPending("a"))
+        XCTAssertFalse(press.isPending("b"))
+        press.finish("a")
+        XCTAssertFalse(press.isPending("a"), "쪽을 다시 넘겨 와도 또 찍지 않는다")
+    }
+
     @MainActor
     func testPlaceBookTestVisitsStackAndStaySeparateFromRecords() {
         MapHomePlaceBookTestMode.visits = [:]

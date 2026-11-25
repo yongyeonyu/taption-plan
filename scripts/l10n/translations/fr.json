@@ -6612,6 +6612,8 @@
 "내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.|Shared trip rooms you created end for everyone, and you leave rooms you joined.": "Les salons de voyage partagés que vous avez créés prennent fin pour tous, et vous quittez ceux que vous avez rejoints.",
 "사진: {0} · {1}|Photo by {0} on {1}": "Photo de {0} sur {1}",
 "출처: {0}|Source: {0}": "Source : {0}",
-"출처 쪽을 엽니다|Opens the source page": "Ouvre la page source"
+"출처 쪽을 엽니다|Opens the source page": "Ouvre la page source",
+"시연 도장 찍기|Add a sample stamp": "Ajouter un tampon d’exemple",
+"시연 도장 지우기|Remove sample stamps": "Retirer les tampons d’exemple"
 }
 }

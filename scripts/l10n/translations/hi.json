@@ -6612,6 +6612,8 @@
 "내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.|Shared trip rooms you created end for everyone, and you leave rooms you joined.": "आपके बनाए साझा यात्रा कमरे सभी के लिए बंद हो जाएंगे, और जिन कमरों में आप शामिल हुए उनसे आप बाहर हो जाएंगे।",
 "사진: {0} · {1}|Photo by {0} on {1}": "{1} पर {0} की फ़ोटो",
 "출처: {0}|Source: {0}": "स्रोत: {0}",
-"출처 쪽을 엽니다|Opens the source page": "स्रोत पेज खोलता है"
+"출처 쪽을 엽니다|Opens the source page": "स्रोत पेज खोलता है",
+"시연 도장 찍기|Add a sample stamp": "नमूना मुहर लगाएँ",
+"시연 도장 지우기|Remove sample stamps": "नमूना मुहरें हटाएँ"
 }
 }

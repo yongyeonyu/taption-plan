@@ -43241,7 +43241,7 @@
    "ko": "도장 {0}개",
    "en": "{0} stamps",
    "files": [
-    "MapHomePassportBook.swift:401"
+    "MapHomePassportBook.swift:461"
    ],
    "args": [
     "visas.count"
@@ -51968,6 +51968,32 @@
    ]
   },
   {
+   "key": "시연 도장 지우기|Remove sample stamps",
+   "ko": "시연 도장 지우기",
+   "en": "Remove sample stamps",
+   "files": [
+    "MapHomePassportBook.swift:700",
+    "MapHomePassportBook.swift:708"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "시연 도장 찍기|Add a sample stamp",
+   "ko": "시연 도장 찍기",
+   "en": "Add a sample stamp",
+   "files": [
+    "MapHomePassportBook.swift:699",
+    "MapHomePassportBook.swift:707"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "시작 자르기|Trim start",
    "ko": "시작 자르기",
    "en": "Trim start",
@@ -56387,7 +56413,7 @@
    "ko": "옆으로 넘겨 보세요",
    "en": "Swipe to turn the page",
    "files": [
-    "MapHomePassportBook.swift:640"
+    "MapHomePassportBook.swift:745"
    ],
    "args": [],
    "targets": [

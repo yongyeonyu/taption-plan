@@ -16,14 +16,72 @@ struct MapHomePassportVisa: Identifiable, Equatable, Sendable {
     /// 장부에서 쪽을 만든다. 오래된 도장부터 앞쪽에 찍힌다.
     static func all(visits: [String: [Date]]) -> [Self] {
         MapHomeKoreaPlaceBookData.places.flatMap { place in
-            (visits[place.id] ?? []).map {
-                Self(
-                    placeID: place.id, date: $0, countryCode: place.countryCode ?? "kr",
-                    place: place.stampPlaceName, artworkName: place.artworkName, usesPassportStamp: place.usesPassportStamp
-                )
-            }
+            (visits[place.id] ?? []).map { Self(place, date: $0) }
         }
         .sorted { ($0.date, $0.id) < ($1.date, $1.id) }
+    }
+}
+
+extension MapHomePassportVisa {
+    init(_ place: MapHomeKoreaPlace, date: Date) {
+        self.init(
+            placeID: place.id, date: date, countryCode: place.countryCode ?? "kr",
+            place: place.stampPlaceName, artworkName: place.artworkName, usesPassportStamp: place.usesPassportStamp
+        )
+    }
+}
+
+/// 시연용 임의 도장(PAS1125A01). 여권 시트의 메모리에만 두며 방문 장부에는 쓰지 않는다.
+enum MapHomePassportDemo {
+    static let priority = [
+        "kr.gyeongbokgung", "kr.incheon_chinatown", "kr.namsan",
+        "kr.wolmido", "kr.changdeokgung", "kr.songdo_central"
+    ]
+
+    /// 우선 명소부터, 그다음은 도감 순서로 아직 안 찍힌 곳. 다 찍었으면 없다.
+    static func next(excluding stamped: Set<String>, now: Date) -> MapHomePassportVisa? {
+        let places = MapHomeKoreaPlaceBookData.places
+        let first = priority.lazy.compactMap { id in places.first { $0.id == id } }.first { !stamped.contains($0.id) }
+        return (first ?? places.first { !stamped.contains($0.id) }).map { MapHomePassportVisa($0, date: now) }
+    }
+
+    /// 시간순 `index`번째 도장이 있는 책 쪽(표지가 0).
+    static func bookPage(ofVisaAt index: Int) -> Int { index / MapHomePassportLayout.stampsPerPage + 1 }
+}
+
+/// 방금 찍은 도장 하나만 눌리는 연출을 한 번 보인다. 책장이 다시 그려져도 반복하지 않는다.
+@MainActor
+final class MapHomePassportPress {
+    private var pending: String?
+    func arm(_ id: String) { pending = id }
+    func isPending(_ id: String) -> Bool { pending == id }
+    func finish(_ id: String) { if pending == id { pending = nil } }
+}
+
+/// 도장이 위에서 눌려 찍힌다. 동작 줄이기에서는 바로 보인다.
+private struct MapHomePassportPressedStamp: ViewModifier {
+    let id: String
+    let press: MapHomePassportPress?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isRaised: Bool
+
+    init(id: String, press: MapHomePassportPress?) {
+        self.id = id
+        self.press = press
+        _isRaised = State(initialValue: press?.isPending(id) == true)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(isRaised && !reduceMotion ? 2.2 : 1)
+            .opacity(isRaised && !reduceMotion ? 0 : 1)
+            .task {
+                guard isRaised else { return }
+                if !reduceMotion { try? await Task.sleep(for: .milliseconds(180)) }
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { isRaised = false }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                press?.finish(id)
+            }
     }
 }
 
@@ -372,6 +430,7 @@ struct MapHomePassportPage: View {
     let pageIndex: Int
     /// 도장을 누르면 그 날짜 기록으로 간다.
     var onSelect: (Date) -> Void = { _ in }
+    var press: MapHomePassportPress?
 
     var body: some View {
         GeometryReader { proxy in
@@ -390,6 +449,7 @@ struct MapHomePassportPage: View {
                     let place = MapHomePassportLayout.placement(visaID: visa.id, order: order, page: pageIndex)
                     Button { onSelect(visa.date) } label: { stamp(visa, size: size.width * 0.3 * place.scale) }
                         .buttonStyle(.plain)
+                        .modifier(MapHomePassportPressedStamp(id: visa.id, press: press))
                         .accessibilityLabel(Text(verbatim: visa.date.formatted(date: .long, time: .omitted)))
                         .rotationEffect(.degrees(place.degrees))
                         .position(x: area.minX + place.x * area.width, y: area.minY + place.y * area.height)
@@ -481,6 +541,8 @@ private struct MapHomePassportPageCurl: UIViewControllerRepresentable {
     var initialPage = 0
     /// 바뀌면 지금 보는 쪽을 새 내용으로 다시 그린다.
     var revision = 0
+    /// 다시 그릴 때 옮겨 갈 쪽. 없으면 보던 쪽에 머문다.
+    var jumpPage: Int?
     let page: (Int) -> AnyView
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
@@ -530,6 +592,7 @@ private struct MapHomePassportPageCurl: UIViewControllerRepresentable {
                   let current = controller.viewControllers?.first else { return }
             drawnRevision = parent.revision
             var index = min(current.view.tag, parent.pageCount - 1)
+            if let jumpPage = parent.jumpPage, jumpPage < parent.pageCount { index = jumpPage }
             if let pendingPage, pendingPage < parent.pageCount {
                 index = pendingPage
                 self.pendingPage = nil
@@ -592,6 +655,11 @@ struct MapHomePassportSheet: View {
     /// 표지는 자료를 기다리지 않는다. 빈 쪽으로 먼저 열고 장부가 오면 채운다.
     @State private var pages = MapHomePassportLayout.pages([MapHomePassportVisa]())
     @State private var revision = 0
+    @State private var recorded: [MapHomePassportVisa] = []
+    /// 시트가 닫히면 함께 사라진다.
+    @State private var demo: [MapHomePassportVisa] = []
+    @State private var jumpPage: Int?
+    @State private var press = MapHomePassportPress()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -613,26 +681,63 @@ struct MapHomePassportSheet: View {
             .accessibilityLabel(language.text("닫기", "Close"))
             .padding(.trailing, 8)
         }
+        .overlay(alignment: .topLeading) { demoMenu.padding(.leading, 8) }
         .task {
             let tests = MapHomePlaceBookTestMode.visits
             func show(_ visits: [String: [Date]]) {
-                let next = MapHomePassportLayout.pages(MapHomePassportVisa.all(visits: MapHomeVisitLedger.merged(visits, extra: tests)))
-                guard next != pages else { return }
-                pages = next
-                revision += 1
+                recorded = MapHomePassportVisa.all(visits: MapHomeVisitLedger.merged(visits, extra: tests))
+                redraw(jumpingTo: nil)
             }
             show(await source.cached())
             show(await source.refreshed())
         }
     }
 
+    /// 누르면 시연 도장 하나, 길게 누르면 지우기까지 보인다.
+    private var demoMenu: some View {
+        Menu {
+            Button(language.text("시연 도장 찍기", "Add a sample stamp"), systemImage: "seal") { addDemoStamp() }
+            Button(language.text("시연 도장 지우기", "Remove sample stamps"), systemImage: "arrow.counterclockwise", role: .destructive) { clearDemoStamps() }
+                .disabled(demo.isEmpty)
+        } label: {
+            Image(systemName: "seal").foregroundStyle(.white.opacity(0.75)).frame(width: 44, height: 44)
+        } primaryAction: {
+            addDemoStamp()
+        }
+        .accessibilityLabel(language.text("시연 도장 찍기", "Add a sample stamp"))
+        .accessibilityAction(named: Text(verbatim: language.text("시연 도장 지우기", "Remove sample stamps"))) { clearDemoStamps() }
+    }
+
+    private func addDemoStamp() {
+        guard let visa = MapHomePassportDemo.next(excluding: Set((recorded + demo).map(\.placeID)), now: .now) else { return }
+        demo.append(visa)
+        press.arm(visa.id)
+        redraw(jumpingTo: MapHomePassportDemo.bookPage(ofVisaAt: recorded.count + demo.count - 1))
+    }
+
+    private func clearDemoStamps() {
+        demo = []
+        redraw(jumpingTo: nil)
+    }
+
+    private func redraw(jumpingTo page: Int?) {
+        let next = MapHomePassportLayout.pages(recorded + demo)
+        guard next != pages else { return }
+        pages = next
+        jumpPage = page
+        revision += 1
+    }
+
     private func book(_ pages: [[MapHomePassportVisa]], width: CGFloat) -> some View {
         let design = MapHomePassportDesign.current(language: language)
         return VStack(spacing: 14) {
-            MapHomePassportPageCurl(pageCount: pages.count + 1, initialPage: initialPage, revision: revision) { index in
+            MapHomePassportPageCurl(pageCount: pages.count + 1, initialPage: initialPage, revision: revision, jumpPage: jumpPage) { index in
                 index == 0
                     ? AnyView(MapHomePassportCover(design: design))
-                    : AnyView(MapHomePassportPage(design: design, language: language, visas: pages.indices.contains(index - 1) ? pages[index - 1] : [], pageIndex: index - 1) { onSelectDay($0, index) })
+                    : AnyView(MapHomePassportPage(design: design, language: language, visas: pages.indices.contains(index - 1) ? pages[index - 1] : [], pageIndex: index - 1, onSelect: { date in
+                        // 시연 도장의 날짜에는 기록이 없으므로 이동하지 않는다.
+                        if !demo.contains(where: { $0.date == date }) { onSelectDay(date, index) }
+                    }, press: press))
             }
             .frame(width: width, height: width * 125 / 88)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.04, style: .continuous))
