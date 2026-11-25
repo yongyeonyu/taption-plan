@@ -6614,6 +6614,10 @@
 "출처: {0}|Source: {0}": "Nguồn: {0}",
 "출처 쪽을 엽니다|Opens the source page": "Mở trang nguồn",
 "시연 도장 찍기|Add a sample stamp": "Đóng một dấu mẫu",
-"시연 도장 지우기|Remove sample stamps": "Xóa các dấu mẫu"
+"시연 도장 지우기|Remove sample stamps": "Xóa các dấu mẫu",
+"대중교통|Transit": "Phương tiện công cộng",
+"도보|Walk": "Đi bộ",
+"택시|Taxi": "Taxi",
+"항공|Flight": "Chuyến bay"
 }
 }

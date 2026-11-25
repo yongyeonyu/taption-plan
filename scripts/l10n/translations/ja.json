@@ -6614,6 +6614,10 @@
 "출처: {0}|Source: {0}": "出典: {0}",
 "출처 쪽을 엽니다|Opens the source page": "出典ページを開きます",
 "시연 도장 찍기|Add a sample stamp": "見本スタンプを押す",
-"시연 도장 지우기|Remove sample stamps": "見本スタンプを消す"
+"시연 도장 지우기|Remove sample stamps": "見本スタンプを消す",
+"대중교통|Transit": "公共交通",
+"도보|Walk": "徒歩",
+"택시|Taxi": "タクシー",
+"항공|Flight": "飛行機"
 }
 }

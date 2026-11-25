@@ -408,6 +408,7 @@
 		A1FLT1119A0100000000001 /* FlightLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000001 /* FlightLookup.swift */; };
 		A1TRF1113A01000000000002 /* BusRideRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRF1113A01000000000002 /* BusRideRecognizer.swift */; };
 		A1BST1113A01000000000001 /* BusStopCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1BST1113A01000000000001 /* BusStopCheck.swift */; };
+		A1AD1125A010000000000001 /* MapHomeTripLegs.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1AD1125A010000000000001 /* MapHomeTripLegs.swift */; };
 		A1R1111A0200000000000001 /* MapHomeTripPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1R1111A0200000000000001 /* MapHomeTripPlayback.swift */; };
 		A1T1111B0100000000000001 /* TravelAirportsAndFares.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1T1111B0100000000000001 /* TravelAirportsAndFares.swift */; };
 		A1L1111A0100000000000004 /* LedgerCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0100000000000004 /* LedgerCapture.swift */; };
@@ -1375,6 +1376,7 @@
 		F1FLT1119A0100000000001 /* FlightLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightLookup.swift; sourceTree = "<group>"; };
 		F1TRF1113A01000000000002 /* BusRideRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusRideRecognizer.swift; sourceTree = "<group>"; };
 		F1BST1113A01000000000001 /* BusStopCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusStopCheck.swift; sourceTree = "<group>"; };
+		F1AD1125A010000000000001 /* MapHomeTripLegs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTripLegs.swift; sourceTree = "<group>"; };
 		F1R1111A0200000000000001 /* MapHomeTripPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTripPlayback.swift; sourceTree = "<group>"; };
 		F1T1111B0100000000000001 /* TravelAirportsAndFares.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelAirportsAndFares.swift; sourceTree = "<group>"; };
 		F1L1111A0100000000000004 /* LedgerCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerCapture.swift; sourceTree = "<group>"; };
@@ -2520,6 +2522,7 @@
 				F1L1111R0200000000000001 /* LedgerReviewBand.swift */,
 				F1G1111X0300000000000001 /* MapHomePorcelainMap.swift */,
 				F1G1111X0200000000000001 /* GPXExportCard.swift */,
+				F1AD1125A010000000000001 /* MapHomeTripLegs.swift */,
 				F1R1111A0200000000000001 /* MapHomeTripPlayback.swift */,
 				F100000000000000000000F4 /* MapHomeSectionDetailEngine.swift */,
 				F10000000000000000000087 /* MapHomeLocationPresentation.swift */,
@@ -3845,6 +3848,7 @@
 				A1FLT1119A0100000000001 /* FlightLookup.swift in Sources */,
 				A1TRF1113A01000000000002 /* BusRideRecognizer.swift in Sources */,
 				A1BST1113A01000000000001 /* BusStopCheck.swift in Sources */,
+				A1AD1125A010000000000001 /* MapHomeTripLegs.swift in Sources */,
 				A1R1111A0200000000000001 /* MapHomeTripPlayback.swift in Sources */,
 				A1T1111B0100000000000001 /* TravelAirportsAndFares.swift in Sources */,
 				A1L1111A0100000000000004 /* LedgerCapture.swift in Sources */,

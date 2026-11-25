@@ -755,6 +755,10 @@ extension MapHomeView {
     }
 
     func computeRecordedStickmanAction() -> MapHomeStickmanAction {
+        // 기록 없는 여행 날 일정 사이에서는 그 이동 수단의 장면(TRP1125A01).
+        if selectedTimelineMinute != nil, let mode = tripPlaybackPath?.mode(at: displayedLocationDate) {
+            return MapHomeStickmanActionResolver.action(for: mode.travelMode)
+        }
         let actuals = currentDayDataSnapshot?.actuals ?? []
         let sleepSessions = model.sleepSessions
         if MapHomeStickmanActionResolver.hasAppleWatchConfirmedSleep(

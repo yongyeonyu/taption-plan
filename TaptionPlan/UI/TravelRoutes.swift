@@ -32,6 +32,41 @@ final class TravelRouteStore {
         return meters <= walkMeters ? [.walking, .automobile] : [.automobile, .transit, .walking]
     }
 
+    /// 홈 지도의 여행 길(TRP1125A01). 지도 선과 재생이 함께 읽는다.
+    static let home = TravelRouteStore()
+    /// `MapHomeTripLeg.routeKey`별 길.
+    private(set) var legPaths: [String: [SIMD2<Double>]] = [:]
+
+    /// 이동 수단을 알면 그 길만 묻는다. Apple 길찾기는 대중교통 선을 주지 않아 버스·대중교통은 도로 길로 대신하고,
+    /// 지하철·기차·항공은 곧은 선으로 둔다.
+    static func transports(meters: Double, mode: TripLegMode?) -> [MKDirectionsTransportType] {
+        guard let mode else { return transports(meters: meters) }
+        guard meters > 30, meters <= farthestMeters else { return [] }
+        return switch mode {
+        case .walk: [.walking]
+        case .car, .taxi, .bus, .transit: [.automobile]
+        case .subway, .train, .flight: []
+        }
+    }
+
+    /// 아직 묻지 않은 구간을 하나씩 받아 온다. 실패한 구간은 곧은 선으로 남고 앱을 다시 켜기 전에는 또 묻지 않는다.
+    func load(legs: [MapHomeTripLeg]) async {
+        for leg in legs {
+            if Task.isCancelled { return }
+            guard legPaths[leg.routeKey] == nil, asked.insert(leg.routeKey).inserted else { continue }
+            let start = CLLocationCoordinate2D(latitude: leg.from.latitude, longitude: leg.from.longitude)
+            let end = CLLocationCoordinate2D(latitude: leg.to.latitude, longitude: leg.to.longitude)
+            let meters = CLLocation(latitude: start.latitude, longitude: start.longitude)
+                .distance(from: CLLocation(latitude: end.latitude, longitude: end.longitude))
+            if let found = await Self.route(start: start, end: end, transports: Self.transports(meters: meters, mode: leg.mode)) {
+                legPaths[leg.routeKey] = found.path
+            } else if Task.isCancelled {
+                asked.remove(leg.routeKey)
+                return
+            }
+        }
+    }
+
     /// 그날 일정 순서대로 아직 없는 구간의 길을 하나씩 받아 온다(길찾기 한도를 넘지 않게 차례로).
     func load(_ stops: [TravelPlayhead.Stop]) async {
         let ordered = stops.sorted { ($0.startMinute, $0.endMinute) < ($1.startMinute, $1.endMinute) }

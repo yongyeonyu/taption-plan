@@ -37,7 +37,9 @@ extension AppModel {
                 startOffsetSeconds: item.timeZone.secondsFromGMT(for: item.start),
                 endOffsetSeconds: item.endTimeZone.secondsFromGMT(for: item.end), planID: planID, status: visitStatus(item, kept),
                 note: Self.cleanTripNote(item.note), // 손으로 넣는 메모와 같은 500자 한도(공유 방이 받는 한도)
-                colorHex: kept[item.id]?.colorHex, plannedSpendKRW: kept[item.id]?.plannedSpendKRW, parentItemID: kept[item.id]?.parentItemID
+                colorHex: kept[item.id]?.colorHex, plannedSpendKRW: kept[item.id]?.plannedSpendKRW, parentItemID: kept[item.id]?.parentItemID,
+                travelMode: TripLegMode(raw: item.travelMode)?.rawValue,
+                travelMinutes: item.travelMinutes.flatMap { (1...2_880).contains($0) ? Int($0.rounded()) : nil }
             ))
             // 잠은 숙소 자리라 지도에 핀을 따로 찍지 않는다.
             guard item.kind != .sleep, let coordinate = item.coordinate else { continue }
@@ -619,6 +621,8 @@ struct MapHomeTripImportSheet: View {
                 if let plan { preview(plan) }
             }
             .padding(20)
+            // 여행 화면의 어두운 모드를 물려받아도 밝은 바탕에서 글자가 보이게 한다.
+            .foregroundStyle(Color.tpInk)
         }
         .background(Color.tpBackground)
         .onAppear {
@@ -785,7 +789,12 @@ struct MapHomeTripImportSheet: View {
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.label), weight: .medium))
                 TripItemStatusBadge(status: item.status, language: language)
                 if let minutes = item.travelMinutes, minutes > 0 {
-                    caption(language.text("앞에서 이동 \(Int(minutes))분", "\(Int(minutes)) min from previous"))
+                    HStack(spacing: 4) {
+                        if let mode = TripLegMode(raw: item.travelMode) { Label(mode.label(language), systemImage: mode.symbol).font(.caption2) }
+                        caption(language.text("앞에서 이동 \(Int(minutes))분", "\(Int(minutes)) min from previous"))
+                    }
+                } else if let mode = TripLegMode(raw: item.travelMode) {
+                    Label(mode.label(language), systemImage: mode.symbol).font(.caption2)
                 }
                 if let fare {
                     caption(language.text("예상 요금 \(fare.formatted())원", "Estimated fare ₩\(fare.formatted())"))

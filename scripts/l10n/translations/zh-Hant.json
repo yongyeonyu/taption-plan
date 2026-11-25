@@ -6614,6 +6614,10 @@
 "출처: {0}|Source: {0}": "來源：{0}",
 "출처 쪽을 엽니다|Opens the source page": "開啟來源頁面",
 "시연 도장 찍기|Add a sample stamp": "蓋範例印章",
-"시연 도장 지우기|Remove sample stamps": "清除範例印章"
+"시연 도장 지우기|Remove sample stamps": "清除範例印章",
+"대중교통|Transit": "大眾運輸",
+"도보|Walk": "步行",
+"택시|Taxi": "計程車",
+"항공|Flight": "飛機"
 }
 }

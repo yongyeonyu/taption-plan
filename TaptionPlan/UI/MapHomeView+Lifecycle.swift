@@ -75,6 +75,8 @@ extension MapHomeView {
         content
         .task(id: daySourceTaskKey) { await runDaySourceTask() }
         .task(id: routeReadingsTaskKey) { await runRouteReadingsTask() }
+        .task(id: tripLegsOnSelectedDay.map(\.routeKey)) { await TravelRouteStore.home.load(legs: tripLegsOnSelectedDay) }
+        .overlay(alignment: .bottom) { tripLegBadge.padding(.bottom, 150) }
         .onChange(
             of: MapHomeRouteReadingsPreparation.latestRouteInputSignature(
                 homeLatestReading

@@ -553,6 +553,7 @@ struct TravelCourseView: View {
                     List {
                         ForEach(Array(blocks.enumerated()), id: \.element.id) { index, block in
                             VStack(spacing: 0) {
+                                if index > 0 { legRow(from: blocks[index - 1], to: block) }
                                 row(block, order: index + 1, isCurrent: index == current)
                                 // 지금 일정이거나 고른 곳은 펼쳐서 세부 계획과 「세부 더하기」를 보인다.
                                 if index == current || selectedID == block.id { detailRows(block) }
@@ -587,6 +588,28 @@ struct TravelCourseView: View {
         .foregroundStyle(TravelInk.plan)
         .task(id: blocks.map(\.id)) { await loadPhotos(blocks) }
         .accessibilityIdentifier("travelCourse")
+    }
+
+    /// 앞 일정에서 오는 이동 수단(TRP1125A01). 모르면 줄을 넣지 않는다.
+    @ViewBuilder
+    private func legRow(from previous: TravelPlanTableModel.Block, to next: TravelPlanTableModel.Block) -> some View {
+        if next.kind != "transfer", previous.kind != "transfer",
+           let item = items.first(where: { $0.itemID == next.id }),
+           case let travel = MapHomeTripLegs.travel(from: items.first { $0.itemID == previous.id }, to: item, items: items),
+           let mode = travel.mode {
+            HStack(spacing: 6) {
+                Image(systemName: mode.symbol)
+                Text(mode.label(language))
+                if let minutes = travel.minutes { Text(TravelQuickEntrySheet.durationText(minutes, language: language)) }
+                Spacer(minLength: 0)
+            }
+            .font(.caption2)
+            .opacity(0.75)
+            .padding(.leading, 84)
+            .padding(.vertical, 2)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("travelCourseLeg")
+        }
     }
 
     /// 펼친 곳 아래의 세부 계획 줄들과 「세부 더하기」.

@@ -147,7 +147,8 @@ enum TripShareMapping {
             note: memo?.isEmpty == false ? memo.map { String($0.prefix(500)) } : nil,
             colorHex: TravelTripItem.cleanColorHex(content.colorHex),
             plannedSpendKRW: TravelTripItem.cleanPlannedSpend(content.cost.map(Double.init)),
-            parentItemID: content.parentItemID.map { localItemID(roomItemID: $0, tripID: tripID, items: existing) }
+            parentItemID: content.parentItemID.map { localItemID(roomItemID: $0, tripID: tripID, items: existing) },
+            travelMode: old?.travelMode, travelMinutes: old?.travelMinutes
         )
         return PlanDraft(item: item, place: content.place)
     }

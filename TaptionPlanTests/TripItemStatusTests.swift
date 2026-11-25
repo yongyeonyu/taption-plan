@@ -277,6 +277,107 @@ final class TripPlaybackPathTests: XCTestCase {
         XCTAssertEqual(path.moves.first?.start, base.addingTimeInterval(120 * 60))
     }
 
+    private func item(_ itemID: String, _ kind: String, _ title: String, from: Double, to: Double, mode: String? = nil, minutes: Int? = nil) -> TravelTripItem {
+        var value = item(itemID, from: from, to: to)
+        value.kind = kind
+        value.title = title
+        value.travelMode = mode
+        value.travelMinutes = minutes
+        return value
+    }
+
+    private func date(_ minute: Double) -> Date { base.addingTimeInterval(minute * 60) }
+
+    /// TRP1125A01: 가져온 값과 이동 일정의 제목에서 이동 수단을 읽는다.
+    func testLegModesComeFromImportValuesAndTransferTitles() {
+        XCTAssertEqual(["walk", "Transit", "car", "taxi", "flight", "boat"].map { TripLegMode(raw: $0) }, [.walk, .transit, .car, .taxi, .flight, nil])
+        XCTAssertEqual(
+            ["지하철 2호선", "공항버스 6001", "택시로 이동", "Walk to the hotel", "KTX to Busan", "호텔로 이동"].map(TripLegMode.fromTitle),
+            [.subway, .bus, .taxi, .walk, .train, nil]
+        )
+        let a = item("a", "sight", "a", from: 0, to: 60), b = item("b", "meal", "b", from: 120, to: 180, mode: "transit", minutes: 40)
+        let direct = MapHomeTripLegs.travel(from: a, to: b, items: [a, b])
+        XCTAssertEqual(direct.mode, .transit)
+        XCTAssertEqual(direct.minutes, 40)
+        let move = item("m", "transfer", "지하철", from: 70, to: 100, mode: "taxi")
+        let viaTransfer = MapHomeTripLegs.travel(from: a, to: b, items: [a, move, b])
+        XCTAssertEqual(viaTransfer.mode, .subway, "이동 일정의 제목이 먼저")
+        XCTAssertEqual(viaTransfer.minutes, 30)
+    }
+
+    func testTransferPinBetweenPlacesBecomesTheMove() throws {
+        let path = try XCTUnwrap(MapHomeTripPlaybackPath(
+            stops: [stop("a", 37.50, 127.00, order: 0), stop("m", 37.90, 127.50, order: 1), stop("b", 37.60, 127.00, order: 2)],
+            items: [item("a", from: 60, to: 120), item("m", "transfer", "지하철", from: 120, to: 150), item("b", from: 180, to: 240)]
+        ))
+        XCTAssertEqual(path.stops.count, 2, "앞뒤에 곳이 있는 이동 일정은 머무는 곳이 아니다")
+        XCTAssertEqual(path.coordinate(at: date(150)).latitude, 37.55, accuracy: 1e-6)
+        XCTAssertEqual(path.mode(at: date(150)), .subway)
+        XCTAssertNil(path.mode(at: date(90)))
+    }
+
+    func testFlightMovesDuringTheFlightTimes() throws {
+        let path = try XCTUnwrap(MapHomeTripPlaybackPath(
+            stops: [stop("a", 37.0, 127.0, order: 0), stop("f", 35.0, 129.0, order: 1)],
+            items: [item("a", from: 0, to: 60), item("f", "flight", "AB123", from: 120, to: 240)]
+        ))
+        XCTAssertEqual(path.coordinate(at: date(90)).latitude, 37.0, accuracy: 1e-9, "출발 전에는 앞 곳에 있다")
+        XCTAssertEqual(path.coordinate(at: date(180)).latitude, 36.0, accuracy: 0.02)
+        XCTAssertEqual(path.coordinate(at: date(240)).latitude, 35.0, accuracy: 1e-9)
+        XCTAssertEqual(path.mode(at: date(180)), .flight)
+        XCTAssertEqual(path.moves.first?.start, date(120))
+        XCTAssertEqual(path.moves.first?.end, date(240))
+    }
+
+    func testPlaybackFollowsTheRouteAndFallsBackToAStraightLine() throws {
+        let stops = [stop("a", 37.50, 127.00, order: 0), stop("b", 37.60, 127.10, order: 1)]
+        let items = [item("a", from: 0, to: 60), item("b", "sight", "b", from: 120, to: 180, mode: "taxi")]
+        let straight = try XCTUnwrap(MapHomeTripPlaybackPath(stops: stops, items: items))
+        XCTAssertEqual(straight.coordinate(at: date(90)).longitude, 127.05, accuracy: 0.002)
+        let key = try XCTUnwrap(MapHomeTripLegs.legs(stops, items: items).first?.routeKey)
+        let routed = try XCTUnwrap(MapHomeTripPlaybackPath(stops: stops, items: items, routes: [key: [SIMD2(127.10, 37.50)]]))
+        // 이동 시간 3분의 1에는 아직 첫 토막(동쪽) 위다. 곧은 선이라면 위도가 37.533이다.
+        let early = routed.coordinate(at: date(80))
+        XCTAssertEqual(early.latitude, 37.50, accuracy: 0.001, "꺾인 길을 따라간다")
+        XCTAssertGreaterThan(early.longitude, 127.06)
+    }
+
+    @MainActor
+    func testRouteRequestsDependOnTheModeAndPlace() throws {
+        XCTAssertEqual(TravelRouteStore.transports(meters: 5_000, mode: .walk), [.walking])
+        XCTAssertEqual(TravelRouteStore.transports(meters: 5_000, mode: .taxi), [.automobile])
+        XCTAssertEqual(TravelRouteStore.transports(meters: 5_000, mode: .bus), [.automobile])
+        XCTAssertEqual(TravelRouteStore.transports(meters: 5_000, mode: .subway), [], "철길 모양은 받을 수 없어 곧은 선")
+        XCTAssertEqual(TravelRouteStore.transports(meters: 5_000, mode: .flight), [])
+        XCTAssertEqual(TravelRouteStore.transports(meters: 500_000, mode: .car), [])
+        XCTAssertEqual(TravelRouteStore.transports(meters: 5_000, mode: nil), TravelRouteStore.transports(meters: 5_000))
+        let stops = [stop("a", 37.5, 127, order: 0), stop("b", 37.6, 127, order: 1)]
+        let items = [item("a", from: 0, to: 60), item("b", "sight", "b", from: 120, to: 180, mode: "walk")]
+        let first = try XCTUnwrap(MapHomeTripLegs.legs(stops, items: items).first)
+        XCTAssertEqual(first.routeKey, MapHomeTripLegs.routeKey(from: stops[0], to: stops[1], mode: .walk))
+        XCTAssertEqual(
+            first.routeKey, MapHomeTripLegs.routeKey(from: stop("c", 37.5, 127, order: 5), to: stop("d", 37.6, 127, order: 6), mode: .walk),
+            "같은 자리·수단이면 날짜가 달라도 다시 묻지 않는다"
+        )
+        XCTAssertNotEqual(first.routeKey, MapHomeTripLegs.routeKey(from: stops[0], to: stops[1], mode: .car))
+    }
+
+    @MainActor
+    func testImportKeepsTravelFromPrevious() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(), cloudSyncService: nil)
+        await model.bootstrapLocalSnapshot()
+        let json = #"{"format":"bokki-trip","version":1,"tripId":"t","title":"t","items":["#
+            + #"{"id":"a","type":"sight","title":"a","start":"2026-12-02T09:00+09:00"},"#
+            + #"{"id":"b","type":"meal","title":"b","start":"2026-12-02T12:00+09:00","travelFromPrevious":{"mode":"transit","minutes":40}}]}"#
+        let applied = await model.applyTripImport(try TripImportParser.parse(json).get())
+        XCTAssertTrue(applied)
+        let items = (model.settings.travelTripItems ?? []).sorted { $0.start < $1.start }
+        XCTAssertEqual(items.map(\.travelMode), [nil, "transit"])
+        XCTAssertEqual(items.map(\.travelMinutes), [nil, 40])
+        let old = String(decoding: try JSONEncoder().encode(items[0]), as: UTF8.self)
+        XCTAssertFalse(old.contains("travelMode"), "없으면 키를 쓰지 않는다")
+    }
+
     func testNoTimedStopsMeansNoPath() {
         XCTAssertNil(MapHomeTripPlaybackPath(stops: [stop("a", 37.5, 127, order: 0)], items: []))
     }

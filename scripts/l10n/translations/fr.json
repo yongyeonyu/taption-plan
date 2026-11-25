@@ -6614,6 +6614,10 @@
 "출처: {0}|Source: {0}": "Source : {0}",
 "출처 쪽을 엽니다|Opens the source page": "Ouvre la page source",
 "시연 도장 찍기|Add a sample stamp": "Ajouter un tampon d’exemple",
-"시연 도장 지우기|Remove sample stamps": "Retirer les tampons d’exemple"
+"시연 도장 지우기|Remove sample stamps": "Retirer les tampons d’exemple",
+"대중교통|Transit": "Transports",
+"도보|Walk": "À pied",
+"택시|Taxi": "Taxi",
+"항공|Flight": "Avion"
 }
 }

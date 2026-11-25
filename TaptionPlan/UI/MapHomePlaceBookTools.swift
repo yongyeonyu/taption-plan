@@ -793,39 +793,30 @@ extension MapHomeView {
 
     func travelStopMarkerID(_ stop: TravelPlanStop) -> String { "travel-stop-\(stop.id.uuidString)" }
 
-    private var travelRouteSignature: Int {
-        var hasher = Hasher()
-        for stop in travelStopsOnSelectedDay {
-            hasher.combine(stop.latitude)
-            hasher.combine(stop.longitude)
-        }
-        return hasher.finalize()
-    }
-
     var vectorTravelRoutes: [MapHomeVectorRoute] {
-        let stops = travelStopsOnSelectedDay
-        guard stops.count >= 2 else { return [] }
-        return [MapHomeVectorRoute(
-            id: "travel-plan-route",
-            coordinates: stops.map(\.coordinate),
-            geometrySignature: travelRouteSignature,
-            colorHex: MapHomeInkWash.sealHex,
-            opacity: 0.85
-        )]
+        tripRouteLines.enumerated().map { index, line in
+            MapHomeVectorRoute(
+                id: "travel-plan-route-\(index)",
+                coordinates: line.coordinates,
+                geometrySignature: line.geometrySignature,
+                colorHex: line.mode?.colorHex ?? MapHomeInkWash.sealHex,
+                opacity: 0.85
+            )
+        }
     }
 
     var appleTravelRoutes: [MapHomeAppleRoute] {
-        let stops = travelStopsOnSelectedDay
-        guard stops.count >= 2 else { return [] }
-        return [MapHomeAppleRoute(
-            id: "travel-plan-route",
-            coordinates: stops.map(\.coordinate),
-            geometrySignature: travelRouteSignature,
-            colorHex: MapHomeInkWash.sealHex,
-            opacity: 0.85,
-            phase: .forecast,
-            transport: nil
-        )]
+        tripRouteLines.enumerated().map { index, line in
+            MapHomeAppleRoute(
+                id: "travel-plan-route-\(index)",
+                coordinates: line.coordinates,
+                geometrySignature: line.geometrySignature,
+                colorHex: line.mode?.colorHex ?? MapHomeInkWash.sealHex,
+                opacity: 0.85,
+                phase: .forecast,
+                transport: nil
+            )
+        }
     }
 }
 

@@ -6614,6 +6614,10 @@
 "출처: {0}|Source: {0}": "Sumber: {0}",
 "출처 쪽을 엽니다|Opens the source page": "Membuka halaman sumber",
 "시연 도장 찍기|Add a sample stamp": "Tambahkan cap contoh",
-"시연 도장 지우기|Remove sample stamps": "Hapus cap contoh"
+"시연 도장 지우기|Remove sample stamps": "Hapus cap contoh",
+"대중교통|Transit": "Transportasi umum",
+"도보|Walk": "Jalan kaki",
+"택시|Taxi": "Taksi",
+"항공|Flight": "Penerbangan"
 }
 }

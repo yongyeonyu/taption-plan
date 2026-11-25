@@ -625,12 +625,16 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
     /// 예약·안내 링크(표시용, https만)와 제공처 이름. 앱은 예약·결제·가격을 다루지 않고 링크로 넘긴다.
     public var externalLink: String?
     public var externalProvider: String?
+    /// 앞 일정에서 오는 이동 수단(`walk`·`transit`·`car`·`taxi`·`flight`)과 분(TRP1125A01). 없으면 키를 쓰지 않아 예전 바이트가 그대로다.
+    public var travelMode: String?
+    public var travelMinutes: Int?
 
     public init(tripID: String, itemID: String, kind: String, title: String, start: Date, end: Date, startOffsetSeconds: Int, endOffsetSeconds: Int, planID: UUID?, status: String? = nil, note: String? = nil, colorHex: String? = nil, plannedSpendKRW: Double? = nil, parentItemID: String? = nil,
                 flightNumber: String? = nil, originCode: String? = nil, destinationCode: String? = nil, terminal: String? = nil, gate: String? = nil, baggageClaim: String? = nil,
                 legIndex: Int? = nil, itineraryID: String? = nil, pnrLocal: String? = nil, flightLog: String? = nil,
                 fareAmount: Int? = nil, fareCurrency: String? = nil, fareSource: String? = nil, fareExpenseID: String? = nil,
-                source: String? = nil, packRef: TravelPackRef? = nil, externalLink: String? = nil, externalProvider: String? = nil) {
+                source: String? = nil, packRef: TravelPackRef? = nil, externalLink: String? = nil, externalProvider: String? = nil,
+                travelMode: String? = nil, travelMinutes: Int? = nil) {
         self.tripID = tripID
         self.itemID = itemID
         self.kind = kind
@@ -663,6 +667,8 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
         self.packRef = packRef
         self.externalLink = Self.cleanExternalLink(externalLink)
         self.externalProvider = externalProvider
+        self.travelMode = travelMode
+        self.travelMinutes = travelMinutes
     }
 
     /// 외부 링크는 https이고 300자 이하인 것만 저장한다(그 밖은 nil).
