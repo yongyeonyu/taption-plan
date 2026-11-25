@@ -36,7 +36,7 @@
 | 10 | `TaptionPlan/UI/GoalsView.swift` (동결) | 1,832 | 125 | 14 | 6 | 92.5 | 목록·상세(637줄)·슬라이더·작은 부품 동거 | 상세·엔진·슬라이더·부품 파일 | 하 | 없음 | 완료 `38e15e1e` | 518 |
 | 11 | `TaptionPlan/UI/MapHomeView+Support.swift` | 1,193 | 451 `presentationModifiers` | 1 | 37 | 91.4 | 시트 연결 함수 하나가 451줄, 옛 지도 여행 모드 코드 | 시트 묶음별 수정자, 죽은 코드 걷기 | 중 | home-ux, mode-transition | 완료 죽은 코드 `f2bf0878`, 가르기 `f30c27f7`(RFT1116A02) — 시트 연결을 수식어 순서 그대로 세 덩어리로 | 631 |
 | 12 | `TaptionPlan/UX/AppModel.swift` | 977 | 259 `init` | 1 | 170 | 88.4 | 수정 170회, `init` 259줄 | `init`의 구독·복원 단계를 사설 함수로 | 중(초기화 순서) | 없음 | 완료 `49421478` (`init` 259→154줄) | 984 |
-| 13 | `TaptionPlan/Core/WatchConnectivitySupport.swift` | 1,154 | 254 `receiveEnvelope` | 11 | 25 | 88.3 | 정책·저장소 10개와 서비스 881줄, 수신 함수 254줄 | 정책·저장소 파일, 수신 함수를 종류별로 | 중 | 없음 | 완료(파일만) `46a96957` — `receiveEnvelope` 254줄은 그대로 | 884 |
+| 13 | `TaptionPlan/Core/WatchConnectivitySupport.swift` | 1,154 | 254 `receiveEnvelope` | 11 | 25 | 88.3 | 정책·저장소 10개와 서비스 881줄, 수신 함수 254줄 | 정책·저장소 파일, 수신 함수를 종류별로 | 중 | 없음 | 완료 — 파일 `46a96957`, `receiveEnvelope` 분리 RFT1125A05(결과 8) | 884 |
 | 14 | `TaptionPlan/UI/AppShellView.swift` (동결) | 1,420 | 106 `body` | 5 | 71 | 88.1 | 한도 초과, 수정 71회 | 시작 관문·잠금 화면 분리 | 중 | mode-transition | 성능 작업 뒤(RFT1116A02 때 성능 세션이 고치는 중) | |
 | 15 | `TaptionPlan/UI/MapHomeLocationPresentation.swift` | 1,199 | 102 | 11 | 63 | 86.4 | 한도 1줄 앞, 타입 11개 | 타입별 파일 | 하 | 홈 영역 | 완료 `4a319fc8`(RFT1116A02) | 168 |
 | 16 | `TaptionPlan/UX/AppModel+Classification.swift` | 1,160 | 534 `performSensorTimelineRefresh` | 1 | 27 | 86.3 | 함수 하나가 534줄 | 단계별 함수로 쪼개기 | 상(하루 갱신 본줄기) | 없음 | 완료(RFT1116A03) — 먼저 `SensorTimelineRefreshTests` 7개로 결과·되돌리기·취소를 고정한 뒤, 되돌리기 값은 `SensorRefreshRollbackPoint`, 근거는 `SensorRefreshEvidence`·`SensorRouteEvidence`, 계산 결과는 `SensorDayDerivation`으로 묶어 단계 함수로 나눔. 파일: 갱신 진입·되돌리기 / `+SensorRefreshEvidence`(근거 읽기) / `+SensorRefreshRebuild`(지문 같은 날·다시 만드는 날) / `+ClassifierOutput`(하루 자동 분류) / `+SleepClassification` / `+RecordNaming`. 가장 긴 함수 534→109줄(`applyChargingInactivitySleepRecords`, 옮기기만 함), 갱신 경로에서는 74줄(`deriveSensorDay`) | 160 |
@@ -53,7 +53,7 @@
 - 원본 14개 합계 줄 수 24,706 → 10,383(나머지는 새 파일 40개로 옮김). 전체로는 +307줄(파일 머리의 `import`와 `extension` 줄).
 - 방법: 줄 범위를 그대로 새 파일로 옮기고, 클래스·actor는 `extension`으로 감쌌습니다. 저장 속성은 원래 타입에 남겼습니다. 다른 파일에서 쓰게 된 `private` 이름만 컴파일러가 알려 준 만큼 internal로 풀었습니다(공개 API·저장 형식·문구·접근성 식별자·번역 키 변경 없음). `extension` 안에 둘 수 없는 저장 상수 하나(`pendingAccelerationChunksFile`)는 같은 값을 돌려주는 계산 속성으로 바꿨습니다.
 - 확인: 앱 시험 890개(7개 건너뜀 — 원본 기록 재생용, 자료가 없으면 건너뜀)+103개, `TaptionPlanCore` 패키지 XCTest 89개·Swift Testing 11개(저장 바이트 고정 시험 포함), Watch 스킴 빌드, 구조 점검·import 경계. 14개 묶음을 합친 상태에서 한 번에 돌렸고 중간 커밋 하나하나를 따로 빌드하지는 않았습니다. 실기기 확인 없음.
-- 함수 쪼개기는 `AppModel.init`만 했습니다. `classify`(839줄, 2026-11-25 결과 7에서 완료)·`receiveEnvelope`(254줄)·`performSensorTimelineRefresh`(534줄)는 결과를 고정하는 시험을 먼저 늘린 뒤 따로 합니다.
+- 함수 쪼개기는 `AppModel.init`만 했습니다. `classify`(839줄, 2026-11-25 결과 7에서 완료)·`receiveEnvelope`(254줄, 2026-11-25 결과 8에서 완료)·`performSensorTimelineRefresh`(534줄)는 결과를 고정하는 시험을 먼저 늘린 뒤 따로 합니다.
 - RFT1116A03(2026-11-16): `performSensorTimelineRefresh`를 시험을 먼저 더하고 갈랐습니다(16번 줄). 남긴 것: 동작 기록(Core Motion) 분기·HealthKit 경로·Watch 요약·다시 계산(`recomputing`) 분기는 시뮬레이터에서 원본을 넣을 길이 없어 새 시험이 붙잡지 못하고, 코드를 옮기기만 했습니다. 이 파일은 동결 목록에 없어 낮출 예산이 없습니다.
 
 ## 결과 2 (RFT1116A02, 2026-11-16)
@@ -172,3 +172,9 @@
 2. 파일마다 관련 단위 시험(없으면 동작을 고정하는 시험을 먼저) → 리팩토링 → 시험과 Debug 빌드 → 커밋 하나. 실패하면 그 파일만 되돌리고 이 표에 이유를 적습니다.
 3. 동결 파일은 줄인 만큼 `docs/architecture-baseline.json`의 예산을 낮춥니다.
 4. 「합친 뒤」 6개와 죽은 코드는 다른 세션이 `main`에 합쳐진 다음에 합니다.
+
+## 결과 8 (RFT1125A05, 2026-11-25) — `receiveEnvelope` 나누기(표 13번)
+
+- 254줄 함수를 순서를 부르는 본문과 종류별 수신 함수(새로고침·실행 보고·진단 로그·삭제 응답·센서 요약·가속도 묶음·건강 요약·확인 응답·위치 추적 2종)로 나눔. 파일은 그대로(949줄).
+- 동작 변경 없음. 모든 수신 함수는 앞 결과와 상관없이 원래 순서대로 부름.
+- 분리 전에 `WatchEnvelopeReceiveTests` 11건을 먼저 만들어 원본에서 통과시킨 뒤 분리 후에도 통과. 진단 로그 기록 내용은 시험하지 않음(옮기기만).

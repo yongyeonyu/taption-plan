@@ -498,7 +498,6 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         transport: String
     ) -> Bool {
         let receivedAt = Date.now
-        var latestWatchDataAt: Date?
         var accepted = receiveCommand(from: envelope, receivedAt: receivedAt)
         let requestID = envelope[
             TaptionWatchEnvelope.dataSyncRequestIDKey
@@ -506,6 +505,44 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         let ambientDeliveryID = envelope[
             TaptionWatchEnvelope.ambientDeliveryIDKey
         ] as? String
+        recordEnvelopeReceived(envelope, transport: transport, requestID: requestID)
+        // 각 수신 함수는 앞의 결과와 상관없이 모두 부른다(순서도 지킨다).
+        if receiveRefreshRequest(envelope) { accepted = true }
+        if receiveLaunchReport(envelope) { accepted = true }
+        if receiveDiagnosticsLog(envelope) { accepted = true }
+        if receivePurgeAcknowledgement(envelope) { accepted = true }
+        let measuredDates = [
+            receiveSensorSummary(
+                envelope, transport: transport, receivedAt: receivedAt,
+                requestID: requestID, ambientDeliveryID: ambientDeliveryID
+            ),
+            receiveAccelerationChunk(
+                envelope, transport: transport, receivedAt: receivedAt,
+                requestID: requestID, ambientDeliveryID: ambientDeliveryID
+            ),
+            receiveHealthSnapshot(
+                envelope, transport: transport, receivedAt: receivedAt, requestID: requestID
+            ),
+        ].compactMap { $0 }
+        if !measuredDates.isEmpty { accepted = true }
+        if receiveActivityConfirmation(envelope, receivedAt: receivedAt) { accepted = true }
+        if receiveLocationTracking(envelope) { accepted = true }
+        if receiveLocationTrackingGuidance(envelope) { accepted = true }
+        if let latestWatchDataAt = measuredDates.max() {
+            recordWatchContact(
+                measuredAt: latestWatchDataAt,
+                receivedAt: receivedAt,
+                requestID: requestID
+            )
+        }
+        return accepted
+    }
+
+    private func recordEnvelopeReceived(
+        _ envelope: [String: Any],
+        transport: String,
+        requestID: String?
+    ) {
         var envelopeFields: [String: String] = [
             "transport": transport,
             "keys": envelope.keys.sorted().joined(separator: ","),
@@ -527,225 +564,253 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             "watch_envelope_received",
             fields: envelopeFields
         )
-        if envelope[TaptionWatchEnvelope.refreshRequestKey] as? Bool == true {
-            publishLatestPayload()
-            accepted = true
+    }
+
+    private func receiveRefreshRequest(_ envelope: [String: Any]) -> Bool {
+        guard envelope[TaptionWatchEnvelope.refreshRequestKey] as? Bool == true else {
+            return false
         }
-        if let report = envelope[
+        publishLatestPayload()
+        return true
+    }
+
+    private func receiveLaunchReport(_ envelope: [String: Any]) -> Bool {
+        guard let report = envelope[
             TaptionWatchEnvelope.launchDiagnosticsKey
-        ] as? String {
-            if report.utf8.count <= TaptionWatchEnvelope.diagnosticsMaximumBytes {
-                WatchLaunchReportStore.save(report)
-                accepted = true
-            }
+        ] as? String,
+              report.utf8.count <= TaptionWatchEnvelope.diagnosticsMaximumBytes else {
+            return false
         }
-        if let report = envelope[
+        WatchLaunchReportStore.save(report)
+        return true
+    }
+
+    private func receiveDiagnosticsLog(_ envelope: [String: Any]) -> Bool {
+        guard let report = envelope[
             TaptionWatchEnvelope.diagnosticsLogKey
-        ] as? String, !report.isEmpty {
-            if report.utf8.count <= TaptionWatchEnvelope.diagnosticsMaximumBytes {
-                WatchDiagnosticsLogStore.save(report)
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_diagnostics_received",
-                    fields: ["bytes": String(report.utf8.count)]
-                )
-                accepted = true
-            }
+        ] as? String, !report.isEmpty,
+              report.utf8.count <= TaptionWatchEnvelope.diagnosticsMaximumBytes else {
+            return false
         }
-        if let acknowledged = envelope[
+        WatchDiagnosticsLogStore.save(report)
+        TaptionPlanDiagnosticsLogger.shared.record(
+            "watch_diagnostics_received",
+            fields: ["bytes": String(report.utf8.count)]
+        )
+        return true
+    }
+
+    private func receivePurgeAcknowledgement(_ envelope: [String: Any]) -> Bool {
+        guard let acknowledged = envelope[
             TaptionWatchEnvelope.purgeAcknowledgedKey
         ] as? Bool,
-           let purgeRequestID = envelope[
-               TaptionWatchEnvelope.purgeRequestIDKey
-           ] as? String {
-            TaptionPlanDiagnosticsLogger.shared.record(
-                "watch_purge_background_ack_received",
-                fields: [
-                    "request_id": purgeRequestID,
-                    "acknowledged": String(acknowledged),
-                ]
-            )
-            accepted = true
+              let purgeRequestID = envelope[
+                  TaptionWatchEnvelope.purgeRequestIDKey
+              ] as? String else {
+            return false
         }
-        if let data = envelope[
+        TaptionPlanDiagnosticsLogger.shared.record(
+            "watch_purge_background_ack_received",
+            fields: [
+                "request_id": purgeRequestID,
+                "acknowledged": String(acknowledged),
+            ]
+        )
+        return true
+    }
+
+    /// 받았으면 측정 시각을, 없거나 못 읽었으면 nil을 돌려준다(아래 두 수신 함수도 같다).
+    private func receiveSensorSummary(
+        _ envelope: [String: Any],
+        transport: String,
+        receivedAt: Date,
+        requestID: String?,
+        ambientDeliveryID: String?
+    ) -> Date? {
+        guard let data = envelope[
             TaptionWatchEnvelope.sensorSummaryKey
-        ] as? Data {
-            if data.count > TaptionWatchEnvelope.sensorSummaryMaximumBytes {
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_sensor_summary_decode_failed",
-                    level: .error,
-                    fields: ["reason": "payload_too_large", "bytes": String(data.count)]
-                )
-            } else {
-            do {
-                let summary = try decoder.decode(
-                    TaptionWatchSensorSummary.self,
-                    from: data
-                )
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_sensor_summary_received",
-                    fields: [
-                        "transport": transport,
-                        "sequence": String(summary.sequence),
-                        "samples": String(summary.accelerometerSampleCount),
-                        "final": String(summary.isFinal),
-                    ].merging(
-                        requestID.map { ["request_id": $0] } ?? [:]
-                    ) { _, new in new }
-                )
-                // Live and reliable delivery can contain the same summary.
-                // Persistence is idempotent, so forwarding both avoids loss.
-                sensorSummaryHandler?(
-                    summary,
-                    receivedAt,
-                    requestID,
-                    ambientDeliveryID
-                )
-                latestWatchDataAt = max(
-                    latestWatchDataAt ?? summary.endedAt,
-                    summary.endedAt
-                )
-                accepted = true
-            } catch {
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_sensor_summary_decode_failed",
-                    level: .error,
-                    fields: TaptionDiagnosticError.fields(for: error).merging([
-                        "bytes": String(data.count),
-                    ]) { _, new in new }
-                )
-            }
-            }
+        ] as? Data else { return nil }
+        guard data.count <= TaptionWatchEnvelope.sensorSummaryMaximumBytes else {
+            recordOversizedPayload("watch_sensor_summary_decode_failed", bytes: data.count)
+            return nil
         }
-        if let data = envelope[
-            TaptionWatchEnvelope.accelerationChunkKey
-        ] as? Data {
-            if data.count > TaptionWatchEnvelope.accelerationChunkMaximumBytes {
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_acceleration_chunk_decode_failed",
-                    level: .error,
-                    fields: ["reason": "payload_too_large", "bytes": String(data.count)]
-                )
-            } else {
-            do {
-                let chunk = try decoder.decode(
-                    TaptionWatchAccelerationChunk.self,
-                    from: data
-                )
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_acceleration_chunk_received",
-                    fields: [
-                        "transport": transport,
-                        "chunk": chunk.id.uuidString,
-                        "samples": String(chunk.samples.count),
-                        "sequence": String(chunk.sequence),
-                        "final": String(chunk.isFinal),
-                    ].merging(
-                        requestID.map { ["request_id": $0] } ?? [:]
-                    ) { _, new in new }
-                )
-                accelerationChunkHandler?(
-                    chunk,
-                    receivedAt,
-                    requestID,
-                    ambientDeliveryID
-                )
-                latestWatchDataAt = max(
-                    latestWatchDataAt ?? chunk.endedAt,
-                    chunk.endedAt
-                )
-                accepted = true
-            } catch {
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_acceleration_chunk_decode_failed",
-                    level: .error,
-                    fields: TaptionDiagnosticError.fields(for: error).merging([
-                        "bytes": String(data.count),
-                    ]) { _, new in new }
-                )
-            }
-            }
-        }
-        if let data = envelope[
-            TaptionWatchEnvelope.healthSnapshotKey
-        ] as? Data {
-            if data.count > TaptionWatchEnvelope.healthSnapshotMaximumBytes {
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_health_snapshot_decode_failed",
-                    level: .error,
-                    fields: ["reason": "payload_too_large", "bytes": String(data.count)]
-                )
-            } else {
-            do {
-                let snapshot = try decoder.decode(
-                    TaptionWatchHealthSnapshot.self,
-                    from: data
-                )
-                var fields = [
+        do {
+            let summary = try decoder.decode(
+                TaptionWatchSensorSummary.self,
+                from: data
+            )
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "watch_sensor_summary_received",
+                fields: [
                     "transport": transport,
-                    "workout_count": String(snapshot.workoutCount),
-                    "captured_at": String(snapshot.capturedAt.timeIntervalSince1970),
-                ]
-                if let requestID {
-                    fields["request_id"] = requestID
-                }
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_health_snapshot_received",
-                    fields: fields
-                )
-                healthSnapshotHandler?(snapshot, receivedAt, requestID)
-                latestWatchDataAt = max(
-                    latestWatchDataAt ?? snapshot.capturedAt,
-                    snapshot.capturedAt
-                )
-                accepted = true
-            } catch {
-                var fields = TaptionDiagnosticError.fields(for: error)
-                fields["transport"] = transport
-                fields["bytes"] = String(data.count)
-                if let requestID {
-                    fields["request_id"] = requestID
-                }
-                TaptionPlanDiagnosticsLogger.shared.record(
-                    "watch_health_snapshot_decode_failed",
-                    level: .error,
-                    fields: fields
-                )
-            }
-            }
+                    "sequence": String(summary.sequence),
+                    "samples": String(summary.accelerometerSampleCount),
+                    "final": String(summary.isFinal),
+                ].merging(
+                    requestID.map { ["request_id": $0] } ?? [:]
+                ) { _, new in new }
+            )
+            // Live and reliable delivery can contain the same summary.
+            // Persistence is idempotent, so forwarding both avoids loss.
+            sensorSummaryHandler?(
+                summary,
+                receivedAt,
+                requestID,
+                ambientDeliveryID
+            )
+            return summary.endedAt
+        } catch {
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "watch_sensor_summary_decode_failed",
+                level: .error,
+                fields: TaptionDiagnosticError.fields(for: error).merging([
+                    "bytes": String(data.count),
+                ]) { _, new in new }
+            )
+            return nil
         }
-        if let data = envelope[
+    }
+
+    private func receiveAccelerationChunk(
+        _ envelope: [String: Any],
+        transport: String,
+        receivedAt: Date,
+        requestID: String?,
+        ambientDeliveryID: String?
+    ) -> Date? {
+        guard let data = envelope[
+            TaptionWatchEnvelope.accelerationChunkKey
+        ] as? Data else { return nil }
+        guard data.count <= TaptionWatchEnvelope.accelerationChunkMaximumBytes else {
+            recordOversizedPayload("watch_acceleration_chunk_decode_failed", bytes: data.count)
+            return nil
+        }
+        do {
+            let chunk = try decoder.decode(
+                TaptionWatchAccelerationChunk.self,
+                from: data
+            )
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "watch_acceleration_chunk_received",
+                fields: [
+                    "transport": transport,
+                    "chunk": chunk.id.uuidString,
+                    "samples": String(chunk.samples.count),
+                    "sequence": String(chunk.sequence),
+                    "final": String(chunk.isFinal),
+                ].merging(
+                    requestID.map { ["request_id": $0] } ?? [:]
+                ) { _, new in new }
+            )
+            accelerationChunkHandler?(
+                chunk,
+                receivedAt,
+                requestID,
+                ambientDeliveryID
+            )
+            return chunk.endedAt
+        } catch {
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "watch_acceleration_chunk_decode_failed",
+                level: .error,
+                fields: TaptionDiagnosticError.fields(for: error).merging([
+                    "bytes": String(data.count),
+                ]) { _, new in new }
+            )
+            return nil
+        }
+    }
+
+    private func receiveHealthSnapshot(
+        _ envelope: [String: Any],
+        transport: String,
+        receivedAt: Date,
+        requestID: String?
+    ) -> Date? {
+        guard let data = envelope[
+            TaptionWatchEnvelope.healthSnapshotKey
+        ] as? Data else { return nil }
+        guard data.count <= TaptionWatchEnvelope.healthSnapshotMaximumBytes else {
+            recordOversizedPayload("watch_health_snapshot_decode_failed", bytes: data.count)
+            return nil
+        }
+        do {
+            let snapshot = try decoder.decode(
+                TaptionWatchHealthSnapshot.self,
+                from: data
+            )
+            var fields = [
+                "transport": transport,
+                "workout_count": String(snapshot.workoutCount),
+                "captured_at": String(snapshot.capturedAt.timeIntervalSince1970),
+            ]
+            if let requestID {
+                fields["request_id"] = requestID
+            }
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "watch_health_snapshot_received",
+                fields: fields
+            )
+            healthSnapshotHandler?(snapshot, receivedAt, requestID)
+            return snapshot.capturedAt
+        } catch {
+            var fields = TaptionDiagnosticError.fields(for: error)
+            fields["transport"] = transport
+            fields["bytes"] = String(data.count)
+            if let requestID {
+                fields["request_id"] = requestID
+            }
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "watch_health_snapshot_decode_failed",
+                level: .error,
+                fields: fields
+            )
+            return nil
+        }
+    }
+
+    private func recordOversizedPayload(_ event: String, bytes: Int) {
+        TaptionPlanDiagnosticsLogger.shared.record(
+            event,
+            level: .error,
+            fields: ["reason": "payload_too_large", "bytes": String(bytes)]
+        )
+    }
+
+    private func receiveActivityConfirmation(
+        _ envelope: [String: Any],
+        receivedAt: Date
+    ) -> Bool {
+        guard let data = envelope[
             TaptionWatchEnvelope.activityConfirmationKey
         ] as? Data,
-        data.count <= TaptionWatchEnvelope.confirmationMaximumBytes,
-        let confirmation = try? decoder.decode(
-            TaptionWatchActivityConfirmation.self,
-            from: data
-        ),
-        // 확인 응답은 실시간 메시지와 백그라운드 큐로 두 번 도착할 수 있다.
-        markAsNew(confirmation.id, key: confirmationDefaultsKey) {
-            activityConfirmationHandler?(confirmation, receivedAt)
-            accepted = true
+              data.count <= TaptionWatchEnvelope.confirmationMaximumBytes,
+              let confirmation = try? decoder.decode(
+                  TaptionWatchActivityConfirmation.self,
+                  from: data
+              ),
+              // 확인 응답은 실시간 메시지와 백그라운드 큐로 두 번 도착할 수 있다.
+              markAsNew(confirmation.id, key: confirmationDefaultsKey) else {
+            return false
         }
-        if let enabled = envelope[
+        activityConfirmationHandler?(confirmation, receivedAt)
+        return true
+    }
+
+    private func receiveLocationTracking(_ envelope: [String: Any]) -> Bool {
+        guard let enabled = envelope[
             TaptionWatchEnvelope.locationTrackingKey
-        ] as? Bool {
-            locationTrackingHandler?(enabled)
-            accepted = true
-        }
-        if envelope[
+        ] as? Bool else { return false }
+        locationTrackingHandler?(enabled)
+        return true
+    }
+
+    private func receiveLocationTrackingGuidance(_ envelope: [String: Any]) -> Bool {
+        guard envelope[
             TaptionWatchEnvelope.locationTrackingGuidanceKey
-        ] as? Bool == true {
-            locationTrackingGuidanceHandler?()
-            accepted = true
-        }
-        if let latestWatchDataAt {
-            recordWatchContact(
-                measuredAt: latestWatchDataAt,
-                receivedAt: receivedAt,
-                requestID: requestID
-            )
-        }
-        return accepted
+        ] as? Bool == true else { return false }
+        locationTrackingGuidanceHandler?()
+        return true
     }
 
     private func publishLatestPayload() {

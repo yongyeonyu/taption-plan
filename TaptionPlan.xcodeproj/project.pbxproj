@@ -227,6 +227,7 @@
 		A1CD1124A50100000000002A /* AssistantServerEraseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */; };
 		A1D11124A010000000000002 /* RelayCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D11124A010000000000002 /* RelayCallTests.swift */; };
 		A1D41125A040000000000001 /* TravelModeClassifierGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D41125A040000000000001 /* TravelModeClassifierGoldenTests.swift */; };
+		A1D61125A060000000000001 /* WatchEnvelopeReceiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D61125A060000000000001 /* WatchEnvelopeReceiveTests.swift */; };
 		A1D41125A040000000000002 /* TravelModeClassifierGolden.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D41125A040000000000002 /* TravelModeClassifierGolden.swift */; };
 		A1D01124A02000000000002A /* TravelPhotoAttributionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D01124A02000000000002A /* TravelPhotoAttributionTests.swift */; };
 		D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */; };
@@ -1208,6 +1209,7 @@
 		F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerEraseTests.swift; sourceTree = "<group>"; };
 		F1D11124A010000000000002 /* RelayCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayCallTests.swift; sourceTree = "<group>"; };
 		F1D41125A040000000000001 /* TravelModeClassifierGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModeClassifierGoldenTests.swift; sourceTree = "<group>"; };
+		F1D61125A060000000000001 /* WatchEnvelopeReceiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEnvelopeReceiveTests.swift; sourceTree = "<group>"; };
 		F1D41125A040000000000002 /* TravelModeClassifierGolden.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModeClassifierGolden.swift; sourceTree = "<group>"; };
 		F1D01124A02000000000002A /* TravelPhotoAttributionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelPhotoAttributionTests.swift; sourceTree = "<group>"; };
 		D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalCalendarWriteTests.swift; sourceTree = "<group>"; };
@@ -2076,6 +2078,7 @@
 				F1CD1124A50100000000002A /* AssistantServerEraseTests.swift */,
 				F1D11124A010000000000002 /* RelayCallTests.swift */,
 				F1D41125A040000000000001 /* TravelModeClassifierGoldenTests.swift */,
+				F1D61125A060000000000001 /* WatchEnvelopeReceiveTests.swift */,
 				F1D41125A040000000000002 /* TravelModeClassifierGolden.swift */,
 				F1D01124A02000000000002A /* TravelPhotoAttributionTests.swift */,
 				D22A1123C010000000000006 /* ExternalCalendarWriteTests.swift */,
@@ -3956,6 +3959,7 @@
 				A1CD1124A50100000000002A /* AssistantServerEraseTests.swift in Sources */,
 				A1D11124A010000000000002 /* RelayCallTests.swift in Sources */,
 				A1D41125A040000000000001 /* TravelModeClassifierGoldenTests.swift in Sources */,
+				A1D61125A060000000000001 /* WatchEnvelopeReceiveTests.swift in Sources */,
 				A1D41125A040000000000002 /* TravelModeClassifierGolden.swift in Sources */,
 				A1D01124A02000000000002A /* TravelPhotoAttributionTests.swift in Sources */,
 				D22A1123C010000000000005 /* ExternalCalendarWriteTests.swift in Sources */,

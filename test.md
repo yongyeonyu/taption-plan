@@ -1343,6 +1343,12 @@
 
 ## 검증 기록
 
+### Watch 수신 함수 나누기 (2026-11-25, RFT1125A05, 대표 「receiveEnvelope 분리」)
+
+- `AppleWatchConnectivityService.receiveEnvelope`(254줄)를 종류별 수신 함수로 분리. 동작 변경 없음(`REFACTOR_TOP20.md` 결과 8).
+- 새 `WatchEnvelopeReceiveTests` 11건: 분리 전 원본과 분리 후 모두 통과. 워치 실기기 확인은 하지 않음.
+- 검증: 시뮬레이터 `99AC6F35…` 전체 `TaptionPlanTests` 3,484건(건너뜀 26) 실패 0(2026-11-25 09:33). 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과
+
 ### 이동 판정 함수 쪼개기·지하철 길 순서 고정 (2026-11-25, RFT1125A04, 대표 「네, classify부터」)
 
 - `TravelModeClassifier.classify`(839줄)를 단계 함수로 분리(`REFACTOR_TOP20.md` 결과 7). 본문 줄은 옮기기만.
