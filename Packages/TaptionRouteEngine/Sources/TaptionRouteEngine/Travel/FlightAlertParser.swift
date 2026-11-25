@@ -176,6 +176,9 @@ public enum FlightAlertParser {
         let text = normalized.text
         let upper = normalized.upper
         let marker = normalized.marker
+        // 광고 알림톡은 예약·결제 안내로 보지 않는다(C-10, 가계부 쪽 잣대와 같다). 머리표는 떼이므로 원문에서 본다.
+        let folded = FlightAlertText.halfWidth(raw)
+        guard !folded.contains("(광고)"), !folded.contains("[광고]") else { return .unreadable }
 
         let pnrInfo = pnr(in: upper)
         let name = passengerName(in: upper)

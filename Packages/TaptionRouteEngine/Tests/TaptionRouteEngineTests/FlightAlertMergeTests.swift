@@ -170,7 +170,13 @@ struct FlightAlertMergeTests {
         // 카드가 없으면 편명으로 공공데이터를 조회해 등록한다(엔진은 요청만).
         let missing = apply(sms, to: [], at: day(3, 1))
         #expect(missing.cards.isEmpty)
-        #expect(missing.outcomes == [.lookupNeeded(flight: "AB123", date: "2027-03-07")])
+        #expect(missing.outcomes == [.lookupNeeded(flight: "AB123", date: "2027-03-07", origin: nil, destination: nil)])
+    }
+
+    @Test func lookupCarriesTheRouteFromTheText() {
+        let sms = "[Web발신] (예약번호: 0000-0000) 03/07 AB123 GMP -> CJU 노쇼 시 예약부도 위약금이 부과될 수 있습니다."
+        let missing = apply(sms, to: [], at: day(3, 1))
+        #expect(missing.outcomes == [.lookupNeeded(flight: "AB123", date: "2027-03-07", origin: "GMP", destination: "CJU")])
     }
 
     // MARK: 공공데이터 보충 · 부가 예약 · 경계

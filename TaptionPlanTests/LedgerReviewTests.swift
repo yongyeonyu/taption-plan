@@ -224,6 +224,18 @@ final class NotificationReviewDelegationTests: XCTestCase {
         XCTAssertFalse(PaymentAlertSources.allowsAIReview("가짜앱", defaults: store), "예전 저장값은 꺼진 채로")
     }
 
+    func testOnlyFlightAlertsAreRoutedToFlightCards() async {
+        var received: [String] = []
+        let flight = "[가상항공] HONG/GILDONG 03/07 AB123 ICN -> BKK, 03/11 AB124 BKK -> ICN"
+        let reply = await PaymentTextCapture.routeFlightAlert(flight, now: now) { text, _ in received.append(text); return "카드" }
+        XCTAssertEqual(reply, "카드")
+        for other in [booking, "(광고) " + flight] {
+            let none = await PaymentTextCapture.routeFlightAlert(other, now: now) { text, _ in received.append(text); return "카드" }
+            XCTAssertNil(none, other)
+        }
+        XCTAssertEqual(received, [flight])
+    }
+
     func testNonPaymentNotificationIsNotAddedToTheLedger() async {
         let (message, outcome) = await PaymentTextCapture.process(booking, requiresTime: false, source: "가짜앱", now: now)
         XCTAssertEqual(outcome, .skipped, "AI에 연결되지 않은 기기에서는 가계부에도 AI에도 가지 않는다: \(message)")

@@ -165,6 +165,16 @@ struct FlightAlertParserTests {
         #expect(value.change?.flight == "AB125")
     }
 
+    // MARK: 광고(C-10)
+
+    @Test func marketingTextsAreNeverFlightAlerts() {
+        let body = "[가상항공] HONG/GILDONG 03/07 AB123 ICN -> BKK, 03/11 AB124 BKK -> ICN"
+        #expect(alert(body) != nil)
+        for marketing in ["(광고)" + body, "[광고] " + body, "[Web발신]\n(광고) " + body, "（광고）" + body] {
+            #expect(alert(marketing) == nil, "\(marketing)")
+        }
+    }
+
     // MARK: 유형 7 부가 예약
 
     @Test func esimGivesCountryDaysLinkAndValidity() throws {

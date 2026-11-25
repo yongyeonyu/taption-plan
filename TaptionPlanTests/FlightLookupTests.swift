@@ -5,6 +5,14 @@ import TaptionPlanStore
 
 /// FLT1119A01: 항공편 조회 응답 읽기·합치기·쿼리. 값은 전부 익명이다.
 final class FlightLookupTests: XCTestCase {
+    func testLookupAsksOnlyTheAirportsWrittenInTheText() {
+        let both = FlightIngest.lookupQueries(origin: "GMP", destination: "CJU")
+        XCTAssertEqual(both.map(\.airport), ["GMP", "CJU"])
+        XCTAssertEqual(both.map(\.direction), [.dep, .arr])
+        XCTAssertEqual(FlightIngest.lookupQueries(origin: nil, destination: "ICN").map(\.direction), [.arr])
+        XCTAssertTrue(FlightIngest.lookupQueries(origin: nil, destination: nil).isEmpty, "공항을 모르면 조회하지 않는다")
+    }
+
     private func reply(source: String = "season", available: Bool? = nil, flights: String, updatedAt: String? = "2027-03-07T03:00:00.000Z") -> Data {
         let extra = (available.map { #","available":\#($0)"# } ?? "") + (updatedAt.map { #","updatedAt":"\#($0)""# } ?? "")
         return Data(#"{"airport":"ICN","date":"2027-03-07","direction":"dep","source":"\#(source)"\#(extra),"flights":[\#(flights)]}"#.utf8)

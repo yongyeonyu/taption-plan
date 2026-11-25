@@ -87,7 +87,8 @@ public enum FlightMergeOutcome: Hashable, Sendable {
     /// 후보가 둘 이상(또는 확신할 수 없음)이라 자동으로 붙이지 않았다. 사용자가 어느 카드에 붙일지, 새로 만들지 고른다.
     case needsConfirmation(candidateIDs: [String])
     /// 카드가 없어 편명으로 공공데이터를 조회해 등록해야 한다(SMS 사전 안내).
-    case lookupNeeded(flight: String, date: String)
+    /// 노선은 글에 적힌 것만 담는다. 모르면 nil(공항을 지어내 조회하지 않는다).
+    case lookupNeeded(flight: String, date: String, origin: String?, destination: String?)
     /// 붙일 카드가 없어 보류 목록에 둔다. 새 카드를 만들지 않는다.
     case deferred(Deferred)
     /// 이 엔진이 다루지 않는 유형(여행 부가 예약).
@@ -343,7 +344,7 @@ public enum FlightAlertMerge {
         // 키는 「날짜 + 편명」이다(예약번호 자리의 전화번호 뒷자리는 쓰지 않는다).
         let found = cards.indices.filter { cards[$0].flight == flight && cards[$0].date == date }
         if found.count > 1 { return .needsConfirmation(candidateIDs: found.map { cards[$0].id }) }
-        guard let index = found.first else { return .lookupNeeded(flight: flight, date: date) }
+        guard let index = found.first else { return .lookupNeeded(flight: flight, date: date, origin: segment.origin, destination: segment.destination) }
         var filled: [String] = []
         for note in alert.notes where !cards[index].notes.contains(note) { cards[index].notes.append(note); if !filled.contains("notes") { filled.append("notes") } }
         cards[index].receivedAt = max(cards[index].receivedAt, receivedAt)

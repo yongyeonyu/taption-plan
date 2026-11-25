@@ -93,6 +93,14 @@ enum FlightIngest {
         return covering.sorted { $0.startDay < $1.startDay }.first
     }
 
+    /// 시간표를 물을 공항과 방향. 출발 공항의 출발편을 먼저, 그다음 도착 공항의 도착편. 모르는 공항은 묻지 않는다.
+    nonisolated static func lookupQueries(origin: String?, destination: String?) -> [(airport: String, direction: FlightLookup.Direction)] {
+        var queries: [(airport: String, direction: FlightLookup.Direction)] = []
+        if let origin { queries.append((origin, .dep)) }
+        if let destination { queries.append((destination, .arr)) }
+        return queries
+    }
+
     /// 알림 글이 항공편 알림(또는 여행 부가 예약)으로 읽히는가. 붙여넣기 경로가 여행 JSON 가져오기와 가르는 데 쓴다.
     nonisolated static func looksLikeFlightAlert(_ text: String, now: Date = .now) -> Bool {
         if case .alert = FlightAlertParser.parse(text, receivedAt: now) { return true }
@@ -158,8 +166,8 @@ extension AppModel {
         }
         for card in plan.updatedCards where await updateTripFlight(card: card) { merged += 1 }
         for outcome in plan.outcomes {
-            guard case .lookupNeeded(let flight, let date) = outcome else { continue }
-            if await createFromLookup(flight: flight, date: date, receivedAt: now, calendar: calendar) { created += 1 } else { lookupFailed = true }
+            guard case .lookupNeeded(let flight, let date, let origin, let destination) = outcome else { continue }
+            if await createFromLookup(flight: flight, date: date, origin: origin, destination: destination) { created += 1 } else { lookupFailed = true }
         }
         if created + merged > 0 {
             await syncFlightBriefings(now: now)
@@ -211,11 +219,12 @@ extension AppModel {
         return await updateTripItem(tripID: item.tripID, itemID: item.itemID, kind: .flight, title: item.title, start: item.start, end: item.end)
     }
 
-    /// 편명·날짜로 시간표(인천 출·도착)를 찾아 카드를 만든다. 못 찾으면 false.
+    /// 편명·날짜와 글에 적힌 공항으로 시간표를 찾아 카드를 만든다. 공항을 모르거나 못 찾으면 false.
     @MainActor
-    private func createFromLookup(flight: String, date: String, receivedAt: Date, calendar: Calendar) async -> Bool {
-        for direction in [FlightLookup.Direction.dep, .arr] {
-            guard case .found(let result) = await FlightLookup.fetch(.schedule, airport: "ICN", day: date, direction: direction, flight: flight),
+    private func createFromLookup(flight: String, date: String, origin: String?, destination: String?) async -> Bool {
+        for query in FlightIngest.lookupQueries(origin: origin, destination: destination) {
+            let direction = query.direction
+            guard case .found(let result) = await FlightLookup.fetch(.schedule, airport: query.airport, day: date, direction: direction, flight: flight),
                   let row = result.flights.first(where: { $0.flight == flight }),
                   let draft = FlightPlacement.draft(from: row, day: date, direction: direction),
                   let trip = FlightIngest.trip(on: date, in: snapshot.settings.travelTrips ?? []) else { continue }

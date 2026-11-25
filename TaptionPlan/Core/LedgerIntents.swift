@@ -99,6 +99,15 @@ enum PaymentTextCapture {
         return language.text("결제가 아닌 알림이라 AI에게 확인을 맡겼어요.", "Not a payment, so it was sent to your AI to review.")
     }
 
+    /// 결제가 아닌 글이 항공 알림이면 항공편 카드 쪽에서 처리한 답을 돌려준다(C-9-1). 아니면 nil.
+    static func routeFlightAlert(
+        _ text: String, now: Date,
+        ingest: (String, Date) async -> String = { await FlightIntentRunner.run($0, now: $1) }
+    ) async -> String? {
+        guard FlightIngest.looksLikeFlightAlert(text, now: now) else { return nil }
+        return await ingest(text, now)
+    }
+
     static func process(_ text: String, requiresTime: Bool, source: String? = nil, now: Date = .now) async -> (String, PaymentInbox.Outcome) {
         let language = MapHomeLanguage.current
         // 사용자가 정한 「넣지 않을 낱말」이 든 글은 넣지 않는다(SMS1114A01).
@@ -160,6 +169,8 @@ enum PaymentTextCapture {
         }
         // 자동화는 결제가 아닌 문자·알림도 넘긴다. 그런 글은 넣지도 AI에게 보내지도 않는다(SMA1111A01).
         guard LedgerMessageParser.isPaymentCandidate(text) else {
+            // 항공 예약·변경 알림은 AI에게 보내기 전에 항공편 카드로 넣는다. 가계부에는 넣지 않으므로 결과는 `skipped`.
+            if let reply = await routeFlightAlert(text, now: now) { return (reply, .skipped) }
             // 가계부가 아닌 알림(예매·예약·배송 등)은 버리지 않고 AI 태스크로 맡긴다(NTR1119A01).
             if let sent = delegateToAI(text, source: source, now: now, language: language) { return (sent, .askedAI) }
             return (language.text("가계부에 넣을 결제 문자가 아니에요.", "Not a payment message, so nothing was added."), .skipped)
