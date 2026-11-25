@@ -108,6 +108,24 @@ final class RuntimeEfficiencyTests: XCTestCase {
         XCTAssertEqual(service.stop(), [])
     }
 
+    /// CRS1125A01: 음악 보관함 권한 문구가 없으므로 보관함·시스템 플레이어를 부르는 순간 iOS가 앱을 끈다.
+    func testNoMediaLibraryAccessWithoutUsageDescription() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let plist = try String(contentsOf: root.appendingPathComponent("TaptionPlan/Info.plist"), encoding: .utf8)
+        guard !plist.contains("NSAppleMusicUsageDescription") else { return }
+        let sources = root.appendingPathComponent("TaptionPlan")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+        let banned = ["MPMusicPlayerController", "MPMediaLibrary", "MPMediaQuery", "MPMediaPickerController"]
+        var scanned = 0, offenders: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            scanned += 1
+            if banned.contains(where: text.contains) { offenders.append(url.lastPathComponent) }
+        }
+        XCTAssertGreaterThan(scanned, 100)
+        XCTAssertEqual(offenders, [])
+    }
+
     func testMarkerLayerHidesUnrevealedAndOffscreenAndMovesOthers() throws {
         let layer = MapHomeCoordinatorMarkerLayer()
         let now = Date(timeIntervalSince1970: 1_000)

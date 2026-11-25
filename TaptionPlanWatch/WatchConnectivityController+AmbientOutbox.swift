@@ -103,7 +103,8 @@ extension WatchConnectivityController {
                         session.sendMessage(
                             envelope,
                             replyHandler: nil,
-                            errorHandler: { error in
+                            // WatchConnectivity는 백그라운드 대기열에서 부른다. MainActor를 물려받으면 앱이 죽는다(CRS1125A01).
+                            errorHandler: { @Sendable error in
                                 WatchLaunchDiagnostics.mark(
                                     "ambient live transfer failed code=\((error as NSError).code)"
                                 )

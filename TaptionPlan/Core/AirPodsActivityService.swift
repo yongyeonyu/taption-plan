@@ -27,7 +27,6 @@ struct AirPodsActivityObservation: Equatable, Sendable {
 final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked Sendable {
     private let callObserver = CXCallObserver()
     private var routeObservers: [NSObjectProtocol] = []
-    private var observesMusicPlayer = false
     private var handler: (@MainActor @Sendable (AirPodsActivityObservation) -> Void)?
     private var musicObservation: AirPodsActivityObservation?
     private var callObservation: AirPodsActivityObservation?
@@ -52,20 +51,6 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
         routeObservers = [
             center.addObserver(
                 forName: AVAudioSession.routeChangeNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                self?.refresh()
-            },
-            center.addObserver(
-                forName: .MPMusicPlayerControllerPlaybackStateDidChange,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                self?.refresh()
-            },
-            center.addObserver(
-                forName: .MPMusicPlayerControllerNowPlayingItemDidChange,
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
@@ -113,20 +98,17 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
         let output = AVAudioSession.sharedInstance().currentRoute.outputs
             .first(where: Self.isAirPodsOutput)
         guard let output else {
-            setObservesMusicPlayer(false)
             finish(&musicObservation, at: date)
             finish(&callObservation, at: date)
             activeCallID = nil
             return
         }
 
-        setObservesMusicPlayer(true)
-
         let routeName = output.portName
         let nowPlaying = MPNowPlayingInfoCenter.default().nowPlayingInfo
         let playbackRate = (nowPlaying?[MPNowPlayingInfoPropertyPlaybackRate] as? NSNumber)?.doubleValue ?? 0
+        // 다른 앱의 재생(시스템 음악 플레이어)은 보지 않는다. 음악 보관함 권한 문구 없이 부르면 iOS가 앱을 끈다(CRS1125A01).
         let isPlaying = playbackRate > 0
-            || MPMusicPlayerController.systemMusicPlayer.playbackState == .playing
         if isPlaying {
             let title = Self.nowPlayingTitle(from: nowPlaying)
             if musicObservation?.title != title
@@ -185,20 +167,7 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
         }
     }
 
-    /// 재생 알림은 켜 둔 동안에만 온다. AirPods가 연결된 동안만 켠다. 15초 타이머가 하던 일을 대신한다.
-    private func setObservesMusicPlayer(_ observes: Bool) {
-        guard observesMusicPlayer != observes else { return }
-        observesMusicPlayer = observes
-        let player = MPMusicPlayerController.systemMusicPlayer
-        if observes {
-            player.beginGeneratingPlaybackNotifications()
-        } else {
-            player.endGeneratingPlaybackNotifications()
-        }
-    }
-
     private func stopObservers() {
-        setObservesMusicPlayer(false)
         let center = NotificationCenter.default
         routeObservers.forEach(center.removeObserver)
         routeObservers.removeAll()
