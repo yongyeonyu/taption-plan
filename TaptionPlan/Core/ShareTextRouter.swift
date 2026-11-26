@@ -14,11 +14,16 @@ extension AppModel {
             return .planAdded
         }
         let received = ISO8601DateFormatter().string(from: now)
-        if AITaskQueue.enqueue(.notificationReview, text: text, day: now, context: ["sourceApp": "share", "receivedAt": received]) {
-            return .sentToAI
+        var context = ["sourceApp": "share", "receivedAt": received]
+        // 연결한 AI가 받을 때만 맡기기로 끝낸다. 내장 AI 폴백만 있거나 공유를 껐으면 원문이 사라지지 않게 먼저 메모로 남긴다.
+        if AITaskQueue.reachesConnectedAI() {
+            if AITaskQueue.enqueue(.notificationReview, text: text, day: now, context: context) { return .sentToAI }
+            return await saveSharedMemo(text, at: now) ? .savedAsMemo : .deferred
         }
-        if await saveSharedMemo(text, at: now) { return .savedAsMemo }
-        return .deferred
+        guard await saveSharedMemo(text, at: now) else { return .deferred }
+        context["memoSaved"] = "1"
+        AITaskQueue.enqueue(.notificationReview, text: text, day: now, context: context)
+        return .savedAsMemo
     }
 
     /// 일정 하나를 넣는다. 그 날짜를 덮는 여행이 있으면 여행 일정으로, 없으면 하루 일정(AI 비서의 일정 더하기와 같은 길)으로.

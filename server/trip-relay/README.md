@@ -233,7 +233,7 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 - **맡는 일**: 연결을 고르지 않은(`target` 없음) 대기 중인 일 가운데 마지막으로 바뀐 지 기다림이 지난 것, 한 번에 10개·모델 일 3개까지. 결제 문자·영수증(이미 넣은 항목을 고치는 `context.entryId`는 외부 AI 몫)과 알림은 모델(`bokki_task` 도구, 결제·영수증은 `addExpense`, 알림은 `addSchedule`·`addMemo`만), 노선 확인은 모델 없이(후보 하나면 바로 `setTravelMode`, 2~4개면 `askUser`로 묻고, 답이 오면 고른 노선으로 `setTravelMode`). 요금 확인 등 나머지는 외부 AI 몫으로 둔다.
 - **같은 길**: 결과 명령은 외부 AI와 같은 명령 큐에 `keyId:"builtin"`·`source:"built_in_ai"`·`taskId`로 들어가고, 일은 같은 DO 규칙(`taskClaimIds` → `taskFinish`)으로 끝난다. 그 사이 외부 AI가 가져간 일은 빠진다. 앱은 서버 AI 동의가 있을 때만 `builtin` 명령을 받는다.
 - **관문**: 모델 일이 있으면 `/ai/command`와 같은 관문(월 예산·주/평생 한도·분당·동시 1건)을 한 번 연다. 막히면 모델 일은 대기로 남기고 `blocked` 사유를 돌려주며, 노선 일은 그대로 한다. 모델 실패·명령이 모두 버려진 응답은 차감하지 않고 일을 대기로 되돌린다.
-- **운영 기록**: 내장 AI가 끝낸 일은 `ai_tasks`에 `bg_<종류>`·`built_in_ai`로, 외부 AI가 `/tasks/result`로 끝낸 일은 `bg_<종류>`·`external_agent`로 센다. 앱이 일을 올릴 때 `learn:true`를 붙인(학습 동의) 일만 비식별 패턴(숫자 가림 글 200자·결과·명령 수)을 `ai_learning_events`에 봉인한다.
+- **운영 기록**: 내장 AI가 끝낸 일은 `ai_tasks`에 `bg_<종류>`·`built_in_ai`로, 외부 AI가 `/tasks/result`로 끝낸 일은 `bg_<종류>`·`external_agent`로 센다. 앱이 일을 올릴 때 `learn:true`를 붙인(학습 동의) 일만 비식별 패턴(종류·끝난 상태·명령 수, 글 없음)을 `ai_learning_events`에 봉인한다.
 - **물은 일**: AI가 `askUser`로 물은 일은 원래 글·맥락을 따로 두었다가 답이 오면 되살린다(답 뒤에 맡는 AI가 무엇을 고칠지 알게).
 - **응답**: `{format:"bokki-ai-fallback-result", version:1, handled:[{id, kind, status: done|failed|asked, commands}], waiting, blocked?, quota?}`.
 

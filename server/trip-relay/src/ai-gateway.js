@@ -43,7 +43,11 @@ export const COMMAND_LIMITS = {
   deadlineMs: 28_000, // 앱은 35초만 기다린다. 모델·장소 찾기를 모두 이 안에 끝낸다.
 };
 /** 명령 없이 「메모를 남길까요?」만 물은 답. 앱에 확인 단추가 생기도록 메모 명령을 붙인다. */
-const ASKS_MEMO = /메모[^?？]{0,40}(남길까|남겨\s?(둘|드릴|놓을)까|저장할까|저장해\s?(둘|드릴)까|적어\s?(둘|놓을|드릴)까)|\bsave\b[^?]{0,60}\bmemo\b[^?]{0,20}\?/i;
+const ASKS_MEMO = /메모(를|로)?\s*(남길까|남겨\s?(둘|드릴|놓을)까|저장할까|저장해\s?(둘|드릴)까|적어\s?(둘|놓을|드릴)까)|\b(save|add|leave|make)\b (it |this |that )?(as )?a memo\b[^?]{0,20}\?/i;
+/** 메모 말고 다른 곳에 넣을지도 함께 묻는 말. 확인 단추가 뜻과 어긋날 수 있어 붙이지 않는다. */
+const ASKS_OTHER = /(일정|지출|수입|가계부)[^?？]{0,15}까|아니면|instead|\b(schedule|expense|calendar)\b/i;
+/** 앞 질문에 대한 짧은 대답은 메모 본문이 아니다. */
+const ANSWER_ONLY = /^(응|어|네|예|그래|좋아|아니|아니요|ㅇㅇ|yes|ok|okay|no|sure)[.!~ ]*$/i;
 export const INTENTS = ["record", "edit", "search", "plan_trip", "question", "other"];
 /** 확인 없이(auto) 앱이 바로 반영해도 되는 동작: 새로 더하기만. 고치기·지우기·덮어쓰기는 넣지 않는다(SEC1124A01). */
 export const AUTO_ACTIONS = ["addSchedule", "addMemo", "addExpense", "addTripStop", "addGoal", "addTrip"];
@@ -426,7 +430,9 @@ export function shapeResult(input, limits = COMMAND_LIMITS, userText = "") {
   const intent = INTENTS.includes(input?.intent) ? input.intent : "other";
   const confidence = Number.isFinite(input?.confidence) ? Math.min(1, Math.max(0, input.confidence)) : 0;
   let raw = Array.isArray(input?.commands) ? input.commands.slice(0, limits.commands) : [];
-  const offered = Boolean(userText) && !raw.length && !input?.trip && !input?.search && ASKS_MEMO.test(input?.confirmText || reply);
+  const question = input?.confirmText || reply;
+  const offered = Boolean(userText) && !ANSWER_ONLY.test(userText) && !raw.length && !input?.trip && !input?.search
+    && ASKS_MEMO.test(question) && !ASKS_OTHER.test(question);
   if (offered) raw = [{ action: "addMemo", text: userText.slice(0, 1000) }];
   const commands = raw.map(shapeCommand).filter(Boolean);
   const trip = input?.trip ? shapeTrip(input.trip) : null;

@@ -23,10 +23,19 @@ extension AITaskQueue {
         return true
     }
 
+    /// 연결한 외부 AI가 받아 갈 수 있는지(연결이 있고 공유를 끄지 않음).
+    static func reachesConnectedAI(_ defaults: UserDefaults = .standard) -> Bool {
+        MemoPolishQueue.hasConnection(defaults) && AssistantShareLevel.current(defaults) != .off
+    }
+
     /// 외부 AI 연결이 없어도 내장 AI가 맡을 수 있는 종류인지: 서버 AI 동의 + Pro일 때 결제 문자·영수증·알림·노선 확인.
     static func canFallBack(_ kind: Kind, defaults: UserDefaults = .standard) -> Bool {
-        guard [.paymentText, .receiptText, .notificationReview, .routeCheck].contains(kind) else { return false }
-        return AITaskFallback.isEligible(consent: AssistantAIConsent.current(defaults), quota: AssistantQuotaStore.shared.load())
+        guard [.paymentText, .receiptText, .notificationReview, .routeCheck].contains(kind),
+              AssistantShareLevel.current(defaults) != .off else { return false }
+        let quota = AssistantQuotaStore.shared.load()
+        // 이번 주 횟수를 다 썼으면 모델이 필요한 일은 맡길 수 없다.
+        if kind != .routeCheck, quota?.quota.remaining == 0 { return false }
+        return AITaskFallback.isEligible(consent: AssistantAIConsent.current(defaults), quota: quota)
     }
 
     /// 서버 목록을 받아 둔다. 없으면 빈 목록.

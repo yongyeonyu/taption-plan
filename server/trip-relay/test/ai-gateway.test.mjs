@@ -301,3 +301,10 @@ test("/ai/command: 시간 안에 모델이 답하지 않으면 504로 끝내고 
     assert.equal((await ask(o, command("피곤"))).status, 200);
   } finally { clearInterval(keep); o.env.FETCH = answer; }
 });
+
+test("shapeResult: 다른 곳에 저장할지 묻거나 짧은 대답이면 메모 명령을 붙이지 않는다", () => {
+  for (const [text, said] of [["메모가 없어요. 지출로 저장할까요?", "커피 얼마였지"], ["메모를 지우는 건 못 해요. 대신 일정으로 저장할까요?", "메모 지워 줘"],
+    ["메모를 남길까요, 일정으로 넣을까요?", "회의 있어"], ["Should I save it as an expense instead of a memo?", "coffee"], ["메모로 남길까요?", "응"]]) {
+    assert.equal(shapeResult({ reply: text, confidence: 0.9 }, COMMAND_LIMITS, said).commands.length, 0, text);
+  }
+});

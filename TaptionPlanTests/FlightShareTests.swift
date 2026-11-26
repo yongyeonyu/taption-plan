@@ -228,6 +228,13 @@ final class FlightShareTests: XCTestCase {
     }
 
     @MainActor
+    func testSharedTextIsNotHandedOffWithoutAConnectedAIOrWithSharingOff() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "share-route-\(UUID().uuidString)"))
+        XCTAssertFalse(AITaskQueue.reachesConnectedAI(defaults), "연결한 AI가 없으면 메모를 먼저 남긴다")
+        XCTAssertFalse(AITaskQueue.canFallBack(.paymentText, defaults: defaults))
+    }
+
+    @MainActor
     func testIntakeRoutesNonFlightSharedTextAndKeepsFlightAlertsOnTheFlightPath() async throws {
         let model = try await tripModel()
         XCTAssertTrue(FlightShareStore.enqueue(text: "내일 오후 3시 치과 예약", now: now, container: container))

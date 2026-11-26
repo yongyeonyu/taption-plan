@@ -201,7 +201,44 @@ test("외부 AI가 끝낸 일: 운영 통계에 외부 몫으로 세고, 학습 
   assert.deepEqual(events.map((e) => [e.source, e.task_type]), [["external_agent", "bg_payment_text"]]);
   assert.equal(events[0].sealed.includes("가짜커피"), false, "봉인해서만 남긴다");
   const pattern = taskPattern({ kind: "payment_text", status: "done", text: "가짜커피 12,000원", result: "넣음", outcome: { commandIds: ["a", "b"] } });
-  assert.deepEqual(pattern, { v: 1, kind: "task", taskKind: "payment_text", status: "done", text: "가짜커피 ##,###원", result: "넣음", commands: 2 });
-  assert.equal(taskPattern({ kind: "route_check", status: "done", text: "가짜정류장" }).text, undefined, "노선 일은 글을 남기지 않는다");
+  assert.deepEqual(pattern, { v: 1, kind: "task", taskKind: "payment_text", status: "done", commands: 2 }, "원문과 결과 글은 남기지 않는다");
   assert.ok(newId("req"));
+});
+
+test("모델을 부르고도 끝내지 못한 일은 세 번만 하고 외부 AI 몫으로 둔다", async () => {
+  const o = await setup({ answers: Array(40).fill(500) });
+  setRow(o, "plan = 'pro'");
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", date: "2026-11-10" }]);
+  for (let i = 0; i < 6; i++) { later(o, 11); assert.equal((await fallback(o)).status, 200); }
+  assert.equal(bedrockCalls(o), 3);
+  assert.equal((await tasks(o))[0].status, "waiting");
+});
+
+test("손대지 않는 오래된 일이 많아도 새 결제 문자를 고른다", async () => {
+  const o = await setup();
+  setRow(o, "plan = 'pro'");
+  const uuid = (n) => `A1B2C3D4-E5F6-4789-9ABC-${String(n).padStart(12, "0")}`;
+  await upload(o, Array.from({ length: 12 }, (_, i) => ({ id: uuid(i + 1), kind: "payment_text", text: "[가짜] 이미 넣음", date: "2026-11-10", context: { entryId: "e" + i } })));
+  later(o, 1);
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", date: "2026-11-10" }]);
+  later(o, 11);
+  assert.deepEqual((await (await fallback(o)).json()).handled.map((h) => h.id), [PAY]);
+});
+
+test("같은 일을 다시 해도 명령 id가 같아 큐에는 하나만 남는다", async () => {
+  const o = await setup();
+  setRow(o, "plan = 'pro'");
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", date: "2026-11-10" }]);
+  later(o, 11);
+  await fallback(o);
+  const [first] = await queued(o);
+  assert.match(first.id, /^ai-[0-9a-f]{18}$/);
+  const { sha256Hex } = await import("../src/crypto.js");
+  assert.equal(first.id, "ai-" + (await sha256Hex(`fallback:${PAY}:0`)).slice(0, 18));
+});
+
+test("이미 메모로 남긴 알림은 메모를 또 만들지 않는다", () => {
+  const input = { status: "done", result: "x", commands: [{ action: "addMemo", text: "가짜" }] };
+  assert.deepEqual(shapeTaskResult({ kind: "notification_review" }, input, { memoSaved: "1" }).commands, []);
+  assert.equal(shapeTaskResult({ kind: "notification_review" }, input).commands.length, 1);
 });

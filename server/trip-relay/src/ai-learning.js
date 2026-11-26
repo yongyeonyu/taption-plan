@@ -75,16 +75,12 @@ export async function recordLearningEvent(env, { id, userId, agtId, source, task
 
 // MARK: 외부 AI가 끝낸 일(AIG1126A01, 설계서 10절 C)
 
-/** 학습에 남길 글이 있는 일 종류. 나머지(노선·병합·체류)는 종류·결과만 남긴다. */
-export const TASK_TEXT_KINDS = ["payment_text", "receipt_text", "payment_rule", "notification_review"];
 export const EXTERNAL_AGENT = "agt_RemoteAgentsXYZ2"; // 외부 AI 몫을 한데 묶는 표시(연결별 id는 남기지 않는다)
 
-/** 앱 일(AI 확인 목록)의 비식별 패턴. 글·결과는 숫자를 #로 바꿔 짧게, 명령은 개수만. */
-export function taskPattern({ kind, status, text, result, outcome }) {
+/** 앱 일(AI 확인 목록)의 비식별 패턴: 종류·끝난 상태·명령 수만. 알림·결제 원문과 AI의 결과 글은 이름·주소가 섞일 수 있어 남기지 않는다. */
+export function taskPattern({ kind, status, outcome }) {
   return {
     v: 1, kind: "task", taskKind: kind, status,
-    ...(TASK_TEXT_KINDS.includes(kind) && maskDigits(text, LEARNING_LIMITS.textChars) ? { text: maskDigits(text, LEARNING_LIMITS.textChars) } : {}),
-    ...(maskDigits(result, LEARNING_LIMITS.textChars) ? { result: maskDigits(result, LEARNING_LIMITS.textChars) } : {}),
     commands: outcome?.commandIds?.length ?? 0, ...(outcome?.needsUser ? { needsUser: true } : {}),
   };
 }
@@ -96,7 +92,7 @@ export const backgroundTaskType = (kind) => "bg_" + (typeof kind === "string" &&
  * 외부 AI가 /tasks/result로 끝낸 일. ai_tasks에 한 줄(운영 통계의 외부 몫)을 남기고, 앱이 학습 동의를 실어 올린 일이면
  * 비식별 패턴을 봉인해 남긴다. D1이 없으면 아무것도 하지 않는다.
  */
-export async function noteExternalTask(ctx, { kind, status, learn, text, result, outcome }) {
+export async function noteExternalTask(ctx, { kind, status, learn, outcome }) {
   const db = ctx.env.RELAY_DB;
   if (!db || !kind || (status !== "done" && status !== "failed" && status !== "asked")) return;
   const user = await ensureUser(db, ctx.master, ctx.now);
@@ -108,7 +104,7 @@ export async function noteExternalTask(ctx, { kind, status, learn, text, result,
   if (learn) {
     await recordLearningEvent(ctx.env, {
       id: reqId, userId: user.user_id, agtId: EXTERNAL_AGENT, source: "external_agent", taskType: backgroundTaskType(kind),
-      pattern: taskPattern({ kind, status, text, result, outcome }), now: ctx.now,
+      pattern: taskPattern({ kind, status, outcome }), now: ctx.now,
     });
   }
 }

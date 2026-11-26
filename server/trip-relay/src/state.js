@@ -286,12 +286,14 @@ const OPS = {
   },
 
   // 맡았다가 처리하지 못한 일을 대기로 되돌린다(외부 AI가 다시 가져갈 수 있게). 맡은 연결만.
-  async taskRelease(s, { ids, keyId, now }) {
+  // spent: 모델을 부르고도 끝내지 못했다. 내장 AI 몫의 횟수만 올린다(외부 AI의 시도 횟수는 그대로).
+  async taskRelease(s, { ids, keyId, now, spent = false }) {
     let released = 0;
     for (const id of ids) {
       const t = await s.get("task:" + id);
       if (!t || t.status !== "processing" || t.claimedBy !== keyId) continue;
       Object.assign(t, { status: "waiting", claimedBy: null, attempts: Math.max(0, (t.attempts ?? 1) - 1) });
+      if (spent) t.fallbackTries = (t.fallbackTries ?? 0) + 1;
       await s.put("task:" + id, t);
       released++;
     }

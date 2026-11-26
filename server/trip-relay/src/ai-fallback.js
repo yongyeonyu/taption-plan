@@ -14,6 +14,7 @@ import { openGate, settleFailure, settleSuccess } from "./ai-gate.js";
 import { backgroundTaskType, recordLearningEvent, taskPattern } from "./ai-learning.js";
 import { callModel, providers } from "./ai-models.js";
 import { COMMAND_ITEM_SCHEMA, dataBlock, redact, shapeCommand } from "./assist.js";
+import { sha256Hex } from "./crypto.js";
 import { json } from "./http.js";
 import { finishTaskAs, openTaskRow, openTaskRows, queueCommand, readAnswerList } from "./store.js";
 import { userState } from "./state.js";
@@ -23,7 +24,9 @@ export const FALLBACK_KEY = "builtin"; // DO의 claimedBy·명령의 keyId. 연�
 export const FALLBACK_SOURCE = "built_in_ai";
 export const FALLBACK_LIMITS = Object.freeze({
   modelTasks: 3,      // 한 번 부를 때 모델을 부르는 일 수(Worker 시간·지출을 묶는다)
-  tasks: 10,          // 한 번에 살펴보는 열린 일 수
+  tasks: 10,          // 한 번에 고르는 일 수(손대지 않는 일은 세지 않는다)
+  scan: 60,           // 고르려고 봉인을 풀어 보는 일 수 상한
+  tries: 3,           // 모델을 부르고도 끝내지 못한 일은 이만큼만 다시 하고 외부 AI 몫으로 둔다
   maxTokens: 700,
   textChars: 1500,
   commands: 2,
@@ -59,7 +62,7 @@ export function routeCandidates(raw) {
  * - answer: 물은 질문에 답이 왔다 → 그 노선으로 setTravelMode
  */
 export function planTask(row, task, answers = []) {
-  if (!row || row.status !== "waiting" || row.target) return null;
+  if (!row || row.status !== "waiting" || row.target || (row.fallbackTries ?? 0) >= FALLBACK_LIMITS.tries) return null;
   const context = task?.context ?? {};
   if (MODEL_ACTIONS[row.kind]) {
     if ((row.kind === "payment_text" || row.kind === "receipt_text") && context.entryId) return null; // 이미 넣은 것을 고치는 일은 외부 AI 몫
@@ -80,7 +83,8 @@ export function planTask(row, task, answers = []) {
   return null;
 }
 
-const commandId = () => "ai-" + [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.toString(16).padStart(2, "0")).join("");
+/** 일과 순번으로 정해지는 명령 id. 마무리에 실패해 다시 해도 같은 id라 큐와 앱 장부에서 한 번만 반영된다. */
+const commandId = async (taskId, index = 0) => "ai-" + (await sha256Hex(`fallback:${taskId}:${index}`)).slice(0, 18);
 const clip = (value, max) => (typeof value === "string" && value.trim() ? redact(value.trim()).text.slice(0, max) : undefined);
 
 /** 일의 글과 쓸 만한 맥락 칸만(외부 앱 이름·받은 시각·사용자가 고른 종류). */
@@ -138,8 +142,9 @@ export const TASK_TOOL = {
 };
 
 /** bokki_task 입력 → { status, result, commands }. 그 일에 허용된 더하기만 남긴다. */
-export function shapeTaskResult(row, input) {
-  const allowed = MODEL_ACTIONS[row.kind] ?? [];
+export function shapeTaskResult(row, input, context = {}) {
+  // 앱이 원문을 이미 메모로 남긴 알림(memoSaved)은 일정만 더한다.
+  const allowed = (MODEL_ACTIONS[row.kind] ?? []).filter((action) => !(context.memoSaved && action === "addMemo"));
   const raw = Array.isArray(input?.commands) ? input.commands.slice(0, FALLBACK_LIMITS.commands) : [];
   const commands = raw.map(shapeCommand).filter((c) => c && allowed.includes(c.action));
   const result = clip(input?.result, 300) ?? "";
@@ -185,10 +190,12 @@ export async function fallbackRoute(ctx, body) {
   const waitMs = config.external_first ? config.fallback_minutes * 60_000 : 0;
 
   // 1) 열린 일 가운데 기다림이 지났고 내장 AI가 할 수 있는 것만 고른다(봉인을 풀어 맥락을 본다).
-  const rows = (await openTaskRows(ctx)).filter((t) => t.status === "waiting" && !t.target && now - t.updatedAt >= waitMs).slice(0, FALLBACK_LIMITS.tasks);
+  const rows = (await openTaskRows(ctx)).filter((t) => t.status === "waiting" && !t.target && now - t.updatedAt >= waitMs
+    && (MODEL_ACTIONS[t.kind] || t.kind === "route_check") && (t.fallbackTries ?? 0) < FALLBACK_LIMITS.tries).slice(0, FALLBACK_LIMITS.scan);
   const answers = rows.some((t) => t.askedId) ? await readAnswerList(ctx) : [];
   const picked = [];
   for (const row of rows) {
+    if (picked.length >= FALLBACK_LIMITS.tasks) break;
     const task = await openTaskRow(ctx, row);
     const plan = planTask(row, task, answers);
     if (plan) picked.push({ row, task, plan });
@@ -218,25 +225,26 @@ export async function fallbackRoute(ctx, body) {
     const mine = new Set(claimed.map((t) => t.id));
     const today = localClock(now, userTimeZone(user)).day;
     for (const { row, task, plan } of work.filter((p) => mine.has(p.row.id))) {
+      const attempt = { spent: false }; // 모델을 불렀는지
       try {
         const done = plan.mode === "model"
-          ? await runModel(ctx, db, gate, row, task, today)
+          ? await runModel(ctx, db, gate, row, task, today, attempt)
           : await runRoute(ctx, row, task, plan);
-        if (!done) { await ctx.state.call("taskRelease", { ids: [row.id], keyId: FALLBACK_KEY, now }); continue; }
+        if (!done) { await ctx.state.call("taskRelease", { ids: [row.id], keyId: FALLBACK_KEY, now, spent: attempt.spent }); continue; }
         if (done.quota) quota = done.quota;
         const reqId = await ledger(db, user, config, row.kind, now, done.status === "failed" ? "failed" : "done");
         if (parsed.learning && reqId && done.learn !== false) {
           try {
             await recordLearningEvent(ctx.env, {
               id: reqId, userId: user.user_id, agtId: BUILT_IN_AGENT, source: FALLBACK_SOURCE, taskType: backgroundTaskType(row.kind),
-              pattern: taskPattern({ kind: row.kind, status: done.status, text: task.text, result: done.result, outcome: { commandIds: done.commandIds } }), now,
+              pattern: taskPattern({ kind: row.kind, status: done.status, outcome: { commandIds: done.commandIds } }), now,
             });
           } catch { /* 학습 기록은 결과보다 덜 중요하다 */ }
         }
         handled.push({ id: row.id, kind: row.kind, status: done.status, commands: done.commandIds.length });
       } catch (error) {
         console.warn(JSON.stringify({ ai: "fallback_task_failed", kind: row.kind, error: String(error?.message ?? error).slice(0, 80) }));
-        await ctx.state.call("taskRelease", { ids: [row.id], keyId: FALLBACK_KEY, now }).catch(() => {});
+        await ctx.state.call("taskRelease", { ids: [row.id], keyId: FALLBACK_KEY, now, spent: attempt.spent }).catch(() => {});
       }
     }
   } finally {
@@ -259,22 +267,23 @@ async function runRoute(ctx, row, task, plan) {
     const from = clip(context.from, 30), to = clip(context.to, 30);
     const where = from && to ? `${from} → ${to} ` : "";
     const question = `${row.date} ${where}${context.mode === "subway" ? "지하철 노선" : "버스 번호"}을 골라 주세요.`.slice(0, QUESTION_LIMITS.question);
-    const id = await enqueue(ctx, { format: "bokki-command", version: 1, id: commandId(), action: "askUser", question, options: plan.candidates }, row.id);
+    const id = await enqueue(ctx, { format: "bokki-command", version: 1, id: await commandId(row.id), action: "askUser", question, options: plan.candidates }, row.id);
     if (!id) return null;
     await finishTaskAs(ctx, FALLBACK_KEY, { id: row.id, status: "done", result: "어느 노선이었는지 물었어요.", outcome: { commandIds: [id], askedQuestionId: id, needsUser: true }, askedId: id });
     return { status: "asked", result: "asked", commandIds: [id], learn: false };
   }
-  const id = await enqueue(ctx, { format: "bokki-command", version: 1, id: commandId(), action: "setTravelMode", date: row.date, moveId: context.moveId, mode: context.mode, line: plan.line }, row.id);
+  const id = await enqueue(ctx, { format: "bokki-command", version: 1, id: await commandId(row.id, 1), action: "setTravelMode", date: row.date, moveId: context.moveId, mode: context.mode, line: plan.line }, row.id);
   if (!id) return null;
   await finishTaskAs(ctx, FALLBACK_KEY, { id: row.id, status: "done", result: `${plan.line}(으)로 고쳤어요.`, outcome: { commandIds: [id] } });
   return { status: "done", result: "line", commandIds: [id], learn: false };
 }
 
 /** 모델 일: 결제 문자·영수증·알림. 성공한 응답만 쿼터에서 1회. */
-async function runModel(ctx, db, gate, row, task, today) {
+async function runModel(ctx, db, gate, row, task, today, attempt) {
   const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : 500, now: ctx.now });
   if (!global.ok) return null;
   const list = providers(ctx.env);
+  attempt.spent = true;
   const result = await callModel(list, {
     system: taskPrompt(row, task, today), messages: [{ role: "user", text: "Handle the task." }], tools: [TASK_TOOL], maxTokens: FALLBACK_LIMITS.maxTokens, temperature: 0.1,
   }, { fetcher: ctx.env.FETCH ?? fetch, now: ctx.now });
@@ -284,10 +293,10 @@ async function runModel(ctx, db, gate, row, task, today) {
     await settleFailure(ctx, db, rounds);
     return null;
   }
-  const shaped = shapeTaskResult(row, call.input);
+  const shaped = shapeTaskResult(row, call.input, task.context ?? {});
   const commandIds = [];
-  for (const command of shaped.commands) {
-    const id = await enqueue(ctx, command, row.id);
+  for (const [index, command] of shaped.commands.entries()) {
+    const id = await enqueue(ctx, { ...command, id: await commandId(row.id, index) }, row.id);
     if (id) commandIds.push(id);
   }
   if (shaped.commands.length && !commandIds.length) { await settleFailure(ctx, db, rounds); return null; }
