@@ -470,6 +470,10 @@ const ROUTES = {
   "/shared/candidates": {
     POST: ["master", withBody(shared.submitCandidates)],
   },
+  // 앱에서 학습 동의를 거두면 이미 올라온 일의 학습 표시를 지운다(REV1126A02). 앱(주인 키)만.
+  "/tasks/learning-off": {
+    POST: ["master", postLimited((request, ctx) => store.forgetTaskLearning(ctx))],
+  },
   // 맡기·끝내기는 쓰기 연결만(AIP1114A05). 읽기 연결은 `GET /tasks`로 보기만 한다.
   "/tasks/claim": {
     POST: ["write", postLimited((request, ctx) => store.claimTasks(ctx))],

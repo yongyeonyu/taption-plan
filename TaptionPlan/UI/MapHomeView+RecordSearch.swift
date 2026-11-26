@@ -96,7 +96,7 @@ extension MapHomeView {
     /// 통합 검색의 「내 기록」 칸(AIG1122A01 Step 4). 기기 안에서만 찾고 AI를 부르지 않는다.
     var recordSearchSections: [MapHomeRecordSearch.Section] {
         guard isMapSearchFocused, mapSearchResults.isEmpty else { return [] }
-        return MapHomeRecordSearch.search(
+        return MapHomeRecordSearch.Cache.shared.sections(
             mapSearchText, plans: model.snapshot.plans, stays: model.snapshot.places, memos: model.snapshot.memos,
             ledger: LedgerBook.shared.entries, calendarEvents: model.snapshot.calendarEvents, travel: model.snapshot.travel, language: language
         )

@@ -18,6 +18,7 @@ import { counterLimit } from "./api-limits.js";
 import { dataBlock, readContext, redact, shapeCommand, shapeTrip, CONVERSE_ACTIONS, COMMAND_ITEM_SCHEMA, TRIP_DRAFT_SCHEMA } from "./assist.js";
 import { EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES } from "./validate.js";
 import { json, tooMany } from "./http.js";
+import { openJson, sealJson, sha256Hex } from "./crypto.js";
 import { userState } from "./state.js";
 
 export const COMMAND_LIMITS = {
@@ -40,6 +41,7 @@ export const COMMAND_LIMITS = {
   globalCallsPerDay: 500,
   commands: 10,
   autoConfidence: 0.85,
+  replyKeepMs: 10 * 60_000, // 끝낸 답을 봉인해 두는 시간(끊긴 요청 다시 받기)
   deadlineMs: 28_000, // 앱은 35초만 기다린다. 모델·장소 찾기를 모두 이 안에 끝낸다.
 };
 /** 명령 없이 「메모를 남길까요?」만 물은 답. 앱에 확인 단추가 생기도록 메모 명령을 붙인다. */
@@ -469,6 +471,9 @@ export async function commandRoute(ctx, body) {
   if (parsed.error) return json({ error: parsed.error }, parsed.error === "bad_record_query" ? 422 : 400);
   const list = providers(ctx.env);
   if (!list.length) return fail(503, "ai_unavailable");
+  // 이미 끝낸 요청을 다시 보낸 것이면 그 답을 그대로 준다. 모델·횟수·분당 한도를 쓰지 않는다.
+  const saved = await savedReply(ctx, parsed.reqId);
+  if (saved) return json(saved, 200);
   const reason = routeReason(parsed.route);
   const gate = await openGate(ctx, { db, tz: parsed.tz, reason, counted: !parsed.followUp });
   if (gate.response) return gate.response;
@@ -476,6 +481,25 @@ export async function commandRoute(ctx, body) {
   const work = runCommand(ctx, db, parsed, list, gate, reason).finally(() => gate.release());
   ctx.defer?.(work.catch(() => {}));
   return await work;
+}
+
+const replyState = async (ctx, reqId) => userState(ctx.env, `reply:${await sha256Hex(`${ctx.master}|${reqId}`)}`);
+const replyAad = (ctx, reqId) => `reply|${ctx.master}|${reqId}`;
+
+/** 10분 안에 끝낸 같은 요청의 답. 없거나 못 읽으면 null. */
+async function savedReply(ctx, reqId) {
+  try {
+    const { sealed } = await (await replyState(ctx, reqId)).call("getReply", { now: ctx.now });
+    return sealed ? await openJson(await ctx.ring.dek(), replyAad(ctx, reqId), sealed) : null;
+  } catch { return null; }
+}
+
+/** 답을 사용자 키로 봉인해 잠시 둔다. 실패해도 답은 그대로 돌려준다. */
+async function saveReply(ctx, reqId, body) {
+  try {
+    const sealed = await sealJson(await ctx.ring.dek(), replyAad(ctx, reqId), body);
+    await (await replyState(ctx, reqId)).call("putReply", { sealed, expiresAt: ctx.now + COMMAND_LIMITS.replyKeepMs });
+  } catch { /* 다시 받기는 덤이다 */ }
 }
 
 /** 남은 시간 안에 못 끝내면 fallback 값. */
@@ -574,10 +598,12 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
   }
   // 성공한 응답만 센다(QTA1124A01 3-3). 2차 왕복은 1차에서 이미 셌다. 지출은 2차 왕복도 쌓는다(실제로 토큰을 썼다).
   const quota = await settleSuccess(ctx, db, gate, { rounds, counted: !followUp, reason });
-  await close("done");
-  return json({
+  const body = {
     format: "bokki-ai-command-result", version: 1, reqId: parsed.reqId, source: "built_in_ai", agtId: BUILT_IN_AGENT,
     ...shaped, ...(searched.length ? { placeSources: [...new Set(searched)] } : {}),
     redacted: parsed.redacted, provider, usage, quota,
-  }, 200);
+  };
+  await saveReply(ctx, parsed.reqId, body); // done으로 닫기 전에 둔다(닫힌 뒤 다시 온 요청이 반드시 찾게)
+  await close("done");
+  return json(body, 200);
 }

@@ -647,6 +647,7 @@
 		A1C61126AA0F000000000001 /* AIConsentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61126AA0F000000000001 /* AIConsentViews.swift */; };
 		A1C61126AA10000000000001 /* MapHomeAITripDraftPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61126AA10000000000001 /* MapHomeAITripDraftPreview.swift */; };
 		A1C31124A010000000000001 /* MapHomeAIOnDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C31124A010000000000001 /* MapHomeAIOnDevice.swift */; };
+		A1C31126A020000000000001 /* MapHomeAICommandContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C31126A020000000000001 /* MapHomeAICommandContext.swift */; };
 		A1A1120A0200000000000001 /* FlightSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0200000000000001 /* FlightSearch.swift */; };
 		A1A1120A0100000000000004 /* PostHogUploadModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0100000000000004 /* PostHogUploadModel.swift */; };
 		A1A1120A0100000000000003 /* PostHogDiagnosticsUploader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0100000000000003 /* PostHogDiagnosticsUploader.swift */; };
@@ -1607,6 +1608,7 @@
 		F1C61126AA0F000000000001 /* AIConsentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIConsentViews.swift; sourceTree = "<group>"; };
 		F1C61126AA10000000000001 /* MapHomeAITripDraftPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAITripDraftPreview.swift; sourceTree = "<group>"; };
 		F1C31124A010000000000001 /* MapHomeAIOnDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIOnDevice.swift; sourceTree = "<group>"; };
+		F1C31126A020000000000001 /* MapHomeAICommandContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAICommandContext.swift; sourceTree = "<group>"; };
 		F1A1120A0200000000000001 /* FlightSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightSearch.swift; sourceTree = "<group>"; };
 		F1A1120A0100000000000004 /* PostHogUploadModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogUploadModel.swift; sourceTree = "<group>"; };
 		F1A1120A0100000000000003 /* PostHogDiagnosticsUploader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogDiagnosticsUploader.swift; sourceTree = "<group>"; };
@@ -2332,6 +2334,7 @@
 				F1C61126AA0F000000000001 /* AIConsentViews.swift */,
 				F1C61126AA10000000000001 /* MapHomeAITripDraftPreview.swift */,
 				F1C31124A010000000000001 /* MapHomeAIOnDevice.swift */,
+				F1C31126A020000000000001 /* MapHomeAICommandContext.swift */,
 				F1A1120A0200000000000001 /* FlightSearch.swift */,
 				F1A1120A0100000000000004 /* PostHogUploadModel.swift */,
 				F1A1120A0100000000000003 /* PostHogDiagnosticsUploader.swift */,
@@ -3496,6 +3499,7 @@
 				A1C61126AA0F000000000001 /* AIConsentViews.swift in Sources */,
 				A1C61126AA10000000000001 /* MapHomeAITripDraftPreview.swift in Sources */,
 				A1C31124A010000000000001 /* MapHomeAIOnDevice.swift in Sources */,
+				A1C31126A020000000000001 /* MapHomeAICommandContext.swift in Sources */,
 				A1A1120A0200000000000001 /* FlightSearch.swift in Sources */,
 				A1A1120A0100000000000004 /* PostHogUploadModel.swift in Sources */,
 				A1A1120A0100000000000003 /* PostHogDiagnosticsUploader.swift in Sources */,

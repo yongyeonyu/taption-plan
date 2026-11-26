@@ -10,7 +10,7 @@
 // 앱은 외부 AI 명령과 같은 검사로 반영한다. 내장 AI가 내는 명령은 더하기(addExpense·addSchedule·addMemo)와
 // 노선 확인의 askUser·setTravelMode(사용자가 고른 노선 또는 후보가 하나뿐일 때)뿐이다.
 import { BUILT_IN_AGENT, claimTask, createTask, finishTask, hasProAccess, quotaView, readSystem, ensureUser, validTimeZone, localClock, userTimeZone } from "./ai-core.js";
-import { openGate, settleFailure, settleSuccess } from "./ai-gate.js";
+import { SERVER_AI_RATE, openGate, settleFailure, settleSuccess } from "./ai-gate.js";
 import { backgroundTaskType, recordLearningEvent, taskPattern } from "./ai-learning.js";
 import { callModel, providers } from "./ai-models.js";
 import { COMMAND_ITEM_SCHEMA, dataBlock, redact, shapeCommand } from "./assist.js";
@@ -27,6 +27,8 @@ export const FALLBACK_LIMITS = Object.freeze({
   tasks: 10,          // 한 번에 고르는 일 수(손대지 않는 일은 세지 않는다)
   scan: 60,           // 고르려고 봉인을 풀어 보는 일 수 상한
   tries: 3,           // 모델을 부르고도 끝내지 못한 일은 이만큼만 다시 하고 외부 AI 몫으로 둔다
+  deadlineMs: 28_000, // 모델 일을 모두 이 안에 끝낸다(동시 1건 잠금 60초·앱 대기보다 짧게, REV1126A02)
+  minTaskMs: 6_000,   // 남은 시간이 이보다 짧으면 새 모델 일을 시작하지 않고 돌려둔다
   maxTokens: 700,
   textChars: 1500,
   commands: 2,
@@ -150,7 +152,7 @@ export function shapeTaskResult(row, input, context = {}) {
   const result = clip(input?.result, 300) ?? "";
   const status = input?.status === "failed" ? "failed" : "done";
   // 명령 없이 done이면 「무시함」 결과여야 한다. 고칠 것을 냈다가 모두 버려졌으면 실패로 둔다(외부 AI가 다시 볼 수 있게 하지는 않는다).
-  if (status === "done" && !commands.length && raw.length) return { status: "failed", result: result || "rejected_commands", commands: [] };
+  if (status === "done" && !commands.length && raw.length) return { status: "failed", result: result || "rejected_commands", commands: [], rejected: true };
   return { status, result, commands: status === "done" ? commands : [] };
 }
 
@@ -179,6 +181,13 @@ async function ledger(db, user, config, kind, now, status) {
  * 응답: { format: "bokki-ai-fallback-result", version: 1, handled: [{ id, kind, status, commands }], waiting, quota? }
  */
 export async function fallbackRoute(ctx, body) {
+  // 앱이 먼저 끊어도 맡은 일을 마치거나 돌려두고 잠금을 푼다(waitUntil).
+  const work = runFallback(ctx, body);
+  ctx.defer?.(work.catch(() => {}));
+  return await work;
+}
+
+async function runFallback(ctx, body) {
   const db = ctx.env.RELAY_DB;
   if (!db) return fail(503, "unavailable");
   const parsed = readFallback(body);
@@ -209,7 +218,7 @@ export async function fallbackRoute(ctx, body) {
   if (modelPicks.length) {
     if (!providers(ctx.env).length) blocked = "ai_unavailable";
     else {
-      const opened = await openGate(ctx, { db, tz: parsed.tz, reason: "classify" });
+      const opened = await openGate(ctx, { db, tz: parsed.tz, reason: "classify", lock: SERVER_AI_RATE.backgroundLock });
       if (opened.response) blocked = (await opened.response.clone().json().catch(() => ({}))).error ?? "blocked";
       else { gate = opened; budget = Math.min(FALLBACK_LIMITS.modelTasks, quotaView(gate.user, gate.config, now).remaining ?? FALLBACK_LIMITS.modelTasks); }
     }
@@ -217,6 +226,7 @@ export async function fallbackRoute(ctx, body) {
   const work = picked.filter((p) => p.plan.mode !== "model" || (gate && budget-- > 0));
   const handled = [];
   let quota = null;
+  const deadline = Date.now() + (Number(ctx.env.AI_FALLBACK_DEADLINE_MS) > 0 ? Number(ctx.env.AI_FALLBACK_DEADLINE_MS) : FALLBACK_LIMITS.deadlineMs);
   try {
     // 3) 고른 일만 맡는다. 그 사이 외부 AI가 가져간 일은 빠진다.
     const { tasks: claimed } = work.length
@@ -227,8 +237,12 @@ export async function fallbackRoute(ctx, body) {
     for (const { row, task, plan } of work.filter((p) => mine.has(p.row.id))) {
       const attempt = { spent: false }; // 모델을 불렀는지
       try {
+        if (plan.mode === "model" && deadline - Date.now() < FALLBACK_LIMITS.minTaskMs) {
+          await ctx.state.call("taskRelease", { ids: [row.id], keyId: FALLBACK_KEY, now });
+          continue;
+        }
         const done = plan.mode === "model"
-          ? await runModel(ctx, db, gate, row, task, today, attempt)
+          ? await runModel(ctx, db, gate, row, task, today, attempt, deadline)
           : await runRoute(ctx, row, task, plan);
         if (!done) { await ctx.state.call("taskRelease", { ids: [row.id], keyId: FALLBACK_KEY, now, spent: attempt.spent }); continue; }
         if (done.quota) quota = done.quota;
@@ -279,14 +293,14 @@ async function runRoute(ctx, row, task, plan) {
 }
 
 /** 모델 일: 결제 문자·영수증·알림. 성공한 응답만 쿼터에서 1회. */
-async function runModel(ctx, db, gate, row, task, today, attempt) {
+async function runModel(ctx, db, gate, row, task, today, attempt, deadline) {
   const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : 500, now: ctx.now });
   if (!global.ok) return null;
   const list = providers(ctx.env);
   attempt.spent = true;
   const result = await callModel(list, {
     system: taskPrompt(row, task, today), messages: [{ role: "user", text: "Handle the task." }], tools: [TASK_TOOL], maxTokens: FALLBACK_LIMITS.maxTokens, temperature: 0.1,
-  }, { fetcher: ctx.env.FETCH ?? fetch, now: ctx.now });
+  }, { fetcher: ctx.env.FETCH ?? fetch, now: ctx.now, deadline });
   const rounds = result.ok ? [{ model: result.model, usage: result.usage }] : [];
   const call = result.ok ? result.toolCalls.find((c) => c.name === TASK_TOOL.name) : null;
   if (!call) {
@@ -305,6 +319,8 @@ async function runModel(ctx, db, gate, row, task, today, attempt) {
     id: row.id, status, ...(status === "done" ? { result: shaped.result || "처리했어요." } : { reason: (shaped.result || "not_handled").slice(0, 200) }),
     ...(commandIds.length ? { outcome: { commandIds } } : {}),
   });
+  // 낸 명령이 모두 버려졌으면 성공이 아니므로 횟수를 세지 않는다(지출만 적는다).
+  if (shaped.rejected) { await settleFailure(ctx, db, rounds); return { status, result: shaped.result, commandIds }; }
   const quota = await settleSuccess(ctx, db, gate, { rounds, reason: "classify" });
   return { status, result: shaped.result, commandIds, quota };
 }

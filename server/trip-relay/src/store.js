@@ -210,6 +210,12 @@ export async function saveTasks(ctx, value) {
   return json({ ok: true, added, expiresInSeconds: TASKS_TTL_SECONDS }, 201);
 }
 
+export async function forgetTaskLearning(ctx) {
+  await ensureTasks(ctx);
+  const { cleared } = await ctx.state.call("taskForgetLearning", {});
+  return json({ ok: true, cleared });
+}
+
 export async function readTasks(ctx, request) {
   await ensureTasks(ctx);
   const { tasks } = await ctx.state.call("taskList", { now: ctx.now });

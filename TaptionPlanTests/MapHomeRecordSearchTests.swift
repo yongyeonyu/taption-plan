@@ -93,4 +93,33 @@ final class MapHomeRecordSearchTests: XCTestCase {
         XCTAssertEqual(MapHomeView.activityMemoInstant(day: day, minute: 1_440, calendar: seoul), start.addingTimeInterval(1_439 * 60))
         XCTAssertEqual(MapHomeView.activityMemoInstant(day: day, minute: -5, calendar: seoul), start)
     }
+
+    @MainActor
+    func testCacheSearchesAgainOnlyWhenSomethingChanged() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        var stays = (0..<5_000).map { index in
+            PlaceStay(placeKey: "p\(index % 200)", displayName: "가짜 장소 \(index % 200)",
+                      span: TimeSpan(start: start.addingTimeInterval(Double(index) * 3_600), end: start.addingTimeInterval(Double(index) * 3_600 + 1_800)),
+                      confidence: .high)
+        }
+        let travel = (0..<5_000).map { index in
+            TravelSegment(mode: .bus, span: TimeSpan(start: start.addingTimeInterval(Double(index) * 3_600 + 1_800), end: start.addingTimeInterval(Double(index) * 3_600 + 3_000)),
+                          distanceMeters: 2_000, confidence: .high, evidence: [])
+        }
+        let cache = MapHomeRecordSearch.Cache()
+        func run(_ query: String) -> [MapHomeRecordSearch.Section] {
+            cache.sections(query, plans: [], stays: stays, memos: [], ledger: [], calendarEvents: [], travel: travel, language: .korean)
+        }
+        let clock = ContinuousClock()
+        var first: [MapHomeRecordSearch.Section] = []
+        let searched = clock.measure { first = run("가짜 장소 7") }
+        let reused = clock.measure { for _ in 0..<100 { XCTAssertEqual(run("가짜 장소 7"), first) } }
+        print("record search 10,000 records: search \(searched), 100 reuses \(reused)")
+        XCTAssertEqual(cache.searches, 1)
+        _ = run("버스")
+        XCTAssertEqual(cache.searches, 2)
+        stays.removeLast()
+        _ = run("버스")
+        XCTAssertEqual(cache.searches, 3)
+    }
 }

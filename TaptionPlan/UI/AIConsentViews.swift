@@ -76,7 +76,7 @@ struct ServerAIConsentSection: View {
                 Toggle(language.text("서버 AI 쓰기", "Use server AI"), isOn: Binding(get: { true }, set: { on in if !on { isConfirmingOff = true } }))
                 Toggle(language.text("비식별 패턴 학습", "Anonymized pattern learning"), isOn: Binding(
                     get: { consent.learning },
-                    set: { on in AssistantAIConsent.setLearning(on); consent = AssistantAIConsent.current() }
+                    set: { on in AssistantAIConsent.setLearning(on); consent = AssistantAIConsent.current(); Task { await AITaskQueue.withdrawLearning() } }
                 ))
             } else {
                 Text(consent.declined ? language.text("서버 AI를 쓰지 않아요. 기기 안에서만 처리합니다.", "Server AI is off. Everything is handled on this device.")
@@ -100,6 +100,7 @@ struct ServerAIConsentSection: View {
             Button(language.text("끄기", "Turn off"), role: .destructive) {
                 AssistantAIConsent.decline()
                 consent = AssistantAIConsent.current()
+                Task { await AITaskQueue.withdrawLearning() }
             }
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         } message: {

@@ -22,12 +22,22 @@ public enum AssistantRequestRoute {
     }
 
     /// 오늘·어제의 이동 거리·이동 시간·걸은 시간을 묻는 말. 숫자는 기기 기록으로만 답한다(서버에 넘기는 요약에는 거리가 없다).
+    /// 지출·알림·일정 말과, 오늘과 어제를 함께 견주는 말은 아니다.
     public static func asksDayMovement(_ text: String) -> Bool {
         let lower = text.lowercased()
         func has(_ words: [String]) -> Bool { words.contains { lower.contains($0) } }
-        guard has(["오늘", "어제", "today", "yesterday"]) else { return false }
-        return has(["이동 거리", "이동거리", "이동 시간", "이동시간", "걸은 시간", "걸은시간", "걸은 거리", "걸은거리",
-                    "시간 걸었", "얼마나 걸었", "얼마나 이동", "몇 키로", "몇 킬로", "몇 km", "distance", "how far", "how long did i walk"])
+        func matches(_ pattern: String) -> Bool { lower.range(of: pattern, options: .regularExpression) != nil }
+        let today = has(["오늘", "today"]), yesterday = has(["어제", "yesterday"])
+        guard today != yesterday else { return false }
+        // 「3시에 …」「15:00」은 알림·일정이다(「몇 시간」은 아니다).
+        guard !has(["지출", "결제", "썼어", "샀어", "일정", "약속", "리마인", "remind", "schedule", "spent"]),
+              !matches(#"\d[\d,.]*\s*(천|만)?\s*(원|₩|krw)"#), !matches(#"\d{1,2}\s*(시(?!간)|:\d{2})"#) else { return false }
+        if has(["이동 거리", "이동거리", "이동 시간", "이동시간", "걸은 시간", "걸은시간", "걸은 거리", "걸은거리",
+                "시간 걸었", "얼마나 걸었", "얼마나 이동",
+                "how far did i", "how far have i", "how far i ", "how far i've","how long did i walk"]) { return true }
+        // 「몇 키로」는 몸무게에도 쓰므로 움직였다는 말이 함께 있어야 한다.
+        if has(["몇 키로", "몇 킬로", "몇 km", "몇km"]) { return has(["이동", "걸었", "걸은", "걷", "달렸", "달린", "뛰었", "뛴"]) }
+        return has(["distance"]) && has(["did i", "my ", "walk", "travel", "moved"])
     }
 
     /// 말 한 줄의 종류를 낱말로 어림한다. 모르면 `freeform`(자유 대화)이다.

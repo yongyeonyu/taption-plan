@@ -155,6 +155,18 @@ public enum AITaskQueue {
         defaults.data(forKey: cacheKey).flatMap { try? decoder.decode([Task].self, from: $0) } ?? []
     }
 
+    nonisolated public static let learningWithdrawnKey = "aiTaskLearningWithdrawn"
+
+    /// 학습 동의를 거뒀으면 이미 올린 일의 학습 표시도 지우게 한다. 받았다는 답이 올 때까지 다음에 다시 보낸다.
+    public static func withdrawLearning(env: AssistantRegistration.Environment) async {
+        guard env.defaults.bool(forKey: learningWithdrawnKey) else { return }
+        guard !AssistantAIConsent.current(env.defaults).learning else { env.defaults.removeObject(forKey: learningWithdrawnKey); return }
+        guard let master = env.secrets.read(.master),
+              let request = TripRelay.relayRequest("/tasks/learning-off", method: "POST", body: Data("{}".utf8), token: master, host: env.host, client: env.client()),
+              let reply = await TripRelay.send(request, session: env.session), (200..<300).contains(reply.status) else { return }
+        env.defaults.removeObject(forKey: learningWithdrawnKey)
+    }
+
     /// 못 올린 항목을 `POST /tasks`로 올린다. 실패하면 다음에 다시.
     public static func upload(env: AssistantRegistration.Environment) async {
         let list = unsent(env.defaults)

@@ -117,6 +117,18 @@ public enum AssistantLearningFeed {
 
         public init() {}
 
+        /// 다시 한 말이 앞의 말을 고쳐 말한 것처럼 보이는지: 띄어쓰기를 뺀 두 글자 묶음이 짧은 쪽의 3할 넘게 겹친다.
+        public static func resembles(_ a: String, _ b: String) -> Bool {
+            func pairs(_ text: String) -> Set<String> {
+                let letters = Array(text.lowercased().filter { !$0.isWhitespace })
+                guard letters.count > 1 else { return [] }
+                return Set((1..<letters.count).map { String(letters[($0 - 1)...$0]) })
+            }
+            let left = pairs(a), right = pairs(b)
+            let smaller = min(left.count, right.count)
+            return smaller > 0 && left.intersection(right).count * 10 >= smaller * 3
+        }
+
         public static func == (lhs: Self, rhs: Self) -> Bool { lhs.missed?.text == rhs.missed?.text && lhs.missed?.at == rhs.missed?.at }
 
         /// 말로 한 것이 아무것도 바꾸지 못했다.

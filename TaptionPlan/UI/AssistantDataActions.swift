@@ -151,11 +151,11 @@ extension AppModel {
             guard let segment = snapshot.travel.first(where: { $0.id == moveID }) else { return .rejected("no_record") }
             var result = AssistantEditResult(before: AssistantChangeSummary.move(segment.span, mode: TravelMapMode(segment.mode).title(language)))
             result.movementBefore = .init(snapshot, ids: [moveID])
-            confirmTravel(moveID, mode: mode)
+            confirmTravel(moveID, mode: mode, byUser: false)
             guard snapshot.travel.first(where: { $0.id == moveID })?.mode == mode else { return .rejected("edit_failed") }
             result.after = AssistantChangeSummary.move(segment.span, mode: TravelMapMode(mode).title(language))
             if let line, mode == .bus || mode == .subway {
-                confirmRideLine(moveID, line: line)
+                confirmRideLine(moveID, line: line, byUser: false)
                 result.after += " · " + line
             }
             return result

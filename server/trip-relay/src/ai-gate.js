@@ -1,5 +1,5 @@
 // QTA1124A01 7-3·7-4·10-4: 서버 AI 두 길(`POST /ai/command`·`POST /ai/converse`)이 같이 타는 관문.
-// 순서: 사용자·레버 읽기(D1 두 번, 전과 같음) → 체험 종료(403) → 월 예산(503) → 주·평생 한도(429) → 분당 6회·동시 1건(429).
+// 순서: 사용자·레버 읽기(D1 두 번, 전과 같음) → 체험 종료(403) → 월 예산(503) → 주·평생 한도(429) → 분당 6회·동시 1건(429, 대화와 맡긴 일 대신 처리는 따로 센다).
 // 앞에서 걸리면 모델을 부르지 않고, 쿼터·분당 카운터도 쓰지 않고, ai_tasks 행도 만들지 않는다. 체험 종료만 감사용 사유 수(ai-blocked-…)를 센다.
 // 통과하면 동시 1건 락을 쥔 채 돌려준다. 부른 쪽이 반드시 finally에서 release()를 부른다(만료 60초라 죽어도 스스로 풀린다).
 import {
@@ -12,6 +12,7 @@ export const SERVER_AI_RATE = Object.freeze({
   perMinute: 6,            // 기기별 분당 상한(두 길 합쳐서)
   minuteCounter: "ai-cmd",
   lock: "ai-call",         // 기존 claim/release(LIMITS.lockMs = 60초)를 AI 이름으로만 쓴다
+  backgroundLock: "ai-fallback", // 맡긴 일 대신 처리(대표 결정 2026-11-26: 대화를 막지 않게 따로 1건)
   busyRetrySeconds: 5,
 });
 
@@ -19,7 +20,7 @@ export const SERVER_AI_RATE = Object.freeze({
  * 관문을 연다. 막히면 { response }. 통과하면 { user, config, budget, release }.
  * counted가 false면(2차 왕복) 주·평생 한도를 보지 않는다 — 1차에서 이미 셌다. 체험·예산·분당·락은 똑같이 본다.
  */
-export async function openGate(ctx, { db, tz = null, reason = "other", counted = true }) {
+export async function openGate(ctx, { db, tz = null, reason = "other", counted = true, lock: lockName = SERVER_AI_RATE.lock }) {
   const now = ctx.now;
   const user = await ensureUser(db, ctx.master, now, tz);
   const system = await readSystem(db);
@@ -37,10 +38,10 @@ export async function openGate(ctx, { db, tz = null, reason = "other", counted =
   if (counted && view.remaining === 0) return { response: quotaExceeded(view) };
   const minute = await ctx.state.call("countMinute", { name: SERVER_AI_RATE.minuteCounter, limit: SERVER_AI_RATE.perMinute, now });
   if (!minute.ok) return { response: rateLimited(minute.retryAfter) };
-  const lock = await ctx.state.call("claim", { name: SERVER_AI_RATE.lock, now });
+  const lock = await ctx.state.call("claim", { name: lockName, now });
   if (!lock.ok) return { response: rateLimited(SERVER_AI_RATE.busyRetrySeconds) };
   try { await maybeBetaNotice(ctx, db, user, config, now); } catch { /* 예고는 답을 막지 않는다 */ }
-  return { user, config, budget, release: () => ctx.state.call("release", { name: SERVER_AI_RATE.lock }).catch(() => {}) };
+  return { user, config, budget, release: () => ctx.state.call("release", { name: lockName, at: now }).catch(() => {}) };
 }
 
 /**

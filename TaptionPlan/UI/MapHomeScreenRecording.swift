@@ -36,14 +36,22 @@ struct MapHomeDictationTranscript: Equatable {
         mayRepeatTail = false
     }
 
-    /// `next`의 첫머리와 똑같은 `previous`의 끝 낱말들(네 글자 이상)을 뗀다. 「어제 이동거리는」 뒤에
-    /// 「이동거리는 얼마야」가 오면 겹친 말이 한 번만 남는다(VOI1126A01).
+    /// `next`의 첫머리 낱말들과 똑같은 `previous`의 끝 낱말들(네 글자 이상)을 뗀다. 「어제 이동거리는」 뒤에
+    /// 「이동거리는 얼마야」가 오면 겹친 말이 한 번만 남는다(VOI1126A01). 낱말 중간에서 끊기는 일치(「회의 자료」+
+    /// 「회의 자료실」)와 숫자가 든 말(「점심 12000원」+「12000원 저녁」)은 따로 한 말로 보고 둔다.
     private static func dropping(repeatedBy next: String, from previous: String) -> String {
         let words = previous.split(whereSeparator: \.isWhitespace)
-        let head = compact(next)
+        var heads = Set<String>()
+        var head = ""
+        for word in next.split(whereSeparator: \.isWhitespace) {
+            head += compact(String(word))
+            heads.insert(head)
+        }
         for index in words.indices {
-            let tail = words[index...].joined()
-            if tail.count >= 4, head.hasPrefix(tail) { return words[..<index].joined(separator: " ") }
+            let tail = compact(words[index...].joined())
+            if tail.count >= 4, !tail.contains(where: \.isNumber), heads.contains(tail) {
+                return words[..<index].joined(separator: " ")
+            }
         }
         return previous
     }

@@ -45,6 +45,40 @@ enum MapHomeRecordSearch {
         return tokens.allSatisfy { hay.contains($0) }
     }
 
+    /// 화면 본문은 한 번 그릴 때 결과를 여러 번 읽고 지도가 움직여도 다시 그린다. 검색어와 기록이 그대로면 앞 결과를 준다.
+    /// 바뀌지 않은 배열끼리의 비교는 저장소가 같아 바로 끝난다.
+    @MainActor
+    final class Cache {
+        private struct Key: Equatable {
+            var query: String
+            var plans: [PlanRecord]
+            var stays: [PlaceStay]
+            var memos: [ActionMemo]
+            var ledger: [LedgerEntry]
+            var calendarEvents: [CalendarRecord]
+            var travel: [TravelSegment]
+            var language: MapHomeLanguage
+        }
+        static let shared = Cache()
+        private var last: (key: Key, sections: [Section])?
+        /// 실제로 다시 찾은 횟수(시험용).
+        private(set) var searches = 0
+
+        func sections(
+            _ query: String, plans: [PlanRecord], stays: [PlaceStay], memos: [ActionMemo], ledger: [LedgerEntry],
+            calendarEvents: [CalendarRecord], travel: [TravelSegment], language: MapHomeLanguage
+        ) -> [Section] {
+            let key = Key(query: query, plans: plans, stays: stays, memos: memos, ledger: ledger,
+                          calendarEvents: calendarEvents, travel: travel, language: language)
+            if let last, last.key == key { return last.sections }
+            searches += 1
+            let sections = MapHomeRecordSearch.search(query, plans: plans, stays: stays, memos: memos, ledger: ledger,
+                                                      calendarEvents: calendarEvents, travel: travel, language: language)
+            last = (key, sections)
+            return sections
+        }
+    }
+
     static func search(
         _ query: String,
         plans: [PlanRecord],

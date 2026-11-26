@@ -199,11 +199,12 @@ extension AppModel {
         Task { await persist() }
     }
 
-    func confirmTravel(_ travelID: UUID, mode: TravelMode) {
-        confirmTravel([travelID], mode: mode)
+    func confirmTravel(_ travelID: UUID, mode: TravelMode, byUser: Bool = true) {
+        confirmTravel([travelID], mode: mode, byUser: byUser)
     }
 
-    func confirmTravel(_ travelIDs: [UUID], mode: TravelMode) {
+    /// `byUser`가 false면(AI 명령) 기록만 고치고 「사용자가 고친 표본·오답 노트」는 남기지 않는다(REV1126A02).
+    func confirmTravel(_ travelIDs: [UUID], mode: TravelMode, byUser: Bool = true) {
         let ids = Set(travelIDs)
         let previousSegments = snapshot.travel.filter { ids.contains($0.id) }
         var corrections = snapshot.settings.movementCorrections
@@ -244,7 +245,7 @@ extension AppModel {
             !$0.isDeleted && $0.route.travelID.map(ids.contains) == true
         }
         Task {
-            guard await persist() else { return }
+            guard await persist(), byUser else { return }
             for before in changedBefore {
                 captureMisclassification(
                     kind: .travel, span: before.span,
@@ -264,10 +265,10 @@ extension AppModel {
     }
 
     /// 탈것 탑승 질문의 답(BCF1114A01). 수단을 사용자 확인으로 굳히고, 버스 노선을 골랐으면 근거와 기록 이름에 남긴다.
-    func confirmRide(_ travelID: UUID, mode: TravelMode, busRoute: BusRouteCheck.Route?) {
+    func confirmRide(_ travelID: UUID, mode: TravelMode, busRoute: BusRouteCheck.Route?, byUser: Bool = true) {
         guard let segment = snapshot.travel.first(where: { $0.id == travelID }) else { return }
         if mode == .bus, let busRoute { BusRouteCheck.remember(segment, routes: [busRoute]) }
-        confirmTravel(travelID, mode: mode)
+        confirmTravel(travelID, mode: mode, byUser: byUser)
         if let index = snapshot.travel.firstIndex(where: { $0.id == travelID }) {
             snapshot.travel[index].evidence.removeAll { $0.hasPrefix("노선 ") }
             if mode == .bus, let busRoute { snapshot.travel[index].evidence.append("노선 " + busRoute.number) }
@@ -276,13 +277,13 @@ extension AppModel {
     }
 
     /// 번호·노선을 정해 준다(RDQ1114A01). 버스는 그 번호 하나로, 지하철은 정해 준 노선으로 이름표에 남긴다.
-    func confirmRideLine(_ travelID: UUID, line: String) {
+    func confirmRideLine(_ travelID: UUID, line: String, byUser: Bool = true) {
         guard let segment = snapshot.travel.first(where: { $0.id == travelID }) else { return }
         if segment.mode == .subway {
             SubwayLineChoice.remember(segment, line: line)
-            confirmTravel(travelID, mode: .subway)
+            confirmTravel(travelID, mode: .subway, byUser: byUser)
         } else {
-            confirmRide(travelID, mode: .bus, busRoute: BusRouteCheck.Route(number: line, kind: ""))
+            confirmRide(travelID, mode: .bus, busRoute: BusRouteCheck.Route(number: line, kind: ""), byUser: byUser)
         }
     }
 

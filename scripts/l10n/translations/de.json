@@ -511,6 +511,7 @@
 "Localizable:글 내용": "Textinhalt"
 },
 "ui": {
+"다시 보내기|Send again": "Erneut senden",
 "{0}고속도로|{0} Expressway": "{0} Autobahn",
 "{0}고속도로 지선|{0} Expressway branch": "{0}-Autobahn (Zweigstrecke)",
 "통행료 금액 확인 필요|Check the toll amount": "Mautbetrag prüfen",

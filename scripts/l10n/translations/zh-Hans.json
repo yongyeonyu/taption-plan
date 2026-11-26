@@ -511,6 +511,7 @@
 "Localizable:글 내용": "文字内容"
 },
 "ui": {
+"다시 보내기|Send again": "重新发送",
 "{0}고속도로|{0} Expressway": "{0}高速公路",
 "{0}고속도로 지선|{0} Expressway branch": "{0}高速公路支线",
 "통행료 금액 확인 필요|Check the toll amount": "请确认通行费金额",

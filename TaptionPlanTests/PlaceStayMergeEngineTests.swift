@@ -110,8 +110,29 @@ final class PlaceStayMergeEngineTests: XCTestCase {
         XCTAssertTrue(first.isRegisteredFrequentPlace)
     }
 
+    func testOverlappingSamePlacePiecesJoinTheBridgedStay() throws {
+        let readings = [silentReading(0), silentReading(3), silentReading(6), silentReading(171)]
+        let later = stay(north: 15, from: 170, to: 200, key: "x", name: "확인된 위치", confirmed: true)
+        let result = bridged(readings, existing: [later])
+        XCTAssertEqual(result.map(\.span), [TimeSpan(start: start, end: start.addingTimeInterval(200 * 60))])
+    }
+
+    func testShortPassOrLongWalkIsNotBridged() {
+        XCTAssertTrue(bridged([silentReading(0), silentReading(165)]).isEmpty, "한 번 찍힌 것은 머문 것이 아니다")
+        let present = [silentReading(0), silentReading(6), silentReading(171)]
+        XCTAssertEqual(bridged(present).count, 1)
+        let walk = MotionActivityRecord(
+            span: TimeSpan(start: start.addingTimeInterval(3_600), end: start.addingTimeInterval(4_800)), motion: .walking, confidence: .high
+        )
+        XCTAssertTrue(bridged(present, motion: [walk]).isEmpty)
+        let still = MotionActivityRecord(
+            span: TimeSpan(start: start, end: start.addingTimeInterval(165 * 60)), motion: .stationary, confidence: .high
+        )
+        XCTAssertEqual(bridged([silentReading(0), silentReading(165)], motion: [still]).count, 1)
+    }
+
     func testSilenceIsNotBridgedWhenAwayTooLongOrDriven() {
-        let there = [silentReading(0), silentReading(165)]
+        let there = [silentReading(0), silentReading(6), silentReading(171)]
         let drive = MotionActivityRecord(
             span: TimeSpan(start: start.addingTimeInterval(3_600), end: start.addingTimeInterval(4_200)), motion: .automotive, confidence: .high
         )

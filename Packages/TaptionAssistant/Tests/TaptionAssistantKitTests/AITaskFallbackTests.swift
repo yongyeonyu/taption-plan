@@ -103,6 +103,15 @@ struct AITaskFallbackTests {
         #expect(retry.resolve(fromVoice: true, changed: true, at: start.addingTimeInterval(AssistantLearningFeed.VoiceRetry.window + 1)) == nil)
     }
 
+    @Test func voiceRetryPairsOnlySimilarSentences() {
+        typealias Retry = AssistantLearningFeed.VoiceRetry
+        #expect(Retry.resembles("코피 4500원", "커피 4500원"))
+        #expect(Retry.resembles("내일 치가", "내일 치과 일정"))
+        #expect(!Retry.resembles("안녕", "커피 4500원"))
+        #expect(!Retry.resembles("오늘 기분 어때", "점심 12000원"))
+        #expect(!Retry.resembles("네", "네"))
+    }
+
     @Test func networkReturnOnlyAfterADrop() {
         #expect(!AssistantNetworkReturn.isReturn(previous: nil, now: true), "처음 상태는 알리지 않는다")
         #expect(!AssistantNetworkReturn.isReturn(previous: true, now: true))

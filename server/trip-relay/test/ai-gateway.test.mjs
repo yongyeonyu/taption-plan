@@ -113,7 +113,7 @@ test("장소 도구 순서: Algolia → TourAPI → 카카오, 좌표는 돌려�
   assert.equal((await searchPlaces(o.env, { query: "동아웰빙타운" })).source, null, "하루 30건 하드 캡");
 });
 
-test("/ai/command: 성공 응답만 쿼터 1회 차감, 같은 reqId는 409, 맥락은 장소 이름만 상류로 간다", async () => {
+test("/ai/command: 성공 응답만 쿼터 1회 차감, 같은 reqId는 10분 안엔 같은 답·뒤엔 409, 맥락은 장소 이름만 상류로 간다", async () => {
   const o = await owner({ bedrock: [reply({ reply: "메모했어요", commands: [{ action: "addMemo", text: "주차 편했고 화장실 깔끔함" }] }), 500, 500] });
   const body = command("방금 동아웰빙타운 주차 편했고 화장실 깔끔함 메모", { context: { tz: "Asia/Seoul", placeName: "동아웰빙타운", latitude: 37.4012 } });
   const response = await ask(o, body);
@@ -124,8 +124,19 @@ test("/ai/command: 성공 응답만 쿼터 1회 차감, 같은 reqId는 409, 맥
   const sent = JSON.stringify(o.up.calls.find((c) => c.kind === "bedrock").body);
   assert.equal(sent.includes("동아웰빙타운"), true);
   assert.equal(sent.includes("37.4012"), false, "좌표는 AI로 가지 않는다");
+  const calls = o.up.calls.length;
+  const replayed = await ask(o, body);
+  assert.deepEqual(await replayed.json(), result, "10분 안에 다시 오면 같은 답");
+  assert.equal(o.up.calls.length, calls, "모델을 다시 부르지 않는다");
+  const kept = [...o.env.USER_STATE.instances].filter(([name]) => name.startsWith("reply:"));
+  assert.equal(kept.length >= 1, true);
+  const stored = JSON.stringify([...kept[0][1].storage.map]);
+  assert.equal(stored.includes("sealed") && !stored.includes("메모했어요"), true, "봉인해서만 둔다");
+  assert.equal(kept[0][1].storage.alarm > 0, true, "알람으로 지운다");
+  const base = o.env.NOW();
+  o.env.NOW = () => base + COMMAND_LIMITS.replyKeepMs + 1;
   const again = await ask(o, body);
-  assert.equal(again.status, 409, "같은 reqId는 한 번만");
+  assert.equal(again.status, 409, "시간이 지나면 같은 reqId는 거절");
   assert.equal((await again.json()).status, "done");
   // 상류가 실패하면 차감하지 않고 on_device로 넘긴다.
   const failedBody = command("오늘 일정 알려줘");

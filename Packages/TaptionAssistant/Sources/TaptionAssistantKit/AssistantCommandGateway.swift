@@ -570,13 +570,20 @@ public struct AssistantAIConsent: Equatable, Sendable {
         return !now.cloud && !now.declined
     }
 
+    /// 켜 두었던 학습이 꺼지면 서버에 알릴 표시를 남긴다(`AITaskQueue.withdrawLearning`).
+    private static func noteWithdrawal(_ defaults: UserDefaults) {
+        if defaults.bool(forKey: learningKey) { defaults.set(true, forKey: AITaskQueue.learningWithdrawnKey) }
+    }
+
     public static func accept(learning: Bool, _ defaults: UserDefaults = .standard) {
+        if !learning { noteWithdrawal(defaults) }
         defaults.set(version, forKey: versionKey)
         defaults.set(learning, forKey: learningKey)
         defaults.removeObject(forKey: declinedKey)
     }
 
     public static func decline(_ defaults: UserDefaults = .standard) {
+        noteWithdrawal(defaults)
         defaults.removeObject(forKey: versionKey)
         defaults.set(false, forKey: learningKey)
         defaults.set(true, forKey: declinedKey)
@@ -584,11 +591,13 @@ public struct AssistantAIConsent: Equatable, Sendable {
 
     /// 동의를 거둔다(설정에서). 다음에 다시 묻는다.
     public static func reset(_ defaults: UserDefaults = .standard) {
+        noteWithdrawal(defaults)
         [versionKey, learningKey, declinedKey].forEach(defaults.removeObject(forKey:))
     }
 
     /// 서버 AI 동의는 둔 채 학습만 켜고 끈다(설정에서). 서버 AI에 동의하지 않았으면 켜지 않는다.
     public static func setLearning(_ on: Bool, _ defaults: UserDefaults = .standard) {
+        if !on { noteWithdrawal(defaults) }
         defaults.set(on && current(defaults).cloud, forKey: learningKey)
     }
 }

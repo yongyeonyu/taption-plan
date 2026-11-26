@@ -8,165 +8,6 @@ import TaptionPlanCore
 // - 서버를 못 쓰면(쿼터·키 없음·연결 없음·네트워크) 하던 말을 메모로 저장하는 기기 안 길로 내려간다.
 // 메모 아이콘이 사라진 대신 ✏️ 직접 쓰기(메모 편집기)·✏️ 메모로 바로 저장·가계부 칩을 여기에 둔다.
 
-/// 미니 채팅에 보낼 문맥. 장소는 이름만, 시각은 현지 HH:mm(대표 결정 2026-11-22). 좌표 칸이 없다.
-enum MapHomeAICommandContext {
-    static let hereWindow: TimeInterval = 15 * 60
-    /// 이보다 짧은 이동은 싣지 않는다(브리지 20261123-1805: 오늘 전체 중 큰 덩어리만).
-    static let shortMove: TimeInterval = 5 * 60
-
-    /// 하루 활동(장소 이름 공유 수준에서 만든 것)에서 오늘 0시부터 지금까지의 큰 덩어리(최대 30개)·오늘 일정·최근 메모를 뽑는다.
-    /// 예전에는 최근 3시간만 보내 「오늘 어디 갔지?」에 오전 기록이 빠졌다(RQY1123A01).
-    @MainActor
-    static func make(day: AssistantActivityDay?, base: AssistantConverse.Context, timeZone: TimeZone, now: Date) -> AssistantCommandGateway.Context {
-        var context = AssistantCommandGateway.Context(base: base, tz: timeZone.identifier)
-        guard let day else { return context }
-        let parse = { (text: String) in AssistantActivityBuilder.Stamp.instantParser.date(from: text) }
-        var clock = Calendar(identifier: .gregorian)
-        clock.timeZone = timeZone
-        let hhmm = { (date: Date) -> String in
-            let parts = clock.dateComponents([.hour, .minute], from: date)
-            return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
-        }
-        let since = clock.startOfDay(for: now)
-        var recent: [(Date, TimeInterval, AssistantCommandGateway.Recent)] = []
-        for visit in day.visits ?? [] {
-            guard let start = parse(visit.start), let end = parse(visit.end), end >= since, start <= now else { continue }
-            recent.append((start, min(end, now).timeIntervalSince(max(start, since)), .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "visit", placeName: visit.place)))
-            if now.timeIntervalSince(end) <= hereWindow { context.placeName = visit.place }
-        }
-        for move in day.moves ?? [] {
-            guard let start = parse(move.start), let end = parse(move.end), end >= since, start <= now,
-                  end.timeIntervalSince(start) >= shortMove else { continue }
-            recent.append((start, min(end, now).timeIntervalSince(max(start, since)), .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "move", mode: move.mode, placeName: move.to)))
-        }
-        for record in day.records {
-            guard let start = parse(record.start), let end = parse(record.end), end >= since, start <= now else { continue }
-            recent.append((start, min(end, now).timeIntervalSince(max(start, since)), .init(start: hhmm(max(start, since)), end: hhmm(min(end, now)), kind: "activity", title: record.category.title)))
-        }
-        context.recent = trimmed(recent, limit: AssistantCommandGateway.maxRecent)
-        context.schedule = day.plans.prefix(10).map { .init(start: $0.start, end: $0.end, title: $0.title) }
-        context.memos = day.memos.suffix(5).map { .init(time: $0.time, text: $0.text) }
-        context.todaySummary = summary(day)
-        return context
-    }
-
-    /// 상한을 넘으면 오래된 것(오전)이 아니라 짧은 덩어리부터 뺀다. 하루 전체가 남고 시간순으로 보낸다.
-    static func trimmed(_ items: [(Date, TimeInterval, AssistantCommandGateway.Recent)], limit: Int) -> [AssistantCommandGateway.Recent] {
-        let kept = items.count > limit
-            ? Array(items.enumerated().sorted { $0.element.1 == $1.element.1 ? $0.offset > $1.offset : $0.element.1 > $1.element.1 }.prefix(limit).map(\.element))
-            : items
-        return kept.sorted { $0.0 < $1.0 }.map(\.2)
-    }
-
-    /// 오늘 요약(브리지 20261123-1810): 대분류 시간·걸음·수면·수입·지출. 숫자와 대분류 이름만.
-    static func summary(_ day: AssistantActivityDay) -> AssistantDaySummary? {
-        let expenses = day.expenses ?? []
-        let sum = { (kind: String) -> Int? in
-            let rows = expenses.filter { $0.kind == kind }.compactMap { $0.amountKRW ?? ($0.currency == "KRW" ? $0.amount : nil) }
-            return rows.isEmpty ? nil : Int(rows.reduce(0, +).rounded())
-        }
-        let sleep = (day.sleep ?? []).map(\.minutes).reduce(0, +)
-        let summary = AssistantDaySummary(
-            steps: day.summary.steps,
-            incomeKRW: sum("income"),
-            expenseKRW: sum("expense"),
-            sleepMinutes: sleep > 0 ? sleep : nil,
-            categories: day.summary.categories.filter { $0.minutes > 0 }.sorted { $0.minutes > $1.minutes }
-                .map { .init(id: $0.id, title: $0.title, minutes: $0.minutes) }
-        )
-        return summary.isEmpty ? nil : summary
-    }
-
-    /// 앱이 이미 가진 오늘 날씨(시간 막대에 그리는 것)를 AI용 요약으로. 좌표·장소 이름은 넣지 않는다.
-    /// 지금 값은 지금 이전의 마지막 값(없으면 가장 가까운 값), 최저·최고는 오늘 값 전체, 강수확률은 지금부터 오늘 끝까지의 최댓값,
-    /// 시간별은 지금 이후 시각마다 하나씩 6칸까지.
-    static func weather(_ contexts: [WeatherContext], timeZone: TimeZone, now: Date) -> AssistantCommandGateway.Weather? {
-        var clock = Calendar(identifier: .gregorian)
-        clock.timeZone = timeZone
-        let today = contexts.filter { clock.isDate($0.observedAt, inSameDayAs: now) && $0.temperatureCelsius.isFinite }
-            .sorted { $0.observedAt < $1.observedAt }
-        guard !today.isEmpty else { return nil }
-        let hhmm = { (date: Date) -> String in
-            let parts = clock.dateComponents([.hour, .minute], from: date)
-            return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
-        }
-        let current = today.last { $0.observedAt <= now } ?? today.min { abs($0.observedAt.timeIntervalSince(now)) < abs($1.observedAt.timeIntervalSince(now)) }
-        let temps = today.map(\.temperatureCelsius)
-        let ahead = today.filter { $0.observedAt >= now.addingTimeInterval(-1_800) }
-        let chances = (ahead.isEmpty ? [current].compactMap { $0 } : ahead).compactMap(\.precipitationChance)
-        var seenHours = Set<Int>()
-        var hours: [AssistantCommandGateway.Weather.Hour] = []
-        for item in ahead where item.observedAt > now {
-            let hour = clock.component(.hour, from: item.observedAt)
-            guard seenHours.insert(hour).inserted else { continue }
-            hours.append(.init(time: hhmm(item.observedAt), tempC: item.temperatureCelsius, condition: item.condition, precipChance: item.precipitationChance))
-            if hours.count == 6 { break }
-        }
-        return AssistantCommandGateway.Weather(
-            tempC: current?.temperatureCelsius, condition: current?.condition, minC: temps.min(), maxC: temps.max(),
-            precipChance: chances.max(), observedAt: current.map { hhmm($0.observedAt) }, hourlySummary: hours
-        )
-    }
-
-    /// 연결 AI 작업 큐용 문맥(글자 사전). 서버 큐 문맥은 2,000자까지라 칸마다 짧게 줄인다. 좌표는 없다.
-    static func taskContext(_ context: AssistantCommandGateway.Context) -> [String: String] {
-        var out: [String: String] = ["today": context.base.today, "timeZone": context.tz]
-        if let place = context.placeName { out["placeName"] = String(place.prefix(60)) }
-        let join = { (rows: [String], max: Int) in String(rows.joined(separator: "; ").prefix(max)) }
-        let recent = context.recent.map { [$0.start + ($0.end.map { "-" + $0 } ?? ""), $0.kind, $0.mode, $0.placeName, $0.title].compactMap { $0 }.joined(separator: " ") }
-        if !recent.isEmpty { out["recent"] = join(recent, 400) }
-        let schedule = context.schedule.map { "\($0.start) \($0.title)" }
-        if !schedule.isEmpty { out["schedule"] = join(schedule, 400) }
-        let memos = context.memos.map { [$0.time, String($0.text.prefix(80))].compactMap { $0 }.joined(separator: " ") }
-        if !memos.isEmpty { out["memos"] = join(memos, 300) }
-        if let weather = context.weather {
-            let degrees = { (value: Double?) in value.map { String(format: "%.0f°C", $0) } }
-            var parts: [String] = []
-            if let now = degrees(weather.tempC) { parts.append("now " + now + (weather.condition.map { " " + $0 } ?? "")) }
-            if let low = degrees(weather.minC), let high = degrees(weather.maxC) { parts.append("today \(low)~\(high)") }
-            if let chance = weather.precipChance { parts.append("rain \(Int((chance * 100).rounded()))%") }
-            let hours = weather.hourlySummary.map { [$0.time, degrees($0.tempC), $0.condition, $0.precipChance.map { "\(Int(($0 * 100).rounded()))%" }].compactMap { $0 }.joined(separator: " ") }
-            if !hours.isEmpty { parts.append("hourly " + hours.joined(separator: ", ")) }
-            if !parts.isEmpty { out["weather"] = join(parts, 400) }
-        }
-        return out
-    }
-
-    /// 받아쓰기 힌트: 오늘 장소 이름·분류 이름·일정 제목.
-    /// 받아쓰기가 자주 틀리는 앱 고유어(AIG1126A01 [20]).
-    static let appWords = ["가계부", "메모", "일정", "여행 가안", "화랑이", "춘향이", "윤복이", "BOKKI", "복희"]
-
-    /// 받아쓰기 힌트(최대 100개): 앱 고유어 → 분류 → 오늘 기록 → 자주 가는 곳 20 → 자주 쓰는 가게 50 순서.
-    static func hints(day: AssistantActivityDay?, categories: [String], places: [String] = [], merchants: [String] = []) -> [String] {
-        var words = appWords + categories
-        if let day {
-            words += (day.visits ?? []).map(\.place)
-            words += day.plans.map(\.title)
-            words += (day.moves ?? []).compactMap(\.to)
-        }
-        words += frequent(places, limit: 20) + frequent(merchants, limit: 50)
-        return MapHomeDictation.hints(words)
-    }
-
-    /// 자주 나온 이름부터(같으면 가나다). 빈 이름·숫자가 네 자리 넘게 든 이름(번호·주소 꼴)은 뺀다.
-    static func frequent(_ names: [String], limit: Int) -> [String] {
-        var counts: [String: Int] = [:]
-        for name in names {
-            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty, trimmed.range(of: #"\d{4,}"#, options: .regularExpression) == nil else { continue }
-            counts[trimmed, default: 0] += 1
-        }
-        return counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(limit).map(\.key)
-    }
-
-    /// 지금 앱이 가진 장소·가계부에서 힌트를 만든다(최근 가계부 2,000건).
-    @MainActor
-    static func hints(day: AssistantActivityDay?, categories: [String], model: AppModel) -> [String] {
-        hints(day: day, categories: categories, places: model.snapshot.places.map(\.displayName),
-              merchants: LedgerBook.shared.entries.suffix(2_000).map(\.title))
-    }
-}
-
 struct MapHomeAIMiniChat: View {
     let model: AppModel
     let language: MapHomeLanguage
@@ -227,6 +68,9 @@ struct MapHomeAIMiniChat: View {
     @State private var fromVoice = false
     /// 마이크를 꾹 눌러 듣기 시작했는지(떼면 멈추고 보낸다).
     @State private var heldMic = false
+    /// 마이크를 누르고 있는지. 손을 떼거나 누름이 취소되면 스스로 false가 된다.
+    @GestureState private var micDown = false
+    @State private var holdTask: Task<Void, Never>?
     @State private var tripDraft: TripDraft?
     /// 서버가 찾아 준 장소(places·trip_pack).
     @State private var foundPlaces: AssistantCommandGateway.Search?
@@ -248,6 +92,10 @@ struct MapHomeAIMiniChat: View {
     @State private var offersConsent = false
     /// 기기에서 못 한 말. 사용자가 [서버 AI로 물어보기]를 눌렀을 때만 서버로 보낸다(QTA1124A01 5-2, 자동 승격 없음).
     @State private var askServerText: String?
+    /// 답이 늦어 끊긴 말. [다시 보내기]는 같은 요청 ID로 보내 두 번 처리되지 않게 한다(REV1126A02).
+    @State private var resend: (text: String, reqID: String)?
+    /// 맡겨 둔 말을 처리하는 중. 연결 복귀 알림과 화면 열기가 겹쳐도 한 번만 돈다.
+    @State private var isProcessingOffline = false
     /// 체험 종료(`pro_required`) 뒤 기기에서 되는 대체 동작 칩(5-4).
     @State private var offersOnDeviceActions = false
     @FocusState private var inputFocused: Bool
@@ -280,6 +128,8 @@ struct MapHomeAIMiniChat: View {
             }
         }
         .onDisappear {
+            holdTask?.cancel()
+            heldMic = false
             dictation.stop()
             handOffWatcher?.cancel()
             handOffWatcher = nil
@@ -327,9 +177,9 @@ struct MapHomeAIMiniChat: View {
         lines = []
         foundPlaces = nil
         pending = nil
-        fallbackText = nil
-        askServerText = nil
-        offersOnDeviceActions = false
+        leaveFallback()
+        recordSearch = nil
+        recordCards = nil
         MapHomeAIMiniChatStore.saveLines([])
         // 설정 파일(AppSettingsFile)은 백그라운드로 갈 때만 적힌다. 그 전에 앱이 꺼지면 지운 대화가 켤 때 되살아나므로 바로 적는다.
         AppSettingsFile.save()
@@ -470,6 +320,12 @@ struct MapHomeAIMiniChat: View {
                                 .background(Color.tpSurface, in: Capsule())
                         }
                     }
+                    if let resend {
+                        chip(language.text("다시 보내기", "Send again"), "arrow.clockwise") {
+                            leaveFallback()
+                            askServer(resend.text, turns: turns(before: resend.text), reqID: resend.reqID, isResend: true)
+                        }
+                    }
                     if offersOnDeviceActions { onDeviceActionChips }
                     if let askServerText, serverReady, AssistantAIConsent.current().cloud {
                         chip(language.text("서버 AI로 물어보기", "Ask server AI"), "sparkles") {
@@ -520,6 +376,7 @@ struct MapHomeAIMiniChat: View {
     private func leaveFallback() {
         fallbackText = nil
         askServerText = nil
+        resend = nil
         offersOnDeviceActions = false
     }
 
@@ -537,28 +394,17 @@ struct MapHomeAIMiniChat: View {
 
     private var inputBar: some View {
         HStack(spacing: 8) {
-            Button {
-                // 꾹 눌러 말한 뒤 뗀 것은 이미 끝냈다. 손을 뗄 때 오는 누름을 한 번 무시한다.
-                if heldMic { heldMic = false; return }
-                if dictation.isListening { dictation.stop() } else { listen() }
-            } label: {
-                Image(systemName: dictation.isListening ? "waveform.circle.fill" : "mic.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(dictation.isListening ? Color.red : Color.tpAccent)
-                    .symbolEffect(.pulse, isActive: dictation.isListening)
-            }
-            // AIG1126A01 [19]: 꾹 누르고 말하다 떼면 바로 보낸다(떼면 받아쓰기가 끝나 마지막 글이 보내진다).
-            .onLongPressGesture(minimumDuration: 0.35) {
-                guard !dictation.isListening else { return }
-                heldMic = true
-                listen()
-            } onPressingChanged: { pressing in
-                guard !pressing, heldMic else { return }
-                if dictation.isListening { dictation.stop() }
-                // 손을 뗄 때 단추 누름이 오지 않는 경우도 있어 잠시 뒤 표시를 지운다.
-                Task { @MainActor in try? await Task.sleep(for: .milliseconds(400)); heldMic = false }
-            }
-            .accessibilityLabel(dictation.isListening ? language.text("말하기 멈추기", "Stop speaking") : language.text("말하기", "Speak"))
+            Image(systemName: dictation.isListening ? "waveform.circle.fill" : "mic.circle.fill")
+                .font(.title2)
+                .foregroundStyle(dictation.isListening ? Color.red : Color.tpAccent)
+                .symbolEffect(.pulse, isActive: dictation.isListening)
+                .contentShape(Rectangle())
+                // AIG1126A01 [19]: 짧게 누르면 듣기 시작·멈춤, 꾹 누르고 말하다 떼면 바로 보낸다(떼면 받아쓰기가 끝나 마지막 글이 보내진다).
+                .gesture(DragGesture(minimumDistance: 0).updating($micDown) { _, down, _ in down = true })
+                .onChange(of: micDown) { _, down in if down { micPressed() } else { micReleased() } }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { toggleListening() }
+                .accessibilityLabel(dictation.isListening ? language.text("말하기 멈추기", "Stop speaking") : language.text("말하기", "Speak"))
             .accessibilityHint(language.text("누르면 듣기 시작, 꾹 누르고 말하다 떼면 바로 보내요", "Tap to listen, or hold, speak and release to send"))
             // AIC1123A01(대표 2026-11-23): AI 고르기는 마이크 오른쪽 작은 알약, 보내기는 키보드 엔터.
             aiPicker
@@ -670,14 +516,17 @@ struct MapHomeAIMiniChat: View {
         if serverReady { _ = await AssistantCommandGateway.fetchQuota(env: .live) }
         connections = await Self.loadConnections()
         if !aiTarget.isEmpty, !connections.contains(where: { $0.id == aiTarget }), !connections.isEmpty { aiTarget = "" }
-        await processOfflineQueue(base: base(), consent: AssistantAIConsent.current())
         if let initialText, !trimmed(initialText).isEmpty {
             input = initialText
             send()
-            return
+        } else if !MapHomeDictation.isPermissionDenied {
+            // 기본은 말하기다. 권한이 없으면 글자 입력으로 둔다.
+            listen()
+        } else {
+            inputFocused = true
         }
-        // 기본은 말하기다. 권한이 없으면 글자 입력으로 둔다.
-        if !MapHomeDictation.isPermissionDenied { listen() } else { inputFocused = true }
+        // 맡겨 둔 말은 서버를 기다릴 수 있어 마이크를 연 뒤에 처리한다.
+        await processOfflineQueue(base: base(), consent: AssistantAIConsent.current())
     }
 
     private func listen() {
@@ -685,6 +534,42 @@ struct MapHomeAIMiniChat: View {
             await dictation.start(localeIdentifier: MapHomeDictation.speechLocaleIdentifier())
             if let error = dictation.errorMessage { say(error) }
         }
+    }
+
+    private func toggleListening() {
+        if dictation.isListening { dictation.stop() } else { listen() }
+    }
+
+    /// 0.35초 넘게 누르고 있으면 「누르는 동안 듣기」가 된다. 이때는 말이 잠시 끊겨도 스스로 멈추지 않는다.
+    private func micPressed() {
+        holdTask?.cancel()
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            heldMic = true
+            dictation.silenceAutoStop = nil
+            // 이미 듣고 있었으면 그대로 두고, 뗄 때 보낸다.
+            guard !dictation.isListening else { return }
+            await dictation.start(localeIdentifier: MapHomeDictation.speechLocaleIdentifier())
+            if let error = dictation.errorMessage { say(error) }
+            // 권한·마이크를 준비하는 사이 손을 뗐으면 바로 끝낸다.
+            if !heldMic { endHold() }
+        }
+    }
+
+    private func micReleased() {
+        if heldMic {
+            heldMic = false
+            if dictation.isListening { endHold() }
+        } else {
+            holdTask?.cancel()
+            toggleListening()
+        }
+    }
+
+    private func endHold() {
+        dictation.stop()
+        dictation.silenceAutoStop = Self.silenceSeconds
     }
 
     private func say(_ text: String) { lines.append(Line(role: .assistant, text: text)) }
@@ -696,6 +581,9 @@ struct MapHomeAIMiniChat: View {
         // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
         let voice = fromVoice
         fromVoice = false
+        // 서버로 가지 않는 말이 끼면 앞의 놓친 말과 짝짓지 않는다(서버로 가면 답을 받은 뒤에 본다).
+        let missed = voiceRetry
+        _ = voiceRetry.resolve(fromVoice: false, changed: false)
         let turns = lines.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
         lines.append(Line(role: .user, text: text))
         input = ""
@@ -721,24 +609,29 @@ struct MapHomeAIMiniChat: View {
             return
         }
         fromVoice = voice
+        voiceRetry = missed
         askServer(text, turns: Array(turns), correcting: correcting)
     }
 
     /// 서버 답이 끝났을 때: 말로 한 것을 놓쳤는지 적고, 놓친 직후 다시 말해 처리됐으면 그 짝을 오답 노트로 보낸다.
-    private func noteVoice(_ text: String, batch: AssistantCommandBatch) {
+    private func noteVoice(_ text: String, batch: AssistantCommandBatch, result: AssistantCommandGateway.Result) {
         let voice = fromVoice
         fromVoice = false
         let changed = !batch.commands.isEmpty
-        if let heard = voiceRetry.resolve(fromVoice: voice, changed: changed) {
+        // 답만 한 대화는 놓친 것일 수도 아닐 수도 있어, 다시 한 말이 앞의 말과 닮았을 때만 짝으로 본다.
+        let missed = !changed && result.search == nil && result.execution == .none
+        if let heard = voiceRetry.resolve(fromVoice: voice, changed: changed),
+           AssistantLearningFeed.VoiceRetry.resembles(heard, text) {
             let body = AssistantLearningFeed.voiceRetryBody(
                 heard: heard, retried: text, action: batch.commands.first?.action.kind.rawValue, learning: AssistantAIConsent.current().learning)
             Task { await AssistantLearningFeed.send(body, env: .live) }
         }
-        if voice, !changed { voiceRetry.noteMiss(text) }
+        if voice, missed { voiceRetry.noteMiss(text) }
     }
 
     /// 서버 AI로 보낸다: 자유 대화·여행 같은 서버 몫, 또는 사용자가 [서버 AI로 물어보기]를 직접 누른 말.
-    private func askServer(_ text: String, turns: [AssistantCommandGateway.Turn], correcting: [AssistantLearningFeed.Expense]? = nil) {
+    private func askServer(_ text: String, turns: [AssistantCommandGateway.Turn], correcting: [AssistantLearningFeed.Expense]? = nil,
+                           reqID: String = AssistantCommandGateway.newRequestID(), isResend: Bool = false) {
         guard serverReady else {
             offerMemo(text, because: .notConnected)
             return
@@ -753,7 +646,6 @@ struct MapHomeAIMiniChat: View {
         Task { @MainActor in
             defer { isSending = false }
             let context = commandContext(base: base(), consent: consent)
-            let reqID = AssistantCommandGateway.newRequestID()
             switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, env: .live) {
             case .success(let result): await handle(result, original: text, correcting: correcting)
             case .failure(.network):
@@ -765,6 +657,8 @@ struct MapHomeAIMiniChat: View {
             case .failure(let failure):
                 countServerBlock(failure, text: text)
                 if failure.fallsBackOnDevice { offerMemo(text, because: failure) } else { say(message(for: failure)) }
+                // 다시 보냈는데 앞 요청이 아직 돌고 있으면(.limited) 단추를 남긴다. 끝나면 같은 ID로 답을 받는다.
+                if failure == .timeout || (isResend && failure != .duplicate && failure != .rejected) { resend = (text, reqID) }
                 if MapHomeAIOnDevice.offersAlternatives(failure) {
                     offersOnDeviceActions = true
                     say(language.text("기기에서 해 드릴 수 있는 건 아래와 같아요.", "Here's what I can do on this device."))
@@ -804,7 +698,12 @@ struct MapHomeAIMiniChat: View {
         let today = calendar.startOfDay(for: now)
         let start = yesterday ? calendar.date(byAdding: .day, value: -1, to: today) ?? today : today
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
-        let snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
+        var snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
+        // 읽는 사이 기록이 바뀌면 빈 하루가 온다. 「기록 없음」으로 답하기 전에 두 번 더 읽는다.
+        for _ in 0..<2 where snapshot.actuals.isEmpty && snapshot.travel.isEmpty && snapshot.places.isEmpty {
+            try? await Task.sleep(for: .milliseconds(400))
+            snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
+        }
         let day = TimeSpan(start: start, end: min(end, now))
         let seconds: [String: TimeInterval]
         if let sealed = model.sealedDay(for: start), !sealed.categorySeconds.isEmpty {
@@ -920,14 +819,20 @@ struct MapHomeAIMiniChat: View {
     private func processOfflineQueue(base: AssistantConverse.Context, consent: AssistantAIConsent) async {
         let queue = offlineQueue
         let items = queue.items()
-        guard !items.isEmpty else { return }
+        // 확인을 기다리는 답이 있거나 보내는 중이면 건드리지 않는다. 다음에 열 때·연결될 때 이어 한다.
+        guard !items.isEmpty, !isProcessingOffline, !isSending, pending == nil else { return }
+        isProcessingOffline = true
+        defer { isProcessingOffline = false }
+        // 같은 말의 [메모로 저장] 칩이 남아 있으면 처리한 뒤 한 번 더 적히지 않게 치운다.
+        func dropChips(_ text: String) { if fallbackText == text || resend?.text == text { leaveFallback() } }
         var handled = 0
         var waiting: [AssistantCommandOfflineQueue.Item] = []
         for item in items {
             if case .onDeviceMemo(let body) = AssistantCommandOfflineQueue.tier(item.text) {
                 let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: body, at: item.createdAt), source: "app")
-                _ = await applied(AssistantCommandBatch(commands: [command], invalidIDs: []))
                 queue.remove(item.reqID)
+                dropChips(item.text)
+                _ = await applied(AssistantCommandBatch(commands: [command], invalidIDs: []))
                 handled += 1
             } else {
                 waiting.append(item)
@@ -938,6 +843,7 @@ struct MapHomeAIMiniChat: View {
         waiting.removeAll { MapHomeAIOnDevice.onDeviceReason(for: $0.text) != nil }
         if let first = local.first, let reason = MapHomeAIOnDevice.onDeviceReason(for: first.text) {
             queue.remove(first.reqID)
+            dropChips(first.text)
             handled += 1
             lines.append(Line(role: .user, text: first.text))
             runOnDevice(first.text, reason: reason)
@@ -945,16 +851,25 @@ struct MapHomeAIMiniChat: View {
         if local.isEmpty, serverReady, consent.cloud {
             let context = commandContext(base: base, consent: consent)
             for item in waiting.prefix(Self.offlineBatch) {
+                // 그 사이 사용자가 말을 보냈거나 이미 메모로 남긴 말은 넘어간다.
+                if isSending || pending != nil { break }
+                guard queue.items().contains(where: { $0.reqID == item.reqID }) else { continue }
                 let result = await AssistantCommandGateway.send(reqID: item.reqID, text: item.text, turns: [], context: context, env: .live)
                 switch result {
                 case .success(let reply):
                     queue.remove(item.reqID)
+                    dropChips(item.text)
                     handled += 1
+                    // 답을 기다리는 사이 사용자의 말이 확인을 기다리게 됐으면, 그 확인이 끝난 뒤에 보인다.
+                    while isSending || pending != nil {
+                        do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+                    }
                     lines.append(Line(role: .user, text: item.text))
-                    await handle(reply, original: item.text)
+                    await handle(reply, original: item.text, fromQueue: true)
                 case .failure(.duplicate):
                     // 서버가 이미 끝낸 말이다(결과는 다시 받을 수 없다). 조용히 버리지 않고 알린다.
                     queue.remove(item.reqID)
+                    dropChips(item.text)
                     lines.append(Line(role: .user, text: item.text))
                     say(message(for: .duplicate))
                 case .failure(.rejected):
@@ -974,10 +889,11 @@ struct MapHomeAIMiniChat: View {
         }
     }
 
-    private func handle(_ result: AssistantCommandGateway.Result, original: String, correcting: [AssistantLearningFeed.Expense]? = nil) async {
+    private func handle(_ result: AssistantCommandGateway.Result, original: String, correcting: [AssistantLearningFeed.Expense]? = nil,
+                        fromQueue: Bool = false) async {
         var batch = AssistantCommandParser.parse(result.commandsJSON) ?? AssistantCommandBatch(commands: [], invalidIDs: [])
         batch = AssistantCommandBatch(commands: batch.commands.map { var command = $0; command.source = "ai_command"; return command }, invalidIDs: [])
-        noteVoice(original, batch: batch)
+        if !fromQueue { noteVoice(original, batch: batch, result: result) }
         if let before = correcting {
             if let pair = AssistantLearningFeed.correction(from: before, to: AssistantLearningFeed.expenses(batch)) {
                 let learning = AssistantAIConsent.current().learning
@@ -1046,7 +962,7 @@ struct MapHomeAIMiniChat: View {
         guard !text.isEmpty else { return }
         if dictation.isListening { dictation.stop() }
         input = ""
-        fallbackText = nil
+        leaveFallback()
         offlineQueue.remove(text: text)
         if text.count <= TaptionPlanMemoRecord.maximumTextLength, onMemoHere(text) {
             say(language.text("지금 있는 곳과 하던 일에 메모로 남겼어요.", "Saved as a memo at your current place and activity."))

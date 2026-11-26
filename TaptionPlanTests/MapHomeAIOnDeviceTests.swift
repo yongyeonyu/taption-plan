@@ -45,6 +45,10 @@ final class MapHomeAIOnDeviceTests: XCTestCase {
         for text in ["어제 이동거리는 얼마야", "어제 이동 시간 알려줘", "어제 몇 시간 걸었어", "오늘 몇 km 이동했어", "How far did I go yesterday?"] {
             XCTAssertEqual(MapHomeAIOnDevice.onDeviceReason(for: text), .shortSummary, text)
         }
+        for text in ["오늘 몸무게 몇 키로야", "How far is Busan today", "어제 택시 몇 km 타고 12000원 썼어",
+                     "오늘 6시에 이동 시간 확인 알려줘", "어제보다 오늘 이동 거리 늘었어?"] {
+            XCTAssertFalse(AssistantRequestRoute.asksDayMovement(text), text)
+        }
         XCTAssertFalse(AssistantRequestRoute.asksDayMovement("지난주 이동 거리 알려줘"))
         XCTAssertFalse(AssistantRequestRoute.asksDayMovement("내일 얼마나 이동해야 해"))
     }

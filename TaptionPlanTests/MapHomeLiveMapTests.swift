@@ -503,6 +503,17 @@ final class MapHomeLiveMapTests: XCTestCase {
         XCTAssertEqual(transcript.text, "어제 이동거리는 얼마야")
     }
 
+    func testDictationKeepsRepeatsThatAreNotTheSameWords() {
+        for (partials, expected) in [
+            (["점심 12000원", "저", "12000원 저녁"], "점심 12000원 12000원 저녁"),
+            (["내일 회의 자료", "예", "회의 자료실 예약"], "내일 회의 자료 회의 자료실 예약"),
+        ] {
+            var transcript = MapHomeDictationTranscript()
+            for partial in partials { transcript.receive(partial) }
+            XCTAssertEqual(transcript.text, expected)
+        }
+    }
+
     func testDictationRepeatedPartialsDoNotDuplicate() {
         var transcript = MapHomeDictationTranscript()
         for partial in ["오늘", "오늘 회의", "오늘 회의", "오늘 회의는", "오늘 회의는"] {

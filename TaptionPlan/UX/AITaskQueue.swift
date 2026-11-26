@@ -5,6 +5,8 @@ import UserNotifications
 extension AITaskQueue {
     static func upload() async { await upload(env: .live) }
 
+    static func withdrawLearning() async { await withdrawLearning(env: .live) }
+
     static func deleteFinished() async -> Bool { await deleteFinished(env: .live) }
 
     /// 넣고 올린다. 연결된 AI가 없고 내장 AI 폴백도 쓸 수 없으면 넣지 않는다(맡길 곳이 없다, AIG1126A01).
@@ -12,7 +14,9 @@ extension AITaskQueue {
     static func enqueue(_ kind: Kind, text: String, day: Date? = nil, context: [String: String]? = nil, target: String? = nil,
                         id: String = UUID().uuidString, defaults: UserDefaults = .standard) -> Bool {
         let masked = mask(text).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !masked.isEmpty, MemoPolishQueue.hasConnection(defaults) || canFallBack(kind, defaults: defaults) else { return false }
+        // 이미 가계부에 넣은 결제를 다듬는 일(entryId)은 내장 AI가 하지 않으므로 연결한 AI가 있을 때만 넣는다.
+        let fallback = context?["entryId"] == nil && canFallBack(kind, defaults: defaults)
+        guard !masked.isEmpty, MemoPolishQueue.hasConnection(defaults) || fallback else { return false }
         var list = pendingUploads(defaults)
         list.append(Upload(id: id, kind: kind, text: String(masked.prefix(2_000)), date: day.map(dayText), context: context,
                            target: target.flatMap { $0.range(of: #"^[a-f0-9]{8}$"#, options: .regularExpression) == nil ? nil : $0 }))
@@ -42,6 +46,7 @@ extension AITaskQueue {
     /// 올린 뒤, 외부 AI가 기다림 안에 맡지 않은 일은 내장 AI에게 넘긴다(동의한 Pro만, 4분에 한 번까지, AIG1126A01).
     @discardableResult
     static func refresh(env: AssistantRegistration.Environment = .live) async -> [Task]? {
+        await withdrawLearning(env: env)
         await upload(env: env)
         if env.defaults === UserDefaults.standard, let result = await AITaskFallback.run(env: env, quota: AssistantQuotaStore.shared.load()) {
             TaptionPlanDiagnosticsLogger.shared.record("ai_task_fallback", fields: ["handled": String(result.handled), "blocked": result.blocked ?? "-"])

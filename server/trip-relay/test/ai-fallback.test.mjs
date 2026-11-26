@@ -242,3 +242,45 @@ test("이미 메모로 남긴 알림은 메모를 또 만들지 않는다", () =
   assert.deepEqual(shapeTaskResult({ kind: "notification_review" }, input, { memoSaved: "1" }).commands, []);
   assert.equal(shapeTaskResult({ kind: "notification_review" }, input).commands.length, 1);
 });
+
+test("학습 동의를 거두면 올라온 일의 표시를 지워, 외부 AI가 나중에 끝내도 학습하지 않는다", async () => {
+  const o = await setup();
+  setRow(o, "plan = 'pro'");
+  assert.equal((await send(o, "POST", "/keys", { keys: [{ token: o.ai, scope: "write", expiresAt: null }], pin: PIN })).status, 201);
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", learn: true }]);
+  assert.equal((await send(o, "POST", "/tasks/learning-off", undefined, o.ai)).status === 200, false, "주인 키만");
+  assert.deepEqual(await (await send(o, "POST", "/tasks/learning-off")).json(), { ok: true, cleared: 1 });
+  await send(o, "POST", "/tasks/claim", undefined, o.ai);
+  assert.equal((await send(o, "POST", "/tasks/result", { id: PAY, status: "done", result: "넣음" }, o.ai)).status, 200);
+  assert.equal(all(o, "SELECT 1 FROM ai_learning_events").length, 0);
+});
+
+test("낸 명령이 모두 버려진 일은 실패로 끝내고 횟수를 세지 않는다", async () => {
+  const o = await setup({ answers: [taskReply({ commands: [{ action: "deleteMemo", id: "x" }] })] });
+  setRow(o, "plan = 'pro'");
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", date: "2026-11-10" }]);
+  later(o, 11);
+  const result = await (await fallback(o)).json();
+  assert.deepEqual(result.handled, [{ id: PAY, kind: "payment_text", status: "failed", commands: 0 }]);
+  assert.equal(row(o).week_count, 0);
+});
+
+test("남은 시간이 모자라면 새 모델 일을 시작하지 않고 횟수 없이 돌려둔다", async () => {
+  const o = await setup({ env: { AI_FALLBACK_DEADLINE_MS: "1000" } });
+  setRow(o, "plan = 'pro'");
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", date: "2026-11-10" }]);
+  later(o, 11);
+  assert.deepEqual((await (await fallback(o)).json()).handled, []);
+  assert.equal(bedrockCalls(o), 0);
+  assert.equal((await tasks(o))[0].status, "waiting");
+});
+
+test("대화 잠금이 걸려 있어도 맡긴 일은 따로 처리한다", async () => {
+  const o = await setup();
+  setRow(o, "plan = 'pro'");
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", date: "2026-11-10" }]);
+  later(o, 11);
+  for (const [name, instance] of o.env.USER_STATE.instances) if (!name.includes(":")) await instance.storage.put("lock:ai-call", o.clock.now);
+  const result = await (await fallback(o)).json();
+  assert.equal(result.handled.length, 1);
+});

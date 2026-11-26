@@ -215,6 +215,9 @@ struct MapHomeNLEClipEditor: View {
                     Label(language.text("메모", "Memo"), systemImage: "plus").font(.tp(14, .semibold)).padding(.horizontal, 12).frame(minHeight: 38)
                 }
                 .buttonStyle(.plain)
+                // 적용하지 않은 편집이 있으면 닫으며 사라지므로 적용한 뒤에 쓰게 한다.
+                .disabled(hasChanges)
+                .opacity(hasChanges ? 0.45 : 1)
                 .accessibilityLabel(language.text("이 활동에 메모 추가", "Add a memo to this activity"))
             }
             Spacer()

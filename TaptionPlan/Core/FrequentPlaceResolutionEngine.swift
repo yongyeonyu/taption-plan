@@ -235,6 +235,10 @@ enum RegisteredPlaceSilentStay {
     /// 빈 시간 앞의 같은 곳 표본은 이 간격 안이면 같은 방문으로 앞당긴다.
     private static let arrivalGap: TimeInterval = 10 * 60
     private static let maximumAccuracyMeters = 100.0
+    /// 빈 시간 앞에 이만큼 그곳에 있었거나, 빈 시간의 대부분이 「가만히 있음」이어야 잇는다. 지나가며 한 번 찍힌 것은 잇지 않는다.
+    private static let minimumPresence: TimeInterval = 5 * 60
+    /// 걷기·달리기가 이만큼 이어졌으면 나갔다 온 것으로 본다.
+    private static let walkAway: TimeInterval = 15 * 60
 
     static func applying(
         to places: [PlaceStay],
@@ -266,8 +270,18 @@ enum RegisteredPlaceSilentStay {
                   let before = place(at: index - 1), let after = place(at: index), before.id == after.id,
                   candidates.contains(where: { $0.id == before.id }) else { continue }
             let hidden = TimeSpan(start: samples[index - 1].timestamp, end: samples[index].timestamp)
-            guard !motionActivities.contains(where: {
-                ($0.motion == .automotive || $0.motion == .cycling) && $0.span.intersection(with: hidden) != nil
+            let moving = motionActivities.compactMap { record in
+                record.span.intersection(with: hidden).map { (motion: record.motion, seconds: $0.duration) }
+            }
+            guard !moving.contains(where: {
+                $0.motion == .automotive || $0.motion == .cycling
+                    || (($0.motion == .walking || $0.motion == .running) && $0.seconds >= walkAway)
+            }) else { continue }
+            // 정확도가 낮아 판정에 쓰지 않은 표본이라도 오차를 빼고도 반경 밖이면 그곳을 벗어난 것이다.
+            guard !readings.contains(where: { reading in
+                guard reading.timestamp > hidden.start, reading.timestamp < hidden.end, let point = reading.point,
+                      point.horizontalAccuracy > maximumAccuracyMeters, let center = before.point else { return false }
+                return distanceMeters(point, center) - point.horizontalAccuracy > before.radiusMeters
             }) else { continue }
             var first = index - 1
             while first > 0,
@@ -275,19 +289,30 @@ enum RegisteredPlaceSilentStay {
                   place(at: first - 1)?.id == before.id {
                 first -= 1
             }
+            let still = moving.filter { $0.motion == .stationary }.reduce(0) { $0 + $1.seconds }
+            guard samples[index - 1].timestamp.timeIntervalSince(samples[first].timestamp) >= minimumPresence
+                    || still * 2 >= hidden.duration else { continue }
+            // 겹치거나 맞닿은 같은 곳 조각은 이 체류 하나로 합친다.
+            var span = TimeSpan(start: samples[first].timestamp, end: hidden.end)
+            while true {
+                let joined = result.filter { other in
+                    other.span.start <= span.end && other.span.end >= span.start
+                        && (other.placeKey == before.stablePlaceKey
+                            || other.point.flatMap { engine.nearestMatch(to: $0, candidates: all) }?.id == before.id)
+                }
+                guard !joined.isEmpty else { break }
+                span = TimeSpan(start: min(span.start, joined.map(\.span.start).min() ?? span.start),
+                                end: max(span.end, joined.map(\.span.end).max() ?? span.end))
+                let ids = Set(joined.map(\.id))
+                result.removeAll { ids.contains($0.id) }
+            }
             var stay = PlaceStay(
                 placeKey: before.stablePlaceKey, displayName: before.name,
-                span: TimeSpan(start: samples[first].timestamp, end: hidden.end),
-                confidence: .medium, point: samples[index - 1].point
+                span: span, confidence: .medium, point: samples[index - 1].point
             )
             stay.buildingName = before.name
             stay.floor = before.floor
             stay.isConfirmed = true
-            // 이은 시간 안의 같은 곳 조각은 이 체류 하나로 본다.
-            result.removeAll { inner in
-                inner.span.start >= stay.span.start && inner.span.end <= stay.span.end
-                    && inner.point.flatMap { engine.nearestMatch(to: $0, candidates: all) }?.id == before.id
-            }
             result.append(stay)
         }
         return result.sorted { $0.span.start < $1.span.start }

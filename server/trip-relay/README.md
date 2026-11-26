@@ -210,6 +210,7 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 - **흐름**: 쿼터 확인(넘으면 `429 quota_exceeded`+`fallback:"on_device"`) → `ai_tasks`에 `req_`로 한 번만(끝난 reqId는 409 `status:"done"`, 실패한 내 reqId는 다시 열어 처리, 처리 중이면 409 `status:"in_progress"` — 앱 오프라인 큐가 같은 reqId로 다시 보낸다) → Bedrock(실패 시 Azure) → 필요하면 `search_places` 도구(Algolia → TourAPI → 카카오, 카카오는 서버 전체 하루 30건, 좌표 미반환, 한 요청에 두 번까지) → `bokki_reply`.
 - **확신도 3단계**: 확신 0.85 이상이고 바꿀 것이 하나면 `execution:"auto"`, 모호·여러 개·`needsConfirm`·여행 가안이면 `"confirm"`+`confirmText`(앱이 [확인]/[수정] 칩), 바꿀 것이 없으면 `"none"`. 만들기만(add*) 되고 고치기·지우기는 이 길로 오지 않는다. SEC1124A01: `auto`는 `AUTO_ACTIONS`(add* 6개)에만 붙고, 모델이 낸 명령 중 버려진 것(`dropped`>0, 예: 지우기)이 있으면 남은 더하기도 `confirm`.
 - **여행 가안**: 다일 여행은 `draft:{is_draft:true, trip:{bokki-trip, is_draft:true, items[].is_draft:true}}`. 확정 안 된 항공은 `[가안] 김포 → 도쿄` 같은 블록.
+- **끊긴 요청 다시 받기**(REV1126A02, 대표 결정 2026-11-26): 성공한 답은 사용자 DEK로 봉인해 `reply:<해시>` DO에 10분 두고 알람으로 지운다. 그 안에 같은 `reqId`가 다시 오면 모델·횟수·분당 한도 없이 같은 답을 준다.
 - **차감**: 성공한 응답만 1회. 상류 실패·키 없음은 차감 없이 `fallback:"on_device"`.
 - **비밀**: 기존 `AWS_*`, 선택 `AZURE_OPENAI_ENDPOINT`·`AZURE_OPENAI_API_KEY`·`AZURE_OPENAI_DEPLOYMENT`, 장소 도구 `ALGOLIA_APP_ID`·`ALGOLIA_SEARCH_KEY`·`TOUR_API_KEY`·`KAKAO_REST_API_KEY`(있는 것만 씀). 서버 전체 하루 상한 `AI_COMMAND_GLOBAL_DAILY`(기본 500).
 
@@ -228,6 +229,9 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 
 코드 `src/ai-fallback.js`. 대표 결정 2026-11-26: 서버 AI에 동의한 Pro(베타 포함)만, 외부 AI가 `fallback_minutes`(기본 10분, `external_first`가 꺼져 있으면 바로) 안에 맡지 않은 일만, 모델을 부른 일은 성공한 것만 주 한도에서 1회씩 차감.
 
+- **잠금**(REV1126A02, 대표 결정 2026-11-26): 대화와 따로 `ai-fallback` 잠금을 쓴다(각 동시 1건, 분당 6회와 주 한도는 같이 센다).
+- **처리 시간**(REV1126A02): 모델 일을 모두 28초 안에 끝낸다(`AI_FALLBACK_DEADLINE_MS`). 시간이 모자라면 남은 일은 횟수를 올리지 않고 돌려둔다. 앱이 먼저 끊어도 `waitUntil`로 마무리한다. 낸 명령이 모두 버려진 일은 차감하지 않는다.
+- **학습 동의 철회**(REV1126A02): 앱이 `POST /tasks/learning-off`(주인 키)를 부르면 이미 올라온 일의 학습 표시를 지운다.
 - **왜 앱이 부르나**: `/tasks`의 일은 주인 키에서 나온 DEK로 봉인되어 있어 서버 cron은 풀 수 없다. 그래서 앱(주인 키)이 켜질 때·백그라운드 새로 고침 때 `POST /ai/tasks/fallback`을 부른다.
 - **요청**(주인 키): `{format:"bokki-ai-fallback", version:1, consent:{serverAI:true, learning?}, tz?}`. `consent.serverAI`가 없으면 403 `no_consent`, Pro가 아니면 403 `pro_required`.
 - **맡는 일**: 연결을 고르지 않은(`target` 없음) 대기 중인 일 가운데 마지막으로 바뀐 지 기다림이 지난 것, 한 번에 10개·모델 일 3개까지. 결제 문자·영수증(이미 넣은 항목을 고치는 `context.entryId`는 외부 AI 몫)과 알림은 모델(`bokki_task` 도구, 결제·영수증은 `addExpense`, 알림은 `addSchedule`·`addMemo`만), 노선 확인은 모델 없이(후보 하나면 바로 `setTravelMode`, 2~4개면 `askUser`로 묻고, 답이 오면 고른 노선으로 `setTravelMode`). 요금 확인 등 나머지는 외부 AI 몫으로 둔다.

@@ -128,10 +128,11 @@ async function sweepTasks(s, now) {
     if (TASK_OPEN.has(t.status)) {
       if (now - t.createdAt >= LIMITS.taskLifeMs) {
         Object.assign(t, { status: "expired", sealed: null, updatedAt: now, claimedBy: null });
+        delete t.origin;
         await s.put(name, t);
       } else if (t.status === "processing" && now - t.updatedAt >= LIMITS.taskClaimMs) {
         const attempts = (t.attempts ?? 1);
-        if (attempts >= LIMITS.taskAttempts) Object.assign(t, { status: "failed", code: "timeout", sealed: null, updatedAt: now, claimedBy: null });
+        if (attempts >= LIMITS.taskAttempts) { Object.assign(t, { status: "failed", code: "timeout", sealed: null, updatedAt: now, claimedBy: null }); delete t.origin; }
         else Object.assign(t, { status: "waiting", claimedBy: null });
         await s.put(name, t);
       }
@@ -221,11 +222,24 @@ const OPS = {
       const oldest = rows.find((t) => TASK_OPEN.has(t.status));
       if (!oldest) break;
       Object.assign(oldest, { status: "failed", code: "overflow", sealed: null, updatedAt: now, claimedBy: null });
+      delete oldest.origin;
       await s.put("task:" + oldest.id, oldest);
       marked.add(oldest.id);
       overflowed++;
     }
     return { added, overflowed };
+  },
+
+  // 사용자가 학습 동의를 거두면 이미 올라온 일의 표시도 지운다(REV1126A02).
+  async taskForgetLearning(s) {
+    let cleared = 0;
+    for (const [name, t] of await values(s, "task:")) {
+      if (!t.learn) continue;
+      delete t.learn;
+      await s.put(name, t);
+      cleared++;
+    }
+    return { cleared };
   },
 
   async taskList(s, { now }) {
@@ -561,7 +575,9 @@ const OPS = {
     return { ok: true };
   },
 
-  async release(s, { name }) {
+  // at(잠근 때)을 주면 그때 잠근 것만 푼다. 만료 뒤 늦게 끝난 요청이 남의 잠금을 풀지 않게(REV1126A02).
+  async release(s, { name, at }) {
+    if (at !== undefined && (await s.get("lock:" + name)) !== at) return { ok: false };
     await s.delete("lock:" + name);
     return { ok: true };
   },
@@ -776,6 +792,19 @@ const OPS = {
     return { ok: true };
   },
 
+  // 서버 AI의 답(`reply:<해시>` 인스턴스, REV1126A02). 연결이 끊긴 요청을 같은 reqId로 다시 보내면 돌려준다.
+  // Worker가 사용자 키로 봉인해 넘기고, 시간이 지나면 알람이 모두 지운다.
+  async putReply(s, { sealed, expiresAt }) {
+    await s.put("reply", { sealed, expiresAt });
+    if (s.setAlarm) await s.setAlarm(expiresAt);
+    return { ok: true };
+  },
+
+  async getReply(s, { now }) {
+    const reply = await s.get("reply");
+    return { sealed: reply && reply.expiresAt > now ? reply.sealed : null };
+  },
+
   async getCode(s, { now }) {
     const code = await s.get("code");
     return { sealed: code && code.expiresAt > now ? code.sealed : null };
@@ -905,7 +934,7 @@ export class UserState {
     return new Response(JSON.stringify(result ?? {}), { headers: { "content-type": "application/json" } });
   }
 
-  // `ip:`·`code:` 인스턴스만 알람을 건다.
+  // `ip:`·`code:`·`reply:` 인스턴스만 알람을 건다.
   async alarm() {
     await this.storage.deleteAll();
   }

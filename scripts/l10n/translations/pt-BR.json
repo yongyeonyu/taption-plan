@@ -511,6 +511,7 @@
 "Localizable:글 내용": "Conteúdo do texto"
 },
 "ui": {
+"다시 보내기|Send again": "Enviar de novo",
 "{0}고속도로|{0} Expressway": "Rodovia {0}",
 "{0}고속도로 지선|{0} Expressway branch": "Ramal da via expressa {0}",
 "통행료 금액 확인 필요|Check the toll amount": "Confira o valor do pedágio",

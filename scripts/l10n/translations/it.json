@@ -511,6 +511,7 @@
 "Localizable:글 내용": "Contenuto del testo"
 },
 "ui": {
+"다시 보내기|Send again": "Invia di nuovo",
 "{0}고속도로|{0} Expressway": "Autostrada {0}",
 "{0}고속도로 지선|{0} Expressway branch": "Diramazione autostrada {0}",
 "통행료 금액 확인 필요|Check the toll amount": "Controlla l'importo del pedaggio",
