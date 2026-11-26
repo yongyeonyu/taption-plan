@@ -252,6 +252,8 @@ public enum AssistantCommandGateway {
         case duplicate
         case rejected
         case network
+        /// 연결은 됐지만 답이 제때 오지 않았다(앱 시간 초과·504). 오프라인 큐에 맡기지 않는다.
+        case timeout
         case server
 
         /// 기기 안 처리로 내려가야 하는지(429·503·연결 없음·네트워크).
@@ -434,6 +436,7 @@ public enum AssistantCommandGateway {
         case 403 where object?["error"] as? String == "pro_required":
             return .failure(.proRequired(reason: object?["code"] as? String))
         case 401, 403: return .failure(.notConnected)
+        case 504: return .failure(.timeout)
         default: return .failure(.server)
         }
     }
@@ -484,9 +487,18 @@ public enum AssistantCommandGateway {
         guard env.host != nil, AssistantRegistration.isReady(env) else { return .failure(.notConnected) }
         guard let body = body(reqID: reqID, text: text, turns: turns, context: context, followUp: followUp),
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 35) else { return .failure(.rejected) }
-        guard let reply = await TripRelay.send(request, session: env.session) else { return .failure(.network) }
-        if let value = quota(in: reply.data) { AssistantQuotaStore.shared.save(value) }
-        return decode(status: reply.status, data: reply.data)
+        do {
+            let reply = try await TripRelay.sendThrowing(request, session: env.session)
+            if let value = quota(in: reply.data) { AssistantQuotaStore.shared.save(value) }
+            return decode(status: reply.response.statusCode, data: reply.data)
+        } catch {
+            return .failure(failure(sending: error))
+        }
+    }
+
+    /// 보내기에서 난 오류 → 실패 종류. 시간 초과만 「늦음」이고 나머지는 연결 문제로 본다.
+    static func failure(sending error: any Error) -> Failure {
+        (error as? URLError)?.code == .timedOut ? .timeout : .network
     }
 }
 

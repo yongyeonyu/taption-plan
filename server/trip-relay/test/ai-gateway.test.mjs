@@ -268,3 +268,36 @@ test("/ai/command: search trip_pack은 Algolia에 도시·분류 필터를 걸�
   assert.equal(sent.filters, "city:tokyo AND category:food");
   assert.equal(JSON.stringify(o.up.calls).includes("ALGOLIA_WRITE"), false);
 });
+
+test("/ai/command: 명령 없이 메모를 남길지 물으면 사용자 말로 메모 명령을 붙여 확인하게 한다", async () => {
+  const o = await owner({ bedrock: [reply({ reply: "오늘 피곤하다는 메모를 남길까요?", intent: "other", confidence: 0.9 })] });
+  const result = await (await ask(o, command("오늘 피곤하다"))).json();
+  assert.deepEqual([result.execution, result.confirmText, result.commands.length, result.commands[0].action, result.commands[0].text],
+    ["confirm", "오늘 피곤하다는 메모를 남길까요?", 1, "addMemo", "오늘 피곤하다"]);
+});
+
+test("shapeResult: 메모를 묻지 않는 답·검색·사용자 말이 없는 경우에는 명령을 붙이지 않는다", () => {
+  for (const input of [{ reply: "오늘은 푹 쉬세요.", confidence: 0.9 }, { reply: "메모 3건이 있어요.", confidence: 0.9 },
+    { reply: "메모를 남길까요?", confidence: 0.9, search: { scope: "records", query: "메모" } }]) {
+    assert.equal(shapeResult(input, COMMAND_LIMITS, "피곤").commands.length, 0, input.reply);
+  }
+  assert.equal(shapeResult({ reply: "메모로 남겨 둘까요?", confidence: 0.9 }, COMMAND_LIMITS, "").execution, "none");
+  assert.equal(shapeResult({ reply: "Want me to save it as a memo?", confidence: 0.9 }, COMMAND_LIMITS, "tired").commands[0].text, "tired");
+});
+
+test("/ai/command: 시간 안에 모델이 답하지 않으면 504로 끝내고 락을 풀어 다음 말을 받는다", async () => {
+  const o = await owner({}, { ...BEDROCK, AI_COMMAND_DEADLINE_MS: "1700" });
+  const answer = o.env.FETCH;
+  let hang = true;
+  o.env.FETCH = (url, init) => (hang
+    ? new Promise((resolve, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))))
+    : Promise.resolve(new Response(JSON.stringify(reply({ reply: "네" })), { status: 200 })));
+  const keep = setInterval(() => {}, 100); // AbortSignal.timeout만으로는 프로세스가 살아 있지 않다
+  try {
+    const late = await ask(o, command("오늘 피곤하다"));
+    assert.equal(late.status, 504);
+    assert.deepEqual(await late.json(), { error: "ai_timeout", fallback: "on_device" });
+    hang = false;
+    assert.equal((await ask(o, command("피곤"))).status, 200);
+  } finally { clearInterval(keep); o.env.FETCH = answer; }
+});

@@ -190,6 +190,7 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
   - 베타: `beta_access = 1`이면 plan과 무관하게 Pro와 같은 주 100회, 체험 축·평생 축 없음. 판매 기록(plan·plan_source·pro_ref)은 건드리지 않는다.
   - 성공한 응답만 조건부 UPDATE 한 번으로 센다(2차 왕복은 다시 세지 않음). `/ai/converse`도 같은 관문·같은 행에서 차감한다.
 - **관문 순서**(`/ai/command`·`/ai/converse`): 체험 종료 → 월 예산 → 주/평생 남은 수 → 분당 6회(주인 키마다) → 동시 1건 락 → 모델 → 성공 시 차감·지출·사유 카운트 → 락 해제.
+- **`/ai/command` 처리 시간**(AIT1126A01): 모델·장소 찾기를 28초 안에 끝낸다(`AI_COMMAND_DEADLINE_MS`로 바꿈, 앱 대기는 35초). 남은 시간을 공급자 수로 나눠 쓰고, 넘기면 504 `ai_timeout` + `fallback:"on_device"`. 앱이 먼저 끊어도 `waitUntil`로 마무리해 락을 푼다. 명령 없이 메모를 남길지 묻기만 한 답에는 사용자 말로 `addMemo`를 붙여 확인(`confirm`)하게 한다.
 - **응답**: `GET /ai/quota`(no-store, 읽기만) = `{format:"bokki-ai-quota", version:2, userId, plan, beta?, timeZone, serverAi, reason?, scope:"week"|"lifetime", limit, used, remaining, resetAt, lifetime:{used,limit,remaining}, trial:{endsAt,daysLeft}|null, welcome:null, daily, monthly, fallback?}` — `daily`·`monthly`는 옛 앱 호환(이번 주·평생).
   `429 quota_exceeded {scope, fallback:"on_device", resetAt, quota}` · `403 pro_required {code:"trial_expired"}` · `503 budget_paused` · `429 rate_limited {retryAfter}` + `Retry-After`. 모두 `fallback:"on_device"`.
 - **월 예산**: 성공한 호출의 실제 토큰 × `ai-pricing.js` 단가를 µ$로 사용자 행과 `system_ai_config.spend_month`(UTC 달)에 쌓는다. 단가표에 없는 모델은 0으로 채우지 않고 「확인 불가」 회수로만 센다. 임계 = min(`spend_month_cap_usd` 기본 $50, `credit_remaining_usd` − `credit_floor_usd`). 넘으면 두 길 모두 503, 그 달 한 번 `console.warn`과 `/ai/admin/usage`의 `spend.line`으로 알린다. 해제는 대표가 레버를 올리거나 다음 달.

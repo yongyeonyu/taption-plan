@@ -31,9 +31,13 @@ async function callBedrock(config, { system, messages, tools, maxTokens, tempera
     toolConfig: { tools: tools.map((t) => ({ toolSpec: { name: t.name, description: t.description, inputSchema: { json: t.schema } } })), toolChoice: { any: {} } },
     ...(nova ? { additionalModelRequestFields: { inferenceConfig: { topK: 1 } } } : {}),
   };
+  const started = Date.now();
   let result = await converse(config, body, options);
   // 424(모델이 낸 답 형식 오류)는 일시적이라 한 번만 다시 부른다. 다른 실패는 다음 공급자로 넘긴다.
-  if (!result.ok && result.upstreamStatus === 424) result = await converse(config, body, options);
+  if (!result.ok && result.upstreamStatus === 424) {
+    // 다시 부를 때도 처음 받은 시간 안에서만.
+    result = await converse(config, body, options.timeoutMs ? { ...options, timeoutMs: Math.max(0, options.timeoutMs - (Date.now() - started)) } : options);
+  }
   if (!result.ok) return result;
   const content = Array.isArray(result.output?.output?.message?.content) ? result.output.output.message.content : [];
   const toolCalls = content.filter((b) => b?.toolUse && typeof b.toolUse.input === "object" && b.toolUse.input !== null)

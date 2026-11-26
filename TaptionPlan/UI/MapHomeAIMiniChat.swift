@@ -1150,6 +1150,7 @@ struct MapHomeAIMiniChat: View {
         case .duplicate: language.text("이미 보낸 말이에요.", "Already sent.")
         case .rejected: language.text("너무 길어요. 짧게 나눠 말해 주세요.", "Too long. Please say it in shorter parts.")
         case .network: language.text("인터넷 연결을 확인해 주세요.", "Check your internet connection.")
+        case .timeout: language.text("AI 답이 늦어지고 있어요.", "The AI is taking too long.")
         case .server: language.text("AI가 답하지 못했어요.", "The AI couldn't answer.")
         }
     }

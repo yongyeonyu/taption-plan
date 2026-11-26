@@ -18,19 +18,31 @@ export function providers(env) {
   return out;
 }
 
+/** 남은 시간이 이보다 짧으면 공급자를 더 부르지 않는다. */
+export const MIN_ATTEMPT_MS = 1_500;
+const ATTEMPT_MS = 25_000; // 어댑터 기본 상한과 같다
+
 /**
  * 공급자를 차례로 부른다. 앞 공급자가 실패(상류 오류·한도)하면 다음 공급자로 넘어간다.
  * 돌려주는 값: { ok: true, provider, model, toolCalls, text, stopReason, usage } 또는 마지막 실패.
  * model은 단가표(ai-pricing.js)의 열쇠다(Bedrock은 모델 ID, Azure는 `azure:<배포>`).
+ * options.deadline(Date.now() 기준 ms)이 있으면 남은 시간을 남은 공급자 수로 나눠 쓰고, 다 쓰면 504 `ai_timeout`.
  */
 export async function callModel(list, request, options = {}) {
+  const timedOut = { ok: false, status: 504, error: "ai_timeout" };
   let last = { ok: false, status: 503, error: "ai_unavailable" };
-  for (const { name, config } of list) {
+  const usable = list.filter(({ name }) => adapterFor(name));
+  for (const [index, { name, config }] of usable.entries()) {
     const adapter = adapterFor(name);
-    if (!adapter) continue;
-    const result = await adapter.call(config, request, options);
+    let each = options;
+    if (options.deadline) {
+      const share = Math.floor((options.deadline - Date.now()) / (usable.length - index));
+      if (share < MIN_ATTEMPT_MS) return timedOut;
+      each = { ...options, timeoutMs: Math.min(ATTEMPT_MS, share) };
+    }
+    const result = await adapter.call(config, request, each);
     if (result.ok) return { ...result, provider: name, model: adapter.model(config) };
     last = result;
   }
-  return last;
+  return options.deadline && options.deadline - Date.now() < MIN_ATTEMPT_MS ? timedOut : last;
 }

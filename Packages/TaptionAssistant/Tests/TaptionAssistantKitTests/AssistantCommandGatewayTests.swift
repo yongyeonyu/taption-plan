@@ -117,6 +117,12 @@ struct AssistantCommandGatewayTests {
         #expect(try AssistantCommandGateway.decode(status: 200, data: Data(none.utf8)).get().search == nil)
     }
 
+    @Test func slowAnswersAreNotReportedAsNoConnection() {
+        #expect(AssistantCommandGateway.failure(sending: URLError(.timedOut)) == .timeout)
+        #expect(AssistantCommandGateway.failure(sending: URLError(.notConnectedToInternet)) == .network)
+        #expect(AssistantCommandGateway.decode(status: 504, data: Data(#"{"error":"ai_timeout","fallback":"on_device"}"#.utf8)) == .failure(.timeout))
+    }
+
     /// RQY1123A01: records 검색에 붙은 조건(record)을 읽고, 틀린 칸은 버린다.
     @Test func recordQueryIsDecodedFromRecordsSearch() throws {
         let json = #"{"format":"bokki-ai-command-result","reqId":"req_abcdefghjkmnpqrs","reply":"x","search":{"scope":"records","query":"커피","#

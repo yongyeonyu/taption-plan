@@ -998,6 +998,18 @@
    ]
   },
   {
+   "key": "AI 답이 늦어지고 있어요.|The AI is taking too long.",
+   "ko": "AI 답이 늦어지고 있어요.",
+   "en": "The AI is taking too long.",
+   "files": [
+    "MapHomeAIMiniChat.swift:1153"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "AI 말풍선: {0}|AI speech bubble: {0}",
    "ko": "AI 말풍선: {0}",
    "en": "AI speech bubble: {0}",
@@ -1454,7 +1466,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:1153"
+    "MapHomeAIMiniChat.swift:1154"
    ],
    "args": [],
    "targets": [

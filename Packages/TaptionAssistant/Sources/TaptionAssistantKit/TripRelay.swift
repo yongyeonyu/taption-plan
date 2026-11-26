@@ -128,13 +128,20 @@ extension TripRelay {
     /// 기다림이 길거나 하루 한도이거나 작업이 취소되면 받은 429를 그대로 돌려준다(REV1110A06).
     public static func sendResponse(_ request: URLRequest?, session: URLSession = .shared) async -> (response: HTTPURLResponse, data: Data)? {
         guard let request else { return nil }
-        for attempt in 0...retryLimit {
-            guard let (data, response) = try? await session.data(for: request), let http = response as? HTTPURLResponse else { return nil }
+        return try? await sendThrowing(request, session: session)
+    }
+
+    /// `sendResponse`와 같고, 실패 까닭(시간 초과 등)을 던진다.
+    public static func sendThrowing(_ request: URLRequest, session: URLSession = .shared) async throws -> (response: HTTPURLResponse, data: Data) {
+        var attempt = 0
+        while true {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
             guard http.statusCode == 429, attempt < retryLimit, !singleAttempt,
                   let wait = retryWait(header: http.value(forHTTPHeaderField: "Retry-After"), body: data) else { return (http, data) }
             do { try await Task.sleep(for: .seconds(wait)) } catch { return (http, data) }
+            attempt += 1
         }
-        return nil
     }
 
     /// 다시 보낼 만하면 기다릴 초, 아니면 nil.

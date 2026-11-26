@@ -40,7 +40,10 @@ export const COMMAND_LIMITS = {
   globalCallsPerDay: 500,
   commands: 10,
   autoConfidence: 0.85,
+  deadlineMs: 28_000, // 앱은 35초만 기다린다. 모델·장소 찾기를 모두 이 안에 끝낸다.
 };
+/** 명령 없이 「메모를 남길까요?」만 물은 답. 앱에 확인 단추가 생기도록 메모 명령을 붙인다. */
+const ASKS_MEMO = /메모[^?？]{0,40}(남길까|남겨\s?(둘|드릴|놓을)까|저장할까|저장해\s?(둘|드릴)까|적어\s?(둘|놓을|드릴)까)|\bsave\b[^?]{0,60}\bmemo\b[^?]{0,20}\?/i;
 export const INTENTS = ["record", "edit", "search", "plan_trip", "question", "other"];
 /** 확인 없이(auto) 앱이 바로 반영해도 되는 동작: 새로 더하기만. 고치기·지우기·덮어쓰기는 넣지 않는다(SEC1124A01). */
 export const AUTO_ACTIONS = ["addSchedule", "addMemo", "addExpense", "addTripStop", "addGoal", "addTrip"];
@@ -214,6 +217,7 @@ export function commandPrompt(context) {
     "Today and yesterday questions (오늘 어디 갔어, 오늘 뭐 했어, 어제 몇 걸음, 어제 얼마 썼어) are answered directly from recent and the summaries with concrete names, times and numbers, intent question. Never say there is no record when recent or a summary has data.",
     "Finish by calling bokki_reply exactly once. Reply in the user's language (Korean unless context.language is en), in one or two short sentences.",
     "Set intent, and confidence between 0 and 1 for how sure you are about what to change and its date, place and amount. If a date, place or amount is ambiguous, set needsConfirm true and write confirmText as one short question that states your interpretation (e.g. \"동아웰빙타운 주차장 2,000원 등록할까요?\").",
+    "Never ask whether to save or add something (\"메모를 남길까요?\") without putting that command in commands and setting needsConfirm true; without a command the user has no button to accept.",
     "Never guess an amount or a date that is not stated or clearly implied. Never output coordinates, card numbers or ID numbers; places are names only. [위치 생략] marks removed private data; do not ask for it.",
     "You may call search_places (at most twice) only when a place name must be found or checked. It returns names and addresses, never coordinates.",
     "Weather: context.weather is the weather the app already shows (current tempC, condition, today's minC/maxC, precipChance 0-1, hourlySummary). When the user asks about weather, rain, umbrella, clothes or temperature, answer directly from context.weather with concrete numbers (e.g. \"지금 3도, 비 올 확률 90%예요. 우산 챙기세요\"), intent question. Never tell the user to check another weather app or service. If context.weather is missing, say the app has not loaded today's weather yet.",
@@ -417,11 +421,13 @@ export function shapeRecordQuery(raw) {
 // MARK: 응답 다듬기
 
 /** bokki_reply 입력 → 앱에 줄 결과. 확신도로 auto/confirm을 정한다(12절 B 3단계). */
-export function shapeResult(input, limits = COMMAND_LIMITS) {
+export function shapeResult(input, limits = COMMAND_LIMITS, userText = "") {
   const reply = redact(typeof input?.reply === "string" ? input.reply : "").text.slice(0, 1000);
   const intent = INTENTS.includes(input?.intent) ? input.intent : "other";
   const confidence = Number.isFinite(input?.confidence) ? Math.min(1, Math.max(0, input.confidence)) : 0;
-  const raw = Array.isArray(input?.commands) ? input.commands.slice(0, limits.commands) : [];
+  let raw = Array.isArray(input?.commands) ? input.commands.slice(0, limits.commands) : [];
+  const offered = Boolean(userText) && !raw.length && !input?.trip && !input?.search && ASKS_MEMO.test(input?.confirmText || reply);
+  if (offered) raw = [{ action: "addMemo", text: userText.slice(0, 1000) }];
   const commands = raw.map(shapeCommand).filter(Boolean);
   const trip = input?.trip ? shapeTrip(input.trip) : null;
   const draft = trip ? { is_draft: true, trip: { ...trip, is_draft: true, items: trip.items.map((item) => ({ ...item, is_draft: true })) } } : null;
@@ -432,7 +438,7 @@ export function shapeResult(input, limits = COMMAND_LIMITS) {
   // 모델이 고치기·지우기를 함께 냈다가 버려진 경우(dropped)에도 남은 더하기를 확인 없이 반영하지 않는다.
   const additive = commands.every((c) => AUTO_ACTIONS.includes(c.action));
   const dropped = raw.length - commands.length + (input?.trip && !trip ? 1 : 0);
-  const confirm = Boolean(draft) || input?.needsConfirm === true || confidence < limits.autoConfidence || commands.length > 1 || !additive || dropped > 0;
+  const confirm = offered || Boolean(draft) || input?.needsConfirm === true || confidence < limits.autoConfidence || commands.length > 1 || !additive || dropped > 0;
   return {
     reply, intent, confidence: Math.round(confidence * 100) / 100,
     execution: changes === 0 ? "none" : confirm ? "confirm" : "auto",
@@ -460,15 +466,22 @@ export async function commandRoute(ctx, body) {
   const reason = routeReason(parsed.route);
   const gate = await openGate(ctx, { db, tz: parsed.tz, reason, counted: !parsed.followUp });
   if (gate.response) return gate.response;
-  try {
-    return await runCommand(ctx, db, parsed, list, gate, reason);
-  } finally {
-    await gate.release();
-  }
+  // 앱이 먼저 끊어도 작업을 마치고 락을 푼다(waitUntil).
+  const work = runCommand(ctx, db, parsed, list, gate, reason).finally(() => gate.release());
+  ctx.defer?.(work.catch(() => {}));
+  return await work;
+}
+
+/** 남은 시간 안에 못 끝내면 fallback 값. */
+async function within(promise, ms, fallback) {
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), Math.max(0, ms)); });
+  try { return await Promise.race([promise, late]); } finally { clearTimeout(timer); }
 }
 
 async function runCommand(ctx, db, parsed, list, gate, reason) {
   const now = ctx.now;
+  const deadline = Date.now() + (Number(ctx.env.AI_COMMAND_DEADLINE_MS) > 0 ? Number(ctx.env.AI_COMMAND_DEADLINE_MS) : COMMAND_LIMITS.deadlineMs);
   const { user, config } = gate;
   // 2차 왕복: 내 1차 질문이 끝났고 최근이며 아직 2차를 받지 않았을 때만. 1차 작업의 종류를 바꿔 한 번만 쓰게 한다(경합에도 하나만 이긴다).
   let followUp = null;
@@ -513,7 +526,7 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
   const searched = [];
   let provider = null, final = null;
   for (let round = 0; round <= COMMAND_LIMITS.toolRounds; round++) {
-    const result = await callModel(list, { system: commandPrompt(parsed.context), messages, tools: round < COMMAND_LIMITS.toolRounds ? TOOLS : TOOLS.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now });
+    const result = await callModel(list, { system: commandPrompt(parsed.context), messages, tools: round < COMMAND_LIMITS.toolRounds ? TOOLS : TOOLS.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
     if (!result.ok) {
       // 진단용 한 줄(실시간 tail에서만 보임): 오류 이름·상류 상태만. 키·대화·상류 본문은 남기지 않는다.
       console.warn(JSON.stringify({ ai: "command_failed", round, error: result.error, upstreamStatus: result.upstreamStatus, upstreamType: result.upstreamType }));
@@ -534,7 +547,7 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
     }
     const results = [];
     for (const call of searches) {
-      const found = await searchPlaces(ctx.env, call.input);
+      const found = await within(searchPlaces(ctx.env, call.input), deadline - Date.now(), { source: null, places: [] });
       if (found.source) searched.push(found.source);
       results.push({ id: call.id, output: { source: found.source ?? "none", places: found.places } });
     }
@@ -542,9 +555,9 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
   }
   if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply"); }
 
-  const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence });
+  const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence }, followUp ? "" : parsed.text);
   if (shaped.search) {
-    shaped.search = await searchForApp(ctx.env, shaped.search, ctx.env.FETCH ?? fetch);
+    shaped.search = await within(searchForApp(ctx.env, shaped.search, ctx.env.FETCH ?? fetch), deadline - Date.now(), shaped.search);
     if (shaped.search.notice) console.warn(JSON.stringify({ ai: "command_search", scope: shaped.search.scope, source: shaped.search.source, notice: shaped.search.notice }));
   }
   // Step 5: 학습 동의가 있으면 비식별 패턴만 봉인해 남긴다. 실패해도 답은 돌려준다.
