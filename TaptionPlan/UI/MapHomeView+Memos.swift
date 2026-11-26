@@ -460,6 +460,20 @@ extension MapHomeView {
         .accessibilityLabel(language.text("메모 \(memo.text)", "Memo \(memo.text)"))
     }
 
+    /// 타임라인 활동의 [+ 메모](AIG1126A01 [6], 설계서 6절 시나리오 C): 그 활동의 시각과, 그때 머문 곳의 좌표로 초안을 만들고 편집기를 연다.
+    func addMemoForActivity(on day: Date, minute: Int) {
+        let at = Self.activityMemoInstant(day: day, minute: minute)
+        let point = model.snapshot.places.first { $0.span.start <= at && at < $0.span.end }?.point
+        guard let id = model.addMemoDraft(text: language.text("새 메모", "New memo"), occurredAt: at, mapPoint: point, isTimeless: false) else { return }
+        selectedMapStickerEditor = .newMemo(id)
+    }
+
+    /// 그날 0시 + 분. 1440분(다음 날 0시)은 그날 23:59로 묶는다.
+    static func activityMemoInstant(day: Date, minute: Int, calendar: Calendar = .autoupdatingCurrent) -> Date {
+        let start = calendar.startOfDay(for: day)
+        return calendar.date(byAdding: .minute, value: min(max(minute, 0), 1_439), to: start) ?? start
+    }
+
     /// 새 메모: 먼저 임시 초안을 만들고 편집 화면을 연다. 위치·시간은 편집 화면에서 정한다.
     /// 메모 추가: 시각은 지금, 위치는 현재 위치(없으면 위치 없이). 사용자가 시각을 바꾸고 위치는 뺄 수 있다.
     func addMemo() {
@@ -581,19 +595,23 @@ extension MapHomeView {
     }
 
     /// AI 채팅의 「메모 작성」: 지금 위치(없으면 마지막으로 안 위치)·지금 시각으로 편집기 없이 바로 남긴다. 글은 나중에 고친다.
-    func quickMapMemoHere() -> Bool {
+    /// `text`가 있으면 그 글로(미니 채팅의 「…메모해줘」, AIG1126A01 [5]), 없으면 시각만 적은 메모로 지금 위치·진행 중 활동에 남긴다.
+    func quickMapMemoHere(text: String? = nil) -> Bool {
         guard let coordinate = currentCoordinate ?? lastKnownCoordinate else { return false }
         let now = Date.now
         let point = GeoPoint(latitude: coordinate.latitude, longitude: coordinate.longitude, altitude: 0, horizontalAccuracy: 0, verticalAccuracy: 0)
         let parts = Calendar.current.dateComponents([.hour, .minute], from: now)
         let clock = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
-        return model.addMapMemo(
-            text: language.text("\(clock) 메모", "Memo \(clock)"),
+        guard let id = model.addMapMemo(
+            text: text ?? language.text("\(clock) 메모", "Memo \(clock)"),
             kind: .idea,
             mapPoint: point,
             planID: MapMemoLinkEngine.plan(containing: now, in: model.snapshot.plans)?.id,
             occurredAt: now
-        ) != nil
+        ) else { return false }
+        // 금액이 든 글은 다른 메모처럼 가계부에도 잇는다(LED1111A03).
+        if text != nil { model.syncMemoLedger(id) }
+        return true
     }
 
     func addMapMemo(at coordinate: CLLocationCoordinate2D) {

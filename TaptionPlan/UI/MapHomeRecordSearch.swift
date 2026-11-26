@@ -7,7 +7,7 @@ import TaptionPlanStore
 /// 단어를 치면 일정·다녀온 곳·메모·가계부를 기기 안에서만 찾는다. 모델을 부르지 않으므로 무료·무제한이고 쿼터를 쓰지 않는다.
 /// 문장형 질문(「지난달 주차비 얼마 썼지?」)은 `looksLikeQuestion`으로 알아보고, 화면이 [✨ AI에게 물어보기]를 앞에 둔다.
 enum MapHomeRecordSearch {
-    enum Kind: String, CaseIterable, Sendable { case schedule, visit, memo, ledger }
+    enum Kind: String, CaseIterable, Sendable { case schedule, visit, move, memo, ledger }
 
     struct Hit: Identifiable, Equatable, Sendable {
         var id: String
@@ -51,6 +51,8 @@ enum MapHomeRecordSearch {
         stays: [PlaceStay],
         memos: [ActionMemo],
         ledger: [LedgerEntry],
+        calendarEvents: [CalendarRecord] = [],
+        travel: [TravelSegment] = [],
         language: MapHomeLanguage,
         limit: Int = perSection
     ) -> [Section] {
@@ -60,12 +62,18 @@ enum MapHomeRecordSearch {
         let moment = Date.FormatStyle(date: .abbreviated, time: .shortened).locale(language.locale)
         var sections: [Section] = []
 
-        let plansFound = plans.filter { $0.status != .skipped && matches(keys, [$0.title, $0.place?.name, $0.subCategoryName, $0.middleCategoryName]) }
-            .sorted { $0.span.start > $1.span.start }
-        if !plansFound.isEmpty {
-            sections.append(Section(kind: .schedule, hits: plansFound.prefix(limit).map {
-                Hit(id: "plan:\($0.id)", kind: .schedule, title: $0.title, detail: [$0.span.start.formatted(moment), $0.place?.name].compactMap { $0 }.joined(separator: " · "), date: $0.span.start)
-            }, count: plansFound.count))
+        // 「내 일정」: 앱 일정과 캘린더 일정(AIG1126A01 [11])을 함께 최근 것부터. 캘린더 일정은 캘린더 이름을 붙인다.
+        let planHits = plans.filter { $0.status != .skipped && matches(keys, [$0.title, $0.place?.name, $0.subCategoryName, $0.middleCategoryName]) }.map {
+            Hit(id: "plan:\($0.id)", kind: .schedule, title: $0.title, detail: [$0.span.start.formatted(moment), $0.place?.name].compactMap { $0 }.joined(separator: " · "), date: $0.span.start)
+        }
+        let eventHits = calendarEvents.filter { !$0.title.isEmpty && $0.isCancelled != true && matches(keys, [$0.title, $0.calendarTitle]) }.map {
+            Hit(id: "event:\($0.id)", kind: .schedule, title: $0.title,
+                detail: [$0.isAllDay ? $0.span.start.formatted(day) : $0.span.start.formatted(moment), $0.calendarTitle].filter { !$0.isEmpty }.joined(separator: " · "),
+                date: $0.span.start)
+        }
+        let scheduleFound = (planHits + eventHits).sorted { $0.date > $1.date }
+        if !scheduleFound.isEmpty {
+            sections.append(Section(kind: .schedule, hits: Array(scheduleFound.prefix(limit)), count: scheduleFound.count))
         }
 
         // 다녀온 곳은 같은 이름을 한 줄로 묶고 마지막으로 간 날을 보인다.
@@ -82,14 +90,40 @@ enum MapHomeRecordSearch {
         if !visits.isEmpty {
             sections.append(Section(kind: .visit, hits: visits.prefix(limit).map { item in
                 let times = language.text("\(item.visits)번", "\(item.visits)×")
-                return Hit(id: "stay:\(item.stay.id)", kind: .visit, title: item.stay.displayName, detail: item.stay.span.start.formatted(day) + " · " + times, date: item.stay.span.start)
+                // 마지막으로 머문 시간도 보인다(AIG1126A01 [12]).
+                let stayed = duration(item.stay.span.duration, language: language)
+                return Hit(id: "stay:\(item.stay.id)", kind: .visit, title: item.stay.displayName,
+                           detail: [item.stay.span.start.formatted(day), stayed, times].compactMap { $0 }.joined(separator: " · "), date: item.stay.span.start)
             }, count: visits.count))
         }
 
+        // 「내 이동」: 이동 수단 이름(「버스」·「bus」)이나 도착·출발 장소 이름으로 찾는다(AIG1126A01 [12]).
+        let stayByID = Dictionary(stays.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let movesFound = travel.compactMap { segment -> (TravelSegment, String, String?, String?)? in
+            let mode = MapHomeMovementEditOption.localizedTitle(for: segment.mode, language: language)
+            let from = segment.fromPlaceID.flatMap { stayByID[$0]?.displayName }.flatMap { $0.isEmpty ? nil : $0 }
+            let to = segment.toPlaceID.flatMap { stayByID[$0]?.displayName }.flatMap { $0.isEmpty ? nil : $0 }
+            let english = MapHomeMovementEditOption.localizedTitle(for: segment.mode, language: .english)
+            guard matches(keys, [mode, english, segment.mode.rawValue, from, to, segment.subwayRoute?.lineNames.joined(separator: " ")]) else { return nil }
+            return (segment, mode, from, to)
+        }.sorted { $0.0.span.start > $1.0.span.start }
+        if !movesFound.isEmpty {
+            sections.append(Section(kind: .move, hits: movesFound.prefix(limit).map { segment, mode, from, to in
+                let path = [from, to].compactMap { $0 }.joined(separator: " → ")
+                let km = segment.distanceMeters >= 100 ? (segment.distanceMeters / 1_000).formatted(.number.precision(.fractionLength(1))) + "km" : nil
+                return Hit(id: "move:\(segment.id)", kind: .move, title: path.isEmpty ? mode : mode + " · " + path,
+                           detail: [segment.span.start.formatted(moment), duration(segment.span.duration, language: language), km].compactMap { $0 }.joined(separator: " · "),
+                           date: segment.span.start)
+            }, count: movesFound.count))
+        }
+
+        // 메모는 글과 태그(#카페)로 찾고, 태그가 있으면 날짜 옆에 보인다(AIG1126A01 [12]).
         let memosFound = memos.filter { matches(keys, [$0.text]) }.sorted { $0.occurredAt > $1.occurredAt }
         if !memosFound.isEmpty {
             sections.append(Section(kind: .memo, hits: memosFound.prefix(limit).map {
-                Hit(id: "memo:\($0.id)", kind: .memo, title: String($0.text.prefix(60)).replacingOccurrences(of: "\n", with: " "), detail: $0.occurredAt.formatted(day), date: $0.occurredAt)
+                let tags = hashtags($0.text).prefix(3).joined(separator: " ")
+                return Hit(id: "memo:\($0.id)", kind: .memo, title: String($0.text.prefix(60)).replacingOccurrences(of: "\n", with: " "),
+                           detail: [$0.occurredAt.formatted(day), tags.isEmpty ? nil : tags].compactMap { $0 }.joined(separator: " · "), date: $0.occurredAt)
             }, count: memosFound.count))
         }
 
@@ -103,6 +137,27 @@ enum MapHomeRecordSearch {
             }, totalKRW: spent.isEmpty ? nil : total, count: ledgerFound.count))
         }
         return sections
+    }
+
+    /// 「1시간 20분」·「35분」. 1분이 안 되거나 모르면 nil.
+    static func duration(_ seconds: TimeInterval, language: MapHomeLanguage) -> String? {
+        let minutes = Int((seconds / 60).rounded())
+        guard minutes >= 1 else { return nil }
+        let hours = minutes / 60, rest = minutes % 60
+        if hours == 0 { return language.text("\(rest)분", "\(rest) min") }
+        if rest == 0 { return language.text("\(hours)시간", "\(hours) h") }
+        return language.text("\(hours)시간 \(rest)분", "\(hours) h \(rest) min")
+    }
+
+    /// 메모 글 속 「#태그」(앞뒤 문장부호 뺌, 같은 태그는 한 번).
+    static func hashtags(_ text: String) -> [String] {
+        var seen = Set<String>()
+        return text.split(whereSeparator: { $0.isWhitespace }).compactMap { word -> String? in
+            guard word.hasPrefix("#") else { return nil }
+            let tag = word.trimmingCharacters(in: CharacterSet.punctuationCharacters.subtracting(CharacterSet(charactersIn: "#_")))
+            guard tag.count >= 2, seen.insert(tag).inserted else { return nil }
+            return tag
+        }
     }
 
     static let questionWords = [

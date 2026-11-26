@@ -1,4 +1,5 @@
 import Foundation
+import TaptionAssistantKit
 import TaptionPlanCore
 
 extension AppModel {
@@ -252,6 +253,12 @@ extension AppModel {
                     corrected: mode.rawValue, correctedDetail: nil, correctedIsCustom: false,
                     travelDistanceMeters: before.distance
                 )
+            }
+            // AIG1126A01 [28]: 학습에 동의했으면 「추정 → 고친 수단」만 오답 노트로 보낸다(시각·장소·거리는 싣지 않음).
+            let learning = AssistantAIConsent.current().learning
+            for before in changedBefore {
+                await AssistantLearningFeed.send(
+                    AssistantLearningFeed.travelModeBody(inferred: before.mode.rawValue, corrected: mode.rawValue, learning: learning), env: .live)
             }
         }
     }

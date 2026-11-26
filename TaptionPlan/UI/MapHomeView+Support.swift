@@ -65,6 +65,13 @@ extension MapHomeView {
                     selection.selectedSpan,
                     selection: selection
                 )
+            },
+            onAddMemo: { minute in
+                // 전체 화면 편집기가 내려간 뒤에 메모 편집기를 연다.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    addMemoForActivity(on: selection.date, minute: minute)
+                }
             }
         )
     }

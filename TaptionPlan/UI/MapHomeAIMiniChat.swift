@@ -133,14 +133,37 @@ enum MapHomeAICommandContext {
     }
 
     /// 받아쓰기 힌트: 오늘 장소 이름·분류 이름·일정 제목.
-    static func hints(day: AssistantActivityDay?, categories: [String]) -> [String] {
-        var words = categories
+    /// 받아쓰기가 자주 틀리는 앱 고유어(AIG1126A01 [20]).
+    static let appWords = ["가계부", "메모", "일정", "여행 가안", "화랑이", "춘향이", "윤복이", "BOKKI", "복희"]
+
+    /// 받아쓰기 힌트(최대 100개): 앱 고유어 → 분류 → 오늘 기록 → 자주 가는 곳 20 → 자주 쓰는 가게 50 순서.
+    static func hints(day: AssistantActivityDay?, categories: [String], places: [String] = [], merchants: [String] = []) -> [String] {
+        var words = appWords + categories
         if let day {
             words += (day.visits ?? []).map(\.place)
             words += day.plans.map(\.title)
             words += (day.moves ?? []).compactMap(\.to)
         }
+        words += frequent(places, limit: 20) + frequent(merchants, limit: 50)
         return MapHomeDictation.hints(words)
+    }
+
+    /// 자주 나온 이름부터(같으면 가나다). 빈 이름·숫자가 네 자리 넘게 든 이름(번호·주소 꼴)은 뺀다.
+    static func frequent(_ names: [String], limit: Int) -> [String] {
+        var counts: [String: Int] = [:]
+        for name in names {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, trimmed.range(of: #"\d{4,}"#, options: .regularExpression) == nil else { continue }
+            counts[trimmed, default: 0] += 1
+        }
+        return counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(limit).map(\.key)
+    }
+
+    /// 지금 앱이 가진 장소·가계부에서 힌트를 만든다(최근 가계부 2,000건).
+    @MainActor
+    static func hints(day: AssistantActivityDay?, categories: [String], model: AppModel) -> [String] {
+        hints(day: day, categories: categories, places: model.snapshot.places.map(\.displayName),
+              merchants: LedgerBook.shared.entries.suffix(2_000).map(\.title))
     }
 }
 
@@ -153,6 +176,8 @@ struct MapHomeAIMiniChat: View {
     var onWriteMemo: () -> Void
     /// 📝 메모 작성: 지금 위치·시간으로 바로 메모를 남긴다(나중에 지도·메모에서 고친다). 위치를 모르면 false.
     var onQuickMemo: () -> Bool = { false }
+    /// 그 글로 지금 위치·진행 중 활동에 메모를 남긴다(위치를 모르면 false, 그때는 시각만 있는 메모로 남긴다).
+    var onMemoHere: (String) -> Bool = { _ in false }
     /// AI가 「내 기록」 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(기기 안에서 찾는다).
     var onSearch: (String) -> Void = { _ in }
     /// 검색 결과 장소를 지도에 핀으로 띄운다(시트는 낮게 내려 지도가 보이게).
@@ -197,11 +222,18 @@ struct MapHomeAIMiniChat: View {
     /// 서버를 못 써서 메모로 남길 수 있는 말.
     @State private var fallbackText: String?
     @State private var dictation = MapHomeDictation()
+    /// 말로 한 것이 처리되지 않고 곧바로 다시 말한 짝(학습 동의한 때만 오답 노트, AIG1126A01 [28]). `fromVoice`는 지금 보내는 말이 받아쓰기에서 왔는지.
+    @State private var voiceRetry = AssistantLearningFeed.VoiceRetry()
+    @State private var fromVoice = false
+    /// 마이크를 꾹 눌러 듣기 시작했는지(떼면 멈추고 보낸다).
+    @State private var heldMic = false
     @State private var tripDraft: TripDraft?
     /// 서버가 찾아 준 장소(places·trip_pack).
     @State private var foundPlaces: AssistantCommandGateway.Search?
     /// 기기 안에서 답한 기록 질문의 낱말. [검색 결과 보기]로 상단 검색을 연다(RQY1123A01).
     @State private var recordSearch: String?
+    /// 기록 질문에서 기기가 찾은 원본(AIG1126A01 [14]).
+    @State private var recordCards: AssistantRecordResult?
     /// 고른 AI. 빈 값이면 기본 AI(서버 Bedrock/Azure), 아니면 연결 id.
     @AppStorage("miniChatAITarget") private var aiTarget = ""
     @State private var connections: [Connection] = []
@@ -240,6 +272,12 @@ struct MapHomeAIMiniChat: View {
         .task {
             await resumeHandOffs()
             await prepare()
+        }
+        // 열어 둔 채 연결이 돌아오면 맡겨 둔 말을 바로 이어서 처리한다(AIG1126A01 [25]).
+        .task {
+            for await _ in AssistantNetworkReturn.stream() where !offlineQueue.items().isEmpty {
+                await processOfflineQueue(base: base(), consent: AssistantAIConsent.current())
+            }
         }
         .onDisappear {
             dictation.stop()
@@ -308,7 +346,12 @@ struct MapHomeAIMiniChat: View {
                             .foregroundStyle(Color.tpSecondary)
                     }
                     ForEach(lines) { bubble($0) }
+                    // 여행 가안은 넣기 전에 날짜별로 미리 본다(AIG1126A01 [16]).
+                    if let trip = pending?.draftTrip { MapHomeAITripDraftPreview(text: trip, language: language) }
                     if let foundPlaces { placeResults(foundPlaces) }
+                    if let recordCards, !recordCards.items.isEmpty {
+                        MapHomeAIRecordCards(items: recordCards.items, total: recordCards.total, language: language) { onSearch($0) }
+                    }
                     if let recordSearch {
                         chip(language.text("검색 결과 보기", "Show search results"), "magnifyingglass") { onSearch(recordSearch) }
                     }
@@ -495,6 +538,8 @@ struct MapHomeAIMiniChat: View {
     private var inputBar: some View {
         HStack(spacing: 8) {
             Button {
+                // 꾹 눌러 말한 뒤 뗀 것은 이미 끝냈다. 손을 뗄 때 오는 누름을 한 번 무시한다.
+                if heldMic { heldMic = false; return }
                 if dictation.isListening { dictation.stop() } else { listen() }
             } label: {
                 Image(systemName: dictation.isListening ? "waveform.circle.fill" : "mic.circle.fill")
@@ -502,7 +547,19 @@ struct MapHomeAIMiniChat: View {
                     .foregroundStyle(dictation.isListening ? Color.red : Color.tpAccent)
                     .symbolEffect(.pulse, isActive: dictation.isListening)
             }
+            // AIG1126A01 [19]: 꾹 누르고 말하다 떼면 바로 보낸다(떼면 받아쓰기가 끝나 마지막 글이 보내진다).
+            .onLongPressGesture(minimumDuration: 0.35) {
+                guard !dictation.isListening else { return }
+                heldMic = true
+                listen()
+            } onPressingChanged: { pressing in
+                guard !pressing, heldMic else { return }
+                if dictation.isListening { dictation.stop() }
+                // 손을 뗄 때 단추 누름이 오지 않는 경우도 있어 잠시 뒤 표시를 지운다.
+                Task { @MainActor in try? await Task.sleep(for: .milliseconds(400)); heldMic = false }
+            }
             .accessibilityLabel(dictation.isListening ? language.text("말하기 멈추기", "Stop speaking") : language.text("말하기", "Speak"))
+            .accessibilityHint(language.text("누르면 듣기 시작, 꾹 누르고 말하다 떼면 바로 보내요", "Tap to listen, or hold, speak and release to send"))
             // AIC1123A01(대표 2026-11-23): AI 고르기는 마이크 오른쪽 작은 알약, 보내기는 키보드 엔터.
             aiPicker
             TextField(dictation.isListening ? language.text("듣고 있어요…", "Listening…") : language.text("무엇을 할까요?", "What should I do?"),
@@ -600,11 +657,12 @@ struct MapHomeAIMiniChat: View {
         if level != .off, let input = await model.assistantActivityInput(for: now, now: now, calendar: calendar) {
             day = AssistantActivityBuilder.make(input, level: level)
         }
-        dictation.contextualStrings = MapHomeAICommandContext.hints(day: day, categories: categoryNames.map(\.name))
+        dictation.contextualStrings = MapHomeAICommandContext.hints(day: day, categories: categoryNames.map(\.name), model: model)
         dictation.silenceAutoStop = Self.silenceSeconds
         dictation.onPartial = { input = $0 }
         dictation.onTranscribed = { text in
             input = text
+            fromVoice = true
             send()
         }
         // 대화에는 녹음 파일이 필요 없다. 글자만 쓰고 바로 지운다.
@@ -635,12 +693,16 @@ struct MapHomeAIMiniChat: View {
         let text = trimmed(input)
         guard !text.isEmpty, !isSending else { return }
         if dictation.isListening { dictation.stop() }
+        // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
+        let voice = fromVoice
+        fromVoice = false
         let turns = lines.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
         lines.append(Line(role: .user, text: text))
         input = ""
         pending = nil
         leaveFallback()
         recordSearch = nil
+        recordCards = nil
         // [수정] 바로 다음에 보낸 이 말에만 고치기 전 답을 잇는다. 실패하거나 다른 길로 가도 다음 말에 남지 않는다.
         let correcting = correctingFrom
         correctingFrom = nil
@@ -658,7 +720,21 @@ struct MapHomeAIMiniChat: View {
             runOnDevice(text, reason: reason)
             return
         }
+        fromVoice = voice
         askServer(text, turns: Array(turns), correcting: correcting)
+    }
+
+    /// 서버 답이 끝났을 때: 말로 한 것을 놓쳤는지 적고, 놓친 직후 다시 말해 처리됐으면 그 짝을 오답 노트로 보낸다.
+    private func noteVoice(_ text: String, batch: AssistantCommandBatch) {
+        let voice = fromVoice
+        fromVoice = false
+        let changed = !batch.commands.isEmpty
+        if let heard = voiceRetry.resolve(fromVoice: voice, changed: changed) {
+            let body = AssistantLearningFeed.voiceRetryBody(
+                heard: heard, retried: text, action: batch.commands.first?.action.kind.rawValue, learning: AssistantAIConsent.current().learning)
+            Task { await AssistantLearningFeed.send(body, env: .live) }
+        }
+        if voice, !changed { voiceRetry.noteMiss(text) }
     }
 
     /// 서버 AI로 보낸다: 자유 대화·여행 같은 서버 몫, 또는 사용자가 [서버 AI로 물어보기]를 직접 누른 말.
@@ -814,6 +890,7 @@ struct MapHomeAIMiniChat: View {
             found = await AssistantRecordQueryEngine.reranked(query, question: original, sources: sources, now: now, calendar: calendar, using: rerank)
         }
         recordSearch = search.query.isEmpty ? nil : search.query
+        recordCards = found
         let local = AssistantRecordQueryEngine.sentence(found, query: query, language: language, calendar: calendar)
         guard !found.isEmpty, serverReady, consent.cloud else {
             say(local)
@@ -900,6 +977,7 @@ struct MapHomeAIMiniChat: View {
     private func handle(_ result: AssistantCommandGateway.Result, original: String, correcting: [AssistantLearningFeed.Expense]? = nil) async {
         var batch = AssistantCommandParser.parse(result.commandsJSON) ?? AssistantCommandBatch(commands: [], invalidIDs: [])
         batch = AssistantCommandBatch(commands: batch.commands.map { var command = $0; command.source = "ai_command"; return command }, invalidIDs: [])
+        noteVoice(original, batch: batch)
         if let before = correcting {
             if let pair = AssistantLearningFeed.correction(from: before, to: AssistantLearningFeed.expenses(batch)) {
                 let learning = AssistantAIConsent.current().learning
@@ -970,6 +1048,10 @@ struct MapHomeAIMiniChat: View {
         input = ""
         fallbackText = nil
         offlineQueue.remove(text: text)
+        if text.count <= TaptionPlanMemoRecord.maximumTextLength, onMemoHere(text) {
+            say(language.text("지금 있는 곳과 하던 일에 메모로 남겼어요.", "Saved as a memo at your current place and activity."))
+            return
+        }
         let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: text, at: .now), source: "app")
         Task { @MainActor in
             say(await applied(AssistantCommandBatch(commands: [command], invalidIDs: [])) ?? language.text("메모로 남겼어요.", "Saved as a memo."))
@@ -1073,59 +1155,3 @@ struct MapHomeAIMiniChat: View {
     }
 }
 
-/// 첫 서버 AI 사용 동의(AIG1122A01 Step 4). 보내는 것·안 보내는 것·학습(선택)을 알리고 고르게 한다.
-struct MapHomeAIConsentSheet: View {
-    let language: MapHomeLanguage
-    var onAccept: (_ learning: Bool) -> Void
-    var onDecline: () -> Void
-    @State private var learning = false
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(language.text("서버 AI를 쓰기 전에 알려 드려요", "Before using server AI"))
-                        .font(.taptionStyle(.title3, weight: .bold))
-                    section("paperplane", language.text("보내는 것", "What is sent"),
-                            language.text("말하거나 적은 글과 그때 필요한 문맥(오늘 날짜·시간대, 지금 있는 장소 이름, 최근 3시간의 활동·이동, 오늘 일정, 최근 메모 5개, 직전 대화 3줄)을 BOKKI 중계 서버를 거쳐 AI 회사(Amazon Bedrock, 막히면 Microsoft Azure OpenAI)로 보냅니다.",
-                                          "Your words and the context they need (today's date and time zone, the name of the place you're at, the last 3 hours of activity and moves, today's schedule, 5 recent memos, the last 3 chat lines) go through the BOKKI relay server to an AI provider (Amazon Bedrock, or Microsoft Azure OpenAI if it's unavailable)."))
-                    section("hand.raised", language.text("보내지 않는 것", "What is never sent"),
-                            language.text("위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.",
-                                          "Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent."))
-                    section("gauge.with.dots.needle.33percent", language.text("쓰는 횟수", "Usage"),
-                            language.text("서버 AI는 하루·한 달 쓸 수 있는 횟수가 정해져 있고 성공한 답만 셉니다. 다 쓰면 기기 안 처리(메모로 저장)로 넘어갑니다. 상단 검색의 단어 찾기는 기기 안에서만 하므로 세지 않습니다.",
-                                          "Server AI has daily and monthly limits and only successful answers count. When used up, the app falls back to on-device handling (save as memo). Word search at the top runs on the device and never counts."))
-                    Toggle(isOn: $learning) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(language.text("비식별 패턴 학습에 함께하기 (선택)", "Help improve with anonymized patterns (optional)"))
-                                .font(.taptionStyle(.callout, weight: .semibold))
-                            Text(language.text("AI가 고친 가게 이름·분류 같은 패턴만 이름·기기를 떼고 암호화해 모두의 규칙을 고치는 데 씁니다. 원문 글은 쓰지 않으며 언제든 끌 수 있어요.",
-                                               "Only patterns such as corrected shop names and categories are encrypted without your name or device and used to improve shared rules. Your original text isn't used, and you can turn this off anytime."))
-                                .font(.taptionStyle(.caption))
-                                .foregroundStyle(Color.tpSecondary)
-                        }
-                    }
-                    VStack(spacing: 10) {
-                        Button { onAccept(learning) } label: {
-                            Text(language.text("동의하고 계속", "Agree and continue")).frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button { onDecline() } label: {
-                            Text(language.text("기기 안에서만 쓰기", "Use on this device only")).frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                    .controlSize(.large)
-                }
-                .padding(20)
-            }
-        }
-    }
-
-    private func section(_ icon: String, _ title: String, _ body: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: icon).font(.taptionStyle(.callout, weight: .semibold))
-            Text(body).font(.taptionStyle(.callout)).foregroundStyle(Color.tpSecondary)
-        }
-    }
-}

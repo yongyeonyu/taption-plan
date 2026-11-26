@@ -77,6 +77,68 @@ public enum AssistantLearningFeed {
         return (200..<300).contains(reply.status)
     }
 
+    // MARK: 이동 수단 교정·음성 다시 말하기 (AIG1126A01 [28])
+
+    /// 서버 `/ai/feedback` 칸 이름 규칙(영문 소문자·밑줄 24자)에 맞는지.
+    static func isToken(_ value: String) -> Bool { value.range(of: #"^[a-z_]{1,24}$"#, options: .regularExpression) != nil }
+    public static let maxVoiceText = 80
+
+    /// 사용자가 지도·타임라인에서 이동 수단을 고쳤을 때: 앱이 추정한 수단 → 고친 수단(노선을 고르면 노선). 시각·장소·거리는 싣지 않는다.
+    public static func travelModeBody(inferred: String, corrected: String, line: String? = nil, learning: Bool) -> Data? {
+        guard learning, inferred != corrected || line != nil, isToken(inferred), isToken(corrected) else { return nil }
+        var fixed: [String: String] = ["mode": corrected]
+        if let line = line?.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty, line.count <= 20 { fixed["line"] = line }
+        let body: [String: Any] = [
+            "format": "bokki-ai-feedback", "version": 1, "taskType": "travel_mode", "consent": ["learning": true],
+            "aiOutput": ["mode": inferred], "corrected": fixed,
+        ]
+        return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+    }
+
+    /// 미니 채팅에서 말로 한 것을 앱·서버가 처리하지 못해 곧바로 다시 말했을 때: 들은 말 → 다시 한 말(숫자는 서버가 가린다, 80자).
+    /// `action`은 다시 한 말이 결국 된 동작(예: addExpense). 개인 정보 가림(`AssistantRedaction`)을 먼저 거친다.
+    public static func voiceRetryBody(heard: String, retried: String, action: String?, learning: Bool) -> Data? {
+        let first = AssistantRedaction.mask(heard).trimmingCharacters(in: .whitespacesAndNewlines)
+        let second = AssistantRedaction.mask(retried).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard learning, !first.isEmpty, !second.isEmpty, first != second else { return nil }
+        var fixed: [String: String] = ["text": String(second.prefix(maxVoiceText))]
+        if let action, action.range(of: #"^[a-zA-Z]{1,32}$"#, options: .regularExpression) != nil { fixed["action"] = action }
+        let body: [String: Any] = [
+            "format": "bokki-ai-feedback", "version": 1, "taskType": "voice_retry", "consent": ["learning": true],
+            "aiOutput": ["action": "unknown", "text": String(first.prefix(maxVoiceText))], "corrected": fixed,
+        ]
+        return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+    }
+
+    /// 말로 한 것이 처리되지 않은(바꿀 것 없음) 직후 다시 말해 처리된 짝을 찾는다. 기기에만 잠시 두고, `window` 안의 다음 말 하나만 본다.
+    public struct VoiceRetry: Equatable, Sendable {
+        public static let window: TimeInterval = 90
+        private var missed: (text: String, at: Date)?
+
+        public init() {}
+
+        public static func == (lhs: Self, rhs: Self) -> Bool { lhs.missed?.text == rhs.missed?.text && lhs.missed?.at == rhs.missed?.at }
+
+        /// 말로 한 것이 아무것도 바꾸지 못했다.
+        public mutating func noteMiss(_ text: String, at date: Date = .now) { missed = (text, date) }
+
+        /// 다음 말이 끝났다. 앞의 말이 놓친 것이었고 이번 말이 말로 와서 무언가를 바꿨으면 그 앞의 말을 돌려준다. 어떤 경우든 한 번 보고 잊는다.
+        public mutating func resolve(fromVoice: Bool, changed: Bool, at date: Date = .now) -> String? {
+            defer { missed = nil }
+            guard fromVoice, changed, let missed, date.timeIntervalSince(missed.at) <= Self.window, date >= missed.at else { return nil }
+            return missed.text
+        }
+    }
+
+    /// 만든 본문을 보낸다. 실패해도 사용자 흐름은 막지 않는다.
+    @MainActor @discardableResult
+    public static func send(_ body: Data?, env: AssistantRegistration.Environment) async -> Bool {
+        guard let body, env.host != nil, AssistantRegistration.isReady(env),
+              let request = TripRelay.commandRequest(feedbackPath, method: "POST", body: body, env: env),
+              let reply = await TripRelay.send(request, session: env.session) else { return false }
+        return (200..<300).contains(reply.status)
+    }
+
     // MARK: 승인된 가맹점 규칙
 
     private struct Reply: Decodable {

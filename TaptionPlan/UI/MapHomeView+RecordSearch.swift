@@ -98,7 +98,7 @@ extension MapHomeView {
         guard isMapSearchFocused, mapSearchResults.isEmpty else { return [] }
         return MapHomeRecordSearch.search(
             mapSearchText, plans: model.snapshot.plans, stays: model.snapshot.places, memos: model.snapshot.memos,
-            ledger: LedgerBook.shared.entries, language: language
+            ledger: LedgerBook.shared.entries, calendarEvents: model.snapshot.calendarEvents, travel: model.snapshot.travel, language: language
         )
     }
 
@@ -130,6 +130,7 @@ extension MapHomeView {
         switch kind {
         case .schedule: language.text("내 일정", "My schedule")
         case .visit: language.text("내 이동 이력", "Places I visited")
+        case .move: language.text("내 이동", "My trips")
         case .memo: language.text("내 메모", "My memos")
         case .ledger: language.text("내 가계부", "My ledger")
         }
@@ -138,7 +139,8 @@ extension MapHomeView {
     func recordSearchRow(_ hit: MapHomeRecordSearch.Hit) -> some View {
         let icon = switch hit.kind {
         case .schedule: "calendar"
-        case .visit: "figure.walk"
+        case .visit: "mappin.and.ellipse"
+        case .move: "arrow.triangle.swap"
         case .memo: "note.text"
         case .ledger: "wonsign.circle"
         }

@@ -129,15 +129,17 @@ extension AssistantCommandLedger {
 
 /// 폐기됐거나 모르는 연결 키가 보낸 명령은 반영하지 않는다(SEC1110A02).
 public enum AssistantKeyFilter {
-    public static func split(_ batch: AssistantCommandBatch, active: Set<String>) -> (kept: AssistantCommandBatch, inactiveIDs: [String]) {
-        let kept = batch.commands.filter { isAllowed($0, active: active) }
-        let inactive = batch.commands.filter { !isAllowed($0, active: active) }.map(\.id)
+    /// `builtIn`: 서버 AI(제3자 AI 전송)에 동의했을 때만 참. 그때만 내장 AI 폴백이 보낸 명령을 받는다(AIG1126A01).
+    public static func split(_ batch: AssistantCommandBatch, active: Set<String>, builtIn: Bool = false) -> (kept: AssistantCommandBatch, inactiveIDs: [String]) {
+        let kept = batch.commands.filter { isAllowed($0, active: active, builtIn: builtIn) }
+        let inactive = batch.commands.filter { !isAllowed($0, active: active, builtIn: builtIn) }.map(\.id)
         return (AssistantCommandBatch(commands: kept, invalidIDs: batch.invalidIDs, invalidInfo: batch.invalidInfo), inactive)
     }
 
     /// 살아 있는 연결이 보낸 것, 그리고 서버가 예전 큐에서 옮긴 것(`legacy`, 연결 id 없음)만 받는다.
-    /// 주 키로 보낸 것(`master`)은 연결이 아니라 받지 않는다.
-    public static func isAllowed(_ command: AssistantCommand, active: Set<String>) -> Bool {
+    /// 주 키로 보낸 것(`master`)은 연결이 아니라 받지 않는다. 내장 AI(`builtin`·`built_in_ai`)는 동의했을 때만.
+    public static func isAllowed(_ command: AssistantCommand, active: Set<String>, builtIn: Bool = false) -> Bool {
+        if AITaskFallback.isBuiltIn(keyID: command.keyID, source: command.source) { return builtIn }
         if let keyID = command.keyID { return active.contains(keyID) }
         return command.source == "legacy"
     }

@@ -531,7 +531,8 @@ public final class AssistantQuotaStore: Sendable {
 /// ① 제3자 AI 전송(필수: 없으면 서버 AI를 쓰지 않고 기기 안에서만 처리) ② 비식별 패턴 학습(선택, 기본 꺼짐).
 /// 문구가 바뀌면 `version`을 올려 다시 묻는다.
 public struct AssistantAIConsent: Equatable, Sendable {
-    public static let version = 1
+    /// 2(AIG1126A01): 보내는 문맥을 실제에 맞추고(오늘 0시부터·오늘/어제 요약·날씨), Pro의 맡긴 일 폴백과 학습 범위를 더했다.
+    public static let version = 2
     static let versionKey = "aiCloudConsentVersion"
     static let learningKey = "aiLearningConsent"
     static let declinedKey = "aiCloudConsentDeclined"
@@ -572,6 +573,11 @@ public struct AssistantAIConsent: Equatable, Sendable {
     /// 동의를 거둔다(설정에서). 다음에 다시 묻는다.
     public static func reset(_ defaults: UserDefaults = .standard) {
         [versionKey, learningKey, declinedKey].forEach(defaults.removeObject(forKey:))
+    }
+
+    /// 서버 AI 동의는 둔 채 학습만 켜고 끈다(설정에서). 서버 AI에 동의하지 않았으면 켜지 않는다.
+    public static func setLearning(_ on: Bool, _ defaults: UserDefaults = .standard) {
+        defaults.set(on && current(defaults).cloud, forKey: learningKey)
     }
 }
 

@@ -7,12 +7,12 @@ extension AITaskQueue {
 
     static func deleteFinished() async -> Bool { await deleteFinished(env: .live) }
 
-    /// 넣고 올린다. 연결된 AI가 없으면 넣지 않는다(맡길 곳이 없다).
+    /// 넣고 올린다. 연결된 AI가 없고 내장 AI 폴백도 쓸 수 없으면 넣지 않는다(맡길 곳이 없다, AIG1126A01).
     @discardableResult
     static func enqueue(_ kind: Kind, text: String, day: Date? = nil, context: [String: String]? = nil, target: String? = nil,
                         id: String = UUID().uuidString, defaults: UserDefaults = .standard) -> Bool {
         let masked = mask(text).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !masked.isEmpty, MemoPolishQueue.hasConnection(defaults) else { return false }
+        guard !masked.isEmpty, MemoPolishQueue.hasConnection(defaults) || canFallBack(kind, defaults: defaults) else { return false }
         var list = pendingUploads(defaults)
         list.append(Upload(id: id, kind: kind, text: String(masked.prefix(2_000)), date: day.map(dayText), context: context,
                            target: target.flatMap { $0.range(of: #"^[a-f0-9]{8}$"#, options: .regularExpression) == nil ? nil : $0 }))
@@ -23,10 +23,20 @@ extension AITaskQueue {
         return true
     }
 
+    /// 외부 AI 연결이 없어도 내장 AI가 맡을 수 있는 종류인지: 서버 AI 동의 + Pro일 때 결제 문자·영수증·알림·노선 확인.
+    static func canFallBack(_ kind: Kind, defaults: UserDefaults = .standard) -> Bool {
+        guard [.paymentText, .receiptText, .notificationReview, .routeCheck].contains(kind) else { return false }
+        return AITaskFallback.isEligible(consent: AssistantAIConsent.current(defaults), quota: AssistantQuotaStore.shared.load())
+    }
+
     /// 서버 목록을 받아 둔다. 없으면 빈 목록.
+    /// 올린 뒤, 외부 AI가 기다림 안에 맡지 않은 일은 내장 AI에게 넘긴다(동의한 Pro만, 4분에 한 번까지, AIG1126A01).
     @discardableResult
     static func refresh(env: AssistantRegistration.Environment = .live) async -> [Task]? {
         await upload(env: env)
+        if env.defaults === UserDefaults.standard, let result = await AITaskFallback.run(env: env, quota: AssistantQuotaStore.shared.load()) {
+            TaptionPlanDiagnosticsLogger.shared.record("ai_task_fallback", fields: ["handled": String(result.handled), "blocked": result.blocked ?? "-"])
+        }
         guard let master = env.secrets.read(.master),
               let reply = await RelayCall("/tasks", method: "GET", query: [URLQueryItem(name: "v", value: "2")]).send(token: master, env: env).reply
         else { return nil }

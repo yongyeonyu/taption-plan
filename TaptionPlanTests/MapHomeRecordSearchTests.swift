@@ -29,6 +29,18 @@ final class MapHomeRecordSearchTests: XCTestCase {
         XCTAssertEqual(sections[3].hits.first?.date, at(-4), "최근 것이 먼저")
     }
 
+    /// AIG1126A01 [11]: 캘린더 일정도 「내 일정」에 앱 일정과 섞여 최근 것부터. 취소된 일정은 뺀다.
+    func testCalendarEventsJoinMySchedule() {
+        let plans = [PlanRecord(title: "가짜 치과", span: TimeSpan(start: at(1), end: at(2)), categoryID: "etc")]
+        let events = [CalendarRecord(id: "e1", calendarID: "c", title: "가짜 치과 예약", span: TimeSpan(start: at(5), end: at(6)), isAllDay: false, calendarTitle: "가짜 캘린더"),
+                      CalendarRecord(id: "e2", calendarID: "c", title: "가짜 치과 취소", span: TimeSpan(start: at(7), end: at(8)), isAllDay: false, calendarTitle: "가짜 캘린더", isCancelled: true)]
+        let sections = MapHomeRecordSearch.search("가짜 치과", plans: plans, stays: [], memos: [], ledger: [], calendarEvents: events, language: .korean)
+        XCTAssertEqual(sections.map(\.kind), [.schedule])
+        XCTAssertEqual(sections[0].hits.map(\.id), ["event:e1", "plan:\(plans[0].id)"])
+        XCTAssertTrue(sections[0].hits[0].detail.contains("가짜 캘린더"))
+        XCTAssertEqual(sections[0].count, 2)
+    }
+
     func testAllTokensMustMatchAndCanceledEntriesAreLeftOut() {
         var canceled = LedgerEntry(occurredAt: at(0), amount: 1_000, title: "가짜 카페")
         canceled.canceledAt = at(1)
@@ -44,5 +56,41 @@ final class MapHomeRecordSearchTests: XCTestCase {
         XCTAssertTrue(MapHomeRecordSearch.looksLikeQuestion("how much did I spend on parking"))
         XCTAssertFalse(MapHomeRecordSearch.looksLikeQuestion("부평 주차장"))
         XCTAssertFalse(MapHomeRecordSearch.looksLikeQuestion("카페"))
+    }
+
+    func testMovesStayTimeAndMemoTags() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let home = PlaceStay(placeKey: "h", displayName: "가짜집", span: TimeSpan(start: start.addingTimeInterval(-7_200), end: start.addingTimeInterval(-600)), confidence: .high)
+        let office = PlaceStay(placeKey: "o", displayName: "가짜회사", span: TimeSpan(start: start.addingTimeInterval(1_800), end: start.addingTimeInterval(1_800 + 4_800)), confidence: .high)
+        let bus = TravelSegment(fromPlaceID: home.id, toPlaceID: office.id, mode: .bus, span: TimeSpan(start: start, end: start.addingTimeInterval(1_500)),
+                                distanceMeters: 7_300, confidence: .high, evidence: [])
+        let walk = TravelSegment(mode: .walking, span: TimeSpan(start: start.addingTimeInterval(-600), end: start), distanceMeters: 50, confidence: .high, evidence: [])
+        let moves = MapHomeRecordSearch.search("버스", plans: [], stays: [home, office], memos: [], ledger: [], travel: [bus, walk], language: .korean)
+        let move = moves.first { $0.kind == .move }?.hits.first
+        XCTAssertEqual(move?.title, "버스 · 가짜집 → 가짜회사")
+        XCTAssertTrue(move?.detail.contains("25분") == true)
+        XCTAssertTrue(move?.detail.contains("7.3km") == true)
+        XCTAssertEqual(MapHomeRecordSearch.search("가짜회사", plans: [], stays: [home, office], memos: [], ledger: [], travel: [bus], language: .korean).map(\.kind), [.visit, .move])
+
+        let visit = MapHomeRecordSearch.search("가짜회사", plans: [], stays: [office], memos: [], ledger: [], language: .korean).first?.hits.first
+        XCTAssertTrue(visit?.detail.contains("1시간 20분") == true)
+
+        let memo = ActionMemo(occurredAt: start, kind: .idea, text: "가짜 라떼 맛집 #카페, #단골 #카페")
+        let found = MapHomeRecordSearch.search("#카페", plans: [], stays: [], memos: [memo], ledger: [], language: .korean)
+        XCTAssertEqual(found.first?.hits.first?.detail.hasSuffix("#카페 #단골"), true)
+        XCTAssertEqual(MapHomeRecordSearch.hashtags("# #가짜 #가짜."), ["#가짜"])
+        XCTAssertNil(MapHomeRecordSearch.duration(20, language: .korean))
+        XCTAssertEqual(MapHomeRecordSearch.duration(3_600, language: .english), "1 h")
+    }
+
+    /// AIG1126A01 [6]: 활동 [+ 메모]의 시각은 그날 0시 + 분, 1440분은 23:59로 묶는다.
+    func testActivityMemoInstantStaysOnTheDay() {
+        var seoul = Calendar(identifier: .gregorian)
+        seoul.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let day = seoul.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 15))!
+        let start = seoul.startOfDay(for: day)
+        XCTAssertEqual(MapHomeView.activityMemoInstant(day: day, minute: 510, calendar: seoul), start.addingTimeInterval(510 * 60))
+        XCTAssertEqual(MapHomeView.activityMemoInstant(day: day, minute: 1_440, calendar: seoul), start.addingTimeInterval(1_439 * 60))
+        XCTAssertEqual(MapHomeView.activityMemoInstant(day: day, minute: -5, calendar: seoul), start)
     }
 }

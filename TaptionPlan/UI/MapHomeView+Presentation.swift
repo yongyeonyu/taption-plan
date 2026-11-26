@@ -94,6 +94,8 @@ extension MapHomeView {
                 }
             }, onQuickMemo: {
                 quickMapMemoHere()
+            }, onMemoHere: { text in
+                quickMapMemoHere(text: text)
             }, onSearch: { query in
                 // AI가 「내 기록」·지도 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(내 기록 칸은 기기 안에서 찾는다).
                 isAIChatPresented = false

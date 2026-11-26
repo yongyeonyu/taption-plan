@@ -109,7 +109,7 @@ enum AssistantCommandRunner {
         if !batch.commands.isEmpty {
             // 지금 살아 있는 연결 키가 보낸 것만 반영한다. 목록을 못 읽으면 다음에 다시 본다(SEC1110A02).
             guard let keys = await TripRelay.scopedKeys(env: env) else { return .nothing }
-            let split = AssistantKeyFilter.split(batch, active: AssistantKeyFilter.activeIDs(keys))
+            let split = AssistantKeyFilter.split(batch, active: AssistantKeyFilter.activeIDs(keys), builtIn: AssistantAIConsent.current(defaults).cloud)
             batch = split.kept
             journal.record(split.inactiveIDs.map { .init(id: $0, applied: false, reason: "revoked") })
             await deliver(journal, env: env)

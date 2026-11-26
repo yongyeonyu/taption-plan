@@ -202,6 +202,9 @@ public enum AssistantConverseRoute: Equatable, Sendable {
 
 public enum AssistantConverseRouter {
     static let memoPrefixes = ["메모:", "메모 :", "메모해줘:", "memo:", "note:"]
+    /// 「우유 사기 메모해줘」처럼 끝에 붙는 시키는 말(AIG1126A01 [4]). 「어제 쓴 메모」 같은 묻는 말은 시키는 꼴이 아니라 고르지 않는다. 긴 것부터 본다.
+    static let memoSuffixes = ["메모로 저장해 줘", "메모로 저장해줘", "메모로 남겨 줘", "메모로 남겨줘", "메모 남겨 줘", "메모 남겨줘",
+                               "메모해 둬", "메모해둬", "메모 해 줘", "메모 해줘", "메모해 줘", "메모해줘", "메모해 주세요", "메모해주세요", "메모해"]
     static let polishWords = ["다듬어", "매끄럽게", "정리해 줘", "정리해줘", "polish", "rewrite"]
 
     /// 대화의 첫 말에서만 단순한 일을 알아본다. 이어지는 말은 대화로 본다.
@@ -212,6 +215,12 @@ public enum AssistantConverseRouter {
         if let prefix = memoPrefixes.first(where: { lower.hasPrefix($0) }) {
             let body = String(trimmed.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
             return body.isEmpty ? .conversation : .quickMemo(body)
+        }
+        let bare = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: ".!~ "))
+        if let suffix = memoSuffixes.first(where: { bare.hasSuffix($0) }) {
+            let body = String(bare.dropLast(suffix.count)).trimmingCharacters(in: CharacterSet(charactersIn: " ,·:"))
+            // 「이거 메모해줘」처럼 무엇인지 모르는 말은 대화로 둔다.
+            return body.count >= 2 && !["이거", "그거", "저거", "이것", "그것"].contains(body) ? .quickMemo(body) : .conversation
         }
         if polishWords.contains(where: { lower.contains($0) }), let body = quoted(trimmed) ?? afterColon(trimmed), body.count >= 2 {
             return .polish(body)

@@ -740,7 +740,14 @@ struct MapHomeTripImportSheet: View {
     private func preview(_ plan: TripImportPlan) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             stepTitle("3", language.text("확인하고 반영하기", "Review and add"))
-            Text(plan.title).font(.taptionFixed(size: TaptionType.scaled(TaptionType.bodyStrong), weight: .bold))
+            HStack(spacing: 6) {
+                Text(plan.title).font(.taptionFixed(size: TaptionType.scaled(TaptionType.bodyStrong), weight: .bold))
+                if plan.isDraft { draftBadge }
+            }
+            if plan.isDraft {
+                caption(language.text("AI가 만든 가안이에요. 확정 안 된 항공·숙소는 예약 전에 다시 확인해 주세요.",
+                                      "This is a draft from AI. Check unconfirmed flights and stays before booking."))
+            }
             if let diff {
                 caption(language.text(
                     "같은 여행이 있어 바꿉니다 · 추가 \(diff.added) · 변경 \(diff.changed) · 삭제 \(diff.removed)",
@@ -781,13 +788,25 @@ struct MapHomeTripImportSheet: View {
         }
     }
 
+    private var draftBadge: some View {
+        Text(language.text("가안", "Draft"))
+            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .bold))
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .foregroundStyle(Color.tpAccent)
+            .background(Capsule().stroke(Color.tpAccent, lineWidth: 1))
+            .accessibilityLabel(language.text("가안", "Draft"))
+    }
+
     private func row(_ item: TripImportItem, warning: TripImportTimingCheck.Warning? = nil, fare: Int? = nil) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: item.kind.symbol).frame(width: 22).foregroundStyle(Color.tpInk)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(localTime(item.start, item.timeZone))–\(localTime(item.end, item.endTimeZone)) \(item.title)")
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.label), weight: .medium))
-                TripItemStatusBadge(status: item.status, language: language)
+                HStack(spacing: 4) {
+                    TripItemStatusBadge(status: item.status, language: language)
+                    if item.isDraft { draftBadge }
+                }
                 if let minutes = item.travelMinutes, minutes > 0 {
                     HStack(spacing: 4) {
                         if let mode = TripLegMode(raw: item.travelMode) { Label(mode.label(language), systemImage: mode.symbol).font(.caption2) }

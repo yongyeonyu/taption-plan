@@ -34,6 +34,13 @@ struct TripImportDocument: Decodable, Equatable {
         var note: String?
         /// "booked" | "planned" | "tentative". 없거나 모르면 계획(TRP1110A09).
         var status: String?
+        /// 서버 AI가 만든 여행 가안이면 참(AIG1126A01 [15]). 확정 안 된 항공·숙소 같은 항목.
+        var isDraft: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case id, type, title, start, end, place, flight, travelFromPrevious, note, status
+            case isDraft = "is_draft"
+        }
     }
 
     var format: String
@@ -44,6 +51,13 @@ struct TripImportDocument: Decodable, Equatable {
     var endDate: String?
     var returnsToOrigin: Bool?
     var items: [Item]
+    /// 계획 전체가 가안인지(서버 AI `draft.trip.is_draft`).
+    var isDraft: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case format, version, tripId, title, startDate, endDate, returnsToOrigin, items
+        case isDraft = "is_draft"
+    }
 }
 
 enum TripImportError: Error, Equatable {
@@ -80,6 +94,8 @@ struct TripImportItem: Identifiable, Equatable {
     var status: TripItemStatus = .planned
     /// AI가 `status`를 알아볼 수 있게 적어 보냈는가. 아니면 다시 가져올 때 사용자가 정한 상태를 지킨다(REV1110A06).
     var hasExplicitStatus = false
+    /// 서버 AI 가안 항목(미리보기에 「가안」 표시). 반영하면 기존 상태(계획·미정)를 따른다.
+    var isDraft = false
 
     /// 현지 날짜를 기기 달력의 같은 날짜로 옮긴다. 방콕 12월 1일 밤 일정은 한국 시간으로 넘어가도 12월 1일이다.
     func localDay(calendar: Calendar = .autoupdatingCurrent) -> Date {
@@ -102,6 +118,8 @@ struct TripImportPlan: Equatable {
     let tripID: String
     let title: String
     var items: [TripImportItem]
+    /// 계획 전체가 가안이거나 가안 항목이 하나라도 있으면 참.
+    var isDraft = false
 
     /// 기기 달력 기준 날짜별 묶음.
     func days(calendar: Calendar = .autoupdatingCurrent) -> [(day: Date, items: [TripImportItem])] {
@@ -171,10 +189,12 @@ enum TripImportParser {
                 travelMode: raw.travelFromPrevious?.mode,
                 note: raw.note ?? "",
                 status: TripItemStatus(raw: raw.status),
-                hasExplicitStatus: TripItemStatus(explicit: raw.status) != nil
+                hasExplicitStatus: TripItemStatus(explicit: raw.status) != nil,
+                isDraft: raw.isDraft == true || document.isDraft == true
             ))
         }
-        return .success(TripImportPlan(tripID: document.tripId, title: document.title, items: items.sorted { $0.start < $1.start }))
+        return .success(TripImportPlan(tripID: document.tripId, title: document.title, items: items.sorted { $0.start < $1.start },
+                                       isDraft: document.isDraft == true || items.contains(where: \.isDraft)))
     }
 
     /// 「+07:00」「+0700」「Z」를 시간대로 읽는다.

@@ -526,6 +526,8 @@ struct MapHomeStickerEditorSheet: View {
             dictation.onTranscribed = { text in
                 memoText = dictationBase + text
             }
+            // 메모 받아쓰기도 미니 채팅과 같은 힌트(앱 고유어·분류·자주 가는 곳·자주 쓰는 가게)를 쓴다(AIG1126A01 [20]).
+            dictation.contextualStrings = MapHomeAICommandContext.hints(day: nil, categories: model.snapshot.categories.map(\.name), model: model)
             let identifier = MapHomeDictation.speechLocaleIdentifier()
             // 녹음 파일은 이 메모의 오디오 첨부로 남긴다.
             let memoID: UUID? = {

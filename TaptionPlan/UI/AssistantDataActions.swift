@@ -4,7 +4,11 @@ import TaptionPlanCore
 
 /// 「AI가 한 일」에 보일 연결 이름. 키를 나중에 폐기해도 남도록 반영할 때 적어 둔다.
 enum AssistantConnectionName {
+    /// 내장 AI 폴백(AIG1126A01)이 보낸 명령·맡은 일의 이름. 제품 이름이라 언어와 상관없이 같다.
+    static let builtIn = "BOKKI AI"
+
     static func name(keyID: String?, source: String?, defaults: UserDefaults = .standard) -> String? {
+        if keyID == AITaskFallback.keyID { return builtIn }
         if let keyID {
             if let label = AssistantKeyLabels.label(keyID, defaults: defaults) { return label }
             if let provider = AssistantKeyProviders.provider(keyID, defaults: defaults) { return provider.title(.current) }

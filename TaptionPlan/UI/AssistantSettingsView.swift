@@ -40,6 +40,7 @@ struct AssistantSettingsView: View {
                 }
                 SharedRulesContributeSection(language: language)
                 Section { AssistantLiveSyncSettingRow(language: language) }
+                ServerAIConsentSection(language: language)
                 ServerAIQuotaSection(language: language)
                 ServerSearchSettingSection(language: language)
                 Section {

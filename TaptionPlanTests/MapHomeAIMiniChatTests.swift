@@ -167,6 +167,18 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         XCTAssertEqual(MapHomeDictation.hints(Array(repeating: "가짜", count: 3) + (0..<200).map { "장소\($0)" }).count, 100)
     }
 
+    /// AIG1126A01 [20]: 앱 고유어가 먼저, 자주 가는 곳·가게는 많이 나온 순서로, 번호 꼴 이름은 뺀다.
+    func testDictationHintsAddFrequentPlacesAndMerchants() {
+        let hints = MapHomeAICommandContext.hints(day: nil, categories: ["식사"], places: ["가짜회사", "가짜집", "가짜회사"],
+                                                  merchants: ["가짜커피", "가짜편의점", "가짜커피", "가짜 1234-5678"])
+        XCTAssertEqual(hints.first, "가계부")
+        XCTAssertTrue(hints.contains("화랑이"))
+        XCTAssertLessThan(hints.firstIndex(of: "가짜회사")!, hints.firstIndex(of: "가짜집")!)
+        XCTAssertLessThan(hints.firstIndex(of: "가짜커피")!, hints.firstIndex(of: "가짜편의점")!)
+        XCTAssertFalse(hints.contains("가짜 1234-5678"))
+        XCTAssertEqual(MapHomeAICommandContext.frequent((0..<80).map { "가게\($0)" }, limit: 50).count, 50)
+    }
+
     // MARK: MCH1123A01·A02 대화 저장과 맡긴 일
 
     private func defaults() -> (UserDefaults, String) {
@@ -225,5 +237,28 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         XCTAssertNil(MapHomeAIMiniChat.returnPressed(old: "어제지출", new: "어제\n지출"), "중간 줄바꿈")
         XCTAssertNil(MapHomeAIMiniChat.returnPressed(old: "어제 지출", new: "어제 지출!"))
         XCTAssertEqual(MapHomeAIMiniChat.returnPressed(old: "", new: "\n"), "", "빈 글은 send가 걸러 낸다")
+    }
+
+    /// AIG1126A01 [16]: 미니 채팅의 여행 가안 미리보기는 날짜별로 앞 몇 개만 보이고 나머지는 센다. 여행 JSON이 아니면 그리지 않는다.
+    func testTripDraftPreviewOutlinesDaysAndCountsTheRest() throws {
+        let json = #"""
+        {"format":"bokki-trip","version":1,"tripId":"t","title":"가짜 여행","is_draft":true,"items":[
+         {"id":"a","type":"sight","title":"가짜 사원","start":"2026-12-01T09:00+07:00","end":"2026-12-01T10:00+07:00"},
+         {"id":"b","type":"meal","title":"가짜 식당","start":"2026-12-01T12:00+07:00","end":"2026-12-01T13:00+07:00"},
+         {"id":"c","type":"cafe","title":"가짜 카페","start":"2026-12-02T10:00+07:00","end":"2026-12-02T11:00+07:00"}]}
+        """#
+        let outline = try XCTUnwrap(MapHomeAITripDraftPreview.outline(json, limit: 2))
+        XCTAssertEqual(outline.title, "가짜 여행")
+        XCTAssertTrue(outline.isDraft)
+        XCTAssertEqual(outline.days.flatMap(\.items).map(\.id), ["a", "b"])
+        XCTAssertEqual(outline.hidden, 1)
+        XCTAssertEqual(MapHomeAITripDraftPreview.outline(json)?.hidden, 0)
+        XCTAssertNil(MapHomeAITripDraftPreview.outline("그냥 말"))
+    }
+
+    func testRecordCardDetailJoinsWhenPlaceAndAmount() {
+        let item = AssistantRecordResult.Item(date: "2026-11-20", time: "08:10", title: "가짜 주차", place: "가짜 주차장", amountKRW: 3_000)
+        XCTAssertEqual(MapHomeAIRecordCards.detail(item, language: .korean), "2026-11-20 08:10 · 가짜 주차장 · 3,000원")
+        XCTAssertEqual(MapHomeAIRecordCards.detail(.init(date: "2026-11-20", title: "x"), language: .korean), "2026-11-20")
     }
 }

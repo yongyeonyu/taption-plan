@@ -17,6 +17,8 @@ struct MapHomeNLEClipEditor: View {
     /// 레이아웃 확인용. 값이 있으면 처음부터 확대된 상태로 연다.
     let initialMinuteHeight: CGFloat?
     var onSaved: () -> Void
+    /// [+ 메모](AIG1126A01 [6]): 고른 활동의 시작 분(없으면 재생 위치)으로 메모를 쓴다. 편집기는 닫힌다.
+    var onAddMemo: ((Int) -> Void)?
 
     @State var track: NLETrack
     @State var subTrack: NLETrack
@@ -85,8 +87,10 @@ struct MapHomeNLEClipEditor: View {
         details: [MapHomeSectionDetail],
         focusMinute: Int,
         initialMinuteHeight: CGFloat? = nil,
-        onSaved: @escaping () -> Void
+        onSaved: @escaping () -> Void,
+        onAddMemo: ((Int) -> Void)? = nil
     ) {
+        self.onAddMemo = onAddMemo
         self.model = model
         self.language = language
         self.date = date
@@ -203,6 +207,16 @@ struct MapHomeNLEClipEditor: View {
                     .background(Color.tpReferenceRose.opacity(0.10), in: Capsule())
             }
             .buttonStyle(.plain)
+            if let onAddMemo {
+                Button {
+                    onAddMemo(selectedClip?.startMinute ?? playheadMinute)
+                    dismiss()
+                } label: {
+                    Label(language.text("메모", "Memo"), systemImage: "plus").font(.tp(14, .semibold)).padding(.horizontal, 12).frame(minHeight: 38)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(language.text("이 활동에 메모 추가", "Add a memo to this activity"))
+            }
             Spacer()
             Text(visibleDateTitle)
                 .font(.tp(17, .bold))

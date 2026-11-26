@@ -159,10 +159,13 @@ public enum AITaskQueue {
     public static func upload(env: AssistantRegistration.Environment) async {
         let list = unsent(env.defaults)
         guard !list.isEmpty, isSharing(env.client()), let master = env.secrets.read(.master) else { return }
+        // AIG1126A01: 학습에 동의했으면 일마다 표시한다. 서버는 이 표시가 있는 일만 끝난 뒤 비식별 패턴을 봉인해 남긴다.
+        let learn = AssistantAIConsent.current(env.defaults).learning
         let tasks: [[String: Any]] = list.map { item in
             var task: [String: Any] = ["id": item.id, "kind": item.kind.rawValue, "text": item.text]
             if let date = item.date { task["date"] = date }
             if let context = item.context { task["context"] = context }
+            if learn { task["learn"] = true }
             return task
         }
         let body = try? JSONSerialization.data(withJSONObject: ["format": "bokki-tasks", "version": 1, "tasks": tasks] as [String: Any])

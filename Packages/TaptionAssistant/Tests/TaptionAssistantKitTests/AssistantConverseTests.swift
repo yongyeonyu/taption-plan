@@ -59,6 +59,11 @@ struct AssistantConverseTests {
         #expect(AssistantConverseRouter.intent("이거 다듬어 줘: 오늘 비옴 우산 없음", isFirstTurn: true) == .polish("오늘 비옴 우산 없음"))
         #expect(AssistantConverseRouter.intent("「오늘 비옴」 매끄럽게", isFirstTurn: true) == .polish("오늘 비옴"))
         #expect(AssistantConverseRouter.intent("메모: 우산", isFirstTurn: false) == .conversation)
+        // AIG1126A01 [4]: 끝에 붙는 시키는 말도 기기에서 바로 메모로. 묻는 말·무엇인지 모르는 말은 대화로.
+        #expect(AssistantConverseRouter.intent("우유 사기 메모해줘", isFirstTurn: true) == .quickMemo("우유 사기"))
+        #expect(AssistantConverseRouter.intent("내일 우산 챙기기, 메모로 남겨 줘.", isFirstTurn: true) == .quickMemo("내일 우산 챙기기"))
+        #expect(AssistantConverseRouter.intent("어제 쓴 메모", isFirstTurn: true) == .conversation)
+        #expect(AssistantConverseRouter.intent("이거 메모해줘", isFirstTurn: true) == .conversation)
         #expect(AssistantConverseRouter.intent("다음 주 부산 2박 3일 짜 줘", isFirstTurn: true) == .conversation)
     }
 
