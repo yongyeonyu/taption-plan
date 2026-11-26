@@ -226,6 +226,74 @@ struct FrequentPlaceResolutionEngine: Sendable {
     }
 }
 
+/// 실내에서 가만히 있으면 iOS가 위치를 몇 시간씩 주지 않는다. 체류 판정은 표본이 90분 넘게 비면 끊으므로
+/// 「회사에 도착 → 위치 없음 → 회사에서 출발」이 통째로 사라져 장소도 대분류도 비었다(PLG1126A01).
+/// 빈 시간의 앞뒤가 같은 등록 지점이고 그사이 탈것 움직임이 없으면 그곳에 머문 것으로 잇는다.
+enum RegisteredPlaceSilentStay {
+    /// 이보다 오래 비면 다녀왔는지 알 수 없어 잇지 않는다.
+    static let maximumSilence: TimeInterval = 6 * 60 * 60
+    /// 빈 시간 앞의 같은 곳 표본은 이 간격 안이면 같은 방문으로 앞당긴다.
+    private static let arrivalGap: TimeInterval = 10 * 60
+    private static let maximumAccuracyMeters = 100.0
+
+    static func applying(
+        to places: [PlaceStay],
+        readings: [SensorReading],
+        frequentPlaces: [FrequentPlace],
+        motionActivities: [MotionActivityRecord]
+    ) -> [PlaceStay] {
+        // 식당은 몇 시간씩 머무는 곳이 아니라 식사 판정이 따로 맡는다.
+        let candidates = frequentPlaces.filter {
+            $0.point != nil && $0.isAutomaticRecordingEnabled && $0.kind != .restaurant
+        }
+        guard !candidates.isEmpty else { return places }
+        let all = frequentPlaces.filter { $0.point != nil && $0.isAutomaticRecordingEnabled }
+        let samples = readings
+            .filter {
+                RouteTimelineTimestamp.isValid($0.timestamp)
+                    && (0...maximumAccuracyMeters).contains($0.point?.horizontalAccuracy ?? -1)
+            }
+            .sorted { $0.timestamp < $1.timestamp }
+        let engine = FrequentPlaceResolutionEngine()
+        func place(at index: Int) -> FrequentPlace? {
+            samples[index].point.flatMap { engine.nearestMatch(to: $0, candidates: all) }
+        }
+        let silence = PlaceDetectionEngine().maximumSampleGap
+        var result = places
+        for index in samples.indices.dropFirst() {
+            let gap = samples[index].timestamp.timeIntervalSince(samples[index - 1].timestamp)
+            guard gap > silence, gap <= maximumSilence,
+                  let before = place(at: index - 1), let after = place(at: index), before.id == after.id,
+                  candidates.contains(where: { $0.id == before.id }) else { continue }
+            let hidden = TimeSpan(start: samples[index - 1].timestamp, end: samples[index].timestamp)
+            guard !motionActivities.contains(where: {
+                ($0.motion == .automotive || $0.motion == .cycling) && $0.span.intersection(with: hidden) != nil
+            }) else { continue }
+            var first = index - 1
+            while first > 0,
+                  samples[first].timestamp.timeIntervalSince(samples[first - 1].timestamp) <= arrivalGap,
+                  place(at: first - 1)?.id == before.id {
+                first -= 1
+            }
+            var stay = PlaceStay(
+                placeKey: before.stablePlaceKey, displayName: before.name,
+                span: TimeSpan(start: samples[first].timestamp, end: hidden.end),
+                confidence: .medium, point: samples[index - 1].point
+            )
+            stay.buildingName = before.name
+            stay.floor = before.floor
+            stay.isConfirmed = true
+            // 이은 시간 안의 같은 곳 조각은 이 체류 하나로 본다.
+            result.removeAll { inner in
+                inner.span.start >= stay.span.start && inner.span.end <= stay.span.end
+                    && inner.point.flatMap { engine.nearestMatch(to: $0, candidates: all) }?.id == before.id
+            }
+            result.append(stay)
+        }
+        return result.sorted { $0.span.start < $1.span.start }
+    }
+}
+
 /// 지정 장소의 층·기준 고도와 체류 고도를 견준다(ALT1102A01).
 enum PlaceHeightMatch {
     /// 기압 절대값은 날씨로 몇 시간 만에 수십 미터씩 움직인다. 기준을 그 방문 안에서 잰 경우만 비교한다(ALG1102A01).

@@ -65,7 +65,12 @@ enum SensorStayDerivation {
             to: resolved,
             knownPlaces: input.knownPlaces
         )
-        let basePlaces = PlaceStayMergeEngine.merging(floorTimeline.places)
+        let basePlaces = PlaceStayMergeEngine.merging(RegisteredPlaceSilentStay.applying(
+            to: floorTimeline.places,
+            readings: input.readings,
+            frequentPlaces: input.frequentPlaces,
+            motionActivities: input.motionActivities
+        ))
         let walkingLocations = WalkingLocationEngine()
             .build(readings: input.readings)
             .filter { walkingLocation in

@@ -80,4 +80,44 @@ final class PlaceStayMergeEngineTests: XCTestCase {
             stay(from: 0, to: 30, floor: 2), stay(north: 5, from: 31, to: 60, floor: 5),
         ]).count, 2)
     }
+
+    // MARK: - 위치가 끊긴 등록 지점 체류(PLG1126A01)
+
+    private func silentReading(_ minute: Double, north meters: Double = 0) -> SensorReading {
+        SensorReading(
+            timestamp: start.addingTimeInterval(minute * 60),
+            point: GeoPoint(latitude: 37.5 + meters / 111_320, longitude: 127, altitude: 0, horizontalAccuracy: 14, verticalAccuracy: 5)
+        )
+    }
+
+    private var office: FrequentPlace {
+        FrequentPlace(kind: .company, name: "회사", point: GeoPoint(latitude: 37.5, longitude: 127, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 5))
+    }
+
+    private func bridged(_ readings: [SensorReading], motion: [MotionActivityRecord] = [], existing: [PlaceStay] = []) -> [PlaceStay] {
+        RegisteredPlaceSilentStay.applying(to: existing, readings: readings, frequentPlaces: [office], motionActivities: motion)
+    }
+
+    func testSilentHoursAtRegisteredPlaceBecomeOneStay() throws {
+        let readings = [silentReading(0, north: 20), silentReading(3, north: 10), silentReading(6, north: 25), silentReading(171, north: 35)]
+        let piece = stay(north: 15, from: 0, to: 4, key: "x", name: "확인된 위치", confirmed: true)
+        let result = bridged(readings, existing: [piece])
+        XCTAssertEqual(result.count, 1)
+        let first = try XCTUnwrap(result.first)
+        XCTAssertEqual(first.displayName, "회사")
+        XCTAssertTrue(first.placeKey.hasPrefix("frequent-"))
+        XCTAssertEqual(first.span, TimeSpan(start: start, end: start.addingTimeInterval(171 * 60)))
+        XCTAssertTrue(first.isRegisteredFrequentPlace)
+    }
+
+    func testSilenceIsNotBridgedWhenAwayTooLongOrDriven() {
+        let there = [silentReading(0), silentReading(165)]
+        let drive = MotionActivityRecord(
+            span: TimeSpan(start: start.addingTimeInterval(3_600), end: start.addingTimeInterval(4_200)), motion: .automotive, confidence: .high
+        )
+        XCTAssertTrue(bridged(there, motion: [drive]).isEmpty)
+        XCTAssertTrue(bridged([silentReading(0), silentReading(7 * 60)]).isEmpty)
+        XCTAssertTrue(bridged([silentReading(0), silentReading(165, north: 900)]).isEmpty)
+        XCTAssertTrue(bridged([silentReading(0), silentReading(60)]).isEmpty)
+    }
 }
