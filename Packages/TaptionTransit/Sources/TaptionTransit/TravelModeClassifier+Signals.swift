@@ -459,12 +459,13 @@ extension TravelModeClassifier {
             .filter { $0.isFinite && $0 > 0 }
             .min() ?? 0
         let liveDistance = DeviceStepCounter.distanceIncrease(in: readings)
+        // 걸음 수와 같이 구간과 겹치는 비율만큼만 센다(REL1128A01).
         let healthDistance = evidence
-            .filter {
-                $0.kind == .steps
-                    && $0.span.intersection(with: span) != nil
+            .compactMap { record -> Double? in
+                guard record.kind == .steps, let distance = record.distanceMeters,
+                      let overlap = record.span.intersection(with: span) else { return nil }
+                return distance * min(1, overlap.duration / max(1, record.span.duration))
             }
-            .compactMap(\.distanceMeters)
             .max() ?? 0
 
         return StepSignal(
@@ -505,5 +506,13 @@ extension TravelModeClassifier {
 
     public func modeName(_ mode: TravelMode?) -> String {
         mode.map { MovementPresentation.title(for: $0) } ?? "이동"
+    }
+}
+
+extension TravelModeClassifier {
+    /// `base` 뒤에 `base`에 없는 것만 붙인다. 겹침은 id 집합으로 본다(REL1128A01: 하루치를 O(n·m)으로 훑던 것).
+    static func appendingNew(_ extra: [SensorReading], to base: [SensorReading]) -> [SensorReading] {
+        let known = Set(base.map(\.id))
+        return base + extra.filter { !known.contains($0.id) }
     }
 }

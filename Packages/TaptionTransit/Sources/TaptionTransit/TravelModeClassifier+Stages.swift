@@ -1086,9 +1086,7 @@ extension TravelModeClassifier {
         let rejectedSubway = !hasSubwayAltitudeChange
             && board.candidates.removeValue(forKey: .subway) != nil
         let routeEnds = resolvedSubwayRoute?.coordinates
-        let dwellReadings = altitudeContext.isEmpty ? [] : ordered + altitudeContext.filter { reading in
-            !ordered.contains { $0.id == reading.id }
-        }
+        let dwellReadings = altitudeContext.isEmpty ? [] : Self.appendingNew(altitudeContext, to: ordered)
         func stationDwell(_ station: GeoPoint?) -> TimeInterval? {
             guard !dwellReadings.isEmpty, let station else { return nil }
             return SubwayEvidenceGate.stationDwell(readings: dwellReadings, station: station)
