@@ -51,7 +51,7 @@ npm test
 | `POST /activity` | 앱 | 201 저장(하루마다 `act:<해시>:<날짜>`, 보관 1·7·30일), 422 형식·보관 기간·날 수(1~7) 틀림 |
 | `GET /activity[?date=YYYY-MM-DD]` | AI | 200 그날 또는 최근 7일 `{"days":[…]}`, 204 없음 |
 | `DELETE /activity` | 앱 | 204 이 키의 모든 날(KV `list` 접두어로 찾음) |
-| `POST /command` | AI | 201 큐에 넣음(`addMemo`·`addSchedule`·`updateActivity`, 최근 50개, 같은 id는 교체, 7일), 422 형식 틀림 |
+| `POST /command` | AI | 201 큐에 넣음(`addMemo`·`addSchedule`·`updateActivity`, 최근 50개, 같은 id는 교체, 7일), 409 앱이 이미 가져간 id(`id_used`), 422 형식 틀림 |
 | `GET /command` · `DELETE /command[?ids=a,b]` | 앱 | 200 `{"commands":[…]}`·204 |
 | `POST /command/result` · `GET /command/result` | 앱 · AI | 201 · 200 `{"results":[…]}`·204 |
 
@@ -486,3 +486,12 @@ npx wrangler deploy --config wrangler.local.toml
 - **ai_tasks**: `/ai/command`의 `claimTask`·`finishTask` UPDATE도 `user_id`를 조건에 넣습니다(외부 에이전트 길은 예전 그대로 `req_id`만).
 - **한 번에 읽기**: `/activity/summary`와 `GET /activity`(최근 7일)는 날마다 읽지 않고 `vault.getMany` → D1 `SELECT … WHERE key IN (…)` 한 번(80개씩)으로 읽습니다. 옛 KV 이관·표식·만료 처리는 `get`과 같고 응답·저장 형식은 그대로입니다.
 - 시험: `test/sec1124.test.mjs`. 배포는 대표 확인 뒤(아직 안 했습니다).
+
+## 명령 id·일 끝내기·푸시 몫 (SEC1128A02~05)
+
+- **처리한 명령 id**: 앱이 `DELETE /command?ids=`로 지운 id(최근 1,000개)를 같은 주인이 다시 보내면 `409 id_used`. 대기 중인 같은 id의 교체와 전부 지우기(`ids` 없음) 뒤의 재전송은 예전처럼 받습니다.
+- **일 끝내기**: `/tasks/result`·`complete_ai_task`는 그 일을 맡은(`/tasks/claim`) 연결만. 시간이 지나 대기로 돌아간 일은 아무도 새로 맡기 전까지 전에 맡은 연결의 늦은 결과를 받습니다. 나머지는 `409 not_claimer`.
+- **푸시 몫**: APNs에 보내지 못하면(429 제외) 미리 센 하루 수와 최소 간격을 돌려놓습니다.
+- **`/ai/command` 예외**: 답을 만들다 예외가 나면 작업을 실패로 닫고 `503 unavailable`(`fallback: on_device`). 같은 `reqId`를 바로 다시 보낼 수 있습니다.
+- 시험: `test/sec1128.test.mjs`, `test/push.test.mjs`. 배포는 대표 확인 뒤(아직 안 했습니다).
+
