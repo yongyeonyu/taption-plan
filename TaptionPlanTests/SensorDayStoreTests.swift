@@ -809,8 +809,9 @@ final class SensorDayStoreTests: XCTestCase {
 
         service.startCollection()
         stream.yield(reading)
-        for _ in 0..<100 where appendProbe.attempts == 0 {
-            await Task.yield()
+        // 양보 횟수로 기다리면 부하가 큰 전체 시험에서 받기 전에 멈춘다(REL1128A01). 시간으로 기다린다.
+        for _ in 0..<500 where appendProbe.attempts == 0 {
+            try await Task.sleep(for: .milliseconds(10))
         }
         await service.stopCollectionAndWait()
 

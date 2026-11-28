@@ -181,11 +181,14 @@ final class AssistantReviewFixTests: XCTestCase {
         let model = await makeModel()
 
         let failing = readyEnvironment(store) { _ in 500 }
+        // 시험 호스트 앱이나 앞 시험의 올리기가 돌고 있으면 `run`은 아무것도 하지 않고 돌아온다(REL1128A01).
+        await waitForIdleSync()
         await AssistantActivitySync.run(model: model, defaults: store, env: failing)
         XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["DELETE /activity"], "nothing is uploaded until the old days are gone")
         XCTAssertTrue(store.bool(forKey: AssistantActivitySync.pendingClearKey), "the delete is retried next time")
 
         let working = readyEnvironment(store) { $0.httpMethod == "DELETE" ? 204 : 201 }
+        await waitForIdleSync()
         await AssistantActivitySync.run(model: model, defaults: store, env: working)
         XCTAssertEqual(Phase3RelayStub.requests.first?.summary, "DELETE /activity")
         XCTAssertEqual(Phase3RelayStub.requests.first?.token, master)
@@ -835,6 +838,11 @@ final class AssistantReviewFixTests: XCTestCase {
         XCTAssertNotEqual(restored.id, memoID, "a deleted memo comes back with a new id")
         try await waitUntil { book.entry(forMemo: restored.id)?.amount == 4_500 }
         XCTAssertEqual(book.entries.count, 1, "\(book.entries.map { ($0.memoID?.uuidString ?? "-", $0.amount) }) restored \(restored.id) old \(memoID)")
+    }
+
+    private func waitForIdleSync(file: StaticString = #filePath, line: UInt = #line) async {
+        for _ in 0..<1_000 where AssistantActivitySync.isBusy { try? await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertFalse(AssistantActivitySync.isBusy, file: file, line: line)
     }
 
     private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: @MainActor () -> Bool) async throws {

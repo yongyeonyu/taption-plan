@@ -88,6 +88,8 @@ enum AssistantActivitySync {
     private static var lastRunAt = Date.distantPast
     private static var trailing: Task<Void, Never>?
     private static var isRunning = false
+    /// 다른 올리기가 돌거나 주 키를 바꾸는 중이라 `run`이 바로 돌아오는 상태.
+    static var isBusy: Bool { isRunning || AssistantRelayGate.isRotating }
     /// 서버가 잠시 뒤 다시 하라고 했으면(옮기는 중·쓰기 한도) 그때까지 올리지 않는다.
     private static var uploadsBlockedUntil = Date.distantPast
 
