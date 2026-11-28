@@ -2,13 +2,10 @@ import Foundation
 /// 도메인 모델(`TimeSpan` 등)이 `TaptionPlanCore`에 있어 앱·위젯 파일 전체가 보게 한다.
 /// 스냅샷과 저장 모델은 `TaptionStoreRepository.swift`가 `TaptionPlanStore`를 다시 내보낸다.
 @_exported import TaptionPlanCore
-
-/// The first product surface is an automatic life log. Manual planning data
-/// remains in storage for compatibility, but is intentionally kept out of the
-/// primary iPhone and widget surfaces until the automatic timeline is stable.
-enum TaptionProductScope {
-    static let automaticLoggingOnly = true
-}
+/// 위젯과 함께 쓰는 기록 규칙·표시 엔진(`Shared/`, PKG1128A03)도 저장 패키지에 있다.
+@_exported import TaptionPlanStore
+/// 진단 로그(PKG1128A04).
+@_exported import TaptionDiagnostics
 
 // MARK: - Shared domain vocabulary
 
@@ -23,13 +20,6 @@ enum TaptionProductScope {
 // MARK: - Location and movement
 
 // MARK: - Summaries, review, widget, and settings
-
-enum WidgetAction: String, Codable, CaseIterable, Sendable {
-    case complete
-    case postponeThirtyMinutes
-    case moveToNextFreeTime
-    case stopCurrentActivity
-}
 
 // `TaptionDataSnapshot`과 저장 속성 타입은 `TaptionPlanStore/Snapshot/`에 있다.
 

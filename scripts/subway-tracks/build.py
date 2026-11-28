@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """지하철 역과 다음 역 사이의 실제 선로 모양을 OpenStreetMap에서 만든다(SUB1106A02).
 
-1. `TaptionPlan/Core/SubwayCatalog.swift`의 역 목록에서 같은 노선의 이웃 역 쌍을 고른다.
+1. `Packages/TaptionTransit/Sources/TaptionTransit/SubwayCatalog.swift`의 역 목록에서 같은 노선의 이웃 역 쌍을 고른다.
 2. Overpass API로 그 둘레의 철도 선로(railway=subway·light_rail·rail·monorail·narrow_gauge)를 받는다.
    받은 원본은 `--cache` 폴더에 두고 다시 받지 않는다.
 3. 선로를 그래프로 이어 역 쌍마다 가장 짧은 선로 길을 찾고, 6m 오차로 줄여
-   `TaptionPlan/Core/SubwayTrackData.swift`를 쓴다. 길이 직선의 2.2배+500m를 넘으면 버린다(앱은 직선으로 그린다).
+   `Packages/TaptionTransit/Sources/TaptionTransit/SubwayTrackData.swift`를 쓴다. 길이 직선의 2.2배+500m를 넘으면 버린다(앱은 직선으로 그린다).
 
 선로 모양은 © OpenStreetMap contributors, ODbL 1.0이다. 생성 파일도 같은 조건으로 공개한다.
 사용: python3 -I scripts/subway-tracks/build.py --cache build/validation/SUB1106A02/osm
@@ -25,8 +25,8 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-CATALOG = os.path.join(ROOT, "TaptionPlan/Core/SubwayCatalog.swift")
-OUTPUT = os.path.join(ROOT, "TaptionPlan/Core/SubwayTrackData.swift")
+CATALOG = os.path.join(ROOT, "Packages/TaptionTransit/Sources/TaptionTransit/SubwayCatalog.swift")
+OUTPUT = os.path.join(ROOT, "Packages/TaptionTransit/Sources/TaptionTransit/SubwayTrackData.swift")
 OVERPASS = "https://overpass-api.de/api/interpreter"
 AGENT = "BOKKI-Plan-subway-track-build/1.0"
 MAX_PAIR_METERS = 8_000

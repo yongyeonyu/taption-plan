@@ -2,6 +2,9 @@ import Foundation
 import Observation
 import os
 @_exported import TaptionLedgerCore
+/// 이동 수단 판정·지하철 자료(PKG1128A01)와 하루 기록 엔진(PKG1128A05)을 앱 타깃 전체가 보게 한다. 위젯·Watch는 링크하지 않는다.
+@_exported import TaptionTransit
+@_exported import TaptionDayEngine
 import TaptionPlanStore
 
 extension LedgerEntry {

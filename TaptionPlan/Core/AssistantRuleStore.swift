@@ -3,13 +3,6 @@ import os
 @_exported import TaptionRules
 
 /// 지금 쓸 수 있는 규칙의 사본(AIX1114A01 P3). 가계부 분류·영수증 판정처럼 메인 액터 밖에서도 읽으므로 잠금으로 지킨다.
-enum AssistantRuleSnapshot {
-    private static let box = OSAllocatedUnfairLock<[Rule]>(initialState: [])
-
-    static var rules: [Rule] { box.withLock { $0 } }
-    static func set(_ rules: [Rule]) { box.withLock { $0 = rules } }
-}
-
 /// 서버 규칙 묶음의 기기 사본과 동기화. 서버가 정본이고, 앱은 같은 버전을 받아 1차 판단에 쓴다.
 /// 사용자가 앱에서 끄거나 지운 것은 보낼 것(outbox)에 두었다가 서버에 올린다.
 @MainActor

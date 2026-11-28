@@ -20,6 +20,12 @@ TARGETS = {
 # AI 패키지는 앱만 링크하므로 그 문구가 위젯·Watch 카탈로그로 새지 않게 한다(PKG1114A19).
 PACKAGE_TARGETS = {
     "Packages/TaptionAssistant/": ["TaptionPlan"],
+    # 앱에서 옮긴 패키지(PKG1128A01~05). 옮기기 전처럼 앱(·위젯) 카탈로그에만 넣는다.
+    "Packages/TaptionTransit/": ["TaptionPlan"],
+    "Packages/TaptionDayEngine/": ["TaptionPlan"],
+    "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Language/": ["TaptionPlan"],
+    "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/": ["TaptionPlan", "TaptionPlanWidget"],
+    "Packages/TaptionDiagnostics/": ["TaptionPlan", "TaptionPlanWidget"],
 }
 # 영어만 코드에 있고 화면에서 번역 조회를 거치는 표: 파일 이름, 정의 이름.
 EN_TABLES = [
@@ -31,7 +37,7 @@ EN_TABLES = [
     ("TaptionPlan/UI/MapHomeSupportViews.swift", "englishTitle"),
     ("TaptionPlan/UI/MapHomeSupportViews.swift", "summaryEnglishTitle"),
     ("TaptionPlan/UI/MapHomeLocationPresentation.swift", "englishName"),
-    ("TaptionPlan/UI/MapHomeLanguage.swift", "englishTitle"),
+    ("Packages/TaptionPlanStore/Sources/TaptionPlanStore/Language/MapHomeLanguage.swift", "englishTitle"),
     ("Packages/TaptionPlanStore/Sources/TaptionPlanStore/Snapshot/MovementModels.swift", "englishTitle"),
     ("Packages/TaptionPlanStore/Sources/TaptionPlanStore/Snapshot/PlaceModels.swift", "englishTitle"),
     ("TaptionPlan/Core/LiveActivityShared.swift", "englishTitle"),
@@ -48,7 +54,7 @@ def tracked_swift() -> list[str]:
     out = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.swift"], cwd=ROOT).decode().splitlines()
     skip = ("TaptionPlanTests", "TaptionPlanUITests", "tools/", "scripts/", "server/", "design/", "artifacts/")
     # 생성 자료 파일(지하철 선로 polyline)은 화면 문구가 없고 raw 문자열이라 읽지 않는다.
-    generated = ("TaptionPlan/Core/SubwayTrackData.swift",)
+    generated = ("Packages/TaptionTransit/Sources/TaptionTransit/SubwayTrackData.swift",)
     return [f for f in out if "/Tests/" not in f and not f.startswith(skip) and f not in generated]
 
 

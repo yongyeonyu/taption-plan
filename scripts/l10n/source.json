@@ -232,7 +232,7 @@
    "ko": "1. 시작을 누르고 정한 거리를 걸은 뒤 종료를 누르세요.",
    "en": "1. Tap Start, walk a known distance, then tap Stop.",
    "files": [
-    "MapHomeStride.swift:141"
+    "MapHomeStride.swift:53"
    ],
    "args": [],
    "targets": [
@@ -563,7 +563,7 @@
    "ko": "2. 걸은 거리",
    "en": "2. Distance walked",
    "files": [
-    "MapHomeStride.swift:152"
+    "MapHomeStride.swift:64"
    ],
    "args": [],
    "targets": [
@@ -683,7 +683,7 @@
    "ko": "30~150cm 사이로 입력해 주세요.",
    "en": "Enter 30–150 cm.",
    "files": [
-    "MapHomeStride.swift:235"
+    "MapHomeStride.swift:147"
    ],
    "args": [],
    "targets": [
@@ -829,7 +829,7 @@
    "ko": "6자리 숫자 비밀번호를 다시 확인해 주세요.",
    "en": "Check your 6-digit PIN and try again.",
    "files": [
-    "AppLockAndPIN.swift:145"
+    "PlanSecurityError.swift:26"
    ],
    "args": [],
    "targets": [
@@ -963,7 +963,7 @@
    "ko": "AI 규칙 받음",
    "en": "AI rule received",
    "files": [
-    "AssistantRuleStore.swift:260"
+    "AssistantRuleStore.swift:253"
    ],
    "args": [],
    "targets": [
@@ -1002,7 +1002,7 @@
    "ko": "AI 답이 늦어지고 있어요.",
    "en": "The AI is taking too long.",
    "files": [
-    "MapHomeAIMiniChat.swift:1068"
+    "MapHomeAIMiniChat.swift:1069"
    ],
    "args": [],
    "targets": [
@@ -1277,7 +1277,7 @@
    "ko": "AI 연결이 아직 없어요.",
    "en": "No AI connection yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1060"
+    "MapHomeAIMiniChat.swift:1061"
    ],
    "args": [],
    "targets": [
@@ -1466,7 +1466,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:1069"
+    "MapHomeAIMiniChat.swift:1070"
    ],
    "args": [],
    "targets": [
@@ -1514,7 +1514,7 @@
    "ko": "AI가 바빠요.",
    "en": "The AI is busy.",
    "files": [
-    "MapHomeAIMiniChat.swift:1064"
+    "MapHomeAIMiniChat.swift:1065"
    ],
    "args": [],
    "targets": [
@@ -2605,7 +2605,7 @@
    "ko": "Face ID 또는 Touch ID를 사용할 수 없습니다.",
    "en": "Face ID or Touch ID is unavailable.",
    "files": [
-    "AppLockAndPIN.swift:166"
+    "PlanSecurityError.swift:47"
    ],
    "args": [],
    "targets": [
@@ -3380,7 +3380,7 @@
    "ko": "iCloud Drive를 사용할 수 없습니다. iCloud Drive가 켜져 있는지 확인해 주세요.",
    "en": "iCloud Drive is unavailable. Check that iCloud Drive is turned on.",
    "files": [
-    "DiagnosticsLogSupport.swift:810"
+    "DiagnosticsLogSupport.swift:840"
    ],
    "args": [],
    "targets": [
@@ -3393,7 +3393,7 @@
    "ko": "iCloud Drive를 사용할 수 없습니다. iCloud 로그인과 설정의 iCloud Drive를 확인해 주세요.",
    "en": "iCloud Drive is unavailable. Check that you are signed in to iCloud and iCloud Drive is on.",
    "files": [
-    "PlanBackupPresentation.swift:199"
+    "PlanBackupPresentation.swift:251"
    ],
    "args": [],
    "targets": [
@@ -3405,7 +3405,7 @@
    "ko": "iCloud 계정 상태를 확인하지 못했습니다. 네트워크를 확인한 뒤 이 줄을 눌러주세요.",
    "en": "Could not check your iCloud account status. Check your network, then tap this row.",
    "files": [
-    "PlanRepository.swift:511"
+    "PlanRepository.swift:450"
    ],
    "args": [],
    "targets": [
@@ -3418,7 +3418,7 @@
    "ko": "iCloud 계정을 확인하는 중입니다. 잠시 뒤 이 줄을 눌러 다시 시도해주세요.",
    "en": "Checking your iCloud account. Tap this row again shortly to retry.",
    "files": [
-    "PlanRepository.swift:505"
+    "PlanRepository.swift:444"
    ],
    "args": [],
    "targets": [
@@ -3456,7 +3456,7 @@
    "ko": "iCloud 로그인 필요",
    "en": "iCloud sign-in required",
    "files": [
-    "PlanRepository.swift:452"
+    "PlanRepository.swift:391"
    ],
    "args": [],
    "targets": [
@@ -3541,7 +3541,7 @@
    "ko": "iCloud 컨테이너의 TaptionSnapshot 스키마가 Production에 배포되지 않았습니다. 배포 전까지 기록은 이 기기에 안전하게 저장되며, 배포 후 이 줄을 눌러 다시 시도할 수 있습니다.",
    "en": "The iCloud container's TaptionSnapshot schema has not been deployed to Production. Until it is deployed, records are stored safely on this device; after deployment, tap this row to try again.",
    "files": [
-    "PlanRepository.swift:517"
+    "PlanRepository.swift:456"
    ],
    "args": [],
    "targets": [
@@ -3554,7 +3554,7 @@
    "ko": "iCloud에 같은 백업의 충돌 버전이 있어 건드리지 않았습니다. 다른 기기의 백업을 정리해 주세요.",
    "en": "iCloud has conflicting versions of this backup, so it was left untouched. Resolve them on your other devices.",
    "files": [
-    "PlanBackupPresentation.swift:214"
+    "PlanBackupPresentation.swift:266"
    ],
    "args": [],
    "targets": [
@@ -3602,7 +3602,7 @@
    "ko": "iCloud에서 아직 내려받지 못했습니다. 네트워크를 확인하고 잠시 뒤 다시 눌러 주세요.",
    "en": "The backup has not finished downloading from iCloud. Check your network and try again shortly.",
    "files": [
-    "PlanBackupPresentation.swift:194"
+    "PlanBackupPresentation.swift:246"
    ],
    "args": [],
    "targets": [
@@ -5393,7 +5393,7 @@
    "ko": "{0}번",
    "en": "{0}×",
    "files": [
-    "MapHomeRecordSearch.swift:92"
+    "MapHomeRecordSearch.swift:126"
    ],
    "args": [
     "item.visits"
@@ -5544,8 +5544,8 @@
    "ko": "{0}분",
    "en": "{0}m",
    "files": [
+    "RecordSummaryEngine.swift:35",
     "HealthAndSensorModels.swift:706",
-    "RecordSummaryEngine.swift:30",
     "FlightSearchViews.swift:138"
    ],
    "args": [
@@ -5595,7 +5595,7 @@
    "en": "{0} h {1} min",
    "files": [
     "MapHomeCalendarPolicies.swift:486",
-    "MapHomeRecordSearch.swift:149",
+    "MapHomeRecordSearch.swift:183",
     "PlanRealityGap.swift:259"
    ],
    "args": [
@@ -5630,13 +5630,13 @@
    "ko": "{0}시간 {1}분",
    "en": "{0}h {1}m",
    "files": [
+    "RecordSummaryEngine.swift:37",
     "AssistantRecordQueryEngine.swift:358",
-    "RecordSummaryEngine.swift:32",
     "FlightSearchViews.swift:138"
    ],
    "args": [
-    "minutes / 60",
-    "minutes % 60"
+    "hours",
+    "minutes"
    ],
    "targets": [
     "TaptionPlan"
@@ -5690,7 +5690,7 @@
    "en": "{0} h",
    "files": [
     "MapHomeCalendarPolicies.swift:485",
-    "MapHomeRecordSearch.swift:148",
+    "MapHomeRecordSearch.swift:182",
     "MapHomeSalaryPolicy.swift:432"
    ],
    "args": [
@@ -5723,7 +5723,7 @@
    "ko": "{0}시간",
    "en": "{0}h",
    "files": [
-    "RecordSummaryEngine.swift:31",
+    "RecordSummaryEngine.swift:36",
     "MapHomeAIOnDevice.swift:174",
     "MapHomeCalendarSheet.swift:479"
    ],
@@ -5871,7 +5871,7 @@
    "ko": "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
    "en": "Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)",
    "files": [
-    "MapHomeAIMiniChat.swift:1019"
+    "MapHomeAIMiniChat.swift:1020"
    ],
    "args": [
     "connection.name"
@@ -5943,7 +5943,7 @@
    "en": "₩{0}",
    "files": [
     "AssistantRecordQueryEngine.swift:353",
-    "LedgerCore.swift:397",
+    "LedgerCore.swift:400",
     "MapHomeAIOnDevice.swift:79"
    ],
    "args": [
@@ -6236,7 +6236,7 @@
    "ko": "{0}행을 올렸습니다.",
    "en": "Uploaded {0} rows.",
    "files": [
-    "PlanBackupPresentation.swift:74"
+    "PlanBackupPresentation.swift:126"
    ],
    "args": [
     "rows"
@@ -6866,7 +6866,7 @@
    "ko": "백업이 이미 진행 중입니다. 완료된 뒤 다시 시도해 주세요.",
    "en": "A backup is already in progress. Try again when it finishes.",
    "files": [
-    "AppLockAndPIN.swift:163"
+    "PlanSecurityError.swift:44"
    ],
    "args": [],
    "targets": [
@@ -12735,7 +12735,7 @@
    "ko": "계정 확인 실패",
    "en": "Account check failed",
    "files": [
-    "PlanRepository.swift:471"
+    "PlanRepository.swift:410"
    ],
    "args": [],
    "targets": [
@@ -15221,7 +15221,7 @@
    "ko": "생체 인증을 완료하지 못했습니다.",
    "en": "Biometric authentication was not completed.",
    "files": [
-    "AppLockAndPIN.swift:173"
+    "PlanSecurityError.swift:54"
    ],
    "args": [],
    "targets": [
@@ -16256,7 +16256,7 @@
    "ko": "6자리 숫자 비밀번호를 다시 확인해 주세요.",
    "en": "Check your 6-digit PIN and try again.",
    "files": [
-    "AppLockAndPIN.swift:146"
+    "PlanSecurityError.swift:27"
    ],
    "args": [],
    "targets": [
@@ -16294,7 +16294,7 @@
    "ko": "iCloud 계정을 확인하는 중입니다. 잠시 뒤 이 줄을 눌러 다시 시도해주세요.",
    "en": "Checking your iCloud account. Tap this row again shortly to retry.",
    "files": [
-    "PlanRepository.swift:506"
+    "PlanRepository.swift:445"
    ],
    "args": [],
    "targets": [
@@ -17138,7 +17138,7 @@
    "ko": "iCloud 계정 상태를 확인하지 못했습니다. 네트워크를 확인한 뒤 이 줄을 눌러주세요.",
    "en": "Could not check your iCloud account status. Check your network, then tap this row.",
    "files": [
-    "PlanRepository.swift:512"
+    "PlanRepository.swift:451"
    ],
    "args": [],
    "targets": [
@@ -19132,7 +19132,7 @@
    "ko": "Face ID 또는 Touch ID를 사용할 수 없습니다.",
    "en": "Face ID or Touch ID is unavailable.",
    "files": [
-    "AppLockAndPIN.swift:167"
+    "PlanSecurityError.swift:48"
    ],
    "args": [],
    "targets": [
@@ -27708,7 +27708,7 @@
    "ko": "기기에서 제한됨",
    "en": "Restricted on this device",
    "files": [
-    "PlanRepository.swift:459"
+    "PlanRepository.swift:398"
    ],
    "args": [],
    "targets": [
@@ -28303,7 +28303,7 @@
    "ko": "스크린타임이나 기기 관리 정책이 iCloud를 막고 있습니다. 제한을 푼 뒤 다시 시도해주세요.",
    "en": "Screen Time or a device management policy is blocking iCloud. Remove the restriction and try again.",
    "files": [
-    "PlanRepository.swift:500"
+    "PlanRepository.swift:439"
    ],
    "args": [],
    "targets": [
@@ -28962,7 +28962,7 @@
    "ko": "서버 설정 필요",
    "en": "Server setup required",
    "files": [
-    "PlanRepository.swift:477"
+    "PlanRepository.swift:416"
    ],
    "args": [],
    "targets": [
@@ -28987,7 +28987,7 @@
    "ko": "이 기능을 사용하려면 6자리 비밀번호를 먼저 등록해 주세요.",
    "en": "Set a 6-digit PIN before using this feature.",
    "files": [
-    "AppLockAndPIN.swift:158"
+    "PlanSecurityError.swift:39"
    ],
    "args": [],
    "targets": [
@@ -29318,7 +29318,7 @@
    "ko": "설정 앱 → 맨 위 이름 → iCloud에서 로그인하고 iCloud Drive를 켠 뒤 이 줄을 눌러주세요.",
    "en": "Sign in under Settings → your name at the top → iCloud, turn on iCloud Drive, then tap this row.",
    "files": [
-    "PlanRepository.swift:494"
+    "PlanRepository.swift:433"
    ],
    "args": [],
    "targets": [
@@ -31145,7 +31145,7 @@
    "ko": "기기 저장소를 열 수 없어 변경 내용을 저장하지 않습니다.",
    "en": "The device storage could not be opened, so changes will not be saved.",
    "files": [
-    "PlanRepository.swift:133"
+    "PlanRepository.swift:72"
    ],
    "args": [],
    "targets": [
@@ -31218,7 +31218,7 @@
    "ko": "iCloud 컨테이너의 TaptionSnapshot 스키마가 Production에 배포되지 않았습니다. 배포 전까지 기록은 이 기기에 안전하게 저장되며, 배포 후 이 줄을 눌러 다시 시도할 수 있습니다.",
    "en": "The iCloud container's TaptionSnapshot schema has not been deployed to Production. Until it is deployed, records are stored safely on this device; after deployment, tap this row to try again.",
    "files": [
-    "PlanRepository.swift:518"
+    "PlanRepository.swift:457"
    ],
    "args": [],
    "targets": [
@@ -31579,7 +31579,7 @@
    "ko": "보안 자격 증명을 확인하지 못했습니다.",
    "en": "The security credential could not be verified.",
    "files": [
-    "AppLockAndPIN.swift:152"
+    "PlanSecurityError.swift:33"
    ],
    "args": [],
    "targets": [
@@ -31784,7 +31784,7 @@
    "ko": "이 빌드에는 iCloud 컨테이너가 없습니다. 기록은 이 기기에만 저장됩니다.",
    "en": "This build has no iCloud container. Records are saved on this device only.",
    "files": [
-    "PlanRepository.swift:488"
+    "PlanRepository.swift:427"
    ],
    "args": [],
    "targets": [
@@ -32028,7 +32028,7 @@
    "ko": "입력 횟수가 많습니다. 잠시 뒤 다시 시도해 주세요.",
    "en": "Too many attempts. Try again shortly.",
    "files": [
-    "AppLockAndPIN.swift:179"
+    "PlanSecurityError.swift:60"
    ],
    "args": [],
    "targets": [
@@ -32205,7 +32205,7 @@
    "ko": "잠시 후 다시",
    "en": "Try again shortly",
    "files": [
-    "PlanRepository.swift:465"
+    "PlanRepository.swift:404"
    ],
    "args": [],
    "targets": [
@@ -32669,7 +32669,7 @@
    "ko": "이 빌드 미지원",
    "en": "Unsupported in this build",
    "files": [
-    "PlanRepository.swift:447"
+    "PlanRepository.swift:386"
    ],
    "args": [],
    "targets": [
@@ -34383,7 +34383,7 @@
    "ko": "iCloud Drive를 사용할 수 없습니다. iCloud Drive가 켜져 있는지 확인해 주세요.",
    "en": "iCloud Drive is unavailable. Check that iCloud Drive is turned on.",
    "files": [
-    "DiagnosticsLogSupport.swift:811"
+    "DiagnosticsLogSupport.swift:841"
    ],
    "args": [],
    "targets": [
@@ -34420,7 +34420,7 @@
    "ko": "iCloud 로그인 필요",
    "en": "iCloud sign-in required",
    "files": [
-    "PlanRepository.swift:453"
+    "PlanRepository.swift:392"
    ],
    "args": [],
    "targets": [
@@ -35926,7 +35926,7 @@
    "ko": "거리나 걸음 수가 맞지 않습니다(보폭 30~150cm).",
    "en": "Distance or steps look wrong (stride 30–150 cm).",
    "files": [
-    "MapHomeStride.swift:226"
+    "MapHomeStride.swift:138"
    ],
    "args": [],
    "targets": [
@@ -36407,7 +36407,7 @@
    "ko": "걸음 측정을 할 수 없어요. 설정에서 동작 및 피트니스 권한을 허용해 주세요.",
    "en": "Steps unavailable. Allow Motion & Fitness in Settings.",
    "files": [
-    "MapHomeStride.swift:205"
+    "MapHomeStride.swift:117"
    ],
    "args": [],
    "targets": [
@@ -37145,7 +37145,7 @@
    "ko": "계정 확인 실패",
    "en": "Account check failed",
    "files": [
-    "PlanRepository.swift:470"
+    "PlanRepository.swift:409"
    ],
    "args": [],
    "targets": [
@@ -38148,7 +38148,7 @@
    "ko": "과거 위치 {0}",
    "en": "Past location {0}",
    "files": [
-    "MapHomeView+Playback.swift:833"
+    "MapHomeView+Playback.swift:822"
    ],
    "args": [
     "time"
@@ -38252,7 +38252,7 @@
    "ko": "교육",
    "en": "Education",
    "files": [
-    "LedgerCore.swift:29"
+    "LedgerCore.swift:32"
    ],
    "args": [],
    "targets": [
@@ -38264,7 +38264,7 @@
    "ko": "교통",
    "en": "Transport",
    "files": [
-    "LedgerCore.swift:22"
+    "LedgerCore.swift:25"
    ],
    "args": [],
    "targets": [
@@ -39249,7 +39249,7 @@
    "ko": "급여",
    "en": "Salary",
    "files": [
-    "LedgerCore.swift:31"
+    "LedgerCore.swift:34"
    ],
    "args": [],
    "targets": [
@@ -39418,7 +39418,7 @@
    "ko": "기기 저장소를 열 수 없어 변경 내용을 저장하지 않습니다.",
    "en": "The device storage could not be opened, so changes will not be saved.",
    "files": [
-    "PlanRepository.swift:132"
+    "PlanRepository.swift:71"
    ],
    "args": [],
    "targets": [
@@ -39469,7 +39469,7 @@
    "ko": "기기에서 제한됨",
    "en": "Restricted on this device",
    "files": [
-    "PlanRepository.swift:458"
+    "PlanRepository.swift:397"
    ],
    "args": [],
    "targets": [
@@ -39482,7 +39482,7 @@
    "ko": "기기에서 해 드릴 수 있는 건 아래와 같아요.",
    "en": "Here's what I can do on this device.",
    "files": [
-    "MapHomeAIMiniChat.swift:663"
+    "MapHomeAIMiniChat.swift:664"
    ],
    "args": [],
    "targets": [
@@ -40003,7 +40003,7 @@
    "ko": "기존 백업 파일을 읽을 수 없어 덮어쓰지 않았습니다.",
    "en": "The existing backup file could not be read, so it was not overwritten.",
    "files": [
-    "PlanBackupPresentation.swift:112"
+    "PlanBackupPresentation.swift:164"
    ],
    "args": [],
    "targets": [
@@ -40015,7 +40015,7 @@
    "ko": "기존 백업 파일이 손상되었고 이 기기에 그 내용이 모두 없어 덮어쓰지 않았습니다.",
    "en": "The existing backup is damaged and this device does not hold all of it, so it was not overwritten.",
    "files": [
-    "PlanBackupPresentation.swift:117"
+    "PlanBackupPresentation.swift:169"
    ],
    "args": [],
    "targets": [
@@ -40027,7 +40027,7 @@
    "ko": "기존 백업({0}행)보다 이 기기의 행({1})이 적어 기존 백업을 지켰습니다.",
    "en": "This device has fewer rows ({0}) than the existing backup ({1}), so the backup was kept.",
    "files": [
-    "PlanBackupPresentation.swift:97"
+    "PlanBackupPresentation.swift:149"
    ],
    "args": [
     "new",
@@ -40042,7 +40042,7 @@
    "ko": "기존 백업을 만들 때 쓴 비밀번호와 달라 올리지 않았습니다. 비밀번호를 다시 확인해 주세요.",
    "en": "This password differs from the one used for the existing backup, so nothing was uploaded. Check your password.",
    "files": [
-    "PlanBackupPresentation.swift:209"
+    "PlanBackupPresentation.swift:261"
    ],
    "args": [],
    "targets": [
@@ -40134,7 +40134,7 @@
    "ko": "기타",
    "en": "Other",
    "files": [
-    "LedgerCore.swift:32",
+    "LedgerCore.swift:35",
     "AssistantAIProvider.swift:38",
     "AssistantMoreActions.swift:35"
    ],
@@ -41786,7 +41786,7 @@
    "ko": "너무 길어요. 짧게 나눠 말해 주세요.",
    "en": "Too long. Please say it in shorter parts.",
    "files": [
-    "MapHomeAIMiniChat.swift:1066"
+    "MapHomeAIMiniChat.swift:1067"
    ],
    "args": [],
    "targets": [
@@ -41810,7 +41810,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:918"
+    "MapHomeAIMiniChat.swift:919"
    ],
    "args": [],
    "targets": [
@@ -42713,7 +42713,7 @@
    "ko": "달이 끝나기 전에 만든 백업이라 지우지 않았습니다. 지금 백업을 다시 하세요.",
    "en": "The backup was made before the month ended, so nothing was removed. Back up again.",
    "files": [
-    "PlanBackupPresentation.swift:152"
+    "PlanBackupPresentation.swift:204"
    ],
    "args": [],
    "targets": [
@@ -45287,8 +45287,8 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:687",
-    "MapHomeAIMiniChat.swift:948"
+    "MapHomeAIMiniChat.swift:688",
+    "MapHomeAIMiniChat.swift:949"
    ],
    "args": [],
    "targets": [
@@ -45300,7 +45300,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:972"
+    "MapHomeAIMiniChat.swift:973"
    ],
    "args": [],
    "targets": [
@@ -45766,7 +45766,7 @@
    "ko": "문화·여가",
    "en": "Leisure",
    "files": [
-    "LedgerCore.swift:26"
+    "LedgerCore.swift:29"
    ],
    "args": [],
    "targets": [
@@ -46179,7 +46179,7 @@
    "ko": "바뀐 데이터가 없어 그대로 둡니다.",
    "en": "No changes, left as is.",
    "files": [
-    "PlanBackupPresentation.swift:76"
+    "PlanBackupPresentation.swift:128"
    ],
    "args": [],
    "targets": [
@@ -46882,7 +46882,7 @@
    "ko": "백업 내용이 이 기기와 달라 지우지 않았습니다. 지금 백업을 다시 하세요.",
    "en": "The backup differs from this device, so nothing was removed. Back up again.",
    "files": [
-    "PlanBackupPresentation.swift:155"
+    "PlanBackupPresentation.swift:207"
    ],
    "args": [],
    "targets": [
@@ -46986,7 +46986,7 @@
    "ko": "백업 파일을 찾지 못했습니다.",
    "en": "The backup file was not found.",
    "files": [
-    "PlanBackupPresentation.swift:192"
+    "PlanBackupPresentation.swift:244"
    ],
    "args": [],
    "targets": [
@@ -46998,7 +46998,7 @@
    "ko": "백업 파일이 손상되었거나 지원하지 않는 형식입니다.",
    "en": "The backup file is damaged or in an unsupported format.",
    "files": [
-    "PlanBackupPresentation.swift:188"
+    "PlanBackupPresentation.swift:240"
    ],
    "args": [],
    "targets": [
@@ -47010,7 +47010,7 @@
    "ko": "백업 파일이 없거나 읽을 수 없어 지우지 않았습니다.",
    "en": "No readable backup file, so nothing was removed.",
    "files": [
-    "PlanBackupPresentation.swift:149"
+    "PlanBackupPresentation.swift:201"
    ],
    "args": [],
    "targets": [
@@ -47046,7 +47046,7 @@
    "ko": "백업 확인에 실패해(비밀번호가 다르거나 파일이 손상됨) 지우지 않았습니다.",
    "en": "Backup verification failed (wrong password or damaged file), so nothing was removed.",
    "files": [
-    "PlanBackupPresentation.swift:164"
+    "PlanBackupPresentation.swift:216"
    ],
    "args": [],
    "targets": [
@@ -47106,7 +47106,7 @@
    "ko": "백업을 다시 확인한 뒤 이 기기에서 정리했습니다(센서 {0}행, 기록 {1}행).",
    "en": "Verified the backup and cleared it from this device ({0} sensor rows, {1} records).",
    "files": [
-    "PlanBackupPresentation.swift:135"
+    "PlanBackupPresentation.swift:187"
    ],
    "args": [
     "readings",
@@ -47121,7 +47121,7 @@
    "ko": "백업이 이미 진행 중입니다. 완료된 뒤 다시 시도해 주세요.",
    "en": "A backup is already in progress. Try again when it finishes.",
    "files": [
-    "AppLockAndPIN.swift:163"
+    "PlanSecurityError.swift:44"
    ],
    "args": [],
    "targets": [
@@ -47816,7 +47816,7 @@
    "ko": "보안 자격 증명을 확인하지 못했습니다.",
    "en": "The security credential could not be verified.",
    "files": [
-    "AppLockAndPIN.swift:151"
+    "PlanSecurityError.swift:32"
    ],
    "args": [],
    "targets": [
@@ -47840,8 +47840,8 @@
    "ko": "보폭 {0}cm로 저장했습니다.",
    "en": "Saved {0} cm.",
    "files": [
-    "MapHomeStride.swift:230",
-    "MapHomeStride.swift:239"
+    "MapHomeStride.swift:142",
+    "MapHomeStride.swift:151"
    ],
    "args": [
     "String(format: \"%.0f\", stride * 100)"
@@ -47867,7 +47867,7 @@
    "ko": "보폭 보정",
    "en": "Stride calibration",
    "files": [
-    "MapHomeStride.swift:131"
+    "MapHomeStride.swift:43"
    ],
    "args": [],
    "targets": [
@@ -47879,7 +47879,7 @@
    "ko": "보폭 저장",
    "en": "Save",
    "files": [
-    "MapHomeStride.swift:160"
+    "MapHomeStride.swift:72"
    ],
    "args": [],
    "targets": [
@@ -48558,7 +48558,7 @@
    "ko": "비밀번호를 입력해 주세요.",
    "en": "Enter your password.",
    "files": [
-    "PlanBackupPresentation.swift:181"
+    "PlanBackupPresentation.swift:233"
    ],
    "args": [],
    "targets": [
@@ -49866,7 +49866,7 @@
    "ko": "생체 인증을 완료하지 못했습니다.",
    "en": "Biometric authentication was not completed.",
    "files": [
-    "AppLockAndPIN.swift:172"
+    "PlanSecurityError.swift:53"
    ],
    "args": [],
    "targets": [
@@ -49890,7 +49890,7 @@
    "ko": "생활",
    "en": "Living",
    "files": [
-    "LedgerCore.swift:24"
+    "LedgerCore.swift:27"
    ],
    "args": [],
    "targets": [
@@ -50003,7 +50003,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't on yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1063"
+    "MapHomeAIMiniChat.swift:1064"
    ],
    "args": [],
    "targets": [
@@ -50075,7 +50075,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:955"
+    "MapHomeAIMiniChat.swift:956"
    ],
    "args": [],
    "targets": [
@@ -50137,7 +50137,7 @@
    "ko": "서버 설정 필요",
    "en": "Server setup required",
    "files": [
-    "PlanRepository.swift:476"
+    "PlanRepository.swift:415"
    ],
    "args": [],
    "targets": [
@@ -50321,7 +50321,7 @@
    "ko": "선물·경조사",
    "en": "Gifts",
    "files": [
-    "LedgerCore.swift:30"
+    "LedgerCore.swift:33"
    ],
    "args": [],
    "targets": [
@@ -50523,7 +50523,7 @@
    "ko": "설정 앱 → 맨 위 이름 → iCloud에서 로그인하고 iCloud Drive를 켠 뒤 이 줄을 눌러주세요.",
    "en": "Sign in under Settings → your name at the top → iCloud, turn on iCloud Drive, then tap this row.",
    "files": [
-    "PlanRepository.swift:493"
+    "PlanRepository.swift:432"
    ],
    "args": [],
    "targets": [
@@ -51136,7 +51136,7 @@
    "ko": "쇼핑",
    "en": "Shopping",
    "files": [
-    "LedgerCore.swift:23",
+    "LedgerCore.swift:26",
     "TripImportSheet.swift:536"
    ],
    "args": [],
@@ -51508,7 +51508,7 @@
    "ko": "숙소",
    "en": "Lodging",
    "files": [
-    "LedgerCore.swift:28",
+    "LedgerCore.swift:31",
     "TripImportSheet.swift:528"
    ],
    "args": [],
@@ -51629,7 +51629,7 @@
    "ko": "스크린타임이나 기기 관리 정책이 iCloud를 막고 있습니다. 제한을 푼 뒤 다시 시도해주세요.",
    "en": "Screen Time or a device management policy is blocking iCloud. Remove the restriction and try again.",
    "files": [
-    "PlanRepository.swift:499"
+    "PlanRepository.swift:438"
    ],
    "args": [],
    "targets": [
@@ -52362,7 +52362,7 @@
    "ko": "식비",
    "en": "Food",
    "files": [
-    "LedgerCore.swift:20"
+    "LedgerCore.swift:23"
    ],
    "args": [],
    "targets": [
@@ -53214,7 +53214,7 @@
    "ko": "안전을 위해 지우지 않았습니다.",
    "en": "Not removed, to be safe.",
    "files": [
-    "PlanBackupPresentation.swift:166"
+    "PlanBackupPresentation.swift:218"
    ],
    "args": [],
    "targets": [
@@ -53226,7 +53226,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:920"
+    "MapHomeAIMiniChat.swift:921"
    ],
    "args": [],
    "targets": [
@@ -53400,7 +53400,7 @@
    "ko": "암호 키를 만들지 못했습니다.",
    "en": "Could not derive the encryption key.",
    "files": [
-    "PlanBackupPresentation.swift:190"
+    "PlanBackupPresentation.swift:242"
    ],
    "args": [],
    "targets": [
@@ -55222,7 +55222,7 @@
    "ko": "여행",
    "en": "Travel",
    "files": [
-    "LedgerCore.swift:27"
+    "LedgerCore.swift:30"
    ],
    "args": [],
    "targets": [
@@ -56060,7 +56060,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:887"
+    "MapHomeAIMiniChat.swift:888"
    ],
    "args": [
     "handled"
@@ -57510,7 +57510,7 @@
    "ko": "올린 파일을 다시 확인하지 못했습니다. 기존 백업은 그대로입니다.",
    "en": "The uploaded file could not be verified. The existing backup is unchanged.",
    "files": [
-    "PlanBackupPresentation.swift:204"
+    "PlanBackupPresentation.swift:256"
    ],
    "args": [],
    "targets": [
@@ -59079,7 +59079,7 @@
    "ko": "음악을 넣지 못해 음악 없이 저장했습니다.",
    "en": "Couldn't add music, so the video was saved without it.",
    "files": [
-    "MapHomeView+Playback.swift:198"
+    "MapHomeView+Playback.swift:187"
    ],
    "args": [],
    "targets": [
@@ -59091,7 +59091,7 @@
    "ko": "의료·건강",
    "en": "Health",
    "files": [
-    "LedgerCore.swift:25"
+    "LedgerCore.swift:28"
    ],
    "args": [],
    "targets": [
@@ -59235,7 +59235,7 @@
    "ko": "이 기기 기록의 수정 시각이 기존 백업보다 오래되어 기존 백업을 지켰습니다.",
    "en": "Records on this device were edited earlier than the backup's, so the backup was kept.",
    "files": [
-    "PlanBackupPresentation.swift:107"
+    "PlanBackupPresentation.swift:159"
    ],
    "args": [],
    "targets": [
@@ -59285,7 +59285,7 @@
    "ko": "이 기기에 데이터가 없어 기존 백업을 건드리지 않았습니다.",
    "en": "No data on this device; the existing backup was not touched.",
    "files": [
-    "PlanBackupPresentation.swift:87"
+    "PlanBackupPresentation.swift:139"
    ],
    "args": [],
    "targets": [
@@ -59321,7 +59321,7 @@
    "ko": "이 기기에서 정리된 달이라 기존 백업을 건드리지 않았습니다.",
    "en": "This month was cleared from this device; the backup was not touched.",
    "files": [
-    "PlanBackupPresentation.swift:82"
+    "PlanBackupPresentation.swift:134"
    ],
    "args": [],
    "targets": [
@@ -59345,7 +59345,7 @@
    "ko": "이 기기에서는 걸음 수를 쓸 수 없습니다.",
    "en": "Step counting is unavailable on this device.",
    "files": [
-    "MapHomeStride.swift:191"
+    "MapHomeStride.swift:103"
    ],
    "args": [],
    "targets": [
@@ -59430,7 +59430,7 @@
    "ko": "이 기기의 마지막 기록 시각이 기존 백업보다 앞서 기존 백업을 지켰습니다.",
    "en": "The last record on this device is older than the backup's, so the backup was kept.",
    "files": [
-    "PlanBackupPresentation.swift:102"
+    "PlanBackupPresentation.swift:154"
    ],
    "args": [],
    "targets": [
@@ -59454,7 +59454,7 @@
    "ko": "이 기능을 사용하려면 6자리 비밀번호를 먼저 등록해 주세요.",
    "en": "Set a 6-digit PIN before using this feature.",
    "files": [
-    "AppLockAndPIN.swift:157"
+    "PlanSecurityError.swift:38"
    ],
    "args": [],
    "targets": [
@@ -59755,7 +59755,7 @@
    "ko": "이 백업을 만들 때 쓴 비밀번호와 다릅니다. 비밀번호를 바꾸기 전에 만든 백업은 이전 비밀번호로 열립니다.",
    "en": "This is not the password used for this backup. Backups made before a password change open with the old password.",
    "files": [
-    "PlanBackupPresentation.swift:183"
+    "PlanBackupPresentation.swift:235"
    ],
    "args": [],
    "targets": [
@@ -59791,7 +59791,7 @@
    "ko": "이 빌드 미지원",
    "en": "Unsupported in this build",
    "files": [
-    "PlanRepository.swift:446"
+    "PlanRepository.swift:385"
    ],
    "args": [],
    "targets": [
@@ -59804,7 +59804,7 @@
    "ko": "이 빌드에는 iCloud 컨테이너가 없습니다. 기록은 이 기기에만 저장됩니다.",
    "en": "This build has no iCloud container. Records are saved on this device only.",
    "files": [
-    "PlanRepository.swift:487"
+    "PlanRepository.swift:426"
    ],
    "args": [],
    "targets": [
@@ -60193,7 +60193,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:923"
+    "MapHomeAIMiniChat.swift:924"
    ],
    "args": [],
    "targets": [
@@ -60755,7 +60755,7 @@
    "ko": "이미 보낸 말이에요.",
    "en": "Already sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:1065"
+    "MapHomeAIMiniChat.swift:1066"
    ],
    "args": [],
    "targets": [
@@ -61115,7 +61115,7 @@
    "en": "Check your internet connection.",
    "files": [
     "AssistantConverseView.swift:269",
-    "MapHomeAIMiniChat.swift:1067"
+    "MapHomeAIMiniChat.swift:1068"
    ],
    "args": [],
    "targets": [
@@ -61909,7 +61909,7 @@
    "ko": "입력 횟수가 많습니다. 잠시 뒤 다시 시도해 주세요.",
    "en": "Too many attempts. Try again shortly.",
    "files": [
-    "AppLockAndPIN.swift:178"
+    "PlanSecurityError.swift:59"
    ],
    "args": [],
    "targets": [
@@ -62432,7 +62432,7 @@
    "ko": "작업이 취소되었습니다.",
    "en": "The operation was cancelled.",
    "files": [
-    "PlanBackupPresentation.swift:172"
+    "PlanBackupPresentation.swift:224"
    ],
    "args": [],
    "targets": [
@@ -62496,7 +62496,7 @@
    "ko": "잠시 후 다시",
    "en": "Try again shortly",
    "files": [
-    "PlanRepository.swift:464"
+    "PlanRepository.swift:403"
    ],
    "args": [],
    "targets": [
@@ -63311,7 +63311,7 @@
    "ko": "전체 데이터 삭제 전에 만든 백업이라 합치지도 덮어쓰지도 않았습니다. 복원하거나 백업을 삭제하세요.",
    "en": "This backup predates a full data deletion, so it was neither merged nor overwritten. Restore it or delete the backups.",
    "files": [
-    "PlanBackupPresentation.swift:122"
+    "PlanBackupPresentation.swift:174"
    ],
    "args": [],
    "targets": [
@@ -63853,7 +63853,7 @@
    "ko": "종료",
    "en": "Stop",
    "files": [
-    "MapHomeStride.swift:146",
+    "MapHomeStride.swift:58",
     "TaptionPlanLiveActivity.swift:64"
    ],
    "args": [],
@@ -64529,7 +64529,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:980"
+    "MapHomeAIMiniChat.swift:981"
    ],
    "args": [],
    "targets": [
@@ -64541,7 +64541,7 @@
    "ko": "지금 있는 곳과 하던 일에 메모로 남겼어요.",
    "en": "Saved as a memo at your current place and activity.",
    "files": [
-    "MapHomeAIMiniChat.swift:967"
+    "MapHomeAIMiniChat.swift:968"
    ],
    "args": [],
    "targets": [
@@ -64716,7 +64716,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:255",
-    "MapHomeAIMiniChat.swift:931"
+    "MapHomeAIMiniChat.swift:932"
    ],
    "args": [],
    "targets": [
@@ -65857,7 +65857,7 @@
    "ko": "직접 입력",
    "en": "Manual",
    "files": [
-    "MapHomeStride.swift:169"
+    "MapHomeStride.swift:81"
    ],
    "args": [],
    "targets": [
@@ -67516,7 +67516,7 @@
    "ko": "카페·간식",
    "en": "Cafe",
    "files": [
-    "LedgerCore.swift:21",
+    "LedgerCore.swift:24",
     "StickerArtBasics.swift:10"
    ],
    "args": [],
@@ -70223,7 +70223,7 @@
    "ko": "현재 보폭 {0}cm · 걸음 수 × 보폭으로 걸음 환산 거리를 계산합니다.",
    "en": "Stride {0} cm · used for step-based distance.",
    "files": [
-    "MapHomeStride.swift:133"
+    "MapHomeStride.swift:45"
    ],
    "args": [
     "String(format: \"%.0f\", currentStride * 100)"
@@ -70386,7 +70386,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:983"
+    "MapHomeAIMiniChat.swift:984"
    ],
    "args": [],
    "targets": [
@@ -70829,7 +70829,7 @@
    "ko": "확인하는 동안 새 데이터가 들어와 지우지 않았습니다.",
    "en": "New data arrived during verification, so nothing was removed.",
    "files": [
-    "PlanBackupPresentation.swift:158"
+    "PlanBackupPresentation.swift:210"
    ],
    "args": [],
    "targets": [

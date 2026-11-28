@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DAY1128A0500000000000B00 /* TaptionDayEngine in Frameworks */ = {isa = PBXBuildFile; productRef = DAY1128A0500000000000P02 /* TaptionDayEngine */; };
+		DGN1128A0400000000000B01 /* TaptionDiagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = DGN1128A0400000000000P02 /* TaptionDiagnostics */; };
+		DGN1128A0400000000000B00 /* TaptionDiagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = DGN1128A0400000000000P02 /* TaptionDiagnostics */; };
 		B10816000000000000000007 /* LiveActivityDaySummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10816000000000000000006 /* LiveActivityDaySummaryTests.swift */; };
 		B10816000000000000000005 /* LiveActivityDaySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10816000000000000000004 /* LiveActivityDaySummary.swift */; };
 		B10816000000000000000003 /* LiveActivityDaySummaryState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10816000000000000000001 /* LiveActivityDaySummaryState.swift */; };
@@ -32,15 +35,7 @@
 		A1D14A140000000000000001 /* ArrivalDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D14A140000000000000001 /* ArrivalDetector.swift */; };
 		A10000000000000000CA1003 /* AppModel+CalendarTitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1003 /* AppModel+CalendarTitles.swift */; };
 		A10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift */; };
-		A10000000000000000CA1001 /* CalendarTitleClassification.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1001 /* CalendarTitleClassification.swift */; };
-		A10000000000000000BB1106 /* WorkBreakPattern.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000BB1106 /* WorkBreakPattern.swift */; };
-		A10000000000000000BB1107 /* SubwayTrackCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000BB1107 /* SubwayTrackCatalog.swift */; };
-		B10805000000000000000004 /* SubwayRideTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10805000000000000000003 /* SubwayRideTrack.swift */; };
-		A10000000000000000BB1108 /* SubwayTrackData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000BB1108 /* SubwayTrackData.swift */; };
-		A10000000000000000CA1000 /* HomeChorePattern.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1000 /* HomeChorePattern.swift */; };
 		5624A4986B94396ED9FEC9D5 /* MovementNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 769EE77192CF9EC73E324782 /* MovementNameTests.swift */; };
-		A1FA11A6B07C6C7A479E67EE /* StableRecordID.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11518EFE631FA33E137B /* StableRecordID.swift */; };
-		A1FA1169BA887967E6373290 /* StableRecordID.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11518EFE631FA33E137B /* StableRecordID.swift */; };
 		A1FA113776B4F655CB131CBA /* StableRecordIDTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11C58FA9883A9A7F8673 /* StableRecordIDTests.swift */; };
 		A1FA11D356722EEA8B293A50 /* OneShotReply.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11F96060E8351D906AA8 /* OneShotReply.swift */; };
 		A1FA111D146A9C217935CC51 /* MapHomeDailyCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA115C43BF0F705C0CC3E6 /* MapHomeDailyCard.swift */; };
@@ -52,35 +47,7 @@
 		A1FA113C5869FE29648957F6 /* TimelineDetailPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA114C9607F825D87DDABD /* TimelineDetailPanel.swift */; };
 		B10802000000000000000012 /* OfflineVectorTileCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10802000000000000000002 /* OfflineVectorTileCache.swift */; };
 		B10802000000000000000011 /* OfflineVectorTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10802000000000000000001 /* OfflineVectorTiles.swift */; };
-		A1FA115BFD9ADB6D5F57D8C1 /* SensorReadingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11E186E821582D4654B6 /* SensorReadingModels.swift */; };
-		A1FA11AD460494BD2B675105 /* SensorReadingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11E186E821582D4654B6 /* SensorReadingModels.swift */; };
-		A1FA119B398AC34A1F78055C /* PlanRecordModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1157352882250214647A /* PlanRecordModels.swift */; };
-		A1FA11EE9F352FA3C4B9FA2A /* PlanRecordModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1157352882250214647A /* PlanRecordModels.swift */; };
-		A1FA11802C58F99DE64AB619 /* LocationPrivacyAndTravelDistance.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA111188F70B2A1E222FD0 /* LocationPrivacyAndTravelDistance.swift */; };
-		A1FA116E96B03A38CF1271CF /* MotionActivityActualEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA114B38DDE757537287B5 /* MotionActivityActualEngine.swift */; };
-		A1FA11E1742C84FD2F207091 /* InferredSleepEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11666D556A4283945D7E /* InferredSleepEngines.swift */; };
 		B1080900000000000000A0AA /* PhoneSleepScoreAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000F0AA /* PhoneSleepScoreAdapter.swift */; };
-		A1FA11A00497E7D3361DB92E /* AppleWatchSensorActivityEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1151247FC986DC41E95E /* AppleWatchSensorActivityEngine.swift */; };
-		A1FA111C1F655A1871DB4D34 /* AppleDeviceGroundTruthEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11708F96142164B021A5 /* AppleDeviceGroundTruthEngine.swift */; };
-		A1FA1193B2C4F0AD672B142C /* MovementCorrectionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA119DA32DBD6AB39B3BE3 /* MovementCorrectionEngine.swift */; };
-		A1FA110A2C1A611F96DD0ED7 /* TravelSegmentGroupingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11A12192E38998ADD56B /* TravelSegmentGroupingEngine.swift */; };
-		A1FA110EBBED07CD4916D6CC /* SubwayTravelSegmentEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA119B2AC36CF8F4E6694B /* SubwayTravelSegmentEngine.swift */; };
-		A1FA11F4130A02CEBA74BA89 /* MovementRouteBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1122B2E958DFAB98D0F4 /* MovementRouteBuilder.swift */; };
-		A1FA11E346325DE9124646F2 /* SensorEvidenceTimeIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1114DFD1B4E129D9D260 /* SensorEvidenceTimeIndex.swift */; };
-		A1FA11E73D8EF4A0D46BA75B /* TransitBoardingEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1191E387639DDBE62829 /* TransitBoardingEngines.swift */; };
-		A1FA11E539E87EF9BECCEED3 /* PlaceDetectionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11F6DF3994BF0EFB09B0 /* PlaceDetectionEngine.swift */; };
-		A10000000000000004DA0002 /* PlaceStayMergeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000004DA0002 /* PlaceStayMergeEngine.swift */; };
-		A1000000000000000C1A0001 /* MovementFragmentMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000C1A0001 /* MovementFragmentMerge.swift */; };
-		A1FA116E94306EBCD83FA237 /* UnregisteredPlaceSuggestionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA112726691A677BFF352A /* UnregisteredPlaceSuggestionEngine.swift */; };
-		A1FA11F2247EED1E851FD89B /* FrequentPlaceResolutionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11317768AD20F051874E /* FrequentPlaceResolutionEngine.swift */; };
-		A1FA110A399BEE8BE6C8AE89 /* FloorTimelineEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA118E292B101C6B3AA5B8 /* FloorTimelineEngine.swift */; };
-		A1FA11E4380CB5D4F762AEC2 /* FloorCalibrationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11B1FD975D785F7EC03B /* FloorCalibrationEngine.swift */; };
-		A1FA112F8C296037CA105A07 /* HealthRouteMergeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1129C5ED9AABE2A196A8 /* HealthRouteMergeEngine.swift */; };
-		A1FA115CC4A39B133D2E9310 /* FloorEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11592F09D5F78DE5B901 /* FloorEstimator.swift */; };
-		A1FA112678FE13ABA3A562E7 /* TravelModeClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11CF2BF9E0148DBF14F0 /* TravelModeClassifier.swift */; };
-		607F3CFDF67827418A7A8A47 /* TravelModeClassifier+Signals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F940955247968F220F267E /* TravelModeClassifier+Signals.swift */; };
-		A1D51125A050000000000001 /* TravelModeClassifier+Stages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D51125A050000000000001 /* TravelModeClassifier+Stages.swift */; };
-		A1FA1117E59F5515E80AEB17 /* RealtimeSensorMapProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11F59DB022FC67C16D22 /* RealtimeSensorMapProjection.swift */; };
 		A10000000000000000000001 /* TaptionPlanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* TaptionPlanApp.swift */; };
 		A10000000000000000000002 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* AppModel.swift */; };
 		A5B1102A0200000000000033 /* AppModelPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000032 /* AppModelPolicies.swift */; };
@@ -154,19 +121,6 @@
 		A1000000000000000000000E /* DetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* DetailViews.swift */; };
 		A1000000000000000000000F /* FeatureModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* FeatureModels.swift */; };
 		A10000000000000000000010 /* PlanRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* PlanRepository.swift */; };
-		A1000000000000000B1105C8 /* WidgetSharedEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000B1105C8 /* WidgetSharedEngines.swift */; };
-		A1000000000000000B1105C9 /* WidgetSharedEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000B1105C8 /* WidgetSharedEngines.swift */; };
-		A10000000000000000000011 /* PlanningEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* PlanningEngine.swift */; };
-		A4FD6949CA1FDA595B696942 /* WeatherTimelineEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0522AC5C6C76C74858584DD4 /* WeatherTimelineEngines.swift */; };
-		C38EADC38E73A6B5762E740D /* RecordRelationshipEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBB419F15E3A66976518173 /* RecordRelationshipEngine.swift */; };
-		3307B18C5D4A31E44B067DC2 /* MemoAndPhotoEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B533929C818AA561A28A40 /* MemoAndPhotoEngines.swift */; };
-		EE7B3A821E8BAB071B1E6A0F /* PlaceStayAndSleepEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77C157721E7802CCFD5B5467 /* PlaceStayAndSleepEngines.swift */; };
-		99F70A4FD813F1270426E15A /* PlanGoalEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */; };
-		A10000000000000000000012 /* TemplatesAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* TemplatesAndSettings.swift */; };
-		A10000000000000000000071 /* StationaryContextClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000071 /* StationaryContextClassifier.swift */; };
-		A1CE11240000000000000001 /* RestaurantMealActualEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CE11240000000000000001 /* RestaurantMealActualEngine.swift */; };
-		A1C71124A010000000000001 /* RestaurantRadiusEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */; };
-		A5B1102A020000000000001E /* AppleIntegrationPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */; };
 		A5B1102A020000000000001C /* AppleCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000001B /* AppleCalendarService.swift */; };
 		A5B1102A020000000000001A /* ApplePhotoLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000019 /* ApplePhotoLibraryService.swift */; };
 		A5B1102A0200000000000018 /* AppleHealthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000017 /* AppleHealthService.swift */; };
@@ -174,7 +128,6 @@
 		A5B1102A0200000000000014 /* AirQualityContextService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000013 /* AirQualityContextService.swift */; };
 		A5B1102A0200000000000012 /* AirPodsActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000011 /* AirPodsActivityService.swift */; };
 		A5B1102A0200000000000010 /* CurrentConnectedWiFiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000000F /* CurrentConnectedWiFiService.swift */; };
-		A5B1102A020000000000000E /* DeviceStillnessTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000000D /* DeviceStillnessTracker.swift */; };
 		A5B1102A020000000000000C /* AppleSensorCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000000B /* AppleSensorCollector.swift */; };
 		A5B1102A020000000000000A /* AppleSensorCollector+Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000009 /* AppleSensorCollector+Updates.swift */; };
 		A5B1102A0200000000000008 /* AppleMotionHistoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000007 /* AppleMotionHistoryService.swift */; };
@@ -290,7 +243,6 @@
 		A5B1102A0200000000000020 /* FeatureEngineTests+Widget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000001F /* FeatureEngineTests+Widget.swift */; };
 		A10000000000000000000018 /* NavigationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000018 /* NavigationModels.swift */; };
 		A10000000000000000000019 /* CatPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000019 /* CatPresentation.swift */; };
-		A1000000000000000000001C /* SleepAnalysisEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001C /* SleepAnalysisEngine.swift */; };
 		A1000000000000000000001D /* SensorDataServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001D /* SensorDataServices.swift */; };
 		A1000000000000000000001E /* WidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001F /* WidgetShared.swift */; };
 		F32C48963B1D5E07B587FC7D /* WidgetSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54185C88E9DB1D34E79BA51C /* WidgetSharedStore.swift */; };
@@ -317,12 +269,6 @@
 		E5H4RE000000000000000012 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E5H4RE000000000000000007 /* PrivacyInfo.xcprivacy */; };
 		E5H4RE000000000000000013 /* TaptionPlanShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = E5H4RE000000000000000002 /* TaptionPlanShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000022 /* FeatureModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* FeatureModels.swift */; };
-		A10000000000000000000024 /* PlanningEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* PlanningEngine.swift */; };
-		E3A11DC5150E2D85998E4ABA /* WeatherTimelineEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0522AC5C6C76C74858584DD4 /* WeatherTimelineEngines.swift */; };
-		1E2A6352C30B07C9807138F0 /* RecordRelationshipEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBB419F15E3A66976518173 /* RecordRelationshipEngine.swift */; };
-		D9CADDB856A056A218B394FD /* MemoAndPhotoEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B533929C818AA561A28A40 /* MemoAndPhotoEngines.swift */; };
-		38D410163EED99BF6DD3ED32 /* PlaceStayAndSleepEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77C157721E7802CCFD5B5467 /* PlaceStayAndSleepEngines.swift */; };
-		1C9707B82F997A6CF1DFCDD0 /* PlanGoalEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */; };
 		A10000000000000000000025 /* PlanRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* PlanRepository.swift */; };
 		A10000000000000000000026 /* StoreKitSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000023 /* StoreKitSupport.swift */; };
 		A1000000000000000000002A /* WatchSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000029 /* WatchSyncModels.swift */; };
@@ -331,7 +277,6 @@
 		A1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift */; };
 		A1000000000000000000002B /* WatchConnectivitySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000002A /* WatchConnectivitySupport.swift */; };
 		817838D7A6AD39CBCE82FCAF /* AppleWatchConnectionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54098A0F6E26340F8C3FF63A /* AppleWatchConnectionModels.swift */; };
-		C0FFEE000000000000000031 /* WatchActivityReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000032 /* WatchActivityReplay.swift */; };
 		A10000000000000000000060 /* WatchLaunchDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000060 /* WatchLaunchDiagnostics.swift */; };
 		A1000000000000000000002C /* TaptionPlanWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000002B /* TaptionPlanWatchApp.swift */; };
 		A1000000000000000000002D /* WatchConnectivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000002C /* WatchConnectivityController.swift */; };
@@ -362,11 +307,8 @@
 		A1000000000000000000003B /* WidgetPayloadFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000003B /* WidgetPayloadFactory.swift */; };
 		C1110A040000000000000002 /* WidgetCommandStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1110A040000000000000001 /* WidgetCommandStore.swift */; };
 		C1110A040000000000000003 /* WidgetCommandStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1110A040000000000000001 /* WidgetCommandStore.swift */; };
-		A10000000000000000000061 /* RecordSummaryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000061 /* RecordSummaryEngine.swift */; };
-		B1080801000000000000A001 /* ActualRecordGroupingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080801000000000000F001 /* ActualRecordGroupingEngine.swift */; };
-		B1080801000000000000A002 /* ReviewReportArchiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080801000000000000F002 /* ReviewReportArchiveEngine.swift */; };
-		B1080801000000000000A003 /* ReviewCoverageEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080801000000000000F003 /* ReviewCoverageEngine.swift */; };
 		A1L1110A0100000000000001 /* LedgerCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1110A0100000000000001 /* LedgerCore.swift */; };
+		PHS1128A050000000000B000 /* PlaceHeightSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = PHS1128A050000000000F000 /* PlaceHeightSampler.swift */; };
 		A1T1111A0100000000000001 /* TravelGreatCircleAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1T1111A0100000000000001 /* TravelGreatCircleAdapter.swift */; };
 		A1L1111R0200000000000001 /* LedgerReviewBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111R0200000000000001 /* LedgerReviewBand.swift */; };
 		A1L1111R0100000000000001 /* LedgerReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111R0100000000000001 /* LedgerReview.swift */; };
@@ -375,7 +317,6 @@
 		A1G1111X0100000000000001 /* GPXTrackExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1G1111X0100000000000001 /* GPXTrackExport.swift */; };
 		A1L1111T0100000000000001 /* LedgerTollRepeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111T0100000000000001 /* LedgerTollRepeat.swift */; };
 		A1PRL1112A01000000000001 /* LedgerMessageRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1PRL1112A01000000000001 /* LedgerMessageRules.swift */; };
-		A1C91124S400000000000001 /* LedgerRegexGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C91124S400000000000001 /* LedgerRegexGuard.swift */; };
 		ARL1116A01000000000001 /* SharedRuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRL1116A01000000000001 /* SharedRuleStore.swift */; };
 		A1AIX1114A01000000000001 /* AssistantRuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1AIX1114A01000000000001 /* AssistantRuleStore.swift */; };
 		A1PAS1113A01000000000001 /* PaymentAlertSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1PAS1113A01000000000001 /* PaymentAlertSources.swift */; };
@@ -384,9 +325,6 @@
 		A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61124A010000000000001 /* ServerRecordSearch.swift */; };
 		A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000001A /* AssistantServerErase.swift */; };
 		A1D11124A010000000000001 /* RelayCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D11124A010000000000001 /* RelayCall.swift */; };
-		A1MSC1119A01000000000001 /* MisclassificationSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1MSC1119A01000000000001 /* MisclassificationSample.swift */; };
-		A1MSC1119A01000000000002 /* MisclassificationCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1MSC1119A01000000000002 /* MisclassificationCollector.swift */; };
-		A1ENC1119A01000000000001 /* EnergyCurveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ENC1119A01000000000001 /* EnergyCurveEngine.swift */; };
 		A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ANN1119A01000000000001 /* AnnouncementFeed.swift */; };
 		A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */; };
 		A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TGT1118A01000000000001 /* LedgerTollGate.swift */; };
@@ -394,7 +332,6 @@
 		A1TOL1123A03000000000001 /* TollUnitBundled.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TOL1123A03000000000001 /* TollUnitBundled.swift */; };
 		A1FLT1119A0100000000062 /* ShareTextRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000062 /* ShareTextRouter.swift */; };
 		A1FLT1119A0100000000061 /* ShareScheduleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000061 /* ShareScheduleParser.swift */; };
-		A1FLT1119A0100000000052 /* FlightLayoverMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000052 /* FlightLayoverMarks.swift */; };
 		A1FLT1119A0100000000051 /* FlightBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000051 /* FlightBubble.swift */; };
 		A1FLT1119A0100000000042 /* FlightShareIntake.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000042 /* FlightShareIntake.swift */; };
 		A1FLT1119A0100000000041 /* FlightPassReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000041 /* FlightPassReader.swift */; };
@@ -416,14 +353,8 @@
 		C51A1111A010000000000002 /* SiriIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51A1111A010000000000001 /* SiriIntents.swift */; };
 		A1L1111A0300000000000002 /* LedgerMemoLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0300000000000002 /* LedgerMemoLink.swift */; };
 		A1L1111A0500000000000001 /* LedgerTrips.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0500000000000001 /* LedgerTrips.swift */; };
-		A1L1111A0500000000000003 /* LedgerXLSX.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0500000000000003 /* LedgerXLSX.swift */; };
-		B1080801000000000000A004 /* ActivitySectionOverrideEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080801000000000000F004 /* ActivitySectionOverrideEngine.swift */; };
-		B1080801000000000000A007 /* MemoTimelineEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080801000000000000F007 /* MemoTimelineEngine.swift */; };
-		B1080801000000000000A008 /* DayPhaseEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080801000000000000F008 /* DayPhaseEngine.swift */; };
-		B1080801000000000000A009 /* RecordClockEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080801000000000000F009 /* RecordClockEngine.swift */; };
 		A1000000000000000000003C /* WidgetPayloadFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000003B /* WidgetPayloadFactory.swift */; };
 		A1000000000000000000003D /* WatchSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000029 /* WatchSyncModels.swift */; };
-		A10000000000000000CA2004 /* SubwayAlighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA2004 /* SubwayAlighting.swift */; };
 		A10000000000000000CA2001 /* HwarangPoseAtlas.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA2001 /* HwarangPoseAtlas.swift */; };
 		A10000000000000000CA2002 /* HwarangPoseAtlas.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA2001 /* HwarangPoseAtlas.swift */; };
 		A10000000000000000CA2003 /* HwarangCoat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA2003 /* HwarangCoat.swift */; };
@@ -436,12 +367,6 @@
 		A10000000000000000000074 /* WatchObjCExceptionCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000074 /* WatchObjCExceptionCatcher.m */; };
 		A10000000000000000000075 /* WatchSensorQueryPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000076 /* WatchSensorQueryPlanTests.swift */; };
 		A10000000000000000000076 /* WatchMeasurementAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000077 /* WatchMeasurementAlertTests.swift */; };
-		A1000000000000000000007A /* DiagnosticsLogSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000007A /* DiagnosticsLogSupport.swift */; };
-		5B00000000000000000000A3 /* TaptionBackupEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B00000000000000000000F3 /* TaptionBackupEngine.swift */; };
-		A1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift */; };
-		5B0000000000000000000B4A /* PlanBackupEngineAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000B4F /* PlanBackupEngineAdapter.swift */; };
-		5B0000000000000000000B3A /* PlanBackupPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000B3F /* PlanBackupPresentation.swift */; };
-		A100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift */; };
 		5B0000000000000000000B2A /* PlanSecurityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000B2F /* PlanSecurityService.swift */; };
 		B1A1110A0200000000000001 /* BackupPasswordVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B1110A0200000000000001 /* BackupPasswordVault.swift */; };
 		B1A1110A0300000000000001 /* AssistantPINDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B1110A0300000000000001 /* AssistantPINDerivation.swift */; };
@@ -459,20 +384,10 @@
 		B1A1110A0200000000000003 /* BackupPasswordVaultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B1110A0200000000000003 /* BackupPasswordVaultTests.swift */; };
 		5B0000000000000000000C1A /* AppLockAndPINTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000C1F /* AppLockAndPINTests.swift */; };
 		5A00000000000000000000A3 /* TaptionStoreRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A00000000000000000000F3 /* TaptionStoreRepository.swift */; };
-		A51002000000000000000005 /* PlanDaySeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000003 /* PlanDaySeal.swift */; };
-		A51002000000000000000004 /* PlanDaySealDigest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000004 /* PlanDaySealDigest.swift */; };
 		A51002000000000000000006 /* NLETrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000005 /* NLETrack.swift */; };
 		A51002000000000000000007 /* MapHomeNLEClipEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000006 /* MapHomeNLEClipEditor.swift */; };
 		5A00000000000000000000A5 /* TaptionStoreRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A00000000000000000000F3 /* TaptionStoreRepository.swift */; };
 		A10150000000000000000001 /* SystemDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10150000000000000000001 /* SystemDiagnostics.swift */; };
-		A1000000000000000000007B /* DiagnosticsLogSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000007A /* DiagnosticsLogSupport.swift */; };
-		A1000000000000000000007C /* SubwayCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000007C /* SubwayCatalog.swift */; };
-		C1F111100000000000000004 /* SubwayCatalog+Routing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1F111100000000000000003 /* SubwayCatalog+Routing.swift */; };
-		A10000000000000000000085 /* RouteTimelineData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000085 /* RouteTimelineData.swift */; };
-		78A04AA29041D0599FD23AAF /* RouteTimelineDataEngine+Segments.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DC2660D2DDA762BDF79F88 /* RouteTimelineDataEngine+Segments.swift */; };
-		0984A81FF6DB5322DB46E056 /* RouteTimelineDataEngine+Display.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122467C75FB310A42DF2BF2B /* RouteTimelineDataEngine+Display.swift */; };
-		CCAE13815AE63CB7E40AA7CF /* ExpectedRouteRequestEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4E1848FC54355242A1A712C /* ExpectedRouteRequestEngine.swift */; };
-		46C5EF5FEF6717E4CAC9B5B6 /* RouteTimelineModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B896DD5D283C14FCF4115329 /* RouteTimelineModels.swift */; };
 		A100000000000000000C0DE1 /* MapHomeWBSPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000C0DE1 /* MapHomeWBSPlayback.swift */; };
 		A10000000000000000000095 /* RoutePolylineDecimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000095 /* RoutePolylineDecimator.swift */; };
 		A10000000000000000000086 /* RouteTimelineDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000086 /* RouteTimelineDataTests.swift */; };
@@ -484,7 +399,6 @@
 		A10000000000000000000092 /* PlanDayDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000092 /* PlanDayDatabase.swift */; };
 		A10000000000000000000093 /* WatchDayDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000093 /* WatchDayDatabase.swift */; };
 		A10000000000000000000094 /* WatchDayDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000093 /* WatchDayDatabase.swift */; };
-		A20000000000000000000005 /* SensorBackgroundCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* SensorBackgroundCoordinator.swift */; };
 		A20000000000000000000007 /* SensorBackgroundCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* SensorBackgroundCoordinatorTests.swift */; };
 		A20000000000000000000008 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* Localizable.xcstrings */; };
 		D24A00000000000000000004 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D24F00000000000000000004 /* AppShortcuts.xcstrings */; };
@@ -504,15 +418,6 @@
 		A30000000000000000000001 /* TaptionPlanCore in Frameworks */ = {isa = PBXBuildFile; productRef = X30000000000000000000002 /* TaptionPlanCore */; };
 		A40000000000000000000001 /* TaptionActivityEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X40000000000000000000002 /* TaptionActivityEngine */; };
 		A40000000000000000000002 /* TaptionRouteEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X40000000000000000000004 /* TaptionRouteEngine */; };
-		A40000000000000000000003 /* TaptionActivityEngineAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001 /* TaptionActivityEngineAdapter.swift */; };
-		E23F65D234B3FBCC31C3EBA0 /* ActivityClassificationLockEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EC8A4E1C38FC3EA94CA6F0 /* ActivityClassificationLockEngine.swift */; };
-		3FDE6F78D83F0443F159C9F2 /* TaptionActivityEngineAdapter+Overrides.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68764F937E5A4C8384AADD10 /* TaptionActivityEngineAdapter+Overrides.swift */; };
-		D1DA8BE663C5819F68C209DB /* TaptionActivityEngineAdapter+TravelMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CFE220A1AC2E0D576BE73E /* TaptionActivityEngineAdapter+TravelMatching.swift */; };
-		AC1A55000000000000000001 /* ClassifierAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1A55000000000000000001 /* ClassifierAdapter.swift */; };
-		A10000000000000003C90002 /* ClassificationBackfill.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000003C90002 /* ClassificationBackfill.swift */; };
-		A10000000000000003CA0001 /* WatchHomeWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000003CA0001 /* WatchHomeWindow.swift */; };
-		A10000000000000003C90001 /* AppleWatchNapPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000003C90001 /* AppleWatchNapPolicy.swift */; };
-		A40000000000000000000004 /* TaptionRouteEngineAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002 /* TaptionRouteEngineAdapter.swift */; };
 		A40000000000000000000005 /* TaptionActivityEngineAdapterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000003 /* TaptionActivityEngineAdapterTests.swift */; };
 		A10000000000000003C90005 /* ClassificationBackfillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000003C90005 /* ClassificationBackfillTests.swift */; };
 		A10000000000000003C90004 /* AppleWatchNapPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000003C90004 /* AppleWatchNapPolicyTests.swift */; };
@@ -568,7 +473,6 @@
 		A100000000000000C1102A08 /* MapHomeGrowthPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A08 /* MapHomeGrowthPolicy.swift */; };
 		A100000000000000C1102A09 /* MapHomeGrowthSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A09 /* MapHomeGrowthSheet.swift */; };
 		A100000000000000C1102A0A /* MapHomeInfoSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A0A /* MapHomeInfoSheets.swift */; };
-		A100000000000000C1102A0B /* MapHomeLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A0B /* MapHomeLanguage.swift */; };
 		A100000000000000C1102A0C /* MapHomeLayoutMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A0C /* MapHomeLayoutMath.swift */; };
 		A100000000000000C1102A0D /* MapHomeLocationServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A0D /* MapHomeLocationServices.swift */; };
 		A100000000000000C1102A0E /* MapHomeLocationSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000C1102A0E /* MapHomeLocationSheets.swift */; };
@@ -697,7 +601,6 @@
 		A50000000000000000000005 /* KakaoMapsSDK_SPM in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000006 /* KakaoMapsSDK_SPM */; };
 		A50000000000000000000007 /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000008 /* GoogleMaps */; };
 		A60000000000000000000001 /* HealthKitTypeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* HealthKitTypeCatalog.swift */; };
-		A60000000000000000000002 /* HealthKitImportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000002 /* HealthKitImportStore.swift */; };
 		A60000000000000000000003 /* HealthKitImportCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000003 /* HealthKitImportCoordinator.swift */; };
 		A60000000000000000000004 /* HealthKitBehaviorProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000004 /* HealthKitBehaviorProjection.swift */; };
 		A60000000000000000000005 /* HealthKitIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000005 /* HealthKitIntegrationTests.swift */; };
@@ -864,6 +767,7 @@
 		REV1117A0100000000000B02 /* TravelTimeZonesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REV1117A0100000000000F02 /* TravelTimeZonesTests.swift */; };
 		T5H1114A26000000000B0024 /* TripShareLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0024 /* TripShareLedgerTests.swift */; };
 		T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */ = {isa = PBXBuildFile; productRef = T5H1114A260000000000P002 /* TaptionTripShare */; };
+		TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */ = {isa = PBXBuildFile; productRef = TRN1128A0100000000000P02 /* TaptionTransit */; };
 		SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */ = {isa = PBXBuildFile; productRef = SEA1119A010000000000B003 /* SeasonPackKit */; };
 		T5H1114A260000000000P005 /* TaptionTripShareTesting in Frameworks */ = {isa = PBXBuildFile; productRef = T5H1114A260000000000P003 /* TaptionTripShareTesting */; };
 		B1080700000000000000010A /* ne-cities.tsv in Resources */ = {isa = PBXBuildFile; fileRef = B1080700000000000000000A /* ne-cities.tsv */; };
@@ -877,14 +781,7 @@
 		A1AB1029A0200000000000D1 /* MapHomeNLEMultiDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1AB1029A0200000000000D1 /* MapHomeNLEMultiDay.swift */; };
 		A1AB1029A0200000000000D2 /* MapHomeNLEEditorViewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1AB1029A0200000000000D2 /* MapHomeNLEEditorViewport.swift */; };
 		A1PLY1029A0300000000001 /* MapHomePlaybackDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1PLY1029A0300000000001 /* MapHomePlaybackDriver.swift */; };
-		A1CA1029A010000000000001 /* CarAudioTravelConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CA1029A010000000000001 /* CarAudioTravelConfirmation.swift */; };
-		1C417B9717B86DB458FABD4C /* SubwayEvidenceGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224225E0023E3C60D75BF00C /* SubwayEvidenceGate.swift */; };
-		A1102A0100000000000000A1 /* RailRideLikelihood.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1102A0100000000000000F1 /* RailRideLikelihood.swift */; };
-		A1102A0100000000000000A2 /* UnobservedStayEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1102A0100000000000000F4 /* UnobservedStayEngine.swift */; };
 		A1102A0100000000000000A3 /* AppleSensorCollector+LocationPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1102A0100000000000000F5 /* AppleSensorCollector+LocationPause.swift */; };
-		A1102A0100000000000000A4 /* WalkingDistanceBreakdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1102A0100000000000000F7 /* WalkingDistanceBreakdown.swift */; };
-		A1102A0100000000000000A5 /* PlaceZoneStayTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1102A0100000000000000F9 /* PlaceZoneStayTracker.swift */; };
-		1C417B9717B86DB458FABFBC /* RailJourneyRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224225E0023E3C60D75BFFBC /* RailJourneyRecognizer.swift */; };
 		A1CA1029A010000000000002 /* MapHomeCarAudioSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CA1029A010000000000002 /* MapHomeCarAudioSheet.swift */; };
 		C1CA1111A010000000000004 /* MapHomeLaunchPrompts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CA1111A010000000000003 /* MapHomeLaunchPrompts.swift */; };
 		A1C11121A030000000000002 /* LaunchChoiceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A030000000000001 /* LaunchChoiceSheet.swift */; };
@@ -898,8 +795,6 @@
 		A1M5C1123A00000000000002 /* MapHomeAIMiniChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1M5C1123A00000000000001 /* MapHomeAIMiniChatStore.swift */; };
 		A1C11122A040000000000002 /* MapHomeRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A040000000000001 /* MapHomeRecordSearch.swift */; };
 		A1C11122A050000000000002 /* MapHomeView+RecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A050000000000001 /* MapHomeView+RecordSearch.swift */; };
-		A51002000000000000000003 /* PlanDaySeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000003 /* PlanDaySeal.swift */; };
-		A51002000000000000000001 /* PlanDayDataSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000001 /* PlanDayDataSnapshot.swift */; };
 		A51002000000000000000002 /* MapHomeInteractionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000002 /* MapHomeInteractionPolicy.swift */; };
 		A52000000000000000000001 /* MapHomeLiveMapPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F52000000000000000000001 /* MapHomeLiveMapPolicies.swift */; };
 		733D3E485C90FB5E2205FD08 /* MapHomeRouteSpeedGradient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE8B98F2F35737F3F3C9AEFE /* MapHomeRouteSpeedGradient.swift */; };
@@ -1030,14 +925,7 @@
 		F1D14A140000000000000001 /* ArrivalDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrivalDetector.swift; sourceTree = "<group>"; };
 		F10000000000000000CA1003 /* AppModel+CalendarTitles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+CalendarTitles.swift"; sourceTree = "<group>"; };
 		F10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+ExternalCalendarWrite.swift"; sourceTree = "<group>"; };
-		F10000000000000000CA1001 /* CalendarTitleClassification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarTitleClassification.swift"; sourceTree = "<group>"; };
-		F10000000000000000BB1106 /* WorkBreakPattern.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkBreakPattern.swift"; sourceTree = "<group>"; };
-		F10000000000000000BB1107 /* SubwayTrackCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SubwayTrackCatalog.swift"; sourceTree = "<group>"; };
-		B10805000000000000000003 /* SubwayRideTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubwayRideTrack.swift; sourceTree = "<group>"; };
-		F10000000000000000BB1108 /* SubwayTrackData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SubwayTrackData.swift"; sourceTree = "<group>"; };
-		F10000000000000000CA1000 /* HomeChorePattern.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeChorePattern.swift"; sourceTree = "<group>"; };
 		769EE77192CF9EC73E324782 /* MovementNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementNameTests.swift; sourceTree = "<group>"; };
-		F1FA11518EFE631FA33E137B /* StableRecordID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StableRecordID.swift; sourceTree = "<group>"; };
 		F1FA11C58FA9883A9A7F8673 /* StableRecordIDTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StableRecordIDTests.swift; sourceTree = "<group>"; };
 		F1FA11F96060E8351D906AA8 /* OneShotReply.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneShotReply.swift; sourceTree = "<group>"; };
 		F1FA115C43BF0F705C0CC3E6 /* MapHomeDailyCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeDailyCard.swift; sourceTree = "<group>"; };
@@ -1049,33 +937,7 @@
 		F1FA114C9607F825D87DDABD /* TimelineDetailPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDetailPanel.swift; sourceTree = "<group>"; };
 		B10802000000000000000002 /* OfflineVectorTileCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVectorTileCache.swift; sourceTree = "<group>"; };
 		B10802000000000000000001 /* OfflineVectorTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVectorTiles.swift; sourceTree = "<group>"; };
-		F1FA11E186E821582D4654B6 /* SensorReadingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorReadingModels.swift; sourceTree = "<group>"; };
-		F1FA1157352882250214647A /* PlanRecordModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRecordModels.swift; sourceTree = "<group>"; };
-		F1FA111188F70B2A1E222FD0 /* LocationPrivacyAndTravelDistance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationPrivacyAndTravelDistance.swift; sourceTree = "<group>"; };
-		F1FA114B38DDE757537287B5 /* MotionActivityActualEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionActivityActualEngine.swift; sourceTree = "<group>"; };
-		F1FA11666D556A4283945D7E /* InferredSleepEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InferredSleepEngines.swift; sourceTree = "<group>"; };
 		B1080900000000000000F0AA /* PhoneSleepScoreAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSleepScoreAdapter.swift; sourceTree = "<group>"; };
-		F1FA1151247FC986DC41E95E /* AppleWatchSensorActivityEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWatchSensorActivityEngine.swift; sourceTree = "<group>"; };
-		F1FA11708F96142164B021A5 /* AppleDeviceGroundTruthEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleDeviceGroundTruthEngine.swift; sourceTree = "<group>"; };
-		F1FA119DA32DBD6AB39B3BE3 /* MovementCorrectionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementCorrectionEngine.swift; sourceTree = "<group>"; };
-		F1FA11A12192E38998ADD56B /* TravelSegmentGroupingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSegmentGroupingEngine.swift; sourceTree = "<group>"; };
-		F1FA119B2AC36CF8F4E6694B /* SubwayTravelSegmentEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubwayTravelSegmentEngine.swift; sourceTree = "<group>"; };
-		F1FA1122B2E958DFAB98D0F4 /* MovementRouteBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementRouteBuilder.swift; sourceTree = "<group>"; };
-		F1FA1114DFD1B4E129D9D260 /* SensorEvidenceTimeIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorEvidenceTimeIndex.swift; sourceTree = "<group>"; };
-		F1FA1191E387639DDBE62829 /* TransitBoardingEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitBoardingEngines.swift; sourceTree = "<group>"; };
-		F1FA11F6DF3994BF0EFB09B0 /* PlaceDetectionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceDetectionEngine.swift; sourceTree = "<group>"; };
-		F10000000000000004DA0002 /* PlaceStayMergeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceStayMergeEngine.swift; sourceTree = "<group>"; };
-		F1000000000000000C1A0001 /* MovementFragmentMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementFragmentMerge.swift; sourceTree = "<group>"; };
-		F1FA112726691A677BFF352A /* UnregisteredPlaceSuggestionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnregisteredPlaceSuggestionEngine.swift; sourceTree = "<group>"; };
-		F1FA11317768AD20F051874E /* FrequentPlaceResolutionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrequentPlaceResolutionEngine.swift; sourceTree = "<group>"; };
-		F1FA118E292B101C6B3AA5B8 /* FloorTimelineEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorTimelineEngine.swift; sourceTree = "<group>"; };
-		F1FA11B1FD975D785F7EC03B /* FloorCalibrationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorCalibrationEngine.swift; sourceTree = "<group>"; };
-		F1FA1129C5ED9AABE2A196A8 /* HealthRouteMergeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthRouteMergeEngine.swift; sourceTree = "<group>"; };
-		F1FA11592F09D5F78DE5B901 /* FloorEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorEstimator.swift; sourceTree = "<group>"; };
-		F1FA11CF2BF9E0148DBF14F0 /* TravelModeClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModeClassifier.swift; sourceTree = "<group>"; };
-		53F940955247968F220F267E /* TravelModeClassifier+Signals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelModeClassifier+Signals.swift"; sourceTree = "<group>"; };
-		F1D51125A050000000000001 /* TravelModeClassifier+Stages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelModeClassifier+Stages.swift"; sourceTree = "<group>"; };
-		F1FA11F59DB022FC67C16D22 /* RealtimeSensorMapProjection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealtimeSensorMapProjection.swift; sourceTree = "<group>"; };
 		C10000000000000000000001 /* TaptionPlan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TaptionPlan.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C10000000000000000000002 /* TaptionPlanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TaptionPlanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C10000000000000000000003 /* TaptionPlanWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TaptionPlanWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1142,18 +1004,6 @@
 		F1000000000000000000000E /* DetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailViews.swift; sourceTree = "<group>"; };
 		F1000000000000000000000F /* FeatureModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureModels.swift; sourceTree = "<group>"; };
 		F10000000000000000000010 /* PlanRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRepository.swift; sourceTree = "<group>"; };
-		F1000000000000000B1105C8 /* WidgetSharedEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSharedEngines.swift; sourceTree = "<group>"; };
-		F10000000000000000000011 /* PlanningEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningEngine.swift; sourceTree = "<group>"; };
-		0522AC5C6C76C74858584DD4 /* WeatherTimelineEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherTimelineEngines.swift; sourceTree = "<group>"; };
-		1FBB419F15E3A66976518173 /* RecordRelationshipEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordRelationshipEngine.swift; sourceTree = "<group>"; };
-		F4B533929C818AA561A28A40 /* MemoAndPhotoEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoAndPhotoEngines.swift; sourceTree = "<group>"; };
-		77C157721E7802CCFD5B5467 /* PlaceStayAndSleepEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceStayAndSleepEngines.swift; sourceTree = "<group>"; };
-		033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanGoalEngines.swift; sourceTree = "<group>"; };
-		F10000000000000000000012 /* TemplatesAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesAndSettings.swift; sourceTree = "<group>"; };
-		F10000000000000000000071 /* StationaryContextClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationaryContextClassifier.swift; sourceTree = "<group>"; };
-		F1CE11240000000000000001 /* RestaurantMealActualEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantMealActualEngine.swift; sourceTree = "<group>"; };
-		F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantRadiusEvidence.swift; sourceTree = "<group>"; };
-		F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleIntegrationPolicies.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000001B /* AppleCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleCalendarService.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000019 /* ApplePhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePhotoLibraryService.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000017 /* AppleHealthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleHealthService.swift; sourceTree = "<group>"; };
@@ -1161,7 +1011,6 @@
 		F5B1102A0200000000000013 /* AirQualityContextService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirQualityContextService.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000011 /* AirPodsActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPodsActivityService.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000000F /* CurrentConnectedWiFiService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrentConnectedWiFiService.swift; sourceTree = "<group>"; };
-		F5B1102A020000000000000D /* DeviceStillnessTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceStillnessTracker.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000000B /* AppleSensorCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSensorCollector.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000009 /* AppleSensorCollector+Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppleSensorCollector+Updates.swift"; sourceTree = "<group>"; };
 		F5B1102A0200000000000007 /* AppleMotionHistoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMotionHistoryService.swift; sourceTree = "<group>"; };
@@ -1277,7 +1126,6 @@
 		F10000000000000000000017 /* TaptionPlan.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TaptionPlan.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000018 /* NavigationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationModels.swift; sourceTree = "<group>"; };
 		F10000000000000000000019 /* CatPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatPresentation.swift; sourceTree = "<group>"; };
-		F1000000000000000000001C /* SleepAnalysisEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepAnalysisEngine.swift; sourceTree = "<group>"; };
 		F1000000000000000000001D /* SensorDataServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorDataServices.swift; sourceTree = "<group>"; };
 		F1000000000000000000001E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F1000000000000000000001F /* WidgetShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetShared.swift; sourceTree = "<group>"; };
@@ -1303,7 +1151,6 @@
 		F1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWatchMenuPolicy.swift; sourceTree = "<group>"; };
 		F1000000000000000000002A /* WatchConnectivitySupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnectivitySupport.swift; sourceTree = "<group>"; };
 		54098A0F6E26340F8C3FF63A /* AppleWatchConnectionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWatchConnectionModels.swift; sourceTree = "<group>"; };
-		C0FFEE000000000000000032 /* WatchActivityReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchActivityReplay.swift; sourceTree = "<group>"; };
 		F1000000000000000000002B /* TaptionPlanWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionPlanWatchApp.swift; sourceTree = "<group>"; };
 		F1000000000000000000002C /* WatchConnectivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnectivityController.swift; sourceTree = "<group>"; };
 		0BC68E0457B7860E195FA2F6 /* WatchConnectivityController+PendingQueues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WatchConnectivityController+PendingQueues.swift"; sourceTree = "<group>"; };
@@ -1333,11 +1180,8 @@
 		F10000000000000000000038 /* TaptionPlanWatchWidgetDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TaptionPlanWatchWidgetDebug.entitlements; sourceTree = "<group>"; };
 		F1000000000000000000003B /* WidgetPayloadFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPayloadFactory.swift; sourceTree = "<group>"; };
 		C1110A040000000000000001 /* WidgetCommandStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCommandStore.swift; sourceTree = "<group>"; };
-		F10000000000000000000061 /* RecordSummaryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordSummaryEngine.swift; sourceTree = "<group>"; };
-		B1080801000000000000F001 /* ActualRecordGroupingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActualRecordGroupingEngine.swift; sourceTree = "<group>"; };
-		B1080801000000000000F002 /* ReviewReportArchiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewReportArchiveEngine.swift; sourceTree = "<group>"; };
-		B1080801000000000000F003 /* ReviewCoverageEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewCoverageEngine.swift; sourceTree = "<group>"; };
 		F1L1110A0100000000000001 /* LedgerCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerCore.swift; sourceTree = "<group>"; };
+		PHS1128A050000000000F000 /* PlaceHeightSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceHeightSampler.swift; sourceTree = "<group>"; };
 		F1T1111A0100000000000001 /* TravelGreatCircleAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelGreatCircleAdapter.swift; sourceTree = "<group>"; };
 		F1L1111R0200000000000001 /* LedgerReviewBand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerReviewBand.swift; sourceTree = "<group>"; };
 		F1L1111R0100000000000001 /* LedgerReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerReview.swift; sourceTree = "<group>"; };
@@ -1346,7 +1190,6 @@
 		F1G1111X0100000000000001 /* GPXTrackExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPXTrackExport.swift; sourceTree = "<group>"; };
 		F1L1111T0100000000000001 /* LedgerTollRepeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTollRepeat.swift; sourceTree = "<group>"; };
 		F1PRL1112A01000000000001 /* LedgerMessageRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMessageRules.swift; sourceTree = "<group>"; };
-		F1C91124S400000000000001 /* LedgerRegexGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerRegexGuard.swift; sourceTree = "<group>"; };
 		FRL1116A01000000000001 /* SharedRuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedRuleStore.swift; sourceTree = "<group>"; };
 		F1AIX1114A01000000000001 /* AssistantRuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRuleStore.swift; sourceTree = "<group>"; };
 		F1PAS1113A01000000000001 /* PaymentAlertSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentAlertSources.swift; sourceTree = "<group>"; };
@@ -1355,9 +1198,6 @@
 		F1C61124A010000000000001 /* ServerRecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRecordSearch.swift; sourceTree = "<group>"; };
 		F1CD1124A50100000000001A /* AssistantServerErase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerErase.swift; sourceTree = "<group>"; };
 		F1D11124A010000000000001 /* RelayCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayCall.swift; sourceTree = "<group>"; };
-		F1MSC1119A01000000000001 /* MisclassificationSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MisclassificationSample.swift; sourceTree = "<group>"; };
-		F1MSC1119A01000000000002 /* MisclassificationCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MisclassificationCollector.swift; sourceTree = "<group>"; };
-		F1ENC1119A01000000000001 /* EnergyCurveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyCurveEngine.swift; sourceTree = "<group>"; };
 		F1ANN1119A01000000000001 /* AnnouncementFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementFeed.swift; sourceTree = "<group>"; };
 		F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPackAdapter.swift; sourceTree = "<group>"; };
 		F1TGT1118A01000000000001 /* LedgerTollGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTollGate.swift; sourceTree = "<group>"; };
@@ -1365,7 +1205,6 @@
 		F1TOL1123A03000000000001 /* TollUnitBundled.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TollUnitBundled.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000062 /* ShareTextRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareTextRouter.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000061 /* ShareScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareScheduleParser.swift; sourceTree = "<group>"; };
-		F1FLT1119A0100000000052 /* FlightLayoverMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightLayoverMarks.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000051 /* FlightBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightBubble.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000042 /* FlightShareIntake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightShareIntake.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000041 /* FlightPassReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightPassReader.swift; sourceTree = "<group>"; };
@@ -1387,24 +1226,12 @@
 		C51A1111A010000000000001 /* SiriIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntents.swift; sourceTree = "<group>"; };
 		F1L1111A0300000000000002 /* LedgerMemoLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMemoLink.swift; sourceTree = "<group>"; };
 		F1L1111A0500000000000001 /* LedgerTrips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTrips.swift; sourceTree = "<group>"; };
-		F1L1111A0500000000000003 /* LedgerXLSX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerXLSX.swift; sourceTree = "<group>"; };
-		B1080801000000000000F004 /* ActivitySectionOverrideEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivitySectionOverrideEngine.swift; sourceTree = "<group>"; };
-		B1080801000000000000F007 /* MemoTimelineEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoTimelineEngine.swift; sourceTree = "<group>"; };
-		B1080801000000000000F008 /* DayPhaseEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPhaseEngine.swift; sourceTree = "<group>"; };
-		B1080801000000000000F009 /* RecordClockEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordClockEngine.swift; sourceTree = "<group>"; };
-		F10000000000000000CA2004 /* SubwayAlighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubwayAlighting.swift; sourceTree = "<group>"; };
 		F10000000000000000CA2001 /* HwarangPoseAtlas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HwarangPoseAtlas.swift; sourceTree = "<group>"; };
 		F10000000000000000CA2003 /* HwarangCoat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HwarangCoat.swift; sourceTree = "<group>"; };
 		F1SEA1119A01000000000010 /* HwarangSeasonLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HwarangSeasonLook.swift; sourceTree = "<group>"; };
 		F10000000000000000000040 /* CatAnimationShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatAnimationShared.swift; sourceTree = "<group>"; };
 		F10000000000000000000041 /* ScreenTimeUsageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeUsageService.swift; sourceTree = "<group>"; };
 		F10000000000000000000072 /* WatchSensorQueryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSensorQueryPlan.swift; sourceTree = "<group>"; };
-		F1000000000000000000007A /* DiagnosticsLogSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsLogSupport.swift; sourceTree = "<group>"; };
-		5B00000000000000000000F3 /* TaptionBackupEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionBackupEngine.swift; sourceTree = "<group>"; };
-		F1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TaptionBackupEngine+RowCodec.swift"; sourceTree = "<group>"; };
-		5B0000000000000000000B4F /* PlanBackupEngineAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBackupEngineAdapter.swift; sourceTree = "<group>"; };
-		5B0000000000000000000B3F /* PlanBackupPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBackupPresentation.swift; sourceTree = "<group>"; };
-		F100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBackupRouteFallbackEngine.swift; sourceTree = "<group>"; };
 		5B0000000000000000000B2F /* PlanSecurityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanSecurityService.swift; sourceTree = "<group>"; };
 		F1B1110A0200000000000001 /* BackupPasswordVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupPasswordVault.swift; sourceTree = "<group>"; };
 		F1B1110A0300000000000001 /* AssistantPINDerivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPINDerivation.swift; sourceTree = "<group>"; };
@@ -1423,13 +1250,6 @@
 		5B0000000000000000000C1F /* AppLockAndPINTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockAndPINTests.swift; sourceTree = "<group>"; };
 		5A00000000000000000000F3 /* TaptionStoreRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionStoreRepository.swift; sourceTree = "<group>"; };
 		F10150000000000000000001 /* SystemDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemDiagnostics.swift; sourceTree = "<group>"; };
-		F1000000000000000000007C /* SubwayCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubwayCatalog.swift; sourceTree = "<group>"; };
-		C1F111100000000000000003 /* SubwayCatalog+Routing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SubwayCatalog+Routing.swift"; sourceTree = "<group>"; };
-		F10000000000000000000085 /* RouteTimelineData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTimelineData.swift; sourceTree = "<group>"; };
-		E7DC2660D2DDA762BDF79F88 /* RouteTimelineDataEngine+Segments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RouteTimelineDataEngine+Segments.swift"; sourceTree = "<group>"; };
-		122467C75FB310A42DF2BF2B /* RouteTimelineDataEngine+Display.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RouteTimelineDataEngine+Display.swift"; sourceTree = "<group>"; };
-		F4E1848FC54355242A1A712C /* ExpectedRouteRequestEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpectedRouteRequestEngine.swift; sourceTree = "<group>"; };
-		B896DD5D283C14FCF4115329 /* RouteTimelineModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTimelineModels.swift; sourceTree = "<group>"; };
 		F100000000000000000C0DE1 /* MapHomeWBSPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeWBSPlayback.swift; sourceTree = "<group>"; };
 		F10000000000000000000095 /* RoutePolylineDecimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePolylineDecimator.swift; sourceTree = "<group>"; };
 		F10000000000000000000086 /* RouteTimelineDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTimelineDataTests.swift; sourceTree = "<group>"; };
@@ -1454,7 +1274,6 @@
 		F1000000000000000B110308 /* Sunflower-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Sunflower-Medium.ttf; path = Fonts/Sunflower-Medium.ttf; sourceTree = "<group>"; };
 		F1000000000000000B110309 /* Sunflower-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Sunflower-Bold.ttf; path = Fonts/Sunflower-Bold.ttf; sourceTree = "<group>"; };
 		F10000000000000000000090 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
-		F20000000000000000000002 /* SensorBackgroundCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorBackgroundCoordinator.swift; sourceTree = "<group>"; };
 		F20000000000000000000004 /* SensorBackgroundCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorBackgroundCoordinatorTests.swift; sourceTree = "<group>"; };
 		F20000000000000000000005 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		D24F00000000000000000004 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
@@ -1471,15 +1290,6 @@
 		F2000000000000000000000C /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		F2000000000000000000000D /* LocalizationCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationCatalogTests.swift; sourceTree = "<group>"; };
 		F2000000000000000000000E /* DiagnosticsLogSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsLogSupportTests.swift; sourceTree = "<group>"; };
-		F40000000000000000000001 /* TaptionActivityEngineAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionActivityEngineAdapter.swift; sourceTree = "<group>"; };
-		53EC8A4E1C38FC3EA94CA6F0 /* ActivityClassificationLockEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityClassificationLockEngine.swift; sourceTree = "<group>"; };
-		68764F937E5A4C8384AADD10 /* TaptionActivityEngineAdapter+Overrides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TaptionActivityEngineAdapter+Overrides.swift"; sourceTree = "<group>"; };
-		43CFE220A1AC2E0D576BE73E /* TaptionActivityEngineAdapter+TravelMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TaptionActivityEngineAdapter+TravelMatching.swift"; sourceTree = "<group>"; };
-		FC1A55000000000000000001 /* ClassifierAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassifierAdapter.swift; sourceTree = "<group>"; };
-		F10000000000000003C90002 /* ClassificationBackfill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassificationBackfill.swift; sourceTree = "<group>"; };
-		F10000000000000003CA0001 /* WatchHomeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHomeWindow.swift; sourceTree = "<group>"; };
-		F10000000000000003C90001 /* AppleWatchNapPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWatchNapPolicy.swift; sourceTree = "<group>"; };
-		F40000000000000000000002 /* TaptionRouteEngineAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionRouteEngineAdapter.swift; sourceTree = "<group>"; };
 		F40000000000000000000003 /* TaptionActivityEngineAdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionActivityEngineAdapterTests.swift; sourceTree = "<group>"; };
 		F10000000000000003C90005 /* ClassificationBackfillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassificationBackfillTests.swift; sourceTree = "<group>"; };
 		F10000000000000003C90004 /* AppleWatchNapPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWatchNapPolicyTests.swift; sourceTree = "<group>"; };
@@ -1529,7 +1339,6 @@
 		F100000000000000C1102A08 /* MapHomeGrowthPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeGrowthPolicy.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A09 /* MapHomeGrowthSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeGrowthSheet.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A0A /* MapHomeInfoSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeInfoSheets.swift; sourceTree = "<group>"; };
-		F100000000000000C1102A0B /* MapHomeLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLanguage.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A0C /* MapHomeLayoutMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLayoutMath.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A0D /* MapHomeLocationServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLocationServices.swift; sourceTree = "<group>"; };
 		F100000000000000C1102A0E /* MapHomeLocationSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLocationSheets.swift; sourceTree = "<group>"; };
@@ -1655,7 +1464,6 @@
 		B1080900000000000000A0F3 /* MapHomeIslandOutlines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeIslandOutlines.swift; sourceTree = "<group>"; };
 		B10809000000000000000F05 /* MapHomeInkPreviewHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeInkPreviewHost.swift; sourceTree = "<group>"; };
 		F60000000000000000000001 /* HealthKitTypeCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitTypeCatalog.swift; sourceTree = "<group>"; };
-		F60000000000000000000002 /* HealthKitImportStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitImportStore.swift; sourceTree = "<group>"; };
 		F60000000000000000000003 /* HealthKitImportCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitImportCoordinator.swift; sourceTree = "<group>"; };
 		F60000000000000000000004 /* HealthKitBehaviorProjection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitBehaviorProjection.swift; sourceTree = "<group>"; };
 		F60000000000000000000005 /* HealthKitIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitIntegrationTests.swift; sourceTree = "<group>"; };
@@ -1819,14 +1627,7 @@
 		F1AB1029A0200000000000D1 /* MapHomeNLEMultiDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeNLEMultiDay.swift; sourceTree = "<group>"; };
 		F1AB1029A0200000000000D2 /* MapHomeNLEEditorViewport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeNLEEditorViewport.swift; sourceTree = "<group>"; };
 		F1PLY1029A0300000000001 /* MapHomePlaybackDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackDriver.swift; sourceTree = "<group>"; };
-		F1CA1029A010000000000001 /* CarAudioTravelConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarAudioTravelConfirmation.swift; sourceTree = "<group>"; };
-		224225E0023E3C60D75BF00C /* SubwayEvidenceGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubwayEvidenceGate.swift; sourceTree = "<group>"; };
-		A1102A0100000000000000F1 /* RailRideLikelihood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailRideLikelihood.swift; sourceTree = "<group>"; };
-		A1102A0100000000000000F4 /* UnobservedStayEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnobservedStayEngine.swift; sourceTree = "<group>"; };
 		A1102A0100000000000000F5 /* AppleSensorCollector+LocationPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppleSensorCollector+LocationPause.swift"; sourceTree = "<group>"; };
-		A1102A0100000000000000F7 /* WalkingDistanceBreakdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkingDistanceBreakdown.swift; sourceTree = "<group>"; };
-		A1102A0100000000000000F9 /* PlaceZoneStayTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceZoneStayTracker.swift; sourceTree = "<group>"; };
-		224225E0023E3C60D75BFFBC /* RailJourneyRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailJourneyRecognizer.swift; sourceTree = "<group>"; };
 		F1CA1029A010000000000002 /* MapHomeCarAudioSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeCarAudioSheet.swift; sourceTree = "<group>"; };
 		C1CA1111A010000000000003 /* MapHomeLaunchPrompts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLaunchPrompts.swift; sourceTree = "<group>"; };
 		F1C11121A030000000000001 /* LaunchChoiceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchChoiceSheet.swift; sourceTree = "<group>"; };
@@ -1850,11 +1651,8 @@
 		F90000000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F90000000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F90000000000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		F51002000000000000000004 /* PlanDaySealDigest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanDaySealDigest.swift; sourceTree = "<group>"; };
-		F51002000000000000000003 /* PlanDaySeal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanDaySeal.swift; sourceTree = "<group>"; };
 		F51002000000000000000005 /* NLETrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NLETrack.swift; sourceTree = "<group>"; };
 		F51002000000000000000006 /* MapHomeNLEClipEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeNLEClipEditor.swift; sourceTree = "<group>"; };
-		F51002000000000000000001 /* PlanDayDataSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanDayDataSnapshot.swift; sourceTree = "<group>"; };
 		F51002000000000000000002 /* MapHomeInteractionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeInteractionPolicy.swift; sourceTree = "<group>"; };
 		F52000000000000000000001 /* MapHomeLiveMapPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLiveMapPolicies.swift; sourceTree = "<group>"; };
 		EE8B98F2F35737F3F3C9AEFE /* MapHomeRouteSpeedGradient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRouteSpeedGradient.swift; sourceTree = "<group>"; };
@@ -1883,6 +1681,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DAY1128A0500000000000B00 /* TaptionDayEngine in Frameworks */,
+				DGN1128A0400000000000B00 /* TaptionDiagnostics in Frameworks */,
 				C0FFEE000000000000000021 /* TaptionWatchSync in Frameworks */,
 				A50000000000000000000002 /* MapLibre in Frameworks */,
 				A50000000000000000000005 /* KakaoMapsSDK_SPM in Frameworks */,
@@ -1894,6 +1694,7 @@
 				C0FFEE0000000000000000A7 /* TaptionAssistantKit in Frameworks */,
 				C0FFEE0000000000000000B3 /* TaptionLedgerCore in Frameworks */,
 				T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */,
+				TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */,
 				SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */,
 				C0FFEE0000000000000000A5 /* TaptionAssistantProtocol in Frameworks */,
 			);
@@ -1921,6 +1722,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DGN1128A0400000000000B01 /* TaptionDiagnostics in Frameworks */,
 				C0FFEE000000000000000023 /* TaptionWatchSync in Frameworks */,
 				A4000000000000000000000C /* TaptionPlanCore in Frameworks */,
 				C0FFEE000000000000000013 /* TaptionPlanStore in Frameworks */,
@@ -2249,7 +2051,6 @@
 				F100000000000000C1102A08 /* MapHomeGrowthPolicy.swift */,
 				F100000000000000C1102A09 /* MapHomeGrowthSheet.swift */,
 				F100000000000000C1102A0A /* MapHomeInfoSheets.swift */,
-				F100000000000000C1102A0B /* MapHomeLanguage.swift */,
 				F100000000000000C1102A0C /* MapHomeLayoutMath.swift */,
 				F100000000000000C1102A0D /* MapHomeLocationServices.swift */,
 				F100000000000000C1102A0E /* MapHomeLocationSheets.swift */,
@@ -2615,47 +2416,8 @@
 				F1000000000000000000000F /* FeatureModels.swift */,
 				B10802000000000000000002 /* OfflineVectorTileCache.swift */,
 				B10802000000000000000001 /* OfflineVectorTiles.swift */,
-				F1FA11E186E821582D4654B6 /* SensorReadingModels.swift */,
-				F1FA1157352882250214647A /* PlanRecordModels.swift */,
 				F10000000000000000000010 /* PlanRepository.swift */,
-				F10000000000000000000011 /* PlanningEngine.swift */,
-				0522AC5C6C76C74858584DD4 /* WeatherTimelineEngines.swift */,
-				1FBB419F15E3A66976518173 /* RecordRelationshipEngine.swift */,
-				F4B533929C818AA561A28A40 /* MemoAndPhotoEngines.swift */,
-				77C157721E7802CCFD5B5467 /* PlaceStayAndSleepEngines.swift */,
-				033D5BEA860CEE5485C1CD47 /* PlanGoalEngines.swift */,
-				F1000000000000000B1105C8 /* WidgetSharedEngines.swift */,
-				F1FA11518EFE631FA33E137B /* StableRecordID.swift */,
-				F10000000000000000000012 /* TemplatesAndSettings.swift */,
-				F1FA111188F70B2A1E222FD0 /* LocationPrivacyAndTravelDistance.swift */,
-				F1FA114B38DDE757537287B5 /* MotionActivityActualEngine.swift */,
-				F1FA11666D556A4283945D7E /* InferredSleepEngines.swift */,
 				B1080900000000000000F0AA /* PhoneSleepScoreAdapter.swift */,
-				F1FA1151247FC986DC41E95E /* AppleWatchSensorActivityEngine.swift */,
-				F1FA11708F96142164B021A5 /* AppleDeviceGroundTruthEngine.swift */,
-				F1FA119DA32DBD6AB39B3BE3 /* MovementCorrectionEngine.swift */,
-				F1FA11A12192E38998ADD56B /* TravelSegmentGroupingEngine.swift */,
-				F1FA119B2AC36CF8F4E6694B /* SubwayTravelSegmentEngine.swift */,
-				F1FA1122B2E958DFAB98D0F4 /* MovementRouteBuilder.swift */,
-				F1FA1114DFD1B4E129D9D260 /* SensorEvidenceTimeIndex.swift */,
-				F1FA1191E387639DDBE62829 /* TransitBoardingEngines.swift */,
-				F1FA11F6DF3994BF0EFB09B0 /* PlaceDetectionEngine.swift */,
-				F10000000000000004DA0002 /* PlaceStayMergeEngine.swift */,
-				F1000000000000000C1A0001 /* MovementFragmentMerge.swift */,
-				F1FA112726691A677BFF352A /* UnregisteredPlaceSuggestionEngine.swift */,
-				F1FA11317768AD20F051874E /* FrequentPlaceResolutionEngine.swift */,
-				F1FA118E292B101C6B3AA5B8 /* FloorTimelineEngine.swift */,
-				F1FA11B1FD975D785F7EC03B /* FloorCalibrationEngine.swift */,
-				F1FA1129C5ED9AABE2A196A8 /* HealthRouteMergeEngine.swift */,
-				F1FA11592F09D5F78DE5B901 /* FloorEstimator.swift */,
-				F1FA11CF2BF9E0148DBF14F0 /* TravelModeClassifier.swift */,
-				53F940955247968F220F267E /* TravelModeClassifier+Signals.swift */,
-				F1D51125A050000000000001 /* TravelModeClassifier+Stages.swift */,
-				F1FA11F59DB022FC67C16D22 /* RealtimeSensorMapProjection.swift */,
-				F10000000000000000000071 /* StationaryContextClassifier.swift */,
-				F1CE11240000000000000001 /* RestaurantMealActualEngine.swift */,
-				F1C71124A010000000000001 /* RestaurantRadiusEvidence.swift */,
-				F5B1102A020000000000001D /* AppleIntegrationPolicies.swift */,
 				F5B1102A020000000000001B /* AppleCalendarService.swift */,
 				F5B1102A0200000000000019 /* ApplePhotoLibraryService.swift */,
 				F5B1102A0200000000000017 /* AppleHealthService.swift */,
@@ -2664,7 +2426,6 @@
 				F5B1102A0200000000000013 /* AirQualityContextService.swift */,
 				F5B1102A0200000000000011 /* AirPodsActivityService.swift */,
 				F5B1102A020000000000000F /* CurrentConnectedWiFiService.swift */,
-				F5B1102A020000000000000D /* DeviceStillnessTracker.swift */,
 				F5B1102A020000000000000B /* AppleSensorCollector.swift */,
 				F5B1102A0200000000000009 /* AppleSensorCollector+Updates.swift */,
 				F5B1102A0200000000000007 /* AppleMotionHistoryService.swift */,
@@ -2675,32 +2436,16 @@
 				F5B1102A0200000000000001 /* PlanNotificationScheduler.swift */,
 				F1000000000000000B1101A3 /* SensorEfficiencyPolicies.swift */,
 				F1000000000000000000F0C1 /* GoogleCalendarAccount.swift */,
-				F10000000000000000CA1001 /* CalendarTitleClassification.swift */,
-				F10000000000000000CA1000 /* HomeChorePattern.swift */,
-				F10000000000000000BB1108 /* SubwayTrackData.swift */,
-				F10000000000000000BB1107 /* SubwayTrackCatalog.swift */,
-				B10805000000000000000003 /* SubwayRideTrack.swift */,
-				F10000000000000000BB1106 /* WorkBreakPattern.swift */,
 				F60000000000000000000001 /* HealthKitTypeCatalog.swift */,
-				F60000000000000000000002 /* HealthKitImportStore.swift */,
 				F60000000000000000000003 /* HealthKitImportCoordinator.swift */,
 				F60000000000000000000004 /* HealthKitBehaviorProjection.swift */,
 				F10000000000000000000015 /* LiveActivitySupport.swift */,
 				C1A7E000000000000000F001 /* LiveActivityStopIntent.swift */,
-				F1CA1029A010000000000001 /* CarAudioTravelConfirmation.swift */,
-				224225E0023E3C60D75BF00C /* SubwayEvidenceGate.swift */,
-				A1102A0100000000000000F1 /* RailRideLikelihood.swift */,
-				A1102A0100000000000000F4 /* UnobservedStayEngine.swift */,
 				F10000000000000006FC0001 /* StayRegionArmingPolicy.swift */,
 				A1102A0100000000000000F5 /* AppleSensorCollector+LocationPause.swift */,
-				A1102A0100000000000000F7 /* WalkingDistanceBreakdown.swift */,
-				A1102A0100000000000000F9 /* PlaceZoneStayTracker.swift */,
-				224225E0023E3C60D75BFFBC /* RailJourneyRecognizer.swift */,
-				F1000000000000000000001C /* SleepAnalysisEngine.swift */,
 				F1000000000000000000001D /* SensorDataServices.swift */,
 				F10000000000000000000040 /* CatAnimationShared.swift */,
 				F10000000000000000CA2001 /* HwarangPoseAtlas.swift */,
-				F10000000000000000CA2004 /* SubwayAlighting.swift */,
 				F10000000000000000000041 /* ScreenTimeUsageService.swift */,
 				F1000000000000000000001F /* WidgetShared.swift */,
 				54185C88E9DB1D34E79BA51C /* WidgetSharedStore.swift */,
@@ -2711,17 +2456,13 @@
 				F10000000000000001A70002 /* WidgetAppOnly.swift */,
 				F1000000000000000000003B /* WidgetPayloadFactory.swift */,
 				C1110A040000000000000001 /* WidgetCommandStore.swift */,
-				F10000000000000000000061 /* RecordSummaryEngine.swift */,
-				B1080801000000000000F001 /* ActualRecordGroupingEngine.swift */,
-				B1080801000000000000F002 /* ReviewReportArchiveEngine.swift */,
-				B1080801000000000000F003 /* ReviewCoverageEngine.swift */,
 				F1L1110A0100000000000001 /* LedgerCore.swift */,
+				PHS1128A050000000000F000 /* PlaceHeightSampler.swift */,
 				F1T1111A0100000000000001 /* TravelGreatCircleAdapter.swift */,
 				F1L1111R0100000000000001 /* LedgerReview.swift */,
 				F1G1111X0100000000000001 /* GPXTrackExport.swift */,
 				F1L1111T0100000000000001 /* LedgerTollRepeat.swift */,
 				F1PRL1112A01000000000001 /* LedgerMessageRules.swift */,
-				F1C91124S400000000000001 /* LedgerRegexGuard.swift */,
 				FRL1116A01000000000001 /* SharedRuleStore.swift */,
 				F1AIX1114A01000000000001 /* AssistantRuleStore.swift */,
 				F1PAS1113A01000000000001 /* PaymentAlertSources.swift */,
@@ -2730,9 +2471,6 @@
 				F1C61124A010000000000001 /* ServerRecordSearch.swift */,
 				F1CD1124A50100000000001A /* AssistantServerErase.swift */,
 				F1D11124A010000000000001 /* RelayCall.swift */,
-				F1MSC1119A01000000000001 /* MisclassificationSample.swift */,
-				F1MSC1119A01000000000002 /* MisclassificationCollector.swift */,
-				F1ENC1119A01000000000001 /* EnergyCurveEngine.swift */,
 				F1ANN1119A01000000000001 /* AnnouncementFeed.swift */,
 				F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */,
 				F1TGT1118A01000000000001 /* LedgerTollGate.swift */,
@@ -2740,7 +2478,6 @@
 				F1TOL1123A03000000000001 /* TollUnitBundled.swift */,
 				F1FLT1119A0100000000062 /* ShareTextRouter.swift */,
 				F1FLT1119A0100000000061 /* ShareScheduleParser.swift */,
-				F1FLT1119A0100000000052 /* FlightLayoverMarks.swift */,
 				F1FLT1119A0100000000051 /* FlightBubble.swift */,
 				F1FLT1119A0100000000042 /* FlightShareIntake.swift */,
 				F1FLT1119A0100000000041 /* FlightPassReader.swift */,
@@ -2767,11 +2504,6 @@
 				L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */,
 				T5H1114A26000000000F0018 /* TripShareSidecar.swift */,
 				T5H1114A26000000000F0019 /* TripShareMapping.swift */,
-				F1L1111A0500000000000003 /* LedgerXLSX.swift */,
-				B1080801000000000000F004 /* ActivitySectionOverrideEngine.swift */,
-				B1080801000000000000F007 /* MemoTimelineEngine.swift */,
-				B1080801000000000000F008 /* DayPhaseEngine.swift */,
-				B1080801000000000000F009 /* RecordClockEngine.swift */,
 				F10000000000000000000023 /* StoreKitSupport.swift */,
 				F10000000000000000000091 /* Products.storekit */,
 				F80000000000000000000001 /* WatchAmbientSummaryAccumulator.swift */,
@@ -2779,46 +2511,19 @@
 				F1000000000000000000002A /* WatchConnectivitySupport.swift */,
 				54098A0F6E26340F8C3FF63A /* AppleWatchConnectionModels.swift */,
 				F1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift */,
-				C0FFEE000000000000000032 /* WatchActivityReplay.swift */,
 				F10000000000000000000072 /* WatchSensorQueryPlan.swift */,
-				F1000000000000000000007A /* DiagnosticsLogSupport.swift */,
 				5A00000000000000000000F3 /* TaptionStoreRepository.swift */,
-				5B00000000000000000000F3 /* TaptionBackupEngine.swift */,
-				F1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift */,
-				5B0000000000000000000B4F /* PlanBackupEngineAdapter.swift */,
-				5B0000000000000000000B3F /* PlanBackupPresentation.swift */,
-				F100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift */,
 				5B0000000000000000000B2F /* PlanSecurityService.swift */,
 				F1B1110A0200000000000001 /* BackupPasswordVault.swift */,
 				F1B1110A0300000000000001 /* AssistantPINDerivation.swift */,
 				5B0000000000000000000B1F /* AppLockAndPIN.swift */,
 				F10150000000000000000001 /* SystemDiagnostics.swift */,
-				F1000000000000000000007C /* SubwayCatalog.swift */,
-				C1F111100000000000000003 /* SubwayCatalog+Routing.swift */,
-				F10000000000000000000085 /* RouteTimelineData.swift */,
-				E7DC2660D2DDA762BDF79F88 /* RouteTimelineDataEngine+Segments.swift */,
-				122467C75FB310A42DF2BF2B /* RouteTimelineDataEngine+Display.swift */,
-				F4E1848FC54355242A1A712C /* ExpectedRouteRequestEngine.swift */,
-				B896DD5D283C14FCF4115329 /* RouteTimelineModels.swift */,
 				F100000000000000000C0DE1 /* MapHomeWBSPlayback.swift */,
 				F10000000000000000000095 /* RoutePolylineDecimator.swift */,
 				F10000000000000000000088 /* BiometricDataProtection.swift */,
 				F10000000000000000000092 /* PlanDayDatabase.swift */,
-				F51002000000000000000001 /* PlanDayDataSnapshot.swift */,
-				F51002000000000000000003 /* PlanDaySeal.swift */,
-				F51002000000000000000004 /* PlanDaySealDigest.swift */,
 				F51002000000000000000005 /* NLETrack.swift */,
 				F10000000000000000000093 /* WatchDayDatabase.swift */,
-				F20000000000000000000002 /* SensorBackgroundCoordinator.swift */,
-				F40000000000000000000001 /* TaptionActivityEngineAdapter.swift */,
-				53EC8A4E1C38FC3EA94CA6F0 /* ActivityClassificationLockEngine.swift */,
-				68764F937E5A4C8384AADD10 /* TaptionActivityEngineAdapter+Overrides.swift */,
-				43CFE220A1AC2E0D576BE73E /* TaptionActivityEngineAdapter+TravelMatching.swift */,
-				FC1A55000000000000000001 /* ClassifierAdapter.swift */,
-				F10000000000000003C90002 /* ClassificationBackfill.swift */,
-				F10000000000000003C90001 /* AppleWatchNapPolicy.swift */,
-				F10000000000000003CA0001 /* WatchHomeWindow.swift */,
-				F40000000000000000000002 /* TaptionRouteEngineAdapter.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -2943,6 +2648,8 @@
 			);
 			name = TaptionPlan;
 			packageProductDependencies = (
+				DAY1128A0500000000000P02 /* TaptionDayEngine */,
+				DGN1128A0400000000000P02 /* TaptionDiagnostics */,
 				C0FFEE000000000000000004 /* TaptionWatchSync */,
 				X30000000000000000000002 /* TaptionPlanCore */,
 				X70000000000000000000002 /* TaptionPlanEngine */,
@@ -2951,6 +2658,7 @@
 				C0FFEE0000000000000000A6 /* TaptionAssistantKit */,
 				C0FFEE0000000000000000B2 /* TaptionLedgerCore */,
 				T5H1114A260000000000P002 /* TaptionTripShare */,
+				TRN1128A0100000000000P02 /* TaptionTransit */,
 				SEA1119A010000000000B003 /* SeasonPackKit */,
 				C0FFEE0000000000000000A4 /* TaptionAssistantProtocol */,
 				X50000000000000000000002 /* MapLibre */,
@@ -2999,6 +2707,7 @@
 			);
 			name = TaptionPlanWidget;
 			packageProductDependencies = (
+				DGN1128A0400000000000P02 /* TaptionDiagnostics */,
 				C0FFEE000000000000000004 /* TaptionWatchSync */,
 				X30000000000000000000002 /* TaptionPlanCore */,
 				C0FFEE000000000000000002 /* TaptionPlanStore */,
@@ -3182,6 +2891,8 @@
 				hi,
 			);
 			packageReferences = (
+				DAY1128A0500000000000P01 /* XCLocalSwiftPackageReference "TaptionDayEngine" */,
+				DGN1128A0400000000000P01 /* XCLocalSwiftPackageReference "TaptionDiagnostics" */,
 				X30000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanCore" */,
 				X40000000000000000000001 /* XCLocalSwiftPackageReference "TaptionActivityEngine" */,
 				X40000000000000000000003 /* XCLocalSwiftPackageReference "TaptionRouteEngine" */,
@@ -3190,6 +2901,7 @@
 				C0FFEE0000000000000000A1 /* XCLocalSwiftPackageReference "TaptionAssistant" */,
 				C0FFEE0000000000000000B1 /* XCLocalSwiftPackageReference "TaptionLedgerCore" */,
 				T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */,
+				TRN1128A0100000000000P01 /* XCLocalSwiftPackageReference "TaptionTransit" */,
 				C0FFEE000000000000000003 /* XCLocalSwiftPackageReference "TaptionWatchSync" */,
 				X80000000000000000000001 /* XCLocalSwiftPackageReference "TaptionClassifierEngine" */,
 				SEA1119A010000000000B002 /* XCLocalSwiftPackageReference "SeasonPackKit" */,
@@ -3322,7 +3034,6 @@
 				A10000000000000006FC0001 /* StayRegionArmingPolicy.swift in Sources */,
 				A10000000000000006FC0002 /* BackgroundRefreshErrorPolicy.swift in Sources */,
 				A10000000000000006FC0003 /* MapHomeAlarmDiagnostics.swift in Sources */,
-				A1000000000000000B1105C8 /* WidgetSharedEngines.swift in Sources */,
 				A10000000000000000000001 /* TaptionPlanApp.swift in Sources */,
 				A10000000000000000000002 /* AppModel.swift in Sources */,
 				A5B1102A0200000000000033 /* AppModelPolicies.swift in Sources */,
@@ -3414,7 +3125,6 @@
 				A100000000000000C1102A08 /* MapHomeGrowthPolicy.swift in Sources */,
 				A100000000000000C1102A09 /* MapHomeGrowthSheet.swift in Sources */,
 				A100000000000000C1102A0A /* MapHomeInfoSheets.swift in Sources */,
-				A100000000000000C1102A0B /* MapHomeLanguage.swift in Sources */,
 				A100000000000000C1102A0C /* MapHomeLayoutMath.swift in Sources */,
 				A100000000000000C1102A0D /* MapHomeLocationServices.swift in Sources */,
 				A100000000000000C1102A0E /* MapHomeLocationSheets.swift in Sources */,
@@ -3685,14 +3395,7 @@
 				A1AB1029A0200000000000D1 /* MapHomeNLEMultiDay.swift in Sources */,
 				A1AB1029A0200000000000D2 /* MapHomeNLEEditorViewport.swift in Sources */,
 				A1PLY1029A0300000000001 /* MapHomePlaybackDriver.swift in Sources */,
-				A1CA1029A010000000000001 /* CarAudioTravelConfirmation.swift in Sources */,
-				1C417B9717B86DB458FABD4C /* SubwayEvidenceGate.swift in Sources */,
-				A1102A0100000000000000A1 /* RailRideLikelihood.swift in Sources */,
-				A1102A0100000000000000A2 /* UnobservedStayEngine.swift in Sources */,
 				A1102A0100000000000000A3 /* AppleSensorCollector+LocationPause.swift in Sources */,
-				A1102A0100000000000000A4 /* WalkingDistanceBreakdown.swift in Sources */,
-				A1102A0100000000000000A5 /* PlaceZoneStayTracker.swift in Sources */,
-				1C417B9717B86DB458FABFBC /* RailJourneyRecognizer.swift in Sources */,
 				A1CA1029A010000000000002 /* MapHomeCarAudioSheet.swift in Sources */,
 				C1CA1111A010000000000004 /* MapHomeLaunchPrompts.swift in Sources */,
 				A1C11121A030000000000002 /* LaunchChoiceSheet.swift in Sources */,
@@ -3714,46 +3417,8 @@
 				A1000000000000000000000F /* FeatureModels.swift in Sources */,
 				B10802000000000000000012 /* OfflineVectorTileCache.swift in Sources */,
 				B10802000000000000000011 /* OfflineVectorTiles.swift in Sources */,
-				A1FA11AD460494BD2B675105 /* SensorReadingModels.swift in Sources */,
-				A1FA11EE9F352FA3C4B9FA2A /* PlanRecordModels.swift in Sources */,
 				A10000000000000000000010 /* PlanRepository.swift in Sources */,
-				A10000000000000000000011 /* PlanningEngine.swift in Sources */,
-				A4FD6949CA1FDA595B696942 /* WeatherTimelineEngines.swift in Sources */,
-				C38EADC38E73A6B5762E740D /* RecordRelationshipEngine.swift in Sources */,
-				3307B18C5D4A31E44B067DC2 /* MemoAndPhotoEngines.swift in Sources */,
-				EE7B3A821E8BAB071B1E6A0F /* PlaceStayAndSleepEngines.swift in Sources */,
-				99F70A4FD813F1270426E15A /* PlanGoalEngines.swift in Sources */,
-				A1FA1169BA887967E6373290 /* StableRecordID.swift in Sources */,
-				A10000000000000000000012 /* TemplatesAndSettings.swift in Sources */,
-				A1FA11802C58F99DE64AB619 /* LocationPrivacyAndTravelDistance.swift in Sources */,
-				A1FA116E96B03A38CF1271CF /* MotionActivityActualEngine.swift in Sources */,
-				A1FA11E1742C84FD2F207091 /* InferredSleepEngines.swift in Sources */,
 				B1080900000000000000A0AA /* PhoneSleepScoreAdapter.swift in Sources */,
-				A1FA11A00497E7D3361DB92E /* AppleWatchSensorActivityEngine.swift in Sources */,
-				A1FA111C1F655A1871DB4D34 /* AppleDeviceGroundTruthEngine.swift in Sources */,
-				A1FA1193B2C4F0AD672B142C /* MovementCorrectionEngine.swift in Sources */,
-				A1FA110A2C1A611F96DD0ED7 /* TravelSegmentGroupingEngine.swift in Sources */,
-				A1FA110EBBED07CD4916D6CC /* SubwayTravelSegmentEngine.swift in Sources */,
-				A1FA11F4130A02CEBA74BA89 /* MovementRouteBuilder.swift in Sources */,
-				A1FA11E346325DE9124646F2 /* SensorEvidenceTimeIndex.swift in Sources */,
-				A1FA11E73D8EF4A0D46BA75B /* TransitBoardingEngines.swift in Sources */,
-				A1FA11E539E87EF9BECCEED3 /* PlaceDetectionEngine.swift in Sources */,
-				A10000000000000004DA0002 /* PlaceStayMergeEngine.swift in Sources */,
-				A1000000000000000C1A0001 /* MovementFragmentMerge.swift in Sources */,
-				A1FA116E94306EBCD83FA237 /* UnregisteredPlaceSuggestionEngine.swift in Sources */,
-				A1FA11F2247EED1E851FD89B /* FrequentPlaceResolutionEngine.swift in Sources */,
-				A1FA110A399BEE8BE6C8AE89 /* FloorTimelineEngine.swift in Sources */,
-				A1FA11E4380CB5D4F762AEC2 /* FloorCalibrationEngine.swift in Sources */,
-				A1FA112F8C296037CA105A07 /* HealthRouteMergeEngine.swift in Sources */,
-				A1FA115CC4A39B133D2E9310 /* FloorEstimator.swift in Sources */,
-				A1FA112678FE13ABA3A562E7 /* TravelModeClassifier.swift in Sources */,
-				607F3CFDF67827418A7A8A47 /* TravelModeClassifier+Signals.swift in Sources */,
-				A1D51125A050000000000001 /* TravelModeClassifier+Stages.swift in Sources */,
-				A1FA1117E59F5515E80AEB17 /* RealtimeSensorMapProjection.swift in Sources */,
-				A10000000000000000000071 /* StationaryContextClassifier.swift in Sources */,
-				A1CE11240000000000000001 /* RestaurantMealActualEngine.swift in Sources */,
-				A1C71124A010000000000001 /* RestaurantRadiusEvidence.swift in Sources */,
-				A5B1102A020000000000001E /* AppleIntegrationPolicies.swift in Sources */,
 				A5B1102A020000000000001C /* AppleCalendarService.swift in Sources */,
 				A5B1102A020000000000001A /* ApplePhotoLibraryService.swift in Sources */,
 				A5B1102A0200000000000018 /* AppleHealthService.swift in Sources */,
@@ -3762,7 +3427,6 @@
 				A5B1102A0200000000000014 /* AirQualityContextService.swift in Sources */,
 				A5B1102A0200000000000012 /* AirPodsActivityService.swift in Sources */,
 				A5B1102A0200000000000010 /* CurrentConnectedWiFiService.swift in Sources */,
-				A5B1102A020000000000000E /* DeviceStillnessTracker.swift in Sources */,
 				A5B1102A020000000000000C /* AppleSensorCollector.swift in Sources */,
 				A5B1102A020000000000000A /* AppleSensorCollector+Updates.swift in Sources */,
 				A5B1102A0200000000000008 /* AppleMotionHistoryService.swift in Sources */,
@@ -3775,25 +3439,16 @@
 				A1000000000000000000F0C1 /* GoogleCalendarAccount.swift in Sources */,
 				A10000000000000000CA1003 /* AppModel+CalendarTitles.swift in Sources */,
 				A10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift in Sources */,
-				A10000000000000000CA1001 /* CalendarTitleClassification.swift in Sources */,
-				A10000000000000000CA1000 /* HomeChorePattern.swift in Sources */,
-				A10000000000000000BB1108 /* SubwayTrackData.swift in Sources */,
-				A10000000000000000BB1107 /* SubwayTrackCatalog.swift in Sources */,
-				B10805000000000000000004 /* SubwayRideTrack.swift in Sources */,
-				A10000000000000000BB1106 /* WorkBreakPattern.swift in Sources */,
 				A60000000000000000000001 /* HealthKitTypeCatalog.swift in Sources */,
-				A60000000000000000000002 /* HealthKitImportStore.swift in Sources */,
 				A60000000000000000000003 /* HealthKitImportCoordinator.swift in Sources */,
 				A60000000000000000000004 /* HealthKitBehaviorProjection.swift in Sources */,
 				A10000000000000000000015 /* LiveActivitySupport.swift in Sources */,
 				C1A7E000000000000000A001 /* LiveActivityStopIntent.swift in Sources */,
 				A10000000000000000000018 /* NavigationModels.swift in Sources */,
 				A10000000000000000000019 /* CatPresentation.swift in Sources */,
-				A1000000000000000000001C /* SleepAnalysisEngine.swift in Sources */,
 				A1000000000000000000001D /* SensorDataServices.swift in Sources */,
 				A10000000000000000000040 /* CatAnimationShared.swift in Sources */,
 				A10000000000000000CA2001 /* HwarangPoseAtlas.swift in Sources */,
-				A10000000000000000CA2004 /* SubwayAlighting.swift in Sources */,
 				A10000000000000000CA2003 /* HwarangCoat.swift in Sources */,
 				A1SEA1119A01000000000010 /* HwarangSeasonLook.swift in Sources */,
 				A10000000000000000000044 /* ScreenTimeUsageService.swift in Sources */,
@@ -3810,14 +3465,10 @@
 				A1000000000000000000002B /* WatchConnectivitySupport.swift in Sources */,
 				817838D7A6AD39CBCE82FCAF /* AppleWatchConnectionModels.swift in Sources */,
 				A1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift in Sources */,
-				C0FFEE000000000000000031 /* WatchActivityReplay.swift in Sources */,
 				A1000000000000000000003B /* WidgetPayloadFactory.swift in Sources */,
 				C1110A040000000000000002 /* WidgetCommandStore.swift in Sources */,
-				A10000000000000000000061 /* RecordSummaryEngine.swift in Sources */,
-				B1080801000000000000A001 /* ActualRecordGroupingEngine.swift in Sources */,
-				B1080801000000000000A002 /* ReviewReportArchiveEngine.swift in Sources */,
-				B1080801000000000000A003 /* ReviewCoverageEngine.swift in Sources */,
 				A1L1110A0100000000000001 /* LedgerCore.swift in Sources */,
+				PHS1128A050000000000B000 /* PlaceHeightSampler.swift in Sources */,
 				A1T1111A0100000000000001 /* TravelGreatCircleAdapter.swift in Sources */,
 				A1L1111R0200000000000001 /* LedgerReviewBand.swift in Sources */,
 				A1L1111R0100000000000001 /* LedgerReview.swift in Sources */,
@@ -3826,7 +3477,6 @@
 				A1G1111X0100000000000001 /* GPXTrackExport.swift in Sources */,
 				A1L1111T0100000000000001 /* LedgerTollRepeat.swift in Sources */,
 				A1PRL1112A01000000000001 /* LedgerMessageRules.swift in Sources */,
-				A1C91124S400000000000001 /* LedgerRegexGuard.swift in Sources */,
 				ARL1116A01000000000001 /* SharedRuleStore.swift in Sources */,
 				A1AIX1114A01000000000001 /* AssistantRuleStore.swift in Sources */,
 				A1PAS1113A01000000000001 /* PaymentAlertSources.swift in Sources */,
@@ -3835,9 +3485,6 @@
 				A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */,
 				A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */,
 				A1D11124A010000000000001 /* RelayCall.swift in Sources */,
-				A1MSC1119A01000000000001 /* MisclassificationSample.swift in Sources */,
-				A1MSC1119A01000000000002 /* MisclassificationCollector.swift in Sources */,
-				A1ENC1119A01000000000001 /* EnergyCurveEngine.swift in Sources */,
 				A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */,
 				A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */,
 				A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */,
@@ -3845,7 +3492,6 @@
 				A1TOL1123A03000000000001 /* TollUnitBundled.swift in Sources */,
 				A1FLT1119A0100000000062 /* ShareTextRouter.swift in Sources */,
 				A1FLT1119A0100000000061 /* ShareScheduleParser.swift in Sources */,
-				A1FLT1119A0100000000052 /* FlightLayoverMarks.swift in Sources */,
 				A1FLT1119A0100000000051 /* FlightBubble.swift in Sources */,
 				A1FLT1119A0100000000042 /* FlightShareIntake.swift in Sources */,
 				A1FLT1119A0100000000041 /* FlightPassReader.swift in Sources */,
@@ -3868,31 +3514,13 @@
 				C51A1111A010000000000002 /* SiriIntents.swift in Sources */,
 				A1L1111A0300000000000002 /* LedgerMemoLink.swift in Sources */,
 				A1L1111A0500000000000001 /* LedgerTrips.swift in Sources */,
-				A1L1111A0500000000000003 /* LedgerXLSX.swift in Sources */,
-				B1080801000000000000A004 /* ActivitySectionOverrideEngine.swift in Sources */,
-				B1080801000000000000A007 /* MemoTimelineEngine.swift in Sources */,
-				B1080801000000000000A008 /* DayPhaseEngine.swift in Sources */,
-				B1080801000000000000A009 /* RecordClockEngine.swift in Sources */,
 				A10000000000000000000072 /* WatchSensorQueryPlan.swift in Sources */,
-				A1000000000000000000007A /* DiagnosticsLogSupport.swift in Sources */,
 				5A00000000000000000000A3 /* TaptionStoreRepository.swift in Sources */,
-				5B00000000000000000000A3 /* TaptionBackupEngine.swift in Sources */,
-				A1CE11240000000000000002 /* TaptionBackupEngine+RowCodec.swift in Sources */,
-				5B0000000000000000000B4A /* PlanBackupEngineAdapter.swift in Sources */,
-				5B0000000000000000000B3A /* PlanBackupPresentation.swift in Sources */,
-				A100000000000000000000F1 /* PlanBackupRouteFallbackEngine.swift in Sources */,
 				5B0000000000000000000B2A /* PlanSecurityService.swift in Sources */,
 				B1A1110A0200000000000001 /* BackupPasswordVault.swift in Sources */,
 				B1A1110A0300000000000001 /* AssistantPINDerivation.swift in Sources */,
 				5B0000000000000000000B1A /* AppLockAndPIN.swift in Sources */,
 				A10150000000000000000001 /* SystemDiagnostics.swift in Sources */,
-				A1000000000000000000007C /* SubwayCatalog.swift in Sources */,
-				C1F111100000000000000004 /* SubwayCatalog+Routing.swift in Sources */,
-				A10000000000000000000085 /* RouteTimelineData.swift in Sources */,
-				78A04AA29041D0599FD23AAF /* RouteTimelineDataEngine+Segments.swift in Sources */,
-				0984A81FF6DB5322DB46E056 /* RouteTimelineDataEngine+Display.swift in Sources */,
-				CCAE13815AE63CB7E40AA7CF /* ExpectedRouteRequestEngine.swift in Sources */,
-				46C5EF5FEF6717E4CAC9B5B6 /* RouteTimelineModels.swift in Sources */,
 				A100000000000000000C0DE1 /* MapHomeWBSPlayback.swift in Sources */,
 				A10000000000000000000095 /* RoutePolylineDecimator.swift in Sources */,
 				A10000000000000000000087 /* MapHomeLocationPresentation.swift in Sources */,
@@ -3901,21 +3529,8 @@
 				D2D35180B769E6A9754A1E06 /* MapHomeStickmanMarker.swift in Sources */,
 				A10000000000000000000088 /* BiometricDataProtection.swift in Sources */,
 				A10000000000000000000092 /* PlanDayDatabase.swift in Sources */,
-		A51002000000000000000001 /* PlanDayDataSnapshot.swift in Sources */,
-				A51002000000000000000003 /* PlanDaySeal.swift in Sources */,
-				A51002000000000000000004 /* PlanDaySealDigest.swift in Sources */,
 				A51002000000000000000006 /* NLETrack.swift in Sources */,
 				A51002000000000000000007 /* MapHomeNLEClipEditor.swift in Sources */,
-				A20000000000000000000005 /* SensorBackgroundCoordinator.swift in Sources */,
-				A40000000000000000000003 /* TaptionActivityEngineAdapter.swift in Sources */,
-				E23F65D234B3FBCC31C3EBA0 /* ActivityClassificationLockEngine.swift in Sources */,
-				3FDE6F78D83F0443F159C9F2 /* TaptionActivityEngineAdapter+Overrides.swift in Sources */,
-				D1DA8BE663C5819F68C209DB /* TaptionActivityEngineAdapter+TravelMatching.swift in Sources */,
-				AC1A55000000000000000001 /* ClassifierAdapter.swift in Sources */,
-				A10000000000000003C90002 /* ClassificationBackfill.swift in Sources */,
-				A10000000000000003C90001 /* AppleWatchNapPolicy.swift in Sources */,
-				A10000000000000003CA0001 /* WatchHomeWindow.swift in Sources */,
-				A40000000000000000000004 /* TaptionRouteEngineAdapter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4106,7 +3721,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1000000000000000B1105C9 /* WidgetSharedEngines.swift in Sources */,
 				A1000000000000000000001F /* TaptionPlanWidget.swift in Sources */,
 				AF8ED5501D2F3CC3724BE648 /* TaptionWidgetIntents.swift in Sources */,
 				C1A7E000000000000000A002 /* LiveActivityStopIntent.swift in Sources */,
@@ -4122,18 +3736,13 @@
 				22F40BBCC048CD0A2461AD02 /* LiveActivityShared.swift in Sources */,
 				B10816000000000000000003 /* LiveActivityDaySummaryState.swift in Sources */,
 				A10000000000000000000022 /* FeatureModels.swift in Sources */,
-				A1FA115BFD9ADB6D5F57D8C1 /* SensorReadingModels.swift in Sources */,
-				A1FA119B398AC34A1F78055C /* PlanRecordModels.swift in Sources */,
-				A1FA11A6B07C6C7A479E67EE /* StableRecordID.swift in Sources */,
 				A10000000000000000000025 /* PlanRepository.swift in Sources */,
-				A51002000000000000000005 /* PlanDaySeal.swift in Sources */,
 				5A00000000000000000000A5 /* TaptionStoreRepository.swift in Sources */,
 				A1000000000000000000003C /* WidgetPayloadFactory.swift in Sources */,
 				C1110A040000000000000003 /* WidgetCommandStore.swift in Sources */,
 				A1000000000000000000003D /* WatchSyncModels.swift in Sources */,
 				A10000000000000000000041 /* CatAnimationShared.swift in Sources */,
 				A10000000000000000CA2002 /* HwarangPoseAtlas.swift in Sources */,
-				A1000000000000000000007B /* DiagnosticsLogSupport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4711,6 +4320,14 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		DAY1128A0500000000000P01 /* XCLocalSwiftPackageReference "TaptionDayEngine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TaptionDayEngine;
+		};
+		DGN1128A0400000000000P01 /* XCLocalSwiftPackageReference "TaptionDiagnostics" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TaptionDiagnostics;
+		};
 		X30000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanCore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionPlanCore;
@@ -4738,6 +4355,10 @@
 		T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionTripShare;
+		};
+		TRN1128A0100000000000P01 /* XCLocalSwiftPackageReference "TaptionTransit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TaptionTransit;
 		};
 		C0FFEE0000000000000000B1 /* XCLocalSwiftPackageReference "TaptionLedgerCore" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -4785,6 +4406,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		DAY1128A0500000000000P02 /* TaptionDayEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DAY1128A0500000000000P01 /* XCLocalSwiftPackageReference "TaptionDayEngine" */;
+			productName = TaptionDayEngine;
+		};
+		DGN1128A0400000000000P02 /* TaptionDiagnostics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DGN1128A0400000000000P01 /* XCLocalSwiftPackageReference "TaptionDiagnostics" */;
+			productName = TaptionDiagnostics;
+		};
 		X30000000000000000000002 /* TaptionPlanCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = X30000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanCore" */;
@@ -4839,6 +4470,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */;
 			productName = TaptionTripShare;
+		};
+		TRN1128A0100000000000P02 /* TaptionTransit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = TRN1128A0100000000000P01 /* XCLocalSwiftPackageReference "TaptionTransit" */;
+			productName = TaptionTransit;
 		};
 		T5H1114A260000000000P003 /* TaptionTripShareTesting */ = {
 			isa = XCSwiftPackageProductDependency;

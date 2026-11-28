@@ -30,9 +30,10 @@ jobs:
         env:
           TZ: Asia/Seoul
         run: |
-          # CI-1(CRV1120A01): 테스트가 있는 패키지를 모두 돈다. TaptionLedgerCore는 테스트가 아직 없어 뺀다(테스트를 더한 뒤 넣는다).
+          # CI-1(CRV1120A01): 테스트가 있는 패키지를 모두 돈다(PKG1128A06: 가계부·지하철·하루 엔진·진단 패키지 추가).
           for package in TaptionPlanCore TaptionRouteEngine TaptionActivityEngine TaptionPlanEngine \
-                         TaptionAssistant TaptionClassifierEngine TaptionPlanStore TaptionTripShare TaptionWatchSync SeasonPackKit; do
+                         TaptionAssistant TaptionClassifierEngine TaptionPlanStore TaptionTripShare TaptionWatchSync SeasonPackKit \
+                         TaptionLedgerCore TaptionTransit TaptionDiagnostics TaptionDayEngine; do
             swift test --package-path "Packages/$package"
           done
 

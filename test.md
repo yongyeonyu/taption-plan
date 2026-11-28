@@ -1359,6 +1359,14 @@
 
 ## 검증 기록
 
+### 앱 로직 패키지화 — 지하철·하루 엔진·진단 (2026-11-28, PKG1128A01~06, 대표 「최대한 리팩토링 및 라이브러리화, 패키지화 진행」)
+
+- 옮긴 것(동작 불변): 이동 수단 판정·지하철 노선표·경로·근거 문턱 → 새 `Packages/TaptionTransit`(A01). 위젯이 함께 쓰는 기록 규칙·표시 엔진·제품 범위·삭제 울타리 → `TaptionPlanStore/Shared/`, 언어 표 → `TaptionPlanStore/Language/`(A02·A03). 진단 로그·gzip·iCloud 내보내기 → 새 `Packages/TaptionDiagnostics`(앱·위젯, A04). 백업·하루 판정·체류 분류·수면·층·계획 등 앱 엔진 약 80파일 → 새 `Packages/TaptionDayEngine`(A05). `TimeSpan.overlapsMostly`는 `TaptionPlanCore`로.
+- 앱에 남긴 것: CoreMotion을 쓰는 `PlaceHeightSampler`(층 보정에서 분리), `SubwayAlighting`, 하루 재생 투영, 앱 전용 저장(SwiftData)·네트워크 잎 파일.
+- 경계·CI(A06): 세 패키지는 화면·기기 프레임워크 import 금지(`check-app-engine-import-boundary.sh` 5번). CI `packages` 잡에 `TaptionLedgerCore`·`TaptionTransit`·`TaptionDiagnostics`·`TaptionDayEngine` 추가, 새 패키지마다 단독 시험(gzip·로그 가림, 일과 우선순위, 지하철 경로).
+- 줄 예산: `SubwayCatalog`·`TravelModeClassifier+Stages`가 공개 init 때문에 1,200줄을 넘어, 패키지 밖에서 안 쓰는 값 타입 10개를 `internal`로 두고 생성 init을 뺌(1,145·1,160줄).
+- 검증: 패키지 `swift test` — Transit 3, DayEngine 2, Diagnostics 3, LedgerCore 8, PlanCore 90, PlanStore 27건 실패 0. 앱 `TaptionPlanTests` 전체 3,513건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17). `architecture-metrics.py --check` 통과, 경계 검사 통과, l10n 실패 0(xcstrings 변화 없음, 위치만 갱신).
+
 ### 코드 리뷰 남은 지적 수정 (2026-11-26, REV1126A02, 대표 「나머지 고쳐줘」)
 
 - 고친 것(서버): AI 동시 1건 잠금은 잠근 요청만 푼다. 폴백은 28초 안에 끝내고(남은 시간 6초 미만이면 횟수 없이 돌려둠) 앱이 끊어도 `waitUntil`로 마무리한다. 낸 명령이 모두 버려진 일은 차감하지 않는다. 만료·시간 초과·넘침 일의 따로 둔 원문(`origin`)을 지운다. 학습 동의를 거두면 올라온 일의 학습 표시를 지우는 `POST /tasks/learning-off`(주인 키).
