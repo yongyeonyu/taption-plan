@@ -1359,6 +1359,13 @@
 
 ## 검증 기록
 
+### 가계부 규칙 패키지화 (2026-11-28, PKG1128A07, 대표 「가계부 묶음도 패키지화 진행」)
+
+- 옮긴 것(동작 불변): 결제 문자 읽기(`LedgerMessageParser`·내 계좌 이름), AI가 보탠 읽기 규칙·받은 글함(`LedgerMessageRules`·`PaymentInbox`), 통행료 계산(`TollUnit`·`LedgerTollGate`·`LedgerTollKakao`·`LedgerTollRepeat`·`LedgerTollRoute`·`LedgerTollDiscount`, 바닥 목록·바로잡기), 메모 금액(`LedgerMemoAmount`·`LedgerMemoOptOut`), 돈 표기(`LedgerMoney`), 분류 짐작(`LedgerCategory.guess`) → 새 `Packages/TaptionLedgerRules`. 영수증 합계 낱말은 패키지에 두고 앱의 Vision 영수증 읽기가 그것을 쓴다. 받은 글함의 번호 가리기는 `AssistantRedaction.mask`를 바로 부른다(앞과 같은 함수).
+- 앱에 남긴 것: 장부 `LedgerBook`·검토함 `LedgerReviewStore`·이체 제목 고치기, 영업소·요금 기기 캐시와 실행기(중계 호출), 영수증·화면 캡처 Vision 읽기, 받은 글함 화면, 단축어 인텐트, 교통비(`CoreLocation`).
+- 경계·CI: 경계 검사 5번에 `TaptionLedgerRules` 추가, CI `packages` 잡에 추가, 패키지 시험 3건(카드 문자·메모 통화·영업소 코드 중복). 영업소 바닥 목록 생성기(`scripts/toll-units-bundle.mjs`)는 새 경로에 `public`으로 쓴다.
+- 검증: 패키지 `swift test` 3건 실패 0. 앱 `TaptionPlanTests` 전체 3,513건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17). `architecture-metrics.py --check` 통과, 경계 검사 통과, l10n 실패 0(xcstrings 변화 없음). 앞 커밋(PKG1128A01~06) CI 5개 잡 모두 통과.
+
 ### 앱 로직 패키지화 — 지하철·하루 엔진·진단 (2026-11-28, PKG1128A01~06, 대표 「최대한 리팩토링 및 라이브러리화, 패키지화 진행」)
 
 - 옮긴 것(동작 불변): 이동 수단 판정·지하철 노선표·경로·근거 문턱 → 새 `Packages/TaptionTransit`(A01). 위젯이 함께 쓰는 기록 규칙·표시 엔진·제품 범위·삭제 울타리 → `TaptionPlanStore/Shared/`, 언어 표 → `TaptionPlanStore/Language/`(A02·A03). 진단 로그·gzip·iCloud 내보내기 → 새 `Packages/TaptionDiagnostics`(앱·위젯, A04). 백업·하루 판정·체류 분류·수면·층·계획 등 앱 엔진 약 80파일 → 새 `Packages/TaptionDayEngine`(A05). `TimeSpan.overlapsMostly`는 `TaptionPlanCore`로.

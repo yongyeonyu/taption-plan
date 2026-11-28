@@ -1,7 +1,7 @@
 // 만든 파일이다. 고치지 말고 `node scripts/toll-units-bundle.mjs`를 다시 돌린다(TOL1123A03).
 /// 앱에 넣어 둔 영업소 바닥 목록(125곳). 서버 목록이 없을 때(첫 실행·오프라인·받기 실패)도 지난 톨게이트를 알아보게 한다.
-enum TollUnitBundled {
-    static let units: [TollUnit] = [
+public enum TollUnitBundled: Sendable {
+    public static let units: [TollUnit] = [
         .init(code: "004", name: "중랑", route: "세종포천선", lat: 37.611444, lng: 127.11416),
         .init(code: "026", name: "호원", route: "수도권제1순환선", lat: 37.711043, lng: 127.040347),
         .init(code: "031", name: "의왕", route: "광주외곽순환선", lat: 37.347474, lng: 126.984398),

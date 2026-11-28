@@ -328,8 +328,6 @@
 		A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ANN1119A01000000000001 /* AnnouncementFeed.swift */; };
 		A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */; };
 		A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TGT1118A01000000000001 /* LedgerTollGate.swift */; };
-		B1123A07000000000000A0A1 /* TollUnitCorrections.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1123A07000000000000A0F1 /* TollUnitCorrections.swift */; };
-		A1TOL1123A03000000000001 /* TollUnitBundled.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TOL1123A03000000000001 /* TollUnitBundled.swift */; };
 		A1FLT1119A0100000000062 /* ShareTextRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000062 /* ShareTextRouter.swift */; };
 		A1FLT1119A0100000000061 /* ShareScheduleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000061 /* ShareScheduleParser.swift */; };
 		A1FLT1119A0100000000051 /* FlightBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000051 /* FlightBubble.swift */; };
@@ -767,6 +765,7 @@
 		REV1117A0100000000000B02 /* TravelTimeZonesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REV1117A0100000000000F02 /* TravelTimeZonesTests.swift */; };
 		T5H1114A26000000000B0024 /* TripShareLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0024 /* TripShareLedgerTests.swift */; };
 		T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */ = {isa = PBXBuildFile; productRef = T5H1114A260000000000P002 /* TaptionTripShare */; };
+		LGR1128A0700000000000P03 /* TaptionLedgerRules in Frameworks */ = {isa = PBXBuildFile; productRef = LGR1128A0700000000000P02 /* TaptionLedgerRules */; };
 		TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */ = {isa = PBXBuildFile; productRef = TRN1128A0100000000000P02 /* TaptionTransit */; };
 		SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */ = {isa = PBXBuildFile; productRef = SEA1119A010000000000B003 /* SeasonPackKit */; };
 		T5H1114A260000000000P005 /* TaptionTripShareTesting in Frameworks */ = {isa = PBXBuildFile; productRef = T5H1114A260000000000P003 /* TaptionTripShareTesting */; };
@@ -1201,8 +1200,6 @@
 		F1ANN1119A01000000000001 /* AnnouncementFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementFeed.swift; sourceTree = "<group>"; };
 		F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPackAdapter.swift; sourceTree = "<group>"; };
 		F1TGT1118A01000000000001 /* LedgerTollGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTollGate.swift; sourceTree = "<group>"; };
-		B1123A07000000000000A0F1 /* TollUnitCorrections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TollUnitCorrections.swift; sourceTree = "<group>"; };
-		F1TOL1123A03000000000001 /* TollUnitBundled.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TollUnitBundled.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000062 /* ShareTextRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareTextRouter.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000061 /* ShareScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareScheduleParser.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000051 /* FlightBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightBubble.swift; sourceTree = "<group>"; };
@@ -1694,6 +1691,7 @@
 				C0FFEE0000000000000000A7 /* TaptionAssistantKit in Frameworks */,
 				C0FFEE0000000000000000B3 /* TaptionLedgerCore in Frameworks */,
 				T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */,
+				LGR1128A0700000000000P03 /* TaptionLedgerRules in Frameworks */,
 				TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */,
 				SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */,
 				C0FFEE0000000000000000A5 /* TaptionAssistantProtocol in Frameworks */,
@@ -2474,8 +2472,6 @@
 				F1ANN1119A01000000000001 /* AnnouncementFeed.swift */,
 				F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */,
 				F1TGT1118A01000000000001 /* LedgerTollGate.swift */,
-				B1123A07000000000000A0F1 /* TollUnitCorrections.swift */,
-				F1TOL1123A03000000000001 /* TollUnitBundled.swift */,
 				F1FLT1119A0100000000062 /* ShareTextRouter.swift */,
 				F1FLT1119A0100000000061 /* ShareScheduleParser.swift */,
 				F1FLT1119A0100000000051 /* FlightBubble.swift */,
@@ -2658,6 +2654,7 @@
 				C0FFEE0000000000000000A6 /* TaptionAssistantKit */,
 				C0FFEE0000000000000000B2 /* TaptionLedgerCore */,
 				T5H1114A260000000000P002 /* TaptionTripShare */,
+				LGR1128A0700000000000P02 /* TaptionLedgerRules */,
 				TRN1128A0100000000000P02 /* TaptionTransit */,
 				SEA1119A010000000000B003 /* SeasonPackKit */,
 				C0FFEE0000000000000000A4 /* TaptionAssistantProtocol */,
@@ -2901,6 +2898,7 @@
 				C0FFEE0000000000000000A1 /* XCLocalSwiftPackageReference "TaptionAssistant" */,
 				C0FFEE0000000000000000B1 /* XCLocalSwiftPackageReference "TaptionLedgerCore" */,
 				T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */,
+				LGR1128A0700000000000P01 /* XCLocalSwiftPackageReference "TaptionLedgerRules" */,
 				TRN1128A0100000000000P01 /* XCLocalSwiftPackageReference "TaptionTransit" */,
 				C0FFEE000000000000000003 /* XCLocalSwiftPackageReference "TaptionWatchSync" */,
 				X80000000000000000000001 /* XCLocalSwiftPackageReference "TaptionClassifierEngine" */,
@@ -3488,8 +3486,6 @@
 				A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */,
 				A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */,
 				A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */,
-				B1123A07000000000000A0A1 /* TollUnitCorrections.swift in Sources */,
-				A1TOL1123A03000000000001 /* TollUnitBundled.swift in Sources */,
 				A1FLT1119A0100000000062 /* ShareTextRouter.swift in Sources */,
 				A1FLT1119A0100000000061 /* ShareScheduleParser.swift in Sources */,
 				A1FLT1119A0100000000051 /* FlightBubble.swift in Sources */,
@@ -4356,6 +4352,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionTripShare;
 		};
+		LGR1128A0700000000000P01 /* XCLocalSwiftPackageReference "TaptionLedgerRules" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TaptionLedgerRules;
+		};
 		TRN1128A0100000000000P01 /* XCLocalSwiftPackageReference "TaptionTransit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionTransit;
@@ -4470,6 +4470,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */;
 			productName = TaptionTripShare;
+		};
+		LGR1128A0700000000000P02 /* TaptionLedgerRules */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = LGR1128A0700000000000P01 /* XCLocalSwiftPackageReference "TaptionLedgerRules" */;
+			productName = TaptionLedgerRules;
 		};
 		TRN1128A0100000000000P02 /* TaptionTransit */ = {
 			isa = XCSwiftPackageProductDependency;

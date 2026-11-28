@@ -42,9 +42,9 @@ if [ -d "$ledger_root" ]; then
     fi
 fi
 
-# 5) 앱에서 떼어 낸 로직 패키지(PKG1128A01·04·05)는 화면·앱 전용 프레임워크를 모른다.
+# 5) 앱에서 떼어 낸 로직 패키지(PKG1128A01·04·05·07)는 화면·앱 전용 프레임워크를 모른다.
 #    지하철·하루 엔진·진단 로그는 시험과 위젯이 앱 없이 쓰므로, 화면이 들어오면 경계가 무너진다.
-for logic_package in TaptionTransit TaptionDayEngine TaptionDiagnostics; do
+for logic_package in TaptionTransit TaptionDayEngine TaptionDiagnostics TaptionLedgerRules; do
     logic_root="${repository_root}/Packages/${logic_package}/Sources"
     [ -d "$logic_root" ] || continue
     forbidden_in_logic='^[[:space:]]*(@_exported[[:space:]]+)?import[[:space:]]+(SwiftUI|UIKit|MapKit|Photos|PhotosUI|AppIntents|Vision|WidgetKit|ActivityKit|SwiftData|CoreLocation|CoreMotion|HealthKit|EventKit)([.[:space:]]|$)'

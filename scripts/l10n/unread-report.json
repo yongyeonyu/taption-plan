@@ -3,6 +3,24 @@
  "catalog": 509,
  "unread": [
   {
+   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerMessageRules.swift",
+   "line": 209,
+   "ko": "nonPaymentKorean",
+   "en": "nonPaymentEnglish"
+  },
+  {
+   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerMoney.swift",
+   "line": 22,
+   "ko": "_ amount: Double",
+   "en": "String = \"KRW\""
+  },
+  {
+   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerTollGate.swift",
+   "line": 295,
+   "ko": "normal",
+   "en": "language"
+  },
+  {
    "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Icons/SeasonPackMenu.swift",
    "line": 6,
    "ko": "String",
@@ -153,12 +171,6 @@
    "en": "Double"
   },
   {
-   "file": "TaptionPlan/Core/LedgerCore.swift",
-   "line": 397,
-   "ko": "_ amount: Double",
-   "en": "String = \"KRW\""
-  },
-  {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
    "line": 146,
    "ko": "original.amount",
@@ -184,39 +196,27 @@
   },
   {
    "file": "TaptionPlan/Core/LedgerMessageRules.swift",
-   "line": 192,
-   "ko": "nonPaymentKorean",
-   "en": "nonPaymentEnglish"
-  },
-  {
-   "file": "TaptionPlan/Core/LedgerMessageRules.swift",
-   "line": 548,
+   "line": 290,
    "ko": "$0",
    "en": "language"
   },
   {
    "file": "TaptionPlan/Core/LedgerMessageRules.swift",
-   "line": 820,
+   "line": 562,
    "ko": "$0",
    "en": "host.language"
   },
   {
    "file": "TaptionPlan/Core/LedgerMessageRules.swift",
-   "line": 724,
+   "line": 466,
    "ko": "value",
    "en": "host.language"
   },
   {
    "file": "TaptionPlan/Core/LedgerMessageRules.swift",
-   "line": 584,
+   "line": 326,
    "ko": "entry.amount",
    "en": "entry.currency"
-  },
-  {
-   "file": "TaptionPlan/Core/LedgerTollGate.swift",
-   "line": 225,
-   "ko": "normal",
-   "en": "language"
   },
   {
    "file": "TaptionPlan/Core/LiveActivityDaySummaryState.swift",

@@ -33,7 +33,7 @@ jobs:
           # CI-1(CRV1120A01): 테스트가 있는 패키지를 모두 돈다(PKG1128A06: 가계부·지하철·하루 엔진·진단 패키지 추가).
           for package in TaptionPlanCore TaptionRouteEngine TaptionActivityEngine TaptionPlanEngine \
                          TaptionAssistant TaptionClassifierEngine TaptionPlanStore TaptionTripShare TaptionWatchSync SeasonPackKit \
-                         TaptionLedgerCore TaptionTransit TaptionDiagnostics TaptionDayEngine; do
+                         TaptionLedgerCore TaptionTransit TaptionDiagnostics TaptionDayEngine TaptionLedgerRules; do
             swift test --package-path "Packages/$package"
           done
 

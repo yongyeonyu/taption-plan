@@ -23,6 +23,7 @@ PACKAGE_TARGETS = {
     # 앱에서 옮긴 패키지(PKG1128A01~05). 옮기기 전처럼 앱(·위젯) 카탈로그에만 넣는다.
     "Packages/TaptionTransit/": ["TaptionPlan"],
     "Packages/TaptionDayEngine/": ["TaptionPlan"],
+    "Packages/TaptionLedgerRules/": ["TaptionPlan"],
     "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Language/": ["TaptionPlan"],
     "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/": ["TaptionPlan", "TaptionPlanWidget"],
     "Packages/TaptionDiagnostics/": ["TaptionPlan", "TaptionPlanWidget"],

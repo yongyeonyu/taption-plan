@@ -41,7 +41,7 @@
    "ko": " (출근)",
    "en": " (to work)",
    "files": [
-    "LedgerTollGate.swift:349"
+    "LedgerTollGate.swift:419"
    ],
    "args": [],
    "targets": [
@@ -53,7 +53,7 @@
    "ko": " (퇴근)",
    "en": " (to home)",
    "files": [
-    "LedgerTollGate.swift:350"
+    "LedgerTollGate.swift:420"
    ],
    "args": [],
    "targets": [
@@ -647,7 +647,7 @@
    "ko": "2종(중형)",
    "en": "Class 2 (mid-size)",
    "files": [
-    "LedgerTollRepeat.swift:481"
+    "LedgerTollRepeat.swift:532"
    ],
    "args": [],
    "targets": [
@@ -720,7 +720,7 @@
    "ko": "3종(대형)",
    "en": "Class 3 (large)",
    "files": [
-    "LedgerTollRepeat.swift:482"
+    "LedgerTollRepeat.swift:533"
    ],
    "args": [],
    "targets": [
@@ -780,7 +780,7 @@
    "ko": "4종(대형 화물)",
    "en": "Class 4 (large truck)",
    "files": [
-    "LedgerTollRepeat.swift:483"
+    "LedgerTollRepeat.swift:534"
    ],
    "args": [],
    "targets": [
@@ -804,7 +804,7 @@
    "ko": "5종(특수 화물)",
    "en": "Class 5 (special truck)",
    "files": [
-    "LedgerTollRepeat.swift:484"
+    "LedgerTollRepeat.swift:535"
    ],
    "args": [],
    "targets": [
@@ -1739,7 +1739,7 @@
    "ko": "AI에게 맡겼어요. 규칙이 오면 이 문자도 다시 읽어 넣어요.",
    "en": "Sent to your AI. When the rule arrives this text is read again.",
    "files": [
-    "LedgerMessageRules.swift:351"
+    "LedgerMessageRules.swift:132"
    ],
    "args": [],
    "targets": [
@@ -1799,7 +1799,7 @@
    "ko": "AI에게 이 형식을 읽는 규칙을 부탁해요",
    "en": "Asks your AI for a rule that reads this format",
    "files": [
-    "LedgerMessageRules.swift:305"
+    "LedgerMessageRules.swift:86"
    ],
    "args": [],
    "targets": [
@@ -4096,7 +4096,7 @@
    "ko": "{0} · 받은 문자 {1}건 넣음",
    "en": "{0} · added {1} received text(s)",
    "files": [
-    "LedgerMessageRules.swift:113"
+    "LedgerMessageRules.swift:120"
    ],
    "args": [
     "rule.name",
@@ -4125,7 +4125,7 @@
    "ko": "{0} → {1} 통행료",
    "en": "Toll: {0} → {1}",
    "files": [
-    "LedgerTollGate.swift:342"
+    "LedgerTollGate.swift:412"
    ],
    "args": [
     "from",
@@ -4574,7 +4574,7 @@
    "ko": "{0} 영업소",
    "en": "{0} toll plaza",
    "files": [
-    "LedgerTollGate.swift:389"
+    "LedgerTollGate.swift:459"
    ],
    "args": [
     "name"
@@ -4847,9 +4847,9 @@
    "ko": "{0} 통행료",
    "en": "Toll: {0}",
    "files": [
-    "LedgerTollGate.swift:340",
-    "LedgerTollGate.swift:346",
-    "LedgerTollGate.swift:625"
+    "LedgerTollGate.swift:410",
+    "LedgerTollGate.swift:416",
+    "LedgerTollGate.swift:548"
    ],
    "args": [
     "road"
@@ -5218,7 +5218,7 @@
    "ko": "{0}고속도로 지선",
    "en": "{0} Expressway branch",
    "files": [
-    "LedgerTollGate.swift:380"
+    "LedgerTollGate.swift:450"
    ],
    "args": [
     "trunk"
@@ -5232,7 +5232,7 @@
    "ko": "{0}고속도로",
    "en": "{0} Expressway",
    "files": [
-    "LedgerTollGate.swift:385"
+    "LedgerTollGate.swift:455"
    ],
    "args": [
     "base"
@@ -5942,12 +5942,12 @@
    "ko": "{0}원",
    "en": "₩{0}",
    "files": [
+    "LedgerMoney.swift:25",
     "AssistantRecordQueryEngine.swift:353",
-    "LedgerCore.swift:400",
     "MapHomeAIOnDevice.swift:79"
    ],
    "args": [
-    "Int(value.rounded()).formatted()"
+    "number"
    ],
    "targets": [
     "TaptionPlan"
@@ -35189,7 +35189,7 @@
    "ko": "「학습」을 누르면 AI가 이 형식을 읽는 규칙을 보내고, 그 뒤 같은 글은 앱이 스스로 넣어요.",
    "en": "Teach asks your AI for a rule for this format; after that the app reads the same kind of text by itself.",
    "files": [
-    "LedgerMessageRules.swift:313"
+    "LedgerMessageRules.swift:94"
    ],
    "args": [],
    "targets": [
@@ -35424,7 +35424,7 @@
    "ko": "가계부에 넣음",
    "en": "Added to the ledger",
    "files": [
-    "LedgerMessageRules.swift:595"
+    "LedgerMessageRules.swift:337"
    ],
    "args": [],
    "targets": [
@@ -35688,7 +35688,7 @@
    "ko": "같은 길 통행료 자동 추가",
    "en": "Same-route toll, added automatically",
    "files": [
-    "LedgerTollRepeat.swift:579"
+    "LedgerTollRepeat.swift:94"
    ],
    "args": [],
    "targets": [
@@ -35752,7 +35752,7 @@
    "ko": "같은 영업소의 지난 금액",
    "en": "Last amount for this toll plaza",
    "files": [
-    "LedgerTollGate.swift:325"
+    "LedgerTollGate.swift:395"
    ],
    "args": [],
    "targets": [
@@ -35837,7 +35837,7 @@
    "ko": "개발자에게 반영 요청",
    "en": "Ask the developer to add it",
    "files": [
-    "LedgerMessageRules.swift:317"
+    "LedgerMessageRules.swift:98"
    ],
    "args": [],
    "targets": [
@@ -35849,7 +35849,7 @@
    "ko": "개발자에게 보내면 다음 버전에 모두에게 반영돼요.",
    "en": "Mail the developer to get it built in for everyone.",
    "files": [
-    "LedgerMessageRules.swift:320"
+    "LedgerMessageRules.swift:101"
    ],
    "args": [],
    "targets": [
@@ -37047,7 +37047,7 @@
    "ko": "경차 할인 50%",
    "en": "Compact car discount 50%",
    "files": [
-    "LedgerTollRepeat.swift:470"
+    "LedgerTollRepeat.swift:521"
    ],
    "args": [],
    "targets": [
@@ -37059,7 +37059,7 @@
    "ko": "경차",
    "en": "Compact",
    "files": [
-    "LedgerTollRepeat.swift:479"
+    "LedgerTollRepeat.swift:530"
    ],
    "args": [],
    "targets": [
@@ -37561,7 +37561,7 @@
    "ko": "고속도로",
    "en": "Expressway",
    "files": [
-    "LedgerTollGate.swift:624"
+    "LedgerTollGate.swift:547"
    ],
    "args": [],
    "targets": [
@@ -38252,7 +38252,7 @@
    "ko": "교육",
    "en": "Education",
    "files": [
-    "LedgerCore.swift:32"
+    "LedgerCategory+Guess.swift:32"
    ],
    "args": [],
    "targets": [
@@ -38264,7 +38264,7 @@
    "ko": "교통",
    "en": "Transport",
    "files": [
-    "LedgerCore.swift:25"
+    "LedgerCategory+Guess.swift:25"
    ],
    "args": [],
    "targets": [
@@ -39213,7 +39213,7 @@
    "ko": "금액을 채워 주세요",
    "en": "Please fill in the amount",
    "files": [
-    "LedgerTollGate.swift:324"
+    "LedgerTollGate.swift:394"
    ],
    "args": [],
    "targets": [
@@ -39249,7 +39249,7 @@
    "ko": "급여",
    "en": "Salary",
    "files": [
-    "LedgerCore.swift:34"
+    "LedgerCategory+Guess.swift:34"
    ],
    "args": [],
    "targets": [
@@ -40134,7 +40134,7 @@
    "ko": "기타",
    "en": "Other",
    "files": [
-    "LedgerCore.swift:35",
+    "LedgerCategory+Guess.swift:35",
     "AssistantAIProvider.swift:38",
     "AssistantMoreActions.swift:35"
    ],
@@ -40423,7 +40423,7 @@
    "ko": "끔",
    "en": "Off",
    "files": [
-    "LedgerMessageRules.swift:738",
+    "LedgerMessageRules.swift:480",
     "AssistantDataActions.swift:694",
     "AssistantDataActions.swift:410"
    ],
@@ -44660,7 +44660,7 @@
    "ko": "머문 곳",
    "en": "Place",
    "files": [
-    "LedgerTollRepeat.swift:672",
+    "LedgerTollRepeat.swift:187",
     "AssistantActivity.swift:207",
     "AssistantActivity.swift:300"
    ],
@@ -45766,7 +45766,7 @@
    "ko": "문화·여가",
    "en": "Leisure",
    "files": [
-    "LedgerCore.swift:29"
+    "LedgerCategory+Guess.swift:29"
    ],
    "args": [],
    "targets": [
@@ -46440,7 +46440,7 @@
    "ko": "받은 결제 문자·알림",
    "en": "Payment texts received",
    "files": [
-    "LedgerMessageRules.swift:234"
+    "LedgerMessageRules.swift:15"
    ],
    "args": [],
    "targets": [
@@ -46476,7 +46476,7 @@
    "ko": "받은 문자",
    "en": "Received text",
    "files": [
-    "LedgerMessageRules.swift:326"
+    "LedgerMessageRules.swift:107"
    ],
    "args": [],
    "targets": [
@@ -47170,7 +47170,7 @@
    "ko": "버림",
    "en": "Discarded",
    "files": [
-    "LedgerMessageRules.swift:588"
+    "LedgerMessageRules.swift:330"
    ],
    "args": [],
    "targets": [
@@ -47349,7 +47349,7 @@
    "ko": "번호는 가려서 이 기기에만 7일 동안 둬요.",
    "en": "Numbers are masked. Kept on this device only, for 7 days.",
    "files": [
-    "LedgerMessageRules.swift:295"
+    "LedgerMessageRules.swift:76"
    ],
    "args": [],
    "targets": [
@@ -49322,7 +49322,7 @@
    "ko": "삭제",
    "en": "Delete",
    "files": [
-    "LedgerMessageRules.swift:306",
+    "LedgerMessageRules.swift:87",
     "MapHomeSettingsSheets.swift:111",
     "MapHomeSettingsSheets.swift:144"
    ],
@@ -49890,7 +49890,7 @@
    "ko": "생활",
    "en": "Living",
    "files": [
-    "LedgerCore.swift:27"
+    "LedgerCategory+Guess.swift:27"
    ],
    "args": [],
    "targets": [
@@ -50321,7 +50321,7 @@
    "ko": "선물·경조사",
    "en": "Gifts",
    "files": [
-    "LedgerCore.swift:33"
+    "LedgerCategory+Guess.swift:33"
    ],
    "args": [],
    "targets": [
@@ -51136,7 +51136,7 @@
    "ko": "쇼핑",
    "en": "Shopping",
    "files": [
-    "LedgerCore.swift:26",
+    "LedgerCategory+Guess.swift:26",
     "TripImportSheet.swift:536"
    ],
    "args": [],
@@ -51395,7 +51395,7 @@
    "ko": "수입",
    "en": "Income",
    "files": [
-    "LedgerMessageRules.swift:739",
+    "LedgerMessageRules.swift:481",
     "PaymentAlertSources.swift:170",
     "PaymentAlertSources.swift:389"
    ],
@@ -51508,7 +51508,7 @@
    "ko": "숙소",
    "en": "Lodging",
    "files": [
-    "LedgerCore.swift:31",
+    "LedgerCategory+Guess.swift:31",
     "TripImportSheet.swift:528"
    ],
    "args": [],
@@ -52362,7 +52362,7 @@
    "ko": "식비",
    "en": "Food",
    "files": [
-    "LedgerCore.swift:23"
+    "LedgerCategory+Guess.swift:23"
    ],
    "args": [],
    "targets": [
@@ -55222,7 +55222,7 @@
    "ko": "여행",
    "en": "Travel",
    "files": [
-    "LedgerCore.swift:30"
+    "LedgerCategory+Guess.swift:30"
    ],
    "args": [],
    "targets": [
@@ -55815,7 +55815,7 @@
    "ko": "연결된 AI가 없어요. 메뉴 › AI 연결에서 먼저 연결해 주세요.",
    "en": "No AI is connected. Connect one in Menu › AI connection first.",
    "files": [
-    "LedgerMessageRules.swift:345"
+    "LedgerMessageRules.swift:126"
    ],
    "args": [],
    "targets": [
@@ -56741,7 +56741,7 @@
    "ko": "예산 없음",
    "en": "No budget",
    "files": [
-    "LedgerMessageRules.swift:548"
+    "LedgerMessageRules.swift:290"
    ],
    "args": [],
    "targets": [
@@ -57561,7 +57561,7 @@
    "ko": "완료",
    "en": "Done",
    "files": [
-    "LedgerMessageRules.swift:328",
+    "LedgerMessageRules.swift:109",
     "PaymentAlertSources.swift:372",
     "AITaskPanel.swift:301"
    ],
@@ -59091,7 +59091,7 @@
    "ko": "의료·건강",
    "en": "Health",
    "files": [
-    "LedgerCore.swift:28"
+    "LedgerCategory+Guess.swift:28"
    ],
    "args": [],
    "targets": [
@@ -61163,7 +61163,7 @@
    "ko": "일반",
    "en": "Standard",
    "files": [
-    "LedgerTollRepeat.swift:478"
+    "LedgerTollRepeat.swift:529"
    ],
    "args": [],
    "targets": [
@@ -63121,7 +63121,7 @@
    "ko": "전기·수소차 할인",
    "en": "EV discount",
    "files": [
-    "LedgerTollRepeat.swift:471"
+    "LedgerTollRepeat.swift:522"
    ],
    "args": [],
    "targets": [
@@ -63133,7 +63133,7 @@
    "ko": "전기·수소차",
    "en": "EV · hydrogen",
    "files": [
-    "LedgerTollRepeat.swift:480"
+    "LedgerTollRepeat.swift:531"
    ],
    "args": [],
    "targets": [
@@ -63604,7 +63604,7 @@
    "ko": "정상요금 {0}",
    "en": "Normal fare {0}",
    "files": [
-    "LedgerTollGate.swift:227"
+    "LedgerTollGate.swift:297"
    ],
    "args": [
     "money"
@@ -63630,7 +63630,7 @@
    "ko": "정하지 않음",
    "en": "Not set",
    "files": [
-    "LedgerMessageRules.swift:644",
+    "LedgerMessageRules.swift:386",
     "AssistantDataActions.swift:630",
     "TravelNewTripSheet.swift:74"
    ],
@@ -64053,7 +64053,7 @@
    "ko": "주말 할증 5%",
    "en": "Weekend surcharge 5%",
    "files": [
-    "LedgerTollRepeat.swift:472"
+    "LedgerTollRepeat.swift:523"
    ],
    "args": [],
    "targets": [
@@ -64789,7 +64789,7 @@
    "ko": "지난 톨게이트 · 같은 출퇴근 금액으로 자동 추가",
    "en": "Toll plaza passed · same commute amount, added automatically",
    "files": [
-    "LedgerTollGate.swift:302"
+    "LedgerTollGate.swift:372"
    ],
    "args": [],
    "targets": [
@@ -64801,7 +64801,7 @@
    "ko": "지난 톨게이트 · 요금을 몰라 확인 필요",
    "en": "Toll plaza passed · fare unknown, please check",
    "files": [
-    "LedgerTollGate.swift:323"
+    "LedgerTollGate.swift:393"
    ],
    "args": [],
    "targets": [
@@ -64813,7 +64813,7 @@
    "ko": "지난 톨게이트로 자동 추가",
    "en": "Added from the toll plazas passed",
    "files": [
-    "LedgerTollGate.swift:226"
+    "LedgerTollGate.swift:296"
    ],
    "args": [],
    "targets": [
@@ -65456,9 +65456,9 @@
    "ko": "지움",
    "en": "Deleted",
    "files": [
-    "LedgerMessageRules.swift:572",
-    "LedgerMessageRules.swift:578",
-    "LedgerMessageRules.swift:600"
+    "LedgerMessageRules.swift:314",
+    "LedgerMessageRules.swift:320",
+    "LedgerMessageRules.swift:342"
    ],
    "args": [],
    "targets": [
@@ -65561,7 +65561,7 @@
    "ko": "지출",
    "en": "Spending",
    "files": [
-    "LedgerMessageRules.swift:739",
+    "LedgerMessageRules.swift:481",
     "PaymentAlertSources.swift:169",
     "PaymentAlertSources.swift:388"
    ],
@@ -67047,7 +67047,7 @@
    "ko": "출퇴근 할인 20%",
    "en": "Commute discount 20%",
    "files": [
-    "LedgerTollRepeat.swift:469"
+    "LedgerTollRepeat.swift:520"
    ],
    "args": [],
    "targets": [
@@ -67059,7 +67059,7 @@
    "ko": "출퇴근 할인 50%",
    "en": "Commute discount 50%",
    "files": [
-    "LedgerTollRepeat.swift:468"
+    "LedgerTollRepeat.swift:519"
    ],
    "args": [],
    "targets": [
@@ -67455,7 +67455,7 @@
    "ko": "카카오 길찾기로 자동 추가",
    "en": "Added from Kakao directions",
    "files": [
-    "LedgerTollGate.swift:629"
+    "LedgerTollGate.swift:552"
    ],
    "args": [],
    "targets": [
@@ -67467,7 +67467,7 @@
    "ko": "카카오 예상 통행료",
    "en": "Kakao estimated toll",
    "files": [
-    "LedgerTollGate.swift:630"
+    "LedgerTollGate.swift:553"
    ],
    "args": [],
    "targets": [
@@ -67516,7 +67516,7 @@
    "ko": "카페·간식",
    "en": "Cafe",
    "files": [
-    "LedgerCore.swift:24",
+    "LedgerCategory+Guess.swift:24",
     "StickerArtBasics.swift:10"
    ],
    "args": [],
@@ -67895,7 +67895,7 @@
    "ko": "켬",
    "en": "On",
    "files": [
-    "LedgerMessageRules.swift:738",
+    "LedgerMessageRules.swift:480",
     "AssistantDataActions.swift:694",
     "AssistantDataActions.swift:410"
    ],
@@ -69368,7 +69368,7 @@
    "ko": "학습",
    "en": "Teach",
    "files": [
-    "LedgerMessageRules.swift:302"
+    "LedgerMessageRules.swift:83"
    ],
    "args": [],
    "targets": [
