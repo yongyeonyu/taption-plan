@@ -20,7 +20,7 @@
 | L8 | P2 | `UI/LedgerSheet.swift:503`, `TaptionLedgerCore/LedgerCore.swift:158` | 한 번 넣은 수동 환율이 영구히 서버 환율을 이긴다 | 고침(RVW1124A06, 대표 결정 2026-11-24: 환전한 금액의 환율을 그 통화를 다 쓸 때까지, 먼저 환전한 것부터) |
 | L9 | P2 | `Core/LedgerTollGate.swift:186`, `Core/LedgerTollRepeat.swift:313` | 금방 되돌아오는 길의 통행료가 가는 길 통행료에 가려 빠진다 | 고침(REV1124L9: 그 무렵 통행료가 출발·도착이 맞바뀐 이동에 더 가까우면 그쪽 것으로 봄 `LedgerTollRepeat.claims` — 같은 길 조각·다른 곳으로 이어 간 길은 예전처럼 가림) |
 | L10 | P2 | `Core/LedgerMessageRules.swift:49` | AI·공통 규칙 정규식을 시간 제한 없이 메인 액터에서 돌린다(ReDoS) — 서버 S4와 같은 뿌리 | 고침(S4와 함께: 맞춤 0.1초 상한·저장된 규칙 다시 검사) |
-| L11 | P2 | `Core/LedgerTollGate.swift:103`, `Core/LedgerTollRepeat.swift:495` | 영업소 통과 판정이 메인 액터에서 영업소 × 위치 전수 계산(실측 안 함) | 예정(2단계 리팩토링과 함께) |
+| L11 | P2 | `Core/LedgerTollGate.swift:103`, `Core/LedgerTollRepeat.swift:495` | 영업소 통과 판정이 메인 액터에서 영업소 × 위치 전수 계산(실측 안 함) | 고침(REL1128A09) |
 | L12 | P2 | `TaptionLedgerCore/LedgerTrips.swift:140` | 동행 이름이 겹치면 `Dictionary(uniqueKeysWithValues:)`가 죽어 가계부를 못 연다 | 고침(RVW1124A02) |
 
 ## 2. 지도 3엔진·재생·사진
@@ -42,7 +42,7 @@
 | # | 등급 | 위치 | 무엇이 틀렸나 → 실패 시나리오 | 상태 |
 | --- | --- | --- | --- | --- |
 | S1 | P1 | `server state.js:691`, `UI/AssistantCommandRunner.swift:107,169` | 이미 쓴 명령 id를 다시 쓰면 서버는 201, 앱은 조용히 지워 AI가 「반영됨」으로 보고한다 | 예정(서버는 배포 대기) |
-| S2 | P1 | `UI/AssistantLiveSync.swift:32,183`, `server state.js:16,95` | 소켓이 없을 때 3초 폴링이 하루 예산 2,000건을 약 100분에 쓰고, 그 뒤에도 3초마다 429를 두드린다 | 예정(뒤로 물러나기만. 주기 자체는 4절 결정) |
+| S2 | P1 | `UI/AssistantLiveSync.swift:32,183`, `server state.js:16,95` | 소켓이 없을 때 3초 폴링이 하루 예산 2,000건을 약 100분에 쓰고, 그 뒤에도 3초마다 429를 두드린다 | 고침(REL1128A04, 뒤로 물러나기만) |
 | S3 | P1 | `server index.js:555`, `algolia.js:193` | 검색 색인·설정 덮어쓰기가 아무 설치 키로 열린다 | 예정(배포 대기) |
 | S4 | P1 | `server validate.js:485`, `rules.js:24`, `Core/LedgerMessageRules.swift:21` | 결제 규칙 정규식에 ReDoS 검사가 없거나 우회된다 | 고침(앱·서버 같은 검사 `LedgerRegexGuard`·`patternRisk`, 견본 `regex-guard.json` — 서버는 배포 대기) |
 | S5 | P2 | `server ai-gateway.js:458,481,529` | `/ai/command` 쿼터를 병렬 요청으로 넘길 수 있다 | 예정(배포 대기) |
@@ -57,7 +57,7 @@
 
 | # | 등급 | 위치 | 무엇이 틀렸나 → 실패 시나리오 | 상태 |
 | --- | --- | --- | --- | --- |
-| A1 | P1 | `UI/AppShellView.swift:17`, `TaptionPlanApp.swift:36`, `UX/AppModel.swift:740` | `@State` 기본값의 `AppModel(...)`이 뷰 초기화마다 만들어져, 버려지는 인스턴스가 전역 참조·WCSession delegate를 가져갈 수 있다(실행으로 확인 안 됨) | 예정(진단 로그로 먼저 확인) |
+| A1 | P1 | `UI/AppShellView.swift:17`, `TaptionPlanApp.swift:36`, `UX/AppModel.swift:740` | `@State` 기본값의 `AppModel(...)`이 뷰 초기화마다 만들어져, 버려지는 인스턴스가 전역 참조·WCSession delegate를 가져갈 수 있다(실행으로 확인 안 됨) | 보류(진단 로그로 재현 안 됨, REL1128A10) |
 | A2 | P1 | `Core/FlightShareIntake.swift:8` | 공유 보관함 비우기에 재진입 방지가 없어 일정·메모가 두 번 생긴다 | 고침(RVW1124A02) |
 | A3 | P1 | `TaptionPlanWidget/TaptionPlanWidget.swift:63,99` | 위젯 타임라인이 15분치뿐이라 하루 예산이 바닥나면 몇 시간 묵는다 | 고침(`TaptionWidgetTimelinePlanner` 4시간치·최대 480개, 다시 묻기는 15분 그대로) |
 | A4 | P2 | `UX/AppModel+WidgetLiveActivity.swift:370` | 위젯 명령 반영 때 스냅샷을 통째 바꿔 메모리에만 있던 변경이 사라질 수 있다 | 고침(REV1124P2A: `TaptionWidgetCommandMerge` — 명령한 계획과 그 실제 기록만 저장소 값으로 옮김, 다시 불러도 같음) |
@@ -65,7 +65,7 @@
 | A6 | P2 | `TaptionPlanShare/ShareViewController.swift:65` | 파일로 온 글은 경로 문자열이 본문으로 저장된다 | 고침(REV1124P2A: `FlightShareStore.sharedText` — 파일이면 20,000바이트까지 UTF-8로 내용을 읽고, 넘거나 UTF-8이 아니면 버림) |
 | A7 | P2 | `TaptionPlanWidget/TaptionWidgetIntents.swift:60` | 위치 토글 인텐트가 위젯 프로세스에서 전체 스냅샷을 읽고 쓴다(메모리 실측 안 함) | 고침(REV1124P2A: 요청 표시만 남기고 앱이 열리며 반영(`applyPendingLocationTrackingRequest`). 위젯은 받아 둔 payload의 표시만 바꿈. 메모리 실측은 안 함) |
 | A8 | P2 | `UI/TravelPlacePhotos.swift:224` | 메모리 경고 옵저버를 등록만 하고 해제하지 않는다 | 고침(REV1124P2A: 토큰을 들고 `deinit`에서 뗌) |
-| A9 | P2 | `UI/AppShellView.swift:83,189,498` | 언어를 바꾸면 시작 준비가 다시 돈다 | 예정(동결 파일이라 한 줄 가드만) |
+| A9 | P2 | `UI/AppShellView.swift:83,189,498` | 언어를 바꾸면 시작 준비가 다시 돈다 | 고침(REL1128A10) |
 
 ## 5. 저장소·백업·센서·분류
 
@@ -73,15 +73,15 @@ P0는 없었다. 하루 저장소 v3·백업 목적지(원자적 교체)·저장
 
 | # | 등급 | 위치 | 무엇이 틀렸나 → 실패 시나리오 | 상태 |
 | --- | --- | --- | --- | --- |
-| D1 | P1 | `Core/TaptionBackupEngine.swift:1149,376`, `TaptionPlanStore/TaptionStoreV2.swift:795` | 월 경계를 넘는 기록 하나 때문에 봉인된 달이 백업마다 「로컬에 행 있음」으로 판정돼, 달 파일 전체를 다시 받아 합치고 봉인을 푼다(오프로드 용량이 되돌아옴) | 예정(백업 형식은 그대로, 세는 조건만) |
+| D1 | P1 | `Core/TaptionBackupEngine.swift:1149,376`, `TaptionPlanStore/TaptionStoreV2.swift:795` | 월 경계를 넘는 기록 하나 때문에 봉인된 달이 백업마다 「로컬에 행 있음」으로 판정돼, 달 파일 전체를 다시 받아 합치고 봉인을 푼다(오프로드 용량이 되돌아옴) | 고침(REL1128A08) |
 | D2 | P2 | `Core/TravelModeClassifier.swift:70`, `+Signals.swift:336` | Watch 운동이 구간 절반을 덮으면 속도 검사보다 먼저 확정 — 걷기 운동을 켠 채 운전하면 걷기 | 고침(RVW1124A06, 대표 결정 2026-11-24: 운동보다 속도 먼저) |
 | D3 | P2 | `Core/TravelModeClassifier.swift:298` | 평균 198km/h 초과면 공항·고도 조건 없이 비행기 — 신칸센 무정차 구간 | 고침(RVW1124A06, 대표 결정 2026-11-24: 공항·고도 조건) |
 | D4 | P2 | `Core/StationaryContextClassifier.swift:200,424` | 「저녁 회의」「아침햇살 카페」가 식사로 판정 | 고침(RVW1124A06, 대표 결정 2026-11-24: 식사 낱말 좁히기) |
 | D5 | P2 | `TaptionPlanStore/TaptionStoreRawEvents.swift:103`, `TaptionStoreV2.swift:238,831,950` | `sqlite3_step` 끝 코드를 보지 않아 BUSY·오류를 「행 끝」으로 본다 → 잘린 백업, 시간대 메타 덮어쓰기 | 고침(REV1124D5: `nextRow`·`hasRow` — `SQLITE_DONE`만 끝, 나머지는 `sqlFailed`로 던짐. 패키지 안 확인 안 하던 단계 19곳 모두, 저장 형식 그대로) |
 | D6 | P2 | `Core/HealthKitImportStore.swift:269,332` | 최대 기록 길이가 늘기만 해 긴 샘플 하나로 모든 조회 범위가 몇 주로 넓어진다 | 고침(CLN1124A02: 기본은 하루만 넓히고, 하루보다 긴 샘플은 구간을 따로 적어 그 구간에 걸치는 조회만 넓힘. 지우면 빠짐. 시험 `testLongSampleWidensOnlyQueriesItOverlaps`) |
-| D7 | P2 | `Core/TaptionBackupEngine.swift:698,539` | 한 달 전체 행 ID를 문자열 집합으로 메모리에 올린다 | 예정(2단계 리팩토링과 함께) |
+| D7 | P2 | `Core/TaptionBackupEngine.swift:698,539` | 한 달 전체 행 ID를 문자열 집합으로 메모리에 올린다 | 고침(REL1128A08) |
 | D8 | P2 | `TaptionPlanStore/TaptionStoreBackupRestore.swift:253` | 복원 보류 표시는 있는데 임시 파일이 없으면 표시만 조용히 지운다 | 고침(REV1124D5: 진단 로그 `store_restore_memos_missing`·품질 원장 `missingRestoreMemoFiles`·`recover` 결과 `.memoFileMissing`. 메모 저장소 없이 열린 실행은 준비 파일·표시를 남김. 새 화면 없음) |
-| D9 | P2 | `Core/TravelModeClassifier.swift:793`, `+Signals.swift:451` | 머문 기록 추리기가 O(n·m), 걸음 거리는 겹침 비율 없이 계산 | 예정(리팩토링 6번과 함께) |
+| D9 | P2 | `Core/TravelModeClassifier.swift:793`, `+Signals.swift:451` | 머문 기록 추리기가 O(n·m), 걸음 거리는 겹침 비율 없이 계산 | 고침(REL1128A01) |
 
 `HealthKitImportCoordinator.swift`에서 참조가 없는 것(삭제 후보, 합 288줄): `importWhenAvailable`, `importDocuments`·`documents(type:)`, `importUserAnnotatedMedications`·`userAnnotatedMedications()`·두 Payload, `importActivitySummaries`·`activitySummaries(from:through:)`, `HealthKitImportStore.delete(ids:)`.
 

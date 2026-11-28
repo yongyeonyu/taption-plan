@@ -93,7 +93,7 @@
    "ko": " · 왕복 결제",
    "en": " · round trip",
    "files": [
-    "FlightFare.swift:112"
+    "FlightFare.swift:116"
    ],
    "args": [],
    "targets": [
@@ -352,7 +352,7 @@
    "ko": "14일 무료 체험 · {0}일 남음",
    "en": "14-day free trial · {0} days left",
    "files": [
-    "AppShellView.swift:973",
+    "AppShellView.swift:975",
     "MapHomeView+Menu2.swift:250"
    ],
    "args": [
@@ -367,7 +367,7 @@
    "ko": "14일 무료 체험 시작",
    "en": "Start 14-day free trial",
    "files": [
-    "AppShellView.swift:1036"
+    "AppShellView.swift:1038"
    ],
    "args": [],
    "targets": [
@@ -379,7 +379,7 @@
    "ko": "14일 무료 체험",
    "en": "14-day free trial",
    "files": [
-    "AppShellView.swift:971"
+    "AppShellView.swift:973"
    ],
    "args": [],
    "targets": [
@@ -391,7 +391,7 @@
    "ko": "14일 무료 체험이 끝나도 자동 결제되지 않으며, 한 번 구매하면 계속 사용할 수 있습니다.",
    "en": "The trial does not renew automatically. A single purchase unlocks Pro permanently.",
    "files": [
-    "AppShellView.swift:1008"
+    "AppShellView.swift:1010"
    ],
    "args": [],
    "targets": [
@@ -403,7 +403,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "AppShellView.swift:1119"
+    "AppShellView.swift:1121"
    ],
    "args": [],
    "targets": [
@@ -415,7 +415,7 @@
    "ko": "14일 무료 체험이 종료되었습니다",
    "en": "Your 14-day free trial has ended",
    "files": [
-    "AppShellView.swift:980"
+    "AppShellView.swift:982"
    ],
    "args": [],
    "targets": [
@@ -539,7 +539,7 @@
    "ko": "1초",
    "en": "1 s",
    "files": [
-    "AssistantLiveSync.swift:282"
+    "AssistantLiveSync.swift:293"
    ],
    "args": [],
    "targets": [
@@ -551,7 +551,7 @@
    "ko": "1초는 통화 중 빠른 모드로, 30분 뒤 3초로 돌아와요. 저전력 모드에서는 3초로 확인해요.",
    "en": "1 s is a fast mode for calls and returns to 3 s after 30 minutes. Low Power Mode checks every 3 s.",
    "files": [
-    "AssistantLiveSync.swift:289"
+    "AssistantLiveSync.swift:300"
    ],
    "args": [],
    "targets": [
@@ -732,7 +732,7 @@
    "ko": "3초",
    "en": "3 s",
    "files": [
-    "AssistantLiveSync.swift:281"
+    "AssistantLiveSync.swift:292"
    ],
    "args": [],
    "targets": [
@@ -1014,7 +1014,7 @@
    "ko": "AI 말풍선: {0}",
    "en": "AI speech bubble: {0}",
    "files": [
-    "AssistantBubble.swift:405"
+    "AssistantBubble.swift:427"
    ],
    "args": [
     "text.display"
@@ -1252,7 +1252,7 @@
    "ko": "AI 연결을 확인하지 못했어요",
    "en": "Couldn't reach the AI connection",
    "files": [
-    "AssistantLiveSync.swift:161"
+    "AssistantLiveSync.swift:163"
    ],
    "args": [],
    "targets": [
@@ -1931,7 +1931,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "AppShellView.swift:1137"
+    "AppShellView.swift:1139"
    ],
    "args": [],
    "targets": [
@@ -2165,7 +2165,7 @@
    "ko": "BOKKI Plan Pro · 한 번 구매",
    "en": "BOKKI Plan Pro · one-time purchase",
    "files": [
-    "AppShellView.swift:961"
+    "AppShellView.swift:963"
    ],
    "args": [],
    "targets": [
@@ -3081,7 +3081,7 @@
    "ko": "Pro 상태 확인 중",
    "en": "Checking Pro status",
    "files": [
-    "AppShellView.swift:928"
+    "AppShellView.swift:930"
    ],
    "args": [],
    "targets": [
@@ -3093,7 +3093,7 @@
    "ko": "Pro 영구 구매",
    "en": "Buy Pro permanently",
    "files": [
-    "AppShellView.swift:1112"
+    "AppShellView.swift:1114"
    ],
    "args": [],
    "targets": [
@@ -3105,7 +3105,7 @@
    "ko": "Pro 영구 구매가 완료되었습니다.",
    "en": "Your permanent Pro purchase is complete.",
    "files": [
-    "AppShellView.swift:1133"
+    "AppShellView.swift:1135"
    ],
    "args": [],
    "targets": [
@@ -3117,7 +3117,7 @@
    "ko": "Pro를 영구 이용 중입니다",
    "en": "You own Pro permanently",
    "files": [
-    "AppShellView.swift:978"
+    "AppShellView.swift:980"
    ],
    "args": [],
    "targets": [
@@ -3170,7 +3170,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:461"
+    "AppModel+Backup.swift:503"
    ],
    "args": [],
    "targets": [
@@ -3431,8 +3431,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:408",
-    "AppModel+Backup.swift:413"
+    "AppModel+Backup.swift:450",
+    "AppModel+Backup.swift:455"
    ],
    "args": [],
    "targets": [
@@ -3481,7 +3481,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:493"
+    "AppModel+Backup.swift:535"
    ],
    "args": [],
    "targets": [
@@ -3493,7 +3493,7 @@
    "ko": "iCloud 백업과 기기 연동",
    "en": "iCloud backup and device sync",
    "files": [
-    "AppShellView.swift:914"
+    "AppShellView.swift:916"
    ],
    "args": [],
    "targets": [
@@ -3529,7 +3529,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:526"
+    "AppModel+Backup.swift:578"
    ],
    "args": [],
    "targets": [
@@ -3691,7 +3691,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:430"
+    "AppModel+Backup.swift:472"
    ],
    "args": [],
    "targets": [
@@ -5349,7 +5349,7 @@
    "ko": "{0}로 Pro 영구 구매",
    "en": "Buy Pro permanently for {0}",
    "files": [
-    "AppShellView.swift:1107"
+    "AppShellView.swift:1109"
    ],
    "args": [
     "displayPrice"
@@ -6145,7 +6145,7 @@
    "ko": "{0}자리 비밀번호",
    "en": "{0}-digit PIN",
    "files": [
-    "AppShellView.swift:798"
+    "AppShellView.swift:800"
    ],
    "args": [
     "pinDigits"
@@ -14159,7 +14159,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:420"
+    "AppModel+Backup.swift:462"
    ],
    "args": [],
    "targets": [
@@ -14171,7 +14171,7 @@
    "ko": "앱 잠금 해제 필요",
    "en": "App unlock required",
    "files": [
-    "AppShellView.swift:707"
+    "AppShellView.swift:709"
    ],
    "args": [],
    "targets": [
@@ -15863,7 +15863,7 @@
    "ko": "캘린더",
    "en": "Calendar",
    "files": [
-    "AppModel.swift:369"
+    "AppModel.swift:374"
    ],
    "args": [],
    "targets": [
@@ -18105,7 +18105,7 @@
    "ko": "데이터 삭제가 취소되었습니다. 다시 시도해 주세요.",
    "en": "Data deletion was cancelled. Please try again.",
    "files": [
-    "AppModel+Backup.swift:332"
+    "AppModel+Backup.swift:367"
    ],
    "args": [],
    "targets": [
@@ -18302,7 +18302,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:452"
+    "AppModel+Backup.swift:494"
    ],
    "args": [],
    "targets": [
@@ -18338,7 +18338,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:519"
+    "AppModel+Backup.swift:571"
    ],
    "args": [],
    "targets": [
@@ -18930,7 +18930,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:569"
+    "AppModel+Backup.swift:285"
    ],
    "args": [],
    "targets": [
@@ -21422,7 +21422,7 @@
    "ko": "건강 데이터",
    "en": "Health data",
    "files": [
-    "AppModel.swift:363"
+    "AppModel.swift:368"
    ],
    "args": [],
    "targets": [
@@ -21446,7 +21446,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:440"
+    "AppModel+Backup.swift:482"
    ],
    "args": [],
    "targets": [
@@ -23975,7 +23975,7 @@
    "ko": "최근 전송: {0} · {1}",
    "en": "Last upload: {0} · {1}",
    "files": [
-    "AppModel.swift:301"
+    "AppModel.swift:306"
    ],
    "args": [
     "savedText",
@@ -24211,7 +24211,7 @@
    "ko": "위치·이동",
    "en": "Location & movement",
    "files": [
-    "AppModel.swift:357"
+    "AppModel.swift:362"
    ],
    "args": [],
    "targets": [
@@ -26062,7 +26062,7 @@
    "ko": "최근 전송 없음",
    "en": "No recent upload",
    "files": [
-    "AppModel.swift:295"
+    "AppModel.swift:300"
    ],
    "args": [],
    "targets": [
@@ -26074,7 +26074,7 @@
    "ko": "오늘 기록 없음",
    "en": "No records today",
    "files": [
-    "AppModel.swift:319"
+    "AppModel.swift:324"
    ],
    "args": [],
    "targets": [
@@ -26863,7 +26863,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:471"
+    "AppModel+Backup.swift:513"
    ],
    "args": [],
    "targets": [
@@ -27266,7 +27266,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:480"
+    "AppModel+Backup.swift:522"
    ],
    "args": [],
    "targets": [
@@ -29598,7 +29598,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:575"
+    "AppModel+Backup.swift:291"
    ],
    "args": [],
    "targets": [
@@ -30349,7 +30349,7 @@
    "ko": "동기화 중",
    "en": "Syncing",
    "files": [
-    "AppModel.swift:331"
+    "AppModel.swift:336"
    ],
    "args": [],
    "targets": [
@@ -31883,7 +31883,7 @@
    "ko": "오늘 {0} · {1}개",
    "en": "Today {0} · {1} items",
    "files": [
-    "AppModel.swift:324"
+    "AppModel.swift:329"
    ],
    "args": [
     "total",
@@ -32927,7 +32927,7 @@
    "ko": "동기화 대기",
    "en": "Waiting to sync",
    "files": [
-    "AppModel.swift:312"
+    "AppModel.swift:317"
    ],
    "args": [],
    "targets": [
@@ -33140,7 +33140,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:461"
+    "AppModel+Backup.swift:503"
    ],
    "args": [],
    "targets": [
@@ -33272,7 +33272,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:511"
+    "AppModel+Backup.swift:563"
    ],
    "args": [],
    "targets": [
@@ -34410,7 +34410,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:493"
+    "AppModel+Backup.swift:535"
    ],
    "args": [],
    "targets": [
@@ -34422,7 +34422,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:526"
+    "AppModel+Backup.swift:578"
    ],
    "args": [],
    "targets": [
@@ -34447,8 +34447,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:408",
-    "AppModel+Backup.swift:413"
+    "AppModel+Backup.swift:450",
+    "AppModel+Backup.swift:455"
    ],
    "args": [],
    "targets": [
@@ -34475,7 +34475,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:430"
+    "AppModel+Backup.swift:472"
    ],
    "args": [],
    "targets": [
@@ -34617,7 +34617,7 @@
    "ko": "{0}자리 비밀번호",
    "en": "{0}-digit PIN",
    "files": [
-    "AppShellView.swift:799"
+    "AppShellView.swift:801"
    ],
    "args": [
     "pinDigits"
@@ -35851,7 +35851,7 @@
    "ko": "개발자 체험 14일 초기화",
    "en": "Reset developer trial for 14 days",
    "files": [
-    "AppShellView.swift:1050"
+    "AppShellView.swift:1052"
    ],
    "args": [],
    "targets": [
@@ -35863,7 +35863,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "AppShellView.swift:1127"
+    "AppShellView.swift:1129"
    ],
    "args": [],
    "targets": [
@@ -36012,7 +36012,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:440"
+    "AppModel+Backup.swift:482"
    ],
    "args": [],
    "targets": [
@@ -36048,7 +36048,7 @@
    "ko": "건강 데이터",
    "en": "Health data",
    "files": [
-    "AppModel.swift:362"
+    "AppModel.swift:367"
    ],
    "args": [],
    "targets": [
@@ -36782,7 +36782,7 @@
    "ko": "결제 문자",
    "en": "payment text",
    "files": [
-    "FlightFare.swift:111"
+    "FlightFare.swift:115"
    ],
    "args": [],
    "targets": [
@@ -37133,7 +37133,7 @@
    "ko": "계속 사용",
    "en": "Continue",
    "files": [
-    "AppShellView.swift:1091"
+    "AppShellView.swift:1093"
    ],
    "args": [],
    "targets": [
@@ -37145,7 +37145,7 @@
    "ko": "계속 사용하려면 Pro를 한 번 구매하거나 기존 구매 내역을 복원해 주세요.",
    "en": "Purchase Pro once or restore an existing purchase to continue.",
    "files": [
-    "AppShellView.swift:1018"
+    "AppShellView.swift:1020"
    ],
    "args": [],
    "targets": [
@@ -37647,7 +37647,7 @@
    "ko": "고양이 장식 입히기",
    "en": "Dress my cat",
    "files": [
-    "AssistantOperations+Catalog.swift:261"
+    "AssistantOperations+Catalog.swift:265"
    ],
    "args": [],
    "targets": [
@@ -38571,7 +38571,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "AppShellView.swift:1153"
+    "AppShellView.swift:1155"
    ],
    "args": [],
    "targets": [
@@ -38583,7 +38583,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "AppShellView.swift:1149"
+    "AppShellView.swift:1151"
    ],
    "args": [],
    "targets": [
@@ -38595,7 +38595,7 @@
    "ko": "구매 및 체험 상태를 확인하고 있습니다.",
    "en": "Checking your purchase and trial status.",
    "files": [
-    "AppShellView.swift:998"
+    "AppShellView.swift:1000"
    ],
    "args": [],
    "targets": [
@@ -38607,7 +38607,7 @@
    "ko": "구매 복원",
    "en": "Restore purchase",
    "files": [
-    "AppShellView.swift:1084"
+    "AppShellView.swift:1086"
    ],
    "args": [],
    "targets": [
@@ -38619,7 +38619,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "AppShellView.swift:1135"
+    "AppShellView.swift:1137"
    ],
    "args": [],
    "targets": [
@@ -38631,7 +38631,7 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "AppShellView.swift:1142"
+    "AppShellView.swift:1144"
    ],
    "args": [],
    "targets": [
@@ -38643,7 +38643,7 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "AppShellView.swift:1144"
+    "AppShellView.swift:1146"
    ],
    "args": [],
    "targets": [
@@ -39456,7 +39456,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:452"
+    "AppModel+Backup.swift:494"
    ],
    "args": [],
    "targets": [
@@ -40772,7 +40772,7 @@
    "ko": "나중에",
    "en": "Later",
    "files": [
-    "AssistantLiveSync.swift:254",
+    "AssistantLiveSync.swift:265",
     "FirstRunTutorialGuides.swift:372",
     "FirstRunTutorialGuides.swift:414"
    ],
@@ -40947,7 +40947,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:471"
+    "AppModel+Backup.swift:513"
    ],
    "args": [],
    "targets": [
@@ -41433,7 +41433,7 @@
    "ko": "내 정류장 고치기",
    "en": "Edit my stations and stops",
    "files": [
-    "AssistantOperations+Catalog.swift:166"
+    "AssistantOperations+Catalog.swift:170"
    ],
    "args": [],
    "targets": [
@@ -41445,7 +41445,7 @@
    "ko": "내 정류장 더하기",
    "en": "Add my stations and stops",
    "files": [
-    "AssistantOperations+Catalog.swift:139"
+    "AssistantOperations+Catalog.swift:143"
    ],
    "args": [],
    "targets": [
@@ -41457,7 +41457,7 @@
    "ko": "내 정류장 지우기",
    "en": "Delete my stations and stops",
    "files": [
-    "AssistantOperations+Catalog.swift:191"
+    "AssistantOperations+Catalog.swift:195"
    ],
    "args": [],
    "targets": [
@@ -41605,7 +41605,7 @@
    "ko": "내가 만든 분류 지우기",
    "en": "Delete my categories",
    "files": [
-    "AssistantOperations+Catalog.swift:103"
+    "AssistantOperations+Catalog.swift:107"
    ],
    "args": [],
    "targets": [
@@ -43253,7 +43253,7 @@
    "ko": "데이터 삭제가 취소되었습니다. 다시 시도해 주세요.",
    "en": "Data deletion was cancelled. Please try again.",
    "files": [
-    "AppModel+Backup.swift:331"
+    "AppModel+Backup.swift:366"
    ],
    "args": [],
    "targets": [
@@ -43605,7 +43605,7 @@
    "ko": "동기화 대기",
    "en": "Waiting to sync",
    "files": [
-    "AppModel.swift:311"
+    "AppModel.swift:316"
    ],
    "args": [],
    "targets": [
@@ -43617,7 +43617,7 @@
    "ko": "동기화 중",
    "en": "Syncing",
    "files": [
-    "AppModel.swift:331"
+    "AppModel.swift:336"
    ],
    "args": [],
    "targets": [
@@ -46391,7 +46391,7 @@
    "en": "Apply",
    "files": [
     "AssistantConverseView.swift:131",
-    "AssistantLiveSync.swift:256"
+    "AssistantLiveSync.swift:267"
    ],
    "args": [],
    "targets": [
@@ -47422,7 +47422,7 @@
    "ko": "버튼을 누르면 14일 무료 체험이 시작됩니다. 자동 결제는 없습니다.",
    "en": "Tap the button to start a 14-day free trial. You will not be charged automatically.",
    "files": [
-    "AppShellView.swift:1003"
+    "AppShellView.swift:1005"
    ],
    "args": [],
    "targets": [
@@ -48049,7 +48049,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:480"
+    "AppModel+Backup.swift:522"
    ],
    "args": [],
    "targets": [
@@ -48121,7 +48121,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "AppShellView.swift:1151"
+    "AppShellView.swift:1153"
    ],
    "args": [],
    "targets": [
@@ -48278,7 +48278,7 @@
    "ko": "분류 차례 바꾸기",
    "en": "Reorder categories",
    "files": [
-    "AssistantOperations+Catalog.swift:85"
+    "AssistantOperations+Catalog.swift:89"
    ],
    "args": [],
    "targets": [
@@ -48818,7 +48818,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:568"
+    "AppModel+Backup.swift:284"
    ],
    "args": [],
    "targets": [
@@ -49639,7 +49639,7 @@
    "ko": "새 계획이 도착했어요",
    "en": "A new plan arrived",
    "files": [
-    "AssistantLiveSync.swift:248"
+    "AssistantLiveSync.swift:259"
    ],
    "args": [],
    "targets": [
@@ -50065,7 +50065,7 @@
    "ko": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
    "en": "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
    "files": [
-    "AppShellView.swift:987"
+    "AppShellView.swift:989"
    ],
    "args": [],
    "targets": [
@@ -52085,7 +52085,7 @@
    "ko": "시간대별 날씨 기록",
    "en": "Hourly weather records",
    "files": [
-    "AppShellView.swift:902"
+    "AppShellView.swift:904"
    ],
    "args": [],
    "targets": [
@@ -52525,7 +52525,7 @@
    "ko": "실시간 GPS와 이동 경로",
    "en": "Live GPS and travel routes",
    "files": [
-    "AppShellView.swift:906"
+    "AppShellView.swift:908"
    ],
    "args": [],
    "targets": [
@@ -52537,7 +52537,7 @@
    "ko": "실시간 동기화",
    "en": "Instant sync",
    "files": [
-    "AssistantLiveSync.swift:286"
+    "AssistantLiveSync.swift:297"
    ],
    "args": [],
    "targets": [
@@ -52549,8 +52549,8 @@
    "ko": "실시간 반영",
    "en": "Live updates",
    "files": [
-    "AssistantLiveSync.swift:278",
-    "AssistantLiveSync.swift:279"
+    "AssistantLiveSync.swift:289",
+    "AssistantLiveSync.swift:290"
    ],
    "args": [],
    "targets": [
@@ -53422,7 +53422,7 @@
    "ko": "알림 종류 켜고 끄기",
    "en": "Switch alert kinds on or off",
    "files": [
-    "AssistantOperations+Catalog.swift:240"
+    "AssistantOperations+Catalog.swift:244"
    ],
    "args": [],
    "targets": [
@@ -53673,7 +53673,7 @@
    "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
    "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
    "files": [
-    "AppShellView.swift:989"
+    "AppShellView.swift:991"
    ],
    "args": [],
    "targets": [
@@ -53685,7 +53685,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:420"
+    "AppModel+Backup.swift:462"
    ],
    "args": [],
    "targets": [
@@ -53891,7 +53891,7 @@
    "ko": "앱 잠금 해제 필요",
    "en": "App unlock required",
    "files": [
-    "AppShellView.swift:706"
+    "AppShellView.swift:708"
    ],
    "args": [],
    "targets": [
@@ -55901,7 +55901,7 @@
    "ko": "연결된 AI",
    "en": "Connected AI",
    "files": [
-    "MemoAIEdits.swift:139"
+    "MemoAIEdits.swift:152"
    ],
    "args": [],
    "targets": [
@@ -56581,7 +56581,7 @@
    "ko": "열기",
    "en": "Open",
    "files": [
-    "AssistantBubble.swift:431",
+    "AssistantBubble.swift:453",
     "AssistantConnectGuide.swift:162",
     "AssistantConnectView.swift:87"
    ],
@@ -57027,7 +57027,7 @@
    "ko": "오늘 {0} · {1}개",
    "en": "Today {0} · {1} items",
    "files": [
-    "AppModel.swift:323"
+    "AppModel.swift:328"
    ],
    "args": [
     "total",
@@ -57129,7 +57129,7 @@
    "ko": "오늘 기록 없음",
    "en": "No records today",
    "files": [
-    "AppModel.swift:318"
+    "AppModel.swift:323"
    ],
    "args": [],
    "targets": [
@@ -58382,7 +58382,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:511"
+    "AppModel+Backup.swift:563"
    ],
    "args": [],
    "targets": [
@@ -58940,7 +58940,7 @@
    "ko": "위치·이동",
    "en": "Location & movement",
    "files": [
-    "AppModel.swift:356"
+    "AppModel.swift:361"
    ],
    "args": [],
    "targets": [
@@ -59357,7 +59357,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "AppShellView.swift:1121"
+    "AppShellView.swift:1123"
    ],
    "args": [],
    "targets": [
@@ -59854,8 +59854,8 @@
    "ko": "이 말풍선 숨기기",
    "en": "Hide this bubble",
    "files": [
-    "AssistantBubble.swift:411",
-    "AssistantBubble.swift:424"
+    "AssistantBubble.swift:433",
+    "AssistantBubble.swift:446"
    ],
    "args": [],
    "targets": [
@@ -60197,7 +60197,7 @@
    "ko": "이 주소를 열까요?",
    "en": "Open this address?",
    "files": [
-    "AssistantBubble.swift:430"
+    "AssistantBubble.swift:452"
    ],
    "args": [],
    "targets": [
@@ -61313,7 +61313,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:574"
+    "AppModel+Backup.swift:290"
    ],
    "args": [],
    "targets": [
@@ -62460,7 +62460,7 @@
    "ko": "자주 가는 장소의 종류 바꾸기",
    "en": "Change kinds of frequent places",
    "files": [
-    "AssistantOperations+Catalog.swift:284"
+    "AssistantOperations+Catalog.swift:288"
    ],
    "args": [],
    "targets": [
@@ -62472,7 +62472,7 @@
    "ko": "자주 가는 장소의 층 정하기",
    "en": "Set floors of frequent places",
    "files": [
-    "AssistantOperations+Catalog.swift:121"
+    "AssistantOperations+Catalog.swift:125"
    ],
    "args": [],
    "targets": [
@@ -65245,7 +65245,7 @@
    "ko": "지도 활동 색 바꾸기",
    "en": "Change map activity colours",
    "files": [
-    "AssistantOperations+Catalog.swift:302"
+    "AssistantOperations+Catalog.swift:306"
    ],
    "args": [],
    "targets": [
@@ -65825,7 +65825,7 @@
    "ko": "지하철·버스 자동 판정",
    "en": "Automatic subway and bus detection",
    "files": [
-    "AppShellView.swift:910"
+    "AppShellView.swift:912"
    ],
    "args": [],
    "targets": [
@@ -66079,7 +66079,7 @@
    "ko": "직접",
    "en": "manual",
    "files": [
-    "FlightFare.swift:111"
+    "FlightFare.swift:115"
    ],
    "args": [],
    "targets": [
@@ -66130,7 +66130,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:519"
+    "AppModel+Backup.swift:571"
    ],
    "args": [],
    "targets": [
@@ -66803,7 +66803,7 @@
    "ko": "최근 전송 없음",
    "en": "No recent upload",
    "files": [
-    "AppModel.swift:294"
+    "AppModel.swift:299"
    ],
    "args": [],
    "targets": [
@@ -66815,7 +66815,7 @@
    "ko": "최근 전송: {0} · {1}",
    "en": "Last upload: {0} · {1}",
    "files": [
-    "AppModel.swift:300"
+    "AppModel.swift:305"
    ],
    "args": [
     "savedText",
@@ -66894,7 +66894,7 @@
    "ko": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.",
    "en": "Keep using every feature with no additional payment or renewal.",
    "files": [
-    "AppShellView.swift:1013"
+    "AppShellView.swift:1015"
    ],
    "args": [],
    "targets": [
@@ -67300,7 +67300,7 @@
    "en": "Cancel",
    "files": [
     "AIConsentViews.swift:105",
-    "AssistantBubble.swift:436",
+    "AssistantBubble.swift:458",
     "AssistantConnectView.swift:212"
    ],
    "args": [],
@@ -67313,7 +67313,7 @@
    "ko": "취소됨",
    "en": "Canceled",
    "files": [
-    "FlightFare.swift:106",
+    "FlightFare.swift:108",
     "LedgerMemoPanel.swift:260",
     "LedgerSheet.swift:302"
    ],
@@ -67828,7 +67828,7 @@
    "files": [
     "FirstRunTutorialGuides.swift:698",
     "PermissionOnboardingSheet.swift:74",
-    "AppModel.swift:368"
+    "AppModel.swift:373"
    ],
    "args": [],
    "targets": [
@@ -68740,7 +68740,7 @@
    "ko": "편집 중이라 잠시 미뤘어요",
    "en": "Paused while you edit",
    "files": [
-    "AssistantLiveSync.swift:145"
+    "AssistantLiveSync.swift:147"
    ],
    "args": [],
    "targets": [
@@ -69316,7 +69316,7 @@
    "ko": "하루 카드 알림 시각 바꾸기",
    "en": "Change the day card time",
    "files": [
-    "AssistantOperations+Catalog.swift:224"
+    "AssistantOperations+Catalog.swift:228"
    ],
    "args": [],
    "targets": [
@@ -69342,7 +69342,7 @@
    "ko": "하루 카드 항목 고르기",
    "en": "Choose day card figures",
    "files": [
-    "AssistantOperations+Catalog.swift:207"
+    "AssistantOperations+Catalog.swift:211"
    ],
    "args": [],
    "targets": [
@@ -69605,7 +69605,7 @@
    "ko": "한 번 결제 · 자동 갱신 없음",
    "en": "One-time purchase · No auto-renewal",
    "files": [
-    "AppShellView.swift:1072"
+    "AppShellView.swift:1074"
    ],
    "args": [],
    "targets": [
@@ -70950,7 +70950,7 @@
    "ko": "확인",
    "en": "OK",
    "files": [
-    "AppShellView.swift:952",
+    "AppShellView.swift:954",
     "AssistantConnectView.swift:226",
     "AssistantPINSheet.swift:61"
    ],
