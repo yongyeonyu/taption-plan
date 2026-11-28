@@ -284,3 +284,15 @@ test("대화 잠금이 걸려 있어도 맡긴 일은 따로 처리한다", asyn
   const result = await (await fallback(o)).json();
   assert.equal(result.handled.length, 1);
 });
+
+test("Azure뿐이고 azure_fallback이 꺼져 있으면 모델 일은 남기고 blocked ai_unavailable, 상류를 부르지 않는다", async () => {
+  const o = await setup({ env: {
+    AWS_ACCESS_KEY_ID: undefined, AWS_SECRET_ACCESS_KEY: undefined,
+    AZURE_OPENAI_ENDPOINT: "https://fake-bokki.openai.azure.com", AZURE_OPENAI_API_KEY: "fake-azure-key", AZURE_OPENAI_DEPLOYMENT: "gpt-fake",
+  } });
+  setRow(o, "plan = 'pro'");
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피", date: "2026-11-10" }]);
+  later(o, 11);
+  const result = await (await fallback(o)).json();
+  assert.deepEqual([result.handled, result.blocked, o.calls.length], [[], "ai_unavailable", 0]);
+});

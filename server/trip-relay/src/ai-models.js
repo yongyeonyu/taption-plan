@@ -18,6 +18,9 @@ export function providers(env) {
   return out;
 }
 
+/** 운영 레버로 거른 목록. Azure는 `azure_fallback`을 켠 때만 부른다(순서가 앞이어도, Azure뿐이어도 같다). */
+export const usableProviders = (list, config) => list.filter(({ name }) => name !== "azure" || config?.azure_fallback === true);
+
 /** 남은 시간이 이보다 짧으면 공급자를 더 부르지 않는다. */
 export const MIN_ATTEMPT_MS = 1_500;
 const ATTEMPT_MS = 25_000; // 어댑터 기본 상한과 같다

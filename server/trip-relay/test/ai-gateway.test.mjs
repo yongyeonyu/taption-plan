@@ -1,7 +1,7 @@
 // AIG1122A01 Step 2: /ai/command — 문맥(장소 이름만)·쿼터 차감·중복 요청·Bedrock→Azure 폴백·장소 도구 순서·확신도 실행 단계·여행 가안. 키·장소·사람은 모두 가짜다.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { newId } from "../src/ai-core.js";
+import { checkConfigPatch, newId, writeConfig } from "../src/ai-core.js";
 import { COMMAND_LIMITS, readCommand, readWeather, searchPlaces, shapeResult, shapeSearch } from "../src/ai-gateway.js";
 import { handle } from "../src/index.js";
 import { FakeD1 } from "./fake-d1.mjs";
@@ -167,6 +167,7 @@ test("/ai/command: Bedrock이 실패하면 Azure로 넘어가고, 장소 도구 
   const azureSearch = { choices: [{ message: { content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "search_places", arguments: JSON.stringify({ query: "동아웰빙타운" }) } }] }, finish_reason: "tool_calls" }], usage: { prompt_tokens: 50, completion_tokens: 10 } };
   const azureReply = { choices: [{ message: { content: null, tool_calls: [{ id: "c2", type: "function", function: { name: "bokki_reply", arguments: JSON.stringify({ reply: "등록할까요?", intent: "record", confidence: 0.7, needsConfirm: true, confirmText: "동아웰빙타운 주차장 2,000원 등록할까요?", commands: [{ action: "addExpense", amount: 2000, title: "동아웰빙타운 주차장", category: "transport" }] }) } }] }, finish_reason: "tool_calls" }], usage: { prompt_tokens: 80, completion_tokens: 30 } };
   const o = await owner({ bedrock: [503, 503], azure: [azureSearch, azureReply], kakao: { documents: [{ place_name: "동아웰빙타운 주차장", road_address_name: "예시로 1" }] }, env: { KAKAO_REST_API_KEY: "fake-kakao" } }, { ...BEDROCK, ...AZURE });
+  await writeConfig(o.env.RELAY_DB, { azure_fallback: true }, o.clock.now);
   const response = await ask(o, command("아까 거기 주차비 이천 원 넣어줘", { context: { placeName: "동아웰빙타운" } }));
   assert.equal(response.status, 200);
   const result = await response.json();
@@ -318,4 +319,22 @@ test("shapeResult: 다른 곳에 저장할지 묻거나 짧은 대답이면 메�
     ["메모를 남길까요, 일정으로 넣을까요?", "회의 있어"], ["Should I save it as an expense instead of a memo?", "coffee"], ["메모로 남길까요?", "응"]]) {
     assert.equal(shapeResult({ reply: text, confidence: 0.9 }, COMMAND_LIMITS, said).commands.length, 0, text);
   }
+});
+
+// CRD1128A02(G1): Azure는 지출이 월 정지선에 안 잡혀 레버를 켠 때만 부른다.
+test("azure_fallback 기본 꺼짐: Bedrock이 실패해도 Azure를 부르지 않고, Azure뿐이면 503 on_device이며 잠금이 남지 않는다", async () => {
+  const both = await owner({ bedrock: [503, 503] }, { ...BEDROCK, ...AZURE });
+  const failed = await ask(both, command("메모해 줘"));
+  assert.equal(failed.status, 502);
+  assert.equal((await failed.json()).fallback, "on_device");
+  assert.equal(both.up.calls.some((c) => c.kind === "azure"), false);
+  const only = await owner({}, AZURE);
+  for (let i = 0; i < 2; i++) {
+    const response = await ask(only, command(`질문 ${i}`));
+    assert.equal(response.status, 503, "두 번째도 429(동시 1건)가 아니다");
+    assert.deepEqual(await response.json(), { error: "ai_unavailable", fallback: "on_device" });
+  }
+  assert.equal(only.up.calls.some((c) => c.kind === "azure"), false);
+  assert.deepEqual(checkConfigPatch({ azure_fallback: true }), { value: { azure_fallback: true } });
+  assert.ok(checkConfigPatch({ azure_fallback: 1 }).errors);
 });

@@ -240,7 +240,7 @@ test("키가 없으면 503 unavailable이고 상류를 부르지 않는다. 주�
 
 // 7절 7
 test("usage.total_tokens가 D1에 쌓이고, 하루·누적 상한에서는 임베딩만 멈추고 리랭크는 계속한다", async () => {
-  const { env, clock, owner, up, db } = await setup({ VOYAGE_DAILY_TOKEN_CAP: "20", VOYAGE_TOTAL_TOKEN_CAP: "40" }, upstream({ tokens: 9 }));
+  const { env, clock, owner, up, db } = await setup({ VOYAGE_DAILY_TOKEN_CAP: "20", VOYAGE_TOTAL_TOKEN_CAP: "30" }, upstream({ tokens: 9 }));
   const embedOnce = () => send(env, "/search/embed", "POST", { texts: ["카페", "산책"] }, owner);
   const rankOnce = () => send(env, "/search/rerank", "POST", { query: "질문", documents: ["가", "나"] }, owner);
   assert.equal((await (await embedOnce()).json()).tokens, 9);
@@ -260,9 +260,10 @@ test("usage.total_tokens가 D1에 쌓이고, 하루·누적 상한에서는 임�
   const ranked = await rankOnce();
   assert.equal((await ranked.json()).scores.length, 2, "리랭크는 계속한다");
   assert.equal(up.calls.length, before + 1);
-  // 다음 날: 하루 수는 0부터지만 누적(36)이 40에 닿으면 다시 멈춘다.
+  // 다음 날: 하루 수는 0부터지만 임베딩 모델의 누적(36)이 30에 닿으면 다시 멈춘다. 리랭크 토큰은 이 상한에 넣지 않는다.
   clock.now += 86_400_000;
   assert.equal((await (await embedOnce()).json()).vectors.length, 2);
+  assert.equal((await (await embedOnce()).json()).vectors.length, 2, "임베딩 누적 27 < 30(합계는 45)");
   const total = await embedOnce();
   assert.deepEqual((({ vectors, reason, cap }) => ({ vectors, reason, cap }))(await total.json()), { vectors: null, reason: "token_cap", cap: "total" });
   assert.equal((await (await rankOnce()).json()).scores.length, 2);
@@ -307,4 +308,20 @@ test("응답·오류 본문·로그·저장소에 키와 보낸 글이 없다", 
   } finally {
     Object.assign(console, original);
   }
+});
+
+// CRD1128A02(G2): 리랭크 모델에도 누적 상한. 다른 모델의 토큰은 세지 않는다.
+test("리랭크 누적 상한에 닿으면 상류를 부르지 않고 점수 없이 답하며, 임베딩은 계속한다", async () => {
+  const { env, owner, up, db } = await setup({ VOYAGE_RERANK_TOTAL_TOKEN_CAP: "10" }, upstream({ tokens: 9 }));
+  db.db.prepare("INSERT INTO voyage_usage(day, model, kind, tokens, requests) VALUES(?,?,?,?,?)").run("2026-11-01", "rerank-old", "rerank", 500, 1);
+  const rankOnce = () => send(env, "/search/rerank", "POST", { query: "질문", documents: ["가", "나"] }, owner);
+  assert.equal((await (await rankOnce()).json()).scores.length, 2);
+  assert.equal((await (await rankOnce()).json()).scores.length, 2, "9 < 10");
+  const before = up.calls.length;
+  const capped = await rankOnce();
+  assert.equal(capped.status, 200);
+  assert.deepEqual((({ scores, reason, cap }) => ({ scores, reason, cap }))(await capped.json()), { scores: null, reason: "token_cap", cap: "total" });
+  assert.equal(up.calls.length, before);
+  assert.equal((await (await send(env, "/search/embed", "POST", { texts: ["카페"] }, owner)).json()).vectors.length, 1);
+  assert.equal(voyageConfig({ VOYAGE_API_KEY: KEY }).rerankTotalTokenCap, 150_000_000);
 });

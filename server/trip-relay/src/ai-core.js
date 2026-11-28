@@ -79,6 +79,8 @@ export const AI_CONFIG_DEFAULTS = Object.freeze({
   beta_notice_days: 7,                  // 종료 며칠 전에 베타 기기에 한 번 알릴지
   fallback_minutes: 10, // 0이면 내장 AI 즉시 우선
   external_first: true,
+  // CRD1128A02(G1, 대표 결정 2026-11-28): Azure는 단가표에 없어 월 지출 정지선에 잡히지 않는다. 단가를 넣기 전에는 끈다.
+  azure_fallback: false,
   byo_agent_requires_pro: true, // 대표 결정 2026-11-24: 외부 AI 연결은 Pro·베타만. 배포 순서는 README 「QTA1124A01 배포」
   pro_max_agents: 5,
   claim_lease_minutes: 30,
@@ -109,7 +111,7 @@ export function checkConfigPatch(patch) {
     } else if (key === "credit_remaining_usd") {
       if (value === null || (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 10_000_000)) out[key] = value === null ? null : Math.round(value * 100) / 100;
       else errors.push("credit_remaining_usd: 0~10,000,000 또는 null(모름)");
-    } else if (key === "external_first" || key === "byo_agent_requires_pro") {
+    } else if (key === "external_first" || key === "byo_agent_requires_pro" || key === "azure_fallback") {
       if (typeof value === "boolean") out[key] = value; else errors.push(`${key}: true/false`);
     } else errors.push(`${key}: 모르는 항목`);
   }

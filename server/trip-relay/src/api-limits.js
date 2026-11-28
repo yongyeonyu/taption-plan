@@ -8,7 +8,8 @@ export const COUNTERS = Object.freeze([
   { name: "flights", env: "FLIGHT_DAILY_CALLS", limit: 400 },
   { name: "algolia-key", env: "ALGOLIA_KEY_DAILY", limit: 3_000 },
   { name: "algolia-search", env: "ALGOLIA_SEARCH_DAILY", limit: 5_000 },
-  { name: "google-places", env: "GOOGLE_PLACES_DAILY", limit: 30 },
+  // CRD1128A02(G5): failClosed 카운터는 세지 못하면 상류를 부르지 않는다(하드 캡).
+  { name: "google-places", env: "GOOGLE_PLACES_DAILY", limit: 30, failClosed: true },
   { name: "tour", env: "TOUR_DAILY", limit: 1_000 },
   { name: "kakao", env: "KAKAO_DAILY", limit: 10_000 },
   { name: "ai-places-kakao", env: null, limit: 30 },
@@ -34,6 +35,9 @@ export function counterLimit(env, name) {
   return Number.isInteger(value) && value > 0 ? value : counter.limit;
 }
 
+/** 수를 세지 못하면 상류를 막아야 하는 카운터인가. */
+export const counterFailsClosed = (name) => BY_NAME.get(name)?.failClosed === true;
+
 /** 상류 주소가 어느 카운터에 드는가. 세지 않는 상류는 null. */
 export function counterFor(target) {
   let url;
@@ -50,8 +54,9 @@ export function counterFor(target) {
   return null;
 }
 
-/** Voyage AI 상한 기본값(VYG1124A01). env `VOYAGE_DAILY_TOKEN_CAP`·`VOYAGE_TOTAL_TOKEN_CAP`·`VOYAGE_RPM`·`VOYAGE_TPM`으로만 바꾼다. */
-export const VOYAGE_CAPS = Object.freeze({ dailyTokens: 1_000_000, totalTokens: 150_000_000, rpm: 3, tpm: 10_000 });
+/** Voyage AI 상한 기본값(VYG1124A01). 누적 상한은 모델마다다(totalTokens 임베딩, rerankTotalTokens 리랭크, CRD1128A02).
+ * env `VOYAGE_DAILY_TOKEN_CAP`·`VOYAGE_TOTAL_TOKEN_CAP`·`VOYAGE_RERANK_TOTAL_TOKEN_CAP`·`VOYAGE_RPM`·`VOYAGE_TPM`으로만 바꾼다. */
+export const VOYAGE_CAPS = Object.freeze({ dailyTokens: 1_000_000, totalTokens: 150_000_000, rerankTotalTokens: 150_000_000, rpm: 3, tpm: 10_000 });
 
 /** 카드 등록(2026-11-24) 뒤 조직 상한 — Usage Tier 1(API1124B01). 화면 문구용. 서버가 스스로 조절하는 값은 VOYAGE_CAPS·env 쪽이다. */
 export const VOYAGE_TIER1 = Object.freeze({
@@ -82,7 +87,7 @@ export const API_LIMITS = Object.freeze([
   { id: "voyage", label: "Voyage AI", provider: "Voyage AI(MongoDB Atlas)", unit: "tokens",
     today: VOYAGE_CAPS.dailyTokens, month: null, total: VOYAGE_CAPS.totalTokens, source: "server", configured: [["VOYAGE_API_KEY"]],
     where: "MongoDB Atlas › AI Model APIs › 사용량",
-    note: `의미 검색(임베딩·리랭크). 우리가 건 상한이고 무료 토큰은 다시 차지 않습니다. ${voyageTier1Text()}. ${voyageSelfCapText()}` },
+    note: `의미 검색(임베딩·리랭크). 우리가 건 상한(누적은 모델마다)이고 무료 토큰은 다시 차지 않습니다. ${voyageTier1Text()}. ${voyageSelfCapText()}` },
   // API1124B01: Voyage와 같은 회사(MongoDB)라 바로 뒤에 둔다. M0에는 요청/일 쿼터가 없어 한도는 모두 null이다(추측하지 않는다).
   { id: "mongodb_atlas", label: "MongoDB Atlas (벡터 색인)", provider: "MongoDB Atlas", unit: "requests",
     today: null, month: null, total: null, source: "server",

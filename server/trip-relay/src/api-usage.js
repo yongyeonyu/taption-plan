@@ -5,12 +5,12 @@
 // - 모르는 한도는 null로 둔다(추측 없음). D1이 없거나 표가 없으면 그 값만 null이고 나머지는 그대로 준다.
 // - Durable Object 읽기는 이 운영자 길에서만 한다. 요청 경로에는 「상류를 실제로 부를 때 1씩」만 더한다(캐시 적중은 세지 않는다).
 import { ROUTE_CODES } from "./ai-core.js";
-import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFor, counterLimit } from "./api-limits.js";
+import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFailsClosed, counterFor, counterLimit } from "./api-limits.js";
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, tooMany } from "./http.js";
 import { chargeWrites, userState } from "./state.js";
 import { openSearchStore } from "./search-store.js";
-import { readUsage, usageDay, voyageConfig } from "./voyage.js";
+import { VOYAGE_DEFAULTS, readUsage, usageDay, voyageConfig } from "./voyage.js";
 
 const DAY_MS = 86_400_000;
 const NO_LIMIT = Number.MAX_SAFE_INTEGER; // 한도를 모르는 카운터는 막지 않고 세기만 한다
@@ -19,16 +19,24 @@ const NO_LIMIT = Number.MAX_SAFE_INTEGER; // 한도를 모르는 카운터는 �
 
 /**
  * 상류 주소를 보고 맞는 서버 전체 카운터(`global:<이름>`)에서 1을 뺀 뒤 부르는 fetch.
- * 한도가 다 되면 상류를 부르지 않고 던지며 `meter.over`에 남긴다. 세는 일 자체가 실패하면 세지 않고 그냥 부른다.
+ * 한도가 다 되면 상류를 부르지 않고 던지며 `meter.over`에 남긴다. 세는 일 자체가 실패하면 세지 않고 그냥 부르되,
+ * `failClosed` 카운터(구글 Places)는 부르지 않고 `meter.blocked`에 남긴다.
  */
 export function meteredFetch(ctx) {
   const base = ctx.env.FETCH ?? fetch;
-  const meter = { over: null };
+  const meter = { over: null, blocked: null };
   meter.fetch = async (target, init) => {
     const name = counterFor(target instanceof Request ? target.url : target);
     if (name) {
       let counted = { ok: true };
-      try { counted = await userState(ctx.env, "global:" + name).call("countDaily", { name, limit: counterLimit(ctx.env, name) ?? NO_LIMIT, now: ctx.now }); } catch { /* 세지 못해도 요청은 한다 */ }
+      try {
+        counted = await userState(ctx.env, "global:" + name).call("countDaily", { name, limit: counterLimit(ctx.env, name) ?? NO_LIMIT, now: ctx.now });
+      } catch {
+        if (counterFailsClosed(name)) {
+          meter.blocked = name;
+          throw new Error("counter_unavailable");
+        }
+      }
       if (!counted.ok) {
         meter.over = { name, retryAfter: counted.retryAfter ?? 3_600 };
         throw new Error("daily_limit");
@@ -39,10 +47,13 @@ export function meteredFetch(ctx) {
   return meter;
 }
 
-/** 서버 전체 하루 한도로 상류를 못 불러 실패한 응답이면 429로 바꾼다. 다른 답(캐시·부분 성공)은 그대로 둔다. */
-export const meteredResponse = (meter, response) => (meter.over && response.status >= 400
-  ? tooMany(`${meter.over.name.replace(/-/g, "_")}_daily_limit`, meter.over.retryAfter)
-  : response);
+/** 서버 전체 하루 한도로 상류를 못 불러 실패한 응답이면 429로, 세지 못해 막았으면 503으로 바꾼다. 다른 답(캐시·부분 성공)은 그대로 둔다. */
+export function meteredResponse(meter, response) {
+  if (response.status < 400) return response;
+  if (meter.over) return tooMany(`${meter.over.name.replace(/-/g, "_")}_daily_limit`, meter.over.retryAfter);
+  if (meter.blocked) return json({ error: `${meter.blocked.replace(/-/g, "_")}_counter_unavailable` }, 503);
+  return response;
+}
 
 // MARK: 읽기(운영자)
 
@@ -79,12 +90,25 @@ function row(entry, { env, counts, voyage, device, atlasDocs }) {
   const used = { today: null, month: null, total: null };
   let source = entry.source, status;
   const parts = [];
+  let worstModel = null; // Voyage: 누적 상한에 가장 가까운 모델의 비율
   if (entry.id === "voyage") {
     const config = voyageConfig(env);
     limit.today = config?.dailyTokenCap ?? entry.today;
     limit.total = config?.totalTokenCap ?? entry.total;
     if (!voyage) source = "absent"; // D1이 없거나 voyage_usage 표가 아직 없다
-    else { used.today = voyage.today; used.total = voyage.total; }
+    else {
+      // 줄의 누적은 임베딩 모델(임베딩 상한이 보는 값), 모델마다의 누적과 상한은 parts에 둔다(CRD1128A02).
+      const embedModel = config?.embedModel ?? VOYAGE_DEFAULTS.embedModel;
+      const rerankModel = config?.rerankModel ?? VOYAGE_DEFAULTS.rerankModel;
+      const caps = new Map([[rerankModel, config?.rerankTotalTokenCap ?? VOYAGE_DEFAULTS.rerankTotalTokenCap], [embedModel, limit.total]]);
+      used.today = voyage.today;
+      used.total = voyage.byModel[embedModel] ?? 0;
+      for (const name of new Set([embedModel, rerankModel, ...Object.keys(voyage.byModel)])) {
+        const part = { label: `${name} 누적`, source: "server", used: voyage.byModel[name] ?? 0, limit: caps.get(name) ?? null };
+        worstModel = Math.max(worstModel ?? 0, percentOf(part.used, part.limit) ?? 0);
+        parts.push(part);
+      }
+    }
   } else if (entry.counter) {
     const main = counts[entry.counter];
     const extra = (entry.also ?? []).map((name) => counts[name]);
@@ -120,7 +144,7 @@ function row(entry, { env, counts, voyage, device, atlasDocs }) {
   const totalPercent = percentOf(used.total, limit.total);
   if (source === "absent") status = "absent";
   else if (source === "unconnected" || configured === false) status = "unconnected";
-  else status = statusOf(percent === null ? totalPercent : Math.max(percent, totalPercent ?? 0));
+  else status = statusOf(percent === null ? totalPercent : Math.max(percent, totalPercent ?? 0, worstModel ?? 0));
   return {
     id: entry.id, label: entry.label, provider: entry.provider, unit: entry.unit, source,
     used, limit, remaining: { today: remainingOf(used.today, limit.today), ...(limit.total !== null ? { total: remainingOf(used.total, limit.total) } : {}) },

@@ -10,7 +10,7 @@
 // 반영은 하지 않는다. 앱이 결과를 보고(또는 auto면 바로) 스스로 반영한다.
 import { BUILT_IN_AGENT, claimTask, createTask, finishTask, isId, reopenTask, routeReason, validTimeZone } from "./ai-core.js";
 import { openGate, settleFailure, settleSuccess } from "./ai-gate.js";
-import { callModel, providers } from "./ai-models.js";
+import { callModel, providers, usableProviders } from "./ai-models.js";
 import { tourKey } from "./ai-ping.js";
 import { commandPattern, recordLearningEvent } from "./ai-learning.js";
 import { searchConfig, validCity, INDEX_NAME } from "./algolia.js";
@@ -477,8 +477,13 @@ export async function commandRoute(ctx, body) {
   const reason = routeReason(parsed.route);
   const gate = await openGate(ctx, { db, tz: parsed.tz, reason, counted: !parsed.followUp });
   if (gate.response) return gate.response;
+  const usable = usableProviders(list, gate.config);
+  if (!usable.length) {
+    await gate.release();
+    return fail(503, "ai_unavailable");
+  }
   // 앱이 먼저 끊어도 작업을 마치고 락을 푼다(waitUntil).
-  const work = runCommand(ctx, db, parsed, list, gate, reason).finally(() => gate.release());
+  const work = runCommand(ctx, db, parsed, usable, gate, reason).finally(() => gate.release());
   ctx.defer?.(work.catch(() => {}));
   return await work;
 }

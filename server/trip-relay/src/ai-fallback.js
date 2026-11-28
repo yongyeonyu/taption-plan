@@ -12,7 +12,7 @@
 import { BUILT_IN_AGENT, claimTask, createTask, finishTask, hasProAccess, quotaView, readSystem, ensureUser, validTimeZone, localClock, userTimeZone } from "./ai-core.js";
 import { SERVER_AI_RATE, openGate, settleFailure, settleSuccess } from "./ai-gate.js";
 import { backgroundTaskType, recordLearningEvent, taskPattern } from "./ai-learning.js";
-import { callModel, providers } from "./ai-models.js";
+import { callModel, providers, usableProviders } from "./ai-models.js";
 import { COMMAND_ITEM_SCHEMA, dataBlock, redact, shapeCommand } from "./assist.js";
 import { sha256Hex } from "./crypto.js";
 import { json } from "./http.js";
@@ -216,7 +216,7 @@ async function runFallback(ctx, body) {
   // 2) 모델이 필요하면 관문(월 예산·주/평생 한도·분당·동시 1건)을 한 번 연다. 막히면 모델 일은 남겨 두고 나머지만 한다.
   let gate = null, budget = 0, blocked = null;
   if (modelPicks.length) {
-    if (!providers(ctx.env).length) blocked = "ai_unavailable";
+    if (!usableProviders(providers(ctx.env), config).length) blocked = "ai_unavailable";
     else {
       const opened = await openGate(ctx, { db, tz: parsed.tz, reason: "classify", lock: SERVER_AI_RATE.backgroundLock });
       if (opened.response) blocked = (await opened.response.clone().json().catch(() => ({}))).error ?? "blocked";
@@ -296,7 +296,7 @@ async function runRoute(ctx, row, task, plan) {
 async function runModel(ctx, db, gate, row, task, today, attempt, deadline) {
   const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : 500, now: ctx.now });
   if (!global.ok) return null;
-  const list = providers(ctx.env);
+  const list = usableProviders(providers(ctx.env), gate.config);
   attempt.spent = true;
   const result = await callModel(list, {
     system: taskPrompt(row, task, today), messages: [{ role: "user", text: "Handle the task." }], tools: [TASK_TOOL], maxTokens: FALLBACK_LIMITS.maxTokens, temperature: 0.1,

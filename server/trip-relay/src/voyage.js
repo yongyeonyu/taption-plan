@@ -6,7 +6,8 @@
 // - 좌표 꼴·네 자리 넘는 숫자·이메일·전화 꼴이 든 글은 상류로 보내지 않는다(앱이 먼저 거르고 서버가 한 번 더 본다). 그 자리는 null이다.
 // - 실패는 오류가 아니라 저하다: 429·5xx·타임아웃은 한 번 다시 부르고, 그래도 안 되면 `{vectors:null}`·`{scores:null}`로 답한다.
 //   앱은 그때 기기 안 검색 순서 그대로 답한다.
-// - 무료 토큰은 다시 차지 않아서 하루·누적 상한을 건다. 상한에 닿으면 임베딩만 멈추고 리랭크는 계속한다.
+// - 무료 토큰은 모델마다이고 다시 차지 않아서 상한을 건다(CRD1128A02). 하루 상한(전체 합)은 임베딩만 멈춘다.
+//   누적 상한은 모델마다다: 임베딩 모델이 닿으면 임베딩이, 리랭크 모델이 닿으면 리랭크가 멈춘다.
 // - QTA1124A01 18절: 서버 의미 검색은 유료·베타 전용이다. 무료는 403 pro_required(기기 안 검색만). 판정은 ai-core.hasProAccess 하나.
 import { serverSearchDenied } from "./ai-core.js";
 import { VOYAGE_CAPS } from "./api-limits.js";
@@ -23,6 +24,7 @@ export const VOYAGE_DEFAULTS = Object.freeze({
   tpm: VOYAGE_CAPS.tpm,
   dailyTokenCap: VOYAGE_CAPS.dailyTokens,
   totalTokenCap: VOYAGE_CAPS.totalTokens,
+  rerankTotalTokenCap: VOYAGE_CAPS.rerankTotalTokens,
 });
 
 export const VOYAGE_LIMITS = Object.freeze({
@@ -54,6 +56,7 @@ export function voyageConfig(env) {
     tpm: positive(env.VOYAGE_TPM, VOYAGE_DEFAULTS.tpm),
     dailyTokenCap: positive(env.VOYAGE_DAILY_TOKEN_CAP, VOYAGE_DEFAULTS.dailyTokenCap),
     totalTokenCap: positive(env.VOYAGE_TOTAL_TOKEN_CAP, VOYAGE_DEFAULTS.totalTokenCap),
+    rerankTotalTokenCap: positive(env.VOYAGE_RERANK_TOTAL_TOKEN_CAP, VOYAGE_DEFAULTS.rerankTotalTokenCap),
     // input_type은 실측하지 못한 값이라 400이면 빼고 다시 부른다. 계속 400이면 env로 꺼 둔다.
     inputType: env.VOYAGE_INPUT_TYPE !== "off",
   };
@@ -186,12 +189,14 @@ export async function rerank(env, query, documents, { topK = VOYAGE_LIMITS.topK,
 
 export const usageDay = (now) => new Date(now).toISOString().slice(0, 10); // UTC 날짜(서버의 다른 하루 수와 같은 경계)
 
-/** 오늘·누적 토큰 합. 표를 읽지 못하면 null(그때는 상류를 부르지 않는다). */
+/** 오늘·누적 토큰 합과 모델별 누적(byModel). 표를 읽지 못하면 null(그때는 상류를 부르지 않는다). */
 export async function readUsage(db, now) {
   try {
     const row = await db.prepare("SELECT COALESCE(SUM(tokens), 0) AS total, COALESCE(SUM(CASE WHEN day = ? THEN tokens ELSE 0 END), 0) AS today, COALESCE(SUM(CASE WHEN day = ? THEN requests ELSE 0 END), 0) AS requests FROM voyage_usage")
       .bind(usageDay(now), usageDay(now)).first();
-    return { today: Number(row?.today ?? 0), total: Number(row?.total ?? 0), requests: Number(row?.requests ?? 0) };
+    const models = (await db.prepare("SELECT model, SUM(tokens) AS tokens FROM voyage_usage GROUP BY model").bind().all()).results ?? [];
+    const byModel = Object.fromEntries(models.map((entry) => [entry.model, Number(entry.tokens)]));
+    return { today: Number(row?.today ?? 0), total: Number(row?.total ?? 0), requests: Number(row?.requests ?? 0), byModel };
   } catch {
     return null;
   }
@@ -235,8 +240,8 @@ export async function embedRoute(ctx, body) {
   const degraded = (reason, extra = {}) => json({ format: "bokki-embed", version: 1, vectors: null, reason, model: config.embedModel, limits: limitsOf(config), ...extra }, 200);
   const usage = await readUsage(db, ctx.now);
   if (!usage) return degraded("accounting_unavailable");
-  // 상한에 닿으면 임베딩만 멈춘다. 앱은 「의미 색인을 잠시 멈췄어요」 한 줄만 보인다.
-  if (usage.total >= config.totalTokenCap) return degraded("token_cap", { cap: "total" });
+  // 임베딩 상한에 닿으면 임베딩만 멈춘다. 앱은 「의미 색인을 잠시 멈췄어요」 한 줄만 보인다.
+  if ((usage.byModel[config.embedModel] ?? 0) >= config.totalTokenCap) return degraded("token_cap", { cap: "total" });
   if (usage.today >= config.dailyTokenCap) return degraded("token_cap", { cap: "daily" });
   const result = await embed(ctx.env, texts, { inputType, ...options(ctx) });
   await record(db, ctx.now, config.embedModel, "embed", result.tokens, result.requests);
@@ -256,7 +261,10 @@ export async function rerankRoute(ctx, body) {
   if (problem) return unprocessable(problem === "bad_texts" ? "bad_documents" : problem);
   if (!Number.isInteger(topK) || topK < 1 || topK > VOYAGE_LIMITS.documents) return unprocessable("bad_top_k");
   const degraded = (reason, extra = {}) => json({ format: "bokki-rerank", version: 1, scores: null, reason, model: config.rerankModel, limits: limitsOf(config), ...extra }, 200);
-  if (!(await readUsage(db, ctx.now))) return degraded("accounting_unavailable");
+  const usage = await readUsage(db, ctx.now);
+  if (!usage) return degraded("accounting_unavailable");
+  // 리랭크 모델의 누적 상한. 앱은 점수가 없으면 기기 순서를 그대로 쓴다.
+  if ((usage.byModel[config.rerankModel] ?? 0) >= config.rerankTotalTokenCap) return degraded("token_cap", { cap: "total" });
   const result = await rerank(ctx.env, query, documents, { topK, ...options(ctx) });
   await record(db, ctx.now, config.rerankModel, "rerank", result.tokens, result.requests);
   if (!result.scores) return degraded(result.reason, result.retryAfter ? { retryAfter: result.retryAfter } : {});

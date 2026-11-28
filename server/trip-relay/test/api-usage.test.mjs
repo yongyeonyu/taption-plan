@@ -316,3 +316,33 @@ test("한도 표는 한 곳: 코드의 기본값과 같은 숫자이고, env로�
   }
   assert.deepEqual(API_LIMITS.filter((entry) => entry.today === null).map((entry) => entry.id), ["mongodb_atlas", "google_maps_ios", "ex", "tago", "posthog"], "Atlas M0는 요청/일 쿼터가 없다(API1124B01)");
 });
+
+// CRD1128A02(G2): Voyage 줄은 모델마다 누적과 상한을 보이고, 상태는 가장 찬 모델을 따른다.
+test("Voyage 모델별 누적: 줄의 누적은 임베딩 모델, 리랭크만 80%를 넘어도 warn", async () => {
+  const db = new FakeD1();
+  const insert = db.db.prepare("INSERT INTO voyage_usage(day, model, kind, tokens, requests) VALUES(?,?,?,?,?)");
+  insert.run("2026-11-01", "voyage-4-lite", "embed", 1_000_000, 2);
+  insert.run("2026-11-01", "rerank-3-lite", "rerank", 130_000_000, 3);
+  const { env } = await registered({ RELAY_DB: db, VOYAGE_API_KEY: "fake-voyage-key" });
+  const voyage = (await usage(env)).rows.find((row) => row.id === "voyage");
+  assert.deepEqual([voyage.used.total, voyage.status], [1_000_000, "warn"]);
+  assert.deepEqual(voyage.parts.map((part) => [part.label, part.used, part.limit]), [["voyage-4-lite 누적", 1_000_000, 150_000_000], ["rerank-3-lite 누적", 130_000_000, 150_000_000]]);
+});
+
+// CRD1128A02(G5): 구글 Places는 하드 캡이라 수를 세지 못하면 상류를 부르지 않는다. 다른 카운터는 전처럼 부른다.
+test("카운터 저장이 실패하면 구글 Places는 503으로 막고 상류를 부르지 않는다. 카카오는 그대로 부른다", async () => {
+  const { env, search } = await registered({ KAKAO_REST_API_KEY: "k", GOOGLE_PLACES_KEY: "g" });
+  const hosts = [];
+  env.FETCH = async (target) => { hosts.push(new URL(String(target)).hostname); return new Response(JSON.stringify({ documents: [] }), { status: 200 }); };
+  const real = env.USER_STATE;
+  env.USER_STATE = {
+    idFromName: (name) => (name === "global:google-places" || name === "global:kakao" ? { broken: true } : real.idFromName(name)),
+    get: (id) => (id?.broken ? { fetch: async () => { throw new Error("storage down"); }, call: async () => { throw new Error("storage down"); } } : real.get(id)),
+  };
+  const google = await send(env, "/photo/search?source=google&query=cafe", "GET", undefined, search);
+  assert.equal(google.status, 503);
+  assert.deepEqual(await google.json(), { error: "google_places_counter_unavailable" });
+  assert.deepEqual(hosts, []);
+  assert.equal((await send(env, "/kakao/keyword?query=cafe", "GET", undefined, search)).status, 200);
+  assert.deepEqual(hosts, ["dapi.kakao.com"]);
+});
