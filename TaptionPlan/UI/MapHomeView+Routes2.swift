@@ -300,42 +300,13 @@ extension MapHomeView {
             return
         }
         let worker = Task.detached(priority: .utility) {
-            try Task.checkCancellation()
-            var overlayOperationCount = 0
-            let overlayRequests = ExpectedRouteRequestEngine.requests(
+            try Self.buildExpectedRouteRequestBatch(
                 travel: travel,
-                places: [],
-                readings: normalizedReadings,
-                in: day,
-                through: dayEnd,
-                frequentPlaces: [],
-                gpsLoggingInterval: gpsLoggingInterval,
-                operationCount: &overlayOperationCount
-            )
-            try Task.checkCancellation()
-            var playbackOperationCount = 0
-            let playbackRequests = ExpectedRouteRequestEngine.requests(
-                travel: travel,
-                places: [],
-                readings: playbackReadings,
-                in: day,
-                through: dayEnd,
-                frequentPlaces: [],
-                gpsLoggingInterval: gpsLoggingInterval,
-                operationCount: &playbackOperationCount
-            )
-            try Task.checkCancellation()
-            return MapHomeExpectedRouteRequestBatch(
-                overlayRequests: overlayRequests,
-                playbackRequests: playbackRequests,
-                overlayOperationCount: overlayOperationCount,
-                playbackOperationCount: playbackOperationCount,
-                readingsWithPointCount: normalizedReadings.reduce(into: 0) {
-                    if $1.point != nil { $0 += 1 }
-                },
-                unconfirmedTravelCount: travel.reduce(into: 0) {
-                    if !$1.isConfirmed { $0 += 1 }
-                }
+                normalizedReadings: normalizedReadings,
+                playbackReadings: playbackReadings,
+                day: day,
+                dayEnd: dayEnd,
+                gpsLoggingInterval: gpsLoggingInterval
             )
         }
         let batch: MapHomeExpectedRouteRequestBatch
@@ -386,123 +357,34 @@ extension MapHomeView {
         // 지도를 두 번 다시 그리던 것이 손짓 중 끊김으로 이어졌다(실사용 기록, PRF1030A02).
         let allExpectedCached = limitedRequests.allSatisfy { (expectedRouteCache[$0]?.count ?? 0) >= 2 }
         if !allExpectedCached {
-            let fallbackExpected = limitedRequests.map {
-                expectedRouteOverlay(for: $0, coordinates: [
-                    CLLocationCoordinate2D(
-                        latitude: $0.start.latitude,
-                        longitude: $0.start.longitude
-                    ),
-                    CLLocationCoordinate2D(
-                        latitude: $0.end.latitude,
-                        longitude: $0.end.longitude
-                    ),
-                ])
-            }
-            let fallbackProjection = makeWBSPlaybackProjection(
-                expected: fallbackExpected,
-                generated: [],
-                expectedRouteRequests: batch.playbackRequests
-            )
-            let excludedLegIDs = Set(
-                fallbackExpected.map { "movement-\($0.id.uuidString)" }
-                    + storedWBSResolvedRoutes.map(\.legID)
-            )
-            let fallbackGenerated = Array(
-                generatedWBSRouteOverlays(
-                    from: fallbackProjection,
-                    excluding: excludedLegIDs
-                ).prefix(
-                    max(
-                        0,
-                        MapHomeForecastRouteDisplayPolicy.maximumVisibleRoutes
-                            - fallbackExpected.count
-                    )
-                )
-            )
-            recordExpectedRouteProjectionDiagnostics(
-                phase: "fallback",
-                projection: fallbackProjection,
-                expected: fallbackExpected,
-                generated: fallbackGenerated,
-                excludedLegIDs: excludedLegIDs
-            )
-            _ = applyForecastRouteState(
-                MapHomeForecastRouteState(
-                    expected: fallbackExpected,
-                    generated: fallbackGenerated,
-                    refreshGeneration: generation,
-                    inputKey: inputKey
-                )
+            applyStraightLineExpectedRoutes(
+                limitedRequests,
+                playbackRequests: batch.playbackRequests,
+                generation: generation,
+                inputKey: inputKey
             )
         }
 
         // 길 찾기가 실패해 직선으로 둔 것이 있으면 다음 갱신에서 다시 찾는다.
-        var allRoutesResolved = true
-        var resolvedExpected: [MapHomeExpectedRouteOverlay] = []
-        for request in limitedRequests {
-            guard isCurrentExpectedRouteRefresh(
-                generation: generation,
-                inputKey: inputKey
-            ) else { return }
-            let coordinates: [CLLocationCoordinate2D]
-            if let cached = expectedRouteCache[request], cached.count >= 2 {
-                coordinates = cached
-            } else {
-                let resolved = await mapKitRouteCoordinates(for: request)
-                guard isCurrentExpectedRouteRefresh(
-                    generation: generation,
-                    inputKey: inputKey
-                ) else { return }
-                if resolved.count >= 2 {
-                    expectedRouteCache[request] = resolved
-                    coordinates = resolved
-                } else {
-                    allRoutesResolved = false
-                    coordinates = [
-                        CLLocationCoordinate2D(
-                            latitude: request.start.latitude,
-                            longitude: request.start.longitude
-                        ),
-                        CLLocationCoordinate2D(
-                            latitude: request.end.latitude,
-                            longitude: request.end.longitude
-                        ),
-                    ]
-                }
-            }
-            resolvedExpected.append(
-                expectedRouteOverlay(for: request, coordinates: coordinates)
-            )
-        }
+        guard let expectedResult = await resolveExpectedRouteOverlays(
+            limitedRequests,
+            generation: generation,
+            inputKey: inputKey
+        ) else { return }
+        let resolvedExpected = expectedResult.overlays
+        var allRoutesResolved = expectedResult.allResolved
         guard isCurrentExpectedRouteRefresh(
             generation: generation,
             inputKey: inputKey
         ) else { return }
 
-        let resolvedProjection = makeWBSPlaybackProjection(
-            expected: resolvedExpected,
-            generated: [],
-            expectedRouteRequests: batch.playbackRequests
+        let resolved = generatedRouteOverlays(
+            around: resolvedExpected,
+            playbackRequests: batch.playbackRequests
         )
-        var resolvedGenerated = Array(
-            generatedWBSRouteOverlays(
-                from: resolvedProjection,
-                excluding: Set(
-                    resolvedExpected.map { "movement-\($0.id.uuidString)" }
-                        + storedWBSResolvedRoutes.map(\.legID)
-                )
-            ).prefix(
-                max(
-                    0,
-                    MapHomeForecastRouteDisplayPolicy.maximumVisibleRoutes
-                        - resolvedExpected.count
-                )
-            )
-        )
-        let resolvedExcludedLegIDs = Set(
-            resolvedExpected.map { "movement-\($0.id.uuidString)" }
-                + storedWBSResolvedRoutes.map(\.legID)
-        )
+        let resolvedProjection = resolved.projection
+        var resolvedGenerated = resolved.generated
+        let resolvedExcludedLegIDs = resolved.excludedLegIDs
         recordExpectedRouteProjectionDiagnostics(
             phase: "resolved_before_network_routes",
             projection: resolvedProjection,
@@ -510,38 +392,13 @@ extension MapHomeView {
             generated: resolvedGenerated,
             excludedLegIDs: resolvedExcludedLegIDs
         )
-        var networkResolvedCount = 0
-        for index in resolvedGenerated.indices {
-            guard isCurrentExpectedRouteRefresh(
-                generation: generation,
-                inputKey: inputKey
-            ) else { return }
-            guard let transport = wbsRouteTransport(for: resolvedGenerated[index].mode),
-                  let start = resolvedGenerated[index].coordinates.first,
-                  let end = resolvedGenerated[index].coordinates.last else { continue }
-            let coordinates = await MapHomeAppleRouteResolver.shared.resolve(
-                start: start,
-                end: end,
-                transport: transport,
-                departureDate: resolvedGenerated[index].departureDate
-            )
-            guard isCurrentExpectedRouteRefresh(
-                generation: generation,
-                inputKey: inputKey
-            ) else { return }
-            if let coordinates, coordinates.count >= 2 {
-                resolvedGenerated[index] = MapHomeWBSGeneratedRouteOverlay(
-                    id: resolvedGenerated[index].id,
-                    mode: resolvedGenerated[index].mode,
-                    departureDate: resolvedGenerated[index].departureDate,
-                    arrivalDate: resolvedGenerated[index].arrivalDate,
-                    coordinates: coordinates
-                )
-                networkResolvedCount += 1
-            } else {
-                allRoutesResolved = false
-            }
-        }
+        guard let networkResult = await resolveGeneratedRoutesOnNetwork(
+            &resolvedGenerated,
+            generation: generation,
+            inputKey: inputKey
+        ) else { return }
+        let networkResolvedCount = networkResult.resolvedCount
+        if !networkResult.allResolved { allRoutesResolved = false }
         TaptionPlanDiagnosticsLogger.shared.record(
             "expected_route_network_resolution",
             fields: [
@@ -586,6 +443,212 @@ extension MapHomeView {
             focusMapOnAllRoutes()
         }
         persistMapDayCache()
+    }
+
+    /// 예상 경로 요청(지도용·재생용)을 만든다. 화면 밖 작업에서 부른다.
+    nonisolated static func buildExpectedRouteRequestBatch(
+        travel: [TravelSegment],
+        normalizedReadings: [SensorReading],
+        playbackReadings: [SensorReading],
+        day: TimeSpan,
+        dayEnd: Date,
+        gpsLoggingInterval: TimeInterval
+    ) throws -> MapHomeExpectedRouteRequestBatch {
+        try Task.checkCancellation()
+        var overlayOperationCount = 0
+        let overlayRequests = ExpectedRouteRequestEngine.requests(
+            travel: travel,
+            places: [],
+            readings: normalizedReadings,
+            in: day,
+            through: dayEnd,
+            frequentPlaces: [],
+            gpsLoggingInterval: gpsLoggingInterval,
+            operationCount: &overlayOperationCount
+        )
+        try Task.checkCancellation()
+        var playbackOperationCount = 0
+        let playbackRequests = ExpectedRouteRequestEngine.requests(
+            travel: travel,
+            places: [],
+            readings: playbackReadings,
+            in: day,
+            through: dayEnd,
+            frequentPlaces: [],
+            gpsLoggingInterval: gpsLoggingInterval,
+            operationCount: &playbackOperationCount
+        )
+        try Task.checkCancellation()
+        return MapHomeExpectedRouteRequestBatch(
+            overlayRequests: overlayRequests,
+            playbackRequests: playbackRequests,
+            overlayOperationCount: overlayOperationCount,
+            playbackOperationCount: playbackOperationCount,
+            readingsWithPointCount: normalizedReadings.reduce(into: 0) {
+                if $1.point != nil { $0 += 1 }
+            },
+            unconfirmedTravelCount: travel.reduce(into: 0) {
+                if !$1.isConfirmed { $0 += 1 }
+            }
+        )
+    }
+
+    /// 예상 경로 둘레로 재생 투영을 만들고, 예상 경로·저장된 길과 겹치지 않는 이동 구간을 남은 칸만큼 고른다.
+    func generatedRouteOverlays(
+        around expected: [MapHomeExpectedRouteOverlay],
+        playbackRequests: [ExpectedRouteRequest]
+    ) -> (projection: MapHomeWBSPlaybackProjection, generated: [MapHomeWBSGeneratedRouteOverlay], excludedLegIDs: Set<String>) {
+        let projection = makeWBSPlaybackProjection(
+            expected: expected,
+            generated: [],
+            expectedRouteRequests: playbackRequests
+        )
+        let excludedLegIDs = Set(
+            expected.map { "movement-\($0.id.uuidString)" }
+                + storedWBSResolvedRoutes.map(\.legID)
+        )
+        let generated = Array(
+            generatedWBSRouteOverlays(
+                from: projection,
+                excluding: excludedLegIDs
+            ).prefix(
+                max(
+                    0,
+                    MapHomeForecastRouteDisplayPolicy.maximumVisibleRoutes
+                        - expected.count
+                )
+            )
+        )
+        return (projection, generated, excludedLegIDs)
+    }
+
+    /// 길 찾기 전, 모든 예상 경로를 출발·도착 직선으로 먼저 그린다.
+    func applyStraightLineExpectedRoutes(
+        _ limitedRequests: [ExpectedRouteRequest],
+        playbackRequests: [ExpectedRouteRequest],
+        generation: UInt64,
+        inputKey: MapHomeExpectedRouteInputKey
+    ) {
+        let fallbackExpected = limitedRequests.map {
+            expectedRouteOverlay(for: $0, coordinates: [
+                CLLocationCoordinate2D(
+                    latitude: $0.start.latitude,
+                    longitude: $0.start.longitude
+                ),
+                CLLocationCoordinate2D(
+                    latitude: $0.end.latitude,
+                    longitude: $0.end.longitude
+                ),
+            ])
+        }
+        let fallback = generatedRouteOverlays(
+            around: fallbackExpected,
+            playbackRequests: playbackRequests
+        )
+        let fallbackGenerated = fallback.generated
+        recordExpectedRouteProjectionDiagnostics(
+            phase: "fallback",
+            projection: fallback.projection,
+            expected: fallbackExpected,
+            generated: fallbackGenerated,
+            excludedLegIDs: fallback.excludedLegIDs
+        )
+        _ = applyForecastRouteState(
+            MapHomeForecastRouteState(
+                expected: fallbackExpected,
+                generated: fallbackGenerated,
+                refreshGeneration: generation,
+                inputKey: inputKey
+            )
+        )
+    }
+
+    /// 예상 경로마다 길을 찾는다(캐시 우선). 갱신이 낡으면 nil.
+    func resolveExpectedRouteOverlays(
+        _ limitedRequests: [ExpectedRouteRequest],
+        generation: UInt64,
+        inputKey: MapHomeExpectedRouteInputKey
+    ) async -> (overlays: [MapHomeExpectedRouteOverlay], allResolved: Bool)? {
+        var allRoutesResolved = true
+        var resolvedExpected: [MapHomeExpectedRouteOverlay] = []
+        for request in limitedRequests {
+            guard isCurrentExpectedRouteRefresh(
+                generation: generation,
+                inputKey: inputKey
+            ) else { return nil }
+            let coordinates: [CLLocationCoordinate2D]
+            if let cached = expectedRouteCache[request], cached.count >= 2 {
+                coordinates = cached
+            } else {
+                let resolved = await mapKitRouteCoordinates(for: request)
+                guard isCurrentExpectedRouteRefresh(
+                    generation: generation,
+                    inputKey: inputKey
+                ) else { return nil }
+                if resolved.count >= 2 {
+                    expectedRouteCache[request] = resolved
+                    coordinates = resolved
+                } else {
+                    allRoutesResolved = false
+                    coordinates = [
+                        CLLocationCoordinate2D(
+                            latitude: request.start.latitude,
+                            longitude: request.start.longitude
+                        ),
+                        CLLocationCoordinate2D(
+                            latitude: request.end.latitude,
+                            longitude: request.end.longitude
+                        ),
+                    ]
+                }
+            }
+            resolvedExpected.append(
+                expectedRouteOverlay(for: request, coordinates: coordinates)
+            )
+        }
+        return (resolvedExpected, allRoutesResolved)
+    }
+
+    /// 만들어 낸 이동 구간을 Apple 길 찾기로 다시 잇는다. 갱신이 낡으면 nil.
+    func resolveGeneratedRoutesOnNetwork(
+        _ generated: inout [MapHomeWBSGeneratedRouteOverlay],
+        generation: UInt64,
+        inputKey: MapHomeExpectedRouteInputKey
+    ) async -> (resolvedCount: Int, allResolved: Bool)? {
+        var networkResolvedCount = 0
+        var allResolved = true
+        for index in generated.indices {
+            guard isCurrentExpectedRouteRefresh(
+                generation: generation,
+                inputKey: inputKey
+            ) else { return nil }
+            guard let transport = wbsRouteTransport(for: generated[index].mode),
+                  let start = generated[index].coordinates.first,
+                  let end = generated[index].coordinates.last else { continue }
+            let coordinates = await MapHomeAppleRouteResolver.shared.resolve(
+                start: start,
+                end: end,
+                transport: transport,
+                departureDate: generated[index].departureDate
+            )
+            guard isCurrentExpectedRouteRefresh(
+                generation: generation,
+                inputKey: inputKey
+            ) else { return nil }
+            if let coordinates, coordinates.count >= 2 {
+                generated[index] = MapHomeWBSGeneratedRouteOverlay(
+                    id: generated[index].id,
+                    mode: generated[index].mode,
+                    departureDate: generated[index].departureDate,
+                    arrivalDate: generated[index].arrivalDate,
+                    coordinates: coordinates
+                )
+                networkResolvedCount += 1
+            } else {
+                allResolved = false
+            }
+        }
+        return (networkResolvedCount, allResolved)
     }
 
     func expectedRouteOverlay(

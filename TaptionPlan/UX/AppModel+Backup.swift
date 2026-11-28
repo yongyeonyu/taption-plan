@@ -268,6 +268,41 @@ extension AppModel {
             )
             isDeletingUserData = false
         }
+        guard await cancelPendingWorkForDeletion(at: deletionCutoff) else { return }
+        await resetInMemoryStateForDeletion()
+        var deletionFailures = await deleteStoresForDeletion(includingBackups: includingBackups)
+        deletionFailures += clearLocalTracesForDeletion()
+        TaptionPlanDiagnosticsLogger.shared.clear()
+        // The replacement snapshot is post-deletion state, so release the
+        // cross-process fence before writing it. `isDeletingUserData` still
+        // blocks ordinary mutations until this method returns.
+        TaptionDataDeletionFence.finish(
+            generation: dataDeletionGeneration
+        )
+        if deletionFailures.isEmpty,
+           !(await persist(allowingDeletion: true)) {
+            deletionFailures.append(AppLanguagePreference.text(
+                korean: "빈 저장본",
+                english: "Empty snapshot"
+            ))
+        }
+        if !deletionFailures.isEmpty {
+            userFacingError = AppLanguagePreference.text(
+                korean: "일부 데이터를 삭제하지 못했습니다: ",
+                english: "Some data could not be deleted: "
+            ) + deletionFailures.joined(separator: ", ")
+            TaptionPlanDiagnosticsLogger.shared.record(
+                "user_data_deletion_incomplete",
+                level: .error,
+                fields: ["stores": deletionFailures.joined(separator: ",")]
+            )
+        }
+    }
+
+    // MARK: 전체 삭제 단계 (순서가 중요하다: 작업 멈춤 → 메모리 비움 → 저장소 삭제 → 기기 흔적 삭제)
+
+    /// 진행 중인 작업을 모두 멈추고 끝날 때까지 기다린다. 기다리다 취소되면 false.
+    private func cancelPendingWorkForDeletion(at deletionCutoff: Date) async -> Bool {
         foregroundPreparationGeneration &+= 1
         let pendingTasks = [
             bootstrapTask,
@@ -332,9 +367,14 @@ extension AppModel {
                     korean: "데이터 삭제가 취소되었습니다. 다시 시도해 주세요.",
                     english: "Data deletion was cancelled. Please try again."
                 )
-                return
+                return false
             }
         }
+        return true
+    }
+
+    /// 화면·메모리 상태를 빈 기록으로 되돌린다.
+    private func resetInMemoryStateForDeletion() async {
         _ = voiceMemoRecorder.stop()
         voiceMemoPlayer.stop()
         isRecordingVoiceMemo = false
@@ -393,12 +433,14 @@ extension AppModel {
         lastWatchHealthSnapshotRawRetryAt = nil
         lastWatchHealthSnapshotRawRetryFingerprint = nil
         lastWatchHealthSnapshotRawRetryAttemptAt = nil
+    }
+
+    /// 저장소(동기화·앱 기록·센서·건강·기기 원본·Watch·날짜별·보호 스냅샷·백업)를 지우고, 못 지운 이름을 돌려준다.
+    private func deleteStoresForDeletion(includingBackups: Bool) async -> [String] {
         var deletionFailures: [String] = []
         func recordDeletionFailure(_ label: String, _ error: Error) {
             deletionFailures.append(label)
-            Self.integrationLogger.error(
-                "Data deletion failed: \(label, privacy: .public), \(error.localizedDescription, privacy: .public)"
-            )
+            Self.logDeletionFailure(label, error)
         }
         if let cloudSyncService {
             do {
@@ -494,6 +536,16 @@ extension AppModel {
                     error)
             }
         }
+        return deletionFailures
+    }
+
+    /// 기기에 남은 흔적(Watch 상태·위젯·진단 로그·업로드 사본·음성 메모·내보내기 임시 파일)을 지운다.
+    private func clearLocalTracesForDeletion() -> [String] {
+        var deletionFailures: [String] = []
+        func recordDeletionFailure(_ label: String, _ error: Error) {
+            deletionFailures.append(label)
+            Self.logDeletionFailure(label, error)
+        }
         securityStatus = securityService?.status ?? securityStatus
         appleWatchDataReceiptStore.clear()
         watchConnectivityService.clearLocalState()
@@ -556,30 +608,12 @@ extension AppModel {
                 isDirectory: true
             )
         )
-        TaptionPlanDiagnosticsLogger.shared.clear()
-        // The replacement snapshot is post-deletion state, so release the
-        // cross-process fence before writing it. `isDeletingUserData` still
-        // blocks ordinary mutations until this method returns.
-        TaptionDataDeletionFence.finish(
-            generation: dataDeletionGeneration
+        return deletionFailures
+    }
+
+    private static func logDeletionFailure(_ label: String, _ error: Error) {
+        integrationLogger.error(
+            "Data deletion failed: \(label, privacy: .public), \(error.localizedDescription, privacy: .public)"
         )
-        if deletionFailures.isEmpty,
-           !(await persist(allowingDeletion: true)) {
-            deletionFailures.append(AppLanguagePreference.text(
-                korean: "빈 저장본",
-                english: "Empty snapshot"
-            ))
-        }
-        if !deletionFailures.isEmpty {
-            userFacingError = AppLanguagePreference.text(
-                korean: "일부 데이터를 삭제하지 못했습니다: ",
-                english: "Some data could not be deleted: "
-            ) + deletionFailures.joined(separator: ", ")
-            TaptionPlanDiagnosticsLogger.shared.record(
-                "user_data_deletion_incomplete",
-                level: .error,
-                fields: ["stores": deletionFailures.joined(separator: ",")]
-            )
-        }
     }
 }
