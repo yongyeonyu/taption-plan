@@ -114,3 +114,23 @@ extension FlightFareTests {
         XCTAssertNil(built.externalLink, "만들 때도 https가 아니면 버린다")
     }
 }
+
+/// REL1128A01: 소수 금액(외화)은 카드에서 반올림해 보이지 않는다.
+@MainActor
+final class FlightFareDecimalTests: XCTestCase {
+    func testForeignFareKeepsItsDecimals() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let start = Date.now.addingTimeInterval(86_400)
+        model.snapshot.settings.travelTripItems = [TravelTripItem(
+            tripID: "t1", itemID: "a", kind: "flight", title: "KE1201", start: start, end: start.addingTimeInterval(3_600),
+            startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil, flightNumber: "KE1201"
+        )]
+        let entry = LedgerEntry(occurredAt: .now, amount: 89.5, currency: "USD", title: "대한항공")
+        let outcome = await FlightFareLinker.handle(entry, text: "대한항공 KE1201 항공권 승인 USD 89.50", model: model)
+        XCTAssertEqual(outcome, .attached)
+        let card = try XCTUnwrap(model.snapshot.settings.travelTripItems?.first)
+        XCTAssertEqual(FlightFare.fareText(card, language: .korean), "USD 89.5 · 결제 문자")
+        XCTAssertEqual(card.fareAmount, 90, "예전 빌드가 읽는 정수 칸은 그대로 둔다")
+    }
+}

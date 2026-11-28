@@ -68,6 +68,8 @@ enum FlightFare {
         var flightNumber: String?
         var airlineCode: String?
         var isRoundTrip: Bool
+        /// 반올림 전 금액(외화 소수점).
+        var exactAmount: Double?
     }
 
     enum Match: Equatable, Sendable {
@@ -106,7 +108,9 @@ enum FlightFare {
             return item.fareSource == "canceled" ? language.text("취소됨", "Canceled") : nil
         }
         let currency = item.fareCurrency ?? "KRW"
-        let number = amount.formatted()
+        // 예전 빌드가 금액만 바꾼 경우에는 남아 있는 소수 값을 쓰지 않는다.
+        let number = item.fareAmountExact.flatMap { Int($0.rounded()) == amount ? $0.formatted(.number.precision(.fractionLength(0...2))) : nil }
+            ?? amount.formatted()
         let money = currency == "KRW" ? "₩\(number)" : "\(currency) \(number)"
         let source = (item.fareSource ?? "").hasPrefix("paymentText") ? language.text("결제 문자", "payment text") : language.text("직접", "manual")
         let round = (item.fareSource ?? "").hasSuffix(":roundTrip") ? language.text(" · 왕복 결제", " · round trip") : ""
@@ -127,12 +131,14 @@ enum FlightFareLinker {
         guard status == .normal else { return .ignored }
         let expense = FlightFare.Expense(
             id: entry.id.uuidString, amount: Int(entry.amount.rounded()), currency: entry.currency, tripID: entry.tripID,
-            flightNumber: FlightFare.flightNumber(in: text), airlineCode: airline, isRoundTrip: text.contains("왕복")
+            flightNumber: FlightFare.flightNumber(in: text), airlineCode: airline, isRoundTrip: text.contains("왕복"),
+            exactAmount: entry.amount
         )
         switch FlightFare.match(expense, cards: model.snapshot.settings.travelTripItems ?? []) {
         case let .attach(tripID, itemID, roundTrip):
             let source = "paymentText" + (roundTrip ? ":roundTrip" : "")
-            return await model.attachFare(tripID: tripID, itemID: itemID, amount: expense.amount, currency: expense.currency, source: source, expenseID: expense.id) ? .attached : .ignored
+            return await model.attachFare(tripID: tripID, itemID: itemID, amount: expense.amount, currency: expense.currency, source: source, expenseID: expense.id,
+                                          exactAmount: expense.exactAmount) ? .attached : .ignored
         case .candidates: return .candidates
         case .none: return .ignored
         }
@@ -150,10 +156,10 @@ enum FlightFareLinker {
 }
 
 extension AppModel {
-    func attachFare(tripID: String, itemID: String, amount: Int, currency: String, source: String, expenseID: String) async -> Bool {
+    func attachFare(tripID: String, itemID: String, amount: Int, currency: String, source: String, expenseID: String, exactAmount: Double? = nil) async -> Bool {
         var items = snapshot.settings.travelTripItems ?? []
         guard acceptsDataMutation(), let index = items.firstIndex(where: { $0.tripID == tripID && $0.itemID == itemID }), items[index].isFlight else { return false }
-        items[index].applyFare(amount: amount, currency: currency, source: source, expenseID: expenseID)
+        items[index].applyFare(amount: amount, currency: currency, source: source, expenseID: expenseID, exactAmount: exactAmount)
         snapshot.settings.travelTripItems = items
         return await persist()
     }

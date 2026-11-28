@@ -618,6 +618,8 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
     public var fareCurrency: String?
     public var fareSource: String?
     public var fareExpenseID: String?
+    /// 소수점이 있는 금액(외화)의 원래 값(REL1128A01). 정수 금액이면 nil이라 키를 쓰지 않는다. `fareAmount`는 반올림한 값 그대로라 예전 빌드도 읽는다.
+    public var fareAmountExact: Double?
     /// 이 칸이 어디서 왔는지(ARCH1120A01): `alert`(알림 자동)·`pack`(도시 팩)·`ai`·`manual`. 없으면 예전 저장본이라 알 수 없다. 키를 쓰지 않아 예전 바이트가 그대로다.
     public var source: String?
     /// 도시 팩 항목 참조(`source == "pack"`일 때).
@@ -634,7 +636,7 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
                 legIndex: Int? = nil, itineraryID: String? = nil, pnrLocal: String? = nil, flightLog: String? = nil,
                 fareAmount: Int? = nil, fareCurrency: String? = nil, fareSource: String? = nil, fareExpenseID: String? = nil,
                 source: String? = nil, packRef: TravelPackRef? = nil, externalLink: String? = nil, externalProvider: String? = nil,
-                travelMode: String? = nil, travelMinutes: Int? = nil) {
+                travelMode: String? = nil, travelMinutes: Int? = nil, fareAmountExact: Double? = nil) {
         self.tripID = tripID
         self.itemID = itemID
         self.kind = kind
@@ -669,6 +671,7 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
         self.externalProvider = externalProvider
         self.travelMode = travelMode
         self.travelMinutes = travelMinutes
+        self.fareAmountExact = fareAmountExact
     }
 
     /// 외부 링크는 https이고 300자 이하인 것만 저장한다(그 밖은 nil).
@@ -679,13 +682,14 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
     }
 
     /// 결제한 항공권 가격을 붙인다(지출 하나에 카드 하나).
-    public mutating func applyFare(amount: Int, currency: String, source: String, expenseID: String) {
+    public mutating func applyFare(amount: Int, currency: String, source: String, expenseID: String, exactAmount: Double? = nil) {
         fareAmount = amount; fareCurrency = currency; fareSource = source; fareExpenseID = expenseID
+        fareAmountExact = exactAmount.flatMap { $0.isFinite && $0 != $0.rounded() ? $0 : nil }
     }
 
     /// 가격 연결을 푼다(지출을 지웠을 때). 카드는 남는다.
     public mutating func clearFare() {
-        fareAmount = nil; fareCurrency = nil; fareSource = nil; fareExpenseID = nil
+        fareAmount = nil; fareCurrency = nil; fareSource = nil; fareExpenseID = nil; fareAmountExact = nil
     }
 
     /// 비행 구간 정보를 한 번에 넣는다.
