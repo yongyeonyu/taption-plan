@@ -871,17 +871,3 @@ extension MapHomeView {
         Set(TravelPlanSchedule.days(model.settings.travelPlanStops))
     }
 }
-
-enum TravelTripSchedule {
-    /// 오늘, 또는 진행 중인 여행의 첫날(그곳 현지 날짜를 기기 달력의 같은 날짜로) 가운데 이른 쪽.
-    static func earliestSelectableDay(items: [TravelTripItem], now: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
-        let today = calendar.startOfDay(for: now)
-        let ongoingStarts = Dictionary(grouping: items, by: \.tripID).values.compactMap { trip -> Date? in
-            guard let last = trip.map(\.end).max(), last >= today, let first = trip.min(by: { $0.start < $1.start }) else { return nil }
-            var local = Calendar(identifier: .gregorian)
-            local.timeZone = TimeZone(secondsFromGMT: first.startOffsetSeconds) ?? calendar.timeZone
-            return calendar.date(from: local.dateComponents([.year, .month, .day], from: first.start)).map(calendar.startOfDay)
-        }
-        return min(today, ongoingStarts.min() ?? today)
-    }
-}

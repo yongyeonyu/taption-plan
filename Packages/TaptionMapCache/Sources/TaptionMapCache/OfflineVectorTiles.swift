@@ -30,7 +30,10 @@ public struct OfflineVectorLimits: Sendable {
 /// OpenFreeMap 주소. TileJSON·글꼴·아이콘은 자원으로 저장한다.
 public enum OfflineVectorResources {
     public static let host = "tiles.openfreemap.org"
-    public static let tileJSONURL = URL(string: "https://tiles.openfreemap.org/planet")!
+    public static let tileJSONURL: URL = {
+        guard let url = URL(string: "https://tiles.openfreemap.org/planet") else { preconditionFailure("잘못된 고정 주소") }
+        return url
+    }()
 }
 
 /// 저장소 안의 위치. 타일은 판(버전)과 관계없이 z/x/y로 저장한다.

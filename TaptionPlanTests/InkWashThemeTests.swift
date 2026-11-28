@@ -935,20 +935,6 @@ final class InkWashThemeTests: XCTestCase {
         XCTAssertNil(TripImportAIApp.chatGPT.url(prompt: nil)?.query)
     }
 
-    /// REV1110A02: 이미 시작한 여행은 첫날부터 고를 수 있다.
-    func testTravelModeOpensOngoingTripStart() throws {
-        let now = Date(timeIntervalSinceReferenceDate: 816_000_000)
-        let calendar = Calendar.autoupdatingCurrent
-        let today = calendar.startOfDay(for: now)
-        func item(_ trip: String, _ start: TimeInterval, _ end: TimeInterval) -> TravelTripItem {
-            TravelTripItem(tripID: trip, itemID: "i", kind: "sight", title: "t", start: now.addingTimeInterval(start), end: now.addingTimeInterval(end),
-                           startOffsetSeconds: calendar.timeZone.secondsFromGMT(for: now), endOffsetSeconds: calendar.timeZone.secondsFromGMT(for: now), planID: nil)
-        }
-        XCTAssertEqual(TravelTripSchedule.earliestSelectableDay(items: [], now: now), today)
-        XCTAssertEqual(TravelTripSchedule.earliestSelectableDay(items: [item("old", -10 * 86_400, -9 * 86_400)], now: now), today, "끝난 여행은 열지 않는다")
-        let ongoing = TravelTripSchedule.earliestSelectableDay(items: [item("now", -2 * 86_400, 86_400)], now: now)
-        XCTAssertEqual(ongoing, calendar.startOfDay(for: now.addingTimeInterval(-2 * 86_400)))
-    }
 }
 
 /// REV1110A03: 3차 리뷰 수정.

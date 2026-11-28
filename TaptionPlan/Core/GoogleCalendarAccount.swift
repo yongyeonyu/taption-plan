@@ -364,7 +364,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
     }
 
     private func postToken(_ fields: [String: String], isRefresh: Bool) async throws -> TokenResponse {
-        var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
+        var request = URLRequest(url: URL(constant: "https://oauth2.googleapis.com/token"))
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = fields
@@ -513,7 +513,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
 
     /// 해제할 때 구글 쪽 권한도 취소한다. 실패해도 로컬 토큰은 지운다.
     private static func revoke(_ token: String) async {
-        var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/revoke")!)
+        var request = URLRequest(url: URL(constant: "https://oauth2.googleapis.com/revoke"))
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = "token=\(formEncode(token))".data(using: .utf8)

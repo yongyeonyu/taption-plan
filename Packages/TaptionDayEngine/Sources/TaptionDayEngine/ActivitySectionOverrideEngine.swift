@@ -6,54 +6,6 @@ import TaptionTransit
 import TaptionDiagnostics
 import TaptionRules
 
-/// 겹침 제거 뒤 하나의 자동 기록이 여러 표시 조각으로 갈렸을 때, 사용자가
-/// 고른 조각만 수동 파생 기록으로 교정한다. 센서 원본 전체에 교정을 걸면
-/// 떨어져 보이는 다른 조각까지 함께 바뀌므로 표시 구간을 별도 ID로 보존한다.
-public enum ActivityFragmentCorrectionEngine: Sendable {
-    public static func needsSeparateRecord(
-        source: ActualRecord,
-        displayedSpan: TimeSpan,
-        tolerance: TimeInterval = 1
-    ) -> Bool {
-        guard let sourceEnd = source.endedAt else { return true }
-        return abs(source.startedAt.timeIntervalSince(displayedSpan.start))
-                > tolerance
-            || abs(sourceEnd.timeIntervalSince(displayedSpan.end)) > tolerance
-    }
-
-    public static func record(
-        source: ActualRecord,
-        displayedSpan: TimeSpan,
-        correctedSpan: TimeSpan,
-        option: ActivityCorrectionOption?,
-        createdAt: Date = .now
-    ) -> ActualRecord {
-        ActualRecord(
-            id: stableID(sourceID: source.id, span: displayedSpan),
-            planID: source.planID,
-            routineID: source.routineID,
-            title: option?.title ?? source.title,
-            categoryID: option?.categoryID ?? source.categoryID,
-            startedAt: correctedSpan.start,
-            endedAt: correctedSpan.end,
-            source: .manual,
-            confidence: .high,
-            createdAt: createdAt,
-            behavior: option?.behavior ?? source.behavior,
-            evidence: ["사용자가 표시 구간을 분류함"],
-            modelVersion: "manual-activity-fragment-v1",
-            manuallyCorrected: true
-        )
-    }
-
-    public static func stableID(sourceID: UUID, span: TimeSpan) -> UUID {
-        let start = ActivitySectionOverrideEngine.milliseconds(span.start)
-        let end = ActivitySectionOverrideEngine.milliseconds(span.end)
-        let seed = "activity-fragment.\(sourceID.uuidString).\(start).\(end)"
-        return StableRecordID.foldedFNV(seed)
-    }
-}
-
 public struct ActivitySectionOverridePiece: Hashable, Sendable {
     public var span: TimeSpan
     public var option: ActivityCorrectionOption

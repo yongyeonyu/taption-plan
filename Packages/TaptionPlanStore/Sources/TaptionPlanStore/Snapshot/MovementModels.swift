@@ -234,69 +234,6 @@ public struct MapPredictedRouteDecision: Identifiable, Codable, Hashable, Sendab
     }
 }
 
-public struct TravelSegmentGroup: Identifiable, Hashable, Sendable {
-    public var id: UUID
-    public var segments: [TravelSegment]
-
-    public init(segments: [TravelSegment]) {
-        self.segments = segments.sorted { $0.span.start < $1.span.start }
-        id = self.segments.first?.id ?? UUID()
-    }
-
-    public var segmentIDs: [UUID] {
-        segments.map(\.id)
-    }
-
-    public var mode: TravelMode {
-        segments.first?.mode ?? .walking
-    }
-
-    public var span: TimeSpan {
-        let now = Date.now
-        return TimeSpan(
-            start: segments.first?.span.start ?? now,
-            end: segments.last?.span.end ?? now
-        )
-    }
-
-    public var distanceMeters: Double {
-        segments.reduce(0) { $0 + $1.distanceMeters }
-    }
-
-    public var confidence: ConfidenceLevel {
-        if segments.contains(where: { $0.confidence == .low }) {
-            return .low
-        }
-        if segments.allSatisfy({ $0.confidence == .high }) {
-            return .high
-        }
-        return .medium
-    }
-
-    public var confirmedCount: Int {
-        segments.filter(\.isConfirmed).count
-    }
-
-    public var isConfirmed: Bool {
-        !segments.isEmpty && confirmedCount == segments.count
-    }
-
-    public var evidence: [String] {
-        var seen = Set<String>()
-        return segments.flatMap(\.evidence).filter {
-            seen.insert($0).inserted
-        }
-    }
-
-    public var fromPlaceID: UUID? {
-        segments.first?.fromPlaceID
-    }
-
-    public var toPlaceID: UUID? {
-        segments.last?.toPlaceID
-    }
-}
-
 public struct TravelModeCorrection: Identifiable, Codable, Hashable, Sendable {
     public var id: UUID
     public var fromPlaceKey: String?

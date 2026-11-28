@@ -1360,6 +1360,13 @@
 
 ## 검증 기록
 
+### 구조 정리 1차: 고정 주소·안 쓰는 코드·구조 문서 (2026-11-28, RFT1128A01~03, 웨이브 3)
+
+- RFT1128A01: 제품 코드의 `URL(string: "…")!` 4곳을 없앰. `TaptionPlanCore`에 `URL(constant:)`(StaticString, 틀리면 주소를 적고 멈춤)을 두고 구글 토큰·해지·OSM 저작권 링크에 씀. `TaptionMapCache`는 의존을 늘리지 않으려 같은 처리를 그 자리에서 함. 패키지 시험 1건.
+- RFT1128A02(대표 승인 2026-11-28 객관식, 4개 모두): 부르는 곳 없는 코드 삭제 — `TaptionPlan/UI/TimelineDetailPanel.swift`(파일 통째, `TimelineDetailSection` 65줄), `ActivityFragmentCorrectionEngine`(48줄)과 그 시험 2건, `TravelSegmentGroup`(63줄, 저장 형식 아님), `TravelTripSchedule`(14줄)과 그 시험 1건. 계획에 있던 `planBand`·`TravelPlanBand`·`MapHomeRailPlanSpan`은 여행 계획 띠로 지금도 쓰여 남김. `TravelTripSchedule`의 「진행 중 여행은 첫날부터 고르기」(REV1110A02)는 지금 화면에서 부르지 않음 — 다른 길로 대신하는지 실기기에서 볼 것.
+- RFT1128A03: `docs/ARCHITECTURE_V2.md` — 지금의 계층·패키지 의존·경계 규칙 5개·앱의 `@_exported` 자리·새 기능/패키지 넣는 법·남은 구조 일.
+- 검증: 앱 `TaptionPlanTests` 전체 3,497건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 지운 시험 3건 빠짐). `TaptionPlanCore`·`TaptionMapCache`·`TaptionPlanStore`·`TaptionDayEngine` 빌드·시험, 구조 지표·경계 검사 통과.
+
 ### 심사·개인정보 2차 (2026-11-28, ASR1128A01~05, 대표 「남은 액션아이템 전부 실행」 웨이브 1)
 
 - ASR1128A01: `PrivacyInfo.xcprivacy`에 DiskSpace 사유 `E174.1`(시즌 팩 내려받기 전 공간 확인, `SeasonPackDownloader.swift:88`)과 수집 항목 건강·피트니스(앱 기능, 연결 안 함·추적 안 함)를 더함. 걸음·수면이 외부 AI 연결 때 중계 서버로 가기 때문.

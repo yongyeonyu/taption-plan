@@ -327,27 +327,6 @@ extension FeatureEngineTests {
         )
     }
 
-    func testFragmentCorrectionReusesWholeFinishedRecord() {
-        let source = ActualRecord(
-            planID: nil,
-            title: "활동",
-            categoryID: "activity",
-            startedAt: makeDate(2026, 8, 12, 7, 0),
-            endedAt: makeDate(2026, 8, 12, 8, 0),
-            source: .location
-        )
-
-        XCTAssertFalse(
-            ActivityFragmentCorrectionEngine.needsSeparateRecord(
-                source: source,
-                displayedSpan: TimeSpan(
-                    start: source.startedAt,
-                    end: source.endedAt ?? source.startedAt
-                )
-            )
-        )
-    }
-
     func testActivitySectionReplaceMakesTrimmedSidesUnconfirmed() {
         let original = TimeSpan(
             start: makeDate(2026, 8, 12, 9, 0),
