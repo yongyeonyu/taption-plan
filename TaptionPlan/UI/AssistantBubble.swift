@@ -163,7 +163,22 @@ enum AssistantBubbleStore {
     static var url: URL { AssistantActionLog.url.deletingLastPathComponent().appendingPathComponent("assistant-bubbles.json") }
 
     static func load(from file: URL = url) -> [AssistantBubble] {
-        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([AssistantBubble].self, from: $0) } ?? []
+        read(from: file) ?? []
+    }
+
+    /// 파일이 없으면 빈 목록, 있는데 읽지 못하면(잠금 중·깨짐) nil. nil을 빈 목록으로 보고 쓰면 남은 말풍선이 사라진다(REL1128A01).
+    static func read(from file: URL = url) -> [AssistantBubble]? {
+        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
+        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([AssistantBubble].self, from: $0) }
+    }
+
+    /// 고쳐 쓰기 전에 읽는다. 읽을 수 없는 파일은 nil(쓰지 않는다), 내용이 깨진 파일은 `.unreadable`로 옆에 남기고 새로 시작한다.
+    static func editable(_ file: URL = url) -> [AssistantBubble]? {
+        if let bubbles = read(from: file) { return bubbles }
+        guard let data = try? Data(contentsOf: file),
+              (try? data.write(to: file.appendingPathExtension("unreadable"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+        else { return nil }
+        return []
     }
 
     static func save(_ bubbles: [AssistantBubble], to file: URL = url) {
@@ -182,24 +197,29 @@ enum AssistantBubbleStore {
 
     /// 앱을 켤 때·날이 바뀔 때 부른다. 지울 것이 없으면 쓰지 않는다.
     static func cleanExpired(now: Date = .now, calendar: Calendar = .autoupdatingCurrent, file: URL = url) {
-        let bubbles = load(from: file)
+        guard let bubbles = editable(file) else { return }
         let kept = bubbles.filter { !isExpired($0, now: now, calendar: calendar) }
         if kept.count != bubbles.count { save(kept, to: file) }
     }
 
     /// 하루 48개를 넘으면 nil. 날이 지난 event는 함께 지운다.
     static func add(_ bubble: AssistantBubble, now: Date = .now, calendar: Calendar = .autoupdatingCurrent, file: URL = url) -> AssistantBubble? {
-        var bubbles = load(from: file).filter { !isExpired($0, now: now, calendar: calendar) }
+        guard let stored = editable(file) else { return nil }
+        var bubbles = stored.filter { !isExpired($0, now: now, calendar: calendar) }
         guard bubbles.filter({ calendar.isDate($0.start, inSameDayAs: bubble.start) }).count < dayLimit else { return nil }
         bubbles.append(bubble)
         save(bubbles, to: file)
         return bubble
     }
 
-    static func remove(_ id: UUID, file: URL = url) { save(load(from: file).filter { $0.id != id }, to: file) }
+    static func remove(_ id: UUID, file: URL = url) {
+        guard let bubbles = editable(file) else { return }
+        save(bubbles.filter { $0.id != id }, to: file)
+    }
 
     static func hide(_ id: UUID, file: URL = url) {
-        save(load(from: file).map { var copy = $0; if copy.id == id { copy.hidden = true }; return copy }, to: file)
+        guard let bubbles = editable(file) else { return }
+        save(bubbles.map { var copy = $0; if copy.id == id { copy.hidden = true }; return copy }, to: file)
     }
 
     /// 그 시각에 보일 말풍선(BUB1110A02). 1순위 그날의 event(시간대가 있으면 그 안), 2순위 그 시각의 routine.
@@ -314,8 +334,10 @@ final class AssistantBubbleBoard {
     }
 
     func refresh(now: Date = .now) {
-        let list = bubbles ?? AssistantBubbleStore.load(from: file)
-        bubbles = list
+        // 읽지 못한 결과는 담아 두지 않고 다음에 다시 읽는다.
+        let read = bubbles ?? AssistantBubbleStore.read(from: file)
+        bubbles = read
+        let list = read ?? []
         let next: AssistantBubble?
         if let viewedTime {
             next = AssistantBubbleStore.active(at: viewedTime, in: list)
@@ -328,11 +350,11 @@ final class AssistantBubbleBoard {
         }
         if next != active { active = next }
         // 새 기기·백업 복원처럼 파일이 비었으면 앱 DB에서 한 번 되살린다.
-        if list.isEmpty, !triedArchive, file == AssistantBubbleStore.url {
+        if read?.isEmpty == true, !triedArchive, file == AssistantBubbleStore.url {
             triedArchive = true
             Task { @MainActor in
                 let stored = await AssistantBubbleArchive.all()
-                if !stored.isEmpty, (self.bubbles ?? []).isEmpty { AssistantBubbleStore.save(stored, to: AssistantBubbleStore.url) }
+                if !stored.isEmpty, AssistantBubbleStore.read()?.isEmpty == true { AssistantBubbleStore.save(stored, to: AssistantBubbleStore.url) }
             }
         }
     }

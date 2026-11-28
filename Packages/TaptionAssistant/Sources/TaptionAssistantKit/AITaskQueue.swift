@@ -167,8 +167,21 @@ public enum AITaskQueue {
         env.defaults.removeObject(forKey: learningWithdrawnKey)
     }
 
+    private static var uploadTail: _Concurrency.Task<Void, Never>?
+
     /// 못 올린 항목을 `POST /tasks`로 올린다. 실패하면 다음에 다시.
+    /// 겹쳐 부르면 차례로 돌아, 앞에서 받은 항목을 또 보내지 않는다(REL1128A01).
     public static func upload(env: AssistantRegistration.Environment) async {
+        let previous = uploadTail
+        let task = _Concurrency.Task {
+            await previous?.value
+            await send(env: env)
+        }
+        uploadTail = task
+        await task.value
+    }
+
+    private static func send(env: AssistantRegistration.Environment) async {
         let list = unsent(env.defaults)
         guard !list.isEmpty, isSharing(env.client()), let master = env.secrets.read(.master) else { return }
         // AIG1126A01: 학습에 동의했으면 일마다 표시한다. 서버는 이 표시가 있는 일만 끝난 뒤 비식별 패턴을 봉인해 남긴다.

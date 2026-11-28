@@ -102,8 +102,21 @@ enum MemoPolishQueue {
 
     static let needsUploadKey = "memoPolishQueueNeedsUpload"
 
+    private static var uploadTail: Task<Void, Never>?
+
     /// 목록이 있으면 `POST /polish`, 비었으면 `DELETE /polish`. 실패하면 다음에 다시 올린다.
+    /// 겹쳐 부르면 차례로 돌아 늦게 끝난 옛 목록이 새 목록을 덮지 않는다(REL1128A01).
     static func upload(env: AssistantRegistration.Environment = .live) async {
+        let previous = uploadTail
+        let task = Task { @MainActor in
+            await previous?.value
+            await send(env: env)
+        }
+        uploadTail = task
+        await task.value
+    }
+
+    private static func send(env: AssistantRegistration.Environment) async {
         guard env.defaults.bool(forKey: needsUploadKey), AITaskQueue.isSharing(env.client()), let master = env.secrets.read(.master) else { return }
         let list = items(env.defaults)
         let call: RelayCall?

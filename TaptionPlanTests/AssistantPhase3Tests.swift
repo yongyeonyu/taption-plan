@@ -2873,3 +2873,51 @@ extension AssistantPhase3Tests {
         AssistantRuleSnapshot.set([])
     }
 }
+
+/// REL1128A01: 말풍선 파일을 읽지 못했을 때 덮어쓰지 않고, 올리기가 겹쳐도 한 번만 보낸다.
+extension AssistantPhase3Tests {
+    private func bubbleFile() -> URL {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("bubbles-\(UUID().uuidString).json")
+        addTeardownBlock {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+            for url in [file, file.appendingPathExtension("unreadable")] { try? FileManager.default.removeItem(at: url) }
+        }
+        return file
+    }
+
+    func testAnUnreadableBubbleFileIsNeverOverwritten() throws {
+        let file = bubbleFile()
+        let start = Date.now
+        AssistantBubbleStore.save([AssistantBubble(start: start, end: start.addingTimeInterval(600), text: "남을 말")], to: file)
+        let original = try Data(contentsOf: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        XCTAssertNil(AssistantBubbleStore.add(AssistantBubble(start: start, end: start.addingTimeInterval(60), text: "새 말"), file: file))
+        AssistantBubbleStore.hide(UUID(), file: file)
+        AssistantBubbleStore.cleanExpired(file: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        XCTAssertEqual(try Data(contentsOf: file), original)
+    }
+
+    func testADamagedBubbleFileIsKeptAsideBeforeWriting() throws {
+        let file = bubbleFile()
+        let damaged = Data("[{\"id\":".utf8)
+        try damaged.write(to: file)
+        let start = Date.now
+        XCTAssertNotNil(AssistantBubbleStore.add(AssistantBubble(start: start, end: start.addingTimeInterval(60), text: "새 말"), file: file))
+        XCTAssertEqual(AssistantBubbleStore.load(from: file).map(\.text), ["새 말"])
+        XCTAssertEqual(try Data(contentsOf: file.appendingPathExtension("unreadable")), damaged, "깨진 파일은 옆에 남긴다")
+    }
+
+    func testOverlappingTaskUploadsSendTheListOnce() async {
+        let store = defaults()
+        store.set(["k1": "피클"], forKey: AssistantKeyLabels.labelsKey)
+        XCTAssertTrue(AITaskQueue.enqueue(.other, text: "넘긴 일", defaults: store))
+        let env = environment(AssistantMemorySecrets([.master: oldMaster]), store)
+        let first = Task { @MainActor in await AITaskQueue.upload(env: env) }
+        let second = Task { @MainActor in await AITaskQueue.upload(env: env) }
+        await first.value
+        await second.value
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /tasks"])
+        XCTAssertTrue(AITaskQueue.unsent(store).isEmpty)
+    }
+}
