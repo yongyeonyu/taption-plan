@@ -311,12 +311,12 @@ extension AppModel {
                 selectedCatCoat = CatCoat(catStyle: source.settings.catStyle)
                 isStartupSnapshotPartial = true
                 hasPreparedStartupSettings = true
-                TaptionPlanDiagnosticsLogger.shared.record("startup_settings_ready")
+                TaptionDiagnosticsLog.record("startup_settings_ready")
                 #if DEBUG || BENCH
                 MapHomePerfBench.stage("startup_settings_loaded")
                 #endif
             } catch {
-                TaptionPlanDiagnosticsLogger.shared.record("startup_settings_deferred",
+                TaptionDiagnosticsLog.record("startup_settings_deferred",
                     fields: ["error": String(describing: type(of: error))])
             }
         }
@@ -491,7 +491,7 @@ extension AppModel {
             let loaded = try await repository.load()
             prepared = try await Self.preparedLoadedSnapshotInBackground(loaded)
             if revision == snapshotRevision { break }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "store_reload_raced_edit", fields: ["attempt": String(attempt)]
             )
         }

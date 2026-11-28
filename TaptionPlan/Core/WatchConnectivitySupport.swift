@@ -115,7 +115,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         session.transferUserInfo(envelope)
         if session.isReachable {
             session.sendMessage(envelope, replyHandler: nil, errorHandler: { error in
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "watch_ambient_live_ack_failed",
                     level: .notice,
                     fields: ["code": String((error as NSError).code)]
@@ -138,7 +138,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             return
         }
         try session.updateApplicationContext(message)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_payload_delivered",
             fields: ["reachable": String(session.isReachable)]
         )
@@ -147,7 +147,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
                 message,
                 replyHandler: nil,
                 errorHandler: { error in
-                    TaptionPlanDiagnosticsLogger.shared.record(
+                    TaptionDiagnosticsLog.record(
                         "watch_payload_message_failed",
                         level: .error,
                         fields: TaptionDiagnosticError.compactFields(
@@ -425,7 +425,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         error: (any Error)?
     ) {
         storeWatchAppVersion(from: session.receivedApplicationContext)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_connectivity_activation",
             fields: [
                 "state": String(activationState.rawValue),
@@ -560,7 +560,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         if let data = envelope[TaptionWatchEnvelope.healthSnapshotKey] as? Data {
             envelopeFields["health_bytes"] = String(data.count)
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_envelope_received",
             fields: envelopeFields
         )
@@ -593,7 +593,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             return false
         }
         WatchDiagnosticsLogStore.save(report)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_diagnostics_received",
             fields: ["bytes": String(report.utf8.count)]
         )
@@ -609,7 +609,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
               ] as? String else {
             return false
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_purge_background_ack_received",
             fields: [
                 "request_id": purgeRequestID,
@@ -639,7 +639,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
                 TaptionWatchSensorSummary.self,
                 from: data
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_sensor_summary_received",
                 fields: [
                     "transport": transport,
@@ -660,7 +660,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             )
             return summary.endedAt
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_sensor_summary_decode_failed",
                 level: .error,
                 fields: TaptionDiagnosticError.fields(for: error).merging([
@@ -690,7 +690,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
                 TaptionWatchAccelerationChunk.self,
                 from: data
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_acceleration_chunk_received",
                 fields: [
                     "transport": transport,
@@ -710,7 +710,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             )
             return chunk.endedAt
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_acceleration_chunk_decode_failed",
                 level: .error,
                 fields: TaptionDiagnosticError.fields(for: error).merging([
@@ -747,7 +747,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             if let requestID {
                 fields["request_id"] = requestID
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_health_snapshot_received",
                 fields: fields
             )
@@ -760,7 +760,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             if let requestID {
                 fields["request_id"] = requestID
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_health_snapshot_decode_failed",
                 level: .error,
                 fields: fields
@@ -770,7 +770,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
     }
 
     private func recordOversizedPayload(_ event: String, bytes: Int) {
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             event,
             level: .error,
             fields: ["reason": "payload_too_large", "bytes": String(bytes)]
@@ -827,7 +827,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         }
         let message: [String: Any] = [TaptionWatchEnvelope.payloadKey: data]
         try? session.updateApplicationContext(message)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_payload_republished",
             fields: ["reachable": String(session.isReachable)]
         )
@@ -941,7 +941,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         if let requestID {
             fields["request_id"] = requestID
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_contact_received",
             fields: fields
         )

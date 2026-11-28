@@ -133,7 +133,7 @@ extension AppModel {
             if $0.startedAt != $1.startedAt { return $0.startedAt < $1.startedAt }
             return $0.id.uuidString < $1.id.uuidString
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_activity_gap_inference_completed",
             fields: [
                 "fresh": String(fresh.count),
@@ -230,7 +230,7 @@ extension AppModel {
                 if snapshot.actuals != result.0 {
                     snapshot.actuals = result.0
                 }
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "sensor_activity_classification_completed",
                     fields: [
                         "fresh": String(result.1),

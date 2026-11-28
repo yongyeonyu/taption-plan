@@ -79,7 +79,7 @@ extension MapHomeView {
             fields["candidate_names"] = Array(Set(candidates.map(\.name))).sorted().joined(separator: ";")
             fields["candidate_travel_segment_count"] = String(Set(candidates.flatMap(\.travelSegmentIDs)).count)
             fields["decision_count"] = String(decisions.count)
-            TaptionPlanDiagnosticsLogger.shared.record("transit_boarding_candidates_evaluated", fields: fields)
+            TaptionDiagnosticsLog.record("transit_boarding_candidates_evaluated", fields: fields)
         }
         transitBoardingDerived.onUpdate = {
             if !isDayPlaybackRunning { derivedUpdateTick &+= 1 }
@@ -289,7 +289,7 @@ extension MapHomeView {
                 work.expectedRouteRefreshGate.complete(buildSignature)
                 requestWBSPlaybackProjectionRefresh()
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "expected_route_refresh_skipped",
                 metrics: [
                     "built": Double(work.expectedRouteRefreshGate.builtCount),
@@ -329,7 +329,7 @@ extension MapHomeView {
         if wbsExpectedRouteRequestsInputKey != inputKey {
             wbsExpectedRouteRequestsInputKey = inputKey
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "expected_route_requests_built",
             fields: expectedRouteRequestDiagnostics(
                 requests: batch.overlayRequests,
@@ -399,7 +399,7 @@ extension MapHomeView {
         ) else { return }
         let networkResolvedCount = networkResult.resolvedCount
         if !networkResult.allResolved { allRoutesResolved = false }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "expected_route_network_resolution",
             fields: [
                 "generated_requested": String(resolvedGenerated.count),
@@ -713,7 +713,7 @@ extension MapHomeView {
         guard !isTimelineInteractionActive || isDayPlaybackRunning else {
             pendingForecastRouteState = state
             hasDeferredWBSPlaybackRefresh = true
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "expected_route_state_deferred",
                 fields: [
                     "expected_overlay_count": String(state.expected.count),
@@ -727,7 +727,7 @@ extension MapHomeView {
         expectedRouteOverlays = state.expected
         wbsGeneratedRouteOverlays = state.generated
         refreshWBSPlaybackProjection()
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "expected_route_state_applied",
             fields: [
                 "expected_overlay_count": String(state.expected.count),
@@ -910,7 +910,7 @@ extension MapHomeView {
                     dayData = previous
                 }
                 showsCachedPreview = true
-                TaptionPlanDiagnosticsLogger.shared.record("map_incomplete_reload_kept_preview",
+                TaptionDiagnosticsLog.record("map_incomplete_reload_kept_preview",
                     fields: ["readings": String(previous.readings.count)])
             }
         }
@@ -931,7 +931,7 @@ extension MapHomeView {
         )
         snapshotFields["places"] = String(dayData.places.count)
         snapshotFields["travel"] = String(dayData.travel.count)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "map_day_snapshot_loaded",
             fields: snapshotFields
         )
@@ -1007,7 +1007,7 @@ extension MapHomeView {
                 == MapHomeDayCacheReadingsFingerprint(
                     readings: dayData.readings
                 ) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "map_day_cache_rejected",
                 fields: ["reason": "day_content_mismatch"]
             )
@@ -1090,7 +1090,7 @@ extension MapHomeView {
                 overlays: overlays
             )
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "map_day_cache_restored",
             fields: [
                 "day_start": String(

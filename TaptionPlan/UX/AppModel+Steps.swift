@@ -20,7 +20,7 @@ extension AppModel {
             }
         }
         // 걸음 수가 0으로 보일 때 원인(건강 앱 값 없음/센서 값 없음)을 로그로 구분할 수 있게 남긴다.
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "calendar_steps",
             metrics: ["health_days": Double(health.count), "sensor_days": Double(sensor.count)]
         )

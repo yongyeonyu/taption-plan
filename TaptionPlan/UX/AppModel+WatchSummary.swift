@@ -39,7 +39,7 @@ extension AppModel {
         if appleWatchReceivedDataKinds != recentKinds {
             appleWatchReceivedDataKinds = recentKinds
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_receipt_recorded",
             fields: [
                 "kinds": kinds.map(\.rawValue).sorted().joined(separator: ","),
@@ -78,7 +78,7 @@ extension AppModel {
         guard acceptsDataMutation(capturedAt: chunk.endedAt) else { return false }
         activeDataMutationCount += 1
         defer { activeDataMutationCount -= 1 }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_acceleration_chunk_apply_started",
             fields: [
                 "chunk": chunk.id.uuidString,
@@ -94,12 +94,12 @@ extension AppModel {
             do {
                 try await dayDatabase.recordWatchAccelerationChunk(chunk)
                 storedInDayDatabase = true
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "watch_acceleration_day_database_recorded",
                     fields: ["chunk": chunk.id.uuidString]
                 )
             } catch {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "watch_acceleration_day_database_failed",
                     level: .error,
                     fields: TaptionDiagnosticError.fields(for: error).merging([
@@ -109,7 +109,7 @@ extension AppModel {
             }
         }
         guard storedInDayDatabase else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_acceleration_persistence_failed",
                 level: .error,
                 fields: ["chunk": chunk.id.uuidString]
@@ -123,7 +123,7 @@ extension AppModel {
             requestID: requestID
         )
         invalidateRawDays([chunk.startedAt, chunk.endedAt])
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_acceleration_chunk_applied",
             fields: [
                 "chunk": chunk.id.uuidString,
@@ -232,7 +232,7 @@ extension AppModel {
         if !(summary.routePoints ?? []).isEmpty {
             dataKinds.insert(.route)
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_sensor_summary_apply_started",
             fields: [
                 "sequence": String(summary.sequence),
@@ -249,12 +249,12 @@ extension AppModel {
             do {
                 try await dayDatabase.recordWatchSummary(summary)
                 storedInDayDatabase = true
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "watch_day_database_merge_succeeded",
                     fields: ["sequence": String(summary.sequence)]
                 )
             } catch {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "watch_day_database_merge_failed",
                     level: .error,
                     fields: TaptionDiagnosticError.fields(for: error).merging([
@@ -276,7 +276,7 @@ extension AppModel {
                     finalizedWatchSummarySessionIDs.remove(summary.sessionID)
                 }
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_sensor_summary_persistence_failed",
                 level: .error,
                 fields: [
@@ -832,7 +832,7 @@ extension AppModel {
               confirmation.observedEndedAt == suggestion.endedAt,
               confirmation.observedBehavior == suggestion.proposedBehavior
         else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_activity_confirmation_rejected",
                 level: .notice,
                 fields: ["reason": "missing_or_invalid_capability"]

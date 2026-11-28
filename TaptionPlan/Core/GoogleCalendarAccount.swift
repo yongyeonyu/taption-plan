@@ -157,7 +157,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         }
         // 일부 캘린더만 실패하면 읽은 일정은 보여 주고, 전부 실패할 때만 실패로 알린다.
         if failures == targets.count { throw lastError }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "google_calendar_events_loaded",
             metrics: [
                 "calendars": Double(targets.count),
@@ -192,7 +192,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let reason = (try? JSONDecoder().decode(ErrorResponse.self, from: data))?.error.errors?.first?.reason
         guard status == 200 || status == 201 else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "google_calendar_request_failed", level: .error,
                 fields: ["request": "insert_event", "status": String(status), "reason": reason ?? "unknown"]
             )
@@ -206,7 +206,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         guard let event = try? JSONDecoder().decode(Event.self, from: data),
               var record = event.record(parser: Event.Parser(calendar: calendar)) else { throw GoogleCalendarError.writeFailed }
         record.calendarTitle = "구글 캘린더"
-        TaptionPlanDiagnosticsLogger.shared.record("google_calendar_event_created", metrics: ["events": 1])
+        TaptionDiagnosticsLog.record("google_calendar_event_created", metrics: ["events": 1])
         return record
     }
 
@@ -269,7 +269,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 200 { return data }
         // 일정 내용 없이 상태와 구글의 거절 사유만 남긴다.
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "google_calendar_request_failed",
             level: .error,
             fields: [

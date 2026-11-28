@@ -33,7 +33,7 @@ enum LedgerTollRepeatRunner {
         guard LedgerBook.shared.isLoaded else { return }
         for id in LedgerTollRepeat.duplicates(in: LedgerBook.shared.entries) {
             await LedgerBook.shared.delete(id)
-            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_repeat_duplicate_removed", fields: [:])
+            TaptionDiagnosticsLog.record("ledger_toll_repeat_duplicate_removed", fields: [:])
         }
         let entries = LedgerBook.shared.entries
         let isOffDay = { (date: Date) in MapHomeCalendarDayStyle(date: date, calendar: calendar) != .weekday }
@@ -98,7 +98,7 @@ enum LedgerTollRepeatRunner {
             // 영업소는 알지만 요금이 0건이면 배운 금액이 맞는지 몰라 확인을 받는다(TGT1118A01).
             if addition.suspicious || gate.unknownFare.contains(addition.drive.key) { LedgerReviewStore.shared.add(entry, reason: .toll, now: now) } else { await LedgerBook.shared.save(entry) }
             handled.append(addition.drive.key)
-            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_repeat_added", fields: ["amount": String(Int(addition.entry.amount))])
+            TaptionDiagnosticsLog.record("ledger_toll_repeat_added", fields: ["amount": String(Int(addition.entry.amount))])
         }
         // 지난 톨게이트도 같은 길도 아니면 카카오 길찾기에 묻는다(KDR1118A01). 결과는 늘 「확인 필요」로.
         // 출발 이름을 모르는 이동도 영업소를 지났으면 묻는다(TOL1123A01). 카카오는 이름이 아니라 위치 점만 쓴다.
@@ -115,7 +115,7 @@ enum LedgerTollRepeatRunner {
             // 날마다 같은 출퇴근 금액이면 바로 넣고, 아니면 「확인 필요」(TOL1123A05).
             if item.automatic { await LedgerBook.shared.save(item.entry) } else { LedgerReviewStore.shared.add(item.entry, reason: .toll, now: now, point: item.point) }
             handled.append(item.key)
-            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_unknown_fare", fields: [
+            TaptionDiagnosticsLog.record("ledger_toll_gate_unknown_fare", fields: [
                 "learned": item.entry.amount > 0 ? "1" : "0", "automatic": item.automatic ? "1" : "0",
             ])
         }
@@ -176,7 +176,7 @@ enum LedgerTollRepeatRunner {
         for drive in LedgerTollRepeat.merged(drives)
         where drive.end <= now.addingTimeInterval(-LedgerTollRepeat.settle) && !checkedKeys.contains(drive.key) {
             checkedKeys.insert(drive.key)
-            TaptionPlanDiagnosticsLogger.shared.record("ledger_toll_gate_checked",
+            TaptionDiagnosticsLog.record("ledger_toll_gate_checked",
                                                        fields: checkFields(drive: drive, units: units, entries: entries, handled: handled, outcome: outcomes[drive.key]))
         }
     }

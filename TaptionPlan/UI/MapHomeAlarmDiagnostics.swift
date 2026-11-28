@@ -39,6 +39,6 @@ enum MapHomeAlarmDiagnostics {
 
     static func log(_ record: Record?) {
         guard let record else { return }
-        TaptionPlanDiagnosticsLogger.shared.record(record.event, fields: record.fields, metrics: record.metrics)
+        TaptionDiagnosticsLog.record(record.event, fields: record.fields, metrics: record.metrics)
     }
 }

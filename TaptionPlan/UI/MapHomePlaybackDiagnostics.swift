@@ -62,7 +62,7 @@ struct MapHomePlaybackFrameStats {
             ])
         }
         #endif
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "playback_frame_stats",
             metrics: ["ticks": Double(ticks), "over_12ms": Double(over12ms),
                       "over_20ms": Double(over20ms), "max_ms": maximumMs.rounded(),
@@ -209,12 +209,12 @@ enum MapHomePlaybackProbe {
             metrics["\(name)_max"] = (entry.maxMs * 10).rounded() / 10
         }
         totals = [:]
-        TaptionPlanDiagnosticsLogger.shared.record("playback_probe", metrics: metrics)
+        TaptionDiagnosticsLog.record("playback_probe", metrics: metrics)
         // 본문이 분을 읽은 위치(상위 12개). 로그 기록은 한 줄에 몰아 둔다.
         let readers = minuteReaders.sorted { $0.value > $1.value }.prefix(12)
         minuteReaders = [:]
         if !readers.isEmpty {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "playback_reader_trace",
                 fields: Dictionary(uniqueKeysWithValues: readers.enumerated().map { ("r\($0.offset)", "\($0.element.value)× \($0.element.key)") })
             )

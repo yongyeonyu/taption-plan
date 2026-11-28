@@ -302,7 +302,7 @@ struct MapHomeTimeSidebar: View {
                                     maxMinute: maxMinute, visibleStartMinute: visibleWindow.lowerBound,
                                     visibleDurationMinutes: visibleWindow.upperBound - visibleWindow.lowerBound
                                 )
-                                TaptionPlanDiagnosticsLogger.shared.record(
+                                TaptionDiagnosticsLog.record(
                                     "sidebar_double_tap", fields: ["where": "rail"], metrics: ["minute": Double(minute)]
                                 )
                                 onSectionEdit?(minute)
@@ -918,7 +918,7 @@ struct MapHomeTimeSidebar: View {
             guard handleDoubleTapDetector.registerEnd(
                 startUptime: now, endUptime: now, translation: .zero, location: value.location
             ) else { return publish(tappedMinute) }
-            TaptionPlanDiagnosticsLogger.shared.record("sidebar_double_tap", metrics: ["minute": Double(tappedMinute)])
+            TaptionDiagnosticsLog.record("sidebar_double_tap", metrics: ["minute": Double(tappedMinute)])
             onSectionEdit?(tappedMinute)
         }
     }

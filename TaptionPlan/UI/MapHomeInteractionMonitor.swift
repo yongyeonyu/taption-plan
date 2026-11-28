@@ -128,7 +128,7 @@ final class MapHomeInteractionMonitor {
             ])
         }
         #endif
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "interaction_stats",
             fields: ["name": phase.name],
             metrics: [
@@ -172,7 +172,7 @@ enum MapHomeSheetBench {
                 try? await Task.sleep(for: .seconds(1.2))
             }
         }
-        TaptionPlanDiagnosticsLogger.shared.record("bench_sheets_done")
+        TaptionDiagnosticsLog.record("bench_sheets_done")
     }
 }
 /// 측정용: `-autoBenchLedgerScroll`이면 가계부를 열고 목록을 일정한 속도로 굴리며 프레임 간격을 남긴다(LGS1115A01).

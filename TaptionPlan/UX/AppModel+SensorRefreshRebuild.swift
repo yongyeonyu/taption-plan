@@ -27,7 +27,7 @@ extension AppModel {
         recomputeOutcome: ClassificationRecomputeCoordinator.Outcome?
     ) async -> Bool {
         let span = evidence.span
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_timeline_refresh_skipped",
             fields: ["reason": "fingerprint_unchanged"]
         )
@@ -248,7 +248,7 @@ extension AppModel {
         _ evidence: SensorRefreshEvidence,
         route: SensorRouteEvidence
     ) {
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_travel_inference_completed",
             fields: [
                 "gps_readings": String(evidence.archivedReadings.count),
@@ -426,7 +426,7 @@ extension AppModel {
         let subwayCount = travel.filter { $0.mode == .subway }.count
         if !derivation.previousSubwaySegments.isEmpty,
            subwayCount > 0 {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_subway_stabilized",
                 fields: [
                     "previous": String(derivation.previousSubwaySegments.count),
@@ -434,7 +434,7 @@ extension AppModel {
                 ]
             )
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_travel_inference_completed",
             fields: travelDiagnostics
         )

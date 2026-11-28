@@ -355,7 +355,7 @@ extension AppModel {
         lastPublishedCurrentActivity = key
         await reconcileSensorCollectionLiveActivity(isForeground: isSceneActive)
         publishWatchPayload(now: now)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "current_activity_published",
             fields: [
                 "category": projection.categoryID,
@@ -466,7 +466,7 @@ extension AppModel {
             let uptime = ProcessInfo.processInfo.systemUptime
             if uptime - lastWidgetSkipLogUptime >= 5 {
                 lastWidgetSkipLogUptime = uptime
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "widget_payload_skipped",
                     fields: [
                         "reason": "unchanged",
@@ -485,7 +485,7 @@ extension AppModel {
             Self.integrationLogger.notice(
                 "Widget ground-truth publish: snapshotUpdated=\(self.snapshot.updatedAt.timeIntervalSince1970, privacy: .public), generated=\(payload.generatedAt.timeIntervalSince1970, privacy: .public), fingerprint=\(payload.sourceFingerprint ?? "none", privacy: .public), items=\(payload.items.count, privacy: .public), locations=\(locationCount, privacy: .public), movements=\(movementCount, privacy: .public)"
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "widget_payload_published",
                 fields: [
                     "items": String(payload.items.count),
@@ -503,7 +503,7 @@ extension AppModel {
                 korean: "위젯 데이터를 갱신하지 못했습니다. \(error.localizedDescription)",
                 english: "Could not update widget data. \(error.localizedDescription)"
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "widget_payload_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]
@@ -647,7 +647,7 @@ extension AppModel {
             let uptime = ProcessInfo.processInfo.systemUptime
             if uptime - lastWatchSkipLogUptime >= 5 {
                 lastWatchSkipLogUptime = uptime
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "watch_payload_skipped",
                     fields: [
                         "reason": "unchanged",
@@ -660,7 +660,7 @@ extension AppModel {
         do {
             try watchConnectivityService.update(payload: watchPayload)
             lastWatchPayloadIdentity = identity
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_settings_queued",
                 fields: [
                     "acceleration": snapshot.settings
@@ -671,7 +671,7 @@ extension AppModel {
                 ]
             )
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_settings_publish_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]

@@ -1392,6 +1392,9 @@
 - RFT1128A03: `docs/ARCHITECTURE_V2.md` — 지금의 계층·패키지 의존·경계 규칙 5개·앱의 `@_exported` 자리·새 기능/패키지 넣는 법·남은 구조 일.
 - RFT1128A04: `AppModel.deleteAllUserData`(331줄)를 순서 그대로 네 단계로 나눔 — 작업 멈춤·기다림(`cancelPendingWorkForDeletion`, 기다리다 취소되면 전처럼 알리고 멈춤), 메모리 비움(`resetInMemoryStateForDeletion`), 저장소 삭제(`deleteStoresForDeletion`), 기기 흔적 삭제(`clearLocalTracesForDeletion`). 못 지운 이름 모으기·로그 문구·마지막 빈 저장본 쓰기·울타리 해제 순서는 그대로.
 - RFT1128A05: `MapHomeView.refreshExpectedRouteOverlays`(342줄 → 199줄)에서 요청 만들기(`buildExpectedRouteRequestBatch`, 화면 밖 작업), 직선 임시 경로(`applyStraightLineExpectedRoutes`), 예상 경로 길 찾기(`resolveExpectedRouteOverlays`), 이동 구간 길 찾기(`resolveGeneratedRoutesOnNetwork`)를 떼고, 두 번 쓰던 투영·이동 구간 고르기를 `generatedRouteOverlays(around:)` 하나로 합침. 낡은 갱신이면 전처럼 중간에 멈춤.
+- RFT1128A06: `AppShellView.swift`(1,179줄 → 686줄)에서 잠금 화면·PIN 입력(`MapHomeAppLockView`·`AppLockPINSheet`)을 `UI/AppShellLockScreen.swift`로, Pro 이용 화면(`TaptionProAccessView`)을 `UI/TaptionProAccessView.swift`로 옮김. 코드는 그대로, 잠금 두 타입만 `private` → 모듈 안 공개.
+- RFT1128A07: 진단 기록을 바꿔 끼울 수 있게 `TaptionDiagnosticsRecording` 프로토콜과 `TaptionDiagnosticsLog.record`(작업 단위 `@TaskLocal` 기록 대상, 기본값은 지금 파일 로그 `shared`)를 `TaptionDiagnostics`에 둠. 앱·`TaptionDayEngine`의 `TaptionPlanDiagnosticsLogger.shared.record(` 265곳을 바꿈. 작업 묶음(`beginOperation`)·`combinedLog`·`clear`는 그대로 `shared`. 패키지 시험 3건 추가(기본값·가로채기·자식 작업 물려받기).
+- RFT1128A08: 중계 서버 부르기(`RelayCall`·`RelayResult`)를 앱 `Core/RelayCall.swift`에서 `TaptionAssistantKit`으로 옮겨 `TripRelay`·`AssistantRegistration`과 같은 패키지에 둠(공개 API만 붙임, 동작 불변). 새 `TaptionRelayKit` 패키지는 만들지 않음 — 중계 통신이 이미 `TaptionAssistantKit`에 있어 따로 떼면 의존만 늘어남.
 - 검증: 앱 `TaptionPlanTests` 전체 3,497건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 지운 시험 3건 빠짐). `TaptionPlanCore`·`TaptionMapCache`·`TaptionPlanStore`·`TaptionDayEngine` 빌드·시험, 구조 지표·경계 검사 통과.
 
 ### 심사·개인정보 2차 (2026-11-28, ASR1128A01~05, 대표 「남은 액션아이템 전부 실행」 웨이브 1)

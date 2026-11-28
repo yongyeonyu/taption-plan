@@ -16,7 +16,7 @@ final class TripShareInbox {
     func receive(_ url: URL) -> Bool {
         let invite = TripShareEnvironment.invite(from: url.absoluteString)
         if let invite { pending = invite }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "deep_link_routed", fields: ["host": TripShareEnvironment.inviteHost, "route": "trip_share", "valid": String(invite != nil)]
         )
         return invite != nil

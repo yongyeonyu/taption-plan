@@ -204,7 +204,7 @@ extension MapHomeView {
             guard !Task.isCancelled,
                   Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate)
             else { return }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "map_cached_projection_ready",
                 fields: ["duration_ms": String(Int((
                     ProcessInfo.processInfo.systemUptime - loadStartedAt
@@ -238,7 +238,7 @@ extension MapHomeView {
             preloadedDayData: await dayData,
             cachedMapDay: cachedMapDay
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "map_date_load_finished",
             fields: [
                 "duration_ms": String(Int((

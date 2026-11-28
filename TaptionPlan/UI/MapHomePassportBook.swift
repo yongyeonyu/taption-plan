@@ -617,7 +617,7 @@ private struct MapHomePassportPageCurl: UIViewControllerRepresentable {
 
         func pageViewController(_ pageViewController: UIPageViewController, didFinishAnimating finished: Bool, previousViewControllers: [UIViewController], transitionCompleted completed: Bool) {
             isTurning = false
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "passport_page_turn",
                 metrics: ["page": Double(pageViewController.viewControllers?.first?.view.tag ?? -1), "completed": completed ? 1 : 0, "pages": Double(parent.pageCount)]
             )

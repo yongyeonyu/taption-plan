@@ -61,7 +61,7 @@ extension MapHomeView {
                   speedMetersPerSecond: liveFollowSpeedMetersPerSecond,
                   uptime: ProcessInfo.processInfo.systemUptime
               ), abs(next - current) >= 1 else { return nil }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "live_zoom_sample",
             metrics: [
                 "speed_mps": liveFollowSpeedMetersPerSecond ?? -1,

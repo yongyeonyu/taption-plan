@@ -72,7 +72,7 @@ enum MapHomeTimelineWindowRecord {
             durationMinutes: durationMinutes,
             selectedMinute: selectedMinute
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "timeline_window",
             fields: payload.fields,
             metrics: payload.metrics

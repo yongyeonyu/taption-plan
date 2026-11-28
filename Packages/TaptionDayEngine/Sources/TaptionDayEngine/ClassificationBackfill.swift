@@ -110,7 +110,7 @@ public struct ClassificationBackfill: Sendable {
     }
 
     private func log(_ event: String, _ remaining: Int, _ summary: Summary) {
-        TaptionPlanDiagnosticsLogger.shared.record(event, fields: [
+        TaptionDiagnosticsLog.record(event, fields: [
             "rules": ClassificationRules.version,
             "remaining": String(remaining),
             "recomputed": String(summary.recomputed),

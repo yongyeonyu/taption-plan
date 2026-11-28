@@ -55,7 +55,7 @@ final class TaptionPlanSystemDiagnostics: NSObject, MXMetricManagerSubscriber, @
                 "foreground_memory_limit": String(exits.foregroundExitData.cumulativeMemoryResourceLimitExitCount),
                 "foreground_watchdog": String(exits.foregroundExitData.cumulativeAppWatchdogExitCount),
             ]
-            TaptionPlanDiagnosticsLogger.shared.record("system_app_exit_metrics", fields: fields)
+            TaptionDiagnosticsLog.record("system_app_exit_metrics", fields: fields)
         }
     }
 
@@ -71,7 +71,7 @@ final class TaptionPlanSystemDiagnostics: NSObject, MXMetricManagerSubscriber, @
                 codes["diagnostic_build"] = crash.metaData.applicationBuildVersion
                 codes["diagnostic_version"] = crash.applicationVersion
                 codes["diagnostic_testflight"] = String(crash.metaData.isTestFlightApp)
-                TaptionPlanDiagnosticsLogger.shared.record("system_crash_diagnostic", level: .error,
+                TaptionDiagnosticsLog.record("system_crash_diagnostic", level: .error,
                     fields: interval.merging(codes) { _, value in value })
             }
             let counts: [String: String] = [
@@ -80,7 +80,7 @@ final class TaptionPlanSystemDiagnostics: NSObject, MXMetricManagerSubscriber, @
                 "cpu_exceptions": String(payload.cpuExceptionDiagnostics?.count ?? 0),
                 "disk_write_exceptions": String(payload.diskWriteExceptionDiagnostics?.count ?? 0),
             ]
-            TaptionPlanDiagnosticsLogger.shared.record("system_diagnostic_counts", fields: interval.merging(counts) { _, value in value })
+            TaptionDiagnosticsLog.record("system_diagnostic_counts", fields: interval.merging(counts) { _, value in value })
         }
     }
 }

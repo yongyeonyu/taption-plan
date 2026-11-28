@@ -63,7 +63,7 @@ extension AppModel {
     }
 
     func handleMemoryPressure() {
-        TaptionPlanDiagnosticsLogger.shared.record("application_memory_warning", level: .notice)
+        TaptionDiagnosticsLog.record("application_memory_warning", level: .notice)
         dayLoadCoordinator?.handleMemoryPressure()
         MapHomeDayCacheEviction.removeAll()
         let repository = self.repository
@@ -416,7 +416,7 @@ extension AppModel {
                 )
                 syncSensorBackgroundState()
             } else {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "sensor_background_sample_not_persisted",
                     level: .notice,
                     fields: [

@@ -88,7 +88,7 @@ extension AppModel {
         snapshot.weather = WeatherTimelineEngine.coalesced(
             snapshot.weather + contexts
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "weather_raw_restored",
             fields: [
                 "envelopes": String(envelopes.count),
@@ -176,7 +176,7 @@ extension AppModel {
         guard !fixed.isEmpty, acceptsDataMutation() else { return false }
         await archiveWeatherRawContexts(fixed, kind: "weather-fixed-hourly")
         snapshot.weather = WeatherDayFixEngine.replacing(snapshot.weather, withFixed: fixed, calendar: calendar)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "weather_day_fixed",
             fields: [
                 "day": String(dayStart.timeIntervalSince1970),
@@ -236,7 +236,7 @@ extension AppModel {
                   acceptsDataMutation(),
                   !Task.isCancelled else { return }
             guard !contexts.isEmpty else {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "weather_preview_empty",
                     level: .notice,
                     fields: [
@@ -262,7 +262,7 @@ extension AppModel {
                 forecast: contexts,
                 forecastRange: range
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "weather_preview_refreshed",
                 fields: [
                     "contexts": String(contexts.count),
@@ -275,7 +275,7 @@ extension AppModel {
             return
         } catch {
             recordWeatherFailure(WeatherFailureKind.kind(for: error), at: now)
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "weather_preview_failed",
                 level: .error,
                 fields: [
@@ -371,7 +371,7 @@ extension AppModel {
                             WeatherFailureKind.kind(for: error),
                             at: now
                         )
-                        TaptionPlanDiagnosticsLogger.shared.record(
+                        TaptionDiagnosticsLog.record(
                             "weather_preview_failed",
                             level: .error,
                             fields: [
@@ -412,7 +412,7 @@ extension AppModel {
                     forecast: futureContexts,
                     forecastRange: futureRange
                 )
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "live_environment_refreshed",
                     fields: [
                         "air_quality": String(context.airQuality != nil),
@@ -429,7 +429,7 @@ extension AppModel {
                 )
                 let failureKind = WeatherFailureKind.kind(for: error)
                 self.recordWeatherFailure(failureKind, at: date)
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "live_environment_failed",
                     level: .error,
                     fields: [
@@ -464,7 +464,7 @@ extension AppModel {
     ) async {
         let calendar = Calendar.autoupdatingCurrent
         guard calendar.isDate(span.start, inSameDayAs: .now) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "weather_historical_restored",
                 fields: [
                     "from": String(span.start.timeIntervalSince1970),
@@ -475,7 +475,7 @@ extension AppModel {
         }
         // 확정한 날의 날씨는 저장된 값을 그대로 쓴다(지나간 날을 다시 조회하지 않는다).
         guard allowsRecalculation(of: span.start) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "weather_refresh_skipped_sealed",
                 fields: ["day": String(Int(calendar.startOfDay(for: span.start).timeIntervalSince1970))]
             )
@@ -524,7 +524,7 @@ extension AppModel {
                 current: context
             )
             recordWeatherSuccess(context)
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "stored_environment_fallback_refreshed",
                 fields: [
                     "air_quality": String(context.airQuality != nil),
@@ -540,7 +540,7 @@ extension AppModel {
             )
             let failureKind = WeatherFailureKind.kind(for: error)
             recordWeatherFailure(failureKind, at: .now)
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "stored_environment_fallback_failed",
                 level: .error,
                 fields: [

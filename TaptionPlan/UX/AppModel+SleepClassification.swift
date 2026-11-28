@@ -12,7 +12,7 @@ extension AppModel {
             settings.gpsLoggingPreferences.interval * 1.6 + 60
         )
         guard !readings.isEmpty else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sleep_inference_completed",
                 fields: [
                     "health_enabled": String(settings.healthEnabled),
@@ -69,7 +69,7 @@ extension AppModel {
         let largeGapCount = zip(ordered, ordered.dropFirst()).filter {
             $1.timestamp.timeIntervalSince($0.timestamp) > maximumSampleGap
         }.count
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sleep_inference_completed",
             fields: [
                 "charging": String(readings.filter {
@@ -142,7 +142,7 @@ extension AppModel {
             homeRadiusMeters: home?.radiusMeters ?? 100,
             wearableSleepSpans: sleepSessions.map(\.span)
         ).filter { !snapshot.settings.suppressedActualIDs.contains($0.id) }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sleep_score_completed",
             fields: [
                 "readings": String(readings.count),

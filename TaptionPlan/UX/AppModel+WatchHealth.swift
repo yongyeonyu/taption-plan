@@ -92,7 +92,7 @@ extension AppModel {
         guard appleWatchDataSyncRequestID == requestID,
               appleWatchDataSyncRequestedAt != nil else { return }
         appleWatchDataSyncRequestStatus = .backgroundQueued
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_data_sync_live_failure_applied",
             level: .notice,
             fields: ["request_id": requestID]
@@ -214,7 +214,7 @@ extension AppModel {
             after: TaptionDataDeletionFence.cutoff(),
             receivedAt: receivedAt
         ) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_health_snapshot_ignored",
                 level: .notice,
                 fields: ["reason": "deletion_or_invalid_timestamp"]
@@ -238,7 +238,7 @@ extension AppModel {
             lastRawRetryAttemptAt:
                 lastWatchHealthSnapshotRawRetryAttemptAt
         ) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_health_snapshot_ignored",
                 fields: ["reason": "stale_or_duplicate"]
             )
@@ -250,7 +250,7 @@ extension AppModel {
         if snapshot.workoutCount > 0 {
             dataKinds.insert(.activity)
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_health_snapshot_apply_started",
             fields: [
                 "workout_count": String(snapshot.workoutCount),
@@ -277,7 +277,7 @@ extension AppModel {
                 capturedAt: snapshot.capturedAt
             )
             guard rawArchived else {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "watch_health_snapshot_raw_retry_failed",
                     level: .error,
                     fields: [
@@ -306,7 +306,7 @@ extension AppModel {
             capturedAt: snapshot.capturedAt
         )
         if !rawArchived {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "watch_health_snapshot_raw_persistence_failed",
                 level: .error,
                 fields: [
@@ -408,7 +408,7 @@ extension AppModel {
             await refreshHealthData(showErrors: false)
         }
         await persistDeviceLocalSnapshot()
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_health_snapshot_applied",
             fields: [
                 "workout_count": String(snapshot.workoutCount),

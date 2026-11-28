@@ -423,7 +423,7 @@ final class MapHomeAlarmCenter {
         ].joined(separator: "|")
         guard signature != lastDailyCardSignature else { return }
         lastDailyCardSignature = signature
-        TaptionPlanDiagnosticsLogger.shared.record("daily_card_schedule", fields: [
+        TaptionDiagnosticsLog.record("daily_card_schedule", fields: [
             "auth": String(settings.authorizationStatus.rawValue),
             "alert": String(settings.alertSetting.rawValue),
             "scheduled_delivery": String(settings.scheduledDeliverySetting.rawValue),
@@ -449,7 +449,7 @@ final class MapHomeAlarmCenter {
         }
         delivered[event.key] = event.date.timeIntervalSince1970
         UserDefaults.standard.set(delivered, forKey: Self.deliveredKey)
-        TaptionPlanDiagnosticsLogger.shared.record("alarm_delivered", fields: ["kind": event.kind.rawValue])
+        TaptionDiagnosticsLog.record("alarm_delivered", fields: ["kind": event.kind.rawValue])
         return true
     }
 

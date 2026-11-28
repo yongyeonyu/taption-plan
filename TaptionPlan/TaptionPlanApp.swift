@@ -307,7 +307,7 @@ final class TaptionPlanAppDelegate:
         let session = TaptionPlanDiagnosticsSession.begin()
         TaptionPlanSystemDiagnostics.shared.start()
         if session.previousSessionWasUnfinished == true {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "previous_session_unfinished",
                 level: .notice,
                 fields: TaptionPlanDiagnosticsSession.latestSummary()
@@ -375,7 +375,7 @@ final class TaptionPlanAppDelegate:
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "assistant_push_register_failed", level: .notice, fields: ["error": String(describing: type(of: error)), "code": String((error as NSError).code)]
         )
     }
@@ -532,9 +532,9 @@ enum BenchSeed {
                 let days = try JSONDecoder().decode([TodaySensorRawExport].self, from: Data(contentsOf: url))
                 let readings = days.flatMap(\.readings)
                 try await SensorReadingArchive.applicationSupport().append(readings)
-                TaptionPlanDiagnosticsLogger.shared.record("bench_seed_done", metrics: ["readings": Double(readings.count)])
+                TaptionDiagnosticsLog.record("bench_seed_done", metrics: ["readings": Double(readings.count)])
             } catch {
-                TaptionPlanDiagnosticsLogger.shared.record("bench_seed_failed", fields: ["error": String(describing: error)])
+                TaptionDiagnosticsLog.record("bench_seed_failed", fields: ["error": String(describing: error)])
             }
         }
     }

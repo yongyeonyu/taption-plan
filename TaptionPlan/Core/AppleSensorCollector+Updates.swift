@@ -116,7 +116,7 @@ extension AppleSensorCollector {
     ) {
         guard isForegroundLiveLocationTrackingEnabled else { return }
         let source = location.sourceInformation
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             GPSFixDiagnostics.eventName,
             fields: GPSFixDiagnostics.fields(
                 accepted: accepted,
@@ -149,7 +149,7 @@ extension AppleSensorCollector {
         }
         let window = now.timeIntervalSince(started)
         guard window >= 60, gateAcceptedCount + gateIgnoredCount > 0 else { return }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "location_gate_summary",
             metrics: [
                 "accepted": Double(gateAcceptedCount),

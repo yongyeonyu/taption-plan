@@ -347,7 +347,7 @@ final class PlanDayLoadCoordinator {
                 ProcessInfo.processInfo.systemUptime - loadStartedAt
             ) * 1_000))
             fields["readings"] = String(value.readings.count)
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "day_snapshot_load_finished",
                 fields: fields
             )
@@ -482,7 +482,7 @@ final class PlanDayLoadCoordinator {
         // 진행 중인 읽기는 취소하지 않는다. 오늘은 새 위치가 몇 초마다 저장되므로 취소하면 하루치 로드가
         // 끝나지 못하고 지도에 실시간 몇 점만 남는다. 끝난 결과는 새 세대가 아니므로 캐시에 넣지 않는다.
         rawRequests.removeValue(forKey: dayKey)
-        TaptionPlanDiagnosticsLogger.shared.record("day_load_invalidated", fields: ["reason": "raw_data_changed"])
+        TaptionDiagnosticsLog.record("day_load_invalidated", fields: ["reason": "raw_data_changed"])
         dayInvalidationGenerations[dayKey, default: 0] &+= 1
         forceReloadDays.insert(dayKey)
         let keys = Set(cache.keys.filter { $0.day == dayKey })
@@ -542,7 +542,7 @@ final class PlanDayLoadCoordinator {
     private func cancelRequests(except key: CacheKey) {
         let requests = inFlight.filter { $0.key.day == key.day && $0.key != key }
         for (otherKey, request) in requests {
-            TaptionPlanDiagnosticsLogger.shared.record("day_projection_cancelled",
+            TaptionDiagnosticsLog.record("day_projection_cancelled",
                 fields: ["reason": "source_revision_changed", "raw_read_kept": "true"])
             request.task.cancel()
             inFlight.removeValue(forKey: otherKey)

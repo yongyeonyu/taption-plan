@@ -125,7 +125,7 @@ extension AppModel {
         } catch is CancellationError {
             return nil
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_timeline_read_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]
@@ -156,7 +156,7 @@ extension AppModel {
         } catch is CancellationError {
             return nil
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_quality_projection_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]
@@ -182,7 +182,7 @@ extension AppModel {
         quality sensorQuality: TaptionSensorQualityProjection,
         motionActivities: [MotionActivityRecord]
     ) {
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_timeline_evidence_loaded",
             fields: [
                 "gps": String(archivedReadings.count),

@@ -315,7 +315,7 @@ public enum SleepReconciliationLedger: Sendable {
                     && $0.reason == record.reason
             }
             result.append(record)
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sleep_watch_reconciled",
                 fields: [
                     "estimated_tier": record.estimatedTier.rawValue,

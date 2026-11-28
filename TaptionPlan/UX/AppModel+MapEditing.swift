@@ -329,7 +329,7 @@ extension AppModel {
                 korean: "경로를 저장하지 못했습니다. 다시 시도해 주세요.",
                 english: "Could not save the route. Please try again."
             )
-            TaptionPlanDiagnosticsLogger.shared.record("predicted_route_save_failed", level: .error,
+            TaptionDiagnosticsLog.record("predicted_route_save_failed", level: .error,
                 fields: ["action": deleting ? "delete" : "confirm", "error_type": String(describing: type(of: error))])
         }
         return false
@@ -408,7 +408,7 @@ extension AppModel {
                     ? "Could not delete the boarding candidate. Please try again."
                     : "Could not save the boarding route. Please try again."
             )
-            TaptionPlanDiagnosticsLogger.shared.record("transit_boarding_save_failed", level: .error,
+            TaptionDiagnosticsLog.record("transit_boarding_save_failed", level: .error,
                 fields: ["error": String(describing: type(of: error))])
         }
         return false

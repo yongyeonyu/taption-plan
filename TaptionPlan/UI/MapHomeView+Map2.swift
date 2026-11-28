@@ -341,7 +341,7 @@ extension MapHomeView {
                   inSameDayAs: model.selectedDate
               ) else { return }
         hasReportedInitialDataReady = true
-        TaptionPlanDiagnosticsLogger.shared.record("map_initial_shell_ready")
+        TaptionDiagnosticsLog.record("map_initial_shell_ready")
         onInitialDataReady()
     }
 
@@ -362,7 +362,7 @@ extension MapHomeView {
         // 재생 중에는 초당 한 번만 기록해 로그 양을 줄인다.
         if isDayPlaybackRunning,
            !MapHomeCameraLogThrottle.shouldLog(nowUptime: ProcessInfo.processInfo.systemUptime) { return }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "map_camera_command",
             fields: [
                 "caller": caller,

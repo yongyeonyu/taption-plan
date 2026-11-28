@@ -8,7 +8,7 @@ extension AppModel {
         guard !settings.dismissedCarAudioNames.contains(name) else { return }
         let registered = AppFeatureSettings.normalizedCarAudioNames(settings.registeredCarAudioNames + [name])
         guard registered != settings.registeredCarAudioNames else { return }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "car_play_registered", fields: ["registered_count": String(registered.count)]
         )
         await updateCarAudioNames(registered: registered, recent: settings.recentCarAudioNames.filter { $0 != name })

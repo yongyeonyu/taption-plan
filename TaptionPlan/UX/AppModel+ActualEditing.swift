@@ -46,7 +46,7 @@ extension AppModel {
         if saved {
             captureActivityMisclassification(from: actual, span: actual.span(asOf: .now), option: option)
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "activity_correction_applied",
             fields: [
                 "record_id": actualID.uuidString,
@@ -95,7 +95,7 @@ extension AppModel {
         }
         snapshot.actuals.sort { $0.startedAt < $1.startedAt }
         await saveUserEdit(from: previous)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "activity_span_correction_applied",
             fields: [
                 "record_id": actualID.uuidString,
@@ -167,7 +167,7 @@ extension AppModel {
         guard acceptsDataMutation() else { return nil }
         let records = ActivitySectionOverrideEngine.records(for: request)
         guard !records.isEmpty else { return nil }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "section_edit_save_started",
             fields: [
                 "source_count": String(request.sourceIDs.count),
@@ -189,7 +189,7 @@ extension AppModel {
         let rollback = userEditRollback(from: previous)
         guard await persist() else {
             rollBackUnsavedEdit(rollback)
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "section_edit_save_failed",
                 level: .error,
                 fields: ["stage": "persist"]
@@ -210,7 +210,7 @@ extension AppModel {
                     korean: "변경 내용을 저장소에서 다시 확인하지 못했습니다.",
                     english: "Changes could not be verified against storage again."
                 )
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "section_edit_save_failed",
                     level: .error,
                     fields: ["stage": "readback"]
@@ -224,7 +224,7 @@ extension AppModel {
                 korean: "변경 내용을 저장소에서 다시 확인하지 못했습니다.",
                 english: "Changes could not be verified against storage again."
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "section_edit_save_failed",
                 level: .error,
                 fields: [
@@ -236,7 +236,7 @@ extension AppModel {
         }
 
         let selectedSpan = editedSpan
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "section_edit_save_completed",
             fields: [
                 "record_count": String(records.count),

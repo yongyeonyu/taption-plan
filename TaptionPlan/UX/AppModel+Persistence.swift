@@ -201,7 +201,7 @@ extension AppModel {
                 korean: "변경 내용을 저장하지 못했습니다. \(error.localizedDescription)",
                 english: "Could not save changes. \(error.localizedDescription)"
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "local_persistence_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]
@@ -462,7 +462,7 @@ extension AppModel {
         } catch is CancellationError {
             return
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "review_archive_refresh_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]

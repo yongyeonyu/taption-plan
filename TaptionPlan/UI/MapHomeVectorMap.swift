@@ -846,7 +846,7 @@ struct MapHomeVectorMap: UIViewRepresentable {
                 (ProcessInfo.processInfo.systemUptime - now) * 1_000)
             if force {
                 if viewportSampleCount > 1 {
-                    TaptionPlanDiagnosticsLogger.shared.record("map_viewport_performance", fields: [
+                    TaptionDiagnosticsLog.record("map_viewport_performance", fields: [
                         "renderer": "vector",
                         "sample_count": String(viewportSampleCount),
                         "marker_count": String(parent.markers.count),

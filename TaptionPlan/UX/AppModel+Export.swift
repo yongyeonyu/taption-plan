@@ -74,9 +74,9 @@ extension AppModel {
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.none], ofItemAtPath: url.path)
             let places = url.deletingLastPathComponent().appendingPathComponent("frequent-places.json")
             try JSONEncoder().encode(snapshot.settings.frequentPlaces).write(to: places, options: .atomic)
-            TaptionPlanDiagnosticsLogger.shared.record("raw_export_done", fields: ["file": url.lastPathComponent])
+            TaptionDiagnosticsLog.record("raw_export_done", fields: ["file": url.lastPathComponent])
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record("raw_export_failed", fields: ["error": String(describing: error)])
+            TaptionDiagnosticsLog.record("raw_export_failed", fields: ["error": String(describing: error)])
         }
     }
     #endif

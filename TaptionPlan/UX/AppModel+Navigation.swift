@@ -191,7 +191,7 @@ extension AppModel {
         // 위젯·알림 딥링크는 화면이 실제로 움직였는지 확인할 방법이 없었다.
         // 라우팅 결과를 남겨 두면 다음에 "링크가 안 먹는다"는 말이 나올 때
         // 파싱 실패인지 화면 이동 실패인지 로그만 보고 가를 수 있다.
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "deep_link_routed",
             fields: [
                 "host": url.host ?? "",

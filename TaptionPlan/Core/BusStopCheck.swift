@@ -230,7 +230,7 @@ enum BusStopLookupRunner {
             }
         }
         if checked > 0 {
-            TaptionPlanDiagnosticsLogger.shared.record("bus_stop_lookup", fields: ["checked": String(checked), "stops": String(found)])
+            TaptionDiagnosticsLog.record("bus_stop_lookup", fields: ["checked": String(checked), "stops": String(found)])
         }
         await BusRouteLookupRunner.run(travel: data.travel, readings: data.readings, defaults: defaults)
     }
@@ -455,7 +455,7 @@ enum BusRouteLookupRunner {
             if !common.isEmpty { found += 1 }
         }
         if checked > 0 {
-            TaptionPlanDiagnosticsLogger.shared.record("bus_route_lookup", fields: ["checked": String(checked), "found": String(found)])
+            TaptionDiagnosticsLog.record("bus_route_lookup", fields: ["checked": String(checked), "found": String(found)])
         }
     }
 

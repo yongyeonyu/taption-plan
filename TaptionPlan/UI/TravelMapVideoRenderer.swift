@@ -110,7 +110,7 @@ final class TravelMapVideoRenderer {
             throw error
         }
         let seconds = ProcessInfo.processInfo.systemUptime - started
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "travel_map_video_render",
             fields: ["codec": codec.rawValue, "size": "\(pixelWidth)x\(pixelHeight)"],
             metrics: ["frames": Double(frames), "seconds": seconds, "stops": Double(trip.stops.count)]

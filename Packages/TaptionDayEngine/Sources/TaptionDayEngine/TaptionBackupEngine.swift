@@ -437,7 +437,7 @@ public actor TaptionBackupEngine {
             // 봉인한 달의 전체 행은 그 파일에만 있다. 목록에서 못 찾았다고 남은 몇 행으로 새로 쓰면
             // 전체 백업이 몇 행짜리로 바뀐다. 파일이 다시 보일 때까지 쓰지 않는다(REV1110A04).
             if case .month(let month) = scope, try await isSealed(month) {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "backup_sealed_month_file_missing", level: .error, fields: ["month": month.key]
                 )
                 return result(scope, .skippedSealed, "\(month.key)은 봉인된 달인데 기존 백업을 찾지 못해 새로 쓰지 않았다.")
@@ -798,7 +798,7 @@ public actor TaptionBackupEngine {
             ) {
                 memoRemoved = memo.records
             } else {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "offload_memo_changed_after_verify", fields: ["month": month.key]
                 )
             }

@@ -205,7 +205,7 @@ enum AssistantActivitySync {
     }
 
     private static func record(_ event: String, status: Int, days: Int) {
-        TaptionPlanDiagnosticsLogger.shared.record(event, metrics: ["status": Double(status), "days": Double(days)])
+        TaptionDiagnosticsLog.record(event, metrics: ["status": Double(status), "days": Double(days)])
     }
 }
 

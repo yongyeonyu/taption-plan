@@ -321,7 +321,7 @@ enum ReceiptPhotoScanner {
             }
             defaults.set(created.timeIntervalSince1970, forKey: cursorKey)
         }
-        if seen > 0 { TaptionPlanDiagnosticsLogger.shared.record("receipt_photo_scan", fields: ["seen": String(seen), "sent": String(sent)]) }
+        if seen > 0 { TaptionDiagnosticsLog.record("receipt_photo_scan", fields: ["seen": String(seen), "sent": String(sent)]) }
         return sent
     }
 

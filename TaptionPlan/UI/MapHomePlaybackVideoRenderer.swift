@@ -410,7 +410,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     }
 
     func mapViewDidFailLoadingMap(_ mapView: MLNMapView, withError error: Error) {
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "playback_video_map_failed", level: .error, fields: ["error": error.localizedDescription]
         )
         finishWait(token: nil, rendered: false)
@@ -534,7 +534,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
 
     private func logFinished(frames: Int, started: TimeInterval) {
         let seconds = ProcessInfo.processInfo.systemUptime - started
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "playback_video_render",
             fields: ["codec": codec.rawValue, "size": "\(pixelWidth)x\(pixelHeight)"],
             metrics: [

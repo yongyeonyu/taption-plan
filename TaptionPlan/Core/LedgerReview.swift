@@ -119,7 +119,7 @@ enum LedgerTransferRename {
         guard LedgerBook.shared.isLoaded else { return }
         for fixed in renames(entries: LedgerBook.shared.entries, inbox: inbox) {
             await LedgerBook.shared.save(fixed)
-            TaptionPlanDiagnosticsLogger.shared.record("ledger_transfer_renamed", fields: [:])
+            TaptionDiagnosticsLog.record("ledger_transfer_renamed", fields: [:])
         }
     }
 }

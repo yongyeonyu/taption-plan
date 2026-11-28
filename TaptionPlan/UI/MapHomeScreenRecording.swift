@@ -237,7 +237,7 @@ final class MapHomeDictation {
         guard !isListening, !isTranscribing, !isStarting else { return }
         isStarting = true
         defer { isStarting = false }
-        TaptionPlanDiagnosticsLogger.shared.record("voice_memo_start_requested")
+        TaptionDiagnosticsLog.record("voice_memo_start_requested")
         errorMessage = nil
         transcript = ""
         let speechStatus = await Self.requestSpeechAuthorization()
@@ -304,7 +304,7 @@ final class MapHomeDictation {
                 guard type == .began else { return }
                 Task { @MainActor [weak self] in self?.stop() }
             }
-            TaptionPlanDiagnosticsLogger.shared.record("voice_memo_recording_started")
+            TaptionDiagnosticsLog.record("voice_memo_recording_started")
         } catch {
             errorMessage = "마이크를 시작하지 못했습니다."
             // 시작에 실패하면 탭과 엔진을 바로 정리한다(stop은 녹음 중일 때만 동작).
@@ -367,7 +367,7 @@ final class MapHomeDictation {
         silenceTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, let self, self.isListening else { return }
-            TaptionPlanDiagnosticsLogger.shared.record("voice_silence_auto_stop")
+            TaptionDiagnosticsLog.record("voice_silence_auto_stop")
             self.stop()
         }
     }
@@ -391,7 +391,7 @@ final class MapHomeDictation {
             NotificationCenter.default.removeObserver(interruptionObserver)
             self.interruptionObserver = nil
         }
-        TaptionPlanDiagnosticsLogger.shared.record("voice_memo_recording_stopped")
+        TaptionDiagnosticsLog.record("voice_memo_recording_stopped")
         engine?.inputNode.removeTap(onBus: 0)
         engine?.stop()
         liveRequest?.endAudio()
@@ -487,7 +487,7 @@ final class MapHomeScreenRecorder {
         recorder.isMicrophoneEnabled = false
         if let error = await Self.startRecording(recorder) {
             lastFailureMessage = "화면 녹화를 시작하지 못했습니다: \(error.localizedDescription)"
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "screen_recording_start_failed",
                 level: .error,
                 fields: ["error": error.localizedDescription]
@@ -495,7 +495,7 @@ final class MapHomeScreenRecorder {
             return false
         }
         isRecording = true
-        TaptionPlanDiagnosticsLogger.shared.record("screen_recording_started")
+        TaptionDiagnosticsLog.record("screen_recording_started")
         return true
     }
 
@@ -534,11 +534,11 @@ final class MapHomeScreenRecorder {
             try await RPScreenRecorder.shared().stopRecording(withOutput: url)
             isRecording = false
             let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-            TaptionPlanDiagnosticsLogger.shared.record("screen_recording_stopped", metrics: ["bytes": Double(bytes)])
+            TaptionDiagnosticsLog.record("screen_recording_stopped", metrics: ["bytes": Double(bytes)])
             return url
         } catch {
             isRecording = RPScreenRecorder.shared().isRecording
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "screen_recording_stop_failed",
                 level: .error,
                 fields: ["error": error.localizedDescription]

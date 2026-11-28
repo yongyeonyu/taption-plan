@@ -107,7 +107,7 @@ public struct ClassificationRecomputeCoordinator: Sendable {
         let released = ActivityClassificationLockEngine.releasingStabilityLocks(
             actuals, inside: span, activityCorrections: activityCorrections
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "classifier_recompute_released",
             fields: ["released": String(released.released)]
         )
@@ -119,7 +119,7 @@ public struct ClassificationRecomputeCoordinator: Sendable {
         // 오늘은 원본이 아직 쌓이는 중이라 '원본 부족'으로 닫지 않는다.
         guard let outcome, outcome != .skippedNoRaw || !Calendar.autoupdatingCurrent.isDateInToday(day) else { return }
         await markers.markCompleted(Self.markerKey(for: day), outcome: outcome.rawValue)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "classifier_recompute_day",
             fields: ["outcome": outcome.rawValue]
         )

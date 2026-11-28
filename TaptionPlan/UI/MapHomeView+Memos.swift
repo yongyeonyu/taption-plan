@@ -749,7 +749,7 @@ extension MapHomeView {
             if let status = statuses[day] { result[day] = status; filled += 1 }
         }
         if filled > 0 {
-            TaptionPlanDiagnosticsLogger.shared.record("calendar_log_status_filled", metrics: ["filled": Double(filled)])
+            TaptionDiagnosticsLog.record("calendar_log_status_filled", metrics: ["filled": Double(filled)])
         }
         return result
     }

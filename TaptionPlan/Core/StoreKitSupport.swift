@@ -729,6 +729,6 @@ enum TaptionProServerSync {
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 20),
               let reply = await TripRelay.send(request, session: env.session) else { return }
         if accepted(status: reply.status) { sentThisLaunch.insert(id) }
-        TaptionPlanDiagnosticsLogger.shared.record("pro_server_sync", fields: ["status": String(reply.status)])
+        TaptionDiagnosticsLog.record("pro_server_sync", fields: ["status": String(reply.status)])
     }
 }

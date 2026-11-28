@@ -50,7 +50,7 @@ extension MapHomeNLEClipEditor {
               squeezeMinutes, pair == nil ? 0 : 1)
         #endif
         guard let pair else { return }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "nle_merge_offer",
             metrics: [
                 "edge_end": target.edge == .end ? 1 : 0,

@@ -515,7 +515,7 @@ struct MapHomeKakaoMap: UIViewRepresentable {
         }
 
         nonisolated func addViewFailed(_ viewName: String, viewInfoName: String) {
-            MainActor.assumeIsolated { TaptionPlanDiagnosticsLogger.shared.record("kakao_map_view_failed", fields: [:]) }
+            MainActor.assumeIsolated { TaptionDiagnosticsLog.record("kakao_map_view_failed", fields: [:]) }
         }
 
         func startWhenReady(attempt: Int = 0) {
@@ -525,7 +525,7 @@ struct MapHomeKakaoMap: UIViewRepresentable {
                 return
             }
             guard attempt < 40 else {
-                TaptionPlanDiagnosticsLogger.shared.record("kakao_map_start_failed", fields: ["state": String(controller.getStateDescMessage().prefix(120))])
+                TaptionDiagnosticsLog.record("kakao_map_start_failed", fields: ["state": String(controller.getStateDescMessage().prefix(120))])
                 return
             }
             Task { @MainActor [weak self] in
@@ -538,7 +538,7 @@ struct MapHomeKakaoMap: UIViewRepresentable {
 
         nonisolated func authenticationFailed(_ errorCode: Int, desc: String) {
             MainActor.assumeIsolated {
-                TaptionPlanDiagnosticsLogger.shared.record("kakao_map_auth_failed", fields: ["code": String(errorCode)])
+                TaptionDiagnosticsLog.record("kakao_map_auth_failed", fields: ["code": String(errorCode)])
             }
         }
 
@@ -910,7 +910,7 @@ struct MapHomeKakaoMap: UIViewRepresentable {
                   abs(tap.uptime - terrain.uptime) < 1 else { return }
             hasLoggedProjectionCheck = true
             let point = projection.point(for: terrain.coordinate)
-            TaptionPlanDiagnosticsLogger.shared.record("kakao_map_projection_check", fields: [
+            TaptionDiagnosticsLog.record("kakao_map_projection_check", fields: [
                 "error_pt": String(format: "%.1f", hypot(point.x - tap.point.x, point.y - tap.point.y)),
                 "height_ratio": String(format: "%.3f", heightPerVisibleMeter),
                 "rotation_sign": String(format: "%.0f", rotationSign),

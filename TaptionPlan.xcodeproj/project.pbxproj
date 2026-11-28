@@ -323,7 +323,6 @@
 		A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */; };
 		A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61124A010000000000001 /* ServerRecordSearch.swift */; };
 		A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000001A /* AssistantServerErase.swift */; };
-		A1D11124A010000000000001 /* RelayCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D11124A010000000000001 /* RelayCall.swift */; };
 		A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ANN1119A01000000000001 /* AnnouncementFeed.swift */; };
 		A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */; };
 		A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TGT1118A01000000000001 /* LedgerTollGate.swift */; };
@@ -680,6 +679,8 @@
 		A100000000000000000000EF /* MapHomeDateStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000EF /* MapHomeDateStrip.swift */; };
 		A1000000000000000000F5D1 /* MapHomeCounterDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000F5D1 /* MapHomeCounterDetailSheet.swift */; };
 		A100000000000000000000F0 /* AppShellLaunchGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000F0 /* AppShellLaunchGate.swift */; };
+		A1R11128A060000000000002 /* TaptionProAccessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1R11128A060000000000002 /* TaptionProAccessView.swift */; };
+		A1R11128A060000000000001 /* AppShellLockScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1R11128A060000000000001 /* AppShellLockScreen.swift */; };
 		A100000000000000000000C3 /* LiveActivityCurrentActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000C3 /* LiveActivityCurrentActivity.swift */; };
 		A100000000000000000000C2 /* MapHomePlaybackContinuity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000C2 /* MapHomePlaybackContinuity.swift */; };
 		A1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift */; };
@@ -1197,7 +1198,6 @@
 		F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRecordQueryEngine.swift; sourceTree = "<group>"; };
 		F1C61124A010000000000001 /* ServerRecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRecordSearch.swift; sourceTree = "<group>"; };
 		F1CD1124A50100000000001A /* AssistantServerErase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerErase.swift; sourceTree = "<group>"; };
-		F1D11124A010000000000001 /* RelayCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayCall.swift; sourceTree = "<group>"; };
 		F1ANN1119A01000000000001 /* AnnouncementFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementFeed.swift; sourceTree = "<group>"; };
 		F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPackAdapter.swift; sourceTree = "<group>"; };
 		F1TGT1118A01000000000001 /* LedgerTollGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTollGate.swift; sourceTree = "<group>"; };
@@ -1531,6 +1531,8 @@
 		F100000000000000000000EF /* MapHomeDateStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeDateStrip.swift; sourceTree = "<group>"; };
 		F1000000000000000000F5D1 /* MapHomeCounterDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeCounterDetailSheet.swift; sourceTree = "<group>"; };
 		F100000000000000000000F0 /* AppShellLaunchGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellLaunchGate.swift; sourceTree = "<group>"; };
+		F1R11128A060000000000002 /* TaptionProAccessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionProAccessView.swift; sourceTree = "<group>"; };
+		F1R11128A060000000000001 /* AppShellLockScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellLockScreen.swift; sourceTree = "<group>"; };
 		F100000000000000000000C3 /* LiveActivityCurrentActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityCurrentActivity.swift; sourceTree = "<group>"; };
 		F100000000000000000000C2 /* MapHomePlaybackContinuity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackContinuity.swift; sourceTree = "<group>"; };
 		F1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackVideoRenderer.swift; sourceTree = "<group>"; };
@@ -2261,6 +2263,8 @@
 				F100000000000000000000EF /* MapHomeDateStrip.swift */,
 				F1000000000000000000F5D1 /* MapHomeCounterDetailSheet.swift */,
 				F100000000000000000000F0 /* AppShellLaunchGate.swift */,
+				F1R11128A060000000000002 /* TaptionProAccessView.swift */,
+				F1R11128A060000000000001 /* AppShellLockScreen.swift */,
 				F100000000000000000000C3 /* LiveActivityCurrentActivity.swift */,
 				B10816000000000000000004 /* LiveActivityDaySummary.swift */,
 				F100000000000000000000C2 /* MapHomePlaybackContinuity.swift */,
@@ -2472,7 +2476,6 @@
 				F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */,
 				F1C61124A010000000000001 /* ServerRecordSearch.swift */,
 				F1CD1124A50100000000001A /* AssistantServerErase.swift */,
-				F1D11124A010000000000001 /* RelayCall.swift */,
 				F1ANN1119A01000000000001 /* AnnouncementFeed.swift */,
 				F1SEA1119A01000000000001 /* SeasonPackAdapter.swift */,
 				F1TGT1118A01000000000001 /* LedgerTollGate.swift */,
@@ -3332,6 +3335,8 @@
 				A100000000000000000000EF /* MapHomeDateStrip.swift in Sources */,
 				A1000000000000000000F5D1 /* MapHomeCounterDetailSheet.swift in Sources */,
 				A100000000000000000000F0 /* AppShellLaunchGate.swift in Sources */,
+				A1R11128A060000000000002 /* TaptionProAccessView.swift in Sources */,
+				A1R11128A060000000000001 /* AppShellLockScreen.swift in Sources */,
 				A100000000000000000000C3 /* LiveActivityCurrentActivity.swift in Sources */,
 				B10816000000000000000005 /* LiveActivityDaySummary.swift in Sources */,
 				A100000000000000000000C2 /* MapHomePlaybackContinuity.swift in Sources */,
@@ -3488,7 +3493,6 @@
 				A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */,
 				A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */,
 				A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */,
-				A1D11124A010000000000001 /* RelayCall.swift in Sources */,
 				A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */,
 				A1SEA1119A01000000000001 /* SeasonPackAdapter.swift in Sources */,
 				A1TGT1118A01000000000001 /* LedgerTollGate.swift in Sources */,

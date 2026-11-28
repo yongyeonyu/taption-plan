@@ -54,7 +54,7 @@ final class ArrivalCardManager {
         guard isVisible || !model.isSceneActive else { return }
         shown[hit.stopID.uuidString] = now
         Self.saveDates(shown, key: Self.shownKey, defaults: defaults)
-        TaptionPlanDiagnosticsLogger.shared.record("arrival_card", fields: ["foreground": isVisible ? "1" : "0"])
+        TaptionDiagnosticsLog.record("arrival_card", fields: ["foreground": isVisible ? "1" : "0"])
         if isVisible {
             present(hit, model: model)
         } else {

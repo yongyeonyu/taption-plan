@@ -183,7 +183,7 @@ final class AppleSensorCollector: NSObject, @preconcurrency CLLocationManagerDel
         if let name, output?.portType == .carAudio { onCarPlayConnected?(name) }
         guard name != latestCarAudioRouteName else { return }
         latestCarAudioRouteName = name
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "car_audio_route_changed",
             fields: [
                 "connected": String(name != nil),
@@ -279,7 +279,7 @@ final class AppleSensorCollector: NSObject, @preconcurrency CLLocationManagerDel
         isForegroundLiveLocationTrackingEnabled = enabled
         lastForegroundLocationTimestamp = nil
         lastForegroundLocationEmissionAt = nil
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "foreground_live_location_tracking",
             fields: ["enabled": String(enabled)]
         )
@@ -637,7 +637,7 @@ final class AppleSensorCollector: NSObject, @preconcurrency CLLocationManagerDel
                 locationUpdatesPausedBySystem = false
             } else {
                 locationHeldForStay = true
-                TaptionPlanDiagnosticsLogger.shared.record("sensor_gps_held_for_stay", fields: [:])
+                TaptionDiagnosticsLog.record("sensor_gps_held_for_stay", fields: [:])
             }
         }
 

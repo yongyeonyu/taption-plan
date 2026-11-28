@@ -287,7 +287,7 @@ extension AppModel {
             "Sensor wake: reason=\(reason.rawValue, privacy: .public), accepted=\(accepted, privacy: .public), token=\(self.sensorSaveToken, privacy: .public)"
         )
         if accepted {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_background_wake",
                 fields: [
                     "reason": reason.rawValue,
@@ -318,7 +318,7 @@ extension AppModel {
             sensorSaveToken = sensorBackgroundCoordinator.saveToken
         }
         if previousState != sensorCollectionSessionState {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_collection_state",
                 fields: [
                     "state": sensorCollectionSessionState.rawValue,
@@ -357,7 +357,7 @@ extension AppModel {
             preferences: settings.gpsLoggingPreferences
         )
         activeTrackingSession = session
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "tracking_started",
             fields: ["kind": kind.rawValue]
         )
@@ -382,7 +382,7 @@ extension AppModel {
             return
         }
         finalizeTrackingSession(completed)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "tracking_stopped",
             fields: [
                 "kind": completed.kind.rawValue,
@@ -873,12 +873,12 @@ extension AppModel {
         // (대표 결정 2026-11-17). 다시 확정은 `sealSettledDays`가 한다.
         if sealedDay(for: day) != nil, PlanDayRecalculationPolicy.isSettled(day, now: .now) {
             sealedDays[day] = nil
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "day_seal_released_new_raw", fields: ["day": String(Int(day.timeIntervalSince1970))])
             Task { await removeSeal(for: day) }
         }
         guard allowsRecalculation(of: day) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_analysis_skipped_sealed",
                 fields: ["day": String(Int(day.timeIntervalSince1970))]
             )
@@ -908,7 +908,7 @@ extension AppModel {
             let batch = self.pendingSensorAnalysisRevisions.sorted {
                 $0.key < $1.key
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_analysis_batch_started",
                 fields: [
                     "days": String(batch.count),
@@ -941,7 +941,7 @@ extension AppModel {
             }
             self.sensorAnalysisDebounceTask = nil
             if failedDays > 0 {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "sensor_analysis_retry_scheduled",
                     level: .notice,
                     fields: ["days": String(failedDays)]

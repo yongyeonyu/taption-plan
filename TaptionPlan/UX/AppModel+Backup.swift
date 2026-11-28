@@ -291,7 +291,7 @@ extension AppModel {
                 korean: "일부 데이터를 삭제하지 못했습니다: ",
                 english: "Some data could not be deleted: "
             ) + deletionFailures.joined(separator: ", ")
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "user_data_deletion_incomplete",
                 level: .error,
                 fields: ["stores": deletionFailures.joined(separator: ",")]

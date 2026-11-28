@@ -185,7 +185,7 @@ enum LedgerTransitFareRunner {
                 }
                 handled.append(addition.key)
                 added = true
-                TaptionPlanDiagnosticsLogger.shared.record("ledger_transit_fare_added", fields: ["amount": String(Int(addition.entry.amount))])
+                TaptionDiagnosticsLog.record("ledger_transit_fare_added", fields: ["amount": String(Int(addition.entry.amount))])
             }
         }
         if added { defaults.set(Array(handled.suffix(200)), forKey: handledKey) }

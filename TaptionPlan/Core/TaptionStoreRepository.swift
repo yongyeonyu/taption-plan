@@ -42,7 +42,7 @@ actor TaptionStoreRepository: PlanDataRepository {
 
     /// 패키지 저장소의 진단 이벤트를 앱 진단 로그로 잇는다(처음 한 번).
     private static let storeDiagnosticsConnected: Void = TaptionStoreDiagnostics.install { event, fields, metrics in
-        TaptionPlanDiagnosticsLogger.shared.record(event, level: .notice, fields: fields, metrics: metrics)
+        TaptionDiagnosticsLog.record(event, level: .notice, fields: fields, metrics: metrics)
     }
 
     init(store: TaptionStoreV2, memoStore: TaptionStoreV2? = nil) {
@@ -94,7 +94,7 @@ actor TaptionStoreRepository: PlanDataRepository {
                 let moved = try await store.recordsIncludingDeleted(kind: memoKind)
                 if !moved.isEmpty { try await memoStore.upsertRecords(moved) }
                 try await store.deleteRecords(kind: memoKind)
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "memo_store_migrated",
                     fields: ["moved": String(moved.count)]
                 )
@@ -219,7 +219,7 @@ actor TaptionStoreRepository: PlanDataRepository {
             .prefix(4)
             .map { "\($0.key)=\($0.value)" }
             .joined(separator: ",")
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "repository_local_load",
             fields: ["kinds": summary],
             metrics: [

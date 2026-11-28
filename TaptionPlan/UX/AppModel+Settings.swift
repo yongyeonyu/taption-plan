@@ -104,7 +104,7 @@ extension AppModel {
     func setMapDisplayStyle(_ style: MapDisplayStyle) {
         let persistedStyle = style.runtimeStyle
         guard snapshot.settings.mapDisplayStyle != persistedStyle else { return }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "map_style_changed",
             fields: [
                 "from": snapshot.settings.mapDisplayStyle.rawValue,

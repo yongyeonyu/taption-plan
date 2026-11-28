@@ -188,7 +188,7 @@ enum AssistantCommandRunner {
         // 시간이 짧아 429는 기다리지 않는다.
         await TripRelay.$singleAttempt.withValue(true) {
             if case .needsConfirmation = await run(model: model) {
-                TaptionPlanDiagnosticsLogger.shared.record("assistant_background_batch_deferred")
+                TaptionDiagnosticsLog.record("assistant_background_batch_deferred")
             }
             if force, Date.now < deadline, !Task.isCancelled { await AssistantQuestionStore.shared.uploadIfNeeded() }
             guard Date.now < deadline, !Task.isCancelled else { return }
@@ -352,7 +352,7 @@ enum AssistantPush {
     /// 푸시를 받았다. 앱이 앞에 있으면 평소 확인을, 아니면 백그라운드 확인을 간격 제한 없이 바로 돈다. `budget`초에서 끊는다.
     static func receive(_ userInfo: [AnyHashable: Any], budget: TimeInterval = 20) async -> UIBackgroundFetchResult {
         guard let kind = kind(from: userInfo), TripRelay.isAvailable, AssistantRegistration.isReady() else { return .noData }
-        TaptionPlanDiagnosticsLogger.shared.record("assistant_push_received", fields: ["kind": kind.rawValue])
+        TaptionDiagnosticsLog.record("assistant_push_received", fields: ["kind": kind.rawValue])
         let work = Task { @MainActor () -> Bool in
             if let model = AssistantCommandRefresh.model, model.isSceneActive {
                 await AssistantCommandRefresh.now()

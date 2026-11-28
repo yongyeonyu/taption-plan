@@ -581,7 +581,7 @@ extension MapHomeView {
             at: minute,
             in: timeRailSegments
         ) ?? .wholeDayUnconfirmed
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "section_edit_open_requested",
             fields: [
                 "minute": String(minute),

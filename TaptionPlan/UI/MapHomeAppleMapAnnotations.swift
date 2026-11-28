@@ -330,7 +330,7 @@ enum MapHomeAppleCounterDriftProbe {
 
     private static func record() {
         let sorted = values.sorted()
-        TaptionPlanDiagnosticsLogger.shared.record("apple_counter_drift", metrics: [
+        TaptionDiagnosticsLog.record("apple_counter_drift", metrics: [
             "frames": Double(sorted.count),
             "mean_pt": sorted.reduce(0, +) / Double(sorted.count),
             "p95_pt": sorted[Int(Double(sorted.count - 1) * 0.95)],

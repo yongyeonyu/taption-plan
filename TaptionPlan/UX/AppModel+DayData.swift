@@ -48,7 +48,7 @@ extension AppModel {
             $0.behaviorModelVersion
                 == WatchActivityRawReplayEngine.modelVersion
         }.count
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "watch_day_raw_loaded",
             fields: [
                 "span_start": String(span.start.timeIntervalSince1970),
@@ -82,7 +82,7 @@ extension AppModel {
             } catch {
                 let cancellationReason = Task.isCancelled ? "caller_task_cancelled"
                     : !hasCurrentDataGeneration ? "data_generation_changed" : "archive_read_failed"
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "route_readings_load_failed",
                     level: .error,
                     fields: [
@@ -288,12 +288,12 @@ extension AppModel {
             }
             sealedDays = map
             sealedDaysLoadedAt = .now
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sealed_days_loaded",
                 fields: ["days": String(map.count)]
             )
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sealed_days_load_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]
@@ -347,7 +347,7 @@ extension AppModel {
         do {
             try await daySealStore.upsertSealedDays([digest])
             sealedDays[start] = digest
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "day_sealed",
                 fields: [
                     "day": String(Int(start.timeIntervalSince1970)),
@@ -357,7 +357,7 @@ extension AppModel {
                 ]
             )
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "day_seal_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]
@@ -374,9 +374,9 @@ extension AppModel {
         do {
             try await daySealStore.deleteSealedDays(numbers: [number])
             sealedDays[start] = nil
-            TaptionPlanDiagnosticsLogger.shared.record("day_seal_removed", fields: ["day": String(number)])
+            TaptionDiagnosticsLog.record("day_seal_removed", fields: ["day": String(number)])
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "day_seal_remove_failed",
                 level: .error,
                 fields: ["error": String(describing: type(of: error))]

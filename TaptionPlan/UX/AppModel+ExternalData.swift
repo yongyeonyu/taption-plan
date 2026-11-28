@@ -36,7 +36,7 @@ extension AppModel {
             integrationRefreshSkipCount += 1
             if uptime - lastIntegrationSkipLogUptime >= 5 {
                 lastIntegrationSkipLogUptime = uptime
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "integration_refresh_skipped",
                     fields: [
                         "reason": "same_window",
@@ -47,7 +47,7 @@ extension AppModel {
             return
         }
         let startedAt = uptime
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "integration_refresh_started",
             fields: [
                 "scale": selectedScale.rawValue,
@@ -65,7 +65,7 @@ extension AppModel {
                     nowUptime: ProcessInfo.processInfo.systemUptime
                 )
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "integration_refresh_finished",
                 fields: [
                     "actuals": String(snapshot.actuals.count),
@@ -273,7 +273,7 @@ extension AppModel {
                     && (error as? RepositoryError) == .cloudSchemaUnavailable {
                 snapshot.settings.permissions[.cloud] = .unavailable
                 cloudUnavailableReason = .schemaMissing
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "cloud_sync_schema_unavailable",
                     level: .error,
                     fields: CloudKitErrorPolicy.diagnosticFields(for: error)
@@ -282,7 +282,7 @@ extension AppModel {
                     "CloudKit production schema is unavailable; local data remains authoritative"
                 )
             } else if showErrors {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "cloud_sync_failed",
                     level: .error,
                     fields: CloudKitErrorPolicy.diagnosticFields(for: error)
@@ -391,7 +391,7 @@ extension AppModel {
         guard !snapshot.settings.selectedCalendarIDs.isEmpty else { return false }
         let liveCalendarIDs = calendarService.calendars().map(\.id)
         guard !liveCalendarIDs.isEmpty else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "calendar_refresh_deferred_empty_store",
                 level: .notice
             )
@@ -406,7 +406,7 @@ extension AppModel {
             selected: Set(reconciledCalendarIDs),
             live: liveIDs
         ) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "calendar_refresh_deferred_partial_store",
                 level: .notice
             )
@@ -418,7 +418,7 @@ extension AppModel {
             in: span,
             selectedCalendarIDs: selected
         ) else {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "calendar_refresh_deferred_background_store",
                 level: .notice
             )
@@ -465,7 +465,7 @@ extension AppModel {
             "start": String(Int(span.start.timeIntervalSince1970)),
             "end": String(Int(span.end.timeIntervalSince1970)),
         ]
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "health_refresh_started",
             fields: healthFields
         )
@@ -608,7 +608,7 @@ extension AppModel {
             Self.integrationLogger.notice(
                 "HealthKit refresh completed: actuals=\(freshActuals.count, privacy: .public), sleepSessions=\(freshSessions.count, privacy: .public), periodic=\(requestedSpan != nil, privacy: .public)"
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "health_refresh_completed",
                 fields: healthFields.merging([
                     "actuals": String(freshActuals.count),
@@ -632,7 +632,7 @@ extension AppModel {
                     english: "Could not read Health data. \(error.localizedDescription)"
                 )
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "health_refresh_failed",
                 level: .error,
                 fields: healthFields.merging(
@@ -644,7 +644,7 @@ extension AppModel {
 
     private func deferHealthRefreshUntilUnlock(fields: [String: String]) {
         isHealthRefreshDeferredUntilUnlock = true
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "health_refresh_deferred",
             level: .notice,
             fields: fields.merging(["reason": "protected_data_unavailable"]) { _, new in new }
@@ -658,7 +658,7 @@ extension AppModel {
         isHealthRefreshDeferredUntilUnlock = false
         activeDataMutationCount += 1
         defer { activeDataMutationCount -= 1 }
-        TaptionPlanDiagnosticsLogger.shared.record("health_refresh_retry_after_unlock")
+        TaptionDiagnosticsLog.record("health_refresh_retry_after_unlock")
         await refreshHealthData(in: periodicHealthSpan, showErrors: false)
         logAutomaticRecordSummary()
         await persistDeviceLocalSnapshot()
@@ -706,7 +706,7 @@ extension AppModel {
             Self.integrationLogger.notice(
                 "Screen Time refresh completed: samples=\(samples.count, privacy: .public), records=\(fresh.count, privacy: .public)"
             )
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "screen_time_refresh_completed",
                 fields: [
                     "samples": String(samples.count),
@@ -732,7 +732,7 @@ extension AppModel {
                     english: "Could not read app usage time. \(error.localizedDescription)"
                 )
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "screen_time_refresh_failed",
                 level: .error,
                 fields: TaptionDiagnosticError.fields(for: error)
@@ -846,7 +846,7 @@ extension SleepTravelReconciliationEngine {
     ) -> [TravelSegment] {
         let kept = removingAutomaticTravel(travel, sessions: sessions, inside: span, asOf: min(span.end, .now))
         if kept.count != travel.count {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sleep_travel_removed",
                 fields: ["removed": String(travel.count - kept.count)]
             )

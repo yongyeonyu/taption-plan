@@ -94,7 +94,7 @@ extension AppModel {
                 forKey: Calendar.autoupdatingCurrent.startOfDay(for: rollback.date)
             )
             needsLocalRecordNormalization = true
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_refresh_rollback_skipped_for_user_edit"
             )
         } else if !committed {
@@ -129,7 +129,7 @@ extension AppModel {
             for: .day,
             containing: date
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_timeline_refresh_started",
             fields: [
                 "span_start": String(span.start.timeIntervalSinceReferenceDate),

@@ -72,7 +72,7 @@ extension AppModel {
         }
 
         recordUserEdit(from: previous, includesAutomaticActuals: true)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "nle_clip_edit_applied",
             fields: [
                 "request_count": String(ordered.count),
@@ -97,7 +97,7 @@ extension AppModel {
     }
 
     private func recordClipBatchFailure(_ stage: String, requestCount: Int) {
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "nle_clip_edit_failed",
             level: .error,
             fields: ["stage": stage, "request_count": String(requestCount)]

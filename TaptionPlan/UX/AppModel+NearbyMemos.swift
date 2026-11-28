@@ -23,7 +23,7 @@ extension AppModel {
             coordinate: state.coordinate,
             hidesText: securityStatus.settings.lockOnLaunch || securityStatus.settings.lockOnForeground
         ) else { return }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "nearby_memo_sync",
             level: summary.failed > 0 ? .error : .info,
             fields: ["availability": String(describing: summary.availability)],

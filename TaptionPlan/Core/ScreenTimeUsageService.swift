@@ -317,7 +317,7 @@ final class ScreenTimeUsageService {
                     "attempt": String(attempt),
                     "policy": policy.name,
                 ]) { _, new in new }
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "screen_time_query_started",
                     fields: fields
                 )
@@ -327,7 +327,7 @@ final class ScreenTimeUsageService {
                         range: range,
                         policy: policy.value
                     )
-                    TaptionPlanDiagnosticsLogger.shared.record(
+                    TaptionDiagnosticsLog.record(
                         "screen_time_query_completed",
                         fields: fields.merging([
                             "samples": String(result.count),
@@ -336,7 +336,7 @@ final class ScreenTimeUsageService {
                     if !result.isEmpty || policy.name == "cached" {
                         return result
                     }
-                    TaptionPlanDiagnosticsLogger.shared.record(
+                    TaptionDiagnosticsLog.record(
                         "screen_time_query_fallback",
                         level: .notice,
                         fields: fields.merging([
@@ -349,7 +349,7 @@ final class ScreenTimeUsageService {
                         let errorFields = fields.merging(
                             TaptionDiagnosticError.fields(for: error)
                         ) { _, new in new }
-                        TaptionPlanDiagnosticsLogger.shared.record(
+                        TaptionDiagnosticsLog.record(
                             "screen_time_query_failed",
                             level: .error,
                             fields: errorFields
@@ -361,7 +361,7 @@ final class ScreenTimeUsageService {
                     // requested interval, not that the integration failed.
                     // Try the cache once, then report an empty successful read.
                     if isMissingData(error) {
-                        TaptionPlanDiagnosticsLogger.shared.record(
+                        TaptionDiagnosticsLog.record(
                             "screen_time_query_empty",
                             level: .notice,
                             fields: fields.merging([
@@ -377,14 +377,14 @@ final class ScreenTimeUsageService {
                     ) { _, new in new }
                     guard attempt < ScreenTimeUsageRetryPolicy.maximumAttempts,
                           ScreenTimeUsageRetryPolicy.shouldRetry(error) else {
-                        TaptionPlanDiagnosticsLogger.shared.record(
+                        TaptionDiagnosticsLog.record(
                             "screen_time_query_failed",
                             level: .error,
                             fields: errorFields
                         )
                         break
                     }
-                    TaptionPlanDiagnosticsLogger.shared.record(
+                    TaptionDiagnosticsLog.record(
                         "screen_time_query_retry",
                         level: .notice,
                         fields: errorFields

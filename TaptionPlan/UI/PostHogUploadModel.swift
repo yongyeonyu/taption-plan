@@ -155,7 +155,7 @@ final class PostHogUploadModel {
         if kind == .log { logStatus = text } else { rawStatus = text }
         // 좌표·키 없이 요약만 남긴다. 요청·응답 본문은 남기지 않는다.
         UserDefaults.standard.set(text, forKey: Self.lastResultKey)
-        TaptionPlanDiagnosticsLogger.shared.record("posthog_upload", fields: [
+        TaptionDiagnosticsLog.record("posthog_upload", fields: [
             "kind": kind == .log ? "log" : "raw", "events": String(job.events.count), "done": String(job.done.count),
             "bytes": String(job.bytes), "seconds": String(Int(seconds)), "ok": String(outcome == .success(sent: outcome.sentCount)),
         ])

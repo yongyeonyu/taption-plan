@@ -142,7 +142,7 @@ extension MapHomeView {
         Task { @MainActor in
             // 권한은 재생 전에 먼저 묻는다: 사진 저장 → 화면 녹화.
             guard await MapHomeScreenRecordingStore.requestPhotoAddAccess() else {
-                TaptionPlanDiagnosticsLogger.shared.record("screen_recording_blocked", fields: ["reason": "photo_access_denied"])
+                TaptionDiagnosticsLog.record("screen_recording_blocked", fields: ["reason": "photo_access_denied"])
                 recordingFailureMessage = "사진 저장 권한이 없어 녹화하지 않았습니다. 설정에서 사진 권한을 허용해 주세요."
                 return
             }
@@ -167,7 +167,7 @@ extension MapHomeView {
             guard let recorded else { return }
             let url = await recordingWithSelectedMusic(recorded)
             let saved = await MapHomeScreenRecordingStore.saveToPhotos(url)
-            TaptionPlanDiagnosticsLogger.shared.record("screen_recording_saved", fields: ["saved": saved ? "true" : "false"])
+            TaptionDiagnosticsLog.record("screen_recording_saved", fields: ["saved": saved ? "true" : "false"])
             // 녹화 화면을 닫는 애니메이션이 끝난 뒤 공유 시트를 연다.
             try? await Task.sleep(for: .milliseconds(400))
             recordedVideoShare = url
@@ -183,7 +183,7 @@ extension MapHomeView {
             try? FileManager.default.removeItem(at: recorded)
             return url
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record("screen_recording_music_failed", level: .error, fields: ["error": String(describing: error)])
+            TaptionDiagnosticsLog.record("screen_recording_music_failed", level: .error, fields: ["error": String(describing: error)])
             recordingFailureMessage = language.text("음악을 넣지 못해 음악 없이 저장했습니다.", "Couldn't add music, so the video was saved without it.")
             return recorded
         }
@@ -454,7 +454,7 @@ extension MapHomeView {
                 minimumInterval: 5
             ) {
                 // 재생 중 경로가 실제로 쌓이는지 로그로 남긴다(발자국이 안 나오던 문제 확인용, ARC1030A02).
-                TaptionPlanDiagnosticsLogger.shared.record("playback_route_trace", fields: [:], metrics: [
+                TaptionDiagnosticsLog.record("playback_route_trace", fields: [:], metrics: [
                     "minute": minute,
                     "overlays": Double(timelineRouteOverlays.count),
                     "overlay_points": Double(timelineRouteOverlays.reduce(0) { $0 + $1.coordinates.count }),
@@ -699,7 +699,7 @@ extension MapHomeView {
                     return "\(mode.rawValue)=\(count)"
                 }.joined(separator: ","),
         ]
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "expected_route_projection_built",
             fields: baseFields.merging(routeSummary, uniquingKeysWith: { base, _ in base })
         )
@@ -971,7 +971,7 @@ extension MapHomeView {
         let cutoffDelta = routeOverlayCutoff.timeIntervalSince(
             displayedLocationDate
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "expected_route_playback_alignment",
             fields: [
                 "frame_leg_id": frame.legID,
@@ -1001,7 +1001,7 @@ extension MapHomeView {
         let offset = displayedStickmanViewportPoint.map {
             hypot($0.x - center.x, $0.y - center.y)
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "playback_focus_sample",
             metrics: [
                 "has_point": displayedPlaybackFocusPoint == nil ? 0 : 1,
@@ -1049,7 +1049,7 @@ extension MapHomeView {
             target: target,
             uptime: ProcessInfo.processInfo.systemUptime
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "playback_zoom_sample",
             metrics: [
                 "plan_scale": playbackZoomPlan.scale(atMinute: playbackMinute),

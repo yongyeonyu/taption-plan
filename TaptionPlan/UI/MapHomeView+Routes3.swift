@@ -81,7 +81,7 @@ extension MapHomeView {
             historicalPlaybackReadings = prepared.normalized
             displayRouteReadings = prepared.display
             routeReadingsPreparationTask = nil
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "map_route_readings_prepared",
                 fields: [
                     "day_start": String(dayStart.timeIntervalSince1970),

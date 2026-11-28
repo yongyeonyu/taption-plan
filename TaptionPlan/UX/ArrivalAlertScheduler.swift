@@ -257,7 +257,7 @@ extension ArrivalCardManager {
             now: now
         )) else { return }
         markShown(summary.fired, now: now)
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "arrival_alert_sync",
             level: summary.failed > 0 ? .error : .info,
             fields: ["availability": String(describing: summary.availability)],

@@ -610,7 +610,7 @@ actor CloudKitSnapshotSyncService {
                 )
             )
             if removed > 0 {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "cloud_stale_temp_assets_removed",
                     fields: ["count": String(removed)]
                 )
@@ -691,7 +691,7 @@ actor CloudKitSnapshotSyncService {
             @unknown default:
                 result = (.unavailable, .accountCheckFailed)
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "cloud_account_status",
                 fields: [
                     "status": String(describing: status),
@@ -701,7 +701,7 @@ actor CloudKitSnapshotSyncService {
             )
             return result
         } catch {
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "cloud_account_check_failed",
                 level: .error,
                 fields: CloudKitErrorPolicy.diagnosticFields(for: error)
@@ -716,7 +716,7 @@ actor CloudKitSnapshotSyncService {
 
     func resetSchemaAvailability() {
         schemaUnavailable = false
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "cloud_schema_retry_requested"
         )
     }
@@ -808,13 +808,13 @@ actor CloudKitSnapshotSyncService {
         } catch {
             if CloudKitErrorPolicy.isProductionSchemaUnavailable(error) {
                 schemaUnavailable = true
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "cloud_production_schema_unavailable",
                     level: .error,
                     fields: CloudKitErrorPolicy.diagnosticFields(for: error)
                 )
             } else {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "cloud_upload_failed",
                     level: .error,
                     fields: CloudKitErrorPolicy.diagnosticFields(for: error)
@@ -846,7 +846,7 @@ actor CloudKitSnapshotSyncService {
         } catch {
             if CloudKitErrorPolicy.isProductionSchemaUnavailable(error) {
                 schemaUnavailable = true
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "cloud_production_schema_unavailable",
                     level: .error,
                     fields: CloudKitErrorPolicy.diagnosticFields(for: error)
@@ -896,7 +896,7 @@ actor CloudKitSnapshotSyncService {
             do {
                 _ = try await database.save(record)
                 if attempt > 1 {
-                    TaptionPlanDiagnosticsLogger.shared.record(
+                    TaptionDiagnosticsLog.record(
                         "cloud_conflict_recovered",
                         fields: ["attempt": String(attempt)]
                     )
@@ -907,7 +907,7 @@ actor CloudKitSnapshotSyncService {
                       attempt < maximumAttempts else {
                     throw error
                 }
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "cloud_conflict_retry",
                     level: .notice,
                     fields: ["attempt": String(attempt)]

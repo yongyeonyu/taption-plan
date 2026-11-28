@@ -22,7 +22,7 @@ extension AITaskQueue {
                            target: target.flatMap { $0.range(of: #"^[a-f0-9]{8}$"#, options: .regularExpression) == nil ? nil : $0 }))
         if list.count > uploadLimit { list.removeFirst(list.count - uploadLimit) }
         save(list, defaults)
-        TaptionPlanDiagnosticsLogger.shared.record("ai_task_enqueued", fields: ["kind": kind.rawValue])
+        TaptionDiagnosticsLog.record("ai_task_enqueued", fields: ["kind": kind.rawValue])
         if defaults === UserDefaults.standard { _Concurrency.Task { await upload() } }
         return true
     }
@@ -49,7 +49,7 @@ extension AITaskQueue {
         await withdrawLearning(env: env)
         await upload(env: env)
         if env.defaults === UserDefaults.standard, let result = await AITaskFallback.run(env: env, quota: AssistantQuotaStore.shared.load()) {
-            TaptionPlanDiagnosticsLogger.shared.record("ai_task_fallback", fields: ["handled": String(result.handled), "blocked": result.blocked ?? "-"])
+            TaptionDiagnosticsLog.record("ai_task_fallback", fields: ["handled": String(result.handled), "blocked": result.blocked ?? "-"])
         }
         guard let master = env.secrets.read(.master),
               let reply = await RelayCall("/tasks", method: "GET", query: [URLQueryItem(name: "v", value: "2")]).send(token: master, env: env).reply

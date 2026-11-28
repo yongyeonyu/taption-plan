@@ -98,7 +98,7 @@ enum AppShellLaunchGateRecorder {
         let elapsed = startedAt.map {
             ProcessInfo.processInfo.systemUptime - $0
         } ?? 0
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "launch_gate",
             fields: [
                 "gate": gate,

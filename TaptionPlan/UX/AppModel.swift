@@ -26,7 +26,7 @@ final class AppModel {
         let model = AppModel(registersHealthBackgroundHandler: false)
         applicationInstance = model
         let elapsed = started.duration(to: .now).components
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "background_model_created",
             fields: ["init_ms": String(elapsed.seconds * 1_000 + elapsed.attoseconds / 1_000_000_000_000_000)]
         )
@@ -680,7 +680,7 @@ final class AppModel {
             } catch {
                 self.sensorService = nil
                 self.sensorStorageErrorDescription = error.localizedDescription
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "sensor_archive_initialization_failed",
                     level: .error,
                     fields: TaptionDiagnosticError.fields(for: error)
@@ -738,7 +738,7 @@ final class AppModel {
         Self.integrationLogger.notice(
             "Repository selected: \(repositorySource, privacy: .public)"
         )
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "app_model_initialized",
             // 화면이 다시 만들어질 때 모델이 또 생기는지 보는 값(REL1128A01 A1).
             fields: ["repository": repositorySource, "instance": "\(Self.nextInstanceNumber())"]

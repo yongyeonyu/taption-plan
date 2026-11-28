@@ -778,7 +778,7 @@ extension MapHomeView {
             )
             if let values = totals[day] { result[day] = values; withRecords += 1 }
         }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "calendar_day_fallback",
             metrics: ["loaded": Double(loaded), "missing": Double(missing), "with_records": Double(withRecords)]
         )

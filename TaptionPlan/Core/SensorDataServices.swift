@@ -486,7 +486,7 @@ actor SensorReadingArchive {
         guard !isComplete else { return }
         // 몇 행이 빠졌는지 함께 남긴다. 개수 없는 한 줄로는 "조금 빠졌다"와 "거의 다 빠졌다"를 구분할 수 없다.
         let quality = TaptionStoreQualityLedger.shared.snapshot()
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_store_unreadable_rows",
             level: .error,
             metrics: ["count": Double(quality.unreadableRows)]
@@ -627,7 +627,7 @@ final class AppleSensorDataService {
         collectionGeneration += 1
         let generation = collectionGeneration
         isCollectionStreamLive = true
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "sensor_collection_started",
             fields: [
                 "generation": String(generation),
@@ -660,7 +660,7 @@ final class AppleSensorDataService {
             self.isCollectionStreamLive = false
             self.collectionTask = nil
             self.activeConfiguration = nil
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "sensor_collection_stream_ended",
                 level: .notice,
                 fields: [
@@ -853,7 +853,7 @@ final class AppleSensorDataService {
             guard !isDataDeletionActive else { return false }
             let description = error.localizedDescription
             if lastPersistenceErrorDescription != description {
-                TaptionPlanDiagnosticsLogger.shared.record(
+                TaptionDiagnosticsLog.record(
                     "sensor_archive_append_failed",
                     level: .error,
                     fields: TaptionDiagnosticError.fields(for: error)

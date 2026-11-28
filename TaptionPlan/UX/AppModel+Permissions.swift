@@ -241,7 +241,7 @@ extension AppModel {
             reason = "initial"
         }
         isPermissionOnboardingPresented = true
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "permission_onboarding_presented",
             fields: [
                 "reason": reason,
@@ -268,7 +268,7 @@ extension AppModel {
     func presentPermissionOnboarding(for feature: PermissionFeature? = nil) {
         permissionOnboardingStartFeature = feature
         isPermissionOnboardingPresented = true
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "permission_onboarding_presented",
             fields: [
                 "reason": "settings",
@@ -429,7 +429,7 @@ extension AppModel {
         guard !isRequestingPermission else { return false }
         isRequestingPermission = true
         defer { isRequestingPermission = false }
-        TaptionPlanDiagnosticsLogger.shared.record(
+        TaptionDiagnosticsLog.record(
             "health_authorization_requested",
             fields: [
                 "previous_state": permissionState(for: .health).rawValue,
@@ -450,7 +450,7 @@ extension AppModel {
             )
             snapshot.settings.healthEnabled = granted
             snapshot.settings.permissions[.health] = granted ? .authorized : .denied
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "health_authorization_completed",
                 fields: ["granted": String(granted)]
             )
@@ -475,7 +475,7 @@ extension AppModel {
         } catch {
             snapshot.settings.healthEnabled = false
             snapshot.settings.permissions[.health] = .denied
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "health_authorization_failed",
                 level: .error,
                 fields: TaptionDiagnosticError.fields(for: error)
@@ -525,7 +525,7 @@ extension AppModel {
                         self?.healthSyncProgress = progress
                     }
                 }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 healthSyncOverview.failedTypeCount == 0
                     ? "health_history_sync_completed"
                     : "health_history_sync_partial",
@@ -549,7 +549,7 @@ extension AppModel {
                     english: "Could not import the full Health history. \(error.localizedDescription)"
                 )
             }
-            TaptionPlanDiagnosticsLogger.shared.record(
+            TaptionDiagnosticsLog.record(
                 "health_history_sync_failed",
                 level: .error,
                 fields: TaptionDiagnosticError.fields(for: error)
