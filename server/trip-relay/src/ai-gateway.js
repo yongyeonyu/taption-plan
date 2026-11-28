@@ -546,64 +546,74 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
     return finishTask(db, { reqId: parsed.reqId, agtId: BUILT_IN_AGENT, version: claim.version, status, now, userId: user.user_id });
   };
 
-  const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : COMMAND_LIMITS.globalCallsPerDay, now });
-  if (!global.ok) { await close("failed"); return tooMany("daily_ai_server_limit", global.retryAfter, { fallback: "on_device" }); }
-
-  const messages = [...parsed.turns.map((t) => ({ role: t.role, text: t.text })), { role: "user", text: parsed.text }];
-  while (messages.length && messages[0].role !== "user") messages.shift();
   const usage = { inputTokens: 0, outputTokens: 0 };
   const rounds = []; // 왕복마다 { model, usage } — 지출(ai-pricing.js)은 성공한 왕복의 실제 토큰으로만 센다
-  const searched = [];
-  let provider = null, final = null;
-  for (let round = 0; round <= COMMAND_LIMITS.toolRounds; round++) {
-    const result = await callModel(list, { system: commandPrompt(parsed.context), messages, tools: round < COMMAND_LIMITS.toolRounds ? TOOLS : TOOLS.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
-    if (!result.ok) {
-      // 진단용 한 줄(실시간 tail에서만 보임): 오류 이름·상류 상태만. 키·대화·상류 본문은 남기지 않는다.
-      console.warn(JSON.stringify({ ai: "command_failed", round, error: result.error, upstreamStatus: result.upstreamStatus, upstreamType: result.upstreamType }));
-      await settleFailure(ctx, db, rounds);
-      await close("failed");
-      return result.status === 429 ? tooMany(result.error, 30, { fallback: "on_device" }) : fail(result.status, result.error);
-    }
-    provider = result.provider;
-    usage.inputTokens += result.usage.inputTokens;
-    usage.outputTokens += result.usage.outputTokens;
-    rounds.push({ model: result.model, usage: result.usage });
-    final = result.toolCalls.find((c) => c.name === "bokki_reply") ?? null;
-    if (final) break;
-    const searches = result.toolCalls.filter((c) => c.name === "search_places").slice(0, 2);
-    if (!searches.length) {
-      console.warn(JSON.stringify({ ai: "command_no_reply", round, provider, stopReason: result.stopReason, tools: result.toolCalls.map((c) => c.name).slice(0, 4), textChars: result.text.length }));
-      break;
-    }
-    const results = [];
-    for (const call of searches) {
-      const found = await within(searchPlaces(ctx.env, call.input), deadline - Date.now(), { source: null, places: [] });
-      if (found.source) searched.push(found.source);
-      results.push({ id: call.id, output: { source: found.source ?? "none", places: found.places } });
-    }
-    messages.push({ role: "assistant", toolCalls: searches }, { role: "tool", results });
-  }
-  if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply"); }
+  let settled = false;
+  // SEC1128A05(S6): 답을 만들다 예외가 나도 작업을 실패로 닫는다. 선점(30분)이 남아 같은 요청의 재시도가 409로 막히지 않게.
+  try {
+    const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : COMMAND_LIMITS.globalCallsPerDay, now });
+    if (!global.ok) { await close("failed"); return tooMany("daily_ai_server_limit", global.retryAfter, { fallback: "on_device" }); }
 
-  const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence }, followUp ? "" : parsed.text);
-  if (shaped.search) {
-    shaped.search = await within(searchForApp(ctx.env, shaped.search, ctx.env.FETCH ?? fetch), deadline - Date.now(), shaped.search);
-    if (shaped.search.notice) console.warn(JSON.stringify({ ai: "command_search", scope: shaped.search.scope, source: shaped.search.source, notice: shaped.search.notice }));
+    const messages = [...parsed.turns.map((t) => ({ role: t.role, text: t.text })), { role: "user", text: parsed.text }];
+    while (messages.length && messages[0].role !== "user") messages.shift();
+    const searched = [];
+    let provider = null, final = null;
+    for (let round = 0; round <= COMMAND_LIMITS.toolRounds; round++) {
+      const result = await callModel(list, { system: commandPrompt(parsed.context), messages, tools: round < COMMAND_LIMITS.toolRounds ? TOOLS : TOOLS.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
+      if (!result.ok) {
+        // 진단용 한 줄(실시간 tail에서만 보임): 오류 이름·상류 상태만. 키·대화·상류 본문은 남기지 않는다.
+        console.warn(JSON.stringify({ ai: "command_failed", round, error: result.error, upstreamStatus: result.upstreamStatus, upstreamType: result.upstreamType }));
+        await settleFailure(ctx, db, rounds);
+        await close("failed");
+        return result.status === 429 ? tooMany(result.error, 30, { fallback: "on_device" }) : fail(result.status, result.error);
+      }
+      provider = result.provider;
+      usage.inputTokens += result.usage.inputTokens;
+      usage.outputTokens += result.usage.outputTokens;
+      rounds.push({ model: result.model, usage: result.usage });
+      final = result.toolCalls.find((c) => c.name === "bokki_reply") ?? null;
+      if (final) break;
+      const searches = result.toolCalls.filter((c) => c.name === "search_places").slice(0, 2);
+      if (!searches.length) {
+        console.warn(JSON.stringify({ ai: "command_no_reply", round, provider, stopReason: result.stopReason, tools: result.toolCalls.map((c) => c.name).slice(0, 4), textChars: result.text.length }));
+        break;
+      }
+      const results = [];
+      for (const call of searches) {
+        const found = await within(searchPlaces(ctx.env, call.input), deadline - Date.now(), { source: null, places: [] });
+        if (found.source) searched.push(found.source);
+        results.push({ id: call.id, output: { source: found.source ?? "none", places: found.places } });
+      }
+      messages.push({ role: "assistant", toolCalls: searches }, { role: "tool", results });
+    }
+    if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply"); }
+
+    const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence }, followUp ? "" : parsed.text);
+    if (shaped.search) {
+      shaped.search = await within(searchForApp(ctx.env, shaped.search, ctx.env.FETCH ?? fetch), deadline - Date.now(), shaped.search);
+      if (shaped.search.notice) console.warn(JSON.stringify({ ai: "command_search", scope: shaped.search.scope, source: shaped.search.source, notice: shaped.search.notice }));
+    }
+    // Step 5: 학습 동의가 있으면 비식별 패턴만 봉인해 남긴다. 실패해도 답은 돌려준다.
+    if (parsed.learning) {
+      try {
+        await recordLearningEvent(ctx.env, { id: parsed.reqId, userId: user.user_id, agtId: BUILT_IN_AGENT, source: "built_in_ai", taskType: "command", pattern: commandPattern(parsed, shaped), now });
+      } catch { /* 학습 기록은 답보다 덜 중요하다 */ }
+    }
+    // 성공한 응답만 센다(QTA1124A01 3-3). 2차 왕복은 1차에서 이미 셌다. 지출은 2차 왕복도 쌓는다(실제로 토큰을 썼다).
+    const quota = await settleSuccess(ctx, db, gate, { rounds, counted: !followUp, reason });
+    settled = true;
+    const body = {
+      format: "bokki-ai-command-result", version: 1, reqId: parsed.reqId, source: "built_in_ai", agtId: BUILT_IN_AGENT,
+      ...shaped, ...(searched.length ? { placeSources: [...new Set(searched)] } : {}),
+      redacted: parsed.redacted, provider, usage, quota,
+    };
+    await saveReply(ctx, parsed.reqId, body); // done으로 닫기 전에 둔다(닫힌 뒤 다시 온 요청이 반드시 찾게)
+    await close("done");
+    return json(body, 200);
+  } catch {
+    console.warn(JSON.stringify({ ai: "command_failed", error: "exception" }));
+    try { if (!settled) await settleFailure(ctx, db, rounds); } catch { /* 지출 기록보다 잠금 풀기가 먼저 */ }
+    try { await close("failed"); } catch { /* 선점은 만료되면 풀린다 */ }
+    return fail(503, "unavailable");
   }
-  // Step 5: 학습 동의가 있으면 비식별 패턴만 봉인해 남긴다. 실패해도 답은 돌려준다.
-  if (parsed.learning) {
-    try {
-      await recordLearningEvent(ctx.env, { id: parsed.reqId, userId: user.user_id, agtId: BUILT_IN_AGENT, source: "built_in_ai", taskType: "command", pattern: commandPattern(parsed, shaped), now });
-    } catch { /* 학습 기록은 답보다 덜 중요하다 */ }
-  }
-  // 성공한 응답만 센다(QTA1124A01 3-3). 2차 왕복은 1차에서 이미 셌다. 지출은 2차 왕복도 쌓는다(실제로 토큰을 썼다).
-  const quota = await settleSuccess(ctx, db, gate, { rounds, counted: !followUp, reason });
-  const body = {
-    format: "bokki-ai-command-result", version: 1, reqId: parsed.reqId, source: "built_in_ai", agtId: BUILT_IN_AGENT,
-    ...shaped, ...(searched.length ? { placeSources: [...new Set(searched)] } : {}),
-    redacted: parsed.redacted, provider, usage, quota,
-  };
-  await saveReply(ctx, parsed.reqId, body); // done으로 닫기 전에 둔다(닫힌 뒤 다시 온 요청이 반드시 찾게)
-  await close("done");
-  return json(body, 200);
 }

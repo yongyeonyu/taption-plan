@@ -45,6 +45,7 @@ export const LIMITS = {
   taskLifeMs: 7 * DAY_MS,
   taskClaimBatch: 20,
   commandsPerDay: 100,
+  usedCommandIds: 1000, // 앱이 처리해 지운 명령 id를 이만큼 기억한다(SEC1128A01)
   queue: 100,
   bubblesPerDay: 48,
   bubbleQueue: 48,
@@ -133,7 +134,7 @@ async function sweepTasks(s, now) {
       } else if (t.status === "processing" && now - t.updatedAt >= LIMITS.taskClaimMs) {
         const attempts = (t.attempts ?? 1);
         if (attempts >= LIMITS.taskAttempts) { Object.assign(t, { status: "failed", code: "timeout", sealed: null, updatedAt: now, claimedBy: null }); delete t.origin; }
-        else Object.assign(t, { status: "waiting", claimedBy: null });
+        else Object.assign(t, { status: "waiting", claimedBy: null, lastClaimedBy: t.claimedBy });
         await s.put(name, t);
       }
     } else if (now - t.updatedAt >= LIMITS.taskLifeMs) {
@@ -173,6 +174,7 @@ const OPS = {
     const day = Math.floor(now / DAY_MS);
     const sent = (await s.get("pushSent")) ?? {};
     const note = sent.day === day ? sent : { day, silent: 0, visible: 0, last: sent.last ?? {} };
+    const previous = note.last[kind] ?? 0;
     if (visible) {
       if (note.visible >= LIMITS.pushVisiblePerDay) return { ok: false, error: "daily_push_limit" };
       note.visible++;
@@ -184,7 +186,20 @@ const OPS = {
       note.last = { ...note.last, [kind]: now };
     }
     await s.put("pushSent", note);
-    return { ok: true, sealed: push.sealed, sandbox: push.sandbox };
+    return { ok: true, sealed: push.sealed, sandbox: push.sandbox, previous };
+  },
+
+  // 보내지 못한 푸시는 미리 센 몫과 간격을 돌려놓는다(SEC1128A04, S11). at은 pushGate에 준 now.
+  async pushRefund(s, { kind, visible, previous, at }) {
+    const note = await s.get("pushSent");
+    if (!note || note.day !== Math.floor(at / DAY_MS)) return { ok: false };
+    if (visible) note.visible = Math.max(0, note.visible - 1);
+    else {
+      note.silent = Math.max(0, note.silent - 1);
+      if (note.last[kind] === at) note.last = { ...note.last, [kind]: previous };
+    }
+    await s.put("pushSent", note);
+    return { ok: true };
   },
 
   // MARK: AI 일 목록 (AIX1114A01 P2). 본문(글·맥락·결과)은 Worker가 봉인해 `sealed`로 넘긴다.
@@ -271,7 +286,9 @@ const OPS = {
     if (!t) return { ok: false, error: "no_task" };
     // AIF1118A01: 끝난 일(완료·실패·만료)은 다시 끝내지 못한다. 다른 연결이 낸 결과를 덮지 않게.
     if (!TASK_OPEN.has(t.status)) return { ok: false, error: "already_finished" };
-    if (t.status === "processing" && t.claimedBy && t.claimedBy !== keyId) return { ok: false, error: "not_claimer" };
+    // 맡은 연결만 끝낸다. 맡지 않은 일은 거절하되, 시간이 지나 대기로 돌아간 일을 아직 아무도 안 맡았으면 전에 맡은 연결의 늦은 결과는 받는다(SEC1128A03, S9).
+    const late = t.status === "waiting" && !t.claimedBy && t.lastClaimedBy !== undefined && t.lastClaimedBy === keyId;
+    if (!late && (t.status === "waiting" || t.claimedBy !== keyId)) return { ok: false, error: "not_claimer" };
     // 사용자가 고른 연결에 맡긴 일은 그 연결만 끝낸다. 다른 연결이 읽은 id로 닫지 못하게(SEC1124A01).
     if (t.target && t.target !== keyId) return { ok: false, error: "not_claimer" };
     const before = t.sealed; // 학습 동의한 일이면 원래 글을 한 번 돌려준다(결과로 덮기 전)
@@ -320,6 +337,7 @@ const OPS = {
     let woken = 0;
     for (const [name, t] of await values(s, "task:")) {
       if (t.status !== "asked" || !answered.has(t.askedId)) continue;
+      delete t.lastClaimedBy; // 답을 받은 일은 다시 맡아야 끝낸다
       Object.assign(t, { status: "waiting", claimedBy: null, updatedAt: now, ...(t.origin ? { sealed: t.origin } : {}) });
       await s.put(name, t);
       woken++;
@@ -831,6 +849,8 @@ const OPS = {
       return { ok: false, error: bubble ? "daily_bubble_limit" : "daily_command_limit", retryAfter: seconds(recent[recent.length - limit] + DAY_MS - now) };
     }
     let items = await values(s, "cmd:");
+    // 앱이 이미 가져가 지운 id는 앱이 다시 반영하지 않으므로, 201로 받아 「반영됨」으로 보이지 않게 거절한다(SEC1128A01, S1).
+    if ((meta.done ?? []).includes(tag) && !items.some(([, c]) => c.tag === tag)) return { ok: false, error: "id_used" };
     // 같은 id는 같은 연결이 보낸 것만 새 값으로 바꾼다(N10). 다른 연결의 id는 덮지 못한다.
     if (items.some(([, c]) => c.tag === tag && c.keyId !== keyId)) return { ok: false, error: "id_conflict" };
     // 일반 명령은 꽉 차면 오래된 것을 버리지 않고 새 것을 거절한다(AIP1114A05). 같은 id를 바꾸는 것은 받는다.
@@ -859,9 +879,15 @@ const OPS = {
   // tags가 null이면 전부. 24시간 받은 수는 남긴다(앱이 비울 때마다 한도가 풀리지 않게).
   async removeQueue(s, { tags }) {
     const remove = tags ? new Set(tags) : null;
+    const used = [];
     let removed = 0;
     for (const [name, c] of await values(s, "cmd:")) {
-      if (!remove || remove.has(c.tag)) { await s.delete(name); removed++; }
+      if (!remove || remove.has(c.tag)) { await s.delete(name); removed++; if (remove) used.push(c.tag); }
+    }
+    // 골라 지운 것(앱이 처리한 것)의 id만 기억한다. 전부 지우기(공유 끄기)는 처리한 것이 아니다(S1).
+    if (used.length) {
+      const meta = (await s.get("queueMeta")) ?? { sent: [], seq: 0 };
+      await s.put("queueMeta", { ...meta, done: [...(meta.done ?? []).filter((tag) => !remove.has(tag)), ...used].slice(-LIMITS.usedCommandIds) });
     }
     return { removed };
   },

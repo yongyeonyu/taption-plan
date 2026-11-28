@@ -78,12 +78,17 @@ export const pushForRules = () => silent("rules");
 
 async function deliver(ctx, push) {
   // 간격·하루 수를 DO가 보고 통과한 것만 토큰을 돌려준다.
-  const gate = await ctx.state.call("pushGate", { kind: push.payload.k, visible: push.pushType === "alert", now: ctx.now });
+  const visible = push.pushType === "alert", at = ctx.now;
+  const gate = await ctx.state.call("pushGate", { kind: push.payload.k, visible, now: at });
   if (!gate.ok) return;
-  const stored = await openJson(await ctx.ring.dek(), aad(ctx), gate.sealed);
-  if (!stored?.token) return;
-  const result = await sendPush(ctx.env, ctx.env.FETCH, { ...push, token: stored.token, sandbox: gate.sandbox, now: ctx.now });
-  if (result.gone) await ctx.state.call("pushClear", { sealed: gate.sealed });
+  let result;
+  try {
+    const stored = await openJson(await ctx.ring.dek(), aad(ctx), gate.sealed);
+    if (stored?.token) result = await sendPush(ctx.env, ctx.env.FETCH, { ...push, token: stored.token, sandbox: gate.sandbox, now: at });
+  } catch { /* 보내지 못한 것으로 친다 */ }
+  if (result?.gone) await ctx.state.call("pushClear", { sealed: gate.sealed });
+  // 보내지 못했으면 몫을 돌려놓는다(SEC1128A04). 429는 APNs가 줄이라는 뜻이라 그대로 센다.
+  else if (!result?.ok && result?.status !== 429) await ctx.state.call("pushRefund", { kind: push.payload.k, visible, previous: gate.previous, at });
 }
 
 /** AI(주인 키가 아닌 키)의 요청 뒤에만 부른다. 응답을 늦추지 않게 ctx.defer(waitUntil)에 맡기고, 실패는 삼킨다. */

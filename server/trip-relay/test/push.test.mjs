@@ -253,3 +253,12 @@ test("push: with an execution context the push is handed to waitUntil", async ()
   await Promise.all(waiting);
   assert.equal(sent.length, 1);
 });
+
+test("SEC1128A04: APNs가 실패하면 간격을 먹지 않아 바로 다음 일이 다시 보낸다. 429는 그대로 센다", async () => {
+  for (const [status, expected] of [[500, 2], [429, 1]]) {
+    const { env, ai, sent } = await setup({ reply: () => new Response("{}", { status }) });
+    assert.equal((await send(env, "/command", "POST", theme("p1"), ai)).status, 201);
+    assert.equal((await send(env, "/command", "POST", theme("p2"), ai)).status, 201);
+    assert.equal(sent.length, expected, String(status));
+  }
+});

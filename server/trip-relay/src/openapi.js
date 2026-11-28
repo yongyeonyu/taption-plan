@@ -204,7 +204,7 @@ export function openapi(origin) {
           responses: {
             201: ok("Queued", { type: "object" }),
             422: { description: "Invalid command" },
-            409: { description: "id already queued by another connection (id_conflict)" },
+            409: { description: "id already queued by another connection (id_conflict), or already taken by the app (id_used): send a new edit with a new id" },
             429: { description: "Rate limited, 100 edits in 24 hours, or 100 edits still waiting for the app (queue_full)" },
             ...errors,
           },
