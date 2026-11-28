@@ -503,6 +503,8 @@ struct AppShellView: View {
     }
 
     private func performInitialLaunchPreparation() async {
+        // 언어를 바꾸면 `.id`로 화면을 새로 만들어 `.task`가 다시 돈다. 시작 준비는 실행당 한 번이다(REL1128A01 A9).
+        guard initialLaunchStartedAt == nil else { return }
         initialLaunchStartedAt = ProcessInfo.processInfo.systemUptime
         TaptionPlanDiagnosticsLogger.shared.record("initial_launch_started", fields: TaptionPlanDiagnosticsSession.launchContextFields())
         recordLaunchGate("launch_task_started")

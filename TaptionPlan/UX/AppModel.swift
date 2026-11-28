@@ -12,6 +12,11 @@ import TaptionPlanCore
 @Observable
 final class AppModel {
     private(set) static weak var applicationInstance: AppModel?
+    private static var instanceCount = 0
+    private static func nextInstanceNumber() -> Int {
+        instanceCount += 1
+        return instanceCount
+    }
 
     static func backgroundTaskInstance() -> AppModel {
         if let applicationInstance { return applicationInstance }
@@ -735,7 +740,8 @@ final class AppModel {
         )
         TaptionPlanDiagnosticsLogger.shared.record(
             "app_model_initialized",
-            fields: ["repository": repositorySource]
+            // 화면이 다시 만들어질 때 모델이 또 생기는지 보는 값(REL1128A01 A1).
+            fields: ["repository": repositorySource, "instance": "\(Self.nextInstanceNumber())"]
         )
         connectServiceCallbacks()
         activateWatchConnectivity()
