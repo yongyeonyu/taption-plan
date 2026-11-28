@@ -174,6 +174,7 @@ const OPS = {
     const day = Math.floor(now / DAY_MS);
     const sent = (await s.get("pushSent")) ?? {};
     const note = sent.day === day ? sent : { day, silent: 0, visible: 0, last: sent.last ?? {} };
+    const previous = note.last[kind] ?? 0;
     if (visible) {
       if (note.visible >= LIMITS.pushVisiblePerDay) return { ok: false, error: "daily_push_limit" };
       note.visible++;
@@ -185,7 +186,20 @@ const OPS = {
       note.last = { ...note.last, [kind]: now };
     }
     await s.put("pushSent", note);
-    return { ok: true, sealed: push.sealed, sandbox: push.sandbox };
+    return { ok: true, sealed: push.sealed, sandbox: push.sandbox, previous };
+  },
+
+  // 보내지 못한 푸시는 미리 센 몫과 간격을 돌려놓는다(SEC1128A04, S11). at은 pushGate에 준 now.
+  async pushRefund(s, { kind, visible, previous, at }) {
+    const note = await s.get("pushSent");
+    if (!note || note.day !== Math.floor(at / DAY_MS)) return { ok: false };
+    if (visible) note.visible = Math.max(0, note.visible - 1);
+    else {
+      note.silent = Math.max(0, note.silent - 1);
+      if (note.last[kind] === at) note.last = { ...note.last, [kind]: previous };
+    }
+    await s.put("pushSent", note);
+    return { ok: true };
   },
 
   // MARK: AI 일 목록 (AIX1114A01 P2). 본문(글·맥락·결과)은 Worker가 봉인해 `sealed`로 넘긴다.

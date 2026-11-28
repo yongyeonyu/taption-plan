@@ -74,3 +74,19 @@ test("SEC1128A03: 맡지 않은 연결은 일을 끝내지 못한다. 시간이 
   assert.equal((await done(other)).status, 409, "돌아간 일도 남은 못 끝낸다");
   assert.equal((await done(ai)).status, 200, "늦은 결과");
 });
+
+test("SEC1128A04: 보내지 못한 푸시는 하루 몫과 간격을 돌려놓는다", async () => {
+  const { env } = makeEnv();
+  const state = userState(env, "push");
+  const now = Date.parse("2026-11-28T00:00:00Z");
+  await state.call("pushSet", { sealed: "x", sandbox: true, now });
+  const first = await state.call("pushGate", { kind: "cmd", visible: false, now });
+  assert.equal(first.ok, true);
+  assert.equal((await state.call("pushGate", { kind: "cmd", visible: false, now: now + 1 })).error, "too_soon");
+  await state.call("pushRefund", { kind: "cmd", visible: false, previous: first.previous, at: now });
+  assert.equal((await state.call("pushGate", { kind: "cmd", visible: false, now: now + 1 })).ok, true);
+  for (let i = 0; i < LIMITS.pushVisiblePerDay; i++) await state.call("pushGate", { kind: "q", visible: true, now });
+  assert.equal((await state.call("pushGate", { kind: "q", visible: true, now })).error, "daily_push_limit");
+  await state.call("pushRefund", { kind: "q", visible: true, previous: 0, at: now });
+  assert.equal((await state.call("pushGate", { kind: "q", visible: true, now })).ok, true);
+});
