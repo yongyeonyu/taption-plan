@@ -68,9 +68,7 @@ extension TaptionPlanV3Store {
             return
         }
 
-        guard try sqliteUserTableCount(database) == 0 else {
-            throw TaptionPlanV3StoreError.unsupportedSchema(0)
-        }
+        // 표 개수는 쓰기 잠금을 잡은 뒤에만 본다. 잠금 없이 보면 그 사이 다른 연결이 스키마를 만들 수 있다(REL1128A01).
         try sqliteExecute(database, "BEGIN IMMEDIATE TRANSACTION;")
         do {
             if try sqliteTableExists(database, "schema_meta") {
@@ -248,6 +246,9 @@ extension TaptionPlanV3Store {
         // 다른 연결이 막 스키마를 만들거나 WAL로 바꾸는 중이면 쓰기 잠금이 잡혀 있다.
         // 대기 시간이 없으면 이 점검 연결은 기다리지 않고 곧바로 "database is locked"로 실패한다(동시 첫 열기).
         try sqliteExecute(handle, "PRAGMA busy_timeout=5000;")
+        // 아래 읽기들은 같은 시점을 봐야 한다: 「스키마 표 없음」과 「표 있음」 사이에 다른 연결이 스키마를 만들 수 있다.
+        try sqliteExecute(handle, "BEGIN;")
+        defer { try? sqliteExecute(handle, "ROLLBACK;") }
 
         let hasSchemaTable = try sqliteTableExists(handle, "schema_meta")
         if hasSchemaTable {

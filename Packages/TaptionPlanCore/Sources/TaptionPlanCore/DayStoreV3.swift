@@ -31,6 +31,8 @@ public actor TaptionPlanV3Store {
     public static let schemaVersion = 3
     public static let projectionVersion: UInt64 = 5 // 5: classifier-v1(ALG1101A01)
     static let rawDigestCacheCapacity = 64
+    /// 첫 열기(점검·WAL 전환·스키마 생성)는 프로세스 안에서 하나씩 한다. 겹치면 「database is locked」가 난다(REL1128A01).
+    private static let openLock = NSLock()
     static let rawDigestCacheAtomicWriteMarker =
         "raw_digest_cache_atomic_write_v1"
 
@@ -52,6 +54,8 @@ public actor TaptionPlanV3Store {
         )
         try Self.applyFileProtection(to: directory)
 
+        Self.openLock.lock()
+        defer { Self.openLock.unlock() }
         if FileManager.default.fileExists(atPath: url.path) {
             try Self.validateExistingDatabase(at: url)
         }

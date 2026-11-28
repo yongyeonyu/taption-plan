@@ -75,6 +75,20 @@ final class DayStoreV3Tests: XCTestCase {
         XCTAssertEqual(events, [event])
     }
 
+    /// REL1128A01: 처음 여는 연결 여럿이 한꺼번에 겹쳐도 「database is locked」 없이 모두 열린다.
+    func testManyRepeatedConcurrentColdOpensNeverFail() async throws {
+        for _ in 0..<120 {
+            let url = temporaryURL()
+            defer { removeDatabase(at: url) }
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for _ in 0..<6 {
+                    group.addTask { _ = try TaptionPlanV3Store(url: url, device: .iPhone) }
+                }
+                try await group.waitForAll()
+            }
+        }
+    }
+
     func testMigrationMarkerRejectsEmbeddedNULForWriteAndLookup() async throws {
         let url = temporaryURL()
         defer { removeDatabase(at: url) }
