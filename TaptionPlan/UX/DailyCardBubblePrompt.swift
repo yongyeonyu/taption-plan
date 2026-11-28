@@ -8,11 +8,18 @@ enum DailyCardBubblePrompt {
     static let lead: TimeInterval = 60 * 60
     static let sentKey = "dailyCardBubblePromptDay"
 
-    /// 지금 올릴 카드 시각. 창(카드 −1시간 ~ 카드 시각 전)이 아니거나, 꺼졌거나, 그 카드 날에 이미 올렸으면 nil.
+    /// 지금 올릴 카드 시각. 창이 아니거나, 꺼졌거나, 그 카드 날에 이미 올렸으면 nil.
+    /// 창은 보통 카드 −1시간 ~ 카드 시각 전이다. 0시 정각 카드는 읽을 어제가 카드와 함께 끝나 카드 시각 ~ +1시간이다(REL1128A01).
     static func due(now: Date, time: DateComponents, enabled: Bool, lastSent: String?, calendar: Calendar) -> Date? {
-        guard enabled, let card = nextCard(after: now, time: time, calendar: calendar),
-              now >= windowStart(card, calendar: calendar), lastSent != dayKey(card, calendar: calendar) else { return nil }
-        return card
+        guard enabled else { return nil }
+        // 막 지난 카드(0시 정각)와 다음 카드를 본다.
+        return [now.addingTimeInterval(-lead), now].lazy
+            .compactMap { nextCard(after: $0, time: time, calendar: calendar) }
+            .first { card in
+                let start = windowStart(card, calendar: calendar)
+                let end = start < card ? card : card.addingTimeInterval(lead)
+                return start <= now && now < end && lastSent != dayKey(card, calendar: calendar)
+            }
     }
 
     /// 창 시작: 카드 1시간 전. 다만 AI가 읽는 어제가 끝난 0시보다 이르지 않게 한다(AIF1118A01: 0시대 카드가 덜 끝난 날을 읽던 것).

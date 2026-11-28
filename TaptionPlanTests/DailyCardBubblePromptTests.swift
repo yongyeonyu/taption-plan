@@ -127,3 +127,27 @@ final class DailyCardBubblePromptTests: XCTestCase {
         XCTAssertEqual(uploads, 1)
     }
 }
+
+/// REL1128A01: 0시 정각 카드는 맡길 창이 비어 한 번도 올라가지 않았다.
+extension DailyCardBubblePromptTests {
+    func testACardExactlyAtMidnightIsStillHandedToTheAI() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        func at(_ hour: Int, _ minute: Int, day: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute))!
+        }
+        let midnight = DateComponents(hour: 0, minute: 0)
+        func due(_ now: Date, lastSent: String? = nil) -> Date? {
+            DailyCardBubblePrompt.due(now: now, time: midnight, enabled: true, lastSent: lastSent, calendar: calendar)
+        }
+        XCTAssertNil(due(at(23, 59, day: 15)), "읽을 날이 아직 안 끝났다")
+        XCTAssertEqual(due(at(0, 0, day: 16)), at(0, 0, day: 16))
+        XCTAssertEqual(due(at(0, 40, day: 16)), at(0, 0, day: 16))
+        XCTAssertNil(due(at(1, 0, day: 16)))
+        XCTAssertNil(due(at(0, 40, day: 16), lastSent: "2026-11-16"))
+        XCTAssertEqual(
+            DailyCardBubblePrompt.earliestBegin(now: at(22, 0, day: 15), defaultDate: at(3, 0, day: 16), time: midnight, enabled: true, calendar: calendar),
+            at(0, 0, day: 16)
+        )
+    }
+}
