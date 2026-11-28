@@ -568,7 +568,7 @@ export async function queueCommand(ctx, value, source = "rest") {
   const entry = { ...command, keyId: ctx.auth.keyId, source, receivedAt: iso(ctx.now) };
   const bubble = command.action === "setBubble";
   const result = await ctx.state.call("enqueue", { tag, keyId: ctx.auth.keyId, source, sealed: await sealCommand(ctx, tag, entry), now: ctx.now, bubble });
-  if (result.error === "id_conflict") return json({ error: "id_conflict" }, 409);
+  if (result.error === "id_conflict" || result.error === "id_used") return json({ error: result.error }, 409);
   // 앱이 가져가지 않아 큐가 꽉 찼다. 오래된 명령을 지우지 않고 새 것을 받지 않는다(AIP1114A05).
   if (result.error === "queue_full") return json({ error: "queue_full", limit: LIMITS.queue }, 429);
   if (!result.ok) {

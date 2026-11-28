@@ -45,6 +45,7 @@ export const LIMITS = {
   taskLifeMs: 7 * DAY_MS,
   taskClaimBatch: 20,
   commandsPerDay: 100,
+  usedCommandIds: 1000, // 앱이 처리해 지운 명령 id를 이만큼 기억한다(SEC1128A01)
   queue: 100,
   bubblesPerDay: 48,
   bubbleQueue: 48,
@@ -831,6 +832,8 @@ const OPS = {
       return { ok: false, error: bubble ? "daily_bubble_limit" : "daily_command_limit", retryAfter: seconds(recent[recent.length - limit] + DAY_MS - now) };
     }
     let items = await values(s, "cmd:");
+    // 앱이 이미 가져가 지운 id는 앱이 다시 반영하지 않으므로, 201로 받아 「반영됨」으로 보이지 않게 거절한다(SEC1128A01, S1).
+    if ((meta.done ?? []).includes(tag) && !items.some(([, c]) => c.tag === tag)) return { ok: false, error: "id_used" };
     // 같은 id는 같은 연결이 보낸 것만 새 값으로 바꾼다(N10). 다른 연결의 id는 덮지 못한다.
     if (items.some(([, c]) => c.tag === tag && c.keyId !== keyId)) return { ok: false, error: "id_conflict" };
     // 일반 명령은 꽉 차면 오래된 것을 버리지 않고 새 것을 거절한다(AIP1114A05). 같은 id를 바꾸는 것은 받는다.
@@ -859,9 +862,15 @@ const OPS = {
   // tags가 null이면 전부. 24시간 받은 수는 남긴다(앱이 비울 때마다 한도가 풀리지 않게).
   async removeQueue(s, { tags }) {
     const remove = tags ? new Set(tags) : null;
+    const used = [];
     let removed = 0;
     for (const [name, c] of await values(s, "cmd:")) {
-      if (!remove || remove.has(c.tag)) { await s.delete(name); removed++; }
+      if (!remove || remove.has(c.tag)) { await s.delete(name); removed++; if (remove) used.push(c.tag); }
+    }
+    // 골라 지운 것(앱이 처리한 것)의 id만 기억한다. 전부 지우기(공유 끄기)는 처리한 것이 아니다(S1).
+    if (used.length) {
+      const meta = (await s.get("queueMeta")) ?? { sent: [], seq: 0 };
+      await s.put("queueMeta", { ...meta, done: [...(meta.done ?? []).filter((tag) => !remove.has(tag)), ...used].slice(-LIMITS.usedCommandIds) });
     }
     return { removed };
   },
