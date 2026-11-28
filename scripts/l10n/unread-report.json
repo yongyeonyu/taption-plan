@@ -3,24 +3,6 @@
  "catalog": 509,
  "unread": [
   {
-   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerMessageRules.swift",
-   "line": 209,
-   "ko": "nonPaymentKorean",
-   "en": "nonPaymentEnglish"
-  },
-  {
-   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerMoney.swift",
-   "line": 22,
-   "ko": "_ amount: Double",
-   "en": "String = \"KRW\""
-  },
-  {
-   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerTollGate.swift",
-   "line": 295,
-   "ko": "normal",
-   "en": "language"
-  },
-  {
    "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Icons/SeasonPackMenu.swift",
    "line": 6,
    "ko": "String",
@@ -55,6 +37,24 @@
    "line": 15,
    "ko": "slot",
    "en": "year"
+  },
+  {
+   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerMessageRules.swift",
+   "line": 209,
+   "ko": "nonPaymentKorean",
+   "en": "nonPaymentEnglish"
+  },
+  {
+   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerMoney.swift",
+   "line": 22,
+   "ko": "_ amount: Double",
+   "en": "String = \"KRW\""
+  },
+  {
+   "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerTollGate.swift",
+   "line": 295,
+   "ko": "normal",
+   "en": "language"
   },
   {
    "file": "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Language/MapHomeLanguage.swift",

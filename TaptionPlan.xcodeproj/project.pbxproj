@@ -46,7 +46,6 @@
 		A1FA114B649575874095E7E4 /* MapHomeCalendarPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA1117C18536CF5C5AE2C0 /* MapHomeCalendarPolicies.swift */; };
 		A1FA113C5869FE29648957F6 /* TimelineDetailPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA114C9607F825D87DDABD /* TimelineDetailPanel.swift */; };
 		B10802000000000000000012 /* OfflineVectorTileCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10802000000000000000002 /* OfflineVectorTileCache.swift */; };
-		B10802000000000000000011 /* OfflineVectorTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10802000000000000000001 /* OfflineVectorTiles.swift */; };
 		B1080900000000000000A0AA /* PhoneSleepScoreAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1080900000000000000F0AA /* PhoneSleepScoreAdapter.swift */; };
 		A10000000000000000000001 /* TaptionPlanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* TaptionPlanApp.swift */; };
 		A10000000000000000000002 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* AppModel.swift */; };
@@ -765,6 +764,7 @@
 		REV1117A0100000000000B02 /* TravelTimeZonesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REV1117A0100000000000F02 /* TravelTimeZonesTests.swift */; };
 		T5H1114A26000000000B0024 /* TripShareLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0024 /* TripShareLedgerTests.swift */; };
 		T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */ = {isa = PBXBuildFile; productRef = T5H1114A260000000000P002 /* TaptionTripShare */; };
+		MPC1128A0800000000000P03 /* TaptionMapCache in Frameworks */ = {isa = PBXBuildFile; productRef = MPC1128A0800000000000P02 /* TaptionMapCache */; };
 		LGR1128A0700000000000P03 /* TaptionLedgerRules in Frameworks */ = {isa = PBXBuildFile; productRef = LGR1128A0700000000000P02 /* TaptionLedgerRules */; };
 		TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */ = {isa = PBXBuildFile; productRef = TRN1128A0100000000000P02 /* TaptionTransit */; };
 		SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */ = {isa = PBXBuildFile; productRef = SEA1119A010000000000B003 /* SeasonPackKit */; };
@@ -935,7 +935,6 @@
 		F1FA1117C18536CF5C5AE2C0 /* MapHomeCalendarPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeCalendarPolicies.swift; sourceTree = "<group>"; };
 		F1FA114C9607F825D87DDABD /* TimelineDetailPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDetailPanel.swift; sourceTree = "<group>"; };
 		B10802000000000000000002 /* OfflineVectorTileCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVectorTileCache.swift; sourceTree = "<group>"; };
-		B10802000000000000000001 /* OfflineVectorTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVectorTiles.swift; sourceTree = "<group>"; };
 		B1080900000000000000F0AA /* PhoneSleepScoreAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSleepScoreAdapter.swift; sourceTree = "<group>"; };
 		C10000000000000000000001 /* TaptionPlan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TaptionPlan.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C10000000000000000000002 /* TaptionPlanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TaptionPlanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1691,6 +1690,7 @@
 				C0FFEE0000000000000000A7 /* TaptionAssistantKit in Frameworks */,
 				C0FFEE0000000000000000B3 /* TaptionLedgerCore in Frameworks */,
 				T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */,
+				MPC1128A0800000000000P03 /* TaptionMapCache in Frameworks */,
 				LGR1128A0700000000000P03 /* TaptionLedgerRules in Frameworks */,
 				TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */,
 				SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */,
@@ -2413,7 +2413,6 @@
 				F10000000000000000000003 /* PlanItem.swift */,
 				F1000000000000000000000F /* FeatureModels.swift */,
 				B10802000000000000000002 /* OfflineVectorTileCache.swift */,
-				B10802000000000000000001 /* OfflineVectorTiles.swift */,
 				F10000000000000000000010 /* PlanRepository.swift */,
 				B1080900000000000000F0AA /* PhoneSleepScoreAdapter.swift */,
 				F5B1102A020000000000001B /* AppleCalendarService.swift */,
@@ -2654,6 +2653,7 @@
 				C0FFEE0000000000000000A6 /* TaptionAssistantKit */,
 				C0FFEE0000000000000000B2 /* TaptionLedgerCore */,
 				T5H1114A260000000000P002 /* TaptionTripShare */,
+				MPC1128A0800000000000P02 /* TaptionMapCache */,
 				LGR1128A0700000000000P02 /* TaptionLedgerRules */,
 				TRN1128A0100000000000P02 /* TaptionTransit */,
 				SEA1119A010000000000B003 /* SeasonPackKit */,
@@ -2898,6 +2898,7 @@
 				C0FFEE0000000000000000A1 /* XCLocalSwiftPackageReference "TaptionAssistant" */,
 				C0FFEE0000000000000000B1 /* XCLocalSwiftPackageReference "TaptionLedgerCore" */,
 				T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */,
+				MPC1128A0800000000000P01 /* XCLocalSwiftPackageReference "TaptionMapCache" */,
 				LGR1128A0700000000000P01 /* XCLocalSwiftPackageReference "TaptionLedgerRules" */,
 				TRN1128A0100000000000P01 /* XCLocalSwiftPackageReference "TaptionTransit" */,
 				C0FFEE000000000000000003 /* XCLocalSwiftPackageReference "TaptionWatchSync" */,
@@ -3414,7 +3415,6 @@
 				A1000000000000000000000E /* DetailViews.swift in Sources */,
 				A1000000000000000000000F /* FeatureModels.swift in Sources */,
 				B10802000000000000000012 /* OfflineVectorTileCache.swift in Sources */,
-				B10802000000000000000011 /* OfflineVectorTiles.swift in Sources */,
 				A10000000000000000000010 /* PlanRepository.swift in Sources */,
 				B1080900000000000000A0AA /* PhoneSleepScoreAdapter.swift in Sources */,
 				A5B1102A020000000000001C /* AppleCalendarService.swift in Sources */,
@@ -4352,6 +4352,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionTripShare;
 		};
+		MPC1128A0800000000000P01 /* XCLocalSwiftPackageReference "TaptionMapCache" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TaptionMapCache;
+		};
 		LGR1128A0700000000000P01 /* XCLocalSwiftPackageReference "TaptionLedgerRules" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionLedgerRules;
@@ -4470,6 +4474,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */;
 			productName = TaptionTripShare;
+		};
+		MPC1128A0800000000000P02 /* TaptionMapCache */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = MPC1128A0800000000000P01 /* XCLocalSwiftPackageReference "TaptionMapCache" */;
+			productName = TaptionMapCache;
 		};
 		LGR1128A0700000000000P02 /* TaptionLedgerRules */ = {
 			isa = XCSwiftPackageProductDependency;

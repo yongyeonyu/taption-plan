@@ -1359,6 +1359,14 @@
 
 ## 검증 기록
 
+### 벡터 지도 오프라인 저장 패키지화 (2026-11-28, PKG1128A08, 대표 「오프라인 벡터 타일도 패키지화 진행」)
+
+- 옮긴 것(동작 불변): 타일·자원 주소 키(`OfflineVectorKey`·`OfflineVectorTileID`), 상한(`OfflineVectorLimits`), 파일 저장소(`OfflineVectorTileStore`, 7일 갱신·기간/LRU 정리), 연결 판정(`OfflineVectorNetworkPath`·`OfflineVectorNetworkStatus`), 받기 약속(`OfflineVectorFetching`), 저장본 우선 캐시(`OfflineVectorTileCache`) → 새 `Packages/TaptionMapCache`(Foundation·Network·Synchronization만 씀).
+- 앱에 남긴 것: MapLibre 가로채기 `OfflineVectorTileURLProtocol`, 가로채기를 뺀 받기 세션 `OfflineVectorHTTPFetcher`, 설치·백그라운드 멈춤 떼기 `OfflineVectorMap`, 앱 하나뿐인 `OfflineVectorTileCache.shared`(앱 확장). 앱은 `Core/OfflineVectorTileCache.swift`의 `@_exported import TaptionMapCache`로 본다.
+- 시험: 저장소·캐시 시험 18건을 패키지로 옮김(`Packages/TaptionMapCache/Tests`), 받기 세션 확인 1건은 앱 `OfflineVectorMapInstallTests`로 남김.
+- 경계·CI: 경계 검사 5번에 `TaptionMapCache` 추가, 로직 패키지 금지 목록에 `MapLibre` 추가, CI `packages` 잡에 추가.
+- 검증: 패키지 `swift test` 18건 실패 0. 앱 `TaptionPlanTests` 전체 3,496건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 옮긴 18건 빼고 새 1건 더함). `architecture-metrics.py --check` 통과, 경계 검사 통과, l10n 실패 0(xcstrings 변화 없음). 앞 커밋(PKG1128A07) CI 5개 잡 모두 통과.
+
 ### 가계부 규칙 패키지화 (2026-11-28, PKG1128A07, 대표 「가계부 묶음도 패키지화 진행」)
 
 - 옮긴 것(동작 불변): 결제 문자 읽기(`LedgerMessageParser`·내 계좌 이름), AI가 보탠 읽기 규칙·받은 글함(`LedgerMessageRules`·`PaymentInbox`), 통행료 계산(`TollUnit`·`LedgerTollGate`·`LedgerTollKakao`·`LedgerTollRepeat`·`LedgerTollRoute`·`LedgerTollDiscount`, 바닥 목록·바로잡기), 메모 금액(`LedgerMemoAmount`·`LedgerMemoOptOut`), 돈 표기(`LedgerMoney`), 분류 짐작(`LedgerCategory.guess`) → 새 `Packages/TaptionLedgerRules`. 영수증 합계 낱말은 패키지에 두고 앱의 Vision 영수증 읽기가 그것을 쓴다. 받은 글함의 번호 가리기는 `AssistantRedaction.mask`를 바로 부른다(앞과 같은 함수).
