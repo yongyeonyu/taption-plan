@@ -58,3 +58,19 @@ test("SEC1128A02: 기억하는 id는 usedCommandIds개까지만", async () => {
   assert.equal((await state.call("enqueue", { tag: "t0", keyId: "k", source: "rest", sealed: "x", now: later })).ok, true, "가장 오래된 것은 잊는다");
   assert.equal((await state.call("enqueue", { tag: `t${keep}`, keyId: "k", source: "rest", sealed: "x", now: later })).error, "id_used");
 });
+
+const TASK = "A1B2C3D4-E5F6-4789-9ABC-DEF012345678";
+
+test("SEC1128A03: 맡지 않은 연결은 일을 끝내지 못한다. 시간이 지나 돌아간 일은 전에 맡은 연결만 늦게 끝낼 수 있다", async () => {
+  const { env, clock, master, writer } = await setup();
+  const ai = await writer(), other = await writer();
+  assert.equal((await send(env, "/tasks", "POST", { format: "bokki-tasks", version: 1, tasks: [{ id: TASK, kind: "other", text: "가짜 일" }] }, master)).status, 201);
+  const done = (key) => send(env, "/tasks/result", "POST", { id: TASK, status: "done", result: "ok" }, key);
+  const unclaimed = await done(ai);
+  assert.deepEqual([unclaimed.status, (await unclaimed.json()).error], [409, "not_claimer"], "대기 중인 일");
+  assert.equal((await send(env, "/tasks/claim", "POST", undefined, ai)).status, 200);
+  assert.equal((await done(other)).status, 409);
+  clock.now += LIMITS.taskClaimMs + 1000;
+  assert.equal((await done(other)).status, 409, "돌아간 일도 남은 못 끝낸다");
+  assert.equal((await done(ai)).status, 200, "늦은 결과");
+});

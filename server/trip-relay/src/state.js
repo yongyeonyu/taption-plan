@@ -134,7 +134,7 @@ async function sweepTasks(s, now) {
       } else if (t.status === "processing" && now - t.updatedAt >= LIMITS.taskClaimMs) {
         const attempts = (t.attempts ?? 1);
         if (attempts >= LIMITS.taskAttempts) { Object.assign(t, { status: "failed", code: "timeout", sealed: null, updatedAt: now, claimedBy: null }); delete t.origin; }
-        else Object.assign(t, { status: "waiting", claimedBy: null });
+        else Object.assign(t, { status: "waiting", claimedBy: null, lastClaimedBy: t.claimedBy });
         await s.put(name, t);
       }
     } else if (now - t.updatedAt >= LIMITS.taskLifeMs) {
@@ -272,7 +272,9 @@ const OPS = {
     if (!t) return { ok: false, error: "no_task" };
     // AIF1118A01: 끝난 일(완료·실패·만료)은 다시 끝내지 못한다. 다른 연결이 낸 결과를 덮지 않게.
     if (!TASK_OPEN.has(t.status)) return { ok: false, error: "already_finished" };
-    if (t.status === "processing" && t.claimedBy && t.claimedBy !== keyId) return { ok: false, error: "not_claimer" };
+    // 맡은 연결만 끝낸다. 맡지 않은 일은 거절하되, 시간이 지나 대기로 돌아간 일을 아직 아무도 안 맡았으면 전에 맡은 연결의 늦은 결과는 받는다(SEC1128A03, S9).
+    const late = t.status === "waiting" && !t.claimedBy && t.lastClaimedBy !== undefined && t.lastClaimedBy === keyId;
+    if (!late && (t.status === "waiting" || t.claimedBy !== keyId)) return { ok: false, error: "not_claimer" };
     // 사용자가 고른 연결에 맡긴 일은 그 연결만 끝낸다. 다른 연결이 읽은 id로 닫지 못하게(SEC1124A01).
     if (t.target && t.target !== keyId) return { ok: false, error: "not_claimer" };
     const before = t.sealed; // 학습 동의한 일이면 원래 글을 한 번 돌려준다(결과로 덮기 전)
@@ -321,6 +323,7 @@ const OPS = {
     let woken = 0;
     for (const [name, t] of await values(s, "task:")) {
       if (t.status !== "asked" || !answered.has(t.askedId)) continue;
+      delete t.lastClaimedBy; // 답을 받은 일은 다시 맡아야 끝낸다
       Object.assign(t, { status: "waiting", claimedBy: null, updatedAt: now, ...(t.origin ? { sealed: t.origin } : {}) });
       await s.put(name, t);
       woken++;
