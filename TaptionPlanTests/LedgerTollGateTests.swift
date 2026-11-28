@@ -254,7 +254,7 @@ final class LedgerTollGateTests: XCTestCase {
         XCTAssertEqual(merged[0].passes[0].meters, 20, "같은 영업소는 더 가까웠던 것")
     }
 
-    func testRouteUsesOnlyPreciseReadingsForPasses() {
+    func testRouteUsesOnlyPreciseReadingsForPasses() async {
         func readings(noisyEnds: Bool) -> [SensorReading] {
             fixes().enumerated().map { index, fix in
                 let rough = noisyEnds && index == 10
@@ -269,6 +269,10 @@ final class LedgerTollGateTests: XCTestCase {
         XCTAssertTrue(LedgerTollRepeatRunner.withRoute(drive, readings: readings(noisyEnds: true), units: [north, south]).passes.isEmpty,
                       "대략 위치·오차 300m 위치로는 지났다고 보지 않는다")
         XCTAssertTrue(LedgerTollRepeatRunner.withRoute(drive, readings: readings(noisyEnds: false)).passes.isEmpty, "목록이 없으면 찾지 않는다")
+        // REL1128A01 L11: 하루 묶음 셈은 메인 액터 밖에서 돌고 결과는 같다.
+        let list = readings(noisyEnds: false)
+        let routed = await LedgerTollRepeatRunner.routes([(drives: [drive, drive], readings: list)], units: [north, south])
+        XCTAssertEqual(routed, Array(repeating: LedgerTollRepeatRunner.withRoute(drive, readings: list, units: [north, south]), count: 2))
     }
 
     func testUnitListDecodingIsBounded() {

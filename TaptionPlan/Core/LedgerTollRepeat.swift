@@ -25,7 +25,7 @@ enum LedgerTollRepeatRunner {
         }
         // 영업소 목록은 자동차 이동이 있을 때만 받는다(TGT1118A01). 목록을 통째로 받아 기기에서 견주고, 위치는 보내지 않는다.
         let units = days.contains { !$0.drives.isEmpty } ? await TollUnitStore.units(now: now) : []
-        let routed = days.flatMap { day in day.drives.map { withRoute($0, readings: day.readings, units: units) } }
+        let routed = await routes(days, units: units)
         // 같은 길·카카오는 출발·도착 이름이 있어야 하고, 지난 톨게이트는 위치만 본다(TGT1120A02).
         let drives = routed.filter(\.named)
         await LedgerBook.shared.load()
@@ -201,7 +201,7 @@ enum LedgerTollRepeatRunner {
 
     /// 이동 동안의 정확한 위치(대략 위치·오차 100m 넘는 것은 뺌)로 길 모양을 붙인다. 위치는 기기 밖으로 나가지 않는다.
     /// 지난 영업소도 같은 위치로 본다(TGT1118A01).
-    static func withRoute(_ drive: LedgerTollRepeat.Drive, readings: [SensorReading], units: [TollUnit] = []) -> LedgerTollRepeat.Drive {
+    nonisolated static func withRoute(_ drive: LedgerTollRepeat.Drive, readings: [SensorReading], units: [TollUnit] = []) -> LedgerTollRepeat.Drive {
         let fixes = readings
             .filter { $0.timestamp >= drive.start && $0.timestamp <= drive.end && $0.locationFixQuality != .approximate }
             .sorted { $0.timestamp < $1.timestamp }
@@ -214,6 +214,15 @@ enum LedgerTollRepeatRunner {
         routed.passes = units.isEmpty ? [] : LedgerTollGate.passes(units: units, fixes: fixes)
         routed.points = LedgerTollKakao.sampled(fixes.map { LedgerTollKakao.Point(at: $0.at, latitude: $0.latitude, longitude: $0.longitude) })
         return routed
+    }
+
+    /// 이동마다 하루 위치와 전국 영업소를 모두 견주므로 메인 액터 밖에서 셈한다(REL1128A01 L11).
+    nonisolated static func routes(
+        _ days: [(drives: [LedgerTollRepeat.Drive], readings: [SensorReading])], units: [TollUnit]
+    ) async -> [LedgerTollRepeat.Drive] {
+        await Task.detached(priority: .utility) {
+            days.flatMap { day in day.drives.map { withRoute($0, readings: day.readings, units: units) } }
+        }.value
     }
 
     private static var parser: DateFormatter { AssistantActivityBuilder.Stamp.instantParser }
