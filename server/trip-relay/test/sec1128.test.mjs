@@ -90,3 +90,24 @@ test("SEC1128A04: 보내지 못한 푸시는 하루 몫과 간격을 돌려놓�
   await state.call("pushRefund", { kind: "q", visible: true, previous: 0, at: now });
   assert.equal((await state.call("pushGate", { kind: "q", visible: true, now })).ok, true);
 });
+
+test("SEC1128A05: /ai/command가 답을 만들다 예외가 나면 503 + on_device, 같은 reqId를 바로 다시 보내면 처리한다", async () => {
+  const db = new FakeD1();
+  const answer = { output: { message: { role: "assistant", content: [{ toolUse: { toolUseId: "t1", name: "bokki_reply", input: { reply: "네", intent: "question", confidence: 0.9 } } }] } }, stopReason: "tool_use", usage: { inputTokens: 1, outputTokens: 1 } };
+  const { env } = makeEnv({
+    AWS_ACCESS_KEY_ID: "TESTKEYID0000000", AWS_SECRET_ACCESS_KEY: "test-secret-not-a-real-key", AWS_REGION: "ap-northeast-2",
+    RELAY_DB: db, FETCH: async () => new Response(JSON.stringify(answer), { status: 200 }),
+  });
+  const master = randomKey();
+  assert.equal((await send(env, "/register", "POST", {}, master)).status, 201);
+  const body = { format: "bokki-ai-command", version: 1, reqId: newId("req"), text: "오늘 뭐 했지" };
+  const prepare = db.prepare.bind(db);
+  let broken = true;
+  db.prepare = (sql) => {
+    if (broken && /UPDATE user_ai_quotas/.test(sql)) { broken = false; throw new Error("d1 down"); }
+    return prepare(sql);
+  };
+  const failed = await send(env, "/ai/command", "POST", body, master);
+  assert.deepEqual([failed.status, (await failed.json()).fallback], [503, "on_device"]);
+  assert.equal((await send(env, "/ai/command", "POST", body, master)).status, 200);
+});
