@@ -41,6 +41,10 @@ final class LedgerBook {
     private(set) var unreadable: [String: Int] = [:]
     /// 기록이 바뀔 때마다 1씩 는다. 카운터가 다시 셀지 정한다.
     private(set) var revision = 0
+    /// 아직 저장하지 못한 행. 다음 쓰기·읽기 때 함께 다시 쓴다(REL1128A01). 열쇠는 종류|id라 같은 행은 마지막 값만 남는다.
+    @ObservationIgnored private var unsaved: [String: TaptionStoreRecord] = [:]
+    /// 저장 실패를 이미 알렸는지. 모두 저장되면 다시 알릴 수 있다.
+    @ObservationIgnored private var saveFailureNoticed = false
     @ObservationIgnored let storeFactory: () -> TaptionStoreV2?
     @ObservationIgnored private var loading: Task<Void, Never>?
     /// 메모마다 이어진 기록 맞추기를 차례로 한다(리뷰: 빨리 두 번 고치면 기록이 둘 생기던 것).
@@ -58,6 +62,7 @@ final class LedgerBook {
 
     /// 한 번만 읽는다. 동시에 부르면 같은 읽기를 기다린다(늦게 끝난 읽기가 그 사이 저장한 기록을 덮지 않게).
     func load() async {
+        await flushUnsaved()
         guard !isLoaded else { return }
         if let loading { return await loading.value }
         let started = generation
@@ -71,10 +76,17 @@ final class LedgerBook {
 
     private func read(generation started: Int) async {
         guard !isLoaded, let store = storeFactory() else { return }
-        let rows = (try? await store.records(kind: Self.entryKind)) ?? []
-        let budgetRows = (try? await store.records(kind: Self.budgetKind)) ?? []
-        let tripRows = (try? await store.records(kind: LedgerTrip.kind)) ?? []
-        let exchangeRows = (try? await store.records(kind: LedgerExchange.kind)) ?? []
+        // 한 종류라도 읽지 못하면 빈 장부로 보지 않는다(같은 통행료를 또 넣거나 예산이 사라진 것처럼 보인다). 다음에 다시 읽는다.
+        let rows: [TaptionStoreRecord], budgetRows: [TaptionStoreRecord], tripRows: [TaptionStoreRecord], exchangeRows: [TaptionStoreRecord]
+        do {
+            rows = try await store.records(kind: Self.entryKind)
+            budgetRows = try await store.records(kind: Self.budgetKind)
+            tripRows = try await store.records(kind: LedgerTrip.kind)
+            exchangeRows = try await store.records(kind: LedgerExchange.kind)
+        } catch {
+            Self.log.error("ledger read failed: \(String(describing: type(of: error)), privacy: .public)")
+            return
+        }
         guard generation == started else { return }
         let readTrips = Self.decodeRows(tripRows.map(\.body), as: LedgerTrip.self)
         let readEntries = Self.decodeRows(rows.map(\.body), as: LedgerEntry.self)
@@ -121,6 +133,9 @@ final class LedgerBook {
         exchanges = []
         trips = []
         unreadable = [:]
+        // 전체 삭제·복원 전의 못 쓴 행이 되살아나지 않게 버린다.
+        unsaved = [:]
+        saveFailureNoticed = false
         isLoaded = false
         revision += 1
     }
@@ -216,8 +231,8 @@ final class LedgerBook {
         budgets.removeAll { $0.id == id }
         let value = budget ?? LedgerBudget(period: period, category: category, amountKRW: 0)
         if let budget { budgets.append(budget) }
-        guard let store = storeFactory(), let body = try? JSONEncoder().encode(value), let text = String(data: body, encoding: .utf8) else { return }
-        try? await store.upsertRecords([TaptionStoreRecord(id: value.id, kind: Self.budgetKind, updatedAt: .now, origin: .user, isDeleted: budget == nil, body: text)])
+        guard let body = try? JSONEncoder().encode(value), let text = String(data: body, encoding: .utf8) else { return }
+        await persist(TaptionStoreRecord(id: value.id, kind: Self.budgetKind, updatedAt: .now, origin: .user, isDeleted: budget == nil, body: text))
     }
 
     // MARK: 환전(L8, 대표 결정 2026-11-24)
@@ -282,20 +297,47 @@ final class LedgerBook {
 
     private func writeExchange(_ exchange: LedgerExchange, deleted: Bool) async {
         revision += 1
-        guard let store = storeFactory(), let body = try? JSONEncoder().encode(exchange), let text = String(data: body, encoding: .utf8) else { return }
-        try? await store.upsertRecords([TaptionStoreRecord(
+        guard let body = try? JSONEncoder().encode(exchange), let text = String(data: body, encoding: .utf8) else { return }
+        await persist(TaptionStoreRecord(
             id: exchange.id.uuidString, kind: LedgerExchange.kind, start: exchange.occurredAt, end: exchange.occurredAt,
             updatedAt: .now, origin: .user, isDeleted: deleted, body: text
-        )])
+        ))
     }
 
     private func write(_ entry: LedgerEntry, deleted: Bool) async {
-        guard let store = storeFactory(), let body = try? JSONEncoder().encode(entry), let text = String(data: body, encoding: .utf8) else { return }
-        let record = TaptionStoreRecord(
+        guard let body = try? JSONEncoder().encode(entry), let text = String(data: body, encoding: .utf8) else { return }
+        await persist(TaptionStoreRecord(
             id: entry.id.uuidString, kind: Self.entryKind, start: entry.occurredAt, end: entry.occurredAt,
             updatedAt: .now, origin: entry.source == .manual ? .user : .imported, isDeleted: deleted, body: text
-        )
-        try? await store.upsertRecords([record])
+        ))
+    }
+
+    /// 아직 저장하지 못한 행 수.
+    var unsavedCount: Int { unsaved.count }
+
+    private func persist(_ record: TaptionStoreRecord) async {
+        unsaved[record.kind + "|" + record.id] = record
+        await flushUnsaved()
+    }
+
+    /// 못 쓴 행을 한 번에 다시 쓴다. 실패하면 남겨 두고 한 번만 알린다.
+    private func flushUnsaved() async {
+        guard !unsaved.isEmpty else { return }
+        let batch = unsaved, started = generation
+        do {
+            guard let store = storeFactory() else { throw CocoaError(.fileWriteUnknown) }
+            try await store.upsertRecords(Array(batch.values))
+            // 쓰는 동안 같은 행이 또 바뀌었으면 남긴다.
+            for (key, record) in batch where unsaved[key] == record { unsaved[key] = nil }
+            if unsaved.isEmpty { saveFailureNoticed = false }
+        } catch {
+            Self.log.error("ledger write failed: \(batch.count, privacy: .public) rows, \(String(describing: type(of: error)), privacy: .public)")
+            guard generation == started, !saveFailureNoticed else { return }
+            saveFailureNoticed = true
+            AssistantInbox.current.show(MapHomeLanguage.current.text(
+                "가계부를 저장하지 못했어요. 다시 저장해 볼게요", "Couldn't save the ledger. BOKKI will try again"
+            ))
+        }
     }
 
     // MARK: 모아 보기

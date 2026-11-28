@@ -1,3 +1,4 @@
+import SQLite3
 import CoreLocation
 import XCTest
 @testable import TaptionPlan
@@ -2652,4 +2653,42 @@ final class LedgerShareChosenStorageTests: XCTestCase {
             XCTAssertEqual(restored.entries.count, 3)
         }
     }
+}
+
+/// REL1128A01: 저장소에 쓰지 못한 기록과 읽지 못한 장부를 삼키지 않는다.
+@MainActor
+final class LedgerBookFailureTests: XCTestCase {
+    private func storeURL() -> URL {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ledger-failure-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        return directory.appendingPathComponent("store.sqlite")
+    }
+
+    func testAFailedWriteIsRetriedWithTheNextWrite() async throws {
+        let store = try TaptionStoreV2(url: storeURL())
+        let available = Switch()
+        let book = LedgerBook { available.isOn ? store : nil }
+        await book.save(LedgerEntry(occurredAt: .now, amount: 1_000, title: "못 쓴 기록"))
+        available.isOn = true
+        await book.save(LedgerEntry(occurredAt: .now, amount: 2_000, title: "다음 기록"))
+        let reopened = LedgerBook { store }
+        await reopened.load()
+        XCTAssertEqual(Set(reopened.entries.map(\.title)), ["못 쓴 기록", "다음 기록"])
+    }
+
+    func testAnUnreadableStoreDoesNotCountAsAnEmptyLedger() async throws {
+        let url = storeURL()
+        let store = try TaptionStoreV2(url: url)
+        _ = try await store.records(kind: LedgerBook.entryKind)
+        var database: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(url.path, &database), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(database, "ALTER TABLE records RENAME TO records_moved", nil, nil, nil), SQLITE_OK)
+        sqlite3_close(database)
+        let book = LedgerBook { store }
+        await book.load()
+        XCTAssertFalse(book.isLoaded, "읽지 못한 장부를 빈 장부로 보면 같은 통행료를 또 넣는다")
+    }
+
+    private final class Switch { var isOn = false }
 }

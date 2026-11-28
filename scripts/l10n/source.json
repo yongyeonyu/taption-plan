@@ -4919,7 +4919,7 @@
    "ko": "{0}, 도장 찍음",
    "en": "{0}, stamped",
    "files": [
-    "MapHomePlaceBook.swift:754"
+    "MapHomePlaceBook.swift:758"
    ],
    "args": [
     "entry.title"
@@ -4948,7 +4948,7 @@
    "ko": "{0}, 아직 가 보지 않음",
    "en": "{0}, not visited yet",
    "files": [
-    "MapHomePlaceBook.swift:755"
+    "MapHomePlaceBook.swift:759"
    ],
    "args": [
     "entry.title"
@@ -35422,6 +35422,18 @@
    ]
   },
   {
+   "key": "가계부를 저장하지 못했어요. 다시 저장해 볼게요|Couldn't save the ledger. BOKKI will try again",
+   "ko": "가계부를 저장하지 못했어요. 다시 저장해 볼게요",
+   "en": "Couldn't save the ledger. BOKKI will try again",
+   "files": [
+    "LedgerCore.swift:337"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "가계부에 넣기|Add to ledger",
    "ko": "가계부에 넣기",
    "en": "Add to ledger",
@@ -35573,7 +35585,7 @@
    "ko": "가상 방문 지우기",
    "en": "Clear test visits",
    "files": [
-    "MapHomePlaceBook.swift:669"
+    "MapHomePlaceBook.swift:673"
    ],
    "args": [],
    "targets": [
@@ -35585,7 +35597,7 @@
    "ko": "가상 방문 찍기",
    "en": "Add test visit",
    "files": [
-    "MapHomePlaceBook.swift:665"
+    "MapHomePlaceBook.swift:669"
    ],
    "args": [],
    "targets": [
@@ -43356,7 +43368,7 @@
    "ko": "도시",
    "en": "Cities",
    "files": [
-    "MapHomePlaceBook.swift:504",
+    "MapHomePlaceBook.swift:506",
     "TravelMapTripEditorSheet.swift:34"
    ],
    "args": [],
@@ -44191,7 +44203,7 @@
    "ko": "랜드마크",
    "en": "Landmarks",
    "files": [
-    "MapHomePlaceBook.swift:504"
+    "MapHomePlaceBook.swift:506"
    ],
    "args": [],
    "targets": [
@@ -62675,7 +62687,7 @@
    "en": "Place book",
    "files": [
     "MapHomeMenuShortcuts.swift:12",
-    "MapHomePlaceBook.swift:563"
+    "MapHomePlaceBook.swift:565"
    ],
    "args": [],
    "targets": [
@@ -62699,7 +62711,7 @@
    "ko": "장소 등록 요청",
    "en": "Request a place",
    "files": [
-    "MapHomePlaceBook.swift:572",
+    "MapHomePlaceBook.swift:576",
     "MapHomePlaceBookTools.swift:589"
    ],
    "args": [],
@@ -66358,7 +66370,7 @@
    "ko": "찍은 도장 {0} · 남은 곳 {1}",
    "en": "Stamps {0} · To go {1}",
    "files": [
-    "MapHomePlaceBook.swift:583"
+    "MapHomePlaceBook.swift:587"
    ],
    "args": [
     "state.stampedCount",
@@ -68148,7 +68160,7 @@
    "ko": "큰 지도에서 보기",
    "en": "Open in full map",
    "files": [
-    "MapHomePlaceBook.swift:657"
+    "MapHomePlaceBook.swift:661"
    ],
    "args": [],
    "targets": [
@@ -68465,7 +68477,7 @@
    "ko": "테스트 모드 · 기록에 저장되지 않음",
    "en": "Test mode · not saved",
    "files": [
-    "MapHomePlaceBook.swift:578"
+    "MapHomePlaceBook.swift:582"
    ],
    "args": [],
    "targets": [

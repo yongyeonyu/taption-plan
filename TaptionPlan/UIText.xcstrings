@@ -218835,6 +218835,83 @@
         }
       }
     },
+    "가계부를 저장하지 못했어요. 다시 저장해 볼게요|Couldn't save the ledger. BOKKI will try again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家計簿を保存できませんでした。BOKKIがもう一度保存します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账本未能保存。BOKKI 会再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳本未能儲存。BOKKI 會再試一次。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Haushaltsbuch konnte nicht gespeichert werden. BOKKI versucht es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer le budget. BOKKI va réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare il registro spese. BOKKI riproverà."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el libro de gastos. BOKKI volverá a intentarlo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar o livro de gastos. O BOKKI vai tentar de novo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không lưu được sổ chi tiêu. BOKKI sẽ thử lại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buku kas tidak dapat disimpan. BOKKI akan mencoba lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกบัญชีรายจ่ายไม่ได้ BOKKI จะลองอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खर्च बही सहेजी नहीं जा सकी। BOKKI फिर कोशिश करेगा।"
+          }
+        }
+      }
+    },
     "가계부에 넣기|Add to ledger" : {
       "extractionState" : "manual",
       "localizations" : {

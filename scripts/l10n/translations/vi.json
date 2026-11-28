@@ -6657,6 +6657,7 @@
 "언제든 연결을 끊거나 공유 수준을 「보내지 않음」으로 바꿀 수 있어요.|You can disconnect or set sharing to Don't send at any time.": "Bạn có thể ngắt kết nối hoặc đổi chia sẻ thành Không gửi bất cứ lúc nào.",
 "이 내용은 BOKKI Plan 중계 서버를 거쳐 {0}이(가) 읽고, 그 뒤에는 {1}의 개인정보 처리방침을 따라요. 중계 서버에는 고른 보관 기간만 남아요.|This goes through the BOKKI Plan relay server and is read by {0}, which then handles it under its own privacy policy. The relay keeps it only for the retention period you chose.": "Dữ liệu đi qua máy chủ chuyển tiếp của BOKKI Plan và được {0} đọc, sau đó {0} xử lý theo chính sách quyền riêng tư của mình. Máy chủ chỉ giữ trong thời hạn bạn đã chọn.",
 "좌표·경로·주소·사진·센서 원본은 보내지 않아요.|Coordinates, routes, addresses, photos and raw sensor data are never sent.": "Không bao giờ gửi tọa độ, lộ trình, địa chỉ, ảnh và dữ liệu cảm biến gốc.",
-"하루 기록: 일과의 시각·종류·제목, 메모, 일정|Day records: times, kinds and titles of activities, memos and schedules": "Ghi chép trong ngày: thời gian, loại và tiêu đề hoạt động, ghi chú và lịch"
+"하루 기록: 일과의 시각·종류·제목, 메모, 일정|Day records: times, kinds and titles of activities, memos and schedules": "Ghi chép trong ngày: thời gian, loại và tiêu đề hoạt động, ghi chú và lịch",
+"가계부를 저장하지 못했어요. 다시 저장해 볼게요|Couldn't save the ledger. BOKKI will try again": "Không lưu được sổ chi tiêu. BOKKI sẽ thử lại."
 }
 }
