@@ -63,22 +63,53 @@ final class AssistantLiveSyncTests: XCTestCase {
 
     func testRefreshDefersWhileEditingThenApplies() async {
         let sync = AssistantLiveSync(), c = Counter()
-        sync.beginEditing()
+        let sheet = UUID()
+        sync.beginEditing(sheet)
         await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
         XCTAssertEqual(c.commands, 0, "편집 중에는 반영하지 않고 서버 큐에 둔다")
-        sync.endEditing()
+        sync.endEditing(sheet)
         await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
         XCTAssertEqual(c.commands, 1)
+    }
+
+    func testASheetThatAppearsTwiceStillEndsEditing() async {
+        let sync = AssistantLiveSync(), c = Counter(), first = UUID(), second = UUID()
+        sync.beginEditing(first)
+        sync.beginEditing(first)
+        sync.endEditing(first)
+        sync.endEditing(second)
+        XCTAssertEqual(sync.editing, 0)
+        sync.beginEditing(second)
+        sync.endEditing(first)
+        await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
+        XCTAssertEqual(c.commands, 0, "다른 시트의 짝 없는 닫힘이 편집 중 표시를 지우지 않는다")
+    }
+
+    func testRepeatedFailuresSlowPollingUntilOneSucceeds() {
+        XCTAssertEqual(AssistantLiveSync.backedOff(3, failures: 2), 3)
+        XCTAssertEqual(AssistantLiveSync.backedOff(3, failures: 3), 6)
+        XCTAssertEqual(AssistantLiveSync.backedOff(3, failures: 5), 24)
+        XCTAssertEqual(AssistantLiveSync.backedOff(3, failures: 500), AssistantCommandPolling.idleInterval)
+        XCTAssertEqual(AssistantLiveSync.backedOff(AssistantCommandPolling.idleInterval, failures: 9), AssistantCommandPolling.idleInterval)
+        let sync = AssistantLiveSync()
+        for _ in 0..<4 { sync.record(failed: true, language: .current, now: .now) }
+        XCTAssertEqual(AssistantLiveSync.liveInterval(realtimeConnected: false, mode: .three, failures: sync.failures),
+                       AssistantLiveSync.backedOff(AssistantLiveSync.interval(mode: .three, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                                                                              thermal: ProcessInfo.processInfo.thermalState), failures: 4))
+        sync.record(failed: false, language: .current, now: .now)
+        XCTAssertEqual(sync.failures, 0)
+        AssistantInbox.current.show(nil)
     }
 
     func testPlanIsCheckedOnlyWhileTravelScreenIsOpen() async {
         let sync = AssistantLiveSync(), c = Counter()
         await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
         XCTAssertEqual(c.plans, 0)
-        sync.hold("travel")
+        let screen = UUID()
+        sync.hold("travel", screen)
         await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
         XCTAssertEqual(c.plans, 1)
-        sync.release("travel")
+        sync.release("travel", screen)
         await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
         XCTAssertEqual(c.plans, 1)
     }
@@ -111,5 +142,28 @@ final class AssistantLiveSyncTests: XCTestCase {
         XCTAssertNotNil(AssistantInbox.current.notice)
         sync.record(failed: false, language: .current, now: t0.addingTimeInterval(403))
         XCTAssertNil(AssistantInbox.current.notice, "성공하면 거둔다")
+    }
+}
+
+/// REL1128A01: 시간대를 바꿔도 AI 일 글의 시각이 기기 시간대를 따른다.
+@MainActor
+final class AITaskProducerTimeZoneTests: XCTestCase {
+    func testClockTextFollowsTheDeviceTimeZoneAfterItChanges() throws {
+        let original = NSTimeZone.default
+        defer { NSTimeZone.default = original }
+        func text() throws -> String {
+            let day = AssistantActivityDay(
+                date: "2026-11-10", timeZone: "Asia/Seoul", summary: .init(categories: [], recordedMinutes: 0, steps: nil, plansScheduled: 0, plansCompleted: 0),
+                records: [], memos: [],
+                visits: [.init(place: "머문 곳", start: "2026-11-10T03:00+00:00", end: "2026-11-10T04:00+00:00", minutes: 60)])
+            let found = AITaskProducer.candidates(day, language: .korean, now: Date(timeIntervalSince1970: 1_800_000_000 + 40_000_000))
+            return try XCTUnwrap(found.first?.text)
+        }
+        NSTimeZone.default = TimeZone(identifier: "Asia/Seoul")!
+        let seoul = try text()
+        XCTAssertTrue(seoul.hasPrefix("12:00–13:00"), seoul)
+        NSTimeZone.default = TimeZone(identifier: "Europe/London")!
+        let london = try text()
+        XCTAssertTrue(london.hasPrefix("03:00–04:00"), london)
     }
 }

@@ -62,15 +62,17 @@ final class AssistantLiveSync {
     // MARK: 열린 화면
 
     /// 지금 열린 반영 대상 화면(여행 등)과 편집 중인 화면.
-    private(set) var screens: [String: Int] = [:]
-    private(set) var editing = 0
-    func hold(_ screen: String) { screens[screen, default: 0] += 1 }
-    func release(_ screen: String) {
-        guard let n = screens[screen] else { return }
-        if n <= 1 { screens[screen] = nil } else { screens[screen] = n - 1 }
+    private(set) var screens: [String: Set<UUID>] = [:]
+    private(set) var editors: Set<UUID> = []
+    var editing: Int { editors.count }
+    func hold(_ screen: String, _ id: UUID) { screens[screen, default: []].insert(id) }
+    func release(_ screen: String, _ id: UUID) {
+        screens[screen]?.remove(id)
+        if screens[screen]?.isEmpty == true { screens[screen] = nil }
     }
-    func beginEditing() { editing += 1 }
-    func endEditing() { editing = max(editing - 1, 0) }
+    /// 같은 시트가 `onAppear`를 두 번 받거나 짝 없이 닫혀도 세는 값이 어긋나지 않게, 시트마다 하나의 id로 센다(REL1128A01).
+    func beginEditing(_ id: UUID) { editors.insert(id) }
+    func endEditing(_ id: UUID) { editors.remove(id) }
 
     // MARK: 여행 계획 카드
 
@@ -180,10 +182,17 @@ final class AssistantLiveSync {
         }
     }
 
-    static func liveInterval(info: ProcessInfo = .processInfo, realtimeConnected: Bool = AssistantRealtime.shared.isConnected, mode current: AgentSyncMode = mode()) -> TimeInterval {
+    /// 연속 실패가 알림 문턱을 넘으면 간격을 두 배로 늘린다(상한 5분, REL1128A01 S2). 평소 주기는 그대로이고 한 번 성공하면 돌아온다.
+    nonisolated static func backedOff(_ interval: TimeInterval, failures: Int) -> TimeInterval {
+        let steps = failures - failuresBeforeNotice + 1
+        guard steps > 0 else { return interval }
+        return min(interval * pow(2, Double(min(steps, 10))), max(interval, AssistantCommandPolling.idleInterval))
+    }
+
+    static func liveInterval(info: ProcessInfo = .processInfo, realtimeConnected: Bool = AssistantRealtime.shared.isConnected, mode current: AgentSyncMode = mode(), failures: Int = AssistantLiveSync.shared.failures) -> TimeInterval {
         // 소켓이 살아 있으면 짧은 폴링은 멈추고 5분 안전망만 둔다(RTA1120A02). 끊기면 곧바로 3초·1초로 돌아온다.
         if realtimeConnected, current != .off { return AssistantCommandPolling.idleInterval }
-        return interval(mode: current, lowPower: info.isLowPowerModeEnabled, thermal: info.thermalState)
+        return backedOff(interval(mode: current, lowPower: info.isLowPowerModeEnabled, thermal: info.thermalState), failures: failures)
     }
 }
 
@@ -191,10 +200,11 @@ final class AssistantLiveSync {
 private struct AssistantLiveScreenModifier: ViewModifier {
     let screen: String
     let language: MapHomeLanguage?
+    @State private var id = UUID()
     func body(content: Content) -> some View {
         content
-            .onAppear { AssistantLiveSync.shared.hold(screen) }
-            .onDisappear { AssistantLiveSync.shared.release(screen) }
+            .onAppear { AssistantLiveSync.shared.hold(screen, id) }
+            .onDisappear { AssistantLiveSync.shared.release(screen, id) }
             .overlay(alignment: .top) {
                 if let language { AssistantPlanArrivalCard(language: language) }
             }
@@ -202,10 +212,11 @@ private struct AssistantLiveScreenModifier: ViewModifier {
 }
 
 private struct AssistantEditingModifier: ViewModifier {
+    @State private var id = UUID()
     func body(content: Content) -> some View {
         content
-            .onAppear { AssistantLiveSync.shared.beginEditing() }
-            .onDisappear { AssistantLiveSync.shared.endEditing() }
+            .onAppear { AssistantLiveSync.shared.beginEditing(id) }
+            .onDisappear { AssistantLiveSync.shared.endEditing(id) }
     }
 }
 

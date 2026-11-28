@@ -126,11 +126,11 @@ final class AssistantRealtimeTests: XCTestCase {
     func testLiveIntervalDropsToSafetyNetOnlyWhileConnected() {
         // 전역 소켓 상태(시험 호스트 앱이 실제로 붙을 수 있음)에 기대지 않고 값을 직접 넘긴다.
         let info = ProcessInfo.processInfo
-        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: true, mode: .three), AssistantCommandPolling.idleInterval)
-        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: true, mode: .one), AssistantCommandPolling.idleInterval)
-        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: false, mode: .three),
+        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: true, mode: .three, failures: 0), AssistantCommandPolling.idleInterval)
+        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: true, mode: .one, failures: 0), AssistantCommandPolling.idleInterval)
+        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: false, mode: .three, failures: 0),
                        AssistantLiveSync.interval(mode: .three, lowPower: info.isLowPowerModeEnabled, thermal: info.thermalState), "끊기면 3초로 돌아온다")
-        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: false, mode: .one),
+        XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: false, mode: .one, failures: 0),
                        AssistantLiveSync.interval(mode: .one, lowPower: info.isLowPowerModeEnabled, thermal: info.thermalState))
     }
 }
