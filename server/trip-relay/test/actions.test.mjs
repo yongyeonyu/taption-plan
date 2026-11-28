@@ -177,6 +177,7 @@ test("actions batch 2: plans and timed trip items", () => {
   accepts("deleteTripItem", { tripId: "제주 여행", itemId: "i1#2" });
   accepts("addTripItem", { ...item, tripId: "제주 여행" });
   accepts("setTripItemPhoto", { itemId: "i1#2", remove: true });
+  accepts("setTripItemPhoto", { tripId: "trip-a", itemId: "i1", remove: true });
   refuses("deleteTripItem", { tripId: "", itemId: "i1" });
   refuses("deleteTripItem", { tripId: "t", itemId: "x".repeat(101) });
   const photo = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.jpg";

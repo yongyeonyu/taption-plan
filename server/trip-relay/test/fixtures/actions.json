@@ -179,6 +179,7 @@
       "since": 341,
       "fields": [
         "itemId",
+        "tripId",
         "photoUrl",
         "credit",
         "remove"

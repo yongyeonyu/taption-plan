@@ -33,20 +33,24 @@ extension AssistantOperations {
     /// 여행 일정 카드에 보일 사진 주소를 정하거나 뗀다. 사진 자체는 서버를 거치지 않는다.
     public struct SetTripItemPhoto: AssistantOperationReading {
         public static let spec = AssistantOperationSpec(
-            name: "setTripItemPhoto", fields: ["itemId", "photoUrl", "credit", "remove"], counter: .schedules,
+            name: "setTripItemPhoto", fields: ["itemId", "tripId", "photoUrl", "credit", "remove"], counter: .schedules,
             title: { $0.text("여행 일정 사진 정하기", "Set trip item photos") },
-            guide: #""itemId":"<trips[].items[].itemId>","photoUrl":"https://upload.wikimedia.org/...","credit":"Author, CC BY-SA 4.0"} (the photo shown on one trip card; only a direct https image link on upload.wikimedia.org, images.unsplash.com or images.pexels.com that you actually found, never a guessed one; credit names the author and licence; "remove":true goes back to the app's own search)"#
+            guide: #""itemId":"<trips[].items[].itemId>","photoUrl":"https://upload.wikimedia.org/...","credit":"Author, CC BY-SA 4.0"} (the photo shown on one trip card; only a direct https image link on upload.wikimedia.org, images.unsplash.com or images.pexels.com that you actually found, never a guessed one; credit names the author and licence; add "tripId" (trips[].id) when several trips use the same itemId; "remove":true goes back to the app's own search)"#
         )
 
         public let itemID: String
+        /// 여러 여행이 같은 일정 번호를 쓰면 어느 여행인지(REL1128A01). 없어도 된다.
+        public let tripID: String?
         public let url: URL?
         public let credit: String
 
         public init?(fields: AssistantFields) {
             let url = fields.raw("photoUrl").flatMap(AssistantOperations.allowedPhotoURL), credit = fields.string("credit", max: 120), remove = fields.flag("remove")
-            guard let itemID = fields.string("itemId", max: 100), fields.ok("photoUrl", url), fields.ok("credit", credit), fields.ok("remove", remove),
+            let tripID = fields.string("tripId", max: 100)
+            guard let itemID = fields.string("itemId", max: 100), fields.ok("tripId", tripID), fields.ok("photoUrl", url), fields.ok("credit", credit), fields.ok("remove", remove),
                   (remove == true) != (url != nil), remove != false, remove == nil || credit == nil else { return nil }
             self.itemID = itemID
+            self.tripID = tripID
             self.url = url
             self.credit = credit ?? ""
         }

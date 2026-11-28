@@ -224,6 +224,7 @@ final class TravelPlacePhotoStore {
 
     private(set) var photos: [String: TravelPlacePhoto] = [:]
     @ObservationIgnored private var asked: Set<String> = []
+    @ObservationIgnored private var shownTripID: String?
     @ObservationIgnored private let session: URLSession
     @ObservationIgnored private let folder: URL?
     @ObservationIgnored private let agent: String?
@@ -251,13 +252,15 @@ final class TravelPlacePhotoStore {
         asked.removeAll()
     }
 
-    func load(_ places: [Place]) async {
+    func load(_ places: [Place], tripID: String? = nil) async {
         guard let folder else { return }
+        // 다른 여행으로 바꾸면 같은 일정 번호의 앞 사진을 남기지 않는다.
+        if shownTripID != tripID { shownTripID = tripID; photos.removeAll(); asked.removeAll() }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for place in places {
             if Task.isCancelled { return }
             // AI가 준 사진 주소가 있으면 그 주소가 이름표다. 주소가 바뀌면 다시 받는다(AIP1114A08).
-            let link = TravelPhotoLink.link(place.itemID)
+            let link = TravelPhotoLink.link(place.itemID, tripID: tripID)
             let key = link.map { TravelWikiPhoto.cacheKey(name: $0.url.absoluteString, latitude: 0, longitude: 0) }
                 ?? TravelWikiPhoto.cacheKey(name: place.name, latitude: place.latitude, longitude: place.longitude)
             guard asked.insert(place.itemID + key).inserted else { continue }
@@ -462,21 +465,30 @@ enum TravelPhotoLink {
 
     static func allowed(_ text: String) -> URL? { AssistantOperations.allowedPhotoURL(text) }
 
-    static func link(_ itemID: String, defaults: UserDefaults = .standard) -> Link? {
-        guard let saved = (defaults.dictionary(forKey: key) as? [String: [String: String]])?[itemID], let url = saved["url"].flatMap(allowed) else { return nil }
+    /// 여러 여행이 같은 일정 번호를 쓸 때의 저장 이름. 한 여행만 쓰면 예전처럼 일정 번호 그대로다.
+    static func storageKey(tripID: String, itemID: String) -> String { tripID + "|" + itemID }
+
+    static func link(_ itemID: String, tripID: String? = nil, defaults: UserDefaults = .standard) -> Link? {
+        let all = defaults.dictionary(forKey: key) as? [String: [String: String]]
+        guard let saved = tripID.flatMap({ all?[storageKey(tripID: $0, itemID: itemID)] }) ?? all?[itemID], let url = saved["url"].flatMap(allowed) else { return nil }
         return Link(url: url, credit: saved["credit"] ?? "")
     }
 }
 
 extension AssistantOperations.SetTripItemPhoto: AssistantOperation {
     func apply(host: AssistantOperationHost) async -> AssistantEditResult {
-        let known = host.model.snapshot.settings.travelPlanStops.contains { $0.itemID == itemID }
-            || (host.model.snapshot.settings.travelTripItems ?? []).contains { $0.itemID == itemID }
-        guard known else { return .rejected("no_trip_item") }
+        var trips = Set(host.model.snapshot.settings.travelPlanStops.filter { $0.itemID == itemID }.map { $0.tripID ?? "" })
+        trips.formUnion((host.model.snapshot.settings.travelTripItems ?? []).filter { $0.itemID == itemID }.map(\.tripID))
+        guard !trips.isEmpty, tripID.map(trips.contains) ?? true else { return .rejected("no_trip_item") }
+        guard tripID != nil || trips.count == 1 else { return .rejected("ambiguous_trip_item") }
         let key = TravelPhotoLink.key
         var links = (host.defaults.dictionary(forKey: key) as? [String: [String: String]]) ?? [:]
-        let before = links[itemID]?["url"] ?? ""
-        links[itemID] = url.map { ["url": $0.absoluteString, "credit": credit] }
+        let target = trips.count > 1 ? TravelPhotoLink.storageKey(tripID: tripID ?? "", itemID: itemID) : itemID
+        // 한 여행만 남았는데 예전에 여행별로 붙인 것이 있으면 함께 정리한다(읽을 때 그것이 먼저라서).
+        let old = trips.count == 1 ? trips.first.map { TravelPhotoLink.storageKey(tripID: $0, itemID: itemID) } : nil
+        let before = (old.flatMap { links[$0] } ?? links[target])?["url"] ?? ""
+        if let old { links[old] = nil }
+        links[target] = url.map { ["url": $0.absoluteString, "credit": credit] }
         guard let change = host.changing(key, { host.defaults.set(links, forKey: key) }) else { return .rejected("no_change") }
         var result = AssistantEditResult(before: before, after: url?.absoluteString ?? host.deleted)
         result.appChange = AssistantAppChange(stored: [change])

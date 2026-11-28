@@ -532,7 +532,7 @@ extension AssistantCommandEditTests {
         "lowerShareLevel", "raiseShareLevel", "shortenRetention", "extendRetention", "turnOffHealth", "openBackup",
     ]
 
-    /// 가르기 전(커밋 0ad7ffed 위의 값 타입 이동까지) 코드에서 뽑은 값.
+    /// 가르기 전(커밋 0ad7ffed 위의 값 타입 이동까지) 코드에서 뽑은 값. 사진 동작은 `tripId` 칸을 더해 다시 뽑았다(REL1128A01).
     private static let pinnedSpecPrints: [String: String] = [
         "addLedgerTrip": "097e9465", "addMyStop": "5ec85368", "addTripItem": "772a1a78", "classifyInboxItem": "ec44fee2", "deleteCategory": "a2ef8504",
         "deleteLedgerTrip": "bd70f0ea", "deleteManualRecord": "9db67c89", "deleteMyStop": "414e7552", "deleteTripItem": "69a1100f",
@@ -540,11 +540,11 @@ extension AssistantCommandEditTests {
         "moveCategory": "03a27304", "openBackup": "7a21b93e", "planQuickAction": "86651dcb", "raiseShareLevel": "b322a8ae", "refreshNow": "c1486930",
         "resolveBoarding": "28b69ea1", "restoreFromBackup": "a2d36827", "setAlert": "46db554f", "setCatOutfit": "98846dc1", "setDayCardItems": "2a2460bc",
         "setDayCardTime": "96fc6da0", "setFxRate": "92700db4", "setMapActivityColor": "3a2b8c53", "setPaymentSource": "6a4531c1",
-        "setPlaceFloor": "656197df", "setPlaceKind": "76063f6d", "setSkipWords": "f63c20f3", "setTripItemPhoto": "136d8a7b",
+        "setPlaceFloor": "656197df", "setPlaceKind": "76063f6d", "setSkipWords": "f63c20f3", "setTripItemPhoto": "4baf7650",
         "shortenRetention": "4aa60173", "stopTracking": "a60657b3", "turnOffHealth": "f3b53880", "updateLedgerTrip": "d36d1e6a",
         "updateMyStop": "21d82c5f", "updateTripItem": "b8137b48",
     ]
-    private static let pinnedGuidePrint = "20d6919c5a9eef77"
+    private static let pinnedGuidePrint = "5c716b3cdaf7f370"
 
     func testOperationsParseWithTheServerRulesAndCarryTheirKind() throws {
         let id = UUID().uuidString
@@ -1308,4 +1308,30 @@ private struct AssistantActionManifest: Decodable {
     }
 
     let actions: [Action]
+}
+
+/// REL1128A01: 여러 여행에 같은 일정 번호가 있으면 사진은 `tripId`로 가려서 붙인다.
+extension AssistantCommandEditTests {
+    func testTripPhotoNeedsTheTripWhenTheItemIDRepeats() async throws {
+        let store = defaults()
+        let model = await bareModel()
+        let start = at(18)
+        model.snapshot.settings.travelTripItems = ["trip-a", "trip-b"].map {
+            TravelTripItem(tripID: $0, itemID: "i1", kind: "meal", title: $0, start: start, end: start.addingTimeInterval(3_600),
+                           startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil)
+        }
+        let photo = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.jpg"
+        let unclear = try await run(model, "setTripItemPhoto", ["itemId": "i1", "photoUrl": photo], store: store)
+        XCTAssertEqual(unclear.reason, "ambiguous_trip_item")
+        let wrong = try await run(model, "setTripItemPhoto", ["itemId": "i1", "tripId": "trip-z", "photoUrl": photo], store: store)
+        XCTAssertEqual(wrong.reason, "no_trip_item")
+        let pictured = try await run(model, "setTripItemPhoto", ["itemId": "i1", "tripId": "trip-b", "photoUrl": photo], store: store)
+        XCTAssertNil(pictured.reason)
+        let saved = store.dictionary(forKey: TravelPhotoLink.key) ?? [:]
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertNil(saved["i1"], "다른 여행의 같은 번호 카드에는 붙지 않는다")
+        let undone = await model.undoAssistantEntry(try XCTUnwrap(pictured.entry), preferences: .test(store))
+        XCTAssertTrue(undone)
+        XCTAssertEqual((store.dictionary(forKey: TravelPhotoLink.key) ?? [:]).count, 0)
+    }
 }

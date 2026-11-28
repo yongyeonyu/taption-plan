@@ -261,6 +261,7 @@ registry
       + "remove:true goes back to the app's own search. The app downloads the picture itself; nothing but the link passes through here. Undoable.",
     fields: {
       itemId: f.ref("Item id").required_(),
+      tripId: f.ref("Trip id (get_activity trips[].id); needed when several trips use the same itemId"),
       photoUrl: field((v) => photoLink(v), { type: "string", maxLength: 500, description: "Direct https image link on an allowed host" }),
       credit: f.text(120, "Author and licence, shown under the photo"),
       remove: f.flag("true removes the chosen photo"),

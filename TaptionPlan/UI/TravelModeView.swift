@@ -939,9 +939,9 @@ struct TravelModeView: View {
                         onReorder: { step in shareEdit(entry, .reorder(dayKey: dayKey(entry))) { Task { if await TripSharePlanEditor.applyStep(model: model, step) { planHistory.record(step) } } } }, onDelete: { deleteEntry(entry, itemID: $0.id) },
                         placePhotos: placePhotos.photos
                     )
-                    .task(id: model.settings.travelPlanStops.count) {
+                    .task(id: "\(entry.id)|\(model.settings.travelPlanStops.count)") {
                         // 위키백과 사진은 늘 받는다(WPA1114A01, 대표 지시: 메뉴 스위치 없앰). 연락처가 없으면 가게 안에서 받지 않는다.
-                        await placePhotos.load(TravelPlacePhotoStore.Place.places(tripID: entry.id, stops: model.settings.travelPlanStops))
+                        await placePhotos.load(TravelPlacePhotoStore.Place.places(tripID: entry.id, stops: model.settings.travelPlanStops), tripID: entry.id)
                     }
                     .frame(height: planDragHeight ?? tableHeight)
                 } else {
