@@ -658,6 +658,8 @@ struct MapHomePassportSheet: View {
     @State private var recorded: [MapHomePassportVisa] = []
     /// 시트가 닫히면 함께 사라진다.
     @State private var demo: [MapHomePassportVisa] = []
+    /// 시연 도장 단추는 디버그·TestFlight에서만 보인다(PAS1125A01, 대표 결정 2026-11-28).
+    @State private var showsDemoMenu = false
     @State private var jumpPage: Int?
     @State private var press = MapHomePassportPress()
     @Environment(\.dismiss) private var dismiss
@@ -681,7 +683,8 @@ struct MapHomePassportSheet: View {
             .accessibilityLabel(language.text("닫기", "Close"))
             .padding(.trailing, 8)
         }
-        .overlay(alignment: .topLeading) { demoMenu.padding(.leading, 8) }
+        .overlay(alignment: .topLeading) { if showsDemoMenu { demoMenu.padding(.leading, 8) } }
+        .task { showsDemoMenu = AppDistribution.showsPreReleaseTools(await AppDistribution.channel()) }
         .task {
             let tests = MapHomePlaceBookTestMode.visits
             func show(_ visits: [String: [Date]]) {

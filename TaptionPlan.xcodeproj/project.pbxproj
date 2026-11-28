@@ -151,6 +151,7 @@
 		A5B1102A0200000000000052 /* MapHomePresencePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000051 /* MapHomePresencePolicyTests.swift */; };
 		A5B1102A0200000000000050 /* MapHomeGrowthPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000004F /* MapHomeGrowthPolicyTests.swift */; };
 		B10802000000000000000014 /* OfflineVectorTileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10802000000000000000004 /* OfflineVectorTileTests.swift */; };
+		ASR1128A050000000000B000 /* AssistantExternalConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ASR1128A050000000000F000 /* AssistantExternalConsentTests.swift */; };
 		A5B1102A020000000000004E /* TransitBoardingPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000004D /* TransitBoardingPersistenceTests.swift */; };
 		A5B1102A020000000000004C /* PredictedRoutePersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000004B /* PredictedRoutePersistenceTests.swift */; };
 		A5B1102A020000000000004A /* NLETrackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000049 /* NLETrackTests.swift */; };
@@ -385,6 +386,7 @@
 		A51002000000000000000007 /* MapHomeNLEClipEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000006 /* MapHomeNLEClipEditor.swift */; };
 		5A00000000000000000000A5 /* TaptionStoreRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A00000000000000000000F3 /* TaptionStoreRepository.swift */; };
 		A10150000000000000000001 /* SystemDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10150000000000000000001 /* SystemDiagnostics.swift */; };
+		ASR1128A040000000000B000 /* AppDistribution.swift in Sources */ = {isa = PBXBuildFile; fileRef = ASR1128A040000000000F000 /* AppDistribution.swift */; };
 		A100000000000000000C0DE1 /* MapHomeWBSPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000C0DE1 /* MapHomeWBSPlayback.swift */; };
 		A10000000000000000000095 /* RoutePolylineDecimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000095 /* RoutePolylineDecimator.swift */; };
 		A10000000000000000000086 /* RouteTimelineDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000086 /* RouteTimelineDataTests.swift */; };
@@ -577,6 +579,7 @@
 		A1L1111A0500000000000004 /* LedgerSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0500000000000004 /* LedgerSummary.swift */; };
 		A1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift */; };
 		A1A1110A0300000000000008 /* AssistantConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1110A0300000000000008 /* AssistantConnectView.swift */; };
+		ASR1128A030000000000B000 /* AssistantExternalConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = ASR1128A030000000000F000 /* AssistantExternalConsent.swift */; };
 		A1A1110A0300000000000009 /* FirstRunAIConnectPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1110A0300000000000009 /* FirstRunAIConnectPage.swift */; };
 		CC4A1111A010000000000002 /* FirstRunCarPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4A1111A010000000000001 /* FirstRunCarPage.swift */; };
 		ARL1116A01000000000002 /* SharedRulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRL1116A01000000000002 /* SharedRulesView.swift */; };
@@ -1032,6 +1035,7 @@
 		F5B1102A0200000000000051 /* MapHomePresencePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePresencePolicyTests.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000004F /* MapHomeGrowthPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeGrowthPolicyTests.swift; sourceTree = "<group>"; };
 		B10802000000000000000004 /* OfflineVectorTileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineVectorTileTests.swift; sourceTree = "<group>"; };
+		ASR1128A050000000000F000 /* AssistantExternalConsentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantExternalConsentTests.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000004D /* TransitBoardingPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitBoardingPersistenceTests.swift; sourceTree = "<group>"; };
 		F5B1102A020000000000004B /* PredictedRoutePersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredictedRoutePersistenceTests.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000049 /* NLETrackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NLETrackTests.swift; sourceTree = "<group>"; };
@@ -1246,6 +1250,7 @@
 		5B0000000000000000000C1F /* AppLockAndPINTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockAndPINTests.swift; sourceTree = "<group>"; };
 		5A00000000000000000000F3 /* TaptionStoreRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionStoreRepository.swift; sourceTree = "<group>"; };
 		F10150000000000000000001 /* SystemDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemDiagnostics.swift; sourceTree = "<group>"; };
+		ASR1128A040000000000F000 /* AppDistribution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDistribution.swift; sourceTree = "<group>"; };
 		F100000000000000000C0DE1 /* MapHomeWBSPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeWBSPlayback.swift; sourceTree = "<group>"; };
 		F10000000000000000000095 /* RoutePolylineDecimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePolylineDecimator.swift; sourceTree = "<group>"; };
 		F10000000000000000000086 /* RouteTimelineDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTimelineDataTests.swift; sourceTree = "<group>"; };
@@ -1442,6 +1447,7 @@
 		F1L1111A0500000000000004 /* LedgerSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerSummary.swift; sourceTree = "<group>"; };
 		F1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeDefaultBubblePool.swift; sourceTree = "<group>"; };
 		F1A1110A0300000000000008 /* AssistantConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantConnectView.swift; sourceTree = "<group>"; };
+		ASR1128A030000000000F000 /* AssistantExternalConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantExternalConsent.swift; sourceTree = "<group>"; };
 		F1A1110A0300000000000009 /* FirstRunAIConnectPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunAIConnectPage.swift; sourceTree = "<group>"; };
 		CC4A1111A010000000000001 /* FirstRunCarPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunCarPage.swift; sourceTree = "<group>"; };
 		FRL1116A01000000000002 /* SharedRulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedRulesView.swift; sourceTree = "<group>"; };
@@ -1856,6 +1862,7 @@
 				F5B1102A0200000000000051 /* MapHomePresencePolicyTests.swift */,
 				F5B1102A020000000000004F /* MapHomeGrowthPolicyTests.swift */,
 				B10802000000000000000004 /* OfflineVectorTileTests.swift */,
+				ASR1128A050000000000F000 /* AssistantExternalConsentTests.swift */,
 				F5B1102A020000000000004D /* TransitBoardingPersistenceTests.swift */,
 				F5B1102A020000000000004B /* PredictedRoutePersistenceTests.swift */,
 				F5B1102A0200000000000049 /* NLETrackTests.swift */,
@@ -2162,6 +2169,7 @@
 				F1L1111A0500000000000004 /* LedgerSummary.swift */,
 				F1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift */,
 				F1A1110A0300000000000008 /* AssistantConnectView.swift */,
+				ASR1128A030000000000F000 /* AssistantExternalConsent.swift */,
 				F1A1110A0300000000000009 /* FirstRunAIConnectPage.swift */,
 				CC4A1111A010000000000001 /* FirstRunCarPage.swift */,
 				FRL1116A01000000000002 /* SharedRulesView.swift */,
@@ -2513,6 +2521,7 @@
 				F1B1110A0300000000000001 /* AssistantPINDerivation.swift */,
 				5B0000000000000000000B1F /* AppLockAndPIN.swift */,
 				F10150000000000000000001 /* SystemDiagnostics.swift */,
+				ASR1128A040000000000F000 /* AppDistribution.swift */,
 				F100000000000000000C0DE1 /* MapHomeWBSPlayback.swift */,
 				F10000000000000000000095 /* RoutePolylineDecimator.swift */,
 				F10000000000000000000088 /* BiometricDataProtection.swift */,
@@ -3237,6 +3246,7 @@
 				A1L1111A0500000000000004 /* LedgerSummary.swift in Sources */,
 				A1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift in Sources */,
 				A1A1110A0300000000000008 /* AssistantConnectView.swift in Sources */,
+				ASR1128A030000000000B000 /* AssistantExternalConsent.swift in Sources */,
 				A1A1110A0300000000000009 /* FirstRunAIConnectPage.swift in Sources */,
 				CC4A1111A010000000000002 /* FirstRunCarPage.swift in Sources */,
 				ARL1116A01000000000002 /* SharedRulesView.swift in Sources */,
@@ -3517,6 +3527,7 @@
 				B1A1110A0300000000000001 /* AssistantPINDerivation.swift in Sources */,
 				5B0000000000000000000B1A /* AppLockAndPIN.swift in Sources */,
 				A10150000000000000000001 /* SystemDiagnostics.swift in Sources */,
+				ASR1128A040000000000B000 /* AppDistribution.swift in Sources */,
 				A100000000000000000C0DE1 /* MapHomeWBSPlayback.swift in Sources */,
 				A10000000000000000000095 /* RoutePolylineDecimator.swift in Sources */,
 				A10000000000000000000087 /* MapHomeLocationPresentation.swift in Sources */,
@@ -3557,6 +3568,7 @@
 				A5B1102A0200000000000052 /* MapHomePresencePolicyTests.swift in Sources */,
 				A5B1102A0200000000000050 /* MapHomeGrowthPolicyTests.swift in Sources */,
 				B10802000000000000000014 /* OfflineVectorTileTests.swift in Sources */,
+				ASR1128A050000000000B000 /* AssistantExternalConsentTests.swift in Sources */,
 				A5B1102A020000000000004E /* TransitBoardingPersistenceTests.swift in Sources */,
 				A5B1102A020000000000004C /* PredictedRoutePersistenceTests.swift in Sources */,
 				A5B1102A020000000000004A /* NLETrackTests.swift in Sources */,

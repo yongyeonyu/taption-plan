@@ -193,6 +193,7 @@
 
 ### 배포·운영·출시
 
+- ASR1128A01~05 · 심사·개인정보 2차(아래 검증 기록): 남은 것 — 웹 방침(bokkiyaw.com)에 걸음·수면·외부 AI 동의 문장 반영(「Bokkiyaw 홈페이지 개발」 세션), App Store Connect 개인정보 라벨에 건강·피트니스 추가 · 대표 몫. 외부 AI 동의 화면 눈 확인 · 실기기
 - ASR1124A01 · 심사 준비: 「모든 데이터 삭제」가 서버 자료도 지움(`DELETE /account/data` + 앱 호출·재시도), 측정 훅 Release 숨김, 웹 사진 출처 쪽 링크. 남은 것: 서버 배포·여행 공유 방/TestFlight 문구/「(시험)」 표시 결정 · 대표 몫(배포·결정) · 아래 상세
 - ADM1120A03 · 운영 페이지 「초기화」 탭(공지·팩 카탈로그·기간 되돌리기, 백업·되돌리기) 구현·시험 완료. 남은 것: 실제 서버에서 한 번 실행·되돌리기해 보고 앱이 받는 시간 실측 · 대표 몫(콘솔 실행) · `tools/admin-console/README.md`
 - CI(app job) · 기존 `TravelModeView.swift` 978행 `cannot call value of non-function type 'TravelPlanTableModel'`(Xcode 26, actor 격리)로 실패 중 · 대표 지시로 건드리지 않음
@@ -1358,6 +1359,15 @@
 | COM1016A01·IAP905G002 | 개인정보 라벨, IAP 보류 상태 | 대표 결정대로 | |
 
 ## 검증 기록
+
+### 심사·개인정보 2차 (2026-11-28, ASR1128A01~05, 대표 「남은 액션아이템 전부 실행」 웨이브 1)
+
+- ASR1128A01: `PrivacyInfo.xcprivacy`에 DiskSpace 사유 `E174.1`(시즌 팩 내려받기 전 공간 확인, `SeasonPackDownloader.swift:88`)과 수집 항목 건강·피트니스(앱 기능, 연결 안 함·추적 안 함)를 더함. 걸음·수면이 외부 AI 연결 때 중계 서버로 가기 때문.
+- ASR1128A02: 「공통 규칙」 화면의 「(초안)」 표시 2곳을 뺌(개인정보처리방침 확정 d5b61252에 맞춤). 12개 언어 번역도 같은 뜻으로 고침.
+- ASR1128A03: 외부 AI(ChatGPT·Claude·Gemini·피클·Cue·Muse·기타)를 처음 연결할 때 그 AI가 읽는 내용(하루 기록, 걸음·수면, 가계부, 공유 수준에 따른 장소 이름, 좌표·경로·주소·사진·센서 원본 제외, 중계 서버·보관 기간, 끊기)을 보여 주고 동의를 받은 뒤에만 연결 안내·키·코드가 보임(`AssistantExternalConsent.swift`). 이미 연결된 AI는 다시 묻지 않음. 대표 결정(2026-11-28 객관식): 걸음·수면은 지금처럼 보내고 이 화면에 밝힘. `PRIVACY.md` 「AI 연결」 문단에 걸음 수·수면 시간과 동의 문장을 더함.
+- ASR1128A04: 여권 시연 도장 단추와 장소 도감 숨은 시험 모드(제목 다섯 번)는 디버그·TestFlight에서만 보임(`AppDistribution`, `AppTransaction` 환경으로 가름, 확인 못 하면 정식으로 봄). 대표 결정(2026-11-28 객관식, PAS1125A01): 「TestFlight까지만 보이기」. 진단 로그·위치 원본 올리기는 사용자가 누를 때만 보내고 화면에 밝혀 두어 그대로 둠.
+- ASR1128A05: 시험 `AssistantExternalConsentTests` 4건(AI마다 동의, 연결된 AI는 묻지 않음, 걸음·수면·좌표 제외 문구, App Store에서만 시연 숨김).
+- 검증: 앱 `TaptionPlanTests` 전체 3,500건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 새 4건). Release 쪽 `AppDistribution` 분기는 `swiftc -typecheck`로 따로 확인. 구조 지표·경계 검사 통과, l10n 실패 0(새 문구 11개 × 12개 언어). 화면 눈 확인은 아직.
 
 ### 벡터 지도 오프라인 저장 패키지화 (2026-11-28, PKG1128A08, 대표 「오프라인 벡터 타일도 패키지화 진행」)
 

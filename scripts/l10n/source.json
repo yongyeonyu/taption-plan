@@ -1,9 +1,9 @@
 {
  "ui": [
   {
-   "key": "                    • 받기: 하루 한 번 서버에서 내려받아요. 내 기록·문자·위치는 보내지 않아요.\n                    • 보내기(AI 연결 화면, 기본 꺼짐): 켠 경우에만 내 AI가 만든 규칙의 조건과 분류를, 개인 정보를 지워 운영자에게 보내요. 받은 글 원문·금액·이름·계좌·위치·내가 정한 규칙은 보내지 않아요.\n                    • 서버는 후보마다 몇 대에서 올라왔는지와 날짜만 세요. 같은 규칙을 두 번 세지 않도록 내가 보낸 규칙의 지문(규칙 내용으로 만든 짧은 값, 기기를 알아볼 수 없어요)만 내 서버 자리에 남기고, 후보에는 누가 보냈는지 적지 않아요. 후보는 90일 뒤 지워요.\n                    • 운영자가 직접 확인해 승인한 것만 모든 사용자의 공통 규칙이 돼요. 승인 전에는 아무에게도 가지 않아요.\n                    (초안 · 확정 전, 자세한 내용은 개인정보처리방침)|                    • Receiving: downloaded from the server once a day. Your records, texts and location are not sent.\n                    • Sending (AI connections screen, off by default): only if you turn it on, the conditions and categories of rules your AI made are sent to the operator with personal details removed. Original texts, amounts, names, accounts, locations and rules you set yourself are never sent.\n                    • For each candidate the server only counts how many devices and which day. So the same rule isn't counted twice, it keeps a fingerprint of the rules you sent (a short value made from the rule that can't identify your device) in your own space on the server; candidates don't record who sent them. Candidates are deleted after 90 days.\n                    • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.\n                    (Draft · not final; see the privacy policy for details)",
-   "ko": "                    • 받기: 하루 한 번 서버에서 내려받아요. 내 기록·문자·위치는 보내지 않아요.\n                    • 보내기(AI 연결 화면, 기본 꺼짐): 켠 경우에만 내 AI가 만든 규칙의 조건과 분류를, 개인 정보를 지워 운영자에게 보내요. 받은 글 원문·금액·이름·계좌·위치·내가 정한 규칙은 보내지 않아요.\n                    • 서버는 후보마다 몇 대에서 올라왔는지와 날짜만 세요. 같은 규칙을 두 번 세지 않도록 내가 보낸 규칙의 지문(규칙 내용으로 만든 짧은 값, 기기를 알아볼 수 없어요)만 내 서버 자리에 남기고, 후보에는 누가 보냈는지 적지 않아요. 후보는 90일 뒤 지워요.\n                    • 운영자가 직접 확인해 승인한 것만 모든 사용자의 공통 규칙이 돼요. 승인 전에는 아무에게도 가지 않아요.\n                    (초안 · 확정 전, 자세한 내용은 개인정보처리방침)",
-   "en": "                    • Receiving: downloaded from the server once a day. Your records, texts and location are not sent.\n                    • Sending (AI connections screen, off by default): only if you turn it on, the conditions and categories of rules your AI made are sent to the operator with personal details removed. Original texts, amounts, names, accounts, locations and rules you set yourself are never sent.\n                    • For each candidate the server only counts how many devices and which day. So the same rule isn't counted twice, it keeps a fingerprint of the rules you sent (a short value made from the rule that can't identify your device) in your own space on the server; candidates don't record who sent them. Candidates are deleted after 90 days.\n                    • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.\n                    (Draft · not final; see the privacy policy for details)",
+   "key": "                    • 받기: 하루 한 번 서버에서 내려받아요. 내 기록·문자·위치는 보내지 않아요.\n                    • 보내기(AI 연결 화면, 기본 꺼짐): 켠 경우에만 내 AI가 만든 규칙의 조건과 분류를, 개인 정보를 지워 운영자에게 보내요. 받은 글 원문·금액·이름·계좌·위치·내가 정한 규칙은 보내지 않아요.\n                    • 서버는 후보마다 몇 대에서 올라왔는지와 날짜만 세요. 같은 규칙을 두 번 세지 않도록 내가 보낸 규칙의 지문(규칙 내용으로 만든 짧은 값, 기기를 알아볼 수 없어요)만 내 서버 자리에 남기고, 후보에는 누가 보냈는지 적지 않아요. 후보는 90일 뒤 지워요.\n                    • 운영자가 직접 확인해 승인한 것만 모든 사용자의 공통 규칙이 돼요. 승인 전에는 아무에게도 가지 않아요.\n                    (자세한 내용은 개인정보처리방침)|                    • Receiving: downloaded from the server once a day. Your records, texts and location are not sent.\n                    • Sending (AI connections screen, off by default): only if you turn it on, the conditions and categories of rules your AI made are sent to the operator with personal details removed. Original texts, amounts, names, accounts, locations and rules you set yourself are never sent.\n                    • For each candidate the server only counts how many devices and which day. So the same rule isn't counted twice, it keeps a fingerprint of the rules you sent (a short value made from the rule that can't identify your device) in your own space on the server; candidates don't record who sent them. Candidates are deleted after 90 days.\n                    • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.\n                    (See the privacy policy for details)",
+   "ko": "                    • 받기: 하루 한 번 서버에서 내려받아요. 내 기록·문자·위치는 보내지 않아요.\n                    • 보내기(AI 연결 화면, 기본 꺼짐): 켠 경우에만 내 AI가 만든 규칙의 조건과 분류를, 개인 정보를 지워 운영자에게 보내요. 받은 글 원문·금액·이름·계좌·위치·내가 정한 규칙은 보내지 않아요.\n                    • 서버는 후보마다 몇 대에서 올라왔는지와 날짜만 세요. 같은 규칙을 두 번 세지 않도록 내가 보낸 규칙의 지문(규칙 내용으로 만든 짧은 값, 기기를 알아볼 수 없어요)만 내 서버 자리에 남기고, 후보에는 누가 보냈는지 적지 않아요. 후보는 90일 뒤 지워요.\n                    • 운영자가 직접 확인해 승인한 것만 모든 사용자의 공통 규칙이 돼요. 승인 전에는 아무에게도 가지 않아요.\n                    (자세한 내용은 개인정보처리방침)",
+   "en": "                    • Receiving: downloaded from the server once a day. Your records, texts and location are not sent.\n                    • Sending (AI connections screen, off by default): only if you turn it on, the conditions and categories of rules your AI made are sent to the operator with personal details removed. Original texts, amounts, names, accounts, locations and rules you set yourself are never sent.\n                    • For each candidate the server only counts how many devices and which day. So the same rule isn't counted twice, it keeps a fingerprint of the rules you sent (a short value made from the rule that can't identify your device) in your own space on the server; candidates don't record who sent them. Candidates are deleted after 90 days.\n                    • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.\n                    (See the privacy policy for details)",
    "files": [
     "SharedRulesView.swift:25"
    ],
@@ -25,9 +25,9 @@
    ]
   },
   {
-   "key": "                켜면 내 AI가 만든 규칙 가운데 결제 문자·알림 읽기, 가게 분류, 영수증 판정만 개인 정보를 지운 조건과 분류로 운영자에게 보내요. \n                받은 글 원문, 금액, 이름, 계좌, 위치, 내가 정한 규칙은 보내지 않아요. 운영자가 확인해 쓸 만한 것만 모든 사용자의 공통 규칙으로 내보내요. \n                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요. (초안)|                When on, only the conditions and categories of rules your AI made for reading payment texts and alerts, shop categories and receipt checks are sent to the operator, with personal details removed. \n                Original texts, amounts, names, accounts, locations and rules you set yourself are never sent. Only what the operator reviews and approves becomes a shared rule for everyone. \n                You can turn it off anytime and ask for what was sent to be deleted. (Draft)",
-   "ko": "                켜면 내 AI가 만든 규칙 가운데 결제 문자·알림 읽기, 가게 분류, 영수증 판정만 개인 정보를 지운 조건과 분류로 운영자에게 보내요. \n                받은 글 원문, 금액, 이름, 계좌, 위치, 내가 정한 규칙은 보내지 않아요. 운영자가 확인해 쓸 만한 것만 모든 사용자의 공통 규칙으로 내보내요. \n                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요. (초안)",
-   "en": "                When on, only the conditions and categories of rules your AI made for reading payment texts and alerts, shop categories and receipt checks are sent to the operator, with personal details removed. \n                Original texts, amounts, names, accounts, locations and rules you set yourself are never sent. Only what the operator reviews and approves becomes a shared rule for everyone. \n                You can turn it off anytime and ask for what was sent to be deleted. (Draft)",
+   "key": "                켜면 내 AI가 만든 규칙 가운데 결제 문자·알림 읽기, 가게 분류, 영수증 판정만 개인 정보를 지운 조건과 분류로 운영자에게 보내요. \n                받은 글 원문, 금액, 이름, 계좌, 위치, 내가 정한 규칙은 보내지 않아요. 운영자가 확인해 쓸 만한 것만 모든 사용자의 공통 규칙으로 내보내요. \n                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요.|                When on, only the conditions and categories of rules your AI made for reading payment texts and alerts, shop categories and receipt checks are sent to the operator, with personal details removed. \n                Original texts, amounts, names, accounts, locations and rules you set yourself are never sent. Only what the operator reviews and approves becomes a shared rule for everyone. \n                You can turn it off anytime and ask for what was sent to be deleted.",
+   "ko": "                켜면 내 AI가 만든 규칙 가운데 결제 문자·알림 읽기, 가게 분류, 영수증 판정만 개인 정보를 지운 조건과 분류로 운영자에게 보내요. \n                받은 글 원문, 금액, 이름, 계좌, 위치, 내가 정한 규칙은 보내지 않아요. 운영자가 확인해 쓸 만한 것만 모든 사용자의 공통 규칙으로 내보내요. \n                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요.",
+   "en": "                When on, only the conditions and categories of rules your AI made for reading payment texts and alerts, shop categories and receipt checks are sent to the operator, with personal details removed. \n                Original texts, amounts, names, accounts, locations and rules you set yourself are never sent. Only what the operator reviews and approves becomes a shared rule for everyone. \n                You can turn it off anytime and ask for what was sent to be deleted.",
    "files": [
     "SharedRulesView.swift:93"
    ],
@@ -220,7 +220,7 @@
    "ko": "1. 「Claude에서 바로 추가」를 누르고 앱 비밀번호를 넣어요.\n2. 연결 코드가 복사되고 승인 PIN이 보여요.\n3. Claude가 열리면 「Add」를 누르고, 승인 화면에 코드를 붙여 넣고 PIN을 넣어요.",
    "en": "1. Tap Add in Claude now and enter your app password.\n2. A connection code is copied and the approval PIN is shown.\n3. In Claude tap Add, then paste the code and enter the PIN on the approval page.",
    "files": [
-    "AssistantConnectView.swift:422"
+    "AssistantConnectView.swift:429"
    ],
    "args": [],
    "targets": [
@@ -256,7 +256,7 @@
    "ko": "1. 위 「단계별 연결」의 키 만들기 단계에서 권한·기간을 고르고 연결 키를 만들어요.\n2. ChatGPT → GPT 만들기 → 구성 → 작업(Actions) → 새 작업 만들기 → 가져오기(URL)에 스키마 주소를 붙여 넣어요.\n3. 인증 → API 키 → 인증 유형 Bearer를 고르고 연결 키를 붙여 넣어요.\n4. 미리보기에서 「오늘 기록 읽어 줘」로 확인한 뒤 저장해요.",
    "en": "1. In the Step by step card above, pick access and period in the make-key step and make the key.\n2. In ChatGPT, open Create a GPT → Configure → Actions → Create new action → Import from URL and paste the schema URL.\n3. Under Authentication choose API key, auth type Bearer, and paste the key.\n4. Check in the preview with \"read today's records\", then save.",
    "files": [
-    "AssistantConnectView.swift:389"
+    "AssistantConnectView.swift:396"
    ],
    "args": [],
    "targets": [
@@ -268,7 +268,7 @@
    "ko": "1. 위 「단계별 연결」의 키 만들기 단계에서 권한·기간을 고르고 연결 키를 만들어요.\n2. Cue에서 MCP 서버(커넥터)를 추가하는 화면을 열어요.\n3. 서버 주소에 MCP 주소를 붙여 넣어요.\n4. 인증 칸(요청 헤더)에 Authorization: Bearer 뒤에 연결 키를 붙여 넣어요. 칸 이름은 Cue 화면을 따라 주세요.\n5. 저장한 뒤 Cue에서 「오늘 기록 읽어 줘」처럼 물어 확인해요.",
    "en": "1. In the Step by step card above, pick access and period in the make-key step and make the key.\n2. In Cue, open the screen for adding an MCP server (connector).\n3. Paste the MCP URL as the server address.\n4. In the auth field (request header), enter Authorization: Bearer followed by the connection key. Field names follow Cue's screen.\n5. Save, then ask Cue something like \"read today's records\" to check.",
    "files": [
-    "AssistantConnectView.swift:303"
+    "AssistantConnectView.swift:310"
    ],
    "args": [],
    "targets": [
@@ -280,7 +280,7 @@
    "ko": "1. 위 「단계별 연결」의 키 만들기 단계에서 권한·기간을 고르고 연결 키를 만들어요.\n2. 설정 안내를 복사해요. 키는 들어 있지 않아요.\n3. Muse 채팅에 붙여 넣고 보내서 커스텀 커넥터를 만들어 달라고 해요.\n4. 키를 복사한 뒤, Muse가 보여주는 보안 입력 화면에 붙여 넣어요. 키를 채팅에 직접 적지 마세요.\n5. Muse가 연결을 시험한 뒤 연결됐다고 알려 주면 끝나요. 한국 App Store에는 아직 Muse 앱이 없어서 앱이 없으면 웹으로 이용해요.",
    "en": "1. In the make-key step of the Step by step card above, pick access and period and make the key.\n2. Copy the setup. It doesn't contain the key.\n3. Paste it into the Muse chat and send it to ask for a custom connector.\n4. Copy the key, then paste it into the secure input screen Muse shows. Never type the key directly in the chat.\n5. You're done when Muse tests the connection and tells you it's connected. Muse isn't on the Korean App Store yet, so use the web version if you don't have the app.",
    "files": [
-    "AssistantConnectView.swift:345"
+    "AssistantConnectView.swift:352"
    ],
    "args": [],
    "targets": [
@@ -901,7 +901,7 @@
    "ko": "AI 고르기",
    "en": "Choose an AI",
    "files": [
-    "AssistantConnectView.swift:656"
+    "AssistantConnectView.swift:663"
    ],
    "args": [],
    "targets": [
@@ -1943,7 +1943,7 @@
    "ko": "App Store에서 받기",
    "en": "Get it on the App Store",
    "files": [
-    "AssistantConnectView.swift:164"
+    "AssistantConnectView.swift:169"
    ],
    "args": [],
    "targets": [
@@ -2458,7 +2458,7 @@
    "ko": "ChatGPT → 설정 → 앱과 커넥터 → 고급에서 개발자 모드를 켜고, 커넥터 만들기에 서버 주소를 넣으세요(OAuth). 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
    "en": "In ChatGPT, open Settings → Apps & Connectors → Advanced, turn on developer mode and create a connector with the server URL (OAuth). Enter the code below and your PIN on the page that opens.",
    "files": [
-    "AssistantConnectView.swift:472"
+    "AssistantConnectView.swift:479"
    ],
    "args": [],
    "targets": [
@@ -2494,7 +2494,7 @@
    "ko": "Claude → 설정 → 커넥터 → 맞춤 커넥터 추가에 주소를 붙여 넣고 인증은 「로그인 없음」을 고르세요. 클립보드는 10분 뒤 지워져요.",
    "en": "In Claude, open Settings → Connectors → Add custom connector, paste the link and choose No sign-in. The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:676"
+    "AssistantConnectView.swift:683"
    ],
    "args": [],
    "targets": [
@@ -2507,7 +2507,7 @@
    "en": "Open Claude",
    "files": [
     "AssistantConnectGuide.swift:105",
-    "AssistantConnectView.swift:203"
+    "AssistantConnectView.swift:210"
    ],
    "args": [],
    "targets": [
@@ -2531,7 +2531,7 @@
    "ko": "Claude에서 「Add」를 누르면 승인 화면이 열려요. 코드를 붙여 넣고 PIN {0}을 넣어 주세요. 코드는 10분 안에 한 번만 쓸 수 있어요.",
    "en": "Tap Add in Claude to open the approval page. Paste the code and enter PIN {0}. The code works once within 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:207"
+    "AssistantConnectView.swift:214"
    ],
    "args": [
     "approvalPIN ?? \"\""
@@ -2545,7 +2545,7 @@
    "ko": "Claude에서 바로 추가 (추천)",
    "en": "Add in Claude now (recommended)",
    "files": [
-    "AssistantConnectView.swift:426"
+    "AssistantConnectView.swift:433"
    ],
    "args": [],
    "targets": [
@@ -2569,7 +2569,7 @@
    "ko": "Cue 채팅창에 붙여 넣고 보내 주세요. Cue가 주소를 열어 MCP 주소와 키를 받아 가요. 안 되면 아래에서 MCP 주소와 키를 따로 넣어 주세요.",
    "en": "Paste it into the Cue chat and send. Cue opens the link to get the MCP URL and key. If that fails, enter them separately below.",
    "files": [
-    "AssistantConnectView.swift:693"
+    "AssistantConnectView.swift:700"
    ],
    "args": [],
    "targets": [
@@ -2677,7 +2677,7 @@
    "ko": "Gemini CLI: 위 「단계별 연결」에서 키를 만들면 settings.json에 넣을 설정이 복사돼요. ~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작하세요.",
    "en": "Gemini CLI: making the key in the Step by step card above copies a block for settings.json. Paste it into ~/.gemini/settings.json and restart gemini.",
    "files": [
-    "AssistantConnectView.swift:335"
+    "AssistantConnectView.swift:342"
    ],
    "args": [],
    "targets": [
@@ -2689,7 +2689,7 @@
    "ko": "Gemini 앱은 연결할 수 없어요. 앱에서는 여행 프롬프트를 복사해 붙여 넣고, 받은 JSON을 이 앱에 붙여 넣어 주세요.",
    "en": "The Gemini app can't connect. In the app, paste the trip prompt and bring the JSON back here.",
    "files": [
-    "AssistantConnectView.swift:324"
+    "AssistantConnectView.swift:331"
    ],
    "args": [],
    "targets": [
@@ -2775,7 +2775,7 @@
    "ko": "MCP 주소 복사",
    "en": "Copy MCP URL",
    "files": [
-    "AssistantConnectView.swift:249"
+    "AssistantConnectView.swift:256"
    ],
    "args": [],
    "targets": [
@@ -2787,7 +2787,7 @@
    "ko": "MCP 주소",
    "en": "MCP URL",
    "files": [
-    "AssistantConnectView.swift:248"
+    "AssistantConnectView.swift:255"
    ],
    "args": [],
    "targets": [
@@ -2799,7 +2799,7 @@
    "ko": "MCP 주소를 복사했어요.",
    "en": "MCP URL copied.",
    "files": [
-    "AssistantConnectView.swift:251"
+    "AssistantConnectView.swift:258"
    ],
    "args": [],
    "targets": [
@@ -2811,7 +2811,7 @@
    "ko": "Muse 채팅에 붙여 넣고 보내 주세요. 키는 채팅에 쓰지 말고, Muse가 보여주는 보안 입력 화면에 넣어 주세요(키는 이 화면에서 복사해요). 클립보드는 10분 뒤 지워져요.",
    "en": "Paste it into the Muse chat and send. Don't type the key in the chat; enter it when Muse shows its secure input (copy the key on this screen). The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:688"
+    "AssistantConnectView.swift:695"
    ],
    "args": [],
    "targets": [
@@ -2859,7 +2859,7 @@
    "ko": "Muse에 연결",
    "en": "Connect to Muse",
    "files": [
-    "AssistantConnectView.swift:277"
+    "AssistantConnectView.swift:284"
    ],
    "args": [],
    "targets": [
@@ -3332,7 +3332,7 @@
    "ko": "claude.ai → 설정 → 커넥터 → 맞춤 커넥터 추가에 서버 주소를 넣고 연결을 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
    "en": "On claude.ai, open Settings → Connectors → Add custom connector, enter the server URL and connect. Enter the code below and your PIN on the page that opens.",
    "files": [
-    "AssistantConnectView.swift:468"
+    "AssistantConnectView.swift:475"
    ],
    "args": [],
    "targets": [
@@ -3344,7 +3344,7 @@
    "ko": "claude.ai 열기",
    "en": "Open claude.ai",
    "files": [
-    "AssistantConnectView.swift:214"
+    "AssistantConnectView.swift:221"
    ],
    "args": [],
    "targets": [
@@ -4544,7 +4544,7 @@
    "ko": "{0} 연결 키를 만들어요.",
    "en": "Creates a connection key for {0}.",
    "files": [
-    "AssistantConnectView.swift:230"
+    "AssistantConnectView.swift:237"
    ],
    "args": [
     "name"
@@ -4559,8 +4559,8 @@
    "en": "Open {0}",
    "files": [
     "AssistantConnectGuide.swift:158",
-    "AssistantConnectView.swift:163",
-    "AssistantConnectView.swift:217"
+    "AssistantConnectView.swift:168",
+    "AssistantConnectView.swift:224"
    ],
    "args": [
     "provider.title(language)"
@@ -4816,7 +4816,7 @@
    "ko": "{0} 채팅창에 붙여 넣고 보내 주세요.",
    "en": "Paste it into the {0} chat and send.",
    "files": [
-    "AssistantConnectView.swift:695",
+    "AssistantConnectView.swift:702",
     "TripImportSheet.swift:641"
    ],
    "args": [
@@ -4962,7 +4962,7 @@
    "ko": "{0}가 기록을 읽고 메모·일정·기록 수정을 보낼 수 있어요. 보낸 것은 앱에서 되돌릴 수 있어요.",
    "en": "{0} can read records and send memo, schedule and record edits. You can undo them in the app.",
    "files": [
-    "AssistantConnectView.swift:297"
+    "AssistantConnectView.swift:304"
    ],
    "args": [
     "name"
@@ -5320,7 +5320,7 @@
    "ko": "{0}는 기록을 읽기만 해요.",
    "en": "{0} can only read records.",
    "files": [
-    "AssistantConnectView.swift:298"
+    "AssistantConnectView.swift:305"
    ],
    "args": [
     "name"
@@ -5421,7 +5421,7 @@
    "ko": "{0}분 {1}초 남음 · 한 번만 쓸 수 있어요",
    "en": "{0}m {1}s left · single use",
    "files": [
-    "AssistantConnectView.swift:496"
+    "AssistantConnectView.swift:503"
    ],
    "args": [
     "left / 60",
@@ -5914,7 +5914,7 @@
    "ko": "{0}에서 직접 등록",
    "en": "Register in {0}",
    "files": [
-    "AssistantConnectView.swift:277"
+    "AssistantConnectView.swift:284"
    ],
    "args": [
     "name"
@@ -6018,6 +6018,20 @@
    ],
    "args": [
     "restoreTarget.map(title(of:)) ?? \"\""
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "{0}이(가) 읽게 되는 내용|What {0} will read",
+   "ko": "{0}이(가) 읽게 되는 내용",
+   "en": "What {0} will read",
+   "files": [
+    "AssistantExternalConsent.swift:62"
+   ],
+   "args": [
+    "provider.title(language)"
    ],
    "targets": [
     "TaptionPlan"
@@ -34632,7 +34646,7 @@
    "ko": "~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작해 주세요.",
    "en": "Paste it into ~/.gemini/settings.json and restart gemini.",
    "files": [
-    "AssistantConnectView.swift:674"
+    "AssistantConnectView.swift:681"
    ],
    "args": [],
    "targets": [
@@ -35339,6 +35353,18 @@
    "en": "Whole ledger table",
    "files": [
     "LedgerSheet.swift:269"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "가계부: 지출 제목·금액·분류, 받은 결제 문자(긴 숫자는 가림)|Ledger: spending titles, amounts and categories, payment texts (long numbers masked)",
+   "ko": "가계부: 지출 제목·금액·분류, 받은 결제 문자(긴 숫자는 가림)",
+   "en": "Ledger: spending titles, amounts and categories, payment texts (long numbers masked)",
+   "files": [
+    "AssistantExternalConsent.swift:31"
    ],
    "args": [],
    "targets": [
@@ -36177,6 +36203,18 @@
    "args": [
     "error.localizedDescription"
    ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "건강: 걸음 수와 수면 시간|Health: step counts and sleep times",
+   "ko": "건강: 걸음 수와 수면 시간",
+   "en": "Health: step counts and sleep times",
+   "files": [
+    "AssistantExternalConsent.swift:30"
+   ],
+   "args": [],
    "targets": [
     "TaptionPlan"
    ]
@@ -39635,7 +39673,7 @@
    "ko": "기록 수정 허용",
    "en": "Allow record edits",
    "files": [
-    "AssistantConnectView.swift:289",
+    "AssistantConnectView.swift:296",
     "AssistantSafetyViews.swift:128",
     "AssistantSafetyViews.swift:253"
    ],
@@ -40110,7 +40148,7 @@
    "ko": "기타 AI (웹 요청)",
    "en": "Other AI (web requests)",
    "files": [
-    "AssistantConnectView.swift:653"
+    "AssistantConnectView.swift:660"
    ],
    "args": [],
    "targets": [
@@ -43649,6 +43687,30 @@
    ]
   },
   {
+   "key": "동의하고 연결 안내 보기|Agree and show setup",
+   "ko": "동의하고 연결 안내 보기",
+   "en": "Agree and show setup",
+   "files": [
+    "AssistantExternalConsent.swift:56"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "동의하지 않으면 이 AI와 연결되지 않고, 아무것도 보내지 않아요.|If you don't agree, this AI isn't connected and nothing is sent.",
+   "ko": "동의하지 않으면 이 AI와 연결되지 않고, 아무것도 보내지 않아요.",
+   "en": "If you don't agree, this AI isn't connected and nothing is sent.",
+   "files": [
+    "AssistantExternalConsent.swift:64"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "동작 · 피트니스|Motion · Fitness",
    "ko": "동작 · 피트니스",
    "en": "Motion · Fitness",
@@ -44264,7 +44326,7 @@
    "ko": "링크와 Claude 설정에는 서버 주소만 남고, 승인은 8시간마다 바뀌는 토큰으로 이어져요.",
    "en": "Only the server URL is in the link and in Claude; access runs on a token that rotates every 8 hours.",
    "files": [
-    "AssistantConnectView.swift:433"
+    "AssistantConnectView.swift:440"
    ],
    "args": [],
    "targets": [
@@ -44574,7 +44636,7 @@
    "ko": "맞춤 GPT는 그 GPT 안에서만 BOKKI를 읽고 보내요. 키는 이 연결에만 쓰고, 「연결 키 관리」에서 언제든 끊을 수 있어요.",
    "en": "The custom GPT reads and sends only inside that GPT. The key is only for this connection; cut it anytime under connection keys.",
    "files": [
-    "AssistantConnectView.swift:412"
+    "AssistantConnectView.swift:419"
    ],
    "args": [],
    "targets": [
@@ -44586,7 +44648,7 @@
    "ko": "맞춤 GPT로 연결 (Plus 이상, 추천)",
    "en": "Custom GPT (Plus or higher, recommended)",
    "files": [
-    "AssistantConnectView.swift:410"
+    "AssistantConnectView.swift:417"
    ],
    "args": [],
    "targets": [
@@ -44644,11 +44706,35 @@
    ]
   },
   {
+   "key": "머문 곳 이름과 시각(공유 수준이 「머문 곳 이름과 시각」이라서)|Names and times of places you stayed (your sharing level is Place names and times)",
+   "ko": "머문 곳 이름과 시각(공유 수준이 「머문 곳 이름과 시각」이라서)",
+   "en": "Names and times of places you stayed (your sharing level is Place names and times)",
+   "files": [
+    "AssistantExternalConsent.swift:26"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "머문 곳 이름과 시각|Place names and times",
    "ko": "머문 곳 이름과 시각",
    "en": "Place names and times",
    "files": [
     "AssistantRelay.swift:9"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "머문 곳 이름은 보내지 않아요(공유 수준을 올려야 보내요)|Place names are not sent unless you raise the sharing level",
+   "ko": "머문 곳 이름은 보내지 않아요(공유 수준을 올려야 보내요)",
+   "en": "Place names are not sent unless you raise the sharing level",
+   "files": [
+    "AssistantExternalConsent.swift:27"
    ],
    "args": [],
    "targets": [
@@ -45420,7 +45506,7 @@
    "ko": "명령 복사",
    "en": "Copy command",
    "files": [
-    "AssistantConnectView.swift:375"
+    "AssistantConnectView.swift:382"
    ],
    "args": [],
    "targets": [
@@ -46215,7 +46301,7 @@
    "ko": "바로 추가 (키가 남지 않음)",
    "en": "Quick add (no key left anywhere)",
    "files": [
-    "AssistantConnectView.swift:431"
+    "AssistantConnectView.swift:438"
    ],
    "args": [],
    "targets": [
@@ -47975,7 +48061,7 @@
    "ko": "복사했어요. 붙여 넣은 뒤 돌아오세요.",
    "en": "Copied. Paste it, then come back.",
    "files": [
-    "AssistantConnectView.swift:590"
+    "AssistantConnectView.swift:597"
    ],
    "args": [],
    "targets": [
@@ -48786,7 +48872,7 @@
    "ko": "사용 기간",
    "en": "Valid for",
    "files": [
-    "AssistantConnectView.swift:290",
+    "AssistantConnectView.swift:297",
     "AssistantSafetyViews.swift:254"
    ],
    "args": [],
@@ -49528,7 +49614,7 @@
    "ko": "상태",
    "en": "Status",
    "files": [
-    "AssistantConnectView.swift:144",
+    "AssistantConnectView.swift:146",
     "TripItemStatus.swift:61"
    ],
    "args": [],
@@ -50150,7 +50236,7 @@
    "ko": "서버 주소 복사",
    "en": "Copy server URL",
    "files": [
-    "AssistantConnectView.swift:364"
+    "AssistantConnectView.swift:371"
    ],
    "args": [],
    "targets": [
@@ -50162,7 +50248,7 @@
    "ko": "서버 주소",
    "en": "Server URL",
    "files": [
-    "AssistantConnectView.swift:363"
+    "AssistantConnectView.swift:370"
    ],
    "args": [],
    "targets": [
@@ -50487,7 +50573,7 @@
    "ko": "설정 안내 복사 (키 없음)",
    "en": "Copy setup (no key)",
    "files": [
-    "AssistantConnectView.swift:243"
+    "AssistantConnectView.swift:250"
    ],
    "args": [],
    "targets": [
@@ -51655,7 +51741,7 @@
    "en": "Copy schema URL",
    "files": [
     "AssistantConnectGuide.swift:124",
-    "AssistantConnectView.swift:394"
+    "AssistantConnectView.swift:401"
    ],
    "args": [],
    "targets": [
@@ -51667,7 +51753,7 @@
    "ko": "스키마 주소",
    "en": "Schema URL",
    "files": [
-    "AssistantConnectView.swift:393"
+    "AssistantConnectView.swift:400"
    ],
    "args": [],
    "targets": [
@@ -51691,7 +51777,7 @@
    "ko": "스키마 주소를 복사했어요.",
    "en": "Schema URL copied.",
    "files": [
-    "AssistantConnectView.swift:396"
+    "AssistantConnectView.swift:403"
    ],
    "args": [],
    "targets": [
@@ -51755,7 +51841,7 @@
    "ko": "승인 화면 PIN",
    "en": "Approval page PIN",
    "files": [
-    "AssistantConnectView.swift:490"
+    "AssistantConnectView.swift:497"
    ],
    "args": [],
    "targets": [
@@ -52207,8 +52293,8 @@
    "ko": "시연 도장 지우기",
    "en": "Remove sample stamps",
    "files": [
-    "MapHomePassportBook.swift:700",
-    "MapHomePassportBook.swift:708"
+    "MapHomePassportBook.swift:703",
+    "MapHomePassportBook.swift:711"
    ],
    "args": [],
    "targets": [
@@ -52220,8 +52306,8 @@
    "ko": "시연 도장 찍기",
    "en": "Add a sample stamp",
    "files": [
-    "MapHomePassportBook.swift:699",
-    "MapHomePassportBook.swift:707"
+    "MapHomePassportBook.swift:702",
+    "MapHomePassportBook.swift:710"
    ],
    "args": [],
    "targets": [
@@ -53055,7 +53141,7 @@
    "ko": "아직 연결되지 않았어요. 앞 단계를 다시 확인해 주세요.",
    "en": "Not connected yet. Check the previous steps.",
    "files": [
-    "AssistantConnectView.swift:602"
+    "AssistantConnectView.swift:609"
    ],
    "args": [],
    "targets": [
@@ -53142,7 +53228,7 @@
    "en": "Not connected",
    "files": [
     "AssistantConnectView.swift:81",
-    "AssistantConnectView.swift:144"
+    "AssistantConnectView.swift:146"
    ],
    "args": [],
    "targets": [
@@ -53683,7 +53769,7 @@
    "ko": "앱 비밀번호를 넣으면 연결 코드와 승인 화면에 넣을 PIN이 나와요.",
    "en": "Enter your app password to get a code and the PIN for the approval page.",
    "files": [
-    "AssistantConnectView.swift:229"
+    "AssistantConnectView.swift:236"
    ],
    "args": [],
    "targets": [
@@ -54012,7 +54098,7 @@
    "ko": "앱이 {0}에 자동으로 연결해 주지는 않아요. 연결 키는 이 연결에만 쓰는 키이고, 앱의 주 키는 보내지 않아요. 아래 「연결 키 관리」에서 언제든 끊을 수 있어요.",
    "en": "The app doesn't connect to {0} for you. The key is only for this connection; the app's own key is never sent. You can cut it anytime under connection keys.",
    "files": [
-    "AssistantConnectView.swift:279"
+    "AssistantConnectView.swift:286"
    ],
    "args": [
     "name"
@@ -54309,6 +54395,18 @@
    "files": [
     "FirstRunTutorialGuides.swift:107",
     "FirstRunTutorialGuides.swift:107"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "언제든 연결을 끊거나 공유 수준을 「보내지 않음」으로 바꿀 수 있어요.|You can disconnect or set sharing to Don't send at any time.",
+   "ko": "언제든 연결을 끊거나 공유 수준을 「보내지 않음」으로 바꿀 수 있어요.",
+   "en": "You can disconnect or set sharing to Don't send at any time.",
+   "files": [
+    "AssistantExternalConsent.swift:36"
    ],
    "args": [],
    "targets": [
@@ -55431,7 +55529,7 @@
    "ko": "연결 안내 다시 복사",
    "en": "Copy setup again",
    "files": [
-    "AssistantConnectView.swift:315"
+    "AssistantConnectView.swift:322"
    ],
    "args": [],
    "targets": [
@@ -55455,7 +55553,7 @@
    "ko": "연결 안내 한 번에 복사 (추천)",
    "en": "Copy everything at once (recommended)",
    "files": [
-    "AssistantConnectView.swift:257"
+    "AssistantConnectView.swift:264"
    ],
    "args": [],
    "targets": [
@@ -55467,7 +55565,7 @@
    "ko": "연결 안내를 복사했어요. 10분 뒤 클립보드에서 지워져요.",
    "en": "Setup copied. It is cleared from the clipboard in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:574"
+    "AssistantConnectView.swift:581"
    ],
    "args": [],
    "targets": [
@@ -55491,7 +55589,7 @@
    "ko": "연결 안내를 복사했어요. {0} 채팅창에 붙여 넣어 주세요. MCP 주소와 키를 따로 넣어도 돼요.",
    "en": "Setup copied. Paste it into the {0} chat, or enter the MCP URL and key separately.",
    "files": [
-    "AssistantConnectView.swift:553"
+    "AssistantConnectView.swift:560"
    ],
    "args": [
     "name"
@@ -55505,7 +55603,7 @@
    "ko": "연결 안내를 복사했어요",
    "en": "Setup copied",
    "files": [
-    "AssistantConnectView.swift:666"
+    "AssistantConnectView.swift:673"
    ],
    "args": [],
    "targets": [
@@ -55517,7 +55615,7 @@
    "ko": "연결 주소 다시 복사",
    "en": "Copy the link again",
    "files": [
-    "AssistantConnectView.swift:449"
+    "AssistantConnectView.swift:456"
    ],
    "args": [],
    "targets": [
@@ -55529,7 +55627,7 @@
    "ko": "연결 주소 만들기",
    "en": "Make a connection link",
    "files": [
-    "AssistantConnectView.swift:444"
+    "AssistantConnectView.swift:451"
    ],
    "args": [],
    "targets": [
@@ -55541,7 +55639,7 @@
    "ko": "연결 주소를 만들면 복사돼요. Claude → 설정 → 커넥터 → 맞춤 커넥터 추가에 주소를 붙여 넣고, 인증은 「로그인 없음」을 고르면 끝나요.",
    "en": "Make a link and it's copied. In Claude, open Settings → Connectors → Add custom connector, paste the link and choose No sign-in.",
    "files": [
-    "AssistantConnectView.swift:440"
+    "AssistantConnectView.swift:447"
    ],
    "args": [],
    "targets": [
@@ -55566,7 +55664,7 @@
    "en": "Get a connection code",
    "files": [
     "AssistantConnectGuide.swift:100",
-    "AssistantConnectView.swift:365"
+    "AssistantConnectView.swift:372"
    ],
    "args": [],
    "targets": [
@@ -55578,7 +55676,7 @@
    "ko": "연결 코드",
    "en": "Connection code",
    "files": [
-    "AssistantConnectView.swift:484"
+    "AssistantConnectView.swift:491"
    ],
    "args": [],
    "targets": [
@@ -55590,7 +55688,7 @@
    "ko": "연결 코드를 받지 못했어요.",
    "en": "Couldn't get a connection code.",
    "files": [
-    "AssistantConnectView.swift:515"
+    "AssistantConnectView.swift:522"
    ],
    "args": [],
    "targets": [
@@ -55602,7 +55700,7 @@
    "ko": "연결 코드를 복사했어요",
    "en": "Code copied",
    "files": [
-    "AssistantConnectView.swift:201"
+    "AssistantConnectView.swift:208"
    ],
    "args": [],
    "targets": [
@@ -55640,8 +55738,8 @@
    "ko": "연결 키 복사",
    "en": "Copy connection key",
    "files": [
-    "AssistantConnectView.swift:267",
-    "AssistantConnectView.swift:400"
+    "AssistantConnectView.swift:274",
+    "AssistantConnectView.swift:407"
    ],
    "args": [],
    "targets": [
@@ -55666,8 +55764,8 @@
    "ko": "연결 키",
    "en": "Connection key",
    "files": [
-    "AssistantConnectView.swift:266",
-    "AssistantConnectView.swift:399"
+    "AssistantConnectView.swift:273",
+    "AssistantConnectView.swift:406"
    ],
    "args": [],
    "targets": [
@@ -55679,7 +55777,7 @@
    "ko": "연결 키를 만들었어요. 다음 단계에서 설정 안내를 복사해요.",
    "en": "Key made. Copy the setup in the next step.",
    "files": [
-    "AssistantConnectView.swift:547"
+    "AssistantConnectView.swift:554"
    ],
    "args": [],
    "targets": [
@@ -55691,8 +55789,8 @@
    "ko": "연결 키를 복사했어요. 10분 뒤 클립보드에서 지워져요.",
    "en": "Key copied. It is cleared from the clipboard in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:269",
-    "AssistantConnectView.swift:402"
+    "AssistantConnectView.swift:276",
+    "AssistantConnectView.swift:409"
    ],
    "args": [],
    "targets": [
@@ -55704,7 +55802,7 @@
    "ko": "연결 키를 복사했어요. GPT 구성 → 작업 → 인증에서 API 키·Bearer를 고르고 붙여 넣어 주세요. 스키마 주소는 이 화면에서 따로 복사해요. 클립보드는 10분 뒤 지워져요.",
    "en": "Key copied. In the GPT's Configure → Actions → Authentication, choose API key and Bearer, then paste it. Copy the schema URL from this screen. The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:683"
+    "AssistantConnectView.swift:690"
    ],
    "args": [],
    "targets": [
@@ -55779,7 +55877,7 @@
    "ko": "연결됐어요.",
    "en": "Connected.",
    "files": [
-    "AssistantConnectView.swift:601"
+    "AssistantConnectView.swift:608"
    ],
    "args": [],
    "targets": [
@@ -55964,7 +56062,7 @@
    "files": [
     "AssistantConnectGuide.swift:196",
     "AssistantConnectView.swift:81",
-    "AssistantConnectView.swift:144"
+    "AssistantConnectView.swift:146"
    ],
    "args": [],
    "targets": [
@@ -56661,7 +56759,7 @@
    "ko": "옆으로 넘겨 보세요",
    "en": "Swipe to turn the page",
    "files": [
-    "MapHomePassportBook.swift:745"
+    "MapHomePassportBook.swift:748"
    ],
    "args": [],
    "targets": [
@@ -57711,7 +57809,7 @@
    "ko": "요금제",
    "en": "Plan",
    "files": [
-    "AssistantConnectView.swift:145"
+    "AssistantConnectView.swift:147"
    ],
    "args": [],
    "targets": [
@@ -58211,7 +58309,7 @@
    "ko": "웹 요청을 할 수 있는 AI의 채팅창에 붙여 넣고 보내 주세요.",
    "en": "Paste it into the chat of an AI that can make web requests, then send.",
    "files": [
-    "AssistantConnectView.swift:681"
+    "AssistantConnectView.swift:688"
    ],
    "args": [],
    "targets": [
@@ -58223,7 +58321,7 @@
    "ko": "위 「단계별 연결」에서 키를 만들면 연결 안내가 복사돼요. 웹 요청을 할 수 있는 AI에 붙여 넣어 주세요.",
    "en": "Making the key in the Step by step card above copies the setup. Paste it into any AI that can make web requests.",
    "files": [
-    "AssistantConnectView.swift:350"
+    "AssistantConnectView.swift:357"
    ],
    "args": [],
    "targets": [
@@ -58235,7 +58333,7 @@
    "ko": "위 「단계별 연결」에서 키를 만들면 연결 안내가 복사돼요. 피클 채팅창에 붙여 넣어 주세요.",
    "en": "Making the key in the Step by step card above copies the setup. Paste it into the Pickle chat.",
    "files": [
-    "AssistantConnectView.swift:340"
+    "AssistantConnectView.swift:347"
    ],
    "args": [],
    "targets": [
@@ -59661,6 +59759,20 @@
     "MapHomeStickerEditor.swift:464"
    ],
    "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이 내용은 BOKKI Plan 중계 서버를 거쳐 {0}이(가) 읽고, 그 뒤에는 {1}의 개인정보 처리방침을 따라요. 중계 서버에는 고른 보관 기간만 남아요.|This goes through the BOKKI Plan relay server and is read by {0}, which then handles it under its own privacy policy. The relay keeps it only for the retention period you chose.",
+   "ko": "이 내용은 BOKKI Plan 중계 서버를 거쳐 {0}이(가) 읽고, 그 뒤에는 {1}의 개인정보 처리방침을 따라요. 중계 서버에는 고른 보관 기간만 남아요.",
+   "en": "This goes through the BOKKI Plan relay server and is read by {0}, which then handles it under its own privacy policy. The relay keeps it only for the retention period you chose.",
+   "files": [
+    "AssistantExternalConsent.swift:34"
+   ],
+   "args": [
+    "name"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -63976,6 +64088,18 @@
    ]
   },
   {
+   "key": "좌표·경로·주소·사진·센서 원본은 보내지 않아요.|Coordinates, routes, addresses, photos and raw sensor data are never sent.",
+   "ko": "좌표·경로·주소·사진·센서 원본은 보내지 않아요.",
+   "en": "Coordinates, routes, addresses, photos and raw sensor data are never sent.",
+   "files": [
+    "AssistantExternalConsent.swift:33"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "주|Week",
    "ko": "주",
    "en": "Week",
@@ -64077,7 +64201,7 @@
    "ko": "주소 하나로 연결 (추천)",
    "en": "Connect with one link (recommended)",
    "files": [
-    "AssistantConnectView.swift:457"
+    "AssistantConnectView.swift:464"
    ],
    "args": [],
    "targets": [
@@ -64101,7 +64225,7 @@
    "ko": "주소에 연결 키가 들어 있어요. 다른 사람에게 보이지 마세요. 아래 「연결 키 관리」에서 언제든 끊을 수 있어요.",
    "en": "The link contains a connection key. Don't share it. You can cut it anytime under connection keys.",
    "files": [
-    "AssistantConnectView.swift:459"
+    "AssistantConnectView.swift:466"
    ],
    "args": [],
    "targets": [
@@ -67165,7 +67289,7 @@
    "files": [
     "AIConsentViews.swift:105",
     "AssistantBubble.swift:436",
-    "AssistantConnectView.swift:205"
+    "AssistantConnectView.swift:212"
    ],
    "args": [],
    "targets": [
@@ -67769,7 +67893,7 @@
    "ko": "커넥터로 연결 (Business·Enterprise·Edu, Pro는 읽기만)",
    "en": "Connector (Business, Enterprise, Edu; Pro read-only)",
    "files": [
-    "AssistantConnectView.swift:369"
+    "AssistantConnectView.swift:376"
    ],
    "args": [],
    "targets": [
@@ -67781,7 +67905,7 @@
    "ko": "커넥터로 연결",
    "en": "Connect as a connector",
    "files": [
-    "AssistantConnectView.swift:370"
+    "AssistantConnectView.swift:377"
    ],
    "args": [],
    "targets": [
@@ -67936,7 +68060,7 @@
    "en": "Copy code",
    "files": [
     "AssistantConnectGuide.swift:108",
-    "AssistantConnectView.swift:499"
+    "AssistantConnectView.swift:506"
    ],
    "args": [],
    "targets": [
@@ -67960,7 +68084,7 @@
    "ko": "코드가 끝났어요. 새로 받아 주세요.",
    "en": "The code expired. Get a new one.",
    "files": [
-    "AssistantConnectView.swift:497"
+    "AssistantConnectView.swift:504"
    ],
    "args": [],
    "targets": [
@@ -68065,7 +68189,7 @@
    "ko": "클립보드는 10분 뒤 지워져요.",
    "en": "The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:697"
+    "AssistantConnectView.swift:704"
    ],
    "args": [],
    "targets": [
@@ -68115,7 +68239,7 @@
    "ko": "키가 새면 직접 끊어야 해요.",
    "en": "If the key leaks, you have to cut it yourself.",
    "files": [
-    "AssistantConnectView.swift:294"
+    "AssistantConnectView.swift:301"
    ],
    "args": [],
    "targets": [
@@ -68140,8 +68264,8 @@
    "en": "Copy the key, then paste it into the secure input screen Muse shows. Never type the key directly in the chat.",
    "files": [
     "AssistantConnectGuide.swift:148",
-    "AssistantConnectView.swift:272",
-    "AssistantConnectView.swift:405"
+    "AssistantConnectView.swift:279",
+    "AssistantConnectView.swift:412"
    ],
    "args": [],
    "targets": [
@@ -68314,7 +68438,7 @@
    "ko": "터미널에 붙여 넣은 뒤 /mcp에서 bokki를 인증하고, 열린 화면에 연결 코드와 PIN을 넣어요.",
    "en": "Paste it in a terminal, authenticate bokki in /mcp, then enter the code and PIN on the page that opens.",
    "files": [
-    "AssistantConnectView.swift:379"
+    "AssistantConnectView.swift:386"
    ],
    "args": [],
    "targets": [
@@ -69011,6 +69135,18 @@
    "files": [
     "FirstRunTutorialGuides.swift:350",
     "FirstRunTutorialGuides.swift:350"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "하루 기록: 일과의 시각·종류·제목, 메모, 일정|Day records: times, kinds and titles of activities, memos and schedules",
+   "ko": "하루 기록: 일과의 시각·종류·제목, 메모, 일정",
+   "en": "Day records: times, kinds and titles of activities, memos and schedules",
+   "files": [
+    "AssistantExternalConsent.swift:29"
    ],
    "args": [],
    "targets": [
@@ -70803,7 +70939,7 @@
    "en": "OK",
    "files": [
     "AppShellView.swift:952",
-    "AssistantConnectView.swift:219",
+    "AssistantConnectView.swift:226",
     "AssistantPINSheet.swift:61"
    ],
    "args": [],

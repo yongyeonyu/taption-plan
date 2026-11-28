@@ -453,6 +453,7 @@ struct MapHomePlaceBookSheet: View {
     @State private var expandedID: String?
     @Environment(\.dismiss) private var dismiss
     @State private var isTestMode = MapHomePlaceBookTestMode.isEnabled
+    @State private var allowsTestMode = false
     @State private var isRequestPresented = false
     @State private var visits: [String: [Date]] = [:]
     private static let columnCount = 3
@@ -467,6 +468,7 @@ struct MapHomePlaceBookSheet: View {
             scrollContent
         }
         .background(Color.tpBackground)
+        .task { allowsTestMode = AppDistribution.showsPreReleaseTools(await AppDistribution.channel()) }
         .onChange(of: menu.selected) {
             expandedID = nil
             reload()
@@ -564,6 +566,8 @@ struct MapHomePlaceBookSheet: View {
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.headline), weight: .bold))
                     .foregroundStyle(Color.tpInk)
                     .onTapGesture(count: 5) {
+                        // 숨은 시험 모드는 디버그·TestFlight에서만 켠다(ASR1128A04, PAS1125A01과 같은 대표 결정 2026-11-28).
+                        guard allowsTestMode else { return }
                         MapHomePlaceBookTestMode.isEnabled.toggle()
                         isTestMode = MapHomePlaceBookTestMode.isEnabled
                     }

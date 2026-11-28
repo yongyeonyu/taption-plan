@@ -1,79 +1,79 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
-    "                    • 받기: 하루 한 번 서버에서 내려받아요. 내 기록·문자·위치는 보내지 않아요.\n                    • 보내기(AI 연결 화면, 기본 꺼짐): 켠 경우에만 내 AI가 만든 규칙의 조건과 분류를, 개인 정보를 지워 운영자에게 보내요. 받은 글 원문·금액·이름·계좌·위치·내가 정한 규칙은 보내지 않아요.\n                    • 서버는 후보마다 몇 대에서 올라왔는지와 날짜만 세요. 같은 규칙을 두 번 세지 않도록 내가 보낸 규칙의 지문(규칙 내용으로 만든 짧은 값, 기기를 알아볼 수 없어요)만 내 서버 자리에 남기고, 후보에는 누가 보냈는지 적지 않아요. 후보는 90일 뒤 지워요.\n                    • 운영자가 직접 확인해 승인한 것만 모든 사용자의 공통 규칙이 돼요. 승인 전에는 아무에게도 가지 않아요.\n                    (초안 · 확정 전, 자세한 내용은 개인정보처리방침)|                    • Receiving: downloaded from the server once a day. Your records, texts and location are not sent.\n                    • Sending (AI connections screen, off by default): only if you turn it on, the conditions and categories of rules your AI made are sent to the operator with personal details removed. Original texts, amounts, names, accounts, locations and rules you set yourself are never sent.\n                    • For each candidate the server only counts how many devices and which day. So the same rule isn't counted twice, it keeps a fingerprint of the rules you sent (a short value made from the rule that can't identify your device) in your own space on the server; candidates don't record who sent them. Candidates are deleted after 90 days.\n                    • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.\n                    (Draft · not final; see the privacy policy for details)" : {
+    "                    • 받기: 하루 한 번 서버에서 내려받아요. 내 기록·문자·위치는 보내지 않아요.\n                    • 보내기(AI 연결 화면, 기본 꺼짐): 켠 경우에만 내 AI가 만든 규칙의 조건과 분류를, 개인 정보를 지워 운영자에게 보내요. 받은 글 원문·금액·이름·계좌·위치·내가 정한 규칙은 보내지 않아요.\n                    • 서버는 후보마다 몇 대에서 올라왔는지와 날짜만 세요. 같은 규칙을 두 번 세지 않도록 내가 보낸 규칙의 지문(규칙 내용으로 만든 짧은 값, 기기를 알아볼 수 없어요)만 내 서버 자리에 남기고, 후보에는 누가 보냈는지 적지 않아요. 후보는 90일 뒤 지워요.\n                    • 운영자가 직접 확인해 승인한 것만 모든 사용자의 공통 규칙이 돼요. 승인 전에는 아무에게도 가지 않아요.\n                    (자세한 내용은 개인정보처리방침)|                    • Receiving: downloaded from the server once a day. Your records, texts and location are not sent.\n                    • Sending (AI connections screen, off by default): only if you turn it on, the conditions and categories of rules your AI made are sent to the operator with personal details removed. Original texts, amounts, names, accounts, locations and rules you set yourself are never sent.\n                    • For each candidate the server only counts how many devices and which day. So the same rule isn't counted twice, it keeps a fingerprint of the rules you sent (a short value made from the rule that can't identify your device) in your own space on the server; candidates don't record who sent them. Candidates are deleted after 90 days.\n                    • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.\n                    (See the privacy policy for details)" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • 受信：1日1回サーバーからダウンロードします。あなたの記録・メッセージ・位置は送信しません。\n                    • 送信（AI連携画面、初期設定はオフ）：オンにした場合のみ、あなたのAIが作ったルールの条件と分類を、個人情報を除いて運営者に送ります。受信した文の原文・金額・名前・口座・位置・自分で決めたルールは送りません。\n                    • サーバーは候補ごとに何台から届いたかと日付だけを数えます。同じルールを二重に数えないよう、あなたが送ったルールの指紋（ルールの内容から作った短い値で、端末は特定できません）だけをサーバー上のあなたの領域に残し、候補には誰が送ったかを記録しません。候補は90日後に削除します。\n                    • 運営者が確認して承認したものだけが全ユーザーの共通ルールになります。承認前は誰にも届きません。\n                    （下書き · 確定前、詳しくはプライバシーポリシーへ）"
+            "value" : "                    • 受信：1日1回サーバーからダウンロードします。あなたの記録・メッセージ・位置は送信しません。\n                    • 送信（AI連携画面、初期設定はオフ）：オンにした場合のみ、あなたのAIが作ったルールの条件と分類を、個人情報を除いて運営者に送ります。受信した文の原文・金額・名前・口座・位置・自分で決めたルールは送りません。\n                    • サーバーは候補ごとに何台から届いたかと日付だけを数えます。同じルールを二重に数えないよう、あなたが送ったルールの指紋（ルールの内容から作った短い値で、端末は特定できません）だけをサーバー上のあなたの領域に残し、候補には誰が送ったかを記録しません。候補は90日後に削除します。\n                    • 運営者が確認して承認したものだけが全ユーザーの共通ルールになります。承認前は誰にも届きません。\n                    （詳しくはプライバシーポリシーへ）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • 接收：每天从服务器下载一次。不会发送你的记录、短信和位置。\n                    • 发送（AI 连接页面，默认关闭）：仅在你开启后，才会将你的 AI 生成的规则条件和分类去除个人信息后发送给运营者。收到的原文、金额、姓名、账户、位置以及你自己设置的规则都不会发送。\n                    • 服务器只统计每条候选来自多少台设备以及日期。为避免同一条规则被重复计数，只会在服务器上你自己的空间里保留你发送的规则的指纹（由规则内容生成的简短值，无法识别你的设备），候选中不记录是谁发送的。候选会在90天后删除。\n                    • 只有运营者审核并批准的内容才会成为所有用户的共享规则。批准前不会发给任何人。\n                    （草稿 · 尚未定稿，详见隐私政策）"
+            "value" : "                    • 接收：每天从服务器下载一次。不会发送你的记录、短信和位置。\n                    • 发送（AI 连接页面，默认关闭）：仅在你开启后，才会将你的 AI 生成的规则条件和分类去除个人信息后发送给运营者。收到的原文、金额、姓名、账户、位置以及你自己设置的规则都不会发送。\n                    • 服务器只统计每条候选来自多少台设备以及日期。为避免同一条规则被重复计数，只会在服务器上你自己的空间里保留你发送的规则的指纹（由规则内容生成的简短值，无法识别你的设备），候选中不记录是谁发送的。候选会在90天后删除。\n                    • 只有运营者审核并批准的内容才会成为所有用户的共享规则。批准前不会发给任何人。\n                    （详见隐私政策）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • 接收：每天從伺服器下載一次。不會傳送你的紀錄、簡訊和位置。\n                    • 傳送（AI 連結畫面，預設關閉）：僅在你開啟後，才會將你的 AI 產生的規則條件和分類移除個人資訊後傳送給營運者。收到的原文、金額、姓名、帳戶、位置以及你自己設定的規則都不會傳送。\n                    • 伺服器只計算每項候選來自幾台裝置及日期。為避免同一條規則被重複計算，只會在伺服器上你自己的空間保留你送出規則的指紋（由規則內容產生的簡短值，無法辨識你的裝置），候選中不記錄是誰送出的。候選會在90天後刪除。\n                    • 只有營運者審核並核准的內容才會成為所有使用者的共用規則。核准前不會傳給任何人。\n                    （草稿 · 尚未定案，詳見隱私權政策）"
+            "value" : "                    • 接收：每天從伺服器下載一次。不會傳送你的紀錄、簡訊和位置。\n                    • 傳送（AI 連結畫面，預設關閉）：僅在你開啟後，才會將你的 AI 產生的規則條件和分類移除個人資訊後傳送給營運者。收到的原文、金額、姓名、帳戶、位置以及你自己設定的規則都不會傳送。\n                    • 伺服器只計算每項候選來自幾台裝置及日期。為避免同一條規則被重複計算，只會在伺服器上你自己的空間保留你送出規則的指紋（由規則內容產生的簡短值，無法辨識你的裝置），候選中不記錄是誰送出的。候選會在90天後刪除。\n                    • 只有營運者審核並核准的內容才會成為所有使用者的共用規則。核准前不會傳給任何人。\n                    （詳見隱私權政策）"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • Empfangen: einmal täglich vom Server geladen. Deine Einträge, Nachrichten und Standorte werden nicht gesendet.\n                    • Senden (Bildschirm KI-Verbindungen, standardmäßig aus): nur wenn du es einschaltest, werden Bedingungen und Kategorien der Regeln deiner KI ohne persönliche Daten an den Betreiber gesendet. Originaltexte, Beträge, Namen, Konten, Standorte und eigene Regeln werden nie gesendet.\n                    • Für jeden Kandidaten zählt der Server nur, von wie vielen Geräten und an welchem Tag. Damit dieselbe Regel nicht doppelt gezählt wird, speichert er in deinem eigenen Bereich auf dem Server nur einen Fingerabdruck der gesendeten Regeln (ein kurzer Wert aus dem Regelinhalt, der dein Gerät nicht erkennen lässt); bei den Kandidaten wird nicht vermerkt, wer sie gesendet hat. Kandidaten werden nach 90 Tagen gelöscht.\n                    • Nur was der Betreiber prüft und freigibt, wird zur gemeinsamen Regel für alle. Vor der Freigabe geht nichts raus.\n                    (Entwurf · nicht endgültig; Details in der Datenschutzerklärung)"
+            "value" : "                    • Empfangen: einmal täglich vom Server geladen. Deine Einträge, Nachrichten und Standorte werden nicht gesendet.\n                    • Senden (Bildschirm KI-Verbindungen, standardmäßig aus): nur wenn du es einschaltest, werden Bedingungen und Kategorien der Regeln deiner KI ohne persönliche Daten an den Betreiber gesendet. Originaltexte, Beträge, Namen, Konten, Standorte und eigene Regeln werden nie gesendet.\n                    • Für jeden Kandidaten zählt der Server nur, von wie vielen Geräten und an welchem Tag. Damit dieselbe Regel nicht doppelt gezählt wird, speichert er in deinem eigenen Bereich auf dem Server nur einen Fingerabdruck der gesendeten Regeln (ein kurzer Wert aus dem Regelinhalt, der dein Gerät nicht erkennen lässt); bei den Kandidaten wird nicht vermerkt, wer sie gesendet hat. Kandidaten werden nach 90 Tagen gelöscht.\n                    • Nur was der Betreiber prüft und freigibt, wird zur gemeinsamen Regel für alle. Vor der Freigabe geht nichts raus.\n                    (Details in der Datenschutzerklärung)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • Réception : téléchargé depuis le serveur une fois par jour. Vos données, messages et positions ne sont pas envoyés.\n                    • Envoi (écran Connexions IA, désactivé par défaut) : seulement si vous l'activez, les conditions et catégories des règles créées par votre IA sont envoyées à l'opérateur, sans données personnelles. Textes d'origine, montants, noms, comptes, positions et vos propres règles ne sont jamais envoyés.\n                    • Pour chaque candidat, le serveur compte seulement le nombre d’appareils et le jour. Pour ne pas compter deux fois la même règle, il garde dans votre propre espace sur le serveur une empreinte des règles envoyées (une valeur courte tirée du contenu de la règle, qui ne permet pas d’identifier votre appareil) ; les candidats n’indiquent pas qui les a envoyés. Les candidats sont supprimés après 90 jours.\n                    • Seul ce que l'opérateur vérifie et approuve devient une règle commune pour tous. Rien n'est diffusé avant approbation.\n                    (Brouillon · non définitif ; détails dans la politique de confidentialité)"
+            "value" : "                    • Réception : téléchargé depuis le serveur une fois par jour. Vos données, messages et positions ne sont pas envoyés.\n                    • Envoi (écran Connexions IA, désactivé par défaut) : seulement si vous l'activez, les conditions et catégories des règles créées par votre IA sont envoyées à l'opérateur, sans données personnelles. Textes d'origine, montants, noms, comptes, positions et vos propres règles ne sont jamais envoyés.\n                    • Pour chaque candidat, le serveur compte seulement le nombre d’appareils et le jour. Pour ne pas compter deux fois la même règle, il garde dans votre propre espace sur le serveur une empreinte des règles envoyées (une valeur courte tirée du contenu de la règle, qui ne permet pas d’identifier votre appareil) ; les candidats n’indiquent pas qui les a envoyés. Les candidats sont supprimés après 90 jours.\n                    • Seul ce que l'opérateur vérifie et approuve devient une règle commune pour tous. Rien n'est diffusé avant approbation.\n                    (Détails dans la politique de confidentialité)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • Ricezione: scaricate dal server una volta al giorno. I tuoi dati, messaggi e posizioni non vengono inviati.\n                    • Invio (schermata Connessioni IA, disattivato di default): solo se lo attivi, condizioni e categorie delle regole create dalla tua IA vengono inviate al gestore senza dati personali. Testi originali, importi, nomi, conti, posizioni e regole tue non vengono mai inviati.\n                    • Per ogni candidato il server conta solo da quanti dispositivi e in quale giorno. Per non contare due volte la stessa regola, conserva nel tuo spazio sul server solo un’impronta delle regole inviate (un valore breve ricavato dal contenuto della regola, che non identifica il tuo dispositivo); i candidati non registrano chi li ha inviati. I candidati vengono eliminati dopo 90 giorni.\n                    • Solo ciò che il gestore verifica e approva diventa una regola condivisa per tutti. Nulla esce prima dell'approvazione.\n                    (Bozza · non definitiva; dettagli nell'informativa sulla privacy)"
+            "value" : "                    • Ricezione: scaricate dal server una volta al giorno. I tuoi dati, messaggi e posizioni non vengono inviati.\n                    • Invio (schermata Connessioni IA, disattivato di default): solo se lo attivi, condizioni e categorie delle regole create dalla tua IA vengono inviate al gestore senza dati personali. Testi originali, importi, nomi, conti, posizioni e regole tue non vengono mai inviati.\n                    • Per ogni candidato il server conta solo da quanti dispositivi e in quale giorno. Per non contare due volte la stessa regola, conserva nel tuo spazio sul server solo un’impronta delle regole inviate (un valore breve ricavato dal contenuto della regola, che non identifica il tuo dispositivo); i candidati non registrano chi li ha inviati. I candidati vengono eliminati dopo 90 giorni.\n                    • Solo ciò che il gestore verifica e approva diventa una regola condivisa per tutti. Nulla esce prima dell'approvazione.\n                    (Dettagli nell'informativa sulla privacy)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • Recepción: se descargan del servidor una vez al día. Tus registros, mensajes y ubicación no se envían.\n                    • Envío (pantalla Conexiones de IA, desactivado por defecto): solo si lo activas, las condiciones y categorías de las reglas que creó tu IA se envían al operador sin datos personales. Nunca se envían textos originales, importes, nombres, cuentas, ubicaciones ni reglas propias.\n                    • Para cada candidato, el servidor solo cuenta desde cuántos dispositivos y qué día. Para no contar dos veces la misma regla, guarda en tu propio espacio del servidor solo una huella de las reglas que enviaste (un valor corto creado a partir del contenido de la regla que no identifica tu dispositivo); los candidatos no registran quién los envió. Los candidatos se eliminan a los 90 días.\n                    • Solo lo que el operador revisa y aprueba se convierte en regla compartida para todos. Nada sale antes de la aprobación.\n                    (Borrador · no definitivo; más detalles en la política de privacidad)"
+            "value" : "                    • Recepción: se descargan del servidor una vez al día. Tus registros, mensajes y ubicación no se envían.\n                    • Envío (pantalla Conexiones de IA, desactivado por defecto): solo si lo activas, las condiciones y categorías de las reglas que creó tu IA se envían al operador sin datos personales. Nunca se envían textos originales, importes, nombres, cuentas, ubicaciones ni reglas propias.\n                    • Para cada candidato, el servidor solo cuenta desde cuántos dispositivos y qué día. Para no contar dos veces la misma regla, guarda en tu propio espacio del servidor solo una huella de las reglas que enviaste (un valor corto creado a partir del contenido de la regla que no identifica tu dispositivo); los candidatos no registran quién los envió. Los candidatos se eliminan a los 90 días.\n                    • Solo lo que el operador revisa y aprueba se convierte en regla compartida para todos. Nada sale antes de la aprobación.\n                    (Más detalles en la política de privacidad)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • Recebimento: baixado do servidor uma vez por dia. Seus registros, mensagens e localização não são enviados.\n                    • Envio (tela Conexões de IA, desligado por padrão): só se você ativar, as condições e categorias das regras criadas pela sua IA são enviadas ao operador sem dados pessoais. Textos originais, valores, nomes, contas, localizações e regras suas nunca são enviados.\n                    • Para cada candidato, o servidor só conta de quantos aparelhos e em que dia. Para não contar a mesma regra duas vezes, ele guarda no seu próprio espaço no servidor apenas uma impressão digital das regras enviadas (um valor curto criado a partir do conteúdo da regra, que não identifica seu aparelho); os candidatos não registram quem os enviou. Os candidatos são excluídos após 90 dias.\n                    • Só o que o operador revisa e aprova vira regra compartilhada para todos. Nada sai antes da aprovação.\n                    (Rascunho · não definitivo; detalhes na política de privacidade)"
+            "value" : "                    • Recebimento: baixado do servidor uma vez por dia. Seus registros, mensagens e localização não são enviados.\n                    • Envio (tela Conexões de IA, desligado por padrão): só se você ativar, as condições e categorias das regras criadas pela sua IA são enviadas ao operador sem dados pessoais. Textos originais, valores, nomes, contas, localizações e regras suas nunca são enviados.\n                    • Para cada candidato, o servidor só conta de quantos aparelhos e em que dia. Para não contar a mesma regra duas vezes, ele guarda no seu próprio espaço no servidor apenas uma impressão digital das regras enviadas (um valor curto criado a partir do conteúdo da regra, que não identifica seu aparelho); os candidatos não registram quem os enviou. Os candidatos são excluídos após 90 dias.\n                    • Só o que o operador revisa e aprova vira regra compartilhada para todos. Nada sai antes da aprovação.\n                    (Detalhes na política de privacidade)"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • Nhận: tải từ máy chủ mỗi ngày một lần. Bản ghi, tin nhắn và vị trí của bạn không được gửi đi.\n                    • Gửi (màn hình Kết nối AI, mặc định tắt): chỉ khi bạn bật, điều kiện và phân loại của các quy tắc do AI của bạn tạo mới được gửi cho nhà vận hành, đã xóa thông tin cá nhân. Văn bản gốc, số tiền, tên, tài khoản, vị trí và quy tắc bạn tự đặt không bao giờ được gửi.\n                    • Với mỗi đề xuất, máy chủ chỉ đếm số thiết bị và ngày. Để không đếm một quy tắc hai lần, máy chủ chỉ giữ dấu vân tay của các quy tắc bạn đã gửi (một giá trị ngắn tạo từ nội dung quy tắc, không nhận ra được thiết bị của bạn) trong vùng riêng của bạn; đề xuất không ghi ai đã gửi. Đề xuất sẽ bị xóa sau 90 ngày.\n                    • Chỉ những gì nhà vận hành xem xét và duyệt mới thành quy tắc chung cho mọi người. Trước khi duyệt, không có gì được gửi đi.\n                    (Bản nháp · chưa chính thức; xem chi tiết trong chính sách quyền riêng tư)"
+            "value" : "                    • Nhận: tải từ máy chủ mỗi ngày một lần. Bản ghi, tin nhắn và vị trí của bạn không được gửi đi.\n                    • Gửi (màn hình Kết nối AI, mặc định tắt): chỉ khi bạn bật, điều kiện và phân loại của các quy tắc do AI của bạn tạo mới được gửi cho nhà vận hành, đã xóa thông tin cá nhân. Văn bản gốc, số tiền, tên, tài khoản, vị trí và quy tắc bạn tự đặt không bao giờ được gửi.\n                    • Với mỗi đề xuất, máy chủ chỉ đếm số thiết bị và ngày. Để không đếm một quy tắc hai lần, máy chủ chỉ giữ dấu vân tay của các quy tắc bạn đã gửi (một giá trị ngắn tạo từ nội dung quy tắc, không nhận ra được thiết bị của bạn) trong vùng riêng của bạn; đề xuất không ghi ai đã gửi. Đề xuất sẽ bị xóa sau 90 ngày.\n                    • Chỉ những gì nhà vận hành xem xét và duyệt mới thành quy tắc chung cho mọi người. Trước khi duyệt, không có gì được gửi đi.\n                    (Xem chi tiết trong chính sách quyền riêng tư)"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • Menerima: diunduh dari server sekali sehari. Catatan, pesan, dan lokasi Anda tidak dikirim.\n                    • Mengirim (layar Koneksi AI, mati secara default): hanya jika Anda menyalakannya, kondisi dan kategori aturan buatan AI Anda dikirim ke operator tanpa data pribadi. Teks asli, jumlah, nama, rekening, lokasi, dan aturan buatan Anda sendiri tidak pernah dikirim.\n                    • Untuk setiap kandidat, server hanya menghitung dari berapa perangkat dan tanggalnya. Agar aturan yang sama tidak dihitung dua kali, server hanya menyimpan sidik dari aturan yang Anda kirim (nilai pendek yang dibuat dari isi aturan dan tidak dapat mengenali perangkat Anda) di ruang Anda sendiri; kandidat tidak mencatat siapa pengirimnya. Kandidat dihapus setelah 90 hari.\n                    • Hanya yang ditinjau dan disetujui operator yang menjadi aturan bersama untuk semua. Tidak ada yang dikirim sebelum disetujui.\n                    (Draf · belum final; detail di kebijakan privasi)"
+            "value" : "                    • Menerima: diunduh dari server sekali sehari. Catatan, pesan, dan lokasi Anda tidak dikirim.\n                    • Mengirim (layar Koneksi AI, mati secara default): hanya jika Anda menyalakannya, kondisi dan kategori aturan buatan AI Anda dikirim ke operator tanpa data pribadi. Teks asli, jumlah, nama, rekening, lokasi, dan aturan buatan Anda sendiri tidak pernah dikirim.\n                    • Untuk setiap kandidat, server hanya menghitung dari berapa perangkat dan tanggalnya. Agar aturan yang sama tidak dihitung dua kali, server hanya menyimpan sidik dari aturan yang Anda kirim (nilai pendek yang dibuat dari isi aturan dan tidak dapat mengenali perangkat Anda) di ruang Anda sendiri; kandidat tidak mencatat siapa pengirimnya. Kandidat dihapus setelah 90 hari.\n                    • Hanya yang ditinjau dan disetujui operator yang menjadi aturan bersama untuk semua. Tidak ada yang dikirim sebelum disetujui.\n                    (Detail di kebijakan privasi)"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • รับ: ดาวน์โหลดจากเซิร์ฟเวอร์วันละครั้ง ไม่ส่งบันทึก ข้อความ และตำแหน่งของคุณ\n                    • ส่ง (หน้าการเชื่อมต่อ AI ปิดไว้เป็นค่าเริ่มต้น): เฉพาะเมื่อคุณเปิด จะส่งเงื่อนไขและหมวดหมู่ของกฎที่ AI ของคุณสร้างให้ผู้ให้บริการ โดยลบข้อมูลส่วนตัวออก ไม่ส่งข้อความต้นฉบับ จำนวนเงิน ชื่อ บัญชี ตำแหน่ง และกฎที่คุณตั้งเอง\n                    • สำหรับแต่ละรายการที่เสนอ เซิร์ฟเวอร์นับเพียงว่ามาจากกี่เครื่องและวันที่ใด เพื่อไม่ให้นับกฎเดียวกันซ้ำ เซิร์ฟเวอร์จะเก็บเพียงลายนิ้วมือของกฎที่คุณส่ง (ค่าสั้นๆ ที่สร้างจากเนื้อหากฎ ซึ่งระบุเครื่องของคุณไม่ได้) ไว้ในพื้นที่ของคุณเอง และไม่บันทึกว่าใครเป็นผู้ส่งไว้ในรายการที่เสนอ รายการที่เสนอจะถูกลบหลัง 90 วัน\n                    • เฉพาะสิ่งที่ผู้ให้บริการตรวจและอนุมัติแล้วจึงเป็นกฎร่วมของทุกคน ก่อนอนุมัติจะไม่ส่งไปถึงใคร\n                    (ฉบับร่าง · ยังไม่สรุป ดูรายละเอียดในนโยบายความเป็นส่วนตัว)"
+            "value" : "                    • รับ: ดาวน์โหลดจากเซิร์ฟเวอร์วันละครั้ง ไม่ส่งบันทึก ข้อความ และตำแหน่งของคุณ\n                    • ส่ง (หน้าการเชื่อมต่อ AI ปิดไว้เป็นค่าเริ่มต้น): เฉพาะเมื่อคุณเปิด จะส่งเงื่อนไขและหมวดหมู่ของกฎที่ AI ของคุณสร้างให้ผู้ให้บริการ โดยลบข้อมูลส่วนตัวออก ไม่ส่งข้อความต้นฉบับ จำนวนเงิน ชื่อ บัญชี ตำแหน่ง และกฎที่คุณตั้งเอง\n                    • สำหรับแต่ละรายการที่เสนอ เซิร์ฟเวอร์นับเพียงว่ามาจากกี่เครื่องและวันที่ใด เพื่อไม่ให้นับกฎเดียวกันซ้ำ เซิร์ฟเวอร์จะเก็บเพียงลายนิ้วมือของกฎที่คุณส่ง (ค่าสั้นๆ ที่สร้างจากเนื้อหากฎ ซึ่งระบุเครื่องของคุณไม่ได้) ไว้ในพื้นที่ของคุณเอง และไม่บันทึกว่าใครเป็นผู้ส่งไว้ในรายการที่เสนอ รายการที่เสนอจะถูกลบหลัง 90 วัน\n                    • เฉพาะสิ่งที่ผู้ให้บริการตรวจและอนุมัติแล้วจึงเป็นกฎร่วมของทุกคน ก่อนอนุมัติจะไม่ส่งไปถึงใคร\n                    (ดูรายละเอียดในนโยบายความเป็นส่วนตัว)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                    • पाना: दिन में एक बार सर्वर से डाउनलोड होता है। आपके रिकॉर्ड, मैसेज और लोकेशन नहीं भेजे जाते।\n                    • भेजना (AI कनेक्शन स्क्रीन, डिफ़ॉल्ट रूप से बंद): सिर्फ़ चालू करने पर, आपके AI के बनाए नियमों की शर्तें और श्रेणियाँ निजी जानकारी हटाकर ऑपरेटर को भेजी जाती हैं। मूल टेक्स्ट, रकम, नाम, खाते, लोकेशन और आपके खुद के नियम कभी नहीं भेजे जाते।\n                    • हर प्रस्ताव के लिए सर्वर सिर्फ़ यह गिनता है कि कितने डिवाइस से और किस दिन आया। एक ही नियम दो बार न गिना जाए, इसलिए सर्वर पर आपकी अपनी जगह में सिर्फ़ आपके भेजे नियमों का फ़िंगरप्रिंट (नियम की सामग्री से बना छोटा मान, जिससे आपका डिवाइस पहचाना नहीं जा सकता) रखा जाता है; प्रस्तावों में यह दर्ज नहीं होता कि किसने भेजा। प्रस्ताव 90 दिन बाद हटा दिए जाते हैं।\n                    • सिर्फ़ वही जो ऑपरेटर जाँचकर मंज़ूर करे, सबके लिए साझा नियम बनता है। मंज़ूरी से पहले कुछ नहीं जाता।\n                    (ड्राफ़्ट · अंतिम नहीं; विवरण निजता नीति में)"
+            "value" : "                    • पाना: दिन में एक बार सर्वर से डाउनलोड होता है। आपके रिकॉर्ड, मैसेज और लोकेशन नहीं भेजे जाते।\n                    • भेजना (AI कनेक्शन स्क्रीन, डिफ़ॉल्ट रूप से बंद): सिर्फ़ चालू करने पर, आपके AI के बनाए नियमों की शर्तें और श्रेणियाँ निजी जानकारी हटाकर ऑपरेटर को भेजी जाती हैं। मूल टेक्स्ट, रकम, नाम, खाते, लोकेशन और आपके खुद के नियम कभी नहीं भेजे जाते।\n                    • हर प्रस्ताव के लिए सर्वर सिर्फ़ यह गिनता है कि कितने डिवाइस से और किस दिन आया। एक ही नियम दो बार न गिना जाए, इसलिए सर्वर पर आपकी अपनी जगह में सिर्फ़ आपके भेजे नियमों का फ़िंगरप्रिंट (नियम की सामग्री से बना छोटा मान, जिससे आपका डिवाइस पहचाना नहीं जा सकता) रखा जाता है; प्रस्तावों में यह दर्ज नहीं होता कि किसने भेजा। प्रस्ताव 90 दिन बाद हटा दिए जाते हैं।\n                    • सिर्फ़ वही जो ऑपरेटर जाँचकर मंज़ूर करे, सबके लिए साझा नियम बनता है। मंज़ूरी से पहले कुछ नहीं जाता।\n                    (विवरण निजता नीति में)"
           }
         }
       }
@@ -155,79 +155,79 @@
         }
       }
     },
-    "                켜면 내 AI가 만든 규칙 가운데 결제 문자·알림 읽기, 가게 분류, 영수증 판정만 개인 정보를 지운 조건과 분류로 운영자에게 보내요. \n                받은 글 원문, 금액, 이름, 계좌, 위치, 내가 정한 규칙은 보내지 않아요. 운영자가 확인해 쓸 만한 것만 모든 사용자의 공통 규칙으로 내보내요. \n                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요. (초안)|                When on, only the conditions and categories of rules your AI made for reading payment texts and alerts, shop categories and receipt checks are sent to the operator, with personal details removed. \n                Original texts, amounts, names, accounts, locations and rules you set yourself are never sent. Only what the operator reviews and approves becomes a shared rule for everyone. \n                You can turn it off anytime and ask for what was sent to be deleted. (Draft)" : {
+    "                켜면 내 AI가 만든 규칙 가운데 결제 문자·알림 읽기, 가게 분류, 영수증 판정만 개인 정보를 지운 조건과 분류로 운영자에게 보내요. \n                받은 글 원문, 금액, 이름, 계좌, 위치, 내가 정한 규칙은 보내지 않아요. 운영자가 확인해 쓸 만한 것만 모든 사용자의 공통 규칙으로 내보내요. \n                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요.|                When on, only the conditions and categories of rules your AI made for reading payment texts and alerts, shop categories and receipt checks are sent to the operator, with personal details removed. \n                Original texts, amounts, names, accounts, locations and rules you set yourself are never sent. Only what the operator reviews and approves becomes a shared rule for everyone. \n                You can turn it off anytime and ask for what was sent to be deleted." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                オンにすると、あなたのAIが作ったルールのうち、決済メッセージ・通知の読み取り、店舗分類、レシート判定のみを、個人情報を除いた条件と分類として運営者に送ります。 \n                受信した文の原文、金額、名前、口座、位置、自分で決めたルールは送りません。運営者が確認して役立つものだけを全ユーザーの共通ルールとして公開します。 \n                いつでもオフにでき、送信済みのものは削除を依頼できます。（下書き）"
+            "value" : "                オンにすると、あなたのAIが作ったルールのうち、決済メッセージ・通知の読み取り、店舗分類、レシート判定のみを、個人情報を除いた条件と分類として運営者に送ります。 \n                受信した文の原文、金額、名前、口座、位置、自分で決めたルールは送りません。運営者が確認して役立つものだけを全ユーザーの共通ルールとして公開します。 \n                いつでもオフにでき、送信済みのものは削除を依頼できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                开启后，仅将你的 AI 生成的规则中关于读取支付短信和通知、商店分类、小票判断的部分，以去除个人信息的条件和分类发送给运营者。 \n                收到的原文、金额、姓名、账户、位置以及你自己设置的规则都不会发送。只有运营者审核并认为有用的内容才会作为共享规则发布给所有用户。 \n                可随时关闭，也可以要求删除已发送的内容。（草稿）"
+            "value" : "                开启后，仅将你的 AI 生成的规则中关于读取支付短信和通知、商店分类、小票判断的部分，以去除个人信息的条件和分类发送给运营者。 \n                收到的原文、金额、姓名、账户、位置以及你自己设置的规则都不会发送。只有运营者审核并认为有用的内容才会作为共享规则发布给所有用户。 \n                可随时关闭，也可以要求删除已发送的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                開啟後，僅將你的 AI 產生的規則中關於讀取付款簡訊和通知、商店分類、收據判斷的部分，以移除個人資訊的條件和分類傳送給營運者。 \n                收到的原文、金額、姓名、帳戶、位置以及你自己設定的規則都不會傳送。只有營運者審核並認為有用的內容才會作為共用規則發布給所有使用者。 \n                可隨時關閉，也可以要求刪除已傳送的內容。（草稿）"
+            "value" : "                開啟後，僅將你的 AI 產生的規則中關於讀取付款簡訊和通知、商店分類、收據判斷的部分，以移除個人資訊的條件和分類傳送給營運者。 \n                收到的原文、金額、姓名、帳戶、位置以及你自己設定的規則都不會傳送。只有營運者審核並認為有用的內容才會作為共用規則發布給所有使用者。 \n                可隨時關閉，也可以要求刪除已傳送的內容。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                Wenn aktiv, werden nur Bedingungen und Kategorien der Regeln deiner KI zum Lesen von Zahlungsnachrichten und Mitteilungen, für Geschäftskategorien und Belegprüfung ohne persönliche Daten an den Betreiber gesendet. \n                Originaltexte, Beträge, Namen, Konten, Standorte und eigene Regeln werden nie gesendet. Nur was der Betreiber prüft und freigibt, wird zur gemeinsamen Regel für alle. \n                Du kannst es jederzeit ausschalten und die Löschung des Gesendeten verlangen. (Entwurf)"
+            "value" : "                Wenn aktiv, werden nur Bedingungen und Kategorien der Regeln deiner KI zum Lesen von Zahlungsnachrichten und Mitteilungen, für Geschäftskategorien und Belegprüfung ohne persönliche Daten an den Betreiber gesendet. \n                Originaltexte, Beträge, Namen, Konten, Standorte und eigene Regeln werden nie gesendet. Nur was der Betreiber prüft und freigibt, wird zur gemeinsamen Regel für alle. \n                Du kannst es jederzeit ausschalten und die Löschung des Gesendeten verlangen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                Si activé, seules les conditions et catégories des règles créées par votre IA pour lire les SMS et alertes de paiement, classer les commerces et vérifier les reçus sont envoyées à l'opérateur, sans données personnelles. \n                Textes d'origine, montants, noms, comptes, positions et vos propres règles ne sont jamais envoyés. Seul ce que l'opérateur vérifie et approuve devient une règle commune pour tous. \n                Vous pouvez désactiver à tout moment et demander la suppression de ce qui a été envoyé. (Brouillon)"
+            "value" : "                Si activé, seules les conditions et catégories des règles créées par votre IA pour lire les SMS et alertes de paiement, classer les commerces et vérifier les reçus sont envoyées à l'opérateur, sans données personnelles. \n                Textes d'origine, montants, noms, comptes, positions et vos propres règles ne sont jamais envoyés. Seul ce que l'opérateur vérifie et approuve devient une règle commune pour tous. \n                Vous pouvez désactiver à tout moment et demander la suppression de ce qui a été envoyé."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                Se attivo, solo condizioni e categorie delle regole create dalla tua IA per leggere SMS e avvisi di pagamento, categorie dei negozi e verifica scontrini vengono inviate al gestore, senza dati personali. \n                Testi originali, importi, nomi, conti, posizioni e regole tue non vengono mai inviati. Solo ciò che il gestore verifica e approva diventa una regola condivisa per tutti. \n                Puoi disattivarlo in qualsiasi momento e chiedere di eliminare ciò che è stato inviato. (Bozza)"
+            "value" : "                Se attivo, solo condizioni e categorie delle regole create dalla tua IA per leggere SMS e avvisi di pagamento, categorie dei negozi e verifica scontrini vengono inviate al gestore, senza dati personali. \n                Testi originali, importi, nomi, conti, posizioni e regole tue non vengono mai inviati. Solo ciò che il gestore verifica e approva diventa una regola condivisa per tutti. \n                Puoi disattivarlo in qualsiasi momento e chiedere di eliminare ciò che è stato inviato."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                Si está activado, solo las condiciones y categorías de las reglas que creó tu IA para leer SMS y avisos de pago, categorizar comercios y revisar recibos se envían al operador, sin datos personales. \n                Nunca se envían textos originales, importes, nombres, cuentas, ubicaciones ni reglas propias. Solo lo que el operador revisa y aprueba se convierte en regla compartida para todos. \n                Puedes desactivarlo cuando quieras y pedir que se borre lo enviado. (Borrador)"
+            "value" : "                Si está activado, solo las condiciones y categorías de las reglas que creó tu IA para leer SMS y avisos de pago, categorizar comercios y revisar recibos se envían al operador, sin datos personales. \n                Nunca se envían textos originales, importes, nombres, cuentas, ubicaciones ni reglas propias. Solo lo que el operador revisa y aprueba se convierte en regla compartida para todos. \n                Puedes desactivarlo cuando quieras y pedir que se borre lo enviado."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                Quando ativado, só as condições e categorias das regras criadas pela sua IA para ler SMS e alertas de pagamento, categorizar lojas e verificar recibos são enviadas ao operador, sem dados pessoais. \n                Textos originais, valores, nomes, contas, localizações e regras suas nunca são enviados. Só o que o operador revisa e aprova vira regra compartilhada para todos. \n                Você pode desativar quando quiser e pedir que o que foi enviado seja apagado. (Rascunho)"
+            "value" : "                Quando ativado, só as condições e categorias das regras criadas pela sua IA para ler SMS e alertas de pagamento, categorizar lojas e verificar recibos são enviadas ao operador, sem dados pessoais. \n                Textos originais, valores, nomes, contas, localizações e regras suas nunca são enviados. Só o que o operador revisa e aprova vira regra compartilhada para todos. \n                Você pode desativar quando quiser e pedir que o que foi enviado seja apagado."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                Khi bật, chỉ điều kiện và phân loại của các quy tắc do AI của bạn tạo để đọc tin nhắn và thông báo thanh toán, phân loại cửa hàng và kiểm tra hóa đơn được gửi cho nhà vận hành, đã xóa thông tin cá nhân. \n                Văn bản gốc, số tiền, tên, tài khoản, vị trí và quy tắc bạn tự đặt không bao giờ được gửi. Chỉ những gì nhà vận hành xem xét và duyệt mới thành quy tắc chung cho mọi người. \n                Bạn có thể tắt bất cứ lúc nào và yêu cầu xóa những gì đã gửi. (Bản nháp)"
+            "value" : "                Khi bật, chỉ điều kiện và phân loại của các quy tắc do AI của bạn tạo để đọc tin nhắn và thông báo thanh toán, phân loại cửa hàng và kiểm tra hóa đơn được gửi cho nhà vận hành, đã xóa thông tin cá nhân. \n                Văn bản gốc, số tiền, tên, tài khoản, vị trí và quy tắc bạn tự đặt không bao giờ được gửi. Chỉ những gì nhà vận hành xem xét và duyệt mới thành quy tắc chung cho mọi người. \n                Bạn có thể tắt bất cứ lúc nào và yêu cầu xóa những gì đã gửi."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                Jika aktif, hanya kondisi dan kategori aturan buatan AI Anda untuk membaca SMS dan notifikasi pembayaran, kategori toko, dan pemeriksaan struk yang dikirim ke operator, tanpa data pribadi. \n                Teks asli, jumlah, nama, rekening, lokasi, dan aturan buatan Anda sendiri tidak pernah dikirim. Hanya yang ditinjau dan disetujui operator yang menjadi aturan bersama untuk semua. \n                Anda bisa mematikannya kapan saja dan meminta agar yang sudah dikirim dihapus. (Draf)"
+            "value" : "                Jika aktif, hanya kondisi dan kategori aturan buatan AI Anda untuk membaca SMS dan notifikasi pembayaran, kategori toko, dan pemeriksaan struk yang dikirim ke operator, tanpa data pribadi. \n                Teks asli, jumlah, nama, rekening, lokasi, dan aturan buatan Anda sendiri tidak pernah dikirim. Hanya yang ditinjau dan disetujui operator yang menjadi aturan bersama untuk semua. \n                Anda bisa mematikannya kapan saja dan meminta agar yang sudah dikirim dihapus."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                เมื่อเปิด จะส่งเฉพาะเงื่อนไขและหมวดหมู่ของกฎที่ AI ของคุณสร้างสำหรับอ่านข้อความและการแจ้งเตือนการชำระเงิน หมวดหมู่ร้านค้า และการตรวจใบเสร็จ ให้ผู้ให้บริการ โดยลบข้อมูลส่วนตัวออก \n                ไม่ส่งข้อความต้นฉบับ จำนวนเงิน ชื่อ บัญชี ตำแหน่ง และกฎที่คุณตั้งเอง เฉพาะสิ่งที่ผู้ให้บริการตรวจและอนุมัติแล้วจึงเป็นกฎร่วมของทุกคน \n                ปิดได้ทุกเมื่อ และขอให้ลบสิ่งที่ส่งไปแล้วได้ (ฉบับร่าง)"
+            "value" : "                เมื่อเปิด จะส่งเฉพาะเงื่อนไขและหมวดหมู่ของกฎที่ AI ของคุณสร้างสำหรับอ่านข้อความและการแจ้งเตือนการชำระเงิน หมวดหมู่ร้านค้า และการตรวจใบเสร็จ ให้ผู้ให้บริการ โดยลบข้อมูลส่วนตัวออก \n                ไม่ส่งข้อความต้นฉบับ จำนวนเงิน ชื่อ บัญชี ตำแหน่ง และกฎที่คุณตั้งเอง เฉพาะสิ่งที่ผู้ให้บริการตรวจและอนุมัติแล้วจึงเป็นกฎร่วมของทุกคน \n                ปิดได้ทุกเมื่อ และขอให้ลบสิ่งที่ส่งไปแล้วได้"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "                चालू होने पर, आपके AI के बनाए नियमों में से सिर्फ़ भुगतान मैसेज और अलर्ट पढ़ने, दुकान की श्रेणी और रसीद जाँच की शर्तें और श्रेणियाँ, निजी जानकारी हटाकर ऑपरेटर को भेजी जाती हैं। \n                मूल टेक्स्ट, रकम, नाम, खाते, लोकेशन और आपके खुद के नियम कभी नहीं भेजे जाते। सिर्फ़ वही जो ऑपरेटर जाँचकर मंज़ूर करे, सबके लिए साझा नियम बनता है। \n                आप इसे कभी भी बंद कर सकते हैं और भेजी गई चीज़ें हटाने को कह सकते हैं। (ड्राफ़्ट)"
+            "value" : "                चालू होने पर, आपके AI के बनाए नियमों में से सिर्फ़ भुगतान मैसेज और अलर्ट पढ़ने, दुकान की श्रेणी और रसीद जाँच की शर्तें और श्रेणियाँ, निजी जानकारी हटाकर ऑपरेटर को भेजी जाती हैं। \n                मूल टेक्स्ट, रकम, नाम, खाते, लोकेशन और आपके खुद के नियम कभी नहीं भेजे जाते। सिर्फ़ वही जो ऑपरेटर जाँचकर मंज़ूर करे, सबके लिए साझा नियम बनता है। \n                आप इसे कभी भी बंद कर सकते हैं और भेजी गई चीज़ें हटाने को कह सकते हैं।"
           }
         }
       }
@@ -34416,6 +34416,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} का बैकअप इस डिवाइस पर लाता है। इस डिवाइस पर पहले से मौजूद नए रिकॉर्ड बने रहते हैं। ऊपर का पासवर्ड वही होना चाहिए जो उस बैकअप के समय इस्तेमाल हुआ था।"
+          }
+        }
+      }
+    },
+    "{0}이(가) 읽게 되는 내용|What {0} will read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}が読む内容"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 会读取的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 會讀取的內容"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was {0} lesen wird"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que {0} lira"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa leggerà {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que leerá {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que {0} vai ler"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Những gì {0} sẽ đọc"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang akan dibaca {0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่ {0} จะอ่าน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} क्या पढ़ेगा"
           }
         }
       }
@@ -218373,6 +218450,83 @@
         }
       }
     },
+    "가계부: 지출 제목·금액·분류, 받은 결제 문자(긴 숫자는 가림)|Ledger: spending titles, amounts and categories, payment texts (long numbers masked)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家計簿：支出のタイトル・金額・分類、受け取った決済メッセージ（長い数字は隠す）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记账：支出标题、金额和分类，收到的付款短信（长数字会隐藏）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記帳：支出標題、金額和分類，收到的付款簡訊（長數字會隱藏）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haushaltsbuch: Titel, Beträge und Kategorien der Ausgaben, Zahlungsnachrichten (lange Zahlen verdeckt)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget : titres, montants et catégories des dépenses, messages de paiement (longs numéros masqués)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spese: titoli, importi e categorie, messaggi di pagamento (numeri lunghi nascosti)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos: títulos, importes y categorías, mensajes de pago (números largos ocultos)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos: títulos, valores e categorias, mensagens de pagamento (números longos ocultos)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi tiêu: tiêu đề, số tiền và danh mục, tin nhắn thanh toán (số dài được ẩn)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keuangan: judul, jumlah, dan kategori pengeluaran, pesan pembayaran (angka panjang disamarkan)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีรายจ่าย: ชื่อ จำนวนเงิน และหมวดของรายจ่าย ข้อความการชำระเงิน (ซ่อนตัวเลขยาว)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खर्च: खर्च का शीर्षक, राशि और श्रेणी, भुगतान संदेश (लंबे अंक छिपे)"
+          }
+        }
+      }
+    },
     "가계부|Household ledger" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -223528,6 +223682,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पूरा स्वास्थ्य इतिहास इंपोर्ट नहीं हो सका। {0}"
+          }
+        }
+      }
+    },
+    "건강: 걸음 수와 수면 시간|Health: step counts and sleep times" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康：歩数と睡眠時間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康：步数和睡眠时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康：步數和睡眠時間"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesundheit: Schrittzahl und Schlafzeiten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Santé : nombre de pas et heures de sommeil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salute: passi e ore di sonno"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud: pasos y horas de sueño"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saúde: passos e horas de sono"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sức khỏe: số bước và thời gian ngủ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kesehatan: jumlah langkah dan waktu tidur"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขภาพ: จำนวนก้าวและเวลานอน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्वास्थ्य: कदमों की संख्या और नींद का समय"
           }
         }
       }
@@ -268885,6 +269116,160 @@
         }
       }
     },
+    "동의하고 연결 안내 보기|Agree and show setup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意して接続方法を見る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意并查看连接方法"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意並查看連接方式"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zustimmen und Einrichtung zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepter et voir la configuration"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accetta e mostra la configurazione"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar y ver la configuración"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concordar e ver a configuração"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng ý và xem cách kết nối"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setuju dan lihat cara menghubungkan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยอมรับและดูวิธีเชื่อมต่อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सहमत हों और सेटअप देखें"
+          }
+        }
+      }
+    },
+    "동의하지 않으면 이 AI와 연결되지 않고, 아무것도 보내지 않아요.|If you don't agree, this AI isn't connected and nothing is sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意しない場合、このAIとは接続されず、何も送りません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果不同意，就不会连接这个 AI，也不会发送任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果不同意，就不會連接這個 AI，也不會傳送任何內容。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Zustimmung wird diese KI nicht verbunden und nichts gesendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans accord, cette IA n'est pas connectée et rien n'est envoyé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se non accetti, questa IA non viene collegata e non viene inviato nulla."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si no aceptas, esta IA no se conecta y no se envía nada."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você não concordar, esta IA não é conectada e nada é enviado."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu không đồng ý, AI này sẽ không được kết nối và không có gì được gửi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika tidak setuju, AI ini tidak terhubung dan tidak ada yang dikirim."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้าไม่ยอมรับ จะไม่เชื่อมต่อกับ AI นี้และไม่ส่งอะไรเลย"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सहमत न होने पर यह AI नहीं जुड़ेगा और कुछ भी नहीं भेजा जाएगा।"
+          }
+        }
+      }
+    },
     "동작 · 피트니스|Motion · Fitness" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -274814,6 +275199,83 @@
         }
       }
     },
+    "머문 곳 이름과 시각(공유 수준이 「머문 곳 이름과 시각」이라서)|Names and times of places you stayed (your sharing level is Place names and times)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滞在場所の名前と時刻（共有レベルが「滞在場所の名前と時刻」のため）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停留地点名称和时间（因为共享级别是“停留地点名称和时间”）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停留地點名稱與時間（因為共享層級是「停留地點名稱與時間」）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen und Zeiten deiner Aufenthaltsorte (deine Freigabestufe ist „Ortsnamen und Zeiten“)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noms et heures des lieux où vous êtes resté (votre niveau de partage est Noms des lieux et heures)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomi e orari dei luoghi in cui sei stato (il tuo livello di condivisione è Nomi dei luoghi e orari)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres y horas de los lugares donde estuviste (tu nivel de uso compartido es Nombres de lugares y horas)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes e horários dos lugares onde você esteve (seu nível de compartilhamento é Nomes dos lugares e horários)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên và thời gian những nơi bạn đã ở (mức chia sẻ của bạn là Tên nơi đã ở và thời gian)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama dan waktu tempat yang kamu singgahi (tingkat berbagi kamu adalah Nama tempat dan waktu)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อและเวลาของสถานที่ที่คุณอยู่ (ระดับการแชร์ของคุณคือ ชื่อสถานที่และเวลา)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ठहरने की जगहों के नाम और समय (आपका साझा स्तर ठहरने की जगहों के नाम और समय है)"
+          }
+        }
+      }
+    },
     "머문 곳 이름과 시각|Place names and times" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -274887,6 +275349,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ठहरने की जगहों के नाम और समय"
+          }
+        }
+      }
+    },
+    "머문 곳 이름은 보내지 않아요(공유 수준을 올려야 보내요)|Place names are not sent unless you raise the sharing level" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滞在場所の名前は送りません（共有レベルを上げたときだけ送ります）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不发送停留地点名称（提高共享级别后才会发送）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不傳送停留地點名稱（提高共享層級後才會傳送）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortsnamen werden nur gesendet, wenn du die Freigabestufe erhöhst"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les noms des lieux ne sont envoyés que si vous augmentez le niveau de partage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I nomi dei luoghi non vengono inviati se non alzi il livello di condivisione"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los nombres de lugares no se envían salvo que subas el nivel de uso compartido"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes de lugares não são enviados, a menos que você aumente o nível de compartilhamento"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không gửi tên nơi đã ở trừ khi bạn nâng mức chia sẻ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama tempat tidak dikirim kecuali kamu menaikkan tingkat berbagi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จะไม่ส่งชื่อสถานที่ เว้นแต่คุณเพิ่มระดับการแชร์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जगहों के नाम तभी भेजे जाते हैं जब आप साझा स्तर बढ़ाएँ"
           }
         }
       }
@@ -333565,6 +334104,83 @@
         }
       }
     },
+    "언제든 연결을 끊거나 공유 수준을 「보내지 않음」으로 바꿀 수 있어요.|You can disconnect or set sharing to Don't send at any time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつでも接続を解除したり、共有レベルを「送らない」に変えたりできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以随时断开连接，或把共享级别改为“不发送”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以隨時中斷連接，或把共享層級改為「不傳送」。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst die Verbindung jederzeit trennen oder die Freigabe auf „Nicht senden“ stellen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez vous déconnecter ou passer le partage sur Ne pas envoyer à tout moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi scollegarti o impostare la condivisione su Non inviare in qualsiasi momento."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes desconectar o cambiar el uso compartido a No enviar en cualquier momento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode desconectar ou mudar o compartilhamento para Não enviar a qualquer momento."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn có thể ngắt kết nối hoặc đổi chia sẻ thành Không gửi bất cứ lúc nào."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu bisa memutus koneksi atau mengubah berbagi ke Jangan kirim kapan saja."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณยกเลิกการเชื่อมต่อหรือเปลี่ยนการแชร์เป็น ไม่ส่ง ได้ทุกเมื่อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप कभी भी कनेक्शन हटा सकते हैं या साझा करना न भेजें पर कर सकते हैं।"
+          }
+        }
+      }
+    },
     "언젠가 갈 여행 (날짜는 나중에)|Someday trip (dates later)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -365674,6 +366290,83 @@
         }
       }
     },
+    "이 내용은 BOKKI Plan 중계 서버를 거쳐 {0}이(가) 읽고, 그 뒤에는 {1}의 개인정보 처리방침을 따라요. 중계 서버에는 고른 보관 기간만 남아요.|This goes through the BOKKI Plan relay server and is read by {0}, which then handles it under its own privacy policy. The relay keeps it only for the retention period you chose." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この内容はBOKKI Planの中継サーバーを通って{0}が読み、その後は{0}のプライバシーポリシーに従います。中継サーバーには選んだ保存期間だけ残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些内容经过 BOKKI Plan 中继服务器后由 {0} 读取，之后按 {0} 的隐私政策处理。中继服务器只保留你选择的保存期限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些內容經過 BOKKI Plan 中繼伺服器後由 {0} 讀取，之後依 {0} 的隱私權政策處理。中繼伺服器只保留你選擇的保存期限。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Daten gehen über den Relay-Server von BOKKI Plan und werden von {0} gelesen, das sie danach nach seiner eigenen Datenschutzerklärung behandelt. Der Relay-Server behält sie nur für die gewählte Aufbewahrungsdauer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces données passent par le serveur relais de BOKKI Plan et sont lues par {0}, qui les traite ensuite selon sa propre politique de confidentialité. Le relais ne les garde que pendant la durée choisie."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dati passano dal server relay di BOKKI Plan e vengono letti da {0}, che poi li tratta secondo la propria informativa sulla privacy. Il relay li conserva solo per il periodo scelto."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto pasa por el servidor de retransmisión de BOKKI Plan y lo lee {0}, que después lo trata según su propia política de privacidad. El servidor solo lo guarda durante el periodo que elegiste."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso passa pelo servidor de retransmissão do BOKKI Plan e é lido por {0}, que depois trata os dados pela própria política de privacidade. O servidor guarda só pelo período que você escolheu."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dữ liệu đi qua máy chủ chuyển tiếp của BOKKI Plan và được {0} đọc, sau đó {0} xử lý theo chính sách quyền riêng tư của mình. Máy chủ chỉ giữ trong thời hạn bạn đã chọn."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data ini melewati server relay BOKKI Plan lalu dibaca {0}, yang kemudian mengelolanya menurut kebijakan privasinya sendiri. Relay hanya menyimpannya selama masa simpan yang kamu pilih."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อมูลนี้ผ่านเซิร์ฟเวอร์รีเลย์ของ BOKKI Plan แล้ว {0} เป็นผู้อ่าน หลังจากนั้นจะเป็นไปตามนโยบายความเป็นส่วนตัวของ {0} เซิร์ฟเวอร์รีเลย์เก็บไว้เฉพาะช่วงเวลาที่คุณเลือก"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह BOKKI Plan के रिले सर्वर से होकर {0} तक पहुँचता है और फिर {0} की अपनी निजता नीति के अनुसार संभाला जाता है। रिले सर्वर इसे केवल आपकी चुनी अवधि तक रखता है।"
+          }
+        }
+      }
+    },
     "이 달 예산|Monthly budget" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -392081,6 +392774,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "संपादित या हटाने के लिए बगल में स्वाइप करें"
+          }
+        }
+      }
+    },
+    "좌표·경로·주소·사진·센서 원본은 보내지 않아요.|Coordinates, routes, addresses, photos and raw sensor data are never sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座標・経路・住所・写真・センサーの元データは送りません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会发送坐标、路线、地址、照片和传感器原始数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不會傳送座標、路線、地址、照片和感測器原始資料。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koordinaten, Routen, Adressen, Fotos und Sensor-Rohdaten werden nie gesendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les coordonnées, trajets, adresses, photos et données brutes des capteurs ne sont jamais envoyés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordinate, percorsi, indirizzi, foto e dati grezzi dei sensori non vengono mai inviati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca se envían coordenadas, rutas, direcciones, fotos ni datos brutos de sensores."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordenadas, trajetos, endereços, fotos e dados brutos de sensores nunca são enviados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không bao giờ gửi tọa độ, lộ trình, địa chỉ, ảnh và dữ liệu cảm biến gốc."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koordinat, rute, alamat, foto, dan data mentah sensor tidak pernah dikirim."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จะไม่ส่งพิกัด เส้นทาง ที่อยู่ รูปภาพ และข้อมูลดิบจากเซนเซอร์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "निर्देशांक, रास्ते, पते, फ़ोटो और सेंसर का कच्चा डेटा कभी नहीं भेजा जाता।"
           }
         }
       }
@@ -422342,6 +423112,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "यह क्या करता है"
+          }
+        }
+      }
+    },
+    "하루 기록: 일과의 시각·종류·제목, 메모, 일정|Day records: times, kinds and titles of activities, memos and schedules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日の記録：活動の時刻・種類・タイトル、メモ、予定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日记录：活动的时间、类型和标题，备忘录，日程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日紀錄：活動的時間、類型和標題，備忘錄，行程"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesaufzeichnungen: Zeiten, Arten und Titel von Aktivitäten, Notizen und Termine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal du jour : heures, types et titres des activités, notes et agenda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro del giorno: orari, tipi e titoli delle attività, note e impegni"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registros del día: horas, tipos y títulos de actividades, notas y agenda"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registros do dia: horários, tipos e títulos das atividades, notas e agenda"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi chép trong ngày: thời gian, loại và tiêu đề hoạt động, ghi chú và lịch"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan harian: waktu, jenis, dan judul aktivitas, memo, dan jadwal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกประจำวัน: เวลา ประเภท และชื่อกิจกรรม บันทึกย่อ และตารางนัด"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिन का रिकॉर्ड: गतिविधियों का समय, प्रकार और शीर्षक, मेमो और कार्यक्रम"
           }
         }
       }

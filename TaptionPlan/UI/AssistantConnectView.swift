@@ -130,6 +130,8 @@ struct AssistantProviderView: View {
     @State private var opensClaudeAdd = false
     @State private var isShowingClaudeAdd = false
     @State private var isShowingPasteGuide = false
+    /// 외부 AI가 읽는 내용에 동의했는가(ASR1128A03). 동의 전에는 연결 안내·키·코드를 보이지 않는다.
+    @State private var hasConsent = false
 
     private var host: String { TripRelay.host ?? "" }
 
@@ -147,6 +149,9 @@ struct AssistantProviderView: View {
             } footer: {
                 if provider.planBadge(language) != nil { Text(AssistantAIProvider.planFootnote(language)) }
             }
+            if !hasConsent {
+                AssistantExternalConsentSection(provider: provider, language: language) { hasConsent = true }
+            } else {
             AssistantGuideSection(
                 provider: provider,
                 steps: AssistantGuidePlan.steps(
@@ -164,6 +169,7 @@ struct AssistantProviderView: View {
                                      : language.text("App Store에서 받기", "Get it on the App Store")) { openApp() }
                 }
             }
+            }
         }
             .listRowBackground(Color.tpSurface)
         }
@@ -173,6 +179,7 @@ struct AssistantProviderView: View {
         .navigationBarTitleDisplayMode(.inline)
         .disabled(isWorking)
         .task {
+            hasConsent = AssistantExternalConsent.allowsSetup(provider, isConnected: store.isConnected(provider))
             installed = provider.isInstalled
             // 다른 앱에 다녀와 화면이 다시 만들어졌으면 받아 둔 코드·PIN을 되살린다(GDE1111A01).
             let memory = AssistantGuideMemory.shared

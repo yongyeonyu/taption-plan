@@ -20,7 +20,7 @@
 
 `test.md` `### 대표 결정 대기`와 `docs/CODE_REVIEW_20261124.md`에 모았다. 그 밖에 최근에 미룬 것:
 
-1. 여권 시연 도장 단추가 Release에도 보이는 것(PAS1125A01).
+1. ~~여권 시연 도장 단추가 Release에도 보이는 것(PAS1125A01).~~ 대표 결정 2026-11-28 「TestFlight까지만」, ASR1128A04에서 반영.
 2. AirPods 기록에 다른 앱의 음악 재생을 되살릴지(음악 보관함 권한 필요, CRS1125A01).
 3. 빌드 374의 MapLibre 백그라운드 전환 중 종료 1건을 언제 볼지.
 4. 오래된 빌드 캐시와 AI2 작업 트리 `/Volumes/TaptionPlanBuild/src-AIG1126A01` 삭제(승인 필요).

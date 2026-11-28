@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 「공통 규칙」(SRL1116A01): 운영자가 검토해 서명한 규칙을 서버에서 받아 쓴다. 전체·규칙별로 끌 수 있다.
-/// 약관·개인정보처리방침 문구는 초안이며 최종 확정은 대표가 한다(`PRIVACY.md`, `TERMS.md`).
+/// 개인정보 처리 요약은 확정된 개인정보처리방침(`PRIVACY.md`, 2026-11-28)과 맞춘다(ASR1128A02).
 struct SharedRulesView: View {
     let language: MapHomeLanguage
     @State private var receiving = SharedRuleStore.isReceiving()
@@ -27,13 +27,13 @@ struct SharedRulesView: View {
                     • 보내기(AI 연결 화면, 기본 꺼짐): 켠 경우에만 내 AI가 만든 규칙의 조건과 분류를, 개인 정보를 지워 운영자에게 보내요. 받은 글 원문·금액·이름·계좌·위치·내가 정한 규칙은 보내지 않아요.
                     • 서버는 후보마다 몇 대에서 올라왔는지와 날짜만 세요. 같은 규칙을 두 번 세지 않도록 내가 보낸 규칙의 지문(규칙 내용으로 만든 짧은 값, 기기를 알아볼 수 없어요)만 내 서버 자리에 남기고, 후보에는 누가 보냈는지 적지 않아요. 후보는 90일 뒤 지워요.
                     • 운영자가 직접 확인해 승인한 것만 모든 사용자의 공통 규칙이 돼요. 승인 전에는 아무에게도 가지 않아요.
-                    (초안 · 확정 전, 자세한 내용은 개인정보처리방침)
+                    (자세한 내용은 개인정보처리방침)
                     """, """
                     • Receiving: downloaded from the server once a day. Your records, texts and location are not sent.
                     • Sending (AI connections screen, off by default): only if you turn it on, the conditions and categories of rules your AI made are sent to the operator with personal details removed. Original texts, amounts, names, accounts, locations and rules you set yourself are never sent.
                     • For each candidate the server only counts how many devices and which day. So the same rule isn't counted twice, it keeps a fingerprint of the rules you sent (a short value made from the rule that can't identify your device) in your own space on the server; candidates don't record who sent them. Candidates are deleted after 90 days.
                     • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.
-                    (Draft · not final; see the privacy policy for details)
+                    (See the privacy policy for details)
                     """))
                 .font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
             } header: {
@@ -93,11 +93,11 @@ struct SharedRulesContributeSection: View {
             Text(language.text("""
                 켜면 내 AI가 만든 규칙 가운데 결제 문자·알림 읽기, 가게 분류, 영수증 판정만 개인 정보를 지운 조건과 분류로 운영자에게 보내요. \
                 받은 글 원문, 금액, 이름, 계좌, 위치, 내가 정한 규칙은 보내지 않아요. 운영자가 확인해 쓸 만한 것만 모든 사용자의 공통 규칙으로 내보내요. \
-                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요. (초안)
+                언제든 끌 수 있고, 이미 보낸 것은 지워 달라고 요청할 수 있어요.
                 """, """
                 When on, only the conditions and categories of rules your AI made for reading payment texts and alerts, shop categories and receipt checks are sent to the operator, with personal details removed. \
                 Original texts, amounts, names, accounts, locations and rules you set yourself are never sent. Only what the operator reviews and approves becomes a shared rule for everyone. \
-                You can turn it off anytime and ask for what was sent to be deleted. (Draft)
+                You can turn it off anytime and ask for what was sent to be deleted.
                 """))
         }
         .listRowBackground(Color.tpSurface)
