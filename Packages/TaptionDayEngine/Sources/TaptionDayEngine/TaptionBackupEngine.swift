@@ -198,7 +198,7 @@ public actor TaptionBackupEngine {
 
     /// 파일 안 행의 id 목록(포함 여부 확인용).
     private struct FileIndex {
-        public var readings = Set<String>()
+        public var readings = Set<TaptionBackupRowIdentity.Key>()
         public var records: [String: Double] = [:]
         public var isEmpty: Bool { readings.isEmpty && records.isEmpty }
     }
@@ -234,6 +234,7 @@ public actor TaptionBackupEngine {
     }
 
     private static let sealedPrefix = "backup.sealed."
+    private static let residualPrefix = "backup.residual."
     private static let epochPrefix = "backup.epoch."
     public static let timeZoneKey = "backup.timezone"
     private static let restoreBatch = 2_000
@@ -350,6 +351,18 @@ public actor TaptionBackupEngine {
         return legacy + unrecognizedFileCount
     }
 
+    /// 봉인한 달이고, 로컬에 남은 행이 오프로드 직후와 똑같은지. 예전에 봉인해 지문이 없으면 false.
+    private func isUnchangedSinceSeal(_ month: TaptionBackupMonth) async throws -> Bool {
+        guard try await isSealed(month) else { return false }
+        let range = try interval(of: month)
+        let from = range.start.timeIntervalSince1970, to = range.end.timeIntervalSince1970
+        for target in [store, memoStore].compactMap({ $0 }) {
+            guard try await target.meta(Self.residualPrefix + month.key) == (try await target.rangeFingerprint(from: from, to: to)).token
+            else { return false }
+        }
+        return true
+    }
+
     public func isSealed(_ month: TaptionBackupMonth) async throws -> Bool {
         guard let value = try await store.meta(Self.sealedPrefix + month.key) else { return false }
         return !value.isEmpty
@@ -437,6 +450,10 @@ public actor TaptionBackupEngine {
                 return result(scope, .skippedSealed, "\(month.key)은 봉인돼 로컬이 비어 있다. 기존 백업을 건드리지 않았다.")
             }
             return result(scope, .skippedNoData, "\(scope.key)은 로컬에 데이터가 없어 기존 백업을 건드리지 않았다.")
+        }
+        // 봉인한 뒤 남은 것이 달 경계를 넘는 기록뿐이고 그대로면 파일을 풀어 합치지 않는다(REL1128A01).
+        if case .month(let month) = scope, try await isUnchangedSinceSeal(month) {
+            return result(scope, .skippedSealed, "\(month.key)은 봉인된 뒤 바뀐 것이 없어 기존 백업을 건드리지 않았다.", header: old)
         }
         let recordedEpoch = try await store.meta(Self.epochPrefix + scope.key) ?? ""
         if recordedEpoch != token {
@@ -632,7 +649,7 @@ public actor TaptionBackupEngine {
                     buffer.columns = try Self.mapColumns(fields)
                 case "r":
                     let reading = try Self.reading(from: fields, columns: buffer.columns, calendar: calendar)
-                    index.readings.insert(reading.id.uuidString)
+                    index.readings.insert(.uuid(reading.id))
                     buffer.readings.append(reading)
                     if buffer.readings.count >= Self.restoreBatch { try await Self.flush(&buffer, into: target) }
                 case "c":
@@ -703,6 +720,7 @@ public actor TaptionBackupEngine {
         // 메모 파일도 검증 전에 지문을 잰다. 검증 뒤 고친 메모는 지우지 않는다(REV1110A04).
         let memoFingerprint = try await memoStore?.rangeFingerprint(from: from, to: to)
         guard fingerprint.readings + fingerprint.records > 0 else { return nil }
+        guard !(try await isUnchangedSinceSeal(month)) else { return nil }
 
         let scope = TaptionBackupScope.month(month)
         let name = month.fileName
@@ -747,16 +765,17 @@ public actor TaptionBackupEngine {
         let name = month.fileName
         try TaptionBackupFileReader.verifyBodyChecksum(at: url, header: header)
         // 파일의 모든 행을 (열쇠 → 내용 해시)로 모은 뒤 로컬의 모든 행이 같은 내용으로 파일에 있는지 본다.
-        var fileRows: [String: UInt64] = [:]
+        // 센서 원본(UUID)과 기록(`종류\0id`)의 열쇠는 겹치지 않는다.
+        var fileRows: [TaptionBackupRowIdentity.Key: UInt64] = [:]
         try await TaptionBackupFileReader.decode(at: url, header: header, key: key) { line in
             if let entry = TaptionBackupRowIdentity.entry(of: line) {
-                fileRows[(entry.isReading ? "r" : "c") + entry.key] = TaptionBackupRowIdentity.contentHash(line)
+                fileRows[.init(entry.key)] = TaptionBackupRowIdentity.contentHash(line)
             }
         }
         var missing = 0
         _ = try await export(scope, emit: { line in
             guard let entry = TaptionBackupRowIdentity.entry(of: line) else { return }
-            if fileRows[(entry.isReading ? "r" : "c") + entry.key] != TaptionBackupRowIdentity.contentHash(line) {
+            if fileRows[.init(entry.key)] != TaptionBackupRowIdentity.contentHash(line) {
                 missing += 1
             }
         })
@@ -765,7 +784,8 @@ public actor TaptionBackupEngine {
         }
         guard let removed = try await store.deleteRange(
             from: from, to: to, expected: fingerprint,
-            sealedMeta: (Self.sealedPrefix + month.key, "\(header.contentSHA256)|\(header.rowCount)")
+            sealedMeta: (Self.sealedPrefix + month.key, "\(header.contentSHA256)|\(header.rowCount)"),
+            residualMetaKey: Self.residualPrefix + month.key
         ) else {
             return .skipped("\(name) 검증 뒤 로컬이 바뀌어(새 행·편집·삭제 표시) 지우지 않았다.")
         }
@@ -773,7 +793,9 @@ public actor TaptionBackupEngine {
         // 그 사이 고친 메모는 로컬에 남고, 다음 백업이 파일과 합쳐 다시 올린다(REV1110A04).
         var memoRemoved = 0
         if let memoStore, let memoFingerprint {
-            if let memo = try await memoStore.deleteRange(from: from, to: to, expected: memoFingerprint) {
+            if let memo = try await memoStore.deleteRange(
+                from: from, to: to, expected: memoFingerprint, residualMetaKey: Self.residualPrefix + month.key
+            ) {
                 memoRemoved = memo.records
             } else {
                 TaptionPlanDiagnosticsLogger.shared.record(
@@ -841,7 +863,7 @@ public actor TaptionBackupEngine {
         try await TaptionBackupFileReader.decode(at: url, header: header, key: key) { line in
             guard remaining != nil, let entry = TaptionBackupRowIdentity.entry(of: line) else { return }
             if entry.isReading {
-                remaining?.readings.remove(entry.key)
+                remaining?.readings.remove(.init(entry.key))
             } else if let old = remaining?.records[entry.key],
                       let fields = try? TaptionBackupJSONLine.parse(line), let updated = fields[5].double, updated >= old {
                 remaining?.records[entry.key] = nil

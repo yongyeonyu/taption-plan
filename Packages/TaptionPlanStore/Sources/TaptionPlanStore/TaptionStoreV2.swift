@@ -744,6 +744,9 @@ public actor TaptionStoreV2 {
         var maxReadingRowID: Int64 = 0
         public var records = 0
         var recordDigest = ""
+
+        /// 저장해 두고 나중에 같은 상태인지 견주는 글.
+        public var token: String { "\(readings)|\(maxReadingRowID)|\(records)|\(recordDigest)" }
     }
 
     public func rangeFingerprint(from: Double, to: Double) throws -> RangeFingerprint {
@@ -778,8 +781,10 @@ public actor TaptionStoreV2 {
     /// 아니라 편집·삭제 표시도 놓치지 않는다). 봉인 표시(`sealedMeta`)는 같은 트랜잭션에 기록해 크래시로
     /// "지웠는데 봉인 표시가 없는" 상태가 생기지 않게 한다.
     /// 끝(`end_ts`)이 `to` 뒤인 기록(달이 끝나도 진행 중인 긴 기록)은 지우지 않고 남긴다. 지운 행 수를 돌려준다.
+    /// `residualMetaKey`를 주면 지운 뒤 남은 범위의 지문(`token`)을 같은 트랜잭션에 적는다(REL1128A01).
     public func deleteRange(
-        from: Double, to: Double, expected: RangeFingerprint, sealedMeta: (key: String, value: String)? = nil
+        from: Double, to: Double, expected: RangeFingerprint, sealedMeta: (key: String, value: String)? = nil,
+        residualMetaKey: String? = nil
     ) throws -> (readings: Int, records: Int)? {
         let db = try handle()
         try exec(db, "BEGIN IMMEDIATE")
@@ -802,11 +807,13 @@ public actor TaptionStoreV2 {
                 try step(db, statement)
                 removed.append(Int(sqlite3_changes(db)))
             }
-            if let sealedMeta {
+            var entries = sealedMeta.map { [$0] } ?? []
+            if let residualMetaKey { entries.append((residualMetaKey, try fingerprint(db, from: from, to: to).token)) }
+            for entry in entries {
                 let statement = try prepare(db, "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)")
                 defer { sqlite3_finalize(statement) }
-                bind(statement, 1, .text(sealedMeta.key))
-                bind(statement, 2, .text(sealedMeta.value))
+                bind(statement, 1, .text(entry.key))
+                bind(statement, 2, .text(entry.value))
                 try step(db, statement)
             }
             try exec(db, "COMMIT")

@@ -57,3 +57,16 @@ final class TaptionBackupFormatTests: XCTestCase {
         XCTAssertNotEqual(first.withUnsafeBytes { Data($0) }, second.withUnsafeBytes { Data($0) }, "솔트가 다르면 키가 달라야 한다")
     }
 }
+
+/// REL1128A01(D7): 달의 행 열쇠를 작게 들어도 서로 다른 글은 서로 다른 열쇠다.
+final class TaptionBackupRowKeyTests: XCTestCase {
+    func testCanonicalUUIDTextIsStoredCompactlyAndOtherTextStaysDistinct() {
+        let id = UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000001")!
+        typealias Key = TaptionBackupRowIdentity.Key
+        XCTAssertEqual(Key(id.uuidString), .uuid(id))
+        XCTAssertEqual(Key(id.uuidString.lowercased()), .text(id.uuidString.lowercased()), "소문자 글은 다른 행이다")
+        XCTAssertNotEqual(Key(id.uuidString), Key(id.uuidString.lowercased()))
+        XCTAssertEqual(Key("memo\u{0}\(id.uuidString)"), .text("memo\u{0}\(id.uuidString)"))
+        XCTAssertEqual(Key("r1"), .text("r1"))
+    }
+}

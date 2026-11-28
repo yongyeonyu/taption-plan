@@ -2104,3 +2104,41 @@ private final class RestoreStagingProbe: @unchecked Sendable {
     var url: URL? { lock.withLock { stored } }
     func record(_ url: URL) { lock.withLock { stored = url } }
 }
+
+/// REL1128A01(D1): 달 경계를 넘는 기록만 남은 봉인한 달은 백업·오프로드가 다시 풀지 않는다.
+extension TaptionBackupV2Tests {
+    func testASealedMonthWithOnlyTheBoundaryRecordStaysSealed() async throws {
+        let harness = try makeHarness()
+        let september = TaptionBackupMonth(year: 2026, month: 9)
+        try await harness.store.upsertReadings(readings(day: date(2026, 9, 12), count: 10))
+        var long = TaptionStoreRecord(
+            id: "long", kind: "memo", start: date(2026, 9, 30, 20), end: date(2026, 10, 3, 9),
+            updatedAt: Date(timeIntervalSince1970: 1_790_000_000), origin: .user, body: "{\"trip\":true}"
+        )
+        try await harness.store.upsertRecords([long, record("short", start: date(2026, 9, 5), ord: 1)])
+        let backupEngine = engine(harness)
+        _ = try await backupEngine.backup(month: september, password: password, now: date(2026, 10, 2))
+        _ = try await backupEngine.offloadSealedMonths(password: password, now: date(2026, 11, 3))
+        let url = harness.backupDirectory.appendingPathComponent(september.fileName)
+        let sealedBytes = try fileBytes(url)
+
+        let again = try await backupEngine.backup(month: september, password: password, now: date(2026, 11, 4))
+        XCTAssertEqual(again.outcome, .skippedSealed, again.message)
+        let stillSealed = try await backupEngine.isSealed(september)
+        XCTAssertTrue(stillSealed)
+        let shortRows = try await harness.store.records(kind: "memo").map(\.id)
+        XCTAssertEqual(shortRows, ["long"], "오프로드한 행이 로컬로 되돌아오지 않는다")
+        XCTAssertEqual(try fileBytes(url), sealedBytes)
+        let second = try await backupEngine.offloadSealedMonths(password: password, now: date(2026, 11, 5))
+        XCTAssertTrue(second.isEmpty, "\(second)")
+
+        // 남은 긴 기록을 고치면 다음 백업이 파일과 합쳐 다시 담는다.
+        long.body = "{\"trip\":false}"
+        long.updatedAt = date(2026, 11, 6)
+        try await harness.store.upsertRecords([long])
+        let edited = try await backupEngine.backup(month: september, password: password, now: date(2026, 11, 7))
+        XCTAssertEqual(edited.outcome, .written, edited.message)
+        XCTAssertEqual(edited.header?.recordCount, 2)
+        XCTAssertEqual(edited.header?.readingCount, 10)
+    }
+}

@@ -839,6 +839,18 @@ public enum TaptionBackupRowIdentity {
         }
     }
 
+    /// 달의 모든 행 열쇠를 메모리에 들 때 쓰는 작은 모양(REL1128A01 D7). 센서 원본 id(대문자 UUID 글)는 16바이트로 두고,
+    /// 그 밖의 글은 그대로 둔다. 서로 다른 글이 같은 열쇠가 되지 않는다.
+    public enum Key: Hashable, Sendable {
+        case uuid(UUID)
+        case text(String)
+
+        public init(_ string: String) {
+            if string.utf8.count == 36, let uuid = UUID(uuidString: string), uuid.uuidString == string { self = .uuid(uuid) }
+            else { self = .text(string) }
+        }
+    }
+
     private static let readingPrefix = Array("[\"r\",\"".utf8)
 
     /// 센서 원본 줄은 `["r","<UUID 36자>",`로 시작하므로 파싱 없이 바로 자른다. 그 밖의 줄은 파싱한다.
