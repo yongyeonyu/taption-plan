@@ -1,4 +1,5 @@
 import Foundation
+import os
 import TaptionPlanCore
 import TaptionWatchSync
 
@@ -30,8 +31,7 @@ extension TravelMode {
 public enum MovementPresentation {
     // TimeRail 세그먼트가 후보마다 키워드배열×contains를 반복하던 것을 캐시로
     // 없앤다(CRS0925W01). 순수 함수라 입력이 같으면 결과도 같다.
-    private static let modeCacheLock = NSLock()
-    nonisolated(unsafe) private static var modeCache: [String: TravelMode?] = [:]
+    private static let modeCache = OSAllocatedUnfairLock(initialState: [String: TravelMode?]())
 
     private static func modeCacheKey(_ actual: ActualRecord) -> String {
         "\(actual.id.uuidString)|\(actual.title)|\(actual.behavior ?? "")|\(actual.evidence.joined(separator: ","))"
@@ -39,17 +39,12 @@ public enum MovementPresentation {
 
     public static func mode(for actual: ActualRecord) -> TravelMode? {
         let key = modeCacheKey(actual)
-        modeCacheLock.lock()
-        if let cached = modeCache[key] {
-            modeCacheLock.unlock()
-            return cached
-        }
-        modeCacheLock.unlock()
+        if let cached = modeCache.withLock({ $0[key] }) { return cached }
         let result = _computeMode(for: actual)
-        modeCacheLock.lock()
-        if modeCache.count >= 4_096 { modeCache.removeAll(keepingCapacity: true) }
-        modeCache[key] = result
-        modeCacheLock.unlock()
+        modeCache.withLock { cache in
+            if cache.count >= 4_096 { cache.removeAll(keepingCapacity: true) }
+            cache[key] = result
+        }
         return result
     }
 

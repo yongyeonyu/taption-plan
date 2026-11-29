@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public protocol TaptionPlanAppGroupProviding: Sendable {
     var identifier: String { get }
@@ -15,26 +16,19 @@ public struct FixedTaptionPlanAppGroupProvider: TaptionPlanAppGroupProviding {
 public enum TaptionPlanSharedContainer {
     public static let defaultAppGroupIdentifier = "group.com.taption.plan"
 
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var provider: (any TaptionPlanAppGroupProviding)?
+    private static let provider = OSAllocatedUnfairLock<(any TaptionPlanAppGroupProviding)?>(initialState: nil)
 
     public static var appGroupIdentifier: String {
-        lock.lock()
-        defer { lock.unlock() }
-        return provider?.identifier ?? defaultAppGroupIdentifier
+        provider.withLock { $0?.identifier } ?? defaultAppGroupIdentifier
     }
 
     public static func configure(provider: any TaptionPlanAppGroupProviding) {
         guard !provider.identifier.isEmpty else { return }
-        lock.lock()
-        defer { lock.unlock() }
-        self.provider = provider
+        self.provider.withLock { $0 = provider }
     }
 
     public static func resetProvider() {
-        lock.lock()
-        defer { lock.unlock() }
-        provider = nil
+        provider.withLock { $0 = nil }
     }
 
     public static func containerURL(

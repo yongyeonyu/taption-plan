@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 import UIKit
 
 enum MapHomeWBSTripStyle {
@@ -99,22 +100,20 @@ enum TaptionUITheme: String, CaseIterable, Identifiable, Sendable {
     }
 
     static let storageKey = "taptionUITheme"
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var cached: TaptionUITheme?
+    private static let cached = OSAllocatedUnfairLock<TaptionUITheme?>(initialState: nil)
 
     /// 색을 읽을 때마다 저장소를 열지 않도록 한 번 읽은 값을 쓴다. 바꿀 때는 `apply`로 함께 고친다.
     static var current: TaptionUITheme {
-        lock.lock(); defer { lock.unlock() }
-        if let cached { return cached }
-        let value = UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .classic
-        cached = value
-        return value
+        cached.withLock { cached in
+            if let cached { return cached }
+            let value = UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .classic
+            cached = value
+            return value
+        }
     }
 
     static func apply(_ theme: TaptionUITheme) {
-        lock.lock()
-        cached = theme
-        lock.unlock()
+        cached.withLock { $0 = theme }
         UserDefaults.standard.set(theme.rawValue, forKey: storageKey)
     }
 
@@ -355,9 +354,9 @@ enum TaptionControl {
     static let roundSymbol = Font.system(size: 17, weight: .semibold)
 }
 
-/// 그림자 세 높이(UIR1111A01): 지도 위에 뜬 것, 시트 안 카드, 없음.
+/// 그림자 높이(UIR1111A01): 지도 위에 뜬 것, 위에서 내려오는 알림 띠, 시트 안 카드, 없음.
 enum TaptionShadowLevel {
-    case floating, card, none
+    case floating, banner, card, none
 }
 
 extension View {
@@ -366,6 +365,8 @@ extension View {
         switch level {
         // 지도 위 칩·카드·패널이 모두 같은 높이로 떠 보이게 한 값(3묶음에서 지도 화면 21곳을 이것으로 모음).
         case .floating: shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+        // 공지·항공 알림·여행 붙여넣기 띠가 같이 쓰던 값(RFT1128A10에서 이름만 붙임).
+        case .banner: shadow(color: .black.opacity(0.15), radius: 8, y: 3)
         case .card: shadow(color: .black.opacity(0.06), radius: 3, y: 1)
         case .none: self
         }

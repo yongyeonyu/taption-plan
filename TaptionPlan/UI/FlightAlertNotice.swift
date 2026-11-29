@@ -27,7 +27,7 @@ struct FlightAlertNotice: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
                 .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+                .taptionShadow(.banner)
                 .padding(.horizontal, 16)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .accessibilityIdentifier("flightAlertNotice")

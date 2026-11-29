@@ -40,7 +40,7 @@ enum MapHomeMapGestures {
     }
 
     /// 길게 누르기 시작이면 누른 지점을 돌려준다. 두 손가락 이상이면 핀치로 본다.
-    static func longPressPoint(_ gesture: UILongPressGestureRecognizer, in view: UIView) -> CGPoint? {
+    @MainActor static func longPressPoint(_ gesture: UILongPressGestureRecognizer, in view: UIView) -> CGPoint? {
         guard gesture.state == .began, gesture.numberOfTouches <= 1 else { return nil }
         let point = gesture.location(in: view)
         // 누른 자리 위에 「메모 추가」 말풍선을 띄우려고 창 기준 위치를 남긴다(엔진마다 따로 계산하지 않는다).
@@ -49,5 +49,5 @@ enum MapHomeMapGestures {
     }
 
     /// 마지막으로 길게 누른 자리(창 좌표). 말풍선을 핀 위에 놓는 데만 쓴다.
-    nonisolated(unsafe) static var lastLongPressWindowPoint: CGPoint?
+    @MainActor static var lastLongPressWindowPoint: CGPoint?
 }

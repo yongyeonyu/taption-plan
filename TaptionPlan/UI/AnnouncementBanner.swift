@@ -34,7 +34,7 @@ struct AnnouncementBanner: View {
             .padding(.trailing, 2)
             .padding(.vertical, 2)
             .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+            .taptionShadow(.banner)
             .padding(.horizontal, 16)
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .onTapGesture { isSheetPresented = true }

@@ -1,4 +1,5 @@
 import CoreLocation
+import os
 import Photos
 import AVKit
 import SwiftUI
@@ -136,24 +137,27 @@ enum MapHomePhotoPolicy {
     }
 }
 
-private final class LockedRequestID: @unchecked Sendable {
-    private let lock = NSLock()
-    private var id: PHImageRequestID?
-    private var isCancelled = false
+private final class LockedRequestID: Sendable {
+    private struct State {
+        var id: PHImageRequestID?
+        var isCancelled = false
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
     func set(_ newID: PHImageRequestID) {
-        lock.lock()
-        id = newID
-        let cancelled = isCancelled
-        lock.unlock()
+        let cancelled = state.withLock { state in
+            state.id = newID
+            return state.isCancelled
+        }
         if cancelled { PHImageManager.default().cancelImageRequest(newID) }
     }
 
     func cancel() {
-        lock.lock()
-        isCancelled = true
-        let current = id
-        lock.unlock()
+        let current = state.withLock { state in
+            state.isCancelled = true
+            return state.id
+        }
         if let current { PHImageManager.default().cancelImageRequest(current) }
     }
 }

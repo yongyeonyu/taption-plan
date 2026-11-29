@@ -1,18 +1,17 @@
 import Foundation
+import os
 import SwiftUI
 
 enum MapHomeStickmanActionResolver {
     // 현재 시각의 판정에 쓰이는 원본만 hash한다. 활성 기록의 필드 변경도
     // fingerprint에 포함하므로 개수와 ID가 같아도 오래된 결과를 쓰지 않는다.
-    private static let actionCacheLock = NSLock()
     private struct ActionCacheKey: Hashable {
         let date: Date
         let inputFingerprint: Int
     }
 
     private static let actionCacheLimit = 128
-    nonisolated(unsafe) private static var actionCache:
-        [ActionCacheKey: MapHomeStickmanAction] = [:]
+    private static let actionCache = OSAllocatedUnfairLock(initialState: [ActionCacheKey: MapHomeStickmanAction]())
 
     private static func actionCacheKey(
         date: Date,
@@ -63,12 +62,7 @@ enum MapHomeStickmanActionResolver {
             readings: readings,
             sleepSessions: sleepSessions
         )
-        actionCacheLock.lock()
-        if let cached = actionCache[key] {
-            actionCacheLock.unlock()
-            return cached
-        }
-        actionCacheLock.unlock()
+        if let cached = actionCache.withLock({ $0[key] }) { return cached }
         let result = _computeAction(
             at: date,
             actuals: actuals,
@@ -78,12 +72,12 @@ enum MapHomeStickmanActionResolver {
             readings: readings,
             sleepSessions: sleepSessions
         )
-        actionCacheLock.lock()
-        if actionCache.count >= actionCacheLimit {
-            actionCache.removeAll(keepingCapacity: true)
+        actionCache.withLock { cache in
+            if cache.count >= actionCacheLimit {
+                cache.removeAll(keepingCapacity: true)
+            }
+            cache[key] = result
         }
-        actionCache[key] = result
-        actionCacheLock.unlock()
         return result
     }
 
@@ -466,8 +460,7 @@ enum MapHomeStickmanActionResolver {
     }
 
     static func clearActionCache() {
-        actionCacheLock.lock(); defer { actionCacheLock.unlock() }
-        actionCache.removeAll(keepingCapacity: true)
+        actionCache.withLock { $0.removeAll(keepingCapacity: true) }
     }
 
     private static func dailyAction(title: String, behavior: String?) -> MapHomeStickmanAction? {

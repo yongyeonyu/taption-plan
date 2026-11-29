@@ -10,7 +10,7 @@ public protocol TaptionDiagnosticsRecording: Sendable {
 extension TaptionPlanDiagnosticsLogger: TaptionDiagnosticsRecording {}
 
 public enum TaptionDiagnosticsLog {
-    /// 이 작업(과 자식 작업)이 쓰는 기록 대상. `Task.detached`는 물려받지 않으므로 기본 파일 로그로 간다.
+    /// 이 작업(과 자식 작업)이 쓰는 기록 대상. 분리된 작업(detached)은 물려받지 않으므로 기본 파일 로그로 간다.
     @TaskLocal public static var recorder: any TaptionDiagnosticsRecording = TaptionPlanDiagnosticsLogger.shared
 
     public static func record(

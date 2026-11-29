@@ -1,4 +1,5 @@
 import Foundation
+import os
 import TaptionPlanEngine
 import TaptionPlanStore
 import TaptionWatchSync
@@ -74,8 +75,7 @@ public enum RecordAnalysisCategoryPolicy: Sendable {
     // 분류는 순수 함수(입력: title/behavior/categoryID/evidence)이므로 그
     // 입력이 그대로면 결과도 같다. 뷰 body 경로에서 하루 actuals × 수십
     // 키워드 contains가 재실행돼 watchdog(36초)을 넘기던 CRS0925W01의 뿌리.
-    private static let cacheLock = NSLock()
-    nonisolated(unsafe) private static var categoryCache: [String: String] = [:]
+    private static let categoryCache = OSAllocatedUnfairLock(initialState: [String: String]())
 
     private static func cacheKey(_ actual: ActualRecord) -> String {
         "\(actual.id.uuidString)|\(actual.title)|\(actual.behavior ?? "")|\(actual.categoryID)|\(actual.source)|\(actual.manuallyCorrected)|\(actual.evidence.joined(separator: ","))"
@@ -116,17 +116,12 @@ public enum RecordAnalysisCategoryPolicy: Sendable {
     /// 분류 결과는 레코드 입력 기준으로 캐시한다(CRS0925W01).
     public static func categoryID(for actual: ActualRecord) -> String {
         let key = cacheKey(actual)
-        cacheLock.lock()
-        if let cached = categoryCache[key] {
-            cacheLock.unlock()
-            return cached
-        }
-        cacheLock.unlock()
+        if let cached = categoryCache.withLock({ $0[key] }) { return cached }
         let result = _computeCategoryID(for: actual)
-        cacheLock.lock()
-        if categoryCache.count >= 4_096 { categoryCache.removeAll(keepingCapacity: true) }
-        categoryCache[key] = result
-        cacheLock.unlock()
+        categoryCache.withLock { cache in
+            if cache.count >= 4_096 { cache.removeAll(keepingCapacity: true) }
+            cache[key] = result
+        }
         return result
     }
 

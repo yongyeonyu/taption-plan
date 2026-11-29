@@ -1411,6 +1411,9 @@
 - RFT1128A06: `AppShellView.swift`(1,179줄 → 686줄)에서 잠금 화면·PIN 입력(`MapHomeAppLockView`·`AppLockPINSheet`)을 `UI/AppShellLockScreen.swift`로, Pro 이용 화면(`TaptionProAccessView`)을 `UI/TaptionProAccessView.swift`로 옮김. 코드는 그대로, 잠금 두 타입만 `private` → 모듈 안 공개.
 - RFT1128A07: 진단 기록을 바꿔 끼울 수 있게 `TaptionDiagnosticsRecording` 프로토콜과 `TaptionDiagnosticsLog.record`(작업 단위 `@TaskLocal` 기록 대상, 기본값은 지금 파일 로그 `shared`)를 `TaptionDiagnostics`에 둠. 앱·`TaptionDayEngine`의 `TaptionPlanDiagnosticsLogger.shared.record(` 265곳을 바꿈. 작업 묶음(`beginOperation`)·`combinedLog`·`clear`는 그대로 `shared`. 패키지 시험 3건 추가(기본값·가로채기·자식 작업 물려받기).
 - RFT1128A08: 중계 서버 부르기(`RelayCall`·`RelayResult`)를 앱 `Core/RelayCall.swift`에서 `TaptionAssistantKit`으로 옮겨 `TripRelay`·`AssistantRegistration`과 같은 패키지에 둠(공개 API만 붙임, 동작 불변). 새 `TaptionRelayKit` 패키지는 만들지 않음 — 중계 통신이 이미 `TaptionAssistantKit`에 있어 따로 떼면 의존만 늘어남.
+- RFT1128A09: 잠금으로만 지키던 정적 상태를 `OSAllocatedUnfairLock`으로 바꿔 컴파일러가 확인하게 함 — 분류·이동 수단·막대 사람 동작 캐시, 테마 캐시, 앱 그룹 공급자(`nonisolated(unsafe)` 6곳), 사진 요청 ID·분류 순번 울타리(`@unchecked Sendable` 2곳). 길게 누른 자리는 `@MainActor`. `Task.detached` 30곳은 화면 밖 계산을 우선순위와 함께 떼는 의도된 쓰임이라 두었음. 구조 기준선을 unchecked 23→21, unsafe 11→5, detached 34→30으로 낮춰 잠금.
+- RFT1128A10: 공지·항공 알림·여행 붙여넣기 띠가 같이 쓰던 그림자를 `taptionShadow(.banner)`로 이름 붙임(값 같음, 화면 불변). 지도 칩 하나로 묶기(5-6)와 남은 개별 그림자는 화면 모양이 바뀌어 대표 확인 뒤로 둠.
+- 검증(RFT1128A09~10): 앱 전체 3,509건 실패 0(건너뜀 26), 패키지 TaptionPlanCore 92·TaptionPlanStore 28·TaptionDayEngine 2 실패 0, 구조 지표·경계 검사 통과.
 - 검증: 앱 `TaptionPlanTests` 전체 3,497건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 지운 시험 3건 빠짐). `TaptionPlanCore`·`TaptionMapCache`·`TaptionPlanStore`·`TaptionDayEngine` 빌드·시험, 구조 지표·경계 검사 통과.
 
 ### 심사·개인정보 2차 (2026-11-28, ASR1128A01~05, 대표 「남은 액션아이템 전부 실행」 웨이브 1)

@@ -9,9 +9,9 @@
     "5000+": 0
   },
   "risk": {
-    "unchecked_sendable": 23,
-    "nonisolated_unsafe": 11,
-    "detached_tasks": 34,
+    "unchecked_sendable": 21,
+    "nonisolated_unsafe": 5,
+    "detached_tasks": 30,
     "force_try": 0,
     "fatal_error": 2,
     "main_queue": 7

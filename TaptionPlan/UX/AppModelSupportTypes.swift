@@ -1,4 +1,5 @@
 import Foundation
+import os
 import TaptionPlanCore
 
 struct WatchSensorTimelineData: Sendable {
@@ -64,24 +65,19 @@ struct ActivityClassificationSourceSnapshot: Sendable {
     }
 }
 
-final class ActivityClassificationRevisionFence: @unchecked Sendable {
-    private let lock = NSLock()
-    private var value: UInt64
+final class ActivityClassificationRevisionFence: Sendable {
+    private let value: OSAllocatedUnfairLock<UInt64>
 
     init(_ revision: UInt64 = 0) {
-        value = revision
+        value = OSAllocatedUnfairLock(initialState: revision)
     }
 
     var currentRevision: UInt64 {
-        lock.lock()
-        defer { lock.unlock() }
-        return value
+        value.withLock { $0 }
     }
 
     func advance(to revision: UInt64) {
-        lock.lock()
-        value = revision
-        lock.unlock()
+        value.withLock { $0 = revision }
     }
 
     func check(_ expectedRevision: UInt64) throws {
