@@ -1,7 +1,19 @@
 {
- "ui": 5766,
+ "ui": 5778,
  "catalog": 509,
  "unread": [
+  {
+   "file": "TaptionPlan/UI/RideInfoRow.swift",
+   "line": 11,
+   "ko": "ride",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/RideInfoRow.swift",
+   "line": 28,
+   "ko": "_ ride: TravelRideFields",
+   "en": "MapHomeLanguage"
+  },
   {
    "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Icons/SeasonPackMenu.swift",
    "line": 6,
@@ -1018,7 +1030,7 @@
   },
   {
    "file": "TaptionPlan/UI/TravelPlanTable.swift",
-   "line": 617,
+   "line": 618,
    "ko": "money.amount",
    "en": "language"
   },

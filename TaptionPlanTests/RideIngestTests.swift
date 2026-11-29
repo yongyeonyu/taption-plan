@@ -1,0 +1,171 @@
+import XCTest
+import TaptionPlanEngine
+import TaptionPlanStore
+@testable import TaptionPlan
+
+/// 기차·버스·배 예약 알림 → 카드(TRN1120A01 D-8). 문구는 지어낸 예시이고 실제 이름·번호가 아니다.
+@MainActor
+final class RideIngestTests: XCTestCase {
+    static let ktx = "[Web발신]\n[코레일] 홍*동님 승차권 예약\n12월 20일 KTX 101열차\n서울(08:00)→부산(10:39)\n3호차 12A\n59,800원 예약번호 1234-5678"
+    static let srt = "[SRT] 12/20 수서(09:00)→부산(11:30) SRT 301 5호차 7B 결제완료 52,600원"
+    static let bus = "[티머니고속버스] 예매완료 12/20 07:00 서울경부→부산 우등 23,800원 좌석 12"
+    static let ferry = "[가보고싶은섬] 승선권 예매 12월 20일 인천항 → 백령도 코리아호 승선 08:00 출항 08:30 일반실 65,000원"
+    static let flight = "[대한항공] 예약 확정 KE1201 12/20 김포 09:00 → 제주 10:10"
+
+    override func setUp() {
+        super.setUp()
+        UserDefaults.standard.removeObject(forKey: FlightAutoCard.autoTripKey)
+        UserDefaults.standard.removeObject(forKey: FlightInbox.key)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.removeObject(forKey: FlightAutoCard.autoTripKey)
+        UserDefaults.standard.removeObject(forKey: FlightInbox.key)
+        super.tearDown()
+    }
+
+    func testTrainNoticeReadsNumberRouteTimesSeatAndFare() throws {
+        let ride = try XCTUnwrap(RideParser.parse(Self.ktx))
+        XCTAssertEqual(ride.vehicle, .train)
+        XCTAssertEqual(ride.serviceNumber, "KTX 101")
+        XCTAssertEqual(ride.origin, "서울")
+        XCTAssertEqual(ride.destination, "부산")
+        XCTAssertEqual(ride.date, FlightAlertDate(month: 12, day: 20))
+        XCTAssertEqual(ride.departure, FlightAlertTime(hour: 8, minute: 0))
+        XCTAssertEqual(ride.arrival, FlightAlertTime(hour: 10, minute: 39))
+        XCTAssertEqual(ride.car, "3")
+        XCTAssertEqual(ride.seat, "12A")
+        XCTAssertEqual(ride.fare, 59_800)
+        XCTAssertEqual(ride.reservation, "1234-5678")
+        XCTAssertEqual(ride.status, "booked")
+        let srt = try XCTUnwrap(RideParser.parse(Self.srt))
+        XCTAssertEqual(srt.serviceNumber, "SRT 301")
+        XCTAssertEqual(srt.origin, "수서")
+        // 「ITX-새마을」의 「-」를 구간으로 읽지 않는다.
+        let itx = try XCTUnwrap(RideParser.parse("[코레일] 12/21 ITX-새마을 1001 용산역(07:10)→전주역(10:05) 예약"))
+        XCTAssertEqual(itx.serviceNumber, "ITX-새마을 1001")
+        XCTAssertEqual(itx.origin, "용산")
+        XCTAssertEqual(itx.destination, "전주")
+    }
+
+    func testBusAndFerryNotices() throws {
+        let bus = try XCTUnwrap(RideParser.parse(Self.bus))
+        XCTAssertEqual(bus.vehicle, .expressBus)
+        XCTAssertEqual(bus.origin, "서울경부")
+        XCTAssertEqual(bus.destination, "부산")
+        XCTAssertEqual(bus.departure, FlightAlertTime(hour: 7, minute: 0))
+        XCTAssertEqual(bus.serviceName, "우등")
+        XCTAssertEqual(bus.serviceNumber, "07:00 서울경부→부산")
+        XCTAssertEqual(bus.fare, 23_800)
+        XCTAssertEqual(RideParser.parse("[시외버스] 예매 12/20 10:20 출발 원주 도착 강릉 일반 13,000원")?.vehicle, .intercityBus)
+        let ferry = try XCTUnwrap(RideParser.parse(Self.ferry))
+        XCTAssertEqual(ferry.vehicle, .ferry)
+        XCTAssertEqual(ferry.origin, "인천항")
+        XCTAssertEqual(ferry.destination, "백령도")
+        XCTAssertEqual(ferry.boarding, FlightAlertTime(hour: 8, minute: 0))
+        XCTAssertEqual(ferry.departure, FlightAlertTime(hour: 8, minute: 30), "departure is the sailing time, not boarding")
+        XCTAssertEqual(ferry.serviceNumber, "코리아호")
+        XCTAssertEqual(ferry.serviceName, "일반실")
+    }
+
+    func testFourKindsDoNotCrossOver() {
+        XCTAssertEqual(RideParser.parse(Self.ktx)?.vehicle, .train)
+        XCTAssertEqual(RideParser.parse(Self.bus)?.vehicle, .expressBus)
+        XCTAssertEqual(RideParser.parse(Self.ferry)?.vehicle, .ferry)
+        XCTAssertNil(RideParser.parse(Self.flight), "a flight notice stays with flights")
+        XCTAssertNil(RideParser.parse("[대한항공] KE1201 탑승 안내 김포공항 국내선 2층 09:00"))
+        // 결제 문자에는 구간이 없어 승인 날짜로 카드를 만들지 않는다.
+        XCTAssertNil(RideParser.parse("[Web발신] 가나카드 승인 59,800원 일시불 11/29 10:03 코레일"))
+        XCTAssertNil(RideParser.parse("(광고) [코레일] 12/20 서울→부산 특가"))
+        XCTAssertTrue(FlightIngest.looksLikeFlightAlert(Self.ktx))
+        XCTAssertTrue(FlightIngest.looksLikeFlightAlert(Self.flight))
+    }
+
+    func testTrainNoticeMakesOneCardAndAutoTrip() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let first = await model.ingestFlightAlert(Self.ktx, source: .paste)
+        XCTAssertEqual(first, .rideAttached(kind: "train", created: true))
+        let trip = try XCTUnwrap(model.snapshot.settings.travelTrips?.first)
+        XCTAssertEqual(trip.title, "부산 당일")
+        XCTAssertEqual(trip.countryCode, "KR")
+        XCTAssertTrue(trip.startDay.hasSuffix("-12-20"))
+        let cards = (model.snapshot.settings.travelTripItems ?? []).filter { $0.kind == "train" }
+        XCTAssertEqual(cards.count, 1)
+        let card = try XCTUnwrap(cards.first)
+        XCTAssertEqual(card.title, "KTX 101 서울→부산")
+        XCTAssertEqual(card.end.timeIntervalSince(card.start), 159 * 60)
+        XCTAssertEqual(card.ride?.seatNumber, "12A")
+        XCTAssertEqual(card.ride?.departureTime, "08:00")
+        XCTAssertEqual(card.source, "alert")
+        XCTAssertEqual(RideInfoRow.text(try XCTUnwrap(card.ride), language: .korean), "KTX 101 · 3호차 · 좌석 12A · 출발 08:00 · 도착 10:39 · ₩59,800")
+        // 같은 예약이 다시 와도 카드는 한 장.
+        let again = await model.ingestFlightAlert(Self.ktx, source: .paste)
+        XCTAssertEqual(again, .rideAttached(kind: "train", created: false))
+        XCTAssertEqual((model.snapshot.settings.travelTripItems ?? []).filter { $0.kind == "train" }.count, 1)
+        XCTAssertEqual(model.snapshot.settings.travelTrips?.count, 1)
+    }
+
+    func testFerryCancellationKeepsTheCard() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        _ = await model.ingestFlightAlert(Self.ferry, source: .paste)
+        let card = try XCTUnwrap((model.snapshot.settings.travelTripItems ?? []).first { $0.kind == "ferry" })
+        XCTAssertEqual(card.ride?.boardingTime, "08:00")
+        XCTAssertEqual(card.ride?.departureTime, "08:30")
+        let cancel = await model.ingestFlightAlert("[가보고싶은섬] 12월 20일 인천항→백령도 코리아호 기상 악화로 결항되었습니다", source: .paste)
+        XCTAssertEqual(cancel, .rideAttached(kind: "ferry", created: false))
+        let after = try XCTUnwrap((model.snapshot.settings.travelTripItems ?? []).first { $0.kind == "ferry" })
+        XCTAssertEqual(after.itemID, card.itemID, "the card stays")
+        XCTAssertEqual(after.ride?.status, "cancelled")
+        XCTAssertEqual(after.ride?.departureTime, "08:30")
+        // 붙일 카드가 없는 취소는 새 카드를 만들지 않는다.
+        let stray = await model.ingestFlightAlert("[코레일] 12/22 KTX 205 부산(18:00)→서울(20:40) 예약 취소되었습니다", source: .paste)
+        XCTAssertEqual(stray, .deferred)
+        XCTAssertFalse((model.snapshot.settings.travelTripItems ?? []).contains { $0.kind == "train" })
+    }
+
+    func testWithoutTimeOrTripNothingIsMadeUp() async {
+        UserDefaults.standard.set(false, forKey: FlightAutoCard.autoTripKey)
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let noTrip = await model.ingestFlightAlert(Self.bus, source: .paste)
+        XCTAssertEqual(noTrip, .noTrip)
+        XCTAssertEqual(FlightInbox.pending().count, 1, "kept until a trip exists")
+        UserDefaults.standard.removeObject(forKey: FlightAutoCard.autoTripKey)
+        let noTime = await model.ingestFlightAlert("[코레일] 12월 20일 KTX 101 서울→부산 예약", source: .paste)
+        XCTAssertEqual(noTime, .lookupFailed, "no time, no made-up card")
+        XCTAssertNil(model.snapshot.settings.travelTrips)
+    }
+
+    func testRideFieldsRoundTripAndOldBytesStay() throws {
+        var item = TravelTripItem(tripID: "t", itemID: "i", kind: "train", title: "x", start: .init(timeIntervalSince1970: 0), end: .init(timeIntervalSince1970: 60),
+                                  startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil)
+        let plain = try JSONEncoder().encode(item)
+        XCTAssertFalse(String(decoding: plain, as: UTF8.self).contains("rideLog"))
+        item.ride = TravelRideFields(vehicleKind: "train", serviceNumber: "KTX 101")
+        XCTAssertEqual(item.ride?.serviceNumber, "KTX 101")
+        item.rideLog = "{broken"
+        XCTAssertNil(item.ride)
+        item.ride = nil
+        XCTAssertNil(item.rideLog)
+    }
+    func testTrainAndBusLookupDecode() {
+        let train = Data(#"{"source":"tago","resolved":true,"trains":[{"trainNumber":"101","trainType":"KTX","serviceNumber":"KTX 101","departureTime":"08:00","arrivalTime":"10:39","durationMinutes":159,"dayOffset":0,"fare":59800},{"trainNumber":"9","departureTime":"25:00","dayOffset":0}]}"#.utf8)
+        guard case .found(let result) = TrainLookup.decode(train, status: 200) else { return XCTFail() }
+        XCTAssertEqual(result.trains.map(\.trainNumber), ["101"], "a bad clock is dropped")
+        XCTAssertEqual(TrainLookup.decode(Data(), status: 503), .unavailable(.keyMissing))
+        XCTAssertEqual(TrainLookup.decode(Data(), status: 404), .unavailable(.routeMissing))
+        XCTAssertEqual(TrainLookup.decode(Data(), status: 429), .unavailable(.limited))
+        XCTAssertEqual(TrainLookup.query(from: "서울", to: "부산", day: "2026-12-20", train: "KTX 101").last?.value, "101")
+        let pick = Data(#"{"source":"tago","resolved":false,"candidates":{"from":[{"id":"A","name":"부산사상"}],"to":[]},"trains":[]}"#.utf8)
+        guard case .found(let choices) = TrainLookup.decode(pick, status: 200) else { return XCTFail() }
+        XCTAssertFalse(choices.resolved)
+        XCTAssertEqual(choices.candidates?.from.first?.name, "부산사상")
+        let today = Data(#"{"source":"tago","available":false,"resolved":true,"note":"intercity_today_only","buses":[]}"#.utf8)
+        guard case .found(let bus) = BusLookup.decode(today, status: 200) else { return XCTFail() }
+        XCTAssertTrue(bus.isTodayOnly)
+        XCTAssertFalse(bus.isAvailable)
+        XCTAssertEqual(BusLookup.query(from: "서울경부", to: "부산", day: "2026-12-20", kind: .intercity).last?.value, "intercity")
+    }
+}

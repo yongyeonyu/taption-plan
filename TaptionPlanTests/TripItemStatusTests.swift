@@ -727,7 +727,8 @@ final class TravelTripUnitTests: XCTestCase {
 
     /// TVU1113A01: 계획표가 여행의 열 구성을 따른다 — 열 수, 칸 자리, 누른 자리의 열, 제목.
     func testPlanTableFollowsTripColumns() throws {
-        XCTAssertEqual(Set(TravelPlanColumns.allKinds), Set(TravelQuickEntrySheet.kinds.map(\.rawValue)), "종류 12가지가 같다")
+        // 기차·버스·배는 열을 늘리지 않고 「이동」 열에 놓는다(TRN1120A01 D-1-4).
+        XCTAssertEqual(Set(TravelPlanColumns.allKinds), Set(TravelQuickEntrySheet.kinds.map(\.rawValue).filter { !TripImportItem.Kind.isRide($0) }), "종류 12가지가 같다")
         let start = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-03T10:00:00+09:00"))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))

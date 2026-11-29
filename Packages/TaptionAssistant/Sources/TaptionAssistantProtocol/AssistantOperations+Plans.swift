@@ -6,7 +6,7 @@ extension AssistantOperations {
     public static let plans: [any AssistantOperationReading.Type] = [PlanQuickAction.self, AddTripItem.self, UpdateTripItem.self, DeleteTripItem.self]
 
     /// 여행 일정 종류 이름. 앱의 `TripImportItem.Kind`와 같아야 한다(앱 시험이 본다).
-    public static let tripItemKinds = ["flight", "lodging", "meal", "cafe", "sight", "photo", "shopping", "activity", "rest", "sleep", "transfer", "other"]
+    public static let tripItemKinds = ["flight", "lodging", "meal", "cafe", "sight", "photo", "shopping", "activity", "rest", "sleep", "transfer", "other", "train", "bus", "ferry"]
 
     /// ISO 시각 글의 오프셋(초). `Z`는 0.
     public static func offsetSeconds(_ text: String?) -> Int? {

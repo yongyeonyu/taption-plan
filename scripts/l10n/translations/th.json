@@ -6679,6 +6679,18 @@
 "자동 추가 취소|Undo auto add": "เลิกทำการเพิ่มอัตโนมัติ",
 "자동 추가됨 · 결제 문자|Added automatically · payment text": "เพิ่มอัตโนมัติ · ข้อความชำระเงิน",
 "자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger.": "ลบเที่ยวบินที่เพิ่มอัตโนมัตินี้ไหม รายจ่ายยังอยู่ในบัญชี",
-"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "เมื่อมีข้อความชำระค่าตั๋วที่มีเลขเที่ยวบินและวันขึ้นเครื่อง และวันนั้นยังไม่มีทริป แอปจะสร้างทริป «ปลายทาง ไปกลับวันเดียว» พร้อมเที่ยวบิน ปิดไว้จะเพิ่มเที่ยวบินเฉพาะทริปที่มีอยู่"
+"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "เมื่อมีข้อความชำระค่าตั๋วที่มีเลขเที่ยวบินและวันขึ้นเครื่อง และวันนั้นยังไม่มีทริป แอปจะสร้างทริป «ปลายทาง ไปกลับวันเดียว» พร้อมเที่ยวบิน ปิดไว้จะเพิ่มเที่ยวบินเฉพาะทริปที่มีอยู่",
+"{0} 카드를 만들었어요.|Created the {0} card.": "สร้างการ์ด{0}แล้ว",
+"{0} 카드의 시각·상태를 고쳤어요.|Updated the {0} card.": "อัปเดตการ์ด{0}แล้ว",
+"{0}호차|Car {0}": "ตู้ {0}",
+"결항·취소|Cancelled": "ยกเลิก",
+"도착 {0}|Arrives {0}": "ถึง {0}",
+"변경됨|Changed": "เปลี่ยนแปลง",
+"승선 {0}|Boarding {0}": "ขึ้นเรือ {0}",
+"좌석 {0}|Seat {0}": "ที่นั่ง {0}",
+"출발 {0}|Departs {0}": "ออก {0}",
+"출발 시각 확인 필요|Check departure time": "ตรวจสอบเวลาออก",
+"출항 {0}|Departs {0}": "ออก {0}",
+"출항 시각 확인 필요|Check departure time": "ตรวจสอบเวลาออก"
 }
 }

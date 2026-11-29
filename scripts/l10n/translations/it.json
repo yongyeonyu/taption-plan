@@ -6679,6 +6679,18 @@
 "자동 추가 취소|Undo auto add": "Annulla aggiunta automatica",
 "자동 추가됨 · 결제 문자|Added automatically · payment text": "Aggiunto automaticamente · SMS di pagamento",
 "자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger.": "Rimuovere questo volo aggiunto automaticamente? La spesa resta nel registro.",
-"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "Quando arriva un SMS di pagamento con numero di volo e data d’imbarco e nessun viaggio copre quel giorno, viene creato un viaggio «gita di un giorno alla destinazione» con il volo. Se disattivato, i voli vengono aggiunti solo ai viaggi esistenti."
+"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "Quando arriva un SMS di pagamento con numero di volo e data d’imbarco e nessun viaggio copre quel giorno, viene creato un viaggio «gita di un giorno alla destinazione» con il volo. Se disattivato, i voli vengono aggiunti solo ai viaggi esistenti.",
+"{0} 카드를 만들었어요.|Created the {0} card.": "Scheda {0} creata.",
+"{0} 카드의 시각·상태를 고쳤어요.|Updated the {0} card.": "Scheda {0} aggiornata.",
+"{0}호차|Car {0}": "Carrozza {0}",
+"결항·취소|Cancelled": "Cancellato",
+"도착 {0}|Arrives {0}": "Arrivo {0}",
+"변경됨|Changed": "Modificato",
+"승선 {0}|Boarding {0}": "Imbarco {0}",
+"좌석 {0}|Seat {0}": "Posto {0}",
+"출발 {0}|Departs {0}": "Partenza {0}",
+"출발 시각 확인 필요|Check departure time": "Controlla l’orario di partenza",
+"출항 {0}|Departs {0}": "Partenza {0}",
+"출항 시각 확인 필요|Check departure time": "Controlla l’orario di partenza"
 }
 }

@@ -191,6 +191,7 @@
 		A1A1120A0400000000000002 /* AssistantRealtimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0400000000000002 /* AssistantRealtimeTests.swift */; };
 		A1A1120A0200000000000003 /* FlightSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0200000000000003 /* FlightSearchTests.swift */; };
 		A1A1120A0300000000000002 /* FlightFareTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0300000000000002 /* FlightFareTests.swift */; };
+		A1TRN1120A0100000000005 /* RideIngestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRN1120A0100000000005 /* RideIngestTests.swift */; };
 		A1A1120A0500000000000002 /* TripPackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0500000000000002 /* TripPackTests.swift */; };
 		A1C11121A020000000000002 /* TripPackSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A020000000000002 /* TripPackSearchTests.swift */; };
 		A1C11124A010000000000004 /* DeviceUsageReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11124A010000000000004 /* DeviceUsageReportTests.swift */; };
@@ -336,6 +337,9 @@
 		A1FLT1119A0100000000021 /* FlightPrep.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000021 /* FlightPrep.swift */; };
 		A1FLT1119A0100000000013 /* FlightIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000013 /* FlightIntents.swift */; };
 		A1FLT1119A0100000000012 /* FlightIngest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000012 /* FlightIngest.swift */; };
+		A1TRN1120A0100000000003 /* BusLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRN1120A0100000000003 /* BusLookup.swift */; };
+		A1TRN1120A0100000000002 /* TrainLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRN1120A0100000000002 /* TrainLookup.swift */; };
+		A1TRN1120A0100000000001 /* RideIngest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRN1120A0100000000001 /* RideIngest.swift */; };
 		A1FLT1119A0100000000011 /* FlightCardMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000011 /* FlightCardMapping.swift */; };
 		A1FLT1119A0100000000002 /* FlightPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000002 /* FlightPlacement.swift */; };
 		A1FLT1119A0100000000001 /* FlightLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FLT1119A0100000000001 /* FlightLookup.swift */; };
@@ -539,6 +543,7 @@
 		A1A1120A0400000000000001 /* AssistantRealtime.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0400000000000001 /* AssistantRealtime.swift */; };
 		A1A1120A0200000000000002 /* FlightSearchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0200000000000002 /* FlightSearchViews.swift */; };
 		A1A1120A0300000000000001 /* FlightFare.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0300000000000001 /* FlightFare.swift */; };
+		A1TRN1120A0100000000004 /* RideInfoRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRN1120A0100000000004 /* RideInfoRow.swift */; };
 		A1A1120A0500000000000001 /* TripPackModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1120A0500000000000001 /* TripPackModels.swift */; };
 		A1C11121A020000000000001 /* TripPackSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11121A020000000000001 /* TripPackSearch.swift */; };
 		A1C11124A010000000000002 /* DeviceUsageReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C11124A010000000000002 /* DeviceUsageReport.swift */; };
@@ -1075,6 +1080,7 @@
 		F1A1120A0400000000000002 /* AssistantRealtimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRealtimeTests.swift; sourceTree = "<group>"; };
 		F1A1120A0200000000000003 /* FlightSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightSearchTests.swift; sourceTree = "<group>"; };
 		F1A1120A0300000000000002 /* FlightFareTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightFareTests.swift; sourceTree = "<group>"; };
+		F1TRN1120A0100000000005 /* RideIngestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideIngestTests.swift; sourceTree = "<group>"; };
 		F1A1120A0500000000000002 /* TripPackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPackTests.swift; sourceTree = "<group>"; };
 		F1C11121A020000000000002 /* TripPackSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPackSearchTests.swift; sourceTree = "<group>"; };
 		F1C11124A010000000000004 /* DeviceUsageReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceUsageReportTests.swift; sourceTree = "<group>"; };
@@ -1211,6 +1217,9 @@
 		F1FLT1119A0100000000021 /* FlightPrep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightPrep.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000013 /* FlightIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightIntents.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000012 /* FlightIngest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightIngest.swift; sourceTree = "<group>"; };
+		F1TRN1120A0100000000003 /* BusLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusLookup.swift; sourceTree = "<group>"; };
+		F1TRN1120A0100000000002 /* TrainLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainLookup.swift; sourceTree = "<group>"; };
+		F1TRN1120A0100000000001 /* RideIngest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideIngest.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000011 /* FlightCardMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightCardMapping.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000002 /* FlightPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightPlacement.swift; sourceTree = "<group>"; };
 		F1FLT1119A0100000000001 /* FlightLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightLookup.swift; sourceTree = "<group>"; };
@@ -1407,6 +1416,7 @@
 		F1A1120A0400000000000001 /* AssistantRealtime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRealtime.swift; sourceTree = "<group>"; };
 		F1A1120A0200000000000002 /* FlightSearchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightSearchViews.swift; sourceTree = "<group>"; };
 		F1A1120A0300000000000001 /* FlightFare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightFare.swift; sourceTree = "<group>"; };
+		F1TRN1120A0100000000004 /* RideInfoRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideInfoRow.swift; sourceTree = "<group>"; };
 		F1A1120A0500000000000001 /* TripPackModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPackModels.swift; sourceTree = "<group>"; };
 		F1C11121A020000000000001 /* TripPackSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPackSearch.swift; sourceTree = "<group>"; };
 		F1C11124A010000000000002 /* DeviceUsageReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceUsageReport.swift; sourceTree = "<group>"; };
@@ -1905,6 +1915,7 @@
 				F1A1120A0400000000000002 /* AssistantRealtimeTests.swift */,
 				F1A1120A0200000000000003 /* FlightSearchTests.swift */,
 				F1A1120A0300000000000002 /* FlightFareTests.swift */,
+				F1TRN1120A0100000000005 /* RideIngestTests.swift */,
 				F1A1120A0500000000000002 /* TripPackTests.swift */,
 				F1C11121A020000000000002 /* TripPackSearchTests.swift */,
 				F1C11124A010000000000004 /* DeviceUsageReportTests.swift */,
@@ -2131,6 +2142,7 @@
 				F1A1120A0400000000000001 /* AssistantRealtime.swift */,
 				F1A1120A0200000000000002 /* FlightSearchViews.swift */,
 				F1A1120A0300000000000001 /* FlightFare.swift */,
+				F1TRN1120A0100000000004 /* RideInfoRow.swift */,
 				F1A1120A0500000000000001 /* TripPackModels.swift */,
 				F1C11121A020000000000001 /* TripPackSearch.swift */,
 				F1C11124A010000000000002 /* DeviceUsageReport.swift */,
@@ -2489,6 +2501,9 @@
 				F1FLT1119A0100000000021 /* FlightPrep.swift */,
 				F1FLT1119A0100000000013 /* FlightIntents.swift */,
 				F1FLT1119A0100000000012 /* FlightIngest.swift */,
+				F1TRN1120A0100000000003 /* BusLookup.swift */,
+				F1TRN1120A0100000000002 /* TrainLookup.swift */,
+				F1TRN1120A0100000000001 /* RideIngest.swift */,
 				F1FLT1119A0100000000011 /* FlightCardMapping.swift */,
 				F1FLT1119A0100000000002 /* FlightPlacement.swift */,
 				F1FLT1119A0100000000001 /* FlightLookup.swift */,
@@ -3207,6 +3222,7 @@
 				A1A1120A0400000000000001 /* AssistantRealtime.swift in Sources */,
 				A1A1120A0200000000000002 /* FlightSearchViews.swift in Sources */,
 				A1A1120A0300000000000001 /* FlightFare.swift in Sources */,
+				A1TRN1120A0100000000004 /* RideInfoRow.swift in Sources */,
 				A1A1120A0500000000000001 /* TripPackModels.swift in Sources */,
 				A1C11121A020000000000001 /* TripPackSearch.swift in Sources */,
 				A1C11124A010000000000002 /* DeviceUsageReport.swift in Sources */,
@@ -3507,6 +3523,9 @@
 				A1FLT1119A0100000000021 /* FlightPrep.swift in Sources */,
 				A1FLT1119A0100000000013 /* FlightIntents.swift in Sources */,
 				A1FLT1119A0100000000012 /* FlightIngest.swift in Sources */,
+				A1TRN1120A0100000000003 /* BusLookup.swift in Sources */,
+				A1TRN1120A0100000000002 /* TrainLookup.swift in Sources */,
+				A1TRN1120A0100000000001 /* RideIngest.swift in Sources */,
 				A1FLT1119A0100000000011 /* FlightCardMapping.swift in Sources */,
 				A1FLT1119A0100000000002 /* FlightPlacement.swift in Sources */,
 				A1FLT1119A0100000000001 /* FlightLookup.swift in Sources */,
@@ -3610,6 +3629,7 @@
 				A1A1120A0400000000000002 /* AssistantRealtimeTests.swift in Sources */,
 				A1A1120A0200000000000003 /* FlightSearchTests.swift in Sources */,
 				A1A1120A0300000000000002 /* FlightFareTests.swift in Sources */,
+				A1TRN1120A0100000000005 /* RideIngestTests.swift in Sources */,
 				A1A1120A0500000000000002 /* TripPackTests.swift in Sources */,
 				A1C11121A020000000000002 /* TripPackSearchTests.swift in Sources */,
 				A1C11124A010000000000004 /* DeviceUsageReportTests.swift in Sources */,

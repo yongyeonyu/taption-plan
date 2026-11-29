@@ -63,14 +63,15 @@ struct TravelPlanTableModel: Equatable {
         var spans: [TravelPlanComparison.Span] = []
         for item in items where item.tripID == tripID {
             guard let segment = TravelTripRail.segments([item], day: day, calendar: calendar).first else { continue }
-            let column = TravelPlanColumns.index(forKind: item.kind, in: columns)
+            // 기차·버스·배는 열을 늘리지 않고 「이동」 열에 놓는다(TRN1120A01 D-1-4).
+            let column = TravelPlanColumns.index(forKind: TripImportItem.Kind.isRide(item.kind) ? "transfer" : item.kind, in: columns)
             blocks.append(Block(
                 id: item.itemID, column: column, startMinute: segment.startMinute, endMinute: segment.endMinute, title: item.title,
                 tripStatus: segment.tripStatus, status: .pending, hasNote: !(item.note ?? "").isEmpty, spent: spent[item.itemID] ?? 0,
                 colorHex: item.colorHex, planned: item.plannedSpendKRW ?? 0, kind: item.kind, parentID: item.parentItemID,
                 carriesOver: TravelTripRail.startsBefore(item, day: day, calendar: calendar)
             ))
-            spans.append(.init(id: item.itemID, start: segment.startMinute, end: segment.endMinute, isMove: item.kind == "transfer" || item.kind == "flight"))
+            spans.append(.init(id: item.itemID, start: segment.startMinute, end: segment.endMinute, isMove: item.kind == "transfer" || item.kind == "flight" || TripImportItem.Kind.isRide(item.kind)))
         }
         var nowMinute: Int?
         let limit: Int

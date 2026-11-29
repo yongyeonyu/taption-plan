@@ -415,7 +415,7 @@ enum TravelTripRail {
 
     static func railCategory(_ kind: String) -> String {
         switch TripImportItem.Kind(rawValue: kind) ?? .other {
-        case .flight, .transfer: "movement"
+        case .flight, .transfer, .train, .bus, .ferry: "movement"
         case .sleep: "sleep"
         case .meal, .cafe: "eating"
         case .activity: "exercise"
@@ -524,6 +524,9 @@ enum TravelPlanBand {
 }
 
 extension TripImportItem.Kind {
+    /// 기차·버스·배 일정인가(저장된 종류 글로).
+    nonisolated static func isRide(_ kind: String) -> Bool { kind == "train" || kind == "bus" || kind == "ferry" }
+
     var planName: String {
         let language = MapHomeLanguage.current
         switch self {
@@ -538,6 +541,9 @@ extension TripImportItem.Kind {
         case .sight: return language.text("관광", "Sightseeing")
         case .shopping: return language.text("쇼핑", "Shopping")
         case .transfer: return language.text("이동", "Transfer")
+        case .train: return language.text("기차", "Train")
+        case .bus: return language.text("버스", "Bus")
+        case .ferry: return language.text("배", "Ferry")
         case .other: return language.text("기타", "Other")
         }
     }
@@ -545,7 +551,7 @@ extension TripImportItem.Kind {
     /// 시간표 줄. 잠은 수면, 휴식은 휴식, 이동은 이동 줄에 놓인다.
     var categoryID: String {
         switch self {
-        case .flight, .transfer: "movement"
+        case .flight, .transfer, .train, .bus, .ferry: "movement"
         case .sleep: "sleep"
         case .rest: "rest"
         default: "travel"
@@ -565,6 +571,9 @@ extension TripImportItem.Kind {
         case .sight: "camera.fill"
         case .shopping: "bag.fill"
         case .transfer: "tram.fill"
+        case .train: "train.side.front.car"
+        case .bus: "bus.fill"
+        case .ferry: "ferry.fill"
         case .other: "mappin"
         }
     }

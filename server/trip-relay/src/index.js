@@ -15,6 +15,8 @@ import * as shared from "./shared.js";
 import { createSetup, readSetup } from "./setup.js";
 import { exFare, exUnits } from "./expressway.js";
 import { dailyBudget, flightsSchedule, flightsStatus } from "./flights.js";
+import { trainDailyBudget, trainsSchedule } from "./trains.js";
+import { busDailyBudget, busesSchedule } from "./buses.js";
 import * as algolia from "./algolia.js";
 import { embedRoute, rerankRoute } from "./voyage.js";
 import { deleteIndexRoute, indexRoute, queryRoute } from "./search-store.js";
@@ -347,6 +349,19 @@ async function expresswayRoute(request, ctx) {
     : exFare(request, ctx.env, meter.fetch)));
 }
 
+// 기차·고속/시외버스 시각표(TRN1120A01 D-2·D-7). 항공과 같은 자리·같은 IP 한도이고, 상류 호출은 종류마다 서버 전체 하루 예산으로 센다.
+async function ridesRoute(request, ctx) {
+  if (request.method === "GET") {
+    const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+    if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
+  }
+  const isTrain = new URL(request.url).pathname.startsWith("/trains/");
+  const name = isTrain ? "trains" : "buses";
+  const limit = isTrain ? trainDailyBudget(ctx.env) : busDailyBudget(ctx.env);
+  const charge = () => userState(ctx.env, `global:${name}`).call("countDaily", { name, limit, now: ctx.now });
+  return isTrain ? trainsSchedule(request, ctx.env, ctx.env.FETCH, undefined, charge) : busesSchedule(request, ctx.env, ctx.env.FETCH, undefined, charge);
+}
+
 // 국내 공항 무료 항공편 조회(FLT1119A01). 공공데이터 하루 호출 한도(개발계정 500회) 안에 머물도록, 상류를 부를 때마다
 // 서버 전체 하루 예산(`FLIGHT_DAILY_CALLS`, 기본 400)을 센다. 캐시가 맞으면 세지 않는다. 사용자 값은 받지 않는다.
 async function flightsRoute(request, ctx) {
@@ -577,6 +592,12 @@ const ROUTES = {
   "/flights/schedule": {
     GET: ["search", flightsRoute],
   },
+  "/trains/schedule": {
+    GET: ["search", ridesRoute],
+  },
+  "/buses/schedule": {
+    GET: ["search", ridesRoute],
+  },
   "/flights/status": {
     GET: ["search", flightsRoute],
   },
@@ -671,7 +692,7 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
   const [need, run, part] = entry;
   const state = userState(env, auth.master);
   const admission = await state.call("admit", {
-    now, registration: auth.kind === "master", entry: auth.entry, adopt: await adoptInfo(auth), kakao: url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/search/"),
+    now, registration: auth.kind === "master", entry: auth.entry, adopt: await adoptInfo(auth), kakao: url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/trains/") || url.pathname.startsWith("/buses/") || url.pathname.startsWith("/search/"),
     client: auth.kind === "master" ? clientInfo(request.headers.get("x-bokki-client")) : undefined,
   });
   if (!admission.ok) {
@@ -747,7 +768,7 @@ async function route(request, env, url, exec) {
   if (common) return common;
   if (!env.USER_STATE) return json({ error: "unavailable" }, 503);
   // 인증 전에 IP마다 요청 수를 제한한다(finding 3). 카카오는 자기 제한(KAKAO_LIMIT)을 쓴다(N2: 이것도 인증 전).
-  if (await limited(url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/search/") ? env.KAKAO_LIMIT : env.REQUEST_LIMIT, request)) return tooMany();
+  if (await limited(url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/trains/") || url.pathname.startsWith("/buses/") || url.pathname.startsWith("/search/") ? env.KAKAO_LIMIT : env.REQUEST_LIMIT, request)) return tooMany();
   switch (url.pathname) {
     case "/register": return registerRoute(request, env, now);
     case "/oauth/register": return registerClient(request, env, now);

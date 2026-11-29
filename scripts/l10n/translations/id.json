@@ -6679,6 +6679,18 @@
 "자동 추가 취소|Undo auto add": "Batalkan tambah otomatis",
 "자동 추가됨 · 결제 문자|Added automatically · payment text": "Ditambahkan otomatis · SMS pembayaran",
 "자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger.": "Hapus penerbangan yang ditambahkan otomatis ini? Pengeluaran tetap ada di catatan.",
-"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "Jika SMS pembayaran tiket memuat nomor penerbangan dan tanggal keberangkatan dan belum ada perjalanan pada hari itu, perjalanan «tujuan sehari» dibuat bersama penerbangannya. Jika dimatikan, penerbangan hanya ditambahkan ke perjalanan yang ada."
+"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "Jika SMS pembayaran tiket memuat nomor penerbangan dan tanggal keberangkatan dan belum ada perjalanan pada hari itu, perjalanan «tujuan sehari» dibuat bersama penerbangannya. Jika dimatikan, penerbangan hanya ditambahkan ke perjalanan yang ada.",
+"{0} 카드를 만들었어요.|Created the {0} card.": "Kartu {0} dibuat.",
+"{0} 카드의 시각·상태를 고쳤어요.|Updated the {0} card.": "Kartu {0} diperbarui.",
+"{0}호차|Car {0}": "Gerbong {0}",
+"결항·취소|Cancelled": "Dibatalkan",
+"도착 {0}|Arrives {0}": "Tiba {0}",
+"변경됨|Changed": "Diubah",
+"승선 {0}|Boarding {0}": "Naik {0}",
+"좌석 {0}|Seat {0}": "Kursi {0}",
+"출발 {0}|Departs {0}": "Berangkat {0}",
+"출발 시각 확인 필요|Check departure time": "Periksa jam berangkat",
+"출항 {0}|Departs {0}": "Berangkat {0}",
+"출항 시각 확인 필요|Check departure time": "Periksa jam berangkat"
 }
 }

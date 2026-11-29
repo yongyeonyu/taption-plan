@@ -530,7 +530,7 @@ const RAW_VALUES = {
   action: oneOf(...ACTIONS),
   range: oneOf("week", "month"),
   scope: oneOf("read", "write"),
-  type: oneOf("flight", "lodging", "meal", "cafe", "sight", "photo", "shopping", "activity", "rest", "sleep", "transfer", "other"),
+  type: oneOf("flight", "lodging", "meal", "cafe", "sight", "photo", "shopping", "activity", "rest", "sleep", "transfer", "other", "train", "bus", "ferry"),
   error: (v) => /^[a-z][a-z_]{0,39}$/.test(v) && SERVER_ERRORS.has(v),
   // 읽기 연결에 주는 서버의 안내 글(AIP1114A05).
   hint: (v) => v === TASK_READ_ONLY_HINT,

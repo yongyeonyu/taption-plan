@@ -630,6 +630,9 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
     /// 앞 일정에서 오는 이동 수단(`walk`·`transit`·`car`·`taxi`·`flight`)과 분(TRP1125A01). 없으면 키를 쓰지 않아 예전 바이트가 그대로다.
     public var travelMode: String?
     public var travelMinutes: Int?
+    /// 기차·버스·배 구간 정보(TRN1120A01, `TravelRideFields` JSON 글). 예약번호·좌석은 기기 안(백업 파일 안)에만 있고
+    /// 서버·AI·분석으로 보내지 않는다(`flightLog`와 같은 규칙). 없으면 키를 쓰지 않아 예전 바이트가 그대로다.
+    public var rideLog: String?
 
     public init(tripID: String, itemID: String, kind: String, title: String, start: Date, end: Date, startOffsetSeconds: Int, endOffsetSeconds: Int, planID: UUID?, status: String? = nil, note: String? = nil, colorHex: String? = nil, plannedSpendKRW: Double? = nil, parentItemID: String? = nil,
                 flightNumber: String? = nil, originCode: String? = nil, destinationCode: String? = nil, terminal: String? = nil, gate: String? = nil, baggageClaim: String? = nil,
@@ -697,6 +700,19 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
         flightNumber = flight.flightNumber; originCode = flight.originCode; destinationCode = flight.destinationCode
         terminal = flight.terminal; gate = flight.gate; baggageClaim = flight.baggageClaim
         legIndex = flight.legIndex; itineraryID = flight.itineraryID; pnrLocal = flight.pnrLocal
+    }
+
+    /// 기차·버스·배 구간 정보. 글이 없거나 읽지 못하면 nil이고, nil을 넣으면 칸을 지운다.
+    public var ride: TravelRideFields? {
+        get {
+            guard let rideLog, rideLog.utf8.count <= TravelRideFields.maximumBytes else { return nil }
+            return try? JSONDecoder().decode(TravelRideFields.self, from: Data(rideLog.utf8))
+        }
+        set {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            rideLog = newValue.flatMap { try? encoder.encode($0) }.flatMap { String(data: $0, encoding: .utf8) }
+        }
     }
 
     /// 비행 일정이면 true(편명이나 공항 코드가 하나라도 있으면).
@@ -799,6 +815,59 @@ public struct TravelFlightFields: Hashable, Sendable {
         self.legIndex = legIndex
         self.itineraryID = itineraryID
         self.pnrLocal = pnrLocal
+    }
+}
+
+/// 기차·고속/시외버스·여객선 구간 정보(TRN1120A01 D-1). 종류마다 칸을 만들지 않고 하나로 묶어 `rideLog`에 JSON으로 둔다.
+/// 금액의 정본은 가계부 지출이고 `fare*`는 사본이다. 시각은 그곳 현지 `HH:mm`이고 배는 승선(`boardingTime`)과 출항(`departureTime`)을 따로 둔다.
+public struct TravelRideFields: Codable, Hashable, Sendable {
+    public static let maximumBytes = 4_096
+    /// `train`·`expressBus`·`intercityBus`·`ferry`
+    public var vehicleKind: String
+    /// 열차번호(`KTX 101`)·버스는 「출발시각 터미널→터미널」·배는 선명
+    public var serviceNumber: String?
+    /// KTX·SRT·무궁화 / 우등·프리미엄 / 쾌속선
+    public var serviceName: String?
+    public var originName: String?
+    public var destinationName: String?
+    public var originCode: String?
+    public var destinationCode: String?
+    /// 차량·좌석·예약번호는 기기 안에서만 쓴다.
+    public var carNumber: String?
+    public var seatNumber: String?
+    public var reservationLocal: String?
+    public var fareAmount: Int?
+    public var fareCurrency: String?
+    public var fareSource: String?
+    public var fareExpenseID: String?
+    public var boardingTime: String?
+    public var departureTime: String?
+    public var arrivalTime: String?
+    /// `booked`·`cancelled`(결항·취소)·`changed`(변경)
+    public var status: String?
+
+    public init(vehicleKind: String, serviceNumber: String? = nil, serviceName: String? = nil, originName: String? = nil, destinationName: String? = nil,
+                originCode: String? = nil, destinationCode: String? = nil, carNumber: String? = nil, seatNumber: String? = nil, reservationLocal: String? = nil,
+                fareAmount: Int? = nil, fareCurrency: String? = nil, fareSource: String? = nil, fareExpenseID: String? = nil,
+                boardingTime: String? = nil, departureTime: String? = nil, arrivalTime: String? = nil, status: String? = nil) {
+        self.vehicleKind = vehicleKind
+        self.serviceNumber = serviceNumber
+        self.serviceName = serviceName
+        self.originName = originName
+        self.destinationName = destinationName
+        self.originCode = originCode
+        self.destinationCode = destinationCode
+        self.carNumber = carNumber
+        self.seatNumber = seatNumber
+        self.reservationLocal = reservationLocal
+        self.fareAmount = fareAmount
+        self.fareCurrency = fareCurrency
+        self.fareSource = fareSource
+        self.fareExpenseID = fareExpenseID
+        self.boardingTime = boardingTime
+        self.departureTime = departureTime
+        self.arrivalTime = arrivalTime
+        self.status = status
     }
 }
 

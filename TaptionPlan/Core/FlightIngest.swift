@@ -28,6 +28,8 @@ enum FlightIngest {
         case sentToAI
         /// AI 연결이 없어 메모로 남겼다.
         case savedAsMemo
+        /// 기차·버스·배 카드를 만들거나(created) 기존 카드의 시각·상태를 고쳤다(TRN1120A01). `kind`는 `train`·`bus`·`ferry`.
+        case rideAttached(kind: String, created: Bool)
     }
 
     struct Candidate: Equatable, Identifiable {
@@ -101,8 +103,10 @@ enum FlightIngest {
         return queries
     }
 
-    /// 알림 글이 항공편 알림(또는 여행 부가 예약)으로 읽히는가. 붙여넣기 경로가 여행 JSON 가져오기와 가르는 데 쓴다.
-    nonisolated static func looksLikeFlightAlert(_ text: String, now: Date = .now) -> Bool {
+    /// 알림 글이 항공·기차·버스·배 알림(또는 여행 부가 예약)으로 읽히는가. 붙여넣기 경로가 여행 JSON 가져오기와 가르는 데 쓴다.
+    /// 기차·버스·배는 `RideParser`가 읽는다(TRN1120A01 D-3-4: 이름·시그니처는 그대로).
+    static func looksLikeFlightAlert(_ text: String, now: Date = .now) -> Bool {
+        if RideParser.parse(text) != nil { return true }
         if case .alert = FlightAlertParser.parse(text, receivedAt: now) { return true }
         return false
     }
@@ -123,6 +127,10 @@ enum FlightIngest {
         case .planAdded: return language.text("일정으로 넣었어요.", "Added it to your schedule.")
         case .sentToAI: return language.text("AI에게 일정으로 만들어 달라고 맡겼어요. 메모 › AI에서 볼 수 있어요.", "Asked your AI to turn it into a plan. See Memo › AI.")
         case .savedAsMemo: return language.text("AI 연결이 없어 메모로 남겼어요.", "No AI connection, so it was saved as a memo.")
+        case .rideAttached(let kind, let created):
+            let name = TripImportItem.Kind(rawValue: kind)?.planName ?? kind
+            return created ? language.text("\(name) 카드를 만들었어요.", "Created the \(name.lowercased()) card.")
+                : language.text("\(name) 카드의 시각·상태를 고쳤어요.", "Updated the \(name.lowercased()) card.")
         }
     }
 }
@@ -149,6 +157,8 @@ extension AppModel {
     func ingestFlightAlert(
         _ raw: String, source: FlightFieldSource = .paste, onlyCards: [String]? = nil, now: Date = .now, calendar: Calendar = .autoupdatingCurrent
     ) async -> FlightIngest.Reply {
+        // 기차·버스·배 예약이면 그쪽으로(열차 번호·버스·여객선 낱말이 있을 때만 — 항공 알림은 여기서 걸리지 않는다).
+        if let ride = RideParser.parse(raw) { return await ingestRide(ride, raw: raw, now: now, calendar: calendar) }
         guard case .alert(let alert) = FlightAlertParser.parse(raw, receivedAt: now) else { return .unreadable }
         if alert.kind == .travelExtra { return await applyTravelExtra(alert, now: now, calendar: calendar, raw: raw) }
         return await ingestParsedFlightAlert(alert, raw: raw, source: source, onlyCards: onlyCards, stashesWithoutTrip: true, now: now, calendar: calendar)

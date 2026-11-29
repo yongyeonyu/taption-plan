@@ -73,6 +73,8 @@ enum TripImportError: Error, Equatable {
 struct TripImportItem: Identifiable, Equatable {
     enum Kind: String, CaseIterable {
         case flight, lodging, meal, cafe, sight, photo, shopping, activity, rest, sleep, transfer, other
+        /// 기차·고속/시외버스·여객선(TRN1120A01). 시간표 줄은 이동, 일정표 열은 「이동」.
+        case train, bus, ferry
     }
 
     let id: String

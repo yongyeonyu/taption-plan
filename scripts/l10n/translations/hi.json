@@ -6679,6 +6679,18 @@
 "자동 추가 취소|Undo auto add": "अपने-आप जोड़ना रद्द करें",
 "자동 추가됨 · 결제 문자|Added automatically · payment text": "अपने-आप जोड़ा गया · भुगतान संदेश",
 "자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger.": "अपने-आप जोड़ी गई यह उड़ान हटाएँ? खर्च बही में बना रहेगा।",
-"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "जब टिकट भुगतान संदेश में उड़ान संख्या और बोर्डिंग तारीख हो और उस दिन कोई यात्रा न हो, तो उड़ान के साथ «गंतव्य एक दिन की यात्रा» बनाई जाती है। बंद करने पर उड़ानें केवल मौजूदा यात्राओं में जुड़ती हैं।"
+"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "जब टिकट भुगतान संदेश में उड़ान संख्या और बोर्डिंग तारीख हो और उस दिन कोई यात्रा न हो, तो उड़ान के साथ «गंतव्य एक दिन की यात्रा» बनाई जाती है। बंद करने पर उड़ानें केवल मौजूदा यात्राओं में जुड़ती हैं।",
+"{0} 카드를 만들었어요.|Created the {0} card.": "{0} कार्ड बनाया गया।",
+"{0} 카드의 시각·상태를 고쳤어요.|Updated the {0} card.": "{0} कार्ड अपडेट किया गया।",
+"{0}호차|Car {0}": "कोच {0}",
+"결항·취소|Cancelled": "रद्द",
+"도착 {0}|Arrives {0}": "आगमन {0}",
+"변경됨|Changed": "बदला गया",
+"승선 {0}|Boarding {0}": "बोर्डिंग {0}",
+"좌석 {0}|Seat {0}": "सीट {0}",
+"출발 {0}|Departs {0}": "प्रस्थान {0}",
+"출발 시각 확인 필요|Check departure time": "प्रस्थान समय जाँचें",
+"출항 {0}|Departs {0}": "प्रस्थान {0}",
+"출항 시각 확인 필요|Check departure time": "प्रस्थान समय जाँचें"
 }
 }

@@ -43,7 +43,7 @@ struct TravelQuickEntrySheet: View {
     }
 
     /// 칩 순서: 계획표 열 순서(이동·식사·관광·숙소) 다음에 자주 쓰는 것.
-    static let kinds: [TripImportItem.Kind] = [.transfer, .meal, .sight, .lodging, .cafe, .shopping, .activity, .photo, .rest, .flight, .sleep, .other]
+    static let kinds: [TripImportItem.Kind] = [.transfer, .meal, .sight, .lodging, .cafe, .shopping, .activity, .photo, .rest, .flight, .train, .bus, .ferry, .sleep, .other]
 
     /// 그날 0시에서 `minute`분 뒤의 절대 시각.
     static func date(dayKey: String, minute: Int, offsetSeconds: Int) -> Date {
@@ -135,7 +135,7 @@ struct TravelQuickEntrySheet: View {
     /// 종료 슬라이더의 끝(분). 자정을 넘기는 종류(비행·이동·숙소·잠)는 다음 날 24시까지, 나머지는 그날 24시까지.
     static func maxEnd(for kind: TripImportItem.Kind) -> Int {
         switch kind {
-        case .flight, .transfer, .lodging, .sleep: 2_880
+        case .flight, .transfer, .train, .bus, .ferry, .lodging, .sleep: 2_880
         default: 1_440
         }
     }
@@ -203,6 +203,9 @@ struct TravelQuickEntrySheet: View {
             placeRow
             if let item = target.editing, item.isFlight {
                 FlightFareRow(model: model, item: item, language: language) { dismiss() }
+            }
+            if let ride = target.editing?.ride {
+                RideInfoRow(ride: ride, language: language)
             }
             styleRows
             if isEditing { editActions }

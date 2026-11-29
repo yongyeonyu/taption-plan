@@ -37,7 +37,7 @@ enum FlightShareIntake {
         func rank(_ reply: FlightIngest.Reply) -> Int {
             switch reply {
             case .needsConfirmation: 7
-            case .attached, .prepAdded, .planAdded: 6
+            case .attached, .prepAdded, .planAdded, .rideAttached: 6
             case .sentToAI: 5
             case .savedAsMemo: 4
             case .noTrip: 3
