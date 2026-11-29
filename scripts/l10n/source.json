@@ -158,7 +158,7 @@
    "ko": "+5분",
    "en": "+5 min",
    "files": [
-    "TravelPlanTable.swift:553"
+    "TravelPlanTable.swift:561"
    ],
    "args": [],
    "targets": [
@@ -470,6 +470,18 @@
    "en": "1 month",
    "files": [
     "MapHomePlaybackVideoSheet.swift:410"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "1박|1 night",
+   "ko": "1박",
+   "en": "1 night",
+   "files": [
+    "TravelModeSupport.swift:498"
    ],
    "args": [],
    "targets": [
@@ -5482,6 +5494,20 @@
    "args": [
     "entry.nights",
     "entry.dayCount"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "{0}박|{0} nights",
+   "ko": "{0}박",
+   "en": "{0} nights",
+   "files": [
+    "TravelModeSupport.swift:498"
+   ],
+   "args": [
+    "stay.nights"
    ],
    "targets": [
     "TaptionPlan"
@@ -34931,7 +34957,7 @@
    "ko": "−5분",
    "en": "−5 min",
    "files": [
-    "TravelPlanTable.swift:552"
+    "TravelPlanTable.swift:560"
    ],
    "args": [],
    "targets": [
@@ -35791,7 +35817,7 @@
    "ko": "갈 곳을 굵직하게 먼저 더해 보세요. 세부 계획은 나중에 적어도 됩니다.",
    "en": "Add the main stops first. You can fill in details later.",
    "files": [
-    "TravelModeSupport.swift:589"
+    "TravelModeSupport.swift:620"
    ],
    "args": [],
    "targets": [
@@ -37498,8 +37524,8 @@
    "ko": "계획에 없던 방문",
    "en": "Unplanned stop",
    "files": [
-    "TravelPlanTable.swift:625",
-    "TravelPlanTable.swift:631"
+    "TravelPlanTable.swift:633",
+    "TravelPlanTable.swift:639"
    ],
    "args": [],
    "targets": [
@@ -37574,7 +37600,7 @@
    "ko": "계획표 축소",
    "en": "Zoom out",
    "files": [
-    "TravelPlanTable.swift:441"
+    "TravelPlanTable.swift:449"
    ],
    "args": [],
    "targets": [
@@ -37586,7 +37612,7 @@
    "ko": "계획표 확대",
    "en": "Zoom in",
    "files": [
-    "TravelPlanTable.swift:442"
+    "TravelPlanTable.swift:450"
    ],
    "args": [],
    "targets": [
@@ -37598,7 +37624,7 @@
    "ko": "계획표",
    "en": "Plan table",
    "files": [
-    "TravelModeSupport.swift:274"
+    "TravelModeSupport.swift:275"
    ],
    "args": [],
    "targets": [
@@ -37932,7 +37958,7 @@
    "ko": "곳 더하기",
    "en": "Add a stop",
    "files": [
-    "TravelModeSupport.swift:663",
+    "TravelModeSupport.swift:694",
     "TravelModeView.swift:846",
     "TravelTodayCard.swift:45"
    ],
@@ -38337,7 +38363,7 @@
    "ko": "관광",
    "en": "Sights",
    "files": [
-    "TravelPlanTable.swift:360"
+    "TravelPlanTable.swift:368"
    ],
    "args": [],
    "targets": [
@@ -40395,8 +40421,8 @@
    "ko": "길이 바꾸기",
    "en": "Change length",
    "files": [
-    "TravelPlanTable.swift:613",
-    "TravelPlanTable.swift:764"
+    "TravelPlanTable.swift:621",
+    "TravelPlanTable.swift:776"
    ],
    "args": [],
    "targets": [
@@ -42576,7 +42602,7 @@
    "ko": "다시 하기",
    "en": "Redo",
    "files": [
-    "TravelModeSupport.swift:449"
+    "TravelModeSupport.swift:466"
    ],
    "args": [],
    "targets": [
@@ -42691,7 +42717,7 @@
    "ko": "다음 일정",
    "en": "Next plan",
    "files": [
-    "TravelModeSupport.swift:699"
+    "TravelModeSupport.swift:730"
    ],
    "args": [],
    "targets": [
@@ -42715,7 +42741,7 @@
    "ko": "다음: {0}",
    "en": "Next: {0}",
    "files": [
-    "TravelModeSupport.swift:909"
+    "TravelModeSupport.swift:950"
    ],
    "args": [
     "$0.title"
@@ -51120,7 +51146,7 @@
    "ko": "세부 더하기",
    "en": "Add detail",
    "files": [
-    "TravelModeSupport.swift:641"
+    "TravelModeSupport.swift:672"
    ],
    "args": [],
    "targets": [
@@ -51430,8 +51456,8 @@
    "ko": "속성",
    "en": "Details",
    "files": [
-    "TravelModeSupport.swift:751",
-    "TravelPlanTable.swift:555",
+    "TravelModeSupport.swift:789",
+    "TravelPlanTable.swift:563",
     "TravelQuickEntrySheet.swift:229"
    ],
    "args": [],
@@ -51929,7 +51955,7 @@
    "en": "Stay",
    "files": [
     "StayIngest.swift:118",
-    "TravelPlanTable.swift:361"
+    "TravelPlanTable.swift:369"
    ],
    "args": [],
    "targets": [
@@ -51941,7 +51967,7 @@
    "ko": "순서 편집",
    "en": "Reorder",
    "files": [
-    "TravelModeSupport.swift:689"
+    "TravelModeSupport.swift:720"
    ],
    "args": [],
    "targets": [
@@ -52838,7 +52864,7 @@
    "ko": "식사",
    "en": "Meals",
    "files": [
-    "TravelPlanTable.swift:359"
+    "TravelPlanTable.swift:367"
    ],
    "args": [],
    "targets": [
@@ -53502,7 +53528,7 @@
    "ko": "아직 일정이 없습니다",
    "en": "No plans yet",
    "files": [
-    "TravelModeSupport.swift:909"
+    "TravelModeSupport.swift:950"
    ],
    "args": [],
    "targets": [
@@ -56879,7 +56905,7 @@
    "ko": "열 {0}",
    "en": "Column {0}",
    "files": [
-    "TravelPlanTable.swift:363"
+    "TravelPlanTable.swift:371"
    ],
    "args": [
     "index + 1"
@@ -57262,7 +57288,7 @@
    "ko": "예상 {0}",
    "en": "Planned {0}",
    "files": [
-    "TravelModeSupport.swift:913"
+    "TravelModeSupport.swift:954"
    ],
    "args": [
     "plannedText"
@@ -57364,7 +57390,7 @@
    "ko": "예약된 일정이나 잠을 사이에 두고는 순서를 바꿀 수 없습니다.",
    "en": "You can’t reorder across a booked plan or sleep.",
    "files": [
-    "TravelModeSupport.swift:655"
+    "TravelModeSupport.swift:686"
    ],
    "args": [],
    "targets": [
@@ -60509,7 +60535,7 @@
    "ko": "이 일정을 지울까요?",
    "en": "Delete this plan?",
    "files": [
-    "TravelPlanTable.swift:567",
+    "TravelPlanTable.swift:575",
     "TravelQuickEntrySheet.swift:269"
    ],
    "args": [],
@@ -60859,7 +60885,7 @@
    "ko": "이동",
    "en": "Move",
    "files": [
-    "TravelPlanTable.swift:358"
+    "TravelPlanTable.swift:366"
    ],
    "args": [],
    "targets": [
@@ -61539,7 +61565,7 @@
    "ko": "이전 일정",
    "en": "Previous plan",
    "files": [
-    "TravelModeSupport.swift:698"
+    "TravelModeSupport.swift:729"
    ],
    "args": [],
    "targets": [
@@ -61824,7 +61850,7 @@
    "ko": "일정 {0}개",
    "en": "{0} plans",
    "files": [
-    "TravelModeSupport.swift:913"
+    "TravelModeSupport.swift:954"
    ],
    "args": [
     "items.count"
@@ -61917,7 +61943,7 @@
    "en": "Add plan",
    "files": [
     "TravelModeView.swift:842",
-    "TravelPlanTable.swift:539",
+    "TravelPlanTable.swift:547",
     "TravelQuickEntrySheet.swift:229"
    ],
    "args": [],
@@ -63367,7 +63393,7 @@
    "en": "Playhead",
    "files": [
     "MapHomeNLEPlaceLane.swift:354",
-    "TravelPlanTable.swift:708"
+    "TravelPlanTable.swift:720"
    ],
    "args": [],
    "targets": [
@@ -66130,8 +66156,8 @@
    "en": "Add expense",
    "files": [
     "TravelModeView.swift:849",
-    "TravelPlanTable.swift:554",
-    "TravelPlanTable.swift:710"
+    "TravelPlanTable.swift:562",
+    "TravelPlanTable.swift:722"
    ],
    "args": [],
    "targets": [
@@ -67715,7 +67741,7 @@
    "ko": "출처 쪽을 엽니다",
    "en": "Opens the source page",
    "files": [
-    "TravelModeSupport.swift:715"
+    "TravelModeSupport.swift:746"
    ],
    "args": [],
    "targets": [
@@ -68718,7 +68744,7 @@
    "ko": "코스",
    "en": "Course",
    "files": [
-    "TravelModeSupport.swift:273"
+    "TravelModeSupport.swift:274"
    ],
    "args": [],
    "targets": [

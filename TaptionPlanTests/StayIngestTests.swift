@@ -60,6 +60,9 @@ final class StayIngestTests: XCTestCase {
         XCTAssertEqual(after.stay?.status, "cancelled")
         XCTAssertEqual(after.start, item.start)
         XCTAssertNil(after.status)
+        // 계획표·코스는 지우지 않고 「취소됨」으로 흐리게 보인다(STY1129A05).
+        XCTAssertTrue(TravelPlanTableModel.isCancelled(after))
+        XCTAssertFalse(TravelPlanTableModel.isCancelled(item))
     }
 
     func testStayAfterADayTripFlightStretchesTheAutomaticTrip() async throws {

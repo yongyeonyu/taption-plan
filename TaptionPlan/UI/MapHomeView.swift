@@ -586,6 +586,11 @@ struct MapHomeView: View {
             // 숙소 칸 모양 확인용(STY1129A02, Debug·시뮬레이터 전용): 견본 숙박 알림을 한 번 넣고 여행 화면을 연다.
             try? await Task.sleep(for: .seconds(8))
             _ = await model.ingestFlightAlert("[야놀자] 제주 바다 호텔 예약이 확정되었습니다. 체크인 12/20 15:00 체크아웃 12/23 11:00 (3박)")
+            // 다음 인자 `cancel`이면 취소 알림도 넣는다(STY1129A05 「취소됨」 칸 확인).
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.firstIndex(of: "-debugStayAlert").flatMap({ arguments.dropFirst($0 + 1).first }) == "cancel" {
+                _ = await model.ingestFlightAlert("[야놀자] 제주 바다 호텔 예약이 취소되었습니다. 체크인 12/20 체크아웃 12/23")
+            }
             isTravelHomePresented = true
         }
         if MapHomePerfBench.isRequested {

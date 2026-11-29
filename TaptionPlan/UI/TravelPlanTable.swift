@@ -28,6 +28,8 @@ struct TravelPlanTableModel: Equatable {
         var parentID: String?
         /// 그날 0시 전에 시작해 이어진 칸(어젯밤 들어간 숙소·잠 등, TVM1117A02).
         var carriesOver = false
+        /// 숙박·기차·버스 예약이 취소된 칸(STY1129A05). 칸은 지우지 않고 흐리게 「취소됨」으로 둔다.
+        var isCancelled = false
         /// 같은 열에서 시간이 겹칠 때의 자리(0부터)와 그 묶음의 칸 수. 겹치지 않으면 0·1(TVQ1112A01 대표 결정 「반씩 나란히」).
         var lane = 0
         var laneCount = 1
@@ -87,6 +89,11 @@ struct TravelPlanTableModel: Equatable {
         return max(0, (blocks.map(\.startMinute).min() ?? 9 * 60) - 30)
     }
 
+    /// 예약이 취소된 일정: 숙박 칸이나 기차·버스·배 칸의 상태가 `cancelled`.
+    static func isCancelled(_ item: TravelTripItem) -> Bool {
+        item.stay?.status == "cancelled" || item.ride?.status == "cancelled"
+    }
+
     /// 기본 4열에서의 자리.
     static func column(forKind kind: String) -> Int { TravelPlanColumns.index(forKind: kind, in: TravelPlanColumns.defaults) }
 
@@ -105,7 +112,8 @@ struct TravelPlanTableModel: Equatable {
                 id: item.itemID, column: column, startMinute: segment.startMinute, endMinute: segment.endMinute, title: item.title,
                 tripStatus: segment.tripStatus, status: .pending, hasNote: !(item.note ?? "").isEmpty, spent: spent[item.itemID] ?? 0,
                 colorHex: item.colorHex, planned: item.plannedSpendKRW ?? 0, kind: item.kind, parentID: item.parentItemID,
-                carriesOver: TravelTripRail.startsBefore(item, day: day, calendar: calendar)
+                carriesOver: TravelTripRail.startsBefore(item, day: day, calendar: calendar),
+                isCancelled: Self.isCancelled(item)
             ))
             spans.append(.init(id: item.itemID, start: segment.startMinute, end: segment.endMinute, isMove: item.kind == "transfer" || item.kind == "flight" || TripImportItem.Kind.isRide(item.kind)))
         }
@@ -649,7 +657,11 @@ struct TravelPlanTable: View {
                 if tightIDs.contains(block.id) { Image(systemName: "figure.run").font(.system(size: 9, weight: .bold)).foregroundStyle(TravelInk.actual) }
                 if block.hasNote { Image(systemName: "note.text").font(.system(size: 8)).opacity(0.7) }
                 if block.spent > 0, height <= 46 || isLifted { Image(systemName: "wonsign.circle.fill").font(.system(size: 9)).foregroundStyle(TravelInk.actual) }
-                Text(block.title).font(.caption2.weight(.medium)).lineLimit(height > 30 ? 2 : 1)
+                if block.tripStatus == .booked, !block.isCancelled { Image(systemName: "checkmark.seal.fill").font(.system(size: 9)).foregroundStyle(TripItemStatus.booked.tint) }
+                Text(block.title).font(.caption2.weight(.medium)).strikethrough(block.isCancelled).lineLimit(height > 30 ? 2 : 1)
+            }
+            if block.isCancelled {
+                Text(language.text("취소됨", "Canceled")).font(.system(size: 10, weight: .bold)).foregroundStyle(TravelInk.actual)
             }
             if height > 34 || isLifted {
                 Text(isLifted ? Self.clock(start) + "–" + Self.clock(end) : Self.clock(start)).font(.system(size: 10).monospacedDigit()).opacity(0.75)
@@ -661,7 +673,7 @@ struct TravelPlanTable: View {
         }
         .padding(3)
         .frame(width: laneWidth, height: height, alignment: .topLeading)
-        .background(isLifted ? Color.white : Self.tint(block.colorHex).opacity(block.tripStatus == .tentative ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 5))
+        .background(isLifted ? Color.white : Self.tint(block.colorHex).opacity(block.isCancelled ? 0.3 : block.tripStatus == .tentative ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             RoundedRectangle(cornerRadius: 5).stroke(
                 missed ? TravelInk.actual : Self.ink(block.colorHex),

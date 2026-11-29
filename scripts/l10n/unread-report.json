@@ -1,5 +1,5 @@
 {
- "ui": 5800,
+ "ui": 5802,
  "catalog": 509,
  "unread": [
   {
@@ -1012,13 +1012,13 @@
   },
   {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",
-   "line": 710,
+   "line": 741,
    "ko": "photo.credit",
    "en": "photo.source"
   },
   {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",
-   "line": 912,
+   "line": 953,
    "ko": "planned",
    "en": "language"
   },
@@ -1054,7 +1054,7 @@
   },
   {
    "file": "TaptionPlan/UI/TravelPlanTable.swift",
-   "line": 658,
+   "line": 670,
    "ko": "money.amount",
    "en": "language"
   },

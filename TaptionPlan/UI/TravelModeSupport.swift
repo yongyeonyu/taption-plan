@@ -495,7 +495,8 @@ enum TravelCourse {
     /// 숙소 칸(숙박 알림으로 만든 칸)이면 그날 몫 시간 대신 묵는 기간 전체: 「12/20 – 12/23 · 3박」(STY1129A03).
     static func stayText(_ stay: TravelStayFields?, language: MapHomeLanguage) -> String? {
         guard let stay, stay.nights > 0, let checkIn = monthDay(stay.checkIn), let checkOut = monthDay(stay.checkOut) else { return nil }
-        return language.runtimeText("\(checkIn) – \(checkOut) · \(stay.nights)박", "\(checkIn) – \(checkOut) · \(stay.nights) night\(stay.nights == 1 ? "" : "s")")
+        let nights = stay.nights == 1 ? language.text("1박", "1 night") : language.text("\(stay.nights)박", "\(stay.nights) nights")
+        return "\(checkIn) – \(checkOut) · \(nights)"
     }
 
     /// `YYYY-MM-DD` → 「12/20」.
@@ -769,7 +770,14 @@ struct TravelCourseView: View {
             Text("\(order)").font(.footnote.weight(.medium).monospacedDigit()).frame(width: 22)
             thumbnail(block, side: 40)
             VStack(alignment: .leading, spacing: 1) {
-                Text(block.title).font(.footnote.weight(.medium)).lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(block.title).font(.footnote.weight(.medium)).strikethrough(block.isCancelled).lineLimit(1)
+                    if block.isCancelled {
+                        Text(language.text("취소됨", "Canceled")).font(.caption2.weight(.bold)).foregroundStyle(TravelInk.actual)
+                    } else if block.tripStatus == .booked {
+                        TripItemStatusBadge(status: .booked, language: language)
+                    }
+                }
                 Text(stayText(block) ?? (clock(block.startMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language)))
                     .font(.caption2.monospacedDigit()).opacity(0.7)
             }
