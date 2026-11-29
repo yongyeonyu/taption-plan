@@ -475,6 +475,19 @@ struct TravelPlanHistoryBar: View {
 
 /// 코스 보기의 계산: 그날 일정을 시간 순서로 놓고, 재생 헤드 기준으로 지금 일정과 진행률을 고른다.
 enum TravelCourse {
+    /// 숙소 칸(숙박 알림으로 만든 칸)이면 그날 몫 시간 대신 묵는 기간 전체: 「12/20 – 12/23 · 3박」(STY1129A03).
+    static func stayText(_ stay: TravelStayFields?, language: MapHomeLanguage) -> String? {
+        guard let stay, stay.nights > 0, let checkIn = monthDay(stay.checkIn), let checkOut = monthDay(stay.checkOut) else { return nil }
+        return language.runtimeText("\(checkIn) – \(checkOut) · \(stay.nights)박", "\(checkIn) – \(checkOut) · \(stay.nights) night\(stay.nights == 1 ? "" : "s")")
+    }
+
+    /// `YYYY-MM-DD` → 「12/20」.
+    private static func monthDay(_ key: String) -> String? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        return "\(parts[1])/\(parts[2])"
+    }
+
     /// 코스의 굵은 곳들을 시간 순서로(시작이 같으면 번호 순). 세부 계획은 빠지되, 딸린 곳이 그날에 없으면 굵은 곳으로 친다.
     static func ordered(_ blocks: [TravelPlanTableModel.Block]) -> [TravelPlanTableModel.Block] {
         let ids = Set(blocks.map(\.id))
@@ -675,7 +688,7 @@ struct TravelCourseView: View {
             thumbnail(block, side: 64)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(index + 1). " + block.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text(clock(block.startMinute) + " – " + clock(block.endMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language))
+                Text(stayText(block) ?? (clock(block.startMinute) + " – " + clock(block.endMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language)))
                     .font(.caption.monospacedDigit()).opacity(0.8)
                 ProgressView(value: TravelCourse.progress(block, minute: playMinute)).tint(TravelInk.plan)
                 // 받아 온 사진에는 작가·라이선스나 출처 사이트를 함께 적는다(지도 그림·내 사진은 표시가 없다).
@@ -740,7 +753,7 @@ struct TravelCourseView: View {
             thumbnail(block, side: 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text(block.title).font(.footnote.weight(.medium)).lineLimit(1)
-                Text(clock(block.startMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language))
+                Text(stayText(block) ?? (clock(block.startMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language)))
                     .font(.caption2.monospacedDigit()).opacity(0.7)
             }
             Spacer(minLength: 0)
@@ -788,6 +801,9 @@ struct TravelCourseView: View {
     }
 
     private func clock(_ minute: Int) -> String { TravelQuickEntrySheet.clock(minute) }
+    private func stayText(_ block: TravelPlanTableModel.Block) -> String? {
+        TravelCourse.stayText(items.first { $0.itemID == block.id }?.stay, language: language)
+    }
 
     /// 사진 접근이 이미 허용돼 있을 때만, 일정마다 그 시간에 찍은 첫 사진(화면 캡처 제외)을 작게 읽는다. 여기서 권한을 묻지 않는다.
     private func loadPhotos(_ blocks: [TravelPlanTableModel.Block]) async {

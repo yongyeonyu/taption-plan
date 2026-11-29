@@ -88,4 +88,15 @@ final class StayIngestTests: XCTestCase {
         XCTAssertEqual(stay.nights, 2)
         XCTAssertEqual(model.snapshot.settings.travelTrips?.first?.title, "부산 2박 3일")
     }
+
+    /// 코스 보기의 숙소 칸은 그날 몫(「15:00 – 00:00 · 9시간」) 대신 묵는 기간 전체를 보인다(STY1129A03).
+    func testCourseShowsWholeStayRange() {
+        let stay = TravelStayFields(stayName: "제주 바다 호텔", checkIn: "2026-12-20", checkOut: "2026-12-23", nights: 3)
+        XCTAssertEqual(TravelCourse.stayText(stay, language: .korean), "12/20 – 12/23 · 3박")
+        XCTAssertEqual(TravelCourse.stayText(stay, language: .english), "12/20 – 12/23 · 3 nights")
+        let one = TravelStayFields(stayName: "호텔", checkIn: "2026-12-31", checkOut: "2027-01-01", nights: 1)
+        XCTAssertEqual(TravelCourse.stayText(one, language: .english), "12/31 – 1/1 · 1 night")
+        XCTAssertNil(TravelCourse.stayText(nil, language: .korean))
+        XCTAssertNil(TravelCourse.stayText(TravelStayFields(stayName: "x", checkIn: "bad", checkOut: "2026-12-23", nights: 3), language: .korean))
+    }
 }
