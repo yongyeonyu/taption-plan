@@ -87,6 +87,10 @@ struct TaptionPlanApp: App {
                 TaptionFontRoot {
                     TransportSearchSheet(model: AppModel(), language: .korean, trip: TravelTrip(id: "preview", title: "부산", startDay: "2026-12-05", endDay: "2026-12-06"))
                 }
+            } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-flightDraftPreview") {
+                // 편명 없는 항공권 결제 확인 창(FLT1129A01, Debug 전용). 다음 인자 `picker`면 채워진 항공편 찾기. 실제 기록은 쓰지 않는다.
+                let arguments = ProcessInfo.processInfo.arguments
+                TaptionFontRoot { FlightDraftPreviewHost(showsPicker: arguments.dropFirst(index + 1).first == "picker") }
             } else if ProcessInfo.processInfo.arguments.contains("-inkPreview") {
                 MapHomeInkPreviewHost()
             } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-tutorialPreview") {
@@ -545,6 +549,34 @@ enum BenchSeed {
             } catch {
                 TaptionDiagnosticsLog.record("bench_seed_failed", fields: ["error": String(describing: error)])
             }
+        }
+    }
+}
+#endif
+
+#if DEBUG
+/// 편명 없는 항공권 결제(확신도 ②) 모양 확인용(FLT1129A01).
+private struct FlightDraftPreviewHost: View {
+    let showsPicker: Bool
+    @State private var model = AppModel()
+
+    private static let draft = FlightFareDraft(expenseID: "preview", amount: 89_000, currency: "KRW", exactAmount: nil,
+                                               airline: "7C", origin: "GMP", destination: "CJU", day: "2026-12-20")
+
+    var body: some View {
+        if showsPicker {
+            FlightPickerSheet(
+                model: model, language: .korean, trip: TravelTrip(id: "preview", title: "제주 당일", startDay: "2026-12-20", endDay: "2026-12-20"),
+                preset: .init(from: "GMP", to: "CJU", day: "2026-12-20", flightQuery: "7C")
+            )
+        } else {
+            VStack { FlightAlertNotice(model: model, language: .korean); Spacer() }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.tpBackground)
+                .task {
+                    try? await Task.sleep(for: .seconds(1))
+                    FlightAlertCenter.shared.offer(Self.draft)
+                }
         }
     }
 }

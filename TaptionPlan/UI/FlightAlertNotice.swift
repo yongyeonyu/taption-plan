@@ -20,7 +20,9 @@ struct FlightAlertNotice: View {
     @State private var pickedItem = false
 
     var body: some View {
-        Group {
+        // 알림 글이 없을 때도 확인 창이 붙을 자리가 있어야 한다(빈 Group에 붙인 창은 뜨지 않았다).
+        ZStack {
+            Color.clear.frame(height: 0)
             if let message = center.message {
                 HStack(spacing: 10) {
                     Image(systemName: "airplane").foregroundStyle(Color.tpInk)
