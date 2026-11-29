@@ -13,6 +13,12 @@ extension AppModel {
         if let draft = ShareScheduleParser.parse(text, now: now, calendar: calendar), await addSharedSchedule(draft, original: text, calendar: calendar, language: language) {
             return .planAdded
         }
+        // 규칙이 못 읽으면 기기 모델에게 먼저 맡긴다(PCC1118A01). 날짜·시각이 원문에 있어야 쓴다.
+        if text.count <= ShareScheduleParser.maximumCharacters, let device = await AppleDraftExtractor.schedule(text, now: now, calendar: calendar),
+           await addSharedSchedule(.init(title: device.title, start: device.start, durationMinutes: device.durationMinutes, kind: nil),
+                                   original: text, calendar: calendar, language: language) {
+            return .planAdded
+        }
         let received = ISO8601DateFormatter().string(from: now)
         var context = ["sourceApp": "share", "receivedAt": received]
         // 연결한 AI가 받을 때만 맡기기로 끝낸다. 내장 AI 폴백만 있거나 공유를 껐으면 원문이 사라지지 않게 먼저 메모로 남긴다.

@@ -114,3 +114,96 @@ extension AppleCloudModel {
     }
 }
 #endif
+
+/// 지출·일정 초안을 Apple 모델로 먼저 뽑는다(PCC1118A01, 대표 결정 2026-11-29 「기기 모델로 지금 연결」).
+/// 규칙 파서가 못 읽은 글만 온다. 라우터가 PCC·기기 모델을 고르면 부르고, 중계 큐가 나오면 nil을 돌려 예전 길로 보낸다.
+/// 모델 답은 `AppleDraftCheck`가 원문과 맞춰 본 것만 쓴다. PCC는 스위치가 꺼져 있어 지금은 기기 모델만 쓴다.
+enum AppleDraftExtractor {
+    static func payment(_ text: String, now: Date) async -> AppleDraftCheck.Payment? {
+        guard await route(for: text) else { return nil }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            guard let reply = try? await FoundationDraftExtractor.payment(text, now: now) else { return nil }
+            let checked = AppleDraftCheck.payment(isPayment: reply.isPayment, amount: reply.amount, merchant: reply.merchant, isCancel: reply.isCancel, text: text)
+            TaptionDiagnosticsLog.record("apple_draft", fields: ["kind": "payment", "accepted": checked == nil ? "0" : "1"])
+            return checked
+        }
+        #endif
+        return nil
+    }
+
+    static func schedule(_ text: String, now: Date, calendar: Calendar) async -> AppleDraftCheck.Schedule? {
+        guard await route(for: text) else { return nil }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            guard let reply = try? await FoundationDraftExtractor.schedule(text, now: now, calendar: calendar) else { return nil }
+            let checked = AppleDraftCheck.schedule(isSchedule: reply.isSchedule, title: reply.title, date: reply.date, time: reply.time,
+                                                   minutes: reply.minutes, text: text, now: now, calendar: calendar)
+            TaptionDiagnosticsLog.record("apple_draft", fields: ["kind": "schedule", "accepted": checked == nil ? "0" : "1"])
+            return checked
+        }
+        #endif
+        return nil
+    }
+
+    /// 기기 모델로 갈 글인지. PCC가 켜지면(승인 뒤) 같은 지시문을 PCC 세션에도 쓰도록 이 자리를 넓힌다.
+    @MainActor
+    private static func route(for text: String) -> Bool {
+        AppleModelRouter.decide(AppleModelEnvironment.conditions(.draftExtraction, text: text)).route == .onDevice
+    }
+}
+
+#if canImport(FoundationModels)
+@available(iOS 26.0, *)
+@Generable
+struct PaymentDraftReply {
+    @Guide(description: "카드·은행 결제나 결제 취소 문자면 true / true only for a card or bank payment or its cancellation")
+    var isPayment: Bool
+    @Guide(description: "결제 금액(원 단위 정수, 글에 적힌 숫자 그대로) / the paid amount as written, integer")
+    var amount: Int
+    @Guide(description: "가게 이름(글에 적힌 그대로, 없으면 빈 글) / merchant exactly as written, or empty")
+    var merchant: String
+    @Guide(description: "결제 취소면 true / true if this cancels a payment")
+    var isCancel: Bool
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct ScheduleDraftReply {
+    @Guide(description: "날짜와 시각이 정해진 약속·예약이면 true / true only for an appointment with a date and time")
+    var isSchedule: Bool
+    @Guide(description: "짧은 일정 이름(40자 안) / short plan title, at most 40 characters")
+    var title: String
+    @Guide(description: "yyyy-MM-dd")
+    var date: String
+    @Guide(description: "HH:mm, 24시간 / 24-hour")
+    var time: String
+    @Guide(description: "걸리는 분, 모르면 0 / duration in minutes, 0 if unknown")
+    var minutes: Int
+}
+
+@available(iOS 26.0, *)
+enum FoundationDraftExtractor {
+    static func payment(_ text: String, now: Date) async throws -> PaymentDraftReply {
+        let session = LanguageModelSession(instructions: """
+        You read one Korean or foreign payment notification and fill the fields. Copy numbers and names exactly as they appear. \
+        Never guess a value that is not in the text. If it is not a payment, set isPayment to false.
+        """)
+        return try await session.respond(to: text, generating: PaymentDraftReply.self, options: GenerationOptions(temperature: 0)).content
+    }
+
+    static func schedule(_ text: String, now: Date, calendar: Calendar) async throws -> ScheduleDraftReply {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd EEEE HH:mm"
+        let session = LanguageModelSession(instructions: """
+        You read one shared message and find a single appointment or reservation with a date and a time. \
+        Today is \(formatter.string(from: now)). Resolve words like tomorrow or next Tuesday from today. \
+        Never guess a date or time that the text does not give. If there is none, set isSchedule to false.
+        """)
+        return try await session.respond(to: text, generating: ScheduleDraftReply.self, options: GenerationOptions(temperature: 0)).content
+    }
+}
+#endif

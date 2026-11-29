@@ -179,7 +179,12 @@ enum PaymentTextCapture {
         if LedgerOwnAccounts.isOwnTransfer(text, names: LedgerOwnAccounts.names()) {
             return (language.text("내 계좌로 옮긴 돈이라 가계부에 넣지 않았어요.", "That was a transfer to your own account, so nothing was added."), .skipped)
         }
-        guard var draft = LedgerMessageParser.parse(text, now: now), !requiresTime || draft.occurredAt != nil else {
+        var parsed = LedgerMessageParser.parse(text, now: now)
+        // 규칙이 못 읽은 결제 문자는 중계로 보내기 전에 기기 모델에게 먼저 읽힌다(PCC1118A01). 금액이 원문에 있어야 쓴다.
+        if parsed == nil, !LedgerMessageParser.isNotice(text), let device = await AppleDraftExtractor.payment(text, now: now) {
+            parsed = LedgerMessageParser.Draft(amount: device.amount, currency: "KRW", merchant: device.merchant, isCancel: device.isCancel)
+        }
+        guard var draft = parsed, !requiresTime || draft.occurredAt != nil else {
             // 광고·안내가 아니면 연결된 AI에게 맡긴다. 번호는 가려서 보낸다.
             if !LedgerMessageParser.isNotice(text), AITaskQueue.enqueue(.paymentText, text: text, day: now) {
                 await AITaskQueue.upload()

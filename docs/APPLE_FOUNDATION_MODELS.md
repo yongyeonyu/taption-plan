@@ -14,7 +14,7 @@
 - 조건 읽기·PCC 호출: `TaptionPlan/UI/AppleModelEnvironment.swift`. PCC가 부를 때 실패하면(`quotaLimitReached`·`networkFailure`·`serviceUnavailable`·그 밖 모르는 오류) `AppleModelRouter.decide(after:_:)`로 다시 골라 기기 모델로 간다. 가드레일·언어·문맥 초과는 다른 길로 넘기지 않고 안내만 한다.
 - 기기 밖으로 보내지 않는 경우: 글에 위도·경도 쌍이 있음(`AppleModelRouter.containsCoordinates`). 좌표를 AI로 보내지 않는 원칙(AGENTS.md)은 PCC에도 같다. AI 공유 수준 「끔」이어도 PCC는 쓴다(대표 결정 2026-11-18). 중계 큐(3순위)의 공유 수준 처리는 그대로다.
 - 하루 요약은 기기 모델에서 하지 않는다(대표 결정 2026-11-18, 그대로).
-- 연결된 곳(1차): 메모 편집 화면의 「AI 다듬기」. 3순위가 나오면 기존 「연결된 AI에게 맡기기」 상태를 켜고 저장할 때 `MemoPolishQueue`로 넘긴다. 지출·일정 초안과 하루 요약은 라우터의 작업 종류만 있고 아직 연결하지 않았다.
+- 연결된 곳(1차): 메모 편집 화면의 「AI 다듬기」. 3순위가 나오면 기존 「연결된 AI에게 맡기기」 상태를 켜고 저장할 때 `MemoPolishQueue`로 넘긴다. 지출·일정 초안(2026-11-29, PCC1118A02): 규칙 파서가 못 읽은 결제 문자(`LedgerIntents`)와 공유 글(`ShareTextRouter`)을 중계로 보내기 전에 `AppleDraftExtractor`가 기기 모델로 읽고, `AppleDraftCheck`가 원문에 있는 금액·날짜·시각만 받는다. 맞지 않으면 예전처럼 중계 큐. PCC가 켜지면 같은 지시문을 PCC 세션에도 쓰도록 `AppleDraftExtractor.route`를 넓힌다. 하루 요약은 기기 모델을 쓰지 않으므로 PCC 전까지 중계 그대로.
 - iOS 18 기기: `#if canImport(FoundationModels)`·`#if compiler(>=6.4)`(CI Xcode 26에 없는 iOS 27 형식)·`@available(iOS 26/27, *)`로 가르고 프레임워크는 약한 연결이다. 둘 다 `.unsupported`가 되어 3순위로 간다.
 
 ## Entitlement (아직 승인 전)
