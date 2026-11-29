@@ -78,6 +78,10 @@ struct TaptionPlanApp: App {
             } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-paymentAlertPreview") {
                 let arguments = ProcessInfo.processInfo.arguments
                 TaptionFontRoot { PaymentAlertPreviewHost(showsInbox: arguments.dropFirst(index + 1).first == "inbox") }
+            } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-mockupBoard") {
+                // 여행 화면 시안판(MCK1129A01, Debug 전용). 다음 인자: pins·overlap·ride·ink.
+                let arguments = ProcessInfo.processInfo.arguments
+                TaptionFontRoot { TravelMockupBoard(argument: arguments.indices.contains(index + 1) ? arguments[index + 1] : nil) }
             } else if ProcessInfo.processInfo.arguments.contains("-inkPreview") {
                 MapHomeInkPreviewHost()
             } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-tutorialPreview") {
