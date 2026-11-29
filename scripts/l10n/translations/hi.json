@@ -6710,6 +6710,10 @@
 "항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?": "इस हवाई टिकट भुगतान को योजना में जोड़ें?",
 "항공편 고르기|Pick the flight": "उड़ान चुनें",
 "자동 추가됨|Added automatically": "अपने-आप जोड़ा गया",
-"문자+알림 합침|text + alert merged": "SMS + सूचना मिलाई गई"
+"문자+알림 합침|text + alert merged": "SMS + सूचना मिलाई गई",
+"{0} 숙소|Stay in {0}": "{0} में ठहराव",
+"숙소 예약을 취소로 표시했어요.|Marked the stay as canceled.": "ठहरने की बुकिंग को रद्द के रूप में चिह्नित किया।",
+"숙소 일정을 고쳤어요.|Updated the stay.": "ठहरने की जानकारी अपडेट की।",
+"숙소 일정을 만들었어요.|Created the stay in your plan.": "ठहराव योजना में जोड़ा गया।"
 }
 }

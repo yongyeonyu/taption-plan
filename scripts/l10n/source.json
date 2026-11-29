@@ -1316,7 +1316,7 @@
    "ko": "AI 연결이 없어 메모로 남겼어요.",
    "en": "No AI connection, so it was saved as a memo.",
    "files": [
-    "FlightIngest.swift:129"
+    "FlightIngest.swift:132"
    ],
    "args": [],
    "targets": [
@@ -1826,7 +1826,7 @@
    "ko": "AI에게 일정으로 만들어 달라고 맡겼어요. 메모 › AI에서 볼 수 있어요.",
    "en": "Asked your AI to turn it into a plan. See Memo › AI.",
    "files": [
-    "FlightIngest.swift:128"
+    "FlightIngest.swift:131"
    ],
    "args": [],
    "targets": [
@@ -3846,7 +3846,7 @@
    "en": "Marked {0} {1} as canceled.",
    "files": [
     "LedgerIntents.swift:158",
-    "LedgerIntents.swift:234"
+    "LedgerIntents.swift:235"
    ],
    "args": [
     "original.title",
@@ -3970,8 +3970,8 @@
    "ko": "{0} {1}을 가계부에 넣었어요.",
    "en": "Added {0} {1} to the ledger.",
    "files": [
-    "LedgerIntents.swift:176",
-    "LedgerIntents.swift:271",
+    "LedgerIntents.swift:177",
+    "LedgerIntents.swift:274",
     "SiriIntents.swift:96"
    ],
    "args": [
@@ -4002,7 +4002,7 @@
    "ko": "{0} {1}을 수입으로 넣었어요.",
    "en": "Added {0} {1} as income.",
    "files": [
-    "LedgerIntents.swift:189"
+    "LedgerIntents.swift:190"
    ],
    "args": [
     "saved.title",
@@ -4183,7 +4183,7 @@
    "ko": "{0} 결제를 「확인 필요」에 두었어요. 메모 › 지출에서 넣거나 버릴 수 있어요.",
    "en": "{0} is waiting in Needs review. Add or discard it in Memo › Spending.",
    "files": [
-    "LedgerIntents.swift:258"
+    "LedgerIntents.swift:259"
    ],
    "args": [
     "money"
@@ -4491,6 +4491,20 @@
    ],
    "args": [
     "category.title"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "{0} 숙소|Stay in {0}",
+   "ko": "{0} 숙소",
+   "en": "Stay in {0}",
+   "files": [
+    "StayIngest.swift:117"
+   ],
+   "args": [
+    "RidePlaceCatalog.cities[$0]?.nameEn ?? $0"
    ],
    "targets": [
     "TaptionPlan"
@@ -4888,7 +4902,7 @@
    "ko": "{0} 카드를 만들었어요.",
    "en": "Created the {0} card.",
    "files": [
-    "FlightIngest.swift:132"
+    "FlightIngest.swift:135"
    ],
    "args": [
     "name.lowercased()"
@@ -4902,7 +4916,7 @@
    "ko": "{0} 카드의 시각·상태를 고쳤어요.",
    "en": "Updated the {0} card.",
    "files": [
-    "FlightIngest.swift:133"
+    "FlightIngest.swift:136"
    ],
    "args": [
     "name.lowercased()"
@@ -35549,7 +35563,7 @@
    "ko": "가계부에 넣을 결제 문자가 아니에요.",
    "en": "Not a payment message, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:197"
+    "LedgerIntents.swift:198"
    ],
    "args": [],
    "targets": [
@@ -36917,7 +36931,7 @@
    "ko": "결제 문자를 읽지 못해 AI에게 확인을 맡겼어요.",
    "en": "Couldn't read the payment text, so it was sent to your AI to check.",
    "files": [
-    "LedgerIntents.swift:212"
+    "LedgerIntents.swift:213"
    ],
    "args": [],
    "targets": [
@@ -36929,7 +36943,7 @@
    "ko": "결제 문자를 읽지 못했어요. 가계부에서 직접 넣어 주세요.",
    "en": "Couldn't read the payment text. Add it in the ledger yourself.",
    "files": [
-    "LedgerIntents.swift:214"
+    "LedgerIntents.swift:215"
    ],
    "args": [],
    "targets": [
@@ -38981,7 +38995,7 @@
    "ko": "그 날짜의 여행이 없어요. 여행을 만든 뒤 다시 열면 이어서 붙일게요.",
    "en": "No trip covers that date. Create the trip and reopen the app to attach it.",
    "files": [
-    "FlightIngest.swift:123"
+    "FlightIngest.swift:126"
    ],
    "args": [],
    "targets": [
@@ -41360,7 +41374,7 @@
    "ko": "내 계좌로 옮긴 돈이라 가계부에 넣지 않았어요.",
    "en": "That was a transfer to your own account, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:201"
+    "LedgerIntents.swift:202"
    ],
    "args": [],
    "targets": [
@@ -46894,7 +46908,7 @@
    "ko": "방금 같은 금액의 결제가 있어 「확인 필요」에 두었어요.",
    "en": "A payment of the same amount was just added, so this one is waiting in Needs review.",
    "files": [
-    "LedgerIntents.swift:246"
+    "LedgerIntents.swift:247"
    ],
    "args": [],
    "targets": [
@@ -48614,7 +48628,7 @@
    "ko": "붙일 카드가 없어 보류했어요.",
    "en": "No card to attach it to, so it is on hold.",
    "files": [
-    "FlightIngest.swift:124"
+    "FlightIngest.swift:127"
    ],
    "args": [],
    "targets": [
@@ -51861,6 +51875,42 @@
    ]
   },
   {
+   "key": "숙소 예약을 취소로 표시했어요.|Marked the stay as canceled.",
+   "ko": "숙소 예약을 취소로 표시했어요.",
+   "en": "Marked the stay as canceled.",
+   "files": [
+    "FlightIngest.swift:138"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "숙소 일정을 고쳤어요.|Updated the stay.",
+   "ko": "숙소 일정을 고쳤어요.",
+   "en": "Updated the stay.",
+   "files": [
+    "FlightIngest.swift:139"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "숙소 일정을 만들었어요.|Created the stay in your plan.",
+   "ko": "숙소 일정을 만들었어요.",
+   "en": "Created the stay in your plan.",
+   "files": [
+    "FlightIngest.swift:139"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "숙소|Lodging",
    "ko": "숙소",
    "en": "Lodging",
@@ -51878,6 +51928,7 @@
    "ko": "숙소",
    "en": "Stay",
    "files": [
+    "StayIngest.swift:118",
     "TravelPlanTable.swift:361"
    ],
    "args": [],
@@ -54483,7 +54534,7 @@
    "ko": "어느 카드인지 확인해 주세요.",
    "en": "Please confirm which card this belongs to.",
    "files": [
-    "FlightIngest.swift:121"
+    "FlightIngest.swift:124"
    ],
    "args": [],
    "targets": [
@@ -55544,7 +55595,7 @@
    "ko": "여행 준비물 카드로 넣었어요.",
    "en": "Added it as a trip prep card.",
    "files": [
-    "FlightIngest.swift:126"
+    "FlightIngest.swift:129"
    ],
    "args": [],
    "targets": [
@@ -61130,7 +61181,7 @@
    "en": "That payment is already in the ledger.",
    "files": [
     "LedgerIntents.swift:167",
-    "LedgerIntents.swift:242"
+    "LedgerIntents.swift:243"
    ],
    "args": [],
    "targets": [
@@ -61142,7 +61193,7 @@
    "ko": "이미 가계부에 넣은 입금이에요.",
    "en": "That deposit is already in the ledger.",
    "files": [
-    "LedgerIntents.swift:185"
+    "LedgerIntents.swift:186"
    ],
    "args": [],
    "targets": [
@@ -61191,7 +61242,7 @@
    "en": "That payment is already in the ledger. The flight details were merged.",
    "files": [
     "LedgerIntents.swift:165",
-    "LedgerIntents.swift:240"
+    "LedgerIntents.swift:241"
    ],
    "args": [],
    "targets": [
@@ -61277,7 +61328,7 @@
    "en": "That payment is already marked as canceled.",
    "files": [
     "LedgerIntents.swift:151",
-    "LedgerIntents.swift:228"
+    "LedgerIntents.swift:229"
    ],
    "args": [],
    "targets": [
@@ -62175,7 +62226,7 @@
    "ko": "일정으로 넣었어요.",
    "en": "Added it to your schedule.",
    "files": [
-    "FlightIngest.swift:127"
+    "FlightIngest.swift:130"
    ],
    "args": [],
    "targets": [
@@ -68065,7 +68116,7 @@
    "ko": "카드에 붙였어요.",
    "en": "Attached to the card.",
    "files": [
-    "FlightIngest.swift:120"
+    "FlightIngest.swift:123"
    ],
    "args": [],
    "targets": [
@@ -69275,7 +69326,7 @@
    "ko": "편명으로 시간표를 찾지 못했어요. 직접 넣어 주세요.",
    "en": "Could not find the timetable for that flight. Please add it manually.",
    "files": [
-    "FlightIngest.swift:125"
+    "FlightIngest.swift:128"
    ],
    "args": [],
    "targets": [
@@ -70657,7 +70708,7 @@
    "ko": "항공편 알림으로 읽지 못했어요.",
    "en": "Could not read this as a flight notice.",
    "files": [
-    "FlightIngest.swift:122",
+    "FlightIngest.swift:125",
     "FlightPickerSheet.swift:249"
    ],
    "args": [],
@@ -70695,7 +70746,7 @@
    "ko": "항공편 카드를 만들고 붙였어요.",
    "en": "Created and attached the flight cards.",
    "files": [
-    "FlightIngest.swift:119"
+    "FlightIngest.swift:122"
    ],
    "args": [],
    "targets": [
@@ -70707,7 +70758,7 @@
    "ko": "항공편 카드를 만들었어요.",
    "en": "Created the flight card.",
    "files": [
-    "FlightIngest.swift:120"
+    "FlightIngest.swift:123"
    ],
    "args": [],
    "targets": [

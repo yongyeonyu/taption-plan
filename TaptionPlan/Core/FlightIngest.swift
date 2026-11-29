@@ -30,6 +30,8 @@ enum FlightIngest {
         case savedAsMemo
         /// 기차·버스·배 카드를 만들거나(created) 기존 카드의 시각·상태를 고쳤다(TRN1120A01). `kind`는 `train`·`bus`·`ferry`.
         case rideAttached(kind: String, created: Bool)
+        /// 숙소 칸을 만들거나(created) 상태를 고쳤다(STAY1120A01). `cancelled`면 취소로 표시했다.
+        case stayAttached(created: Bool, cancelled: Bool)
     }
 
     struct Candidate: Equatable, Identifiable {
@@ -107,6 +109,7 @@ enum FlightIngest {
     /// 기차·버스·배는 `RideParser`가 읽는다(TRN1120A01 D-3-4: 이름·시그니처는 그대로).
     static func looksLikeFlightAlert(_ text: String, now: Date = .now) -> Bool {
         if RideParser.parse(text) != nil { return true }
+        if StayParser.parse(text) != nil { return true }
         if case .alert = FlightAlertParser.parse(text, receivedAt: now) { return true }
         return false
     }
@@ -131,6 +134,9 @@ enum FlightIngest {
             let name = TripImportItem.Kind(rawValue: kind)?.planName ?? kind
             return created ? language.text("\(name) 카드를 만들었어요.", "Created the \(name.lowercased()) card.")
                 : language.text("\(name) 카드의 시각·상태를 고쳤어요.", "Updated the \(name.lowercased()) card.")
+        case .stayAttached(let created, let cancelled):
+            if cancelled { return language.text("숙소 예약을 취소로 표시했어요.", "Marked the stay as canceled.") }
+            return created ? language.text("숙소 일정을 만들었어요.", "Created the stay in your plan.") : language.text("숙소 일정을 고쳤어요.", "Updated the stay.")
         }
     }
 }
@@ -165,6 +171,10 @@ extension AppModel {
     ) async -> FlightIngest.Reply {
         // 기차·버스·배 예약이면 그쪽으로(열차 번호·버스·여객선 낱말이 있을 때만 — 항공 알림은 여기서 걸리지 않는다).
         if let ride = RideParser.parse(raw) { return await ingestRide(ride, raw: raw, now: now, calendar: calendar) }
+        // 숙박 예약(체크인~체크아웃)이면 일정의 숙소 칸으로(STAY1120A01). 날짜를 못 읽은 숙소 글은 전처럼 준비물 카드로 간다.
+        if let stay = StayParser.parse(raw), StayParser.period(stay, now: now, calendar: calendar) != nil {
+            return await ingestStay(stay, raw: raw, now: now, calendar: calendar)
+        }
         guard case .alert(let alert) = FlightAlertParser.parse(raw, receivedAt: now) else { return .unreadable }
         if alert.kind == .travelExtra { return await applyTravelExtra(alert, now: now, calendar: calendar, raw: raw) }
         return await ingestParsedFlightAlert(alert, raw: raw, source: source, onlyCards: onlyCards, stashesWithoutTrip: true, now: now, calendar: calendar)
@@ -318,6 +328,16 @@ extension AppModel {
         }
         // 가장 늦게 시작한 여행(가까운 것)에 붙인다.
         guard let index = candidates.max(by: { trips[$0].startDay < trips[$1].startDay }) else { return false }
+        return await stretchAutomaticTrip(trips[index].id, toDay: day)
+    }
+
+    /// 앱이 만든 여행의 끝 날을 늘린다(줄이지 않음). 자동 이름이면 박·일을 다시 센다. 늘렸으면 true.
+    @MainActor
+    @discardableResult
+    func stretchAutomaticTrip(_ tripID: String, toDay day: String) async -> Bool {
+        var trips = snapshot.settings.travelTrips ?? []
+        guard acceptsDataMutation(), let index = trips.firstIndex(where: { $0.id == tripID }), trips[index].nameIsAutomatic != nil,
+              (TravelTripDay.days(from: trips[index].endDay, to: day) ?? 0) > 0 else { return false }
         trips[index].endDay = day
         if trips[index].nameIsAutomatic == true, let region = trips[index].regionName, let nights = TravelTripDay.days(from: trips[index].startDay, to: day) {
             let others = trips.enumerated().filter { $0.offset != index }.map(\.element.title)

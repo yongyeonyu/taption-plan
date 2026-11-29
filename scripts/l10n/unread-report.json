@@ -1,5 +1,5 @@
 {
- "ui": 5796,
+ "ui": 5800,
  "catalog": 509,
  "unread": [
   {
@@ -196,19 +196,19 @@
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 175,
+   "line": 176,
    "ko": "saved.amount",
    "en": "saved.currency"
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 188,
+   "line": 189,
    "ko": "saved.amount",
    "en": "saved.currency"
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 225,
+   "line": 226,
    "ko": "entry.amount",
    "en": "entry.currency"
   },

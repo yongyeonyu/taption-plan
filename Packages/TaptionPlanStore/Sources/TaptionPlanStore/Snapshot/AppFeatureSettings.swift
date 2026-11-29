@@ -633,6 +633,9 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
     /// 기차·버스·배 구간 정보(TRN1120A01, `TravelRideFields` JSON 글). 예약번호·좌석은 기기 안(백업 파일 안)에만 있고
     /// 서버·AI·분석으로 보내지 않는다(`flightLog`와 같은 규칙). 없으면 키를 쓰지 않아 예전 바이트가 그대로다.
     public var rideLog: String?
+    /// 숙박 예약 정보(STAY1120A01, `TravelStayFields` JSON 글). 숙소 이름·기간·채널·상태만 두고 예약번호·투숙객 이름은 두지 않는다.
+    /// 없으면 키를 쓰지 않아 예전 바이트가 그대로다.
+    public var stayLog: String?
 
     public init(tripID: String, itemID: String, kind: String, title: String, start: Date, end: Date, startOffsetSeconds: Int, endOffsetSeconds: Int, planID: UUID?, status: String? = nil, note: String? = nil, colorHex: String? = nil, plannedSpendKRW: Double? = nil, parentItemID: String? = nil,
                 flightNumber: String? = nil, originCode: String? = nil, destinationCode: String? = nil, terminal: String? = nil, gate: String? = nil, baggageClaim: String? = nil,
@@ -712,6 +715,19 @@ public struct TravelTripItem: Codable, Hashable, Sendable {
             let encoder = JSONEncoder()
             encoder.outputFormatting = .sortedKeys
             rideLog = newValue.flatMap { try? encoder.encode($0) }.flatMap { String(data: $0, encoding: .utf8) }
+        }
+    }
+
+    /// 숙박 예약 정보. 글이 없거나 읽지 못하면 nil이고, nil을 넣으면 칸을 지운다.
+    public var stay: TravelStayFields? {
+        get {
+            guard let stayLog, stayLog.utf8.count <= TravelStayFields.maximumBytes else { return nil }
+            return try? JSONDecoder().decode(TravelStayFields.self, from: Data(stayLog.utf8))
+        }
+        set {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            stayLog = newValue.flatMap { try? encoder.encode($0) }.flatMap { String(data: $0, encoding: .utf8) }
         }
     }
 
@@ -868,6 +884,31 @@ public struct TravelRideFields: Codable, Hashable, Sendable {
         self.departureTime = departureTime
         self.arrivalTime = arrivalTime
         self.status = status
+    }
+}
+
+/// 숙박 예약(STAY1120A01 H-2). 체크인~체크아웃 날짜 범위이고, 금액의 정본은 지출 기록이다(카드는 사본).
+public struct TravelStayFields: Codable, Hashable, Sendable {
+    public static let maximumBytes = 2_048
+    public var stayName: String
+    /// 도시·지역
+    public var stayArea: String?
+    /// `YYYY-MM-DD`
+    public var checkIn: String
+    public var checkOut: String
+    public var nights: Int
+    /// 야놀자·트립닷컴 등. 직접 예약이면 nil.
+    public var channel: String?
+    public var fareAmount: Int?
+    public var fareCurrency: String?
+    public var fareExpenseID: String?
+    /// `booked`·`tentative`·`cancelled`
+    public var status: String?
+
+    public init(stayName: String, stayArea: String? = nil, checkIn: String, checkOut: String, nights: Int, channel: String? = nil,
+                fareAmount: Int? = nil, fareCurrency: String? = nil, fareExpenseID: String? = nil, status: String? = nil) {
+        self.stayName = stayName; self.stayArea = stayArea; self.checkIn = checkIn; self.checkOut = checkOut; self.nights = nights
+        self.channel = channel; self.fareAmount = fareAmount; self.fareCurrency = fareCurrency; self.fareExpenseID = fareExpenseID; self.status = status
     }
 }
 

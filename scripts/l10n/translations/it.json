@@ -6710,6 +6710,10 @@
 "항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?": "Aggiungere questo pagamento del biglietto aereo al piano?",
 "항공편 고르기|Pick the flight": "Scegli il volo",
 "자동 추가됨|Added automatically": "Aggiunto automaticamente",
-"문자+알림 합침|text + alert merged": "SMS + notifica uniti"
+"문자+알림 합침|text + alert merged": "SMS + notifica uniti",
+"{0} 숙소|Stay in {0}": "Alloggio a {0}",
+"숙소 예약을 취소로 표시했어요.|Marked the stay as canceled.": "L’alloggio è stato segnato come annullato.",
+"숙소 일정을 고쳤어요.|Updated the stay.": "L’alloggio è stato aggiornato.",
+"숙소 일정을 만들었어요.|Created the stay in your plan.": "L’alloggio è stato aggiunto al piano."
 }
 }

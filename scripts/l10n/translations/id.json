@@ -6710,6 +6710,10 @@
 "항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?": "Tambahkan pembayaran tiket pesawat ini ke rencana?",
 "항공편 고르기|Pick the flight": "Pilih penerbangan",
 "자동 추가됨|Added automatically": "Ditambahkan otomatis",
-"문자+알림 합침|text + alert merged": "SMS + notifikasi digabung"
+"문자+알림 합침|text + alert merged": "SMS + notifikasi digabung",
+"{0} 숙소|Stay in {0}": "Penginapan di {0}",
+"숙소 예약을 취소로 표시했어요.|Marked the stay as canceled.": "Penginapan ditandai dibatalkan.",
+"숙소 일정을 고쳤어요.|Updated the stay.": "Penginapan diperbarui.",
+"숙소 일정을 만들었어요.|Created the stay in your plan.": "Penginapan ditambahkan ke rencana."
 }
 }
