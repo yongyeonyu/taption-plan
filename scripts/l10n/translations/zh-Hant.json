@@ -6708,6 +6708,8 @@
 "탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.|Couldn't tell the boarding day. Add it from Find a flight in the trip.": "不知道登機日期，無法確定旅行。請在旅行頁面的「尋找航班」中加入。",
 "편명이 없어 항공편을 골라야 해요.|There's no flight number, so pick the flight.": "沒有航班號碼，請選擇航班。",
 "항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?": "要把這筆機票付款加入行程嗎？",
-"항공편 고르기|Pick the flight": "選擇航班"
+"항공편 고르기|Pick the flight": "選擇航班",
+"자동 추가됨|Added automatically": "已自動加入",
+"문자+알림 합침|text + alert merged": "簡訊+通知已合併"
 }
 }

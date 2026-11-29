@@ -283438,6 +283438,83 @@
         }
       }
     },
+    "문자+알림 합침|text + alert merged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS+通知を統合"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短信+通知已合并"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "簡訊+通知已合併"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS + Mitteilung zusammengeführt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS + notification fusionnés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS + notifica uniti"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS + aviso combinados"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS + notificação combinados"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã gộp tin nhắn + thông báo"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS + notifikasi digabung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รวม SMS + การแจ้งเตือนแล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS + सूचना मिलाई गई"
+          }
+        }
+      }
+    },
     "문자는 결제 문자만 가계부에 넣어요. AI 알림 분석은 쓰지 않아요.|Texts are only used for payment messages in the ledger. AI notification review isn't used." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -383538,79 +383615,79 @@
         }
       }
     },
-    "자동 추가됨 · 결제 문자|Added automatically · payment text" : {
+    "자동 추가됨|Added automatically" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自動追加 · 決済メッセージ"
+            "value" : "自動で追加"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动添加 · 付款短信"
+            "value" : "已自动添加"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自動加入 · 付款簡訊"
+            "value" : "已自動加入"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatisch hinzugefügt · Zahlungs-SMS"
+            "value" : "Automatisch hinzugefügt"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouté automatiquement · SMS de paiement"
+            "value" : "Ajouté automatiquement"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiunto automaticamente · SMS di pagamento"
+            "value" : "Aggiunto automaticamente"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadido automáticamente · SMS de pago"
+            "value" : "Añadido automáticamente"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionado automaticamente · SMS de pagamento"
+            "value" : "Adicionado automaticamente"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tự thêm · tin nhắn thanh toán"
+            "value" : "Đã tự động thêm"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ditambahkan otomatis · SMS pembayaran"
+            "value" : "Ditambahkan otomatis"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เพิ่มอัตโนมัติ · ข้อความชำระเงิน"
+            "value" : "เพิ่มอัตโนมัติ"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपने-आप जोड़ा गया · भुगतान संदेश"
+            "value" : "अपने-आप जोड़ा गया"
           }
         }
       }

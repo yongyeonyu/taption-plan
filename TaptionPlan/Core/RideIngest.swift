@@ -287,7 +287,9 @@ extension AppModel {
         }
         // 취소 알림인데 붙일 카드가 없으면 새로 만들지 않는다.
         guard ride.status != "cancelled", let start = Self.rideStart(ride, day: dayKey) else { return ride.status == "cancelled" ? .deferred : .lookupFailed }
-        if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil {
+        let leaving = RidePlaceCatalog.city(for: ride.origin).map { [$0.nameKo, $0.nameEn] } ?? []
+        if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil,
+           await !extendAutomaticTrip(toDay: dayKey, leavingFrom: leaving) {
             guard FlightAutoCard.autoTripEnabled(), let city = RidePlaceCatalog.city(for: ride.destination),
                   await createAutomaticRideTrip(day: dayKey, city: city) else {
                 if stashesWithoutTrip { FlightInbox.stash(raw, now: now) }

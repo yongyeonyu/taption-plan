@@ -116,9 +116,12 @@ enum FlightFare {
         let number = item.fareAmountExact.flatMap { Int($0.rounded()) == amount ? $0.formatted(.number.precision(.fractionLength(0...2))) : nil }
             ?? amount.formatted()
         let money = currency == "KRW" ? "₩\(number)" : "\(currency) \(number)"
-        let source = FlightAutoCard.isAutomatic(item) ? language.text("자동 추가됨 · 결제 문자", "Added automatically · payment text")
-            : (item.fareSource ?? "").hasPrefix("paymentText") ? language.text("결제 문자", "payment text") : language.text("직접", "manual")
-        let round = (item.fareSource ?? "").hasSuffix(":roundTrip") ? language.text(" · 왕복 결제", " · round trip") : ""
+        let raw = item.fareSource ?? ""
+        let merged = raw.hasSuffix(FlightAutoCard.mergedSuffix)
+        let origin = merged ? language.text("문자+알림 합침", "text + alert merged") : language.text("결제 문자", "payment text")
+        let source = FlightAutoCard.isAutomatic(item) ? language.text("자동 추가됨", "Added automatically") + " · " + origin
+            : raw.hasPrefix("paymentText") ? origin : language.text("직접", "manual")
+        let round = raw.contains(":roundTrip") ? language.text(" · 왕복 결제", " · round trip") : ""
         return "\(money) · \(source)\(round)"
     }
 }
@@ -147,7 +150,15 @@ enum FlightAutoCard {
         defaults.set(Array(all.suffix(limit)), forKey: rejectedKey)
     }
 
-    static func isAutomatic(_ item: TravelTripItem) -> Bool { item.fareSource == source }
+    /// 자동으로 만든 카드(`paymentText:auto`, 문자+알림을 합쳤으면 `paymentText:auto:merged`).
+    static func isAutomatic(_ item: TravelTripItem) -> Bool { item.fareSource == source || item.fareSource == source + mergedSuffix }
+    static let mergedSuffix = ":merged"
+
+    /// 공항이 있는 도시 이름(한국어·영어 첫 낱말) — 자동 여행의 `regionName`과 맞춰 본다.
+    static func cityNames(airport code: String) -> [String] {
+        guard let airport = FlightPlacement.choice(code) else { return [] }
+        return [airport.nameKo, airport.nameEn].compactMap { $0.split(separator: " ").first.map(String.init) }
+    }
 
     /// 자동 여행 이름(I-2-2): 「도착지 n박 n+1일」, 하루면 「도착지 당일」. 같은 이름이 있으면 뒤에 2, 3….
     static func tripTitle(city: String, nights: Int, existing: [String], language: MapHomeLanguage) -> String {
@@ -184,9 +195,14 @@ enum FlightFareLinker {
             flightNumber: texts.lazy.compactMap(FlightFare.flightNumber(in:)).first, airlineCode: airline, isRoundTrip: text.contains("왕복"),
             exactAmount: entry.amount
         )
-        switch FlightFare.match(expense, cards: model.snapshot.settings.travelTripItems ?? []) {
+        // 같은 결제의 글이 둘 이상이면 카드에 「문자+알림 합침」으로 보인다(C-9-2).
+        let merged = texts.count > 1 ? FlightAutoCard.mergedSuffix : ""
+        let cards = model.snapshot.settings.travelTripItems ?? []
+        switch FlightFare.match(expense, cards: cards) {
         case let .attach(tripID, itemID, roundTrip):
-            let source = "paymentText" + (roundTrip ? ":roundTrip" : "")
+            // 이 결제로 자동으로 만든 카드면 다시 처리돼도 자동 표시(되돌리기 단추)를 지킨다.
+            let wasAutomatic = cards.contains { $0.tripID == tripID && $0.itemID == itemID && $0.fareExpenseID == expense.id && FlightAutoCard.isAutomatic($0) }
+            let source = wasAutomatic ? FlightAutoCard.source + merged : "paymentText" + (roundTrip ? ":roundTrip" : "") + merged
             return await model.attachFare(tripID: tripID, itemID: itemID, amount: expense.amount, currency: expense.currency, source: source, expenseID: expense.id,
                                           exactAmount: expense.exactAmount) ? .attached : .ignored
         case .candidates: return .candidates
@@ -199,7 +215,7 @@ enum FlightFareLinker {
                 return .draft
             }
             return await model.attachFare(tripID: created.tripID, itemID: created.itemID, amount: expense.amount, currency: expense.currency,
-                                          source: FlightAutoCard.source, expenseID: expense.id, exactAmount: expense.exactAmount) ? .attached : .ignored
+                                          source: FlightAutoCard.source + merged, expenseID: expense.id, exactAmount: expense.exactAmount) ? .attached : .ignored
         }
     }
 

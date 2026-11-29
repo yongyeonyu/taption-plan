@@ -93,7 +93,7 @@
    "ko": " · {0}월 {1}일",
    "en": " · {0}/{1}",
    "files": [
-    "FlightAlertNotice.swift:91"
+    "FlightAlertNotice.swift:93"
    ],
    "args": [
     "$0.month ?? 0",
@@ -108,7 +108,7 @@
    "ko": " · 왕복 결제",
    "en": " · round trip",
    "files": [
-    "FlightFare.swift:121"
+    "FlightFare.swift:124"
    ],
    "args": [],
    "targets": [
@@ -3846,7 +3846,7 @@
    "en": "Marked {0} {1} as canceled.",
    "files": [
     "LedgerIntents.swift:158",
-    "LedgerIntents.swift:224"
+    "LedgerIntents.swift:234"
    ],
    "args": [
     "original.title",
@@ -3938,7 +3938,7 @@
    "ko": "{0} {1}박 {2}일",
    "en": "{0} {1}N{2}D",
    "files": [
-    "FlightFare.swift:155"
+    "FlightFare.swift:166"
    ],
    "args": [
     "city",
@@ -3970,8 +3970,8 @@
    "ko": "{0} {1}을 가계부에 넣었어요.",
    "en": "Added {0} {1} to the ledger.",
    "files": [
-    "LedgerIntents.swift:166",
-    "LedgerIntents.swift:261",
+    "LedgerIntents.swift:176",
+    "LedgerIntents.swift:271",
     "SiriIntents.swift:96"
    ],
    "args": [
@@ -4002,7 +4002,7 @@
    "ko": "{0} {1}을 수입으로 넣었어요.",
    "en": "Added {0} {1} as income.",
    "files": [
-    "LedgerIntents.swift:179"
+    "LedgerIntents.swift:189"
    ],
    "args": [
     "saved.title",
@@ -4183,7 +4183,7 @@
    "ko": "{0} 결제를 「확인 필요」에 두었어요. 메모 › 지출에서 넣거나 버릴 수 있어요.",
    "en": "{0} is waiting in Needs review. Add or discard it in Memo › Spending.",
    "files": [
-    "LedgerIntents.swift:248"
+    "LedgerIntents.swift:258"
    ],
    "args": [
     "money"
@@ -4298,7 +4298,7 @@
    "ko": "{0} 당일",
    "en": "{0} day trip",
    "files": [
-    "FlightFare.swift:154"
+    "FlightFare.swift:165"
    ],
    "args": [
     "city"
@@ -35549,7 +35549,7 @@
    "ko": "가계부에 넣을 결제 문자가 아니에요.",
    "en": "Not a payment message, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:187"
+    "LedgerIntents.swift:197"
    ],
    "args": [],
    "targets": [
@@ -36881,7 +36881,7 @@
    "ko": "결제 문자",
    "en": "payment text",
    "files": [
-    "FlightFare.swift:120"
+    "FlightFare.swift:121"
    ],
    "args": [],
    "targets": [
@@ -36917,7 +36917,7 @@
    "ko": "결제 문자를 읽지 못해 AI에게 확인을 맡겼어요.",
    "en": "Couldn't read the payment text, so it was sent to your AI to check.",
    "files": [
-    "LedgerIntents.swift:202"
+    "LedgerIntents.swift:212"
    ],
    "args": [],
    "targets": [
@@ -36929,7 +36929,7 @@
    "ko": "결제 문자를 읽지 못했어요. 가계부에서 직접 넣어 주세요.",
    "en": "Couldn't read the payment text. Add it in the ledger yourself.",
    "files": [
-    "LedgerIntents.swift:204"
+    "LedgerIntents.swift:214"
    ],
    "args": [],
    "targets": [
@@ -41360,7 +41360,7 @@
    "ko": "내 계좌로 옮긴 돈이라 가계부에 넣지 않았어요.",
    "en": "That was a transfer to your own account, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:191"
+    "LedgerIntents.swift:201"
    ],
    "args": [],
    "targets": [
@@ -42043,7 +42043,7 @@
    "ko": "넣지 않기",
    "en": "Don't add",
    "files": [
-    "FlightAlertNotice.swift:79"
+    "FlightAlertNotice.swift:81"
    ],
    "args": [],
    "targets": [
@@ -46046,6 +46046,18 @@
    ]
   },
   {
+   "key": "문자+알림 합침|text + alert merged",
+   "ko": "문자+알림 합침",
+   "en": "text + alert merged",
+   "files": [
+    "FlightFare.swift:121"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "문자는 결제 문자만 가계부에 넣어요. AI 알림 분석은 쓰지 않아요.|Texts are only used for payment messages in the ledger. AI notification review isn't used.",
    "ko": "문자는 결제 문자만 가계부에 넣어요. AI 알림 분석은 쓰지 않아요.",
    "en": "Texts are only used for payment messages in the ledger. AI notification review isn't used.",
@@ -46882,7 +46894,7 @@
    "ko": "방금 같은 금액의 결제가 있어 「확인 필요」에 두었어요.",
    "en": "A payment of the same amount was just added, so this one is waiting in Needs review.",
    "files": [
-    "LedgerIntents.swift:236"
+    "LedgerIntents.swift:246"
    ],
    "args": [],
    "targets": [
@@ -50035,7 +50047,7 @@
    "ko": "새 카드로 만들기",
    "en": "Create a new card",
    "files": [
-    "FlightAlertNotice.swift:56"
+    "FlightAlertNotice.swift:58"
    ],
    "args": [],
    "targets": [
@@ -54459,7 +54471,7 @@
    "ko": "어느 카드에 붙일까요?",
    "en": "Which card should this go to?",
    "files": [
-    "FlightAlertNotice.swift:49"
+    "FlightAlertNotice.swift:51"
    ],
    "args": [],
    "targets": [
@@ -57289,7 +57301,7 @@
    "ko": "예약 알림으로 여행 자동 만들기",
    "en": "Create trips from booking alerts",
    "files": [
-    "FlightFare.swift:297"
+    "FlightFare.swift:313"
    ],
    "args": [],
    "targets": [
@@ -61117,8 +61129,8 @@
    "ko": "이미 가계부에 넣은 결제예요.",
    "en": "That payment is already in the ledger.",
    "files": [
-    "LedgerIntents.swift:162",
-    "LedgerIntents.swift:232"
+    "LedgerIntents.swift:167",
+    "LedgerIntents.swift:242"
    ],
    "args": [],
    "targets": [
@@ -61130,7 +61142,7 @@
    "ko": "이미 가계부에 넣은 입금이에요.",
    "en": "That deposit is already in the ledger.",
    "files": [
-    "LedgerIntents.swift:175"
+    "LedgerIntents.swift:185"
    ],
    "args": [],
    "targets": [
@@ -61178,7 +61190,8 @@
    "ko": "이미 넣은 결제예요. 항공편 정보는 합쳤어요.",
    "en": "That payment is already in the ledger. The flight details were merged.",
    "files": [
-    "LedgerIntents.swift:230"
+    "LedgerIntents.swift:165",
+    "LedgerIntents.swift:240"
    ],
    "args": [],
    "targets": [
@@ -61264,7 +61277,7 @@
    "en": "That payment is already marked as canceled.",
    "files": [
     "LedgerIntents.swift:151",
-    "LedgerIntents.swift:218"
+    "LedgerIntents.swift:228"
    ],
    "args": [],
    "targets": [
@@ -62025,7 +62038,7 @@
    "ko": "일정 지우기",
    "en": "Remove plan",
    "files": [
-    "FlightFare.swift:277"
+    "FlightFare.swift:293"
    ],
    "args": [],
    "targets": [
@@ -62568,7 +62581,7 @@
    "ko": "자동 추가 취소",
    "en": "Undo auto add",
    "files": [
-    "FlightFare.swift:269"
+    "FlightFare.swift:285"
    ],
    "args": [],
    "targets": [
@@ -62576,11 +62589,11 @@
    ]
   },
   {
-   "key": "자동 추가됨 · 결제 문자|Added automatically · payment text",
-   "ko": "자동 추가됨 · 결제 문자",
-   "en": "Added automatically · payment text",
+   "key": "자동 추가됨|Added automatically",
+   "ko": "자동 추가됨",
+   "en": "Added automatically",
    "files": [
-    "FlightFare.swift:119"
+    "FlightFare.swift:122"
    ],
    "args": [],
    "targets": [
@@ -62617,7 +62630,7 @@
    "ko": "자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.",
    "en": "Remove this automatically added flight? The expense stays in the ledger.",
    "files": [
-    "FlightFare.swift:275"
+    "FlightFare.swift:291"
    ],
    "args": [],
    "targets": [
@@ -66500,7 +66513,7 @@
    "ko": "직접",
    "en": "manual",
    "files": [
-    "FlightFare.swift:120"
+    "FlightFare.swift:123"
    ],
    "args": [],
    "targets": [
@@ -68946,7 +68959,7 @@
    "ko": "탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.",
    "en": "Couldn't tell the boarding day. Add it from Find a flight in the trip.",
    "files": [
-    "FlightAlertNotice.swift:101"
+    "FlightAlertNotice.swift:103"
    ],
    "args": [],
    "targets": [
@@ -69238,7 +69251,7 @@
    "ko": "편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.",
    "en": "When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.",
    "files": [
-    "FlightFare.swift:299"
+    "FlightFare.swift:315"
    ],
    "args": [],
    "targets": [
@@ -69286,7 +69299,7 @@
    "ko": "편명이 없어 항공편을 골라야 해요.",
    "en": "There's no flight number, so pick the flight.",
    "files": [
-    "FlightAlertNotice.swift:94"
+    "FlightAlertNotice.swift:96"
    ],
    "args": [],
    "targets": [
@@ -70596,7 +70609,7 @@
    "ko": "항공권 결제를 일정에 넣을까요?",
    "en": "Add this flight payment to your plan?",
    "files": [
-    "FlightAlertNotice.swift:74"
+    "FlightAlertNotice.swift:76"
    ],
    "args": [],
    "targets": [
@@ -70632,7 +70645,7 @@
    "ko": "항공편 고르기",
    "en": "Pick the flight",
    "files": [
-    "FlightAlertNotice.swift:78"
+    "FlightAlertNotice.swift:80"
    ],
    "args": [],
    "targets": [

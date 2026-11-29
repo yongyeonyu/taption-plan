@@ -288,7 +288,8 @@ extension AppModel {
         guard acceptsDataMutation(), !FlightAutoCard.isRejected(expenseID), let boarding = FlightFare.boarding(in: texts),
               let day = boarding.date.resolved(reference: now, calendar: calendar) else { return nil }
         let dayKey = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
-        if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil {
+        if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil,
+           await !extendAutomaticTrip(toDay: dayKey, leavingFrom: FlightAutoCard.cityNames(airport: boarding.origin)) {
             guard FlightAutoCard.autoTripEnabled(), await createAutomaticTrip(day: dayKey, destination: boarding.destination ?? boarding.origin) else { return nil }
         }
         let before = Set((snapshot.settings.travelTripItems ?? []).map { "\($0.tripID)|\($0.itemID)" })
@@ -299,6 +300,33 @@ extension AppModel {
         let created = (snapshot.settings.travelTripItems ?? []).first { $0.isFlight && !before.contains("\($0.tripID)|\($0.itemID)") }
             ?? (snapshot.settings.travelTripItems ?? []).first { $0.isFlight && $0.flightNumber?.uppercased() == boarding.flight && $0.fareExpenseID == nil }
         return created.map { ($0.tripID, $0.itemID) }
+    }
+
+    /// 돌아오는 편이면 자동 여행의 기간을 늘린다(I-2-1, 늘리기만 한다). 앱이 만든 여행(`nameIsAutomatic` 있음) 가운데
+    /// 그 도시(`regionName`)에서 떠나는 날보다 먼저 시작하고 30일 안이며 아직 그날까지 덮지 않는 것. 자동 이름이면 박·일을 다시 센다.
+    /// 사용자가 이름을 고친 여행은 기간만 늘리고 이름은 그대로. 늘렸으면 true.
+    @MainActor
+    func extendAutomaticTrip(toDay day: String, leavingFrom cityNames: [String]) async -> Bool {
+        guard acceptsDataMutation(), FlightAutoCard.autoTripEnabled(), !cityNames.isEmpty else { return false }
+        var trips = snapshot.settings.travelTrips ?? []
+        let candidates = trips.indices.filter { index in
+            let trip = trips[index]
+            guard trip.nameIsAutomatic != nil, let region = trip.regionName, cityNames.contains(region),
+                  let sinceStart = TravelTripDay.days(from: trip.startDay, to: day), (1...30).contains(sinceStart),
+                  let beyondEnd = TravelTripDay.days(from: trip.endDay, to: day), beyondEnd > 0 else { return false }
+            return true
+        }
+        // 가장 늦게 시작한 여행(가까운 것)에 붙인다.
+        guard let index = candidates.max(by: { trips[$0].startDay < trips[$1].startDay }) else { return false }
+        trips[index].endDay = day
+        if trips[index].nameIsAutomatic == true, let region = trips[index].regionName, let nights = TravelTripDay.days(from: trips[index].startDay, to: day) {
+            let others = trips.enumerated().filter { $0.offset != index }.map(\.element.title)
+            trips[index].title = FlightAutoCard.tripTitle(city: region, nights: nights, existing: others, language: .current)
+        }
+        snapshot.settings.travelTrips = trips
+        let saved = await persist()
+        if saved { TaptionDiagnosticsLog.record("auto_trip_extended", fields: [:]) }
+        return saved
     }
 
     /// 예약으로 여행을 만든다(I-1·I-2): 「도착지 당일」, 기간은 탑승일 하루(끝 미정 — 사용자가 늘릴 수 있다). 이름은 자동 표시.
@@ -503,6 +531,8 @@ extension AppModel {
     func tripForFlightDraft(_ draft: FlightFareDraft) async -> (trip: TravelTrip, created: Bool)? {
         guard let day = draft.day else { return nil }
         if let trip = FlightIngest.trip(on: day, in: snapshot.settings.travelTrips ?? []) { return (trip, false) }
+        if await extendAutomaticTrip(toDay: day, leavingFrom: FlightAutoCard.cityNames(airport: draft.origin)),
+           let trip = FlightIngest.trip(on: day, in: snapshot.settings.travelTrips ?? []) { return (trip, false) }
         let before = Set((snapshot.settings.travelTrips ?? []).map(\.id))
         guard FlightAutoCard.autoTripEnabled(), await createAutomaticTrip(day: day, destination: draft.destination),
               let trip = (snapshot.settings.travelTrips ?? []).first(where: { !before.contains($0.id) }) else { return nil }

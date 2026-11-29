@@ -1,5 +1,5 @@
 {
- "ui": 5795,
+ "ui": 5796,
  "catalog": 509,
  "unread": [
   {
@@ -196,19 +196,19 @@
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 165,
+   "line": 175,
    "ko": "saved.amount",
    "en": "saved.currency"
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 178,
+   "line": 188,
    "ko": "saved.amount",
    "en": "saved.currency"
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 215,
+   "line": 225,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
@@ -370,7 +370,7 @@
   },
   {
    "file": "TaptionPlan/UI/FlightAlertNotice.swift",
-   "line": 92,
+   "line": 94,
    "ko": "draft.exactAmount ?? Double(draft.amount)",
    "en": "draft.currency"
   },

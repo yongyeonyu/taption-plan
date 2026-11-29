@@ -158,10 +158,20 @@ enum PaymentTextCapture {
                     return (language.text("\(original.title) \(money) 결제를 취소됨으로 표시했어요.", "Marked \(original.title) \(money) as canceled."), .added)
                 }
             }
-            guard LedgerMessageParser.duplicateVerdict(entry, in: LedgerBook.shared.entries) == .none else {
+            let verdict = LedgerMessageParser.duplicateVerdict(entry, in: LedgerBook.shared.entries)
+            guard verdict == .none else {
+                // 규칙으로 읽은 결제도 같은 결제의 두 번째 글이면 항공편 정보를 합친다(C-9-2).
+                if verdict == .same, !income, let existing = sameEntry(entry), await FlightFareLinker.merge(text, into: existing, now: now) == .attached {
+                    return (language.text("이미 넣은 결제예요. 항공편 정보는 합쳤어요.", "That payment is already in the ledger. The flight details were merged."), .duplicate)
+                }
                 return (language.text("이미 가계부에 넣은 결제예요.", "That payment is already in the ledger."), .duplicate)
             }
             let saved = await LedgerBook.shared.save(entry)
+            // 규칙으로 읽은 항공권 결제도 비행 카드에 잇는다(FLT1129A03, 전에는 규칙 길에서 빠져 있었다).
+            if !income, !draft.isCancel {
+                if FlightFare.classify(text) != .notFlight { PaymentFlightTexts.remember(text, for: saved.id, now: now) }
+                await FlightFareLinker.handle(saved, text: text)
+            }
             let money = LedgerMoney.text(saved.amount, currency: saved.currency, language: language)
             return (language.text("\(saved.title) \(money)을 가계부에 넣었어요.", "Added \(saved.title) \(money) to the ledger."), .added)
         }
