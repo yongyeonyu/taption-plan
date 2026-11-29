@@ -582,6 +582,12 @@ struct MapHomeView: View {
         await MapHomeBenchHomeZoom.run(model: model) { mapPosition = .camera($0); mapCameraRevision += 1 }
         if ProcessInfo.processInfo.arguments.contains("-debugOpenDaySummary") { try? await Task.sleep(for: .seconds(15)); isDaySummaryPresented = true }
         if ProcessInfo.processInfo.arguments.contains("-debugOpenClipEditor") { try? await Task.sleep(for: .seconds(15)); openSectionEditor(at: 600) }
+        if ProcessInfo.processInfo.arguments.contains("-debugStayAlert") {
+            // 숙소 칸 모양 확인용(STY1129A02, Debug·시뮬레이터 전용): 견본 숙박 알림을 한 번 넣고 여행 화면을 연다.
+            try? await Task.sleep(for: .seconds(8))
+            _ = await model.ingestFlightAlert("[야놀자] 제주 바다 호텔 예약이 확정되었습니다. 체크인 12/20 15:00 체크아웃 12/23 11:00 (3박)")
+            isTravelHomePresented = true
+        }
         if MapHomePerfBench.isRequested {
             await MapHomePerfBench.run(.init(
                 isReady: { hasReportedInitialDataReady },
