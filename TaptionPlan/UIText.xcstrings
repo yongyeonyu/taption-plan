@@ -540,6 +540,83 @@
         }
       }
     },
+    " · {0}월 {1}일| · {0}/{1}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {0}月{1}日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {0}月{1}日"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {0}月{1}日"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}.{0}."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · {1}/{0}"
+          }
+        }
+      }
+    },
     " · 왕복 결제| · round trip" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -259183,6 +259260,83 @@
         }
       }
     },
+    "넣지 않기|Don't add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加しない"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不加入"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht hinzufügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas ajouter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non aggiungere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No añadir"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não adicionar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thêm"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan tambahkan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่เพิ่ม"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "न जोड़ें"
+          }
+        }
+      }
+    },
     "넣지 않기|Skip" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -374837,6 +374991,83 @@
         }
       }
     },
+    "이미 넣은 결제예요. 항공편 정보는 합쳤어요.|That payment is already in the ledger. The flight details were merged." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この支払いはすでに家計簿にあります。フライト情報をまとめました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这笔付款已在账本中。已合并航班信息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這筆付款已在帳本中。已合併航班資訊。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Zahlung ist bereits im Haushaltsbuch. Die Flugdaten wurden zusammengeführt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce paiement est déjà dans le budget. Les infos du vol ont été fusionnées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo pagamento è già nel registro. I dati del volo sono stati uniti."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese pago ya está en el registro. Se han combinado los datos del vuelo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse pagamento já está no registro. Os dados do voo foram combinados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoản thanh toán này đã có trong sổ chi tiêu. Đã gộp thông tin chuyến bay."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembayaran itu sudah ada di catatan keuangan. Info penerbangan sudah digabungkan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการชำระเงินนี้อยู่ในบัญชีแล้ว รวมข้อมูลเที่ยวบินให้แล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह भुगतान पहले से खाते में है। उड़ान की जानकारी जोड़ दी गई।"
+          }
+        }
+      }
+    },
     "이미 들어간 기록은 가계부에서 지워 주세요.|Delete the entry already added from the ledger." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -421653,6 +421884,83 @@
         }
       }
     },
+    "탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.|Couldn't tell the boarding day. Add it from Find a flight in the trip." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搭乗日がわからず旅行を決められませんでした。旅行画面の「フライトを探す」から追加してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不知道登机日期，无法确定旅行。请在旅行页面的“查找航班”中添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不知道登機日期，無法確定旅行。請在旅行頁面的「尋找航班」中加入。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abflugdatum ist unbekannt, daher konnte keine Reise gewählt werden. Füge den Flug in der Reise über „Flug suchen“ hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date d’embarquement inconnue, impossible de choisir le voyage. Ajoutez-le depuis « Trouver un vol » dans le voyage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La data d’imbarco non è nota, quindi non è stato possibile scegliere il viaggio. Aggiungilo da «Trova un volo» nel viaggio."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se sabe la fecha de embarque, así que no se pudo elegir el viaje. Añádelo desde «Buscar vuelo» en el viaje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível saber a data de embarque, então a viagem não foi definida. Adicione em “Encontrar voo” na viagem."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không biết ngày bay nên chưa chọn được chuyến đi. Hãy thêm từ “Tìm chuyến bay” trong chuyến đi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanggal keberangkatan tidak diketahui, jadi perjalanan belum bisa ditentukan. Tambahkan dari “Cari penerbangan” di perjalanan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ทราบวันเดินทางจึงเลือกทริปไม่ได้ เพิ่มจาก “ค้นหาเที่ยวบิน” ในหน้าทริปได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोर्डिंग की तारीख पता नहीं, इसलिए यात्रा तय नहीं हो सकी। यात्रा में “उड़ान खोजें” से जोड़ें।"
+          }
+        }
+      }
+    },
     "택시|Taxi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -423651,6 +423959,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "उड़ान संख्या से छाँटें (वैकल्पिक)"
+          }
+        }
+      }
+    },
+    "편명이 없어 항공편을 골라야 해요.|There's no flight number, so pick the flight." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "便名がないので、フライトを選んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有航班号，请选择航班。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有航班號碼，請選擇航班。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keine Flugnummer – wähle bitte den Flug aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de numéro de vol : choisissez le vol."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manca il numero di volo: scegli il volo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay número de vuelo; elige el vuelo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há número de voo; escolha o voo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có số hiệu chuyến bay, hãy chọn chuyến bay."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada nomor penerbangan, jadi pilih penerbangannya."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีหมายเลขเที่ยวบิน โปรดเลือกเที่ยวบิน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान नंबर नहीं है, इसलिए उड़ान चुनें।"
           }
         }
       }
@@ -431663,6 +432048,83 @@
         }
       }
     },
+    "항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この航空券の支払いを予定に追加しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要把这笔机票付款加入行程吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要把這筆機票付款加入行程嗎？"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Flugzahlung zum Plan hinzufügen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter ce paiement de billet d’avion au planning ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungere questo pagamento del biglietto aereo al piano?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Añadir este pago de billete de avión al plan?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar este pagamento de passagem aérea ao plano?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm khoản thanh toán vé máy bay này vào lịch trình?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan pembayaran tiket pesawat ini ke rencana?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มการชำระค่าตั๋วเครื่องบินนี้ลงในแผนไหม"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस हवाई टिकट भुगतान को योजना में जोड़ें?"
+          }
+        }
+      }
+    },
     "항공사 문자나 알림톡을 복사한 뒤 붙이면 읽어서 이 여행의 항공편 카드에 붙입니다. 이름·예약번호는 이 기기 안에서만 쓰고 보내지 않습니다.|Copy an airline text or notice, then paste it: it is read and attached to this trip's flight card. Names and booking numbers stay on this device and are never sent." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -431813,6 +432275,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "एयरलाइन की सूचना पेस्ट करें"
+          }
+        }
+      }
+    },
+    "항공편 고르기|Pick the flight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトを選ぶ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择航班"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇航班"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flug auswählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le vol"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli il volo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir el vuelo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher o voo"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn chuyến bay"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih penerbangan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกเที่ยวบิน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान चुनें"
           }
         }
       }

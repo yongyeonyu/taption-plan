@@ -8,6 +8,14 @@ struct FlightPickerSheet: View {
     @Bindable var model: AppModel
     let language: MapHomeLanguage
     let trip: TravelTrip
+    /// 처음 채울 조건(항공권 결제 초안, C-9-8 ②). 공항 코드·날짜·편명 앞자리(항공사).
+    struct Preset: Equatable {
+        var from: String
+        var to: String
+        var day: String?
+        var flightQuery: String
+    }
+    var preset: Preset? = nil
     /// 넣은 일정 번호를 알린다(되돌리기 기록용).
     var onAdded: (String) -> Void = { _ in }
 
@@ -34,6 +42,7 @@ struct FlightPickerSheet: View {
     @State private var manualTime = Date(timeIntervalSince1970: 9 * 3_600)
     @State private var manualDuration = ""
     @State private var sourceIsLive = false
+    @State private var didApplyPreset = false
 
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -91,7 +100,16 @@ struct FlightPickerSheet: View {
             .navigationTitle(language.text("항공편 찾기", "Find a flight"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(language.text("닫기", "Close")) { dismiss() } } }
-            .onAppear { if day.isEmpty { applyDefaultDay() } }
+            .onAppear {
+                if let preset, !didApplyPreset {
+                    didApplyPreset = true
+                    if let choice = FlightPlacement.choice(preset.from) { from = choice }
+                    to = FlightPlacement.choice(preset.to)
+                    if let presetDay = preset.day { day = presetDay }
+                    flightQuery = preset.flightQuery
+                }
+                if day.isEmpty { applyDefaultDay() }
+            }
             .sheet(item: $side) { which in
                 FlightAirportSheet(
                     language: language,

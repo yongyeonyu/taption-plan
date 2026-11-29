@@ -26,6 +26,9 @@ enum FlightFare {
     static let lodgingClues = ["체크인", "체크아웃", "투숙", "객실", "숙소", "호텔", "펜션", "리조트"]
     static let flightClues = ["탑승", "편명", "항공권", "항공편", "출발", "도착", "공항"]
 
+    /// 두 글자 → 이름(`7C` → 제주항공). 모르면 코드 그대로.
+    static func airlineName(_ code: String) -> String { airlines.first { $0.code == code }?.name ?? code }
+
     static func airlineCode(in text: String) -> String? {
         airlines.first { text.contains($0.name) }?.code
     }
@@ -160,17 +163,25 @@ enum FlightAutoCard {
 /// 가계부에 결제를 넣은 직후 그 결제를 항공편 카드에 잇는다. 알 수 없거나 여럿이면 아무것도 붙이지 않는다.
 @MainActor
 enum FlightFareLinker {
-    enum Outcome: Equatable { case attached, candidates, ignored }
+    /// `draft`: 편명이 없어 「항공편을 골라 넣을까요?」를 띄웠다(확신도 ②, 일정은 그대로).
+    enum Outcome: Equatable { case attached, candidates, draft, ignored }
 
     @discardableResult
     static func handle(_ entry: LedgerEntry, text: String, model: AppModel? = AssistantCommandRefresh.model) async -> Outcome {
+        await handle(entry, texts: [text], model: model)
+    }
+
+    /// 같은 결제의 글 여럿(문자+알림, C-9-2)을 함께 본다. 한쪽에만 있는 편명·공항도 버리지 않는다.
+    @discardableResult
+    static func handle(_ entry: LedgerEntry, texts: [String], model: AppModel? = AssistantCommandRefresh.model) async -> Outcome {
+        let text = texts.joined(separator: "\n")
         guard let model, entry.kind == .expense, entry.canceledAt == nil, case let .flight(airline) = FlightFare.classify(text) else { return .ignored }
         let status = FlightFare.status(of: text)
         // 취소·부분취소·할부는 금액을 카드에 옮기지 않는다(카드사 확인).
         guard status == .normal else { return .ignored }
         let expense = FlightFare.Expense(
             id: entry.id.uuidString, amount: Int(entry.amount.rounded()), currency: entry.currency, tripID: entry.tripID,
-            flightNumber: FlightFare.flightNumber(in: text), airlineCode: airline, isRoundTrip: text.contains("왕복"),
+            flightNumber: texts.lazy.compactMap(FlightFare.flightNumber(in:)).first, airlineCode: airline, isRoundTrip: text.contains("왕복"),
             exactAmount: entry.amount
         )
         switch FlightFare.match(expense, cards: model.snapshot.settings.travelTripItems ?? []) {
@@ -181,10 +192,21 @@ enum FlightFareLinker {
         case .candidates: return .candidates
         case .none:
             // 맞는 카드가 없으면, 편명·탑승일·출발 공항이 다 있을 때만 카드를 새로 만든다(FLT1125A01, 확신도 ①).
-            guard let created = await model.autoAddFlight(fromPayment: text, expenseID: expense.id) else { return .ignored }
+            guard let created = await model.autoAddFlight(fromPayment: texts, expenseID: expense.id) else {
+                // 편명은 없고 항공사·노선만 있으면 초안으로 묻는다(C-9-8 ②). 노선도 모르면 가계부에만 둔다(③).
+                guard let draft = model.flightFareDraft(texts: texts, expense: expense) else { return .ignored }
+                FlightAlertCenter.shared.offer(draft)
+                return .draft
+            }
             return await model.attachFare(tripID: created.tripID, itemID: created.itemID, amount: expense.amount, currency: expense.currency,
                                           source: FlightAutoCard.source, expenseID: expense.id, exactAmount: expense.exactAmount) ? .attached : .ignored
         }
+    }
+
+    /// 같은 결제로 본 두 번째 글(C-9-2): 버리지 않고 먼저 넣은 지출의 글과 합쳐 다시 본다. 지출은 한 건 그대로.
+    @discardableResult
+    static func merge(_ text: String, into existing: LedgerEntry, now: Date = .now, model: AppModel? = AssistantCommandRefresh.model) async -> Outcome {
+        await handle(existing, texts: PaymentFlightTexts.remember(text, for: existing.id, now: now), model: model)
     }
 
     /// 지출을 지우면 연결을 푼다(카드는 남는다).
@@ -288,4 +310,25 @@ struct FlightAutoTripSettingRow: View {
         .padding(.horizontal, 14)
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
     }
+}
+
+/// 방금 넣은 결제의 원문을 10분만 기억한다(C-9-2: 같은 결제가 문자와 앱 알림으로 따로 온다). 메모리에만, 기기 밖으로 나가지 않는다.
+@MainActor
+enum PaymentFlightTexts {
+    static let window: TimeInterval = LedgerMessageParser.duplicateWindow
+    static let maximum = 20
+    private static var recent: [UUID: (texts: [String], at: Date)] = [:]
+
+    /// 글을 더하고 그 지출의 글 전부(먼저 온 것부터)를 돌려준다. 같은 글은 한 번.
+    @discardableResult
+    static func remember(_ text: String, for id: UUID, now: Date = .now) -> [String] {
+        recent = recent.filter { abs(now.timeIntervalSince($0.value.at)) <= window }
+        var texts = recent[id]?.texts ?? []
+        if !texts.contains(text) { texts.append(text) }
+        recent[id] = (texts, recent[id]?.at ?? now)
+        if recent.count > maximum, let oldest = recent.min(by: { $0.value.at < $1.value.at })?.key { recent[oldest] = nil }
+        return texts
+    }
+
+    static func reset() { recent = [:] }
 }

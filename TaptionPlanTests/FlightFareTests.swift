@@ -168,6 +168,95 @@ final class FlightAutoCardTests: XCTestCase {
         XCTAssertNil(FlightFare.boarding(in: "대한항공 KE1201 12/20 결제 89,000원"), "no airport, no card")
     }
 
+    func testBoardingFillsEmptyFieldsFromTheOtherTextOfTheSamePayment() throws {
+        // 카드 문자에는 승인일만, 항공사 알림에 편명·탑승일·노선(C-9-2 ⑥: 한쪽에만 편명이 있어도 산다).
+        let sms = "[Web발신] 가나카드 대한항공 승인 89,000원 일시불 11/29 10:03"
+        let alert = "[대한항공] 예약 확정 KE1201 12/20 김포 → 제주"
+        let merged = try XCTUnwrap(FlightFare.boarding(in: [sms, alert]))
+        XCTAssertEqual(merged.flight, "KE1201")
+        XCTAssertEqual(merged.date, FlightAlertDate(month: 12, day: 20), "not the approval date of the other text")
+        XCTAssertEqual(merged.origin, "GMP")
+        XCTAssertEqual(merged.destination, "CJU")
+        XCTAssertNil(FlightFare.boarding(in: [sms]))
+        // 편명·탑승일은 문자에, 노선은 알림에만.
+        let route = try XCTUnwrap(FlightFare.boarding(in: ["가나카드 대한항공 승인 89,000원 KE1201 12/20", "[대한항공] 김포-제주 결제 완료"]))
+        XCTAssertEqual(route.origin, "GMP")
+        XCTAssertEqual(route.destination, "CJU")
+        // 편명이 다른 글은 섞지 않는다.
+        XCTAssertNil(FlightFare.boarding(in: ["대한항공 KE1201 결제", "대한항공 KE1203 12/20 김포-제주"]))
+    }
+
+    func testSamePaymentFromTextAndAlertIsOneExpenseAndOneCard() async throws {
+        PaymentFlightTexts.reset()
+        defer { PaymentFlightTexts.reset() }
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let sms = "[Web발신] 가나카드 대한항공 승인 89,000원 일시불 11/29 10:03"
+        let alert = "[대한항공] 항공권 결제 89,000원 KE1201 12/20 김포 → 제주"
+        let entry = LedgerEntry(occurredAt: .now, amount: 89_000, currency: "KRW", title: "대한항공", source: .message)
+        PaymentFlightTexts.remember(sms, for: entry.id)
+        let first = await FlightFareLinker.handle(entry, text: sms, model: model)
+        XCTAssertEqual(first, .ignored, "no flight number in the card text alone")
+        // 두 번째 글은 같은 결제로 보고 지출은 늘리지 않는다. 앱 쪽 판정도 먼저 넣은 지출을 찾는다.
+        let second = LedgerEntry(occurredAt: .now.addingTimeInterval(40), amount: 89_000, currency: "KRW", title: "결제", source: .message)
+        XCTAssertEqual(PaymentTextCapture.sameEntry(second, in: [entry])?.id, entry.id)
+        let merged = await FlightFareLinker.merge(alert, into: entry, model: model)
+        XCTAssertEqual(merged, .attached)
+        let cards = (model.snapshot.settings.travelTripItems ?? []).filter(\.isFlight)
+        XCTAssertEqual(cards.count, 1)
+        XCTAssertEqual(cards.first?.flightNumber, "KE1201")
+        XCTAssertEqual(cards.first?.fareExpenseID, entry.id.uuidString)
+        // 같은 알림이 또 와도 카드는 한 장.
+        _ = await FlightFareLinker.merge(alert, into: entry, model: model)
+        XCTAssertEqual((model.snapshot.settings.travelTripItems ?? []).filter(\.isFlight).count, 1)
+    }
+
+    func testPaymentWithoutFlightNumberBecomesADraftAndNothingIsScheduled() async throws {
+        FlightAlertCenter.shared.draft = nil
+        defer { FlightAlertCenter.shared.draft = nil }
+        // 승인일(11/29 10:03)은 탑승일이 아니다. 편명이 없으니 카드는 만들지 않고 묻는다(C-9-10 ③).
+        let text = "[제주항공] 항공권 결제 완료 89,000원 11/29 10:03 김포 → 제주 12/20 출발"
+        let route = try XCTUnwrap(FlightFare.draftRoute(in: [text]))
+        XCTAssertEqual(route.airline, "7C")
+        XCTAssertEqual(route.origin, "GMP")
+        XCTAssertEqual(route.destination, "CJU")
+        XCTAssertEqual(route.date, FlightAlertDate(month: 12, day: 20))
+        XCTAssertNil(FlightFare.draftRoute(in: ["[제주항공] 항공권 결제 7C101 12/20 김포-제주"]), "a flight number is level one")
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let entry = LedgerEntry(occurredAt: .now, amount: 89_000, currency: "KRW", title: "제주항공")
+        let outcome = await FlightFareLinker.handle(entry, text: text, model: model)
+        XCTAssertEqual(outcome, .draft)
+        XCTAssertNil(model.snapshot.settings.travelTripItems, "nothing goes into the plan before the user answers")
+        XCTAssertNil(model.snapshot.settings.travelTrips)
+        let draft = try XCTUnwrap(FlightAlertCenter.shared.draft)
+        XCTAssertEqual(draft.expenseID, entry.id.uuidString)
+        XCTAssertTrue(draft.day?.hasSuffix("-12-20") ?? false)
+        // 고르기를 누르면 그날 여행을 만들고, 고른 편에 결제를 붙인다.
+        let resolved = await model.tripForFlightDraft(draft)
+        let found = try XCTUnwrap(resolved)
+        XCTAssertTrue(found.created)
+        XCTAssertEqual(found.trip.startDay, draft.day)
+        // 「넣지 않기」로 되돌린 결제는 다시 묻지 않는다.
+        FlightAutoCard.reject(draft.expenseID)
+        FlightAlertCenter.shared.draft = nil
+        let again = await FlightFareLinker.handle(entry, text: text, model: model)
+        XCTAssertEqual(again, .ignored)
+        XCTAssertNil(FlightAlertCenter.shared.draft)
+    }
+
+    func testVagueAirlinePaymentStaysInTheLedgerOnly() async {
+        FlightAlertCenter.shared.draft = nil
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        // 노선도 단서도 없는 카드 문자는 ③: 아무것도 만들지 않고 묻지도 않는다(C-9-10 ④).
+        let entry = LedgerEntry(occurredAt: .now, amount: 89_000, currency: "KRW", title: "대한항공")
+        let outcome = await FlightFareLinker.handle(entry, text: "[Web발신] 가나카드 대한항공 승인 89,000원 11/29 10:03", model: model)
+        XCTAssertEqual(outcome, .ignored)
+        XCTAssertNil(FlightAlertCenter.shared.draft)
+        XCTAssertNil(model.snapshot.settings.travelTripItems)
+    }
+
     func testAutomaticTripTitle() {
         XCTAssertEqual(FlightAutoCard.tripTitle(city: "제주", nights: 0, existing: [], language: .korean), "제주 당일")
         XCTAssertEqual(FlightAutoCard.tripTitle(city: "제주", nights: 2, existing: [], language: .korean), "제주 2박 3일")

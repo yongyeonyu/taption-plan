@@ -53,6 +53,17 @@ enum PaymentTextCapture {
         return message
     }
 
+    /// `duplicateVerdict`가 `.same`이라고 본 먼저 넣은 지출(같은 금액·통화·10분, 이름이 맞거나 한쪽이 이름을 못 읽음). 가장 가까운 것.
+    static func sameEntry(_ entry: LedgerEntry, in entries: [LedgerEntry] = LedgerBook.shared.entries) -> LedgerEntry? {
+        let near = entries.filter { $0.source == .message && LedgerMessageParser.isSamePayment($0, entry) }
+        let name = LedgerMessageParser.normalizedName(entry.title)
+        let same = LedgerMessageParser.lacksMerchant(entry) ? near : near.filter { other in
+            let otherName = LedgerMessageParser.normalizedName(other.title)
+            return LedgerMessageParser.lacksMerchant(other) || otherName == name || otherName.contains(name) || name.contains(otherName)
+        }
+        return same.min { abs($0.occurredAt.timeIntervalSince(entry.occurredAt)) < abs($1.occurredAt.timeIntervalSince(entry.occurredAt)) }
+    }
+
     static let repeatWindow: TimeInterval = 120
     private static var inFlight: [String: Date] = [:]
 
@@ -214,6 +225,10 @@ enum PaymentTextCapture {
         }
         switch LedgerMessageParser.duplicateVerdict(entry, in: LedgerBook.shared.entries) {
         case .same:
+            // 문자와 앱 알림이 같은 결제를 따로 넘겼다. 지출은 한 건이고, 이 글에만 있는 편명·공항은 먼저 넣은 지출에 합친다(C-9-2).
+            if let existing = sameEntry(entry), await FlightFareLinker.merge(text, into: existing, now: now) == .attached {
+                return (language.text("이미 넣은 결제예요. 항공편 정보는 합쳤어요.", "That payment is already in the ledger. The flight details were merged."), .duplicate)
+            }
             return (language.text("이미 가계부에 넣은 결제예요.", "That payment is already in the ledger."), .duplicate)
         case .suspect:
             // 10분 안 같은 금액의 다른 가게: 조용히 버리지 않고 확인 필요에 둔다(LRV1111A01).
@@ -234,6 +249,8 @@ enum PaymentTextCapture {
         }
         let saved = await LedgerBook.shared.save(entry)
         // 항공권 결제로 보이면 그 항공편 카드에 가격을 붙인다(FLT1120A01 C). 정해지지 않으면 아무것도 붙이지 않는다.
+        // 같은 결제의 다른 글이 곧 올 수 있어 원문을 잠깐 기억한다(C-9-2).
+        if FlightFare.classify(text) != .notFlight { PaymentFlightTexts.remember(text, for: saved.id, now: now) }
         await FlightFareLinker.handle(saved, text: text)
         // 앱이 먼저 넣고, 연결된 AI가 가게 이름·분류를 다듬는다(대표 결정).
         // 가게 규칙으로 이미 정해진 결제는 맡기지 않는다(AIX1114A01 P3: 같은 판단을 AI에게 다시 묻지 않는다).

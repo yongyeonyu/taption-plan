@@ -7,6 +7,18 @@ struct FlightAlertNotice: View {
     let language: MapHomeLanguage
     private let center = FlightAlertCenter.shared
 
+    /// 초안에서 고르는 중인 편(확신도 ②). 여행을 새로 만들었으면 아무 편도 넣지 않고 닫을 때 지운다.
+    private struct Picking: Identifiable {
+        var draft: FlightFareDraft
+        var trip: TravelTrip
+        var createdTrip: Bool
+        var id: String { draft.id }
+    }
+    @State private var picking: Picking?
+    /// 시트가 닫힐 때 `picking`은 이미 nil이라 따로 둔다.
+    @State private var opened: Picking?
+    @State private var pickedItem = false
+
     var body: some View {
         Group {
             if let message = center.message {
@@ -44,6 +56,65 @@ struct FlightAlertNotice: View {
             if request.allowsNew { Button(language.text("새 카드로 만들기", "Create a new card")) { resolve(request, cardID: nil) } }
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         }
+        .background { draftDialogHost }
+        .sheet(item: $picking, onDismiss: finishPicking) { item in
+            FlightPickerSheet(
+                model: model, language: language, trip: item.trip,
+                preset: .init(from: item.draft.origin, to: item.draft.destination, day: item.draft.day, flightQuery: item.draft.airline)
+            ) { itemID in
+                pickedItem = true
+                Task { @MainActor in await model.attachDraftFare(item.draft, tripID: item.trip.id, itemID: itemID) }
+            }
+        }
+    }
+
+    /// 편명 없는 항공권 결제(C-9-8 ②): 「추가할까요?」. 고르기 전에는 일정에 아무것도 넣지 않는다.
+    private var draftDialogHost: some View {
+        Color.clear.confirmationDialog(
+            language.text("항공권 결제를 일정에 넣을까요?", "Add this flight payment to your plan?"),
+            isPresented: Binding(get: { center.draft != nil }, set: { if !$0 { center.draft = nil } }),
+            titleVisibility: .visible, presenting: center.draft
+        ) { draft in
+            Button(language.text("항공편 고르기", "Pick the flight")) { pick(draft) }
+            Button(language.text("넣지 않기", "Don't add"), role: .destructive) { FlightAutoCard.reject(draft.expenseID) }
+            Button(language.text("나중에", "Later"), role: .cancel) {}
+        } message: { draft in
+            Text(draftSummary(draft))
+        }
+    }
+
+    private func draftSummary(_ draft: FlightFareDraft) -> String {
+        func city(_ code: String) -> String {
+            FlightPlacement.choice(code).map { language == .korean ? $0.nameKo : $0.nameEn } ?? code
+        }
+        let parts = draft.day.flatMap(TravelTripDay.components)
+        let day = parts.map { language.text(" · \($0.month ?? 0)월 \($0.day ?? 0)일", " · \($0.month ?? 0)/\($0.day ?? 0)") } ?? ""
+        let money = LedgerMoney.text(draft.exactAmount ?? Double(draft.amount), currency: draft.currency, language: language)
+        let route = "\(FlightFare.airlineName(draft.airline)) · \(city(draft.origin)) → \(city(draft.destination))\(day) · \(money)"
+        return route + "\n" + language.text("편명이 없어 항공편을 골라야 해요.", "There's no flight number, so pick the flight.")
+    }
+
+    private func pick(_ draft: FlightFareDraft) {
+        center.draft = nil
+        Task { @MainActor in
+            guard let found = await model.tripForFlightDraft(draft) else {
+                center.say(language.text("탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.",
+                                         "Couldn't tell the boarding day. Add it from Find a flight in the trip."))
+                return
+            }
+            pickedItem = false
+            let item = Picking(draft: draft, trip: found.trip, createdTrip: found.created)
+            opened = item
+            picking = item
+        }
+    }
+
+    /// 새로 만든 여행에 아무 편도 넣지 않고 닫았으면 그 빈 여행을 지운다.
+    private func finishPicking() {
+        defer { opened = nil }
+        guard let item = opened, item.createdTrip, !pickedItem,
+              !(model.snapshot.settings.travelTripItems ?? []).contains(where: { $0.tripID == item.trip.id }) else { return }
+        Task { @MainActor in await model.deleteTravelTrip(item.trip.id) }
     }
 
     private func resolve(_ request: FlightIngest.Confirmation, cardID: String?) {

@@ -6701,6 +6701,13 @@
 "출발·도착 바꾸기|Swap": "अदला-बदली करें",
 "출발과 도착 도시를 고르세요.|Choose where you leave from and go to.": "प्रस्थान और गंतव्य शहर चुनें।",
 "항공|Air": "हवाई",
-"항공·기차·버스|Air · Train · Bus": "हवाई · ट्रेन · बस"
+"항공·기차·버스|Air · Train · Bus": "हवाई · ट्रेन · बस",
+" · {0}월 {1}일| · {0}/{1}": " · {1}/{0}",
+"넣지 않기|Don't add": "न जोड़ें",
+"이미 넣은 결제예요. 항공편 정보는 합쳤어요.|That payment is already in the ledger. The flight details were merged.": "यह भुगतान पहले से खाते में है। उड़ान की जानकारी जोड़ दी गई।",
+"탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.|Couldn't tell the boarding day. Add it from Find a flight in the trip.": "बोर्डिंग की तारीख पता नहीं, इसलिए यात्रा तय नहीं हो सकी। यात्रा में “उड़ान खोजें” से जोड़ें।",
+"편명이 없어 항공편을 골라야 해요.|There's no flight number, so pick the flight.": "उड़ान नंबर नहीं है, इसलिए उड़ान चुनें।",
+"항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?": "इस हवाई टिकट भुगतान को योजना में जोड़ें?",
+"항공편 고르기|Pick the flight": "उड़ान चुनें"
 }
 }

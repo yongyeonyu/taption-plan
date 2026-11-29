@@ -6701,6 +6701,13 @@
 "출발·도착 바꾸기|Swap": "Đổi chiều",
 "출발과 도착 도시를 고르세요.|Choose where you leave from and go to.": "Hãy chọn thành phố đi và đến.",
 "항공|Air": "Máy bay",
-"항공·기차·버스|Air · Train · Bus": "Máy bay · Tàu · Xe buýt"
+"항공·기차·버스|Air · Train · Bus": "Máy bay · Tàu · Xe buýt",
+" · {0}월 {1}일| · {0}/{1}": " · {1}/{0}",
+"넣지 않기|Don't add": "Không thêm",
+"이미 넣은 결제예요. 항공편 정보는 합쳤어요.|That payment is already in the ledger. The flight details were merged.": "Khoản thanh toán này đã có trong sổ chi tiêu. Đã gộp thông tin chuyến bay.",
+"탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.|Couldn't tell the boarding day. Add it from Find a flight in the trip.": "Không biết ngày bay nên chưa chọn được chuyến đi. Hãy thêm từ “Tìm chuyến bay” trong chuyến đi.",
+"편명이 없어 항공편을 골라야 해요.|There's no flight number, so pick the flight.": "Không có số hiệu chuyến bay, hãy chọn chuyến bay.",
+"항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?": "Thêm khoản thanh toán vé máy bay này vào lịch trình?",
+"항공편 고르기|Pick the flight": "Chọn chuyến bay"
 }
 }

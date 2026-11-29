@@ -6701,6 +6701,13 @@
 "출발·도착 바꾸기|Swap": "Intercambiar",
 "출발과 도착 도시를 고르세요.|Choose where you leave from and go to.": "Elige la ciudad de salida y la de llegada.",
 "항공|Air": "Avión",
-"항공·기차·버스|Air · Train · Bus": "Avión · Tren · Autobús"
+"항공·기차·버스|Air · Train · Bus": "Avión · Tren · Autobús",
+" · {0}월 {1}일| · {0}/{1}": " · {1}/{0}",
+"넣지 않기|Don't add": "No añadir",
+"이미 넣은 결제예요. 항공편 정보는 합쳤어요.|That payment is already in the ledger. The flight details were merged.": "Ese pago ya está en el registro. Se han combinado los datos del vuelo.",
+"탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.|Couldn't tell the boarding day. Add it from Find a flight in the trip.": "No se sabe la fecha de embarque, así que no se pudo elegir el viaje. Añádelo desde «Buscar vuelo» en el viaje.",
+"편명이 없어 항공편을 골라야 해요.|There's no flight number, so pick the flight.": "No hay número de vuelo; elige el vuelo.",
+"항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?": "¿Añadir este pago de billete de avión al plan?",
+"항공편 고르기|Pick the flight": "Elegir el vuelo"
 }
 }

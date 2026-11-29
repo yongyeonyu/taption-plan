@@ -127,6 +127,11 @@ enum FlightPlacement {
         FlightAirportCatalog.korea.map { AirportChoice(code: $0.code, nameKo: $0.nameKo, nameEn: $0.nameEn) }
     }
 
+    /// 공항 코드 하나 → 고르기 칸. 모르는 코드면 nil.
+    static func choice(_ code: String) -> AirportChoice? {
+        FlightAirportCatalog.airport(code).map { AirportChoice(code: $0.code, nameKo: $0.nameKo, nameEn: $0.nameEn) }
+    }
+
     /// 코드·도시 이름 일부로 찾는다.
     static func searchAirports(_ query: String, limit: Int = 5) -> [AirportChoice] {
         FlightAirportCatalog.search(query, limit: limit).map { AirportChoice(code: $0.code, nameKo: $0.nameKo, nameEn: $0.nameEn) }

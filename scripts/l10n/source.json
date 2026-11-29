@@ -89,11 +89,26 @@
    ]
   },
   {
+   "key": " · {0}월 {1}일| · {0}/{1}",
+   "ko": " · {0}월 {1}일",
+   "en": " · {0}/{1}",
+   "files": [
+    "FlightAlertNotice.swift:91"
+   ],
+   "args": [
+    "$0.month ?? 0",
+    "$0.day ?? 0"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": " · 왕복 결제| · round trip",
    "ko": " · 왕복 결제",
    "en": " · round trip",
    "files": [
-    "FlightFare.swift:118"
+    "FlightFare.swift:121"
    ],
    "args": [],
    "targets": [
@@ -3830,8 +3845,8 @@
    "ko": "{0} {1} 결제를 취소됨으로 표시했어요.",
    "en": "Marked {0} {1} as canceled.",
    "files": [
-    "LedgerIntents.swift:147",
-    "LedgerIntents.swift:213"
+    "LedgerIntents.swift:158",
+    "LedgerIntents.swift:224"
    ],
    "args": [
     "original.title",
@@ -3923,7 +3938,7 @@
    "ko": "{0} {1}박 {2}일",
    "en": "{0} {1}N{2}D",
    "files": [
-    "FlightFare.swift:152"
+    "FlightFare.swift:155"
    ],
    "args": [
     "city",
@@ -3955,8 +3970,8 @@
    "ko": "{0} {1}을 가계부에 넣었어요.",
    "en": "Added {0} {1} to the ledger.",
    "files": [
-    "LedgerIntents.swift:155",
-    "LedgerIntents.swift:244",
+    "LedgerIntents.swift:166",
+    "LedgerIntents.swift:261",
     "SiriIntents.swift:96"
    ],
    "args": [
@@ -3987,7 +4002,7 @@
    "ko": "{0} {1}을 수입으로 넣었어요.",
    "en": "Added {0} {1} as income.",
    "files": [
-    "LedgerIntents.swift:168"
+    "LedgerIntents.swift:179"
    ],
    "args": [
     "saved.title",
@@ -4168,7 +4183,7 @@
    "ko": "{0} 결제를 「확인 필요」에 두었어요. 메모 › 지출에서 넣거나 버릴 수 있어요.",
    "en": "{0} is waiting in Needs review. Add or discard it in Memo › Spending.",
    "files": [
-    "LedgerIntents.swift:233"
+    "LedgerIntents.swift:248"
    ],
    "args": [
     "money"
@@ -4283,7 +4298,7 @@
    "ko": "{0} 당일",
    "en": "{0} day trip",
    "files": [
-    "FlightFare.swift:151"
+    "FlightFare.swift:154"
    ],
    "args": [
     "city"
@@ -5595,12 +5610,12 @@
    "ko": "{0}분",
    "en": "{0} min",
    "files": [
-    "TransportSearchSheet.swift:152",
     "WatchFacePolicy.swift:121",
-    "AssistantRecordQueryEngine.swift:358"
+    "AssistantRecordQueryEngine.swift:358",
+    "ScreenTimeUsageService.swift:667"
    ],
    "args": [
-    "minutes"
+    "remainder"
    ],
    "targets": [
     "TaptionPlan",
@@ -5664,13 +5679,13 @@
    "ko": "{0}시간 {1}분",
    "en": "{0} h {1} min",
    "files": [
-    "TransportSearchSheet.swift:152",
     "MapHomeCalendarPolicies.swift:486",
-    "MapHomeRecordSearch.swift:183"
+    "MapHomeRecordSearch.swift:183",
+    "PlanRealityGap.swift:259"
    ],
    "args": [
-    "minutes / 60",
-    "minutes % 60"
+    "hours",
+    "remainder"
    ],
    "targets": [
     "TaptionPlan"
@@ -35153,7 +35168,7 @@
    "ko": "「{0}」이(가) 든 글은 넣지 않게 해 두었어요.",
    "en": "Texts containing “{0}” are set to be skipped.",
    "files": [
-    "LedgerIntents.swift:115"
+    "LedgerIntents.swift:126"
    ],
    "args": [
     "word"
@@ -35534,7 +35549,7 @@
    "ko": "가계부에 넣을 결제 문자가 아니에요.",
    "en": "Not a payment message, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:176"
+    "LedgerIntents.swift:187"
    ],
    "args": [],
    "targets": [
@@ -35558,8 +35573,8 @@
    "ko": "가계부에 넣지 않는 문자예요.",
    "en": "This kind of text is not added to the ledger.",
    "files": [
-    "LedgerIntents.swift:119",
-    "LedgerIntents.swift:126"
+    "LedgerIntents.swift:130",
+    "LedgerIntents.swift:137"
    ],
    "args": [],
    "targets": [
@@ -36866,7 +36881,7 @@
    "ko": "결제 문자",
    "en": "payment text",
    "files": [
-    "FlightFare.swift:117"
+    "FlightFare.swift:120"
    ],
    "args": [],
    "targets": [
@@ -36902,7 +36917,7 @@
    "ko": "결제 문자를 읽지 못해 AI에게 확인을 맡겼어요.",
    "en": "Couldn't read the payment text, so it was sent to your AI to check.",
    "files": [
-    "LedgerIntents.swift:191"
+    "LedgerIntents.swift:202"
    ],
    "args": [],
    "targets": [
@@ -36914,7 +36929,7 @@
    "ko": "결제 문자를 읽지 못했어요. 가계부에서 직접 넣어 주세요.",
    "en": "Couldn't read the payment text. Add it in the ledger yourself.",
    "files": [
-    "LedgerIntents.swift:193"
+    "LedgerIntents.swift:204"
    ],
    "args": [],
    "targets": [
@@ -37012,7 +37027,7 @@
    "ko": "결제가 아닌 알림이라 AI에게 확인을 맡겼어요.",
    "en": "Not a payment, so it was sent to your AI to review.",
    "files": [
-    "LedgerIntents.swift:99"
+    "LedgerIntents.swift:110"
    ],
    "args": [],
    "targets": [
@@ -38252,7 +38267,7 @@
    "ko": "공항 코드·날짜·방향·편명만 서버로 보냅니다. 예약번호·이름은 보내지 않습니다.",
    "en": "Only the airport code, date, direction and flight number are sent. Booking numbers and names are never sent.",
    "files": [
-    "FlightPickerSheet.swift:142"
+    "FlightPickerSheet.swift:160"
    ],
    "args": [],
    "targets": [
@@ -38775,7 +38790,7 @@
    "ko": "국내선",
    "en": "Domestic",
    "files": [
-    "FlightPickerSheet.swift:126"
+    "FlightPickerSheet.swift:144"
    ],
    "args": [],
    "targets": [
@@ -38938,7 +38953,7 @@
    "ko": "귀국편",
    "en": "Return",
    "files": [
-    "FlightPickerSheet.swift:130"
+    "FlightPickerSheet.swift:148"
    ],
    "args": [],
    "targets": [
@@ -40236,9 +40251,9 @@
    "ko": "기차",
    "en": "Train",
    "files": [
-    "TransportSearchSheet.swift:170",
     "MapHomeStickmanAction.swift:139",
-    "MapHomeTripLegs.swift:53"
+    "MapHomeTripLegs.swift:53",
+    "TransportSearchSheet.swift:174"
    ],
    "args": [],
    "targets": [
@@ -41295,7 +41310,7 @@
    "ko": "내 계좌 사이에서 옮긴 돈이라 넣지 않았어요.",
    "en": "A transfer between your own accounts, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:121"
+    "LedgerIntents.swift:132"
    ],
    "args": [],
    "targets": [
@@ -41345,7 +41360,7 @@
    "ko": "내 계좌로 옮긴 돈이라 가계부에 넣지 않았어요.",
    "en": "That was a transfer to your own account, so nothing was added.",
    "files": [
-    "LedgerIntents.swift:180"
+    "LedgerIntents.swift:191"
    ],
    "args": [],
    "targets": [
@@ -42024,6 +42039,18 @@
    ]
   },
   {
+   "key": "넣지 않기|Don't add",
+   "ko": "넣지 않기",
+   "en": "Don't add",
+   "files": [
+    "FlightAlertNotice.swift:79"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "넣지 않기|Skip",
    "ko": "넣지 않기",
    "en": "Skip",
@@ -42511,7 +42538,7 @@
    "ko": "다시 시도",
    "en": "Try again",
    "files": [
-    "FlightPickerSheet.swift:199"
+    "FlightPickerSheet.swift:217"
    ],
    "args": [],
    "targets": [
@@ -42815,9 +42842,9 @@
    "ko": "닫기",
    "en": "Close",
    "files": [
-    "TransportSearchSheet.swift:56",
     "SeasonPackMenuView.swift:31",
-    "AIConnectNudge.swift:40"
+    "AIConnectNudge.swift:40",
+    "AnnouncementBanner.swift:31"
    ],
    "args": [],
    "targets": [
@@ -43476,7 +43503,7 @@
    "ko": "도시 이름·공항 코드·날짜만 서버로 보냅니다. 버스는 고속버스만 찾습니다.",
    "en": "Only city names, airport codes and the date are sent. Buses are express buses only.",
    "files": [
-    "TransportSearchSheet.swift:83"
+    "TransportSearchSheet.swift:87"
    ],
    "args": [],
    "targets": [
@@ -43613,7 +43640,7 @@
    "ko": "도착 공항",
    "en": "To",
    "files": [
-    "FlightPickerSheet.swift:98"
+    "FlightPickerSheet.swift:116"
    ],
    "args": [],
    "targets": [
@@ -43639,7 +43666,7 @@
    "ko": "도착 빠른 순",
    "en": "Earliest arrival",
    "files": [
-    "FlightPickerSheet.swift:170"
+    "FlightPickerSheet.swift:188"
    ],
    "args": [],
    "targets": [
@@ -43663,8 +43690,8 @@
    "ko": "도착",
    "en": "To",
    "files": [
-    "TransportSearchSheet.swift:77",
-    "FlightPickerSheet.swift:123"
+    "FlightPickerSheet.swift:141",
+    "TransportSearchSheet.swift:81"
    ],
    "args": [],
    "targets": [
@@ -43700,7 +43727,7 @@
    "ko": "도착할 공항을 골라 주세요.",
    "en": "Pick an arrival airport.",
    "files": [
-    "FlightPickerSheet.swift:201"
+    "FlightPickerSheet.swift:219"
    ],
    "args": [],
    "targets": [
@@ -46781,7 +46808,7 @@
    "ko": "받지 못함: ",
    "en": "Not available: ",
    "files": [
-    "TransportSearchSheet.swift:127"
+    "TransportSearchSheet.swift:131"
    ],
    "args": [],
    "targets": [
@@ -46855,7 +46882,7 @@
    "ko": "방금 같은 금액의 결제가 있어 「확인 필요」에 두었어요.",
    "en": "A payment of the same amount was just added, so this one is waiting in Needs review.",
    "files": [
-    "LedgerIntents.swift:221"
+    "LedgerIntents.swift:236"
    ],
    "args": [],
    "targets": [
@@ -47023,7 +47050,7 @@
    "ko": "방향",
    "en": "Direction",
    "files": [
-    "FlightPickerSheet.swift:128"
+    "FlightPickerSheet.swift:146"
    ],
    "args": [],
    "targets": [
@@ -47538,9 +47565,9 @@
    "ko": "버스",
    "en": "Bus",
    "files": [
-    "TransportSearchSheet.swift:171",
     "LedgerMerchantIcon.swift:58",
-    "MapHomeTripLegs.swift:52"
+    "MapHomeTripLegs.swift:52",
+    "TransportSearchSheet.swift:175"
    ],
    "args": [],
    "targets": [
@@ -48961,7 +48988,7 @@
    "ko": "비행 시간(분, 비우면 거리로 어림)",
    "en": "Flight minutes (empty = estimate)",
    "files": [
-    "FlightPickerSheet.swift:250"
+    "FlightPickerSheet.swift:268"
    ],
    "args": [],
    "targets": [
@@ -50008,7 +50035,7 @@
    "ko": "새 카드로 만들기",
    "en": "Create a new card",
    "files": [
-    "FlightAlertNotice.swift:44"
+    "FlightAlertNotice.swift:56"
    ],
    "args": [],
    "targets": [
@@ -51352,7 +51379,7 @@
    "ko": "소요 짧은 순",
    "en": "Shortest",
    "files": [
-    "FlightPickerSheet.swift:171"
+    "FlightPickerSheet.swift:189"
    ],
    "args": [],
    "targets": [
@@ -52427,7 +52454,7 @@
    "ko": "시간표를 불러오지 못했어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "Could not load the timetable. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:276"
+    "FlightPickerSheet.swift:294"
    ],
    "args": [],
    "targets": [
@@ -52809,7 +52836,7 @@
    "ko": "실시간 운항 반영",
    "en": "With live status",
    "files": [
-    "FlightPickerSheet.swift:266"
+    "FlightPickerSheet.swift:284"
    ],
    "args": [],
    "targets": [
@@ -54432,7 +54459,7 @@
    "ko": "어느 카드에 붙일까요?",
    "en": "Which card should this go to?",
    "files": [
-    "FlightAlertNotice.swift:37"
+    "FlightAlertNotice.swift:49"
    ],
    "args": [],
    "targets": [
@@ -57262,7 +57289,7 @@
    "ko": "예약 알림으로 여행 자동 만들기",
    "en": "Create trips from booking alerts",
    "files": [
-    "FlightFare.swift:275"
+    "FlightFare.swift:297"
    ],
    "args": [],
    "targets": [
@@ -57629,7 +57656,7 @@
    "ko": "오늘 조회 한도에 도달했어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "Today's lookup limit is reached. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:275"
+    "FlightPickerSheet.swift:293"
    ],
    "args": [],
    "targets": [
@@ -60015,7 +60042,7 @@
    "ko": "이 날짜는 조회할 수 없어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "This date can't be looked up. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:274"
+    "FlightPickerSheet.swift:292"
    ],
    "args": [],
    "targets": [
@@ -60456,7 +60483,7 @@
    "ko": "이 조건에 맞는 편이 없어요. 날짜나 공항을 바꿔 보세요.",
    "en": "No flights match. Try another date or airport.",
    "files": [
-    "FlightPickerSheet.swift:184"
+    "FlightPickerSheet.swift:202"
    ],
    "args": [],
    "targets": [
@@ -61090,8 +61117,8 @@
    "ko": "이미 가계부에 넣은 결제예요.",
    "en": "That payment is already in the ledger.",
    "files": [
-    "LedgerIntents.swift:151",
-    "LedgerIntents.swift:217"
+    "LedgerIntents.swift:162",
+    "LedgerIntents.swift:232"
    ],
    "args": [],
    "targets": [
@@ -61103,7 +61130,7 @@
    "ko": "이미 가계부에 넣은 입금이에요.",
    "en": "That deposit is already in the ledger.",
    "files": [
-    "LedgerIntents.swift:164"
+    "LedgerIntents.swift:175"
    ],
    "args": [],
    "targets": [
@@ -61140,6 +61167,18 @@
    "en": "Existing records keep this name.",
    "files": [
     "MapHomeSettingsSheets.swift:149"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이미 넣은 결제예요. 항공편 정보는 합쳤어요.|That payment is already in the ledger. The flight details were merged.",
+   "ko": "이미 넣은 결제예요. 항공편 정보는 합쳤어요.",
+   "en": "That payment is already in the ledger. The flight details were merged.",
+   "files": [
+    "LedgerIntents.swift:230"
    ],
    "args": [],
    "targets": [
@@ -61224,8 +61263,8 @@
    "ko": "이미 취소로 표시한 결제예요.",
    "en": "That payment is already marked as canceled.",
    "files": [
-    "LedgerIntents.swift:140",
-    "LedgerIntents.swift:207"
+    "LedgerIntents.swift:151",
+    "LedgerIntents.swift:218"
    ],
    "args": [],
    "targets": [
@@ -61986,7 +62025,7 @@
    "ko": "일정 지우기",
    "en": "Remove plan",
    "files": [
-    "FlightFare.swift:255"
+    "FlightFare.swift:277"
    ],
    "args": [],
    "targets": [
@@ -62099,7 +62138,7 @@
    "ko": "일정에 넣지 못했어요. 시각이나 공항을 확인해 주세요.",
    "en": "Could not add it. Check the time and airports.",
    "files": [
-    "FlightPickerSheet.swift:83"
+    "FlightPickerSheet.swift:92"
    ],
    "args": [],
    "targets": [
@@ -62529,7 +62568,7 @@
    "ko": "자동 추가 취소",
    "en": "Undo auto add",
    "files": [
-    "FlightFare.swift:247"
+    "FlightFare.swift:269"
    ],
    "args": [],
    "targets": [
@@ -62541,7 +62580,7 @@
    "ko": "자동 추가됨 · 결제 문자",
    "en": "Added automatically · payment text",
    "files": [
-    "FlightFare.swift:116"
+    "FlightFare.swift:119"
    ],
    "args": [],
    "targets": [
@@ -62578,7 +62617,7 @@
    "ko": "자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.",
    "en": "Remove this automatically added flight? The expense stays in the ledger.",
    "files": [
-    "FlightFare.swift:253"
+    "FlightFare.swift:275"
    ],
    "args": [],
    "targets": [
@@ -63902,7 +63941,7 @@
    "en": "Scheduled timetable",
    "files": [
     "FlightDayBanner.swift:20",
-    "FlightPickerSheet.swift:266"
+    "FlightPickerSheet.swift:284"
    ],
    "args": [],
    "targets": [
@@ -63914,7 +63953,7 @@
    "ko": "정렬",
    "en": "Sort",
    "files": [
-    "FlightPickerSheet.swift:168"
+    "FlightPickerSheet.swift:186"
    ],
    "args": [],
    "targets": [
@@ -64295,7 +64334,7 @@
    "ko": "조회 서버에 항공편 경로가 아직 없어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "The lookup server has no flight route yet. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:271"
+    "FlightPickerSheet.swift:289"
    ],
    "args": [],
    "targets": [
@@ -64307,7 +64346,7 @@
    "ko": "조회",
    "en": "Search",
    "files": [
-    "FlightPickerSheet.swift:140"
+    "FlightPickerSheet.swift:158"
    ],
    "args": [],
    "targets": [
@@ -64789,7 +64828,7 @@
    "ko": "중계 서버 주소가 없어 조회할 수 없어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "No relay server address, so it can't be looked up. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:273"
+    "FlightPickerSheet.swift:291"
    ],
    "args": [],
    "targets": [
@@ -66299,8 +66338,8 @@
    "ko": "직접 넣기",
    "en": "Add manually",
    "files": [
-    "FlightPickerSheet.swift:252",
-    "FlightPickerSheet.swift:259"
+    "FlightPickerSheet.swift:270",
+    "FlightPickerSheet.swift:277"
    ],
    "args": [],
    "targets": [
@@ -66461,7 +66500,7 @@
    "ko": "직접",
    "en": "manual",
    "files": [
-    "FlightFare.swift:117"
+    "FlightFare.swift:120"
    ],
    "args": [],
    "targets": [
@@ -66473,7 +66512,7 @@
    "ko": "직항 {0}편 · 공동운항 {1}편 제외",
    "en": "{0} direct · {1} codeshare hidden",
    "files": [
-    "FlightPickerSheet.swift:192"
+    "FlightPickerSheet.swift:210"
    ],
    "args": [
     "found.rows.count",
@@ -66500,7 +66539,7 @@
    "ko": "직항만",
    "en": "Direct only",
    "files": [
-    "FlightPickerSheet.swift:176"
+    "FlightPickerSheet.swift:194"
    ],
    "args": [],
    "targets": [
@@ -66851,7 +66890,7 @@
    "ko": "찾는 중…",
    "en": "Searching…",
    "files": [
-    "TransportSearchSheet.swift:114"
+    "TransportSearchSheet.swift:118"
    ],
    "args": [],
    "targets": [
@@ -66887,7 +66926,7 @@
    "ko": "찾은 편이 없어요.",
    "en": "Nothing found.",
    "files": [
-    "TransportSearchSheet.swift:116"
+    "TransportSearchSheet.swift:120"
    ],
    "args": [],
    "targets": [
@@ -67438,7 +67477,7 @@
    "ko": "출국편",
    "en": "Outbound",
    "files": [
-    "FlightPickerSheet.swift:129"
+    "FlightPickerSheet.swift:147"
    ],
    "args": [],
    "targets": [
@@ -67488,7 +67527,7 @@
    "ko": "출발 공항",
    "en": "From",
    "files": [
-    "FlightPickerSheet.swift:98"
+    "FlightPickerSheet.swift:116"
    ],
    "args": [],
    "targets": [
@@ -67500,7 +67539,7 @@
    "ko": "출발 빠른 순",
    "en": "Earliest departure",
    "files": [
-    "FlightPickerSheet.swift:169"
+    "FlightPickerSheet.swift:187"
    ],
    "args": [],
    "targets": [
@@ -67524,7 +67563,7 @@
    "ko": "출발 시각",
    "en": "Departure time",
    "files": [
-    "FlightPickerSheet.swift:247"
+    "FlightPickerSheet.swift:265"
    ],
    "args": [],
    "targets": [
@@ -67536,8 +67575,8 @@
    "ko": "출발",
    "en": "From",
    "files": [
-    "TransportSearchSheet.swift:72",
-    "FlightPickerSheet.swift:117"
+    "FlightPickerSheet.swift:135",
+    "TransportSearchSheet.swift:76"
    ],
    "args": [],
    "targets": [
@@ -67549,7 +67588,7 @@
    "ko": "출발·도착 바꾸기",
    "en": "Swap",
    "files": [
-    "TransportSearchSheet.swift:76"
+    "TransportSearchSheet.swift:80"
    ],
    "args": [],
    "targets": [
@@ -67561,7 +67600,7 @@
    "ko": "출발·도착 바꾸기",
    "en": "Swap airports",
    "files": [
-    "FlightPickerSheet.swift:120"
+    "FlightPickerSheet.swift:138"
    ],
    "args": [],
    "targets": [
@@ -67573,7 +67612,7 @@
    "ko": "출발과 도착 도시를 고르세요.",
    "en": "Choose where you leave from and go to.",
    "files": [
-    "TransportSearchSheet.swift:112"
+    "TransportSearchSheet.swift:116"
    ],
    "args": [],
    "targets": [
@@ -67808,7 +67847,7 @@
    "ko": "취소됨",
    "en": "Canceled",
    "files": [
-    "FlightFare.swift:109",
+    "FlightFare.swift:112",
     "LedgerMemoPanel.swift:260",
     "LedgerSheet.swift:302"
    ],
@@ -68903,6 +68942,18 @@
    ]
   },
   {
+   "key": "탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.|Couldn't tell the boarding day. Add it from Find a flight in the trip.",
+   "ko": "탑승일을 몰라 여행을 정하지 못했어요. 여행 화면의 항공편 찾기에서 넣어 주세요.",
+   "en": "Couldn't tell the boarding day. Add it from Find a flight in the trip.",
+   "files": [
+    "FlightAlertNotice.swift:101"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "택시|Taxi",
    "ko": "택시",
    "en": "Taxi",
@@ -69175,7 +69226,7 @@
    "ko": "편명(예: AB123)",
    "en": "Flight number (e.g. AB123)",
    "files": [
-    "FlightPickerSheet.swift:244"
+    "FlightPickerSheet.swift:262"
    ],
    "args": [],
    "targets": [
@@ -69187,7 +69238,7 @@
    "ko": "편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.",
    "en": "When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.",
    "files": [
-    "FlightFare.swift:277"
+    "FlightFare.swift:299"
    ],
    "args": [],
    "targets": [
@@ -69199,7 +69250,7 @@
    "ko": "편명으로 검색",
    "en": "Search the flight number",
    "files": [
-    "FlightPickerSheet.swift:256"
+    "FlightPickerSheet.swift:274"
    ],
    "args": [],
    "targets": [
@@ -69223,7 +69274,19 @@
    "ko": "편명으로 좁히기(선택)",
    "en": "Filter by flight number (optional)",
    "files": [
-    "FlightPickerSheet.swift:136"
+    "FlightPickerSheet.swift:154"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "편명이 없어 항공편을 골라야 해요.|There's no flight number, so pick the flight.",
+   "ko": "편명이 없어 항공편을 골라야 해요.",
+   "en": "There's no flight number, so pick the flight.",
+   "files": [
+    "FlightAlertNotice.swift:94"
    ],
    "args": [],
    "targets": [
@@ -70497,7 +70560,7 @@
    "ko": "항공",
    "en": "Air",
    "files": [
-    "TransportSearchSheet.swift:169"
+    "TransportSearchSheet.swift:173"
    ],
    "args": [],
    "targets": [
@@ -70521,7 +70584,19 @@
    "ko": "항공·기차·버스",
    "en": "Air · Train · Bus",
    "files": [
-    "TransportSearchSheet.swift:81"
+    "TransportSearchSheet.swift:85"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "항공권 결제를 일정에 넣을까요?|Add this flight payment to your plan?",
+   "ko": "항공권 결제를 일정에 넣을까요?",
+   "en": "Add this flight payment to your plan?",
+   "files": [
+    "FlightAlertNotice.swift:74"
    ],
    "args": [],
    "targets": [
@@ -70533,7 +70608,7 @@
    "ko": "항공사 문자나 알림톡을 복사한 뒤 붙이면 읽어서 이 여행의 항공편 카드에 붙입니다. 이름·예약번호는 이 기기 안에서만 쓰고 보내지 않습니다.",
    "en": "Copy an airline text or notice, then paste it: it is read and attached to this trip's flight card. Names and booking numbers stay on this device and are never sent.",
    "files": [
-    "FlightPickerSheet.swift:236"
+    "FlightPickerSheet.swift:254"
    ],
    "args": [],
    "targets": [
@@ -70545,7 +70620,19 @@
    "ko": "항공사 알림 붙여넣기",
    "en": "Paste an airline notice",
    "files": [
-    "FlightPickerSheet.swift:234"
+    "FlightPickerSheet.swift:252"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "항공편 고르기|Pick the flight",
+   "ko": "항공편 고르기",
+   "en": "Pick the flight",
+   "files": [
+    "FlightAlertNotice.swift:78"
    ],
    "args": [],
    "targets": [
@@ -70558,7 +70645,7 @@
    "en": "Could not read this as a flight notice.",
    "files": [
     "FlightIngest.swift:122",
-    "FlightPickerSheet.swift:231"
+    "FlightPickerSheet.swift:249"
    ],
    "args": [],
    "targets": [
@@ -70570,7 +70657,7 @@
    "ko": "항공편 조회 키가 아직 등록되지 않았어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "The flight lookup key is not registered yet. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:272"
+    "FlightPickerSheet.swift:290"
    ],
    "args": [],
    "targets": [
@@ -70582,7 +70669,7 @@
    "ko": "항공편 찾기",
    "en": "Find a flight",
    "files": [
-    "FlightPickerSheet.swift:91",
+    "FlightPickerSheet.swift:100",
     "TravelModeView.swift:843"
    ],
    "args": [],
@@ -70825,7 +70912,7 @@
    "ko": "행선지를 위에서 고른 뒤 시각을 적으면 그 공항의 현지 시각으로 넣습니다. 도착 시각은 비행 시간이나 거리로 어림합니다.",
    "en": "Pick the other airport above, then enter the local time. The arrival is computed from the flight time or estimated from the distance.",
    "files": [
-    "FlightPickerSheet.swift:261"
+    "FlightPickerSheet.swift:279"
    ],
    "args": [],
    "targets": [

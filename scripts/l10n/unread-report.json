@@ -1,25 +1,7 @@
 {
- "ui": 5788,
+ "ui": 5795,
  "catalog": 509,
  "unread": [
-  {
-   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
-   "line": 90,
-   "ko": "name",
-   "en": "RidePlaceCatalog.cities[name]?.nameEn ?? name"
-  },
-  {
-   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
-   "line": 94,
-   "ko": "city",
-   "en": "RidePlaceCatalog.cities[city]?.nameEn ?? city"
-  },
-  {
-   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
-   "line": 141,
-   "ko": "Double(fare)",
-   "en": "language"
-  },
   {
    "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Icons/SeasonPackMenu.swift",
    "line": 6,
@@ -208,25 +190,25 @@
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 146,
+   "line": 157,
    "ko": "original.amount",
    "en": "original.currency"
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 154,
+   "line": 165,
    "ko": "saved.amount",
    "en": "saved.currency"
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 167,
+   "line": 178,
    "ko": "saved.amount",
    "en": "saved.currency"
   },
   {
    "file": "TaptionPlan/Core/LedgerIntents.swift",
-   "line": 204,
+   "line": 215,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
@@ -387,8 +369,14 @@
    "en": "destination.englishName"
   },
   {
+   "file": "TaptionPlan/UI/FlightAlertNotice.swift",
+   "line": 92,
+   "ko": "draft.exactAmount ?? Double(draft.amount)",
+   "en": "draft.currency"
+  },
+  {
    "file": "TaptionPlan/UI/FlightPickerSheet.swift",
-   "line": 151,
+   "line": 169,
    "ko": "$0.nameKo",
    "en": "$0.nameEn"
   },
@@ -1003,6 +991,24 @@
    "line": 28,
    "ko": "_ ride: TravelRideFields",
    "en": "MapHomeLanguage"
+  },
+  {
+   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
+   "line": 94,
+   "ko": "name",
+   "en": "RidePlaceCatalog.cities[name]?.nameEn ?? name"
+  },
+  {
+   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
+   "line": 98,
+   "ko": "city",
+   "en": "RidePlaceCatalog.cities[city]?.nameEn ?? city"
+  },
+  {
+   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
+   "line": 145,
+   "ko": "Double(fare)",
+   "en": "language"
   },
   {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",

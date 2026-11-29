@@ -142,6 +142,12 @@ final class FlightAlertCenter {
     static let shared = FlightAlertCenter()
     private(set) var message: String?
     var confirmation: FlightIngest.Confirmation?
+    /// 편명 없는 항공권 결제(확신도 ②). 사용자가 고르기 전에는 일정에 아무것도 넣지 않는다. 메모리에만 둔다.
+    var draft: FlightFareDraft?
+
+    func offer(_ draft: FlightFareDraft) { self.draft = draft }
+
+    func say(_ text: String) { message = text }
 
     func show(_ reply: FlightIngest.Reply) {
         if case .needsConfirmation(let request) = reply { confirmation = request; message = nil; return }
@@ -272,7 +278,14 @@ extension AppModel {
     /// 되돌린 결제는 다시 만들지 않는다. 같은 결제가 다시 와도 가격이 붙은 카드가 있으면 `FlightFare.match`가 그 카드를 쓴다.
     @MainActor
     func autoAddFlight(fromPayment text: String, expenseID: String, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) async -> (tripID: String, itemID: String)? {
-        guard acceptsDataMutation(), !FlightAutoCard.isRejected(expenseID), let boarding = FlightFare.boarding(in: text),
+        await autoAddFlight(fromPayment: [text], expenseID: expenseID, now: now, calendar: calendar)
+    }
+
+    /// 같은 결제의 글 여럿(문자+알림)을 합쳐 읽는다(C-9-2).
+    @MainActor
+    func autoAddFlight(fromPayment texts: [String], expenseID: String, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) async -> (tripID: String, itemID: String)? {
+        let text = texts.joined(separator: "\n")
+        guard acceptsDataMutation(), !FlightAutoCard.isRejected(expenseID), let boarding = FlightFare.boarding(in: texts),
               let day = boarding.date.resolved(reference: now, calendar: calendar) else { return nil }
         let dayKey = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
         if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil {
@@ -363,13 +376,27 @@ extension FlightFare {
     }
 
     /// 편명·탑승일·출발 공항이 다 있으면 자동 카드를 만들 수 있다(확신도 ①). 하나라도 없으면 nil.
-    static func boarding(in text: String) -> Boarding? {
-        guard let flight = flightNumber(in: text), let range = flightRange(in: text, flight: flight) else { return nil }
-        let tail = String(text[range.upperBound...])
-        guard let (date, after) = firstDate(in: tail) else { return nil }
-        let airports = self.airports(in: tail)
-        guard let origin = airports.first else { return nil }
-        return Boarding(flight: flight, date: date, time: firstTime(in: after), origin: origin, destination: airports.dropFirst().first)
+    static func boarding(in text: String) -> Boarding? { boarding(in: [text]) }
+
+    /// 같은 결제가 문자와 앱 알림으로 따로 온 글들(C-9-2). 칸마다 처음 읽힌 값을 쓰고 빈 칸만 다른 글로 채운다.
+    /// 탑승일은 편명이 든 글에서 편명 뒤 날짜만(편명 없는 글의 날짜는 승인일일 수 있다). 공항은 편명 든 글이 먼저.
+    static func boarding(in texts: [String]) -> Boarding? {
+        var flight: String?, date: FlightAlertDate?, time: FlightAlertTime?
+        var anchored: [String] = [], loose: [String] = []
+        for text in texts {
+            guard let number = flightNumber(in: text), let range = flightRange(in: text, flight: number) else {
+                for code in airports(in: text) where !loose.contains(code) { loose.append(code) }
+                continue
+            }
+            let tail = String(text[range.upperBound...])
+            if flight == nil { flight = number }
+            guard number == flight else { continue }
+            if date == nil, let (found, after) = firstDate(in: tail) { date = found; time = firstTime(in: after) }
+            for code in airports(in: tail) where !anchored.contains(code) { anchored.append(code) }
+        }
+        let route = anchored.count >= 2 ? anchored : anchored + loose.filter { !anchored.contains($0) }
+        guard let flight, let date, let origin = route.first else { return nil }
+        return Boarding(flight: flight, date: date, time: time, origin: origin, destination: route.dropFirst().first)
     }
 
     /// 원문에서 편명이 놓인 자리(`KE1201`·`KE 1201`).
@@ -414,5 +441,79 @@ extension FlightFare {
             if let code = airport?.code, !found.contains(code) { found.append(code) }
         }
         return found
+    }
+}
+
+/// 확신도 ② 초안(C-9-8): 편명은 없고 항공사·노선이 읽힌 항공권 결제. 「추가할까요?」에 답하기 전에는 일정에 넣지 않는다.
+struct FlightFareDraft: Equatable, Identifiable, Sendable {
+    var expenseID: String
+    var amount: Int
+    var currency: String
+    var exactAmount: Double?
+    /// 항공사 두 글자(`7C`).
+    var airline: String
+    var origin: String
+    var destination: String
+    /// 탑승일로 보이는 날(`YYYY-MM-DD`). 모르면 nil.
+    var day: String?
+    var id: String { expenseID }
+}
+
+extension FlightFare {
+    struct DraftRoute: Equatable, Sendable {
+        var airline: String
+        var origin: String
+        var destination: String
+        var date: FlightAlertDate?
+    }
+
+    /// 편명이 어느 글에도 없고, 항공권 결제로 읽히며 항공사와 공항 둘이 있을 때만(②). 편명이 있으면 ①의 몫이라 nil.
+    static func draftRoute(in texts: [String]) -> DraftRoute? {
+        guard !texts.isEmpty, texts.allSatisfy({ flightNumber(in: $0) == nil }),
+              case let .flight(airline?) = classify(texts.joined(separator: "\n")) else { return nil }
+        var route: [String] = []
+        for text in texts { for code in airports(in: text) where !route.contains(code) { route.append(code) } }
+        guard route.count >= 2 else { return nil }
+        return DraftRoute(airline: airline, origin: route[0], destination: route[1], date: texts.lazy.compactMap(boardingGuess(in:)).first)
+    }
+
+    /// 편명 없는 글에서 탑승일로 보이는 날. 바로 뒤에 시각이 붙은 날짜(`11/29 10:03`)는 승인 시각이라 건너뛴다.
+    static func boardingGuess(in text: String) -> FlightAlertDate? {
+        var rest = text
+        while let (date, after) = firstDate(in: rest) {
+            let head = after.drop { $0 == " " }
+            if head.range(of: #"^([01]?\d|2[0-3]):[0-5]\d"#, options: .regularExpression) == nil { return date }
+            rest = String(after)
+        }
+        return nil
+    }
+}
+
+extension AppModel {
+    /// 결제 → ② 초안. 되돌린 결제나 읽지 못한 글이면 nil.
+    func flightFareDraft(texts: [String], expense: FlightFare.Expense, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> FlightFareDraft? {
+        guard !FlightAutoCard.isRejected(expense.id), let route = FlightFare.draftRoute(in: texts) else { return nil }
+        let day = route.date?.resolved(reference: now, calendar: calendar).map { String(format: "%04d-%02d-%02d", $0.year, $0.month, $0.day) }
+        return FlightFareDraft(expenseID: expense.id, amount: expense.amount, currency: expense.currency, exactAmount: expense.exactAmount,
+                               airline: route.airline, origin: route.origin, destination: route.destination, day: day)
+    }
+
+    /// 초안을 넣을 여행: 그 날을 덮는 여행, 없으면 I절대로 자동 여행을 만든다(`created`). 탑승일을 모르면 nil.
+    @MainActor
+    func tripForFlightDraft(_ draft: FlightFareDraft) async -> (trip: TravelTrip, created: Bool)? {
+        guard let day = draft.day else { return nil }
+        if let trip = FlightIngest.trip(on: day, in: snapshot.settings.travelTrips ?? []) { return (trip, false) }
+        let before = Set((snapshot.settings.travelTrips ?? []).map(\.id))
+        guard FlightAutoCard.autoTripEnabled(), await createAutomaticTrip(day: day, destination: draft.destination),
+              let trip = (snapshot.settings.travelTrips ?? []).first(where: { !before.contains($0.id) }) else { return nil }
+        return (trip, true)
+    }
+
+    /// 초안에서 고른 편에 결제 금액을 붙인다(출처는 결제 문자, 자동 추가 아님 — 사용자가 골랐다).
+    @MainActor
+    @discardableResult
+    func attachDraftFare(_ draft: FlightFareDraft, tripID: String, itemID: String) async -> Bool {
+        await attachFare(tripID: tripID, itemID: itemID, amount: draft.amount, currency: draft.currency, source: "paymentText", expenseID: draft.expenseID,
+                         exactAmount: draft.exactAmount)
     }
 }
