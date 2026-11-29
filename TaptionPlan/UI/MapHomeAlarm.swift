@@ -538,6 +538,7 @@ struct MapHomeAlarmSettingsSheet: View {
                 }
                 nearbyMemoRow
                 ArrivalCardSettingRow(language: language)
+                FlightAutoTripSettingRow(language: language)
             }
             .padding(22)
         }

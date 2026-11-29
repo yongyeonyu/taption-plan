@@ -23,6 +23,9 @@ public struct TravelTrip: Codable, Hashable, Sendable, Identifiable {
     public var wishDays: Int?
     /// 계획표 열 구성(TVU1113A01). 없으면 기본 4열(이동·식사·관광·숙소)이고 키를 쓰지 않아 예전 바이트가 그대로다.
     public var columns: [TravelTripColumn]?
+    /// 예약 알림으로 앱이 만든 여행이고 이름도 앱이 지었으면 true(AUTO1120A01 I-2-3). 사용자가 이름을 고치면 false.
+    /// 없으면 키를 쓰지 않아 예전 바이트가 그대로다.
+    public var nameIsAutomatic: Bool?
 
     /// 날짜를 아직 정하지 않은 여행.
     public var isWish: Bool { startDay.isEmpty && (wishDays ?? 0) >= 1 }

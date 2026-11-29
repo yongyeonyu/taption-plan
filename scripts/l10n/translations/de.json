@@ -6671,6 +6671,14 @@
 "메모를 적어 보세요|Write a note": "Notiz schreiben",
 "기간이 지나 읽기만 돼요|Read-only now": "Nur noch lesbar",
 "등록된 음원이 없습니다|No music credits yet": "Noch keine Musikquellen",
-"근처 가게|Nearby places": "Orte in der Nähe"
+"근처 가게|Nearby places": "Orte in der Nähe",
+"{0} {1}박 {2}일|{0} {1}N{2}D": "{0} {1} Nächte/{2} Tage",
+"{0} 당일|{0} day trip": "{0} Tagesausflug",
+"예약 알림으로 여행 자동 만들기|Create trips from booking alerts": "Reisen aus Buchungshinweisen erstellen",
+"일정 지우기|Remove plan": "Plan entfernen",
+"자동 추가 취소|Undo auto add": "Automatisches Hinzufügen rückgängig",
+"자동 추가됨 · 결제 문자|Added automatically · payment text": "Automatisch hinzugefügt · Zahlungs-SMS",
+"자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger.": "Diesen automatisch hinzugefügten Flug entfernen? Die Ausgabe bleibt im Haushaltsbuch.",
+"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "Kommt eine Flugzahlungs-SMS mit Flugnummer und Abflugdatum und gibt es an dem Tag keine Reise, wird ein „Tagesausflug zum Ziel“ mit dem Flug angelegt. Ausgeschaltet werden Flüge nur zu bestehenden Reisen hinzugefügt."
 }
 }

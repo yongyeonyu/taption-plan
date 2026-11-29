@@ -6671,6 +6671,14 @@
 "메모를 적어 보세요|Write a note": "写点备忘吧",
 "기간이 지나 읽기만 돼요|Read-only now": "活动已结束，仅可查看",
 "등록된 음원이 없습니다|No music credits yet": "暂无音乐出处",
-"근처 가게|Nearby places": "附近的店"
+"근처 가게|Nearby places": "附近的店",
+"{0} {1}박 {2}일|{0} {1}N{2}D": "{0} {1}晚{2}天",
+"{0} 당일|{0} day trip": "{0} 一日游",
+"예약 알림으로 여행 자동 만들기|Create trips from booking alerts": "根据预订通知自动创建旅行",
+"일정 지우기|Remove plan": "删除日程",
+"자동 추가 취소|Undo auto add": "撤销自动添加",
+"자동 추가됨 · 결제 문자|Added automatically · payment text": "自动添加 · 付款短信",
+"자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger.": "要删除自动添加的航班日程吗?账本中的支出会保留。",
+"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "收到带有航班号和登机日期的机票付款短信时,如果当天没有旅行,会创建「目的地 一日游」旅行并加入航班。关闭后只会添加到已有的旅行。"
 }
 }

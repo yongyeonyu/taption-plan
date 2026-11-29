@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import TaptionPlanStore
 
 /// 항공권 결제 문자·알림 → 항공편 카드 가격(FLT1120A01 C). 이 파일은 순수 판정·매칭만 한다.
@@ -112,9 +113,47 @@ enum FlightFare {
         let number = item.fareAmountExact.flatMap { Int($0.rounded()) == amount ? $0.formatted(.number.precision(.fractionLength(0...2))) : nil }
             ?? amount.formatted()
         let money = currency == "KRW" ? "₩\(number)" : "\(currency) \(number)"
-        let source = (item.fareSource ?? "").hasPrefix("paymentText") ? language.text("결제 문자", "payment text") : language.text("직접", "manual")
+        let source = FlightAutoCard.isAutomatic(item) ? language.text("자동 추가됨 · 결제 문자", "Added automatically · payment text")
+            : (item.fareSource ?? "").hasPrefix("paymentText") ? language.text("결제 문자", "payment text") : language.text("직접", "manual")
         let round = (item.fareSource ?? "").hasSuffix(":roundTrip") ? language.text(" · 왕복 결제", " · round trip") : ""
         return "\(money) · \(source)\(round)"
+    }
+}
+
+/// 결제 문자로 자동 만든 카드의 기억(C-9-6). 기기 안에만 둔다(서버·백업 없음).
+enum FlightAutoCard {
+    static let rejectedKey = "flightAutoRejectedExpenses"
+    static let autoTripKey = "flightAutoTripEnabled"
+    static let source = "paymentText:auto"
+    static let limit = 200
+
+    /// 「예약 알림으로 여행 자동 만들기」(I-1-3, 기본 켜짐).
+    static func autoTripEnabled(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: autoTripKey) as? Bool ?? true
+    }
+
+    /// 사용자가 되돌린 결제. 다시 자동으로 넣지 않는다(C-9-6-3).
+    static func isRejected(_ expenseID: String, defaults: UserDefaults = .standard) -> Bool {
+        (defaults.stringArray(forKey: rejectedKey) ?? []).contains(expenseID)
+    }
+
+    static func reject(_ expenseID: String, defaults: UserDefaults = .standard) {
+        var all = defaults.stringArray(forKey: rejectedKey) ?? []
+        guard !all.contains(expenseID) else { return }
+        all.append(expenseID)
+        defaults.set(Array(all.suffix(limit)), forKey: rejectedKey)
+    }
+
+    static func isAutomatic(_ item: TravelTripItem) -> Bool { item.fareSource == source }
+
+    /// 자동 여행 이름(I-2-2): 「도착지 n박 n+1일」, 하루면 「도착지 당일」. 같은 이름이 있으면 뒤에 2, 3….
+    static func tripTitle(city: String, nights: Int, existing: [String], language: MapHomeLanguage) -> String {
+        let base = nights <= 0 ? language.text("\(city) 당일", "\(city) day trip")
+            : language.text("\(city) \(nights)박 \(nights + 1)일", "\(city) \(nights)N\(nights + 1)D")
+        guard existing.contains(base) else { return base }
+        var number = 2
+        while existing.contains("\(base) \(number)") { number += 1 }
+        return "\(base) \(number)"
     }
 }
 
@@ -140,7 +179,11 @@ enum FlightFareLinker {
             return await model.attachFare(tripID: tripID, itemID: itemID, amount: expense.amount, currency: expense.currency, source: source, expenseID: expense.id,
                                           exactAmount: expense.exactAmount) ? .attached : .ignored
         case .candidates: return .candidates
-        case .none: return .ignored
+        case .none:
+            // 맞는 카드가 없으면, 편명·탑승일·출발 공항이 다 있을 때만 카드를 새로 만든다(FLT1125A01, 확신도 ①).
+            guard let created = await model.autoAddFlight(fromPayment: text, expenseID: expense.id) else { return .ignored }
+            return await model.attachFare(tripID: created.tripID, itemID: created.itemID, amount: expense.amount, currency: expense.currency,
+                                          source: FlightAutoCard.source, expenseID: expense.id, exactAmount: expense.exactAmount) ? .attached : .ignored
         }
     }
 
@@ -180,5 +223,69 @@ extension AppModel {
         for index in hits { items[index].fareSource = "canceled" }
         snapshot.settings.travelTripItems = items
         _ = await persist()
+    }
+}
+
+/// 비행 일정 속성 화면의 가격 한 줄과, 자동으로 넣은 카드의 「자동 추가 취소」(FLT1125A01, C-9-5-4·C-9-6).
+struct FlightFareRow: View {
+    let model: AppModel
+    let item: TravelTripItem
+    let language: MapHomeLanguage
+    var onUndone: () -> Void
+
+    @State private var isConfirming = false
+
+    var body: some View {
+        if let text = FlightFare.fareText(item, language: language) {
+            HStack(spacing: 8) {
+                Label(text, systemImage: "creditcard")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(TravelInk.plan)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                if FlightAutoCard.isAutomatic(item) {
+                    Button(language.text("자동 추가 취소", "Undo auto add")) { isConfirming = true }
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(TravelInk.actual)
+                        .accessibilityIdentifier("travelEntryUndoAutoFlight")
+                }
+            }
+            .confirmationDialog(language.text("자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.", "Remove this automatically added flight? The expense stays in the ledger."),
+                                isPresented: $isConfirming, titleVisibility: .visible) {
+                Button(language.text("일정 지우기", "Remove plan"), role: .destructive) {
+                    Task { if await model.undoAutomaticFlight(item) { onUndone() } }
+                }
+            }
+        }
+    }
+}
+
+/// 알림 설정의 「예약 알림으로 여행 자동 만들기」 스위치(AUTO1120A01 I-1-3, 기본 켜짐).
+struct FlightAutoTripSettingRow: View {
+    let language: MapHomeLanguage
+    @AppStorage(FlightAutoCard.autoTripKey) private var isEnabled = true
+
+    var body: some View {
+        Toggle(isOn: $isEnabled) {
+            HStack(spacing: 10) {
+                Image(systemName: "airplane.circle")
+                    .foregroundStyle(Color.tpAccent)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(language.text("예약 알림으로 여행 자동 만들기", "Create trips from booking alerts"))
+                        .font(.tp(14, .semibold))
+                    Text(language.text(
+                        "편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.",
+                        "When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips."
+                    ))
+                    .font(.tp(11))
+                    .foregroundStyle(Color.tpSecondary)
+                }
+            }
+        }
+        .tint(Color.tpAccent)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 14)
+        .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
     }
 }

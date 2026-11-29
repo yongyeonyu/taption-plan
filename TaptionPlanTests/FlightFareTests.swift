@@ -1,6 +1,7 @@
 import XCTest
 @testable import TaptionPlan
 import TaptionPlanStore
+import TaptionPlanEngine
 
 /// FLT1120A01 C: 항공권 결제 판정·카드 매칭·취소 처리. 편명·금액은 전부 익명이다.
 final class FlightFareTests: XCTestCase {
@@ -132,5 +133,91 @@ final class FlightFareDecimalTests: XCTestCase {
         let card = try XCTUnwrap(model.snapshot.settings.travelTripItems?.first)
         XCTAssertEqual(FlightFare.fareText(card, language: .korean), "USD 89.5 · 결제 문자")
         XCTAssertEqual(card.fareAmount, 90, "예전 빌드가 읽는 정수 칸은 그대로 둔다")
+    }
+}
+
+/// FLT1125A01: 항공권 결제 문자로 비행 카드 자동 추가(C-9-8 ①)·여행 자동 생성(I절)·되돌리기(C-9-6).
+@MainActor
+final class FlightAutoCardTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        UserDefaults.standard.removeObject(forKey: FlightAutoCard.rejectedKey)
+        UserDefaults.standard.removeObject(forKey: FlightAutoCard.autoTripKey)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.removeObject(forKey: FlightAutoCard.rejectedKey)
+        UserDefaults.standard.removeObject(forKey: FlightAutoCard.autoTripKey)
+        super.tearDown()
+    }
+
+    func testBoardingDateIsTheDateAfterTheFlightNumberNotTheApprovalDate() throws {
+        let sms = "[Web발신] 가나카드 대한항공 승인 89,000원 일시불 11/29 10:03 KE1201 12/20 김포-제주"
+        let boarding = try XCTUnwrap(FlightFare.boarding(in: sms))
+        XCTAssertEqual(boarding.flight, "KE1201")
+        XCTAssertEqual(boarding.date, FlightAlertDate(month: 12, day: 20))
+        XCTAssertNil(boarding.time, "the approval time comes before the flight number")
+        XCTAssertEqual(boarding.origin, "GMP")
+        XCTAssertEqual(boarding.destination, "CJU")
+        let notice = try XCTUnwrap(FlightFare.boarding(in: "[대한항공] 항공권 결제 KE 1201 2026-12-20 GMP 09:00 → CJU 89,000원"))
+        XCTAssertEqual(notice.date, FlightAlertDate(year: 2026, month: 12, day: 20))
+        XCTAssertEqual(notice.time, FlightAlertTime(hour: 9, minute: 0))
+        // 편명 뒤에 날짜가 없으면 지출일로 대신하지 않는다.
+        XCTAssertNil(FlightFare.boarding(in: "[Web발신] 대한항공 승인 89,000원 11/29 10:03 KE1201"))
+        XCTAssertNil(FlightFare.boarding(in: "[Web발신] 대한항공 승인 89,000원 11/29 12/20 김포-제주"), "no flight number")
+        XCTAssertNil(FlightFare.boarding(in: "대한항공 KE1201 12/20 결제 89,000원"), "no airport, no card")
+    }
+
+    func testAutomaticTripTitle() {
+        XCTAssertEqual(FlightAutoCard.tripTitle(city: "제주", nights: 0, existing: [], language: .korean), "제주 당일")
+        XCTAssertEqual(FlightAutoCard.tripTitle(city: "제주", nights: 2, existing: [], language: .korean), "제주 2박 3일")
+        XCTAssertEqual(FlightAutoCard.tripTitle(city: "제주", nights: 0, existing: ["제주 당일", "제주 당일 2"], language: .korean), "제주 당일 3")
+    }
+
+    func testPaymentTextAddsOneFlightAndTripAndUndoKeepsItAway() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let text = "[Web발신] 가나카드 대한항공 승인 89,000원 일시불 11/29 10:03 KE1201 12/20 김포-제주"
+        let entry = LedgerEntry(occurredAt: .now, amount: 89_000, currency: "KRW", title: "대한항공")
+        let first = await FlightFareLinker.handle(entry, text: text, model: model)
+        XCTAssertEqual(first, .attached)
+        let trip = try XCTUnwrap(model.snapshot.settings.travelTrips?.first)
+        XCTAssertEqual(trip.title, "제주 당일")
+        XCTAssertEqual(trip.nameIsAutomatic, true)
+        XCTAssertEqual(trip.startDay, trip.endDay)
+        XCTAssertTrue(trip.startDay.hasSuffix("-12-20"), "boarding day, not the approval day")
+        let cards = (model.snapshot.settings.travelTripItems ?? []).filter(\.isFlight)
+        XCTAssertEqual(cards.count, 1)
+        let card = try XCTUnwrap(cards.first)
+        XCTAssertEqual(card.flightNumber, "KE1201")
+        XCTAssertTrue(FlightAutoCard.isAutomatic(card))
+        XCTAssertEqual(FlightFare.fareText(card, language: .korean), "₩89,000 · 자동 추가됨 · 결제 문자")
+        // 같은 결제가 다시 처리돼도 카드는 한 장(C-9-10 ②).
+        _ = await FlightFareLinker.handle(entry, text: text, model: model)
+        XCTAssertEqual((model.snapshot.settings.travelTripItems ?? []).filter(\.isFlight).count, 1)
+        XCTAssertEqual(model.snapshot.settings.travelTrips?.count, 1)
+        // 되돌리면 일정은 사라지고 같은 결제는 다시 넣지 않는다.
+        let undone = await model.undoAutomaticFlight(card)
+        XCTAssertTrue(undone)
+        XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).filter(\.isFlight).isEmpty)
+        let again = await FlightFareLinker.handle(entry, text: text, model: model)
+        XCTAssertEqual(again, .ignored)
+        XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).filter(\.isFlight).isEmpty)
+        // 사용자가 이름을 고치면 자동 이름 표시가 꺼진다.
+        var renamed = try XCTUnwrap(model.snapshot.settings.travelTrips?.first)
+        renamed.title = "겨울 제주"
+        let saved = await model.saveTravelTrip(renamed)
+        XCTAssertTrue(saved)
+        XCTAssertEqual(model.snapshot.settings.travelTrips?.first?.nameIsAutomatic, false)
+    }
+
+    func testAutomaticTripSwitchOffLeavesPaymentAlone() async {
+        UserDefaults.standard.set(false, forKey: FlightAutoCard.autoTripKey)
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let entry = LedgerEntry(occurredAt: .now, amount: 89_000, currency: "KRW", title: "대한항공")
+        let outcome = await FlightFareLinker.handle(entry, text: "[Web발신] 대한항공 승인 89,000원 KE1201 12/20 김포-제주", model: model)
+        XCTAssertEqual(outcome, .ignored)
+        XCTAssertNil(model.snapshot.settings.travelTrips)
     }
 }

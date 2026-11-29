@@ -151,6 +151,15 @@ extension AppModel {
     ) async -> FlightIngest.Reply {
         guard case .alert(let alert) = FlightAlertParser.parse(raw, receivedAt: now) else { return .unreadable }
         if alert.kind == .travelExtra { return await applyTravelExtra(alert, now: now, calendar: calendar, raw: raw) }
+        return await ingestParsedFlightAlert(alert, raw: raw, source: source, onlyCards: onlyCards, stashesWithoutTrip: true, now: now, calendar: calendar)
+    }
+
+    /// 읽은 알림을 반영한다. 결제 문자에서 만든 알림은 원문을 다시 읽으면 승인 날짜가 탑승일로 잡히므로 보관함에 넣지 않는다.
+    @MainActor
+    func ingestParsedFlightAlert(
+        _ alert: FlightAlert, raw: String, source: FlightFieldSource, onlyCards: [String]? = nil, stashesWithoutTrip: Bool,
+        now: Date, calendar: Calendar
+    ) async -> FlightIngest.Reply {
         let items = snapshot.settings.travelTripItems ?? []
         let plan = FlightIngest.plan(alert: alert, items: items, onlyCards: onlyCards, receivedAt: now, calendar: calendar, source: source)
         // 모호하면 아무것도 바꾸지 않고 묻는다.
@@ -180,7 +189,10 @@ extension AppModel {
             }
             return .attached(created: created, merged: merged)
         }
-        if noTrip { FlightInbox.stash(raw, now: now); return .noTrip }
+        if noTrip {
+            if stashesWithoutTrip { FlightInbox.stash(raw, now: now) }
+            return .noTrip
+        }
         if lookupFailed { return .lookupFailed }
         return .deferred
     }
@@ -244,6 +256,56 @@ extension AppModel {
     }
 }
 
+extension AppModel {
+    /// 항공권 결제 문자로 비행 카드를 자동으로 만든다(FLT1125A01, C-9-8 ①: 편명 + 탑승일 + 출발 공항).
+    /// 그 날을 덮는 여행이 없으면 I절대로 여행을 하나 만든다(설정에서 끌 수 있음). 만든 카드의 (여행, 일정) 번호, 아니면 nil.
+    /// 되돌린 결제는 다시 만들지 않는다. 같은 결제가 다시 와도 가격이 붙은 카드가 있으면 `FlightFare.match`가 그 카드를 쓴다.
+    @MainActor
+    func autoAddFlight(fromPayment text: String, expenseID: String, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) async -> (tripID: String, itemID: String)? {
+        guard acceptsDataMutation(), !FlightAutoCard.isRejected(expenseID), let boarding = FlightFare.boarding(in: text),
+              let day = boarding.date.resolved(reference: now, calendar: calendar) else { return nil }
+        let dayKey = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
+        if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil {
+            guard FlightAutoCard.autoTripEnabled(), await createAutomaticTrip(day: dayKey, destination: boarding.destination ?? boarding.origin) else { return nil }
+        }
+        let before = Set((snapshot.settings.travelTripItems ?? []).map { "\($0.tripID)|\($0.itemID)" })
+        let segment = FlightAlertSegment(flight: boarding.flight, origin: boarding.origin, destination: boarding.destination,
+                                         date: FlightAlertDate(year: day.year, month: day.month, day: day.day), time: boarding.time)
+        let alert = FlightAlert(kind: .itinerary, segments: [segment])
+        guard case .attached = await ingestParsedFlightAlert(alert, raw: text, source: .message, stashesWithoutTrip: false, now: now, calendar: calendar) else { return nil }
+        let created = (snapshot.settings.travelTripItems ?? []).first { $0.isFlight && !before.contains("\($0.tripID)|\($0.itemID)") }
+            ?? (snapshot.settings.travelTripItems ?? []).first { $0.isFlight && $0.flightNumber?.uppercased() == boarding.flight && $0.fareExpenseID == nil }
+        return created.map { ($0.tripID, $0.itemID) }
+    }
+
+    /// 예약으로 여행을 만든다(I-1·I-2): 「도착지 당일」, 기간은 탑승일 하루(끝 미정 — 사용자가 늘릴 수 있다). 이름은 자동 표시.
+    @MainActor
+    func createAutomaticTrip(day: String, destination: String) async -> Bool {
+        guard let airport = FlightAirportCatalog.airport(destination) else { return false }
+        let language = MapHomeLanguage.current
+        let full = language == .korean ? airport.nameKo : airport.nameEn
+        let city = full.split(separator: " ").first.map(String.init) ?? full
+        let trips = snapshot.settings.travelTrips ?? []
+        var trip = TravelTrip(
+            id: UUID().uuidString, title: FlightAutoCard.tripTitle(city: city, nights: 0, existing: trips.map(\.title), language: language),
+            startDay: day, endDay: day, countryCode: airport.country, regionName: city,
+            latitude: airport.latitude, longitude: airport.longitude, timeZoneID: airport.timeZone
+        )
+        trip.nameIsAutomatic = true
+        let saved = await saveTravelTrip(trip)
+        if saved { TaptionDiagnosticsLog.record("flight_auto_trip", fields: ["country": airport.country]) }
+        return saved
+    }
+
+    /// 자동으로 넣은 카드를 한 번에 되돌린다(C-9-6): 일정 칸을 지우고 그 결제는 다시 자동으로 넣지 않는다. 지출은 남는다.
+    @MainActor
+    func undoAutomaticFlight(_ item: TravelTripItem) async -> Bool {
+        guard FlightAutoCard.isAutomatic(item) else { return false }
+        if let expense = item.fareExpenseID { FlightAutoCard.reject(expense) }
+        return await deleteTripItem(tripID: item.tripID, itemID: item.itemID)
+    }
+}
+
 /// 여행이 아직 없어 붙이지 못한 알림 글을 기기 안에 잠깐 둔다(최대 20건, 30일). 서버·백업으로 가지 않는다.
 enum FlightInbox {
     static let key = "flightInboxPending"
@@ -276,5 +338,71 @@ enum FlightInbox {
             let reply = await model.ingestFlightAlert(entry.text, source: .intent, now: entry.at)
             if case .needsConfirmation = reply { FlightAlertCenter.shared.show(reply) }
         }
+    }
+}
+
+/// 항공권 결제 문자에서 탑승편을 읽는다(FLT1125A01, C-9-3·C-9-8 ①). 승인 날짜는 탑승일이 아니다:
+/// 편명 **뒤에** 처음 나오는 날짜만 탑승일로 보고, 없으면 nil(지출일로 대신하지 않는다). 공항은 코드(GMP)나 도시 이름(김포)으로.
+extension FlightFare {
+    struct Boarding: Equatable, Sendable {
+        var flight: String
+        var date: FlightAlertDate
+        var time: FlightAlertTime?
+        var origin: String
+        var destination: String?
+    }
+
+    /// 편명·탑승일·출발 공항이 다 있으면 자동 카드를 만들 수 있다(확신도 ①). 하나라도 없으면 nil.
+    static func boarding(in text: String) -> Boarding? {
+        guard let flight = flightNumber(in: text), let range = flightRange(in: text, flight: flight) else { return nil }
+        let tail = String(text[range.upperBound...])
+        guard let (date, after) = firstDate(in: tail) else { return nil }
+        let airports = self.airports(in: tail)
+        guard let origin = airports.first else { return nil }
+        return Boarding(flight: flight, date: date, time: firstTime(in: after), origin: origin, destination: airports.dropFirst().first)
+    }
+
+    /// 원문에서 편명이 놓인 자리(`KE1201`·`KE 1201`).
+    static func flightRange(in text: String, flight: String) -> Range<String.Index>? {
+        let code = NSRegularExpression.escapedPattern(for: String(flight.prefix(2)))
+        let digits = String(flight.dropFirst(2))
+        return text.range(of: "(?i)\(code)\\s?\(digits)(?![0-9])", options: .regularExpression)
+    }
+
+    /// 가장 앞의 날짜(`2026-12-20`·`12월 20일`·`12/20`)와 그 뒤 글.
+    static func firstDate(in text: String) -> (FlightAlertDate, Substring)? {
+        let patterns: [(String, (Substring, Substring, Substring?) -> FlightAlertDate?)] = [
+            (#"(\d{4})[-./](\d{1,2})[-./](\d{1,2})"#, { y, m, d in FlightAlertDate(year: Int(y), month: Int(m) ?? 0, day: Int(d ?? "") ?? 0) }),
+            (#"(\d{1,2})월\s?(\d{1,2})일"#, { m, d, _ in FlightAlertDate(month: Int(m) ?? 0, day: Int(d) ?? 0) }),
+            (#"(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])"#, { m, d, _ in FlightAlertDate(month: Int(m) ?? 0, day: Int(d) ?? 0) }),
+        ]
+        var best: (FlightAlertDate, Range<String.Index>)?
+        for (pattern, make) in patterns {
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+                  let whole = Range(match.range, in: text) else { continue }
+            func group(_ i: Int) -> Substring? { i < match.numberOfRanges ? Range(match.range(at: i), in: text).map { text[$0] } : nil }
+            guard let a = group(1), let b = group(2), let date = make(a, b, group(3)),
+                  (1...12).contains(date.month), (1...31).contains(date.day) else { continue }
+            if best == nil || whole.lowerBound < best!.1.lowerBound { best = (date, whole) }
+        }
+        return best.map { ($0.0, text[$0.1.upperBound...]) }
+    }
+
+    static func firstTime(in text: Substring) -> FlightAlertTime? {
+        let value = String(text)
+        guard let range = value.range(of: #"(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)"#, options: .regularExpression) else { return nil }
+        let parts = value[range].split(separator: ":").compactMap { Int($0) }
+        return parts.count == 2 ? FlightAlertTime(hour: parts[0], minute: parts[1]) : nil
+    }
+
+    /// 글에 나오는 공항(코드나 도시 이름) 차례대로, 같은 공항은 한 번.
+    static func airports(in text: String) -> [String] {
+        var found: [String] = []
+        for token in text.components(separatedBy: CharacterSet.letters.inverted) where token.count >= 2 {
+            let airport = token.count == 3 && token == token.uppercased() ? FlightAirportCatalog.airport(token) : FlightAirportCatalog.airport(city: token)
+            if let code = airport?.code, !found.contains(code) { found.append(code) }
+        }
+        return found
     }
 }

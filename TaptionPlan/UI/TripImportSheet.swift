@@ -79,6 +79,9 @@ extension AppModel {
               trip.isWish || (TravelTripDay.days(from: trip.startDay, to: trip.endDay) ?? -1) >= 0 else { return false }
         var trips = snapshot.settings.travelTrips ?? []
         if let index = trips.firstIndex(where: { $0.id == trip.id }) {
+            var trip = trip
+            // 앱이 지은 이름을 사용자가 고치면 그 뒤로 자동 이름이 덮지 않는다(AUTO1120A01 I-2-3).
+            if trips[index].nameIsAutomatic == true, trip.title != trips[index].title { trip.nameIsAutomatic = false }
             guard trips[index] != trip else { return true }
             trips[index] = trip
         } else {

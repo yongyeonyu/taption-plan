@@ -201,6 +201,9 @@ struct TravelQuickEntrySheet: View {
             previewCard
             timeSliders
             placeRow
+            if let item = target.editing, item.isFlight {
+                FlightFareRow(model: model, item: item, language: language) { dismiss() }
+            }
             styleRows
             if isEditing { editActions }
             if didFail {

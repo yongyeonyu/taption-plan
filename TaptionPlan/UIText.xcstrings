@@ -23640,6 +23640,83 @@
         }
       }
     },
+    "{0} {1}박 {2}일|{0} {1}N{2}D" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1}泊{2}日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1}晚{2}天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1}晚{2}天"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} Nächte/{2} Tage"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} nuits/{2} jours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} notti/{2} giorni"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} noches/{2} días"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} noites/{2} dias"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} đêm {2} ngày"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} malam {2} hari"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} คืน {2} วัน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} {1} रात {2} दिन"
+          }
+        }
+      }
+    },
     "{0} {1}분 지연, 새 출발 {2}|{0} delayed {1} min, new departure {2}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25407,6 +25484,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} इसे बदल रहे हैं। थोड़ी देर बाद फिर कोशिश करें।"
+          }
+        }
+      }
+    },
+    "{0} 당일|{0} day trip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 日帰り"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 一日游"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} 一日遊"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} Tagesausflug"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} journée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} gita di un giorno"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} excursión de un día"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} bate-volta"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} trong ngày"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} sehari"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} ไปกลับวันเดียว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0} एक दिन की यात्रा"
           }
         }
       }
@@ -350505,6 +350659,83 @@
         }
       }
     },
+    "예약 알림으로 여행 자동 만들기|Create trips from booking alerts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予約通知から旅行を自動作成"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据预订通知自动创建旅行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依預訂通知自動建立旅行"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reisen aus Buchungshinweisen erstellen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer des voyages à partir des réservations"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea viaggi dagli avvisi di prenotazione"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear viajes desde avisos de reserva"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar viagens a partir de avisos de reserva"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự tạo chuyến đi từ thông báo đặt chỗ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat perjalanan dari notifikasi pemesanan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างทริปจากการแจ้งเตือนการจอง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बुकिंग सूचनाओं से यात्राएँ बनाएँ"
+          }
+        }
+      }
+    },
     "예약된 일정이나 잠을 사이에 두고는 순서를 바꿀 수 없습니다.|You can’t reorder across a booked plan or sleep." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -378841,6 +379072,83 @@
         }
       }
     },
+    "일정 지우기|Remove plan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定を削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除日程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除行程"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan entfernen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi piano"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar plan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover plano"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa lịch"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus rencana"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบแผน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "योजना हटाएँ"
+          }
+        }
+      }
+    },
     "일정 추가|Add plan" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -382075,6 +382383,160 @@
         }
       }
     },
+    "자동 추가 취소|Undo auto add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動追加を取り消す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销自动添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消自動加入"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisches Hinzufügen rückgängig"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler l’ajout automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla aggiunta automatica"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer adición automática"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfazer adição automática"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác tự thêm"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batalkan tambah otomatis"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลิกทำการเพิ่มอัตโนมัติ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने-आप जोड़ना रद्द करें"
+          }
+        }
+      }
+    },
+    "자동 추가됨 · 결제 문자|Added automatically · payment text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動追加 · 決済メッセージ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动添加 · 付款短信"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動加入 · 付款簡訊"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch hinzugefügt · Zahlungs-SMS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté automatiquement · SMS de paiement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunto automaticamente · SMS di pagamento"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido automáticamente · SMS de pago"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionado automaticamente · SMS de pagamento"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự thêm · tin nhắn thanh toán"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditambahkan otomatis · SMS pembayaran"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มอัตโนมัติ · ข้อความชำระเงิน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने-आप जोड़ा गया · भुगतान संदेश"
+          }
+        }
+      }
+    },
     "자동|Auto" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -382225,6 +382687,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "स्वचालित"
+          }
+        }
+      }
+    },
+    "자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動で追加したフライトの予定を削除しますか?家計簿の支出は残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除自动添加的航班日程吗?账本中的支出会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除自動加入的航班行程嗎?帳本中的支出會保留。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen automatisch hinzugefügten Flug entfernen? Die Ausgabe bleibt im Haushaltsbuch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce vol ajouté automatiquement ? La dépense reste dans le budget."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere questo volo aggiunto automaticamente? La spesa resta nel registro."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar este vuelo añadido automáticamente? El gasto se queda en el registro."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover este voo adicionado automaticamente? O gasto continua no registro."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa chuyến bay đã tự thêm này? Khoản chi vẫn còn trong sổ."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus penerbangan yang ditambahkan otomatis ini? Pengeluaran tetap ada di catatan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบเที่ยวบินที่เพิ่มอัตโนมัตินี้ไหม รายจ่ายยังอยู่ในบัญชี"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने-आप जोड़ी गई यह उड़ान हटाएँ? खर्च बही में बना रहेगा।"
           }
         }
       }
@@ -421264,6 +421803,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "उड़ान संख्या (जैसे AB123)"
+          }
+        }
+      }
+    },
+    "편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "便名と搭乗日がある航空券の決済メッセージが届き、その日の旅行がない場合は「目的地 日帰り」の旅行を作ってフライトを入れます。オフにすると既存の旅行にだけ追加します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收到带有航班号和登机日期的机票付款短信时,如果当天没有旅行,会创建「目的地 一日游」旅行并加入航班。关闭后只会添加到已有的旅行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收到含航班號碼與登機日期的機票付款簡訊時,若當天沒有旅行,會建立「目的地 一日遊」旅行並加入航班。關閉後只會加入既有的旅行。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt eine Flugzahlungs-SMS mit Flugnummer und Abflugdatum und gibt es an dem Tag keine Reise, wird ein „Tagesausflug zum Ziel“ mit dem Flug angelegt. Ausgeschaltet werden Flüge nur zu bestehenden Reisen hinzugefügt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lorsqu’un SMS de paiement de billet contient un numéro de vol et une date d’embarquement et qu’aucun voyage ne couvre ce jour, un voyage « journée à destination » est créé avec le vol. Désactivé, les vols sont seulement ajoutés aux voyages existants."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando arriva un SMS di pagamento con numero di volo e data d’imbarco e nessun viaggio copre quel giorno, viene creato un viaggio «gita di un giorno alla destinazione» con il volo. Se disattivato, i voli vengono aggiunti solo ai viaggi esistenti."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si llega un SMS de pago de billete con número de vuelo y fecha de embarque y ningún viaje cubre ese día, se crea un viaje «excursión de un día al destino» con el vuelo. Desactivado, los vuelos solo se añaden a viajes existentes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando chega um SMS de pagamento de passagem com número do voo e data de embarque e nenhuma viagem cobre o dia, é criada uma viagem «bate-volta ao destino» com o voo. Desligado, os voos só são adicionados a viagens existentes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi có tin nhắn thanh toán vé có số hiệu chuyến bay và ngày bay mà ngày đó chưa có chuyến đi, ứng dụng tạo chuyến đi «điểm đến trong ngày» kèm chuyến bay. Tắt thì chỉ thêm vào chuyến đi có sẵn."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika SMS pembayaran tiket memuat nomor penerbangan dan tanggal keberangkatan dan belum ada perjalanan pada hari itu, perjalanan «tujuan sehari» dibuat bersama penerbangannya. Jika dimatikan, penerbangan hanya ditambahkan ke perjalanan yang ada."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อมีข้อความชำระค่าตั๋วที่มีเลขเที่ยวบินและวันขึ้นเครื่อง และวันนั้นยังไม่มีทริป แอปจะสร้างทริป «ปลายทาง ไปกลับวันเดียว» พร้อมเที่ยวบิน ปิดไว้จะเพิ่มเที่ยวบินเฉพาะทริปที่มีอยู่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब टिकट भुगतान संदेश में उड़ान संख्या और बोर्डिंग तारीख हो और उस दिन कोई यात्रा न हो, तो उड़ान के साथ «गंतव्य एक दिन की यात्रा» बनाई जाती है। बंद करने पर उड़ानें केवल मौजूदा यात्राओं में जुड़ती हैं।"
           }
         }
       }

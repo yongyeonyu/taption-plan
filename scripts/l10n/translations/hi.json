@@ -6671,6 +6671,14 @@
 "메모를 적어 보세요|Write a note": "नोट लिखें",
 "기간이 지나 읽기만 돼요|Read-only now": "सिर्फ़ पढ़ने के लिए",
 "등록된 음원이 없습니다|No music credits yet": "अभी कोई संगीत स्रोत नहीं",
-"근처 가게|Nearby places": "आस-पास की जगहें"
+"근처 가게|Nearby places": "आस-पास की जगहें",
+"{0} {1}박 {2}일|{0} {1}N{2}D": "{0} {1} रात {2} दिन",
+"{0} 당일|{0} day trip": "{0} एक दिन की यात्रा",
+"예약 알림으로 여행 자동 만들기|Create trips from booking alerts": "बुकिंग सूचनाओं से यात्राएँ बनाएँ",
+"일정 지우기|Remove plan": "योजना हटाएँ",
+"자동 추가 취소|Undo auto add": "अपने-आप जोड़ना रद्द करें",
+"자동 추가됨 · 결제 문자|Added automatically · payment text": "अपने-आप जोड़ा गया · भुगतान संदेश",
+"자동으로 넣은 비행 일정을 지울까요? 가계부 지출은 남아요.|Remove this automatically added flight? The expense stays in the ledger.": "अपने-आप जोड़ी गई यह उड़ान हटाएँ? खर्च बही में बना रहेगा।",
+"편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.|When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips.": "जब टिकट भुगतान संदेश में उड़ान संख्या और बोर्डिंग तारीख हो और उस दिन कोई यात्रा न हो, तो उड़ान के साथ «गंतव्य एक दिन की यात्रा» बनाई जाती है। बंद करने पर उड़ानें केवल मौजूदा यात्राओं में जुड़ती हैं।"
 }
 }
