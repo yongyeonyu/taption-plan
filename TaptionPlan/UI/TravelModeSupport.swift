@@ -705,7 +705,14 @@ struct TravelCourseView: View {
         return HStack(spacing: 10) {
             thumbnail(block, side: 64)
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(index + 1). " + block.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text("\(index + 1). " + block.title).font(.subheadline.weight(.medium)).strikethrough(block.isCancelled).lineLimit(1)
+                    if block.isCancelled {
+                        Text(language.text("취소됨", "Canceled")).font(.caption.weight(.bold)).foregroundStyle(TravelInk.actual)
+                    } else if block.tripStatus == .booked {
+                        TripItemStatusBadge(status: .booked, language: language)
+                    }
+                }
                 Text(stayText(block) ?? (clock(block.startMinute) + " – " + clock(block.endMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language)))
                     .font(.caption.monospacedDigit()).opacity(0.8)
                 ProgressView(value: TravelCourse.progress(block, minute: playMinute)).tint(TravelInk.plan)
