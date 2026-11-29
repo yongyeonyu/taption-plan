@@ -28,6 +28,42 @@ struct TravelPlanTableModel: Equatable {
         var parentID: String?
         /// 그날 0시 전에 시작해 이어진 칸(어젯밤 들어간 숙소·잠 등, TVM1117A02).
         var carriesOver = false
+        /// 같은 열에서 시간이 겹칠 때의 자리(0부터)와 그 묶음의 칸 수. 겹치지 않으면 0·1(TVQ1112A01 대표 결정 「반씩 나란히」).
+        var lane = 0
+        var laneCount = 1
+    }
+
+    /// 같은 열에서 시간이 겹치는 칸들을 나란히 놓을 자리를 정한다. 이어서 겹치는 묶음마다 가장 적게 쓰는 칸 수로 나누고,
+    /// 먼저 시작한 칸이 왼쪽. 끝과 시작이 맞닿기만 하면 겹침이 아니다.
+    static func assignLanes(_ blocks: [Block]) -> [Block] {
+        var result = blocks
+        let byColumn = Dictionary(grouping: result.indices, by: { result[$0].column })
+        for (_, indices) in byColumn {
+            let ordered = indices.sorted { (result[$0].startMinute, result[$0].endMinute, result[$0].id) < (result[$1].startMinute, result[$1].endMinute, result[$1].id) }
+            var cluster: [Int] = []
+            var laneEnds: [Int] = []
+            var clusterEnd = Int.min
+            func close() {
+                for index in cluster { result[index].laneCount = max(1, laneEnds.count) }
+                cluster = []
+                laneEnds = []
+            }
+            for index in ordered {
+                let block = result[index]
+                if block.startMinute >= clusterEnd { close() }
+                clusterEnd = max(cluster.isEmpty ? Int.min : clusterEnd, block.endMinute)
+                if let free = laneEnds.firstIndex(where: { $0 <= block.startMinute }) {
+                    laneEnds[free] = block.endMinute
+                    result[index].lane = free
+                } else {
+                    result[index].lane = laneEnds.count
+                    laneEnds.append(block.endMinute)
+                }
+                cluster.append(index)
+            }
+            close()
+        }
+        return result
     }
 
     struct Actual: Identifiable, Equatable {
@@ -92,7 +128,7 @@ struct TravelPlanTableModel: Equatable {
         let unplanned = Set(result.unplanned)
         return TravelPlanTableModel(
             columns: columns,
-            blocks: blocks.sorted { ($0.startMinute, $0.id) < ($1.startMinute, $1.id) },
+            blocks: assignLanes(blocks).sorted { ($0.startMinute, $0.id) < ($1.startMinute, $1.id) },
             actuals: records.map {
                 Actual(id: $0.id, startMinute: $0.startMinute, endMinute: $0.endMinute, title: $0.title, isMove: $0.categoryID == "movement", isUnplanned: unplanned.contains($0.id))
             },
@@ -602,6 +638,10 @@ struct TravelPlanTable: View {
         let end = block.endMinute + (isLifted ? moveMinutes + resizeMinutes : 0)
         let height = max(18, CGFloat(end - start) * minuteHeight)
         let missed = block.status == .skipped
+        // 겹친 칸은 열을 나눠 나란히(들어 올린 칸은 열 전체 폭).
+        let lanes = isLifted ? 1 : max(1, block.laneCount)
+        let laneWidth = (columnWidth - 4 - CGFloat(lanes - 1) * 2) / CGFloat(lanes)
+        let laneX = isLifted ? 0 : CGFloat(block.lane) * (laneWidth + 2)
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 2) {
                 if block.status == .done { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)) }
@@ -620,7 +660,7 @@ struct TravelPlanTable: View {
             }
         }
         .padding(3)
-        .frame(width: columnWidth - 4, height: height, alignment: .topLeading)
+        .frame(width: laneWidth, height: height, alignment: .topLeading)
         .background(isLifted ? Color.white : Self.tint(block.colorHex).opacity(block.tripStatus == .tentative ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             RoundedRectangle(cornerRadius: 5).stroke(
@@ -642,7 +682,7 @@ struct TravelPlanTable: View {
         }
         .gesture(moveGesture(block))
         .foregroundStyle(TravelInk.plan)
-        .offset(x: axisWidth + actualWidth + columnWidth * CGFloat(block.column) + 2, y: CGFloat(start) * minuteHeight)
+        .offset(x: axisWidth + actualWidth + columnWidth * CGFloat(block.column) + 2 + laneX, y: CGFloat(start) * minuteHeight)
         .zIndex(isLifted ? 1 : 0)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

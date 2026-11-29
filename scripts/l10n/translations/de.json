@@ -6691,6 +6691,16 @@
 "출발 {0}|Departs {0}": "Abfahrt {0}",
 "출발 시각 확인 필요|Check departure time": "Abfahrtszeit prüfen",
 "출항 {0}|Departs {0}": "Abfahrt {0}",
-"출항 시각 확인 필요|Check departure time": "Abfahrtszeit prüfen"
+"출항 시각 확인 필요|Check departure time": "Abfahrtszeit prüfen",
+"도시 이름·공항 코드·날짜만 서버로 보냅니다. 버스는 고속버스만 찾습니다.|Only city names, airport codes and the date are sent. Buses are express buses only.": "Nur Städtenamen, Flughafencodes und das Datum werden gesendet. Es werden nur Fernbusse gesucht.",
+"받지 못함: |Not available: ": "Nicht verfügbar: ",
+"이동편 찾기|Find transport": "Verbindung suchen",
+"일정에 넣지 못했어요. 다시 해 주세요.|Could not add it. Try again.": "Konnte nicht hinzugefügt werden. Bitte erneut versuchen.",
+"찾는 중…|Searching…": "Suche…",
+"찾은 편이 없어요.|Nothing found.": "Nichts gefunden.",
+"출발·도착 바꾸기|Swap": "Tauschen",
+"출발과 도착 도시를 고르세요.|Choose where you leave from and go to.": "Wähle Abfahrts- und Zielstadt.",
+"항공|Air": "Flug",
+"항공·기차·버스|Air · Train · Bus": "Flug · Zug · Bus"
 }
 }

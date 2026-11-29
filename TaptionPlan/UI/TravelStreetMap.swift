@@ -328,7 +328,7 @@ struct TravelStreetMap: UIViewRepresentable {
             if pin.isCourse { return courseView(pin) }
             let view = MLNAnnotationView(annotation: annotation, reuseIdentifier: nil)
             view.frame = CGRect(x: 0, y: 0, width: 22, height: 22)
-            view.backgroundColor = UIColor(TravelInk.plan)
+            view.backgroundColor = UIColor(Color(hex: TravelInk.stampHex(for: pin.itemID.isEmpty ? pin.label : pin.itemID)))
             view.layer.cornerRadius = 11
             view.layer.borderWidth = 1.5
             view.layer.borderColor = UIColor(TravelInk.land).cgColor

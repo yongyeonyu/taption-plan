@@ -82,6 +82,11 @@ struct TaptionPlanApp: App {
                 // 여행 화면 시안판(MCK1129A01, Debug 전용). 다음 인자: pins·overlap·ride·ink.
                 let arguments = ProcessInfo.processInfo.arguments
                 TaptionFontRoot { TravelMockupBoard(argument: arguments.indices.contains(index + 1) ? arguments[index + 1] : nil) }
+            } else if ProcessInfo.processInfo.arguments.contains("-transportPreview") {
+                // 이동편 찾기 모양 확인용(MCK1129A02, Debug 전용). 견본 여행 하나, 실제 기록은 쓰지 않는다(줄을 누르지 않는다).
+                TaptionFontRoot {
+                    TransportSearchSheet(model: AppModel(), language: .korean, trip: TravelTrip(id: "preview", title: "부산", startDay: "2026-12-05", endDay: "2026-12-06"))
+                }
             } else if ProcessInfo.processInfo.arguments.contains("-inkPreview") {
                 MapHomeInkPreviewHost()
             } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-tutorialPreview") {

@@ -314,6 +314,19 @@ extension AppModel {
         return .rideAttached(kind: ride.vehicle.kind, created: true)
     }
 
+    /// 이동편 찾기에서 고른 기차·버스 카드에 편 정보를 붙인다(TRN1120A01 D 조회 화면). 일정은 이미 넣은 뒤다.
+    @MainActor
+    @discardableResult
+    func attachRideFields(tripID: String, itemID: String, fields: TravelRideFields, source: String) async -> Bool {
+        guard acceptsDataMutation() else { return false }
+        var items = snapshot.settings.travelTripItems ?? []
+        guard let index = items.firstIndex(where: { $0.tripID == tripID && $0.itemID == itemID }) else { return false }
+        items[index].ride = fields
+        items[index].source = source
+        snapshot.settings.travelTripItems = items
+        return await persist()
+    }
+
     /// 예약으로 국내 여행을 만든다(I절, 항공과 같은 이름 규칙). 기간은 탑승일 하루.
     @MainActor
     func createAutomaticRideTrip(day: String, city: RidePlaceCatalog.City) async -> Bool {
@@ -389,6 +402,11 @@ extension AppModel {
         guard let arrival = ride.arrival, var end = koreaDate(day: day, time: arrival) else { return nil }
         if end <= start { end = end.addingTimeInterval(86_400) }
         return end
+    }
+
+    /// 그날 분(0~1439) → 한국 시각. 화면 쪽은 엔진 타입을 쓰지 않으므로 분으로 받는다.
+    static func koreaDate(day: String, minute: Int) -> Date? {
+        koreaDate(day: day, time: FlightAlertTime(hour: minute / 60, minute: minute % 60))
     }
 
     static func koreaDate(day: String, time: FlightAlertTime) -> Date? {

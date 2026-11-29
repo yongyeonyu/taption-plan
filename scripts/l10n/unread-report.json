@@ -1,18 +1,24 @@
 {
- "ui": 5778,
+ "ui": 5788,
  "catalog": 509,
  "unread": [
   {
-   "file": "TaptionPlan/UI/RideInfoRow.swift",
-   "line": 11,
-   "ko": "ride",
-   "en": "language"
+   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
+   "line": 90,
+   "ko": "name",
+   "en": "RidePlaceCatalog.cities[name]?.nameEn ?? name"
   },
   {
-   "file": "TaptionPlan/UI/RideInfoRow.swift",
-   "line": 28,
-   "ko": "_ ride: TravelRideFields",
-   "en": "MapHomeLanguage"
+   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
+   "line": 94,
+   "ko": "city",
+   "en": "RidePlaceCatalog.cities[city]?.nameEn ?? city"
+  },
+  {
+   "file": "TaptionPlan/UI/TransportSearchSheet.swift",
+   "line": 141,
+   "ko": "Double(fare)",
+   "en": "language"
   },
   {
    "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Icons/SeasonPackMenu.swift",
@@ -987,20 +993,32 @@
    "en": "language"
   },
   {
+   "file": "TaptionPlan/UI/RideInfoRow.swift",
+   "line": 11,
+   "ko": "ride",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/RideInfoRow.swift",
+   "line": 28,
+   "ko": "_ ride: TravelRideFields",
+   "en": "MapHomeLanguage"
+  },
+  {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",
-   "line": 701,
+   "line": 710,
    "ko": "photo.credit",
    "en": "photo.source"
   },
   {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",
-   "line": 903,
+   "line": 912,
    "ko": "planned",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/TravelModeView.swift",
-   "line": 666,
+   "line": 674,
    "ko": "money.amount",
    "en": "language"
   },
@@ -1030,7 +1048,7 @@
   },
   {
    "file": "TaptionPlan/UI/TravelPlanTable.swift",
-   "line": 618,
+   "line": 658,
    "ko": "money.amount",
    "en": "language"
   },

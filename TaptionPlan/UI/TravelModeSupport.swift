@@ -17,6 +17,15 @@ enum TravelInk {
     static let panel = Color.white.opacity(0.94)
     /// 깃발 기본 색. 여행 순서대로 돌려 쓴다(대표 지시: 사용자가 정하되 기본은 테마 색 순서).
     static let flagHexes = ["#C8442E", "#2F3E6B", "#C58B1B", "#2E7D6B", "#8A4F9E", "#D9722B"]
+    /// 지도 도장(번호 핀) 잉크: 남색·붉은 인주·먹(대표 결정 2026-11-29 「도장마다 다르게」, TVS1112A01). 길 색은 남색 하나.
+    static let stampHexes = ["#2F3E6B", "#B23A2E", "#2B2B2B"]
+
+    /// 도장마다 고정된 잉크. 일정 번호로 정해 앱을 다시 열어도 같은 도장은 같은 색이다(`hashValue`는 실행마다 바뀌어 쓰지 않는다).
+    static func stampHex(for id: String) -> String {
+        var hash: UInt32 = 2_166_136_261
+        for byte in id.utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
+        return stampHexes[Int(hash % UInt32(stampHexes.count))]
+    }
 
     static func flagHex(_ trip: TravelTrip, order: Int) -> String {
         trip.flagColorHex ?? flagHexes[max(0, order) % flagHexes.count]
