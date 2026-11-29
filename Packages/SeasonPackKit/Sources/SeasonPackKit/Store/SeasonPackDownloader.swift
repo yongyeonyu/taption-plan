@@ -16,19 +16,21 @@ public enum SeasonPackDownloadStatus: Sendable, Equatable {
     case failed(String)
 
     public func label(language: String) -> String {
-        let ko = language.hasPrefix("ko")
+        func ui(_ ko: String, _ en: String, _ arguments: [String] = []) -> String {
+            SeasonPackText.ui(ko, en, language: language, arguments: arguments)
+        }
         switch self {
-        case .idle: return ko ? "최신 상태" : "Up to date"
-        case .checking: return ko ? "업데이트 확인 중" : "Checking for updates"
+        case .idle: return ui("최신 상태", "Up to date")
+        case .checking: return ui("업데이트 확인 중", "Checking for updates")
         case .downloading(let received, let total):
             let percent = total > 0 ? Int(Double(received) / Double(total) * 100) : 0
-            return ko ? "시즌 팩 받는 중 \(percent)%" : "Downloading season pack \(percent)%"
-        case .verifying: return ko ? "확인 중" : "Verifying"
-        case .installing: return ko ? "적용 중" : "Installing"
-        case .installed: return ko ? "새 시즌 팩 적용됨" : "New season pack applied"
-        case .waitingForWiFi: return ko ? "Wi-Fi에서 받을게요" : "Waiting for Wi-Fi"
-        case .paused: return ko ? "중단됨 · 다음에 이어 받아요" : "Paused · will resume"
-        case .failed: return ko ? "받지 못했어요 · 다음에 다시 시도해요" : "Couldn't download · will retry"
+            return ui("시즌 팩 받는 중 {0}%", "Downloading season pack {0}%", [String(percent)])
+        case .verifying: return ui("확인 중", "Verifying")
+        case .installing: return ui("적용 중", "Installing")
+        case .installed: return ui("새 시즌 팩 적용됨", "New season pack applied")
+        case .waitingForWiFi: return ui("Wi-Fi에서 받을게요", "Waiting for Wi-Fi")
+        case .paused: return ui("중단됨 · 다음에 이어 받아요", "Paused · will resume")
+        case .failed: return ui("받지 못했어요 · 다음에 다시 시도해요", "Couldn't download · will retry")
         }
     }
 }

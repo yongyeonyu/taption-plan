@@ -6658,6 +6658,18 @@
 "이 내용은 BOKKI Plan 중계 서버를 거쳐 {0}이(가) 읽고, 그 뒤에는 {1}의 개인정보 처리방침을 따라요. 중계 서버에는 고른 보관 기간만 남아요.|This goes through the BOKKI Plan relay server and is read by {0}, which then handles it under its own privacy policy. The relay keeps it only for the retention period you chose.": "यह BOKKI Plan के रिले सर्वर से होकर {0} तक पहुँचता है और फिर {0} की अपनी निजता नीति के अनुसार संभाला जाता है। रिले सर्वर इसे केवल आपकी चुनी अवधि तक रखता है।",
 "좌표·경로·주소·사진·센서 원본은 보내지 않아요.|Coordinates, routes, addresses, photos and raw sensor data are never sent.": "निर्देशांक, रास्ते, पते, फ़ोटो और सेंसर का कच्चा डेटा कभी नहीं भेजा जाता।",
 "하루 기록: 일과의 시각·종류·제목, 메모, 일정|Day records: times, kinds and titles of activities, memos and schedules": "दिन का रिकॉर्ड: गतिविधियों का समय, प्रकार और शीर्षक, मेमो और कार्यक्रम",
-"가계부를 저장하지 못했어요. 다시 저장해 볼게요|Couldn't save the ledger. BOKKI will try again": "खर्च बही सहेजी नहीं जा सकी। BOKKI फिर कोशिश करेगा।"
+"가계부를 저장하지 못했어요. 다시 저장해 볼게요|Couldn't save the ledger. BOKKI will try again": "खर्च बही सहेजी नहीं जा सकी। BOKKI फिर कोशिश करेगा।",
+"최신 상태|Up to date": "अप टू डेट",
+"업데이트 확인 중|Checking for updates": "अपडेट देखे जा रहे हैं",
+"시즌 팩 받는 중 {0}%|Downloading season pack {0}%": "सीज़न पैक डाउनलोड हो रहा है {0}%",
+"확인 중|Verifying": "जाँच हो रही है",
+"적용 중|Installing": "इंस्टॉल हो रहा है",
+"새 시즌 팩 적용됨|New season pack applied": "नया सीज़न पैक लागू हुआ",
+"Wi-Fi에서 받을게요|Waiting for Wi-Fi": "Wi-Fi का इंतज़ार",
+"중단됨 · 다음에 이어 받아요|Paused · will resume": "रुका हुआ · बाद में जारी रहेगा",
+"받지 못했어요 · 다음에 다시 시도해요|Couldn't download · will retry": "डाउनलोड नहीं हुआ · फिर कोशिश होगी",
+"메모를 적어 보세요|Write a note": "नोट लिखें",
+"기간이 지나 읽기만 돼요|Read-only now": "सिर्फ़ पढ़ने के लिए",
+"등록된 음원이 없습니다|No music credits yet": "अभी कोई संगीत स्रोत नहीं"
 }
 }

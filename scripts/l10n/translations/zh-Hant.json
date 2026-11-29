@@ -6658,6 +6658,18 @@
 "이 내용은 BOKKI Plan 중계 서버를 거쳐 {0}이(가) 읽고, 그 뒤에는 {1}의 개인정보 처리방침을 따라요. 중계 서버에는 고른 보관 기간만 남아요.|This goes through the BOKKI Plan relay server and is read by {0}, which then handles it under its own privacy policy. The relay keeps it only for the retention period you chose.": "這些內容經過 BOKKI Plan 中繼伺服器後由 {0} 讀取，之後依 {0} 的隱私權政策處理。中繼伺服器只保留你選擇的保存期限。",
 "좌표·경로·주소·사진·센서 원본은 보내지 않아요.|Coordinates, routes, addresses, photos and raw sensor data are never sent.": "不會傳送座標、路線、地址、照片和感測器原始資料。",
 "하루 기록: 일과의 시각·종류·제목, 메모, 일정|Day records: times, kinds and titles of activities, memos and schedules": "每日紀錄：活動的時間、類型和標題，備忘錄，行程",
-"가계부를 저장하지 못했어요. 다시 저장해 볼게요|Couldn't save the ledger. BOKKI will try again": "帳本未能儲存。BOKKI 會再試一次。"
+"가계부를 저장하지 못했어요. 다시 저장해 볼게요|Couldn't save the ledger. BOKKI will try again": "帳本未能儲存。BOKKI 會再試一次。",
+"최신 상태|Up to date": "已是最新",
+"업데이트 확인 중|Checking for updates": "正在檢查更新",
+"시즌 팩 받는 중 {0}%|Downloading season pack {0}%": "正在下載季節包 {0}%",
+"확인 중|Verifying": "正在驗證",
+"적용 중|Installing": "正在套用",
+"새 시즌 팩 적용됨|New season pack applied": "已套用新的季節包",
+"Wi-Fi에서 받을게요|Waiting for Wi-Fi": "將在連上 Wi-Fi 時下載",
+"중단됨 · 다음에 이어 받아요|Paused · will resume": "已暫停 · 下次繼續下載",
+"받지 못했어요 · 다음에 다시 시도해요|Couldn't download · will retry": "無法下載 · 下次重試",
+"메모를 적어 보세요|Write a note": "寫點備忘吧",
+"기간이 지나 읽기만 돼요|Read-only now": "活動已結束，僅可檢視",
+"등록된 음원이 없습니다|No music credits yet": "尚無音樂出處"
 }
 }

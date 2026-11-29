@@ -352,8 +352,8 @@
    "ko": "14일 무료 체험 · {0}일 남음",
    "en": "14-day free trial · {0} days left",
    "files": [
-    "AppShellView.swift:975",
-    "MapHomeView+Menu2.swift:250"
+    "MapHomeView+Menu2.swift:250",
+    "TaptionProAccessView.swift:138"
    ],
    "args": [
     "remainingDays"
@@ -367,7 +367,7 @@
    "ko": "14일 무료 체험 시작",
    "en": "Start 14-day free trial",
    "files": [
-    "AppShellView.swift:1038"
+    "TaptionProAccessView.swift:201"
    ],
    "args": [],
    "targets": [
@@ -379,7 +379,7 @@
    "ko": "14일 무료 체험",
    "en": "14-day free trial",
    "files": [
-    "AppShellView.swift:973"
+    "TaptionProAccessView.swift:136"
    ],
    "args": [],
    "targets": [
@@ -391,7 +391,7 @@
    "ko": "14일 무료 체험이 끝나도 자동 결제되지 않으며, 한 번 구매하면 계속 사용할 수 있습니다.",
    "en": "The trial does not renew automatically. A single purchase unlocks Pro permanently.",
    "files": [
-    "AppShellView.swift:1010"
+    "TaptionProAccessView.swift:173"
    ],
    "args": [],
    "targets": [
@@ -403,7 +403,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "AppShellView.swift:1121"
+    "TaptionProAccessView.swift:284"
    ],
    "args": [],
    "targets": [
@@ -415,7 +415,7 @@
    "ko": "14일 무료 체험이 종료되었습니다",
    "en": "Your 14-day free trial has ended",
    "files": [
-    "AppShellView.swift:982"
+    "TaptionProAccessView.swift:145"
    ],
    "args": [],
    "targets": [
@@ -647,7 +647,7 @@
    "ko": "2종(중형)",
    "en": "Class 2 (mid-size)",
    "files": [
-    "LedgerTollRepeat.swift:532"
+    "LedgerTollRepeat.swift:550"
    ],
    "args": [],
    "targets": [
@@ -720,7 +720,7 @@
    "ko": "3종(대형)",
    "en": "Class 3 (large)",
    "files": [
-    "LedgerTollRepeat.swift:533"
+    "LedgerTollRepeat.swift:551"
    ],
    "args": [],
    "targets": [
@@ -780,7 +780,7 @@
    "ko": "4종(대형 화물)",
    "en": "Class 4 (large truck)",
    "files": [
-    "LedgerTollRepeat.swift:534"
+    "LedgerTollRepeat.swift:552"
    ],
    "args": [],
    "targets": [
@@ -804,7 +804,7 @@
    "ko": "5종(특수 화물)",
    "en": "Class 5 (special truck)",
    "files": [
-    "LedgerTollRepeat.swift:535"
+    "LedgerTollRepeat.swift:553"
    ],
    "args": [],
    "targets": [
@@ -1931,7 +1931,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "AppShellView.swift:1139"
+    "TaptionProAccessView.swift:302"
    ],
    "args": [],
    "targets": [
@@ -2165,7 +2165,7 @@
    "ko": "BOKKI Plan Pro · 한 번 구매",
    "en": "BOKKI Plan Pro · one-time purchase",
    "files": [
-    "AppShellView.swift:963"
+    "TaptionProAccessView.swift:126"
    ],
    "args": [],
    "targets": [
@@ -3081,7 +3081,7 @@
    "ko": "Pro 상태 확인 중",
    "en": "Checking Pro status",
    "files": [
-    "AppShellView.swift:930"
+    "TaptionProAccessView.swift:93"
    ],
    "args": [],
    "targets": [
@@ -3093,7 +3093,7 @@
    "ko": "Pro 영구 구매",
    "en": "Buy Pro permanently",
    "files": [
-    "AppShellView.swift:1114"
+    "TaptionProAccessView.swift:277"
    ],
    "args": [],
    "targets": [
@@ -3105,7 +3105,7 @@
    "ko": "Pro 영구 구매가 완료되었습니다.",
    "en": "Your permanent Pro purchase is complete.",
    "files": [
-    "AppShellView.swift:1135"
+    "TaptionProAccessView.swift:298"
    ],
    "args": [],
    "targets": [
@@ -3117,7 +3117,7 @@
    "ko": "Pro를 영구 이용 중입니다",
    "en": "You own Pro permanently",
    "files": [
-    "AppShellView.swift:980"
+    "TaptionProAccessView.swift:143"
    ],
    "args": [],
    "targets": [
@@ -3328,6 +3328,18 @@
    ]
   },
   {
+   "key": "Wi-Fi에서 받을게요|Waiting for Wi-Fi",
+   "ko": "Wi-Fi에서 받을게요",
+   "en": "Waiting for Wi-Fi",
+   "files": [
+    "SeasonPackDownloader.swift:31"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "claude.ai → 설정 → 커넥터 → 맞춤 커넥터 추가에 서버 주소를 넣고 연결을 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.|On claude.ai, open Settings → Connectors → Add custom connector, enter the server URL and connect. Enter the code below and your PIN on the page that opens.",
    "ko": "claude.ai → 설정 → 커넥터 → 맞춤 커넥터 추가에 서버 주소를 넣고 연결을 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
    "en": "On claude.ai, open Settings → Connectors → Add custom connector, enter the server URL and connect. Enter the code below and your PIN on the page that opens.",
@@ -3493,7 +3505,7 @@
    "ko": "iCloud 백업과 기기 연동",
    "en": "iCloud backup and device sync",
    "files": [
-    "AppShellView.swift:916"
+    "TaptionProAccessView.swift:79"
    ],
    "args": [],
    "targets": [
@@ -5349,7 +5361,7 @@
    "ko": "{0}로 Pro 영구 구매",
    "en": "Buy Pro permanently for {0}",
    "files": [
-    "AppShellView.swift:1109"
+    "TaptionProAccessView.swift:272"
    ],
    "args": [
     "displayPrice"
@@ -5544,7 +5556,7 @@
    "ko": "{0}분",
    "en": "{0}m",
    "files": [
-    "RecordSummaryEngine.swift:35",
+    "RecordSummaryEngine.swift:36",
     "HealthAndSensorModels.swift:706",
     "FlightSearchViews.swift:138"
    ],
@@ -5630,7 +5642,7 @@
    "ko": "{0}시간 {1}분",
    "en": "{0}h {1}m",
    "files": [
-    "RecordSummaryEngine.swift:37",
+    "RecordSummaryEngine.swift:38",
     "AssistantRecordQueryEngine.swift:358",
     "FlightSearchViews.swift:138"
    ],
@@ -5723,7 +5735,7 @@
    "ko": "{0}시간",
    "en": "{0}h",
    "files": [
-    "RecordSummaryEngine.swift:36",
+    "RecordSummaryEngine.swift:37",
     "MapHomeAIOnDevice.swift:174",
     "MapHomeCalendarSheet.swift:479"
    ],
@@ -6145,7 +6157,7 @@
    "ko": "{0}자리 비밀번호",
    "en": "{0}-digit PIN",
    "files": [
-    "AppShellView.swift:800"
+    "AppShellLockScreen.swift:117"
    ],
    "args": [
     "pinDigits"
@@ -14171,7 +14183,7 @@
    "ko": "앱 잠금 해제 필요",
    "en": "App unlock required",
    "files": [
-    "AppShellView.swift:709"
+    "AppShellLockScreen.swift:26"
    ],
    "args": [],
    "targets": [
@@ -17010,7 +17022,7 @@
    "ko": "연결하기",
    "en": "Connect",
    "files": [
-    "AppModelSupportTypes.swift:260"
+    "AppModelSupportTypes.swift:256"
    ],
    "args": [],
    "targets": [
@@ -17022,7 +17034,7 @@
    "ko": "연결됨",
    "en": "Connected",
    "files": [
-    "AppModelSupportTypes.swift:266"
+    "AppModelSupportTypes.swift:262"
    ],
    "args": [],
    "targets": [
@@ -17365,7 +17377,7 @@
    "ko": "위치 기록을 읽지 못했습니다.",
    "en": "Could not read location records.",
    "files": [
-    "AppModelSupportTypes.swift:212"
+    "AppModelSupportTypes.swift:208"
    ],
    "args": [],
    "targets": [
@@ -17427,7 +17439,7 @@
    "ko": "센서 기록을 저장하지 못했습니다.",
    "en": "Could not save sensor records.",
    "files": [
-    "AppModelSupportTypes.swift:218"
+    "AppModelSupportTypes.swift:214"
    ],
    "args": [],
    "targets": [
@@ -18942,7 +18954,7 @@
    "ko": "층수는 {0}부터 {1} 사이로 입력해 주세요.",
    "en": "Enter a floor between {0} and {1}.",
    "files": [
-    "AppModelSupportTypes.swift:224"
+    "AppModelSupportTypes.swift:220"
    ],
    "args": [
     "FloorLabel.english(lower)",
@@ -26815,7 +26827,7 @@
    "ko": "일부 허용",
    "en": "Partially allowed",
    "files": [
-    "AppModelSupportTypes.swift:264"
+    "AppModelSupportTypes.swift:260"
    ],
    "args": [],
    "targets": [
@@ -26913,7 +26925,7 @@
    "files": [
     "ScreenTimeUsageService.swift:50",
     "AppModel+WatchHealth.swift:149",
-    "AppModelSupportTypes.swift:262"
+    "AppModelSupportTypes.swift:258"
    ],
    "args": [],
    "targets": [
@@ -28256,7 +28268,7 @@
    "ko": "저장된 데이터를 불러오지 못했습니다.",
    "en": "Saved data could not be loaded.",
    "files": [
-    "AppModelSupportTypes.swift:206"
+    "AppModelSupportTypes.swift:202"
    ],
    "args": [],
    "targets": [
@@ -32523,7 +32535,7 @@
    "ko": "사용 불가",
    "en": "Unavailable",
    "files": [
-    "AppModelSupportTypes.swift:268"
+    "AppModelSupportTypes.swift:264"
    ],
    "args": [],
    "targets": [
@@ -34617,7 +34629,7 @@
    "ko": "{0}자리 비밀번호",
    "en": "{0}-digit PIN",
    "files": [
-    "AppShellView.swift:801"
+    "AppShellLockScreen.swift:118"
    ],
    "args": [
     "pinDigits"
@@ -35851,7 +35863,7 @@
    "ko": "개발자 체험 14일 초기화",
    "en": "Reset developer trial for 14 days",
    "files": [
-    "AppShellView.swift:1052"
+    "TaptionProAccessView.swift:215"
    ],
    "args": [],
    "targets": [
@@ -35863,7 +35875,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "AppShellView.swift:1129"
+    "TaptionProAccessView.swift:292"
    ],
    "args": [],
    "targets": [
@@ -37097,7 +37109,7 @@
    "ko": "경차 할인 50%",
    "en": "Compact car discount 50%",
    "files": [
-    "LedgerTollRepeat.swift:521"
+    "LedgerTollRepeat.swift:539"
    ],
    "args": [],
    "targets": [
@@ -37109,7 +37121,7 @@
    "ko": "경차",
    "en": "Compact",
    "files": [
-    "LedgerTollRepeat.swift:530"
+    "LedgerTollRepeat.swift:548"
    ],
    "args": [],
    "targets": [
@@ -37133,7 +37145,7 @@
    "ko": "계속 사용",
    "en": "Continue",
    "files": [
-    "AppShellView.swift:1093"
+    "TaptionProAccessView.swift:256"
    ],
    "args": [],
    "targets": [
@@ -37145,7 +37157,7 @@
    "ko": "계속 사용하려면 Pro를 한 번 구매하거나 기존 구매 내역을 복원해 주세요.",
    "en": "Purchase Pro once or restore an existing purchase to continue.",
    "files": [
-    "AppShellView.swift:1020"
+    "TaptionProAccessView.swift:183"
    ],
    "args": [],
    "targets": [
@@ -38571,7 +38583,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "AppShellView.swift:1155"
+    "TaptionProAccessView.swift:318"
    ],
    "args": [],
    "targets": [
@@ -38583,7 +38595,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "AppShellView.swift:1151"
+    "TaptionProAccessView.swift:314"
    ],
    "args": [],
    "targets": [
@@ -38595,7 +38607,7 @@
    "ko": "구매 및 체험 상태를 확인하고 있습니다.",
    "en": "Checking your purchase and trial status.",
    "files": [
-    "AppShellView.swift:1000"
+    "TaptionProAccessView.swift:163"
    ],
    "args": [],
    "targets": [
@@ -38607,7 +38619,7 @@
    "ko": "구매 복원",
    "en": "Restore purchase",
    "files": [
-    "AppShellView.swift:1086"
+    "TaptionProAccessView.swift:249"
    ],
    "args": [],
    "targets": [
@@ -38619,7 +38631,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "AppShellView.swift:1137"
+    "TaptionProAccessView.swift:300"
    ],
    "args": [],
    "targets": [
@@ -38631,7 +38643,7 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "AppShellView.swift:1144"
+    "TaptionProAccessView.swift:307"
    ],
    "args": [],
    "targets": [
@@ -38643,7 +38655,7 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "AppShellView.swift:1146"
+    "TaptionProAccessView.swift:309"
    ],
    "args": [],
    "targets": [
@@ -39361,6 +39373,18 @@
    "en": "Period applies to Render video. Screen recording captures one day, and your music is added when it saves.",
    "files": [
     "MapHomeScreenRecording.swift:624"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "기간이 지나 읽기만 돼요|Read-only now",
+   "ko": "기간이 지나 읽기만 돼요",
+   "en": "Read-only now",
+   "files": [
+    "SeasonPackMemoView.swift:29"
    ],
    "args": [],
    "targets": [
@@ -42695,9 +42719,9 @@
    "ko": "닫기",
    "en": "Close",
    "files": [
+    "SeasonPackMenuView.swift:31",
     "AIConnectNudge.swift:40",
-    "AnnouncementBanner.swift:31",
-    "AnnouncementBanner.swift:115"
+    "AnnouncementBanner.swift:31"
    ],
    "args": [],
    "targets": [
@@ -44099,6 +44123,18 @@
    ]
   },
   {
+   "key": "등록된 음원이 없습니다|No music credits yet",
+   "ko": "등록된 음원이 없습니다",
+   "en": "No music credits yet",
+   "files": [
+    "SeasonPackMenuView.swift:84"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "등록됨|Set",
    "ko": "등록됨",
    "en": "Set",
@@ -45466,6 +45502,18 @@
    ]
   },
   {
+   "key": "메모를 적어 보세요|Write a note",
+   "ko": "메모를 적어 보세요",
+   "en": "Write a note",
+   "files": [
+    "SeasonPackMemoView.swift:18"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "메시지|Message",
    "ko": "메시지",
    "en": "Message",
@@ -46606,6 +46654,18 @@
    ]
   },
   {
+   "key": "받지 못했어요 · 다음에 다시 시도해요|Couldn't download · will retry",
+   "ko": "받지 못했어요 · 다음에 다시 시도해요",
+   "en": "Couldn't download · will retry",
+   "files": [
+    "SeasonPackDownloader.swift:33"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "발자국 흔적|Pawprint Trail",
    "ko": "발자국 흔적",
    "en": "Pawprint Trail",
@@ -47422,7 +47482,7 @@
    "ko": "버튼을 누르면 14일 무료 체험이 시작됩니다. 자동 결제는 없습니다.",
    "en": "Tap the button to start a 14-day free trial. You will not be charged automatically.",
    "files": [
-    "AppShellView.swift:1005"
+    "TaptionProAccessView.swift:168"
    ],
    "args": [],
    "targets": [
@@ -48121,7 +48181,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "AppShellView.swift:1153"
+    "TaptionProAccessView.swift:316"
    ],
    "args": [],
    "targets": [
@@ -48899,7 +48959,7 @@
    "files": [
     "FirstRunTutorialPolicy.swift:193",
     "MapHomeAppleWatchMenuItem.swift:164",
-    "AppModelSupportTypes.swift:268"
+    "AppModelSupportTypes.swift:264"
    ],
    "args": [],
    "targets": [
@@ -49154,7 +49214,7 @@
    "ko": "사진 {0}/{1}, {2}",
    "en": "Photo {0} of {1}, {2}",
    "files": [
-    "MapHomePhotoLayer.swift:730"
+    "MapHomePhotoLayer.swift:734"
    ],
    "args": [
     "index + 1",
@@ -49306,8 +49366,8 @@
    "ko": "사진 접기",
    "en": "Hide photos",
    "files": [
-    "MapHomePhotoLayer.swift:743",
-    "MapHomePhotoLayer.swift:790"
+    "MapHomePhotoLayer.swift:747",
+    "MapHomePhotoLayer.swift:794"
    ],
    "args": [],
    "targets": [
@@ -49319,7 +49379,7 @@
    "ko": "사진 펼치기",
    "en": "Show photos",
    "files": [
-    "MapHomePhotoLayer.swift:790"
+    "MapHomePhotoLayer.swift:794"
    ],
    "args": [],
    "targets": [
@@ -49723,6 +49783,18 @@
    ]
   },
   {
+   "key": "새 시즌 팩 적용됨|New season pack applied",
+   "ko": "새 시즌 팩 적용됨",
+   "en": "New season pack applied",
+   "files": [
+    "SeasonPackDownloader.swift:30"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "새 아이콘|New icon",
    "ko": "새 아이콘",
    "en": "New icon",
@@ -50065,7 +50137,7 @@
    "ko": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
    "en": "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
    "files": [
-    "AppShellView.swift:989"
+    "TaptionProAccessView.swift:152"
    ],
    "args": [],
    "targets": [
@@ -51036,7 +51108,7 @@
    "ko": "센서 기록을 저장하지 못했습니다.",
    "en": "Could not save sensor records.",
    "files": [
-    "AppModelSupportTypes.swift:217"
+    "AppModelSupportTypes.swift:213"
    ],
    "args": [],
    "targets": [
@@ -52085,7 +52157,7 @@
    "ko": "시간대별 날씨 기록",
    "en": "Hourly weather records",
    "files": [
-    "AppShellView.swift:904"
+    "TaptionProAccessView.swift:67"
    ],
    "args": [],
    "targets": [
@@ -52395,6 +52467,18 @@
    ]
   },
   {
+   "key": "시즌 팩 받는 중 {0}%|Downloading season pack {0}%",
+   "ko": "시즌 팩 받는 중 {0}%",
+   "en": "Downloading season pack {0}%",
+   "files": [
+    "SeasonPackDownloader.swift:27"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "시즌 팩 업데이트|Season pack updates",
    "ko": "시즌 팩 업데이트",
    "en": "Season pack updates",
@@ -52411,6 +52495,7 @@
    "ko": "시즌 팩 음원 출처",
    "en": "Season pack music credits",
    "files": [
+    "SeasonPackMenuView.swift:108",
     "SeasonPackCreditsRow.swift:12"
    ],
    "args": [],
@@ -52525,7 +52610,7 @@
    "ko": "실시간 GPS와 이동 경로",
    "en": "Live GPS and travel routes",
    "files": [
-    "AppShellView.swift:908"
+    "TaptionProAccessView.swift:71"
    ],
    "args": [],
    "targets": [
@@ -53673,7 +53758,7 @@
    "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
    "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
    "files": [
-    "AppShellView.swift:991"
+    "TaptionProAccessView.swift:154"
    ],
    "args": [],
    "targets": [
@@ -53891,7 +53976,7 @@
    "ko": "앱 잠금 해제 필요",
    "en": "App unlock required",
    "files": [
-    "AppShellView.swift:708"
+    "AppShellLockScreen.swift:25"
    ],
    "args": [],
    "targets": [
@@ -54444,6 +54529,18 @@
    "files": [
     "TravelModeView.swift:592",
     "TravelModeView.swift:815"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "업데이트 확인 중|Checking for updates",
+   "ko": "업데이트 확인 중",
+   "en": "Checking for updates",
+   "files": [
+    "SeasonPackDownloader.swift:24"
    ],
    "args": [],
    "targets": [
@@ -56184,7 +56281,7 @@
    "ko": "연결하기",
    "en": "Connect",
    "files": [
-    "AppModelSupportTypes.swift:260"
+    "AppModelSupportTypes.swift:256"
    ],
    "args": [],
    "targets": [
@@ -56648,7 +56745,7 @@
    "ko": "영상 재생",
    "en": "Play video",
    "files": [
-    "MapHomePhotoLayer.swift:441"
+    "MapHomePhotoLayer.swift:445"
    ],
    "args": [],
    "targets": [
@@ -58370,7 +58467,7 @@
    "ko": "위아래로 쓸어 넘기고, 두 번 눌러 크게 봅니다",
    "en": "Swipe up or down to change, double-tap to enlarge",
    "files": [
-    "MapHomePhotoLayer.swift:734"
+    "MapHomePhotoLayer.swift:738"
    ],
    "args": [],
    "targets": [
@@ -58567,7 +58664,7 @@
    "ko": "위치 기록을 읽지 못했습니다.",
    "en": "Could not read location records.",
    "files": [
-    "AppModelSupportTypes.swift:211"
+    "AppModelSupportTypes.swift:207"
    ],
    "args": [],
    "targets": [
@@ -59357,7 +59454,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "AppShellView.swift:1123"
+    "TaptionProAccessView.swift:286"
    ],
    "args": [],
    "targets": [
@@ -61287,7 +61384,7 @@
    "ko": "일반",
    "en": "Standard",
    "files": [
-    "LedgerTollRepeat.swift:529"
+    "LedgerTollRepeat.swift:547"
    ],
    "args": [],
    "targets": [
@@ -61325,7 +61422,7 @@
    "ko": "일부 허용",
    "en": "Partially allowed",
    "files": [
-    "AppModelSupportTypes.swift:264"
+    "AppModelSupportTypes.swift:260"
    ],
    "args": [],
    "targets": [
@@ -63022,7 +63119,7 @@
    "ko": "저장된 데이터를 불러오지 못했습니다.",
    "en": "Saved data could not be loaded.",
    "files": [
-    "AppModelSupportTypes.swift:205"
+    "AppModelSupportTypes.swift:201"
    ],
    "args": [],
    "targets": [
@@ -63204,6 +63301,18 @@
    ]
   },
   {
+   "key": "적용 중|Installing",
+   "ko": "적용 중",
+   "en": "Installing",
+   "files": [
+    "SeasonPackDownloader.swift:29"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "적용|Apply",
    "ko": "적용",
    "en": "Apply",
@@ -63245,7 +63354,7 @@
    "ko": "전기·수소차 할인",
    "en": "EV discount",
    "files": [
-    "LedgerTollRepeat.swift:522"
+    "LedgerTollRepeat.swift:540"
    ],
    "args": [],
    "targets": [
@@ -63257,7 +63366,7 @@
    "ko": "전기·수소차",
    "en": "EV · hydrogen",
    "files": [
-    "LedgerTollRepeat.swift:531"
+    "LedgerTollRepeat.swift:549"
    ],
    "args": [],
    "targets": [
@@ -64189,7 +64298,7 @@
    "ko": "주말 할증 5%",
    "en": "Weekend surcharge 5%",
    "files": [
-    "LedgerTollRepeat.swift:523"
+    "LedgerTollRepeat.swift:541"
    ],
    "args": [],
    "targets": [
@@ -64432,6 +64541,18 @@
    "en": "China",
    "files": [
     "MapHomePlaceBook.swift:150"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "중단됨 · 다음에 이어 받아요|Paused · will resume",
+   "ko": "중단됨 · 다음에 이어 받아요",
+   "en": "Paused · will resume",
+   "files": [
+    "SeasonPackDownloader.swift:32"
    ],
    "args": [],
    "targets": [
@@ -65516,9 +65637,9 @@
    "ko": "지우기",
    "en": "Clear",
    "files": [
+    "SeasonPackMemoView.swift:32",
     "MapHomeMenuShortcuts.swift:245",
-    "MapHomeNLEClipEditor.swift:512",
-    "MapHomeNLERawDetail.swift:54"
+    "MapHomeNLEClipEditor.swift:512"
    ],
    "args": [],
    "targets": [
@@ -65825,7 +65946,7 @@
    "ko": "지하철·버스 자동 판정",
    "en": "Automatic subway and bus detection",
    "files": [
-    "AppShellView.swift:912"
+    "TaptionProAccessView.swift:75"
    ],
    "args": [],
    "targets": [
@@ -66890,11 +67011,23 @@
    ]
   },
   {
+   "key": "최신 상태|Up to date",
+   "ko": "최신 상태",
+   "en": "Up to date",
+   "files": [
+    "SeasonPackDownloader.swift:23"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.|Keep using every feature with no additional payment or renewal.",
    "ko": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.",
    "en": "Keep using every feature with no additional payment or renewal.",
    "files": [
-    "AppShellView.swift:1015"
+    "TaptionProAccessView.swift:178"
    ],
    "args": [],
    "targets": [
@@ -67183,7 +67316,7 @@
    "ko": "출퇴근 할인 20%",
    "en": "Commute discount 20%",
    "files": [
-    "LedgerTollRepeat.swift:520"
+    "LedgerTollRepeat.swift:538"
    ],
    "args": [],
    "targets": [
@@ -67195,7 +67328,7 @@
    "ko": "출퇴근 할인 50%",
    "en": "Commute discount 50%",
    "files": [
-    "LedgerTollRepeat.swift:519"
+    "LedgerTollRepeat.swift:537"
    ],
    "args": [],
    "targets": [
@@ -67423,7 +67556,7 @@
    "ko": "층수는 {0}부터 {1} 사이로 입력해 주세요.",
    "en": "Enter a floor between {0} and {1}.",
    "files": [
-    "AppModelSupportTypes.swift:223"
+    "AppModelSupportTypes.swift:219"
    ],
    "args": [
     "FloorLabel.english(lower)",
@@ -69605,7 +69738,7 @@
    "ko": "한 번 결제 · 자동 갱신 없음",
    "en": "One-time purchase · No auto-renewal",
    "files": [
-    "AppShellView.swift:1074"
+    "TaptionProAccessView.swift:237"
    ],
    "args": [],
    "targets": [
@@ -70869,6 +71002,18 @@
    ]
   },
   {
+   "key": "확인 중|Verifying",
+   "ko": "확인 중",
+   "en": "Verifying",
+   "files": [
+    "SeasonPackDownloader.swift:28"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "확인 필요 {0}건|{0} to review",
    "ko": "확인 필요 {0}건",
    "en": "{0} to review",
@@ -70950,9 +71095,9 @@
    "ko": "확인",
    "en": "OK",
    "files": [
-    "AppShellView.swift:954",
     "AssistantConnectView.swift:226",
-    "AssistantPINSheet.swift:61"
+    "AssistantPINSheet.swift:61",
+    "MapHomeView+Support.swift:348"
    ],
    "args": [],
    "targets": [

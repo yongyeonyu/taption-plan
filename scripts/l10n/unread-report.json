@@ -1,5 +1,5 @@
 {
- "ui": 5744,
+ "ui": 5757,
  "catalog": 509,
  "unread": [
   {
@@ -27,6 +27,12 @@
    "en": "let label"
   },
   {
+   "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Manifest/SeasonPackText.swift",
+   "line": 32,
+   "ko": "_ ko: String",
+   "en": "_ en: String"
+  },
+  {
    "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Render/SeasonPackRenderer.swift",
    "line": 106,
    "ko": "for slot: SeasonPackManifest.TextSlot",
@@ -37,6 +43,18 @@
    "line": 15,
    "ko": "slot",
    "en": "year"
+  },
+  {
+   "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Store/SeasonPackDownloader.swift",
+   "line": 19,
+   "ko": "_ ko: String",
+   "en": "_ en: String"
+  },
+  {
+   "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Store/SeasonPackDownloader.swift",
+   "line": 20,
+   "ko": "ko",
+   "en": "en"
   },
   {
    "file": "Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/LedgerMessageRules.swift",

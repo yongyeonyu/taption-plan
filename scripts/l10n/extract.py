@@ -27,6 +27,8 @@ PACKAGE_TARGETS = {
     "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Language/": ["TaptionPlan"],
     "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/": ["TaptionPlan", "TaptionPlanWidget"],
     "Packages/TaptionDiagnostics/": ["TaptionPlan", "TaptionPlanWidget"],
+    # 시즌 팩은 앱만 링크한다(SEA1119A02).
+    "Packages/SeasonPackKit/": ["TaptionPlan"],
 }
 # 영어만 코드에 있고 화면에서 번역 조회를 거치는 표: 파일 이름, 정의 이름.
 EN_TABLES = [
@@ -46,7 +48,7 @@ EN_TABLES = [
 ]
 # 표로 쓴 "한글", "English" 짝을 그대로 읽는 파일.
 PAIR_TABLE_FILES = ["TaptionPlan/UI/FirstRunTutorialGuides.swift", "TaptionPlan/UI/StickerArtBasics.swift", "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Snapshot/PlaceModels.swift"]
-CALL_NAMES = {"text", "t", "runtimeText"}
+CALL_NAMES = {"text", "t", "runtimeText", "ui"}  # ui: SeasonPackKit `SeasonPackText.ui`(SEA1119A02)
 LABEL_PAIR = re.compile(r"(?:korean\w*|ko|koreanName|koreanTitle|name|title)\s*:\s*\"")
 ENGLISH_LABEL = re.compile(r"\s*,\s*(?:english\w*|en)\s*:\s*\"")
 
