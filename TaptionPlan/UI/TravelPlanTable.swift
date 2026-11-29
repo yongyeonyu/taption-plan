@@ -769,6 +769,11 @@ struct TravelPlanTable: View {
 struct TravelMiniRail: View {
     let table: TravelPlanTableModel
 
+    /// 날짜 없는 「언젠가」 여행에 일정이 하나도 없으면 빈 시간 막대를 숨긴다(TVW1112A01). 지금 선도 실제 기록도 없어 그릴 것이 없다.
+    static func isShown(isWish: Bool, table: TravelPlanTableModel) -> Bool {
+        !(isWish && table.blocks.isEmpty && table.actuals.isEmpty)
+    }
+
     var body: some View {
         Canvas { context, size in
             let top: CGFloat = 8, height = size.height - 16

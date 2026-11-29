@@ -46,4 +46,13 @@ final class TravelPlanLaneTests: XCTestCase {
         let used = Set((0..<30).map { TravelInk.stampHex(for: "item-\($0)") })
         XCTAssertEqual(used, Set(TravelInk.stampHexes))
     }
+
+    /// TVW1112A01: 날짜 없는 여행에 일정이 없으면 빈 시간 막대를 숨긴다.
+    func testEmptyWishTripHidesTheMiniRail() {
+        let empty = TravelPlanTableModel(blocks: [], actuals: [], nowMinute: nil)
+        XCTAssertFalse(TravelMiniRail.isShown(isWish: true, table: empty))
+        XCTAssertTrue(TravelMiniRail.isShown(isWish: false, table: empty), "a dated trip keeps the rail as the way to open the table")
+        let planned = TravelPlanTableModel(blocks: [block("a", 600, 660)], actuals: [], nowMinute: nil)
+        XCTAssertTrue(TravelMiniRail.isShown(isWish: true, table: planned))
+    }
 }

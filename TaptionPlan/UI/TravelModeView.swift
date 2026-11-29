@@ -138,7 +138,7 @@ struct TravelModeView: View {
             if let focused, openedID != nil { tripHeader(focused) }
         }
         .overlay(alignment: .trailing) {
-            if let focused, openedID != nil, !isPlanUp {
+            if let focused, openedID != nil, !isPlanUp, TravelMiniRail.isShown(isWish: focused.trip.isWish, table: table(focused)) {
                 Button { withAnimation(.snappy(duration: 0.25)) { isPlanUp = true } } label: { TravelMiniRail(table: table(focused)) }
                     .buttonStyle(.plain)
                     .padding(.trailing, 10)
