@@ -260,7 +260,8 @@ struct TravelPlanHandleBar: View {
 
 /// 일차 칩 줄(Trip 원본의 날짜 띠): 「1일차 11/20」. 누르면 그날 계획표.
 struct TravelDayChips: View {
-    let days: [(key: String, label: String)]
+    /// `short`는 칩이 다 들어가지 않을 때 쓰는 짧은 이름(「12/23」). 날짜 없는 여행은 `label`과 같다.
+    let days: [(key: String, label: String, short: String)]
     let selected: String
     /// 오른쪽의 「코스 | 계획표」 전환(TVV1113A01).
     var showsCourse: Binding<Bool> = .constant(false)
@@ -281,27 +282,43 @@ struct TravelDayChips: View {
         }
     }
 
+    /// 모든 날이 들어가면 「1일차 12/20」, 아니면 「12/20」으로 줄이고, 그래도 넘치면 옆으로 밀되 고른 날을 보이게 둔다(STY1129A04:
+    /// 3박 4일 여행에서 체크아웃 날 칩이 화면 밖에 숨어 있었다).
     private var chips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(days, id: \.key) { day in
-                    Button { onPick(day.key) } label: {
-                        Text(day.label)
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .frame(height: TaptionControl.chip)
-                            .foregroundStyle(day.key == selected ? TravelInk.land : TravelInk.plan)
-                            .background(day.key == selected ? TravelInk.plan : TravelInk.planTint, in: Capsule())
-                            .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
-                    }
-                    .buttonStyle(.plain)
-                    .travelDayChipDrop(day.key)
-                }
+        ViewThatFits(in: .horizontal) {
+            row(short: false)
+            row(short: true)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { row(short: true) }
+                    .scrollIndicators(.hidden)
+                    .onAppear { proxy.scrollTo(selected, anchor: .center) }
+                    .onChange(of: selected) { _, key in withAnimation(.snappy(duration: 0.2)) { proxy.scrollTo(key, anchor: .center) } }
             }
-            .padding(.horizontal, 10)
         }
-        .scrollIndicators(.hidden)
         .padding(.bottom, 4)
+    }
+
+    private func row(short: Bool) -> some View {
+        HStack(spacing: 6) {
+            ForEach(days, id: \.key) { day in
+                Button { onPick(day.key) } label: {
+                    Text(short ? day.short : day.label)
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                        .frame(height: TaptionControl.chip)
+                        .foregroundStyle(day.key == selected ? TravelInk.land : TravelInk.plan)
+                        .background(day.key == selected ? TravelInk.plan : TravelInk.planTint, in: Capsule())
+                        .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.label)
+                .travelDayChipDrop(day.key)
+                .id(day.key)
+            }
+        }
+        .padding(.horizontal, 10)
     }
 }
 

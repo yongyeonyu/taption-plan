@@ -1062,7 +1062,8 @@ struct TravelModeView: View {
     private func dayChips(_ entry: TravelTripDirectory.Entry) -> TravelDayChips {
         TravelDayChips(days: TravelPlanDays.days(of: entry.trip).map { day in
             let label = dayLabel(entry, key: day.key)
-            return (day.key, entry.isDayTrip || entry.trip.isWish ? label : label + " " + TravelPlanDays.shortDate(day.key))
+            let isPlain = entry.isDayTrip || entry.trip.isWish
+            return (day.key, isPlain ? label : label + " " + TravelPlanDays.shortDate(day.key), isPlain ? label : TravelPlanDays.shortDate(day.key))
         }, selected: dayKey(entry), showsCourse: Binding(get: { showsCourse(entry) }, set: { tableTrips = TravelCoursePlanner.tableTrips(tableTrips, tripID: entry.id, showsCourse: $0) })) { planDayKey = $0 }
     }
 
