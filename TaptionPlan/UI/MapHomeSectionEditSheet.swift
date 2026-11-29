@@ -298,6 +298,9 @@ struct MapHomeSectionEditSheet: View {
 
             clipEditorEntry
 
+            // 머문 곳 카카오 근처 가게 가운데 맞는 곳을 고른다(SPC1114A01).
+            MapHomeStayCandidatePicker(model: model, actualID: selection.segment.sourceID, language: language)
+
             HStack {
                 Text(language.text("상세 활동", "Detailed activities"))
                     .frame(maxWidth: .infinity)

@@ -1,6 +1,7 @@
 import CoreLocation
 import CryptoKit
 import MapKit
+import SwiftUI
 
 /// 등록되지 않은 체류 자리의 가장 가까운 장소 이름을 지도에서 찾는다(NLE1104A02).
 /// 이름만 메모리에 잠시 두며 기록에는 쓰지 않는다. 찾지 못하면 체류의 원래 이름을 쓴다.
@@ -150,6 +151,79 @@ enum StayPlaceNaming {
             .filter { known[NLEPlaceLane.nameKey(for: $0)] == nil && seen.insert(NLEPlaceLane.nameKey(for: $0)).inserted }
     }
 }
+extension StayPlaceNaming {
+    static let mealPrefix = "식사 · "
+
+    /// 근거 「근처 후보: 가·나·다」에 적힌 가게 이름들.
+    static func candidateNames(_ actual: ActualRecord) -> [String] {
+        guard let line = actual.evidence.first(where: { $0.hasPrefix(candidatePrefix) }) else { return [] }
+        var seen = Set<String>()
+        return line.dropFirst(candidatePrefix.count).split(separator: "·")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    /// 기록 이름에서 가게 이름만(「식사 · 가나식당」 → 「가나식당」).
+    static func placeName(in title: String) -> String {
+        title.hasPrefix(mealPrefix) ? String(title.dropFirst(mealPrefix.count)) : title
+    }
+
+    /// 고른 가게로 바꾼 기록 이름. 식사였으면 식사로 남긴다.
+    static func title(picking name: String, current: String) -> String {
+        current.hasPrefix(mealPrefix) ? mealPrefix + name : name
+    }
+}
+
+/// 기록 편집 화면의 근처 가게 고르기(SPC1114A01, 대표 결정 2026-11-29 「지금처럼 근처 후보만」).
+/// 새로 찾지 않고 이미 받아 둔 후보에서 고른다. 고르면 교정표로 이름만 바꿔 되돌릴 수 있다.
+struct MapHomeStayCandidatePicker: View {
+    let model: AppModel
+    let actualID: UUID?
+    let language: MapHomeLanguage
+
+    var body: some View {
+        if let actual = actualID.flatMap({ id in model.snapshot.actuals.first { $0.id == id } }) {
+            let names = StayPlaceNaming.candidateNames(actual)
+            let shown = model.snapshot.settings.activityCorrections[actual.id]?.title ?? actual.title
+            if names.count > 1 {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(language.text("근처 가게", "Nearby places"))
+                        .font(.tp(13, .bold))
+                        .foregroundStyle(Color.tpSecondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(names, id: \.self) { name in
+                                let isCurrent = StayPlaceNaming.placeName(in: shown) == name
+                                Button {
+                                    Task { await pick(name, actual: actual, shown: shown) }
+                                } label: {
+                                    Text(name)
+                                        .font(.tp(13, isCurrent ? .bold : .medium))
+                                        .foregroundStyle(isCurrent ? Color.white : Color.tpInk)
+                                        .padding(.horizontal, 12)
+                                        .frame(minHeight: 32)
+                                        .background(isCurrent ? Color.tpAccent : Color.tpSurface, in: Capsule())
+                                        .overlay { Capsule().stroke(Color.tpBorder, lineWidth: isCurrent ? 0 : TaptionBorder.width) }
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(isCurrent)
+                                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+            }
+        }
+    }
+
+    private func pick(_ name: String, actual: ActualRecord, shown: String) async {
+        let title = StayPlaceNaming.title(picking: name, current: shown)
+        await model.updateActualActivity(actual.id, with: AssistantActivityTarget.option(for: actual, title: title, categoryID: nil))
+    }
+}
+
 /// 카카오가 준 머문 곳 가게 후보(SPC1114A01).
 struct StayPlaceCandidate: Codable, Equatable, Sendable {
     var name: String
@@ -173,8 +247,8 @@ struct StayPlaceCandidate: Codable, Equatable, Sendable {
 /// 결제 시각으로 머문 곳과 활동을 확정한다(PAY1114A01, 대표 지시 2026-11-14 「영수증 지출 내역이랑 시간이랑 비교해서 머무른 장소 확정…
 /// 대분류가 바뀐 경우에는 반영」). 결제는 그 시각 그 가게에 있었다는 가장 강한 근거다.
 /// ① 이름 없는 체류(또는 지도 검색으로 이름 붙인 체류) 안의 결제 → 그 가게와 활동으로 확정.
-/// ② 「집에서 휴식」 안의 결제인데 앞뒤 10분 안에 걸은 기록이 있으면(집 반경 안의 가게) → 그 시간만 떼어 외출 기록으로.
-/// 온라인·정기 결제를 막으려고 ①은 근처 후보가 있으면 이름이 맞아야 하고, ②는 걸은 흔적이 있어야 한다.
+/// ② 「집에서 휴식」 안의 결제인데 앞뒤 10분 안에 걸은 기록이 있거나 식당·카페·병원 결제면(집 반경 안의 가게) → 그 시간만 떼어 외출 기록으로.
+/// 온라인·정기 결제를 막으려고 ①은 근처 후보가 있으면 이름이 맞아야 하고, ②는 걸은 흔적이나 가서 내는 결제(배달 앱 제외)여야 한다.
 /// 사용자가 고친 기록은 건드리지 않고, 다시 돌려도 결과가 같다(떼어 낸 기록 번호는 결제 번호에서 만든다).
 enum PaymentStayAnchor {
     struct Payment: Equatable, Sendable {
@@ -232,6 +306,14 @@ enum PaymentStayAnchor {
         let a = core(merchant), b = core(candidate)
         guard a.count >= 2, b.count >= 2 else { return false }
         return a.contains(b.prefix(min(4, b.count))) || b.contains(a.prefix(min(4, a.count)))
+    }
+
+    static let deliveryWords = ["배달의민족", "배민", "요기요", "쿠팡이츠", "땡겨요", "위메프오", "배달"]
+
+    /// 그 가게에 가서 낸 결제로 볼 만한지: 식당·카페·병원·약국이고 배달 앱이 아님. 장보기·생활은 온라인일 수 있어 빼고, 걸은 흔적으로만 본다.
+    static func isInPerson(_ payment: Payment) -> Bool {
+        guard !deliveryWords.contains(where: payment.merchant.contains) else { return false }
+        return [.food, .cafe, .health].contains(payment.category) || healthWords.contains(where: payment.merchant.contains)
     }
 
     static func recordID(_ payment: UUID, _ salt: String) -> UUID {
@@ -294,7 +376,9 @@ enum PaymentStayAnchor {
             if let previousEnd { continues = payment.time.timeIntervalSince(previousEnd) <= 20 * 60 }
             func isHome(_ actual: ActualRecord) -> Bool { !owned(actual) && actual.behavior == home && actual.span(asOf: now).contains(payment.time) }
             func isWalk(_ actual: ActualRecord) -> Bool { actual.behavior == "walking" && abs(actual.startedAt.timeIntervalSince(payment.time)) <= walkWindow }
-            guard continues || result.contains(where: isHome), result.contains(where: isWalk) else { continue }
+            // 걸은 흔적이 없어도, 그 자리에 가야만 내는 결제(식당·카페·병원, 배달 앱 제외)면 뗀다(SPC1114A01, 대표 결정 2026-11-29
+            // 「그 시각 결제가 있을 때만」). 집 반경 안 가게는 위치가 집에서 거의 안 움직여 걸은 기록이 안 남을 때가 많다.
+            guard continues || result.contains(where: isHome), result.contains(where: isWalk) || isInPerson(payment) else { continue }
             var start = payment.time.addingTimeInterval(-leadSeconds)
             if let previousEnd, previousEnd > start { start = min(previousEnd, payment.time) }
             previousEnd = end

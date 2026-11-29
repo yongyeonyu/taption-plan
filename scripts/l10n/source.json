@@ -611,7 +611,7 @@
    "ko": "24시간 대분류 클립과 서브클립을 동영상처럼 편집",
    "en": "Edit 24h clips and sub-clips like video",
    "files": [
-    "MapHomeSectionEditSheet.swift:371"
+    "MapHomeSectionEditSheet.swift:374"
    ],
    "args": [],
    "targets": [
@@ -39160,6 +39160,18 @@
    ]
   },
   {
+   "key": "근처 가게|Nearby places",
+   "ko": "근처 가게",
+   "en": "Nearby places",
+   "files": [
+    "MapHomeNLEPlaceNames.swift:190"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "근처에 남긴 메모|Memos left nearby",
    "ko": "근처에 남긴 메모",
    "en": "Memos left nearby",
@@ -42876,7 +42888,7 @@
    "ko": "대분류 수정 {0}",
    "en": "Edit category {0}",
    "files": [
-    "MapHomeSectionEditSheet.swift:466"
+    "MapHomeSectionEditSheet.swift:469"
    ],
    "args": [
     "title"
@@ -42929,7 +42941,7 @@
    "ko": "대분류",
    "en": "Category",
    "files": [
-    "MapHomeSectionEditSheet.swift:304"
+    "MapHomeSectionEditSheet.swift:307"
    ],
    "args": [],
    "targets": [
@@ -49578,7 +49590,7 @@
    "ko": "상세 활동",
    "en": "Detailed activities",
    "files": [
-    "MapHomeSectionEditSheet.swift:302"
+    "MapHomeSectionEditSheet.swift:305"
    ],
    "args": [],
    "targets": [
@@ -57631,7 +57643,7 @@
    "ko": "오른쪽으로 밀면 대분류에 삽입합니다",
    "en": "Swipe right to insert into the category",
    "files": [
-    "MapHomeSectionEditSheet.swift:612"
+    "MapHomeSectionEditSheet.swift:615"
    ],
    "args": [],
    "targets": [
@@ -62445,7 +62457,7 @@
    "ko": "자르기 위치",
    "en": "Slice position",
    "files": [
-    "MapHomeSectionEditSheet.swift:712"
+    "MapHomeSectionEditSheet.swift:715"
    ],
    "args": [],
    "targets": [
@@ -68321,8 +68333,8 @@
    "en": "Clip editor",
    "files": [
     "FirstRunTutorialView.swift:181",
-    "MapHomeSectionEditSheet.swift:368",
-    "MapHomeSectionEditSheet.swift:395"
+    "MapHomeSectionEditSheet.swift:371",
+    "MapHomeSectionEditSheet.swift:398"
    ],
    "args": [],
    "targets": [
@@ -68557,7 +68569,7 @@
    "ko": "탭해서 대분류를 변경합니다.",
    "en": "Tap to change the category.",
    "files": [
-    "MapHomeSectionEditSheet.swift:469"
+    "MapHomeSectionEditSheet.swift:472"
    ],
    "args": [],
    "targets": [

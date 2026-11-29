@@ -207,6 +207,35 @@ enum BusStopLookupRunner {
         lastRunAt = now
         defer { isRunning = false }
         let data = await model.planDayDataSnapshot(for: Calendar.autoupdatingCurrent.startOfDay(for: now), forceReload: false)
+        await check(data, routeLimit: nil, defaults: defaults)
+    }
+
+    /// 한 번에 노선을 묻는 지난 날 구간 수(RDX1114A01, 대표 결정 2026-11-29 「그 날을 열 때만」).
+    static let pastDayRouteLimit = 3
+    /// 같은 날을 곧바로 다시 열어도 다시 묻지 않는 간격.
+    nonisolated static let pastDayRetrySeconds: TimeInterval = 60
+    private static var pastDayRunAt: [Date: Date] = [:]
+
+    /// 사용자가 지난 날을 열면 그 날 차량·버스 구간의 정류장과 노선을 찾는다. 노선은 한 번에 3건까지, 다시 열면 다음 3건.
+    static func runPastDay(model: AppModel, day: Date, defaults: UserDefaults = .standard, now: Date = .now) async {
+        let calendar = Calendar.autoupdatingCurrent
+        let dayStart = calendar.startOfDay(for: day)
+        guard shouldRunPastDay(dayStart, now: now, lastRunAt: pastDayRunAt[dayStart], calendar: calendar), !isRunning else { return }
+        isRunning = true
+        pastDayRunAt[dayStart] = now
+        defer { isRunning = false }
+        let data = await model.planDayDataSnapshot(for: dayStart, forceReload: false)
+        await check(data, routeLimit: pastDayRouteLimit, defaults: defaults)
+    }
+
+    /// 오늘이 아닌 지난 날이고, 그 날을 방금 보지 않았을 때만.
+    nonisolated static func shouldRunPastDay(_ dayStart: Date, now: Date, lastRunAt: Date?, calendar: Calendar) -> Bool {
+        guard dayStart < calendar.startOfDay(for: now) else { return false }
+        guard let lastRunAt else { return true }
+        return now.timeIntervalSince(lastRunAt) >= pastDayRetrySeconds
+    }
+
+    private static func check(_ data: PlanDayDataSnapshot, routeLimit: Int?, defaults: UserDefaults) async {
         var tiles: [BusStopCheck.TileID: [GeoPoint]] = [:]
         var checked = 0, found = 0
         for segment in data.travel where segment.mode == .car || segment.mode == .bus {
@@ -232,7 +261,7 @@ enum BusStopLookupRunner {
         if checked > 0 {
             TaptionDiagnosticsLog.record("bus_stop_lookup", fields: ["checked": String(checked), "stops": String(found)])
         }
-        await BusRouteLookupRunner.run(travel: data.travel, readings: data.readings, defaults: defaults)
+        await BusRouteLookupRunner.run(travel: data.travel, readings: data.readings, limit: routeLimit, defaults: defaults)
     }
 
     /// 지도와 같은 저장소를 거쳐 타일을 읽는다(본 지역은 기기에서 바로). 못 받으면 nil.
@@ -425,13 +454,22 @@ enum BusRouteCheck {
 /// 정류장 확인 뒤에 이어서 부른다. 승하차 둘 다 정류장인 차량·버스 구간만 노선을 찾는다(호출 수를 아끼려고).
 @MainActor
 enum BusRouteLookupRunner {
-    static func run(travel: [TravelSegment], readings: [SensorReading], defaults: UserDefaults = .standard) async {
+    /// 노선을 아직 모르고 승하차 둘 다 정류장인 차량·버스 구간. `limit`이 있으면 늦게 끝난 것부터 그만큼만(RDX1114A01).
+    nonisolated static func targets(_ travel: [TravelSegment], limit: Int?, defaults: UserDefaults = .standard) -> [TravelSegment] {
+        let all = travel.filter {
+            ($0.mode == .car || $0.mode == .bus) && BusRouteCheck.known($0, defaults: defaults) == nil
+                && BusStopCheck.known(.board, segment: $0, defaults: defaults) == true
+                && BusStopCheck.known(.alight, segment: $0, defaults: defaults) == true
+        }
+        guard let limit else { return all }
+        return Array(all.sorted { $0.span.end > $1.span.end }.prefix(max(0, limit)))
+    }
+
+    static func run(travel: [TravelSegment], readings: [SensorReading], limit: Int? = nil, defaults: UserDefaults = .standard) async {
         guard let host = TripRelay.host else { return }
         var token: String?
         var checked = 0, found = 0
-        for segment in travel where (segment.mode == .car || segment.mode == .bus) && BusRouteCheck.known(segment, defaults: defaults) == nil {
-            guard BusStopCheck.known(.board, segment: segment, defaults: defaults) == true,
-                  BusStopCheck.known(.alight, segment: segment, defaults: defaults) == true else { continue }
+        for segment in targets(travel, limit: limit, defaults: defaults) {
             if token == nil { token = await AssistantRegistration.searchToken() }
             guard let token else { return }
             let boardPoints = BusStopCheck.points(.board, segment: segment, readings: readings)

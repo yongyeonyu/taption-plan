@@ -129,6 +129,42 @@ final class LedgerTests: XCTestCase {
         XCTAssertTrue(RideLineTasks.pending([ride], now: span.end.addingTimeInterval(40 * 3_600)).isEmpty)
     }
 
+    /// 지난 날을 열면 그 날 버스 노선을 늦게 끝난 것부터 3건씩 묻는다(RDX1114A01).
+    @MainActor
+    func testPastDayBusRouteLookupAsksThreeNewestStopToStopRidesOnly() {
+        let name = "PastDayRoute-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        func ride(_ mode: TravelMode, hour: Int) -> TravelSegment {
+            let start = Date(timeIntervalSince1970: 1_800_000_000 + Double(hour) * 3_600)
+            return TravelSegment(mode: mode, span: TimeSpan(start: start, end: start.addingTimeInterval(900)), distanceMeters: 3_000, confidence: .high, evidence: [])
+        }
+        let rides = (0..<5).map { ride(.bus, hour: $0) } + [ride(.walking, hour: 6), ride(.car, hour: 7), ride(.bus, hour: 8)]
+        for segment in rides.prefix(7) {
+            BusStopCheck.remember(.board, segment: segment, isStop: true, defaults: defaults)
+            BusStopCheck.remember(.alight, segment: segment, isStop: true, defaults: defaults)
+        }
+        // 마지막 버스는 내린 곳이 정류장이 아니라 묻지 않는다.
+        BusStopCheck.remember(.board, segment: rides[7], isStop: true, defaults: defaults)
+        BusStopCheck.remember(.alight, segment: rides[7], isStop: false, defaults: defaults)
+        XCTAssertEqual(BusRouteLookupRunner.targets(rides, limit: nil, defaults: defaults).count, 6, "five buses and the car")
+        let first = BusRouteLookupRunner.targets(rides, limit: 3, defaults: defaults)
+        XCTAssertEqual(first.map(\.id), [rides[6].id, rides[4].id, rides[3].id], "newest first, three at a time")
+        // 찾은 구간은 빠지고, 다시 열면 다음 3건.
+        for segment in first { BusRouteCheck.remember(segment, routes: [], defaults: defaults) }
+        XCTAssertEqual(BusRouteLookupRunner.targets(rides, limit: 3, defaults: defaults).map(\.id), [rides[2].id, rides[1].id, rides[0].id])
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let now = Date(timeIntervalSince1970: 1_800_100_000)
+        let today = calendar.startOfDay(for: now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        XCTAssertFalse(BusStopLookupRunner.shouldRunPastDay(today, now: now, lastRunAt: nil, calendar: calendar), "today runs on its own schedule")
+        XCTAssertTrue(BusStopLookupRunner.shouldRunPastDay(yesterday, now: now, lastRunAt: nil, calendar: calendar))
+        XCTAssertFalse(BusStopLookupRunner.shouldRunPastDay(yesterday, now: now, lastRunAt: now.addingTimeInterval(-10), calendar: calendar))
+        XCTAssertTrue(BusStopLookupRunner.shouldRunPastDay(yesterday, now: now, lastRunAt: now.addingTimeInterval(-61), calendar: calendar))
+    }
+
     @MainActor
     func testRuleStoreAppliesUserEditsAndFeedsTheLedgerPipeline() {
         // 서버 사본에 사용자가 끄고 지운 것을 얹는다.
@@ -2464,6 +2500,27 @@ final class PaymentStayAnchorTests: XCTestCase {
         let walk = record("걷기", "walking", 201, 203, source: .motion)
         XCTAssertEqual(PaymentStayAnchor.applying([edited, walk], payments: [pay(200, "가나의원", .other)], places: [], candidates: [:], asOf: at(600)).count, 2,
                        "사용자가 고친 기록은 자르지 않는다")
+    }
+
+    /// 걸은 기록이 없어도 식당·카페·병원 결제면 집 반경 안 가게로 뗀다. 배달 앱·장보기는 그대로 집(SPC1114A01).
+    func testInPersonPaymentAtHomeIsCarvedOutWithoutWalking() {
+        let home = record("집에서 휴식", StationaryContextKind.homeRest.rawValue, 0, 480)
+        let lunch = PaymentStayAnchor.applying([home], payments: [pay(240, "가나국밥", .food)], places: [], candidates: [:], asOf: at(600))
+        XCTAssertEqual(lunch.filter { $0.modelVersion == PaymentStayAnchor.modelVersion }.map(\.title), ["식사 · 가나국밥"])
+        XCTAssertEqual(PaymentStayAnchor.applying([home], payments: [pay(240, "배달의민족 가나치킨", .food)], places: [], candidates: [:], asOf: at(600)), [home])
+        XCTAssertEqual(PaymentStayAnchor.applying([home], payments: [pay(240, "가나마트", .living)], places: [], candidates: [:], asOf: at(600)), [home])
+        XCTAssertTrue(PaymentStayAnchor.isInPerson(pay(0, "다라약국", .other)))
+    }
+
+    /// 기록 편집 화면의 근처 가게 고르기: 근거에 적힌 후보를 읽고, 식사 이름은 식사로 남긴다(SPC1114A01).
+    func testNearbyCandidateNamesAndPickedTitle() {
+        var stay = record("식사 · 가나식당", "meal", 0, 60)
+        XCTAssertTrue(StayPlaceNaming.candidateNames(stay).isEmpty)
+        stay.evidence = [StayPlaceNaming.evidence, StayPlaceNaming.candidatePrefix + "가나식당· 다라빵집 ·가나식당·"]
+        XCTAssertEqual(StayPlaceNaming.candidateNames(stay), ["가나식당", "다라빵집"])
+        XCTAssertEqual(StayPlaceNaming.placeName(in: stay.title), "가나식당")
+        XCTAssertEqual(StayPlaceNaming.title(picking: "마바국수", current: stay.title), "식사 · 마바국수")
+        XCTAssertEqual(StayPlaceNaming.title(picking: "다라빵집", current: "가나식당"), "다라빵집")
     }
 
     func testPaymentConfirmsAnUnnamedStayOnlyWhenTheMerchantIsNearby() {

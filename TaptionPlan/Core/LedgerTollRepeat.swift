@@ -243,6 +243,8 @@ struct LedgerTollRepeatObserver: View {
                 if phase == .active { Task { await runAll() } }
             }
             .onChange(of: model.rawDayRevisionSignal) { _, _ in Task { await runAll() } }
+            // 지난 날을 열면 그 날 버스의 정류장·노선을 찾는다(RDX1114A01, 「그 날을 열 때만」).
+            .onChange(of: model.selectedDate) { _, date in Task { await BusStopLookupRunner.runPastDay(model: model, day: date) } }
     }
 
     /// 통행료와 버스·지하철 요금(TRF1113A01)을 차례로 본다.
