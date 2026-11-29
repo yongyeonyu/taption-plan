@@ -153,10 +153,28 @@ public enum LedgerTollRepeat: Sendable {
     /// 도착하고 이만큼 지나야 넣는다(같은 이동이 아직 이어질 수 있다).
     public static let settle: TimeInterval = 10 * 60
 
+    /// 통행료 제목에 쓰는 말(TGT1118A01 ⑤). 앱이 고르는 12개 언어로 사용자가 직접 쓴 제목도 알아본다.
+    /// 교통 분류 지출에서만 보므로 짧은 말도 오탐이 적다. 인도네시아어 `tol`은 다른 낱말(`tolong`)과 겹쳐 짝말로만 본다.
+    static let tollTitleWords: [String] = [
+        "통행료", "톨비", "toll",
+        "通行料", "高速料金", "高速代",          // 일본어
+        "通行费", "过路费", "高速费",            // 중국어 간체
+        "通行費", "過路費", "高速費",            // 중국어 번체
+        "maut",                                  // 독일어
+        "péage",                                 // 프랑스어
+        "pedaggio",                              // 이탈리아어
+        "peaje",                                 // 스페인어
+        "pedágio",                               // 포르투갈어(브라질)
+        "phí cầu đường", "phí đường bộ", "trạm thu phí", "phí bot", // 베트남어
+        "biaya tol", "jalan tol", "bayar tol",   // 인도네시아어
+        "ค่าทางด่วน", "ค่าผ่านทาง",               // 태국어
+        "टोल"                                    // 힌디어
+    ]
+
     public static func isToll(_ entry: LedgerEntry) -> Bool {
         guard entry.kind == .expense, entry.transfer == nil, entry.category == .transport else { return false }
         let title = entry.title.lowercased()
-        return title.contains("통행료") || title.contains("톨비") || title.contains("toll")
+        return tollTitleWords.contains { title.contains($0) }
     }
 
     public static func pair(_ from: String, _ to: String) -> String { "\(from)→\(to)" }
