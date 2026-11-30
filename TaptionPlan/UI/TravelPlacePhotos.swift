@@ -347,13 +347,37 @@ final class TravelPlacePhotoStore {
         return nil
     }
 
+    /// 외부 사진의 최대 크기. 넘으면 받다가 멈춘다.
+    nonisolated static let imageByteLimit = 4_000_000
+
+    /// SEC1130A02: 바깥 사진을 끝까지 메모리에 받은 뒤 크기를 보던 것을, 알려진 길이가 크면 받지 않고
+    /// 받는 도중 한도를 넘으면 바로 끊게 바꿈. 200이 아니면 nil.
+    nonisolated static func limitedImage(_ request: URLRequest, session: URLSession, limit: Int = imageByteLimit) async -> Data? {
+        guard let (stream, reply) = try? await session.bytes(for: request), (reply as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        if reply.expectedContentLength > Int64(limit) { stream.task.cancel(); return nil }
+        let data = await collect(stream, limit: limit)
+        if data == nil { stream.task.cancel() }
+        return data
+    }
+
+    /// 바이트 흐름을 한도까지만 모은다. 한도를 넘거나 중간에 실패하면 nil.
+    nonisolated static func collect<S: AsyncSequence>(_ bytes: S, limit: Int) async -> Data? where S.Element == UInt8 {
+        var data = Data()
+        do {
+            for try await byte in bytes {
+                if data.count >= limit { return nil }
+                data.append(byte)
+            }
+        } catch { return nil }
+        return data
+    }
+
     /// AI가 준 주소의 사진. 허용한 사진 서버에서만 받고, 웹 사진처럼 하루만 둔다.
     private func linkedPhoto(_ link: TravelPhotoLink.Link) async -> TravelPlacePhoto? {
         var request = URLRequest(url: link.url, timeoutInterval: 10)
         request.setValue("image/*", forHTTPHeaderField: "Accept")
         if let agent { request.setValue(agent, forHTTPHeaderField: "User-Agent") }
-        guard let (bytes, reply) = try? await session.data(for: request), (reply as? HTTPURLResponse)?.statusCode == 200,
-              bytes.count <= 4_000_000, let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { return nil }
+        guard let bytes = await Self.limitedImage(request, session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { return nil }
         return TravelPlacePhoto(image: small, credit: link.credit.isEmpty ? (link.url.host ?? "web") : link.credit, source: .web)
     }
 
@@ -366,8 +390,7 @@ final class TravelPlacePhotoStore {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         for candidate in TravelWikiPhoto.pickRelay(data).prefix(2) {
-            guard let (bytes, reply) = try? await session.data(from: candidate.image), (reply as? HTTPURLResponse)?.statusCode == 200,
-                  bytes.count <= 4_000_000, let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
+            guard let bytes = await Self.limitedImage(URLRequest(url: candidate.image, timeoutInterval: 10), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
             return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil
@@ -415,8 +438,7 @@ final class TravelPlacePhotoStore {
         for candidate in TravelWikiPhoto.pickWeb(data).prefix(3) {
             var picture = URLRequest(url: candidate.image, timeoutInterval: 10)
             picture.setValue("image/*", forHTTPHeaderField: "Accept")
-            guard let (bytes, reply) = try? await session.data(for: picture), (reply as? HTTPURLResponse)?.statusCode == 200,
-                  bytes.count <= 4_000_000, let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
+            guard let bytes = await Self.limitedImage(picture, session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
             return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil

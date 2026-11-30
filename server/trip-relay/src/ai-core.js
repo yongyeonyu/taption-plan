@@ -457,7 +457,8 @@ export async function claimTask(db, { reqId, agtId, source, now, leaseMs, userId
     `UPDATE ai_tasks SET status = 'claimed', owner_agt_id = ?2, source = ?4, claim_until = ?3 + ?5, version = version + 1, updated_at = ?3 WHERE req_id = ?1 AND ${open}${ownerClause(userId, 6)}`,
   ).bind(reqId, agtId, now, source, leaseMs, ...ownerArgs(userId)).run();
   if (changes(result) !== 1) {
-    const row = await db.prepare("SELECT status, owner_agt_id FROM ai_tasks WHERE req_id = ?").bind(reqId).first();
+    // SEC1130A01: 실패 이유를 고를 때도 같은 사용자 조건으로만 읽는다(남의 req_id 상태가 새지 않게).
+    const row = await db.prepare(`SELECT status, owner_agt_id FROM ai_tasks WHERE req_id = ?1${ownerClause(userId, 2)}`).bind(reqId, ...ownerArgs(userId)).first();
     return { claimed: false, error: !row ? "no_task" : row.status === "pending_external" ? "waiting_external" : ["done", "failed"].includes(row.status) ? "already_finished" : "taken" };
   }
   const row = await db.prepare("SELECT version FROM ai_tasks WHERE req_id = ?").bind(reqId).first();

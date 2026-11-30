@@ -39,3 +39,23 @@ final class TravelPhotoAttributionTests: XCTestCase {
         XCTAssertNil(TravelPhotoAttribution.text(credit: "x", source: .street, language: .korean))
     }
 }
+
+/// SEC1130A02: 바깥 사진은 한도까지만 모으고, 넘으면 버린다.
+final class TravelPhotoByteLimitTests: XCTestCase {
+    private func stream(_ count: Int) -> AsyncStream<UInt8> {
+        AsyncStream { continuation in
+            for _ in 0..<count { continuation.yield(0xFF) }
+            continuation.finish()
+        }
+    }
+
+    func testCollectKeepsBytesUpToTheLimit() async {
+        let data = await TravelPlacePhotoStore.collect(stream(10), limit: 10)
+        XCTAssertEqual(data?.count, 10)
+    }
+
+    func testCollectStopsAboveTheLimit() async {
+        let data = await TravelPlacePhotoStore.collect(stream(11), limit: 10)
+        XCTAssertNil(data)
+    }
+}

@@ -164,6 +164,8 @@ test("SEC1124A01-5: claimTask·finishTask에 userId를 주면 남의 req_id 작�
   assert.equal((await createTask(db, { userId: "usr_owner", taskType: "command", reqId, hasExternal: false, config: {}, now })).created, true);
   const stranger = await claimTask(db, { reqId, agtId, source: "built_in_ai", now, leaseMs: 60_000, userId: "usr_other" });
   assert.equal(stranger.claimed, false, "다른 사용자 이름으로는 못 맡는다");
+  // SEC1130A01: 실패 이유도 남의 작업 상태를 드러내지 않는다(없는 작업과 같게).
+  assert.equal(stranger.error, "no_task");
   const mine = await claimTask(db, { reqId, agtId, source: "built_in_ai", now, leaseMs: 60_000, userId: "usr_owner" });
   assert.equal(mine.claimed, true);
   assert.equal((await finishTask(db, { reqId, agtId, version: mine.version, status: "done", now, userId: "usr_other" })).ok, false);
