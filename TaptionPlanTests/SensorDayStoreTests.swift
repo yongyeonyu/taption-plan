@@ -2934,7 +2934,7 @@ extension SensorDayStoreTests {
         }
     }
 
-    /// 하루 데이터베이스가 저장을 거절하면 적용하지 않고 버전·마지막 표시를 되돌리며 사용자에게 알린다.
+    /// 하루 데이터베이스가 저장을 거절하면 적용하지 않고 버전·마지막 표시를 앞 요약으로 되돌리며 사용자에게 알린다.
     @MainActor
     func testWatchSummaryDayDatabaseFailureRollsBackVersionAndFinalMark() async throws {
         let sessionID = UUID()
@@ -2942,23 +2942,28 @@ extension SensorDayStoreTests {
             TrackingSessionRecoveryStore.clear()
             let model = try makeWatchSummaryModel(directory: root, database: database, service: AppleWatchConnectivityService())
             let startedAt = Date.now.addingTimeInterval(-10 * 60)
-            var summary = makeWatchSummary(sessionID: sessionID, sequence: 1, startedAt: startedAt,
-                                           endedAt: startedAt.addingTimeInterval(60), isAmbient: false)
-            summary.isFinal = true
+            let first = makeWatchSummary(sessionID: sessionID, sequence: 1, startedAt: startedAt,
+                                         endedAt: startedAt.addingTimeInterval(60), isAmbient: false)
+            let firstApplied = await model.applyWatchSensorSummary(first, receivedAt: .now, requestID: nil)
+            XCTAssertTrue(firstApplied)
+            XCTAssertNil(model.userFacingError)
+
+            var second = makeWatchSummary(sessionID: sessionID, sequence: 2, startedAt: startedAt.addingTimeInterval(60),
+                                          endedAt: startedAt.addingTimeInterval(120), isAmbient: false)
+            second.isFinal = true
             // 같은 원본 번호로 내용이 다른 요약이 이미 있으면 데이터베이스가 거절한다.
-            var conflicting = summary
-            conflicting.endedAt = summary.endedAt.addingTimeInterval(1)
+            var conflicting = second
+            conflicting.endedAt = second.endedAt.addingTimeInterval(1)
             try await database.recordWatchSummary(conflicting)
 
-            let applied = await model.applyWatchSensorSummary(summary, receivedAt: .now, requestID: nil)
+            let applied = await model.applyWatchSensorSummary(second, receivedAt: .now, requestID: nil)
 
             XCTAssertFalse(applied)
             XCTAssertNotNil(model.userFacingError)
+            XCTAssertEqual(model.latestWatchSummaryVersion[sessionID], WatchSummaryVersion(sequence: 1, revision: 0),
+                           "실패한 2번이 아니라 앞서 적용한 1번으로 되돌린다")
             XCTAssertFalse(model.finalizedWatchSummarySessionIDs.contains(sessionID))
-            XCTAssertNil(model.activeTrackingSession)
-            XCTAssertFalse(model.snapshot.actuals.contains { $0.id == sessionID || $0.sensorChunkID == sessionID })
-            // 적용 전에 데이터베이스에 있던 요약 버전을 먼저 읽어 오므로, 되돌린 값은 그 버전이다.
-            XCTAssertEqual(model.latestWatchSummaryVersion[sessionID], WatchSummaryVersion(sequence: 1, revision: 0))
+            XCTAssertEqual(model.activeTrackingSession?.id, sessionID, "마지막 요약이 실패했으니 세션은 열린 채다")
         }
     }
 }

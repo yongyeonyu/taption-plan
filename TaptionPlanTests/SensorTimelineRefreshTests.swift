@@ -129,6 +129,8 @@ final class SensorTimelineRefreshTests: XCTestCase {
                 pedometerSummaryLoader: { [loader] span in await loader.loadPedometer(span) }
             ),
             cloudSyncService: nil,
+            // 망에 따라 주소 이름이 달라지지 않게 주소 찾기를 끈다(TST1201A01).
+            placeNameResolver: PlaceNameResolver(lookup: { _, _ in nil }),
             rawDeviceDataArchive: try RawDeviceDataDayArchive(store: store),
             registersHealthBackgroundHandler: false,
             dayDatabase: dayDatabase

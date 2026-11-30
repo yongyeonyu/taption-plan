@@ -4,11 +4,19 @@ import MapKit
 import TaptionPlanCore
 
 actor PlaceNameResolver {
+    /// TST1201A01: 시험이 주소 찾기를 바꿔 끼운다(실제 `CLGeocoder`는 망 응답에 따라 이름이 달라져 같은 날 두 번 돌린 결과가 어긋났다).
+    private let lookup: (@Sendable (Double, Double) async -> String?)?
+
+    init(lookup: (@Sendable (Double, Double) async -> String?)? = nil) {
+        self.lookup = lookup
+    }
+
     func displayName(
         latitude: Double,
         longitude: Double
     ) async -> String? {
-        await withCheckedContinuation { continuation in
+        if let lookup { return await lookup(latitude, longitude) }
+        return await withCheckedContinuation { continuation in
             CLGeocoder().reverseGeocodeLocation(
                 CLLocation(latitude: latitude, longitude: longitude)
             ) { placemarks, _ in
