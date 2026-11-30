@@ -259,9 +259,13 @@ struct TripImportDiff: Equatable {
                 diff.changed += 1
             }
         }
-        diff.removed = Set(old.keys).subtracting(plan.items.map(\.id)).count
+        // 손으로 넣은 일정은 다시 가져와도 남으므로 지울 것으로 세지 않는다(TVQ1112A01).
+        diff.removed = Set(old.keys).subtracting(plan.items.map(\.id)).filter { !TripImportDiff.isHandAdded(itemID: $0) }.count
         return diff
     }
+
+    /// 손으로 넣은 일정 번호(`addTripItem`이 `m-`를 붙인다). AI가 보낸 번호는 이 모양이 아니다.
+    static func isHandAdded(itemID: String) -> Bool { itemID.hasPrefix("m-") }
 }
 
 /// 미리보기 이동 시간 경고(TAU1110A01). 앞 일정이 끝나고 다음이 시작할 때까지가 직선 거리로 어림한 이동 시간보다 짧으면 알린다.

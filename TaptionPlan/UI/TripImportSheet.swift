@@ -3,7 +3,7 @@ import SwiftUI
 import TaptionPlanCore
 
 extension AppModel {
-    /// AI 여행을 반영한다. 같은 여행이 있으면 지우고 새로 넣는다(대표 결정: 바뀐 것 표시 후 교체).
+    /// AI 여행을 반영한다. 같은 여행이 있으면 지우고 새로 넣는다(대표 결정: 바뀐 것 표시 후 교체). 손으로 넣은 일정은 남긴다.
     /// 반영하지 못하면 false. 그때는 서버에 도착한 계획을 지우지 않는다(REV1110A06).
     @discardableResult
     func applyTripImport(_ incoming: TripImportPlan) async -> Bool {
@@ -11,18 +11,25 @@ extension AppModel {
         guard acceptsDataMutation(), !rejectsSharedTripEdit(incoming.tripID) else { return false }
         // 다시 가져온 계획에 상태가 없으면 사용자가 정한 상태를 지킨다.
         let plan = incoming.keepingUserStatus(from: snapshot.settings.travelTripItems ?? [])
+        // 손으로 넣은 일정은 AI가 같은 번호로 보내지 않는 한 일정·핀·계획 기록을 그대로 둔다(TVQ1112A01).
+        let incomingIDs = Set(plan.items.map(\.id))
+        let handAdded = (snapshot.settings.travelTripItems ?? []).filter {
+            $0.tripID == plan.tripID && TripImportDiff.isHandAdded(itemID: $0.itemID) && !incomingIDs.contains($0.itemID)
+        }
+        let handAddedIDs = Set(handAdded.map(\.itemID))
+        func isKeptStop(_ stop: TravelPlanStop) -> Bool { stop.tripID == plan.tripID && stop.itemID.map(handAddedIDs.contains) == true }
         // 핀이 없는 일정(수면·좌표 없음)도 계획이 있으니 여행 일정 쪽 planID까지 함께 지운다.
         let oldPlanIDs = Set(
-            snapshot.settings.travelPlanStops.filter { $0.tripID == plan.tripID }.compactMap(\.planID)
-                + (snapshot.settings.travelTripItems ?? []).filter { $0.tripID == plan.tripID }.compactMap(\.planID)
-        )
-        snapshot.settings.travelPlanStops = TravelPlanSchedule.renumbered(snapshot.settings.travelPlanStops.filter { $0.tripID != plan.tripID })
+            snapshot.settings.travelPlanStops.filter { $0.tripID == plan.tripID && !isKeptStop($0) }.compactMap(\.planID)
+                + (snapshot.settings.travelTripItems ?? []).filter { $0.tripID == plan.tripID && !handAddedIDs.contains($0.itemID) }.compactMap(\.planID)
+        ).subtracting(handAdded.compactMap(\.planID))
+        snapshot.settings.travelPlanStops = TravelPlanSchedule.renumbered(snapshot.settings.travelPlanStops.filter { $0.tripID != plan.tripID || isKeptStop($0) })
         await deletePlans(Array(oldPlanIDs))
         let calendar = Calendar.autoupdatingCurrent
         var stops = snapshot.settings.travelPlanStops
         // 같은 여행을 다시 가져와도 손으로 정한 색·예상 지출은 일정 번호로 이어 준다(TVU1113A01).
         let kept = Dictionary((snapshot.settings.travelTripItems ?? []).filter { $0.tripID == plan.tripID }.map { ($0.itemID, $0) }) { first, _ in first }
-        var tripItems = (snapshot.settings.travelTripItems ?? []).filter { $0.tripID != plan.tripID }
+        var tripItems = (snapshot.settings.travelTripItems ?? []).filter { $0.tripID != plan.tripID } + handAdded
         for item in plan.items {
             let planID = addPlan(
                 title: item.title,

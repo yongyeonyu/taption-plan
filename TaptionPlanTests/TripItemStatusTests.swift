@@ -131,6 +131,45 @@ final class TripItemStatusTests: XCTestCase {
         XCTAssertNil(model.settings.travelTripItems?.first?.status, "적어 보낸 계획은 예약을 덮는다")
     }
 
+    /// TVQ1112A01: AI로 다시 가져와도 손으로 넣은 일정(번호 `m-`)은 일정·핀·계획 기록이 그대로 남고, 미리보기는 지울 것으로 세지 않는다.
+    @MainActor
+    func testReimportKeepsHandAddedItemsWithTheirPinAndPlan() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(), cloudSyncService: nil)
+        await model.bootstrapLocalSnapshot()
+        func json(_ items: String) -> String {
+            #"{"format":"bokki-trip","version":1,"tripId":"t1","title":"t","items":[\#(items)]}"#
+        }
+        let a = #"{"id":"a","type":"sight","title":"왓 아룬","start":"2026-12-02T09:00+07:00","place":{"lat":13.74,"lng":100.49}}"#
+        let b = #"{"id":"b","type":"food","title":"점심","start":"2026-12-02T12:00+07:00","place":{"lat":13.75,"lng":100.50}}"#
+        await model.applyTripImport(try TripImportParser.parse(json(a + "," + b)).get())
+        let start = try XCTUnwrap(model.settings.travelTripItems?.first { $0.itemID == "a" }?.start)
+        let added = await model.addTripItem(
+            tripID: "t1", kind: .sight, title: "손으로 넣은 곳", start: start.addingTimeInterval(4 * 3_600),
+            end: start.addingTimeInterval(5 * 3_600), offsetSeconds: 7 * 3_600,
+            place: TravelItemPlace(name: "손으로 넣은 곳", latitude: 13.76, longitude: 100.51)
+        )
+        let handID = try XCTUnwrap(added)
+        XCTAssertTrue(TripImportDiff.isHandAdded(itemID: handID))
+        let handPlanID = try XCTUnwrap(model.settings.travelTripItems?.first { $0.itemID == handID }?.planID)
+        XCTAssertNotNil(model.snapshot.plans.first { $0.id == handPlanID })
+
+        // AI가 b를 빼고 c를 더해 다시 보냄: 손으로 넣은 일정은 「삭제」로 세지 않는다.
+        let c = #"{"id":"c","type":"sight","title":"야시장","start":"2026-12-02T19:00+07:00","place":{"lat":13.73,"lng":100.52}}"#
+        let again = try TripImportParser.parse(json(a + "," + c)).get()
+        XCTAssertEqual(model.tripImportDiff(for: again), TripImportDiff(added: 1, changed: 0, removed: 1))
+        await model.applyTripImport(again)
+
+        let ids = Set((model.settings.travelTripItems ?? []).filter { $0.tripID == "t1" }.map(\.itemID))
+        XCTAssertEqual(ids, ["a", "c", handID], "AI가 뺀 b만 사라지고 손으로 넣은 일정은 남는다")
+        XCTAssertEqual(model.settings.travelTripItems?.first { $0.itemID == handID }?.planID, handPlanID)
+        XCTAssertNotNil(model.snapshot.plans.first { $0.id == handPlanID }, "손으로 넣은 일정의 계획 기록도 남는다")
+        let stopIDs = model.settings.travelPlanStops.filter { $0.tripID == "t1" }.compactMap(\.itemID)
+        XCTAssertEqual(Set(stopIDs), ["a", "c", handID], "핀도 남는다")
+        XCTAssertEqual(stopIDs.count, 3, "핀이 겹쳐 생기지 않는다")
+        let orders = model.settings.travelPlanStops.filter { $0.tripID == "t1" }.map(\.order).sorted()
+        XCTAssertEqual(orders, Array(0..<orders.count), "핀 순서 번호가 겹치지 않는다")
+    }
+
     @MainActor
     func testStatusChangesForItemsWithoutAPin() async throws {
         let model = AppModel(repository: InMemoryPlanRepository(), cloudSyncService: nil)
