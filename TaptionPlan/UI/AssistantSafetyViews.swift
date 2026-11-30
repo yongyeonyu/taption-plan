@@ -262,7 +262,7 @@ struct AssistantConnectionForm: View {
                     Text(language.text("이름은 이 기기에만 저장돼요.", "The name is stored only on this device."))
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .navigationTitle(language.text("AI 연결 추가", "Add AI connection"))
@@ -323,7 +323,7 @@ struct AssistantActionTogglesView: View {
                 Section(language.text("지우는 일", "Deleting things")) { toggles(Self.kinds(deleting: true)) }
             }
         }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
         // 다른 설정 목록과 같은 글자(UIF1115A01).
@@ -351,7 +351,7 @@ struct AssistantActionLogView: View {
             }
             ForEach(entries) { row($0) }
         }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
         .font(.taptionStyle(.subheadline))
@@ -472,7 +472,7 @@ struct AssistantConfirmHost: View {
                                        "You can still undo each one in What the AI did. If you close this, you'll be asked again next time."))
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .navigationTitle(language.text("AI 비서 요청 확인", "Review AI assistant requests"))
@@ -513,11 +513,11 @@ struct AssistantRuleListView: View {
                 Text(language.text("AI가 배운 것을 앱이 먼저 스스로 판단해요. 끄거나 밀어서 지울 수 있어요.",
                                    "The app decides these by itself first, using what your AI learned. Switch one off or swipe to delete it."))
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
             Section {
                 NavigationLink(language.text("공통 규칙", "Shared rules")) { SharedRulesView(language: language) }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
         .font(.taptionStyle(.subheadline))

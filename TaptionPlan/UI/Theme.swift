@@ -284,6 +284,8 @@ extension Color {
     static var tpControlStroke: Color { TaptionUITheme.current.palette?.line ?? Color(red: 0.89, green: 0.89, blue: 0.91) }
     static var tpTrackFill: Color { TaptionUITheme.current.palette.map { $0.line.opacity(0.6) } ?? Color(red: 0.93, green: 0.93, blue: 0.94) }
     /// 오류·위험·음수 금액 글자색과 주의 글자색(REL1130A03). 값은 시스템 빨강·주황 그대로이고, 화면에서는 이 이름으로만 쓴다.
+    /// 그림자 색(DSR1201A01). 밝은 테마는 먹색으로 따뜻하게, 어두운 테마는 검정 그대로.
+    static var tpShadow: Color { TaptionUITheme.current.isDark ? .black : classicInk }
     static let tpDanger = Color.red
     static let tpWarning = Color.orange
     static var tpWarningTint: Color { TaptionUITheme.current.isDark ? Color(hex: "#4A3A16") : Color(red: 1.00, green: 0.95, blue: 0.85) }
@@ -367,10 +369,11 @@ extension View {
     func taptionShadow(_ level: TaptionShadowLevel) -> some View {
         switch level {
         // 지도 위 칩·카드·패널이 모두 같은 높이로 떠 보이게 한 값(3묶음에서 지도 화면 21곳을 이것으로 모음).
-        case .floating: shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+        // 그림자 색은 검정 대신 먹색(DSR1201A01): 크림 바탕 위에서 탁해 보이지 않게 따뜻하고 옅게 둔다.
+        case .floating: shadow(color: Color.tpShadow.opacity(0.16), radius: 6, y: 2)
         // 공지·항공 알림·여행 붙여넣기 띠가 같이 쓰던 값(RFT1128A10에서 이름만 붙임).
-        case .banner: shadow(color: .black.opacity(0.15), radius: 8, y: 3)
-        case .card: shadow(color: .black.opacity(0.06), radius: 3, y: 1)
+        case .banner: shadow(color: Color.tpShadow.opacity(0.16), radius: 10, y: 3)
+        case .card: shadow(color: Color.tpShadow.opacity(0.08), radius: 6, y: 2)
         case .none: self
         }
     }
@@ -550,53 +553,53 @@ extension CategoryIcon {
 }
 
 extension View {
+    /// 안내·권한 카드. 크림 바탕 위의 단색 면 + 얇은 선 + 옅은 먹색 그림자(DSR1201A01, Oura 참고).
     func draftCard(radius: CGFloat = TaptionRadius.card) -> some View {
-        self
-            .background(
-                LinearGradient(
-                    colors: [Color.tpSurface, Color.tpSurfaceBlue.opacity(0.58)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(Color.tpLine.opacity(0.72), lineWidth: 0.7)
-            }
-            .shadow(color: Color.tpSky.opacity(0.16), radius: 4, y: 2)
+        tpCardSurface(radius: radius).taptionShadow(.card)
     }
 
-    /// A lightweight pastel surface for the record and timeline cards. It
-    /// avoids material blur so continuous timeline gestures stay on budget.
+    /// 기록·카드 면. 그라데이션 없이 단색으로 두고 `tint`는 아주 옅게만 섞는다.
+    /// 흐림(material)을 쓰지 않아 시간표 제스처 예산을 지킨다.
     func tpCardSurface(
         radius: CGFloat = TaptionRadius.card,
-        tint: Color = .tpSurfaceBlue
+        tint: Color = .tpSurface
     ) -> some View {
         self
             .background(
-                LinearGradient(
-                    colors: [Color.tpSurface, tint.opacity(0.62)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
+                Color.tpSurface.mix(with: tint, by: 0.18),
                 in: RoundedRectangle(cornerRadius: radius, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(Color.tpLine.opacity(0.68), lineWidth: 0.7)
+                    .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
             }
     }
 }
 
 extension View {
     /// 앱 시트 스타일: 시스템 회색 배경 대신 달력 시트와 같은 크림 배경, 강조색 틴트.
-    /// 행 배경은 내용을 `Group { }.listRowBackground(Color.tpSurface)`로 감싸 맞춘다.
+    /// 행 배경·구분선은 내용을 `Group { }.tpListRows()`로 감싸 맞춘다.
     func tpListStyle() -> some View {
         self
             .scrollContentBackground(.hidden)
             .background(Color.tpBackground)
             .tint(Color.tpAccent)
+    }
+}
+
+extension View {
+    /// 목록 행: 면 색 배경과 따뜻한 선색 구분선(DSR1201A01). 시스템 회색 구분선이 크림 위에서 차갑게 보였다.
+    func tpListRows() -> some View {
+        listRowBackground(Color.tpSurface)
+            .listRowSeparatorTint(Color.tpLine)
+    }
+
+    /// 목록 섹션 머리: 작고 조용한 보조 글자(DSR1201A01, Oura의 overline 참고). 영문 대문자 변환은 끈다.
+    func tpSectionHeader() -> some View {
+        font(.taption(size: 10, weight: .semibold))
+            .foregroundStyle(Color.tpSecondary)
+            .tracking(0.3)
+            .textCase(nil)
     }
 }
 

@@ -38,7 +38,7 @@ struct BokkiShortcutsGuideSections: View {
                 ShortcutsLink()
             }
         }
-        .listRowBackground(Color.tpSurface)
+        .tpListRows()
         // 다른 설정 목록과 같은 글자(UIF1115A01). 메뉴·가계부·튜토리얼 어디에 놓여도 같다.
         .font(.taptionStyle(.subheadline))
     }

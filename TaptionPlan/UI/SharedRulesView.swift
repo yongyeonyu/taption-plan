@@ -20,7 +20,7 @@ struct SharedRulesView: View {
                 Text(language.text("운영자가 확인한 규칙(문자·알림 읽기, 가게 분류 등)을 서버에서 내려받아 써요. 내가 정한 규칙과 내 AI가 만든 규칙이 먼저예요. 내려받기만 하고 내 정보는 보내지 않아요.",
                                    "Rules checked by the operator (reading texts and alerts, shop categories, …) are downloaded and used. Your own rules and your AI's rules come first. This only downloads; nothing about you is sent."))
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
             Section {
                 Text(language.text("""
                     • 받기: 하루 한 번 서버에서 내려받아요. 내 기록·문자·위치는 보내지 않아요.
@@ -39,7 +39,7 @@ struct SharedRulesView: View {
             } header: {
                 Text(language.text("개인정보 처리 요약", "Privacy summary"))
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
             Section {
                 if rules.isEmpty { Text(language.text("받은 공통 규칙이 아직 없어요.", "No shared rules yet.")).foregroundStyle(.secondary) }
                 ForEach(rules) { rule in
@@ -58,7 +58,7 @@ struct SharedRulesView: View {
                     Text(language.text("공통 규칙 버전 \(version)", "Shared rules version \(version)"))
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
         .font(.taptionStyle(.subheadline))
@@ -100,6 +100,6 @@ struct SharedRulesContributeSection: View {
                 You can turn it off anytime and ask for what was sent to be deleted.
                 """))
         }
-        .listRowBackground(Color.tpSurface)
+        .tpListRows()
     }
 }

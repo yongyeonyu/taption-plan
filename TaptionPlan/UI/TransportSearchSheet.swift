@@ -48,7 +48,7 @@ struct TransportSearchSheet: View {
                         Section { Text(language.text("일정에 넣지 못했어요. 다시 해 주세요.", "Could not add it. Try again.")).foregroundStyle(Color.tpReferenceRose) }
                     }
                 }
-                .listRowBackground(Color.tpSurface)
+                .tpListRows()
             }
             .tpListStyle()
             .navigationTitle(language.text("이동편 찾기", "Find transport"))

@@ -45,7 +45,7 @@ struct LedgerTripView: View {
                     LedgerTripSheetSection(trip: trip, sheet: sheet, language: language)
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))
@@ -136,6 +136,7 @@ struct LedgerTripSheetSection: View {
             line(language.text("내 몫", "My share"), sheet.myCost, signed: false)
         } header: {
             Text(language.text("대차대조", "Balance"))
+                .tpSectionHeader()
         }
         Section {
             if sheet.mine.isEmpty {
@@ -156,6 +157,7 @@ struct LedgerTripSheetSection: View {
             }
         } header: {
             Text(language.text("정산(내 기준)", "Settle up (for me)"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("여행이 끝난 다음 날 남은 돈은 일상으로 돌아가고, 모자라면 일상에서 더 보내요.", "The day after the trip, leftovers go back to daily; a shortfall is topped up from daily."))
         }
@@ -235,6 +237,7 @@ struct LedgerShareSection: View {
             }
         } header: {
             Text(language.text("나누기", "Split"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("「다 같이」는 n분의 1로 나눠요. 친구가 낸 돈도 넣으면 정산에 들어가요.", "\"Everyone\" splits evenly. Add what friends paid too so settling is right."))
         }
@@ -293,7 +296,7 @@ struct LedgerTripForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))

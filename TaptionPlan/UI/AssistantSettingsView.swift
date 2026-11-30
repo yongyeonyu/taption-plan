@@ -49,7 +49,7 @@ struct AssistantSettingsView: View {
                     NavigationLink(language.text("AI 규칙", "AI rules")) { AssistantRuleListView(language: language) }
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
         // 대표 지시(AIC1111A01): 메뉴 「AI 연결」 글자를 한 단계 작게.

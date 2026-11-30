@@ -60,7 +60,7 @@ struct LedgerSheet: View {
                         .foregroundStyle(Color.tpSecondary)
                 }
                 }
-                .listRowBackground(Color.tpSurface)
+                .tpListRows()
             }
             .tpListStyle()
             .font(.taptionStyle(.subheadline))
@@ -143,6 +143,7 @@ struct LedgerSheet: View {
                 }
         } header: {
             Text(language.text("여행 장부", "Trip ledgers"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("여행 예산은 일상에서 「여행 경비」로 나가고, 여행이 끝나면 남은 돈이 「여행 정산」으로 돌아와요.", "A trip budget leaves daily as a trip expense; leftovers come back as a trip refund when it ends."))
         }
@@ -415,7 +416,7 @@ struct LedgerEntryForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))
@@ -496,6 +497,7 @@ struct LedgerEntryForm: View {
                 }
             } header: {
                 Text(language.text("환전 기록", "Exchanges"))
+                    .tpSectionHeader()
             } footer: {
                 Text(language.text("환전한 돈을 다 쓸 때까지 그 환율로 셈하고, 다 쓰면 그날 환율로 셈해요. 밀어서 지울 수 있어요.", "Spending uses each exchange's rate until that cash runs out, then the daily rate. Swipe to delete."))
             }
@@ -603,7 +605,7 @@ struct LedgerBudgetForm: View {
             Group {
                 TextField(language.text("이 달 지출 예산(원)", "Spending budget this month (KRW)"), text: $amountText).keyboardType(.numberPad)
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))
@@ -659,7 +661,7 @@ struct LedgerSettleView: View {
                     LabeledContent(language.text("함께 쓴 돈", "Total spent"), value: LedgerMoney.text(LedgerBook.total(entries, .expense), language: language))
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))

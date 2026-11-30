@@ -92,7 +92,7 @@ struct FlightPickerSheet: View {
                         Section { Text(language.text("일정에 넣지 못했어요. 시각이나 공항을 확인해 주세요.", "Could not add it. Check the time and airports.")).foregroundStyle(Color.tpReferenceRose) }
                     }
                 }
-                .listRowBackground(Color.tpSurface)
+                .tpListRows()
             }
             .tpListStyle()
             // 조회 중 → 결과 → 실패가 툭 바뀌지 않게(동작 줄이기면 끈다).

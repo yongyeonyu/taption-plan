@@ -171,7 +171,7 @@ struct AssistantProviderView: View {
             }
             }
         }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
         .font(.taptionStyle(.subheadline))

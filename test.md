@@ -145,6 +145,7 @@
 
 ### 홈·UI
 
+- DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용: 따뜻한 그림자·평평한 카드·목록 구분선/섹션 머리·강조 하나 규칙(대표 결정 2026-12-01). 남은 것: 나머지 목록 화면 섹션 머리, 채운 단추 둘 이상인 화면 4곳, 아이폰 11 Pro 눈 확인 · 화면별 진행 · `docs/DESIGN_REF_OURA.md`
 - FLT1120A01 · 국내선 항공편 찾기(스카이스캐너형 화면 B + 서버 시각 필드 A-1) 구현·시험 완료. C 1단계·확신도 ①(FLT1125A02)·D 앱 카드와 서버 기차·버스 조회 코드(TRN1120A01) 완료. 남은 것: C-9-2 병합·초안 확인·E~H, D 조회 화면(항공편 찾기에 기차·버스 모드 — 화면 시안 단계에서), 서버 배포(대표 몫, `/trains/schedule`·`/buses/schedule` 포함)·`scripts/rides-probe.mjs`로 TAGO 경로 확인·키 등록(`KAC_API_KEY`·`ICN_API_KEY`, 대표 몫), 여객선 조회(KOMSA 키 대기) · 실기기, 대표 몫, 코드 · 대표 직접 지시 2026-11-20
 - PHG1120A01 · 데이터 보호 진단 업로드를 PostHog로(로그 + 어제·오늘 원본 GPS, 개발자 메일 삭제): 코드·시험·문서 완료. 남은 것: PostHog 키를 `AppSecrets.local.xcconfig`에 넣고 실기기 전송 1회(이벤트 수·가장 큰 이벤트·`app = bokki-plan` 필터), 이력에 남은 옛 키 회전 판단 · 실기기, 대표 몫 · 대표 직접 지시 2026-11-20
 - BUB1120A01 · 일정(event) 말풍선은 앱을 켤 때 한 번 먼저(10초, 누르면 즉시) 보이고 시간대 말풍선으로 넘어감. 남은 것: 아이폰 11 Pro에서 켜고 끄며 확인 · 실기기 · 대표 직접 지시 2026-11-20
@@ -226,6 +227,11 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
+- 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
+- 해결: 토큰(`Color.tpShadow`, `taptionShadow` 먹색, `draftCard`·`tpCardSurface` 단색 면+선) → 공통(`tpListRows()` 26곳, `tpSectionHeader()`) → 화면별(권한 안내, 가계부). 대표가 고른 규칙 넷과 가져오지 않은 것은 `docs/DESIGN_REF_OURA.md`.
+- 검증 기준: 앱 Debug 빌드, 시뮬레이터에서 권한 안내·가계부 전후 사진, 아이폰 11 Pro 눈 확인. 기능·배치·접근성 변화 없음(문구·식별자 그대로).
 
 #### CRD1128A01 · 크레딧 & 사용량 모니터링 설계 (2026-11-28)
 - 원인: 확보한 AI·인프라 크레딧·무료 한도의 잔액·만료·잠금 상태를 한곳에서 보고 조절할 수 없음. 서버 AI 월 정지선과 호출 카운터만 있음.
@@ -1368,6 +1374,11 @@
 | COM1016A01·IAP905G002 | 개인정보 라벨, IAP 보류 상태 | 대표 결정대로 | |
 
 ## 검증 기록
+
+### DSR1201A01 · Oura 참고 디자인 1차 (2026-12-01, 시뮬레이터 iPhone 17 BOKKI-STL)
+- 앱 Debug 시뮬레이터 빌드 두 벌(기준 a92f9dbf·수정본) 모두 성공. 로그 `build/validation/DSR1201A01/build-before.log`·`build-after.log`.
+- 전후 스크린샷: `-tutorialPreview permissions`(권한 안내 카드 그라데이션 → 단색 면), `-ledgerPreview`(구분선 따뜻한 선색, 섹션 머리 작고 조용하게). 배치·문구 같음. `before-*.png`·`after-*.png`.
+- 단위 시험은 돌리지 않음(그리기 값만 바꿈). 아이폰 11 Pro 눈 확인은 남음.
 
 ### PKS1130A01 · TourAPI 시드 수집기·서울 팩 생성 (2026-11-30, 이 작업공간 리눅스 셸)
 
