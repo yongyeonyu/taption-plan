@@ -256,3 +256,6 @@ public final class TaptionTrailingInputScheduler<Value> {
     }
 }
 
+/// 잠금 안에 넣어 정적 캐시로 쓸 수 있게 한다(REF1130A01).
+extension TaptionBoundedCache: Sendable where Key: Sendable, Value: Sendable {}
+extension TaptionBoundedCache.Entry: Sendable where Key: Sendable, Value: Sendable {}

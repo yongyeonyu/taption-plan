@@ -1,6 +1,7 @@
 import Foundation
 import os
 import SwiftUI
+import TaptionPlanCore
 
 enum MapHomeStickmanActionResolver {
     // 현재 시각의 판정에 쓰이는 원본만 hash한다. 활성 기록의 필드 변경도
@@ -10,8 +11,8 @@ enum MapHomeStickmanActionResolver {
         let inputFingerprint: Int
     }
 
-    private static let actionCacheLimit = 128
-    private static let actionCache = OSAllocatedUnfairLock(initialState: [ActionCacheKey: MapHomeStickmanAction]())
+    /// 가득 차면 가장 오래 안 쓴 것 하나만 버린다(REF1130A01: 예전에는 128개가 차면 통째로 비웠다).
+    private static let actionCache = OSAllocatedUnfairLock(initialState: TaptionBoundedCache<ActionCacheKey, MapHomeStickmanAction>(capacity: 128))
 
     private static func actionCacheKey(
         date: Date,
@@ -62,7 +63,7 @@ enum MapHomeStickmanActionResolver {
             readings: readings,
             sleepSessions: sleepSessions
         )
-        if let cached = actionCache.withLock({ $0[key] }) { return cached }
+        if let cached = actionCache.withLock({ $0.value(for: key) }) { return cached }
         let result = _computeAction(
             at: date,
             actuals: actuals,
@@ -72,12 +73,7 @@ enum MapHomeStickmanActionResolver {
             readings: readings,
             sleepSessions: sleepSessions
         )
-        actionCache.withLock { cache in
-            if cache.count >= actionCacheLimit {
-                cache.removeAll(keepingCapacity: true)
-            }
-            cache[key] = result
-        }
+        actionCache.withLock { $0.insert(result, for: key) }
         return result
     }
 

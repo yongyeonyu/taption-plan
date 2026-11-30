@@ -169,16 +169,9 @@ struct TripPackSearchLive: TripPackSearchTransport {
     static let timeout: TimeInterval = 3
 
     func issueKey(city: String, version: Int) async -> TripPackSearchKey? {
-        guard let host = TripRelay.host, var parts = URLComponents(string: "https://\(host)/search/packs/key"),
-              let token = await AssistantRegistration.searchToken() else { return nil }
-        parts.queryItems = [URLQueryItem(name: "city", value: city), URLQueryItem(name: "version", value: String(version))]
-        guard let url = parts.url else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: Self.timeout)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
-        if status == 401 { await AssistantRegistration.searchTokenRejected() }
-        return status == 200 ? try? JSONDecoder().decode(TripPackSearchKey.self, from: data) : nil
+        let query = [URLQueryItem(name: "city", value: city), URLQueryItem(name: "version", value: String(version))]
+        guard let data = await TripSearchRelayCall.get("/search/packs/key", query: query, timeout: Self.timeout) else { return nil }
+        return try? JSONDecoder().decode(TripPackSearchKey.self, from: data)
     }
 
     func query(key: TripPackSearchKey, text: String, category: String?) async -> [String]? {

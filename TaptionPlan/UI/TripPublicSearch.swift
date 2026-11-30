@@ -100,6 +100,20 @@ actor TripPublicSearch {
     }
 }
 
+/// 검색 전용 키로 중계 서버의 검색 경로를 부른다(REF1130A01: 공개 검색·여행 묶음 검색이 같은 코드를 따로 갖고 있었다).
+/// 서버 주소를 먼저 보고 키를 받는다(주소가 없으면 등록하지 않는다). 401이면 키를 버리게 알리고, 200일 때만 몸통을 준다.
+enum TripSearchRelayCall {
+    static func get(_ path: String, query: [URLQueryItem], timeout: TimeInterval) async -> Data? {
+        guard let url = TripRelay.url(path, query: query), let token = await AssistantRegistration.searchToken() else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
+        if status == 401 { await AssistantRegistration.searchTokenRejected() }
+        return status == 200 ? data : nil
+    }
+}
+
 /// 실제 호출: 설치마다의 검색 전용 키로 `GET /search/public`. 서버 주소·키가 없거나 실패하면 nil.
 struct TripPublicSearchLive: TripPublicSearchTransport {
     static let timeout: TimeInterval = 3
@@ -110,14 +124,8 @@ struct TripPublicSearchLive: TripPublicSearchTransport {
     }
 
     func search(_ query: TripPublicSearchQuery) async -> [TripPublicSearchHit]? {
-        guard let token = await AssistantRegistration.searchToken(),
-              let url = TripRelay.url("/search/public", query: Self.items(query)) else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: Self.timeout)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
-        if status == 401 { await AssistantRegistration.searchTokenRejected() }
-        return status == 200 ? Self.decode(data) : nil
+        guard let data = await TripSearchRelayCall.get("/search/public", query: Self.items(query), timeout: Self.timeout) else { return nil }
+        return Self.decode(data)
     }
 
     /// 검색어·도시·분류·개수만. 좌표·위치·식별자 칸은 없다.

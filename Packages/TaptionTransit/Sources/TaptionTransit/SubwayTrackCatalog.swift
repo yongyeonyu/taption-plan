@@ -17,18 +17,15 @@ public enum SubwayTrackCatalog: Sendable {
     private static let tracks: [Key: [GeoPoint]] = decode(SubwayTrackData.packed)
 
     /// 재생 중 경로 계산이 같은 노선을 거듭 묻으므로 결과를 담아 둔다(REV1107A01). 하루 노선 수만큼이면 충분하다.
-    private static let cache = OSAllocatedUnfairLock(initialState: [[GeoPoint]: [GeoPoint]]())
-    private static let cacheLimit = 64
+    /// 가득 차면 가장 오래 안 쓴 노선 하나만 버린다(REF1130A01: 예전에는 통째로 비워 다시 계산했다).
+    private static let cache = OSAllocatedUnfairLock(initialState: TaptionBoundedCache<[GeoPoint], [GeoPoint]>(capacity: 64))
 
     /// 역 좌표를 이은 점들 사이에 선로 모양을 끼운다. 역이 아닌 점은 그대로 둔다.
     public static func following(_ points: [GeoPoint]) -> [GeoPoint] {
         guard points.count >= 2 else { return points }
-        if let cached = cache.withLock({ $0[points] }) { return cached }
+        if let cached = cache.withLock({ $0.value(for: points) }) { return cached }
         let result = expanded(points)
-        cache.withLock { values in
-            if values.count >= cacheLimit { values.removeAll(keepingCapacity: true) }
-            values[points] = result
-        }
+        cache.withLock { $0.insert(result, for: points) }
         return result
     }
 

@@ -146,7 +146,8 @@ final class MapHomeApplePawprintAnnotationView: MKAnnotationView {
     }
 
     private static let size = CGSize(width: 28, height: 28)
-    private static var imageCache: [UInt32: UIImage] = [:]
+    /// 속도 색은 이어진 값이라 가짓수가 많다. 가득 차면 가장 오래 안 쓴 색 하나만 버린다(REF1130A01).
+    private static var imageCache = TaptionBoundedCache<UInt32, UIImage>(capacity: 64)
     private let imageView = UIImageView()
     private var appliedColor: UInt32?
 
@@ -175,14 +176,13 @@ final class MapHomeApplePawprintAnnotationView: MKAnnotationView {
         let key = (byte(red) << 24) | (byte(green) << 16) | (byte(blue) << 8) | byte(alpha)
         if appliedColor != key {
             appliedColor = key
-            if let cached = Self.imageCache[key] {
+            if let cached = Self.imageCache.value(for: key) {
                 imageView.image = cached
             } else {
                 let configuration = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
                 let image = UIImage(systemName: "pawprint.fill", withConfiguration: configuration)?
                     .withTintColor(color, renderingMode: .alwaysOriginal)
-                if Self.imageCache.count > 64 { Self.imageCache.removeAll() }
-                Self.imageCache[key] = image
+                if let image { Self.imageCache.insert(image, for: key) }
                 imageView.image = image
             }
         }
