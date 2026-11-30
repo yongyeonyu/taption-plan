@@ -83,6 +83,17 @@ class BuildTripPackTests(unittest.TestCase):
         with self.assertRaises(b.SeedError):
             b.load_seed(write(seed) / "seed.json")
 
+    def test_tour_api_source_is_allowed_and_others_are_not(self):
+        seed = seed_with()
+        for item in seed["items"]:
+            item["source"] = "tour_api"
+        built = b.load_seed(write(seed) / "seed.json")
+        self.assertEqual({item["source"] for item in built["items"]}, {"tour_api"})
+        seed = seed_with()
+        seed["items"][0]["source"] = "tour_api_raw"
+        with self.assertRaises(b.SeedError):
+            b.load_seed(write(seed) / "seed.json")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@
   python3 scripts/trip-pack/build_trip_pack.py seed/trip/<city> --out build/trip-packs
 
 규칙(설계 4-5): 시드 원본이 팩의 본체이고, `checkedAt`·`checkedBy`는 필수이며 `checkedBy`는 비식별 표기만(메일·전화번호 형태 거절),
-라쿠텐·핫페퍼 같은 API 응답은 시드에 두지 않는다(`source`는 `seed`만). 항목이 없는 도시는 팩을 만들지 않는다(빈 팩 배포 금지).
+라쿠텐·핫페퍼 같은 API 응답은 시드에 두지 않는다(`source`는 `seed` 또는 `tour_api`). 항목이 없는 도시는 팩을 만들지 않는다(빈 팩 배포 금지).
 같은 입력이면 같은 출력이 나온다(생성 시각은 시드의 가장 늦은 확인일).
 """
 import argparse
@@ -28,6 +28,9 @@ ALLOWED = {
     "tags", "note", "source", "sourceURL", "checkedAt", "checkedBy", "photo",
 }
 REQUIRED = {"id", "category", "name", "nameKo", "area", "lat", "lng", "note", "source", "checkedAt", "checkedBy"}
+# 출처 표기. `seed`는 사람이 조사한 시드, `tour_api`는 한국관광공사 TourAPI에서 옮긴 항목이다.
+# API 응답 원문을 시드에 그대로 두지 않는다는 규칙은 그대로이고, 여기서는 출처 이름만 정한다.
+SOURCES = {"seed", "tour_api"}
 
 
 class SeedError(Exception):
@@ -48,8 +51,8 @@ def check_item(item, categories, index):
         raise SeedError(f"{where}: id 모양이 아닙니다")
     if item["category"] not in categories:
         raise SeedError(f"{where}: 선언하지 않은 카테고리 {item['category']!r}")
-    if item["source"] != "seed":
-        raise SeedError(f"{where}: source는 seed만 허용합니다(API 보강은 서버 단계에서만)")
+    if item["source"] not in SOURCES:
+        raise SeedError(f"{where}: source는 {sorted(SOURCES)} 중 하나입니다(API 응답 원문은 시드에 두지 않습니다)")
     lat, lng = item["lat"], item["lng"]
     if not (isinstance(lat, (int, float)) and isinstance(lng, (int, float)) and -90 <= lat <= 90 and -180 <= lng <= 180):
         raise SeedError(f"{where}: 좌표 범위가 아닙니다")
