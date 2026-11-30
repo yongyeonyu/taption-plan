@@ -234,246 +234,15 @@ extension MapHomeView {
                 )
                 let timeRailTop = max(0, proxy.size.height - zoomReserve - railHeight)
                 ZStack(alignment: .topLeading) {
-                    if recordingShows(\.timeSidebar) {
-                    Capsule()
-                        .fill(Color.tpAccent.opacity(0.07))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                                .stroke(Color.tpAccent.opacity(0.20), lineWidth: 0.8)
-                        }
-                        .frame(
-                            width: timeRailWidth - 12,
-                            height: selectedCardHeight
-                        )
-                        .position(
-                            x: proxy.size.width
-                                - Layout.horizontalInset
-                                - (timeRailWidth - 12) / 2,
-                            y: timeRailTop + selectedCardCenterY
-                        )
-                        .allowsHitTesting(false)
-                    }
-                    if model.settings.weatherSidebarVisible, recordingShows(\.weatherSidebar), !Self.benchHidden("weather") {
-                        let railWeather = displayWeatherContexts
-                        if let notice = MapHomeWeatherNoticePolicy.notice(
-                            status: model.weatherStatus,
-                            hasDisplayableWeather: railWeather.contains {
-                                MapHomeWeatherDisplayPolicy.isComplete($0)
-                                    && Calendar.autoupdatingCurrent.isDate(
-                                        $0.observedAt,
-                                        inSameDayAs: model.selectedDate
-                                    )
-                            }
-                        ) {
-                            MapHomeWeatherNoticeView(notice: notice, language: language)
-                                .frame(width: MapHomeWeatherNoticeView.width, alignment: .trailing)
-                                .offset(
-                                    x: weatherOriginX + Layout.weatherRailWidth
-                                        - MapHomeWeatherNoticeView.width,
-                                    y: 6
-                                )
-                                .allowsHitTesting(false)
-                        }
-                        coarseRegion {
-                            MapHomeWeatherSidebar(
-                                date: model.selectedDate,
-                                contexts: railWeather,
-                                selectedMinute: timelineSelectionMinute(at: timeline.date),
-                                language: language,
-                                visibleStartMinute: timeSidebarVisibleStartMinute,
-                                visibleDurationMinutes: timeSidebarVisibleDurationMinutes
-                            )
-                        }
-                        .offset(x: weatherOriginX)
-                        .allowsHitTesting(false)
-                    }
-                    if recordingShows(\.timeSidebar), !Self.benchHidden("timebar") {
-                    MapHomeTimeSidebar(
-                        smoothsPlayback: isDayPlaybackRunning && playbackDriver != nil,
-                        date: model.selectedDate,
-                        selectedMinute: Binding(
-                            get: { timelineSelectionMinute(at: timeline.date) },
-                            set: { minute in
-                                selectedPawprintTimestamp = nil
-                                guard selectedTimelineMinute != minute else { return }
-                                stopDayPlayback(resetProgress: true)
-                                isTimelineSelectionPinned = true
-                                selectedTimelineMinute = minute
-                            }
-                        ),
-                        visibleStartMinute: $timeSidebarVisibleStartMinute,
-                        visibleDurationMinutes: $timeSidebarVisibleDurationMinutes,
-                        activity: model.isBootstrapped
-                            ? currentActivity(at: minute)
-                            : nil,
-                        segments: timeRailSegments,
-                        planBand: travelPlanBand,
-                        detailSpans: meetingRailSpans.map { MapHomeRailDetailSpan(range: $0, pattern: .diagonal) }
-                            + timeRailSegments.flatMap(\.walkSpans).map { MapHomeRailDetailSpan(range: $0, pattern: .dots) },
-                        categoryColors: model.settings.mapCategoryColors,
-                        zoomResetToken: zoomResetToken,
-                        zoomStepToken: zoomStepToken,
-                        railWidth: timeRailWidth,
-                        maximumSelectableMinute: nil,
-                        trailingInteractionWidth: Layout.horizontalInset,
-                        onInteractionChanged: { isInteracting in
-                            if isInteracting, isDayPlaybackRunning {
-                                stopDayPlayback(resetProgress: true)
-                            }
-                            isTimelineInteractionActive = isInteracting
-                            if isInteracting {
-                                MapHomeInteractionMonitor.shared.begin("sidebar_drag", idleTimeout: 8)
-                            } else {
-                                MapHomeInteractionMonitor.shared.end("sidebar_drag")
-                            }
-                            if !isInteracting {
-                                flushDeferredWBSPlaybackProjection()
-                                recordTimelineWindow("handle_end")
-                            }
-                        },
-                        // 녹화 중에는 연필·접기·확대 단추를 그리지 않는다(REC1111A01, 영상에 필요 없음).
-                        onSectionEdit: isScreenRecording ? nil : { (selectedMinute: Int) in
-                            guard model.isBootstrapped else { return }
-                            openSectionEditor(at: selectedMinute)
-                        },
-                        onCollapse: isScreenRecording ? nil : {
-                            withAnimation(MapHomeView.sidebarToggleSpring) { isSidebarVisible = false }
-                        },
-                        onUnconfirmedReview: { segment in
-                            guard model.isBootstrapped else { return }
-                            focusedUnconfirmedReviewSegment = segment
-                            isUnconfirmedReviewPresented = true
-                        },
-                        onUnconfirmedBatch: { await quickConfirmUnconfirmed($0, as: $1) },
-                        unconfirmedMode: { MapHomePlaybackLocation.gapMode(at: timelineDate(forMinute: Double($0.startMinute + $0.endMinute) / 2), travel: currentDayDataSnapshot?.travel ?? [], readings: historicalPlaybackReadings) }
-                    )
-                    // 확대·축소는 시간선 아래 비워 둔 자리에 사이드바와 같은 폭·모서리의 알약으로 눕힌다.
-                    timelineZoomControls
-                        .opacity(isScreenRecording ? 0 : 1)
-                        .allowsHitTesting(!isScreenRecording)
-                        .position(
-                            x: proxy.size.width - Layout.horizontalInset - timeRailWidth / 2,
-                            y: proxy.size.height - 11
-                        )
-                    }
+                    selectedTimeCapsule(width: proxy.size.width, top: timeRailTop, height: selectedCardHeight, centerY: selectedCardCenterY)
+                    weatherRailColumn(at: timeline.date, originX: weatherOriginX)
+                    timeSidebarColumn(at: timeline.date, minute: minute, size: proxy.size)
 
                     let badgeColumns = scheduleBadgeColumns(railHeight: railHeight)
-                    ForEach(recordingShows(\.sidebarMemos) ? scheduleStickersForSelectedDate : []) { sticker in
-                        let window = MapHomeTimeSidebarMath.visibleWindow(
-                            startMinute: timeSidebarVisibleStartMinute,
-                            durationMinutes: timeSidebarVisibleDurationMinutes,
-                            centerMinute: effectiveTimelineMinute
-                        )
-                        let minute = minuteOfDay(for: sticker.occurredAt)
-                        let trackHeight = max(
-                            1,
-                            railHeight - MapHomeTimeSidebarMath.verticalInset * 2
-                        )
-                        let y = MapHomeTimeSidebarMath.verticalInset
-                            + trackHeight * MapHomeTimeSidebarMath.position(
-                                minute: minute,
-                                window: window
-                            )
-                        Button {
-                            if isStickerMode { selectedMapStickerEditor = .sticker(sticker.id); return }
-                            toggleSidebarNote(.sticker(sticker, minute: minute, badgeOffset: scheduleBadgeOffset(id: "sticker-\(sticker.id)", minute: minute, isEvent: false, columns: badgeColumns)))
-                        } label: {
-                            StickerGlyph(symbol: sticker.systemImage, colorHex: sticker.colorHex, size: 20)
-                                .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
-                                .foregroundStyle(Color(hex: sticker.colorHex))
-                                .frame(width: 22, height: 22)
-                                .taptionRaised(.circle, fill: .white)
-                                .taptionHitOutset(horizontal: 8, vertical: 11)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(
-                            language.text(
-                                "\(sticker.title) 일정 메모",
-                                "\(sticker.title) schedule memo"
-                            )
-                        )
-                        // 날씨 칩의 왼쪽 끝에 맞춘다(캡처로 잰 값: 칩 왼쪽 끝 x 17, 스티커 반지름 11).
-                        .position(
-                            x: scheduleBadgeBaseX + scheduleBadgeOffset(id: "sticker-\(sticker.id)", minute: minute, isEvent: false, columns: badgeColumns),
-                            y: min(
-                                max(y, MapHomeTimeSidebarMath.verticalInset),
-                                railHeight - MapHomeTimeSidebarMath.verticalInset
-                            )
-                        )
-                    }
-
-                    // 일정은 시작 시간에 구글 로고로 표시한다(스티커와 같은 열).
-                    // 시간이 있는 메모는 메모 아이콘으로 사이드바 시간에 바로 보인다.
-                    ForEach(recordingShows(\.sidebarMemos) ? timedMemosForSelectedDate : []) { memo in
-                        let window = MapHomeTimeSidebarMath.visibleWindow(
-                            startMinute: timeSidebarVisibleStartMinute,
-                            durationMinutes: timeSidebarVisibleDurationMinutes,
-                            centerMinute: effectiveTimelineMinute
-                        )
-                        let minute = minuteOfDay(for: memo.occurredAt)
-                        let trackHeight = max(1, railHeight - MapHomeTimeSidebarMath.verticalInset * 2)
-                        let y = MapHomeTimeSidebarMath.verticalInset
-                            + trackHeight * MapHomeTimeSidebarMath.position(minute: minute, window: window)
-                        Button {
-                            toggleSidebarNote(.memo(memo, minute: minute, badgeOffset: scheduleBadgeOffset(id: "memo-\(memo.id)", minute: minute, isEvent: false, columns: badgeColumns)))
-                        } label: {
-                            StickerGlyph(symbol: memo.iconSymbol(), colorHex: memo.iconColorHex, size: 20)
-                                .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
-                                .foregroundStyle(memo.isSticker ? Color(hex: memo.stickerColorHex ?? "#F28FA9") : Color.tpInk)
-                                .frame(width: 22, height: 22)
-                                .taptionRaised(.circle, fill: .white)
-                                .taptionHitOutset(horizontal: 8, vertical: 11)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(language.text("\(memo.text) 메모", "\(memo.text) memo"))
-                        .position(
-                            x: scheduleBadgeBaseX + scheduleBadgeOffset(id: "memo-\(memo.id)", minute: minute, isEvent: false, columns: badgeColumns),
-                            y: min(max(y, MapHomeTimeSidebarMath.verticalInset), railHeight - MapHomeTimeSidebarMath.verticalInset)
-                        )
-                    }
-                    ForEach(recordingShows(\.sidebarMemos) ? dayCalendarEventsForSelectedDate.filter { !$0.isAllDay } : []) { event in
-                        let window = MapHomeTimeSidebarMath.visibleWindow(
-                            startMinute: timeSidebarVisibleStartMinute,
-                            durationMinutes: timeSidebarVisibleDurationMinutes,
-                            centerMinute: effectiveTimelineMinute
-                        )
-                        let minute = minuteOfDay(for: event.span.start)
-                        let trackHeight = max(1, railHeight - MapHomeTimeSidebarMath.verticalInset * 2)
-                        let y = MapHomeTimeSidebarMath.verticalInset
-                            + trackHeight * MapHomeTimeSidebarMath.position(minute: minute, window: window)
-                        Button {
-                            toggleSidebarNote(.event(id: "\(event.id)", title: event.title, notes: event.notes, span: event.span, minute: minute, badgeOffset: scheduleBadgeOffset(id: "event-\(event.id)", minute: minute, isEvent: true, columns: badgeColumns)))
-                        } label: {
-                            MapHomeCalendarSourceLogo()
-                                .padding(3)
-                                .frame(width: 22, height: 22)
-                                .taptionRaised(.circle, fill: .white)
-                                .taptionHitOutset(horizontal: 8, vertical: 11)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(language.text("\(event.title) 일정", "\(event.title) event"))
-                        .position(
-                            x: scheduleBadgeBaseX + scheduleBadgeOffset(id: "event-\(event.id)", minute: minute, isEvent: true, columns: badgeColumns),
-                            y: min(max(y, MapHomeTimeSidebarMath.verticalInset), railHeight - MapHomeTimeSidebarMath.verticalInset)
-                        )
-                    }
-                    if let note = sidebarNote {
-                        let window = MapHomeTimeSidebarMath.visibleWindow(
-                            startMinute: timeSidebarVisibleStartMinute,
-                            durationMinutes: timeSidebarVisibleDurationMinutes,
-                            centerMinute: effectiveTimelineMinute
-                        )
-                        let y = MapHomeTimeSidebarMath.verticalInset + max(1, railHeight - MapHomeTimeSidebarMath.verticalInset * 2)
-                            * MapHomeTimeSidebarMath.position(minute: note.minute, window: window)
-                        MapHomeSidebarNoteBubble(note: note, onExpire: { sidebarNote = nil }) {
-                            selectedMapStickerEditor = note.editorTarget
-                            sidebarNote = nil
-                        }
-                        .position(
-                            x: MapHomeSidebarNoteLayout.centerX(badgeX: scheduleBadgeBaseX + note.badgeOffset),
-                            y: min(max(y, 40), railHeight - 40)
-                        )
-                    }
+                    scheduleStickerBadges(railHeight: railHeight, columns: badgeColumns)
+                    timedMemoBadges(railHeight: railHeight, columns: badgeColumns)
+                    calendarEventBadges(railHeight: railHeight, columns: badgeColumns)
+                    sidebarNoteBubble(railHeight: railHeight)
                 }
                 .onChange(of: timeline.date) { _, date in
                     refreshHomeGrowth(at: date)
@@ -498,6 +267,255 @@ extension MapHomeView {
             )
         )
         .frame(maxHeight: .infinity, alignment: .trailing)
+    }
+
+    /// 사이드바 배지·말풍선의 세로 자리. 지금 보이는 시간 창 안에서 그 분이 놓일 y.
+    private func sidebarRailY(minute: Int, railHeight: CGFloat) -> CGFloat {
+        let window = MapHomeTimeSidebarMath.visibleWindow(
+            startMinute: timeSidebarVisibleStartMinute,
+            durationMinutes: timeSidebarVisibleDurationMinutes,
+            centerMinute: effectiveTimelineMinute
+        )
+        let trackHeight = max(1, railHeight - MapHomeTimeSidebarMath.verticalInset * 2)
+        return MapHomeTimeSidebarMath.verticalInset
+            + trackHeight * MapHomeTimeSidebarMath.position(minute: minute, window: window)
+    }
+
+    /// 고른 시각 카드 뒤의 옅은 알약.
+    @ViewBuilder
+    private func selectedTimeCapsule(width: CGFloat, top: CGFloat, height: CGFloat, centerY: CGFloat) -> some View {
+        if recordingShows(\.timeSidebar) {
+        Capsule()
+            .fill(Color.tpAccent.opacity(0.07))
+            .overlay {
+                RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
+                    .stroke(Color.tpAccent.opacity(0.20), lineWidth: 0.8)
+            }
+            .frame(
+                width: timeRailWidth - 12,
+                height: height
+            )
+            .position(
+                x: width
+                    - Layout.horizontalInset
+                    - (timeRailWidth - 12) / 2,
+                y: top + centerY
+            )
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// 날씨 띠와 날씨를 못 읽었을 때의 알림.
+    @ViewBuilder
+    private func weatherRailColumn(at date: Date, originX weatherOriginX: CGFloat) -> some View {
+        if model.settings.weatherSidebarVisible, recordingShows(\.weatherSidebar), !Self.benchHidden("weather") {
+            let railWeather = displayWeatherContexts
+            if let notice = MapHomeWeatherNoticePolicy.notice(
+                status: model.weatherStatus,
+                hasDisplayableWeather: railWeather.contains {
+                    MapHomeWeatherDisplayPolicy.isComplete($0)
+                        && Calendar.autoupdatingCurrent.isDate(
+                            $0.observedAt,
+                            inSameDayAs: model.selectedDate
+                        )
+                }
+            ) {
+                MapHomeWeatherNoticeView(notice: notice, language: language)
+                    .frame(width: MapHomeWeatherNoticeView.width, alignment: .trailing)
+                    .offset(
+                        x: weatherOriginX + Layout.weatherRailWidth
+                            - MapHomeWeatherNoticeView.width,
+                        y: 6
+                    )
+                    .allowsHitTesting(false)
+            }
+            coarseRegion {
+                MapHomeWeatherSidebar(
+                    date: model.selectedDate,
+                    contexts: railWeather,
+                    selectedMinute: timelineSelectionMinute(at: date),
+                    language: language,
+                    visibleStartMinute: timeSidebarVisibleStartMinute,
+                    visibleDurationMinutes: timeSidebarVisibleDurationMinutes
+                )
+            }
+            .offset(x: weatherOriginX)
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// 시간 막대와 그 아래 확대·축소 알약.
+    @ViewBuilder
+    private func timeSidebarColumn(at date: Date, minute: Int, size: CGSize) -> some View {
+        if recordingShows(\.timeSidebar), !Self.benchHidden("timebar") {
+        MapHomeTimeSidebar(
+            smoothsPlayback: isDayPlaybackRunning && playbackDriver != nil,
+            date: model.selectedDate,
+            selectedMinute: Binding(
+                get: { timelineSelectionMinute(at: date) },
+                set: { minute in
+                    selectedPawprintTimestamp = nil
+                    guard selectedTimelineMinute != minute else { return }
+                    stopDayPlayback(resetProgress: true)
+                    isTimelineSelectionPinned = true
+                    selectedTimelineMinute = minute
+                }
+            ),
+            visibleStartMinute: $timeSidebarVisibleStartMinute,
+            visibleDurationMinutes: $timeSidebarVisibleDurationMinutes,
+            activity: model.isBootstrapped
+                ? currentActivity(at: minute)
+                : nil,
+            segments: timeRailSegments,
+            planBand: travelPlanBand,
+            detailSpans: meetingRailSpans.map { MapHomeRailDetailSpan(range: $0, pattern: .diagonal) }
+                + timeRailSegments.flatMap(\.walkSpans).map { MapHomeRailDetailSpan(range: $0, pattern: .dots) },
+            categoryColors: model.settings.mapCategoryColors,
+            zoomResetToken: zoomResetToken,
+            zoomStepToken: zoomStepToken,
+            railWidth: timeRailWidth,
+            maximumSelectableMinute: nil,
+            trailingInteractionWidth: Layout.horizontalInset,
+            onInteractionChanged: { isInteracting in
+                if isInteracting, isDayPlaybackRunning {
+                    stopDayPlayback(resetProgress: true)
+                }
+                isTimelineInteractionActive = isInteracting
+                if isInteracting {
+                    MapHomeInteractionMonitor.shared.begin("sidebar_drag", idleTimeout: 8)
+                } else {
+                    MapHomeInteractionMonitor.shared.end("sidebar_drag")
+                }
+                if !isInteracting {
+                    flushDeferredWBSPlaybackProjection()
+                    recordTimelineWindow("handle_end")
+                }
+            },
+            // 녹화 중에는 연필·접기·확대 단추를 그리지 않는다(REC1111A01, 영상에 필요 없음).
+            onSectionEdit: isScreenRecording ? nil : { (selectedMinute: Int) in
+                guard model.isBootstrapped else { return }
+                openSectionEditor(at: selectedMinute)
+            },
+            onCollapse: isScreenRecording ? nil : {
+                withAnimation(MapHomeView.sidebarToggleSpring) { isSidebarVisible = false }
+            },
+            onUnconfirmedReview: { segment in
+                guard model.isBootstrapped else { return }
+                focusedUnconfirmedReviewSegment = segment
+                isUnconfirmedReviewPresented = true
+            },
+            onUnconfirmedBatch: { await quickConfirmUnconfirmed($0, as: $1) },
+            unconfirmedMode: { MapHomePlaybackLocation.gapMode(at: timelineDate(forMinute: Double($0.startMinute + $0.endMinute) / 2), travel: currentDayDataSnapshot?.travel ?? [], readings: historicalPlaybackReadings) }
+        )
+        // 확대·축소는 시간선 아래 비워 둔 자리에 사이드바와 같은 폭·모서리의 알약으로 눕힌다.
+        timelineZoomControls
+            .opacity(isScreenRecording ? 0 : 1)
+            .allowsHitTesting(!isScreenRecording)
+            .position(
+                x: size.width - Layout.horizontalInset - timeRailWidth / 2,
+                y: size.height - 11
+            )
+        }
+    }
+
+    /// 일정 스티커 단추.
+    @ViewBuilder
+    private func scheduleStickerBadges(railHeight: CGFloat, columns badgeColumns: [String: Int]) -> some View {
+        ForEach(recordingShows(\.sidebarMemos) ? scheduleStickersForSelectedDate : []) { sticker in
+            let minute = minuteOfDay(for: sticker.occurredAt)
+            let y = sidebarRailY(minute: minute, railHeight: railHeight)
+            Button {
+                if isStickerMode { selectedMapStickerEditor = .sticker(sticker.id); return }
+                toggleSidebarNote(.sticker(sticker, minute: minute, badgeOffset: scheduleBadgeOffset(id: "sticker-\(sticker.id)", minute: minute, isEvent: false, columns: badgeColumns)))
+            } label: {
+                StickerGlyph(symbol: sticker.systemImage, colorHex: sticker.colorHex, size: 20)
+                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                    .foregroundStyle(Color(hex: sticker.colorHex))
+                    .frame(width: 22, height: 22)
+                    .taptionRaised(.circle, fill: .white)
+                    .taptionHitOutset(horizontal: 8, vertical: 11)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                language.text(
+                    "\(sticker.title) 일정 메모",
+                    "\(sticker.title) schedule memo"
+                )
+            )
+            // 날씨 칩의 왼쪽 끝에 맞춘다(캡처로 잰 값: 칩 왼쪽 끝 x 17, 스티커 반지름 11).
+            .position(
+                x: scheduleBadgeBaseX + scheduleBadgeOffset(id: "sticker-\(sticker.id)", minute: minute, isEvent: false, columns: badgeColumns),
+                y: min(
+                    max(y, MapHomeTimeSidebarMath.verticalInset),
+                    railHeight - MapHomeTimeSidebarMath.verticalInset
+                )
+            )
+        }
+    }
+
+    /// 시간이 있는 메모는 메모 아이콘으로 사이드바 시간에 바로 보인다.
+    @ViewBuilder
+    private func timedMemoBadges(railHeight: CGFloat, columns badgeColumns: [String: Int]) -> some View {
+        ForEach(recordingShows(\.sidebarMemos) ? timedMemosForSelectedDate : []) { memo in
+            let minute = minuteOfDay(for: memo.occurredAt)
+            let y = sidebarRailY(minute: minute, railHeight: railHeight)
+            Button {
+                toggleSidebarNote(.memo(memo, minute: minute, badgeOffset: scheduleBadgeOffset(id: "memo-\(memo.id)", minute: minute, isEvent: false, columns: badgeColumns)))
+            } label: {
+                StickerGlyph(symbol: memo.iconSymbol(), colorHex: memo.iconColorHex, size: 20)
+                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
+                    .foregroundStyle(memo.isSticker ? Color(hex: memo.stickerColorHex ?? "#F28FA9") : Color.tpInk)
+                    .frame(width: 22, height: 22)
+                    .taptionRaised(.circle, fill: .white)
+                    .taptionHitOutset(horizontal: 8, vertical: 11)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(language.text("\(memo.text) 메모", "\(memo.text) memo"))
+            .position(
+                x: scheduleBadgeBaseX + scheduleBadgeOffset(id: "memo-\(memo.id)", minute: minute, isEvent: false, columns: badgeColumns),
+                y: min(max(y, MapHomeTimeSidebarMath.verticalInset), railHeight - MapHomeTimeSidebarMath.verticalInset)
+            )
+        }
+    }
+
+    /// 일정은 시작 시간에 구글 로고로 표시한다(스티커와 같은 열).
+    @ViewBuilder
+    private func calendarEventBadges(railHeight: CGFloat, columns badgeColumns: [String: Int]) -> some View {
+        ForEach(recordingShows(\.sidebarMemos) ? dayCalendarEventsForSelectedDate.filter { !$0.isAllDay } : []) { event in
+            let minute = minuteOfDay(for: event.span.start)
+            let y = sidebarRailY(minute: minute, railHeight: railHeight)
+            Button {
+                toggleSidebarNote(.event(id: "\(event.id)", title: event.title, notes: event.notes, span: event.span, minute: minute, badgeOffset: scheduleBadgeOffset(id: "event-\(event.id)", minute: minute, isEvent: true, columns: badgeColumns)))
+            } label: {
+                MapHomeCalendarSourceLogo()
+                    .padding(3)
+                    .frame(width: 22, height: 22)
+                    .taptionRaised(.circle, fill: .white)
+                    .taptionHitOutset(horizontal: 8, vertical: 11)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(language.text("\(event.title) 일정", "\(event.title) event"))
+            .position(
+                x: scheduleBadgeBaseX + scheduleBadgeOffset(id: "event-\(event.id)", minute: minute, isEvent: true, columns: badgeColumns),
+                y: min(max(y, MapHomeTimeSidebarMath.verticalInset), railHeight - MapHomeTimeSidebarMath.verticalInset)
+            )
+        }
+    }
+
+    /// 눌린 배지의 말풍선.
+    @ViewBuilder
+    private func sidebarNoteBubble(railHeight: CGFloat) -> some View {
+        if let note = sidebarNote {
+                                    let y = sidebarRailY(minute: note.minute, railHeight: railHeight)
+            MapHomeSidebarNoteBubble(note: note, onExpire: { sidebarNote = nil }) {
+                selectedMapStickerEditor = note.editorTarget
+                sidebarNote = nil
+            }
+            .position(
+                x: MapHomeSidebarNoteLayout.centerX(badgeX: scheduleBadgeBaseX + note.badgeOffset),
+                y: min(max(y, 40), railHeight - 40)
+            )
+        }
     }
 
     var timelineZoomControls: some View {
