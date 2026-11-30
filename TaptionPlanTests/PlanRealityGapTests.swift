@@ -243,4 +243,12 @@ final class PlanRealityGapTests: XCTestCase {
         XCTAssertFalse(PlanRealityDay.sameRoute([a, b], [a]))
         XCTAssertFalse(PlanRealityDay.sameRoute([a], [b]))
     }
+
+    /// 상위 일정이 빠진 하위 일정(AI로 다시 가져와 상위가 사라짐)은 굵은 곳 줄로 보인다(REV1130A01). 상위가 있으면 여전히 묶인다.
+    func testOrphanDetailItemShowsAsItsOwnRow() {
+        let items = [item("a", (10, 0), (11, 0)), item("a1", (10, 30), (10, 50), parent: "a"),
+                     item("x1", (14, 0), (14, 30), parent: "gone"), item("self", (16, 0), (16, 30), parent: "self")]
+        let result = PlanRealityGap.day(.init(tripItems: items, day: day, now: at(9)))
+        XCTAssertEqual(result.items.map(\.id), ["item:t1/a", "item:t1/x1", "item:t1/self"])
+    }
 }

@@ -184,12 +184,17 @@ enum PlanRealityGap {
         }
         let parents = Set(dayPlans.compactMap(\.parentID))
         let itemByPlan = Dictionary(input.tripItems.compactMap { item in item.planID.map { ($0, item) } }, uniquingKeysWith: { first, _ in first })
-        var rows = dayPlans.filter { !parents.contains($0.id) && itemByPlan[$0.id]?.parentItemID == nil }.map {
+        // 상위 일정이 목록에 있을 때만 하위로 친다. 상위가 없어진 일정(AI로 다시 가져와 상위가 빠짐)은 굵은 곳으로 보인다(여행 표와 같음, REV1130A01).
+        let itemKeys = Set(input.tripItems.map { "\($0.tripID)/\($0.itemID)" })
+        func isChild(_ item: TravelTripItem) -> Bool {
+            item.parentItemID.map { $0 != item.itemID && itemKeys.contains("\(item.tripID)/\($0)") } ?? false
+        }
+        var rows = dayPlans.filter { !parents.contains($0.id) && !(itemByPlan[$0.id].map(isChild) ?? false) }.map {
             Row(id: "plan:\($0.id.uuidString)", title: $0.title.trimmingCharacters(in: .whitespacesAndNewlines), span: $0.span, plan: $0, item: itemByPlan[$0.id])
         }
         let planned = Set(dayPlans.map(\.id))
         rows += input.tripItems.filter { item in
-            item.parentItemID == nil && item.end > item.start && !(item.planID.map(planned.contains) ?? false)
+            !isChild(item) && item.end > item.start && !(item.planID.map(planned.contains) ?? false)
                 && TimeSpan(start: item.start, end: item.end).intersection(with: input.day) != nil
         }.map { Row(id: "item:\($0.tripID)/\($0.itemID)", title: $0.title, span: TimeSpan(start: $0.start, end: $0.end), item: $0) }
         return rows.sorted { ($0.span.start, $0.id) < ($1.span.start, $1.id) }
