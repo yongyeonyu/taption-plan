@@ -512,7 +512,7 @@ final class SensorDayStoreTests: XCTestCase {
         in span: TimeSpan,
         model: AppModel
     ) async -> Bool {
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             let loaded = await model.sensorReadingsLoadResult(in: span)
             if loaded.watchSummaries.contains(where: {
                 $0.rawEventID == summary.rawEventID
@@ -529,7 +529,7 @@ final class SensorDayStoreTests: XCTestCase {
         _ summary: TaptionWatchSensorSummary
     ) async -> Bool {
         let key = "taption.watch-summary-applied-high-water.v1.\(summary.sessionID.uuidString)"
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             if let data = UserDefaults.standard.data(forKey: key),
                let applied = try? PropertyListDecoder().decode(
                    WatchSummaryHighWaterFixture.self,
@@ -840,7 +840,7 @@ final class SensorDayStoreTests: XCTestCase {
         stream.yield(first)
         let firstPersisted = await service.waitForPersistedReading(
             after: 0,
-            timeout: 1
+            timeout: 3 // 묶음 지연은 5초다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
         )
         XCTAssertTrue(firstPersisted)
 
@@ -852,7 +852,7 @@ final class SensorDayStoreTests: XCTestCase {
         stream.yield(second)
         let secondPersisted = await service.waitForPersistedReading(
             after: persistedCount,
-            timeout: 1
+            timeout: 3 // 묶음 지연은 5초다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
         )
         XCTAssertTrue(secondPersisted)
         await service.stopCollectionAndWait()
@@ -1534,7 +1534,7 @@ final class SensorDayStoreTests: XCTestCase {
         await repository.blockNextSave()
         try deliverWatchSummary(stale, through: service)
 
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             let stored = try await restartedDatabase.watchSummaries(
                 in: TimeSpan(
                     start: startedAt,
@@ -1572,7 +1572,7 @@ final class SensorDayStoreTests: XCTestCase {
             model.snapshot.actuals.first { $0.id == sessionID }?.endedAt,
             Optional(latest.endedAt)
         )
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             if !acknowledgements.values.isEmpty { break }
             try await Task.sleep(for: .milliseconds(10))
         }
@@ -1677,7 +1677,7 @@ final class SensorDayStoreTests: XCTestCase {
         await repository.releaseBlockedSave()
         let summaryApplied = await waitForWatchSummaryApplied(summary)
         XCTAssertTrue(summaryApplied)
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             if !acknowledgements.values.isEmpty { break }
             try await Task.sleep(for: .milliseconds(10))
         }
@@ -1739,7 +1739,7 @@ final class SensorDayStoreTests: XCTestCase {
         _ = await otherSave.value
         let summaryApplied = await waitForWatchSummaryApplied(summary)
         XCTAssertTrue(summaryApplied, "합쳐진 저장으로 적용을 버리지 않는다")
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             if !acknowledgements.values.isEmpty { break }
             try await Task.sleep(for: .milliseconds(10))
         }
@@ -1821,7 +1821,7 @@ final class SensorDayStoreTests: XCTestCase {
             end: startedAt.addingTimeInterval(101)
         )
         var archivedIDs = Set<UUID>()
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             archivedIDs = Set(
                 try await readingArchive.routeReadings(in: span).map(\.id)
             )
@@ -1937,7 +1937,7 @@ final class SensorDayStoreTests: XCTestCase {
             end: stale.endedAt.addingTimeInterval(1)
         )
         var staleWasStored = false
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             let summaries = try await restartedDatabase.watchSummaries(in: staleSpan)
             if summaries.contains(where: { $0.sequence == stale.sequence }) {
                 staleWasStored = true
@@ -2031,7 +2031,7 @@ final class SensorDayStoreTests: XCTestCase {
         try deliverWatchSummary(lower, through: service)
 
         var retainedEnd: Date?
-        for _ in 0..<100 {
+        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
             let stored = try await database.watchSummaries(
                 in: TimeSpan(
                     start: anchor,
