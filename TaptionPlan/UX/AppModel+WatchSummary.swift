@@ -171,119 +171,26 @@ extension AppModel {
         } catch {
             return false
         }
-        let version = WatchSummaryVersion(
-            sequence: summary.sequence,
-            revision: summary.ambientRevision ?? 0
-        )
+        let version = Self.watchSummaryVersion(summary)
         let previousVersion = latestWatchSummaryVersion[summary.sessionID]
         let appliedVersion = appliedWatchSummaryVersion[summary.sessionID]
-        let isOlder = previousVersion.map { version < $0 } ?? false
-        let isAlreadyApplied = appliedVersion.map { version <= $0 } ?? false
-        if isOlder {
-            guard await persistWatchSummaryForDelivery(summary) else {
-                return false
-            }
-            guard await persistWatchSummaryReadings(summary),
-                  acceptsDataMutation(capturedAt: summary.endedAt) else {
-                return false
-            }
-            Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
-            if let previousVersion,
-               appliedVersion.map({ $0 < previousVersion }) ?? true {
-                let latest: TaptionWatchSensorSummary?
-                do {
-                    latest = try await latestPersistedWatchSummary(
-                        for: summary.sessionID
-                    )
-                } catch {
-                    return false
-                }
-                guard let latest,
-                      Self.watchSummaryVersion(latest) == previousVersion else {
-                    return false
-                }
-                return await applyWatchSensorSummary(
-                    latest,
-                    receivedAt: receivedAt,
-                    requestID: requestID
-                )
-            }
-            return true
+        if previousVersion.map({ version < $0 }) ?? false {
+            return await applyOlderWatchSummary(
+                summary, version: version, previousVersion: previousVersion,
+                appliedVersion: appliedVersion, receivedAt: receivedAt, requestID: requestID
+            )
         }
-        if isAlreadyApplied {
-            guard await persistWatchSummaryForDelivery(summary),
-                  await persistWatchSummaryReadings(summary),
-                  acceptsDataMutation(capturedAt: summary.endedAt) else {
-                return false
-            }
-            Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
-            return true
+        if appliedVersion.map({ version <= $0 }) ?? false {
+            return await keepAlreadyAppliedWatchSummary(summary, version: version)
         }
         latestWatchSummaryVersion[summary.sessionID] = version
         if summary.isFinal {
             finalizedWatchSummarySessionIDs.insert(summary.sessionID)
         }
-        var dataKinds: Set<AppleWatchDataKind> = [.motion, .activity]
-        if summary.latestHeartRate != nil
-            || summary.averageHeartRate != nil
-            || summary.maximumHeartRate != nil {
-            dataKinds.insert(.heartRate)
-        }
-        if !(summary.routePoints ?? []).isEmpty {
-            dataKinds.insert(.route)
-        }
-        TaptionDiagnosticsLog.record(
-            "watch_sensor_summary_apply_started",
-            fields: [
-                "sequence": String(summary.sequence),
-                "samples": String(summary.accelerometerSampleCount),
-                "final": String(summary.isFinal),
-                "ambient": String(summary.isAmbient == true),
-                "has_route": String(!(summary.routePoints ?? []).isEmpty),
-                "data_kinds": dataKinds.map(\.rawValue)
-                    .sorted().joined(separator: ","),
-            ]
-        )
-        var storedInDayDatabase = false
-        if let dayDatabase {
-            do {
-                try await dayDatabase.recordWatchSummary(summary)
-                storedInDayDatabase = true
-                TaptionDiagnosticsLog.record(
-                    "watch_day_database_merge_succeeded",
-                    fields: ["sequence": String(summary.sequence)]
-                )
-            } catch {
-                TaptionDiagnosticsLog.record(
-                    "watch_day_database_merge_failed",
-                    level: .error,
-                    fields: TaptionDiagnosticError.fields(for: error).merging([
-                        "sequence": String(summary.sequence),
-                    ]) { _, new in new }
-                )
-            }
-        }
-        guard storedInDayDatabase else {
-            if acceptsDataMutation(capturedAt: summary.endedAt) {
-                userFacingError = AppLanguagePreference.text(
-                    korean: "Apple Watch 센서 기록을 저장하지 못했습니다.",
-                    english: "Could not save Apple Watch sensor records."
-                )
-            }
-            if latestWatchSummaryVersion[summary.sessionID] == version {
-                latestWatchSummaryVersion[summary.sessionID] = previousVersion
-                if summary.isFinal {
-                    finalizedWatchSummarySessionIDs.remove(summary.sessionID)
-                }
-            }
-            TaptionDiagnosticsLog.record(
-                "watch_sensor_summary_persistence_failed",
-                level: .error,
-                fields: [
-                    "session": summary.sessionID.uuidString,
-                    "sequence": String(summary.sequence),
-                ]
-            )
+        let dataKinds = Self.watchSummaryDataKinds(summary)
+        recordWatchSummaryApplyStarted(summary, dataKinds: dataKinds)
+        guard await storeWatchSummaryInDayDatabase(summary) else {
+            rollBackUnstoredWatchSummary(summary, version: version, previousVersion: previousVersion)
             return false
         }
         Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
@@ -296,11 +203,167 @@ extension AppModel {
             receivedAt: receivedAt,
             requestID: requestID
         )
+        noteWatchSummaryHeartRate(summary)
+        updateWatchTrackingSession(from: summary)
+        await archiveRawDeviceData(
+            source: .appleWatch,
+            kind: "watch-sensor-summary",
+            payload: summary,
+            capturedAt: summary.endedAt
+        )
+        guard acceptsDataMutation(capturedAt: summary.endedAt),
+              isCurrentWatchSummary(summary, version: version)
+        else { return false }
+        forEachWatchSummaryDay(summary) { dayLoadCoordinator?.invalidate(day: $0) }
+        return await mergeWatchSummaryIntoRecords(summary, version: version)
+    }
+
+    /// 이미 받은 것보다 오래된 요약. 원본만 남기고, 최신 요약이 아직 적용되지 않았으면 그것을 다시 적용한다.
+    private func applyOlderWatchSummary(
+        _ summary: TaptionWatchSensorSummary,
+        version: WatchSummaryVersion,
+        previousVersion: WatchSummaryVersion?,
+        appliedVersion: WatchSummaryVersion?,
+        receivedAt: Date,
+        requestID: String?
+    ) async -> Bool {
+        guard await persistWatchSummaryForDelivery(summary) else {
+            return false
+        }
+        guard await persistWatchSummaryReadings(summary),
+              acceptsDataMutation(capturedAt: summary.endedAt) else {
+            return false
+        }
+        Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
+        if let previousVersion,
+           appliedVersion.map({ $0 < previousVersion }) ?? true {
+            let latest: TaptionWatchSensorSummary?
+            do {
+                latest = try await latestPersistedWatchSummary(
+                    for: summary.sessionID
+                )
+            } catch {
+                return false
+            }
+            guard let latest,
+                  Self.watchSummaryVersion(latest) == previousVersion else {
+                return false
+            }
+            return await applyWatchSensorSummary(
+                latest,
+                receivedAt: receivedAt,
+                requestID: requestID
+            )
+        }
+        return true
+    }
+
+    /// 이미 적용한 요약이 다시 왔다. 원본만 다시 남기고 기록은 건드리지 않는다.
+    private func keepAlreadyAppliedWatchSummary(
+        _ summary: TaptionWatchSensorSummary,
+        version: WatchSummaryVersion
+    ) async -> Bool {
+        guard await persistWatchSummaryForDelivery(summary),
+              await persistWatchSummaryReadings(summary),
+              acceptsDataMutation(capturedAt: summary.endedAt) else {
+            return false
+        }
+        Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
+        return true
+    }
+
+    /// 요약에 든 자료 종류. 연결 상태 화면이 「무엇을 받았는지」로 쓴다.
+    static func watchSummaryDataKinds(_ summary: TaptionWatchSensorSummary) -> Set<AppleWatchDataKind> {
+        var dataKinds: Set<AppleWatchDataKind> = [.motion, .activity]
+        if summary.latestHeartRate != nil
+            || summary.averageHeartRate != nil
+            || summary.maximumHeartRate != nil {
+            dataKinds.insert(.heartRate)
+        }
+        if !(summary.routePoints ?? []).isEmpty {
+            dataKinds.insert(.route)
+        }
+        return dataKinds
+    }
+
+    private func recordWatchSummaryApplyStarted(
+        _ summary: TaptionWatchSensorSummary,
+        dataKinds: Set<AppleWatchDataKind>
+    ) {
+        TaptionDiagnosticsLog.record(
+            "watch_sensor_summary_apply_started",
+            fields: [
+                "sequence": String(summary.sequence),
+                "samples": String(summary.accelerometerSampleCount),
+                "final": String(summary.isFinal),
+                "ambient": String(summary.isAmbient == true),
+                "has_route": String(!(summary.routePoints ?? []).isEmpty),
+                "data_kinds": dataKinds.map(\.rawValue)
+                    .sorted().joined(separator: ","),
+            ]
+        )
+    }
+
+    /// 하루 데이터베이스에 원본 요약을 남긴다. 데이터베이스가 없거나 실패하면 거짓.
+    private func storeWatchSummaryInDayDatabase(_ summary: TaptionWatchSensorSummary) async -> Bool {
+        guard let dayDatabase else { return false }
+        do {
+            try await dayDatabase.recordWatchSummary(summary)
+            TaptionDiagnosticsLog.record(
+                "watch_day_database_merge_succeeded",
+                fields: ["sequence": String(summary.sequence)]
+            )
+            return true
+        } catch {
+            TaptionDiagnosticsLog.record(
+                "watch_day_database_merge_failed",
+                level: .error,
+                fields: TaptionDiagnosticError.fields(for: error).merging([
+                    "sequence": String(summary.sequence),
+                ]) { _, new in new }
+            )
+            return false
+        }
+    }
+
+    /// 원본을 못 남긴 요약은 받지 않은 것으로 되돌린다. 그 사이 더 새 요약이 왔으면 그대로 둔다.
+    private func rollBackUnstoredWatchSummary(
+        _ summary: TaptionWatchSensorSummary,
+        version: WatchSummaryVersion,
+        previousVersion: WatchSummaryVersion?
+    ) {
+        if acceptsDataMutation(capturedAt: summary.endedAt) {
+            userFacingError = AppLanguagePreference.text(
+                korean: "Apple Watch 센서 기록을 저장하지 못했습니다.",
+                english: "Could not save Apple Watch sensor records."
+            )
+        }
+        if latestWatchSummaryVersion[summary.sessionID] == version {
+            latestWatchSummaryVersion[summary.sessionID] = previousVersion
+            if summary.isFinal {
+                finalizedWatchSummarySessionIDs.remove(summary.sessionID)
+            }
+        }
+        TaptionDiagnosticsLog.record(
+            "watch_sensor_summary_persistence_failed",
+            level: .error,
+            fields: [
+                "session": summary.sessionID.uuidString,
+                "sequence": String(summary.sequence),
+            ]
+        )
+    }
+
+    private func noteWatchSummaryHeartRate(_ summary: TaptionWatchSensorSummary) {
         if let heartRate = summary.latestHeartRate,
            heartRate.isFinite, heartRate > 0 {
             latestHeartRate = heartRate
             latestHeartRateUpdatedAt = summary.endedAt
         }
+    }
+
+    /// 운동 요약이 오면 Watch 추적 세션을 열고, 마지막 요약이 오면 닫는다. 평상시 요약은 세션을 열지 않는다.
+    private func updateWatchTrackingSession(from summary: TaptionWatchSensorSummary) {
         if summary.isFinal {
             if activeTrackingSession?.id == summary.sessionID {
                 activeTrackingSession = nil
@@ -333,48 +396,35 @@ extension AppModel {
             TrackingSessionRecoveryStore.save(session)
             lastTrackingSessionRecoveryPersistAt = summary.endedAt
         }
-        await archiveRawDeviceData(
-            source: .appleWatch,
-            kind: "watch-sensor-summary",
-            payload: summary,
-            capturedAt: summary.endedAt
-        )
-        guard acceptsDataMutation(capturedAt: summary.endedAt),
-              isCurrentWatchSummary(summary, version: version)
-        else { return false }
-        dayLoadCoordinator?.invalidate(day: summary.startedAt)
+    }
+
+    /// 요약이 걸친 날마다 한 번씩(시작 날, 끝 날이 다르면 끝 날도).
+    private func forEachWatchSummaryDay(
+        _ summary: TaptionWatchSensorSummary,
+        _ body: (Date) -> Void
+    ) {
+        body(summary.startedAt)
         if !Calendar.autoupdatingCurrent.isDate(
             summary.startedAt,
             inSameDayAs: summary.endedAt
         ) {
-            dayLoadCoordinator?.invalidate(day: summary.endedAt)
+            body(summary.endedAt)
         }
+    }
+
+    /// 배운 행동·제안을 반영해 기록에 넣고, 저장이 끝나면 적용 표시를 남긴다.
+    private func mergeWatchSummaryIntoRecords(
+        _ summary: TaptionWatchSensorSummary,
+        version: WatchSummaryVersion
+    ) async -> Bool {
         let atHome = isWatchSummaryAtHome(summary)
         let resolution = WatchActivityPersonalizationEngine.resolve(
             summary,
             atHome: atHome,
             learnedSamples: WatchActivityLearningStore.read()
         )
-        var interpretedSummary = summary
-        if let learned = resolution.learnedBehavior {
-            interpretedSummary.behavior = learned.kind
-            interpretedSummary.behaviorConfidenceScore = learned.confidenceScore
-            interpretedSummary.behaviorEvidence = Array(Set(
-                (summary.behaviorEvidence ?? []) + learned.evidence
-            )).sorted()
-            interpretedSummary.behaviorModelVersion = learned.modelVersion
-        }
-        let previousSuggestion = pendingWatchActivitySuggestion
-        if let suggestion = resolution.suggestion {
-            pendingWatchActivitySuggestion = mergingWatchSuggestion(suggestion)
-        } else if resolution.learnedBehavior != nil
-                    || (pendingWatchActivitySuggestion?.sensorSessionID
-                        == summary.sessionID && summary.isFinal) {
-            pendingWatchActivitySuggestion = nil
-        }
-        if previousSuggestion != pendingWatchActivitySuggestion {
-            publishWatchPayload()
-        }
+        let interpretedSummary = Self.interpretedWatchSummary(summary, learned: resolution.learnedBehavior)
+        updateWatchActivitySuggestion(resolution, for: summary)
         if summary.isAmbient != true {
             guard await persistWatchSummaryReadings(summary),
                   acceptsDataMutation(capturedAt: summary.endedAt),
@@ -387,10 +437,10 @@ extension AppModel {
               isCurrentWatchSummary(summary, version: version) else {
             return false
         }
-        let linkedPlan = summary.linkedPlanID.flatMap { planID in
-            snapshot.plans.first { $0.id == planID }
-        }
         if resolution.suggestion == nil {
+            let linkedPlan = summary.linkedPlanID.flatMap { planID in
+                snapshot.plans.first { $0.id == planID }
+            }
             snapshot.actuals = AppleWatchSensorActivityEngine.upserting(
                 interpretedSummary,
                 into: snapshot.actuals,
@@ -401,24 +451,7 @@ extension AppModel {
             )
             snapshot.actuals = WatchHomeWindow.trimmingAwayFromHome(snapshot.actuals, away: awayFromHomeSpans(), asOf: Date())
         } else {
-            // 답변 전에는 후보를 최종 활동으로 보이지 않는다. 원시 센서와
-            // 요약 아카이브는 위에서 이미 보존했다.
-            // 평상시 세션은 며칠을 잇는다. 이번 묶음과 겹치는 기록만 내린다(WSN1112A01).
-            let pendingSpan = summary.isAmbient == true
-                ? TimeSpan(start: summary.startedAt, end: max(summary.startedAt, summary.endedAt))
-                : nil
-            snapshot.actuals.removeAll { actual in
-                guard actual.source == .appleWatch, !actual.manuallyCorrected,
-                      actual.id == summary.sessionID
-                        || actual.sensorChunkID == summary.sessionID else {
-                    return false
-                }
-                guard let pendingSpan, actual.id != summary.sessionID else {
-                    return true
-                }
-                return actual.span(asOf: pendingSpan.end)
-                    .intersection(with: pendingSpan) != nil
-            }
+            removeWatchRecordsAwaitingAnswer(for: summary)
         }
         snapshot.actuals = ActualRecordSuppressionEngine.visibleRecords(
             from: snapshot.actuals,
@@ -432,20 +465,65 @@ extension AppModel {
             return false
         }
         markWatchSummaryApplied(version, for: summary.sessionID)
-        scheduleSensorAnalysis(
-            containing: summary.startedAt,
-            immediately: summary.isFinal
-        )
-        if !Calendar.autoupdatingCurrent.isDate(
-            summary.startedAt,
-            inSameDayAs: summary.endedAt
-        ) {
-            scheduleSensorAnalysis(
-                containing: summary.endedAt,
-                immediately: summary.isFinal
-            )
+        forEachWatchSummaryDay(summary) {
+            scheduleSensorAnalysis(containing: $0, immediately: summary.isFinal)
         }
         return true
+    }
+
+    /// 사용자가 가르친 행동이 있으면 요약의 행동·근거를 그것으로 바꾼다.
+    static func interpretedWatchSummary(
+        _ summary: TaptionWatchSensorSummary,
+        learned: WatchBehaviorInference?
+    ) -> TaptionWatchSensorSummary {
+        var interpretedSummary = summary
+        if let learned {
+            interpretedSummary.behavior = learned.kind
+            interpretedSummary.behaviorConfidenceScore = learned.confidenceScore
+            interpretedSummary.behaviorEvidence = Array(Set(
+                (summary.behaviorEvidence ?? []) + learned.evidence
+            )).sorted()
+            interpretedSummary.behaviorModelVersion = learned.modelVersion
+        }
+        return interpretedSummary
+    }
+
+    /// 물어볼 후보가 생기면 합쳐 두고, 배운 행동이 있거나 그 세션이 끝나면 지운다. 바뀌면 Watch에 알린다.
+    private func updateWatchActivitySuggestion(
+        _ resolution: WatchActivityResolution,
+        for summary: TaptionWatchSensorSummary
+    ) {
+        let previousSuggestion = pendingWatchActivitySuggestion
+        if let suggestion = resolution.suggestion {
+            pendingWatchActivitySuggestion = mergingWatchSuggestion(suggestion)
+        } else if resolution.learnedBehavior != nil
+                    || (pendingWatchActivitySuggestion?.sensorSessionID
+                        == summary.sessionID && summary.isFinal) {
+            pendingWatchActivitySuggestion = nil
+        }
+        if previousSuggestion != pendingWatchActivitySuggestion {
+            publishWatchPayload()
+        }
+    }
+
+    /// 답변 전에는 후보를 최종 활동으로 보이지 않는다. 원시 센서와 요약 아카이브는 앞에서 이미 보존했다.
+    /// 평상시 세션은 며칠을 잇는다. 이번 묶음과 겹치는 기록만 내린다(WSN1112A01).
+    private func removeWatchRecordsAwaitingAnswer(for summary: TaptionWatchSensorSummary) {
+        let pendingSpan = summary.isAmbient == true
+            ? TimeSpan(start: summary.startedAt, end: max(summary.startedAt, summary.endedAt))
+            : nil
+        snapshot.actuals.removeAll { actual in
+            guard actual.source == .appleWatch, !actual.manuallyCorrected,
+                  actual.id == summary.sessionID
+                    || actual.sensorChunkID == summary.sessionID else {
+                return false
+            }
+            guard let pendingSpan, actual.id != summary.sessionID else {
+                return true
+            }
+            return actual.span(asOf: pendingSpan.end)
+                .intersection(with: pendingSpan) != nil
+        }
     }
 
     private func persistWatchSummaryReadings(

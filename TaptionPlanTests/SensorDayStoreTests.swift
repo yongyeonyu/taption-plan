@@ -2868,3 +2868,97 @@ final class SensorDayStoreTests: XCTestCase {
         XCTAssertLessThan(warmP95, 5)
     }
 }
+
+// MARK: - Watch 요약 적용의 세션·심박·저장 실패 (REF1130A04)
+
+/// `applyWatchSensorSummary`를 나누기 전에 붙였다. 기존 시험이 다루지 않던 갈래를 고정한다.
+extension SensorDayStoreTests {
+    @MainActor
+    private func withWatchSummaryState(
+        _ sessionID: UUID,
+        _ body: (URL, PlanDayDatabase) async throws -> Void
+    ) async throws {
+        let deletionFence = DataDeletionFenceTestFixture()
+        defer { deletionFence.restore() }
+        let previousRecovery = TrackingSessionRecoveryStore.read()
+        defer {
+            if let previousRecovery { TrackingSessionRecoveryStore.save(previousRecovery) } else { TrackingSessionRecoveryStore.clear() }
+        }
+        let keys = ["taption.watch-summary-high-water.v1.\(sessionID.uuidString)",
+                    "taption.watch-summary-applied-high-water.v1.\(sessionID.uuidString)"]
+        defer { keys.forEach(UserDefaults.standard.removeObject(forKey:)) }
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("watch-summary-branches-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let database = try PlanDayDatabase(directory: root.appendingPathComponent("database"))
+        try await body(root, database)
+    }
+
+    /// 운동 요약이 오면 Watch 추적 세션을 열고 심박을 남기며, 마지막 요약이 세션을 닫는다.
+    @MainActor
+    func testWatchWorkoutSummaryOpensThenClosesTrackingSessionAndKeepsHeartRate() async throws {
+        let sessionID = UUID()
+        try await withWatchSummaryState(sessionID) { root, database in
+            TrackingSessionRecoveryStore.clear()
+            let model = try makeWatchSummaryModel(directory: root, database: database, service: AppleWatchConnectivityService())
+            let startedAt = Date.now.addingTimeInterval(-10 * 60)
+            var first = makeWatchSummary(sessionID: sessionID, sequence: 1, startedAt: startedAt,
+                                         endedAt: startedAt.addingTimeInterval(60), isAmbient: false)
+            first.latestHeartRate = 96
+
+            let firstApplied = await model.applyWatchSensorSummary(first, receivedAt: .now, requestID: nil)
+
+            XCTAssertTrue(firstApplied)
+            XCTAssertEqual(model.activeTrackingSession?.id, sessionID)
+            XCTAssertEqual(model.activeTrackingSession?.sourceDevice, .appleWatch)
+            XCTAssertEqual(model.activeTrackingSession?.kind, .walking)
+            XCTAssertEqual(model.activeTrackingSession?.watchActive, true)
+            XCTAssertEqual(TrackingSessionRecoveryStore.read()?.id, sessionID)
+            XCTAssertEqual(model.latestHeartRate, 96)
+            XCTAssertEqual(model.latestHeartRateUpdatedAt, first.endedAt)
+            XCTAssertFalse(model.finalizedWatchSummarySessionIDs.contains(sessionID))
+
+            var last = makeWatchSummary(sessionID: sessionID, sequence: 2, startedAt: startedAt.addingTimeInterval(60),
+                                        endedAt: startedAt.addingTimeInterval(120), isAmbient: false)
+            last.isFinal = true
+            let lastApplied = await model.applyWatchSensorSummary(last, receivedAt: .now, requestID: nil)
+
+            XCTAssertTrue(lastApplied)
+            XCTAssertNil(model.activeTrackingSession)
+            XCTAssertNil(TrackingSessionRecoveryStore.read())
+            XCTAssertTrue(model.finalizedWatchSummarySessionIDs.contains(sessionID))
+            XCTAssertEqual(model.latestHeartRate, 96, "심박이 없는 요약은 앞 심박을 지우지 않는다")
+            let stored = try await database.watchSummaries(in: TimeSpan(start: startedAt, end: last.endedAt.addingTimeInterval(1)))
+            XCTAssertEqual(stored.map(\.sequence), [1, 2])
+        }
+    }
+
+    /// 하루 데이터베이스가 저장을 거절하면 적용하지 않고 버전·마지막 표시를 되돌리며 사용자에게 알린다.
+    @MainActor
+    func testWatchSummaryDayDatabaseFailureRollsBackVersionAndFinalMark() async throws {
+        let sessionID = UUID()
+        try await withWatchSummaryState(sessionID) { root, database in
+            TrackingSessionRecoveryStore.clear()
+            let model = try makeWatchSummaryModel(directory: root, database: database, service: AppleWatchConnectivityService())
+            let startedAt = Date.now.addingTimeInterval(-10 * 60)
+            var summary = makeWatchSummary(sessionID: sessionID, sequence: 1, startedAt: startedAt,
+                                           endedAt: startedAt.addingTimeInterval(60), isAmbient: false)
+            summary.isFinal = true
+            // 같은 원본 번호로 내용이 다른 요약이 이미 있으면 데이터베이스가 거절한다.
+            var conflicting = summary
+            conflicting.endedAt = summary.endedAt.addingTimeInterval(1)
+            try await database.recordWatchSummary(conflicting)
+
+            let applied = await model.applyWatchSensorSummary(summary, receivedAt: .now, requestID: nil)
+
+            XCTAssertFalse(applied)
+            XCTAssertNotNil(model.userFacingError)
+            XCTAssertFalse(model.finalizedWatchSummarySessionIDs.contains(sessionID))
+            XCTAssertNil(model.activeTrackingSession)
+            XCTAssertFalse(model.snapshot.actuals.contains { $0.id == sessionID || $0.sensorChunkID == sessionID })
+            // 적용 전에 데이터베이스에 있던 요약 버전을 먼저 읽어 오므로, 되돌린 값은 그 버전이다.
+            XCTAssertEqual(model.latestWatchSummaryVersion[sessionID], WatchSummaryVersion(sequence: 1, revision: 0))
+        }
+    }
+}
