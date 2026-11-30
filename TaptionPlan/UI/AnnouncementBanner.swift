@@ -11,6 +11,9 @@ struct AnnouncementBanner: View {
         if let item = service.visible.first {
             let code = AnnouncementPolicy.languageCode(language: language)
             HStack(spacing: 10) {
+                // 본문은 단추로 둔다(REL1121A01): 탭 제스처로 묶으면 VoiceOver에서 닫기 단추가 가려진다.
+                Button { isSheetPresented = true } label: {
+                HStack(spacing: 10) {
                 Image(systemName: Self.symbol(item.kind)).foregroundStyle(Self.tint(item.kind))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(AnnouncementPolicy.title(of: item, code: code))
@@ -23,6 +26,12 @@ struct AnnouncementBanner: View {
                         .lineLimit(2)
                 }
                 Spacer(minLength: 0)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
                 Button { service.dismiss(item.id) } label: {
                     Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
@@ -36,10 +45,6 @@ struct AnnouncementBanner: View {
             .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .taptionShadow(.banner)
             .padding(.horizontal, 16)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .onTapGesture { isSheetPresented = true }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
             .sheet(isPresented: $isSheetPresented) { AnnouncementSheet(language: language) }
             .onChange(of: service.sheetRequest) { _, _ in if service.takeSheetRequest() { isSheetPresented = true } }
             // 알림을 눌러 앱이 막 켜졌으면 배너가 뜨기 전에 온 요청을 여기서 받는다(BGN1120A01).

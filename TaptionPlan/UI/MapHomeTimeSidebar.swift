@@ -348,7 +348,7 @@ struct MapHomeTimeSidebar: View {
                                         if trackHeight * MapHomeTimeSidebarMath.spanFraction(start: start, end: end, window: visibleWindow) >= 12,
                                            let mode = unconfirmedMode?(segment) {
                                             Image(systemName: mode.outlineSymbolName)
-                                                .font(.system(size: 9, weight: .bold))
+                                                .font(.system(size: 10, weight: .bold))
                                                 .foregroundStyle(Color.tpInk)
                                         }
                                     }

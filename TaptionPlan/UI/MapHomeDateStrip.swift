@@ -166,7 +166,7 @@ struct MapHomeDateStrip: View {
             .overlay(alignment: .topTrailing) {
                 if starredDays.contains(day) {
                     Image(systemName: "star.fill")
-                        .font(.system(size: 9))
+                        .font(.system(size: 10))
                         .foregroundStyle(Color(hex: "#E8B23A"))
                         .offset(x: 1, y: 1)
                 }

@@ -141,7 +141,7 @@ struct PermissionOnboardingSheet: View {
                 .font(.taption(size: 15, weight: .black))
                 .foregroundStyle(Color.tpInk)
             Text(language.text("BOKKI Plan은 위치·건강·캘린더를 읽어 하루를 대신 적습니다. 필요한 것만 허용해도 되고, 설정에서 언제든 바꿀 수 있습니다.", "BOKKI Plan reads location, health, and calendar to write your day for you. Allow only what you need and change it anytime in Settings."))
-                .font(.taption(size: 9))
+                .font(.taption(size: 10))
                 .foregroundStyle(Color.tpSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -168,7 +168,7 @@ struct PermissionOnboardingSheet: View {
                 }
                 Spacer(minLength: 4)
                 Text("\(progress.index + 1) / \(steps.count)")
-                    .font(.taption(size: 9, weight: .bold))
+                    .font(.taption(size: 10, weight: .bold))
                     .foregroundStyle(Color.tpSecondary)
             }
         }

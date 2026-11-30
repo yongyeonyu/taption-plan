@@ -653,11 +653,11 @@ struct TravelPlanTable: View {
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 2) {
                 if block.status == .done { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)) }
-                if block.status == .late { Image(systemName: "clock.badge.exclamationmark").font(.system(size: 9)).foregroundStyle(TravelInk.actual) }
-                if tightIDs.contains(block.id) { Image(systemName: "figure.run").font(.system(size: 9, weight: .bold)).foregroundStyle(TravelInk.actual) }
+                if block.status == .late { Image(systemName: "clock.badge.exclamationmark").font(.system(size: 10)).foregroundStyle(TravelInk.actual) }
+                if tightIDs.contains(block.id) { Image(systemName: "figure.run").font(.system(size: 10, weight: .bold)).foregroundStyle(TravelInk.actual) }
                 if block.hasNote { Image(systemName: "note.text").font(.system(size: 8)).opacity(0.7) }
-                if block.spent > 0, height <= 46 || isLifted { Image(systemName: "wonsign.circle.fill").font(.system(size: 9)).foregroundStyle(TravelInk.actual) }
-                if block.tripStatus == .booked, !block.isCancelled { Image(systemName: "checkmark.seal.fill").font(.system(size: 9)).foregroundStyle(TripItemStatus.booked.tint) }
+                if block.spent > 0, height <= 46 || isLifted { Image(systemName: "wonsign.circle.fill").font(.system(size: 10)).foregroundStyle(TravelInk.actual) }
+                if block.tripStatus == .booked, !block.isCancelled { Image(systemName: "checkmark.seal.fill").font(.system(size: 10)).foregroundStyle(TripItemStatus.booked.tint) }
                 Text(block.title).font(.caption2.weight(.medium)).strikethrough(block.isCancelled).lineLimit(height > 30 ? 2 : 1)
             }
             if block.isCancelled {

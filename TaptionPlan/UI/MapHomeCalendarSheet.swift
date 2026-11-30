@@ -599,7 +599,7 @@ struct MapHomeCalendarSheet: View {
                     .overlay(alignment: .topTrailing) {
                         if starredDays.contains(date) {
                             Image(systemName: "star.fill")
-                                .font(.system(size: 9))
+                                .font(.system(size: 10))
                                 .foregroundStyle(Color(hex: "#E8B23A"))
                                 .offset(x: 3, y: -2)
                         }
