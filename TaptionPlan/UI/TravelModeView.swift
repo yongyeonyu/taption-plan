@@ -946,7 +946,7 @@ struct TravelModeView: View {
                         playMinute: currentPlayMinute(entry), photos: model.photoService, selectedID: $planSelectedID,
                         onScrub: { playMinute = $0 }, onEdit: { editEntry(entry, itemID: $0.id) }, onAddStop: { courseAdding = entry }, onAddDetail: { addEntry(entry, detailOf: $0) },
                         onReorder: { step in shareEdit(entry, .reorder(dayKey: dayKey(entry))) { Task { if await TripSharePlanEditor.applyStep(model: model, step) { planHistory.record(step) } } } }, onDelete: { deleteEntry(entry, itemID: $0.id) },
-                        placePhotos: placePhotos.photos
+                        placePhotos: placePhotos.photos, dayKey: dayKey(entry)
                     )
                     .task(id: "\(entry.id)|\(model.settings.travelPlanStops.count)") {
                         // 위키백과 사진은 늘 받는다(WPA1114A01, 대표 지시: 메뉴 스위치 없앰). 연락처가 없으면 가게 안에서 받지 않는다.

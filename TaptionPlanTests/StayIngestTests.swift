@@ -100,6 +100,11 @@ final class StayIngestTests: XCTestCase {
         let one = TravelStayFields(stayName: "호텔", checkIn: "2026-12-31", checkOut: "2027-01-01", nights: 1)
         XCTAssertEqual(TravelCourse.stayText(one, language: .english), "12/31 – 1/1 · 1 night")
         XCTAssertNil(TravelCourse.stayText(nil, language: .korean))
+        // 보는 날에 따라(STY1130A01): 체크인 날은 전체, 가운데 날은 「n박째」, 체크아웃 날은 「체크아웃」.
+        XCTAssertEqual(TravelCourse.stayText(stay, day: "2026-12-20", language: .korean), "12/20 – 12/23 · 3박")
+        XCTAssertEqual(TravelCourse.stayText(stay, day: "2026-12-21", language: .korean), "12/20 – 12/23 · 3박 중 2박째")
+        XCTAssertEqual(TravelCourse.stayText(stay, day: "2026-12-22", language: .english), "12/20 – 12/23 · 3 nights, night 3")
+        XCTAssertEqual(TravelCourse.stayText(stay, day: "2026-12-23", language: .korean), "12/20 – 12/23 · 체크아웃")
         XCTAssertNil(TravelCourse.stayText(TravelStayFields(stayName: "x", checkIn: "bad", checkOut: "2026-12-23", nights: 3), language: .korean))
     }
 }

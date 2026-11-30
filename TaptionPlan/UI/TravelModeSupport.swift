@@ -493,10 +493,18 @@ struct TravelPlanHistoryBar: View {
 /// 코스 보기의 계산: 그날 일정을 시간 순서로 놓고, 재생 헤드 기준으로 지금 일정과 진행률을 고른다.
 enum TravelCourse {
     /// 숙소 칸(숙박 알림으로 만든 칸)이면 그날 몫 시간 대신 묵는 기간 전체: 「12/20 – 12/23 · 3박」(STY1129A03).
-    static func stayText(_ stay: TravelStayFields?, language: MapHomeLanguage) -> String? {
+    /// 보는 날(`day`, `YYYY-MM-DD`)이 가운데 날이면 「3박 중 2박째」, 체크아웃 날이면 「체크아웃」(STY1130A01).
+    static func stayText(_ stay: TravelStayFields?, day: String? = nil, language: MapHomeLanguage) -> String? {
         guard let stay, stay.nights > 0, let checkIn = monthDay(stay.checkIn), let checkOut = monthDay(stay.checkOut) else { return nil }
-        let nights = stay.nights == 1 ? language.text("1박", "1 night") : language.text("\(stay.nights)박", "\(stay.nights) nights")
-        return "\(checkIn) – \(checkOut) · \(nights)"
+        let tail: String
+        if let day, day == stay.checkOut {
+            tail = language.text("체크아웃", "Check-out")
+        } else if let day, let night = TravelTripDay.days(from: stay.checkIn, to: day), night >= 1, night < stay.nights {
+            tail = language.text("\(stay.nights)박 중 \(night + 1)박째", "\(stay.nights) nights, night \(night + 1)")
+        } else {
+            tail = stay.nights == 1 ? language.text("1박", "1 night") : language.text("\(stay.nights)박", "\(stay.nights) nights")
+        }
+        return "\(checkIn) – \(checkOut) · \(tail)"
     }
 
     /// `YYYY-MM-DD` → 「12/20」.
@@ -565,6 +573,8 @@ struct TravelCourseView: View {
     var onDelete: (TravelPlanTableModel.Block) -> Void = { _ in }
     /// 여행 전에 보일 위키백과 대표 사진(C6). 찍은 사진이 있으면 그것이 먼저다.
     var placePhotos: [String: TravelPlacePhoto] = [:]
+    /// 보고 있는 날(`YYYY-MM-DD`). 숙소 칸의 「n박째」에 쓴다.
+    var dayKey: String?
     /// 순서를 바꿀 수 없을 때 잠깐 보이는 안내.
     @State private var notice = ""
     /// 「순서 편집」: 길게 누르기·밀기를 몰라도 손잡이와 지우기 단추로 고친다(TVX1116A01).
@@ -834,7 +844,7 @@ struct TravelCourseView: View {
 
     private func clock(_ minute: Int) -> String { TravelQuickEntrySheet.clock(minute) }
     private func stayText(_ block: TravelPlanTableModel.Block) -> String? {
-        TravelCourse.stayText(items.first { $0.itemID == block.id }?.stay, language: language)
+        TravelCourse.stayText(items.first { $0.itemID == block.id }?.stay, day: dayKey, language: language)
     }
 
     /// 사진 접근이 이미 허용돼 있을 때만, 일정마다 그 시간에 찍은 첫 사진(화면 캡처 제외)을 작게 읽는다. 여기서 권한을 묻지 않는다.

@@ -6716,6 +6716,8 @@
 "숙소 일정을 고쳤어요.|Updated the stay.": "A hospedagem foi atualizada.",
 "숙소 일정을 만들었어요.|Created the stay in your plan.": "A hospedagem foi adicionada ao plano.",
 "1박|1 night": "1 noite",
-"{0}박|{0} nights": "{0} noites"
+"{0}박|{0} nights": "{0} noites",
+"{0}박 중 {1}박째|{0} nights, night {1}": "{0} noites, noite {1}",
+"체크아웃|Check-out": "Check-out"
 }
 }
