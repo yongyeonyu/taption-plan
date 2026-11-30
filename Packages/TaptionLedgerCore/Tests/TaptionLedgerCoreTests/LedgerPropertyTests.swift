@@ -237,6 +237,16 @@ final class LedgerPropertyTests: XCTestCase {
         }
     }
 
+    /// REV1130A02: 「나」 이름 끝에 빈칸이 있고 낸 사람이 비어 있어도 다듬은 「나」로 세어 끝전까지 맞는다.
+    func testUntrimmedMeStillPaysAsTheTrimmedMember() {
+        let paid = LedgerEntry(occurredAt: base, amount: 10_001, amountKRW: 10_001, kind: .expense, title: "t", payer: nil, tripID: "t",
+                               source: .manual, shareNames: nil, transfer: nil, canceledAt: nil)
+        let transfers = LedgerSettlement.transfers([paid], people: ["민수"], me: "나 ")
+        XCTAssertFalse(transfers.contains { $0.from == "나 " || $0.to == "나 " }, "다듬지 않은 키가 생기지 않는다")
+        XCTAssertEqual(transfers.map(\.to), ["나"])
+        XCTAssertEqual(transfers.reduce(0) { $0 + Int($1.amountKRW) }, 5_000, "민수 몫만 보낸다(끝전은 낸 사람 몫)")
+    }
+
     // MARK: - 환전 선입선출(L8)
 
     private func lots(_ g: inout Gen) -> [LedgerExchange] {

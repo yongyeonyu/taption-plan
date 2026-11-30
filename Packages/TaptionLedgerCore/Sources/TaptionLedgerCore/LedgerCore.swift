@@ -191,10 +191,12 @@ public enum LedgerSettlement {
         let members = Array(Set(trimmed + payers)).sorted()
         guard members.count >= 2 else { return [] }
         var balance = Dictionary(uniqueKeysWithValues: members.map { ($0, 0) })
+        let meKey = me.trimmingCharacters(in: .whitespaces)
         for entry in entries where entry.kind == .expense {
             let won = LedgerSplit.won(entry.countedKRW)
             // 목록을 만들 때처럼 다듬어 찾는다(「민수 」처럼 끝에 빈칸이 붙은 낸 사람이 「나」로 세이던 것, REV1117A04).
-            let payer = entry.payer.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { members.contains($0) ? $0 : nil } ?? me
+            // 낸 사람이 비었을 때도 다듬은 「나」로 센다. 다듬지 않은 「나 」는 목록에 없는 키라 끝전 배분에서 빠졌다(REV1130A02).
+            let payer = entry.payer.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { members.contains($0) ? $0 : nil } ?? meKey
             balance[payer, default: 0] += won
             for (member, share) in zip(members, LedgerSplit.even(won, among: members, payer: payer)) { balance[member, default: 0] -= share }
         }
