@@ -475,7 +475,14 @@ public enum LedgerMessageParser: Sendable {
             || text.split(separator: "\n").contains { !wonAmounts(String($0)).isEmpty }
     }
 
-    public static func number(_ text: String) -> Double? { Double(text.replacingOccurrences(of: ",", with: "")) }
+    /// 문자·메모 속 금액. 1천조 이상이나 셀 수 없는 값은 금액으로 보지 않는다(20자리 숫자가 뒤에서 `Int`로 바뀌며 앱을 멈추던 것, REL1130A04).
+    public static func number(_ text: String) -> Double? {
+        guard let value = Double(text.replacingOccurrences(of: ",", with: "")), value.isFinite, abs(value) < maximumAmount else { return nil }
+        return value
+    }
+
+    /// 금액으로 받는 상한(1천조). 원화 장부·정산이 쓰는 `LedgerSplit.won`의 상한과 같다.
+    public static let maximumAmount: Double = 1e15
 
     /// 기록 후보. 취소 문자는 수입(환불)으로 둔다.
     public static func entry(_ draft: Draft, now: Date = .now, source: LedgerEntry.Source = .message) -> LedgerEntry {

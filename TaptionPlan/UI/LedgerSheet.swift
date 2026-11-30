@@ -679,10 +679,12 @@ enum LedgerNumber {
         formatter.locale = locale
         formatter.numberStyle = .decimal
         // 「inf」·「nan」처럼 유한하지 않은 값은 숫자로 받지 않는다(HOF1118A01).
-        if let value = formatter.number(from: trimmed)?.doubleValue { return value.isFinite ? value : nil }
+        // 1천조 이상도 받지 않는다(REL1130A04, 문자·메모 금액과 같은 상한).
+        func accepted(_ value: Double) -> Double? { value.isFinite && abs(value) < LedgerMessageParser.maximumAmount ? value : nil }
+        if let value = formatter.number(from: trimmed)?.doubleValue { return accepted(value) }
         let grouping = locale.groupingSeparator ?? ","
         let decimal = locale.decimalSeparator ?? "."
-        return Double(trimmed.replacingOccurrences(of: grouping, with: "").replacingOccurrences(of: decimal, with: ".")).flatMap { $0.isFinite ? $0 : nil }
+        return Double(trimmed.replacingOccurrences(of: grouping, with: "").replacingOccurrences(of: decimal, with: ".")).flatMap(accepted)
     }
 }
 

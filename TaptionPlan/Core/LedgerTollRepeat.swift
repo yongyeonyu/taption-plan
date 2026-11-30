@@ -98,7 +98,7 @@ enum LedgerTollRepeatRunner {
             // 영업소는 알지만 요금이 0건이면 배운 금액이 맞는지 몰라 확인을 받는다(TGT1118A01).
             if addition.suspicious || gate.unknownFare.contains(addition.drive.key) { LedgerReviewStore.shared.add(entry, reason: .toll, now: now) } else { await LedgerBook.shared.save(entry) }
             handled.append(addition.drive.key)
-            TaptionDiagnosticsLog.record("ledger_toll_repeat_added", fields: ["amount": String(Int(addition.entry.amount))])
+            TaptionDiagnosticsLog.record("ledger_toll_repeat_added", fields: ["amount": String(Int(saturating: addition.entry.amount))])
         }
         // 지난 톨게이트도 같은 길도 아니면 카카오 길찾기에 묻는다(KDR1118A01). 결과는 늘 「확인 필요」로.
         // 출발 이름을 모르는 이동도 영업소를 지났으면 묻는다(TOL1123A01). 카카오는 이름이 아니라 위치 점만 쓴다.
@@ -164,7 +164,7 @@ enum LedgerTollRepeatRunner {
             // 처리했는데 가계부에 없으면 「확인 필요」로 보냈거나 사용자가 지운 것(11-23 로그의 not_checked가 이것이었다).
             else if handled.contains(drive.key) { "handled" }
             else { "not_checked" }
-        let nearest = drive.passes.map(\.meters).min().map { String(Int(($0 / 10).rounded()) * 10) } ?? ""
+        let nearest = drive.passes.map(\.meters).min().map { String(Int(saturating: ($0 / 10).rounded()) * 10) } ?? ""
         return [
             "units": String(units), "passes": String(drive.passes.count), "nearest_m": nearest,
             "precise": drive.passes.contains(where: \.isPrecise) ? "1" : "0", "named": drive.named ? "1" : "0",

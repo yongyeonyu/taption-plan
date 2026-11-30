@@ -1,4 +1,5 @@
 import SwiftUI
+import TaptionPlanCore
 
 /// 연봉 카운터 설정: 연봉(세전/세후)·월급·이번 달 누적 금액·누적 시급·간격별 금액. 값은 이 기기에만 저장한다.
 struct MapHomeSalarySettingsSheet: View {
@@ -159,14 +160,14 @@ struct MapHomeSalarySettingsSheet: View {
                         field(language.text("세전 시급", "Gross hourly"), text: Binding(
                             get: { hourlyIsNet ? "" : hourlyText },
                             set: { hourlyText = $0 }
-                        ), unit: currencyUnit, placeholder: String(Int(hourlyGrossNow.rounded()))) {
+                        ), unit: currencyUnit, placeholder: String(Int(saturating: hourlyGrossNow.rounded()))) {
                             hourlyIsNet = false
                             hourlyPay = number(hourlyText)
                         }
                         field(language.text("세후 시급", "Net hourly"), text: Binding(
                             get: { hourlyIsNet ? hourlyText : "" },
                             set: { hourlyText = $0 }
-                        ), unit: currencyUnit, placeholder: String(Int((hourlyGrossNow * settings.hourlyTax.keepRate).rounded()))) {
+                        ), unit: currencyUnit, placeholder: String(Int(saturating: (hourlyGrossNow * settings.hourlyTax.keepRate).rounded()))) {
                             hourlyIsNet = true
                             hourlyPay = number(hourlyText)
                         }
@@ -190,7 +191,7 @@ struct MapHomeSalarySettingsSheet: View {
                         field(language.text("세전 연봉", "Gross annual"), text: Binding(
                             get: { isNetInput ? "" : annualText },
                             set: { annualText = $0 }
-                        ), unit: currencyUnit, placeholder: String(Int(grossWon.rounded()))) {
+                        ), unit: currencyUnit, placeholder: String(Int(saturating: grossWon.rounded()))) {
                             isNetInput = false
                             annualPay = number(annualText)
                             monthlyPay = 0
@@ -198,16 +199,16 @@ struct MapHomeSalarySettingsSheet: View {
                         field(language.text("세후 연봉", "Net annual"), text: Binding(
                             get: { isNetInput ? annualText : "" },
                             set: { annualText = $0 }
-                        ), unit: currencyUnit, placeholder: String(Int(netWon.rounded()))) {
+                        ), unit: currencyUnit, placeholder: String(Int(saturating: netWon.rounded()))) {
                             isNetInput = true
                             annualPay = number(annualText)
                             monthlyPay = 0
                         }
                         field(language.text("월급", "Monthly pay"), text: $monthlyText, unit: currencyUnit,
-                              placeholder: String(Int(MapHomeSalaryPolicy.inputMonthly(linkedSettings).rounded()))) {
+                              placeholder: String(Int(saturating: MapHomeSalaryPolicy.inputMonthly(linkedSettings).rounded()))) {
                             annualPay = number(monthlyText) * 12
                             monthlyPay = 0
-                            annualText = String(Int(annualPay.rounded()))
+                            annualText = String(Int(saturating: annualPay.rounded()))
                         }
                         Text(language.text("연봉이나 월급 중 하나만 적으면 나머지는 자동 계산돼요(월급제면 월급만).", "Enter either annual or monthly; the other is computed."))
                             .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
@@ -270,7 +271,7 @@ struct MapHomeSalarySettingsSheet: View {
                 card {
                     let computed = MapHomeSalaryPolicy.earnings(workSeconds: monthWorkSeconds, hourlyRate: rate ?? 0)
                     field(language.text("이번 달 누적(\(basis))", "This month (\(basis))"), text: $accumText, unit: currencyUnit,
-                          placeholder: String(Int(computed.rounded()))) {
+                          placeholder: String(Int(saturating: computed.rounded()))) {
                         monthAccum = number(accumText)
                         monthAccumMonth = MapHomeSalaryPolicy.monthKey(.now)
                     }
@@ -341,12 +342,12 @@ struct MapHomeSalarySettingsSheet: View {
         }
         .background(Color.tpBackground)
         .onAppear {
-            payTexts = settings.payHistory.mapValues { String(Int($0.rounded())) }
-            annualText = annualPay > 0 ? String(Int(annualPay.rounded())) : ""
-            monthlyText = monthlyPay > 0 ? String(Int(monthlyPay.rounded())) : ""
-            hourlyText = hourlyPay > 0 ? String(Int(hourlyPay.rounded())) : ""
-            accumText = settings.monthAccumOverride > 0 ? String(Int(settings.monthAccumOverride.rounded())) : ""
-            allowanceText = allowanceAmount > 0 ? String(Int(allowanceAmount.rounded())) : ""
+            payTexts = settings.payHistory.mapValues { String(Int(saturating: $0.rounded())) }
+            annualText = annualPay > 0 ? String(Int(saturating: annualPay.rounded())) : ""
+            monthlyText = monthlyPay > 0 ? String(Int(saturating: monthlyPay.rounded())) : ""
+            hourlyText = hourlyPay > 0 ? String(Int(saturating: hourlyPay.rounded())) : ""
+            accumText = settings.monthAccumOverride > 0 ? String(Int(saturating: settings.monthAccumOverride.rounded())) : ""
+            allowanceText = allowanceAmount > 0 ? String(Int(saturating: allowanceAmount.rounded())) : ""
             inputTab = MapHomeAllowancePolicy.isSelected() ? .allowance : isHourly ? .hourly : .annual
             directKind = isHourly ? .hourly : .annual
             directText = amountText(isHourly ? hourlyPay : annualPay)

@@ -74,7 +74,7 @@ enum MapHomeAIOnDevice {
     }
 
     static func amountText(_ amount: Double, currency: String, language: MapHomeLanguage) -> String {
-        let number = amount.rounded() == amount ? Int(amount).formatted() : amount.formatted(.number.precision(.fractionLength(0...2)))
+        let number = amount.rounded() == amount ? Int(saturating: amount).formatted() : amount.formatted(.number.precision(.fractionLength(0...2)))
         guard currency == "KRW" else { return "\(number) \(currency)" }
         return language.text("\(number)원", "₩\(number)")
     }

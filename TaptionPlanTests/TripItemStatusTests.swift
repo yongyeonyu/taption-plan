@@ -3,6 +3,8 @@ import XCTest
 import CoreLocation
 import SwiftUI
 import TaptionPlanEngine
+import TaptionPlanCore
+import TaptionWatchSync
 
 /// TRP1110A09: 여행 일정 상태 예약·계획·미정.
 final class TripItemStatusTests: XCTestCase {
@@ -1725,5 +1727,32 @@ final class WishTripPlanDaysTests: XCTestCase {
         XCTAssertEqual(dated.planStartDay, "2026-12-01")
         XCTAssertEqual(TravelPlanDays.days(of: dated).count, 5)
         XCTAssertEqual(TravelTripDay.days(from: wish.planStartDay, to: "2026-12-01").map { $0 < 0 }, true, "날짜를 정하면 기준일에서 그날로 옮길 날 수가 나온다")
+    }
+}
+
+/// 아주 큰 금액·분이 들어와도 앱이 멈추지 않는다(REL1130A04). `Int(Double)`는 Int 범위 밖에서 앱을 멈춘다.
+final class HugeNumberInputTests: XCTestCase {
+    func testTripImportDropsOutOfRangeTravelMinutesAndPreviewDoesNotTrap() throws {
+        let json = #"{"format":"bokki-trip","version":1,"tripId":"t1","title":"t","items":["#
+            + #"{"id":"a","type":"sight","title":"가","start":"2026-12-02T09:00+07:00","place":{"name":"가","lat":13.75,"lng":100.5}},"#
+            + #"{"id":"b","type":"sight","title":"나","start":"2026-12-02T09:30+07:00","place":{"name":"나","lat":13.76,"lng":100.51},"travelFromPrevious":{"minutes":1e20,"mode":"walk"}},"#
+            + #"{"id":"c","type":"sight","title":"다","start":"2026-12-02T11:00+07:00","travelFromPrevious":{"minutes":45}}"#
+            + "]}"
+        let plan = try TripImportParser.parse(json).get()
+        XCTAssertEqual(plan.items.map(\.travelMinutes), [nil, nil, 45], "저장할 때와 같은 1~2,880분만 읽는다")
+        _ = TripImportTimingCheck.warnings(plan.items)
+    }
+
+    func testTypedAmountsAboveOneQuadrillionAreRejected() {
+        let region = AppRegion(languageCode: "ko", deviceRegion: "KR")
+        XCTAssertEqual(region.amount(from: "99999999999999999999"), 0, "급여 칸 20자리")
+        XCTAssertEqual(region.amount(from: "3,500,000"), 3_500_000)
+        XCTAssertNil(LedgerNumber.parse("99999999999999999999", locale: Locale(identifier: "ko_KR")))
+        XCTAssertEqual(LedgerNumber.parse("12,000", locale: Locale(identifier: "ko_KR")), 12_000)
+    }
+
+    func testAmountTextForHugeValueDoesNotTrap() {
+        XCTAssertFalse(MapHomeAIOnDevice.amountText(1e20, currency: "KRW", language: .korean).isEmpty)
+        XCTAssertFalse(MapHomeAIOnDevice.amountText(.infinity, currency: "USD", language: .english).isEmpty)
     }
 }

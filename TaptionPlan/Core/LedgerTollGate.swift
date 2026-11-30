@@ -160,7 +160,7 @@ enum LedgerTollGateRunner {
             outcomes[candidate.drive.key] = certain ? (addition.certain ? "added" : "added_confirmed") : "review"
             done.append(candidate.drive.key)
             TaptionDiagnosticsLog.record("ledger_toll_gate_added", fields: [
-                "amount": String(Int(addition.entry.amount)), "certain": certain ? "1" : "0",
+                "amount": String(Int(saturating: addition.entry.amount)), "certain": certain ? "1" : "0",
                 "confirmed": confirmed ? "1" : "0", "fixed": fixed == nil ? "0" : "1",
             ])
         }
@@ -197,7 +197,7 @@ enum LedgerTollKakaoRunner {
             guard let entry = LedgerTollKakao.entry(drive: drive, route: route, language: language) else { continue }
             LedgerReviewStore.shared.add(entry, reason: .toll, now: now)
             done.append(drive.key)
-            TaptionDiagnosticsLog.record("ledger_toll_kakao_review", fields: ["amount": String(Int(entry.amount))])
+            TaptionDiagnosticsLog.record("ledger_toll_kakao_review", fields: ["amount": String(Int(saturating: entry.amount))])
         }
         defaults.set(Array(asked.suffix(200)), forKey: LedgerTollKakao.askedKey)
         return done

@@ -829,7 +829,7 @@ struct MapHomeTripImportSheet: View {
                 if let minutes = item.travelMinutes, minutes > 0 {
                     HStack(spacing: 4) {
                         if let mode = TripLegMode(raw: item.travelMode) { Label(mode.label(language), systemImage: mode.symbol).font(.caption2) }
-                        caption(language.text("앞에서 이동 \(Int(minutes))분", "\(Int(minutes)) min from previous"))
+                        caption(language.text("앞에서 이동 \(Int(saturating: minutes))분", "\(Int(saturating: minutes)) min from previous"))
                     }
                 } else if let mode = TripLegMode(raw: item.travelMode) {
                     Label(mode.label(language), systemImage: mode.symbol).font(.caption2)

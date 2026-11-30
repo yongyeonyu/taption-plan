@@ -57,7 +57,9 @@ public struct AppRegion: Equatable, Sendable {
         let separator = locale.decimalSeparator ?? "."
         let normalized = text.replacingOccurrences(of: separator, with: ".")
             .filter { $0.isNumber || $0 == "." }
-        return Double(normalized) ?? 0
+        // 1천조 이상은 받지 않는다. 급여 칸에 20자리를 넣으면 저장된 뒤 화면을 열 때마다 앱이 멈추던 것(REL1130A04).
+        guard let value = Double(normalized), value.isFinite, value < 1e15 else { return 0 }
+        return value
     }
 
     public func distanceText(meters: Double, compact: Bool = false) -> String {

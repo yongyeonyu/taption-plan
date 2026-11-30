@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import TaptionPlanEngine
+import TaptionPlanCore
 
 /// 버스·지하철 요금 자동 넣기(TRF1113A01, 대표 지시 「버스 한번 탔는데 그것도 알고리즘으로 구현해」).
 /// 하루의 버스·지하철 이동을 요금표(`FareCalculator`, 수도권 통합환승·거리 비례)로 계산해 내 요금 대상(`Rider`)의 요금을 가계부에 넣는다.
@@ -185,7 +186,7 @@ enum LedgerTransitFareRunner {
                 }
                 handled.append(addition.key)
                 added = true
-                TaptionDiagnosticsLog.record("ledger_transit_fare_added", fields: ["amount": String(Int(addition.entry.amount))])
+                TaptionDiagnosticsLog.record("ledger_transit_fare_added", fields: ["amount": String(Int(saturating: addition.entry.amount))])
             }
         }
         if added { defaults.set(Array(handled.suffix(200)), forKey: handledKey) }

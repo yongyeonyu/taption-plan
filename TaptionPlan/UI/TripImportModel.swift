@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import TaptionPlanCore
 
 /// AI가 만든 여행 JSON(TRP1110A01). 형식은 docs/TRIP_IMPORT.md와 `TripImportPrompt`가 정한다.
 struct TripImportDocument: Decodable, Equatable {
@@ -187,7 +188,8 @@ enum TripImportParser {
                 placeName: raw.place?.name ?? raw.title,
                 address: raw.place?.address ?? "",
                 mapsURL: raw.place?.mapsUrl.flatMap(mapsURL),
-                travelMinutes: raw.travelFromPrevious?.minutes,
+                // 저장할 때 거르는 범위(1~2,880분)를 읽을 때부터 쓴다. `1e20` 같은 값이 미리보기에서 앱을 멈추던 것(REL1130A04).
+                travelMinutes: raw.travelFromPrevious?.minutes.flatMap { (1...2_880).contains($0) ? $0 : nil },
                 travelMode: raw.travelFromPrevious?.mode,
                 note: raw.note ?? "",
                 status: TripItemStatus(raw: raw.status),
@@ -291,7 +293,7 @@ enum TripImportTimingCheck {
                 continue
             }
             guard let need = needMinutes(from: previous, to: next), gapMinutes < need else { continue }
-            result[next.id] = .tightMove(needMinutes: Int(need.rounded(.up)))
+            result[next.id] = .tightMove(needMinutes: Int(saturating: need.rounded(.up)))
         }
         return result
     }
@@ -325,7 +327,7 @@ enum TripImportCoordinateCheck {
         guard let searched else { return nil }
         let meters = CLLocation(latitude: ai.latitude, longitude: ai.longitude)
             .distance(from: CLLocation(latitude: searched.latitude, longitude: searched.longitude))
-        return meters > thresholdMeters ? Mismatch(meters: Int(meters.rounded()), searched: searched) : nil
+        return meters > thresholdMeters ? Mismatch(meters: Int(saturating: meters.rounded()), searched: searched) : nil
     }
 
     /// 항공편·잠·이동처럼 이름이 장소가 아닌 일정은 확인하지 않는다.

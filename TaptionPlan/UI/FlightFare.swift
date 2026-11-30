@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import TaptionPlanStore
+import TaptionPlanCore
 
 /// 항공권 결제 문자·알림 → 항공편 카드 가격(FLT1120A01 C). 이 파일은 순수 판정·매칭만 한다.
 /// 판정은 규칙(무료·결정적)이 먼저이고, 확실하지 않으면 아무것도 붙이지 않는다. 문자 원문은 이 파일 밖으로 나가지 않는다.
@@ -113,7 +114,7 @@ enum FlightFare {
         }
         let currency = item.fareCurrency ?? "KRW"
         // 예전 빌드가 금액만 바꾼 경우에는 남아 있는 소수 값을 쓰지 않는다.
-        let number = item.fareAmountExact.flatMap { Int($0.rounded()) == amount ? $0.formatted(.number.precision(.fractionLength(0...2))) : nil }
+        let number = item.fareAmountExact.flatMap { Int(saturating: $0.rounded()) == amount ? $0.formatted(.number.precision(.fractionLength(0...2))) : nil }
             ?? amount.formatted()
         let money = currency == "KRW" ? "₩\(number)" : "\(currency) \(number)"
         let raw = item.fareSource ?? ""
@@ -191,7 +192,7 @@ enum FlightFareLinker {
         // 취소·부분취소·할부는 금액을 카드에 옮기지 않는다(카드사 확인).
         guard status == .normal else { return .ignored }
         let expense = FlightFare.Expense(
-            id: entry.id.uuidString, amount: Int(entry.amount.rounded()), currency: entry.currency, tripID: entry.tripID,
+            id: entry.id.uuidString, amount: Int(saturating: entry.amount.rounded()), currency: entry.currency, tripID: entry.tripID,
             flightNumber: texts.lazy.compactMap(FlightFare.flightNumber(in:)).first, airlineCode: airline, isRoundTrip: text.contains("왕복"),
             exactAmount: entry.amount
         )

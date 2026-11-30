@@ -1,6 +1,7 @@
 import Foundation
 import TaptionPlanEngine
 import TaptionPlanStore
+import TaptionPlanCore
 
 /// 숙박 예약 알림·결제 문자 → 여행 일정의 숙소 칸(STAY1120A01, 브리지 20261120-1820 H절). 시각 하나가 아니라 체크인~체크아웃 기간이다.
 /// 규칙만으로 읽는다(서버·AI 없음). 예약번호·투숙객 이름은 읽지도 저장하지도 않는다. 국내 도시(`RidePlaceCatalog`)만 여행을 새로 만든다.
@@ -191,7 +192,7 @@ extension AppModel {
     @discardableResult
     func linkStayPayment(_ entry: LedgerEntry, text: String, now: Date = .now) async -> Bool {
         guard entry.kind == .expense, entry.canceledAt == nil, let stay = StayParser.parse(text), stay.status != "cancelled" else { return false }
-        let reply = await ingestStay(stay, raw: text, expense: (entry.id.uuidString, Int(entry.amount.rounded()), entry.currency), stashesWithoutTrip: false, now: now)
+        let reply = await ingestStay(stay, raw: text, expense: (entry.id.uuidString, Int(saturating: entry.amount.rounded()), entry.currency), stashesWithoutTrip: false, now: now)
         if case .stayAttached = reply { return true }
         return false
     }
