@@ -421,7 +421,8 @@ struct MapHomeView: View {
 
     @State var pendingForecastRouteState: MapHomeForecastRouteState?
 
-    @State var expectedRouteCache: [ExpectedRouteRequest: [CLLocationCoordinate2D]] = [:]
+    /// 예상 경로 캐시. 꽉 차면 가장 먼저 넣은 경로부터 하나씩 버린다(예전에는 129개째에 통째로 비워 그날 경로를 모두 다시 물었다, REF1130A06).
+    @State var expectedRouteCache = TaptionBoundedCache<ExpectedRouteRequest, [CLLocationCoordinate2D]>(capacity: 128)
 
     @State var wbsExpectedRouteRequests: [ExpectedRouteRequest] = []
 

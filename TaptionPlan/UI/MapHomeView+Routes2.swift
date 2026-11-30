@@ -344,10 +344,6 @@ extension MapHomeView {
                 playbackOperationCount: batch.playbackOperationCount
             ).merging(["input_changed": inputChanges], uniquingKeysWith: { first, _ in first })
         )
-        if expectedRouteCache.count > 128 {
-            expectedRouteCache.removeAll(keepingCapacity: true)
-        }
-
         let limitedRequests = Array(
             batch.overlayRequests.prefix(
                 MapHomeForecastRouteDisplayPolicy.maximumVisibleRoutes
@@ -355,7 +351,7 @@ extension MapHomeView {
         )
         // 예상 경로가 모두 캐시에 있으면 직선 임시 경로를 먼저 그리지 않는다. 센서 갱신마다 투영을 두 번 만들고
         // 지도를 두 번 다시 그리던 것이 손짓 중 끊김으로 이어졌다(실사용 기록, PRF1030A02).
-        let allExpectedCached = limitedRequests.allSatisfy { (expectedRouteCache[$0]?.count ?? 0) >= 2 }
+        let allExpectedCached = limitedRequests.allSatisfy { (expectedRouteCache.peek($0)?.count ?? 0) >= 2 }
         if !allExpectedCached {
             applyStraightLineExpectedRoutes(
                 limitedRequests,
@@ -577,7 +573,7 @@ extension MapHomeView {
                 inputKey: inputKey
             ) else { return nil }
             let coordinates: [CLLocationCoordinate2D]
-            if let cached = expectedRouteCache[request], cached.count >= 2 {
+            if let cached = expectedRouteCache.peek(request), cached.count >= 2 {
                 coordinates = cached
             } else {
                 let resolved = await mapKitRouteCoordinates(for: request)
@@ -586,7 +582,7 @@ extension MapHomeView {
                     inputKey: inputKey
                 ) else { return nil }
                 if resolved.count >= 2 {
-                    expectedRouteCache[request] = resolved
+                    expectedRouteCache.insert(resolved, for: request)
                     coordinates = resolved
                 } else {
                     allRoutesResolved = false
