@@ -433,7 +433,8 @@ public actor TaptionStoreV2 {
     /// 시작 적재는 스냅샷에 담기는 종류만 필요하다. HealthKit 원본 표본은
     /// `HealthKitImportStore`가 따로 쓰고 읽으므로 시작 경로에서 읽을 이유가 없다 —
     /// 실기기 로그에서 1,284,890행 중 1,258,394행이 그 표본이었고, 읽기에만 13.8초를 썼다.
-    public func allRecordRows(kinds: [String]?) throws -> [(kind: String, id: String, ord: Int, body: String)] {
+    /// `ordered`가 false면 정렬하지 않는다(PRF1130A03: 본문이 든 수만 행의 임시 정렬, 받는 쪽이 `ord`로 다시 정렬할 때).
+    public func allRecordRows(kinds: [String]?, ordered: Bool = true) throws -> [(kind: String, id: String, ord: Int, body: String)] {
         let db = try handle()
         let filter: String
         if let kinds, !kinds.isEmpty {
@@ -442,10 +443,8 @@ public actor TaptionStoreV2 {
         } else {
             filter = ""
         }
-        let statement = try prepare(
-            db,
-            "SELECT kind, id, ord, body FROM records WHERE deleted = 0\(filter) ORDER BY kind, ord, id"
-        )
+        let order = ordered ? " ORDER BY kind, ord, id" : ""
+        let statement = try prepare(db, "SELECT kind, id, ord, body FROM records WHERE deleted = 0\(filter)\(order)")
         defer { sqlite3_finalize(statement) }
         if let kinds, !kinds.isEmpty {
             let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)

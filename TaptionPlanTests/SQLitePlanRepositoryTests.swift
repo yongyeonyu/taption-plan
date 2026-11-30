@@ -844,3 +844,37 @@ final class TaptionStoreRepositoryTests: XCTestCase {
         XCTAssertEqual(saved.categories, CategoryCatalog.builtIn)
     }
 }
+
+/// 시작 적재 속도(PRF1130A03): SQL 정렬을 빼고 큰 종류를 덩이로 나눠 해석해도 순서와 내용이 예전과 같다.
+final class RepositoryParallelDecodeTests: XCTestCase {
+    func testLargeKindsLoadInTheSavedOrderWithEveryField() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("parallel-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
+        let store = try TaptionStoreV2(url: directory.appendingPathComponent("taption.sqlite"), calendar: calendar)
+        let base = Date(timeIntervalSince1970: 1_792_300_000)
+        var snapshot = TaptionDataSnapshot.empty
+        snapshot.updatedAt = base
+        // 덩이 나눔 문턱(4,096)을 넘기고, 끝수가 덩이 크기로 나눠떨어지지 않게 한다.
+        let count = TaptionStoreRepository.parallelDecodeThreshold * 2 + 7
+        snapshot.places = (0..<count).map { index in
+            let start = base.addingTimeInterval(Double(count - index) * 60)
+            return PlaceStay(placeKey: "p\(index % 97)", displayName: "곳 \(index)", floor: index % 5 == 0 ? index % 9 : nil,
+                             span: TimeSpan(start: start, end: start.addingTimeInterval(30)), confidence: .high,
+                             point: index % 3 == 0 ? GeoPoint(latitude: 37 + Double(index) / 1e5, longitude: 127, altitude: 30, horizontalAccuracy: 10, verticalAccuracy: 5) : nil,
+                             isConfirmed: index % 2 == 0)
+        }
+        try await TaptionStoreRepository(store: store).save(snapshot)
+        let loaded = try await TaptionStoreRepository(store: store).load()
+        XCTAssertEqual(loaded.places, snapshot.places, "저장한 순서·모든 칸 그대로")
+        // 읽은 뒤 아무것도 바꾸지 않고 저장하면 쓰는 항목이 없다(해시·비교 기준이 덩이 해석에서도 맞음).
+        let again = TaptionStoreRepository(store: store)
+        let reloaded = try await again.load()
+        await again.resetEncodedItemCountForTesting()
+        try await again.save(reloaded)
+        let encoded = await again.encodedItemCountForTesting()
+        XCTAssertEqual(encoded, 0)
+    }
+}

@@ -86,7 +86,13 @@ actor TaptionStoreRepository: PlanDataRepository {
         // 실기기 로그: 1,284,890행 중 1,258,394행이 그 표본이었고, 읽기 13,793ms 중
         // 거의 전부가 그것이었다(해독은 89ms). 종류를 걸러 읽으면 26,496행만 남는다.
         let snapshotKinds = Kind.allCases.map(\.rawValue) + [Self.headerKind]
-        var rows = try await store.allRecordRows(kinds: snapshotKinds)
+        // 종류별로 다시 묶고 해석할 때 `ord`로 정렬하므로 SQL 정렬은 뺀다(PRF1130A03).
+        var sortedRead = false
+        #if DEBUG || BENCH
+        // 측정 전용(PRF1130A03): 예전 정렬 읽기와 번갈아 잰다.
+        sortedRead = ProcessInfo.processInfo.arguments.contains("-benchSortedRead")
+        #endif
+        var rows = try await store.allRecordRows(kinds: snapshotKinds, ordered: sortedRead)
         if let memoStore {
             // 메모는 별도 파일에서 읽는다. 옛 파일에 남아 있던 메모는 한 번만 옮긴다(삭제 표시도 함께 옮기고 하드 삭제).
             let legacy = rows.filter { $0.kind == memoKind }
@@ -234,7 +240,7 @@ actor TaptionStoreRepository: PlanDataRepository {
 
     /// 한 종류의 행을 순서대로 해석하고 값 해시를 함께 만든다. 해시는 저장할 때 바뀌지 않은 항목을
     /// 다시 JSON으로 만들지 않는 기준이다.
-    private struct Decoded<T> {
+    private struct Decoded<T: Sendable>: Sendable {
         var items: [T]
         var hashes: [String: Int]
     }
@@ -270,18 +276,53 @@ actor TaptionStoreRepository: PlanDataRepository {
         return next
     }
 
-    private nonisolated static func decode<T: Decodable & Hashable>(
+    private nonisolated static func decode<T: Decodable & Hashable & Sendable>(
         _ state: [String: [String: (ord: Int, body: String)]],
         _ kind: Kind,
         as type: T.Type
-    ) throws -> Decoded<T> {
-        let ordered = (state[kind.rawValue] ?? [:]).sorted { $0.value.ord < $1.value.ord }
-        let decoder = decoder()
+    ) async throws -> Decoded<T> {
+        // 같은 순서가 같은 결과를 내도록 ord가 같으면 id로 가른다(예전 SQL `ORDER BY kind, ord, id`와 같다).
+        let ordered = (state[kind.rawValue] ?? [:]).sorted {
+            $0.value.ord != $1.value.ord ? $0.value.ord < $1.value.ord : $0.key < $1.key
+        }
+        // 장소처럼 수만 건인 종류는 덩이로 나눠 동시에 해석한다(PRF1130A03, 아이폰 11에서 한 작업이 약 0.5초를 잡았다).
+        let chunkCount = ordered.count >= parallelDecodeThreshold
+            ? min(parallelDecodeChunks, ordered.count / (parallelDecodeThreshold / parallelDecodeChunks)) : 1
+        guard chunkCount > 1 else { return try decodeChunk(ordered[...], as: type) }
+        let size = (ordered.count + chunkCount - 1) / chunkCount
+        let parts = try await withThrowingTaskGroup(of: (Int, Decoded<T>).self) { group in
+            for index in 0..<chunkCount {
+                let slice = ordered[min(index * size, ordered.count)..<min((index + 1) * size, ordered.count)]
+                group.addTask { (index, try decodeChunk(slice, as: type)) }
+            }
+            var parts: [(Int, Decoded<T>)] = []
+            for try await part in group { parts.append(part) }
+            return parts.sorted { $0.0 < $1.0 }.map(\.1)
+        }
         var items: [T] = []
         items.reserveCapacity(ordered.count)
         var hashes: [String: Int] = [:]
         hashes.reserveCapacity(ordered.count)
-        for entry in ordered {
+        for part in parts {
+            items += part.items
+            hashes.merge(part.hashes) { first, _ in first }
+        }
+        return Decoded(items: items, hashes: hashes)
+    }
+
+    static let parallelDecodeThreshold = 4_096
+    static let parallelDecodeChunks = 4
+
+    private nonisolated static func decodeChunk<T: Decodable & Hashable & Sendable>(
+        _ entries: ArraySlice<(key: String, value: (ord: Int, body: String))>,
+        as type: T.Type
+    ) throws -> Decoded<T> {
+        let decoder = decoder()
+        var items: [T] = []
+        items.reserveCapacity(entries.count)
+        var hashes: [String: Int] = [:]
+        hashes.reserveCapacity(entries.count)
+        for entry in entries {
             let item = try decoder.decode(T.self, from: Data(entry.value.body.utf8))
             items.append(item)
             hashes[entry.key] = item.hashValue
