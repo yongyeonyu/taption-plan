@@ -115,14 +115,21 @@ final class AppleHealthService: @unchecked Sendable {
     private var observerQueries: [HKObserverQuery] = []
     private var observedChangeQueue = HealthKitObservedChangeQueue()
     private var lastBroadSynchronizationAt: Date?
+    /// 시험에서 HealthKit 대신 하루 갱신 근거를 넣는다(REF1130A02). nil이면 HealthKit을 읽는다.
+    private let movementEvidenceOverride: (@Sendable (TimeSpan) async throws -> [AppleMovementEvidence])?
+    private let workoutRouteOverride: (@Sendable (TimeSpan) async throws -> [SensorReading])?
 
     init(
         store: HKHealthStore = HKHealthStore(),
         sleepEngine: SleepAnalysisEngine = SleepAnalysisEngine(),
-        importStore: HealthKitImportStore? = try? HealthKitImportStore()
+        importStore: HealthKitImportStore? = try? HealthKitImportStore(),
+        movementEvidenceOverride: (@Sendable (TimeSpan) async throws -> [AppleMovementEvidence])? = nil,
+        workoutRouteOverride: (@Sendable (TimeSpan) async throws -> [SensorReading])? = nil
     ) {
         self.store = store
         self.sleepEngine = sleepEngine
+        self.movementEvidenceOverride = movementEvidenceOverride
+        self.workoutRouteOverride = workoutRouteOverride
         self.importCoordinator = HealthKitImportCoordinator(
             healthStore: store,
             importStore: importStore
@@ -438,6 +445,7 @@ final class AppleHealthService: @unchecked Sendable {
     func movementEvidence(
         in span: TimeSpan
     ) async throws -> [AppleMovementEvidence] {
+        if let movementEvidenceOverride { return try await movementEvidenceOverride(span) }
         async let workouts = workoutMovementEvidence(in: span)
         async let steps = stepMovementEvidence(in: span)
         return try await (workouts + steps)
@@ -555,6 +563,7 @@ final class AppleHealthService: @unchecked Sendable {
     func workoutRouteReadings(
         in span: TimeSpan
     ) async throws -> [SensorReading] {
+        if let workoutRouteOverride { return try await workoutRouteOverride(span) }
         let workouts = try await samples(
             type: HKObjectType.workoutType(),
             span: span

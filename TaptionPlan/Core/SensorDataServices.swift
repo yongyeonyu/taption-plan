@@ -510,6 +510,11 @@ final class AppleSensorDataService {
     private let appendReadings: ([SensorReading]) async throws -> Void
     private let archivedReadingsLoader:
         (TimeSpan) async throws -> [SensorReading]
+    /// Core Motion 동작 이력·걸음 읽기. 시험은 시뮬레이터에 없는 이력을 여기로 넣는다(REF1130A02).
+    private let motionActivitiesLoader:
+        (TimeSpan) async throws -> [MotionActivityRecord]
+    private let pedometerSummaryLoader:
+        (TimeSpan) async throws -> PedometerSummary?
     private var collectionTask: Task<Void, Never>?
     private var activeConfiguration: SensorCollectionConfiguration?
     private var collectionGeneration = 0
@@ -545,7 +550,11 @@ final class AppleSensorDataService {
         appendReadings:
             (([SensorReading]) async throws -> Void)? = nil,
         archivedReadingsLoader:
-            ((TimeSpan) async throws -> [SensorReading])? = nil
+            ((TimeSpan) async throws -> [SensorReading])? = nil,
+        motionActivitiesLoader:
+            ((TimeSpan) async throws -> [MotionActivityRecord])? = nil,
+        pedometerSummaryLoader:
+            ((TimeSpan) async throws -> PedometerSummary?)? = nil
     ) {
         self.collector = collector ?? AppleSensorCollector()
         self.archive = archive
@@ -556,6 +565,12 @@ final class AppleSensorDataService {
         }
         self.archivedReadingsLoader = archivedReadingsLoader ?? { span in
             try await archive.readings(in: span)
+        }
+        self.motionActivitiesLoader = motionActivitiesLoader ?? { span in
+            try await history.activities(in: span)
+        }
+        self.pedometerSummaryLoader = pedometerSummaryLoader ?? { span in
+            try await history.pedometerSummary(in: span)
         }
     }
 
@@ -986,13 +1001,13 @@ final class AppleSensorDataService {
     func motionActivities(
         in span: TimeSpan
     ) async throws -> [MotionActivityRecord] {
-        try await history.activities(in: span)
+        try await motionActivitiesLoader(span)
     }
 
     func pedometerSummary(
         in span: TimeSpan
     ) async throws -> PedometerSummary? {
-        try await history.pedometerSummary(in: span)
+        try await pedometerSummaryLoader(span)
     }
 
     func pedometerEvidence(
@@ -1007,9 +1022,7 @@ final class AppleSensorDataService {
             }
             .prefix(64)
         for activity in eligible {
-            guard let summary = try? await history.pedometerSummary(
-                in: activity.span
-            ) else {
+            guard let summary = try? await pedometerSummaryLoader(activity.span) else {
                 continue
             }
             result.append(

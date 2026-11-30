@@ -178,3 +178,13 @@
 - 254줄 함수를 순서를 부르는 본문과 종류별 수신 함수(새로고침·실행 보고·진단 로그·삭제 응답·센서 요약·가속도 묶음·건강 요약·확인 응답·위치 추적 2종)로 나눔. 파일은 그대로(949줄).
 - 동작 변경 없음. 모든 수신 함수는 앞 결과와 상관없이 원래 순서대로 부름.
 - 분리 전에 `WatchEnvelopeReceiveTests` 11건을 먼저 만들어 원본에서 통과시킨 뒤 분리 후에도 통과. 진단 로그 기록 내용은 시험하지 않음(옮기기만).
+
+## 결과 9 (REF1130A02, 2026-11-30) — 하루 갱신의 Core Motion·HealthKit·Watch 분기에 시험(표 16번 남은 것)
+
+- RFT1116A03이 「시뮬레이터에서 원본을 넣을 길이 없어」 남긴 분기에 넣을 길을 열었음. 아무것도 넣지 않으면 예전처럼 실제 원본을 읽음(앱 동작 그대로).
+  - `AppleSensorDataService`: `motionActivitiesLoader`·`pedometerSummaryLoader`(조각별 걸음 `pedometerEvidence`도 같은 길을 씀).
+  - `AppleHealthService`: `movementEvidenceOverride`·`workoutRouteOverride`.
+  - Watch 요약은 원래 하루 데이터베이스에서 읽으므로 시험이 `recordWatchSummary`로 직접 넣음.
+- `SensorTimelineRefreshTests`에 4건 추가: Core Motion만 있는 날의 동작 기록·조각별 걸음(2분 미만 조각은 읽지 않음)·지문, 같은 이력이면 다시 만들지 않고 늘면 다시 만듦, 건강 연동이 꺼져 있으면 HealthKit을 읽지 않고 켜면 읽어 지문에 남김, Watch 요약이 기록·지문이 됨.
+- 시험이 실제로 잡는지 확인: 동작 이력을 비우고 건강 연동 확인을 빼는 두 군데를 일부러 고장 내자 새 시험 3건(단언 7개)이 실패, 되돌리자 11건 모두 통과.
+- 남은 것: 다시 계산(`recomputing`) 분기는 `ClassificationBackfillTests`가 준비 단계만 다룸.

@@ -4,7 +4,8 @@ import TaptionPlanCore
 
 /// 하루 센서 갱신(`refreshSensorTimeline` → `performSensorTimelineRefresh`)의 결과를 고정한다(RFT1116A03).
 /// 가짜 원본은 주입한 `archivedReadingsLoader`가 돌려주고, 저장소는 메모리·임시 폴더만 쓴다.
-/// 시뮬레이터에는 Core Motion 이력이 없어 동작 기록 분기는 여기서 다루지 않는다.
+/// Core Motion 이력·걸음은 주입한 `motionActivitiesLoader`·`pedometerSummaryLoader`, HealthKit 근거는
+/// `AppleHealthService`의 대체 읽기, Watch 요약은 하루 데이터베이스에 직접 넣는다(REF1130A02).
 @MainActor
 final class SensorTimelineRefreshTests: XCTestCase {
     /// 지하철역·정류장 카탈로그와 먼 가상의 시골 좌표. 개인 위치가 아니다.
@@ -31,6 +32,8 @@ final class SensorTimelineRefreshTests: XCTestCase {
     @MainActor
     private final class Loader {
         var readings: [SensorReading] = []
+        var motion: [MotionActivityRecord] = []
+        private(set) var pedometerReads: [TimeSpan] = []
         var failsDayRead = false
         var onSleepRead: (() async -> Void)?
         private(set) var reads: [TimeSpan] = []
@@ -46,11 +49,49 @@ final class SensorTimelineRefreshTests: XCTestCase {
                 $0.timestamp >= requested.start && $0.timestamp < requested.end
             }
         }
+
+        func loadMotion(_ requested: TimeSpan) -> [MotionActivityRecord] {
+            motion.filter { $0.span.intersection(with: requested) != nil }
+        }
+
+        func loadPedometer(_ requested: TimeSpan) -> PedometerSummary? {
+            pedometerReads.append(requested)
+            return PedometerSummary(span: requested, stepCount: Int(requested.duration / 60 * 100))
+        }
+    }
+
+    /// HealthKit 대신 근거를 돌려주고, 몇 번 읽혔는지 센다. HealthKit 읽기는 메인 액터 밖에서 불린다.
+    private final class HealthStub: @unchecked Sendable {
+        private let lock = NSLock()
+        private var movementReads = 0
+        private var routeReads = 0
+        let evidence: [AppleMovementEvidence]
+
+        init(evidence: [AppleMovementEvidence]) { self.evidence = evidence }
+
+        var reads: (movement: Int, route: Int) {
+            lock.withLock { (movementReads, routeReads) }
+        }
+
+        func service() -> AppleHealthService {
+            AppleHealthService(
+                importStore: nil,
+                movementEvidenceOverride: { [self] span in
+                    lock.withLock { movementReads += 1 }
+                    return evidence.filter { $0.span.intersection(with: span) != nil }
+                },
+                workoutRouteOverride: { [self] _ in
+                    lock.withLock { routeReads += 1 }
+                    return []
+                }
+            )
+        }
     }
 
     private struct Harness {
         let model: AppModel
         let loader: Loader
+        let dayDatabase: PlanDayDatabase
     }
 
     private var directories: [URL] = []
@@ -67,7 +108,7 @@ final class SensorTimelineRefreshTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeHarness(_ snapshot: TaptionDataSnapshot) throws -> Harness {
+    private func makeHarness(_ snapshot: TaptionDataSnapshot, health: HealthStub? = nil) throws -> Harness {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("taption-refresh-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -77,19 +118,23 @@ final class SensorTimelineRefreshTests: XCTestCase {
             fileURL: root.appendingPathComponent("readings.jsonl"), store: store
         )
         let loader = Loader(daySpan: span)
+        let dayDatabase = PlanDayDatabase(store: store)
         let model = AppModel(
             repository: InMemoryPlanRepository(snapshot: snapshot),
+            healthService: (health ?? HealthStub(evidence: [])).service(),
             sensorService: AppleSensorDataService(
                 archive: archive,
-                archivedReadingsLoader: { [loader] span in try await loader.load(span) }
+                archivedReadingsLoader: { [loader] span in try await loader.load(span) },
+                motionActivitiesLoader: { [loader] span in await loader.loadMotion(span) },
+                pedometerSummaryLoader: { [loader] span in await loader.loadPedometer(span) }
             ),
             cloudSyncService: nil,
             rawDeviceDataArchive: try RawDeviceDataDayArchive(store: store),
             registersHealthBackgroundHandler: false,
-            dayDatabase: PlanDayDatabase(store: store)
+            dayDatabase: dayDatabase
         )
         model.snapshot = snapshot
-        return Harness(model: model, loader: loader)
+        return Harness(model: model, loader: loader, dayDatabase: dayDatabase)
     }
 
     // MARK: - 견본
@@ -415,6 +460,138 @@ final class SensorTimelineRefreshTests: XCTestCase {
         XCTAssertNil(harness.model.sensorRefreshFingerprints[span.start])
         XCTAssertTrue(harness.model.needsLocalRecordNormalization)
         XCTAssertGreaterThan(harness.model.snapshotRevision, revisionBefore)
+        assertIdle(harness.model)
+    }
+
+    // MARK: - 근거 출처 분기 (REF1130A02)
+
+    private func motion(_ kind: MotionKind, from start: Double, to end: Double) -> MotionActivityRecord {
+        MotionActivityRecord(
+            span: TimeSpan(start: span.start.addingTimeInterval(start * 3_600),
+                           end: span.start.addingTimeInterval(end * 3_600)),
+            motion: kind, confidence: .high
+        )
+    }
+
+    private func contains(_ record: ActualRecord, hour: Double) -> Bool {
+        record.span(asOf: span.end).contains(span.start.addingTimeInterval(hour * 3_600))
+    }
+
+    /// Core Motion 이력만 있는 날도 동작 기록을 만들고, 움직인 조각마다 걸음을 읽어 지문에 남긴다.
+    func testCoreMotionOnlyDayBuildsMotionRecordsAndReadsStepsPerMovingActivity() async throws {
+        let harness = try makeHarness(baseSnapshot())
+        let walking = motion(.walking, from: 9, to: 9.5)
+        harness.loader.motion = [
+            motion(.stationary, from: 8, to: 9),
+            walking,
+            motion(.stationary, from: 9.5, to: 11),
+            motion(.walking, from: 11, to: 11.02), // 2분이 안 돼 걸음을 읽지 않는다.
+        ]
+
+        let result = await harness.model.refreshSensorTimeline(containing: day)
+
+        XCTAssertTrue(result)
+        assertIdle(harness.model)
+        XCTAssertTrue(
+            harness.model.snapshot.actuals.contains { $0.source == .motion && contains($0, hour: 9.25) },
+            "걷기 조각이 동작 기록이 된다: \(digest(harness.model.snapshot))"
+        )
+        XCTAssertTrue(harness.loader.pedometerReads.contains(walking.span))
+        XCTAssertFalse(harness.loader.pedometerReads.contains { $0.duration < 2 * 60 })
+        let fingerprint = try XCTUnwrap(harness.model.sensorRefreshFingerprints[span.start])
+        XCTAssertEqual(fingerprint.latestMotionEnd, harness.loader.motion.map(\.span.end).max())
+        XCTAssertEqual(fingerprint.pedometerEnd, span.end, "하루 걸음 합계는 하루 구간으로 읽는다")
+    }
+
+    /// 동작 이력이 같으면 다시 만들지 않고, 이력이 늘면 지문이 바뀌어 다시 만든다.
+    func testCoreMotionChangeRebuildsAndSameHistoryDoesNot() async throws {
+        let harness = try makeHarness(baseSnapshot())
+        harness.loader.motion = [motion(.walking, from: 9, to: 9.5)]
+        let first = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(first)
+        let fingerprint = harness.model.sensorRefreshFingerprints[span.start]
+        let readsAfterFirst = harness.loader.pedometerReads.count
+
+        let second = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(second)
+        XCTAssertEqual(harness.model.sensorRefreshFingerprints[span.start], fingerprint)
+        XCTAssertEqual(
+            harness.loader.pedometerReads.count, readsAfterFirst + 1,
+            "같은 지문이면 하루 합계만 읽고 조각별 걸음은 다시 읽지 않는다"
+        )
+
+        harness.loader.motion.append(motion(.running, from: 17, to: 17.5))
+        let third = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(third)
+        XCTAssertNotEqual(harness.model.sensorRefreshFingerprints[span.start], fingerprint)
+        XCTAssertTrue(harness.model.snapshot.actuals.contains { $0.source == .motion && contains($0, hour: 17.25) })
+        assertIdle(harness.model)
+    }
+
+    /// 건강 연동이 꺼져 있으면 HealthKit을 읽지 않고, 켜면 움직임 근거·운동 경로를 읽어 지문에 남긴다.
+    func testHealthKitEvidenceIsReadOnlyWhenHealthIsEnabled() async throws {
+        let workout = AppleMovementEvidence(
+            span: TimeSpan(start: span.start.addingTimeInterval(7 * 3_600),
+                           end: span.start.addingTimeInterval(7.5 * 3_600)),
+            source: .appleWatch, kind: .workout, workoutMode: .walking,
+            stepCount: 3_000, distanceMeters: 2_200, sourceName: "시험"
+        )
+        let off = HealthStub(evidence: [workout])
+        let offHarness = try makeHarness(baseSnapshot(), health: off)
+        offHarness.loader.readings = fixtureDay()
+        let offResult = await offHarness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(offResult)
+        XCTAssertEqual(off.reads.movement, 0)
+        XCTAssertEqual(off.reads.route, 0)
+        XCTAssertNil(offHarness.model.sensorRefreshFingerprints[span.start]?.latestHealthEvidenceEnd)
+
+        var enabled = baseSnapshot()
+        enabled.settings.healthEnabled = true
+        let on = HealthStub(evidence: [workout])
+        let onHarness = try makeHarness(enabled, health: on)
+        onHarness.loader.readings = fixtureDay()
+        let onResult = await onHarness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(onResult)
+        XCTAssertGreaterThanOrEqual(on.reads.movement, 1)
+        XCTAssertGreaterThanOrEqual(on.reads.route, 1)
+        XCTAssertEqual(onHarness.model.sensorRefreshFingerprints[span.start]?.latestHealthEvidenceEnd, workout.span.end)
+        XCTAssertNotEqual(
+            onHarness.model.sensorRefreshFingerprints[span.start],
+            offHarness.model.sensorRefreshFingerprints[span.start]
+        )
+        assertIdle(onHarness.model)
+    }
+
+    /// 하루 데이터베이스에 있는 Watch 요약은 갱신 첫머리에 기록으로 다시 붙고 지문에 세어진다.
+    func testWatchSummaryInDayDatabaseBecomesRecordAndFingerprint() async throws {
+        let harness = try makeHarness(baseSnapshot())
+        let startedAt = span.start.addingTimeInterval(15 * 3_600)
+        let summary = TaptionWatchSensorSummary(
+            sessionID: UUID(uuidString: "00000000-0000-0000-0000-0000000000B1")!,
+            sequence: 1, workoutKind: .walking,
+            linkedPlanID: nil, linkedPlanTitle: nil, linkedCategoryID: nil,
+            startedAt: startedAt, endedAt: startedAt.addingTimeInterval(20 * 60), isFinal: true,
+            accelerometerSampleCount: 0, accelerometerAverageG: nil, peakAccelerationG: nil,
+            gyroscopeSampleCount: 0, gyroscopeAverageRadiansPerSecond: nil,
+            peakRotationRateRadiansPerSecond: nil, gravity: nil, userAccelerationG: nil,
+            rotationRateRadiansPerSecond: nil, attitudeRadians: nil,
+            relativeAltitudeMeters: nil, pressureKilopascals: nil,
+            stepCount: 2_000, distanceMeters: 1_500, floorsAscended: nil, floorsDescended: nil,
+            latestHeartRate: nil, averageHeartRate: nil, maximumHeartRate: nil,
+            activeEnergyKilocalories: nil
+        )
+        try await harness.dayDatabase.recordWatchSummary(summary)
+
+        let result = await harness.model.refreshSensorTimeline(containing: day)
+
+        XCTAssertTrue(result)
+        XCTAssertTrue(
+            harness.model.snapshot.actuals.contains { $0.source == .appleWatch && contains($0, hour: 15.1) },
+            "Watch 요약이 기록이 된다: \(digest(harness.model.snapshot))"
+        )
+        let fingerprint = try XCTUnwrap(harness.model.sensorRefreshFingerprints[span.start])
+        XCTAssertEqual(fingerprint.watchSummaryCount, 1)
+        XCTAssertEqual(fingerprint.latestWatchSummaryEnd, summary.endedAt)
         assertIdle(harness.model)
     }
 }
