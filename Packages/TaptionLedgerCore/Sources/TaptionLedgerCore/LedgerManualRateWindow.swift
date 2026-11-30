@@ -11,7 +11,8 @@ public enum LedgerManualRateWindow {
         let trip = trips.first { $0.id == tripID }
             ?? trips.first { calendar.startOfDay(for: $0.start) <= day && day < endOf($0) }
             ?? trips.filter { endOf($0) > date }.min { $0.start < $1.start }
-        return trip.map(endOf) ?? day.addingTimeInterval(86_400)
+        // 끝난 여행을 골라 넣어도 적어도 그 날은 쓴다(PBT1130A02 반례: 여행 뒤에 온 청구에 환율을 넣으면 넣자마자 만료됐다).
+        return max(trip.map(endOf) ?? day, day.addingTimeInterval(86_400))
     }
 
     /// 지금 쓸 수 있는 환율만. 기한이 없는 예전 값은 아직 안 끝난 여행이 있을 때만 그 여행 동안 쓴다.

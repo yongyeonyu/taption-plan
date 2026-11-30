@@ -2749,3 +2749,73 @@ final class LedgerBookFailureTests: XCTestCase {
 
     private final class Switch { var isOn = false }
 }
+
+/// 앱 장부 환전 재계산 속성 시험(PBT1130A02): 환전·지출을 무작위 순서로 넣고 지우고 고쳐도,
+/// 환전으로 덮인 지출의 원화는 늘 「지금 장부로 선입선출을 다시 셈한 값」이고, 한 번도 덮이지 않은 지출의 원화는 건드리지 않는다.
+@MainActor
+final class LedgerBookExchangePropertyTests: XCTestCase {
+    private struct Gen {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+        mutating func int(_ range: ClosedRange<Int>) -> Int { range.lowerBound + Int(next() % (UInt64(range.upperBound - range.lowerBound) + 1)) }
+        mutating func pick<T>(_ items: [T]) -> T? { items.isEmpty ? nil : items[int(0...(items.count - 1))] }
+    }
+
+    func testRandomExchangeAndSpendEditsKeepEveryCoveredSpendPricedFirstInFirstOut() async {
+        var g = Gen(state: 0xB00C_1130)
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+        // 하루 환율을 모르는 통화(직접 넣은 값·서버 표 없음): 덮지 못한 몫이 있으면 원화가 비어야 한다.
+        let currency = "XTS"
+        for round in 0..<40 {
+            let book = LedgerBook(store: { nil })
+            var everCovered = Set<UUID>()
+            for step in 0..<g.int(5...25) {
+                let at = base.addingTimeInterval(Double(g.int(0...48)) * 3_600)
+                switch g.int(0...9) {
+                case 0...2:
+                    await book.saveExchange(LedgerExchange(occurredAt: at, currency: currency, amount: Double(g.int(1...200)), krwPerUnit: Double(g.int(30...60)), createdAt: at))
+                case 3:
+                    if let lot = g.pick(book.exchanges) { await book.deleteExchange(lot.id) }
+                case 4...7:
+                    let spend = LedgerEntry(occurredAt: at, amount: Double(g.int(1...120)), currency: currency, amountKRW: 999, title: "지출 \(step)", createdAt: at)
+                    let saved = await book.save(spend)
+                    everCovered.remove(saved.id)
+                case 8:
+                    if let entry = g.pick(book.entries) { await book.delete(entry.id) }
+                default:
+                    if var entry = g.pick(book.entries) {
+                        entry.amount = Double(g.int(1...120))
+                        entry.amountKRW = 999
+                        // 고친 값을 새로 넣은 것으로 본다(덮이지 않으면 넣은 원화 그대로).
+                        everCovered.remove(entry.id)
+                        _ = await book.save(entry)
+                    }
+                }
+                let covers = LedgerExchangeLots.allocate(LedgerExchangeLots.spends(book.entries), lots: book.exchanges)
+                for entry in book.entries {
+                    if let cover = covers[entry.id] {
+                        everCovered.insert(entry.id)
+                        XCTAssertEqual(entry.amountKRW, LedgerExchangeLots.krw(amount: entry.amount, cover: cover, fallback: nil),
+                                       "덮인 지출은 선입선출 값, round \(round) step \(step)")
+                    } else if everCovered.contains(entry.id) {
+                        XCTAssertNil(entry.amountKRW, "덮던 환전이 풀리면 하루 환율(모름)로, round \(round) step \(step)")
+                    } else {
+                        XCTAssertEqual(entry.amountKRW, 999, "덮인 적 없는 지출은 그대로, round \(round) step \(step)")
+                    }
+                }
+                let left = book.exchangeRemaining()
+                for lot in book.exchanges {
+                    XCTAssertGreaterThanOrEqual(left[lot.id] ?? -1, -1e-9, "남은 외화는 0 이상, round \(round)")
+                    XCTAssertLessThanOrEqual(left[lot.id] ?? .infinity, lot.amount + 1e-9, "round \(round)")
+                }
+            }
+        }
+    }
+}
+
