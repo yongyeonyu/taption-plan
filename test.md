@@ -4,7 +4,7 @@
 
 ### 도시 팩 R2 업로드·Algolia 색인 (2026-11-30, PKS1130A01)
 - 지시: 대표 2026-11-30 19:57 통화 「도시팩을 R2에 올려라」. 목적은 팩 0건이라 빈 Algolia 색인을 채워 공용 검색을 살리는 것.
-- 만든 것: `scripts/trip-pack/fetch_tour_city.py`(TourAPI → 시드·수집 보고), `build_trip_pack.py`의 `source`에 `tour_api` 허용, `docs/TRIP_PACK_PLAN.md` 한 절. 서울 팩 v1 3,541건 1,686,902바이트(실호출 92회).
+- 만든 것: `scripts/trip-pack/fetch_tour_city.py`(TourAPI → 시드·수집 보고), `build_trip_pack.py`의 `source`에 `tour_api` 허용, `docs/TRIP_PACK_PLAN.md` 한 절. 팩 v1 세 도시 — 서울 3,541건 · 부산 1,237건 · 제주 1,685건(합계 6,463건, 실호출 163회).
 - 남은 것: R2 `taption-trip-public`에 `packs/trip/seoul/1/{items,index}.json` 올리기 — **대표 몫**(작업공간 Cloudflare 토큰에 R2 권한 없음, `src/public.js` 주석도 올리는 길은 대표의 `wrangler r2 object put --remote`뿐이라고 못 박음), `/search/admin/settings`·`/search/admin/index`·`/search/admin/public` 색인 — **대표 몫**(`CLASSIFIER_ADMIN_TOKEN`), `/search/public` 실검증 — **대표 몫**(master·search 스코프 키 필요, 작업공간 키는 write 스코프).
 - 팩 카탈로그 `packs/trip/index.json`은 형식이 아직 코드·문서에 없어 만들지 않았다(읽는 곳도 없다).
 
@@ -1368,7 +1368,7 @@
 ### PKS1130A01 · TourAPI 시드 수집기·서울 팩 생성 (2026-11-30, 이 작업공간 리눅스 셸)
 
 - `python3 -m unittest discover -s scripts/trip-pack` 13건 통과·실패 0(수집기 6건·`tour_api` 1건 새로 추가).
-- 서울 수집: 호출 92회(`areaBasedList2` 80 · `lclsSystmCode2` 11 · `ldongCode2` 1), 항목 3,541건. 팩 `items.json` 1,686,902바이트, `index.json`의 sha256·바이트 수 일치, 카테고리 6종 모두 앱 `TripPackCategory` 안, 중복 id 0, 좌표 범위 밖 0, `nameKo` 빈 값 0.
+- 세 도시 수집: 호출 163회(`areaBasedList2` 127 · `lclsSystmCode2` 33 · `ldongCode2` 3), 항목 6,463건(서울 3,541 · 부산 1,237 · 제주 1,685). 확인용 직접 호출 약 17회를 더해 `areaBasedList2` 약 150회 — 상세기능별 하루 1,000건 안. 팩 `items.json` 1,686,902바이트, `index.json`의 sha256·바이트 수 일치, 카테고리 6종 모두 앱 `TripPackCategory` 안, 중복 id 0, 좌표 범위 밖 0, `nameKo` 빈 값 0.
 - **R2 업로드·색인·검색 실증은 하지 못했다** — 권한이 없어 실제로 올린 것이 아니다. 올린 뒤에 이 절에 결과를 덧붙인다.
 
 ### CRD1128A02 · 과금 구멍 막기(Azure 폴백·Voyage 리랭크 상한·구글 카운터), 배포 전 (2026-11-28, 맥 `server/trip-relay`)
