@@ -65,7 +65,7 @@ struct TripLiveLocationBand: View {
 
     private func tint(_ state: BandState) -> Color {
         switch state {
-        case .help: .red
+        case .help: Color.tpDanger
         case .sharing: .green
         default: .secondary
         }
@@ -187,7 +187,7 @@ struct TripLiveLocationSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(names?.name(.member(peer.by)) ?? "\(peer.by)").font(.body.weight(.medium))
-                        if peer.isHelp { Text(language.text("도움 요청", "Help")).font(.caption2.weight(.bold)).foregroundStyle(.red) }
+                        if peer.isHelp { Text(language.text("도움 요청", "Help")).font(.caption2.weight(.bold)).foregroundStyle(Color.tpDanger) }
                         Spacer()
                         Text(TripLiveLocationPolicy.agoText(minutes: service.minutesAgo(peer, tripID: tripID, now: now), language)).font(.caption).foregroundStyle(.secondary)
                     }

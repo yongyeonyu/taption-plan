@@ -67,7 +67,7 @@ struct MapHomeUnconfirmedBatchSheet: View {
                 } footer: {
                     if failed {
                         Text(language.text("저장하지 못했어요. 기록은 바뀌지 않았어요.", "Couldn't save. Nothing changed."))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Color.tpDanger)
                     }
                 }
             }

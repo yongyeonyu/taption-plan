@@ -205,7 +205,7 @@ struct AssistantGuideSection: View {
                 .disabled(step.action == nil)
                 .accessibilityIdentifier("assistantGuide.\(step.id)")
                 if step.action == nil {
-                    Text(language.text("앞 단계를 먼저 해 주세요.", "Do the previous step first.")).font(.taptionStyle(.caption)).foregroundStyle(.orange)
+                    Text(language.text("앞 단계를 먼저 해 주세요.", "Do the previous step first.")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpWarning)
                 }
                 HStack {
                     Button(language.text("이전", "Back")) { memory.go(to: index - 1) }.disabled(index == 0)

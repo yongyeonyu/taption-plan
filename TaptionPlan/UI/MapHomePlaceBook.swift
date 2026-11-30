@@ -712,7 +712,7 @@ struct MapHomePlaceBookSheet: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 4)
                     .frame(minWidth: 18, minHeight: 18)
-                    .background(Color.red, in: Capsule())
+                    .background(Color.tpDanger, in: Capsule())
                     .offset(x: 8, y: -8)
             }
         }

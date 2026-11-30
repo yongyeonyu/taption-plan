@@ -283,6 +283,9 @@ extension Color {
     static var tpFieldFill: Color { TaptionUITheme.current.palette.map { $0.line.opacity(0.3) } ?? Color(red: 0.965, green: 0.965, blue: 0.975) }
     static var tpControlStroke: Color { TaptionUITheme.current.palette?.line ?? Color(red: 0.89, green: 0.89, blue: 0.91) }
     static var tpTrackFill: Color { TaptionUITheme.current.palette.map { $0.line.opacity(0.6) } ?? Color(red: 0.93, green: 0.93, blue: 0.94) }
+    /// 오류·위험·음수 금액 글자색과 주의 글자색(REL1130A03). 값은 시스템 빨강·주황 그대로이고, 화면에서는 이 이름으로만 쓴다.
+    static let tpDanger = Color.red
+    static let tpWarning = Color.orange
     static var tpWarningTint: Color { TaptionUITheme.current.isDark ? Color(hex: "#4A3A16") : Color(red: 1.00, green: 0.95, blue: 0.85) }
     static var tpSuccessTint: Color { TaptionUITheme.current.isDark ? Color(hex: "#1F3A24") : Color(red: 0.93, green: 0.96, blue: 0.91) }
 

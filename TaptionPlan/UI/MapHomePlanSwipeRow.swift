@@ -75,7 +75,7 @@ struct MapHomePlanSwipeRow<Content: View>: View {
                     onEdit()
                 }
             }
-            actionButton("trash", tint: .red, label: deleteText) {
+            actionButton("trash", tint: Color.tpDanger, label: deleteText) {
                 close()
                 onDelete()
             }

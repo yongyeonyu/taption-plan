@@ -165,7 +165,7 @@ struct LedgerTripSheetSection: View {
         LabeledContent {
             Text((signed && amount > 0 ? "+" : "") + LedgerMoney.text(amount, language: language))
                 .fontWeight(bold ? .bold : .regular)
-                .foregroundStyle(signed && amount < 0 ? Color.red : (signed && amount > 0 ? Color.green : Color.primary))
+                .foregroundStyle(signed && amount < 0 ? Color.tpDanger : (signed && amount > 0 ? Color.green : Color.primary))
         } label: {
             Text(title).fontWeight(bold ? .bold : .regular)
         }

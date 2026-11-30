@@ -716,7 +716,7 @@ struct MapHomeRecordingOptionsSheet: View {
     private var permissionRow: some View {
         HStack(spacing: 8) {
             Image(systemName: photoAllowed ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(photoAllowed ? Color.green : Color.orange)
+                .foregroundStyle(photoAllowed ? Color.green : Color.tpWarning)
             Text(photoAllowed
                  ? language.text("사진 저장 권한 허용됨 · 화면 녹화 권한은 녹화 시작 때 시스템이 묻습니다", "Photo saving allowed · The system asks for screen recording when it starts")
                  : language.text("사진 저장 권한이 필요합니다", "Photo saving permission is needed"))

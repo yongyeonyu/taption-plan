@@ -10,7 +10,7 @@ struct LedgerReviewBand: View {
         if !store.items.isEmpty {
             Button { isPresented = true } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.tpWarning)
                     Text(language.text("확인 필요 \(store.items.count)건", "\(store.items.count) to review")).lineLimit(1)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").foregroundStyle(Color.tpSecondary)

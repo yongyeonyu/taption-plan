@@ -63,7 +63,7 @@ struct FlightAirportSheet: View {
                 Text(airport.code).font(.body.monospaced().weight(.semibold)).frame(minWidth: 48, alignment: .leading)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(language.runtimeText(airport.nameKo, airport.nameEn))
-                    Text(airport.nameEn).font(.caption).foregroundStyle(.secondary)
+                    Text(airport.nameEn).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
                 }
                 Spacer()
             }
@@ -86,7 +86,7 @@ struct FlightDateStrip: View {
                     ForEach(days, id: \.self) { day in
                         Button { selected = day } label: {
                             VStack(spacing: 2) {
-                                Text(Self.weekday(day, language: language)).font(.caption2)
+                                Text(Self.weekday(day, language: language)).font(.taptionStyle(.caption2))
                                 Text(String(day.suffix(2))).font(.body.monospacedDigit().weight(.semibold))
                                 Circle().fill(marked.contains(day) ? Color.tpReferenceBlue : .clear).frame(width: 4, height: 4)
                             }
@@ -146,26 +146,26 @@ struct FlightResultRow: View {
                     Text(row.listing.origin).font(.caption.monospaced()).foregroundStyle(.secondary)
                 }
                 VStack(spacing: 2) {
-                    Text(durationText).font(.caption2).foregroundStyle(.secondary)
+                    Text(durationText).font(.taptionStyle(.caption2)).foregroundStyle(.secondary)
                     FlightRouteLine().stroke(Color.tpReferenceGray, lineWidth: 1).frame(height: 8)
-                    Text(language.text("직항", "Direct")).font(.caption2.weight(.semibold)).foregroundStyle(Color.tpReferenceBlue)
+                    Text(language.text("직항", "Direct")).font(.taptionStyle(.caption2, weight: .semibold)).foregroundStyle(Color.tpReferenceBlue)
                 }
                 .frame(maxWidth: .infinity)
                 VStack(alignment: .trailing, spacing: 1) {
                     HStack(spacing: 2) {
                         Text(FlightSearch.clockText(row.arrivalMinute)).font(.title3.monospacedDigit().weight(.semibold))
-                        if row.arrivalDayOffset > 0 { Text("+\(row.arrivalDayOffset)").font(.caption2.weight(.bold)).foregroundStyle(Color.tpReferenceRose) }
+                        if row.arrivalDayOffset > 0 { Text("+\(row.arrivalDayOffset)").font(.taptionStyle(.caption2, weight: .bold)).foregroundStyle(Color.tpReferenceRose) }
                     }
                     Text(row.listing.destination).font(.caption.monospaced()).foregroundStyle(.secondary)
                 }
             }
             HStack(spacing: 8) {
                 Text(row.listing.flight).font(.caption.monospaced())
-                Text(row.listing.airline).font(.caption).foregroundStyle(.secondary)
-                if row.isEstimated { Text(language.text("도착 어림", "Estimated")).font(.caption2).foregroundStyle(.tertiary) }
+                Text(row.listing.airline).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                if row.isEstimated { Text(language.text("도착 어림", "Estimated")).font(.taptionStyle(.caption2)).foregroundStyle(.tertiary) }
                 if let status = row.listing.status, status.isProblem {
                     Text(status.state == "cancelled" ? language.text("결항", "Cancelled") : language.runtimeText("\(status.delayMinutes)분 지연", "Delayed \(status.delayMinutes) min"))
-                        .font(.caption).foregroundStyle(Color.tpReferenceRose)
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpReferenceRose)
                 }
                 Spacer()
             }

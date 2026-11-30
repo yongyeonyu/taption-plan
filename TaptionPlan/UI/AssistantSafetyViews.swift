@@ -122,7 +122,7 @@ struct AssistantConnectionsSection: View {
                 Text(key.scope.title(language)).font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
             }
             if let host = key.host, !host.isEmpty { Text(host).font(.footnote.monospaced()).foregroundStyle(.secondary) }
-            Text(expiryText(key)).font(.taptionStyle(.footnote)).foregroundStyle(expired || key.expiresSoon() ? .red : .secondary)
+            Text(expiryText(key)).font(.taptionStyle(.footnote)).foregroundStyle(expired || key.expiresSoon() ? Color.tpDanger : Color.secondary)
             // OAuth 연결의 권한은 승인 화면에서 정해져 여기서 바꾸지 않는다.
             if key.source != "oauth" {
                 Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: Binding(
@@ -248,7 +248,7 @@ struct AssistantConnectionForm: View {
                     TextField(language.text("이름 (예: 피클, ChatGPT)", "Name (e.g. Pickle, ChatGPT)"), text: $name)
                     if name.count > AssistantKeyLabels.maxLength {
                         Text(language.text("이름은 20자까지예요.", "Names can be up to 20 characters."))
-                            .font(.taptionStyle(.footnote)).foregroundStyle(.red)
+                            .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpDanger)
                     }
                     Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: $allowsEdits)
                     Picker(language.text("사용 기간", "Valid for"), selection: $period) {
@@ -256,7 +256,7 @@ struct AssistantConnectionForm: View {
                     }
                     if period == .never {
                         Text(language.text("키가 새면 직접 폐기해야 해요.", "If the key leaks, you have to revoke it yourself."))
-                            .font(.taptionStyle(.footnote)).foregroundStyle(.orange)
+                            .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpWarning)
                     }
                 } footer: {
                     Text(language.text("이름은 이 기기에만 저장돼요.", "The name is stored only on this device."))
@@ -413,7 +413,7 @@ struct AssistantActionLogView: View {
             }
             if failedID == entry.id {
                 Text(language.text("그 뒤에 바뀐 내용이 있어 되돌리지 못했어요.", "It changed afterwards, so it couldn't be undone."))
-                    .font(.taptionStyle(.caption)).foregroundStyle(.red)
+                    .font(.taptionStyle(.caption)).foregroundStyle(Color.tpDanger)
             }
         }
     }
@@ -548,7 +548,7 @@ struct AssistantRuleListView: View {
                     .font(.taptionStyle(.caption2)).foregroundStyle(.secondary)
                 if rule.enabled, skipped.contains(rule.id) {
                     Text(language.text("이 버전의 앱은 아직 쓰지 못해요.", "This app version can't use it yet."))
-                        .font(.taptionStyle(.caption2)).foregroundStyle(.orange)
+                        .font(.taptionStyle(.caption2)).foregroundStyle(Color.tpWarning)
                 }
             }
         }

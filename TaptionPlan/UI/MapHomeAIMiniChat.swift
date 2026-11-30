@@ -396,7 +396,7 @@ struct MapHomeAIMiniChat: View {
         HStack(spacing: 8) {
             Image(systemName: dictation.isListening ? "waveform.circle.fill" : "mic.circle.fill")
                 .font(.title2)
-                .foregroundStyle(dictation.isListening ? Color.red : Color.tpAccent)
+                .foregroundStyle(dictation.isListening ? Color.tpDanger : Color.tpAccent)
                 .symbolEffect(.pulse, isActive: dictation.isListening)
                 .contentShape(Rectangle())
                 // AIG1126A01 [19]: 짧게 누르면 듣기 시작·멈춤, 꾹 누르고 말하다 떼면 바로 보낸다(떼면 받아쓰기가 끝나 마지막 글이 보내진다).

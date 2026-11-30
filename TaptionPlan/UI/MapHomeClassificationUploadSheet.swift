@@ -96,7 +96,7 @@ struct MapHomeClassificationUploadSheet: View {
             if let failure = result.failure {
                 Text(message(failure))
                     .font(.tp(13, .semibold))
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(Color.tpDanger)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("classificationUploadError")
             }

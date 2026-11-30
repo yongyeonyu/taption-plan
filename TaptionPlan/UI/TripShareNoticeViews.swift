@@ -203,7 +203,7 @@ struct TripShareNoticeList: View {
     private func noticeRow(_ row: TripShareNoticeRow, canWrite: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 6) {
-                if row.important { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red) }
+                if row.important { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.tpDanger) }
                 Text(verbatim: row.text)
             }
             Text(verbatim: detail(row)).font(.taptionStyle(.caption)).foregroundStyle(.secondary)

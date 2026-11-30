@@ -28,7 +28,7 @@ extension TripItemStatus {
         switch self {
         case .booked: .green
         case .planned: Color.tpSecondary
-        case .tentative: .orange
+        case .tentative: Color.tpWarning
         }
     }
 }

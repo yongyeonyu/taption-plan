@@ -77,7 +77,7 @@ struct ServerAIQuotaLine: View {
             if let line = ServerAIQuotaText.line(snapshot?.quota, language: language) {
                 Text(line.text)
                     .font(.taptionStyle(.caption2))
-                    .foregroundStyle(line.isLow ? Color.orange : Color.secondary)
+                    .foregroundStyle(line.isLow ? Color.tpWarning : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: alignment)
                     .accessibilityLabel(line.text)
             }
@@ -97,7 +97,7 @@ struct ServerAIQuotaSection: View {
         if let line = ServerAIQuotaText.line(snapshot?.quota, language: language) {
             Section(language.text("서버 AI 사용량", "Server AI usage")) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(line.text).foregroundStyle(line.isLow ? Color.orange : Color.primary)
+                    Text(line.text).foregroundStyle(line.isLow ? Color.tpWarning : Color.primary)
                     if let lifetime = ServerAIQuotaText.lifetime(snapshot?.quota, language: language) {
                         Text(lifetime).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
                     }

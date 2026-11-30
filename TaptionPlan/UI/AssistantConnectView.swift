@@ -72,10 +72,10 @@ struct AssistantProviderRow: View {
                 if let badge = provider.planBadge(language) {
                     Text(badge)
                         .font(.taptionStyle(.caption2, weight: .bold))
-                        .foregroundStyle(provider.isFreePlan ? Color.green : Color.orange)
+                        .foregroundStyle(provider.isFreePlan ? Color.green : Color.tpWarning)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background((provider.isFreePlan ? Color.green : Color.orange).opacity(0.14), in: Capsule())
+                        .background((provider.isFreePlan ? Color.green : Color.tpWarning).opacity(0.14), in: Capsule())
                 }
                 Spacer(minLength: 0)
                 Text(isConnected ? language.text("연결됨", "Connected") : language.text("안 됨", "Not connected"))
@@ -298,7 +298,7 @@ struct AssistantProviderView: View {
             ForEach(AssistantKeyPeriod.allCases) { Text($0.title(language)).tag($0) }
         }
         if connectorPeriod == .never {
-            Text(language.text("키가 새면 직접 끊어야 해요.", "If the key leaks, you have to cut it yourself.")).font(.taptionStyle(.footnote)).foregroundStyle(.orange)
+            Text(language.text("키가 새면 직접 끊어야 해요.", "If the key leaks, you have to cut it yourself.")).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpWarning)
         }
         Text(connectorAllowsEdits
              ? language.text("\(name)가 기록을 읽고 메모·일정·기록 수정을 보낼 수 있어요. 보낸 것은 앱에서 되돌릴 수 있어요.", "\(name) can read records and send memo, schedule and record edits. You can undo them in the app.")
@@ -502,7 +502,7 @@ struct AssistantProviderView: View {
                 Text(left > 0
                      ? language.text("\(left / 60)분 \(left % 60)초 남음 · 한 번만 쓸 수 있어요", "\(left / 60)m \(left % 60)s left · single use")
                      : language.text("코드가 끝났어요. 새로 받아 주세요.", "The code expired. Get a new one."))
-                    .font(.taptionStyle(.caption)).foregroundStyle(left > 0 ? Color.secondary : Color.red)
+                    .font(.taptionStyle(.caption)).foregroundStyle(left > 0 ? Color.secondary : Color.tpDanger)
                 if left > 0 { Button(language.text("코드 복사", "Copy code")) { copy(code.code) }.buttonStyle(.borderless) }
             }
         }

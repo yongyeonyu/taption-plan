@@ -833,13 +833,13 @@ struct MapHomeTripImportSheet: View {
                 if let warning {
                     Text(warningText(warning))
                         .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.tpWarning)
                 }
                 if let mismatch = mismatches[item.id] {
                     HStack(spacing: 8) {
                         Text(language.text("AI 위치가 지도 검색과 \(distanceText(mismatch.meters)) 달라요", "AI location is \(distanceText(mismatch.meters)) from the map search"))
                             .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.tpWarning)
                         Button(language.text("검색 위치로", "Use search")) { useSearchedCoordinate(item.id) }
                             .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
                             .buttonStyle(.bordered)
@@ -849,7 +849,7 @@ struct MapHomeTripImportSheet: View {
                 if item.coordinate == nil {
                     Text(language.text("위치를 찾지 못해 지도에는 표시되지 않아요", "Location not found; not shown on the map"))
                         .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.tpWarning)
                 }
                 if let url = item.mapsURL {
                     Link(language.text("구글 지도에서 보기", "Open in Google Maps"), destination: url)

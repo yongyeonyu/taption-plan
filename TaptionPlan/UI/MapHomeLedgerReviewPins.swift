@@ -50,12 +50,12 @@ struct MapHomeLedgerReviewPin: View {
     var body: some View {
         let money = LedgerMoney.text(item.entry.amount, currency: item.entry.currency, language: language)
         VStack(spacing: 4) {
-            MapHomeMarkerLabel(title: language.text("확인 필요 · \(money)", "Review · \(money)"), color: .orange)
+            MapHomeMarkerLabel(title: language.text("확인 필요 · \(money)", "Review · \(money)"), color: Color.tpWarning)
             Image(systemName: Self.symbol(item))
                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
-                .background(Color.orange, in: Circle())
+                .background(Color.tpWarning, in: Circle())
                 .overlay { Circle().stroke(.white, lineWidth: 1.5) }
                 .taptionShadow(.floating)
         }

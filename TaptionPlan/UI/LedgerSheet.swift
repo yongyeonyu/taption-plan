@@ -236,12 +236,12 @@ struct LedgerSheet: View {
             if let budget {
                 let left = budget.amountKRW - spent
                 LabeledContent(language.text("예산 남음", "Budget left"), value: LedgerMoney.text(left, language: language))
-                    .foregroundStyle(left < 0 ? Color.red : Color.primary)
+                    .foregroundStyle(left < 0 ? Color.tpDanger : Color.primary)
                 ProgressView(value: min(1, max(0, spent / max(1, budget.amountKRW))))
             }
             if month == LedgerBook.monthKey(.now), let net = summary.todayNet {
                 LabeledContent(language.text("오늘 손익(세후 월급 기준)", "Today's net (after-tax pay)"), value: LedgerMoney.text(net, language: language))
-                    .foregroundStyle(net < 0 ? Color.red : Color.green)
+                    .foregroundStyle(net < 0 ? Color.tpDanger : Color.green)
             }
         }
     }

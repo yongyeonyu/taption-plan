@@ -114,7 +114,7 @@ struct MapHomeCategoryAddSheet: View {
                         .frame(height: 40)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.tpDanger)
             }
 
             if iconNames.isEmpty {
@@ -302,6 +302,7 @@ struct MapHomeSecuritySheet: View {
                         savePIN()
                     }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(.large) // 누르는 높이 44pt 이상(REL1130A03)
                     .tint(Color.tpReferenceRose)
                     .disabled(pin.count != PlanPINVerifier.currentDigits
                         || confirmation.count != PlanPINVerifier.currentDigits)
@@ -453,6 +454,7 @@ struct MapHomeSecuritySheet: View {
                 Task { await model.backUpNow(password: password) }
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.large) // 누르는 높이 44pt 이상(REL1130A03)
             .tint(Color.tpReferenceBlue)
             .disabled(!canUseBackupPassword || !model.backupDestinationAvailable)
             if let reason = backupDisabledReason {
@@ -628,7 +630,7 @@ struct MapHomeSecuritySheet: View {
                 .font(.tp(15, .semibold))
             content()
         }
-        .padding(13)
+        .padding(16)
         .background(
             Color.tpSurfaceBlue.opacity(0.72),
             in: RoundedRectangle(cornerRadius: TaptionCorner.medium)
@@ -765,7 +767,7 @@ extension MapHomeSecuritySheet {
         if !upload.isConfigured {
             Text(upload.notConfiguredText)
                 .font(.tp(11, .medium))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Color.tpWarning)
         }
 
         HStack(spacing: 10) {
@@ -1091,9 +1093,9 @@ struct MapHomeLocationSheet: View {
                 .font(.tp(14, .medium))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
-                .foregroundStyle(Color.red)
+                .foregroundStyle(Color.tpDanger)
                 .background(
-                    Color.red.opacity(0.08),
+                    Color.tpDanger.opacity(0.08),
                     in: RoundedRectangle(cornerRadius: TaptionCorner.medium)
                 )
             }

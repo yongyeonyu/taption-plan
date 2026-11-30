@@ -251,7 +251,7 @@ struct PermissionOnboardingSheet: View {
                     Button { LocationAlwaysPrompt.settingsURL.map { UIApplication.shared.open($0) } } label: {
                         Text(language.text("설정에서 '항상'으로", "Set to Always"))
                             .font(.taption(size: 8.5, weight: .bold))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Color.tpDanger)
                             .multilineTextAlignment(.trailing)
                             .frame(minHeight: 44)
                     }
@@ -265,7 +265,7 @@ struct PermissionOnboardingSheet: View {
             if needsAlwaysLocation(step) {
                 Text(LocationAlwaysPrompt.message(language))
                     .font(.taption(size: 8, weight: .semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.tpDanger)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 38)
             }

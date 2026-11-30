@@ -32,7 +32,7 @@ struct MapHomePredictedRouteMenu: View {
             .disabled(isSaving)
             if saveFailed {
                 Text(language.text("저장하지 못했습니다. 다시 시도해 주세요.", "Couldn’t save. Please try again."))
-                    .font(.taptionFixed(size: 13)).foregroundStyle(.red)
+                    .font(.taptionFixed(size: 13)).foregroundStyle(Color.tpDanger)
             }
             Spacer(minLength: 0)
         }
@@ -153,7 +153,7 @@ struct MapHomeTransitBoardingCandidateSheet: View {
                 Text(language.text("저장하지 못했습니다. 다시 시도해 주세요.",
                     "Couldn’t save. Please try again."))
                     .font(.taptionFixed(size: 13))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.tpDanger)
             }
 
             Spacer(minLength: 0)
@@ -559,7 +559,7 @@ struct MapHomeTransitLocationsSheet: View {
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
-                            .foregroundStyle(Color.red)
+                            .foregroundStyle(Color.tpDanger)
                             .frame(width: 36, height: 38)
                     }
                     .buttonStyle(.plain)

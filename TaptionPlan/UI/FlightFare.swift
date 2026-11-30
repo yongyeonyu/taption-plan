@@ -277,13 +277,13 @@ struct FlightFareRow: View {
         if let text = FlightFare.fareText(item, language: language) {
             HStack(spacing: 8) {
                 Label(text, systemImage: "creditcard")
-                    .font(.footnote.weight(.medium))
+                    .font(.taptionStyle(.footnote, weight: .medium))
                     .foregroundStyle(TravelInk.plan)
                     .lineLimit(2)
                 Spacer(minLength: 0)
                 if FlightAutoCard.isAutomatic(item) {
                     Button(language.text("자동 추가 취소", "Undo auto add")) { isConfirming = true }
-                        .font(.footnote.weight(.semibold))
+                        .font(.taptionStyle(.footnote, weight: .semibold))
                         .foregroundStyle(TravelInk.actual)
                         .accessibilityIdentifier("travelEntryUndoAutoFlight")
                 }

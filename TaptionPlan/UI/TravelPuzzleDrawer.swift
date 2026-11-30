@@ -74,7 +74,7 @@ struct TravelPuzzleDrawer: View {
                     .foregroundStyle(Color.tpInk).lineLimit(1)
                 Text(Self.timeText(piece, conflicts: conflicts, language: language))
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
-                    .foregroundStyle(conflicts.isEmpty ? Color.tpSecondary : Color.orange).lineLimit(1)
+                    .foregroundStyle(conflicts.isEmpty ? Color.tpSecondary : Color.tpWarning).lineLimit(1)
             }
             Spacer(minLength: 0)
             Button(conflicts.isEmpty ? language.text("끼우기", "Fit in") : language.text("그래도 끼우기", "Fit anyway")) { fit(piece) }

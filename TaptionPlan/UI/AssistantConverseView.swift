@@ -148,7 +148,7 @@ struct AssistantConverseView: View {
             } label: {
                 Image(systemName: dictation.isListening ? "stop.circle.fill" : "mic.fill")
                     .font(.title3)
-                    .foregroundStyle(dictation.isListening ? Color.red : Color.tpAccent)
+                    .foregroundStyle(dictation.isListening ? Color.tpDanger : Color.tpAccent)
             }
             .accessibilityLabel(language.text(dictation.isListening ? "받아쓰기 멈추기" : "말로 입력", dictation.isListening ? "Stop dictation" : "Dictate"))
             TextField(language.text("무엇을 계획할까요?", "What should we plan?"), text: $input, axis: .vertical)

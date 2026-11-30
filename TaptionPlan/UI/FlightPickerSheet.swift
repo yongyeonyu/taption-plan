@@ -141,7 +141,7 @@ struct FlightPickerSheet: View {
                 airportButton(to, side: .to, id: "flightAirportTo", placeholder: language.text("도착", "To"))
             }
             if isDomestic {
-                Text(language.text("국내선", "Domestic")).font(.caption.weight(.semibold)).foregroundStyle(Color.tpReferenceBlue)
+                Text(language.text("국내선", "Domestic")).font(.taptionStyle(.caption, weight: .semibold)).foregroundStyle(Color.tpReferenceBlue)
             } else {
                 Picker(language.text("방향", "Direction"), selection: Binding(get: { isReturning }, set: { if $0 != isReturning { swap() } })) {
                     Text(language.text("출국편", "Outbound")).tag(false)
@@ -166,7 +166,7 @@ struct FlightPickerSheet: View {
         Button { side = which } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(airport?.code ?? "---").font(.title2.monospaced().weight(.bold))
-                Text(airport.map { language.runtimeText($0.nameKo, $0.nameEn) } ?? placeholder).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(airport.map { language.runtimeText($0.nameKo, $0.nameEn) } ?? placeholder).font(.taptionStyle(.caption)).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
@@ -208,7 +208,7 @@ struct FlightPickerSheet: View {
                 }
                 if found.excludedCodeshare > 0 {
                     Text(language.runtimeText("직항 \(found.rows.count)편 · 공동운항 \(found.excludedCodeshare)편 제외", "\(found.rows.count) direct · \(found.excludedCodeshare) codeshare hidden"))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
                 }
             } else if isLoading {
                 ForEach(0..<4, id: \.self) { _ in skeletonRow }

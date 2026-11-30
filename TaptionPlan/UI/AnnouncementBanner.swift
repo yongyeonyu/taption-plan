@@ -64,8 +64,8 @@ struct AnnouncementBanner: View {
     static func tint(_ kind: AppAnnouncement.Kind) -> Color {
         switch kind {
         case .info, .update: .tpAccent
-        case .warning: .orange
-        case .critical: .red
+        case .warning: Color.tpWarning
+        case .critical: Color.tpDanger
         }
     }
 }

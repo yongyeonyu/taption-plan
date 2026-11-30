@@ -172,7 +172,7 @@ Group {
                                         "Could not save. Please try again."
                                     ))
                                     .font(.taptionFixed(size: 12))
-                                    .foregroundStyle(.red)
+                                    .foregroundStyle(Color.tpDanger)
                                 }
                             }
                             .padding(.vertical, 6)

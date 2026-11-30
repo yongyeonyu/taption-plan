@@ -215,13 +215,13 @@ struct LedgerSummaryTable: View {
             HStack {
                 total(language.text("이월잔액", "Carried over"), summary.carryOver, Color.tpInk)
                 total(language.text("수입", "Income"), summary.income, .green)
-                total(language.text("지출", "Expense"), summary.expense, .red)
-                total(language.text("잔액", "Balance"), summary.balance, summary.balance < 0 ? .red : Color.tpInk)
+                total(language.text("지출", "Expense"), summary.expense, Color.tpDanger)
+                total(language.text("잔액", "Balance"), summary.balance, summary.balance < 0 ? Color.tpDanger : Color.tpInk)
             }
             if let budget = summary.budget {
                 Text(language.text("예산 \(LedgerMoney.text(budget, language: language)) · 남음 \(LedgerMoney.text(budget - summary.expense, language: language))",
                                    "Budget \(LedgerMoney.text(budget, language: language)) · left \(LedgerMoney.text(budget - summary.expense, language: language))"))
-                    .font(.taptionFixed(size: 12)).foregroundStyle(budget - summary.expense < 0 ? Color.red : Color.tpSecondary)
+                    .font(.taptionFixed(size: 12)).foregroundStyle(budget - summary.expense < 0 ? Color.tpDanger : Color.tpSecondary)
             }
             Divider()
             HStack(spacing: 6) {
@@ -281,7 +281,7 @@ struct LedgerSummaryTable: View {
                         Text(line.0)
                         Spacer()
                         Text((line.1 > 0 ? "+" : "") + LedgerMoney.text(line.1, language: language)).monospacedDigit()
-                            .foregroundStyle(line.1 < 0 ? Color.red : Color.tpInk)
+                            .foregroundStyle(line.1 < 0 ? Color.tpDanger : Color.tpInk)
                     }
                     .font(.taptionFixed(size: 12))
                 }

@@ -73,7 +73,7 @@ struct LedgerMemoTabs: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 15, minHeight: 15)
-                                .background(Capsule().fill(tab == .check ? Color.orange : Color.tpAccent))
+                                .background(Capsule().fill(tab == .check ? Color.tpWarning : Color.tpAccent))
                                 .offset(x: 3, y: -3)
                         }
                     }

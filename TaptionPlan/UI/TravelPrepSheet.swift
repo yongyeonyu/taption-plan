@@ -71,6 +71,6 @@ struct TravelPrepSheet: View {
 
     private func tag(_ text: String, warning: Bool = false) -> some View {
         Text(text).font(.caption2.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 2)
-            .background(warning ? Color.orange.opacity(0.25) : Color.secondary.opacity(0.18), in: Capsule())
+            .background(warning ? Color.tpWarning.opacity(0.25) : Color.secondary.opacity(0.18), in: Capsule())
     }
 }
