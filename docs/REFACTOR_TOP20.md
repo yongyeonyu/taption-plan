@@ -188,3 +188,9 @@
 - `SensorTimelineRefreshTests`에 4건 추가: Core Motion만 있는 날의 동작 기록·조각별 걸음(2분 미만 조각은 읽지 않음)·지문, 같은 이력이면 다시 만들지 않고 늘면 다시 만듦, 건강 연동이 꺼져 있으면 HealthKit을 읽지 않고 켜면 읽어 지문에 남김, Watch 요약이 기록·지문이 됨.
 - 시험이 실제로 잡는지 확인: 동작 이력을 비우고 건강 연동 확인을 빼는 두 군데를 일부러 고장 내자 새 시험 3건(단언 7개)이 실패, 되돌리자 11건 모두 통과.
 - 남은 것: 다시 계산(`recomputing`) 분기는 `ClassificationBackfillTests`가 준비 단계만 다룸.
+
+## 결과 10 (REF1130A03, 2026-11-30) — 시간 막대 `sidebarBody` 나누기
+
+- 468줄 → 본문은 자리 값 계산과 층 배치만 남기고, 층마다 `@ViewBuilder` 함수 8개, `onChange`·`onDisappear` 처리 함수 5개로 나눔. 보기 트리 순서·수식어는 그대로.
+- 옛 코드·새 코드로 4가지 상태를 그림으로 뽑아 비교하니 4장 모두 바이트까지 같음.
+- 남은 긴 함수(300줄 안팎): `vectorMapAnnotationOverlay` 325, `applyWatchSensorSummary` 300, `currentTimeRail` 296.

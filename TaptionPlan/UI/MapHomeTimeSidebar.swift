@@ -1,45 +1,6 @@
 import SwiftUI
 import UIKit
 
-extension View {
-    /// 반투명 면 + 홈 화면 공통 테두리(BRD1111A01). 리퀴드 글래스는 가장자리 굴절 띠가 두꺼워 보여 쓰지 않는다(UIX1101B01, 대표).
-    func mapHomeGlass<S: Shape>(in shape: S) -> some View {
-        background(Color.tpGlassTint, in: shape)
-            .background(.ultraThinMaterial, in: shape)
-            .overlay(shape.stroke(Color.tpBorder, lineWidth: TaptionBorder.width))
-    }
-
-    @ViewBuilder func flattened(_ isOn: Bool) -> some View {
-        if isOn { drawingGroup() } else { self }
-    }
-}
-
-private struct MapHomeUnconfirmedChecker: View {
-    var body: some View {
-        Canvas { context, size in
-            let cell: CGFloat = 6
-            let columns = Int(ceil(size.width / cell))
-            let rows = Int(ceil(size.height / cell))
-            for row in 0..<rows {
-                for column in 0..<columns where (row + column).isMultiple(of: 2) {
-                    context.fill(
-                        Path(
-                            CGRect(
-                                x: CGFloat(column) * cell,
-                                y: CGFloat(row) * cell,
-                                width: cell,
-                                height: cell
-                            )
-                        ),
-                        with: .color(.white.opacity(0.20))
-                    )
-                }
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
-
 /// A narrow, playhead-centered time rail for the map home screen.
 struct MapHomeTimeSidebar: View {
     let date: Date
@@ -267,249 +228,21 @@ struct MapHomeTimeSidebar: View {
                 activeRailWidth: activeRailWidth
             )
 
+            let layout = RailLayout(
+                railHeight: railHeight, trackHeight: trackHeight, maxMinute: maxMinute, minute: minute,
+                visibleWindow: visibleWindow, visibleSegments: visibleSegments,
+                railOriginX: railOriginX, trackX: trackX
+            )
             ZStack(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
-                    if !Self.benchHidden("glass") {
-                    TaptionRaisedFace(shape: .rounded(22), gloss: false)
-                        .frame(width: railWidth, height: railHeight)
-                        .position(
-                            x: railOriginX + railWidth / 2,
-                            y: railHeight / 2
-                        )
-                        .allowsHitTesting(false)
-                    }
+                    railGlass(layout)
 
-                    Rectangle()
-                        .fill(.clear)
-                        .frame(width: railWidth, height: railHeight)
-                        .contentShape(Rectangle())
-                        .position(
-                            x: railOriginX + railWidth / 2,
-                            y: railHeight / 2
-                        )
-                        .gesture(
-                            timeTapGesture(
-                                trackHeight: trackHeight,
-                                maxMinute: maxMinute,
-                                visibleWindow: visibleWindow
-                            )
-                        )
-                        // 손잡이뿐 아니라 줄 어디를 두 번 눌러도 그 시각의 클립 편집으로 들어간다(대표 지시, NLE1029A01).
-                        .simultaneousGesture(
-                            SpatialTapGesture(count: 2).onEnded { value in
-                                let minute = MapHomeTimeSidebarMath.minuteByLocation(
-                                    y: value.location.y, trackHeight: trackHeight, verticalInset: verticalInset,
-                                    maxMinute: maxMinute, visibleStartMinute: visibleWindow.lowerBound,
-                                    visibleDurationMinutes: visibleWindow.upperBound - visibleWindow.lowerBound
-                                )
-                                TaptionDiagnosticsLog.record(
-                                    "sidebar_double_tap", fields: ["where": "rail"], metrics: ["minute": Double(minute)]
-                                )
-                                onSectionEdit?(minute)
-                            }
-                        )
-                        .simultaneousGesture(viewportDragGesture(trackHeight: trackHeight))
-                        .simultaneousGesture(timelineMagnificationGesture)
-                        // 길게 누르면 상세 무늬 범례(DTP1111A01).
-                        .simultaneousGesture(LongPressGesture(minimumDuration: 0.6, maximumDistance: 8).onEnded { _ in isPatternLegendPresented = true })
+                    railInputSurface(layout)
 
                     ZStack(alignment: .topLeading) {
-                    Rectangle()
-                    .fill(MapHomeTimeSidebarStyle.numericColumnBackground)
-                    // Keep the existing white numeric gutter continuous past
-                    // both ends of the coloured rail.
-                    .frame(width: numericColumnWidth + 3, height: railHeight)
-                    .position(
-                        x: railOriginX
-                            + railWidth
-                            - (numericColumnWidth + 3) / 2,
-                        y: railHeight / 2
-                    )
-                    .allowsHitTesting(false)
-
-                    ZStack {
-                    Rectangle()
-                        .fill(MapHomeTimeSidebarStyle.trackBackground)
-
-                    let actualWidth = planBand.isEmpty ? activeRailWidth : activeRailWidth / 2
-                    let actualX = planBand.isEmpty ? activeRailWidth / 2 : activeRailWidth * 0.75
-                    MapHomeRailPlanBandView(spans: planBand, window: visibleWindow, width: activeRailWidth / 2, height: trackHeight)
-
-                    ForEach(Self.benchHidden("segments") ? [] : visibleSegments) { segment in
-                        let start = max(min(segment.startMinute, visibleWindow.upperBound), visibleWindow.lowerBound)
-                        let end = min(max(segment.endMinute, visibleWindow.lowerBound), visibleWindow.upperBound)
-                        if start < end {
-                            Rectangle()
-                                .fill(Color(hex: categoryColorHex(segment.categoryID)).opacity(segment.railFillOpacity))
-                                .overlay {
-                                    MapHomeTripStatusRailMark(status: segment.tripStatus, height: trackHeight * MapHomeTimeSidebarMath.spanFraction(start: start, end: end, window: visibleWindow), title: segment.title)
-                                    if segment.categoryID == "unconfirmed" {
-                                        MapHomeUnconfirmedChecker()
-                                        if trackHeight * MapHomeTimeSidebarMath.spanFraction(start: start, end: end, window: visibleWindow) >= 12,
-                                           let mode = unconfirmedMode?(segment) {
-                                            Image(systemName: mode.outlineSymbolName)
-                                                .font(.system(size: 10, weight: .bold))
-                                                .foregroundStyle(Color.tpInk)
-                                        }
-                                    }
-                                }
-                                .frame(width: actualWidth, height: max(1, trackHeight * MapHomeTimeSidebarMath.spanFraction(start: start, end: end, window: visibleWindow)))
-                                .position(x: actualX, y: trackHeight * MapHomeTimeSidebarMath.segmentCenterPosition(start: start, end: end, window: visibleWindow))
-                        }
-                    }
-
-                    ForEach(MapHomeTimeSidebarMath.detailPatternSpans(detailSpans, segments: visibleSegments, window: visibleWindow), id: \.self) { span in
-                        MapHomeDetailPatternView(pattern: span.pattern)
-                            .frame(
-                                width: activeRailWidth,
-                                height: max(1, trackHeight * MapHomeTimeSidebarMath.spanFraction(start: span.range.lowerBound, end: span.range.upperBound, window: visibleWindow))
-                            )
-                            .clipped()
-                            .position(
-                                x: activeRailWidth / 2,
-                                y: trackHeight * MapHomeTimeSidebarMath.segmentCenterPosition(start: span.range.lowerBound, end: span.range.upperBound, window: visibleWindow)
-                            )
-                    }
-                }
-                .frame(width: activeRailWidth, height: trackHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
-                // 왼쪽 위에서 빛을 받는 둥근 막대처럼 보이게 한 겹만 덧칠한다.
-                .overlay {
-                    LinearGradient(
-                        colors: [.white.opacity(0.32), .clear, .black.opacity(0.16)],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
-                    .allowsHitTesting(false)
-                }
-                .position(
-                    x: trackX,
-                    y: verticalInset + trackHeight / 2
-                )
-                .allowsHitTesting(false)
-
-                    if MapHomeTimeSidebarMath.showsTenMinuteRuler(
-                    durationMinutes: visibleDurationMinutes
-                ) {
-                    let showsMinuteTicks = MapHomeTimeSidebarMath.showsMinuteTicks(
-                        durationMinutes: visibleDurationMinutes
-                    )
-                    let minuteMarks = MapHomeTimeSidebarMath.visibleMinuteMarks(window: visibleWindow)
-                    let rulerRows = MapHomeTimeSidebarMath.visibleRulerRows(
-                        window: visibleWindow,
-                        durationMinutes: visibleDurationMinutes,
-                        trackHeight: trackHeight
-                    )
-                    let rulerFontSize = MapHomeTimeSidebarMath.rulerFontSize(
-                        durationMinutes: visibleDurationMinutes
-                    )
-                    if smoothsPlayback {
-                        ForEach(minuteMarks.filter { showsMinuteTicks || $0.isMultiple(of: 10) }, id: \.self) { mark in
-                            let isTenMinute = mark.isMultiple(of: 10)
-                            let width = isTenMinute ? rulerTickWidth : rulerTickWidth / 2
-                            Rectangle()
-                                .fill(Color.tpSecondary.opacity(isTenMinute ? 0.54 : 0.22))
-                                .frame(width: width, height: 1)
-                                .position(
-                                    x: railOriginX + railWidth - numericColumnWidth + width / 2,
-                                    y: verticalInset + trackHeight * MapHomeTimeSidebarMath.position(minute: mark, window: visibleWindow)
-                                )
-                                .allowsHitTesting(false)
-                        }
-                    } else {
-                    Canvas { context, size in
-                        for minuteMark in minuteMarks {
-                            guard showsMinuteTicks || minuteMark.isMultiple(of: 10) else {
-                                continue
-                            }
-                            let isTenMinute = minuteMark.isMultiple(of: 10)
-                            let y = verticalInset + trackHeight * MapHomeTimeSidebarMath.position(
-                                minute: minuteMark,
-                                window: visibleWindow
-                            )
-                            var path = Path()
-                            path.move(to: CGPoint(x: 0, y: y))
-                            path.addLine(to: CGPoint(
-                                x: isTenMinute ? rulerTickWidth : rulerTickWidth / 2,
-                                y: y
-                            ))
-                            context.stroke(
-                                path,
-                                with: .color(Color.tpSecondary.opacity(isTenMinute ? 0.54 : 0.22)),
-                                lineWidth: 1
-                            )
-                        }
-                    }
-                    .frame(width: numericColumnWidth, height: railHeight)
-                    .position(
-                        x: railOriginX + railWidth - numericColumnWidth / 2,
-                        y: railHeight / 2
-                    )
-                    .allowsHitTesting(false)
-                    }
-
-                    ForEach(Self.benchHidden("labels") ? [] : rulerRows) { row in
-                        let minuteMark = row.minute
-                        let y = verticalInset + trackHeight * MapHomeTimeSidebarMath.position(
-                            minute: minuteMark,
-                            window: visibleWindow
-                        )
-                        Text(rulerLabel(minuteMark))
-                        .font(.taptionFixed(size: rulerFontSize, weight: .semibold))
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.55)
-                        .allowsTightening(true)
-                        .foregroundStyle(Color.tpSidebarTime(0.78))
-                        .taptionTextOutline()
-                        .lineLimit(1)
-                        .frame(width: numericColumnWidth, alignment: .trailing)
-                        .position(
-                            x: MapHomeTimeSidebarMath.rulerLabelCenterX(
-                                railOriginX: railOriginX,
-                                railWidth: railWidth,
-                                numericColumnWidth: numericColumnWidth
-                            ),
-                            y: y
-                        )
-                        .allowsHitTesting(false)
-                    }
-                } else {
-                    let rulerFontSize = MapHomeTimeSidebarMath.rulerFontSize(
-                        durationMinutes: visibleDurationMinutes
-                    )
-                    ForEach(
-                        MapHomeTimeSidebarMath.visibleHourLabels(
-                            window: visibleWindow,
-                            durationMinutes: visibleDurationMinutes,
-                            trackHeight: trackHeight
-                        ),
-                        id: \.self
-                    ) { hour in
-                        let y = verticalInset + trackHeight * MapHomeTimeSidebarMath.position(
-                            minute: hour * 60,
-                            window: visibleWindow
-                        )
-                        HStack(spacing: 3) {
-                            Capsule()
-                                .fill(Color.tpSecondary.opacity(hour.isMultiple(of: 6) ? 0.38 : 0.18))
-                                .frame(width: hour.isMultiple(of: 6) ? 8 : 5, height: 1.5).frame(width: 8, alignment: .leading)
-                            Text(timeFormat.hourLabel(hour))
-                                .minimumScaleFactor(0.6)
-                                .font(.taptionFixed(size: rulerFontSize, weight: .semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(Color.tpSidebarTime(hour.isMultiple(of: 6) ? 0.82 : 0.52))
-                                .taptionTextOutline()
-                                .frame(width: 20, alignment: .trailing)
-                                .offset(x: -MapHomeTimeSidebarMath.rulerLabelTrailingInset)
-                        }
-                        .frame(width: numericColumnWidth, alignment: .leading)
-                        .position(
-                            x: railOriginX + railWidth - numericColumnWidth / 2,
-                            y: y
-                        )
-                        .allowsHitTesting(false)
-                    }
-                }
+                        numericColumnBackground(layout)
+                        segmentTrack(layout)
+                        rulerLayer(layout)
                     }
                     .frame(width: totalWidth, height: railHeight, alignment: .topLeading)
                     // 숫자 칸·구간·눈금·시각 글자를 한 장으로 합쳐 지도 위에서 조각마다 따로 합성되지 않게 한다.
@@ -542,29 +275,7 @@ struct MapHomeTimeSidebar: View {
                     .frame(height: railHeight)
                 }
 
-                if trailingInteractionWidth > 0 {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.001))
-                        .frame(
-                            width: trailingInteractionWidth,
-                            height: railHeight
-                        )
-                        .contentShape(Rectangle())
-                        .position(
-                            x: totalWidth + trailingInteractionWidth / 2,
-                            y: railHeight / 2
-                        )
-                        .highPriorityGesture(
-                            dragGesture(
-                                trackHeight: trackHeight,
-                                maxMinute: maxMinute,
-                                visibleWindow: visibleWindow
-                            )
-                        )
-                        .zIndex(3)
-                        .accessibilityLabel(AppLanguagePreference.text("시간 선택", "Pick a time"))
-                        .accessibilityHint(AppLanguagePreference.text("화면 오른쪽 끝까지 끌어 시간을 선택합니다", "Drag along the right edge to pick a time"))
-                }
+                trailingDragStrip(layout)
 
                 reviewMarkerLayer(
                     railOriginX: railOriginX,
@@ -573,43 +284,8 @@ struct MapHomeTimeSidebar: View {
                     segments: reviewableVisibleSegments
                 )
 
-                // 알약 맨 아래 여백 안의 연필: 누르면 지금 시각의 클립 편집을 연다(대표 지시, ARC1030A05).
-                if onSectionEdit != nil {
-                    Button {
-                        onSectionEdit?(minute)
-                    } label: {
-                        Image(systemName: "pencil")
-                            .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
-                            .foregroundStyle(Color.tpInk.opacity(0.85))
-                            .frame(width: 26, height: 26)
-                            .taptionRaised(.circle, fill: .tpSurface)
-                            .frame(width: railWidth, height: verticalInset)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(AppLanguagePreference.text("클립 편집", "Clip editor"))
-                    .accessibilityIdentifier("mapHomeTimelineEditButton")
-                    .position(x: railOriginX + railWidth / 2, y: railHeight - verticalInset / 2)
-                    .zIndex(5)
-                }
-
-                // 알약 맨 위 여백 안의 접기 버튼: 사이드바 전체를 닫는다(대표 지시).
-                if let onCollapse {
-                    Button(action: onCollapse) {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
-                            .foregroundStyle(Color.tpInk.opacity(0.85))
-                            .frame(width: 26, height: 26)
-                            .taptionRaised(.circle, fill: .tpSurface)
-                            .frame(width: railWidth, height: verticalInset)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(AppLanguagePreference.text("사이드바 닫기", "Close sidebar"))
-                    .accessibilityIdentifier("mapHomeSidebarCollapseButton")
-                    .position(x: railOriginX + railWidth / 2, y: verticalInset / 2)
-                    .zIndex(5)
-                }
+                editButton(layout)
+                collapseButton(layout)
 
             }
             .frame(
@@ -635,62 +311,445 @@ struct MapHomeTimeSidebar: View {
             .accessibilityValue(timeLabel(for: minute))
         }
         .frame(width: interactionWidth)
-        .onDisappear {
-            if isHandleDragging || viewportDragStartMinute != nil {
-                onInteractionChanged?(false)
-            }
-            dragStartMinute = nil
-            viewportDragStartMinute = nil
-            gestureBaseState = nil
-            isHandleDragging = false
-            nleProjection.reset()
-            handleDrag.reset()
-            pendingRailSegments = nil
-            pinchStepOffset = 0
-            pinchGate.reset()
+        .onDisappear(perform: resetInteractionState)
+        .onChange(of: segments) { _, newSegments in railSegmentsChanged(newSegments) }
+        .onChange(of: zoomResetToken) { _, _ in resetZoom() }
+        .onChange(of: zoomStepToken) { oldValue, newValue in stepZoom(by: newValue - oldValue) }
+        .onChange(of: selectedMinute) { _, _ in revealSelectedMinute() }
+    }
+
+    /// 화면이 사라지면 끌기·핀치 중이던 상태를 모두 놓는다.
+    private func resetInteractionState() {
+        if isHandleDragging || viewportDragStartMinute != nil {
+            onInteractionChanged?(false)
         }
-        .onChange(of: segments) { _, newSegments in
-            if isTimelineInteractionActive {
-                pendingRailSegments = newSegments
-            } else {
-                let snapshot = MapHomeTimeSidebarRailSnapshot(newSegments)
-                guard railSnapshot != snapshot else { return }
-                railSnapshot = snapshot
-            }
-        }
-        .onChange(of: zoomResetToken) { _, _ in
-            let reset = MapHomeTimeSidebarMath.resetState(
-                selectedMinute: selectedMinute
-            )
-            if visibleDurationMinutes != reset.visibleDurationMinutes {
-                visibleDurationMinutes = reset.visibleDurationMinutes
-            }
-            if visibleStartMinute != reset.visibleStartMinute {
-                visibleStartMinute = reset.visibleStartMinute
-            }
-            nleProjection.synchronize(with: nleState)
-        }
-        .onChange(of: zoomStepToken) { oldValue, newValue in
-            let delta = newValue - oldValue
-            guard delta != 0 else { return }
-            let direction = delta > 0 ? 1 : -1
-            for _ in 0..<abs(delta) {
-                zoomTimeline(direction: direction)
-            }
-        }
-        .onChange(of: selectedMinute) { _, _ in
-            guard !isHandleDragging, viewportDragStartMinute == nil else { return }
-            let start = MapHomeTimeSidebarMath.startMinuteRevealingSelection(
-                selectedMinute: selectedMinute,
-                visibleStartMinute: visibleStartMinute,
-                durationMinutes: visibleDurationMinutes
-            )
-            if start != visibleStartMinute {
-                visibleStartMinute = start
-            }
-            nleProjection.synchronize(with: nleState)
+        dragStartMinute = nil
+        viewportDragStartMinute = nil
+        gestureBaseState = nil
+        isHandleDragging = false
+        nleProjection.reset()
+        handleDrag.reset()
+        pendingRailSegments = nil
+        pinchStepOffset = 0
+        pinchGate.reset()
+    }
+
+    /// 만지는 중에는 새 구간을 미뤄 두고, 아니면 바로 막대를 바꾼다.
+    private func railSegmentsChanged(_ newSegments: [MapHomeTimeRailSegment]) {
+        if isTimelineInteractionActive {
+            pendingRailSegments = newSegments
+        } else {
+            let snapshot = MapHomeTimeSidebarRailSnapshot(newSegments)
+            guard railSnapshot != snapshot else { return }
+            railSnapshot = snapshot
         }
     }
+
+    private func resetZoom() {
+        let reset = MapHomeTimeSidebarMath.resetState(
+            selectedMinute: selectedMinute
+        )
+        if visibleDurationMinutes != reset.visibleDurationMinutes {
+            visibleDurationMinutes = reset.visibleDurationMinutes
+        }
+        if visibleStartMinute != reset.visibleStartMinute {
+            visibleStartMinute = reset.visibleStartMinute
+        }
+        nleProjection.synchronize(with: nleState)
+    }
+
+    private func stepZoom(by delta: Int) {
+        guard delta != 0 else { return }
+        let direction = delta > 0 ? 1 : -1
+        for _ in 0..<abs(delta) {
+            zoomTimeline(direction: direction)
+        }
+    }
+
+    /// 손으로 끄는 중이 아니면 고른 시각이 보이도록 창을 옮긴다.
+    private func revealSelectedMinute() {
+        guard !isHandleDragging, viewportDragStartMinute == nil else { return }
+        let start = MapHomeTimeSidebarMath.startMinuteRevealingSelection(
+            selectedMinute: selectedMinute,
+            visibleStartMinute: visibleStartMinute,
+            durationMinutes: visibleDurationMinutes
+        )
+        if start != visibleStartMinute {
+            visibleStartMinute = start
+        }
+        nleProjection.synchronize(with: nleState)
+    }
+
+    /// 레일을 한 번 그릴 때 쓰는 자리·시간 값(REF1130A03). `sidebarBody`가 한 번 계산해 층마다 넘긴다.
+    private struct RailLayout {
+        let railHeight: CGFloat
+        let trackHeight: CGFloat
+        let maxMinute: Int
+        let minute: Int
+        let visibleWindow: ClosedRange<Int>
+        let visibleSegments: [MapHomeTimeRailSegment]
+        let railOriginX: CGFloat
+        let trackX: CGFloat
+    }
+
+    /// 유리 바탕. 지도를 비춰야 해서 합친 그림 밖에 둔다.
+    @ViewBuilder
+    private func railGlass(_ layout: RailLayout) -> some View {
+        let railHeight = layout.railHeight
+        let railOriginX = layout.railOriginX
+        if !Self.benchHidden("glass") {
+        TaptionRaisedFace(shape: .rounded(22), gloss: false)
+            .frame(width: railWidth, height: railHeight)
+            .position(
+                x: railOriginX + railWidth / 2,
+                y: railHeight / 2
+            )
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// 레일 전체의 누르기·두 번 누르기·끌기·핀치·길게 누르기를 받는 투명 면.
+    @ViewBuilder
+    private func railInputSurface(_ layout: RailLayout) -> some View {
+        let railHeight = layout.railHeight
+        let railOriginX = layout.railOriginX
+        let trackHeight = layout.trackHeight
+        let maxMinute = layout.maxMinute
+        let visibleWindow = layout.visibleWindow
+        Rectangle()
+            .fill(.clear)
+            .frame(width: railWidth, height: railHeight)
+            .contentShape(Rectangle())
+            .position(
+                x: railOriginX + railWidth / 2,
+                y: railHeight / 2
+            )
+            .gesture(
+                timeTapGesture(
+                    trackHeight: trackHeight,
+                    maxMinute: maxMinute,
+                    visibleWindow: visibleWindow
+                )
+            )
+            // 손잡이뿐 아니라 줄 어디를 두 번 눌러도 그 시각의 클립 편집으로 들어간다(대표 지시, NLE1029A01).
+            .simultaneousGesture(
+                SpatialTapGesture(count: 2).onEnded { value in
+                    let minute = MapHomeTimeSidebarMath.minuteByLocation(
+                        y: value.location.y, trackHeight: trackHeight, verticalInset: verticalInset,
+                        maxMinute: maxMinute, visibleStartMinute: visibleWindow.lowerBound,
+                        visibleDurationMinutes: visibleWindow.upperBound - visibleWindow.lowerBound
+                    )
+                    TaptionDiagnosticsLog.record(
+                        "sidebar_double_tap", fields: ["where": "rail"], metrics: ["minute": Double(minute)]
+                    )
+                    onSectionEdit?(minute)
+                }
+            )
+            .simultaneousGesture(viewportDragGesture(trackHeight: trackHeight))
+            .simultaneousGesture(timelineMagnificationGesture)
+            // 길게 누르면 상세 무늬 범례(DTP1111A01).
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.6, maximumDistance: 8).onEnded { _ in isPatternLegendPresented = true })
+    }
+
+    /// 숫자 칸 흰 바탕. 색 막대 위아래로도 이어진다.
+    @ViewBuilder
+    private func numericColumnBackground(_ layout: RailLayout) -> some View {
+        let railHeight = layout.railHeight
+        let railOriginX = layout.railOriginX
+        Rectangle()
+        .fill(MapHomeTimeSidebarStyle.numericColumnBackground)
+        // Keep the existing white numeric gutter continuous past
+        // both ends of the coloured rail.
+        .frame(width: numericColumnWidth + 3, height: railHeight)
+        .position(
+            x: railOriginX
+                + railWidth
+                - (numericColumnWidth + 3) / 2,
+            y: railHeight / 2
+        )
+        .allowsHitTesting(false)
+    }
+
+    /// 계획 띠·기록 구간·상세 무늬를 그린 색 막대.
+    @ViewBuilder
+    private func segmentTrack(_ layout: RailLayout) -> some View {
+        let trackHeight = layout.trackHeight
+        let visibleWindow = layout.visibleWindow
+        let visibleSegments = layout.visibleSegments
+        let trackX = layout.trackX
+            ZStack {
+            Rectangle()
+                .fill(MapHomeTimeSidebarStyle.trackBackground)
+
+            let actualWidth = planBand.isEmpty ? activeRailWidth : activeRailWidth / 2
+            let actualX = planBand.isEmpty ? activeRailWidth / 2 : activeRailWidth * 0.75
+            MapHomeRailPlanBandView(spans: planBand, window: visibleWindow, width: activeRailWidth / 2, height: trackHeight)
+
+            ForEach(Self.benchHidden("segments") ? [] : visibleSegments) { segment in
+                let start = max(min(segment.startMinute, visibleWindow.upperBound), visibleWindow.lowerBound)
+                let end = min(max(segment.endMinute, visibleWindow.lowerBound), visibleWindow.upperBound)
+                if start < end {
+                    Rectangle()
+                        .fill(Color(hex: categoryColorHex(segment.categoryID)).opacity(segment.railFillOpacity))
+                        .overlay {
+                            MapHomeTripStatusRailMark(status: segment.tripStatus, height: trackHeight * MapHomeTimeSidebarMath.spanFraction(start: start, end: end, window: visibleWindow), title: segment.title)
+                            if segment.categoryID == "unconfirmed" {
+                                MapHomeUnconfirmedChecker()
+                                if trackHeight * MapHomeTimeSidebarMath.spanFraction(start: start, end: end, window: visibleWindow) >= 12,
+                                   let mode = unconfirmedMode?(segment) {
+                                    Image(systemName: mode.outlineSymbolName)
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(Color.tpInk)
+                                }
+                            }
+                        }
+                        .frame(width: actualWidth, height: max(1, trackHeight * MapHomeTimeSidebarMath.spanFraction(start: start, end: end, window: visibleWindow)))
+                        .position(x: actualX, y: trackHeight * MapHomeTimeSidebarMath.segmentCenterPosition(start: start, end: end, window: visibleWindow))
+                }
+            }
+
+            ForEach(MapHomeTimeSidebarMath.detailPatternSpans(detailSpans, segments: visibleSegments, window: visibleWindow), id: \.self) { span in
+                MapHomeDetailPatternView(pattern: span.pattern)
+                    .frame(
+                        width: activeRailWidth,
+                        height: max(1, trackHeight * MapHomeTimeSidebarMath.spanFraction(start: span.range.lowerBound, end: span.range.upperBound, window: visibleWindow))
+                    )
+                    .clipped()
+                    .position(
+                        x: activeRailWidth / 2,
+                        y: trackHeight * MapHomeTimeSidebarMath.segmentCenterPosition(start: span.range.lowerBound, end: span.range.upperBound, window: visibleWindow)
+                    )
+            }
+        }
+        .frame(width: activeRailWidth, height: trackHeight)
+        .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+        // 왼쪽 위에서 빛을 받는 둥근 막대처럼 보이게 한 겹만 덧칠한다.
+        .overlay {
+            LinearGradient(
+                colors: [.white.opacity(0.32), .clear, .black.opacity(0.16)],
+                startPoint: .leading, endPoint: .trailing
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+            .allowsHitTesting(false)
+        }
+        .position(
+            x: trackX,
+            y: verticalInset + trackHeight / 2
+        )
+        .allowsHitTesting(false)
+    }
+
+    /// 눈금과 시각 글자. 확대하면 10분·1분 눈금, 아니면 시 단위.
+    @ViewBuilder
+    private func rulerLayer(_ layout: RailLayout) -> some View {
+        let railHeight = layout.railHeight
+        let railOriginX = layout.railOriginX
+        let trackHeight = layout.trackHeight
+        let visibleWindow = layout.visibleWindow
+            if MapHomeTimeSidebarMath.showsTenMinuteRuler(
+            durationMinutes: visibleDurationMinutes
+        ) {
+            let showsMinuteTicks = MapHomeTimeSidebarMath.showsMinuteTicks(
+                durationMinutes: visibleDurationMinutes
+            )
+            let minuteMarks = MapHomeTimeSidebarMath.visibleMinuteMarks(window: visibleWindow)
+            let rulerRows = MapHomeTimeSidebarMath.visibleRulerRows(
+                window: visibleWindow,
+                durationMinutes: visibleDurationMinutes,
+                trackHeight: trackHeight
+            )
+            let rulerFontSize = MapHomeTimeSidebarMath.rulerFontSize(
+                durationMinutes: visibleDurationMinutes
+            )
+            if smoothsPlayback {
+                ForEach(minuteMarks.filter { showsMinuteTicks || $0.isMultiple(of: 10) }, id: \.self) { mark in
+                    let isTenMinute = mark.isMultiple(of: 10)
+                    let width = isTenMinute ? rulerTickWidth : rulerTickWidth / 2
+                    Rectangle()
+                        .fill(Color.tpSecondary.opacity(isTenMinute ? 0.54 : 0.22))
+                        .frame(width: width, height: 1)
+                        .position(
+                            x: railOriginX + railWidth - numericColumnWidth + width / 2,
+                            y: verticalInset + trackHeight * MapHomeTimeSidebarMath.position(minute: mark, window: visibleWindow)
+                        )
+                        .allowsHitTesting(false)
+                }
+            } else {
+            Canvas { context, size in
+                for minuteMark in minuteMarks {
+                    guard showsMinuteTicks || minuteMark.isMultiple(of: 10) else {
+                        continue
+                    }
+                    let isTenMinute = minuteMark.isMultiple(of: 10)
+                    let y = verticalInset + trackHeight * MapHomeTimeSidebarMath.position(
+                        minute: minuteMark,
+                        window: visibleWindow
+                    )
+                    var path = Path()
+                    path.move(to: CGPoint(x: 0, y: y))
+                    path.addLine(to: CGPoint(
+                        x: isTenMinute ? rulerTickWidth : rulerTickWidth / 2,
+                        y: y
+                    ))
+                    context.stroke(
+                        path,
+                        with: .color(Color.tpSecondary.opacity(isTenMinute ? 0.54 : 0.22)),
+                        lineWidth: 1
+                    )
+                }
+            }
+            .frame(width: numericColumnWidth, height: railHeight)
+            .position(
+                x: railOriginX + railWidth - numericColumnWidth / 2,
+                y: railHeight / 2
+            )
+            .allowsHitTesting(false)
+            }
+
+            ForEach(Self.benchHidden("labels") ? [] : rulerRows) { row in
+                let minuteMark = row.minute
+                let y = verticalInset + trackHeight * MapHomeTimeSidebarMath.position(
+                    minute: minuteMark,
+                    window: visibleWindow
+                )
+                Text(rulerLabel(minuteMark))
+                .font(.taptionFixed(size: rulerFontSize, weight: .semibold))
+                .monospacedDigit()
+                .minimumScaleFactor(0.55)
+                .allowsTightening(true)
+                .foregroundStyle(Color.tpSidebarTime(0.78))
+                .taptionTextOutline()
+                .lineLimit(1)
+                .frame(width: numericColumnWidth, alignment: .trailing)
+                .position(
+                    x: MapHomeTimeSidebarMath.rulerLabelCenterX(
+                        railOriginX: railOriginX,
+                        railWidth: railWidth,
+                        numericColumnWidth: numericColumnWidth
+                    ),
+                    y: y
+                )
+                .allowsHitTesting(false)
+            }
+        } else {
+            let rulerFontSize = MapHomeTimeSidebarMath.rulerFontSize(
+                durationMinutes: visibleDurationMinutes
+            )
+            ForEach(
+                MapHomeTimeSidebarMath.visibleHourLabels(
+                    window: visibleWindow,
+                    durationMinutes: visibleDurationMinutes,
+                    trackHeight: trackHeight
+                ),
+                id: \.self
+            ) { hour in
+                let y = verticalInset + trackHeight * MapHomeTimeSidebarMath.position(
+                    minute: hour * 60,
+                    window: visibleWindow
+                )
+                HStack(spacing: 3) {
+                    Capsule()
+                        .fill(Color.tpSecondary.opacity(hour.isMultiple(of: 6) ? 0.38 : 0.18))
+                        .frame(width: hour.isMultiple(of: 6) ? 8 : 5, height: 1.5).frame(width: 8, alignment: .leading)
+                    Text(timeFormat.hourLabel(hour))
+                        .minimumScaleFactor(0.6)
+                        .font(.taptionFixed(size: rulerFontSize, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.tpSidebarTime(hour.isMultiple(of: 6) ? 0.82 : 0.52))
+                        .taptionTextOutline()
+                        .frame(width: 20, alignment: .trailing)
+                        .offset(x: -MapHomeTimeSidebarMath.rulerLabelTrailingInset)
+                }
+                .frame(width: numericColumnWidth, alignment: .leading)
+                .position(
+                    x: railOriginX + railWidth - numericColumnWidth / 2,
+                    y: y
+                )
+                .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// 화면 오른쪽 끝까지 끌어 시간을 고르는 띠.
+    @ViewBuilder
+    private func trailingDragStrip(_ layout: RailLayout) -> some View {
+        let railHeight = layout.railHeight
+        let trackHeight = layout.trackHeight
+        let maxMinute = layout.maxMinute
+        let visibleWindow = layout.visibleWindow
+        if trailingInteractionWidth > 0 {
+            Rectangle()
+                .fill(Color.white.opacity(0.001))
+                .frame(
+                    width: trailingInteractionWidth,
+                    height: railHeight
+                )
+                .contentShape(Rectangle())
+                .position(
+                    x: totalWidth + trailingInteractionWidth / 2,
+                    y: railHeight / 2
+                )
+                .highPriorityGesture(
+                    dragGesture(
+                        trackHeight: trackHeight,
+                        maxMinute: maxMinute,
+                        visibleWindow: visibleWindow
+                    )
+                )
+                .zIndex(3)
+                .accessibilityLabel(AppLanguagePreference.text("시간 선택", "Pick a time"))
+                .accessibilityHint(AppLanguagePreference.text("화면 오른쪽 끝까지 끌어 시간을 선택합니다", "Drag along the right edge to pick a time"))
+        }
+    }
+
+    /// 알약 맨 아래 여백 안의 연필: 누르면 지금 시각의 클립 편집을 연다(대표 지시, ARC1030A05).
+    @ViewBuilder
+    private func editButton(_ layout: RailLayout) -> some View {
+        let railHeight = layout.railHeight
+        let railOriginX = layout.railOriginX
+        let minute = layout.minute
+        if onSectionEdit != nil {
+            Button {
+                onSectionEdit?(minute)
+            } label: {
+                Image(systemName: "pencil")
+                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                    .foregroundStyle(Color.tpInk.opacity(0.85))
+                    .frame(width: 26, height: 26)
+                    .taptionRaised(.circle, fill: .tpSurface)
+                    .frame(width: railWidth, height: verticalInset)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(AppLanguagePreference.text("클립 편집", "Clip editor"))
+            .accessibilityIdentifier("mapHomeTimelineEditButton")
+            .position(x: railOriginX + railWidth / 2, y: railHeight - verticalInset / 2)
+            .zIndex(5)
+        }
+    }
+
+    /// 알약 맨 위 여백 안의 접기 버튼: 사이드바 전체를 닫는다(대표 지시).
+    @ViewBuilder
+    private func collapseButton(_ layout: RailLayout) -> some View {
+        let railOriginX = layout.railOriginX
+        if let onCollapse {
+            Button(action: onCollapse) {
+                Image(systemName: "chevron.up")
+                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .bold))
+                    .foregroundStyle(Color.tpInk.opacity(0.85))
+                    .frame(width: 26, height: 26)
+                    .taptionRaised(.circle, fill: .tpSurface)
+                    .frame(width: railWidth, height: verticalInset)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(AppLanguagePreference.text("사이드바 닫기", "Close sidebar"))
+            .accessibilityIdentifier("mapHomeSidebarCollapseButton")
+            .position(x: railOriginX + railWidth / 2, y: verticalInset / 2)
+            .zIndex(5)
+        }
+    }
+
 
     private func selectionHandle(
         minute: Int,
@@ -1118,23 +1177,4 @@ struct MapHomeTimeSidebar: View {
             : timeFormat.timeLabel(minute, includesPeriod: false)
     }
 
-}
-
-struct MapHomeTimeRulerLabels: Equatable, Sendable {
-    let hours: [Int]
-    let minutes: [Int]
-}
-
-struct MapHomeTimeRulerRow: Identifiable, Equatable, Sendable {
-    let minute: Int
-    let hour: Int?
-    let minuteComponent: Int?
-
-    var id: Int { minute }
-}
-
-private func unconfirmedGroupLabel(start: String, end: String, count: Int) -> String {
-    count == 1
-        ? AppLanguagePreference.text("미확인 구간 \(start)–\(end) 입력", "Enter unconfirmed interval \(start)–\(end)")
-        : AppLanguagePreference.text("미확인 구간 \(count)개 선택", "Choose from \(count) unconfirmed intervals")
 }
