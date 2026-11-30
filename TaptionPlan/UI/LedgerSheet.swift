@@ -37,7 +37,7 @@ struct LedgerSheet: View {
         return NavigationStack(path: $path) {
             List {
                 Group {
-                summarySection
+                summarySection.monospacedDigit()
                 tripsSection
                 if showsLowerSections { captureSection }
                 ForEach(showsLowerSections ? groups : []) { group in
@@ -222,28 +222,39 @@ struct LedgerSheet: View {
             HStack {
                 Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
                 Spacer()
-                Text(monthTitle).font(.taptionStyle(.headline))
+                Text(monthTitle).font(.taptionStyle(.headline, weight: TaptionWeight.heading))
                 Spacer()
                 Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
             }
             .buttonStyle(.borderless)
             // 표준 가계부 순서: 이월잔액 · 수입 · 지출 · 잔액(LED1111A07).
-            LabeledContent(language.text("이월잔액", "Carried over"), value: LedgerMoney.text(monthCarryOver, language: language))
-            LabeledContent(language.text("수입", "Income"), value: LedgerMoney.text(earned, language: language))
-            LabeledContent(language.text("지출", "Spent"), value: LedgerMoney.text(spent, language: language))
-            LabeledContent(language.text("잔액", "Balance"), value: LedgerMoney.text(monthCarryOver + earned - spent, language: language))
-                .fontWeight(.bold)
+            // DSN1201A01: 금액은 회색 보조색 대신 잉크색으로, 잔액은 굵기·강조색으로 한 단계 올린다(DESIGN.md 글자색 위계).
+            amountRow(language.text("이월잔액", "Carried over"), monthCarryOver)
+            amountRow(language.text("수입", "Income"), earned)
+            amountRow(language.text("지출", "Spent"), spent)
+            amountRow(language.text("잔액", "Balance"), monthCarryOver + earned - spent, emphasized: true)
             if let budget {
                 let left = budget.amountKRW - spent
                 LabeledContent(language.text("예산 남음", "Budget left"), value: LedgerMoney.text(left, language: language))
                     .foregroundStyle(left < 0 ? Color.tpDanger : Color.primary)
                 ProgressView(value: min(1, max(0, spent / max(1, budget.amountKRW))))
+                    .tint(left < 0 ? Color.tpDanger : Color.tpAccent)
             }
             if month == LedgerBook.monthKey(.now), let net = summary.todayNet {
                 LabeledContent(language.text("오늘 손익(세후 월급 기준)", "Today's net (after-tax pay)"), value: LedgerMoney.text(net, language: language))
-                    .foregroundStyle(net < 0 ? Color.tpDanger : Color.green)
+                    .foregroundStyle(net < 0 ? Color.tpDanger : Color.tpPositive)
             }
         }
+    }
+
+    private func amountRow(_ title: String, _ value: Double, emphasized: Bool = false) -> some View {
+        LabeledContent {
+            Text(LedgerMoney.text(value, language: language))
+                .foregroundStyle(emphasized ? Color.tpAccent : Color.tpInk)
+        } label: {
+            Text(title).foregroundStyle(emphasized ? Color.tpInk : Color.tpSecondary)
+        }
+        .fontWeight(emphasized ? TaptionWeight.heading : TaptionWeight.body)
     }
 
     private func selectMore(_ action: LedgerMoreMenuItem.Action) {
@@ -291,7 +302,7 @@ struct LedgerRow: View {
     let language: MapHomeLanguage
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: TaptionSpacing.x3) {
             LedgerEntryIcon(entry: entry, size: 24).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
@@ -306,9 +317,10 @@ struct LedgerRow: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                    .font(.tp(15, .semibold))
+                    .font(.tp(15, TaptionWeight.heading))
+                    .monospacedDigit()
                     .strikethrough(entry.canceledAt != nil)
-                    .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.green)
+                    .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.tpPositive)
                 if entry.currency != "KRW", let krw = entry.amountKRW {
                     Text(LedgerMoney.text(krw, language: language))
                         .font(.tp(12, .regular))

@@ -104,6 +104,9 @@ struct TaptionPlanApp: App {
                 TaptionFontRoot { MapHomePlanSwipePreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-arrivalStackPreview") {
                 TaptionFontRoot { ArrivalStackPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-ledgerPreview") {
+                // 가계부 화면 모양 확인용(DSN1201A01, Debug 전용). 이 시뮬레이터의 시험용 장부를 그대로 보여 준다.
+                TaptionFontRoot { LedgerSheet(language: .korean) }
             } else if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview") {
                 // AI 연결 화면 모양 확인용(AIS1111A01, Debug 전용).
                 TaptionFontRoot {
