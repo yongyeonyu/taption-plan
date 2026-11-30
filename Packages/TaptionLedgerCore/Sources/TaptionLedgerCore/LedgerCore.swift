@@ -155,9 +155,12 @@ public enum LedgerFX {
     public static func krwPerUnit(_ currency: String, table: Table?, manual: [String: Double]) -> Double? {
         let code = currency.uppercased()
         if code == "KRW" { return 1 }
-        if let value = manual[code], value > 0 { return value }
-        guard let table, let krw = table.rates["KRW"], let unit = table.rates[code], unit > 0 else { return nil }
-        return krw / unit
+        // 유한한 양수만 환율로 쓴다(PBT1130A01 반례: 표의 원화 값이 NaN·무한·0·음수면 NaN·무한·0 환율이 나와 합계가 깨졌다).
+        if let value = manual[code], value.isFinite, value > 0 { return value }
+        guard let table, let krw = table.rates["KRW"], let unit = table.rates[code],
+              krw.isFinite, krw > 0, unit.isFinite, unit > 0 else { return nil }
+        let rate = krw / unit
+        return rate.isFinite && rate > 0 ? rate : nil
     }
 
     public static func parse(_ data: Data) -> Table? {
@@ -182,8 +185,10 @@ public enum LedgerSettlement {
     /// `entries`의 지출을 `people`이 똑같이 나눈다. 낸 사람이 비었으면 `me`가 낸 것이다.
     public static func transfers(_ entries: [LedgerEntry], people: [String], me: String) -> [Transfer] {
         // 낸 사람 칸에 적힌 이름은 목록에 없어도 함께한 사람으로 센다(다른 표기를 「나」로 돌리지 않는다).
+        // 함께한 사람도 다듬는다: 「민수 」와 「민수」가 두 사람으로 세여 몫이 두 번 빠지던 것(PBT1130A01, 화면은 이미 다듬어 넘긴다).
+        let trimmed = (people + [me]).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let payers = entries.compactMap { $0.payer?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let members = Array(Set(people + [me] + payers)).sorted()
+        let members = Array(Set(trimmed + payers)).sorted()
         guard members.count >= 2 else { return [] }
         var balance = Dictionary(uniqueKeysWithValues: members.map { ($0, 0) })
         for entry in entries where entry.kind == .expense {
