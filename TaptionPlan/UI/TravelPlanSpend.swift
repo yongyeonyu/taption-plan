@@ -62,6 +62,7 @@ struct TravelMoneyBar: View {
                     let spentText = isUpTo ? language.runtimeText("여기까지 \(spent)", "So far \(spent)") : language.runtimeText("쓴 돈 \(spent)", "Spent \(spent)")
                     if TravelPlanSpend.headline(sheet).isLeftover {
                         Label(LedgerMoney.text(sheet.leftover, language: language), systemImage: "wonsign.circle.fill")
+                            .fontWeight(TaptionWeight.heading)
                             .foregroundStyle(sheet.leftover < 0 ? TravelInk.actual : TravelInk.plan)
                         Spacer(minLength: 0)
                         Text(spentText).opacity(0.8)
@@ -74,11 +75,12 @@ struct TravelMoneyBar: View {
                     Spacer(minLength: 0)
                 }
             }
-            .font(.footnote.weight(.medium))
+            .font(.footnote.weight(TaptionWeight.emphasis).monospacedDigit())
             .padding(.horizontal, 12)
             .frame(height: TaptionControl.chip)
             .background(TravelInk.panel, in: Capsule())
-            .overlay { Capsule().stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
+            // 얇은 선(DSN1201A06): 지도 위 판들과 같은 옅은 테두리.
+            .overlay { Capsule().strokeBorder(TravelInk.border.opacity(0.8), lineWidth: 1) }
             .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
         }
         .buttonStyle(.plain)
