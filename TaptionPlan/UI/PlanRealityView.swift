@@ -289,11 +289,11 @@ struct PlanRealityBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .bold))
+            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: TaptionWeight.heading).monospacedDigit())
             .foregroundStyle(tint)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(tint.opacity(0.14), in: Capsule())
+            .background(Color.tpTint(tint), in: Capsule())
     }
 }
 
@@ -372,8 +372,8 @@ private struct PlanRealityRow: View {
                 .foregroundStyle(Color.tpSecondary)
                 .lineLimit(1)
         }
-        .padding(10)
-        .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .padding(TaptionSpacing.x3)
+        .taptionCard(fill: .tpCard)
         .accessibilityElement(children: .combine)
     }
 
@@ -430,11 +430,11 @@ private struct PlanRealityBudgetBars: View {
                 let soFar = LedgerMoney.text(gap.plannedSoFarKRW, language: language)
                 Text(language.text("지금까지 시작한 일정의 계획 \(soFar) 기준", "Against \(soFar) planned so far"))
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .regular))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
         }
-        .padding(10)
-        .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .padding(TaptionSpacing.x3)
+        .taptionCard(fill: .tpCard)
     }
 
     private func line(_ title: String, _ amount: Double, top: Double, isPlan: Bool) -> some View {
@@ -444,7 +444,7 @@ private struct PlanRealityBudgetBars: View {
                 PlanRealityBar(isPlan: isPlan).frame(width: max(3, proxy.size.width * CGFloat(amount / top)))
             }
             .frame(height: 10)
-            Text(LedgerMoney.text(amount, language: language)).monospacedDigit()
+            Text(LedgerMoney.text(amount, language: language)).monospacedDigit().foregroundStyle(Color.tpInk)
         }
         .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption)))
         .foregroundStyle(Color.tpSecondary)
