@@ -236,7 +236,7 @@ struct LedgerSheet: View {
             if let budget {
                 let left = budget.amountKRW - spent
                 LabeledContent(language.text("예산 남음", "Budget left"), value: LedgerMoney.text(left, language: language))
-                    .foregroundStyle(left < 0 ? Color.tpDanger : Color.primary)
+                    .foregroundStyle(left < 0 ? Color.tpDanger : Color.tpInk)
                 ProgressView(value: min(1, max(0, spent / max(1, budget.amountKRW))))
                     .tint(left < 0 ? Color.tpDanger : Color.tpAccent)
             }
@@ -456,6 +456,8 @@ struct LedgerEntryForm: View {
                 }
             HStack {
                 TextField(language.text("금액", "Amount"), text: $amountText).keyboardType(.decimalPad)
+                    // 입력 창에서 가장 중요한 값(DSN1201A08): 한 단계 크게, semibold, 고정폭 숫자.
+                    .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
                 Picker("", selection: $entry.currency) { ForEach(Self.currencies, id: \.self) { Text($0).tag($0) } }
                     .labelsHidden()
             }
@@ -472,9 +474,10 @@ struct LedgerEntryForm: View {
                          ?? language.text("환율을 몰라요. 아래에 직접 넣어 주세요.", "Rate unknown. Enter it below."))
                         .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 }
-                TextField(language.text("직접 넣는 환율 (1단위 = 원)", "Manual rate (1 unit = KRW)"), text: $manualRateText).keyboardType(.decimalPad)
+                TextField(language.text("직접 넣는 환율 (1단위 = 원)", "Manual rate (1 unit = KRW)"), text: $manualRateText).keyboardType(.decimalPad).monospacedDigit()
                 TextField(language.text("환전한 금액 (\(code), 비우면 환율만)", "Amount exchanged (\(code), blank = rate only)"), text: $exchangeAmountText)
                     .keyboardType(.decimalPad)
+                    .monospacedDigit()
                     .accessibilityIdentifier("ledgerEntryExchangeAmount")
             }
             Picker(language.text("분류", "Category"), selection: $entry.category) {
@@ -528,6 +531,7 @@ struct LedgerEntryForm: View {
             }
             HStack {
                 TextField(language.text("금액(원)", "Amount (KRW)"), text: $amountText).keyboardType(.numberPad)
+                    .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
                 Text("KRW").foregroundStyle(Color.tpSecondary)
             }
             DatePicker(language.text("때", "When"), selection: $entry.occurredAt)

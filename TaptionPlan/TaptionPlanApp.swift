@@ -116,6 +116,11 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-ledgerTripPreview") {
                 // 여행 장부 모양 확인용(DSN1201A07, Debug 전용). 이 시뮬레이터 시험용 장부의 첫 여행.
                 TaptionFontRoot { LedgerTripPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-entryFormPreview") {
+                // 지출 입력 창 모양 확인용(DSN1201A08, Debug 전용). 견본 지출 하나, 저장 단추를 누르지 않으면 기록되지 않는다.
+                TaptionFontRoot {
+                    LedgerEntryForm(language: .korean, entry: LedgerEntry(occurredAt: .now, amount: 12.5, currency: "USD", category: .cafe, title: "커피", place: "공항"))
+                }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
