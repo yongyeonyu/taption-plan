@@ -27,7 +27,7 @@ struct LedgerTripView: View {
                 Section(language.text("기록", "Entries")) {
                     if entries.isEmpty {
                         Text(language.text("+ 로 여행 중 쓴 돈을 넣어요. 다 같이 쓴 돈은 n분의 1로 나눠요.", "Tap + to add trip spending. Money spent by everyone is split evenly."))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     }
                     ForEach(entries) { entry in
                         Button { editing = entry } label: { LedgerTripRow(entry: entry, trip: trip, language: language) }
@@ -74,7 +74,7 @@ struct LedgerTripView: View {
         } else if hasLoaded {
             // 지웠거나 없는 여행 장부: 끝없이 기다리지 않고 알린다(리뷰).
             Text(language.text("이 여행 장부가 없어요. 가계부의 「여행 장부」에서 만들 수 있어요.", "This trip ledger doesn't exist. You can create one under Trip ledgers."))
-                .foregroundStyle(.secondary).padding()
+                .foregroundStyle(Color.tpSecondary).padding()
         } else {
             ProgressView().task { await book.load(); hasLoaded = true }
         }
@@ -92,11 +92,12 @@ struct LedgerTripRow: View {
                 .frame(width: 24).foregroundStyle(Color.tpAccent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
-                Text(detail).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(detail).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             Spacer()
             Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                .foregroundStyle(entry.kind == .expense ? Color.primary : Color.green)
+                .fontWeight(TaptionWeight.emphasis).monospacedDigit()
+                .foregroundStyle(entry.kind == .expense ? Color.tpInk : Color.tpPositive)
         }
     }
 
@@ -139,7 +140,7 @@ struct LedgerTripSheetSection: View {
         }
         Section {
             if sheet.mine.isEmpty {
-                Text(language.text("주고받을 돈이 없어요.", "Nothing to settle.")).foregroundStyle(.secondary)
+                Text(language.text("주고받을 돈이 없어요.", "Nothing to settle.")).foregroundStyle(Color.tpSecondary)
             }
             ForEach(Array(sheet.mine.enumerated()), id: \.offset) { _, transfer in
                 if transfer.to == LedgerTrip.me {
@@ -152,7 +153,7 @@ struct LedgerTripSheetSection: View {
                  sheet.leftover, bold: true)
             ForEach(Array(sheet.transfers.filter { $0.from != LedgerTrip.me && $0.to != LedgerTrip.me }.enumerated()), id: \.offset) { _, transfer in
                 Text(language.text("\(transfer.from) → \(transfer.to) \(LedgerMoney.text(transfer.amountKRW, language: language))", "\(transfer.from) → \(transfer.to) \(LedgerMoney.text(transfer.amountKRW, language: language))"))
-                    .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                    .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
         } header: {
             Text(language.text("정산(내 기준)", "Settle up (for me)"))
@@ -164,10 +165,10 @@ struct LedgerTripSheetSection: View {
     private func line(_ title: String, _ amount: Double, bold: Bool = false, signed: Bool = true) -> some View {
         LabeledContent {
             Text((signed && amount > 0 ? "+" : "") + LedgerMoney.text(amount, language: language))
-                .fontWeight(bold ? .bold : .regular)
-                .foregroundStyle(signed && amount < 0 ? Color.tpDanger : (signed && amount > 0 ? Color.green : Color.primary))
+                .fontWeight(bold ? TaptionWeight.heading : TaptionWeight.body).monospacedDigit()
+                .foregroundStyle(signed && amount < 0 ? Color.tpDanger : (signed && amount > 0 ? Color.tpPositive : Color.tpInk))
         } label: {
-            Text(title).fontWeight(bold ? .bold : .regular)
+            Text(title).fontWeight(bold ? TaptionWeight.heading : TaptionWeight.body)
         }
     }
 }
@@ -357,3 +358,23 @@ struct LedgerContactPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+#if DEBUG
+/// 여행 장부 모양 확인용(DSN1201A07, Debug 전용): `-ledgerTripPreview`. 이 시뮬레이터 시험용 장부의 첫 여행을 보인다(고치지 않는다).
+struct LedgerTripPreviewHost: View {
+    @State private var tripID: String?
+
+    var body: some View {
+        NavigationStack {
+            if let tripID {
+                LedgerTripView(tripID: tripID, language: .korean)
+            } else {
+                ProgressView().task {
+                    await LedgerBook.shared.load()
+                    tripID = LedgerBook.shared.trips.first?.id
+                }
+            }
+        }
+    }
+}
+#endif

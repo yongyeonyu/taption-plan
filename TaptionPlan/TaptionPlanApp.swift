@@ -113,6 +113,9 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-todayCardPreview") {
                 // 여행 오늘 카드·돈 줄 모양 확인용(DSN1201A06, Debug 전용). 지어낸 하루를 보인다.
                 TaptionFontRoot { TravelTodayCardPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-ledgerTripPreview") {
+                // 여행 장부 모양 확인용(DSN1201A07, Debug 전용). 이 시뮬레이터 시험용 장부의 첫 여행.
+                TaptionFontRoot { LedgerTripPreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
