@@ -584,19 +584,9 @@ extension CategoryIcon {
 extension View {
     func draftCard(radius: CGFloat = TaptionRadius.card) -> some View {
         self
-            .background(
-                LinearGradient(
-                    colors: [Color.tpSurface, Color.tpSurfaceBlue.opacity(0.58)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(Color.tpLine.opacity(0.72), lineWidth: 0.7)
-            }
-            .shadow(color: Color.tpSky.opacity(0.16), radius: 4, y: 2)
+            // 평평한 따뜻한 면 + 얇은 선(DSN1201A11). 파란 그라데이션과 하늘색 그림자 대신, 종이 위에 놓인 정도의 옅은 그림자만.
+            .taptionCard(fill: .tpSurface, corner: radius)
+            .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 
     /// A lightweight pastel surface for the record and timeline cards. It
