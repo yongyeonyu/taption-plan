@@ -79,6 +79,10 @@ struct MapHomeUserLocationActionSheet: View {
         .background(Color.tpSurface)
         .onAppear {
             name = locationName
+            #if DEBUG
+            // `-locationSheetPreview`: 이름 고치기 칸을 펼친 채로 연다(DSN1202A10, 모양 확인용).
+            if ProcessInfo.processInfo.arguments.contains("-locationSheetPreview") { isEditing = true }
+            #endif
         }
         .confirmationDialog(
             language.text("이 위치를 삭제할까요?", "Delete this location?"),
@@ -105,11 +109,12 @@ struct MapHomeUserLocationActionSheet: View {
                     )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(locationName)
-                        .font(.tp(19, .bold))
+                        .font(.tp(19, TaptionWeight.heading))
+                        .foregroundStyle(Color.tpInk)
                         .lineLimit(1)
                     Text(locationSubtitle)
                         .font(.tp(11, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
                 Spacer(minLength: 0)
             }
@@ -119,7 +124,15 @@ struct MapHomeUserLocationActionSheet: View {
                     language.text("위치 이름", "Location name"),
                     text: $name
                 )
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, TaptionSpacing.x3)
+                .frame(minHeight: 44)
+                // 시스템 회색 칸 대신 앱 단색 면 + 따뜻한 얇은 선(DSN1202A10).
+                .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous)
+                        .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
+                }
 
                 HStack(spacing: 8) {
                     Button(language.text("취소", "Cancel")) {
@@ -134,6 +147,8 @@ struct MapHomeUserLocationActionSheet: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+                // 시스템 검정 대신 앱 강조색(DSN1202A10, 다른 장소 시트의 저장 단추와 같게).
+                .tint(Color.tpAccent)
             } else {
                 Button {
                     name = locationName
@@ -146,6 +161,7 @@ struct MapHomeUserLocationActionSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.bordered)
+                .tint(Color.tpAccent)
 
                 Button(role: .destructive) {
                     showsDeleteConfirmation = true
@@ -190,6 +206,19 @@ struct MapHomeUserLocationActionSheet: View {
     }
 }
 
+#if DEBUG
+/// `-locationSheetPreview` 전용(DSN1202A10). 좌표가 있는 첫 등록지점으로 내 위치 시트를 연다.
+struct MapHomeUserLocationPreviewHost: View {
+    @State private var model = AppModel()
+
+    var body: some View {
+        if let place = model.settings.frequentPlaces.first(where: { $0.point != nil }) ?? model.settings.frequentPlaces.first {
+            MapHomeUserLocationActionSheet(model: model, selection: .frequentPlace(place.id), language: .korean)
+        }
+    }
+}
+#endif
+
 struct MapHomeSearchPinLocationSheet: View {
     @Bindable var model: AppModel
     let result: MapHomeSearchResult
@@ -223,14 +252,14 @@ struct MapHomeSearchPinLocationSheet: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(language.text("위치 추가", "Add location"))
-                .font(.tp(20, .bold))
+                .font(.tp(20, TaptionWeight.heading))
             VStack(alignment: .leading, spacing: 3) {
                 Text(result.title)
                     .font(.tp(15, .semibold))
                 if !result.subtitle.isEmpty {
                     Text(result.subtitle)
                         .font(.tp(11, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
             }
 
@@ -241,7 +270,7 @@ struct MapHomeSearchPinLocationSheet: View {
             if result.isLiveOnly, !isResolving, appleCoordinate == nil {
                 Text(language.text("이 장소는 바로 저장할 수 없어요. 지도를 길게 눌러 직접 추가해 주세요.", "This place can't be saved directly. Long-press the map to add it."))
                     .font(.tp(12, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
 
             Stepper(value: $floor, in: FloorCalibrationPrompt.range) {
@@ -249,7 +278,8 @@ struct MapHomeSearchPinLocationSheet: View {
                     Text(language.text("저장할 층수", "Floor to save"))
                     Spacer()
                     Text(language.runtimeText(FloorLabel.korean(floor), FloorLabel.english(floor)))
-                        .fontWeight(.bold)
+                        .fontWeight(TaptionWeight.heading)
+                        .monospacedDigit()
                         .foregroundStyle(Color.tpReferenceBlue)
                 }
             }
@@ -295,7 +325,7 @@ struct MapHomeSearchPinLocationSheet: View {
 
             Text(language.text("대중교통 위치", "Transit location"))
                 .font(.tp(13, .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
 
             LazyVGrid(
                 columns: [GridItem(.flexible()), GridItem(.flexible())],
