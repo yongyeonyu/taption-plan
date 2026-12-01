@@ -62,7 +62,7 @@ struct MapHomeGrowthSheet: View {
                 .foregroundStyle(Color.tpAccent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("우리 집 성장", "Home growth"))
-                    .font(.tp(18, .bold))
+                    .font(.tp(18, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                 Text(verbatim: "\(season.year) · Lv.\(season.level)")
                     .font(.tp(12, .medium))
@@ -74,7 +74,7 @@ struct MapHomeGrowthSheet: View {
             Spacer()
             if season.pendingWeeklyRewards > 0 {
                 Text(language.text("보상 \(season.pendingWeeklyRewards)", "Rewards \(season.pendingWeeklyRewards)"))
-                    .font(.tp(12, .bold))
+                    .font(.tp(12, TaptionWeight.heading))
                     .foregroundStyle(Color.tpAccent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
@@ -96,7 +96,7 @@ struct MapHomeGrowthSheet: View {
                 .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
             VStack(alignment: .leading, spacing: 7) {
                 Text(MapHomeGrowthPolicy.homeTitle(level: season.level, language: language))
-                    .font(.tp(15, .bold))
+                    .font(.tp(15, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                 Text(language.text("Lv.\(season.level) / \(MapHomeGrowthPolicy.maximumLevel(year: season.year))", "Lv.\(season.level) / \(MapHomeGrowthPolicy.maximumLevel(year: season.year))"))
                     .font(.tp(12, .medium))
@@ -145,7 +145,7 @@ struct MapHomeGrowthSheet: View {
                             .background(Color.tpAccent.opacity(0.10), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(displayName(candidate))
-                                    .font(.tp(14, .bold))
+                                    .font(.tp(14, TaptionWeight.heading))
                                     .foregroundStyle(Color.tpInk)
                                 Text("\(accessoryKindName(candidate.accessoryKind)) · \(countryName(candidate.country)) · \(categoryName(candidate.category))")
                                     .font(.tp(11, .medium))
@@ -370,7 +370,7 @@ struct MapHomeGrowthSheet: View {
                             .frame(width: 42, height: 42)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: "\(archive.year)")
-                                .font(.tp(14, .bold))
+                                .font(.tp(14, TaptionWeight.heading))
                                 .foregroundStyle(Color.tpInk)
                             Text("Lv.\(archive.level) · \(archive.chosenEvolutions.count) \(language.text("진화", "evolutions"))")
                                 .font(.tp(11, .medium))
@@ -391,7 +391,7 @@ struct MapHomeGrowthSheet: View {
     private func sectionTitle(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.tp(16, .bold))
+                .font(.tp(16, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
             Text(subtitle)
                 .font(.tp(11, .medium))
@@ -406,7 +406,7 @@ struct MapHomeGrowthSheet: View {
                 subtitle: language.text("레벨·보상·저장 형식을 임의로 바꿔 기능을 시험해요", "Change level, rewards, and storage shape to test")
             )
             Text(language.text("집 레벨", "Home level"))
-                .font(.tp(12, .bold))
+                .font(.tp(12, TaptionWeight.heading))
                 .foregroundStyle(Color.tpSecondary)
             testStepper(
                 value: "Lv.\(season.level)",
@@ -416,7 +416,7 @@ struct MapHomeGrowthSheet: View {
                 largeUp: { setTestLevel(season.level + 10) }
             )
             Text(language.text("연속 달성일", "Streak days"))
-                .font(.tp(12, .bold))
+                .font(.tp(12, TaptionWeight.heading))
                 .foregroundStyle(Color.tpSecondary)
             testStepper(
                 value: language.text("\(season.streak)일", "\(season.streak) days"),
@@ -429,7 +429,7 @@ struct MapHomeGrowthSheet: View {
                 .font(.tp(11, .medium))
                 .foregroundStyle(Color.tpSecondary)
             Text(language.text("레벨 바로 가기", "Level presets"))
-                .font(.tp(12, .bold))
+                .font(.tp(12, TaptionWeight.heading))
                 .foregroundStyle(Color.tpSecondary)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach([1, 100, 200, 300, MapHomeGrowthPolicy.maximumLevel(year: season.year), 366], id: \.self) { level in
@@ -437,14 +437,14 @@ struct MapHomeGrowthSheet: View {
                 }
             }
             Text(language.text("보상·연속", "Rewards and streak"))
-                .font(.tp(12, .bold))
+                .font(.tp(12, TaptionWeight.heading))
                 .foregroundStyle(Color.tpSecondary)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
                 testButton(language.text("보상 +1", "Reward +1")) { addTestRewards(streakDays: 0) }
                 testButton(language.text("연속 +7일(보상 +1)", "Streak +7 (reward +1)")) { addTestRewards(streakDays: 7) }
             }
             Text(language.text("저장 형식", "Storage shape"))
-                .font(.tp(12, .bold))
+                .font(.tp(12, TaptionWeight.heading))
                 .foregroundStyle(Color.tpSecondary)
             testButton(language.text("이전 형식으로 저장 후 다시 읽기", "Save in the old shape and reload")) { saveLegacyShape() }
             Text(language.text("2026은 365일이라 최대 365입니다. 366은 그림 미리보기용이고, 다음 기록 때 365로 돌아갑니다.", "2026 has 365 days, so the cap is 365. Lv.366 is an artwork preview and returns to the cap on the next record."))
@@ -465,7 +465,7 @@ struct MapHomeGrowthSheet: View {
             testButton("−\(value.contains("일") || value.contains("days") ? 7 : 10)", action: large)
             testButton("−1", action: small)
             Text(value)
-                .font(.tp(16, .bold))
+                .font(.tp(16, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
                 .frame(minWidth: 72)
                 .monospacedDigit()
@@ -490,7 +490,7 @@ struct MapHomeGrowthSheet: View {
     private func testButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.tp(13, .bold))
+                .font(.tp(13, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)

@@ -164,6 +164,9 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-dailyCardPreview") {
                 // 하루 카드 시트 모양 확인용(DSN1202A05, Debug 전용). 예시 값만 넣는다.
                 TaptionFontRoot { MapHomeDailyCardPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-growthPreview") {
+                // 고양이 성장 창 모양 확인용(DSN1202A09, Debug 전용). 빈 성장 기록(처음 상태)으로 연다.
+                TaptionFontRoot { MapHomeGrowthSheet(growthData: .constant(Data()), language: .korean) }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
