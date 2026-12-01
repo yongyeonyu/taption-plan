@@ -222,7 +222,7 @@ struct MapHomeNLEClipEditor: View {
             }
             Spacer()
             Text(visibleDateTitle)
-                .font(.tp(17, .bold))
+                .font(.tp(17, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -237,7 +237,7 @@ struct MapHomeNLEClipEditor: View {
                         Text(language.text("적용", "Apply"))
                     }
                 }
-                .font(.tp(14, .bold))
+                .font(.tp(14, TaptionWeight.heading))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 15)
                 .frame(minHeight: 38)
@@ -279,7 +279,7 @@ struct MapHomeNLEClipEditor: View {
 
     private func laneTitle(_ text: String, width: CGFloat) -> some View {
         Text(text)
-            .font(.tp(9, .bold))
+            .font(.tp(9, TaptionWeight.heading))
             .foregroundStyle(Color.tpSecondary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -336,8 +336,9 @@ struct MapHomeNLEClipEditor: View {
             .frame(width: width, height: height, alignment: .topLeading)
             .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
             .overlay {
+                // 짙은 회색 대신 따뜻한 얇은 선(DSN1202A06, Oura 카드 규칙).
                 RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                    .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                    .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
             }
             .contentShape(Rectangle())
             .gesture(dragGesture(geometry: geometry, width: width, height: height))
@@ -463,17 +464,17 @@ struct MapHomeNLEClipEditor: View {
                     .fill(Self.tint(for: clip.option.categoryID))
                     .frame(width: 10, height: 10)
                 Text(Self.mainTitle(clip.option, language: language))
-                    .font(.tp(14, .bold))
+                    .font(.tp(14, TaptionWeight.heading))
                     .lineLimit(1)
                 Text(Self.rangeLabel(clip.startMinute, clip.endMinute))
-                    .font(.tp(12, .semibold))
+                    .font(.tp(12, .semibold).monospacedDigit())
                     .foregroundStyle(Color.tpSecondary)
                 Text(Self.durationLabel(clip.lengthMinutes, language: language))
                     .font(.tp(12, .medium))
                     .foregroundStyle(Color.tpSecondary)
                 if clip.isGap {
                     Text(language.text("미확인", "Unconfirmed"))
-                        .font(.tp(10, .bold))
+                        .font(.tp(10, TaptionWeight.heading))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
                         .background(Color.tpInk.opacity(0.08), in: Capsule())
