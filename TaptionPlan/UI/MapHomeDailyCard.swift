@@ -314,6 +314,33 @@ struct MapHomeDailyCardView: View {
 }
 
 /// 카드 미리보기와 저장·공유.
+#if DEBUG
+/// `-dailyCardPreview` 전용(DSN1202A05). 예시 값만 넣는다. 메모·지출 두 칸을 채워 보인다(디자인 확인용 시뮬레이터에만 남음).
+struct MapHomeDailyCardPreviewHost: View {
+    init() {
+        MapHomeCardMetricSelection.save([MapHomeCardMetricOption.memosID, MapHomeCalendarTimeKind.expense.rawValue])
+    }
+
+    var body: some View {
+        MapHomeDailyCardSheet(initialDay: .now, language: .korean) { _ in
+            var data = MapHomeDailyCardData.placeholder
+            data.dateText = "12.02"
+            data.weekdayText = "수요일"
+            data.steps = 8_421
+            data.totalText = "16시간"
+            data.categories = [
+                MapHomeDaySummaryEntry(id: "work", title: "업무", systemImage: "briefcase.fill", tint: .tpAccent, seconds: 8 * 3_600, ratio: 0.5),
+                MapHomeDaySummaryEntry(id: "rest", title: "휴식", systemImage: "cup.and.saucer.fill", tint: .tpPositive, seconds: 8 * 3_600, ratio: 0.5),
+            ]
+            return MapHomeDailyCardContent(
+                data: data,
+                values: [MapHomeCardMetricOption.memosID: 3, MapHomeCalendarTimeKind.expense.rawValue: 12_500]
+            )
+        }
+    }
+}
+#endif
+
 struct MapHomeDailyCardSheet: View {
     let language: MapHomeLanguage
     /// 화면이 바뀔 때마다 다시 만들지 않도록, 시트가 열릴 때와 날짜를 바꿀 때만 부른다.
@@ -365,7 +392,7 @@ struct MapHomeDailyCardSheet: View {
     private var header: some View {
         HStack(spacing: 4) {
             Text(language.text("하루 카드", "Day card"))
-                .font(.tp(22, .bold))
+                .font(.tp(22, TaptionWeight.heading))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 4)
@@ -436,7 +463,8 @@ struct MapHomeDailyCardSheet: View {
             .tint(Color.tpAccent)
         }
         .padding(14)
-        .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        // 단색 면 + 따뜻한 얇은 선(DSN1202A05, Oura 카드 규칙).
+        .tpCardSurface(radius: TaptionCorner.medium)
         .sheet(isPresented: $isPickerPresented) {
             metricPicker
                 .presentationDetents([.large])
@@ -453,7 +481,7 @@ struct MapHomeDailyCardSheet: View {
                     TaptionCuteIcon(filled.systemImage).foregroundStyle(Color.tpAccent)
                     Text(filled.title(language)).font(.tp(10, .medium)).lineLimit(1).minimumScaleFactor(0.6)
                     Text(filled.valueText(dayValues[filled.id] ?? 0))
-                        .font(.tp(12, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                        .font(.tp(12, TaptionWeight.heading).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
                 } else {
                     Image(systemName: "plus").font(.system(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold)).foregroundStyle(Color.tpSecondary)
                 }
@@ -464,7 +492,7 @@ struct MapHomeDailyCardSheet: View {
             .background(filled == nil ? Color.clear : Color.tpBackground, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                    .strokeBorder(Color.tpBorder, style: StrokeStyle(lineWidth: TaptionBorder.width, dash: filled == nil ? [5, 4] : []))
+                    .strokeBorder(Color.tpLine, style: StrokeStyle(lineWidth: TaptionBorder.width, dash: filled == nil ? [5, 4] : []))
             }
         }
         .buttonStyle(.plain)
@@ -484,6 +512,7 @@ struct MapHomeDailyCardSheet: View {
                             Text(option.title(language))
                             Spacer()
                             Text(option.valueText(dayValues[option.id] ?? 0))
+                                .monospacedDigit()
                                 .foregroundStyle(Color.tpSecondary)
                             Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(chosen ? Color.tpAccent : Color.tpLine)
