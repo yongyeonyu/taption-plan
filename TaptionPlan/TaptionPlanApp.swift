@@ -135,6 +135,11 @@ struct TaptionPlanApp: App {
                         ], names: "민수, 지영")
                     }
                 }
+            } else if ProcessInfo.processInfo.arguments.contains("-tripFormPreview") {
+                // 여행 장부 고치기 창 모양 확인용(DSN1201A10, Debug 전용). 견본 여행, 저장·지우기를 누르지 않으면 바뀌지 않는다.
+                TaptionFontRoot {
+                    LedgerTripForm(language: .korean, trip: LedgerTrip(id: "preview", name: "부산 여행", start: .now, end: .now.addingTimeInterval(2 * 86_400), budgetKRW: 300_000, members: ["민수", "지영"]), onDelete: {}) { _ in }
+                }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }

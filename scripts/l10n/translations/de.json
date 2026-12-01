@@ -6438,6 +6438,7 @@
 "쓰는 횟수|Usage": "Nutzung",
 "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.|No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.": "Keine Verbindung. Dies wird auf dem Gerät aufbewahrt und bearbeitet, sobald Sie wieder online sind. Sie können es auch jetzt als Notiz speichern.",
 "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.|Handled {0} items kept while offline.": "{0} offline aufbewahrte Einträge wurden verarbeitet.",
+"원 예산|KRW budget": "KRW-Budget",
 "원| KRW": " KRW",
 "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.|Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.": "Koordinaten, Routen und Adressen sowie lange Nummern wie Karten-, Konto- oder Ausweisnummern werden zuerst auf dem Gerät entfernt. Sprache wird auf dem Gerät in Text umgewandelt; Audio wird nie gesendet.",
 "장소·일정·메모·가계부 검색|Search places and your records": "Orte und Einträge durchsuchen",

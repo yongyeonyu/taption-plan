@@ -270,9 +270,15 @@ struct LedgerTripForm: View {
             Group {
                 Section {
                     TextField(language.text("이름 (예: 대구 여행)", "Name (e.g. Daegu trip)"), text: $trip.name)
+                        .font(.tp(TaptionType.title, TaptionWeight.heading))
                     DatePicker(language.text("시작", "Start"), selection: $trip.start, displayedComponents: .date)
                     DatePicker(language.text("끝", "End"), selection: $trip.end, in: trip.start..., displayedComponents: .date)
-                    TextField(language.text("예산(원, 비우면 없음)", "Budget (KRW, blank = none)"), text: $budgetText).keyboardType(.numberPad)
+                    // 예산 칸(DSN1201A10): 다른 입력 창의 금액 칸처럼 크게·고정폭, 채운 뒤에도 무엇인지 보이게 뒤에 「원」.
+                    HStack {
+                        TextField(language.text("예산(원, 비우면 없음)", "Budget (KRW, blank = none)"), text: $budgetText).keyboardType(.numberPad)
+                            .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
+                        if !budgetText.isEmpty { Text(language.text("원 예산", "KRW budget")).foregroundStyle(Color.tpSecondary) }
+                    }
                 } footer: {
                     Text(language.text("예산은 일상 가계부에서 「여행 경비」로 나가요.", "The budget leaves the daily ledger as a trip expense."))
                 }
