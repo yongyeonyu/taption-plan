@@ -1375,6 +1375,11 @@
 
 ## 검증 기록
 
+### DSR1201A01 · Oura 참고 디자인 2차 (2026-12-01, 시뮬레이터 iPhone 17 BOKKI-STL)
+- 섹션 머리: `} header: { Text }` 19개 파일, 제목만 있던 `Section("…")` 18곳을 `TPSection`으로(메뉴 안 섹션 NLE 상세 줄·AI 미니 채팅은 그대로). 채운 단추 둘: 데이터 보호 「비밀번호 저장」, 장소 상세 「이름 저장」 → 테두리 단추.
+- 앱 Debug 시뮬레이터 빌드 성공(`build-r2-*`, `build-r3-after.log`). `-aiConnectPreview` 전후(`r2-before-ai`, `r3-after-ai`)에서 머리 세 개가 한 모양. 데이터 보호(`r2-*-security`)는 바꾼 단추가 화면 밖이라 사진으로 확인 못 함.
+- 남은 것: 아이폰 11 Pro 눈 확인(데이터 보호 단추 포함).
+
 ### DSR1201A01 · Oura 참고 디자인 1차 (2026-12-01, 시뮬레이터 iPhone 17 BOKKI-STL)
 - 앱 Debug 시뮬레이터 빌드 두 벌(기준 a92f9dbf·수정본) 모두 성공. 로그 `build/validation/DSR1201A01/build-before.log`·`build-after.log`.
 - 전후 스크린샷: `-tutorialPreview permissions`(권한 안내 카드 그라데이션 → 단색 면), `-ledgerPreview`(구분선 따뜻한 선색, 섹션 머리 작고 조용하게). 배치·문구 같음. `before-*.png`·`after-*.png`.

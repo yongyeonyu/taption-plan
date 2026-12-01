@@ -147,6 +147,7 @@ struct LedgerIconRequestSheet: View {
                     .padding(.vertical, 4)
                 } header: {
                     Text(language.text("원하는 아이콘", "Icon you want"))
+                        .tpSectionHeader()
                 } footer: {
                     Text(language.text(
                         "지금과 다른 아이콘을 골라 주세요. 「새 아이콘」은 무엇을 그릴지 메모에 적어 주세요.",

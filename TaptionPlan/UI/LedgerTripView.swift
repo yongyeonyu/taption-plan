@@ -24,7 +24,7 @@ struct LedgerTripView: View {
                     LabeledContent(language.text("함께 간 사람", "With"), value: trip.members.isEmpty ? language.text("나 혼자", "Just me") : trip.members.joined(separator: ", "))
                     Button(language.text("여행 장부 고치기", "Edit trip ledger")) { isEditingTrip = true }
                 }
-                Section(language.text("기록", "Entries")) {
+                TPSection(language.text("기록", "Entries")) {
                     if entries.isEmpty {
                         Text(language.text("+ 로 여행 중 쓴 돈을 넣어요. 다 같이 쓴 돈은 n분의 1로 나눠요.", "Tap + to add trip spending. Money spent by everyone is split evenly."))
                             .foregroundStyle(.secondary)
@@ -278,7 +278,7 @@ struct LedgerTripForm: View {
                 } footer: {
                     Text(language.text("예산은 일상 가계부에서 「여행 경비」로 나가요.", "The budget leaves the daily ledger as a trip expense."))
                 }
-                Section(language.text("함께 간 사람", "Travelling with")) {
+                TPSection(language.text("함께 간 사람", "Travelling with")) {
                     ForEach(trip.members, id: \.self) { Text($0) }
                         .onDelete { trip.members.remove(atOffsets: $0) }
                     HStack {

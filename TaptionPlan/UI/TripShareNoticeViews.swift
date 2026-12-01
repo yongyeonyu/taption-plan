@@ -161,6 +161,7 @@ struct TripShareNoticeList: View {
                     .accessibilityIdentifier("tripShareNoticePost")
             } header: {
                 Text(language.text("공지", "Notices"))
+                    .tpSectionHeader()
             } footer: {
                 Text(language.text("앱을 열어 둔 일행에게 바로 보이고, 닫아 둔 일행은 다음에 앱을 열 때 받아요.", "People with the app open see it right away; others get it the next time they open the app."))
             }

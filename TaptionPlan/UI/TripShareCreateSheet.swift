@@ -153,6 +153,7 @@ struct TripShareCreateSheet: View {
                 .accessibilityIdentifier("tripShareCreateNickname")
         } header: {
             Text(language.text("함께 쓰기", "Share with companions"))
+                .tpSectionHeader()
         } footer: {
             Text(message ?? language.text(
                 "초대 링크와 비밀번호를 둘 다 아는 사람만 들어올 수 있어요(10명까지). 비밀번호는 링크와 다른 방법으로 알려 주세요. 장소의 좌표는 올리지 않고 이름만 함께 봐요.",
@@ -180,6 +181,7 @@ struct TripShareCreateSheet: View {
             LabeledContent(language.text("비밀번호", "Password"), value: password)
         } header: {
             Text(language.text("방을 만들었어요", "Room created"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text(
                 "비밀번호는 이 화면에서만 보여요. 링크와 다른 방법으로 따로 알려 주세요. 링크는 이 앱이 깔린 기기에서 열려요.",

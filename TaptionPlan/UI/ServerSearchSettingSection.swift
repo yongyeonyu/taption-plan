@@ -16,7 +16,7 @@ struct ServerSearchSettingSection: View {
             switch ServerSearchSettings.access(snapshot) {
             case .available: switchSection
             case .onDeviceOnly:
-                Section(language.text("기록 검색", "Record search")) {
+                TPSection(language.text("기록 검색", "Record search")) {
                     Text(language.text("기기 안 검색만", "On-device search only")).foregroundStyle(.secondary)
                 }
             case .unknown: Color.clear.frame(height: 0)
@@ -28,7 +28,7 @@ struct ServerSearchSettingSection: View {
     }
 
     private var switchSection: some View {
-        Section(language.text("서버 AI 검색", "Server AI search")) {
+        TPSection(language.text("서버 AI 검색", "Server AI search")) {
             // 끄는 동안(서버 벡터 지우기)은 켜진 채로 두고 「끄는 중」을 보인다(18-1).
             Toggle(language.text("서버 AI 검색", "Server AI search"), isOn: Binding(
                 get: { enabled || isTurningOff },

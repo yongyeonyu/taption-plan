@@ -38,6 +38,7 @@ struct SharedRulesView: View {
                 .font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
             } header: {
                 Text(language.text("개인정보 처리 요약", "Privacy summary"))
+                    .tpSectionHeader()
             }
             .tpListRows()
             Section {

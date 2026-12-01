@@ -60,6 +60,7 @@ struct AssistantExternalConsentSection: View {
             .font(.taptionStyle(.subheadline, weight: .semibold))
         } header: {
             Text(language.text("\(provider.title(language))이(가) 읽게 되는 내용", "What \(provider.title(language)) will read"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("동의하지 않으면 이 AI와 연결되지 않고, 아무것도 보내지 않아요.", "If you don't agree, this AI isn't connected and nothing is sent."))
         }

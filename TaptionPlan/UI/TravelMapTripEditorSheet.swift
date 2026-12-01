@@ -31,14 +31,14 @@ struct TravelMapTripEditorSheet: View {
     private var editorBody: some View {
         NavigationStack {
             List {
-                Section(language.text("도시", "Cities")) {
+                TPSection(language.text("도시", "Cities")) {
                     ForEach($trip.stops) { $stop in
                         row($stop)
                     }
                     .onDelete { trip.stops.remove(atOffsets: $0) }
                     .onMove { trip.stops.move(fromOffsets: $0, toOffset: $1) }
                 }
-                Section(language.text("도시 추가", "Add city")) {
+                TPSection(language.text("도시 추가", "Add city")) {
                     TextField(language.text("도시 이름 검색", "Search city name"), text: $query)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

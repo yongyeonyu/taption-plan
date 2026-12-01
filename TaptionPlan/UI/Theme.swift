@@ -603,6 +603,25 @@ extension View {
     }
 }
 
+/// 제목 글자만 있는 목록 섹션. `Section("제목")` 대신 써서 머리를 `tpSectionHeader()`로 맞춘다(DSR1201A01).
+struct TPSection<Content: View>: View {
+    let title: String
+    let content: Content
+
+    init(_ title: some StringProtocol, @ViewBuilder content: () -> Content) {
+        self.title = String(title)
+        self.content = content()
+    }
+
+    var body: some View {
+        Section {
+            content
+        } header: {
+            Text(title).tpSectionHeader()
+        }
+    }
+}
+
 /// 홈 화면 테두리 한 가지 두께(BRD1111A01).
 enum TaptionBorder {
     static let width: CGFloat = 1

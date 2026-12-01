@@ -54,7 +54,8 @@ struct MapHomePlaceNameEditor: View {
                         isAutomaticRecordingEnabled: place.isAutomaticRecordingEnabled
                     )
                 }
-                .buttonStyle(.borderedProminent)
+                // 채운 단추는 아래 「범위 저장」 하나(DSR1201A01, 강조 하나 규칙).
+                .buttonStyle(.bordered)
                 .tint(Color.tpAccent)
                 .disabled(trimmed.isEmpty || trimmed == place.name)
                 .frame(maxWidth: .infinity)

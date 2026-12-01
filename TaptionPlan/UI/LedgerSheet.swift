@@ -41,7 +41,7 @@ struct LedgerSheet: View {
                 tripsSection
                 if showsLowerSections { captureSection }
                 ForEach(showsLowerSections ? groups : []) { group in
-                    Section(group.day.formatted(date: .abbreviated, time: .omitted)) {
+                    TPSection(group.day.formatted(date: .abbreviated, time: .omitted)) {
                         ForEach(group.entries) { entry in
                             // 짝 기록도 여기서 고치고 지운다(LED1111A09). 그 여행 장부는 밀어서 연다.
                             Button { editing = entry } label: { LedgerRow(entry: entry, language: language) }
@@ -649,7 +649,7 @@ struct LedgerSettleView: View {
                 let me = language.text("나", "Me")
                 let people = namesText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 let transfers = LedgerSettlement.transfers(entries, people: people, me: me)
-                Section(language.text("보낼 돈", "Transfers")) {
+                TPSection(language.text("보낼 돈", "Transfers")) {
                     if transfers.isEmpty {
                         Text(language.text("이름을 넣으면 계산해요.", "Enter names to calculate.")).foregroundStyle(.secondary)
                     }

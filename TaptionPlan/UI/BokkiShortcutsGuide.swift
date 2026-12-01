@@ -17,6 +17,7 @@ struct BokkiShortcutsGuideSections: View {
                 PaymentAlertSourcesRow(language: language)
             } header: {
                 Text(language.text("결제 문자·알림 자동으로 넣기", "Payments, automatically"))
+                    .tpSectionHeader()
             } footer: {
                 Text(BokkiPaymentShortcut.hasAutomationLink
                      ? language.text("「BOKKI 결제」를 추가한 뒤 단축어 앱 › 자동화에서 「메시지를 받을 때」 스위치를 켜면 끝이에요. 앱이 결제만 골라 가계부에 넣고, 나머지 문자는 넣지도 AI에 보내지도 않아요.", "Add BOKKI Payment, then turn on its \"When I get a message\" switch in Shortcuts › Automation. The app keeps payments only; other texts are neither saved nor sent to AI.")
@@ -28,6 +29,7 @@ struct BokkiShortcutsGuideSections: View {
                 }
             } header: {
                 Text(language.text("Siri로 BOKKI Plan에 넣기", "Add to BOKKI Plan with Siri"))
+                    .tpSectionHeader()
             } footer: {
                 Text(language.text("「시리야」 다음에 그대로 말하면 앱을 열지 않고 들어가요. 금액을 말하면 가계부에도 들어가요. 「보키 플랜」이라고 불러도 돼요.", "Say these after \"Hey Siri\"; they go in without opening the app. Say an amount and it goes into the ledger too."))
             }

@@ -73,6 +73,7 @@ struct AssistantConnectionsSection: View {
             if let message { Text(message).font(.taptionStyle(.footnote)).foregroundStyle(.secondary) }
         } header: {
             Text(language.text("연결 키 관리", "Connection keys"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text(
                 "AI에는 여기서 만든 연결 키만 건네세요. 「기록 수정 허용」을 끄면 기록을 읽기만 해요. 연결을 만들면 연결 안내가 복사돼요.",
@@ -320,7 +321,7 @@ struct AssistantActionTogglesView: View {
                 ))
             }
             if !Self.kinds(deleting: true).isEmpty {
-                Section(language.text("지우는 일", "Deleting things")) { toggles(Self.kinds(deleting: true)) }
+                TPSection(language.text("지우는 일", "Deleting things")) { toggles(Self.kinds(deleting: true)) }
             }
         }
             .tpListRows()

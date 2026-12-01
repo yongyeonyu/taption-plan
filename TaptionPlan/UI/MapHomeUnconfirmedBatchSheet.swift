@@ -64,6 +64,7 @@ struct MapHomeUnconfirmedBatchSheet: View {
                     .padding(.vertical, 4)
                 } header: {
                     Text(language.text("고른 구간 모두 이 분류로", "Set all picked to"))
+                        .tpSectionHeader()
                 } footer: {
                     if failed {
                         Text(language.text("저장하지 못했어요. 기록은 바뀌지 않았어요.", "Couldn't save. Nothing changed."))

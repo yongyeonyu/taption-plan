@@ -65,7 +65,7 @@ struct TravelNewTripSheet: View {
                          ? language.text("버킷리스트에 담아 둡니다. 날짜를 정하면 일정을 넣을 수 있습니다.", "Saved to your bucket list. Set dates later to add plans.")
                          : language.text("지난 날짜로 만들면 그날의 기록이 이 여행의 실제 기록이 됩니다.", "A past date turns that day's records into this trip's actual records."))
                 }
-                Section(language.text("여행지", "Destination")) {
+                TPSection(language.text("여행지", "Destination")) {
                     Picker(language.text("나라", "Country"), selection: $countryCode) {
                         ForEach(countries) { Text(name($0)).tag($0.code) }
                     }
@@ -247,10 +247,11 @@ struct TravelColumnEditorSheet: View {
                         .accessibilityIdentifier("travelColumnAdd")
                 } header: {
                     Text(language.text("열", "Columns"))
+                        .tpSectionHeader()
                 } footer: {
                     Text(language.text("이름을 비우면 기본 이름을 씁니다. 열을 지우면 그 종류는 옆 열로 옮겨집니다.", "Leave a name empty to use the default. Deleting a column moves its kinds to the next one."))
                 }
-                Section(language.text("종류를 놓을 열", "Column for each kind")) {
+                TPSection(language.text("종류를 놓을 열", "Column for each kind")) {
                     ForEach(TravelPlanColumns.allKinds, id: \.self) { kind in
                         Picker(TripImportItem.Kind(rawValue: kind)?.planName ?? kind, selection: Binding(
                             get: { TravelPlanColumns.index(forKind: kind, in: columns) },

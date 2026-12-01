@@ -38,6 +38,7 @@ struct TripShareExpenseScopePicker: View {
                     }
                 } header: {
                     Text(language.text("함께 쓰는 여행", "Shared trip"))
+                        .tpSectionHeader()
                 } footer: {
                     Text(footer(closed: view?.closed == true, canWrite: view?.canWrite == true))
                 }
