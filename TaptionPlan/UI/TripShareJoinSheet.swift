@@ -110,6 +110,7 @@ struct TripShareJoinSheet: View {
             }
         } header: {
             Text(language.text("초대 링크", "Invite link"))
+                .tpSectionHeader()
         }
     }
 

@@ -95,7 +95,7 @@ struct ServerAIQuotaSection: View {
 
     var body: some View {
         if let line = ServerAIQuotaText.line(snapshot?.quota, language: language) {
-            Section(language.text("서버 AI 사용량", "Server AI usage")) {
+            TPSection(language.text("서버 AI 사용량", "Server AI usage")) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(line.text).foregroundStyle(line.isLow ? Color.tpWarning : Color.primary)
                     if let lifetime = ServerAIQuotaText.lifetime(snapshot?.quota, language: language) {

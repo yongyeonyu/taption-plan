@@ -92,7 +92,7 @@ struct FlightPickerSheet: View {
                         Section { Text(language.text("일정에 넣지 못했어요. 시각이나 공항을 확인해 주세요.", "Could not add it. Check the time and airports.")).foregroundStyle(Color.tpReferenceRose) }
                     }
                 }
-                .listRowBackground(Color.tpSurface)
+                .tpListRows()
             }
             .tpListStyle()
             // 조회 중 → 결과 → 실패가 툭 바뀌지 않게(동작 줄이기면 끈다).
@@ -156,6 +156,7 @@ struct FlightPickerSheet: View {
                 .autocorrectionDisabled()
         } header: {
             Text(language.text("조회", "Search"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("공항 코드·날짜·방향·편명만 서버로 보냅니다. 예약번호·이름은 보내지 않습니다.", "Only the airport code, date, direction and flight number are sent. Booking numbers and names are never sent."))
         }
@@ -250,6 +251,7 @@ struct FlightPickerSheet: View {
             }
         } header: {
             Text(language.text("항공사 알림 붙여넣기", "Paste an airline notice"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("항공사 문자나 알림톡을 복사한 뒤 붙이면 읽어서 이 여행의 항공편 카드에 붙입니다. 이름·예약번호는 이 기기 안에서만 쓰고 보내지 않습니다.", "Copy an airline text or notice, then paste it: it is read and attached to this trip's flight card. Names and booking numbers stay on this device and are never sent."))
         }
@@ -275,6 +277,7 @@ struct FlightPickerSheet: View {
             }
         } header: {
             Text(language.text("직접 넣기", "Add manually"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("행선지를 위에서 고른 뒤 시각을 적으면 그 공항의 현지 시각으로 넣습니다. 도착 시각은 비행 시간이나 거리로 어림합니다.", "Pick the other airport above, then enter the local time. The arrival is computed from the flight time or estimated from the distance."))
         }

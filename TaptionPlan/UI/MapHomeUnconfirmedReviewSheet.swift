@@ -178,7 +178,7 @@ Group {
                             .padding(.vertical, 6)
                         
 }
-.listRowBackground(Color.tpSurface)
+.tpListRows()
 }
 .tpListStyle()
                         .listStyle(.plain)

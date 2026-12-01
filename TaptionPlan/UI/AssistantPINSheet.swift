@@ -49,7 +49,7 @@ struct AssistantPINSheet: View {
                     }
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .disabled(isWorking)

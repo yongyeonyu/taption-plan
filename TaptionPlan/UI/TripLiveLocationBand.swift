@@ -181,7 +181,7 @@ struct TripLiveLocationSheet: View {
     private func companionsSection(_ now: Date) -> some View {
         let peers = service.peers(tripID).filter { $0.payload.s.carriesCoordinate }
         let names = TripShareStore.shared.names(tripID: tripID)
-        return Section(language.text("동행", "Companions")) {
+        return TPSection(language.text("동행", "Companions")) {
             if peers.isEmpty { Text(language.text("위치를 공유 중인 동행이 아직 없어요.", "No companion is sharing yet.")).foregroundStyle(.secondary) }
             ForEach(peers) { peer in
                 VStack(alignment: .leading, spacing: 2) {
@@ -216,7 +216,7 @@ struct TripLiveLocationSheet: View {
     }
 
     private var meetSection: some View {
-        Section(language.text("모이는 곳", "Meeting point")) {
+        TPSection(language.text("모이는 곳", "Meeting point")) {
             if let spot = service.meetPoint(tripID) {
                 VStack(alignment: .leading, spacing: 2) {
                     Label(spot.name, systemImage: "flag.fill")
@@ -248,6 +248,7 @@ struct TripLiveLocationSheet: View {
             }
         } header: {
             Text(language.text("위치 공유 기간(주인)", "Sharing period (owner)"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("기본은 여행 시작일 0시 ~ 종료일 24시예요. 이 기간 밖에는 위치가 나가지 않아요.", "By default: start day 00:00 to end day 24:00. No location leaves the device outside this period."))
         }

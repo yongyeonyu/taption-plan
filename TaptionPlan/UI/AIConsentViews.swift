@@ -91,6 +91,7 @@ struct ServerAIConsentSection: View {
             }
         } header: {
             Text(language.text("서버 AI 동의", "Server AI consent"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("학습을 끄면 다음 요청부터 패턴을 남기지 않습니다. 서버 AI를 끄면 Pro의 맡긴 일 대신 처리도 멈춥니다.",
                                "Turning learning off stops saving patterns from the next request. Turning server AI off also stops it handling tasks on Pro."))

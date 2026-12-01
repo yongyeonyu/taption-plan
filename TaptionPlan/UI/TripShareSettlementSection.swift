@@ -95,6 +95,7 @@ struct TripShareSettlementSection: View {
                 }
             } header: {
                 Text(language.text("공유 예산", "Shared budget"))
+                    .tpSectionHeader()
             } footer: {
                 Text(language.text("일행이 함께 보는 예산이에요. 내 여행 장부의 예산과는 따로예요.", "A budget the whole group sees. It's separate from your own trip ledger budget."))
             }
@@ -129,6 +130,7 @@ struct TripShareSettlementSection: View {
                 }
             } header: {
                 Text(language.text("공유 정산", "Group settlement"))
+                    .tpSectionHeader()
             } footer: {
                 Text(language.text("공동 지출만 계산해요. 모두의 화면에 같은 결과가 보여요.", "Only shared expenses are counted. Everyone sees the same result."))
             }
@@ -187,6 +189,7 @@ struct TripShareOpenExpensesSection: View {
                     }
                 } header: {
                     Text(language.text("일행이 공개한 개인 지출", "Personal spending the group shared"))
+                        .tpSectionHeader()
                 } footer: {
                     Text(language.text("보기만 해요. 정산과 내 가계부에는 들어가지 않아요.", "View only. Not part of settling up or your own ledger."))
                 }

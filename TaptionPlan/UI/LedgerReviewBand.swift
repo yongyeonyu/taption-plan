@@ -67,8 +67,9 @@ struct LedgerReviewSheet: View {
                 .font(.taptionStyle(.footnote))
                 .foregroundStyle(Color.tpSecondary)
             HStack(spacing: 10) {
+                // 줄마다 채운 단추가 겹치지 않게 테두리 단추로 둔다(DSR1201A01, 강조 하나 규칙).
                 Button(language.text("가계부에 넣기", "Add to ledger")) { Task { await store.accept(item.id) } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.bordered)
                     .tint(Color.tpAccent)
                 Button(language.text("버리기", "Discard"), role: .destructive) { store.remove(item.id) }
                     .buttonStyle(.bordered)
@@ -77,7 +78,7 @@ struct LedgerReviewSheet: View {
             .controlSize(.small)
         }
         .padding(.vertical, 4)
-        .listRowBackground(Color.tpSurface)
+        .tpListRows()
     }
 
     private func reasonText(_ reason: LedgerReviewStore.Reason) -> String {
@@ -121,7 +122,7 @@ struct LedgerOwnAccountsSheet: View {
                         "If a transfer or withdrawal text contains one of these names, it's treated as moving money to your own account and isn't added as spending. Names stay on this device."
                     ))
                 }
-                .listRowBackground(Color.tpSurface)
+                .tpListRows()
             }
             .tpListStyle()
             .font(.taptionStyle(.subheadline))

@@ -125,7 +125,7 @@ struct MapHomeDetailPatternLegend: View {
         NavigationStack {
             List {
                 ForEach(RecordClassificationCatalog.categories.filter { $0.details.contains { MapHomeDetailPattern.pattern(for: $0.behavior) != nil } }, id: \.id) { category in
-                    Section(category.localizedTitle(language)) {
+                    TPSection(category.localizedTitle(language)) {
                         ForEach(category.details.filter { MapHomeDetailPattern.pattern(for: $0.behavior) != nil }, id: \.id) { detail in
                             HStack(spacing: 12) {
                                 RoundedRectangle(cornerRadius: 4, style: .continuous)

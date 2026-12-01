@@ -48,7 +48,7 @@ struct TransportSearchSheet: View {
                         Section { Text(language.text("일정에 넣지 못했어요. 다시 해 주세요.", "Could not add it. Try again.")).foregroundStyle(Color.tpReferenceRose) }
                     }
                 }
-                .listRowBackground(Color.tpSurface)
+                .tpListRows()
             }
             .tpListStyle()
             .navigationTitle(language.text("이동편 찾기", "Find transport"))
@@ -83,6 +83,7 @@ struct TransportSearchSheet: View {
             FlightDateStrip(language: language, days: stripDays, selected: $day, marked: Set([trip.startDay, trip.endDay].filter { !$0.isEmpty }))
         } header: {
             Text(language.text("항공·기차·버스", "Air · Train · Bus"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("도시 이름·공항 코드·날짜만 서버로 보냅니다. 버스는 고속버스만 찾습니다.", "Only city names, airport codes and the date are sent. Buses are express buses only."))
         }

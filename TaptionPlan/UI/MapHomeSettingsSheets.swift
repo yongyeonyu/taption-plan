@@ -301,7 +301,8 @@ struct MapHomeSecuritySheet: View {
                     Button(language.text("비밀번호 저장", "Save password")) {
                         savePIN()
                     }
-                    .buttonStyle(.borderedProminent)
+                    // 이 시트의 채운 단추는 「지금 백업」 하나(DSR1201A01, 강조 하나 규칙).
+                    .buttonStyle(.bordered)
                     .controlSize(.large) // 누르는 높이 44pt 이상(REL1130A03)
                     .tint(Color.tpReferenceRose)
                     .disabled(pin.count != PlanPINVerifier.currentDigits
@@ -632,7 +633,7 @@ struct MapHomeSecuritySheet: View {
             content()
         }
         .padding(TaptionSpacing.x4)
-        // DSN1201A02: 차가운 파란 면 대신 평평한 카드(따뜻한 면 + 얇은 선, DESIGN.md 0단계).
+        // DSN1201A02: 차가운 파란 면 대신 평평한 카드(따뜻한 면 + 얇은 선, docs/DESIGN_REF_NOTION.md 0단계).
         .taptionCard()
     }
 

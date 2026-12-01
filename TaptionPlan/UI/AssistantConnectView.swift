@@ -171,7 +171,7 @@ struct AssistantProviderView: View {
             }
             }
         }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
         .font(.taptionStyle(.subheadline))
@@ -282,6 +282,7 @@ struct AssistantProviderView: View {
             }
         } header: {
             Text(provider == .muse ? language.text("Muse에 연결", "Connect to Muse") : language.text("\(name)에서 직접 등록", "Register in \(name)"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text(
                 "앱이 \(name)에 자동으로 연결해 주지는 않아요. 연결 키는 이 연결에만 쓰는 키이고, 앱의 주 키는 보내지 않아요. 아래 「연결 키 관리」에서 언제든 끊을 수 있어요.",
@@ -382,6 +383,7 @@ struct AssistantProviderView: View {
                 Button(language.text("명령 복사", "Copy command")) { copy(TripRelay.claudeCodeCommand(host: host)) }
             } header: {
                 Text("Claude Code")
+                    .tpSectionHeader()
             } footer: {
                 Text(language.text("터미널에 붙여 넣은 뒤 /mcp에서 bokki를 인증하고, 열린 화면에 연결 코드와 PIN을 넣어요.",
                                    "Paste it in a terminal, authenticate bokki in /mcp, then enter the code and PIN on the page that opens."))
@@ -415,6 +417,7 @@ struct AssistantProviderView: View {
             }
         } header: {
             Text(language.text("맞춤 GPT로 연결 (Plus 이상, 추천)", "Custom GPT (Plus or higher, recommended)"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text(
                 "맞춤 GPT는 그 GPT 안에서만 BOKKI를 읽고 보내요. 키는 이 연결에만 쓰고, 「연결 키 관리」에서 언제든 끊을 수 있어요.",
@@ -436,6 +439,7 @@ struct AssistantProviderView: View {
             }
         } header: {
             Text(language.text("바로 추가 (키가 남지 않음)", "Quick add (no key left anywhere)"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("링크와 Claude 설정에는 서버 주소만 남고, 승인은 8시간마다 바뀌는 토큰으로 이어져요.", "Only the server URL is in the link and in Claude; access runs on a token that rotates every 8 hours."))
         }
@@ -462,6 +466,7 @@ struct AssistantProviderView: View {
             }
         } header: {
             Text(language.text("주소 하나로 연결 (추천)", "Connect with one link (recommended)"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text(
                 "주소에 연결 키가 들어 있어요. 다른 사람에게 보이지 마세요. 아래 「연결 키 관리」에서 언제든 끊을 수 있어요.",
@@ -661,6 +666,7 @@ struct AssistantProviderListSection: View {
                 .font(.taptionStyle(.subheadline, weight: .regular))
         } header: {
             Text(language.text("AI 고르기", "Choose an AI")).font(.taptionStyle(.footnote, weight: .medium))
+                .tpSectionHeader()
         } footer: {
             Text(AssistantAIProvider.planFootnote(language)).font(.taptionStyle(.caption))
         }

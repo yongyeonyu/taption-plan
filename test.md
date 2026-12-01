@@ -145,6 +145,7 @@
 
 ### 홈·UI
 
+- DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용: 따뜻한 그림자·평평한 카드·목록 구분선/섹션 머리·강조 하나 규칙(대표 결정 2026-12-01). 남은 것: 나머지 목록 화면 섹션 머리, 채운 단추 둘 이상인 화면 4곳, 아이폰 11 Pro 눈 확인 · 화면별 진행 · `docs/DESIGN_REF_OURA.md`
 - FLT1120A01 · 국내선 항공편 찾기(스카이스캐너형 화면 B + 서버 시각 필드 A-1) 구현·시험 완료. C 1단계·확신도 ①(FLT1125A02)·D 앱 카드와 서버 기차·버스 조회 코드(TRN1120A01) 완료. 남은 것: C-9-2 병합·초안 확인·E~H, D 조회 화면(항공편 찾기에 기차·버스 모드 — 화면 시안 단계에서), 서버 배포(대표 몫, `/trains/schedule`·`/buses/schedule` 포함)·`scripts/rides-probe.mjs`로 TAGO 경로 확인·키 등록(`KAC_API_KEY`·`ICN_API_KEY`, 대표 몫), 여객선 조회(KOMSA 키 대기) · 실기기, 대표 몫, 코드 · 대표 직접 지시 2026-11-20
 - PHG1120A01 · 데이터 보호 진단 업로드를 PostHog로(로그 + 어제·오늘 원본 GPS, 개발자 메일 삭제): 코드·시험·문서 완료. 남은 것: PostHog 키를 `AppSecrets.local.xcconfig`에 넣고 실기기 전송 1회(이벤트 수·가장 큰 이벤트·`app = bokki-plan` 필터), 이력에 남은 옛 키 회전 판단 · 실기기, 대표 몫 · 대표 직접 지시 2026-11-20
 - BUB1120A01 · 일정(event) 말풍선은 앱을 켤 때 한 번 먼저(10초, 누르면 즉시) 보이고 시간대 말풍선으로 넘어감. 남은 것: 아이폰 11 Pro에서 켜고 끄며 확인 · 실기기 · 대표 직접 지시 2026-11-20
@@ -226,6 +227,11 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
+- 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
+- 해결: 토큰(`Color.tpShadow`, `taptionShadow` 먹색, `draftCard`·`tpCardSurface` 단색 면+선) → 공통(`tpListRows()` 26곳, `tpSectionHeader()`) → 화면별(권한 안내, 가계부). 대표가 고른 규칙 넷과 가져오지 않은 것은 `docs/DESIGN_REF_OURA.md`.
+- 검증 기준: 앱 Debug 빌드, 시뮬레이터에서 권한 안내·가계부 전후 사진, 아이폰 11 Pro 눈 확인. 기능·배치·접근성 변화 없음(문구·식별자 그대로).
 
 #### CRD1128A01 · 크레딧 & 사용량 모니터링 설계 (2026-11-28)
 - 원인: 확보한 AI·인프라 크레딧·무료 한도의 잔액·만료·잠금 상태를 한곳에서 보고 조절할 수 없음. 서버 AI 월 정지선과 호출 카운터만 있음.
@@ -1034,6 +1040,7 @@
 
 | ID | 할 일(손 순서) | 기대 결과 | 결과 |
 | --- | --- | --- | --- |
+| DSR1201A01 | 데이터 보호를 열고 아래로 내려 「비밀번호 저장」, 장소 하나의 상세에서 「이름 저장」을 봄. AI 연결 화면을 다크 모드에서 열어 봄 | 두 단추가 테두리 단추이고 화면에 채운 단추는 「지금 백업」·「범위 저장」 하나씩. 실제 앱 메뉴로 연 AI 연결이 다크 모드 기기에서도 글자가 읽힘(미리보기는 고쳐 확인함) | |
 | PAS1125A01 | 장소 도감 → 여권 → 왼쪽 위 도장 단추를 몇 번 누르고, 길게 눌러 「시연 도장 지우기」. 설정 「동작 줄이기」를 켜고 한 번 더 | 해당 쪽으로 옮겨 도장이 눌려 찍히고 가벼운 진동, 지우면 실제 도장만 남음, 닫았다 열어도 시연 도장 없음, 동작 줄이기에서는 바로 보임 | |
 | TRP1125A01 | 이동 시간이 있는 AI 여행 일정을 가져와, 일정 목록을 보고 홈에서 그날(기록 없는 날)을 고른 뒤 시각을 일정 사이로 훑고 「재생」 | 일정 사이에 이동 수단·분이 보임, 도보·택시·버스 구간은 길을 따라 선이 그어지고 화랑이가 그 길로 감, 지하철·항공은 곧은 선, 아래 이동 수단 배지가 화면 단추를 가리지 않음, 비행기 모드에서는 곧은 선, 기록이 있는 날은 이전과 같음 | |
 | CRS1125A01 | (아이폰 18, 대표가 겪은 충돌) TestFlight 새 빌드를 설치하고, AirPods를 연결한 채 앱을 열고 몇 분 쓰기·다른 앱 음악 재생·화면 전환. Watch 앱도 설치해 하루 사용 | 앱이 꺼지지 않음, 음악 접근 권한 창이 뜨지 않음, Watch 앱의 반복 종료가 없음 | |
@@ -1369,6 +1376,21 @@
 
 ## 검증 기록
 
+### DSR1201A01 · 아이폰 11 Pro 실기기 (2026-12-01, `00008030…`, 기기 잠금 사용 후 해제)
+- 4afb4d1e를 Debug로 빌드·설치 성공(`build-device.log`). `devicectl process launch … -- <미리보기 인자>`와 `capture screenshot`으로 `dev-tutorial`·`dev-ledger`·`dev-security`·`dev-ai` 확보.
+- 권한 안내·가계부: 단색 카드·따뜻한 구분선·조용한 섹션 머리가 시뮬레이터와 같게 보임. 데이터 보호: 시트가 반 높이로 열려 바꾼 단추는 화면 밖(손 확인 필요).
+- AI 연결: 기기가 다크 모드라 목록의 AI 이름·제목·바닥글이 흰 글자로 크림 바탕 위에서 거의 안 보임. 원인은 Debug 미리보기(`-aiConnectPreview`)가 AppShellView를 거치지 않아 테마의 `preferredColorScheme`이 빠진 것(실제 앱은 셸이 정함). 미리보기에 같은 값을 넣고 다시 설치해 `dev-ai-fixed`에서 글자가 모두 읽힘을 확인.
+
+### DSR1201A01 · Oura 참고 디자인 2차 (2026-12-01, 시뮬레이터 iPhone 17 BOKKI-STL)
+- 섹션 머리: `} header: { Text }` 19개 파일, 제목만 있던 `Section("…")` 18곳을 `TPSection`으로(메뉴 안 섹션 NLE 상세 줄·AI 미니 채팅은 그대로). 채운 단추 둘: 데이터 보호 「비밀번호 저장」, 장소 상세 「이름 저장」 → 테두리 단추.
+- 앱 Debug 시뮬레이터 빌드 성공(`build-r2-*`, `build-r3-after.log`). `-aiConnectPreview` 전후(`r2-before-ai`, `r3-after-ai`)에서 머리 세 개가 한 모양. 데이터 보호(`r2-*-security`)는 바꾼 단추가 화면 밖이라 사진으로 확인 못 함.
+- 남은 것: 아이폰 11 Pro 눈 확인(데이터 보호 단추 포함).
+
+### DSR1201A01 · Oura 참고 디자인 1차 (2026-12-01, 시뮬레이터 iPhone 17 BOKKI-STL)
+- 앱 Debug 시뮬레이터 빌드 두 벌(기준 a92f9dbf·수정본) 모두 성공. 로그 `build/validation/DSR1201A01/build-before.log`·`build-after.log`.
+- 전후 스크린샷: `-tutorialPreview permissions`(권한 안내 카드 그라데이션 → 단색 면), `-ledgerPreview`(구분선 따뜻한 선색, 섹션 머리 작고 조용하게). 배치·문구 같음. `before-*.png`·`after-*.png`.
+- 단위 시험은 돌리지 않음(그리기 값만 바꿈). 아이폰 11 Pro 눈 확인은 남음.
+
 ### PKS1130A01 · TourAPI 시드 수집기·서울 팩 생성 (2026-11-30, 이 작업공간 리눅스 셸)
 
 - `python3 -m unittest discover -s scripts/trip-pack` 13건 통과·실패 0(수집기 6건·`tour_api` 1건 새로 추가).
@@ -1478,6 +1500,7 @@
 - DSN1201A10(대표 객관식 2026-12-01 「여행 장부 만들기 창」, 브랜치 `design/notion`): 여행 장부 만들기·고치기 창(`LedgerTripView.swift` `LedgerTripForm`)에 DESIGN.md 위계 적용 — 이름 칸 17pt semibold, 예산 칸 20pt semibold 고정폭, 예산을 채우면 숫자만 남아 무엇인지 모르던 칸 뒤에 회색 「원 예산」(새 문구, 12개 언어 번역 `scripts/l10n` extract → check 실패 0 → generate). 레이아웃·동작 그대로. Debug 전용 `-tripFormPreview`(견본 여행, 저장 안 함). 캡처 `docs/design-shots/DSN1201A10-tripform-{before,after}.png`. 빌드 통과.
 - DSN1201A11(대표 객관식 2026-12-01 「권한 안내 창」, 브랜치 `design/notion`): 권한 안내 창(`PermissionOnboardingSheet.swift`)에 DESIGN.md 위계 적용 — 공통 카드 `draftCard`(이 창만 씀, 2곳)를 파란 그라데이션·하늘색 그림자 → `taptionCard` 평평한 면 + 얇은 선 + 옅은 그림자, 제목·단추 bold 10곳 → semibold, 상태 글자(허용됨·꺼짐 등) bold 3곳 → medium, 머리 제목 black → bold. 글자 크기·레이아웃·동작 그대로. 앱 글꼴에서 bold와 semibold 차이가 작아 캡처상 변화는 작음. Debug 전용 `-permissionPreview`(누르지 않으면 권한을 묻지 않음). 캡처 `docs/design-shots/DSN1201A11-permission-{before,after}.png`. 빌드 통과.
 - DSN1201A12(대표 객관식 2026-12-01 「디자인까지 main에 합치고 push」): `design/notion` 11개 커밋을 현재 main(`38cdfeec`) 위로 다시 쌓음(충돌 없음, range-diff 11개 모두 같음). 전체 `TaptionPlanTests` 3,585 통과·1 실패·26 건너뜀 — 실패는 `SensorDayStoreTests.testForegroundLiveLocationPersistsEachRoutePointWithoutBatchDelay`(병렬 부하 중 59초), 같은 클래스 단독 직렬 실행 55건 실패 0이라 부하 타이밍으로 봄(디자인 변경과 무관한 위치 저장 시험). 같은 브랜치의 다시 쌓기 전 실행은 3,586 통과·실패 0. 구조 지표·엔진 경계·번역 점검(실패 0) 통과.
+- DSR1202M01(대표 객관식 2026-12-02 「둘 다 합치고 겹친 곳은 Oura」): 다른 세션의 Oura 참고 디자인 `claude/design-oura`(DSR1201A01, 5개 커밋)를 Notion 디자인이 들어간 main에 `--no-ff`로 합침. 겹친 3곳 — 루트 `DESIGN.md`는 Oura 원문, Notion 원문은 `docs/DESIGN_REF_NOTION.md`로 옮기고 코드 주석 4곳의 참조를 맞춤, `Theme.swift`의 `draftCard`·`tpCardSurface`·그림자는 Oura 쪽(먹색 그림자·단색 면+선), 권한 안내 창 「설정 열기」는 Oura의 테두리 단추. Notion 토큰(`TaptionWeight`·`taptionCard`·`tpTint`·`tpPositive`·`TaptionSpacing.x*`)과 화면별 위계는 그대로. 합친 상태에서 `TaptionPlanTests` 3,586 통과·실패 0·건너뜀 26, 구조 지표·엔진 경계·번역 점검(실패 0) 통과, 권한 안내·가계부 시뮬레이터 캡처 확인.
 - 검증(STY1129A01): 전체 `TaptionPlanTests` 3,544건(건너뜀 26) 실패 0, 새 `StayIngestTests` 4건, 패키지 TaptionPlanStore `swift test` 41건 통과, 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과.
 - 검증: 앱 `TaptionPlanTests` 전체 3,497건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 지운 시험 3건 빠짐). `TaptionPlanCore`·`TaptionMapCache`·`TaptionPlanStore`·`TaptionDayEngine` 빌드·시험, 구조 지표·경계 검사 통과.
 

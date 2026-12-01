@@ -41,7 +41,7 @@ struct LedgerSheet: View {
                 tripsSection
                 if showsLowerSections { captureSection }
                 ForEach(showsLowerSections ? groups : []) { group in
-                    Section(group.day.formatted(date: .abbreviated, time: .omitted)) {
+                    TPSection(group.day.formatted(date: .abbreviated, time: .omitted)) {
                         ForEach(group.entries) { entry in
                             // 짝 기록도 여기서 고치고 지운다(LED1111A09). 그 여행 장부는 밀어서 연다.
                             Button { editing = entry } label: { LedgerRow(entry: entry, language: language) }
@@ -60,7 +60,7 @@ struct LedgerSheet: View {
                         .foregroundStyle(Color.tpSecondary)
                 }
                 }
-                .listRowBackground(Color.tpSurface)
+                .tpListRows()
             }
             .tpListStyle()
             .font(.taptionStyle(.subheadline))
@@ -143,6 +143,7 @@ struct LedgerSheet: View {
                 }
         } header: {
             Text(language.text("여행 장부", "Trip ledgers"))
+                .tpSectionHeader()
         } footer: {
             Text(language.text("여행 예산은 일상에서 「여행 경비」로 나가고, 여행이 끝나면 남은 돈이 「여행 정산」으로 돌아와요.", "A trip budget leaves daily as a trip expense; leftovers come back as a trip refund when it ends."))
         }
@@ -228,7 +229,7 @@ struct LedgerSheet: View {
             }
             .buttonStyle(.borderless)
             // 표준 가계부 순서: 이월잔액 · 수입 · 지출 · 잔액(LED1111A07).
-            // DSN1201A01: 금액은 회색 보조색 대신 잉크색으로, 잔액은 굵기·강조색으로 한 단계 올린다(DESIGN.md 글자색 위계).
+            // DSN1201A01: 금액은 회색 보조색 대신 잉크색으로, 잔액은 굵기·강조색으로 한 단계 올린다(docs/DESIGN_REF_NOTION.md 글자색 위계).
             amountRow(language.text("이월잔액", "Carried over"), monthCarryOver)
             amountRow(language.text("수입", "Income"), earned)
             amountRow(language.text("지출", "Spent"), spent)
@@ -427,7 +428,7 @@ struct LedgerEntryForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))
@@ -511,6 +512,7 @@ struct LedgerEntryForm: View {
                 }
             } header: {
                 Text(language.text("환전 기록", "Exchanges"))
+                    .tpSectionHeader()
             } footer: {
                 Text(language.text("환전한 돈을 다 쓸 때까지 그 환율로 셈하고, 다 쓰면 그날 환율로 셈해요. 밀어서 지울 수 있어요.", "Spending uses each exchange's rate until that cash runs out, then the daily rate. Swipe to delete."))
             }
@@ -620,7 +622,7 @@ struct LedgerBudgetForm: View {
                 TextField(language.text("이 달 지출 예산(원)", "Spending budget this month (KRW)"), text: $amountText).keyboardType(.numberPad)
                     .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))
@@ -671,7 +673,7 @@ struct LedgerSettleView: View {
                 let me = language.text("나", "Me")
                 let people = namesText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 let transfers = LedgerSettlement.transfers(entries, people: people, me: me)
-                Section(language.text("보낼 돈", "Transfers")) {
+                TPSection(language.text("보낼 돈", "Transfers")) {
                     if transfers.isEmpty {
                         Text(language.text("이름을 넣으면 계산해요.", "Enter names to calculate.")).foregroundStyle(Color.tpSecondary)
                     }
@@ -683,7 +685,7 @@ struct LedgerSettleView: View {
                     LabeledContent(language.text("함께 쓴 돈", "Total spent")) { Self.amount(LedgerBook.total(entries, .expense), language: language, weight: TaptionWeight.body) }
                 }
             }
-            .listRowBackground(Color.tpSurface)
+            .tpListRows()
         }
         .tpListStyle()
             .font(.taptionStyle(.subheadline))

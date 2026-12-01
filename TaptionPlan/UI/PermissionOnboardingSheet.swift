@@ -208,9 +208,10 @@ struct PermissionOnboardingSheet: View {
                 Button(language.text("설정 열기", "Open Settings")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
-                .font(.taption(size: 10, weight: TaptionWeight.heading))
-                .buttonStyle(.borderedProminent)
-                .tint(Color.tpPrimaryFill)
+                .font(.taption(size: 10, weight: .bold))
+                // 채운 단추는 지금 단계의 「허용하기」 하나만 둔다(DSR1201A01, 강조 하나 규칙).
+                .buttonStyle(.bordered)
+                .tint(Color.tpInk)
                 .padding(.leading, 38)
             }
         }

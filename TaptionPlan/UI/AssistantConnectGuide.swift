@@ -216,6 +216,7 @@ struct AssistantGuideSection: View {
             }
         } header: {
             Text(language.text("단계별 연결", "Step by step"))
+                .tpSectionHeader()
         }
     }
 }

@@ -41,7 +41,7 @@ struct FlightAirportSheet: View {
         NavigationStack {
             List {
                 if query.isEmpty, !recents.isEmpty {
-                    Section(language.text("최근", "Recent")) { ForEach(recents) { row($0) } }
+                    TPSection(language.text("최근", "Recent")) { ForEach(recents) { row($0) } }
                 }
                 Section { ForEach(matches) { row($0) } }
             }

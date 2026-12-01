@@ -43,6 +43,7 @@ struct TripShareMembersView: View {
                 ForEach(view.members, id: \.no) { member in row(member, view: view, names: names) }
             } header: {
                 Text(language.runtimeText("함께하는 사람 \(view.members.count)/\(view.limits.members)", "People \(view.members.count)/\(view.limits.members)"))
+                    .tpSectionHeader()
             } footer: {
                 if let message { Text(message).foregroundStyle(Color.tpHoliday) }
             }
