@@ -88,7 +88,7 @@ struct MapHomeTransitBoardingCandidateSheet: View {
                     )
                 VStack(alignment: .leading, spacing: 3) {
                     Text(TransitPlaceName.display(candidate.name, kind: candidate.kind, point: candidate.point, language: language))
-                        .font(.tp(19, .bold))
+                        .font(.tp(19, TaptionWeight.heading))
                         .lineLimit(1)
                     Text(
                         language.text(
@@ -97,7 +97,7 @@ struct MapHomeTransitBoardingCandidateSheet: View {
                         )
                     )
                     .font(.tp(12, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 }
                 Spacer(minLength: 0)
             }
@@ -269,7 +269,7 @@ struct MapHomeTransitLocationsSheet: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(language.text("사용자 위치", "User locations"))
-                    .font(.tp(24, .bold))
+                    .font(.tp(24, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                 Text(
                     language.text(
@@ -278,7 +278,7 @@ struct MapHomeTransitLocationsSheet: View {
                     )
                 )
                 .font(.tp(12, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
             }
             Spacer()
             Button { dismiss() } label: {
@@ -311,7 +311,7 @@ struct MapHomeTransitLocationsSheet: View {
                             isTransitSearchFocused = false
                         } label: {
                             Image(systemName: "keyboard.chevron.compact.down")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.tpSecondary)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(
@@ -321,10 +321,10 @@ struct MapHomeTransitLocationsSheet: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 44)
-                .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium))
+                .transitField()
 
                 Button(language.text("검색", "Search")) { search() }
-                    .font(.tp(14, .bold))
+                    .font(.tp(14, TaptionWeight.heading))
                     .foregroundStyle(.white)
                     .frame(width: 64, height: 44)
                     .background(Color.tpPrimaryFill, in: RoundedRectangle(cornerRadius: TaptionCorner.medium))
@@ -430,7 +430,8 @@ struct MapHomeTransitLocationsSheet: View {
                     Text(language.text("저장할 층수", "Floor to save"))
                     Spacer()
                     Text(language.runtimeText(FloorLabel.korean(floor), FloorLabel.english(floor)))
-                        .fontWeight(.bold)
+                        .fontWeight(TaptionWeight.heading)
+                        .monospacedDigit()
                         .foregroundStyle(Color.tpReferenceBlue)
                 }
             }
@@ -440,9 +441,9 @@ struct MapHomeTransitLocationsSheet: View {
                 TextField(language.text("이름", "Name"), text: $name)
                     .padding(.horizontal, 12)
                     .frame(height: 44)
-                    .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium))
+                    .transitField()
                 Button(language.text("추가", "Add")) { addLocation() }
-                    .font(.tp(14, .bold))
+                    .font(.tp(14, TaptionWeight.heading))
                     .foregroundStyle(.white)
                     .frame(width: 64, height: 44)
                     .background(
@@ -462,11 +463,11 @@ struct MapHomeTransitLocationsSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(language.text("등록된 위치", "Saved locations"))
-                    .font(.tp(18, .bold))
+                    .font(.tp(18, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                 Spacer()
                 Text(String(model.settings.userTransitLocations.count))
-                    .font(.tp(12, .bold))
+                    .font(.tp(12, TaptionWeight.heading).monospacedDigit())
                     .foregroundStyle(Color.tpReferenceBlue)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
@@ -483,7 +484,7 @@ struct MapHomeTransitLocationsSheet: View {
                     )
                 )
                 .font(.tp(13, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 18)
             }
@@ -521,7 +522,7 @@ struct MapHomeTransitLocationsSheet: View {
                                     )
                                 )
                                 .font(.tp(11, .medium))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.tpSecondary)
                                 if let floor = location.floor {
                                     Text(language.runtimeText(FloorLabel.korean(floor), FloorLabel.english(floor)))
                                         .font(.tp(11, .semibold))
@@ -685,18 +686,19 @@ struct MapHomeTransitLocationNameEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(language.text("위치 이름 수정", "Edit location name"))
-                .font(.tp(20, .bold))
+                .font(.tp(20, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
             TextField(language.text("이름", "Name"), text: $name)
                 .padding(.horizontal, 12)
                 .frame(height: 44)
-                .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium))
+                .transitField()
             Stepper(value: $floor, in: FloorCalibrationPrompt.range) {
                 HStack {
                     Text(language.text("층수", "Floor"))
                     Spacer()
                     Text(language.runtimeText(FloorLabel.korean(floor), FloorLabel.english(floor)))
-                        .fontWeight(.bold)
+                        .fontWeight(TaptionWeight.heading)
+                        .monospacedDigit()
                         .foregroundStyle(Color.tpReferenceBlue)
                 }
             }
@@ -715,7 +717,7 @@ struct MapHomeTransitLocationNameEditor: View {
                     onSaved(cleanName)
                     dismiss()
                 }
-                .font(.tp(14, .bold))
+                .font(.tp(14, TaptionWeight.heading))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
@@ -766,5 +768,16 @@ enum TransitPlaceName {
             result += linksNext ? linked[final] : finals[final]
         }
         return result.prefix(1).uppercased() + result.dropFirst()
+    }
+}
+
+private extension View {
+    /// 입력 칸: 단색 면에 따뜻한 얇은 선(DSN1202A02). 높이·안쪽 여백은 부르는 쪽이 정한다.
+    func transitField() -> some View {
+        background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
+                    .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
+            }
     }
 }

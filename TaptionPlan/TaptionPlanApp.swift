@@ -1,5 +1,7 @@
 import BackgroundTasks
+import CoreLocation
 import Foundation
+import MapKit
 import OSLog
 import SwiftUI
 import TaptionPlanCore
@@ -146,6 +148,13 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-placeRequestPreview") {
                 // 장소 등록 요청 창 모양 확인용(DSN1202A01, Debug 전용). 현재 위치를 넘기지 않고, 보내기를 누르지 않으면 메일이 열리지 않는다.
                 TaptionFontRoot { MapHomePlaceRequestSheet(language: .korean, currentCoordinate: nil) }
+            } else if ProcessInfo.processInfo.arguments.contains("-transitPreview") {
+                // 대중교통 위치 시트 모양 확인용(DSN1202A02, Debug 전용). 지도는 서울시청 근처, 저장된 위치는 이 시뮬레이터 시험용 자료.
+                TaptionFontRoot {
+                    MapHomeTransitLocationsSheet(model: AppModel(), language: .korean,
+                                                 initialCenter: CLLocationCoordinate2D(latitude: 37.5665, longitude: 126.9780),
+                                                 initialSpan: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02))
+                }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
