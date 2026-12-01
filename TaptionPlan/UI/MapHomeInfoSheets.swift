@@ -239,6 +239,31 @@ struct MapHomeMarkerInfoPreviewHost: View {
 }
 #endif
 
+#if DEBUG
+/// `-daySummaryPreview` 전용(DSN1202A04). 모양 확인용 예시 값만 넣는다.
+struct MapHomeDaySummaryPreviewHost: View {
+    @State private var growthData = Data()
+    @State private var detent: PresentationDetent = .large
+
+    var body: some View {
+        MapHomeDaySummarySheet(
+            date: Date(),
+            categories: [
+                MapHomeDaySummaryEntry(id: "work", title: "업무", systemImage: "briefcase.fill", tint: .tpAccent, seconds: 8 * 3_600, ratio: 0.5),
+                MapHomeDaySummaryEntry(id: "move", title: "이동", systemImage: "tram.fill", tint: .tpReferenceBlue, seconds: 2 * 3_600, ratio: 0.125),
+                MapHomeDaySummaryEntry(id: "rest", title: "휴식", systemImage: "cup.and.saucer.fill", tint: .tpPositive, seconds: 6 * 3_600, ratio: 0.375),
+            ],
+            stepCount: 8_421,
+            growthData: $growthData,
+            language: .korean,
+            growthCard: MapHomeGrowthCardInfo(level: 3, status: "오늘 조건을 채웠어요", isQualifiedToday: true, streak: 4, pendingWeeklyRewards: 1),
+            memoCounts: (3, 1),
+            detent: $detent
+        )
+    }
+}
+#endif
+
 /// 하루 요약 시트의 한 줄(대분류 하나). 세부 기록에서 파생한 값만 담는다.
 struct MapHomeDaySummaryEntry: Identifiable, Hashable {
     let id: String
@@ -313,7 +338,7 @@ struct MapHomeDaySummarySheet: View {
                 Label(language.text("오늘 번 돈", "Earned today"), systemImage: MapHomeCounterSalary.symbol(language: language))
                     .foregroundStyle(Color.tpSecondary)
                 Spacer()
-                Text(MapHomeSalaryPolicy.wonText(today)).font(.tp(16, .bold))
+                Text(MapHomeSalaryPolicy.wonText(today)).font(.tp(16, TaptionWeight.heading).monospacedDigit())
             }
             HStack {
                 Text(language.text("이번 달 예상 월급", "Expected this month"))
@@ -351,7 +376,7 @@ struct MapHomeDaySummarySheet: View {
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .accessibilityElement(children: .combine)
     }
@@ -361,12 +386,12 @@ struct MapHomeDaySummarySheet: View {
         if let homeArtwork { homeArtwork }
         VStack(alignment: .leading, spacing: 8) {
             Text(MapHomeGrowthPolicy.homeTitle(level: card.level, language: language))
-                .font(.tp(14, .bold))
+                .font(.tp(14, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
                 .lineLimit(2)
             HStack(spacing: 6) {
                 Text("Lv.\(card.level)")
-                    .font(.tp(18, .bold))
+                    .font(.tp(18, TaptionWeight.heading))
                     .monospacedDigit()
                     .foregroundStyle(Color.tpInk)
                 Spacer(minLength: 8)
@@ -389,7 +414,7 @@ struct MapHomeDaySummarySheet: View {
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .accessibilityElement(children: .combine)
     }
@@ -450,7 +475,7 @@ struct MapHomeDaySummarySheet: View {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(language.text("하루 요약", "Day Summary"))
-                            .font(.tp(22, .bold))
+                            .font(.tp(22, TaptionWeight.heading))
                             .foregroundStyle(Color.tpInk)
                         Text(dateText)
                             .font(.tp(13, .medium))
@@ -487,8 +512,12 @@ struct MapHomeDaySummarySheet: View {
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
                     Text(language.text("\(memoCounts.total)개 · 지도 \(memoCounts.map)개", "\(memoCounts.total) · map \(memoCounts.map)"))
-                        .font(.tp(15, .bold))
+                        .fontWeight(TaptionWeight.heading)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.tpInk)
                 }
+                // 걸음 수 줄과 같은 글자 크기(DSN1202A04).
+                .font(.tp(14, .medium))
             }
 
             if let stepCount {
@@ -499,7 +528,7 @@ struct MapHomeDaySummarySheet: View {
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
                     Text(stepCount.formatted())
-                        .fontWeight(.bold)
+                        .fontWeight(TaptionWeight.heading)
                         .monospacedDigit()
                         .foregroundStyle(Color.tpInk)
                 }
@@ -562,7 +591,7 @@ struct MapHomeDaySummarySheet: View {
                         .foregroundStyle(Color.tpInk)
                     Spacer()
                     Text(MapHomeDayTravelSummary.distanceText(entry.meters))
-                        .font(.tp(14, .bold))
+                        .font(.tp(14, TaptionWeight.heading))
                         .monospacedDigit()
                         .foregroundStyle(Color.tpInk)
                 }
@@ -582,7 +611,7 @@ struct MapHomeDaySummarySheet: View {
                     .foregroundStyle(Color.tpInk)
                 Spacer()
                 Text("\(Int((entry.ratio * 100).rounded()))%")
-                    .font(.tp(14, .bold))
+                    .font(.tp(14, TaptionWeight.heading).monospacedDigit())
                     .foregroundStyle(Color.tpInk)
                 Text(DurationText.localized(entry.seconds, english: language == .english))
                     .font(.tp(12, .medium))

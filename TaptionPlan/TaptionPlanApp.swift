@@ -158,6 +158,9 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-markerInfoPreview") {
                 // 지도 핀 정보 창 모양 확인용(DSN1202A03, Debug 전용). 이 시뮬레이터의 첫 등록지점을 보여 준다(저장 단추는 누르지 않음).
                 TaptionFontRoot { MapHomeMarkerInfoPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-daySummaryPreview") {
+                // 하루 요약 시트 모양 확인용(DSN1202A04, Debug 전용). 예시 값만 넣는다.
+                TaptionFontRoot { MapHomeDaySummaryPreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
