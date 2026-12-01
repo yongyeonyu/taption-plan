@@ -107,6 +107,9 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-ledgerPreview") {
                 // 가계부 화면 모양 확인용(DSN1201A01, Debug 전용). 이 시뮬레이터의 시험용 장부를 그대로 보여 준다.
                 TaptionFontRoot { LedgerSheet(language: .korean) }
+            } else if ProcessInfo.processInfo.arguments.contains("-planTablePreview") {
+                // 여행 계획표 모양 확인용(DSN1201A03, Debug 전용). 지어낸 하루를 보인다.
+                TaptionFontRoot { TravelPlanTablePreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }

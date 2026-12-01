@@ -353,6 +353,10 @@ struct TravelPlanTable: View {
     /// 일정 색으로 칠한 칸 바탕과 테두리. 색이 없으면 기본 남색 계열.
     static func tint(_ hex: String?) -> Color { hex.map { Color(hex: $0).opacity(0.18) } ?? TravelInk.planTint }
     static func ink(_ hex: String?) -> Color { hex.map { Color(hex: $0) } ?? TravelInk.plan }
+    /// 칸 모서리(DSN1201A03). 부드러운 연속 곡선.
+    static let blockCorner: CGFloat = 6
+    /// 칸 테두리: 예약·놓침·선택·들어 올린 칸은 진한 잉크 그대로, 보통 칸은 옅은 선으로 둬 표가 덜 빽빽해 보이게 한다(DSN1201A03).
+    static func blockStroke(ink: Color, isStrong: Bool) -> Color { isStrong ? ink : ink.opacity(0.45) }
 
     /// 칸에 보일 돈: 쓴 돈이 있으면 그것(주홍), 없고 예상 지출이 있으면 그것(옅게). 둘 다 없으면 nil.
     static func money(spent: Double, planned: Double) -> (amount: Double, isPlanned: Bool)? {
@@ -382,7 +386,7 @@ struct TravelPlanTable: View {
                 // 「실제」 글자 자리에 확대·축소 단추를 둔다(실제 띠는 시간축 옆 주홍 띠로 알아본다).
                 Color.clear.frame(width: axisWidth + actualWidth, height: 1)
                 ForEach(titles.indices, id: \.self) { index in
-                    Text(titles[index]).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+                    Text(titles[index]).font(.caption.weight(TaptionWeight.heading)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                 }
             }
             .contentShape(Rectangle())
@@ -493,7 +497,7 @@ struct TravelPlanTable: View {
                 context.stroke(line, with: .color(TravelInk.border.opacity(0.7)), lineWidth: 0.5)
                 guard hour < 24 else { continue }
                 context.draw(
-                    Text(String(format: "%02d", hour)).font(.system(size: 11)).foregroundStyle(TravelInk.plan.opacity(0.7)),
+                    Text(String(format: "%02d", hour)).font(.system(size: 11).monospacedDigit()).foregroundStyle(TravelInk.plan.opacity(0.7)),
                     at: CGPoint(x: axisWidth - 6, y: y + 8), anchor: .trailing
                 )
             }
@@ -553,7 +557,7 @@ struct TravelPlanTable: View {
     private func selectionBar(_ block: TravelPlanTableModel.Block) -> some View {
         HStack(spacing: 2) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(block.title).font(.caption.weight(.medium)).lineLimit(1)
+                Text(block.title).font(.caption.weight(TaptionWeight.heading)).lineLimit(1)
                 Text(Self.clock(block.startMinute) + "–" + Self.clock(block.endMinute)).font(.system(size: 10).monospacedDigit()).opacity(0.75)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -567,9 +571,11 @@ struct TravelPlanTable: View {
         .padding(.leading, 12)
         .padding(.trailing, 4)
         .frame(height: TaptionControl.primary)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: TaptionCorner.medium))
-        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium).stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
-        .shadow(color: .black.opacity(0.15), radius: 5, y: 2)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).strokeBorder(TravelInk.border.opacity(0.8), lineWidth: 1) }
+        // 겹쳐 쌓은 옅은 그림자(DSN1201A03): 진한 그림자 하나 대신 가까운 것과 먼 것을 겹쳐 종이 위에 뜬 정도만 보인다.
+        .shadow(color: .black.opacity(0.04), radius: 1, y: 1)
+        .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
         .padding(.horizontal, 4)
         .padding(.bottom, 6)
         .confirmationDialog(language.text("이 일정을 지울까요?", "Delete this plan?"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
@@ -658,7 +664,7 @@ struct TravelPlanTable: View {
                 if block.hasNote { Image(systemName: "note.text").font(.system(size: 8)).opacity(0.7) }
                 if block.spent > 0, height <= 46 || isLifted { Image(systemName: "wonsign.circle.fill").font(.system(size: 10)).foregroundStyle(TravelInk.actual) }
                 if block.tripStatus == .booked, !block.isCancelled { Image(systemName: "checkmark.seal.fill").font(.system(size: 10)).foregroundStyle(TripItemStatus.booked.tint) }
-                Text(block.title).font(.caption2.weight(.medium)).strikethrough(block.isCancelled).lineLimit(height > 30 ? 2 : 1)
+                Text(block.title).font(.caption2.weight(TaptionWeight.heading)).strikethrough(block.isCancelled).lineLimit(height > 30 ? 2 : 1)
             }
             if block.isCancelled {
                 Text(language.text("취소됨", "Canceled")).font(.system(size: 10, weight: .bold)).foregroundStyle(TravelInk.actual)
@@ -673,10 +679,10 @@ struct TravelPlanTable: View {
         }
         .padding(3)
         .frame(width: laneWidth, height: height, alignment: .topLeading)
-        .background(isLifted ? Color.white : Self.tint(block.colorHex).opacity(block.isCancelled ? 0.3 : block.tripStatus == .tentative ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 5))
+        .background(isLifted ? Color.white : Self.tint(block.colorHex).opacity(block.isCancelled ? 0.3 : block.tripStatus == .tentative ? 0.5 : 1), in: RoundedRectangle(cornerRadius: Self.blockCorner, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 5).stroke(
-                missed ? TravelInk.actual : Self.ink(block.colorHex),
+            RoundedRectangle(cornerRadius: Self.blockCorner, style: .continuous).stroke(
+                Self.blockStroke(ink: missed ? TravelInk.actual : Self.ink(block.colorHex), isStrong: isLifted || selectedID == block.id || block.tripStatus == .booked || missed),
                 style: StrokeStyle(lineWidth: isLifted || selectedID == block.id ? 2.5 : block.tripStatus == .booked || missed ? 1.5 : 1, dash: block.tripStatus == .tentative ? [3, 3] : [])
             )
         }
@@ -830,3 +836,37 @@ extension TravelTrip {
         return TravelTripDay.string(year: parts.year ?? 2100, month: parts.month ?? 1, day: parts.day ?? 1)
     }
 }
+
+#if DEBUG
+/// 계획표 모양 확인용(DSN1201A03, Debug 전용): `-planTablePreview`. 지어낸 하루를 보이고, 실제 기록은 쓰지 않는다.
+struct TravelPlanTablePreviewHost: View {
+    @State private var selection: String? = "lunch"
+    private static func block(_ id: String, _ column: Int, _ start: Int, _ end: Int, _ title: String,
+                              _ status: TravelPlanComparison.Status, trip: TripItemStatus? = .planned, spent: Double = 0, planned: Double = 0) -> TravelPlanTableModel.Block {
+        TravelPlanTableModel.Block(id: id, column: column, startMinute: start, endMinute: end, title: title, tripStatus: trip, status: status, spent: spent, planned: planned)
+    }
+    private let table = TravelPlanTableModel(
+        blocks: TravelPlanTableModel.assignLanes([
+            block("train", 0, 8 * 60, 10 * 60 + 40, "KTX 서울→부산", .done, trip: .booked, spent: 59_800),
+            block("market", 2, 11 * 60, 12 * 60 + 20, "자갈치시장", .done),
+            block("lunch", 1, 12 * 60 + 30, 13 * 60 + 30, "돼지국밥", .late, spent: 11_000),
+            block("tower", 2, 14 * 60, 15 * 60 + 30, "부산타워", .underway, planned: 12_000),
+            block("cafe", 1, 15 * 60, 16 * 60, "카페", .pending, trip: .tentative),
+            block("hotel", 3, 17 * 60, 23 * 60 + 59, "해운대 숙소", .pending, trip: .booked, planned: 120_000)
+        ]),
+        actuals: [
+            .init(id: "a1", startMinute: 8 * 60, endMinute: 10 * 60 + 50, title: "이동", isMove: true, isUnplanned: false),
+            .init(id: "a2", startMinute: 11 * 60 + 10, endMinute: 12 * 60 + 40, title: "자갈치", isMove: false, isUnplanned: false)
+        ],
+        nowMinute: 14 * 60 + 30
+    )
+
+    var body: some View {
+        TravelPlanTable(table: table, language: .korean, onSelect: { _ in }, playMinute: 14 * 60 + 30, selection: $selection)
+            .padding(8)
+            .background(TravelInk.panel, in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
+            .padding(12)
+            .background(TravelInk.land)
+    }
+}
+#endif
