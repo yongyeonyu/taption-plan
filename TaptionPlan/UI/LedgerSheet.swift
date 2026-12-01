@@ -618,6 +618,7 @@ struct LedgerBudgetForm: View {
             Form {
             Group {
                 TextField(language.text("이 달 지출 예산(원)", "Spending budget this month (KRW)"), text: $amountText).keyboardType(.numberPad)
+                    .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
             }
             .listRowBackground(Color.tpSurface)
         }
@@ -649,7 +650,14 @@ struct LedgerSettleView: View {
     let language: MapHomeLanguage
     let entries: [LedgerEntry]
     @Environment(\.dismiss) private var dismiss
-    @State private var namesText = ""
+    @State private var namesText: String
+
+    /// `names`는 처음 채워 둘 이름(쉼표로). 화면에서는 비워 열고, 모양 확인용 미리보기만 채운다(DSN1201A09).
+    init(language: MapHomeLanguage, entries: [LedgerEntry], names: String = "") {
+        self.language = language
+        self.entries = entries
+        _namesText = State(initialValue: names)
+    }
 
     var body: some View {
         NavigationStack {
@@ -668,11 +676,11 @@ struct LedgerSettleView: View {
                         Text(language.text("이름을 넣으면 계산해요.", "Enter names to calculate.")).foregroundStyle(Color.tpSecondary)
                     }
                     ForEach(Array(transfers.enumerated()), id: \.offset) { _, transfer in
-                        LabeledContent("\(transfer.from) → \(transfer.to)", value: LedgerMoney.text(transfer.amountKRW, language: language))
+                        LabeledContent("\(transfer.from) → \(transfer.to)") { Self.amount(transfer.amountKRW, language: language, weight: TaptionWeight.heading) }
                     }
                 }
                 Section {
-                    LabeledContent(language.text("함께 쓴 돈", "Total spent"), value: LedgerMoney.text(LedgerBook.total(entries, .expense), language: language))
+                    LabeledContent(language.text("함께 쓴 돈", "Total spent")) { Self.amount(LedgerBook.total(entries, .expense), language: language, weight: TaptionWeight.body) }
                 }
             }
             .listRowBackground(Color.tpSurface)
@@ -683,6 +691,11 @@ struct LedgerSettleView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } } }
         }
+    }
+
+    /// 정산 금액: 잉크색 고정폭 숫자(DSN1201A09). 보낼 돈은 semibold로 합계보다 먼저 보인다.
+    private static func amount(_ krw: Double, language: MapHomeLanguage, weight: Font.Weight) -> some View {
+        Text(LedgerMoney.text(krw, language: language)).fontWeight(weight).monospacedDigit().foregroundStyle(Color.tpInk)
     }
 }
 

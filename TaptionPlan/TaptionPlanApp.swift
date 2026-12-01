@@ -121,6 +121,20 @@ struct TaptionPlanApp: App {
                 TaptionFontRoot {
                     LedgerEntryForm(language: .korean, entry: LedgerEntry(occurredAt: .now, amount: 12.5, currency: "USD", category: .cafe, title: "커피", place: "공항"))
                 }
+            } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-settlePreview") {
+                // 정산하기·예산 창 모양 확인용(DSN1201A09, Debug 전용). 다음 인자 `budget`이면 예산 창. 견본 지출, 저장하지 않는다.
+                let arguments = ProcessInfo.processInfo.arguments
+                TaptionFontRoot {
+                    if arguments.dropFirst(index + 1).first == "budget" {
+                        LedgerBudgetForm(language: .korean, period: "2026-12")
+                    } else {
+                        LedgerSettleView(language: .korean, entries: [
+                            LedgerEntry(occurredAt: .now, amount: 48_000, amountKRW: 48_000, category: .food, title: "저녁"),
+                            LedgerEntry(occurredAt: .now, amount: 36_000, amountKRW: 36_000, category: .transport, title: "택시", payer: "민수"),
+                            LedgerEntry(occurredAt: .now, amount: 12_500, amountKRW: 12_500, category: .cafe, title: "커피", payer: "지영")
+                        ], names: "민수, 지영")
+                    }
+                }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
