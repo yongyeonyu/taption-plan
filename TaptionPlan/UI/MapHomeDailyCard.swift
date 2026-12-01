@@ -151,7 +151,13 @@ enum MapHomeCardMetricSelection {
     static func load(_ defaults: UserDefaults = .standard) -> [String] {
         guard let data = defaults.string(forKey: storageKey)?.data(using: .utf8),
               let ids = try? JSONDecoder().decode([String].self, from: data) else { return [] }
-        return Array(ids.prefix(maximum))
+        // 예전 「지출」 칸(`spending`)은 달력 지표 `expense`로 합쳤다(LED1111A08). 저장된 옛 id를 그대로 두면
+        // 칸은 `expense` 값을, 카드 그림은 `spending` 값(없어서 0원)을 읽어 서로 달라진다(DCF1202A01).
+        var seen = Set<String>()
+        let normalized = ids
+            .map { $0 == MapHomeCardMetricOption.spendingID ? MapHomeCalendarTimeKind.expense.rawValue : $0 }
+            .filter { seen.insert($0).inserted }
+        return Array(normalized.prefix(maximum))
     }
 
     static func save(_ ids: [String], defaults: UserDefaults = .standard) {

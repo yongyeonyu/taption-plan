@@ -660,6 +660,17 @@ final class LedgerTests: XCTestCase {
         XCTAssertTrue(MapHomeCardMetricOption.all.contains { $0.id == "expense" })
     }
 
+    /// DCF1202A01: 예전 「지출」 칸 id(`spending`)를 저장해 둔 사람도 칸과 카드 그림이 같은 `expense` 값을 읽는다.
+    func testDayCardSelectionMapsOldSpendingIDToExpense() throws {
+        let suite = "DCF1202A01-\(UUID().uuidString)"
+        let store = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        store.set(#"["memos","spending","expense","steps"]"#, forKey: MapHomeCardMetricSelection.storageKey)
+        XCTAssertEqual(MapHomeCardMetricSelection.load(store), ["memos", "expense", "steps"], "old id becomes expense, duplicate dropped")
+        store.set(#"["spending"]"#, forKey: MapHomeCardMetricSelection.storageKey)
+        XCTAssertEqual(MapHomeCardMetricSelection.load(store), ["expense"])
+    }
+
     // MARK: - LED1111A05 여행 장부(일상 아래 대차대조)
 
     private func trip(budget: Double?) -> LedgerTrip {
