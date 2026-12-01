@@ -589,13 +589,13 @@ struct MapHomePlaceRequestSheet: View {
                 Text(language.text("장소 등록 요청", "Request a place"))
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.headline), weight: .bold))
                 TextField(language.text("장소 이름", "Place name"), text: $name)
-                    .textFieldStyle(.roundedBorder)
+                    .placeRequestField()
                 TextField(language.text("설명", "Description"), text: $memo, axis: .vertical)
                     .lineLimit(2...4)
-                    .textFieldStyle(.roundedBorder)
+                    .placeRequestField()
                 HStack {
                     TextField(language.text("장소 검색", "Search places"), text: $query)
-                        .textFieldStyle(.roundedBorder)
+                        .placeRequestField()
                         .submitLabel(.search)
                         .onSubmit { Task { await search() } }
                     if let currentCoordinate {
@@ -674,6 +674,17 @@ struct MapHomePlaceRequestSheet: View {
         guard let url = try? request.writeJSON() else { return }
         sentFile = url
         attachment = MapHomeDeveloperAttachment(url: url, subject: "BOKKI Plan place request: \(request.name)", mimeType: "application/json")
+    }
+}
+
+private extension View {
+    /// 장소 요청 창의 입력 칸(DSN1202A01): 시스템 회색 둥근 칸 대신 앱의 단색 면 + 따뜻한 선(Oura 카드 규칙), 높이 44pt.
+    func placeRequestField() -> some View {
+        textFieldStyle(.plain)
+            .padding(.horizontal, TaptionSpacing.x3)
+            .padding(.vertical, TaptionSpacing.x2)
+            .frame(minHeight: 44)
+            .tpCardSurface(radius: TaptionCorner.small)
     }
 }
 

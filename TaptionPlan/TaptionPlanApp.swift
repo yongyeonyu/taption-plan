@@ -143,6 +143,9 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-permissionPreview") {
                 // 권한 안내 창 모양 확인용(DSN1201A11, Debug 전용). 「허용하기」를 누르지 않으면 권한을 묻지 않는다.
                 TaptionFontRoot { PermissionOnboardingSheet(model: AppModel()) }
+            } else if ProcessInfo.processInfo.arguments.contains("-placeRequestPreview") {
+                // 장소 등록 요청 창 모양 확인용(DSN1202A01, Debug 전용). 현재 위치를 넘기지 않고, 보내기를 누르지 않으면 메일이 열리지 않는다.
+                TaptionFontRoot { MapHomePlaceRequestSheet(language: .korean, currentCoordinate: nil) }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
