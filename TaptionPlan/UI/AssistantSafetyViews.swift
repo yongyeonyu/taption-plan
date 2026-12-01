@@ -63,14 +63,14 @@ struct AssistantConnectionsSection: View {
         Section {
             if let keys {
                 if keys.isEmpty {
-                    Text(language.text("AI 연결이 없어요", "No AI connections")).foregroundStyle(.secondary)
+                    Text(language.text("AI 연결이 없어요", "No AI connections")).foregroundStyle(Color.tpSecondary)
                 }
                 ForEach(keys) { row($0) }
             } else {
                 ProgressView()
             }
             Button(language.text("AI 연결 추가", "Add AI connection")) { isAdding = true }.disabled(isWorking)
-            if let message { Text(message).font(.taptionStyle(.footnote)).foregroundStyle(.secondary) }
+            if let message { Text(message).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary) }
         } header: {
             Text(language.text("연결 키 관리", "Connection keys"))
                 .tpSectionHeader()
@@ -120,10 +120,10 @@ struct AssistantConnectionsSection: View {
             HStack {
                 Label(label(key), systemImage: key.scope == .write ? "pencil.circle" : "eye")
                 Spacer()
-                Text(key.scope.title(language)).font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
+                Text(key.scope.title(language)).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
             }
-            if let host = key.host, !host.isEmpty { Text(host).font(.footnote.monospaced()).foregroundStyle(.secondary) }
-            Text(expiryText(key)).font(.taptionStyle(.footnote)).foregroundStyle(expired || key.expiresSoon() ? Color.tpDanger : Color.secondary)
+            if let host = key.host, !host.isEmpty { Text(host).font(.footnote.monospaced()).foregroundStyle(Color.tpSecondary) }
+            Text(expiryText(key)).font(.taptionStyle(.footnote)).foregroundStyle(expired || key.expiresSoon() ? Color.tpDanger : Color.tpSecondary)
             // OAuth 연결의 권한은 승인 화면에서 정해져 여기서 바꾸지 않는다.
             if key.source != "oauth" {
                 Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: Binding(
@@ -346,7 +346,7 @@ struct AssistantActionLogView: View {
         List {
             Group {
             if entries.isEmpty {
-                Text(language.text("아직 AI가 한 일이 없어요", "The AI hasn't done anything yet")).foregroundStyle(.secondary)
+                Text(language.text("아직 AI가 한 일이 없어요", "The AI hasn't done anything yet")).foregroundStyle(Color.tpSecondary)
             } else {
                 clearButton
             }
@@ -391,21 +391,21 @@ struct AssistantActionLogView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(entry.kind.title(language)).font(.taptionStyle(.subheadline, weight: .medium))
-                    .foregroundStyle(entry.isRejected ? .secondary : .primary)
+                    .foregroundStyle(entry.isRejected ? Color.tpSecondary : Color.tpInk)
                 Spacer()
-                Text(entry.appliedAt.formatted(date: .abbreviated, time: .shortened)).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(entry.appliedAt.formatted(date: .abbreviated, time: .shortened)).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             // 반영하지 못한 명령은 흐리게, 사유와 함께 보인다. 되돌릴 것이 없다(AIP1114A05).
             Text(AITaskPanel.change(entry, language: language))
                 .font(.taptionStyle(.footnote))
-                .foregroundStyle(entry.isRejected ? .secondary : .primary)
+                .foregroundStyle(entry.isRejected ? Color.tpSecondary : Color.tpInk)
             if let connection = AssistantConnectionName.shown(entry) {
-                Text(language.text("보낸 연결: \(connection)", "From: \(connection)")).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(language.text("보낸 연결: \(connection)", "From: \(connection)")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             if entry.undoneAt != nil {
-                Text(language.text("되돌렸어요", "Undone")).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(language.text("되돌렸어요", "Undone")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             } else if entry.irreversible == true {
-                Text(language.text("되돌릴 수 없는 일이에요", "This can't be undone")).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(language.text("되돌릴 수 없는 일이에요", "This can't be undone")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             } else if !entry.isRejected {
                 Button(language.text("되돌리기", "Undo")) { undo(entry) }
                     .font(.taptionStyle(.footnote, weight: .semibold))
@@ -503,7 +503,7 @@ struct AssistantRuleListView: View {
     var body: some View {
         List {
             Section {
-                if rules.isEmpty { Text(language.text("아직 규칙이 없어요.", "No rules yet.")).foregroundStyle(.secondary) }
+                if rules.isEmpty { Text(language.text("아직 규칙이 없어요.", "No rules yet.")).foregroundStyle(Color.tpSecondary) }
                 ForEach(rules) { rule in row(rule) }
                     .onDelete { offsets in
                         for index in offsets { AssistantRuleStore.delete(rules[index].id) }
@@ -544,9 +544,9 @@ struct AssistantRuleListView: View {
         })) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Self.title(rule.type, language)).font(.taptionStyle(.subheadline, weight: .semibold))
-                Text(verbatim: Self.summary(rule)).font(.taptionStyle(.footnote)).foregroundStyle(.secondary).lineLimit(3)
+                Text(verbatim: Self.summary(rule)).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary).lineLimit(3)
                 Text(rule.isUserMade ? language.text("내가 정함", "Set by me") : language.text("AI가 만듦", "Made by AI"))
-                    .font(.taptionStyle(.caption2)).foregroundStyle(.secondary)
+                    .font(.taptionStyle(.caption2)).foregroundStyle(Color.tpSecondary)
                 if rule.enabled, skipped.contains(rule.id) {
                     Text(language.text("이 버전의 앱은 아직 쓰지 못해요.", "This app version can't use it yet."))
                         .font(.taptionStyle(.caption2)).foregroundStyle(Color.tpWarning)

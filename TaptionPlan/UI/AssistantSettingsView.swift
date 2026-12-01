@@ -29,13 +29,13 @@ struct AssistantSettingsView: View {
                 case .locked:
                     Section {
                         Label(language.text("외부 AI 연결은 구매 후 사용할 수 있어요", "External AI connections need the purchase"), systemImage: "lock")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     }
                 case .unknown:
                     Section {
                         Text(language.text("AI 연결 상태를 아직 확인하지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.",
                                            "Couldn't check the AI connection status yet. Open this again when you're online."))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     }
                 }
                 SharedRulesContributeSection(language: language)
@@ -104,7 +104,7 @@ struct AssistantServerEraseRow: View {
                 "Deletes the records on the server, every AI connection and the PIN. You'll need to reconnect the AIs you use. Use it if a connection key may have leaked."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             Button(language.text("AI 서버 기록 모두 지우기", "Erase all AI server records"), role: .destructive) { isConfirming = true }
                 .font(.tp(13, .semibold))
                 .disabled(isRotating || AssistantRelayGate.isRotating || TripRelay.key == nil)
@@ -120,7 +120,7 @@ struct AssistantServerEraseRow: View {
                     ))
                 }
             if let note {
-                Text(note).font(.tp(11, .medium)).foregroundStyle(.secondary)
+                Text(note).font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
             }
         }
     }
