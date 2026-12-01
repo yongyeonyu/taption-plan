@@ -285,6 +285,8 @@ extension Color {
     static var tpTrackFill: Color { TaptionUITheme.current.palette.map { $0.line.opacity(0.6) } ?? Color(red: 0.93, green: 0.93, blue: 0.94) }
     /// 오류·위험·음수 금액 글자색과 주의 글자색(REL1130A03). 값은 시스템 빨강·주황 그대로이고, 화면에서는 이 이름으로만 쓴다.
     static let tpDanger = Color.red
+    /// DSN1201A01: 수입·이익 글자색. 시스템 초록은 종이색 위에서 2.4:1이라 읽기 어려워, 5:1 넘는 짙은 초록을 쓴다.
+    static var tpPositive: Color { TaptionUITheme.current.isDark ? Color(hex: "#6FCF7F") : Color(hex: "#2E7D32") }
     static let tpWarning = Color.orange
     static var tpWarningTint: Color { TaptionUITheme.current.isDark ? Color(hex: "#4A3A16") : Color(red: 1.00, green: 0.95, blue: 0.85) }
     static var tpSuccessTint: Color { TaptionUITheme.current.isDark ? Color(hex: "#1F3A24") : Color(red: 0.93, green: 0.96, blue: 0.91) }
@@ -383,6 +385,36 @@ enum TaptionSpacing {
     static let snug: CGFloat = 6
     static let cozy: CGFloat = 7
     static let regular: CGFloat = 8
+
+    // DSN1201A01(루트 DESIGN.md, Notion 참고): 4pt 바탕 단계. 새로 다듬는 화면은 이 여섯만 쓴다.
+    static let x1: CGFloat = 4
+    static let x2: CGFloat = 8
+    static let x3: CGFloat = 12
+    static let x4: CGFloat = 16
+    static let x6: CGFloat = 24
+    static let x8: CGFloat = 32
+}
+
+/// DSN1201A01: 굵기 위계(DESIGN.md). 제목 semibold, 단추·강조 medium, 본문 regular.
+enum TaptionWeight {
+    static let heading: Font.Weight = .semibold
+    static let emphasis: Font.Weight = .medium
+    static let body: Font.Weight = .regular
+}
+
+extension Color {
+    /// DSN1201A01: 면을 나누는 얇은 선(그림자 대신). 테마 선 색을 옅게 써서 어두운 테마에서도 따라간다.
+    static var tpHairline: Color { tpLine.opacity(TaptionUITheme.current.isDark ? 0.9 : 0.75) }
+    /// 파스텔 틴트 카드 바탕(DESIGN.md card tints). 분류 색을 아주 옅게 깐다.
+    static func tpTint(_ color: Color) -> Color { color.opacity(TaptionUITheme.current.isDark ? 0.22 : 0.12) }
+}
+
+extension View {
+    /// DSN1201A01 공통 카드: 면 색 + 얇은 선 + 모서리 12, 그림자 없음(평평한 위계).
+    func taptionCard(fill: Color = .tpSurface, corner: CGFloat = TaptionCorner.medium) -> some View {
+        background(fill, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(Color.tpHairline, lineWidth: 1))
+    }
 }
 
 /// 메뉴 화면이 공유하는 여백·컨트롤 토큰. 터치 영역은 각 화면의 최소 높이를
@@ -552,19 +584,9 @@ extension CategoryIcon {
 extension View {
     func draftCard(radius: CGFloat = TaptionRadius.card) -> some View {
         self
-            .background(
-                LinearGradient(
-                    colors: [Color.tpSurface, Color.tpSurfaceBlue.opacity(0.58)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(Color.tpLine.opacity(0.72), lineWidth: 0.7)
-            }
-            .shadow(color: Color.tpSky.opacity(0.16), radius: 4, y: 2)
+            // 평평한 따뜻한 면 + 얇은 선(DSN1201A11). 파란 그라데이션과 하늘색 그림자 대신, 종이 위에 놓인 정도의 옅은 그림자만.
+            .taptionCard(fill: .tpSurface, corner: radius)
+            .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 
     /// A lightweight pastel surface for the record and timeline cards. It

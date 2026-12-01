@@ -104,6 +104,48 @@ struct TaptionPlanApp: App {
                 TaptionFontRoot { MapHomePlanSwipePreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-arrivalStackPreview") {
                 TaptionFontRoot { ArrivalStackPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-ledgerPreview") {
+                // 가계부 화면 모양 확인용(DSN1201A01, Debug 전용). 이 시뮬레이터의 시험용 장부를 그대로 보여 준다.
+                TaptionFontRoot { LedgerSheet(language: .korean) }
+            } else if ProcessInfo.processInfo.arguments.contains("-planTablePreview") {
+                // 여행 계획표 모양 확인용(DSN1201A03, Debug 전용). 지어낸 하루를 보인다.
+                TaptionFontRoot { TravelPlanTablePreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-todayCardPreview") {
+                // 여행 오늘 카드·돈 줄 모양 확인용(DSN1201A06, Debug 전용). 지어낸 하루를 보인다.
+                TaptionFontRoot { TravelTodayCardPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-ledgerTripPreview") {
+                // 여행 장부 모양 확인용(DSN1201A07, Debug 전용). 이 시뮬레이터 시험용 장부의 첫 여행.
+                TaptionFontRoot { LedgerTripPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-entryFormPreview") {
+                // 지출 입력 창 모양 확인용(DSN1201A08, Debug 전용). 견본 지출 하나, 저장 단추를 누르지 않으면 기록되지 않는다.
+                TaptionFontRoot {
+                    LedgerEntryForm(language: .korean, entry: LedgerEntry(occurredAt: .now, amount: 12.5, currency: "USD", category: .cafe, title: "커피", place: "공항"))
+                }
+            } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-settlePreview") {
+                // 정산하기·예산 창 모양 확인용(DSN1201A09, Debug 전용). 다음 인자 `budget`이면 예산 창. 견본 지출, 저장하지 않는다.
+                let arguments = ProcessInfo.processInfo.arguments
+                TaptionFontRoot {
+                    if arguments.dropFirst(index + 1).first == "budget" {
+                        LedgerBudgetForm(language: .korean, period: "2026-12")
+                    } else {
+                        LedgerSettleView(language: .korean, entries: [
+                            LedgerEntry(occurredAt: .now, amount: 48_000, amountKRW: 48_000, category: .food, title: "저녁"),
+                            LedgerEntry(occurredAt: .now, amount: 36_000, amountKRW: 36_000, category: .transport, title: "택시", payer: "민수"),
+                            LedgerEntry(occurredAt: .now, amount: 12_500, amountKRW: 12_500, category: .cafe, title: "커피", payer: "지영")
+                        ], names: "민수, 지영")
+                    }
+                }
+            } else if ProcessInfo.processInfo.arguments.contains("-tripFormPreview") {
+                // 여행 장부 고치기 창 모양 확인용(DSN1201A10, Debug 전용). 견본 여행, 저장·지우기를 누르지 않으면 바뀌지 않는다.
+                TaptionFontRoot {
+                    LedgerTripForm(language: .korean, trip: LedgerTrip(id: "preview", name: "부산 여행", start: .now, end: .now.addingTimeInterval(2 * 86_400), budgetKRW: 300_000, members: ["민수", "지영"]), onDelete: {}) { _ in }
+                }
+            } else if ProcessInfo.processInfo.arguments.contains("-permissionPreview") {
+                // 권한 안내 창 모양 확인용(DSN1201A11, Debug 전용). 「허용하기」를 누르지 않으면 권한을 묻지 않는다.
+                TaptionFontRoot { PermissionOnboardingSheet(model: AppModel()) }
+            } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
+                // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
+                TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
             } else if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview") {
                 // AI 연결 화면 모양 확인용(AIS1111A01, Debug 전용).
                 TaptionFontRoot {

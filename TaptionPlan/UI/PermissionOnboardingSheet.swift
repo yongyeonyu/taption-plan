@@ -116,7 +116,7 @@ struct PermissionOnboardingSheet: View {
                         Button(language.text("iOS 설정에서 바꾸기", "Change in iOS Settings")) {
                             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                         }
-                        .font(.taption(size: 10, weight: .bold))
+                        .font(.taption(size: 10, weight: TaptionWeight.heading))
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("firstRunOpenSettings")
                     }
@@ -138,7 +138,7 @@ struct PermissionOnboardingSheet: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: TaptionSpacing.compact) {
             Text(language.text("하루는 알아서 기록됩니다", "Your day records itself"))
-                .font(.taption(size: 15, weight: .black))
+                .font(.taption(size: 15, weight: .bold))
                 .foregroundStyle(Color.tpInk)
             Text(language.text("BOKKI Plan은 위치·건강·캘린더를 읽어 하루를 대신 적습니다. 필요한 것만 허용해도 되고, 설정에서 언제든 바꿀 수 있습니다.", "BOKKI Plan reads location, health, and calendar to write your day for you. Allow only what you need and change it anytime in Settings."))
                 .font(.taption(size: 10))
@@ -154,21 +154,21 @@ struct PermissionOnboardingSheet: View {
         HStack(spacing: TaptionSpacing.regular) {
             if isFinished {
                 Button(language.text("시작하기", "Get started")) { finish() }
-                    .font(.taption(size: 11, weight: .bold))
+                    .font(.taption(size: 11, weight: TaptionWeight.heading))
                     .buttonStyle(.borderedProminent)
                     .tint(Color.tpPrimaryFill)
                     .frame(maxWidth: .infinity)
             } else {
                 if !isEmbedded {
                     Button(language.text("전체 건너뛰기", "Skip all")) { finish() }
-                        .font(.taption(size: 10, weight: .bold))
+                        .font(.taption(size: 10, weight: TaptionWeight.heading))
                         .buttonStyle(.plain)
                         .foregroundStyle(Color.tpSecondary)
                         .disabled(isRequesting || model.isRequestingPermission)
                 }
                 Spacer(minLength: 4)
                 Text("\(progress.index + 1) / \(steps.count)")
-                    .font(.taption(size: 10, weight: .bold))
+                    .font(.taption(size: 10, weight: TaptionWeight.heading))
                     .foregroundStyle(Color.tpSecondary)
             }
         }
@@ -189,7 +189,7 @@ struct PermissionOnboardingSheet: View {
                     .background(Color.tpBackground, in: RoundedRectangle(cornerRadius: TaptionRadius.control))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("잠금화면 · 실시간 현황", "Lock Screen · Live Activities"))
-                        .font(.taption(size: 11, weight: .bold))
+                        .font(.taption(size: 11, weight: TaptionWeight.heading))
                         .foregroundStyle(Color.tpInk)
                     Text(language.text(
                         "지금 활동을 잠금화면과 다이나믹 아일랜드에 보여줍니다.",
@@ -201,14 +201,14 @@ struct PermissionOnboardingSheet: View {
                 }
                 Spacer(minLength: 4)
                 Text(liveActivitiesEnabled ? language.text("켜짐", "On") : language.text("꺼짐", "Off"))
-                    .font(.taption(size: 8.5, weight: .bold))
+                    .font(.taption(size: 8.5, weight: TaptionWeight.emphasis))
                     .foregroundStyle(Color.tpSecondary)
             }
             if !liveActivitiesEnabled {
                 Button(language.text("설정 열기", "Open Settings")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
-                .font(.taption(size: 10, weight: .bold))
+                .font(.taption(size: 10, weight: TaptionWeight.heading))
                 .buttonStyle(.borderedProminent)
                 .tint(Color.tpPrimaryFill)
                 .padding(.leading, 38)
@@ -238,7 +238,7 @@ struct PermissionOnboardingSheet: View {
                     )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(step.title)
-                        .font(.taption(size: 11, weight: .bold))
+                        .font(.taption(size: 11, weight: TaptionWeight.heading))
                         .foregroundStyle(Color.tpInk)
                     Text(step.detail)
                         .font(.taption(size: 8))
@@ -250,7 +250,7 @@ struct PermissionOnboardingSheet: View {
                     // 「항상 허용」이 아니면 눌러서 iOS 설정으로 간다(대표 지시).
                     Button { LocationAlwaysPrompt.settingsURL.map { UIApplication.shared.open($0) } } label: {
                         Text(language.text("설정에서 '항상'으로", "Set to Always"))
-                            .font(.taption(size: 8.5, weight: .bold))
+                            .font(.taption(size: 8.5, weight: TaptionWeight.emphasis))
                             .foregroundStyle(Color.tpDanger)
                             .multilineTextAlignment(.trailing)
                             .frame(minHeight: 44)
@@ -258,7 +258,7 @@ struct PermissionOnboardingSheet: View {
                     .buttonStyle(.plain)
                 } else {
                     Text(stateText(step))
-                        .font(.taption(size: 8.5, weight: .bold))
+                        .font(.taption(size: 8.5, weight: TaptionWeight.emphasis))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
@@ -274,7 +274,7 @@ struct PermissionOnboardingSheet: View {
                     Button(language.text("허용하기", "Allow")) {
                         Task { await request(step) }
                     }
-                    .font(.taption(size: 10, weight: .bold))
+                    .font(.taption(size: 10, weight: TaptionWeight.heading))
                     .buttonStyle(.borderedProminent)
                     .tint(Color.tpPrimaryFill)
                     Button(language.text("건너뛰기", "Skip")) {
@@ -282,7 +282,7 @@ struct PermissionOnboardingSheet: View {
                         requestError = nil
                         progress.skipCurrentStep()
                     }
-                    .font(.taption(size: 10, weight: .bold))
+                    .font(.taption(size: 10, weight: TaptionWeight.heading))
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.tpSecondary)
                 }
@@ -404,7 +404,7 @@ struct PermissionOnboardingSheet: View {
     private var allowAllButton: some View {
         Button(action: requestAll) {
             Text(isAllAllowed ? language.text("모두 허용됨", "All allowed") : language.text("모두 허용", "Allow all"))
-                .font(.taption(size: 12, weight: .bold))
+                .font(.taption(size: 12, weight: TaptionWeight.heading))
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(.white)
                 .background(Color.tpPrimaryFill, in: RoundedRectangle(cornerRadius: TaptionRadius.control, style: .continuous))

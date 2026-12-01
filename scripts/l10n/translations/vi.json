@@ -6438,6 +6438,7 @@
 "쓰는 횟수|Usage": "Lượt dùng",
 "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.|No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.": "Không có kết nối nên nội dung này được giữ trên thiết bị và sẽ xử lý khi bạn trực tuyến trở lại. Bạn cũng có thể lưu thành ghi chú ngay bây giờ.",
 "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.|Handled {0} items kept while offline.": "Đã xử lý {0} mục được giữ lại khi ngoại tuyến.",
+"원 예산|KRW budget": "ngân sách KRW",
 "원| KRW": " KRW",
 "위치 좌표·이동 경로·주소, 카드·계좌·주민번호 같은 긴 번호는 기기에서 먼저 지워 보내지 않습니다. 음성은 기기 안에서 글자로 바꾸고 소리는 보내지 않습니다.|Coordinates, routes and addresses, and long numbers like card, account or ID numbers are removed on the device first. Speech is turned into text on the device; audio is never sent.": "Tọa độ vị trí, lộ trình, địa chỉ và các dãy số dài như số thẻ, tài khoản, giấy tờ tùy thân sẽ được xóa trên thiết bị trước khi gửi. Giọng nói được chuyển thành văn bản trên thiết bị; âm thanh không bao giờ được gửi.",
 "장소·일정·메모·가계부 검색|Search places and your records": "Tìm địa điểm và bản ghi của bạn",

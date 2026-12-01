@@ -66,7 +66,7 @@ struct TravelTodayCard: View {
                     let headline = TravelPlanSpend.headline(sheet)
                     let amount = LedgerMoney.text(headline.amount, language: language)
                     Text(headline.isLeftover ? language.text("남은 돈 \(amount)", "\(amount) left") : language.text("쓴 돈 \(amount)", "Spent \(amount)"))
-                        .font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                        .font(.footnote.weight(TaptionWeight.heading).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.8)
                         .foregroundStyle(headline.isLeftover && headline.amount < 0 ? TravelInk.actual : TravelInk.plan)
                 }
                 Spacer(minLength: 0)
@@ -99,12 +99,12 @@ struct TravelTodayCard: View {
 
     private func line(_ label: String, _ title: String, _ detail: String?, isStrong: Bool) -> some View {
         HStack(spacing: 8) {
-            Text(label).font(.caption.weight(.bold)).foregroundStyle(TravelInk.land)
+            Text(label).font(.caption.weight(TaptionWeight.heading)).foregroundStyle(TravelInk.land)
                 .padding(.horizontal, 7).frame(height: 20)
                 .background(isStrong ? TravelInk.plan : TravelInk.plan.opacity(0.55), in: Capsule())
             Text(verbatim: title).font(.subheadline.weight(isStrong ? .semibold : .medium)).lineLimit(1)
             Spacer(minLength: 0)
-            if let detail { Text(detail).font(.footnote.weight(.medium)).opacity(0.8).lineLimit(1).layoutPriority(1) }
+            if let detail { Text(detail).font(.footnote.weight(TaptionWeight.emphasis).monospacedDigit()).opacity(0.8).lineLimit(1).layoutPriority(1) }
         }
         .accessibilityElement(children: .combine)
     }
@@ -309,3 +309,49 @@ extension AppModel {
         await persist()
     }
 }
+
+#if DEBUG
+/// 오늘 카드·돈 줄 모양 확인용(DSN1201A06, Debug 전용): `-todayCardPreview`. 지어낸 하루를 보이고, 실제 기록은 쓰지 않는다.
+struct TravelTodayCardPreviewHost: View {
+    private let model = AppModel()
+    private static let trip = TravelTrip(id: "preview", title: "부산", startDay: "2026-12-01", endDay: "2026-12-03")
+    private static let sheet = LedgerTripSheet(budget: 300_000, otherIncome: 0, myPaid: 82_000, myCost: 82_000, sharedTotal: 0, balances: [:], transfers: [])
+    private static let over = LedgerTripSheet(budget: 50_000, otherIncome: 0, myPaid: 82_000, myCost: 82_000, sharedTotal: 0, balances: [:], transfers: [])
+
+    private var card: TravelTodayCard {
+        TravelTodayCard(
+            model: model, entry: TravelTripDirectory.entry(Self.trip, isStored: true, today: "2026-12-02"), blocks: [], travelMinutes: [:],
+            sheet: Self.sheet, language: .korean, onExpense: {}, onAddStop: {}, onReality: {}, onRaise: {}
+        )
+    }
+
+    private var board: TravelTodayBoard {
+        var board = TravelTodayBoard()
+        board.isEmpty = false
+        board.current = .init(id: "tower", title: "부산타워", startMinute: 14 * 60, endMinute: 15 * 60 + 30)
+        board.remainingMinutes = 40
+        board.next = .init(id: "cafe", title: "카페", startMinute: 16 * 60, endMinute: 17 * 60)
+        board.travelMinutes = 15
+        board.reviews = [.init(stop: .init(id: "lunch", title: "돼지국밥", startMinute: 12 * 60 + 30, endMinute: 13 * 60 + 30), suggestsVisited: true)]
+        return board
+    }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            TravelMoneyBar(sheet: Self.sheet, isUpTo: false, language: .korean) {}
+            TravelMoneyBar(sheet: Self.over, isUpTo: true, language: .korean) {}
+            TravelMoneyBar(sheet: nil, isUpTo: false, language: .korean) {}
+            card.previewContent(board)
+                .background(TravelInk.panel, in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous).stroke(TravelInk.border, lineWidth: 1) }
+            Spacer()
+        }
+        .padding(16)
+        .background(TravelInk.land)
+    }
+}
+
+extension TravelTodayCard {
+    func previewContent(_ board: TravelTodayBoard) -> some View { content(board) }
+}
+#endif

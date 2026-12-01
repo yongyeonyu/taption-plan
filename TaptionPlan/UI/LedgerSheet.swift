@@ -37,7 +37,7 @@ struct LedgerSheet: View {
         return NavigationStack(path: $path) {
             List {
                 Group {
-                summarySection
+                summarySection.monospacedDigit()
                 tripsSection
                 if showsLowerSections { captureSection }
                 ForEach(showsLowerSections ? groups : []) { group in
@@ -222,28 +222,39 @@ struct LedgerSheet: View {
             HStack {
                 Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
                 Spacer()
-                Text(monthTitle).font(.taptionStyle(.headline))
+                Text(monthTitle).font(.taptionStyle(.headline, weight: TaptionWeight.heading))
                 Spacer()
                 Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
             }
             .buttonStyle(.borderless)
             // 표준 가계부 순서: 이월잔액 · 수입 · 지출 · 잔액(LED1111A07).
-            LabeledContent(language.text("이월잔액", "Carried over"), value: LedgerMoney.text(monthCarryOver, language: language))
-            LabeledContent(language.text("수입", "Income"), value: LedgerMoney.text(earned, language: language))
-            LabeledContent(language.text("지출", "Spent"), value: LedgerMoney.text(spent, language: language))
-            LabeledContent(language.text("잔액", "Balance"), value: LedgerMoney.text(monthCarryOver + earned - spent, language: language))
-                .fontWeight(.bold)
+            // DSN1201A01: 금액은 회색 보조색 대신 잉크색으로, 잔액은 굵기·강조색으로 한 단계 올린다(DESIGN.md 글자색 위계).
+            amountRow(language.text("이월잔액", "Carried over"), monthCarryOver)
+            amountRow(language.text("수입", "Income"), earned)
+            amountRow(language.text("지출", "Spent"), spent)
+            amountRow(language.text("잔액", "Balance"), monthCarryOver + earned - spent, emphasized: true)
             if let budget {
                 let left = budget.amountKRW - spent
                 LabeledContent(language.text("예산 남음", "Budget left"), value: LedgerMoney.text(left, language: language))
-                    .foregroundStyle(left < 0 ? Color.tpDanger : Color.primary)
+                    .foregroundStyle(left < 0 ? Color.tpDanger : Color.tpInk)
                 ProgressView(value: min(1, max(0, spent / max(1, budget.amountKRW))))
+                    .tint(left < 0 ? Color.tpDanger : Color.tpAccent)
             }
             if month == LedgerBook.monthKey(.now), let net = summary.todayNet {
                 LabeledContent(language.text("오늘 손익(세후 월급 기준)", "Today's net (after-tax pay)"), value: LedgerMoney.text(net, language: language))
-                    .foregroundStyle(net < 0 ? Color.tpDanger : Color.green)
+                    .foregroundStyle(net < 0 ? Color.tpDanger : Color.tpPositive)
             }
         }
+    }
+
+    private func amountRow(_ title: String, _ value: Double, emphasized: Bool = false) -> some View {
+        LabeledContent {
+            Text(LedgerMoney.text(value, language: language))
+                .foregroundStyle(emphasized ? Color.tpAccent : Color.tpInk)
+        } label: {
+            Text(title).foregroundStyle(emphasized ? Color.tpInk : Color.tpSecondary)
+        }
+        .fontWeight(emphasized ? TaptionWeight.heading : TaptionWeight.body)
     }
 
     private func selectMore(_ action: LedgerMoreMenuItem.Action) {
@@ -291,7 +302,7 @@ struct LedgerRow: View {
     let language: MapHomeLanguage
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: TaptionSpacing.x3) {
             LedgerEntryIcon(entry: entry, size: 24).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
@@ -306,9 +317,10 @@ struct LedgerRow: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                    .font(.tp(15, .semibold))
+                    .font(.tp(15, TaptionWeight.heading))
+                    .monospacedDigit()
                     .strikethrough(entry.canceledAt != nil)
-                    .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.green)
+                    .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.tpPositive)
                 if entry.currency != "KRW", let krw = entry.amountKRW {
                     Text(LedgerMoney.text(krw, language: language))
                         .font(.tp(12, .regular))
@@ -444,6 +456,8 @@ struct LedgerEntryForm: View {
                 }
             HStack {
                 TextField(language.text("금액", "Amount"), text: $amountText).keyboardType(.decimalPad)
+                    // 입력 창에서 가장 중요한 값(DSN1201A08): 한 단계 크게, semibold, 고정폭 숫자.
+                    .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
                 Picker("", selection: $entry.currency) { ForEach(Self.currencies, id: \.self) { Text($0).tag($0) } }
                     .labelsHidden()
             }
@@ -453,16 +467,17 @@ struct LedgerEntryForm: View {
                 if let lot = exchanges.first(where: { (left[$0.id] ?? 0) > 0 }) {
                     let rest = Self.plain(left[lot.id] ?? 0)
                     Text(language.text("환전한 돈으로 셈해요: 1 \(code) = \(Self.plain(lot.krwPerUnit))원 · 남은 돈 \(rest) \(code)", "Using exchanged cash: 1 \(code) = ₩\(Self.plain(lot.krwPerUnit)) · \(rest) \(code) left"))
-                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 } else {
                     let rate = book.dailyRate(code)
                     Text(rate.map { language.text("1 \(code) ≈ \(Int($0.rounded()))원", "1 \(code) ≈ ₩\(Int($0.rounded()))") }
                          ?? language.text("환율을 몰라요. 아래에 직접 넣어 주세요.", "Rate unknown. Enter it below."))
-                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 }
-                TextField(language.text("직접 넣는 환율 (1단위 = 원)", "Manual rate (1 unit = KRW)"), text: $manualRateText).keyboardType(.decimalPad)
+                TextField(language.text("직접 넣는 환율 (1단위 = 원)", "Manual rate (1 unit = KRW)"), text: $manualRateText).keyboardType(.decimalPad).monospacedDigit()
                 TextField(language.text("환전한 금액 (\(code), 비우면 환율만)", "Amount exchanged (\(code), blank = rate only)"), text: $exchangeAmountText)
                     .keyboardType(.decimalPad)
+                    .monospacedDigit()
                     .accessibilityIdentifier("ledgerEntryExchangeAmount")
             }
             Picker(language.text("분류", "Category"), selection: $entry.category) {
@@ -516,7 +531,8 @@ struct LedgerEntryForm: View {
             }
             HStack {
                 TextField(language.text("금액(원)", "Amount (KRW)"), text: $amountText).keyboardType(.numberPad)
-                Text("KRW").foregroundStyle(.secondary)
+                    .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
+                Text("KRW").foregroundStyle(Color.tpSecondary)
             }
             DatePicker(language.text("때", "When"), selection: $entry.occurredAt)
         } footer: {
@@ -602,6 +618,7 @@ struct LedgerBudgetForm: View {
             Form {
             Group {
                 TextField(language.text("이 달 지출 예산(원)", "Spending budget this month (KRW)"), text: $amountText).keyboardType(.numberPad)
+                    .font(.tp(TaptionType.headline, TaptionWeight.heading).monospacedDigit())
             }
             .listRowBackground(Color.tpSurface)
         }
@@ -633,7 +650,14 @@ struct LedgerSettleView: View {
     let language: MapHomeLanguage
     let entries: [LedgerEntry]
     @Environment(\.dismiss) private var dismiss
-    @State private var namesText = ""
+    @State private var namesText: String
+
+    /// `names`는 처음 채워 둘 이름(쉼표로). 화면에서는 비워 열고, 모양 확인용 미리보기만 채운다(DSN1201A09).
+    init(language: MapHomeLanguage, entries: [LedgerEntry], names: String = "") {
+        self.language = language
+        self.entries = entries
+        _namesText = State(initialValue: names)
+    }
 
     var body: some View {
         NavigationStack {
@@ -649,14 +673,14 @@ struct LedgerSettleView: View {
                 let transfers = LedgerSettlement.transfers(entries, people: people, me: me)
                 Section(language.text("보낼 돈", "Transfers")) {
                     if transfers.isEmpty {
-                        Text(language.text("이름을 넣으면 계산해요.", "Enter names to calculate.")).foregroundStyle(.secondary)
+                        Text(language.text("이름을 넣으면 계산해요.", "Enter names to calculate.")).foregroundStyle(Color.tpSecondary)
                     }
                     ForEach(Array(transfers.enumerated()), id: \.offset) { _, transfer in
-                        LabeledContent("\(transfer.from) → \(transfer.to)", value: LedgerMoney.text(transfer.amountKRW, language: language))
+                        LabeledContent("\(transfer.from) → \(transfer.to)") { Self.amount(transfer.amountKRW, language: language, weight: TaptionWeight.heading) }
                     }
                 }
                 Section {
-                    LabeledContent(language.text("함께 쓴 돈", "Total spent"), value: LedgerMoney.text(LedgerBook.total(entries, .expense), language: language))
+                    LabeledContent(language.text("함께 쓴 돈", "Total spent")) { Self.amount(LedgerBook.total(entries, .expense), language: language, weight: TaptionWeight.body) }
                 }
             }
             .listRowBackground(Color.tpSurface)
@@ -667,6 +691,11 @@ struct LedgerSettleView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } } }
         }
+    }
+
+    /// 정산 금액: 잉크색 고정폭 숫자(DSN1201A09). 보낼 돈은 semibold로 합계보다 먼저 보인다.
+    private static func amount(_ krw: Double, language: MapHomeLanguage, weight: Font.Weight) -> some View {
+        Text(LedgerMoney.text(krw, language: language)).fontWeight(weight).monospacedDigit().foregroundStyle(Color.tpInk)
     }
 }
 

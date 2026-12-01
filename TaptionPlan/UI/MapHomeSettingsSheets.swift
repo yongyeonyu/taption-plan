@@ -47,7 +47,7 @@ struct MapHomeCategoryAddSheet: View {
                 Text(editing == nil
                     ? language.text("행동분류 추가", "Add activity category")
                     : language.text("행동분류 수정", "Edit activity category"))
-                    .font(.tp(21, .bold))
+                    .font(.tp(21, TaptionWeight.heading))
                 Spacer()
                 Button(language.text("닫기", "Close")) { dismiss() }
             }
@@ -97,7 +97,7 @@ struct MapHomeCategoryAddSheet: View {
 
             Button(action: save) {
                 Text(editing == nil ? language.text("추가", "Add") : language.text("저장", "Save"))
-                    .font(.tp(16, .bold))
+                    .font(.tp(16, TaptionWeight.heading))
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
             }
@@ -272,13 +272,13 @@ struct MapHomeSecuritySheet: View {
                         )
                     VStack(alignment: .leading, spacing: 3) {
                         Text(language.text("데이터 보호", "Data Protection"))
-                            .font(.tp(21, .bold))
+                            .font(.tp(21, TaptionWeight.heading))
                         Text(hasPIN
                             ? language.text("\(securityPINDigits)자리 비밀번호 등록됨", "\(securityPINDigits)-digit password registered")
                             : language.text("백업 전 비밀번호 등록 필요", "Set a password before backup")
                         )
                         .font(.tp(11.5, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                     }
                     Spacer()
                     Button(language.text("닫기", "Close")) { dismiss() }
@@ -316,7 +316,7 @@ struct MapHomeSecuritySheet: View {
                         "After you change the password, new backups use it. Backup files made earlier still open with the password used at that time."
                     ))
                     .font(.tp(11, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 }
 
                 card(language.text("앱 잠금", "App lock")) {
@@ -341,7 +341,7 @@ struct MapHomeSecuritySheet: View {
                         "Biometrics are only a fast local unlock; biometric data is never stored."
                     ))
                     .font(.tp(11, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 }
 
                 backupCard
@@ -422,7 +422,7 @@ struct MapHomeSecuritySheet: View {
                 "Saved to iCloud Drive/TaptionBackup as one compressed, encrypted file per month. Nothing is uploaded automatically; it runs only when you tap Back up now."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             if needsPasswordEntry {
                 SecureField(language.text("비밀번호", "Password"), text: $backupPassword)
                     .keyboardType(.numberPad)
@@ -447,7 +447,7 @@ struct MapHomeSecuritySheet: View {
                 ProgressView(value: Double(completed), total: Double(max(total, 1)))
                 Text(language.text("백업 중 \(completed)/\(total)", "Backing up \(completed)/\(total)"))
                     .font(.tp(11, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             Button(language.text(isBusy ? "작업 중입니다" : "지금 백업", isBusy ? "Working" : "Back up now")) {
                 let password = self.password
@@ -460,7 +460,7 @@ struct MapHomeSecuritySheet: View {
             if let reason = backupDisabledReason {
                 Text(reason)
                     .font(.tp(11, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             if let report = model.lastBackupReport, report.operation == .backup {
                 reportView(report)
@@ -488,7 +488,7 @@ struct MapHomeSecuritySheet: View {
                 "Only past months whose backup was read back and verified are removed from this device. Run ‘Back up now’ first; settings are never removed."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             if case .offloading = activity {
                 ProgressView().controlSize(.small)
             }
@@ -510,7 +510,7 @@ struct MapHomeSecuritySheet: View {
                 "Enter the password to see backups from every device on this iCloud account. They open with the password used when they were made."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             if showsRestorePasswordField {
                 SecureField(language.text("백업 비밀번호", "Backup password"), text: $restorePassword)
                     .keyboardType(.numberPad)
@@ -535,7 +535,7 @@ struct MapHomeSecuritySheet: View {
                 } else {
                     Text(emptyListingText)
                         .font(.tp(12, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
             }
             ForEach(model.backupListings) { row in
@@ -547,7 +547,7 @@ struct MapHomeSecuritySheet: View {
                     "\(model.backupUnsupportedFileCount) backups from an earlier version cannot be opened here and are not listed. The files are untouched."
                 ))
                 .font(.tp(11, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
             }
             Button {
                 Task { await model.refreshBackupListings(password: listingPassword) }
@@ -569,7 +569,7 @@ struct MapHomeSecuritySheet: View {
                     .font(.tp(13, .semibold))
                 Text(listingDetail(row))
                     .font(.tp(11, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 if row.isOffloaded {
                     Text(language.text("이 기기에서는 정리됨 · 불러올 수 있음", "Cleared from this device · can be restored"))
                         .font(.tp(11, .medium))
@@ -604,7 +604,7 @@ struct MapHomeSecuritySheet: View {
                         .foregroundStyle(item.kind == .rejected ? Color.tpReferenceRose : Color.tpReferenceBlue)
                     Text("\(item.name == "settings" ? language.text("설정", "Settings") : item.name) · \(item.detail)")
                         .font(.tp(11, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -625,16 +625,15 @@ struct MapHomeSecuritySheet: View {
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: TaptionSpacing.x3) {
             Text(title)
-                .font(.tp(15, .semibold))
+                .font(.tp(15, TaptionWeight.heading))
+                .foregroundStyle(Color.tpInk)
             content()
         }
-        .padding(16)
-        .background(
-            Color.tpSurfaceBlue.opacity(0.72),
-            in: RoundedRectangle(cornerRadius: TaptionCorner.medium)
-        )
+        .padding(TaptionSpacing.x4)
+        // DSN1201A02: 차가운 파란 면 대신 평평한 카드(따뜻한 면 + 얇은 선, DESIGN.md 0단계).
+        .taptionCard()
     }
 
     // MARK: 동작
@@ -762,7 +761,7 @@ extension MapHomeSecuritySheet {
             "Sends iPhone and Apple Watch diagnostics plus the previous unfinished session to the developer's analytics service (PostHog). Logs carry no coordinates or raw sensor values."
         ))
         .font(.tp(11, .medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.tpSecondary)
 
         if !upload.isConfigured {
             Text(upload.notConfiguredText)
@@ -795,14 +794,14 @@ extension MapHomeSecuritySheet {
 
         Text(model.diagnosticsLatestLogSummary)
             .font(.tp(10.5, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
 
         Text(language.text(
             "위치 원본(GPS·모션·기압)이 개발자 분석 서비스 PostHog로 전송됩니다.",
             "Raw location data (GPS, motion, pressure) is sent to the developer's analytics service, PostHog."
         ))
         .font(.tp(10.5, .medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.tpSecondary)
 
         HStack(spacing: 10) {
             Button {
@@ -833,7 +832,7 @@ extension MapHomeSecuritySheet {
             }
             .font(.tp(10.5, .medium))
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
         }
         Color.clear.frame(height: 0)
             .confirmationDialog(language.text("위치 원본을 보낼까요?", "Send raw location data?"), isPresented: $isRawConsentPresented, titleVisibility: .visible) {
@@ -885,7 +884,7 @@ struct MapHomeDataControlsRow: View {
                 "Shares every record, including plans, actual records, memos and locations, as one JSON file."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             Button(language.text("모든 데이터 삭제", "Delete all data"), role: .destructive) {
                 isDeleteConfirmationPresented = true
             }
@@ -981,7 +980,7 @@ struct MapHomeLocationSheet: View {
                         language.runtimeText(destination.koreanName, destination.englishName)
                             + language.text(" 위치 설정", " location")
                     )
-                        .font(.tp(20, .bold))
+                        .font(.tp(20, TaptionWeight.heading))
                     if let place, place.point != nil {
                         Text(
                             language.text("현재 저장 상태", "Saved")
@@ -989,7 +988,7 @@ struct MapHomeLocationSheet: View {
                                 + language.runtimeText(FloorLabel.korean(place.floor ?? 1), FloorLabel.english(place.floor ?? 1))
                         )
                             .font(.tp(12, .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     } else {
                         Text(
                             language.text(
@@ -998,7 +997,7 @@ struct MapHomeLocationSheet: View {
                             )
                         )
                             .font(.tp(12, .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     }
                 }
                 Spacer()
@@ -1029,7 +1028,7 @@ struct MapHomeLocationSheet: View {
                     )
             )
                 .font(.tp(13, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
 
             Stepper(value: $floor, in: FloorCalibrationPrompt.range) {
                 HStack {
