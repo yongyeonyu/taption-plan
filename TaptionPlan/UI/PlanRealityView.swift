@@ -217,7 +217,7 @@ struct PlanRealityContent: View {
 
     private func dayButton(_ symbol: String, _ label: String, to days: Int) -> some View {
         Button { onShowDay?(PlanRealityDay.start(dayStart, movedBy: days)) } label: {
-            Image(systemName: symbol).font(.system(size: 15, weight: .bold)).frame(width: 44, height: 44).contentShape(Rectangle())
+            Image(systemName: symbol).font(.system(size: TaptionType.bodyStrong, weight: .bold)).frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(TravelInk.plan)

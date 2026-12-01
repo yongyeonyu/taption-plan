@@ -465,12 +465,12 @@ struct LedgerEntryForm: View {
                 if let lot = exchanges.first(where: { (left[$0.id] ?? 0) > 0 }) {
                     let rest = Self.plain(left[lot.id] ?? 0)
                     Text(language.text("환전한 돈으로 셈해요: 1 \(code) = \(Self.plain(lot.krwPerUnit))원 · 남은 돈 \(rest) \(code)", "Using exchanged cash: 1 \(code) = ₩\(Self.plain(lot.krwPerUnit)) · \(rest) \(code) left"))
-                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 } else {
                     let rate = book.dailyRate(code)
                     Text(rate.map { language.text("1 \(code) ≈ \(Int($0.rounded()))원", "1 \(code) ≈ ₩\(Int($0.rounded()))") }
                          ?? language.text("환율을 몰라요. 아래에 직접 넣어 주세요.", "Rate unknown. Enter it below."))
-                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 }
                 TextField(language.text("직접 넣는 환율 (1단위 = 원)", "Manual rate (1 unit = KRW)"), text: $manualRateText).keyboardType(.decimalPad)
                 TextField(language.text("환전한 금액 (\(code), 비우면 환율만)", "Amount exchanged (\(code), blank = rate only)"), text: $exchangeAmountText)
@@ -528,7 +528,7 @@ struct LedgerEntryForm: View {
             }
             HStack {
                 TextField(language.text("금액(원)", "Amount (KRW)"), text: $amountText).keyboardType(.numberPad)
-                Text("KRW").foregroundStyle(.secondary)
+                Text("KRW").foregroundStyle(Color.tpSecondary)
             }
             DatePicker(language.text("때", "When"), selection: $entry.occurredAt)
         } footer: {
@@ -661,7 +661,7 @@ struct LedgerSettleView: View {
                 let transfers = LedgerSettlement.transfers(entries, people: people, me: me)
                 Section(language.text("보낼 돈", "Transfers")) {
                     if transfers.isEmpty {
-                        Text(language.text("이름을 넣으면 계산해요.", "Enter names to calculate.")).foregroundStyle(.secondary)
+                        Text(language.text("이름을 넣으면 계산해요.", "Enter names to calculate.")).foregroundStyle(Color.tpSecondary)
                     }
                     ForEach(Array(transfers.enumerated()), id: \.offset) { _, transfer in
                         LabeledContent("\(transfer.from) → \(transfer.to)", value: LedgerMoney.text(transfer.amountKRW, language: language))

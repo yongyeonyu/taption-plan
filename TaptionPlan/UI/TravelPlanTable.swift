@@ -258,6 +258,16 @@ enum TravelPlanSelection {
 }
 
 /// 계획표: 이동·식사·관광·숙소 열에 계획 칸을 놓고, 시간축 옆에 실제 기록을 나란히 둔다.
+/// 계획표 칸 안의 작은 글자·아이콘 크기(DSN1201A05). 표가 촘촘해 앱 글자 단계(`TaptionType`, 11pt부터)보다 작은 두 크기를 여기서만 쓴다.
+enum TravelPlanGlyph {
+    /// 칸 제목 앞 체크·메모 같은 아주 작은 표시.
+    static let mark: CGFloat = 8
+    /// 칸 안 시각·금액·상태 아이콘.
+    static let micro: CGFloat = 10
+    /// 선택 막대의 단추 아이콘.
+    static let barIcon: CGFloat = 16
+}
+
 struct TravelPlanTable: View {
     let table: TravelPlanTableModel
     let language: MapHomeLanguage
@@ -461,7 +471,7 @@ struct TravelPlanTable: View {
         let edge: Edge.Set = outward == .leading ? .leading : .trailing
         let extra = TaptionMenuMetrics.minimumHitSize - 22, rise = (TaptionMenuMetrics.minimumHitSize - 24) / 2
         return Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .medium)).frame(width: 22, height: 24)
+            Image(systemName: symbol).font(.system(size: TaptionType.label, weight: TaptionWeight.emphasis)).frame(width: 22, height: 24)
                 .padding(edge, extra).padding(.vertical, rise).contentShape(Rectangle()).padding(edge, -extra).padding(.vertical, -rise)
         }
         .buttonStyle(.plain)
@@ -497,7 +507,7 @@ struct TravelPlanTable: View {
                 context.stroke(line, with: .color(TravelInk.border.opacity(0.7)), lineWidth: 0.5)
                 guard hour < 24 else { continue }
                 context.draw(
-                    Text(String(format: "%02d", hour)).font(.system(size: 11).monospacedDigit()).foregroundStyle(TravelInk.plan.opacity(0.7)),
+                    Text(String(format: "%02d", hour)).font(.system(size: TaptionType.caption).monospacedDigit()).foregroundStyle(TravelInk.plan.opacity(0.7)),
                     at: CGPoint(x: axisWidth - 6, y: y + 8), anchor: .trailing
                 )
             }
@@ -534,13 +544,13 @@ struct TravelPlanTable: View {
     private func cellAddButton(_ cell: TravelPlanCell, columnWidth: CGFloat) -> some View {
         Button { tap(.plus) } label: {
             VStack(spacing: 1) {
-                Image(systemName: "plus").font(.system(size: 15, weight: .bold))
+                Image(systemName: "plus").font(.system(size: TaptionType.bodyStrong, weight: .bold))
                 Text(cell.chosenDuration == nil ? Self.clock(cell.minute) : Self.clock(cell.minute) + "–" + Self.clock(cell.endMinute))
-                    .font(.system(size: 10, weight: .medium).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.system(size: TravelPlanGlyph.micro, weight: TaptionWeight.emphasis).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(width: columnWidth - 4, height: max(30, CGFloat(cell.endMinute - cell.minute) * minuteHeight))
-            .background(TravelInk.actual.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
-            .overlay { RoundedRectangle(cornerRadius: 5).stroke(TravelInk.actual, lineWidth: 1.5) }
+            .background(TravelInk.actual.opacity(0.12), in: RoundedRectangle(cornerRadius: TravelPlanTable.blockCorner, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: TravelPlanTable.blockCorner, style: .continuous).stroke(TravelInk.actual, lineWidth: 1.5) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -558,7 +568,7 @@ struct TravelPlanTable: View {
         HStack(spacing: 2) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(block.title).font(.caption.weight(TaptionWeight.heading)).lineLimit(1)
-                Text(Self.clock(block.startMinute) + "–" + Self.clock(block.endMinute)).font(.system(size: 10).monospacedDigit()).opacity(0.75)
+                Text(Self.clock(block.startMinute) + "–" + Self.clock(block.endMinute)).font(.system(size: TravelPlanGlyph.micro).monospacedDigit()).opacity(0.75)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             nudgeButton(block, minutes: -5, label: language.text("−5분", "−5 min"))
@@ -601,7 +611,7 @@ struct TravelPlanTable: View {
     }
 
     private func barIcon(_ symbol: String, _ label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 16, weight: .medium)).frame(width: TaptionControl.round, height: TaptionControl.round).taptionTouchTarget(visualWidth: TaptionControl.round, visualHeight: TaptionControl.round) }
+        Button(action: action) { Image(systemName: symbol).font(.system(size: TravelPlanGlyph.barIcon, weight: TaptionWeight.emphasis)).frame(width: TaptionControl.round, height: TaptionControl.round).taptionTouchTarget(visualWidth: TaptionControl.round, visualHeight: TaptionControl.round) }
             .buttonStyle(.plain)
             .accessibilityLabel(label)
             .accessibilityIdentifier("travelPlanSelection" + id)
@@ -640,7 +650,7 @@ struct TravelPlanTable: View {
                 .font(.caption2).lineLimit(2).foregroundStyle(TravelInk.actual)
                 .padding(3)
                 .frame(width: columnWidth - 4, height: max(18, height), alignment: .topLeading)
-                .overlay { RoundedRectangle(cornerRadius: 5).stroke(TravelInk.actual, style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
+                .overlay { RoundedRectangle(cornerRadius: TravelPlanTable.blockCorner, style: .continuous).stroke(TravelInk.actual, style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
                 .offset(x: axisWidth + actualWidth + columnWidth * CGFloat(TravelPlanColumns.index(forKind: "sight", in: table.columns)) + 2, y: CGFloat(record.startMinute) * minuteHeight)
                 .accessibilityLabel(language.text("계획에 없던 방문", "Unplanned stop"))
         }
@@ -658,22 +668,22 @@ struct TravelPlanTable: View {
         let laneX = isLifted ? 0 : CGFloat(block.lane) * (laneWidth + 2)
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 2) {
-                if block.status == .done { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)) }
-                if block.status == .late { Image(systemName: "clock.badge.exclamationmark").font(.system(size: 10)).foregroundStyle(TravelInk.actual) }
-                if tightIDs.contains(block.id) { Image(systemName: "figure.run").font(.system(size: 10, weight: .bold)).foregroundStyle(TravelInk.actual) }
-                if block.hasNote { Image(systemName: "note.text").font(.system(size: 8)).opacity(0.7) }
-                if block.spent > 0, height <= 46 || isLifted { Image(systemName: "wonsign.circle.fill").font(.system(size: 10)).foregroundStyle(TravelInk.actual) }
-                if block.tripStatus == .booked, !block.isCancelled { Image(systemName: "checkmark.seal.fill").font(.system(size: 10)).foregroundStyle(TripItemStatus.booked.tint) }
+                if block.status == .done { Image(systemName: "checkmark").font(.system(size: TravelPlanGlyph.mark, weight: .bold)) }
+                if block.status == .late { Image(systemName: "clock.badge.exclamationmark").font(.system(size: TravelPlanGlyph.micro)).foregroundStyle(TravelInk.actual) }
+                if tightIDs.contains(block.id) { Image(systemName: "figure.run").font(.system(size: TravelPlanGlyph.micro, weight: .bold)).foregroundStyle(TravelInk.actual) }
+                if block.hasNote { Image(systemName: "note.text").font(.system(size: TravelPlanGlyph.mark)).opacity(0.7) }
+                if block.spent > 0, height <= 46 || isLifted { Image(systemName: "wonsign.circle.fill").font(.system(size: TravelPlanGlyph.micro)).foregroundStyle(TravelInk.actual) }
+                if block.tripStatus == .booked, !block.isCancelled { Image(systemName: "checkmark.seal.fill").font(.system(size: TravelPlanGlyph.micro)).foregroundStyle(TripItemStatus.booked.tint) }
                 Text(block.title).font(.caption2.weight(TaptionWeight.heading)).strikethrough(block.isCancelled).lineLimit(height > 30 ? 2 : 1)
             }
             if block.isCancelled {
-                Text(language.text("취소됨", "Canceled")).font(.system(size: 10, weight: .bold)).foregroundStyle(TravelInk.actual)
+                Text(language.text("취소됨", "Canceled")).font(.system(size: TravelPlanGlyph.micro, weight: .bold)).foregroundStyle(TravelInk.actual)
             }
             if height > 34 || isLifted {
-                Text(isLifted ? Self.clock(start) + "–" + Self.clock(end) : Self.clock(start)).font(.system(size: 10).monospacedDigit()).opacity(0.75)
+                Text(isLifted ? Self.clock(start) + "–" + Self.clock(end) : Self.clock(start)).font(.system(size: TravelPlanGlyph.micro).monospacedDigit()).opacity(0.75)
             }
             if let money = Self.money(spent: block.spent, planned: block.planned), height > 46, !isLifted {
-                Text((money.isPlanned ? "≈ " : "") + LedgerMoney.text(money.amount, language: language)).font(.system(size: 10, weight: .medium).monospacedDigit())
+                Text((money.isPlanned ? "≈ " : "") + LedgerMoney.text(money.amount, language: language)).font(.system(size: TravelPlanGlyph.micro, weight: TaptionWeight.emphasis).monospacedDigit())
                     .foregroundStyle(money.isPlanned ? TravelInk.plan.opacity(0.7) : TravelInk.actual).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
@@ -717,7 +727,7 @@ struct TravelPlanTable: View {
         ZStack(alignment: .leading) {
             Rectangle().fill(TravelInk.plan).frame(width: width, height: 2).allowsHitTesting(false)
             Button { onExpenseAt(minute) } label: {
-                Text(Self.clock(minute)).font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(TravelInk.land)
+                Text(Self.clock(minute)).font(.system(size: TaptionType.caption, weight: TaptionWeight.emphasis).monospacedDigit()).foregroundStyle(TravelInk.land)
                     .frame(width: Self.leading - 4, height: 24)
                     .background(TravelInk.plan, in: Capsule())
                     .taptionTouchTarget(visualWidth: Self.leading - 4, visualHeight: 24)
