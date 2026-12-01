@@ -2,6 +2,11 @@
 
 열린 요청의 색인입니다. 한 줄은 「ID · 남은 것 · 막힌 이유 · 근거」입니다. 근거를 따로 적지 않은 줄은 같은 ID의 `### 요청 상세`와 `## 검증 기록`을 보면 됩니다. 원인·해결·검증 기준·대표 결정의 원문은 `### 요청 상세`(2026-11-18에 `temp.md`에서 그대로 옮김)에 있습니다. 상태 줄과 상세가 어긋나면 상세와 지금 코드·Git이 맞습니다.
 
+### main 자동 검사 app 작업 실패 — MapLibre 다운로드 (2026-12-01, CI1201A01)
+- 근거: 브리지 지시서 `20261201-1341-plan-branch-merge-owner` 4번. 대표 객관식 2026-12-01 「기록만, 다음 실행 보기」.
+- 확인한 것: `fb626df`·`4b06a610` push 실행에서 실패한 것은 `app` 작업 하나(architecture·app-tests·relay·packages는 통과). 원인은 코드가 아니라 SwiftPM이 `maplibre-native` 릴리스의 `MapLibre.dynamic.xcframework.zip`을 받다가 `badResponseStatusCode(618)`로 끊긴 것. 그 뒤 `37aeb7b6` 실행 둘은 성공이지만 app 작업은 경로 조건으로 건너뜀.
+- 남은 것: 다음에 `app` 작업이 도는 push에서 다시 실패하는지 본다. 되풀이되면 내려받기 재시도나 캐시를 대표와 정한다. 우선순위 낮음.
+
 ### 도시 팩 R2 업로드·Algolia 색인 (2026-11-30, PKS1130A01)
 - 지시: 대표 2026-11-30 19:57 통화 「도시팩을 R2에 올려라」. 목적은 팩 0건이라 빈 Algolia 색인을 채워 공용 검색을 살리는 것.
 - 만든 것: `scripts/trip-pack/fetch_tour_city.py`(TourAPI → 시드·수집 보고), `build_trip_pack.py`의 `source`에 `tour_api` 허용, `docs/TRIP_PACK_PLAN.md` 한 절. 팩 v1 세 도시 — 서울 3,541건 · 부산 1,237건 · 제주 1,685건(합계 6,463건, 실호출 163회).
