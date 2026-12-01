@@ -181,6 +181,14 @@ struct MapHomeNLEClipEditor: View {
         }
         .sheet(isPresented: $isOverwritePresented) { overwriteSheet }
         .overlay(alignment: .top) { editorNoticeBanner }
+        #if DEBUG
+        // `-nlePreview -nleOverwritePreview`: 덮어쓰기 창 모양 확인용으로 열자마자 띄운다(DSN1202A08).
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-nleOverwritePreview") else { return }
+            try? await Task.sleep(for: .seconds(1))
+            presentOverwrite()
+        }
+        #endif
     }
 
     /// 클립 줄이 화면 양옆으로 삐져나오는 폭.

@@ -183,7 +183,7 @@ struct MapHomeNLEOverwriteSheet: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("전체 덮기", "Overwrite all"))
-                    .font(.tp(19, .bold))
+                    .font(.tp(19, TaptionWeight.heading))
                 Text(language.text(
                     "나뉜 클립을 한 번에 같은 분류로 바꿉니다",
                     "Change every split clip to one category at once"
@@ -285,7 +285,7 @@ struct MapHomeNLEOverwriteSheet: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                    .stroke(isPicked ? Color.tpAccent : Color.tpBorder, lineWidth: isPicked ? 1.6 : TaptionBorder.width)
+                    .stroke(isPicked ? Color.tpAccent : Color.tpLine, lineWidth: isPicked ? 1.6 : TaptionBorder.width)
             }
             .contentShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
         }
@@ -341,7 +341,7 @@ struct MapHomeNLEOverwriteSheet: View {
                         dismiss()
                     } label: {
                         Text(language.text("합치기만", "Merge only"))
-                            .font(.tp(14, .bold))
+                            .font(.tp(14, TaptionWeight.heading))
                             .foregroundStyle(Color.tpAccent)
                             .padding(.horizontal, 14)
                             .frame(minHeight: TaptionMenuMetrics.minimumHitSize)
@@ -363,7 +363,7 @@ struct MapHomeNLEOverwriteSheet: View {
                     }
                 } label: {
                     Text(language.text("덮기", "Overwrite"))
-                        .font(.tp(15, .bold))
+                        .font(.tp(15, TaptionWeight.heading))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 22)
                         .frame(minHeight: TaptionMenuMetrics.minimumHitSize)
@@ -392,7 +392,7 @@ struct MapHomeNLEOverwriteSheet: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.tp(11, .bold))
+            .font(.tp(11, TaptionWeight.heading))
             .foregroundStyle(Color.tpSecondary)
     }
 }
