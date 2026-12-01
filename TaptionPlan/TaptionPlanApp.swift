@@ -109,6 +109,8 @@ struct TaptionPlanApp: App {
                 TaptionFontRoot {
                     AssistantSettingsView(model: AppModel(), language: .korean)
                         .font(.taption(size: 17))
+                        // 실제 앱은 AppShellView가 테마로 밝기를 정한다. 미리보기도 같게 해 다크 모드 기기에서 흰 글자가 크림 위에 뜨지 않게(DSR1201A01).
+                        .preferredColorScheme(TaptionUITheme.current.colorScheme)
                 }
             } else {
                 TaptionFontRoot { AppShellView() }
