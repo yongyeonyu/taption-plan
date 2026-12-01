@@ -42,9 +42,17 @@ struct MapHomePlaceNameEditor: View {
             let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
             VStack(alignment: .leading, spacing: 10) {
                 Text(language.text("이름", "Name"))
-                    .font(.tp(14, .bold))
+                    .font(.tp(14, TaptionWeight.heading))
                 TextField(language.text("장소 이름", "Place name"), text: $name)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, TaptionSpacing.x3)
+                    .frame(minHeight: 44)
+                    // 시스템 회색 칸 대신 앱 단색 면 + 따뜻한 얇은 선(DSN1202A03).
+                    .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous)
+                            .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
+                    }
                 Button(language.text("이름 저장", "Save name")) {
                     model.updateFrequentPlaceDetails(
                         place.id,
@@ -84,7 +92,7 @@ struct MapHomePlaceRangeEditor: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(language.text("범위 지정", "Range"))
-                        .font(.tp(14, .bold))
+                        .font(.tp(14, TaptionWeight.heading))
                     Spacer()
                     Toggle(language.text("지도에 범위 표시", "Show on map"), isOn: $showsRanges)
                         .labelsHidden()
@@ -101,7 +109,7 @@ struct MapHomePlaceRangeEditor: View {
                         .font(.tp(13, .semibold))
                     Spacer()
                     Text("\(Int(radiusMeters.rounded()))m")
-                        .font(.tp(13, .bold))
+                        .font(.tp(13, TaptionWeight.heading).monospacedDigit())
                 }
                 Slider(value: $radiusMeters, in: 30...500, step: 10)
                     .tint(Color.tpAccent)
@@ -140,7 +148,7 @@ struct MapHomeMarkerInfoSheet: View {
                         .frame(width: 52, height: 52)
                         .background(Color.tpAccent.opacity(0.12), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                     Text(title)
-                        .font(.tp(20, .bold))
+                        .font(.tp(20, TaptionWeight.heading))
                         .foregroundStyle(Color.tpInk)
                     Spacer()
                 }
@@ -209,6 +217,27 @@ struct MapHomeMarkerInfoSheet: View {
         }
     }
 }
+
+#if DEBUG
+/// `-markerInfoPreview` 전용(DSN1202A03). 좌표가 있는 첫 등록지점으로 랜드마크 창을 연다.
+/// 좌표가 있는 지점이 없으면 첫 지점에 서울시청 좌표를 넣는다(디자인 확인용 시뮬레이터의 시험 자료에만 남는다).
+struct MapHomeMarkerInfoPreviewHost: View {
+    @State private var model = AppModel()
+    @State private var placeID: UUID?
+
+    var body: some View {
+        MapHomeMarkerInfoSheet(kind: .landmark(.home), language: .korean, model: model, placeID: placeID)
+            .onAppear {
+                if let place = model.settings.frequentPlaces.first(where: { $0.point != nil }) {
+                    placeID = place.id
+                } else if let first = model.settings.frequentPlaces.first {
+                    model.setFrequentPlaceLocation(first.id, latitude: 37.5665, longitude: 126.9780)
+                    placeID = first.id
+                }
+            }
+    }
+}
+#endif
 
 /// 하루 요약 시트의 한 줄(대분류 하나). 세부 기록에서 파생한 값만 담는다.
 struct MapHomeDaySummaryEntry: Identifiable, Hashable {
