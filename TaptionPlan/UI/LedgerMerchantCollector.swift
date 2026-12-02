@@ -205,7 +205,7 @@ struct LedgerMerchantShareRow: View {
                 "Only the names of merchants whose icon couldn't be chosen are sent to the developer to add more icons. Amounts, times, locations and accounts are never sent, and nothing is sent when off."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             .fixedSize(horizontal: false, vertical: true)
             if isOn {
                 Text(language.text("보낼 이름 \(pending)개", "\(pending) names to send"))

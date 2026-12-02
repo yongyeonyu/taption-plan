@@ -42,10 +42,10 @@ struct MapHomeLanguageMenuItem: View {
                 Spacer()
                 Text(languagePreferenceTitle(languagePreference))
                     .font(.tp(12, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             .foregroundStyle(Color.tpInk)
             .modifier(MapHomeMenuRowPadding())

@@ -471,7 +471,7 @@ extension MapHomeView {
                 .font(.tp(9, .semibold))
                 .foregroundStyle(color)
             Text(String(info.day))
-                .font(.tp(17, .bold))
+                .font(.tp(17, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
                 .monospacedDigit()
         }
@@ -592,7 +592,7 @@ extension MapHomeView {
         .background(Color.tpSurface.opacity(0.96), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .taptionShadow(.floating)
         .simultaneousGesture(
@@ -796,7 +796,7 @@ extension MapHomeView {
             )
         )
         .font(.tp(11, .medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.tpSecondary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
     }
@@ -831,7 +831,7 @@ extension MapHomeView {
                 )
             )
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             .fixedSize(horizontal: false, vertical: true)
 
             ForEach(missing, id: \.rawValue) { permission in
@@ -853,7 +853,7 @@ extension MapHomeView {
                                 .controlSize(.small)
                         } else {
                             Text(sensorPermissionActionTitle(permission))
-                                .font(.tp(10, .bold))
+                                .font(.tp(10, TaptionWeight.heading))
                         }
                     }
                     .font(.tp(12, .medium))

@@ -120,7 +120,7 @@ struct MapHomeCalendarButton: View {
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(13))))
                         .foregroundStyle(Color.tpSecondary)
                         .background(Color.white, in: Circle())
-                        .overlay { Circle().strokeBorder(Color.tpBorder, lineWidth: TaptionBorder.width) }
+                        .overlay { Circle().strokeBorder(Color.tpLine, lineWidth: TaptionBorder.width) }
                         .offset(x: 2, y: 2)
                 }
         }
@@ -304,7 +304,7 @@ struct MapHomeCalendarConnectSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text(language.text("캘린더 연결", "Connect calendar"))
-                    .font(.tp(21, .bold))
+                    .font(.tp(21, TaptionWeight.heading))
                 Spacer()
                 Button(language.text("닫기", "Close")) { dismiss() }
             }

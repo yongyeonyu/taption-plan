@@ -44,11 +44,11 @@ struct FirstRunCarPage: View {
                             }
                             Spacer(minLength: 0)
                             Image(systemName: isCar ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(isCar ? Color.tpAccent : Color.tpBorder)
+                                .foregroundStyle(isCar ? Color.tpAccent : Color.tpLine)
                         }
                         .padding(12)
                         .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+                        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isCar ? .isSelected : [])

@@ -126,7 +126,7 @@ extension MapHomeView {
         .background(Color.tpSurface.opacity(0.97), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .taptionShadow(.floating)
         .contentShape(Rectangle())
@@ -267,7 +267,7 @@ extension MapHomeView {
         .frame(width: todoPanelWidth - 16, alignment: .leading)
         .padding(8)
         .background(Color.tpBackground.opacity(0.92), in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
         .taptionShadow(.floating)
         // 밖(패널의 다른 곳)을 누르면 열린 계획 카드를 닫는다.
         .simultaneousGesture(TapGesture().onEnded { if openPlanSwipeID != nil { openPlanSwipeID = nil } })
@@ -569,7 +569,7 @@ extension MapHomeView {
                         Text(pendingMemoLocationID != nil
                              ? language.text("이 위치로", "Use this spot")
                              : language.text("여기에 메모", "Memo here"))
-                            .font(.tp(14, .bold))
+                            .font(.tp(14, TaptionWeight.heading))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 18)
                             .frame(minHeight: 40)

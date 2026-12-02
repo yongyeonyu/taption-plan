@@ -112,7 +112,7 @@ struct MapHomeAttributionSheet: View {
     private var attributionList: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(language.text("지도 출처", "Map attribution"))
-                .font(.tp(20, .bold))
+                .font(.tp(20, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
             attributionRow("OpenFreeMap", "© OpenMapTiles · Data from OpenStreetMap")
             attributionRow(
@@ -131,7 +131,7 @@ struct MapHomeAttributionSheet: View {
             .tint(Color.tpAccent)
             VStack(alignment: .leading, spacing: 6) {
                 Text(language.text("날씨", "Weather"))
-                    .font(.tp(13, .bold))
+                    .font(.tp(13, TaptionWeight.heading))
                     .foregroundStyle(Color.tpSecondary)
                 WeatherAttributionView(language: language)
             }
@@ -146,7 +146,7 @@ struct MapHomeAttributionSheet: View {
     private func attributionRow(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.tp(13, .bold))
+                .font(.tp(13, TaptionWeight.heading))
                 .foregroundStyle(Color.tpSecondary)
             Text(text)
                 .font(.tp(15, .medium))
@@ -542,7 +542,7 @@ struct MapHomeStatusBand: View, Equatable {
                 Spacer(minLength: 0)
                 Button(action: action(kind)) {
                     Text(actionTitle(kind))
-                        .font(.tp(12, .bold))
+                        .font(.tp(12, TaptionWeight.heading))
                         .foregroundStyle(Color.tpAccent)
                         .lineLimit(1)
                         .frame(minWidth: TaptionMenuMetrics.minimumHitSize, minHeight: TaptionMenuMetrics.minimumHitSize)

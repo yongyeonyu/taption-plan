@@ -61,7 +61,7 @@ struct TravelMapVideoSection: View {
         VStack(alignment: .leading, spacing: 10) {
             if let trip, trip.isRenderable {
                 routeText(trip)
-                    .font(.tp(14, .bold))
+                    .font(.tp(14, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                 Text(summary(trip))
                     .font(.tp(12, .medium).monospacedDigit())
@@ -152,7 +152,7 @@ struct TravelMapVideoSection: View {
             EmptyView()
         case .saved:
             Label(language.text("사진에 저장됨", "Saved to Photos"), systemImage: "checkmark.circle.fill")
-                .font(.tp(15, .bold))
+                .font(.tp(15, TaptionWeight.heading))
                 .foregroundStyle(Color.tpAccent)
         case .idle, .failed:
             Button(action: openEditor) {
@@ -168,7 +168,7 @@ struct TravelMapVideoSection: View {
             .buttonStyle(.plain)
             Button(action: start) {
                 Label(language.text("영상 만들기", "Make video"), systemImage: "film")
-                    .font(.tp(16, .bold))
+                    .font(.tp(16, TaptionWeight.heading))
                     .frame(maxWidth: .infinity, minHeight: TaptionControl.primary)
                     .foregroundStyle(.white)
                     .background(Color.tpPrimaryFill, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))

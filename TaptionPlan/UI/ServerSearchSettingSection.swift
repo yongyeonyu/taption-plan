@@ -17,7 +17,7 @@ struct ServerSearchSettingSection: View {
             case .available: switchSection
             case .onDeviceOnly:
                 TPSection(language.text("기록 검색", "Record search")) {
-                    Text(language.text("기기 안 검색만", "On-device search only")).foregroundStyle(.secondary)
+                    Text(language.text("기기 안 검색만", "On-device search only")).foregroundStyle(Color.tpSecondary)
                 }
             case .unknown: Color.clear.frame(height: 0)
             }
@@ -36,7 +36,7 @@ struct ServerSearchSettingSection: View {
             ))
             .disabled(isTurningOff)
             if isTurningOff {
-                Text(language.text("끄는 중…", "Turning off…")).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(language.text("끄는 중…", "Turning off…")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(language.text("켜면 “지난달에 부산 갔을 때 어디 들렀지?”처럼 날짜나 단어가 기억나지 않아도 의미로 과거 기록을 찾아 줍니다.",
@@ -49,7 +49,7 @@ struct ServerSearchSettingSection: View {
                                    "Turn it off to search on this device only; the app asks the server to delete its search data."))
             }
             .font(.taptionStyle(.caption))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
         }
         .alert(language.text("검색할 때 기록의 짧은 글이 서버를 거칩니다", "Short text from your records passes through the server when you search"), isPresented: $isConfirming) {
             Button(language.text("켜기", "Turn on")) { enabled = true }

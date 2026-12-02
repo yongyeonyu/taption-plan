@@ -50,7 +50,7 @@ struct AssistantExternalConsentSection: View {
                 Label {
                     Text(verbatim: line).font(.taptionStyle(.footnote))
                 } icon: {
-                    Image(systemName: "circle.fill").font(.system(size: 5)).foregroundStyle(.secondary)
+                    Image(systemName: "circle.fill").font(.system(size: 5)).foregroundStyle(Color.tpSecondary)
                 }
             }
             Button(language.text("동의하고 연결 안내 보기", "Agree and show setup")) {

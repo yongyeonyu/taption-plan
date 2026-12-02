@@ -236,7 +236,7 @@ struct TravelColumnEditorSheet: View {
                             TextField(title(index), text: Binding(get: { rows.name(row.id) }, set: { rows.rename(row.id, to: $0) }))
                                 .accessibilityIdentifier("travelColumnName-\(index)")
                             Text(row.column.kinds.compactMap { TripImportItem.Kind(rawValue: $0)?.planName }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                .font(.caption).foregroundStyle(Color.tpSecondary).lineLimit(2)
                         }
                     }
                     .onMove { rows.move(fromOffsets: $0, toOffset: $1) }

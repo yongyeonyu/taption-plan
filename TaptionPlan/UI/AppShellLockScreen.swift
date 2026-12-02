@@ -124,7 +124,7 @@ struct AppLockPINSheet: View {
                 .keyboardType(.numberPad)
                 .textContentType(.password)
                 .multilineTextAlignment(.center)
-                .font(.tp(22, .bold))
+                .font(.tp(22, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
                 .padding(.horizontal, 18)
                 .frame(width: 210, height: 48)

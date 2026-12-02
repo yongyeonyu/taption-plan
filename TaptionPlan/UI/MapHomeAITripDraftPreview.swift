@@ -31,7 +31,7 @@ struct MapHomeAITripDraftPreview: View {
                     Text(outline.title).font(.tp(13, .semibold)).lineLimit(1)
                     if outline.isDraft {
                         Text(language.text("가안", "Draft"))
-                            .font(.tp(10, .bold))
+                            .font(.tp(10, TaptionWeight.heading))
                             .padding(.horizontal, 5).padding(.vertical, 1)
                             .foregroundStyle(Color.tpAccent)
                             .background(Capsule().stroke(Color.tpAccent, lineWidth: 1))

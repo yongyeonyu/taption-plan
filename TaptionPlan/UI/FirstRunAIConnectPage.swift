@@ -71,7 +71,7 @@ struct AIConnectDemo: View {
                         .foregroundStyle(index == cut ? Color.white : Color.tpSecondary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(index == cut ? Color.tpAccent : Color.tpBorder.opacity(0.25), in: Capsule())
+                        .background(index == cut ? Color.tpAccent : Color.tpLine.opacity(0.25), in: Capsule())
                         .frame(maxWidth: .infinity)
                 }
             }

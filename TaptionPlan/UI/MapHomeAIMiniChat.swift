@@ -411,7 +411,7 @@ struct MapHomeAIMiniChat: View {
             TextField(dictation.isListening ? language.text("듣고 있어요…", "Listening…") : language.text("무엇을 할까요?", "What should I do?"),
                       text: $input, axis: .vertical)
                 .lineLimit(1...3)
-                .textFieldStyle(.roundedBorder)
+                .tpInputField()
                 .focused($inputFocused)
                 .submitLabel(.send)
                 .onSubmit { send() }
@@ -478,7 +478,7 @@ struct MapHomeAIMiniChat: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
             .background(Capsule().fill(Color.tpSurface))
-            .overlay(Capsule().stroke(Color.tpBorder, lineWidth: 0.5))
+            .overlay(Capsule().stroke(Color.tpLine, lineWidth: 0.5))
             .contentShape(Capsule())
         }
         .accessibilityLabel(language.text("보낼 AI 고르기", "Choose the AI"))

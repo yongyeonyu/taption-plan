@@ -289,7 +289,7 @@ struct AITaskPanel: View {
         }
         .padding(10)
         .background(Color.tpCard.opacity(0.9), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
     }
 
     private func statusChip(_ status: AITaskQueue.Status) -> some View {
@@ -403,7 +403,7 @@ struct AssistantQuestionList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .background(Color.tpCard.opacity(0.9), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
     }
 }
 
@@ -432,7 +432,7 @@ private struct AssistantQuestionCard: View {
             HStack(spacing: 6) {
                 TextField(language.text("직접 입력", "Type your own answer"), text: $typed)
                     .font(.taptionStyle(.caption))
-                    .textFieldStyle(.roundedBorder)
+                    .tpInputField()
                     .submitLabel(.send)
                     .onSubmit(send)
                 Button(language.text("답하기", "Answer"), action: send)

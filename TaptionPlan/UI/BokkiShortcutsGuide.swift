@@ -170,7 +170,7 @@ struct BokkiPaymentAddPopup: View {
                                 .resizable()
                                 .scaledToFit()
                                 .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width))
+                                .overlay(RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width))
                                 .frame(maxHeight: 420)
                                 .accessibilityHidden(true)
                             Text(all[index].text)
@@ -300,14 +300,14 @@ struct BokkiPaymentAutomationSetup: View {
             VStack(spacing: 18) {
                 Text(verbatim: "\(index + 1) / \(all.count)")
                     .font(.taptionStyle(.subheadline, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 Text(current.title)
                     .font(.taptionStyle(.title3, weight: .bold))
                     .multilineTextAlignment(.center)
                 mockScreen(current)
                 Text(current.note)
                     .font(.taptionStyle(.subheadline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                     .multilineTextAlignment(.center)
                 Spacer(minLength: 0)
                 BokkiGuideActions(
@@ -341,11 +341,11 @@ struct BokkiPaymentAutomationSetup: View {
                 }
                 .padding(.horizontal, 14).padding(.vertical, 11)
                 .background(offset == step.pick ? Color.accentColor.opacity(0.14) : Color.clear)
-                .overlay(alignment: .top) { Rectangle().fill(Color.tpBorder).frame(height: 0.5) }
+                .overlay(alignment: .top) { Rectangle().fill(Color.tpLine).frame(height: 0.5) }
             }
         }
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width))
+        .overlay(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width))
         .accessibilityHidden(true)
     }
 }

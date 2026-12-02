@@ -123,7 +123,7 @@ struct MapHomeSalarySettingsSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 if !showsOnlyPayInput {
                     Text(language.text("연봉 카운터", "Salary counter"))
-                        .font(.tp(22, .bold))
+                        .font(.tp(22, TaptionWeight.heading))
                     Text(isAILinked
                         ? language.text(
                             "업무 시간에만 번 돈이 쌓여요. AI를 연결했다면 급여 설정을 AI도 읽고 바꿀 수 있어요.",
@@ -248,7 +248,7 @@ struct MapHomeSalarySettingsSheet: View {
                             ))
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
-                            .textFieldStyle(.roundedBorder)
+                            .tpInputField()
                             .frame(width: 130)
                             Text(currencyUnit).font(.tp(13))
                         }
@@ -378,7 +378,7 @@ struct MapHomeSalarySettingsSheet: View {
                 TextField("0", text: $directText)
                     .keyboardType(region.usesDecimalCurrency ? .decimalPad : .numberPad)
                     .multilineTextAlignment(.trailing)
-                    .textFieldStyle(.roundedBorder)
+                    .tpInputField()
                     .frame(width: 130)
                     .onChange(of: directText) { _, _ in saveDirectAmount() }
                 Text(currencyUnit).font(.tp(13))
@@ -426,7 +426,7 @@ struct MapHomeSalarySettingsSheet: View {
             dismiss()
         } label: {
             Text(language.text("저장", "Save"))
-                .font(.tp(16, .bold))
+                .font(.tp(16, TaptionWeight.heading))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(Color.tpAccent, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -502,7 +502,7 @@ struct MapHomeSalarySettingsSheet: View {
             ))
                 .keyboardType(region.usesDecimalCurrency ? .decimalPad : .numberPad)
                 .multilineTextAlignment(.trailing)
-                .textFieldStyle(.roundedBorder)
+                .tpInputField()
                 .frame(width: 130)
                 .onChange(of: text.wrappedValue) { _, _ in onChange() }
             Text(unit).font(.tp(13))

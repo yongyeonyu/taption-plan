@@ -35,14 +35,14 @@ struct SharedRulesView: View {
                     • Only what the operator reviews and approves becomes a shared rule for everyone. Nothing goes out before approval.
                     (See the privacy policy for details)
                     """))
-                .font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
+                .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
             } header: {
                 Text(language.text("개인정보 처리 요약", "Privacy summary"))
                     .tpSectionHeader()
             }
             .tpListRows()
             Section {
-                if rules.isEmpty { Text(language.text("받은 공통 규칙이 아직 없어요.", "No shared rules yet.")).foregroundStyle(.secondary) }
+                if rules.isEmpty { Text(language.text("받은 공통 규칙이 아직 없어요.", "No shared rules yet.")).foregroundStyle(Color.tpSecondary) }
                 ForEach(rules) { rule in
                     Toggle(isOn: Binding(get: { !off.contains(rule.id) }, set: { on in
                         SharedRuleStore.setEnabled(rule.id, on)
@@ -50,7 +50,7 @@ struct SharedRulesView: View {
                     })) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(AssistantRuleListView.title(rule.type, language)).font(.taptionStyle(.subheadline, weight: .semibold))
-                            Text(verbatim: AssistantRuleListView.summary(rule)).font(.taptionStyle(.footnote)).foregroundStyle(.secondary).lineLimit(3)
+                            Text(verbatim: AssistantRuleListView.summary(rule)).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary).lineLimit(3)
                         }
                     }
                 }

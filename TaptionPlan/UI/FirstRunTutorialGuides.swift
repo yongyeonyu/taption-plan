@@ -89,7 +89,7 @@ struct FirstRunWelcomePage: View {
                 FirstRunMascot(scene: .groom, size: 120)
                     .frame(maxWidth: .infinity)
                 Text("BOKKI Plan")
-                    .font(.tp(30, .bold))
+                    .font(.tp(30, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                     .accessibilityAddTraits(.isHeader)
                 Text(language.text("하루가 지도 위에 저절로 기록됩니다. 무엇부터 하면 되는지 차례로 알려 드릴게요.", "Your day records itself on a map. Here's what to do first, one step at a time."))
@@ -331,7 +331,7 @@ struct FirstRunAppleWatchPage: View {
     private var askContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(language.text("Apple Watch가 있나요?", "Do you have an Apple Watch?"))
-                .font(.tp(17, .bold))
+                .font(.tp(17, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
             actionButton(language.text("있어요", "Yes"), identifier: "firstRunWatchYes") { hasWatchAnswer = true }
             actionButton(language.text("없어요", "No"), identifier: "firstRunWatchNo", isPrimary: false) { hasWatchAnswer = false }
@@ -776,12 +776,12 @@ struct FirstRunPermissionSettingsRow: View {
                         .font(.tp(14, .medium))
                     Text(language.text("위치, 건강, 사진, 캘린더, 알림", "Location, Health, Photos, Calendar, Notifications"))
                         .font(.tp(10.5, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             .foregroundStyle(Color.primary)
             .padding(.vertical, 8)
@@ -793,7 +793,7 @@ struct FirstRunPermissionSettingsRow: View {
         .sheet(isPresented: $isPresented) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(language.text("권한 설정", "Permission settings"))
-                    .font(.tp(18, .bold))
+                    .font(.tp(18, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                     .padding(.horizontal, 18)
                     .padding(.top, 22)
@@ -826,12 +826,12 @@ struct FirstRunTutorialReplayRow: View {
                         .font(.tp(14, .medium))
                     Text(language.text("권한, 설정, 화면 사용법", "Permissions, setup, how to use the screen"))
                         .font(.tp(10.5, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             .foregroundStyle(Color.primary)
             .padding(.vertical, 8)

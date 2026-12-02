@@ -11,7 +11,7 @@ struct SeasonPackCreditsRow: View {
             HStack {
                 Text(language.text("시즌 팩 음원 출처", "Season pack music credits"))
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.tpSecondary)
             }
             .contentShape(Rectangle())
         }
@@ -32,7 +32,7 @@ struct SeasonPackUpdateRow: View {
             Text(language.text("시즌 팩 업데이트", "Season pack updates"))
             Spacer()
             Text(center.downloadStatus.label(language: AnnouncementPolicy.languageCode(language: language)))
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(Color.tpSecondary)
             if case .downloading(let received, let total) = center.downloadStatus, total > 0 {
                 ProgressView(value: Double(received), total: Double(total)).frame(width: 44)
             }

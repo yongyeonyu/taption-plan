@@ -68,7 +68,7 @@ struct LedgerMemoTabs: View {
                     .overlay(alignment: .topTrailing) {
                         if let badge {
                             Text(badge)
-                                .font(.tp(9, .bold))
+                                .font(.tp(9, TaptionWeight.heading))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 4)

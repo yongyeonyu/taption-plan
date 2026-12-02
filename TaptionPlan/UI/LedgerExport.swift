@@ -287,7 +287,7 @@ struct LedgerDaySummarySection: View {
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
                     Text(LedgerMoney.text(LedgerBook.total(entries, .expense), language: language))
-                        .font(.tp(15, .bold))
+                        .font(.tp(15, TaptionWeight.heading))
                         .foregroundStyle(Color.tpInk)
                 }
                 ForEach(entries) { entry in

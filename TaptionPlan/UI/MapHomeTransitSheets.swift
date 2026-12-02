@@ -387,7 +387,7 @@ struct MapHomeTransitLocationsSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous)
-                        .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                        .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
                         .allowsHitTesting(false)
                 }
                 .overlay(alignment: .topLeading) {

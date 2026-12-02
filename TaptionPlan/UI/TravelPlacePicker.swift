@@ -44,7 +44,7 @@ struct TravelPlacePicker: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(place.name).foregroundStyle(TravelInk.plan)
                                 if let detail = details[place.id], !detail.isEmpty {
-                                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(detail).font(.caption).foregroundStyle(Color.tpSecondary).lineLimit(1)
                                 }
                             }
                         }
@@ -60,7 +60,7 @@ struct TravelPlacePicker: View {
                         .accessibilityIdentifier("travelPlaceAddPlain")
                     }
                     if didSearch, results.isEmpty, !isSearching {
-                        Text(language.text("찾은 곳이 없습니다. 다른 이름으로 찾아 보세요.", "Nothing found. Try another name.")).font(.footnote).foregroundStyle(.secondary)
+                        Text(language.text("찾은 곳이 없습니다. 다른 이름으로 찾아 보세요.", "Nothing found. Try another name.")).font(.footnote).foregroundStyle(Color.tpSecondary)
                     }
                 }
             }

@@ -81,7 +81,7 @@ struct ServerAIConsentSection: View {
             } else {
                 Text(consent.declined ? language.text("서버 AI를 쓰지 않아요. 기기 안에서만 처리합니다.", "Server AI is off. Everything is handled on this device.")
                                       : language.text("아직 동의하지 않았어요. 미니 채팅에서 서버 AI를 처음 쓸 때 묻습니다.", "Not agreed yet. You'll be asked the first time the mini chat needs server AI."))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 if consent.declined {
                     Button(language.text("다음에 다시 묻기", "Ask me again next time")) {
                         AssistantAIConsent.reset()

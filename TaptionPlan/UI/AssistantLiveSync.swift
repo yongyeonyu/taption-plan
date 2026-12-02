@@ -300,7 +300,7 @@ struct AssistantLiveSyncSettingRow: View {
             Text(language.text("1초는 통화 중 빠른 모드로, 30분 뒤 3초로 돌아와요. 저전력 모드에서는 3초로 확인해요.",
                                "1 s is a fast mode for calls and returns to 3 s after 30 minutes. Low Power Mode checks every 3 s."))
                 .font(.taptionStyle(.caption))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
         }
     }
 }

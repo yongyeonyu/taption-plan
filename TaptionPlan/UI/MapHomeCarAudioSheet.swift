@@ -59,7 +59,7 @@ struct MapHomeCarAudioSheet: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("내 차 오디오", "My car audio"))
-                    .font(.tp(19, .bold))
+                    .font(.tp(19, TaptionWeight.heading))
                 Text(language.text(
                     "등록한 기기가 연결된 이동은 자동차로 확정합니다",
                     "Trips with a registered device connected are confirmed as car"
@@ -169,7 +169,7 @@ struct MapHomeCarAudioSheet: View {
     private func actionButton(_ title: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.tp(12, .bold))
+                .font(.tp(12, TaptionWeight.heading))
                 .foregroundStyle(filled ? .white : Color.tpAccent)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 32)
@@ -186,7 +186,7 @@ struct MapHomeCarAudioSheet: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.tp(11, .bold))
+            .font(.tp(11, TaptionWeight.heading))
             .foregroundStyle(Color.tpSecondary)
     }
 

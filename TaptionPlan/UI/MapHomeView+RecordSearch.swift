@@ -39,7 +39,7 @@ extension MapHomeView {
     var tripSearchHeader: some View {
         Text(language.text("여행 팩·도시", "Trips & cities"))
             .font(.tp(11, .semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .frame(height: MapHomeSearchLayoutMath.searchRowHeight, alignment: .bottom)
@@ -69,7 +69,7 @@ extension MapHomeView {
                         .lineLimit(1)
                     Text(detail.isEmpty ? badge : badge + " · " + detail)
                         .font(.tp(11, .regular))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -121,7 +121,7 @@ extension MapHomeView {
             }
         }
         .font(.tp(11, .semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.tpSecondary)
         .padding(.horizontal, 12)
         .frame(height: MapHomeSearchLayoutMath.searchRowHeight, alignment: .bottom)
     }
@@ -158,7 +158,7 @@ extension MapHomeView {
                         .lineLimit(1)
                     Text(hit.detail)
                         .font(.tp(11, .regular))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)

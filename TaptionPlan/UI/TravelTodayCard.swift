@@ -191,7 +191,7 @@ struct TravelTodayReviewSheet: View {
                                 .padding(14)
                                 .background(TravelInk.planTint.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             HStack {
-                                Text(language.text("남은 확인 \(waiting.count)개", "\(waiting.count) left")).font(.footnote).foregroundStyle(.secondary)
+                                Text(language.text("남은 확인 \(waiting.count)개", "\(waiting.count) left")).font(.footnote).foregroundStyle(Color.tpSecondary)
                                 Spacer()
                                 Button(language.text("나중에", "Later")) { deferred.insert(review.id) }.font(.footnote.weight(.semibold))
                             }
@@ -205,12 +205,12 @@ struct TravelTodayReviewSheet: View {
                         }
                         if !board.done.isEmpty {
                             Divider()
-                            Text(language.text("확정한 일정", "Confirmed")).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(language.text("확정한 일정", "Confirmed")).font(.footnote.weight(.semibold)).foregroundStyle(Color.tpSecondary)
                             ForEach(board.done) { done in
                                 HStack(spacing: 8) {
                                     Image(systemName: done.mark.symbol)
                                     Text(verbatim: done.stop.title).lineLimit(1)
-                                    Text(done.mark.title(language)).font(.footnote).foregroundStyle(.secondary)
+                                    Text(done.mark.title(language)).font(.footnote).foregroundStyle(Color.tpSecondary)
                                     Spacer(minLength: 0)
                                     Button(language.text("되돌리기", "Undo")) {
                                         TravelTodayText.confirm(nil, model: model, tripID: tripID, itemID: done.stop.id)

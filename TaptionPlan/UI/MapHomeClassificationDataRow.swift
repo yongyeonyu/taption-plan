@@ -36,7 +36,7 @@ struct MapHomeClassificationDataRow: View {
                 "When on, each time you fix a classification only the time of day, length, average speed, step count and the classification before → after with its confidence are kept on this device. Coordinates, place names, event titles and dates are never included. Nothing is sent automatically; data leaves only when you tap Export (a file) or Send to server (after a preview you confirm)."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             .fixedSize(horizontal: false, vertical: true)
             if !isOn, total > 0 {
                 Text(language.text(
@@ -44,7 +44,7 @@ struct MapHomeClassificationDataRow: View {
                     "Turning it off stops collecting. The \(total) already collected stay until you tap Delete."
                 ))
                 .font(.tp(11, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
             Text(language.text("기기에 \(total)건 모음", "\(total) collected on this device"))

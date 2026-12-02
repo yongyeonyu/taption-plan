@@ -16,7 +16,7 @@ struct GPXExportCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 DatePicker(language.text("시작", "From"), selection: $from, in: ...Date.now, displayedComponents: .date)
-                Text(verbatim: "–").foregroundStyle(.secondary)
+                Text(verbatim: "–").foregroundStyle(Color.tpSecondary)
                 DatePicker(language.text("끝", "To"), selection: $to, in: ...Date.now, displayedComponents: .date)
             }
             .labelsHidden()
@@ -42,7 +42,7 @@ struct GPXExportCard: View {
                                  "Contains location points only (latitude, longitude, altitude, time). No activities, health, ledger or memos. Opens in other map and fitness apps.")
                  : status)
                 .font(.tp(10.5, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
         }
         .task(id: Range(from: from, to: to)) { await load() }
     }
@@ -124,7 +124,7 @@ struct GPSDataMenuSection<Row: View>: View {
                 row.overlay(alignment: .topTrailing) {
                     Image(systemName: isOpen ? "chevron.up" : "chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .bold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                         .padding(12)
                 }
             }

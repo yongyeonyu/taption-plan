@@ -27,7 +27,7 @@ struct MapHomeEnergyCurveCard: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("컨디션 에너지 곡선", "Condition energy curve"))
-                    .font(.tp(15, .bold))
+                    .font(.tp(15, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                 Text(day.formatted(Date.FormatStyle().month().day().weekday().locale(language.locale)))
                     .font(.tp(12, .medium))

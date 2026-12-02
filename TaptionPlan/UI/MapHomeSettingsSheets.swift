@@ -65,7 +65,7 @@ struct MapHomeCategoryAddSheet: View {
             .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium))
             .overlay {
                 RoundedRectangle(cornerRadius: TaptionCorner.medium)
-                    .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                    .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
             }
 
             // 분류 메뉴에 나올 고양이 그림을 그대로 보여 주고 고른다. 기호 아이콘은 겹치지 않게 알아서 붙인다.

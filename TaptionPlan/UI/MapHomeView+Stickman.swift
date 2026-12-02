@@ -255,12 +255,12 @@ extension MapHomeView {
                         .lineLimit(1)
                     Text(language.runtimeText(location.kind.title, location.kind.englishTitle))
                         .font(.tp(9.5, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "location.fill")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(9)), weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             .foregroundStyle(Color.primary)
             .padding(.horizontal, 9)

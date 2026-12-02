@@ -129,7 +129,7 @@ struct FirstRunTutorialView: View {
         return HStack(spacing: 7) {
             ForEach(steps) { item in
                 Capsule()
-                    .fill(item == step ? Color.tpAccent : Color.tpBorder.opacity(0.5))
+                    .fill(item == step ? Color.tpAccent : Color.tpLine.opacity(0.5))
                     .frame(width: item == step ? 22 : 7, height: 7)
             }
         }
@@ -745,7 +745,7 @@ private struct FirstRunPasswordPage: View {
         SecureField(title, text: text)
             .keyboardType(.numberPad)
             .textContentType(.newPassword)
-            .textFieldStyle(.roundedBorder)
+            .tpInputField()
             .accessibilityIdentifier(id)
             .onChange(of: text.wrappedValue) { _, value in
                 let digits = String(value.filter(\.isNumber).prefix(PlanPINVerifier.currentDigits))

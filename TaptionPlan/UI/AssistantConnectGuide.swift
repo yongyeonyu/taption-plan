@@ -188,9 +188,9 @@ struct AssistantGuideSection: View {
             if let step = steps.indices.contains(index) ? steps[index] : nil {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(language.text("\(index + 1) / \(steps.count) 단계", "Step \(index + 1) of \(steps.count)"))
-                        .font(.taptionStyle(.caption, weight: .semibold)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption, weight: .semibold)).foregroundStyle(Color.tpSecondary)
                     Text(step.title).font(.taptionStyle(.headline))
-                    Text(step.detail).font(.taptionStyle(.footnote)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(step.detail).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary).fixedSize(horizontal: false, vertical: true)
                     if let shot = step.shot { AssistantGuideShotView(shot: shot, language: language) }
                     if step.action == .check, isConnected {
                         Label(language.text("연결됨", "Connected"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -233,10 +233,10 @@ struct AssistantGuideShotView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10)).accessibilityLabel(shot.caption)
             } else {
                 RoundedRectangle(cornerRadius: 10).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4]))
-                    .foregroundStyle(.secondary).frame(height: 120)
-                    .overlay(Text(language.text("화면 사진 준비 중", "Screenshot coming soon")).font(.taptionStyle(.caption)).foregroundStyle(.secondary))
+                    .foregroundStyle(Color.tpSecondary).frame(height: 120)
+                    .overlay(Text(language.text("화면 사진 준비 중", "Screenshot coming soon")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary))
             }
-            Text(shot.caption).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+            Text(shot.caption).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
         }
         .frame(maxWidth: .infinity)
     }

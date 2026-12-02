@@ -590,6 +590,19 @@ extension View {
         tpCardSurface(radius: radius).taptionShadow(.card)
     }
 
+    /// 입력 칸: 시스템 회색 둥근 칸(`.roundedBorder`) 대신 앱 단색 면 + 따뜻한 얇은 선, 최소 44pt(DSN1202A18).
+    func tpInputField() -> some View {
+        textFieldStyle(.plain)
+            .padding(.horizontal, TaptionSpacing.x3)
+            .padding(.vertical, TaptionSpacing.x2)
+            .frame(minHeight: 44)
+            .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous)
+                    .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
+            }
+    }
+
     /// 기록·카드 면. 그라데이션 없이 단색으로 두고 `tint`는 아주 옅게만 섞는다.
     /// 흐림(material)을 쓰지 않아 시간표 제스처 예산을 지킨다.
     func tpCardSurface(

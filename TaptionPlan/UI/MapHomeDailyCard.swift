@@ -232,7 +232,7 @@ struct MapHomeDailyCardView: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(data.dateText).font(.tp(34, .bold))
+                        Text(data.dateText).font(.tp(34, TaptionWeight.heading))
                         Text(data.weekdayText).font(.tp(18, .semibold)).foregroundStyle(Color.tpSecondary)
                     }
                     Spacer()
@@ -311,7 +311,7 @@ struct MapHomeDailyCardView: View {
                     .minimumScaleFactor(0.6)
             }
             .foregroundStyle(Color.tpSecondary)
-            Text(value).font(.tp(20, .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(.tp(20, TaptionWeight.heading)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

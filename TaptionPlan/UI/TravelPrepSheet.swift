@@ -20,7 +20,7 @@ struct TravelPrepSheet: View {
                 if items.isEmpty {
                     Section {
                         Text(language.text("아직 준비물이 없어요. eSIM·숙소·면세점 알림을 붙여넣거나 단축어로 넘기면 여기에 쌓여요.", "No prep items yet. Paste or share eSIM, lodging, or duty-free notices and they will collect here."))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     }
                 }
                 ForEach(items) { item in
@@ -47,7 +47,7 @@ struct TravelPrepSheet: View {
             .accessibilityLabel(item.checked == true ? language.text("완료됨", "Done") : language.text("완료로 표시", "Mark as done"))
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title).font(.body.weight(.semibold)).strikethrough(item.checked == true)
-                if let detail = item.detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                if let detail = item.detail { Text(detail).font(.caption).foregroundStyle(Color.tpSecondary) }
                 HStack(spacing: 6) {
                     if let status = statusText(item) { tag(status) }
                     if item.isBusiness == true { tag(language.text("출장", "Business")) }

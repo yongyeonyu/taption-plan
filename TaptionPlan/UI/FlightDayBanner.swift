@@ -18,7 +18,7 @@ struct FlightDayBanner: View {
                     Text(language.text("오늘의 항공편", "Today's flights")).font(.taptionStyle(.caption, weight: .semibold))
                     Spacer()
                     Text(rows.contains(where: \.isLive) ? language.text("실시간", "Live") : language.text("정기 스케줄 기준", "Scheduled timetable"))
-                        .font(.taptionStyle(.caption2)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption2)).foregroundStyle(Color.tpSecondary)
                 }
                 ForEach(rows) { row in line(row) }
             }
@@ -49,7 +49,7 @@ struct FlightDayBanner: View {
                 if let gate = row.gate { Text(language.runtimeText("탑승구 \(gate)", "Gate \(gate)")) }
                 if let baggage = row.baggage { Text(language.runtimeText("수하물 \(baggage)", "Baggage \(baggage)")) }
             }
-            .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+            .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
         }
     }
 

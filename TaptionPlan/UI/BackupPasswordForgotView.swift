@@ -49,7 +49,7 @@ struct BackupPasswordForgotView: View {
     private func note(_ text: String) -> some View {
         Text(text)
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 

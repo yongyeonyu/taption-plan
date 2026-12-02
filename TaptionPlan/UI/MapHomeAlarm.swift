@@ -480,7 +480,7 @@ struct MapHomeAlarmSettingsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(language.text("알림", "Alerts"))
-                    .font(.tp(22, .bold))
+                    .font(.tp(22, TaptionWeight.heading))
                 Text(language.text(
                     "앱이 기록을 갱신할 때(켜져 있을 때·iOS가 허용한 백그라운드 새로 고침) 찾은 일을 알려요. 위치 '항상 허용'이 있어야 앱이 꺼져 있어도 받을 수 있어요.",
                     "Sent when the app refreshes its records (foreground or iOS-allowed background refresh). 'Always' location access lets alerts arrive while closed."
@@ -643,7 +643,7 @@ struct MapHomeAlarmConfirmSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(kind.title(language))
-                .font(.tp(22, .bold))
+                .font(.tp(22, TaptionWeight.heading))
             Text(language.text("시간을 확인하고 고쳐 주세요. 확인을 누르면 그 시각부터 기록돼요.", "Check the time and edit if needed. Recording starts from this time."))
                 .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)

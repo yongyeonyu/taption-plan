@@ -56,7 +56,7 @@ struct TaptionProAccessView: View {
                         .foregroundStyle(Color.tpInk)
                     Text(detail)
                         .font(.tp(14, .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -199,7 +199,7 @@ struct TaptionProAccessView: View {
                     controller.startTrial()
                 } label: {
                     Text(language.text("14일 무료 체험 시작", "Start 14-day free trial"))
-                        .font(.tp(17, .bold))
+                        .font(.tp(17, TaptionWeight.heading))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                 }
@@ -216,7 +216,7 @@ struct TaptionProAccessView: View {
                         "개발자 체험 14일 초기화",
                         "Reset developer trial for 14 days"
                     ))
-                        .font(.tp(17, .bold))
+                        .font(.tp(17, TaptionWeight.heading))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                 }
@@ -232,7 +232,7 @@ struct TaptionProAccessView: View {
                 } label: {
                     VStack(spacing: 3) {
                         Text(purchaseTitle)
-                            .font(.tp(16, .bold))
+                            .font(.tp(16, TaptionWeight.heading))
                         Text(
                             language.text(
                                 "한 번 결제 · 자동 갱신 없음",
@@ -254,7 +254,7 @@ struct TaptionProAccessView: View {
                 .foregroundStyle(Color.tpReferenceBlue)
             } else if allowsDismiss {
                 Button(language.text("계속 사용", "Continue")) { dismiss() }
-                    .font(.tp(17, .bold))
+                    .font(.tp(17, TaptionWeight.heading))
                     .buttonStyle(.borderedProminent)
                     .tint(Color.tpPrimaryFill)
             }

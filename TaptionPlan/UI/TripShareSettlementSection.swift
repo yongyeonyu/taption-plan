@@ -109,9 +109,9 @@ struct TripShareSettlementSection: View {
             }
             Section {
                 if summary.isOff {
-                    Text(language.text("정산하지 않는 여행이에요.", "This trip doesn't settle up.")).foregroundStyle(.secondary)
+                    Text(language.text("정산하지 않는 여행이에요.", "This trip doesn't settle up.")).foregroundStyle(Color.tpSecondary)
                 } else if summary.transfers.isEmpty {
-                    Text(language.text("주고받을 돈이 없어요.", "Nothing to settle.")).foregroundStyle(.secondary)
+                    Text(language.text("주고받을 돈이 없어요.", "Nothing to settle.")).foregroundStyle(Color.tpSecondary)
                 } else {
                     ForEach(summary.transfers, id: \.key) { transfer in
                         transferRow(transfer, isSent: summary.sent.contains(transfer.key), me: view.me, names: names, canWrite: view.canWrite)
@@ -119,7 +119,7 @@ struct TripShareSettlementSection: View {
                 }
                 if summary.closed {
                     Label(language.text("정산을 마감했어요. 공동 지출은 더 바꿀 수 없어요.", "Settlement is closed. Shared expenses can't be changed anymore."), systemImage: "lock.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
                 if view.isOwner, !summary.isOff {
                     Button(summary.closed ? language.text("정산 다시 열기", "Reopen settlement") : language.text("정산 마감", "Close settlement")) {
@@ -150,7 +150,7 @@ struct TripShareSettlementSection: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "\(from) → \(to)")
-                Text(money(transfer.amount, currency: transfer.currency)).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(money(transfer.amount, currency: transfer.currency)).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             Spacer()
             if transfer.from == .member(me) {
@@ -162,7 +162,7 @@ struct TripShareSettlementSection: View {
                 .buttonStyle(.borderless)
                 .disabled(!canWrite)
             } else if isSent {
-                Label(language.text("보냄", "Sent"), systemImage: "checkmark.circle.fill").foregroundStyle(.secondary)
+                Label(language.text("보냄", "Sent"), systemImage: "checkmark.circle.fill").foregroundStyle(Color.tpSecondary)
             }
         }
     }

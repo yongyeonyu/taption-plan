@@ -41,7 +41,7 @@ struct MapHomeStrideCalibrationSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(language.text("보폭 보정", "Stride calibration"))
-                    .font(.tp(22, .bold))
+                    .font(.tp(22, TaptionWeight.heading))
                 Text(language.text(
                     "현재 보폭 \(String(format: "%.0f", currentStride * 100))cm · 걸음 수 × 보폭으로 걸음 환산 거리를 계산합니다.",
                     "Stride \(String(format: "%.0f", currentStride * 100)) cm · used for step-based distance."
@@ -53,7 +53,7 @@ struct MapHomeStrideCalibrationSheet: View {
                     Text(language.text("1. 시작을 누르고 정한 거리를 걸은 뒤 종료를 누르세요.", "1. Tap Start, walk a known distance, then tap Stop."))
                         .font(.tp(13, .semibold))
                     Text(language.text("\(steps)걸음", "\(steps) steps"))
-                        .font(.tp(34, .bold))
+                        .font(.tp(34, TaptionWeight.heading))
                         .monospacedDigit()
                     Button(isMeasuring ? language.text("종료", "Stop") : language.text("시작", "Start")) {
                         isMeasuring ? stop() : start()
@@ -65,7 +65,7 @@ struct MapHomeStrideCalibrationSheet: View {
                             .font(.tp(13, .semibold))
                         TextField("10", text: $distanceText)
                             .keyboardType(.decimalPad)
-                            .textFieldStyle(.roundedBorder)
+                            .tpInputField()
                             .frame(width: 80)
                         Text("m")
                         Spacer()
@@ -82,7 +82,7 @@ struct MapHomeStrideCalibrationSheet: View {
                         .font(.tp(13, .semibold))
                     TextField("75", text: $manualCentimeters)
                         .keyboardType(.decimalPad)
-                        .textFieldStyle(.roundedBorder)
+                        .tpInputField()
                         .frame(width: 80)
                     Text("cm")
                     Spacer()

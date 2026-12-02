@@ -153,7 +153,7 @@ struct AssistantConverseView: View {
             .accessibilityLabel(language.text(dictation.isListening ? "받아쓰기 멈추기" : "말로 입력", dictation.isListening ? "Stop dictation" : "Dictate"))
             TextField(language.text("무엇을 계획할까요?", "What should we plan?"), text: $input, axis: .vertical)
                 .lineLimit(1...4)
-                .textFieldStyle(.roundedBorder)
+                .tpInputField()
                 .focused($inputFocused)
                 .submitLabel(.send)
                 .onSubmit { send() }

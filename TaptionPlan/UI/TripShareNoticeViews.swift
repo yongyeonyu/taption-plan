@@ -105,7 +105,7 @@ struct TripShareNoticeBand: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: first.notice.text).font(.caption.weight(.medium)).lineLimit(3)
                         if waiting.count > 1 {
-                            Text(language.text("공지 \(waiting.count - 1)개 더", "\(waiting.count - 1) more notices")).font(.caption2).foregroundStyle(.secondary)
+                            Text(language.text("공지 \(waiting.count - 1)개 더", "\(waiting.count - 1) more notices")).font(.caption2).foregroundStyle(Color.tpSecondary)
                         }
                     }
                     Spacer(minLength: 4)
@@ -207,14 +207,14 @@ struct TripShareNoticeList: View {
                 if row.important { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.tpDanger) }
                 Text(verbatim: row.text)
             }
-            Text(verbatim: detail(row)).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+            Text(verbatim: detail(row)).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             let total = row.done.count + row.waiting.count
             if total > 0 {
-                Text(language.text("확인 \(row.done.count)/\(total)", "Seen \(row.done.count)/\(total)")).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(language.text("확인 \(row.done.count)/\(total)", "Seen \(row.done.count)/\(total)")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             if row.isMine, !row.waiting.isEmpty {
                 Text(language.text("아직: \(row.waiting.joined(separator: ", "))", "Not yet: \(row.waiting.joined(separator: ", "))"))
-                    .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                    .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             if row.needsMyAck {
                 Button(language.text("확인", "OK")) {

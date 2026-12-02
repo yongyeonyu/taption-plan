@@ -190,7 +190,7 @@ extension MapHomeView {
                                 .font(.tp(14, .semibold))
                             Text(dataProtectionStatusText)
                                 .font(.tp(10.5, .medium))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.tpSecondary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -221,7 +221,7 @@ extension MapHomeView {
                                 .font(.tp(14, .semibold))
                             Text(language.text("화면·연동 설정을 기본값으로 복원", "Restore display and integration settings"))
                                 .font(.tp(10.5, .medium))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.tpSecondary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -270,10 +270,10 @@ extension MapHomeView {
                     .font(.tp(16, .semibold))
                 Text(sensorCollectionStatusText)
                     .font(.tp(11, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 Text(language.text("자동 기록을 위해 저전력으로 위치 변화를 지켜보는 동안 상단에 위치 표시가 보일 수 있습니다.", "The location icon may stay visible while the app watches for movement at low power to keep automatic records."))
                     .font(.tp(11, .regular))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()

@@ -753,7 +753,7 @@ extension MapHomeView {
                                             Image(systemName: activePaletteCategoryID == category.id
                                                 ? "chevron.up"
                                                 : "paintpalette.fill")
-                                                .font(.tp(9, .bold))
+                                                .font(.tp(9, TaptionWeight.heading))
                                                 .foregroundStyle(.white)
                                         }
                                 }

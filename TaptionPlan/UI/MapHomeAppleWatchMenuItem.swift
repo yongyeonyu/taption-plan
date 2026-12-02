@@ -23,12 +23,12 @@ struct MapHomeAppleWatchMenuItem: View {
                             .font(.tp(16, .semibold))
                         Text(appleWatchDataStatusText)
                             .font(.tp(11, .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     }
                     Spacer()
                     Image(systemName: isAppleWatchMenuExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
                 .foregroundStyle(Color.tpInk)
                 .modifier(MapHomeMenuRowPadding())
@@ -48,7 +48,7 @@ struct MapHomeAppleWatchMenuItem: View {
                 appleWatchAppSection
                 Text(appleWatchHealthStatusText)
                     .font(.tp(12, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                     .padding(.horizontal, 12)
                 Button {
                     if model.settings.healthEnabled {
@@ -60,7 +60,7 @@ struct MapHomeAppleWatchMenuItem: View {
                     Text(language.text("지금 가져오기", "Import now")).frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(Color.tpAccent.opacity(0.10), in: Capsule()).contentShape(Capsule())
                 }
-                .font(.tp(12, .bold))
+                .font(.tp(12, TaptionWeight.heading))
                 .foregroundStyle(Color.tpAccent)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
@@ -139,7 +139,7 @@ struct MapHomeAppleWatchMenuItem: View {
     private func appleWatchNote(_ text: String) -> some View {
         Text(text)
             .font(.tp(12, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             .padding(.horizontal, 12)
     }
 
@@ -148,7 +148,7 @@ struct MapHomeAppleWatchMenuItem: View {
             Text(title).frame(maxWidth: .infinity).padding(.vertical, 10)
                 .background(Color.tpAccent.opacity(0.10), in: Capsule()).contentShape(Capsule())
         }
-        .font(.tp(12, .bold))
+        .font(.tp(12, TaptionWeight.heading))
         .foregroundStyle(Color.tpAccent)
         .padding(.horizontal, 12)
     }

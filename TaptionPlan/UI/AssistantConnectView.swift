@@ -145,7 +145,7 @@ struct AssistantProviderView: View {
             Section {
                 LabeledContent(language.text("상태", "Status"), value: store.isConnected(provider) ? language.text("연결됨", "Connected") : language.text("안 됨", "Not connected"))
                 if let badge = provider.planBadge(language) { LabeledContent(language.text("요금제", "Plan"), value: badge) }
-                if let message { Text(message).font(.taptionStyle(.footnote)).foregroundStyle(.secondary) }
+                if let message { Text(message).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary) }
             } footer: {
                 if provider.planBadge(language) != nil { Text(AssistantAIProvider.planFootnote(language)) }
             }
@@ -277,7 +277,7 @@ struct AssistantProviderView: View {
                 }
                 if provider == .muse {
                     Text(language.text("키를 복사한 뒤, Muse가 보여주는 보안 입력 화면에 붙여 넣어주세요. 키를 채팅에 직접 적지 마세요.", "Copy the key, then paste it into the secure input screen Muse shows. Never type the key directly in the chat."))
-                        .font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
                 }
             }
         } header: {
@@ -304,7 +304,7 @@ struct AssistantProviderView: View {
         Text(connectorAllowsEdits
              ? language.text("\(name)가 기록을 읽고 메모·일정·기록 수정을 보낼 수 있어요. 보낸 것은 앱에서 되돌릴 수 있어요.", "\(name) can read records and send memo, schedule and record edits. You can undo them in the app.")
              : language.text("\(name)는 기록을 읽기만 해요.", "\(name) can only read records."))
-            .font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
+            .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
     }
 
     private var cueSteps: String {
@@ -412,7 +412,7 @@ struct AssistantProviderView: View {
                 }
                 if provider == .muse {
                     Text(language.text("키를 복사한 뒤, Muse가 보여주는 보안 입력 화면에 붙여 넣어주세요. 키를 채팅에 직접 적지 마세요.", "Copy the key, then paste it into the secure input screen Muse shows. Never type the key directly in the chat."))
-                        .font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
                 }
             }
         } header: {
@@ -493,13 +493,13 @@ struct AssistantProviderView: View {
             // 코드와 PIN을 각자 줄에 둔다. 길게 눌러 고르면 두 줄이 함께 잡혀 복사 버튼만 쓴다(CLD1111A01).
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(language.text("연결 코드", "Connection code")).font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
+                    Text(language.text("연결 코드", "Connection code")).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
                     Spacer()
                     Text(code.code).font(.title2.monospaced().weight(.bold))
                 }
                 if let approvalPIN, left > 0 {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(language.text("승인 화면 PIN", "Approval page PIN")).font(.taptionStyle(.footnote)).foregroundStyle(.secondary)
+                        Text(language.text("승인 화면 PIN", "Approval page PIN")).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
                         Spacer()
                         Text(approvalPIN).font(.title2.monospaced().weight(.bold))
                     }

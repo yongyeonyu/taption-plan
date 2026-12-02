@@ -99,11 +99,11 @@ struct ServerAIQuotaSection: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(line.text).foregroundStyle(line.isLow ? Color.tpWarning : Color.primary)
                     if let lifetime = ServerAIQuotaText.lifetime(snapshot?.quota, language: language) {
-                        Text(lifetime).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                        Text(lifetime).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                     }
                     if let checked = snapshot?.checkedAt, Date.now.timeIntervalSince(checked) > 3600 {
                         Text(lastChecked(checked))
-                            .font(.taptionStyle(.caption2)).foregroundStyle(.secondary)
+                            .font(.taptionStyle(.caption2)).foregroundStyle(Color.tpSecondary)
                     }
                 }
             }
