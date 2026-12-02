@@ -16,14 +16,12 @@ extension Color {
     }
 }
 
-/// 시스템이 스스로 갱신하는 시간 글자. 화면을 다시 그리지 않아도 분 단위로 맞는다.
-enum WatchLiveText {
-    static func elapsed(since start: Date) -> Text {
-        Text(.currentDate, format: .offset(to: start, allowedFields: [.hour, .minute], maxFieldCount: 2, sign: .never))
-    }
-
-    static func until(_ date: Date) -> Text {
-        Text(.currentDate, format: .reference(to: date, allowedFields: [.hour, .minute], maxFieldCount: 1))
+/// 시간 글자는 바깥 화면(`ContentView`의 `TimelineView`)이 1분마다 넘겨준 시각으로 쓴다.
+/// 그 안에 스스로 갱신하는 글자나 `TimelineView`를 또 두면 watchOS 27.2에서 끝없이 다시 그려 화면이 굳는다(WSC1202A01).
+enum WatchTimeText {
+    static func until(_ start: Date, now: Date, language: AppLanguagePreference.ResolvedLanguage) -> String {
+        let left = TaptionWatchFacePolicy.durationText(max(1, Int((start.timeIntervalSince(now) / 60).rounded(.up))), language: language)
+        return language.text("\(left) 뒤", "in \(left)")
     }
 }
 
@@ -34,6 +32,8 @@ struct WatchNowPage: View, Equatable {
     let hasPayload: Bool
     let catStyle: String
     let next: TaptionWatchPlanItem?
+    /// 지금 활동이 이어진 분. 바깥 화면이 1분마다 넘겨준다(WSC1202A01).
+    var elapsedMinutes = 0
     let language: AppLanguagePreference.ResolvedLanguage
 
     private var categoryID: String { activity?.categoryID ?? "unconfirmed" }
@@ -54,7 +54,7 @@ struct WatchNowPage: View, Equatable {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if let activity {
-                WatchLiveText.elapsed(since: activity.startedAt)
+                Text(TaptionWatchFacePolicy.durationText(elapsedMinutes, language: language))
                     .font(.footnote.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.75))
             }
@@ -216,7 +216,7 @@ struct WatchAgendaPage: View, Equatable {
                         Text(language.text("진행 중", "In progress"))
                             .foregroundStyle(.green)
                     } else {
-                        WatchLiveText.until(item.startsAt)
+                        Text(WatchTimeText.until(item.startsAt, now: date, language: language))
                             .foregroundStyle(.secondary)
                     }
                 }

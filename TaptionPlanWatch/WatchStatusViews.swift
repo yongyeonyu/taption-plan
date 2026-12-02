@@ -7,43 +7,42 @@ struct WatchStatusPage: View {
     @EnvironmentObject private var connectivity: WatchConnectivityController
     @EnvironmentObject private var workout: WatchWorkoutManager
 
+    let date: Date
     let language: AppLanguagePreference.ResolvedLanguage
 
     var body: some View {
-        TimelineView(.everyMinute) { context in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let alert = TaptionWatchAlertPolicy.primary(
-                        for: workout.measurement, now: context.date, language: language
-                    ) {
-                        alertCard(alert)
-                    }
-                    row(
-                        language.text("수집", "Collection"),
-                        WatchStatusText.collection(workout: workout, language: language),
-                        symbol: "waveform.path.ecg"
-                    )
-                    if workout.isActive {
-                        liveMetrics
-                    }
-                    row(language.text("전송", "Transfer"), connectivity.statusText, symbol: "iphone.and.arrow.forward")
-                    row(
-                        language.text("최근 측정", "Last measurement"),
-                        freshnessText(at: context.date),
-                        symbol: "clock"
-                    )
-                    Button {
-                        connectivity.requestSync()
-                        WKInterfaceDevice.current().play(.click)
-                    } label: {
-                        Label(language.text("지금 보내기", "Send now"), systemImage: "arrow.clockwise")
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                if let alert = TaptionWatchAlertPolicy.primary(
+                    for: workout.measurement, now: date, language: language
+                ) {
+                    alertCard(alert)
                 }
-                .padding(.horizontal, 6)
+                row(
+                    language.text("수집", "Collection"),
+                    WatchStatusText.collection(workout: workout, language: language),
+                    symbol: "waveform.path.ecg"
+                )
+                if workout.isActive {
+                    liveMetrics
+                }
+                row(language.text("전송", "Transfer"), connectivity.statusText, symbol: "iphone.and.arrow.forward")
+                row(
+                    language.text("최근 측정", "Last measurement"),
+                    freshnessText(at: date),
+                    symbol: "clock"
+                )
+                Button {
+                    connectivity.requestSync()
+                    WKInterfaceDevice.current().play(.click)
+                } label: {
+                    Label(language.text("지금 보내기", "Send now"), systemImage: "arrow.clockwise")
+                        .font(.footnote.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
             }
+            .padding(.horizontal, 6)
         }
         .containerBackground(Color(white: 0.1).gradient, for: .tabView)
     }

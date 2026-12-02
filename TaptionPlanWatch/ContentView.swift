@@ -68,6 +68,7 @@ struct WatchContentView: View {
                 hasPayload: payload != nil,
                 catStyle: payload?.catStyle ?? "calico",
                 next: agenda.first { $0.startsAt > date },
+                elapsedMinutes: payload?.currentActivity.map { max(0, Int(date.timeIntervalSince($0.startedAt) / 60)) } ?? 0,
                 language: language
             )
             .equatable()
@@ -79,7 +80,7 @@ struct WatchContentView: View {
             .equatable()
             WatchAgendaPage(items: agenda, date: date, language: language)
                 .equatable()
-            WatchStatusPage(language: language)
+            WatchStatusPage(date: date, language: language)
         }
         .tabViewStyle(.verticalPage)
     }

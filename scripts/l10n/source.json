@@ -307,7 +307,7 @@
    "ko": "1080×1080 · 인스타그램 피드 크기",
    "en": "1080×1080 · Instagram feed size",
    "files": [
-    "MapHomeDailyCard.swift:545"
+    "MapHomeDailyCard.swift:580"
    ],
    "args": [],
    "targets": [
@@ -3197,7 +3197,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:503"
+    "AppModel+Backup.swift:504"
    ],
    "args": [],
    "targets": [
@@ -3470,8 +3470,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:450",
-    "AppModel+Backup.swift:455"
+    "AppModel+Backup.swift:451",
+    "AppModel+Backup.swift:456"
    ],
    "args": [],
    "targets": [
@@ -3520,7 +3520,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:535"
+    "AppModel+Backup.swift:536"
    ],
    "args": [],
    "targets": [
@@ -3568,7 +3568,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:578"
+    "AppModel+Backup.swift:579"
    ],
    "args": [],
    "targets": [
@@ -3718,7 +3718,7 @@
    "ko": "iPhone 설정 대기",
    "en": "Waiting for iPhone settings",
    "files": [
-    "WatchStatusViews.swift:143"
+    "WatchStatusViews.swift:142"
    ],
    "args": [],
    "targets": [
@@ -3730,7 +3730,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:472"
+    "AppModel+Backup.swift:473"
    ],
    "args": [],
    "targets": [
@@ -4062,7 +4062,7 @@
    "ko": "{0} · {1} 냄 · {2}",
    "en": "{0} · {1} paid · {2}",
    "files": [
-    "LedgerTripView.swift:113"
+    "LedgerTripView.swift:114"
    ],
    "args": [
     "time",
@@ -4320,11 +4320,25 @@
    ]
   },
   {
+   "key": "{0} 뒤|in {0}",
+   "ko": "{0} 뒤",
+   "en": "in {0}",
+   "files": [
+    "WatchTodayCards.swift:24"
+   ],
+   "args": [
+    "left"
+   ],
+   "targets": [
+    "TaptionPlanWatch"
+   ]
+  },
+  {
    "key": "{0} 맞나요?|Was this {0}?",
    "ko": "{0} 맞나요?",
    "en": "Was this {0}?",
    "files": [
-    "ContentView.swift:122",
+    "ContentView.swift:123",
     "TaptionPlanWatchWidget.swift:202"
    ],
    "args": [
@@ -4456,7 +4470,7 @@
    "ko": "{0} 삭제",
    "en": "Delete {0}",
    "files": [
-    "MapHomeTransitSheets.swift:567"
+    "MapHomeTransitSheets.swift:568"
    ],
    "args": [
     "location.name"
@@ -4470,7 +4484,7 @@
    "ko": "{0} 상세 분류",
    "en": "{0} details",
    "files": [
-    "MapHomeView+Menu.swift:732"
+    "MapHomeView+Menu.swift:733"
    ],
    "args": [
     "category.localizedTitle(language)"
@@ -4484,8 +4498,8 @@
    "ko": "{0} 색상 팔레트",
    "en": "{0} color palette",
    "files": [
-    "MapHomeView+Menu.swift:761",
-    "MapHomeView+Menu.swift:879"
+    "MapHomeView+Menu.swift:762",
+    "MapHomeView+Menu.swift:880"
    ],
    "args": [
     "category.localizedTitle(language)"
@@ -4499,7 +4513,7 @@
    "ko": "{0} 수정",
    "en": "Edit {0}",
    "files": [
-    "MapHomeView+Menu.swift:864"
+    "MapHomeView+Menu.swift:865"
    ],
    "args": [
     "category.title"
@@ -4742,7 +4756,7 @@
    "ko": "{0} 이름 편집",
    "en": "Edit {0}",
    "files": [
-    "MapHomeTransitSheets.swift:554"
+    "MapHomeTransitSheets.swift:555"
    ],
    "args": [
     "location.name"
@@ -5016,7 +5030,7 @@
    "ko": "{0}(으)로 확인했습니다",
    "en": "Confirmed as {0}",
    "files": [
-    "ContentView.swift:206"
+    "ContentView.swift:207"
    ],
    "args": [
     "kind.localizedTitle(.english)"
@@ -5129,7 +5143,7 @@
    "ko": "{0}개 · 지도 {1}개",
    "en": "{0} · map {1}",
    "files": [
-    "MapHomeInfoSheets.swift:460"
+    "MapHomeInfoSheets.swift:514"
    ],
    "args": [
     "memoCounts.total",
@@ -5606,7 +5620,7 @@
    "en": "{0} min ago",
    "files": [
     "TripLiveLocationPolicy.swift:72",
-    "WatchStatusViews.swift:131"
+    "WatchStatusViews.swift:130"
    ],
    "args": [
     "minutes"
@@ -5815,7 +5829,7 @@
    "ko": "{0}시간 전",
    "en": "{0} hr ago",
    "files": [
-    "WatchStatusViews.swift:133"
+    "WatchStatusViews.swift:132"
    ],
    "args": [
     "seconds / 3_600"
@@ -5983,7 +5997,7 @@
    "en": "From {0}",
    "files": [
     "LedgerSummary.swift:178",
-    "LedgerTripView.swift:148"
+    "LedgerTripView.swift:149"
    ],
    "args": [
     "transfer.from"
@@ -6026,7 +6040,7 @@
    "en": "To {0}",
    "files": [
     "LedgerSummary.swift:180",
-    "LedgerTripView.swift:150"
+    "LedgerTripView.swift:151"
    ],
    "args": [
     "transfer.to"
@@ -6068,7 +6082,7 @@
    "ko": "{0}역",
    "en": "{0} Station",
    "files": [
-    "MapHomeTransitSheets.swift:742"
+    "MapHomeTransitSheets.swift:744"
    ],
    "args": [
     "romanizedName"
@@ -14313,7 +14327,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:462"
+    "AppModel+Backup.swift:463"
    ],
    "args": [],
    "targets": [
@@ -18456,7 +18470,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:494"
+    "AppModel+Backup.swift:495"
    ],
    "args": [],
    "targets": [
@@ -18492,7 +18506,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:571"
+    "AppModel+Backup.swift:572"
    ],
    "args": [],
    "targets": [
@@ -21600,7 +21614,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:482"
+    "AppModel+Backup.swift:483"
    ],
    "args": [],
    "targets": [
@@ -27017,7 +27031,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:513"
+    "AppModel+Backup.swift:514"
    ],
    "args": [],
    "targets": [
@@ -27420,7 +27434,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:522"
+    "AppModel+Backup.swift:523"
    ],
    "args": [],
    "targets": [
@@ -33294,7 +33308,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:503"
+    "AppModel+Backup.swift:504"
    ],
    "args": [],
    "targets": [
@@ -33426,7 +33440,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:563"
+    "AppModel+Backup.swift:564"
    ],
    "args": [],
    "targets": [
@@ -34564,7 +34578,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:535"
+    "AppModel+Backup.swift:536"
    ],
    "args": [],
    "targets": [
@@ -34576,7 +34590,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:578"
+    "AppModel+Backup.swift:579"
    ],
    "args": [],
    "targets": [
@@ -34601,8 +34615,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:450",
-    "AppModel+Backup.swift:455"
+    "AppModel+Backup.swift:451",
+    "AppModel+Backup.swift:456"
    ],
    "args": [],
    "targets": [
@@ -34629,7 +34643,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:472"
+    "AppModel+Backup.swift:473"
    ],
    "args": [],
    "targets": [
@@ -35261,7 +35275,7 @@
    "ko": "「다 같이」는 n분의 1로 나눠요. 친구가 낸 돈도 넣으면 정산에 들어가요.",
    "en": "\"Everyone\" splits evenly. Add what friends paid too so settling is right.",
    "files": [
-    "LedgerTripView.swift:243"
+    "LedgerTripView.swift:384"
    ],
    "args": [],
    "targets": [
@@ -35580,7 +35594,7 @@
    "ko": "가계부를 저장하지 못했어요. 다시 저장해 볼게요",
    "en": "Couldn't save the ledger. BOKKI will try again",
    "files": [
-    "LedgerCore.swift:337"
+    "LedgerCore.swift:419"
    ],
    "args": [],
    "targets": [
@@ -35677,7 +35691,7 @@
    "ko": "가르기",
    "en": "Split",
    "files": [
-    "MapHomeNLEClipEditor.swift:505",
+    "MapHomeNLEClipEditor.swift:514",
     "MapHomeNLERawDetail.swift:52",
     "FirstRunTutorialGuides.swift:50"
    ],
@@ -35825,6 +35839,42 @@
     "TaptionPlanWidget",
     "TaptionPlanWatch",
     "TaptionPlanWatchWidget"
+   ]
+  },
+  {
+   "key": "가지고 있기|Keep it",
+   "ko": "가지고 있기",
+   "en": "Keep it",
+   "files": [
+    "LedgerTripView.swift:235"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "가지고 있는 외화|Keeping",
+   "ko": "가지고 있는 외화",
+   "en": "Keeping",
+   "files": [
+    "LedgerTripView.swift:226"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "가지고 있으면 다음에 쓸 때 환전한 환율로 셈해요. 다시 환전하면 차액만 여행 지출이나 수입으로 남아요.|Cash you keep stays at its exchange rate for next time. If you sell it back, only the difference is added to the trip.",
+   "ko": "가지고 있으면 다음에 쓸 때 환전한 환율로 셈해요. 다시 환전하면 차액만 여행 지출이나 수입으로 남아요.",
+   "en": "Cash you keep stays at its exchange rate for next time. If you sell it back, only the difference is added to the trip.",
+   "files": [
+    "LedgerTripView.swift:212"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
    ]
   },
   {
@@ -36105,7 +36155,7 @@
    "en": "Distance",
    "files": [
     "MapHomeInteractionPolicy.swift:450",
-    "WatchStatusViews.swift:77"
+    "WatchStatusViews.swift:76"
    ],
    "args": [],
    "targets": [
@@ -36166,7 +36216,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:482"
+    "AppModel+Backup.swift:483"
    ],
    "args": [],
    "targets": [
@@ -36587,7 +36637,7 @@
    "en": "Steps",
    "files": [
     "MapHomeCalendarPolicies.swift:71",
-    "MapHomeInfoSheets.swift:469"
+    "MapHomeInfoSheets.swift:527"
    ],
    "args": [],
    "targets": [
@@ -37873,7 +37923,7 @@
    "ko": "고정밀 수집 중",
    "en": "High-precision collection",
    "files": [
-    "WatchStatusViews.swift:141"
+    "WatchStatusViews.swift:140"
    ],
    "args": [],
    "targets": [
@@ -37961,7 +38011,7 @@
    "ko": "골라서",
    "en": "Pick",
    "files": [
-    "LedgerTripView.swift:224"
+    "LedgerTripView.swift:365"
    ],
    "args": [],
    "targets": [
@@ -38136,7 +38186,7 @@
    "ko": "공유 항목",
    "en": "Share items",
    "files": [
-    "MapHomeDailyCard.swift:495"
+    "MapHomeDailyCard.swift:530"
    ],
    "args": [],
    "targets": [
@@ -38149,7 +38199,7 @@
    "en": "Share",
    "files": [
     "GPXExportCard.swift:34",
-    "MapHomeDailyCard.swift:535"
+    "MapHomeDailyCard.swift:570"
    ],
    "args": [],
    "targets": [
@@ -38221,7 +38271,7 @@
    "ko": "공유할 항목 (최대 4개)",
    "en": "Items to share (up to 4)",
    "files": [
-    "MapHomeDailyCard.swift:421"
+    "MapHomeDailyCard.swift:454"
    ],
    "args": [],
    "targets": [
@@ -39090,7 +39140,7 @@
    "en": "Other income",
    "files": [
     "LedgerSummary.swift:174",
-    "LedgerTripView.swift:132"
+    "LedgerTripView.swift:133"
    ],
    "args": [],
    "targets": [
@@ -39646,7 +39696,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:494"
+    "AppModel+Backup.swift:495"
    ],
    "args": [],
    "targets": [
@@ -39986,7 +40036,7 @@
    "ko": "기록",
    "en": "Record",
    "files": [
-    "MapHomeView+Menu.swift:433"
+    "MapHomeView+Menu.swift:434"
    ],
    "args": [],
    "targets": [
@@ -40493,7 +40543,7 @@
    "ko": "꺼짐 · iPhone 설정",
    "en": "Off · iPhone settings",
    "files": [
-    "WatchStatusViews.swift:145"
+    "WatchStatusViews.swift:144"
    ],
    "args": [],
    "targets": [
@@ -40677,7 +40727,7 @@
    "ko": "끝 자르기",
    "en": "Trim end",
    "files": [
-    "MapHomeNLEClipEditor.swift:445"
+    "MapHomeNLEClipEditor.swift:454"
    ],
    "args": [],
    "targets": [
@@ -40689,7 +40739,7 @@
    "ko": "끝",
    "en": "End",
    "files": [
-    "LedgerTripView.swift:278",
+    "LedgerTripView.swift:419",
     "MapHomePlanSwipeRow.swift:168",
     "MapHomeSectionEditSheet.swift:214"
    ],
@@ -40789,7 +40839,7 @@
    "en": "Me",
    "files": [
     "LedgerSheet.swift:673",
-    "LedgerTripView.swift:119",
+    "LedgerTripView.swift:120",
     "TripShareMembersView.swift:74"
    ],
    "args": [],
@@ -40826,7 +40876,7 @@
    "ko": "나누기",
    "en": "Split",
    "files": [
-    "LedgerTripView.swift:240"
+    "LedgerTripView.swift:381"
    ],
    "args": [],
    "targets": [
@@ -40898,8 +40948,8 @@
    "ko": "나만",
    "en": "Only me",
    "files": [
-    "LedgerTripView.swift:110",
-    "LedgerTripView.swift:222"
+    "LedgerTripView.swift:111",
+    "LedgerTripView.swift:363"
    ],
    "args": [],
    "targets": [
@@ -41050,7 +41100,7 @@
    "files": [
     "AssistantDataCommands.swift:700",
     "MapHomeSupportViews.swift:133",
-    "MapHomeView+Menu.swift:550"
+    "MapHomeView+Menu.swift:551"
    ],
    "args": [],
    "targets": [
@@ -41088,7 +41138,7 @@
    "ko": "날짜 줄 늘 펼치기",
    "en": "Date strip from any day",
    "files": [
-    "MapHomeView+Menu.swift:545"
+    "MapHomeView+Menu.swift:546"
    ],
    "args": [],
    "targets": [
@@ -41112,7 +41162,7 @@
    "ko": "날짜",
    "en": "Date",
    "files": [
-    "MapHomeDailyCard.swift:374",
+    "MapHomeDailyCard.swift:407",
     "TravelNewTripSheet.swift:58"
    ],
    "args": [],
@@ -41137,7 +41187,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:513"
+    "AppModel+Backup.swift:514"
    ],
    "args": [],
    "targets": [
@@ -41164,6 +41214,20 @@
     "TravelModeSupport.swift:56"
    ],
    "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "남은 {0}까지 적을 수 있어요.|Up to {0} is left.",
+   "ko": "남은 {0}까지 적을 수 있어요.",
+   "en": "Up to {0} is left.",
+   "files": [
+    "LedgerTripView.swift:286"
+   ],
+   "args": [
+    "most"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -41204,6 +41268,18 @@
    "args": [
     "amount"
    ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "남은 외화|Leftover foreign cash",
+   "ko": "남은 외화",
+   "en": "Leftover foreign cash",
+   "files": [
+    "LedgerTripView.swift:210"
+   ],
+   "args": [],
    "targets": [
     "TaptionPlan"
    ]
@@ -41489,7 +41565,7 @@
    "en": "My share",
    "files": [
     "LedgerSummary.swift:172",
-    "LedgerTripView.swift:137"
+    "LedgerTripView.swift:138"
    ],
    "args": [],
    "targets": [
@@ -41501,7 +41577,7 @@
    "ko": "내 수입(환불 등)",
    "en": "My income (refund etc.)",
    "files": [
-    "LedgerTripView.swift:187"
+    "LedgerTripView.swift:328"
    ],
    "args": [],
    "targets": [
@@ -41771,7 +41847,7 @@
    "en": "I paid",
    "files": [
     "LedgerSummary.swift:169",
-    "LedgerTripView.swift:133"
+    "LedgerTripView.swift:134"
    ],
    "args": [],
    "targets": [
@@ -41978,7 +42054,7 @@
    "ko": "낸 사람",
    "en": "Paid by",
    "files": [
-    "LedgerTripView.swift:212"
+    "LedgerTripView.swift:353"
    ],
    "args": [],
    "targets": [
@@ -42038,7 +42114,7 @@
    "ko": "넣기",
    "en": "Add",
    "files": [
-    "LedgerTripView.swift:293"
+    "LedgerTripView.swift:434"
    ],
    "args": [],
    "targets": [
@@ -42245,7 +42321,7 @@
    "ko": "누구 몫",
    "en": "For whom",
    "files": [
-    "LedgerTripView.swift:215"
+    "LedgerTripView.swift:356"
    ],
    "args": [],
    "targets": [
@@ -42269,7 +42345,7 @@
    "ko": "누구에게 받은 돈",
    "en": "Received from",
    "files": [
-    "LedgerTripView.swift:186"
+    "LedgerTripView.swift:327"
    ],
    "args": [],
    "targets": [
@@ -42369,7 +42445,7 @@
    "en": "Spent together",
    "files": [
     "LedgerSummary.swift:171",
-    "LedgerTripView.swift:136"
+    "LedgerTripView.swift:137"
    ],
    "args": [],
    "targets": [
@@ -42381,8 +42457,8 @@
    "ko": "다 같이",
    "en": "Everyone",
    "files": [
-    "LedgerTripView.swift:109",
-    "LedgerTripView.swift:223"
+    "LedgerTripView.swift:110",
+    "LedgerTripView.swift:364"
    ],
    "args": [],
    "targets": [
@@ -42544,7 +42620,7 @@
    "ko": "다른 활동",
    "en": "Another activity",
    "files": [
-    "ContentView.swift:148"
+    "ContentView.swift:149"
    ],
    "args": [],
    "targets": [
@@ -42625,11 +42701,35 @@
    ]
   },
   {
+   "key": "다시 환전|Sell back",
+   "ko": "다시 환전",
+   "en": "Sell back",
+   "files": [
+    "LedgerTripView.swift:296"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "다시 환전했어요|Sold it back",
+   "ko": "다시 환전했어요",
+   "en": "Sold it back",
+   "files": [
+    "LedgerTripView.swift:232"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "다시|Redo",
    "ko": "다시",
    "en": "Redo",
    "files": [
-    "MapHomeNLEClipEditor.swift:527"
+    "MapHomeNLEClipEditor.swift:536"
    ],
    "args": [],
    "targets": [
@@ -42784,7 +42884,7 @@
    "ko": "다음날",
    "en": "Next day",
    "files": [
-    "MapHomeDailyCard.swift:388"
+    "MapHomeDailyCard.swift:421"
    ],
    "args": [],
    "targets": [
@@ -43119,7 +43219,7 @@
    "ko": "대분류",
    "en": "Main",
    "files": [
-    "MapHomeNLEClipEditor.swift:271"
+    "MapHomeNLEClipEditor.swift:279"
    ],
    "args": [],
    "targets": [
@@ -43233,7 +43333,7 @@
    "ko": "대중교통 위치",
    "en": "Transit location",
    "files": [
-    "MapHomeLocationSheets.swift:296"
+    "MapHomeLocationSheets.swift:326"
    ],
    "args": [],
    "targets": [
@@ -43270,7 +43370,7 @@
    "ko": "대차대조",
    "en": "Balance",
    "files": [
-    "LedgerTripView.swift:139"
+    "LedgerTripView.swift:140"
    ],
    "args": [],
    "targets": [
@@ -43968,7 +44068,7 @@
    "ko": "동작 권한 없음",
    "en": "Motion access unavailable",
    "files": [
-    "WatchStatusViews.swift:147"
+    "WatchStatusViews.swift:146"
    ],
    "args": [],
    "targets": [
@@ -44067,8 +44167,8 @@
    "en": "Undo",
    "files": [
     "AssistantSafetyViews.swift:410",
-    "MapHomeNLEClipEditor.swift:519",
-    "MapHomeStickerEditor.swift:332"
+    "LedgerTripView.swift:204",
+    "MapHomeNLEClipEditor.swift:528"
    ],
    "args": [],
    "targets": [
@@ -44138,6 +44238,18 @@
    "args": [
     "open"
    ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "되판 금액|Amount sold",
+   "ko": "되판 금액",
+   "en": "Amount sold",
+   "files": [
+    "LedgerTripView.swift:275"
+   ],
+   "args": [],
    "targets": [
     "TaptionPlan"
    ]
@@ -44270,7 +44382,7 @@
    "ko": "등록된 교통 위치가 없습니다.",
    "en": "No transit locations are saved.",
    "files": [
-    "MapHomeTransitSheets.swift:480"
+    "MapHomeTransitSheets.swift:481"
    ],
    "args": [],
    "targets": [
@@ -44294,7 +44406,7 @@
    "ko": "등록된 사용자 위치 {0}개",
    "en": "{0} saved user locations",
    "files": [
-    "MapHomeView+Menu.swift:971"
+    "MapHomeView+Menu.swift:972"
    ],
    "args": [
     "userLocationCount"
@@ -44308,7 +44420,7 @@
    "ko": "등록된 사용자 위치가 없습니다.",
    "en": "No saved user locations.",
    "files": [
-    "MapHomeView+Menu.swift:1001"
+    "MapHomeView+Menu.swift:1002"
    ],
    "args": [],
    "targets": [
@@ -44320,7 +44432,7 @@
    "ko": "등록된 위치",
    "en": "Saved locations",
    "files": [
-    "MapHomeTransitSheets.swift:464"
+    "MapHomeTransitSheets.swift:465"
    ],
    "args": [],
    "targets": [
@@ -44418,7 +44530,8 @@
    "en": "When",
    "files": [
     "LedgerSheet.swift:487",
-    "LedgerSheet.swift:539"
+    "LedgerSheet.swift:539",
+    "LedgerTripView.swift:282"
    ],
    "args": [],
    "targets": [
@@ -44430,7 +44543,7 @@
    "ko": "랜드마크 · {0}",
    "en": "Landmark · {0}",
    "files": [
-    "MapHomeInfoSheets.swift:176"
+    "MapHomeInfoSheets.swift:184"
    ],
    "args": [
     "d.englishName"
@@ -44865,7 +44978,7 @@
    "ko": "맞아요",
    "en": "That's right",
    "files": [
-    "ContentView.swift:140"
+    "ContentView.swift:141"
    ],
    "args": [],
    "targets": [
@@ -45238,7 +45351,7 @@
    "ko": "메뉴 닫기",
    "en": "Close menu",
    "files": [
-    "MapHomeView+Menu.swift:422"
+    "MapHomeView+Menu.swift:423"
    ],
    "args": [],
    "targets": [
@@ -45550,7 +45663,7 @@
    "en": "Show memos",
    "files": [
     "AssistantDataCommands.swift:705",
-    "MapHomeView+Menu.swift:558"
+    "MapHomeView+Menu.swift:559"
    ],
    "args": [],
    "targets": [
@@ -45564,7 +45677,7 @@
    "files": [
     "AssistantConverseView.swift:278",
     "FirstRunGuideStage.swift:650",
-    "MapHomeNLEClipEditor.swift:215"
+    "MapHomeNLEClipEditor.swift:223"
    ],
    "args": [],
    "targets": [
@@ -46369,7 +46482,7 @@
    "en": "Unconfirmed",
    "files": [
     "AssistantDataActions.swift:147",
-    "MapHomeNLEClipEditor.swift:475",
+    "MapHomeNLEClipEditor.swift:484",
     "MapHomeStickmanAction.swift:183"
    ],
    "args": [],
@@ -46591,7 +46704,7 @@
    "en": "Radius",
    "files": [
     "FirstRunTutorialView.swift:614",
-    "MapHomeInfoSheets.swift:100"
+    "MapHomeInfoSheets.swift:108"
    ],
    "args": [],
    "targets": [
@@ -46847,6 +46960,18 @@
    ]
   },
   {
+   "key": "받은 원화|KRW received",
+   "ko": "받은 원화",
+   "en": "KRW received",
+   "files": [
+    "LedgerTripView.swift:279"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "받은 월급 기록(실수령 세후, 수당 포함)|Pay received (net, incl. overtime)",
    "ko": "받은 월급 기록(실수령 세후, 수당 포함)",
    "en": "Pay received (net, incl. overtime)",
@@ -46899,7 +47024,7 @@
    "ko": "발자국 흔적",
    "en": "Pawprint Trail",
    "files": [
-    "MapHomeInfoSheets.swift:175"
+    "MapHomeInfoSheets.swift:183"
    ],
    "args": [],
    "targets": [
@@ -46961,7 +47086,7 @@
    "ko": "방금",
    "en": "Just now",
    "files": [
-    "WatchStatusViews.swift:129"
+    "WatchStatusViews.swift:128"
    ],
    "args": [],
    "targets": [
@@ -47009,7 +47134,7 @@
    "ko": "방문해서 '점령'한 장소에 꽂히는 깃발입니다. 새로운 곳을 방문할수록 더 많은 깃발이 모입니다.",
    "en": "A flag planted on a place you've visited and 'conquered'. Visit new places to collect more.",
    "files": [
-    "MapHomeInfoSheets.swift:200"
+    "MapHomeInfoSheets.swift:208"
    ],
    "args": [],
    "targets": [
@@ -47763,7 +47888,7 @@
    "ko": "범위 저장",
    "en": "Save range",
    "files": [
-    "MapHomeInfoSheets.swift:108"
+    "MapHomeInfoSheets.swift:116"
    ],
    "args": [],
    "targets": [
@@ -47775,7 +47900,7 @@
    "ko": "범위 지정",
    "en": "Range",
    "files": [
-    "MapHomeInfoSheets.swift:86"
+    "MapHomeInfoSheets.swift:94"
    ],
    "args": [],
    "targets": [
@@ -48142,7 +48267,7 @@
    "en": "Rewards {0}",
    "files": [
     "MapHomeGrowthSheet.swift:76",
-    "MapHomeInfoSheets.swift:345"
+    "MapHomeInfoSheets.swift:399"
    ],
    "args": [
     "season.pendingWeeklyRewards"
@@ -48351,7 +48476,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:522"
+    "AppModel+Backup.swift:523"
    ],
    "args": [],
    "targets": [
@@ -48593,7 +48718,7 @@
    "en": "Category",
    "files": [
     "LedgerSheet.swift:484",
-    "MapHomeNLEClipEditor.swift:582",
+    "MapHomeNLEClipEditor.swift:591",
     "MapHomeNLERawDetail.swift:50"
    ],
    "args": [],
@@ -49225,7 +49350,7 @@
    "ko": "사용자 위치 관리",
    "en": "Manage user locations",
    "files": [
-    "MapHomeView+Menu.swift:1020"
+    "MapHomeView+Menu.swift:1021"
    ],
    "args": [],
    "targets": [
@@ -49237,7 +49362,7 @@
    "ko": "사용자 위치 목록",
    "en": "User location list",
    "files": [
-    "MapHomeView+Menu.swift:995"
+    "MapHomeView+Menu.swift:996"
    ],
    "args": [],
    "targets": [
@@ -49287,7 +49412,7 @@
    "ko": "사용자 지정 색상",
    "en": "Custom category color",
    "files": [
-    "MapHomeView+Menu.swift:810"
+    "MapHomeView+Menu.swift:811"
    ],
    "args": [],
    "targets": [
@@ -49299,8 +49424,8 @@
    "ko": "사용자 지정",
    "en": "Custom",
    "files": [
-    "MapHomeView+Menu.swift:793",
-    "MapHomeView+Menu.swift:892"
+    "MapHomeView+Menu.swift:794",
+    "MapHomeView+Menu.swift:893"
    ],
    "args": [],
    "targets": [
@@ -49312,7 +49437,7 @@
    "ko": "사용자 추가",
    "en": "Add custom",
    "files": [
-    "MapHomeView+Menu.swift:833"
+    "MapHomeView+Menu.swift:834"
    ],
    "args": [],
    "targets": [
@@ -49324,7 +49449,7 @@
    "ko": "사용자",
    "en": "User",
    "files": [
-    "MapHomeView+Menu.swift:968"
+    "MapHomeView+Menu.swift:969"
    ],
    "args": [],
    "targets": [
@@ -49420,7 +49545,7 @@
    "ko": "사이드바",
    "en": "Sidebar",
    "files": [
-    "MapHomeView+Menu.swift:542"
+    "MapHomeView+Menu.swift:543"
    ],
    "args": [],
    "targets": [
@@ -49547,7 +49672,7 @@
    "ko": "사진 앱에 저장했어요.",
    "en": "Saved to Photos.",
    "files": [
-    "MapHomeDailyCard.swift:625"
+    "MapHomeDailyCard.swift:660"
    ],
    "args": [],
    "targets": [
@@ -49571,7 +49696,7 @@
    "ko": "사진 저장 권한이 없어요. 설정에서 허용해 주세요.",
    "en": "Photo access is needed to save.",
    "files": [
-    "MapHomeDailyCard.swift:621"
+    "MapHomeDailyCard.swift:656"
    ],
    "args": [],
    "targets": [
@@ -49672,7 +49797,7 @@
    "ko": "사진에 저장",
    "en": "Save to Photos",
    "files": [
-    "MapHomeDailyCard.swift:530"
+    "MapHomeDailyCard.swift:565"
    ],
    "args": [],
    "targets": [
@@ -49808,7 +49933,7 @@
    "ko": "상세 활동",
    "en": "Detail",
    "files": [
-    "MapHomeNLEClipEditor.swift:272"
+    "MapHomeNLEClipEditor.swift:280"
    ],
    "args": [],
    "targets": [
@@ -50194,7 +50319,7 @@
    "ko": "색상 선택",
    "en": "Choose color",
    "files": [
-    "MapHomeView+Menu.swift:789"
+    "MapHomeView+Menu.swift:790"
    ],
    "args": [],
    "targets": [
@@ -50218,7 +50343,7 @@
    "ko": "색상을 선택하면 즉시 저장됩니다.",
    "en": "Colors save immediately.",
    "files": [
-    "MapHomeView+Menu.swift:915"
+    "MapHomeView+Menu.swift:916"
    ],
    "args": [],
    "targets": [
@@ -51211,7 +51336,7 @@
    "ko": "세전 추정",
    "en": "Pre-tax estimate",
    "files": [
-    "MapHomeInfoSheets.swift:314"
+    "MapHomeInfoSheets.swift:368"
    ],
    "args": [],
    "targets": [
@@ -51223,7 +51348,7 @@
    "ko": "세전",
    "en": "Gross",
    "files": [
-    "MapHomeInfoSheets.swift:313",
+    "MapHomeInfoSheets.swift:367",
     "MapHomeSalarySettingsSheet.swift:221",
     "MapHomeSalarySettingsSheet.swift:393"
    ],
@@ -51297,7 +51422,7 @@
    "ko": "세후 추정",
    "en": "After-tax estimate",
    "files": [
-    "MapHomeInfoSheets.swift:314"
+    "MapHomeInfoSheets.swift:368"
    ],
    "args": [],
    "targets": [
@@ -51309,7 +51434,7 @@
    "ko": "세후",
    "en": "Net",
    "files": [
-    "MapHomeInfoSheets.swift:313",
+    "MapHomeInfoSheets.swift:367",
     "MapHomeSalarySettingsSheet.swift:222",
     "MapHomeSalarySettingsSheet.swift:394"
    ],
@@ -52424,7 +52549,7 @@
    "ko": "시간 표시",
    "en": "Time format",
    "files": [
-    "MapHomeView+Menu.swift:574"
+    "MapHomeView+Menu.swift:575"
    ],
    "args": [],
    "targets": [
@@ -52570,7 +52695,7 @@
    "ko": "시급 {0}",
    "en": "Hourly {0}",
    "files": [
-    "MapHomeInfoSheets.swift:304"
+    "MapHomeInfoSheets.swift:358"
    ],
    "args": [
     "MapHomeSalaryPolicy.wonText(salary.hourlyRate)"
@@ -52696,7 +52821,7 @@
    "ko": "시작 자르기",
    "en": "Trim start",
    "files": [
-    "MapHomeNLEClipEditor.swift:444"
+    "MapHomeNLEClipEditor.swift:453"
    ],
    "args": [],
    "targets": [
@@ -52738,7 +52863,7 @@
    "en": "Start",
    "files": [
     "FirstRunTutorialView.swift:160",
-    "LedgerTripView.swift:277",
+    "LedgerTripView.swift:418",
     "MapHomePlanSwipeRow.swift:163"
    ],
    "args": [],
@@ -53042,7 +53167,7 @@
    "ko": "실제로 무엇을 했나요?",
    "en": "What did you actually do?",
    "files": [
-    "ContentView.swift:164"
+    "ContentView.swift:165"
    ],
    "args": [],
    "targets": [
@@ -53135,7 +53260,7 @@
    "ko": "심박",
    "en": "Heart rate",
    "files": [
-    "WatchStatusViews.swift:70"
+    "WatchStatusViews.swift:69"
    ],
    "args": [],
    "targets": [
@@ -53626,11 +53751,23 @@
    ]
   },
   {
+   "key": "안 쓴 외화|Unspent",
+   "ko": "안 쓴 외화",
+   "en": "Unspent",
+   "files": [
+    "LedgerTripView.swift:226"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "안개 탐험 선택|Choose fog of exploration",
    "ko": "안개 탐험 선택",
    "en": "Choose fog of exploration",
    "files": [
-    "MapHomeView+Menu.swift:1092"
+    "MapHomeView+Menu.swift:1093"
    ],
    "args": [],
    "targets": [
@@ -53642,7 +53779,7 @@
    "ko": "안개 탐험",
    "en": "Fog of Exploration",
    "files": [
-    "MapHomeView+Menu.swift:1087"
+    "MapHomeView+Menu.swift:1088"
    ],
    "args": [],
    "targets": [
@@ -54063,7 +54200,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:462"
+    "AppModel+Backup.swift:463"
    ],
    "args": [],
    "targets": [
@@ -54317,7 +54454,7 @@
    "ko": "앱",
    "en": "App",
    "files": [
-    "MapHomeView+Menu.swift:475"
+    "MapHomeView+Menu.swift:476"
    ],
    "args": [],
    "targets": [
@@ -55025,7 +55162,7 @@
    "ko": "여권으로 돌아가기",
    "en": "Back to passport",
    "files": [
-    "MapHomePlaceBookTools.swift:839"
+    "MapHomePlaceBookTools.swift:850"
    ],
    "args": [],
    "targets": [
@@ -55310,7 +55447,7 @@
    "ko": "여행 기록 더하기",
    "en": "Add trip entry",
    "files": [
-    "LedgerTripView.swift:58"
+    "LedgerTripView.swift:59"
    ],
    "args": [],
    "targets": [
@@ -55575,7 +55712,7 @@
    "ko": "여행 장부 지우기",
    "en": "Delete trip ledger",
    "files": [
-    "LedgerTripView.swift:300"
+    "LedgerTripView.swift:441"
    ],
    "args": [],
    "targets": [
@@ -55588,7 +55725,7 @@
    "en": "Trip ledger",
    "files": [
     "LedgerSheet.swift:52",
-    "LedgerTripView.swift:310"
+    "LedgerTripView.swift:451"
    ],
    "args": [],
    "targets": [
@@ -55612,7 +55749,7 @@
    "ko": "여행 장부를 지울까요?",
    "en": "Delete this trip ledger?",
    "files": [
-    "LedgerTripView.swift:325"
+    "LedgerTripView.swift:466"
    ],
    "args": [],
    "targets": [
@@ -55771,7 +55908,7 @@
    "ko": "여행으로 가기",
    "en": "Go to travel",
    "files": [
-    "MapHomePlaceBookTools.swift:867"
+    "MapHomePlaceBookTools.swift:878"
    ],
    "args": [],
    "targets": [
@@ -55783,7 +55920,7 @@
    "ko": "여행이 끝난 다음 날 남은 돈은 일상으로 돌아가고, 모자라면 일상에서 더 보내요.",
    "en": "The day after the trip, leftovers go back to daily; a shortfall is topped up from daily.",
    "files": [
-    "LedgerTripView.swift:163"
+    "LedgerTripView.swift:164"
    ],
    "args": [],
    "targets": [
@@ -56253,7 +56390,7 @@
    "en": "Connections",
    "files": [
     "MapHomeNLEClipFactory.swift:307",
-    "MapHomeView+Menu.swift:456"
+    "MapHomeView+Menu.swift:457"
    ],
    "args": [],
    "targets": [
@@ -56696,7 +56833,7 @@
    "ko": "연락처에서 고르기",
    "en": "Pick from Contacts",
    "files": [
-    "LedgerTripView.swift:296"
+    "LedgerTripView.swift:437"
    ],
    "args": [],
    "targets": [
@@ -56870,7 +57007,7 @@
    "ko": "연속 {0}일",
    "en": "{0}-day streak",
    "files": [
-    "MapHomeInfoSheets.swift:344"
+    "MapHomeInfoSheets.swift:398"
    ],
    "args": [
     "card.streak"
@@ -57253,7 +57390,7 @@
    "ko": "예산 이체와 정산은 지우고, 여행 중 기록은 일상 가계부로 옮겨요.",
    "en": "Budget transfers and settlement are removed; trip entries move to the daily ledger.",
    "files": [
-    "LedgerTripView.swift:302"
+    "LedgerTripView.swift:443"
    ],
    "args": [],
    "targets": [
@@ -57265,7 +57402,7 @@
    "ko": "예산(원, 비우면 없음)",
    "en": "Budget (KRW, blank = none)",
    "files": [
-    "LedgerTripView.swift:281"
+    "LedgerTripView.swift:422"
    ],
    "args": [],
    "targets": [
@@ -57291,7 +57428,7 @@
    "ko": "예산은 일상 가계부에서 「여행 경비」로 나가요.",
    "en": "The budget leaves the daily ledger as a trip expense.",
    "files": [
-    "LedgerTripView.swift:286"
+    "LedgerTripView.swift:427"
    ],
    "args": [],
    "targets": [
@@ -57603,7 +57740,7 @@
    "ko": "오늘 번 돈",
    "en": "Earned today",
    "files": [
-    "MapHomeInfoSheets.swift:284"
+    "MapHomeInfoSheets.swift:338"
    ],
    "args": [],
    "targets": [
@@ -57688,7 +57825,7 @@
    "ko": "오늘 이동한 경로에 찍힌 고양이 발자국입니다. 발자국을 따라가면 하루 동안 탐험한 길을 되짚어볼 수 있어요.",
    "en": "Cat pawprints stamped along today's route. Follow them to retrace the path you explored.",
    "files": [
-    "MapHomeInfoSheets.swift:190"
+    "MapHomeInfoSheets.swift:198"
    ],
    "args": [],
    "targets": [
@@ -57809,7 +57946,7 @@
    "ko": "오늘 화랑이의 탐험 기록입니다.\n\n🐾 이동 거리: {0}\n🚩 방문 장소: {1}곳\n🎖️ 활동 종류: {2}종\n\n더 멀리 이동하고 새로운 장소를 방문할수록 탐험 기록이 늘어납니다.",
    "en": "Hwarang's expedition log for today.\n\n🐾 Distance: {0}\n🚩 Places: {1}\n🎖️ Activities: {2}\n\nTravel farther and visit new places to grow your log.",
    "files": [
-    "MapHomeInfoSheets.swift:205"
+    "MapHomeInfoSheets.swift:213"
    ],
    "args": [
     "d",
@@ -57876,7 +58013,7 @@
    "ko": "오늘의 탐험 일지",
    "en": "Today's Expedition Log",
    "files": [
-    "MapHomeInfoSheets.swift:178"
+    "MapHomeInfoSheets.swift:186"
    ],
    "args": [],
    "targets": [
@@ -58190,6 +58327,34 @@
     "MapHomeAlarm.swift:47"
    ],
    "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "외화 되팔기 손실 ({0})|Loss selling back {0}",
+   "ko": "외화 되팔기 손실 ({0})",
+   "en": "Loss selling back {0}",
+   "files": [
+    "LedgerCore.swift:339"
+   ],
+   "args": [
+    "sale.currency"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "외화 되팔기 이익 ({0})|Gain selling back {0}",
+   "ko": "외화 되팔기 이익 ({0})",
+   "en": "Gain selling back {0}",
+   "files": [
+    "LedgerCore.swift:340"
+   ],
+   "args": [
+    "sale.currency"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -58610,7 +58775,7 @@
    "ko": "원 예산",
    "en": "KRW budget",
    "files": [
-    "LedgerTripView.swift:283"
+    "LedgerTripView.swift:424"
    ],
    "args": [],
    "targets": [
@@ -58662,7 +58827,7 @@
    "ko": "원시 표본",
    "en": "Raw samples",
    "files": [
-    "WatchStatusViews.swift:83"
+    "WatchStatusViews.swift:82"
    ],
    "args": [],
    "targets": [
@@ -58796,7 +58961,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:563"
+    "AppModel+Backup.swift:564"
    ],
    "args": [],
    "targets": [
@@ -58933,7 +59098,7 @@
    "ko": "위치 권한이 모자라요",
    "en": "Location access is limited",
    "files": [
-    "MapHomeView+Menu.swift:511"
+    "MapHomeView+Menu.swift:512"
    ],
    "args": [],
    "targets": [
@@ -58969,7 +59134,7 @@
    "ko": "위치 기록을 기다리는 중",
    "en": "Waiting for location",
    "files": [
-    "MapHomeView+Menu.swift:512"
+    "MapHomeView+Menu.swift:513"
    ],
    "args": [],
    "targets": [
@@ -59031,7 +59196,7 @@
    "ko": "위치 목록",
    "en": "Location list",
    "files": [
-    "MapHomeView+Menu.swift:943"
+    "MapHomeView+Menu.swift:944"
    ],
    "args": [],
    "targets": [
@@ -59055,8 +59220,8 @@
    "ko": "위치 삭제",
    "en": "Delete location",
    "files": [
-    "MapHomeLocationSheets.swift:88",
-    "MapHomeLocationSheets.swift:154",
+    "MapHomeLocationSheets.swift:92",
+    "MapHomeLocationSheets.swift:170",
     "MapHomeTransitSheets.swift:242"
    ],
    "args": [],
@@ -59143,7 +59308,7 @@
    "ko": "위치 이름 수정",
    "en": "Edit location name",
    "files": [
-    "MapHomeTransitSheets.swift:687"
+    "MapHomeTransitSheets.swift:688"
    ],
    "args": [],
    "targets": [
@@ -59155,7 +59320,7 @@
    "ko": "위치 이름",
    "en": "Location name",
    "files": [
-    "MapHomeLocationSheets.swift:119"
+    "MapHomeLocationSheets.swift:124"
    ],
    "args": [],
    "targets": [
@@ -59277,7 +59442,7 @@
    "ko": "위치 추가",
    "en": "Add location",
    "files": [
-    "MapHomeLocationSheets.swift:225",
+    "MapHomeLocationSheets.swift:254",
     "MapHomeStickerEditor.swift:656"
    ],
    "args": [],
@@ -59290,7 +59455,7 @@
    "ko": "위치 편집",
    "en": "Edit location",
    "files": [
-    "MapHomeLocationSheets.swift:143"
+    "MapHomeLocationSheets.swift:158"
    ],
    "args": [],
    "targets": [
@@ -59341,7 +59506,7 @@
    "files": [
     "WidgetShared.swift:72",
     "MapHomeStickerEditor.swift:628",
-    "MapHomeView+Menu.swift:930"
+    "MapHomeView+Menu.swift:931"
    ],
    "args": [],
    "targets": [
@@ -59627,7 +59792,7 @@
    "ko": "이 Watch에서 불가",
    "en": "Unavailable on this Watch",
    "files": [
-    "WatchStatusViews.swift:150"
+    "WatchStatusViews.swift:149"
    ],
    "args": [],
    "targets": [
@@ -60122,7 +60287,7 @@
    "ko": "이 날의 기록이 아직 없습니다",
    "en": "No records for this day yet",
    "files": [
-    "MapHomeInfoSheets.swift:485"
+    "MapHomeInfoSheets.swift:543"
    ],
    "args": [],
    "targets": [
@@ -60429,7 +60594,7 @@
    "ko": "이 여행 장부가 없어요. 가계부의 「여행 장부」에서 만들 수 있어요.",
    "en": "This trip ledger doesn't exist. You can create one under Trip ledgers.",
    "files": [
-    "LedgerTripView.swift:76"
+    "LedgerTripView.swift:77"
    ],
    "args": [],
    "targets": [
@@ -60513,7 +60678,7 @@
    "ko": "이 위치를 삭제할까요?",
    "en": "Delete this location?",
    "files": [
-    "MapHomeLocationSheets.swift:84",
+    "MapHomeLocationSheets.swift:88",
     "MapHomeTransitSheets.swift:235"
    ],
    "args": [],
@@ -60587,7 +60752,7 @@
    "ko": "이 장소는 바로 저장할 수 없어요. 지도를 길게 눌러 직접 추가해 주세요.",
    "en": "This place can't be saved directly. Long-press the map to add it.",
    "files": [
-    "MapHomeLocationSheets.swift:242"
+    "MapHomeLocationSheets.swift:271"
    ],
    "args": [],
    "targets": [
@@ -60647,7 +60812,7 @@
    "ko": "이 활동에 메모 추가",
    "en": "Add a memo to this activity",
    "files": [
-    "MapHomeNLEClipEditor.swift:221"
+    "MapHomeNLEClipEditor.swift:229"
    ],
    "args": [],
    "targets": [
@@ -60800,7 +60965,7 @@
    "ko": "이동 거리",
    "en": "Distance by mode",
    "files": [
-    "MapHomeInfoSheets.swift:522"
+    "MapHomeInfoSheets.swift:580"
    ],
    "args": [],
    "targets": [
@@ -61062,7 +61227,7 @@
    "ko": "이름 (예: 대구 여행)",
    "en": "Name (e.g. Daegu trip)",
    "files": [
-    "LedgerTripView.swift:275"
+    "LedgerTripView.swift:416"
    ],
    "args": [],
    "targets": [
@@ -61098,7 +61263,7 @@
    "ko": "이름 넣기",
    "en": "Add a name",
    "files": [
-    "LedgerTripView.swift:292"
+    "LedgerTripView.swift:433"
    ],
    "args": [],
    "targets": [
@@ -61135,7 +61300,7 @@
    "ko": "이름 저장",
    "en": "Save name",
    "files": [
-    "MapHomeInfoSheets.swift:48"
+    "MapHomeInfoSheets.swift:56"
    ],
    "args": [],
    "targets": [
@@ -61160,8 +61325,8 @@
    "en": "Name",
    "files": [
     "MapHomeInfoSheets.swift:44",
-    "MapHomeTransitSheets.swift:440",
-    "MapHomeTransitSheets.swift:690"
+    "MapHomeTransitSheets.swift:441",
+    "MapHomeTransitSheets.swift:691"
    ],
    "args": [],
    "targets": [
@@ -61418,7 +61583,7 @@
    "ko": "이번 달 {0}시간 근무",
    "en": "This month {0} h",
    "files": [
-    "MapHomeInfoSheets.swift:297"
+    "MapHomeInfoSheets.swift:351"
    ],
    "args": [
     "Int(month.workSeconds / 3_600)"
@@ -61475,7 +61640,7 @@
    "ko": "이번 달 예상 월급",
    "en": "Expected this month",
    "files": [
-    "MapHomeInfoSheets.swift:290"
+    "MapHomeInfoSheets.swift:344"
    ],
    "args": [],
    "targets": [
@@ -61801,7 +61966,7 @@
    "ko": "일상",
    "en": "Everyday",
    "files": [
-    "MapHomePlaceBookTools.swift:854"
+    "MapHomePlaceBookTools.swift:865"
    ],
    "args": [],
    "targets": [
@@ -61814,7 +61979,7 @@
    "en": "More from daily",
    "files": [
     "LedgerSummary.swift:183",
-    "LedgerTripView.swift:153"
+    "LedgerTripView.swift:154"
    ],
    "args": [],
    "targets": [
@@ -61827,7 +61992,7 @@
    "en": "Budget from daily",
    "files": [
     "LedgerSummary.swift:168",
-    "LedgerTripView.swift:131"
+    "LedgerTripView.swift:132"
    ],
    "args": [],
    "targets": [
@@ -62622,7 +62787,7 @@
    "ko": "자동 기록으로 만든 하루",
    "en": "A day from automatic records",
    "files": [
-    "MapHomeDailyCard.swift:269"
+    "MapHomeDailyCard.swift:275"
    ],
    "args": [],
    "targets": [
@@ -63032,7 +63197,7 @@
    "ko": "자주 방문하는 장소가 판타지 랜드마크로 표시됩니다. 집=오두막, 회사=길드 성, 학교=지식의 탑처럼 각 장소가 고유한 건물로 나타납니다. Lv 배지는 층수입니다.",
    "en": "Frequently visited places appear as fantasy landmarks — home as a lodge, work as a guild castle, school as a tower. The Lv badge is the floor.",
    "files": [
-    "MapHomeInfoSheets.swift:195"
+    "MapHomeInfoSheets.swift:203"
    ],
    "args": [],
    "targets": [
@@ -63323,7 +63488,7 @@
    "en": "Place",
    "files": [
     "LedgerSheet.swift:400",
-    "MapHomeNLEClipEditor.swift:270"
+    "MapHomeNLEClipEditor.swift:278"
    ],
    "args": [],
    "targets": [
@@ -63510,7 +63675,7 @@
    "files": [
     "LedgerSheet.swift:441",
     "LedgerSheet.swift:635",
-    "LedgerTripView.swift:315"
+    "LedgerTripView.swift:301"
    ],
    "args": [],
    "targets": [
@@ -63642,6 +63807,18 @@
    ]
   },
   {
+   "key": "저장하지 못했어요. 남은 금액과 날짜를 확인해 주세요.|Couldn't save. Check the amount left and the date.",
+   "ko": "저장하지 못했어요. 남은 금액과 날짜를 확인해 주세요.",
+   "en": "Couldn't save. Check the amount left and the date.",
+   "files": [
+    "LedgerTripView.swift:288"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "저장하지 못했어요. 잠시 뒤에 다시 해 주세요.|Couldn't save. Try again in a moment.",
    "ko": "저장하지 못했어요. 잠시 뒤에 다시 해 주세요.",
    "en": "Couldn't save. Try again in a moment.",
@@ -63658,7 +63835,7 @@
    "ko": "저장하지 못했어요.",
    "en": "Could not save.",
    "files": [
-    "MapHomeDailyCard.swift:625"
+    "MapHomeDailyCard.swift:660"
    ],
    "args": [],
    "targets": [
@@ -63670,7 +63847,7 @@
    "ko": "저장할 층수",
    "en": "Floor to save",
    "files": [
-    "MapHomeLocationSheets.swift:249",
+    "MapHomeLocationSheets.swift:278",
     "MapHomeSettingsSheets.swift:1036",
     "MapHomeTransitSheets.swift:430"
    ],
@@ -63721,7 +63898,7 @@
    "en": "Apply",
    "files": [
     "MapHomeAIMiniChat.swift:286",
-    "MapHomeNLEClipEditor.swift:237"
+    "MapHomeNLEClipEditor.swift:245"
    ],
    "args": [],
    "targets": [
@@ -63781,7 +63958,7 @@
    "ko": "전날",
    "en": "Previous day",
    "files": [
-    "MapHomeDailyCard.swift:372"
+    "MapHomeDailyCard.swift:405"
    ],
    "args": [],
    "targets": [
@@ -63997,7 +64174,7 @@
    "ko": "점령 깃발",
    "en": "Conquered Flag",
    "files": [
-    "MapHomeInfoSheets.swift:177"
+    "MapHomeInfoSheets.swift:185"
    ],
    "args": [],
    "targets": [
@@ -64119,7 +64296,7 @@
    "en": "Back to daily after settling",
    "files": [
     "LedgerSummary.swift:183",
-    "LedgerTripView.swift:153"
+    "LedgerTripView.swift:154"
    ],
    "args": [],
    "targets": [
@@ -64155,7 +64332,7 @@
    "ko": "정산(내 기준)",
    "en": "Settle up (for me)",
    "files": [
-    "LedgerTripView.swift:160"
+    "LedgerTripView.swift:161"
    ],
    "args": [],
    "targets": [
@@ -64666,7 +64843,7 @@
    "ko": "주간 보상과 집 성장 기록을 엽니다",
    "en": "Opens weekly rewards and home growth",
    "files": [
-    "MapHomeInfoSheets.swift:441"
+    "MapHomeInfoSheets.swift:495"
    ],
    "args": [],
    "targets": [
@@ -64702,7 +64879,7 @@
    "ko": "주고받을 돈이 없어요.",
    "en": "Nothing to settle.",
    "files": [
-    "LedgerTripView.swift:144",
+    "LedgerTripView.swift:145",
     "TripShareSettlementSection.swift:114"
    ],
    "args": [],
@@ -65083,7 +65260,7 @@
    "en": "Cash left now",
    "files": [
     "LedgerSummary.swift:170",
-    "LedgerTripView.swift:134"
+    "LedgerTripView.swift:135"
    ],
    "args": [],
    "targets": [
@@ -65609,7 +65786,7 @@
    "ko": "지도 스타일 선택",
    "en": "Choose map style",
    "files": [
-    "MapHomeView+Menu.swift:1075"
+    "MapHomeView+Menu.swift:1076"
    ],
    "args": [],
    "targets": [
@@ -65621,7 +65798,7 @@
    "ko": "지도 스타일",
    "en": "Map style",
    "files": [
-    "MapHomeView+Menu.swift:1070"
+    "MapHomeView+Menu.swift:1071"
    ],
    "args": [],
    "targets": [
@@ -65747,7 +65924,7 @@
    "ko": "지도 표시",
    "en": "Map",
    "files": [
-    "MapHomeInfoSheets.swift:92"
+    "MapHomeInfoSheets.swift:100"
    ],
    "args": [],
    "targets": [
@@ -65930,7 +66107,7 @@
    "ko": "지도에 범위 표시",
    "en": "Show on map",
    "files": [
-    "MapHomeInfoSheets.swift:89"
+    "MapHomeInfoSheets.swift:97"
    ],
    "args": [],
    "targets": [
@@ -66056,7 +66233,7 @@
    "files": [
     "SeasonPackMemoView.swift:32",
     "MapHomeMenuShortcuts.swift:245",
-    "MapHomeNLEClipEditor.swift:512"
+    "MapHomeNLEClipEditor.swift:521"
    ],
    "args": [],
    "targets": [
@@ -66209,7 +66386,7 @@
    "ko": "지출 요약",
    "en": "Spending",
    "files": [
-    "MapHomeDailyCard.swift:509"
+    "MapHomeDailyCard.swift:544"
    ],
    "args": [],
    "targets": [
@@ -66668,7 +66845,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:571"
+    "AppModel+Backup.swift:572"
    ],
    "args": [],
    "targets": [
@@ -67301,7 +67478,7 @@
    "ko": "총 {0} 기록",
    "en": "{0} recorded",
    "files": [
-    "MapHomeInfoSheets.swift:492"
+    "MapHomeInfoSheets.swift:550"
    ],
    "args": [
     "DurationText.english(totalSeconds)"
@@ -67315,7 +67492,7 @@
    "ko": "총무라서 친구에게 미리 받은 돈이면 그 사람을 고르세요. 정산에서 그 사람이 낸 돈으로 쳐요.",
    "en": "If you collected it from a friend as the organizer, pick them. It counts as what they paid when settling.",
    "files": [
-    "LedgerTripView.swift:191"
+    "LedgerTripView.swift:332"
    ],
    "args": [],
    "targets": [
@@ -67518,7 +67695,7 @@
    "files": [
     "MapHomeCalendarSheet.swift:349",
     "MapHomeSettingsSheets.swift:99",
-    "MapHomeTransitSheets.swift:444"
+    "MapHomeTransitSheets.swift:445"
    ],
    "args": [],
    "targets": [
@@ -67806,7 +67983,7 @@
    "ko": "출퇴근 포함 {0}",
    "en": "With commute {0}",
    "files": [
-    "MapHomeInfoSheets.swift:307"
+    "MapHomeInfoSheets.swift:361"
    ],
    "args": [
     "MapHomeSalaryPolicy.wonText(effective)"
@@ -68026,7 +68203,7 @@
    "ko": "측정 없음",
    "en": "No measurement",
    "files": [
-    "WatchStatusViews.swift:126"
+    "WatchStatusViews.swift:125"
    ],
    "args": [],
    "targets": [
@@ -68074,7 +68251,7 @@
    "ko": "층수",
    "en": "Floor",
    "files": [
-    "MapHomeTransitSheets.swift:696"
+    "MapHomeTransitSheets.swift:697"
    ],
    "args": [],
    "targets": [
@@ -68118,7 +68295,7 @@
    "en": "Collected from friends",
    "files": [
     "LedgerSummary.swift:175",
-    "LedgerTripView.swift:135"
+    "LedgerTripView.swift:136"
    ],
    "args": [],
    "targets": [
@@ -68876,7 +69053,7 @@
    "ko": "클립을 고르세요",
    "en": "Select a clip",
    "files": [
-    "MapHomeNLEClipEditor.swift:483"
+    "MapHomeNLEClipEditor.swift:492"
    ],
    "args": [],
    "targets": [
@@ -69001,7 +69178,7 @@
    "ko": "탐험가 고양이 화랑이입니다. 지금 내 위치와 활동을 나타내며, 걷기·뛰기·수면·업무 등 활동에 따라 동작이 바뀌고, 이동 속도가 빠를수록 더 다이나믹하게 질주합니다.",
    "en": "Your explorer cat showing your current location and activity. Its motion changes with what you're doing, and the faster you move the more dynamically it dashes.",
    "files": [
-    "MapHomeInfoSheets.swift:185"
+    "MapHomeInfoSheets.swift:193"
    ],
    "args": [],
    "targets": [
@@ -69614,7 +69791,7 @@
    "en": "Display",
    "files": [
     "MapHomeMenuShortcuts.swift:14",
-    "MapHomeView+Menu.swift:1042"
+    "MapHomeView+Menu.swift:1043"
    ],
    "args": [],
    "targets": [
@@ -69869,7 +70046,7 @@
    "ko": "하루 요약 띠",
    "en": "Day summary bar",
    "files": [
-    "MapHomeView+Menu.swift:1096"
+    "MapHomeView+Menu.swift:1097"
    ],
    "args": [],
    "targets": [
@@ -69881,7 +70058,7 @@
    "ko": "하루 요약 접기",
    "en": "Collapse day summary",
    "files": [
-    "MapHomeInfoSheets.swift:413"
+    "MapHomeInfoSheets.swift:467"
    ],
    "args": [],
    "targets": [
@@ -69893,7 +70070,7 @@
    "ko": "하루 요약 펼치기",
    "en": "Expand day summary",
    "files": [
-    "MapHomeInfoSheets.swift:414"
+    "MapHomeInfoSheets.swift:468"
    ],
    "args": [],
    "targets": [
@@ -69905,7 +70082,7 @@
    "ko": "하루 요약",
    "en": "Day Summary",
    "files": [
-    "MapHomeInfoSheets.swift:423"
+    "MapHomeInfoSheets.swift:477"
    ],
    "args": [],
    "targets": [
@@ -70054,8 +70231,8 @@
    "en": "Day card",
    "files": [
     "AssistantDataCommands.swift:496",
-    "MapHomeDailyCard.swift:367",
-    "MapHomeDailyCard.swift:508"
+    "MapHomeDailyCard.swift:400",
+    "MapHomeDailyCard.swift:543"
    ],
    "args": [],
    "targets": [
@@ -70453,7 +70630,7 @@
    "ko": "함께 간 사람",
    "en": "Travelling with",
    "files": [
-    "LedgerTripView.swift:288"
+    "LedgerTripView.swift:429"
    ],
    "args": [],
    "targets": [
@@ -70859,7 +71036,7 @@
    "ko": "항목 추가",
    "en": "Add item",
    "files": [
-    "MapHomeDailyCard.swift:431"
+    "MapHomeDailyCard.swift:464"
    ],
    "args": [],
    "targets": [
@@ -70969,7 +71146,7 @@
    "ko": "행동 분류 목록",
    "en": "Activity category list",
    "files": [
-    "MapHomeView+Menu.swift:695"
+    "MapHomeView+Menu.swift:696"
    ],
    "args": [],
    "targets": [
@@ -70981,7 +71158,7 @@
    "ko": "행동 분류",
    "en": "Activity categories",
    "files": [
-    "MapHomeView+Menu.swift:682"
+    "MapHomeView+Menu.swift:683"
    ],
    "args": [],
    "targets": [
@@ -71144,7 +71321,7 @@
    "ko": "현재 위치 기록 중",
    "en": "Recording current location",
    "files": [
-    "MapHomeView+Menu.swift:509"
+    "MapHomeView+Menu.swift:510"
    ],
    "args": [],
    "targets": [
@@ -71379,7 +71556,7 @@
    "ko": "화랑이 · {0}",
    "en": "Hwarang · {0}",
    "files": [
-    "MapHomeInfoSheets.swift:174"
+    "MapHomeInfoSheets.swift:182"
    ],
    "args": [
     "a.title"
@@ -71528,7 +71705,7 @@
    "ko": "화면",
    "en": "View",
    "files": [
-    "MapHomeView+Menu.swift:444"
+    "MapHomeView+Menu.swift:445"
    ],
    "args": [],
    "targets": [
@@ -71564,7 +71741,7 @@
    "ko": "확대",
    "en": "Zoom",
    "files": [
-    "MapHomeNLEClipEditor.swift:546",
+    "MapHomeNLEClipEditor.swift:555",
     "MapHomeNLEToolbar.swift:70"
    ],
    "args": [],
@@ -71774,7 +71951,7 @@
    "ko": "확인해 주세요",
    "en": "Please check",
    "files": [
-    "ContentView.swift:267"
+    "ContentView.swift:268"
    ],
    "args": [],
    "targets": [
@@ -71786,7 +71963,7 @@
    "ko": "확인했습니다",
    "en": "Confirmed",
    "files": [
-    "ContentView.swift:194"
+    "ContentView.swift:195"
    ],
    "args": [],
    "targets": [
@@ -71909,6 +72086,20 @@
    ]
   },
   {
+   "key": "환전할 때 낸 돈 {0}|Paid {0} when exchanged",
+   "ko": "환전할 때 낸 돈 {0}",
+   "en": "Paid {0} when exchanged",
+   "files": [
+    "LedgerTripView.swift:229"
+   ],
+   "args": [
+    "cost"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "활기차게 움직이는 중!|On the move and lively!",
    "ko": "활기차게 움직이는 중!",
    "en": "On the move and lively!",
@@ -71955,7 +72146,7 @@
    "ko": "활동 선택",
    "en": "Choose activity",
    "files": [
-    "ContentView.swift:175"
+    "ContentView.swift:176"
    ],
    "args": [],
    "targets": [

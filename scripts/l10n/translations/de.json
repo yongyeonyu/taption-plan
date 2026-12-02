@@ -6719,6 +6719,21 @@
 "1박|1 night": "1 Nacht",
 "{0}박|{0} nights": "{0} Nächte",
 "{0}박 중 {1}박째|{0} nights, night {1}": "{0} Nächte, Nacht {1}",
-"체크아웃|Check-out": "Check-out"
+"체크아웃|Check-out": "Check-out",
+"가지고 있기|Keep it": "Behalten",
+"가지고 있는 외화|Keeping": "Behaltene Devisen",
+"가지고 있으면 다음에 쓸 때 환전한 환율로 셈해요. 다시 환전하면 차액만 여행 지출이나 수입으로 남아요.|Cash you keep stays at its exchange rate for next time. If you sell it back, only the difference is added to the trip.": "Behaltenes Geld wird beim nächsten Ausgeben zum Wechselkurs des Umtauschs gerechnet. Beim Rücktausch wird nur die Differenz der Reise zugerechnet.",
+"남은 {0}까지 적을 수 있어요.|Up to {0} is left.": "Es sind noch bis zu {0} übrig.",
+"남은 외화|Leftover foreign cash": "Übrige Devisen",
+"다시 환전|Sell back": "Rücktausch",
+"다시 환전했어요|Sold it back": "Zurückgetauscht",
+"되판 금액|Amount sold": "Getauschter Betrag",
+"받은 원화|KRW received": "Erhaltene KRW",
+"안 쓴 외화|Unspent": "Nicht ausgegeben",
+"외화 되팔기 손실 ({0})|Loss selling back {0}": "Verlust beim Rücktausch ({0})",
+"외화 되팔기 이익 ({0})|Gain selling back {0}": "Gewinn beim Rücktausch ({0})",
+"저장하지 못했어요. 남은 금액과 날짜를 확인해 주세요.|Couldn't save. Check the amount left and the date.": "Konnte nicht gespeichert werden. Prüfe Restbetrag und Datum.",
+"환전할 때 낸 돈 {0}|Paid {0} when exchanged": "Beim Umtausch gezahlt: {0}",
+"{0} 뒤|in {0}": "in {0}"
 }
 }
