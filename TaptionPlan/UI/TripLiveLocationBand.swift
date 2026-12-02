@@ -66,8 +66,8 @@ struct TripLiveLocationBand: View {
     private func tint(_ state: BandState) -> Color {
         switch state {
         case .help: Color.tpDanger
-        case .sharing: .green
-        default: .secondary
+        case .sharing: Color.tpPositive
+        default: Color.tpSecondary
         }
     }
 
@@ -110,7 +110,7 @@ struct TripLiveLocationSheet: View {
                     companionsSection(context.date)
                     meetSection
                     if isOwner { windowSection }
-                    Section { Text(language.text("긴급 신고(112·119·현지 번호)를 대신하지 못해요. 앱이 꺼졌거나 통신이 없으면 위치가 오지 않아요.", "This does not replace emergency calls. If the app is closed or there is no signal, locations will not arrive.")).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(language.text("긴급 신고(112·119·현지 번호)를 대신하지 못해요. 앱이 꺼졌거나 통신이 없으면 위치가 오지 않아요.", "This does not replace emergency calls. If the app is closed or there is no signal, locations will not arrive.")).font(.footnote).foregroundStyle(Color.tpSecondary) }
                 }
             }
             .navigationTitle(language.text("동행 위치", "Companion locations"))
@@ -174,7 +174,7 @@ struct TripLiveLocationSheet: View {
             if service.helpTrips.contains(tripID) {
                 Button(language.text("괜찮아졌어요", "I'm okay now")) { Task { await service.clearHelp(tripID: tripID) } }
             }
-            if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+            if let message { Text(message).font(.footnote).foregroundStyle(Color.tpSecondary) }
         }
     }
 
@@ -182,16 +182,16 @@ struct TripLiveLocationSheet: View {
         let peers = service.peers(tripID).filter { $0.payload.s.carriesCoordinate }
         let names = TripShareStore.shared.names(tripID: tripID)
         return TPSection(language.text("동행", "Companions")) {
-            if peers.isEmpty { Text(language.text("위치를 공유 중인 동행이 아직 없어요.", "No companion is sharing yet.")).foregroundStyle(.secondary) }
+            if peers.isEmpty { Text(language.text("위치를 공유 중인 동행이 아직 없어요.", "No companion is sharing yet.")).foregroundStyle(Color.tpSecondary) }
             ForEach(peers) { peer in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(names?.name(.member(peer.by)) ?? "\(peer.by)").font(.body.weight(.medium))
                         if peer.isHelp { Text(language.text("도움 요청", "Help")).font(.caption2.weight(.bold)).foregroundStyle(Color.tpDanger) }
                         Spacer()
-                        Text(TripLiveLocationPolicy.agoText(minutes: service.minutesAgo(peer, tripID: tripID, now: now), language)).font(.caption).foregroundStyle(.secondary)
+                        Text(TripLiveLocationPolicy.agoText(minutes: service.minutesAgo(peer, tripID: tripID, now: now), language)).font(.caption).foregroundStyle(Color.tpSecondary)
                     }
-                    Text(detail(peer, now)).font(.caption).foregroundStyle(.secondary)
+                    Text(detail(peer, now)).font(.caption).foregroundStyle(Color.tpSecondary)
                 }
             }
         }
@@ -220,9 +220,9 @@ struct TripLiveLocationSheet: View {
             if let spot = service.meetPoint(tripID) {
                 VStack(alignment: .leading, spacing: 2) {
                     Label(spot.name, systemImage: "flag.fill")
-                    if let at = spot.at { Text(Date(timeIntervalSince1970: Double(at) / 1000).formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(.secondary) }
+                    if let at = spot.at { Text(Date(timeIntervalSince1970: Double(at) / 1000).formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(Color.tpSecondary) }
                     if let mine = service.myLocation {
-                        Text(distanceText(ShareLocationMath.distanceMeters((mine.latitude, mine.longitude), (spot.lat, spot.lon)))).font(.caption).foregroundStyle(.secondary)
+                        Text(distanceText(ShareLocationMath.distanceMeters((mine.latitude, mine.longitude), (spot.lat, spot.lon)))).font(.caption).foregroundStyle(Color.tpSecondary)
                     }
                 }
                 Button(language.text("해제", "Clear"), role: .destructive) { Task { await service.clearMeet(tripID: tripID) } }
