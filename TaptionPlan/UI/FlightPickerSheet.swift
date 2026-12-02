@@ -167,7 +167,7 @@ struct FlightPickerSheet: View {
         Button { side = which } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(airport?.code ?? "---").font(.title2.monospaced().weight(.bold))
-                Text(airport.map { language.runtimeText($0.nameKo, $0.nameEn) } ?? placeholder).font(.taptionStyle(.caption)).foregroundStyle(.secondary).lineLimit(1)
+                Text(airport.map { language.runtimeText($0.nameKo, $0.nameEn) } ?? placeholder).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
@@ -200,7 +200,7 @@ struct FlightPickerSheet: View {
                     .accessibilityIdentifier("flightDirectOnly")
                 }
                 if rows.isEmpty {
-                    Text(language.text("이 조건에 맞는 편이 없어요. 날짜나 공항을 바꿔 보세요.", "No flights match. Try another date or airport.")).foregroundStyle(.secondary)
+                    Text(language.text("이 조건에 맞는 편이 없어요. 날짜나 공항을 바꿔 보세요.", "No flights match. Try another date or airport.")).foregroundStyle(Color.tpSecondary)
                 }
                 ForEach(rows) { row in
                     Button { Task { await add(row) } } label: { FlightResultRow(language: language, row: row) }
@@ -209,15 +209,15 @@ struct FlightPickerSheet: View {
                 }
                 if found.excludedCodeshare > 0 {
                     Text(language.runtimeText("직항 \(found.rows.count)편 · 공동운항 \(found.excludedCodeshare)편 제외", "\(found.rows.count) direct · \(found.excludedCodeshare) codeshare hidden"))
-                        .font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 }
             } else if isLoading {
                 ForEach(0..<4, id: \.self) { _ in skeletonRow }
             } else if let failure {
-                Text(message(for: failure)).font(.callout).foregroundStyle(.secondary)
+                Text(message(for: failure)).font(.callout).foregroundStyle(Color.tpSecondary)
                 Button(language.text("다시 시도", "Try again")) { Task { await load() } }
             } else if to == nil && !isDomestic && !fromIsKorean {
-                Text(language.text("도착할 공항을 골라 주세요.", "Pick an arrival airport.")).foregroundStyle(.secondary)
+                Text(language.text("도착할 공항을 골라 주세요.", "Pick an arrival airport.")).foregroundStyle(Color.tpSecondary)
             }
         } header: {
             if isLoading && found != nil { HStack { Text(sourceTitle); ProgressView() } } else { Text(sourceTitle) }

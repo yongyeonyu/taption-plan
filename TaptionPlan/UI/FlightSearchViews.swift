@@ -63,7 +63,7 @@ struct FlightAirportSheet: View {
                 Text(airport.code).font(.body.monospaced().weight(.semibold)).frame(minWidth: 48, alignment: .leading)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(language.runtimeText(airport.nameKo, airport.nameEn))
-                    Text(airport.nameEn).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                    Text(airport.nameEn).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 }
                 Spacer()
             }
@@ -143,10 +143,10 @@ struct FlightResultRow: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(FlightSearch.clockText(row.departureMinute)).font(.title3.monospacedDigit().weight(.semibold))
-                    Text(row.listing.origin).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    Text(row.listing.origin).font(.caption.monospaced()).foregroundStyle(Color.tpSecondary)
                 }
                 VStack(spacing: 2) {
-                    Text(durationText).font(.taptionStyle(.caption2)).foregroundStyle(.secondary)
+                    Text(durationText).font(.taptionStyle(.caption2)).foregroundStyle(Color.tpSecondary)
                     FlightRouteLine().stroke(Color.tpReferenceGray, lineWidth: 1).frame(height: 8)
                     Text(language.text("직항", "Direct")).font(.taptionStyle(.caption2, weight: .semibold)).foregroundStyle(Color.tpReferenceBlue)
                 }
@@ -156,12 +156,12 @@ struct FlightResultRow: View {
                         Text(FlightSearch.clockText(row.arrivalMinute)).font(.title3.monospacedDigit().weight(.semibold))
                         if row.arrivalDayOffset > 0 { Text("+\(row.arrivalDayOffset)").font(.taptionStyle(.caption2, weight: .bold)).foregroundStyle(Color.tpReferenceRose) }
                     }
-                    Text(row.listing.destination).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    Text(row.listing.destination).font(.caption.monospaced()).foregroundStyle(Color.tpSecondary)
                 }
             }
             HStack(spacing: 8) {
                 Text(row.listing.flight).font(.caption.monospaced())
-                Text(row.listing.airline).font(.taptionStyle(.caption)).foregroundStyle(.secondary)
+                Text(row.listing.airline).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 if row.isEstimated { Text(language.text("도착 어림", "Estimated")).font(.taptionStyle(.caption2)).foregroundStyle(.tertiary) }
                 if let status = row.listing.status, status.isProblem {
                     Text(status.state == "cancelled" ? language.text("결항", "Cancelled") : language.runtimeText("\(status.delayMinutes)분 지연", "Delayed \(status.delayMinutes) min"))
@@ -169,7 +169,7 @@ struct FlightResultRow: View {
                 }
                 Spacer()
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)

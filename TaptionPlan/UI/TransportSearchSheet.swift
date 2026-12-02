@@ -97,8 +97,8 @@ struct TransportSearchSheet: View {
         } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(city.isEmpty ? placeholder : language.runtimeText(city, RidePlaceCatalog.cities[city]?.nameEn ?? city))
-                    .font(.title3.weight(.bold)).foregroundStyle(city.isEmpty ? .secondary : .primary)
-                Text(placeholder).font(.caption).foregroundStyle(.secondary)
+                    .font(.title3.weight(TaptionWeight.heading)).foregroundStyle(city.isEmpty ? Color.tpSecondary : Color.tpInk)
+                Text(placeholder).font(.caption).foregroundStyle(Color.tpSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
@@ -114,11 +114,11 @@ struct TransportSearchSheet: View {
     private var resultSection: some View {
         Section {
             if from.isEmpty || to.isEmpty {
-                Text(language.text("출발과 도착 도시를 고르세요.", "Choose where you leave from and go to.")).foregroundStyle(.secondary)
+                Text(language.text("출발과 도착 도시를 고르세요.", "Choose where you leave from and go to.")).foregroundStyle(Color.tpSecondary)
             } else if isLoading, rows.isEmpty {
-                HStack { ProgressView(); Text(language.text("찾는 중…", "Searching…")).foregroundStyle(.secondary) }
+                HStack { ProgressView(); Text(language.text("찾는 중…", "Searching…")).foregroundStyle(Color.tpSecondary) }
             } else if rows.isEmpty {
-                Text(language.text("찾은 편이 없어요.", "Nothing found.")).foregroundStyle(.secondary)
+                Text(language.text("찾은 편이 없어요.", "Nothing found.")).foregroundStyle(Color.tpSecondary)
             } else {
                 ForEach(rows) { row in
                     Button { Task { await add(row) } } label: { resultRow(row) }
@@ -139,7 +139,7 @@ struct TransportSearchSheet: View {
             Image(systemName: symbol(row.mode)).foregroundStyle(TravelInk.plan).frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.service).font(.subheadline.weight(.semibold))
-                Text(times(row)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(times(row)).font(.caption.monospacedDigit()).foregroundStyle(Color.tpSecondary)
             }
             Spacer(minLength: 4)
             if let fare = row.fare {
