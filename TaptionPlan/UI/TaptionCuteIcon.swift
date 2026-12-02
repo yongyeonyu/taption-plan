@@ -596,7 +596,7 @@ struct TaptionStickerDisc: View {
                 .offset(y: -side * 0.31)
         }
         .frame(width: side, height: side)
-        .shadow(color: .black.opacity(0.22), radius: 2.5, y: 2)
+        .shadow(color: Color.tpShadow.opacity(0.22), radius: 2.5, y: 2)
     }
 }
 

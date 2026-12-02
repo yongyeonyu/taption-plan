@@ -101,7 +101,7 @@ struct MapHomeCalendarButton: View {
     var body: some View {
         Button(action: action) {
             MapHomeCalendarSourceLogo()
-                .shadow(color: .black.opacity(0.28), radius: 1, y: 1)
+                .shadow(color: Color.tpShadow.opacity(0.28), radius: 1, y: 1)
                 .padding(10)
                 .frame(width: 40, height: 40)
                 .background { TaptionStickerDisc() }

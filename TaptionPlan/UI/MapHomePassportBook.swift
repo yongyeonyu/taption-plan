@@ -744,7 +744,7 @@ struct MapHomePassportSheet: View {
             }
             .frame(width: width, height: width * 125 / 88)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.04, style: .continuous))
-            .shadow(color: .black.opacity(0.55), radius: 18, y: 12)
+            .shadow(color: Color.tpShadow.opacity(0.55), radius: 18, y: 12)
             Text(language.text("옆으로 넘겨 보세요", "Swipe to turn the page"))
                 .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))

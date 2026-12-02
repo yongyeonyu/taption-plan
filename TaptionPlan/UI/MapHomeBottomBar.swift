@@ -99,8 +99,8 @@ struct MapHomeBottomBarBackground: View {
             shape.stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .compositingGroup()
-        .shadow(color: .black.opacity(0.22), radius: 2.5, y: 2)
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+        .shadow(color: Color.tpShadow.opacity(0.22), radius: 2.5, y: 2)
+        .shadow(color: Color.tpShadow.opacity(0.12), radius: 10, y: 4)
         .accessibilityHidden(true)
     }
 }

@@ -347,7 +347,7 @@ struct MapHomePhotoPin: View {
                         .offset(x: 8, y: -8)
                 }
             }
-            .shadow(color: .black.opacity(0.28), radius: 4, y: 2)
+            .shadow(color: Color.tpShadow.opacity(0.28), radius: 4, y: 2)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("사진 \(count)장"))
             .accessibilityAddTraits(.isButton)
@@ -824,7 +824,7 @@ struct MapHomePhotoArcSlot: View {
             .overlay(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.white, lineWidth: isCenter ? 3 : 4))
             .scaleEffect(isCenter ? 1 : side / MapHomePlaybackPhotoStrip.centerSide, anchor: .bottom)
             .rotationEffect(.degrees(place.degrees), anchor: .bottom)
-            .shadow(color: .black.opacity(isCenter ? 0.3 : 0.16), radius: isCenter ? 7 : 3, y: 2)
+            .shadow(color: Color.tpShadow.opacity(isCenter ? 0.3 : 0.16), radius: isCenter ? 7 : 3, y: 2)
             // 가운데에 가까운 사진이 위에 온다.
             .zIndex(isCenter ? 100 : Double(MapHomePlaybackPhotoStrip.slotsPerSide - abs(distance)))
             .offset(x: place.x, y: place.y)

@@ -689,7 +689,7 @@ struct MapHomeVectorPlayerMarker: View {
                 MapHomeVectorPlayerTriangle()
                     .stroke(Color(hex: backgroundHex), lineWidth: 1.5)
             }
-            .shadow(color: .black.opacity(0.32), radius: 2, y: 1)
+            .shadow(color: Color.tpShadow.opacity(0.32), radius: 2, y: 1)
             .rotationEffect(.degrees(heading))
     }
 }

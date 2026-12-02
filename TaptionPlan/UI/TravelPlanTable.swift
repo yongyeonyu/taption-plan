@@ -584,8 +584,8 @@ struct TravelPlanTable: View {
         .background(Color.white, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).strokeBorder(TravelInk.border.opacity(0.8), lineWidth: 1) }
         // 겹쳐 쌓은 옅은 그림자(DSN1201A03): 진한 그림자 하나 대신 가까운 것과 먼 것을 겹쳐 종이 위에 뜬 정도만 보인다.
-        .shadow(color: .black.opacity(0.04), radius: 1, y: 1)
-        .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
+        .shadow(color: Color.tpShadow.opacity(0.04), radius: 1, y: 1)
+        .shadow(color: Color.tpShadow.opacity(0.07), radius: 10, y: 4)
         .padding(.horizontal, 4)
         .padding(.bottom, 6)
         .confirmationDialog(language.text("이 일정을 지울까요?", "Delete this plan?"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
@@ -698,7 +698,7 @@ struct TravelPlanTable: View {
         }
         .overlay(alignment: .bottom) { if isLifted { resizeHandle(block) } }
         .overlay(alignment: .topTrailing) { if let shareTripID { TripShareLockBadge(tripID: shareTripID, itemID: block.id, language: language, isCompact: true).offset(x: 4, y: -5) } }
-        .shadow(color: .black.opacity(isLifted ? 0.25 : 0), radius: 6, y: 3)
+        .shadow(color: Color.tpShadow.opacity(isLifted ? 0.25 : 0), radius: 6, y: 3)
         .contentShape(Rectangle())
         // 들린 칸은 눌러도 그대로 둔다(길게 누른 손을 뗄 때 바로 내려놓이지 않게). 내려놓기는 빈 곳을 누른다.
         .onTapGesture {

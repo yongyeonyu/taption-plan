@@ -327,7 +327,7 @@ extension View {
             .background(Color.tpBackground)
             .clipShape(shape)
             .overlay { shape.stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
-            .shadow(color: Color.black.opacity(0.14), radius: 16, x: 4, y: 0)
+            .shadow(color: Color.tpShadow.opacity(0.14), radius: 16, x: 4, y: 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mapHomeWidePanel")
             .padding(.top, MapHomeWideLayoutPolicy.panelTopInset)

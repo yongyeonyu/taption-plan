@@ -400,7 +400,7 @@ extension MapHomeView {
                 .padding(.top, menuTop)
                 // 왼쪽 가장자리에서 펼쳐져 오른쪽 시간 사이드바를 가리지 않는다.
                 .padding(.leading, Layout.horizontalInset)
-                .shadow(color: Color.black.opacity(0.18), radius: 22, x: 8, y: 0)
+                .shadow(color: Color.tpShadow.opacity(0.18), radius: 22, x: 8, y: 0)
             }
         }
     }

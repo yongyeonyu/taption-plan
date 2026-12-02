@@ -67,12 +67,12 @@ struct MapHomePlacementPin: View {
                     Circle()
                         .fill(LinearGradient(colors: [.white, Color(hex: "#F1E6E4")], startPoint: .top, endPoint: .bottom))
                         .overlay { Circle().stroke(Color.black.opacity(0.14), lineWidth: 0.5) }
-                        .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
+                        .shadow(color: Color.tpShadow.opacity(0.25), radius: 1, y: 1)
                         .frame(width: 12, height: 12)
                         .offset(y: Self.width * 0.5 - 6)
                 }
                 .frame(width: Self.width, height: Self.height)
-                .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                .shadow(color: Color.tpShadow.opacity(0.25), radius: 4, y: 2)
         }
         .frame(width: Self.width, height: Self.height)
     }
