@@ -58,7 +58,7 @@ struct MapHomeDateStrip: View {
             if let onToday {
                 Button(action: onToday) {
                     Text(language.text("오늘", "Today"))
-                        .font(.tp(12, .bold))
+                        .font(.tp(12, TaptionWeight.heading))
                         .foregroundStyle(Color.tpAccent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -149,7 +149,7 @@ struct MapHomeDateStrip: View {
                     .font(.tp(10, .semibold))
                     .foregroundStyle(tint(for: day))
                 Text(String(calendar.component(.day, from: day)))
-                    .font(.tp(16, .bold))
+                    .font(.tp(16, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                     .monospacedDigit()
             }

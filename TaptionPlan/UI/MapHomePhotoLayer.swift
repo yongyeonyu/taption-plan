@@ -690,7 +690,7 @@ struct MapHomePhotoArcBrowser: View {
 
     private var caption: some View {
         Text("\(moments[index].capturedAt.formatted(date: .omitted, time: .shortened)) · \(index + 1)/\(moments.count)")
-            .font(.tp(13, .bold))
+            .font(.tp(13, TaptionWeight.heading))
             .foregroundStyle(Color.tpInk)
             .padding(.horizontal, 12)
             .padding(.vertical, 5)

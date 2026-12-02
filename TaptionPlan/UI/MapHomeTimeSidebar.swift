@@ -139,7 +139,7 @@ struct MapHomeTimeSidebar: View {
                     } label: {
                         ZStack(alignment: .topTrailing) {
                             Image(systemName: group.count == 1 ? group.first.flatMap { unconfirmedMode?($0)?.outlineSymbolName } ?? "questionmark" : "questionmark")
-                                .font(.tp(12, .bold))
+                                .font(.tp(12, TaptionWeight.heading))
                                 .foregroundStyle(Color.tpInk)
                                 .frame(width: 26, height: 26)
                                 .taptionRaised(.circle, fill: .tpSurface)

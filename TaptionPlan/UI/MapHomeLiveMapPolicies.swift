@@ -229,7 +229,7 @@ struct MapHomeWeatherNoticeView: View {
         .background(Color.tpSurface.opacity(0.92), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .accessibilityElement(children: .combine)
     }

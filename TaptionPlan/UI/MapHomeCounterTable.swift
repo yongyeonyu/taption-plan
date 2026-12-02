@@ -355,7 +355,7 @@ private struct MapHomeCounterSalaryPill: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
         }
-        .font(.tp(13, .bold))
+        .font(.tp(13, TaptionWeight.heading))
         .foregroundStyle(Color.tpInk)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)

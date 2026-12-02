@@ -124,7 +124,7 @@ struct MapHomePlacePin: View {
                     )
                     .overlay {
                         RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                            .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                            .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
                     }
                     .taptionShadow(.floating)
                     .overlay(alignment: .topTrailing) { stampSeal }
@@ -134,7 +134,7 @@ struct MapHomePlacePin: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
                     .background(Color.tpSurface.opacity(0.98), in: Capsule())
-                    .overlay { Capsule().stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+                    .overlay { Capsule().stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
                     .taptionShadow(.floating)
             }
             .accessibilityElement(children: .ignore)
@@ -240,7 +240,7 @@ struct MapHomePlacePin: View {
             .padding(.horizontal, 12)
             .frame(height: MapHomePlacePinLayout.levelLabelHeight)
             .background(Color.tpSurface.opacity(0.98), in: Capsule())
-            .overlay { Capsule().stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+            .overlay { Capsule().stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
             .taptionShadow(.floating)
             .contentShape(Capsule())
         if let onOpenDaySummary {

@@ -158,7 +158,7 @@ private struct MapHomeWidePanelPresenter<Panel: View>: ViewModifier {
             if let title {
                 HStack {
                     Text(title)
-                        .font(.tp(17, .bold))
+                        .font(.tp(17, TaptionWeight.heading))
                         .foregroundStyle(Color.tpInk)
                     Spacer()
                     closeButton
@@ -326,7 +326,7 @@ extension View {
             .frame(maxHeight: .infinity, alignment: .top)
             .background(Color.tpBackground)
             .clipShape(shape)
-            .overlay { shape.stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+            .overlay { shape.stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
             .shadow(color: Color.black.opacity(0.14), radius: 16, x: 4, y: 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mapHomeWidePanel")

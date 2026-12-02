@@ -124,7 +124,7 @@ enum MapHomeTimeSidebarViewportProjection {
 
 enum MapHomeTimeSidebarStyle {
     static var panelBackground: Color { Color.tpSurface.opacity(0.10) }
-    static var panelBorder: Color { Color.tpBorder }
+    static var panelBorder: Color { Color.tpLine }
     static var numericColumnBackground: Color { Color.tpSurface.opacity(0.10) }
     static var trackBackground: Color { Color.tpBackground.opacity(0.62) }
     static var handleBackground: Color { Color.tpSurface }

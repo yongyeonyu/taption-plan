@@ -460,7 +460,7 @@ struct MapHomeRideLabelBadge: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(Color.tpSurface.opacity(0.98), in: Capsule())
-            .overlay { Capsule().stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+            .overlay { Capsule().stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
             .alignmentGuide(.top) { $0[.bottom] + 2 }
     }
 }

@@ -79,7 +79,7 @@ struct MapHomeSidebarNoteBubble: View {
                         .monospacedDigit()
                 }
                 Text(note.title)
-                    .font(.tp(13, .bold))
+                    .font(.tp(13, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(3)
                 if let detail = note.detail, !detail.isEmpty {
@@ -93,7 +93,7 @@ struct MapHomeSidebarNoteBubble: View {
             .frame(width: MapHomeSidebarNoteLayout.width - 20, alignment: .leading)
             .padding(10)
             .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width))
+            .overlay(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width))
             .overlay(alignment: .trailing) {
                 // 아이콘 쪽을 가리키는 꼬리
                 Rectangle()

@@ -7,7 +7,7 @@ extension View {
     func mapHomeGlass<S: Shape>(in shape: S) -> some View {
         background(Color.tpGlassTint, in: shape)
             .background(.ultraThinMaterial, in: shape)
-            .overlay(shape.stroke(Color.tpBorder, lineWidth: TaptionBorder.width))
+            .overlay(shape.stroke(Color.tpLine, lineWidth: TaptionBorder.width))
     }
 
     @ViewBuilder func flattened(_ isOn: Bool) -> some View {

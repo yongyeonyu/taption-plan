@@ -96,7 +96,7 @@ struct MapHomeBottomBarBackground: View {
             ))
             .padding(3)
             // 테두리는 사이드바와 같은 회색 한 줄(BAR1111A01, 대표 지시).
-            shape.stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+            shape.stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .compositingGroup()
         .shadow(color: .black.opacity(0.22), radius: 2.5, y: 2)

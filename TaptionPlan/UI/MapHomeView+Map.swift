@@ -812,7 +812,7 @@ extension MapHomeView {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                 TextField(
                     language.text("장소·일정·메모·가계부 검색", "Search places and your records"),
                     text: $mapSearchText
@@ -849,7 +849,7 @@ extension MapHomeView {
                         clearMapSearch()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                             // 그림은 17pt라 그대로 두면 손가락이 닿지 않는다. 누름 영역만 넓힌다.
                             .taptionHitOutset(horizontal: 14, vertical: 14)
                     }
@@ -879,7 +879,7 @@ extension MapHomeView {
                             if let mapSearchNotice {
                                 Text(mapSearchNotice)
                                     .font(.tp(13, .medium))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.tpSecondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 10)
@@ -924,7 +924,7 @@ extension MapHomeView {
                 .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                        .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                        .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
                 }
                 .contentShape(Rectangle())
             }
@@ -984,7 +984,7 @@ extension MapHomeView {
                     if !subtitle.isEmpty {
                         Text(subtitle)
                             .font(.tp(11, .regular))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                             .lineLimit(1)
                     }
                 }
