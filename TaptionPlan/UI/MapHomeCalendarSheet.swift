@@ -294,7 +294,7 @@ struct MapHomeCalendarSheet: View {
                     .background(isOn ? tint.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                            .stroke(isOn ? tint : Color.tpBorder, lineWidth: isOn ? 1.2 : TaptionBorder.width)
+                            .stroke(isOn ? tint : Color.tpLine, lineWidth: isOn ? 1.2 : TaptionBorder.width)
                     }
                 }
                 .buttonStyle(.plain)
@@ -323,7 +323,7 @@ struct MapHomeCalendarSheet: View {
             .background(showsMonthAverage ? Color.tpAccent.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                    .stroke(showsMonthAverage ? Color.tpAccent : Color.tpBorder, lineWidth: showsMonthAverage ? 1.2 : TaptionBorder.width)
+                    .stroke(showsMonthAverage ? Color.tpAccent : Color.tpLine, lineWidth: showsMonthAverage ? 1.2 : TaptionBorder.width)
             }
         }
         .buttonStyle(.plain)
@@ -353,7 +353,7 @@ struct MapHomeCalendarSheet: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .overlay {
                 RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                    .stroke(Color.tpBorder, style: StrokeStyle(lineWidth: TaptionBorder.width, dash: [4, 3]))
+                    .stroke(Color.tpLine, style: StrokeStyle(lineWidth: TaptionBorder.width, dash: [4, 3]))
             }
         }
         .accessibilityLabel(language.text("지표 추가", "Add metric"))
@@ -398,7 +398,7 @@ struct MapHomeCalendarSheet: View {
                 }
             }
             Text(panelText(showsMonthAverage ? sum / Double(elapsedDays) : (selectedInMonth ? seconds(of: kind, on: selected) : 0), for: kind))
-                .font(.tp(26, .bold))
+                .font(.tp(26, TaptionWeight.heading))
                 .foregroundStyle(tint)
             HStack(alignment: .bottom, spacing: 2) {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
@@ -424,7 +424,7 @@ struct MapHomeCalendarSheet: View {
         }
         .padding(12)
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
     }
 
     /// 고른 날 방문한 곳(10분 이상, 30 m 안은 한 곳). 달력 시트 전체 스크롤에 이어 내려가며 본다.
@@ -469,7 +469,7 @@ struct MapHomeCalendarSheet: View {
         }
         .padding(12)
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpBorder, lineWidth: TaptionBorder.width) }
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(Color.tpLine, lineWidth: TaptionBorder.width) }
     }
 
     private static func durationText(_ seconds: TimeInterval, language: MapHomeLanguage) -> String {
@@ -511,7 +511,7 @@ struct MapHomeCalendarSheet: View {
                 jumpToToday()
             } label: {
                 Text(monthTitle)
-                    .font(.tp(19, .bold))
+                    .font(.tp(19, TaptionWeight.heading))
                     .foregroundStyle(Color.tpInk)
                     .padding(.horizontal, 8)
                     .frame(minHeight: 34)
