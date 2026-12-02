@@ -307,7 +307,7 @@ struct MapHomeCounterDetailSheet: View {
     private var titleBar: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("카운터 상세")
-                .font(.tp(20, .bold))
+                .font(.tp(20, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
             Spacer(minLength: 8)
             Text(dateText)
@@ -347,7 +347,7 @@ struct MapHomeCounterDetailSheet: View {
             Image(systemName: content.systemImage)
                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
             Text(content.title)
-                .font(.tp(13, .bold))
+                .font(.tp(13, TaptionWeight.heading))
         }
         .foregroundStyle(isSelected ? Color.white : Color.tpInk)
         .padding(.horizontal, 14)
@@ -356,7 +356,7 @@ struct MapHomeCounterDetailSheet: View {
             Capsule().fill(isSelected ? Color.tpAccent : Color.tpSurface)
         }
         .overlay {
-            Capsule().stroke(Color.tpBorder.opacity(isSelected ? 0 : 1), lineWidth: TaptionBorder.width)
+            Capsule().stroke(Color.tpLine.opacity(isSelected ? 0 : 1), lineWidth: TaptionBorder.width)
         }
         .contentShape(Capsule())
     }
@@ -398,7 +398,7 @@ struct MapHomeCounterDetailSheet: View {
                     .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpSecondary)
                 Text(content.value)
-                    .font(.tp(32, .bold))
+                    .font(.tp(32, TaptionWeight.heading))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
@@ -415,7 +415,7 @@ struct MapHomeCounterDetailSheet: View {
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
     }
 
@@ -447,7 +447,7 @@ struct MapHomeCounterDetailSheet: View {
     private func sectionCard(_ section: MapHomeCounterDetailContent.Section) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(section.title)
-                .font(.tp(13, .bold))
+                .font(.tp(13, TaptionWeight.heading))
                 .foregroundStyle(Color.tpSecondary)
                 .padding(.leading, 4)
             VStack(spacing: 0) {
@@ -476,7 +476,7 @@ struct MapHomeCounterDetailSheet: View {
                 Spacer(minLength: 8)
                 if !row.value.isEmpty {
                     Text(row.value)
-                        .font(.tp(15, .bold))
+                        .font(.tp(15, TaptionWeight.heading))
                         .monospacedDigit()
                         .foregroundStyle(Color.tpInk)
                 }
