@@ -266,7 +266,7 @@ struct MapHomeStickerEditorSheet: View {
                     Button(language.text("설정 열기", "Open Settings")) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
-                    .font(.tp(12, .bold))
+                    .font(.tp(12, TaptionWeight.heading))
                 }
             }
             if dictation.isListening {
@@ -288,7 +288,7 @@ struct MapHomeStickerEditorSheet: View {
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .semibold))
                     // 지금 어떤 언어로 받아 적는지 버튼 안에 보여 준다.
                     Text(MapHomeDictation.languageName(forLocale: MapHomeDictation.speechLocaleIdentifier()))
-                        .font(.tp(10, .bold))
+                        .font(.tp(10, TaptionWeight.heading))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -340,7 +340,7 @@ struct MapHomeStickerEditorSheet: View {
                         memoPolishButton
                     }
                 }
-                .font(.tp(13, .bold))
+                .font(.tp(13, TaptionWeight.heading))
                 if let aiMark, aiMark.text == memoText, !wantsAIPolish {
                     Label(MemoAIEditMarks.text(aiMark, language: language), systemImage: "sparkles")
                         .font(.tp(11, .semibold))
@@ -555,7 +555,7 @@ struct MapHomeStickerEditorSheet: View {
                     TaptionCuteIcon("figure.walk", size: 15)
                         .foregroundStyle(Color.tpAccent)
                     Text(title)
-                        .font(.tp(13, .bold))
+                        .font(.tp(13, TaptionWeight.heading))
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
@@ -566,7 +566,7 @@ struct MapHomeStickerEditorSheet: View {
         .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.sheet, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: TaptionCorner.sheet, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
     }
 

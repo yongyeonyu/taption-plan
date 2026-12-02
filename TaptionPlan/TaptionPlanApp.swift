@@ -170,6 +170,9 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-locationSheetPreview") {
                 // 내 위치 시트 모양 확인용(DSN1202A10, Debug 전용). 이름 칸을 펼쳐 둔다(저장·삭제는 누르지 않음).
                 TaptionFontRoot { MapHomeUserLocationPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-stickerEditorPreview") {
+                // 메모·스티커 편집 창 모양 확인용(DSN1202A15, Debug 전용). 새 메모 창으로 열고 저장은 누르지 않는다.
+                TaptionFontRoot { MapHomeStickerEditorSheet(model: AppModel(), target: .newMemo(UUID()), language: .korean) }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
