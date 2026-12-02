@@ -393,8 +393,9 @@ extension MapHomeView {
                 .mapHomeGlass(in: RoundedRectangle(cornerRadius: TaptionCorner.sheet, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.sheet, style: .continuous))
                 .overlay {
+                    // 짙은 회색 대신 따뜻한 얇은 선(DSN1202A11, Oura 카드 규칙).
                     RoundedRectangle(cornerRadius: TaptionCorner.sheet, style: .continuous)
-                        .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                        .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
                 }
                 .padding(.top, menuTop)
                 // 왼쪽 가장자리에서 펼쳐져 오른쪽 시간 사이드바를 가리지 않는다.
@@ -512,7 +513,7 @@ extension MapHomeView {
                             : language.text("위치 기록을 기다리는 중", "Waiting for location")
                 )
                     .font(.tp(12, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             .padding(.vertical, 9)
             .padding(.horizontal, 14)
@@ -646,7 +647,7 @@ extension MapHomeView {
 
     func menuGroupLabel(_ title: String) -> some View {
         Text(title)
-            .font(.tp(12, .bold))
+            .font(.tp(12, TaptionWeight.heading))
             .foregroundStyle(Color.tpSecondary)
             .modifier(MapHomeMenuGroupLabelPadding())
             .padding(.bottom, 6)
@@ -661,7 +662,7 @@ extension MapHomeView {
         .background(Color.tpSurface.opacity(0.78), in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous)
-                .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
     }
 
@@ -914,7 +915,7 @@ extension MapHomeView {
                 .padding(.leading, 12)
                 Text(language.text("색상을 선택하면 즉시 저장됩니다.", "Colors save immediately."))
                     .font(.tp(10.5, .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                     .padding(.leading, 20)
             }
         }
@@ -974,7 +975,7 @@ extension MapHomeView {
                             )
                         )
                             .font(.tp(10.5, .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                     }
                     Spacer()
                     Image(systemName: isUserLocationsMenuExpanded ? "chevron.up" : "chevron.down")
@@ -1000,7 +1001,7 @@ extension MapHomeView {
                     if userLocationCount == 0 {
                         Text(language.text("등록된 사용자 위치가 없습니다.", "No saved user locations."))
                             .font(.tp(11, .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.tpSecondary)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 6)
                     }
