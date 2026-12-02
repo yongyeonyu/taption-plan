@@ -613,7 +613,7 @@ struct MapHomeRecordingOptionsSheet: View {
         ScrollView(showsIndicators: false) {
         VStack(alignment: .leading, spacing: 14) {
             Text(language.text("재생 화면 녹화", "Record playback"))
-                .font(.tp(20, .bold))
+                .font(.tp(20, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
             Text(language.text("지도는 항상 보입니다. 영상에 넣을 항목을 고르세요.", "The map is always shown. Choose what to include."))
                 .font(.tp(13, .medium))
@@ -626,7 +626,7 @@ struct MapHomeRecordingOptionsSheet: View {
                 "Period applies to Render video. Screen recording captures one day, and your music is added when it saves."
             ))
             .font(.tp(11, .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
             .fixedSize(horizontal: false, vertical: true)
             Menu {
                 ForEach(mapStyles) { choice in
@@ -643,7 +643,7 @@ struct MapHomeRecordingOptionsSheet: View {
                         .foregroundStyle(Color.tpSecondary)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.tpSecondary)
                 }
                 .taptionMenuHitFrame(visualHeight: 18)
             }
@@ -683,7 +683,7 @@ struct MapHomeRecordingOptionsSheet: View {
             if MapHomeRangePreset.stored(rangePresetRaw) == .day {
             Button(action: onStart) {
                 Label(language.text("녹화하며 재생", "Record and play"), systemImage: "record.circle")
-                    .font(.tp(16, .bold))
+                    .font(.tp(16, TaptionWeight.heading))
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(.white)
                     .background(Color.tpAccent, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -693,7 +693,7 @@ struct MapHomeRecordingOptionsSheet: View {
             if let onRenderVideo {
                 Button(action: onRenderVideo) {
                     Label(language.text("끊김 없는 영상 만들기", "Render smooth video"), systemImage: "film")
-                        .font(.tp(16, .bold))
+                        .font(.tp(16, TaptionWeight.heading))
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .foregroundStyle(Color.tpAccent)
                         .background(Color.tpAccent.opacity(0.12), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -704,7 +704,7 @@ struct MapHomeRecordingOptionsSheet: View {
                     "Draws every frame into a 60 fps video. Unlike screen recording it never stutters, but takes a few minutes."
                 ))
                 .font(.tp(11, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
             }
         }
         .padding(.horizontal, 22)
@@ -726,7 +726,7 @@ struct MapHomeRecordingOptionsSheet: View {
             if !photoAllowed, photoStatus != .notDetermined,
                let url = URL(string: UIApplication.openSettingsURLString) {
                 Button(language.text("설정 열기", "Open Settings")) { UIApplication.shared.open(url) }
-                    .font(.tp(12, .bold))
+                    .font(.tp(12, TaptionWeight.heading))
             }
         }
     }

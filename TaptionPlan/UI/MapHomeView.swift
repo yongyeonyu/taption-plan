@@ -589,6 +589,8 @@ struct MapHomeView: View {
         if ProcessInfo.processInfo.arguments.contains("-debugOpenCalendar") { try? await Task.sleep(for: .seconds(12)); isCalendarPresented = true }
         // 걸음·거리 상세 창 모양 확인용(DSN1202A13, Debug 전용).
         if ProcessInfo.processInfo.arguments.contains("-debugOpenCounter") { try? await Task.sleep(for: .seconds(12)); counterDetail = .kind(.steps) }
+        // 녹화 설정 창 모양 확인용(DSN1202A14, Debug 전용). 창만 열고 녹화는 시작하지 않는다.
+        if ProcessInfo.processInfo.arguments.contains("-debugOpenRecording") { try? await Task.sleep(for: .seconds(12)); isRecordingOptionsPresented = true }
         if ProcessInfo.processInfo.arguments.contains("-debugStayAlert") {
             // 숙소 칸 모양 확인용(STY1129A02, Debug·시뮬레이터 전용): 견본 숙박 알림을 한 번 넣고 여행 화면을 연다.
             try? await Task.sleep(for: .seconds(8))
