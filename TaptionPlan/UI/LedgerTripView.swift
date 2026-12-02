@@ -8,6 +8,7 @@ struct LedgerTripView: View {
     @State private var isAdding = false
     @State private var isEditingTrip = false
     @State private var editing: LedgerEntry?
+    @State private var selling: LedgerExchangeLots.Leftover?
     @State private var hasLoaded = false
     @Environment(\.dismiss) private var dismissView
     private var book: LedgerBook { .shared }
@@ -44,6 +45,7 @@ struct LedgerTripView: View {
                 } else {
                     LedgerTripSheetSection(trip: trip, sheet: sheet, language: language)
                 }
+                LedgerLeftoverSection(trip: trip, language: language, selling: $selling)
             }
             .tpListRows()
         }
@@ -66,6 +68,8 @@ struct LedgerTripView: View {
                 LedgerEntryForm(language: language, entry: LedgerEntry(occurredAt: .now, amount: 0, title: "", tripID: tripID), members: trip.members)
             }
             .sheet(item: $editing) { entry in LedgerEntryForm(language: language, entry: entry, isNew: false, members: trip.members) }
+            // 구역(Section)에 달면 줄마다 따로 달리므로 목록에 하나만 단다.
+            .sheet(item: $selling) { LedgerLeftoverSaleForm(trip: trip, leftover: $0, language: language) }
             .sheet(isPresented: $isEditingTrip) {
                 LedgerTripForm(language: language, trip: trip, onDelete: {
                     Task { await book.deleteTrip(trip.id); dismissView() }
@@ -171,6 +175,147 @@ struct LedgerTripSheetSection: View {
                 .foregroundStyle(signed && amount < 0 ? Color.tpDanger : (signed && amount > 0 ? Color.tpPositive : Color.tpInk))
         } label: {
             Text(title).fontWeight(bold ? TaptionWeight.heading : TaptionWeight.body)
+        }
+    }
+}
+
+/// 여행 마지막 날부터 보이는 남은 외화(TAU1202A01): 다시 환전했는지, 가지고 있을지 고른다.
+struct LedgerLeftoverSection: View {
+    /// 「가지고 있기」를 고른 여행·통화(이 기기에만). 남은 금액이 달라지면 다시 묻는다.
+    static let keptKey = "ledgerKeptLeftovers"
+    let trip: LedgerTrip
+    let language: MapHomeLanguage
+    @Binding var selling: LedgerExchangeLots.Leftover?
+    @AppStorage(LedgerLeftoverSection.keptKey) private var kept = ""
+    private var book: LedgerBook { .shared }
+
+    var body: some View {
+        let shown = LedgerLeftoverPolicy.currencies(
+            for: trip, trips: book.trips, entries: book.entries, lots: book.exchanges, now: .now, calendar: .autoupdatingCurrent
+        )
+        let left = LedgerExchangeLots.leftovers(book.exchangeSpends(book.entries), lots: book.exchanges).filter { shown.contains($0.currency) }
+        let sales = book.exchangeSales.filter { $0.tripID == trip.id }.sorted { $0.occurredAt < $1.occurredAt }
+        if !left.isEmpty || !sales.isEmpty {
+            Section {
+                ForEach(left) { row($0) }
+                ForEach(sales) { sale in
+                    let sold = LedgerMoney.text(sale.amount, currency: sale.currency, language: language)
+                    let received = LedgerMoney.text(sale.receivedKRW, language: language)
+                    HStack {
+                        Text(language.text("\(sold) → \(received)", "\(sold) → \(received)")).monospacedDigit()
+                        Spacer()
+                        Button(language.text("되돌리기", "Undo")) { Task { await book.undoSale(sale.id) } }
+                            .buttonStyle(.borderless).tint(Color.tpAccent)
+                            .frame(minHeight: 44)
+                    }
+                }
+            } header: {
+                Text(language.text("남은 외화", "Leftover foreign cash")).tpSectionHeader()
+            } footer: {
+                Text(language.text("가지고 있으면 다음에 쓸 때 환전한 환율로 셈해요. 다시 환전하면 차액만 여행 지출이나 수입으로 남아요.", "Cash you keep stays at its exchange rate for next time. If you sell it back, only the difference is added to the trip."))
+            }
+        }
+    }
+
+    @ViewBuilder private func row(_ item: LedgerExchangeLots.Leftover) -> some View {
+        let mark = "\(trip.id)|\(item.currency)|\(Int((item.amount * 100).rounded()))"
+        let isKept = kept.split(separator: "\n").contains(Substring(mark))
+        VStack(alignment: .leading, spacing: TaptionSpacing.x2) {
+            LabeledContent {
+                Text(LedgerMoney.text(item.amount, currency: item.currency, language: language))
+                    .fontWeight(TaptionWeight.heading).monospacedDigit().foregroundStyle(Color.tpInk)
+            } label: {
+                Text(isKept ? language.text("가지고 있는 외화", "Keeping") : language.text("안 쓴 외화", "Unspent"))
+            }
+            let cost = LedgerMoney.text(item.costKRW, language: language)
+            Text(language.text("환전할 때 낸 돈 \(cost)", "Paid \(cost) when exchanged"))
+                .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
+            HStack(spacing: TaptionSpacing.x3) {
+                Button(language.text("다시 환전했어요", "Sold it back")) { selling = item }
+                    .frame(minHeight: 44)
+                if !isKept {
+                    Button(language.text("가지고 있기", "Keep it")) {
+                        let prefix = "\(trip.id)|\(item.currency)|"
+                        kept = (kept.split(separator: "\n").map(String.init).filter { !$0.hasPrefix(prefix) } + [mark]).joined(separator: "\n")
+                    }
+                    .frame(minHeight: 44)
+                }
+            }
+            .buttonStyle(.borderless).tint(Color.tpAccent)
+        }
+    }
+}
+
+struct LedgerLeftoverSaleForm: View {
+    let trip: LedgerTrip
+    let leftover: LedgerExchangeLots.Leftover
+    let language: MapHomeLanguage
+    @State private var amountText: String
+    @State private var receivedText = ""
+    @State private var date = Date.now
+    @State private var isSaving = false
+    @State private var failed = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(trip: LedgerTrip, leftover: LedgerExchangeLots.Leftover, language: MapHomeLanguage) {
+        self.trip = trip
+        self.leftover = leftover
+        self.language = language
+        _amountText = State(initialValue: LedgerEntryForm.plain(leftover.amount))
+    }
+
+    private var amount: Double? {
+        LedgerNumber.parse(amountText).flatMap { $0 > 0 && $0 <= leftover.amount + 0.005 ? min($0, leftover.amount) : nil }
+    }
+    private var received: Double? { LedgerNumber.parse(receivedText).flatMap { $0 > 0 && $0.isFinite ? $0.rounded() : nil } }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack {
+                        TextField(language.text("되판 금액", "Amount sold"), text: $amountText).keyboardType(.decimalPad).monospacedDigit()
+                        Text(leftover.currency).foregroundStyle(Color.tpSecondary)
+                    }
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    HStack {
+                        TextField(language.text("받은 원화", "KRW received"), text: $receivedText).keyboardType(.numberPad).monospacedDigit()
+                        Text("KRW").foregroundStyle(Color.tpSecondary)
+                    }
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    DatePicker(language.text("때", "When"), selection: $date, in: ...Date.now)
+                } footer: {
+                    if amount == nil {
+                        let most = LedgerMoney.text(leftover.amount, currency: leftover.currency, language: language)
+                        Text(language.text("남은 \(most)까지 적을 수 있어요.", "Up to \(most) is left."))
+                    } else if failed {
+                        Text(language.text("저장하지 못했어요. 남은 금액과 날짜를 확인해 주세요.", "Couldn't save. Check the amount left and the date."))
+                            .foregroundStyle(Color.tpDanger)
+                    }
+                }
+                .tpListRows()
+            }
+            .tpListStyle()
+            .font(.taptionStyle(.subheadline))
+            .navigationTitle(language.text("다시 환전", "Sell back"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(language.text("취소", "Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(language.text("저장", "Save")) { save() }.disabled(amount == nil || received == nil || isSaving)
+                }
+            }
+        }
+    }
+
+    private func save() {
+        guard let amount, let received else { return }
+        isSaving = true
+        let sale = LedgerExchangeSale(occurredAt: date, currency: leftover.currency, amount: amount, receivedKRW: received, tripID: trip.id)
+        Task {
+            if await LedgerBook.shared.sellLeftover(sale) { return dismiss() }
+            failed = true
+            isSaving = false
         }
     }
 }

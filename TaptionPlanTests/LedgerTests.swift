@@ -356,6 +356,50 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(book.entries.count, 2)
     }
 
+    /// TAU1202A01(대표 결정 2026-12-02): 남은 외화를 되팔면 차액만 여행 지출로 남고, 지출을 고치면 차액도 맞고, 되돌리면 사라진다.
+    func testSellingLeftoverCashLeavesOnlyTheDifferenceInTheTrip() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try TaptionStoreV2(url: directory.appendingPathComponent("ledger.sqlite"))
+        let book = LedgerBook(store: { store })
+        let trip = LedgerTrip(id: "sale-trip", name: "도쿄", start: at(0), end: at(23))
+        await book.saveTrip(trip, now: at(23), calendar: calendar)
+        await book.saveExchange(LedgerExchange(occurredAt: at(1), currency: "JPY", amount: 20_000, krwPerUnit: 9, createdAt: at(1)))
+        let meal = await book.save(LedgerEntry(occurredAt: at(5), amount: 8_000, currency: "JPY", title: "저녁", tripID: trip.id, createdAt: at(5)))
+        XCTAssertEqual(meal.amountKRW, 72_000)
+        func sale(_ amount: Double, _ hour: Int) -> LedgerExchangeSale {
+            LedgerExchangeSale(occurredAt: at(hour), currency: "JPY", amount: amount, receivedKRW: 103_000, tripID: trip.id, createdAt: at(hour))
+        }
+        let tooMuch = await book.sellLeftover(sale(13_000, 10))
+        let tooEarly = await book.sellLeftover(sale(12_000, 0))
+        XCTAssertFalse(tooMuch)
+        XCTAssertFalse(tooEarly, "환전하기 전에는 팔 수 없다")
+        let sold = sale(12_000, 10)
+        let ok = await book.sellLeftover(sold)
+        XCTAssertTrue(ok)
+        func difference() -> LedgerEntry? { book.entries.first { $0.id == sold.entryID } }
+        XCTAssertEqual(difference()?.kind, .expense)
+        XCTAssertEqual(difference()?.amount, 5_000)
+        XCTAssertEqual(difference()?.tripID, trip.id)
+        XCTAssertEqual(difference()?.shareNames, [LedgerTrip.me])
+        XCTAssertEqual(book.exchangeRemaining().values.reduce(0, +), 0)
+        XCTAssertEqual(book.entries.first { $0.id == meal.id }?.amountKRW, 72_000)
+        // 다시 읽어도 남는다.
+        book.reset()
+        await book.load()
+        XCTAssertEqual(book.exchangeSales.map(\.id), [sold.id])
+        // 앞에 빠뜨린 2,000엔 지출을 넣으면 덮인 10,000엔만 셈한다: 103,000 × 10/12 − 90,000 = −4,167.
+        await book.save(LedgerEntry(occurredAt: at(6), amount: 2_000, currency: "JPY", title: "간식", tripID: trip.id, createdAt: at(6)))
+        XCTAssertEqual(difference()?.amount, 4_167)
+        await book.undoSale(sold.id)
+        XCTAssertNil(difference())
+        XCTAssertEqual(book.exchangeRemaining().values.reduce(0, +), 10_000)
+        book.reset()
+        await book.load()
+        XCTAssertEqual(book.exchangeSales, [])
+    }
+
     /// L8(대표 결정 2026-11-24): 환전한 돈을 다 쓸 때까지 그 환율, 다음 환전은 그 뒤부터, 지운 환전은 풀린다.
     func testBookPricesForeignSpendsFromExchangesFirstInFirstOut() async throws {
         let book = LedgerBook(store: { nil })
