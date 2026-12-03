@@ -302,7 +302,7 @@ extension AppModel {
             guard let self else { return }
             defer { startupSettingsTask = nil }
             do {
-                guard let source = try await repository.loadStartupSnapshot() else { return }
+                guard let source = try await startupSettingsSnapshot() else { return }
                 try Task.checkCancellation()
                 guard generation == dataDeletionGeneration,
                       !isBootstrapped, allowsRepositoryLoadAttempt() else { return }
@@ -343,7 +343,7 @@ extension AppModel {
                 if generation == dataDeletionGeneration { bootstrapTask = nil }
             }
             do {
-                let source = try await repository.load()
+                let source = try await startupRecordsSnapshot()
                 #if DEBUG || BENCH
                 MapHomePerfBench.stage("repository_loaded")
                 #endif

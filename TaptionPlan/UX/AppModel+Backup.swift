@@ -304,6 +304,7 @@ extension AppModel {
     /// 진행 중인 작업을 모두 멈추고 끝날 때까지 기다린다. 기다리다 취소되면 false.
     private func cancelPendingWorkForDeletion(at deletionCutoff: Date) async -> Bool {
         foregroundPreparationGeneration &+= 1
+        discardStartupReadAhead()
         let pendingTasks = [
             bootstrapTask,
             startupSettingsTask,

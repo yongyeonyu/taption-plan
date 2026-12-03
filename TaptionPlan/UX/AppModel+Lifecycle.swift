@@ -202,6 +202,7 @@ extension AppModel {
 
     func suspendForCommerceLock() async {
         isCommerceLocked = true
+        discardStartupReadAhead()
         isSceneActive = false
         cancelSensorAnalysisUntilForeground()
         await concealExternalSurfaces()

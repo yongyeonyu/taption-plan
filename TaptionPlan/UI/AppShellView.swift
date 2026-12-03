@@ -508,6 +508,7 @@ struct AppShellView: View {
         initialLaunchStartedAt = ProcessInfo.processInfo.systemUptime
         TaptionDiagnosticsLog.record("initial_launch_started", fields: TaptionPlanDiagnosticsSession.launchContextFields())
         recordLaunchGate("launch_task_started")
+        model.beginStartupReadAhead()
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 15_000_000_000)
             launchTimeoutPassed = true

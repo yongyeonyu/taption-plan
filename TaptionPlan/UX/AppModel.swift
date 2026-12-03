@@ -433,6 +433,7 @@ final class AppModel {
     @ObservationIgnored var classificationBackfillTask: Task<Void, Never>?
     @ObservationIgnored var bootstrapTask: Task<Void, Never>?
     @ObservationIgnored var startupSettingsTask: Task<Void, Never>?
+    @ObservationIgnored var startupReadAhead: StartupReadAhead?
     @ObservationIgnored var bootstrapPreparationTask: Task<Void, Never>?
     @ObservationIgnored var permissionRefreshTask: Task<Void, Never>?
     @ObservationIgnored var needsBootstrapPreparation = false
