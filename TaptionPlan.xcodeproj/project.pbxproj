@@ -54,6 +54,7 @@
 		A5B1102A020000000000002D /* AppModel+Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000002C /* AppModel+Backup.swift */; };
 		A5B1102A020000000000002B /* AppModel+Bootstrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000002A /* AppModel+Bootstrap.swift */; };
 		A5F1202A0100000000000001 /* AppModel+StartupReadAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F1202A0100000000000001 /* AppModel+StartupReadAhead.swift */; };
+		A5F1202A0100000000000003 /* AppModel+LastDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F1202A0100000000000003 /* AppModel+LastDay.swift */; };
 		A1000000000000000B1105C7 /* SensorTimelineDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000B1105C7 /* SensorTimelineDerivation.swift */; };
 		A5B1102A0200000000000029 /* AppModel+Classification.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000028 /* AppModel+Classification.swift */; };
 		A10000000000000005F10312 /* AppModel+SensorRefreshEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000005F10312 /* AppModel+SensorRefreshEvidence.swift */; };
@@ -166,6 +167,7 @@
 		A1000000000000000C1A0002 /* MovementFragmentMergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000C1A0002 /* MovementFragmentMergeTests.swift */; };
 		A10000000000000004DA0004 /* UserEditRollbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000004DA0004 /* UserEditRollbackTests.swift */; };
 		A5F1202A0100000000000002 /* StartupReadAheadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F1202A0100000000000002 /* StartupReadAheadTests.swift */; };
+		A5F1202A0100000000000005 /* LastDayStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F1202A0100000000000005 /* LastDayStoreTests.swift */; };
 		A10000000000000005F10301 /* SensorTimelineRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000005F10301 /* SensorTimelineRefreshTests.swift */; };
 		A5B1102A0200000000000048 /* MapHomeCounterTimelinePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000047 /* MapHomeCounterTimelinePolicyTests.swift */; };
 		B10815000000000000000C03 /* MapHomeAppleCounterStabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10815000000000000000C04 /* MapHomeAppleCounterStabilityTests.swift */; };
@@ -768,6 +770,7 @@
 		L0C1116S01000000000B0001 /* TripLiveLocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0C1116S01000000000F0001 /* TripLiveLocationService.swift */; };
 		L0C1116S01000000000B0000 /* TripLiveLocationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */; };
 		T5H1114A26000000000B0018 /* TripShareSidecar.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0018 /* TripShareSidecar.swift */; };
+		A5F1202A0100000000000004 /* LastDayStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F1202A0100000000000004 /* LastDayStore.swift */; };
 		T5H1114A26000000000B0019 /* TripShareMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0019 /* TripShareMapping.swift */; };
 		T5H1114A26000000000B0020 /* AppModel+TripShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0020 /* AppModel+TripShare.swift */; };
 		T5H1114A26000000000B0021 /* TripShareFoundationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0021 /* TripShareFoundationTests.swift */; };
@@ -972,6 +975,7 @@
 		F5B1102A020000000000002C /* AppModel+Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Backup.swift"; sourceTree = "<group>"; };
 		F5B1102A020000000000002A /* AppModel+Bootstrap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Bootstrap.swift"; sourceTree = "<group>"; };
 		F5F1202A0100000000000001 /* AppModel+StartupReadAhead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+StartupReadAhead.swift"; sourceTree = "<group>"; };
+		F5F1202A0100000000000003 /* AppModel+LastDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+LastDay.swift"; sourceTree = "<group>"; };
 		F1000000000000000B1105C7 /* SensorTimelineDerivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorTimelineDerivation.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000028 /* AppModel+Classification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Classification.swift"; sourceTree = "<group>"; };
 		F10000000000000005F10312 /* AppModel+SensorRefreshEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+SensorRefreshEvidence.swift"; sourceTree = "<group>"; };
@@ -1065,6 +1069,7 @@
 		F1000000000000000C1A0002 /* MovementFragmentMergeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementFragmentMergeTests.swift; sourceTree = "<group>"; };
 		F10000000000000004DA0004 /* UserEditRollbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserEditRollbackTests.swift; sourceTree = "<group>"; };
 		F5F1202A0100000000000002 /* StartupReadAheadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupReadAheadTests.swift; sourceTree = "<group>"; };
+		F5F1202A0100000000000005 /* LastDayStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastDayStoreTests.swift; sourceTree = "<group>"; };
 		F10000000000000005F10301 /* SensorTimelineRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorTimelineRefreshTests.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000047 /* MapHomeCounterTimelinePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeCounterTimelinePolicyTests.swift; sourceTree = "<group>"; };
 		B10815000000000000000C04 /* MapHomeAppleCounterStabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAppleCounterStabilityTests.swift; sourceTree = "<group>"; };
@@ -1635,6 +1640,7 @@
 		L0C1116S01000000000F0001 /* TripLiveLocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripLiveLocationService.swift; sourceTree = "<group>"; };
 		L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripLiveLocationPolicy.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0018 /* TripShareSidecar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareSidecar.swift; sourceTree = "<group>"; };
+		F5F1202A0100000000000004 /* LastDayStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastDayStore.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0019 /* TripShareMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareMapping.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0020 /* AppModel+TripShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+TripShare.swift"; sourceTree = "<group>"; };
 		T5H1114A26000000000F0021 /* TripShareFoundationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareFoundationTests.swift; sourceTree = "<group>"; };
@@ -1909,6 +1915,7 @@
 				F1000000000000000C1A0002 /* MovementFragmentMergeTests.swift */,
 				F10000000000000004DA0004 /* UserEditRollbackTests.swift */,
 				F5F1202A0100000000000002 /* StartupReadAheadTests.swift */,
+				F5F1202A0100000000000005 /* LastDayStoreTests.swift */,
 				F10000000000000005F10301 /* SensorTimelineRefreshTests.swift */,
 				F5B1102A0200000000000047 /* MapHomeCounterTimelinePolicyTests.swift */,
 				B10815000000000000000C04 /* MapHomeAppleCounterStabilityTests.swift */,
@@ -2410,6 +2417,7 @@
 				F5B1102A020000000000002C /* AppModel+Backup.swift */,
 				F5B1102A020000000000002A /* AppModel+Bootstrap.swift */,
 				F5F1202A0100000000000001 /* AppModel+StartupReadAhead.swift */,
+				F5F1202A0100000000000003 /* AppModel+LastDay.swift */,
 				F5B1102A0200000000000028 /* AppModel+Classification.swift */,
 				F10000000000000005F10312 /* AppModel+SensorRefreshEvidence.swift */,
 				F10000000000000005F10313 /* AppModel+SensorRefreshRebuild.swift */,
@@ -2551,6 +2559,7 @@
 				L0C1116S01000000000F0001 /* TripLiveLocationService.swift */,
 				L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */,
 				T5H1114A26000000000F0018 /* TripShareSidecar.swift */,
+				F5F1202A0100000000000004 /* LastDayStore.swift */,
 				T5H1114A26000000000F0019 /* TripShareMapping.swift */,
 				F10000000000000000000023 /* StoreKitSupport.swift */,
 				F10000000000000000000091 /* Products.storekit */,
@@ -3097,6 +3106,7 @@
 				A5B1102A020000000000002D /* AppModel+Backup.swift in Sources */,
 				A5B1102A020000000000002B /* AppModel+Bootstrap.swift in Sources */,
 				A5F1202A0100000000000001 /* AppModel+StartupReadAhead.swift in Sources */,
+				A5F1202A0100000000000003 /* AppModel+LastDay.swift in Sources */,
 				A5B1102A0200000000000029 /* AppModel+Classification.swift in Sources */,
 				A10000000000000005F10312 /* AppModel+SensorRefreshEvidence.swift in Sources */,
 				A10000000000000005F10313 /* AppModel+SensorRefreshRebuild.swift in Sources */,
@@ -3425,6 +3435,7 @@
 				L0C1116S01000000000B0001 /* TripLiveLocationService.swift in Sources */,
 				L0C1116S01000000000B0000 /* TripLiveLocationPolicy.swift in Sources */,
 				T5H1114A26000000000B0018 /* TripShareSidecar.swift in Sources */,
+				A5F1202A0100000000000004 /* LastDayStore.swift in Sources */,
 				T5H1114A26000000000B0019 /* TripShareMapping.swift in Sources */,
 				T5H1114A26000000000B0020 /* AppModel+TripShare.swift in Sources */,
 				B1TV11120000000000000103 /* TravelPlanTable.swift in Sources */,
@@ -3639,6 +3650,7 @@
 				A1000000000000000C1A0002 /* MovementFragmentMergeTests.swift in Sources */,
 				A10000000000000004DA0004 /* UserEditRollbackTests.swift in Sources */,
 				A5F1202A0100000000000002 /* StartupReadAheadTests.swift in Sources */,
+				A5F1202A0100000000000005 /* LastDayStoreTests.swift in Sources */,
 				A10000000000000005F10301 /* SensorTimelineRefreshTests.swift in Sources */,
 				A5B1102A0200000000000048 /* MapHomeCounterTimelinePolicyTests.swift in Sources */,
 				B10815000000000000000C03 /* MapHomeAppleCounterStabilityTests.swift in Sources */,

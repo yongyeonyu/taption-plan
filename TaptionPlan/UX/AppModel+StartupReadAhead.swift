@@ -43,6 +43,7 @@ extension AppModel {
         // 측정 전용: 미리 읽지 않는 옛 순서와 번갈아 잰다.
         if ProcessInfo.processInfo.arguments.contains("-benchNoReadAhead") { return }
         #endif
+        beginLastDayRead()
         startupReadAhead = StartupReadAhead(repository: repository, generation: dataDeletionGeneration)
     }
 

@@ -305,6 +305,9 @@ extension AppModel {
     private func cancelPendingWorkForDeletion(at deletionCutoff: Date) async -> Bool {
         foregroundPreparationGeneration &+= 1
         discardStartupReadAhead()
+        lastDayReadTask = nil
+        lastDayToKeep = nil
+        hasStartupDayPreview = false
         let pendingTasks = [
             bootstrapTask,
             startupSettingsTask,
@@ -462,6 +465,13 @@ extension AppModel {
         } catch {
             recordDeletionFailure(
                 AppLanguagePreference.text(korean: "앱 기록", english: "App records"),
+                error)
+        }
+        do {
+            try await lastDayStore?.remove()
+        } catch {
+            recordDeletionFailure(
+                AppLanguagePreference.text(korean: "켤 때 보일 하루", english: "Saved startup day"),
                 error)
         }
         if let sensorService {

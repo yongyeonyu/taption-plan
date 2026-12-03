@@ -539,7 +539,7 @@ extension MapHomeView {
         MapHomePerfBench.stage("day_source_begin")
         #endif
         let date = model.selectedDate
-        guard let prepared = await model.planDaySourceSnapshot(for: date, reusing: dayDataSnapshot),
+        guard let prepared = await model.planDaySourceSnapshot(for: date, reusing: dayDataIsPreview ? nil : dayDataSnapshot),
               !Task.isCancelled, prepared.sourceRevision == model.dayProjectionRevision,
               Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
         if currentDayDataSnapshot == nil

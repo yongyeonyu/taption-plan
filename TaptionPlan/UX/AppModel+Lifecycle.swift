@@ -171,6 +171,7 @@ extension AppModel {
         daySealingTask = nil
         calendarStoreRefreshTask?.cancel()
         calendarStoreRefreshTask = nil
+        await keepTodayForLastDay()
         dayLoadCoordinator?.prepareForBackground()
         foregroundPreparationGeneration &+= 1
         foregroundPreparationTask?.cancel()
@@ -197,12 +198,14 @@ extension AppModel {
         // a trailing write, which may never run once the app is suspended.
         _ = await cancelledSensorTimeline?.value
         await persistDeviceLocalSnapshot(force: true)
+        await writeLastDayIfNeeded(force: true)
         await repository.handleMemoryPressure()
     }
 
     func suspendForCommerceLock() async {
         isCommerceLocked = true
         discardStartupReadAhead()
+        lastDayReadTask = nil
         isSceneActive = false
         cancelSensorAnalysisUntilForeground()
         await concealExternalSurfaces()

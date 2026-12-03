@@ -4,6 +4,9 @@ import XCTest
 /// 구매 확인을 기다리는 동안 저장소를 미리 읽는 일(PRF1202A01).
 @MainActor
 final class StartupReadAheadTests: XCTestCase {
+    /// 구매 잠금 시험이 켠 공용 잠금 표시가 뒤의 시험으로 새지 않게 한다.
+    override func tearDown() async throws { TaptionExternalPrivacyStore.setLocked(false) }
+
     private actor SlowRepository: PlanDataRepository {
         private var value: TaptionDataSnapshot
         private var holds: Bool

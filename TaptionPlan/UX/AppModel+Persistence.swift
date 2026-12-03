@@ -178,6 +178,7 @@ extension AppModel {
             }
             schedulePostSaveRefresh()
             publishWidgetPayload()
+            await writeLastDayIfNeeded()
             await reconcileSensorCollectionLiveActivity(isForeground: isSceneActive)
             if permissionState(for: .notifications).isGranted,
                snapshot.settings.notificationsEnabled {
@@ -583,6 +584,7 @@ extension AppModel {
             }
             lastDeviceSnapshotPersistAt = .now
             publishWidgetPayload()
+            await writeLastDayIfNeeded()
             return true
         } catch is CancellationError {
             if isSceneActive { scheduleTrailingDeviceLocalPersist() }

@@ -502,6 +502,7 @@ extension AppModel {
         liveMergeCacheValue = []
         sensorRefreshFingerprints.removeAll()
         await dayLoadCoordinator?.invalidateAll()
+        dropLastDay()
         MapHomeDayCacheEviction.removeAll()
         backupRestoreRevision &+= 1
         publishWidgetPayload()

@@ -938,6 +938,8 @@ extension MapHomeView {
         #endif
         routeActualIndex = nil
         dayDataIsPreview = showsCachedPreview
+        // 저장해 둔 오늘은 미리 보기 표시가 켜진 뒤에야 준비된 것으로 본다.
+        reportInitialMapShellReadyIfNeeded(for: model.selectedDate)
         let merged = MapHomeRouteReadingsPolicy.merging(
             existing: routeReadings,
             loaded: dayData.readings,

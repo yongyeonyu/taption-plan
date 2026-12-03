@@ -253,7 +253,8 @@ extension AppModel {
             sourceRevision: dayProjectionRevision)
         guard generation == dataDeletionGeneration, !isAppLocked,
               allowsRepositoryLoadAttempt() else { return nil }
-        return value
+        if let value { return value }
+        return await lastDayPreview(for: date)
     }
 
     // MARK: 확정한 하루(지나간 날은 다시 계산하지 않는다)

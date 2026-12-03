@@ -252,7 +252,9 @@ final class AppModel {
         failedAttempts: 0,
         retryAfter: nil,
         latestSuccessfulBackupDate: nil
-    )
+    ) {
+        didSet { if keepsNoLastDay, securityStatus.settings != oldValue.settings { dropLastDay() } }
+    }
     var backupActivity: PlanBackupActivity = .idle
     var backupListings: [PlanBackupListingRow] = []
     var backupListingError: String?
@@ -434,6 +436,13 @@ final class AppModel {
     @ObservationIgnored var bootstrapTask: Task<Void, Never>?
     @ObservationIgnored var startupSettingsTask: Task<Void, Never>?
     @ObservationIgnored var startupReadAhead: StartupReadAhead?
+    /// 켤 때 먼저 보일 「오늘」 파일. 시험용 저장소를 넣으면 nil이다.
+    @ObservationIgnored var lastDayStore: LastDayStore?
+    @ObservationIgnored var lastDayReadTask: Task<LastDayStore.Entry?, Never>?
+    @ObservationIgnored var lastDayToKeep: PlanDayDataSnapshot?
+    @ObservationIgnored var lastDayWrittenAt: Date?
+    /// 저장해 둔 오늘을 화면에 넣었는지. 기록을 다 읽기 전에 시작 화면을 걷는 근거다.
+    var hasStartupDayPreview = false
     @ObservationIgnored var bootstrapPreparationTask: Task<Void, Never>?
     @ObservationIgnored var permissionRefreshTask: Task<Void, Never>?
     @ObservationIgnored var needsBootstrapPreparation = false
@@ -646,6 +655,7 @@ final class AppModel {
             self.repository = repository
             repositorySource = "injected"
         } else {
+            lastDayStore = LastDayStore.applicationSupport()
             let selection: PlanRepositorySelection
             if let store = try? TaptionStoreV2.applicationSupport() {
                 selection = PlanRepositorySelection(

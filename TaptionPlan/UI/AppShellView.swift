@@ -248,7 +248,7 @@ struct AppShellView: View {
             hasCompletedInitialMapShellPreparation:
                 hasCompletedInitialMapShellPreparation,
             mapShellGraceElapsed: mapShellGraceElapsed,
-            isBootstrapped: model.isBootstrapped || launchTimeoutPassed,
+            isBootstrapped: model.isBootstrapped || model.hasStartupDayPreview || launchTimeoutPassed,
             grantsAccess: proAccess.grantsAccess
         )
     }
@@ -550,6 +550,8 @@ struct AppShellView: View {
     private func scheduleDeferredPermissionPreparation() {
         Task { @MainActor in
             await Task.yield()
+            // 저장해 둔 오늘로 먼저 걷혔으면 기록을 다 읽은 뒤에 판단한다. 빈 기록을 보고 처음 쓰는 사람으로 잘못 보지 않는다.
+            if model.hasStartupDayPreview { await model.bootstrapLocalSnapshot() }
             await model.refreshPermissions()
             // 시작 준비 Task가 잡아 둔 뷰 사본의 scenePhase는 실행 직후 값(inactive)에 머물 수 있다.
             // 그러면 앞에서 이미 active가 됐어도 여기서 멈추고 다시 부를 곳이 없다(FUL1118A02). 지금 앱 상태를 읽는다.
