@@ -149,23 +149,23 @@ final class TravelDayBoardTests: XCTestCase {
     }
 
     func testMovingToAnotherDayAppendsAfterThatDaysLastPlan() {
-        let moving = item("a", day: "2026-12-02", minute: 600)
+        let moving = item("a", day: "2099-12-02", minute: 600)
         let target = [block("x", 540, 660), block("y", 780, 900), block("z", 1_320, 1_440, kind: "sleep")]
         // 이틀 뒤, 그날 마지막 일정(잠은 건너뜀) 끝 15:00에 붙는다.
-        XCTAssertEqual(TravelDayBoard.minutes(item: moving, toDay: "2026-12-04", blocks: target, nowMinute: nil), 2 * 1_440 + 300)
-        XCTAssertEqual(TravelDayBoard.minutes(item: moving, toDay: "2026-12-01", blocks: [], nowMinute: nil), -1_440 - 60, "빈 날은 09:00")
-        XCTAssertNil(TravelDayBoard.minutes(item: moving, toDay: "2026-12-02", blocks: target, nowMinute: nil), "같은 날이면 옮기지 않는다")
+        XCTAssertEqual(TravelDayBoard.minutes(item: moving, toDay: "2099-12-04", blocks: target, nowMinute: nil), 2 * 1_440 + 300)
+        XCTAssertEqual(TravelDayBoard.minutes(item: moving, toDay: "2099-12-01", blocks: [], nowMinute: nil), -1_440 - 60, "빈 날은 09:00")
+        XCTAssertNil(TravelDayBoard.minutes(item: moving, toDay: "2099-12-02", blocks: target, nowMinute: nil), "같은 날이면 옮기지 않는다")
         XCTAssertNil(TravelDayBoard.minutes(item: moving, toDay: "어느 날", blocks: target, nowMinute: nil))
     }
 
     func testBookedAndSleepKeepTheirClockWhenMovedToAnotherDay() {
         let target = [block("x", 540, 900)]
-        XCTAssertEqual(TravelDayBoard.minutes(item: item("b", day: "2026-12-02", minute: 720, status: "booked"), toDay: "2026-12-05", blocks: target, nowMinute: nil), 3 * 1_440)
-        XCTAssertEqual(TravelDayBoard.minutes(item: item("s", day: "2026-12-02", minute: 1_380, kind: "sleep"), toDay: "2026-12-01", blocks: target, nowMinute: nil), -1_440)
+        XCTAssertEqual(TravelDayBoard.minutes(item: item("b", day: "2099-12-02", minute: 720, status: "booked"), toDay: "2099-12-05", blocks: target, nowMinute: nil), 3 * 1_440)
+        XCTAssertEqual(TravelDayBoard.minutes(item: item("s", day: "2099-12-02", minute: 1_380, kind: "sleep"), toDay: "2099-12-01", blocks: target, nowMinute: nil), -1_440)
     }
 
     func testMoveStepIsOneUndoStepAndDragTextRoundTrips() throws {
-        let step = try XCTUnwrap(TravelDayBoard.step(item: item("a", day: "2026-12-02", minute: 600), toDay: "2026-12-03", dayLabel: "2일차 12/3", blocks: [], nowMinute: nil))
+        let step = try XCTUnwrap(TravelDayBoard.step(item: item("a", day: "2099-12-02", minute: 600), toDay: "2099-12-03", dayLabel: "2일차 12/3", blocks: [], nowMinute: nil))
         XCTAssertEqual(step.move, 1_440 - 60)
         XCTAssertEqual(step.summary, "→ 2일차 12/3 a")
         var history = TravelPlanHistory()
@@ -179,8 +179,8 @@ final class TravelDayBoardTests: XCTestCase {
     }
 
     func testDayLabelsMatchTheChips() {
-        let days = TravelDayBoard.days(of: TravelTrip(id: "t1", title: "t", startDay: "2026-12-02", endDay: "2026-12-04"), language: .korean)
-        XCTAssertEqual(days.map(\.key), ["2026-12-02", "2026-12-03", "2026-12-04"])
+        let days = TravelDayBoard.days(of: TravelTrip(id: "t1", title: "t", startDay: "2099-12-02", endDay: "2099-12-04"), language: .korean)
+        XCTAssertEqual(days.map(\.key), ["2099-12-02", "2099-12-03", "2099-12-04"])
         XCTAssertEqual(days.map(\.label), ["1일차 12/2", "2일차 12/3", "3일차 12/4"])
     }
 
@@ -210,7 +210,7 @@ final class TravelDayBoardTests: XCTestCase {
     private func tripModel() async -> AppModel {
         let model = AppModel(repository: InMemoryPlanRepository(), cloudSyncService: nil)
         await model.bootstrapLocalSnapshot()
-        let saved = await model.saveTravelTrip(TravelTrip(id: "t1", title: "부산", startDay: "2026-12-02", endDay: "2026-12-04"))
+        let saved = await model.saveTravelTrip(TravelTrip(id: "t1", title: "부산", startDay: "2099-12-02", endDay: "2099-12-04"))
         XCTAssertTrue(saved)
         return model
     }
@@ -221,29 +221,29 @@ final class TravelDayBoardTests: XCTestCase {
 
     func testMovingAStopToAnotherDayTakesItsDetailsAndUndoesInOneStep() async throws {
         let model = await tripModel()
-        let parent = try await add(model, "시장", day: "2026-12-02", minute: 600, length: 120, place: TravelItemPlace(name: "시장", latitude: 35.1, longitude: 129.03))
-        let detail = try await add(model, "어묵", day: "2026-12-02", minute: 630, length: 30, parent: parent)
-        let other = try await add(model, "전망대", day: "2026-12-04", minute: 540, length: 90)
+        let parent = try await add(model, "시장", day: "2099-12-02", minute: 600, length: 120, place: TravelItemPlace(name: "시장", latitude: 35.1, longitude: 129.03))
+        let detail = try await add(model, "어묵", day: "2099-12-02", minute: 630, length: 30, parent: parent)
+        let other = try await add(model, "전망대", day: "2099-12-04", minute: 540, length: 90)
 
-        let moved = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2026-12-04", dayLabel: "3일차 12/4")
+        let moved = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2099-12-04", dayLabel: "3일차 12/4")
         let step = try XCTUnwrap(moved)
-        XCTAssertEqual(wall(found(model, parent)), "2026-12-04 10:30", "그 날 마지막 일정 끝에 붙는다")
-        XCTAssertEqual(wall(found(model, detail)), "2026-12-04 11:00", "세부 계획은 부모와 같은 만큼")
+        XCTAssertEqual(wall(found(model, parent)), "2099-12-04 10:30", "그 날 마지막 일정 끝에 붙는다")
+        XCTAssertEqual(wall(found(model, detail)), "2099-12-04 11:00", "세부 계획은 부모와 같은 만큼")
         XCTAssertEqual(found(model, parent).map { $0.end.timeIntervalSince($0.start) }, 7_200, "길이는 그대로")
-        XCTAssertEqual(wall(found(model, other)), "2026-12-04 09:00")
+        XCTAssertEqual(wall(found(model, other)), "2099-12-04 09:00")
         let pin = try XCTUnwrap(model.settings.travelPlanStops.first { $0.itemID == parent })
-        XCTAssertEqual(TravelModeView.dayKey(pin.day), "2026-12-04", "지도 핀 날짜도 함께")
+        XCTAssertEqual(TravelModeView.dayKey(pin.day), "2099-12-04", "지도 핀 날짜도 함께")
 
         var history = TravelPlanHistory()
         history.record(step)
         await model.applyTravelHistory(try XCTUnwrap(history.undo()))
-        XCTAssertEqual(wall(found(model, parent)), "2026-12-02 10:00")
-        XCTAssertEqual(wall(found(model, detail)), "2026-12-02 10:30")
+        XCTAssertEqual(wall(found(model, parent)), "2099-12-02 10:00")
+        XCTAssertEqual(wall(found(model, detail)), "2099-12-02 10:30")
         XCTAssertFalse(history.canUndo)
 
-        let same = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2026-12-02", dayLabel: "")
+        let same = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2099-12-02", dayLabel: "")
         XCTAssertNil(same, "같은 날로는 옮기지 않는다")
-        let missing = await TravelDayBoard.move(model: model, tripID: "t1", itemID: "없음", toDay: "2026-12-03", dayLabel: "")
+        let missing = await TravelDayBoard.move(model: model, tripID: "t1", itemID: "없음", toDay: "2099-12-03", dayLabel: "")
         XCTAssertNil(missing)
     }
 
@@ -251,9 +251,9 @@ final class TravelDayBoardTests: XCTestCase {
     /// 캘린더 앱의 일정(`calendarEvents`)은 건드리지 않고 고정 표시도 그대로다. 묻지 않은 옮기기는 아무것도 바꾸지 않는다. 되돌리기도 한 걸음.
     func testMovingAStopWithACalendarFixedDetailAsksThenMovesEverythingInTheApp() async throws {
         let model = await tripModel()
-        let parent = try await add(model, "강변 거리", day: "2026-12-03", minute: 960, length: 240)
-        let noodles = try await add(model, "라멘", day: "2026-12-03", minute: 980, length: 40, parent: parent)
-        let cruise = try await add(model, "야경 배", day: "2026-12-03", minute: 1_140, length: 50, parent: parent)
+        let parent = try await add(model, "강변 거리", day: "2099-12-03", minute: 960, length: 240)
+        let noodles = try await add(model, "라멘", day: "2099-12-03", minute: 980, length: 40, parent: parent)
+        let cruise = try await add(model, "야경 배", day: "2099-12-03", minute: 1_140, length: 50, parent: parent)
         let cruisePlan = try XCTUnwrap(found(model, cruise)?.planID)
         let planIndex = try XCTUnwrap(model.snapshot.plans.firstIndex { $0.id == cruisePlan })
         model.snapshot.plans[planIndex].isFixed = true
@@ -262,15 +262,15 @@ final class TravelDayBoardTests: XCTestCase {
         XCTAssertEqual(TravelDayBoard.fixedCount(model: model, tripID: "t1", itemID: parent), 1, "물을 캘린더 일정 수")
         XCTAssertEqual(TravelDayBoard.fixedCount(model: model, tripID: "t1", itemID: noodles), 0)
         let items = model.settings.travelTripItems, plans = model.snapshot.plans
-        let refused = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2026-12-04", dayLabel: "3일차 12/4")
+        let refused = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2099-12-04", dayLabel: "3일차 12/4")
         XCTAssertNil(refused, "묻기 전(취소)에는 옮기지 않는다")
         XCTAssertEqual(model.settings.travelTripItems, items)
         XCTAssertEqual(model.snapshot.plans, plans)
 
-        let moved = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2026-12-04", dayLabel: "3일차 12/4", includingFixed: true)
+        let moved = await TravelDayBoard.move(model: model, tripID: "t1", itemID: parent, toDay: "2099-12-04", dayLabel: "3일차 12/4", includingFixed: true)
         let step = try XCTUnwrap(moved)
         XCTAssertTrue(step.includesFixed)
-        XCTAssertEqual([parent, noodles, cruise].map { wall(found(model, $0)) }, ["2026-12-04 09:00", "2026-12-04 09:20", "2026-12-04 12:00"], "곳과 세부 모두 같은 만큼")
+        XCTAssertEqual([parent, noodles, cruise].map { wall(found(model, $0)) }, ["2099-12-04 09:00", "2099-12-04 09:20", "2099-12-04 12:00"], "곳과 세부 모두 같은 만큼")
         let plan = try XCTUnwrap(model.snapshot.plans.first { $0.id == cruisePlan })
         XCTAssertEqual(plan.span.start, found(model, cruise)?.start, "앱의 계획 기록도 따라온다")
         XCTAssertTrue(plan.isFixed, "고정 표시는 그대로")
@@ -279,42 +279,42 @@ final class TravelDayBoardTests: XCTestCase {
         var history = TravelPlanHistory()
         history.record(step)
         await model.applyTravelHistory(try XCTUnwrap(history.undo()))
-        XCTAssertEqual([parent, noodles, cruise].map { wall(found(model, $0)) }, ["2026-12-03 16:00", "2026-12-03 16:20", "2026-12-03 19:00"], "되돌리기도 한 번에")
+        XCTAssertEqual([parent, noodles, cruise].map { wall(found(model, $0)) }, ["2099-12-03 16:00", "2099-12-03 16:20", "2099-12-03 19:00"], "되돌리기도 한 번에")
     }
 
     func testSortingADayAppliesAndUndoesInOneStep() async throws {
         let model = await tripModel()
         func place(_ latitude: Double) -> TravelItemPlace { TravelItemPlace(name: "곳", latitude: latitude, longitude: 129) }
-        let a = try await add(model, "a", day: "2026-12-03", minute: 540, place: place(35.00))
-        let b = try await add(model, "b", day: "2026-12-03", minute: 600, place: place(35.09))
-        let c = try await add(model, "c", day: "2026-12-03", minute: 660, place: place(35.01))
-        let c1 = try await add(model, "c1", day: "2026-12-03", minute: 670, length: 20, parent: c)
+        let a = try await add(model, "a", day: "2099-12-03", minute: 540, place: place(35.00))
+        let b = try await add(model, "b", day: "2099-12-03", minute: 600, place: place(35.09))
+        let c = try await add(model, "c", day: "2099-12-03", minute: 660, place: place(35.01))
+        let c1 = try await add(model, "c1", day: "2099-12-03", minute: 670, length: 20, parent: c)
 
-        let stops = TravelDayBoard.sortStops(model: model, tripID: "t1", dayKey: "2026-12-03")
+        let stops = TravelDayBoard.sortStops(model: model, tripID: "t1", dayKey: "2099-12-03")
         XCTAssertEqual(stops.map(\.id), [a, b, c])
         let plan = try XCTUnwrap(TravelCourseSort.plan(stops))
         XCTAssertEqual(plan.order, [a, c, b])
         let step = try XCTUnwrap(TravelPlanHistory.Step.reorder(tripID: "t1", moves: plan.moves, title: "동선 정리"))
         let applied = await TripSharePlanEditor.applyStep(model: model, step)
         XCTAssertTrue(applied)
-        XCTAssertEqual([a, b, c, c1].map { wall(found(model, $0)) }, ["2026-12-03 09:00", "2026-12-03 11:00", "2026-12-03 10:00", "2026-12-03 10:10"])
-        XCTAssertNil(TravelCourseSort.plan(TravelDayBoard.sortStops(model: model, tripID: "t1", dayKey: "2026-12-03")), "정리한 뒤에는 이미 가까운 순서")
+        XCTAssertEqual([a, b, c, c1].map { wall(found(model, $0)) }, ["2099-12-03 09:00", "2099-12-03 11:00", "2099-12-03 10:00", "2099-12-03 10:10"])
+        XCTAssertNil(TravelCourseSort.plan(TravelDayBoard.sortStops(model: model, tripID: "t1", dayKey: "2099-12-03")), "정리한 뒤에는 이미 가까운 순서")
 
         var history = TravelPlanHistory()
         history.record(step)
         await model.applyTravelHistory(try XCTUnwrap(history.undo()))
-        XCTAssertEqual([a, b, c, c1].map { wall(found(model, $0)) }, ["2026-12-03 09:00", "2026-12-03 10:00", "2026-12-03 11:00", "2026-12-03 11:10"])
+        XCTAssertEqual([a, b, c, c1].map { wall(found(model, $0)) }, ["2099-12-03 09:00", "2099-12-03 10:00", "2099-12-03 11:00", "2099-12-03 11:10"])
     }
 
     /// 여행 시작일을 옮기면 세부 계획까지 같은 날 수만큼 옮겨진다(이미 있던 동작, TVX1112A01).
     func testShiftingATripMovesStopsAndTheirDetailsBySameDays() async throws {
         let model = await tripModel()
-        let parent = try await add(model, "시장", day: "2026-12-02", minute: 600, length: 120, place: TravelItemPlace(name: "시장", latitude: 35.1, longitude: 129.03))
-        let detail = try await add(model, "어묵", day: "2026-12-02", minute: 630, length: 30, parent: parent)
-        let last = try await add(model, "전망대", day: "2026-12-04", minute: 540)
+        let parent = try await add(model, "시장", day: "2099-12-02", minute: 600, length: 120, place: TravelItemPlace(name: "시장", latitude: 35.1, longitude: 129.03))
+        let detail = try await add(model, "어묵", day: "2099-12-02", minute: 630, length: 30, parent: parent)
+        let last = try await add(model, "전망대", day: "2099-12-04", minute: 540)
         let old = try XCTUnwrap(model.settings.travelTrips?.first)
         var trip = old
-        (trip.startDay, trip.endDay) = ("2026-12-12", "2026-12-14")
+        (trip.startDay, trip.endDay) = ("2099-12-12", "2099-12-14")
         let saved = await model.saveTravelTrip(trip)
         XCTAssertTrue(saved)
         // 여행 고치기(`TravelNewTripSheet.create`)가 하는 일: 첫날이 옮겨진 날 수만큼 통째로.
@@ -322,10 +322,10 @@ final class TravelDayBoardTests: XCTestCase {
         XCTAssertEqual(days, 10)
         let shifted = await model.shiftTravelTrip("t1", byDays: days)
         XCTAssertTrue(shifted)
-        XCTAssertEqual([parent, detail, last].map { wall(found(model, $0)) }, ["2026-12-12 10:00", "2026-12-12 10:30", "2026-12-14 09:00"])
+        XCTAssertEqual([parent, detail, last].map { wall(found(model, $0)) }, ["2099-12-12 10:00", "2099-12-12 10:30", "2099-12-14 09:00"])
         XCTAssertEqual(found(model, detail)?.parentItemID, parent)
         let pin = try XCTUnwrap(model.settings.travelPlanStops.first { $0.itemID == parent })
-        XCTAssertEqual(TravelModeView.dayKey(pin.day), "2026-12-12")
-        XCTAssertEqual(model.settings.travelTrips?.first.map { [$0.startDay, $0.endDay] }, ["2026-12-12", "2026-12-14"])
+        XCTAssertEqual(TravelModeView.dayKey(pin.day), "2099-12-12")
+        XCTAssertEqual(model.settings.travelTrips?.first.map { [$0.startDay, $0.endDay] }, ["2099-12-12", "2099-12-14"])
     }
 }
