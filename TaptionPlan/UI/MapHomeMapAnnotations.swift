@@ -1087,7 +1087,7 @@ struct MapHomeCalendarGlyph: View {
     }
 }
 
-struct MapHomeSearchResult: Identifiable {
+struct MapHomeSearchResult: Identifiable, Sendable {
     let id = UUID()
     let title: String
     let subtitle: String

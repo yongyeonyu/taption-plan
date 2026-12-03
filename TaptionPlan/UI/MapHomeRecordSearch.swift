@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import TaptionLedgerCore
 import TaptionPlanCore
@@ -45,39 +46,7 @@ enum MapHomeRecordSearch {
         return tokens.allSatisfy { hay.contains($0) }
     }
 
-    /// 화면 본문은 한 번 그릴 때 결과를 여러 번 읽고 지도가 움직여도 다시 그린다. 검색어와 기록이 그대로면 앞 결과를 준다.
-    /// 바뀌지 않은 배열끼리의 비교는 저장소가 같아 바로 끝난다.
-    @MainActor
-    final class Cache {
-        private struct Key: Equatable {
-            var query: String
-            var plans: [PlanRecord]
-            var stays: [PlaceStay]
-            var memos: [ActionMemo]
-            var ledger: [LedgerEntry]
-            var calendarEvents: [CalendarRecord]
-            var travel: [TravelSegment]
-            var language: MapHomeLanguage
-        }
-        static let shared = Cache()
-        private var last: (key: Key, sections: [Section])?
-        /// 실제로 다시 찾은 횟수(시험용).
-        private(set) var searches = 0
-
-        func sections(
-            _ query: String, plans: [PlanRecord], stays: [PlaceStay], memos: [ActionMemo], ledger: [LedgerEntry],
-            calendarEvents: [CalendarRecord], travel: [TravelSegment], language: MapHomeLanguage
-        ) -> [Section] {
-            let key = Key(query: query, plans: plans, stays: stays, memos: memos, ledger: ledger,
-                          calendarEvents: calendarEvents, travel: travel, language: language)
-            if let last, last.key == key { return last.sections }
-            searches += 1
-            let sections = MapHomeRecordSearch.search(query, plans: plans, stays: stays, memos: memos, ledger: ledger,
-                                                      calendarEvents: calendarEvents, travel: travel, language: language)
-            last = (key, sections)
-            return sections
-        }
-    }
+    private struct StayName: Hashable { var display: String; var building: String? }
 
     static func search(
         _ query: String,
@@ -112,7 +81,18 @@ enum MapHomeRecordSearch {
 
         // 다녀온 곳은 같은 이름을 한 줄로 묶고 마지막으로 간 날을 보인다.
         var latest: [String: (stay: PlaceStay, visits: Int)] = [:]
-        for stay in stays where !stay.displayName.isEmpty && matches(keys, [stay.displayName, stay.buildingName]) {
+        // 같은 이름이 수만 번 되풀이되므로 맞는지는 이름마다 한 번만 본다(PRF1202A01).
+        var nameMatches: [StayName: Bool] = [:]
+        for (index, stay) in stays.enumerated() {
+            if index & 1_023 == 0, Task.isCancelled { return [] }
+            guard !stay.displayName.isEmpty else { continue }
+            let name = StayName(display: stay.displayName, building: stay.buildingName)
+            let isMatch: Bool
+            if let known = nameMatches[name] { isMatch = known } else {
+                isMatch = matches(keys, [name.display, name.building])
+                nameMatches[name] = isMatch
+            }
+            guard isMatch else { continue }
             let key = stay.displayName
             if let found = latest[key] {
                 latest[key] = (found.stay.span.start >= stay.span.start ? found.stay : stay, found.visits + 1)
@@ -132,7 +112,10 @@ enum MapHomeRecordSearch {
         }
 
         // 「내 이동」: 이동 수단 이름(「버스」·「bus」)이나 도착·출발 장소 이름으로 찾는다(AIG1126A01 [12]).
-        let stayByID = Dictionary(stays.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let moveStayIDs = Set(travel.flatMap { [$0.fromPlaceID, $0.toPlaceID].compactMap { $0 } })
+        let stayByID = moveStayIDs.isEmpty ? [:] : Dictionary(
+            stays.lazy.filter { moveStayIDs.contains($0.id) }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        if Task.isCancelled { return [] }
         let movesFound = travel.compactMap { segment -> (TravelSegment, String, String?, String?)? in
             let mode = MapHomeMovementEditOption.localizedTitle(for: segment.mode, language: language)
             let from = segment.fromPlaceID.flatMap { stayByID[$0]?.displayName }.flatMap { $0.isEmpty ? nil : $0 }
@@ -206,5 +189,57 @@ enum MapHomeRecordSearch {
         if text.hasSuffix("?") || text.hasSuffix("？") { return true }
         if questionWords.contains(where: { text.contains($0) }) { return true }
         return tokens(text).count >= 4
+    }
+}
+
+/// 글자를 칠 때 앱 안 자료(내 기록·등록 장소·다녀온 곳·지하철역)를 메인 스레드 밖에서 한 번만 찾는다(PRF1202A01).
+enum MapHomeLocalSearch {
+    /// 이 값이 바뀌면 다시 찾는다. 검색어가 비면 찾지 않는다.
+    struct Key: Equatable {
+        var query = ""
+        var snapshotRevision: UInt64 = 0
+        var ledgerRevision = 0
+        var language = MapHomeLanguage.korean
+        /// 약 11m 단위. 제자리 GPS 흔들림으로 다시 찾지 않는다.
+        var latitude: Int?
+        var longitude: Int?
+
+        static func grid(_ degrees: Double) -> Int { Int((degrees * 10_000).rounded()) }
+    }
+
+    struct Input: Sendable {
+        var query: String
+        var plans: [PlanRecord]
+        var stays: [PlaceStay]
+        var memos: [ActionMemo]
+        var ledger: [LedgerEntry]
+        var calendarEvents: [CalendarRecord]
+        var travel: [TravelSegment]
+        var frequentPlaces: [FrequentPlace]
+        var origin: CLLocationCoordinate2D?
+        var language: MapHomeLanguage
+    }
+
+    struct Output: Sendable {
+        var sections: [MapHomeRecordSearch.Section] = []
+        var places: [MapHomeSearchResult] = []
+    }
+
+    static func find(_ input: Input) -> Output {
+        Output(
+            sections: MapHomeRecordSearch.search(
+                input.query, plans: input.plans, stays: input.stays, memos: input.memos, ledger: input.ledger,
+                calendarEvents: input.calendarEvents, travel: input.travel, language: input.language
+            ),
+            places: MapHomeSearchPolicy.localMatches(
+                input.query, places: input.frequentPlaces, visited: input.stays, origin: input.origin, language: input.language
+            )
+        )
+    }
+
+    /// 취소되면 nil. 다음 글자를 치면 앞의 찾기는 곧 멈춘다.
+    @concurrent static func findInBackground(_ input: Input) async -> Output? {
+        let output = find(input)
+        return Task.isCancelled ? nil : output
     }
 }

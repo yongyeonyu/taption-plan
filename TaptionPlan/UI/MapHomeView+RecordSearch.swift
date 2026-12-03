@@ -96,10 +96,33 @@ extension MapHomeView {
     /// 통합 검색의 「내 기록」 칸(AIG1122A01 Step 4). 기기 안에서만 찾고 AI를 부르지 않는다.
     var recordSearchSections: [MapHomeRecordSearch.Section] {
         guard isMapSearchFocused, mapSearchResults.isEmpty else { return [] }
-        return MapHomeRecordSearch.Cache.shared.sections(
-            mapSearchText, plans: model.snapshot.plans, stays: model.snapshot.places, memos: model.snapshot.memos,
-            ledger: LedgerBook.shared.entries, calendarEvents: model.snapshot.calendarEvents, travel: model.snapshot.travel, language: language
+        return localSearchQuery.isEmpty ? [] : localSearch.sections
+    }
+
+    var localSearchQuery: String {
+        guard isMapSearchFocused, mapSearchResults.isEmpty else { return "" }
+        return mapSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var localSearchKey: MapHomeLocalSearch.Key {
+        let query = localSearchQuery
+        guard !query.isEmpty else { return .init() }
+        let origin = currentCoordinate
+        return .init(
+            query: query, snapshotRevision: model.snapshotRevision, ledgerRevision: LedgerBook.shared.revision, language: language,
+            latitude: origin.map { MapHomeLocalSearch.Key.grid($0.latitude) }, longitude: origin.map { MapHomeLocalSearch.Key.grid($0.longitude) }
         )
+    }
+
+    func refreshLocalSearch(_ key: MapHomeLocalSearch.Key) async {
+        guard !key.query.isEmpty else { localSearch = .init(); return }
+        let snapshot = model.snapshot
+        let output = await MapHomeLocalSearch.findInBackground(.init(
+            query: key.query, plans: snapshot.plans, stays: snapshot.places, memos: snapshot.memos,
+            ledger: LedgerBook.shared.entries, calendarEvents: snapshot.calendarEvents, travel: snapshot.travel,
+            frequentPlaces: model.settings.frequentPlaces, origin: currentCoordinate, language: language
+        ))
+        if let output { localSearch = output }
     }
 
     /// 검색어가 있으면 [✨ AI에게 물어보기] 줄을 둔다. 문장형 질문이면 맨 위, 단어면 기록 칸 아래.

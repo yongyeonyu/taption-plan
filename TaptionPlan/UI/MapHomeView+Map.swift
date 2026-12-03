@@ -53,7 +53,7 @@ extension MapHomeView {
     /// 입력하는 동안 Apple 추천 위에 보일 등록 장소·지하철역.
     var localSearchMatches: [MapHomeSearchResult] {
         guard isMapSearchFocused, mapSearchResults.isEmpty else { return [] }
-        return mapLocalMatches(mapSearchText)
+        return localSearchQuery.isEmpty ? [] : localSearch.places
     }
 
     var mapSearchSurfaceHeight: CGFloat {
@@ -934,6 +934,7 @@ extension MapHomeView {
             height: mapSearchSurfaceHeight,
             alignment: .top
         )
+        .task(id: localSearchKey) { await refreshLocalSearch(localSearchKey) }
     }
 
     func mapStyleTitle(_ style: MapDisplayStyle) -> String {
@@ -998,17 +999,6 @@ extension MapHomeView {
         .buttonStyle(.plain)
     }
 
-    /// 등록 장소·다녀온 곳·지하철역에서 이름 중간 글자로도 찾는다(SRC1108A01).
-    func mapLocalMatches(_ query: String) -> [MapHomeSearchResult] {
-        MapHomeSearchPolicy.localMatches(
-            query,
-            places: model.settings.frequentPlaces,
-            visited: model.snapshot.places,
-            origin: currentCoordinate,
-            language: language
-        )
-    }
-
     var mapSearchRegion: MKCoordinateRegion {
         MapHomeSearchPolicy.region(visibleCenter: visibleMapCenter, visibleSpan: visibleMapSpan, current: currentCoordinate)
     }
@@ -1061,10 +1051,13 @@ extension MapHomeView {
         mapSearchTask?.cancel()
         let requestID = UUID()
         mapSearchRequestID = requestID
-        let local = showsList ? mapLocalMatches(fallbackTitle) : []
         let origin = currentCoordinate
         let center = mapSearchRegion.center
+        let places = model.settings.frequentPlaces, visited = model.snapshot.places, language = language
         mapSearchTask = Task { @MainActor in
+            let local = showsList ? await MapHomeSearchPolicy.localMatchesInBackground(
+                fallbackTitle, places: places, visited: visited, origin: origin, language: language) : []
+            guard !Task.isCancelled, requestID == mapSearchRequestID else { return }
             // 국내는 카카오만 쓰고, 카카오가 비었을 때만 Apple로 넘어간다(대표 지시).
             let kakao = showsList ? await MapHomeKakaoSearch.search(query: fallbackTitle, center: center) : []
             let (items, failed) = kakao.isEmpty ? await MapHomeSearchRunner.items(for: request) : ([], false)

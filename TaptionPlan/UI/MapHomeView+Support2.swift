@@ -935,13 +935,13 @@ extension MapHomeView {
 
     var currentCoordinate: CLLocationCoordinate2D? {
         let readings = currentMapLocationReading.map { [$0] } ?? []
-        let temporaryLocations = SubwayStationCatalog.temporaryLocations(from: readings)
+        // 지하철역 임시 위치는 GPS 값이 없을 때만 만든다(PRF1202A01).
         let point = MapCurrentLocationAnchorPolicy.latestValidReading(
             in: readings
         )?.point ?? RealtimeSensorMapProjection.project(
             readings: readings,
             at: .now,
-            temporaryLocations: temporaryLocations
+            temporaryLocations: SubwayStationCatalog.temporaryLocations(from: readings)
         )?.point
         guard let point, isValid(point) else { return nil }
         return CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)

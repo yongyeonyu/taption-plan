@@ -94,32 +94,56 @@ final class MapHomeRecordSearchTests: XCTestCase {
         XCTAssertEqual(MapHomeView.activityMemoInstant(day: day, minute: -5, calendar: seoul), start)
     }
 
-    @MainActor
-    func testCacheSearchesAgainOnlyWhenSomethingChanged() {
+    /// PRF1202A01: 이름마다 한 번만 견주는 찾기가, 기록마다 견주던 옛 방식과 같은 이름·횟수를 낸다.
+    func testRepeatedNamesFindTheSamePlacesAsComparingEveryRecord() async {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
-        var stays = (0..<5_000).map { index in
-            PlaceStay(placeKey: "p\(index % 200)", displayName: "가짜 장소 \(index % 200)",
-                      span: TimeSpan(start: start.addingTimeInterval(Double(index) * 3_600), end: start.addingTimeInterval(Double(index) * 3_600 + 1_800)),
-                      confidence: .high)
+        let stays = (0..<5_000).map { (index: Int) -> PlaceStay in
+            let number: Int = index % 37
+            let name: String = index % 41 == 0 ? "" : "가짜 장소 \(number)"
+            let building: String? = index % 3 == 0 ? "가짜 빌딩 \(index % 11)" : nil
+            let begin: Date = start.addingTimeInterval(Double(index) * 3_600)
+            let latitude: Double = 10 + Double(number) / 100
+            let point: GeoPoint? = index % 5 == 0 ? nil : GeoPoint(latitude: latitude, longitude: 20, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5)
+            return PlaceStay(placeKey: "p\(number)", displayName: name, buildingName: building,
+                             span: TimeSpan(start: begin, end: begin.addingTimeInterval(1_800)), confidence: .high, point: point)
         }
-        let travel = (0..<5_000).map { index in
-            TravelSegment(mode: .bus, span: TimeSpan(start: start.addingTimeInterval(Double(index) * 3_600 + 1_800), end: start.addingTimeInterval(Double(index) * 3_600 + 3_000)),
-                          distanceMeters: 2_000, confidence: .high, evidence: [])
+        for query in ["가짜 장소 7", "빌딩", "빌딩 3", "없는말", "장소"] {
+            let keys = MapHomeRecordSearch.tokens(query)
+            var counts: [String: Int] = [:]
+            for stay in stays where !stay.displayName.isEmpty && MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
+                counts[stay.displayName, default: 0] += 1
+            }
+            let section = MapHomeRecordSearch.search(query, plans: [], stays: stays, memos: [], ledger: [], language: .korean, limit: 100).first
+            XCTAssertEqual(section?.count ?? 0, counts.count, query)
+            for hit in section?.hits ?? [] { XCTAssertTrue(hit.detail.hasSuffix("· \(counts[hit.title] ?? 0)번"), hit.detail) }
+
+            let key = query.replacingOccurrences(of: " ", with: "").lowercased()
+            var expected: [String] = []
+            for stay in stays where stay.point != nil {
+                let names: [String] = [stay.buildingName, stay.displayName].compactMap { $0 }
+                let name = names.first { (text: String) -> Bool in text.replacingOccurrences(of: " ", with: "").lowercased().contains(key) }
+                if let name, !expected.contains(name) { expected.append(name) }
+            }
+            let places = MapHomeSearchPolicy.localMatches(query, places: [], visited: stays, language: .korean)
+                .filter { $0.subtitle == "다녀온 곳" }.map(\.title)
+            XCTAssertEqual(places, Array(expected.prefix(MapHomeSearchPolicy.localLimit)), query)
+
+            let input = MapHomeLocalSearch.Input(query: query, plans: [], stays: stays, memos: [], ledger: [], calendarEvents: [], travel: [],
+                                                 frequentPlaces: [], origin: nil, language: .korean)
+            let output = await MapHomeLocalSearch.findInBackground(input)
+            XCTAssertEqual(output?.sections, MapHomeRecordSearch.search(query, plans: [], stays: stays, memos: [], ledger: [], language: .korean))
         }
-        let cache = MapHomeRecordSearch.Cache()
-        func run(_ query: String) -> [MapHomeRecordSearch.Section] {
-            cache.sections(query, plans: [], stays: stays, memos: [], ledger: [], calendarEvents: [], travel: travel, language: .korean)
+    }
+
+    /// PRF1202A01: 다음 글자를 쳐서 취소된 찾기의 늦은 답은 쓰지 않는다.
+    func testCancelledSearchGivesNoResult() async {
+        let input = MapHomeLocalSearch.Input(query: "가짜", plans: [], stays: [], memos: [], ledger: [], calendarEvents: [], travel: [],
+                                             frequentPlaces: [], origin: nil, language: .korean)
+        let task = Task { () -> Bool in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await MapHomeLocalSearch.findInBackground(input) == nil
         }
-        let clock = ContinuousClock()
-        var first: [MapHomeRecordSearch.Section] = []
-        let searched = clock.measure { first = run("가짜 장소 7") }
-        let reused = clock.measure { for _ in 0..<100 { XCTAssertEqual(run("가짜 장소 7"), first) } }
-        print("record search 10,000 records: search \(searched), 100 reuses \(reused)")
-        XCTAssertEqual(cache.searches, 1)
-        _ = run("버스")
-        XCTAssertEqual(cache.searches, 2)
-        stays.removeLast()
-        _ = run("버스")
-        XCTAssertEqual(cache.searches, 3)
+        let gaveNothing = await task.value
+        XCTAssertTrue(gaveNothing)
     }
 }

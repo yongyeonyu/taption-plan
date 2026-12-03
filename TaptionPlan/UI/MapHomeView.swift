@@ -307,6 +307,8 @@ struct MapHomeView: View {
     @State var mapSearchNotice: String?
     /// 공용 검색(「여행 팩·도시」 칸)이 마지막으로 받은 답과 그 검색어(ALG1124A01).
     @State var tripSearchHits = MapHomeTripSearchHits()
+    /// 앱 안 자료에서 찾은 결과. 새 답이 올 때까지 앞 결과를 둔다(PRF1202A01).
+    @State var localSearch = MapHomeLocalSearch.Output()
 
     @State var selectedSearchPin: MapHomeSearchResult?
 

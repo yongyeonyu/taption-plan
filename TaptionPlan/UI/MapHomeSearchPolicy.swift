@@ -44,11 +44,21 @@ enum MapHomeSearchPolicy {
             guard let point = place.point, normalized(place.displayName).contains(key) else { return nil }
             return MapHomeSearchResult(title: place.displayName, subtitle: language.text("등록한 장소", "Saved place"), coordinate: point.coordinate)
         })
+        // 같은 이름이 수만 번 되풀이되므로 이름마다 한 번만 다듬어 견준다(PRF1202A01).
         var visitedNames = Set<String>()
-        add(visited.compactMap { stay in
+        var nameMatches: [String: Bool] = [:]
+        func matchesKey(_ name: String) -> Bool {
+            if let known = nameMatches[name] { return known }
+            let value = normalized(name).contains(key)
+            nameMatches[name] = value
+            return value
+        }
+        var seenNames = Set<String>()
+        add(visited.enumerated().compactMap { index, stay in
+            if index & 1_023 == 0, Task.isCancelled { return nil }
             guard let point = stay.point else { return nil }
-            let name = [stay.buildingName, stay.displayName].compactMap { $0 }.first { normalized($0).contains(key) }
-            guard let name, visitedNames.insert(normalized(name)).inserted else { return nil }
+            let name = stay.buildingName.flatMap { matchesKey($0) ? $0 : nil } ?? (matchesKey(stay.displayName) ? stay.displayName : nil)
+            guard let name, seenNames.insert(name).inserted, visitedNames.insert(normalized(name)).inserted else { return nil }
             return MapHomeSearchResult(title: name, subtitle: language.text("다녀온 곳", "Visited place"), coordinate: point.coordinate)
         })
         if result.count < localLimit {
@@ -62,6 +72,13 @@ enum MapHomeSearchPolicy {
             })
         }
         return result
+    }
+
+    /// 다녀온 곳이 수만 건이라 메인 스레드 밖에서 찾는다(PRF1202A01).
+    @concurrent static func localMatchesInBackground(
+        _ query: String, places: [FrequentPlace], visited: [PlaceStay], origin: CLLocationCoordinate2D?, language: MapHomeLanguage
+    ) async -> [MapHomeSearchResult] {
+        localMatches(query, places: places, visited: visited, origin: origin, language: language)
     }
 
     /// Apple 검색 결과를 현재 위치에서 가까운 순으로. 위치를 모르면 받은 순서 그대로.
