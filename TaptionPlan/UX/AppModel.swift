@@ -529,6 +529,7 @@ final class AppModel {
     @ObservationIgnored var lastWidgetPayloadIdentity:
         TaptionWidgetPayload?
     @ObservationIgnored var lastWidgetPayloadInput: [Double]?
+    @ObservationIgnored var widgetPayloadGeneration: UInt64 = 0
     @ObservationIgnored var lastWatchPayloadIdentity:
         TaptionWatchPayload?
     @ObservationIgnored var widgetPayloadSkipCount = 0

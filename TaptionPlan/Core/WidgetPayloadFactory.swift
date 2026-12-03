@@ -20,6 +20,13 @@ enum TaptionWidgetPayloadFactory {
         ))
     }
 
+    /// 메인 스레드 밖에서 만든다(PRF1202A01).
+    @concurrent static func makeInBackground(
+        from snapshot: TaptionDataSnapshot, now: Date, calendar: Calendar
+    ) async -> TaptionWidgetPayload {
+        make(from: snapshot, now: now, calendar: calendar, hidesSensitiveContent: false)
+    }
+
     static func make(
         from snapshot: TaptionDataSnapshot,
         now: Date = .now,

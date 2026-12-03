@@ -447,6 +447,7 @@ extension AppModel {
     ) {
         let calendar = Calendar.autoupdatingCurrent
         let now = Date.now
+        let isPrivacyChange = hidesSensitiveContent != nil
         let hidesSensitiveContent = hidesSensitiveContent
             ?? TaptionExternalPrivacyStore.isLocked
         // 같은 기록·같은 분·같은 잠금이면 위젯 payload를 다시 만들지 않는다(PRF1101A01).
@@ -454,12 +455,33 @@ extension AppModel {
                      hidesSensitiveContent ? 1 : 0]
         guard input != lastWidgetPayloadInput else { return publishWatchPayload(now: now, calendar: calendar) }
         lastWidgetPayloadInput = input
-        let payload = TaptionWidgetPayloadFactory.make(
-            from: snapshot,
+        widgetPayloadGeneration &+= 1
+        let source = snapshot
+        // 앱이 앞에 있을 때만 메인 스레드 밖에서 만든다. 잠금은 그 자리에서 가리고,
+        // 앱이 뒤에 있으면 멈추기 전에 끝나도록 바로 만든다(PRF1202A01).
+        if isSceneActive, !isPrivacyChange, !hidesSensitiveContent {
+            let generation = widgetPayloadGeneration
+            publishWatchPayload(now: now, calendar: calendar)
+            Task { @MainActor [weak self] in
+                let payload = await TaptionWidgetPayloadFactory.makeInBackground(from: source, now: now, calendar: calendar)
+                // 그사이 더 새로운 게시나 잠금이 있었으면 버린다.
+                guard let self, self.widgetPayloadGeneration == generation,
+                      self.hasCurrentDataGeneration, !self.isDeletingUserData,
+                      !TaptionExternalPrivacyStore.isLocked else { return }
+                self.commitWidgetPayload(payload)
+            }
+            return
+        }
+        commitWidgetPayload(TaptionWidgetPayloadFactory.make(
+            from: source,
             now: now,
             calendar: calendar,
             hidesSensitiveContent: hidesSensitiveContent
-        )
+        ))
+        publishWatchPayload(now: now, calendar: calendar)
+    }
+
+    private func commitWidgetPayload(_ payload: TaptionWidgetPayload) {
         let identity = normalizedWidgetPayload(payload)
         if lastWidgetPayloadIdentity == identity {
             widgetPayloadSkipCount += 1
@@ -474,7 +496,6 @@ extension AppModel {
                     ]
                 )
             }
-            publishWatchPayload(now: now, calendar: calendar)
             return
         }
         do {
@@ -509,7 +530,6 @@ extension AppModel {
                 fields: ["error": String(describing: type(of: error))]
             )
         }
-        publishWatchPayload(now: now, calendar: calendar)
     }
 
     func setExternalPrivacyLocked(_ isLocked: Bool) {
