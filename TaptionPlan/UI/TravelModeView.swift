@@ -179,7 +179,7 @@ struct TravelModeView: View {
         }
         .task {
             // 설정에서 고른 고양이(화랑·춘향·윤복…)를 그대로 쓴다.
-            let cat = HwarangDiagnostics.frame(scene: .walkLoop, sec: 0.7, side: 96, small: true, coat: .named(model.settings.catStyle.rawValue))
+            let cat = TravelModeActorCache.image(catStyle: model.settings.catStyle.rawValue)
             actorUIImage = cat
             actorImage = Image(uiImage: cat)
         }
@@ -1095,4 +1095,18 @@ struct TravelModeView: View {
 /// 계획표에서 방금 끌어 바꾼 시각(되돌리기용).
 private struct TravelLedgerTarget: Identifiable {
     let id: String
+}
+
+/// 여행 화면 고양이 그림. 열 때마다 새로 그려 여는 순간을 붙잡던 것을, 같은 고양이·같은 날이면 한 번만 그린다(PRF1202A01).
+@MainActor
+private enum TravelModeActorCache {
+    private static var cached: (key: String, image: UIImage)?
+
+    static func image(catStyle: String) -> UIImage {
+        let key = "\(catStyle)|\(Calendar.autoupdatingCurrent.startOfDay(for: .now).timeIntervalSince1970)"
+        if let cached, cached.key == key { return cached.image }
+        let image = HwarangDiagnostics.frame(scene: .walkLoop, sec: 0.7, side: 96, small: true, coat: .named(catStyle))
+        cached = (key, image)
+        return image
+    }
 }
