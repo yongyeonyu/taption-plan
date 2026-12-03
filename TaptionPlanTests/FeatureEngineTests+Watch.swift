@@ -676,6 +676,51 @@ extension FeatureEngineTests {
         XCTAssertEqual(summary.activeMinutes, 90)
     }
 
+    /// 오늘 기록만 골라 만든 워치 자료가 전체 기록으로 만든 것과 같다(PRF1202A01).
+    func testWatchSummaryFromRelevantActualsMatchesTheFullHistory() {
+        let now = makeDate(2026, 7, 30, 0, 1)
+        func record(_ start: TimeInterval, _ end: TimeInterval?, category: String = "movement") -> ActualRecord {
+            ActualRecord(planID: nil, title: "기록", categoryID: category, startedAt: now.addingTimeInterval(start),
+                         endedAt: end.map { now.addingTimeInterval($0) }, source: .motion)
+        }
+        let old = (1...500).map { record(-Double($0) * 4_000 - 90_000, -Double($0) * 4_000 - 88_000) }
+        let kept = [record(-7_200, nil), record(-3_600, -30), record(-600, 300), record(60, 120)]
+        let relevant = TaptionWatchDaySummaryFactory.relevantActuals(old + kept, at: now, calendar: utcCalendar)
+        XCTAssertEqual(relevant.map(\.id), kept.map(\.id))
+
+        func summary(_ actuals: [ActualRecord]) -> TaptionWatchDaySummary {
+            TaptionWatchDaySummaryFactory.make(plans: [], actuals: actuals, at: now, calendar: utcCalendar)
+        }
+        XCTAssertEqual(summary(relevant), summary(old + kept))
+        XCTAssertEqual(
+            TaptionCurrentActivityPolicy.categoryID(actuals: relevant, plans: [], at: now, latestSavedAt: now.addingTimeInterval(-80)),
+            TaptionCurrentActivityPolicy.categoryID(actuals: old + kept, plans: [], at: now, latestSavedAt: now.addingTimeInterval(-80))
+        )
+    }
+
+    /// 화면 뒤에서 늦게 만든 위젯·워치 자료는 잠금, 삭제, 더 새로운 게시가 있으면 쓰지 않는다(PRF1202A01).
+    @MainActor
+    func testLateBackgroundPayloadIsDroppedAfterLockDeletionOrNewerPublish() {
+        let wasLocked = TaptionExternalPrivacyStore.isLocked
+        defer { TaptionExternalPrivacyStore.setLocked(wasLocked) }
+        TaptionExternalPrivacyStore.setLocked(false)
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        model.widgetPayloadGeneration = 7
+        XCTAssertTrue(model.acceptsBackgroundPayload(7))
+
+        TaptionExternalPrivacyStore.setLocked(true)
+        XCTAssertFalse(model.acceptsBackgroundPayload(7))
+        TaptionExternalPrivacyStore.setLocked(false)
+
+        model.isDeletingUserData = true
+        XCTAssertFalse(model.acceptsBackgroundPayload(7))
+        model.isDeletingUserData = false
+
+        model.widgetPayloadGeneration = 8
+        XCTAssertFalse(model.acceptsBackgroundPayload(7))
+        XCTAssertTrue(model.acceptsBackgroundPayload(8))
+    }
+
     func testWatchSensorSummaryRoundTripCreatesOneActivityAndHealthReplacesIt()
         throws {
         let base = makeDate(2026, 7, 30, 9, 0)

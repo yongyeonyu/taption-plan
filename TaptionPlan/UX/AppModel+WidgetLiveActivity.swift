@@ -116,7 +116,7 @@ extension AppModel {
         return (plan.categoryID, title, systemImage)
     }
 
-    func currentLiveActivityProjection(at date: Date = .now) -> (
+    func currentLiveActivityProjection(at date: Date = .now, actuals: [ActualRecord]? = nil) -> (
         title: String,
         categoryID: String,
         systemImage: String,
@@ -124,7 +124,7 @@ extension AppModel {
     ) {
         if !TaptionExternalPrivacyStore.isLocked,
            let categoryID = TaptionCurrentActivityPolicy.categoryID(
-            actuals: snapshot.actuals,
+            actuals: actuals ?? snapshot.actuals,
             plans: snapshot.plans,
             at: date,
             latestSavedAt: lastSensorSavedAt,
@@ -138,7 +138,7 @@ extension AppModel {
                 $0.id == categoryID
             }?.title ?? TimelineRowKind.title(forCategoryID: categoryID)
                 ?? AppLanguagePreference.text(korean: "활동", english: "Activity")
-            return (title, categoryID, systemImage, currentActivityStartedAt(at: date))
+            return (title, categoryID, systemImage, currentActivityStartedAt(at: date, actuals: actuals ?? snapshot.actuals))
         }
         return (
             AppLanguagePreference.text(korean: "확인 중", english: "Checking"),
@@ -150,8 +150,8 @@ extension AppModel {
 
     /// 지금 대분류가 시작된 시각. 같은 대분류가 이어진 구간은 가장 이른 시작을 쓴다.
     /// 워치가 "몇 분째"를 스스로 셀 수 있게 함께 넘긴다.
-    private func currentActivityStartedAt(at date: Date) -> Date {
-        snapshot.actuals
+    private func currentActivityStartedAt(at date: Date, actuals: [ActualRecord]) -> Date {
+        actuals
             .filter { actual in
                 actual.startedAt <= date
                     && (actual.endedAt.map { date < $0 } ?? true)
@@ -453,21 +453,24 @@ extension AppModel {
         // 같은 기록·같은 분·같은 잠금이면 위젯 payload를 다시 만들지 않는다(PRF1101A01).
         let input = [Double(snapshotContentRevision), (now.timeIntervalSinceReferenceDate / 60).rounded(.down),
                      hidesSensitiveContent ? 1 : 0]
-        guard input != lastWidgetPayloadInput else { return publishWatchPayload(now: now, calendar: calendar) }
+        // 앱이 앞에 있을 때만 메인 스레드 밖에서 만든다. 잠금은 그 자리에서 가리고,
+        // 앱이 뒤에 있으면 멈추기 전에 끝나도록 바로 만든다(PRF1202A01).
+        let usesBackground = isSceneActive && !isPrivacyChange && !hidesSensitiveContent
+        guard input != lastWidgetPayloadInput else {
+            guard usesBackground else { return publishWatchPayload(now: now, calendar: calendar) }
+            let generation = widgetPayloadGeneration
+            Task { @MainActor [weak self] in await self?.publishWatchPayloadInBackground(generation, now: now, calendar: calendar) }
+            return
+        }
         lastWidgetPayloadInput = input
         widgetPayloadGeneration &+= 1
         let source = snapshot
-        // 앱이 앞에 있을 때만 메인 스레드 밖에서 만든다. 잠금은 그 자리에서 가리고,
-        // 앱이 뒤에 있으면 멈추기 전에 끝나도록 바로 만든다(PRF1202A01).
-        if isSceneActive, !isPrivacyChange, !hidesSensitiveContent {
+        if usesBackground {
             let generation = widgetPayloadGeneration
-            publishWatchPayload(now: now, calendar: calendar)
             Task { @MainActor [weak self] in
+                await self?.publishWatchPayloadInBackground(generation, now: now, calendar: calendar)
                 let payload = await TaptionWidgetPayloadFactory.makeInBackground(from: source, now: now, calendar: calendar)
-                // 그사이 더 새로운 게시나 잠금이 있었으면 버린다.
-                guard let self, self.widgetPayloadGeneration == generation,
-                      self.hasCurrentDataGeneration, !self.isDeletingUserData,
-                      !TaptionExternalPrivacyStore.isLocked else { return }
+                guard let self, self.acceptsBackgroundPayload(generation) else { return }
                 self.commitWidgetPayload(payload)
             }
             return
@@ -479,6 +482,19 @@ extension AppModel {
             hidesSensitiveContent: hidesSensitiveContent
         ))
         publishWatchPayload(now: now, calendar: calendar)
+    }
+
+    /// 워치는 오늘 기록만 있으면 된다. 전체 기록에서 골라내는 일을 메인 스레드 밖에서 하고 설정은 보낼 때의 값을 쓴다.
+    private func publishWatchPayloadInBackground(_ generation: UInt64, now: Date, calendar: Calendar) async {
+        let today = await TaptionWatchDaySummaryFactory.relevantActualsInBackground(snapshot.actuals, at: now, calendar: calendar)
+        guard acceptsBackgroundPayload(generation) else { return }
+        publishWatchPayload(now: now, calendar: calendar, actuals: today)
+    }
+
+    /// 화면 뒤에서 만든 위젯·워치 자료를 써도 되는지. 그사이 더 새로운 게시, 잠금, 삭제가 있었으면 버린다.
+    func acceptsBackgroundPayload(_ generation: UInt64) -> Bool {
+        widgetPayloadGeneration == generation && hasCurrentDataGeneration && !isDeletingUserData
+            && !TaptionExternalPrivacyStore.isLocked
     }
 
     private func commitWidgetPayload(_ payload: TaptionWidgetPayload) {
@@ -547,10 +563,13 @@ extension AppModel {
     /// The iPhone snapshot is the only Watch settings source. This method is
     /// intentionally separate from widget serialization so a settings toggle
     /// reaches the Watch immediately, before disk or iCloud work finishes.
+    /// `actuals`는 오늘과 겹치는 기록만 미리 골라 둔 것. 없으면 전체에서 고른다.
     func publishWatchPayload(
         now: Date = .now,
-        calendar: Calendar = .autoupdatingCurrent
+        calendar: Calendar = .autoupdatingCurrent,
+        actuals: [ActualRecord]? = nil
     ) {
+        let actuals = actuals ?? snapshot.actuals
         let hidesSensitiveContent = TaptionExternalPrivacyStore.isLocked
         let dayStart = calendar.startOfDay(for: now)
         let weekStart = calendar.dateInterval(
@@ -564,7 +583,7 @@ extension AppModel {
             uniquingKeysWith: { first, _ in first }
         )
         let activeActualsByPlanID = Dictionary(
-            snapshot.actuals.compactMap { actual -> (UUID, ActualRecord)? in
+            actuals.compactMap { actual -> (UUID, ActualRecord)? in
                 guard let planID = actual.planID,
                       actual.endedAt == nil else { return nil }
                 return (planID, actual)
@@ -626,14 +645,14 @@ extension AppModel {
                 ? nil
                 : TaptionWatchDaySummaryFactory.make(
                     plans: snapshot.plans,
-                    actuals: snapshot.actuals,
+                    actuals: actuals,
                     categories: Array(categoriesByID.values),
                     at: now,
                     calendar: calendar
                 ),
             currentActivity: hidesSensitiveContent
                 ? nil
-                : watchCurrentActivity(now: now),
+                : watchCurrentActivity(now: now, actuals: actuals),
             accelerationSettings: TaptionWatchAccelerationSettings(
                 profile: stopsWatchCollection
                     ? .off
@@ -700,8 +719,8 @@ extension AppModel {
     }
 
     /// 워치로 보낼 지금 대분류. 두 언어를 함께 보내 워치가 자기 언어 설정으로 고른다.
-    private func watchCurrentActivity(now: Date) -> TaptionWatchCurrentActivity? {
-        let projection = currentLiveActivityProjection(at: now)
+    private func watchCurrentActivity(now: Date, actuals: [ActualRecord]) -> TaptionWatchCurrentActivity? {
+        let projection = currentLiveActivityProjection(at: now, actuals: actuals)
         guard projection.categoryID != "unconfirmed" else { return nil }
         // 장소 → 대분류 → 상세 순서. 등록 지점 안에서 걸으면 그 곳의 대분류다.
         let placeCategory = watchPlaceCategoryForWalking(title: projection.title, categoryID: projection.categoryID, at: now)

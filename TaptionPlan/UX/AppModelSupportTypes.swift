@@ -108,6 +108,20 @@ enum ActivityClassificationRetry {
 }
 
 enum TaptionWatchDaySummaryFactory {
+    /// 워치 자료에 쓰이는 기록: 오늘과 겹치거나 아직 안 끝난 것, 그리고 90초 안에 끝난 것(자정 직후).
+    static func relevantActuals(_ actuals: [ActualRecord], at date: Date, calendar: Calendar) -> [ActualRecord] {
+        let cutoff = min(calendar.startOfDay(for: date), date.addingTimeInterval(-90))
+        return actuals.filter { actual in
+            guard let end = actual.endedAt else { return true }
+            return end >= cutoff || actual.startedAt >= cutoff
+        }
+    }
+
+    @concurrent
+    static func relevantActualsInBackground(_ actuals: [ActualRecord], at date: Date, calendar: Calendar) async -> [ActualRecord] {
+        relevantActuals(actuals, at: date, calendar: calendar)
+    }
+
     static func make(
         plans: [PlanRecord],
         actuals: [ActualRecord],
