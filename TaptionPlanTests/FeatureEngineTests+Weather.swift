@@ -511,4 +511,37 @@ extension FeatureEngineTests {
         assertRingHasNoSlivers(ring)
     }
 
+    /// 예보가 많아도 같은 시의 예보는 하나만 남고 가장 나중에 받은 값이 이긴다(PRF1202A01).
+    func testWeatherTimelineKeepsTheNewestForecastPerHour() {
+        let start = makeDate(2026, 8, 1, 0)
+        var contexts: [WeatherContext] = []
+        for hour in 0..<48 {
+            for version in 0..<3 {
+                let isNewest = version == 1
+                let observedAt = start.addingTimeInterval(Double(hour * 3_600 + version * 600))
+                let fetchedAt = start.addingTimeInterval(isNewest ? 90_000 : Double(version))
+                let temperature = Double(hour * 2 + (isNewest ? 40 : 0))
+                contexts.append(WeatherContext(
+                    observedAt: observedAt, fetchedAt: fetchedAt, isForecast: true,
+                    condition: "맑음", symbolName: "sun.max.fill", temperatureCelsius: temperature
+                ))
+            }
+        }
+        let merged = WeatherTimelineEngine.coalesced(contexts.reversed())
+        XCTAssertEqual(merged.count, 48)
+        XCTAssertEqual(merged.map(\.temperatureCelsius), (0..<48).map { hour in Double(hour * 2 + 40) })
+    }
+
+    /// 하루의 처음은 들고 다음 날 처음은 들지 않는다.
+    func testWeatherDayCheckUsesTheWholeDayOnly() {
+        let day = Calendar.autoupdatingCurrent.startOfDay(for: makeDate(2026, 8, 1, 10))
+        func context(_ date: Date, stale: Bool = false) -> WeatherContext {
+            WeatherContext(observedAt: date, fetchedAt: date, isStale: stale,
+                           condition: "맑음", symbolName: "sun.max.fill", temperatureCelsius: 20)
+        }
+        let next = Calendar.autoupdatingCurrent.date(byAdding: .day, value: 1, to: day)!
+        XCTAssertTrue(MapHomeWeatherDisplayPolicy.hasComplete([context(day)], on: day.addingTimeInterval(3_600)))
+        XCTAssertFalse(MapHomeWeatherDisplayPolicy.hasComplete([context(next), context(day.addingTimeInterval(-1))], on: day))
+        XCTAssertFalse(MapHomeWeatherDisplayPolicy.hasComplete([context(day, stale: true)], on: day))
+    }
 }

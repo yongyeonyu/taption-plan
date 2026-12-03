@@ -10,7 +10,7 @@ struct TaptionProAccessView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(
         AppLanguagePreference.sharedDefaultsKey,
-        store: UserDefaults(suiteName: AppLanguagePreference.appGroupIdentifier)
+        store: AppLanguageStorage.shared
     ) private var languageRawValue = AppLanguagePreference.current.rawValue
 
     var body: some View {

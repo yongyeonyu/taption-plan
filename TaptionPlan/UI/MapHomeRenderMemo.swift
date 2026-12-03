@@ -189,3 +189,91 @@ struct MapHomeObservingView<Content: View>: View {
 
     var body: some View { content() }
 }
+
+/// 언어 설정 묶음. 한 번만 연다. `@AppStorage`에 매번 새로 열어 넘기면 부모가 화면을 다시 만들 때마다
+/// 「설정 묶음이 바뀌었다」로 보여 홈 본문이 한 번 더 그려졌다(PRF1202A01).
+@MainActor
+enum AppLanguageStorage {
+    static let shared = UserDefaults(suiteName: AppLanguagePreference.appGroupIdentifier)
+}
+
+/// `@AppStorage`와 같은 저장 값을 쓰되 값이 실제로 바뀐 때만 화면에 알린다(PRF1202A01).
+/// 이름에 점이 든 키는 `@AppStorage`가 아무 설정이나 저장될 때마다 바뀐 것으로 보아 홈 전체가 다시 그려졌다.
+@MainActor
+@propertyWrapper
+struct MapHomeQuietStorage<Value: Equatable> {
+    private let box: MapHomeQuietStorageBox<Value>
+
+    init(wrappedValue: Value, _ key: String, store: UserDefaults = .standard) {
+        box = MapHomeQuietStorageBox.shared(key: key, fallback: wrappedValue, store: store)
+    }
+
+    var wrappedValue: Value {
+        get { box.value }
+        nonmutating set { box.write(newValue) }
+    }
+
+    var projectedValue: Binding<Value> {
+        Binding(get: { box.value }, set: { box.write($0) })
+    }
+}
+
+@MainActor
+@Observable
+final class MapHomeQuietStorageBox<Value: Equatable> {
+    private(set) var value: Value
+    @ObservationIgnored private let key: String
+    @ObservationIgnored private let fallback: Value
+    @ObservationIgnored private let store: UserDefaults
+    @ObservationIgnored private var token: (any NSObjectProtocol)?
+
+    /// 홈이 다시 만들어져도 키마다 하나만 둔다.
+    static func shared(key: String, fallback: Value, store: UserDefaults) -> MapHomeQuietStorageBox {
+        let id = "\(ObjectIdentifier(store)).\(key)"
+        if let box = MapHomeQuietStorageBoxes.all[id] as? MapHomeQuietStorageBox { return box }
+        let box = MapHomeQuietStorageBox(key: key, fallback: fallback, store: store)
+        MapHomeQuietStorageBoxes.all[id] = box
+        return box
+    }
+
+    private init(key: String, fallback: Value, store: UserDefaults) {
+        self.key = key
+        self.fallback = fallback
+        self.store = store
+        value = Self.read(key, store) ?? fallback
+        // 줄(queue)을 `.main`으로 받으면 다른 스레드의 저장이 메인 스레드를 기다린다. 메인이면 그 자리에서,
+        // 아니면 기다리지 않고 나중에 따라간다.
+        token = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: store, queue: nil
+        ) { @Sendable [weak self] _ in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.refresh() }
+            } else {
+                Task { @MainActor [weak self] in self?.refresh() }
+            }
+        }
+    }
+
+    func write(_ newValue: Value) {
+        if value != newValue { value = newValue }
+        store.set(newValue, forKey: key)
+    }
+
+    /// 다른 화면이나 AI 도구가 같은 키를 바꾼 때를 따라간다.
+    private func refresh() {
+        let stored = Self.read(key, store) ?? fallback
+        if stored != value { value = stored }
+    }
+
+    private static func read(_ key: String, _ store: UserDefaults) -> Value? {
+        guard let object = store.object(forKey: key) else { return nil }
+        // 실행 인자의 「YES」 같은 글자도 `@AppStorage`처럼 참·거짓으로 읽는다.
+        if Value.self == Bool.self { return store.bool(forKey: key) as? Value }
+        return object as? Value
+    }
+}
+
+@MainActor
+private enum MapHomeQuietStorageBoxes {
+    static var all: [String: AnyObject] = [:]
+}

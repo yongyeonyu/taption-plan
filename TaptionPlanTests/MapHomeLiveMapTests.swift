@@ -1,5 +1,6 @@
 import CoreLocation
 import MapKit
+import Observation
 import SwiftUI
 import XCTest
 @testable import TaptionPlan
@@ -1979,6 +1980,57 @@ final class MapHomeLiveGateTests: XCTestCase {
         XCTAssertGreaterThan(changes, 0)
         XCTAssertEqual(PhoneScreenActivityStore.snapshot().brightness, 0.5)
         XCTAssertTrue(PhoneScreenActivityStore.snapshot().isOn)
+    }
+
+    /// 다른 설정이 저장돼도 홈을 깨우지 않고, 같은 키가 밖에서 바뀌면 따라간다(PRF1202A01).
+    @MainActor
+    func testQuietStorageOnlyReportsItsOwnChanges() {
+        let name = "quiet-storage-test-\(UUID().uuidString)"
+        let store = UserDefaults(suiteName: name)!
+        defer { store.removePersistentDomain(forName: name) }
+        let storage = MapHomeQuietStorage(wrappedValue: false, "test.dotted.key", store: store)
+        final class Counter: @unchecked Sendable { var changes = 0 }
+        let counter = Counter()
+        func watch() { withObservationTracking { _ = storage.wrappedValue } onChange: { counter.changes += 1 } }
+
+        watch()
+        store.set(1, forKey: "other")
+        XCTAssertEqual(counter.changes, 0)
+
+        store.set(true, forKey: "test.dotted.key")
+        XCTAssertEqual(counter.changes, 1)
+        XCTAssertTrue(storage.wrappedValue)
+
+        storage.wrappedValue = false
+        XCTAssertEqual(store.object(forKey: "test.dotted.key") as? Bool, false)
+        store.removeObject(forKey: "test.dotted.key")
+        XCTAssertFalse(storage.wrappedValue)
+    }
+
+    /// 메인 스레드가 막혀 있어도 다른 스레드의 설정 저장은 기다리지 않고, 값은 뒤에 따라온다(PRF1202A01).
+    @MainActor
+    func testQuietStorageDoesNotMakeBackgroundWritesWaitForMain() async throws {
+        let name = "quiet-storage-test-\(UUID().uuidString)"
+        let store = UserDefaults(suiteName: name)!
+        defer { store.removePersistentDomain(forName: name) }
+        let storage = MapHomeQuietStorage(wrappedValue: false, "test.dotted.key", store: store)
+        XCTAssertFalse(storage.wrappedValue)
+
+        let finished = DispatchSemaphore(value: 0)
+        // 다른 스레드는 같은 설정 묶음을 이름으로 다시 열지 않고 이 객체에 바로 쓴다.
+        nonisolated(unsafe) let shared = store
+        Thread.detachNewThread {
+            shared.set(true, forKey: "test.dotted.key")
+            finished.signal()
+        }
+        // 메인 스레드를 막은 채 기다린다.
+        XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
+        XCTAssertFalse(storage.wrappedValue)
+
+        for _ in 0..<200 where !storage.wrappedValue {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(storage.wrappedValue)
     }
 
     @MainActor

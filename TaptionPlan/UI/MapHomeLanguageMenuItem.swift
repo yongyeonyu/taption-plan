@@ -8,7 +8,7 @@ struct MapHomeLanguageMenuItem: View {
 
     @AppStorage(
         AppLanguagePreference.sharedDefaultsKey,
-        store: UserDefaults(suiteName: AppLanguagePreference.appGroupIdentifier)
+        store: AppLanguageStorage.shared
     ) private var languageRawValue = AppLanguagePreference.current.rawValue
 
     private var languagePreference: AppLanguagePreference {

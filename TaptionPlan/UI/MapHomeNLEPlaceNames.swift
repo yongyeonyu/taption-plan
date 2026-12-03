@@ -100,20 +100,26 @@ enum StayPlaceNaming {
     ) -> [ActualRecord] {
         guard !names.isEmpty || !candidates.isEmpty else { return actuals }
         let unknown = StationaryContextKind.unknownStay
-        return actuals.map { actual in
+        let unknownBehavior = unknown.rawValue
+        let unknownTitle = unknown.title
+        // 하나도 안 바뀌면 받은 배열을 그대로 돌려준다. 받는 쪽의 비교가 바로 끝난다(PRF1202A01).
+        var result = actuals
+        for index in actuals.indices {
+            // 거의 모든 기록은 여기서 걸러진다. 기록을 통째로 복사하지 않고 칸만 본다.
+            guard actuals[index].behavior == unknownBehavior && actuals[index].title == unknownTitle
+                || actuals[index].evidence.contains(evidence) else { continue }
+            let actual = actuals[index]
             let span = actual.span(asOf: now)
-            let ours = actual.evidence.contains(evidence)
             // 결제로 확정한 곳은 건드리지 않는다(PAY1114A01).
             guard !actual.evidence.contains(where: { $0.hasPrefix(PaymentStayAnchor.evidencePrefix) }),
-                  actual.behavior == unknown.rawValue && actual.title == unknown.title || ours,
                   span.duration >= minimumMinutes * 60,
                   !ActualRecord.userOwned(actual, activityCorrections: activityCorrections),
-                  let point = places.first(where: { $0.point != nil && $0.span.overlapsMostly(span) })?.point else { return actual }
+                  let point = places.first(where: { $0.point != nil && $0.span.overlapsMostly(span) })?.point else { continue }
             let key = NLEPlaceLane.nameKey(for: point)
             let list = candidates[key] ?? []
             let mealStay = isMealStay(span, calendar: calendar)
             let picked = StayPlaceCandidate.choose(list, mealStay: mealStay)
-            guard let name = picked?.name ?? names[key] else { return actual }
+            guard let name = picked?.name ?? names[key] else { continue }
             var value = actual
             value.evidence.removeAll { $0 == evidence || $0.hasPrefix(candidatePrefix) }
             value.evidence.append(evidence)
@@ -128,8 +134,9 @@ enum StayPlaceNaming {
                 value.categoryID = unknown.categoryID
                 value.behavior = unknown.rawValue
             }
-            return value == actual ? actual : value
+            if value != actual { result[index] = value }
         }
+        return result
     }
 
     static let candidatePrefix = "근처 후보: "
@@ -144,7 +151,7 @@ enum StayPlaceNaming {
     static func pointsNeedingNames(_ actuals: [ActualRecord], places: [PlaceStay], known: [String: String], asOf now: Date) -> [GeoPoint] {
         let unknown = StationaryContextKind.unknownStay.rawValue
         var seen = Set<String>()
-        return actuals
+        return actuals.lazy
             .filter { ($0.behavior == unknown || $0.evidence.contains(evidence)) && $0.span(asOf: now).duration >= minimumMinutes * 60 }
             .sorted { $0.span(asOf: now).duration > $1.span(asOf: now).duration }
             .compactMap { actual in places.first { $0.point != nil && $0.span.overlapsMostly(actual.span(asOf: now)) }?.point }

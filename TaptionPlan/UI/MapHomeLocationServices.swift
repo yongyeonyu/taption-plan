@@ -32,16 +32,16 @@ enum MapHomeLocationMapMath {
 @MainActor
 @Observable
 final class MapHomeHeadingMonitor: NSObject, @preconcurrency CLLocationManagerDelegate {
-    private let manager = CLLocationManager()
-    private(set) var rotationDegrees: Double?
-    private(set) var headingDegrees: CLLocationDirection?
-
-    override init() {
-        super.init()
+    /// 홈을 다시 만들 때마다 이 객체도 만들어졌다 버려진다. 위치 관리자는 쓸 때 만든다(PRF1202A01).
+    @ObservationIgnored private lazy var manager: CLLocationManager = {
+        let manager = CLLocationManager()
         manager.delegate = self
         manager.headingFilter = 1
         manager.headingOrientation = .portrait
-    }
+        return manager
+    }()
+    private(set) var rotationDegrees: Double?
+    private(set) var headingDegrees: CLLocationDirection?
 
     func start() {
         guard CLLocationManager.headingAvailable() else {

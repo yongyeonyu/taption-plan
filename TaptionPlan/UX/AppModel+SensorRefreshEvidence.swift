@@ -203,22 +203,24 @@ extension AppModel {
         // 받을 때와 같은 심박·걸음 근거로 다시 판정해야 결과가 뒤바뀌지 않는다.
         let vitals = await watchChunkVitals(for: summaries)
         guard !Task.isCancelled, acceptsDataMutation() else { return }
+        // 모아서 한 번만 쓴다. 쓸 때마다 전체 기록을 견주고 화면에 알렸다(PRF1202A01).
+        var actuals = snapshot.actuals
         for summary in summaries {
             let linkedPlan = summary.linkedPlanID.flatMap { planID in
                 snapshot.plans.first { $0.id == planID }
             }
-            snapshot.actuals = AppleWatchSensorActivityEngine.upserting(
+            actuals = AppleWatchSensorActivityEngine.upserting(
                 summary,
-                into: snapshot.actuals,
+                into: actuals,
                 linkedPlan: linkedPlan,
                 atHome: isWatchSummaryAtHome(summary),
                 homeWindow: watchSummaryHomeWindow(summary),
                 vitals: vitals[WatchChunkVitals.key(for: summary)]
             )
         }
-        snapshot.actuals = WatchHomeWindow.trimmingAwayFromHome(snapshot.actuals, away: awayFromHomeSpans(), asOf: Date())
+        actuals = WatchHomeWindow.trimmingAwayFromHome(actuals, away: awayFromHomeSpans(), asOf: Date())
         snapshot.actuals = ActualRecordSuppressionEngine.visibleRecords(
-            from: snapshot.actuals,
+            from: actuals,
             suppressedIDs: snapshot.settings.suppressedActualIDs
         )
     }

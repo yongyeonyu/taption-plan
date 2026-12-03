@@ -199,6 +199,17 @@ enum MapHomeWeatherDisplayCache {
 
     private static let maximumContexts = 512
 
+    @MainActor private static var initialCache: (stored: [WeatherContext], display: [WeatherContext])?
+
+    /// 홈을 처음 만들 때의 날씨. 부모가 홈을 다시 만들 때마다 불리므로 저장된 날씨가 그대로면 지난 값을 쓴다(PRF1202A01).
+    @MainActor
+    static func initial(_ stored: [WeatherContext]) -> [WeatherContext] {
+        if let initialCache, initialCache.stored == stored { return initialCache.display }
+        let display = MapHomeWeatherTimelineMath.coalescedDisplayContexts(stored.filter(MapHomeWeatherDisplayPolicy.isComplete))
+        initialCache = (stored, display)
+        return display
+    }
+
     static func contexts(
         incoming: [WeatherContext],
         cached: [WeatherContext]

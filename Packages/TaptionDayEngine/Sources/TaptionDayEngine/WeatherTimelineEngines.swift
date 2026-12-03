@@ -240,20 +240,22 @@ public enum WeatherTimelineEngine: Sendable {
             .sorted { $0.observedAt < $1.observedAt }
         var result: [WeatherContext] = []
         result.reserveCapacity(ordered.count)
+        // 표시 지역은 언어 설정을 읽어 정하므로 한 번만 읽고, 시각은 예보마다 한 번만 시 단위로 자른다(PRF1202A01).
+        let region = AppRegion.current
+        let calendar = Calendar.autoupdatingCurrent
+        // 장소 없는 예보가 든 자리. 한 시에 하나뿐이다.
+        var forecastIndexByHour: [Date: Int] = [:]
 
         for original in ordered {
             var current = original
+            let forecastHour = current.isForecast == true && current.placeID == nil
+                ? hourBucket(for: current.observedAt, calendar: calendar) : nil
             if current.airQuality?.isFromRetiredProvider == true { current.airQuality = nil }
             current.validUntil = span(
                 for: current,
                 defaultDuration: defaultDuration
             ).end
-            if current.isForecast == true, current.placeID == nil,
-               let index = result.lastIndex(where: {
-                   $0.isForecast == true && $0.placeID == nil
-                       && hourBucket(for: $0.observedAt)
-                           == hourBucket(for: current.observedAt)
-               }) {
+            if let forecastHour, let index = forecastIndexByHour[forecastHour] {
                 if (current.fetchedAt ?? .distantPast)
                     >= (result[index].fetchedAt ?? .distantPast) {
                     result[index] = current
@@ -262,12 +264,13 @@ public enum WeatherTimelineEngine: Sendable {
             }
             guard let lastIndex = result.indices.last else {
                 result.append(current)
+                if let forecastHour { forecastIndexByHour[forecastHour] = 0 }
                 continue
             }
 
             let last = result[lastIndex]
             let lastSpan = span(for: last, defaultDuration: defaultDuration)
-            if signature(last) == signature(current) {
+            if signature(last, region: region) == signature(current, region: region) {
                 result[lastIndex].validUntil = max(
                     lastSpan.end,
                     span(for: current, defaultDuration: defaultDuration).end
@@ -276,6 +279,9 @@ public enum WeatherTimelineEngine: Sendable {
                 // continuous block for the same displayed weather.
                 result[lastIndex].airQuality = current.airQuality
                 result[lastIndex].point = current.point ?? result[lastIndex].point
+                if last.isForecast == true, last.placeID == nil, current.placeID != nil {
+                    forecastIndexByHour[hourBucket(for: last.observedAt, calendar: calendar)] = nil
+                }
                 result[lastIndex].placeID = current.placeID ?? result[lastIndex].placeID
                 result[lastIndex].placeName = current.placeName ?? result[lastIndex].placeName
                 if let fetchedAt = current.fetchedAt,
@@ -285,6 +291,7 @@ public enum WeatherTimelineEngine: Sendable {
                 }
             } else {
                 result[lastIndex].validUntil = current.observedAt
+                if let forecastHour { forecastIndexByHour[forecastHour] = result.count }
                 result.append(current)
             }
         }
@@ -330,11 +337,11 @@ public enum WeatherTimelineEngine: Sendable {
         return changes
     }
 
-    private static func signature(_ context: WeatherContext) -> Signature {
+    private static func signature(_ context: WeatherContext, region: AppRegion) -> Signature {
         Signature(
             condition: context.condition,
             symbolName: context.symbolName,
-            temperature: AppRegion.current.temperature(celsius: context.temperatureCelsius),
+            temperature: region.temperature(celsius: context.temperatureCelsius),
             // Merge by what the timeline shows.  Raw PM values, provider and
             // fallback state belong to the detail view and must not split a
             // visually identical weather run.

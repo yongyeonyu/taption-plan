@@ -45,6 +45,12 @@ enum MapHomeWeatherDisplayPolicy {
         isPastSpan || isFixedPast(context, now: now) ? fixedPastPillOpacity : pillBackgroundOpacity
     }
 
+    /// 그날 보여 줄 날씨가 있는지. 하루의 처음과 끝을 한 번만 구한다(PRF1202A01).
+    static func hasComplete(_ contexts: [WeatherContext], on date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        guard let day = calendar.dateInterval(of: .day, for: date) else { return false }
+        return contexts.contains { $0.observedAt >= day.start && $0.observedAt < day.end && isComplete($0) }
+    }
+
     static func isComplete(_ context: WeatherContext) -> Bool {
         guard context.fetchedAt != nil,
               context.isStale != true,

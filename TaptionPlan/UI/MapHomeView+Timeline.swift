@@ -312,13 +312,7 @@ extension MapHomeView {
             let railWeather = displayWeatherContexts
             if let notice = MapHomeWeatherNoticePolicy.notice(
                 status: model.weatherStatus,
-                hasDisplayableWeather: railWeather.contains {
-                    MapHomeWeatherDisplayPolicy.isComplete($0)
-                        && Calendar.autoupdatingCurrent.isDate(
-                            $0.observedAt,
-                            inSameDayAs: model.selectedDate
-                        )
-                }
+                hasDisplayableWeather: MapHomeWeatherDisplayPolicy.hasComplete(railWeather, on: model.selectedDate)
             ) {
                 MapHomeWeatherNoticeView(notice: notice, language: language)
                     .frame(width: MapHomeWeatherNoticeView.width, alignment: .trailing)

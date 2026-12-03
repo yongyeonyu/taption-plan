@@ -1,4 +1,5 @@
 import Foundation
+import os
 import TaptionPlanCore
 import TaptionWatchSync
 
@@ -357,10 +358,22 @@ public enum AutomaticRecordTimelineEngine: Sendable {
     public static func isSleep(_ actual: ActualRecord) -> Bool {
         // 앱 이름은 임의의 낱말이라 제목만 보고 수면으로 오인하면 안 된다.
         if actual.categoryID == "appUsage" { return false }
-        return actual.categoryID == "sleep"
-            || actual.title.localizedCaseInsensitiveContains("수면")
-            || actual.title.localizedCaseInsensitiveContains("취침")
-            || actual.title.localizedCaseInsensitiveContains("sleep")
+        return actual.categoryID == "sleep" || isSleepTitle(actual.title)
+    }
+
+    /// 기록 수만 개의 이름은 몇 가지뿐이라 이름마다 한 번만 찾는다(PRF1202A01).
+    private static let sleepTitles = OSAllocatedUnfairLock<[String: Bool]>(initialState: [:])
+
+    private static func isSleepTitle(_ title: String) -> Bool {
+        sleepTitles.withLock { known in
+            if let value = known[title] { return value }
+            let value = title.localizedCaseInsensitiveContains("수면")
+                || title.localizedCaseInsensitiveContains("취침")
+                || title.localizedCaseInsensitiveContains("sleep")
+            if known.count >= 4_096 { known.removeAll() }
+            known[title] = value
+            return value
+        }
     }
 
     /// HealthKit의 HKWorkout과 Watch에서 직접 시작한 운동 세션만 운동으로

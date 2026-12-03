@@ -153,7 +153,7 @@ struct MapHomeView: View {
 
     @AppStorage(
         AppLanguagePreference.sharedDefaultsKey,
-        store: UserDefaults(suiteName: AppLanguagePreference.appGroupIdentifier)
+        store: AppLanguageStorage.shared
     ) var languageRawValue = AppLanguagePreference.current.rawValue
 
     @AppStorage(MapHomePlaybackZoomMode.storageKey)
@@ -196,22 +196,22 @@ struct MapHomeView: View {
     @AppStorage("mapHomeMemoDisplay") var memoDisplayRaw = MapHomeMemoDisplayMode.all.rawValue
 
     // 표시 > 카운터에서 켜고 끄는 카운터. 연봉 카운터만 따로 설정 화면을 갖는다.
-    @AppStorage(MapHomeCounterKind.steps.storageKey) var showsStepCounter = true
+    @MapHomeQuietStorage(MapHomeCounterKind.steps.storageKey) var showsStepCounter = true
 
-    @AppStorage(MapHomeCounterKind.distance.storageKey) var showsDistanceCounter = true
+    @MapHomeQuietStorage(MapHomeCounterKind.distance.storageKey) var showsDistanceCounter = true
 
-    @AppStorage(MapHomeCounterKind.work.storageKey) var showsWorkCounter = true
+    @MapHomeQuietStorage(MapHomeCounterKind.work.storageKey) var showsWorkCounter = true
 
-    @AppStorage(MapHomeCounterKind.study.storageKey) var showsStudyCounter = true
+    @MapHomeQuietStorage(MapHomeCounterKind.study.storageKey) var showsStudyCounter = true
 
-    @AppStorage(MapHomeCounterKind.hobby.storageKey) var showsHobbyCounter = true
+    @MapHomeQuietStorage(MapHomeCounterKind.hobby.storageKey) var showsHobbyCounter = true
 
-    @AppStorage(MapHomeCounterKind.exercise.storageKey) var showsExerciseCounter = true
-    @AppStorage(MapHomeCounterKind.spending.storageKey) var showsSpendingCounter = true
+    @MapHomeQuietStorage(MapHomeCounterKind.exercise.storageKey) var showsExerciseCounter = true
+    @MapHomeQuietStorage(MapHomeCounterKind.spending.storageKey) var showsSpendingCounter = true
 
-    @AppStorage("mapHomeCounter.salary") var showsSalaryCounter = true
+    @MapHomeQuietStorage("mapHomeCounter.salary") var showsSalaryCounter = true
 
-    @AppStorage("mapHomeCounter.collapsed") var isCounterCollapsed = false
+    @MapHomeQuietStorage("mapHomeCounter.collapsed") var isCounterCollapsed = false
 
     @State var isCalendarConnectPresented = false
 
@@ -252,7 +252,7 @@ struct MapHomeView: View {
 
     @State var screenRecorder = MapHomeScreenRecorder()
 
-    @AppStorage(MapHomeGrowthPolicy.storageKey)
+    @MapHomeQuietStorage(MapHomeGrowthPolicy.storageKey)
     var homeGrowthData = Data()
 
     @State var growthHistoryCache = MapHomeGrowthHistoryCache()
@@ -565,13 +565,7 @@ struct MapHomeView: View {
         self.onInitialDataReady = onInitialDataReady
         _selectedScope = State(initialValue: .day)
         _timeRailSegments = State(initialValue: [])
-        let storedWeather: [WeatherContext] = model.snapshot.weather
-        var completeWeather: [WeatherContext] = []
-        for context in storedWeather where MapHomeWeatherDisplayPolicy.isComplete(context) {
-            completeWeather.append(context)
-        }
-        let displayWeather: [WeatherContext] = MapHomeWeatherTimelineMath.coalescedDisplayContexts(completeWeather)
-        _cachedWeatherContexts = State(initialValue: displayWeather)
+        _cachedWeatherContexts = State(initialValue: MapHomeWeatherDisplayCache.initial(model.snapshot.weather))
     }
 
     var isWideLayout: Bool { MapHomeWideLayoutPolicy.isWide(viewportWidth: mapViewportSize.width) }
