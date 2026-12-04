@@ -42,6 +42,8 @@ struct MapHomePlaybackVideoSheet: View {
     @State private var isTravelMapBusy = false
 
     private var isTravelMapStyle: Bool { styleRaw == "cities" }
+    /// 사진 쇼츠(TSV1204A01). 경로를 읽지 않고 기간 안 사진만 쓴다.
+    private var isShortsStyle: Bool { styleRaw == "shorts" }
 
     /// 0은 기간에 따라 자동.
     private static let lengthChoices = [0, 30, 60, 90, 180]
@@ -94,17 +96,25 @@ struct MapHomePlaybackVideoSheet: View {
             }
             if (phase == .idle || isFailed) && !isTravelMapBusy {
                 choiceRow(
-                    [("route", language.text("경로 재생", "Route playback")), ("cities", language.text("도시 여행 지도", "City travel map"))],
-                    selected: isTravelMapStyle ? "cities" : "route"
+                    [
+                        ("route", language.text("경로 재생", "Route playback")), ("cities", language.text("도시 여행 지도", "City travel map")),
+                        ("shorts", language.text("사진 쇼츠", "Photo short")),
+                    ],
+                    selected: isShortsStyle ? "shorts" : (isTravelMapStyle ? "cities" : "route")
                 ) { styleRaw = $0 }
-                if isTravelMapStyle {
+                if isTravelMapStyle || isShortsStyle {
                     MapHomePlaybackRangePicker(language: language, trip: selectedTrip)
                 } else {
                     rangeControls
                 }
                 MapHomePlaybackMusicPicker(language: language, canUseAudio: !model.isRecordingVoiceMemo)
             }
-            if isTravelMapStyle {
+            if isShortsStyle {
+                TravelShortsVideoSection(
+                    model: model, language: language, span: rangeSpan, isBusy: $isTravelMapBusy,
+                    isMapLoading: isLoadingRange, makeBase: makeShortsBase
+                )
+            } else if isTravelMapStyle {
                 TravelMapVideoSection(model: model, language: language, span: rangeSpan, isBusy: $isTravelMapBusy)
             } else {
                 routeStatus
@@ -344,6 +354,23 @@ struct MapHomePlaybackVideoSheet: View {
             .buttonStyle(.plain)
             .disabled(!canStart)
             .opacity(canStart ? 1 : 0.5)
+        }
+    }
+
+    /// 사진 쇼츠의 바탕 지도 영상(TSV1204A02). 경로 재생과 같은 렌더러를 쓰고 프레임이 가리키는 시각만 더 넘긴다.
+    private func makeShortsBase() -> TravelShortsMapBase? {
+        if preset == .day {
+            guard let renderer = makeRenderer(hiddenPlaces) else { return nil }
+            renderer.fps = MapHomePlaybackVideoRenderer.dayFPS
+            renderer.capturesAtPlaybackSpeed = false
+            let dayStart = Calendar.autoupdatingCurrent.startOfDay(for: selectedDate)
+            return TravelShortsMapBase(renderer: renderer) { _, frame, _ in dayStart.addingTimeInterval(frame.minute * 60) }
+        }
+        guard let plan = rangePlan, let renderer = makeRangeRenderer(plan) else { return nil }
+        renderer.fps = MapHomePlaybackVideoRenderer.rangeFPS
+        renderer.capturesAtPlaybackSpeed = true
+        return TravelShortsMapBase(renderer: renderer) { index, _, fps in
+            plan.position(atSecond: Double(index) / Double(max(1, fps))).map { Date(timeIntervalSinceReferenceDate: $0.time) }
         }
     }
 
