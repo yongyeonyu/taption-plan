@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import TaptionPlanCore
+import TaptionPlanStore
 
 /// 하루 기록에 더하는 루틴·여행·수면 칸(AIR1110A03). 공유 수준이 「보내지 않음」이면 하루 기록째 보내지 않는다.
 /// 좌표·주소는 넣지 않는다.
@@ -337,6 +338,8 @@ struct AssistantAppState: Codable, Equatable, Sendable {
     var places: [Place]?
     var categories: [Category]?
     var trips: [Trip]?
+    /// 여행별 전체 계획(TAR1204A01). 비면 칸째 뺀다. `get_trip`이 하나씩 내준다.
+    var tripPlans: [TripPlan]? = nil
     /// HND1112A01: 앱이 등록을 제안하는 자리(장소 이름 공유 수준에서만, 좌표 없음)와 차 오디오 기기 이름.
     var placeSuggestion: PlaceSuggestion?
     var carAudio: CarAudio?
@@ -404,6 +407,8 @@ enum AssistantAppStateSync {
         var places: [FrequentPlace] = []
         var categories: [CategoryDefinition] = []
         var trips: [TravelTrip] = []
+        /// 여행 일정 전체(TAR1204A01). 여행별 계획을 만든다.
+        var tripItems: [TravelTripItem] = []
         var placeSuggestion: FrequentPlaceSuggestion?
         var registeredCarAudio: [String] = []
         var pendingCarAudio: [String] = []
@@ -427,7 +432,7 @@ enum AssistantAppStateSync {
     static func make(_ input: Input) -> AssistantAppState {
         let stamp = AssistantActivityBuilder.Stamp(calendar: input.calendar)
         let mask = { (text: String, limit: Int) in String(AITaskQueue.mask(text).prefix(limit)) }
-        return AssistantAppState(
+        var state = AssistantAppState(
             retentionDays: input.retentionDays, timeZone: input.calendar.timeZone.identifier,
             settings: .init(
                 language: input.language, theme: AssistantCommandParser.themes.first { $0.style == input.mapStyle }?.name,
@@ -515,14 +520,22 @@ enum AssistantAppStateSync {
                 )
             } : nil
         )
+        let plans = AssistantTripPlans.make(trips: input.trips, items: input.tripItems, today: stamp.date(input.now), mask: mask)
+        if !plans.isEmpty { state.tripPlans = plans }
+        return state
     }
 
-    /// 서버의 64KB 제한 안에 들도록 오래된 가계부 기록부터 절반씩 덜어 낸다.
+    /// 서버의 64KB 제한 안에 들도록 덜 급한 여행 계획부터 하나씩, 그다음 오래된 가계부 기록을 절반씩 덜어 낸다.
     static func body(_ state: AssistantAppState, limit: Int = bodyLimit) -> Data? {
         var value = state
         while true {
             guard let data = try? AssistantActivityUploadGate.encoder.encode(value) else { return nil }
             if data.count <= limit { return data }
+            if var plans = value.tripPlans, !plans.isEmpty {
+                plans.removeLast()
+                value.tripPlans = plans.isEmpty ? nil : plans
+                continue
+            }
             guard !value.ledger.entries.isEmpty else { return nil }
             value.ledger.entries = Array(value.ledger.entries.prefix(value.ledger.entries.count / 2))
         }
@@ -557,6 +570,7 @@ enum AssistantAppStateSync {
             inbox: PaymentInbox.items(defaults, now: now), rules: LedgerMessageRules.rules(defaults),
             places: model.snapshot.settings.frequentPlaces, categories: model.snapshot.categories,
             trips: model.snapshot.settings.travelTrips ?? [],
+            tripItems: model.snapshot.settings.travelTripItems ?? [],
             placeSuggestion: model.frequentPlaceSuggestion,
             registeredCarAudio: model.settings.registeredCarAudioNames,
             pendingCarAudio: model.settings.recentCarAudioNames.filter {
@@ -625,5 +639,103 @@ enum AssistantAppStateSync {
               await RelayCall("/app", method: "POST", body: payload).send(token: master, env: env).status == 201 else { return }
         defaults.set(tag, forKey: hashKey)
         defaults.set(now.timeIntervalSince1970, forKey: sentAtKey)
+    }
+}
+
+/// AI가 읽는 여행 하나의 전체 계획(TAR1204A01, 대표 결정 2026-12-04 「AI 여행 읽기·부분 수정」).
+/// 앱 상태(`AssistantAppState.tripPlans`)에 실어 올리고 서버의 `get_trip`이 하나씩 내준다. 좌표·예약 번호는 담지 않는다.
+extension AssistantAppState {
+    struct TripPlan: Codable, Equatable, Sendable {
+        struct Item: Codable, Equatable, Sendable {
+            var itemId: String
+            var type: String
+            var title: String
+            /// 그곳 벽시계와 UTC 차(`2027-08-10T09:00+09:00`).
+            var start: String
+            var end: String
+            var status: String
+            /// 앞 일정에서 오는 이동 수단과 분.
+            var mode: String?
+            var minutes: Int?
+            var plannedSpendKRW: Double?
+            var parentItemId: String?
+            var flightNumber: String?
+            var from: String?
+            var to: String?
+            var note: String?
+            /// `manual`이면 사용자가 손으로 넣은 일정이다. AI는 시키지 않으면 건드리지 않는다.
+            var source: String?
+        }
+
+        var tripId: String
+        /// 일정이 바뀌면 바뀌는 판 번호. AI가 두 번째로 고치기 전에 다시 읽게 한다.
+        var revision: String
+        var items: [Item]
+    }
+}
+
+enum AssistantTripPlans {
+    static let tripLimit = 12
+    static let itemLimit = 300
+    /// 끝난 지 이만큼 지난 여행의 계획은 올리지 않는다.
+    static let pastDays = 30
+
+    /// 여행 중 → 다가오는 여행(가까운 것부터) → 최근에 끝난 여행 순서로 `tripLimit`개. 날짜를 정하지 않은 여행과 일정이 없는 여행은 뺀다.
+    /// 뒤쪽일수록 덜 급하므로 크기를 줄일 때 뒤에서부터 덜어 낸다(`AssistantAppState.body`).
+    static func make(
+        trips: [TravelTrip], items: [TravelTripItem], today: String, mask: (String, Int) -> String
+    ) -> [AssistantAppState.TripPlan] {
+        let byTrip = Dictionary(grouping: items, by: \.tripID)
+        func rank(_ trip: TravelTrip) -> (Int, Int) {
+            let end = max(trip.startDay, trip.endDay)
+            if trip.startDay <= today, today <= end { return (0, 0) }
+            if trip.startDay > today { return (1, TravelTripDay.days(from: today, to: trip.startDay) ?? 0) }
+            return (2, TravelTripDay.days(from: end, to: today) ?? 0)
+        }
+        let wanted = trips
+            .filter { !$0.isWish && TravelTripDay.components($0.startDay) != nil && !(byTrip[$0.id] ?? []).isEmpty }
+            .map { (trip: $0, rank: rank($0)) }
+            .filter { $0.rank.0 != 2 || $0.rank.1 <= pastDays }
+            .sorted { $0.rank == $1.rank ? $0.trip.id < $1.trip.id : $0.rank < $1.rank }
+            .prefix(tripLimit)
+        return wanted.map { entry in
+            let rows = (byTrip[entry.trip.id] ?? [])
+                .sorted { $0.start == $1.start ? $0.itemID < $1.itemID : $0.start < $1.start }
+                .prefix(itemLimit)
+                .map { item(from: $0, mask: mask) }
+            return AssistantAppState.TripPlan(tripId: entry.trip.id, revision: revision(rows), items: rows)
+        }
+    }
+
+    static func item(from item: TravelTripItem, mask: (String, Int) -> String) -> AssistantAppState.TripPlan.Item {
+        .init(
+            itemId: item.itemID, type: item.kind, title: mask(item.title, 80),
+            start: instant(item.start, offsetSeconds: item.startOffsetSeconds), end: instant(item.end, offsetSeconds: item.endOffsetSeconds),
+            status: TripItemStatus(raw: item.status).rawValue,
+            mode: item.travelMode, minutes: item.travelMinutes, plannedSpendKRW: item.plannedSpendKRW,
+            parentItemId: item.parentItemID, flightNumber: item.flightNumber, from: item.originCode, to: item.destinationCode,
+            note: item.note.flatMap { $0.isEmpty ? nil : mask($0, 200) }, source: item.source
+        )
+    }
+
+    /// 그 순간을 그곳 벽시계로 적는다.
+    static func instant(_ date: Date, offsetSeconds: Int) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date.addingTimeInterval(TimeInterval(offsetSeconds)))
+        let minutes = abs(offsetSeconds) / 60
+        return String(
+            format: "%04d-%02d-%02dT%02d:%02d%@%02d:%02d",
+            parts.year ?? 0, parts.month ?? 1, parts.day ?? 1, parts.hour ?? 0, parts.minute ?? 0,
+            offsetSeconds < 0 ? "-" : "+", minutes / 60, minutes % 60
+        )
+    }
+
+    /// 같은 일정이면 같은 값(짧은 해시).
+    static func revision(_ items: [AssistantAppState.TripPlan.Item]) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = (try? encoder.encode(items)) ?? Data()
+        return SHA256.hash(data: data).prefix(6).map { String(format: "%02x", $0) }.joined()
     }
 }

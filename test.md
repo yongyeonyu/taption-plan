@@ -122,6 +122,7 @@
 
 ### 여행·공유
 
+- TAR1204A01 · AI가 여행을 읽기(`list_trips`·`get_trip`, 앱 상태 `tripPlans`). 서버 코드·시험 끝(`npm test` 552 통과, 클라우드), 앱 코드·시험 작성(브랜치 `claude/trip-ai-read`). 남은 것: 맥에서 앱 빌드·`AssistantTripPlansTests` 실행, 서버 배포(대표 몫), 계획 대비 실제(`days`)·지출 요약(`spend`) 칸 채우기, `send_trip_plan` merge·판 번호, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 대표 몫(배포) · 아래 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
@@ -222,6 +223,12 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### TAR1204A01 · AI가 여행을 읽고 부분 수정 1차: 읽기 (2026-12-04)
+- 원인: 대표 결정 2026-12-04(객관식 「AI 여행 읽기·부분 수정」). 연결한 AI가 여행을 쓰기만 하고 전체 계획(종류·수단·계획 금액·딸린 세부·손 입력 표시)을 읽지 못해 일부만 고치지 못했다(`docs/TRAVEL_MODE_PLAN.md` 8-2의 1번).
+- 해결: 앱 상태에 `tripPlans`(여행 중 → 다가오는 → 끝난 지 30일 안, 최대 12개·여행마다 300개, 좌표·예약 번호 없음, 판 번호 `revision`)를 실어 올린다(`AssistantTripPlans`, 60KB를 넘으면 덜 급한 여행부터 덜어 냄). 서버는 `tripPlans`를 받아 두고 MCP `list_trips`·`get_trip`으로 내주며 `get_app_state`에서는 뺀다.
+- 검증 기준: 서버 `npm test` 통과, 앱 `AssistantTripPlansTests` 통과와 Debug 빌드, 서버 배포 뒤 실제 AI로 `get_trip` → `update_trip_item` 왕복.
+- 상태: 서버 시험 552건 통과(2026-12-04, 클라우드 세션, node). 앱 쪽은 빌드·시험 안 함. 서버 배포 전에는 옛 서버가 `tripPlans`를 버리므로 앱만 먼저 나가도 해가 없다.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
