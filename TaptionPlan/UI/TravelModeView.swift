@@ -794,6 +794,10 @@ struct TravelModeView: View {
                     .accessibilityLabel(language.text("여행 공유", "Share trip"))
                     .accessibilityIdentifier("travelTripShare")
                 }
+                // 계획표를 표로 보내기(TPT1204A01). 일정이 하나라도 있을 때만.
+                if planSheetHasRows(entry) {
+                    TravelPlanSheetShareMenu(trip: entry.trip, items: model.settings.travelTripItems ?? [], language: language)
+                }
                 // 일상 화면으로 바로 나간다.
                 Button { exitToDaily(entry) } label: { TravelRoundButtonLabel(symbol: "house.fill", fill: TravelInk.land) }
                 .accessibilityLabel(language.text("일상으로 돌아가기", "Back to everyday"))
@@ -813,6 +817,11 @@ struct TravelModeView: View {
         .padding(.horizontal, 12)
         .padding(.top, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 보낼 일정이 하나라도 있는지(계획표 보내기 단추).
+    private func planSheetHasRows(_ entry: TravelTripDirectory.Entry) -> Bool {
+        (model.settings.travelTripItems ?? []).contains { $0.tripID == entry.id }
     }
 
     private func subtitle(_ entry: TravelTripDirectory.Entry) -> String {
