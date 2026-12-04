@@ -79,7 +79,9 @@ extension MapHomeView {
         let trailing = isSidebarVisible ? timeRailWidth + 12 : 12
         if isDayPlaybackRunning, recordingShows(\.photos), let minute = dayPlaybackCurrentMinute, !playbackPhotos.isEmpty {
             // 여행 날에는 사진을 더 크게 보여 준다(TPS1204A01, 대표 지시).
+            // 키운 띠가 좁은 화면(375pt) 밖으로 나가지 않게, 키우기 전에 양옆을 그만큼 줄여 둔다.
             MapHomePlaybackPhotoStrip(minute: minute, photos: playbackPhotos)
+                .padding(.horizontal, isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelSideInset : 0)
                 .scaleEffect(isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelScale : 1, anchor: .bottom)
                 .padding(.leading, 12).padding(.trailing, trailing).padding(.bottom, MapHomePlaybackPhotoStrip.bottomInset)
         } else if let photoBrowserSelection, !isDayPlaybackRunning, !browsablePhotos.isEmpty {
