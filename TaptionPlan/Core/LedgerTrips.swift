@@ -1,22 +1,31 @@
 import Foundation
 
 extension LedgerBook {
-    /// 일상 장부: 여행 안 기록은 빼고 여행과 오간 짝 기록만 남는다.
+    /// 일상 장부: 여행 안 기록과 일상↔여행 짝 기록(예산 이체·정산)을 뺀다.
+    /// 여행에서 쓴 돈은 쓴 날짜의 달에 여행 묶음 줄로 더한다(LTR1204A01, 대표 결정 2026-12-04, `tripRollups`).
     var dailyEntries: [LedgerEntry] {
         // 여행 번호는 한 번만 모아 둔다. 기록마다 여행 목록을 훑으면 기록 수 × 여행 수가 된다(LGP1113A01).
         let tripIDs = Set(trips.map(\.id))
-        return entries.filter { $0.tripID.map { !tripIDs.contains($0) } ?? true }
+        return entries.filter { $0.transfer == nil && ($0.tripID.map { !tripIDs.contains($0) } ?? true) }
     }
 
     /// 일상 장부 기록인가. 여행 번호가 있어도 그 여행 장부가 없으면(예전 여행 모드 기록·지운 장부) 일상으로 본다(리뷰).
+    /// 짝 기록은 일상 장부에서 세지 않는다(LTR1204A01).
     func isDaily(_ entry: LedgerEntry) -> Bool {
+        guard entry.transfer == nil else { return false }
         guard let tripID = entry.tripID else { return true }
         return !trips.contains { $0.id == tripID }
     }
 
-    /// 이월잔액: 그때까지 일상 장부의 수입 − 지출(LED1111A07).
+    /// 이월잔액: 그때까지 일상 장부의 수입 − 지출 − 여행에서 쓴 내 몫(LED1111A07, LTR1204A01).
     func carryOver(before date: Date) -> Double {
         dailyEntries.filter { $0.occurredAt < date }.reduce(0) { $0 + $1.signedKRW }
+            - LedgerTripRollups.spentKRW(trips: trips, entries: entries, before: date)
+    }
+
+    /// 그 기간(`from` 이상 `to` 미만)의 여행 묶음 줄. 여행마다 그 기간에 쓴 내 몫 한 줄이다.
+    func tripRollups(from: Date, to: Date) -> [LedgerTripRollup] {
+        LedgerTripRollups.rollups(trips: trips, entries: entries, from: from, to: to)
     }
 
     func tripEntries(_ tripID: String) -> [LedgerEntry] { entries.filter { $0.tripID == tripID } }
@@ -197,5 +206,18 @@ extension LedgerBook {
             days[trip.id] = (start, max(start, end), trip.title.isEmpty ? (old?.name ?? "") : trip.title)
         }
         return days.map { LedgerTrip(id: $0.key, name: $0.value.name, start: $0.value.start, end: $0.value.end) }.sorted { $0.start > $1.start }
+    }
+}
+
+extension LedgerTripRollup {
+    /// 표·내보내기에 넣는 한 줄(LTR1204A01). 그 기간 마지막 여행 기록의 시각에 놓고, 환불이 더 크면 수입 줄이 된다.
+    func summaryEntry(_ language: MapHomeLanguage) -> LedgerEntry {
+        var entry = LedgerEntry(occurredAt: entries.last?.occurredAt ?? .now, amount: abs(amountKRW).rounded(),
+                                title: language.text("\(name) 여행 경비", "\(name) trip spending"))
+        entry.amountKRW = abs(amountKRW).rounded()
+        entry.kind = amountKRW < 0 ? .income : .expense
+        entry.category = .travel
+        entry.note = language.text("여행 기록 \(entries.count)건", "\(entries.count) trip entries")
+        return entry
     }
 }

@@ -126,6 +126,7 @@
 - TRL1204A01 · 여행 날 고양이 관광객 차림(선글라스·화려한 목도리·리본). 코드·패키지 시험 추가 끝(브랜치 `claude/travel-tourist-look`). 남은 것: 맥에서 빌드·`TaptionPlanStoreTests` 실행(클라우드 세션에는 Xcode가 없어 돌리지 못함), 화면 눈 확인(세 고양이·작은 지도 마커에서 선글라스가 보이는지, 고개 돌린 자세) · 코드 검증, 실기기 · 아래 상세
 - TAR1204A02 · AI가 읽는 여행 일정에 실제 기록과 견준 결과(`result`). 서버·앱 시험 통과, 서버 배포 뒤 실제 AI 확인 전 → 요청 상세
 - TAR1204A01 · AI가 여행을 읽기(`list_trips`·`get_trip`, 앱 상태 `tripPlans`). 서버 코드·시험 끝(`npm test` 552 통과, 클라우드), 앱 코드·시험 작성(브랜치 `claude/trip-ai-read`). 남은 것: 맥에서 앱 빌드·`AssistantTripPlansTests` 실행, 서버 배포(대표 몫), 계획 대비 실제(`days`)·지출 요약(`spend`) 칸 채우기, `send_trip_plan` merge·판 번호, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 대표 몫(배포) · 아래 상세
+- LTR1204A01 · 가계부 달별 여행 묶음 줄(쓴 날짜 기준). 계산(`LedgerTripRollups`, 패키지 시험 3건)·화면·합계 연결 코드 작성(브랜치 `claude/ledger-trip-rollup`). 남은 것: 맥에서 `TaptionLedgerCoreTests`·`LedgerTests`·빌드, 묶음 줄을 누른 내역을 그 달만 걸러 보이기, 여행 장부 안 「경비 받음」·정산 줄 정리, 하루 카드·위젯 합계 점검, 번역 추출 · 코드 검증, 코드 · 아래 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
@@ -251,6 +252,11 @@
 - 해결: 앱 상태에 `tripPlans`(여행 중 → 다가오는 → 끝난 지 30일 안, 최대 12개·여행마다 300개, 좌표·예약 번호 없음, 판 번호 `revision`)를 실어 올린다(`AssistantTripPlans`, 60KB를 넘으면 덜 급한 여행부터 덜어 냄). 서버는 `tripPlans`를 받아 두고 MCP `list_trips`·`get_trip`으로 내주며 `get_app_state`에서는 뺀다.
 - 검증 기준: 서버 `npm test` 통과, 앱 `AssistantTripPlansTests` 통과와 Debug 빌드, 서버 배포 뒤 실제 AI로 `get_trip` → `update_trip_item` 왕복.
 - 상태: 서버 시험 552건 통과(2026-12-04, 클라우드 세션, node). 앱(맥·시뮬레이터 iPhone 17, 커밋 `2e842c5c`): `AssistantTripPlansTests` 3건 통과, `AssistantPhase3Tests` 60건 중 3건 실패(`testOverlappingTaskUploadsSendTheListOnce` 2건, `testPolishQueueUploadsTheListAndEmptiesIt` 1건). 같은 3건이 Assistant 코드를 건드리지 않은 다른 브랜치 worktree에서도 같은 원문으로 실패해 이 변경 탓은 아니다. main 작업 폴더에서는 돌려 보지 않아, 원래 코드의 실패인지 worktree에 로컬 설정 파일이 없어서인지는 가르지 못했다. 실제 AI 왕복은 서버 배포 뒤. 서버 배포 전에는 옛 서버가 `tripPlans`를 버리므로 앱만 먼저 나가도 해가 없다.
+#### LTR1204A01 · 가계부: 여행 경비를 쓴 날짜의 달에 묶음 줄로 (2026-12-04)
+- 원인: 대표 지시·결정 2026-12-04(객관식 「쓴 날짜 기준 묶음 줄」). 「12월 지출에 일본 여행 140만 원이 있고 누르면 내역」, 「내년 8월 여행의 항공권을 지금 끊으면 이 달에, 현지에서 쓴 돈은 8월에」, 「월 예산 300만 중 여행에 200만」. 지금까지는 여행 예산이 여행 첫날 일상 지출 한 줄(이체)로 나가고 끝난 뒤 정산이 돌아왔다(LED1111A05). 이 결정이 그 방식을 대체한다.
+- 해결: 일상 합계에서 이체 짝 기록을 빼고(`dailyEntries`·`isDaily`), 그 달에 여행에서 쓴 내 몫을 여행별 한 줄로 더한다(`LedgerTripRollups`, 몫 나누기는 여행 장부 정산과 같은 셈). 가계부 화면에 「이 달 여행 지출」 줄(누르면 여행 장부), 월 예산 아래 「그중 여행」, 이월잔액·기간 요약·내보내기·AI에 올리는 이 달 지출도 같은 값. 짝 기록 자체는 저장에 남겨 여행 장부 안의 예산·정산 계산은 그대로다(지우지 않음).
+- 검증 기준: `TaptionLedgerCoreTests` `LedgerTripRollupTests` 3건, `LedgerTests` `testTripBudgetAndSettlementPairs`(고침), 앱 Debug 빌드, 가계부 화면 눈 확인.
+- 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): `swift test --package-path Packages/TaptionLedgerCore` 27건 실행·실패 0(커밋 `da343f58`). 앱 시험 `LedgerTests`·`TripShareLedgerTests`·`LedgerMerchantIconTests`·`AssistantCommandEditTests` 104건 중 1건 실패(`testLedgerReviewFixes`의 오늘 손익이 옛 기준) → 오늘 손익에 오늘 여행에서 쓴 내 몫을 넣고 기대값을 고친 뒤 커밋 `c21ca1fe`에서 `LedgerTests` 44건 실행·실패 0. 나머지 세 묶음은 고친 뒤 다시 돌리지 않았다. 가계부 화면 눈 확인·실기기는 안 함.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.

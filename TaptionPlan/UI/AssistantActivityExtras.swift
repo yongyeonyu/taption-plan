@@ -558,6 +558,9 @@ enum AssistantAppStateSync {
         await book.load()
         let month = LedgerBook.monthKey(now, calendar: calendar)
         let daily = book.entries(inMonth: month, calendar: calendar).filter(book.isDaily)
+        // 여행에서 이 달에 쓴 내 몫도 이 달 지출이다(LTR1204A01).
+        let monthSpan = calendar.dateInterval(of: .month, for: now)
+        let tripSpent = monthSpan.map { book.tripRollups(from: $0.start, to: $0.end).reduce(0) { $0 + $1.amountKRW } } ?? 0
         return Input(
             now: now, calendar: calendar,
             language: preferences.value(AssistantPreferenceChange.languageKey) ?? AppLanguagePreference.automatic.rawValue,
@@ -568,7 +571,7 @@ enum AssistantAppStateSync {
             actionsOff: AssistantActionKind.allCases.filter { !AssistantActionToggles.isEnabled($0, defaults: defaults) },
             paymentShortcutLink: BokkiPaymentShortcut.hasAutomationLink, paymentAlertLink: BokkiPaymentShortcut.alertLink != nil,
             entries: book.entries.filter { $0.transfer == nil }, budgetKRW: book.budget(for: month)?.amountKRW,
-            spentKRW: LedgerBook.total(daily, .expense), incomeKRW: LedgerBook.total(daily, .income),
+            spentKRW: LedgerBook.total(daily, .expense) + tripSpent, incomeKRW: LedgerBook.total(daily, .income),
             ownAccounts: LedgerOwnAccounts.names(defaults), review: preferences.review.items,
             ledgerTrips: book.trips, tripEntries: book.entries,
             inbox: PaymentInbox.items(defaults, now: now), rules: LedgerMessageRules.rules(defaults),
