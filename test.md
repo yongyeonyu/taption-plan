@@ -229,6 +229,7 @@
 - 해결: 라벨·아이콘으로 뜻이 통하는 설명 `Text` 17곳을 지움(메뉴, 데이터 보호, 알림, 도착 카드·여행 자동 만들기, 내 차 오디오)과 쓰이지 않게 된 `MapHomeAlarmKind.detail` 삭제. 새 문구 없음. 되돌릴 수 없는 일의 경고·개인정보 고지·동의문은 남김. 검토와 후보 목록은 `docs/APP_VALUE_UX_REVIEW.md`.
 - 검증 기준: 앱 Debug 빌드, `TaptionPlanTests` 중 알림·메뉴 관련 시험, 시뮬레이터에서 메뉴 › 설정·데이터 보호·알림 화면 눈 확인. 기능·식별자 변화 없음.
 - 상태: 코드 변경만 함. 클라우드 컨테이너에 Xcode가 없어 빌드·시험은 돌리지 않음.
+- 2026-12-04 맥·시뮬레이터 iPhone 17(커밋 `e4f080d5`, detached worktree): 앱 Debug 빌드 성공. `MapHomeAlarmDiagnosticsTests` 2·`MapHomeAlarmPolicyTests` 3·`MapHomeLiveGateTests` 13, 18건 실행·실패 0·건너뜀 0. 전체 단위 시험·UI 시험·화면 눈 확인은 하지 않음. 로그 `build/validation/SET1204A01/`.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
