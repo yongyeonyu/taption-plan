@@ -119,7 +119,7 @@ extension MapHomeView {
         let routes = TravelRouteStore.home.legPaths
         var hasher = Hasher()
         stops.forEach { hasher.combine($0.id); hasher.combine($0.latitude); hasher.combine($0.longitude) }
-        items.forEach { hasher.combine($0.itemID); hasher.combine($0.start); hasher.combine($0.end); hasher.combine($0.kind); hasher.combine($0.title); hasher.combine($0.travelMode) }
+        items.forEach { hasher.combine($0.itemID); hasher.combine($0.start); hasher.combine($0.end); hasher.combine($0.kind); hasher.combine($0.title); hasher.combine($0.travelMode); hasher.combine($0.destinationCode); hasher.combine($0.parentItemID) }
         hasher.combine(routes.count)
         let key = hasher.finalize()
         if MapHomeTripPlaybackCache.key == key { return MapHomeTripPlaybackCache.value }
@@ -130,7 +130,16 @@ extension MapHomeView {
                 + [leg.to.coordinate]
             return MapHomeTripRouteLine(mode: leg.mode, coordinates: coordinates, geometrySignature: MapHomeRouteGeometrySignature.value(for: coordinates))
         }
-        let value = MapHomeTripPlaybackCache.Value(path: MapHomeTripPlaybackPath(stops: stops, items: items, routes: routes), legs: legs, lines: lines)
+        // 도착 도장은 그날 핀이 있는 일정만 본다(TPS1204A01).
+        let byID = MapHomeTripLegs.index(items)
+        var stopItems: [TravelTripItem] = []
+        for stop in stops {
+            if let item = byID[MapHomeTripLegs.id(stop)] { stopItems.append(item) }
+        }
+        let value = MapHomeTripPlaybackCache.Value(
+            path: MapHomeTripPlaybackPath(stops: stops, items: items, routes: routes), legs: legs, lines: lines,
+            arrivals: TravelArrivalStamps.arrivals(items: stopItems)
+        )
         MapHomeTripPlaybackCache.key = key
         MapHomeTripPlaybackCache.value = value
         return value
@@ -150,6 +159,51 @@ extension MapHomeView {
                 .accessibilityIdentifier("tripLegBadge")
         }
     }
+
+    /// 여행 날을 재생·훑는 동안 일정에 닿으면 여권 도장을 찍는다(TPS1204A01). 기록이 있는 날에도 계획한 시각을 따른다.
+    @ViewBuilder
+    var tripArrivalStampOverlay: some View {
+        if selectedTimelineMinute != nil, isTravelDaySelected,
+           let stamp = TravelArrivalStamps.stamp(at: displayedLocationDate, arrivals: tripRoute.arrivals) {
+            MapHomeArrivalStampView(stamp: stamp)
+        }
+    }
+}
+
+/// 여권 도장 한 개. 찍히는 순간 크게 내려앉고, 끝날 무렵 옅어진다. 진행은 재생 시각에서 오므로 되감으면 같이 되돌아간다.
+struct MapHomeArrivalStampView: View {
+    let stamp: TravelArrivalStamp
+
+    var body: some View {
+        let ink = Color(red: 0.78, green: 0.16, blue: 0.22)
+        let slam = min(1, stamp.progress / 0.06)
+        let fade = stamp.progress > 0.8 ? max(0, (1 - stamp.progress) / 0.2) : 1
+        VStack(spacing: 3) {
+            Text(verbatim: "ARRIVED")
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .kerning(3)
+            Text(verbatim: stamp.title)
+                .font(.system(size: 19, weight: .black, design: .rounded))
+                .lineLimit(2)
+                .minimumScaleFactor(0.55)
+                .multilineTextAlignment(.center)
+            Text(verbatim: TravelArrivalStamps.dateText(stamp))
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+        }
+        .foregroundStyle(ink)
+        .padding(20)
+        .frame(width: 150, height: 150)
+        .background(Circle().fill(Color.white.opacity(0.84)))
+        .overlay(Circle().strokeBorder(ink, lineWidth: 3))
+        .overlay(Circle().strokeBorder(ink, style: StrokeStyle(lineWidth: 1, dash: [2, 3])).padding(7))
+        .rotationEffect(.degrees(-12))
+        .scaleEffect(1.7 - 0.7 * slam)
+        .opacity(slam * fade * 0.94)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: stamp.title))
+        .accessibilityIdentifier("tripArrivalStamp")
+    }
 }
 
 @MainActor
@@ -158,6 +212,7 @@ private enum MapHomeTripPlaybackCache {
         var path: MapHomeTripPlaybackPath?
         var legs: [MapHomeTripLeg] = []
         var lines: [MapHomeTripRouteLine] = []
+        var arrivals: [TravelArrivalStamps.Arrival] = []
     }
 
     static var key: Int?
