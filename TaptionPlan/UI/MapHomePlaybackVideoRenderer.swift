@@ -3,6 +3,7 @@ import CoreLocation
 import CoreVideo
 @preconcurrency import MapLibre
 import SwiftUI
+import TaptionPlanStore
 import UIKit
 
 /// 하루 재생을 영상 시간 기준으로 미리 계산한다(VID1029A01).
@@ -191,6 +192,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private var stickmanCache: [String: UIImage] = [:]
     private var lastCamera: (coordinate: CLLocationCoordinate2D, distance: Double)?
     private(set) var timeoutCount = 0
+    /// 지도 이동 사이에 끼울 사진(TSV1204A02). nil이면 지도만 그린다.
+    var photoInserts: MapHomeVideoPhotoInserts?
+    private var photoImages: [Int: UIImage] = [:]
 
     init(
         style: MapHomeVectorStyle,
@@ -239,6 +243,10 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     func render(progress: @escaping (Double) -> Void) async throws -> URL {
         let frames = makeFrames(fps)
         guard !frames.isEmpty else { throw MapHomePlaybackVideoError.empty }
+        // 쇼츠 바탕으로 쓸 때 이동이 거의 없는 기간이면 긴 지도 영상을 만들지 않는다. 부른 쪽이 사진만으로 만든다.
+        if photoInserts != nil, !Self.moves(frames) { throw MapHomePlaybackVideoError.empty }
+        let steps = photoSteps(frames)
+        defer { photoImages = [:] }
         let started = ProcessInfo.processInfo.systemUptime
         defer { tearDownMap() }
         try await prepareMap()
@@ -247,20 +255,24 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         let writer = try MapHomePlaybackVideoWriter(
             url: url, width: pixelWidth, height: pixelHeight,
             fps: fps, codec: codec, bitRate: bitRate,
-            music: music, durationSeconds: Double(frames.count) / Double(fps)
+            music: music, durationSeconds: Double(steps.count) / Double(fps)
         )
         var reported = -1.0
         do {
-            for (index, frame) in frames.enumerated() {
+            for (index, step) in steps.enumerated() {
                 try Task.checkCancellation()
                 try await waitUntilActive()
-                await placeCamera(frame, videoSeconds: Double(index) / Double(fps))
+                let frame = frames[step.frame]
+                // 사진이 지나가는 동안에는 지도를 그 프레임에 세워 둔다.
+                let videoSeconds = Double(step.frame) / Double(fps)
+                if step.photo == nil { await placeCamera(frame, videoSeconds: videoSeconds) }
+                if let photo = step.photo { await preparePhoto(photo) }
                 try Task.checkCancellation()
                 let buffer = try writer.makeBuffer()
-                draw(into: buffer, minute: frame.minute, videoSeconds: Double(index) / Double(fps))
+                draw(into: buffer, minute: frame.minute, videoSeconds: videoSeconds, photo: step.photo.map { ($0, step.progress) })
                 try await writer.append(buffer, frameIndex: index)
-                let value = Double(index + 1) / Double(frames.count)
-                if value - reported >= 0.005 || index == frames.count - 1 {
+                let value = Double(index + 1) / Double(steps.count)
+                if value - reported >= 0.005 || index == steps.count - 1 {
                     reported = value
                     progress(value)
                 }
@@ -424,7 +436,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     // MARK: - 합성
 
     /// 지도 캡처 위에 화랑이를 정중앙(+주석 오프셋)에 얹는다.
-    private func draw(into buffer: CVPixelBuffer, minute: Double, videoSeconds: Double) {
+    private func draw(into buffer: CVPixelBuffer, minute: Double, videoSeconds: Double, photo: (index: Int, progress: Double)? = nil) {
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         guard let context = CGContext(
@@ -452,7 +464,43 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         } else {
             drawStickman(minute: minute, videoSeconds: videoSeconds)
         }
+        if let photo, let inserts = photoInserts, inserts.photos.indices.contains(photo.index), let image = photoImages[photo.index] {
+            MapHomeVideoPhotoInserts.drawCard(image, caption: inserts.photos[photo.index].caption, progress: photo.progress, size: size)
+        }
         drawAttribution()
+    }
+
+    /// 프레임의 위치가 200m쯤(0.002도) 넘게 벌어지면 이동이 있는 것으로 본다.
+    static func moves(_ frames: [MapHomePlaybackTimeline.Frame]) -> Bool {
+        var minLat = 90.0, maxLat = -90.0, minLng = 180.0, maxLng = -180.0
+        for frame in frames {
+            guard let point = frame.coordinate else { continue }
+            minLat = min(minLat, point.latitude); maxLat = max(maxLat, point.latitude)
+            minLng = min(minLng, point.longitude); maxLng = max(maxLng, point.longitude)
+        }
+        return maxLat - minLat > 0.002 || maxLng - minLng > 0.002
+    }
+
+    /// 지도 프레임 사이에 사진 장면을 끼운 순서. 사진이 없으면 프레임 그대로다.
+    private func photoSteps(_ frames: [MapHomePlaybackTimeline.Frame]) -> [TravelShorts.MapStep] {
+        guard let inserts = photoInserts, !inserts.photos.isEmpty else {
+            return frames.indices.map { TravelShorts.MapStep(frame: $0, photo: nil, progress: 0) }
+        }
+        var frameTimes: [Date?] = []
+        frameTimes.reserveCapacity(frames.count)
+        for (index, frame) in frames.enumerated() { frameTimes.append(inserts.dateOfFrame(index, frame, fps)) }
+        return TravelShorts.mapSteps(
+            frameCount: frames.count, fps: fps,
+            photoFrames: TravelShorts.photoFrames(photoTimes: inserts.photos.map(\.takenAt), frameTimes: frameTimes),
+            secondsPerPhoto: TravelShorts.mapSecondsPerPhoto(count: inserts.photos.count)
+        )
+    }
+
+    /// 지금 지나가는 사진 한 장만 들고 있는다.
+    private func preparePhoto(_ index: Int) async {
+        guard photoImages[index] == nil, let inserts = photoInserts, inserts.photos.indices.contains(index) else { return }
+        photoImages = [:]
+        photoImages[index] = await inserts.loadImage(inserts.photos[index].id)
     }
 
     /// 공유되는 영상이라 지도 출처를 화면에 직접 넣는다(지도 출처 단추는 영상에 나오지 않는다).
@@ -653,5 +701,68 @@ final class MapHomePlaybackVideoWriter {
 
     private func failure() -> MapHomePlaybackVideoError {
         .writerFailed(writer.error?.localizedDescription ?? "status \(writer.status.rawValue)")
+    }
+}
+
+/// 지도 영상에 끼울 사진 묶음(TSV1204A02). 사진을 찍은 때의 지도 프레임에서 지도를 세우고 사진이 옆에서 들어와 지나간다.
+struct MapHomeVideoPhotoInserts {
+    struct Photo {
+        let id: String
+        let takenAt: Date
+        let caption: String
+    }
+
+    /// 찍은 순서.
+    let photos: [Photo]
+    /// 프레임 번호·프레임·fps → 그 프레임이 보여 주는 시각. 모르면 nil.
+    let dateOfFrame: (Int, MapHomePlaybackTimeline.Frame, Int) -> Date?
+    let loadImage: @MainActor (String) async -> UIImage?
+
+    /// 사진 카드 한 장. 오른쪽에서 들어와 가운데 머물다 왼쪽으로 나간다.
+    @MainActor
+    static func drawCard(_ image: UIImage, caption: String, progress: Double, size: CGSize) {
+        guard image.size.width > 0, image.size.height > 0, let context = UIGraphicsGetCurrentContext() else { return }
+        func ease(_ value: Double) -> Double { 1 - pow(1 - min(1, max(0, value)), 3) }
+        let enter = ease(progress / 0.22)
+        let leave = ease((progress - 0.82) / 0.18)
+        UIColor.black.withAlphaComponent(0.3 * (enter - leave)).setFill()
+        UIRectFillUsingBlendMode(CGRect(origin: .zero, size: size), .normal)
+        let ratio = min(size.width * 0.84 / image.size.width, size.height * 0.56 / image.size.height)
+        let card = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
+        let offset = (1 - enter) * size.width - leave * size.width
+        let tilt = ((1 - enter) * 7 - leave * 7 - 2) * Double.pi / 180
+        context.saveGState()
+        context.translateBy(x: size.width / 2 + offset, y: size.height * 0.44)
+        context.rotate(by: tilt)
+        let frame = CGRect(x: -card.width / 2, y: -card.height / 2, width: card.width, height: card.height)
+        let border = frame.insetBy(dx: -6, dy: -6)
+        context.setShadow(offset: CGSize(width: 0, height: 6), blur: 16, color: UIColor.black.withAlphaComponent(0.45).cgColor)
+        UIColor.white.setFill()
+        UIBezierPath(roundedRect: border, cornerRadius: 12).fill()
+        context.setShadow(offset: .zero, blur: 0, color: nil)
+        UIBezierPath(roundedRect: frame, cornerRadius: 8).addClip()
+        image.draw(in: frame)
+        context.restoreGState()
+        guard !caption.isEmpty else { return }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineBreakMode = .byTruncatingTail
+        let shadow = NSShadow()
+        shadow.shadowColor = UIColor.black.withAlphaComponent(0.7)
+        shadow.shadowBlurRadius = 4
+        let font = UIFont.systemFont(ofSize: 18, weight: .bold)
+        let textRect = CGRect(x: 20 + offset, y: size.height * 0.44 + card.height / 2 + 20, width: size.width - 40, height: 24)
+        // 밝은 지도 위에서도 읽히게 글자 뒤에 어두운 알약 바탕을 깐다.
+        let textWidth = min(textRect.width, ceil((caption as NSString).size(withAttributes: [.font: font]).width))
+        let pill = CGRect(x: textRect.midX - textWidth / 2 - 12, y: textRect.minY - 4, width: textWidth + 24, height: textRect.height + 8)
+        UIColor.black.withAlphaComponent(0.55 * (enter - leave)).setFill()
+        UIBezierPath(roundedRect: pill, cornerRadius: pill.height / 2).fill()
+        (caption as NSString).draw(
+            in: textRect,
+            withAttributes: [
+                .font: font, .paragraphStyle: paragraph, .shadow: shadow,
+                .foregroundColor: UIColor.white.withAlphaComponent(enter - leave),
+            ]
+        )
     }
 }
