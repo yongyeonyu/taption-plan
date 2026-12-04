@@ -847,6 +847,8 @@ struct MapHomePlaybackPhotoStrip: View {
     static let centerSide: CGFloat = 168
     /// 여행 날 재생에서 사진 띠를 키우는 배율(TPS1204A01).
     static let travelScale: CGFloat = 1.25
+    /// 키우기 전에 양옆에서 줄여 두는 폭. 375pt 화면에서 키운 띠가 화면 안에 든다.
+    static let travelSideInset: CGFloat = 36
     static let bottomInset: CGFloat = 104
     /// 새 사진이 크게 보이는 시간(대표 지시). 지나면 다른 칸과 같은 크기로 돌아간다.
     static let enlargedSeconds: UInt64 = 2
