@@ -448,9 +448,13 @@ final class LedgerBook {
     /// 오늘 손익: 오늘 번 돈(세후 월급을 그 달 날수로 나눔) − 오늘 쓴 돈 + 오늘 들어온 돈.
     func todayNet(now: Date = .now, calendar: Calendar = .autoupdatingCurrent, monthlyNet: Double) -> Double {
         let days = Double(calendar.range(of: .day, in: .month, for: now)?.count ?? 30)
-        // 일상 장부만: 여행 안 기록까지 더하면 여행 경비 이체와 겹쳐 두 번 빠진다(리뷰).
+        // 일상 기록에 오늘 여행에서 쓴 내 몫을 더한다(LTR1204A01). 여행 경비 이체 짝 기록은 `isDaily`가 걸러 겹치지 않는다.
         let today = entries(on: now, calendar: calendar).filter(isDaily)
+        let dayStart = calendar.startOfDay(for: now)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
+        var tripSpent = 0.0
+        for rollup in tripRollups(from: dayStart, to: dayEnd) { tripSpent += rollup.amountKRW }
         // 월급 기록은 이미 하루 몫으로 나눠 넣었으니 수입에서 뺀다.
-        return (monthlyNet / days).rounded() - Self.total(today, .expense) + Self.total(today.filter { $0.category != .salary }, .income)
+        return (monthlyNet / days).rounded() - Self.total(today, .expense) - tripSpent + Self.total(today.filter { $0.category != .salary }, .income)
     }
 }

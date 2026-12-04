@@ -735,7 +735,7 @@ final class LedgerTests: XCTestCase {
 
         await book.saveTrip(LedgerTrip(id: "t1", name: "대구", start: at(0), end: at(0), budgetKRW: 500_000, members: ["A"]), now: at(12), calendar: calendar)
         await book.save(spend10(300_000, "숙소"))
-        XCTAssertEqual(book.todayNet(now: at(20), calendar: calendar, monthlyNet: 0), -515_000, "trip budget transfer + old lunch, not the hotel again")
+        XCTAssertEqual(book.todayNet(now: at(20), calendar: calendar, monthlyNet: 0), -165_000, "old lunch + my half of today's hotel; the budget transfer pair is not spending")
 
         let renamed = LedgerTrip(id: "t1", name: "대구", start: at(0), end: at(0), budgetKRW: 500_000, members: ["민수"])
         var dinner = spend10(90_000, "저녁")
