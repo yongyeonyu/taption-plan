@@ -243,6 +243,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     func render(progress: @escaping (Double) -> Void) async throws -> URL {
         let frames = makeFrames(fps)
         guard !frames.isEmpty else { throw MapHomePlaybackVideoError.empty }
+        // 쇼츠 바탕으로 쓸 때 이동이 거의 없는 기간이면 긴 지도 영상을 만들지 않는다. 부른 쪽이 사진만으로 만든다.
+        if photoInserts != nil, !Self.moves(frames) { throw MapHomePlaybackVideoError.empty }
         let steps = photoSteps(frames)
         defer { photoImages = [:] }
         let started = ProcessInfo.processInfo.systemUptime
@@ -466,6 +468,17 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             MapHomeVideoPhotoInserts.drawCard(image, caption: inserts.photos[photo.index].caption, progress: photo.progress, size: size)
         }
         drawAttribution()
+    }
+
+    /// 프레임의 위치가 200m쯤(0.002도) 넘게 벌어지면 이동이 있는 것으로 본다.
+    static func moves(_ frames: [MapHomePlaybackTimeline.Frame]) -> Bool {
+        var minLat = 90.0, maxLat = -90.0, minLng = 180.0, maxLng = -180.0
+        for frame in frames {
+            guard let point = frame.coordinate else { continue }
+            minLat = min(minLat, point.latitude); maxLat = max(maxLat, point.latitude)
+            minLng = min(minLng, point.longitude); maxLng = max(maxLng, point.longitude)
+        }
+        return maxLat - minLat > 0.002 || maxLng - minLng > 0.002
     }
 
     /// 지도 프레임 사이에 사진 장면을 끼운 순서. 사진이 없으면 프레임 그대로다.

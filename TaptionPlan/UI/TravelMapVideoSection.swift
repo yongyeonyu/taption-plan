@@ -517,7 +517,8 @@ struct TravelShortsVideoSection: View {
 
     private var summary: String {
         let count = selected.count
-        if makeBase != nil { return language.text("사진 \(count)장 · 지도 이동과 함께", "\(count) photos · with the map route") }
+        // 이동 기록이 있는지는 만들 때 알 수 있어 길이를 미리 적지 않는다.
+        if makeBase != nil { return language.text("사진 \(count)장", "\(count) photos") }
         let seconds = Int((TravelShorts.secondsPerPhoto(count: count) * Double(count)).rounded())
         return language.text("사진 \(count)장 · 약 \(seconds)초", "\(count) photos · about \(seconds)s")
     }
@@ -539,8 +540,8 @@ struct TravelShortsVideoSection: View {
         if isMapLoading { return language.text("이 기간의 이동 기록을 읽는 중입니다.", "Reading the route for this period.") }
         if candidates.isEmpty { return language.text("이 기간에 찍은 사진이 없습니다.", "No photos in this period.") }
         return language.text(
-            "지도에서 이동하다가 사진을 찍은 곳에 닿으면 그 사진이 지나갑니다. 사진을 눌러 넣거나 뺄 수 있습니다.",
-            "The map plays your route and each photo passes where it was taken. Tap a photo to add or remove it."
+            "지도에서 이동하다가 사진을 찍은 곳에 닿으면 그 사진이 지나갑니다. 이동 기록이 없으면 사진만으로 만듭니다. 사진을 눌러 넣거나 뺄 수 있습니다.",
+            "The map plays your route and each photo passes where it was taken. Without a route it uses photos only. Tap a photo to add or remove it."
         )
     }
 
