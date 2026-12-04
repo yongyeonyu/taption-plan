@@ -967,6 +967,11 @@
 
 ## 검증 기록
 
+### TFB1204A02 · TestFlight 빌드 407 (2026-12-04, 맥)
+- 판 `5f786bd2`(LCK1204A01 잠금 화면, PRF1202A01 앱 켜기 2커밋 포함). 그 판에서 전체 `TaptionPlanTests` 3,612건 통과·실패 0·건너뜀 26(LCK1204A01 절). `release.sh --request-id TFB1204A02`: 아카이브·업로드, 처리 VALID, 내부 그룹 연결 확인(`build/validation/TFB1204A02/testflight-report.json`).
+- 외부 「TP 지인 테스트」 그룹 연결, 베타 심사 APPROVED, IN_BETA_TESTING. `TripLiveLocationService.isAvailable = false` 확인.
+- 미확인: 아이폰 11 실기기에서 407 설치·잠금 화면·앱 켜기 눈 확인.
+
 ### DOC1204A01 · 개발 문서 정리, 끝난 항목 지움 (2026-12-04, 맥)
 - 대표 지시 「모든 개발 문서 정리 진행. 완료된 항목은 삭제」·「삭제 후보도 다 지워」. 완료 판단은 커밋(`git log --grep=<ID>`)·이 파일 검증 절·코드 grep으로 함. 시험은 새로 돌리지 않음(문서 전용).
 - test.md 4,906→약 1,570줄: 끝난 요청 색인·상세 지움, 2026-11-09 이전 요청 상세 115절은 실기기 표와 같아 지움, 2026-11-20 이전 검증 절 322개를 `test_ARCHIVE.md`로 내용 그대로 옮김(AGENTS.md 2절 날짜도 바꿈).
