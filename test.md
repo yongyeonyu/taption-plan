@@ -228,7 +228,7 @@
 - 원인: 대표 결정 2026-12-04(객관식 「AI 여행 읽기·부분 수정」). 연결한 AI가 여행을 쓰기만 하고 전체 계획(종류·수단·계획 금액·딸린 세부·손 입력 표시)을 읽지 못해 일부만 고치지 못했다(`docs/TRAVEL_MODE_PLAN.md` 8-2의 1번).
 - 해결: 앱 상태에 `tripPlans`(여행 중 → 다가오는 → 끝난 지 30일 안, 최대 12개·여행마다 300개, 좌표·예약 번호 없음, 판 번호 `revision`)를 실어 올린다(`AssistantTripPlans`, 60KB를 넘으면 덜 급한 여행부터 덜어 냄). 서버는 `tripPlans`를 받아 두고 MCP `list_trips`·`get_trip`으로 내주며 `get_app_state`에서는 뺀다.
 - 검증 기준: 서버 `npm test` 통과, 앱 `AssistantTripPlansTests` 통과와 Debug 빌드, 서버 배포 뒤 실제 AI로 `get_trip` → `update_trip_item` 왕복.
-- 상태: 서버 시험 552건 통과(2026-12-04, 클라우드 세션, node). 앱 쪽은 빌드·시험 안 함. 서버 배포 전에는 옛 서버가 `tripPlans`를 버리므로 앱만 먼저 나가도 해가 없다.
+- 상태: 서버 시험 552건 통과(2026-12-04, 클라우드 세션, node). 앱(맥·시뮬레이터 iPhone 17, 커밋 `2e842c5c`): `AssistantTripPlansTests` 3건 통과, `AssistantPhase3Tests` 60건 중 3건 실패(`testOverlappingTaskUploadsSendTheListOnce` 2건, `testPolishQueueUploadsTheListAndEmptiesIt` 1건). 같은 3건이 Assistant 코드를 건드리지 않은 다른 브랜치 worktree에서도 같은 원문으로 실패해 이 변경 탓은 아니다. main 작업 폴더에서는 돌려 보지 않아, 원래 코드의 실패인지 worktree에 로컬 설정 파일이 없어서인지는 가르지 못했다. 실제 AI 왕복은 서버 배포 뒤. 서버 배포 전에는 옛 서버가 `tripPlans`를 버리므로 앱만 먼저 나가도 해가 없다.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
