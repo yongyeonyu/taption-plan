@@ -845,6 +845,8 @@ struct MapHomePlaybackPhotoStrip: View {
     /// 많으면 호 위에서 겹쳐 쌓인다(대표 지시).
     static let slotsPerSide = 12
     static let centerSide: CGFloat = 168
+    /// 여행 날 재생에서 사진 띠를 키우는 배율(TPS1204A01).
+    static let travelScale: CGFloat = 1.25
     static let bottomInset: CGFloat = 104
     /// 새 사진이 크게 보이는 시간(대표 지시). 지나면 다른 칸과 같은 크기로 돌아간다.
     static let enlargedSeconds: UInt64 = 2
