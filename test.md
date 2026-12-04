@@ -127,6 +127,7 @@
 - TAR1204A02 · AI가 읽는 여행 일정에 실제 기록과 견준 결과(`result`). 서버·앱 시험 통과, 서버 배포 뒤 실제 AI 확인 전 → 요청 상세
 - TAR1204A01 · AI가 여행을 읽기(`list_trips`·`get_trip`, 앱 상태 `tripPlans`). 서버 코드·시험 끝(`npm test` 552 통과, 클라우드), 앱 코드·시험 작성(브랜치 `claude/trip-ai-read`). 남은 것: 맥에서 앱 빌드·`AssistantTripPlansTests` 실행, 서버 배포(대표 몫), 계획 대비 실제(`days`)·지출 요약(`spend`) 칸 채우기, `send_trip_plan` merge·판 번호, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 대표 몫(배포) · 아래 상세
 - LTR1204A01 · 가계부 달별 여행 묶음 줄(쓴 날짜 기준). 계산(`LedgerTripRollups`, 패키지 시험 3건)·화면·합계 연결 코드 작성(브랜치 `claude/ledger-trip-rollup`). 남은 것: 맥에서 `TaptionLedgerCoreTests`·`LedgerTests`·빌드, 묶음 줄을 누른 내역을 그 달만 걸러 보이기, 여행 장부 안 「경비 받음」·정산 줄 정리, 하루 카드·위젯 합계 점검, 번역 추출 · 코드 검증, 코드 · 아래 상세
+- TPT1204A01 · 여행 계획표를 표(그림·CSV·글)로 보내기. 패키지 시험·Debug 빌드·표 그림 확인 끝. 남은 것: 앱에서 공유 시트 흐름·CSV 눈 확인, 12개 언어 번역 → 요청 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
@@ -257,6 +258,12 @@
 - 해결: 일상 합계에서 이체 짝 기록을 빼고(`dailyEntries`·`isDaily`), 그 달에 여행에서 쓴 내 몫을 여행별 한 줄로 더한다(`LedgerTripRollups`, 몫 나누기는 여행 장부 정산과 같은 셈). 가계부 화면에 「이 달 여행 지출」 줄(누르면 여행 장부), 월 예산 아래 「그중 여행」, 이월잔액·기간 요약·내보내기·AI에 올리는 이 달 지출도 같은 값. 짝 기록 자체는 저장에 남겨 여행 장부 안의 예산·정산 계산은 그대로다(지우지 않음).
 - 검증 기준: `TaptionLedgerCoreTests` `LedgerTripRollupTests` 3건, `LedgerTests` `testTripBudgetAndSettlementPairs`(고침), 앱 Debug 빌드, 가계부 화면 눈 확인.
 - 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): `swift test --package-path Packages/TaptionLedgerCore` 27건 실행·실패 0(커밋 `da343f58`). 앱 시험 `LedgerTests`·`TripShareLedgerTests`·`LedgerMerchantIconTests`·`AssistantCommandEditTests` 104건 중 1건 실패(`testLedgerReviewFixes`의 오늘 손익이 옛 기준) → 오늘 손익에 오늘 여행에서 쓴 내 몫을 넣고 기대값을 고친 뒤 커밋 `c21ca1fe`에서 `LedgerTests` 44건 실행·실패 0. 나머지 세 묶음은 고친 뒤 다시 돌리지 않았다. 가계부 화면 눈 확인·실기기는 안 함.
+#### TPT1204A01 · 여행 계획표를 표로 보내기 (2026-12-04)
+- 원인: 대표 지시 2026-12-04. 「여행 계획을 세운 다음 간단한 표로 만들어 공유할 수 있어야 한다」. 지금은 초대 링크(앱 사용자끼리 함께 고치기)만 있고, 앱이 없는 사람에게 보여 줄 표가 없다.
+- 해결: 여행 이름 줄에 「계획표 보내기」 단추(일정이 있을 때만). 표 그림(PNG 한 장)·표 파일(CSV)·글 가운데 골라 기기 공유 시트로 보낸다. 서버를 거치지 않는다. 표에는 날·시각·제목·이동 수단과 분·예상 금액만 넣고 메모·예약 번호·좌표·실제 기록은 넣지 않는다. 계산은 `TravelPlanSheet`(패키지), 그림·단추는 `TravelPlanTable.swift` 끝.
+- 검증 기준: `TravelPlanSheetTests` 4건, 앱 Debug 빌드, 시뮬레이터에서 가짜 여행으로 세 가지 보내기와 그림 눈 확인.
+- 한계: 새 문구 12개 언어 번역은 메인 세션의 `scripts/l10n` 절차가 남았다. 아주 긴 여행은 그림 배율을 낮춘다.
+- 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): 커밋 `58b83148`에서 `swift test --package-path Packages/TaptionPlanStore --filter TravelPlanSheetTests` 4건 실행·실패 0, 앱 Debug 빌드 성공, 가짜 여행(이틀·일정 8개)으로 표 그림을 한국어·영어로 뽑아 글자 잘림·금액 정렬 확인(`build/validation/TPT1204A01/sheet*.png`). 그 뒤 밤을 넘기는 일정의 `+1` 표시, 세부 일정 들여쓰기, 예상 합계 줄을 더했고 커밋 `a55f94fd`에서 같은 시험 5건 실행·실패 0, Debug 빌드 성공, 그림 재확인(`sheet2.png`, 한국어만 열어 봄). 안 본 것: 앱에서 단추를 눌러 공유 시트로 나가는 흐름, CSV 파일 열기, 70개를 넘는 긴 표, 실기기.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
