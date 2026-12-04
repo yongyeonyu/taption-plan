@@ -130,7 +130,8 @@ const TOOLS = [
     + "mode?,minutes? (how the user gets there from the previous item),plannedSpendKRW?,parentItemId? (a detail under a course stop),flightNumber?,from?,to?,note?,"
     + "source? (manual: the user typed it, keep it unless asked),result? done|late|skipped|underway|pending (the plan compared with what the app actually recorded, "
     + "only for days the trip has reached and only when the user shares visits; absent means unknown, not skipped: use it to help the user finish the record, "
-    + "e.g. ask about skipped items)}]}, ledger? (see list_trips). Coordinates are never included. "
+    + "e.g. ask about skipped items)}], unplanned? [{date,start,end,title}] (places the user stayed at that were not in the plan, local HH:mm, only when the user shares visits: "
+    + "offer to add them to the plan with add_trip_item, never add them unasked)}, ledger? (see list_trips). Coordinates are never included. "
     + "Edit single items with add_trip_item, update_trip_item, delete_trip_item and set_trip_item_status; use send_trip_plan only for a new plan or when the user wants it replaced.",
     object({ tripId: str("Trip id from list_trips", { maxLength: 100 }) }, ["tripId"]), (ctx, args) => readTrip(ctx, args.tripId),
     { empty: "No such trip, or its plan has not been uploaded yet (the app uploads plans of upcoming, current and recent trips when it runs)." }),

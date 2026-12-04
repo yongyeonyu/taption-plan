@@ -122,6 +122,7 @@
 
 ### 여행·공유
 
+- TAR1204A03 · AI가 읽는 여행에 계획에 없던 방문(`unplanned`) 싣기. 코드·시험 작성 끝, 맥 시험 전. 서버 배포 필요(대표 몫) → 요청 상세
 - TAR1204A02 · AI가 읽는 여행 일정에 실제 기록과 견준 결과(`result`). 서버·앱 시험 통과, 서버 배포 뒤 실제 AI 확인 전 → 요청 상세
 - TAR1204A01 · AI가 여행을 읽기(`list_trips`·`get_trip`, 앱 상태 `tripPlans`). 서버 코드·시험 끝(`npm test` 552 통과, 클라우드), 앱 코드·시험 작성(브랜치 `claude/trip-ai-read`). 남은 것: 맥에서 앱 빌드·`AssistantTripPlansTests` 실행, 서버 배포(대표 몫), 계획 대비 실제(`days`)·지출 요약(`spend`) 칸 채우기, `send_trip_plan` merge·판 번호, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 대표 몫(배포) · 아래 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
@@ -224,6 +225,13 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### TAR1204A03 · AI가 읽는 여행에 계획에 없던 방문 (2026-12-04)
+
+- 요청: 대표 「끝까지 만들고 검증」. 설계 8-4의 「계획에 없던 방문」을 `get_trip`에 싣는다.
+- 한 일: `AssistantTripPlans.compare`가 일정별 결과와 함께 여행별 `unplanned[{date,start,end,title}]`을 만든다(이름 있는 10분 이상 머묾, 여행당 30건, 좌표 없음, 공유 수준 「방문까지」일 때만, 판 번호에 넣지 않음). 서버 `get_trip` 설명에 칸과 쓰임(사용자에게 넣을지 묻기)을 적었다.
+- 상태(2026-12-04): 서버 시험 552건 통과. 앱 단위 시험 1건 추가, 맥 실행 전.
+- 남은 것(설계 8-4, 따로 요청 필요): `send_trip_plan` v2(merge·baseRevision·통째 되돌리기), `get_trip_compare`, 연결·확정·환전 명령, 여행 AI 확인 목록. 한 건씩 고치기는 이미 있는 `add_trip_item`·`update_trip_item`·`delete_trip_item`으로 된다.
 
 #### TAR1204A02 · AI 여행 읽기 2차: 일정마다 실제와 견준 결과 (2026-12-04)
 - 원인: TAR1204A01에서 미뤄 둔 것. AI가 계획만 읽고 「갔는지·늦었는지·건너뛰었는지」를 몰라 기록 완성을 돕지 못한다(`docs/TRAVEL_MODE_PLAN.md` 8-2의 6).

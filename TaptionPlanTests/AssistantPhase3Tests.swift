@@ -2989,6 +2989,19 @@ final class AssistantTripPlansTests: XCTestCase {
         XCTAssertTrue(results.isEmpty, "그날 기록이 없으면 안 갔다고 단정하지 않는다")
     }
 
+    func testUnplannedVisitsAreMaskedCappedAndKeepTheRevision() throws {
+        let trips = [TravelTrip(id: "t", title: "", startDay: "2027-08-07", endDay: "2027-08-08")]
+        let items = [item("t", "a", hour: 2)]
+        var visits: [AssistantAppState.TripPlan.Unplanned] = []
+        for index in 0..<40 { visits.append(.init(date: "2027-08-07", start: "10:00", end: "10:30", title: "가짜 찻집 \(index)")) }
+        let plain = try XCTUnwrap(AssistantTripPlans.make(trips: trips, items: items, today: "2027-08-07", mask: mask).first)
+        XCTAssertNil(plain.unplanned)
+        let plan = try XCTUnwrap(AssistantTripPlans.make(trips: trips, items: items, today: "2027-08-07", unplanned: ["t": visits], mask: mask).first)
+        XCTAssertEqual(plan.unplanned?.count, AssistantTripPlans.unplannedLimit)
+        XCTAssertEqual(plan.unplanned?.first?.title, mask("가짜 찻집 0", 60))
+        XCTAssertEqual(plan.revision, plain.revision, "기록에서 나온 값은 판 번호를 바꾸지 않는다")
+    }
+
     func testInstantWritesLocalWallClockWithOffset() {
         let date = Date(timeIntervalSince1970: 0)
         XCTAssertEqual(AssistantTripPlans.instant(date, offsetSeconds: 32_400), "1970-01-01T09:00+09:00")
