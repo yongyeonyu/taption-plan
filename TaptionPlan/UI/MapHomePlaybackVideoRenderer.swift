@@ -511,7 +511,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     /// 동작·단계별로 한 번만 그려 둔다.
     private func stickmanImage(_ state: MapHomePlaybackVideoStickman, phase: Int) -> UIImage {
         let tier = MapHomeSpeedTier.tier(forMetersPerSecond: state.speedMetersPerSecond)
-        let key = "\(state.action.rawValue)|\(state.isForecast)|\(tier.rawValue)|\(state.equippedAccessoryID ?? "")|\(phase)"
+        let key = "\(state.action.rawValue)|\(state.isForecast)|\(tier.rawValue)|\(state.equippedAccessoryID ?? "")|\(HwarangTouristLook.isOn)|\(phase)"
         if let cached = stickmanCache[key] { return cached }
         if stickmanCache.count >= Self.stickmanCacheLimit { stickmanCache.removeAll() }
         let side = MapHomeStickmanMarker.size.width * 2

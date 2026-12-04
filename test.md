@@ -122,6 +122,7 @@
 
 ### 여행·공유
 
+- TRL1204A01 · 여행 날 고양이 관광객 차림(선글라스·화려한 목도리·리본). 코드·패키지 시험 추가 끝(브랜치 `claude/travel-tourist-look`). 남은 것: 맥에서 빌드·`TaptionPlanStoreTests` 실행(클라우드 세션에는 Xcode가 없어 돌리지 못함), 화면 눈 확인(세 고양이·작은 지도 마커에서 선글라스가 보이는지, 고개 돌린 자세) · 코드 검증, 실기기 · 아래 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
@@ -222,6 +223,13 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### TRL1204A01 · 여행 날 관광객 차림 (2026-12-04)
+- 원인: 대표 지시 2026-12-04 「여행 이후 실제 여행 기록을 재생할 때 화랑·춘향·윤복이 선글라스를 끼고 옷도 화려하게, 누가 봐도 관광객처럼」.
+- 해결: `HwarangSeasonLook.sunglasses`와 `HwarangPainter.drawSunglasses`(눈 자리, 자는 자세 제외), `HwarangTouristLook`(선글라스 + 분홍 물방울 목도리 + 청록 리본, 시즌 팩의 빨간 코·모자는 유지). 고른 날이 날짜를 정한 여행 기간 안이면(`TravelTripDirectory.isTravelDay`) `MapHomeView`가 켜고, 지도 마커·재생·영상 렌더러(캐시 키 포함)가 같은 차림을 쓴다.
+- 검증 기준: `TaptionPlanStoreTests` `travelDayCoversFirstAndLastDayAndSkipsWishTrips` 통과, 앱 Debug 빌드, 여행 날·일상 날을 오가며 차림이 바뀌는지 눈 확인.
+- 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): 커밋 `ce323300`에서 `swift test --filter TravelTripsTests` 18건 실행·실패 0, 앱 Debug 빌드 성공. 세 고양이를 큰 크기·지도 마커 크기 그림으로 뽑아 확인(`build/validation/TRL1204A01/tourist-*.png`): 눈을 덮고 작은 크기에서도 보임. 그 뒤 렌즈를 줄이고 속눈썹을 가리고 눈 감는 자세에도 쓰게 고쳤으며, 이 고침은 다시 빌드·그림 확인 전이다. 앱 단위 시험 전체와 실기기는 안 함.
+- 뒤따를 것(대표 지시 2026-12-04, 별도 ID로): 재생 때 사진 크게·도착 시 여권 도장·여행 처음부터 끝까지 재생·사진 쇼츠(고르기·추천), AI가 여행 읽기·부분 수정(`docs/TRAVEL_MODE_PLAN.md` 8절), 가계부 월별 여행 묶음 줄(쓴 날짜 기준, 대표 결정 2026-12-04: 예산 이체·정산 줄을 없애고 달마다 여행 한 줄로 묶어 누르면 내역), 계획표를 표로 내보내 공유.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.

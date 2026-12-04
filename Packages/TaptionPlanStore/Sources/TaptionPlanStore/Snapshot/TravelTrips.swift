@@ -188,6 +188,15 @@ public enum TravelTripDirectory {
         public var isDayTrip: Bool { dayCount == 1 }
     }
 
+    /// 그날(`YYYY-MM-DD`)이 날짜를 정한 여행의 기간 안인지(첫날·마지막 날 포함). 재생의 관광객 차림에 쓴다(TRL1204A01).
+    public static func isTravelDay(_ day: String, trips: [TravelTrip]) -> Bool {
+        guard TravelTripDay.components(day) != nil else { return false }
+        return trips.contains { trip in
+            !trip.isWish && TravelTripDay.components(trip.startDay) != nil
+                && trip.startDay <= day && day <= max(trip.startDay, trip.endDay)
+        }
+    }
+
     /// `today`는 기기 달력의 오늘(`YYYY-MM-DD`). `names`는 여행 번호별 이름(가계부 여행 장부)으로, 옛 여행의 이름에 먼저 쓴다.
     /// 순서: 여행 중 → 다가오는 여행(가까운 것부터) → 지난 여행(최근 것부터).
     public static func entries(
