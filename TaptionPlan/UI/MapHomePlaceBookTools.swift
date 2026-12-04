@@ -802,6 +802,13 @@ extension MapHomeView {
         )
     }
 
+    /// 고른 날이 여행 기간 안인지. 그날의 고양이는 관광객 차림이다(TRL1204A01).
+    var isTravelDaySelected: Bool {
+        let parts = Calendar.autoupdatingCurrent.dateComponents([.year, .month, .day], from: model.selectedDate)
+        let day = TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+        return TravelTripDirectory.isTravelDay(day, trips: model.settings.travelTrips ?? [])
+    }
+
     func travelStopMarkerID(_ stop: TravelPlanStop) -> String { "travel-stop-\(stop.id.uuidString)" }
 
     var vectorTravelRoutes: [MapHomeVectorRoute] {
