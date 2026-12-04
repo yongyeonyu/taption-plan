@@ -175,6 +175,7 @@ struct AppShellView: View {
                 .accessibilityHidden(shouldHidePrimaryContent)
             securityOverlay
             initialLaunchOverlay
+            lockWindow
         }
         .alert(
             "확인해 주세요",
@@ -392,35 +393,48 @@ struct AppShellView: View {
         }
     }
 
+    private var lockCover: AppLockCover {
+        .resolve(
+            isSecurityStateReady: isSecurityStateReady, isAppLocked: model.isAppLocked,
+            isLaunchOverlayVisible: isInitialLaunchOverlayVisible,
+            grantsAccess: proAccess.grantsAccess, hidesSnapshot: shouldHideAppSnapshot
+        )
+    }
+
+    /// 잠금 화면은 시트·안내창보다 위에 뜨는 별도 창이다(LCK1204A01). 여기 남는 바탕은 그 창이 뜨기 전 한 장면을 가린다.
     @ViewBuilder
     private var securityOverlay: some View {
-        if !isSecurityStateReady || model.isAppLocked {
-            MapHomeAppLockView(
-                model: model,
-                isCheckingInitialState: !isSecurityStateReady,
-                lockGeneration: lockGeneration,
-                languageRawValue: languageRawValue,
-                automaticBiometricAttemptedGeneration: $automaticBiometricAttemptedGeneration,
-                isBiometricAuthenticationInFlight: $isBiometricAuthenticationInFlight
-            )
+        if !isSecurityStateReady || lockCover != .none {
+            AppSnapshotCoverView()
         } else if !proAccess.grantsAccess {
             TaptionProAccessView(
                 controller: proAccess,
                 allowsDismiss: false
             )
-        } else if shouldHideAppSnapshot {
-            ZStack {
-                Color("LaunchBackground")
-                    .ignoresSafeArea()
-                Image("TaptionSplashIcon")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 190, height: 190)
-                    .offset(y: -70)
-            }
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
         }
+    }
+
+    private var lockWindow: some View {
+        AppLockWindowPresenter(cover: lockCover) {
+            if lockCover == .lock {
+                MapHomeAppLockView(
+                    model: model,
+                    isCheckingInitialState: !isSecurityStateReady,
+                    lockGeneration: lockGeneration,
+                    languageRawValue: languageRawValue,
+                    automaticBiometricAttemptedGeneration: $automaticBiometricAttemptedGeneration,
+                    isBiometricAuthenticationInFlight: $isBiometricAuthenticationInFlight
+                )
+                .font(.taption(size: 17))
+                .tint(Color.tpPrimaryFill)
+                .environment(\.locale, appLocale)
+                .preferredColorScheme((TaptionUITheme(rawValue: uiThemeRaw) ?? .classic).colorScheme)
+            } else {
+                AppSnapshotCoverView()
+            }
+        }
+        .frame(width: 0, height: 0)
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder

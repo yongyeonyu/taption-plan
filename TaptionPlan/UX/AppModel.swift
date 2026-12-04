@@ -921,7 +921,7 @@ final class AppModel {
     var rememberedBackupPassword: String? { securityService?.rememberedPassword }
 
     func configureBackupPIN(_ pin: String) throws {
-        guard let securityService else { throw PlanSecurityError.invalidCredential }
+        guard let securityService, !isAppLocked else { throw PlanSecurityError.invalidCredential }
         let previous = securityService.rememberedPassword
         try securityService.setPIN(pin)
         securityStatus = securityService.status
@@ -947,7 +947,7 @@ final class AppModel {
     }
 
     func configureAppLock(_ settings: PlanAppLockSettings) throws {
-        guard let securityService else { throw PlanSecurityError.invalidCredential }
+        guard let securityService, !isAppLocked else { throw PlanSecurityError.invalidCredential }
         try securityService.setAppLockSettings(settings)
         securityStatus = securityService.status
         scheduleNearbyMemoSync()

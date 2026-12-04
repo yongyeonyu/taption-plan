@@ -45,10 +45,22 @@ final class LastDayStoreTests: XCTestCase {
         return made
     }
 
+    /// 시뮬레이터에 남은 앱 잠금 설정에 시험이 흔들리지 않게 빈 잠금 설정을 쓴다(LCK1204A01).
+    private func unlockedSecurity() -> PlanSecurityService {
+        let suite = "LastDayStoreTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        return PlanSecurityService(
+            credentialStore: InMemoryPlanCredentialStore(),
+            biometricAuthenticator: MockPlanLocalBiometricAuthenticator(),
+            settingsDefaults: defaults
+        )
+    }
+
     private func makeModel(_ store: LastDayStore, snapshot: TaptionDataSnapshot? = nil) -> AppModel {
         let model = AppModel(
             repository: GatedStartupPlanRepository(snapshot: snapshot ?? source()), cloudSyncService: nil,
-            registersHealthBackgroundHandler: false)
+            securityService: unlockedSecurity(), registersHealthBackgroundHandler: false)
         model.lastDayStore = store
         return model
     }
@@ -171,7 +183,7 @@ final class LastDayStoreTests: XCTestCase {
     func testWritesOnlyInBackgroundAndFollowsTheSavedTime() async {
         let store = LastDayStore(directory: directory)
         let repository = InMemoryPlanRepository(snapshot: source())
-        let model = AppModel(repository: repository, cloudSyncService: nil, registersHealthBackgroundHandler: false)
+        let model = AppModel(repository: repository, cloudSyncService: nil, securityService: unlockedSecurity(), registersHealthBackgroundHandler: false)
         model.lastDayStore = store
         await model.bootstrap()
         await model.waitForBootstrapPreparation()

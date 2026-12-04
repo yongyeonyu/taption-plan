@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import TaptionPlan
 
@@ -43,6 +44,7 @@ final class AppModelBackupConnectionTests: XCTestCase {
 
     private struct Harness {
         let model: AppModel
+        let security: PlanSecurityService
         let store: TaptionStoreV2
         let engine: TaptionBackupEngine
         let backupDirectory: URL
@@ -85,13 +87,75 @@ final class AppModelBackupConnectionTests: XCTestCase {
             dayDatabase: PlanDayDatabase(store: store)
         )
         model.isBootstrapped = loaded
-        return Harness(model: model, store: store, engine: engine, backupDirectory: backups, defaults: defaults)
+        return Harness(model: model, security: security, store: store, engine: engine, backupDirectory: backups, defaults: defaults)
     }
 
     private func backupFileNames(_ harness: Harness) throws -> [String] {
         guard FileManager.default.fileExists(atPath: harness.backupDirectory.path) else { return [] }
         return try FileManager.default.contentsOfDirectory(atPath: harness.backupDirectory.path)
             .filter { $0.hasSuffix(".taptionbackup") }.sorted()
+    }
+
+    // MARK: 앱 잠금(LCK1204A01)
+
+    func testLockedAppDoesNotChangePasswordOrLockSettings() throws {
+        let harness = try makeHarness()
+        let model = harness.model
+        try model.configureBackupPIN(password)
+        var settings = model.securityStatus.settings
+        settings.lockOnLaunch = true
+        settings.lockOnForeground = true
+        try model.configureAppLock(settings)
+        harness.security.handleLaunch()
+        XCTAssertThrowsError(try model.unlockApp(withPIN: "000000"))
+        XCTAssertTrue(model.isAppLocked)
+
+        XCTAssertThrowsError(try model.configureBackupPIN("739104"))
+        settings.lockOnLaunch = false
+        settings.lockOnForeground = false
+        XCTAssertThrowsError(try model.configureAppLock(settings))
+        XCTAssertTrue(model.securityStatus.settings.lockOnLaunch)
+
+        try model.unlockApp(withPIN: password)
+        XCTAssertFalse(model.isAppLocked)
+        try model.configureAppLock(settings)
+        XCTAssertFalse(model.securityStatus.settings.lockOnLaunch)
+    }
+
+    func testLockCoverComesFirstAndLeavesTheLaunchScreenAlone() {
+        func cover(ready: Bool = true, locked: Bool = false, launch: Bool = false, pro: Bool = true, hide: Bool = false) -> AppLockCover {
+            .resolve(isSecurityStateReady: ready, isAppLocked: locked, isLaunchOverlayVisible: launch, grantsAccess: pro, hidesSnapshot: hide)
+        }
+        XCTAssertEqual(cover(), .none)
+        XCTAssertEqual(cover(ready: false, launch: true), .none, "시작 화면이 가리고 있다")
+        XCTAssertEqual(cover(locked: true, launch: true), .lock)
+        XCTAssertEqual(cover(ready: false), .lock, "돌아온 직후 잠금을 확인하는 동안")
+        XCTAssertEqual(cover(locked: true, pro: false, hide: true), .lock)
+        XCTAssertEqual(cover(hide: true), .snapshot)
+        XCTAssertEqual(cover(pro: false, hide: true), .none)
+    }
+
+    func testLockWindowSitsAboveAlertsAndDoesNotFlickerBetweenCovers() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let keyBefore = scene.keyWindow
+        let controller = AppLockWindowController()
+        controller.update(content: AnyView(Text("1")))
+        XCTAssertNil(controller.window, "화면이 붙기 전에는 띄우지 않는다")
+        controller.attach(to: scene)
+        let window = try XCTUnwrap(controller.window)
+        XCTAssertGreaterThan(window.windowLevel, .alert)
+        XCTAssertFalse(window.isHidden)
+
+        controller.update(content: nil)
+        controller.update(content: AnyView(Text("2")))
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(controller.window === window, "가림에서 잠금으로 바뀌는 사이 창을 닫지 않는다")
+
+        controller.update(content: nil)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertNil(controller.window)
+        XCTAssertTrue(window.isHidden)
+        XCTAssertTrue(scene.keyWindow === keyBefore)
     }
 
     func testBackupRequiresARegisteredPasswordAndTheRightOne() async throws {

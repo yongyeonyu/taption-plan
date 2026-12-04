@@ -210,7 +210,8 @@ extension MapHomeView {
             if ProcessInfo.processInfo.arguments.contains("-noLaunchPrompts") { return }
             #endif
             if MapHomeLaunchPromptDeferral.isDeferred() { return }
-            while isLocationAlwaysPromptPresented || launchPrompt != nil
+            // 잠겨 있으면 풀릴 때까지 기다린다(LCK1204A01).
+            while model.isAppLocked || isLocationAlwaysPromptPresented || launchPrompt != nil
                 || selectedTransitBoardingCandidate != nil || isUnconfirmedReviewPresented {
                 try? await Task.sleep(for: .milliseconds(400))
                 if Task.isCancelled { return }
