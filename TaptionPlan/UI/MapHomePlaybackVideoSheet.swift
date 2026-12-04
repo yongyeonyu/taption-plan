@@ -98,7 +98,7 @@ struct MapHomePlaybackVideoSheet: View {
                     selected: isTravelMapStyle ? "cities" : "route"
                 ) { styleRaw = $0 }
                 if isTravelMapStyle {
-                    MapHomePlaybackRangePicker(language: language)
+                    MapHomePlaybackRangePicker(language: language, trip: selectedTrip)
                 } else {
                     rangeControls
                 }
@@ -164,9 +164,16 @@ struct MapHomePlaybackVideoSheet: View {
         return false
     }
 
+    /// 고른 날을 품은 여행. 있으면 구간 고르기에 「이 여행 전체」가 뜬다(TRR1204A01).
+    private var selectedTrip: TravelTrip? {
+        let parts = Calendar.autoupdatingCurrent.dateComponents([.year, .month, .day], from: selectedDate)
+        let day = TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+        return TravelTripRange.trip(covering: day, trips: model.settings.travelTrips ?? [])
+    }
+
     private var rangeControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            MapHomePlaybackRangePicker(language: language)
+            MapHomePlaybackRangePicker(language: language, trip: selectedTrip)
             if preset != .day {
                 choiceRow(Self.lengthChoices.map { (String($0), lengthTitle($0)) }, selected: String(targetSeconds)) {
                     targetSeconds = Int($0) ?? 0
@@ -386,6 +393,8 @@ struct MapHomePlaybackRangePicker: View {
     static let customEndKey = "playbackVideoCustomEnd"
 
     let language: MapHomeLanguage
+    /// 고른 날을 품은 여행. 있으면 그 여행의 첫날부터 끝날까지를 한 번에 고르는 단추를 보인다(TRR1204A01).
+    var trip: TravelTrip?
 
     @AppStorage(presetKey) private var presetRaw = MapHomeRangePreset.day.rawValue
     @AppStorage(customStartKey) private var customStartRaw = 0.0
@@ -402,6 +411,17 @@ struct MapHomePlaybackRangePicker: View {
     }
 
     private var preset: MapHomeRangePreset { MapHomeRangePreset.stored(presetRaw) }
+
+    /// 여행의 첫날·끝날을 기기 달력의 날짜로. 아직 시작하지 않은 여행은 nil.
+    private func tripSpan(_ trip: TravelTrip) -> (start: Date, end: Date)? {
+        let calendar = Calendar.autoupdatingCurrent
+        let now = calendar.dateComponents([.year, .month, .day], from: .now)
+        let today = TravelTripDay.string(year: now.year ?? 0, month: now.month ?? 1, day: now.day ?? 1)
+        guard let span = TravelTripRange.span(of: trip, today: today, maximumDays: MapHomeRangePreset.maximumDays),
+              let start = TravelTripDay.components(span.start).flatMap(calendar.date(from:)),
+              let end = TravelTripDay.components(span.end).flatMap(calendar.date(from:)) else { return nil }
+        return (start, end)
+    }
 
     private func title(_ preset: MapHomeRangePreset) -> String {
         switch preset {
@@ -438,6 +458,26 @@ struct MapHomePlaybackRangePicker: View {
             }
             .taptionMenuHitLayout(visualHeight: 40)
             .accessibilityIdentifier("playbackRangeMenu")
+            if let trip, let span = tripSpan(trip) {
+                Button {
+                    customStartRaw = span.start.timeIntervalSinceReferenceDate
+                    customEndRaw = span.end.timeIntervalSinceReferenceDate
+                    presetRaw = MapHomeRangePreset.custom.rawValue
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "airplane")
+                        Text(language.text("이 여행 전체", "This whole trip"))
+                        Spacer(minLength: 4)
+                        Text(verbatim: trip.title).foregroundStyle(Color.tpSecondary).lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .foregroundStyle(Color.tpInk)
+                    .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("playbackRangeWholeTrip")
+            }
             if preset == .custom {
                 DatePicker(
                     language.text("시작", "From"),
