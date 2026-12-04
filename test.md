@@ -3,7 +3,6 @@
 열린 요청의 색인입니다. 한 줄은 「ID · 남은 것 · 막힌 이유 · 근거」입니다. 근거를 따로 적지 않은 줄은 같은 ID의 `### 요청 상세`와 `## 검증 기록`을 보면 됩니다. 원인·해결·검증 기준·대표 결정의 원문은 `### 요청 상세`(2026-11-18에 `temp.md`에서 그대로 옮김)에 있습니다. 상태 줄과 상세가 어긋나면 상세와 지금 코드·Git이 맞습니다.
 
 ### main 자동 검사 app 작업 실패 — MapLibre 다운로드 (2026-12-01, CI1201A01)
-- TPT1204A01 · 여행 계획표를 표(그림·CSV·글)로 보내기. 코드·패키지 시험 작성, 빌드·시험·눈 확인 전 → 요청 상세
 - 근거: 브리지 지시서 `20261201-1341-plan-branch-merge-owner` 4번. 대표 객관식 2026-12-01 「기록만, 다음 실행 보기」.
 - 확인한 것: `fb626df`·`4b06a610` push 실행에서 실패한 것은 `app` 작업 하나(architecture·app-tests·relay·packages는 통과). 원인은 코드가 아니라 SwiftPM이 `maplibre-native` 릴리스의 `MapLibre.dynamic.xcframework.zip`을 받다가 `badResponseStatusCode(618)`로 끊긴 것. 그 뒤 `37aeb7b6` 실행 둘은 성공이지만 app 작업은 경로 조건으로 건너뜀.
 - 남은 것: 다음에 `app` 작업이 도는 push에서 다시 실패하는지 본다. 되풀이되면 내려받기 재시도나 캐시를 대표와 정한다. 우선순위 낮음.
@@ -123,6 +122,7 @@
 
 ### 여행·공유
 
+- TPT1204A01 · 여행 계획표를 표(그림·CSV·글)로 보내기. 코드·패키지 시험 작성, 빌드·시험·눈 확인 전 → 요청 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
