@@ -124,6 +124,8 @@
 
 - TPS1204A01 · 여행 재생 연출: 일정에 닿으면 여권 도장, 여행 날 사진 띠 1.25배. 패키지 시험·Debug 빌드 통과, 화면 눈 확인 전 → 요청 상세
 - TRL1204A01 · 여행 날 고양이 관광객 차림(선글라스·화려한 목도리·리본). 코드·패키지 시험 추가 끝(브랜치 `claude/travel-tourist-look`). 남은 것: 맥에서 빌드·`TaptionPlanStoreTests` 실행(클라우드 세션에는 Xcode가 없어 돌리지 못함), 화면 눈 확인(세 고양이·작은 지도 마커에서 선글라스가 보이는지, 고개 돌린 자세) · 코드 검증, 실기기 · 아래 상세
+- TAR1204A02 · AI가 읽는 여행 일정에 실제 기록과 견준 결과(`result`). 서버·앱 시험 통과, 서버 배포 뒤 실제 AI 확인 전 → 요청 상세
+- TAR1204A01 · AI가 여행을 읽기(`list_trips`·`get_trip`, 앱 상태 `tripPlans`). 서버 코드·시험 끝(`npm test` 552 통과, 클라우드), 앱 코드·시험 작성(브랜치 `claude/trip-ai-read`). 남은 것: 맥에서 앱 빌드·`AssistantTripPlansTests` 실행, 서버 배포(대표 몫), 계획 대비 실제(`days`)·지출 요약(`spend`) 칸 채우기, `send_trip_plan` merge·판 번호, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 대표 몫(배포) · 아래 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
@@ -238,6 +240,17 @@
 - 검증 기준: `TaptionPlanStoreTests` `travelDayCoversFirstAndLastDayAndSkipsWishTrips` 통과, 앱 Debug 빌드, 여행 날·일상 날을 오가며 차림이 바뀌는지 눈 확인.
 - 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): 커밋 `ce323300`에서 `swift test --filter TravelTripsTests` 18건 실행·실패 0, 앱 Debug 빌드 성공. 세 고양이를 큰 크기·지도 마커 크기 그림으로 뽑아 확인(`build/validation/TRL1204A01/tourist-*.png`): 눈을 덮고 작은 크기에서도 보임. 그 뒤 렌즈를 줄이고 속눈썹을 가리고 눈 감는 자세에도 쓰게 고쳤으며, 이 고침은 다시 빌드·그림 확인 전이다. 앱 단위 시험 전체와 실기기는 안 함.
 - 뒤따를 것(대표 지시 2026-12-04, 별도 ID로): 재생 때 사진 크게·도착 시 여권 도장·여행 처음부터 끝까지 재생·사진 쇼츠(고르기·추천), AI가 여행 읽기·부분 수정(`docs/TRAVEL_MODE_PLAN.md` 8절), 가계부 월별 여행 묶음 줄(쓴 날짜 기준, 대표 결정 2026-12-04: 예산 이체·정산 줄을 없애고 달마다 여행 한 줄로 묶어 누르면 내역), 계획표를 표로 내보내 공유.
+#### TAR1204A02 · AI 여행 읽기 2차: 일정마다 실제와 견준 결과 (2026-12-04)
+- 원인: TAR1204A01에서 미뤄 둔 것. AI가 계획만 읽고 「갔는지·늦었는지·건너뛰었는지」를 몰라 기록 완성을 돕지 못한다(`docs/TRAVEL_MODE_PLAN.md` 8-2의 6).
+- 해결: `get_trip`의 일정마다 `result`(`done`·`late`·`skipped`·`underway`·`pending`)를 싣는다. 판정은 계획표 화면과 같은 `TravelPlanTableModel.make`. 시작한 여행의 최근 14일만 보고, 그날 기록이 기기에 하나도 없으면 건너뛴다(자료가 없는 날을 「안 감」으로 단정하지 않음). 공유 수준이 「방문까지」일 때만 싣는다. 판 번호에는 넣지 않는다. 서버는 도구 설명만 고쳤다(없는 `days`·`spend` 안내를 지움).
+- 검증 기준: 서버 `node --test`, 앱 `AssistantTripPlansTests`(2건 추가), Debug 빌드, 서버 배포 뒤 실제 AI로 확인.
+- 상태(2026-12-04): 서버 시험 552건 통과(클라우드 세션). 맥·시뮬레이터 iPhone 17, 커밋 `490c42f6`에서 `AssistantTripPlansTests` 5건 실행·실패 0. 안 한 것: 실제 기록이 있는 날의 판정을 앱 시험으로 확인(계획표 화면과 같은 함수를 부르기만 함), 서버 배포 뒤 실제 AI 왕복, 실기기.
+
+#### TAR1204A01 · AI가 여행을 읽고 부분 수정 1차: 읽기 (2026-12-04)
+- 원인: 대표 결정 2026-12-04(객관식 「AI 여행 읽기·부분 수정」). 연결한 AI가 여행을 쓰기만 하고 전체 계획(종류·수단·계획 금액·딸린 세부·손 입력 표시)을 읽지 못해 일부만 고치지 못했다(`docs/TRAVEL_MODE_PLAN.md` 8-2의 1번).
+- 해결: 앱 상태에 `tripPlans`(여행 중 → 다가오는 → 끝난 지 30일 안, 최대 12개·여행마다 300개, 좌표·예약 번호 없음, 판 번호 `revision`)를 실어 올린다(`AssistantTripPlans`, 60KB를 넘으면 덜 급한 여행부터 덜어 냄). 서버는 `tripPlans`를 받아 두고 MCP `list_trips`·`get_trip`으로 내주며 `get_app_state`에서는 뺀다.
+- 검증 기준: 서버 `npm test` 통과, 앱 `AssistantTripPlansTests` 통과와 Debug 빌드, 서버 배포 뒤 실제 AI로 `get_trip` → `update_trip_item` 왕복.
+- 상태: 서버 시험 552건 통과(2026-12-04, 클라우드 세션, node). 앱(맥·시뮬레이터 iPhone 17, 커밋 `2e842c5c`): `AssistantTripPlansTests` 3건 통과, `AssistantPhase3Tests` 60건 중 3건 실패(`testOverlappingTaskUploadsSendTheListOnce` 2건, `testPolishQueueUploadsTheListAndEmptiesIt` 1건). 같은 3건이 Assistant 코드를 건드리지 않은 다른 브랜치 worktree에서도 같은 원문으로 실패해 이 변경 탓은 아니다. main 작업 폴더에서는 돌려 보지 않아, 원래 코드의 실패인지 worktree에 로컬 설정 파일이 없어서인지는 가르지 못했다. 실제 AI 왕복은 서버 배포 뒤. 서버 배포 전에는 옛 서버가 `tripPlans`를 버리므로 앱만 먼저 나가도 해가 없다.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.

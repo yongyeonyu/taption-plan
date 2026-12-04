@@ -143,6 +143,38 @@ export async function readAppState(ctx) {
   return text ? stored(text) : json(null, 204);
 }
 
+// 여행 읽기(TAR1204A01). 앱 상태에서 고른다: 목록은 여행·여행 장부 요약, 하나는 그 여행의 전체 계획.
+// get_app_state는 계획을 빼고 준다(여행이 많으면 응답이 너무 커진다).
+async function appState(ctx) {
+  const text = await ctx.store.get(appName(ctx));
+  return text ? JSON.parse(text) : null;
+}
+export async function readAppStateLight(ctx) {
+  const state = await appState(ctx);
+  if (!state) return json(null, 204);
+  const { tripPlans, ...rest } = state;
+  return json(rest, 200);
+}
+export async function readTrips(ctx) {
+  const state = await appState(ctx);
+  const trips = state?.trips ?? [];
+  if (!trips.length) return json(null, 204);
+  const planned = new Set((state.tripPlans ?? []).map((plan) => plan.tripId));
+  const ledgers = new Map((state.ledger?.trips ?? []).map((trip) => [trip.id, trip]));
+  return json({
+    updatedAt: state.updatedAt, timeZone: state.timeZone,
+    trips: trips.map((trip) => ({ ...trip, hasPlan: planned.has(trip.id), ...(ledgers.has(trip.id) ? { ledger: ledgers.get(trip.id) } : {}) })),
+  }, 200);
+}
+export async function readTrip(ctx, tripId) {
+  const state = await appState(ctx);
+  const trip = (state?.trips ?? []).find((item) => item.id === tripId);
+  const plan = (state?.tripPlans ?? []).find((item) => item.tripId === tripId);
+  if (!trip && !plan) return json(null, 204);
+  const ledger = (state.ledger?.trips ?? []).find((item) => item.id === tripId);
+  return json({ updatedAt: state.updatedAt, timeZone: state.timeZone, ...(trip ? { trip } : {}), ...(plan ? { plan } : {}), ...(ledger ? { ledger } : {}) }, 200);
+}
+
 export async function deleteAppState(ctx) {
   if ((await ctx.kv.get(appName(ctx))) != null) await ctx.kv.delete(appName(ctx));
   return json(null, 204);

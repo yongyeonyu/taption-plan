@@ -1,6 +1,7 @@
 import UIKit
 import XCTest
 import TaptionPlanCore
+import TaptionPlanStore
 @testable import TaptionPlan
 
 /// 3단계: 주 키 등록·바꾸기, PIN, 검색 키, 클립보드, 주소 거르기, 연결 키 거르기, 새 명령(SEC1110A02·AIR1110A03·AIR1110A04).
@@ -2919,5 +2920,78 @@ extension AssistantPhase3Tests {
         await second.value
         XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /tasks"])
         XCTAssertTrue(AITaskQueue.unsent(store).isEmpty)
+    }
+}
+
+/// TAR1204A01: AI가 읽는 여행별 전체 계획. 여행·일정은 전부 시험용 가짜다.
+final class AssistantTripPlansTests: XCTestCase {
+    private let base = Date(timeIntervalSince1970: 1_817_600_400) // 2027-08-07T00:00Z 부근
+    private func item(_ trip: String, _ id: String, hour: Double, title: String = "가짜 일정", source: String? = nil) -> TravelTripItem {
+        TravelTripItem(
+            tripID: trip, itemID: id, kind: "sight", title: title, start: base.addingTimeInterval(hour * 3_600),
+            end: base.addingTimeInterval((hour + 1) * 3_600), startOffsetSeconds: 32_400, endOffsetSeconds: 32_400, planID: nil,
+            plannedSpendKRW: 30_000, source: source, travelMode: "walk", travelMinutes: 12
+        )
+    }
+    private let mask: (String, Int) -> String = { String($0.prefix($1)) }
+
+    func testOrdersActiveThenUpcomingThenRecentAndSkipsOldWishAndEmptyTrips() {
+        let trips = [
+            TravelTrip(id: "old", title: "", startDay: "2027-05-01", endDay: "2027-05-03"),
+            TravelTrip(id: "recent", title: "", startDay: "2027-07-20", endDay: "2027-07-22"),
+            TravelTrip(id: "next", title: "", startDay: "2027-09-01", endDay: "2027-09-03"),
+            TravelTrip(id: "now", title: "", startDay: "2027-08-06", endDay: "2027-08-09"),
+            TravelTrip(id: "empty", title: "", startDay: "2027-08-20", endDay: "2027-08-21"),
+            TravelTrip(id: "wish", title: "", startDay: "", endDay: "", wishDays: 3),
+        ]
+        let items = ["old", "recent", "next", "now", "wish"].map { item($0, "a", hour: 1) }
+        let plans = AssistantTripPlans.make(trips: trips, items: items, today: "2027-08-07", mask: mask)
+        XCTAssertEqual(plans.map(\.tripId), ["now", "next", "recent"])
+    }
+
+    func testItemsAreSortedCarryPlanFieldsAndRevisionFollowsContent() throws {
+        let trips = [TravelTrip(id: "t", title: "", startDay: "2027-08-07", endDay: "2027-08-08")]
+        let first = AssistantTripPlans.make(trips: trips, items: [item("t", "b", hour: 5), item("t", "a", hour: 2, source: "manual")], today: "2027-08-07", mask: mask)
+        let plan = try XCTUnwrap(first.first)
+        XCTAssertEqual(plan.items.map(\.itemId), ["a", "b"])
+        XCTAssertEqual([plan.items[0].mode, plan.items[0].source, plan.items[0].status], ["walk", "manual", "planned"])
+        XCTAssertEqual(plan.items[0].minutes, 12)
+        XCTAssertEqual(plan.items[0].plannedSpendKRW, 30_000)
+        XCTAssertTrue(plan.items[0].start.hasSuffix("+09:00"))
+        let same = AssistantTripPlans.make(trips: trips, items: [item("t", "a", hour: 2, source: "manual"), item("t", "b", hour: 5)], today: "2027-08-07", mask: mask)
+        XCTAssertEqual(same.first?.revision, plan.revision)
+        let changed = AssistantTripPlans.make(trips: trips, items: [item("t", "a", hour: 3, source: "manual"), item("t", "b", hour: 5)], today: "2027-08-07", mask: mask)
+        XCTAssertNotEqual(changed.first?.revision, plan.revision)
+    }
+
+    func testResultsRideAlongWithoutChangingTheRevision() throws {
+        let trips = [TravelTrip(id: "t", title: "", startDay: "2027-08-07", endDay: "2027-08-08")]
+        let items = [item("t", "a", hour: 2), item("t", "b", hour: 5)]
+        let plain = try XCTUnwrap(AssistantTripPlans.make(trips: trips, items: items, today: "2027-08-07", mask: mask).first)
+        XCTAssertEqual(plain.items.map(\.result), [nil, nil], "기록이 없으면 결과도 없다")
+        let results = [AssistantTripPlans.resultKey("t", "a"): "late", AssistantTripPlans.resultKey("other", "b"): "done"]
+        let compared = try XCTUnwrap(AssistantTripPlans.make(trips: trips, items: items, today: "2027-08-07", results: results, mask: mask).first)
+        XCTAssertEqual(compared.items.map(\.result), ["late", nil], "다른 여행의 결과는 붙지 않는다")
+        XCTAssertEqual(compared.revision, plain.revision, "결과는 계획이 아니라 판 번호를 바꾸지 않는다")
+    }
+
+    @MainActor
+    func testResultsSkipDaysWithoutRecordsAndTripsNotStarted() {
+        let calendar = Calendar.autoupdatingCurrent
+        let now = Date(timeIntervalSince1970: 1_817_600_400)
+        let parts = calendar.dateComponents([.year, .month, .day], from: now)
+        let today = TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+        let started = TravelTrip(id: "t", title: "", startDay: today, endDay: today)
+        let future = TravelTrip(id: "f", title: "", startDay: "2099-01-01", endDay: "2099-01-02")
+        let results = AssistantTripPlans.results(
+            trips: [started, future], items: [item("t", "a", hour: -3), item("f", "a", hour: 1)], actuals: [], now: now, calendar: calendar
+        )
+        XCTAssertTrue(results.isEmpty, "그날 기록이 없으면 안 갔다고 단정하지 않는다")
+    }
+
+    func testInstantWritesLocalWallClockWithOffset() {
+        let date = Date(timeIntervalSince1970: 0)
+        XCTAssertEqual(AssistantTripPlans.instant(date, offsetSeconds: 32_400), "1970-01-01T09:00+09:00")
+        XCTAssertEqual(AssistantTripPlans.instant(date, offsetSeconds: -12_600), "1969-12-31T20:30-03:30")
     }
 }

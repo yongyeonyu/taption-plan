@@ -600,8 +600,10 @@ export function cleanTaskOutcome(value) {
 // 받은 결제 문자(번호는 앱이 가린다), 결제 문자 규칙. 서버는 모양·개수만 보고 알려진 칸만 잠가 둔다.
 export const APP_STATE_FIELDS = ["updatedAt", "timeZone", "settings", "ledger", "review", "inbox", "rules", "places", "categories", "trips", "placeSuggestion", "carAudio",
   // ACT1114A07: 답을 기다리는 탑승 후보(역·정류장 이름과 시각, 좌표 없음).
-  "boarding"];
-export const APP_STATE_LIMITS = { entries: 200, review: 50, inbox: 30, rules: 20 };
+  "boarding",
+  // TAR1204A01: 여행별 전체 계획(일정·수단·계획 금액·계획 대비 실제). get_trip이 하나씩 내준다. 좌표는 담지 않는다.
+  "tripPlans"];
+export const APP_STATE_LIMITS = { entries: 200, review: 50, inbox: 30, rules: 20, tripPlans: 12, tripPlanItems: 300 };
 const plainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const objectList = (v, max) => Array.isArray(v) && v.length <= max && v.every(plainObject);
 export function isAppState(value) {
@@ -615,7 +617,9 @@ export function isAppState(value) {
     && optional(value.places, (l) => objectList(l, PLACE_LIMITS.places)) && optional(value.categories, (l) => objectList(l, PLACE_LIMITS.categories))
     && optional(value.trips, (l) => objectList(l, TRIP_LIMITS.trips))
     && optional(value.placeSuggestion, plainObject) && optional(value.carAudio, plainObject)
-    && optional(value.boarding, (l) => objectList(l, 20));
+    && optional(value.boarding, (l) => objectList(l, 20))
+    && optional(value.tripPlans, (l) => objectList(l, APP_STATE_LIMITS.tripPlans)
+      && l.every((plan) => nonEmpty(plan.tripId, 100) && optional(plan.items, (i) => objectList(i, APP_STATE_LIMITS.tripPlanItems))));
 }
 export function cleanAppState(value) {
   const out = { format: "bokki-app", version: 1 };
