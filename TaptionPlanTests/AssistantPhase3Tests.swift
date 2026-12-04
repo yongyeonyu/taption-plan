@@ -2964,6 +2964,31 @@ final class AssistantTripPlansTests: XCTestCase {
         XCTAssertNotEqual(changed.first?.revision, plan.revision)
     }
 
+    func testResultsRideAlongWithoutChangingTheRevision() throws {
+        let trips = [TravelTrip(id: "t", title: "", startDay: "2027-08-07", endDay: "2027-08-08")]
+        let items = [item("t", "a", hour: 2), item("t", "b", hour: 5)]
+        let plain = try XCTUnwrap(AssistantTripPlans.make(trips: trips, items: items, today: "2027-08-07", mask: mask).first)
+        XCTAssertEqual(plain.items.map(\.result), [nil, nil], "기록이 없으면 결과도 없다")
+        let results = [AssistantTripPlans.resultKey("t", "a"): "late", AssistantTripPlans.resultKey("other", "b"): "done"]
+        let compared = try XCTUnwrap(AssistantTripPlans.make(trips: trips, items: items, today: "2027-08-07", results: results, mask: mask).first)
+        XCTAssertEqual(compared.items.map(\.result), ["late", nil], "다른 여행의 결과는 붙지 않는다")
+        XCTAssertEqual(compared.revision, plain.revision, "결과는 계획이 아니라 판 번호를 바꾸지 않는다")
+    }
+
+    @MainActor
+    func testResultsSkipDaysWithoutRecordsAndTripsNotStarted() {
+        let calendar = Calendar.autoupdatingCurrent
+        let now = Date(timeIntervalSince1970: 1_817_600_400)
+        let parts = calendar.dateComponents([.year, .month, .day], from: now)
+        let today = TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+        let started = TravelTrip(id: "t", title: "", startDay: today, endDay: today)
+        let future = TravelTrip(id: "f", title: "", startDay: "2099-01-01", endDay: "2099-01-02")
+        let results = AssistantTripPlans.results(
+            trips: [started, future], items: [item("t", "a", hour: -3), item("f", "a", hour: 1)], actuals: [], now: now, calendar: calendar
+        )
+        XCTAssertTrue(results.isEmpty, "그날 기록이 없으면 안 갔다고 단정하지 않는다")
+    }
+
     func testInstantWritesLocalWallClockWithOffset() {
         let date = Date(timeIntervalSince1970: 0)
         XCTAssertEqual(AssistantTripPlans.instant(date, offsetSeconds: 32_400), "1970-01-01T09:00+09:00")

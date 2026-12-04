@@ -409,6 +409,8 @@ enum AssistantAppStateSync {
         var trips: [TravelTrip] = []
         /// 여행 일정 전체(TAR1204A01). 여행별 계획을 만든다.
         var tripItems: [TravelTripItem] = []
+        /// 일정마다 실제 기록과 견준 결과(`AssistantTripPlans.results`).
+        var tripResults: [String: String] = [:]
         var placeSuggestion: FrequentPlaceSuggestion?
         var registeredCarAudio: [String] = []
         var pendingCarAudio: [String] = []
@@ -520,7 +522,9 @@ enum AssistantAppStateSync {
                 )
             } : nil
         )
-        let plans = AssistantTripPlans.make(trips: input.trips, items: input.tripItems, today: stamp.date(input.now), mask: mask)
+        let plans = AssistantTripPlans.make(
+            trips: input.trips, items: input.tripItems, today: stamp.date(input.now), results: input.tripResults, mask: mask
+        )
         if !plans.isEmpty { state.tripPlans = plans }
         return state
     }
@@ -571,6 +575,11 @@ enum AssistantAppStateSync {
             places: model.snapshot.settings.frequentPlaces, categories: model.snapshot.categories,
             trips: model.snapshot.settings.travelTrips ?? [],
             tripItems: model.snapshot.settings.travelTripItems ?? [],
+            // 어디에 갔는지에서 나온 값이라 공유 수준이 「방문까지」일 때만 싣는다.
+            tripResults: AssistantShareLevel.current(defaults) == .visits ? AssistantTripPlans.results(
+                trips: model.snapshot.settings.travelTrips ?? [], items: model.snapshot.settings.travelTripItems ?? [],
+                actuals: model.snapshot.actuals, now: now, calendar: calendar
+            ) : [:],
             placeSuggestion: model.frequentPlaceSuggestion,
             registeredCarAudio: model.settings.registeredCarAudioNames,
             pendingCarAudio: model.settings.recentCarAudioNames.filter {
@@ -665,6 +674,9 @@ extension AssistantAppState {
             var note: String?
             /// `manual`이면 사용자가 손으로 넣은 일정이다. AI는 시키지 않으면 건드리지 않는다.
             var source: String?
+            /// 실제 기록과 견준 결과(`done`·`late`·`skipped`·`underway`·`pending`). 그날 기록이 기기에 없으면 싣지 않는다.
+            /// 계획이 아니라 기록에서 나온 값이라 판 번호(`revision`)에는 넣지 않는다.
+            var result: String?
         }
 
         var tripId: String
@@ -683,7 +695,7 @@ enum AssistantTripPlans {
     /// 여행 중 → 다가오는 여행(가까운 것부터) → 최근에 끝난 여행 순서로 `tripLimit`개. 날짜를 정하지 않은 여행과 일정이 없는 여행은 뺀다.
     /// 뒤쪽일수록 덜 급하므로 크기를 줄일 때 뒤에서부터 덜어 낸다(`AssistantAppState.body`).
     static func make(
-        trips: [TravelTrip], items: [TravelTripItem], today: String, mask: (String, Int) -> String
+        trips: [TravelTrip], items: [TravelTripItem], today: String, results: [String: String] = [:], mask: (String, Int) -> String
     ) -> [AssistantAppState.TripPlan] {
         let byTrip: [String: [TravelTripItem]] = Dictionary(grouping: items, by: \.tripID)
         // (묶음, 날 수): 0 여행 중, 1 다가옴(시작까지), 2 지남(끝난 뒤).
@@ -718,7 +730,9 @@ enum AssistantTripPlans {
             }
             var rows: [AssistantAppState.TripPlan.Item] = []
             for row in sorted.prefix(itemLimit) { rows.append(item(from: row, mask: mask)) }
-            plans.append(AssistantAppState.TripPlan(tripId: entry.trip.id, revision: revision(rows), items: rows))
+            let planRevision = revision(rows)
+            for index in rows.indices { rows[index].result = results[resultKey(entry.trip.id, rows[index].itemId)] }
+            plans.append(AssistantAppState.TripPlan(tripId: entry.trip.id, revision: planRevision, items: rows))
         }
         return plans
     }
@@ -748,6 +762,38 @@ enum AssistantTripPlans {
     }
 
     /// 같은 일정이면 같은 값(짧은 해시).
+    static func resultKey(_ tripID: String, _ itemID: String) -> String { "\(tripID)|\(itemID)" }
+
+    /// 견줄 날 수의 한도(여행마다, 가까운 날부터).
+    static let resultDays = 14
+
+    /// 일정마다 실제 기록과 견준 결과(TAR1204A02). 열쇠는 `resultKey`.
+    ///
+    /// 이미 시작한 여행의 지난 날과 오늘만 본다. 그날 기록이 하나도 없으면 기기에 그날 자료가 없는 것일 수 있어
+    /// 「안 감」으로 단정하지 않고 건너뛴다. 판정은 계획표 화면과 같은 `TravelPlanTableModel.make`를 쓴다.
+    @MainActor
+    static func results(
+        trips: [TravelTrip], items: [TravelTripItem], actuals: [ActualRecord], now: Date, calendar: Calendar
+    ) -> [String: String] {
+        let parts = calendar.dateComponents([.year, .month, .day], from: now)
+        let today = TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+        var results: [String: String] = [:]
+        for trip in trips where !trip.isWish && trip.startDay <= today {
+            guard let first = TravelTripDay.components(trip.startDay).flatMap(calendar.date(from:)),
+                  let length = TravelTripDay.days(from: trip.startDay, to: min(max(trip.startDay, trip.endDay), today)), length >= 0 else { continue }
+            for offset in stride(from: length, through: max(0, length - resultDays + 1), by: -1) {
+                guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { continue }
+                let segments = MapHomeTimeRailSegmentEngine.segments(from: actuals, on: day)
+                guard segments.contains(where: { $0.categoryID != "unconfirmed" && $0.endMinute > $0.startMinute }) else { continue }
+                let table = TravelPlanTableModel.make(items: items, tripID: trip.id, day: day, actual: segments, now: now, calendar: calendar)
+                for block in table.blocks where !block.carriesOver {
+                    results[resultKey(trip.id, block.id)] = block.status.rawValue
+                }
+            }
+        }
+        return results
+    }
+
     static func revision(_ items: [AssistantAppState.TripPlan.Item]) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
