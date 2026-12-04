@@ -737,10 +737,17 @@ struct MapHomeVideoPhotoInserts {
         let shadow = NSShadow()
         shadow.shadowColor = UIColor.black.withAlphaComponent(0.7)
         shadow.shadowBlurRadius = 4
+        let font = UIFont.systemFont(ofSize: 18, weight: .bold)
+        let textRect = CGRect(x: 20 + offset, y: size.height * 0.44 + card.height / 2 + 20, width: size.width - 40, height: 24)
+        // 밝은 지도 위에서도 읽히게 글자 뒤에 어두운 알약 바탕을 깐다.
+        let textWidth = min(textRect.width, ceil((caption as NSString).size(withAttributes: [.font: font]).width))
+        let pill = CGRect(x: textRect.midX - textWidth / 2 - 12, y: textRect.minY - 4, width: textWidth + 24, height: textRect.height + 8)
+        UIColor.black.withAlphaComponent(0.55 * (enter - leave)).setFill()
+        UIBezierPath(roundedRect: pill, cornerRadius: pill.height / 2).fill()
         (caption as NSString).draw(
-            in: CGRect(x: 20 + offset, y: size.height * 0.44 + card.height / 2 + 18, width: size.width - 40, height: 26),
+            in: textRect,
             withAttributes: [
-                .font: UIFont.systemFont(ofSize: 18, weight: .bold), .paragraphStyle: paragraph, .shadow: shadow,
+                .font: font, .paragraphStyle: paragraph, .shadow: shadow,
                 .foregroundColor: UIColor.white.withAlphaComponent(enter - leave),
             ]
         )
