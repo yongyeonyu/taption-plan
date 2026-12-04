@@ -1,5 +1,7 @@
 # taption-plan 테스트 공백·코드 품질 검토
 
+> 지금 상태(2026-12-04): 이 파일은 `review.md`로 모은 분야별 원본이다. 처리 상태는 `review.md` 머리말을 본다(P0는 CRV1120A01로 대부분 끝, S3 규칙·T-08만 남음). 이 파일의 항목은 따로 지우지 않았다.
+
 - 날짜: 2026-11-20
 - 기준 커밋: `e6a4445` (main, HSW1120A01)
 - 범위: `TaptionPlan/`, `Packages/*/Sources`, `TaptionPlanTests/`, 각 패키지 `Tests/` (server/trip-relay는 참고만, 실기기 UI 시험은 대표 결정으로 제외)

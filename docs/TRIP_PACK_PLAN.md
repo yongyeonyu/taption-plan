@@ -2,6 +2,8 @@
 
 설계 정본은 `pickle-bridge/done`(또는 inbox)의 `20261120-1855-trip-assembly-architecture.md`. 이 문서는 **지금 코드에 들어간 것과 다음 단계**만 적는다.
 
+지금 상태(2026-12-04): 「다음 단계」는 모두 남아 있다. 앱에는 아직 `TripPackModels.swift`(읽기·배치 계산)만 있고 카탈로그 받기·후보 화면은 없다. 서울·부산·제주 v1 팩의 R2 올리기와 Algolia 색인은 대표 몫(`test.md` `## 남은 작업` PKS1130A01).
+
 ## 들어간 것 (2026-11-21)
 - **카드 모델(1단계)**: `TravelTripItem`에 옵셔널 `source`(`alert|pack|ai|manual`)·`packRef`(`TravelPackRef{city,packID,itemID}`)·`externalLink`(https만)·`externalProvider`. 비어 있으면 키를 쓰지 않아 예전 저장본 바이트가 그대로다(마이그레이션 없음, `FlightFareTests`가 고정).
 - **시드 형식과 생성기**: `seed/trip/<city>/seed.json` → `python3 scripts/trip-pack/build_trip_pack.py seed/trip/<city> --out build/trip-packs` → `packs/trip/<city>/<version>/{index.json,items.json}`. 검증: 필수 칸(`checkedAt`·`checkedBy`), `checkedBy`는 비식별 표기만(메일·전화 형태 거절), `source`는 `seed` 또는 `tour_api`(API 응답은 시드에 두지 않음), 모르는 칸 거절, 카테고리는 팩이 선언, 좌표 범위, https 링크, 빈 도시는 팩을 만들지 않음. 같은 입력이면 같은 출력(생성 시각은 가장 늦은 확인일). 시험 `scripts/trip-pack/test_build_trip_pack.py`(7건), 가짜 시드 `seed/trip/_fixture/`(시험용, 실제 도시·장소 아님).

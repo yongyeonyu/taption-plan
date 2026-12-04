@@ -1,5 +1,7 @@
 # 구조 V2 — 지금의 계층과 경계, 새 기능 넣는 법 (2026-11-28)
 
+지금 상태(2026-12-04): 1~5절은 지금 구조와 규칙이다(패키지 16개, `Packages/` 기준). 6절에서 끝난 것(앱 셸 잠금·Pro 화면 분리 RFT1128A06, `RelayCall`을 `TaptionAssistantKit`으로 RFT1128A08, 시간 막대 `sidebarBody` 나누기 REF1130A03, `SettingsView`는 LGC1117A01에서 걷힘)은 지웠다.
+
 `docs/ARCHITECTURE_ROADMAP.md`는 측정값과 고칠 순서를, 이 문서는 **2026-11-28 패키지화(PKG1128A01~08) 뒤의 실제 구조**와 지킬 규칙을 적는다. 규칙은 문서가 아니라 스크립트가 지킨다: `scripts/check-app-engine-import-boundary.sh`(경계), `scripts/architecture-metrics.py --check docs/architecture-baseline.json`(크기·위험 표시). 둘 다 CI `architecture` 잡에서 돈다.
 
 ## 1. 계층
@@ -15,7 +17,7 @@
 | 엔진 | 분류·경로·활동 계산(순수) | `TaptionPlanEngine`(앱이 부르는 유일한 엔진 입구) ← `TaptionActivityEngine`, `TaptionClassifierEngine`, `TaptionRouteEngine` |
 | 저장·공유 모델 | 저장 형식, 위젯과 같이 쓰는 규칙·언어 표, Watch 동기 | `TaptionPlanStore`, `TaptionWatchSync` |
 | 도메인 값 | 기록·시간 구간·DayStore | `TaptionPlanCore`, `TaptionLedgerCore` |
-| 따로 선 패키지 | AI 프로토콜·중계, 여행 공유, 시즌 팩 | `TaptionAssistant`(`TaptionAssistantProtocol`·`TaptionAssistantKit`·`TaptionRules`·`TaptionAssistantUI`), `TaptionTripShare`, `SeasonPackKit` |
+| 따로 선 패키지 | AI 프로토콜·중계, 여행 공유, 시즌 팩 | `TaptionAssistant`(`TaptionAssistantProtocol`·`TaptionAssistantKit`·`TaptionRules`; 화면 타깃 `TaptionAssistantUI`는 계획만 있고 2026-12-04 `Package.swift`에 없음), `TaptionTripShare`, `SeasonPackKit` |
 
 패키지 의존(Package.swift 기준):
 
@@ -79,7 +81,7 @@ TaptionLedgerRules   → LedgerCore, PlanCore, PlanStore, DayEngine, WatchSync, 
 
 ## 6. 남은 구조 일
 
-`docs/REFACTOR_TOP20.md`와 계획(웨이브 3)에 있다. 요약:
-- 중계 통신·등록을 `TaptionRelayKit`으로(지금은 앱 `UI/TripRelay.swift`·`Core/RelayCall`).
-- `JSONSerialization` 직접 호출, `URLRequest` 직접 생성, `Task.detached`·`@unchecked Sendable`·`nonisolated(unsafe)`, 전역 로그 `TaptionPlanDiagnosticsLogger.shared`를 줄이고 지표 기준선을 낮춰 잠근다.
-- `AppShellView` 시작 관문·잠금 화면, `sidebarBody`·`SettingsView.body` 같은 긴 본문 나누기.
+`docs/REFACTOR_TOP20.md`에 있다. 요약:
+- 중계 통신·등록을 `TaptionRelayKit`으로(지금은 앱 `UI/TripRelay.swift`, `RelayCall`만 `TaptionAssistantKit`으로 옮김).
+- `JSONSerialization` 직접 호출, `URLRequest` 직접 생성, `Task.detached`·`@unchecked Sendable`·`nonisolated(unsafe)`, 전역 로그 `TaptionPlanDiagnosticsLogger.shared`를 줄이고 지표 기준선을 낮춰 잠근다(RFT1128A07에서 진단 기록 입구 `TaptionDiagnosticsLog.record`를 만듦).
+- 남은 긴 함수: `vectorMapAnnotationOverlay`(`UI/MapHomeView+Routes.swift`, 약 325줄).

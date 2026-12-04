@@ -2,36 +2,15 @@
 
 대표 생각(2026-11-16): 친구들이 같은 여행을 함께 고치고 지출·정산을 나누는 데 더해, **각자 자유 시간을 보낸 뒤 모일 때 서로의 현재 위치를 보고, 불의의 사건·사고에 대비하는 것**. 그리고 「딱 여행 갔을 때만」.
 
-이 문서는 설계입니다. 통신 형식의 정본은 구현 뒤 `docs/TRIP_SHARE_PROTOCOL.md` 21절에 옮깁니다. 상태: **구현 완료(서버·패키지·앱), 서버 배포 전, 실기기 확인 전**. 서버 배포 전, 실기기 두 대 확인 전.
+이 문서는 설계입니다. 통신 형식의 정본은 `docs/TRIP_SHARE_PROTOCOL.md` 21절입니다.
 
-## 1. 현재 상태 조사 (2026-11-16, 코드 기준)
+지금 상태(2026-12-04): 9절 단계 1~6(설계·패키지·서버·앱·모이는 곳 핀·규약과 `AGENTS.md` 4절 예외 문구)은 끝났고, 구현 전 조사(옛 1.1·1.3절)와 적용이 끝난 `AGENTS.md` 문구 초안(옛 10절)은 지웠습니다. 남은 것은 위치정보법 검토·신고(대표 몫), 두 기기 확인, 그 뒤 배포(12절)이며 `test.md` `## 남은 작업` 「여행·공유」 LOC1116S01 줄과 `## 실기기 확인 목록`에 있습니다.
 
-### 1.1 여행 공유가 어디까지 되어 있나
-
-| 층 | 있는 것 | 위치 |
-|---|---|---|
-| 규약 | 방·키 유도(PBKDF2→HKDF)·AES-GCM 암호문(AAD = 방·항목 id·kind·세대)·HTTP·WebSocket·권한 표·한도·키 교체 | `docs/TRIP_SHARE_PROTOCOL.md` 1~20절 |
-| 서버 | Durable Object `ShareRoom`. 항목(kind: plan·expense-shared·expense-own·notice·member·meta)·잠금·공지 확인·참여자·키 교체·만료 알람. 소켓은 hibernation(`acceptWebSocket`)이고 방송은 `broadcast()` | `server/trip-relay/src/share.js` |
-| 패키지 | 키·암호문·전송·세션(소켓+따라잡기)·내용 모양(`ShareContent`)·정산 | `Packages/TaptionTripShare` |
-| 앱 | 창구 `TripShareStore`, 키체인 `TripShareKeychain`, 곁 파일, 화면(만들기·입장·참여자·공지·정산·상태 띠) | `TaptionPlan/Core/TripShare*.swift`, `TaptionPlan/UI/TripShare*.swift` |
-| 배포 | 서버 배포·빌드 344 업로드까지 끝남(TSH1114A26). 두 기기 실기기 확인은 남음(`test.md` `## 실기기 확인 목록`). 외부 시험·출시 전에는 `TripLiveLocationService.isAvailable`을 끔(대표 결정 2026-11-17) | |
-
-- **위치는 없음**: 규약 18절 「하지 않은 것」에 친구 위치 공유가 있고, 서버는 모르는 kind를 거절한다. 장소는 이름만 올리고 좌표는 올리지 않는다(대표 결정 2026-11-15).
-- **앱이 백그라운드일 때**: 소켓은 화면이 열려 있는 동안만 유지(규약 9절)하고, 화면을 닫으면 끊긴다. 푸시가 꺼져 있어 닫힌 동안의 알림은 다음에 앱을 열 때까지 늦다(규약 11절). 서버 쪽 APNs 코드(`src/apns.js`)는 있으나 **비밀값 `APNS_KEY_P8`·`APNS_KEY_ID`·`APNS_TEAM_ID`가 아직 설정되지 않았다**(`temp.md` PSH1114A06: P6 전에 APNs 키). 설정 전에는 `sendPush`가 아무것도 보내지 않는다. 방의 참여 기기 토큰 저장(규약 11절 설계안 `PUT <방>/push`)은 구현되지 않았다.
-- 여행 정보 `meta`(주인이 올림)에 `startDay`·`endDay`(날짜 글자)·`timeZone`(IANA)이 있다 → 여행 기간 판단에 쓴다.
-- 참여자 카드 `member-<번호>`에 닉네임과 색이 있다 → 지도 표시의 머리글자·색에 쓴다.
-
-### 1.2 앱이 위치를 받는 방식
+## 1. 앱이 위치를 받는 방식
 
 - `UIBackgroundModes`에 `location`·`fetch`·`remote-notification`이 이미 있고, 위치 권한은 「항상 허용」을 요청한다(`AppleSensorCollector.swift`: `requestAlwaysAuthorization`). **새 권한 창은 만들지 않는다.**
 - 수집은 하나의 `CLLocationManager`(`AppleSensorCollector`)가 맡는다. 앞 화면 실시간 모드는 거리 필터 5~15m·정확도 Best/10m(`ForegroundLiveLocationPolicy`), 기록 중에는 활성 거리 필터, 평소(균형)는 움직이면 10m·멈추면 50m·`pausesLocationUpdatesAutomatically`, 절전은 500m. 큰 폭 이동(`startMonitoringSignificantLocationChanges`)도 쓴다. 최신 한 점은 `latestLocation`.
 - 결론: **위치 공유를 위해 새 GPS 세션을 켜지 않는다.** 수집기가 이미 받는 위치를 한 점씩 받아 보내기만 한다. 그래서 배터리 추가분은 통신뿐이다.
-
-### 1.3 여행 지도에 사람 표시를 얹을 자리
-
-- `TravelStreetMap`(`UIViewRepresentable`, MapLibre `MLNMapView`)은 `pins`·`route`·`actor`(화랑이)를 받아 `MLNAnnotation`으로 그린다. 호출은 `TravelModeView.streetMap(_:_:)` 한 곳.
-- 얹는 방법: `TravelStreetMap`에 `companions: [TravelCompanionMark] = []`·`meetPoint`를 **기본값이 있는 매개변수**로 더하고, 그림은 새 파일 `TravelCompanionLayer.swift`(주석 클래스·뷰 만들기·갱신)가 맡는다. `TravelStreetMap.swift`와 `TravelModeView.swift`에는 연결 몇 줄만 넣는다(다른 세션이 이 파일들을 고치는 중).
-- 상태 띠 자리: `TravelModeView`의 `TripShareStatusBand`·`TripShareNoticeBand` 옆(794줄 근처)에 「위치 공유 중」 띠를 같은 방식으로 더한다.
 
 ## 2. 범위와 원칙
 
@@ -176,19 +155,7 @@ WebSocket:
 
 ## 9. 단계
 
-1. 설계(이 문서)·대표 결정
-2. 패키지: 모델·암호화·소켓·HTTP·벡터·시험
-3. 서버: op·경로·한도·창·보관·삭제·시험
-4. 앱: 정책·보내기·받기·띠·동의·숨기기·지도 층·도와주세요
-5. 모이는 곳 핀(`meet`)
-6. 규약·약관 초안·`AGENTS.md` 예외 문구
-7. 기기 두 대 확인(미확인) → 배포(12절)
-
-## 10. `AGENTS.md` 변경 문구 초안 (대표 결정 후 적용)
-
-`AGENTS.md`의 구현 경계에 아래 문장을 적용했다(2026-11-16). 좌표를 서버로 보내지 않는 원칙은 그동안 `AI_RELAY_PLAN.md`와 대표 결정에만 있었다.
-
-> - 좌표는 AI·서버로 보내지 않습니다. **예외(대표 결정 2026-11-16, LOC1116S01): 공유 여행의 동행에게, 그 여행 기간에만, 방 키로 종단 암호화한 현재 위치(위도·경도·정확도·시각)만 중계합니다.** 서버는 읽지 못하고 이력을 쌓지 않으며(암호화된 마지막 1건만 짧게 보관), 본인이 여행마다 켜야 하고 언제든 끌 수 있습니다. 이 예외가 AI·분석·로그·다른 서비스로 넓어지지 않습니다. 위치정보법 신고·약관 동의 전에는 배포하지 않습니다.
+1~6(설계·패키지·서버·앱·모이는 곳 핀·규약과 예외 문구)은 끝. 남은 것: 7. 기기 두 대 확인(미확인) → 배포(12절).
 
 ## 11. 약관·개인정보처리방침 문구 초안
 

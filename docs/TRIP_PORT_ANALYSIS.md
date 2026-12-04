@@ -1,6 +1,9 @@
 # Taption Trip → BOKKI Plan 이식 분석 (TRP1111A01)
 
 2026-11-11. 읽기만 한 분석이다. 코드는 바꾸지 않았다.
+
+지금 상태(2026-12-04): U1(STL1111A01)·U2(LDS1111A01)는 끝나 지웠고, 그 둘이 고친 결함(송금 반올림, 형식 안 맞는 기록이 조용히 사라짐)도 2절에서 지웠다. U8은 일부만 들어갔다(Apple 길찾기 경로·분을 메모리에만 두는 `TravelRouteStore`, 빠듯함 표시 TVY1112A01). U3~U7·U9~U13은 코드에서 찾지 못해 남겼다. 결정 대기는 `test.md` 「여행·공유」 TRP1111A01 줄(공금 U9, 지갑 U10, 환불 연결).
+
 - Taption Trip: `~/Documents/Taption WBS`. 브랜치는 `redesign/v2-pro-siri`이고 커밋 안 된 파일이 30개 있다. 줄 번호는 이 디스크 상태 기준이다.
 - BOKKI Plan: 이 저장소 `main`. 작업 트리에 가계부 파일 변경이 있다.
 
@@ -34,38 +37,11 @@ Trip이 이미 해결한 문제들이다. 이식 단위를 고르는 근거가 �
 1. **환율이 없으면 0원으로 계산된다.** `amountKRW == nil`이면 정산과 합계에서 0이 된다(`LedgerTrips.swift:92`, `LedgerCore.swift` `signedKRW`). Trip은 이런 지출을 "환율 없음" 목록으로 따로 알린다.
 2. **동행을 늦게 추가하면 지난 지출이 다시 나뉜다.** `shareNames == nil`인 "다 같이" 지출을 지금 동행 목록으로 나누기 때문이다(`LedgerTrips.swift:103`). Trip은 동행 목록을 바꾸기 전에 그때의 참여자를 고정한다(`snapshotImplicitExpenseParticipants`, TripDomain:1956).
 3. **함께 쓴 지출의 환불이 내 수입이 된다.** 여행 수입 분기(`LedgerTrips.swift:93-101`). 4명이 낸 숙소비를 환불받으면 나 혼자 받은 돈으로 잡힌다.
-4. **송금 금액 반올림이 지출 합계와 어긋날 수 있다.**
-   - 몫을 `amount / n` 소수로 두고 송금마다 `.rounded()`를 한다(`LedgerTrips.swift:126`).
-   - 처음 정렬한 순서로만 짝을 지어 송금 수가 최소가 아니다.
-   - 일상 정산 `LedgerSettlement`은 Dictionary 순서를 따라 같은 금액일 때 결과가 매번 달라질 수 있다.
-5. **형식이 안 맞는 기록이 조용히 사라진다.**
-   - `LedgerBook.read`가 `compactMap { try? decode }`로 읽는다(`LedgerCore.swift:224-227`).
-   - 디코더를 직접 쓰지 않아, Optional이 아닌 칸(`currency`, `kind`, `source`, `createdAt`, `LedgerTrip.members`)의 키가 빠지면 그 행이 통째로 빠진다.
-   - 모르는 enum 값이 든 행은 옛 빌드에서 사라진다.
-   - **새 필드를 넣기 전에 반드시 먼저 막아야 한다.**
-6. **여행 중에도 일상 장부로 들어간다.** 단축어·Siri·AI·메모로 들어온 지출에는 `tripID`가 붙지 않는다. 붙는 곳은 `LedgerSheet` fill과 `LedgerTripView`뿐이다. Trip의 기능은 아니고 BOKKI 자체 보강이다.
+4. **여행 중에도 일상 장부로 들어간다.** 단축어·Siri·AI·메모로 들어온 지출에는 `tripID`가 붙지 않는다. 붙는 곳은 `LedgerSheet` fill과 `LedgerTripView`뿐이다. Trip의 기능은 아니고 BOKKI 자체 보강이다.
 
 ## 3. 이식 단위 (하나씩 떼어 가져올 순서)
 
-각 단위는 따로 요청 ID를 만들어 진행한다. 위 단계가 아래 단계의 선행 조건이다.
-
-### U1. 정산 반올림과 최소 송금 — 데이터 변경 없음 (끝: STL1111A01, `LedgerSplit`)
-- **가져올 것**
-  - `TripSettlementEngine.minimalTransfers`(TripSettlement.swift:802-913): 탐욕법을 기본으로 하고, 4~12명이면 합이 0인 묶음을 비트마스크 DP로 찾는다. 송금 수가 줄 때만 채택한다.
-  - `roundedShares` 최대 잔여법(:256)과 `aggregateRoundedExpenses`(:199).
-- **바꿀 곳**
-  - `LedgerTripMath.sheet`와 `transfers`(`LedgerTrips.swift:81-133`).
-  - `LedgerSettlement`(`LedgerCore.swift:139-172`): 정렬 순서를 결정적으로.
-- **맞춤**: Trip은 동행 ID가 `UUID`이고 BOKKI는 이름 `String`이다. 알고리즘은 키 타입에 무관하게 제네릭으로 옮긴다. 원화는 소수 자릿수가 0이다.
-- **시험**: TripSettlementChecksTests `testExactSearchUsesFewerTransfers…`, `testGreedyResultIsKept…`, `testMoreThanTwelve…`, 무작위 속성 테스트 2개, TripSettlementTests `testNetBalancesAlwaysSumToZero`, `testAggregateRoundingPreservesKRWTotal…`, `testRemainderIsAbsorbedByThePayer`. 기존 `LedgerTests` 431·450행도 통과해야 한다.
-- **난이도**: 하. 저장 형식과 백업에 영향 없음.
-
-### U2. 가계부 디코드 안전망 — 모든 데이터 변경의 선행 조건
-- `LedgerEntry`·`LedgerTrip`·`LedgerBudget`에 디코더를 직접 쓴다. Optional이 아닌 칸은 `decodeIfPresent ?? 기본값`으로 읽는다.
-- 앞으로 더할 열거값은 모르는 값이면 `.other` 같은 대체값으로 받는다.
-- 읽기 실패 건수를 세어 로그로 남긴다. 조용히 빠지지 않게 한다.
-- 옛 JSON(현재 빌드 316이 쓰는 모양)을 고정 자료로 넣어 읽는 시험과, 키가 빠진 JSON 시험을 더한다.
-- 저장 스키마, 백업 TAPTBK03/02 형식은 그대로다. body JSON만 늘어난다.
+각 단위는 따로 요청 ID를 만들어 진행한다. 위 단계가 아래 단계의 선행 조건이다. 데이터 단위는 U2의 디코드 안전망(키가 빠져도 읽고 못 읽은 행을 셈) 위에서 한다.
 
 ### U3. 참여자 고정 (결함 2)
 - 동행 목록을 바꾸기 직전에 그 여행의 `shareNames == nil` 지출을 그때 `everyone`으로 채운다(Trip `snapshotImplicitExpenseParticipants`와 같은 방식).
@@ -115,7 +91,7 @@ Trip이 이미 해결한 문제들이다. 이식 단위를 고르는 근거가 �
   - 요청 제한: 동시 4건, 분당 30건, throttled면 3분 쉼, 오프라인이면 2분 쉼
   - 여유 판정: 남는 시간 − ETA가 0 미만이면 부족, 10분 이하면 빠듯
 - **BOKKI 연결**
-  - 지금은 `TripImportTimingCheck`(직선거리, `TripImportModel.swift:248-280`)만 있다.
+  - 지금 들어간 것: `TravelRouteStore`(Apple 길찾기 경로·분, 메모리에만), 계획표 빠듯함 표시(TVY1112A01). 남은 것: Trip 수준의 캐시 유효기간·요청 제한·여유 판정.
   - 저장된 `TravelTripItem`에는 이동 수단과 분이 남지 않는다. 가져오기 JSON의 `travelFromPrevious`는 미리보기에서 버려진다.
   - 이동 수단을 저장하려면 `AppFeatureSettings` 스냅샷 호환 확인이 필요하다.
 - **지도 규칙**: ETA 캐시는 파생값이라 지도 캐시 규칙(bounded, 축출)을 따른다. Apple 지도 타일은 저장하지 않는다. 해외는 대표 결정(TAU1110A01: 해외는 구글)과 맞출지 정해야 한다.
@@ -130,7 +106,7 @@ Trip이 이미 해결한 문제들이다. 이식 단위를 고르는 근거가 �
 ## 4. 가져오지 않는 것과 이유
 
 - **`.xlsx` 정본, `TripWorkbookCodec`, `TripStore`(2,695줄)**: BOKKI는 SQLite가 정본이다. 돈·Siri·Health가 한 클래스에 섞여 있다.
-- **일정 UI**(`TripPlanningView`·`TimelineCanvasView`·`EditingSheets`, 약 1.1만 줄) — 대표 지시(2026-11-13, TVU1113A01)로 바뀜: 코드는 가져오지 않지만 화면 구성·조작은 Trip 그대로 BOKKI 코드로 다시 만든다(스타일과 BOKKI 전용 기능은 유지, 저장 형식이 필요한 것은 마지막). 단위는 `temp.md` TVU1113A01.
+- **일정 UI**(`TripPlanningView`·`TimelineCanvasView`·`EditingSheets`, 약 1.1만 줄) — 대표 지시(2026-11-13, TVU1113A01)로 바뀜: 코드는 가져오지 않지만 화면 구성·조작은 Trip 그대로 BOKKI 코드로 다시 만든다(스타일과 BOKKI 전용 기능은 유지, 저장 형식이 필요한 것은 마지막). 단위는 `test.md` TVU1113A01.
   - `TripStore`와 돈 필드에 얽혀 있다.
   - 240Hz 캔버스 계약이 BOKKI 규칙(그리기 120Hz, 레이아웃 60Hz)과 다르다.
   - 플랜 A/B/C(`AlternativeGroup`, 조건: 비·지연·휴무·피곤)는 아이디어로만 남긴다.
@@ -154,5 +130,4 @@ Trip이 이미 해결한 문제들이다. 이식 단위를 고르는 근거가 �
   - 백업 TAPTBK03 쓰기·읽기, TAPTBK02 읽기
   - 아이폰 11 실기기 저장·재열기
 - AI 명령에 새 칸을 열면 앱과 서버를 함께 고친다. 서버 배포는 대표 허락 뒤에 한다.
-- 작업 트리의 가계부 변경(`LedgerCapture`·`LedgerSheet`·`LedgerMemoLink` 등, LED1111A02·AIQ1111A01)이 커밋된 뒤 시작해 충돌을 피한다.
 - 진행 중인 TAU1110A01(여행 자동화)의 "귀국 정산"과 LED1111A02의 단체 정산이 이 이식의 받는 자리다. 요청 ID를 따로 만들되 두 항목에 연결해 적는다.

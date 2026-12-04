@@ -1,21 +1,18 @@
 # 외부 AI ⇄ 중계 서버 ⇄ 앱 강화 계획 (요청 ID: AIX1114A01)
 
+지금 상태(2026-12-04): P1 서버 등록부·P2 일 DO 이전·P3 규칙·P5 파이프라인(앱)·P7~P12 동작 묶음(빠졌던 동작 넷과 일정 장소·예상 지출은 RMN1114A22)과 0단계(RDX1114A01 서버 배포·TestFlight 338)는 끝나 진행 표와 「고칠 주요 파일」·「다시 쓰는 것」을 지웠다(`git log --grep=AIX1114A01 --grep=ACT1114A07`, `test.md` 검증 기록). 남은 것은 아래 「남은 단계」의 P0 일부·P4 패키지 이동 나머지·P6 푸시(대표 몫)·P13 정리와 RTA1120A02 서버 배포(대표 몫)다(`test.md` AIX1114A01·PSH1114A06·RTA1120A02 줄).
+
 ## Context
 
 대표 지시(2026-11-14 `/plan`): ① AI가 할 수 있는 업무 전부 추가 ② 앱→서버→AI 업무 요청과 회신 강화 ③ AI가 처리한 것을 서버에 규칙(JSON)으로 계속 유지하고 앱이 같은 버전을 받아 1차로 적용 ④ AI 기능 전체 리팩토링·패키지화.
 
-조사로 확인한 현재 상태:
+2026-11-14 조사로 확인한 그때 상태(설계의 근거):
 - AI 명령은 50개. 하나 더하려면 11곳을 고쳐야 한다(`validate.js`·`mcp.js`·`openapi.js`·Swift enum·Raw·parser·토글·apply·undo·app state·안내문).
 - 일(task)과 그 일로 보낸 명령이 이어져 있지 않고, 회신은 300자 글뿐. 일 목록은 KV에 잠금 없이 통째로 써서 동시 완료 때 덮어씀(AIR1114A01). 일 상태는 「AI」 탭을 열 때만 갱신. 끝나도 알림 없음. 거절된 명령은 「AI가 한 일」에 안 남음. 푸시 없음.
 - AI가 만든 규칙은 결제 문자 정규식 하나뿐이고 기기에만 있음. 나머지 판단(가게→분류, 영수증 낱말, 이체·카드대금, 일정 제목→활동 등)은 코드에 박힌 표. 서버에 기한 없이 남는 사용자 자료는 아직 없음.
 - AI 코드 약 25개 파일이 `extension AppModel`/`extension MapHomeView`로 앱에 직접 붙어 있음. 새 앱 파일은 `project.pbxproj`에 손으로 등록해야 함(패키지 파일은 불필요).
 
 대표 결정(객관식 답): 규칙은 **바로 적용·되돌리기 가능**, 위험한 일도 **전부 바로 실행**(항목별 토글), **푸시까지 넣기**, **AI 전체를 패키지로**. 여행 공유는 **설계만 적고 구현은 따로**.
-
-## 0단계: 먼저 끝낼 것 (계획 승인 직후)
-
-- 서버 배포: RDX1114A01(지난 날짜 노선 확인 거절). 337이 계속 올리는 것을 막음.
-- TestFlight 338: 337 뒤 변경(OCF·AIB·RDF·RDX·HSW1114A01) 반영.
 
 ## 설계 요약
 
@@ -126,19 +123,16 @@
 - 정할 것: 인터넷 없을 때 편집, 마감 뒤 수정, 공개 개인 지출을 남이 고칠지, 앱 없는 일행의 몫, 예산을 공유·개인으로 나눌지.
 - 이번 계획과의 연결: DO 저장·푸시·`TaptionLedgerCore` 값 타입을 그대로 씀.
 
-## 진행 상태 (2026-11-14 밤, 빌드 343·서버 배포 기준)
+## 남은 단계
 
 | 단계 | 상태 | 요청 ID | 남은 것 |
 |---|---|---|---|
-| P0 가드 | 일부 | AIX1114A01, PKG1114A19 | 번역 추출의 패키지→타깃 지도는 들어감. 패키지에서 번역 조회가 되는지 시험 없음 |
-| P1 서버 등록부 | 끝 | AIX1114A01 | 예전 동작 50개는 아직 `validate.js`에 있음(옮기기는 선택) |
-| P2 일 DO 이전 | 끝 | AIX1114A01, AIP1114A05 | — |
-| P3 규칙 | 끝 | AIX1114A01, ACT1114A09 | `own_account`·`source_switch` 등 종류별 기기 확인 |
-| P4 패키지 이동 | 일부 | PKG1114A10, PKG1114A19, RMN1114A25 | 값 타입·동작 읽기 형과 목록·종류·명령 형까지 옮김. 아래 「P4의 남은 순서」 3(읽기 본체)부터 |
-| P5 파이프라인(앱) | 끝 | AIP1114A05, ABA1114A15 | 기기 확인 |
-| P6 푸시 | 코드만 | PSH1114A06, PSH1114A12 | App ID에 푸시 켜기, APNs 키·비밀값 3개, `aps-environment` 되살리기, 기기 확인 |
-| P7~P12 동작 묶음 | 끝 | ACT1114A07, ACT1114A09, AIP1114A08, APV1114A16 | 화면에 부를 함수가 없어 뺀 것(장소 종류 바꾸기·지도 활동 색·근처 메모 알림 스위치·장식 벗기기), 일정의 장소·예상 지출을 AI가 읽고 쓰기 |
-| P13 정리 | 안 함 | — | 현장의 334~342가 쓰는 경로라 343 기기 확인 뒤 |
+| P0 가드 | 일부 | AIX1114A01, PKG1114A19 | 패키지에서 번역 조회가 되는지 시험 없음 |
+| P1 서버 등록부 | 끝(선택 남음) | AIX1114A01 | 예전 동작 50개는 아직 `validate.js`에 있음(옮기기는 선택, 아래 P4 (가)와 같은 일) |
+| P3 규칙 | 끝(기기 확인 남음) | AIX1114A01, ACT1114A09 | `own_account`·`source_switch` 등 종류별 기기 확인 |
+| P4 패키지 이동 | 일부 | PKG1114A10, PKG1114A19, RMN1114A25 | 아래 「P4의 남은 순서」 3(읽기 본체)부터. `TaptionAssistantUI` 타깃은 아직 없음(2026-12-04 `Package.swift`) |
+| P6 푸시 | 코드만 | PSH1114A06, PSH1114A12 | App ID에 푸시 켜기, APNs 키·비밀값 3개(대표 몫), `aps-environment` 되살리기, 기기 확인 |
+| P13 정리 | 안 함 | — | 옛 KV 일 코드·옛 별칭·옛 키 제거. 옛 빌드가 쓰는 경로라 나중에 |
 
 대표 결정으로 넣지 않은 것: 앱 잠금 켜기·끄기, PIN 바꾸기, 전부 지우기, iOS 권한 켜기. 복원은 화면 열기까지만.
 
@@ -146,8 +140,8 @@
 
 멈춘 이유: 「AI가 한 일」에 저장되는 동작 종류(`AssistantActionKind`)가 앱의 동작 목록을 읽어 복원되므로 등록 순서를 바꾸면 저장 로그 항목이 사라질 수 있고, 적용까지 옮기면 호스트 메서드가 40개를 넘는다.
 
-1. 값 타입 이동: `TripItemStatus`, `AssistantDisplayOption`, `AssistantScreen`, `AssistantSetting`, `AssistantExpenseChange`, `AssistantBubble.Kind`, `LedgerMessageRules.Rule`. — **끝(RMN1114A25)**
-2. 동작을 읽기 형(패키지)과 적용 extension(앱)으로 가르기. — **끝(RMN1114A25)**: 37개. 목록·종류·켜고 끄기도 패키지 값이라 등록 차례에 기대는 것이 없다.
+1~2(값 타입 이동, 동작 37개를 읽기 형(패키지)과 적용 extension(앱)으로 가르기)는 RMN1114A25에서 끝났다. 목록·종류·켜고 끄기도 패키지 값이라 등록 차례에 기대는 것이 없다.
+
 3. `AssistantCommand`·`AssistantCommandBatch`·명령 읽기 본체. — **형만 끝(RMN1114A25), 읽기 본체에서 멈춤.**
 4. 좁은 `AssistantCommandHost`(6~8개 메서드) 위에 저널·실행기·기록 파일 입출력. — 안 함.
 5. 적용·되돌리기 본체를 묶음별 호스트로, 마지막에 화면(`TaptionAssistantUI`).
@@ -159,42 +153,19 @@
 - (나) 읽기 환경(`분류 짐작`·`상세 분류 id`·`설정 값 꼴`·`승인 질문`·`결제 규칙 검사`)을 값으로 주입하고 본체를 그대로 옮긴다.
 4는 읽기가 앱에 남아도 호스트에 「명령 읽기」를 한 메서드로 두면 할 수 있다. 지금 실행기가 앱에 기대는 것은 명령 읽기, `AppModel.applyAssistantCommands`, 「AI가 한 일」 항목 형(`AssistantLogEntry` — 되돌리기 정보가 들어 있어 5단계 것), 하루 기록 올리기, 20개 확인 규칙의 일정 수 세기다.
 
-## 단계 (각 단계는 TestFlight 빌드 하나 이하)
+## 남은 단계의 배포·시험 (각 단계는 TestFlight 빌드 하나 이하)
 
 | 단계 | 서버 배포 | 앱 | 시험 | 대표 기기 확인 |
 |---|---|---|---|---|
-| P0 가드 | 없음 | 패키지 뼈대, l10n 지도, 경계 규칙, ADR-005 | 경계·구조·번역 점검 | 없음 |
-| P1 서버 등록부 | `actions.js`(동작 동일) | 없음 | `npm test` + 옛·새 검증기 대조 시험 | 연결된 AI로 명령 한 번 |
-| P2 일 DO 이전 | 일 DO·`outcome`·`taskId`·쓰기 권한·`queue_full` | 없음 | 동시 완료·넘겨받기·`asked`·만료·이전 시험 | 338 기기가 계속 일을 올리고 봄 |
-| P3 규칙 | `/rules*`·MCP 도구·안내 | `TaptionRules`·`RuleSync`·이전·파이프라인 훅·「AI 규칙」 | 공유 견본(`npm`·`swift test`), 결제 문자 시험 | 문자 → AI가 규칙 → 같은 문자를 앱이 스스로 읽음 → 끄기 → 버전 일치 |
 | P4 패키지 이동 | 없음 | 값 타입 → Protocol → Kit 전송 → Kit 적용 → UI 순으로 옮기기만 | 옮긴 시험은 `swift test`, 나머지 xcodebuild, 구조 지표 증가 없음 | 연결·명령·되돌리기·PIN |
-| P5 파이프라인(앱) | 없음 | 일↔명령 묶음, 거절 기록, 갱신, 알림, 맡은 AI | Kit `swift test`(가짜 호스트) | 백그라운드에서 일이 끝나면 알림 |
 | P6 푸시 | `apns.js`·`/push/token` | 권한·등록·처리 | 가짜 APNs 시험, 앱 라우팅 시험 | 대표가 키 입력 뒤 잠긴 폰에 질문 푸시, 조용한 푸시로 30초 안 적용 |
-| P7~P12 동작 묶음 1~6 | 등록부 항목(`since`) | 동작·호스트 메서드 | 동작별 검증·적용·되돌리기·일치 시험 | 묶음마다 대표 동작 3~4개 |
 | P13 정리 | KV 일 코드·옛 별칭 제거 | 옛 키 제거 | 전체 | 없음 |
 
 - 서버는 P13 전까지 덧붙이기만 한다. 현장의 334~338이 쓰는 `/tasks`·`/command*`·`/app`·`/answers`·`/polish`·`/activity` 모양은 바꾸지 않는다.
-- P1~P3은 P4보다 먼저(규칙은 새 패키지의 새 코드라 이동에 기대지 않음).
 - 단계마다 AGENTS.md 절차: 요청 ID를 `test.md` `## 남은 작업`에 먼저 기록, 결과는 `## 검증 기록`, 로그는 `build/validation/<ID>/`, 서버 배포·TestFlight는 대표 지시 뒤.
-
-## 고칠 주요 파일
-
-- 서버: `server/trip-relay/src/validate.js`, `state.js`, `store.js`, `mcp.js`, `openapi.js`, `index.js`, 새 `actions.js`·`rules.js`·`apns.js`, `test/*.mjs`
-- 앱: `TaptionPlan/UI/Assistant*.swift` 전부, `UX/AITaskQueue.swift`, `UI/AITaskPanel.swift`, `Core/LedgerMessageRules.swift`, `Core/LedgerIntents.swift`, `Core/LedgerCore.swift`·`LedgerCapture.swift`·`LedgerReview.swift`, `Core/PaymentAlertSources.swift`, `Core/CalendarTitleClassification.swift`, `Core/BusStopCheck.swift`, `TaptionPlanApp.swift`, 권한 파일 2개
-- 새 패키지: `Packages/TaptionAssistant`, `Packages/TaptionLedgerCore`
-- 가드·문서: `scripts/l10n/extract.py`, `scripts/check-app-engine-import-boundary.sh`, `DEVELOPMENT.md`, `AGENTS.md`, `docs/ARCHITECTURE_ROADMAP.md`, `PRIVACY.md`, `project.pbxproj`(패키지 참조 한 번)
-
-## 다시 쓰는 것
-
-- 봉인 저장·DO 직렬화·가져오기 패턴: `state.js`의 `enqueue`/`ensureQueue`
-- 되돌리기: `AssistantEditDelta.difference`, `AssistantPreferenceChange`, `AssistantAppChange`
-- 값싼 확장 표: `setSetting`(`SETTINGS`·`AssistantSetting`), `openScreen`(`SCREENS`)
-- 배운 규칙의 본보기: `LedgerTollRepeat`의 `[from→to: Rule]`, `MovementCorrectionEngine`
-- 주입 이음매: `AssistantRegistration.Environment`, `AssistantSecretStore`
 
 ## 위험과 대비
 
-- 줄 수 상한(현재 230,895 / 상한 248,288): 이동은 중립, 규칙 +2,500, 동작 묶음 +6,000 예상. P9 전에 기준선 올리기를 대표께 따로 승인받음.
 - 나쁜 AI 규칙이 조용히 잘못 분류: 모든 규칙을 기록·끄기 가능, 규칙별 적용 횟수, 사용자 규칙 우선, 정규식은 견본 일치 필수.
 - 읽기 전용 키로 붙은 AI는 일을 못 가져가게 됨: `claimable:false`로 알리고 쓰기 키를 요청하게 안내.
 - 푸시는 도착이 보장되지 않음: 폴링 유지, 푸시에 기대는 정확성 없음.

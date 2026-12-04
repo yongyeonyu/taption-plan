@@ -8,6 +8,8 @@
 - **이 문서는 검토만 한다. 저장소 파일을 하나도 수정하지 않았다.**
 - 방향: 큰 기능 아이디어보다 손봐야 할 곳·보완할 문제 중심. 각 항목은 Claude Code가 바로 수정할 수 있게 "파일:줄 — 문제 — 고치는 방법" 형식으로 적었다.
 
+> 지금 상태(2026-12-04): P0 16건 가운데 S1·S2·S4·S5, D1~D6, CI-1~3, T-03은 CRV1120A01(`53bb8157`·`a9c6ce24`)로 고쳐 1절에서 지웠다. S3은 코드 대신 `server/trip-relay/README.md`에 Cloudflare 속도 제한 규칙 안내만 넣었고 규칙 설정은 대표 몫, T-08은 대표 결정 대기다(`test.md` `## 남은 작업` CRV1120A01 줄). P1 가운데 D9(같은 CRV1120A01)와 S8(지금 `validate.js`의 `addPaymentRule`이 `safePattern`을 씀)도 지웠다. 나머지 2절 P1·3절 P2는 항목별로 처리 여부를 대조하지 않았다. 「상위 10」 표는 S3 말고 모두 끝나 지웠다.
+
 ## 제약·제외 (지킨 것)
 
 - Claude Code가 Muse 공식 제공자 추가 작업 중인 파일과는 겹치는 변경을 제안하지 않았다: `TaptionPlan/UI/AssistantAIProvider.swift`, `AssistantConnectView.swift`, `AssistantConnectGuide.swift`, `AITaskPanel.swift`, `TaptionPlanTests/AssistantPhase3Tests.swift`, `docs/AI_ASSISTANT_GUIDE.md`, `docs/ACTIVITY_RELAY_API.md`. 아래 항목 중 이 파일들을 건드리는 것은 없다.
@@ -19,107 +21,16 @@
 - 총 **110여 건**: P0 16건, P1 60여 건, P2 40여 건(죽은 코드 53건 포함 시 더 많음).
 - 가장 급한 축은 세 가지다. **(1) 서버 권한·데이터 손실 결함 5건(S1–S5)**, **(2) 앱 데이터·백업·키 소실 위험 6건(D1–D6)**, **(3) CI가 테스트를 안 돌리는 3곳** — 패키지 6개, trip-relay(약 280건), 앱 테스트(약 3,064건)가 CI에서 전혀 실행되지 않는다.
 
-## 상위 10 (먼저 Claude Code에 넘길 것)
-
-| 순위 | 항목 | 파일 | 한 줄 요약 |
-|---|---|---|---|
-| 1 | S1 | `server/trip-relay/src/rules.js:153-157`, `src/state.js:339-344` | 쓰기 AI가 사용자가 만든 규칙을 끌 수 있음 (권한 검사 누락) |
-| 2 | S3 | `server/trip-relay/src/index.js:599-603` | `/public/*`이 모든 속도 제한을 우회 — 큰 파일 반복 요청으로 R2 이그레스 소진 가능 |
-| 3 | S4 | `server/trip-relay/src/state.js:198-203` | 일(task) 100개 초과 시 열린 일도 조용히 삭제됨 |
-| 4 | D1 | `Packages/TaptionAssistant/.../AssistantSecrets.swift:44-49` | Keychain 키 교체가 삭제-후-추가라 실패하면 기존 키가 사라짐 |
-| 5 | D3 | `Packages/TaptionPlanStore/.../TaptionStoreBackupRestore.swift:250-263` | 복원 복구 중 meta 읽기 실패 시 메모 합치기용 준비 파일이 지워짐 |
-| 6 | CI-1~3 | `.github/workflows/ci.yml` | 패키지 6개·trip-relay·앱 단위 테스트가 CI에서 안 돎 |
-| 7 | S5 | `server/trip-relay/src/store.js:332-341, 558-569` | 명령 결과·활동 추가 칸 저장이 KV 읽기-수정-쓰기 경합에 노출 |
-| 8 | D6 | `Packages/TaptionTripShare/.../ShareRoomSession.swift:300-309` | 세션 해제 후에도 ping Task가 영원히 돌아감 (deinit 없음) |
-| 9 | T-03 | `Packages/SeasonPackKit/.../SeasonPackWindows.swift:11-30` | 날짜 파싱에 월/일 검증이 없어 "2026-13-40"이 다음 해 날짜가 됨 (실제 버그) |
-| 10 | S2 | `server/trip-relay/src/index.js:66, 84, 162, 176, 189` | 중계 fetch 5곳에 try/catch가 없어 상류 장애 시 처리되지 않은 500 |
-
----
-
 ## 1. P0 — 바로 고칠 것
 
 ### 1.1 서버 (trip-relay)
 
-#### S1. 쓰기 AI가 사용자가 만든 규칙을 켜고 끌 수 있음 (권한 검사 누락)
-- **파일:줄** — `server/trip-relay/src/rules.js:153-157`(`setRuleEnabled`), `src/state.js:315-345`(`ruleOps`)
-- **문제** — MCP `set_rule_enabled` 도구는 `ruleOps`를 `onlyAI` 없이 부른다. `ruleOps`의 켜기·끄기 분기(`state.js:339-344`)에는 규칙 주인(`by`) 검사가 없다. 반면 같은 파일의 `rulePut`(`state.js:291`)은 AI가 사용자 규칙을 고치면 거부하고, `deleteRules`(`src/rules.js:148`)는 AI에게 `onlyAI: true`를 넘긴다. 즉 AI는 사용자 규칙을 고치거나 지우지는 못하지만 **끄는 것은 가능**해, 사용자가 켜 둔 결제·분류 규칙을 무력화할 수 있다. REST `/rules/ops`는 master 전용이라 안전하고, MCP `set_rule_enabled` 경로만 뚫려 있다. (직접 대조 확인함)
-- **고치는 방법** — `setRuleEnabled`에서 `ruleOps`를 부를 때 `onlyAI: ctx.auth?.kind !== "master"`를 넘기고, `ruleOps`의 켜기·끄기 분기에도 삭제와 같은 검사(`if (onlyAI && rule.by === "user") continue;`)를 넣는다. 테스트: "AI가 사용자 규칙을 끄지 못한다"는 동작 테스트를 `test/phase2.test.mjs`에 추가한다.
-
-#### S2. 카카오·사진·구글 중계에서 fetch 예외를 안 잡음 (처리되지 않은 500)
-- **파일:줄** — `server/trip-relay/src/index.js:66`(`kakaoKeyword`), `:84`(`kakaoImage`), `:162`(`photoSearch`), `:176`·`:189`(`googlePhoto`)
-- **문제** — 다섯 곳 모두 `await fetcher(...)`를 try/catch 없이 부른다. 상류 네트워크 오류·DNS 실패로 fetch가 throw하면 Worker가 그대로 터져 500(Cloudflare 기본 오류)이 나간다. 같은 파일의 `relayBus`(`:231`)와 `src/directions.js:60`, `src/flights.js:214`, `src/expressway.js:62`는 모두 try/catch로 502를 돌려준다. 즉 이 네 함수만 예외 처리가 빠져 있다.
-- **고치는 방법** — 다섯 곳의 fetch를 try/catch로 감싸고, 실패 시 `json({ error: "upstream_failed" }, 502)`(또는 기존 `upstream` 502 규약)를 돌려준다. `kakaoKeyword`의 `await upstream.text()`도 같은 try 안에 넣는다.
-
-#### S3. `/public/*`이 모든 속도 제한을 우회함 (R2 이그레스 남용)
+#### S3. `/public/*`이 모든 속도 제한을 우회함 (R2 이그레스 남용) — README 안내까지, Cloudflare 규칙 설정은 대표 몫
 - **파일:줄** — `server/trip-relay/src/index.js:596-603`(`route()`), `src/public.js:1-3`
 - **문제** — `route()`가 `publicAssets()`(599행)를 `limited()` 검사(603행)보다 먼저 부른다. `/public/assets/*`는 인증·속도 제한 없이 R2 객체를 그대로 내주는데, `mlpackage`·`zip` 같은 큰 파일도 된다(`src/public.js` CONTENT_TYPES). 한 IP가 큰 모델 파일을 반복 요청하면 R2 이그레스 비용·대역폭을 소진할 수 있다. `public.js` 주석에 "속도 제한도 없다"고 적혀 있어 의도된 설계로 보이나, 코드 차원의 방어가 전혀 없다. (직접 대조 확인함)
 - **고치는 방법** — (a) `/public/assets/*`에만 `limited(env.REQUEST_LIMIT, request)`를 `publicRoute` 안에서 적용하거나, (b) Cloudflare 대시보드의 속도 제한 규칙으로 `/public/assets/*`를 묶고 그 결정을 `wrangler.toml` 주석 또는 README에 적는다. 공지(`/public/announcements`, 작고 캐시됨)는 현행 유지가 합리적이다.
 
-#### S4. 일(task)이 100개를 넘으면 열린 일도 조용히 지워짐 (데이터 소실)
-- **파일:줄** — `server/trip-relay/src/state.js:184-205`(`taskAdd`), 특히 `:198-203`
-- **문제** — `taskAdd`는 목록이 `LIMITS.tasks`(100개)를 넘으면 끝난 것부터, 없으면 가장 오래된 것부터 `s.delete`로 지운다. 열린 일(`waiting`·`processing`·`asked`)이 100개를 넘으면 **열린 일이 상태 변경 없이 그냥 사라진다**. 실패·만료 표시도, `gone` 목록 기록도 없다. 앱이 올린 일이 서버에서 흔적 없이 없어진다.
-- **고치는 방법** — 열린 일을 버릴 때는 삭제 대신 `status: "failed", code: "overflow"`(또는 `expired`)로 바꾸고 `sealed`를 비워, 앱이 `GET /tasks`로 소실을 확인할 수 있게 한다. 또는 열린 일이 100개에 찼으면 새 일 추가를 `too_many_tasks`(409/429)로 거절한다. 둘 중 하나를 택하고 주석에 적는다. 테스트: `test/tasks.test.mjs`에 상한 초과·축출(eviction) 테스트 추가.
-
-#### S5. 명령 결과·활동 추가 칸 저장이 KV 읽기-수정-쓰기 경합에 노출됨
-- **파일:줄** — `server/trip-relay/src/store.js:558-569`(`saveResults`), `src/store.js:332-341`(`saveExtras`)
-- **문제** — 두 곳 모두 KV에서 읽고(`get`), 메모리에서 합치고(`filter`·`concat`·`slice`, 필드 병합), 다시 쓴다(`put`). DO를 거치지 않으므로 두 요청이 동시에 오면 한쪽의 병합 결과가 사라진다. `saveResults`는 앱이 명령 처리 결과를 올릴 때(두 기기가 같은 주인 키를 쓰거나 재시도가 겹치면 발생 가능), `saveExtras`는 하루 기록 업로드 시 goals·trips·placeBook을 합칠 때 해당한다. 명령 큐·일은 DO로 옮겼는데 이 두 병합 쓰기만 KV에 남아 있다.
-- **고치는 방법** — (a) 두 값을 DO로 옮겨 `state.js`에 `resultAppend`·`extrasMerge` 같은 op을 두고 직렬화하거나, (b) 당장은 앱이 재시도 시 전체를 다시 올리도록 하고, 서버는 마지막 쓰기 승리(last-write-wins)를 문서화한다. (a)가 정석이다. 테스트: 두 요청을 동시에 보내 결과가 합쳐지는지 확인하는 테스트 추가.
-
-### 1.2 앱 데이터·백업·키
-
-#### D1. Keychain 키 교체가 비원자적이라 실패하면 기존 키가 사라진다
-- **파일:줄** — `Packages/TaptionAssistant/Sources/TaptionAssistantKit/AssistantSecrets.swift:44-49`
-- **문제** — `write(_:to:)`가 먼저 `SecItemDelete`로 기존 항목을 지운 뒤 `SecItemAdd`로 새로 넣는다. `SecItemAdd`가 실패하면(기기 잠금·Keychain 접근 불가·디스크 문제) 이미 지운 옛 키는 돌아오지 않는다. 주 키(`relay-key`)가 사라지면 AI 연결·중계가 끊기고, 복구하려면 사용자가 연결 키를 다시 만들어야 한다. `SecItemDelete`의 반환값도 확인하지 않는다. (직접 대조 확인함)
-- **고치는 방법** — 삭제 후 추가 대신 `SecItemUpdate`를 먼저 시도하고, 항목이 없을 때만(`errSecItemNotFound`) `SecItemAdd`로 넣는다. 또는 `SecItemAdd`가 성공한 뒤에야 옛 항목을 지우는 순서를 쓰되, 중복 항목(`errSecDuplicateItem`) 처리를 넣는다.
-
-#### D2. `rawDigest`가 트랜잭션 없이 스캔해 찢어진 읽기의 다이제스트를 그대로 돌려준다
-- **파일:줄** — `Packages/TaptionPlanCore/Sources/TaptionPlanCore/DayStoreV3+RawEvents.swift:733-803`
-- **문제** — `rawDigest(for:)`가 `raw_events`를 한 행씩 스캔하면서 SHA256을 계산하는데, 이 스캔이 트랜잭션 밖에 있다. 다른 연결(다른 스토어 인스턴스·확장 프로그램)이 스캔 도중에 쓰면 앞부분은 쓰기 전, 뒷부분은 쓰기 후 상태가 섞인 다이제스트가 된다. 끝에서 `currentDataVersion() == dataVersion`을 확인하는 것은 영속화(`persistRawDigest`)만 막을 뿐, 찢어진 다이제스트 자체는 그대로 반환한다. 호출자는 이 값을 실제 DB 상태와 비교해 materialization 여부를 판단하므로 잘못된 다이제스트가 캐시·머티리얼라이즈 판정을 틀리게 할 수 있다.
-- **고치는 방법** — 스캔 전체를 `withReadTransaction` 안에서 수행하거나, 스캔 뒤 `dataVersion`이 바뀌었으면 `staleRawEventCursor`를 던지고 호출자가 다시 시도하게 한다. (`rawEventPage`는 같은 검사를 이미 하고 있다.)
-
-#### D3. 복원 복구(`recover`)에서 meta 읽기 실패 시 메모 합치기용 준비 파일을 지워 버린다
-- **파일:줄** — `Packages/TaptionPlanStore/Sources/TaptionPlanStore/TaptionStoreBackupRestore.swift:250-263`
-- **문제** — `recover`가 `try? await store.meta(pendingMemoKey)`로 "메모 남음" 표시를 읽는다. `meta`가 던지면(DB 오류 등) `pending`이 `nil`이 되고 `keep`도 `nil`이 돼, 뒤의 정리 루프가 준비 디렉토리를 전부 지운다. 그 안에 커밋은 됐지만 메모 합치기를 못 끝낸 준비 파일이 있으면 메모 복원이 영영 사라진다. 다음 `recover`에서는 표시가 남아 있어도 파일이 없으므로 `setMeta(pendingMemoKey, "")`으로 표시만 지우고 끝난다(253-258행: 파일이 없으면 `applyMemos`를 건너뛰고 표시를 지운다).
-- **고치는 방법** — `meta` 읽기가 실패하면 정리 루프를 타지 않고 그대로 둔다(다음 작업에서 다시 시도). 즉 `try?` 대신 `do/catch`로 실패 시 `return`한다. 또는 표시를 못 읽었을 때는 어떤 준비 디렉토리도 지우지 않는다.
-
-#### D4. 백업 엔진 직렬화에서 취소된 대기자가 영원히 매달리고, 취소됐는데도 작업이 실행된다
-- **파일:줄** — `TaptionPlan/Core/TaptionBackupEngine.swift:191-199`
-- **문제** — `exclusive`가 `withCheckedContinuation`으로 대기자를 등록한다. 이 continuation은 취소에 반응하지 않으므로, 대기 중 취소된 작업은 앞 작업이 끝날 때까지 그대로 매달렸다가, 재개된 뒤 취소 여부를 확인하지 않고 `prepareEnvironment()`와 본 작업을 그대로 실행한다. 백업·복원·오프로드가 사용자 취소 뒤에도 돌아가는 셈이다.
-- **고치는 방법** — `withTaskCancellationHandler`로 취소 시 대기열에서 continuation을 빼고 재개하거나, 재개 직후 `try Task.checkCancellation()`을 넣어 취소됐으면 작업을 시작하지 않게 한다.
-
-#### D5. `PRAGMA journal_mode=WAL` 결과를 확인하지 않아 WAL이 안 켜져도 조용히 넘어간다
-- **파일:줄** — `Packages/TaptionPlanCore/Sources/TaptionPlanCore/DayStoreV3+Schema.swift:162-177` (`enableWriteAheadLog`, 167행)
-- **문제** — `sqliteExecute`는 `sqlite3_exec`로 PRAGMA를 실행하고 반환 행을 버린다. 다른 연결이 DB를 열어 둔 상태에서는 `journal_mode=WAL`이 에러 없이 현재 모드(`delete`)를 돌려주기만 하므로, WAL이 안 켜진 채로 초기화가 성공한다. 이후 코드는 WAL을 전제로 한다(`checkpoint()`의 `sqlite3_wal_checkpoint_v2`, `-wal`/`-shm` 파일 보호). 재시도 루프는 `SQLITE_BUSY` 에러에만 반응해 이 경우를 잡지 못한다.
-- **고치는 방법** — `sqlite3_exec` 대신 prepare/step으로 PRAGMA의 반환 값을 읽어 `wal`인지 확인하고, 아니면 `SQLITE_BUSY`처럼 재시도하거나 에러를 던진다.
-
-#### D6. 공유 세션을 해제해도 ping Task가 영원히 돌아간다
-- **파일:줄** — `Packages/TaptionTripShare/Sources/TaptionTripShare/ShareRoomSession.swift:300-309`
-- **문제** — `startPing()`이 `Task { [environment, client] in while !Task.isCancelled { ... await client.ping() } }`를 만든다. 이 Task는 `self`를 약하게 잡지 않고 `client`를 강하게 잡으며, 세션에는 `deinit`이 없다(패키지 전체에 `deinit`이 없음). `stop()` 없이 세션이 해제되면 ping Task를 취소할 주체가 사라져 30초마다 `ping()`을 영원히 보내고 `ShareRoomClient` 액터도 살려 둔다. (`runTask`·`renewTask`는 `[weak self]`라 세션 해제 시 끝나지만 ping만 남는다.) (직접 대조 확인함)
-- **고치는 방법** — `deinit`에서 `pingTask`·`runTask`·`renewTask`를 취소하거나, ping Task도 `[weak self]`로 세션 소멸 시 종료되게 한다. 함께 `events`·`locationEvents`의 continuation도 `finish()`로 닫는다(안 그러면 스트림을 들고 있던 구독자가 영원히 대기한다 — D34와 함께 해결).
-
-### 1.3 CI가 테스트를 안 돌리는 곳
-
-#### CI-1. CI packages job이 11개 패키지 중 4개만 테스트
-- **파일:줄** — `.github/workflows/ci.yml` packages job — `for package in TaptionPlanCore TaptionRouteEngine TaptionActivityEngine TaptionPlanEngine`
-- **문제** — `TaptionAssistant`(테스트 8개 파일), `TaptionClassifierEngine`(3개), `TaptionPlanStore`(13개), `TaptionTripShare`(7개), `TaptionWatchSync`(7개), `SeasonPackKit`(8개)의 테스트가 CI에서 전혀 돌지 않는다. 회귀가 CI를 통과해 main에 들어갈 수 있다.
-- **고치는 방법** — 루프에 6개 패키지를 추가한다. `TaptionLedgerCore`는 테스트 파일이 0개라 일단 목록에서 빼고, 테스트를 더한 뒤(아래 2.4) 추가한다.
-
-#### CI-2. CI relay job이 trip-relay를 테스트하지 않음
-- **파일:줄** — `.github/workflows/ci.yml` relay job — `npm test`를 `server/airkorea-proxy`에서만 실행
-- **문제** — 주 중계 서버 `server/trip-relay`(`package.json`의 `test`: `node --test test/*.test.mjs`, 약 280건)가 CI에서 돌지 않는다. 서버 회귀가 배포 전에 안 잡힌다.
-- **고치는 방법** — relay job에 `npm test`(working-directory `server/trip-relay`) 단계를 추가한다. `tools/admin-console/server.test.mjs`도 같은 job에서 `node --test`로 돌리는 것을 함께 검토한다.
-
-#### CI-3. CI에서 앱 단위 테스트(`TaptionPlanTests`, 약 3,064건)가 돌지 않음
-- **파일:줄** — `.github/workflows/ci.yml` app job — `xcodebuild build`만 하고 `test`가 없음
-- **문제** — 앱 전체 단위 테스트가 로컬에서만 돌고 CI에서는 빌드 성공 여부만 확인한다.
-- **고치는 방법** — 별도 job으로 `xcodebuild test -only-testing:TaptionPlanTests`(시뮬레이터)를 추가한다. 시간·비용이 크면 대표와 상의해 nightly로 돌리는 것도 방법이다. 단, `TravelModeView.swift` actor 격리 오류로 app job이 이미 실패 중인데, 이는 대표 지시로 건드리지 않는 항목이므로 테스트 job 추가와는 별개로 다룬다.
-
-### 1.4 실제 버그·미연결 보안 기능
-
-#### T-03. 시즌 팩 날짜 파싱 미테스트 + 월/일 범위 검증 없음
-- **파일:줄** — `Packages/SeasonPackKit/Sources/SeasonPackKit/Scheduler/SeasonPackWindows.swift:11-30`
-- **문제** — `SeasonPackDateParsing.localDateTime(_:calendar:)`·`hourMinute(_:)` 테스트 0건. 더구나 월·일 범위 검사가 없어 `calendar.date(from:)`이 "2026-13-40" 같은 값을 굴려서 다음 해 날짜로 만들어 버린다(시각만 0...23·0...59 검사). 매니페스트 오타가 조용히 잘못된 기간이 된다. (직접 대조 확인함 — 월/일 검사 없음)
-- **고치는 방법** — 월 1...12·일 1...31(해당 월 일수) 검증 추가 후, 정상/날짜만/시각 포함/무효 월·일·시각 테스트 추가. 같은 패턴의 날짜 정규화 문제는 D29(`LedgerCapture.swift:190, 583`, "2월 31일")도 함께 본다.
+### 1.2 미연결 보안 기능
 
 #### T-08. 생체 보호 백업 검증 진입점이 호출처 없음 (죽은 코드 + 보안 기능 미연결)
 - **파일:줄** — `TaptionPlan/UX/AppModel+Backup.swift:243` (`validateBiometricProtectedData()`), `TaptionPlan/UX/AppModel.swift:892` (`refreshBiometricDataProtectionStatus()`)
@@ -141,11 +52,6 @@
 - **파일:줄** — `server/trip-relay/src/rules.js:145-150`(`deleteRules`), `src/state.js:315-337`(`ruleOps`)
 - **문제** — `deleteRules`는 AI에게 `onlyAI`를 넘기지만, `ruleOps`의 삭제 분기(`state.js:334`)는 `rule.by === "user"`만 건너뛸 뿐, 규칙에 저장된 `keyId`와 지우는 연결의 `keyId`를 비교하지 않는다. MCP `delete_rule` 설명은 "Delete rules you (an AI) saved"인데, 실제로는 연결 A가 연결 B가 만든 AI 규칙을 지울 수 있다. `rulePut`도 같은 id면 다른 AI의 규칙을 덮어쓴다(`state.js:291-312`, `keyId` 비교 없음).
 - **고치는 방법** — `ruleOps`에 호출자의 `keyId`를 넘기고, `onlyAI`일 때 `rule.by === "ai" && rule.keyId && rule.keyId !== callerKeyId`면 건너뛰거나 `forbidden`을 돌려준다. `rulePut`의 덮어쓰기에도 같은 검사를 적용한다. (의도된 공유 동작이라면 MCP 설명을 "any AI rule"로 고친다.)
-
-#### S8. `addPaymentRule` 명령이 정규식 안전 검사를 안 함 (`put_rules`와 불일치)
-- **파일:줄** — `server/trip-relay/src/validate.js:462-465`(`isCommand`의 `addPaymentRule`), 대조: `src/rules.js`의 `safePattern`·`RULE_TYPES.payment_text`
-- **문제** — `put_rules`의 `payment_text` 규칙은 `safePattern`(되돌아보기·역참조·겹친 반복 거부, 300자·묶음 12개 상한)으로 검사하지만, `addPaymentRule` 명령은 길이 300자만 보고 `(?<amount>` 포함 여부만 확인한다. `(?<amount>(a+)+)` 같은 지수 시간 패턴이 그대로 큐에 들어가 앱(iOS NSRegularExpression)이 평가하게 된다. 결제 문자 본문은 짧아 실제 위험은 낮지만, 같은 정규식을 받는 두 경로의 검사 수준이 다르다.
-- **고치는 방법** — `validate.js`의 `addPaymentRule` 검사에 `safePattern`을 재사용한다. (`rules.js`가 `validate.js`를 안 불러오므로 순환 참조 없이 `validate.js`에서 `rules.js`를 import하거나, `safePattern`을 공용 모듈로 옮긴다.) 테스트: `(?<amount>(a+)+)` 같은 패턴이 거절되는 테스트를 `test/payment-rule.test.mjs`에 추가.
 
 #### S9. 규칙 ops의 `baseVersion`이 어긋나도 그대로 적용됨 (낙관적 동시성 미적용)
 - **파일:줄** — `server/trip-relay/src/rules.js:129-142`(`applyRuleOps`), 특히 `:140`
@@ -218,11 +124,6 @@
 - **파일:줄** — `Packages/TaptionPlanStore/Sources/TaptionPlanStore/TaptionBackupFormat.swift:292-309` (301행)
 - **문제** — `TaptionBackupCodec.decompress`가 코덱이 lzfse/zlib이고 `expectedSize > 0`인데 `data`가 비어 있으면 `source.bindMemory(...).baseAddress!`에서 트랩한다. `readSealedFrame`은 `payloadSize == 0`인 프레임을 막지 않는다(크기 검사만 통과하면 됨). 정상 작성기는 이런 프레임을 만들지 않으므로, 인증(GCM)을 통과한 비정상 파일에서만 터진다.
 - **고치는 방법** — `decompress` 시작 부분에 `guard !data.isEmpty else { throw .malformed(...) }`를 넣거나, `readSealedFrame`에서 코덱이 압축일 때 `payloadSize > 0`을 요구한다.
-
-#### D9. `backupAllMonths`가 설정 파일 백업 전에 취소를 확인하지 않는다
-- **파일:줄** — `TaptionPlan/Core/TaptionBackupEngine.swift:289-297` (296행)
-- **문제** — 월 순회 루프 안에서는 매번 `try Task.checkCancellation()`을 하지만, 루프 뒤의 설정 파일 백업(`attempt(.settings, ...)`) 앞에는 검사가 없다. 마지막 월 백업 도중 취소되면 설정 백업이 취소됐는데도 실행된다.
-- **고치는 방법** — 296행 앞에 `try Task.checkCancellation()`을 넣는다.
 
 #### D10. 복원 중 대용량 파일 복호화에는 취소 검사가 없어 취소가 늦게 먹힌다
 - **파일:줄** — `TaptionPlan/Core/TaptionBackupEngine.swift:551-572` (571행)
@@ -808,4 +709,3 @@
 - [server.md](server.md) — 서버 24건(S1–S24) + 테스트 공백 9건, 전수 근거
 - [data.md](data.md) — 데이터·동시성·백업 34건(D1–D34), PROPOSALS 8절 대조표 포함
 - [quality.md](quality.md) — 테스트 공백·중복·일관성·하드코딩·접근성·죽은 코드 전수
-- [my-findings.md](my-findings.md) — CI·조용한 실패·죽은 코드 등 직접 확인 항목 초안

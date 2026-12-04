@@ -1,6 +1,8 @@
 # 여행 모드 개편 계획 (TVM1111A01)
 
-2026-11-11 대표 지시를 모은 계획이다. 단계마다 새 요청 ID로 진행했고, 5절 표의 단계 칸에 코드가 끝난 요청 ID를 적었다(2026-11-18 기준 남은 기기 확인과 코드는 `test.md` `## 남은 작업` 「여행·공유」). Taption Trip 쪽 근거는 `docs/TRIP_PORT_ANALYSIS.md`에 있다.
+2026-11-11 대표 지시를 모은 계획이다. 단계마다 새 요청 ID로 진행한다. Taption Trip 쪽 근거는 `docs/TRIP_PORT_ANALYSIS.md`에 있다.
+
+지금 상태(2026-12-04): T0 끝, T1~T3 코드 끝(기기 눈 확인 남음), T4는 손으로 빠르게 넣기·끌어서 옮기기(`2a424164`)·AI 다시 가져올 때 손 입력 지키기(TVQ1130A01)까지 끝. 남은 기기 확인과 코드는 `test.md` `## 남은 작업` 「여행·공유」 TVM1111A01 줄. 2026-11-11 코드 조사(옛 3절)는 T0~T3로 풀려 지웠다.
 
 ## 1. 컨셉 (대표)
 
@@ -28,20 +30,6 @@
 
 재생 속도 규칙: 탈것 이동은 빠르게, 걸어다닌 구간과 사진 있는 곳은 느리게 해서 앨범처럼 다 보여 주고, 찍은 영상은 하이라이트 2~3초씩. 결과는 세로 한 편의 영상 클립.
 
-## 3. 지금 코드에서 확인한 것
-
-- `isTravelMode`는 저장하지 않는 `@State`이고(MapHomeView.swift:509), 바꾸는 것은 하단 바 내용, 날짜 하한, 사이드바 구간(계획으로 바꿔 그림), 가계부에 넘기는 여행 번호뿐이다. 지도 핀·경로·재생은 모드와 무관하게 그려진다.
-- **여행이라는 덩어리가 없다.** 일정(`TravelTripItem`)과 핀(`TravelPlanStop`)에 `tripID`만 있고, 여행 제목은 저장되지 않는다. 이름이 남는 곳은 가계부 `LedgerTrip.name`뿐이다.
-- 일정과 핀은 `AppFeatureSettings` 스냅샷 설정에 있다(SQLite 기록 아님). 일정 하나마다 `PlanRecord`도 만든다.
-- **일정 시각·길이를 고치는 함수와 화면이 없다.** `PlanRecord` 쪽 `movePlan`·`resizePlan`만 있다.
-- **계획과 실제를 비교하는 코드가 없다.** 사이드바는 여행 일정이 있는 날이면 기록 대신 계획을 그린다(`travelSidebarSegments ?? timeRailSegments`).
-- AI 가져오기 JSON의 `travelFromPrevious {mode, minutes}`는 미리보기에만 쓰고 버린다. 이동 수단 목록은 자동 기록의 `TravelMode`(걷기·달리기·자전거·버스·지하철·택시·자동차·기차·비행기·배)를 계획에도 쓸 수 있다.
-- 사이드바는 SwiftUI이고 시각↔좌표·줌 계산이 `MapHomeTimeSidebarMath`에 따로 있어 계획표가 같이 쓸 수 있다. 끌어 옮기기·늘이기·스냅의 본보기는 `MapHomeNLEClipEditor`.
-- 지도를 위쪽으로 줄이는 자리는 `vectorMapContentInsets` 한 곳과 Apple 지도 `layoutMargins`.
-- 재생: 하루 재생, 영상 내보내기, 구간 재생, 배경 음악 10곡, 사진 층(`MapHomePhotoLayer`)과 사진 권한이 이미 있다. 동영상 클립 합성 지원 여부는 확인 전이다.
-- 가계부: 여행 장부·예산 이체·정산이 있다. 통화별 지갑과 환전 기록은 없다(기록 종류가 지출·수입뿐).
-- 여행 모드 UI 시험과 접근성 식별자는 없다.
-
 ## 4. 구조 원칙
 
 - 여행 모드는 일상 화면(`MapHomeView`)의 분기가 아니라 독립된 화면으로 세운다. 일상 화면의 배치는 건드리지 않는다.
@@ -54,11 +42,10 @@
 
 | 단계 | 내용 | 저장 변경 | 선행 |
 |---|---|---|---|
-| T0 (끝: TVA1111A01) | 여행 단위 세우기: 여행(id·이름·기간·목적지) 저장, 가계부 여행 장부와 같은 id로 묶기, 당일치기, 일정 시각 고치는 함수 | 있음 | U2 |
 | T1 (코드 끝: TVB1112A01, 기기 화면 확인 남음) | 여행 모드 껍데기: 여행 목록 → 여행 화면, 전용 메뉴, 일상 화면의 여행 분기 걷어내기 | 없음 | T0 |
 | T2 (코드 끝: TVC1112A01, 기기 화면 확인 남음) | 사이드바 두 줄: 계획 띠 + 실제 띠, 어긋남 판정(없던 방문·건너뜀·밀림·수단 다름) | 없음 | T1 |
 | T3 (코드 끝: TVD1112A01, 기기 확인 남음) | 계획표 시트(보기): 분류 열, 지금 선, 사이드바와 상태 공유, 올리면 사이드바 숨김, 지도 위쪽으로 | 없음 | T2 |
-| T4 | 계획표 편집: 끌어서 옮기기·길이 조절·스냅, 되돌리기 | 없음 | T3 |
+| T4 (끌어서 옮기기 끝: TVQ1112A01) | 계획표 편집: 길이 조절·스냅, 같은 열 겹친 칸, 되돌리기 | 없음 | T3 |
 | T5 | WBS 선 연결: 연결선 저장, 직각 경로 계산(Trip `TimelineConnectionRoute` 이식), 연결 편집 | 있음 | T4 |
 | T6 | 경로 구성: 일정 사이 이동 수단·예상 시간 저장, 수단별 지도 경로(Apple 길찾기, 분석 문서 U8), 실제 수단과 비교 | 있음 | T3 |
 | T6b | 날씨: 일정 장소·시각별 예보를 일차 칩·계획표·사이드바에, 비 예보와 바깥 일정 겹침 표시, 캐시는 지도 캐시 규칙(bounded) | 없음 | T3 |
@@ -69,7 +56,7 @@
 | T11 | 재생 1: 여행 재생 화면(경로·사진·한 일), 속도 규칙, 건강 수치 빼기 | 없음 | T1 |
 | T12 | 재생 2: 사진 앨범 구간, 영상 하이라이트 2~3초, 세로 영상 내보내기, 음악 박자 | 없음 | T11 |
 
-순서 제안: U2 마무리 → T0 → T1 → T2 → T3(여기까지가 「사이드바 ↔ 계획표」 뼈대) → T7 → T4 → T6 → T5 → T8 → T11 → T12 → T9 → T10.
+순서 제안: T1~T3 기기 확인 → T7 → T4 나머지 → T6 → T5 → T8 → T11 → T12 → T9 → T10.
 
 ## 6. 대표가 고른 것 (2026-11-11 객관식)
 
@@ -127,10 +114,9 @@
 ### 8-2. 여행 모드에 모자란 것
 
 1. 여행 단위 읽기가 없다: AI가 여행 목록과 여행 하나의 전체 계획(시각·수단·금액·연결)을 읽지 못한다.
-2. 시간 일정 고치기가 없다: 핀과 상태만 고친다. 시각·종류·장소·수단·금액을 일정 단위로 못 바꾼다.
 3. `send_trip_plan`은 통째 교체라 사용자가 손으로 고친 시각·연결선을 지운다. 고친 뒤에는 되돌리기가 없다(미리보기만 있음).
 4. 스키마 v1에 없는 칸: 여행지 나라·통화, 예산, 일정별 계획 금액, 선 연결, 실내 여부.
-5. 이동 수단 이름이 세 군데서 다르다: 가져오기 JSON(`walk transit car taxi flight`), 서버 `TRAVEL_MODES`(`walk subway bus car train flight`), 앱 자동 기록(`walking running cycling bus subway taxi car train airplane ship`). 배·택시·자전거가 빠진 곳이 있다.
+5. 이동 수단 이름이 세 군데서 다르다: 가져오기 JSON(`walk transit car taxi flight`), 서버 `TRAVEL_MODES`(지금 `walk subway bus car train flight run cycling taxi ship`), 앱 자동 기록(`walking running cycling bus subway taxi car train airplane ship`). 변환표를 한 곳에 두는 일이 남았다.
 6. 계획과 실제의 비교 결과를 AI가 읽을 길이 없다(기록 완성을 도울 수 없음).
 7. 돈: 지출을 여행·일정에 붙이기, 현금/카드 구분, 환전 기록 명령이 없다.
 
@@ -160,7 +146,7 @@
 
 쓰기(모두 기존 대기열로, 바로 반영, 「AI가 한 일」에서 되돌리기):
 - `create_trip`, `update_trip`(이름·기간·여행지·통화·예산).
-- `add_trip_item`, `update_trip_item`(시각·종류·장소·상태·수단·분·금액), `delete_trip_item`.
+- `update_trip_item`에 수단·분·금액 칸(`add_trip_item`·`update_trip_item`·`delete_trip_item` 자체는 서버 `actions.js`에 있음).
 - `connect_trip_items`, `disconnect_trip_items`.
 - `send_trip_plan` v2: `merge`/`replace`, `baseRevision`. 통째 교체도 바로 반영하되 반영 전 여행 전체를 한 묶음으로 되돌릴 수 있게 남긴다. 한도는 1건으로 센다.
 - `confirm_trip_item {tripId,itemId, done|skipped, actualStart?, actualEnd?}`: 계획을 실제 기록과 맞춰 확정.
@@ -182,6 +168,6 @@ AI 확인 목록(`get_ai_tasks`)에 여행 종류를 더한다: `trip_gap`(빈 �
 | 단계 | AI 쪽 |
 |---|---|
 | T0 뒤 | 스키마 v2 읽기(여행지·통화·예산·수단·금액 저장), `list_trips`, `get_trip`, 수단 이름 맞춤 |
-| T4·T6 뒤 | `add/update/delete_trip_item`, 연결 명령, `send_trip_plan` v2(merge·판 번호·통째 되돌리기) |
+| T4·T6 뒤 | 연결 명령, `send_trip_plan` v2(merge·판 번호·통째 되돌리기) |
 | T2 뒤 | `get_trip_compare`, `confirm_trip_item`, 여행 AI 확인 목록 |
 | T8 뒤 | 지출의 여행·일정·현금/카드, `add_exchange` |
