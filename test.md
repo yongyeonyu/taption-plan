@@ -230,7 +230,7 @@
 - 해결(2차, 사진 중심 세로 영상): 영상 만들기 화면에 「사진 쇼츠」 모양을 더했다. 고른 기간의 사진(화면 캡처·가린 사진 제외)에서 추천 24장을 골라 두고, 격자에서 눌러 넣고 뺀다(최대 40장, 후보 120장). 「쇼츠 만들기」가 찍은 순서대로 세로(9:16) MP4를 만들어 사진 앱에 저장한다. 사진마다 머문 곳 이름과 날짜를 적고, 가로 사진은 흐린 바탕 위에 잘리지 않게 그린다. 음악은 영상 화면에서 고른 것을 쓴다. 코드는 `TravelMapVideoSection.swift` 끝(`TravelShortsVideoRenderer`·`TravelShortsVideoSection`).
 - 남은 것: 도착 도장을 영상에 넣기(TPS1204A01이 main에 들어간 뒤), 지도 이동을 섞는 판(대표 결정 대기), 새 문구 번역(메인 세션).
 - 검증 기준: `TravelShortsTests` 4건. 영상·화면은 만든 뒤 시뮬레이터 눈 확인.
-- 상태(2026-12-04): 맥에서 커밋 `2655be2d`의 `swift test --package-path Packages/TaptionPlanStore --filter TravelShortsTests` 4건 실행·실패 0. 그 뒤 더한 영상 만들기·고르는 화면은 빌드·눈 확인 안 함(클라우드 세션).
+- 상태(2026-12-04): 맥에서 커밋 `2655be2d`의 `swift test --package-path Packages/TaptionPlanStore --filter TravelShortsTests` 4건 실행·실패 0. 커밋 `bf5b3b8d`에서 앱 Debug 빌드 성공, 가짜 그림 3장으로 프레임 4장을 뽑아 확인(글자 가독성, 가로·정사각 사진 바탕 채움, 넘어가는 겹침), `render`로 6.0초·1080x1920·30fps HEVC mp4가 뒤집힘 없이 만들어짐(`build/validation/TSV1204A01/`). 그 뒤 글자를 위로 올리고(아래 4분의 1 비움) 가로 사진을 1.5배까지 키웠으며 이 고침은 다시 확인 전이다. 안 본 것: 음악을 넣은 경우, 실제 사진첩 사진(HEIC·회전), 사진이 많을 때의 메모리, 사진 고르는 화면, 실기기.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.

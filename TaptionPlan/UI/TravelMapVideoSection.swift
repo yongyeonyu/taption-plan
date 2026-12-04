@@ -271,6 +271,10 @@ final class TravelShortsVideoRenderer {
     static let size = CGSize(width: 360, height: 640)
     /// 사진 한 장이 앞 사진 위로 나타나는 구간(그 사진 시간의 몫).
     static let fadeShare = 0.18
+    /// 글자 윗줄이 화면 아래에서 떨어진 거리. 쇼츠·릴스 앱의 아래쪽 단추·설명에 가리지 않게 아래 4분의 1은 비운다.
+    static let captionBottom: CGFloat = 196
+    /// 가로 사진을 잘리지 않는 크기보다 이만큼까지 키운다(양옆이 조금 잘린다). 너무 작게 보이지 않게 한다.
+    static let landscapeBoost: CGFloat = 1.5
 
     let slides: [Slide]
     let scale: CGFloat = 3
@@ -381,8 +385,8 @@ final class TravelShortsVideoRenderer {
             locations: [0, 1]
         ), let context = UIGraphicsGetCurrentContext() {
             context.saveGState()
-            context.clip(to: CGRect(x: 0, y: bounds.height - 190, width: bounds.width, height: 190))
-            context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: bounds.height - 190), end: CGPoint(x: 0, y: bounds.height), options: [])
+            context.clip(to: CGRect(x: 0, y: bounds.height - 280, width: bounds.width, height: 280))
+            context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: bounds.height - 280), end: CGPoint(x: 0, y: bounds.height), options: [])
             context.restoreGState()
         }
         let slide = slides[index]
@@ -390,12 +394,12 @@ final class TravelShortsVideoRenderer {
         paragraph.lineBreakMode = .byTruncatingTail
         if !slide.caption.isEmpty {
             (slide.caption as NSString).draw(
-                in: CGRect(x: 20, y: bounds.height - 96, width: bounds.width - 40, height: 30),
+                in: CGRect(x: 20, y: bounds.height - Self.captionBottom, width: bounds.width - 40, height: 30),
                 withAttributes: [.font: UIFont.systemFont(ofSize: 22, weight: .bold), .foregroundColor: UIColor.white, .paragraphStyle: paragraph]
             )
         }
         (slide.dateText as NSString).draw(
-            in: CGRect(x: 20, y: bounds.height - 64, width: bounds.width - 40, height: 20),
+            in: CGRect(x: 20, y: bounds.height - Self.captionBottom + 32, width: bounds.width - 40, height: 20),
             withAttributes: [
                 .font: UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
                 .foregroundColor: UIColor.white.withAlphaComponent(0.86), .paragraphStyle: paragraph,
@@ -403,7 +407,7 @@ final class TravelShortsVideoRenderer {
         )
     }
 
-    /// 세로 사진은 화면을 채우고, 가로 사진은 흐리게 채운 위에 잘리지 않게 한 번 더 그린다.
+    /// 세로 사진은 화면을 채우고, 가로 사진은 흐리게 채운 위에 조금 키워 한 번 더 그린다.
     private func drawPhoto(_ image: UIImage, zoom: CGFloat, alpha: CGFloat) {
         let size = Self.size
         guard image.size.width > 0, image.size.height > 0 else { return }
@@ -416,7 +420,7 @@ final class TravelShortsVideoRenderer {
         let fit = min(size.width / image.size.width, size.height / image.size.height)
         if image.size.width / image.size.height > 0.8 {
             image.draw(in: rect(fill * zoom), blendMode: .normal, alpha: alpha * 0.32)
-            image.draw(in: rect(fit * zoom), blendMode: .normal, alpha: alpha)
+            image.draw(in: rect(min(fill, fit * Self.landscapeBoost) * zoom), blendMode: .normal, alpha: alpha)
         } else {
             image.draw(in: rect(fill * zoom), blendMode: .normal, alpha: alpha)
         }
