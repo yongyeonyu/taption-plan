@@ -83,7 +83,7 @@ extension MapHomeView {
             MapHomePlaybackPhotoStrip(minute: minute, photos: playbackPhotos)
                 .padding(.horizontal, isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelSideInset : 0)
                 .scaleEffect(isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelScale : 1, anchor: .bottom)
-                .padding(.leading, 12).padding(.trailing, trailing).padding(.bottom, MapHomePlaybackPhotoStrip.bottomInset)
+                .padding(.leading, 12).padding(.trailing, trailing).padding(.bottom, MapHomePlaybackPhotoStrip.bottomInset + (isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelBottomLift : 0))
         } else if let photoBrowserSelection, !isDayPlaybackRunning, !browsablePhotos.isEmpty {
             // 메뉴·달력·요약·장소 상세 같은 창이 뜨면 가리기만 한다. 뷰를 없애면 넘겨 보던 사진 번호가 사라진다(PHO1124A01 → REV1124A02).
             let isCovered = isPhotoRingCovered

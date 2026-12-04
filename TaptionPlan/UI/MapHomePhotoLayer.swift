@@ -849,6 +849,8 @@ struct MapHomePlaybackPhotoStrip: View {
     static let travelScale: CGFloat = 1.25
     /// 키우기 전에 양옆에서 줄여 두는 폭. 375pt 화면에서 키운 띠가 화면 안에 든다.
     static let travelSideInset: CGFloat = 36
+    /// 키우면 호가 내려가는 깊이도 함께 커져 아래 단추 줄 뒤로 들어간다. 그만큼 띠를 올린다.
+    static let travelBottomLift: CGFloat = 28
     static let bottomInset: CGFloat = 104
     /// 새 사진이 크게 보이는 시간(대표 지시). 지나면 다른 칸과 같은 크기로 돌아간다.
     static let enlargedSeconds: UInt64 = 2

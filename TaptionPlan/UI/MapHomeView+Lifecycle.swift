@@ -81,10 +81,10 @@ extension MapHomeView {
         .task(id: tripLegsOnSelectedDay.map(\.routeKey)) { await TravelRouteStore.home.load(legs: tripLegsOnSelectedDay) }
         // 배지만 선택한 분을 읽게 따로 감싼다. 홈 본문이 읽으면 시간을 끌 때 분마다 홈 전체를 다시 그린다(PRF1202A01).
         .overlay(alignment: .bottom) { MapHomeObservingView { tripLegBadge.padding(.bottom, 150) } }
-        // 위쪽 통계 상자의 숫자를 가리지 않게 화면 오른쪽 가운데보다 조금 위에 찍는다.
-        .overlay(alignment: .trailing) {
+        // 오른쪽 위 통계 상자와 가운데 고양이 말풍선을 가리지 않게, 조금 줄여 화면 왼쪽 가운데보다 위에 찍는다.
+        .overlay(alignment: .leading) {
             MapHomeObservingView {
-                tripArrivalStampOverlay.padding(.trailing, (isSidebarVisible ? timeRailWidth + 12 : 12) + 16).offset(y: -70)
+                tripArrivalStampOverlay.scaleEffect(0.82, anchor: .leading).padding(.leading, 14).offset(y: -100)
             }
         }
         .onChange(
