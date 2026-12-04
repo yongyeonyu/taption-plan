@@ -685,26 +685,42 @@ enum AssistantTripPlans {
     static func make(
         trips: [TravelTrip], items: [TravelTripItem], today: String, mask: (String, Int) -> String
     ) -> [AssistantAppState.TripPlan] {
-        let byTrip = Dictionary(grouping: items, by: \.tripID)
-        func rank(_ trip: TravelTrip) -> (Int, Int) {
-            let end = max(trip.startDay, trip.endDay)
+        let byTrip: [String: [TravelTripItem]] = Dictionary(grouping: items, by: \.tripID)
+        // (묶음, 날 수): 0 여행 중, 1 다가옴(시작까지), 2 지남(끝난 뒤).
+        func rank(_ trip: TravelTrip) -> (group: Int, days: Int) {
+            let end: String = max(trip.startDay, trip.endDay)
             if trip.startDay <= today, today <= end { return (0, 0) }
             if trip.startDay > today { return (1, TravelTripDay.days(from: today, to: trip.startDay) ?? 0) }
             return (2, TravelTripDay.days(from: end, to: today) ?? 0)
         }
-        let wanted = trips
-            .filter { !$0.isWish && TravelTripDay.components($0.startDay) != nil && !(byTrip[$0.id] ?? []).isEmpty }
-            .map { (trip: $0, rank: rank($0)) }
-            .filter { $0.rank.0 != 2 || $0.rank.1 <= pastDays }
-            .sorted { $0.rank == $1.rank ? $0.trip.id < $1.trip.id : $0.rank < $1.rank }
-            .prefix(tripLimit)
-        return wanted.map { entry in
-            let rows = (byTrip[entry.trip.id] ?? [])
-                .sorted { $0.start == $1.start ? $0.itemID < $1.itemID : $0.start < $1.start }
-                .prefix(itemLimit)
-                .map { item(from: $0, mask: mask) }
-            return AssistantAppState.TripPlan(tripId: entry.trip.id, revision: revision(rows), items: rows)
+        struct Ranked {
+            let trip: TravelTrip
+            let group: Int
+            let days: Int
         }
+        var ranked: [Ranked] = []
+        for trip in trips {
+            guard !trip.isWish, TravelTripDay.components(trip.startDay) != nil, byTrip[trip.id]?.isEmpty == false else { continue }
+            let value = rank(trip)
+            if value.group == 2, value.days > pastDays { continue }
+            ranked.append(Ranked(trip: trip, group: value.group, days: value.days))
+        }
+        ranked.sort { (lhs: Ranked, rhs: Ranked) -> Bool in
+            if lhs.group != rhs.group { return lhs.group < rhs.group }
+            if lhs.days != rhs.days { return lhs.days < rhs.days }
+            return lhs.trip.id < rhs.trip.id
+        }
+        var plans: [AssistantAppState.TripPlan] = []
+        for entry in ranked.prefix(tripLimit) {
+            var sorted: [TravelTripItem] = byTrip[entry.trip.id] ?? []
+            sorted.sort { (lhs: TravelTripItem, rhs: TravelTripItem) -> Bool in
+                lhs.start == rhs.start ? lhs.itemID < rhs.itemID : lhs.start < rhs.start
+            }
+            var rows: [AssistantAppState.TripPlan.Item] = []
+            for row in sorted.prefix(itemLimit) { rows.append(item(from: row, mask: mask)) }
+            plans.append(AssistantAppState.TripPlan(tripId: entry.trip.id, revision: revision(rows), items: rows))
+        }
+        return plans
     }
 
     static func item(from item: TravelTripItem, mask: (String, Int) -> String) -> AssistantAppState.TripPlan.Item {
