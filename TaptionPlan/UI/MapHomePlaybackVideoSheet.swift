@@ -42,6 +42,8 @@ struct MapHomePlaybackVideoSheet: View {
     @State private var isTravelMapBusy = false
 
     private var isTravelMapStyle: Bool { styleRaw == "cities" }
+    /// 사진 쇼츠(TSV1204A01). 경로를 읽지 않고 기간 안 사진만 쓴다.
+    private var isShortsStyle: Bool { styleRaw == "shorts" }
 
     /// 0은 기간에 따라 자동.
     private static let lengthChoices = [0, 30, 60, 90, 180]
@@ -94,17 +96,22 @@ struct MapHomePlaybackVideoSheet: View {
             }
             if (phase == .idle || isFailed) && !isTravelMapBusy {
                 choiceRow(
-                    [("route", language.text("경로 재생", "Route playback")), ("cities", language.text("도시 여행 지도", "City travel map"))],
-                    selected: isTravelMapStyle ? "cities" : "route"
+                    [
+                        ("route", language.text("경로 재생", "Route playback")), ("cities", language.text("도시 여행 지도", "City travel map")),
+                        ("shorts", language.text("사진 쇼츠", "Photo short")),
+                    ],
+                    selected: isShortsStyle ? "shorts" : (isTravelMapStyle ? "cities" : "route")
                 ) { styleRaw = $0 }
-                if isTravelMapStyle {
+                if isTravelMapStyle || isShortsStyle {
                     MapHomePlaybackRangePicker(language: language)
                 } else {
                     rangeControls
                 }
                 MapHomePlaybackMusicPicker(language: language, canUseAudio: !model.isRecordingVoiceMemo)
             }
-            if isTravelMapStyle {
+            if isShortsStyle {
+                TravelShortsVideoSection(model: model, language: language, span: rangeSpan, isBusy: $isTravelMapBusy)
+            } else if isTravelMapStyle {
                 TravelMapVideoSection(model: model, language: language, span: rangeSpan, isBusy: $isTravelMapBusy)
             } else {
                 routeStatus
@@ -248,7 +255,7 @@ struct MapHomePlaybackVideoSheet: View {
         rangePlan = nil
         missingRangeDays = 0
         if isFailed { phase = .idle }
-        guard preset != .day, !isTravelMapStyle else { return }
+        guard preset != .day, !isTravelMapStyle, !isShortsStyle else { return }
         isLoadingRange = true
         rangeLoadPercent = 0
         defer { isLoadingRange = false }
