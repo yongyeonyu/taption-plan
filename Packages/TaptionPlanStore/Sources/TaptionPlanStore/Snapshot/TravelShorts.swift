@@ -87,6 +87,67 @@ public enum TravelShorts {
         return min(max(total / Double(count), shortestPhotoSeconds), longestPhotoSeconds)
     }
 
+    // MARK: 지도 이동과 섞기(TSV1204A02)
+
+    /// 지도 영상의 한 장면. `frame`은 원래 지도 영상의 프레임 번호이고, `photo`가 있으면 지도를 그 프레임에 세워 둔 채
+    /// 그 사진이 지나가는 중이다(`progress` 0...1).
+    public struct MapStep: Equatable, Sendable {
+        public var frame: Int
+        public var photo: Int?
+        public var progress: Double
+
+        public init(frame: Int, photo: Int?, progress: Double) {
+            self.frame = frame
+            self.photo = photo
+            self.progress = progress
+        }
+    }
+
+    /// 지도 위로 사진 한 장이 지나가는 시간(초). 사진이 많을수록 짧게 해 더해지는 길이를 12초 안팎으로 묶는다.
+    public static func mapSecondsPerPhoto(count: Int) -> Double {
+        guard count > 0 else { return 0 }
+        return min(max(12 / Double(count), 0.5), 1.2)
+    }
+
+    /// 지도 프레임 사이에 사진 장면을 끼운 순서. `photoFrames[i]`는 i번째 사진을 찍은 때의 지도 프레임 번호다
+    /// (범위를 벗어나면 처음·끝으로 당긴다). 같은 프레임에 걸린 사진은 사진 번호 순서로 이어서 지나간다.
+    public static func mapSteps(frameCount: Int, fps: Int, photoFrames: [Int], secondsPerPhoto: Double) -> [MapStep] {
+        guard frameCount > 0 else { return [] }
+        let hold = max(1, Int((secondsPerPhoto * Double(max(1, fps))).rounded()))
+        var byFrame: [Int: [Int]] = [:]
+        for (photo, frame) in photoFrames.enumerated() {
+            byFrame[min(max(frame, 0), frameCount - 1), default: []].append(photo)
+        }
+        var steps: [MapStep] = []
+        steps.reserveCapacity(frameCount + photoFrames.count * hold)
+        for frame in 0..<frameCount {
+            steps.append(MapStep(frame: frame, photo: nil, progress: 0))
+            guard let photos = byFrame[frame] else { continue }
+            for photo in photos {
+                for tick in 0..<hold {
+                    steps.append(MapStep(frame: frame, photo: photo, progress: Double(tick) / Double(hold)))
+                }
+            }
+        }
+        return steps
+    }
+
+    /// 사진을 찍은 때에 해당하는 지도 프레임 번호. `frameTimes`는 프레임마다의 시각(모르면 nil)이고 뒤로 가지 않는다고 본다.
+    /// 그 시각 이후의 첫 프레임을 고르고, 없으면 마지막 프레임이다. 사진은 찍은 순서로 준다.
+    public static func photoFrames(photoTimes: [Date], frameTimes: [Date?]) -> [Int] {
+        guard !frameTimes.isEmpty else { return [] }
+        var result: [Int] = []
+        var cursor = 0
+        for time in photoTimes {
+            while cursor < frameTimes.count - 1 {
+                if let frameTime = frameTimes[cursor], frameTime >= time { break }
+                cursor += 1
+            }
+            result.append(cursor)
+        }
+        return result
+    }
+
     /// `second`에 보일 사진 차례와 그 사진 안에서의 진행(0...1). 끝난 뒤에는 마지막 사진의 1.
     public static func frame(atSecond second: Double, count: Int) -> (index: Int, progress: Double)? {
         guard count > 0 else { return nil }

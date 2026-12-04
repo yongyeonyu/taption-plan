@@ -36,6 +36,29 @@ final class TravelShortsTests: XCTestCase {
         XCTAssertEqual(TravelShorts.recommended(photos, limit: 4), ["a", "c", "x1", "y1"])
     }
 
+    func testMapStepsHoldTheMapWhilePhotosPass() {
+        let steps = TravelShorts.mapSteps(frameCount: 4, fps: 2, photoFrames: [1, 1, 99], secondsPerPhoto: 1)
+        XCTAssertEqual(steps.map(\.frame), [0, 1, 1, 1, 1, 1, 2, 3, 3, 3], "사진 한 장에 두 프레임씩 지도를 세운다")
+        XCTAssertEqual(steps.map(\.photo), [nil, nil, 0, 0, 1, 1, nil, nil, 2, 2], "범위를 넘는 사진은 마지막 프레임에 붙는다")
+        XCTAssertEqual(steps[2].progress, 0, accuracy: 1e-9)
+        XCTAssertEqual(steps[3].progress, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(TravelShorts.mapSteps(frameCount: 3, fps: 30, photoFrames: [], secondsPerPhoto: 1).count, 3)
+        XCTAssertTrue(TravelShorts.mapSteps(frameCount: 0, fps: 30, photoFrames: [0], secondsPerPhoto: 1).isEmpty)
+        XCTAssertEqual(TravelShorts.mapSecondsPerPhoto(count: 5), 1.2, accuracy: 1e-9)
+        XCTAssertEqual(TravelShorts.mapSecondsPerPhoto(count: 20), 0.6, accuracy: 1e-9)
+        XCTAssertEqual(TravelShorts.mapSecondsPerPhoto(count: 40), 0.5, accuracy: 1e-9)
+    }
+
+    func testPhotoFramesFollowTheMapClock() {
+        let times: [Date?] = [nil, base, base.addingTimeInterval(100), nil, base.addingTimeInterval(300)]
+        let frames = TravelShorts.photoFrames(
+            photoTimes: [base.addingTimeInterval(-50), base.addingTimeInterval(100), base.addingTimeInterval(150), base.addingTimeInterval(999)],
+            frameTimes: times
+        )
+        XCTAssertEqual(frames, [1, 2, 4, 4], "그 시각 이후의 첫 프레임, 없으면 마지막")
+        XCTAssertEqual(TravelShorts.photoFrames(photoTimes: [base], frameTimes: []), [])
+    }
+
     func testLengthStaysBetweenSixAndThirtySeconds() throws {
         XCTAssertEqual(TravelShorts.secondsPerPhoto(count: 0), 0)
         XCTAssertEqual(TravelShorts.secondsPerPhoto(count: 3), 2.0, accuracy: 1e-9, "적으면 6초를 채운다")

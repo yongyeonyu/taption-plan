@@ -428,11 +428,22 @@ final class TravelShortsVideoRenderer {
 }
 
 /// 재생 영상 시트의 「사진 쇼츠」 칸. 기간 안 사진에서 추천을 골라 두고, 눌러서 넣고 뺀 뒤 세로 영상으로 만들어 사진 앱에 저장한다.
+/// 쇼츠 바탕이 되는 지도 영상(TSV1204A02). 시트가 기간에 맞는 렌더러와 프레임 시각을 넘긴다.
+struct TravelShortsMapBase {
+    let renderer: MapHomePlaybackVideoRenderer
+    /// 프레임 번호·프레임·fps → 그 프레임이 보여 주는 시각.
+    let dateOfFrame: (Int, MapHomePlaybackTimeline.Frame, Int) -> Date?
+}
+
 struct TravelShortsVideoSection: View {
     let model: AppModel
     let language: MapHomeLanguage
     let span: TimeSpan
     @Binding var isBusy: Bool
+    /// 이동 기록을 읽는 중이면 true. 다 읽을 때까지 만들기 단추를 막는다.
+    var isMapLoading = false
+    /// 지도 이동 영상. 이동 기록이 없으면 nil을 돌려주고, 그때는 사진만으로 만든다.
+    var makeBase: (@MainActor () -> TravelShortsMapBase?)?
 
     private enum Phase: Equatable {
         case idle, rendering, saving, saved
@@ -506,6 +517,7 @@ struct TravelShortsVideoSection: View {
 
     private var summary: String {
         let count = selected.count
+        if makeBase != nil { return language.text("사진 \(count)장 · 지도 이동과 함께", "\(count) photos · with the map route") }
         let seconds = Int((TravelShorts.secondsPerPhoto(count: count) * Double(count)).rounded())
         return language.text("사진 \(count)장 · 약 \(seconds)초", "\(count) photos · about \(seconds)s")
     }
@@ -524,10 +536,11 @@ struct TravelShortsVideoSection: View {
             break
         }
         if isLoading { return language.text("이 기간의 사진을 찾는 중입니다.", "Finding photos in this period.") }
+        if isMapLoading { return language.text("이 기간의 이동 기록을 읽는 중입니다.", "Reading the route for this period.") }
         if candidates.isEmpty { return language.text("이 기간에 찍은 사진이 없습니다.", "No photos in this period.") }
         return language.text(
-            "추천 사진을 골라 두었습니다. 사진을 눌러 넣거나 뺄 수 있습니다.",
-            "Recommended photos are picked. Tap a photo to add or remove it."
+            "지도에서 이동하다가 사진을 찍은 곳에 닿으면 그 사진이 지나갑니다. 사진을 눌러 넣거나 뺄 수 있습니다.",
+            "The map plays your route and each photo passes where it was taken. Tap a photo to add or remove it."
         )
     }
 
@@ -584,8 +597,8 @@ struct TravelShortsVideoSection: View {
                     .background(Color.tpPrimaryFill, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
             }
             .buttonStyle(.plain)
-            .disabled(selected.isEmpty)
-            .opacity(selected.isEmpty ? 0.5 : 1)
+            .disabled(selected.isEmpty || isMapLoading)
+            .opacity(selected.isEmpty || isMapLoading ? 0.5 : 1)
             .accessibilityIdentifier("travelShortsMake")
         }
     }
@@ -636,19 +649,43 @@ struct TravelShortsVideoSection: View {
             slides.append(.init(id: candidate.id, caption: candidate.caption, dateText: formatter.string(from: candidate.takenAt)))
         }
         guard !slides.isEmpty else { return }
-        let renderer = TravelShortsVideoRenderer(slides: slides) { id in
+        let photosOnly = TravelShortsVideoRenderer(slides: slides) { id in
             await MapHomePhotoImageLoader.shared.image(localIdentifier: id, side: 360)
         }
-        renderer.music = MapHomePlaybackMusicTrack.stored(musicRaw)?.url
+        let music = MapHomePlaybackMusicTrack.stored(musicRaw)?.url
+        photosOnly.music = music
+        var mapRenderer: MapHomePlaybackVideoRenderer?
+        if let base = makeBase?() {
+            var photos: [MapHomeVideoPhotoInserts.Photo] = []
+            for candidate in candidates where selected.contains(candidate.id) {
+                photos.append(.init(id: candidate.id, takenAt: candidate.takenAt, caption: candidate.caption))
+            }
+            base.renderer.photoInserts = MapHomeVideoPhotoInserts(photos: photos, dateOfFrame: base.dateOfFrame) { id in
+                await MapHomePhotoImageLoader.shared.image(localIdentifier: id, side: 360)
+            }
+            base.renderer.music = music
+            mapRenderer = base.renderer
+        }
         progress = 0
         phase = .rendering
-        task = Task { await run(renderer) }
+        task = Task { await run(map: mapRenderer, photosOnly: photosOnly) }
     }
 
-    private func run(_ renderer: TravelShortsVideoRenderer) async {
+    private func run(map: MapHomePlaybackVideoRenderer?, photosOnly: TravelShortsVideoRenderer) async {
         do {
-            let url = try await renderer.render { value in
+            let report = { (value: Double) in
                 if value != progress { progress = value }
+            }
+            let url: URL
+            if let map {
+                do {
+                    url = try await map.render(progress: report)
+                } catch MapHomePlaybackVideoError.empty {
+                    // 이동 기록이 없는 기간은 사진만으로 만든다.
+                    url = try await photosOnly.render(progress: report)
+                }
+            } else {
+                url = try await photosOnly.render(progress: report)
             }
             defer { try? FileManager.default.removeItem(at: url) }
             try Task.checkCancellation()

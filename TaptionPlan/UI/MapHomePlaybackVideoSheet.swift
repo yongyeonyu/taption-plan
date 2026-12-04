@@ -110,7 +110,10 @@ struct MapHomePlaybackVideoSheet: View {
                 MapHomePlaybackMusicPicker(language: language, canUseAudio: !model.isRecordingVoiceMemo)
             }
             if isShortsStyle {
-                TravelShortsVideoSection(model: model, language: language, span: rangeSpan, isBusy: $isTravelMapBusy)
+                TravelShortsVideoSection(
+                    model: model, language: language, span: rangeSpan, isBusy: $isTravelMapBusy,
+                    isMapLoading: isLoadingRange, makeBase: makeShortsBase
+                )
             } else if isTravelMapStyle {
                 TravelMapVideoSection(model: model, language: language, span: rangeSpan, isBusy: $isTravelMapBusy)
             } else {
@@ -255,7 +258,7 @@ struct MapHomePlaybackVideoSheet: View {
         rangePlan = nil
         missingRangeDays = 0
         if isFailed { phase = .idle }
-        guard preset != .day, !isTravelMapStyle, !isShortsStyle else { return }
+        guard preset != .day, !isTravelMapStyle else { return }
         isLoadingRange = true
         rangeLoadPercent = 0
         defer { isLoadingRange = false }
@@ -344,6 +347,23 @@ struct MapHomePlaybackVideoSheet: View {
             .buttonStyle(.plain)
             .disabled(!canStart)
             .opacity(canStart ? 1 : 0.5)
+        }
+    }
+
+    /// 사진 쇼츠의 바탕 지도 영상(TSV1204A02). 경로 재생과 같은 렌더러를 쓰고 프레임이 가리키는 시각만 더 넘긴다.
+    private func makeShortsBase() -> TravelShortsMapBase? {
+        if preset == .day {
+            guard let renderer = makeRenderer(hiddenPlaces) else { return nil }
+            renderer.fps = MapHomePlaybackVideoRenderer.dayFPS
+            renderer.capturesAtPlaybackSpeed = false
+            let dayStart = Calendar.autoupdatingCurrent.startOfDay(for: selectedDate)
+            return TravelShortsMapBase(renderer: renderer) { _, frame, _ in dayStart.addingTimeInterval(frame.minute * 60) }
+        }
+        guard let plan = rangePlan, let renderer = makeRangeRenderer(plan) else { return nil }
+        renderer.fps = MapHomePlaybackVideoRenderer.rangeFPS
+        renderer.capturesAtPlaybackSpeed = true
+        return TravelShortsMapBase(renderer: renderer) { index, _, fps in
+            plan.position(atSecond: Double(index) / Double(max(1, fps))).map { Date(timeIntervalSinceReferenceDate: $0.time) }
         }
     }
 
