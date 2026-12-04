@@ -134,7 +134,7 @@ struct LedgerSheet: View {
                         LabeledContent {
                             Text(LedgerMoney.text(rollup.amountKRW, language: language)).foregroundStyle(Color.tpInk)
                         } label: {
-                            Label(language.text("\(rollup.name) 여행 경비 · \(rollup.entries.count)건", "\(rollup.name) trip · \(rollup.entries.count) entries"), systemImage: "airplane")
+                            Label(language.text("\(rollup.labelName) 여행 경비 · \(rollup.entries.count)건", "\(rollup.labelName) trip · \(rollup.entries.count) entries"), systemImage: "airplane")
                         }
                     }
                     .accessibilityIdentifier("ledgerTripRollup-\(rollup.tripID)")

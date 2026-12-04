@@ -210,10 +210,19 @@ extension LedgerBook {
 }
 
 extension LedgerTripRollup {
+    /// 「○○ 여행 경비」에 넣을 이름. 여행 이름이 「여행」(영어 trip)으로 끝나면 그 낱말을 떼어 「여행 여행 경비」가 되지 않게 한다.
+    var labelName: String {
+        for suffix in ["여행", " trip", " Trip"] where name.hasSuffix(suffix) {
+            let trimmed = String(name.dropLast(suffix.count)).trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty { return trimmed }
+        }
+        return name
+    }
+
     /// 표·내보내기에 넣는 한 줄(LTR1204A01). 그 기간 마지막 여행 기록의 시각에 놓고, 환불이 더 크면 수입 줄이 된다.
     func summaryEntry(_ language: MapHomeLanguage) -> LedgerEntry {
         var entry = LedgerEntry(occurredAt: entries.last?.occurredAt ?? .now, amount: abs(amountKRW).rounded(),
-                                title: language.text("\(name) 여행 경비", "\(name) trip spending"))
+                                title: language.text("\(labelName) 여행 경비", "\(labelName) trip spending"))
         entry.amountKRW = abs(amountKRW).rounded()
         entry.kind = amountKRW < 0 ? .income : .expense
         entry.category = .travel
