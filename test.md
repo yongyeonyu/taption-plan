@@ -124,6 +124,7 @@
 
 - TPS1204A01 · 여행 재생 연출: 일정에 닿으면 여권 도장, 여행 날 사진 띠 1.25배. 패키지 시험·Debug 빌드 통과, 화면 눈 확인 전 → 요청 상세
 - TRL1204A01 · 여행 날 고양이 관광객 차림(선글라스·화려한 목도리·리본). 코드·패키지 시험 추가 끝(브랜치 `claude/travel-tourist-look`). 남은 것: 맥에서 빌드·`TaptionPlanStoreTests` 실행(클라우드 세션에는 Xcode가 없어 돌리지 못함), 화면 눈 확인(세 고양이·작은 지도 마커에서 선글라스가 보이는지, 고개 돌린 자세) · 코드 검증, 실기기 · 아래 상세
+- TAR1204A03 · AI가 읽는 여행에 계획에 없던 방문(`unplanned`) 싣기. 코드·시험 작성 끝, 맥 시험 전. 서버 배포 필요(대표 몫) → 요청 상세
 - TAR1204A02 · AI가 읽는 여행 일정에 실제 기록과 견준 결과(`result`). 서버·앱 시험 통과, 서버 배포 뒤 실제 AI 확인 전 → 요청 상세
 - TAR1204A01 · AI가 여행을 읽기(`list_trips`·`get_trip`, 앱 상태 `tripPlans`). 서버 코드·시험 끝(`npm test` 552 통과, 클라우드), 앱 코드·시험 작성(브랜치 `claude/trip-ai-read`). 남은 것: 맥에서 앱 빌드·`AssistantTripPlansTests` 실행, 서버 배포(대표 몫), 계획 대비 실제(`days`)·지출 요약(`spend`) 칸 채우기, `send_trip_plan` merge·판 번호, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 대표 몫(배포) · 아래 상세
 - LTR1204A01 · 가계부 달별 여행 묶음 줄(쓴 날짜 기준). 계산(`LedgerTripRollups`, 패키지 시험 3건)·화면·합계 연결 코드 작성(브랜치 `claude/ledger-trip-rollup`). 남은 것: 맥에서 `TaptionLedgerCoreTests`·`LedgerTests`·빌드, 묶음 줄을 누른 내역을 그 달만 걸러 보이기, 여행 장부 안 「경비 받음」·정산 줄 정리, 하루 카드·위젯 합계 점검, 번역 추출 · 코드 검증, 코드 · 아래 상세
@@ -245,6 +246,13 @@
 - 검증 기준: `TaptionPlanStoreTests` `travelDayCoversFirstAndLastDayAndSkipsWishTrips` 통과, 앱 Debug 빌드, 여행 날·일상 날을 오가며 차림이 바뀌는지 눈 확인.
 - 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): 커밋 `ce323300`에서 `swift test --filter TravelTripsTests` 18건 실행·실패 0, 앱 Debug 빌드 성공. 세 고양이를 큰 크기·지도 마커 크기 그림으로 뽑아 확인(`build/validation/TRL1204A01/tourist-*.png`): 눈을 덮고 작은 크기에서도 보임. 그 뒤 렌즈를 줄이고 속눈썹을 가리고 눈 감는 자세에도 쓰게 고쳤으며, 이 고침은 다시 빌드·그림 확인 전이다. 앱 단위 시험 전체와 실기기는 안 함.
 - 뒤따를 것(대표 지시 2026-12-04, 별도 ID로): 재생 때 사진 크게·도착 시 여권 도장·여행 처음부터 끝까지 재생·사진 쇼츠(고르기·추천), AI가 여행 읽기·부분 수정(`docs/TRAVEL_MODE_PLAN.md` 8절), 가계부 월별 여행 묶음 줄(쓴 날짜 기준, 대표 결정 2026-12-04: 예산 이체·정산 줄을 없애고 달마다 여행 한 줄로 묶어 누르면 내역), 계획표를 표로 내보내 공유.
+#### TAR1204A03 · AI가 읽는 여행에 계획에 없던 방문 (2026-12-04)
+
+- 요청: 대표 「끝까지 만들고 검증」. 설계 8-4의 「계획에 없던 방문」을 `get_trip`에 싣는다.
+- 한 일: `AssistantTripPlans.compare`가 일정별 결과와 함께 여행별 `unplanned[{date,start,end,title}]`을 만든다(이름 있는 10분 이상 머묾, 여행당 30건, 좌표 없음, 공유 수준 「방문까지」일 때만, 판 번호에 넣지 않음). 서버 `get_trip` 설명에 칸과 쓰임(사용자에게 넣을지 묻기)을 적었다.
+- 상태(2026-12-04): 서버 시험 552건 통과. 앱 단위 시험 1건 추가, 맥 실행 전.
+- 남은 것(설계 8-4, 따로 요청 필요): `send_trip_plan` v2(merge·baseRevision·통째 되돌리기), `get_trip_compare`, 연결·확정·환전 명령, 여행 AI 확인 목록. 한 건씩 고치기는 이미 있는 `add_trip_item`·`update_trip_item`·`delete_trip_item`으로 된다.
+
 #### TAR1204A02 · AI 여행 읽기 2차: 일정마다 실제와 견준 결과 (2026-12-04)
 - 원인: TAR1204A01에서 미뤄 둔 것. AI가 계획만 읽고 「갔는지·늦었는지·건너뛰었는지」를 몰라 기록 완성을 돕지 못한다(`docs/TRAVEL_MODE_PLAN.md` 8-2의 6).
 - 해결: `get_trip`의 일정마다 `result`(`done`·`late`·`skipped`·`underway`·`pending`)를 싣는다. 판정은 계획표 화면과 같은 `TravelPlanTableModel.make`. 시작한 여행의 최근 14일만 보고, 그날 기록이 기기에 하나도 없으면 건너뛴다(자료가 없는 날을 「안 감」으로 단정하지 않음). 공유 수준이 「방문까지」일 때만 싣는다. 판 번호에는 넣지 않는다. 서버는 도구 설명만 고쳤다(없는 `days`·`spend` 안내를 지움).

@@ -411,6 +411,8 @@ enum AssistantAppStateSync {
         var tripItems: [TravelTripItem] = []
         /// 일정마다 실제 기록과 견준 결과(`AssistantTripPlans.results`).
         var tripResults: [String: String] = [:]
+        /// 여행별 계획에 없던 방문(`AssistantTripPlans.compare`).
+        var tripUnplanned: [String: [AssistantAppState.TripPlan.Unplanned]] = [:]
         var placeSuggestion: FrequentPlaceSuggestion?
         var registeredCarAudio: [String] = []
         var pendingCarAudio: [String] = []
@@ -523,7 +525,8 @@ enum AssistantAppStateSync {
             } : nil
         )
         let plans = AssistantTripPlans.make(
-            trips: input.trips, items: input.tripItems, today: stamp.date(input.now), results: input.tripResults, mask: mask
+            trips: input.trips, items: input.tripItems, today: stamp.date(input.now), results: input.tripResults,
+            unplanned: input.tripUnplanned, mask: mask
         )
         if !plans.isEmpty { state.tripPlans = plans }
         return state
@@ -561,6 +564,11 @@ enum AssistantAppStateSync {
         // 여행에서 이 달에 쓴 내 몫도 이 달 지출이다(LTR1204A01).
         let monthSpan = calendar.dateInterval(of: .month, for: now)
         let tripSpent = monthSpan.map { book.tripRollups(from: $0.start, to: $0.end).reduce(0) { $0 + $1.amountKRW } } ?? 0
+        // 어디에 갔는지에서 나온 값이라 공유 수준이 「방문까지」일 때만 만든다.
+        let tripCompare = AssistantShareLevel.current(defaults) == .visits ? AssistantTripPlans.compare(
+            trips: model.snapshot.settings.travelTrips ?? [], items: model.snapshot.settings.travelTripItems ?? [],
+            actuals: model.snapshot.actuals, now: now, calendar: calendar
+        ) : nil
         return Input(
             now: now, calendar: calendar,
             language: preferences.value(AssistantPreferenceChange.languageKey) ?? AppLanguagePreference.automatic.rawValue,
@@ -578,11 +586,8 @@ enum AssistantAppStateSync {
             places: model.snapshot.settings.frequentPlaces, categories: model.snapshot.categories,
             trips: model.snapshot.settings.travelTrips ?? [],
             tripItems: model.snapshot.settings.travelTripItems ?? [],
-            // 어디에 갔는지에서 나온 값이라 공유 수준이 「방문까지」일 때만 싣는다.
-            tripResults: AssistantShareLevel.current(defaults) == .visits ? AssistantTripPlans.results(
-                trips: model.snapshot.settings.travelTrips ?? [], items: model.snapshot.settings.travelTripItems ?? [],
-                actuals: model.snapshot.actuals, now: now, calendar: calendar
-            ) : [:],
+            tripResults: tripCompare?.results ?? [:],
+            tripUnplanned: tripCompare?.unplanned ?? [:],
             placeSuggestion: model.frequentPlaceSuggestion,
             registeredCarAudio: model.settings.registeredCarAudioNames,
             pendingCarAudio: model.settings.recentCarAudioNames.filter {
@@ -682,10 +687,20 @@ extension AssistantAppState {
             var result: String?
         }
 
+        /// 계획에 없던 방문(TAR1204A03). 곳 이름과 시각만 싣고 좌표는 싣지 않는다.
+        struct Unplanned: Codable, Equatable, Sendable {
+            var date: String
+            var start: String
+            var end: String
+            var title: String
+        }
+
         var tripId: String
         /// 일정이 바뀌면 바뀌는 판 번호. AI가 두 번째로 고치기 전에 다시 읽게 한다.
         var revision: String
         var items: [Item]
+        /// 기록에서 나온 값이라 판 번호에는 넣지 않는다. 없으면 싣지 않는다.
+        var unplanned: [Unplanned]?
     }
 }
 
@@ -694,11 +709,14 @@ enum AssistantTripPlans {
     static let itemLimit = 300
     /// 끝난 지 이만큼 지난 여행의 계획은 올리지 않는다.
     static let pastDays = 30
+    /// 여행 하나에 싣는 계획에 없던 방문 수.
+    static let unplannedLimit = 30
 
     /// 여행 중 → 다가오는 여행(가까운 것부터) → 최근에 끝난 여행 순서로 `tripLimit`개. 날짜를 정하지 않은 여행과 일정이 없는 여행은 뺀다.
     /// 뒤쪽일수록 덜 급하므로 크기를 줄일 때 뒤에서부터 덜어 낸다(`AssistantAppState.body`).
     static func make(
-        trips: [TravelTrip], items: [TravelTripItem], today: String, results: [String: String] = [:], mask: (String, Int) -> String
+        trips: [TravelTrip], items: [TravelTripItem], today: String, results: [String: String] = [:],
+        unplanned: [String: [AssistantAppState.TripPlan.Unplanned]] = [:], mask: (String, Int) -> String
     ) -> [AssistantAppState.TripPlan] {
         let byTrip: [String: [TravelTripItem]] = Dictionary(grouping: items, by: \.tripID)
         // (묶음, 날 수): 0 여행 중, 1 다가옴(시작까지), 2 지남(끝난 뒤).
@@ -735,7 +753,13 @@ enum AssistantTripPlans {
             for row in sorted.prefix(itemLimit) { rows.append(item(from: row, mask: mask)) }
             let planRevision = revision(rows)
             for index in rows.indices { rows[index].result = results[resultKey(entry.trip.id, rows[index].itemId)] }
-            plans.append(AssistantAppState.TripPlan(tripId: entry.trip.id, revision: planRevision, items: rows))
+            var extra: [AssistantAppState.TripPlan.Unplanned] = []
+            for visit in (unplanned[entry.trip.id] ?? []).prefix(unplannedLimit) {
+                extra.append(.init(date: visit.date, start: visit.start, end: visit.end, title: mask(visit.title, 60)))
+            }
+            plans.append(AssistantAppState.TripPlan(
+                tripId: entry.trip.id, revision: planRevision, items: rows, unplanned: extra.isEmpty ? nil : extra
+            ))
         }
         return plans
     }
@@ -778,6 +802,16 @@ enum AssistantTripPlans {
     static func results(
         trips: [TravelTrip], items: [TravelTripItem], actuals: [ActualRecord], now: Date, calendar: Calendar
     ) -> [String: String] {
+        compare(trips: trips, items: items, actuals: actuals, now: now, calendar: calendar).results
+    }
+
+    /// 일정별 결과와, 여행별 계획에 없던 방문(TAR1204A03, 최근 날부터). 이름 없는 머묾과 10분이 안 되는 머묾은 뺀다.
+    @MainActor
+    static func compare(
+        trips: [TravelTrip], items: [TravelTripItem], actuals: [ActualRecord], now: Date, calendar: Calendar
+    ) -> (results: [String: String], unplanned: [String: [AssistantAppState.TripPlan.Unplanned]]) {
+        var unplanned: [String: [AssistantAppState.TripPlan.Unplanned]] = [:]
+        func clock(_ minute: Int) -> String { String(format: "%02d:%02d", min(max(minute, 0), 1439) / 60, min(max(minute, 0), 1439) % 60) }
         let parts = calendar.dateComponents([.year, .month, .day], from: now)
         let today = TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
         var results: [String: String] = [:]
@@ -792,9 +826,17 @@ enum AssistantTripPlans {
                 for block in table.blocks where !block.carriesOver {
                     results[resultKey(trip.id, block.id)] = block.status.rawValue
                 }
+                let dayParts = calendar.dateComponents([.year, .month, .day], from: day)
+                let dayText = TravelTripDay.string(year: dayParts.year ?? 0, month: dayParts.month ?? 1, day: dayParts.day ?? 1)
+                for actual in table.actuals where actual.isUnplanned && !actual.isMove && !actual.title.isEmpty
+                    && actual.endMinute - actual.startMinute >= 10 {
+                    unplanned[trip.id, default: []].append(.init(
+                        date: dayText, start: clock(actual.startMinute), end: clock(actual.endMinute), title: actual.title
+                    ))
+                }
             }
         }
-        return results
+        return (results, unplanned)
     }
 
     static func revision(_ items: [AssistantAppState.TripPlan.Item]) -> String {
