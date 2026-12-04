@@ -54,6 +54,8 @@ extension HwarangPainter {
     /// 두 눈 자리를 덮는 선글라스. `left`·`right`는 눈 중심, `rightScale`은 고개를 돌렸을 때 먼 쪽 눈의 가로 비율.
     func drawSunglasses(left: CGFloat, right: CGFloat, y: CGFloat, rightScale: CGFloat, lineWidth: CGFloat) {
         let frame = max(lineWidth * 0.7, 1.1)
+        // 고개를 많이 돌리면 먼 쪽 렌즈가 얼굴선을 넘지 않게 더 좁힌다.
+        let rightScale = min(rightScale, max(0.45, (18.4 - right) / 6.7))
         let lenses: [(x: CGFloat, s: CGFloat)] = [(left, 1), (right, rightScale)]
         // 다리(귀 쪽)와 코걸이.
         stroke(outline, frame * 1.15); c.beginPath()
