@@ -274,7 +274,7 @@ final class TravelShortsVideoRenderer {
     /// 글자 윗줄이 화면 아래에서 떨어진 거리. 쇼츠·릴스 앱의 아래쪽 단추·설명에 가리지 않게 아래 4분의 1은 비운다.
     static let captionBottom: CGFloat = 196
     /// 가로 사진을 잘리지 않는 크기보다 이만큼까지 키운다(양옆이 조금 잘린다). 너무 작게 보이지 않게 한다.
-    static let landscapeBoost: CGFloat = 1.5
+    static let landscapeBoost: CGFloat = 1.2
 
     let slides: [Slide]
     let scale: CGFloat = 3
