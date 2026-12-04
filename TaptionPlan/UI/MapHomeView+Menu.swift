@@ -913,10 +913,6 @@ extension MapHomeView {
                     }
                 }
                 .padding(.leading, 12)
-                Text(language.text("색상을 선택하면 즉시 저장됩니다.", "Colors save immediately."))
-                    .font(.tp(10.5, .medium))
-                    .foregroundStyle(Color.tpSecondary)
-                    .padding(.leading, 20)
             }
         }
     }

@@ -52,19 +52,6 @@ enum MapHomeAlarmKind: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    func detail(_ language: MapHomeLanguage) -> String {
-        switch self {
-        case .arriveCompany, .arriveSchool, .arriveAcademy, .arriveHome:
-            language.text("등록한 장소에 머물기 시작하면 알려요.", "When a stay at the registered place begins.")
-        case .leaveCompany, .leaveSchool, .leaveAcademy, .leaveHome:
-            language.text("장소를 떠나 3분이 지나면 알려요.", "Three minutes after leaving the place.")
-        case .wakeUp: language.text("수면 구간이 끝나면 알려요(하루 한 번).", "When the sleep span ends (once a day).")
-        case .dailyCard: language.text("설정한 시각(기본 오전 8시)에 어제 카드를 보고 저장·공유할 수 있어요.", "At your set time (8:00 by default) open yesterday's card to save or share.")
-        case .rateChange: language.text("추정 시급이 3% 이상 움직이면 알려요(30분에 한 번).", "When the estimated rate moves 3%+ (max every 30 min).")
-        case .breakEven: language.text("근무 중 1시간 안에 시급이 기준의 90% 아래로 내려가면 알려요.", "When another hour of work would push the rate below 90% of base.")
-        }
-    }
-
     var systemImage: String {
         switch self {
         case .arriveCompany, .leaveCompany: "briefcase.fill"
@@ -481,12 +468,6 @@ struct MapHomeAlarmSettingsSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(language.text("알림", "Alerts"))
                     .font(.tp(22, TaptionWeight.heading))
-                Text(language.text(
-                    "앱이 기록을 갱신할 때(켜져 있을 때·iOS가 허용한 백그라운드 새로 고침) 찾은 일을 알려요. 위치 '항상 허용'이 있어야 앱이 꺼져 있어도 받을 수 있어요.",
-                    "Sent when the app refreshes its records (foreground or iOS-allowed background refresh). 'Always' location access lets alerts arrive while closed."
-                ))
-                .font(.tp(12, .medium))
-                .foregroundStyle(Color.tpSecondary)
 
                 if isAuthorized == false {
                     Button {
@@ -512,7 +493,6 @@ struct MapHomeAlarmSettingsSheet: View {
                                             .frame(width: 22)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(kind.title(language)).font(.tp(14, .semibold))
-                                            Text(kind.detail(language)).font(.tp(11)).foregroundStyle(Color.tpSecondary)
                                         }
                                     }
                                 }
