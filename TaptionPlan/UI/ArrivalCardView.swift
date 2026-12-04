@@ -151,12 +151,6 @@ struct ArrivalCardSettingRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("일정 장소 도착 카드", "Arrival card for planned places"))
                         .font(.tp(14, .semibold))
-                    Text(language.text(
-                        "여행 일정의 곳이나 일반 일정에 넣은 장소에 도착하면 메모·예상 지출을 보여요(여행 일정은 세부 계획도). 알림과 위치를 허용했으면 앱을 닫아 두어도 그날 일정 장소에서 알림이 올 수 있고, 일정마다 한 번만 떠요.",
-                        "Shows notes and planned spend when you reach a place from a trip plan or a regular plan (trip plans also show sub-plans). With notifications and location allowed, today's planned places can alert you even when the app is closed, once per plan."
-                    ))
-                    .font(.tp(11))
-                    .foregroundStyle(Color.tpSecondary)
                 }
             }
         }

@@ -774,9 +774,6 @@ struct FirstRunPermissionSettingsRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("권한 설정", "Permission settings"))
                         .font(.tp(14, .medium))
-                    Text(language.text("위치, 건강, 사진, 캘린더, 알림", "Location, Health, Photos, Calendar, Notifications"))
-                        .font(.tp(10.5, .medium))
-                        .foregroundStyle(Color.tpSecondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -824,9 +821,6 @@ struct FirstRunTutorialReplayRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("튜토리얼 다시 보기", "Replay tutorial"))
                         .font(.tp(14, .medium))
-                    Text(language.text("권한, 설정, 화면 사용법", "Permissions, setup, how to use the screen"))
-                        .font(.tp(10.5, .medium))
-                        .foregroundStyle(Color.tpSecondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
