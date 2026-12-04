@@ -970,7 +970,8 @@
 ### TFB1204A02 · TestFlight 빌드 407 (2026-12-04, 맥)
 - 판 `5f786bd2`(LCK1204A01 잠금 화면, PRF1202A01 앱 켜기 2커밋 포함). 그 판에서 전체 `TaptionPlanTests` 3,612건 통과·실패 0·건너뜀 26(LCK1204A01 절). `release.sh --request-id TFB1204A02`: 아카이브·업로드, 처리 VALID, 내부 그룹 연결 확인(`build/validation/TFB1204A02/testflight-report.json`).
 - 외부 「TP 지인 테스트」 그룹 연결, 베타 심사 APPROVED, IN_BETA_TESTING. `TripLiveLocationService.isAvailable = false` 확인.
-- 미확인: 아이폰 11 실기기에서 407 설치·잠금 화면·앱 켜기 눈 확인.
+- 아이폰 11 Pro(2026-12-04, 공유 잠금 잡고 풂): 405가 깔려 있어 같은 407 아카이브를 개발용(debugging)으로 다시 내보내 `devicectl`로 설치(앱 자료 유지, 버전 407 확인). `--terminate-existing`으로 켠 뒤 20초 넘게 프로세스 살아 있음, 오늘 충돌 기록 없음. 이 기기는 앱 잠금이 꺼져 있음(설정 파일에 잠금 키 없음).
+- 미확인: 화면 눈 확인(무선 연결이라 `idevicescreenshot`가 기기를 못 찾아 화면을 찍지 못함, 실제 폰을 누를 수도 없음) — 잠금을 켜고 설정 창을 연 채 나갔다 오기, 앱 켜기에서 저장본으로 먼저 뜨는 모습. TestFlight 앱으로 받은 407 자체 설치도 하지 않음.
 
 ### DOC1204A01 · 개발 문서 정리, 끝난 항목 지움 (2026-12-04, 맥)
 - 대표 지시 「모든 개발 문서 정리 진행. 완료된 항목은 삭제」·「삭제 후보도 다 지워」. 완료 판단은 커밋(`git log --grep=<ID>`)·이 파일 검증 절·코드 grep으로 함. 시험은 새로 돌리지 않음(문서 전용).
