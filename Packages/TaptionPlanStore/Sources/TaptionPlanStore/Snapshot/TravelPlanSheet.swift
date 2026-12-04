@@ -9,6 +9,8 @@ public enum TravelPlanSheet {
         public var day: String
         public var start: String
         public var end: String
+        /// 끝이 시작한 날보다 뒤(밤을 넘기는 숙소·야간 이동).
+        public var endsLater: Bool
         public var title: String
         public var kind: String
         /// 다른 일정에 딸린 세부 일정.
@@ -32,13 +34,16 @@ public enum TravelPlanSheet {
         public var move: @Sendable (String?, Int?) -> String?
         public var money: @Sendable (Double) -> String
         public var header: [String]
+        /// 예상 금액 합계 줄의 이름.
+        public var total: String
 
         public init(day: @escaping @Sendable (Int?, String) -> String, move: @escaping @Sendable (String?, Int?) -> String?,
-                    money: @escaping @Sendable (Double) -> String, header: [String]) {
+                    money: @escaping @Sendable (Double) -> String, header: [String], total: String) {
             self.day = day
             self.move = move
             self.money = money
             self.header = header
+            self.total = total
         }
     }
 
@@ -60,7 +65,7 @@ public enum TravelPlanSheet {
             let spend = item.plannedSpendKRW.flatMap { $0 > 0 ? $0 : nil }
             let minutes = item.travelMinutes.flatMap { $0 > 0 ? $0 : nil }
             let row = Row(
-                day: startParts.day, start: startParts.time, end: endParts.time, title: title, kind: item.kind,
+                day: startParts.day, start: startParts.time, end: endParts.time, endsLater: endParts.day > startParts.day, title: title, kind: item.kind,
                 isDetail: item.parentItemID != nil, moveMode: item.travelMode, moveMinutes: minutes, plannedSpendKRW: spend
             )
             if let last = result.indices.last, result[last].day == row.day {
@@ -88,7 +93,21 @@ public enum TravelPlanSheet {
                 lines.append(line)
             }
         }
+        let total = plannedTotal(days)
+        if total > 0 {
+            lines.append("")
+            lines.append("\(labels.total)  \(labels.money(total))")
+        }
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// 표에 적힌 예상 금액의 합(원).
+    public static func plannedTotal(_ days: [Day]) -> Double {
+        var total = 0.0
+        for day in days {
+            for row in day.rows { total += row.plannedSpendKRW ?? 0 }
+        }
+        return total
     }
 
     /// 표 계산 앱에서 열 파일. 엑셀이 한글을 읽게 BOM을 붙인다.
@@ -108,7 +127,8 @@ public enum TravelPlanSheet {
     }
 
     public static func timeText(_ row: Row) -> String {
-        row.start == row.end ? row.start : "\(row.start)–\(row.end)"
+        if row.start == row.end, !row.endsLater { return row.start }
+        return "\(row.start)–\(row.end)" + (row.endsLater ? "+1" : "")
     }
 
     /// 쉼표·따옴표·줄바꿈이 든 칸은 따옴표로 감싸고, 계산식으로 열릴 글머리(= + - @)는 '로 막는다.

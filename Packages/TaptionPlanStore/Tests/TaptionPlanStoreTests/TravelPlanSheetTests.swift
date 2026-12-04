@@ -13,7 +13,7 @@ final class TravelPlanSheetTests: XCTestCase {
             return [mode, minutes.map { "\($0)분" }].compactMap { $0 }.joined(separator: " ")
         },
         money: { "₩\(Int($0))" },
-        header: ["날", "시작", "끝", "일정", "이동", "예상 금액"]
+        header: ["날", "시작", "끝", "일정", "이동", "예상 금액"], total: "예상 합계"
     )
 
     private func item(_ id: String, _ title: String, hour: Double, hours: Double = 1, trip: String = "t", kind: String = "place",
@@ -69,6 +69,8 @@ final class TravelPlanSheetTests: XCTestCase {
         [2일차 2027-01-16]
         17:00–18:00  가짜 숙소
 
+        예상 합계  ₩30000
+
         """)
         XCTAssertFalse(text.contains("비밀 메모"))
         XCTAssertFalse(text.contains("SECRET1"))
@@ -79,6 +81,17 @@ final class TravelPlanSheetTests: XCTestCase {
         let csv = TravelPlanSheet.csv(days: TravelPlanSheet.days(trip: trip, items: risky), labels: labels)
         XCTAssertEqual(csv, "\u{FEFF}날,시작,끝,일정,이동,예상 금액\r\n1일차 2027-01-15,18:00,19:00,\"'=1+1, \"\"가짜\"\"\",,1200\r\n")
         XCTAssertFalse(TravelPlanSheet.csv(days: TravelPlanSheet.days(trip: trip, items: items), labels: labels).contains("SECRET1"))
+    }
+
+    func testOvernightRowsAreMarkedAndTotalsAddUp() {
+        // 21:00에 들어가 다음 날 07:00에 나오는 숙소.
+        let days = TravelPlanSheet.days(trip: trip, items: [item("a", "가짜 숙소", hour: 4, hours: 10, spend: 90_000), item("b", "가짜 식당", hour: 1, spend: 10_000)])
+        XCTAssertEqual(days.count, 1)
+        XCTAssertTrue(days[0].rows[1].endsLater)
+        XCTAssertEqual(TravelPlanSheet.timeText(days[0].rows[1]), "21:00–07:00+1")
+        XCTAssertFalse(days[0].rows[0].endsLater)
+        XCTAssertEqual(TravelPlanSheet.plannedTotal(days), 100_000)
+        XCTAssertFalse(TravelPlanSheet.text(trip: trip, days: TravelPlanSheet.days(trip: trip, items: [item("b", "가짜 식당", hour: 1)]), labels: labels).contains("예상 합계"), "금액이 없으면 합계 줄도 없다")
     }
 
     func testDayNumberNeedsAValidFirstDay() {

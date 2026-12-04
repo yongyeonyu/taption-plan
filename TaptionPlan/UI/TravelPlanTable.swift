@@ -905,7 +905,8 @@ enum TravelPlanSheetExport {
             header: [
                 language.text("날", "Day"), language.text("시작", "Start"), language.text("끝", "End"),
                 language.text("일정", "Plan"), language.text("이동", "Travel"), language.text("예상 금액(원)", "Planned cost (KRW)"),
-            ]
+            ],
+            total: language.text("예상 합계", "Planned total")
         )
     }
 
@@ -990,6 +991,14 @@ struct TravelPlanSheetCard: View {
                 }
                 .overlay { Rectangle().stroke(Self.band, lineWidth: 1) }
             }
+            if TravelPlanSheet.plannedTotal(days) > 0 {
+                HStack {
+                    Text(verbatim: labels.total).font(.system(size: 13, weight: .bold))
+                    Spacer()
+                    Text(verbatim: labels.money(TravelPlanSheet.plannedTotal(days))).font(.system(size: 13, weight: .bold, design: .monospaced))
+                }
+                .padding(.horizontal, 10)
+            }
             Text(verbatim: "BOKKI Plan").font(.system(size: 10, weight: .semibold)).foregroundStyle(Self.soft)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -1005,7 +1014,7 @@ struct TravelPlanSheetCard: View {
             Text(verbatim: TravelPlanSheet.timeText(row))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(Self.soft)
-                .frame(width: 84, alignment: .leading)
+                .frame(width: 96, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 if let move = labels.move(row.moveMode, row.moveMinutes) {
                     Text(verbatim: "↓ " + move).font(.system(size: 10, weight: .medium)).foregroundStyle(Self.soft)
@@ -1014,6 +1023,7 @@ struct TravelPlanSheetCard: View {
                     .font(.system(size: row.isDetail ? 12 : 13, weight: row.isDetail ? .regular : .semibold))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.leading, row.isDetail ? 12 : 0)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let spend = row.plannedSpendKRW {
                 Text(verbatim: labels.money(spend)).font(.system(size: 11, weight: .medium, design: .monospaced))
