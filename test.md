@@ -228,7 +228,7 @@
 - 원인: 대표 지시 2026-12-04 「여행 이후 실제 여행 기록을 재생할 때 화랑·춘향·윤복이 선글라스를 끼고 옷도 화려하게, 누가 봐도 관광객처럼」.
 - 해결: `HwarangSeasonLook.sunglasses`와 `HwarangPainter.drawSunglasses`(눈 자리, 자는 자세 제외), `HwarangTouristLook`(선글라스 + 분홍 물방울 목도리 + 청록 리본, 시즌 팩의 빨간 코·모자는 유지). 고른 날이 날짜를 정한 여행 기간 안이면(`TravelTripDirectory.isTravelDay`) `MapHomeView`가 켜고, 지도 마커·재생·영상 렌더러(캐시 키 포함)가 같은 차림을 쓴다.
 - 검증 기준: `TaptionPlanStoreTests` `travelDayCoversFirstAndLastDayAndSkipsWishTrips` 통과, 앱 Debug 빌드, 여행 날·일상 날을 오가며 차림이 바뀌는지 눈 확인.
-- 상태: 코드 작성만 끝. 빌드·시험·눈 확인 안 함(클라우드 세션).
+- 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): 커밋 `ce323300`에서 `swift test --filter TravelTripsTests` 18건 실행·실패 0, 앱 Debug 빌드 성공. 세 고양이를 큰 크기·지도 마커 크기 그림으로 뽑아 확인(`build/validation/TRL1204A01/tourist-*.png`): 눈을 덮고 작은 크기에서도 보임. 그 뒤 렌즈를 줄이고 속눈썹을 가리고 눈 감는 자세에도 쓰게 고쳤으며, 이 고침은 다시 빌드·그림 확인 전이다. 앱 단위 시험 전체와 실기기는 안 함.
 - 뒤따를 것(대표 지시 2026-12-04, 별도 ID로): 재생 때 사진 크게·도착 시 여권 도장·여행 처음부터 끝까지 재생·사진 쇼츠(고르기·추천), AI가 여행 읽기·부분 수정(`docs/TRAVEL_MODE_PLAN.md` 8절), 가계부 월별 여행 묶음 줄(쓴 날짜 기준, 대표 결정 2026-12-04: 예산 이체·정산 줄을 없애고 달마다 여행 한 줄로 묶어 누르면 내역), 계획표를 표로 내보내 공유.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)

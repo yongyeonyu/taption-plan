@@ -10,7 +10,7 @@ struct HwarangSeasonLook: Equatable, Sendable {
     var ribbon: HwarangClothStyle?
     /// 모자가 팩 것인지. 상대 고양이에게는 팩이 준 것만 입힌다(SEA1120A02).
     var hat = false
-    /// 여행 날의 관광객 선글라스(TRL1204A01). 눈을 감고 자는 자세에는 그리지 않는다.
+    /// 여행 날의 관광객 선글라스(TRL1204A01). 눈을 감는 자세에도 쓴 채로 둔다(감을 때마다 사라지면 깜빡여 보인다).
     var sunglasses = false
 
     var isEmpty: Bool { !redNose && !sunglasses && scarf == nil && ribbon == nil }
@@ -57,17 +57,17 @@ extension HwarangPainter {
         let lenses: [(x: CGFloat, s: CGFloat)] = [(left, 1), (right, rightScale)]
         // 다리(귀 쪽)와 코걸이.
         stroke(outline, frame * 1.15); c.beginPath()
-        c.move(to: P(left - 7.2, y - 1.4)); c.addLine(to: P(min(left - 9, -19.5), y - 2.6))
-        if right + 7.2 * rightScale < 19 { c.move(to: P(right + 7.2 * rightScale, y - 1.4)); c.addLine(to: P(19.5, y - 2.6)) }
-        c.move(to: P(left + 6.8, y - 1.8)); c.addQuadCurve(to: P(right - 6.8 * rightScale, y - 1.8), control: P((left + right) / 2, y - 4.2))
+        c.move(to: P(left - 6.5, y - 1.4)); c.addLine(to: P(min(left - 9, -19.5), y - 2.6))
+        if right + 6.5 * rightScale < 19 { c.move(to: P(right + 6.5 * rightScale, y - 1.4)); c.addLine(to: P(19.5, y - 2.6)) }
+        c.move(to: P(left + 6.2, y - 1.8)); c.addQuadCurve(to: P(right - 6.2 * rightScale, y - 1.8), control: P((left + right) / 2, y - 4.2))
         c.strokePath()
         for lens in lenses {
             fill(0x14171F); stroke(outline, frame)
-            c.beginPath(); oval(lens.x, y + 0.5, 7.4 * lens.s, 6.7); c.drawPath(using: .fillStroke)
+            c.beginPath(); oval(lens.x, y + 0.2, 6.7 * lens.s, 5.9); c.drawPath(using: .fillStroke)
             // 아래쪽 푸른 반사와 위쪽 빛줄기.
-            fill(0x3F7FD0, 0.42); c.beginPath(); oval(lens.x, y + 3.1, 5.4 * lens.s, 3.2); c.fillPath()
+            fill(0x3F7FD0, 0.42); c.beginPath(); oval(lens.x, y + 2.5, 4.8 * lens.s, 2.8); c.fillPath()
             stroke(white, 1.3, 0.7); c.beginPath()
-            c.move(to: P(lens.x - 4.2 * lens.s, y - 1.2)); c.addLine(to: P(lens.x - 1.4 * lens.s, y - 4))
+            c.move(to: P(lens.x - 3.8 * lens.s, y - 1.2)); c.addLine(to: P(lens.x - 1.2 * lens.s, y - 3.6))
             c.strokePath()
         }
     }
