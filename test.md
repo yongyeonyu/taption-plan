@@ -122,7 +122,7 @@
 
 ### 여행·공유
 
-- TPT1204A01 · 여행 계획표를 표(그림·CSV·글)로 보내기. 코드·패키지 시험 작성, 빌드·시험·눈 확인 전 → 요청 상세
+- TPT1204A01 · 여행 계획표를 표(그림·CSV·글)로 보내기. 패키지 시험·Debug 빌드·표 그림 확인 끝. 남은 것: 앱에서 공유 시트 흐름·CSV 눈 확인, 12개 언어 번역 → 요청 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
@@ -229,7 +229,7 @@
 - 해결: 여행 이름 줄에 「계획표 보내기」 단추(일정이 있을 때만). 표 그림(PNG 한 장)·표 파일(CSV)·글 가운데 골라 기기 공유 시트로 보낸다. 서버를 거치지 않는다. 표에는 날·시각·제목·이동 수단과 분·예상 금액만 넣고 메모·예약 번호·좌표·실제 기록은 넣지 않는다. 계산은 `TravelPlanSheet`(패키지), 그림·단추는 `TravelPlanTable.swift` 끝.
 - 검증 기준: `TravelPlanSheetTests` 4건, 앱 Debug 빌드, 시뮬레이터에서 가짜 여행으로 세 가지 보내기와 그림 눈 확인.
 - 한계: 새 문구 12개 언어 번역은 메인 세션의 `scripts/l10n` 절차가 남았다. 아주 긴 여행은 그림 배율을 낮춘다.
-- 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): 커밋 `58b83148`에서 `swift test --package-path Packages/TaptionPlanStore --filter TravelPlanSheetTests` 4건 실행·실패 0, 앱 Debug 빌드 성공, 가짜 여행(이틀·일정 8개)으로 표 그림을 한국어·영어로 뽑아 글자 잘림·금액 정렬 확인(`build/validation/TPT1204A01/sheet*.png`). 그 뒤 밤을 넘기는 일정의 `+1` 표시, 세부 일정 들여쓰기, 예상 합계 줄을 더했고 이 고침은 다시 빌드·확인 전이다. 안 본 것: 앱에서 단추를 눌러 공유 시트로 나가는 흐름, CSV 파일 열기, 70개를 넘는 긴 표, 실기기.
+- 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): 커밋 `58b83148`에서 `swift test --package-path Packages/TaptionPlanStore --filter TravelPlanSheetTests` 4건 실행·실패 0, 앱 Debug 빌드 성공, 가짜 여행(이틀·일정 8개)으로 표 그림을 한국어·영어로 뽑아 글자 잘림·금액 정렬 확인(`build/validation/TPT1204A01/sheet*.png`). 그 뒤 밤을 넘기는 일정의 `+1` 표시, 세부 일정 들여쓰기, 예상 합계 줄을 더했고 커밋 `a55f94fd`에서 같은 시험 5건 실행·실패 0, Debug 빌드 성공, 그림 재확인(`sheet2.png`, 한국어만 열어 봄). 안 본 것: 앱에서 단추를 눌러 공유 시트로 나가는 흐름, CSV 파일 열기, 70개를 넘는 긴 표, 실기기.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
