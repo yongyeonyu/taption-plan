@@ -10,8 +10,36 @@ struct HwarangSeasonLook: Equatable, Sendable {
     var ribbon: HwarangClothStyle?
     /// 모자가 팩 것인지. 상대 고양이에게는 팩이 준 것만 입힌다(SEA1120A02).
     var hat = false
+    /// 여행 날의 관광객 선글라스(TRL1204A01). 눈을 감고 자는 자세에는 그리지 않는다.
+    var sunglasses = false
 
-    var isEmpty: Bool { !redNose && scarf == nil && ribbon == nil }
+    var isEmpty: Bool { !redNose && !sunglasses && scarf == nil && ribbon == nil }
+}
+
+/// 여행 날의 관광객 차림(TRL1204A01, 대표 지시 2026-12-04): 선글라스와 화려한 목도리·꼬리 리본.
+/// 고른 날이 여행 기간 안이면 지도·재생·영상의 고양이 셋이 모두 입는다. 시즌 팩의 빨간 코와 모자는 그대로 둔다.
+@MainActor
+enum HwarangTouristLook {
+    /// 고른 날이 여행 기간 안인지. `MapHomeView`가 날짜·여행 목록이 바뀔 때 맞춘다.
+    static var isOn = false
+
+    static let scarf = HwarangClothStyle(base: 0xFF5FA2, shade: 0xD9417F, accent: 0xFFE14D, trim: 0x19C3B1, pattern: .dots)
+    static let ribbon = HwarangClothStyle(base: 0x19C3B1, shade: 0x0F9C8E, accent: 0xFFE14D, trim: 0xFF5FA2, pattern: .zigzag)
+
+    /// 여행 날이면 시즌 복장 위에 관광객 차림을 덮고, 아니면 받은 것을 그대로 돌려준다.
+    static func look(over season: HwarangSeasonLook?) -> HwarangSeasonLook? {
+        guard isOn else { return season }
+        return applied(to: season)
+    }
+
+    static func applied(to season: HwarangSeasonLook?) -> HwarangSeasonLook {
+        var look = season ?? HwarangSeasonLook()
+        look.sunglasses = true
+        look.cape = false
+        look.scarf = scarf
+        look.ribbon = ribbon
+        return look
+    }
 }
 
 extension HwarangPainter {
@@ -21,6 +49,27 @@ extension HwarangPainter {
         c.beginPath(); circle(x, y - 1.5, 1.75); c.drawPath(using: .fillStroke)
         fill(0xB82A22); c.beginPath(); oval(x + 0.4, y - 0.6, 1.1, 0.5); c.fillPath()
         fill(white, 0.9); c.beginPath(); oval(x - 0.6, y - 2.3, 0.6, 0.4); c.fillPath()
+    }
+
+    /// 두 눈 자리를 덮는 선글라스. `left`·`right`는 눈 중심, `rightScale`은 고개를 돌렸을 때 먼 쪽 눈의 가로 비율.
+    func drawSunglasses(left: CGFloat, right: CGFloat, y: CGFloat, rightScale: CGFloat, lineWidth: CGFloat) {
+        let frame = max(lineWidth * 0.7, 1.1)
+        let lenses: [(x: CGFloat, s: CGFloat)] = [(left, 1), (right, rightScale)]
+        // 다리(귀 쪽)와 코걸이.
+        stroke(outline, frame * 1.15); c.beginPath()
+        c.move(to: P(left - 7.2, y - 1.4)); c.addLine(to: P(min(left - 9, -19.5), y - 2.6))
+        if right + 7.2 * rightScale < 19 { c.move(to: P(right + 7.2 * rightScale, y - 1.4)); c.addLine(to: P(19.5, y - 2.6)) }
+        c.move(to: P(left + 6.8, y - 1.8)); c.addQuadCurve(to: P(right - 6.8 * rightScale, y - 1.8), control: P((left + right) / 2, y - 4.2))
+        c.strokePath()
+        for lens in lenses {
+            fill(0x14171F); stroke(outline, frame)
+            c.beginPath(); oval(lens.x, y + 0.5, 7.4 * lens.s, 6.7); c.drawPath(using: .fillStroke)
+            // 아래쪽 푸른 반사와 위쪽 빛줄기.
+            fill(0x3F7FD0, 0.42); c.beginPath(); oval(lens.x, y + 3.1, 5.4 * lens.s, 3.2); c.fillPath()
+            stroke(white, 1.3, 0.7); c.beginPath()
+            c.move(to: P(lens.x - 4.2 * lens.s, y - 1.2)); c.addLine(to: P(lens.x - 1.4 * lens.s, y - 4))
+            c.strokePath()
+        }
     }
 
     private static func darkened(_ hex: UInt32, _ f: CGFloat) -> UInt32 { scaled(hex) { $0 * f } }

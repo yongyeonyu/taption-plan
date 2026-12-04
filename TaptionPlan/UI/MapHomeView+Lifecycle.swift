@@ -47,6 +47,9 @@ extension MapHomeView {
         .onChange(of: model.selectedDate) { _, _ in
             refreshHomeGrowth(at: .now)
         }
+        .onChange(of: isTravelDaySelected, initial: true) { _, isOn in
+            HwarangTouristLook.isOn = isOn
+        }
         .onDisappear {
             routeReadingsPreparationTask?.cancel()
             routeReadingsPreparationTask = nil

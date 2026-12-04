@@ -68,6 +68,21 @@ struct TravelTripsTests {
 
     // MARK: 여행 목록
 
+    @Test func travelDayCoversFirstAndLastDayAndSkipsWishTrips() {
+        let trips = [
+            TravelTrip(id: "a", title: "A", startDay: "2026-08-10", endDay: "2026-08-12"),
+            TravelTrip(id: "b", title: "B", startDay: "2026-09-01", endDay: "2026-09-01"),
+            TravelTrip(id: "w", title: "W", startDay: "", endDay: "", wishDays: 3),
+        ]
+        #expect(TravelTripDirectory.isTravelDay("2026-08-10", trips: trips))
+        #expect(TravelTripDirectory.isTravelDay("2026-08-12", trips: trips))
+        #expect(TravelTripDirectory.isTravelDay("2026-09-01", trips: trips))
+        #expect(!TravelTripDirectory.isTravelDay("2026-08-09", trips: trips))
+        #expect(!TravelTripDirectory.isTravelDay("2026-08-13", trips: trips))
+        #expect(!TravelTripDirectory.isTravelDay("", trips: trips))
+        #expect(!TravelTripDirectory.isTravelDay("2026-08-11", trips: []))
+    }
+
     @Test func directoryMergesStoredAndLegacyTripsAndSortsByState() {
         let stored = [
             TravelTrip(id: "osaka", title: "오사카", startDay: "2026-11-19", endDay: "2026-11-22", currencyCode: "JPY"),
