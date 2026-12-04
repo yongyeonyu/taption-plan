@@ -122,6 +122,7 @@
 
 ### 여행·공유
 
+- LTR1204A01 · 가계부 달별 여행 묶음 줄(쓴 날짜 기준). 계산(`LedgerTripRollups`, 패키지 시험 3건)·화면·합계 연결 코드 작성(브랜치 `claude/ledger-trip-rollup`). 남은 것: 맥에서 `TaptionLedgerCoreTests`·`LedgerTests`·빌드, 묶음 줄을 누른 내역을 그 달만 걸러 보이기, 여행 장부 안 「경비 받음」·정산 줄 정리, 하루 카드·위젯 합계 점검, 번역 추출 · 코드 검증, 코드 · 아래 상세
 - FLT1119A01 · 여행 모드 항공편(1~5단계 코드·시험 끝, 커밋은 메인에서 푸시). 남은 것: ⑴ 6단계 공유 확장 코드·시험 끝(2026-11-20, 대표 「진행」), 실기기·TestFlight 전에 개발자 계정에 앱 ID `com.taption.plan.share`(App Group `group.com.taption.plan`) 등록 확인 ⑵ 화랑이 말풍선·⑶ 지구본 환승 공항 작은 점은 끝(472313c2) ⑷ 대표 몫: 공공데이터 키 발급·`wrangler secret put ICN_API_KEY`/`KAC_API_KEY`·배포, 키를 받은 뒤 `scripts/flights-probe.mjs`로 상류 칸 이름 확인 ⑸ 번역 확인·실기기 확인(아래 표) · 실기기, 대표 몫
 - TSH1114A26 · 여행 공유 1차. 남은 것: 두 기기(아이폰 11 + 다른 기기)로 실제 WebSocket 왕복·화면 눈 확인. 대표 결정(2026-11-15)으로 「공유 여행의 일정 상태 바꾸기」는 기기 확인 뒤 열기 · 실기기(두 기기) · `docs/TRIP_SHARE_PROTOCOL.md`
 - LOC1116S01 · 동행 실시간 위치. 위치정보법 검토·신고 전에는 배포하지 않음(내부 TestFlight는 켜 둔 채 가능, 외부 시험·출시 전 `TripLiveLocationService.isAvailable` 끄기) · 대표 몫(법 검토·신고), 실기기(두 기기) · `docs/TRIP_LIVE_LOCATION_PLAN.md`
@@ -222,6 +223,12 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### LTR1204A01 · 가계부: 여행 경비를 쓴 날짜의 달에 묶음 줄로 (2026-12-04)
+- 원인: 대표 지시·결정 2026-12-04(객관식 「쓴 날짜 기준 묶음 줄」). 「12월 지출에 일본 여행 140만 원이 있고 누르면 내역」, 「내년 8월 여행의 항공권을 지금 끊으면 이 달에, 현지에서 쓴 돈은 8월에」, 「월 예산 300만 중 여행에 200만」. 지금까지는 여행 예산이 여행 첫날 일상 지출 한 줄(이체)로 나가고 끝난 뒤 정산이 돌아왔다(LED1111A05). 이 결정이 그 방식을 대체한다.
+- 해결: 일상 합계에서 이체 짝 기록을 빼고(`dailyEntries`·`isDaily`), 그 달에 여행에서 쓴 내 몫을 여행별 한 줄로 더한다(`LedgerTripRollups`, 몫 나누기는 여행 장부 정산과 같은 셈). 가계부 화면에 「이 달 여행 지출」 줄(누르면 여행 장부), 월 예산 아래 「그중 여행」, 이월잔액·기간 요약·내보내기·AI에 올리는 이 달 지출도 같은 값. 짝 기록 자체는 저장에 남겨 여행 장부 안의 예산·정산 계산은 그대로다(지우지 않음).
+- 검증 기준: `TaptionLedgerCoreTests` `LedgerTripRollupTests` 3건, `LedgerTests` `testTripBudgetAndSettlementPairs`(고침), 앱 Debug 빌드, 가계부 화면 눈 확인.
+- 상태: 코드 작성만 끝. 빌드·시험 안 함(클라우드 세션).
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.

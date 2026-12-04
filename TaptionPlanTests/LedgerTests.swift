@@ -894,15 +894,18 @@ final class LedgerTests: XCTestCase {
 
     func testTripBudgetAndSettlementPairs() async {
         let book = LedgerBook(store: { nil })
+        // 짝 기록의 일상 쪽. 저장은 남지만 일상 장부에서는 세지 않는다(LTR1204A01).
+        let dailySide = { (kind: LedgerTransfer.Kind) in book.entries.filter { $0.tripID == nil && $0.transfer?.kind == kind } }
         await book.saveTrip(trip(budget: 500_000), now: at(12, day: 7), calendar: calendar)
-        XCTAssertEqual(book.dailyEntries.map(\.amount), [500_000], "the budget leaves daily as an expense")
+        XCTAssertEqual(dailySide(.funding).map(\.amount), [500_000], "the budget pair is still kept")
+        XCTAssertTrue(book.dailyEntries.isEmpty, "the transfer no longer counts as a daily expense")
         XCTAssertEqual(book.tripEntries("t1").first?.kind, .income)
         await book.save(spend(300_000, "숙소"))
         await book.save(spend(90_000, "저녁", payer: "A"))
         await book.syncTrip("t1", now: at(12, day: 8), calendar: calendar)
-        XCTAssertNil(book.dailyEntries.first { $0.transfer?.kind == .settlement }, "no settlement before the trip ends")
+        XCTAssertTrue(dailySide(.settlement).isEmpty, "no settlement before the trip ends")
         await book.syncTrip("t1", now: at(12, day: 10), calendar: calendar)
-        let refund = book.dailyEntries.first { $0.transfer?.kind == .settlement }
+        let refund = dailySide(.settlement).first
         XCTAssertEqual(refund?.kind, .income)
         XCTAssertEqual(refund?.amount, 370_000, "500k − my share 130k comes back to daily")
         XCTAssertEqual(book.tripEntries("t1").filter { $0.transfer?.kind == .settlement }.first?.kind, .expense)
@@ -910,10 +913,20 @@ final class LedgerTests: XCTestCase {
         var small = trip(budget: 100_000)
         small.name = "대구"
         await book.saveTrip(small, now: at(12, day: 10), calendar: calendar)
-        let topUp = book.dailyEntries.first { $0.transfer?.kind == .settlement }
+        let topUp = dailySide(.settlement).first
         XCTAssertEqual(topUp?.kind, .expense)
         XCTAssertEqual(topUp?.amount, 30_000)
-        XCTAssertEqual(book.dailyEntries.filter { $0.transfer?.kind == .funding }.map(\.amount), [100_000], "editing the budget moves both pair entries")
+        XCTAssertEqual(dailySide(.funding).map(\.amount), [100_000], "editing the budget moves both pair entries")
+        // LTR1204A01: 일상 장부에는 쓴 날짜의 달에 여행 묶음 한 줄(내 몫)로 잡힌다.
+        let rollups = book.tripRollups(from: at(0, day: 1), to: at(0, day: 30))
+        XCTAssertEqual(rollups.map(\.amountKRW), [130_000], "300k among three + 90k among three")
+        XCTAssertEqual(rollups.first?.entries.count, 2)
+        XCTAssertEqual(book.carryOver(before: at(0, day: 30)), -130_000, "only my trip share leaves the daily balance")
+        XCTAssertEqual(book.carryOver(before: at(0, day: 7)), 0)
+        let month = LedgerMonthSummary(book: book, month: "2026-11", now: at(12, day: 10), calendar: calendar)
+        XCTAssertEqual(month.spent, 130_000)
+        XCTAssertEqual(month.tripSpent, 130_000)
+        XCTAssertTrue(month.entries.isEmpty, "transfer pairs are not listed")
         XCTAssertEqual(LedgerDaySpending.total(day: at(0, day: 7), cutoff: at(23, day: 7), calendar: calendar, book: book), 390_000,
                        "the day counter shows real spending, not the transfer")
     }
