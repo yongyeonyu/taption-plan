@@ -228,7 +228,7 @@
 - 원인: 대표 지시·결정 2026-12-04(객관식 「쓴 날짜 기준 묶음 줄」). 「12월 지출에 일본 여행 140만 원이 있고 누르면 내역」, 「내년 8월 여행의 항공권을 지금 끊으면 이 달에, 현지에서 쓴 돈은 8월에」, 「월 예산 300만 중 여행에 200만」. 지금까지는 여행 예산이 여행 첫날 일상 지출 한 줄(이체)로 나가고 끝난 뒤 정산이 돌아왔다(LED1111A05). 이 결정이 그 방식을 대체한다.
 - 해결: 일상 합계에서 이체 짝 기록을 빼고(`dailyEntries`·`isDaily`), 그 달에 여행에서 쓴 내 몫을 여행별 한 줄로 더한다(`LedgerTripRollups`, 몫 나누기는 여행 장부 정산과 같은 셈). 가계부 화면에 「이 달 여행 지출」 줄(누르면 여행 장부), 월 예산 아래 「그중 여행」, 이월잔액·기간 요약·내보내기·AI에 올리는 이 달 지출도 같은 값. 짝 기록 자체는 저장에 남겨 여행 장부 안의 예산·정산 계산은 그대로다(지우지 않음).
 - 검증 기준: `TaptionLedgerCoreTests` `LedgerTripRollupTests` 3건, `LedgerTests` `testTripBudgetAndSettlementPairs`(고침), 앱 Debug 빌드, 가계부 화면 눈 확인.
-- 상태: 코드 작성만 끝. 빌드·시험 안 함(클라우드 세션).
+- 상태(2026-12-04, 맥·시뮬레이터 iPhone 17): `swift test --package-path Packages/TaptionLedgerCore` 27건 실행·실패 0(커밋 `da343f58`). 앱 시험 `LedgerTests`·`TripShareLedgerTests`·`LedgerMerchantIconTests`·`AssistantCommandEditTests` 104건 중 1건 실패(`testLedgerReviewFixes`의 오늘 손익이 옛 기준) → 오늘 손익에 오늘 여행에서 쓴 내 몫을 넣고 기대값을 고친 뒤 커밋 `c21ca1fe`에서 `LedgerTests` 44건 실행·실패 0. 나머지 세 묶음은 고친 뒤 다시 돌리지 않았다. 가계부 화면 눈 확인·실기기는 안 함.
 
 #### DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용 (2026-12-01)
 - 원인: 대표가 getdesign.md의 검증된 DESIGN.md를 참고해 앱 디자인 완성도를 높이자고 함. 후보 Oura·Notion 중 대표가 Oura를 고름(2026-12-01), 원문은 루트 `DESIGN.md`.
