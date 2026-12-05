@@ -241,6 +241,7 @@
 - 상태: 코드 변경만 함. 클라우드 컨테이너에 Xcode가 없어 빌드·시험은 돌리지 않음.
 - 2026-12-04 맥·시뮬레이터 iPhone 17(커밋 `e4f080d5`, detached worktree): 앱 Debug 빌드 성공. `MapHomeAlarmDiagnosticsTests` 2·`MapHomeAlarmPolicyTests` 3·`MapHomeLiveGateTests` 13, 18건 실행·실패 0·건너뜀 0. 전체 단위 시험·UI 시험·화면 눈 확인은 하지 않음. 로그 `build/validation/SET1204A01/`.
 - 2026-12-05 대표 지시 「남은 액션아이템 전부 실행」: 하루 요약 띠 기본 켬, 메뉴 묶음 넷(기록·연결·화면·설정), 설정 줄 7개 화면에서 숨김(값·코드 유지), 설명 글 10곳 추가 삭제. 하지 않은 것과 이유는 `docs/APP_VALUE_UX_REVIEW.md` 8절. 검증 기준 추가: 앱 Debug 빌드, `MapHomeLiveGateTests`·`MapHomeLiveMapTests`, UI 시험 중 홈 메뉴 「표시」 줄 시험.
+- 2026-12-05 맥·시뮬레이터 iPhone 17(커밋 `600cdf18`, detached worktree): 앱 Debug 빌드 성공. 단위 시험 148건(`MapHomeLiveGateTests` 13·`MapHomeLiveMapTests` 34·`MapHomeAlarmPolicyTests` 3·`AssistantCommandEditTests` 98) 실패 0·건너뜀 0. UI 시험 `TaptionPlanMenuHitUITests/testHomeDisplayMenusAnswerOutsideTheirRow` 1건 통과(첫 실행 ui-1은 클래스 이름이 틀려 0건). 전체 단위·UI 시험과 화면 눈 확인은 하지 않음. 로그 `build/validation/SET1204A01/`(`-1`, `ui-2`).
 
 #### TPS1204A01 · 여행 재생 연출: 도착 도장·사진 크게 (2026-12-04)
 - 원인: 대표 지시 2026-12-04. 「재생할 때 관광지 사진을 조금 더 크게, 그 지역에 딱 도착했을 때 여권에 도장 찍히는 연출」.
