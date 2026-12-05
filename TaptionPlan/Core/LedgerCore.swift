@@ -445,6 +445,22 @@ final class LedgerBook {
         budgets.first { $0.period == period && $0.category == category && $0.amountKRW > 0 }
     }
 
+    /// 그날과 그 달에 내가 쓴 돈: 일상 지출 + 여행에서 쓴 내 몫. 함께 간 사람 몫과 이체 짝 기록은 세지 않는다.
+    /// 홈 지출 띠가 가계부 달 화면과 같은 금액을 보이게 한다(대표 결정 2026-12-05).
+    func mySpend(day: Date, calendar: Calendar = .autoupdatingCurrent) -> (day: Double, month: Double) {
+        let dayStart = calendar.startOfDay(for: day)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
+        guard let month = calendar.dateInterval(of: .month, for: day) else { return (0, 0) }
+        var today = 0.0, total = 0.0
+        for entry in entries where entry.kind == .expense && isDaily(entry) && entry.occurredAt >= month.start && entry.occurredAt < month.end {
+            total += entry.countedKRW
+            if entry.occurredAt >= dayStart, entry.occurredAt < dayEnd { today += entry.countedKRW }
+        }
+        for rollup in tripRollups(from: dayStart, to: dayEnd) { today += rollup.amountKRW }
+        for rollup in tripRollups(from: month.start, to: month.end) { total += rollup.amountKRW }
+        return (max(0, today), max(0, total))
+    }
+
     /// 오늘 손익: 오늘 번 돈(세후 월급을 그 달 날수로 나눔) − 오늘 쓴 돈 + 오늘 들어온 돈.
     func todayNet(now: Date = .now, calendar: Calendar = .autoupdatingCurrent, monthlyNet: Double) -> Double {
         let days = Double(calendar.range(of: .day, in: .month, for: now)?.count ?? 30)
