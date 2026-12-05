@@ -202,7 +202,8 @@ struct LedgerMemoHeader: View {
     }
 
     private var summary: String {
-        let (today, month) = Self.expenseTotals(book.entries, day: day)
+        // 가계부 달 화면과 같은 기준: 일상 지출 + 여행에서 쓴 내 몫(대표 결정 2026-12-05, LTR1204A01).
+        let (today, month) = book.mySpend(day: day)
         let dayLabel = Self.periodLabels(day: day, now: .now, language: language)
         return "\(dayLabel.day) \(LedgerMoney.text(today, language: language)) · \(dayLabel.month) \(LedgerMoney.text(month, language: language))"
     }

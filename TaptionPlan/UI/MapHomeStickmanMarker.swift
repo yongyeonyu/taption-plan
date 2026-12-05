@@ -144,7 +144,7 @@ struct MapHomeStickmanMarker: View {
         let hat = MapHomeGrowthAccessoryCatalog.hatAssetName(for: equippedAccessoryID)
         // 지도 위 모든 화랑이가 시즌 팩의 모자·복장·덧그림을 입는다(SEA1119A01). 팩이 없거나 기간이 아니면 모두 nil·빈 목록이라 그대로다.
         let seasonHat = SeasonPackAdapter.hatImage()
-        let seasonLook = SeasonPackAdapter.look()
+        let seasonLook = HwarangTouristLook.look(over: SeasonPackAdapter.look())
         let seasonLayers = SeasonPackAdapter.characterLayers()
         let scarf = seasonLook?.scarf ?? MapHomeGrowthAccessoryCatalog.scarfStyle(for: equippedAccessoryID)
         let ribbon = seasonLook?.ribbon ?? MapHomeGrowthAccessoryCatalog.ribbonStyle(for: equippedAccessoryID)
@@ -219,7 +219,7 @@ struct MapHomeStickmanGlyph: View {
         let seasonHat = usesSeasonPack ? SeasonPackAdapter.hatImage() : nil
         let seasonLayers = usesSeasonPack ? SeasonPackAdapter.characterLayers() : []
         let hat = MapHomeGrowthAccessoryCatalog.hatAssetName(for: equippedAccessoryID)
-        let seasonLook = usesSeasonPack ? SeasonPackAdapter.look() : nil
+        let seasonLook = usesSeasonPack ? HwarangTouristLook.look(over: SeasonPackAdapter.look()) : nil
         let scarf = seasonLook?.scarf ?? MapHomeGrowthAccessoryCatalog.scarfStyle(for: equippedAccessoryID)
         let ribbon = seasonLook?.ribbon ?? MapHomeGrowthAccessoryCatalog.ribbonStyle(for: equippedAccessoryID)
         // 같은 화면의 화랑이들이 동시에 같은 자세로 겹치지 않게 분류별로 시작을 어긋낸다.
