@@ -1048,8 +1048,11 @@
 
 ## 검증 기록
 
-### TFB1205A01 · TestFlight 빌드 408 (2026-12-05, 맥)
-- 판 `33ef1024`(PR 12 여행모드 고도화 병합 + 날짜 시험 고침). 그 판에서 전체 `TaptionPlanTests` 3,644건: 통과 3,618·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. 빌드 번호 407→408.
+### TFB1205A01 · TestFlight 빌드 409 (2026-12-05~06, 맥)
+- 판 `33ef1024`(PR 12 여행모드 고도화 병합 + 날짜 시험 고침). 그 판에서 전체 `TaptionPlanTests` 3,644건: 통과 3,618·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과.
+- 번호: 손으로 408로 올려 커밋(`ddb1ec2c`)했는데 `release.sh`가 스스로 한 번 더 올려 409로 나감. 408은 쓰지 않음. 다음부터 손으로 올리지 말고 스크립트가 바꾼 번호만 커밋.
+- `release.sh --request-id TFB1205A01`: 처리 VALID, 내부 그룹 연결 확인(`build/validation/TFB1205A01/testflight-report.json`). 외부 「TP 지인 테스트」 연결, 베타 심사 APPROVED, IN_BETA_TESTING.
+- 미확인: 실기기 설치·화면 확인(공용 아이폰 11은 대표께 먼저 알린 뒤 사용).
 
 ### MRG1205A01 · PR 12 여행모드 고도화 통합판 main 병합 (2026-12-05, 맥)
 - `origin/claude/travel-all-check`(50커밋, 41파일)를 충돌 없이 `--no-ff` 병합(`ac56cf69`). 병합본 전체 `TaptionPlanTests` 3,644건: 통과 3,617·실패 1·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. `TaptionLedgerCore` 27건·`TaptionPlanStore` 45건(+Swift Testing 42건), 서버 `npm test` 552건 모두 통과.
