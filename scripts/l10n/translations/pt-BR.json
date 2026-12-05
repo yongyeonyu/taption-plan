@@ -511,6 +511,11 @@
 "Localizable:글 내용": "Conteúdo do texto"
 },
 "ui": {
+"AI 할 일에 올렸습니다|Sent to AI tasks": "Enviado para as tarefas da IA",
+"빈 시간 채워 줘|Fill my free time": "Preencha meu tempo livre",
+"교통편 찾아 줘|Find transport": "Encontre transporte",
+"비 오면 순서 바꿔 줘|Reorder if it rains": "Reordene se chover",
+"AI에게 맡기기|Ask your AI": "Pedir à sua IA",
 "다시 보내기|Send again": "Enviar de novo",
 "{0}고속도로|{0} Expressway": "Rodovia {0}",
 "{0}고속도로 지선|{0} Expressway branch": "Ramal da via expressa {0}",

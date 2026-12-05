@@ -1038,6 +1038,8 @@ struct TravelPlanSheetShareMenu: View {
     let trip: TravelTrip
     let items: [TravelTripItem]
     let language: MapHomeLanguage
+    /// 더보기 메뉴 안의 한 줄로 쓸 때(TUX1206A01). 아니면 둥근 단추.
+    var isRow = false
 
     var body: some View {
         let trip = self.trip
@@ -1062,7 +1064,11 @@ struct TravelPlanSheetShareMenu: View {
                 )
             ) { Label(language.text("글로 보내기", "Send as text"), systemImage: "text.alignleft") }
         } label: {
-            TravelRoundButtonLabel(symbol: "square.and.arrow.up", fill: TravelInk.land)
+            if isRow {
+                Label(language.text("계획표 보내기", "Send plan table"), systemImage: "square.and.arrow.up")
+            } else {
+                TravelRoundButtonLabel(symbol: "square.and.arrow.up", fill: TravelInk.land)
+            }
         }
         .accessibilityLabel(language.text("계획표 보내기", "Send plan table"))
         .accessibilityIdentifier("travelTripPlanSheetShare")

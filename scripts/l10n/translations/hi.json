@@ -511,6 +511,11 @@
 "Localizable:글 내용": "टेक्स्ट सामग्री"
 },
 "ui": {
+"AI 할 일에 올렸습니다|Sent to AI tasks": "AI कार्यों में भेजा गया",
+"빈 시간 채워 줘|Fill my free time": "मेरा खाली समय भरो",
+"교통편 찾아 줘|Find transport": "यातायात ढूंढो",
+"비 오면 순서 바꿔 줘|Reorder if it rains": "बारिश हो तो क्रम बदलो",
+"AI에게 맡기기|Ask your AI": "अपने AI से कहें",
 "다시 보내기|Send again": "फिर भेजें",
 "{0}고속도로|{0} Expressway": "{0} एक्सप्रेसवे",
 "{0}고속도로 지선|{0} Expressway branch": "{0} एक्सप्रेसवे शाखा",

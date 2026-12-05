@@ -511,6 +511,11 @@
 "Localizable:글 내용": "文字內容"
 },
 "ui": {
+"AI 할 일에 올렸습니다|Sent to AI tasks": "已加入 AI 任務",
+"빈 시간 채워 줘|Fill my free time": "幫我填滿空閒時間",
+"교통편 찾아 줘|Find transport": "幫我找交通方式",
+"비 오면 순서 바꿔 줘|Reorder if it rains": "下雨就調整順序",
+"AI에게 맡기기|Ask your AI": "交給 AI",
 "다시 보내기|Send again": "重新傳送",
 "{0}고속도로|{0} Expressway": "{0}高速公路",
 "{0}고속도로 지선|{0} Expressway branch": "{0}高速公路支線",

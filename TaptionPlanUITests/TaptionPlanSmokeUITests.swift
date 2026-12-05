@@ -1242,8 +1242,11 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         app.swipeDown(velocity: .fast)
         sleep(1)
 
-        // 「+」 메뉴의 「열 편집」으로 열 편집 시트가 열린다(저장하지 않고 닫는다).
-        app.buttons["추가"].tap()
+        // 더보기 › 「추가」의 「열 편집」으로 열 편집 시트가 열린다(저장하지 않고 닫는다, TUX1206A01).
+        app.buttons["여행 메뉴"].firstMatch.tap()
+        let addMenu = app.buttons["추가"]
+        XCTAssertTrue(addMenu.waitForExistence(timeout: 3))
+        addMenu.tap()
         let editColumns = app.buttons["열 편집"]
         XCTAssertTrue(editColumns.waitForExistence(timeout: 3))
         editColumns.tap()

@@ -511,6 +511,11 @@
 "Localizable:글 내용": "Isi teks"
 },
 "ui": {
+"AI 할 일에 올렸습니다|Sent to AI tasks": "Dikirim ke tugas AI",
+"빈 시간 채워 줘|Fill my free time": "Isi waktu luangku",
+"교통편 찾아 줘|Find transport": "Cari transportasi",
+"비 오면 순서 바꿔 줘|Reorder if it rains": "Ubah urutan kalau hujan",
+"AI에게 맡기기|Ask your AI": "Serahkan ke AI",
 "다시 보내기|Send again": "Kirim lagi",
 "{0}고속도로|{0} Expressway": "Jalan Tol {0}",
 "{0}고속도로 지선|{0} Expressway branch": "Cabang Jalan Tol {0}",
