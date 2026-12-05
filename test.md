@@ -240,7 +240,7 @@
 - 검증 기준: 앱 Debug 빌드, `TaptionPlanTests` 중 알림·메뉴 관련 시험, 시뮬레이터에서 메뉴 › 설정·데이터 보호·알림 화면 눈 확인. 기능·식별자 변화 없음.
 - 상태: 코드 변경만 함. 클라우드 컨테이너에 Xcode가 없어 빌드·시험은 돌리지 않음.
 - 2026-12-04 맥·시뮬레이터 iPhone 17(커밋 `e4f080d5`, detached worktree): 앱 Debug 빌드 성공. `MapHomeAlarmDiagnosticsTests` 2·`MapHomeAlarmPolicyTests` 3·`MapHomeLiveGateTests` 13, 18건 실행·실패 0·건너뜀 0. 전체 단위 시험·UI 시험·화면 눈 확인은 하지 않음. 로그 `build/validation/SET1204A01/`.
-=======
+
 #### TPS1204A01 · 여행 재생 연출: 도착 도장·사진 크게 (2026-12-04)
 - 원인: 대표 지시 2026-12-04. 「재생할 때 관광지 사진을 조금 더 크게, 그 지역에 딱 도착했을 때 여권에 도장 찍히는 연출」.
 - 해결: 여행 날을 재생·훑을 때 그날 핀이 있는 일정에 닿으면 오른쪽 위에 둥근 붉은 도장(ARRIVED·곳 이름·그곳 날짜)을 찍는다. 머무는 시간의 0.3(10~40분, 재생 속 시간) 동안 보이고 다음 곳에 닿으면 바뀐다. 비행기는 내리는 시각에 도착 공항 코드로 30분. 판정은 `TravelArrivalStamps`(패키지, 재생 시각만 보므로 되감아도 같음), 그림은 `MapHomeArrivalStampView`. 여행 날 재생 사진 띠는 1.25배(`MapHomePlaybackPhotoStrip.travelScale`).
