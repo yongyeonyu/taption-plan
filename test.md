@@ -247,6 +247,7 @@
 - 2026-12-06 대표 「시작」으로 앱 반영: 「AI 연결」을 AI 묶음(맡긴 일·한 일·규칙, 그 아래 서버 AI 검색)과 보안 묶음(AI 서버 기록 모두 지우기)으로 정리. 「AI에게 맡긴 일」 화면 새로 둠: 말풍선 자동화·자동 기록 조정·가계부 정리·여행 계획 공유·목표 달성 코치·하루 요약 카드·메모 다듬기, 리마인드 일정·노트·할 일(기본 켬: 말풍선·기록 조정·가계부·일정·할 일). 저장 `assistantAIJob.<값>`(`AssistantAIJob`, 패키지), 앱 상태 `settings.aiJobs`로 AI에 알림(서버 `get_app_state` 설명·고정값 목록 추가). 「AI가 할 수 있는 일」은 그 화면 안 「세부 권한」으로. 「기타 AI」 줄 뺌(종류는 남김). 연결 키의 사용 기간 고르기 숨김(90일 고정). 실시간 반영 간격 줄 숨김, 예전 선택은 한 번 기본으로(`resetHiddenChoices`, AGENTS.md 4절 RTA1120A01에 적음).
   - 안 한 것: 공유 수준과 「기록 수정 허용」 합치기(연결마다의 읽기·쓰기 키와 전체 공유 수준이 서로 다른 값이라 서버 손질이 필요), AI 목록 순서 바꾸기(피클 무료 맨 위 유지). 새 문구는 영어만 있고 12개 언어 번역은 메인 세션에서. 서버 변경은 대표 배포 지시 뒤에 반영.
   - 검증: 서버 `npm test` 552건 통과(클라우드). 패키지 `AssistantAIJobTests` 2건·`AssistantLiveSyncTests` 1건 추가, 맥 빌드·시험은 아래 줄.
+- 2026-12-06 맥·시뮬레이터 iPhone 17(커밋 `4aa0065e`, detached worktree): 앱 Debug 빌드 성공. 단위 시험 110건(`AssistantLiveSyncTests` 12·`AssistantPhase3Tests` 60·`AssistantDirectActionTests` 4·`AssistantCommandEditTests` 34) 실패 0·건너뜀 0. 패키지 `AssistantAIJobTests` 2·`AssistantAppValueTests` 5 통과. 화면 스크린샷은 맥 프로세스 한도로 시뮬레이터가 안 켜져 못 찍음. 로그 `build/validation/SET1204A01/`(`-2`).
 
 #### TPS1204A01 · 여행 재생 연출: 도착 도장·사진 크게 (2026-12-04)
 - 원인: 대표 지시 2026-12-04. 「재생할 때 관광지 사진을 조금 더 크게, 그 지역에 딱 도착했을 때 여권에 도장 찍히는 연출」.
