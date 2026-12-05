@@ -1048,6 +1048,9 @@
 
 ## 검증 기록
 
+### TFB1205A01 · TestFlight 빌드 408 (2026-12-05, 맥)
+- 판 `33ef1024`(PR 12 여행모드 고도화 병합 + 날짜 시험 고침). 그 판에서 전체 `TaptionPlanTests` 3,644건: 통과 3,618·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. 빌드 번호 407→408.
+
 ### MRG1205A01 · PR 12 여행모드 고도화 통합판 main 병합 (2026-12-05, 맥)
 - `origin/claude/travel-all-check`(50커밋, 41파일)를 충돌 없이 `--no-ff` 병합(`ac56cf69`). 병합본 전체 `TaptionPlanTests` 3,644건: 통과 3,617·실패 1·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. `TaptionLedgerCore` 27건·`TaptionPlanStore` 45건(+Swift Testing 42건), 서버 `npm test` 552건 모두 통과.
 - 실패 1건 `testTripBudgetCreatesTheLedgerFromThePlannedTripAndUndoes`는 PR 탓이 아님: 시험 여행이 2026-12-01~04라 오늘(12-05)부터 끝난 여행이 되어 정산 짝 2건이 더 생김(2→4). 예산 이체(funding) 짝만 세게 고치고 `AssistantPhase3Tests` 묶음 다시 통과.
