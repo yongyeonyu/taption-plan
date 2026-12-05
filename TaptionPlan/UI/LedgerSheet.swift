@@ -38,6 +38,7 @@ struct LedgerSheet: View {
             List {
                 Group {
                 summarySection.monospacedDigit()
+                tripRollupSection
                 tripsSection
                 if showsLowerSections { captureSection }
                 ForEach(showsLowerSections ? groups : []) { group in
@@ -123,6 +124,29 @@ struct LedgerSheet: View {
         }
     }
 
+    /// 이 달에 여행에서 쓴 돈(LTR1204A01). 여행마다 한 줄이고 누르면 그 여행 장부의 내역이 열린다.
+    @ViewBuilder
+    private var tripRollupSection: some View {
+        if !summary.rollups.isEmpty {
+            Section {
+                ForEach(summary.rollups) { rollup in
+                    NavigationLink(value: rollup.tripID) {
+                        LabeledContent {
+                            Text(LedgerMoney.text(rollup.amountKRW, language: language)).foregroundStyle(Color.tpInk)
+                        } label: {
+                            Label(language.text("\(rollup.labelName) 여행 경비 · \(rollup.entries.count)건", "\(rollup.labelName) trip · \(rollup.entries.count) entries"), systemImage: "airplane")
+                        }
+                    }
+                    .accessibilityIdentifier("ledgerTripRollup-\(rollup.tripID)")
+                }
+            } header: {
+                Text(language.text("이 달 여행 지출", "Trip spending this month")).tpSectionHeader()
+            } footer: {
+                Text(language.text("여행에서 쓴 돈은 쓴 날의 달에 잡혀요. 미리 끊은 항공권은 결제한 달에 들어가요.", "Trip spending counts in the month it was paid, so a ticket bought early lands in that month."))
+            }
+        }
+    }
+
     /// 여행 장부 목록. 장부가 있는 여행과, 앱 여행 계획 중 아직 장부가 없는 여행(누르면 만든다).
     @ViewBuilder
     private var tripsSection: some View {
@@ -145,7 +169,7 @@ struct LedgerSheet: View {
             Text(language.text("여행 장부", "Trip ledgers"))
                 .tpSectionHeader()
         } footer: {
-            Text(language.text("여행 예산은 일상에서 「여행 경비」로 나가고, 여행이 끝나면 남은 돈이 「여행 정산」으로 돌아와요.", "A trip budget leaves daily as a trip expense; leftovers come back as a trip refund when it ends."))
+            Text(language.text("여행에서 쓴 돈은 쓴 날의 달 지출에 여행별 한 줄로 묶여요. 여행 예산은 여행 장부 안에서 남은 돈을 보는 데 써요.", "Trip spending is grouped into one line per trip in the month it was paid. A trip budget only tracks what is left inside the trip ledger."))
         }
     }
 
@@ -240,6 +264,13 @@ struct LedgerSheet: View {
                     .foregroundStyle(left < 0 ? Color.tpDanger : Color.tpInk)
                 ProgressView(value: min(1, max(0, spent / max(1, budget.amountKRW))))
                     .tint(left < 0 ? Color.tpDanger : Color.tpAccent)
+                if summary.tripSpent > 0 {
+                    // 월 예산 가운데 여행에 쓴 몫(LTR1204A01).
+                    LabeledContent(language.text("그중 여행", "Of which trips"),
+                                   value: language.text("\(LedgerMoney.text(summary.tripSpent, language: language)) · 예산의 \(Int((summary.tripSpent / max(1, budget.amountKRW) * 100).rounded()))%",
+                                                        "\(LedgerMoney.text(summary.tripSpent, language: language)) · \(Int((summary.tripSpent / max(1, budget.amountKRW) * 100).rounded()))% of budget"))
+                        .foregroundStyle(Color.tpSecondary)
+                }
             }
             if month == LedgerBook.monthKey(.now), let net = summary.todayNet {
                 LabeledContent(language.text("오늘 손익(세후 월급 기준)", "Today's net (after-tax pay)"), value: LedgerMoney.text(net, language: language))
@@ -759,6 +790,9 @@ struct LedgerMonthSummary {
     var earned = 0.0
     var carryOver = 0.0
     var tripCosts: [String: Double] = [:]
+    /// 이 달의 여행 묶음 줄(LTR1204A01). `spent`에 들어 있다.
+    var rollups: [LedgerTripRollup] = []
+    var tripSpent: Double { rollups.reduce(0) { $0 + $1.amountKRW } }
     /// 이번 달이고 세후 월급이 있을 때의 오늘 손익.
     var todayNet: Double?
 
@@ -772,9 +806,11 @@ struct LedgerMonthSummary {
            let interval = calendar.dateInterval(of: .month, for: start) {
             entries = daily.filter { interval.contains($0.occurredAt) && $0.occurredAt != interval.end }
             carryOver = daily.reduce(0) { $1.occurredAt < start ? $0 + $1.signedKRW : $0 }
+                - LedgerTripRollups.spentKRW(trips: book.trips, entries: book.entries, before: start)
+            rollups = book.tripRollups(from: interval.start, to: interval.end)
         }
         groups = LedgerDayGroup.groups(entries, calendar: calendar)
-        spent = LedgerBook.total(entries, .expense)
+        spent = LedgerBook.total(entries, .expense) + tripSpent
         earned = LedgerBook.total(entries, .income)
         let byTrip = Dictionary(grouping: book.entries.filter { $0.tripID != nil }) { $0.tripID ?? "" }
         for trip in book.trips {

@@ -689,8 +689,11 @@ struct HwarangPainter {
             case .closed:
                 stroke(outline, 1.8); c.beginPath(); c.move(to: P(ex - 4.6, ey)); quad(ex, ey + 4, ex + 4.6, ey); c.strokePath()
             }
-            if coat.lashes { lashes(side: side, ex: ex, ey: ey, eye: eye) }
+            if coat.lashes, seasonLook?.sunglasses != true { lashes(side: side, ex: ex, ey: ey, eye: eye) }
             c.restoreGState()
+        }
+        if seasonLook?.sunglasses == true {
+            drawSunglasses(left: lerp(-10.2, -0.6, t) + look, right: lerp(10.2, 14.4, t) + look, y: 3, rightScale: lerp(1, 0.8, t), lineWidth: lineWidth)
         }
         let mx = lerp(look * 0.7, 7.4, t), my: CGFloat = 6.2
         fill(0xF2758F); c.beginPath(); c.move(to: P(mx - 1.3, my)); quad(mx, my - 0.5, mx + 1.3, my); quad(mx + 0.6, my + 1.5, mx, my + 1.5); quad(mx - 0.6, my + 1.5, mx - 1.3, my); c.fillPath()
