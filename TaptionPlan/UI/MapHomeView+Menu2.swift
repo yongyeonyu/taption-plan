@@ -13,20 +13,7 @@ extension MapHomeView {
             displayGroupHeader(language.text("지도", "Map"), systemImage: "map", isExpanded: $isMapGroupExpanded)
             if isMapGroupExpanded {
                 displayToggle(language.text("경로", "Routes"), systemImage: "point.topleft.down.to.point.bottomright.curvepath", isOn: $showsRoutesOnMap)
-                displayToggle(language.text("발자국", "Footprints"), systemImage: "pawprint.fill", isOn: $showsFootprintsOnMap)
                 displayToggle(language.text("사진(지도)", "Photos (map)"), systemImage: "photo.fill", isOn: $showsPhotosOnMap)
-                // 등록한 장소의 반경 원(집·회사 등)을 켜고 끈다(대표 지시, ARC1030A10). 판타지 지도에서 그려진다.
-                displayToggle(language.text("장소 반경", "Place radius"), systemImage: "circle.dashed", isOn: $showsPlaceRanges)
-                // 끄면 재생 때 탈것 없이 속도에 따라 걷거나 뛴다.
-                displayToggle(language.text("탈것 표시", "Show vehicles"), systemImage: "car.side.fill", isOn: $showsVehicleRides)
-                displayToggle(
-                    language.text("속도에 따라 가변", "Vary zoom with speed"),
-                    systemImage: "plus.magnifyingglass",
-                    isOn: Binding(
-                        get: { (MapHomePlaybackZoomMode(rawValue: playbackZoomModeRaw) ?? .adaptive) == .adaptive },
-                        set: { playbackZoomModeRaw = ($0 ? MapHomePlaybackZoomMode.adaptive : .fixed).rawValue }
-                    )
-                )
                 Button {
                     isStrideCalibrationPresented = true
                 } label: {

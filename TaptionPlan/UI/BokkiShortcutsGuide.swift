@@ -31,7 +31,6 @@ struct BokkiShortcutsGuideSections: View {
                 Text(language.text("Siri로 BOKKI Plan에 넣기", "Add to BOKKI Plan with Siri"))
                     .tpSectionHeader()
             } footer: {
-                Text(language.text("「시리야」 다음에 그대로 말하면 앱을 열지 않고 들어가요. 금액을 말하면 가계부에도 들어가요. 「보키 플랜」이라고 불러도 돼요.", "Say these after \"Hey Siri\"; they go in without opening the app. Say an amount and it goes into the ledger too."))
             }
             Section {
                 Button {

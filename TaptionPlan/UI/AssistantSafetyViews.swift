@@ -315,10 +315,6 @@ struct AssistantActionTogglesView: View {
             Section {
                 toggles(Self.kinds(deleting: false))
             } footer: {
-                Text(language.text(
-                    "끈 일은 AI가 보내도 반영하지 않고 거절로 알려요.",
-                    "Actions you turn off are not applied; the AI is told they were rejected."
-                ))
             }
             if !Self.kinds(deleting: true).isEmpty {
                 TPSection(language.text("지우는 일", "Deleting things")) { toggles(Self.kinds(deleting: true)) }
@@ -511,8 +507,6 @@ struct AssistantRuleListView: View {
                         Task { await AssistantRuleStore.sync(); reload() }
                     }
             } footer: {
-                Text(language.text("AI가 배운 것을 앱이 먼저 스스로 판단해요. 끄거나 밀어서 지울 수 있어요.",
-                                   "The app decides these by itself first, using what your AI learned. Switch one off or swipe to delete it."))
             }
             .tpListRows()
             Section {
