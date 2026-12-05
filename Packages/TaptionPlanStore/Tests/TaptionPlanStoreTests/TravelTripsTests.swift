@@ -154,8 +154,11 @@ struct TravelTripsTests {
         let json = #"{"endDay":"2026-11-22","id":"t1","startDay":"2026-11-19","title":"오사카"}"#
         var trip = try Self.decoder().decode(TravelTrip.self, from: Data(json.utf8))
         #expect(trip.columns == nil)
-        #expect(TravelPlanColumns.resolved(trip.columns) == TravelPlanColumns.defaults)
-        #expect(TravelPlanColumns.stored(TravelPlanColumns.defaults) == nil, "기본 구성은 저장하지 않는다")
+        // 저장하지 않은 여행은 한 줄 시간표(TUX1206A01). 4열은 골라야 하는 구성이라 저장한다.
+        #expect(TravelPlanColumns.resolved(trip.columns) == TravelPlanColumns.single)
+        #expect(TravelPlanColumns.single.count == 1 && TravelPlanColumns.single[0].kinds == TravelPlanColumns.allKinds)
+        #expect(TravelPlanColumns.stored(TravelPlanColumns.single) == nil, "한 줄은 저장하지 않는다")
+        #expect(TravelPlanColumns.stored(TravelPlanColumns.defaults) == TravelPlanColumns.defaults)
         #expect(String(decoding: try Self.encoder().encode(trip), as: UTF8.self) == json)
 
         // 기본 구성의 자리는 예전 고정 4열과 같다.
@@ -188,8 +191,8 @@ struct TravelTripsTests {
         struct OldTrip: Decodable { var id: String, title: String, startDay: String, endDay: String }
         #expect(try Self.decoder().decode(OldTrip.self, from: data).title == "오사카")
 
-        // 열 수는 2~6. 벗어나면 기본으로 본다.
-        #expect(TravelPlanColumns.resolved([custom[0]]) == base)
+        // 열 수는 2~6. 벗어나면 한 줄로 본다.
+        #expect(TravelPlanColumns.resolved([custom[0]]) == TravelPlanColumns.single)
         #expect(TravelPlanColumns.stored(Array(repeating: custom[0], count: 7)) == nil)
         // 지우면 종류는 왼쪽 열로, 두 열에서는 지우지 않는다.
         let removed = TravelPlanColumns.removing(2, from: clean)

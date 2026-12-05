@@ -379,6 +379,8 @@ struct TravelPlanTable: View {
     /// 열 제목: 붙인 이름, 없으면 그 열 첫 종류의 이름(기본 4열은 이동·식사·관광·숙소), 종류도 없으면 「열 n」.
     static func title(_ column: TravelTripColumn, index: Int, language: MapHomeLanguage) -> String {
         if !column.name.isEmpty { return column.name }
+        // 한 줄 시간표의 열(TUX1206A01).
+        if column.kinds.count >= TravelPlanColumns.allKinds.count { return language.text("일정", "Plan") }
         switch column.kinds.first {
         case "transfer": return language.text("이동", "Move")
         case "meal": return language.text("식사", "Meals")

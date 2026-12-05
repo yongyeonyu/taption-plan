@@ -262,7 +262,7 @@ struct TravelColumnEditorSheet: View {
                     }
                 }
                 Section {
-                    Button(language.text("기본 열로", "Reset to default columns")) { rows.replace(with: TravelPlanColumns.defaults) }
+                    Button(language.text("기본 열로", "Reset to default columns")) { rows.replace(with: TravelPlanColumns.single) }
                         .accessibilityIdentifier("travelColumnReset")
                 }
             }

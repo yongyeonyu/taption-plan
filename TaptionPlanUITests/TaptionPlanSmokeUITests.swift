@@ -1175,8 +1175,9 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         let playheadButton = app.buttons["재생 헤드"].firstMatch
         XCTAssertTrue(playheadButton.waitForExistence(timeout: 3), "계획표에 재생 헤드가 있다")
         let playheadFrame = playheadButton.frame
-        let mealHeader = try XCTUnwrap(app.staticTexts.matching(NSPredicate(format: "label == %@", "식사")).allElementsBoundByIndex
-            .first { $0.frame.minY > frame.maxY && $0.frame.maxY < playheadFrame.minY }, "계획표에 식사 열 머리말이 있다")
+        // 한 줄 시간표(TUX1206A01)의 열 머리말은 「일정」.
+        let mealHeader = try XCTUnwrap(app.staticTexts.matching(NSPredicate(format: "label == %@", "일정")).allElementsBoundByIndex
+            .first { $0.frame.minY > frame.maxY && $0.frame.maxY < playheadFrame.minY }, "계획표에 일정 열 머리말이 있다")
         let headerFrame = mealHeader.frame
         // 견본 일정은 시각이 고정이고 재생 헤드는 지금 시각을 따라 움직인다. 한가운데를 누르면 시각에 따라 일정 위를 눌러
         // 「+」 대신 그 일정이 잡힌다(UIT1120A01). 식사 열에서 일정이 없는 자리(위아래 40pt 여유)를 찾아 누른다.
