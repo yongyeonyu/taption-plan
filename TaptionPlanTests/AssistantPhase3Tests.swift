@@ -2109,7 +2109,8 @@ final class AssistantAppControlTests: XCTestCase {
         let trip = try XCTUnwrap(preferences.ledger.trip("trip-1"))
         XCTAssertEqual([trip.name, String(trip.budgetKRW ?? 0)], ["오사카", "800000.0"])
         XCTAssertNil(created.appChange?.ledgerTrip?.before, "이 명령이 장부를 만들었다")
-        XCTAssertEqual(preferences.ledger.entries.filter { $0.transfer?.tripID == "trip-1" }.count, 2, "일상↔여행 예산 이체 짝 기록이 생긴다")
+        // 정산 짝은 여행이 끝난 날 뒤에만 생겨 오늘 날짜에 따라 달라진다. 예산 이체 짝만 센다(MRG1205A01).
+        XCTAssertEqual(preferences.ledger.entries.filter { $0.transfer == LedgerTransfer(kind: .funding, tripID: "trip-1") }.count, 2, "일상↔여행 예산 이체 짝 기록이 생긴다")
 
         let same = await model.applyAssistantAction(.setTripBudget(tripID: "trip-1", budgetKRW: 800_000), preferences: preferences)
         XCTAssertEqual(same.reason, "no_change")

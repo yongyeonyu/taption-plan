@@ -1048,6 +1048,11 @@
 
 ## 검증 기록
 
+### MRG1205A01 · PR 12 여행모드 고도화 통합판 main 병합 (2026-12-05, 맥)
+- `origin/claude/travel-all-check`(50커밋, 41파일)를 충돌 없이 `--no-ff` 병합(`ac56cf69`). 병합본 전체 `TaptionPlanTests` 3,644건: 통과 3,617·실패 1·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. `TaptionLedgerCore` 27건·`TaptionPlanStore` 45건(+Swift Testing 42건), 서버 `npm test` 552건 모두 통과.
+- 실패 1건 `testTripBudgetCreatesTheLedgerFromThePlannedTripAndUndoes`는 PR 탓이 아님: 시험 여행이 2026-12-01~04라 오늘(12-05)부터 끝난 여행이 되어 정산 짝 2건이 더 생김(2→4). 예산 이체(funding) 짝만 세게 고치고 `AssistantPhase3Tests` 묶음 다시 통과.
+- 남은 것: 푸시·TestFlight는 지시 대기. AI 여행 읽기(`server/trip-relay` mcp·store·validate 변경)는 서버 배포 뒤 동작(대표 몫). 아이폰에서 여행 재생·가계부·홈 지출 금액 눈 확인은 대표.
+
 ### TFB1204A02 · TestFlight 빌드 407 (2026-12-04, 맥)
 - 판 `5f786bd2`(LCK1204A01 잠금 화면, PRF1202A01 앱 켜기 2커밋 포함). 그 판에서 전체 `TaptionPlanTests` 3,612건 통과·실패 0·건너뜀 26(LCK1204A01 절). `release.sh --request-id TFB1204A02`: 아카이브·업로드, 처리 VALID, 내부 그룹 연결 확인(`build/validation/TFB1204A02/testflight-report.json`).
 - 외부 「TP 지인 테스트」 그룹 연결, 베타 심사 APPROVED, IN_BETA_TESTING. `TripLiveLocationService.isAvailable = false` 확인.
