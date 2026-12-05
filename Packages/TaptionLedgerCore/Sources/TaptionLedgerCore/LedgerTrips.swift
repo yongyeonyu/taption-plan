@@ -175,6 +175,65 @@ public enum LedgerTripMath {
     }
 }
 
+/// 일상 가계부에 보이는 여행 묶음 줄(LTR1204A01, 대표 결정 2026-12-04 「쓴 날짜 기준 묶음 줄」).
+/// 그 기간에 그 여행에서 쓴 내 몫을 한 줄로 묶는다. 미리 끊은 항공권은 결제한 달에, 현지 지출은 여행 간 달에 잡힌다.
+public struct LedgerTripRollup: Equatable, Identifiable, Sendable {
+    public var tripID: String
+    public var name: String
+    /// 내 몫 순지출(지출의 내 몫 − 예산 밖 내 수입). 환불이 더 크면 음수다.
+    public var amountKRW: Double
+    /// 묶인 기록(이체 짝 기록 제외), 시각 순서.
+    public var entries: [LedgerEntry]
+
+    public var id: String { tripID }
+
+    public init(tripID: String, name: String, amountKRW: Double, entries: [LedgerEntry]) {
+        self.tripID = tripID
+        self.name = name
+        self.amountKRW = amountKRW
+        self.entries = entries
+    }
+}
+
+public enum LedgerTripRollups {
+    /// 여행 기록 하나가 일상 합계에 더하는 내 몫(원). 지출은 +, 예산 밖 내 수입(환불 등)은 −.
+    /// 이체 짝 기록과 친구에게 미리 받은 돈은 0이다(내 돈이 아니다). 몫 나누기는 `LedgerTripMath.sheet`와 같다.
+    public static func myShareKRW(_ entry: LedgerEntry, trip: LedgerTrip) -> Double {
+        guard entry.transfer == nil, entry.tripID == trip.id else { return 0 }
+        guard entry.kind == .expense else {
+            if let giver = entry.payer, giver != LedgerTrip.me { return 0 }
+            return -entry.countedKRW
+        }
+        let won = LedgerSplit.won(entry.countedKRW)
+        let payer = entry.payer ?? LedgerTrip.me
+        let sharers = entry.effectiveShareNames ?? trip.everyone
+        let split = sharers.isEmpty ? [payer] : sharers
+        var mine = 0
+        for (name, share) in zip(split, LedgerSplit.even(won, among: split, payer: payer)) where name == LedgerTrip.me { mine += share }
+        return Double(mine)
+    }
+
+    /// `from` 이상 `to` 미만에 일어난 여행 기록을 여행별로 묶는다. 기록이 없는 여행은 빼고, 금액이 큰 순서(같으면 이름·번호).
+    public static func rollups(trips: [LedgerTrip], entries: [LedgerEntry], from: Date, to: Date) -> [LedgerTripRollup] {
+        let byTrip = Dictionary(grouping: entries.filter { $0.transfer == nil && $0.tripID != nil && $0.occurredAt >= from && $0.occurredAt < to }) { $0.tripID ?? "" }
+        return trips.compactMap { trip -> LedgerTripRollup? in
+            guard let rows = byTrip[trip.id], !rows.isEmpty else { return nil }
+            let amount = rows.reduce(0) { $0 + myShareKRW($1, trip: trip) }
+            return LedgerTripRollup(tripID: trip.id, name: trip.name, amountKRW: amount, entries: rows.sorted { $0.occurredAt < $1.occurredAt })
+        }
+        .sorted { $0.amountKRW == $1.amountKRW ? ($0.name, $0.tripID) < ($1.name, $1.tripID) : $0.amountKRW > $1.amountKRW }
+    }
+
+    /// `date` 전까지 여행에서 쓴 내 몫 합(이월잔액에서 뺀다).
+    public static func spentKRW(trips: [LedgerTrip], entries: [LedgerEntry], before date: Date) -> Double {
+        let byID = Dictionary(trips.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return entries.reduce(0) { total, entry in
+            guard entry.occurredAt < date, let id = entry.tripID, let trip = byID[id] else { return total }
+            return total + myShareKRW(entry, trip: trip)
+        }
+    }
+}
+
 /// 원 단위 나누기와 최소 송금(Taption Trip `TripSettlementEngine`에서 옮김, STL1111A01). 같은 입력이면 결과와 순서가 늘 같다.
 public enum LedgerSplit {
     public struct Transfer: Equatable, Sendable {
