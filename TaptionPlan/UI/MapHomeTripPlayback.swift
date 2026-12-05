@@ -119,7 +119,7 @@ extension MapHomeView {
         let routes = TravelRouteStore.home.legPaths
         var hasher = Hasher()
         stops.forEach { hasher.combine($0.id); hasher.combine($0.latitude); hasher.combine($0.longitude) }
-        items.forEach { hasher.combine($0.itemID); hasher.combine($0.start); hasher.combine($0.end); hasher.combine($0.kind); hasher.combine($0.title); hasher.combine($0.travelMode); hasher.combine($0.destinationCode); hasher.combine($0.parentItemID) }
+        items.forEach { hasher.combine($0.itemID); hasher.combine($0.start); hasher.combine($0.end); hasher.combine($0.kind); hasher.combine($0.title); hasher.combine($0.travelMode); hasher.combine($0.destinationCode); hasher.combine($0.parentItemID); hasher.combine($0.startOffsetSeconds); hasher.combine($0.endOffsetSeconds) }
         hasher.combine(routes.count)
         let key = hasher.finalize()
         if MapHomeTripPlaybackCache.key == key { return MapHomeTripPlaybackCache.value }

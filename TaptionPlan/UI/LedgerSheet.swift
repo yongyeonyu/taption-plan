@@ -304,11 +304,17 @@ struct LedgerSheet: View {
         switch action {
         case .exportMonth:
             LedgerShareExport(file: LedgerTableFile(name: "BOKKI-\(month).csv") { [summary, monthTitle, language] in
-                LedgerTable.csv(summary.entries, carryOver: summary.carryOver, title: language.text("BOKKI 가계부 \(monthTitle)", "BOKKI ledger \(monthTitle)"), language: language)
+                // 화면의 지출과 같게 여행 묶음 줄도 넣는다(LTR1204A02).
+                let rows = (summary.entries + summary.rollups.filter { $0.amountKRW != 0 }.map { $0.summaryEntry(language) })
+                    .sorted { $0.occurredAt < $1.occurredAt }
+                return LedgerTable.csv(rows, carryOver: summary.carryOver, title: language.text("BOKKI 가계부 \(monthTitle)", "BOKKI ledger \(monthTitle)"), language: language)
             }, title: language.text("가계부 \(monthTitle) 표", "Ledger \(monthTitle) table"))
         case .exportAll:
             LedgerShareExport(file: LedgerTableFile(name: "BOKKI-ledger.csv") { [language] in
-                LedgerTable.csv(LedgerBook.shared.dailyEntries, title: language.text("BOKKI 가계부 전체", "BOKKI ledger (all)"), language: language)
+                let book = LedgerBook.shared
+                let rows = (book.dailyEntries + book.tripRollups(from: .distantPast, to: .distantFuture)
+                    .filter { $0.amountKRW != 0 }.map { $0.summaryEntry(language) }).sorted { $0.occurredAt < $1.occurredAt }
+                return LedgerTable.csv(rows, title: language.text("BOKKI 가계부 전체", "BOKKI ledger (all)"), language: language)
             }, title: language.text("가계부 전체 표", "Whole ledger table"))
         default: nil
         }
