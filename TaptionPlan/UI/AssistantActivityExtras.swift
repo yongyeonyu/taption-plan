@@ -193,6 +193,8 @@ struct AssistantAppState: Codable, Equatable, Sendable {
         var outfit: Outfit?
         /// RMN1114A22: 지도 활동마다의 지금 색(기본 분류 id + 사용자 분류 UUID). `setMapActivityColor`의 대상이다.
         var mapColors: [MapColor]?
+        /// SET1204A01: 사용자가 「AI에게 맡긴 일」에서 켠 일(`AssistantAIJob`). 주기 실행 때 이것만 한다.
+        var aiJobs: [String]? = nil
     }
 
     struct MapColor: Codable, Equatable, Sendable {
@@ -428,6 +430,7 @@ enum AssistantAppStateSync {
         var alertsOn: [String]?
         var outfit: AssistantAppState.Outfit?
         var mapColors: [AssistantAppState.MapColor] = []
+        var aiJobs: [AssistantAIJob] = AssistantAIJob.allCases.filter(\.startsOn)
     }
 
     /// REV1117A02: 제안 id에 좌표를 담아 내보내지 않는다. 지금 id는 좌표 해시이고(HOF1118A01), 옛 꼴이면 같은 해시로 바꾼다.
@@ -456,7 +459,8 @@ enum AssistantAppStateSync {
                     .init(id: $0.id.uuidString, name: mask($0.name, AssistantCatalogLimits.placeName), kind: $0.kind.rawValue, floor: $0.floor)
                 } : nil,
                 dayCard: input.dayCard, alertsOn: input.alertsOn, outfit: input.outfit,
-                mapColors: input.mapColors.isEmpty ? nil : input.mapColors.map { .init(id: $0.id, name: mask($0.name, 20), color: $0.color, custom: $0.custom) }
+                mapColors: input.mapColors.isEmpty ? nil : input.mapColors.map { .init(id: $0.id, name: mask($0.name, 20), color: $0.color, custom: $0.custom) },
+                aiJobs: input.aiJobs.map(\.rawValue)
             ),
             ledger: .init(
                 month: LedgerBook.monthKey(input.now, calendar: input.calendar), budgetKRW: input.budgetKRW,
@@ -608,7 +612,8 @@ enum AssistantAppStateSync {
             dayCard: .init(items: MapHomeCardMetricSelection.load(defaults), time: AssistantOperations.dayCardTime(defaults)),
             alertsOn: AssistantOperations.alertsOn(defaults),
             outfit: AssistantOperations.growthHistory(defaults).map { .init(owned: $0.season.accessories, worn: [$0.season.equippedHat, $0.season.equippedScarf, $0.season.equippedRibbon].compactMap { $0 }) },
-            mapColors: AssistantOperations.mapColors(model)
+            mapColors: AssistantOperations.mapColors(model),
+            aiJobs: AssistantAIJob.enabled(defaults)
         )
     }
 

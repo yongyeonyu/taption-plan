@@ -53,6 +53,18 @@ final class AssistantLiveSync {
         if mode == .one { defaults.set(now, forKey: oneStartedKey) } else { defaults.removeObject(forKey: oneStartedKey) }
     }
 
+    nonisolated static let hiddenResetKey = "assistantLiveSyncHiddenReset"
+
+    /// 대표 결정(2026-12-06, SET1204A01): 간격 고르기를 화면에서 뺐다. 예전에 끔·1초로 정했거나 실시간 동기화를 껐다면
+    /// 다시 켤 길이 없으므로 한 번만 기본(3초·실시간 켬)으로 되돌린다.
+    nonisolated static func resetHiddenChoices(defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: hiddenResetKey) else { return }
+        defaults.removeObject(forKey: modeKey)
+        defaults.removeObject(forKey: oneStartedKey)
+        defaults.removeObject(forKey: AssistantRealtime.enabledKey)
+        defaults.set(true, forKey: hiddenResetKey)
+    }
+
     /// 무거운 곁일(규칙·영수증 등)은 예전 5분 경로에 둔다.
     nonisolated static func heavyDue(last: Date?, now: Date) -> Bool {
         guard let last else { return true }

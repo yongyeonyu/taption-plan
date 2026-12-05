@@ -295,12 +295,7 @@ struct AssistantProviderView: View {
     @ViewBuilder
     private var keyOptionRows: some View {
         Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: Binding(get: { connectorAllowsEdits }, set: { editsChoice = $0 }))
-        Picker(language.text("사용 기간", "Valid for"), selection: $connectorPeriod) {
-            ForEach(AssistantKeyPeriod.allCases) { Text($0.title(language)).tag($0) }
-        }
-        if connectorPeriod == .never {
-            Text(language.text("키가 새면 직접 끊어야 해요.", "If the key leaks, you have to cut it yourself.")).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpWarning)
-        }
+        // 대표 결정(2026-12-06, SET1204A01): 사용 기간은 기본(90일)으로 고정하고 고르기 줄은 숨긴다.
         Text(connectorAllowsEdits
              ? language.text("\(name)가 기록을 읽고 메모·일정·기록 수정을 보낼 수 있어요. 보낸 것은 앱에서 되돌릴 수 있어요.", "\(name) can read records and send memo, schedule and record edits. You can undo them in the app.")
              : language.text("\(name)는 기록을 읽기만 해요.", "\(name) can only read records."))
@@ -662,8 +657,7 @@ struct AssistantProviderListSection: View {
             ForEach(AssistantAIProvider.featured) { provider in
                 AssistantProviderRow(provider: provider, language: language, isConnected: store.isConnected(provider)) { onConnect(provider) }
             }
-            Button(language.text("기타 AI (웹 요청)", "Other AI (web requests)")) { onConnect(.other) }
-                .font(.taptionStyle(.subheadline, weight: .regular))
+            // 대표 결정(2026-12-06, SET1204A01): 「기타 AI」 줄은 목록에서 뺀다. 종류(.other)와 연결 화면은 남긴다.
         } header: {
             Text(language.text("AI 고르기", "Choose an AI")).font(.taptionStyle(.footnote, weight: .medium))
                 .tpSectionHeader()

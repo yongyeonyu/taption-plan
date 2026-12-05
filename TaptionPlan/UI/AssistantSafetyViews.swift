@@ -252,13 +252,7 @@ struct AssistantConnectionForm: View {
                             .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpDanger)
                     }
                     Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: $allowsEdits)
-                    Picker(language.text("사용 기간", "Valid for"), selection: $period) {
-                        ForEach(AssistantKeyPeriod.allCases) { Text($0.title(language)).tag($0) }
-                    }
-                    if period == .never {
-                        Text(language.text("키가 새면 직접 폐기해야 해요.", "If the key leaks, you have to revoke it yourself."))
-                            .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpWarning)
-                    }
+                    // 대표 결정(2026-12-06, SET1204A01): 사용 기간은 기본(90일) 고정, 고르기 줄은 숨긴다.
                 } footer: {
                     Text(language.text("이름은 이 기기에만 저장돼요.", "The name is stored only on this device."))
                 }

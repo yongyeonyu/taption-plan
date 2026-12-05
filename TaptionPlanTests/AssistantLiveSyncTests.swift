@@ -38,6 +38,19 @@ final class AssistantLiveSyncTests: XCTestCase {
         XCTAssertEqual(AssistantLiveSync.mode(defaults: d), .off)
     }
 
+    /// SET1204A01: 간격 고르기를 숨긴 뒤 예전 선택(끔·실시간 끔)은 한 번만 기본으로 되돌린다.
+    func testHiddenChoicesResetOnce() {
+        let d = defaults()
+        AssistantLiveSync.setMode(.off, defaults: d)
+        AssistantRealtime.setEnabled(false, defaults: d)
+        AssistantLiveSync.resetHiddenChoices(defaults: d)
+        XCTAssertEqual(AssistantLiveSync.mode(defaults: d), .three)
+        XCTAssertTrue(AssistantRealtime.isEnabled(defaults: d))
+        AssistantLiveSync.setMode(.off, defaults: d)
+        AssistantLiveSync.resetHiddenChoices(defaults: d)
+        XCTAssertEqual(AssistantLiveSync.mode(defaults: d), .off, "두 번째는 건드리지 않는다")
+    }
+
     func testLoopDoesNotRefreshWhenSceneIsNotActive() async {
         var calls = 0
         await AssistantLiveSync.runLoop(isActive: { false }, interval: { 1 }, wait: { _ in }, refresh: { calls += 1 })

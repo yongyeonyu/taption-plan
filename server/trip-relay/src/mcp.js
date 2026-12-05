@@ -106,7 +106,7 @@ const TOOLS = [
   // ACX1112A01
   readTool("get_app_state", "Get app state", "The app's own state, refreshed when the app runs: settings {language, theme, mapStyle, display{mapPhotos,mapRoutes,mapFootprints}, "
     + "shareLevel, retentionDays, aiConnections, actionsOff[] (actions the user turned off), paymentShortcutLink (the app ships a link to its "
-    + "BOKKI Payment automation), paymentTriggerWords[] (words the message automation fires on, any one), paymentAlertLink (the app also ships a bank and card app alert automation), paymentTexts, lastPaymentTextAt, paymentSources[{name,expense,income}] (per-app payment alert switches; change with set_payment_source), skipWords[] (set_skip_words), fxRates {CUR: KRW per unit} (set_fx_rate), mapColors[{id,name,color,custom}] (the colour of each activity on the map; change with set_map_activity_color)}, ledger {month, budgetKRW, spentKRW, incomeKRW, ownAccounts[], entries[{id,time,title,"
+    + "BOKKI Payment automation), paymentTriggerWords[] (words the message automation fires on, any one), paymentAlertLink (the app also ships a bank and card app alert automation), paymentTexts, lastPaymentTextAt, paymentSources[{name,expense,income}] (per-app payment alert switches; change with set_payment_source), skipWords[] (set_skip_words), fxRates {CUR: KRW per unit} (set_fx_rate), mapColors[{id,name,color,custom}] (the colour of each activity on the map; change with set_map_activity_color), aiJobs[] (the jobs the user gave you for scheduled runs; do only these: bubble=speech bubbles, recordFix=fix day records, ledger=sort payment texts and alerts into the ledger, tripShare=share trip plans, goalCoach=goal coaching, dayCard=day summary card, memoPolish=polish memos, remindPlan/remindNote/remindTodo=remind the user of schedules, notes and to-dos with set_bubble or set_alert; missing means the app is older, so use your judgment)}, ledger {month, budgetKRW, spentKRW, incomeKRW, ownAccounts[], entries[{id,time,title,"
     + "category,kind,amount,currency,amountKRW,canceled,source,tripId?}], trips[{id,name,start,end,budgetKRW,myCostKRW,leftoverKRW,ended}] (trip ledgers: "
     + "myCostKRW is the user's own share so far, leftoverKRW what goes back to the daily ledger (negative: more is owed); set the budget with "
     + "set_trip_budget)} (entries newest first; entry ids work with update_expense), review [{id,reason "
@@ -542,6 +542,8 @@ const RAW_VALUES = {
   mapStyle: oneOf(...MAP_STYLES),
   shareLevel: oneOf("off", "summary", "visits"),
   actionsOff: oneOf(...ACTIONS),
+  // SET1204A01: 「AI에게 맡긴 일」(앱이 정한 값).
+  aiJobs: oneOf("bubble", "recordFix", "ledger", "tripShare", "goalCoach", "dayCard", "memoPolish", "remindPlan", "remindNote", "remindTodo"),
   mode: oneOf("walk", "subway", "bus", "car", "train", "flight", "other", "run", "cycling", "taxi", "ship", "transit"),
   format: oneOf("bokki-activity", "bokki-command", "bokki-trip", "bokki-polish", "bokki-tasks", "bokki-app", "bokki-answers"),
   action: oneOf(...ACTIONS),
