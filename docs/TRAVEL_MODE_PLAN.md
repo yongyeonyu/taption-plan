@@ -154,6 +154,8 @@
 
 AI 확인 목록(`get_ai_tasks`)에 여행 종류를 더한다: `trip_gap`(빈 시간), `trip_mismatch`(계획과 다름), `trip_expense_unlinked`(일정에 안 붙은 지출), `trip_weather_swap`(비 예보와 바깥 일정). 앱이 스스로 정하지 못한 것만 올린다는 기존 결정을 따른다.
 
+구현 상태(2026-12-04, TAR1204A01): `list_trips`·`get_trip`(일정·수단·계획 금액·딸린 세부·손 입력 표시·판 번호)은 코드가 있다(브랜치 `claude/trip-ai-read`, 서버 배포 전). 계획 대비 실제는 일정마다 `result`(`done`·`late`·`skipped`·`underway`·`pending`)로 싣는다(TAR1204A02): 시작한 여행의 최근 14일, 그날 기록이 기기에 있을 때만, 공유 수준이 「방문까지」일 때만. 계획에 없던 방문은 `unplanned[{date,start,end,title}]`로 싣는다(TAR1204A03, 같은 조건). 빈 시간·돈 요약(`spend`), `get_trip_compare`, `send_trip_plan` v2, 연결·확정·환전 명령, 여행 AI 확인 목록은 아직 없다.
+
 ### 8-5. 동기화와 안전
 
 - 정본은 앱이다. 앱은 여행이 바뀌면 여행 요약을 서버에 올려(`/activity` 올리기와 같은 길) AI가 최신을 읽게 하고, 판 번호를 함께 올린다.

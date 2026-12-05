@@ -245,12 +245,14 @@ extension AppModel {
         )
     }
 
-    /// 이 달 예산을 정했을 때만. 쓴 돈은 가계부 화면이 예산과 견주는 값과 같다(일상 장부의 지출: 여행 안 기록은 빼고 여행 경비 이체는 포함).
+    /// 이 달 예산을 정했을 때만. 쓴 돈은 가계부 화면이 예산과 견주는 값과 같다(일상 장부의 지출 + 이 달에 여행에서 쓴 내 몫, LTR1204A01).
     /// 가계부는 바로 앞에서 읽어 둔다.
     private func assistantBudget(now: Date, calendar: Calendar) -> AssistantActivityDay.Budget? {
         let month = LedgerBook.monthKey(now, calendar: calendar)
         guard let budget = LedgerBook.shared.budget(for: month) else { return nil }
-        let spent = LedgerBook.total(LedgerBook.shared.entries(inMonth: month, calendar: calendar).filter(LedgerBook.shared.isDaily), .expense)
+        let tripSpent = calendar.dateInterval(of: .month, for: now)
+            .map { LedgerBook.shared.tripRollups(from: $0.start, to: $0.end).reduce(0) { $0 + $1.amountKRW } } ?? 0
+        let spent = LedgerBook.total(LedgerBook.shared.entries(inMonth: month, calendar: calendar).filter(LedgerBook.shared.isDaily), .expense) + tripSpent
         return AssistantActivityDay.Budget(month: month, amountKRW: budget.amountKRW, spentKRW: spent)
     }
 

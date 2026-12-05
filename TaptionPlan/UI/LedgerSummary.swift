@@ -61,7 +61,10 @@ struct LedgerSummary: Equatable {
             let interval = calendar.dateInterval(of: .month, for: day)
             start = interval?.start ?? calendar.startOfDay(for: day); end = interval?.end ?? start
         }
-        let entries = book.dailyEntries.filter { $0.occurredAt >= start && $0.occurredAt < end }.sorted { $0.occurredAt < $1.occurredAt }
+        // 여행에서 쓴 돈은 그 기간의 여행별 한 줄로 넣는다(LTR1204A01).
+        let entries = (book.dailyEntries.filter { $0.occurredAt >= start && $0.occurredAt < end }
+            + book.tripRollups(from: start, to: end).filter { $0.amountKRW != 0 }.map { $0.summaryEntry(language) })
+            .sorted { $0.occurredAt < $1.occurredAt }
         let last = end.addingTimeInterval(-1)
         let range = period == .day ? start.formatted(format) : "\(start.formatted(format)) – \(last.formatted(format))"
         let budget = period == .month ? book.budget(for: LedgerBook.monthKey(start, calendar: calendar))?.amountKRW : nil
