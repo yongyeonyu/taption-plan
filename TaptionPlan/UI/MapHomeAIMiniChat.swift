@@ -120,6 +120,8 @@ struct MapHomeAIMiniChat: View {
         .task {
             await resumeHandOffs()
             await prepare()
+            // RGN1206A01: 지역 이름으로 찾을 수 있게 다녀온 자리의 행정구역을 조금씩 미리 알아 둔다.
+            await StayRegionIndex.fill(stays: model.snapshot.places, language: language)
         }
         // 열어 둔 채 연결이 돌아오면 맡겨 둔 말을 바로 이어서 처리한다(AIG1126A01 [25]).
         .task {
@@ -774,7 +776,10 @@ struct MapHomeAIMiniChat: View {
     private func answerRecords(_ search: AssistantCommandGateway.Search, original: String, firstReqID: String) async {
         let calendar = Calendar.current
         let now = Date.now
-        let sources = recordSources()
+        var sources = recordSources()
+        // RGN1206A01: 다녀온 곳을 낱말로 찾을 때는 그 낱말이 지역 이름(시·구·동)일 수 있어 자리의 행정구역도 본다.
+        let word = search.record.map { $0.kind == .activity ? $0.keyword ?? "" : "" } ?? search.query
+        (sources.regions, sources.area) = await StayRegionIndex.prepare(keyword: word, stays: sources.stays, language: language)
         let query: AssistantRecordQuery
         var found: AssistantRecordResult
         if let record = search.record {

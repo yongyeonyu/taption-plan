@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import TaptionAssistantKit
 import TaptionLedgerCore
@@ -17,6 +18,10 @@ enum AssistantRecordQueryEngine {
         var ledger: [LedgerEntry] = []
         var trips: [TravelTrip] = []
         var ledgerTrips: [LedgerTrip] = []
+        /// 방문 자리 칸(`StayRegionIndex.cellKey`) → 행정구역 이름(RGN1206A01). 기기에만 둔다.
+        var regions: [String: String] = [:]
+        /// 검색어가 가리키는 구(區)의 대략적인 범위. Apple 주소 찾기가 자리마다의 구 이름을 주지 않아 범위로 본다.
+        var area: StayRegionIndex.Area?
     }
 
     typealias Query = AssistantRecordQuery
@@ -129,23 +134,44 @@ enum AssistantRecordQueryEngine {
     }
 
     /// 다녀온 곳: 같은 날은 한 줄(그날 처음 간 시각), 최근 날부터. 이름이 맞는 일정 장소도 함께 본다.
+    /// 장소 이름에 없으면 그 자리의 행정구역(시·도, 시·군·구, 동)으로도 찾는다(RGN1206A01). 「천안」 → 천안시에 머문 날.
     private static func visits(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
-        var byDay: [String: (date: Date, title: String)] = [:]
-        func add(_ date: Date, _ title: String) {
+        var byDay: [String: (date: Date, title: String, place: String?)] = [:]
+        func add(_ date: Date, _ title: String, _ place: String? = nil) {
             let day = dayText(date, calendar)
             if let found = byDay[day], found.date <= date { return }
-            byDay[day] = (date, title)
+            byDay[day] = (date, title, place)
         }
-        for stay in sources.stays where !stay.displayName.isEmpty && contains(span, stay.span.start)
-            && MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
-            add(stay.span.start, stay.displayName)
+        // 칸마다 한 번만: 그 칸의 행정구역 이름과, 검색어가 닿은 부분(없으면 nil).
+        var cells: [String: (region: String, label: String)?] = [:]
+        func region(_ stay: PlaceStay) -> (region: String, label: String)? {
+            guard !sources.regions.isEmpty, let point = stay.point else { return nil }
+            let cell = StayRegionIndex.cellKey(point)
+            if let known = cells[cell] { return known }
+            let found = sources.regions[cell].flatMap { text in StayRegionIndex.label(keys, in: text).map { (text, $0) } }
+            cells.updateValue(found, forKey: cell)
+            return found
+        }
+        for stay in sources.stays where contains(span, stay.span.start) {
+            if !stay.displayName.isEmpty, MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
+                add(stay.span.start, stay.displayName)
+            } else if let hit = region(stay), MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName, hit.region]) {
+                // 「천안 카페」처럼 지역과 이름을 섞어도 맞는다. 보이는 지역은 검색어가 닿은 부분뿐(주소 전체가 아님).
+                add(stay.span.start, stay.displayName.isEmpty ? hit.label : stay.displayName, hit.label)
+            } else if let area = sources.area, let point = stay.point, area.contains(point),
+                      area.parent.map({ parent in sources.regions[StayRegionIndex.cellKey(point)]?.contains(parent) ?? false }) ?? true,
+                      StayRegionIndex.label(keys, in: area.name) != nil,
+                      MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName, area.name]) {
+                // 구(區): 같은 시 안에서 그 구의 범위에 든 자리. 경계 가까이는 이웃 구가 섞일 수 있다.
+                add(stay.span.start, stay.displayName.isEmpty ? area.name : stay.displayName, area.name)
+            }
         }
         for plan in sources.plans where plan.status != .skipped && plan.span.start <= now && contains(span, plan.span.start)
             && MapHomeRecordSearch.matches(keys, [plan.place?.name]) {
             add(plan.span.start, plan.place?.name ?? plan.title)
         }
         let days = byDay.sorted { $0.value.date > $1.value.date }
-        let items = days.map { Result.Item(date: $0.key, time: timeText($0.value.date, calendar), title: $0.value.title) }
+        let items = days.map { Result.Item(date: $0.key, time: timeText($0.value.date, calendar), title: $0.value.title, place: $0.value.place) }
         let aggregation: Query.Aggregation = query.aggregation == .count ? .count : .list
         return listing(Result(kind: .activity, aggregation: aggregation, from: days.last?.key, to: days.first?.key, total: days.count,
                               value: aggregation == .count ? Double(days.count) : nil, unit: aggregation == .count ? "days" : nil, items: items), items, limit)
@@ -339,15 +365,19 @@ enum AssistantRecordQueryEngine {
 
     // MARK: 기기 안 답(서버를 못 쓸 때·0건일 때)
 
-    static func sentence(_ result: Result, query: Query, language: MapHomeLanguage, calendar: Calendar) -> String {
+    static func sentence(_ result: Result, query: Query, language: MapHomeLanguage, calendar: Calendar, now: Date = .now) -> String {
         let word = query.keyword.map { language.text("「\($0)」", "\"\($0)\"") }
         guard !result.isEmpty else {
-            return word.map { language.text("기록에서 \($0)를 찾지 못했어요.", "Couldn't find \($0) in your records.") }
+            let particle = objectParticle(after: query.keyword ?? "")
+            return word.map { language.text("기록에서 \($0)\(particle) 찾지 못했어요.", "Couldn't find \($0) in your records.") }
                 ?? language.text("기록에서 찾지 못했어요.", "Couldn't find it in your records.")
         }
+        let thisYear = calendar.component(.year, from: now)
         let day = { (text: String) -> String in
             let parts = text.split(separator: "-").compactMap { Int($0) }
             guard parts.count == 3 else { return text }
+            // 올해가 아니면 해도 밝힌다(「언제 갔었지」의 답).
+            guard parts[0] == thisYear else { return language.text("\(parts[0])년 \(parts[1])월 \(parts[2])일", "\(parts[1])/\(parts[2])/\(parts[0])") }
             return language.text("\(parts[1])월 \(parts[2])일", "\(parts[1])/\(parts[2])")
         }
         let amount = { (value: Double) in language.text("\(Int(value.rounded()).formatted())원", "₩\(Int(value.rounded()).formatted())") }
@@ -391,5 +421,151 @@ enum AssistantRecordQueryEngine {
         }
         let head = (word.map { language.text("\($0) 기록", "Records for \($0)") } ?? language.text("찾은 기록", "Found")) + language.text(" \(result.total)건", ": \(result.total)")
         return head + (shown.isEmpty ? "" : " — " + shown.joined(separator: ", ")) + language.text(".", ".")
+    }
+
+    /// 낱말 뒤 목적격 조사(을/를): 받침이 있으면 「을」. 숫자는 읽는 소리로, 그 밖(영문 등)은 「를」.
+    static func objectParticle(after word: String) -> String {
+        guard let last = word.unicodeScalars.last(where: { CharacterSet.alphanumerics.contains($0) }) else { return "를" }
+        switch last.value {
+        case 0xAC00...0xD7A3: return (last.value - 0xAC00) % 28 == 0 ? "를" : "을"
+        case 0x30...0x39: return "013678".unicodeScalars.contains(last) ? "을" : "를"
+        default: return "를"
+        }
+    }
+}
+
+// MARK: - 지역 이름으로 찾기(RGN1206A01)
+
+/// 다녀온 자리의 행정구역 이름(나라·시·도·시·군·구·동). 약 200 m 칸마다 한 번만 Apple 주소 찾기(장소 이름 붙이기와 같은 길)로 알아내
+/// 기기에만 둔다. AI·우리 서버로는 좌표도 주소도 보내지 않고, 답에는 검색어가 닿은 부분(「천안시」)만 싣는다.
+@MainActor
+enum StayRegionIndex {
+    /// 질문 한 번에 그 자리에서 새로 알아볼 칸 수(답이 늦어지지 않게).
+    static let onDemandLookups = 10
+    /// 대화창을 열 때 미리 채우는 칸 수. 요청 사이를 띄워 Apple 제한에 걸리지 않게 한다.
+    static let backgroundLookups = 40
+    static let backgroundGap: Duration = .milliseconds(1_300)
+    nonisolated private static let separator: Character = "|"
+    private static var loaded: [String: [String: String]] = [:]
+    private static var isFilling = false
+
+    nonisolated static func cellKey(_ point: GeoPoint) -> String {
+        "\(Int((point.latitude * 500).rounded())),\(Int((point.longitude * 500).rounded()))"
+    }
+
+    /// 행정구역 이름 가운데 검색어가 닿은 부분만(「천안」 → 「천안시」). 없으면 nil.
+    nonisolated static func label(_ keys: [String], in region: String) -> String? {
+        let parts = region.split(separator: separator).map(String.init).filter { part in
+            let flat = part.lowercased().replacingOccurrences(of: " ", with: "")
+            return keys.contains { flat.contains($0) }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    /// 큰 곳부터 작은 곳 순서로, 같은 이름은 한 번만.
+    nonisolated static func regionText(_ parts: [String?]) -> String {
+        var seen: [String] = []
+        for part in parts {
+            guard let part = part?.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: String(separator), with: " "), !part.isEmpty,
+                  !seen.contains(part) else { continue }
+            seen.append(part)
+        }
+        return seen.joined(separator: String(separator))
+    }
+
+    /// 아직 이름을 모르는 칸: 최근에 간 곳부터.
+    nonisolated static func pending(_ stays: [PlaceStay], known: [String: String]) -> [(cell: String, point: GeoPoint)] {
+        var latest: [String: (date: Date, point: GeoPoint)] = [:]
+        for stay in stays {
+            guard let point = stay.point else { continue }
+            let cell = cellKey(point)
+            guard known[cell] == nil else { continue }
+            if let found = latest[cell], found.date >= stay.span.start { continue }
+            latest[cell] = (stay.span.start, point)
+        }
+        return latest.sorted { $0.value.date > $1.value.date }.map { ($0.key, $0.value.point) }
+    }
+
+    private static func storageKey(_ language: MapHomeLanguage) -> String { "stayRegionIndex.v1.\(language.rawValue)" }
+
+    static func regions(language: MapHomeLanguage) -> [String: String] {
+        if let known = loaded[language.rawValue] { return known }
+        let stored = UserDefaults.standard.dictionary(forKey: storageKey(language)) as? [String: String] ?? [:]
+        loaded[language.rawValue] = stored
+        return stored
+    }
+
+    private static func locale(_ language: MapHomeLanguage) -> Locale { Locale(identifier: language == .english ? "en_US" : "ko_KR") }
+
+    /// 칸들의 이름을 차례로 알아내 저장한다. Apple이 잠시 막으면(요청이 잦음) 거기서 멈추고 다음에 잇는다.
+    private static func resolve(_ cells: [(cell: String, point: GeoPoint)], language: MapHomeLanguage, gap: Duration?) async {
+        guard !cells.isEmpty else { return }
+        var known = regions(language: language)
+        var changed = false
+        for (index, item) in cells.enumerated() {
+            if Task.isCancelled { break }
+            if index > 0, let gap { try? await Task.sleep(for: gap) }
+            do {
+                let marks = try await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: item.point.latitude, longitude: item.point.longitude),
+                                                                      preferredLocale: locale(language))
+                let mark = marks.first
+                known[item.cell] = regionText([mark?.country, mark?.administrativeArea, mark?.subAdministrativeArea, mark?.locality, mark?.subLocality])
+                changed = true
+            } catch let error as CLError where error.code == .geocodeFoundNoResult || error.code == .geocodeFoundPartialResult {
+                known[item.cell] = ""   // 바다 한가운데처럼 이름이 없는 자리는 다시 묻지 않는다.
+                changed = true
+            } catch {
+                break
+            }
+        }
+        guard changed else { return }
+        loaded[language.rawValue] = known
+        UserDefaults.standard.set(known, forKey: storageKey(language))
+    }
+
+    /// 지역 이름일 수 있는 검색어면, 그 지역 둘레에서 아직 이름을 모르는 자리만 먼저 알아본 뒤 전체 표를 돌려준다.
+    /// Apple에는 검색어(「천안」)를 한 번 보내 지역의 대략적인 범위를 받는다. 가게 이름 같은 말은 결과가 없어 그대로 끝난다.
+    static func prepare(keyword: String, stays: [PlaceStay], language: MapHomeLanguage) async -> (regions: [String: String], area: Area?) {
+        let known = regions(language: language)
+        let word = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !word.isEmpty, stays.contains(where: { $0.point != nil }),
+              let mark = try? await CLGeocoder().geocodeAddressString(word, in: nil, preferredLocale: locale(language)).first,
+              let center = (mark.region as? CLCircularRegion)?.center ?? mark.location?.coordinate else { return (known, nil) }
+        let radius = (mark.region as? CLCircularRegion)?.radius ?? 10_000
+        let reach = Area(name: "", latitude: center.latitude, longitude: center.longitude, radius: max(radius * 1.3, 3_000), parent: nil)
+        let near = pending(stays, known: known).filter { reach.contains($0.point) }
+        await resolve(Array(near.prefix(onDemandLookups)), language: language, gap: nil)
+        return (regions(language: language), Area.district(name: mark.name, subLocality: mark.subLocality, locality: mark.locality,
+                                                           latitude: center.latitude, longitude: center.longitude, radius: radius))
+    }
+
+    /// 구(區)의 범위(원). 자리마다의 주소에는 구 이름이 없어, 검색어가 구일 때만 쓴다.
+    struct Area: Equatable, Sendable {
+        var name: String
+        var latitude: Double
+        var longitude: Double
+        var radius: Double
+        /// 그 구가 속한 시. 원이 이웃 시로 넘친 부분을 뺀다.
+        var parent: String?
+
+        static func district(name: String?, subLocality: String?, locality: String?, latitude: Double, longitude: Double, radius: Double) -> Area? {
+            guard let name, name == subLocality, name.hasSuffix("구") || name.lowercased().hasSuffix("-gu") else { return nil }
+            return Area(name: name, latitude: latitude, longitude: longitude, radius: radius, parent: locality == name ? nil : locality)
+        }
+
+        func contains(_ point: GeoPoint) -> Bool {
+            let north = (point.latitude - latitude) * 111_320
+            let east = (point.longitude - longitude) * 111_320 * cos(latitude * .pi / 180)
+            return north * north + east * east <= radius * radius
+        }
+    }
+
+    /// 대화창을 열 때 조금씩 미리 채운다(최근에 간 곳부터).
+    static func fill(stays: [PlaceStay], language: MapHomeLanguage) async {
+        guard !isFilling else { return }
+        isFilling = true
+        defer { isFilling = false }
+        let waiting = pending(stays, known: regions(language: language))
+        await resolve(Array(waiting.prefix(backgroundLookups)), language: language, gap: backgroundGap)
     }
 }

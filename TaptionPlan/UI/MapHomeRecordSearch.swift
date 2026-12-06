@@ -46,7 +46,7 @@ enum MapHomeRecordSearch {
         return tokens.allSatisfy { hay.contains($0) }
     }
 
-    private struct StayName: Hashable { var display: String; var building: String? }
+    private struct StayName: Hashable { var display: String; var building: String?; var cell: String? }
 
     static func search(
         _ query: String,
@@ -56,6 +56,7 @@ enum MapHomeRecordSearch {
         ledger: [LedgerEntry],
         calendarEvents: [CalendarRecord] = [],
         travel: [TravelSegment] = [],
+        regions: [String: String] = [:],
         language: MapHomeLanguage,
         limit: Int = perSection
     ) -> [Section] {
@@ -86,10 +87,12 @@ enum MapHomeRecordSearch {
         for (index, stay) in stays.enumerated() {
             if index & 1_023 == 0, Task.isCancelled { return [] }
             guard !stay.displayName.isEmpty else { continue }
-            let name = StayName(display: stay.displayName, building: stay.buildingName)
+            // 이름에 없으면 그 자리의 행정구역(시·구·동)으로도 찾는다(RGN1206A01). 「천안」 → 천안시에서 머문 곳들.
+            let cell = regions.isEmpty ? nil : stay.point.map(StayRegionIndex.cellKey)
+            let name = StayName(display: stay.displayName, building: stay.buildingName, cell: cell)
             let isMatch: Bool
             if let known = nameMatches[name] { isMatch = known } else {
-                isMatch = matches(keys, [name.display, name.building])
+                isMatch = matches(keys, [name.display, name.building, cell.flatMap { regions[$0] }])
                 nameMatches[name] = isMatch
             }
             guard isMatch else { continue }
@@ -218,6 +221,7 @@ enum MapHomeLocalSearch {
         var frequentPlaces: [FrequentPlace]
         var origin: CLLocationCoordinate2D?
         var language: MapHomeLanguage
+        var regions: [String: String] = [:]
     }
 
     struct Output: Sendable {
@@ -229,7 +233,7 @@ enum MapHomeLocalSearch {
         Output(
             sections: MapHomeRecordSearch.search(
                 input.query, plans: input.plans, stays: input.stays, memos: input.memos, ledger: input.ledger,
-                calendarEvents: input.calendarEvents, travel: input.travel, language: input.language
+                calendarEvents: input.calendarEvents, travel: input.travel, regions: input.regions, language: input.language
             ),
             places: MapHomeSearchPolicy.localMatches(
                 input.query, places: input.frequentPlaces, visited: input.stays, origin: input.origin, language: input.language
