@@ -168,8 +168,12 @@ struct TravelQuickEntrySheet: View {
         .task(id: signature) {
             guard isEditing, let opened, opened != signature else { return }
             try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            if await save(closes: false) { self.opened = signature }
+            // 앞 저장이 아직 돌면 끝나기를 기다린다. 기다리지 않으면 이 마지막 고침이 저장되지 않는다.
+            while isSaving, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+            guard !Task.isCancelled, self.opened != signature else { return }
+            // 보낸 값을 적어 둔다: 저장하는 동안 더 고치면 그 값은 다음 차례(새 id의 task)가 저장한다.
+            let submitted = signature
+            if await save(closes: false) { self.opened = submitted }
         }
         .tripSharePlanEditing(target.editing, language: language)
         .onChange(of: text) { _, value in read(value) }
