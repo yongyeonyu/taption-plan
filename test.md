@@ -1081,6 +1081,7 @@
 - 번역: `extract`→`check`에서 새 문구 45개가 12개 언어 모두 빠져 실패 540건(PR 12·6·14 문구). 일본어·중국어 간체는 직접, 나머지 10개 언어는 하위 에이전트가 번역해 넣고(자리표시자 대조) `check` 실패 0, `generate`로 `UIText.xcstrings` 갱신.
 - 병합본 전체 `TaptionPlanTests` 3,645건: 통과 3,619·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. `TaptionAssistant`·`TaptionPlanStore` 패키지, 서버 `npm test` 552건 통과.
 - 미확인: `TaptionPlanTravelPlanUITests`·여행모드 새 화면 눈 확인, 「AI에게 맡긴 일」 화면 눈 확인.
+- 서버 배포(대표 선택 「병합 뒤 바로 배포」, 2026-12-06 11:20경 KST): main `8b17cb04`에서 `npm test` 552건 통과 뒤 `wrangler deploy`. 새 버전 `ffad5ccd`(직전 `f07b7756`). 지난 배포 뒤 서버 변경은 `mcp.js`의 `aiJobs` 하나, 새 D1 마이그레이션 없음. 배포 뒤 `/mcp`·`/plan`·`/ex/units`는 인증 없이 401, 없는 공유 링크 `/s/x`는 404로 응답. 도구 목록과 `aiJobs` 실제 전달은 연결된 AI로 확인 안 함.
 
 ### MRG1206A01 · PR 13 병합과 서버 배포 기록 (2026-12-06, 맥)
 - PR 13(`claude/travel-review-fixes` head `75247999`, LTR1204A02): 가계부 달·전체 CSV 내보내기에 여행 묶음 줄, 재생 캐시 키에 구간 시작·끝 오프셋. main(`024a19aa`)에 충돌 없이 병합. 병합본 전체 `TaptionPlanTests` 3,644건: 통과 3,618·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. 동료 세션 검증 기록: `build/validation/RVF1205A01/`.
