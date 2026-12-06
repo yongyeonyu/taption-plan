@@ -739,6 +739,14 @@ final class LedgerTests: XCTestCase {
         let mine = book.mySpend(day: at(20), calendar: calendar)
         XCTAssertEqual(mine.day, 165_000, "the home strip counts daily spending plus only my share of the trip")
         XCTAssertEqual(mine.month, 165_000)
+        // 아래 하루 지출 카운터도 같은 내 몫 기준이고, 재생 시각까지만 더한다(DEV1206S01).
+        XCTAssertEqual(LedgerDaySpending.total(day: at(20), cutoff: at(23), calendar: calendar, book: book), 165_000, "the day counter matches the home strip")
+        XCTAssertEqual(LedgerDaySpending.total(day: at(20), cutoff: at(12), calendar: calendar, book: book), 15_000, "the counter stops at the playback time")
+        XCTAssertEqual(LedgerDaySpending.myShareKRW(spend10(300_000, "숙소"), book: book), 150_000, "a shared trip cost counts only my half")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(905_000, language: .korean), "90.5만원")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(900_000, language: .korean), "90만원")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(1_250_000, language: .english), "₩1.3M")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(9_500, language: .korean), LedgerMoney.text(9_500, language: .korean), "small amounts stay whole")
 
         let renamed = LedgerTrip(id: "t1", name: "대구", start: at(0), end: at(0), budgetKRW: 500_000, members: ["민수"])
         var dinner = spend10(90_000, "저녁")
