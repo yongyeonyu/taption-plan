@@ -149,6 +149,7 @@
 
 ### 홈·UI
 
+- SET1204A01 · 앱 전체 검토(핵심 가치·시나리오·UX 제안)와 설정 설명 글 17곳 삭제, 뺄 설정 후보 23개 목록(빼지 않음). 남은 것: 맥에서 앱 Debug 빌드·관련 시험, `extract.py`로 지운 문구 정리(메인 세션), 대표가 제안·후보 고르기 · 빌드 미실행(클라우드에 Xcode 없음), 대표 결정 대기 · 대표 지시 2026-12-04, `docs/APP_VALUE_UX_REVIEW.md`
 - DSR1201A01 · DESIGN.md(Oura) 참고 디자인 적용: 따뜻한 그림자·평평한 카드·목록 구분선/섹션 머리·강조 하나 규칙(대표 결정 2026-12-01). 남은 것: 나머지 목록 화면 섹션 머리, 채운 단추 둘 이상인 화면 4곳, 아이폰 11 Pro 눈 확인 · 화면별 진행 · `docs/DESIGN_REF_OURA.md`
 - FLT1120A01 · 국내선 항공편 찾기(스카이스캐너형 화면 B + 서버 시각 필드 A-1) 구현·시험 완료. C 1단계·확신도 ①(FLT1125A02)·D 앱 카드와 서버 기차·버스 조회 코드(TRN1120A01) 완료. 남은 것: C-9-2 병합·초안 확인·E~H, D 조회 화면(항공편 찾기에 기차·버스 모드 — 화면 시안 단계에서), 서버 배포(대표 몫, `/trains/schedule`·`/buses/schedule` 포함)·`scripts/rides-probe.mjs`로 TAGO 경로 확인·키 등록(`KAC_API_KEY`·`ICN_API_KEY`, 대표 몫), 여객선 조회(KOMSA 키 대기) · 실기기, 대표 몫, 코드 · 대표 직접 지시 2026-11-20
 - PHG1120A01 · 데이터 보호 진단 업로드를 PostHog로(로그 + 어제·오늘 원본 GPS, 개발자 메일 삭제): 코드·시험·문서 완료. 남은 것: PostHog 키를 `AppSecrets.local.xcconfig`에 넣고 실기기 전송 1회(이벤트 수·가장 큰 이벤트·`app = bokki-plan` 필터), 이력에 남은 옛 키 회전 판단 · 실기기, 대표 몫 · 대표 직접 지시 2026-11-20
@@ -233,6 +234,20 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### SET1204A01 · 앱 전체 검토와 설정 설명 글 줄이기 (2026-12-04)
+- 원인: 대표가 메뉴가 복잡하고 설정에 설명 글이 너무 많다고 함. 설명 없이도 뜻이 보이게 하고, 굳이 설정할 필요 없는 항목은 빼지 말고 목록만 달라고 함(대표 지시 2026-12-04).
+- 해결: 라벨·아이콘으로 뜻이 통하는 설명 `Text` 17곳을 지움(메뉴, 데이터 보호, 알림, 도착 카드·여행 자동 만들기, 내 차 오디오)과 쓰이지 않게 된 `MapHomeAlarmKind.detail` 삭제. 새 문구 없음. 되돌릴 수 없는 일의 경고·개인정보 고지·동의문은 남김. 검토와 후보 목록은 `docs/APP_VALUE_UX_REVIEW.md`.
+- 검증 기준: 앱 Debug 빌드, `TaptionPlanTests` 중 알림·메뉴 관련 시험, 시뮬레이터에서 메뉴 › 설정·데이터 보호·알림 화면 눈 확인. 기능·식별자 변화 없음.
+- 상태: 코드 변경만 함. 클라우드 컨테이너에 Xcode가 없어 빌드·시험은 돌리지 않음.
+- 2026-12-04 맥·시뮬레이터 iPhone 17(커밋 `e4f080d5`, detached worktree): 앱 Debug 빌드 성공. `MapHomeAlarmDiagnosticsTests` 2·`MapHomeAlarmPolicyTests` 3·`MapHomeLiveGateTests` 13, 18건 실행·실패 0·건너뜀 0. 전체 단위 시험·UI 시험·화면 눈 확인은 하지 않음. 로그 `build/validation/SET1204A01/`.
+- 2026-12-05 대표 지시 「남은 액션아이템 전부 실행」: 하루 요약 띠 기본 켬, 메뉴 묶음 넷(기록·연결·화면·설정), 설정 줄 7개 화면에서 숨김(값·코드 유지), 설명 글 10곳 추가 삭제. 하지 않은 것과 이유는 `docs/APP_VALUE_UX_REVIEW.md` 8절. 검증 기준 추가: 앱 Debug 빌드, `MapHomeLiveGateTests`·`MapHomeLiveMapTests`, UI 시험 중 홈 메뉴 「표시」 줄 시험.
+- 2026-12-05 맥·시뮬레이터 iPhone 17(커밋 `600cdf18`, detached worktree): 앱 Debug 빌드 성공. 단위 시험 148건(`MapHomeLiveGateTests` 13·`MapHomeLiveMapTests` 34·`MapHomeAlarmPolicyTests` 3·`AssistantCommandEditTests` 98) 실패 0·건너뜀 0. UI 시험 `TaptionPlanMenuHitUITests/testHomeDisplayMenusAnswerOutsideTheirRow` 1건 통과(첫 실행 ui-1은 클래스 이름이 틀려 0건). 전체 단위·UI 시험과 화면 눈 확인은 하지 않음. 로그 `build/validation/SET1204A01/`(`-1`, `ui-2`).
+- 대표 결정 2026-12-06: AI 연결 3단계 시안에서 AI 목록(Muse 넣고 「기타」 뺌), CLI 연결, 맡길 일 목록과 리마인드, 보안 메뉴 2줄을 정함. 앱 코드는 아직 안 바꿈. 내용과 반영 때 할 일은 `docs/APP_VALUE_UX_REVIEW.md` 9절.
+- 2026-12-06 대표 「시작」으로 앱 반영: 「AI 연결」을 AI 묶음(맡긴 일·한 일·규칙, 그 아래 서버 AI 검색)과 보안 묶음(AI 서버 기록 모두 지우기)으로 정리. 「AI에게 맡긴 일」 화면 새로 둠: 말풍선 자동화·자동 기록 조정·가계부 정리·여행 계획 공유·목표 달성 코치·하루 요약 카드·메모 다듬기, 리마인드 일정·노트·할 일(기본 켬: 말풍선·기록 조정·가계부·일정·할 일). 저장 `assistantAIJob.<값>`(`AssistantAIJob`, 패키지), 앱 상태 `settings.aiJobs`로 AI에 알림(서버 `get_app_state` 설명·고정값 목록 추가). 「AI가 할 수 있는 일」은 그 화면 안 「세부 권한」으로. 「기타 AI」 줄 뺌(종류는 남김). 연결 키의 사용 기간 고르기 숨김(90일 고정). 실시간 반영 간격 줄 숨김, 예전 선택은 한 번 기본으로(`resetHiddenChoices`, AGENTS.md 4절 RTA1120A01에 적음).
+  - 안 한 것: 공유 수준과 「기록 수정 허용」 합치기(연결마다의 읽기·쓰기 키와 전체 공유 수준이 서로 다른 값이라 서버 손질이 필요), AI 목록 순서 바꾸기(피클 무료 맨 위 유지). 새 문구는 영어만 있고 12개 언어 번역은 메인 세션에서. 서버 변경은 대표 배포 지시 뒤에 반영.
+  - 검증: 서버 `npm test` 552건 통과(클라우드). 패키지 `AssistantAIJobTests` 2건·`AssistantLiveSyncTests` 1건 추가, 맥 빌드·시험은 아래 줄.
+- 2026-12-06 맥·시뮬레이터 iPhone 17(커밋 `4aa0065e`, detached worktree): 앱 Debug 빌드 성공. 단위 시험 110건(`AssistantLiveSyncTests` 12·`AssistantPhase3Tests` 60·`AssistantDirectActionTests` 4·`AssistantCommandEditTests` 34) 실패 0·건너뜀 0. 패키지 `AssistantAIJobTests` 2·`AssistantAppValueTests` 5 통과. 화면 스크린샷은 맥 프로세스 한도로 시뮬레이터가 안 켜져 못 찍음. 로그 `build/validation/SET1204A01/`(`-2`).
 
 #### TPS1204A01 · 여행 재생 연출: 도착 도장·사진 크게 (2026-12-04)
 - 원인: 대표 지시 2026-12-04. 「재생할 때 관광지 사진을 조금 더 크게, 그 지역에 딱 도착했을 때 여권에 도장 찍히는 연출」.

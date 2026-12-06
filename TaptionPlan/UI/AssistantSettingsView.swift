@@ -13,6 +13,7 @@ struct AssistantSettingsView: View {
     @State private var selected: AssistantAIProvider?
     @AppStorage(AssistantRegistration.reconnectKey) private var needsReconnect = false
     @State private var access = ServerAIConnectionAccess.from(AssistantQuotaStore.shared.load())
+    @State private var jobCount = AssistantAIJob.enabled().count
 
     var body: some View {
         NavigationStack {
@@ -38,15 +39,21 @@ struct AssistantSettingsView: View {
                             .foregroundStyle(Color.tpSecondary)
                     }
                 }
-                SharedRulesContributeSection(language: language)
-                Section { AssistantLiveSyncSettingRow(language: language) }
-                ServerAIConsentSection(language: language)
-                ServerAIQuotaSection(language: language)
-                ServerSearchSettingSection(language: language)
-                Section {
-                    NavigationLink(language.text("AI가 할 수 있는 일", "What the AI can do")) { AssistantActionTogglesView(language: language) }
+                // 대표 결정(2026-12-06, SET1204A01): AI 묶음(맡긴 일·한 일·규칙·서버 AI 검색)과 보안 묶음으로 줄인다.
+                // 「AI가 할 수 있는 일」은 「AI에게 맡긴 일」 안의 「세부 권한」으로, 실시간 반영 간격은 자동(기본값)으로 숨긴다.
+                TPSection("AI") {
+                    NavigationLink { AssistantAIJobsView(model: model, language: language) } label: {
+                        LabeledContent(language.text("AI에게 맡긴 일", "Jobs for the AI"), value: "\(jobCount)")
+                    }
                     NavigationLink(language.text("AI가 한 일", "What the AI did")) { AssistantActionLogView(model: model, language: language) }
                     NavigationLink(language.text("AI 규칙", "AI rules")) { AssistantRuleListView(language: language) }
+                }
+                ServerSearchSettingSection(language: language)
+                SharedRulesContributeSection(language: language)
+                ServerAIConsentSection(language: language)
+                ServerAIQuotaSection(language: language)
+                TPSection(language.text("보안", "Security")) {
+                    AssistantServerEraseRow(model: model, language: language)
                 }
             }
             .tpListRows()
@@ -66,7 +73,9 @@ struct AssistantSettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } }
             }
+            .onAppear { jobCount = AssistantAIJob.enabled().count }
             .task {
+                AssistantLiveSync.resetHiddenChoices()
                 if selected == nil, let active = AssistantGuideMemory.shared.activeProvider() { selected = active }
                 await AssistantRegistration.ensureReady()
                 relayKey = TripRelay.key
@@ -337,4 +346,82 @@ private struct AssistantScreenHost: View {
 
 extension View {
     func mapHomeAssistant(_ host: MapHomeView) -> some View { host.assistantLayers(self) }
+}
+
+/// 「AI 연결 › AI에게 맡긴 일」(대표 결정 2026-12-06, SET1204A01). AI가 주기적으로 할 일과 리마인드를 고른다.
+/// 고른 목록은 앱 상태(`settings.aiJobs`)로 AI에게 간다. 동작 하나하나의 허용은 「세부 권한」에 있다.
+struct AssistantAIJobsView: View {
+    let model: AppModel
+    let language: MapHomeLanguage
+    @State private var on: [AssistantAIJob: Bool] = Dictionary(
+        uniqueKeysWithValues: AssistantAIJob.allCases.map { ($0, AssistantAIJob.isOn($0)) }
+    )
+
+    static func title(_ job: AssistantAIJob, _ language: MapHomeLanguage) -> String {
+        switch job {
+        case .bubble: language.text("말풍선 자동화", "Speech bubbles")
+        case .recordFix: language.text("자동 기록 조정", "Fix day records")
+        case .ledger: language.text("가계부 정리", "Tidy the ledger")
+        case .tripShare: language.text("여행 계획 공유", "Share trip plans")
+        case .goalCoach: language.text("목표 달성 코치", "Goal coach")
+        case .dayCard: language.text("하루 요약 카드", "Day summary card")
+        case .memoPolish: language.text("메모 다듬기", "Polish memos")
+        case .remindPlan: language.text("일정", "Schedules")
+        case .remindNote: language.text("노트", "Notes")
+        case .remindTodo: language.text("할 일", "To-dos")
+        }
+    }
+
+    static func icon(_ job: AssistantAIJob) -> String {
+        switch job {
+        case .bubble: "bubble.left"
+        case .recordFix: "wand.and.stars"
+        case .ledger: "wonsign.circle"
+        case .tripShare: "airplane"
+        case .goalCoach: "target"
+        case .dayCard: "rectangle.on.rectangle"
+        case .memoPolish: "pencil.line"
+        case .remindPlan: "calendar"
+        case .remindNote: "note.text"
+        case .remindTodo: "checklist"
+        }
+    }
+
+    private func toggles(_ jobs: [AssistantAIJob]) -> some View {
+        ForEach(jobs) { job in
+            Toggle(isOn: Binding(
+                get: { on[job] ?? job.startsOn },
+                set: { value in
+                    on[job] = value
+                    AssistantAIJob.set(job, on: value)
+                    // 바꾼 목록을 바로 앱 상태로 올린다(바뀐 것만 올라감).
+                    let model = model
+                    Task { @MainActor in await AssistantActivitySync.run(model: model) }
+                }
+            )) {
+                Label(Self.title(job, language), systemImage: Self.icon(job))
+            }
+        }
+    }
+
+    var body: some View {
+        Form {
+            Group {
+                TPSection(language.text("AI에게 맡길 일", "Jobs for the AI")) {
+                    toggles(AssistantAIJob.allCases.filter { !$0.isReminder })
+                }
+                TPSection(language.text("리마인드", "Reminders")) {
+                    toggles(AssistantAIJob.allCases.filter(\.isReminder))
+                }
+                Section {
+                    NavigationLink(language.text("세부 권한", "Detailed permissions")) { AssistantActionTogglesView(language: language) }
+                }
+            }
+            .tpListRows()
+        }
+        .tpListStyle()
+        .font(.taptionStyle(.subheadline))
+        .navigationTitle(language.text("AI에게 맡긴 일", "Jobs for the AI"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
 }

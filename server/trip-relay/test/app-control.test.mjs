@@ -23,7 +23,7 @@ const u = (text) => ({ untrusted_user_text: text });
 const state = (extra = {}) => ({
   format: "bokki-app", version: 1, retentionDays: 7, updatedAt: "2026-11-12T10:00+09:00", timeZone: "Asia/Seoul",
   settings: { language: "korean", theme: "classic", mapStyle: "standard", display: { mapPhotos: true, mapRoutes: false, mapFootprints: true },
-    shareLevel: "summary", retentionDays: 7, aiConnections: 1, actionsOff: ["deleteMemo"], paymentShortcutLink: true, paymentAlertLink: true, paymentTriggerWords: ["원", "승인", "DROP TABLE"], paymentTexts: 1, lastPaymentTextAt: "2026-11-12T08:41+09:00" },
+    shareLevel: "summary", retentionDays: 7, aiConnections: 1, actionsOff: ["deleteMemo"], aiJobs: ["ledger", "remindTodo", "hack"], paymentShortcutLink: true, paymentAlertLink: true, paymentTriggerWords: ["원", "승인", "DROP TABLE"], paymentTexts: 1, lastPaymentTextAt: "2026-11-12T08:41+09:00" },
   ledger: { month: "2026-11", budgetKRW: 500000, spentKRW: 12000, incomeKRW: 0, ownAccounts: ["비상금 통장"],
     entries: [{ id: A, time: "2026-11-12T08:41+09:00", title: "스타벅스", category: "cafe", kind: "expense", amount: 12000, currency: "KRW", amountKRW: 12000, canceled: false, source: "message" }] },
   review: [{ id: A, reason: "noMerchant", receivedAt: "2026-11-12T09:00+09:00", time: "2026-11-12T08:59+09:00", title: "결제", category: "other", kind: "expense", amount: 3000, currency: "KRW" }],
@@ -103,6 +103,8 @@ test("MCP get_app_state wraps user text and keeps fixed values plain", async () 
   const value = (await (await mcp(env, reader, "get_app_state")).json()).result.structuredContent;
   assert.deepEqual([value.format, value.settings.language, value.settings.theme, value.settings.mapStyle, value.settings.shareLevel], ["bokki-app", "korean", "classic", "standard", "summary"]);
   assert.deepEqual(value.settings.actionsOff, ["deleteMemo"]);
+  // SET1204A01: 맡긴 일은 정해진 값만 그대로, 그 밖의 글은 감싼다.
+  assert.deepEqual(value.settings.aiJobs, ["ledger", "remindTodo", u("hack")]);
   assert.deepEqual(value.ledger.ownAccounts, [u("비상금 통장")]);
   const entry = value.ledger.entries[0];
   assert.deepEqual([entry.id, entry.title, entry.category, entry.kind, entry.currency, entry.source, entry.amount], [A, u("스타벅스"), "cafe", "expense", "KRW", "message", 12000]);

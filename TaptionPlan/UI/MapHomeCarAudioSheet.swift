@@ -60,13 +60,6 @@ struct MapHomeCarAudioSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("내 차 오디오", "My car audio"))
                     .font(.tp(19, TaptionWeight.heading))
-                Text(language.text(
-                    "등록한 기기가 연결된 이동은 자동차로 확정합니다",
-                    "Trips with a registered device connected are confirmed as car"
-                ))
-                .font(.tp(11, .medium))
-                .foregroundStyle(Color.tpSecondary)
-                .lineLimit(2)
             }
             Spacer(minLength: 0)
             Button {
@@ -105,12 +98,6 @@ struct MapHomeCarAudioSheet: View {
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionTitle(language.text("최근 연결된 기기", "Recently connected"))
-            Text(language.text(
-                "이동 시작·끝과 연결·해제가 맞았던 기기입니다",
-                "Devices whose connect and disconnect matched a trip"
-            ))
-            .font(.tp(11, .medium))
-            .foregroundStyle(Color.tpSecondary)
             if recent.isEmpty {
                 emptyLine(language.text("아직 없습니다", "None yet"))
             }

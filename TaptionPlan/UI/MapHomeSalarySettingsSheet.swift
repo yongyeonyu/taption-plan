@@ -148,8 +148,6 @@ struct MapHomeSalarySettingsSheet: View {
                         Text(language.text("용돈", "Allowance")).tag(InputKind.allowance)
                     }
                     .pickerStyle(.segmented)
-                    Text(language.text("고른 하나만 카운터에 쓰여요. 적은 금액은 나머지 칸에 환산해 보여 줘요.", "Only the selected one runs the counter. Other tabs show the converted amount."))
-                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                     if inputTab == .allowance {
                         allowanceFields
                     } else if inputTab == .hourly {
@@ -180,11 +178,6 @@ struct MapHomeSalarySettingsSheet: View {
                         Toggle(language.text("주휴수당 포함(주 15시간 이상)", "Include weekly holiday pay"), isOn: $weeklyHoliday)
                             .font(.tp(13, .medium))
                             .tint(Color.tpAccent)
-                        Text(language.text(
-                            "시간 = 돈. 근무 시간이 늘면 금액도 같이 올라요. 입력하지 않은 쪽은 세금 방식으로 자동 계산해요.",
-                            "Time = money. Earnings rise with work hours. The other field is computed from the tax method."
-                        ))
-                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                     } else {
                         let grossWon = MapHomeSalaryPolicy.linkedAnnualGross(linkedSettings)
                         let netWon = MapHomeSalaryPolicy.netOfGross(grossWon)
@@ -210,8 +203,6 @@ struct MapHomeSalarySettingsSheet: View {
                             monthlyPay = 0
                             annualText = String(Int(saturating: annualPay.rounded()))
                         }
-                        Text(language.text("연봉이나 월급 중 하나만 적으면 나머지는 자동 계산돼요(월급제면 월급만).", "Enter either annual or monthly; the other is computed."))
-                            .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                     }
                 }
 
@@ -222,8 +213,6 @@ struct MapHomeSalarySettingsSheet: View {
                         Text(language.text("세후", "Net")).tag(true)
                     }
                     .pickerStyle(.segmented)
-                    Text(language.text("연봉·시급 모두 여기서 고른 기준으로 카운터와 누적 금액을 보여 줘요.", "Counter and totals use this basis for annual and hourly pay."))
-                        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
                 }
                 }
 
@@ -468,11 +457,6 @@ struct MapHomeSalarySettingsSheet: View {
         if allowance.isConfigured {
             row(language.text("환산 시급", "Hourly"), won(MapHomeAllowancePolicy.hourlyRate(allowance, on: .now)), bold: true)
         }
-        Text(language.text(
-            "근무·수면과 상관없이 24시간 내내 쌓여요. 카운터에는 그날 0시부터 번 돈이 보여요.",
-            "Grows around the clock. The counter shows what you earned since midnight."
-        ))
-        .font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {

@@ -433,26 +433,14 @@ extension MapHomeView {
 
             menuGroupLabel(language.text("기록", "Record"))
             menuGroupCard {
-                locationMenuItem
-                menuGroupDivider
-                categoryMenuItem
-                menuGroupDivider
                 // 등록 장소·랜드마크 도장을 모은 장소 도감(INK1108A01).
                 menuShortcutRow(.placeBook)
                 menuGroupDivider
                 menuShortcutRow(.passport)
-            }
-            menuGroupLabel(language.text("화면", "View"))
-            menuGroupCard {
-                displayMenuItem
                 menuGroupDivider
-                MapHomeLanguageMenuItem(language: language) {
-                    model.languagePreferenceDidChange()
-                }
+                menuShortcutRow(.dayCard)
                 menuGroupDivider
-                if TaptionFont.isUserSelectable {
-                    TaptionFontMenuRow(language: language)
-                }
+                menuShortcutRow(.planReality)
             }
             menuGroupLabel(language.text("연결", "Connections"))
             menuGroupCard {
@@ -471,17 +459,25 @@ extension MapHomeView {
                     menuShortcutRow(.ai)
                 }
             }
+            menuGroupLabel(language.text("화면", "View"))
+            menuGroupCard {
+                displayMenuItem
+                menuGroupDivider
+                MapHomeLanguageMenuItem(language: language) {
+                    model.languagePreferenceDidChange()
+                }
+            }
             } trailing: {
             if !sensorCollectionPermissionGate.sensorCollectionReady, menuPanelKind.columns > 1 { sensorPermissionCard.padding(.bottom, 10) }
-            menuGroupLabel(language.text("앱", "App"))
+            menuGroupLabel(language.text("설정", "Settings"))
             menuGroupCard {
-                settingsMenuItem
+                locationMenuItem
+                menuGroupDivider
+                categoryMenuItem
                 menuGroupDivider
                 menuShortcutRow(.alerts)
                 menuGroupDivider
-                menuShortcutRow(.dayCard)
-                menuGroupDivider
-                menuShortcutRow(.planReality)
+                settingsMenuItem
                 menuGroupDivider
                 menuShortcutRow(.attribution)
             }
@@ -543,11 +539,6 @@ extension MapHomeView {
             displayGroupHeader(language.text("사이드바", "Sidebar"), systemImage: "sidebar.right", isExpanded: $isSidebarGroupExpanded)
             if isSidebarGroupExpanded {
                 displayToggle(
-                    language.text("날짜 줄 늘 펼치기", "Date strip from any day"),
-                    systemImage: "calendar.day.timeline.leading",
-                    isOn: $dateBadgeAlwaysStrip
-                )
-                displayToggle(
                     language.text("날씨", "Weather"),
                     systemImage: "cloud.sun.fill",
                     isOn: Binding(
@@ -563,21 +554,6 @@ extension MapHomeView {
                         set: { memoDisplayRaw = ($0 ? MapHomeMemoDisplayMode.all : .hidden).rawValue }
                     )
                 )
-                Menu {
-                    Picker("", selection: $sidebarTimeFormatRaw) {
-                        ForEach(MapHomeSidebarTimeFormat.allCases) { format in
-                            Text(format.title(language)).tag(format.rawValue)
-                        }
-                    }
-                } label: {
-                    displayDropdownRow(
-                        "clock",
-                        language.text("시간 표시", "Time format"),
-                        (MapHomeSidebarTimeFormat(rawValue: sidebarTimeFormatRaw) ?? .twentyFourHour).title(language)
-                    )
-                }
-                .taptionMenuHitLayout(visualHeight: Self.displayDropdownRowHeight)
-                .padding(.vertical, 3)
             }
         }
     }
@@ -913,10 +889,6 @@ extension MapHomeView {
                     }
                 }
                 .padding(.leading, 12)
-                Text(language.text("색상을 선택하면 즉시 저장됩니다.", "Colors save immediately."))
-                    .font(.tp(10.5, .medium))
-                    .foregroundStyle(Color.tpSecondary)
-                    .padding(.leading, 20)
             }
         }
     }

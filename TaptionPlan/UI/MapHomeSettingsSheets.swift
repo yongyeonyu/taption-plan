@@ -312,12 +312,6 @@ struct MapHomeSecuritySheet: View {
                     Text(language.text("이 비밀번호를 잊으면 백업을 열 수 없어요. 꼭 기억해 두세요.", "If you forget this password, your backups can't be opened. Keep it safe."))
                         .font(.tp(11, .medium))
                         .foregroundStyle(Color.tpHoliday)
-                    Text(language.text(
-                        "비밀번호를 바꾸면 그 뒤에 만드는 백업부터 새 비밀번호를 씁니다. 바꾸기 전에 만든 백업 파일은 그때의 비밀번호로 열립니다.",
-                        "After you change the password, new backups use it. Backup files made earlier still open with the password used at that time."
-                    ))
-                    .font(.tp(11, .medium))
-                    .foregroundStyle(Color.tpSecondary)
                 }
 
                 card(language.text("앱 잠금", "App lock")) {
@@ -337,12 +331,6 @@ struct MapHomeSecuritySheet: View {
                         )
                     )
                     .tint(Color.tpReferenceMint)
-                    Text(language.text(
-                        "생체 인증은 빠른 잠금 해제용이며, 생체 정보는 앱이나 백업에 저장되지 않습니다.",
-                        "Biometrics are only a fast local unlock; biometric data is never stored."
-                    ))
-                    .font(.tp(11, .medium))
-                    .foregroundStyle(Color.tpSecondary)
                 }
 
                 backupCard
@@ -418,12 +406,6 @@ struct MapHomeSecuritySheet: View {
 
     private var backupCard: some View {
         card(language.text("iCloud 백업", "iCloud Backup")) {
-            Text(language.text(
-                "iCloud Drive/TaptionBackup에 달마다 파일 하나로 압축·암호화해 저장합니다. 자동으로 올리지 않으며, ‘지금 백업’을 누를 때만 올립니다.",
-                "Saved to iCloud Drive/TaptionBackup as one compressed, encrypted file per month. Nothing is uploaded automatically; it runs only when you tap Back up now."
-            ))
-            .font(.tp(11, .medium))
-            .foregroundStyle(Color.tpSecondary)
             if needsPasswordEntry {
                 SecureField(language.text("비밀번호", "Password"), text: $backupPassword)
                     .keyboardType(.numberPad)
@@ -484,12 +466,6 @@ struct MapHomeSecuritySheet: View {
                 ))
                 .font(.tp(13, .medium))
             }
-            Text(language.text(
-                "백업을 다시 읽어 확인된 지난 달만 이 기기에서 지웁니다. 먼저 ‘지금 백업’을 해야 하며, 설정은 지우지 않습니다.",
-                "Only past months whose backup was read back and verified are removed from this device. Run ‘Back up now’ first; settings are never removed."
-            ))
-            .font(.tp(11, .medium))
-            .foregroundStyle(Color.tpSecondary)
             if case .offloading = activity {
                 ProgressView().controlSize(.small)
             }
@@ -506,12 +482,6 @@ struct MapHomeSecuritySheet: View {
 
     private var restoreCard: some View {
         card(language.text("백업 목록과 복원", "Backups and restore")) {
-            Text(language.text(
-                "비밀번호를 넣으면 같은 iCloud의 다른 기기에서 만든 백업까지 보입니다. 백업을 만들 때 쓴 비밀번호로 열립니다.",
-                "Enter the password to see backups from every device on this iCloud account. They open with the password used when they were made."
-            ))
-            .font(.tp(11, .medium))
-            .foregroundStyle(Color.tpSecondary)
             if showsRestorePasswordField {
                 SecureField(language.text("백업 비밀번호", "Backup password"), text: $restorePassword)
                     .keyboardType(.numberPad)
@@ -880,12 +850,6 @@ struct MapHomeDataControlsRow: View {
             }
             .buttonStyle(.bordered)
             .tint(Color.tpReferenceBlue)
-            Text(language.text(
-                "계획·실제·메모·위치 등 전체 기록을 JSON 파일 하나로 공유합니다.",
-                "Shares every record, including plans, actual records, memos and locations, as one JSON file."
-            ))
-            .font(.tp(11, .medium))
-            .foregroundStyle(Color.tpSecondary)
             Button(language.text("모든 데이터 삭제", "Delete all data"), role: .destructive) {
                 isDeleteConfirmationPresented = true
             }

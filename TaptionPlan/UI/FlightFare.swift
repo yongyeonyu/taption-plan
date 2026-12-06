@@ -313,12 +313,6 @@ struct FlightAutoTripSettingRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("예약 알림으로 여행 자동 만들기", "Create trips from booking alerts"))
                         .font(.tp(14, .semibold))
-                    Text(language.text(
-                        "편명과 탑승일이 적힌 항공권 결제 문자가 오면 그 날 여행이 없을 때 「도착지 당일」 여행을 만들고 비행 일정을 넣어요. 끄면 일정 카드만 기존 여행에 붙여요.",
-                        "When a flight payment text has a flight number and boarding date and no trip covers that day, a “destination day trip” is created with the flight. Turn off to only add flights to existing trips."
-                    ))
-                    .font(.tp(11))
-                    .foregroundStyle(Color.tpSecondary)
                 }
             }
         }

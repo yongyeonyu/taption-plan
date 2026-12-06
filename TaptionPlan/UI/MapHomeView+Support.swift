@@ -236,6 +236,8 @@ extension MapHomeView {
         // 갱신 입구는 `AssistantLiveSync.refresh` 하나이고, 전면이 아니면 이 반복이 취소돼 요청이 0건이다.
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
+            // SET1204A01: 간격 고르기를 숨겼으니 예전 선택은 반복을 시작하기 전에 한 번 기본으로 되돌린다.
+            AssistantLiveSync.resetHiddenChoices()
             // 소켓(실시간)은 이 작업이 취소되면(전면이 아니면) 함께 닫힌다(RTA1120A02).
             let socket = Task { @MainActor in
                 await AssistantRealtime.shared.run(

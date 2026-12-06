@@ -39,10 +39,6 @@ struct ServerSearchSettingSection: View {
                 Text(language.text("끄는 중…", "Turning off…")).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(language.text("켜면 “지난달에 부산 갔을 때 어디 들렀지?”처럼 날짜나 단어가 기억나지 않아도 의미로 과거 기록을 찾아 줍니다.",
-                                   "Turn this on and you can find past records by meaning — even when you don't remember the date or the exact word."))
-                Text(language.text("AI가 과거 맥락을 함께 보므로 여행 계획과 요약이 훨씬 정확해집니다.",
-                                   "The AI sees the past context too, so trip plans and summaries get much more accurate."))
                 Text(language.text("검색할 때 후보 기록의 짧은 글이 순서를 매기러 서버를 거칩니다. 서버는 저장하지 않습니다.",
                                    "When you search, short text from matching records passes through the server to be ranked. The server doesn't keep it."))
                 Text(language.text("끄면 기기 안 검색만 쓰고, 서버에 검색 자료 지우기를 요청합니다.",
