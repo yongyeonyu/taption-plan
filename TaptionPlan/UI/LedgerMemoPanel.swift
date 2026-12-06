@@ -351,10 +351,15 @@ enum LedgerDaySpending {
         for entry in book.entries where entry.transfer == nil && entry.occurredAt >= interval.start && entry.occurredAt < interval.end {
             let day = calendar.startOfDay(for: entry.occurredAt)
             var value = result[day] ?? (0, 0)
-            if entry.kind == .expense { value.expense += myShareKRW(entry, book: book) } else if book.isDaily(entry) { value.income += entry.countedKRW }
+            // 일상 기록은 그대로, 여행 기록은 내 몫(환불은 −)을 지출에 더해 위 띠·하루 카운터와 같은 값이 되게 한다.
+            if book.isDaily(entry) {
+                if entry.kind == .expense { value.expense += entry.countedKRW } else { value.income += entry.countedKRW }
+            } else {
+                value.expense += myShareKRW(entry, book: book)
+            }
             result[day] = value
         }
-        return result
+        return result.mapValues { (income: $0.income, expense: max(0, $0.expense)) }
     }
 
     /// 그 시각까지 쓴 내 몫. 여행 환불(−)도 더해, 하루 끝에서는 `LedgerBook.mySpend`의 그날 값과 같다.
