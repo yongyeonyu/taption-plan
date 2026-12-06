@@ -938,8 +938,8 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(month.spent, 130_000)
         XCTAssertEqual(month.tripSpent, 130_000)
         XCTAssertTrue(month.entries.isEmpty, "transfer pairs are not listed")
-        XCTAssertEqual(LedgerDaySpending.total(day: at(0, day: 7), cutoff: at(23, day: 7), calendar: calendar, book: book), 390_000,
-                       "the day counter shows real spending, not the transfer")
+        XCTAssertEqual(LedgerDaySpending.total(day: at(0, day: 7), cutoff: at(23, day: 7), calendar: calendar, book: book), 130_000,
+                       "the day counter shows my share of real spending, not the transfer (HSP1206A01)")
     }
 
     func testXLSXIsAZipWithFormulas() {
