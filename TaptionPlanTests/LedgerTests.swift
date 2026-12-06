@@ -745,7 +745,9 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(LedgerDaySpending.myShareKRW(spend10(300_000, "숙소"), book: book), 150_000, "a shared trip cost counts only my half")
         XCTAssertEqual(LedgerMemoHeader.compactWon(905_000, language: .korean), "90.5만원")
         XCTAssertEqual(LedgerMemoHeader.compactWon(900_000, language: .korean), "90만원")
-        XCTAssertEqual(LedgerMemoHeader.compactWon(1_250_000, language: .english), "₩1.3M")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(15_500, language: .korean), "1.55만원", "no rounding up against the spending tile")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(15_500, language: .english), "₩15.5K")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(1_250_000, language: .english), "₩1.25M")
         XCTAssertEqual(LedgerMemoHeader.compactWon(9_500, language: .korean), LedgerMoney.text(9_500, language: .korean), "small amounts stay whole")
 
         let renamed = LedgerTrip(id: "t1", name: "대구", start: at(0), end: at(0), budgetKRW: 500_000, members: ["민수"])

@@ -148,10 +148,12 @@ struct LedgerMemoHeader: View {
                         HStack(spacing: 6) {
                             Image(systemName: "wonsign.circle.fill").foregroundStyle(Color.tpAccent)
                             // 좁은 화면·재생 중 날짜가 붙으면 금액을 줄여 끝까지 보이게 한다(DEV1206S01).
+                            // 오늘 금액은 아래 지출 칸과 같게 되도록 끝까지 그대로 두고, 이번 달부터 줄인다.
                             ViewThatFits(in: .horizontal) {
-                                Text(summary(compact: false)).lineLimit(1)
-                                Text(summary(compact: true)).lineLimit(1)
-                                Text(summary(compact: true)).lineLimit(1).minimumScaleFactor(0.75)
+                                Text(summary(compactDay: false, compactMonth: false)).lineLimit(1)
+                                Text(summary(compactDay: false, compactMonth: true)).lineLimit(1)
+                                Text(summary(compactDay: true, compactMonth: true)).lineLimit(1)
+                                Text(summary(compactDay: false, compactMonth: true)).lineLimit(1).minimumScaleFactor(0.75)
                             }
                             Spacer(minLength: 0)
                         }
@@ -206,21 +208,22 @@ struct LedgerMemoHeader: View {
         if ids != linkedMemoIDs { linkedMemoIDs = ids }
     }
 
-    private func summary(compact: Bool) -> String {
+    private func summary(compactDay: Bool, compactMonth: Bool) -> String {
         // 가계부 달 화면과 같은 기준: 일상 지출 + 여행에서 쓴 내 몫(대표 결정 2026-12-05, LTR1204A01).
         let (today, month) = book.mySpend(day: day)
         let dayLabel = Self.periodLabels(day: day, now: .now, language: language)
-        let money: (Double) -> String = { compact ? Self.compactWon($0, language: language) : LedgerMoney.text($0, language: language) }
-        return "\(dayLabel.day) \(money(today)) · \(dayLabel.month) \(money(month))"
+        let money: (Double, Bool) -> String = { $1 ? Self.compactWon($0, language: language) : LedgerMoney.text($0, language: language) }
+        return "\(dayLabel.day) \(money(today, compactDay)) · \(dayLabel.month) \(money(month, compactMonth))"
     }
 
-    /// 띠가 좁을 때 쓰는 짧은 금액: 1만 원 이상은 「90.5만원」·「₩905K」, 그 아래는 그대로(DEV1206S01).
+    /// 띠가 좁을 때 쓰는 짧은 금액: 1만 원 이상은 「90.5만원」·「1.55만원」·「₩15.5K」, 그 아래는 그대로(DEV1206S01).
+    /// 소수 둘째 자리까지 보여 100원 단위 금액은 반올림 없이 그대로 읽힌다(대표 지시 2026-12-06).
     static func compactWon(_ amount: Double, language: MapHomeLanguage) -> String {
         let value = amount.rounded()
         guard abs(value) >= 10_000 else { return LedgerMoney.text(value, language: language) }
         func short(_ number: Double) -> String {
-            let rounded = (number * 10).rounded() / 10
-            return rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%.1f", rounded)
+            let text = String(format: "%.2f", (number * 100).rounded() / 100)
+            return text.replacingOccurrences(of: #"\.?0+$"#, with: "", options: .regularExpression)
         }
         // 숫자와 기호뿐이라 번역 표가 필요 없다: 한국어는 만 단위, 그 밖은 K·M.
         if language == .korean { return "\(short(value / 10_000))만원" }
