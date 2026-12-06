@@ -511,6 +511,8 @@
 "Localizable:글 내용": "Contenido del texto"
 },
 "ui": {
+"자세히|More details": "Más detalles",
+"소요 시간|Duration": "Duración",
 "AI 할 일에 올렸습니다|Sent to AI tasks": "Enviado a las tareas de IA",
 "빈 시간 채워 줘|Fill my free time": "Rellena mi tiempo libre",
 "교통편 찾아 줘|Find transport": "Busca transporte",

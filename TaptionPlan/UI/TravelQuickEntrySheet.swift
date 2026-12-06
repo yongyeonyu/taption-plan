@@ -92,6 +92,13 @@ struct TravelQuickEntrySheet: View {
     /// 일정 색(nil이면 기본 남색)과 예상 지출(원, 숫자만).
     @State private var colorHex: String?
     @State private var plannedSpend = ""
+    /// 고칠 때 연 순간의 값(TUX1206A01). 바뀌면 저장 단추 없이 바로 저장한다.
+    @State private var opened: String?
+    /// 종류·색·메모 칸을 펼쳤는지. 기본은 접어 위치·시간·비용만 보인다.
+    @State private var showsDetails = false
+
+    /// 소요 시간 고르기(TUX1206A01).
+    static let durationPresets = [30, 60, 90, 120, 180, 240]
 
     /// 예상 지출 칸의 글에서 숫자만 남긴다(쉼표·원 표시를 붙여 넣어도 된다).
     static func spendDigits(_ text: String) -> String { String(text.filter(\.isNumber).prefix(10)) }
@@ -157,6 +164,13 @@ struct TravelQuickEntrySheet: View {
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.light)
         .onAppear(perform: prepare)
+        // 고칠 때는 저장 단추가 없다: 손을 멈추고 0.6초 뒤 바뀐 것만 저장한다(TUX1206A01).
+        .task(id: signature) {
+            guard isEditing, let opened, opened != signature else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            if await save(closes: false) { self.opened = signature }
+        }
         .tripSharePlanEditing(target.editing, language: language)
         .onChange(of: text) { _, value in read(value) }
         .sheet(isPresented: $isPickingPlace) {
@@ -195,19 +209,25 @@ struct TravelQuickEntrySheet: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 12) {
-            kindChips
+            // 위치 · 시간 · 비용이 먼저(대표 결정 2026-12-06). 종류·색·메모는 「자세히」 안에.
             titleField
             if !suggestions.isEmpty { suggestionChips }
-            previewCard
-            timeSliders
             placeRow
+            durationRow
+            timeSliders
+            spendRow
+            detailsToggle
+            if showsDetails {
+                kindChips
+                previewCard
+                colorRow
+            }
             if let item = target.editing, item.isFlight {
                 FlightFareRow(model: model, item: item, language: language) { dismiss() }
             }
             if let ride = target.editing?.ride {
                 RideInfoRow(ride: ride, language: language)
             }
-            styleRows
             if isEditing { editActions }
             if didFail {
                 Text(language.text("넣지 못했습니다. 다시 해 주세요.", "Could not save. Try again.")).font(.caption).foregroundStyle(TravelInk.actual)
@@ -221,18 +241,20 @@ struct TravelQuickEntrySheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// 위 막대: 취소 · 「일정 넣기」/「속성」 · 저장.
+    /// 위 막대: 넣을 때는 취소 · 「일정 넣기」 · 저장, 고칠 때는 제목만(고치면 바로 저장되고 판을 내리면 끝, TUX1206A01).
     private var header: some View {
         HStack {
-            Button(language.text("취소", "Cancel")) { dismiss() }.accessibilityIdentifier("travelEntryCancel")
+            if !isEditing { Button(language.text("취소", "Cancel")) { dismiss() }.accessibilityIdentifier("travelEntryCancel") }
             Spacer()
             Text(target.dayLabel + " · " + (isEditing ? language.text("속성", "Details") : language.text("일정 넣기", "Add plan")))
                 .font(.headline).lineLimit(1)
             Spacer()
-            Button(language.text("저장", "Save")) { Task { await save() } }
-                .fontWeight(.semibold)
-                .disabled(isSaving)
-                .accessibilityIdentifier("travelEntrySave")
+            if !isEditing {
+                Button(language.text("저장", "Save")) { Task { await save() } }
+                    .fontWeight(.semibold)
+                    .disabled(isSaving)
+                    .accessibilityIdentifier("travelEntrySave")
+            }
         }
         .foregroundStyle(TravelInk.plan)
         .padding(.horizontal, 16)
@@ -273,13 +295,53 @@ struct TravelQuickEntrySheet: View {
         }
     }
 
-    /// Trip 편집기의 색 팔레트와 예상 지출: 색 견본(기본 + 여섯 색)과 금액 칸.
-    private var styleRows: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                colorButton(nil)
-                ForEach(TravelInk.flagHexes, id: \.self) { colorButton($0) }
+    /// Trip 편집기의 색 팔레트: 기본 + 여섯 색.
+    private var colorRow: some View {
+        HStack(spacing: 6) {
+            colorButton(nil)
+            ForEach(TravelInk.flagHexes, id: \.self) { colorButton($0) }
+        }
+    }
+
+    /// 「자세히」: 종류·미리보기와 메모·색을 펼친다.
+    private var detailsToggle: some View {
+        Button { withAnimation(.snappy(duration: 0.2)) { showsDetails.toggle() } } label: {
+            Label(language.text("자세히", "More details"), systemImage: showsDetails ? "chevron.up" : "chevron.down")
+                .font(.footnote.weight(.medium)).foregroundStyle(TravelInk.plan.opacity(0.75))
+                .frame(height: TaptionControl.chip)
+                .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("travelEntryDetails")
+    }
+
+    /// 소요 시간: 자주 쓰는 길이를 고르면 시작은 그대로 두고 끝이 따라온다. 손으로는 아래 종료 막대로 맞춘다.
+    private var durationRow: some View {
+        HStack(spacing: 8) {
+            Text(language.text("소요 시간", "Duration")).font(.footnote.weight(.medium))
+            Spacer(minLength: 0)
+            Menu {
+                ForEach(Self.durationPresets, id: \.self) { minutes in
+                    Button(Self.durationText(minutes, language: language)) {
+                        duration = min(minutes, Self.maxEnd(for: kind) - startMinute)
+                        isDurationChosen = true
+                    }
+                }
+            } label: {
+                Label(Self.durationText(duration, language: language), systemImage: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold).monospacedDigit())
+                    .labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 12).frame(height: TaptionControl.chip)
+                    .background(TravelInk.planTint, in: Capsule())
             }
+            .accessibilityIdentifier("travelEntryDuration")
+        }
+        .foregroundStyle(TravelInk.plan)
+    }
+
+    /// 예상 비용 칸.
+    private var spendRow: some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Label(language.text("예상 지출", "Planned spend"), systemImage: "wonsign.circle").font(.footnote.weight(.medium)).foregroundStyle(TravelInk.plan)
                 TextField("0", text: $plannedSpend)
@@ -435,6 +497,12 @@ struct TravelQuickEntrySheet: View {
 
     // MARK: 움직임
 
+    /// 저장할 값을 한 줄로 묶은 것. 고칠 때 바뀌었는지 본다.
+    private var signature: String {
+        [text, kind.rawValue, "\(startMinute)", "\(duration)", place?.name ?? "", place.map { "\($0.latitude),\($0.longitude)" } ?? "", note, colorHex ?? "", plannedSpend]
+            .joined(separator: "\u{1F}")
+    }
+
     private func prepare() {
         kind = target.kind
         startMinute = target.startMinute
@@ -446,6 +514,8 @@ struct TravelQuickEntrySheet: View {
             text = item.title == target.kind.planName ? "" : item.title
             duration = max(5, Int(item.end.timeIntervalSince(item.start) / 60))
             isDurationChosen = true
+            // 바뀐 값이 옮겨진 다음 차례에 연 순간을 적는다.
+            Task { @MainActor in opened = signature }
         } else {
             duration = target.duration ?? TravelQuickEntry.defaultDuration(kind: kind.rawValue)
             isDurationChosen = target.duration != nil
@@ -470,8 +540,9 @@ struct TravelQuickEntrySheet: View {
         if let found = next.kind.flatMap(TripImportItem.Kind.init(rawValue:)), next.kind != parsed.kind { choose(found) }
     }
 
-    private func save() async {
-        guard !isSaving else { return }
+    @discardableResult
+    private func save(closes: Bool = true) async -> Bool {
+        guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
         let title = TravelQuickEntry.parse(text).title
@@ -494,8 +565,9 @@ struct TravelQuickEntrySheet: View {
                 onHistory(.existence(added, place: place, exists: true))
             }
         }
-        // Trip 원본처럼 저장하면 닫힌다.
-        if !didFail { dismiss() }
+        // Trip 원본처럼 저장하면 닫힌다. 고치는 중 바로 저장할 때는 열어 둔다.
+        if !didFail, closes { dismiss() }
+        return !didFail
     }
 
     /// 같은 종류·이름·길이로 바로 뒤에 하나 더 넣는다.

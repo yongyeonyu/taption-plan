@@ -511,6 +511,8 @@
 "Localizable:글 내용": "文字內容"
 },
 "ui": {
+"자세히|More details": "更多詳情",
+"소요 시간|Duration": "所需時間",
 "AI 할 일에 올렸습니다|Sent to AI tasks": "已加入 AI 任務",
 "빈 시간 채워 줘|Fill my free time": "幫我填滿空閒時間",
 "교통편 찾아 줘|Find transport": "幫我找交通方式",

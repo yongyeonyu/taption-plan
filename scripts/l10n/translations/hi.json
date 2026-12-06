@@ -511,6 +511,8 @@
 "Localizable:글 내용": "टेक्स्ट सामग्री"
 },
 "ui": {
+"자세히|More details": "और विवरण",
+"소요 시간|Duration": "अवधि",
 "AI 할 일에 올렸습니다|Sent to AI tasks": "AI कार्यों में भेजा गया",
 "빈 시간 채워 줘|Fill my free time": "मेरा खाली समय भरो",
 "교통편 찾아 줘|Find transport": "यातायात ढूंढो",

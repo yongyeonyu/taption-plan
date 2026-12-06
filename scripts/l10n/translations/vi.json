@@ -511,6 +511,8 @@
 "Localizable:글 내용": "Nội dung văn bản"
 },
 "ui": {
+"자세히|More details": "Chi tiết hơn",
+"소요 시간|Duration": "Thời lượng",
 "AI 할 일에 올렸습니다|Sent to AI tasks": "Đã gửi vào việc của AI",
 "빈 시간 채워 줘|Fill my free time": "Lấp thời gian trống",
 "교통편 찾아 줘|Find transport": "Tìm phương tiện",

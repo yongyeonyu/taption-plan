@@ -1218,7 +1218,10 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         blockSpot.tap()
         XCTAssertTrue(app.buttons["더 보기"].waitForExistence(timeout: 5), "선택된 일정을 다시 누르면 편집기가 열린다")
         shot(app, "5-editor")
-        app.buttons["취소"].tap()
+        // 고칠 때는 저장·취소 단추가 없다(TUX1206A01). 판을 내려 닫는다.
+        XCTAssertFalse(app.buttons["저장"].exists, "고치는 판에는 저장 단추가 없다")
+        app.swipeDown(velocity: .fast)
+        sleep(1)
 
         // 지도 접기: 계획표가 커지고 단추가 「지도 펼치기」로 바뀐다. 다시 누르면 돌아온다.
         let fold = app.buttons["지도 접기"]
