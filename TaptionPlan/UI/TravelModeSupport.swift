@@ -3,16 +3,23 @@ import TaptionPlanCore
 import SwiftUI
 import TaptionPlanStore
 
-/// 여행 모드의 색(「여권 잉크」, 대표 결정 2026-11-11). 계획은 남색, 실제는 주홍.
+/// 여행 모드의 색. 대표 결정 2026-12-06(TUX1206A01): 「드리미 파스텔」(분홍·살구·연초록)과 짙은 갈색 글자. 이전은 「여권 잉크」(2026-11-11).
 enum TravelInk {
     static let space = Color(hex: "#1B2440")
-    static let sea = Color(hex: "#D9E4EC")
-    static let land = Color(hex: "#F6F1E4")
-    static let border = Color(hex: "#C9C2AE")
-    static let grid = Color(hex: "#C3CEDA")
-    static let plan = Color(hex: "#2F3E6B")
-    static let planTint = Color(hex: "#E3E7F2")
-    static let actual = Color(hex: "#C8442E")
+    static let sea = Color(hex: "#E6ECEA")
+    static let land = Color(hex: "#FBF8F3")
+    static let border = Color(hex: "#E3D9D2")
+    static let grid = Color(hex: "#E3DCD5")
+    /// 글자와 계획 선.
+    static let plan = Color(hex: "#3A2E2E")
+    static let planTint = Color(hex: "#F7F3EE")
+    /// 실제 기록·넘친 돈. 흰 바탕에서 읽히게 분홍을 짙게 했다.
+    static let actual = Color(hex: "#B8505A")
+    /// 고른 것·확정 단추의 면. 글자는 `plan`.
+    static let primary = Color(hex: "#EBA0A0")
+    /// AI가 한 것·AI에게 맡기는 단추의 면과, 그 위 그림 색.
+    static let ai = Color(hex: "#B6E3A8")
+    static let aiText = Color(hex: "#3F6B33")
     /// 지도 위에 뜨는 판(머리말·돈 줄). 땅 색과 겹쳐 묻히지 않게 더 밝다.
     static let panel = Color.white.opacity(0.94)
     /// 깃발 기본 색. 여행 순서대로 돌려 쓴다(대표 지시: 사용자가 정하되 기본은 테마 색 순서).
@@ -265,11 +272,13 @@ struct TravelDayChips: View {
     let selected: String
     /// 오른쪽의 「코스 | 계획표」 전환(TVV1113A01).
     var showsCourse: Binding<Bool> = .constant(false)
+    /// 날짜 칸을 머리말이 보이면(TUX1206A01) 여기서는 「코스 | 계획표」만 둔다.
+    var showsDays = true
     let onPick: (String) -> Void
 
     var body: some View {
         HStack(spacing: 6) {
-            chips
+            if showsDays { chips } else { Spacer(minLength: 0) }
             Picker("", selection: showsCourse) {
                 Image(systemName: "list.number").tag(true).accessibilityLabel(MapHomeLanguage.current.text("코스", "Course"))
                 Image(systemName: "tablecells").tag(false).accessibilityLabel(MapHomeLanguage.current.text("계획표", "Plan table"))
@@ -996,6 +1005,151 @@ extension TravelPlacePhotoStore.Place {
         stops.compactMap { stop in
             guard stop.tripID == tripID, let itemID = stop.itemID, !stop.title.isEmpty else { return nil }
             return .init(itemID: itemID, name: stop.title, latitude: stop.latitude, longitude: stop.longitude)
+        }
+    }
+}
+
+// MARK: - 한 줄 머리말의 날짜 칸과 AI 입력줄(TUX1206A01)
+
+/// 머리말 안의 날짜 칸: 「17 18 19 20」. 고른 날은 분홍 면. 날이 많으면 옆으로 민다.
+struct TravelHeaderDays: View {
+    /// 날짜와 읽기 이름(「2일차 12/18」).
+    let days: [(key: String, label: String)]
+    let selected: String
+    let onPick: (String) -> Void
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 4) {
+                    ForEach(days, id: \.key) { day in
+                        let key = day.key
+                        Button { onPick(key) } label: {
+                            Text(Self.dayNumber(key))
+                                .font(.footnote.weight(.semibold).monospacedDigit())
+                                .frame(width: 36, height: TaptionControl.round)
+                                .background(key == selected ? TravelInk.primary : TravelInk.planTint, in: Capsule())
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(day.label)
+                        .accessibilityAddTraits(key == selected ? .isSelected : [])
+                        .accessibilityIdentifier("travelHeaderDay-\(key)")
+                        .id(key)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .frame(width: Self.width(days.count))
+            .onAppear { proxy.scrollTo(selected, anchor: .center) }
+            .onChange(of: selected) { _, key in withAnimation(.snappy(duration: 0.2)) { proxy.scrollTo(key, anchor: .center) } }
+        }
+    }
+
+    /// 한 번에 보이는 칸은 넷까지.
+    static func width(_ count: Int) -> CGFloat { CGFloat(min(max(count, 1), 4)) * 40 - 4 }
+
+    /// `2026-12-17` → `17`.
+    static func dayNumber(_ key: String) -> String { key.split(separator: "-").last.flatMap { Int($0) }.map(String.init) ?? "" }
+}
+
+/// 여행 화면 아래의 입력줄 하나. 누르면 `TravelComposerSheet`가 열린다.
+struct TravelComposerBar: View {
+    let language: MapHomeLanguage
+    /// 이번에 맡긴 것이 있으면 안내로 바꾼다.
+    let isSent: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles").font(.system(size: 15, weight: .semibold)).foregroundStyle(TravelInk.aiText)
+                Text(isSent ? language.text("AI 할 일에 올렸습니다", "Sent to AI tasks") : language.text("AI에게 맡기기", "Ask your AI"))
+                    .font(.subheadline).foregroundStyle(TravelInk.plan.opacity(0.75)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: TaptionControl.primary)
+            .background(TravelInk.planTint, in: Capsule())
+            .padding(.horizontal, 8)
+            .frame(height: MapHomeBottomBarMetrics.pillHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("travelComposer")
+    }
+}
+
+/// 입력줄을 누르면 올라오는 판: 예시 칩, 글 칸, 보내기 하나. 보낸 글은 AI 할 일(`AITaskQueue`)로 간다.
+struct TravelComposerSheet: View {
+    let language: MapHomeLanguage
+    /// 맡겼으면 true. 연결된 AI가 없으면 false.
+    let onSend: (String) -> Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var notice: String?
+    @FocusState private var isFocused: Bool
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var examples: [String] {
+        [language.text("빈 시간 채워 줘", "Fill my free time"), language.text("교통편 찾아 줘", "Find transport"), language.text("비 오면 순서 바꿔 줘", "Reorder if it rains")]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(examples, id: \.self) { example in
+                        Button { text = example } label: {
+                            Text(example).font(.caption.weight(.medium)).padding(.horizontal, 12).frame(height: TaptionControl.chip)
+                                .background(TravelInk.planTint, in: Capsule())
+                                .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles").font(.system(size: 15, weight: .semibold)).foregroundStyle(TravelInk.aiText)
+                TextField(language.text("AI에게 맡기기", "Ask your AI"), text: $text, axis: .vertical)
+                    .lineLimit(1...4)
+                    .focused($isFocused)
+                    .accessibilityIdentifier("travelComposerField")
+                Button(action: send) {
+                    Image(systemName: "arrow.up").font(TaptionControl.roundSymbol)
+                        .frame(width: TaptionControl.round, height: TaptionControl.round)
+                        .background(TravelInk.primary, in: Circle())
+                        .taptionTouchTarget(visualWidth: TaptionControl.round, visualHeight: TaptionControl.round)
+                }
+                .buttonStyle(.plain)
+                .disabled(trimmed.isEmpty)
+                .opacity(trimmed.isEmpty ? 0.4 : 1)
+                .accessibilityLabel(language.text("보내기", "Send"))
+                .accessibilityIdentifier("travelComposerSend")
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 4)
+            .padding(.vertical, 4)
+            .frame(minHeight: 48)
+            .background(TravelInk.planTint, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            if let notice { Text(notice).font(.footnote).foregroundStyle(TravelInk.actual) }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .foregroundStyle(TravelInk.plan)
+        .presentationDetents([.height(210)])
+        .onAppear { isFocused = true }
+    }
+
+    private func send() {
+        guard !trimmed.isEmpty else { return }
+        if onSend(trimmed) {
+            dismiss()
+        } else {
+            notice = language.text("연결된 AI가 없습니다. 메뉴의 AI 연결에서 먼저 연결해 주세요.", "No AI is connected. Connect one in AI connections first.")
         }
     }
 }

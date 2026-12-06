@@ -67,7 +67,10 @@ public enum TravelPlanColumns {
     public static let allKinds = ["transfer", "flight", "meal", "cafe", "sight", "shopping", "activity", "photo", "lodging", "sleep", "rest", "other"]
     public static let countRange = 2...6
 
-    /// 기본 4열: 이동 · 식사 · 관광 · 숙소. 이름은 비워 두어 앱이 그 언어의 기본 이름을 보인다.
+    /// 한 줄 시간표(대표 결정 2026-12-06, TUX1206A01): 모든 종류를 한 열에. 열 구성을 저장하지 않은 여행의 기본이다.
+    public static let single = [TravelTripColumn(name: "", kinds: allKinds)]
+
+    /// 예전 기본 4열: 이동 · 식사 · 관광 · 숙소. 이름은 비워 두어 앱이 그 언어의 기본 이름을 보인다. 이제는 열 편집에서 고르는 구성이다.
     public static let defaults = [
         TravelTripColumn(name: "", kinds: ["transfer", "flight"]),
         TravelTripColumn(name: "", kinds: ["meal", "cafe"]),
@@ -75,9 +78,9 @@ public enum TravelPlanColumns {
         TravelTripColumn(name: "", kinds: ["lodging", "sleep", "rest"]),
     ]
 
-    /// 화면에 쓸 구성: 저장된 것이 없거나 쓸 수 없으면 기본 4열. 종류는 한 열에만(먼저 나온 열), 빠진 종류는 「기타」가 있는 열(없으면 마지막 열)에 넣는다.
+    /// 화면에 쓸 구성: 저장된 것이 없거나 쓸 수 없으면 한 줄(`single`). 종류는 한 열에만(먼저 나온 열), 빠진 종류는 「기타」가 있는 열(없으면 마지막 열)에 넣는다.
     public static func resolved(_ stored: [TravelTripColumn]?) -> [TravelTripColumn] {
-        guard let stored, countRange.contains(stored.count) else { return defaults }
+        guard let stored, countRange.contains(stored.count) else { return single }
         var seen = Set<String>()
         var columns = stored.map { column in
             TravelTripColumn(
@@ -93,11 +96,10 @@ public enum TravelPlanColumns {
         return columns
     }
 
-    /// 저장할 값: 다듬은 구성이 기본과 같으면 nil(키를 쓰지 않는다).
+    /// 저장할 값: 한 줄이거나 쓸 수 없는 구성이면 nil(키를 쓰지 않는다). 4열도 이제 골라야 하는 구성이라 저장한다.
     public static func stored(_ columns: [TravelTripColumn]) -> [TravelTripColumn]? {
         guard countRange.contains(columns.count) else { return nil }
-        let clean = resolved(columns)
-        return clean == defaults ? nil : clean
+        return resolved(columns)
     }
 
     /// 그 종류가 놓일 열. 모르는 종류는 「기타」와 같은 열.

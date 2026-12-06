@@ -1175,8 +1175,9 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         let playheadButton = app.buttons["재생 헤드"].firstMatch
         XCTAssertTrue(playheadButton.waitForExistence(timeout: 3), "계획표에 재생 헤드가 있다")
         let playheadFrame = playheadButton.frame
-        let mealHeader = try XCTUnwrap(app.staticTexts.matching(NSPredicate(format: "label == %@", "식사")).allElementsBoundByIndex
-            .first { $0.frame.minY > frame.maxY && $0.frame.maxY < playheadFrame.minY }, "계획표에 식사 열 머리말이 있다")
+        // 한 줄 시간표(TUX1206A01)의 열 머리말은 「일정」.
+        let mealHeader = try XCTUnwrap(app.staticTexts.matching(NSPredicate(format: "label == %@", "일정")).allElementsBoundByIndex
+            .first { $0.frame.minY > frame.maxY && $0.frame.maxY < playheadFrame.minY }, "계획표에 일정 열 머리말이 있다")
         let headerFrame = mealHeader.frame
         // 견본 일정은 시각이 고정이고 재생 헤드는 지금 시각을 따라 움직인다. 한가운데를 누르면 시각에 따라 일정 위를 눌러
         // 「+」 대신 그 일정이 잡힌다(UIT1120A01). 식사 열에서 일정이 없는 자리(위아래 40pt 여유)를 찾아 누른다.
@@ -1217,7 +1218,10 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         blockSpot.tap()
         XCTAssertTrue(app.buttons["더 보기"].waitForExistence(timeout: 5), "선택된 일정을 다시 누르면 편집기가 열린다")
         shot(app, "5-editor")
-        app.buttons["취소"].tap()
+        // 고칠 때는 저장·취소 단추가 없다(TUX1206A01). 판을 내려 닫는다.
+        XCTAssertFalse(app.buttons["저장"].exists, "고치는 판에는 저장 단추가 없다")
+        app.swipeDown(velocity: .fast)
+        sleep(1)
 
         // 지도 접기: 계획표가 커지고 단추가 「지도 펼치기」로 바뀐다. 다시 누르면 돌아온다.
         let fold = app.buttons["지도 접기"]
@@ -1242,8 +1246,11 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         app.swipeDown(velocity: .fast)
         sleep(1)
 
-        // 「+」 메뉴의 「열 편집」으로 열 편집 시트가 열린다(저장하지 않고 닫는다).
-        app.buttons["추가"].tap()
+        // 더보기 › 「추가」의 「열 편집」으로 열 편집 시트가 열린다(저장하지 않고 닫는다, TUX1206A01).
+        app.buttons["여행 메뉴"].firstMatch.tap()
+        let addMenu = app.buttons["추가"]
+        XCTAssertTrue(addMenu.waitForExistence(timeout: 3))
+        addMenu.tap()
         let editColumns = app.buttons["열 편집"]
         XCTAssertTrue(editColumns.waitForExistence(timeout: 3))
         editColumns.tap()

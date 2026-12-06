@@ -33,6 +33,9 @@ struct TravelModeView: View {
     @State private var flightTrip: TravelTrip?
     @State private var transportTrip: TravelTrip?
     @State private var prepTrip: TravelTrip?
+    /// 아래 입력줄을 눌러 연 여행과, 이번에 AI에게 맡긴 여행(TUX1206A01).
+    @State private var composerTrip: TravelTripDirectory.Entry?
+    @State private var composerSentTripID: String?
     /// 계획표를 먼저 보기로 고른 여행 번호들(쉼표로 이음, 기기에 기억). 고르지 않은 여행은 코스가 먼저 열린다(TVV1113A01 C1).
     @AppStorage("travelPlanTableTrips") private var tableTrips = ""
     @State private var courseAdding: TravelTripDirectory.Entry?
@@ -209,6 +212,7 @@ struct TravelModeView: View {
         }
         .sheet(item: $columnsTrip) { TravelColumnEditorSheet(model: model, language: language, trip: $0) }
         .sheet(item: $prepTrip) { TravelPrepSheet(model: model, language: language, trip: $0) }
+        .sheet(item: $composerTrip) { entry in TravelComposerSheet(language: language) { sendToAI(entry, text: $0) } }
         .sheet(item: $flightTrip) { trip in
             FlightPickerSheet(model: model, language: language, trip: trip) { itemID in
                 if let added = (model.settings.travelTripItems ?? []).first(where: { $0.tripID == trip.id && $0.itemID == itemID }) {
@@ -770,9 +774,10 @@ struct TravelModeView: View {
     // MARK: 여행 화면 뼈대
 
     private func tripHeader(_ entry: TravelTripDirectory.Entry) -> some View {
-        // 여행 이름 줄이 맨 위, 돈 줄은 그 아래에 따로 둔다(대표 지시).
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
+        // 한 줄 머리말(TUX1206A01): 뒤로 · 여행 이름과 길이 · 날짜 칸 · 더보기. 돈 줄은 그 아래에 따로 둔다(대표 지시).
+        let days = entry.trip.isWish ? [] : TravelPlanDays.days(of: entry.trip).map(\.key)
+        return VStack(spacing: 8) {
+            HStack(spacing: 6) {
                 // 뒤로가기: 여행 목록(지구본)으로. 지구본 그림만으로는 뒤로가기인 줄 알기 어려웠다(대표 지적).
                 Button(action: backToGlobe) { TravelRoundButtonLabel(symbol: "chevron.left", fill: TravelInk.land) }
                 .accessibilityLabel(language.text("여행 목록으로", "Back to trips"))
@@ -781,27 +786,19 @@ struct TravelModeView: View {
                 Button { shareEdit(entry, .tripInfo) { newTripDraft = .init(isDayTrip: entry.isDayTrip, editing: entry.trip) } } label: {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title(entry)).font(.headline).lineLimit(1)
-                        Text(subtitle(entry)).font(.caption).opacity(0.8)
+                        Text(length(entry)).font(.caption).opacity(0.8).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(language.text("여행 고치기", "Edit trip"))
-                // 여행 공유(TSH1114A26). 서버 주소가 없는 빌드에서는 숨긴다.
-                if TripShareStore.shared.isAvailable, entry.isStored {
-                    Button { shareRoute = .panel(tripID: entry.id) } label: { TravelRoundButtonLabel(symbol: "person.2.fill", fill: TravelInk.land) }
-                    .accessibilityLabel(language.text("여행 공유", "Share trip"))
-                    .accessibilityIdentifier("travelTripShare")
+                if days.count > 1 {
+                    TravelHeaderDays(days: days.map { ($0, dayLabel(entry, key: $0) + " " + TravelPlanDays.shortDate($0)) }, selected: dayKey(entry)) { planDayKey = $0 }
                 }
-                // 계획표를 표로 보내기(TPT1204A01). 일정이 하나라도 있을 때만.
-                if planSheetHasRows(entry) {
-                    TravelPlanSheetShareMenu(trip: entry.trip, items: model.settings.travelTripItems ?? [], language: language)
-                }
-                // 일상 화면으로 바로 나간다.
-                Button { exitToDaily(entry) } label: { TravelRoundButtonLabel(symbol: "house.fill", fill: TravelInk.land) }
-                .accessibilityLabel(language.text("일상으로 돌아가기", "Back to everyday"))
-                .accessibilityIdentifier("travelTripHome")
+                Menu { headerMenu(entry) } label: { TravelRoundButtonLabel(symbol: "ellipsis", fill: TravelInk.land) }
+                .accessibilityLabel(language.text("여행 메뉴", "Trip menu"))
+                .accessibilityIdentifier("travelTripMore")
             }
             .padding(8)
             .background(TravelInk.panel, in: RoundedRectangle(cornerRadius: TaptionCorner.large))
@@ -819,19 +816,43 @@ struct TravelModeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// 더보기(TUX1206A01): 머리말의 공유·보내기·일상으로와 아래 줄의 추가 메뉴를 한곳에 모았다.
+    @ViewBuilder private func headerMenu(_ entry: TravelTripDirectory.Entry) -> some View {
+        // 여행 공유(TSH1114A26). 서버 주소가 없는 빌드에서는 숨긴다.
+        if TripShareStore.shared.isAvailable, entry.isStored {
+            Button(language.text("여행 공유", "Share trip"), systemImage: "person.2.fill") { shareRoute = .panel(tripID: entry.id) }
+        }
+        Button(language.text("준비물", "Prep items"), systemImage: "checklist") { prepTrip = entry.trip }
+        Button(language.text("곳 더하기", "Add a stop"), systemImage: "mappin.and.ellipse") { courseAdding = entry }
+        // 계획표를 표로 보내기(TPT1204A01). 일정이 하나라도 있을 때만.
+        if planSheetHasRows(entry) {
+            TravelPlanSheetShareMenu(trip: entry.trip, items: model.settings.travelTripItems ?? [], language: language, isRow: true)
+        }
+        Menu {
+            ForEach(addActions(entry)) { action in Button(action.id, systemImage: action.symbol, action: action.run) }
+        } label: {
+            Label(language.text("추가", "Add"), systemImage: "plus")
+        }
+        Divider()
+        Button(language.text("일상으로 돌아가기", "Back to everyday"), systemImage: "house.fill") { exitToDaily(entry) }
+    }
+
+    /// 손으로 넣는 것들. 입력줄이 AI에게 맡기는 길이고, 이쪽은 직접 넣는 길이다.
+    private func addActions(_ entry: TravelTripDirectory.Entry) -> [TravelTripFooter.Action] {
+        [
+            .init(language.text("일정 넣기", "Add plan"), "calendar.badge.plus") { addEntry(entry, cell: planCell) },
+            .init(language.text("항공편 찾기", "Find a flight"), "airplane") { flightTrip = entry.trip },
+            .init(language.text("이동편 찾기", "Find transport"), "train.side.front.car") { transportTrip = entry.trip },
+            .init(language.text("지출 넣기", "Add expense"), "wonsign") { addExpense(entry, minute: nil) },
+            .init(language.text("열 편집", "Edit columns"), "rectangle.split.3x1") { columnsTrip = entry.trip },
+            .init(language.text("AI로 만들기", "Plan with AI"), "sparkles") { isImportPresented = true },
+            .init(language.text("계획과 실제", "Plan vs actual"), "chart.bar.xaxis") { realityDay = .init(date: dayDate(dayKey(entry))) },
+        ]
+    }
+
     /// 보낼 일정이 하나라도 있는지(계획표 보내기 단추).
     private func planSheetHasRows(_ entry: TravelTripDirectory.Entry) -> Bool {
         (model.settings.travelTripItems ?? []).contains { $0.tripID == entry.id }
-    }
-
-    private func subtitle(_ entry: TravelTripDirectory.Entry) -> String {
-        let state: String = switch entry.state {
-        case .active: language.runtimeText("\(entry.dayNumber ?? 1)일차", "Day \(entry.dayNumber ?? 1)")
-        case .upcoming: "D-\(entry.daysUntilStart ?? 0)"
-        case .past: language.text("지난 여행", "Past")
-        case .someday: language.text("언젠가", "Someday")
-        }
-        return "\(length(entry)) · \(state)"
     }
 
     /// 맨 위 돈 표시줄의 자리. 지금은 예산 대비 남은 돈과 쓴 돈만 보인다(통화별 칸은 지갑 단계에서).
@@ -843,22 +864,21 @@ struct TravelModeView: View {
         return TravelMoneyBar(sheet: sheet, isUpTo: upTo != nil, language: language) { ledgerTripID = entry.id }
     }
 
+    /// 아래 줄(TUX1206A01): 단추 나열 대신 입력줄 하나. 손으로 넣는 메뉴는 머리말 더보기의 「추가」로 옮겼다.
     private func tripFooter(_ entry: TravelTripDirectory.Entry) -> some View {
         let items = (model.settings.travelTripItems ?? []).filter { $0.tripID == entry.id }.sorted { $0.start < $1.start }
         return VStack(spacing: 8) {
             FlightDayBanner(items: items, language: language)
-            TravelTripFooter(items: items, tripID: entry.id, language: language, actions: [
-            .init(language.text("일정 넣기", "Add plan"), "calendar.badge.plus") { addEntry(entry, cell: planCell) },
-            .init(language.text("항공편 찾기", "Find a flight"), "airplane") { flightTrip = entry.trip },
-            .init(language.text("이동편 찾기", "Find transport"), "train.side.front.car") { transportTrip = entry.trip },
-            .init(language.text("준비물", "Prep items"), "checklist") { prepTrip = entry.trip },
-            .init(language.text("곳 더하기", "Add a stop"), "mappin.and.ellipse") { courseAdding = entry },
-            .init(language.text("열 편집", "Edit columns"), "rectangle.split.3x1") { columnsTrip = entry.trip },
-            .init(language.text("AI로 만들기", "Plan with AI"), "sparkles") { isImportPresented = true },
-            .init(language.text("지출 넣기", "Add expense"), "wonsign") { addExpense(entry, minute: nil) },
-            .init(language.text("계획과 실제", "Plan vs actual"), "chart.bar.xaxis") { realityDay = .init(date: dayDate(dayKey(entry))) },
-            ]) { withAnimation(.snappy(duration: 0.25)) { isPlanUp.toggle() } }
+            TravelComposerBar(language: language, isSent: composerSentTripID == entry.id) { composerTrip = entry }
         }
+    }
+
+    /// 입력줄의 글을 연결한 AI의 할 일로 올린다. 좌표는 싣지 않고 여행 번호와 보던 날만 붙인다.
+    private func sendToAI(_ entry: TravelTripDirectory.Entry, text: String) -> Bool {
+        let day = dayDate(dayKey(entry)).addingTimeInterval(12 * 3_600)
+        guard AITaskQueue.enqueue(.other, text: text, day: day, context: ["tripId": entry.id]) else { return false }
+        composerSentTripID = entry.id
+        return true
     }
 
     /// 여행 중이고 보는 날이 오늘이면, 내린 판에 한 줄 대신 오늘 카드를 보인다(TVZ1116C01).
@@ -1073,7 +1093,7 @@ struct TravelModeView: View {
             let label = dayLabel(entry, key: day.key)
             let isPlain = entry.isDayTrip || entry.trip.isWish
             return (day.key, isPlain ? label : label + " " + TravelPlanDays.shortDate(day.key), isPlain ? label : TravelPlanDays.shortDate(day.key))
-        }, selected: dayKey(entry), showsCourse: Binding(get: { showsCourse(entry) }, set: { tableTrips = TravelCoursePlanner.tableTrips(tableTrips, tripID: entry.id, showsCourse: $0) })) { planDayKey = $0 }
+        }, selected: dayKey(entry), showsCourse: Binding(get: { showsCourse(entry) }, set: { tableTrips = TravelCoursePlanner.tableTrips(tableTrips, tripID: entry.id, showsCourse: $0) }), showsDays: entry.trip.isWish || TravelPlanDays.days(of: entry.trip).count <= 1) { planDayKey = $0 }
     }
 
     private func showsCourse(_ entry: TravelTripDirectory.Entry) -> Bool { TravelCoursePlanner.showsCourse(tableTrips, tripID: entry.id) }
