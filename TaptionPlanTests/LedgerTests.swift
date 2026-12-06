@@ -739,6 +739,16 @@ final class LedgerTests: XCTestCase {
         let mine = book.mySpend(day: at(20), calendar: calendar)
         XCTAssertEqual(mine.day, 165_000, "the home strip counts daily spending plus only my share of the trip")
         XCTAssertEqual(mine.month, 165_000)
+        // 아래 하루 지출 카운터도 같은 내 몫 기준이고, 재생 시각까지만 더한다(DEV1206S01).
+        XCTAssertEqual(LedgerDaySpending.total(day: at(20), cutoff: at(23), calendar: calendar, book: book), 165_000, "the day counter matches the home strip")
+        XCTAssertEqual(LedgerDaySpending.total(day: at(20), cutoff: at(12), calendar: calendar, book: book), 15_000, "the counter stops at the playback time")
+        XCTAssertEqual(LedgerDaySpending.myShareKRW(spend10(300_000, "숙소"), book: book), 150_000, "a shared trip cost counts only my half")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(905_000, language: .korean), "90.5만원")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(900_000, language: .korean), "90만원")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(15_500, language: .korean), "1.55만원", "no rounding up against the spending tile")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(15_500, language: .english), "₩15.5K")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(1_250_000, language: .english), "₩1.25M")
+        XCTAssertEqual(LedgerMemoHeader.compactWon(9_500, language: .korean), LedgerMoney.text(9_500, language: .korean), "small amounts stay whole")
 
         let renamed = LedgerTrip(id: "t1", name: "대구", start: at(0), end: at(0), budgetKRW: 500_000, members: ["민수"])
         var dinner = spend10(90_000, "저녁")
@@ -930,8 +940,8 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(month.spent, 130_000)
         XCTAssertEqual(month.tripSpent, 130_000)
         XCTAssertTrue(month.entries.isEmpty, "transfer pairs are not listed")
-        XCTAssertEqual(LedgerDaySpending.total(day: at(0, day: 7), cutoff: at(23, day: 7), calendar: calendar, book: book), 390_000,
-                       "the day counter shows real spending, not the transfer")
+        XCTAssertEqual(LedgerDaySpending.total(day: at(0, day: 7), cutoff: at(23, day: 7), calendar: calendar, book: book), 130_000,
+                       "the day counter shows my share of real spending, not the transfer (HSP1206A01)")
     }
 
     func testXLSXIsAZipWithFormulas() {
