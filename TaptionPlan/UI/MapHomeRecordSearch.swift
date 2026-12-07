@@ -221,7 +221,6 @@ enum MapHomeLocalSearch {
         var frequentPlaces: [FrequentPlace]
         var origin: CLLocationCoordinate2D?
         var language: MapHomeLanguage
-        var regions: [String: String] = [:]
     }
 
     struct Output: Sendable {
@@ -233,7 +232,8 @@ enum MapHomeLocalSearch {
         Output(
             sections: MapHomeRecordSearch.search(
                 input.query, plans: input.plans, stays: input.stays, memos: input.memos, ledger: input.ledger,
-                calendarEvents: input.calendarEvents, travel: input.travel, regions: input.regions, language: input.language
+                calendarEvents: input.calendarEvents, travel: input.travel,
+                regions: StayRegionIndex.regions(for: input.stays), language: input.language
             ),
             places: MapHomeSearchPolicy.localMatches(
                 input.query, places: input.frequentPlaces, visited: input.stays, origin: input.origin, language: input.language

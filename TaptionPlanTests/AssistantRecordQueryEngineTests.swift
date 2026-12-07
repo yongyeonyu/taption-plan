@@ -3,6 +3,7 @@ import TaptionAssistantKit
 import TaptionLedgerCore
 import TaptionPlanCore
 import TaptionPlanStore
+import TaptionRouteEngine
 @testable import TaptionPlan
 
 /// RQY1123A01(브리지 20261123-1822): 기록 질문은 기기에서 전체 기간을 찾고 숫자·최대 10건만 AI에 넘긴다. 값은 모두 가짜다.
@@ -162,31 +163,32 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         XCTAssertTrue(sentence.contains("2025년 8월 15일"), "올해가 아니면 해도 밝힌다: " + sentence)
     }
 
-    /// 구(區)는 자리 주소에 없어 범위(원)와 같은 시인지로 본다. 좌표·이름은 가짜다.
-    func testDistrictIsFoundByAreaWithinTheSameCity() {
-        func stay(_ name: String, _ day: Int, latitude: Double) -> PlaceStay {
-            PlaceStay(placeKey: name, displayName: name, span: TimeSpan(start: at(11, day, 9), end: at(11, day, 10)), confidence: .high,
-                      point: GeoPoint(latitude: latitude, longitude: 2, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10))
-        }
-        var regional = AssistantRecordQueryEngine.Sources()
-        regional.stays = [stay("가짜 서점", 3, latitude: 1), stay("가짜 공원", 4, latitude: 1.02), stay("가짜 먼 곳", 5, latitude: 1.2)]
-        regional.regions = [StayRegionIndex.cellKey(regional.stays[0].point!): "가짜나라|가짜광역시|가짜동", StayRegionIndex.cellKey(regional.stays[1].point!): "가짜나라|이웃시|이웃동",
-                            StayRegionIndex.cellKey(regional.stays[2].point!): "가짜나라|가짜광역시|먼동"]
-        regional.area = StayRegionIndex.Area.district(name: "가짜구", subLocality: "가짜구", locality: "가짜광역시", latitude: 1, longitude: 2, radius: 5_000)
-        let result = AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: "가짜구"), sources: regional, now: now, calendar: calendar)
-        XCTAssertEqual(result.items.map(\.title), ["가짜 서점"], "원 안이어도 이웃 시는 빼고, 원 밖도 뺀다")
-        XCTAssertEqual(result.items.first?.place, "가짜구")
-        XCTAssertNil(StayRegionIndex.Area.district(name: "가짜동", subLocality: "가짜동", locality: "가짜시", latitude: 1, longitude: 2, radius: 2_000), "동은 자리 주소로 찾는다")
-        XCTAssertNil(StayRegionIndex.Area.district(name: "가짜시", subLocality: nil, locality: "가짜시", latitude: 1, longitude: 2, radius: 20_000))
-    }
-
-    func testRegionTextAndPendingCells() {
+    func testRegionTextCarriesCommonNames() {
         XCTAssertEqual(StayRegionIndex.regionText(["가짜나라", nil, "", "가짜시", "가짜시", " 가짜동 "]), "가짜나라|가짜시|가짜동")
         XCTAssertEqual(StayRegionIndex.label(["fake"], in: "Fake Land|Other City"), "Fake Land")
         XCTAssertNil(StayRegionIndex.label(["없는"], in: "가짜나라|가짜시"))
-        let stays = [stay("가짜 역", 11, 1, 10), stay("가짜 회사", 11, 22, 9)]
-        XCTAssertEqual(StayRegionIndex.pending(stays, known: [:]).count, 1, "같은 칸은 한 번만 묻는다")
-        XCTAssertTrue(StayRegionIndex.pending(stays, known: [StayRegionIndex.cellKey(stays[0].point!): ""]).isEmpty, "이름이 없던 자리도 다시 묻지 않는다")
+        XCTAssertEqual(StayRegionIndex.regionText(.init(province: "가짜남도", city: "가짜시", district: "가짜구", town: "가짜1동")), "가짜남도|가남|가짜시|가짜구|가짜1동|가짜동")
+        XCTAssertEqual(StayRegionIndex.plainTown("가짜제2동"), "가짜동")
+        XCTAssertNil(StayRegionIndex.plainTown("가짜동"))
+        XCTAssertNil(StayRegionIndex.shortProvince("가짜도"))
+    }
+
+    /// 앱에 든 경계 자료로 칸의 지역을 찾는다. 좌표는 개인 자료가 아닌 반올림한 격자점이고, 국외 칸은 빠진다.
+    func testRegionsComeFromTheBundledBoundariesOnDevice() {
+        func stay(latitude: Double, longitude: Double) -> PlaceStay {
+            PlaceStay(placeKey: "가짜", displayName: "가짜 가게", span: TimeSpan(start: at(11, 1, 9), end: at(11, 1, 10)), confidence: .high,
+                      point: GeoPoint(latitude: latitude, longitude: longitude, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10))
+        }
+        let inside = stay(latitude: 36.8, longitude: 127.15), abroad = stay(latitude: 35.0, longitude: 139.0)
+        let regions = StayRegionIndex.regions(for: [inside, inside, abroad])
+        XCTAssertEqual(regions.count, 1)
+        XCTAssertEqual(regions[StayRegionIndex.cellKey(inside.point!)], "충청남도|충남|천안시|동남구|중앙동")
+        var sources = AssistantRecordQueryEngine.Sources()
+        sources.stays = [inside, abroad]
+        sources.regions = regions
+        for word in ["천안", "충남", "동남구", "중앙동"] {
+            XCTAssertEqual(AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: word), sources: sources, now: now, calendar: calendar).items.map(\.date), ["2026-11-01"], word)
+        }
     }
 
     func testObjectParticleFollowsTheFinalConsonant() {

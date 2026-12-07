@@ -120,8 +120,7 @@ extension MapHomeView {
         let output = await MapHomeLocalSearch.findInBackground(.init(
             query: key.query, plans: snapshot.plans, stays: snapshot.places, memos: snapshot.memos,
             ledger: LedgerBook.shared.entries, calendarEvents: snapshot.calendarEvents, travel: snapshot.travel,
-            frequentPlaces: model.settings.frequentPlaces, origin: currentCoordinate, language: language,
-            regions: StayRegionIndex.regions(language: language)
+            frequentPlaces: model.settings.frequentPlaces, origin: currentCoordinate, language: language
         ))
         if let output { localSearch = output }
     }
