@@ -3,6 +3,7 @@ import TaptionAssistantKit
 import TaptionLedgerCore
 import TaptionPlanCore
 import TaptionPlanStore
+import TaptionRouteEngine
 @testable import TaptionPlan
 
 /// RQY1123A01(브리지 20261123-1822): 기록 질문은 기기에서 전체 기간을 찾고 숫자·최대 10건만 AI에 넘긴다. 값은 모두 가짜다.
@@ -116,17 +117,87 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         let found = AssistantRecordQueryEngine.keyword("호두과자", sources: sources, now: now, calendar: calendar)
         XCTAssertEqual(found.query.kind, .ledger)
         XCTAssertEqual(found.result.total, 1)
-        let sentence = AssistantRecordQueryEngine.sentence(found.result, query: found.query, language: .korean, calendar: calendar)
+        let sentence = AssistantRecordQueryEngine.sentence(found.result, query: found.query, language: .korean, calendar: calendar, now: now)
         XCTAssertTrue(sentence.contains("10월 3일"), sentence)
         XCTAssertTrue(sentence.contains("7,000원"), sentence)
 
         let most = run(.init(kind: .activity, metric: .steps, aggregation: .max))
-        XCTAssertEqual(AssistantRecordQueryEngine.sentence(most, query: .init(kind: .activity, metric: .steps, aggregation: .max), language: .korean, calendar: calendar),
+        XCTAssertEqual(AssistantRecordQueryEngine.sentence(most, query: .init(kind: .activity, metric: .steps, aggregation: .max), language: .korean, calendar: calendar, now: now),
                        "가장 많았던 날은 10월 3일이에요(18,234걸음).")
         let none = run(.init(kind: .memos, keyword: "없는말"))
         XCTAssertTrue(none.isEmpty)
-        XCTAssertEqual(AssistantRecordQueryEngine.sentence(none, query: .init(kind: .memos, keyword: "없는말"), language: .korean, calendar: calendar),
-                       "기록에서 「없는말」를 찾지 못했어요.")
+        XCTAssertEqual(AssistantRecordQueryEngine.sentence(none, query: .init(kind: .memos, keyword: "없는말"), language: .korean, calendar: calendar, now: now),
+                       "기록에서 「없는말」을 찾지 못했어요.")
+    }
+
+    /// RGN1206A01: 장소 이름에 지역이 없어도 그 자리의 행정구역(시·구·동)으로 찾고, 언제 갔는지 날짜로 답한다. 좌표·이름은 모두 가짜다.
+    func testVisitsAreFoundByRegionNameWithDates() {
+        func stay(_ name: String, _ year: Int, _ month: Int, _ day: Int, latitude: Double) -> PlaceStay {
+            let start = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 14))!
+            return PlaceStay(placeKey: name, displayName: name, span: TimeSpan(start: start, end: start.addingTimeInterval(3_600)), confidence: .high,
+                             point: GeoPoint(latitude: latitude, longitude: 2, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10))
+        }
+        var regional = AssistantRecordQueryEngine.Sources()
+        regional.stays = [stay("가짜 카페", 2026, 11, 7, latitude: 1), stay("가짜 식당", 2026, 11, 7, latitude: 1), stay("", 2025, 8, 15, latitude: 1),
+                          stay("가짜 회사", 2026, 11, 20, latitude: 5)]
+        let near = GeoPoint(latitude: 1, longitude: 2, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10)
+        let far = GeoPoint(latitude: 5, longitude: 2, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10)
+        regional.regions = [StayRegionIndex.cellKey(near): StayRegionIndex.regionText(["가짜나라", "가짜남도", nil, "가짜시", "가짜시", "가짜구", "가짜동"]),
+                            StayRegionIndex.cellKey(far): StayRegionIndex.regionText(["가짜나라", "다른도", "다른시"])]
+        let find = { (word: String) in AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: word), sources: regional, now: self.now, calendar: self.calendar) }
+
+        let city = find("가짜시")
+        XCTAssertEqual(city.items.map(\.date), ["2026-11-07", "2025-08-15"], "같은 날은 한 줄, 최근 날부터")
+        XCTAssertEqual(city.items.first?.title, "가짜 카페")
+        XCTAssertEqual(city.items.first?.place, "가짜시", "주소 전체가 아니라 검색어가 닿은 부분만")
+        XCTAssertEqual(city.items.last?.title, "가짜시", "이름 없는 머무름은 지역 이름으로")
+        XCTAssertEqual(find("가짜구").total, 2)
+        XCTAssertEqual(find("가짜동").total, 2)
+        XCTAssertEqual(find("가짜남").total, 2, "「도」를 빼고 불러도")
+        XCTAssertEqual(find("가짜시 식당").items.map(\.title), ["가짜 식당"], "지역과 가게 이름을 섞어도")
+        XCTAssertEqual(find("다른시").items.map(\.title), ["가짜 회사"])
+        XCTAssertTrue(find("없는곳").isEmpty)
+
+        let sentence = AssistantRecordQueryEngine.sentence(city, query: .init(kind: .activity, keyword: "가짜시"), language: .korean, calendar: calendar, now: now)
+        XCTAssertTrue(sentence.contains("11월 7일 14:00 가짜 카페"), sentence)
+        XCTAssertTrue(sentence.contains("2025년 8월 15일"), "올해가 아니면 해도 밝힌다: " + sentence)
+    }
+
+    func testRegionTextCarriesCommonNames() {
+        XCTAssertEqual(StayRegionIndex.regionText(["가짜나라", nil, "", "가짜시", "가짜시", " 가짜동 "]), "가짜나라|가짜시|가짜동")
+        XCTAssertEqual(StayRegionIndex.label(["fake"], in: "Fake Land|Other City"), "Fake Land")
+        XCTAssertNil(StayRegionIndex.label(["없는"], in: "가짜나라|가짜시"))
+        XCTAssertEqual(StayRegionIndex.regionText(.init(province: "가짜남도", city: "가짜시", district: "가짜구", town: "가짜1동")), "가짜남도|가남|가짜시|가짜구|가짜1동|가짜동")
+        XCTAssertEqual(StayRegionIndex.plainTown("가짜제2동"), "가짜동")
+        XCTAssertNil(StayRegionIndex.plainTown("가짜동"))
+        XCTAssertNil(StayRegionIndex.shortProvince("가짜도"))
+    }
+
+    /// 앱에 든 경계 자료로 칸의 지역을 찾는다. 좌표는 개인 자료가 아닌 반올림한 격자점이고, 국외 칸은 빠진다.
+    func testRegionsComeFromTheBundledBoundariesOnDevice() {
+        func stay(latitude: Double, longitude: Double) -> PlaceStay {
+            PlaceStay(placeKey: "가짜", displayName: "가짜 가게", span: TimeSpan(start: at(11, 1, 9), end: at(11, 1, 10)), confidence: .high,
+                      point: GeoPoint(latitude: latitude, longitude: longitude, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10))
+        }
+        let inside = stay(latitude: 36.8, longitude: 127.15), abroad = stay(latitude: 35.0, longitude: 139.0)
+        let regions = StayRegionIndex.regions(for: [inside, inside, abroad])
+        XCTAssertEqual(regions.count, 1)
+        XCTAssertEqual(regions[StayRegionIndex.cellKey(inside.point!)], "충청남도|충남|천안시|동남구|중앙동")
+        var sources = AssistantRecordQueryEngine.Sources()
+        sources.stays = [inside, abroad]
+        sources.regions = regions
+        for word in ["천안", "충남", "동남구", "중앙동"] {
+            XCTAssertEqual(AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: word), sources: sources, now: now, calendar: calendar).items.map(\.date), ["2026-11-01"], word)
+        }
+    }
+
+    func testObjectParticleFollowsTheFinalConsonant() {
+        XCTAssertEqual(AssistantRecordQueryEngine.objectParticle(after: "천안"), "을")
+        XCTAssertEqual(AssistantRecordQueryEngine.objectParticle(after: "제주"), "를")
+        XCTAssertEqual(AssistantRecordQueryEngine.objectParticle(after: "카페 3"), "을")
+        XCTAssertEqual(AssistantRecordQueryEngine.objectParticle(after: "cafe"), "를")
+        XCTAssertEqual(AssistantRecordQueryEngine.sentence(.init(kind: .activity, aggregation: .list, total: 0), query: .init(kind: .activity, keyword: "천안"),
+                                                          language: .korean, calendar: calendar, now: now), "기록에서 「천안」을 찾지 못했어요.")
     }
 
     func testResultIsCappedAtTenItemsWithTheFullCount() {

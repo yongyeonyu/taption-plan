@@ -3,6 +3,7 @@ import MapKit
 import Observation
 import OSLog
 import SwiftUI
+import TaptionPlanEngine
 import UIKit
 import TaptionPlanCore
 
@@ -124,6 +125,7 @@ struct MapHomeAttributionSheet: View {
                 "© OpenStreetMap contributors (ODbL)"
             )
             attributionRow(language.text("지도 표시", "Map rendering"), "MapLibre Native")
+            attributionRow(language.text("행정구역 경계", "District boundaries"), KoreaRegions.attribution)
             Link(destination: URL(constant: "https://www.openstreetmap.org/copyright")) {
                 Label(language.text("OpenStreetMap 저작권 보기", "OpenStreetMap copyright"), systemImage: "arrow.up.right.square")
                     .font(.tp(14, .semibold))
