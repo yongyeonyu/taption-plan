@@ -432,6 +432,8 @@ enum AssistantRecordQueryEngine {
 /// 다녀온 자리의 행정구역 이름(시·도, 시·군, 구, 동). 앱에 든 국내 경계 자료(`KoreaRegions`)로 기기 안에서만 찾는다.
 /// 좌표는 어디로도 보내지 않는다(대표 결정 2026-12-08 「행정구역 자료를 앱에 넣기」). 국외는 아직 찾지 못한다.
 enum StayRegionIndex {
+    /// 지도 출처 화면에 싣는 경계 자료 출처. 화면은 엔진을 바로 부르지 않고 여기를 거친다(경계 검사).
+    static let attribution = KoreaRegions.attribution
     private static let separator: Character = "|"
     /// 칸 → 이름. 한 번 찾은 칸은 앱이 켜져 있는 동안 다시 계산하지 않는다(국외는 빈 글).
     private static let cache = OSAllocatedUnfairLock(initialState: [String: String]())

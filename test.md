@@ -1088,6 +1088,12 @@
 
 ## 검증 기록
 
+### MRG1208A01 · PR 17 지역 이름 찾기 main 병합 (2026-12-08, 맥)
+- 대표 지시(2026-12-08, 이 대화): 「taption-plan PR 17 병합해줘」. PR 17(`claude/project-thread-8th4zc` head `a7ec0dd5`, RGN1206A01, GitHub 검사 app·packages·relay·architecture 통과)을 충돌 없이 병합 `2b3a3b14`.
+- 병합본에서 엔진 경계 검사 실패: `MapHomeSupportViews.swift`(UI)가 `TaptionPlanEngine`을 바로 불러 `KoreaRegions.attribution`을 씀. → 출처 문구를 Core `StayRegionIndex.attribution`으로 옮기고 UI의 import를 뺌(MRG1208A02, 동작 같음).
+- 수정본 전체 `TaptionPlanTests` 3,649건: 통과 3,623·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. `TaptionRouteEngine` 패키지 `swift test` 167건 통과(`KoreaRegionsTests` 포함).
+- 살펴볼 것: 대화창 기록 질문에서 `StayRegionIndex.regions(for:)`를 메인 액터에서 부름 → 앱을 켠 뒤 첫 질문 때 경계 자료(약 1 MB) 읽기·칸 찾기로 잠깐 멈출 수 있음. 실기기에서 체감 확인 필요. 실기기 지역 질문 확인도 아직.
+
 ### TFB1206A01 · TestFlight 빌드 410과 베타 공개 (2026-12-06, 맥)
 - 대표 지시(2026-12-06, 이 대화): 「모두 머지해서 메인에 병합, 메인 커밋 푸쉬 하고 테스트 플라이트 빌드업해줘」, 「베타공개까지 마무리」. 열린 PR·main에 안 들어간 브랜치는 없어 병합할 것 없음.
 - 판 `1cf1a5ec`(PR 16·PR 15 포함). 시험 근거: 그 앞 `0f872af3`에서 전체 `TaptionPlanTests` 3,645건 통과 3,619·실패 0·건너뜀 26(MRG1206A03). PR 15는 `design/` 자료만 더해 앱 코드 변화 없음.
