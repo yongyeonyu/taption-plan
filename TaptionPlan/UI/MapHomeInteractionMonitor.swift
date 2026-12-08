@@ -128,6 +128,10 @@ final class MapHomeInteractionMonitor {
             ])
         }
         #endif
+        // RVQ1208A02: 끊긴 손짓·팝업(가장 긴 틱 50ms 이상)은 PostHog에도 보낸다. 값은 가장 긴 틱, 구간은 50ms 넘은 틱 수.
+        if PlanAnalytics.reportsInteraction(name: phase.name, maximumMs: phase.maximumMs) {
+            PlanAnalytics.perf("ui_" + phase.name, milliseconds: Int(phase.maximumMs.rounded()), valueBucket: PlanAnalytics.bucket(phase.over50))
+        }
         TaptionDiagnosticsLog.record(
             "interaction_stats",
             fields: ["name": phase.name],

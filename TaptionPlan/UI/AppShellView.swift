@@ -311,7 +311,9 @@ struct AppShellView: View {
         hasRenderedInitialDestination = true
         recordLaunchGate("destination_rendered")
         // PHG1208A01: 콜드 스타트로 첫 화면이 그려진 때 한 번(백그라운드 복귀에는 보내지 않는다).
-        PlanAnalytics.appOpen(launchMS: initialLaunchStartedAt.map { Int((ProcessInfo.processInfo.systemUptime - $0) * 1000) })
+        // RVQ1208A02: 앱을 누른 때(프로세스 시작)부터 잰다. 예전 값은 시작 준비 뒤부터라 0~13ms로만 찍혔다.
+        PlanAnalytics.appOpen(launchMS: PlanAnalytics.sinceProcessStartMS())
+        PlanMainHangWatch.start()
         PlanAnalytics.screen(.schedule)
         advanceInitialLaunchProgress(to: 0.36)
         dismissInitialLaunchOverlayIfReady()
@@ -320,6 +322,15 @@ struct AppShellView: View {
     /// 시작 게이트가 하나씩 열릴 때마다 걸린 시간을 남긴다(자세한 설명은 `AppShellLaunchGateRecorder`).
     private func recordLaunchGate(_ gate: String) {
         AppShellLaunchGateRecorder.record(gate, startedAt: initialLaunchStartedAt)
+    }
+
+    static func launchBucket(_ ms: Int) -> String {
+        switch ms {
+        case ..<2_000: "0-1999"
+        case ..<4_000: "2000-3999"
+        case ..<8_000: "4000-7999"
+        default: "8000+"
+        }
     }
 
     private func dismissInitialLaunchOverlayIfReady() {
@@ -339,6 +350,10 @@ struct AppShellView: View {
         // 권한 시트는 스플래시가 걷힌 뒤에 띄운다. 시작 화면 뒤에서 이벤트킷·건강
         // 권한을 읽고 시트를 올리면 메인 스레드를 먼저 잡아 지도 첫 화면이 늦어진다.
         scheduleDeferredPermissionPreparation()
+        // RVQ1208A02: 로딩 화면이 걷힌 때 = 사용자가 실제로 기다린 실행 시간.
+        if let ms = PlanAnalytics.sinceProcessStartMS() {
+            PlanAnalytics.perf("launch_ready", milliseconds: ms, valueBucket: Self.launchBucket(ms))
+        }
         if let initialLaunchStartedAt {
             TaptionDiagnosticsLog.record(
                 "initial_launch_ready",

@@ -6786,6 +6786,9 @@
 "표 그림으로 보내기|Send as picture": "Invia come immagine",
 "표 파일로 보내기(CSV)|Send as file (CSV)": "Invia come file (CSV)",
 "하루 요약 카드|Day summary card": "Scheda riepilogo del giorno",
-"할 일|To-dos": "Cose da fare"
+"할 일|To-dos": "Cose da fare",
+"기록에서 {0}{1} 찾지 못했어요.|Couldn't find {0} in your records.": "{0} non trovato nei tuoi dati.",
+"{0}년 {1}월 {2}일|{0}/{1}/{2}": "{2}/{1}/{0}",
+"행정구역 경계|District boundaries": "Confini amministrativi"
 }
 }

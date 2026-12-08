@@ -191,6 +191,37 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         }
     }
 
+    /// RGN1208A01: 머문 곳 기록이 없거나 좌표가 빠진 날도 그날 이동 경로가 지난 지역으로 찾는다. 좌표는 반올림한 격자점이다.
+    func testDaysAreFoundByTheSealedRouteWhenNoStayHasThePlace() {
+        func point(_ latitude: Double, _ longitude: Double) -> GeoPoint {
+            GeoPoint(latitude: latitude, longitude: longitude, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10)
+        }
+        var through = sealed(10, 3, steps: 1), home = sealed(11, 1, steps: 1), abroad = sealed(11, 2, steps: 1)
+        through.polyline = TaptionSealedPolyline.encode(points: [point(37.5, 127.0), point(36.8, 127.15), point(36.8, 127.1502)], toleranceMeters: 0)
+        home.polyline = TaptionSealedPolyline.encode(points: [point(37.5, 127.0)], toleranceMeters: 0)
+        abroad.polyline = TaptionSealedPolyline.encode(points: [point(35.0, 139.0)], toleranceMeters: 0)
+        let routes = StayRegionIndex.routeDays(for: [through, home, abroad, sealed(11, 22, steps: 1)])
+        XCTAssertEqual(routes.map(\.dayStart), [through.dayStart, home.dayStart], "국외·경로 없는 날은 빠진다")
+        XCTAssertEqual(routes.first?.regions, ["서울특별시|서초구|반포4동|반포동", "충청남도|충남|천안시|동남구|중앙동"])
+        XCTAssertEqual(StayRegionIndex.routeDays(for: [through]), [routes[0]], "다시 물어도 같은 답(기억해 둔 값)")
+
+        var sources = AssistantRecordQueryEngine.Sources()
+        var unplaced = stay("가짜 휴게소", 10, 3, 9)
+        unplaced.point = nil
+        sources.stays = [unplaced, stay("가짜 서울 가게", 11, 1, 10)]
+        sources.routeDays = routes
+        let result = AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: "천안"), sources: sources, now: now, calendar: calendar)
+        XCTAssertEqual(result.items.map(\.date), ["2026-10-03"])
+        XCTAssertEqual(result.items.first?.title, "천안시")
+        XCTAssertNil(result.items.first?.time, "경로로 찾은 날은 시각을 모른다")
+        XCTAssertEqual(result.note, "includes_route_only_days")
+        let seoul = AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: "서울"), sources: sources, now: now, calendar: calendar)
+        XCTAssertEqual(seoul.items.map(\.title), ["가짜 서울 가게", "서울특별시"], "머문 곳으로 찾은 날은 그 이름과 시각 그대로")
+        XCTAssertEqual(seoul.items.first?.time, "10:00")
+        XCTAssertEqual(AssistantRecordQueryEngine.sentence(result, query: .init(kind: .activity, keyword: "천안"), language: .korean, calendar: calendar, now: now),
+                       "「천안」 기록 1건 — 10월 3일 천안시.")
+    }
+
     func testObjectParticleFollowsTheFinalConsonant() {
         XCTAssertEqual(AssistantRecordQueryEngine.objectParticle(after: "천안"), "을")
         XCTAssertEqual(AssistantRecordQueryEngine.objectParticle(after: "제주"), "를")

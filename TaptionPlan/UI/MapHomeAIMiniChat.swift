@@ -406,8 +406,12 @@ struct MapHomeAIMiniChat: View {
                 .accessibilityAction { toggleListening() }
                 .accessibilityLabel(dictation.isListening ? language.text("말하기 멈추기", "Stop speaking") : language.text("말하기", "Speak"))
             .accessibilityHint(language.text("누르면 듣기 시작, 꾹 누르고 말하다 떼면 바로 보내요", "Tap to listen, or hold, speak and release to send"))
-            // AIC1123A01(대표 2026-11-23): AI 고르기는 마이크 오른쪽 작은 알약, 보내기는 키보드 엔터.
+            // AIC1123A01(대표 2026-11-23): AI 고르기는 마이크 오른쪽 작은 알약. 보내기는 키보드 엔터와 입력칸 오른쪽 단추.
             aiPicker
+            // RVQ1208A01(대표 2026-12-08): 메모는 입력칸 왼쪽, 입력칸 오른쪽은 보내기.
+            Button { saveMemo(input) } label: { Image(systemName: "square.and.pencil").font(.title3) }
+                .disabled(trimmed(input).isEmpty)
+                .accessibilityLabel(language.text("메모로 바로 저장", "Save as memo now"))
             TextField(dictation.isListening ? language.text("듣고 있어요…", "Listening…") : language.text("무엇을 할까요?", "What should I do?"),
                       text: $input, axis: .vertical)
                 .lineLimit(1...3)
@@ -423,15 +427,9 @@ struct MapHomeAIMiniChat: View {
                     }
                 }
                 .onChange(of: inputFocused) { _, focused in if focused, dictation.isListening { dictation.stop() } }
-            Button { saveMemo(input) } label: { Image(systemName: "square.and.pencil").font(.title3) }
-                .disabled(trimmed(input).isEmpty)
-                .accessibilityLabel(language.text("메모로 바로 저장", "Save as memo now"))
-            // 키보드가 없을 때(말하기로 채운 뒤)만 보내기 단추를 둔다.
-            if !inputFocused, !trimmed(input).isEmpty {
-                Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
-                    .disabled(isSending)
-                    .accessibilityLabel(language.text("보내기", "Send"))
-            }
+            Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
+                .disabled(isSending || trimmed(input).isEmpty)
+                .accessibilityLabel(language.text("보내기", "Send"))
         }
     }
 
@@ -646,7 +644,11 @@ struct MapHomeAIMiniChat: View {
         Task { @MainActor in
             defer { isSending = false }
             let context = commandContext(base: base(), consent: consent)
-            switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, env: .live) {
+            let started = ProcessInfo.processInfo.systemUptime
+            let sent = await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, env: .live)
+            // RVQ1208A02: 서버 AI 답을 기다린 시간(실패 포함).
+            if case .success = sent { Self.noteWait("assistant_reply", since: started, ok: true) } else { Self.noteWait("assistant_reply", since: started, ok: false) }
+            switch sent {
             case .success(let result): await handle(result, original: text, correcting: correcting)
             case .failure(.network):
                 // 연결이 없으면 기기에 모아 두고 다음에 미니 채팅을 열 때 1단부터 이어서 처리한다.
@@ -777,14 +779,30 @@ struct MapHomeAIMiniChat: View {
         var sources = recordSources()
         // RGN1206A01: 다녀온 곳은 그 자리의 행정구역(시·구·동)으로도 찾는다. 앱에 든 경계 자료로 기기 안에서만 본다.
         sources.regions = StayRegionIndex.regions(for: sources.stays)
-        let query: AssistantRecordQuery
+        // RGN1208A01: 머문 곳 기록이 없거나 좌표가 빠진 날은 그날 이동 경로가 지난 지역으로 찾는다.
+        sources.routeDays = await StayRegionIndex.routeDaysInBackground(for: sources.sealedDays)
+        var query: AssistantRecordQuery
         var found: AssistantRecordResult
         if let record = search.record {
             query = record
             found = AssistantRecordQueryEngine.run(record, sources: sources, now: now, calendar: calendar)
+            // AI가 「언제 갔지」를 여행·일정 질문으로 보냈는데 없으면 다녀온 곳에서도 찾는다.
+            if found.isEmpty, record.kind == .trips || record.kind == .schedule, record.aggregation == .list, !(record.keyword ?? "").isEmpty {
+                var visit = record
+                visit.kind = .activity
+                visit.metric = nil
+                let again = AssistantRecordQueryEngine.run(visit, sources: sources, now: now, calendar: calendar)
+                if !again.isEmpty { (query, found) = (visit, again) }
+            }
         } else {
             (query, found) = AssistantRecordQueryEngine.keyword(search.query, sources: sources, now: now, calendar: calendar)
         }
+        // 못 찾을 때 원인을 가릴 숫자만 남긴다(이름·좌표·검색어 없음).
+        TaptionDiagnosticsLog.record("record_region_search", fields: [
+            "kind": query.kind.rawValue, "stays": String(sources.stays.count), "stays_with_point": String(sources.stays.count { $0.point != nil }),
+            "region_cells": String(sources.regions.count), "sealed_days": String(sources.sealedDays.count),
+            "route_days": String(sources.routeDays.count), "found": String(found.total)
+        ])
         let consent = AssistantAIConsent.current()
         // VYG1124A01: 유료·베타가 서버 AI 검색을 켰을 때만 후보 순서를 다시 매긴다. 실패하면 기기 순서 그대로.
         if serverReady, consent.cloud, let rerank = ServerRecordRerank.live() {
@@ -802,12 +820,20 @@ struct MapHomeAIMiniChat: View {
         let turns = lines.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
         isSending = true
         defer { isSending = false }
+        let started = ProcessInfo.processInfo.systemUptime
         let second = await AssistantCommandGateway.send(text: original, turns: Array(turns), context: context, followUp: firstReqID, env: .live)
+        if case .success = second { Self.noteWait("assistant_record_answer", since: started, ok: true) } else { Self.noteWait("assistant_record_answer", since: started, ok: false) }
         if case .success(let reply) = second, reply.search == nil, !reply.reply.isEmpty {
             say(reply.reply)
         } else {
             say(local)
         }
+    }
+
+    /// AI 답 기다린 시간을 `perf`로(RVQ1208A02).
+    private static func noteWait(_ operation: String, since started: TimeInterval, ok: Bool) {
+        let ms = Int((ProcessInfo.processInfo.systemUptime - started) * 1_000)
+        PlanAnalytics.perf(operation, milliseconds: ms, outcome: ok ? .ok : .fail)
     }
 
     private func base() -> AssistantConverse.Context {
