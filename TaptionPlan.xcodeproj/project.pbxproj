@@ -610,6 +610,7 @@
 		B10809000000000000000A05 /* MapHomeInkPreviewHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10809000000000000000F05 /* MapHomeInkPreviewHost.swift */; };
 		A50000000000000000000002 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000002 /* MapLibre */; };
 		A50000000000000000000005 /* KakaoMapsSDK_SPM in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000006 /* KakaoMapsSDK_SPM */; };
+		CTR1208A0200000000000B01 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = CTR1208A0200000000000P02 /* FluidAudio */; };
 		A50000000000000000000007 /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000008 /* GoogleMaps */; };
 		A60000000000000000000001 /* HealthKitTypeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* HealthKitTypeCatalog.swift */; };
 		A60000000000000000000003 /* HealthKitImportCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000003 /* HealthKitImportCoordinator.swift */; };
@@ -1724,6 +1725,7 @@
 				C0FFEE000000000000000021 /* TaptionWatchSync in Frameworks */,
 				A50000000000000000000002 /* MapLibre in Frameworks */,
 				A50000000000000000000005 /* KakaoMapsSDK_SPM in Frameworks */,
+				CTR1208A0200000000000B01 /* FluidAudio in Frameworks */,
 				A50000000000000000000007 /* GoogleMaps in Frameworks */,
 				A30000000000000000000001 /* TaptionPlanCore in Frameworks */,
 				A70000000000000000000001 /* TaptionPlanEngine in Frameworks */,
@@ -2723,6 +2725,7 @@
 				C0FFEE0000000000000000A4 /* TaptionAssistantProtocol */,
 				X50000000000000000000002 /* MapLibre */,
 				X50000000000000000000006 /* KakaoMapsSDK_SPM */,
+				CTR1208A0200000000000P02 /* FluidAudio */,
 				X50000000000000000000008 /* GoogleMaps */,
 			);
 			productName = TaptionPlan;
@@ -2969,6 +2972,7 @@
 				SEA1119A010000000000B002 /* XCLocalSwiftPackageReference "SeasonPackKit" */,
 				X50000000000000000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 				X50000000000000000000005 /* XCRemoteSwiftPackageReference "KakaoMapsSDK-SPM" */,
+				CTR1208A0200000000000P01 /* XCRemoteSwiftPackageReference "FluidAudio" */,
 				X50000000000000000000007 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */,
 			);
 			mainGroup = 810000000000000000000001;
@@ -4483,6 +4487,14 @@
 				version = 2.9.4;
 			};
 		};
+		CTR1208A0200000000000P01 /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.18.6;
+			};
+		};
 		X50000000000000000000007 /* XCRemoteSwiftPackageReference "ios-maps-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googlemaps/ios-maps-sdk";
@@ -4533,6 +4545,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = X50000000000000000000005 /* XCRemoteSwiftPackageReference "KakaoMapsSDK-SPM" */;
 			productName = KakaoMapsSDK_SPM;
+		};
+		CTR1208A0200000000000P02 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CTR1208A0200000000000P01 /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
 		};
 		X50000000000000000000008 /* GoogleMaps */ = {
 			isa = XCSwiftPackageProductDependency;

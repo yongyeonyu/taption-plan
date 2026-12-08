@@ -49,6 +49,7 @@ struct AssistantSettingsView: View {
                     NavigationLink(language.text("AI 규칙", "AI rules")) { AssistantRuleListView(language: language) }
                 }
                 ServerSearchSettingSection(language: language)
+                DictationEngineSettingSection(language: language)
                 SharedRulesContributeSection(language: language)
                 ServerAIConsentSection(language: language)
                 ServerAIQuotaSection(language: language)
