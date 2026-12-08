@@ -774,7 +774,9 @@ struct MapHomeAIMiniChat: View {
     private func answerRecords(_ search: AssistantCommandGateway.Search, original: String, firstReqID: String) async {
         let calendar = Calendar.current
         let now = Date.now
-        let sources = recordSources()
+        var sources = recordSources()
+        // RGN1206A01: 다녀온 곳은 그 자리의 행정구역(시·구·동)으로도 찾는다. 앱에 든 경계 자료로 기기 안에서만 본다.
+        sources.regions = StayRegionIndex.regions(for: sources.stays)
         let query: AssistantRecordQuery
         var found: AssistantRecordResult
         if let record = search.record {

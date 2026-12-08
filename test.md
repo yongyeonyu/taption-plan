@@ -63,6 +63,7 @@
 
 ### AI·PCC
 
+- RGN1206A01 · 지역 이름으로 다녀온 날 찾기(대표 2026-12-06 「이게 되야함. 내가 어디 갔는지 검색」, 대표 결정 2026-12-08 「행정구역 자료를 앱에 넣기」): 장소 이름만 보던 검색에 앱에 든 국내 행정동 경계로 찾은 시·도/시/구/동을 더하고 조사(을/를)·해 표기를 고침. 좌표는 밖으로 안 나감. 맥 빌드·관련 시험 통과. 남은 것: main 병합, 실기기에서 질문 확인 → 요청 상세
 - ATS1208A01 · Atlas 검색 저장소 연결(서버 의미 검색 503 풀기). 서버 구현·단위 시험 끝. 남은 것: Atlas 콘솔 준비(DB 사용자·벡터 인덱스·네트워크), `ATLAS_URI` 비밀값, 스테이징에서 색인·조회 200과 저장 문서 실제 조회, 배포 · 대표 몫 · `server/trip-relay/README.md` 「서버 의미 검색 저장소 연결」
 - BRK1208A01 · Bedrock 안에서 품질·속도 올리기. 1단계(프롬프트 순서 고정·도구 호출 재시도 1회·계산 값 주입)와 A/B 하네스 구현·단위 시험 끝. 남은 것: 실제 호출 A/B 240회(대표 AWS 계정, 확인 뒤), 실제 응답 전후 비교, 서울 모델 ID·크레딧 적용 확인 · 대표 몫 · `docs/BEDROCK_AB.md`
 - AGT1208A01 · 중계 Worker에 Agents SDK 세션 실행층(여행 계획·자유 대화만). 서버 구현·단위 시험 끝. 남은 것: 스테이징 실제 모델 확인, `wrangler.local.toml` 반영·배포, 앱이 `sessionId`를 실어 보내기 · 대표 몫(배포)·앱 작업 · 브리지 20261208-0935
@@ -240,6 +241,16 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### RGN1206A01 · 지역 이름으로 다녀온 날 찾기 (2026-12-06)
+- 원인: `AssistantRecordQueryEngine.visits`가 다녀온 곳의 이름(`displayName`·`buildingName`)에서만 낱말을 찾았다. 가게 이름에 「천안」이 없으면 0건. 다녀온 곳 기록에는 좌표만 있고 주소가 없었다. 0건 문장은 조사를 늘 「를」로 붙였다.
+- 첫 구현(커밋 `78a3f2d`, 버림): 자리 좌표를 Apple 주소 찾기(`CLGeocoder`)로 보내 이름을 받았다. 자동 리뷰가 좌표 예외 목록에 없는 전송이라고 지적.
+- 대표 결정 2026-12-08: 「행정구역 자료를 앱에 넣기」. 좌표도 검색어도 밖으로 보내지 않는다. 국내만.
+- 해결: 국내 행정동 경계(통계청 SGIS 공공누리 1유형 → vuski/admdongkor CC BY 4.0, 판 20261001)를 `scripts/regions/build.py`로 약 1 MB로 줄여 `TaptionRouteEngine` 패키지 리소스에 넣고 `KoreaRegions`가 기기 안에서 좌표 → 시·도/시·군/구/행정동을 찾는다. `StayRegionIndex`(엔진 파일 끝)가 다녀온 자리를 약 200 m 칸으로 묶어 칸마다 한 번만 찾고(메모리에만 둠), 「충남」·「불당동」(번호 뗀 동 이름) 같은 흔한 이름도 함께 둔다. 검색은 이름 → 행정구역 순, 「천안 카페」처럼 섞어도 된다. 답의 `place`에는 검색어가 닿은 부분(「천안시」)만 싣는다. 상단 검색(다녀온 곳 칸)도 같은 표로 찾는다. 0건 문장은 받침에 따라 을/를, 올해가 아닌 날은 해를 붙인다. 출처는 지도 출처 화면 「행정구역 경계」 줄.
+- 한계: 국외는 지역 이름으로 못 찾는다(가게 이름으로는 그대로 찾음). 동은 행정동 기준이라 법정동 이름과 다른 곳이 있다. 경계 35 m 안쪽은 이웃과 바뀔 수 있다. 영어 지역 이름은 없다.
+- 검증 기준: 패키지 `KoreaRegionsTests`, `AssistantRecordQueryEngineTests`, `MapHomeRecordSearchTests` 통과, 앱 Debug 빌드, 실기기에서 「내가 천안에 언제 갔었지?」가 날짜로 답하는지.
+- 2026-12-08 맥·시뮬레이터 iPhone 17(첫 구현 커밋 `78a3f2d`): 앱 Debug `build-for-testing` 성공, `AssistantRecordQueryEngineTests` 14건·`MapHomeRecordSearchTests` 8건 실패 0. 이 결과는 버린 구현의 것이라 새 구현의 근거가 아니다. 로그 `build/validation/RGN1206A01/`.
+- 2026-12-08 맥(커밋 `4defc8c`, detached worktree): 패키지 `swift test --filter KoreaRegionsTests` 2건 통과. 시뮬레이터 iPhone 17 앱 Debug `build-for-testing` 성공, `AssistantRecordQueryEngineTests` 14건·`MapHomeRecordSearchTests` 8건 실행·실패 0·건너뜀 0(xcresult 기준). 고친 네 파일 경고 0. 전체 단위 시험·UI 시험은 돌리지 않음. 실기기 미확인. 로그 `build/validation/RGN1206A01/*-2.*`.
 
 #### ATS1208A01 · Atlas 검색 저장소 연결 (2026-12-08, 브리지 20261208-0957, 대표 지시 「처리해」)
 - 원인: 어댑터와 라우트는 있는데 Atlas 접속을 묶지 않아 `openSearchStore`가 늘 null → Pro·베타에게도 `503 search_unavailable`.
@@ -778,6 +789,7 @@
 
 | ID | 할 일(손 순서) | 기대 결과 | 결과 |
 | --- | --- | --- | --- |
+| RGN1206A01 | 대화창에서 「내가 (다녀온 시 이름)에 언제 갔었지?」, 이어서 동 이름·구 이름으로도 물음. [검색 결과 보기]도 눌러 봄 | 「찾지 못했어요」가 아니라 다녀온 날짜·시각·장소로 답함. 상단 검색 「다녀온 곳」에도 그 지역 장소가 나옴. 없는 지역은 「…을/를 찾지 못했어요」 조사가 맞음 | |
 | DSR1201A01 | 데이터 보호를 열고 아래로 내려 「비밀번호 저장」, 장소 하나의 상세에서 「이름 저장」을 봄. AI 연결 화면을 다크 모드에서 열어 봄 | 두 단추가 테두리 단추이고 화면에 채운 단추는 「지금 백업」·「범위 저장」 하나씩. 실제 앱 메뉴로 연 AI 연결이 다크 모드 기기에서도 글자가 읽힘(미리보기는 고쳐 확인함) | |
 | PAS1125A01 | 장소 도감 → 여권 → 왼쪽 위 도장 단추를 몇 번 누르고, 길게 눌러 「시연 도장 지우기」. 설정 「동작 줄이기」를 켜고 한 번 더 | 해당 쪽으로 옮겨 도장이 눌려 찍히고 가벼운 진동, 지우면 실제 도장만 남음, 닫았다 열어도 시연 도장 없음, 동작 줄이기에서는 바로 보임 | |
 | TRP1125A01 | 이동 시간이 있는 AI 여행 일정을 가져와, 일정 목록을 보고 홈에서 그날(기록 없는 날)을 고른 뒤 시각을 일정 사이로 훑고 「재생」 | 일정 사이에 이동 수단·분이 보임, 도보·택시·버스 구간은 길을 따라 선이 그어지고 화랑이가 그 길로 감, 지하철·항공은 곧은 선, 아래 이동 수단 배지가 화면 단추를 가리지 않음, 비행기 모드에서는 곧은 선, 기록이 있는 날은 이전과 같음 | |
@@ -1113,6 +1125,25 @@
 | COM1016A01·IAP905G002 | 개인정보 라벨, IAP 보류 상태 | 대표 결정대로 | |
 
 ## 검증 기록
+
+### TFB1208A01 · TestFlight 빌드 411 (2026-12-08, 맥)
+- 대표 지시(2026-12-08, 이 대화): 「올려」(앱 변경 — 사용 이벤트·지역 이름 찾기 — 을 TestFlight 411로).
+- 판 `7f836486`(PR 17·PR 18 포함). 시험 근거: 병합본 전체 `TaptionPlanTests` 3,656건 통과 3,630·실패 0·건너뜀 26, 구조 지표·엔진 경계 통과(MRG1208A03).
+- `release.sh`로 빌드 411 업로드, 처리 VALID, 내부 그룹 연결. 보고서 `build/validation/TFB1208A01/`. 대표 지시 「베타 ㄱㄱ」(2026-12-08)로 `external.py` 외부 그룹(TP 지인 테스트) 연결·베타 심사 제출 → APPROVED, 외부 IN_BETA_TESTING.
+- 미확인: 411 실기기 설치·실행, PostHog 앱 이벤트 실제 도착, 실기기 지역 질문.
+
+### MRG1208A03 · PR 18 브리지 지시서 4건 main 병합과 서버 배포 (2026-12-08, 맥)
+- 대표 지시(2026-12-08, 이 대화): 「PR18 병합 배포」. PR 18(`claude/project-thread-3aihcl` head `cf13b71c`, AGT·PHG·BRK·ATS1208A01, GitHub 검사 app·packages·relay·architecture 통과) 병합. test.md 충돌(RGN1206A01과 새 네 줄·요청 상세)은 두 쪽 모두 남김.
+- 병합본 전체 `TaptionPlanTests` 3,656건: 통과 3,630·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. 서버 `npm ci` 뒤 `npm test` 576건 통과.
+- 앱 사용 이벤트(`PlanAnalytics`)는 허용 키·짧은 영문 값·숫자 구간만 익명 ID로 보냄을 코드로 확인. 실제 도착은 키 있는 TestFlight 빌드에서 확인할 일.
+- 서버 배포(대표 지시 「PR18 병합 배포」, 2026-12-08 13:5x KST): main `9f134b6a`. 로컬 배포 설정(`wrangler.local.toml`, 저장소 밖)을 새 `wrangler.toml`에 맞춤 — 진입점 `src/worker.js`, `nodejs_compat`, `ATLAS_*` 변수 3개, `AGENT_SESSION` DO와 마이그레이션 `v4-agent-session`(되돌릴 수 없음). `--dry-run` 뒤 배포, 새 버전 `3163166b`(직전 `ffad5ccd`). 배포 뒤 `/mcp`·`/plan`·`/ex/units`·`/ai/command`는 인증 없이 401, `/s/x` 404로 전과 같음.
+- 배포해도 아직 꺼진 것: Atlas 의미 검색(비밀값 `ATLAS_URI` 없음 → 503, 대표 몫), Agents 세션(앱이 `sessionId`를 아직 안 보냄), Bedrock A/B 실제 호출(대표 AWS 확인 뒤), 앱 사용 이벤트(새 TestFlight 빌드가 나가야 함).
+
+### MRG1208A01 · PR 17 지역 이름 찾기 main 병합 (2026-12-08, 맥)
+- 대표 지시(2026-12-08, 이 대화): 「taption-plan PR 17 병합해줘」. PR 17(`claude/project-thread-8th4zc` head `a7ec0dd5`, RGN1206A01, GitHub 검사 app·packages·relay·architecture 통과)을 충돌 없이 병합 `2b3a3b14`.
+- 병합본에서 엔진 경계 검사 실패: `MapHomeSupportViews.swift`(UI)가 `TaptionPlanEngine`을 바로 불러 `KoreaRegions.attribution`을 씀. → 출처 문구를 Core `StayRegionIndex.attribution`으로 옮기고 UI의 import를 뺌(MRG1208A02, 동작 같음).
+- 수정본 전체 `TaptionPlanTests` 3,649건: 통과 3,623·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. `TaptionRouteEngine` 패키지 `swift test` 167건 통과(`KoreaRegionsTests` 포함).
+- 살펴볼 것: 대화창 기록 질문에서 `StayRegionIndex.regions(for:)`를 메인 액터에서 부름 → 앱을 켠 뒤 첫 질문 때 경계 자료(약 1 MB) 읽기·칸 찾기로 잠깐 멈출 수 있음. 실기기에서 체감 확인 필요. 실기기 지역 질문 확인도 아직.
 
 ### TFB1206A01 · TestFlight 빌드 410과 베타 공개 (2026-12-06, 맥)
 - 대표 지시(2026-12-06, 이 대화): 「모두 머지해서 메인에 병합, 메인 커밋 푸쉬 하고 테스트 플라이트 빌드업해줘」, 「베타공개까지 마무리」. 열린 PR·main에 안 들어간 브랜치는 없어 병합할 것 없음.
