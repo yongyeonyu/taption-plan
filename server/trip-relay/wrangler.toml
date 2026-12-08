@@ -75,8 +75,12 @@ KV_DAILY_WRITE_BUDGET = "80000"
 # · VOYAGE_INPUT_TYPE(off면 input_type을 보내지 않음): 의미 검색(VYG1124A01).
 # 비밀값 VOYAGE_API_KEY는 여기 두지 않는다: `npx wrangler secret put VOYAGE_API_KEY --config wrangler.local.toml`.
 # AI_PROVIDER_ORDER: 서버 AI 공급자 순서(QTA1124A01 12절, 쉼표 구분, 기본 "bedrock,azure"). 자격 증명이 없는 공급자는 건너뛴다. azure는 운영 레버 azure_fallback을 켠 때만 쓴다(CRD1128A02).
-# 서버 의미 검색(QTA1124A01 18절, MongoDB Atlas M0, 아직 묶지 않음): ATLAS_DB · ATLAS_COLLECTION · ATLAS_VECTOR_INDEX는 변수,
-# 접속 문자열은 비밀값 ATLAS_URI로만 둔다(`npx wrangler secret put ATLAS_URI --config wrangler.local.toml`). 묶기 전에는 503 search_unavailable.
+# 서버 의미 검색(QTA1124A01 18절·ATS1208A01, MongoDB Atlas 무료 M0): 아래 세 이름은 Atlas 콘솔에서 만든 것과 같아야 한다.
+# 접속 문자열은 비밀값 ATLAS_URI로만 둔다(`npx wrangler secret put ATLAS_URI --config wrangler.local.toml`). ATLAS_URI가 없으면 503 search_unavailable.
+# ATLAS_MAX_DOCS(기본 20000) · ATLAS_MAX_DOCS_PER_USER(기본 3000): 문서 수 상한. 낮출 수만 있다(올리는 것은 코드와 대표 결정).
+ATLAS_DB = "bokki"
+ATLAS_COLLECTION = "search_docs"
+ATLAS_VECTOR_INDEX = "bokki_search_vector"
 
 # 주인 키마다 하나인 Durable Object(SEC1110A02): 키 목록·영구 폐기 표시·명령 큐·24시간 한도·PIN 시도·요청 예산·카카오 하루 수.
 # SQLite 저장소 DO라 Workers 무료 요금제에서 쓸 수 있다. 이 migration은 처음 배포할 때 한 번 적용되고 되돌릴 수 없다.

@@ -11,7 +11,7 @@ import * as classifier from "./classifier.js";
 import { userHash } from "./ai-core.js";
 import { learningUserHash } from "./ai-learning.js";
 import { ownerHash as usageOwner } from "./api-usage.js";
-import { deleteIndexRoute, openSearchStore } from "./search-store.js";
+import { eraseSearch, openSearchStore } from "./search-store.js";
 import { json } from "./http.js";
 
 /** 이 사용자의 AI 행(일·에이전트·학습·오답 노트)과 기기 사용 수. 사용자 줄(user_ai_quotas)은 만들지도 지우지도 않고 시간대만 비운다. */
@@ -49,7 +49,7 @@ const STEPS = [
   ["merchants", async (ctx) => !ctx.env.RELAY_DB || ok(await merchants.erase(ctx))],
   ["classifier", async (ctx) => !ctx.env.RELAY_DB || ok(await classifier.erase(ctx))],
   ["ai", async (ctx) => { await eraseAiRows(ctx); return true; }],
-  ["search", async (ctx, open) => !open(ctx.env) || ok(await deleteIndexRoute(ctx, open))],
+  ["search", async (ctx, open) => eraseSearch(ctx, open)],
   ["traces", async (ctx) => { await ctx.state.call("eraseTraces"); return true; }],
 ];
 export const ACCOUNT_ERASE_STEPS = STEPS.map(([name]) => name);

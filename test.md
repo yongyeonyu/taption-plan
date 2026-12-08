@@ -63,6 +63,7 @@
 
 ### AI·PCC
 
+- ATS1208A01 · Atlas 검색 저장소 연결(서버 의미 검색 503 풀기). 서버 구현·단위 시험 끝. 남은 것: Atlas 콘솔 준비(DB 사용자·벡터 인덱스·네트워크), `ATLAS_URI` 비밀값, 스테이징에서 색인·조회 200과 저장 문서 실제 조회, 배포 · 대표 몫 · `server/trip-relay/README.md` 「서버 의미 검색 저장소 연결」
 - BRK1208A01 · Bedrock 안에서 품질·속도 올리기. 1단계(프롬프트 순서 고정·도구 호출 재시도 1회·계산 값 주입)와 A/B 하네스 구현·단위 시험 끝. 남은 것: 실제 호출 A/B 240회(대표 AWS 계정, 확인 뒤), 실제 응답 전후 비교, 서울 모델 ID·크레딧 적용 확인 · 대표 몫 · `docs/BEDROCK_AB.md`
 - AGT1208A01 · 중계 Worker에 Agents SDK 세션 실행층(여행 계획·자유 대화만). 서버 구현·단위 시험 끝. 남은 것: 스테이징 실제 모델 확인, `wrangler.local.toml` 반영·배포, 앱이 `sessionId`를 실어 보내기 · 대표 몫(배포)·앱 작업 · 브리지 20261208-0935
 - PRO1123A01 · (서버 /ai/plan/app-store 배포 2026-11-23 15:3x, 대표 승인 「배포해」, 버전 60bffc89, 토큰 없이 401 확인. ASC 상품·유료 앱 계약·개인정보 라벨(사용자 ID·구입 항목) 대표 완료) Pro 원타임 구매 켜기(대표 결정 2026-11-23 「지금 등록」, A안): 앱은 잠그지 않고(`gatesAppAccess = false`, 예전 14일 체험 화면 숨김) Pro는 서버 AI 월 100회·외부 에이전트 여러 개를 연다. 구매·복원·앱을 켤 때 StoreKit 2 서명 거래를 `POST /ai/plan/app-store`로 보내면 서버가 Apple Root CA G3 사슬·Apple 표시 OID·ES256 서명·묶음 ID·상품 ID를 직접 확인해 `plan = pro, plan_source = app_store`(환불이면 App Store로 켠 Pro만 끔). 코드·시험 완료. 남은 것: App Store Connect에 비소모성 상품 `com.taption.plan.pro` 등록·가격·유료 앱 계약·심사 스크린샷, 앱 개인정보 라벨에 「구매 내역」 확인, TestFlight 샌드박스 구매로 실기기 확인 · 대표 몫, 실기기
@@ -239,6 +240,14 @@
 - COM1016A01 개인정보 라벨·해외 대기질·Watch iCloud, IAP 재개, 앱 스토어 메타데이터, Cloudflare 유료, UI 자동화 다시 시도
 
 ### 요청 상세
+
+#### ATS1208A01 · Atlas 검색 저장소 연결 (2026-12-08, 브리지 20261208-0957, 대표 지시 「처리해」)
+- 원인: 어댑터와 라우트는 있는데 Atlas 접속을 묶지 않아 `openSearchStore`가 늘 null → Pro·베타에게도 `503 search_unavailable`.
+- 해결: `ATLAS_URI`가 있을 때만 공식 `mongodb` 드라이버(7.10.0)로 요청마다 연결을 열고 닫음(Data API는 종료). 문서 수 상한(전체 20,000·사용자당 3,000) 넘으면 `507 search_storage_full`, 503 원인을 `connect_failed`·`auth_denied`·`index_missing`으로 나눠 응답·로그에 남김(접속 문자열·호스트 이름 없음). 계정 자료 지우기·운영 표도 연결을 닫게 고침. `wrangler.toml`에 이름 변수 셋.
+- 검증 기준: `ATLAS_URI`가 있을 때 스테이징에서 색인·조회 200, 같은 문서 두 번 upsert 1건, 소유자 문서만 삭제, URI 없으면 지금과 같음, 저장 문서에 원문 없음(실제 조회), 기존 시험 전부 통과.
+- 2026-12-08 클라우드(node 22): `npm test` 576건 통과·실패 0(새 `test/atlas-store.test.mjs` 6건, 가짜 드라이버). `wrangler deploy --dry-run` 묶음 성공(gzip 약 463KB). 로컬 Workers 런타임에서 드라이버가 읽히고, 닿지 않는 주소에 5초 뒤 `connect_failed`로 분류되는 것 확인.
+- 확인 안 함: 진짜 Atlas 접속(자격 증명 없음) — 색인·조회 200, 벡터 인덱스 조회, 저장 문서 실제 모양, 요청당 연결 시간.
+- 하지 않은 것: 서버 배포, 비밀값 주입, Atlas 콘솔 작업, 유료 클러스터.
 
 #### BRK1208A01 · Bedrock 0원 개선과 A/B 하네스 (2026-12-08, 브리지 20261208-0952, 대표 지시 「처리해」)
 - 원인: 크레딧이 있는 Bedrock 안에서 모델을 바꾸지 않고 품질·속도를 올리고, 모델 교체는 재 본 뒤 대표가 정한다.

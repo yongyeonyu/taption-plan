@@ -157,12 +157,13 @@ function row(entry, { env, counts, voyage, device, atlasDocs }) {
 
 /** API1124B01: 색인된 벡터 문서 수. 저장소가 없거나 count가 없거나 실패하면 null(오류로 만들지 않는다). 이 운영자 길에서만 부른다. */
 async function atlasDocCount(env, open) {
+  let store = null;
   try {
-    const store = open(env);
+    store = await open(env);
     if (!store || typeof store.count !== "function") return null;
     const n = await store.count();
     return Number.isFinite(n) && n >= 0 ? n : null;
-  } catch { return null; }
+  } catch { return null; } finally { try { await store?.close?.(); } catch { /* 닫기 실패는 표를 막지 않는다 */ } }
 }
 
 /** GET /admin/api-usage — `ai-core.adminRoute`와 같은 운영자 토큰 검사(32자 이상, sameText). D1은 없어도 된다. open은 시험에서만 바꾼다. */

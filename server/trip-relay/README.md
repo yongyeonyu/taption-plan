@@ -199,8 +199,22 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 - **운영자 라우트**: `GET/PUT /ai/admin/config`(새 레버 `pro_weekly`·`pro_lifetime`·`spend_month_cap_usd`·`credit_remaining_usd`·`credit_floor_usd`·`beta_end_at`·`beta_notice_days`, 그리고 참·거짓 `azure_fallback`), `GET /ai/admin/usage`(spend·routes·beta·freeWithAgents), `GET /ai/admin/beta`, `POST /ai/admin/beta {userId|ownerHash(앞 8~64자), on}`. `beta_end_at` 7일 전부터 베타 기기에 조용한 푸시(`k:"beta_end"`)를 기기당 한 번 보낸다(베타를 자동으로 끄지는 않는다).
 - **공급자 순서**: 변수 `AI_PROVIDER_ORDER`(기본 `bedrock,azure`). `workers-ai`는 자리만 있다.
 - **Azure 폴백(CRD1128A02)**: 레버 `azure_fallback` 기본 **꺼짐** — Azure 지출은 단가표에 없어 월 정지선에 잡히지 않는다(대표 결정 2026-11-28: 단가를 넣기 전까지 끔). 꺼져 있으면 Bedrock이 실패해도 Azure를 부르지 않고, 자격 증명이 Azure뿐이면 `503 ai_unavailable`+`fallback:"on_device"`다. 켜기: `PUT /ai/admin/config {azure_fallback:true}`. 운영자 연결 확인(`ai-ping.js`)은 이 레버와 상관없이 Azure를 한 번 부른다.
-- **서버 의미 검색**: `/search/index`(POST·DELETE)·`/search/query`·`/search/embed`·`/search/rerank`는 Pro·베타만. 저장소는 MongoDB Atlas M0로 정했으나 접속은 아직 묶지 않아 `503 search_unavailable`. 묶을 이름: 비밀값 `ATLAS_URI`, 변수 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`.
+- **서버 의미 검색**: `/search/index`(POST·DELETE)·`/search/query`·`/search/embed`·`/search/rerank`는 Pro·베타만. 저장소는 MongoDB Atlas M0. `ATLAS_URI`가 없으면 `503 search_unavailable`(연결은 ATS1208A01, 위 절). 묶을 이름: 비밀값 `ATLAS_URI`, 변수 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`.
 - **배포 순서(대표 확인 사안)**: 지금 무료로 연결해 쓰는 사용자를 한꺼번에 끊지 않게 ① `PUT /ai/admin/config {byo_agent_requires_pro:false}` ② `npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml`(0007) ③ `npx wrangler deploy --config wrangler.local.toml` ④ 베타 사용자 `POST /ai/admin/beta` ⑤ `PUT /ai/admin/config {byo_agent_requires_pro:true}`. 마이그레이션 전에 배포하면 새 칸이 없어 서버 AI 요청이 실패한다(②를 ③보다 먼저). **2026-11-24 15시대 ①~③ production 완료**(대표 객관식 「지금 순서대로 배포」): ①은 옛 서버가 새 레버를 몰라 D1 `system_ai_config`에 `false`를 직접 넣었고, 0005·0006·0007 적용, 직전 버전 `e52f0efd…`(11-23) → `5f8bfeaa…`. ④ 베타 사용자를 정하지 않아 ⑤ 레버는 꺼 둔 채(외부 AI 연결은 지금 모두에게 열림). 대표 결정(2026-11-24 객관식): 베타 기간 동안 꺼 둠, 유료 출시 때 켠다. 같은 날 SEC1124A01·ASR1124A01(`DELETE /account/data`) 배포 `5f8bfeaa…` → `d14efb91…`.
+
+## 서버 의미 검색 저장소 연결 — MongoDB Atlas M0 (ATS1208A01)
+
+브리지 `20261208-0957-atlas-search-store-connect.md`. 코드 `src/search-store.js`(머리말에 비용 경계·M0 어림), 시험 `test/atlas-store.test.mjs`.
+
+- **어떻게 붙였나**: 공식 `mongodb` 드라이버(`nodejs_compat`). Atlas Data API(HTTPS)는 종료돼 쓸 수 없다. Worker는 요청끼리 연결을 나눠 쓰지 못해 요청마다 연결을 열고 닫는다(요청당 약 0.3초 더, Cloudflare 문서 기준). 라우트(`/search/index`·`/search/query`)와 어댑터 경계는 그대로다. 드라이버는 `ATLAS_URI`가 있을 때만 읽는다.
+- **`ATLAS_URI`가 없으면** 지금과 똑같이 `503 search_unavailable`이다(다른 길로 새지 않는다).
+- **저장하는 것**: 벡터와 `owner_hash`·`doc_id`·`kind`·`day`·`updated_at`뿐. 원문·제목·장소 이름·좌표·검색어는 받지도 두지도 않는다.
+- **문서 수 상한**: 전체 20,000건, 사용자당 3,000건. 넘으면 새 색인을 거절하고 `507 search_storage_full {scope:"user"|"total"}`을 준다(이미 있는 문서 덮기는 된다). 유료로 넘어가지 않고 멈춘다.
+- **M0 어림(추정)**: 1024차원 벡터 문서 1건 ≈ 14KB + 인덱스 몫 → 넉넉히 20KB, 512MB에 약 25,000건. 사용자 1명이 하루 8건이면 1년 약 2,900건(약 58MB) → M0로는 「8명이 1년」쯤. 그 이상은 유료 클러스터로 옮길지 대표가 정한다(이 일 밖). 실제 크기는 Atlas 콘솔 Logical Size로 확인한다.
+- **돈이 언제 나가나**: M0는 0원이라 크레딧($500, 약 2027-11-20까지)이 줄지 않는다. 크레딧과 Voyage 무료 2억 토큰은 유료 사용·등급 올리기를 덮을 때만 줄고, 다 닳으면 카드로 넘어간다. 등급을 올리는 변경은 대표 결정 없이는 하지 않는다. 잔량은 콘솔에서 읽은 값만 쓰고 코드가 짐작하지 않는다(운영 대시보드에는 손으로 적는 항목).
+- **진단**: `ATLAS_URI`를 넣은 뒤에도 503이면 응답 `reason`과 로그 `{search:"unavailable", reason}`에 원인이 남는다 — `connect_failed`(연결 실패)·`auth_denied`(권한 거부)·`index_missing`(벡터 인덱스 없음). URI가 없을 때(`uri_missing`)는 예전 응답 그대로다. 접속 문자열·호스트 이름은 로그·응답에 쓰지 않는다.
+- **Atlas 콘솔에서 한 번 할 일(대표 또는 비야)**: M0 클러스터, DB 사용자 1명(그 DB만 읽기·쓰기, 강한 비밀번호), DB `bokki`·컬렉션 `search_docs`, Atlas Vector Search 인덱스 `bokki_search_vector`(path `vector`, numDimensions 1024, similarity cosine, filter `owner_hash`), 네트워크 접근 `0.0.0.0/0`(Worker는 고정 IP가 없다 — 그래서 사용자 권한을 그 DB로 좁히고 비밀번호를 강하게 둔다). 이름을 다르게 만들었으면 `wrangler.local.toml`의 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`를 맞춘다.
+- **배포할 때(대표 몫)**: `npm install` → `npx wrangler secret put ATLAS_URI --config wrangler.local.toml` → `wrangler.local.toml`에 세 변수 → 배포. 묶음 크기는 gzip 약 463KB(무료 한도 3MB).
 
 ## 세션 실행층 — 여행 계획·자유 대화만 (AGT1208A01)
 
