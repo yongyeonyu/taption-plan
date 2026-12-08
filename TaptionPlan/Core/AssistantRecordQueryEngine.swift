@@ -21,6 +21,8 @@ enum AssistantRecordQueryEngine {
         var ledgerTrips: [LedgerTrip] = []
         /// 방문 자리 칸(`StayRegionIndex.cellKey`) → 행정구역 이름(RGN1206A01). 앱에 든 경계 자료로 기기 안에서 찾는다.
         var regions: [String: String] = [:]
+        /// 확정한 하루의 이동 경로가 지난 행정구역(RGN1208A01). 머문 곳 기록이 없거나 좌표가 빠진 날도 찾는다.
+        var routeDays: [StayRegionIndex.RouteDay] = []
     }
 
     typealias Query = AssistantRecordQuery
@@ -135,11 +137,11 @@ enum AssistantRecordQueryEngine {
     /// 다녀온 곳: 같은 날은 한 줄(그날 처음 간 시각), 최근 날부터. 이름이 맞는 일정 장소도 함께 본다.
     /// 장소 이름에 없으면 그 자리의 행정구역(시·도, 시·군, 구, 동)으로도 찾는다(RGN1206A01). 「천안」 → 천안시에 머문 날.
     private static func visits(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
-        var byDay: [String: (date: Date, title: String, place: String?)] = [:]
+        var byDay: [String: (date: Date, title: String, place: String?, timed: Bool)] = [:]
         func add(_ date: Date, _ title: String, _ place: String? = nil) {
             let day = dayText(date, calendar)
             if let found = byDay[day], found.date <= date { return }
-            byDay[day] = (date, title, place)
+            byDay[day] = (date, title, place, true)
         }
         // 칸마다 한 번만: 그 칸의 행정구역 이름과, 검색어가 닿은 부분(없으면 nil).
         var cells: [String: (region: String, label: String)?] = [:]
@@ -163,11 +165,21 @@ enum AssistantRecordQueryEngine {
             && MapHomeRecordSearch.matches(keys, [plan.place?.name]) {
             add(plan.span.start, plan.place?.name ?? plan.title)
         }
+        // 머문 곳으로 못 찾은 날은 그날 이동 경로가 그 지역을 지났는지 본다(시각은 모른다). 지나가기만 한 날도 들어간다.
+        var routeOnly = false
+        for route in sources.routeDays where contains(span, route.dayStart) {
+            let day = dayText(route.dayStart, calendar)
+            guard byDay[day] == nil,
+                  let label = route.regions.lazy.compactMap({ MapHomeRecordSearch.matches(keys, [$0]) ? StayRegionIndex.label(keys, in: $0) : nil }).first else { continue }
+            byDay[day] = (route.dayStart, label, label, false)
+            routeOnly = true
+        }
         let days = byDay.sorted { $0.value.date > $1.value.date }
-        let items = days.map { Result.Item(date: $0.key, time: timeText($0.value.date, calendar), title: $0.value.title, place: $0.value.place) }
+        let items = days.map { Result.Item(date: $0.key, time: $0.value.timed ? timeText($0.value.date, calendar) : nil, title: $0.value.title, place: $0.value.place) }
         let aggregation: Query.Aggregation = query.aggregation == .count ? .count : .list
         return listing(Result(kind: .activity, aggregation: aggregation, from: days.last?.key, to: days.first?.key, total: days.count,
-                              value: aggregation == .count ? Double(days.count) : nil, unit: aggregation == .count ? "days" : nil, items: items), items, limit)
+                              value: aggregation == .count ? Double(days.count) : nil, unit: aggregation == .count ? "days" : nil, items: items,
+                              note: routeOnly ? "includes_route_only_days" : nil), items, limit)
     }
 
     /// 하루 지표(대분류 시간·걸음·거리·운전 거리·수면): 확정한 하루 요약에서 날마다 한 값.
@@ -504,5 +516,66 @@ enum StayRegionIndex {
             cache.withLock { $0.merge(added) { _, new in new } }
         }
         return result
+    }
+
+    // MARK: 하루 경로(RGN1208A01)
+
+    /// 확정한 하루 하나의 이동 경로가 지난 행정구역들. 머문 곳 기록과 달리 모든 확정한 날에 있다.
+    struct RouteDay: Equatable, Sendable {
+        var dayStart: Date
+        var regions: [String]
+    }
+
+    private struct RouteKey: Hashable { var dayStart: Date; var sealedAt: Date }
+    private static let routeCache = OSAllocatedUnfairLock(initialState: (days: [RouteKey: [String]](), cells: [Int64: String]()))
+    /// 경로 칸 크기(1e-7도 단위, 약 200 m).
+    private static let routeCell: Int32 = 20_000
+
+    /// 하루 경로(`TaptionSealedDay.polyline`)의 점을 약 200 m 칸으로 묶어 칸마다 한 번만 찾는다. 지역이 없는 날(국외·경로 없음)은 빠진다.
+    static func routeDays(for days: [TaptionSealedDay], lookup: KoreaRegions? = .shared) -> [RouteDay] {
+        guard let lookup else { return [] }
+        let known = routeCache.withLock { $0 }
+        var cells = known.cells, fresh: [RouteKey: [String]] = [:], result: [RouteDay] = []
+        for day in days {
+            let key = RouteKey(dayStart: day.dayStart, sealedAt: day.sealedAt)
+            var regions = known.days[key]
+            if regions == nil {
+                var found: [String] = [], seen = Set<Int64>()
+                var latitude: Int32 = 0, longitude: Int32 = 0, last = Int64.min, index = 0
+                let line = day.polyline
+                while index + 1 < line.count {
+                    latitude = index == 0 ? line[0] : latitude &+ line[index]
+                    longitude = index == 0 ? line[1] : longitude &+ line[index + 1]
+                    index += 2
+                    let cell = Int64(latitude / routeCell) << 32 | Int64(UInt32(bitPattern: longitude / routeCell))
+                    guard cell != last else { continue }
+                    last = cell
+                    guard seen.insert(cell).inserted else { continue }
+                    var text = cells[cell]
+                    if text == nil {
+                        text = lookup.place(latitude: Double(latitude) / TaptionSealedPolyline.scale, longitude: Double(longitude) / TaptionSealedPolyline.scale)
+                            .map(regionText) ?? ""
+                        cells[cell] = text
+                    }
+                    if let text, !text.isEmpty, !found.contains(text) { found.append(text) }
+                }
+                fresh[key] = found
+                regions = found
+            }
+            if let regions, !regions.isEmpty { result.append(RouteDay(dayStart: day.dayStart, regions: regions)) }
+        }
+        if !fresh.isEmpty {
+            let added = fresh, table = cells
+            routeCache.withLock { cache in
+                cache.days.merge(added) { _, new in new }
+                cache.cells = table
+            }
+        }
+        return result
+    }
+
+    /// 처음 한 번은 날 수만큼 걸리므로 화면 밖에서 돈다.
+    @concurrent static func routeDaysInBackground(for days: [TaptionSealedDay]) async -> [RouteDay] {
+        routeDays(for: days)
     }
 }
