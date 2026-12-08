@@ -31725,6 +31725,83 @@
         }
       }
     },
+    "{0}년 {1}월 {2}일|{0}/{1}/{2}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}年{1}月{2}日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}年{1}月{2}日"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}年{1}月{2}日"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}.{1}.{0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{2}/{1}/{0}"
+          }
+        }
+      }
+    },
     "{0}년 {1}월|{0}/{1}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -247325,7 +247402,7 @@
         }
       }
     },
-    "기록에서 {0}를 찾지 못했어요.|Couldn't find {0} in your records." : {
+    "기록에서 {0}{1} 찾지 못했어요.|Couldn't find {0} in your records." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
@@ -247337,13 +247414,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记录中没有找到{0}。"
+            "value" : "在记录中没有找到{0}。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "紀錄中沒有找到{0}。"
+            "value" : "在記錄中找不到{0}。"
           }
         },
         "de" : {
@@ -247355,37 +247432,37 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de trouver {0} dans vos données."
+            "value" : "{0} introuvable dans vos enregistrements."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non ho trovato {0} nei tuoi dati."
+            "value" : "{0} non trovato nei tuoi dati."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No encontré {0} en tus registros."
+            "value" : "No se encontró {0} en tus registros."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não encontrei {0} nos seus registros."
+            "value" : "{0} não foi encontrado nos seus registros."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không tìm thấy {0} trong ghi chép của bạn."
+            "value" : "Không tìm thấy {0} trong bản ghi của bạn."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tidak menemukan {0} di catatanmu."
+            "value" : "{0} tidak ditemukan di catatan Anda."
           }
         },
         "th" : {
@@ -436818,6 +436895,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ऊपर दूसरा हवाई अड्डा चुनें, फिर स्थानीय समय लिखें। पहुँचने का समय उड़ान के समय से निकाला जाता है या दूरी से अनुमानित किया जाता है।"
+          }
+        }
+      }
+    },
+    "행정구역 경계|District boundaries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行政区域の境界"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行政区划边界"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行政區劃邊界"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwaltungsgrenzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limites administratives"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confini amministrativi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límites administrativos"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limites administrativos"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranh giới hành chính"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batas wilayah administratif"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขตการปกครอง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रशासनिक सीमाएँ"
           }
         }
       }

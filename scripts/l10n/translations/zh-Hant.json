@@ -6786,6 +6786,9 @@
 "표 그림으로 보내기|Send as picture": "以圖片傳送表格",
 "표 파일로 보내기(CSV)|Send as file (CSV)": "以檔案傳送表格（CSV）",
 "하루 요약 카드|Day summary card": "每日摘要卡片",
-"할 일|To-dos": "待辦事項"
+"할 일|To-dos": "待辦事項",
+"기록에서 {0}{1} 찾지 못했어요.|Couldn't find {0} in your records.": "在記錄中找不到{0}。",
+"{0}년 {1}월 {2}일|{0}/{1}/{2}": "{0}年{1}月{2}日",
+"행정구역 경계|District boundaries": "行政區劃邊界"
 }
 }

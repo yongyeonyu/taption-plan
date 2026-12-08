@@ -6786,6 +6786,9 @@
 "표 그림으로 보내기|Send as picture": "Gửi dạng hình ảnh",
 "표 파일로 보내기(CSV)|Send as file (CSV)": "Gửi dạng tệp (CSV)",
 "하루 요약 카드|Day summary card": "Thẻ tóm tắt ngày",
-"할 일|To-dos": "Việc cần làm"
+"할 일|To-dos": "Việc cần làm",
+"기록에서 {0}{1} 찾지 못했어요.|Couldn't find {0} in your records.": "Không tìm thấy {0} trong bản ghi của bạn.",
+"{0}년 {1}월 {2}일|{0}/{1}/{2}": "{2}/{1}/{0}",
+"행정구역 경계|District boundaries": "Ranh giới hành chính"
 }
 }

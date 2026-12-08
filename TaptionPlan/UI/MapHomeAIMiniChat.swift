@@ -406,8 +406,12 @@ struct MapHomeAIMiniChat: View {
                 .accessibilityAction { toggleListening() }
                 .accessibilityLabel(dictation.isListening ? language.text("말하기 멈추기", "Stop speaking") : language.text("말하기", "Speak"))
             .accessibilityHint(language.text("누르면 듣기 시작, 꾹 누르고 말하다 떼면 바로 보내요", "Tap to listen, or hold, speak and release to send"))
-            // AIC1123A01(대표 2026-11-23): AI 고르기는 마이크 오른쪽 작은 알약, 보내기는 키보드 엔터.
+            // AIC1123A01(대표 2026-11-23): AI 고르기는 마이크 오른쪽 작은 알약. 보내기는 키보드 엔터와 입력칸 오른쪽 단추.
             aiPicker
+            // RVQ1208A01(대표 2026-12-08): 메모는 입력칸 왼쪽, 입력칸 오른쪽은 보내기.
+            Button { saveMemo(input) } label: { Image(systemName: "square.and.pencil").font(.title3) }
+                .disabled(trimmed(input).isEmpty)
+                .accessibilityLabel(language.text("메모로 바로 저장", "Save as memo now"))
             TextField(dictation.isListening ? language.text("듣고 있어요…", "Listening…") : language.text("무엇을 할까요?", "What should I do?"),
                       text: $input, axis: .vertical)
                 .lineLimit(1...3)
@@ -423,15 +427,9 @@ struct MapHomeAIMiniChat: View {
                     }
                 }
                 .onChange(of: inputFocused) { _, focused in if focused, dictation.isListening { dictation.stop() } }
-            Button { saveMemo(input) } label: { Image(systemName: "square.and.pencil").font(.title3) }
-                .disabled(trimmed(input).isEmpty)
-                .accessibilityLabel(language.text("메모로 바로 저장", "Save as memo now"))
-            // 키보드가 없을 때(말하기로 채운 뒤)만 보내기 단추를 둔다.
-            if !inputFocused, !trimmed(input).isEmpty {
-                Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
-                    .disabled(isSending)
-                    .accessibilityLabel(language.text("보내기", "Send"))
-            }
+            Button { send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
+                .disabled(isSending || trimmed(input).isEmpty)
+                .accessibilityLabel(language.text("보내기", "Send"))
         }
     }
 

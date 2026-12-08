@@ -51,6 +51,10 @@ const ASKS_MEMO = /메모(를|로)?\s*(남길까|남겨\s?(둘|드릴|놓을)까
 /** 메모 말고 다른 곳에 넣을지도 함께 묻는 말. 확인 단추가 뜻과 어긋날 수 있어 붙이지 않는다. */
 const ASKS_OTHER = /(일정|지출|수입|가계부)[^?？]{0,15}까|아니면|instead|\b(schedule|expense|calendar)\b/i;
 /** 앞 질문에 대한 짧은 대답은 메모 본문이 아니다. */
+// RVQ1208A01: 「내가 BMW 매장에 언제 갔지」처럼 내가 다녀온 때를 묻는 말. 모델이 「매장」에 끌려 places로 보내도 기록 찾기로 돌린다.
+const PAST_VISIT = /(언제|며칠|몇\s?번|마지막으로).{0,12}(갔|가봤|가 봤|다녀|들렀|방문)|(갔던|다녀온|가 본|가본|들렀던)\s?(적|날|때)|(간|갔던|다녀온|들른)\s?(게|건|거|날|때)\s?(언제|며칠)|\bwhen did (i|we) (go|visit|last go)\b|\bhave i (been|gone) to\b/i;
+// 기록 제목에 잘 안 들어가는 덧말. 「BMW 매장」 → 「BMW」로 찾아야 「BMW 드라이빙 센터」 같은 기록에 걸린다.
+const VISIT_FILLER = /\s*(매장|가게|지점|점포|쪽|거기|그곳|store|shop)\s*$/i;
 const ANSWER_ONLY = /^(응|어|네|예|그래|좋아|아니|아니요|ㅇㅇ|yes|ok|okay|no|sure)[.!~ ]*$/i;
 export const INTENTS = ["record", "edit", "search", "plan_trip", "question", "other"];
 /** 확인 없이(auto) 앱이 바로 반영해도 되는 동작: 새로 더하기만. 고치기·지우기·덮어쓰기는 넣지 않는다(SEC1124A01). */
@@ -265,6 +269,8 @@ export function commandPrompt(context, { agent = false } = {}) {
     "Outside calendars: only when the user explicitly says to put a schedule in a calendar (구글 캘린더에 넣어줘, 애플 캘린더에, 캘린더에 등록해줘), set addSchedule target. The app always keeps its own schedule too and reports where it went; in confirmText or reply say which calendar (e.g. \"구글 캘린더에도 넣을까요?\"), never that it is already there.",
     "Search: when the user wants to find something, set search { scope, query, city?, category? } and intent search. scope records = the user's own records, memos, schedule and spending (the app searches them on the device; do not invent results; query is the key words only, e.g. \"병원\").",
     "Past records (before yesterday, any period, most/least/average/total, when did I go to X, how much was Y, D-day): set search scope records with record { kind (" + RECORD_KINDS.join("|") + "), metric? (" + RECORD_METRICS.join("|") + "), aggregation (" + RECORD_AGGREGATIONS.join("|") + "), from?/to? (YYYY-MM-DD) or relative? (" + RECORD_RELATIVE.join("|") + "), keyword?, categoryId? (a ledger category " + EXPENSE_CATEGORIES.join("|") + " or an id from context.categories), amount? (KRW, an exact price), income? }. Leave the range empty for all time; never limit the period yourself. Examples: 가장 많이 걸은 날 → activity steps max; 가장 적게 잔 날 → activity sleepMinutes min; 이번 달 병원비 → ledger sum this_month categoryId health; 7천원 커피 어디 → ledger list keyword 커피 amount 7000; 천안 언제 → activity list keyword 천안; 여행까지 며칠 → trips dday. The reply then only says you are looking it up.",
+    "When did I go to X is always scope records, also when X is a shop, brand or chain (BMW 매장, 스타벅스); scope places is only for finding where a place is. Never say the user went to, visited or did something unless recent, a summary or context.recordResult shows it; a place that only appears in earlier turns or search results was not visited.",
+    "If the user doubts or contradicts your last answer (무슨 소리야, 내가?, 아닌데, 아니 언제 갔냐고), do not repeat it: check it against the context, and if nothing there supports it, say you could not find that record and that the earlier answer was wrong.",
     "When context.recordResult is present, it is what the app found for this same question on the device: answer in one or two sentences using only its numbers, dates, titles and places (total is the full count, items at most 10, newest first; value is the sum/avg/max/min/days in unit). Do not set search again and do not add facts that are not in it. If note is today_not_sealed, say today is not counted yet.",
     "Search scopes places and trip_pack: scope places = places or shops to find on the map. scope trip_pack = places in a city guide for a trip (city is a lowercase English slug like tokyo, osaka). For places and trip_pack the server attaches results; reply briefly that you looked them up.",
     "For a multi-day trip request, return trip as a draft bokki-trip { title, startDate, endDate, items: [{ id, type (flight|lodging|activity|meal|transport|other), title, start (ISO 8601 with offset), end?, place?: { name, address? } }] }. Unconfirmed flights get titles like \"[가안] 김포 → 도쿄\" with plausible times matching the request (e.g. early morning out, evening back). Do not also return addTrip for the same trip.",
@@ -463,6 +469,13 @@ export function shapeRecordQuery(raw) {
 
 // MARK: 응답 다듬기
 
+/** RVQ1208A01: 내가 다녀온 때를 묻는데 장소 찾기로 온 검색은 기기 기록 찾기(activity list)로 바꾼다. 앱만 내 기록을 가진다. */
+export function visitAsRecords(search, userText = "") {
+  if (!search || search.scope !== "places" || !userText || !PAST_VISIT.test(userText)) return search;
+  const keyword = search.query.replace(VISIT_FILLER, "").trim() || search.query;
+  return { scope: "records", query: keyword, record: { kind: "activity", aggregation: "list", keyword } };
+}
+
 /** bokki_reply 입력 → 앱에 줄 결과. 확신도로 auto/confirm을 정한다(12절 B 3단계). */
 export function shapeResult(input, limits = COMMAND_LIMITS, userText = "") {
   const reply = redact(typeof input?.reply === "string" ? input.reply : "").text.slice(0, 1000);
@@ -477,7 +490,7 @@ export function shapeResult(input, limits = COMMAND_LIMITS, userText = "") {
   const trip = input?.trip ? shapeTrip(input.trip) : null;
   const draft = trip ? { is_draft: true, trip: { ...trip, is_draft: true, items: trip.items.map((item) => ({ ...item, is_draft: true })) } } : null;
   const confirmText = short(input?.confirmText, 200);
-  const search = shapeSearch(input?.search);
+  const search = visitAsRecords(shapeSearch(input?.search), userText);
   const changes = commands.length + (draft ? 1 : 0);
   // SEC1124A01: 확신도 auto는 새로 더하기(AUTO_ACTIONS)에만. 다른 동작이 나중에 허용 목록에 들어와도 auto로 바로 반영되지 않고,
   // 모델이 고치기·지우기를 함께 냈다가 버려진 경우(dropped)에도 남은 더하기를 확인 없이 반영하지 않는다.
