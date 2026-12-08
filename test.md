@@ -250,7 +250,9 @@
 - 원인: 대표 결정(결정 카드 3회) — 실시간 받아쓰기까지, 둘 다 넣고 설정에서 고르기, (받아쓰기가 이미 있음을 알린 뒤에도) Cohere Nano 더하기. Apple 인식 실시간 받아쓰기는 `MapHomeDictation`에 이미 있었다.
 - 해결: FluidAudio 0.18.6(정확한 판 고정, Apache 2.0)을 앱 target에 추가. `MapHomeDictation`이 설정(`dictation.engine.v1`)과 모델 유무·언어를 보고 엔진을 고른다(Cohere를 골라도 모델이 없거나 모르는 언어면 Apple 인식). Cohere는 한 구간을 통째로 받아 적으므로 말하는 동안 1.2초마다 그 구간을 다시 돌려 중간 글자를 보이고 28초가 되면 확정하고 넘어간다. 모델은 앱에 넣지 않고 「AI 연결」 설정의 「음성 받아쓰기」에서 받는다(여유 공간 1.2GB 확인, 백업 제외, 지우기). 새 코드는 `TaptionPlan/Core/VoiceMemoServices.swift` 끝(파일 크기 예산 때문에 `MapHomeScreenRecording.swift`에서 옮김). `PRIVACY.md`에 모델 내려받기 한 줄.
 - 검증 기준: 빌드 통과, 새 단위 시험과 기존 받아쓰기 시험 통과, 실기기에서 모델 받기 → Cohere로 받아쓰기 → 지우면 Apple로 돌아옴.
-- 확인 안 함(이 줄 아래에 맥 결과를 적는다): 실기기 전부 — 모델 내려받기, Cohere 받아쓰기 품질·첫 실행 준비 시간·발열, 구간 경계에서 낱말이 끊기는지, 앱 용량 증가.
+- 2026-12-08 맥(시뮬레이터, 커밋 1909c64): 1차(a2b1110)는 Swift 6 동시성 오류 4건으로 빌드 실패 → 고친 뒤 Debug 빌드 통과(오류 0, 바뀐 파일 경고 0). 시험 190건 실행, 통과 185·실패 0·건너뜀 5(`MapHomeLiveMapTests` 103건 모두 통과, `MapHomeStickmanTests` 87건 중 82 통과, 건너뜀 5는 환경 변수를 줄 때만 그림 시트를 쓰는 시험). `Package.resolved`는 바뀌지 않음. GitHub CI(architecture·packages·relay·app)도 통과.
+- 앱 크기(시뮬레이터 Debug): 약 485MB → 약 529MB, 약 44MB 증가(대부분 FluidAudio가 정적으로 묶인 부분 약 40MB). 기준 빌드가 main 병합 전이라 그 사이 main 변경분이 조금 섞임. Release 크기는 재지 않음.
+- 확인 안 함: 실기기 전부 — 모델 내려받기(약 505MB), Cohere 받아쓰기 품질·첫 실행 준비 시간·발열, 구간 경계에서 낱말이 끊기는지, Release 용량 증가.
 
 #### TOS1208A01 · 앱인토스 1호 미니앱 P1~P4 (2026-12-08, 브리지 20261208-2132, 대표 지시 「브릿지 확인」)
 - 원인: 대표 지시(2026-12-08) — BOKKI Plan을 앱인토스 1호 미니앱으로 준비.
