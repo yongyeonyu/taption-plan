@@ -262,6 +262,8 @@
 - 해결: SDK 없이 기존 익명 HTTP 길 위에 `PlanAnalytics`(`TaptionPlan/UI/PostHogDiagnosticsUploader.swift` 끝, 앱 target이 파일을 하나씩 등록해 새 파일을 만들지 않음). 허용 키 19개와 짧은 영문 식별자 값만 통과, `$insert_id`는 `<이벤트>-<UUID>`, 키 없는 빌드·단위 시험에서는 무전송, 실패는 버림, 오류·성능은 분당 60건. 호출: `app_open`(콜드 스타트 1회), `screen_view`(지도 홈·가계부·여행·데이터 보호·첫 실행), `feature_used`(가계부 추가·수정, 로그·원본 업로드, 첫 실행 마침). `PRIVACY.md`·`AGENTS.md` 4절 한 줄 반영, `PrivacyInfo.xcprivacy`는 그대로(제품 상호작용·분석을 이미 신고).
 - 지시서와 다른 점: 지금 앱은 지도 우선이라 탭 4개가 없다 → `goals`·`review`·`settings`·`day_detail`·`backup`·`search`·`assistant` 화면은 이름만 정의하고 아직 부르지 않음. `stay_ms`는 떠난 화면(`from_screen`)에 머문 시간으로 다음 `screen_view`에 싣는다.
 - 검증 기준: 지시서 11절(키 있는 빌드 도착 확인, 키 없는 빌드 0건, 기존 시험 통과 + 새 시험 3건 이상, 문서 반영).
+- 2026-12-08 맥 시뮬레이터(커밋 41ed368, 병렬 끔): 앱 Debug 빌드 성공, `PlanAnalyticsTests` 8건·`PostHogDiagnosticsUploaderTests` 7건 통과·실패 0.
+- 확인 안 함: 앱 전체 시험, 키 있는 빌드에서 PostHog 실제 도착(11절 1~3), 키 없는 빌드 실행 0건(11절 4, 단위 시험으로만 확인), 실기기, ASC 개인정보 라벨.
 
 #### AGT1208A01 · 중계 Worker에 Cloudflare Agents SDK 실행층 (2026-12-08, 브리지 20261208-0935, 대표 지시 「처리해」)
 - 원인: `/ai/command`는 단발 호출이라 여러 단계를 스스로 끝내는 루프와 대화 상태를 들 그릇이 없었다.

@@ -1,7 +1,7 @@
 ---
 id: 20261208-0935-cloudflare-agents-runtime
 created_at: 2026-12-08T09:35:00+09:00
-status: pending
+status: blocked
 title: 중계 Worker에 Cloudflare Agents SDK 실행층 추가(여행·자유대화만 세션으로)
 from: 비야
 request_id: AGT1208A01
@@ -44,3 +44,17 @@ basis: 대표 직접 지시(2026-12-08 출근길 통화 "보키 플랜 브릿지
 - Cloudflare 공식: Agents 개요, Add to an existing project, Model Context Protocol, Durable Objects 가격(Free는 SQLite).
 - 기존 `/mcp` 엔드포인트와 역할이 겹치지 않게 "세션 상태=DO, 기록=D1"로 경계를 문서에 적는다.
 - 앱 쪽 라우팅 근거: `Packages/TaptionAssistant/Sources/TaptionAssistantKit/AssistantRequestRoute.swift`.
+
+## 클로드 코드 회신
+
+- 처리: 일부 (코드·단위 시험 끝, 스테이징 확인과 배포가 남음)
+- 요청 ID: AGT1208A01
+- 시작·끝: 2026-12-08 10:10 ~ 10:49 KST
+- 커밋: `97439d4`
+- 세션: 클라우드 세션(메인 개발 세션 아님). 브랜치 `claude/project-thread-3aihcl`, main 병합은 메인 세션 몫. 대표 지시 2026-12-08 「처리해」.
+- 바꾼 파일: `server/trip-relay/src/agent-core.js`·`agent-session.js`·`worker.js`(새 파일), `src/ai-gateway.js`, `wrangler.toml`, `package.json`·`package-lock.json`, `README.md`, `test/agent-session.test.mjs`, `.gitignore`, `test.md`
+- 한 일: `route.reason`이 `travel`·`freeform`인 `/ai/command`만 세션 DO(`AgentSession`, `agents` 0.35.0의 `Lifecycle.install`)로 잇는다. 도구 3개(하루 기록 조회·도시 팩 검색·일정 초안 검사), 최대 4라운드, 도구 실패는 재시도 1회 뒤 `partial`·`toolFailures`로 그대로 알린다. 세션에는 사용자 키로 봉인한 대화 줄만 두고 30분 뒤 지운다. 좌표는 도구 결과에서 뺀다. 앱 계약은 요청 `sessionId`(선택)와 응답 `session`만 더했다. 배포 진입점이 `src/worker.js`로 바뀌고 `nodejs_compat`·`AGENT_SESSION` 바인딩·마이그레이션 `v4-agent-session`이 붙는다. 무료 한도 어림은 `agent-core.js` 머리말과 README 「세션 실행층」.
+- 검증: 클라우드 node 22에서 `npm test` 통과(그때 564건, 지금 576건·실패 0). `wrangler deploy --dry-run` 묶음 성공. 로컬 Workers 런타임에서 DO 읽기·쓰기·판 번호 충돌·만료 알람 확인.
+- 확인 안 함: 스테이징에서 「이번 주말 여행 정리해줘」 한 요청에 조회 → 검색 → 초안(실제 모델 호출, 자격 증명 없음), 전체 Worker를 `nodejs_compat`로 띄운 실행, 앱의 `sessionId` 전송(앱은 고치지 않아 지금은 요청마다 새 세션).
+- 남은 것(대표 몫): ① `wrangler.local.toml`에 `main`·`nodejs_compat`·`AGENT_SESSION`·마이그레이션을 같게 옮기기 ② 스테이징 배포 뒤 위 확인 ③ production 배포 지시. 배포 전에는 지금 서버 동작이 그대로다.
+- 물음: 앱이 `sessionId`를 보내 대화를 잇게 하는 일(앱 수정)을 다음 지시서로 낼지 정해 주세요. (추천) 스테이징 확인 뒤에 낸다.
