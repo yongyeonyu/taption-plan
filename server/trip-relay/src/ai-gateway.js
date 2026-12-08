@@ -20,6 +20,8 @@ import { EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES } from "./validate.
 import { json, tooMany } from "./http.js";
 import { openJson, sealJson, sha256Hex } from "./crypto.js";
 import { userState } from "./state.js";
+import { readActivity } from "./store.js";
+import { AGENT_GUIDE, AGENT_LIMITS, AGENT_TOOLS, SESSION_ID, agentEligible, agentToolbox, closeSession, openSession } from "./agent-core.js";
 
 export const COMMAND_LIMITS = {
   textChars: 1000,
@@ -200,12 +202,43 @@ export function readCommand(body, limits = COMMAND_LIMITS) {
     followUp = body.followUp;
   }
   const tz = validTimeZone(raw.tz) ? raw.tz : null;
+  // AGT1208A01: 세션을 이어 갈 때만 싣는다. 없으면 새 세션(옛 앱은 보내지 않는다).
+  if (body.sessionId !== undefined && !SESSION_ID.test(body.sessionId ?? "")) return { error: "bad_session_id" };
   // QTA1124A01 5-3: 앱이 서버로 보낸 사유(route.reason). 모양이 틀려도 거절하지 않고 other로 센다(옛 앱은 보내지 않는다).
   const route = body.route && typeof body.route === "object" && body.route.decided === "server" ? { reason: body.route.reason } : null;
-  return { reqId: body.reqId, text, turns, context, tz, followUp, route, learning: body.consent?.learning === true, redacted: [...found].sort() };
+  return { reqId: body.reqId, text, turns, context, tz, followUp, route, sessionId: body.sessionId ?? null, learning: body.consent?.learning === true, redacted: [...found].sort() };
 }
 
 // MARK: 프롬프트·도구
+
+const sumMinutes = (summary) => (summary?.categories ?? []).reduce((total, c) => total + c.minutes, 0);
+function dayFacts(summary) {
+  if (!summary) return undefined;
+  const has = (key) => Number.isFinite(summary[key]);
+  return compact({
+    expenseKRW: summary.expenseKRW, incomeKRW: summary.incomeKRW,
+    netKRW: has("expenseKRW") || has("incomeKRW") ? (summary.incomeKRW ?? 0) - (summary.expenseKRW ?? 0) : undefined,
+    steps: summary.steps, sleepMinutes: summary.sleepMinutes,
+    categoryMinutes: summary.categories?.length ? sumMinutes(summary) : undefined,
+  });
+}
+
+/**
+ * BRK1208A01: 답이 자료로 정해지는 값(몇 건·오늘 합계·기록 없음)은 모델이 세지 않고 서버가 계산해 준다. 숫자와 참·거짓만 담는다.
+ * capped가 참이면 앱이 보낸 상한까지 찼다는 뜻이라 「N건 이상」으로만 말할 수 있다.
+ */
+export function computedFacts(context, limits = COMMAND_LIMITS) {
+  const recent = context?.recent?.length ?? 0, schedule = context?.schedule?.length ?? 0, memos = context?.memos?.length ?? 0;
+  const today = dayFacts(context?.todaySummary), yesterday = dayFacts(context?.yesterdaySummary);
+  return compact({
+    recordsToday: recent, recordsTodayCapped: recent >= limits.recent ? true : undefined,
+    scheduleToday: schedule, scheduleTodayCapped: schedule >= limits.schedule ? true : undefined,
+    memos,
+    hasTodayData: recent > 0 || Boolean(today && Object.keys(today).length),
+    today, yesterday,
+    found: context?.recordResult ? compact({ total: context.recordResult.total, value: context.recordResult.value, unit: context.recordResult.unit }) : undefined,
+  });
+}
 
 const ACTION_GUIDE = [
   "addSchedule: title, start (ISO 8601 with offset), end?, note?, categoryId? (only an id from context.categories), important?, plannedSpend? (KRW), target? (" + SCHEDULE_TARGETS.join("|") + "; set only when the user explicitly asks to put it in a calendar: 구글 캘린더 → google_calendar, 애플·아이폰·iCloud 캘린더 → apple_calendar, just 캘린더 → calendar; a plain 일정 추가 has no target)",
@@ -216,11 +249,13 @@ const ACTION_GUIDE = [
   "addTrip: title (<=60), start (YYYY-MM-DD), end?, countryCode? (ISO 3166-1 alpha-2), regionName?, currency?",
 ];
 
-export function commandPrompt(context) {
+/** 고정부(역할·규칙·출력 형식)가 앞, 요청마다 바뀌는 문맥이 맨 뒤다(BRK1208A01: 앞부분이 같아야 프롬프트 캐시가 맞는다). */
+export function commandPrompt(context, { agent = false } = {}) {
   return [
     "You are Bokki, the built-in assistant of the BOKKI Plan iOS app (day log, ledger, schedule, travel). The user spoke or typed one short request; it may come from on-device speech recognition and contain typos, spoken numbers (이천 원 = 2000) or pronouns (아까 거기 = the place in context.recent or context.placeName).",
     "Resolve the request using the context: placeName is where the user is now (a name only), recent is today's activities, visits and moves since midnight (up to 30, moves under 5 minutes left out), todaySummary/yesterdaySummary are minutes per category, steps, sleepMinutes and incomeKRW/expenseKRW, schedule is today's plan, memos are recent notes, and the earlier turns are the last mini-chat lines.",
     "Today and yesterday questions (오늘 어디 갔어, 오늘 뭐 했어, 어제 몇 걸음, 어제 얼마 썼어) are answered directly from recent and the summaries with concrete names, times and numbers, intent question. Never say there is no record when recent or a summary has data.",
+    "The last line, Server facts, holds numbers the server already computed from the same context (recordsToday, scheduleToday, memos, hasTodayData, today/yesterday totals with netKRW = income minus expense, found for a record result). For how many, today's total and whether there is any record, use those numbers exactly; never count or add them yourself. A key ending in Capped means at least that many. When hasTodayData is false, say there is no record yet today instead of guessing.",
     "Finish by calling bokki_reply exactly once. Reply in the user's language (Korean unless context.language is en), in one or two short sentences.",
     "Set intent, and confidence between 0 and 1 for how sure you are about what to change and its date, place and amount. If a date, place or amount is ambiguous, set needsConfirm true and write confirmText as one short question that states your interpretation (e.g. \"동아웰빙타운 주차장 2,000원 등록할까요?\").",
     "Never ask whether to save or add something (\"메모를 남길까요?\") without putting that command in commands and setting needsConfirm true; without a command the user has no button to accept.",
@@ -235,8 +270,10 @@ export function commandPrompt(context) {
     "For a multi-day trip request, return trip as a draft bokki-trip { title, startDate, endDate, items: [{ id, type (flight|lodging|activity|meal|transport|other), title, start (ISO 8601 with offset), end?, place?: { name, address? } }] }. Unconfirmed flights get titles like \"[가안] 김포 → 도쿄\" with plausible times matching the request (e.g. early morning out, evening back). Do not also return addTrip for the same trip.",
     "Allowed command actions and fields (adding only; edits and deletes are not available here):",
     ...ACTION_GUIDE.map((line) => "- " + line),
+    ...(agent ? AGENT_GUIDE : []),
     "Context (the context.* fields above):",
     ...dataBlock(context), // SEC1124A01: 사용자 글은 자료 울타리 안에만
+    "Server facts: " + JSON.stringify(computedFacts(context)),
   ].join("\n");
 }
 
@@ -559,12 +596,29 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
     const global = await userState(ctx.env, "global:ai-command").call("countDaily", { name: "ai-command", limit: Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) > 0 ? Number(ctx.env.AI_COMMAND_GLOBAL_DAILY) : COMMAND_LIMITS.globalCallsPerDay, now });
     if (!global.ok) { await close("failed"); return tooMany("daily_ai_server_limit", global.retryAfter, { fallback: "on_device" }); }
 
-    const messages = [...parsed.turns.map((t) => ({ role: t.role, text: t.text })), { role: "user", text: parsed.text }];
+    // AGT1208A01: 여행 계획·자유 대화만 세션으로 잇는다(요청 종류로만 정한다). 2차 왕복·정형 요청은 지금 길 그대로.
+    const session = !followUp && agentEligible(ctx.env, reason) ? await openSession(ctx, parsed) : null;
+    const box = session ? agentToolbox({
+      readDay: async (date) => {
+        const response = await readActivity(ctx, date);
+        if (response.status === 204) return null;
+        if (response.status !== 200) return { error: "records_unavailable" };
+        return response.json();
+      },
+      // 도시 팩은 지금 Algolia 길(findPlaces) 그대로. Algolia 키가 없으면 도시 이름을 검색어에 붙인다(searchForApp과 같다).
+      searchPack: (input) => findPlaces(ctx.env, !searchConfig(ctx.env) && short(input.city, 40) ? `${input.query} ${short(input.city, 40)}` : input.query, ctx.env.FETCH ?? fetch, { city: input.city, category: input.category }),
+    }) : null;
+    const toolset = session ? [...TOOLS.slice(0, 1), ...AGENT_TOOLS] : TOOLS;
+    const maxRounds = session ? AGENT_LIMITS.toolRounds : COMMAND_LIMITS.toolRounds;
+    const system = commandPrompt(parsed.context, { agent: Boolean(session) });
+    // 세션에 대화가 있으면 그것을 쓴다(앱이 실어 보낸 직전 대화와 겹치지 않게).
+    const earlier = session?.turns.length ? session.turns : parsed.turns;
+    const messages = [...earlier.map((t) => ({ role: t.role, text: t.text })), { role: "user", text: parsed.text }];
     while (messages.length && messages[0].role !== "user") messages.shift();
     const searched = [];
-    let provider = null, final = null;
-    for (let round = 0; round <= COMMAND_LIMITS.toolRounds; round++) {
-      const result = await callModel(list, { system: commandPrompt(parsed.context), messages, tools: round < COMMAND_LIMITS.toolRounds ? TOOLS : TOOLS.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
+    let provider = null, final = null, reparsed = false, noReply = "no_tool_call";
+    for (let round = 0; round <= maxRounds; round++) {
+      const result = await callModel(list, { system, messages, tools: round < maxRounds ? toolset : toolset.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
       if (!result.ok) {
         // 진단용 한 줄(실시간 tail에서만 보임): 오류 이름·상류 상태만. 키·대화·상류 본문은 남기지 않는다.
         console.warn(JSON.stringify({ ai: "command_failed", round, error: result.error, upstreamStatus: result.upstreamStatus, upstreamType: result.upstreamType }));
@@ -578,22 +632,40 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
       rounds.push({ model: result.model, usage: result.usage });
       final = result.toolCalls.find((c) => c.name === "bokki_reply") ?? null;
       if (final) break;
-      const searches = result.toolCalls.filter((c) => c.name === "search_places").slice(0, 2);
+      const searches = session
+        ? result.toolCalls.filter((c) => AGENT_TOOLS.some((t) => t.name === c.name)).slice(0, AGENT_LIMITS.callsPerRound)
+        : result.toolCalls.filter((c) => c.name === "search_places").slice(0, 2);
       if (!searches.length) {
-        console.warn(JSON.stringify({ ai: "command_no_reply", round, provider, stopReason: result.stopReason, tools: result.toolCalls.map((c) => c.name).slice(0, 4), textChars: result.text.length }));
-        break;
+        console.warn(JSON.stringify({ ai: "command_no_reply", round, provider, retried: reparsed, stopReason: result.stopReason, tools: result.toolCalls.map((c) => c.name).slice(0, 4), textChars: result.text.length }));
+        noReply = result.stopReason === "max_tokens" ? "truncated" : "no_tool_call";
+        // BRK1208A01: 도구 호출로 읽지 못한 답은 한 번만 다시 받는다(같은 왕복을 다시). 글에서 JSON을 찾아 쓰지 않는다.
+        if (reparsed) break;
+        reparsed = true;
+        round--;
+        continue;
       }
       const results = [];
       for (const call of searches) {
+        if (box) {
+          // 남은 시간 안에 못 끝낸 도구도 실패로 적는다(조용히 비우지 않는다).
+          const late = { error: "tool_timeout" };
+          const output = await within(box.run(call), deadline - Date.now(), late);
+          if (output === late) box.failures.push({ tool: call.name, error: "tool_timeout", tries: 1 });
+          results.push({ id: call.id, output });
+          continue;
+        }
         const found = await within(searchPlaces(ctx.env, call.input), deadline - Date.now(), { source: null, places: [] });
         if (found.source) searched.push(found.source);
         results.push({ id: call.id, output: { source: found.source ?? "none", places: found.places } });
       }
       messages.push({ role: "assistant", toolCalls: searches }, { role: "tool", results });
     }
-    if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply"); }
+    // 세션 길: 답은 못 만들었어도 도구가 실패한 사유는 앱에 그대로 준다.
+    if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply", { reason: noReply, retried: reparsed, ...(box?.failures.length ? { toolFailures: box.failures } : {}) }); }
 
-    const shaped = shapeResult(final.input, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence }, followUp ? "" : parsed.text);
+    // 모델이 초안을 검사만 하고 답에 싣지 않았으면 마지막으로 통과한 초안을 싣는다.
+    const answer = box?.drafts.length && !final.input?.trip ? { ...final.input, trip: box.drafts.at(-1) } : final.input;
+    const shaped = shapeResult(answer, { ...COMMAND_LIMITS, autoConfidence: config.auto_confidence }, followUp ? "" : parsed.text);
     if (shaped.search) {
       shaped.search = await within(searchForApp(ctx.env, shaped.search, ctx.env.FETCH ?? fetch), deadline - Date.now(), shaped.search);
       if (shaped.search.notice) console.warn(JSON.stringify({ ai: "command_search", scope: shaped.search.scope, source: shaped.search.source, notice: shaped.search.notice }));
@@ -611,6 +683,11 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
       format: "bokki-ai-command-result", version: 1, reqId: parsed.reqId, source: "built_in_ai", agtId: BUILT_IN_AGENT,
       ...shaped, ...(searched.length ? { placeSources: [...new Set(searched)] } : {}),
       redacted: parsed.redacted, provider, usage, quota,
+      ...(session ? {
+        session: await closeSession(ctx, session, parsed.text, shaped.reply),
+        ...(box.used.length ? { tools: [...new Set(box.used)] } : {}),
+        ...(box.failures.length ? { partial: true, toolFailures: box.failures } : {}),
+      } : {}),
     };
     await saveReply(ctx, parsed.reqId, body); // done으로 닫기 전에 둔다(닫힌 뒤 다시 온 요청이 반드시 찾게)
     await close("done");

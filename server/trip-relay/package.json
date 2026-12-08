@@ -6,5 +6,9 @@
     "test": "node --test test/*.test.mjs",
     "actions": "node -e \"import('./src/actions.js').then(async (m) => (await import('node:fs')).writeFileSync('test/fixtures/actions.json', JSON.stringify(m.registry.manifest(), null, 2) + '\\n'))\"",
     "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "agents": "0.35.0",
+    "mongodb": "7.10.0"
   }
 }

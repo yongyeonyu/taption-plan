@@ -143,3 +143,117 @@ private actor SentLog {
     private(set) var ids: [String] = []
     func add(_ id: String) { ids.append(id) }
 }
+
+/// PHG1208A01: 사용 흐름 이벤트 래퍼. 네트워크는 타지 않는다. 값은 모두 가짜다.
+final class PlanAnalyticsTests: XCTestCase {
+    private let config = PostHogConfig(host: "example.test", apiKey: "test-key")
+    private let now = Date(timeIntervalSinceReferenceDate: 700_000_000)
+
+    private func properties(_ event: PostHogEvent) throws -> [String: Any] {
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: event.body) as? [String: Any])
+        let batch = try XCTUnwrap(root["batch"] as? [[String: Any]])
+        return try XCTUnwrap(batch.first?["properties"] as? [String: Any])
+    }
+
+    @MainActor
+    func testNoKeySendsNothing() async throws {
+        let sent = SendCounter()
+        let uploader = PostHogDiagnosticsUploader { _, _ in await sent.add(); return .ok }
+        XCTAssertFalse(PlanAnalytics.record("screen_view", ["screen": "ledger"], config: nil, distinctID: "anon", uploader: uploader))
+        XCTAssertNil(PostHogConfig.from(info: ["POSTHOG_API_KEY": "$(POSTHOG_API_KEY)"]))
+        try await Task.sleep(for: .milliseconds(50))
+        let count = await sent.count
+        XCTAssertEqual(count, 0)
+    }
+
+    @MainActor
+    func testKeyedBuildSendsOneRequestPerEvent() async throws {
+        let sent = SendCounter()
+        let uploader = PostHogDiagnosticsUploader { _, _ in await sent.add(); return .ok }
+        XCTAssertTrue(PlanAnalytics.record("screen_view", ["screen": "ledger"], config: config, distinctID: "anon", uploader: uploader))
+        for _ in 0..<40 {
+            if await sent.count > 0 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let count = await sent.count
+        XCTAssertEqual(count, 1)
+    }
+
+    func testOnlyAllowedKeysAndSafeValuesPass() throws {
+        let event = PlanAnalytics.event("feature_used", [
+            "feature": "ledger_entry", "action": "add", "result": "ok", "value_bucket": "2-5",
+            "amount": 4500, "title": "가짜 카페", "latitude": 12.3456, "memo": "free text",
+            "screen": "가짜 가게 이름", "error_type": "a path/with spaces.txt", "page": 2, "is_first_open": true,
+        ], config: config, distinctID: "anon", info: ["CFBundleShortVersionString": "1.0", "CFBundleVersion": "410"], language: "ko", channel: .debug, now: now)
+        let props = try properties(event)
+        XCTAssertEqual(props["feature"] as? String, "ledger_entry")
+        XCTAssertEqual(props["value_bucket"] as? String, "2-5")
+        XCTAssertEqual(props["page"] as? Int, 2)
+        XCTAssertEqual(props["is_first_open"] as? Bool, true)
+        for banned in ["amount", "title", "latitude", "memo", "screen", "error_type"] { XCTAssertNil(props[banned], banned) }
+        let text = String(decoding: event.body, as: UTF8.self)
+        for banned in ["가짜", "4500", "12.3456", "free text", "spaces"] { XCTAssertFalse(text.contains(banned), banned) }
+        XCTAssertEqual(props["app"] as? String, "bokki-plan")
+        XCTAssertEqual(props["schema"] as? Int, 1)
+        XCTAssertEqual(props["build_channel"] as? String, "debug")
+        XCTAssertEqual(props["app_version"] as? String, "1.0")
+        XCTAssertEqual(props["build"] as? String, "410")
+        XCTAssertEqual(props["locale"] as? String, "ko")
+        XCTAssertEqual(props["distinct_id"] as? String, "anon")
+        XCTAssertEqual(props["$process_person_profile"] as? Bool, false)
+    }
+
+    func testInsertIDIsEventNameAndUUID() throws {
+        let id = UUID()
+        let event = PlanAnalytics.event("app_open", [:], config: config, distinctID: "anon", info: nil, language: nil, channel: .debug, id: id, now: now)
+        XCTAssertEqual(event.insertID, "app_open-\(id.uuidString)")
+        XCTAssertEqual(try properties(event)["$insert_id"] as? String, event.insertID)
+        let other = PlanAnalytics.event("app_open", [:], config: config, distinctID: "anon", info: nil, language: nil, channel: .debug, now: now)
+        XCTAssertNotEqual(other.insertID, event.insertID)
+    }
+
+    func testBucketsAndClosedLists() {
+        XCTAssertEqual([0, 1, 2, 5, 6, 20, 21, 500].map(PlanAnalytics.bucket), ["0", "1", "2-5", "2-5", "6-20", "6-20", "21+", "21+"])
+        XCTAssertTrue(PlanAnalytics.Feature.ledger_entry.actions.contains("add"))
+        XCTAssertFalse(PlanAnalytics.Feature.ledger_entry.actions.contains("pay"))
+        XCTAssertEqual(PlanAnalytics.Screen.allCases.count, 12)
+    }
+
+    func testErrorAndPerfThrottleSixtyPerMinute() {
+        var throttle = PlanAnalytics.Throttle()
+        let passed = (0..<70).filter { _ in throttle.allows(now: now) }.count
+        XCTAssertEqual(passed, 60)
+        XCTAssertEqual(throttle.dropped, 10)
+        XCTAssertTrue(throttle.allows(now: now.addingTimeInterval(60)))
+    }
+
+    @MainActor
+    func testScreenFlowSkipsRepeatsAndReturnsHome() {
+        let log = ScreenLog()
+        let session = PlanAnalyticsSession { name, props in log.sent.append((name, props)); return true }
+        session.enter(.schedule, now: now)
+        session.enter(.ledger, now: now.addingTimeInterval(2))
+        session.enter(.ledger, now: now.addingTimeInterval(3))
+        XCTAssertEqual(session.current, .ledger)
+        session.leave(.travel)
+        XCTAssertEqual(session.current, .ledger)
+        session.leave(.ledger)
+        XCTAssertEqual(session.current, .schedule)
+        let sent = log.sent
+        XCTAssertEqual(sent.map(\.name), ["screen_view", "screen_view", "screen_view"])
+        XCTAssertEqual(sent.compactMap { $0.props["screen"] as? String }, ["schedule", "ledger", "schedule"])
+        XCTAssertNil(sent[0].props["from_screen"])
+        XCTAssertEqual(sent[1].props["from_screen"] as? String, "schedule")
+        XCTAssertEqual(sent[1].props["stay_ms"] as? Int, 2000)
+    }
+}
+
+@MainActor
+private final class ScreenLog {
+    var sent: [(name: String, props: [String: Any])] = []
+}
+
+private actor SendCounter {
+    private(set) var count = 0
+    func add() { count += 1 }
+}

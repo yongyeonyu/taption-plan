@@ -1,7 +1,7 @@
 ---
 id: 20261208-0957-atlas-search-store-connect
 created_at: 2026-12-08T09:57:00+09:00
-status: pending
+status: blocked
 title: Atlas 검색 저장소 연결 — 서버 의미 검색 503 닫힘 풀기(자격 증명만 대표 제공)
 from: 비야
 request_id: ATS1208A01
@@ -53,3 +53,17 @@ basis: 대표 직접 지시(2026-12-08 출근길 통화 "그것도 브릿지에 
 - `server/trip-relay/src/search-store.js` 헤더 주석이 요구 이름을 그대로 적고 있다.
 - `server/trip-relay/src/voyage.js`(임베딩·리랭크), `ai-core.js`(`hasProAccess`, `serverSearchDenied`), `api-limits.js`(여행 호출 상한).
 - 대표가 줄 것: `ATLAS_URI` 1개(+ Atlas 콘솔에서 DB 사용자·벡터 인덱스가 만들어졌는지 확인). 그 전까지 코드는 `ATLAS_URI` 없는 상태로도 안전하게 돌아야 한다.
+
+## 클로드 코드 회신
+
+- 처리: 일부 (연결 코드·단위 시험 끝, Atlas 준비·비밀값·실제 접속 확인이 남음)
+- 요청 ID: ATS1208A01
+- 시작·끝: 2026-12-08 10:10 ~ 10:59 KST
+- 커밋: `b445585`
+- 세션: 클라우드 세션(메인 개발 세션 아님). 브랜치 `claude/project-thread-3aihcl`, main 병합은 메인 세션 몫. 대표 지시 2026-12-08 「처리해」.
+- 바꾼 파일: `server/trip-relay/src/search-store.js`, `src/account.js`, `src/api-usage.js`, `wrangler.toml`, `package.json`·`package-lock.json`, `README.md`, `test/atlas-store.test.mjs`(새 파일), `test.md`
+- 한 일: `ATLAS_URI`가 있을 때만 공식 `mongodb` 드라이버(7.10.0)로 요청마다 연결을 열고 닫는다(Atlas Data API는 종료돼 못 씀). URI가 없으면 지금과 똑같이 `503 search_unavailable`. 문서 수 상한(전체 20,000·사용자당 3,000)을 넘으면 새 색인을 거절하고 `507 search_storage_full`(유료로 넘어가지 않고 멈춤). 503 원인을 `connect_failed`·`auth_denied`·`index_missing`으로 나눠 응답·로그에 남긴다(접속 문자열·호스트 이름 없음). M0 용량 어림과 비용 경계는 `search-store.js` 머리말과 README 「서버 의미 검색 저장소 연결」.
+- 검증: 클라우드 node 22에서 `npm test` 576건 통과·실패 0(새 시험 6건, 가짜 드라이버). `wrangler deploy --dry-run` 묶음 성공(gzip 약 463KB). 로컬 Workers 런타임에서 드라이버가 읽히고 닿지 않는 주소가 `connect_failed`로 분류되는 것 확인.
+- 확인 안 함: 진짜 Atlas 접속 — 색인·조회 200, 같은 문서 두 번 upsert 1건, 소유자 문서만 삭제, 저장 문서에 원문 없음(실제 조회), 요청당 연결 시간.
+- 남은 것(대표 몫): ① Atlas 콘솔 준비(README에 순서: DB 사용자 1명, 컬렉션, 벡터 인덱스, 네트워크 접근) ② `ATLAS_URI` 비밀값 넣기 ③ 스테이징에서 위 확인 ④ 배포 지시. 운영 대시보드의 크레딧·용량 잔량은 손으로 적는 항목으로 남김.
+- 물음: Worker는 고정 IP가 없어 Atlas 네트워크 접근을 `0.0.0.0/0`으로 열어야 합니다. 괜찮은지 정해 주세요. (추천) 연다. 대신 DB 사용자 권한을 그 DB 읽기·쓰기로만 좁히고 긴 무작위 비밀번호를 쓴다.

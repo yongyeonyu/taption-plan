@@ -199,8 +199,34 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 - **운영자 라우트**: `GET/PUT /ai/admin/config`(새 레버 `pro_weekly`·`pro_lifetime`·`spend_month_cap_usd`·`credit_remaining_usd`·`credit_floor_usd`·`beta_end_at`·`beta_notice_days`, 그리고 참·거짓 `azure_fallback`), `GET /ai/admin/usage`(spend·routes·beta·freeWithAgents), `GET /ai/admin/beta`, `POST /ai/admin/beta {userId|ownerHash(앞 8~64자), on}`. `beta_end_at` 7일 전부터 베타 기기에 조용한 푸시(`k:"beta_end"`)를 기기당 한 번 보낸다(베타를 자동으로 끄지는 않는다).
 - **공급자 순서**: 변수 `AI_PROVIDER_ORDER`(기본 `bedrock,azure`). `workers-ai`는 자리만 있다.
 - **Azure 폴백(CRD1128A02)**: 레버 `azure_fallback` 기본 **꺼짐** — Azure 지출은 단가표에 없어 월 정지선에 잡히지 않는다(대표 결정 2026-11-28: 단가를 넣기 전까지 끔). 꺼져 있으면 Bedrock이 실패해도 Azure를 부르지 않고, 자격 증명이 Azure뿐이면 `503 ai_unavailable`+`fallback:"on_device"`다. 켜기: `PUT /ai/admin/config {azure_fallback:true}`. 운영자 연결 확인(`ai-ping.js`)은 이 레버와 상관없이 Azure를 한 번 부른다.
-- **서버 의미 검색**: `/search/index`(POST·DELETE)·`/search/query`·`/search/embed`·`/search/rerank`는 Pro·베타만. 저장소는 MongoDB Atlas M0로 정했으나 접속은 아직 묶지 않아 `503 search_unavailable`. 묶을 이름: 비밀값 `ATLAS_URI`, 변수 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`.
+- **서버 의미 검색**: `/search/index`(POST·DELETE)·`/search/query`·`/search/embed`·`/search/rerank`는 Pro·베타만. 저장소는 MongoDB Atlas M0. `ATLAS_URI`가 없으면 `503 search_unavailable`(연결은 ATS1208A01, 위 절). 묶을 이름: 비밀값 `ATLAS_URI`, 변수 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`.
 - **배포 순서(대표 확인 사안)**: 지금 무료로 연결해 쓰는 사용자를 한꺼번에 끊지 않게 ① `PUT /ai/admin/config {byo_agent_requires_pro:false}` ② `npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml`(0007) ③ `npx wrangler deploy --config wrangler.local.toml` ④ 베타 사용자 `POST /ai/admin/beta` ⑤ `PUT /ai/admin/config {byo_agent_requires_pro:true}`. 마이그레이션 전에 배포하면 새 칸이 없어 서버 AI 요청이 실패한다(②를 ③보다 먼저). **2026-11-24 15시대 ①~③ production 완료**(대표 객관식 「지금 순서대로 배포」): ①은 옛 서버가 새 레버를 몰라 D1 `system_ai_config`에 `false`를 직접 넣었고, 0005·0006·0007 적용, 직전 버전 `e52f0efd…`(11-23) → `5f8bfeaa…`. ④ 베타 사용자를 정하지 않아 ⑤ 레버는 꺼 둔 채(외부 AI 연결은 지금 모두에게 열림). 대표 결정(2026-11-24 객관식): 베타 기간 동안 꺼 둠, 유료 출시 때 켠다. 같은 날 SEC1124A01·ASR1124A01(`DELETE /account/data`) 배포 `5f8bfeaa…` → `d14efb91…`.
+
+## 서버 의미 검색 저장소 연결 — MongoDB Atlas M0 (ATS1208A01)
+
+브리지 `20261208-0957-atlas-search-store-connect.md`. 코드 `src/search-store.js`(머리말에 비용 경계·M0 어림), 시험 `test/atlas-store.test.mjs`.
+
+- **어떻게 붙였나**: 공식 `mongodb` 드라이버(`nodejs_compat`). Atlas Data API(HTTPS)는 종료돼 쓸 수 없다. Worker는 요청끼리 연결을 나눠 쓰지 못해 요청마다 연결을 열고 닫는다(요청당 약 0.3초 더, Cloudflare 문서 기준). 라우트(`/search/index`·`/search/query`)와 어댑터 경계는 그대로다. 드라이버는 `ATLAS_URI`가 있을 때만 읽는다.
+- **`ATLAS_URI`가 없으면** 지금과 똑같이 `503 search_unavailable`이다(다른 길로 새지 않는다).
+- **저장하는 것**: 벡터와 `owner_hash`·`doc_id`·`kind`·`day`·`updated_at`뿐. 원문·제목·장소 이름·좌표·검색어는 받지도 두지도 않는다.
+- **문서 수 상한**: 전체 20,000건, 사용자당 3,000건. 넘으면 새 색인을 거절하고 `507 search_storage_full {scope:"user"|"total"}`을 준다(이미 있는 문서 덮기는 된다). 유료로 넘어가지 않고 멈춘다.
+- **M0 어림(추정)**: 1024차원 벡터 문서 1건 ≈ 14KB + 인덱스 몫 → 넉넉히 20KB, 512MB에 약 25,000건. 사용자 1명이 하루 8건이면 1년 약 2,900건(약 58MB) → M0로는 「8명이 1년」쯤. 그 이상은 유료 클러스터로 옮길지 대표가 정한다(이 일 밖). 실제 크기는 Atlas 콘솔 Logical Size로 확인한다.
+- **돈이 언제 나가나**: M0는 0원이라 크레딧($500, 약 2027-11-20까지)이 줄지 않는다. 크레딧과 Voyage 무료 2억 토큰은 유료 사용·등급 올리기를 덮을 때만 줄고, 다 닳으면 카드로 넘어간다. 등급을 올리는 변경은 대표 결정 없이는 하지 않는다. 잔량은 콘솔에서 읽은 값만 쓰고 코드가 짐작하지 않는다(운영 대시보드에는 손으로 적는 항목).
+- **진단**: `ATLAS_URI`를 넣은 뒤에도 503이면 응답 `reason`과 로그 `{search:"unavailable", reason}`에 원인이 남는다 — `connect_failed`(연결 실패)·`auth_denied`(권한 거부)·`index_missing`(벡터 인덱스 없음). URI가 없을 때(`uri_missing`)는 예전 응답 그대로다. 접속 문자열·호스트 이름은 로그·응답에 쓰지 않는다.
+- **Atlas 콘솔에서 한 번 할 일(대표 또는 비야)**: M0 클러스터, DB 사용자 1명(그 DB만 읽기·쓰기, 강한 비밀번호), DB `bokki`·컬렉션 `search_docs`, Atlas Vector Search 인덱스 `bokki_search_vector`(path `vector`, numDimensions 1024, similarity cosine, filter `owner_hash`), 네트워크 접근 `0.0.0.0/0`(Worker는 고정 IP가 없다 — 그래서 사용자 권한을 그 DB로 좁히고 비밀번호를 강하게 둔다). 이름을 다르게 만들었으면 `wrangler.local.toml`의 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`를 맞춘다.
+- **배포할 때(대표 몫)**: `npm install` → `npx wrangler secret put ATLAS_URI --config wrangler.local.toml` → `wrangler.local.toml`에 세 변수 → 배포. 묶음 크기는 gzip 약 463KB(무료 한도 3MB).
+
+## 세션 실행층 — 여행 계획·자유 대화만 (AGT1208A01)
+
+브리지 `20261208-0935-cloudflare-agents-runtime.md`. 코드 `src/agent-core.js`(순수 부분·도구·무료 한도 계산), `src/agent-session.js`(Durable Object), `src/worker.js`(배포 진입점), 시험 `test/agent-session.test.mjs`.
+
+- **무엇이 세션으로 가나**: `/ai/command` 본문의 `route.reason`이 `travel`·`freeform`일 때만. 지출·메모·일정·분류·짧은 요약·파싱과 그 밖의 사유, 2차 왕복(`followUp`)은 지금 길 그대로다. 요청 종류로만 정하고, 실패했다고 다른 길로 올리지 않는다. `AGENT_SESSION` 바인딩이 없는 배포는 세션 없이 지금 길로 돈다.
+- **경계**: 세션·대화 상태는 DO, 기록·영구 데이터는 지금 저장소 그대로. DO에는 사용자 열쇠로 봉인한 대화 줄(최대 12줄, 줄마다 500자)과 만료 시각만 둔다. 하루 기록·도구 결과·열쇠는 넣지 않는다. 마지막 요청 30분 뒤 알람이 지운다. 기존 `/mcp`(외부 AI가 읽고 쓰는 길)와 겹치지 않는다.
+- **루프**: 모델 → 도구 → 답을 요청 안에서 최대 4번 돈다(28초 상한은 그대로). DO는 Agents SDK의 `Lifecycle.install(this)`로 붙였고 상태·판 번호·만료 알람을 맡는다. 루프를 요청 안에 둔 까닭은 사용자 열쇠가 요청에만 있고 앱이 같은 응답으로 답을 받기 때문이다.
+- **도구 3개**: `get_day_records`(저장된 하루 기록, 좌표·주소 칸 제외), `search_city_pack`(지금 Algolia → TourAPI → 카카오 길), `draft_schedule`(일정 초안 검사, 요청마다 3개까지). 실패하면 한 번만 다시 해 보고, 그래도 실패하면 응답에 `partial:true`·`toolFailures:[{tool,error,tries}]`를 싣는다.
+- **앱 계약**: 요청에 선택 칸 `sessionId`(`ses-` + 16진수 32자, 없으면 새 세션 — 같은 `reqId`는 언제나 같은 세션). 응답에 `session:{id,turns,resumed,saved,expiresInSeconds?,error?}`와 쓴 도구 `tools[]`가 더해진다. 나머지 칸은 그대로다. 모양이 틀린 `sessionId`는 `400 bad_session_id`.
+- **무료 한도(추정)**: 세션 요청 1건 = DO 요청 2회 + 알람 0~1회. 서버 전체 하루 상한 500건이 모두 세션이어도 DO 요청 약 1,500회/일(무료 100,000회의 1.5%), 깨어 있는 시간 약 3.2GB-s/일(무료 13,000GB-s의 0.03%), 저장은 세션마다 20KB 미만·30분 뒤 삭제. 실제 값은 배포 뒤 Cloudflare 대시보드에서 확인한다.
+- **배포할 때(대표 몫)**: 패키지가 생겼으므로 `npm install` 먼저. `wrangler.local.toml`에 `wrangler.toml`과 같은 네 가지를 옮긴다 — `main = "src/worker.js"`, `compatibility_flags = ["nodejs_compat"]`, `AGENT_SESSION` 바인딩, 마이그레이션 `v4-agent-session`. 그 뒤 `npx wrangler deploy --config wrangler.local.toml`. `nodejs_compat`는 Worker 전체에 걸리는 플래그라 배포 뒤 기존 경로도 한 번 확인한다.
 
 ## 복희 AI 2단 구조 — Step 2: 서버 AI 단일 관문 `/ai/command` (AIG1122A01)
 

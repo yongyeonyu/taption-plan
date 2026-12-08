@@ -64,6 +64,9 @@
 ### AI·PCC
 
 - RGN1206A01 · 지역 이름으로 다녀온 날 찾기(대표 2026-12-06 「이게 되야함. 내가 어디 갔는지 검색」, 대표 결정 2026-12-08 「행정구역 자료를 앱에 넣기」): 장소 이름만 보던 검색에 앱에 든 국내 행정동 경계로 찾은 시·도/시/구/동을 더하고 조사(을/를)·해 표기를 고침. 좌표는 밖으로 안 나감. 맥 빌드·관련 시험 통과. 남은 것: main 병합, 실기기에서 질문 확인 → 요청 상세
+- ATS1208A01 · Atlas 검색 저장소 연결(서버 의미 검색 503 풀기). 서버 구현·단위 시험 끝. 남은 것: Atlas 콘솔 준비(DB 사용자·벡터 인덱스·네트워크), `ATLAS_URI` 비밀값, 스테이징에서 색인·조회 200과 저장 문서 실제 조회, 배포 · 대표 몫 · `server/trip-relay/README.md` 「서버 의미 검색 저장소 연결」
+- BRK1208A01 · Bedrock 안에서 품질·속도 올리기. 1단계(프롬프트 순서 고정·도구 호출 재시도 1회·계산 값 주입)와 A/B 하네스 구현·단위 시험 끝. 남은 것: 실제 호출 A/B 240회(대표 AWS 계정, 확인 뒤), 실제 응답 전후 비교, 서울 모델 ID·크레딧 적용 확인 · 대표 몫 · `docs/BEDROCK_AB.md`
+- AGT1208A01 · 중계 Worker에 Agents SDK 세션 실행층(여행 계획·자유 대화만). 서버 구현·단위 시험 끝. 남은 것: 스테이징 실제 모델 확인, `wrangler.local.toml` 반영·배포, 앱이 `sessionId`를 실어 보내기 · 대표 몫(배포)·앱 작업 · 브리지 20261208-0935
 - PRO1123A01 · (서버 /ai/plan/app-store 배포 2026-11-23 15:3x, 대표 승인 「배포해」, 버전 60bffc89, 토큰 없이 401 확인. ASC 상품·유료 앱 계약·개인정보 라벨(사용자 ID·구입 항목) 대표 완료) Pro 원타임 구매 켜기(대표 결정 2026-11-23 「지금 등록」, A안): 앱은 잠그지 않고(`gatesAppAccess = false`, 예전 14일 체험 화면 숨김) Pro는 서버 AI 월 100회·외부 에이전트 여러 개를 연다. 구매·복원·앱을 켤 때 StoreKit 2 서명 거래를 `POST /ai/plan/app-store`로 보내면 서버가 Apple Root CA G3 사슬·Apple 표시 OID·ES256 서명·묶음 ID·상품 ID를 직접 확인해 `plan = pro, plan_source = app_store`(환불이면 App Store로 켠 Pro만 끔). 코드·시험 완료. 남은 것: App Store Connect에 비소모성 상품 `com.taption.plan.pro` 등록·가격·유료 앱 계약·심사 스크린샷, 앱 개인정보 라벨에 「구매 내역」 확인, TestFlight 샌드박스 구매로 실기기 확인 · 대표 몫, 실기기
 - MCH1123A04 · 미니 채팅 긴 답 전부 보이기(대표 지시 2026-11-23, 브리지): 말풍선 4줄 제한을 없앰(세로로 늘고 대화 칸이 스크롤). 서버 `POST /tasks/result`의 `result`를 300→2000자(코드 포인트). 앱 3341·서버 413 통과. 남은 것: 서버 재배포(배포 전에는 300자 넘는 답이 422), 기기에서 긴 답 확인 · 대표 몫·실기기
 - MAP1123A01 · 카카오 지도 재생 중 지도 흔들림(대표 녹화 2026-11-23): 재생 프레임마다 화면에서 읽은 방위를 부호 변환해 다시 보내는데, 카카오 회전 부호가 가정(시계 방향)과 다르면 +θ/−θ로 매 프레임 뒤집혔다(녹화에서 길 각도가 프레임마다 번갈아 바뀜). 방향 따라가기로 돌린 지도는 확인 명령을 거치지 않아 부호가 고쳐지지 않았다. 고침: 재생은 엔진 회전각(`rotationAngle`)을 그대로 되돌려 보내고, 화면을 읽을 때마다 엔진 회전각과 화면 방위를 견줘 부호를 배운다. 시험 1건. 남은 것: 실기기에서 방향 켠 채 카카오 지도 재생 · 실기기
@@ -204,6 +207,7 @@
 
 ### 배포·운영·출시
 
+- PHG1208A01 · 앱 사용 흐름 이벤트를 PostHog로(익명, SDK 없이). 래퍼·시험·호출 8곳·문서 반영. 남은 것: 나머지 호출 지점(계획 편집·AI 명령·말풍선·백업·지도 층·오류·성능), 키 있는 빌드에서 실제 도착 확인, ASC 개인정보 라벨 읽기, 사이트 문구 · 실기기·대표 몫 · 브리지 20261208-0940
 - CRD1128A01 · 크레딧·사용량 모니터링 설계·구현 계획(`docs/CREDITS_MONITORING_PLAN.md`). 1-1 구현 끝(CRD1128A02, 아래 검증 기록). 남은 것: 1-2~1-5·2단계 구현(대표 결정 2026-11-28 세 건은 설계서 10절) · 구현 지시 대기
 - CRD1128A02 · 과금 구멍 막기(G1·G2·G5) 서버 배포. D1 마이그레이션·새 시크릿 없음. 배포하면 Azure 폴백이 꺼짐 · **대표 몫**(`wrangler deploy`) · `## 검증 기록` CRD1128A02
 - ASR1128A01~05 · 심사·개인정보 2차(아래 검증 기록): 남은 것 — 웹 방침(bokkiyaw.com)에 걸음·수면·외부 AI 동의 문장 반영(「Bokkiyaw 홈페이지 개발」 세션), App Store Connect 개인정보 라벨에 건강·피트니스 추가 · 대표 몫. 외부 AI 동의 화면 눈 확인 · 실기기
@@ -247,6 +251,38 @@
 - 검증 기준: 패키지 `KoreaRegionsTests`, `AssistantRecordQueryEngineTests`, `MapHomeRecordSearchTests` 통과, 앱 Debug 빌드, 실기기에서 「내가 천안에 언제 갔었지?」가 날짜로 답하는지.
 - 2026-12-08 맥·시뮬레이터 iPhone 17(첫 구현 커밋 `78a3f2d`): 앱 Debug `build-for-testing` 성공, `AssistantRecordQueryEngineTests` 14건·`MapHomeRecordSearchTests` 8건 실패 0. 이 결과는 버린 구현의 것이라 새 구현의 근거가 아니다. 로그 `build/validation/RGN1206A01/`.
 - 2026-12-08 맥(커밋 `4defc8c`, detached worktree): 패키지 `swift test --filter KoreaRegionsTests` 2건 통과. 시뮬레이터 iPhone 17 앱 Debug `build-for-testing` 성공, `AssistantRecordQueryEngineTests` 14건·`MapHomeRecordSearchTests` 8건 실행·실패 0·건너뜀 0(xcresult 기준). 고친 네 파일 경고 0. 전체 단위 시험·UI 시험은 돌리지 않음. 실기기 미확인. 로그 `build/validation/RGN1206A01/*-2.*`.
+
+#### ATS1208A01 · Atlas 검색 저장소 연결 (2026-12-08, 브리지 20261208-0957, 대표 지시 「처리해」)
+- 원인: 어댑터와 라우트는 있는데 Atlas 접속을 묶지 않아 `openSearchStore`가 늘 null → Pro·베타에게도 `503 search_unavailable`.
+- 해결: `ATLAS_URI`가 있을 때만 공식 `mongodb` 드라이버(7.10.0)로 요청마다 연결을 열고 닫음(Data API는 종료). 문서 수 상한(전체 20,000·사용자당 3,000) 넘으면 `507 search_storage_full`, 503 원인을 `connect_failed`·`auth_denied`·`index_missing`으로 나눠 응답·로그에 남김(접속 문자열·호스트 이름 없음). 계정 자료 지우기·운영 표도 연결을 닫게 고침. `wrangler.toml`에 이름 변수 셋.
+- 검증 기준: `ATLAS_URI`가 있을 때 스테이징에서 색인·조회 200, 같은 문서 두 번 upsert 1건, 소유자 문서만 삭제, URI 없으면 지금과 같음, 저장 문서에 원문 없음(실제 조회), 기존 시험 전부 통과.
+- 2026-12-08 클라우드(node 22): `npm test` 576건 통과·실패 0(새 `test/atlas-store.test.mjs` 6건, 가짜 드라이버). `wrangler deploy --dry-run` 묶음 성공(gzip 약 463KB). 로컬 Workers 런타임에서 드라이버가 읽히고, 닿지 않는 주소에 5초 뒤 `connect_failed`로 분류되는 것 확인.
+- 확인 안 함: 진짜 Atlas 접속(자격 증명 없음) — 색인·조회 200, 벡터 인덱스 조회, 저장 문서 실제 모양, 요청당 연결 시간.
+- 하지 않은 것: 서버 배포, 비밀값 주입, Atlas 콘솔 작업, 유료 클러스터.
+
+#### BRK1208A01 · Bedrock 0원 개선과 A/B 하네스 (2026-12-08, 브리지 20261208-0952, 대표 지시 「처리해」)
+- 원인: 크레딧이 있는 Bedrock 안에서 모델을 바꾸지 않고 품질·속도를 올리고, 모델 교체는 재 본 뒤 대표가 정한다.
+- 해결: `/ai/command` 프롬프트는 이미 고정부가 앞이라 그 순서를 시험으로 못 박음. 도구 호출로 읽지 못한 답은 1회만 다시 받고 실패 사유(`reason`·`retried`)를 그대로 돌려줌. 건수·오늘 합계·기록 유무를 서버가 계산해 `Server facts`로 넣음(`computedFacts`). A/B 하네스 `scripts/ab-bedrock.mjs`(가짜 문맥 20문항 × 4모델 × 3회, 사람이 채점)와 `docs/BEDROCK_AB.md`.
+- 검증 기준: 기존 서버 시험 전부 + 새 단위 시험 통과, 실제 응답 3개 전후 비교, A/B 표 20×4, 지연은 3회 중앙값.
+- 2026-12-08 클라우드(node 22): `npm test` 570건 통과·실패 0(새 `test/bedrock-optimize.test.mjs` 6건). 하네스는 `--dry-run`만(호출 0회).
+- 확인 안 함: 실제 Bedrock 호출(전후 비교·A/B 표), 서울 인리전 모델 ID, 크레딧 Applicable products·만료일.
+- 하지 않은 것: 기본 모델·env 상수 교체, `/ai/converse`의 도구 강제(실측 뒤), 프로덕션 배포.
+
+#### PHG1208A01 · 앱 사용 흐름 이벤트를 PostHog로 (2026-12-08, 브리지 20261208-0940, 대표 지시 「처리해」)
+- 원인: 대표 지시(2026-12-08) — 개발 중인 앱 모두에 사용자 패턴·오류를 받게 PostHog를 잇는다. 지금은 사용자가 직접 누르는 진단 업로드 세 가지뿐이었다.
+- 해결: SDK 없이 기존 익명 HTTP 길 위에 `PlanAnalytics`(`TaptionPlan/UI/PostHogDiagnosticsUploader.swift` 끝, 앱 target이 파일을 하나씩 등록해 새 파일을 만들지 않음). 허용 키 19개와 짧은 영문 식별자 값만 통과, `$insert_id`는 `<이벤트>-<UUID>`, 키 없는 빌드·단위 시험에서는 무전송, 실패는 버림, 오류·성능은 분당 60건. 호출: `app_open`(콜드 스타트 1회), `screen_view`(지도 홈·가계부·여행·데이터 보호·첫 실행), `feature_used`(가계부 추가·수정, 로그·원본 업로드, 첫 실행 마침). `PRIVACY.md`·`AGENTS.md` 4절 한 줄 반영, `PrivacyInfo.xcprivacy`는 그대로(제품 상호작용·분석을 이미 신고).
+- 지시서와 다른 점: 지금 앱은 지도 우선이라 탭 4개가 없다 → `goals`·`review`·`settings`·`day_detail`·`backup`·`search`·`assistant` 화면은 이름만 정의하고 아직 부르지 않음. `stay_ms`는 떠난 화면(`from_screen`)에 머문 시간으로 다음 `screen_view`에 싣는다.
+- 검증 기준: 지시서 11절(키 있는 빌드 도착 확인, 키 없는 빌드 0건, 기존 시험 통과 + 새 시험 3건 이상, 문서 반영).
+- 2026-12-08 맥 시뮬레이터(커밋 41ed368, 병렬 끔): 앱 Debug 빌드 성공, `PlanAnalyticsTests` 8건·`PostHogDiagnosticsUploaderTests` 7건 통과·실패 0.
+- 확인 안 함: 앱 전체 시험, 키 있는 빌드에서 PostHog 실제 도착(11절 1~3), 키 없는 빌드 실행 0건(11절 4, 단위 시험으로만 확인), 실기기, ASC 개인정보 라벨.
+
+#### AGT1208A01 · 중계 Worker에 Cloudflare Agents SDK 실행층 (2026-12-08, 브리지 20261208-0935, 대표 지시 「처리해」)
+- 원인: `/ai/command`는 단발 호출이라 여러 단계를 스스로 끝내는 루프와 대화 상태를 들 그릇이 없었다.
+- 해결: `route.reason`이 `travel`·`freeform`인 요청만 세션 DO(`AgentSession`, `Lifecycle.install(this)`, SQLite)로 잇는다. 도구 3개(하루 기록 조회·도시 팩 검색·일정 초안 검사), 도구 실패는 재시도 1회 뒤 `partial`·`toolFailures`로 그대로 알림. 세션에는 봉인한 대화 줄만 두고 30분 뒤 지운다. 앱 계약은 `sessionId`(요청, 선택)·`session`(응답)만 더함. 설명은 `server/trip-relay/README.md` 「세션 실행층」.
+- 검증 기준: 서버 시험 전부 통과, 새 라우팅·세션 재개·중복 방지 단위 시험, 스테이징에서 「이번 주말 여행 정리해줘」 한 요청에 조회 → 검색 → 초안 3개, 무료 한도 계산 문서.
+- 2026-12-08 클라우드(node 22): `npm test` 564건 통과·실패 0(기존 552 + 새 12, `test/agent-session.test.mjs`). `wrangler deploy --dry-run`(4.171.1) 묶음 성공, `AGENT_SESSION` 바인딩 표시. 로컬 Workers 런타임(`wrangler dev`)에서 DO만 따로 띄워 읽기·쓰기·판 번호 충돌·만료 알람(이어진 세션은 다시 걸고 끝난 세션은 지움) 확인.
+- 확인 안 함: 스테이징·실제 모델 호출(자격 증명 없음), 전체 Worker를 `nodejs_compat`로 띄운 실행, 앱 쪽 `sessionId` 전송(앱은 고치지 않음 — 지금 앱은 요청마다 새 세션).
+- 하지 않은 것: 모델 교체, 프로덕션 배포, 앱 UI.
 
 #### SET1204A01 · 앱 전체 검토와 설정 설명 글 줄이기 (2026-12-04)
 - 원인: 대표가 메뉴가 복잡하고 설정에 설명 글이 너무 많다고 함. 설명 없이도 뜻이 보이게 하고, 굳이 설정할 필요 없는 항목은 빼지 말고 목록만 달라고 함(대표 지시 2026-12-04).
@@ -1087,6 +1123,11 @@
 | COM1016A01·IAP905G002 | 개인정보 라벨, IAP 보류 상태 | 대표 결정대로 | |
 
 ## 검증 기록
+
+### MRG1208A03 · PR 18 브리지 지시서 4건 main 병합과 서버 배포 (2026-12-08, 맥)
+- 대표 지시(2026-12-08, 이 대화): 「PR18 병합 배포」. PR 18(`claude/project-thread-3aihcl` head `cf13b71c`, AGT·PHG·BRK·ATS1208A01, GitHub 검사 app·packages·relay·architecture 통과) 병합. test.md 충돌(RGN1206A01과 새 네 줄·요청 상세)은 두 쪽 모두 남김.
+- 병합본 전체 `TaptionPlanTests` 3,656건: 통과 3,630·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. 서버 `npm ci` 뒤 `npm test` 576건 통과.
+- 앱 사용 이벤트(`PlanAnalytics`)는 허용 키·짧은 영문 값·숫자 구간만 익명 ID로 보냄을 코드로 확인. 실제 도착은 키 있는 TestFlight 빌드에서 확인할 일.
 
 ### MRG1208A01 · PR 17 지역 이름 찾기 main 병합 (2026-12-08, 맥)
 - 대표 지시(2026-12-08, 이 대화): 「taption-plan PR 17 병합해줘」. PR 17(`claude/project-thread-8th4zc` head `a7ec0dd5`, RGN1206A01, GitHub 검사 app·packages·relay·architecture 통과)을 충돌 없이 병합 `2b3a3b14`.

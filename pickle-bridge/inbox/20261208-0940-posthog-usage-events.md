@@ -1,9 +1,10 @@
 ---
 id: 20261208-0940-posthog-usage-events
 created_at: 2026-12-08T09:40+09:00
-status: pending
+status: blocked
 title: 앱 사용 흐름 이벤트(화면·기능·오류·성능)를 PostHog로 — 기존 익명 HTTP 경로 위에 얇은 래퍼
 from: 비야
+request_id: PHG1208A01
 basis: 대표 직접 지시 (2026-12-08 오전) — 「우리 복희 엔코더를 비롯한 모든 개발 중인 앱에 포스트혹을 다 연결을 해서 사용자 패턴이나 로그나 오류나 이런 거 다 받았으면 좋겠는데」 / 같은 지시 「전부 브릿지에 추가해 줘」
 ---
 
@@ -177,3 +178,20 @@ enum PlanAnalytics {
 - `pickle-bridge/done/20261120-1812-posthog-log-upload.md` — 지금 PostHog 경로를 만든 지시서(이벤트 본문·마스킹·키 체계의 원본)
 - `TaptionPlan/UI/PostHogDiagnosticsUploader.swift`(본문 만들기), `PostHogUploadModel.swift`(익명 ID·동의), `TaptionPlanTests/PostHogDiagnosticsUploaderTests.swift`(시험 방식)
 - `PRIVACY.md` 36·43·44행, `TaptionPlan/PrivacyInfo.xcprivacy`
+
+## 클로드 코드 회신
+
+- 처리: 일부 (래퍼·시험·호출 일부·문서 끝, 나머지 호출 지점과 실제 도착 확인이 남음)
+- 요청 ID: PHG1208A01 (지시서에 ID가 없어 새로 붙임)
+- 시작·끝: 2026-12-08 10:10 ~ 11:00 KST
+- 커밋: `41ed368`
+- 세션: 클라우드 세션(메인 개발 세션 아님). 브랜치 `claude/project-thread-3aihcl`, main 병합은 메인 세션 몫. 대표 지시 2026-12-08 「처리해」.
+- 바꾼 파일: `TaptionPlan/UI/PostHogDiagnosticsUploader.swift`(끝에 `PlanAnalytics`), `AppShellView.swift`, `LedgerMemoPanel.swift`, `MapHomeView+Presentation.swift`, `LedgerSheet.swift`, `PostHogUploadModel.swift`, `TaptionPlanTests/PostHogDiagnosticsUploaderTests.swift`, `PRIVACY.md`, `AGENTS.md`, `test.md`
+- SDK를 넣지 않은 이유: 이미 있는 익명 HTTP 길(`distinct_id`·`$insert_id`·동의·시험)을 그대로 써서 신원 체계를 하나로 두고, 화면 이름을 닫힌 목록으로 지키려고.
+- Error Tracking 대신 `error` 이벤트로 본다(종류·화면 식별자만, 메시지 원문·스택 없음, 분당 60건 제한).
+- 한 일: `app_open`(콜드 스타트 1회), `screen_view`(지도 홈 `schedule`·가계부·여행·데이터 보호·첫 실행), `feature_used`(가계부 추가·수정, 로그·원본 업로드, 첫 실행 마침). 허용 키 19개와 짧은 영문 식별자 값만 통과하고, 키 없는 빌드와 단위 시험에서는 보내지 않는다. `PRIVACY.md`·`AGENTS.md` 4절 반영, `PrivacyInfo.xcprivacy`는 그대로(제품 상호작용·분석을 이미 신고).
+- 지시서와 다른 점: 지금 앱은 지도 우선 화면이라 탭 4개가 없다. 그래서 `goals`·`review`·`settings`·`day_detail`·`backup`·`search`·`assistant`는 이름만 정의하고 아직 부르지 않는다(11절 2는 지금 구조로는 그대로 확인할 수 없음). `stay_ms`는 떠난 화면에 머문 시간으로 다음 `screen_view`에 싣는다.
+- 검증(시뮬레이터): 맥에서 앱 Debug 빌드 성공, `PlanAnalyticsTests` 8건·`PostHogDiagnosticsUploaderTests` 7건 통과·실패 0.
+- 확인 안 함: 앱 전체 시험, 키 있는 빌드에서 PostHog 실제 도착(11절 1~3), 키 없는 빌드 실행(11절 4는 단위 시험으로만), 실기기, ASC 개인정보 라벨.
+- 남은 것: ① 나머지 호출 지점(계획 편집·AI 명령·말풍선·백업·지도 층·`error`·`perf`) — 코드 ② 키 있는 빌드에서 도착 확인 — 실기기·대표 몫 ③ ASC 라벨 읽기·사이트 문구 — 대표 몫(사이트는 별도 지시서)
+- 물음: 화면 이름을 지금 구조(지도 홈·시트)에 맞게 다시 정할지 정해 주세요. (추천) 지금 정의한 이름을 유지하고, 시트가 열릴 때 부르도록 ①에서 채운다.

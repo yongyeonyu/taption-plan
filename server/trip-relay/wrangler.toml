@@ -1,6 +1,8 @@
 name = "taption-trip-relay"
-main = "src/index.js"
+main = "src/worker.js"
 compatibility_date = "2026-10-01"
+# AGT1208A01: agents 패키지(세션 DO의 Lifecycle)가 요구한다.
+compatibility_flags = ["nodejs_compat"]
 # 프롬프트에 계정 이름이 든 workers.dev 주소가 나가지 않게 회사 도메인을 붙인다(REV1110A05).
 routes = [{ pattern = "trip.bokkiyaw.com", custom_domain = true }]
 # 빌드 305 이전 앱이 쓰는 예전 주소도 함께 켜 둔다.
@@ -73,8 +75,12 @@ KV_DAILY_WRITE_BUDGET = "80000"
 # · VOYAGE_INPUT_TYPE(off면 input_type을 보내지 않음): 의미 검색(VYG1124A01).
 # 비밀값 VOYAGE_API_KEY는 여기 두지 않는다: `npx wrangler secret put VOYAGE_API_KEY --config wrangler.local.toml`.
 # AI_PROVIDER_ORDER: 서버 AI 공급자 순서(QTA1124A01 12절, 쉼표 구분, 기본 "bedrock,azure"). 자격 증명이 없는 공급자는 건너뛴다. azure는 운영 레버 azure_fallback을 켠 때만 쓴다(CRD1128A02).
-# 서버 의미 검색(QTA1124A01 18절, MongoDB Atlas M0, 아직 묶지 않음): ATLAS_DB · ATLAS_COLLECTION · ATLAS_VECTOR_INDEX는 변수,
-# 접속 문자열은 비밀값 ATLAS_URI로만 둔다(`npx wrangler secret put ATLAS_URI --config wrangler.local.toml`). 묶기 전에는 503 search_unavailable.
+# 서버 의미 검색(QTA1124A01 18절·ATS1208A01, MongoDB Atlas 무료 M0): 아래 세 이름은 Atlas 콘솔에서 만든 것과 같아야 한다.
+# 접속 문자열은 비밀값 ATLAS_URI로만 둔다(`npx wrangler secret put ATLAS_URI --config wrangler.local.toml`). ATLAS_URI가 없으면 503 search_unavailable.
+# ATLAS_MAX_DOCS(기본 20000) · ATLAS_MAX_DOCS_PER_USER(기본 3000): 문서 수 상한. 낮출 수만 있다(올리는 것은 코드와 대표 결정).
+ATLAS_DB = "bokki"
+ATLAS_COLLECTION = "search_docs"
+ATLAS_VECTOR_INDEX = "bokki_search_vector"
 
 # 주인 키마다 하나인 Durable Object(SEC1110A02): 키 목록·영구 폐기 표시·명령 큐·24시간 한도·PIN 시도·요청 예산·카카오 하루 수.
 # SQLite 저장소 DO라 Workers 무료 요금제에서 쓸 수 있다. 이 migration은 처음 배포할 때 한 번 적용되고 되돌릴 수 없다.
@@ -104,3 +110,13 @@ class_name = "RealtimeRoom"
 [[migrations]]
 tag = "v3-realtime-room"
 new_sqlite_classes = ["RealtimeRoom"]
+
+# AGT1208A01: 여행 계획·자유 대화의 세션 상태(봉인한 대화 줄·만료 시각). 무료 플랜이라 SQLite 저장소.
+# 이 바인딩이 없으면 `/ai/command`는 세션 없이 지금 길로 돈다.
+[[durable_objects.bindings]]
+name = "AGENT_SESSION"
+class_name = "AgentSession"
+
+[[migrations]]
+tag = "v4-agent-session"
+new_sqlite_classes = ["AgentSession"]

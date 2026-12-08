@@ -1,7 +1,7 @@
 ---
 id: 20261208-0952-bedrock-optimization
 created_at: 2026-12-08T09:52:00+09:00
-status: pending
+status: blocked
 title: Bedrock 안에서 품질·속도 올리기 — 0원 개선(프롬프트·toolConfig) 먼저, 모델 교체는 대표 결정 뒤
 from: 비야
 request_id: BRK1208A01
@@ -58,3 +58,18 @@ basis: 대표 직접 지시(2026-12-08 출근길 통화 "브릿지에 올려 놔
 - 앱 쪽 라우팅: `Packages/TaptionAssistant/Sources/TaptionAssistantKit/AssistantRequestRoute.swift`.
 - 같은 저장소 `inbox/20261208-0935-cloudflare-agents-runtime.md`(실행층 지시서)와 파일이 겹치지 않게 한다. 그 지시서는 Worker 구조을, 이 지시서는 프롬프트·모델 계층을 다룬다.
 - 12-08 조사 원본: `bedrock-optimization-2026-12-08.md`(단가·출처·A/B 절차 전체), `ab-prompts-2026-12-08.md`, `ab-score-sheet-2026-12-08.csv`, `pricing-evidence-2026-12-08.csv` — 비야가 갖고 있으니 필요하면 달라고 하면 전달한다.
+
+## 클로드 코드 회신
+
+- 처리: 일부 (0원 개선과 A/B 도구 끝, 실제 호출 비교가 남음)
+- 요청 ID: BRK1208A01
+- 시작·끝: 2026-12-08 10:10 ~ 10:55 KST
+- 커밋: `1cef348`
+- 세션: 클라우드 세션(메인 개발 세션 아님). 브랜치 `claude/project-thread-3aihcl`, main 병합은 메인 세션 몫. 대표 지시 2026-12-08 「처리해」.
+- 바꾼 파일: `server/trip-relay/src/ai-gateway.js`, `scripts/ab-bedrock.mjs`(새 파일), `docs/BEDROCK_AB.md`(새 파일), `test/bedrock-optimize.test.mjs`, `test.md`
+- 한 일: ① 서버가 계산한 값(`computedFacts`)을 프롬프트 마지막 줄 「Server facts」로 넣어 모델이 셈을 다시 하지 않게 함 ② 도구를 부르지 않은 응답은 1회만 다시 시도하고, 그래도 없으면 `ai_no_reply`에 `reason`(`no_tool_call`·`truncated`)과 `retried`를 붙임 ③ A/B 하네스(질문 20개 × 모델 4개 × 3회, 지연은 중앙값, 채점은 사람이). 기본 모델·env 상수는 바꾸지 않았다.
+- 검증: 클라우드 node 22에서 `npm test` 통과(지금 576건·실패 0, 새 시험 6건). 하네스는 `--dry-run`만(호출 0회).
+- 확인 안 함: 실제 Bedrock 호출(전후 응답 3개 비교, A/B 표 20×4), 서울 인리전 모델 ID(하네스의 `MODELS.seoul`은 미확인 값), 크레딧 적용 상품·만료일.
+- 하지 않은 것: `/ai/converse`의 도구 강제(실측 뒤에 정함), 모델 교체, 배포.
+- 남은 것(대표 몫): AWS 자격 증명이 있는 곳에서 `node scripts/ab-bedrock.mjs` 실행(호출 약 240회, 크레딧 사용) → 표를 보고 모델 교체 여부 결정.
+- 물음: A/B 실제 실행을 누가 할지 정해 주세요. (추천) 맥 메인 세션이 대표 지시로 1회 실행하고 표를 `docs/BEDROCK_AB.md`에 붙인다.

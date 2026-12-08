@@ -69,6 +69,7 @@ struct AppShellView: View {
         .appleWatchInstallPrompt(model: model, isBlocked: isFirstRunTutorialPending || isInitialLaunchOverlayVisible)
         .fullScreenCover(isPresented: firstRunTutorialBinding) {
             FirstRunTutorialView(model: model) { finishFirstRunTutorial() }
+                .planScreen(.first_run)
         }
         .font(.taption(size: 17))
         .tint(Color.tpPrimaryFill)
@@ -309,6 +310,9 @@ struct AppShellView: View {
         guard !hasRenderedInitialDestination else { return }
         hasRenderedInitialDestination = true
         recordLaunchGate("destination_rendered")
+        // PHG1208A01: 콜드 스타트로 첫 화면이 그려진 때 한 번(백그라운드 복귀에는 보내지 않는다).
+        PlanAnalytics.appOpen(launchMS: initialLaunchStartedAt.map { Int((ProcessInfo.processInfo.systemUptime - $0) * 1000) })
+        PlanAnalytics.screen(.schedule)
         advanceInitialLaunchProgress(to: 0.36)
         dismissInitialLaunchOverlayIfReady()
     }
@@ -627,6 +631,7 @@ struct AppShellView: View {
 
     private func finishFirstRunTutorial() {
         isFirstRunTutorialPending = false
+        PlanAnalytics.feature(.first_run, "finished")
         Task { @MainActor in
             await activateRequiredSensorsIfReady()
             await reconcileSensorLiveActivity()
