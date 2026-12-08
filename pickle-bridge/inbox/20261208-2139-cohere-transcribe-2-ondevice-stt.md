@@ -1,7 +1,7 @@
 ---
 id: 20261208-2139-cohere-transcribe-2-ondevice-stt
 created_at: 2026-12-08T21:39:00+09:00
-status: pending
+status: blocked
 title: BOKKI Plan 온디바이스 STT 후보 — Cohere Transcribe 2.0 Nano CoreML 검토 (전제 정정: 앱에 전사 경로가 아직 없음)
 from: 비야
 request_id: CTR1208A02
@@ -110,3 +110,19 @@ basis: 대표 지시(2026-12-08) 「Taption down. Bokki plan. Finalier」 세 �
 - CoreML 변환본: <https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml> · <https://huggingface.co/FluidInference/cohere-transcribe-2.0-coreml>
 - FluidAudio 문서·릴리스: <https://github.com/FluidInference/FluidAudio/blob/main/Documentation/ASR/Cohere.md> · <https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.6>
 - 공식 문서: <https://docs.cohere.com/docs/transcribe>
+
+## 클로드 코드 회신
+
+- 처리: 막힘 (대표 결정 대기, 코드 변경 없음)
+- 요청 ID: CTR1208A02
+- 시작·끝: 2026-12-08 22:08 ~ 22:12 KST
+- 커밋: 없음
+- 세션: 클라우드 세션(메인 개발 세션 아님), 브랜치 `claude/project-thread-3aihcl`. 대표 지시 2026-12-08 「브릿지 확인」.
+- 물음(6절 그대로 대표께 결정 카드로 올림): 전사 기능을 넣을까? (A) 지금은 넣지 않는다 (B) 음성 메모를 글로 바꾸는 것부터, 엔진은 Cohere Nano와 Apple Speech를 같은 소리로 비교해 정한다 (추천, 지시서 기본 권고) (C) 실시간 받아쓰기까지. (B)·(C)는 FluidAudio 패키지 추가 승인이 함께 필요하다.
+- 확인 안 함: 지시서의 수치(모델 크기·속도·오류율)는 다시 재지 않았다.
+- 추가(2026-12-08 22:10 KST): 대표 결정(결정 카드) — 1번은 **(C) 실시간 받아쓰기까지**. 2번(엔진)과 3번(FluidAudio 패키지 추가)은 카드에서 묻지 않아 아직 미정이다. 다음 일: 실시간 받아쓰기 설계(마이크 권한·입력 자리·엔진 비교 방법)를 먼저 문서로 내고 2·3번을 그때 함께 묻는다. 코드는 아직 바꾸지 않았다.
+- 추가(2026-12-08 22:25 KST): 설계안을 `docs/LIVE_DICTATION_PLAN.md`에 올렸다. 2번(엔진)은 「실시간은 Apple Speech 먼저, Cohere Nano는 음성 메모 변환 단계에서 비교」를 추천으로 대표께 물었다. 3번(FluidAudio)은 그 비교 뒤로 미루는 안이다.
+- 추가(2026-12-08 22:26 KST): 대표 결정(결정 카드) — 2번은 **(C) 둘 다 넣고 설정에서 고르기**, 3번 FluidAudio 패키지 추가도 그 선택에 포함해 승인. 구현 순서: 엔진 경계 + Apple Speech → Cohere Nano(FluidAudio) → 설정 항목.
+- 정정(2026-12-08 22:35 KST): 지시서 1절 「전사 경로가 없다」는 사실과 다르다. `TaptionPlan/UI/MapHomeScreenRecording.swift`의 `MapHomeDictation`이 `SFSpeechRecognizer`(기기 안 인식 강제, 힌트 주입)로 실시간 받아쓰기를 이미 하고, AI 대화창·미니 채팅·메모 입력 세 곳에서 쓴다(`Info.plist`에 음성 인식 권한 문구도 있음, VOI1126A01). 1절의 검색은 `Speech`라는 **파일 이름**만 봐서 놓친 것으로 보인다. 그래서 대표 결정에서 남는 일은 Cohere Nano를 둘째 엔진으로 더하는 것뿐이고, 전제가 바뀌어 대표께 다시 물었다. FluidAudio는 아직 추가하지 않았다.
+- 추가(2026-12-08 22:45 KST): 정정을 알린 뒤 대표 결정(결정 카드) — **「그래도 Cohere Nano 더하기」**. FluidAudio 0.18.6을 앱 target에 고정해 붙이고 둘째 엔진·설정·모델 내려받기를 구현했다(`test.md` CTR1208A02, `docs/LIVE_DICTATION_PLAN.md` 0-1절). 실기기 확인(모델 받기·한국어 품질·속도)이 남아 이 문서는 blocked로 둔다.
+- 추가(2026-12-08 23:35 KST): 맥 확인(커밋 1909c64) — Debug 빌드 통과, 시험 190건 중 통과 185·실패 0·건너뜀 5(이번 변경과 무관), GitHub CI 통과. 앱 크기(시뮬레이터 Debug) 약 485MB → 약 529MB(+약 44MB, Release는 재지 않음). 확인 안 함: 실기기에서 모델 내려받기·한국어 품질·속도·발열. 그래서 blocked 유지.

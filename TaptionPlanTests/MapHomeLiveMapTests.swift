@@ -491,6 +491,79 @@ final class MapHomeLiveMapTests: XCTestCase {
         XCTAssertEqual(MapHomeRecordingLayers(rawValue: changed.rawValue), changed)
     }
 
+    // MARK: - 받아쓰기 엔진 고르기 · Cohere Nano (CTR1208A02)
+
+    /// Cohere를 골랐어도 모델이 없거나 모르는 언어면 Apple 인식으로 돌아간다.
+    func testDictationEngineFallsBackToAppleWithoutModelOrLanguage() {
+        XCTAssertEqual(DictationCohere.languageCode(forLocale: "ko-KR"), "ko")
+        XCTAssertEqual(DictationCohere.languageCode(forLocale: "zh_Hans_CN"), "zh")
+        XCTAssertNil(DictationCohere.languageCode(forLocale: "th-TH"))
+        XCTAssertEqual(DictationCohere.engine(preference: .cohereNano, modelsReady: true, languageCode: "ko"), .cohereNano)
+        XCTAssertEqual(DictationCohere.engine(preference: .cohereNano, modelsReady: false, languageCode: "ko"), .apple)
+        XCTAssertEqual(DictationCohere.engine(preference: .cohereNano, modelsReady: true, languageCode: nil), .apple)
+        XCTAssertEqual(DictationCohere.engine(preference: .apple, modelsReady: true, languageCode: "ko"), .apple)
+        XCTAssertEqual(DictationEnginePreference(rawValue: "") ?? .apple, .apple)
+    }
+
+    /// 48kHz 소리는 세 표본씩 평균 내 16kHz가 되고, 이미 16kHz면 그대로다.
+    func testDictationResamplingAveragesDownToSixteenKilohertz() {
+        let source: [Float] = [0, 3, 6, 9, 12, 15, 1, 1, 1]
+        XCTAssertEqual(DictationCohere.resampled(source, from: 48_000), [3, 12, 1])
+        XCTAssertEqual(DictationCohere.resampled(source, from: 16_000), source)
+        XCTAssertEqual(DictationCohere.resampled([], from: 48_000), [])
+        XCTAssertEqual(DictationCohere.resampled([Float](repeating: 0.5, count: 44_100), from: 44_100).count, 16_000)
+    }
+
+    /// 새 소리가 쌓였을 때만 다시 받아 적고, 구간이 길어지면 확정한 글자 뒤로 이어 간다.
+    func testDictationCohereWindowDecodesCommitsAndJoins() {
+        var window = DictationCohereWindow()
+        let rate = 16_000.0
+        XCTAssertFalse(window.shouldDecode(sampleCount: 8_000, sampleRate: rate)) // 0.5초: 너무 짧다
+        XCTAssertTrue(window.shouldDecode(sampleCount: 16_000, sampleRate: rate))
+        XCTAssertTrue(window.receive(" 어제 이동 거리는 ", sampleCount: 16_000, sampleRate: rate))
+        XCTAssertEqual(window.text, "어제 이동 거리는")
+        XCTAssertFalse(window.shouldDecode(sampleCount: 17_000, sampleRate: rate)) // 새 소리 0.06초
+        XCTAssertFalse(window.receive("어제 이동 거리는", sampleCount: 24_000, sampleRate: rate)) // 글자가 그대로면 침묵으로 본다
+        XCTAssertFalse(window.shouldCommit(sampleCount: 24_000, sampleRate: rate))
+        XCTAssertTrue(window.shouldCommit(sampleCount: Int(rate * 28), sampleRate: rate))
+        window.commit()
+        XCTAssertTrue(window.shouldDecode(sampleCount: 16_000, sampleRate: rate)) // 새 구간은 처음부터 센다
+        XCTAssertTrue(window.receive("얼마야", sampleCount: 16_000, sampleRate: rate))
+        XCTAssertEqual(window.text, "어제 이동 거리는 얼마야")
+        XCTAssertTrue(window.receive("", sampleCount: 20_000, sampleRate: rate))
+        XCTAssertEqual(window.text, "어제 이동 거리는")
+    }
+
+    /// 모델은 세 파일이 모두 있을 때만 준비된 것으로 보고, 여유 공간이 모자라면 받지 않는다.
+    func testDictationModelNeedsAllFilesAndFreeSpace() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-model-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertNil(DictationModelStore.modelDirectory(root: root))
+        let folder = root.appendingPathComponent(DictationModelStore.folderName)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in DictationModelStore.requiredFiles.dropLast() {
+            try Data().write(to: folder.appendingPathComponent(name))
+        }
+        XCTAssertNil(DictationModelStore.modelDirectory(root: root))
+        try Data().write(to: folder.appendingPathComponent(DictationModelStore.requiredFiles.last!))
+        XCTAssertEqual(DictationModelStore.modelDirectory(root: root)?.standardizedFileURL, folder.standardizedFileURL)
+        XCTAssertFalse(DictationModelStore.hasRoom(freeBytes: 1_000_000_000))
+        XCTAssertTrue(DictationModelStore.hasRoom(freeBytes: 2_000_000_000))
+        XCTAssertTrue(DictationModelStore.hasRoom(freeBytes: nil))
+    }
+
+    /// 탭이 모은 소리에서 확정한 구간만 버리고, 그 사이 들어온 소리는 남긴다.
+    func testDictationSampleBoxDropsOnlyCommittedSamples() {
+        let box = DictationSampleBox()
+        [Float](repeating: 1, count: 4).withUnsafeBufferPointer { box.append($0) }
+        let taken = box.snapshot().count
+        [Float](repeating: 2, count: 2).withUnsafeBufferPointer { box.append($0) }
+        box.dropFirst(taken)
+        XCTAssertEqual(box.snapshot(), [2, 2])
+        box.dropFirst(10)
+        XCTAssertEqual(box.snapshot(), [])
+    }
+
     // MARK: - 메모 받아쓰기
 
     /// 구간이 바뀐 뒤 새 구간이 앞 구간 끝말을 다시 들려줘도 한 번만 남는다(VOI1126A01).
