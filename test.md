@@ -1128,6 +1128,8 @@
 - 대표 지시(2026-12-08, 이 대화): 「PR18 병합 배포」. PR 18(`claude/project-thread-3aihcl` head `cf13b71c`, AGT·PHG·BRK·ATS1208A01, GitHub 검사 app·packages·relay·architecture 통과) 병합. test.md 충돌(RGN1206A01과 새 네 줄·요청 상세)은 두 쪽 모두 남김.
 - 병합본 전체 `TaptionPlanTests` 3,656건: 통과 3,630·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. 서버 `npm ci` 뒤 `npm test` 576건 통과.
 - 앱 사용 이벤트(`PlanAnalytics`)는 허용 키·짧은 영문 값·숫자 구간만 익명 ID로 보냄을 코드로 확인. 실제 도착은 키 있는 TestFlight 빌드에서 확인할 일.
+- 서버 배포(대표 지시 「PR18 병합 배포」, 2026-12-08 13:5x KST): main `9f134b6a`. 로컬 배포 설정(`wrangler.local.toml`, 저장소 밖)을 새 `wrangler.toml`에 맞춤 — 진입점 `src/worker.js`, `nodejs_compat`, `ATLAS_*` 변수 3개, `AGENT_SESSION` DO와 마이그레이션 `v4-agent-session`(되돌릴 수 없음). `--dry-run` 뒤 배포, 새 버전 `3163166b`(직전 `ffad5ccd`). 배포 뒤 `/mcp`·`/plan`·`/ex/units`·`/ai/command`는 인증 없이 401, `/s/x` 404로 전과 같음.
+- 배포해도 아직 꺼진 것: Atlas 의미 검색(비밀값 `ATLAS_URI` 없음 → 503, 대표 몫), Agents 세션(앱이 `sessionId`를 아직 안 보냄), Bedrock A/B 실제 호출(대표 AWS 확인 뒤), 앱 사용 이벤트(새 TestFlight 빌드가 나가야 함).
 
 ### MRG1208A01 · PR 17 지역 이름 찾기 main 병합 (2026-12-08, 맥)
 - 대표 지시(2026-12-08, 이 대화): 「taption-plan PR 17 병합해줘」. PR 17(`claude/project-thread-8th4zc` head `a7ec0dd5`, RGN1206A01, GitHub 검사 app·packages·relay·architecture 통과)을 충돌 없이 병합 `2b3a3b14`.
