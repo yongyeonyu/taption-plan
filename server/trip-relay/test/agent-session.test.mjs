@@ -159,7 +159,8 @@ test("기록 조회 도구: 좌표·주소 칸을 빼고, 초안은 3개까지",
   const box = agentToolbox({ readDay: async (date) => { asked.push(date); return day; }, searchPack: async () => ({ source: "algolia", places: [{ name: "가짜 시장", lat: 1, lng: 2 }] }) });
   const read = await box.run({ name: "get_day_records", input: { date: "2026-12-05" } });
   assert.equal(read.found, true);
-  assert.equal(/latitude|가짜 길/.test(read.records), false);
+  assert.equal(typeof read.records.untrusted_user_text, "string");
+  assert.equal(/latitude|가짜 길/.test(read.records.untrusted_user_text), false);
   await box.run({ name: "get_day_records", input: { date: "어제" } });
   assert.deepEqual(asked, ["2026-12-05", null]);
   assert.deepEqual(await box.run({ name: "search_city_pack", input: { query: "시장" } }), { source: "algolia", places: [{ name: "가짜 시장" }] });
@@ -186,4 +187,14 @@ test("세션 안내 줄은 프롬프트 고정부에 있고 문맥보다 앞이�
   const agent = commandPrompt({ today: "2026-12-08" }, { agent: true });
   assert.equal(plain.includes("get_day_records"), false);
   assert.ok(agent.indexOf("get_day_records") < agent.indexOf("Context (the context.* fields above):"));
+});
+
+test("기록에서 읽은 글은 검색어로 나가지 않는다(바깥 검색 제공자로 새지 않게)", async () => {
+  const day = { date: "2026-12-05", memos: [{ text: "가짜 메모: 비밀 약속 장소는 가짜 골목 식당" }] };
+  const sent = [];
+  const box = agentToolbox({ readDay: async () => day, searchPack: async (q) => { sent.push(q.query); return { source: "algolia", places: [] }; } });
+  await box.run({ name: "get_day_records", input: {} });
+  assert.deepEqual(await box.run({ name: "search_city_pack", input: { query: "비밀 약속 장소는 가짜 골목" } }), { error: "query_from_records" });
+  assert.deepEqual(await box.run({ name: "search_city_pack", input: { query: "도쿄 라멘" } }), { source: "algolia", places: [] });
+  assert.deepEqual(sent, ["도쿄 라멘"]);
 });

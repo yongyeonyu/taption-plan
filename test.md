@@ -246,6 +246,7 @@
 - 해결: `ATLAS_URI`가 있을 때만 공식 `mongodb` 드라이버(7.10.0)로 요청마다 연결을 열고 닫음(Data API는 종료). 문서 수 상한(전체 20,000·사용자당 3,000) 넘으면 `507 search_storage_full`, 503 원인을 `connect_failed`·`auth_denied`·`index_missing`으로 나눠 응답·로그에 남김(접속 문자열·호스트 이름 없음). 계정 자료 지우기·운영 표도 연결을 닫게 고침. `wrangler.toml`에 이름 변수 셋.
 - 검증 기준: `ATLAS_URI`가 있을 때 스테이징에서 색인·조회 200, 같은 문서 두 번 upsert 1건, 소유자 문서만 삭제, URI 없으면 지금과 같음, 저장 문서에 원문 없음(실제 조회), 기존 시험 전부 통과.
 - 2026-12-08 클라우드(node 22): `npm test` 576건 통과·실패 0(새 `test/atlas-store.test.mjs` 6건, 가짜 드라이버). `wrangler deploy --dry-run` 묶음 성공(gzip 약 463KB). 로컬 Workers 런타임에서 드라이버가 읽히고, 닿지 않는 주소에 5초 뒤 `connect_failed`로 분류되는 것 확인.
+- 2026-12-08 리뷰 반영: 동시 색인이 상한 확인을 함께 지나가는 경우를 막으려고 새 문서를 쓴 뒤 다시 세고, 넘었으면 방금 넣은 문서를 도로 뺀다. `npm test` 578건 통과·실패 0.
 - 확인 안 함: 진짜 Atlas 접속(자격 증명 없음) — 색인·조회 200, 벡터 인덱스 조회, 저장 문서 실제 모양, 요청당 연결 시간.
 - 하지 않은 것: 서버 배포, 비밀값 주입, Atlas 콘솔 작업, 유료 클러스터.
 
@@ -270,6 +271,7 @@
 - 해결: `route.reason`이 `travel`·`freeform`인 요청만 세션 DO(`AgentSession`, `Lifecycle.install(this)`, SQLite)로 잇는다. 도구 3개(하루 기록 조회·도시 팩 검색·일정 초안 검사), 도구 실패는 재시도 1회 뒤 `partial`·`toolFailures`로 그대로 알림. 세션에는 봉인한 대화 줄만 두고 30분 뒤 지운다. 앱 계약은 `sessionId`(요청, 선택)·`session`(응답)만 더함. 설명은 `server/trip-relay/README.md` 「세션 실행층」.
 - 검증 기준: 서버 시험 전부 통과, 새 라우팅·세션 재개·중복 방지 단위 시험, 스테이징에서 「이번 주말 여행 정리해줘」 한 요청에 조회 → 검색 → 초안 3개, 무료 한도 계산 문서.
 - 2026-12-08 클라우드(node 22): `npm test` 564건 통과·실패 0(기존 552 + 새 12, `test/agent-session.test.mjs`). `wrangler deploy --dry-run`(4.171.1) 묶음 성공, `AGENT_SESSION` 바인딩 표시. 로컬 Workers 런타임(`wrangler dev`)에서 DO만 따로 띄워 읽기·쓰기·판 번호 충돌·만료 알람(이어진 세션은 다시 걸고 끝난 세션은 지움) 확인.
+- 2026-12-08 리뷰 반영: 기록 조회 결과를 `untrusted_user_text`로 표시하고, 기록에서 읽은 글(공백 뺀 연속 8자)이 든 검색어는 `query_from_records`로 거절(바깥 검색 제공자로 새지 않게). `npm test` 578건 통과·실패 0.
 - 확인 안 함: 스테이징·실제 모델 호출(자격 증명 없음), 전체 Worker를 `nodejs_compat`로 띄운 실행, 앱 쪽 `sessionId` 전송(앱은 고치지 않음 — 지금 앱은 요청마다 새 세션).
 - 하지 않은 것: 모델 교체, 프로덕션 배포, 앱 UI.
 

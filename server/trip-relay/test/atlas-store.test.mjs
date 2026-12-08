@@ -1,7 +1,7 @@
 // ATS1208A01: Atlas 검색 저장소 연결. 진짜 Atlas·드라이버를 부르지 않는다(가짜 클라이언트). 접속 문자열·값은 모두 가짜다.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SEARCH_CAPS, SEARCH_DIM, atlasConfig, deleteIndexRoute, eraseSearch, indexRoute, openSearchStore, queryRoute, searchFailure, searchOwner } from "../src/search-store.js";
+import { SEARCH_CAPS, SEARCH_DIM, atlasConfig, atlasStore, deleteIndexRoute, eraseSearch, indexRoute, openSearchStore, queryRoute, searchFailure, searchOwner } from "../src/search-store.js";
 import { makeEnv } from "./fakes.mjs";
 
 const URI = "mongodb+srv://fake-user:fake-pass@cluster.example.invalid/";
@@ -16,7 +16,8 @@ class FakeCollection {
   async findOne(filter) { this.step("findOne"); const row = this.rows.get(filter._id); return row && row.owner_hash === filter.owner_hash ? { _id: row._id } : null; }
   async countDocuments(filter) { this.step("countDocuments"); return [...this.rows.values()].filter((r) => r.owner_hash === filter.owner_hash).length; }
   async estimatedDocumentCount() { this.step("estimatedDocumentCount"); return this.rows.size; }
-  async updateOne(filter, update) { this.step("updateOne"); this.rows.set(filter._id, { ...update.$set }); return { upsertedCount: 1 }; }
+  async updateOne(filter, update) { this.step("updateOne"); const fresh = !this.rows.has(filter._id); this.rows.set(filter._id, { ...update.$set }); return { upsertedCount: fresh ? 1 : 0 }; }
+  async deleteOne(filter) { this.step("deleteOne"); return { deletedCount: this.rows.delete(filter._id) ? 1 : 0 }; }
   async deleteMany(filter) {
     this.step("deleteMany");
     let deleted = 0;
@@ -139,4 +140,22 @@ test("503의 원인을 넷으로 나눠 남기고, 접속 문자열·호스트 �
     const empty = fakeDriver();
     assert.deepEqual(await body(await queryRoute(context(), { vector: vector() }, empty.open)), [200, { format: "bokki-search-hits", version: 1, hits: [] }]);
   } finally { console.warn = warn; }
+});
+
+test("문서 수 상한: 동시에 들어온 새 문서가 확인을 함께 지나가도 상한을 넘겨 남지 않는다", async () => {
+  const collection = new FakeCollection();
+  const store = atlasStore(collection, { caps: { total: 100, perUser: 2 } });
+  const one = (id) => ({ ownerHash: "o1", docId: id, kind: "memos", day: "2026-12-08", vector: [0], updatedAt: 1 });
+  assert.deepEqual(await store.upsert(one("a")), { ok: true });
+  // 확인(findOne·count) 사이에 다른 요청의 쓰기가 끼어들게 한다.
+  const count = collection.countDocuments.bind(collection);
+  let raced = false;
+  collection.countDocuments = async (filter) => {
+    const n = await count(filter);
+    if (!raced) { raced = true; collection.rows.set("o1:x", { _id: "o1:x", owner_hash: "o1" }); }
+    return n;
+  };
+  assert.deepEqual(await store.upsert(one("b")), { ok: false, full: "user" });
+  assert.equal(collection.rows.has("o1:b"), false);
+  assert.equal(collection.rows.size, 2);
 });

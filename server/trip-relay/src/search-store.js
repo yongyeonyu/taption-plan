@@ -59,7 +59,16 @@ export function atlasStore(collection, { index = "bokki_search_vector", caps = n
       if (await collection.countDocuments({ owner_hash: doc.ownerHash }) >= caps.perUser) return { ok: false, full: "user" };
       if (Number(await collection.estimatedDocumentCount()) >= caps.total) return { ok: false, full: "total" };
     }
-    await collection.updateOne({ _id: row._id, owner_hash: doc.ownerHash }, { $set: row }, { upsert: true });
+    const written = await collection.updateOne({ _id: row._id, owner_hash: doc.ownerHash }, { $set: row }, { upsert: true });
+    // 동시에 들어온 새 문서들이 같은 확인을 함께 지나갈 수 있다 → 쓴 뒤 한 번 더 세고, 넘었으면 방금 넣은 문서를 도로 뺀다.
+    if (caps && Number(written?.upsertedCount ?? 0) > 0) {
+      const full = await collection.countDocuments({ owner_hash: doc.ownerHash }) > caps.perUser ? "user"
+        : Number(await collection.estimatedDocumentCount()) > caps.total ? "total" : null;
+      if (full) {
+        await collection.deleteOne({ _id: row._id, owner_hash: doc.ownerHash });
+        return { ok: false, full };
+      }
+    }
     return { ok: true };
   };
   return {
