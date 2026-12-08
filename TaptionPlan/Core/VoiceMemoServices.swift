@@ -258,7 +258,8 @@ final class DictationSampleBox: Sendable {
     private let samples = OSAllocatedUnfairLock<[Float]>(initialState: [])
 
     func append(_ buffer: UnsafeBufferPointer<Float>) {
-        samples.withLock { $0.append(contentsOf: buffer) }
+        let chunk = Array(buffer) // 포인터는 잠금 안으로 넘기지 못한다(Sendable 아님)
+        samples.withLock { $0.append(contentsOf: chunk) }
     }
 
     func snapshot() -> [Float] { samples.withLock { $0 } }
@@ -363,10 +364,10 @@ final class DictationModelStore {
     }
 
     /// 내려받는 크기(인코더 345MB + 디코더 160MB)와 시작 전에 필요한 여유 공간.
-    static let downloadBytes: Int64 = 505_000_000
-    static let requiredFreeBytes: Int64 = 1_200_000_000
-    static let requiredFiles = ["cohere_encoder.mlmodelc", "cohere_decoder_cache_external_v3.mlmodelc", "vocab.json"]
-    static let folderName = "cohere-transcribe-2.0-nano/q8"
+    nonisolated static let downloadBytes: Int64 = 505_000_000
+    nonisolated static let requiredFreeBytes: Int64 = 1_200_000_000
+    nonisolated static let requiredFiles = ["cohere_encoder.mlmodelc", "cohere_decoder_cache_external_v3.mlmodelc", "vocab.json"]
+    nonisolated static let folderName = "cohere-transcribe-2.0-nano/q8"
 
     private(set) var state: State = .missing
     private var task: Task<Void, Never>?
