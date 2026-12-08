@@ -1124,6 +1124,12 @@
 
 ## 검증 기록
 
+### TFB1208A01 · TestFlight 빌드 411 (2026-12-08, 맥)
+- 대표 지시(2026-12-08, 이 대화): 「올려」(앱 변경 — 사용 이벤트·지역 이름 찾기 — 을 TestFlight 411로).
+- 판 `7f836486`(PR 17·PR 18 포함). 시험 근거: 병합본 전체 `TaptionPlanTests` 3,656건 통과 3,630·실패 0·건너뜀 26, 구조 지표·엔진 경계 통과(MRG1208A03).
+- `release.sh`로 빌드 411 업로드, 처리 VALID, 내부 그룹 연결. 보고서 `build/validation/TFB1208A01/`. 외부 그룹(베타 심사)은 대표 지시를 기다림.
+- 미확인: 411 실기기 설치·실행, PostHog 앱 이벤트 실제 도착, 실기기 지역 질문.
+
 ### MRG1208A03 · PR 18 브리지 지시서 4건 main 병합과 서버 배포 (2026-12-08, 맥)
 - 대표 지시(2026-12-08, 이 대화): 「PR18 병합 배포」. PR 18(`claude/project-thread-3aihcl` head `cf13b71c`, AGT·PHG·BRK·ATS1208A01, GitHub 검사 app·packages·relay·architecture 통과) 병합. test.md 충돌(RGN1206A01과 새 네 줄·요청 상세)은 두 쪽 모두 남김.
 - 병합본 전체 `TaptionPlanTests` 3,656건: 통과 3,630·실패 0·건너뜀 26. 구조 지표 기준선·엔진 경계 통과. 서버 `npm ci` 뒤 `npm test` 576건 통과.
