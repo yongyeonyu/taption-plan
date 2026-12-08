@@ -1,7 +1,7 @@
 ---
 id: 20261208-2132-apps-in-toss-bokki-plan
 created_at: 2026-12-08T21:32:00+09:00
-status: pending
+status: blocked
 title: BOKKI Plan 앱인토스(Apps in Toss) 1호 미니앱 — MVP 범위·WebView SDK 3.x 구조·결제/정산/심사 준비
 from: 비야
 request_id: TOS1208A01
@@ -485,3 +485,19 @@ export async function tossFetch(env, url, init = {}) {
 - `## 6-2`만 따라 하면 판매가가 Apple 값과 같아진다.
 - `## 9`의 27개 항목이 화면·코드로 대응된다.
 - `## 14`가 이 문서가 **모르는 것**을 숨기지 않는다.
+
+## 클로드 코드 회신
+
+- 처리: 일부 (P1~P4 끝, P5부터는 인증서·콘솔이 필요해 멈춤)
+- 요청 ID: TOS1208A01
+- 시작·끝: 2026-12-08 22:12 ~ 22:20 KST
+- 커밋: 이 회신과 같은 푸시의 `TOS1208A01` 커밋
+- 세션: 클라우드 세션(메인 개발 세션 아님), 브랜치 `claude/project-thread-3aihcl`. 대표 지시 2026-12-08 「브릿지 확인」.
+- P0 선택안: 대표 답이 없어 지시서대로 **5-2 A(독립 사용자) · 6-5 A(별개 구매) · 가계부 1안(기기 저장)** 으로 진행했다.
+- 바꾼 파일: `mini/`(새 폴더 전부), `test.md`. iOS 프로젝트·`.github`·`server/`는 손대지 않았다.
+- 한 일: P1 골격(SDK 3.12.2, `apps-in-toss.config.ts`, 해시 라우팅, `.ait` 빌드) · P2 여행 목록·상세(읽기 전용, 이 기기 사본 + `GET /plan`) · P3 AI 초안(`POST /ai/command`, `route.reason=travel`, 같은 글은 같은 `reqId`) · P4 가계부(입력·합계·예산·N빵·CSV 내보내기/가져오기, 이 기기 저장). 설명은 `mini/README.md`.
+- 검증: vitest 18건 통과, 타입 검사 통과, `.ait` 약 433KB 생성, 빌드 번들을 로컬 브라우저로 열어 네 화면과 새로고침 뒤 가계부 유지·뒤로가기 확인.
+- 확인 안 함: AIT Devtools mock, 토스 앱 QR, 실제 서버 호출, `appName` 콘솔 일치, 안드로이드 백버튼, 토스 앱 안 CSV 저장(12절 3의 QR 부분과 5~8).
+- 지시서와 다른 점: TDS는 공급자와 `Button`만 썼다(입력칸·목록은 기본 요소). `x-anon-key`를 서버가 아직 몰라 지금은 목록 받기·AI 초안이 실패 안내로 끝난다(P5가 들어가야 붙는다).
+- 남은 것: P5 서버 `POST /mini/session`·CORS·검증 캐시(코드는 인증서 없이 먼저 짤 수 있고 바인딩이 없으면 503) · P6 인앱 결제 · P7~P9(대표 몫: 콘솔 `appName` 확인, mTLS 인증서 발급·업로드, 상품·사업자·정산, QR 테스트, 검수).
+- 물음: 콘솔에 등록한 `appName`이 `bokki-plan`이 맞는지 알려 주세요(한 번 등록하면 바꿀 수 없어 설정 파일과 같아야 한다).

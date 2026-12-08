@@ -1,0 +1,35 @@
+# BOKKI Plan 미니앱 (앱인토스) — TOS1208A01
+
+브리지 `20261208-2132-apps-in-toss-bokki-plan.md`의 P1~P4. iOS 프로젝트·CI와 따로 도는 웹 번들이다(Vite + React 18 + 앱인토스 WebView SDK 3.12.2 + TDS).
+
+## 화면
+
+| 경로 | 화면 | 자료 |
+| --- | --- | --- |
+| `#/trips` | 여행 목록(예정·지난 여행, D-day) | 이 기기 사본 + 서버가 받아 둔 여행(`GET /plan`) |
+| `#/trips/:id` | 여행 상세(일자별 타임라인, 읽기 전용) | 이 기기 사본 |
+| `#/trips/new` | AI 일정 초안(한 문장 → 초안 확인 → 저장) | `POST /ai/command`, `route.reason = travel` |
+| `#/trips/:id/ledger` | 여행 가계부(지출·합계·예산·N빵·CSV) | 이 기기에만 저장(1안) |
+
+## 지키는 것
+
+- 로그인 화면·자동 바텀시트 없음. 사용자 식별은 `User.getAnonymousKey()` 하나(`src/sdk.ts`), 실패해도 화면은 뜨고 안내만 한다.
+- 서버 호출은 `src/api/relay.ts` 한 곳을 지난다. HTTPS만, 쿠키 없음, 헤더는 `x-anon-key`. 좌표·카드번호·주민번호 모양이 든 본문은 보내지 않는다. 자동 재시도 없음.
+- 자체 뒤로가기 버튼·자사 로고·iframe·외부 이동 없음. CSR 번들만(SSR 없음). 라이트 모드만.
+- 서버 주소는 `VITE_RELAY_BASE`(`.env.local`)로만 받는다. 저장소에 적지 않는다. 비우면 서버 없이 이 기기 자료만으로 뜬다.
+
+## 명령
+
+```sh
+npm install
+npm test          # vitest
+npm run typecheck
+npm run dev       # 로컬 브라우저
+npm run build     # vite build && ait build → bokki-plan.ait
+```
+
+## 아직 없는 것
+
+- 서버의 익명 키 세션(`POST /mini/session`, mTLS 검증)과 CORS 허용(P5). 그 전에는 서버가 `x-anon-key`를 몰라 목록 받기·AI 초안이 실패 안내로 끝난다.
+- 인앱 결제(P6), 콘솔 등록·QR 테스트·검수(P7~P9, 대표 몫).
+- TDS는 공급자와 `Button`만 썼다. 입력칸·목록은 기본 요소에 스타일을 입혔다(TDS 부품으로 바꾸는 일은 QR 테스트 때 함께).
