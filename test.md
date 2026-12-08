@@ -1124,6 +1124,14 @@
 
 ## 검증 기록
 
+### RVQ1208A02 · 느림을 보는 PostHog 성능 이벤트 (2026-12-08, 맥)
+- 대표 「앱이 너무 느려. 포스트호그 로그 확인 되나」 → 확인: 최근 3일 BOKKI Plan 이벤트 13건(기기 3대), `launch_ms`가 시작 준비 뒤부터 재 0~13ms로만 찍혀 쓸모없고, 멈춤·AI 대기 지표 없음, 진단 로그 올리기 30일 0건. 대표 지시 「측정 넣어」.
+- `app_open.launch_ms`를 프로세스 시작부터로(`PlanAnalytics.sinceProcessStartMS`). 로딩 화면이 걷힐 때 `perf launch_ready`(구간 0-1999/2000-3999/4000-7999/8000+).
+- `PlanMainHangWatch`: 메인 밖에서 0.5초마다 메인으로 건너가 0.4초 넘게 늦으면 `perf main_hang`(앱이 앞에 있을 때만, 뒤에서 돌아온 사이는 뺌). 시험 실행 땐 꺼짐.
+- 손짓·팝업 끊김 측정(`interaction_stats`) 가운데 가장 긴 틱 50ms 이상은 `perf ui_<이름>`으로도 보냄(측정용 bench_ 이름 제외). AI 답 기다린 시간 `perf assistant_reply`·`assistant_record_answer`(성공·실패). `perf`에 지금 화면(`screen`)과 `value_bucket`을 붙임. 모두 기존 허용 키·60초 60건 상한 안.
+- 전체 `TaptionPlanTests` 3,660건 통과 3,634·실패 0·건너뜀 26(새 `PlanPerfSignalTests` 4건 포함), 구조 지표·엔진 경계 통과. 첫 빌드는 초기화 격리 오류로 실패해 `@MainActor enum`으로 다시 씀(구조 지표 unchecked_sendable·main_queue 늘지 않게).
+- 실제 값은 이 코드가 든 TestFlight 빌드를 쓴 뒤 PostHog `perf`에서 확인.
+
 ### RVQ1208A01 · AI 대화 「BMW 매장에 언제 갔지」 오답과 입력줄 단추 (2026-12-08, 맥)
 - 대표 제보(2026-12-08 16:37, 빌드 411 화면): 「내가 BMW 매장에 언제 갔지」 → 서버가 장소 찾기(places)로 보내 매장 목록만 답함. 되묻자 「오늘 아침 출근 시 BMW 드라이빙 센터에 갔어요」라고 기록에 없는 방문을 지어냈고(그날 기록·지출에 BMW 없음, MCP로 확인), 「무슨소리야」「내가?」에도 같은 답을 되풀이함. 「메모로 남겼어요」는 대표가 입력칸 옆 메모 단추를 누른 것(오작동 아님).
 - 서버(`ai-gateway.js`): ① 다녀온 때를 묻는 말(`PAST_VISIT`)인데 places로 온 검색은 기기 기록 찾기(activity list, 「매장·가게·지점」 덧말 뺀 낱말)로 바꿈(`visitAsRecords`). ② 프롬프트: 가게·브랜드여도 「언제 갔지」는 records, recent·요약·recordResult에 없는 방문은 말하지 않기, 반박하면 되풀이하지 말고 다시 맞춰 보거나 틀렸다고 말하기. 시험 `test/rvq1208.test.mjs` 3건.

@@ -644,7 +644,11 @@ struct MapHomeAIMiniChat: View {
         Task { @MainActor in
             defer { isSending = false }
             let context = commandContext(base: base(), consent: consent)
-            switch await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, env: .live) {
+            let started = ProcessInfo.processInfo.systemUptime
+            let sent = await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, env: .live)
+            // RVQ1208A02: 서버 AI 답을 기다린 시간(실패 포함).
+            if case .success = sent { Self.noteWait("assistant_reply", since: started, ok: true) } else { Self.noteWait("assistant_reply", since: started, ok: false) }
+            switch sent {
             case .success(let result): await handle(result, original: text, correcting: correcting)
             case .failure(.network):
                 // 연결이 없으면 기기에 모아 두고 다음에 미니 채팅을 열 때 1단부터 이어서 처리한다.
@@ -800,12 +804,20 @@ struct MapHomeAIMiniChat: View {
         let turns = lines.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
         isSending = true
         defer { isSending = false }
+        let started = ProcessInfo.processInfo.systemUptime
         let second = await AssistantCommandGateway.send(text: original, turns: Array(turns), context: context, followUp: firstReqID, env: .live)
+        if case .success = second { Self.noteWait("assistant_record_answer", since: started, ok: true) } else { Self.noteWait("assistant_record_answer", since: started, ok: false) }
         if case .success(let reply) = second, reply.search == nil, !reply.reply.isEmpty {
             say(reply.reply)
         } else {
             say(local)
         }
+    }
+
+    /// AI 답 기다린 시간을 `perf`로(RVQ1208A02).
+    private static func noteWait(_ operation: String, since started: TimeInterval, ok: Bool) {
+        let ms = Int((ProcessInfo.processInfo.systemUptime - started) * 1_000)
+        PlanAnalytics.perf(operation, milliseconds: ms, outcome: ok ? .ok : .fail)
     }
 
     private func base() -> AssistantConverse.Context {

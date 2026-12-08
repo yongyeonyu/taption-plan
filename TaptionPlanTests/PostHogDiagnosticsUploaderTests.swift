@@ -257,3 +257,34 @@ private actor SendCounter {
     private(set) var count = 0
     func add() { count += 1 }
 }
+
+/// RVQ1208A02(대표 「앱이 너무 느려」): 느림을 보는 성능 이벤트의 순수 판정.
+final class PlanPerfSignalTests: XCTestCase {
+    func testLaunchIsMeasuredFromProcessStart() throws {
+        let ms = try XCTUnwrap(PlanAnalytics.sinceProcessStartMS())
+        XCTAssertGreaterThan(ms, 0, "시험 프로세스도 이미 떠 있던 시간이 있다")
+        XCTAssertEqual(AppShellView.launchBucket(1_500), "0-1999")
+        XCTAssertEqual(AppShellView.launchBucket(5_000), "4000-7999")
+        XCTAssertEqual(AppShellView.launchBucket(12_000), "8000+")
+    }
+
+    func testHangThresholdAndBuckets() {
+        XCTAssertNil(PlanMainHangWatch.hangMS(late: 0.39))
+        XCTAssertEqual(PlanMainHangWatch.hangMS(late: 0.75), 750)
+        XCTAssertNil(PlanMainHangWatch.hangMS(late: 120), "뒤에 있다 돌아온 시간은 막힘이 아니다")
+        XCTAssertEqual(PlanMainHangWatch.bucket(750), "400-999")
+        XCTAssertEqual(PlanMainHangWatch.bucket(2_000), "1000-2999")
+        XCTAssertEqual(PlanMainHangWatch.bucket(5_000), "3000+")
+    }
+
+    func testOnlyJankyRealInteractionsAreReported() {
+        XCTAssertTrue(PlanAnalytics.reportsInteraction(name: "popup_ai_chat", maximumMs: 80))
+        XCTAssertFalse(PlanAnalytics.reportsInteraction(name: "popup_ai_chat", maximumMs: 30))
+        XCTAssertFalse(PlanAnalytics.reportsInteraction(name: "bench_pan", maximumMs: 300))
+    }
+
+    func testPerfPropertiesSurviveSanitizing() {
+        let kept = PlanAnalytics.sanitized(["operation": "ui_popup_ai_chat", "duration_ms": 120, "value_bucket": "2-5", "screen": "assistant", "result": "ok"])
+        XCTAssertEqual(kept.count, 5)
+    }
+}

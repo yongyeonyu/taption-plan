@@ -385,11 +385,31 @@ enum PlanAnalytics {
         record("error", props)
     }
 
-    @MainActor static func perf(_ operation: String, milliseconds: Int, outcome: Outcome = .ok, sizeBucket: String? = nil) {
+    @MainActor static func perf(_ operation: String, milliseconds: Int, outcome: Outcome = .ok, sizeBucket: String? = nil,
+                                valueBucket: String? = nil) {
         guard PlanAnalyticsSession.shared.allowsLimited() else { return }
         var props: [String: Any] = ["operation": operation, "duration_ms": milliseconds, "result": outcome.rawValue]
         if let sizeBucket { props["size_bucket"] = sizeBucket }
+        if let valueBucket { props["value_bucket"] = valueBucket }
+        // RVQ1208A02: 어느 화면에서 느렸는지 함께 본다.
+        if let screen = PlanAnalyticsSession.shared.current { props["screen"] = screen.rawValue }
         record("perf", props)
+    }
+
+    /// 프로세스가 시작된 뒤 지난 ms(RVQ1208A02: 앱 아이콘을 누른 때부터 잰다). 못 읽으면 nil.
+    nonisolated static func sinceProcessStartMS(now: Date = .now) -> Int? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&mib, 4, &info, &size, nil, 0) == 0 else { return nil }
+        let start = info.kp_proc.p_starttime
+        let ms = (now.timeIntervalSince1970 - Double(start.tv_sec) - Double(start.tv_usec) / 1_000_000) * 1_000
+        return ms.isFinite && ms >= 0 && ms < 3_600_000 ? Int(ms) : nil
+    }
+
+    /// 손짓·팝업 측정(`interaction_stats`)을 PostHog로도 보낼지. 측정용 이름과 매끄러웠던 것(가장 긴 틱 50ms 미만)은 뺀다.
+    nonisolated static func reportsInteraction(name: String, maximumMs: Double) -> Bool {
+        !name.hasPrefix("bench_") && maximumMs >= 50
     }
 }
 
@@ -459,5 +479,58 @@ extension View {
     /// 이 화면이 보일 때 `screen_view`를 한 건 보내고, 닫히면 지도 홈으로 돌아온 것으로 적는다.
     @MainActor func planScreen(_ screen: PlanAnalytics.Screen) -> some View {
         onAppear { PlanAnalytics.screen(screen) }.onDisappear { PlanAnalytics.left(screen) }
+    }
+}
+
+/// RVQ1208A02(대표 「앱이 너무 느려」): 메인 스레드가 0.4초 넘게 막히면 `perf` `main_hang`으로 보낸다.
+/// 메인 밖에서 0.5초마다 메인으로 한 번 건너가 보고, 건너가는 데 늦은 만큼을 막힌 시간으로 본다.
+/// 앱이 뒤에 있다 돌아온 사이(앞으로 나온 시각이 잰 시작보다 뒤)는 세지 않는다.
+@MainActor
+enum PlanMainHangWatch {
+    nonisolated static let interval: Duration = .milliseconds(500)
+    nonisolated static let threshold: TimeInterval = 0.4
+
+    private static var started = false
+    private static var activeSince: TimeInterval = 0
+    private static var observer: NSObjectProtocol?
+
+    /// 앱이 켜질 때 한 번. 단위 시험이 앱을 띄울 때는 돌리지 않는다.
+    static func start() {
+        guard PlanAnalytics.liveConfig != nil, !started else { return }
+        started = true
+        activeSince = ProcessInfo.processInfo.systemUptime
+        observer = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+            Task { @MainActor in activeSince = ProcessInfo.processInfo.systemUptime }
+        }
+        Task(priority: .utility) { await watch() }
+    }
+
+    /// 메인 밖에서 돈다(nonisolated async).
+    nonisolated private static func watch() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: interval)
+            let sent = ProcessInfo.processInfo.systemUptime
+            await MainActor.run { arrived(sent: sent) }
+        }
+    }
+
+    private static func arrived(sent: TimeInterval) {
+        let late = ProcessInfo.processInfo.systemUptime - sent
+        guard let ms = hangMS(late: late), UIApplication.shared.applicationState == .active, activeSince < sent else { return }
+        PlanAnalytics.perf("main_hang", milliseconds: ms, valueBucket: bucket(ms))
+    }
+
+    /// 늦은 시간 → 보낼 ms. 문턱보다 짧거나 1분 넘게 늦은 것(뒤에서 멈춰 있던 것)은 nil.
+    nonisolated static func hangMS(late: TimeInterval) -> Int? {
+        guard late >= threshold, late < 60 else { return nil }
+        return Int(late * 1_000)
+    }
+
+    nonisolated static func bucket(_ ms: Int) -> String {
+        switch ms {
+        case ..<1_000: "400-999"
+        case ..<3_000: "1000-2999"
+        default: "3000+"
+        }
     }
 }
