@@ -211,6 +211,35 @@ export function readCommand(body, limits = COMMAND_LIMITS) {
 
 // MARK: 프롬프트·도구
 
+const sumMinutes = (summary) => (summary?.categories ?? []).reduce((total, c) => total + c.minutes, 0);
+function dayFacts(summary) {
+  if (!summary) return undefined;
+  const has = (key) => Number.isFinite(summary[key]);
+  return compact({
+    expenseKRW: summary.expenseKRW, incomeKRW: summary.incomeKRW,
+    netKRW: has("expenseKRW") || has("incomeKRW") ? (summary.incomeKRW ?? 0) - (summary.expenseKRW ?? 0) : undefined,
+    steps: summary.steps, sleepMinutes: summary.sleepMinutes,
+    categoryMinutes: summary.categories?.length ? sumMinutes(summary) : undefined,
+  });
+}
+
+/**
+ * BRK1208A01: 답이 자료로 정해지는 값(몇 건·오늘 합계·기록 없음)은 모델이 세지 않고 서버가 계산해 준다. 숫자와 참·거짓만 담는다.
+ * capped가 참이면 앱이 보낸 상한까지 찼다는 뜻이라 「N건 이상」으로만 말할 수 있다.
+ */
+export function computedFacts(context, limits = COMMAND_LIMITS) {
+  const recent = context?.recent?.length ?? 0, schedule = context?.schedule?.length ?? 0, memos = context?.memos?.length ?? 0;
+  const today = dayFacts(context?.todaySummary), yesterday = dayFacts(context?.yesterdaySummary);
+  return compact({
+    recordsToday: recent, recordsTodayCapped: recent >= limits.recent ? true : undefined,
+    scheduleToday: schedule, scheduleTodayCapped: schedule >= limits.schedule ? true : undefined,
+    memos,
+    hasTodayData: recent > 0 || Boolean(today && Object.keys(today).length),
+    today, yesterday,
+    found: context?.recordResult ? compact({ total: context.recordResult.total, value: context.recordResult.value, unit: context.recordResult.unit }) : undefined,
+  });
+}
+
 const ACTION_GUIDE = [
   "addSchedule: title, start (ISO 8601 with offset), end?, note?, categoryId? (only an id from context.categories), important?, plannedSpend? (KRW), target? (" + SCHEDULE_TARGETS.join("|") + "; set only when the user explicitly asks to put it in a calendar: 구글 캘린더 → google_calendar, 애플·아이폰·iCloud 캘린더 → apple_calendar, just 캘린더 → calendar; a plain 일정 추가 has no target)",
   "addMemo: text (<=1000), date? (YYYY-MM-DD), time? (HH:mm)",
@@ -226,6 +255,7 @@ export function commandPrompt(context, { agent = false } = {}) {
     "You are Bokki, the built-in assistant of the BOKKI Plan iOS app (day log, ledger, schedule, travel). The user spoke or typed one short request; it may come from on-device speech recognition and contain typos, spoken numbers (이천 원 = 2000) or pronouns (아까 거기 = the place in context.recent or context.placeName).",
     "Resolve the request using the context: placeName is where the user is now (a name only), recent is today's activities, visits and moves since midnight (up to 30, moves under 5 minutes left out), todaySummary/yesterdaySummary are minutes per category, steps, sleepMinutes and incomeKRW/expenseKRW, schedule is today's plan, memos are recent notes, and the earlier turns are the last mini-chat lines.",
     "Today and yesterday questions (오늘 어디 갔어, 오늘 뭐 했어, 어제 몇 걸음, 어제 얼마 썼어) are answered directly from recent and the summaries with concrete names, times and numbers, intent question. Never say there is no record when recent or a summary has data.",
+    "The last line, Server facts, holds numbers the server already computed from the same context (recordsToday, scheduleToday, memos, hasTodayData, today/yesterday totals with netKRW = income minus expense, found for a record result). For how many, today's total and whether there is any record, use those numbers exactly; never count or add them yourself. A key ending in Capped means at least that many. When hasTodayData is false, say there is no record yet today instead of guessing.",
     "Finish by calling bokki_reply exactly once. Reply in the user's language (Korean unless context.language is en), in one or two short sentences.",
     "Set intent, and confidence between 0 and 1 for how sure you are about what to change and its date, place and amount. If a date, place or amount is ambiguous, set needsConfirm true and write confirmText as one short question that states your interpretation (e.g. \"동아웰빙타운 주차장 2,000원 등록할까요?\").",
     "Never ask whether to save or add something (\"메모를 남길까요?\") without putting that command in commands and setting needsConfirm true; without a command the user has no button to accept.",
@@ -243,6 +273,7 @@ export function commandPrompt(context, { agent = false } = {}) {
     ...(agent ? AGENT_GUIDE : []),
     "Context (the context.* fields above):",
     ...dataBlock(context), // SEC1124A01: 사용자 글은 자료 울타리 안에만
+    "Server facts: " + JSON.stringify(computedFacts(context)),
   ].join("\n");
 }
 
@@ -585,7 +616,7 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
     const messages = [...earlier.map((t) => ({ role: t.role, text: t.text })), { role: "user", text: parsed.text }];
     while (messages.length && messages[0].role !== "user") messages.shift();
     const searched = [];
-    let provider = null, final = null;
+    let provider = null, final = null, reparsed = false, noReply = "no_tool_call";
     for (let round = 0; round <= maxRounds; round++) {
       const result = await callModel(list, { system, messages, tools: round < maxRounds ? toolset : toolset.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
       if (!result.ok) {
@@ -605,8 +636,13 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
         ? result.toolCalls.filter((c) => AGENT_TOOLS.some((t) => t.name === c.name)).slice(0, AGENT_LIMITS.callsPerRound)
         : result.toolCalls.filter((c) => c.name === "search_places").slice(0, 2);
       if (!searches.length) {
-        console.warn(JSON.stringify({ ai: "command_no_reply", round, provider, stopReason: result.stopReason, tools: result.toolCalls.map((c) => c.name).slice(0, 4), textChars: result.text.length }));
-        break;
+        console.warn(JSON.stringify({ ai: "command_no_reply", round, provider, retried: reparsed, stopReason: result.stopReason, tools: result.toolCalls.map((c) => c.name).slice(0, 4), textChars: result.text.length }));
+        noReply = result.stopReason === "max_tokens" ? "truncated" : "no_tool_call";
+        // BRK1208A01: 도구 호출로 읽지 못한 답은 한 번만 다시 받는다(같은 왕복을 다시). 글에서 JSON을 찾아 쓰지 않는다.
+        if (reparsed) break;
+        reparsed = true;
+        round--;
+        continue;
       }
       const results = [];
       for (const call of searches) {
@@ -625,7 +661,7 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
       messages.push({ role: "assistant", toolCalls: searches }, { role: "tool", results });
     }
     // 세션 길: 답은 못 만들었어도 도구가 실패한 사유는 앱에 그대로 준다.
-    if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply", box?.failures.length ? { toolFailures: box.failures } : {}); }
+    if (!final) { await settleFailure(ctx, db, rounds); await close("failed"); return fail(502, "ai_no_reply", { reason: noReply, retried: reparsed, ...(box?.failures.length ? { toolFailures: box.failures } : {}) }); }
 
     // 모델이 초안을 검사만 하고 답에 싣지 않았으면 마지막으로 통과한 초안을 싣는다.
     const answer = box?.drafts.length && !final.input?.trip ? { ...final.input, trip: box.drafts.at(-1) } : final.input;
