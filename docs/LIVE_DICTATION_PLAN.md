@@ -2,7 +2,15 @@
 
 2026-12-08 대표 결정: 전사 기능은 **실시간 받아쓰기까지** 넣는다(브리지 `20261208-2139`의 6절 1-(C)). 이 문서는 그 설계안이고, 아직 구현하지 않았다. 엔진과 패키지 추가는 아래 3절에서 대표가 정한다.
 
-## 1. 무엇을 만드나
+## 0. 정정(2026-12-08 22:35 KST) — 실시간 받아쓰기는 이미 있다
+
+구현을 시작하려고 코드를 읽어 보니 후보 문서(브리지 `20261208-2139`) 1절의 「전사 경로가 없다」는 **사실과 다르다.**
+
+- `TaptionPlan/UI/MapHomeScreenRecording.swift`의 `MapHomeDictation`이 Apple Speech(`SFSpeechRecognizer`)로 **기기 안 실시간 받아쓰기**를 이미 한다: `requiresOnDeviceRecognition = true`, 기기 안 인식을 못 쓰면 시작하지 않음, 고유명사 힌트(`contextualStrings`), 부분 결과 합치기(`MapHomeDictationTranscript`, VOI1126A01에서 중복 수정), 시험 있음.
+- 쓰는 자리 세 곳: AI 대화창 입력줄(`AssistantConverseView`), 가운데 AI 미니 채팅(`MapHomeAIMiniChat`), 메모 입력(`MapHomeStickerEditor`). `Info.plist`에 `NSSpeechRecognitionUsageDescription`도 있다.
+- 그래서 아래 1절·4절의 1~2단계(Apple Speech 실시간 받아쓰기, 힌트)는 **이미 된 일**이다. 대표 결정 「둘 다 넣고 설정에서 고르기」에서 실제로 남는 일은 **Cohere Nano를 둘째 엔진으로 더하는 것**(FluidAudio 패키지, 모델 약 505MB 내려받기, 35초 창을 실시간에 맞추는 설계, 설정 항목)뿐이다.
+- 이 전제가 바뀌었으므로 Cohere Nano를 지금 더할지 대표께 다시 묻는다. 패키지는 아직 추가하지 않았다.
+
 
 - **자리**: 대화 입력줄의 마이크(여행모드 확정 시안의 「입력줄 하나, 마이크 포함」)와 메모 입력. 말하는 동안 글이 입력줄에 바로 채워지고, 사용자가 고친 뒤 보낸다.
 - **보내는 때**: 마이크를 다시 누르거나, 말이 끝나고 1.2~1.5초 조용하면 멈춘다(`AIG1122A01` 12절과 같은 규칙). 자동으로 보내지는 않고 입력줄에 남긴다(틀린 글이 그대로 실행되지 않게). 꾹 누르고 말하다 떼면 바로 보내는 동작은 2차.
