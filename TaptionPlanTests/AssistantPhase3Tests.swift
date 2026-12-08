@@ -947,6 +947,19 @@ final class AssistantPhase3Tests: XCTestCase {
         XCTAssertEqual(refusal.kind, .locked)
     }
 
+    /// GEM1208A01: Gemini 앱·웹 맞춤 앱은 표준 OAuth만 받는다. 코드·PIN 승인 단계와 CLI 명령에 키가 없어야 한다.
+    @MainActor
+    func testGeminiConnectsWithOAuthCodeAndPIN() {
+        XCTAssertTrue(AssistantAIProvider.gemini.usesOAuth)
+        XCTAssertTrue(AssistantAIProvider.gemini.matchesClient("Google Gemini"))
+        let host = "relay.example.test"
+        let steps = AssistantGuidePlan.steps(.gemini, host: host, token: nil, code: "ABCD", pin: "123456", language: .english)
+        XCTAssertEqual(steps.map(\.id), ["code", "open", "copyCode", "copyPIN", "check"])
+        XCTAssertEqual(steps[1].action, .copy(TripRelay.mcpURL(host: host)))
+        XCTAssertTrue(steps[1].detail.contains("Add custom app"))
+        XCTAssertEqual(TripRelay.geminiCLICommand(host: host), "gemini mcp add --transport http bokki https://relay.example.test/mcp")
+    }
+
     func testCueScreenTextAndDisconnectWarning() {
         XCTAssertEqual(AssistantAIProvider.cue.title(.korean), "Cue")
         XCTAssertEqual(AssistantAIProvider.cue.appStoreURL?.absoluteString, "https://apps.apple.com/app/id6808613358", "Cue by Manus")

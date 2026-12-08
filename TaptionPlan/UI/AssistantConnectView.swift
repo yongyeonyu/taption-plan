@@ -322,13 +322,6 @@ struct AssistantProviderView: View {
                     }
                 }
             }
-        } footer: {
-            if provider == .gemini {
-                Text(language.text(
-                    "Gemini 앱은 연결할 수 없어요. 앱에서는 여행 프롬프트를 복사해 붙여 넣고, 받은 JSON을 이 앱에 붙여 넣어 주세요.",
-                    "The Gemini app can't connect. In the app, paste the trip prompt and bring the JSON back here."
-                ))
-            }
         }
     }
 
@@ -361,6 +354,7 @@ struct AssistantProviderView: View {
         if provider == .claude { claudeAddSection }
         if provider == .claude { keyURLSection }
         if provider == .chatGPT { gptActionsSection }
+        if provider == .gemini { geminiAppSection }
         Section {
             Text(oauthSteps).font(.taptionStyle(.footnote))
             LabeledContent(language.text("서버 주소", "Server URL"), value: TripRelay.mcpURL(host: host)).font(.taptionStyle(.footnote))
@@ -383,6 +377,37 @@ struct AssistantProviderView: View {
                 Text(language.text("터미널에 붙여 넣은 뒤 /mcp에서 bokki를 인증하고, 열린 화면에 연결 코드와 PIN을 넣어요.",
                                    "Paste it in a terminal, authenticate bokki in /mcp, then enter the code and PIN on the page that opens."))
             }
+        }
+        if provider == .gemini {
+            Section {
+                Text(TripRelay.geminiCLICommand(host: host)).font(.footnote.monospaced()).textSelection(.enabled)
+                Button(language.text("명령 복사", "Copy command")) { copy(TripRelay.geminiCLICommand(host: host)) }
+            } header: {
+                Text("Gemini CLI")
+                    .tpSectionHeader()
+            } footer: {
+                Text(language.text("터미널에 붙여 넣은 뒤 gemini를 열고 /mcp auth bokki를 입력해요. 열린 화면에 연결 코드와 PIN을 넣어요.",
+                                   "Paste it in a terminal, open gemini and type /mcp auth bokki. Enter the code and PIN on the page that opens."))
+            }
+        }
+    }
+
+    /// GEM1208A01: Gemini 맥 앱·웹은 「Connected Apps → Custom apps → Add custom app」에 서버 주소를 넣고 표준 OAuth로 잇는다.
+    /// 헤더 키는 받지 않는다(Gemini 앱 오류 문구 기준). 맞춤 앱은 미국·18세 이상·개인 계정·영어 설정에서만 열린다.
+    private var geminiAppSection: some View {
+        Section {
+            Text(language.text(
+                "1. 아래 「연결 코드 받기」를 누르고 앱 비밀번호를 넣어요.\n2. Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열어요(맥 앱은 Cloud MCP 탭).\n3. Server URL에 서버 주소를 붙여 넣고 Next를 눌러요. 경고를 읽고 동의한 뒤 Link account를 눌러요.\n4. 열린 승인 화면에 연결 코드와 PIN을 넣고 「승인」을 눌러요.\n5. Gemini로 돌아가 Connect를 누르고 「오늘 기록 읽어 줘」처럼 물어 확인해요.",
+                "1. Tap Get a connection code below and enter your app password.\n2. In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app (Cloud MCP tab in the Mac app).\n3. Paste the server URL into Server URL and tap Next. Read the warning, accept it and tap Link account.\n4. On the approval page that opens, enter the code and the PIN and tap Approve.\n5. Back in Gemini, tap Connect, then ask something like \"read today's records\" to check."
+            )).font(.taptionStyle(.footnote))
+        } header: {
+            Text(language.text("Gemini 앱·웹에서 연결", "Connect in the Gemini app or web"))
+                .tpSectionHeader()
+        } footer: {
+            Text(language.text(
+                "Gemini의 맞춤 앱은 미국에 있는 18세 이상 개인 Google 계정에서, Gemini 언어가 영어일 때만 쓸 수 있어요. 안 보이면 아래 Gemini CLI로 연결해 주세요.",
+                "Gemini custom apps work only for personal Google accounts of adults in the US with Gemini set to English. If you don't see them, connect with Gemini CLI below."
+            ))
         }
     }
 
@@ -471,7 +496,13 @@ struct AssistantProviderView: View {
     }
 
     private var oauthSteps: String {
-        provider == .claude
+        if provider == .gemini {
+            return language.text(
+                "Gemini의 Add custom app에 아래 서버 주소를 넣고 Link account를 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
+                "In Gemini's Add custom app, enter the server URL below and tap Link account. Enter the code below and your PIN on the page that opens."
+            )
+        }
+        return provider == .claude
             ? language.text(
                 "claude.ai → 설정 → 커넥터 → 맞춤 커넥터 추가에 서버 주소를 넣고 연결을 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
                 "On claude.ai, open Settings → Connectors → Add custom connector, enter the server URL and connect. Enter the code below and your PIN on the page that opens."

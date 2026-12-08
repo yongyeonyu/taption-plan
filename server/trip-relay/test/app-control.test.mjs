@@ -324,7 +324,7 @@ test("trip and setting commands are validated; app state carries trips", async (
     ["addTrip", { title: "가".repeat(61), start: "2026-12-01" }], ["updateTrip", { tripId: "trip-1" }], ["updateTrip", { title: "X" }],
     ["updateTrip", { tripId: "trip-1", start: "2026-12-04", end: "2026-12-01" }], ["deleteTrip", {}],
     ["setSetting", { setting: "backupPin", value: "123456" }], ["setSetting", { setting: "tollVehicle", value: "truck" }],
-    ["setSetting", { setting: "annualPay", value: -1 }], ["setSetting", { setting: "annualPay", value: "많이" }], ["setSetting", { setting: "payIsNet", value: "true" }],
+    ["setSetting", { setting: "annualPay", value: -1 }], ["setSetting", { setting: "annualPay", value: "많이" }], ["setSetting", { setting: "payIsNet", value: "yes" }], ["setSetting", { setting: "notifications", value: "true" }],
     ["setSetting", { setting: "toString", value: 1 }], ["setSetting", { setting: "tollVehicle" }],
     ["setSetting", { setting: "notifications", value: true }], ["setSetting", { setting: "gpsIntervalSeconds", value: 45 }],
     ["setSetting", { setting: "gpsIntervalSeconds", value: 3600 }], ["setSetting", { setting: "cat", value: "tiger" }],

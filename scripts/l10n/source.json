@@ -65,7 +65,7 @@
    "ko": " {0}건",
    "en": ": {0}",
    "files": [
-    "AssistantRecordQueryEngine.swift:415"
+    "AssistantRecordQueryEngine.swift:427"
    ],
    "args": [
     "result.total"
@@ -235,7 +235,7 @@
    "ko": "1. 「Claude에서 바로 추가」를 누르고 앱 비밀번호를 넣어요.\n2. 연결 코드가 복사되고 승인 PIN이 보여요.\n3. Claude가 열리면 「Add」를 누르고, 승인 화면에 코드를 붙여 넣고 PIN을 넣어요.",
    "en": "1. Tap Add in Claude now and enter your app password.\n2. A connection code is copied and the approval PIN is shown.\n3. In Claude tap Add, then paste the code and enter the PIN on the approval page.",
    "files": [
-    "AssistantConnectView.swift:427"
+    "AssistantConnectView.swift:452"
    ],
    "args": [],
    "targets": [
@@ -255,11 +255,23 @@
    ]
   },
   {
+   "key": "1. 아래 「연결 코드 받기」를 누르고 앱 비밀번호를 넣어요.\n2. Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열어요(맥 앱은 Cloud MCP 탭).\n3. Server URL에 서버 주소를 붙여 넣고 Next를 눌러요. 경고를 읽고 동의한 뒤 Link account를 눌러요.\n4. 열린 승인 화면에 연결 코드와 PIN을 넣고 「승인」을 눌러요.\n5. Gemini로 돌아가 Connect를 누르고 「오늘 기록 읽어 줘」처럼 물어 확인해요.|1. Tap Get a connection code below and enter your app password.\n2. In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app (Cloud MCP tab in the Mac app).\n3. Paste the server URL into Server URL and tap Next. Read the warning, accept it and tap Link account.\n4. On the approval page that opens, enter the code and the PIN and tap Approve.\n5. Back in Gemini, tap Connect, then ask something like \"read today's records\" to check.",
+   "ko": "1. 아래 「연결 코드 받기」를 누르고 앱 비밀번호를 넣어요.\n2. Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열어요(맥 앱은 Cloud MCP 탭).\n3. Server URL에 서버 주소를 붙여 넣고 Next를 눌러요. 경고를 읽고 동의한 뒤 Link account를 눌러요.\n4. 열린 승인 화면에 연결 코드와 PIN을 넣고 「승인」을 눌러요.\n5. Gemini로 돌아가 Connect를 누르고 「오늘 기록 읽어 줘」처럼 물어 확인해요.",
+   "en": "1. Tap Get a connection code below and enter your app password.\n2. In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app (Cloud MCP tab in the Mac app).\n3. Paste the server URL into Server URL and tap Next. Read the warning, accept it and tap Link account.\n4. On the approval page that opens, enter the code and the PIN and tap Approve.\n5. Back in Gemini, tap Connect, then ask something like \"read today's records\" to check.",
+   "files": [
+    "AssistantConnectView.swift:399"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "1. 앱에서 연결 키 만들기|1. Make a key in the app",
    "ko": "1. 앱에서 연결 키 만들기",
    "en": "1. Make a key in the app",
    "files": [
-    "AssistantConnectGuide.swift:138"
+    "AssistantConnectGuide.swift:155"
    ],
    "args": [],
    "targets": [
@@ -271,7 +283,7 @@
    "ko": "1. 위 「단계별 연결」의 키 만들기 단계에서 권한·기간을 고르고 연결 키를 만들어요.\n2. ChatGPT → GPT 만들기 → 구성 → 작업(Actions) → 새 작업 만들기 → 가져오기(URL)에 스키마 주소를 붙여 넣어요.\n3. 인증 → API 키 → 인증 유형 Bearer를 고르고 연결 키를 붙여 넣어요.\n4. 미리보기에서 「오늘 기록 읽어 줘」로 확인한 뒤 저장해요.",
    "en": "1. In the Step by step card above, pick access and period in the make-key step and make the key.\n2. In ChatGPT, open Create a GPT → Configure → Actions → Create new action → Import from URL and paste the schema URL.\n3. Under Authentication choose API key, auth type Bearer, and paste the key.\n4. Check in the preview with \"read today's records\", then save.",
    "files": [
-    "AssistantConnectView.swift:393"
+    "AssistantConnectView.swift:418"
    ],
    "args": [],
    "targets": [
@@ -295,7 +307,7 @@
    "ko": "1. 위 「단계별 연결」의 키 만들기 단계에서 권한·기간을 고르고 연결 키를 만들어요.\n2. 설정 안내를 복사해요. 키는 들어 있지 않아요.\n3. Muse 채팅에 붙여 넣고 보내서 커스텀 커넥터를 만들어 달라고 해요.\n4. 키를 복사한 뒤, Muse가 보여주는 보안 입력 화면에 붙여 넣어요. 키를 채팅에 직접 적지 마세요.\n5. Muse가 연결을 시험한 뒤 연결됐다고 알려 주면 끝나요. 한국 App Store에는 아직 Muse 앱이 없어서 앱이 없으면 웹으로 이용해요.",
    "en": "1. In the make-key step of the Step by step card above, pick access and period and make the key.\n2. Copy the setup. It doesn't contain the key.\n3. Paste it into the Muse chat and send it to ask for a custom connector.\n4. Copy the key, then paste it into the secure input screen Muse shows. Never type the key directly in the chat.\n5. You're done when Muse tests the connection and tells you it's connected. Muse isn't on the Korean App Store yet, so use the web version if you don't have the app.",
    "files": [
-    "AssistantConnectView.swift:348"
+    "AssistantConnectView.swift:341"
    ],
    "args": [],
    "targets": [
@@ -602,7 +614,7 @@
    "ko": "2. 앱에서 설정 안내 복사",
    "en": "2. Copy the setup in the app",
    "files": [
-    "AssistantConnectGuide.swift:142"
+    "AssistantConnectGuide.swift:159"
    ],
    "args": [],
    "targets": [
@@ -686,7 +698,7 @@
    "ko": "3. Muse 채팅에 안내를 붙여 넣은 화면",
    "en": "3. The setup pasted into the Muse chat",
    "files": [
-    "AssistantConnectGuide.swift:146"
+    "AssistantConnectGuide.swift:163"
    ],
    "args": [],
    "targets": [
@@ -771,7 +783,7 @@
    "ko": "4. Muse 보안 키 입력 화면",
    "en": "4. Muse's secure key input",
    "files": [
-    "AssistantConnectGuide.swift:150"
+    "AssistantConnectGuide.swift:167"
    ],
    "args": [],
    "targets": [
@@ -819,7 +831,7 @@
    "ko": "5. Muse 연결 완료 메시지",
    "en": "5. Muse's connected message",
    "files": [
-    "AssistantConnectGuide.swift:154"
+    "AssistantConnectGuide.swift:171"
    ],
    "args": [],
    "targets": [
@@ -928,7 +940,7 @@
    "ko": "AI 고르기",
    "en": "Choose an AI",
    "files": [
-    "AssistantConnectView.swift:662"
+    "AssistantConnectView.swift:693"
    ],
    "args": [],
    "targets": [
@@ -1029,7 +1041,7 @@
    "ko": "AI 답이 늦어지고 있어요.",
    "en": "The AI is taking too long.",
    "files": [
-    "MapHomeAIMiniChat.swift:1069"
+    "MapHomeAIMiniChat.swift:1097"
    ],
    "args": [],
    "targets": [
@@ -1117,7 +1129,7 @@
    "ko": "AI 서버 기록 모두 지우기",
    "en": "Erase all AI server records",
    "files": [
-    "AssistantSettingsView.swift:117"
+    "AssistantSettingsView.swift:118"
    ],
    "args": [],
    "targets": [
@@ -1266,7 +1278,7 @@
    "en": "AI connections",
    "files": [
     "AssistantDataCommands.swift:485",
-    "AssistantSettingsView.swift:64",
+    "AssistantSettingsView.swift:65",
     "MapHomeMenuShortcuts.swift:19"
    ],
    "args": [],
@@ -1304,7 +1316,7 @@
    "ko": "AI 연결이 아직 없어요.",
    "en": "No AI connection yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1061"
+    "MapHomeAIMiniChat.swift:1089"
    ],
    "args": [],
    "targets": [
@@ -1493,7 +1505,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:1070"
+    "MapHomeAIMiniChat.swift:1098"
    ],
    "args": [],
    "targets": [
@@ -1541,7 +1553,7 @@
    "ko": "AI가 바빠요.",
    "en": "The AI is busy.",
    "files": [
-    "MapHomeAIMiniChat.swift:1065"
+    "MapHomeAIMiniChat.swift:1093"
    ],
    "args": [],
    "targets": [
@@ -1803,7 +1815,7 @@
    "en": "Jobs for the AI",
    "files": [
     "AssistantSettingsView.swift:46",
-    "AssistantSettingsView.swift:424"
+    "AssistantSettingsView.swift:425"
    ],
    "args": [],
    "targets": [
@@ -1815,7 +1827,7 @@
    "ko": "AI에게 맡길 일",
    "en": "Jobs for the AI",
    "files": [
-    "AssistantSettingsView.swift:410"
+    "AssistantSettingsView.swift:411"
    ],
    "args": [],
    "targets": [
@@ -2256,7 +2268,7 @@
    "ko": "BOKKI Plan 불러오는 중",
    "en": "Loading BOKKI Plan",
    "files": [
-    "AppShellView.swift:390"
+    "AppShellView.swift:405"
    ],
    "args": [],
    "targets": [
@@ -2510,7 +2522,7 @@
    "ko": "ChatGPT → 설정 → 앱과 커넥터 → 고급에서 개발자 모드를 켜고, 커넥터 만들기에 서버 주소를 넣으세요(OAuth). 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
    "en": "In ChatGPT, open Settings → Apps & Connectors → Advanced, turn on developer mode and create a connector with the server URL (OAuth). Enter the code below and your PIN on the page that opens.",
    "files": [
-    "AssistantConnectView.swift:479"
+    "AssistantConnectView.swift:510"
    ],
    "args": [],
    "targets": [
@@ -2546,7 +2558,7 @@
    "ko": "Claude → 설정 → 커넥터 → 맞춤 커넥터 추가에 주소를 붙여 넣고 인증은 「로그인 없음」을 고르세요. 클립보드는 10분 뒤 지워져요.",
    "en": "In Claude, open Settings → Connectors → Add custom connector, paste the link and choose No sign-in. The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:683"
+    "AssistantConnectView.swift:714"
    ],
    "args": [],
    "targets": [
@@ -2597,7 +2609,7 @@
    "ko": "Claude에서 바로 추가 (추천)",
    "en": "Add in Claude now (recommended)",
    "files": [
-    "AssistantConnectView.swift:431"
+    "AssistantConnectView.swift:456"
    ],
    "args": [],
    "targets": [
@@ -2617,11 +2629,35 @@
    ]
   },
   {
+   "key": "Cohere 모델 받기(약 505MB)|Download the Cohere model (about 505 MB)",
+   "ko": "Cohere 모델 받기(약 505MB)",
+   "en": "Download the Cohere model (about 505 MB)",
+   "files": [
+    "VoiceMemoServices.swift:536"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "Cohere 모델 지우기|Delete the Cohere model",
+   "ko": "Cohere 모델 지우기",
+   "en": "Delete the Cohere model",
+   "files": [
+    "VoiceMemoServices.swift:526"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "Cue 채팅창에 붙여 넣고 보내 주세요. Cue가 주소를 열어 MCP 주소와 키를 받아 가요. 안 되면 아래에서 MCP 주소와 키를 따로 넣어 주세요.|Paste it into the Cue chat and send. Cue opens the link to get the MCP URL and key. If that fails, enter them separately below.",
    "ko": "Cue 채팅창에 붙여 넣고 보내 주세요. Cue가 주소를 열어 MCP 주소와 키를 받아 가요. 안 되면 아래에서 MCP 주소와 키를 따로 넣어 주세요.",
    "en": "Paste it into the Cue chat and send. Cue opens the link to get the MCP URL and key. If that fails, enter them separately below.",
    "files": [
-    "AssistantConnectView.swift:700"
+    "AssistantConnectView.swift:731"
    ],
    "args": [],
    "targets": [
@@ -2729,7 +2765,7 @@
    "ko": "Gemini CLI: 위 「단계별 연결」에서 키를 만들면 settings.json에 넣을 설정이 복사돼요. ~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작하세요.",
    "en": "Gemini CLI: making the key in the Step by step card above copies a block for settings.json. Paste it into ~/.gemini/settings.json and restart gemini.",
    "files": [
-    "AssistantConnectView.swift:338"
+    "AssistantConnectView.swift:331"
    ],
    "args": [],
    "targets": [
@@ -2737,11 +2773,59 @@
    ]
   },
   {
-   "key": "Gemini 앱은 연결할 수 없어요. 앱에서는 여행 프롬프트를 복사해 붙여 넣고, 받은 JSON을 이 앱에 붙여 넣어 주세요.|The Gemini app can't connect. In the app, paste the trip prompt and bring the JSON back here.",
-   "ko": "Gemini 앱은 연결할 수 없어요. 앱에서는 여행 프롬프트를 복사해 붙여 넣고, 받은 JSON을 이 앱에 붙여 넣어 주세요.",
-   "en": "The Gemini app can't connect. In the app, paste the trip prompt and bring the JSON back here.",
+   "key": "Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열고, 서버 주소를 Server URL에 붙여 넣은 뒤 Next → Link account를 눌러요.|In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app, paste the server URL into Server URL, then tap Next → Link account.",
+   "ko": "Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열고, 서버 주소를 Server URL에 붙여 넣은 뒤 Next → Link account를 눌러요.",
+   "en": "In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app, paste the server URL into Server URL, then tap Next → Link account.",
    "files": [
-    "AssistantConnectView.swift:327"
+    "AssistantConnectGuide.swift:137"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "Gemini 앱·웹에서 연결|Connect in the Gemini app or web",
+   "ko": "Gemini 앱·웹에서 연결",
+   "en": "Connect in the Gemini app or web",
+   "files": [
+    "AssistantConnectView.swift:404"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "Gemini에서 맞춤 앱 추가|Add a custom app in Gemini",
+   "ko": "Gemini에서 맞춤 앱 추가",
+   "en": "Add a custom app in Gemini",
+   "files": [
+    "AssistantConnectGuide.swift:136"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "Gemini의 Add custom app에 아래 서버 주소를 넣고 Link account를 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.|In Gemini's Add custom app, enter the server URL below and tap Link account. Enter the code below and your PIN on the page that opens.",
+   "ko": "Gemini의 Add custom app에 아래 서버 주소를 넣고 Link account를 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
+   "en": "In Gemini's Add custom app, enter the server URL below and tap Link account. Enter the code below and your PIN on the page that opens.",
+   "files": [
+    "AssistantConnectView.swift:500"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "Gemini의 맞춤 앱은 미국에 있는 18세 이상 개인 Google 계정에서, Gemini 언어가 영어일 때만 쓸 수 있어요. 안 보이면 아래 Gemini CLI로 연결해 주세요.|Gemini custom apps work only for personal Google accounts of adults in the US with Gemini set to English. If you don't see them, connect with Gemini CLI below.",
+   "ko": "Gemini의 맞춤 앱은 미국에 있는 18세 이상 개인 Google 계정에서, Gemini 언어가 영어일 때만 쓸 수 있어요. 안 보이면 아래 Gemini CLI로 연결해 주세요.",
+   "en": "Gemini custom apps work only for personal Google accounts of adults in the US with Gemini set to English. If you don't see them, connect with Gemini CLI below.",
+   "files": [
+    "AssistantConnectView.swift:407"
    ],
    "args": [],
    "targets": [
@@ -2863,7 +2947,7 @@
    "ko": "Muse 채팅에 붙여 넣고 보내 주세요. 키는 채팅에 쓰지 말고, Muse가 보여주는 보안 입력 화면에 넣어 주세요(키는 이 화면에서 복사해요). 클립보드는 10분 뒤 지워져요.",
    "en": "Paste it into the Muse chat and send. Don't type the key in the chat; enter it when Muse shows its secure input (copy the key on this screen). The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:695"
+    "AssistantConnectView.swift:726"
    ],
    "args": [],
    "targets": [
@@ -2875,7 +2959,7 @@
    "ko": "Muse 채팅에 붙여 넣기",
    "en": "Paste into the Muse chat",
    "files": [
-    "AssistantConnectGuide.swift:143"
+    "AssistantConnectGuide.swift:160"
    ],
    "args": [],
    "targets": [
@@ -2887,7 +2971,7 @@
    "ko": "Muse 채팅에 붙여 넣을 설정 안내를 복사해요. 키는 들어 있지 않아요.",
    "en": "Copy the setup to paste into the Muse chat. It doesn't contain the key.",
    "files": [
-    "AssistantConnectGuide.swift:140"
+    "AssistantConnectGuide.swift:157"
    ],
    "args": [],
    "targets": [
@@ -2899,7 +2983,7 @@
    "ko": "Muse가 도구 목록과 읽기 시험을 마치고 연결됐다고 알려 주면, 눌러 앱에서도 연결됐는지 확인해요.",
    "en": "When Muse finishes listing tools and a read test and says it's connected, tap to check in the app too.",
    "files": [
-    "AssistantConnectGuide.swift:152"
+    "AssistantConnectGuide.swift:169"
    ],
    "args": [],
    "targets": [
@@ -2935,7 +3019,8 @@
    "ko": "PIN 넣고 승인",
    "en": "Enter the PIN and approve",
    "files": [
-    "AssistantConnectGuide.swift:109"
+    "AssistantConnectGuide.swift:109",
+    "AssistantConnectGuide.swift:142"
    ],
    "args": [],
    "targets": [
@@ -2947,7 +3032,8 @@
    "ko": "PIN 복사 {0}",
    "en": "Copy PIN {0}",
    "files": [
-    "AssistantConnectGuide.swift:111"
+    "AssistantConnectGuide.swift:111",
+    "AssistantConnectGuide.swift:144"
    ],
    "args": [
     "$0"
@@ -2961,7 +3047,8 @@
    "ko": "PIN 복사",
    "en": "Copy PIN",
    "files": [
-    "AssistantConnectGuide.swift:111"
+    "AssistantConnectGuide.swift:111",
+    "AssistantConnectGuide.swift:144"
    ],
    "args": [],
    "targets": [
@@ -2974,6 +3061,18 @@
    "en": "Erase PIN and cut all connections",
    "files": [
     "AssistantPINReset.swift:90"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "PIN을 복사해 승인 화면 둘째 칸(PIN)에 붙여 넣고 「승인」을 눌러요. Gemini로 돌아가 Connect를 눌러요.|Copy the PIN, paste it into the second field (PIN) and tap Approve. Then tap Connect back in Gemini.",
+   "ko": "PIN을 복사해 승인 화면 둘째 칸(PIN)에 붙여 넣고 「승인」을 눌러요. Gemini로 돌아가 Connect를 눌러요.",
+   "en": "Copy the PIN, paste it into the second field (PIN) and tap Approve. Then tap Connect back in Gemini.",
+   "files": [
+    "AssistantConnectGuide.swift:143"
    ],
    "args": [],
    "targets": [
@@ -3396,7 +3495,7 @@
    "ko": "claude.ai → 설정 → 커넥터 → 맞춤 커넥터 추가에 서버 주소를 넣고 연결을 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.",
    "en": "On claude.ai, open Settings → Connectors → Add custom connector, enter the server URL and connect. Enter the code below and your PIN on the page that opens.",
    "files": [
-    "AssistantConnectView.swift:475"
+    "AssistantConnectView.swift:506"
    ],
    "args": [],
    "targets": [
@@ -3855,7 +3954,7 @@
    "ko": "{0} / {1} 단계",
    "en": "Step {0} of {1}",
    "files": [
-    "AssistantConnectGuide.swift:190"
+    "AssistantConnectGuide.swift:205"
    ],
    "args": [
     "index + 1",
@@ -4279,7 +4378,7 @@
    "ko": "{0} 기록",
    "en": "Records for {0}",
    "files": [
-    "AssistantRecordQueryEngine.swift:415"
+    "AssistantRecordQueryEngine.swift:427"
    ],
    "args": [
     "$0"
@@ -4308,7 +4407,7 @@
    "ko": "{0} 날은 {1}이에요({2}).",
    "en": "{0} day was {1} ({2}).",
    "files": [
-    "AssistantRecordQueryEngine.swift:393"
+    "AssistantRecordQueryEngine.swift:405"
    ],
    "args": [
     "most",
@@ -4712,7 +4811,7 @@
    "ko": "{0} 열기",
    "en": "Open {0}",
    "files": [
-    "AssistantConnectGuide.swift:158",
+    "AssistantConnectGuide.swift:175",
     "AssistantConnectView.swift:168",
     "AssistantConnectView.swift:224"
    ],
@@ -4970,7 +5069,7 @@
    "ko": "{0} 채팅창에 붙여 넣고 보내 주세요.",
    "en": "Paste it into the {0} chat and send.",
    "files": [
-    "AssistantConnectView.swift:702",
+    "AssistantConnectView.swift:733",
     "TripImportSheet.swift:660"
    ],
    "args": [
@@ -5370,7 +5469,7 @@
    "ko": "{0}건이에요.",
    "en": "{0} found.",
    "files": [
-    "AssistantRecordQueryEngine.swift:401"
+    "AssistantRecordQueryEngine.swift:413"
    ],
    "args": [
     "result.total"
@@ -5384,7 +5483,7 @@
    "ko": "{0}걸음",
    "en": "{0} steps",
    "files": [
-    "AssistantRecordQueryEngine.swift:382",
+    "AssistantRecordQueryEngine.swift:394",
     "MapHomeCalendarPolicies.swift:455",
     "MapHomeCounterDetailSheet.swift:97"
    ],
@@ -5442,7 +5541,7 @@
    "ko": "{0}까지 {1}일 남았어요({2}).",
    "en": "{0} days to {1} ({2}).",
    "files": [
-    "AssistantRecordQueryEngine.swift:404"
+    "AssistantRecordQueryEngine.swift:416"
    ],
    "args": [
     "Int(value)",
@@ -5486,7 +5585,7 @@
    "ko": "{0}년 {1}월 {2}일",
    "en": "{0}/{1}/{2}",
    "files": [
-    "AssistantRecordQueryEngine.swift:373"
+    "AssistantRecordQueryEngine.swift:385"
    ],
    "args": [
     "parts[1]",
@@ -5648,7 +5747,7 @@
    "ko": "{0}분 {1}초 남음 · 한 번만 쓸 수 있어요",
    "en": "{0}m {1}s left · single use",
    "files": [
-    "AssistantConnectView.swift:503"
+    "AssistantConnectView.swift:534"
    ],
    "args": [
     "left / 60",
@@ -5753,7 +5852,7 @@
    "en": "{0} min",
    "files": [
     "WatchFacePolicy.swift:121",
-    "AssistantRecordQueryEngine.swift:381",
+    "AssistantRecordQueryEngine.swift:393",
     "ScreenTimeUsageService.swift:667"
    ],
    "args": [
@@ -5858,7 +5957,7 @@
    "en": "{0}h {1}m",
    "files": [
     "RecordSummaryEngine.swift:38",
-    "AssistantRecordQueryEngine.swift:381",
+    "AssistantRecordQueryEngine.swift:393",
     "FlightSearchViews.swift:138"
    ],
    "args": [
@@ -6098,7 +6197,7 @@
    "ko": "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
    "en": "Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)",
    "files": [
-    "MapHomeAIMiniChat.swift:1020"
+    "MapHomeAIMiniChat.swift:1048"
    ],
    "args": [
     "connection.name"
@@ -6170,7 +6269,7 @@
    "en": "₩{0}",
    "files": [
     "LedgerMoney.swift:25",
-    "AssistantRecordQueryEngine.swift:376",
+    "AssistantRecordQueryEngine.swift:388",
     "MapHomeAIOnDevice.swift:79"
    ],
    "args": [
@@ -6185,7 +6284,7 @@
    "ko": "{0}월 {1}일",
    "en": "{0}/{1}",
    "files": [
-    "AssistantRecordQueryEngine.swift:374"
+    "AssistantRecordQueryEngine.swift:386"
    ],
    "args": [
     "parts[1]",
@@ -6313,7 +6412,7 @@
    "ko": "{0}일",
    "en": "{0} days",
    "files": [
-    "AssistantRecordQueryEngine.swift:385",
+    "AssistantRecordQueryEngine.swift:397",
     "MapHomeGrowthSheet.swift:422"
    ],
    "args": [
@@ -24393,7 +24492,7 @@
    "ko": "BOKKI Plan 불러오는 중",
    "en": "Loading BOKKI Plan",
    "files": [
-    "AppShellView.swift:391"
+    "AppShellView.swift:406"
    ],
    "args": [],
    "targets": [
@@ -24417,7 +24516,7 @@
    "ko": "데이터 불러오는 중…",
    "en": "Loading data…",
    "files": [
-    "AppShellView.swift:355"
+    "AppShellView.swift:370"
    ],
    "args": [],
    "targets": [
@@ -24429,7 +24528,7 @@
    "ko": "경로 불러오는 중…",
    "en": "Loading routes…",
    "files": [
-    "AppShellView.swift:357"
+    "AppShellView.swift:372"
    ],
    "args": [],
    "targets": [
@@ -27801,7 +27900,7 @@
    "ko": "녹음 준비를 완료하지 못했습니다.",
    "en": "Recording could not be prepared.",
    "files": [
-    "VoiceMemoServices.swift:152"
+    "VoiceMemoServices.swift:157"
    ],
    "args": [],
    "targets": [
@@ -31414,7 +31513,7 @@
    "ko": "현재 오디오 입력 형식을 확인할 수 없습니다.",
    "en": "The current audio input format could not be determined.",
    "files": [
-    "VoiceMemoServices.swift:146"
+    "VoiceMemoServices.swift:151"
    ],
    "args": [],
    "targets": [
@@ -31668,7 +31767,7 @@
    "ko": "마이크 입력 장치를 사용할 수 없습니다.",
    "en": "The microphone input device is unavailable.",
    "files": [
-    "VoiceMemoServices.swift:140"
+    "VoiceMemoServices.swift:145"
    ],
    "args": [],
    "targets": [
@@ -32004,7 +32103,7 @@
    "ko": "음성 메모 파일을 찾지 못했습니다.",
    "en": "The voice memo file could not be found.",
    "files": [
-    "VoiceMemoServices.swift:224"
+    "VoiceMemoServices.swift:229"
    ],
    "args": [],
    "targets": [
@@ -33155,7 +33254,7 @@
    "ko": "음성 메모 재생을 시작하지 못했습니다.",
    "en": "Voice memo playback could not be started.",
    "files": [
-    "VoiceMemoServices.swift:230"
+    "VoiceMemoServices.swift:235"
    ],
    "args": [],
    "targets": [
@@ -34913,19 +35012,7 @@
    "ko": "~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작해 주세요.",
    "en": "Paste it into ~/.gemini/settings.json and restart gemini.",
    "files": [
-    "AssistantConnectView.swift:681"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작해요.|Paste into ~/.gemini/settings.json and restart gemini.",
-   "ko": "~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작해요.",
-   "en": "Paste into ~/.gemini/settings.json and restart gemini.",
-   "files": [
-    "AssistantConnectGuide.swift:160"
+    "AssistantConnectView.swift:712"
    ],
    "args": [],
    "targets": [
@@ -35278,7 +35365,7 @@
    "ko": "「{0}」",
    "en": "\"{0}\"",
    "files": [
-    "AssistantRecordQueryEngine.swift:362"
+    "AssistantRecordQueryEngine.swift:374"
    ],
    "args": [
     "$0"
@@ -35619,7 +35706,7 @@
    "ko": "가계부 정리",
    "en": "Tidy the ledger",
    "files": [
-    "AssistantSettingsView.swift:364"
+    "AssistantSettingsView.swift:365"
    ],
    "args": [],
    "targets": [
@@ -35905,7 +35992,7 @@
    "ko": "가장 많았던",
    "en": "The highest",
    "files": [
-    "AssistantRecordQueryEngine.swift:392"
+    "AssistantRecordQueryEngine.swift:404"
    ],
    "args": [],
    "targets": [
@@ -35917,7 +36004,7 @@
    "ko": "가장 적었던",
    "en": "The lowest",
    "files": [
-    "AssistantRecordQueryEngine.swift:392"
+    "AssistantRecordQueryEngine.swift:404"
    ],
    "args": [],
    "targets": [
@@ -37292,7 +37379,7 @@
    "ko": "경로 불러오는 중…",
    "en": "Loading routes…",
    "files": [
-    "AppShellView.swift:357"
+    "AppShellView.swift:372"
    ],
    "args": [],
    "targets": [
@@ -37340,7 +37427,7 @@
    "ko": "경로",
    "en": "Route",
    "files": [
-    "MapHomeScreenRecording.swift:656"
+    "MapHomeScreenRecording.swift:744"
    ],
    "args": [],
    "targets": [
@@ -39084,7 +39171,7 @@
    "ko": "권한·기간을 고르고 앱 비밀번호를 넣으면 Muse에만 쓰는 연결 키를 만들어요. 다시 하면 새 키가 만들어지고 옛 키는 끊겨요.",
    "en": "Pick access and period, then enter your app password to make a key just for Muse. Doing it again makes a new key and cuts the old one.",
    "files": [
-    "AssistantConnectGuide.swift:136"
+    "AssistantConnectGuide.swift:153"
    ],
    "args": [],
    "targets": [
@@ -39108,7 +39195,7 @@
    "ko": "권한·기간을 고르고 앱 비밀번호를 넣으면 키를 만들고 연결 안내를 복사해요(키 대신 1회용 주소). 다시 하면 새 키가 만들어지고 옛 키는 끊겨요.",
    "en": "Pick access and period, then enter your app password to make a key and copy the setup (a one-time link instead of the key). Doing it again makes a new key and cuts the old one.",
    "files": [
-    "AssistantConnectGuide.swift:166"
+    "AssistantConnectGuide.swift:181"
    ],
    "args": [],
    "targets": [
@@ -39675,7 +39762,7 @@
    "ko": "기간은 영상 만들기에 들어갑니다. 화면 녹화는 하루만 담고, 고른 음악은 저장할 때 넣습니다.",
    "en": "Period applies to Render video. Screen recording captures one day, and your music is added when it saves.",
    "files": [
-    "MapHomeScreenRecording.swift:624"
+    "MapHomeScreenRecording.swift:712"
    ],
    "args": [],
    "targets": [
@@ -39859,7 +39946,7 @@
    "ko": "기기에서 해 드릴 수 있는 건 아래와 같아요.",
    "en": "Here's what I can do on this device.",
    "files": [
-    "MapHomeAIMiniChat.swift:662"
+    "MapHomeAIMiniChat.swift:666"
    ],
    "args": [],
    "targets": [
@@ -40148,7 +40235,7 @@
    "ko": "기록에서 {0}{1} 찾지 못했어요.",
    "en": "Couldn't find {0} in your records.",
    "files": [
-    "AssistantRecordQueryEngine.swift:365"
+    "AssistantRecordQueryEngine.swift:377"
    ],
    "args": [
     "$0"
@@ -40174,7 +40261,7 @@
    "ko": "기록에서 찾지 못했어요.",
    "en": "Couldn't find it in your records.",
    "files": [
-    "AssistantRecordQueryEngine.swift:366"
+    "AssistantRecordQueryEngine.swift:378"
    ],
    "args": [],
    "targets": [
@@ -40297,6 +40384,18 @@
    "en": "Reset to default columns",
    "files": [
     "TravelNewTripSheet.swift:265"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "기본(Apple)|Default (Apple)",
+   "ko": "기본(Apple)",
+   "en": "Default (Apple)",
+   "files": [
+    "VoiceMemoServices.swift:511"
    ],
    "args": [],
    "targets": [
@@ -40764,7 +40863,7 @@
    "ko": "끊김 없는 영상 만들기",
    "en": "Render smooth video",
    "files": [
-    "MapHomeScreenRecording.swift:695"
+    "MapHomeScreenRecording.swift:783"
    ],
    "args": [],
    "targets": [
@@ -41125,7 +41224,7 @@
    "ko": "날씨 사이드바",
    "en": "Weather sidebar",
    "files": [
-    "MapHomeScreenRecording.swift:652"
+    "MapHomeScreenRecording.swift:740"
    ],
    "args": [],
    "targets": [
@@ -42165,7 +42264,7 @@
    "ko": "너무 길어요. 짧게 나눠 말해 주세요.",
    "en": "Too long. Please say it in shorter parts.",
    "files": [
-    "MapHomeAIMiniChat.swift:1067"
+    "MapHomeAIMiniChat.swift:1095"
    ],
    "args": [],
    "targets": [
@@ -42189,7 +42288,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:919"
+    "MapHomeAIMiniChat.swift:947"
    ],
    "args": [],
    "targets": [
@@ -42322,7 +42421,7 @@
    "ko": "노트",
    "en": "Notes",
    "files": [
-    "AssistantSettingsView.swift:370"
+    "AssistantSettingsView.swift:371"
    ],
    "args": [],
    "targets": [
@@ -42346,7 +42445,7 @@
    "ko": "녹음 준비를 완료하지 못했습니다.",
    "en": "Recording could not be prepared.",
    "files": [
-    "VoiceMemoServices.swift:151"
+    "VoiceMemoServices.swift:156"
    ],
    "args": [],
    "targets": [
@@ -42372,7 +42471,7 @@
    "ko": "녹화하며 재생",
    "en": "Record and play",
    "files": [
-    "MapHomeScreenRecording.swift:685"
+    "MapHomeScreenRecording.swift:773"
    ],
    "args": [],
    "targets": [
@@ -42945,7 +43044,7 @@
    "ko": "다음",
    "en": "Next",
    "files": [
-    "AssistantConnectGuide.swift:213",
+    "AssistantConnectGuide.swift:228",
     "BokkiShortcutsGuide.swift:228",
     "TravelTodayCard.swift:94"
    ],
@@ -42983,7 +43082,7 @@
    "ko": "단계별 연결",
    "en": "Step by step",
    "files": [
-    "AssistantConnectGuide.swift:218"
+    "AssistantConnectGuide.swift:233"
    ],
    "args": [],
    "targets": [
@@ -43618,7 +43717,7 @@
    "ko": "데이터 불러오는 중…",
    "en": "Loading data…",
    "files": [
-    "AppShellView.swift:355"
+    "AppShellView.swift:370"
    ],
    "args": [],
    "targets": [
@@ -44445,7 +44544,7 @@
    "ko": "등록 지점 아이콘",
    "en": "Saved place icons",
    "files": [
-    "MapHomeScreenRecording.swift:660"
+    "MapHomeScreenRecording.swift:748"
    ],
    "args": [],
    "targets": [
@@ -44731,7 +44830,7 @@
    "ko": "리마인드",
    "en": "Reminders",
    "files": [
-    "AssistantSettingsView.swift:413"
+    "AssistantSettingsView.swift:414"
    ],
    "args": [],
    "targets": [
@@ -44755,7 +44854,7 @@
    "ko": "링크와 Claude 설정에는 서버 주소만 남고, 승인은 8시간마다 바뀌는 토큰으로 이어져요.",
    "en": "Only the server URL is in the link and in Claude; access runs on a token that rotates every 8 hours.",
    "files": [
-    "AssistantConnectView.swift:439"
+    "AssistantConnectView.swift:464"
    ],
    "args": [],
    "targets": [
@@ -44779,7 +44878,7 @@
    "ko": "마이크 입력 장치를 사용할 수 없습니다.",
    "en": "The microphone input device is unavailable.",
    "files": [
-    "VoiceMemoServices.swift:139"
+    "VoiceMemoServices.swift:144"
    ],
    "args": [],
    "targets": [
@@ -44927,6 +45026,18 @@
    ]
   },
   {
+   "key": "말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.|Your voice and the transcribed text are processed on this device only.",
+   "ko": "말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.",
+   "en": "Your voice and the transcribed text are processed on this device only.",
+   "files": [
+    "VoiceMemoServices.swift:515"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "말풍선 {0}개|{0} bubble(s)",
    "ko": "말풍선 {0}개",
    "en": "{0} bubble(s)",
@@ -44945,7 +45056,7 @@
    "ko": "말풍선 자동화",
    "en": "Speech bubbles",
    "files": [
-    "AssistantSettingsView.swift:362"
+    "AssistantSettingsView.swift:363"
    ],
    "args": [],
    "targets": [
@@ -45077,7 +45188,7 @@
    "ko": "맞춤 GPT는 그 GPT 안에서만 BOKKI를 읽고 보내요. 키는 이 연결에만 쓰고, 「연결 키 관리」에서 언제든 끊을 수 있어요.",
    "en": "The custom GPT reads and sends only inside that GPT. The key is only for this connection; cut it anytime under connection keys.",
    "files": [
-    "AssistantConnectView.swift:417"
+    "AssistantConnectView.swift:442"
    ],
    "args": [],
    "targets": [
@@ -45089,7 +45200,7 @@
    "ko": "맞춤 GPT로 연결 (Plus 이상, 추천)",
    "en": "Custom GPT (Plus or higher, recommended)",
    "files": [
-    "AssistantConnectView.swift:414"
+    "AssistantConnectView.swift:439"
    ],
    "args": [],
    "targets": [
@@ -45617,7 +45728,7 @@
    "ko": "메모 다듬기",
    "en": "Polish memos",
    "files": [
-    "AssistantSettingsView.swift:368"
+    "AssistantSettingsView.swift:369"
    ],
    "args": [],
    "targets": [
@@ -45826,8 +45937,8 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:686",
-    "MapHomeAIMiniChat.swift:949"
+    "MapHomeAIMiniChat.swift:690",
+    "MapHomeAIMiniChat.swift:977"
    ],
    "args": [],
    "targets": [
@@ -45839,7 +45950,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:973"
+    "MapHomeAIMiniChat.swift:1001"
    ],
    "args": [],
    "targets": [
@@ -45971,7 +46082,8 @@
    "ko": "명령 복사",
    "en": "Copy command",
    "files": [
-    "AssistantConnectView.swift:378"
+    "AssistantConnectView.swift:372",
+    "AssistantConnectView.swift:384"
    ],
    "args": [],
    "targets": [
@@ -45992,6 +46104,42 @@
     "TaptionPlanWidget",
     "TaptionPlanWatch",
     "TaptionPlanWatchWidget"
+   ]
+  },
+  {
+   "key": "모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.|Until the model is downloaded, the default engine is used. Wi-Fi is recommended.",
+   "ko": "모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.",
+   "en": "Until the model is downloaded, the default engine is used. Wi-Fi is recommended.",
+   "files": [
+    "VoiceMemoServices.swift:544"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "모델을 받는 중…|Downloading the model…",
+   "ko": "모델을 받는 중…",
+   "en": "Downloading the model…",
+   "files": [
+    "VoiceMemoServices.swift:533"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "모델을 지울까요?|Delete the model?",
+   "ko": "모델을 지울까요?",
+   "en": "Delete the model?",
+   "files": [
+    "VoiceMemoServices.swift:527"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
    ]
   },
   {
@@ -46181,7 +46329,7 @@
    "ko": "목표 달성 코치",
    "en": "Goal coach",
    "files": [
-    "AssistantSettingsView.swift:366"
+    "AssistantSettingsView.swift:367"
    ],
    "args": [],
    "targets": [
@@ -46243,7 +46391,7 @@
    "ko": "무료 가능 · 무료는 커넥터 1개",
    "en": "Free OK · 1 connector on Free",
    "files": [
-    "AssistantAIProvider.swift:96"
+    "AssistantAIProvider.swift:97"
    ],
    "args": [],
    "targets": [
@@ -46255,9 +46403,9 @@
    "ko": "무료",
    "en": "Free",
    "files": [
-    "AssistantAIProvider.swift:95",
-    "AssistantAIProvider.swift:101",
-    "AssistantAIProvider.swift:103"
+    "AssistantAIProvider.swift:96",
+    "AssistantAIProvider.swift:103",
+    "AssistantAIProvider.swift:105"
    ],
    "args": [],
    "targets": [
@@ -46354,6 +46502,18 @@
    "en": "on water",
    "files": [
     "MapHomeNLEClipFactory.swift:617"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "미국 · 영어 개인 계정|US · English personal account",
+   "ko": "미국 · 영어 개인 계정",
+   "en": "US · English personal account",
+   "files": [
+    "AssistantAIProvider.swift:101"
    ],
    "args": [],
    "targets": [
@@ -46597,7 +46757,7 @@
    "ko": "바꾸고 모두 지우기",
    "en": "Replace and delete everything",
    "files": [
-    "AssistantSettingsView.swift:123"
+    "AssistantSettingsView.swift:124"
    ],
    "args": [],
    "targets": [
@@ -46790,7 +46950,7 @@
    "ko": "바로 추가 (키가 남지 않음)",
    "en": "Quick add (no key left anywhere)",
    "files": [
-    "AssistantConnectView.swift:436"
+    "AssistantConnectView.swift:461"
    ],
    "args": [],
    "targets": [
@@ -46944,6 +47104,18 @@
    "en": "Stop dictation",
    "files": [
     "AssistantConverseView.swift:153"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "받아쓰기 엔진|Dictation engine",
+   "ko": "받아쓰기 엔진",
+   "en": "Dictation engine",
+   "files": [
+    "VoiceMemoServices.swift:510"
    ],
    "args": [],
    "targets": [
@@ -47119,6 +47291,18 @@
    ]
   },
   {
+   "key": "받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.|Download failed. Check your connection and try again.",
+   "ko": "받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+   "en": "Download failed. Check your connection and try again.",
+   "files": [
+    "VoiceMemoServices.swift:541"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "발자국 흔적|Pawprint Trail",
    "ko": "발자국 흔적",
    "en": "Pawprint Trail",
@@ -47135,7 +47319,7 @@
    "ko": "발자국",
    "en": "Footprints",
    "files": [
-    "MapHomeScreenRecording.swift:657"
+    "MapHomeScreenRecording.swift:745"
    ],
    "args": [],
    "targets": [
@@ -48403,7 +48587,7 @@
    "ko": "보안 업데이트로 예전 AI 연결을 모두 끊었어요. 쓰던 AI를 아래에서 다시 연결해 주세요.",
    "en": "A security update disconnected your previous AI connections. Reconnect the AIs you use below.",
    "files": [
-    "AssistantSettingsView.swift:91"
+    "AssistantSettingsView.swift:92"
    ],
    "args": [],
    "targets": [
@@ -48415,7 +48599,7 @@
    "ko": "보안 입력에 키 넣기",
    "en": "Enter the key securely",
    "files": [
-    "AssistantConnectGuide.swift:147"
+    "AssistantConnectGuide.swift:164"
    ],
    "args": [],
    "targets": [
@@ -48439,7 +48623,7 @@
    "ko": "보안",
    "en": "Security",
    "files": [
-    "AssistantSettingsView.swift:55"
+    "AssistantSettingsView.swift:56"
    ],
    "args": [],
    "targets": [
@@ -48586,7 +48770,7 @@
    "ko": "복사한 안내를 Muse 채팅에 붙여 넣고 보내서 커스텀 커넥터를 만들어 달라고 해요. 한국 App Store에는 아직 Muse 앱이 없어서 앱이 없으면 웹으로 이용해요.",
    "en": "Paste the copied setup into the Muse chat and send it to ask for a custom connector. Muse isn't on the Korean App Store yet, so use the web version if you don't have the app.",
    "files": [
-    "AssistantConnectGuide.swift:144"
+    "AssistantConnectGuide.swift:161"
    ],
    "args": [],
    "targets": [
@@ -48598,7 +48782,7 @@
    "ko": "복사했어요. 붙여 넣은 뒤 돌아오세요.",
    "en": "Copied. Paste it, then come back.",
    "files": [
-    "AssistantConnectView.swift:597"
+    "AssistantConnectView.swift:628"
    ],
    "args": [],
    "targets": [
@@ -49606,7 +49790,7 @@
    "ko": "사이드바 메모",
    "en": "Sidebar memos",
    "files": [
-    "MapHomeScreenRecording.swift:653"
+    "MapHomeScreenRecording.swift:741"
    ],
    "args": [],
    "targets": [
@@ -49654,7 +49838,7 @@
    "ko": "사진 (시간에 맞춰 나타남)",
    "en": "Photos (appear with time)",
    "files": [
-    "MapHomeScreenRecording.swift:655"
+    "MapHomeScreenRecording.swift:743"
    ],
    "args": [],
    "targets": [
@@ -49798,7 +49982,7 @@
    "ko": "사진 저장 권한 허용됨 · 화면 녹화 권한은 녹화 시작 때 시스템이 묻습니다",
    "en": "Photo saving allowed · The system asks for screen recording when it starts",
    "files": [
-    "MapHomeScreenRecording.swift:721"
+    "MapHomeScreenRecording.swift:809"
    ],
    "args": [],
    "targets": [
@@ -49836,7 +50020,7 @@
    "ko": "사진 저장 권한이 필요합니다",
    "en": "Photo saving permission is needed",
    "files": [
-    "MapHomeScreenRecording.swift:722"
+    "MapHomeScreenRecording.swift:810"
    ],
    "args": [],
    "targets": [
@@ -50366,7 +50550,7 @@
    "ko": "새 키로 바꿀까요?",
    "en": "Replace the link key?",
    "files": [
-    "AssistantSettingsView.swift:121"
+    "AssistantSettingsView.swift:122"
    ],
    "args": [],
    "targets": [
@@ -50643,7 +50827,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't on yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1064"
+    "MapHomeAIMiniChat.swift:1092"
    ],
    "args": [],
    "targets": [
@@ -50715,7 +50899,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:956"
+    "MapHomeAIMiniChat.swift:984"
    ],
    "args": [],
    "targets": [
@@ -50790,7 +50974,8 @@
    "ko": "서버 주소 복사",
    "en": "Copy server URL",
    "files": [
-    "AssistantConnectView.swift:367"
+    "AssistantConnectGuide.swift:138",
+    "AssistantConnectView.swift:361"
    ],
    "args": [],
    "targets": [
@@ -50802,7 +50987,7 @@
    "ko": "서버 주소",
    "en": "Server URL",
    "files": [
-    "AssistantConnectView.swift:366"
+    "AssistantConnectView.swift:360"
    ],
    "args": [],
    "targets": [
@@ -50913,7 +51098,7 @@
    "ko": "서버에 올린 기록과 모든 AI 연결, PIN을 지워요. 쓰던 AI는 다시 연결해야 해요. 연결 키가 새어 나간 것 같을 때 쓰세요.",
    "en": "Deletes the records on the server, every AI connection and the PIN. You'll need to reconnect the AIs you use. Use it if a connection key may have leaked.",
    "files": [
-    "AssistantSettingsView.swift:111"
+    "AssistantSettingsView.swift:112"
    ],
    "args": [],
    "targets": [
@@ -50925,7 +51110,7 @@
    "ko": "서버에 올린 기록과 모든 AI 연결, PIN이 지워져요. 쓰던 AI는 다시 연결해야 해요.",
    "en": "The records on the server, every AI connection and the PIN are deleted. You'll need to reconnect the AIs you use.",
    "files": [
-    "AssistantSettingsView.swift:126"
+    "AssistantSettingsView.swift:127"
    ],
    "args": [],
    "targets": [
@@ -51139,7 +51324,7 @@
    "ko": "설정 안내 복사",
    "en": "Copy setup",
    "files": [
-    "AssistantConnectGuide.swift:141"
+    "AssistantConnectGuide.swift:158"
    ],
    "args": [],
    "targets": [
@@ -51151,7 +51336,7 @@
    "ko": "설정 안내 복사",
    "en": "Copy the setup",
    "files": [
-    "AssistantConnectGuide.swift:139"
+    "AssistantConnectGuide.swift:156"
    ],
    "args": [],
    "targets": [
@@ -51188,7 +51373,7 @@
    "ko": "설정 열기",
    "en": "Open Settings",
    "files": [
-    "MapHomeScreenRecording.swift:728",
+    "MapHomeScreenRecording.swift:816",
     "MapHomeStickerEditor.swift:266",
     "MapHomeView+Presentation.swift:387"
    ],
@@ -51377,7 +51562,7 @@
    "ko": "세부 권한",
    "en": "Detailed permissions",
    "files": [
-    "AssistantSettingsView.swift:417"
+    "AssistantSettingsView.swift:418"
    ],
    "args": [],
    "targets": [
@@ -51698,7 +51883,7 @@
    "ko": "속도에 따라 가변",
    "en": "Vary zoom with speed",
    "files": [
-    "MapHomeScreenRecording.swift:661"
+    "MapHomeScreenRecording.swift:749"
    ],
    "args": [],
    "targets": [
@@ -52343,7 +52528,7 @@
    "en": "Copy schema URL",
    "files": [
     "AssistantConnectGuide.swift:124",
-    "AssistantConnectView.swift:398"
+    "AssistantConnectView.swift:423"
    ],
    "args": [],
    "targets": [
@@ -52355,7 +52540,7 @@
    "ko": "스키마 주소",
    "en": "Schema URL",
    "files": [
-    "AssistantConnectView.swift:397"
+    "AssistantConnectView.swift:422"
    ],
    "args": [],
    "targets": [
@@ -52379,7 +52564,7 @@
    "ko": "스키마 주소를 복사했어요.",
    "en": "Schema URL copied.",
    "files": [
-    "AssistantConnectView.swift:400"
+    "AssistantConnectView.swift:425"
    ],
    "args": [],
    "targets": [
@@ -52457,7 +52642,7 @@
    "ko": "승인 화면 PIN",
    "en": "Approval page PIN",
    "files": [
-    "AssistantConnectView.swift:497"
+    "AssistantConnectView.swift:528"
    ],
    "args": [],
    "targets": [
@@ -52578,7 +52763,7 @@
    "en": "Time sidebar",
    "files": [
     "AssistantDataActions.swift:407",
-    "MapHomeScreenRecording.swift:651"
+    "MapHomeScreenRecording.swift:739"
    ],
    "args": [],
    "targets": [
@@ -53746,7 +53931,7 @@
    "ko": "아직 연결되지 않았어요. 앞 단계를 다시 확인해 주세요.",
    "en": "Not connected yet. Check the previous steps.",
    "files": [
-    "AssistantConnectView.swift:609"
+    "AssistantConnectView.swift:640"
    ],
    "args": [],
    "targets": [
@@ -53881,7 +54066,7 @@
    "ko": "안내 다시 복사",
    "en": "Copy setup again",
    "files": [
-    "AssistantConnectGuide.swift:145"
+    "AssistantConnectGuide.swift:162"
    ],
    "args": [],
    "targets": [
@@ -53929,7 +54114,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:921"
+    "MapHomeAIMiniChat.swift:949"
    ],
    "args": [],
    "targets": [
@@ -53941,7 +54126,7 @@
    "ko": "알겠어요",
    "en": "Got it",
    "files": [
-    "AssistantSettingsView.swift:95"
+    "AssistantSettingsView.swift:96"
    ],
    "args": [],
    "targets": [
@@ -54115,7 +54300,7 @@
    "ko": "앞 단계를 먼저 해 주세요.",
    "en": "Do the previous step first.",
    "files": [
-    "AssistantConnectGuide.swift:208"
+    "AssistantConnectGuide.swift:223"
    ],
    "args": [],
    "targets": [
@@ -54374,7 +54559,8 @@
    "ko": "앱 비밀번호를 넣으면 연결 코드(글자)와 승인 PIN(숫자)이 나와요. 10분 안에 끝내 주세요.",
    "en": "Enter your app password to get a code (letters) and an approval PIN (digits). Finish within 10 minutes.",
    "files": [
-    "AssistantConnectGuide.swift:101"
+    "AssistantConnectGuide.swift:101",
+    "AssistantConnectGuide.swift:134"
    ],
    "args": [],
    "targets": [
@@ -55437,7 +55623,7 @@
    "ko": "여행 계획 공유",
    "en": "Share trip plans",
    "files": [
-    "AssistantSettingsView.swift:365"
+    "AssistantSettingsView.swift:366"
    ],
    "args": [],
    "targets": [
@@ -56196,7 +56382,7 @@
    "ko": "연결 안내를 복사했어요. 10분 뒤 클립보드에서 지워져요.",
    "en": "Setup copied. It is cleared from the clipboard in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:581"
+    "AssistantConnectView.swift:612"
    ],
    "args": [],
    "targets": [
@@ -56220,7 +56406,7 @@
    "ko": "연결 안내를 복사했어요. {0} 채팅창에 붙여 넣어 주세요. MCP 주소와 키를 따로 넣어도 돼요.",
    "en": "Setup copied. Paste it into the {0} chat, or enter the MCP URL and key separately.",
    "files": [
-    "AssistantConnectView.swift:560"
+    "AssistantConnectView.swift:591"
    ],
    "args": [
     "name"
@@ -56234,7 +56420,7 @@
    "ko": "연결 안내를 복사했어요",
    "en": "Setup copied",
    "files": [
-    "AssistantConnectView.swift:673"
+    "AssistantConnectView.swift:704"
    ],
    "args": [],
    "targets": [
@@ -56246,7 +56432,7 @@
    "ko": "연결 주소 다시 복사",
    "en": "Copy the link again",
    "files": [
-    "AssistantConnectView.swift:455"
+    "AssistantConnectView.swift:480"
    ],
    "args": [],
    "targets": [
@@ -56258,7 +56444,7 @@
    "ko": "연결 주소 만들기",
    "en": "Make a connection link",
    "files": [
-    "AssistantConnectView.swift:450"
+    "AssistantConnectView.swift:475"
    ],
    "args": [],
    "targets": [
@@ -56270,7 +56456,7 @@
    "ko": "연결 주소를 만들면 복사돼요. Claude → 설정 → 커넥터 → 맞춤 커넥터 추가에 주소를 붙여 넣고, 인증은 「로그인 없음」을 고르면 끝나요.",
    "en": "Make a link and it's copied. In Claude, open Settings → Connectors → Add custom connector, paste the link and choose No sign-in.",
    "files": [
-    "AssistantConnectView.swift:446"
+    "AssistantConnectView.swift:471"
    ],
    "args": [],
    "targets": [
@@ -56282,7 +56468,8 @@
    "ko": "연결 코드 넣기",
    "en": "Enter the code",
    "files": [
-    "AssistantConnectGuide.swift:106"
+    "AssistantConnectGuide.swift:106",
+    "AssistantConnectGuide.swift:139"
    ],
    "args": [],
    "targets": [
@@ -56295,7 +56482,8 @@
    "en": "Get a connection code",
    "files": [
     "AssistantConnectGuide.swift:100",
-    "AssistantConnectView.swift:368"
+    "AssistantConnectGuide.swift:133",
+    "AssistantConnectView.swift:362"
    ],
    "args": [],
    "targets": [
@@ -56307,7 +56495,7 @@
    "ko": "연결 코드",
    "en": "Connection code",
    "files": [
-    "AssistantConnectView.swift:491"
+    "AssistantConnectView.swift:522"
    ],
    "args": [],
    "targets": [
@@ -56319,7 +56507,7 @@
    "ko": "연결 코드를 받지 못했어요.",
    "en": "Couldn't get a connection code.",
    "files": [
-    "AssistantConnectView.swift:522"
+    "AssistantConnectView.swift:553"
    ],
    "args": [],
    "targets": [
@@ -56356,8 +56544,8 @@
    "en": "Make a key",
    "files": [
     "AssistantConnectGuide.swift:116",
-    "AssistantConnectGuide.swift:135",
-    "AssistantConnectGuide.swift:165"
+    "AssistantConnectGuide.swift:152",
+    "AssistantConnectGuide.swift:180"
    ],
    "args": [],
    "targets": [
@@ -56370,7 +56558,7 @@
    "en": "Copy connection key",
    "files": [
     "AssistantConnectView.swift:274",
-    "AssistantConnectView.swift:404"
+    "AssistantConnectView.swift:429"
    ],
    "args": [],
    "targets": [
@@ -56383,7 +56571,7 @@
    "en": "Copy key",
    "files": [
     "AssistantConnectGuide.swift:127",
-    "AssistantConnectGuide.swift:149"
+    "AssistantConnectGuide.swift:166"
    ],
    "args": [],
    "targets": [
@@ -56396,7 +56584,7 @@
    "en": "Connection key",
    "files": [
     "AssistantConnectView.swift:273",
-    "AssistantConnectView.swift:403"
+    "AssistantConnectView.swift:428"
    ],
    "args": [],
    "targets": [
@@ -56408,7 +56596,7 @@
    "ko": "연결 키를 만들었어요. 다음 단계에서 설정 안내를 복사해요.",
    "en": "Key made. Copy the setup in the next step.",
    "files": [
-    "AssistantConnectView.swift:554"
+    "AssistantConnectView.swift:585"
    ],
    "args": [],
    "targets": [
@@ -56421,7 +56609,7 @@
    "en": "Key copied. It is cleared from the clipboard in 10 minutes.",
    "files": [
     "AssistantConnectView.swift:276",
-    "AssistantConnectView.swift:406"
+    "AssistantConnectView.swift:431"
    ],
    "args": [],
    "targets": [
@@ -56433,7 +56621,7 @@
    "ko": "연결 키를 복사했어요. GPT 구성 → 작업 → 인증에서 API 키·Bearer를 고르고 붙여 넣어 주세요. 스키마 주소는 이 화면에서 따로 복사해요. 클립보드는 10분 뒤 지워져요.",
    "en": "Key copied. In the GPT's Configure → Actions → Authentication, choose API key and Bearer, then paste it. Copy the schema URL from this screen. The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:690"
+    "AssistantConnectView.swift:721"
    ],
    "args": [],
    "targets": [
@@ -56508,7 +56696,7 @@
    "ko": "연결됐어요.",
    "en": "Connected.",
    "files": [
-    "AssistantConnectView.swift:608"
+    "AssistantConnectView.swift:639"
    ],
    "args": [],
    "targets": [
@@ -56692,7 +56880,7 @@
    "ko": "연결됨",
    "en": "Connected",
    "files": [
-    "AssistantConnectGuide.swift:196",
+    "AssistantConnectGuide.swift:211",
     "AssistantConnectView.swift:81",
     "AssistantConnectView.swift:146"
    ],
@@ -56778,7 +56966,7 @@
    "ko": "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
    "en": "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.",
    "files": [
-    "MapHomeAIMiniChat.swift:653"
+    "MapHomeAIMiniChat.swift:657"
    ],
    "args": [],
    "targets": [
@@ -56790,7 +56978,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:888"
+    "MapHomeAIMiniChat.swift:916"
    ],
    "args": [
     "handled"
@@ -57178,7 +57366,7 @@
    "en": "Open",
    "files": [
     "AssistantBubble.swift:453",
-    "AssistantConnectGuide.swift:162",
+    "AssistantConnectGuide.swift:177",
     "AssistantConnectView.swift:87"
    ],
    "args": [],
@@ -58482,7 +58670,7 @@
    "ko": "요금제 조건은 각 서비스 사정에 따라 바뀔 수 있어요.",
    "en": "Plan requirements may change at each service's discretion.",
    "files": [
-    "AssistantAIProvider.swift:114"
+    "AssistantAIProvider.swift:116"
    ],
    "args": [],
    "targets": [
@@ -59006,7 +59194,7 @@
    "ko": "웹 요청을 할 수 있는 AI의 채팅창에 붙여 넣고 보내 주세요.",
    "en": "Paste it into the chat of an AI that can make web requests, then send.",
    "files": [
-    "AssistantConnectView.swift:688"
+    "AssistantConnectView.swift:719"
    ],
    "args": [],
    "targets": [
@@ -59018,7 +59206,7 @@
    "ko": "위 「단계별 연결」에서 키를 만들면 연결 안내가 복사돼요. 웹 요청을 할 수 있는 AI에 붙여 넣어 주세요.",
    "en": "Making the key in the Step by step card above copies the setup. Paste it into any AI that can make web requests.",
    "files": [
-    "AssistantConnectView.swift:353"
+    "AssistantConnectView.swift:346"
    ],
    "args": [],
    "targets": [
@@ -59030,7 +59218,7 @@
    "ko": "위 「단계별 연결」에서 키를 만들면 연결 안내가 복사돼요. 피클 채팅창에 붙여 넣어 주세요.",
    "en": "Making the key in the Step by step card above copies the setup. Paste it into the Pickle chat.",
    "files": [
-    "AssistantConnectView.swift:343"
+    "AssistantConnectView.swift:336"
    ],
    "args": [],
    "targets": [
@@ -59704,23 +59892,11 @@
    ]
   },
   {
-   "key": "유료 · API 키 필요|Paid · API key needed",
-   "ko": "유료 · API 키 필요",
-   "en": "Paid · API key needed",
-   "files": [
-    "AssistantAIProvider.swift:99"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "유료 · 맞춤 GPT는 Plus 이상|Paid · Custom GPT on Plus+",
    "ko": "유료 · 맞춤 GPT는 Plus 이상",
    "en": "Paid · Custom GPT on Plus+",
    "files": [
-    "AssistantAIProvider.swift:98"
+    "AssistantAIProvider.swift:99"
    ],
    "args": [],
    "targets": [
@@ -59769,7 +59945,7 @@
    "ko": "음성 메모 재생을 시작하지 못했습니다.",
    "en": "Voice memo playback could not be started.",
    "files": [
-    "VoiceMemoServices.swift:229"
+    "VoiceMemoServices.swift:234"
    ],
    "args": [],
    "targets": [
@@ -59781,7 +59957,7 @@
    "ko": "음성 메모 파일을 찾지 못했습니다.",
    "en": "The voice memo file could not be found.",
    "files": [
-    "VoiceMemoServices.swift:223"
+    "VoiceMemoServices.swift:228"
    ],
    "args": [],
    "targets": [
@@ -59798,6 +59974,18 @@
    "args": [
     "error.localizedDescription"
    ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "음성 받아쓰기|Voice dictation",
+   "ko": "음성 받아쓰기",
+   "en": "Voice dictation",
+   "files": [
+    "VoiceMemoServices.swift:509"
+   ],
+   "args": [],
    "targets": [
     "TaptionPlan"
    ]
@@ -61049,7 +61237,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:924"
+    "MapHomeAIMiniChat.swift:952"
    ],
    "args": [],
    "targets": [
@@ -61637,7 +61825,7 @@
    "ko": "이미 보낸 말이에요.",
    "en": "Already sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:1066"
+    "MapHomeAIMiniChat.swift:1094"
    ],
    "args": [],
    "targets": [
@@ -61934,7 +62122,7 @@
    "ko": "이전",
    "en": "Back",
    "files": [
-    "AssistantConnectGuide.swift:211",
+    "AssistantConnectGuide.swift:226",
     "BokkiShortcutsGuide.swift:226",
     "FirstRunTutorialView.swift:77"
    ],
@@ -61997,7 +62185,7 @@
    "en": "Check your internet connection.",
    "files": [
     "AssistantConverseView.swift:269",
-    "MapHomeAIMiniChat.swift:1068"
+    "MapHomeAIMiniChat.swift:1096"
    ],
    "args": [],
    "targets": [
@@ -62526,7 +62714,7 @@
    "ko": "일정",
    "en": "Schedules",
    "files": [
-    "AssistantSettingsView.swift:369"
+    "AssistantSettingsView.swift:370"
    ],
    "args": [],
    "targets": [
@@ -62941,7 +63129,7 @@
    "ko": "자동 기록 조정",
    "en": "Fix day records",
    "files": [
-    "AssistantSettingsView.swift:363"
+    "AssistantSettingsView.swift:364"
    ],
    "args": [],
    "targets": [
@@ -63751,7 +63939,7 @@
    "ko": "재생 화면 녹화",
    "en": "Record playback",
    "files": [
-    "MapHomeScreenRecording.swift:615",
+    "MapHomeScreenRecording.swift:703",
     "MapHomeView+Support2.swift:584"
    ],
    "args": [],
@@ -63804,6 +63992,18 @@
    "files": [
     "MapHomeSettingsSheets.swift:760",
     "MapHomeSettingsSheets.swift:794"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "저장 공간이 부족해요. 1.2GB 이상 비워 주세요.|Not enough storage. Free up at least 1.2 GB.",
+   "ko": "저장 공간이 부족해요. 1.2GB 이상 비워 주세요.",
+   "en": "Not enough storage. Free up at least 1.2 GB.",
+   "files": [
+    "VoiceMemoServices.swift:538"
    ],
    "args": [],
    "targets": [
@@ -65070,7 +65270,7 @@
    "ko": "주소 하나로 연결 (추천)",
    "en": "Connect with one link (recommended)",
    "files": [
-    "AssistantConnectView.swift:463"
+    "AssistantConnectView.swift:488"
    ],
    "args": [],
    "targets": [
@@ -65094,7 +65294,7 @@
    "ko": "주소에 연결 키가 들어 있어요. 다른 사람에게 보이지 마세요. 아래 「연결 키 관리」에서 언제든 끊을 수 있어요.",
    "en": "The link contains a connection key. Don't share it. You can cut it anytime under connection keys.",
    "files": [
-    "AssistantConnectView.swift:466"
+    "AssistantConnectView.swift:491"
    ],
    "args": [],
    "targets": [
@@ -65534,7 +65734,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:981"
+    "MapHomeAIMiniChat.swift:1009"
    ],
    "args": [],
    "targets": [
@@ -65546,7 +65746,7 @@
    "ko": "지금 있는 곳과 하던 일에 메모로 남겼어요.",
    "en": "Saved as a memo at your current place and activity.",
    "files": [
-    "MapHomeAIMiniChat.swift:968"
+    "MapHomeAIMiniChat.swift:996"
    ],
    "args": [],
    "targets": [
@@ -65721,7 +65921,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:255",
-    "MapHomeAIMiniChat.swift:932"
+    "MapHomeAIMiniChat.swift:960"
    ],
    "args": [],
    "targets": [
@@ -65891,7 +66091,7 @@
    "ko": "지도 메모",
    "en": "Map memos",
    "files": [
-    "MapHomeScreenRecording.swift:654"
+    "MapHomeScreenRecording.swift:742"
    ],
    "args": [],
    "targets": [
@@ -66140,7 +66340,7 @@
    "files": [
     "FirstRunAIConnectPage.swift:140",
     "MapHomeAIMiniChat.swift:238",
-    "MapHomeScreenRecording.swift:637"
+    "MapHomeScreenRecording.swift:725"
    ],
    "args": [],
    "targets": [
@@ -66152,7 +66352,7 @@
    "ko": "지도는 항상 보입니다. 영상에 넣을 항목을 고르세요.",
    "en": "The map is always shown. Choose what to include.",
    "files": [
-    "MapHomeScreenRecording.swift:618"
+    "MapHomeScreenRecording.swift:706"
    ],
    "args": [],
    "targets": [
@@ -66410,9 +66610,9 @@
    "ko": "지우기",
    "en": "Delete",
    "files": [
+    "VoiceMemoServices.swift:528",
     "LedgerSheet.swift:51",
-    "LedgerSheet.swift:454",
-    "LedgerTripView.swift:37"
+    "LedgerSheet.swift:454"
    ],
    "args": [],
    "targets": [
@@ -66486,7 +66686,7 @@
    "ko": "지웠어요.",
    "en": "Erased.",
    "files": [
-    "AssistantSettingsView.swift:147"
+    "AssistantSettingsView.swift:148"
    ],
    "args": [],
    "targets": [
@@ -67373,7 +67573,7 @@
    "ko": "찾은 기록",
    "en": "Found",
    "files": [
-    "AssistantRecordQueryEngine.swift:415"
+    "AssistantRecordQueryEngine.swift:427"
    ],
    "args": [],
    "targets": [
@@ -67397,7 +67597,7 @@
    "ko": "채팅창에 붙여 넣고 보내요. 앱이 없으면 App Store가 열려요.",
    "en": "Paste into the chat and send. The App Store opens if it isn't installed.",
    "files": [
-    "AssistantConnectGuide.swift:161"
+    "AssistantConnectGuide.swift:176"
    ],
    "args": [],
    "targets": [
@@ -68304,9 +68504,9 @@
    "ko": "취소",
    "en": "Cancel",
    "files": [
+    "VoiceMemoServices.swift:529",
     "AIConsentViews.swift:106",
-    "AssistantBubble.swift:458",
-    "AssistantConnectView.swift:212"
+    "AssistantBubble.swift:458"
    ],
    "args": [],
    "targets": [
@@ -68547,7 +68747,7 @@
    "ko": "카운터 위젯",
    "en": "Counter widget",
    "files": [
-    "MapHomeScreenRecording.swift:659"
+    "MapHomeScreenRecording.swift:747"
    ],
    "args": [],
    "targets": [
@@ -68910,7 +69110,7 @@
    "ko": "커넥터로 연결 (Business·Enterprise·Edu, Pro는 읽기만)",
    "en": "Connector (Business, Enterprise, Edu; Pro read-only)",
    "files": [
-    "AssistantConnectView.swift:372"
+    "AssistantConnectView.swift:366"
    ],
    "args": [],
    "targets": [
@@ -68922,7 +69122,7 @@
    "ko": "커넥터로 연결",
    "en": "Connect as a connector",
    "files": [
-    "AssistantConnectView.swift:373"
+    "AssistantConnectView.swift:367"
    ],
    "args": [],
    "targets": [
@@ -69050,7 +69250,8 @@
    "ko": "코드 받기",
    "en": "Get code",
    "files": [
-    "AssistantConnectGuide.swift:102"
+    "AssistantConnectGuide.swift:102",
+    "AssistantConnectGuide.swift:135"
    ],
    "args": [],
    "targets": [
@@ -69062,7 +69263,8 @@
    "ko": "코드 복사 {0}",
    "en": "Copy code {0}",
    "files": [
-    "AssistantConnectGuide.swift:108"
+    "AssistantConnectGuide.swift:108",
+    "AssistantConnectGuide.swift:141"
    ],
    "args": [
     "$0"
@@ -69077,7 +69279,8 @@
    "en": "Copy code",
    "files": [
     "AssistantConnectGuide.swift:108",
-    "AssistantConnectView.swift:506"
+    "AssistantConnectGuide.swift:141",
+    "AssistantConnectView.swift:537"
    ],
    "args": [],
    "targets": [
@@ -69101,7 +69304,7 @@
    "ko": "코드가 끝났어요. 새로 받아 주세요.",
    "en": "The code expired. Get a new one.",
    "files": [
-    "AssistantConnectView.swift:504"
+    "AssistantConnectView.swift:535"
    ],
    "args": [],
    "targets": [
@@ -69113,7 +69316,8 @@
    "ko": "코드를 복사해 승인 화면 첫 칸(연결 코드)에 붙여 넣고 돌아와요.",
    "en": "Copy the code, paste it into the first field (connection code), then come back.",
    "files": [
-    "AssistantConnectGuide.swift:107"
+    "AssistantConnectGuide.swift:107",
+    "AssistantConnectGuide.swift:140"
    ],
    "args": [],
    "targets": [
@@ -69206,7 +69410,7 @@
    "ko": "클립보드는 10분 뒤 지워져요.",
    "en": "The clipboard is cleared in 10 minutes.",
    "files": [
-    "AssistantConnectView.swift:704"
+    "AssistantConnectView.swift:735"
    ],
    "args": [],
    "targets": [
@@ -69243,8 +69447,8 @@
    "en": "Make key",
    "files": [
     "AssistantConnectGuide.swift:118",
-    "AssistantConnectGuide.swift:137",
-    "AssistantConnectGuide.swift:167"
+    "AssistantConnectGuide.swift:154",
+    "AssistantConnectGuide.swift:182"
    ],
    "args": [],
    "targets": [
@@ -69256,9 +69460,9 @@
    "ko": "키를 복사한 뒤, Muse가 보여주는 보안 입력 화면에 붙여 넣어주세요. 키를 채팅에 직접 적지 마세요.",
    "en": "Copy the key, then paste it into the secure input screen Muse shows. Never type the key directly in the chat.",
    "files": [
-    "AssistantConnectGuide.swift:148",
+    "AssistantConnectGuide.swift:165",
     "AssistantConnectView.swift:279",
-    "AssistantConnectView.swift:409"
+    "AssistantConnectView.swift:434"
    ],
    "args": [],
    "targets": [
@@ -69282,7 +69486,7 @@
    "ko": "키보드 숨기기",
    "en": "Hide keyboard",
    "files": [
-    "MapHomeScreenRecording.swift:811"
+    "MapHomeScreenRecording.swift:899"
    ],
    "args": [],
    "targets": [
@@ -69442,7 +69646,19 @@
    "ko": "터미널에 붙여 넣은 뒤 /mcp에서 bokki를 인증하고, 열린 화면에 연결 코드와 PIN을 넣어요.",
    "en": "Paste it in a terminal, authenticate bokki in /mcp, then enter the code and PIN on the page that opens.",
    "files": [
-    "AssistantConnectView.swift:383"
+    "AssistantConnectView.swift:377"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "터미널에 붙여 넣은 뒤 gemini를 열고 /mcp auth bokki를 입력해요. 열린 화면에 연결 코드와 PIN을 넣어요.|Paste it in a terminal, open gemini and type /mcp auth bokki. Enter the code and PIN on the page that opens.",
+   "ko": "터미널에 붙여 넣은 뒤 gemini를 열고 /mcp auth bokki를 입력해요. 열린 화면에 연결 코드와 PIN을 넣어요.",
+   "en": "Paste it in a terminal, open gemini and type /mcp auth bokki. Enter the code and PIN on the page that opens.",
+   "files": [
+    "AssistantConnectView.swift:389"
    ],
    "args": [],
    "targets": [
@@ -69780,7 +69996,7 @@
    "ko": "평균 {0}예요.",
    "en": "Average {0}.",
    "files": [
-    "AssistantRecordQueryEngine.swift:399"
+    "AssistantRecordQueryEngine.swift:411"
    ],
    "args": [
     "measure(value, result.unit)"
@@ -69991,7 +70207,7 @@
    "ko": "프레임을 한 장씩 그려 60fps 영상으로 만듭니다. 화면 녹화와 달리 끊기지 않지만 만드는 데 몇 분 걸립니다.",
    "en": "Draws every frame into a 60 fps video. Unlike screen recording it never stutters, but takes a few minutes.",
    "files": [
-    "MapHomeScreenRecording.swift:702"
+    "MapHomeScreenRecording.swift:790"
    ],
    "args": [],
    "targets": [
@@ -70222,7 +70438,7 @@
    "ko": "하루 요약 카드",
    "en": "Day summary card",
    "files": [
-    "AssistantSettingsView.swift:367"
+    "AssistantSettingsView.swift:368"
    ],
    "args": [],
    "targets": [
@@ -70782,7 +70998,7 @@
    "ko": "할 일",
    "en": "To-dos",
    "files": [
-    "AssistantSettingsView.swift:371"
+    "AssistantSettingsView.swift:372"
    ],
    "args": [],
    "targets": [
@@ -70965,7 +71181,7 @@
    "ko": "합계 {0}예요({1}건).",
    "en": "Total {0} ({1} items).",
    "files": [
-    "AssistantRecordQueryEngine.swift:396"
+    "AssistantRecordQueryEngine.swift:408"
    ],
    "args": [
     "measure(value, result.unit)",
@@ -71497,7 +71713,7 @@
    "ko": "현재 오디오 입력 형식을 확인할 수 없습니다.",
    "en": "The current audio input format could not be determined.",
    "files": [
-    "VoiceMemoServices.swift:145"
+    "VoiceMemoServices.swift:150"
    ],
    "args": [],
    "targets": [
@@ -71646,7 +71862,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:984"
+    "MapHomeAIMiniChat.swift:1012"
    ],
    "args": [],
    "targets": [
@@ -71732,7 +71948,7 @@
    "ko": "화랑이 (끄면 화살표)",
    "en": "Character (arrow when off)",
    "files": [
-    "MapHomeScreenRecording.swift:658"
+    "MapHomeScreenRecording.swift:746"
    ],
    "args": [],
    "targets": [
@@ -71843,7 +72059,7 @@
    "ko": "화면 사진 준비 중",
    "en": "Screenshot coming soon",
    "files": [
-    "AssistantConnectGuide.swift:237"
+    "AssistantConnectGuide.swift:252"
    ],
    "args": [],
    "targets": [

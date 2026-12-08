@@ -6789,6 +6789,26 @@
 "할 일|To-dos": "Việc cần làm",
 "기록에서 {0}{1} 찾지 못했어요.|Couldn't find {0} in your records.": "Không tìm thấy {0} trong bản ghi của bạn.",
 "{0}년 {1}월 {2}일|{0}/{1}/{2}": "{2}/{1}/{0}",
-"행정구역 경계|District boundaries": "Ranh giới hành chính"
+"행정구역 경계|District boundaries": "Ranh giới hành chính",
+"Cohere 모델 받기(약 505MB)|Download the Cohere model (about 505 MB)": "Tải mô hình Cohere (khoảng 505 MB)",
+"Cohere 모델 지우기|Delete the Cohere model": "Xóa mô hình Cohere",
+"Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열고, 서버 주소를 Server URL에 붙여 넣은 뒤 Next → Link account를 눌러요.|In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app, paste the server URL into Server URL, then tap Next → Link account.": "Trong ứng dụng Gemini cho Mac hoặc gemini.google.com, mở Settings → Connected Apps → Custom apps → Add custom app, dán địa chỉ máy chủ vào Server URL rồi chạm Next → Link account.",
+"Gemini 앱·웹에서 연결|Connect in the Gemini app or web": "Kết nối trong ứng dụng hoặc web Gemini",
+"Gemini에서 맞춤 앱 추가|Add a custom app in Gemini": "Thêm ứng dụng tùy chỉnh trong Gemini",
+"Gemini의 Add custom app에 아래 서버 주소를 넣고 Link account를 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.|In Gemini's Add custom app, enter the server URL below and tap Link account. Enter the code below and your PIN on the page that opens.": "Trong Add custom app của Gemini, nhập địa chỉ máy chủ bên dưới và chạm Link account. Trên trang mở ra, nhập mã bên dưới và PIN của bạn.",
+"Gemini의 맞춤 앱은 미국에 있는 18세 이상 개인 Google 계정에서, Gemini 언어가 영어일 때만 쓸 수 있어요. 안 보이면 아래 Gemini CLI로 연결해 주세요.|Gemini custom apps work only for personal Google accounts of adults in the US with Gemini set to English. If you don't see them, connect with Gemini CLI below.": "Ứng dụng tùy chỉnh của Gemini chỉ dùng được với tài khoản Google cá nhân của người lớn ở Mỹ, khi Gemini đặt tiếng Anh. Nếu không thấy, hãy kết nối bằng Gemini CLI bên dưới.",
+"PIN을 복사해 승인 화면 둘째 칸(PIN)에 붙여 넣고 「승인」을 눌러요. Gemini로 돌아가 Connect를 눌러요.|Copy the PIN, paste it into the second field (PIN) and tap Approve. Then tap Connect back in Gemini.": "Sao chép PIN, dán vào ô thứ hai (PIN) rồi chạm “Phê duyệt”. Sau đó chạm Connect trong Gemini.",
+"기본(Apple)|Default (Apple)": "Mặc định (Apple)",
+"말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.|Your voice and the transcribed text are processed on this device only.": "Giọng nói và văn bản ghi lại chỉ được xử lý trên thiết bị này.",
+"모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.|Until the model is downloaded, the default engine is used. Wi-Fi is recommended.": "Trước khi tải mô hình, công cụ mặc định sẽ được dùng. Nên tải qua Wi-Fi.",
+"모델을 받는 중…|Downloading the model…": "Đang tải mô hình…",
+"모델을 지울까요?|Delete the model?": "Xóa mô hình?",
+"미국 · 영어 개인 계정|US · English personal account": "Mỹ · tài khoản cá nhân tiếng Anh",
+"받아쓰기 엔진|Dictation engine": "Công cụ đọc chính tả",
+"받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.|Download failed. Check your connection and try again.": "Không tải được. Kiểm tra kết nối rồi thử lại.",
+"음성 받아쓰기|Voice dictation": "Đọc chính tả bằng giọng nói",
+"저장 공간이 부족해요. 1.2GB 이상 비워 주세요.|Not enough storage. Free up at least 1.2 GB.": "Không đủ dung lượng. Hãy giải phóng ít nhất 1,2 GB.",
+"터미널에 붙여 넣은 뒤 gemini를 열고 /mcp auth bokki를 입력해요. 열린 화면에 연결 코드와 PIN을 넣어요.|Paste it in a terminal, open gemini and type /mcp auth bokki. Enter the code and PIN on the page that opens.": "Dán vào terminal, mở gemini rồi gõ /mcp auth bokki. Nhập mã và PIN trên trang mở ra.",
+"1. 아래 「연결 코드 받기」를 누르고 앱 비밀번호를 넣어요.\n2. Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열어요(맥 앱은 Cloud MCP 탭).\n3. Server URL에 서버 주소를 붙여 넣고 Next를 눌러요. 경고를 읽고 동의한 뒤 Link account를 눌러요.\n4. 열린 승인 화면에 연결 코드와 PIN을 넣고 「승인」을 눌러요.\n5. Gemini로 돌아가 Connect를 누르고 「오늘 기록 읽어 줘」처럼 물어 확인해요.|1. Tap Get a connection code below and enter your app password.\n2. In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app (Cloud MCP tab in the Mac app).\n3. Paste the server URL into Server URL and tap Next. Read the warning, accept it and tap Link account.\n4. On the approval page that opens, enter the code and the PIN and tap Approve.\n5. Back in Gemini, tap Connect, then ask something like \"read today's records\" to check.": "1. Chạm “Lấy mã kết nối” bên dưới và nhập mật khẩu ứng dụng.\n2. Trong ứng dụng Gemini cho Mac hoặc gemini.google.com, mở Settings → Connected Apps → Custom apps → Add custom app (tab Cloud MCP trong ứng dụng Mac).\n3. Dán địa chỉ máy chủ vào Server URL rồi chạm Next. Đọc cảnh báo, đồng ý rồi chạm Link account.\n4. Trên trang phê duyệt, nhập mã và PIN rồi chạm “Phê duyệt”.\n5. Quay lại Gemini, chạm Connect rồi hỏi thử “đọc ghi chép hôm nay” để kiểm tra."
 }
 }

@@ -6789,6 +6789,26 @@
 "할 일|To-dos": "Daftar tugas",
 "기록에서 {0}{1} 찾지 못했어요.|Couldn't find {0} in your records.": "{0} tidak ditemukan di catatan Anda.",
 "{0}년 {1}월 {2}일|{0}/{1}/{2}": "{2}/{1}/{0}",
-"행정구역 경계|District boundaries": "Batas wilayah administratif"
+"행정구역 경계|District boundaries": "Batas wilayah administratif",
+"Cohere 모델 받기(약 505MB)|Download the Cohere model (about 505 MB)": "Unduh model Cohere (sekitar 505 MB)",
+"Cohere 모델 지우기|Delete the Cohere model": "Hapus model Cohere",
+"Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열고, 서버 주소를 Server URL에 붙여 넣은 뒤 Next → Link account를 눌러요.|In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app, paste the server URL into Server URL, then tap Next → Link account.": "Di aplikasi Gemini untuk Mac atau gemini.google.com, buka Settings → Connected Apps → Custom apps → Add custom app, tempel alamat server ke Server URL, lalu ketuk Next → Link account.",
+"Gemini 앱·웹에서 연결|Connect in the Gemini app or web": "Hubungkan di aplikasi atau web Gemini",
+"Gemini에서 맞춤 앱 추가|Add a custom app in Gemini": "Tambahkan aplikasi kustom di Gemini",
+"Gemini의 Add custom app에 아래 서버 주소를 넣고 Link account를 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.|In Gemini's Add custom app, enter the server URL below and tap Link account. Enter the code below and your PIN on the page that opens.": "Di Add custom app Gemini, masukkan alamat server di bawah dan ketuk Link account. Di halaman yang terbuka, masukkan kode di bawah dan PIN Anda.",
+"Gemini의 맞춤 앱은 미국에 있는 18세 이상 개인 Google 계정에서, Gemini 언어가 영어일 때만 쓸 수 있어요. 안 보이면 아래 Gemini CLI로 연결해 주세요.|Gemini custom apps work only for personal Google accounts of adults in the US with Gemini set to English. If you don't see them, connect with Gemini CLI below.": "Aplikasi kustom Gemini hanya untuk akun Google pribadi orang dewasa di AS dengan Gemini berbahasa Inggris. Jika tidak terlihat, hubungkan dengan Gemini CLI di bawah.",
+"PIN을 복사해 승인 화면 둘째 칸(PIN)에 붙여 넣고 「승인」을 눌러요. Gemini로 돌아가 Connect를 눌러요.|Copy the PIN, paste it into the second field (PIN) and tap Approve. Then tap Connect back in Gemini.": "Salin PIN, tempel ke kolom kedua (PIN), lalu ketuk “Setujui”. Kemudian ketuk Connect di Gemini.",
+"기본(Apple)|Default (Apple)": "Bawaan (Apple)",
+"말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.|Your voice and the transcribed text are processed on this device only.": "Suara dan teks hasil transkripsi hanya diproses di perangkat ini.",
+"모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.|Until the model is downloaded, the default engine is used. Wi-Fi is recommended.": "Sebelum model diunduh, mesin bawaan digunakan. Disarankan memakai Wi-Fi.",
+"모델을 받는 중…|Downloading the model…": "Mengunduh model…",
+"모델을 지울까요?|Delete the model?": "Hapus model?",
+"미국 · 영어 개인 계정|US · English personal account": "AS · akun pribadi berbahasa Inggris",
+"받아쓰기 엔진|Dictation engine": "Mesin dikte",
+"받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.|Download failed. Check your connection and try again.": "Gagal mengunduh. Periksa koneksi lalu coba lagi.",
+"음성 받아쓰기|Voice dictation": "Dikte suara",
+"저장 공간이 부족해요. 1.2GB 이상 비워 주세요.|Not enough storage. Free up at least 1.2 GB.": "Ruang penyimpanan tidak cukup. Kosongkan setidaknya 1,2 GB.",
+"터미널에 붙여 넣은 뒤 gemini를 열고 /mcp auth bokki를 입력해요. 열린 화면에 연결 코드와 PIN을 넣어요.|Paste it in a terminal, open gemini and type /mcp auth bokki. Enter the code and PIN on the page that opens.": "Tempel di terminal, buka gemini lalu ketik /mcp auth bokki. Masukkan kode dan PIN di halaman yang terbuka.",
+"1. 아래 「연결 코드 받기」를 누르고 앱 비밀번호를 넣어요.\n2. Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열어요(맥 앱은 Cloud MCP 탭).\n3. Server URL에 서버 주소를 붙여 넣고 Next를 눌러요. 경고를 읽고 동의한 뒤 Link account를 눌러요.\n4. 열린 승인 화면에 연결 코드와 PIN을 넣고 「승인」을 눌러요.\n5. Gemini로 돌아가 Connect를 누르고 「오늘 기록 읽어 줘」처럼 물어 확인해요.|1. Tap Get a connection code below and enter your app password.\n2. In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app (Cloud MCP tab in the Mac app).\n3. Paste the server URL into Server URL and tap Next. Read the warning, accept it and tap Link account.\n4. On the approval page that opens, enter the code and the PIN and tap Approve.\n5. Back in Gemini, tap Connect, then ask something like \"read today's records\" to check.": "1. Ketuk “Dapatkan kode koneksi” di bawah dan masukkan kata sandi aplikasi.\n2. Di aplikasi Gemini untuk Mac atau gemini.google.com, buka Settings → Connected Apps → Custom apps → Add custom app (tab Cloud MCP di aplikasi Mac).\n3. Tempel alamat server ke Server URL lalu ketuk Next. Baca peringatannya, setujui, lalu ketuk Link account.\n4. Di halaman persetujuan, masukkan kode dan PIN lalu ketuk “Setujui”.\n5. Kembali ke Gemini, ketuk Connect, lalu tanyakan misalnya “baca catatan hari ini” untuk memeriksa."
 }
 }

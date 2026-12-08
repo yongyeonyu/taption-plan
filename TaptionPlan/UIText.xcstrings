@@ -1541,6 +1541,83 @@
         }
       }
     },
+    "1. 아래 「연결 코드 받기」를 누르고 앱 비밀번호를 넣어요.\n2. Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열어요(맥 앱은 Cloud MCP 탭).\n3. Server URL에 서버 주소를 붙여 넣고 Next를 눌러요. 경고를 읽고 동의한 뒤 Link account를 눌러요.\n4. 열린 승인 화면에 연결 코드와 PIN을 넣고 「승인」을 눌러요.\n5. Gemini로 돌아가 Connect를 누르고 「오늘 기록 읽어 줘」처럼 물어 확인해요.|1. Tap Get a connection code below and enter your app password.\n2. In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app (Cloud MCP tab in the Mac app).\n3. Paste the server URL into Server URL and tap Next. Read the warning, accept it and tap Link account.\n4. On the approval page that opens, enter the code and the PIN and tap Approve.\n5. Back in Gemini, tap Connect, then ask something like \"read today's records\" to check." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 下の「接続コードを取得」をタップし、アプリのパスワードを入力します。\n2. Mac版Geminiアプリかgemini.google.comで Settings → Connected Apps → Custom apps → Add custom app を開きます(Macアプリは Cloud MCP タブ)。\n3. Server URL にサーバーのアドレスを貼り付けて Next をタップ。警告を読んで同意し、Link account をタップします。\n4. 開いた承認画面に接続コードとPINを入力し「承認」をタップします。\n5. Geminiに戻って Connect をタップし、「今日の記録を読んで」などと聞いて確認します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 点按下方“获取连接码”，输入 App 密码。\n2. 在 Mac 版 Gemini App 或 gemini.google.com 中打开 Settings → Connected Apps → Custom apps → Add custom app（Mac App 中为 Cloud MCP 标签）。\n3. 将服务器地址粘贴到 Server URL，点按 Next。阅读警告并同意后点按 Link account。\n4. 在打开的授权页面输入连接码和 PIN，点按“批准”。\n5. 回到 Gemini 点按 Connect，然后问“读一下今天的记录”来确认。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 點一下下方「取得連線代碼」，輸入 App 密碼。\n2. 在 Mac 版 Gemini App 或 gemini.google.com 開啟 Settings → Connected Apps → Custom apps → Add custom app（Mac App 為 Cloud MCP 分頁）。\n3. 將伺服器位址貼到 Server URL，點一下 Next。閱讀警告並同意後點一下 Link account。\n4. 在開啟的核准頁面輸入連線代碼和 PIN，點一下「核准」。\n5. 回到 Gemini 點一下 Connect，再問「讀一下今天的紀錄」來確認。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Tippe unten auf „Verbindungscode holen“ und gib dein App-Passwort ein.\n2. Öffne in der Gemini-Mac-App oder auf gemini.google.com Settings → Connected Apps → Custom apps → Add custom app (in der Mac-App der Tab Cloud MCP).\n3. Füge die Serveradresse in Server URL ein und tippe auf Next. Lies den Hinweis, stimme zu und tippe auf Link account.\n4. Gib auf der Freigabeseite den Code und die PIN ein und tippe auf „Freigeben“.\n5. Tippe in Gemini auf Connect und frage z. B. „Lies meine heutigen Einträge“, um es zu prüfen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Touchez « Obtenir un code de connexion » ci-dessous et saisissez le mot de passe de l’app.\n2. Dans l’app Gemini pour Mac ou sur gemini.google.com, ouvrez Settings → Connected Apps → Custom apps → Add custom app (onglet Cloud MCP dans l’app Mac).\n3. Collez l’adresse du serveur dans Server URL et touchez Next. Lisez l’avertissement, acceptez-le et touchez Link account.\n4. Sur la page d’approbation, saisissez le code et le PIN, puis touchez « Approuver ».\n5. Revenez dans Gemini, touchez Connect et demandez par exemple « lis mes données d’aujourd’hui » pour vérifier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Tocca «Ottieni codice di connessione» qui sotto e inserisci la password dell’app.\n2. Nell’app Gemini per Mac o su gemini.google.com apri Settings → Connected Apps → Custom apps → Add custom app (scheda Cloud MCP nell’app Mac).\n3. Incolla l’indirizzo del server in Server URL e tocca Next. Leggi l’avviso, accettalo e tocca Link account.\n4. Nella pagina di approvazione inserisci il codice e il PIN e tocca «Approva».\n5. Torna in Gemini, tocca Connect e chiedi ad esempio «leggi i dati di oggi» per verificare."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Toca «Obtener código de conexión» abajo e introduce la contraseña de la app.\n2. En la app de Gemini para Mac o en gemini.google.com, abre Settings → Connected Apps → Custom apps → Add custom app (pestaña Cloud MCP en la app de Mac).\n3. Pega la dirección del servidor en Server URL y toca Next. Lee el aviso, acéptalo y toca Link account.\n4. En la página de aprobación, introduce el código y el PIN y toca «Aprobar».\n5. Vuelve a Gemini, toca Connect y pregunta algo como «lee mis registros de hoy» para comprobarlo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Toque em “Obter código de conexão” abaixo e digite a senha do app.\n2. No app do Gemini para Mac ou em gemini.google.com, abra Settings → Connected Apps → Custom apps → Add custom app (aba Cloud MCP no app para Mac).\n3. Cole o endereço do servidor em Server URL e toque em Next. Leia o aviso, aceite e toque em Link account.\n4. Na página de aprovação, digite o código e o PIN e toque em “Aprovar”.\n5. Volte ao Gemini, toque em Connect e pergunte algo como “leia meus registros de hoje” para conferir."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Chạm “Lấy mã kết nối” bên dưới và nhập mật khẩu ứng dụng.\n2. Trong ứng dụng Gemini cho Mac hoặc gemini.google.com, mở Settings → Connected Apps → Custom apps → Add custom app (tab Cloud MCP trong ứng dụng Mac).\n3. Dán địa chỉ máy chủ vào Server URL rồi chạm Next. Đọc cảnh báo, đồng ý rồi chạm Link account.\n4. Trên trang phê duyệt, nhập mã và PIN rồi chạm “Phê duyệt”.\n5. Quay lại Gemini, chạm Connect rồi hỏi thử “đọc ghi chép hôm nay” để kiểm tra."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Ketuk “Dapatkan kode koneksi” di bawah dan masukkan kata sandi aplikasi.\n2. Di aplikasi Gemini untuk Mac atau gemini.google.com, buka Settings → Connected Apps → Custom apps → Add custom app (tab Cloud MCP di aplikasi Mac).\n3. Tempel alamat server ke Server URL lalu ketuk Next. Baca peringatannya, setujui, lalu ketuk Link account.\n4. Di halaman persetujuan, masukkan kode dan PIN lalu ketuk “Setujui”.\n5. Kembali ke Gemini, ketuk Connect, lalu tanyakan misalnya “baca catatan hari ini” untuk memeriksa."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. แตะ “รับรหัสเชื่อมต่อ” ด้านล่างแล้วใส่รหัสผ่านแอป\n2. ในแอป Gemini บน Mac หรือ gemini.google.com เปิด Settings → Connected Apps → Custom apps → Add custom app (แท็บ Cloud MCP ในแอป Mac)\n3. วางที่อยู่เซิร์ฟเวอร์ใน Server URL แล้วแตะ Next อ่านคำเตือน ยอมรับ แล้วแตะ Link account\n4. ในหน้าอนุมัติที่เปิดขึ้น ใส่รหัสและ PIN แล้วแตะ “อนุมัติ”\n5. กลับไปที่ Gemini แตะ Connect แล้วลองถามเช่น “อ่านบันทึกวันนี้ให้หน่อย” เพื่อตรวจสอบ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. नीचे “कनेक्शन कोड पाएँ” पर टैप करें और ऐप पासवर्ड डालें।\n2. Mac के Gemini ऐप या gemini.google.com में Settings → Connected Apps → Custom apps → Add custom app खोलें (Mac ऐप में Cloud MCP टैब)।\n3. Server URL में सर्वर का पता चिपकाएँ और Next पर टैप करें। चेतावनी पढ़कर स्वीकार करें और Link account पर टैप करें।\n4. खुले अनुमोदन पेज पर कोड और PIN डालें और “अनुमोदित करें” पर टैप करें।\n5. Gemini में लौटकर Connect पर टैप करें और जाँचने के लिए “आज के रिकॉर्ड पढ़ो” जैसा पूछें।"
+          }
+        }
+      }
+    },
     "1. 앱에서 연결 키 만들기|1. Make a key in the app" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16017,6 +16094,160 @@
         }
       }
     },
+    "Cohere 모델 받기(약 505MB)|Download the Cohere model (about 505 MB)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohereモデルをダウンロード(約505MB)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载 Cohere 模型（约 505MB）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載 Cohere 模型（約 505MB）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere-Modell laden (ca. 505 MB)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger le modèle Cohere (environ 505 Mo)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica il modello Cohere (circa 505 MB)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargar el modelo de Cohere (unos 505 MB)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixar o modelo Cohere (cerca de 505 MB)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tải mô hình Cohere (khoảng 505 MB)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unduh model Cohere (sekitar 505 MB)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดาวน์โหลดโมเดล Cohere (ประมาณ 505 MB)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere मॉडल डाउनलोड करें (लगभग 505 MB)"
+          }
+        }
+      }
+    },
+    "Cohere 모델 지우기|Delete the Cohere model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohereモデルを削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 Cohere 模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除 Cohere 模型"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere-Modell löschen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le modèle Cohere"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina il modello Cohere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar el modelo de Cohere"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar o modelo Cohere"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa mô hình Cohere"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus model Cohere"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบโมเดล Cohere"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere मॉडल हटाएँ"
+          }
+        }
+      }
+    },
     "Cue 채팅창에 붙여 넣고 보내 주세요. Cue가 주소를 열어 MCP 주소와 키를 받아 가요. 안 되면 아래에서 MCP 주소와 키를 따로 넣어 주세요.|Paste it into the Cue chat and send. Cue opens the link to get the MCP URL and key. If that fails, enter them separately below." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16710,79 +16941,387 @@
         }
       }
     },
-    "Gemini 앱은 연결할 수 없어요. 앱에서는 여행 프롬프트를 복사해 붙여 넣고, 받은 JSON을 이 앱에 붙여 넣어 주세요.|The Gemini app can't connect. In the app, paste the trip prompt and bring the JSON back here." : {
+    "Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열고, 서버 주소를 Server URL에 붙여 넣은 뒤 Next → Link account를 눌러요.|In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app, paste the server URL into Server URL, then tap Next → Link account." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geminiアプリは連携できません。アプリに旅行プロンプトを貼り付け、受け取ったJSONをこのアプリに貼り付けてください。"
+            "value" : "Mac版Geminiアプリかgemini.google.comで Settings → Connected Apps → Custom apps → Add custom app を開き、Server URL にサーバーのアドレスを貼り付けて Next → Link account をタップします。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gemini 应用无法连接。请在该应用中粘贴旅行提示词，再把得到的 JSON 粘贴回这里。"
+            "value" : "在 Mac 版 Gemini App 或 gemini.google.com 中打开 Settings → Connected Apps → Custom apps → Add custom app，将服务器地址粘贴到 Server URL，然后点按 Next → Link account。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gemini App 無法連線。請在該 App 中貼上旅行提示詞，再把得到的 JSON 貼回這裡。"
+            "value" : "在 Mac 版 Gemini App 或 gemini.google.com 開啟 Settings → Connected Apps → Custom apps → Add custom app，將伺服器位址貼到 Server URL，然後點一下 Next → Link account。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Gemini-App kann sich nicht verbinden. Füge dort den Reise-Prompt ein und bring das JSON hierher zurück."
+            "value" : "Öffne in der Gemini-Mac-App oder auf gemini.google.com Settings → Connected Apps → Custom apps → Add custom app, füge die Serveradresse in Server URL ein und tippe dann auf Next → Link account."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'app Gemini ne peut pas se connecter. Collez-y le prompt de voyage, puis rapportez le JSON ici."
+            "value" : "Dans l’app Gemini pour Mac ou sur gemini.google.com, ouvrez Settings → Connected Apps → Custom apps → Add custom app, collez l’adresse du serveur dans Server URL, puis touchez Next → Link account."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'app Gemini non può collegarsi. Incolla lì il prompt di viaggio e riporta qui il JSON."
+            "value" : "Nell’app Gemini per Mac o su gemini.google.com apri Settings → Connected Apps → Custom apps → Add custom app, incolla l’indirizzo del server in Server URL e tocca Next → Link account."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La app Gemini no se puede conectar. Pegue allí el prompt de viaje y traiga el JSON aquí."
+            "value" : "En la app de Gemini para Mac o en gemini.google.com, abre Settings → Connected Apps → Custom apps → Add custom app, pega la dirección del servidor en Server URL y toca Next → Link account."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O app Gemini não pode se conectar. Cole nele o prompt de viagem e traga o JSON de volta para cá."
+            "value" : "No app do Gemini para Mac ou em gemini.google.com, abra Settings → Connected Apps → Custom apps → Add custom app, cole o endereço do servidor em Server URL e toque em Next → Link account."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể kết nối ứng dụng Gemini. Hãy dán lời nhắc chuyến đi vào ứng dụng đó rồi dán JSON nhận được vào đây."
+            "value" : "Trong ứng dụng Gemini cho Mac hoặc gemini.google.com, mở Settings → Connected Apps → Custom apps → Add custom app, dán địa chỉ máy chủ vào Server URL rồi chạm Next → Link account."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplikasi Gemini tidak bisa dihubungkan. Tempel prompt perjalanan di aplikasi itu, lalu tempel JSON hasilnya di sini."
+            "value" : "Di aplikasi Gemini untuk Mac atau gemini.google.com, buka Settings → Connected Apps → Custom apps → Add custom app, tempel alamat server ke Server URL, lalu ketuk Next → Link account."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แอป Gemini เชื่อมต่อไม่ได้ ให้วางพรอมต์ทริปในแอปนั้น แล้วนำ JSON ที่ได้มาวางที่นี่"
+            "value" : "ในแอป Gemini บน Mac หรือ gemini.google.com เปิด Settings → Connected Apps → Custom apps → Add custom app วางที่อยู่เซิร์ฟเวอร์ใน Server URL แล้วแตะ Next → Link account"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gemini ऐप कनेक्ट नहीं हो सकता। उस ऐप में यात्रा प्रॉम्प्ट पेस्ट करें और मिला JSON यहाँ पेस्ट करें।"
+            "value" : "Mac के Gemini ऐप या gemini.google.com में Settings → Connected Apps → Custom apps → Add custom app खोलें, Server URL में सर्वर का पता चिपकाएँ, फिर Next → Link account पर टैप करें।"
+          }
+        }
+      }
+    },
+    "Gemini 앱·웹에서 연결|Connect in the Gemini app or web" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GeminiアプリやWebで接続"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Gemini App 或网页中连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Gemini App 或網頁連線"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Gemini-App oder im Web verbinden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter dans l’app ou le web Gemini"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connetti nell’app o sul web di Gemini"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar en la app o la web de Gemini"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar no app ou na web do Gemini"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối trong ứng dụng hoặc web Gemini"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan di aplikasi atau web Gemini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อในแอปหรือเว็บ Gemini"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini ऐप या वेब में कनेक्ट करें"
+          }
+        }
+      }
+    },
+    "Gemini에서 맞춤 앱 추가|Add a custom app in Gemini" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geminiでカスタムアプリを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Gemini 中添加自定义应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Gemini 新增自訂應用程式"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene App in Gemini hinzufügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une app personnalisée dans Gemini"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un’app personalizzata in Gemini"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una app personalizada en Gemini"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar um app personalizado no Gemini"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm ứng dụng tùy chỉnh trong Gemini"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan aplikasi kustom di Gemini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มแอปที่กำหนดเองใน Gemini"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini में कस्टम ऐप जोड़ें"
+          }
+        }
+      }
+    },
+    "Gemini의 Add custom app에 아래 서버 주소를 넣고 Link account를 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.|In Gemini's Add custom app, enter the server URL below and tap Link account. Enter the code below and your PIN on the page that opens." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geminiの Add custom app に下のサーバーアドレスを入力し、Link account をタップしてください。開いた画面に下の接続コードとPINを入力すれば完了です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Gemini 的 Add custom app 中输入下方服务器地址并点按 Link account。在打开的页面输入下方连接码和你的 PIN 即可。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Gemini 的 Add custom app 輸入下方伺服器位址並點一下 Link account。在開啟的頁面輸入下方連線代碼和你的 PIN 即可。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib in Gemini unter Add custom app die Serveradresse unten ein und tippe auf Link account. Gib auf der geöffneten Seite den Code unten und deine PIN ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Add custom app de Gemini, saisissez l’adresse du serveur ci-dessous et touchez Link account. Sur la page qui s’ouvre, saisissez le code ci-dessous et votre PIN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Add custom app di Gemini inserisci l’indirizzo del server qui sotto e tocca Link account. Nella pagina che si apre inserisci il codice qui sotto e il tuo PIN."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Add custom app de Gemini, introduce la dirección del servidor de abajo y toca Link account. En la página que se abre, introduce el código de abajo y tu PIN."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Add custom app do Gemini, digite o endereço do servidor abaixo e toque em Link account. Na página que abrir, digite o código abaixo e seu PIN."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong Add custom app của Gemini, nhập địa chỉ máy chủ bên dưới và chạm Link account. Trên trang mở ra, nhập mã bên dưới và PIN của bạn."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Add custom app Gemini, masukkan alamat server di bawah dan ketuk Link account. Di halaman yang terbuka, masukkan kode di bawah dan PIN Anda."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน Add custom app ของ Gemini ใส่ที่อยู่เซิร์ฟเวอร์ด้านล่างแล้วแตะ Link account ในหน้าที่เปิดขึ้น ใส่รหัสด้านล่างและ PIN ของคุณ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini के Add custom app में नीचे दिया सर्वर पता डालें और Link account पर टैप करें। खुले पेज पर नीचे का कोड और अपना PIN डालें।"
+          }
+        }
+      }
+    },
+    "Gemini의 맞춤 앱은 미국에 있는 18세 이상 개인 Google 계정에서, Gemini 언어가 영어일 때만 쓸 수 있어요. 안 보이면 아래 Gemini CLI로 연결해 주세요.|Gemini custom apps work only for personal Google accounts of adults in the US with Gemini set to English. If you don't see them, connect with Gemini CLI below." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geminiのカスタムアプリは、米国在住の18歳以上の個人Googleアカウントで、Geminiの言語が英語のときだけ使えます。表示されない場合は下のGemini CLIで接続してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 自定义应用仅适用于美国 18 岁以上的个人 Google 账号，且 Gemini 语言为英语。如果看不到，请用下方的 Gemini CLI 连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 自訂應用程式僅適用於美國 18 歲以上的個人 Google 帳戶，且 Gemini 語言為英文。如果看不到，請用下方的 Gemini CLI 連線。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Apps in Gemini gibt es nur für private Google-Konten Erwachsener in den USA mit Gemini auf Englisch. Wenn du sie nicht siehst, verbinde dich unten über die Gemini CLI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps personnalisées de Gemini ne fonctionnent qu’avec les comptes Google personnels d’adultes aux États-Unis, Gemini étant en anglais. Si vous ne les voyez pas, connectez-vous avec Gemini CLI ci-dessous."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app personalizzate di Gemini funzionano solo con account Google personali di adulti negli USA con Gemini in inglese. Se non le vedi, collegati con Gemini CLI qui sotto."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps personalizadas de Gemini solo funcionan con cuentas personales de Google de adultos en EE. UU. con Gemini en inglés. Si no las ves, conéctate con Gemini CLI más abajo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps personalizados do Gemini só funcionam em contas pessoais do Google de adultos nos EUA com o Gemini em inglês. Se não aparecerem, conecte com o Gemini CLI abaixo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng tùy chỉnh của Gemini chỉ dùng được với tài khoản Google cá nhân của người lớn ở Mỹ, khi Gemini đặt tiếng Anh. Nếu không thấy, hãy kết nối bằng Gemini CLI bên dưới."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi kustom Gemini hanya untuk akun Google pribadi orang dewasa di AS dengan Gemini berbahasa Inggris. Jika tidak terlihat, hubungkan dengan Gemini CLI di bawah."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอปที่กำหนดเองของ Gemini ใช้ได้เฉพาะบัญชี Google ส่วนตัวของผู้ใหญ่ในสหรัฐฯ ที่ตั้งภาษา Gemini เป็นอังกฤษ หากไม่เห็น ให้เชื่อมต่อด้วย Gemini CLI ด้านล่าง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini कस्टम ऐप केवल अमेरिका में वयस्कों के निजी Google खातों पर, Gemini की भाषा अंग्रेज़ी होने पर ही चलते हैं। न दिखें तो नीचे Gemini CLI से कनेक्ट करें।"
           }
         }
       }
@@ -18246,6 +18785,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PIN मिटाएँ और सभी कनेक्शन हटाएँ"
+          }
+        }
+      }
+    },
+    "PIN을 복사해 승인 화면 둘째 칸(PIN)에 붙여 넣고 「승인」을 눌러요. Gemini로 돌아가 Connect를 눌러요.|Copy the PIN, paste it into the second field (PIN) and tap Approve. Then tap Connect back in Gemini." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PINをコピーして承認画面の2つ目の欄(PIN)に貼り付け、「承認」をタップします。Geminiに戻って Connect をタップします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 PIN，粘贴到授权页面第二栏（PIN），点按“批准”。然后回到 Gemini 点按 Connect。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製 PIN，貼到核准頁面第二欄（PIN），點一下「核准」。然後回到 Gemini 點一下 Connect。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere die PIN, füge sie ins zweite Feld (PIN) ein und tippe auf „Freigeben“. Tippe danach in Gemini auf Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez le PIN, collez-le dans le second champ (PIN) et touchez « Approuver ». Touchez ensuite Connect dans Gemini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia il PIN, incollalo nel secondo campo (PIN) e tocca «Approva». Poi tocca Connect in Gemini."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia el PIN, pégalo en el segundo campo (PIN) y toca «Aprobar». Luego toca Connect en Gemini."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie o PIN, cole no segundo campo (PIN) e toque em “Aprovar”. Depois toque em Connect no Gemini."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép PIN, dán vào ô thứ hai (PIN) rồi chạm “Phê duyệt”. Sau đó chạm Connect trong Gemini."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin PIN, tempel ke kolom kedua (PIN), lalu ketuk “Setujui”. Kemudian ketuk Connect di Gemini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คัดลอก PIN วางในช่องที่สอง (PIN) แล้วแตะ “อนุมัติ” จากนั้นแตะ Connect ใน Gemini"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN कॉपी करके अनुमोदन पेज के दूसरे खाने (PIN) में चिपकाएँ और “अनुमोदित करें” पर टैप करें। फिर Gemini में Connect पर टैप करें।"
           }
         }
       }
@@ -215678,83 +216294,6 @@
         }
       }
     },
-    "~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작해요.|Paste into ~/.gemini/settings.json and restart gemini." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "~/.gemini/settings.json に貼り付けて gemini を再起動します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "粘贴到 ~/.gemini/settings.json 并重新启动 gemini。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "貼到 ~/.gemini/settings.json 並重新啟動 gemini。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In ~/.gemini/settings.json einfügen und gemini neu starten."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collez dans ~/.gemini/settings.json et redémarrez gemini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incolla in ~/.gemini/settings.json e riavvia gemini."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pega en ~/.gemini/settings.json y reinicia gemini."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cole em ~/.gemini/settings.json e reinicie o gemini."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dán vào ~/.gemini/settings.json rồi khởi động lại gemini."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tempel di ~/.gemini/settings.json lalu mulai ulang gemini."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "วางใน ~/.gemini/settings.json แล้วเริ่ม gemini ใหม่"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "~/.gemini/settings.json में पेस्ट करें और gemini फिर से चालू करें।"
-          }
-        }
-      }
-    },
     "·|, " : {
       "extractionState" : "manual",
       "localizations" : {
@@ -248403,6 +248942,83 @@
         }
       }
     },
+    "기본(Apple)|Default (Apple)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準(Apple)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认（Apple）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設（Apple）"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard (Apple)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut (Apple)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinito (Apple)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predeterminado (Apple)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Padrão (Apple)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mặc định (Apple)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bawaan (Apple)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าเริ่มต้น (Apple)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिफ़ॉल्ट (Apple)"
+          }
+        }
+      }
+    },
     "기본|Basic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -276354,6 +276970,83 @@
         }
       }
     },
+    "말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.|Your voice and the transcribed text are processed on this device only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声と書き起こしたテキストはこのデバイス内だけで処理されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的语音和转写的文字只在这台设备上处理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的語音和轉寫的文字只在這台裝置上處理。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Stimme und der erkannte Text werden nur auf diesem Gerät verarbeitet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre voix et le texte transcrit sont traités uniquement sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua voce e il testo trascritto vengono elaborati solo su questo dispositivo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu voz y el texto transcrito se procesan solo en este dispositivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua voz e o texto transcrito são processados apenas neste dispositivo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giọng nói và văn bản ghi lại chỉ được xử lý trên thiết bị này."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara dan teks hasil transkripsi hanya diproses di perangkat ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงและข้อความที่ถอดได้จะประมวลผลบนอุปกรณ์นี้เท่านั้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी आवाज़ और लिखा गया पाठ केवल इसी डिवाइस पर प्रोसेस होता है।"
+          }
+        }
+      }
+    },
     "말풍선 {0}개|{0} bubble(s)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -282899,6 +283592,237 @@
         }
       }
     },
+    "모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.|Until the model is downloaded, the default engine is used. Wi-Fi is recommended." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルをダウンロードするまでは標準エンジンで書き起こします。Wi-Fiでのダウンロードをおすすめします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型下载完成前使用默认引擎转写。建议使用 Wi-Fi 下载。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型下載完成前會使用預設引擎轉寫。建議使用 Wi-Fi 下載。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis das Modell geladen ist, wird die Standard-Engine verwendet. WLAN wird empfohlen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant que le modèle n’est pas téléchargé, le moteur par défaut est utilisé. Le Wi-Fi est recommandé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finché il modello non è scaricato si usa il motore predefinito. Si consiglia il Wi-Fi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta que se descargue el modelo, se usa el motor predeterminado. Se recomienda Wi-Fi."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até o modelo ser baixado, é usado o mecanismo padrão. Recomendamos Wi-Fi."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trước khi tải mô hình, công cụ mặc định sẽ được dùng. Nên tải qua Wi-Fi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelum model diunduh, mesin bawaan digunakan. Disarankan memakai Wi-Fi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก่อนดาวน์โหลดโมเดลเสร็จ จะใช้เอนจินเริ่มต้น แนะนำให้ใช้ Wi-Fi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मॉडल डाउनलोड होने तक डिफ़ॉल्ट इंजन इस्तेमाल होता है। Wi-Fi की सलाह दी जाती है।"
+          }
+        }
+      }
+    },
+    "모델을 받는 중…|Downloading the model…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルをダウンロード中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载模型…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下載模型…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell wird geladen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement du modèle…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download del modello…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargando el modelo…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixando o modelo…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tải mô hình…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengunduh model…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังดาวน์โหลดโมเดล…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मॉडल डाउनलोड हो रहा है…"
+          }
+        }
+      }
+    },
+    "모델을 지울까요?|Delete the model?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルを削除しますか?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除模型？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除模型嗎？"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell löschen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le modèle ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare il modello?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar el modelo?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar o modelo?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa mô hình?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus model?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบโมเดลไหม"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मॉडल हटाएँ?"
+          }
+        }
+      }
+    },
     "모두 고르기|Select all" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -285205,6 +286129,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पानी पर"
+          }
+        }
+      }
+    },
+    "미국 · 영어 개인 계정|US · English personal account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "米国・英語の個人アカウント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "美国 · 英语个人账号"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "美國 · 英文個人帳戶"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USA · privates Konto auf Englisch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "États-Unis · compte personnel en anglais"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USA · account personale in inglese"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EE. UU. · cuenta personal en inglés"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EUA · conta pessoal em inglês"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỹ · tài khoản cá nhân tiếng Anh"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AS · akun pribadi berbahasa Inggris"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สหรัฐฯ · บัญชีส่วนตัวภาษาอังกฤษ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अमेरिका · अंग्रेज़ी निजी खाता"
           }
         }
       }
@@ -288828,6 +289829,83 @@
         }
       }
     },
+    "받아쓰기 엔진|Dictation engine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力エンジン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写引擎"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫引擎"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diktier-Engine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur de dictée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motore di dettatura"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motor de dictado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mecanismo de ditado"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Công cụ đọc chính tả"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesin dikte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เอนจินพิมพ์ด้วยเสียง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिक्टेशन इंजन"
+          }
+        }
+      }
+    },
     "받았어요. 앱을 열면 일정으로 넣을게요.|Got it. I'll add it to your schedule when the app opens." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -289902,6 +290980,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "डाउनलोड नहीं हुआ · फिर कोशिश होगी"
+          }
+        }
+      }
+    },
+    "받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.|Download failed. Check your connection and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードできませんでした。接続を確認してもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载失败。请检查网络连接后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載失敗。請檢查網路連線後再試一次。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec du téléchargement. Vérifiez la connexion et réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download non riuscito. Controlla la connessione e riprova."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo descargar. Revisa la conexión e inténtalo de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha no download. Verifique a conexão e tente de novo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tải được. Kiểm tra kết nối rồi thử lại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal mengunduh. Periksa koneksi lalu coba lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดาวน์โหลดไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डाउनलोड नहीं हो सका। कनेक्शन जाँचें और फिर से कोशिश करें।"
           }
         }
       }
@@ -365597,83 +366752,6 @@
         }
       }
     },
-    "유료 · API 키 필요|Paid · API key needed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有料 · APIキーが必要"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "付费 · 需要 API 密钥"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "付費 · 需要 API 金鑰"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kostenpflichtig · API-Schlüssel nötig"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payant · clé API requise"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A pagamento · serve chiave API"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De pago · requiere clave API"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pago · requer chave de API"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trả phí · cần khóa API"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Berbayar · perlu kunci API"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เสียเงิน · ต้องมีคีย์ API"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सशुल्क · API कुंजी ज़रूरी"
-          }
-        }
-      }
-    },
     "유료 · 맞춤 GPT는 Plus 이상|Paid · Custom GPT on Plus+" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -366209,6 +367287,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "वॉइस मेमो चल नहीं सका। {0}"
+          }
+        }
+      }
+    },
+    "음성 받아쓰기|Voice dictation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音听写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音聽寫"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprachdiktat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictée vocale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettatura vocale"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado por voz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditado por voz"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đọc chính tả bằng giọng nói"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikte suara"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พิมพ์ด้วยเสียง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉइस डिक्टेशन"
           }
         }
       }
@@ -390926,6 +392081,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "फिर कोशिश करें"
+          }
+        }
+      }
+    },
+    "저장 공간이 부족해요. 1.2GB 이상 비워 주세요.|Not enough storage. Free up at least 1.2 GB." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空き容量が足りません。1.2GB以上空けてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储空间不足。请至少释放 1.2GB。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存空間不足。請至少釋出 1.2GB。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht genug Speicher. Gib mindestens 1,2 GB frei."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace insuffisant. Libérez au moins 1,2 Go."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazio insufficiente. Libera almeno 1,2 GB."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay espacio suficiente. Libera al menos 1,2 GB."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaço insuficiente. Libere pelo menos 1,2 GB."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không đủ dung lượng. Hãy giải phóng ít nhất 1,2 GB."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruang penyimpanan tidak cukup. Kosongkan setidaknya 1,2 GB."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่ไม่พอ โปรดเพิ่มพื้นที่ว่างอย่างน้อย 1.2 GB"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जगह कम है। कम से कम 1.2 GB खाली करें।"
           }
         }
       }
@@ -424806,6 +426038,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "टर्मिनल में पेस्ट करें, /mcp में bokki प्रमाणित करें, फिर खुलने वाले पेज पर कोड और PIN डालें।"
+          }
+        }
+      }
+    },
+    "터미널에 붙여 넣은 뒤 gemini를 열고 /mcp auth bokki를 입력해요. 열린 화면에 연결 코드와 PIN을 넣어요.|Paste it in a terminal, open gemini and type /mcp auth bokki. Enter the code and PIN on the page that opens." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルに貼り付けたあと gemini を開き、/mcp auth bokki と入力します。開いた画面に接続コードとPINを入力します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴到终端后打开 gemini，输入 /mcp auth bokki。在打开的页面输入连接码和 PIN。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼到終端機後開啟 gemini，輸入 /mcp auth bokki。在開啟的頁面輸入連線代碼和 PIN。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge es in ein Terminal ein, öffne gemini und gib /mcp auth bokki ein. Gib auf der geöffneten Seite den Code und die PIN ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez-la dans un terminal, ouvrez gemini et tapez /mcp auth bokki. Saisissez le code et le PIN sur la page qui s’ouvre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incollalo in un terminale, apri gemini e digita /mcp auth bokki. Inserisci il codice e il PIN nella pagina che si apre."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pégalo en una terminal, abre gemini y escribe /mcp auth bokki. Introduce el código y el PIN en la página que se abre."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole em um terminal, abra o gemini e digite /mcp auth bokki. Digite o código e o PIN na página que abrir."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dán vào terminal, mở gemini rồi gõ /mcp auth bokki. Nhập mã và PIN trên trang mở ra."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel di terminal, buka gemini lalu ketik /mcp auth bokki. Masukkan kode dan PIN di halaman yang terbuka."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วางในเทอร์มินัล เปิด gemini แล้วพิมพ์ /mcp auth bokki ใส่รหัสและ PIN ในหน้าที่เปิดขึ้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसे टर्मिनल में चिपकाएँ, gemini खोलें और /mcp auth bokki लिखें। खुले पेज पर कोड और PIN डालें।"
           }
         }
       }

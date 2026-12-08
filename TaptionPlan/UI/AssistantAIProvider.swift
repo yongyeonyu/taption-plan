@@ -86,8 +86,9 @@ enum AssistantAIProvider: String, CaseIterable, Identifiable, Codable, Sendable 
     @MainActor
     var isInstalled: Bool { appURL.map { UIApplication.shared.canOpenURL($0) } ?? false }
 
-    /// claude.ai·ChatGPT는 OAuth 커넥터로 잇는다. 나머지는 연결 키(REST·헤더)를 쓴다.
-    var usesOAuth: Bool { self == .chatGPT || self == .claude }
+    /// claude.ai·ChatGPT·Gemini는 OAuth 커넥터로 잇는다. 나머지는 연결 키(REST·헤더)를 쓴다.
+    /// GEM1208A01: Gemini 앱·웹의 맞춤 앱(Custom apps)은 표준 OAuth만 받고 헤더 키는 받지 않는다. Gemini CLI도 OAuth로 잇는다.
+    var usesOAuth: Bool { self == .chatGPT || self == .claude || self == .gemini }
 
     /// 요금제 조건(AIR1110A04, 2026-11-10 공개 문서 기준). 튜토리얼과 메뉴가 같은 값을 쓴다.
     func planBadge(_ language: MapHomeLanguage) -> String? {
@@ -96,7 +97,8 @@ enum AssistantAIProvider: String, CaseIterable, Identifiable, Codable, Sendable 
         case .claude: language.text("무료 가능 · 무료는 커넥터 1개", "Free OK · 1 connector on Free")
         // GPT1111A01: 맞춤 GPT(Actions)는 Plus 이상, MCP 커넥터는 Business·Enterprise·Edu(OpenAI 도움말 2026-11-11).
         case .chatGPT: language.text("유료 · 맞춤 GPT는 Plus 이상", "Paid · Custom GPT on Plus+")
-        case .gemini: language.text("유료 · API 키 필요", "Paid · API key needed")
+        // GEM1208A01: Gemini 맞춤 앱은 미국·18세 이상·개인 계정·영어 설정에서만 열린다(Gemini 도움말, 2026-12-09 확인).
+        case .gemini: language.text("미국 · 영어 개인 계정", "US · English personal account")
         // 대표 확인(2026-11-11): Cue는 무료로 연결된다.
         case .cue: language.text("무료", "Free")
         // Muse: 무료(앱 내 구입 있음, App Store 2026-11-20).
@@ -120,7 +122,7 @@ enum AssistantAIProvider: String, CaseIterable, Identifiable, Codable, Sendable 
         switch self {
         case .chatGPT: return lower.contains("chatgpt") || lower.contains("openai")
         case .claude: return lower.contains("claude") || lower.contains("anthropic")
-        case .gemini: return lower.contains("gemini")
+        case .gemini: return lower.contains("gemini") || lower.contains("google")
         case .pickle: return lower.contains("pickle")
         case .cue: return lower == "cue" || lower.hasPrefix("cue ")
         case .muse: return lower.contains("muse")
@@ -265,6 +267,11 @@ extension TripRelay {
     /// Claude Code는 OAuth로 잇는다. 명령에 키를 넣지 않는다.
     static func claudeCodeCommand(host: String) -> String {
         "claude mcp add --transport http bokki \(mcpURL(host: host))"
+    }
+
+    /// Gemini CLI도 OAuth로 잇는다(GEM1208A01). 명령에 키를 넣지 않고, CLI의 /mcp auth bokki에서 승인한다.
+    static func geminiCLICommand(host: String) -> String {
+        "gemini mcp add --transport http bokki \(mcpURL(host: host))"
     }
 
     /// Gemini CLI `~/.gemini/settings.json`에 넣을 연결. 그 연결의 키만 넣는다.

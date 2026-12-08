@@ -127,6 +127,23 @@ enum AssistantGuidePlan {
                       button: language.text("연결 키 복사", "Copy key"), action: token.map(AssistantGuideStep.Action.copy)),
                 check,
             ]
+        // GEM1208A01: Gemini 맥 앱·웹의 Add custom app은 서버 주소 + 표준 OAuth. 코드·PIN 승인은 Claude와 같다.
+        case .gemini:
+            return [
+                .init(id: "code", title: language.text("연결 코드 받기", "Get a connection code"),
+                      detail: language.text("앱 비밀번호를 넣으면 연결 코드(글자)와 승인 PIN(숫자)이 나와요. 10분 안에 끝내 주세요.", "Enter your app password to get a code (letters) and an approval PIN (digits). Finish within 10 minutes."),
+                      button: language.text("코드 받기", "Get code"), action: .getCode),
+                .init(id: "open", title: language.text("Gemini에서 맞춤 앱 추가", "Add a custom app in Gemini"),
+                      detail: language.text("Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열고, 서버 주소를 Server URL에 붙여 넣은 뒤 Next → Link account를 눌러요.", "In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app, paste the server URL into Server URL, then tap Next → Link account."),
+                      button: language.text("서버 주소 복사", "Copy server URL"), action: .copy(TripRelay.mcpURL(host: host))),
+                .init(id: "copyCode", title: language.text("연결 코드 넣기", "Enter the code"),
+                      detail: language.text("코드를 복사해 승인 화면 첫 칸(연결 코드)에 붙여 넣고 돌아와요.", "Copy the code, paste it into the first field (connection code), then come back."),
+                      button: code.map { language.text("코드 복사 \($0)", "Copy code \($0)") } ?? language.text("코드 복사", "Copy code"), action: code.map(AssistantGuideStep.Action.copy)),
+                .init(id: "copyPIN", title: language.text("PIN 넣고 승인", "Enter the PIN and approve"),
+                      detail: language.text("PIN을 복사해 승인 화면 둘째 칸(PIN)에 붙여 넣고 「승인」을 눌러요. Gemini로 돌아가 Connect를 눌러요.", "Copy the PIN, paste it into the second field (PIN) and tap Approve. Then tap Connect back in Gemini."),
+                      button: pin.map { language.text("PIN 복사 \($0)", "Copy PIN \($0)") } ?? language.text("PIN 복사", "Copy PIN"), action: pin.map(AssistantGuideStep.Action.copy)),
+                check,
+            ]
         // Muse에는 「MCP 서버 추가」 화면이 없다(MUS1120A04). 키 만들기 → 키 없는 안내 복사 → 채팅에 붙여 넣기 → 보안 입력에 키 → 연결 확인.
         // 한국 App Store에는 Muse가 없어 「열기」 단추가 없다.
         case .muse:
@@ -156,9 +173,7 @@ enum AssistantGuidePlan {
         default:
             let appStep: [AssistantGuideStep] = provider.destination(installed: provider.isInstalled).map { url in
                 [.init(id: "open", title: language.text("\(provider.title(language)) 열기", "Open \(provider.title(language))"),
-                       detail: provider == .gemini
-                           ? language.text("~/.gemini/settings.json에 붙여 넣고 gemini를 다시 시작해요.", "Paste into ~/.gemini/settings.json and restart gemini.")
-                           : language.text("채팅창에 붙여 넣고 보내요. 앱이 없으면 App Store가 열려요.", "Paste into the chat and send. The App Store opens if it isn't installed."),
+                       detail: language.text("채팅창에 붙여 넣고 보내요. 앱이 없으면 App Store가 열려요.", "Paste into the chat and send. The App Store opens if it isn't installed."),
                        button: language.text("열기", "Open"), action: .open(url))]
             } ?? []
             return [

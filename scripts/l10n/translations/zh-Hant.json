@@ -6789,6 +6789,26 @@
 "할 일|To-dos": "待辦事項",
 "기록에서 {0}{1} 찾지 못했어요.|Couldn't find {0} in your records.": "在記錄中找不到{0}。",
 "{0}년 {1}월 {2}일|{0}/{1}/{2}": "{0}年{1}月{2}日",
-"행정구역 경계|District boundaries": "行政區劃邊界"
+"행정구역 경계|District boundaries": "行政區劃邊界",
+"Cohere 모델 받기(약 505MB)|Download the Cohere model (about 505 MB)": "下載 Cohere 模型（約 505MB）",
+"Cohere 모델 지우기|Delete the Cohere model": "刪除 Cohere 模型",
+"Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열고, 서버 주소를 Server URL에 붙여 넣은 뒤 Next → Link account를 눌러요.|In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app, paste the server URL into Server URL, then tap Next → Link account.": "在 Mac 版 Gemini App 或 gemini.google.com 開啟 Settings → Connected Apps → Custom apps → Add custom app，將伺服器位址貼到 Server URL，然後點一下 Next → Link account。",
+"Gemini 앱·웹에서 연결|Connect in the Gemini app or web": "在 Gemini App 或網頁連線",
+"Gemini에서 맞춤 앱 추가|Add a custom app in Gemini": "在 Gemini 新增自訂應用程式",
+"Gemini의 Add custom app에 아래 서버 주소를 넣고 Link account를 누르세요. 열린 화면에 아래 연결 코드와 PIN을 넣으면 끝나요.|In Gemini's Add custom app, enter the server URL below and tap Link account. Enter the code below and your PIN on the page that opens.": "在 Gemini 的 Add custom app 輸入下方伺服器位址並點一下 Link account。在開啟的頁面輸入下方連線代碼和你的 PIN 即可。",
+"Gemini의 맞춤 앱은 미국에 있는 18세 이상 개인 Google 계정에서, Gemini 언어가 영어일 때만 쓸 수 있어요. 안 보이면 아래 Gemini CLI로 연결해 주세요.|Gemini custom apps work only for personal Google accounts of adults in the US with Gemini set to English. If you don't see them, connect with Gemini CLI below.": "Gemini 自訂應用程式僅適用於美國 18 歲以上的個人 Google 帳戶，且 Gemini 語言為英文。如果看不到，請用下方的 Gemini CLI 連線。",
+"PIN을 복사해 승인 화면 둘째 칸(PIN)에 붙여 넣고 「승인」을 눌러요. Gemini로 돌아가 Connect를 눌러요.|Copy the PIN, paste it into the second field (PIN) and tap Approve. Then tap Connect back in Gemini.": "複製 PIN，貼到核准頁面第二欄（PIN），點一下「核准」。然後回到 Gemini 點一下 Connect。",
+"기본(Apple)|Default (Apple)": "預設（Apple）",
+"말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.|Your voice and the transcribed text are processed on this device only.": "你的語音和轉寫的文字只在這台裝置上處理。",
+"모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.|Until the model is downloaded, the default engine is used. Wi-Fi is recommended.": "模型下載完成前會使用預設引擎轉寫。建議使用 Wi-Fi 下載。",
+"모델을 받는 중…|Downloading the model…": "正在下載模型…",
+"모델을 지울까요?|Delete the model?": "要刪除模型嗎？",
+"미국 · 영어 개인 계정|US · English personal account": "美國 · 英文個人帳戶",
+"받아쓰기 엔진|Dictation engine": "聽寫引擎",
+"받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.|Download failed. Check your connection and try again.": "下載失敗。請檢查網路連線後再試一次。",
+"음성 받아쓰기|Voice dictation": "語音聽寫",
+"저장 공간이 부족해요. 1.2GB 이상 비워 주세요.|Not enough storage. Free up at least 1.2 GB.": "儲存空間不足。請至少釋出 1.2GB。",
+"터미널에 붙여 넣은 뒤 gemini를 열고 /mcp auth bokki를 입력해요. 열린 화면에 연결 코드와 PIN을 넣어요.|Paste it in a terminal, open gemini and type /mcp auth bokki. Enter the code and PIN on the page that opens.": "貼到終端機後開啟 gemini，輸入 /mcp auth bokki。在開啟的頁面輸入連線代碼和 PIN。",
+"1. 아래 「연결 코드 받기」를 누르고 앱 비밀번호를 넣어요.\n2. Gemini 맥 앱이나 gemini.google.com에서 설정 → Connected Apps → Custom apps → Add custom app을 열어요(맥 앱은 Cloud MCP 탭).\n3. Server URL에 서버 주소를 붙여 넣고 Next를 눌러요. 경고를 읽고 동의한 뒤 Link account를 눌러요.\n4. 열린 승인 화면에 연결 코드와 PIN을 넣고 「승인」을 눌러요.\n5. Gemini로 돌아가 Connect를 누르고 「오늘 기록 읽어 줘」처럼 물어 확인해요.|1. Tap Get a connection code below and enter your app password.\n2. In the Gemini Mac app or on gemini.google.com, open Settings → Connected Apps → Custom apps → Add custom app (Cloud MCP tab in the Mac app).\n3. Paste the server URL into Server URL and tap Next. Read the warning, accept it and tap Link account.\n4. On the approval page that opens, enter the code and the PIN and tap Approve.\n5. Back in Gemini, tap Connect, then ask something like \"read today's records\" to check.": "1. 點一下下方「取得連線代碼」，輸入 App 密碼。\n2. 在 Mac 版 Gemini App 或 gemini.google.com 開啟 Settings → Connected Apps → Custom apps → Add custom app（Mac App 為 Cloud MCP 分頁）。\n3. 將伺服器位址貼到 Server URL，點一下 Next。閱讀警告並同意後點一下 Link account。\n4. 在開啟的核准頁面輸入連線代碼和 PIN，點一下「核准」。\n5. 回到 Gemini 點一下 Connect，再問「讀一下今天的紀錄」來確認。"
 }
 }

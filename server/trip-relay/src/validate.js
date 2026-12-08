@@ -356,6 +356,18 @@ export const APPROVALS = {
 };
 export const APPROVAL_NAMES = Object.keys(APPROVALS);
 
+// GEM1208A01: Gemini는 type 없는 칸을 받지 않아 setSetting·requestApproval의 value를 글(string)로 알린다.
+// 글로 온 "true"·"false"·숫자가 원래 값으로는 맞지 않을 때만 불리언·수로 바꾼다(다른 AI가 보내는 값은 그대로).
+export function typedCommandValue(value) {
+  const check = value?.action === "setSetting" ? SETTINGS[value.setting]
+    : value?.action === "requestApproval" ? APPROVALS[value.request] : null;
+  if (typeof check !== "function" || typeof value.value !== "string" || check(value.value)) return value;
+  const text = value.value.trim();
+  const typed = text === "true" ? true : text === "false" ? false
+    : /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : undefined;
+  return typed !== undefined && check(typed) ? { ...value, value: typed } : value;
+}
+
 // 알려진 칸만 남긴 명령. 동작을 모르면 null.
 export function cleanCommand(value) {
   const fields = COMMAND_FIELDS[value?.action];

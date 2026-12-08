@@ -34,7 +34,7 @@ export const f = {
     described({ type: "string" }, description)),
   amount: (max, description) => field(
     (v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= max,
-    described({ type: "number", exclusiveMinimum: 0, maximum: max }, description)),
+    described({ type: "number", minimum: 0.01, maximum: max }, description)),
   integer: (min, max, description) => field(
     (v) => Number.isInteger(v) && v >= min && v <= max, described({ type: "integer", minimum: min, maximum: max }, description)),
   /** 정규식에 맞는 글(통화 코드·UUID). */

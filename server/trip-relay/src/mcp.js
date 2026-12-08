@@ -202,13 +202,13 @@ const TOOLS = [
   addTool("add_memo", "addMemo", "Add memo", "Add a memo at a time of a day (default: now today, noon other days).",
     { text: str("1-1000 characters"), date: DATE, time: HHMM("Time") }, ["text"]),
   addTool("add_expense", "addExpense", "Add expense", "Add a ledger entry the user told you about, e.g. \"coffee 4,500 won\". amount is in currency (default KRW); kind expense (default) or income.",
-    { amount: { type: "number", description: "Positive amount in the currency", exclusiveMinimum: 0, maximum: 1e10 }, currency: str("ISO 4217, e.g. KRW, JPY, USD", { pattern: "^[A-Z]{3}$" }),
+    { amount: { type: "number", description: "Positive amount in the currency", minimum: 0.01, maximum: 1e10 }, currency: str("ISO 4217, e.g. KRW, JPY, USD", { pattern: "^[A-Z]{3}$" }),
       title: str("1-60 characters, e.g. Coffee", { maxLength: 60 }), category: enumOf("Category", EXPENSE_CATEGORIES), kind: enumOf("expense or income", ["expense", "income"]),
       payer: str("Who paid, 1-30 characters (for group trips)", { maxLength: 30 }), date: DATE, time: HHMM("Time"),
       tripId: str("Trip ledger id (get_app_state ledger.trips) to put the entry in that trip's ledger"), shareNames: SHARE_NAMES(false), note: str("Note, up to 200 characters", { maxLength: 200 }) }, ["amount", "title"]),
   commandTool("update_expense", "updateExpense", "Edit expense", "Fix or delete a ledger entry the app added (entryId from an AI task's context), "
     + "e.g. the merchant name, category or amount from a payment text. Only the given fields change; delete:true removes it (undoable).",
-    { entryId: str("Ledger entry id"), amount: { type: "number", description: "Positive amount in the currency", exclusiveMinimum: 0, maximum: 1e10 },
+    { entryId: str("Ledger entry id"), amount: { type: "number", description: "Positive amount in the currency", minimum: 0.01, maximum: 1e10 },
       currency: str("ISO 4217", { pattern: "^[A-Z]{3}$" }), title: str("1-60 characters", { maxLength: 60 }), category: enumOf("Category", EXPENSE_CATEGORIES),
       kind: enumOf("expense or income", ["expense", "income"]), delete: { type: "boolean", description: "true to delete the entry" },
       tripId: str("Trip ledger id to move the entry into, or \"none\" for the daily ledger"), shareNames: SHARE_NAMES(true), note: str("New note, up to 200 characters", { maxLength: 200 }),
@@ -309,7 +309,7 @@ const TOOLS = [
     + "notifications, location (location logging), photos (photos on the map) false only (turning notifications, Health, Photos, Calendar or location ON "
     + "needs an iOS permission prompt the user must answer: use open_screen settings and tell them what to tap). Current values are in "
     + "get_app_state settings.values, pay amounts included (annualPay, monthlyPay, hourlyPay as the user entered them). Undoable.",
-    { setting: enumOf("Setting name", SETTING_NAMES), value: { description: "New value: a string, number or boolean as the setting needs" } }, ["setting", "value"]),
+    { setting: enumOf("Setting name", SETTING_NAMES), value: { type: "string", description: "New value as text: a word, a number (e.g. 300) or true/false, as the setting needs" } }, ["setting", "value"]),
   // HND1112A01
   commandTool("resolve_place_suggestion", "resolvePlaceSuggestion", "Register or dismiss the suggested frequent place", "The app suggests one place the user "
     + "keeps visiting (get_app_state placeSuggestion). decision register saves it as a frequent place (give name when you know what it is, and "
@@ -340,7 +340,7 @@ const TOOLS = [
     + "Apps from build 343 can also do some of these right away, each behind a switch the user controls: lower_share_level, raise_share_level, "
     + "shorten_retention, extend_retention, turn_off_health, open_backup, restore_from_backup. Try those first; when one is rejected with reason "
     + "disabled or app_too_old, use this tool. eraseAllData and changePin are only ever done through this tool.",
-    { request: enumOf("What to approve", APPROVAL_NAMES), value: { description: "shareLevel: off|summary|visits. retentionDays: 1, 7 or 30. Omit for the others" } }, ["request"]),
+    { request: enumOf("What to approve", APPROVAL_NAMES), value: { type: "string", description: "shareLevel: off|summary|visits. retentionDays: 1, 7 or 30 as text. Omit for the others" } }, ["request"]),
   addTool("add_schedule", "addSchedule", "Add schedule", "Add a planned activity. Without end it lasts one hour. "
     + "It can carry a place (placeName, latitude and longitude always together; the app never sends coordinates back) and the money the user expects to spend there (plannedSpend, KRW).",
     { title: str("1-200 characters"), start: INSTANT("Start"), end: INSTANT("End, after start"), note: str("Up to 1000 characters"),
@@ -350,7 +350,7 @@ const TOOLS = [
       placeName: str("Name of the place, 1-100 characters; give latitude and longitude with it", { maxLength: 100 }),
       latitude: { type: "number", minimum: -90, maximum: 90, description: "Latitude of the place (with placeName and longitude)" },
       longitude: { type: "number", minimum: -180, maximum: 180, description: "Longitude of the place (with placeName and latitude)" },
-      plannedSpend: { type: "number", exclusiveMinimum: 0, maximum: 1e10, description: "Money the user expects to spend, in KRW" },
+      plannedSpend: { type: "number", minimum: 0.01, maximum: 1e10, description: "Money the user expects to spend, in KRW" },
       target: enumOf("Also put it in an outside calendar, only when the user explicitly asks: google_calendar, apple_calendar, or calendar (Google if connected, else the device calendar). Omit or plan for the app only", ["plan", "google_calendar", "apple_calendar", "calendar"]) }, ["title", "start"]),
   commandTool("update_activity", "updateActivity", "Rename or recategorize a record", "Correct a record's title and/or category. Target by recordId or the startTime it covers.",
     { date: DATE, recordId: str("Record id from get_activity"), startTime: HHMM("A time the record covers"), title: str("New title"), categoryId: str("Category id from get_activity") }, ["date"]),
@@ -375,7 +375,7 @@ const TOOLS = [
       placeName: str("New place name, 1-100 characters; give latitude and longitude with it", { maxLength: 100 }),
       latitude: { type: "number", minimum: -90, maximum: 90, description: "Latitude of the place (with placeName and longitude)" },
       longitude: { type: "number", minimum: -180, maximum: 180, description: "Longitude of the place (with placeName and latitude)" },
-      plannedSpend: { type: "number", exclusiveMinimum: 0, maximum: 1e10, description: "Money the user expects to spend, in KRW" },
+      plannedSpend: { type: "number", minimum: 0.01, maximum: 1e10, description: "Money the user expects to spend, in KRW" },
       clearPlace: { type: "boolean", description: "true removes the place (not together with placeName)" } }),
   commandTool("delete_schedule", "deleteSchedule", "Delete schedule", "Delete a planned activity (undoable). Target by planId or by date + startTime.",
     { planId: str("Plan id from get_activity plans"), date: DATE, startTime: HHMM("Its start") }),
