@@ -59,3 +59,6 @@ tools/admin-console/config.local.json
 tools/admin-console/secrets.local.json
 # 야간 학습 시작점(AIG1122A01 Step 5)
 tools/admin-console/ai-learning.state.json
+
+# Apple 공식 제품 베젤(재배포하지 않음, BZL1208A01)
+/design/APS1115A01/bezels/

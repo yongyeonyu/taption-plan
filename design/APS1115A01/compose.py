@@ -2,7 +2,11 @@
 """APS1115A01: App Store 스크린샷 합성.
 
 일레븐랩스로 만든 배경(source/backgrounds) 위에 문구와 실제 앱 화면(시뮬레이터 캡처)을 얹는다.
-사용: python3 compose.py <캡처 폴더> <출력 폴더>
+사용: python3 compose.py <캡처 폴더> <출력 폴더> [--bezels <베젤 폴더>]
+
+--bezels 폴더에 Apple 공식 제품 베젤 PNG(iphone.png·duo.png·ipad.png, 화면 자리가 투명한 것)를
+두면 그 종류는 남색 테두리 대신 공식 베젤로 감싼다. 없는 종류는 남색 테두리 그대로다.
+베젤 파일은 Apple 것이라 저장소에 넣지 않는다(README 「공식 기기 베젤」).
 """
 import json
 import sys
@@ -17,6 +21,7 @@ CREAM = (245, 223, 194)
 SIZES = {"iphone": (1290, 2796), "duo": (2007, 2853), "ipad": (2064, 2752)}
 PANO = ROOT / "source" / "backgrounds" / "bg-pano.jpg"  # 앞 3장이 나눠 쓰는 넓은 배경(검색 결과에 나란히 보임)
 ROSE = (199, 109, 134)
+BEZELS = {}  # 종류 → (베젤 그림, 화면 자리 마스크, 화면 자리 상자)
 
 
 def cover(img, size):
@@ -35,8 +40,47 @@ def rounded(img, radius):
     return out
 
 
-def device(screen, width):
-    """앱 화면을 남색 테두리 기기 모양으로 감싼다."""
+def screen_hole(bezel):
+    """베젤 그림에서 화면 자리(바깥과 이어지지 않은 투명 영역)의 마스크와 상자를 찾는다."""
+    solid = bezel.getchannel("A").point(lambda a: 255 if a > 16 else 0)
+    w, h = solid.size
+    for x, y in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)]:
+        if solid.getpixel((x, y)) == 0:
+            ImageDraw.floodfill(solid, (x, y), 255)
+    hole = solid.point(lambda a: 255 - a)
+    box = hole.getbbox()
+    if box is None or (box[2] - box[0]) < w * 0.5:
+        raise ValueError("베젤 그림에 투명한 화면 자리가 없습니다")
+    return hole, box
+
+
+def load_bezels(folder):
+    for kind in SIZES:
+        path = Path(folder) / f"{kind}.png"
+        if path.exists():
+            bezel = Image.open(path).convert("RGBA")
+            BEZELS[kind] = (bezel, *screen_hole(bezel))
+            print("bezel", kind, bezel.size, "screen", BEZELS[kind][2])
+
+
+def framed(screen, width, kind):
+    """앱 화면을 공식 베젤에 넣는다. 화면 자리 너비가 width가 되게 맞춘다."""
+    bezel, hole, (x0, y0, x1, y1) = BEZELS[kind]
+    hw, hh = x1 - x0, y1 - y0
+    if abs(screen.width / screen.height - hw / hh) > 0.01:
+        print("warn", kind, "캡처와 베젤 화면 비율이 다릅니다. 그 기기의 캡처인지 확인하세요")
+    body = Image.new("RGBA", bezel.size, (0, 0, 0, 0))
+    grown = hole.filter(ImageFilter.MaxFilter(5))  # 가장자리 틈이 비치지 않게 베젤 밑으로 조금 넣는다
+    body.paste(cover(screen.convert("RGB"), (hw, hh)), (x0, y0), grown.crop((x0, y0, x1, y1)))
+    body.alpha_composite(bezel)
+    scale = width / hw
+    return body.resize((round(bezel.width * scale), round(bezel.height * scale)), Image.LANCZOS)
+
+
+def device(screen, width, kind=None):
+    """앱 화면을 기기 모양으로 감싼다. 공식 베젤이 있으면 그것을, 없으면 남색 테두리를 쓴다."""
+    if kind in BEZELS:
+        return framed(screen, width, kind)
     scale = width / screen.width
     inner = screen.convert("RGB").resize((width, round(screen.height * scale)), Image.LANCZOS)
     bezel = max(10, width // 46)
@@ -75,7 +119,7 @@ def layout(shot, kind, canvas, ox=0):
 def place(canvas, capture, kind, top, unit, ox=0):
     w, h = SIZES[kind]
     phone_w = round(w * {"iphone": 0.62, "duo": 0.48, "ipad": 0.46}[kind])
-    phone = device(Image.open(capture), phone_w)
+    phone = device(Image.open(capture), phone_w, kind)
     x = ox + (w - phone.width) // 2
     sh, delta = shadow(phone, round(30 * unit), round(24 * unit))
     canvas.alpha_composite(sh, (x + delta, top + delta + round(30 * unit)))
@@ -121,7 +165,12 @@ def panorama(shots, captures, kind):
 
 
 def main():
-    captures, out = Path(sys.argv[1]), Path(sys.argv[2])
+    args = sys.argv[1:]
+    if "--bezels" in args:
+        at = args.index("--bezels")
+        load_bezels(args[at + 1])
+        del args[at:at + 2]
+    captures, out = Path(args[0]), Path(args[1])
     shots = json.loads((ROOT / "copy.json").read_text())
     for kind in SIZES:
         (out / kind).mkdir(parents=True, exist_ok=True)
