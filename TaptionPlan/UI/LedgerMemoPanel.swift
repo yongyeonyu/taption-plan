@@ -122,7 +122,7 @@ struct LedgerSheetHost: View {
         Color.clear
             .allowsHitTesting(false)
             .onChange(of: presenter.isPresented) { _, open in if open { trips = LedgerBook.plannedTrips(stops: model.settings.travelPlanStops, items: model.settings.travelTripItems ?? [], trips: model.settings.travelTrips ?? []) } }
-            .sheet(isPresented: $presenter.isPresented) { LedgerSheet(language: language, tripID: tripID, plannedTrips: trips) }
+            .sheet(isPresented: $presenter.isPresented) { LedgerSheet(language: language, tripID: tripID, plannedTrips: trips).planScreen(.ledger) }
     }
 }
 

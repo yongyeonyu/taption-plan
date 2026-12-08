@@ -153,6 +153,7 @@ final class PostHogUploadModel {
             if kind == .log { canRetryLog = retry } else { canRetryRaw = retry }
         }
         if kind == .log { logStatus = text } else { rawStatus = text }
+        PlanAnalytics.feature(.data_protection, kind == .log ? "log_upload" : "raw_upload", outcome == .success(sent: outcome.sentCount) ? .ok : .fail)
         // 좌표·키 없이 요약만 남긴다. 요청·응답 본문은 남기지 않는다.
         UserDefaults.standard.set(text, forKey: Self.lastResultKey)
         TaptionDiagnosticsLog.record("posthog_upload", fields: [

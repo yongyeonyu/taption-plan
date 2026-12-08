@@ -612,6 +612,8 @@ struct LedgerEntryForm: View {
             entry.amountKRW = book.krw(entry.amount, currency: entry.currency)
         }
         let saved = entry
+        // PHG1208A01: 금액·가게 이름·메모는 넣지 않는다(동작 이름만).
+        PlanAnalytics.feature(.ledger_entry, isNew ? "add" : "edit")
         Task {
             var value = saved
             if let exchange, value.transfer == nil, exchange.currency == value.currency { await book.saveExchange(exchange) }

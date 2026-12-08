@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import SwiftUI
 
 /// PostHog 접속 정보(PHG1120A01). 키는 앱 코드·커밋되는 파일에 두지 않고 `AppSecrets.local.xcconfig` → Info.plist로만 들어온다.
 struct PostHogConfig: Equatable, Sendable {
@@ -228,5 +229,233 @@ struct PostHogDiagnosticsUploader: Sendable {
         } catch {
             return .network((error as NSError).localizedDescription)
         }
+    }
+}
+
+// MARK: 사용 흐름 이벤트 (PHG1208A01)
+
+/// 사용 흐름 이벤트(PHG1208A01, 대표 지시 2026-12-08). 화면이 뜨거나 기능이 끝날 때 그 자리에서 한 건씩 보낸다(자동·백그라운드 전송 없음).
+/// 좌표·메모·가게 이름·금액·파일 이름·자유 입력은 속성에 넣지 않는다(AGENTS.md 3절): 허용한 키만 통과하고, 글 값은 짧은 영문 식별자 모양만 통과한다.
+/// 키가 없는 빌드에서는 아무것도 하지 않는다. 실패한 이벤트는 다시 보내지 않고 버린다.
+/// 앱 target은 파일을 프로젝트에 하나씩 등록하므로 새 파일 대신 PostHog 전송 코드 옆에 둔다.
+enum PlanAnalytics {
+    static let schema = 1
+
+    enum Screen: String, CaseIterable, Sendable {
+        case schedule, goals, review, settings, ledger, travel, assistant, data_protection, day_detail, backup, search, first_run
+    }
+
+    enum Channel: String, Sendable { case debug, testflight, appstore }
+
+    enum Outcome: String, Sendable { case ok, fail, cancel }
+
+    /// 기능과 그 동작(닫힌 목록). 목록에 없는 짝은 보내지 않는다.
+    enum Feature: String, CaseIterable, Sendable {
+        case plan_edit, actual_edit, ledger_entry, trip_plan, assistant_command, bubble_action, backup, map_layer, data_protection, first_run
+
+        var actions: Set<String> {
+            switch self {
+            case .plan_edit: ["create", "edit", "delete", "move"]
+            case .actual_edit: ["create", "edit", "delete"]
+            case .ledger_entry: ["add", "edit", "delete"]
+            case .trip_plan: ["create", "open", "share"]
+            case .assistant_command: ["send", "apply", "reject"]
+            case .bubble_action: ["shown", "tap", "dismiss"]
+            case .backup: ["export", "restore"]
+            case .map_layer: ["switch"]
+            case .data_protection: ["log_upload", "raw_upload", "merchant_names_on", "merchant_names_off"]
+            case .first_run: ["page_shown", "finished"]
+            }
+        }
+    }
+
+    /// 속성 이름 허용 목록. 여기에 없는 키는 버린다.
+    static let allowedKeys: Set<String> = [
+        "launch_ms", "is_first_open", "entry", "screen", "from_screen", "stay_ms",
+        "feature", "action", "result", "value_bucket", "size_bucket", "bubble_kind", "layer", "page",
+        "error_domain", "error_code", "error_type", "operation", "duration_ms",
+    ]
+
+    static var channel: Channel {
+        #if DEBUG
+        return .debug
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" ? .testflight : .appstore
+        #endif
+    }
+
+    /// 앱이 실제로 쓰는 접속 정보. 단위 시험이 앱을 띄울 때는 보내지 않는다(시험이 이벤트 수를 흐리지 않게).
+    static var liveConfig: PostHogConfig? {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil ? PostHogConfig.current : nil
+    }
+
+    /// 수를 구간 이름으로. 숫자를 그대로 보내지 않는다.
+    static func bucket(_ count: Int) -> String {
+        switch count {
+        case ..<1: "0"
+        case 1: "1"
+        case 2...5: "2-5"
+        case 6...20: "6-20"
+        default: "21+"
+        }
+    }
+
+    /// 허용한 키와 안전한 값만 남긴다. 글 값은 영문·숫자·`_.+-`로 된 40자 이하만(사람이 쓴 글·파일 이름·주소는 이 모양이 아니다).
+    static func sanitized(_ properties: [String: Any]) -> [String: Any] {
+        var result: [String: Any] = [:]
+        for (key, value) in properties where allowedKeys.contains(key) {
+            switch value {
+            case let flag as Bool: result[key] = flag
+            case let number as Int: result[key] = number
+            case let text as String where text.range(of: #"^[A-Za-z0-9_.+-]{1,40}$"#, options: .regularExpression) != nil: result[key] = text
+            default: continue
+            }
+        }
+        return result
+    }
+
+    /// 이벤트 하나(순수). `$insert_id`는 `<이벤트>-<UUID>`라 같은 요청이 두 번 가도 한 번만 센다.
+    static func event(_ name: String, _ properties: [String: Any], config: PostHogConfig, distinctID: String,
+                      info: [String: Any]? = Bundle.main.infoDictionary, language: String? = Locale.current.language.languageCode?.identifier,
+                      channel: Channel = PlanAnalytics.channel, id: UUID = UUID(), now: Date = .now) -> PostHogEvent {
+        var props = sanitized(properties)
+        props["schema"] = schema
+        props["build_channel"] = channel.rawValue
+        if let version = info?["CFBundleShortVersionString"] as? String { props["app_version"] = version }
+        if let build = info?["CFBundleVersion"] as? String { props["build"] = build }
+        if let language, (2...3).contains(language.count) { props["locale"] = language }
+        let insertID = "\(name)-\(id.uuidString)"
+        return PostHogEvent(name: name, insertID: insertID,
+                            body: PostHogEvents.body(name: name, insertID: insertID, properties: props, config: config, distinctID: distinctID, now: now))
+    }
+
+    /// 오류·성능 이벤트 상한: 60초에 60건. 넘으면 버린다.
+    struct Throttle: Sendable {
+        var limit = 60
+        var window: TimeInterval = 60
+        private(set) var stamps: [Date] = []
+        private(set) var dropped = 0
+
+        mutating func allows(now: Date) -> Bool {
+            stamps.removeAll { now.timeIntervalSince($0) >= window }
+            guard stamps.count < limit else { dropped += 1; return false }
+            stamps.append(now)
+            return true
+        }
+    }
+
+    /// 한 건 보내기. 키가 없으면 조용히 돌아온다. 보냈으면 true(시험용).
+    @MainActor @discardableResult
+    static func record(_ name: String, _ properties: [String: Any] = [:], config: PostHogConfig? = PlanAnalytics.liveConfig,
+                       distinctID: String? = nil, uploader: PostHogDiagnosticsUploader = .live) -> Bool {
+        guard let config else { return false }
+        let built = event(name, properties, config: config, distinctID: distinctID ?? PostHogUploadModel.anonymousID())
+        let body = built.body
+        Task.detached(priority: .utility) {
+            // 실패는 다시 보내지 않는다. 요청·응답 본문은 남기지 않는다.
+            if await uploader.send(body, config) != .ok { await PlanAnalyticsSession.shared.noteDropped() }
+        }
+        return true
+    }
+
+    // MARK: 부르는 자리에서 쓰는 짧은 이름
+
+    @MainActor static func appOpen(launchMS: Int?) { PlanAnalyticsSession.shared.appOpen(launchMS: launchMS) }
+    @MainActor static func screen(_ screen: Screen) { PlanAnalyticsSession.shared.enter(screen) }
+    @MainActor static func left(_ screen: Screen) { PlanAnalyticsSession.shared.leave(screen) }
+
+    @MainActor static func feature(_ feature: Feature, _ action: String, _ outcome: Outcome = .ok, extra: [String: Any] = [:]) {
+        guard feature.actions.contains(action) else { return }
+        var props = extra
+        props["feature"] = feature.rawValue
+        props["action"] = action
+        props["result"] = outcome.rawValue
+        record("feature_used", props)
+    }
+
+    /// 사용자에게 실패가 보인 자리에서만 부른다. 설명 글(localizedDescription)은 넣지 않는다.
+    @MainActor static func error(_ error: Error, feature: Feature? = nil, screen: Screen? = nil) {
+        guard PlanAnalyticsSession.shared.allowsLimited() else { return }
+        let nsError = error as NSError
+        var props: [String: Any] = ["error_domain": nsError.domain, "error_code": nsError.code, "error_type": String(describing: type(of: error))]
+        if let feature { props["feature"] = feature.rawValue }
+        if let screen { props["screen"] = screen.rawValue }
+        record("error", props)
+    }
+
+    @MainActor static func perf(_ operation: String, milliseconds: Int, outcome: Outcome = .ok, sizeBucket: String? = nil) {
+        guard PlanAnalyticsSession.shared.allowsLimited() else { return }
+        var props: [String: Any] = ["operation": operation, "duration_ms": milliseconds, "result": outcome.rawValue]
+        if let sizeBucket { props["size_bucket"] = sizeBucket }
+        record("perf", props)
+    }
+}
+
+/// 이번 실행의 화면 흐름(어느 화면에서 왔고 얼마나 머물렀나)과 상한. 저장하지 않는다.
+@MainActor
+final class PlanAnalyticsSession {
+    static let shared = PlanAnalyticsSession()
+    static let firstOpenKey = "plan_analytics_first_open_done"
+
+    /// 보내는 길. 시험이 갈아 끼운다.
+    private let send: @MainActor (String, [String: Any]) -> Bool
+
+    init(send: @escaping @MainActor (String, [String: Any]) -> Bool = { PlanAnalytics.record($0, $1) }) { self.send = send }
+
+    private var didOpen = false
+    private(set) var current: PlanAnalytics.Screen?
+    private var enteredAt = Date.now
+    private var throttle = PlanAnalytics.Throttle()
+    private var lastDropNote = Date.distantPast
+    private var droppedSends = 0
+
+    /// 콜드 스타트로 처음 전면이 됐을 때 한 번. 백그라운드 복귀에는 다시 보내지 않는다.
+    func appOpen(launchMS: Int?, defaults: UserDefaults = .standard) {
+        guard !didOpen else { return }
+        didOpen = true
+        var props: [String: Any] = ["is_first_open": !defaults.bool(forKey: Self.firstOpenKey), "entry": "direct"]
+        if let launchMS { props["launch_ms"] = launchMS }
+        if send("app_open", props) { defaults.set(true, forKey: Self.firstOpenKey) }
+    }
+
+    /// 화면이 보였다. `from_screen`은 떠난 화면, `stay_ms`는 그 화면에 머문 시간이다. 같은 화면이 이어서 다시 뜨면 보내지 않는다.
+    func enter(_ screen: PlanAnalytics.Screen, now: Date = .now) {
+        guard screen != current else { return }
+        var props: [String: Any] = ["screen": screen.rawValue]
+        if let current {
+            props["from_screen"] = current.rawValue
+            props["stay_ms"] = max(0, Int(now.timeIntervalSince(enteredAt) * 1000))
+        }
+        current = screen
+        enteredAt = now
+        _ = send("screen_view", props)
+    }
+
+    /// 시트가 닫히면 지도 홈으로 돌아온 것으로 본다.
+    func leave(_ screen: PlanAnalytics.Screen) {
+        guard screen == current, screen != .schedule else { return }
+        enter(.schedule)
+    }
+
+    func allowsLimited(now: Date = .now) -> Bool {
+        if throttle.allows(now: now) { return true }
+        noteDropped(now: now)
+        return false
+    }
+
+    /// 버린 수는 진단 로그에 1초에 한 번까지만 남긴다.
+    func noteDropped(now: Date = .now) {
+        droppedSends += 1
+        guard now.timeIntervalSince(lastDropNote) >= 1 else { return }
+        lastDropNote = now
+        TaptionDiagnosticsLog.record("plan_analytics_dropped", fields: ["count": String(droppedSends)])
+        droppedSends = 0
+    }
+}
+
+extension View {
+    /// 이 화면이 보일 때 `screen_view`를 한 건 보내고, 닫히면 지도 홈으로 돌아온 것으로 적는다.
+    @MainActor func planScreen(_ screen: PlanAnalytics.Screen) -> some View {
+        onAppear { PlanAnalytics.screen(screen) }.onDisappear { PlanAnalytics.left(screen) }
     }
 }
