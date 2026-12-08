@@ -202,6 +202,18 @@ POST /ai/converse   (Authorization: Bearer <주인 키>)
 - **서버 의미 검색**: `/search/index`(POST·DELETE)·`/search/query`·`/search/embed`·`/search/rerank`는 Pro·베타만. 저장소는 MongoDB Atlas M0로 정했으나 접속은 아직 묶지 않아 `503 search_unavailable`. 묶을 이름: 비밀값 `ATLAS_URI`, 변수 `ATLAS_DB`·`ATLAS_COLLECTION`·`ATLAS_VECTOR_INDEX`.
 - **배포 순서(대표 확인 사안)**: 지금 무료로 연결해 쓰는 사용자를 한꺼번에 끊지 않게 ① `PUT /ai/admin/config {byo_agent_requires_pro:false}` ② `npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml`(0007) ③ `npx wrangler deploy --config wrangler.local.toml` ④ 베타 사용자 `POST /ai/admin/beta` ⑤ `PUT /ai/admin/config {byo_agent_requires_pro:true}`. 마이그레이션 전에 배포하면 새 칸이 없어 서버 AI 요청이 실패한다(②를 ③보다 먼저). **2026-11-24 15시대 ①~③ production 완료**(대표 객관식 「지금 순서대로 배포」): ①은 옛 서버가 새 레버를 몰라 D1 `system_ai_config`에 `false`를 직접 넣었고, 0005·0006·0007 적용, 직전 버전 `e52f0efd…`(11-23) → `5f8bfeaa…`. ④ 베타 사용자를 정하지 않아 ⑤ 레버는 꺼 둔 채(외부 AI 연결은 지금 모두에게 열림). 대표 결정(2026-11-24 객관식): 베타 기간 동안 꺼 둠, 유료 출시 때 켠다. 같은 날 SEC1124A01·ASR1124A01(`DELETE /account/data`) 배포 `5f8bfeaa…` → `d14efb91…`.
 
+## 세션 실행층 — 여행 계획·자유 대화만 (AGT1208A01)
+
+브리지 `20261208-0935-cloudflare-agents-runtime.md`. 코드 `src/agent-core.js`(순수 부분·도구·무료 한도 계산), `src/agent-session.js`(Durable Object), `src/worker.js`(배포 진입점), 시험 `test/agent-session.test.mjs`.
+
+- **무엇이 세션으로 가나**: `/ai/command` 본문의 `route.reason`이 `travel`·`freeform`일 때만. 지출·메모·일정·분류·짧은 요약·파싱과 그 밖의 사유, 2차 왕복(`followUp`)은 지금 길 그대로다. 요청 종류로만 정하고, 실패했다고 다른 길로 올리지 않는다. `AGENT_SESSION` 바인딩이 없는 배포는 세션 없이 지금 길로 돈다.
+- **경계**: 세션·대화 상태는 DO, 기록·영구 데이터는 지금 저장소 그대로. DO에는 사용자 열쇠로 봉인한 대화 줄(최대 12줄, 줄마다 500자)과 만료 시각만 둔다. 하루 기록·도구 결과·열쇠는 넣지 않는다. 마지막 요청 30분 뒤 알람이 지운다. 기존 `/mcp`(외부 AI가 읽고 쓰는 길)와 겹치지 않는다.
+- **루프**: 모델 → 도구 → 답을 요청 안에서 최대 4번 돈다(28초 상한은 그대로). DO는 Agents SDK의 `Lifecycle.install(this)`로 붙였고 상태·판 번호·만료 알람을 맡는다. 루프를 요청 안에 둔 까닭은 사용자 열쇠가 요청에만 있고 앱이 같은 응답으로 답을 받기 때문이다.
+- **도구 3개**: `get_day_records`(저장된 하루 기록, 좌표·주소 칸 제외), `search_city_pack`(지금 Algolia → TourAPI → 카카오 길), `draft_schedule`(일정 초안 검사, 요청마다 3개까지). 실패하면 한 번만 다시 해 보고, 그래도 실패하면 응답에 `partial:true`·`toolFailures:[{tool,error,tries}]`를 싣는다.
+- **앱 계약**: 요청에 선택 칸 `sessionId`(`ses-` + 16진수 32자, 없으면 새 세션 — 같은 `reqId`는 언제나 같은 세션). 응답에 `session:{id,turns,resumed,saved,expiresInSeconds?,error?}`와 쓴 도구 `tools[]`가 더해진다. 나머지 칸은 그대로다. 모양이 틀린 `sessionId`는 `400 bad_session_id`.
+- **무료 한도(추정)**: 세션 요청 1건 = DO 요청 2회 + 알람 0~1회. 서버 전체 하루 상한 500건이 모두 세션이어도 DO 요청 약 1,500회/일(무료 100,000회의 1.5%), 깨어 있는 시간 약 3.2GB-s/일(무료 13,000GB-s의 0.03%), 저장은 세션마다 20KB 미만·30분 뒤 삭제. 실제 값은 배포 뒤 Cloudflare 대시보드에서 확인한다.
+- **배포할 때(대표 몫)**: 패키지가 생겼으므로 `npm install` 먼저. `wrangler.local.toml`에 `wrangler.toml`과 같은 네 가지를 옮긴다 — `main = "src/worker.js"`, `compatibility_flags = ["nodejs_compat"]`, `AGENT_SESSION` 바인딩, 마이그레이션 `v4-agent-session`. 그 뒤 `npx wrangler deploy --config wrangler.local.toml`. `nodejs_compat`는 Worker 전체에 걸리는 플래그라 배포 뒤 기존 경로도 한 번 확인한다.
+
 ## 복희 AI 2단 구조 — Step 2: 서버 AI 단일 관문 `/ai/command` (AIG1122A01)
 
 코드 `src/ai-gateway.js`(관문)·`src/ai-models.js`(Bedrock → Azure, Azure는 `azure_fallback`을 켠 때만). 설계서 1·2·9·12절 B.

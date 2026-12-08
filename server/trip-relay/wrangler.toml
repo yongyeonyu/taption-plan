@@ -1,6 +1,8 @@
 name = "taption-trip-relay"
-main = "src/index.js"
+main = "src/worker.js"
 compatibility_date = "2026-10-01"
+# AGT1208A01: agents 패키지(세션 DO의 Lifecycle)가 요구한다.
+compatibility_flags = ["nodejs_compat"]
 # 프롬프트에 계정 이름이 든 workers.dev 주소가 나가지 않게 회사 도메인을 붙인다(REV1110A05).
 routes = [{ pattern = "trip.bokkiyaw.com", custom_domain = true }]
 # 빌드 305 이전 앱이 쓰는 예전 주소도 함께 켜 둔다.
@@ -104,3 +106,13 @@ class_name = "RealtimeRoom"
 [[migrations]]
 tag = "v3-realtime-room"
 new_sqlite_classes = ["RealtimeRoom"]
+
+# AGT1208A01: 여행 계획·자유 대화의 세션 상태(봉인한 대화 줄·만료 시각). 무료 플랜이라 SQLite 저장소.
+# 이 바인딩이 없으면 `/ai/command`는 세션 없이 지금 길로 돈다.
+[[durable_objects.bindings]]
+name = "AGENT_SESSION"
+class_name = "AgentSession"
+
+[[migrations]]
+tag = "v4-agent-session"
+new_sqlite_classes = ["AgentSession"]
