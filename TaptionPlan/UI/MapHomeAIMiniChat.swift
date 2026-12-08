@@ -777,14 +777,30 @@ struct MapHomeAIMiniChat: View {
         var sources = recordSources()
         // RGN1206A01: 다녀온 곳은 그 자리의 행정구역(시·구·동)으로도 찾는다. 앱에 든 경계 자료로 기기 안에서만 본다.
         sources.regions = StayRegionIndex.regions(for: sources.stays)
-        let query: AssistantRecordQuery
+        // RGN1208A01: 머문 곳 기록이 없거나 좌표가 빠진 날은 그날 이동 경로가 지난 지역으로 찾는다.
+        sources.routeDays = await StayRegionIndex.routeDaysInBackground(for: sources.sealedDays)
+        var query: AssistantRecordQuery
         var found: AssistantRecordResult
         if let record = search.record {
             query = record
             found = AssistantRecordQueryEngine.run(record, sources: sources, now: now, calendar: calendar)
+            // AI가 「언제 갔지」를 여행·일정 질문으로 보냈는데 없으면 다녀온 곳에서도 찾는다.
+            if found.isEmpty, record.kind == .trips || record.kind == .schedule, record.aggregation == .list, !(record.keyword ?? "").isEmpty {
+                var visit = record
+                visit.kind = .activity
+                visit.metric = nil
+                let again = AssistantRecordQueryEngine.run(visit, sources: sources, now: now, calendar: calendar)
+                if !again.isEmpty { (query, found) = (visit, again) }
+            }
         } else {
             (query, found) = AssistantRecordQueryEngine.keyword(search.query, sources: sources, now: now, calendar: calendar)
         }
+        // 못 찾을 때 원인을 가릴 숫자만 남긴다(이름·좌표·검색어 없음).
+        TaptionDiagnosticsLog.record("record_region_search", fields: [
+            "kind": query.kind.rawValue, "stays": String(sources.stays.count), "stays_with_point": String(sources.stays.count { $0.point != nil }),
+            "region_cells": String(sources.regions.count), "sealed_days": String(sources.sealedDays.count),
+            "route_days": String(sources.routeDays.count), "found": String(found.total)
+        ])
         let consent = AssistantAIConsent.current()
         // VYG1124A01: 유료·베타가 서버 AI 검색을 켰을 때만 후보 순서를 다시 매긴다. 실패하면 기기 순서 그대로.
         if serverReady, consent.cloud, let rerank = ServerRecordRerank.live() {
