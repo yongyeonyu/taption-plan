@@ -1,7 +1,7 @@
 ---
 id: 20261208-2139-cohere-transcribe-2-ondevice-stt
 created_at: 2026-12-08T21:39:00+09:00
-status: pending
+status: blocked
 title: BOKKI Plan 온디바이스 STT 후보 — Cohere Transcribe 2.0 Nano CoreML 검토 (전제 정정: 앱에 전사 경로가 아직 없음)
 from: 비야
 request_id: CTR1208A02
@@ -110,3 +110,13 @@ basis: 대표 지시(2026-12-08) 「Taption down. Bokki plan. Finalier」 세 �
 - CoreML 변환본: <https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml> · <https://huggingface.co/FluidInference/cohere-transcribe-2.0-coreml>
 - FluidAudio 문서·릴리스: <https://github.com/FluidInference/FluidAudio/blob/main/Documentation/ASR/Cohere.md> · <https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.6>
 - 공식 문서: <https://docs.cohere.com/docs/transcribe>
+
+## 클로드 코드 회신
+
+- 처리: 막힘 (대표 결정 대기, 코드 변경 없음)
+- 요청 ID: CTR1208A02
+- 시작·끝: 2026-12-08 22:08 ~ 22:12 KST
+- 커밋: 없음
+- 세션: 클라우드 세션(메인 개발 세션 아님), 브랜치 `claude/project-thread-3aihcl`. 대표 지시 2026-12-08 「브릿지 확인」.
+- 물음(6절 그대로 대표께 결정 카드로 올림): 전사 기능을 넣을까? (A) 지금은 넣지 않는다 (B) 음성 메모를 글로 바꾸는 것부터, 엔진은 Cohere Nano와 Apple Speech를 같은 소리로 비교해 정한다 (추천, 지시서 기본 권고) (C) 실시간 받아쓰기까지. (B)·(C)는 FluidAudio 패키지 추가 승인이 함께 필요하다.
+- 확인 안 함: 지시서의 수치(모델 크기·속도·오류율)는 다시 재지 않았다.
