@@ -351,11 +351,13 @@ enum PlanAnalytics {
         guard let config else { return false }
         let built = event(name, properties, config: config, distinctID: distinctID ?? PostHogUploadModel.anonymousID())
         let body = built.body
-        Task.detached(priority: .utility) {
-            // 실패는 다시 보내지 않는다. 요청·응답 본문은 남기지 않는다.
-            if await uploader.send(body, config) != .ok { await PlanAnalyticsSession.shared.noteDropped() }
-        }
+        Task(priority: .utility) { await deliver(body, config, uploader) }
         return true
+    }
+
+    /// 전송은 메인 밖에서 한다. 실패는 다시 보내지 않는다. 요청·응답 본문은 남기지 않는다.
+    private nonisolated static func deliver(_ body: Data, _ config: PostHogConfig, _ uploader: PostHogDiagnosticsUploader) async {
+        if await uploader.send(body, config) != .ok { await PlanAnalyticsSession.shared.noteDropped() }
     }
 
     // MARK: 부르는 자리에서 쓰는 짧은 이름
