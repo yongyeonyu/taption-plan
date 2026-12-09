@@ -532,14 +532,7 @@ extension MapHomeView {
     }
 
     /// 메모나 계획이 있는 날(하루의 시작 시각). 날짜 줄에 점으로 보여 준다.
-    var dataDayStarts: Set<Date> {
-        let calendar = Calendar.autoupdatingCurrent
-        var days = Set(model.snapshot.memos.map {
-            calendar.startOfDay(for: $0.isTimeless == true ? $0.createdAt : $0.occurredAt)
-        })
-        days.formUnion(model.snapshot.plans.map { calendar.startOfDay(for: $0.span.start) })
-        return days
-    }
+    var dataDayStarts: Set<Date> { model.memoPlanDayStarts }
 
     /// 오늘이 아니면 한 번 눌러 오늘로 돌아가고, 오늘이면 옆으로 날짜 줄을 펼친다.
     func handleDateBadgeTap() {

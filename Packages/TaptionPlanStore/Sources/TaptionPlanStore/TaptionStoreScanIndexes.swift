@@ -41,4 +41,24 @@ extension TaptionStoreV2 {
     public func sealedDayCount() throws -> Int {
         try scalarInt("SELECT COUNT(*) FROM sealed_days")
     }
+
+    /// 한 종류에서 시간 창과 겹치는 행의 본문만 순서대로 읽는다(지워지지 않은 것, PRF1209A02).
+    /// 끝 시각이 없는 행은 시작 시각을 끝으로 본다. 위젯처럼 며칠 치만 필요한 곳이 수만 행을 다 읽지 않게 한다.
+    public func recordBodiesOverlapping(kind: String, start: Date, end: Date) throws -> [String] {
+        let db = try handle()
+        let statement = try prepare(db, """
+            SELECT body FROM records
+            WHERE kind = ? AND deleted = 0 AND start_ts <= ? AND COALESCE(end_ts, start_ts) >= ?
+            ORDER BY ord, id
+            """)
+        defer { sqlite3_finalize(statement) }
+        bind(statement, 1, .text(kind))
+        bind(statement, 2, .real(end.timeIntervalSince1970))
+        bind(statement, 3, .real(start.timeIntervalSince1970))
+        var bodies: [String] = []
+        while try nextRow(db, statement) {
+            bodies.append(String(cString: sqlite3_column_text(statement, 0)))
+        }
+        return bodies
+    }
 }

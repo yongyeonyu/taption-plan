@@ -776,27 +776,13 @@ struct MapHomeAIMiniChat: View {
     private func answerRecords(_ search: AssistantCommandGateway.Search, original: String, firstReqID: String) async {
         let calendar = Calendar.current
         let now = Date.now
-        var sources = recordSources()
-        // RGN1206A01: 다녀온 곳은 그 자리의 행정구역(시·구·동)으로도 찾는다. 앱에 든 경계 자료로 기기 안에서만 본다.
-        sources.regions = StayRegionIndex.regions(for: sources.stays)
-        // RGN1208A01: 머문 곳 기록이 없거나 좌표가 빠진 날은 그날 이동 경로가 지난 지역으로 찾는다.
-        sources.routeDays = await StayRegionIndex.routeDaysInBackground(for: sources.sealedDays)
-        var query: AssistantRecordQuery
-        var found: AssistantRecordResult
-        if let record = search.record {
-            query = record
-            found = AssistantRecordQueryEngine.run(record, sources: sources, now: now, calendar: calendar)
-            // AI가 「언제 갔지」를 여행·일정 질문으로 보냈는데 없으면 다녀온 곳에서도 찾는다.
-            if found.isEmpty, record.kind == .trips || record.kind == .schedule, record.aggregation == .list, !(record.keyword ?? "").isEmpty {
-                var visit = record
-                visit.kind = .activity
-                visit.metric = nil
-                let again = AssistantRecordQueryEngine.run(visit, sources: sources, now: now, calendar: calendar)
-                if !again.isEmpty { (query, found) = (visit, again) }
-            }
-        } else {
-            (query, found) = AssistantRecordQueryEngine.keyword(search.query, sources: sources, now: now, calendar: calendar)
-        }
+        // 찾기는 화면 밖에서 돈다(PRF1209A02). 지역 찾기표(RGN1206A01·RGN1208A01)도 거기서 채운다.
+        let searched = await AssistantRecordQueryEngine.searchInBackground(
+            record: search.record, text: search.query, sources: recordSources(), now: now, calendar: calendar
+        )
+        let sources = searched.sources
+        let query: AssistantRecordQuery = searched.query
+        var found: AssistantRecordResult = searched.found
         // 못 찾을 때 원인을 가릴 숫자만 남긴다(이름·좌표·검색어 없음).
         TaptionDiagnosticsLog.record("record_region_search", fields: [
             "kind": query.kind.rawValue, "stays": String(sources.stays.count), "stays_with_point": String(sources.stays.count { $0.point != nil }),

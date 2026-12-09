@@ -10,7 +10,7 @@ import TaptionPlanStore
 /// 기간 제한 없이 전체 기록을 보고(확정한 하루 요약·다녀온 곳·일정·캘린더·메모·가계부·여행), AI에는 숫자와 최대 10건만 넘긴다.
 /// 하루 지표(시간·걸음·거리·수면)는 `sealed_days`(하루 하나의 집계 행)에서 바로 비교한다. 원본 센서 기록을 다시 훑지 않는다.
 enum AssistantRecordQueryEngine {
-    struct Sources {
+    struct Sources: Sendable {
         var sealedDays: [TaptionSealedDay] = []
         var stays: [PlaceStay] = []
         var plans: [PlanRecord] = []
@@ -577,5 +577,33 @@ enum StayRegionIndex {
     /// 처음 한 번은 날 수만큼 걸리므로 화면 밖에서 돈다.
     @concurrent static func routeDaysInBackground(for days: [TaptionSealedDay]) async -> [RouteDay] {
         routeDays(for: days)
+    }
+}
+
+extension AssistantRecordQueryEngine {
+    /// 기록 질문 찾기를 화면 밖에서 돈다(PRF1209A02). 머문 곳 수만 건과 확정한 날 전부를 훑으므로
+    /// 본 스레드에서 돌면 기록이 쌓일수록 답을 기다리는 동안 화면이 멈춘다. 지역 찾기표도 여기서 채운다.
+    @concurrent static func searchInBackground(
+        record: Query?, text: String, sources: Sources, now: Date, calendar: Calendar
+    ) async -> (query: Query, found: Result, sources: Sources) {
+        var sources = sources
+        // RGN1206A01: 다녀온 곳은 그 자리의 행정구역(시·구·동)으로도 찾는다. 앱에 든 경계 자료로 기기 안에서만 본다.
+        sources.regions = StayRegionIndex.regions(for: sources.stays)
+        // RGN1208A01: 머문 곳 기록이 없거나 좌표가 빠진 날은 그날 이동 경로가 지난 지역으로 찾는다.
+        sources.routeDays = StayRegionIndex.routeDays(for: sources.sealedDays)
+        guard let record else {
+            let (query, found) = keyword(text, sources: sources, now: now, calendar: calendar)
+            return (query, found, sources)
+        }
+        let found = run(record, sources: sources, now: now, calendar: calendar)
+        // AI가 「언제 갔지」를 여행·일정 질문으로 보냈는데 없으면 다녀온 곳에서도 찾는다.
+        if found.isEmpty, record.kind == .trips || record.kind == .schedule, record.aggregation == .list, !(record.keyword ?? "").isEmpty {
+            var visit = record
+            visit.kind = .activity
+            visit.metric = nil
+            let again = run(visit, sources: sources, now: now, calendar: calendar)
+            if !again.isEmpty { return (visit, again, sources) }
+        }
+        return (record, found, sources)
     }
 }

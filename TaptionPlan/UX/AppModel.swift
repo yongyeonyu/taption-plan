@@ -432,6 +432,8 @@ final class AppModel {
     @ObservationIgnored var sealedDaysLoadedAt: Date?
     /// 마지막으로 읽은 확정 요약 표의 서명. 같으면 전체를 다시 읽지 않는다(PRF1209A01).
     @ObservationIgnored var sealedDaysLoadedSignature: String?
+    /// 날짜별 메모 찾기표(PRF1209A02). 내용이 바뀐 판에서 처음 물을 때 한 번 만든다.
+    @ObservationIgnored var memoDayIndex: MemoDayIndex?
     @ObservationIgnored var isSealingSettledDays = false
     @ObservationIgnored var daySealingTask: Task<Void, Never>?
     @ObservationIgnored var classificationBackfillTask: Task<Void, Never>?

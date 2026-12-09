@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import Foundation
+import TaptionPlanCore
 import WidgetKit
 
 /// 잠금 화면·다이나믹 아일랜드의 「종료」. `LiveActivityIntent`라 앱을 열지 않고 앱 프로세스에서
@@ -52,9 +53,13 @@ enum TaptionWidgetCommandRunner {
         var refreshedPayload: TaptionWidgetPayload?
         do {
             let repository = try TaptionStoreRepository.appGroup()
-            let source = try await repository.load()
-            let updated = try TaptionWidgetCommandEngine.apply(command, to: source)
-            try await repository.save(updated)
+            // 계획·실제 기록과 위젯이 그리는 며칠 치만 읽고 쓴다(PRF1209A02). 전체를 읽으면 기록이 쌓일수록
+            // 버튼이 늦고 확장 프로세스 메모리 한도에 걸린다.
+            let applied = command
+            let now = Date()
+            let updated = try await repository.updatePlansNarrowly(
+                window: TimeSpan(start: now.addingTimeInterval(-3 * 86_400), end: now.addingTimeInterval(10 * 86_400))
+            ) { try TaptionWidgetCommandEngine.apply(applied, to: $0) }
             refreshedPayload = TaptionWidgetPayloadFactory.make(
                 from: updated,
                 hidesSensitiveContent: TaptionExternalPrivacyStore.isLocked

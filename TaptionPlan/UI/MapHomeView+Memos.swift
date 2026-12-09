@@ -47,7 +47,7 @@ extension MapHomeView {
 
     /// 선택한 날의 시간 메모 목록을 한 번만 계산해 둔다(배지마다 전체 메모를 다시 훑지 않도록).
     func refreshTimedMemoCache() {
-        timedMemoCache = model.snapshot.memos.filter {
+        timedMemoCache = model.memos(touching: model.selectedDate).filter {
             $0.isTimeless != true
                 && !model.isMemoDraft($0.id)
                 && Self.hasText($0)
@@ -142,7 +142,7 @@ extension MapHomeView {
     var queuedMemos: [ActionMemo] {
         let calendar = Calendar.autoupdatingCurrent
         func onSelectedDay(_ date: Date) -> Bool { calendar.isDate(date, inSameDayAs: model.selectedDate) }
-        return model.snapshot.memos
+        return model.memos(touching: model.selectedDate)
             .filter { memo in
                 guard !model.isMemoDraft(memo.id), Self.hasText(memo) else { return false }
                 return memo.isTimeless == true ? onSelectedDay(memo.createdAt) : onSelectedDay(memo.occurredAt)
@@ -158,7 +158,7 @@ extension MapHomeView {
     var nearbyTimedMemo: ActionMemo? {
         let calendar = Calendar.autoupdatingCurrent
         let center = timelineSelectionDate
-        return model.snapshot.memos
+        return model.memos(touching: model.selectedDate)
             .filter {
                 $0.isTimeless != true && $0.mapPoint == nil && !model.isMemoDraft($0.id)
                     && Self.hasText($0) && !dismissedMemoPreviewIDs.contains($0.id)
@@ -657,7 +657,7 @@ extension MapHomeView {
         let calendar = Calendar.autoupdatingCurrent
         let start = calendar.startOfDay(for: model.selectedDate)
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
-        let memos = model.snapshot.memos.filter { memo -> Bool in
+        let memos = model.memos(touching: model.selectedDate).filter { memo -> Bool in
             let when: Date = (memo.isTimeless == true) ? memo.createdAt : memo.occurredAt
             return when >= start && when < end
         }

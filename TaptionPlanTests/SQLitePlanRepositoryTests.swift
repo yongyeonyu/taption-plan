@@ -543,6 +543,72 @@ final class TaptionStoreRepositoryTests: XCTestCase {
         XCTAssertEqual(afterDelete, Set([kept.id]))
     }
 
+    /// 위젯 명령용 좁은 길은 계획·실제 기록과 시간 창 안의 장소만 읽고, 바뀐 행만 쓴다(PRF1209A02).
+    /// 읽지 않은 종류(창 밖 장소·메모)는 그대로 남아야 한다.
+    func testNarrowPlanUpdateReadsOnlyTheWindowAndKeepsEverythingElse() async throws {
+        let store = try makeStore()
+        let base = Date(timeIntervalSince1970: 1_792_300_000)
+        var snapshot = TaptionDataSnapshot.empty
+        snapshot.updatedAt = base
+        snapshot.plans = [plan("하나", at: 0), plan("둘", at: 3_600), plan("셋", at: 7_200)]
+        let kept = actual("업무", at: 0)
+        let dropped = actual("메일", at: 600)
+        snapshot.actuals = [kept, dropped]
+        snapshot.memos = [ActionMemo(occurredAt: base, kind: .nextAction, text: "메모")]
+        snapshot.places = (0..<400).map { index in
+            let start = base.addingTimeInterval(Double(index - 200) * 86_400)
+            return PlaceStay(placeKey: "p\(index)", displayName: "곳 \(index)", floor: nil,
+                             span: TimeSpan(start: start, end: start.addingTimeInterval(3_600)), confidence: .high,
+                             point: nil, isConfirmed: true)
+        }
+        let appRepository = TaptionStoreRepository(store: store)
+        try await appRepository.save(snapshot)
+
+        let changedID = snapshot.plans[1].id
+        let droppedID = dropped.id
+        let added = actual("새 기록", at: 1_200)
+        let window = TimeSpan(start: base.addingTimeInterval(-86_400), end: base.addingTimeInterval(86_400))
+        let narrow = try await TaptionStoreRepository(store: store).updatePlansNarrowly(window: window) { source in
+            var updated = source
+            if let index = updated.plans.firstIndex(where: { $0.id == changedID }) {
+                updated.plans[index].title = "바뀐 둘"
+            }
+            updated.actuals.removeAll { $0.id == droppedID }
+            updated.actuals.append(added)
+            updated.updatedAt = base.addingTimeInterval(10)
+            return updated
+        }
+        XCTAssertEqual(narrow.plans.count, 3)
+        XCTAssertLessThanOrEqual(narrow.places.count, 3, "시간 창 밖의 장소는 읽지 않는다")
+        XCTAssertFalse(narrow.places.isEmpty)
+        XCTAssertTrue(narrow.memos.isEmpty, "메모는 읽지 않는다")
+
+        let loaded = try await TaptionStoreRepository(store: store).load()
+        XCTAssertEqual(loaded.plans.map(\.title), ["하나", "바뀐 둘", "셋"])
+        XCTAssertEqual(loaded.actuals.map(\.id), [kept.id, added.id])
+        XCTAssertEqual(loaded.places, snapshot.places, "읽지 않은 장소가 그대로 남는다")
+        XCTAssertEqual(loaded.memos.map(\.id), snapshot.memos.map(\.id))
+        XCTAssertEqual(loaded.updatedAt.timeIntervalSince1970, base.timeIntervalSince1970 + 10, accuracy: 0.001)
+
+        // 전체를 읽어 둔 같은 객체에서 좁은 길을 쓴 뒤 통째 저장해도 어긋나지 않는다.
+        _ = try await appRepository.load()
+        _ = try await appRepository.updatePlansNarrowly(window: window) { source in
+            var updated = source
+            updated.plans[0].title = "바뀐 하나"
+            updated.updatedAt = base.addingTimeInterval(20)
+            return updated
+        }
+        var merged = loaded
+        merged.plans[0].title = "바뀐 하나"
+        merged.plans[2].title = "바뀐 셋"
+        merged.updatedAt = base.addingTimeInterval(30)
+        try await appRepository.save(merged)
+        let final = try await TaptionStoreRepository(store: store).load()
+        XCTAssertEqual(final.plans.map(\.title), ["바뀐 하나", "바뀐 둘", "바뀐 셋"])
+        XCTAssertEqual(final.places.count, 400)
+        XCTAssertEqual(final.actuals.map(\.id), [kept.id, added.id])
+    }
+
     func testSaveEncodesOnlyChangedItemsAndStillPersistsEveryChange() async throws {
         let store = try makeStore()
         let repository = TaptionStoreRepository(store: store)

@@ -464,3 +464,54 @@ extension AppModel {
         }
     }
 }
+
+/// 날짜(하루의 시작) → 그날에 걸친 메모. 지도 홈이 그릴 때마다 전체 메모를 여러 번 훑지 않게 한다(PRF1209A02).
+struct MemoDayIndex {
+    var revision: UInt64
+    var timeZone: TimeZone
+    /// 일어난 날 또는 만든 날이 그날인 메모, 스냅샷 순서 그대로.
+    var memosByDay: [Date: [ActionMemo]]
+    /// 메모(시각 없는 메모는 만든 날)나 계획이 있는 날.
+    var dataDayStarts: Set<Date>
+
+    static func make(
+        memos: [ActionMemo], plans: [PlanRecord], revision: UInt64, calendar: Calendar
+    ) -> MemoDayIndex {
+        var byDay: [Date: [ActionMemo]] = [:]
+        var days = Set<Date>()
+        for memo in memos {
+            let occurred = calendar.startOfDay(for: memo.occurredAt)
+            let created = calendar.startOfDay(for: memo.createdAt)
+            byDay[occurred, default: []].append(memo)
+            if created != occurred { byDay[created, default: []].append(memo) }
+            days.insert(memo.isTimeless == true ? created : occurred)
+        }
+        for plan in plans { days.insert(calendar.startOfDay(for: plan.span.start)) }
+        return MemoDayIndex(revision: revision, timeZone: calendar.timeZone, memosByDay: byDay, dataDayStarts: days)
+    }
+}
+
+extension AppModel {
+    private func currentMemoDayIndex() -> MemoDayIndex {
+        let calendar = Calendar.autoupdatingCurrent
+        // 스냅샷을 읽어 관찰에 걸어 둔다(찾기표만 읽으면 화면이 메모 변경을 놓친다).
+        let source = snapshot
+        if let memoDayIndex, memoDayIndex.revision == snapshotContentRevision,
+           memoDayIndex.timeZone == calendar.timeZone {
+            return memoDayIndex
+        }
+        let index = MemoDayIndex.make(
+            memos: source.memos, plans: source.plans, revision: snapshotContentRevision, calendar: calendar
+        )
+        memoDayIndex = index
+        return index
+    }
+
+    /// 일어난 날 또는 만든 날이 `day`인 메모(스냅샷 순서). 부르는 쪽이 필요한 조건으로 다시 거른다.
+    func memos(touching day: Date) -> [ActionMemo] {
+        currentMemoDayIndex().memosByDay[Calendar.autoupdatingCurrent.startOfDay(for: day)] ?? []
+    }
+
+    /// 메모나 계획이 있는 날(하루의 시작 시각).
+    var memoPlanDayStarts: Set<Date> { currentMemoDayIndex().dataDayStarts }
+}

@@ -452,6 +452,114 @@ actor TaptionStoreRepository: PlanDataRepository {
         lastSynced = snapshot
     }
 
+    /// 위젯·Live Activity 명령용 좁은 길(PRF1209A02). 계획·실제 기록·일정·분류·날씨와 `window`에 겹치는
+    /// 장소·이동만 읽어 `transform`에 넘기고, 바뀐 계획·실제 기록 행과 머리 행만 쓴다.
+    ///
+    /// 예전에는 버튼 한 번에 전체(장소 수만 건 포함)를 읽고 통째로 비교해 썼다. 확장 프로세스는 메모리 한도가 낮아
+    /// 기록이 쌓이면 느리고 위험했다. 돌려주는 스냅샷은 읽은 종류만 담으므로 `save`에 넘기면 안 된다.
+    func updatePlansNarrowly(
+        window: TimeSpan,
+        _ transform: @escaping @Sendable (TaptionDataSnapshot) throws -> TaptionDataSnapshot
+    ) async throws -> TaptionDataSnapshot {
+        guard TaptionDataDeletionFence.allows(generation: deletionGeneration) else {
+            throw RepositoryError.staleGeneration
+        }
+        let previous = saveTail
+        let task = Task { [self] in
+            _ = try? await previous?.value
+            return try await TaptionRepositoryBackgroundExecution.run {
+                try await self.performNarrowPlanUpdate(window: window, transform)
+            }
+        }
+        saveTail = Task { _ = try await task.value }
+        return try await task.value
+    }
+
+    private func performNarrowPlanUpdate(
+        window: TimeSpan,
+        _ transform: @Sendable (TaptionDataSnapshot) throws -> TaptionDataSnapshot
+    ) async throws -> TaptionDataSnapshot {
+        guard TaptionDataDeletionFence.allows(generation: deletionGeneration) else {
+            throw RepositoryError.staleGeneration
+        }
+        let kinds: [Kind] = [.plan, .actual, .calendarEvent, .category, .weather]
+        let state = Self.groupedRecordRows(
+            try await store.allRecordRows(kinds: kinds.map(\.rawValue) + [Self.headerKind], ordered: false)
+        )
+        let decoder = Self.decoder()
+        guard let headerBody = state[Self.headerKind]?[Self.headerID]?.body,
+              let header = try? decoder.decode(Header.self, from: Data(headerBody.utf8)) else {
+            throw RepositoryError.invalidSnapshot
+        }
+        func windowed<T: Decodable>(_ kind: Kind, as type: T.Type) async throws -> [T] {
+            try await store.recordBodiesOverlapping(kind: kind.rawValue, start: window.start, end: window.end)
+                .map { try decoder.decode(T.self, from: Data($0.utf8)) }
+        }
+        var source = TaptionDataSnapshot.empty
+        source.schemaVersion = header.schemaVersion
+        source.updatedAt = header.updatedAt
+        source.settings = header.settings
+        source.plans = try await Self.decode(state, .plan, as: PlanRecord.self).items
+        source.actuals = try await Self.decode(state, .actual, as: ActualRecord.self).items
+        source.calendarEvents = try await Self.decode(state, .calendarEvent, as: CalendarRecord.self).items
+        source.categories = try await Self.decode(state, .category, as: CategoryDefinition.self).items
+        source.weather = try await Self.decode(state, .weather, as: WeatherContext.self).items
+        source.places = try await windowed(.place, as: PlaceStay.self)
+        source.travel = try await windowed(.travel, as: TravelSegment.self)
+
+        let updated = try transform(source)
+        let encoder = Self.encoder()
+        var upserts: [TaptionStoreRecord] = []
+        var deletes: [(kind: String, id: String)] = []
+        var written: [(kind: String, id: String, ord: Int, bodyPrint: Int, hash: Int)] = []
+        func diff<T: Encodable & Identifiable & Hashable>(_ kind: Kind, _ old: [T], _ new: [T]) throws {
+            let stored = state[kind.rawValue] ?? [:]
+            let oldByID = Dictionary(old.map { ("\($0.id)", $0) }, uniquingKeysWith: { first, _ in first })
+            var nextOrdinal = (stored.values.map(\.ord).max() ?? -1) + 1
+            var kept = Set<String>()
+            for item in new {
+                let id = "\(item.id)"
+                kept.insert(id)
+                if oldByID[id] == item { continue }
+                let body = try Self.encode(item, using: encoder)
+                let ord: Int
+                if let existing = stored[id]?.ord { ord = existing } else { ord = nextOrdinal; nextOrdinal += 1 }
+                upserts.append(Self.record(kind: kind.rawValue, id: id, ord: ord, body: body,
+                                           updatedAt: updated.updatedAt))
+                written.append((kind.rawValue, id, ord, Self.bodyPrint(body), item.hashValue))
+            }
+            for id in oldByID.keys where !kept.contains(id) { deletes.append((kind.rawValue, id)) }
+        }
+        try diff(.plan, source.plans, updated.plans)
+        try diff(.actual, source.actuals, updated.actuals)
+        let newHeader = Header(
+            schemaVersion: updated.schemaVersion, updatedAt: updated.updatedAt, settings: updated.settings
+        )
+        let newHeaderBody = try Self.encode(newHeader, using: encoder)
+        if newHeaderBody != headerBody {
+            upserts.append(Self.record(kind: Self.headerKind, id: Self.headerID, ord: 0, body: newHeaderBody,
+                                       updatedAt: updated.updatedAt))
+        }
+        try await store.applyRecordChanges(upserts: upserts, deletes: deletes, deletedAt: Date())
+        // 이 객체가 전체를 읽어 둔 적이 있으면 방금 쓴 행만 비교 기준에 맞춘다. 스냅샷 통째 비교는 못 쓰게 비운다.
+        if known != nil {
+            for row in written {
+                known?[row.kind, default: [:]][row.id] = (row.ord, row.bodyPrint)
+                knownHashes[row.kind, default: [:]][row.id] = row.hash
+                nextOrd[row.kind] = max(nextOrd[row.kind] ?? 0, row.ord + 1)
+            }
+            for row in deletes {
+                known?[row.kind]?[row.id] = nil
+                knownHashes[row.kind]?[row.id] = nil
+            }
+            if newHeaderBody != headerBody {
+                known?[Self.headerKind] = [Self.headerID: (0, Self.bodyPrint(newHeaderBody))]
+            }
+            lastSynced = nil
+        }
+        return updated
+    }
+
     func deleteAll() async throws {
         try await store.deleteAllRecords()
         if let memoStore { try await memoStore.deleteAllRecords() }
