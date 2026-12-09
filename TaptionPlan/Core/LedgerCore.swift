@@ -91,20 +91,24 @@ final class LedgerBook {
             return
         }
         guard generation == started else { return }
-        let readTrips = Self.decodeRows(tripRows.map(\.body), as: LedgerTrip.self)
-        let readEntries = Self.decodeRows(rows.map(\.body), as: LedgerEntry.self)
-        let readBudgets = Self.decodeRows(budgetRows.map(\.body), as: LedgerBudget.self)
-        let readExchanges = Self.decodeRows(exchangeRows.map(\.body), as: LedgerExchange.self)
-        let readSales = Self.decodeRows(saleRows.map(\.body), as: LedgerExchangeSale.self)
+        // 해석과 정렬은 본 스레드 밖에서 한다. 기록이 수천 건이면 가계부를 처음 열 때 화면이 그만큼 멈췄다(PRF1210A01).
+        let decoded = await Self.decodeLedgerRows(
+            trips: tripRows.map(\.body), entries: rows.map(\.body), budgets: budgetRows.map(\.body),
+            exchanges: exchangeRows.map(\.body), sales: saleRows.map(\.body)
+        )
+        // 해석하는 사이 reset됐거나 다른 읽기가 먼저 끝났으면 버린다.
+        guard generation == started, !isLoaded else { return }
+        let readTrips = decoded.trips, readEntries = decoded.entries, readBudgets = decoded.budgets
+        let readExchanges = decoded.exchanges, readSales = decoded.sales
         let failed = [
             LedgerTrip.kind: readTrips.failed, Self.entryKind: readEntries.failed, Self.budgetKind: readBudgets.failed,
             LedgerExchange.kind: readExchanges.failed, LedgerExchangeSale.kind: readSales.failed,
         ].filter { $0.value > 0 }
         if unreadable != failed { unreadable = failed }
         if !failed.isEmpty { Self.log.error("ledger rows left unread: \(failed.description, privacy: .public)") }
-        trips = readTrips.values.sorted { $0.start > $1.start }
+        trips = readTrips.values
         let saved = entries
-        entries = readEntries.values.sorted(by: LedgerEntry.newestFirst)
+        entries = readEntries.values
         budgets = readBudgets.values
         let savedExchanges = exchanges
         exchanges = readExchanges.values
@@ -113,13 +117,41 @@ final class LedgerBook {
         for sale in savedSales where !exchangeSales.contains(where: { $0.id == sale.id }) { exchangeSales.append(sale) }
         for exchange in savedExchanges where !exchanges.contains(where: { $0.id == exchange.id }) { exchanges.append(exchange) }
         // 읽는 동안 메모리에만 들어온 기록(저장소가 없는 시험 포함)은 남긴다.
-        for entry in saved where !entries.contains(where: { $0.id == entry.id }) { entries.append(entry) }
-        entries.sort(by: LedgerEntry.newestFirst)
+        if !saved.isEmpty {
+            let readIDs = Set(entries.map(\.id))
+            let unsaved = saved.filter { !readIDs.contains($0.id) }
+            if !unsaved.isEmpty {
+                entries.append(contentsOf: unsaved)
+                entries.sort(by: LedgerEntry.newestFirst)
+            }
+        }
         isLoaded = true
         revision += 1
     }
 
     private static let log = Logger(subsystem: "TaptionPlan", category: "ledger")
+
+    private struct DecodedLedgerRows: Sendable {
+        var trips: (values: [LedgerTrip], failed: Int)
+        var entries: (values: [LedgerEntry], failed: Int)
+        var budgets: (values: [LedgerBudget], failed: Int)
+        var exchanges: (values: [LedgerExchange], failed: Int)
+        var sales: (values: [LedgerExchangeSale], failed: Int)
+    }
+
+    /// 다섯 종류를 본 스레드 밖에서 해석하고, 여행과 기록은 화면 순서(최신 먼저)로 정렬해 돌려준다.
+    @concurrent private nonisolated static func decodeLedgerRows(
+        trips: [String], entries: [String], budgets: [String], exchanges: [String], sales: [String]
+    ) async -> DecodedLedgerRows {
+        var readTrips = decodeRows(trips, as: LedgerTrip.self)
+        readTrips.values.sort { $0.start > $1.start }
+        var readEntries = decodeRows(entries, as: LedgerEntry.self)
+        readEntries.values.sort(by: LedgerEntry.newestFirst)
+        return DecodedLedgerRows(
+            trips: readTrips, entries: readEntries, budgets: decodeRows(budgets, as: LedgerBudget.self),
+            exchanges: decodeRows(exchanges, as: LedgerExchange.self), sales: decodeRows(sales, as: LedgerExchangeSale.self)
+        )
+    }
 
     /// 저장된 글을 하나씩 읽는다. 못 읽은 것은 건너뛰고 개수만 돌려준다(한 행 때문에 나머지를 잃지 않게).
     nonisolated static func decodeRows<Value: Decodable>(_ bodies: [String], as type: Value.Type) -> (values: [Value], failed: Int) {
