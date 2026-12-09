@@ -204,6 +204,8 @@ extension AppModel {
     }
 
     func synchronizeCloud(showErrors: Bool = true) async {
+        // 최근 구간만 든 스냅샷으로 맞추면 옛 장소가 클라우드의 가린 사본으로 되살아난다.
+        guard await waitForFullHistory() else { return }
         guard !Task.isCancelled, acceptsDataMutation() else { return }
         activeDataMutationCount += 1
         defer { activeDataMutationCount -= 1 }

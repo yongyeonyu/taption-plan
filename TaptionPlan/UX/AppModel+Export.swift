@@ -82,6 +82,8 @@ extension AppModel {
     #endif
 
     func exportSnapshotURL() throws -> URL {
+        // 옛 기록을 아직 합치지 않았으면 일부만 내보내게 된다(앱을 켠 직후 잠깐).
+        guard isHistoryComplete else { throw CancellationError() }
         let data = try SnapshotExporter.jsonData(snapshot)
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("TaptionPlanExport", isDirectory: true)

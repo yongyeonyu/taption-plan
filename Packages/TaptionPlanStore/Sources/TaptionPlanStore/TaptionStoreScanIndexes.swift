@@ -13,13 +13,20 @@ extension TaptionStoreV2 {
         didEnsureScanIndexes = true
         for sql in [
             "CREATE INDEX IF NOT EXISTS records_backup_start ON records(start_ts) WHERE \(Self.backupKindFilter)",
+            // 지운 행(삭제 표시)을 뺀 색인(PRF1210A02). 날씨·자동 기록처럼 자주 새로 쓰는 종류는 삭제 표시가
+            // 살아 있는 행의 수백 배로 쌓여, `deleted = 0`을 확인하려고 그 행들을 다 읽느라 시작 읽기가 느렸다.
+            "CREATE INDEX IF NOT EXISTS records_live_kind_start ON records(kind, start_ts) WHERE deleted = 0",
             "CREATE INDEX IF NOT EXISTS readings_day_ts ON readings(day, ts)",
             "CREATE INDEX IF NOT EXISTS raw_events_day_ts ON raw_events(day, ts)",
-            "PRAGMA optimize",
         ] {
             // 색인은 빠르게 하려는 것일 뿐이라 실패해도(읽기 전용·공간 부족) 질의는 그대로 돈다.
             try? exec(db, sql)
         }
+    }
+
+    /// 색인을 미리 만들어 둔다. 앱이 켜진 뒤 한가할 때 부른다(처음 한 번은 수 초가 걸릴 수 있다).
+    public func prepareScanIndexes() {
+        ensureScanIndexes()
     }
 
     /// 날짜·달 질의가 쓰는 연결. 색인을 먼저 확인한다.
@@ -60,5 +67,44 @@ extension TaptionStoreV2 {
             bodies.append(String(cString: sqlite3_column_text(statement, 0)))
         }
         return bodies
+    }
+}
+
+extension TaptionStoreV2 {
+    /// 종류마다 따로 물어 살아 있는 행을 읽는다(PRF1210A02). `kind IN (여러 종류)`는 색인 통계가 있는 파일에서
+    /// 표 전체(건강 표본 백만 행 포함)를 훑는 계획이 골라져 실기기 시작 읽기가 8초까지 늘었다.
+    func rowsByKind(_ db: OpaquePointer, kinds: [String]) throws -> [(kind: String, id: String, ord: Int, body: String)] {
+        var rows: [(kind: String, id: String, ord: Int, body: String)] = []
+        let statement = try prepare(db, "SELECT kind, id, ord, body FROM records WHERE kind = ? AND deleted = 0")
+        defer { sqlite3_finalize(statement) }
+        for kind in kinds {
+            sqlite3_reset(statement)
+            bind(statement, 1, .text(kind))
+            while try nextRow(db, statement) {
+                rows.append((
+                    String(cString: sqlite3_column_text(statement, 0)),
+                    String(cString: sqlite3_column_text(statement, 1)),
+                    Int(sqlite3_column_int64(statement, 2)),
+                    String(cString: sqlite3_column_text(statement, 3))
+                ))
+            }
+        }
+        return rows
+    }
+
+    /// 색인 통계(`sqlite_stat1`)가 있으면 지운다(PRF1210A02).
+    ///
+    /// 예전 판이 색인을 만든 뒤 `PRAGMA optimize`를 불러 통계가 생긴 파일이 있다. 통계가 있으면 SQLite가
+    /// 「종류 여럿」 질의를 표 전체 훑기로 바꿔, 건강 표본이 백만 행인 실기기에서 시작 읽기가 0.1초에서 8초로 늘었다.
+    /// 통계가 없을 때의 계획(종류 색인)이 이 표에는 맞다. 통계 표가 없으면 아무것도 하지 않는다.
+    static func dropPlannerStatistics(_ db: OpaquePointer) {
+        var probe: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT 1 FROM sqlite_stat1 LIMIT 1", -1, &probe, nil) == SQLITE_OK else { return }
+        let hasRows = sqlite3_step(probe) == SQLITE_ROW
+        sqlite3_finalize(probe)
+        guard hasRows else { return }
+        sqlite3_exec(db, "DELETE FROM sqlite_stat1", nil, nil, nil)
+        // 이 연결이 이미 읽어 둔 통계도 버린다.
+        sqlite3_exec(db, "ANALYZE sqlite_schema", nil, nil, nil)
     }
 }

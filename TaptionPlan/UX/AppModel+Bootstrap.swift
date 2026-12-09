@@ -358,6 +358,8 @@ extension AppModel {
                 // Publish local data before normalization, sensors or cloud work.
                 isStartupSnapshotPartial = false
                 snapshot = source
+                // 옛 장소·층 이동은 뒤에서 읽어 합친다. 미룬 것이 없으면 바로 끝난다(PRF1210A02).
+                beginDeferredHistoryLoad()
                 // 건강 앱 동기화가 시작되기 전에 정한다. 읽기에 실패한 경우는 새 설치로 보지 않는다.
                 HealthRecordingStart.establishIfNeeded(
                     hasExistingRecords: !source.actuals.isEmpty || !source.plans.isEmpty || !source.memos.isEmpty

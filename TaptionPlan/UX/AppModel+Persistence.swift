@@ -436,6 +436,7 @@ extension AppModel {
         force: Bool,
         asOf: Date = .now
     ) async {
+        guard await waitForFullHistory() else { return }
         let interval = max(
             60,
             snapshot.settings.gpsLoggingPreferences.interval

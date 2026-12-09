@@ -232,7 +232,7 @@ extension AppModel {
     }
 
     func protectCurrentDataWithBiometrics() async throws {
-        guard acceptsDataMutation() else { throw CancellationError() }
+        guard await waitForFullHistory(), acceptsDataMutation() else { throw CancellationError() }
         guard let biometricProtectedSnapshotStore else {
             throw BiometricDataProtectionError.invalidArchive
         }
@@ -268,6 +268,7 @@ extension AppModel {
             )
             isDeletingUserData = false
         }
+        discardDeferredHistoryLoad()
         guard await cancelPendingWorkForDeletion(at: deletionCutoff) else { return }
         await resetInMemoryStateForDeletion()
         var deletionFailures = await deleteStoresForDeletion(includingBackups: includingBackups)

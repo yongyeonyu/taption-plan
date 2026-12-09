@@ -2788,7 +2788,9 @@ final class TimeScaleTests: XCTestCase {
                 end: moved.observedAt.addingTimeInterval(2 * 60 * 60)
             )
         )
-        XCTAssertEqual(replaced.map(\.id), [moved.id])
+        // 새로 받은 예보가 예전 행을 고쳐 쓴다(PRF1210A02). id를 바꾸면 받을 때마다 삭제 표시가 쌓인다.
+        XCTAssertEqual(replaced.map(\.id), [first.id])
+        XCTAssertEqual(replaced.map(\.condition), ["Clear"])
     }
 
     func testMapHomeWeatherDisplayCacheSurvivesViewportRefreshWithoutNetworkData() {

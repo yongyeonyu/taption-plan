@@ -777,6 +777,7 @@ struct MapHomeAIMiniChat: View {
         let calendar = Calendar.current
         let now = Date.now
         // 찾기는 화면 밖에서 돈다(PRF1209A02). 지역 찾기표(RGN1206A01·RGN1208A01)도 거기서 채운다.
+        await model.waitForFullHistory()
         let searched = await AssistantRecordQueryEngine.searchInBackground(
             record: search.record, text: search.query, sources: recordSources(), now: now, calendar: calendar
         )

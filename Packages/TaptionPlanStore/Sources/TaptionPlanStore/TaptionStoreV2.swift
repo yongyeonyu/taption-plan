@@ -436,6 +436,8 @@ public actor TaptionStoreV2 {
     /// `ordered`가 false면 정렬하지 않는다(PRF1130A03: 본문이 든 수만 행의 임시 정렬, 받는 쪽이 `ord`로 다시 정렬할 때).
     public func allRecordRows(kinds: [String]?, ordered: Bool = true) throws -> [(kind: String, id: String, ord: Int, body: String)] {
         let db = try handle()
+        // 정렬이 필요 없으면 종류마다 따로 묻는다(PRF1210A02).
+        if let kinds, !kinds.isEmpty, !ordered { return try rowsByKind(db, kinds: kinds) }
         let filter: String
         if let kinds, !kinds.isEmpty {
             let placeholders = Array(repeating: "?", count: kinds.count).joined(separator: ", ")
@@ -1035,6 +1037,7 @@ public actor TaptionStoreV2 {
                 throw TaptionStoreV2Error.sqlFailed(message)
             }
         }
+        dropPlannerStatistics(db)
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, "PRAGMA user_version", -1, &statement, nil) == SQLITE_OK else {
             throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))

@@ -440,6 +440,14 @@ final class AppModel {
     @ObservationIgnored var bootstrapTask: Task<Void, Never>?
     @ObservationIgnored var startupSettingsTask: Task<Void, Never>?
     @ObservationIgnored var startupReadAhead: StartupReadAhead?
+    /// 시작 때 미뤄 둔 옛 장소·층 이동이 아직 스냅샷에 합쳐지지 않았으면 false(PRF1210A02).
+    /// 전체 이력이 필요한 일(클라우드 맞추기·연간 보고·옛 날짜 열기 등)은 `waitForFullHistory()`를 기다린다.
+    @ObservationIgnored var isHistoryComplete = true
+    @ObservationIgnored var historyLoadTask: Task<Bool, Never>?
+    /// 누군가 전체 이력을 기다리고 있다. 첫 화면을 위해 미루던 읽기를 바로 시작한다.
+    @ObservationIgnored var isHistoryLoadUrgent = false
+    /// 옛 기록을 합치기 전에 「자주 가는 곳」을 장소 전체에 다시 입혔다면, 그때 쓴 위치 표본. 합칠 때 옛 장소에도 입힌다.
+    @ObservationIgnored var historyPlaceRewriteReadings: [SensorReading]?
     /// 켤 때 먼저 보일 「오늘」 파일. 시험용 저장소를 넣으면 nil이다.
     @ObservationIgnored var lastDayStore: LastDayStore?
     @ObservationIgnored var lastDayReadTask: Task<LastDayStore.Entry?, Never>?
@@ -648,6 +656,7 @@ final class AppModel {
             AppleWatchDataReceiptStore(),
         registersHealthBackgroundHandler: Bool = true,
         startsCommerceLocked: Bool = false,
+        beginsStartupReadAhead: Bool = false,
         dayDatabase: PlanDayDatabase? = nil,
         sensorAnalysisDebounceDelay: Duration = .seconds(120)
     ) {
@@ -783,6 +792,14 @@ final class AppModel {
         }
         MapHomePerfBench.stage("app_model_init_end")
         #endif
+        // 화면이 그려지기를 기다리지 않고 저장소 읽기를 먼저 시작한다(PRF1210A02). 읽은 값은 예전 순서대로
+        // 구매 확인·설정 뒤에만 쓴다. 화면 없이 뒤에서 깨어난 실행은 이 모델을 만들지 않으므로 예전처럼 필요할 때 읽는다.
+        var startsReadAheadNow = beginsStartupReadAhead
+        #if DEBUG || BENCH
+        // 측정 전용: 예전 판(화면이 뜬 뒤 읽기 시작, 한 번에 다 읽기)과 번갈아 잰다.
+        if ProcessInfo.processInfo.arguments.contains("-benchFullLoad") { startsReadAheadNow = false }
+        #endif
+        if startsReadAheadNow { beginStartupReadAhead() }
     }
 
     private func connectServiceCallbacks() {

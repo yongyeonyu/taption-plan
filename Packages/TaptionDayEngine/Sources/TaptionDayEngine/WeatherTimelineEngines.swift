@@ -206,6 +206,20 @@ public enum WeatherTimelineEngine: Sendable {
             }
         }
 
+        // 같은 시각·같은 곳의 예보를 새로 받으면 예전 행의 id를 이어받는다(PRF1210A02). 받을 때마다 새 id로 바꾸면
+        // 저장소가 예전 행을 지우고 새로 써서 삭제 표시가 끝없이 쌓인다(실기기에서 날씨 909건에 삭제 표시 22만 건).
+        let keptIDs = Set(kept.map(\.id))
+        var replaced: [Date: [WeatherContext]] = [:]
+        for value in existing where value.isForecast == true && !keptIDs.contains(value.id) {
+            replaced[hourBucket(for: value.observedAt, calendar: calendar), default: []].append(value)
+        }
+        for index in incomingForecast.indices where incomingForecast[index].isForecast == true {
+            let bucket = hourBucket(for: incomingForecast[index].observedAt, calendar: calendar)
+            guard let position = replaced[bucket]?.firstIndex(where: { matches($0, incomingForecast[index]) }),
+                  let previous = replaced[bucket]?.remove(at: position) else { continue }
+            incomingForecast[index].id = previous.id
+        }
+
         var result = kept
         if let current {
             result.append(current)

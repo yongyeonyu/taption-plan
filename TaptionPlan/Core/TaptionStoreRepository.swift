@@ -39,6 +39,15 @@ actor TaptionStoreRepository: PlanDataRepository {
     /// 테스트용: 마지막 초기화 이후 JSON으로 만든 항목 수.
     private var encodedItemCount = 0
     private var saveTail: Task<Void, Error>?
+    /// 시작 때 최근 구간만 읽은 종류 → 기준 시각(초). 그보다 먼저 시작한 행은 아직 읽지 않았다(PRF1210A02).
+    private var deferredCutoffs: [String: Double] = [:]
+    /// 앱이 최근 구간만 든 스냅샷을 쥐고 있는 동안, 종류 → 그 스냅샷이 아는 id.
+    /// 여기에 없는 id는 스냅샷에 없어도 지우지 않는다. 앱이 옛 기록을 합쳤다고 알리면 비운다.
+    private var windowIDs: [String: Set<String>] = [:]
+    /// 시작 때 최근 구간만 읽고 나머지를 미루는 종류. 행이 가장 많고, 오늘 화면에는 최근 것만 쓰인다.
+    private static let deferrableKinds: [Kind] = [.place, .floorTransition]
+    static let minimumRecentRows = 200
+    private var didScheduleIndexPreparation = false
 
     /// 패키지 저장소의 진단 이벤트를 앱 진단 로그로 잇는다(처음 한 번).
     private static let storeDiagnosticsConnected: Void = TaptionStoreDiagnostics.install { event, fields, metrics in
@@ -78,7 +87,103 @@ actor TaptionStoreRepository: PlanDataRepository {
         return try await task.value
     }
 
-    private func loadNow() async throws -> TaptionDataSnapshot {
+    /// 시작용 읽기(PRF1210A02). 장소·층 이동은 `since` 이후에 시작한 행만, 나머지 종류는 전부 읽는다.
+    /// 읽지 않은 행은 `loadDeferredHistory()`가 읽을 때까지, 그리고 앱이 합쳤다고 알릴 때까지 저장이 지우지 않는다.
+    func loadRecentFirst(since: Date) async throws -> TaptionDataSnapshot {
+        let previous = saveTail
+        let task = Task { [self] in
+            _ = try? await previous?.value
+            return try await self.loadNow(recentSince: since)
+        }
+        saveTail = Task { _ = try await task.value }
+        return try await task.value
+    }
+
+    /// 미뤄 둔 옛 장소·층 이동을 읽어 비교 기준에 더하고 돌려준다. 미룬 것이 없으면 nil.
+    /// 저장과 같은 줄에 서므로 읽는 사이 다른 저장이 끼지 않는다.
+    func loadDeferredHistory() async throws -> PlanDeferredHistory? {
+        let previous = saveTail
+        let task = Task { [self] in
+            _ = try? await previous?.value
+            return try await self.loadDeferredHistoryNow()
+        }
+        saveTail = Task { _ = try await task.value }
+        return try await task.value
+    }
+
+    func acknowledgeDeferredHistory() async {
+        // 아직 읽지 않은 옛 기록이 남아 있으면 앱이 합쳤을 리 없다.
+        guard deferredCutoffs.isEmpty else { return }
+        windowIDs = [:]
+        // 읽기를 빠르게 하는 색인을 한가할 때 만들어 둔다. 이미 있으면 바로 끝난다(처음 한 번은 수 초가 걸릴 수 있다).
+        guard !didScheduleIndexPreparation else { return }
+        didScheduleIndexPreparation = true
+        let store = store
+        Task(priority: .utility) {
+            try? await Task.sleep(for: .seconds(5))
+            await store.prepareScanIndexes()
+        }
+    }
+
+    private func loadDeferredHistoryNow() async throws -> PlanDeferredHistory? {
+        let cutoffs = deferredCutoffs
+        guard !cutoffs.isEmpty else { return nil }
+        let startedAt = Date()
+        let rows = try await Self.readRowsBefore(store, cutoffs: cutoffs)
+        let readMilliseconds = Date().timeIntervalSince(startedAt) * 1_000
+        let state = Self.groupedRecordRows(rows.map { ($0.kind, $0.id, $0.ord, $0.body) })
+        async let places = Self.decode(state, .place, as: PlaceStay.self)
+        async let floorTransitions = Self.decode(state, .floorTransition, as: FloorTransition.self)
+        let decoded = try await (places, floorTransitions)
+        // 비교 기준이 있을 때만 더한다. 없으면 다음 저장이 전체를 다시 읽어 기준을 만든다.
+        if var merged = known {
+            for (kind, entries) in state {
+                var previous = merged[kind] ?? [:]
+                for (id, entry) in entries { previous[id] = (entry.ord, Self.bodyPrint(entry.body)) }
+                merged[kind] = previous
+                nextOrd[kind] = max(nextOrd[kind] ?? 0, (entries.values.map(\.ord).max() ?? -1) + 1)
+            }
+            known = merged
+            knownHashes[Kind.place.rawValue, default: [:]].merge(decoded.0.hashes) { _, new in new }
+            knownHashes[Kind.floorTransition.rawValue, default: [:]].merge(decoded.1.hashes) { _, new in new }
+        }
+        lastSynced = nil
+        deferredCutoffs = [:]
+        #if DEBUG || BENCH
+        if ProcessInfo.processInfo.arguments.contains("-autoBenchPerf") {
+            print("PRFBENCH repository_history rows=\(rows.count) read_ms=\(Int(readMilliseconds)) total_ms=\(Int(Date().timeIntervalSince(startedAt) * 1_000))")
+        }
+        #endif
+        TaptionDiagnosticsLog.record(
+            "repository_history_load",
+            metrics: [
+                "rows": Double(rows.count), "read_ms": readMilliseconds,
+                "total_ms": Date().timeIntervalSince(startedAt) * 1_000,
+            ]
+        )
+        func order(_ kind: Kind) -> [String: Int] { (known?[kind.rawValue] ?? [:]).mapValues(\.ord) }
+        return PlanDeferredHistory(
+            places: decoded.0.items, floorTransitions: decoded.1.items,
+            placeOrder: order(.place), floorTransitionOrder: order(.floorTransition)
+        )
+    }
+
+    /// 큰 읽기는 저장소 액터 밖에서 따로 연 읽기 연결로 한다(그동안 오늘 경로 읽기가 줄 서지 않는다).
+    @concurrent private nonisolated static func readRecentRows(
+        _ store: TaptionStoreV2, fullKinds: [String], recentKinds: [String], since: Date
+    ) async throws -> TaptionStoreStagedRows {
+        try store.readRecentRows(
+            fullKinds: fullKinds, recentKinds: recentKinds, since: since, minimumRows: minimumRecentRows
+        )
+    }
+
+    @concurrent private nonisolated static func readRowsBefore(
+        _ store: TaptionStoreV2, cutoffs: [String: Double]
+    ) async throws -> [TaptionStoreStagedRows.Row] {
+        try store.readRowsBefore(cutoffs: cutoffs)
+    }
+
+    private func loadNow(recentSince: Date? = nil) async throws -> TaptionDataSnapshot {
         let readStartedAt = Date()
         let memoKind = Kind.memo.rawValue
         // 스냅샷에 담기는 종류만 읽는다. 같은 `records` 표에 사는 HealthKit 원본 표본은
@@ -92,7 +197,19 @@ actor TaptionStoreRepository: PlanDataRepository {
         // 측정 전용(PRF1130A03): 예전 정렬 읽기와 번갈아 잰다.
         sortedRead = ProcessInfo.processInfo.arguments.contains("-benchSortedRead")
         #endif
-        var rows = try await store.allRecordRows(kinds: snapshotKinds, ordered: sortedRead)
+        var rows: [(kind: String, id: String, ord: Int, body: String)]
+        var stagedCutoffs: [String: Double] = [:]
+        if let recentSince {
+            let recentKinds = Self.deferrableKinds.map(\.rawValue)
+            let staged = try await Self.readRecentRows(
+                store, fullKinds: snapshotKinds.filter { !recentKinds.contains($0) },
+                recentKinds: recentKinds, since: recentSince
+            )
+            rows = staged.rows.map { ($0.kind, $0.id, $0.ord, $0.body) }
+            stagedCutoffs = staged.cutoffs
+        } else {
+            rows = try await store.allRecordRows(kinds: snapshotKinds, ordered: sortedRead)
+        }
         if let memoStore {
             // 메모는 별도 파일에서 읽는다. 옛 파일에 남아 있던 메모는 한 번만 옮긴다(삭제 표시도 함께 옮기고 하드 삭제).
             let legacy = rows.filter { $0.kind == memoKind }
@@ -134,6 +251,8 @@ actor TaptionStoreRepository: PlanDataRepository {
             if state.values.contains(where: { !$0.isEmpty }) { throw RepositoryError.invalidSnapshot }
             known = loadedKnown
             nextOrd = Self.nextOrdinals(for: state)
+            deferredCutoffs = [:]
+            windowIDs = [:]
             return .empty
         }
         // 헤더를 해석하지 못하면 빈 스냅샷으로 넘기지 않고 실패시킨다(다음 저장이 전부 지우는 것을 막는다).
@@ -186,6 +305,14 @@ actor TaptionStoreRepository: PlanDataRepository {
         nextOrd = Self.nextOrdinals(for: state)
         knownHashes = hashes
         lastSynced = snapshot
+        if recentSince != nil {
+            // 받는 쪽은 최근 구간만 든 스냅샷으로 저장한다. 이 스냅샷이 아는 id만 지울 수 있게 적어 둔다.
+            deferredCutoffs = stagedCutoffs
+            windowIDs = Dictionary(uniqueKeysWithValues: stagedCutoffs.keys.map { ($0, Set(state[$0]?.keys.map { $0 } ?? [])) })
+        } else if windowIDs.isEmpty {
+            deferredCutoffs = [:]
+        }
+        // 최근 구간만 쥔 앱이 아직 옛 기록을 합치지 않았으면, 전체를 다시 읽었어도 미뤄 둔 읽기와 구간 표시는 남긴다.
         #if DEBUG || BENCH
         if ProcessInfo.processInfo.arguments.contains("-autoBenchPerf") {
             print("PRFBENCH repository rows=\(rows.count) read_ms=\(Int(readMilliseconds)) group_ms=\(Int(groupMilliseconds)) decode_ms=\(Int(Date().timeIntervalSince(decodeStartedAt) * 1_000)) mb=\(rows.reduce(0) { $0 + $1.body.utf8.count } / 1_048_576)")
@@ -398,13 +525,17 @@ actor TaptionStoreRepository: PlanDataRepository {
                 let bodyPrint = Self.bodyPrint(body)
                 if let existing = previous[id], existing.bodyPrint == bodyPrint { continue }
                 let ord = previous[id]?.ord ?? takeOrd(kind.rawValue)
+                if windowIDs[kind.rawValue] != nil { windowIDs[kind.rawValue]?.insert(id) }
                 previous[id] = (ord, bodyPrint)
                 let record = Self.record(kind: kind.rawValue, id: id, ord: ord, body: body,
                                          updatedAt: snapshot.updatedAt)
                 if goesToMemoStore { memoUpserts.append(record) } else { upserts.append(record) }
             }
             // 자리가 그대로면 지워진 것이 없다.
+            // 앱이 최근 구간만 쥔 동안에는 그 구간이 아는 id만 지운다(읽지 않은 옛 행을 「없음」으로 보지 않게).
+            let window = windowIDs[kind.rawValue]
             for id in previous.keys where changedOnly == nil && !seen.contains(id) {
+                if let window, !window.contains(id) { continue }
                 previous[id] = nil
                 hashes[id] = nil
                 if goesToMemoStore { memoDeletes.append((kind.rawValue, id)) }
@@ -567,6 +698,8 @@ actor TaptionStoreRepository: PlanDataRepository {
         knownHashes = [:]
         lastSynced = nil
         nextOrd = [:]
+        deferredCutoffs = [:]
+        windowIDs = [:]
         deletionGeneration = TaptionDataDeletionFence.currentGeneration()
     }
 

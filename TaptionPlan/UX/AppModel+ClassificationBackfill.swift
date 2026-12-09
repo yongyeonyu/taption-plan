@@ -16,6 +16,7 @@ extension AppModel {
             let backfill = ClassificationBackfill(markers: markers)
             guard await !backfill.isFinished() else { return }
             try? await Task.sleep(for: Self.classificationBackfillStartDelay)
+            guard await self?.waitForFullHistory() == true else { return }
             guard !Task.isCancelled, let days = try? await store.dataUTCDays() else { return }
             _ = await backfill.run(
                 days: Self.localDays(fromUTCDayNumbers: days),

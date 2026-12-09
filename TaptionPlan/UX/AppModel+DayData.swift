@@ -150,6 +150,11 @@ extension AppModel {
             )
         }
         guard acceptsDataMutation() else { return empty() }
+        // 시작 때 먼저 읽은 구간보다 앞선 날은 옛 기록이 합쳐진 뒤에 만든다(PRF1210A02).
+        if !isHistoryComplete, date < Self.startupHistoryWindowStart() {
+            await waitForFullHistory()
+            guard acceptsDataMutation() else { return empty() }
+        }
         activeDataMutationCount += 1
         defer { activeDataMutationCount -= 1 }
         if forceReload {

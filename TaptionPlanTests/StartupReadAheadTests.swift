@@ -51,7 +51,11 @@ final class StartupReadAheadTests: XCTestCase {
             pending.forEach { $0.resume() }
         }
 
-        func replace(title: String) { value = Self.snapshot(title) }
+        /// 실제 저장처럼 머리 행의 시각도 바뀐다.
+        func replace(title: String) {
+            value = Self.snapshot(title)
+            value.updatedAt = value.updatedAt.addingTimeInterval(10)
+        }
         func save(_ snapshot: TaptionDataSnapshot) async throws { value = snapshot }
     }
 
@@ -103,6 +107,21 @@ final class StartupReadAheadTests: XCTestCase {
         XCTAssertEqual(model.snapshot.actuals.map(\.title), ["새 기록"])
         let loads = await repository.loads
         XCTAssertEqual(loads, 2)
+    }
+
+    /// 다 읽은 뒤 저장이 끼지 않았으면 미리 읽은 값을 그대로 쓴다(PRF1210A02). 앱이 뜨자마자 읽기 시작하므로 보통 이 길이다.
+    func testFinishedEarlyReadIsUsedWhenNothingWasSavedSince() async {
+        let repository = SlowRepository(title: "기록", holds: false)
+        let model = makeModel(repository)
+        model.beginStartupReadAhead()
+        for _ in 0..<500 where model.startupReadAhead?.hasFinishedRecords != true {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        model.isCommerceLocked = false
+        await model.bootstrapLocalSnapshot()
+        XCTAssertEqual(model.snapshot.actuals.map(\.title), ["기록"])
+        let loads = await repository.loads
+        XCTAssertEqual(loads, 1)
     }
 
     func testCommerceLockThrowsTheEarlyReadAway() async {

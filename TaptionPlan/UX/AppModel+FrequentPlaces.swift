@@ -65,6 +65,7 @@ extension AppModel {
             to: snapshot.places,
             readings: [reading]
         )
+        if !isHistoryComplete { historyPlaceRewriteReadings = (historyPlaceRewriteReadings ?? []) + [reading] }
         updateFloorEstimate(with: reading)
         scheduleFrequentPlaceDerivedRefresh()
     }
@@ -315,6 +316,7 @@ extension AppModel {
     /// 지녔으면 보관 기간과 무관하게 다시 매기고, 옛 기록은 7일 보관분과
     /// 기록에 남은 대표 GPS 고도 순으로 보완한다.
     func reapplyStoredFloors(forPlaceID placeID: UUID) async {
+        guard await waitForFullHistory() else { return }
         guard let place = settings.frequentPlaces.first(where: {
             $0.id == placeID
         }) else {
@@ -692,6 +694,7 @@ extension AppModel {
             to: snapshot.places,
             readings: [reading]
         )
+        if !isHistoryComplete { historyPlaceRewriteReadings = (historyPlaceRewriteReadings ?? []) + [reading] }
         frequentPlaceSuggestion = nil
         Task {
             await persist()

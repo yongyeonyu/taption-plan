@@ -116,6 +116,7 @@ extension MapHomeView {
 
     func refreshLocalSearch(_ key: MapHomeLocalSearch.Key) async {
         guard !key.query.isEmpty else { localSearch = .init(); return }
+        await model.waitForFullHistory()
         let snapshot = model.snapshot
         let output = await MapHomeLocalSearch.findInBackground(.init(
             query: key.query, plans: snapshot.plans, stays: snapshot.places, memos: snapshot.memos,

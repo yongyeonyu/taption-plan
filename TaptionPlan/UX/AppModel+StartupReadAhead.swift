@@ -18,7 +18,7 @@ final class StartupReadAhead {
         let records = Task {
             _ = try? await settings.value
             try Task.checkCancellation()
-            return try await repository.load()
+            return try await repository.loadRecentFirst(since: AppModel.startupHistoryWindowStart())
         }
         self.records = records
         Task { [weak self] in
@@ -63,10 +63,121 @@ extension AppModel {
     func startupRecordsSnapshot() async throws -> TaptionDataSnapshot {
         let ahead = startupReadAhead
         startupReadAhead = nil
-        if let ahead, ahead.generation == dataDeletionGeneration, !ahead.hasFinishedRecords,
-           let snapshot = try? await ahead.records.value {
-            return snapshot
+        if let ahead, ahead.generation == dataDeletionGeneration {
+            let hadFinished = ahead.hasFinishedRecords
+            if let snapshot = try? await ahead.records.value {
+                if !hadFinished { return snapshot }
+                // 이미 다 읽어 둔 값은 그 뒤 저장이 끼지 않았을 때만 쓴다(PRF1210A02). 저장은 머리 행의 시각을 바꾸므로
+                // 행 하나만 다시 읽어 확인한다. 다르거나 확인하지 못하면 예전처럼 다시 읽는다.
+                if snapshot.updatedAt != .distantPast,
+                   let header = try? await repository.loadStartupSnapshot(),
+                   header.updatedAt == snapshot.updatedAt {
+                    return snapshot
+                }
+            }
         }
-        return try await repository.load()
+        return try await repository.loadRecentFirst(since: Self.startupHistoryWindowStart())
+    }
+}
+
+// MARK: 옛 기록 뒤에 읽기 (PRF1210A02)
+
+extension AppModel {
+    /// 시작 때 먼저 읽는 장소·층 이동의 구간. 이보다 먼저 시작한 기록은 뒤에서 읽어 합친다.
+    nonisolated static let startupHistoryWindowDays = 8
+
+    nonisolated static func startupHistoryWindowStart(now: Date = .now, calendar: Calendar = .current) -> Date {
+        #if DEBUG || BENCH
+        // 측정 전용: 예전처럼 한 번에 다 읽는 판과 번갈아 잰다.
+        if ProcessInfo.processInfo.arguments.contains("-benchFullLoad") { return .distantPast }
+        #endif
+        let today = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: -startupHistoryWindowDays, to: today) ?? today
+    }
+
+    /// 최근 구간만 든 스냅샷을 넣은 직후 부른다. 미뤄 둔 옛 기록을 읽어 합치고 저장소에 알린다.
+    func beginDeferredHistoryLoad() {
+        guard historyLoadTask == nil else { return }
+        isHistoryComplete = false
+        let generation = dataDeletionGeneration
+        // 첫 화면이 그려지는 동안에는 기다린다. 수만 건 해석이 오늘 화면 만들기와 겹치면 첫 화면이 그만큼 늦어진다
+        // (아이폰 11에서 0.3초). 누가 전체 이력을 기다리기 시작하면 바로 읽는다.
+        historyLoadTask = Task(priority: .utility) { [weak self] in
+            guard let self else { return false }
+            defer { if generation == dataDeletionGeneration { historyLoadTask = nil } }
+            for _ in 0..<15 where !isHistoryLoadUrgent && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            for attempt in 0..<3 {
+                do {
+                    let history = try await repository.loadDeferredHistory()
+                    guard generation == dataDeletionGeneration, !Task.isCancelled else { return false }
+                    // 읽기에 실패해 스냅샷을 받지 않는 상태면 합칠 수 없다. 저장소의 구간 보호는 그대로 둔다.
+                    guard !repositoryLoadFailed, !isStartupSnapshotPartial else { return false }
+                    if let history { await mergeDeferredHistory(history) }
+                    guard generation == dataDeletionGeneration else { return false }
+                    isHistoryComplete = true
+                    await repository.acknowledgeDeferredHistory()
+                    #if DEBUG || BENCH
+                    MapHomePerfBench.stage("history_merged")
+                    #endif
+                    TaptionPlanDiagnosticsLogger.shared.record(
+                        "history_merged",
+                        fields: ["places": String(snapshot.places.count), "attempt": String(attempt)]
+                    )
+                    return true
+                } catch {
+                    TaptionPlanDiagnosticsLogger.shared.record(
+                        "history_load_failed", level: .error,
+                        fields: ["error": String(describing: type(of: error)), "attempt": String(attempt)]
+                    )
+                    try? await Task.sleep(for: .seconds(1 << attempt))
+                }
+            }
+            return false
+        }
+    }
+
+    /// 전체 이력이 스냅샷에 들어올 때까지 기다린다. 끝내 읽지 못하면 false(부른 쪽은 그 일을 건너뛴다).
+    @discardableResult
+    func waitForFullHistory() async -> Bool {
+        if isHistoryComplete { return true }
+        isHistoryLoadUrgent = true
+        if historyLoadTask == nil { beginDeferredHistoryLoad() }
+        return await historyLoadTask?.value ?? isHistoryComplete
+    }
+
+    /// 전체 삭제·복원처럼 스냅샷을 통째로 바꿀 때 부른다.
+    func discardDeferredHistoryLoad() {
+        historyLoadTask?.cancel()
+        historyLoadTask = nil
+        historyPlaceRewriteReadings = nil
+        isHistoryComplete = true
+    }
+
+    private func mergeDeferredHistory(_ history: PlanDeferredHistory) async {
+        var older = history
+        let rewriteReadings = historyPlaceRewriteReadings
+        historyPlaceRewriteReadings = nil
+        if let rewriteReadings {
+            older.places = FrequentPlaceResolutionEngine().applying(
+                snapshot.settings.frequentPlaces, to: older.places, readings: rewriteReadings
+            )
+        }
+        // 수만 건을 순서대로 끼워 넣는 일은 본 스레드 밖에서 한다. 그 사이 스냅샷이 바뀌었으면 다시 한다.
+        var merged: TaptionDataSnapshot?
+        for _ in 0..<3 {
+            let revision = snapshotRevision
+            let candidate = await Self.mergedInBackground(older, into: snapshot)
+            if revision == snapshotRevision { merged = candidate; break }
+        }
+        snapshot = merged ?? older.merged(into: snapshot)
+        if rewriteReadings != nil { Task { await persist() } }
+    }
+
+    @concurrent private nonisolated static func mergedInBackground(
+        _ history: PlanDeferredHistory, into snapshot: TaptionDataSnapshot
+    ) async -> TaptionDataSnapshot {
+        history.merged(into: snapshot)
     }
 }

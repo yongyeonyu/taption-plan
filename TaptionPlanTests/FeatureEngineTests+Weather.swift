@@ -544,4 +544,31 @@ extension FeatureEngineTests {
         XCTAssertFalse(MapHomeWeatherDisplayPolicy.hasComplete([context(next), context(day.addingTimeInterval(-1))], on: day))
         XCTAssertFalse(MapHomeWeatherDisplayPolicy.hasComplete([context(day, stale: true)], on: day))
     }
+
+    /// 같은 시각의 예보를 다시 받으면 예전 행의 id를 이어받는다. 새 id로 바꾸면 받을 때마다 삭제 표시가 쌓인다(PRF1210A02).
+    func testRefreshedForecastKeepsTheRowIDsOfTheHoursItReplaces() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        let start = Date(timeIntervalSince1970: 1_792_300_000 - 1_792_300_000.truncatingRemainder(dividingBy: 3_600))
+        func forecast(hour: Int, fetchedAfter seconds: TimeInterval, temperature: Double) -> WeatherContext {
+            var context = WeatherContext(
+                observedAt: start.addingTimeInterval(Double(hour) * 3_600), fetchedAt: start.addingTimeInterval(seconds),
+                condition: "예보", symbolName: "cloud.fill", temperatureCelsius: temperature
+            )
+            context.isForecast = true
+            return context
+        }
+        let range = TimeSpan(start: start, end: start.addingTimeInterval(4 * 3_600))
+        let first = WeatherTimelineEngine.replacing(
+            [], forecast: (0..<4).map { forecast(hour: $0, fetchedAfter: 0, temperature: Double(10 + $0)) },
+            forecastRange: range, calendar: calendar
+        )
+        let second = WeatherTimelineEngine.replacing(
+            first, forecast: (0..<4).map { forecast(hour: $0, fetchedAfter: 600, temperature: Double(20 + $0)) },
+            forecastRange: range, calendar: calendar
+        )
+        XCTAssertEqual(second.count, first.count)
+        XCTAssertEqual(Set(second.map(\.id)), Set(first.map(\.id)), "새로 받은 예보가 예전 행을 고쳐 쓴다")
+        XCTAssertEqual(second.map(\.temperatureCelsius), [20, 21, 22, 23])
+    }
 }

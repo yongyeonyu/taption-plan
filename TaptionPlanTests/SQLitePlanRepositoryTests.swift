@@ -543,6 +543,129 @@ final class TaptionStoreRepositoryTests: XCTestCase {
         XCTAssertEqual(afterDelete, Set([kept.id]))
     }
 
+    // MARK: 시작 때 최근 구간 먼저 읽기 (PRF1210A02)
+
+    private func stagedFixture(base: Date, days: Int = 400) -> TaptionDataSnapshot {
+        var snapshot = TaptionDataSnapshot.empty
+        snapshot.updatedAt = base
+        snapshot.plans = [plan("하나", at: 0)]
+        // 하루에 두 곳씩, 오래된 날부터. 마지막이 `base` 날이다.
+        snapshot.places = (0..<(days * 2)).map { index in
+            let start = base.addingTimeInterval(Double(index / 2 - (days - 1)) * 86_400 + Double(index % 2) * 7_200)
+            return PlaceStay(placeKey: "p\(index % 7)", displayName: "곳 \(index)", floor: nil,
+                             span: TimeSpan(start: start, end: start.addingTimeInterval(3_600)), confidence: .high,
+                             point: nil, isConfirmed: true)
+        }
+        return snapshot
+    }
+
+    /// 최근 구간만 읽은 스냅샷을 저장해도 읽지 않은 옛 장소는 지워지지 않고, 구간 안의 더하기·고치기·지우기는 그대로 저장된다.
+    func testRecentFirstLoadSavesWithoutTouchingUnreadHistory() async throws {
+        let store = try makeStore()
+        let base = Date(timeIntervalSince1970: 1_792_300_000)
+        let full = stagedFixture(base: base)
+        try await TaptionStoreRepository(store: store).save(full)
+
+        let repository = TaptionStoreRepository(store: store)
+        var recent = try await repository.loadRecentFirst(since: base.addingTimeInterval(-35 * 86_400))
+        XCTAssertEqual(recent.plans.count, 1)
+        XCTAssertLessThan(recent.places.count, 300, "최근 구간의 장소만 읽는다")
+        XCTAssertGreaterThanOrEqual(recent.places.count, TaptionStoreRepository.minimumRecentRows)
+        XCTAssertEqual(recent.places.last?.id, full.places.last?.id)
+
+        let removed = recent.places.removeLast()
+        recent.places[0].displayName = "고친 곳"
+        let edited = recent.places[0].id
+        let added = PlaceStay(placeKey: "new", displayName: "새 곳", floor: nil,
+                              span: TimeSpan(start: base.addingTimeInterval(9_000), end: base.addingTimeInterval(9_600)),
+                              confidence: .high, point: nil, isConfirmed: true)
+        recent.places.append(added)
+        recent.updatedAt = base.addingTimeInterval(5)
+        try await repository.save(recent)
+
+        let reloaded = try await TaptionStoreRepository(store: store).load()
+        XCTAssertEqual(reloaded.places.count, full.places.count, "하나 지우고 하나 더했다")
+        XCTAssertFalse(reloaded.places.contains { $0.id == removed.id })
+        XCTAssertEqual(reloaded.places.first { $0.id == edited }?.displayName, "고친 곳")
+        XCTAssertEqual(reloaded.places.last?.id, added.id)
+        XCTAssertEqual(reloaded.places.first?.id, full.places.first?.id, "가장 오래된 장소가 남아 있다")
+    }
+
+    /// 뒤에 읽은 옛 기록을 합치면 한 번에 다 읽은 것과 같고, 앱이 합쳤다고 알리기 전에는 옛 행을 지우지 않는다.
+    func testDeferredHistoryMergesToTheFullLoadAndIsProtectedUntilAcknowledged() async throws {
+        let store = try makeStore()
+        let base = Date(timeIntervalSince1970: 1_792_300_000)
+        let full = stagedFixture(base: base)
+        try await TaptionStoreRepository(store: store).save(full)
+        let expected = try await TaptionStoreRepository(store: store).load()
+
+        let repository = TaptionStoreRepository(store: store)
+        let recent = try await repository.loadRecentFirst(since: base.addingTimeInterval(-35 * 86_400))
+        let loadedHistory = try await repository.loadDeferredHistory()
+        let history = try XCTUnwrap(loadedHistory)
+        XCTAssertEqual(history.places.count + recent.places.count, full.places.count)
+        let secondHistory = try await repository.loadDeferredHistory()
+        XCTAssertNil(secondHistory, "한 번 읽은 뒤에는 미룬 것이 없다")
+
+        // 아직 합치지 않은 앱이 최근 구간만 든 스냅샷을 저장한다.
+        var early = recent
+        early.updatedAt = base.addingTimeInterval(3)
+        try await repository.save(early)
+        let afterEarlySave = try await TaptionStoreRepository(store: store).load()
+        XCTAssertEqual(afterEarlySave.places, expected.places, "알리기 전 저장은 옛 장소를 지우지 않는다")
+
+        let merged = history.merged(into: early)
+        XCTAssertEqual(merged.places, expected.places, "합친 순서가 한 번에 읽은 것과 같다")
+        await repository.acknowledgeDeferredHistory()
+
+        // 합친 뒤에는 옛 장소도 보통처럼 지워진다. 바뀌지 않은 수백 건은 다시 쓰지 않는다.
+        var trimmed = merged
+        let oldest = trimmed.places.removeFirst()
+        trimmed.updatedAt = base.addingTimeInterval(6)
+        await repository.resetEncodedItemCountForTesting()
+        try await repository.save(trimmed)
+        let encoded = await repository.encodedItemCountForTesting()
+        XCTAssertEqual(encoded, 0, "합친 옛 기록을 다시 JSON으로 만들지 않는다")
+        let final = try await TaptionStoreRepository(store: store).load()
+        XCTAssertFalse(final.places.contains { $0.id == oldest.id })
+        XCTAssertEqual(final.places.count, full.places.count - 1)
+    }
+
+    /// 최근 구간만 쥔 동안 다른 길이 전체를 다시 읽어도, 최근 구간 스냅샷의 저장은 옛 행을 지우지 않는다.
+    func testFullLoadWhileHistoryIsDeferredKeepsTheWindowProtection() async throws {
+        let store = try makeStore()
+        let base = Date(timeIntervalSince1970: 1_792_300_000)
+        let full = stagedFixture(base: base)
+        try await TaptionStoreRepository(store: store).save(full)
+
+        let repository = TaptionStoreRepository(store: store)
+        var recent = try await repository.loadRecentFirst(since: base.addingTimeInterval(-35 * 86_400))
+        let everything = try await repository.load()
+        XCTAssertEqual(everything.places.count, full.places.count)
+        recent.updatedAt = base.addingTimeInterval(4)
+        recent.places.removeLast()
+        try await repository.save(recent)
+        let reloaded = try await TaptionStoreRepository(store: store).load()
+        XCTAssertEqual(reloaded.places.count, full.places.count - 1)
+
+        let loadedHistory = try await repository.loadDeferredHistory()
+        let history = try XCTUnwrap(loadedHistory, "전체를 다시 읽었어도 앱이 합칠 옛 기록을 돌려준다")
+        XCTAssertEqual(history.merged(into: recent).places, reloaded.places)
+    }
+
+    /// 행이 적으면 미루지 않고 다 읽는다.
+    func testRecentFirstLoadReadsEverythingWhenThereAreFewRows() async throws {
+        let store = try makeStore()
+        let base = Date(timeIntervalSince1970: 1_792_300_000)
+        let full = stagedFixture(base: base, days: 60)
+        try await TaptionStoreRepository(store: store).save(full)
+        let repository = TaptionStoreRepository(store: store)
+        let recent = try await repository.loadRecentFirst(since: base.addingTimeInterval(-35 * 86_400))
+        XCTAssertEqual(recent.places, full.places)
+        let history = try await repository.loadDeferredHistory()
+        XCTAssertEqual(history?.places.count ?? 0, 0)
+    }
+
     /// 위젯 명령용 좁은 길은 계획·실제 기록과 시간 창 안의 장소만 읽고, 바뀐 행만 쓴다(PRF1209A02).
     /// 읽지 않은 종류(창 밖 장소·메모)는 그대로 남아야 한다.
     func testNarrowPlanUpdateReadsOnlyTheWindowAndKeepsEverythingElse() async throws {
