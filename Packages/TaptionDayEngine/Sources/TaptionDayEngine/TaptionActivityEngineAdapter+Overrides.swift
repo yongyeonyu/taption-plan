@@ -182,15 +182,20 @@ extension TaptionActivityEngineAdapter {
             )
             return !normalized.contains { actualSpan.intersection(with: $0) != nil }
         }
+        // 구간마다 모든 기록을 다시 훑으면 기록 수 × 수면 구간 수만큼 돈다(둘 다 날마다 늘어난다).
+        // 확정 수면 기록만 한 번 모아 두고 구간으로 찾는다. 같은 구간이 여럿이면 전처럼 앞의 것을 쓴다(PRF1209A01).
+        var existingCreatedAtBySpan: [TimeSpan: Date] = [:]
+        for actual in actuals where actual.modelVersion == confirmedSleepModelVersion {
+            guard let end = actual.endedAt, end >= actual.startedAt else { continue }
+            let key = TimeSpan(start: actual.startedAt, end: end)
+            if existingCreatedAtBySpan[key] == nil {
+                existingCreatedAtBySpan[key] = actual.createdAt
+            }
+        }
         let freshSleep = normalized.map { span in
-            let existingCreatedAt = actuals.first(where: {
-                $0.modelVersion == confirmedSleepModelVersion
-                    && $0.startedAt == span.start
-                    && $0.endedAt == span.end
-            })?.createdAt
-            return makeConfirmedSleepActual(
+            makeConfirmedSleepActual(
                 span,
-                createdAt: existingCreatedAt ?? createdAt
+                createdAt: existingCreatedAtBySpan[span] ?? createdAt
             )
         }
         return (preserved + freshSleep).sorted {

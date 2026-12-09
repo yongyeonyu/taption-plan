@@ -104,6 +104,7 @@ enum StayPlaceNaming {
         let unknownTitle = unknown.title
         // 하나도 안 바뀌면 받은 배열을 그대로 돌려준다. 받는 쪽의 비교가 바로 끝난다(PRF1202A01).
         var result = actuals
+        let placeIndex = PlaceStayOverlapIndex(places)
         for index in actuals.indices {
             // 거의 모든 기록은 여기서 걸러진다. 기록을 통째로 복사하지 않고 칸만 본다.
             guard actuals[index].behavior == unknownBehavior && actuals[index].title == unknownTitle
@@ -114,7 +115,7 @@ enum StayPlaceNaming {
             guard !actual.evidence.contains(where: { $0.hasPrefix(PaymentStayAnchor.evidencePrefix) }),
                   span.duration >= minimumMinutes * 60,
                   !ActualRecord.userOwned(actual, activityCorrections: activityCorrections),
-                  let point = places.first(where: { $0.point != nil && $0.span.overlapsMostly(span) })?.point else { continue }
+                  let point = placeIndex.firstPoint(mostlyOverlapping: span) else { continue }
             let key = NLEPlaceLane.nameKey(for: point)
             let list = candidates[key] ?? []
             let mealStay = isMealStay(span, calendar: calendar)
@@ -151,10 +152,11 @@ enum StayPlaceNaming {
     static func pointsNeedingNames(_ actuals: [ActualRecord], places: [PlaceStay], known: [String: String], asOf now: Date) -> [GeoPoint] {
         let unknown = StationaryContextKind.unknownStay.rawValue
         var seen = Set<String>()
+        let placeIndex = PlaceStayOverlapIndex(places)
         return actuals.lazy
             .filter { ($0.behavior == unknown || $0.evidence.contains(evidence)) && $0.span(asOf: now).duration >= minimumMinutes * 60 }
             .sorted { $0.span(asOf: now).duration > $1.span(asOf: now).duration }
-            .compactMap { actual in places.first { $0.point != nil && $0.span.overlapsMostly(actual.span(asOf: now)) }?.point }
+            .compactMap { actual in placeIndex.firstPoint(mostlyOverlapping: actual.span(asOf: now)) }
             .filter { known[NLEPlaceLane.nameKey(for: $0)] == nil && seen.insert(NLEPlaceLane.nameKey(for: $0)).inserted }
     }
 }
@@ -424,5 +426,55 @@ enum PaymentStayAnchor {
         // 다시 돌릴 때 같은 번호의 뒤 조각이 겹치지 않게 한다.
         var seen = Set<UUID>()
         return result.reversed().filter { seen.insert($0.id).inserted }.reversed()
+    }
+}
+
+/// 구간과 절반 넘게 겹치는 첫 「머문 곳」을 빨리 찾는다(PRF1209A01).
+///
+/// 이름 붙이기는 후보 기록마다 `places.first { … }`로 모든 머문 곳을 훑었다. 머문 곳은 수만 건으로 늘고
+/// 이름 붙은 기록도 후보로 남아, 센서 갱신 때마다 기록 수 × 머문 곳 수만큼 본 스레드에서 돌았다.
+/// 시작 시각으로 줄 세워 겹칠 수 있는 것만 보고, 그중 원래 배열에서 가장 앞선 것을 고른다(결과는 전과 같다).
+/// 줄 세우기는 처음 찾을 때 한 번만 한다(후보가 없으면 아무 일도 하지 않는다).
+final class PlaceStayOverlapIndex {
+    private let places: [PlaceStay]
+    private var entries: [(start: Date, span: TimeSpan, order: Int, point: GeoPoint)]?
+    private var longest: TimeInterval = 0
+
+    init(_ places: [PlaceStay]) { self.places = places }
+
+    func firstPoint(mostlyOverlapping span: TimeSpan) -> GeoPoint? {
+        let entries = prepared()
+        // 시작이 span.end 뒤인 것은 겹칠 수 없다. 뒤에서부터 보되, 가장 긴 머무름보다 더 앞에서 시작한 것도 겹칠 수 없다.
+        var low = 0, high = entries.count
+        while low < high {
+            let mid = (low + high) / 2
+            if entries[mid].start <= span.end { low = mid + 1 } else { high = mid }
+        }
+        let earliest = span.start.addingTimeInterval(-longest)
+        var best: (order: Int, point: GeoPoint)?
+        var index = low - 1
+        while index >= 0, entries[index].start >= earliest {
+            let entry = entries[index]
+            if entry.order < (best?.order ?? .max), entry.span.overlapsMostly(span) {
+                best = (entry.order, entry.point)
+            }
+            index -= 1
+        }
+        return best?.point
+    }
+
+    private func prepared() -> [(start: Date, span: TimeSpan, order: Int, point: GeoPoint)] {
+        if let entries { return entries }
+        var built: [(start: Date, span: TimeSpan, order: Int, point: GeoPoint)] = []
+        built.reserveCapacity(places.count)
+        for (order, place) in places.enumerated() {
+            guard let point = place.point else { continue }
+            let span = place.span
+            longest = max(longest, span.duration)
+            built.append((span.start, span, order, point))
+        }
+        built.sort { $0.start < $1.start }
+        entries = built
+        return built
     }
 }

@@ -132,7 +132,7 @@ extension TaptionStoreV2 {
 
     /// 이벤트가 있는 현지 날짜마다 첫·마지막 시각 범위. `kind`를 주지 않으면 모든 종류.
     public func rawEventDayRanges(kind: String? = nil) throws -> [ClosedRange<Date>] {
-        let db = try handle()
+        let db = try scanHandle()
         let statement = try prepare(
             db,
             "SELECT MIN(ts), MAX(ts) FROM raw_events\(kind == nil ? "" : " WHERE kind = ?") GROUP BY day ORDER BY day"

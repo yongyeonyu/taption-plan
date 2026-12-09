@@ -430,6 +430,8 @@ final class AppModel {
     var sealedDays: [Date: TaptionSealedDay] = [:]
     /// 확정 요약을 마지막으로 읽은 시각(장면이 다시 활성화될 때 한 번만 읽는다).
     @ObservationIgnored var sealedDaysLoadedAt: Date?
+    /// 마지막으로 읽은 확정 요약 표의 서명. 같으면 전체를 다시 읽지 않는다(PRF1209A01).
+    @ObservationIgnored var sealedDaysLoadedSignature: String?
     @ObservationIgnored var isSealingSettledDays = false
     @ObservationIgnored var daySealingTask: Task<Void, Never>?
     @ObservationIgnored var classificationBackfillTask: Task<Void, Never>?
@@ -523,6 +525,8 @@ final class AppModel {
     @ObservationIgnored var lastTrackingSessionRecoveryPersistAt: Date?
     @ObservationIgnored var lastDeviceSnapshotPersistAt: Date?
     @ObservationIgnored var lastReviewArchiveRefreshAt: Date?
+    /// 저장 뒤 무거운 뒷일(회고 묶음 다시 계산·iCloud 맞추기)을 마지막으로 돈 때(PRF1209A01).
+    @ObservationIgnored var lastPostSaveHeavyRefreshAt: Date?
     @ObservationIgnored var lastReviewArchiveRefreshRevision: UInt64?
     @ObservationIgnored var pendingWatchActivitySuggestion:
         TaptionWatchActivitySuggestion?

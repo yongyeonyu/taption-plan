@@ -230,7 +230,7 @@ public actor TaptionStoreV2 {
     /// 기록이 있는 현지 날짜마다 첫·마지막 시각 범위.
     /// 저장된 `day`가 지금 달력과 어긋나면(시간대 이동) 조용히 넘기지 않고 센다. 정확한 행 수는 `dayDrift()`가 센다.
     public func dayRanges() throws -> [ClosedRange<Date>] {
-        let db = try handle()
+        let db = try scanHandle()
         let statement = try prepare(db, "SELECT day, MIN(ts), MAX(ts) FROM readings GROUP BY day ORDER BY day")
         defer { sqlite3_finalize(statement) }
         var ranges: [ClosedRange<Date>] = []
@@ -617,7 +617,7 @@ public actor TaptionStoreV2 {
 
     /// 시각 범위 `[from, to)` 안의 행 수와 시각 범위. 기록은 시작 시각이 있는 행만 센다.
     public func rangeStats(from: Double, to: Double) throws -> (readings: Int, records: Int, first: Double?, last: Double?) {
-        let db = try handle()
+        let db = try scanHandle()
         let statement = try prepare(db, """
             SELECT
               (SELECT COUNT(*) FROM readings WHERE ts >= ?1 AND ts < ?2),
@@ -650,6 +650,8 @@ public actor TaptionStoreV2 {
     public static let backupKindFilter = "kind NOT LIKE 'healthkit-%'"
     /// 시험 전용: 건강 표본을 빼기 전(옛) 백업 파일을 만들 때만 끈다.
     private var excludesHealthKitFromBackup = true
+    var didEnsureScanIndexes = false  // 날짜·달 질의용 색인 확인 여부(TaptionStoreScanIndexes)
+
     public func setExcludesHealthKitFromBackup(_ value: Bool) { excludesHealthKitFromBackup = value }
     private var backupFilter: String { excludesHealthKitFromBackup ? Self.backupKindFilter : "1" }
 
@@ -826,7 +828,7 @@ public actor TaptionStoreV2 {
     /// 데이터(센서 원본·시작 시각이 있는 기록)가 있는 UTC 날짜 번호(1970-01-01부터). 월 순회가 비정상으로 먼
     /// 시각(예: `distantPast`) 하나 때문에 수만 달을 도는 것을 막고, 실제 데이터가 있는 달만 고르는 데 쓴다.
     public func dataUTCDays() throws -> [Int] {
-        let db = try handle()
+        let db = try scanHandle()
         let statement = try prepare(db, """
             SELECT DISTINCT CAST(v / 86400.0 AS INTEGER) AS d FROM (
               SELECT ts AS v FROM readings UNION ALL SELECT start_ts FROM records WHERE start_ts IS NOT NULL AND \(backupFilter))
@@ -903,10 +905,6 @@ public actor TaptionStoreV2 {
         bind(statement, 1, .int(Int64(Self.dayNumber(for: day, calendar: calendar))))
         guard try nextRow(db, statement), let blob = Self.blob(statement, 0) else { return nil }
         return Self.decodeSealedDay(blob)
-    }
-
-    public func sealedDayCount() throws -> Int {
-        try scalarInt("SELECT COUNT(*) FROM sealed_days")
     }
 
     public func deleteSealedDays(numbers: [Int]) throws {

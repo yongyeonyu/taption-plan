@@ -280,6 +280,13 @@ extension AppModel {
         if !force, let loadedAt = sealedDaysLoadedAt,
            Date().timeIntervalSince(loadedAt) < 60 { return }
         do {
+            // 확정 요약은 날마다 하나씩 늘고 본문이 압축돼 있어, 전부 읽고 푸는 시간이 날 수만큼 길어진다.
+            // 표가 그대로면(행 수·확정 시각이 같으면) 다시 읽지 않는다. 이 앱이 쓴 것은 메모리에도 바로 반영돼 있다.
+            let signature = try await daySealStore.sealedDaysSignature()
+            if !force, signature == sealedDaysLoadedSignature {
+                sealedDaysLoadedAt = .now
+                return
+            }
             let days = try await daySealStore.sealedDays()
             let calendar = Calendar.autoupdatingCurrent
             var map: [Date: TaptionSealedDay] = [:]
@@ -289,6 +296,7 @@ extension AppModel {
             }
             sealedDays = map
             sealedDaysLoadedAt = .now
+            sealedDaysLoadedSignature = signature
             TaptionDiagnosticsLog.record(
                 "sealed_days_loaded",
                 fields: ["days": String(map.count)]

@@ -365,15 +365,30 @@ actor TaptionStoreRepository: PlanDataRepository {
         let encoder = Self.encoder()
 
         func sync<T: Encodable & Identifiable & Hashable>(_ kind: Kind, _ items: [T], _ synced: [T]?) throws {
-            if let synced, synced == items { return }
+            // 지난 저장과 같은 자리·같은 id인 채 내용만 바뀐 항목을 한 번 훑어 찾는다(PRF1209A01).
+            // 이동 중에는 수만 건 가운데 오늘 것 한두 건만 바뀌는데, 예전에는 그때마다 모든 항목의 id 글자열과
+            // 해시를 다시 만들었다. 자리가 어긋났으면(더하기·지우기·순서 바뀜) 아래의 전체 비교로 간다.
+            var changedOnly: [T]?
+            if let synced, synced.count == items.count {
+                var changed: [T] = []
+                var aligned = true
+                for index in items.indices where synced[index] != items[index] {
+                    guard synced[index].id == items[index].id else { aligned = false; break }
+                    changed.append(items[index])
+                }
+                if aligned {
+                    if changed.isEmpty { return }
+                    changedOnly = changed
+                }
+            }
             let goesToMemoStore = kind == .memo && memoStore != nil
             var previous = newKnown[kind.rawValue] ?? [:]
             var hashes = newHashes[kind.rawValue] ?? [:]
             var seen = Set<String>()
-            seen.reserveCapacity(items.count)
-            for item in items {
+            if changedOnly == nil { seen.reserveCapacity(items.count) }
+            for item in changedOnly ?? items {
                 let id = "\(item.id)"
-                seen.insert(id)
+                if changedOnly == nil { seen.insert(id) }
                 let hash = item.hashValue
                 // 저장소와 맞춘 뒤 바뀌지 않은 항목은 JSON으로 다시 만들지 않는다.
                 if hashes[id] == hash, previous[id] != nil { continue }
@@ -388,7 +403,8 @@ actor TaptionStoreRepository: PlanDataRepository {
                                          updatedAt: snapshot.updatedAt)
                 if goesToMemoStore { memoUpserts.append(record) } else { upserts.append(record) }
             }
-            for id in previous.keys where !seen.contains(id) {
+            // 자리가 그대로면 지워진 것이 없다.
+            for id in previous.keys where changedOnly == nil && !seen.contains(id) {
                 previous[id] = nil
                 hashes[id] = nil
                 if goesToMemoStore { memoDeletes.append((kind.rawValue, id)) }

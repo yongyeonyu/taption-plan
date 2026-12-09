@@ -478,6 +478,9 @@ extension AppModel {
         snapshot.yearlyReports = reports
     }
 
+    /// 저장 뒤 무거운 뒷일 사이 최소 간격(초).
+    static let postSaveHeavyRefreshInterval: TimeInterval = 20
+
     func schedulePostSaveRefresh() {
         scheduleNearbyMemoSync()
         postSaveRefreshRequested = true
@@ -497,11 +500,32 @@ extension AppModel {
                 catch { return }
                 guard self.isSceneActive, !Task.isCancelled else { return }
                 self.postSaveRefreshRequested = false
-                await self.refreshReviewArchives(force: false)
-                guard self.isSceneActive, !Task.isCancelled else { return }
+                // 회고 묶음 다시 계산과 iCloud 맞추기는 모든 날·모든 기록을 도는 일이라 기록이 쌓일수록 길어진다.
+                // 이동 중에는 저장이 1.5초마다 이어지므로, 이 둘은 `postSaveHeavyRefreshInterval`에 한 번만 돈다.
+                // 띄엄띄엄 오는 저장(손으로 고침)은 전처럼 바로 돌고, 밀린 몫은 저장이 멎은 뒤 한 번 더 돈다.
+                let heavyDue = self.lastPostSaveHeavyRefreshAt.map {
+                    Date().timeIntervalSince($0) >= Self.postSaveHeavyRefreshInterval
+                } ?? true
+                if heavyDue {
+                    await self.refreshReviewArchives(force: false)
+                    guard self.isSceneActive, !Task.isCancelled else { return }
+                }
                 await self.persistDeviceLocalSnapshot()
                 guard self.isSceneActive, !Task.isCancelled else { return }
-                await self.synchronizeCloud(showErrors: false)
+                if heavyDue {
+                    await self.synchronizeCloud(showErrors: false)
+                    self.lastPostSaveHeavyRefreshAt = .now
+                } else if !self.postSaveRefreshRequested {
+                    // 새 저장이 없으면 남은 시간을 기다렸다가 밀린 몫을 돈다(새 저장이 오면 위에서 다시 판단).
+                    let wait = Self.postSaveHeavyRefreshInterval
+                        - Date().timeIntervalSince(self.lastPostSaveHeavyRefreshAt ?? .distantPast)
+                    if wait > 0 {
+                        do { try await Task.sleep(for: .seconds(wait)) }
+                        catch { return }
+                        guard self.isSceneActive, !Task.isCancelled else { return }
+                    }
+                    self.postSaveRefreshRequested = true
+                }
             }
         }
     }

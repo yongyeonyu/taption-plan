@@ -542,3 +542,36 @@ extension AlgorithmUpgradeTests {
         XCTAssertEqual(CalendarTitleClassification.withoutCalendarTitleEvidence(evidence), kept)
     }
 }
+
+/// 머문 곳 겹침 색인이 예전의 「배열에서 처음 맞는 것」과 같은 답을 내는지(PRF1209A01).
+final class PlaceStayOverlapIndexTests: XCTestCase {
+    func testIndexMatchesLinearFirstMatchOnRandomStays() {
+        var seed: UInt64 = 0x1209_A01
+        func next(_ bound: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((seed >> 33) % UInt64(bound))
+        }
+        let base = Date(timeIntervalSince1970: 1_780_000_000)
+        func span() -> TimeSpan {
+            let start = base.addingTimeInterval(Double(next(40_000)) * 60)
+            // 길이가 0인 것, 며칠짜리도 섞는다.
+            let minutes = [0, 1, 5, 30, 90, 600, 4_000][next(7)] * (1 + next(3))
+            return TimeSpan(start: start, end: start.addingTimeInterval(Double(minutes) * 60))
+        }
+        let places: [PlaceStay] = (0..<1_500).map { index in
+            PlaceStay(
+                placeKey: "p\(index)", displayName: "p\(index)", span: span(), confidence: .high,
+                point: next(5) == 0 ? nil : GeoPoint(
+                    latitude: Double(index), longitude: 0, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10
+                )
+            )
+        }
+        let index = PlaceStayOverlapIndex(places)
+        for _ in 0..<2_000 {
+            let query = span()
+            let expected = places.first(where: { $0.point != nil && $0.span.overlapsMostly(query) })?.point
+            XCTAssertEqual(index.firstPoint(mostlyOverlapping: query), expected)
+        }
+        XCTAssertNil(PlaceStayOverlapIndex([]).firstPoint(mostlyOverlapping: span()))
+    }
+}
