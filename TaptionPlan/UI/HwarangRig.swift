@@ -499,7 +499,7 @@ struct HwarangPainter {
     let c: CGContext
     let small: Bool
     var hatImage: UIImage?
-    var scarf: HwarangClothStyle? = nil, ribbon: HwarangClothStyle? = nil, seasonLook: HwarangSeasonLook? = nil // 시즌 팩 복장(SEA1119A01)
+    var scarf: HwarangClothStyle? = nil, ribbon: HwarangClothStyle? = nil, seasonLook: HwarangSeasonLook? = nil, railStripe: UInt32? = nil // 시즌 팩 복장(SEA1119A01), 지하철 노선 색
     var lineScale: CGFloat = 1
     var toes: [CGPoint] = []
     /// 스카프 끝이 따라올 지난 머리 속도(최근 것부터)와 달리는 바람, 펄럭임 위상.
@@ -1080,7 +1080,7 @@ struct HwarangPainter {
         if scene == .bicycle { bicycle(sec, progress: st.progress) }
         switch scene {
         case .carFront: carFront(st.pose.h, sec: sec, progress: st.progress)
-        case .subway: railTrain(st.pose.h, sec: sec, progress: st.progress, stripe: 0x2FA84F, pantograph: false)
+        case .subway: railTrain(st.pose.h, sec: sec, progress: st.progress, stripe: railStripe ?? 0x2FA84F, pantograph: false)
         case .train: ktxTrain(st.pose.h, sec: sec, progress: st.progress)
         case .bus: cityBus(st.pose.h, sec: sec, progress: st.progress)
         case .airplane: airplane(st.pose.h, sec: sec, progress: st.progress)
@@ -1163,7 +1163,7 @@ struct HwarangSceneView: View {
     /// 시즌 팩이 파일로 준 모자. 있으면 `hatAssetName` 대신 이것을 씌운다(SEA1119A01).
     var hatImage: UIImage? = nil
     var scarf: HwarangClothStyle? = nil
-    var ribbon: HwarangClothStyle? = nil, seasonLook: HwarangSeasonLook? = nil
+    var ribbon: HwarangClothStyle? = nil, seasonLook: HwarangSeasonLook? = nil, railStripe: UInt32? = nil
     var showsBackdrop = true
     /// 캣휠 안 화랑이도 다른 장면과 같은 몸통 크기로 그린다. 좁은 메뉴 칸에서는 끈다.
     var keepsBodySize = true
@@ -1189,7 +1189,7 @@ struct HwarangSceneView: View {
                 let k = size.width / Self.worldWidth
                 cg.scaleBy(x: k, y: k)
                 cg.translateBy(x: 14, y: headroom - 8)
-                var painter = HwarangPainter(c: cg, small: small, hatImage: hat, scarf: scarf, ribbon: ribbon, seasonLook: seasonLook, coat: coat)
+                var painter = HwarangPainter(c: cg, small: small, hatImage: hat, scarf: scarf, ribbon: ribbon, seasonLook: seasonLook, railStripe: railStripe, coat: coat)
                 painter.render(scene, sec: CGFloat(sec), facesLeft: facesLeft, showsBackdrop: showsBackdrop)
             }
         }

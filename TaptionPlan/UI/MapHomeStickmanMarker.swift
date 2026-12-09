@@ -130,6 +130,8 @@ struct MapHomeStickmanMarker: View {
     var equippedAccessoryID: String? = nil
     var facesLeft = false
     var rideLabel: String? = nil
+    /// 타고 있는 지하철 노선의 색. 없으면 기본 초록 띠.
+    var rideStripeHex: UInt32? = nil
     var rendersAsynchronously = false // 지도 위에서만 켠다(영상 렌더러는 끈 채로, PRF1116A01).
     @AppStorage(MapHomeStickmanAction.vehicleDisplayKey) private var showsVehicles = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -182,7 +184,7 @@ struct MapHomeStickmanMarker: View {
                     hatImage: seasonHat,
                     scarf: scarf,
                     ribbon: ribbon,
-                    seasonLook: seasonLook,
+                    seasonLook: seasonLook, railStripe: rideStripeHex,
                     showsBackdrop: false, rendersAsynchronously: rendersAsynchronously
                 )
                 .overlay { if !seasonLayers.isEmpty { SeasonPackCharacterLayersView(layers: seasonLayers).frame(width: Self.size.width * 1.6, height: Self.size.width * 1.6) } }

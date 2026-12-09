@@ -829,11 +829,11 @@ struct MapHomeAppleMap: UIViewRepresentable {
                             cameraHeading: cameraHeading,
                             action: annotation.action
                         ),
-                        rideLabel: annotation.rideLabel,
+                        rideLabel: annotation.rideLabel, rideStripeHex: annotation.rideStripeHex,
                         rendersAsynchronously: true
                     )
                     .catSpeechBubble(
-                        action: annotation.action,
+                        action: annotation.action, rideLabel: annotation.rideLabel,
                         facesLeft: MapHomeStickmanFacing.facesLeft(
                             headingDegrees: annotation.headingDegrees,
                             cameraHeading: cameraHeading,

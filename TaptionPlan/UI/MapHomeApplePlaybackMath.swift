@@ -163,6 +163,7 @@ struct MapHomeApplePlayback {
     let equippedAccessoryID: String?
     let stickmanAnimationPhase: Int?
     var rideLabel: String? = nil
+    var rideStripeHex: UInt32? = nil
 }
 
 struct MapHomeAppleViewportCommand {
@@ -444,6 +445,49 @@ enum MapHomeRideLabel {
             return unknown
         }
     }
+}
+
+extension MapHomeRideLabel {
+    /// 이름표가 화랑이 칸 밖으로 한쪽에 튀어나오는 폭. 말풍선이 이만큼 비켜 선다.
+    static func overhang(_ text: String?) -> CGFloat {
+        guard let text, !text.isEmpty else { return 0 }
+        let font = AssistantBubbleLayout.font(size: TaptionType.scaled(TaptionType.snapped(10)), weight: .heavy)
+        let width = ceil((text as NSString).size(withAttributes: [.font: font]).width * 1.06) + 12
+        return max(0, (width - MapHomeStickmanMarker.size.width) / 2)
+    }
+
+    /// 지금 타고 있는 지하철 노선의 색. 갈아타는 경로면 `coordinate`에 가장 가까운 역의 노선을 쓴다.
+    static func stripeHex(at date: Date, travel: [TravelSegment], latitude: Double, longitude: Double, label: String?) -> UInt32? {
+        guard let segment = segment(at: date, travel: travel), segment.mode == .subway else { return nil }
+        var nearest: (name: String, distance: Double)?
+        for stop in segment.subwayRoute?.stops ?? [] {
+            guard let lat = stop.latitude, let lon = stop.longitude else { continue }
+            let dy = lat - latitude, dx = (lon - longitude) * cos(latitude * .pi / 180)
+            let distance = dx * dx + dy * dy
+            if nearest == nil || distance < nearest!.distance { nearest = (stop.lineName, distance) }
+        }
+        let name = nearest?.name ?? label?.components(separatedBy: "→").first
+        return name.flatMap(SubwayLineColor.hex(for:))
+    }
+}
+
+/// 지하철 노선 이름 → 노선 색(운영 기관이 쓰는 색). 모르는 노선은 nil.
+enum SubwayLineColor {
+    nonisolated static func hex(for lineName: String) -> UInt32? {
+        var key = lineName.replacingOccurrences(of: " ", with: "")
+        if let hit = table[key] { return hit }
+        if key.hasSuffix("선") { key.removeLast() }
+        return table[key] ?? table[key + "선"]
+    }
+
+    private nonisolated static let table: [String: UInt32] = [
+        "1호선": 0x0052A4, "2호선": 0x00A84D, "3호선": 0xEF7C1C, "4호선": 0x00A5DE, "5호선": 0x996CAC,
+        "6호선": 0xCD7C2F, "7호선": 0x747F00, "8호선": 0xE6186C, "9호선": 0xBDB092,
+        "공항철도": 0x0090D2, "경의중앙": 0x77C4A3, "경춘": 0x178C72, "수인분당": 0xFABE00, "신분당": 0xD31145,
+        "경강": 0x0054A6, "서해": 0x8FC31F, "신림": 0x6789CA, "우이신설": 0xB7C452, "김포골드라인": 0xAD8605,
+        "에버라인": 0x56AD2D, "의정부": 0xFDA600, "인천1호선": 0x759CCE, "인천2호선": 0xF5A251, "자기부상": 0xFFCD12,
+        "동해": 0x0054A6, "부산김해경전철": 0x8652A1, "GTX-A": 0x9A6292,
+    ]
 }
 
 /// 탈것 그림 바로 위에 놓이는 번호·노선 이름표.

@@ -46,6 +46,7 @@ final class MapHomeAppleWalkerAnnotation: NSObject, MKAnnotation {
     var speedMetersPerSecond: Double?
     var equippedAccessoryID: String?
     var rideLabel: String?
+    var rideStripeHex: UInt32?
 
     init(playback: MapHomeApplePlayback) {
         coordinate = playback.coordinate
@@ -56,6 +57,7 @@ final class MapHomeAppleWalkerAnnotation: NSObject, MKAnnotation {
         stickmanAnimationPhase = playback.stickmanAnimationPhase
         equippedAccessoryID = playback.equippedAccessoryID
         rideLabel = playback.rideLabel
+        rideStripeHex = playback.rideStripeHex
         super.init()
     }
 
@@ -73,6 +75,7 @@ final class MapHomeAppleWalkerAnnotation: NSObject, MKAnnotation {
         stickmanAnimationPhase = playback.stickmanAnimationPhase
         equippedAccessoryID = playback.equippedAccessoryID
         rideLabel = playback.rideLabel
+        rideStripeHex = playback.rideStripeHex
     }
 }
 

@@ -575,3 +575,38 @@ final class PlaceStayOverlapIndexTests: XCTestCase {
         XCTAssertNil(PlaceStayOverlapIndex([]).firstPoint(mostlyOverlapping: span()))
     }
 }
+
+/// 지하철 그림의 띠는 타고 있는 노선 색으로 칠한다(SUB1209A01).
+@MainActor
+final class SubwayLineColorTests: XCTestCase {
+    func testLineNamesMapToTheirColorsWithOrWithoutSuffix() {
+        XCTAssertEqual(SubwayLineColor.hex(for: "2호선"), 0x00A84D)
+        XCTAssertEqual(SubwayLineColor.hex(for: "공항철도"), 0x0090D2)
+        XCTAssertEqual(SubwayLineColor.hex(for: "경의중앙선"), SubwayLineColor.hex(for: "경의중앙"))
+        XCTAssertEqual(SubwayLineColor.hex(for: "신림선"), 0x6789CA)
+        XCTAssertNil(SubwayLineColor.hex(for: "?"))
+    }
+
+    func testTransferRideUsesTheLineOfTheNearestStop() {
+        let start = Date(timeIntervalSince1970: 1_792_300_000)
+        let route = SubwayRoutePath(
+            stops: [
+                SubwayRouteStop(lineName: "2호선", order: 1, stationName: "가", latitude: 37.50, longitude: 126.90),
+                SubwayRouteStop(lineName: "2호선", order: 2, stationName: "나", latitude: 37.52, longitude: 126.88),
+                SubwayRouteStop(lineName: "공항철도", order: 3, stationName: "다", latitude: 37.56, longitude: 126.80),
+            ],
+            lineNames: ["2호선", "공항철도"], transferStationNames: ["나"]
+        )
+        let ride = TravelSegment(mode: .subway, span: TimeSpan(start: start, end: start.addingTimeInterval(1_800)),
+                                 distanceMeters: 12_000, confidence: .high, evidence: [], subwayRoute: route)
+        let at = start.addingTimeInterval(600)
+        XCTAssertEqual(MapHomeRideLabel.stripeHex(at: at, travel: [ride], latitude: 37.501, longitude: 126.899, label: "2호선→공항철도"), 0x00A84D)
+        XCTAssertEqual(MapHomeRideLabel.stripeHex(at: at, travel: [ride], latitude: 37.555, longitude: 126.81, label: "2호선→공항철도"), 0x0090D2)
+        // 역 좌표가 없으면 이름표의 첫 노선.
+        let bare = TravelSegment(mode: .subway, span: ride.span, distanceMeters: 1_000, confidence: .high, evidence: [])
+        XCTAssertEqual(MapHomeRideLabel.stripeHex(at: at, travel: [bare], latitude: 37.5, longitude: 126.9, label: "공항철도→2호선"), 0x0090D2)
+        XCTAssertNil(MapHomeRideLabel.stripeHex(at: at.addingTimeInterval(7_200), travel: [ride], latitude: 37.5, longitude: 126.9, label: nil))
+        XCTAssertEqual(MapHomeRideLabel.overhang(nil), 0)
+        XCTAssertGreaterThan(MapHomeRideLabel.overhang("2호선→공항철도"), 10)
+    }
+}

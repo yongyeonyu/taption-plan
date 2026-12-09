@@ -474,14 +474,16 @@ struct MapHomeCatSpeechBubble: View {
 
 extension View {
     /// 화랑이 칸 바로 바깥에 말풍선을 붙인다. 칸 크기와 레이아웃은 그대로다.
-    func catSpeechBubble(action: MapHomeStickmanAction, facesLeft: Bool = false) -> some View {
-        modifier(MapHomeCatSpeechBubblePlacement(action: action))
+    func catSpeechBubble(action: MapHomeStickmanAction, rideLabel: String? = nil, facesLeft: Bool = false) -> some View {
+        modifier(MapHomeCatSpeechBubblePlacement(action: action, rideLabelOverhang: MapHomeRideLabel.overhang(rideLabel)))
     }
 }
 
 /// 말풍선 좌우: 짧으면 오른쪽, 길면 왼쪽. 오른쪽에 두면 시간 사이드바·화면 끝에 가릴 때도 왼쪽(BBL1111A01).
 private struct MapHomeCatSpeechBubblePlacement: ViewModifier {
     let action: MapHomeStickmanAction
+    /// 탈것 위 노선 이름표가 칸 밖으로 튀어나온 폭. 말풍선은 이만큼 더 비켜 이름표와 겹치지 않는다.
+    var rideLabelOverhang: CGFloat = 0
     @AppStorage("mapHomeSidebarVisible") private var isSidebarVisible = true
     /// 화랑이 칸의 창 기준 자리. 지도가 움직여도 레이아웃이 다시 돌지 않으므로 1초마다 잰다.
     @State private var catFrame: CGRect?
@@ -489,9 +491,10 @@ private struct MapHomeCatSpeechBubblePlacement: ViewModifier {
     func body(content: Content) -> some View {
         let shown = MapHomeCatSpeechBubble.displayText(action: action, fallback: action.title)
         let gap = MapHomeStickmanMarker.size.width * 0.3
+        let reach = max(gap, rideLabelOverhang > 0 ? rideLabelOverhang + 5 : 0)
         let side = MapHomeCatSpeechBubble.placedSide(
             text: shown.text,
-            bubbleWidth: MapHomeCatSpeechBubble.outerWidth(shown.text, isPhrase: shown.isPhrase) + gap,
+            bubbleWidth: MapHomeCatSpeechBubble.outerWidth(shown.text, isPhrase: shown.isPhrase) + reach,
             catFrame: catFrame,
             windowWidth: AssistantBubbleLayout.windowWidth,
             trailingReserve: isSidebarVisible ? MapHomeCatSpeechBubble.sidebarReserve : 8
@@ -502,7 +505,8 @@ private struct MapHomeCatSpeechBubblePlacement: ViewModifier {
                 MapHomeCatSpeechBubble(text: action.title, side: side, action: action)
                     .background { MapHomeWindowFrameProbe(frame: Binding(get: { nil }, set: { MapHomeCatBubbleState.shared.publish(frame: $0) })) }
                     .alignmentGuide(side == .right ? .trailing : .leading) { size in
-                        side == .right ? -gap : size.width + gap
+                        // 이름표는 칸 윗부분에 걸쳐 있어 한 줄 말풍선도 닿는다. 이름표가 있으면 그 폭만큼 더 띄운다.
+                        side == .right ? -reach : size.width + reach
                     }
             }
     }

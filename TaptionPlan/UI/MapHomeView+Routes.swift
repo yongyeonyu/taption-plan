@@ -902,11 +902,11 @@ extension MapHomeView {
                         cameraHeading: viewport?.heading ?? 0,
                         action: playback.action
                     ),
-                    rideLabel: playback.rideLabel,
+                    rideLabel: playback.rideLabel, rideStripeHex: playback.rideStripeHex,
                     rendersAsynchronously: true
                     )
                     .catSpeechBubble(
-                        action: playback.action,
+                        action: playback.action, rideLabel: playback.rideLabel,
                         facesLeft: MapHomeStickmanFacing.facesLeft(
                             headingDegrees: playback.headingDegrees,
                             cameraHeading: viewport?.heading ?? 0,

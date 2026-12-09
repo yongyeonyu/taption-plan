@@ -80,6 +80,8 @@ extension MapHomeView {
             cameraCoordinate = coordinate
         }
         let action = displayedStickmanAction
+        let travel = currentDayDataSnapshot?.travel ?? []
+        let rideLabel = action == .bus || action == .subway ? MapHomeRideLabel.text(at: displayedLocationDate, travel: travel) : nil
         return MapHomeApplePlayback(
             coordinate: coordinate,
             cameraCoordinate: cameraCoordinate,
@@ -92,8 +94,10 @@ extension MapHomeView {
             stickmanAnimationPhase: selectedTimelineMinute == nil
                 ? nil
                 : animationPhase,
-            rideLabel: action == .bus || action == .subway
-                ? MapHomeRideLabel.text(at: displayedLocationDate, travel: currentDayDataSnapshot?.travel ?? [])
+            rideLabel: rideLabel,
+            rideStripeHex: action == .subway
+                ? MapHomeRideLabel.stripeHex(at: displayedLocationDate, travel: travel, latitude: coordinate.latitude,
+                                             longitude: coordinate.longitude, label: rideLabel)
                 : nil
         )
     }

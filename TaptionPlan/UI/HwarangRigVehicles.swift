@@ -73,12 +73,13 @@ extension HwarangPainter {
         c.move(to: P(x + 4, top)); c.addLine(to: P(x + w - (nose ? 16 : 4), top))
         if nose { quad(x + w, top + 4, x + w, top + 30); c.addLine(to: P(x + w, bottom)) } else { quad(x + w, top, x + w, top + 4); c.addLine(to: P(x + w, bottom)) }
         c.addLine(to: P(x, bottom)); c.addLine(to: P(x, top + 4)); quad(x, top, x + 4, top); c.closePath(); c.drawPath(using: .fillStroke)
-        fill(stripe); c.fill(CGRect(x: x + 1.2, y: 84, width: w - 2.4, height: 7))
-        fill(0xC9D3DC); c.fill(CGRect(x: x + 1.2, y: top + 1.2, width: w - (nose ? 18 : 2.4), height: 3))
+        // 아래 띠와 지붕 띠를 노선 색으로 칠한다. 지도 위 작은 그림에서도 어느 노선인지 보인다.
+        fill(stripe); c.fill(CGRect(x: x + 1.2, y: 82, width: w - 2.4, height: 9))
+        fill(stripe); c.fill(CGRect(x: x + 1.2, y: top + 1.2, width: w - (nose ? 18 : 2.4), height: 4))
         for wheelX in [x + w * 0.22, x + w * 0.78] { wheelTire(wheelX, 100, 5.5, wheelX) }
     }
 
-    /// 두 량짜리 열차. 앞칸 창 안에 화랑이가 있다. 지하철은 초록 띠, 기차는 빨간 띠와 집전 장치로 구분한다.
+    /// 두 량짜리 열차. 앞칸 창 안에 화랑이가 있다. 지하철은 노선 색 띠(모르면 초록), 기차는 빨간 띠와 집전 장치로 구분한다.
     mutating func railTrain(_ h: HeadPose, sec: CGFloat, progress: CGFloat, stripe: UInt32, pantograph: Bool) {
         stroke(outline, 2.4); c.beginPath(); c.move(to: P(-14, 106)); c.addLine(to: P(132, 106)); c.strokePath()
         roadDashes(progress, y: 110)
