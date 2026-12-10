@@ -379,7 +379,10 @@ extension View {
 
     /// 화면(접힘·펼침)이 바뀌면 허용 방향을 다시 묻게 한다.
     func refreshesSupportedOrientations() -> some View {
-        onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in
+        // 처음 크기가 정해질 때는 묻지 않는다(PRF1210A03). 앱이 뜰 때는 시스템이 이미 허용 방향을 물었고,
+        // 여기서 한 번 더 묻는 데 첫 화면에서 수십 ms가 들었다. 그 뒤 크기가 바뀔 때만 다시 묻게 한다.
+        onGeometryChange(for: CGSize.self, of: { $0.size }) { old, new in
+            guard old != new, old != .zero else { return }
             for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
                 scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
             }

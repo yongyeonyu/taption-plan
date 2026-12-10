@@ -29,20 +29,24 @@ public enum AssistantRedaction {
     /// 띄어 쓰거나 점으로 나눈 국내 전화(0으로 시작), `+`로 시작하는 국제 번호(AIF1118A01).
     /// 아무 띄어쓰기나 받으면 번호 뒤 날짜까지 한 덩어리가 되므로 정해 둔 모양만 받는다.
     private static func secrets(_ text: String) -> [(NSRange, String, String)] {
-        let numbers = #"(?<![\d+])(?:\+\d{1,3}[ .-]?\d{1,4}(?:[ .-]?\d{2,4}){2,3}|\d{4}[ -]\d{6}[ -]\d{5}|\d{4}(?:[ -]\d{4}){2,3}|0\d{1,2}[ .-]\d{3,4}[ .-]\d{4}|\d[\d-]{7,}\d)(?!\d)"#
-        let emails = #"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#
-        func matches(_ pattern: String) -> [(NSRange, String)] {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        func matches(_ regex: NSRegularExpression?) -> [(NSRange, String)] {
+            guard let regex else { return [] }
             return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
                 Range(match.range, in: text).map { (match.range, String(text[$0])) }
             }
         }
-        let mails = matches(emails).map { ($0.0, $0.1, maskedEmail($0.1)) }
-        let runs = matches(numbers).filter { number in
+        let mails = matches(emailRegex).map { ($0.0, $0.1, maskedEmail($0.1)) }
+        let runs = matches(numberRegex).filter { number in
             number.1.filter(\.isNumber).count >= 9 && !mails.contains { NSIntersectionRange($0.0, number.0).length > 0 }
         }
         return (mails + runs.map { ($0.0, $0.1, masked($0.1)) }).sorted { $0.0.location < $1.0.location }
     }
+
+    // 정규식은 한 번만 만든다(PRF1210A03). 글마다 새로 만들면 만드는 데만 수 ms가 든다.
+    private static let numberRegex = try? NSRegularExpression(pattern: numberPattern)
+    private static let emailRegex = try? NSRegularExpression(pattern: emailPattern)
+    private static let emailPattern = #"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#
+    private static let numberPattern = #"(?<![\d+])(?:\+\d{1,3}[ .-]?\d{1,4}(?:[ .-]?\d{2,4}){2,3}|\d{4}[ -]\d{6}[ -]\d{5}|\d{4}(?:[ -]\d{4}){2,3}|0\d{1,2}[ .-]\d{3,4}[ .-]\d{4}|\d[\d-]{7,}\d)(?!\d)"#
 
     private static func maskedEmail(_ address: String) -> String {
         guard let at = address.firstIndex(of: "@"), at > address.startIndex else { return address }

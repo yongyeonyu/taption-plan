@@ -147,6 +147,7 @@ final class AssistantDigestTests: XCTestCase {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("aba-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         try Data(json.utf8).write(to: file)
+        // 기준 시각을 준다. 안 주면 지금 시각으로 한 달 지난 기록을 걸러, 2026-12-10 09:00부터 이 시험이 실패했다.
         let log = AssistantActionLog.load(from: file, now: at(9).addingTimeInterval(60))
         XCTAssertEqual(log.map(\.commandID), ["old"])
         let digest = AssistantDigest.day(log, on: at(0), calendar: calendar)

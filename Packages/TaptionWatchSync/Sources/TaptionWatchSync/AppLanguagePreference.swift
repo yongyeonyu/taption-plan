@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import TaptionPlanCore
 
 public enum AppLanguagePreference: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -103,8 +104,7 @@ public enum AppLanguagePreference: String, Codable, CaseIterable, Identifiable, 
     }
 
     public static var current: Self {
-        if let groupDefaults = UserDefaults(suiteName: appGroupIdentifier),
-           let rawValue = groupDefaults.string(forKey: sharedDefaultsKey) {
+        if let rawValue = groupDefaults.withLock({ $0?.string(forKey: sharedDefaultsKey) }) {
             return Self(rawValue: rawValue) ?? .automatic
         }
         if let rawValue = UserDefaults.standard.string(
@@ -220,6 +220,11 @@ public enum AppLanguagePreference: String, Codable, CaseIterable, Identifiable, 
             table: nil
         )
     }
+
+    /// 앱 그룹 설정은 한 번만 연다(PRF1210A03). 부를 때마다 새로 열면 그때마다 설정 파일을 다시 읽어,
+    /// 글자 하나를 번역할 때마다 불리는 `current`가 시작 화면에서 수십 ms를 썼다. 값은 매번 새로 읽는다.
+    /// UserDefaults가 Sendable로 표시돼 있지 않아 잠금에 담아 둔다.
+    private static let groupDefaults = Mutex<UserDefaults?>(UserDefaults(suiteName: appGroupIdentifier))
 
     private static var sharedDefaults: UserDefaults {
         UserDefaults(suiteName: appGroupIdentifier) ?? .standard

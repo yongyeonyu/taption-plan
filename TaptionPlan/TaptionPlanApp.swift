@@ -428,7 +428,11 @@ final class TaptionPlanAppDelegate:
                 await AssistantCommandRunner.runInBackground(model: model)
             }
         }
-        ReceiptPhotoWatcher.shared.startIfNeeded()
+        // 사진 보관함 감시는 첫 화면 뒤에 건다(PRF1210A03). 여기서 걸면 사진 서비스 답을 기다리느라 실행이 수십 ms 늦는다.
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            ReceiptPhotoWatcher.shared.startIfNeeded()
+        }
         // AI 연결이 있을 때만 푸시 토큰을 청한다(PSH1114A06).
         Task { @MainActor in await AssistantPush.syncRegistration() }
         // 지난번에 받아 둔 규칙을 바로 쓴다. 서버와 맞추는 것은 명령 확인 때 한다(AIX1114A01 P3).

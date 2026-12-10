@@ -198,10 +198,14 @@ extension TaptionActivityEngineAdapter {
                 createdAt: existingCreatedAtBySpan[span] ?? createdAt
             )
         }
-        return (preserved + freshSleep).sorted {
-            if $0.startedAt != $1.startedAt { return $0.startedAt < $1.startedAt }
-            return $0.id.uuidString < $1.id.uuidString
-        }
+        return (preserved + freshSleep).sorted(by: isInStoredOrder)
+    }
+
+    /// 실제 기록을 두는 순서: 시작 시각, 같으면 id. 저장소에서 읽은 직후에도 이 순서로 맞춘다(PRF1210A03).
+    /// 읽은 순서가 이와 다르면 시작 정리가 순서만 바꾼 것을 「기록이 바뀜」으로 보고 오늘 화면을 한 번 더 계산했다.
+    public static func isInStoredOrder(_ lhs: ActualRecord, _ rhs: ActualRecord) -> Bool {
+        if lhs.startedAt != rhs.startedAt { return lhs.startedAt < rhs.startedAt }
+        return lhs.id.uuidString < rhs.id.uuidString
     }
 
     public static func applying(

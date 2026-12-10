@@ -13,12 +13,14 @@ final class StartupReadAhead {
     init(repository: any PlanDataRepository, generation: UInt64) {
         self.generation = generation
         // 설정(행 하나)을 먼저 읽는다. 저장소는 한 번에 하나만 읽으므로 기록 전체 뒤에 서면 설정이 늦어진다.
-        let settings = Task { try await repository.loadStartupSnapshot() }
+        // 두 읽기는 본 스레드 밖에서 바로 시작한다(PRF1210A03). 본 스레드에서 시작하게 두면 첫 화면을 그리는
+        // 0.3초 동안 시작도 못 하고 기다려, 미리 읽는 뜻이 없었다.
+        let settings = Task { @concurrent in try await repository.loadStartupSnapshot() }
         self.settings = settings
-        let records = Task {
+        let records = Task { @concurrent in
             _ = try? await settings.value
             try Task.checkCancellation()
-            return try await repository.loadRecentFirst(since: AppModel.startupHistoryWindowStart())
+            return AppModel.inStoredOrder(try await repository.loadRecentFirst(since: AppModel.startupHistoryWindowStart()))
         }
         self.records = records
         Task { [weak self] in
@@ -76,7 +78,19 @@ extension AppModel {
                 }
             }
         }
-        return try await repository.loadRecentFirst(since: Self.startupHistoryWindowStart())
+        return await Self.inStoredOrderInBackground(try await repository.loadRecentFirst(since: Self.startupHistoryWindowStart()))
+    }
+
+    /// 읽은 실제 기록을 시작 정리가 두는 순서로 맞춘다(PRF1210A03). 저장소의 순번은 기록마다 고정이라 읽은 순서가
+    /// 시각 순서와 달랐고, 그래서 켤 때마다 정리 뒤에 오늘 화면을 한 번 더 계산했다(아이폰 11에서 약 0.2초).
+    nonisolated static func inStoredOrder(_ snapshot: TaptionDataSnapshot) -> TaptionDataSnapshot {
+        var ordered = snapshot
+        ordered.actuals.sort(by: TaptionActivityEngineAdapter.isInStoredOrder)
+        return ordered
+    }
+
+    @concurrent nonisolated private static func inStoredOrderInBackground(_ snapshot: TaptionDataSnapshot) async -> TaptionDataSnapshot {
+        inStoredOrder(snapshot)
     }
 }
 
