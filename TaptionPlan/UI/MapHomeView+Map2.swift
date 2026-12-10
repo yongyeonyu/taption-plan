@@ -333,9 +333,10 @@ extension MapHomeView {
     }
 
     func reportInitialMapShellReadyIfNeeded(for date: Date) {
-        // 홈은 전체 DB 로드와 오늘 경로(하루 데이터)가 준비된 뒤에 띄운다. 너무 오래 걸리면 시간 제한으로 연다.
+        // 홈은 기록을 읽고 오늘 자료(활동·장소)가 준비되면 띄운다. 오늘 경로 판독은 그 뒤에 지도 위로 채운다
+        // (PRF1210A08, 대표 결정 2026-12-10 「1 먼저 걷기」: 아이폰 11에서 약 0.3초 일찍 보인다). 너무 오래 걸리면 시간 제한으로 연다.
         guard !hasReportedInitialDataReady,
-              ((model.isBootstrapped || (model.hasStartupDayPreview && dayDataIsPreview)) && dayDataSnapshot?.isComplete == true) || initialReadyForced,
+              ((model.isBootstrapped || (model.hasStartupDayPreview && dayDataIsPreview)) && dayDataSnapshot != nil) || initialReadyForced,
               Calendar.autoupdatingCurrent.isDate(
                   date,
                   inSameDayAs: model.selectedDate

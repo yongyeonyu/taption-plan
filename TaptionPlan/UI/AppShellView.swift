@@ -335,7 +335,8 @@ struct AppShellView: View {
         // 아직 안 걷혔으면, 오늘 경로를 기다리느라 스플래시에 갇히지 않도록
         // 짧은 유예를 걸어 둔다(아래).
         scheduleMapShellGraceIfNeeded()
-        guard isInitialLaunchOverlayVisible, initialLaunchReady else { return }
+        guard isInitialLaunchOverlayVisible, initialLaunchReady, !launchProgress.hasDismissedOverlay else { return }
+        launchProgress.hasDismissedOverlay = true
         initialLaunchProgressTask?.cancel()
         #if DEBUG || BENCH
         MapHomePerfBench.stage("overlay_dismissed")

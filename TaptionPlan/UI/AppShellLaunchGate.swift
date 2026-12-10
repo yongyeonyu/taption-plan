@@ -113,6 +113,9 @@ enum AppShellLaunchGateRecorder {
 @MainActor @Observable
 final class AppShellLaunchProgress {
     var value = 0.0
+    /// 시작 화면을 걷는 일을 이미 했는지. 걷는 조건 둘이 같은 갱신 안에서 연달아 채워지면 `@State`가 아직
+    /// 옛 값으로 읽혀 걷는 일(권한 준비 예약·기록)이 두 번 돌았다(PRF1210A08).
+    @ObservationIgnored var hasDismissedOverlay = false
 
     #if DEBUG || BENCH
     static let benchShellReadsProgress = ProcessInfo.processInfo.arguments.contains("-benchShellReadsProgress")
