@@ -1055,6 +1055,27 @@ public enum StationaryContextActualEngine: Sendable {
     }
 
     /// SensorFusion 의 자동 기록과 같은 방식으로 안정된 식별자를 만든다.
+    /// 새로 만든 머문 기록이, 같은 시각에 시작한 예전 기록의 id를 이어받게 한다(PRF1210A04).
+    ///
+    /// id는 장소·시작·끝으로 만든다. 그래서 아직 머무는 중인 기록은 끝 시각이 늘 때마다 id가 바뀌어, 갱신할 때마다
+    /// 예전 행을 지우고 새 행을 썼다(실기기에서 실제 기록 823건에 삭제 표시 약 9,300행). 고친 내용·숨김도 id에
+    /// 매여 있어 함께 떨어졌다. 같은 시각에 시작한 예전 기록이 하나뿐이고 그 id를 다른 새 기록이 쓰지 않으면 이어받는다.
+    public static func keepingIDsOfGrowingStays(_ fresh: [ActualRecord], existing: [ActualRecord]) -> [ActualRecord] {
+        var byStart: [Date: [ActualRecord]] = [:]
+        for actual in existing { byStart[actual.startedAt, default: []].append(actual) }
+        let existingIDs = Set(existing.map(\.id))
+        var taken = Set(fresh.map(\.id))
+        return fresh.map { record in
+            guard !existingIDs.contains(record.id),
+                  let candidates = byStart[record.startedAt], candidates.count == 1,
+                  let previous = candidates.first, !taken.contains(previous.id) else { return record }
+            taken.insert(previous.id)
+            var kept = record
+            kept.id = previous.id
+            return kept
+        }
+    }
+
     private static func stableID(placeKey: String, span: TimeSpan) -> UUID {
         let key = [
             placeKey,

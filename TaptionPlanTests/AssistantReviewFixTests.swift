@@ -783,7 +783,8 @@ final class AssistantReviewFixTests: XCTestCase {
         let other = defaults()
         let done = AssistantCommandJournal(defaults: other)
         addTeardownBlock { try? FileManager.default.removeItem(at: done.logFile) }
-        AssistantActionLog.append([AssistantLogEntry(commandID: "z", kind: .addMemo, appliedAt: at(12), before: "", after: "메모", delta: .init())], to: done.logFile)
+        // 기록은 지금부터 한 달만 남으므로 고정 날짜가 아니라 지금 시각으로 넣는다.
+        AssistantActionLog.append([AssistantLogEntry(commandID: "z", kind: .addMemo, appliedAt: Date(), before: "", after: "메모", delta: .init())], to: done.logFile)
         done.begin("z")
         done.resolveInterrupted(now: at(12).addingTimeInterval(60))
         XCTAssertEqual(done.pending, [.init(id: "z", applied: true, reason: nil)])

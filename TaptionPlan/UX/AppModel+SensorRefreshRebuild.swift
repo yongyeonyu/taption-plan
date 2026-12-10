@@ -452,13 +452,14 @@ extension AppModel {
             nextSnapshot.travel.removeAll {
                 $0.span.intersection(with: span) != nil
             }
+            let replacedPlaces = nextSnapshot.places.filter { $0.span.intersection(with: span) != nil }
             nextSnapshot.places.removeAll {
                 $0.span.intersection(with: span) != nil
             }
             nextSnapshot.floorTransitions.removeAll {
                 $0.span.intersection(with: span) != nil
             }
-            nextSnapshot.places.append(contentsOf: derivation.places)
+            nextSnapshot.places.append(contentsOf: PlaceStay.keepingIDs(derivation.places, of: replacedPlaces))
             nextSnapshot.floorTransitions.append(contentsOf: derivation.floors)
             nextSnapshot.travel.append(contentsOf: SleepTravelReconciliationEngine
                 .removingAutomaticTravel(derivation.travel, sessions: sleepSessions, inside: span))

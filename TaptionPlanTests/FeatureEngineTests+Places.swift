@@ -3352,4 +3352,40 @@ extension FeatureEngineTests {
         )
     }
 
+
+    /// 머무는 중인 기록은 끝 시각이 늘어도 예전 id를 이어받는다(PRF1210A04). 새 id로 바뀌면 갱신할 때마다 삭제 표시가 쌓인다.
+    func testGrowingStayKeepsItsRecordID() {
+        let start = Date(timeIntervalSince1970: 1_792_300_000)
+        func stay(_ id: UUID, from offset: TimeInterval, minutes: Double) -> ActualRecord {
+            ActualRecord(id: id, planID: nil, title: "휴식", categoryID: "rest", startedAt: start.addingTimeInterval(offset),
+                         endedAt: start.addingTimeInterval(offset + minutes * 60), source: .location)
+        }
+        let old = stay(UUID(), from: 0, minutes: 30), other = stay(UUID(), from: 7_200, minutes: 20)
+        let grown = stay(UUID(), from: 0, minutes: 45), new = stay(UUID(), from: 14_400, minutes: 10)
+        let result = StationaryContextActualEngine.keepingIDsOfGrowingStays([grown, other, new], existing: [old, other])
+        XCTAssertEqual(result.map(\.id), [old.id, other.id, new.id])
+        XCTAssertEqual(result.first?.endedAt, grown.endedAt, "내용은 새 기록 그대로다")
+
+        // 같은 시각에 시작한 예전 기록이 둘이면 어느 것인지 몰라 그대로 둔다. 이미 다른 새 기록이 쓰는 id도 넘기지 않는다.
+        let twin = stay(UUID(), from: 0, minutes: 5)
+        XCTAssertEqual(StationaryContextActualEngine.keepingIDsOfGrowingStays([grown], existing: [old, twin]).map(\.id), [grown.id])
+        let second = stay(UUID(), from: 0, minutes: 50)
+        XCTAssertEqual(StationaryContextActualEngine.keepingIDsOfGrowingStays([grown, second], existing: [old]).map(\.id), [old.id, second.id])
+    }
+
+    /// 다시 찾아낸 머문 곳은 같은 장소·같은 시작 시각의 예전 id를 이어받는다(PRF1210A04).
+    func testRedetectedPlaceStayKeepsItsID() {
+        let start = Date(timeIntervalSince1970: 1_792_300_000)
+        func stay(_ key: String, from offset: TimeInterval, minutes: Double) -> PlaceStay {
+            PlaceStay(placeKey: key, displayName: key, floor: nil,
+                      span: TimeSpan(start: start.addingTimeInterval(offset), end: start.addingTimeInterval(offset + minutes * 60)),
+                      confidence: ConfidenceLevel(score: 0.8), point: nil)
+        }
+        let old = stay("a", from: 0, minutes: 30), oldOther = stay("b", from: 3_600, minutes: 30)
+        let grown = stay("a", from: 0, minutes: 50), moved = stay("c", from: 3_600, minutes: 30), new = stay("a", from: 9_000, minutes: 10)
+        let result = PlaceStay.keepingIDs([grown, moved, new], of: [old, oldOther])
+        XCTAssertEqual(result.map(\.id), [old.id, moved.id, new.id], "장소가 다르면 이어받지 않는다")
+        XCTAssertEqual(result.first?.span, grown.span)
+        XCTAssertEqual(PlaceStay.keepingIDs([grown], of: [old, stay("a", from: 0, minutes: 5)]).map(\.id), [grown.id])
+    }
 }

@@ -286,7 +286,7 @@ extension AppModel {
             watchAccelerationSamples: watchAccelerationSamples,
             inside: span
         ).filter { !snapshot.settings.suppressedActualIDs.contains($0.id) }
-        let stableContextRecords = ActivityClassificationLockEngine
+        let mergedContextRecords = ActivityClassificationLockEngine
             .mergingLockedClassifications(
                 existing: snapshot.actuals.filter {
                     $0.source == .location
@@ -295,6 +295,15 @@ extension AppModel {
                 fresh: contextRecords,
                 inside: span
             )
+        // 머무는 중이라 끝만 늘어난 기록은 예전 id를 이어받는다. 숨긴 id로는 되돌아가지 않는다.
+        let stableContextRecords = StationaryContextActualEngine.keepingIDsOfGrowingStays(
+            mergedContextRecords,
+            existing: snapshot.actuals.filter {
+                $0.source == .location
+                    && AutomaticModelVersion.matches($0.modelVersion, StationaryContextClassifier.modelVersion)
+                    && !isAutomaticRestaurantMeal($0)
+            }
+        ).filter { !snapshot.settings.suppressedActualIDs.contains($0.id) }
         // 판독은 7일만 남는다. 그보다 오래된 날을 열면 문맥을 다시 만들 근거가
         // 없는데, 그때 저장된 기록까지 지우면 되살릴 길이 없다. 이번 갱신이
         // 실제로 들여다본 구간과 새로 만든 기록의 구간만 갈아끼운다.

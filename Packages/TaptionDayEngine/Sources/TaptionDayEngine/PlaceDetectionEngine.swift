@@ -182,6 +182,25 @@ extension PlaceStay {
     }
 }
 
+extension PlaceStay {
+    /// 다시 찾아낸 머문 곳이, 같은 장소·같은 시작 시각의 예전 줄 id를 이어받게 한다(PRF1210A04).
+    /// 찾아낼 때마다 새 id가 붙어, 하루를 다시 계산할 때마다 그날 줄을 전부 지우고 새로 썼다.
+    public static func keepingIDs(_ fresh: [PlaceStay], of existing: [PlaceStay]) -> [PlaceStay] {
+        struct Key: Hashable { var placeKey: String; var start: Date }
+        var previous: [Key: [UUID]] = [:]
+        for stay in existing { previous[Key(placeKey: stay.placeKey, start: stay.span.start), default: []].append(stay.id) }
+        var taken = Set(fresh.map(\.id))
+        return fresh.map { stay in
+            guard let ids = previous[Key(placeKey: stay.placeKey, start: stay.span.start)], ids.count == 1,
+                  let id = ids.first, !taken.contains(id) else { return stay }
+            taken.insert(id)
+            var kept = stay
+            kept.id = id
+            return kept
+        }
+    }
+}
+
 public struct WalkingLocationEngine: Sendable {
     public var radiusMeters: Double = 100
     public var maximumGap: TimeInterval = 2 * 60
