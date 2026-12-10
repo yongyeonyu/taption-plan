@@ -126,9 +126,11 @@ final class AppModel {
         // Device snapshots are frequent. Keep a separate revision for
         // changes that alter rows, blocks or their detail targets so the
         // Gantt layout cache survives ordinary live collection.
-        if oldValue.actuals != newValue.actuals
+        // 전체 기록 비교는 한 번만 한다(같은 비교를 아래에서 또 했다, PRF1211A03).
+        let recordsChanged = oldValue.actuals != newValue.actuals
             || oldValue.places != newValue.places
-            || oldValue.travel != newValue.travel {
+            || oldValue.travel != newValue.travel
+        if recordsChanged {
             dayProjectionRevision &+= 1
             needsLocalRecordNormalization = true
         }
@@ -136,11 +138,9 @@ final class AppModel {
             || oldValue.settings.confirmedSleepSpans != newValue.settings.confirmedSleepSpans {
             needsLocalRecordNormalization = true
         }
-        if oldValue.weather != newValue.weather
+        if recordsChanged
+            || oldValue.weather != newValue.weather
             || oldValue.plans != newValue.plans
-            || oldValue.actuals != newValue.actuals
-            || oldValue.travel != newValue.travel
-            || oldValue.places != newValue.places
             || oldValue.calendarEvents != newValue.calendarEvents
             || oldValue.photos != newValue.photos
             || oldValue.categories != newValue.categories

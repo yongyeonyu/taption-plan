@@ -233,6 +233,9 @@ struct TravelModeView: View {
         .tripShare(model: model, language: language, openedID: openedID, route: $shareRoute)
         .preferredColorScheme(openedID == nil && flight == nil ? .dark : .light)
         .accessibilityIdentifier("travelModeScreen")
+        // 이 화면이 지도를 통째로 가리는 동안 홈의 화랑이는 그리지 않는다(PRF1211A03).
+        .onAppear { MapHomeCatPause.shared.isHidden = true }
+        .onDisappear { MapHomeCatPause.shared.isHidden = false }
     }
 
     // MARK: 움직임

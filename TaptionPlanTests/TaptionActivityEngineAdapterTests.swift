@@ -1327,3 +1327,53 @@ final class ClassifierGoldenReplayTests: XCTestCase {
         XCTAssertEqual(userRegressionMinutes, 0)
     }
 }
+
+/// 정렬된 덮어쓰기는 겹칠 수 있는 범위만 보는데, 전부 보던 때와 결과가 같아야 한다(PRF1211A03).
+struct OrderedOverrideLookupTests {
+    @Test func orderedOverridesGiveTheSameRecordsAsUnorderedOnes() {
+        let base = Date(timeIntervalSince1970: 2_000_000)
+        // 밤 40개: 하루 간격, 7시간씩. 서로 겹치지 않는다.
+        let overrides = (0..<40).map { night in
+            ActivityClassificationOverride(
+                id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", night))!,
+                span: ActivityTimeSpan(
+                    start: base.addingTimeInterval(Double(night) * 86_400),
+                    end: base.addingTimeInterval(Double(night) * 86_400 + 7 * 3_600)
+                ),
+                majorCategoryID: "sleep",
+                updatedAt: base.addingTimeInterval(Double(night))
+            )
+        }
+        // 기록: 90분 간격으로 길이가 다른 것들(밤 경계에 걸치는 것, 밤 둘에 걸치는 긴 것, 끝이 없는 것 포함).
+        var actuals: [ActualRecord] = (0..<700).map { index in
+            let start = base.addingTimeInterval(Double(index) * 5_400 - 3_600)
+            let length: TimeInterval = [600, 3_600, 7 * 3_600, 30 * 3_600][index % 4]
+            return ActualRecord(
+                id: UUID(uuidString: String(format: "10000000-0000-0000-0000-%012d", index))!,
+                planID: nil, title: "활동", categoryID: index % 5 == 0 ? "sleep" : "activity",
+                startedAt: start, endedAt: index % 97 == 0 ? nil : start.addingTimeInterval(length),
+                source: index % 11 == 0 ? .manual : .motion
+            )
+        }
+        actuals.append(ActualRecord(planID: nil, title: "끝에 닿음", categoryID: "activity", startedAt: base.addingTimeInterval(-600), endedAt: base, source: .motion))
+        actuals.append(ActualRecord(planID: nil, title: "시작에 닿음", categoryID: "activity", startedAt: base.addingTimeInterval(7 * 3_600), endedAt: base.addingTimeInterval(8 * 3_600), source: .motion))
+
+        let ordered = TaptionActivityEngineAdapter.applying(overrides, to: actuals)
+        let unordered = TaptionActivityEngineAdapter.applying(Array(overrides.reversed()), to: actuals)
+        #expect(ordered == unordered)
+        #expect(ordered.count > actuals.count)
+
+        let spans = overrides.map { TimeSpan(start: $0.span.start, end: $0.span.end) }
+        let once = TaptionActivityEngineAdapter.applyingConfirmedSleepSpans(spans, to: actuals, createdAt: base)
+        let twice = TaptionActivityEngineAdapter.applyingConfirmedSleepSpans(spans, to: once, createdAt: base)
+        #expect(once == twice)
+        // 밤과 겹치는 수면 기록은 확정 수면 40개뿐이고, 밤 밖의 수면 기록은 하나도 잃지 않는다(전부 훑어 확인).
+        func touchesNight(_ record: ActualRecord) -> Bool {
+            let span = TimeSpan(start: record.startedAt, end: record.endedAt ?? record.startedAt.addingTimeInterval(1))
+            return spans.contains { span.intersection(with: $0) != nil }
+        }
+        #expect(once.filter { $0.categoryID == "sleep" && touchesNight($0) }.count == spans.count)
+        #expect(once.filter { $0.categoryID == "sleep" && !touchesNight($0) }.count
+            == ordered.filter { $0.categoryID == "sleep" && !touchesNight($0) }.count)
+    }
+}

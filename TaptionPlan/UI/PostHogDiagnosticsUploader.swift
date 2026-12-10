@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 import SwiftUI
 
 /// PostHog 접속 정보(PHG1120A01). 키는 앱 코드·커밋되는 파일에 두지 않고 `AppSecrets.local.xcconfig` → Info.plist로만 들어온다.
@@ -214,12 +215,7 @@ struct PostHogDiagnosticsUploader: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("gzip", forHTTPHeaderField: "Content-Encoding")
         request.httpBody = gz
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 120
-        configuration.waitsForConnectivity = false
-        let session = URLSession(configuration: configuration)
-        defer { session.finishTasksAndInvalidate() }
+        let session = PlanAnalyticsLink.shared
         do {
             let (data, response) = try await session.data(for: request)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -502,6 +498,11 @@ enum PlanMainHangWatch {
         observer = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
             Task { @MainActor in activeSince = ProcessInfo.processInfo.systemUptime }
         }
+        for (name, value) in [(UIApplication.didEnterBackgroundNotification, false), (UIApplication.willEnterForegroundNotification, true)] {
+            _ = NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                PlanAnalyticsLink.isForeground.withLock { $0 = value }
+            }
+        }
         Task(priority: .utility) { await watch() }
     }
 
@@ -509,6 +510,8 @@ enum PlanMainHangWatch {
     nonisolated private static func watch() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: interval)
+            // 뒤에 있을 때는 재지 않으니 본 스레드도 깨우지 않는다(PRF1211A03).
+            guard PlanAnalyticsLink.isForeground.withLock({ $0 }) else { continue }
             let sent = ProcessInfo.processInfo.systemUptime
             await MainActor.run { arrived(sent: sent) }
         }
@@ -533,4 +536,17 @@ enum PlanMainHangWatch {
         default: "3000+"
         }
     }
+}
+
+/// 분석 전송이 함께 쓰는 연결(이벤트마다 새 연결을 맺지 않는다)과 앱이 앞에 있는지.
+enum PlanAnalyticsLink {
+    static let shared: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 120
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }()
+
+    static let isForeground = OSAllocatedUnfairLock(initialState: true)
 }

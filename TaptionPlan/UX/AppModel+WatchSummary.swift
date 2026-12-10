@@ -442,7 +442,8 @@ extension AppModel {
             let linkedPlan = summary.linkedPlanID.flatMap { planID in
                 snapshot.plans.first { $0.id == planID }
             }
-            snapshot.actuals = AppleWatchSensorActivityEngine.upserting(
+            // 모아서 한 번만 쓴다. 쓸 때마다 전체 기록을 견주고 화면에 알린다(PRF1211A03).
+            var actuals = AppleWatchSensorActivityEngine.upserting(
                 interpretedSummary,
                 into: snapshot.actuals,
                 linkedPlan: linkedPlan,
@@ -450,14 +451,18 @@ extension AppModel {
                 homeWindow: homeWindow,
                 vitals: vitals
             )
-            snapshot.actuals = WatchHomeWindow.trimmingAwayFromHome(snapshot.actuals, away: awayFromHomeSpans(), asOf: Date())
+            actuals = WatchHomeWindow.trimmingAwayFromHome(actuals, away: awayFromHomeSpans(), asOf: Date())
+            snapshot.actuals = ActualRecordSuppressionEngine.visibleRecords(
+                from: actuals,
+                suppressedIDs: snapshot.settings.suppressedActualIDs
+            )
         } else {
             removeWatchRecordsAwaitingAnswer(for: summary)
+            snapshot.actuals = ActualRecordSuppressionEngine.visibleRecords(
+                from: snapshot.actuals,
+                suppressedIDs: snapshot.settings.suppressedActualIDs
+            )
         }
-        snapshot.actuals = ActualRecordSuppressionEngine.visibleRecords(
-            from: snapshot.actuals,
-            suppressedIDs: snapshot.settings.suppressedActualIDs
-        )
         // 적용 표시·응답(ack)은 이 저장이 끝나야 한다. 진행 중인 다른 저장에 합쳐 미루면 적용이 실패로 끝나
         // 재전송 때까지 응답하지 못한다. 강제 저장도 앞선 쓰기 뒤에 줄을 선다(REV1117A03).
         guard await persistDeviceLocalSnapshot(force: true) else { return false }

@@ -1429,10 +1429,10 @@ extension FeatureEngineTests {
         // 한 달 전의 무관한 기록 둘, 예전 방식의 세션 통짜 기록(먼 과거, id가 세션 id), 같은 세션의 옛 조각.
         let far = base.addingTimeInterval(-30 * 86_400)
         let existing = [
-            ActualRecord(title: "업무", categoryID: "work", startedAt: far, endedAt: far.addingTimeInterval(3_600), source: .location),
-            ActualRecord(title: "걷기", categoryID: "movement", startedAt: far.addingTimeInterval(7_200), endedAt: far.addingTimeInterval(9_000), source: .appleWatch),
-            ActualRecord(id: sessionID, title: "집안일", categoryID: "activity", startedAt: far, endedAt: base, source: .appleWatch, sensorChunkID: sessionID),
-            ActualRecord(title: "집안일", categoryID: "activity", startedAt: far.addingTimeInterval(86_400), endedAt: far.addingTimeInterval(90_000), source: .appleWatch, behavior: WatchBehaviorKind.housework.rawValue, sensorChunkID: sessionID),
+            ActualRecord(planID: nil, title: "업무", categoryID: "work", startedAt: far, endedAt: far.addingTimeInterval(3_600), source: .location),
+            ActualRecord(planID: nil, title: "걷기", categoryID: "movement", startedAt: far.addingTimeInterval(7_200), endedAt: far.addingTimeInterval(9_000), source: .appleWatch),
+            ActualRecord(id: sessionID, planID: nil, title: "집안일", categoryID: "activity", startedAt: far, endedAt: base, source: .appleWatch, sensorChunkID: sessionID),
+            ActualRecord(planID: nil, title: "집안일", categoryID: "activity", startedAt: far.addingTimeInterval(86_400), endedAt: far.addingTimeInterval(90_000), source: .appleWatch, behavior: WatchBehaviorKind.housework.rawValue, sensorChunkID: sessionID),
         ]
         let whole = applyingAmbient(summaries, to: existing)
 

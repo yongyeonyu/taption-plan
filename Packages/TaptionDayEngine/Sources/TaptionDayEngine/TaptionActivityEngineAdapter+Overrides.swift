@@ -182,7 +182,9 @@ extension TaptionActivityEngineAdapter {
                 start: actual.startedAt,
                 end: actual.endedAt ?? actual.startedAt.addingTimeInterval(1)
             )
-            return !normalized.contains { actualSpan.intersection(with: $0) != nil }
+            // `normalized`는 시작 순으로 정렬된 서로 안 겹치는 구간이라 겹칠 수 있는 곳만 본다(PRF1211A03).
+            return !normalized[overlapRange(of: actualSpan, in: normalized) { $0 }]
+                .contains { actualSpan.intersection(with: $0) != nil }
         }
         // 구간마다 모든 기록을 다시 훑으면 기록 수 × 수면 구간 수만큼 돈다(둘 다 날마다 늘어난다).
         // 확정 수면 기록만 한 번 모아 두고 구간으로 찾는다. 같은 구간이 여럿이면 전처럼 앞의 것을 쓴다(PRF1209A01).
@@ -203,6 +205,25 @@ extension TaptionActivityEngineAdapter {
         return (preserved + freshSleep).sorted(by: isInStoredOrder)
     }
 
+    /// 시작 순으로 정렬되고 서로 안 겹치는 구간 목록에서 `span`과 겹칠 수 있는 범위. 넉넉하게 잡으므로
+    /// 실제로 겹치는지는 부르는 쪽이 다시 본다.
+    static func overlapRange<Element>(
+        of span: TimeSpan, in items: [Element], span itemSpan: (Element) -> TimeSpan
+    ) -> Range<Int> {
+        var low = 0, high = items.count
+        while low < high {
+            let middle = (low + high) / 2
+            if itemSpan(items[middle]).end < span.start { low = middle + 1 } else { high = middle }
+        }
+        let first = low
+        high = items.count
+        while low < high {
+            let middle = (low + high) / 2
+            if itemSpan(items[middle]).start <= span.end { low = middle + 1 } else { high = middle }
+        }
+        return first..<max(first, low)
+    }
+
     /// 실제 기록을 두는 순서: 시작 시각, 같으면 id. 저장소에서 읽은 직후에도 이 순서로 맞춘다(PRF1210A03).
     /// 읽은 순서가 이와 다르면 시작 정리가 순서만 바꾼 것을 「기록이 바뀜」으로 보고 오늘 화면을 한 번 더 계산했다.
     public static func isInStoredOrder(_ lhs: ActualRecord, _ rhs: ActualRecord) -> Bool {
@@ -214,13 +235,20 @@ extension TaptionActivityEngineAdapter {
         _ overrides: [ActivityClassificationOverride],
         to actuals: [ActualRecord]
     ) -> [ActualRecord] {
-        actuals.flatMap { actual -> [ActualRecord] in
+        // 확정 수면처럼 시작 순으로 정렬되고 서로 안 겹치는 덮어쓰기는 기록마다 전부 보지 않고
+        // 겹칠 수 있는 범위만 본다. 밤이 쌓일수록 기록 수 × 밤 수로 늘던 일이다(PRF1211A03).
+        let isOrdered = overrides.allSatisfy { $0.span.start <= $0.span.end }
+            && overrides.indices.dropFirst().allSatisfy { overrides[$0 - 1].span.end <= overrides[$0].span.start }
+        return actuals.flatMap { actual -> [ActualRecord] in
             guard actual.source != .manual else { return [actual] }
             let originalSpan = TimeSpan(
                 start: actual.startedAt,
                 end: actual.endedAt ?? actual.startedAt.addingTimeInterval(1)
             )
-            let relevant = overrides.filter { override in
+            let candidates = isOrdered
+                ? overrides[overlapRange(of: originalSpan, in: overrides) { TimeSpan(start: $0.span.start, end: $0.span.end) }]
+                : overrides[...]
+            let relevant = candidates.filter { override in
                 let span = TimeSpan(start: override.span.start, end: override.span.end)
                 return originalSpan.intersection(with: span) != nil
             }

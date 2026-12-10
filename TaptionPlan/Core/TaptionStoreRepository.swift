@@ -495,6 +495,8 @@ actor TaptionStoreRepository: PlanDataRepository {
             // 지난 저장과 같은 자리·같은 id인 채 내용만 바뀐 항목을 한 번 훑어 찾는다(PRF1209A01).
             // 이동 중에는 수만 건 가운데 오늘 것 한두 건만 바뀌는데, 예전에는 그때마다 모든 항목의 id 글자열과
             // 해시를 다시 만들었다. 자리가 어긋났으면(더하기·지우기·순서 바뀜) 아래의 전체 비교로 간다.
+            // 지난 저장과 같은 배열이면(버퍼가 같으면 바로 끝난다) 볼 것이 없다.
+            if let synced, synced == items { return }
             var changedOnly: [T]?
             if let synced, synced.count == items.count {
                 var changed: [T] = []

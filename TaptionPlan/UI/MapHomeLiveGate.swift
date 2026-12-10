@@ -52,3 +52,12 @@ struct MapHomeHeldValue<Value> {
         return held
     }
 }
+
+/// 지도를 통째로 가리는 여행 화면이 떠 있는 동안 화랑이 그리기만 멈춘다(PRF1211A03).
+/// `MapHomeLiveGate`와 달리 홈의 다른 갱신(위치 표시·작업)은 건드리지 않는다.
+@MainActor
+@Observable
+final class MapHomeCatPause {
+    static let shared = MapHomeCatPause()
+    var isHidden = false
+}

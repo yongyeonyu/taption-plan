@@ -127,7 +127,7 @@ struct MapHomeMenuCatPicker: View {
                     Label {
                         Text(language.runtimeText(coat.displayName, coat.englishName) + (selected == coat ? " ✓" : ""))
                     } icon: {
-                        Image(uiImage: HwarangDiagnostics.frame(scene: .walkLoop, sec: 0.7, side: 44, small: true, coat: .named(coat.catStyle.rawValue)))
+                        Image(uiImage: MapHomeMenuCatIcons.image(for: coat.catStyle.rawValue))
                     }
                 }
             }
@@ -191,5 +191,18 @@ struct MapHomeMenuHeaderCat: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// 메뉴 항목의 고양이 그림. 메뉴가 다시 그려질 때마다 세 마리를 새로 그리지 않게 한 번 그려 둔다(PRF1211A03).
+@MainActor
+enum MapHomeMenuCatIcons {
+    private static var images: [String: UIImage] = [:]
+
+    static func image(for style: String) -> UIImage {
+        if let image = images[style] { return image }
+        let image = HwarangDiagnostics.frame(scene: .walkLoop, sec: 0.7, side: 44, small: true, coat: .named(style))
+        images[style] = image
+        return image
     }
 }

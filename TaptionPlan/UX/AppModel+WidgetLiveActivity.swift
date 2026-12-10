@@ -124,7 +124,8 @@ extension AppModel {
     ) {
         if !TaptionExternalPrivacyStore.isLocked,
            let categoryID = TaptionCurrentActivityPolicy.categoryID(
-            actuals: actuals ?? snapshot.actuals,
+            // 지금 하는 일을 찾는 데는 그 시각 언저리의 기록이면 된다(20초마다 전체 기록을 훑었다, PRF1211A03).
+            actuals: actuals ?? snapshot.actuals.near(day: date),
             plans: snapshot.plans,
             at: date,
             latestSavedAt: lastSensorSavedAt,
