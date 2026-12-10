@@ -164,8 +164,8 @@ extension MapHomeView {
            let day = MapHomeGrowthPolicy.date(for: key, calendar: calendar),
            calendar.startOfDay(for: day) < calendar.startOfDay(for: now) {
             history.season.pendingDayQualified = MapHomeGrowthPolicy.qualifiesDay(
-                actuals: model.snapshot.actuals,
-                travel: model.snapshot.travel,
+                actuals: model.snapshot.actuals.near(day: calendar.startOfDay(for: day)),
+                travel: model.snapshot.travel.near(day: calendar.startOfDay(for: day)),
                 on: day,
                 asOf: now,
                 calendar: calendar

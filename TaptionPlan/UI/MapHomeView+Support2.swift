@@ -287,7 +287,7 @@ extension MapHomeView {
         var values = MapHomeCalendarTimeTotalsPolicy.totals(
             actuals: snap?.actuals ?? [], travel: snap?.travel ?? [], stays: snap?.places ?? [],
             placeKinds: placeKinds, month: start, asOf: .now, calendar: calendar,
-            sealed: model.sealedDays
+            sealed: model.sealedDays, onlyDay: start
         )[start] ?? [:]
         if let steps = dayStepCount {
             values[MapHomeCalendarTimeKind.steps.rawValue] = Double(steps)
@@ -767,7 +767,7 @@ extension MapHomeView {
             loaded += 1
             let totals = MapHomeCalendarTimeTotalsPolicy.totals(
                 actuals: data.actuals, travel: data.travel, stays: data.places,
-                placeKinds: placeKinds, month: day, asOf: .now, calendar: calendar
+                placeKinds: placeKinds, month: day, asOf: .now, calendar: calendar, onlyDay: day
             )
             if let values = totals[day] { result[day] = values; withRecords += 1 }
         }

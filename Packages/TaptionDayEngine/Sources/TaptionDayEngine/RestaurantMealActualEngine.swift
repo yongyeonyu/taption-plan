@@ -116,7 +116,10 @@ public enum RestaurantMealActualEngine: Sendable {
             guard actual.categoryID == "work" || actual.categoryID == "study" || isAutomaticWalkSession(actual),
                   !ActualRecord.userOwned(actual, activityCorrections: activityCorrections)
             else { return [actual] }
-            var pieces = [actual.span(asOf: asOf)]
+            let whole = actual.span(asOf: asOf)
+            // 겹치는 식사가 없으면 조각을 만들지 않는다(기록마다 전체 식사를 돌며 배열을 새로 만들었다, PRF1211A01).
+            guard meals.contains(where: { whole.intersection(with: $0) != nil }) else { return [actual] }
+            var pieces = [whole]
             for meal in meals {
                 pieces = pieces.flatMap { piece -> [TimeSpan] in
                     guard piece.intersection(with: meal) != nil else { return [piece] }

@@ -559,20 +559,26 @@ extension AppModel {
         existingReadings: [SensorReading]
     ) -> [SensorReading] {
         let locationGap: TimeInterval = 5 * 60
+        // 사진마다 그날 위치 전체를 훑지 않게 시각을 정렬해 두고 가까운 것만 본다(PRF1211A01).
         let existingLocationTimes = existingReadings
             .filter { $0.point != nil }
             .map(\.timestamp)
+            .sorted()
+        func hasLocation(near date: Date) -> Bool {
+            var low = 0, high = existingLocationTimes.count
+            while low < high {
+                let middle = (low + high) / 2
+                if existingLocationTimes[middle] < date.addingTimeInterval(-locationGap) { low = middle + 1 } else { high = middle }
+            }
+            return low < existingLocationTimes.count && existingLocationTimes[low] <= date.addingTimeInterval(locationGap)
+        }
         return snapshot.photos
             .filter {
                 span.contains($0.capturedAt)
                     && $0.location != nil
                     && !$0.isHiddenFromTimeline
             }
-            .filter { photo in
-                !existingLocationTimes.contains {
-                    abs($0.timeIntervalSince(photo.capturedAt)) <= locationGap
-                }
-            }
+            .filter { photo in !hasLocation(near: photo.capturedAt) }
             .map { photo in
                 SensorReading(
                     id: UUID(),

@@ -30,6 +30,18 @@ enum MapHomeWeatherTimelineMath {
 
     /// 같은 날·같은 날씨 값이면 지난 계산을 그대로 쓴다. 홈 화면이 다시 그려질 때마다 구간을 새로 묶으면
     /// 위에 뜬 시트(가계부)의 스크롤이 끊겼다(LGS1115A01).
+    @MainActor private static var completeCache: (input: [WeatherContext], output: [WeatherContext])?
+
+    /// 값이 온전한 날씨만. 같은 배열이면 지난 결과(같은 저장 공간)를 돌려줘, 그릴 때마다 전체를 새로 거르고
+    /// 구간 캐시 열쇠를 원소마다 비교하던 일을 없앤다(PRF1211A01).
+    @MainActor
+    static func completeContexts(_ contexts: [WeatherContext]) -> [WeatherContext] {
+        if let completeCache, completeCache.input == contexts { return completeCache.output }
+        let output = contexts.filter(MapHomeWeatherDisplayPolicy.isComplete)
+        completeCache = (contexts, output)
+        return output
+    }
+
     @MainActor
     static func cachedPersistentSpans(
         for date: Date,

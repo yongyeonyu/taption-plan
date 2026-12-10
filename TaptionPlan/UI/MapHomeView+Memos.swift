@@ -744,7 +744,7 @@ extension MapHomeView {
                   result[day] == nil,
                   let data = await model.cachedPlanDayDataSnapshot(for: day) else { continue }
             let statuses = MapHomeCalendarLogStatusPolicy.statuses(
-                actuals: data.actuals, travel: data.travel, month: day, asOf: .now, calendar: calendar
+                actuals: data.actuals, travel: data.travel, month: day, asOf: .now, calendar: calendar, onlyDay: day
             )
             if let status = statuses[day] { result[day] = status; filled += 1 }
         }

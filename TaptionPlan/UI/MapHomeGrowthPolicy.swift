@@ -306,11 +306,12 @@ struct MapHomeGrowthHistory: Codable, Equatable {
 enum MapHomeGrowthPolicy {
     static let storageKey = "taption.mapHome.growth.v1"
 
-    static var localCalendar: Calendar {
+    /// 쓸 때마다 새로 만들지 않는다(PRF1211A01). 시간대는 `.autoupdatingCurrent`라 바뀌면 따라간다.
+    static let localCalendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .autoupdatingCurrent
         return calendar
-    }
+    }()
 
     /// 주간 보상은 날짜로 7일마다 하나(그해 7·14·21…째 날, HLV1113A01 대표 결정 2026-11-13: 미확인을 다 채워야 받던 조건을 없앰).
     /// 다음 보상까지 남은 일수(1~7)를 돌려준다.

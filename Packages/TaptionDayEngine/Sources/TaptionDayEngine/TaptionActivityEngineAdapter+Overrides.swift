@@ -29,12 +29,14 @@ extension TaptionActivityEngineAdapter {
                 end: gap.endedAt ?? gap.startedAt
             )
             guard gapSpan.duration > 0 else { return [] }
-            let preceding = protected
-                .filter { ($0.endedAt ?? $0.startedAt) <= gapSpan.start }
-                .max { ($0.endedAt ?? $0.startedAt) < ($1.endedAt ?? $1.startedAt) }
-            let following = protected
-                .filter { $0.startedAt >= gapSpan.end }
-                .min { $0.startedAt < $1.startedAt }
+            // 빈 구간마다 전체 기록을 걸러 새 배열을 만들지 않고 한 번 훑는다(PRF1211A01). 같은 값이면 앞의 것을 고르는 것도 예전과 같다.
+            var preceding: ActualRecord?
+            var following: ActualRecord?
+            for record in protected {
+                let end = record.endedAt ?? record.startedAt
+                if end <= gapSpan.start, preceding.map({ ($0.endedAt ?? $0.startedAt) < end }) ?? true { preceding = record }
+                if record.startedAt >= gapSpan.end, following.map({ record.startedAt < $0.startedAt }) ?? true { following = record }
+            }
             let inferred = gapEngine.infer(.init(
                 span: .init(start: gapSpan.start, end: gapSpan.end),
                 evidence: allEvidence,

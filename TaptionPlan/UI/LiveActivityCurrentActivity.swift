@@ -16,9 +16,10 @@ extension AppModel {
     ) -> (title: String, categoryID: String, systemImage: String, startedAt: Date)? {
         guard !TaptionExternalPrivacyStore.isLocked else { return nil }
         let dayStart = calendar.startOfDay(for: date)
+        // 저장할 때마다 불리므로 전체 기록이 아니라 그날 언저리만 넘긴다(PRF1211A01). 엔진은 그날과 겹치는 것만 쓴다.
         let segments = MapHomeTimeRailSegmentEngine.segments(
-            from: snapshot.actuals,
-            travel: snapshot.travel,
+            from: snapshot.actuals.near(day: dayStart),
+            travel: snapshot.travel.near(day: dayStart),
             on: dayStart,
             asOf: date,
             calendar: calendar
@@ -37,5 +38,20 @@ extension AppModel {
             to: dayStart
         ) ?? date
         return (segment.title, segment.categoryID, systemImage, startedAt)
+    }
+}
+
+extension Array where Element == ActualRecord {
+    /// 그날 앞뒤 하루 안에 걸친 기록만. 끝나지 않은 기록은 남긴다. 하루치 계산에 전체 기록을 넘기지 않으려고 쓴다(PRF1211A01).
+    func near(day start: Date) -> [ActualRecord] {
+        let from = start.addingTimeInterval(-86_400), to = start.addingTimeInterval(2 * 86_400)
+        return filter { $0.startedAt < to && ($0.endedAt ?? .distantFuture) > from }
+    }
+}
+
+extension Array where Element == TravelSegment {
+    func near(day start: Date) -> [TravelSegment] {
+        let from = start.addingTimeInterval(-86_400), to = start.addingTimeInterval(2 * 86_400)
+        return filter { $0.span.start < to && $0.span.end > from }
     }
 }

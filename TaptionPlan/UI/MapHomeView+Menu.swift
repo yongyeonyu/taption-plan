@@ -328,7 +328,8 @@ extension MapHomeView {
         let steps = MapHomeCounterTimelinePolicy.stepCount(readings: currentDayReadings, cutoff: cutoff)
         let meters = MapHomeCounterTimelinePolicy.travelMeters(
             segments: displayDayDataSnapshot?.travel ?? [], cutoff: cutoff, day: selectedDaySpan)
-        let spent = LedgerDaySpending.total(day: model.selectedDate, cutoff: cutoff ?? now)
+        // 지출 칸을 켰을 때만 가계부를 훑는다(PRF1211A01).
+        let spent = enabledCounterKinds.contains(.spending) ? LedgerDaySpending.total(day: model.selectedDate, cutoff: cutoff ?? now) : 0
         return enabledCounterKinds.compactMap { kind in
             counterText(kind, seconds: seconds, steps: steps, meters: meters, spent: spent, showsZero: cutoff != nil)
                 .map { MapHomeCounterBadge(kind: kind, text: $0) }

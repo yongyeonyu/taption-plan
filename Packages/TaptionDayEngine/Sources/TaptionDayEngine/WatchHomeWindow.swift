@@ -50,12 +50,14 @@ public enum WatchHomeWindow: Sendable {
     /// 예전 판정으로 출근길·회사 시간까지 늘어난 기록을 고친다. 사용자가 고친 기록은 그대로 둔다.
     public static func trimmingAwayFromHome(_ records: [ActualRecord], away: [TimeSpan], asOf now: Date) -> [ActualRecord] {
         guard !away.isEmpty else { return records }
+        // 기록마다 다시 정렬하지 않는다(PRF1211A01).
+        let away = away.sorted(by: { $0.start < $1.start })
         return records.compactMap { record in
             guard record.source == .appleWatch, record.sensorChunkID != nil,
                   record.behavior == "housework", !ActualRecord.userOwned(record) else { return record }
             var start = record.startedAt
             var end = record.endedAt ?? now
-            for stay in away.sorted(by: { $0.start < $1.start }) where stay.start < end && start < stay.end {
+            for stay in away where stay.start < end && start < stay.end {
                 if stay.start <= start { start = max(start, stay.end) } else { end = min(end, stay.start) }
                 guard start < end else { break }
             }

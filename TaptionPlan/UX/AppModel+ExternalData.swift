@@ -829,7 +829,7 @@ extension AppModel {
             $0.span.intersection(with: today) != nil
         }.count
         let activityCount = AutomaticRecordTimelineEngine.activities(
-            from: snapshot.actuals,
+            from: snapshot.actuals.near(day: today.start),
             inside: today
         ).count
         Self.integrationLogger.notice(

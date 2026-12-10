@@ -17,7 +17,8 @@ enum MapHomeCalendarLogStatusPolicy {
         travel: [TravelSegment],
         month: Date,
         asOf now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        onlyDay: Date? = nil
     ) -> [Date: MapHomeCalendarLogStatus] {
         guard let first = calendar.date(from: calendar.dateComponents([.year, .month], from: month)),
               let end = calendar.date(byAdding: .month, value: 1, to: first),
@@ -32,13 +33,16 @@ enum MapHomeCalendarLogStatusPolicy {
         for offset in 0..<days.count {
             guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { continue }
             guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
-            let hasRecord = monthActuals.contains {
+            if let onlyDay, day != onlyDay { continue }
+            // 날마다 한 달 기록 전체를 엔진에 넘기지 않고 그날과 겹치는 것만 넘긴다(PRF1211A01). 엔진도 그날과 겹치는 것만 쓴다.
+            let dayActuals = monthActuals.filter {
                 let span = $0.span(asOf: now)
                 return span.start < dayEnd && day < span.end
-            } || monthTravel.contains { $0.span.start < dayEnd && day < $0.span.end }
-            guard hasRecord else { continue }
+            }
+            let dayTravel = monthTravel.filter { $0.span.start < dayEnd && day < $0.span.end }
+            guard !dayActuals.isEmpty || !dayTravel.isEmpty else { continue }
             let segments = MapHomeTimeRailSegmentEngine.segments(
-                from: monthActuals, travel: monthTravel, on: day, asOf: now, calendar: calendar
+                from: dayActuals, travel: dayTravel, on: day, asOf: now, calendar: calendar
             )
             guard !segments.isEmpty else { continue }
             result[day] = segments.contains { $0.categoryID == "unconfirmed" } ? .incomplete : .complete
@@ -227,7 +231,8 @@ enum MapHomeCalendarTimeTotalsPolicy {
         month: Date,
         asOf now: Date,
         calendar: Calendar,
-        sealed: [Date: TaptionSealedDay] = [:]
+        sealed: [Date: TaptionSealedDay] = [:],
+        onlyDay: Date? = nil
     ) -> [Date: [String: TimeInterval]] {
         guard let first = calendar.date(from: calendar.dateComponents([.year, .month], from: month)),
               let end = calendar.date(byAdding: .month, value: 1, to: first),
@@ -249,6 +254,8 @@ enum MapHomeCalendarTimeTotalsPolicy {
             guard let day = calendar.date(byAdding: .day, value: offset, to: first),
                   day <= now,
                   let dayEnd = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
+            // 하루 값만 필요한 곳은 그날만 계산한다(한 달 31일을 다 돌지 않는다, PRF1211A01).
+            if let onlyDay, day != onlyDay { continue }
             // 확정한 날은 다시 계산하지 않는다.
             if let digest = sealed[calendar.startOfDay(for: day)] {
                 var values = digest.metrics.mapValues { TimeInterval($0) }

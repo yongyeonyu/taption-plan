@@ -115,7 +115,7 @@ extension AppModel {
                 && !ActualRecord.userOwned($0, activityCorrections: snapshot.settings.activityCorrections)
                 && UnobservedAppSpans.covers(unobserved, $0.span(asOf: span.end))
         }.map(\.id)
-        if !stale.isEmpty { snapshot.actuals.removeAll { stale.contains($0.id) } }
+        if !stale.isEmpty { let staleIDs = Set(stale); snapshot.actuals.removeAll { staleIDs.contains($0.id) } }
         // Sparse refreshes are not evidence that an earlier inference vanished.
         guard !fresh.isEmpty else { return }
         let merged = ActivityClassificationLockEngine

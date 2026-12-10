@@ -351,17 +351,14 @@ public enum WeatherTimelineEngine: Sendable {
             }
             return $0.id.uuidString < $1.id.uuidString
         }) {
-            let previous = timeline
-                .filter {
-                    sameRawStream($0, context)
-                        && $0.observedAt <= context.observedAt
-                }
-                .max {
-                    if $0.observedAt != $1.observedAt {
-                        return $0.observedAt < $1.observedAt
-                    }
-                    return $0.id.uuidString < $1.id.uuidString
-                }
+            // 받은 줄마다 전체 날씨를 걸러 새 배열을 만들지 않고 한 번 훑는다(PRF1211A01).
+            var previous: WeatherContext?
+            for candidate in timeline where candidate.observedAt <= context.observedAt && sameRawStream(candidate, context) {
+                guard let current = previous else { previous = candidate; continue }
+                if current.observedAt != candidate.observedAt
+                    ? current.observedAt < candidate.observedAt
+                    : current.id.uuidString < candidate.id.uuidString { previous = candidate }
+            }
             guard let previous else {
                 changes.append(context)
                 timeline.append(context)

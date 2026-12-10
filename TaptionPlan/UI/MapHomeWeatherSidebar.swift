@@ -165,7 +165,7 @@ struct MapHomeWeatherSidebar: View {
         let dayStart = calendar.startOfDay(for: date)
         return MapHomeWeatherTimelineMath.cachedPersistentSpans(
             for: date,
-            contexts: contexts.filter(MapHomeWeatherDisplayPolicy.isComplete),
+            contexts: MapHomeWeatherTimelineMath.completeContexts(contexts),
             calendar: calendar,
             minimumTemperatureChangeCelsius:
                 MapHomeWeatherTimelineMath.fullDayTemperatureChangeCelsius

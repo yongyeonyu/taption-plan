@@ -85,6 +85,9 @@ extension AppModel {
                 return try? decoder.decode(WeatherContext.self, from: data)
             }
         guard !contexts.isEmpty else { return }
+        // 이미 다 들어 있으면 전체 날씨를 다시 합치지 않는다(같은 날을 다시 열 때마다 돌았다, PRF1211A01).
+        let known = Set(snapshot.weather.map(\.id))
+        guard contexts.contains(where: { !known.contains($0.id) }) else { return }
         snapshot.weather = WeatherTimelineEngine.coalesced(
             snapshot.weather + contexts
         )

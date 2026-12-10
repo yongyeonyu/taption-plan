@@ -113,7 +113,7 @@ struct MapHomeDailyCardContent {
         )
         var values = MapHomeCalendarTimeTotalsPolicy.totals(
             actuals: snapshot.actuals, travel: snapshot.travel, stays: snapshot.places,
-            placeKinds: placeKinds, month: start, asOf: now, calendar: calendar, sealed: sealedDays
+            placeKinds: placeKinds, month: start, asOf: now, calendar: calendar, sealed: sealedDays, onlyDay: start
         )[start] ?? [:]
         if let steps { values[MapHomeCalendarTimeKind.steps.rawValue] = Double(steps) }
         return MapHomeDailyCardContent(data: data, values: values)
