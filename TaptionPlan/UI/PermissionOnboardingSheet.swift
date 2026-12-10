@@ -40,7 +40,7 @@ struct PermissionOnboardingSheet: View {
     private let language = MapHomeLanguage.current
     @Environment(\.scenePhase) private var scenePhase
 
-    private static let features: [PermissionFeature] = [.location, .motion, .health, .photos, .calendar, .notifications]
+    private static let features: [PermissionFeature] = [.location, .motion, .health, .appUsage, .photos, .calendar, .notifications]
 
     private var steps: [PermissionOnboardingStep] {
         [
@@ -61,6 +61,12 @@ struct PermissionOnboardingSheet: View {
                 icon: "heart.text.square",
                 title: language.text("건강 데이터", "Health"),
                 detail: language.text("iPhone 건강 앱과 승인된 건강 앱의 걸음·운동·수면을 읽습니다. Apple Watch 기록도 함께 반영합니다.", "Reads steps, workouts, and sleep from Health and approved apps, including Apple Watch.")
+            ),
+            PermissionOnboardingStep(
+                feature: .appUsage,
+                icon: "hourglass",
+                title: language.text("앱 사용시간", "App usage"),
+                detail: language.text("이 기기에서 쓴 앱과 시간을 하루 타임라인에 보여주고, 워치 없이 잰 수면이 깨어 있던 시간을 가려내는 보조 근거로 씁니다. 기록은 이 기기 밖으로 나가지 않습니다.", "Shows the apps and time used on this device on your day timeline and helps the watch-free sleep estimate tell when you were awake. Nothing leaves this device.")
             ),
             PermissionOnboardingStep(
                 feature: .photos,
@@ -319,7 +325,9 @@ struct PermissionOnboardingSheet: View {
     }
 
     private var hasDeniedPermission: Bool {
-        Self.features.contains { model.permissionState(for: $0) == .denied }
+        Self.features.contains {
+            model.permissionState(for: $0) == .denied && !isOptionalWithoutEvidence($0)
+        }
     }
 
     private func stateText(_ step: PermissionOnboardingStep) -> String {
@@ -332,6 +340,12 @@ struct PermissionOnboardingSheet: View {
             isLocationAlways: model.sensorService?.hasAlwaysLocationAuthorization() == true,
             language: language
         )
+    }
+
+    /// 승인받지 않아도 앱이 그대로 돌아가는 권한인가. 앱 사용 기록은 오지 않는 것이
+    /// 정상인 기기·지역이 있어(비유럽연합) 「모두 허용됨」과 설정 열기를 막지 않는다.
+    private func isOptionalWithoutEvidence(_ feature: PermissionFeature) -> Bool {
+        feature == .appUsage && model.permissionState(for: .appUsage) == .unavailable
     }
 
     private func request(_ step: PermissionOnboardingStep) async {
@@ -364,6 +378,10 @@ struct PermissionOnboardingSheet: View {
             // 시뮬레이터처럼 팝업 없이 끝나는 기기가 있다. 상태는 실제 값만 줄에 보여 주고 다음으로 간다.
             return true
         case .health: return await model.requestHealth()
+        case .appUsage:
+            // 앱 사용 기록이 오지 않아도(미승인·비유럽연합·구형 iOS) 정상이다 — 수면과 하루는 다른 근거로 기록된다.
+            await model.requestAppUsageAuthorization()
+            return true
         case .calendar: return await model.requestCalendar()
         case .notifications: return await model.requestNotifications()
         case .photos:
@@ -399,7 +417,9 @@ struct PermissionOnboardingSheet: View {
     }
 
     private var isAllAllowed: Bool {
-        liveActivitiesEnabled && Self.features.allSatisfy { model.permissionState(for: $0).isGranted }
+        liveActivitiesEnabled && Self.features.allSatisfy {
+            model.permissionState(for: $0).isGranted || isOptionalWithoutEvidence($0)
+        }
     }
 
     private var allowAllButton: some View {

@@ -135,6 +135,8 @@ final class AssistantDigestTests: XCTestCase {
     }
 
     /// 기록 형식은 바꾸지 않았다. 새 칸이 하나도 없는 옛 기록이 그대로 읽히고 반영한 날로 묶인다.
+    /// 한 달 보관 기한을 보는 시점(now)은 고정한다. 실제 날짜를 쓰면 시험이 지난 날짜의 기록을
+    /// 기한 지난 것으로 버려 실행일마다 결과가 바뀐다(2026-12-10 CI 실패).
     func testOldLogEntriesStillDecodeAndLandOnTheAppliedDay() throws {
         let applied = at(9).timeIntervalSinceReferenceDate
         let json = """
@@ -145,7 +147,7 @@ final class AssistantDigestTests: XCTestCase {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("aba-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         try Data(json.utf8).write(to: file)
-        let log = AssistantActionLog.load(from: file)
+        let log = AssistantActionLog.load(from: file, now: at(9).addingTimeInterval(60))
         XCTAssertEqual(log.map(\.commandID), ["old"])
         let digest = AssistantDigest.day(log, on: at(0), calendar: calendar)
         XCTAssertEqual(digest.items.map(\.state), [.undoable])

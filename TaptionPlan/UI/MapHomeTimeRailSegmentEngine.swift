@@ -547,9 +547,14 @@ enum MapHomeTimeRailSegmentEngine {
 
     private static func title(for actual: ActualRecord) -> String {
         let categoryID = RecordAnalysisCategoryPolicy.categoryID(for: actual)
-        return categoryID == "movement"
-            ? MovementPresentation.title(for: actual)
-            : actual.title
+        if categoryID == "movement" {
+            return MovementPresentation.title(for: actual)
+        }
+        // 휴대폰 근거로 잡은 수면은 화면에서도 「추정」으로 드러낸다(SLP1210A01).
+        if categoryID == "sleep" {
+            return SleepProvenance.displayTitle(for: actual)
+        }
+        return actual.title
     }
 
     private static func title(for segment: TravelSegment) -> String {

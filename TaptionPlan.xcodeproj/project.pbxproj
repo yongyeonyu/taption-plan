@@ -2877,6 +2877,12 @@
 							com.apple.ApplicationGroups.iOS = {
 								enabled = 1;
 							};
+							com.apple.FamilyControls = {
+								enabled = 1;
+							};
+							com.apple.FamilyControls.AppAndWebsiteUsage = {
+								enabled = 1;
+							};
 							com.apple.HealthKit = {
 								enabled = 1;
 							};

@@ -133,7 +133,7 @@ extension AppModel {
                 && actual.span(asOf: night.end).intersection(with: night) != nil
         }
         let home = settings.frequentPlaces.first { $0.kind == .home && $0.isAutomaticRecordingEnabled }
-        let records = PhoneSleepScoreAdapter.records(
+        let assessment = PhoneSleepScoreAdapter.assess(
             night: night,
             readings: readings,
             motionActivities: motionActivities,
@@ -141,14 +141,20 @@ extension AppModel {
             homePoint: home?.point,
             homeRadiusMeters: home?.radiusMeters ?? 100,
             wearableSleepSpans: sleepSessions.map(\.span)
-        ).filter { !snapshot.settings.suppressedActualIDs.contains($0.id) }
+        )
+        let records = assessment.records.filter { !snapshot.settings.suppressedActualIDs.contains($0.id) }
+        // 어느 근거로 그 밤을 판정했는지(워치 / HealthKit / 휴대폰 추정 / 근거 부족)를 기기 안에 남긴다.
         TaptionDiagnosticsLog.record(
             "sleep_score_completed",
             fields: [
+                "tier": assessment.tier.rawValue,
+                "reason": assessment.reason,
+                "score": assessment.verdict.map { String($0.score) } ?? "none",
+                "evidence_kinds": assessment.verdict?.evidence.map(\.rawValue).joined(separator: ";") ?? "none",
                 "readings": String(readings.count),
                 "motion_activities": String(motionActivities.count),
                 "records": String(records.count),
-                "evidence": records.first?.evidence.joined(separator: ";") ?? "none",
+                "factors": assessment.verdict?.factors.joined(separator: ";") ?? "none",
             ]
         )
         guard !records.isEmpty else { return }

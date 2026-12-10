@@ -190,7 +190,11 @@ enum FirstRunTutorialPolicy {
         case .limited:
             return language.text("일부 허용", "Partly allowed")
         case .unavailable:
-            return language.text("사용 불가", "Unavailable")
+            // 앱 사용 기록이 오지 않는 기기·지역(비유럽연합)은 사용 불가가 아니라
+            // 「앱 기록 없이 판정」 정상 상태다(SLP1210A01).
+            return feature == .appUsage
+                ? language.text("앱 기록 없이 판정", "Estimated without it")
+                : language.text("사용 불가", "Unavailable")
         case .authorized:
             switch feature {
             case .location where isLocationAlways: return language.text("항상 허용", "Always")
