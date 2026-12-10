@@ -1414,6 +1414,37 @@ extension FeatureEngineTests {
         }
     }
 
+    /// 묶음이 건드릴 수 있는 기록만 떼어 반영해도 전체 기록에 반영한 것과 결과가 같다(PRF1211A02).
+    func testWatchSummariesAppliedToTheirScopeMatchApplyingToEverything() {
+        let base = makeDate(2026, 11, 6, 9)
+        let sessionID = UUID()
+        let busy: [(WatchBehaviorKind, TimeInterval, TimeInterval, [String])] = [
+            (.walking, 0, 120, []), (.unknown, 120, 420, [WatchBehaviorClassifier.irregularMotionEvidence]), (.stationary, 420, 600, []),
+        ]
+        let summaries = [
+            ambientSummary(sessionID: sessionID, sequence: 1, start: base, standardDeviation: 0.07, segments: busy),
+            ambientSummary(sessionID: sessionID, sequence: 601, start: base.addingTimeInterval(600), standardDeviation: 0.08, segments: busy),
+            ambientSummary(sessionID: sessionID, sequence: 100_001, start: base.addingTimeInterval(28 * 3_600), standardDeviation: 0.06, segments: busy),
+        ]
+        // 한 달 전의 무관한 기록 둘, 예전 방식의 세션 통짜 기록(먼 과거, id가 세션 id), 같은 세션의 옛 조각.
+        let far = base.addingTimeInterval(-30 * 86_400)
+        let existing = [
+            ActualRecord(title: "업무", categoryID: "work", startedAt: far, endedAt: far.addingTimeInterval(3_600), source: .location),
+            ActualRecord(title: "걷기", categoryID: "movement", startedAt: far.addingTimeInterval(7_200), endedAt: far.addingTimeInterval(9_000), source: .appleWatch),
+            ActualRecord(id: sessionID, title: "집안일", categoryID: "activity", startedAt: far, endedAt: base, source: .appleWatch, sensorChunkID: sessionID),
+            ActualRecord(title: "집안일", categoryID: "activity", startedAt: far.addingTimeInterval(86_400), endedAt: far.addingTimeInterval(90_000), source: .appleWatch, behavior: WatchBehaviorKind.housework.rawValue, sensorChunkID: sessionID),
+        ]
+        let whole = applyingAmbient(summaries, to: existing)
+
+        let scope = WatchSummaryScope(summaries)
+        let scoped = existing.filter { !scope.contains($0) } + applyingAmbient(summaries, to: existing.filter(scope.contains))
+
+        func key(_ record: ActualRecord) -> String { "\(record.id)|\(record.startedAt.timeIntervalSince1970)|\(record.endedAt?.timeIntervalSince1970 ?? -1)|\(record.behavior ?? "")" }
+        XCTAssertEqual(Set(scoped.map(key)), Set(whole.map(key)))
+        XCTAssertEqual(scoped.count, whole.count)
+        XCTAssertEqual(existing.filter { !scope.contains($0) }.count, 2)
+    }
+
     func testAmbientSessionSpanningDaysDoesNotBecomeOneHouseworkRecord() {
         // 실제 기록: 세션 하나가 4.3일 동안 「집안일」 기록 하나로 이어졌다.
         let base = makeDate(2026, 11, 6, 9)

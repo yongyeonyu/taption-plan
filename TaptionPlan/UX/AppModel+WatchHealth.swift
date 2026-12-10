@@ -423,20 +423,45 @@ extension AppModel {
     }
 
     func isWatchSummaryAtHome(
-        _ summary: TaptionWatchSensorSummary
+        _ summary: TaptionWatchSensorSummary,
+        stays: WatchHomeStays? = nil
     ) -> Bool {
-        watchSummaryHomeWindow(summary) != nil
+        watchSummaryHomeWindow(summary, stays: stays) != nil
+    }
+
+    /// 집 판정에 쓰는 집·집 체류·다른 곳 체류. 묶음 여러 개를 한꺼번에 볼 때 한 번만 만든다.
+    /// 예전에는 묶음마다 전체 장소 기록을 이름으로 네 번 걸렀다(PRF1211A02).
+    struct WatchHomeStays {
+        let homes: [FrequentPlace]
+        let home: [TimeSpan]
+        let other: [TimeSpan]
+    }
+
+    func watchHomeStays() -> WatchHomeStays {
+        let homes = snapshot.settings.frequentPlaces.filter {
+            $0.kind == .home && $0.point != nil
+                && $0.isAutomaticRecordingEnabled
+        }
+        guard !homes.isEmpty else { return WatchHomeStays(homes: [], home: [], other: []) }
+        var home: [TimeSpan] = [], other: [TimeSpan] = []
+        for place in snapshot.places {
+            if homes.contains(where: { place.displayName == $0.name || place.placeKey == $0.stablePlaceKey }) {
+                home.append(place.span)
+            } else {
+                other.append(place.span)
+            }
+        }
+        return WatchHomeStays(homes: homes, home: home, other: other)
     }
 
     /// 시계 묶음 가운데 집에 있던 시간. 집 체류와 조금만 겹쳐도 묶음 전체를 집으로 보면
     /// 집을 나선 뒤 출근길·회사 시간까지 「집안일」이 된다(HSW1120A01). 겹친 부분만 돌려준다.
     func watchSummaryHomeWindow(
-        _ summary: TaptionWatchSensorSummary
+        _ summary: TaptionWatchSensorSummary,
+        stays: WatchHomeStays? = nil
     ) -> TimeSpan? {
-        let homes = snapshot.settings.frequentPlaces.filter {
-            $0.kind == .home && $0.point != nil
-                && $0.isAutomaticRecordingEnabled
-        }
+        let stays = stays ?? watchHomeStays()
+        let homes = stays.homes
         guard !homes.isEmpty else { return nil }
         func isHome(_ point: GeoPoint) -> Bool {
             homes.contains {
@@ -445,18 +470,7 @@ extension AppModel {
             }
         }
         let span = TimeSpan(start: summary.startedAt, end: max(summary.startedAt, summary.endedAt))
-        let homeStays = snapshot.places.filter { place in
-            homes.contains { home in
-                place.displayName == home.name
-                    || place.placeKey == home.stablePlaceKey
-            }
-        }.map(\.span)
-        let otherStays = snapshot.places.filter { place in
-            !homes.contains { home in
-                place.displayName == home.name
-                    || place.placeKey == home.stablePlaceKey
-            }
-        }.map(\.span)
+        let homeStays = stays.home, otherStays = stays.other
         let route = (summary.routePoints ?? []).map { point in
             (point.capturedAt, isHome(GeoPoint(
                 latitude: point.latitude,

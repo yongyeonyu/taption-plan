@@ -55,14 +55,19 @@ extension MapHomeView {
         }
     }
 
+    /// 배지마다 여러 번 불리므로 스티커 목록과 날짜가 같으면 지난 결과를 쓴다(전체 스티커를 매번 걸렀다, PRF1211A02).
     var scheduleStickersForSelectedDate: [MapSticker] {
-        model.snapshot.stickers.filter {
+        let all = model.snapshot.stickers, day = model.selectedDate
+        if let cached = MapHomeDayStickerCache.entry, cached.day == day, cached.all == all { return cached.result }
+        let result = all.filter {
             $0.placement == .schedule
                 && Calendar.autoupdatingCurrent.isDate(
                     $0.occurredAt,
-                    inSameDayAs: model.selectedDate
+                    inSameDayAs: day
                 )
         }
+        MapHomeDayStickerCache.entry = (all, day, result)
+        return result
     }
 
     var selectedSchedulePlanIDs: Set<UUID> {
@@ -1001,4 +1006,9 @@ extension MapHomeView {
         )
         return MapHomeTimeSidebarMath.scheduleBadgeColumns(badges: badges, reviewMarkerYs: Array(centers.values))
     }
+}
+
+@MainActor
+enum MapHomeDayStickerCache {
+    static var entry: (all: [MapSticker], day: Date, result: [MapSticker])?
 }

@@ -417,7 +417,8 @@ extension AppModel {
         _ summary: TaptionWatchSensorSummary,
         version: WatchSummaryVersion
     ) async -> Bool {
-        let atHome = isWatchSummaryAtHome(summary)
+        let homeWindow = watchSummaryHomeWindow(summary)
+        let atHome = homeWindow != nil
         let resolution = WatchActivityPersonalizationEngine.resolve(
             summary,
             atHome: atHome,
@@ -446,7 +447,7 @@ extension AppModel {
                 into: snapshot.actuals,
                 linkedPlan: linkedPlan,
                 atHome: atHome,
-                homeWindow: watchSummaryHomeWindow(summary),
+                homeWindow: homeWindow,
                 vitals: vitals
             )
             snapshot.actuals = WatchHomeWindow.trimmingAwayFromHome(snapshot.actuals, away: awayFromHomeSpans(), asOf: Date())
@@ -1022,8 +1023,9 @@ extension AppModel {
         atHome: Bool? = nil
     ) async -> [UUID: WatchChunkVitals] {
         guard snapshot.settings.healthEnabled else { return [:] }
+        let stays = atHome == nil ? watchHomeStays() : nil
         let ambient = summaries.filter {
-            $0.isAmbient == true && (atHome ?? isWatchSummaryAtHome($0))
+            $0.isAmbient == true && (atHome ?? isWatchSummaryAtHome($0, stays: stays))
         }
         guard let first = ambient.map(\.startedAt).min(),
               let last = ambient.map(\.endedAt).max(), first <= last,

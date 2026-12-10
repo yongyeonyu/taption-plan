@@ -10,13 +10,28 @@ extension AppModel {
         guard let first = calendar.date(from: calendar.dateComponents([.year, .month], from: month)),
               let end = calendar.date(byAdding: .month, value: 1, to: first) else { return [:] }
         let health = (try? await healthService.dailyStepCounts(from: first, to: min(end, .now), calendar: calendar)) ?? [:]
+        // 달력이 열려 있으면 15~30초마다 불린다. 지난 날의 센서 걸음은 10분 동안 그대로 쓰고 오늘 것만 다시 읽는다
+        // (예전에는 매번 한 달 원본을 다 읽어 본 스레드에서 훑었다, PRF1211A02).
+        let todayStart = calendar.startOfDay(for: .now)
         var sensor: [Date: Double] = [:]
-        if let sensorService,
-           let readings = try? await sensorService.archivedReadings(in: TimeSpan(start: first, end: end)) {
+        var readFrom = first
+        if let cached = CalendarSensorStepCache.entry, cached.month == first, cached.timeZone == calendar.timeZone,
+           Date().timeIntervalSince(cached.at) < 600, cached.today == todayStart {
+            sensor = cached.pastDays
+            readFrom = max(first, todayStart)
+        }
+        if let sensorService, readFrom < end,
+           let readings = try? await sensorService.archivedReadings(in: TimeSpan(start: readFrom, end: end)) {
             for reading in readings {
                 guard let steps = reading.stepCount, steps > 0 else { continue }
                 let day = calendar.startOfDay(for: reading.timestamp)
                 sensor[day] = max(sensor[day] ?? 0, Double(steps))
+            }
+            if readFrom == first {
+                CalendarSensorStepCache.entry = .init(
+                    month: first, timeZone: calendar.timeZone, today: todayStart, at: Date(),
+                    pastDays: sensor.filter { $0.key < todayStart }
+                )
             }
         }
         // 걸음 수가 0으로 보일 때 원인(건강 앱 값 없음/센서 값 없음)을 로그로 구분할 수 있게 남긴다.
@@ -72,4 +87,18 @@ extension AppModel {
             DispatchQueue.global().asyncAfter(deadline: .now() + 3) { once.finish(nil) }
         }
     }
+}
+
+/// 달력 걸음 수 가운데 센서 기록에서 센 지난 날 값(달 하나, 10분).
+@MainActor
+enum CalendarSensorStepCache {
+    struct Entry {
+        let month: Date
+        let timeZone: TimeZone
+        let today: Date
+        let at: Date
+        let pastDays: [Date: Double]
+    }
+
+    static var entry: Entry?
 }

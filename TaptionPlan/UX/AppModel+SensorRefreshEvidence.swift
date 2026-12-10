@@ -204,24 +204,57 @@ extension AppModel {
         let vitals = await watchChunkVitals(for: summaries)
         guard !Task.isCancelled, acceptsDataMutation() else { return }
         // 모아서 한 번만 쓴다. 쓸 때마다 전체 기록을 견주고 화면에 알렸다(PRF1202A01).
-        var actuals = snapshot.actuals
+        // 묶음마다 전체 기록을 거르고 정렬하지 않게, 묶음이 건드릴 수 있는 기록만 떼어 그 안에서 반영한다(PRF1211A02).
+        // 엔진이 보는 것은 같은 세션(id·sensorChunkID)의 기록과 묶음 시각 언저리의 기록뿐이다.
+        let stays = watchHomeStays()
+        let touched = WatchSummaryScope(summaries)
+        var actuals = snapshot.actuals.filter(touched.contains)
+        let untouched = actuals.isEmpty ? snapshot.actuals : snapshot.actuals.filter { !touched.contains($0) }
         for summary in summaries {
             let linkedPlan = summary.linkedPlanID.flatMap { planID in
                 snapshot.plans.first { $0.id == planID }
             }
+            let homeWindow = watchSummaryHomeWindow(summary, stays: stays)
             actuals = AppleWatchSensorActivityEngine.upserting(
                 summary,
                 into: actuals,
                 linkedPlan: linkedPlan,
-                atHome: isWatchSummaryAtHome(summary),
-                homeWindow: watchSummaryHomeWindow(summary),
+                atHome: homeWindow != nil,
+                homeWindow: homeWindow,
                 vitals: vitals[WatchChunkVitals.key(for: summary)]
             )
         }
+        actuals = (untouched + actuals).sorted { $0.startedAt < $1.startedAt }
         actuals = WatchHomeWindow.trimmingAwayFromHome(actuals, away: awayFromHomeSpans(), asOf: Date())
         snapshot.actuals = ActualRecordSuppressionEngine.visibleRecords(
             from: actuals,
             suppressedIDs: snapshot.settings.suppressedActualIDs
         )
+    }
+}
+
+/// 시계 묶음들이 건드릴 수 있는 기록의 범위: 같은 세션의 기록(id가 세션·조각·평상시 기록 id이거나
+/// `sensorChunkID`가 세션 id)과 묶음 시각 앞뒤 하루 안의 기록.
+struct WatchSummaryScope {
+    private let ids: Set<UUID>
+    private let from: Date
+    private let to: Date
+
+    init(_ summaries: [TaptionWatchSensorSummary]) {
+        var ids = Set<UUID>()
+        for summary in summaries {
+            ids.insert(summary.sessionID)
+            for segment in summary.behaviorSegments ?? [] { ids.insert(segment.id) }
+            ids.insert(TaptionWatchStableID.ambientActivityRecord(sessionID: summary.sessionID, sequence: summary.sequence))
+        }
+        self.ids = ids
+        from = (summaries.map(\.startedAt).min() ?? .distantFuture).addingTimeInterval(-86_400)
+        to = (summaries.map { max($0.startedAt, $0.endedAt) }.max() ?? .distantPast).addingTimeInterval(86_400)
+    }
+
+    func contains(_ actual: ActualRecord) -> Bool {
+        if ids.contains(actual.id) { return true }
+        if let chunk = actual.sensorChunkID, ids.contains(chunk) { return true }
+        return actual.startedAt <= to && (actual.endedAt ?? .distantFuture) >= from
     }
 }
