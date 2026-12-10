@@ -55,9 +55,11 @@ struct AssistantCommandJournal {
     func delivered(_ ids: [String]) { save(pending.filter { !ids.contains($0.id) }) }
 
     /// 반영하다 앱이 꺼진 명령. 「AI가 한 일」에 남았으면 반영된 것이고, 아니면 알 수 없어 `interrupted`로 알린다.
-    func resolveInterrupted() {
+    /// 한 달 보관 기한을 보는 시점은 기본이 지금이다. 기록이 기한을 넘겨 사라지면
+    /// 반영 여부를 알 수 없어 `interrupted`가 되므로, 시험은 고정 시각을 넘겨 실행일과 무관하게 본다.
+    func resolveInterrupted(now: Date = .now) {
         guard let id = defaults.string(forKey: Self.inProgressKey) else { return }
-        let applied = AssistantActionLog.load(from: logFile).contains { $0.commandID == id && $0.rejectedReason == nil }
+        let applied = AssistantActionLog.load(from: logFile, now: now).contains { $0.commandID == id && $0.rejectedReason == nil }
         record([.init(id: id, applied: applied, reason: applied ? nil : "interrupted")])
         defaults.removeObject(forKey: Self.inProgressKey)
     }

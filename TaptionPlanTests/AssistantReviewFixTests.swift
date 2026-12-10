@@ -778,13 +778,14 @@ final class AssistantReviewFixTests: XCTestCase {
         XCTAssertEqual(model.snapshot.memos.map(\.text), ["빵"])
         XCTAssertNil(store.string(forKey: AssistantCommandJournal.inProgressKey))
 
-        // 「AI가 한 일」에 남았으면 반영된 것으로 알린다.
+        // 「AI가 한 일」에 남았으면 반영된 것으로 알린다. 한 달 보관 기한을 보는 시점은 고정한다
+        // (실제 날짜를 쓰면 11-10 기록이 기한을 넘길 때마다 결과가 바뀐다 — 2026-12-10 CI 실패).
         let other = defaults()
         let done = AssistantCommandJournal(defaults: other)
         addTeardownBlock { try? FileManager.default.removeItem(at: done.logFile) }
         AssistantActionLog.append([AssistantLogEntry(commandID: "z", kind: .addMemo, appliedAt: at(12), before: "", after: "메모", delta: .init())], to: done.logFile)
         done.begin("z")
-        done.resolveInterrupted()
+        done.resolveInterrupted(now: at(12).addingTimeInterval(60))
         XCTAssertEqual(done.pending, [.init(id: "z", applied: true, reason: nil)])
     }
 
