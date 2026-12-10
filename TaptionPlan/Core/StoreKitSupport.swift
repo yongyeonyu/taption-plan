@@ -505,12 +505,16 @@ final class TaptionProAccessController {
     init(
         purchaseService: StoreKitPurchaseService = StoreKitPurchaseService(),
         trialPersistence: TaptionProTrialPersistence? = nil,
+        readsTrialRecordNow: Bool = true,
         now: Date = .now
     ) {
         self.purchaseService = purchaseService
         let resolvedTrialPersistence =
             trialPersistence ?? TaptionProTrialPersistence()
         self.trialPersistence = resolvedTrialPersistence
+        // 체험 기록은 키체인·아이클라우드를 읽고 쓴다(아이폰 11에서 약 25ms). 앱을 구매로 잠그지 않는 동안에는
+        // 첫 화면 전에 읽지 않고 `refreshAccess()`가 정하게 둔다(PRF1210A06).
+        guard readsTrialRecordNow else { return }
         state = TaptionProTrialPolicy.state(
             record: resolvedTrialPersistence.record(observedAt: now),
             now: now

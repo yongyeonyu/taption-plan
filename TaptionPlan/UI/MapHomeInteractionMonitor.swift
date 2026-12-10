@@ -563,7 +563,7 @@ final class MapHomeBenchSampler: @unchecked Sendable {
             start = end + 1
         }
         func emit(_ name: String, _ picked: [[UInt]]) {
-            var inclusive: [String: Int] = [:], leaf: [String: Int] = [:], near: [String: Int] = [:]
+            var inclusive: [String: Int] = [:], leaf: [String: Int] = [:], near: [String: Int] = [:], pairs: [String: Int] = [:]
             for stack in picked {
                 var seen = Set<String>()
                 var foundApp = false
@@ -575,6 +575,10 @@ final class MapHomeBenchSampler: @unchecked Sendable {
                     if resolved.isApp, !foundApp {
                         foundApp = true
                         near["near " + resolved.key, default: 0] += 1
+                        // 가장 가까운 앱 코드가 컴파일러가 만든 도우미일 때 누가 불렀는지 알 수 있게 한 단계 위도 남긴다.
+                        if let caller = stack[(index + 1)...].lazy.map(resolve).first(where: { $0.isApp && $0.key != resolved.key }) {
+                            pairs["pair " + resolved.key + ">" + caller.key, default: 0] += 1
+                        }
                     }
                 }
             }
@@ -584,7 +588,7 @@ final class MapHomeBenchSampler: @unchecked Sendable {
                 if key.hasPrefix("sys ") { systemRows += 1; if systemRows > 200 { continue } }
                 print("PRFSAMPLE \(name) \(key) \(count) \(leaf[key] ?? 0)")
             }
-            for (key, count) in near.sorted(by: { $0.value > $1.value }).prefix(300) where count >= 2 {
+            for (key, count) in (near.sorted(by: { $0.value > $1.value }).prefix(300) + pairs.sorted(by: { $0.value > $1.value }).prefix(60)) where count >= 2 {
                 print("PRFSAMPLE \(name) \(key) \(count) 0")
             }
         }

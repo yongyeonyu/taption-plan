@@ -14,7 +14,7 @@ struct AppShellView: View {
     /// 테마를 바꾸면 화면을 새로 그려 모든 색을 다시 읽는다(UIX1101A04).
     @AppStorage(TaptionUITheme.storageKey) private var uiThemeRaw = TaptionUITheme.classic.rawValue
     @State private var model = AppModel(startsCommerceLocked: true, beginsStartupReadAhead: true)
-    @State private var proAccess = TaptionProAccessController()
+    @State private var proAccess = TaptionProAccessController(readsTrialRecordNow: TaptionCommercePolicy.gatesAppAccess)
     private let sensorLiveActivityController =
         SensorCollectionLiveActivityController.shared
     @State private var isSecurityStateReady = false

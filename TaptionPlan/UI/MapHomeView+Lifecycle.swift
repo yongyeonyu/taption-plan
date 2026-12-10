@@ -9,7 +9,9 @@ import TaptionPlanCore
 extension MapHomeView {
     /// 사슬이 길면 타입 검사가 수십 초 걸려(43초, ARC1103A01) 세 덩어리로 나눈다. 수식어 순서는 그대로다.
     func lifecycleModifiers(_ content: some View) -> some View {
-        lifecycleLiveRouteModifiers(lifecycleDataModifiers(lifecycleSessionModifiers(content)))
+        // 묶음 사이를 `AnyView`로 끊는다(PRF1210A06). 일곱 묶음의 수정자 수백 개가 한 타입으로 겹치면 타입 이름이
+        // 겹칠 때마다 길어져, 첫 그리기의 3분의 1(아이폰 11에서 약 0.1초)이 그 타입을 처음 만드는 데 들었다.
+        AnyView(lifecycleLiveRouteModifiers(AnyView(lifecycleDataModifiers(AnyView(lifecycleSessionModifiers(content))))))
     }
 
     func lifecycleSessionModifiers(_ content: some View) -> some View {

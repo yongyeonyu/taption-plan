@@ -9,7 +9,7 @@ import TaptionPlanCore
 extension MapHomeView {
     /// 시트·전체 화면·알림 연결. 사슬이 길면 타입 검사가 느려져 세 덩어리로 나눈다. 수식어 순서는 그대로다.
     func presentationModifiers(_ content: some View) -> some View {
-        presentationScreenModifiers(presentationMapModifiers(presentationDayModifiers(content)))
+        AnyView(presentationScreenModifiers(AnyView(presentationMapModifiers(AnyView(presentationDayModifiers(AnyView(content)))))))
     }
 
     func presentationDayModifiers(_ content: some View) -> some View {
