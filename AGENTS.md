@@ -119,6 +119,7 @@
 - `docs/TESTFLIGHT.md`: TestFlight 자동 배포의 트리거·설정·검증·실패 대응.
 - `scripts/l10n/README.md`: 12개 언어 팩의 추출·번역·점검·생성 절차.
 - `PRIVACY.md`·`TERMS.md`·`SUPPORT.md`: 개인정보처리방침·약관 초안·지원.
+- `docs/APP_STORE_REVIEW_NOTES.md`: App Store 심사 노트 초안 — 앱 사용시간(Screen Time)을 무엇에 쓰고 기기 밖으로 내보내지 않는지, 유럽연합 밖·미승인에서 어떻게 정상 동작하는지(SLP1210A01).
 
 AI·서버
 - `docs/AI_RELAY_PLAN.md`: 외부 AI ⇄ 중계 서버 ⇄ 앱 강화 계획 — 패키지 구조, 규칙 저장소, 요청·회신 파이프라인, 동작 확장, 단계 P0~P13과 진행 상태, 패키지 이동의 남은 순서, 여행 공유 설계안(AIX1114A01).

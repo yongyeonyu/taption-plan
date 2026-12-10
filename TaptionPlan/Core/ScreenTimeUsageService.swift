@@ -13,6 +13,13 @@ import DeviceActivity
 import SwiftUI
 #endif
 
+/// 스크린 타임(Family Controls / Device Activity) 권한 상태.
+///
+/// 앱 사용 데이터 접근(`approvedWithDataAccess`)은 iOS 26.4부터 유럽연합 기기에서만
+/// 주어진다. 유럽연합 밖이나 권한을 아직 주지 않은 기기에서는 앱 사용 기록이
+/// 오지 않는 것이 정상이며, 그때 앱은 앱 사용 기록 없이(HealthKit 수면·동작·
+/// 충전·집 위치·화면 상태·걸음) 하루와 수면을 판정한다. 그래서 `approved`가
+/// 아닌 상태는 오류가 아니라 「앱 사용 근거 없음」 정상 fallback이다.
 enum ScreenTimeAuthorizationState: String, Sendable {
     case unavailable
     case requiresCurrentSystem
@@ -20,6 +27,27 @@ enum ScreenTimeAuthorizationState: String, Sendable {
     case notDetermined
     case denied
     case approved
+
+    /// 앱 사용 기록을 실제로 읽을 수 있는 상태인가. `approved`(데이터 접근까지 승인)만 해당한다.
+    var providesUsageEvidence: Bool { self == .approved }
+
+    /// 기록이 오지 않는 이유를 진단 기록에 남길 짧은 이름. 근거가 있는 상태면 nil이다.
+    var fallbackReason: String? {
+        switch self {
+        case .approved:
+            return nil
+        case .unavailable:
+            return "unsupported_device"
+        case .requiresCurrentSystem:
+            return "requires_ios_26_4"
+        case .dataAccessUnavailable:
+            return "data_access_unavailable"
+        case .notDetermined:
+            return "not_determined"
+        case .denied:
+            return "denied"
+        }
+    }
 
     var displayName: String {
         displayName(preference: .current)
@@ -262,15 +290,23 @@ final class ScreenTimeUsageService {
     }
 #endif
 
+    /// 그 구간의 앱 사용 표본. 앱 사용 근거가 없는 상태(미승인·비유럽연합·구형 iOS·
+    /// 미지원 기기)는 오류가 아니라 빈 결과다. 수면 판정은 이 빈자리를 동작·
+    /// 충전·위치·화면 상태로 메우고, 이 사실은 진단 기록에만 남긴다(SLP1210A01).
     func usage(in span: TimeSpan) async throws -> [ScreenTimeUsageSample] {
         switch authorizationState {
         case .approved:
             break
-        case .requiresCurrentSystem:
-            throw ScreenTimeUsageError.requiresCurrentSystem
-        case .dataAccessUnavailable:
-            throw ScreenTimeUsageError.dataAccessUnavailable
-        default:
+        case .requiresCurrentSystem, .dataAccessUnavailable, .notDetermined,
+             .denied, .unavailable:
+            TaptionDiagnosticsLog.record(
+                "screen_time_usage_without_evidence",
+                level: .notice,
+                fields: [
+                    "authorization": authorizationState.rawValue,
+                    "reason": authorizationState.fallbackReason ?? "unknown",
+                ]
+            )
             return []
         }
 

@@ -89,4 +89,47 @@ final class PhoneSleepScoreTests: XCTestCase {
         let overlap = PhoneSleepScore.nightOverlap(ClassifierInterval(start: at(8, 23, 45), end: at(9, 7)), window: window, calendar: calendar)
         XCTAssertEqual(overlap, 1, accuracy: 0.01)
     }
+
+    /// SLP1210A01: 화면 켜짐/꺼짐 표본이 없는 백그라운드 기록도 밝기 표본이 어두우면 근거가 된다.
+    func testBrightnessSamplesCountWhenScreenStateIsMissing() throws {
+        let night = ClassifierInterval(start: at(9, 18), end: at(10, 12))
+        let quiet = PhoneSleepScore.Signals(
+            night: night,
+            wakeEvents: [ClassifierInterval(start: at(9, 18), end: at(10, 0)), ClassifierInterval(start: at(10, 8), end: at(10, 12))]
+        )
+        let base = try XCTUnwrap(PhoneSleepScore.evaluate(quiet, calendar: calendar))
+        var withBrightness = quiet
+        withBrightness.samples = stride(from: 1, to: 12, by: 1).map {
+            PhoneSleepScore.Sample(
+                timestamp: at(10, 1).addingTimeInterval(Double($0) * 1_800),
+                screenBrightness: 0.05,
+                isCharging: true
+            )
+        }
+        let verdict = try XCTUnwrap(PhoneSleepScore.evaluate(withBrightness, calendar: calendar))
+        XCTAssertGreaterThan(verdict.score, base.score)
+        XCTAssertTrue(verdict.factors.contains { $0.hasPrefix("화면 밝기 낮음") }, "\(verdict.factors)")
+        XCTAssertTrue(verdict.evidence.contains(.screenBrightness), "\(verdict.evidence)")
+    }
+
+    /// 근거 종류는 실제로 확인된 것만 담는다. 표본이 하나도 없는 밤은 근거가 비어 있다.
+    func testEvidenceKindsRecordWhatWasActuallyObserved() throws {
+        let bare = PhoneSleepScore.Signals(
+            night: ClassifierInterval(start: at(9, 18), end: at(10, 12)),
+            wakeEvents: [ClassifierInterval(start: at(9, 18), end: at(10, 1)), ClassifierInterval(start: at(10, 7), end: at(10, 12))]
+        )
+        XCTAssertTrue(try XCTUnwrap(PhoneSleepScore.evaluate(bare, calendar: calendar)).evidence.isEmpty)
+
+        var withSignals = bare
+        withSignals.stillEvents = [ClassifierInterval(start: at(10, 1), end: at(10, 7))]
+        withSignals.samples = [
+            PhoneSleepScore.Sample(timestamp: at(10, 2), screenIsOn: false, isCharging: true, isAtHome: true),
+            PhoneSleepScore.Sample(timestamp: at(10, 5), screenIsOn: false, isCharging: true, isAtHome: true),
+        ]
+        let evidence = try XCTUnwrap(PhoneSleepScore.evaluate(withSignals, calendar: calendar)).evidence
+        XCTAssertTrue(evidence.contains(.motionStillness), "\(evidence)")
+        XCTAssertTrue(evidence.contains(.charging), "\(evidence)")
+        XCTAssertTrue(evidence.contains(.home), "\(evidence)")
+        XCTAssertTrue(evidence.contains(.screenOff), "\(evidence)")
+    }
 }

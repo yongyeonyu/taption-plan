@@ -8,13 +8,22 @@ public enum PhoneSleepScore {
     public struct Sample: Hashable, Sendable {
         public var timestamp: Date
         public var screenIsOn: Bool?
+        /// 화면 밝기(0…1). 화면 켜짐/꺼짐 표본이 없어도 어두움을 볼 수 있다.
+        public var screenBrightness: Double?
         public var isCharging: Bool?
         /// 집 반경 안인가. 위치가 없으면 nil.
         public var isAtHome: Bool?
 
-        public init(timestamp: Date, screenIsOn: Bool? = nil, isCharging: Bool? = nil, isAtHome: Bool? = nil) {
+        public init(
+            timestamp: Date,
+            screenIsOn: Bool? = nil,
+            screenBrightness: Double? = nil,
+            isCharging: Bool? = nil,
+            isAtHome: Bool? = nil
+        ) {
             self.timestamp = timestamp
             self.screenIsOn = screenIsOn
+            self.screenBrightness = screenBrightness
             self.isCharging = isCharging
             self.isAtHome = isAtHome
         }
@@ -62,7 +71,27 @@ public enum PhoneSleepScore {
         public var score: Int
         public var isSleep: Bool
         public var factors: [String]
+        /// 실제로 확인된 근거의 종류. 판정 근거를 기기 안 기록에 남기고, 근거가
+        /// 하나도 없는 구간을 수면으로 만들지 않는 데 쓴다(SLP1210A01).
+        public var evidence: [EvidenceKind] = []
     }
+
+    /// 휴대폰만으로 수면을 판정할 때 쓴 근거의 종류.
+    public enum EvidenceKind: String, Hashable, CaseIterable, Sendable {
+        /// iOS 동작 기록의 정지 구간.
+        case motionStillness
+        /// 충전 중.
+        case charging
+        /// 집 반경 안.
+        case home
+        /// 화면 꺼짐.
+        case screenOff
+        /// 화면 밝기 낮음(켜짐/꺼짐 표본 없이 밝기만 올 때).
+        case screenBrightness
+    }
+
+    /// 화면 밝기가 이 값 이하면 어둡다고 본다.
+    static let darkBrightness = 0.25
 
     public static let threshold = 60
     public static let minimumDuration: TimeInterval = 3 * 3_600
@@ -94,24 +123,47 @@ public enum PhoneSleepScore {
         add(Int((overlap * 30).rounded()), window.isLearned ? "평소 수면 시간대" : "밤 시간대")
 
         add(15, "걷기·이동 없음")
-        if signals.stillEvents.contains(where: { $0.overlap(with: candidate) > 0 }) { add(5, "동작 기록 정지") }
+        var evidence: [EvidenceKind] = []
+        if signals.stillEvents.contains(where: { $0.overlap(with: candidate) > 0 }) {
+            add(5, "동작 기록 정지")
+            evidence.append(.motionStillness)
+        }
 
         let inside = signals.samples.filter { $0.timestamp >= candidate.start && $0.timestamp <= candidate.end }
         let located = inside.compactMap(\.isAtHome)
         if !located.isEmpty {
             let home = Double(located.filter { $0 }.count) / Double(located.count)
             add(home >= 0.8 ? 10 : home <= 0.2 ? -15 : 0, home >= 0.8 ? "집" : "집 밖")
+            if home >= 0.8 { evidence.append(.home) }
         }
         let charging = inside.compactMap(\.isCharging)
-        if !charging.isEmpty, Double(charging.filter { $0 }.count) / Double(charging.count) >= 0.5 { add(7, "충전 중") }
+        if !charging.isEmpty, Double(charging.filter { $0 }.count) / Double(charging.count) >= 0.5 {
+            add(7, "충전 중")
+            evidence.append(.charging)
+        }
         let screen = inside.compactMap(\.screenIsOn)
         if !screen.isEmpty {
             let off = Double(screen.filter { !$0 }.count) / Double(screen.count)
             add(off >= 0.9 ? 8 : off < 0.6 ? -10 : 0, off >= 0.9 ? "화면 꺼짐" : "화면 켜짐")
+            if off >= 0.9 { evidence.append(.screenOff) }
+        } else {
+            // 화면 켜짐/꺼짐 표본이 없는 백그라운드 기록에는 밝기만 오기도 한다.
+            let brightness = inside.compactMap(\.screenBrightness)
+            if !brightness.isEmpty {
+                let dark = Double(brightness.filter { $0 <= darkBrightness }.count) / Double(brightness.count)
+                add(dark >= 0.9 ? 8 : dark < 0.6 ? -10 : 0, dark >= 0.9 ? "화면 밝기 낮음" : "화면 밝음")
+                if dark >= 0.9 { evidence.append(.screenBrightness) }
+            }
         }
         if inside.allSatisfy({ $0.isAtHome == nil }) { factors.append("위치 없음") }
 
-        return Verdict(interval: candidate, score: score, isSleep: score >= threshold, factors: factors)
+        return Verdict(
+            interval: candidate,
+            score: score,
+            isSleep: score >= threshold,
+            factors: factors,
+            evidence: evidence
+        )
     }
 
     /// 깨어 있던 근거로 밤을 자른 조각 가운데 3시간 이상인 것.

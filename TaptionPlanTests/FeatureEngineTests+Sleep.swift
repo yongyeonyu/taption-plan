@@ -1774,4 +1774,108 @@ extension FeatureEngineTests {
         XCTAssertNil(open.endedAt)
     }
 
+    // MARK: - 휴대폰 점수형 수면(SLP1210A01)
+
+    /// 걸음 수는 누적값이다. 낮에 걸은 값이 밤 표본에 그대로 실려도 깸으로 끊지 않는다.
+    func testScoredSleepIgnoresCumulativeStepCountAcrossTheNight() throws {
+        let night = TimeSpan(start: makeDate(2026, 8, 9, 18), end: makeDate(2026, 8, 10, 12))
+        let motion = [
+            MotionActivityRecord(span: TimeSpan(start: makeDate(2026, 8, 9, 18), end: makeDate(2026, 8, 10, 0)), motion: .walking, confidence: .high),
+            MotionActivityRecord(span: TimeSpan(start: makeDate(2026, 8, 10, 0), end: makeDate(2026, 8, 10, 8)), motion: .stationary, confidence: .high),
+            MotionActivityRecord(span: TimeSpan(start: makeDate(2026, 8, 10, 8), end: makeDate(2026, 8, 10, 12)), motion: .walking, confidence: .high),
+        ]
+        // 밤새 누적 걸음 수는 4,200으로 그대로다(늘지 않았다). 화면 표본은 없고 충전 중이다.
+        let readings = stride(from: 10, through: 470, by: 10).map { minute in
+            SensorReading(
+                timestamp: makeDate(2026, 8, 10, 0).addingTimeInterval(Double(minute) * 60),
+                motion: .stationary,
+                motionConfidence: .high,
+                stepCount: 4_200,
+                powerState: .charging
+            )
+        }
+        let assessment = PhoneSleepScoreAdapter.assess(
+            night: night,
+            readings: readings,
+            motionActivities: motion,
+            actuals: [],
+            homePoint: nil,
+            homeRadiusMeters: 100,
+            wearableSleepSpans: [],
+            asOf: makeDate(2026, 8, 10, 13),
+            calendar: utcCalendar
+        )
+        XCTAssertEqual(assessment.tier, .phoneEstimate, assessment.reason)
+        let record = try XCTUnwrap(assessment.record)
+        XCTAssertEqual(record.startedAt, makeDate(2026, 8, 10, 0))
+        XCTAssertEqual(record.endedAt, makeDate(2026, 8, 10, 8))
+        XCTAssertTrue(record.evidence.contains { $0.contains("충전") }, "\(record.evidence)")
+        XCTAssertTrue(record.evidence.contains { $0.contains("추정") }, "\(record.evidence)")
+        XCTAssertEqual(record.behavior, "sleep-score")
+    }
+
+    /// 근거가 하나도 없는 밤은 점수가 넘어도 수면 구간을 만들지 않는다.
+    func testScoredSleepWithoutSensorEvidenceCreatesNothing() {
+        let assessment = PhoneSleepScoreAdapter.assess(
+            night: TimeSpan(start: makeDate(2026, 8, 9, 18), end: makeDate(2026, 8, 10, 12)),
+            readings: [],
+            motionActivities: [],
+            actuals: [],
+            homePoint: nil,
+            homeRadiusMeters: 100,
+            wearableSleepSpans: [],
+            asOf: makeDate(2026, 8, 10, 13),
+            calendar: utcCalendar
+        )
+        XCTAssertEqual(assessment.tier, .insufficient)
+        XCTAssertEqual(assessment.reason, "no_sensor_evidence")
+        XCTAssertTrue(assessment.records.isEmpty)
+    }
+
+    /// 워치·HealthKit이 잰 밤은 그 등급으로만 남고, 휴대폰 추정을 얹지 않는다.
+    func testScoredSleepReportsAuthoritativeTier() {
+        let night = TimeSpan(start: makeDate(2026, 8, 9, 18), end: makeDate(2026, 8, 10, 12))
+        let watch = ActualRecord(
+            planID: nil,
+            title: "수면",
+            categoryID: "sleep",
+            startedAt: makeDate(2026, 8, 10, 1),
+            endedAt: makeDate(2026, 8, 10, 7),
+            source: .appleWatch,
+            behavior: "sleep"
+        )
+        let health = ActualRecord(
+            planID: nil,
+            title: "수면",
+            categoryID: "sleep",
+            startedAt: makeDate(2026, 8, 10, 1),
+            endedAt: makeDate(2026, 8, 10, 7),
+            source: .healthKit
+        )
+        func assess(_ actuals: [ActualRecord], spans: [TimeSpan] = []) -> PhoneSleepScoreAdapter.Assessment {
+            PhoneSleepScoreAdapter.assess(
+                night: night,
+                readings: [],
+                motionActivities: [
+                    MotionActivityRecord(span: TimeSpan(start: makeDate(2026, 8, 10, 0), end: makeDate(2026, 8, 10, 8)), motion: .stationary, confidence: .high),
+                ],
+                actuals: actuals,
+                homePoint: nil,
+                homeRadiusMeters: 100,
+                wearableSleepSpans: spans,
+                asOf: makeDate(2026, 8, 10, 13),
+                calendar: utcCalendar
+            )
+        }
+        XCTAssertEqual(assess([watch]).tier, .appleWatchSleep)
+        XCTAssertEqual(assess([health]).tier, .healthKitSleep)
+        XCTAssertEqual(assess([], spans: [TimeSpan(start: makeDate(2026, 8, 10, 1), end: makeDate(2026, 8, 10, 7))]).tier, .appleWatchSleep)
+        XCTAssertTrue(assess([watch]).records.isEmpty, "정본이 있는 밤에 추정을 더하지 않는다")
+        // 그 밤이 아닌 워치 수면은 이 밤의 판정을 막지 않는다.
+        XCTAssertEqual(
+            assess([], spans: [TimeSpan(start: makeDate(2026, 8, 8, 1), end: makeDate(2026, 8, 8, 7))]).tier,
+            .phoneEstimate
+        )
+    }
+
 }

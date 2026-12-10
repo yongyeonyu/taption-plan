@@ -117,7 +117,9 @@ enum MapHomeSectionDetailEngine {
             let minutes = clippedMinutes(clipped, dayStart: dayStart)
             let detail = MapHomeSectionDetail(
                 id: actual.id,
-                title: actual.title,
+                title: RecordAnalysisCategoryPolicy.categoryID(for: actual) == "sleep"
+                    ? SleepProvenance.displayTitle(for: actual)
+                    : actual.title,
                 categoryID: RecordAnalysisCategoryPolicy.categoryID(for: actual),
                 behavior: actual.behavior,
                 startMinute: minutes.start,

@@ -171,7 +171,8 @@ enum TaptionWidgetPayloadFactory {
             .map { actual in
                 TaptionWidgetItem(
                     id: actual.id,
-                    title: actual.title,
+                    // 휴대폰 근거로 잡은 수면은 위젯에서도 「추정」으로 드러낸다(SLP1210A01).
+                    title: SleepProvenance.displayTitle(for: actual),
                     categoryID: "sleep",
                     startsAt: actual.startedAt,
                     endsAt: actual.endedAt ?? now,

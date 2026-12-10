@@ -302,40 +302,47 @@ extension AppModel {
         }
     }
 
-    func requestAppUsageAuthorization(
-        openSettingsIfNeeded: Bool = true
-    ) async {
+    /// 앱 사용시간 권한을 묻고, 오면 하루 기록에 반영한다. 앱 사용 기록이 오지 않는
+    /// 상태(미승인·비유럽연합·구형 iOS·미지원 기기)는 오류가 아니라 「앱 사용 근거
+    /// 없음」 정상 fallback이다. 배너나 오류 문구를 띄우지 않고, 수면 판정은
+    /// 동작·충전·위치·화면 근거로 계속 돈다(SLP1210A01).
+    func requestAppUsageAuthorization() async {
         guard !isRequestingPermission else { return }
         isRequestingPermission = true
         defer { isRequestingPermission = false }
         do {
-            if screenTimeUsageService.authorizationState != .approved {
+            if !screenTimeUsageService.authorizationState.providesUsageEvidence {
                 try await screenTimeUsageService.requestAuthorization()
             }
             refreshAppUsageAuthorizationState()
             await refreshAppUsageData(
                 in: currentDeviceDataSpan,
-                showErrors: true
+                showErrors: false
             )
             await persist()
         } catch {
             refreshAppUsageAuthorizationState()
-            if openSettingsIfNeeded,
-               appUsageAuthorizationState == .dataAccessUnavailable {
-                openAppUsageSettings()
+            await persist()
+            guard !Self.isUsageEvidenceFallback(error) else {
+                TaptionDiagnosticsLog.record(
+                    "app_usage_evidence_absent",
+                    level: .notice,
+                    fields: [
+                        "authorization": appUsageAuthorizationState.rawValue,
+                        "reason": appUsageAuthorizationState.fallbackReason
+                            ?? "request_without_evidence",
+                    ]
+                )
+                return
             }
             userFacingError = error.localizedDescription
         }
     }
 
-    /// Screen Time은 앱 안에서 권한을 다시 승인할 수 없는 상태가 있다.
-    /// 공개된 iOS URL은 앱의 설정 화면까지이므로, 시스템 설정에서 Screen
-    /// Time의 앱 및 웹사이트 활동·데이터 공유를 확인하도록 바로 보낸다.
-    func openAppUsageSettings() {
-        guard let url = URL(
-            string: UIApplication.openSettingsURLString
-        ) else { return }
-        UIApplication.shared.open(url)
+    /// 앱 사용 기록이 오지 않는 것으로 끝나는 오류인가. 기기·지역·권한 사정이라
+    /// 사용자가 할 일이 없고, 하루 기록·수면은 다른 근거로 계속된다.
+    static func isUsageEvidenceFallback(_ error: Error) -> Bool {
+        error is ScreenTimeUsageError
     }
 
     func requestPhotos() async {
