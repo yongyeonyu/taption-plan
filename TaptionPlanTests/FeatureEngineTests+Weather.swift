@@ -60,6 +60,27 @@ extension FeatureEngineTests {
         XCTAssertEqual(result.first?.isForecast, false)
         XCTAssertEqual(WeatherDayFixEngine.replacing(existing, withFixed: [], calendar: calendar).count, 2,
                        "받은 시간이 없으면 기존 값을 그대로 둔다")
+        XCTAssertEqual(result.first?.id, existing[0].id, "같은 시의 예전 줄 id를 이어받는다(PRF1210A04)")
+    }
+
+    /// 같은 날을 다시 고정해도 줄 id가 그대로다(PRF1210A04). 새 id로 바뀌면 그때마다 삭제 표시가 쌓인다.
+    func testFixingTheSameDayAgainKeepsRowIDs() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let dayStart = calendar.date(from: DateComponents(year: 2026, month: 9, day: 20))!
+        func fixedDay() -> [WeatherContext] {
+            (0..<24).map { hour in
+                WeatherContext(
+                    observedAt: dayStart.addingTimeInterval(TimeInterval(hour) * 3_600), isForecast: false,
+                    condition: hour < 9 ? "Clear" : (hour < 15 ? "Rain" : "Cloudy"), symbolName: "cloud", temperatureCelsius: 15
+                )
+            }
+        }
+        let first = WeatherDayFixEngine.replacing([], withFixed: fixedDay(), calendar: calendar)
+        XCTAssertEqual(first.map(\.condition), ["Clear", "Rain", "Cloudy"], "같은 날씨가 이어지는 시간은 한 줄로 묶인다")
+        let second = WeatherDayFixEngine.replacing(first, withFixed: fixedDay(), calendar: calendar)
+        XCTAssertEqual(second.map(\.id), first.map(\.id))
+        XCTAssertEqual(second, first)
     }
 
     func testWidgetPrivacyPayloadRemovesTimelineAndWeatherDetails() {

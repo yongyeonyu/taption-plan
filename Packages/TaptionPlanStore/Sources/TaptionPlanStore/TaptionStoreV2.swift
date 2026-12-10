@@ -471,9 +471,8 @@ public actor TaptionStoreV2 {
         return rows
     }
 
-    /// 한 트랜잭션으로 바뀐 행은 쓰고, 사라진 행은 삭제 표시(톰스톤)로 바꾼다. 도중에 실패하면 둘 다 되돌린다.
-    /// 삭제 표시는 본문을 비우고 `deleted=1`, 수정 시각을 `deletedAt`(이전 수정 시각보다 항상 뒤)으로 둔다.
-    /// 월 백업이 "이 id가 지워졌다"를 담고 복원 때 오래된 로컬 행에 적용할 수 있게 하기 위해서다.
+    /// 한 트랜잭션으로 바뀐 행은 쓰고, 사라진 행은 삭제 표시(본문 비움, `deleted=1`, 수정 시각은 이전보다 항상 뒤)로 바꾼다. 실패하면 둘 다 되돌린다.
+    /// 월 백업이 "이 id가 지워졌다"를 담아 복원 때 오래된 로컬 행에 적용하게 하려는 것이다. `kindsWithoutTombstones`는 바로 지운다.
     public func applyRecordChanges(
         upserts: [TaptionStoreRecord], deletes: [(kind: String, id: String)], deletedAt: Date = Date()
     ) throws {
@@ -496,6 +495,7 @@ public actor TaptionStoreV2 {
                     bind(statement, 3, .text(item.id))
                     try step(db, statement)
                 }
+                Self.purgeTombstones(db, kinds: Array(Set(deletes.map(\.kind))))
             }
             try upsertRecordRows(db, upserts)
             try exec(db, "COMMIT")

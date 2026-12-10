@@ -127,6 +127,7 @@ struct AppShellLaunchProgressBar: View {
     var body: some View {
         ProgressView(value: progress.value, total: 1)
             .progressViewStyle(.linear)
+            .animation(.linear(duration: 0.12), value: progress.value)
             .frame(width: 220)
             .tint(.white)
             .background(Capsule().fill(.white.opacity(0.22)))

@@ -27,6 +27,25 @@ extension TaptionStoreV2 {
     /// 색인을 미리 만들어 둔다. 앱이 켜진 뒤 한가할 때 부른다(처음 한 번은 수 초가 걸릴 수 있다).
     public func prepareScanIndexes() {
         ensureScanIndexes()
+        if let db = try? handle() { Self.purgeTombstones(db, kinds: Array(Self.kindsWithoutTombstones)) }
+    }
+
+    /// 삭제 표시를 남기지 않고 행을 바로 지우는 종류(PRF1210A05, 대표 지시 2026-12-10 「이전 기록과 호환성은 무시해도 된다」).
+    ///
+    /// 날씨는 받을 때마다 다시 만드는 값이라 「이 id가 지워졌다」를 백업에 실어 보낼 까닭이 없는데, 실기기에서 살아 있는
+    /// 909행에 삭제 표시 약 22만 행이 쌓여 파일과 월 백업 읽기를 키웠다. 예전 백업에 남은 날씨 행이 복원 때 되살아날 수
+    /// 있지만, 같은 시·같은 곳의 날씨는 읽을 때 한 줄로 합쳐진다. 사용자가 만든 종류는 삭제 표시를 그대로 남긴다.
+    public static let kindsWithoutTombstones: Set<String> = ["weather"]
+
+    /// 위 종류의 삭제 표시 행을 지운다. 종류 조건이 기본 키 앞머리라 그 종류의 행만 읽는다. 실패해도 동작은 같다.
+    static func purgeTombstones(_ db: OpaquePointer, kinds: [String]) {
+        for kind in kinds where kindsWithoutTombstones.contains(kind) {
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "DELETE FROM records WHERE kind = ? AND deleted = 1", -1, &statement, nil) == SQLITE_OK else { continue }
+            sqlite3_bind_text(statement, 1, kind, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+            sqlite3_step(statement)
+            sqlite3_finalize(statement)
+        }
     }
 
     /// 날짜·달 질의가 쓰는 연결. 색인을 먼저 확인한다.

@@ -51,4 +51,27 @@ struct TaptionStoreScanIndexTests {
         let raw = try await store.queryPlanForTesting("SELECT MIN(ts), MAX(ts) FROM raw_events GROUP BY day ORDER BY day")
         #expect(raw.contains("raw_events_day_ts"))
     }
+
+    /// 날씨는 삭제 표시를 남기지 않고 바로 지우고, 예전에 쌓인 삭제 표시도 정리한다. 사용자 기록의 삭제 표시는 남는다(PRF1210A05).
+    @Test func weatherRowsAreRemovedWithoutTombstonesButUserRecordsKeepThem() async throws {
+        let (store, folder) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let at = Date(timeIntervalSince1970: 1_792_300_000)
+        func row(_ kind: String, _ id: String) -> TaptionStoreRecord {
+            TaptionStoreRecord(id: id, kind: kind, start: at, end: nil, updatedAt: at, origin: .auto, body: "{\"a\":1}")
+        }
+        try await store.applyRecordChanges(upserts: [row("weather", "w1"), row("weather", "w2"), row("memo", "m1"), row("memo", "m2")], deletes: [])
+        try await store.applyRecordChanges(upserts: [], deletes: [("weather", "w1"), ("memo", "m1")])
+        #expect(try await store.recordsIncludingDeleted(kind: "weather").map(\.id) == ["w2"])
+        #expect(try await store.recordsIncludingDeleted(kind: "memo").filter(\.isDeleted).map(\.id) == ["m1"])
+
+        // 예전 판이 남긴 날씨 삭제 표시는 한가할 때 도는 정리에서 사라진다.
+        var old = row("weather", "w3")
+        old.isDeleted = true
+        try await store.applyRecordChanges(upserts: [old], deletes: [])
+        #expect(try await store.recordsIncludingDeleted(kind: "weather").count == 2)
+        await store.prepareScanIndexes()
+        #expect(try await store.recordsIncludingDeleted(kind: "weather").map(\.id) == ["w2"])
+        #expect(try await store.recordsIncludingDeleted(kind: "memo").count == 2)
+    }
 }

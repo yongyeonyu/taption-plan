@@ -295,11 +295,9 @@ struct AppShellView: View {
                     current: launchProgress.value,
                     target: goal
                 )
-                if next != launchProgress.value {
-                    withAnimation(.linear(duration: 0.12)) {
-                        launchProgress.value = next
-                    }
-                }
+                // 움직임은 막대가 스스로 건다(PRF1210A05). 여기서 `withAnimation`으로 싸면 그때 밀려 있던 지도 홈의
+                // 갱신까지 같은 움직임 안에서 처리돼 시작 구간의 본 스레드 일이 늘었다.
+                if next != launchProgress.value { launchProgress.value = next }
                 if launchProgress.value >= 1 { break }
                 try? await Task.sleep(for: .milliseconds(33))
             }
@@ -549,7 +547,13 @@ struct AppShellView: View {
         }
         startInitialLaunchProgressTicker()
         advanceInitialLaunchProgress(to: 0.04)
-        await proAccess.refreshAccess()
+        // 앱을 구매로 잠그지 않는 동안에는 구매 확인을 기다리지 않는다(PRF1210A05). 확인은 그대로 하되 기록 읽기와 나란히 돈다
+        // (아이폰 11에서 약 0.17초). 잠그는 판에서는 예전처럼 확인이 끝난 뒤에 넘어간다.
+        if TaptionCommercePolicy.gatesAppAccess {
+            await proAccess.refreshAccess()
+        } else {
+            Task { @MainActor in await proAccess.refreshAccess() }
+        }
         hasCompletedInitialProRefresh = true
         recordLaunchGate("pro_refresh")
         advanceInitialLaunchProgress(to: 0.18)

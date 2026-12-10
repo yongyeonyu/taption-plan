@@ -112,7 +112,10 @@ public enum WeatherDayFixEngine: Sendable {
         let kept = existing.filter {
             !fixedBuckets.contains(WeatherTimelineEngine.hourBucket(for: $0.observedAt, calendar: calendar))
         }
-        return (kept + fixed).sorted { $0.observedAt < $1.observedAt }
+        guard !fixed.isEmpty else { return (kept + fixed).sorted { $0.observedAt < $1.observedAt } }
+        // 넣자마자 같은 날씨끼리 묶고, 빠진 줄의 id를 같은 시의 새 줄이 이어받는다(PRF1210A04). 시간마다 새 id로 넣으면
+        // 저장한 뒤에 묶이면서 절반쯤이 삭제 표시로 남고, 같은 날을 다시 고정할 때마다 그날 줄이 전부 새로 쓰였다.
+        return WeatherTimelineEngine.keepingIDs(WeatherTimelineEngine.coalesced(kept + fixed), of: existing, calendar: calendar)
     }
 }
 
@@ -226,6 +229,27 @@ public enum WeatherTimelineEngine: Sendable {
         }
         result.append(contentsOf: incomingForecast)
         return coalesced(result)
+    }
+
+    /// 새 id로 들어온 줄이, 같은 시에 있다가 빠진 예전 줄의 id를 이어받게 한다.
+    public static func keepingIDs(
+        _ result: [WeatherContext],
+        of existing: [WeatherContext],
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [WeatherContext] {
+        let resultIDs = Set(result.map(\.id)), existingIDs = Set(existing.map(\.id))
+        var free: [Date: [UUID]] = [:]
+        for value in existing where !resultIDs.contains(value.id) {
+            free[hourBucket(for: value.observedAt, calendar: calendar), default: []].append(value.id)
+        }
+        guard !free.isEmpty else { return result }
+        return result.map { value in
+            let bucket = hourBucket(for: value.observedAt, calendar: calendar)
+            guard !existingIDs.contains(value.id), free[bucket]?.isEmpty == false, let id = free[bucket]?.removeFirst() else { return value }
+            var kept = value
+            kept.id = id
+            return kept
+        }
     }
 
     public static func span(
