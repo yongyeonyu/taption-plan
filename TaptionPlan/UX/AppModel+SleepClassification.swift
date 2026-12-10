@@ -149,12 +149,17 @@ extension AppModel {
             fields: [
                 "tier": assessment.tier.rawValue,
                 "reason": assessment.reason,
-                "score": assessment.verdict.map { String($0.score) } ?? "none",
-                "evidence_kinds": assessment.verdict?.evidence.map(\.rawValue).joined(separator: ";") ?? "none",
+                // 점수가 nil이면 판정 자체가 없었다는 뜻이다(나머지 근거 칸도 "none").
+                "score": assessment.score.map { String($0) } ?? "none",
+                "evidence_kinds": assessment.score == nil
+                    ? "none"
+                    : assessment.evidenceKinds.joined(separator: ";"),
                 "readings": String(readings.count),
                 "motion_activities": String(motionActivities.count),
                 "records": String(records.count),
-                "factors": assessment.verdict?.factors.joined(separator: ";") ?? "none",
+                "factors": assessment.score == nil
+                    ? "none"
+                    : assessment.factors.joined(separator: ";"),
             ]
         )
         guard !records.isEmpty else { return }

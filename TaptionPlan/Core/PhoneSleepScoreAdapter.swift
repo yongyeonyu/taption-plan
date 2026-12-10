@@ -36,13 +36,39 @@ enum PhoneSleepScoreAdapter {
     }
 
     /// 한 밤의 판정. 근거 종류와 이유를 호출부(진단 기록)에 넘긴다.
+    ///
+    /// 엔진 타입(`PhoneSleepScore.Verdict`)은 저장하지 않고 값만 옮긴다. 이 구조체는
+    /// 앱 타깃의 단위 시험에서도 값으로 쓰이는데, 엔진 타입을 저장 프로퍼티로 두면
+    /// 시험 번들이 `TaptionClassifierEngine` 메타데이터를 직접 링크해야 해서
+    /// `app-tests` 링크가 깨진다(2026-12-10 main CI).
     struct Assessment: Sendable {
         var tier: EvidenceTier
         var reason: String
         var record: ActualRecord? = nil
-        var verdict: PhoneSleepScore.Verdict? = nil
+        /// 판정 점수. 점수를 낸 판정이 없었으면 nil이다.
+        var score: Int? = nil
+        /// 실제로 확인된 근거 종류(`PhoneSleepScore.EvidenceKind`의 rawValue).
+        var evidenceKinds: [String] = []
+        var factors: [String] = []
 
         var records: [ActualRecord] { record.map { [$0] } ?? [] }
+    }
+
+    /// 판정에서 값만 옮겨 Assessment를 만든다.
+    private static func assessment(
+        tier: EvidenceTier,
+        reason: String,
+        verdict: PhoneSleepScore.Verdict,
+        record actual: ActualRecord? = nil
+    ) -> Assessment {
+        Assessment(
+            tier: tier,
+            reason: reason,
+            record: actual,
+            score: verdict.score,
+            evidenceKinds: verdict.evidence.map(\.rawValue),
+            factors: verdict.factors
+        )
     }
 
     static func records(
@@ -118,28 +144,28 @@ enum PhoneSleepScoreAdapter {
             return Assessment(tier: .insufficient, reason: "no_quiet_span")
         }
         guard verdict.isSleep else {
-            return Assessment(tier: .insufficient, reason: "score_below_threshold", verdict: verdict)
+            return assessment(tier: .insufficient, reason: "score_below_threshold", verdict: verdict)
         }
         // 밤 시간대와 조용한 시간만으로 점수가 넘는 밤이 있다. 실제 센서 근거가 하나도
         // 없으면 구간을 억지로 만들지 않는다.
         guard !verdict.evidence.isEmpty else {
-            return Assessment(tier: .insufficient, reason: "no_sensor_evidence", verdict: verdict)
+            return assessment(tier: .insufficient, reason: "no_sensor_evidence", verdict: verdict)
         }
         guard SleepFusion.acceptsPhoneOnly(verdict.interval, calendar: calendar) else {
-            return Assessment(tier: .insufficient, reason: "daytime_or_too_short", verdict: verdict)
+            return assessment(tier: .insufficient, reason: "daytime_or_too_short", verdict: verdict)
         }
 
-        return Assessment(
+        return assessment(
             tier: .phoneEstimate,
             reason: "phone_estimate",
+            verdict: verdict,
             record: record(
                 verdict: verdict,
                 night: night,
                 readings: readings,
                 inside: clipped,
                 createdAt: createdAt
-            ),
-            verdict: verdict
+            )
         )
     }
 
