@@ -2812,6 +2812,18 @@ final class TimeScaleTests: XCTestCase {
         XCTAssertEqual(afterViewportChange.first?.temperatureCelsius, 25)
     }
 
+    /// 날씨가 갱신돼도 한 달 넘은 날의 날씨가 표시 목록에서 빠지지 않는다(PRF1210A09: 512줄 상한 때문에 일주일쯤만 남았다).
+    func testMapHomeWeatherDisplayCacheKeepsOldDaysAfterARefresh() {
+        let start = makeDate(2026, 8, 1, 0)
+        let stored = (0..<(60 * 24)).map { hour -> WeatherContext in
+            let observedAt = start.addingTimeInterval(TimeInterval(hour) * 3_600)
+            return WeatherContext(observedAt: observedAt, fetchedAt: observedAt, condition: "맑음", symbolName: "sun.max.fill", temperatureCelsius: Double(hour % 17))
+        }
+        let merged = MapHomeWeatherDisplayCache.merged(cached: MapHomeWeatherDisplayCache.merged(cached: [], incoming: stored), incoming: Array(stored.suffix(24)))
+        XCTAssertEqual(merged.count, stored.count)
+        XCTAssertEqual(merged.first?.observedAt, start)
+    }
+
     func testIntegrationRefreshGateSuppressesSameWindowButAllowsNewWindow() {
         var gate = TimelineIntegrationRefreshGate()
 

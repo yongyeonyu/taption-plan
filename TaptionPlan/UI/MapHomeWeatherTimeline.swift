@@ -197,7 +197,9 @@ enum MapHomeWeatherDisplayCache {
         ).suffix(maximumContexts))
     }
 
-    private static let maximumContexts = 512
+    /// 512였을 때는 날씨가 한 번 갱신되면 최근 약 일주일치만 남아 그보다 옛 날의 날씨가 홈에서 사라졌다(PRF1210A09).
+    /// 합치기는 날씨가 바뀔 때만 돌므로 저장된 날씨를 다 담을 만큼 넉넉히 둔다(시간당 한 줄이면 2년쯤).
+    static let maximumContexts = 20_000
 
     @MainActor private static var initialCache: (stored: [WeatherContext], display: [WeatherContext])?
 

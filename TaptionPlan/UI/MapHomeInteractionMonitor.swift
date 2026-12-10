@@ -269,6 +269,8 @@ enum MapHomePerfBench {
         let setScrubbing: (Bool) -> Void
         let setLedger: (Bool) -> Void
         let setTravel: (Bool) -> Void
+        var setCalendar: (Bool) -> Void = { _ in }
+        var setMenu: (Bool) -> Void = { _ in }
         let startPlayback: () -> Void
         let isPlaybackRunning: () -> Bool
     }
@@ -315,8 +317,11 @@ enum MapHomePerfBench {
         }
         // 날짜 바꾸기: 처음 여는 날 셋(-1·-2·-3), 다시 여는 날 셋.
         if runs("date") {
-            for (index, days) in [1, 2, 3, 1, 2, 3].enumerated() {
-                let name = "date_\(index < 3 ? "cold" : "warm")"
+            // `-benchDateDays=10,20,40`이면 그 날들을 연다(옛 날짜 측정).
+            let chosen = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("-benchDateDays=") }
+                .map { $0.dropFirst("-benchDateDays=".count).split(separator: ",").compactMap { Int($0) } } ?? [1, 2, 3]
+            for (index, days) in (chosen + chosen).enumerated() {
+                let name = "date_\(index < chosen.count ? "cold" : "warm")"
                 let began = ProcessInfo.processInfo.systemUptime, main = mainCPUMs()
                 MapHomeInteractionMonitor.shared.begin("bench_\(name)", duration: 3)
                 if samples { MapHomeBenchSampler.shared.start() }
@@ -366,8 +371,12 @@ enum MapHomePerfBench {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
-        if runs("open") {
-            for (name, set) in [("ledger", actions.setLedger), ("travel", actions.setTravel)] {
+        let opened: [(String, (Bool) -> Void)] = runs("open") ? [("ledger", actions.setLedger), ("travel", actions.setTravel)] : []
+        // `-benchOnly=panels`: 달력·메뉴 열기(PRF1210A09).
+        let panels: [(String, (Bool) -> Void)] = ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-benchOnly=") && $0.contains("panels") }
+            ? [("calendar", actions.setCalendar), ("menu", actions.setMenu)] : []
+        if !opened.isEmpty || !panels.isEmpty {
+            for (name, set) in opened + panels {
                 for round in 0..<4 {
                     MapHomeInteractionMonitor.shared.begin("bench_open_\(name)_\(round == 0 ? "cold" : "warm")", duration: 1.5)
                     if samples, round > 0 { MapHomeBenchSampler.shared.start() }

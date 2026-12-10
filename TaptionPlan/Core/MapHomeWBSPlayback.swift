@@ -542,13 +542,20 @@ struct MapHomeWBSPlaybackProjection: Hashable, Sendable {
             },
             uniquingKeysWith: { first, _ in first }
         )
+        // 좌표 없는 장소마다 앞뒤를 전부 다시 훑으면 장소 수의 제곱만큼 걸린다(장소가 많은 날 홈이 0.8초 멈췄다,
+        // PRF1210A09). 가장 가까운 앞·뒤 좌표를 한 번씩만 훑어 채워 둔다.
+        let points = ordered.map { direct[$0.id] }
+        var previousPoints = [GeoPoint?](repeating: nil, count: points.count)
+        var nextPoints = previousPoints
+        var last: GeoPoint?
+        for index in points.indices { previousPoints[index] = last; if let point = points[index] { last = point } }
+        last = nil
+        for index in points.indices.reversed() { nextPoints[index] = last; if let point = points[index] { last = point } }
         return ordered.enumerated().compactMap { index, place in
-            if let point = direct[place.id] {
+            if let point = points[index] {
                 return ResolvedLocation(place: place, coordinate: point)
             }
-            let previous = ordered[..<index].reversed().compactMap { direct[$0.id] }.first
-            let next = ordered.dropFirst(index + 1).compactMap { direct[$0.id] }.first
-            guard let point = representativeCoordinate(previous: previous, next: next)
+            guard let point = representativeCoordinate(previous: previousPoints[index], next: nextPoints[index])
             else { return nil }
             return ResolvedLocation(place: place, coordinate: point)
         }

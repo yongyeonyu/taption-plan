@@ -617,6 +617,8 @@ struct MapHomeView: View {
                 },
                 setLedger: { LedgerPresenter.shared.isPresented = $0 },
                 setTravel: { isTravelHomePresented = $0 },
+                setCalendar: { isCalendarPresented = $0 },
+                setMenu: { if $0 { openMenu() } else { isMenuOpen = false } },
                 startPlayback: { startDayPlayback(fromMidnight: true) },
                 isPlaybackRunning: { isDayPlaybackRunning }
             ))
