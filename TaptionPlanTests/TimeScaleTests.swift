@@ -1110,6 +1110,9 @@ final class TimeScaleTests: XCTestCase {
         XCTAssertGreaterThan(MapHomeLayerPriority.search, MapHomeLayerPriority.map)
         XCTAssertGreaterThan(MapHomeLayerPriority.menu, MapHomeLayerPriority.search)
         XCTAssertGreaterThan(MapHomeLayerPriority.header, MapHomeLayerPriority.menu)
+        // 사진링은 메뉴 창 아래에 깔린다(PHM1211A01: 메뉴를 열어도 사진이 위에 남던 것).
+        XCTAssertLessThan(MapHomeLayerPriority.photoRing, MapHomeLayerPriority.menu)
+        XCTAssertGreaterThan(MapHomeLayerPriority.photoRing, MapHomeLayerPriority.search)
     }
 
     func testAppleMapStickmanLayerStaysAbovePlaceAnnotations() {

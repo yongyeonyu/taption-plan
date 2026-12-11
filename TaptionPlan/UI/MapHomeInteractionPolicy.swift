@@ -243,6 +243,8 @@ enum MapHomeLayerPriority {
     static let sidebar: Double = 2
     static let loading: Double = 3
     static let search: Double = 4
+    /// 하단 사진링·재생 사진 띠. 검색보다 위, 메뉴 창과 하단 메뉴보다 아래(PHM1211A01).
+    static let photoRing: Double = 5
     static let menu: Double = 6
     static let header: Double = 8
 }
