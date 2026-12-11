@@ -128,9 +128,16 @@ extension AppModel {
                     guard generation == dataDeletionGeneration, !Task.isCancelled else { return false }
                     // 읽기에 실패해 스냅샷을 받지 않는 상태면 합칠 수 없다. 저장소의 구간 보호는 그대로 둔다.
                     guard !repositoryLoadFailed, !isStartupSnapshotPartial else { return false }
-                    if let history { await mergeDeferredHistory(history) }
+                    if let history {
+                        guard await mergeDeferredHistory(history, generation: generation) else { return false }
+                    }
                     guard generation == dataDeletionGeneration else { return false }
                     isHistoryComplete = true
+                    // 합치기 전에 잡아 줄 세운 저장이 남아 있으면, 그 값에는 옛 기록이 없다. 저장소의 구간 보호를
+                    // 풀기 전에 그 저장들이 보호 아래에서 끝나게 기다린다. 풀린 뒤에 들어가면 옛 장소·층 이동을
+                    // 「지워졌다」고 보고 지운다(CRV1211A01). 이 줄 뒤에 잡히는 저장은 합친 스냅샷이다.
+                    if let pending = repositoryWriteTask { _ = await pending.result }
+                    guard generation == dataDeletionGeneration else { return false }
                     await repository.acknowledgeDeferredHistory()
                     #if DEBUG || BENCH
                     MapHomePerfBench.stage("history_merged")
@@ -169,7 +176,8 @@ extension AppModel {
         isHistoryComplete = true
     }
 
-    private func mergeDeferredHistory(_ history: PlanDeferredHistory) async {
+    /// 합쳤으면 true. 합치는 사이 전체 삭제가 끼었거나 스냅샷을 받지 않는 상태가 되면 false(CRV1211A01).
+    private func mergeDeferredHistory(_ history: PlanDeferredHistory, generation: UInt64) async -> Bool {
         var older = history
         let rewriteReadings = historyPlaceRewriteReadings
         historyPlaceRewriteReadings = nil
@@ -183,10 +191,13 @@ extension AppModel {
         for _ in 0..<3 {
             let revision = snapshotRevision
             let candidate = await Self.mergedInBackground(older, into: snapshot)
+            guard generation == dataDeletionGeneration, !Task.isCancelled else { return false }
             if revision == snapshotRevision { merged = candidate; break }
         }
+        guard generation == dataDeletionGeneration, !repositoryLoadFailed, !isStartupSnapshotPartial else { return false }
         snapshot = merged ?? older.merged(into: snapshot)
         if rewriteReadings != nil { Task { await persist() } }
+        return true
     }
 
     @concurrent private nonisolated static func mergedInBackground(

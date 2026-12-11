@@ -379,10 +379,13 @@ extension View {
 
     /// 화면(접힘·펼침)이 바뀌면 허용 방향을 다시 묻게 한다.
     func refreshesSupportedOrientations() -> some View {
+        // 3초는 이 수정자가 처음 붙을 때부터 센다. 처음 크기가 바뀔 때 세기 시작하면, 뜨는 동안 크기가 안 바뀐
+        // 기기에서는 몇 분 뒤 첫 접기·펴기가 무시됐다(CRV1211A01).
         // 처음 크기가 정해질 때는 묻지 않는다(PRF1210A03). 앱이 뜰 때는 시스템이 이미 허용 방향을 물었고,
         // 여기서 한 번 더 묻는 데 첫 화면에서 수십 ms가 들었다. 그 뒤 크기가 바뀔 때만 다시 묻게 한다.
         // 뜨는 동안에는 크기가 0이 아닌 값에서 한 번 더 바뀌어 위 조건만으로는 걸러지지 않았다(PRF1210A06).
-        onGeometryChange(for: CGSize.self, of: { $0.size }) { old, new in
+        MapHomeOrientationRefreshGate.start()
+        return onGeometryChange(for: CGSize.self, of: { $0.size }) { old, new in
             guard old != new, old != .zero, MapHomeOrientationRefreshGate.isOpen() else { return }
             for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
                 scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
@@ -411,7 +414,14 @@ struct MapHomeMenuGroupLabelPadding: ViewModifier {
 /// 화면이 처음 불린 뒤 3초 동안은 허용 방향을 다시 묻지 않는다. 접고 펴는 일은 그 뒤에 일어난다.
 @MainActor
 enum MapHomeOrientationRefreshGate {
-    private static let opensAt = ProcessInfo.processInfo.systemUptime + 3
+    private static var opensAt: TimeInterval?
 
-    static func isOpen() -> Bool { ProcessInfo.processInfo.systemUptime >= opensAt }
+    static func start() {
+        if opensAt == nil { opensAt = ProcessInfo.processInfo.systemUptime + 3 }
+    }
+
+    static func isOpen() -> Bool {
+        start()
+        return ProcessInfo.processInfo.systemUptime >= (opensAt ?? 0)
+    }
 }

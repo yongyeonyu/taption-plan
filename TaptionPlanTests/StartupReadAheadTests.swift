@@ -152,3 +152,88 @@ final class StartupReadAheadTests: XCTestCase {
         XCTAssertEqual(value.actuals.map(\.title), ["남은 기록"])
     }
 }
+
+/// 옛 기록을 합치기 전에 잡아 줄 세운 저장이 끝나기 전에는 저장소의 구간 보호를 풀지 않는다(CRV1211A01).
+/// 풀린 뒤에 그 저장이 들어가면 옛 장소를 「지워졌다」고 보고 지운다.
+@MainActor
+final class DeferredHistoryAcknowledgeOrderTests: XCTestCase {
+    private actor HistoryOrderRepository: PlanDataRepository {
+        private let recent: TaptionDataSnapshot
+        private let older: PlaceStay
+        private(set) var events: [String] = []
+        private var gate: [CheckedContinuation<Void, Never>] = []
+        private var holdsSaves = false
+
+        init(recent: TaptionDataSnapshot, older: PlaceStay) {
+            self.recent = recent
+            self.older = older
+        }
+
+        func load() async throws -> TaptionDataSnapshot { recent }
+        func loadRecentFirst(since: Date) async throws -> TaptionDataSnapshot { recent }
+        func loadDeferredHistory() async throws -> PlanDeferredHistory? {
+            PlanDeferredHistory(places: [older], floorTransitions: [],
+                                placeOrder: [older.id.uuidString: 0], floorTransitionOrder: [:])
+        }
+        func acknowledgeDeferredHistory() async { events.append("ack") }
+        func save(_ snapshot: TaptionDataSnapshot) async throws {
+            let hasOlder = snapshot.places.contains { $0.id == older.id }
+            events.append(hasOlder ? "save:full" : "save:recent")
+            if holdsSaves { await withCheckedContinuation { gate.append($0) } }
+        }
+        func holdSaves() { holdsSaves = true }
+        func releaseSaves() {
+            holdsSaves = false
+            let waiting = gate
+            gate.removeAll()
+            waiting.forEach { $0.resume() }
+        }
+    }
+
+    func testAcknowledgeWaitsForSavesCapturedBeforeTheMerge() async {
+        let now = Date()
+        func stay(_ name: String, _ start: Date) -> PlaceStay {
+            PlaceStay(placeKey: name, displayName: name, floor: nil,
+                      span: TimeSpan(start: start, end: start.addingTimeInterval(3_600)),
+                      confidence: .high, point: nil, isConfirmed: true)
+        }
+        var recent = TaptionDataSnapshot.empty
+        recent.updatedAt = now.addingTimeInterval(-60)
+        recent.settings.locationEnabled = false
+        recent.settings.weatherEnabled = false
+        recent.settings.healthEnabled = false
+        recent.places = [stay("최근", now.addingTimeInterval(-3 * 3_600))]
+        let repository = HistoryOrderRepository(recent: recent, older: stay("옛", now.addingTimeInterval(-40 * 86_400)))
+        let model = AppModel(repository: repository, cloudSyncService: nil,
+                             registersHealthBackgroundHandler: false, startsCommerceLocked: false)
+        await model.bootstrapLocalSnapshot()
+        XCTAssertFalse(model.isHistoryComplete, "합치기 전")
+
+        // 합치기 전 스냅샷을 저장하는데, 저장소에 닿기 전에 멈춰 있다.
+        await repository.holdSaves()
+        let early = Task { await model.persist() }
+        for _ in 0..<400 {
+            if await repository.events.contains("save:recent") { break }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let queued = await repository.events
+        XCTAssertTrue(queued.contains("save:recent"))
+
+        // 그 사이 옛 기록을 합친다. 줄 선 저장이 끝나기 전에는 알리지 않아야 한다.
+        let history = Task { await model.waitForFullHistory() }
+        try? await Task.sleep(for: .milliseconds(400))
+        XCTAssertTrue(model.snapshot.places.contains { $0.displayName == "옛" }, "합치기는 이미 끝났다")
+        let whileHeld = await repository.events
+        XCTAssertFalse(whileHeld.contains("ack"), "줄 선 저장이 남았는데 보호를 풀었다: \(whileHeld)")
+
+        await repository.releaseSaves()
+        _ = await early.value
+        let merged = await history.value
+        XCTAssertTrue(merged)
+        let events = await repository.events
+        let ack = events.firstIndex(of: "ack")
+        let lastRecentSave = events.lastIndex(of: "save:recent")
+        XCTAssertNotNil(ack)
+        if let ack, let lastRecentSave { XCTAssertLessThan(lastRecentSave, ack, "\(events)") }
+    }
+}
