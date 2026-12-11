@@ -752,12 +752,29 @@ enum MapHomePawprintLedger {
         var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
     }
 
-    /// 발자국 사이 최소 간격(도). 약 100m.
+    /// 발자국 사이 최소 간격(도). 약 100m. 걷거나 천천히 움직일 때의 간격이다.
     static let spacingDegrees = 0.0009
-    /// 한 하루에 놓는 발자국의 상한. 넘으면 뒤는 놓지 않는다(앞의 것은 그대로다).
+    /// 빠르게 움직이면 이 초만큼 간 거리마다 하나를 놓는다(최소 100m). 고속도로에서 발자국이 뭉치지 않게(대표 지시, PAW1211A01).
+    static let spacingSeconds = 15.0
+    /// 빠를 때 간격의 상한(m).
+    static let maximumSpacingMeters = 800.0
+    /// 한 하루에 놓는 발자국의 상한. 넘으면 하루 전체에서 고르게 솎는다. 예전에는 뒤를 놓지 않아 긴 이동 날 뒤쪽 발자국이 없었다(PAW1211A01).
     static let maximumEntries = 2_000
-    /// 화면에 올리는 최근 발자국 수. 오래된 것은 장부에 남지만 그리지 않아 지도 계산량을 묶는다.
+    /// 화면에 올리는 발자국 수. 넘으면 하루 전체에서 고르게 고른다(예전에는 최근 것만 골라 앞쪽이 비었다, PAW1211A01).
     static let displayLimit = 600
+
+    /// 속도(m/s)에 맞춘 발자국 간격(도). 속도를 모르면 기본 간격.
+    static func spacing(forSpeed speed: Double?) -> Double {
+        guard let speed, speed.isFinite, speed > 0 else { return spacingDegrees }
+        let meters = min(maximumSpacingMeters, max(100, speed * spacingSeconds))
+        return spacingDegrees * meters / 100
+    }
+
+    /// 지도에 그릴 발자국. 상한을 넘으면 처음과 끝을 지키며 고르게 고른다.
+    static func displayed(_ entries: [Entry], limit: Int = displayLimit) -> [Entry] {
+        guard entries.count > limit else { return entries }
+        return MapHomePawprintInteractionPolicy.spreadIndices(count: entries.count, limit: limit).map { entries[$0] }
+    }
     /// 이보다 부정확한 위치는 발자국으로 놓지 않는다(m).
     static let maximumAccuracyMeters = 200.0
 
@@ -781,9 +798,6 @@ enum MapHomePawprintLedger {
             if reading.locationFixQuality == .approximate || point.horizontalAccuracy > railMaximumAccuracyMeters,
                railSpans.contains(where: { $0.start <= reading.timestamp && reading.timestamp <= $0.end }) { continue }
             defer { previous = (point.latitude, point.longitude, reading.timestamp) }
-            if let lastPaw, distance(lastPaw.latitude, lastPaw.longitude, point.latitude, point.longitude) < spacingDegrees {
-                continue
-            }
             let recorded = reading.speedMetersPerSecond.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
             let speed = recorded ?? previous.flatMap { earlier -> Double? in
                 let seconds = reading.timestamp.timeIntervalSince(earlier.timestamp)
@@ -791,6 +805,9 @@ enum MapHomePawprintLedger {
                 let meters = CLLocation(latitude: earlier.latitude, longitude: earlier.longitude)
                     .distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude))
                 return meters / seconds
+            }
+            if let lastPaw, distance(lastPaw.latitude, lastPaw.longitude, point.latitude, point.longitude) < spacing(forSpeed: speed) {
+                continue
             }
             let angle = lastPaw.map {
                 atan2(
@@ -803,9 +820,9 @@ enum MapHomePawprintLedger {
                 timestamp: reading.timestamp, speed: speed
             ))
             lastPaw = (point.latitude, point.longitude)
-            if result.count >= maximumEntries { break }
         }
-        return result
+        guard result.count > maximumEntries else { return result }
+        return MapHomePawprintInteractionPolicy.spreadIndices(count: result.count, limit: maximumEntries).map { result[$0] }
     }
 
     private static func distance(_ lat1: Double, _ lon1: Double, _ lat2: Double, _ lon2: Double) -> Double {

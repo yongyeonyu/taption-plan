@@ -120,7 +120,7 @@ extension MapHomeView {
         let inferredCounts = confirmedSegments.map { $0.points.count } + predictedSegments.map { $0.points.count }
         // 기록된 발자국은 장부에서 가져온다. GPS가 기록된 순간의 위치·방향·속도 색이 그대로 유지된다(ARC1030A07).
         var result: [PawprintWaypoint] = []
-        for entry in ledger.filter({ $0.timestamp <= ledgerCutoff }).suffix(MapHomePawprintLedger.displayLimit) {
+        for entry in MapHomePawprintLedger.displayed(ledger.filter({ $0.timestamp <= ledgerCutoff })) {
             result.append(PawprintWaypoint(
                 index: result.count, coordinate: entry.coordinate, angle: entry.angle, isPredicted: false,
                 timestamp: entry.timestamp, speedMetersPerSecond: entry.speed

@@ -808,12 +808,12 @@ final class NLETrackTests: XCTestCase {
             )
         }
         // 0.001도(약 111m)씩 북쪽으로 움직이는 기록.
-        let first = (0..<6).map { reading($0 * 10, lat: 37 + Double($0) * 0.001, speed: 5 + Double($0)) }
+        let first = (0..<6).map { reading($0 * 10, lat: 37 + Double($0) * 0.001, speed: 1 + Double($0)) }
         let before = MapHomePawprintLedger.entries(readings: first)
         XCTAssertEqual(before.count, 6)
-        XCTAssertEqual(before[2].speed, 7, "기록 당시 GPS 속도를 그대로 쓴다")
+        XCTAssertEqual(before[2].speed, 3, "기록 당시 GPS 속도를 그대로 쓴다")
 
-        let more = first + (6..<10).map { reading($0 * 10, lat: 37 + Double($0) * 0.001, speed: 20) }
+        let more = first + (6..<10).map { reading($0 * 10, lat: 37 + Double($0) * 0.001, speed: 6) }
         let after = MapHomePawprintLedger.entries(readings: more)
         XCTAssertEqual(Array(after.prefix(before.count)), before, "새 기록이 붙어도 앞 발자국은 그대로다")
         XCTAssertEqual(after.count, 10)
@@ -833,14 +833,56 @@ final class NLETrackTests: XCTestCase {
         let readings = [
             reading(0, lat: 37.0000),
             reading(10, lat: 37.0002),   // 간격 안: 발자국 없음
-            reading(20, lat: 37.0010),   // 약 111m: 발자국, 속도는 직전 기록(0.0002도)에서 20초 → 구한 값
-            reading(30, lat: 37.0020),
+            reading(60, lat: 37.0010),   // 약 111m: 발자국, 속도는 직전 기록(0.0002도)에서 50초 동안 → 구한 값
+            reading(120, lat: 37.0020),
         ]
         let entries = MapHomePawprintLedger.entries(readings: readings)
         XCTAssertEqual(entries.count, 3)
         let derived = try XCTUnwrap(entries[1].speed)
         XCTAssertEqual(derived, CLLocation(latitude: 37.0002, longitude: 127)
-            .distance(from: CLLocation(latitude: 37.0010, longitude: 127)) / 10, accuracy: 0.01)
+            .distance(from: CLLocation(latitude: 37.0010, longitude: 127)) / 50, accuracy: 0.01)
+    }
+
+    /// 빠르게 움직인 곳은 발자국이 성기다. 걷는 곳은 그대로 100m 간격(PAW1211A01, 대표 「속도가 빠른 곳은 성기게」).
+    func testPawprintLedgerSpacesFastStretchesWider() {
+        let base = Date(timeIntervalSinceReferenceDate: 815_000_000)
+        func reading(_ second: Int, lat: Double, speed: Double) -> SensorReading {
+            SensorReading(
+                timestamp: base.addingTimeInterval(Double(second)),
+                point: GeoPoint(latitude: lat, longitude: 127, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10),
+                speedMetersPerSecond: speed
+            )
+        }
+        // 같은 10km를 걷기(1.4m/s, 약 111m마다 기록)와 고속도로(28m/s, 약 111m마다 기록)로 간다.
+        let walk = (0...90).map { reading($0 * 80, lat: 37 + Double($0) * 0.001, speed: 1.4) }
+        let drive = (0...90).map { reading($0 * 4, lat: 37 + Double($0) * 0.001, speed: 28) }
+        let walkCount = MapHomePawprintLedger.entries(readings: walk).count
+        let driveCount = MapHomePawprintLedger.entries(readings: drive).count
+        XCTAssertEqual(walkCount, 91, "걷는 곳은 100m 간격 그대로")
+        XCTAssertLessThan(driveCount, walkCount / 3, "고속도로는 약 420m 간격")
+        XCTAssertGreaterThan(driveCount, 10)
+    }
+
+    /// 긴 이동 날에도 하루 끝까지 발자국이 있고, 화면에 올리는 것은 하루 전체에서 고르게 고른다(PAW1211A01).
+    func testPawprintLedgerKeepsTheWholeLongDay() throws {
+        let base = Date(timeIntervalSinceReferenceDate: 815_000_000)
+        // 약 111m마다 걸은 기록 3,000개(상한 2,000을 넘는다).
+        let readings = (0..<3_000).map { index in
+            SensorReading(
+                timestamp: base.addingTimeInterval(Double(index) * 80),
+                point: GeoPoint(latitude: 37 + Double(index) * 0.001, longitude: 127, altitude: 0,
+                                horizontalAccuracy: 10, verticalAccuracy: 10),
+                speedMetersPerSecond: 1.4
+            )
+        }
+        let entries = MapHomePawprintLedger.entries(readings: readings)
+        XCTAssertEqual(entries.count, MapHomePawprintLedger.maximumEntries)
+        XCTAssertEqual(entries.first?.timestamp, readings.first?.timestamp)
+        XCTAssertEqual(entries.last?.timestamp, readings.last?.timestamp, "하루 끝 발자국이 잘리지 않는다")
+        let shown = MapHomePawprintLedger.displayed(entries)
+        XCTAssertEqual(shown.count, MapHomePawprintLedger.displayLimit)
+        XCTAssertEqual(shown.first?.timestamp, readings.first?.timestamp, "앞쪽도 화면에 나온다")
+        XCTAssertEqual(shown.last?.timestamp, readings.last?.timestamp)
     }
 
     /// 이웃이 1분보다 짧아지는 자리에서는 경계가 더 밀리지 않는다.
