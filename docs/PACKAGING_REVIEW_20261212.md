@@ -60,7 +60,7 @@
 | B1 | **`TaptionMapHomeKit` 1단계: 재생·줌** (`MapHomePlaybackMath`·`LiveZoomPolicies`·`PlaybackContinuity`·`RangePlayback`·`PlaybackDiagnostics`, 구동기의 계산 부분) | 약 2,600줄 | 오늘 같은 줌·배속 버그를 `swift test`로 잡는다 | `CoreLocation`·`CoreGraphics` 값을 쓴다. 경계 규칙 5번(앱 로직 패키지는 CoreLocation 금지)과 맞지 않는다. 「화면 계산 패키지」라는 새 칸을 만들어 CoreLocation·CoreGraphics·MapKit 값 타입만 허용하고 SwiftUI 뷰·UIKit은 막는다 | **2순위** |
 | B2 | `TaptionMapHomeKit` 2단계: 시간 막대·편집(NLE) 계산 (`TimeRailSegmentEngine`·`TimeSidebarMath`·`NLE*`와 `Core/NLETrack`) | 약 4,000줄 | 시간 막대 판단을 빠르게 시험 | `MapHomeNLEClipEditor`(뷰)와 얽혀 있다. 편집기 쪽 계산을 먼저 떼야 한다 | 3순위 |
 | B3 | 장소 책 자료(`MapHomeKoreaPlaceBookData`·`PlaceBookDescriptions`) | 1,611줄 | 자료와 코드를 나눈다 | 패키지보다 JSON 자원으로 옮기는 편이 낫다. 번역 추출 경로가 바뀐다 | 보류(번역과 함께) |
-| C | `Core/`의 순수 파일을 이미 있는 패키지로: `LedgerTrips`·`LedgerTollGate` → `TaptionLedgerRules`, `AssistantRecordQueryEngine` → `TaptionAssistant`, `TripShareMapping`·`TripShareSidecar` → `TaptionTripShare`, `AppleWatchMenuPolicy` → `TaptionWatchSync` | 약 1,700줄 | 새 모듈 없이 정리 | 파일마다 `public` 붙이기. `LedgerIntents`는 AppIntents라 앱에 남긴다 | A·B1과 같이 조금씩 |
+| C | `Core/`의 순수 파일을 이미 있는 패키지로(재 보니 `TripShareSidecar`만 깔끔히 옮겨짐, 4절): `LedgerTrips`·`LedgerTollGate` → `TaptionLedgerRules`, `AssistantRecordQueryEngine` → `TaptionAssistant`, `TripShareMapping`·`TripShareSidecar` → `TaptionTripShare`, `AppleWatchMenuPolicy` → `TaptionWatchSync` | 약 1,700줄 | 새 모듈 없이 정리 | 파일마다 `public` 붙이기. `LedgerIntents`는 AppIntents라 앱에 남긴다 | A·B1과 같이 조금씩 |
 | D | `TaptionDayEngine` 나누기 (백업 엔진·정지 맥락 분류·기기 기준값·예상 경로) | 24,842줄 | 의존 7개를 줄인다 | 백업 엔진은 백업 형식과 맞닿아 있다. 형식은 그대로 두고 코드만 옮겨도 시험을 먼저 패키지로 옮겨야 안전하다. 모듈 수 한도에 걸린다 | **나누기 전에 시험부터 패키지로** |
 | E | 배럴 제거(`TaptionPlanEngine`, `@_exported import`) | — | 의존이 파일마다 보인다 | 로드맵 Phase 3에 이미 있다 | 로드맵대로 |
 | F | 밖에서 쓰는 라이브러리(따로 저장소·버전) | — | 다른 앱이 쓸 수 있다 | 지금 쓰는 곳이 이 앱 하나다. 저장소를 나누면 공개 API·버전·릴리스가 늘고, 공개 저장소라 실수로 내보낼 위험도 커진다 | **하지 않음**. 후보만 표시 |
@@ -74,7 +74,12 @@
 남은 순서:
 
 1. **A 앱 그룹 공유.** 위젯이 쓰는 저장소 부분만 잘라낸 뒤 옮긴다. 위젯·Watch·공유 확장 빌드를 모두 확인한다.
-2. **C 흩어진 순수 파일.** A·B1을 할 때 닿는 것부터 한다.
+2. **C 흩어진 순수 파일 — 확인 결과 대부분 남김(PKG1212A04).** 파일마다 의존을 다시 재 보니, 깔끔히 옮겨지는 것은 `TripShareSidecar`(→ `TaptionTripShare`) 하나였다. 나머지는 앱 접착 코드라 옮기지 않는다.
+   - `LedgerTrips`: `LedgerBook`(앱 싱글턴) 확장. 「여행 경비」 줄은 앱 언어 타입 `MapHomeLanguage`를 쓴다.
+   - `LedgerTollGate`: `LedgerBook.shared` 저장, 카카오 길찾기 연결, 캐시 파일·UserDefaults.
+   - `AssistantRecordQueryEngine`: `MapHomeRecordSearch`·`MapHomeCalendarTimeKind`(앱)와 엔진 입구 `TaptionPlanEngine`을 쓴다. `TaptionAssistant`는 엔진을 모르는 규칙(경계 3번)에 걸린다.
+   - `TripShareMapping`: 앱 모델과 공유 모델을 잇는 어댑터. `TaptionTripShare`는 의존 없는 패키지로 둔다.
+   - `AppleWatchMenuPolicy`: 화면 문구(한·영)를 품고, 연결 상태 타입이 WatchConnectivity 파일에 있다. 옮기려면 번역 경로와 위젯·Watch 타깃 문구를 함께 바꿔야 해서 얻는 것보다 위험이 크다.
 3. 그 뒤 B2, D 나누기를 다시 잰다. 모듈 수는 지금 17(B1 포함)에 A를 더하면 18이다. 한도 20 안이다.
 
 단계마다 `docs/ARCHITECTURE_V2.md` 5절 순서(새 패키지 만들기 → `git mv` → 프로젝트 연결 → 경계 검사·CI 목록 → 번역 경로 → 검증)를 따른다. 파일·타입 삭제는 따로 승인을 받는다.

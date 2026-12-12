@@ -758,7 +758,6 @@
 		A1CF1124A02000000000001A /* TripShareErase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CF1124A02000000000001A /* TripShareErase.swift */; };
 		L0C1116S01000000000B0001 /* TripLiveLocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0C1116S01000000000F0001 /* TripLiveLocationService.swift */; };
 		L0C1116S01000000000B0000 /* TripLiveLocationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */; };
-		T5H1114A26000000000B0018 /* TripShareSidecar.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0018 /* TripShareSidecar.swift */; };
 		A5F1202A0100000000000004 /* LastDayStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F1202A0100000000000004 /* LastDayStore.swift */; };
 		T5H1114A26000000000B0019 /* TripShareMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0019 /* TripShareMapping.swift */; };
 		T5H1114A26000000000B0020 /* AppModel+TripShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0020 /* AppModel+TripShare.swift */; };
@@ -1616,7 +1615,6 @@
 		F1CF1124A02000000000001A /* TripShareErase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareErase.swift; sourceTree = "<group>"; };
 		L0C1116S01000000000F0001 /* TripLiveLocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripLiveLocationService.swift; sourceTree = "<group>"; };
 		L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripLiveLocationPolicy.swift; sourceTree = "<group>"; };
-		T5H1114A26000000000F0018 /* TripShareSidecar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareSidecar.swift; sourceTree = "<group>"; };
 		F5F1202A0100000000000004 /* LastDayStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastDayStore.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0019 /* TripShareMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripShareMapping.swift; sourceTree = "<group>"; };
 		T5H1114A26000000000F0020 /* AppModel+TripShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+TripShare.swift"; sourceTree = "<group>"; };
@@ -2523,7 +2521,6 @@
 				F1CF1124A02000000000001A /* TripShareErase.swift */,
 				L0C1116S01000000000F0001 /* TripLiveLocationService.swift */,
 				L0C1116S01000000000F0000 /* TripLiveLocationPolicy.swift */,
-				T5H1114A26000000000F0018 /* TripShareSidecar.swift */,
 				F5F1202A0100000000000004 /* LastDayStore.swift */,
 				T5H1114A26000000000F0019 /* TripShareMapping.swift */,
 				F10000000000000000000023 /* StoreKitSupport.swift */,
@@ -3407,7 +3404,6 @@
 				A1CF1124A02000000000001A /* TripShareErase.swift in Sources */,
 				L0C1116S01000000000B0001 /* TripLiveLocationService.swift in Sources */,
 				L0C1116S01000000000B0000 /* TripLiveLocationPolicy.swift in Sources */,
-				T5H1114A26000000000B0018 /* TripShareSidecar.swift in Sources */,
 				A5F1202A0100000000000004 /* LastDayStore.swift in Sources */,
 				T5H1114A26000000000B0019 /* TripShareMapping.swift in Sources */,
 				T5H1114A26000000000B0020 /* AppModel+TripShare.swift in Sources */,

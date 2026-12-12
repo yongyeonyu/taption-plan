@@ -1169,6 +1169,14 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### PKG1212A04 · 흩어진 순수 파일 점검, 여행 공유 곁 파일 저장소를 패키지로 (2026-12-12, 맥)
+대표 선택: 검토 순서 「흩어진 순수 파일 정리」.
+- 옮김: `Core/TripShareSidecar.swift`(`TripShareLink`·`TripShareSidecar`) → `Packages/TaptionTripShare`. 동작·파일 형식은 그대로, `public`과 공개 init만 더했다.
+- 남김(앱 접착 코드): `LedgerTrips`·`LedgerTollGate`(앱 `LedgerBook`·언어 타입), `AssistantRecordQueryEngine`(앱 타입·엔진 입구, 경계 3번), `TripShareMapping`(앱↔공유 어댑터), `AppleWatchMenuPolicy`(화면 문구·WatchConnectivity). 이유는 `docs/PACKAGING_REVIEW_20261212.md` 4절.
+- 첫 빌드 실패: 빌드 캐시(Products 바로 아래)에 12-04 옛 정적 `TaptionTripShare.swiftmodule`이 남아 앱이 새 모듈 대신 읽었다. 지우지 않고 `/Volumes/TaptionPlanBuild/stale-PKG1212A04`로 옮긴 뒤 다시 빌드.
+- 시험: 패키지 `swift test` 84건·9건 통과. 앱 전체 3,584건 중 통과 3,558·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과.
+- 확인 범위: 시험만. 기기 확인 없음.
+
 ### PKG1212A03 · 재생 배속·줌 계산을 새 패키지 `TaptionMapHomeKit`으로 (2026-12-12, 맥)
 대표 선택: 검토(PKG1212A01) 순서 ②「재생·줌 패키지」.
 - 새 패키지 `Packages/TaptionMapHomeKit`(의존 `TaptionPlanCore`만, Foundation만 import). 동작은 바꾸지 않고 옮기며 `public`만 붙였다.
