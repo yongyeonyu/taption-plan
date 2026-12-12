@@ -1169,6 +1169,17 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### PKG1212A03 · 재생 배속·줌 계산을 새 패키지 `TaptionMapHomeKit`으로 (2026-12-12, 맥)
+대표 선택: 검토(PKG1212A01) 순서 ②「재생·줌 패키지」.
+- 새 패키지 `Packages/TaptionMapHomeKit`(의존 `TaptionPlanCore`만, Foundation만 import). 동작은 바꾸지 않고 옮기며 `public`만 붙였다.
+  - `git mv`: `UI/MapHomeLiveZoomPolicies.swift` → `PlaybackZoom.swift`(실시간 줌·재생 줌 프로파일·계획·입력), `UI/MapHomeDayPlaybackTestHooks.swift` → `PlaybackTestHooks.swift`.
+  - 떼어 옮김: `MapHomePlaybackMath.swift`의 `MapHomeDayPlaybackMath`·`MapHomePlaybackMovementRange`·`MapHomePlaybackZoomPolicy`·`MapHomePlaybackZoomSmoother` → `PlaybackMath.swift`, `MapHomeInteractionPolicy.swift`의 `MapHomeCameraZoomMath` → `CameraZoomMath.swift`.
+  - 앱에 남김: 지도 좌표 계산 `MapHomeCameraZoomMath.centerPreservingAnchor`(MapKit)는 앱 확장으로. 하루 분 수는 패키지 `MapHomeDayPlaybackMath.fullDayMinutes`(1,440, 앱 `MapHomeTimeSidebarMath.fullDayMinutes`와 같은 값).
+- 앱 연결: 프로젝트에 로컬 패키지로 넣고 `Core/MapHomeWBSPlayback.swift`에서 `@_exported import`. 경계 검사 5번·CI `packages` 잡 목록·`docs/ARCHITECTURE_V2.md`에 더했다.
+- 시험 옮김: `MapHomeLiveMapTests`의 줌 시험 17건 → 패키지 `PlaybackZoomTests`. 시작 화면 배율 확인 한 줄은 앱 타입이라 앱 시험 `testStartupCameraStartsAtPlaybackBaselineDistance`로 남겼다.
+- 시험: 패키지 `swift test` 17건 통과(0.013초). 앱 전체 3,584건(전 3,600건, 17건 옮기고 1건 더함) 중 통과 3,558·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과.
+- 확인 범위: 시험만. 기기 재생에서 확인하지 않음.
+
 ### PKG1212A02 · 하루 판정·이동 수단 시험을 패키지로 옮김 (2026-12-12, 맥)
 대표 선택: 검토(PKG1212A01) 순서 ①「시험 옮기기부터」.
 - 앱 타입을 쓰지 않는 앱 시험 파일을 패키지 시험으로 `git mv` 했다. 코드는 바꾸지 않고 import만 고쳤다.

@@ -10,8 +10,8 @@ import Foundation
 /// `durationSeconds`(HUD의 "하루 24초" 글자)는 건드리지 않는다. 시험이 그 글자를
 /// 찾아 재생 중임을 확인하기 때문이다. 그래서 시험 모드에서만 HUD 글자와 실제
 /// 길이가 어긋나는데, 시험은 글자를 확인용으로만 쓴다.
-enum MapHomeDayPlaybackTestHooks {
-    static var rateScale: Double {
+public enum MapHomeDayPlaybackTestHooks {
+    public static var rateScale: Double {
         ProcessInfo.processInfo.arguments.contains("-slowDayPlayback") ? 0.1 : 1
     }
 }

@@ -1,5 +1,7 @@
 import Foundation
 import TaptionPlanEngine
+/// 재생 배속·줌 계산 패키지(PKG1212A03). 앱 모듈 전체에 보이게 여기서 한 번만 다시 내보낸다.
+@_exported import TaptionMapHomeKit
 
 // 하루 재생 투영: 이동 구간을 시각별 좌표·방향·활동으로 펴는 값들. `RouteTimelineData.swift`에서 옮겼다(RFT1107A01).
 

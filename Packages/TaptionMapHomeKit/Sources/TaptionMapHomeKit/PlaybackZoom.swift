@@ -1,25 +1,26 @@
-import CoreLocation
 import Foundation
-import SwiftUI
+import TaptionPlanCore
 
 // MARK: - Live auto zoom
 
 /// 실시간 따라가기에서 속도에 비례해 지도 거리를 조절한다(재생용 `MapHomePlaybackZoomPolicy`와 같은 곡선).
 /// 속도는 지수 평활하고, 목표와 15% 안쪽 차이는 무시하며, 변경 사이에 최소 간격을 둔다.
 /// 사용자가 지도를 직접 조작하면 일정 시간 멈춘다.
-final class MapHomeLiveZoomGovernor {
-    static let minimumInterval: TimeInterval = 2
-    static let hysteresis = 0.15
-    static let userPauseDuration: TimeInterval = 20
-    static let speedSmoothing = 0.35
-    static let easing = 0.35
+public final class MapHomeLiveZoomGovernor {
+    public static let minimumInterval: TimeInterval = 2
+    public static let hysteresis = 0.15
+    public static let userPauseDuration: TimeInterval = 20
+    public static let speedSmoothing = 0.35
+    public static let easing = 0.35
 
     private var smoothedSpeed: Double?
     private var lastChangeUptime: TimeInterval?
     private var pausedUntilUptime: TimeInterval?
 
+    public init() {}
+
     /// 바꿀 거리를 돌려주고, 바꾸지 않아야 하면 nil을 돌려준다.
-    func nextDistance(
+    public func nextDistance(
         current: Double,
         speedMetersPerSecond: Double?,
         uptime: TimeInterval
@@ -46,15 +47,15 @@ final class MapHomeLiveZoomGovernor {
     }
 
     /// 사용자가 지도를 직접 조작했다. 일정 시간 자동 줌을 멈춘다.
-    func pauseForUserAdjustment(uptime: TimeInterval) {
+    public func pauseForUserAdjustment(uptime: TimeInterval) {
         pausedUntilUptime = uptime + Self.userPauseDuration
     }
 
-    func isPaused(uptime: TimeInterval) -> Bool {
+    public func isPaused(uptime: TimeInterval) -> Bool {
         pausedUntilUptime.map { uptime < $0 } ?? false
     }
 
-    func reset() {
+    public func reset() {
         smoothedSpeed = nil
         lastChangeUptime = nil
         pausedUntilUptime = nil
@@ -63,12 +64,12 @@ final class MapHomeLiveZoomGovernor {
 
 /// 실시간 따라가기에서 줌 판단에 쓰는 속도. 멈춰 있으면 위치 게이트가 fix를 거르므로 센서 값이 오래되는데,
 /// 그때를 "알 수 없음"으로 두면 정지 상태 확대가 멈춘다. 마지막 속도가 걷기 이하면 정지로 본다.
-enum MapHomeLiveFollowSpeed {
-    static let freshAge: TimeInterval = 15
+public enum MapHomeLiveFollowSpeed {
+    public static let freshAge: TimeInterval = 15
     /// 이 속도 이상으로 달리던 중 값이 끊기면(터널·지하철) 정지로 단정하지 않는다.
-    static let stillCeiling = 3.0
+    public static let stillCeiling = 3.0
 
-    static func speed(latestAge: TimeInterval, latestSpeed: Double?) -> Double? {
+    public static func speed(latestAge: TimeInterval, latestSpeed: Double?) -> Double? {
         let known = latestSpeed.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
         if latestAge <= freshAge { return known }
         guard let known else { return 0 }
@@ -84,32 +85,37 @@ enum MapHomeLiveFollowSpeed {
 /// 재생을 시작할 때 이동 경로의 속도를 30초 간격으로 훑어 미리 정해 두는 줌 배율 프로파일.
 /// 속도로 배율을 정하고, 너무 빨리 바뀌지 않게 이동 평균과 변화량 제한으로 조금 평탄화한 뒤,
 /// 등록된 지점(집·회사 등) 반경 안은 확대 배율(85)로 고정한다.
-struct MapHomePlaybackZoomProfile: Equatable, Sendable {
-    static let stepMinutes = 0.5
+public struct MapHomePlaybackZoomProfile: Equatable, Sendable {
+    public static let stepMinutes = 0.5
     /// 경로 전체를 먼저 훑어 줌을 정한다(PLY1104A02). 속도는 앞뒤 4분 평균으로 재고,
     /// 역·신호의 짧은 정차는 중앙값으로 지운 뒤 앞뒤 4분을 평탄화한다.
-    static let speedWindowSeconds: TimeInterval = 240
-    static let medianRadiusSteps = 6
-    static let smoothingRadiusSteps = 8
+    public static let speedWindowSeconds: TimeInterval = 240
+    public static let medianRadiusSteps = 6
+    public static let smoothingRadiusSteps = 8
     /// 30초당 배율이 바뀔 수 있는 최댓값. 85에서 50까지 가는 데 약 7분 걸린다.
-    static let maximumStepChange = 2.5
-    static let placeRadiusMeters = 200.0
+    public static let maximumStepChange = 2.5
+    public static let placeRadiusMeters = 200.0
     /// 등록 지점 반경 안으로 들어가기 전후 이 칸 수만큼도 85로 둔다(도착 직전 미리 확대).
-    static let placePaddingSteps = 2
+    public static let placePaddingSteps = 2
 
     /// 앞뒤 위치 점이 이보다 멀리 떨어져 있으면(기록 공백·지하) 속도를 모른다고 본다.
-    static let maximumSpeedGapSeconds: TimeInterval = 15 * 60
+    public static let maximumSpeedGapSeconds: TimeInterval = 15 * 60
 
-    let startMinute: Double
+    public let startMinute: Double
     /// 칸별 배율. 위치 점이 없어 속도를 모르는 칸은 NaN이고, 그 칸은 이동 구간 계획(`MapHomePlaybackZoomPlan`)이 맡는다.
-    let scales: [Double]
+    public let scales: [Double]
 
-    static func == (lhs: Self, rhs: Self) -> Bool {
+    public init(startMinute: Double, scales: [Double]) {
+        self.startMinute = startMinute
+        self.scales = scales
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.startMinute == rhs.startMinute && lhs.scales.count == rhs.scales.count
             && zip(lhs.scales, rhs.scales).allSatisfy { $0 == $1 || ($0.isNaN && $1.isNaN) }
     }
 
-    func scale(atMinute minute: Double) -> Double? {
+    public func scale(atMinute minute: Double) -> Double? {
         guard let first = scales.first else { return nil }
         guard scales.count > 1 else { return first.isNaN ? nil : first }
         let position = (minute - startMinute) / Self.stepMinutes
@@ -125,7 +131,7 @@ struct MapHomePlaybackZoomProfile: Equatable, Sendable {
         return a + (b - a) * fraction
     }
 
-    static func build(
+    public static func build(
         readings: [SensorReading],
         places: [GeoPoint],
         dayStart: Date,
@@ -213,43 +219,56 @@ struct MapHomePlaybackZoomProfile: Equatable, Sendable {
     }
 }
 
-struct MapHomePlaybackZoomPlan: Equatable, Sendable {
-    struct Input: Equatable, Sendable {
-        var startMinute: Double
-        var endMinute: Double
-        var mode: TravelMode?
-        var speedMetersPerSecond: Double?
-        var touchesRegisteredPlace: Bool
+public struct MapHomePlaybackZoomPlan: Equatable, Sendable {
+    public struct Input: Equatable, Sendable {
+        public var startMinute: Double
+        public var endMinute: Double
+        public var mode: TravelMode?
+        public var speedMetersPerSecond: Double?
+        public var touchesRegisteredPlace: Bool
         /// 구간 이동 거리(m)와 경로가 차지하는 범위의 대각선(m). 모르면 nil(거리는 속도×시간으로 추정).
-        var distanceMeters: Double? = nil
-        var extentMeters: Double? = nil
+        public var distanceMeters: Double? = nil
+        public var extentMeters: Double? = nil
+
+        public init(
+            startMinute: Double, endMinute: Double, mode: TravelMode?, speedMetersPerSecond: Double?,
+            touchesRegisteredPlace: Bool, distanceMeters: Double? = nil, extentMeters: Double? = nil
+        ) {
+            self.startMinute = startMinute
+            self.endMinute = endMinute
+            self.mode = mode
+            self.speedMetersPerSecond = speedMetersPerSecond
+            self.touchesRegisteredPlace = touchesRegisteredPlace
+            self.distanceMeters = distanceMeters
+            self.extentMeters = extentMeters
+        }
     }
 
-    struct Entry: Equatable, Sendable {
-        var startMinute: Double
-        var endMinute: Double
-        var scale: Double
-        var isFixed: Bool
+    public struct Entry: Equatable, Sendable {
+        public var startMinute: Double
+        public var endMinute: Double
+        public var scale: Double
+        public var isFixed: Bool
         /// 긴 이동: 시작·끝의 이 시간(분)은 85로 확대하고 가운데는 `scale`(경로 전체 맞춤)로 고정한다.
-        var edgeMinutes: Double = 0
+        public var edgeMinutes: Double = 0
         /// 경로 전체 맞춤으로 고정한 긴 이동. 순간 속도로 배율을 바꾸지 않는다.
-        var isFitted = false
+        public var isFitted = false
     }
 
     /// 이 거리(m) 미만의 탈것 구간은 85 고정, 이상 ~`longHaulMeters`는 속도 비례, 이상은 경로 전체 맞춤 고정.
-    static let shortTripMeters = 1_000.0
-    static let longHaulMeters = 50_000.0
+    public static let shortTripMeters = 1_000.0
+    public static let longHaulMeters = 50_000.0
 
     /// 이 길이(분)보다 짧은 탈것 구간은 목표를 85 쪽으로 줄인다.
-    static let minimumFullEffectMinutes = 4.0
+    public static let minimumFullEffectMinutes = 4.0
     /// 탈것 구간 사이의 이 길이(분) 이하 틈은 앞 구간 배율을 유지한다.
-    static let holdGapMinutes = 3.0
+    public static let holdGapMinutes = 3.0
 
-    let entries: [Entry]
+    public let entries: [Entry]
     /// 속도로 미리 정한 줌 프로파일(있으면 경로 전체 맞춤 구간 밖에서 이 값을 쓴다).
-    var profile: MapHomePlaybackZoomProfile?
+    public var profile: MapHomePlaybackZoomProfile?
 
-    init(inputs: [Input], profile: MapHomePlaybackZoomProfile? = nil) {
+    public init(inputs: [Input], profile: MapHomePlaybackZoomProfile? = nil) {
         self.profile = profile
         let baseline = MapHomePlaybackZoomPolicy.baselineScale
         var built: [Entry] = []
@@ -299,7 +318,7 @@ struct MapHomePlaybackZoomPlan: Equatable, Sendable {
     }
 
     /// 재생 분(0~1,440)의 목표 배율. 구간 밖은 85.
-    func scale(atMinute minute: Double) -> Double {
+    public func scale(atMinute minute: Double) -> Double {
         for entry in entries where minute >= entry.startMinute && minute < entry.endMinute {
             if entry.edgeMinutes > 0,
                minute < entry.startMinute + entry.edgeMinutes || minute >= entry.endMinute - entry.edgeMinutes {
@@ -310,13 +329,13 @@ struct MapHomePlaybackZoomPlan: Equatable, Sendable {
         return MapHomePlaybackZoomPolicy.baselineScale
     }
 
-    func targetDistance(atMinute minute: Double) -> Double {
+    public func targetDistance(atMinute minute: Double) -> Double {
         MapHomeCameraZoomMath.distance(forScale: scale(atMinute: minute))
     }
 
     /// 탈것 구간 안에서는 구간 평균이 아니라 지금 순간의 속도로 목표 배율을 정한다.
     /// 빨라지면 축소, 느려지면(걷기 이하까지) 85 쪽으로 다시 확대한다. 구간 처음·끝과 경로 전체 맞춤 구간은 계획 그대로.
-    func scale(atMinute minute: Double, speedMetersPerSecond speed: Double?) -> Double {
+    public func scale(atMinute minute: Double, speedMetersPerSecond speed: Double?) -> Double {
         let planned = scale(atMinute: minute)
         let baseline = MapHomePlaybackZoomPolicy.baselineScale
         let containing = entries.first(where: { minute >= $0.startMinute && minute < $0.endMinute })
@@ -332,17 +351,17 @@ struct MapHomePlaybackZoomPlan: Equatable, Sendable {
         return min(baseline, baseline + (raw - baseline) * weight)
     }
 
-    func targetDistance(atMinute minute: Double, speedMetersPerSecond speed: Double?) -> Double {
+    public func targetDistance(atMinute minute: Double, speedMetersPerSecond speed: Double?) -> Double {
         MapHomeCameraZoomMath.distance(forScale: scale(atMinute: minute, speedMetersPerSecond: speed))
     }
 }
 
 /// 재생 줌 계획의 입력을 만든다: 이동 구간의 속도와 등록 장소 접촉 여부.
-enum MapHomePlaybackZoomInputBuilder {
-    static let placeRadiusMeters = 200.0
-    static let endpointToleranceSeconds: TimeInterval = 180
+public enum MapHomePlaybackZoomInputBuilder {
+    public static let placeRadiusMeters = 200.0
+    public static let endpointToleranceSeconds: TimeInterval = 180
 
-    static func inputs(
+    public static func inputs(
         ranges: [MapHomePlaybackMovementRange],
         dayStart: Date,
         travel: [TravelSegment],
@@ -368,7 +387,7 @@ enum MapHomePlaybackZoomInputBuilder {
     }
 
     /// 구간 평균 속도: 겹치는 확정 이동 구간의 거리/시간, 없으면 구간 안 위치 점의 경로 길이/시간. 모르면 nil.
-    static func speed(from start: Date, to end: Date, travel: [TravelSegment], readings: [SensorReading]) -> Double? {
+    public static func speed(from start: Date, to end: Date, travel: [TravelSegment], readings: [SensorReading]) -> Double? {
         let duration = end.timeIntervalSince(start)
         guard duration > 0 else { return nil }
         let middle = start.addingTimeInterval(duration / 2)
@@ -386,7 +405,7 @@ enum MapHomePlaybackZoomInputBuilder {
     }
 
     /// 구간 이동 거리(m): 겹치는 확정 이동 구간의 거리, 없으면 위치 점 경로 길이. 모르면 nil.
-    static func distance(from start: Date, to end: Date, travel: [TravelSegment], inside: [SensorReading]) -> Double? {
+    public static func distance(from start: Date, to end: Date, travel: [TravelSegment], inside: [SensorReading]) -> Double? {
         let middle = start.addingTimeInterval(end.timeIntervalSince(start) / 2)
         if let segment = travel.filter({ $0.span.contains(middle) && $0.distanceMeters > 0 })
             .max(by: { $0.span.start < $1.span.start }) {
@@ -401,7 +420,7 @@ enum MapHomePlaybackZoomInputBuilder {
     }
 
     /// 경로가 차지하는 범위(위도·경도 최소·최대 상자)의 대각선(m). 점이 둘 미만이면 nil.
-    static func extent(of readings: [SensorReading]) -> Double? {
+    public static func extent(of readings: [SensorReading]) -> Double? {
         let points = readings.compactMap(\.point)
         guard points.count >= 2,
               let minLat = points.map(\.latitude).min(), let maxLat = points.map(\.latitude).max(),
@@ -412,7 +431,7 @@ enum MapHomePlaybackZoomInputBuilder {
         return distanceMeters(point(minLat, minLon), point(maxLat, maxLon))
     }
 
-    static func isNearPlace(at date: Date, readings: [SensorReading], places: [GeoPoint]) -> Bool {
+    public static func isNearPlace(at date: Date, readings: [SensorReading], places: [GeoPoint]) -> Bool {
         guard !places.isEmpty,
               let nearest = readings.min(by: {
                   abs($0.timestamp.timeIntervalSince(date)) < abs($1.timestamp.timeIntervalSince(date))

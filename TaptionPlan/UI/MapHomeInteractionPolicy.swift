@@ -582,50 +582,8 @@ enum MapHomeLongPressAction: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
-enum MapHomeCameraZoomMath {
-    static let minimumDistance: CLLocationDistance = 80
-    static let maximumDistance: CLLocationDistance = 30_000_000
-    static let zoomInFactor = 0.68
-    static let zoomOutFactor = 1.48
-
-    static func clampedDistance(_ distance: CLLocationDistance) -> CLLocationDistance {
-        min(max(distance, minimumDistance), maximumDistance)
-    }
-
-    static func distance(
-        from currentDistance: CLLocationDistance,
-        direction: Int
-    ) -> CLLocationDistance {
-        clampedDistance(
-            currentDistance * (direction > 0 ? zoomInFactor : zoomOutFactor)
-        )
-    }
-
-    static func isAtLimit(
-        distance: CLLocationDistance?,
-        direction: Int
-    ) -> Bool {
-        guard let distance else { return false }
-        return direction > 0
-            ? distance <= minimumDistance
-            : distance >= maximumDistance
-    }
-
-    /// 지도 배율(0~100)에 해당하는 카메라 거리. `scale(distance:)`의 역함수다.
-    static func distance(forScale scale: Double) -> CLLocationDistance {
-        let ratio = min(max(scale, 0), 100) / 100
-        return exp(log(maximumDistance) - ratio * (log(maximumDistance) - log(minimumDistance)))
-    }
-
-    /// 지도 배율 표시(0~100). 최대 축소(`maximumDistance`)가 0, 최대 확대(`minimumDistance`)가 100이고
-    /// 그 사이는 카메라 거리의 로그에 비례한다(확대·축소 버튼의 한 단계가 비슷한 폭으로 보이게).
-    static func scale(distance: CLLocationDistance?) -> Int? {
-        guard let distance, distance.isFinite, distance > 0 else { return nil }
-        let clamped = min(max(distance, minimumDistance), maximumDistance)
-        let ratio = (log(maximumDistance) - log(clamped)) / (log(maximumDistance) - log(minimumDistance))
-        return Int((ratio * 100).rounded())
-    }
-
+/// 지도 좌표가 필요한 부분만 앱에 둔다. 거리·배율 계산은 `TaptionMapHomeKit`(PKG1212A03).
+extension MapHomeCameraZoomMath {
     static func centerPreservingAnchor(
         cameraCenter: CLLocationCoordinate2D,
         anchor: CLLocationCoordinate2D,

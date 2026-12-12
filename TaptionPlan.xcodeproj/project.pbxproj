@@ -670,7 +670,6 @@
 		A1000000000000000C1130A3 /* MapHomeTimeSidebarParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000C1130A3 /* MapHomeTimeSidebarParts.swift */; };
 		D7F111100000000000000002 /* MapHomeDetailPattern.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F111100000000000000001 /* MapHomeDetailPattern.swift */; };
 		A100000000000000000000F2 /* MapHomeTimeSidebarHandleMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000F2 /* MapHomeTimeSidebarHandleMath.swift */; };
-		A100000000000000000000F3 /* MapHomeDayPlaybackTestHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000F3 /* MapHomeDayPlaybackTestHooks.swift */; };
 		A100000000000000000000F4 /* MapHomeSectionDetailEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000F4 /* MapHomeSectionDetailEngine.swift */; };
 		A100000000000000000000C1 /* MapHomeCounterTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000C1 /* MapHomeCounterTable.swift */; };
 		A100000000000000000000E7 /* MapHomeNLEClipFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000E7 /* MapHomeNLEClipFactory.swift */; };
@@ -773,6 +772,7 @@
 		T5H1114A26000000000B0024 /* TripShareLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T5H1114A26000000000F0024 /* TripShareLedgerTests.swift */; };
 		T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */ = {isa = PBXBuildFile; productRef = T5H1114A260000000000P002 /* TaptionTripShare */; };
 		MPC1128A0800000000000P03 /* TaptionMapCache in Frameworks */ = {isa = PBXBuildFile; productRef = MPC1128A0800000000000P02 /* TaptionMapCache */; };
+		MHK1212A0300000000000P03 /* TaptionMapHomeKit in Frameworks */ = {isa = PBXBuildFile; productRef = MHK1212A0300000000000P02 /* TaptionMapHomeKit */; };
 		LGR1128A0700000000000P03 /* TaptionLedgerRules in Frameworks */ = {isa = PBXBuildFile; productRef = LGR1128A0700000000000P02 /* TaptionLedgerRules */; };
 		TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */ = {isa = PBXBuildFile; productRef = TRN1128A0100000000000P02 /* TaptionTransit */; };
 		SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */ = {isa = PBXBuildFile; productRef = SEA1119A010000000000B003 /* SeasonPackKit */; };
@@ -808,7 +808,6 @@
 		A51002000000000000000002 /* MapHomeInteractionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51002000000000000000002 /* MapHomeInteractionPolicy.swift */; };
 		A52000000000000000000001 /* MapHomeLiveMapPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F52000000000000000000001 /* MapHomeLiveMapPolicies.swift */; };
 		733D3E485C90FB5E2205FD08 /* MapHomeRouteSpeedGradient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE8B98F2F35737F3F3C9AEFE /* MapHomeRouteSpeedGradient.swift */; };
-		D7D1BF75BEA1E485287CFB0C /* MapHomeLiveZoomPolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52DFB1FCF52F58A934D0221 /* MapHomeLiveZoomPolicies.swift */; };
 		2D84661F137B146508FC8D3B /* MapHomePlaybackDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1177AFF722418A5D27EB3C97 /* MapHomePlaybackDiagnostics.swift */; };
 		2973B92D955BAA51E9C682DA /* MapHomeRenderMemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = C95DD96D397BAA473F32095B /* MapHomeRenderMemo.swift */; };
 		C1A1116A04B0000000000000 /* TravelPuzzleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A1116A04F0000000000000 /* TravelPuzzleTests.swift */; };
@@ -1530,7 +1529,6 @@
 		F1000000000000000C1130A3 /* MapHomeTimeSidebarParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTimeSidebarParts.swift; sourceTree = "<group>"; };
 		D7F111100000000000000001 /* MapHomeDetailPattern.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeDetailPattern.swift; sourceTree = "<group>"; };
 		F100000000000000000000F2 /* MapHomeTimeSidebarHandleMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeTimeSidebarHandleMath.swift; sourceTree = "<group>"; };
-		F100000000000000000000F3 /* MapHomeDayPlaybackTestHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeDayPlaybackTestHooks.swift; sourceTree = "<group>"; };
 		F100000000000000000000C1 /* MapHomeCounterTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeCounterTable.swift; sourceTree = "<group>"; };
 		F100000000000000000000E7 /* MapHomeNLEClipFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeNLEClipFactory.swift; sourceTree = "<group>"; };
 		F100000000000000000000E8 /* MapHomeFogLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeFogLayer.swift; sourceTree = "<group>"; };
@@ -1673,7 +1671,6 @@
 		F51002000000000000000002 /* MapHomeInteractionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeInteractionPolicy.swift; sourceTree = "<group>"; };
 		F52000000000000000000001 /* MapHomeLiveMapPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLiveMapPolicies.swift; sourceTree = "<group>"; };
 		EE8B98F2F35737F3F3C9AEFE /* MapHomeRouteSpeedGradient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRouteSpeedGradient.swift; sourceTree = "<group>"; };
-		A52DFB1FCF52F58A934D0221 /* MapHomeLiveZoomPolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeLiveZoomPolicies.swift; sourceTree = "<group>"; };
 		1177AFF722418A5D27EB3C97 /* MapHomePlaybackDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackDiagnostics.swift; sourceTree = "<group>"; };
 		C95DD96D397BAA473F32095B /* MapHomeRenderMemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRenderMemo.swift; sourceTree = "<group>"; };
 		C1A1116A04F0000000000000 /* TravelPuzzleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelPuzzleTests.swift; sourceTree = "<group>"; };
@@ -1713,6 +1710,7 @@
 				C0FFEE0000000000000000B3 /* TaptionLedgerCore in Frameworks */,
 				T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */,
 				MPC1128A0800000000000P03 /* TaptionMapCache in Frameworks */,
+				MHK1212A0300000000000P03 /* TaptionMapHomeKit in Frameworks */,
 				LGR1128A0700000000000P03 /* TaptionLedgerRules in Frameworks */,
 				TRN1128A0100000000000P03 /* TaptionTransit in Frameworks */,
 				SEA1119A010000000000B001 /* SeasonPackKit in Frameworks */,
@@ -2098,7 +2096,6 @@
 				F51002000000000000000002 /* MapHomeInteractionPolicy.swift */,
 				F52000000000000000000001 /* MapHomeLiveMapPolicies.swift */,
 				EE8B98F2F35737F3F3C9AEFE /* MapHomeRouteSpeedGradient.swift */,
-				A52DFB1FCF52F58A934D0221 /* MapHomeLiveZoomPolicies.swift */,
 				1177AFF722418A5D27EB3C97 /* MapHomePlaybackDiagnostics.swift */,
 				C95DD96D397BAA473F32095B /* MapHomeRenderMemo.swift */,
 				F50000000000000000000001 /* MapHomeVectorMap.swift */,
@@ -2264,7 +2261,6 @@
 				F1000000000000000C1130A3 /* MapHomeTimeSidebarParts.swift */,
 				D7F111100000000000000001 /* MapHomeDetailPattern.swift */,
 				F100000000000000000000F2 /* MapHomeTimeSidebarHandleMath.swift */,
-				F100000000000000000000F3 /* MapHomeDayPlaybackTestHooks.swift */,
 				F100000000000000000000C1 /* MapHomeCounterTable.swift */,
 				F100000000000000000000E7 /* MapHomeNLEClipFactory.swift */,
 				F100000000000000000000E8 /* MapHomeFogLayer.swift */,
@@ -2686,6 +2682,7 @@
 				C0FFEE0000000000000000B2 /* TaptionLedgerCore */,
 				T5H1114A260000000000P002 /* TaptionTripShare */,
 				MPC1128A0800000000000P02 /* TaptionMapCache */,
+				MHK1212A0300000000000P02 /* TaptionMapHomeKit */,
 				LGR1128A0700000000000P02 /* TaptionLedgerRules */,
 				TRN1128A0100000000000P02 /* TaptionTransit */,
 				SEA1119A010000000000B003 /* SeasonPackKit */,
@@ -2938,6 +2935,7 @@
 				C0FFEE0000000000000000B1 /* XCLocalSwiftPackageReference "TaptionLedgerCore" */,
 				T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */,
 				MPC1128A0800000000000P01 /* XCLocalSwiftPackageReference "TaptionMapCache" */,
+				MHK1212A0300000000000P01 /* XCLocalSwiftPackageReference "TaptionMapHomeKit" */,
 				LGR1128A0700000000000P01 /* XCLocalSwiftPackageReference "TaptionLedgerRules" */,
 				TRN1128A0100000000000P01 /* XCLocalSwiftPackageReference "TaptionTransit" */,
 				C0FFEE000000000000000003 /* XCLocalSwiftPackageReference "TaptionWatchSync" */,
@@ -3196,7 +3194,6 @@
 				A51002000000000000000002 /* MapHomeInteractionPolicy.swift in Sources */,
 				A52000000000000000000001 /* MapHomeLiveMapPolicies.swift in Sources */,
 				733D3E485C90FB5E2205FD08 /* MapHomeRouteSpeedGradient.swift in Sources */,
-				D7D1BF75BEA1E485287CFB0C /* MapHomeLiveZoomPolicies.swift in Sources */,
 				2D84661F137B146508FC8D3B /* MapHomePlaybackDiagnostics.swift in Sources */,
 				2973B92D955BAA51E9C682DA /* MapHomeRenderMemo.swift in Sources */,
 				A50000000000000000000001 /* MapHomeVectorMap.swift in Sources */,
@@ -3358,7 +3355,6 @@
 				A1000000000000000C1130A3 /* MapHomeTimeSidebarParts.swift in Sources */,
 				D7F111100000000000000002 /* MapHomeDetailPattern.swift in Sources */,
 				A100000000000000000000F2 /* MapHomeTimeSidebarHandleMath.swift in Sources */,
-				A100000000000000000000F3 /* MapHomeDayPlaybackTestHooks.swift in Sources */,
 				A100000000000000000000C1 /* MapHomeCounterTable.swift in Sources */,
 				A100000000000000000000E7 /* MapHomeNLEClipFactory.swift in Sources */,
 				A100000000000000000000E8 /* MapHomeFogLayer.swift in Sources */,
@@ -4406,6 +4402,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionMapCache;
 		};
+		MHK1212A0300000000000P01 /* XCLocalSwiftPackageReference "TaptionMapHomeKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TaptionMapHomeKit;
+		};
 		LGR1128A0700000000000P01 /* XCLocalSwiftPackageReference "TaptionLedgerRules" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionLedgerRules;
@@ -4542,6 +4542,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = MPC1128A0800000000000P01 /* XCLocalSwiftPackageReference "TaptionMapCache" */;
 			productName = TaptionMapCache;
+		};
+		MHK1212A0300000000000P02 /* TaptionMapHomeKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = MHK1212A0300000000000P01 /* XCLocalSwiftPackageReference "TaptionMapHomeKit" */;
+			productName = TaptionMapHomeKit;
 		};
 		LGR1128A0700000000000P02 /* TaptionLedgerRules */ = {
 			isa = XCSwiftPackageProductDependency;
