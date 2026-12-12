@@ -1,7 +1,9 @@
 import Foundation
 import SQLite3
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionWatchSync
+@testable import TaptionPlanStore
 
 /// P1 코덱(`TaptionStoreColumnCoding`)이 예전 경로와 **같은 저장 형식**을 만드는지 확인한다.
 ///

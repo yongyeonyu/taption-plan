@@ -1,5 +1,7 @@
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionWatchSync
+@testable import TaptionPlanStore
 
 /// 값은 공용 함수로 합치기 전의 원본 함수로 뽑았다. 고치면 저장된 기록 ID가 깨진다.
 final class StableRecordIDTests: XCTestCase {

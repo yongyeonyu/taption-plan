@@ -1,7 +1,9 @@
 import Foundation
 import SQLite3
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionWatchSync
+@testable import TaptionPlanStore
 
 /// 저장소가 조용히 버리는 것(열 강등·해독 실패·`day` 불일치)을 실제로 세는지 확인한다.
 /// 계수는 프로세스 전역이므로 테스트마다 비운다.

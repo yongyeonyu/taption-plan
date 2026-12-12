@@ -1,5 +1,6 @@
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+@testable import TaptionWatchSync
 
 /// 워치 위젯은 워치 앱과 다른 프로세스라, 앱이 앱 그룹에 남긴 측정
 /// 스냅숏만 보고 그린다. 위젯이 무엇을 말하고 언제 다시 그리는지는 전부

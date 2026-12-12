@@ -1169,6 +1169,17 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### PKG1212A07 · PKG1212A02에 남은 앱 시험 후보를 패키지 시험으로 (2026-12-12, 맥)
+대표 선택: 「앱 시험에 남은 패키지 계산 시험을 패키지로 이동」.
+- `git mv`(코드 그대로, import만 고침):
+  - `TaptionWatchSync`로 `WatchMeasurementAlertTests` 19건.
+  - `TaptionPlanStore`로 `StableRecordIDTests` 5건, `TaptionStoreColumnCodingTests` 11건, `TaptionStoreQualityTests` 10건.
+  - 두 패키지 시험 타깃에 `TaptionPlanCore`(PlanStore는 `TaptionWatchSync`도) 의존을 더함. 앱 프로젝트에서 네 파일 줄 16줄을 뺌.
+- 남김:
+  - `RelayCallTests`: 앱 시험 다섯 곳이 같이 쓰는 스텁 `Phase3RelayStub`에 기대어 패키지에서 빌드되지 않아 되돌림.
+  - `PackageTextLookupTests`: 앱 번들의 번역 팩을 읽는 시험이라 앱에 둠.
+- 시험: `swift test` WatchSync 78건(전 59건)·PlanStore 76건 모두 통과. 앱 전체 3,539건(전 3,584건, 옮긴 45건만큼 줄어듦) 중 통과 3,513·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과.
+
 ### LNG1212A01 · 번역 누락 84건(문구 7개 × 12개 언어) 채움 (2026-12-12, 맥)
 - 대표 지시: 「누락 다시 진행」.
 - PKG1212A06에서 본 check 누락(출력이 80줄에서 잘렸고 실제는 84건)을 채움. 문구: 생체 보호 키를 못 찾음(한국어 있는 것·영어만 있는 것 2개), 동작·충전·위치·화면 근거 구간, 「앱 기록 없이 판정」, 「앱 사용시간」, 앱 사용시간 권한 설명, 수면 제목 뒤 「추정」.

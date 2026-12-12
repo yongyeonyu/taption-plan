@@ -26,7 +26,7 @@ let package = Package(
         ),
         .testTarget(
             name: "TaptionWatchSyncTests",
-            dependencies: ["TaptionWatchSync"]
+            dependencies: ["TaptionWatchSync", .product(name: "TaptionPlanCore", package: "TaptionPlanCore")]
         )
     ]
 )

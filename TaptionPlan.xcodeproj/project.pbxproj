@@ -34,7 +34,6 @@
 		A10000000000000000CA1003 /* AppModel+CalendarTitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1003 /* AppModel+CalendarTitles.swift */; };
 		A10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift */; };
 		5624A4986B94396ED9FEC9D5 /* MovementNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 769EE77192CF9EC73E324782 /* MovementNameTests.swift */; };
-		A1FA113776B4F655CB131CBA /* StableRecordIDTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11C58FA9883A9A7F8673 /* StableRecordIDTests.swift */; };
 		A1FA11D356722EEA8B293A50 /* OneShotReply.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA11F96060E8351D906AA8 /* OneShotReply.swift */; };
 		A1FA111D146A9C217935CC51 /* MapHomeDailyCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA115C43BF0F705C0CC3E6 /* MapHomeDailyCard.swift */; };
 		A1000000000000000AA1C001 /* MapHomeCardMetricOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000AA1C001 /* MapHomeCardMetricOption.swift */; };
@@ -339,7 +338,6 @@
 		A10000000000000000000044 /* ScreenTimeUsageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000041 /* ScreenTimeUsageService.swift */; };
 		A10000000000000000000074 /* WatchObjCExceptionCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000074 /* WatchObjCExceptionCatcher.m */; };
 		A10000000000000000000075 /* WatchSensorQueryPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000076 /* WatchSensorQueryPlanTests.swift */; };
-		A10000000000000000000076 /* WatchMeasurementAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000077 /* WatchMeasurementAlertTests.swift */; };
 		5B0000000000000000000B2A /* PlanSecurityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000B2F /* PlanSecurityService.swift */; };
 		B1A1110A0200000000000001 /* BackupPasswordVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B1110A0200000000000001 /* BackupPasswordVault.swift */; };
 		B1A1110A0300000000000001 /* AssistantPINDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B1110A0300000000000001 /* AssistantPINDerivation.swift */; };
@@ -394,8 +392,6 @@
 		A10000000000000003C90005 /* ClassificationBackfillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000003C90005 /* ClassificationBackfillTests.swift */; };
 		A40000000000000000000006 /* TaptionRouteEngineAdapterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000004 /* TaptionRouteEngineAdapterTests.swift */; };
 		A40000000000000000000007 /* SQLitePlanRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000005 /* SQLitePlanRepositoryTests.swift */; };
-		A4000000000000000000000D /* TaptionStoreQualityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000007 /* TaptionStoreQualityTests.swift */; };
-		A4000000000000000000000E /* TaptionStoreColumnCodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000008 /* TaptionStoreColumnCodingTests.swift */; };
 		A40000000000000000000008 /* SensorDayStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000006 /* SensorDayStoreTests.swift */; };
 		A40000000000000000000009 /* TaptionActivityEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X40000000000000000000002 /* TaptionActivityEngine */; };
 		A4000000000000000000000A /* TaptionRouteEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X40000000000000000000004 /* TaptionRouteEngine */; };
@@ -911,7 +907,6 @@
 		F10000000000000000CA1003 /* AppModel+CalendarTitles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+CalendarTitles.swift"; sourceTree = "<group>"; };
 		F10000000000000000CA1123 /* AppModel+ExternalCalendarWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+ExternalCalendarWrite.swift"; sourceTree = "<group>"; };
 		769EE77192CF9EC73E324782 /* MovementNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementNameTests.swift; sourceTree = "<group>"; };
-		F1FA11C58FA9883A9A7F8673 /* StableRecordIDTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StableRecordIDTests.swift; sourceTree = "<group>"; };
 		F1FA11F96060E8351D906AA8 /* OneShotReply.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneShotReply.swift; sourceTree = "<group>"; };
 		F1FA115C43BF0F705C0CC3E6 /* MapHomeDailyCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeDailyCard.swift; sourceTree = "<group>"; };
 		F1000000000000000AA1C001 /* MapHomeCardMetricOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeCardMetricOption.swift; sourceTree = "<group>"; };
@@ -1264,8 +1259,6 @@
 		F10000000000000003C90005 /* ClassificationBackfillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassificationBackfillTests.swift; sourceTree = "<group>"; };
 		F40000000000000000000004 /* TaptionRouteEngineAdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionRouteEngineAdapterTests.swift; sourceTree = "<group>"; };
 		F40000000000000000000005 /* SQLitePlanRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLitePlanRepositoryTests.swift; sourceTree = "<group>"; };
-		F40000000000000000000007 /* TaptionStoreQualityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionStoreQualityTests.swift; sourceTree = "<group>"; };
-		F40000000000000000000008 /* TaptionStoreColumnCodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionStoreColumnCodingTests.swift; sourceTree = "<group>"; };
 		F40000000000000000000006 /* SensorDayStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorDayStoreTests.swift; sourceTree = "<group>"; };
 		F1000000000000000B1105C1 /* MapHomePlaceFirstPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaceFirstPolicy.swift; sourceTree = "<group>"; };
 		B10801000C1505A100000001 /* MapHomePlaceWalkRadiusSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaceWalkRadiusSplit.swift; sourceTree = "<group>"; };
@@ -1625,7 +1618,6 @@
 		F10000000000000000000074 /* WatchObjCExceptionCatcher.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WatchObjCExceptionCatcher.m; sourceTree = "<group>"; };
 		F10000000000000000000075 /* TaptionPlanWatch-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "TaptionPlanWatch-Bridging-Header.h"; sourceTree = "<group>"; };
 		F10000000000000000000076 /* WatchSensorQueryPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSensorQueryPlanTests.swift; sourceTree = "<group>"; };
-		F10000000000000000000077 /* WatchMeasurementAlertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMeasurementAlertTests.swift; sourceTree = "<group>"; };
 		F90000000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F90000000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F90000000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -1823,7 +1815,6 @@
 				F1000000000000000000000C /* TimeScaleTests.swift */,
 				B10809000000000000000F11 /* InkWashThemeTests.swift */,
 				F10000000000000000000016 /* FeatureEngineTests.swift */,
-				F1FA11C58FA9883A9A7F8673 /* StableRecordIDTests.swift */,
 				769EE77192CF9EC73E324782 /* MovementNameTests.swift */,
 				F5B1102A020000000000005B /* FeatureEngineTestFixtures.swift */,
 				F5C1103A010000000000000A /* StructurePerformanceProbeTests.swift */,
@@ -1941,7 +1932,6 @@
 				F5200000000000000000F5F7 /* MapHomeWideLayoutPolicyTests.swift */,
 				F5200000000000000000C102 /* RuntimeEfficiencyTests.swift */,
 				F5200000000000000000F5D1 /* MapHomeCounterDetailTests.swift */,
-				F10000000000000000000077 /* WatchMeasurementAlertTests.swift */,
 				F10000000000000000000086 /* RouteTimelineDataTests.swift */,
 				F1VID1029A0100000000003 /* PlaybackVideoTimelineTests.swift */,
 				F1PLR1104A0100000000003 /* MapHomeRangePlaybackTests.swift */,
@@ -1960,8 +1950,6 @@
 				F10000000000000003C90005 /* ClassificationBackfillTests.swift */,
 				F40000000000000000000004 /* TaptionRouteEngineAdapterTests.swift */,
 				F40000000000000000000005 /* SQLitePlanRepositoryTests.swift */,
-				F40000000000000000000007 /* TaptionStoreQualityTests.swift */,
-				F40000000000000000000008 /* TaptionStoreColumnCodingTests.swift */,
 				F40000000000000000000006 /* SensorDayStoreTests.swift */,
 				5BL1110A010000000000000F /* LedgerTests.swift */,
 				F1MSC1119B01000000000012 /* MisclassificationUploaderTests.swift */,
@@ -3531,7 +3519,6 @@
 				A1000000000000000000000C /* TimeScaleTests.swift in Sources */,
 				B10809000000000000000A11 /* InkWashThemeTests.swift in Sources */,
 				A10000000000000000000016 /* FeatureEngineTests.swift in Sources */,
-				A1FA113776B4F655CB131CBA /* StableRecordIDTests.swift in Sources */,
 				5624A4986B94396ED9FEC9D5 /* MovementNameTests.swift in Sources */,
 				A5B1102A020000000000005C /* FeatureEngineTestFixtures.swift in Sources */,
 				A5C1103A010000000000000A /* StructurePerformanceProbeTests.swift in Sources */,
@@ -3648,7 +3635,6 @@
 				A5200000000000000000F5F7 /* MapHomeWideLayoutPolicyTests.swift in Sources */,
 				A5200000000000000000C102 /* RuntimeEfficiencyTests.swift in Sources */,
 				A5200000000000000000F5D1 /* MapHomeCounterDetailTests.swift in Sources */,
-				A10000000000000000000076 /* WatchMeasurementAlertTests.swift in Sources */,
 				A10000000000000000000086 /* RouteTimelineDataTests.swift in Sources */,
 				A1VID1029A0100000000003 /* PlaybackVideoTimelineTests.swift in Sources */,
 				A1PLR1104A0100000000003 /* MapHomeRangePlaybackTests.swift in Sources */,
@@ -3667,8 +3653,6 @@
 				A10000000000000003C90005 /* ClassificationBackfillTests.swift in Sources */,
 				A40000000000000000000006 /* TaptionRouteEngineAdapterTests.swift in Sources */,
 				A40000000000000000000007 /* SQLitePlanRepositoryTests.swift in Sources */,
-				A4000000000000000000000D /* TaptionStoreQualityTests.swift in Sources */,
-				A4000000000000000000000E /* TaptionStoreColumnCodingTests.swift in Sources */,
 				A40000000000000000000008 /* SensorDayStoreTests.swift in Sources */,
 				5BL1110A010000000000000A /* LedgerTests.swift in Sources */,
 				A1MSC1119B01000000000012 /* MisclassificationUploaderTests.swift in Sources */,
