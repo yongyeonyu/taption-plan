@@ -97,18 +97,32 @@ struct MapHomePlaybackZoomProfile: Equatable, Sendable {
     /// 등록 지점 반경 안으로 들어가기 전후 이 칸 수만큼도 85로 둔다(도착 직전 미리 확대).
     static let placePaddingSteps = 2
 
+    /// 앞뒤 위치 점이 이보다 멀리 떨어져 있으면(기록 공백·지하) 속도를 모른다고 본다.
+    static let maximumSpeedGapSeconds: TimeInterval = 15 * 60
+
     let startMinute: Double
+    /// 칸별 배율. 위치 점이 없어 속도를 모르는 칸은 NaN이고, 그 칸은 이동 구간 계획(`MapHomePlaybackZoomPlan`)이 맡는다.
     let scales: [Double]
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.startMinute == rhs.startMinute && lhs.scales.count == rhs.scales.count
+            && zip(lhs.scales, rhs.scales).allSatisfy { $0 == $1 || ($0.isNaN && $1.isNaN) }
+    }
 
     func scale(atMinute minute: Double) -> Double? {
         guard let first = scales.first else { return nil }
-        guard scales.count > 1 else { return first }
+        guard scales.count > 1 else { return first.isNaN ? nil : first }
         let position = (minute - startMinute) / Self.stepMinutes
         guard position >= 0, position <= Double(scales.count - 1) else { return nil }
         let lower = Int(position.rounded(.down))
         let upper = min(lower + 1, scales.count - 1)
         let fraction = position - Double(lower)
-        return scales[lower] + (scales[upper] - scales[lower]) * fraction
+        let a = scales[lower], b = scales[upper]
+        if a.isNaN || b.isNaN {
+            let nearest = fraction < 0.5 ? a : b
+            return nearest.isNaN ? nil : nearest
+        }
+        return a + (b - a) * fraction
     }
 
     static func build(
@@ -138,21 +152,11 @@ struct MapHomePlaybackZoomProfile: Equatable, Sendable {
         }
         let baseline = MapHomePlaybackZoomPolicy.baselineScale
         let count = Int((endMinute / stepMinutes).rounded(.up)) + 1
-        var raw = [Double](repeating: baseline, count: count)
+        var raw = [Double](repeating: .nan, count: count)
         var nearPlace = [Bool](repeating: false, count: count)
+        let firstTime = located[0].time, lastTime = located[located.count - 1].time
         for i in 0..<count {
             let time = Double(i) * stepMinutes * 60
-            let lo = lowerBound(time - speedWindowSeconds)
-            let hi = lowerBound(time + speedWindowSeconds + 0.001) - 1
-            if hi > lo {
-                let seconds = located[hi].time - located[lo].time
-                if seconds > 0 {
-                    let speed = (cumulative[hi] - cumulative[lo]) / seconds
-                    raw[i] = speed <= MapHomePlaybackZoomPolicy.walkingCeiling
-                        ? baseline
-                        : min(baseline, MapHomePlaybackZoomPolicy.scale(forVehicleSpeed: speed))
-                }
-            }
             if !places.isEmpty {
                 let index = min(lowerBound(time), located.count - 1)
                 let candidates = [index - 1, index].filter { located.indices.contains($0) }
@@ -161,22 +165,43 @@ struct MapHomePlaybackZoomProfile: Equatable, Sendable {
                     nearPlace[i] = places.contains { distanceMeters($0, located[nearest].point) <= placeRadiusMeters }
                 }
             }
+            // 기록이 시작되기 전·끝난 뒤는 정지로 본다.
+            guard time >= firstTime, time <= lastTime else { raw[i] = baseline; continue }
+            // 앞뒤 4분 창에 점이 모자라면(GPS 간격 5분 같은 설정) 바로 앞·뒤 점까지 넓힌다(PLZ1212A01).
+            // 예전에는 점이 모자란 칸을 정지(85)로 봐서, 차로 달리는 중에도 지도가 축소되지 않았다.
+            let at = lowerBound(time)
+            if at > 0, at < located.count, located[at].time > time,
+               located[at].time - located[at - 1].time > Self.maximumSpeedGapSeconds {
+                continue   // 기록 공백: 모름(NaN). 이 칸은 이동 구간 계획이 맡는다.
+            }
+            let lo = min(lowerBound(time - speedWindowSeconds), max(0, at - 1))
+            let hi = max(lowerBound(time + speedWindowSeconds + 0.001) - 1, min(located.count - 1, at))
+            guard hi > lo else { continue }
+            let seconds = located[hi].time - located[lo].time
+            guard seconds > 0 else { continue }
+            let speed = (cumulative[hi] - cumulative[lo]) / seconds
+            raw[i] = speed <= MapHomePlaybackZoomPolicy.walkingCeiling
+                ? baseline
+                : min(baseline, MapHomePlaybackZoomPolicy.scale(forVehicleSpeed: speed))
         }
-        // 짧은 정차를 지운 뒤 이동 평균으로 평탄화한다.
+        // 짧은 정차를 지운 뒤 이동 평균으로 평탄화한다. 모르는 칸(NaN)은 모르는 채로 두고 계산에서 뺀다.
         let steady = raw.indices.map { i -> Double in
-            let window = raw[max(0, i - medianRadiusSteps)...min(count - 1, i + medianRadiusSteps)].sorted()
+            guard !raw[i].isNaN else { return .nan }
+            let window = raw[max(0, i - medianRadiusSteps)...min(count - 1, i + medianRadiusSteps)]
+                .filter { !$0.isNaN }.sorted()
             return window[window.count / 2]
         }
         var smooth = steady
-        for i in 0..<count {
-            let lo = max(0, i - smoothingRadiusSteps), hi = min(count - 1, i + smoothingRadiusSteps)
-            smooth[i] = steady[lo...hi].reduce(0, +) / Double(hi - lo + 1)
+        for i in 0..<count where !steady[i].isNaN {
+            let window = steady[max(0, i - smoothingRadiusSteps)...min(count - 1, i + smoothingRadiusSteps)]
+                .filter { !$0.isNaN }
+            smooth[i] = window.reduce(0, +) / Double(window.count)
         }
-        // 변화량 제한(앞→뒤, 뒤→앞)으로 갑작스러운 변화를 없앤다.
-        for i in 1..<count {
+        // 변화량 제한(앞→뒤, 뒤→앞)으로 갑작스러운 변화를 없앤다. 모르는 칸을 사이에 두고는 잇지 않는다.
+        for i in 1..<count where !smooth[i].isNaN && !smooth[i - 1].isNaN {
             smooth[i] = min(max(smooth[i], smooth[i - 1] - maximumStepChange), smooth[i - 1] + maximumStepChange)
         }
-        for i in stride(from: count - 2, through: 0, by: -1) {
+        for i in stride(from: count - 2, through: 0, by: -1) where !smooth[i].isNaN && !smooth[i + 1].isNaN {
             smooth[i] = min(max(smooth[i], smooth[i + 1] - maximumStepChange), smooth[i + 1] + maximumStepChange)
         }
         // 등록된 지점은 확대 배율로 고정(도착 직전·출발 직후 몇 칸 포함).

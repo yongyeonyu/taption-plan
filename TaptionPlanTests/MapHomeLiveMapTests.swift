@@ -1416,6 +1416,40 @@ extension MapHomeLiveMapTests {
         XCTAssertNil(MapHomePlaybackZoomProfile.build(readings: [], places: [], dayStart: dayStart))
     }
 
+    /// GPS 기록 간격이 5분이어도 차로 달리는 구간은 축소되고, 기록 공백은 정지로 보지 않고 이동 구간 계획을 따른다(PLZ1212A01).
+    func testPlaybackZoomProfileZoomsOutWithSparseGPSAndLeavesGapsToThePlan() throws {
+        let dayStart = Date(timeIntervalSince1970: 1_800_000_000)
+        let metersPerDegree = 111_320 * cos(37.5 * .pi / 180)
+        var longitude = 127.0
+        var readings: [SensorReading] = []
+        func addPoint(_ seconds: TimeInterval) {
+            var value = SensorReading(timestamp: dayStart.addingTimeInterval(seconds))
+            value.point = GeoPoint(latitude: 37.5, longitude: longitude, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5)
+            readings.append(value)
+        }
+        // 0~60분 25m/s(90km/h), 5분마다 한 점.
+        for step in 0...12 {
+            if step > 0 { longitude += 25 * 300 / metersPerDegree }
+            addPoint(Double(step) * 300)
+        }
+        let base = MapHomePlaybackZoomPolicy.baselineScale
+        let sparse = try XCTUnwrap(MapHomePlaybackZoomProfile.build(readings: readings, places: [], dayStart: dayStart, endMinute: 120))
+        XCTAssertLessThan(try XCTUnwrap(sparse.scale(atMinute: 30)), base - 20, "5분 간격 기록이어도 달리는 중에는 크게 축소")
+
+        // 60~120분은 기록이 없다가 120분에 한 점(지하·꺼짐). 공백 칸은 모름이어야 한다.
+        longitude += 25 * 3_600 / metersPerDegree
+        addPoint(7_200)
+        let gapped = try XCTUnwrap(MapHomePlaybackZoomProfile.build(readings: readings, places: [], dayStart: dayStart, endMinute: 180))
+        XCTAssertNil(gapped.scale(atMinute: 90), "기록 공백은 정지(85)로 단정하지 않는다")
+        XCTAssertEqual(try XCTUnwrap(gapped.scale(atMinute: 150)), base, accuracy: 0.001, "기록이 끝난 뒤는 정지")
+        let plan = MapHomePlaybackZoomPlan(inputs: [
+            .init(startMinute: 60, endMinute: 120, mode: .car, speedMetersPerSecond: 25, touchesRegisteredPlace: false,
+                  distanceMeters: 40_000, extentMeters: 30_000),
+        ], profile: gapped)
+        XCTAssertLessThan(plan.scale(atMinute: 90, speedMetersPerSecond: nil), base - 20, "공백 구간은 이동 기록의 속도로 축소")
+        XCTAssertEqual(gapped, gapped, "모르는 칸이 있어도 같은 프로파일은 같다")
+    }
+
     func testPlaybackZoomPlanUsesProfileOutsideFittedLongHauls() throws {
         let profile = MapHomePlaybackZoomProfile(startMinute: 0, scales: Array(repeating: 50, count: 2_881))
         let plan = MapHomePlaybackZoomPlan(inputs: [
