@@ -127,9 +127,7 @@ enum MapHomeKakaoSearch {
             URLQueryItem(name: "size", value: "3"),
         ]
         guard let url = components.url else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: 5)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        return request
+        return TripRelay.bearerRequest(url, token: token, timeout: 5)
     }
 
     static func request(query: String, center: CLLocationCoordinate2D, nearby: Bool, token: String, endpoint: URL? = endpoint) -> URLRequest? {
@@ -143,9 +141,7 @@ enum MapHomeKakaoSearch {
             URLQueryItem(name: "sort", value: nearby ? "distance" : "accuracy"),
         ] + (nearby ? [URLQueryItem(name: "radius", value: String(nearbyRadiusMeters))] : [])
         guard let url = components?.url else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: 5)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        return request
+        return TripRelay.bearerRequest(url, token: token, timeout: 5)
     }
 }
 

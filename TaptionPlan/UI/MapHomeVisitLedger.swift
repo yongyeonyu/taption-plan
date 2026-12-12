@@ -223,7 +223,7 @@ actor MapHomeVisitLedgerStore {
 
     func saveDrive() {
         guard let drive, let data = try? JSONEncoder().encode(drive) else { return }
-        try? data.write(to: driveFile, options: .atomic)
+        TaptionDiagnosticsLog.attempt("visit_ledger_drive_save") { try data.write(to: driveFile, options: .atomic) }
     }
 }
 

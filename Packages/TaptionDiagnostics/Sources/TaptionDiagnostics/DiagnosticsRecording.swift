@@ -22,3 +22,39 @@ public enum TaptionDiagnosticsLog {
         recorder.record(event, level: level, fields: fields, metrics: metrics)
     }
 }
+
+extension TaptionDiagnosticsLog {
+    /// 실패해도 화면은 이어 가지만 조용히 삼키면 안 되는 저장·파일 작업(TDB1212A04). `try?` 대신 쓴다.
+    /// 실패하면 `io_failed`(작업 이름·오류 종류·도메인·코드)를 남기고 nil을 돌려준다.
+    /// 파일 경로·내용·설명 문구는 남기지 않는다(설명에 파일 이름이 들어갈 수 있다).
+    @discardableResult
+    public static func attempt<T>(_ operation: StaticString, _ body: () throws -> T) -> T? {
+        do {
+            return try body()
+        } catch {
+            recordFailure(operation, error)
+            return nil
+        }
+    }
+
+    /// `attempt`의 비동기판.
+    @discardableResult
+    public static func attempt<T>(_ operation: StaticString, _ body: () async throws -> T) async -> T? {
+        do {
+            return try await body()
+        } catch {
+            recordFailure(operation, error)
+            return nil
+        }
+    }
+
+    static func recordFailure(_ operation: StaticString, _ error: Error) {
+        let value = error as NSError
+        record("io_failed", level: .error, fields: [
+            "op": "\(operation)",
+            "error_type": String(reflecting: type(of: error)),
+            "error_domain": value.domain,
+            "error_code": String(value.code),
+        ])
+    }
+}

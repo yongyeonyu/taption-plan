@@ -38,6 +38,14 @@ extension TripRelay {
         return withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     }()
 
+    /// 중계 서버로 가는 요청의 공통 뼈대(TDB1212A04): 주소·시간 제한·`Authorization: Bearer`.
+    /// 등록 키(`relayRequest`)와 검색 전용 키(검색·카카오·정류장 확인)가 같은 모양으로 만든다.
+    public static func bearerRequest(_ url: URL, token: String, timeout: TimeInterval) -> URLRequest {
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return request
+    }
+
     /// `token`을 주면 그 키로 부른다(키를 바꾸기 전 예전 키로 지울 때, SEC1110A01).
     /// `host`는 시험에서만 바꾼다(SEC1110A02). `client`는 헤더에 싣는 공유 수준·잠금 여부로, 앱이 넣어 준다.
     public static func relayRequest(
@@ -45,9 +53,8 @@ extension TripRelay {
         client: AssistantClientState, timeout: TimeInterval = 10
     ) -> URLRequest? {
         guard let url = url(path, query: query, host: host), let key = token ?? key else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: timeout)
+        var request = bearerRequest(url, token: key, timeout: timeout)
         request.httpMethod = method
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue(clientHeader(level: client.level, debug: client.debug, locked: client.locked), forHTTPHeaderField: clientHeaderName)
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

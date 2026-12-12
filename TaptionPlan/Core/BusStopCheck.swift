@@ -550,8 +550,7 @@ enum BusRouteLookupRunner {
         guard var components = URLComponents(string: "https://\(host)\(path)") else { return nil }
         if !inBody { components.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
         guard let url = components.url else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: 8)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        var request = TripRelay.bearerRequest(url, token: token, timeout: 8)
         if inBody {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

@@ -368,9 +368,11 @@ enum AssistantActionLog {
 
     static func save(_ entries: [AssistantLogEntry], to file: URL = url) {
         guard let data = try? JSONEncoder().encode(entries) else { return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        // 백그라운드 작업도 읽고 써야 해서 첫 잠금 해제 뒤 보호를 쓴다.
-        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // 백그라운드 작업도 읽고 써야 해서 첫 잠금 해제 뒤 보호를 쓴다. 실패는 진단 로그에 남긴다(TDB1212A04).
+        TaptionDiagnosticsLog.attempt("assistant_action_log_save") {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
     }
 
     static func markUndone(_ id: UUID, at date: Date = .now, file: URL = url) {

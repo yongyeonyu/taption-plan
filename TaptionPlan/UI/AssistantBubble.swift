@@ -184,8 +184,11 @@ enum AssistantBubbleStore {
     static func save(_ bubbles: [AssistantBubble], to file: URL = url) {
         if file == url { AssistantBubbleArchive.mirror(from: load(from: file), to: bubbles) }
         guard let data = try? JSONEncoder().encode(bubbles) else { return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // 저장 실패는 화면을 막지 않지만 진단 로그에 남긴다(TDB1212A04).
+        TaptionDiagnosticsLog.attempt("assistant_bubble_save") {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
         AssistantBubbleBoard.current.replace(bubbles, file: file)
     }
 

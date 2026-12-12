@@ -105,8 +105,7 @@ actor TripPublicSearch {
 enum TripSearchRelayCall {
     static func get(_ path: String, query: [URLQueryItem], timeout: TimeInterval) async -> Data? {
         guard let url = TripRelay.url(path, query: query), let token = await AssistantRegistration.searchToken() else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: timeout)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let request = TripRelay.bearerRequest(url, token: token, timeout: timeout)
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
         if status == 401 { await AssistantRegistration.searchTokenRejected() }

@@ -253,7 +253,7 @@ final class TripShareStore {
         listeners.removeValue(forKey: link.roomID)?.cancel()
         await session.stop()
         let snapshot = await session.snapshot()
-        try? environment.sidecar.save(snapshot)
+        TaptionDiagnosticsLog.attempt("trip_share_sidecar_save") { try environment.sidecar.save(snapshot) }
         storedMembers[link.roomID] = rooms.removeValue(forKey: link.roomID)?.members.count
     }
 
@@ -295,6 +295,6 @@ final class TripShareStore {
     }
 
     private nonisolated static func write(_ snapshot: ShareRoomSnapshot, to sidecar: TripShareSidecar) async {
-        try? sidecar.save(snapshot)
+        TaptionDiagnosticsLog.attempt("trip_share_sidecar_save") { try sidecar.save(snapshot) }
     }
 }

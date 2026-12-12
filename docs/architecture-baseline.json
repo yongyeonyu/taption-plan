@@ -24,11 +24,11 @@
     "singleton_reach": 440
   },
   "debt": {
-    "try_optional": 1099,
+    "try_optional": 1093,
     "static_var": 310,
     "user_defaults_standard": 127,
     "json_serialization": 81,
-    "url_request_init": 25,
+    "url_request_init": 21,
     "any_view": 55,
     "empty_catch": 4
   },

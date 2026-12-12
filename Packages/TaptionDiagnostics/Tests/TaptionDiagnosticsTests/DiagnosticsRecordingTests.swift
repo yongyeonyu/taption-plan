@@ -38,4 +38,29 @@ final class DiagnosticsRecordingTests: XCTestCase {
         }
         XCTAssertEqual(capture.names, ["child_event"])
     }
+
+    /// TDB1212A04: 저장 실패는 nil로 이어 가되 `io_failed`를 남긴다. 경로·설명 문구는 남기지 않는다.
+    func testAttemptRecordsFailureWithoutPathAndReturnsNil() {
+        let capture = Capture()
+        let missing = URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)/secret-name.json")
+        let result: Void? = TaptionDiagnosticsLog.$recorder.withValue(capture) {
+            TaptionDiagnosticsLog.attempt("unit_write") { try Data([1]).write(to: missing) }
+        }
+        XCTAssertNil(result)
+        XCTAssertEqual(capture.names, ["io_failed"])
+        XCTAssertEqual(capture.first?.1, .error)
+        let fields = capture.first?.2 ?? [:]
+        XCTAssertEqual(fields["op"], "unit_write")
+        XCTAssertEqual(fields["error_domain"], NSCocoaErrorDomain)
+        XCTAssertFalse(fields.values.contains { $0.contains("secret-name") })
+    }
+
+    func testAttemptReturnsValueAndRecordsNothingOnSuccess() async {
+        let capture = Capture()
+        let value = await TaptionDiagnosticsLog.$recorder.withValue(capture) {
+            await TaptionDiagnosticsLog.attempt("unit_async") { () async throws -> Int in 7 }
+        }
+        XCTAssertEqual(value, 7)
+        XCTAssertTrue(capture.names.isEmpty)
+    }
 }
