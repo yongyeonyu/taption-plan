@@ -1169,6 +1169,12 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### PKG1212A05 · 앱·Watch가 함께 컴파일하던 Watch 계산 두 파일을 TaptionWatchSync로 (2026-12-12, 맥)
+- `git mv`: `Core/WatchAmbientSummaryAccumulator.swift`·`Core/WatchSensorQueryPlan.swift` → `Packages/TaptionWatchSync`(이미 앱·Watch·위젯·Watch 위젯에 연결됨). 동작 그대로, `public`·공개 init만 더함. 프로젝트에서 두 파일의 앱·Watch 소스 줄 12줄을 뺌.
+- `WatchSensorQueryPlanTests`는 앱 타입(Watch 연결 저장소들)도 써서 앱 시험에 남김.
+- 시험: `TaptionWatchSync` `swift test` 59건·8건 통과. 앱 빌드(Watch 앱·위젯 포함) 성공, 앱 전체 3,584건 중 통과 3,558·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과.
+- 확인 범위: 시험·빌드만. Watch 실기기 확인 없음.
+
 ### PKG1212A04 · 흩어진 순수 파일 점검, 여행 공유 곁 파일 저장소를 패키지로 (2026-12-12, 맥)
 대표 선택: 검토 순서 「흩어진 순수 파일 정리」.
 - 옮김: `Core/TripShareSidecar.swift`(`TripShareLink`·`TripShareSidecar`) → `Packages/TaptionTripShare`. 동작·파일 형식은 그대로, `public`과 공개 init만 더했다.

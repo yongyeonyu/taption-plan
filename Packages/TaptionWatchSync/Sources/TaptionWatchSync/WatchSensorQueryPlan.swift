@@ -1,11 +1,16 @@
 import Foundation
 
 /// `CMSensorRecorder`에 던질 조회 한 토막.
-struct WatchSensorQueryWindow: Equatable, Sendable {
-    var start: Date
-    var end: Date
+public struct WatchSensorQueryWindow: Equatable, Sendable {
+    public var start: Date
+    public var end: Date
 
-    var duration: TimeInterval { end.timeIntervalSince(start) }
+    public var duration: TimeInterval { end.timeIntervalSince(start) }
+
+    public init(start: Date, end: Date) {
+        self.start = start
+        self.end = end
+    }
 }
 
 /// `accelerometerData(from:to:)`에 넘길 범위를 미리 계산한다.
@@ -15,35 +20,35 @@ struct WatchSensorQueryWindow: Equatable, Sendable {
 /// 요청을 만들기 전에 SDK 헤더(CMSensorRecorder.h)가 못박은 한계를 모두
 /// 값으로 확인한다. CoreMotion을 쓰지 않는 순수 계산이라 시뮬레이터
 /// 테스트에서 그대로 검증된다.
-enum WatchSensorQueryPlan {
+public enum WatchSensorQueryPlan {
     /// 헤더: "A total duration of 12 hours of data can be requested at any
     /// one time."
-    static let maximumQuerySpan: TimeInterval = 12 * 3_600
+    public static let maximumQuerySpan: TimeInterval = 12 * 3_600
     /// 헤더: 기록은 최대 3일 뒤에 접근할 수 있다.
-    static let retentionSpan: TimeInterval = 3 * 86_400
+    public static let retentionSpan: TimeInterval = 3 * 86_400
     /// 헤더: "Data can be delayed for up to 3 minutes before being available
     /// for retrieval."
-    static let availabilityLag: TimeInterval = 3 * 60
+    public static let availabilityLag: TimeInterval = 3 * 60
     /// 조회 자체는 12시간까지 허용되지만, 한 번에 12시간(=216만 표본)을
     /// 열거하면 목록 객체가 그대로 메모리에 남는다. 30분씩 끊어 읽는다.
-    static let chunkSpan: TimeInterval = 30 * 60
+    public static let chunkSpan: TimeInterval = 30 * 60
     /// 보관 한계선을 바로 긁으면 조회하는 동안 표본이 만료될 수 있다.
-    static let retentionMargin: TimeInterval = 10 * 60
+    public static let retentionMargin: TimeInterval = 10 * 60
 
     /// 한 번 실행이 던질 수 있는 조회 수 상한. 보관 기간 전체를 토막 길이로
     /// 끊어도 이 수를 넘지 않으므로 루프가 무한히 늘어날 수 없다.
-    static var maximumWindowsPerDrain: Int {
+    public static var maximumWindowsPerDrain: Int {
         Int((retentionSpan / chunkSpan).rounded(.up))
     }
 
     /// 저장된 워터마크가 미래를 가리키면(기기 시계 되돌림, 손상된 기본값)
     /// 조회가 영원히 멈춘다. 현재 시각을 넘는 값은 없던 것으로 본다.
-    static func sanitizedHighWater(_ stored: Date?, now: Date) -> Date? {
+    public static func sanitizedHighWater(_ stored: Date?, now: Date) -> Date? {
         guard let stored, stored <= now else { return nil }
         return stored
     }
 
-    static func restoredArmedAt(
+    public static func restoredArmedAt(
         stored: Date?,
         armedUntil: Date?,
         recordingDuration: TimeInterval
@@ -64,7 +69,7 @@ enum WatchSensorQueryPlan {
     ///   - armedAt: 기록을 처음 건 시각. `nil`이면 이 기기에서 기록을 건
     ///     적이 없다는 뜻이므로 조회할 구간 자체가 존재하지 않는다.
     ///   - highWater: 지난 실행까지 읽어치운 지점.
-    static func windows(
+    public static func windows(
         now: Date,
         armedAt: Date?,
         highWater: Date?,
@@ -111,40 +116,57 @@ enum WatchSensorQueryPlan {
 
 /// 처리 위치 둘. 밀린 양이 많으면 최근 자료를 먼저 읽고(`recentStart`…`recentEnd`),
 /// 오래된 쪽은 `highWater`부터 `recentStart`까지 나중에 메운다(WSN1112A02).
-struct WatchSensorDrainCursor: Equatable, Sendable {
+public struct WatchSensorDrainCursor: Equatable, Sendable {
     /// 이 시각까지는 빠짐없이 읽었다.
-    var highWater: Date?
+    public var highWater: Date?
     /// 앞질러 읽어 둔 최근 덩어리. 없으면 둘 다 nil.
-    var recentStart: Date?
-    var recentEnd: Date?
+    public var recentStart: Date?
+    public var recentEnd: Date?
 
-    var hasRecentBlock: Bool { recentStart != nil && recentEnd != nil }
+    public var hasRecentBlock: Bool { recentStart != nil && recentEnd != nil }
+
+    public init(highWater: Date? = nil, recentStart: Date? = nil, recentEnd: Date? = nil) {
+        self.highWater = highWater
+        self.recentStart = recentStart
+        self.recentEnd = recentEnd
+    }
 }
 
 /// 한 번 실행에서 읽을 토막. 둘 다 시간순이고 서로 겹치지 않는다.
-struct WatchSensorDrainPlan: Equatable, Sendable {
+public struct WatchSensorDrainPlan: Equatable, Sendable {
     /// 오래된 쪽을 메우는 토막.
-    var backfill: [WatchSensorQueryWindow] = []
+    public var backfill: [WatchSensorQueryWindow] = []
     /// 최근 덩어리를 잇는 토막.
-    var recent: [WatchSensorQueryWindow] = []
+    public var recent: [WatchSensorQueryWindow] = []
     /// 최근 덩어리가 시작하는 시각. 메우기는 여기서 멈춘다.
-    var recentStart: Date?
+    public var recentStart: Date?
     /// 이번 실행 뒤에도 메울 것이 남는다.
-    var hasMoreBackfill = false
+    public var hasMoreBackfill = false
     /// 최근 덩어리가 아직 지금까지 닿지 못했다(오래 안 돌아 한 번 분량을 넘음).
-    var hasMoreRecent = false
+    public var hasMoreRecent = false
 
-    var isEmpty: Bool { backfill.isEmpty && recent.isEmpty }
+    public var isEmpty: Bool { backfill.isEmpty && recent.isEmpty }
     /// 읽는 순서. 시간순이라 창 분석기가 그대로 이어 받는다.
-    var ordered: [WatchSensorQueryWindow] { backfill + recent }
+    public var ordered: [WatchSensorQueryWindow] { backfill + recent }
+
+    public init(
+        backfill: [WatchSensorQueryWindow] = [], recent: [WatchSensorQueryWindow] = [], recentStart: Date? = nil,
+        hasMoreBackfill: Bool = false, hasMoreRecent: Bool = false
+    ) {
+        self.backfill = backfill
+        self.recent = recent
+        self.recentStart = recentStart
+        self.hasMoreBackfill = hasMoreBackfill
+        self.hasMoreRecent = hasMoreRecent
+    }
 }
 
 extension WatchSensorQueryPlan {
     /// 밀렸을 때 처음 앞질러 읽는 양(토막 수). 1.5시간.
-    static let initialRecentWindows = 3
+    public static let initialRecentWindows = 3
 
     /// 보관 기간을 벗어났거나 메우기가 따라잡은 최근 덩어리를 정리한다.
-    static func normalized(
+    public static func normalized(
         _ cursor: WatchSensorDrainCursor,
         now: Date,
         armedAt: Date?
@@ -175,7 +197,7 @@ extension WatchSensorQueryPlan {
     /// 밀린 양이 `budget` 토막 안이면 예전과 똑같이 오래된 것부터 읽는다. 넘으면 최근
     /// `initialRecentWindows` 토막을 먼저 잡고(이미 덩어리가 있으면 그 끝부터 지금까지),
     /// 남은 몫으로 오래된 쪽을 메운다.
-    static func plan(
+    public static func plan(
         now: Date,
         armedAt: Date?,
         cursor rawCursor: WatchSensorDrainCursor,
@@ -240,7 +262,7 @@ extension WatchSensorQueryPlan {
 
     /// 읽기 결과로 처리 위치를 옮긴다. 실패한 토막부터는 다음 실행이 다시 읽는다.
     /// - Parameter completed: `plan.ordered` 앞에서부터 성공한 토막 수.
-    static func advanced(
+    public static func advanced(
         _ rawCursor: WatchSensorDrainCursor,
         plan: WatchSensorDrainPlan,
         completed: Int,
@@ -282,28 +304,28 @@ extension WatchSensorQueryPlan {
 ///
 /// 성공한 토막까지만 워터마크를 올린다. 실패한 범위는 다음 실행에서 다시
 /// 읽어 일시적인 Core Motion 오류가 기록 유실로 바뀌지 않게 한다.
-struct WatchSensorDrainLedger {
+public struct WatchSensorDrainLedger {
     /// 한 번 실행에서 예외를 이만큼 만나면 나머지 토막은 다음 실행으로
     /// 미룬다. 전 구간이 잘못된 상태에서 한 번에 수십 번 던지지 않는다.
-    static let defaultFailureLimit = 3
+    public static let defaultFailureLimit = 3
 
-    private(set) var highWater: Date?
-    private(set) var failureCount = 0
+    public private(set) var highWater: Date?
+    public private(set) var failureCount = 0
     private let failureLimit: Int
 
-    init(highWater: Date?, failureLimit: Int = defaultFailureLimit) {
+    public init(highWater: Date?, failureLimit: Int = defaultFailureLimit) {
         self.highWater = highWater
         self.failureLimit = max(1, failureLimit)
     }
 
-    var isExhausted: Bool { failureCount >= failureLimit }
+    public var isExhausted: Bool { failureCount >= failureLimit }
 
-    mutating func succeeded(_ window: WatchSensorQueryWindow) {
+    public mutating func succeeded(_ window: WatchSensorQueryWindow) {
         guard failureCount == 0 else { return }
         advance(past: window)
     }
 
-    mutating func failed(_: WatchSensorQueryWindow) {
+    public mutating func failed(_: WatchSensorQueryWindow) {
         failureCount += 1
     }
 

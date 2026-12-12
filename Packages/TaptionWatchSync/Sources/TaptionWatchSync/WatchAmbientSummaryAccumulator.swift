@@ -1,13 +1,13 @@
 import Foundation
 
-struct WatchAmbientSummaryAccumulator {
+public struct WatchAmbientSummaryAccumulator {
     private static let summaryChunkDuration: TimeInterval = 10 * 60
     private static let maximumSampleGap: TimeInterval = 5
     private static let maximumSegmentsPerSummary = 240
 
     private let sessionID: UUID
     private let sequenceAnchor: Date
-    private(set) var summaries: [TaptionWatchSensorSummary] = []
+    public private(set) var summaries: [TaptionWatchSensorSummary] = []
 
     private var samples: [WatchMotionSample] = []
     private var nextWindowEnd: Date?
@@ -30,12 +30,12 @@ struct WatchAmbientSummaryAccumulator {
     private var previousMagnitude: Double?
     private var previousMagnitudeAt: Date?
 
-    init(sessionID: UUID, sequenceAnchor: Date) {
+    public init(sessionID: UUID, sequenceAnchor: Date) {
         self.sessionID = sessionID
         self.sequenceAnchor = sequenceAnchor
     }
 
-    static func summaryWindow(
+    public static func summaryWindow(
         capturedAt: Date,
         anchor: Date
     ) -> (sequence: Int, start: Date)? {
@@ -51,7 +51,7 @@ struct WatchAmbientSummaryAccumulator {
         return (sequence, start)
     }
 
-    mutating func append(
+    public mutating func append(
         _ vector: TaptionWatchSensorVector3,
         capturedAt: Date
     ) {
@@ -62,7 +62,7 @@ struct WatchAmbientSummaryAccumulator {
         append(vector, capturedAt: capturedAt, summaryWindow: summaryWindow)
     }
 
-    mutating func append(
+    public mutating func append(
         _ vector: TaptionWatchSensorVector3,
         capturedAt: Date,
         summaryWindow: (sequence: Int, start: Date)
@@ -98,7 +98,7 @@ struct WatchAmbientSummaryAccumulator {
         analyzeWindows(at: capturedAt)
     }
 
-    mutating func resetAfterSampleGap() {
+    public mutating func resetAfterSampleGap() {
         closeChunk()
         samples.removeAll(keepingCapacity: true)
         nextWindowEnd = nil
@@ -106,7 +106,7 @@ struct WatchAmbientSummaryAccumulator {
         stabilizer.reset()
     }
 
-    mutating func finish() -> [TaptionWatchSensorSummary] {
+    public mutating func finish() -> [TaptionWatchSensorSummary] {
         closeChunk()
         return summaries
     }

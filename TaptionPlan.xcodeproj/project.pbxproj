@@ -268,8 +268,6 @@
 		A10000000000000000000025 /* PlanRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* PlanRepository.swift */; };
 		A10000000000000000000026 /* StoreKitSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000023 /* StoreKitSupport.swift */; };
 		A1000000000000000000002A /* WatchSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000029 /* WatchSyncModels.swift */; };
-		A80000000000000000000001 /* WatchAmbientSummaryAccumulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80000000000000000000001 /* WatchAmbientSummaryAccumulator.swift */; };
-		A80000000000000000000002 /* WatchAmbientSummaryAccumulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80000000000000000000001 /* WatchAmbientSummaryAccumulator.swift */; };
 		A1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift */; };
 		A1000000000000000000002B /* WatchConnectivitySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000002A /* WatchConnectivitySupport.swift */; };
 		817838D7A6AD39CBCE82FCAF /* AppleWatchConnectionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54098A0F6E26340F8C3FF63A /* AppleWatchConnectionModels.swift */; };
@@ -359,8 +357,6 @@
 		A10000000000000000000040 /* CatAnimationShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000040 /* CatAnimationShared.swift */; };
 		A10000000000000000000041 /* CatAnimationShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000040 /* CatAnimationShared.swift */; };
 		A10000000000000000000044 /* ScreenTimeUsageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000041 /* ScreenTimeUsageService.swift */; };
-		A10000000000000000000072 /* WatchSensorQueryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000072 /* WatchSensorQueryPlan.swift */; };
-		A10000000000000000000073 /* WatchSensorQueryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000072 /* WatchSensorQueryPlan.swift */; };
 		A10000000000000000000074 /* WatchObjCExceptionCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000074 /* WatchObjCExceptionCatcher.m */; };
 		A10000000000000000000075 /* WatchSensorQueryPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000076 /* WatchSensorQueryPlanTests.swift */; };
 		A10000000000000000000076 /* WatchMeasurementAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000077 /* WatchMeasurementAlertTests.swift */; };
@@ -1151,7 +1147,6 @@
 		F10000000000000000000027 /* TaptionPlanDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TaptionPlanDebug.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000028 /* TaptionPlanWidgetDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TaptionPlanWidgetDebug.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000029 /* WatchSyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSyncModels.swift; sourceTree = "<group>"; };
-		F80000000000000000000001 /* WatchAmbientSummaryAccumulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAmbientSummaryAccumulator.swift; sourceTree = "<group>"; };
 		F1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWatchMenuPolicy.swift; sourceTree = "<group>"; };
 		F1000000000000000000002A /* WatchConnectivitySupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnectivitySupport.swift; sourceTree = "<group>"; };
 		54098A0F6E26340F8C3FF63A /* AppleWatchConnectionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWatchConnectionModels.swift; sourceTree = "<group>"; };
@@ -1236,7 +1231,6 @@
 		F1SEA1119A01000000000010 /* HwarangSeasonLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HwarangSeasonLook.swift; sourceTree = "<group>"; };
 		F10000000000000000000040 /* CatAnimationShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatAnimationShared.swift; sourceTree = "<group>"; };
 		F10000000000000000000041 /* ScreenTimeUsageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeUsageService.swift; sourceTree = "<group>"; };
-		F10000000000000000000072 /* WatchSensorQueryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSensorQueryPlan.swift; sourceTree = "<group>"; };
 		5B0000000000000000000B2F /* PlanSecurityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanSecurityService.swift; sourceTree = "<group>"; };
 		F1B1110A0200000000000001 /* BackupPasswordVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupPasswordVault.swift; sourceTree = "<group>"; };
 		F1B1110A0300000000000001 /* AssistantPINDerivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPINDerivation.swift; sourceTree = "<group>"; };
@@ -2525,12 +2519,10 @@
 				T5H1114A26000000000F0019 /* TripShareMapping.swift */,
 				F10000000000000000000023 /* StoreKitSupport.swift */,
 				F10000000000000000000091 /* Products.storekit */,
-				F80000000000000000000001 /* WatchAmbientSummaryAccumulator.swift */,
 				F10000000000000000000029 /* WatchSyncModels.swift */,
 				F1000000000000000000002A /* WatchConnectivitySupport.swift */,
 				54098A0F6E26340F8C3FF63A /* AppleWatchConnectionModels.swift */,
 				F1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift */,
-				F10000000000000000000072 /* WatchSensorQueryPlan.swift */,
 				5A00000000000000000000F3 /* TaptionStoreRepository.swift */,
 				5B0000000000000000000B2F /* PlanSecurityService.swift */,
 				F1B1110A0200000000000001 /* BackupPasswordVault.swift */,
@@ -3501,7 +3493,6 @@
 				A10000000000000001A70002 /* WidgetAppOnly.swift in Sources */,
 				A10000000000000000000026 /* StoreKitSupport.swift in Sources */,
 				A1000000000000000000002A /* WatchSyncModels.swift in Sources */,
-				A80000000000000000000001 /* WatchAmbientSummaryAccumulator.swift in Sources */,
 				A1000000000000000000002B /* WatchConnectivitySupport.swift in Sources */,
 				817838D7A6AD39CBCE82FCAF /* AppleWatchConnectionModels.swift in Sources */,
 				A1000000000000000B1105C4 /* AppleWatchMenuPolicy.swift in Sources */,
@@ -3555,7 +3546,6 @@
 				C51A1111A010000000000002 /* SiriIntents.swift in Sources */,
 				A1L1111A0300000000000002 /* LedgerMemoLink.swift in Sources */,
 				A1L1111A0500000000000001 /* LedgerTrips.swift in Sources */,
-				A10000000000000000000072 /* WatchSensorQueryPlan.swift in Sources */,
 				5A00000000000000000000A3 /* TaptionStoreRepository.swift in Sources */,
 				5B0000000000000000000B2A /* PlanSecurityService.swift in Sources */,
 				B1A1110A0200000000000001 /* BackupPasswordVault.swift in Sources */,
@@ -3800,8 +3790,6 @@
 				66060F3B955D065703DADA56 /* WatchWorkoutManager+Health.swift in Sources */,
 				F56B6107FF552C65CEF782AE /* WatchAccelerationArchive.swift in Sources */,
 				A10000000000000000000070 /* WatchAmbientSensorRecorder.swift in Sources */,
-				A80000000000000000000002 /* WatchAmbientSummaryAccumulator.swift in Sources */,
-				A10000000000000000000073 /* WatchSensorQueryPlan.swift in Sources */,
 				A10000000000000000000074 /* WatchObjCExceptionCatcher.m in Sources */,
 				A1000000000000000000002F /* ContentView.swift in Sources */,
 				A1000000000000000B1105B3 /* WatchBackgroundRefresh.swift in Sources */,
