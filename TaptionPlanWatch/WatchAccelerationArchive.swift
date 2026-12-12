@@ -1,6 +1,7 @@
 import CoreMotion
 import CoreLocation
 import HealthKit
+import Synchronization
 import TaptionWatchBehaviorML
 import WatchKit
 import WidgetKit
@@ -9,13 +10,17 @@ enum WatchWorkoutDeletionError: Error {
     case unsuccessful
 }
 
-final class WatchHealthQueryCancellation<Value: Sendable>: @unchecked Sendable {
+// 잠금과 상태를 `Mutex`로 묶어 컴파일러가 확인하는 Sendable로(TDB1212A06). 동작은 예전 NSLock 판과 같다.
+final class WatchHealthQueryCancellation<Value: Sendable>: Sendable {
+    private struct State {
+        var continuation: CheckedContinuation<Value, Never>?
+        var query: HKQuery?
+        var finished = false
+    }
+
     let healthStore: HKHealthStore
     private let cancellationValue: Value
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<Value, Never>?
-    private var query: HKQuery?
-    private var finished = false
+    private let state = Mutex(State())
 
     init(healthStore: HKHealthStore, cancellationValue: Value) {
         self.healthStore = healthStore
@@ -25,65 +30,59 @@ final class WatchHealthQueryCancellation<Value: Sendable>: @unchecked Sendable {
     func setContinuation(
         _ continuation: CheckedContinuation<Value, Never>
     ) {
-        lock.lock()
-        guard !finished else {
-            lock.unlock()
-            continuation.resume(returning: cancellationValue)
-            return
+        let alreadyFinished = state.withLock { state in
+            guard !state.finished else { return true }
+            state.continuation = continuation
+            return false
         }
-        self.continuation = continuation
-        lock.unlock()
+        if alreadyFinished {
+            continuation.resume(returning: cancellationValue)
+        }
     }
 
     func setQuery(_ query: HKQuery) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !finished else { return false }
-        self.query = query
-        return true
+        state.withLock { state in
+            guard !state.finished else { return false }
+            state.query = query
+            return true
+        }
     }
 
     func execute() {
-        lock.lock()
-        guard !finished, let query else {
-            lock.unlock()
-            return
+        let query = state.withLock { state in
+            state.finished ? nil : state.query
         }
-        lock.unlock()
-        healthStore.execute(query)
+        if let query {
+            healthStore.execute(query)
+        }
     }
 
     func finish(_ value: Value) {
-        lock.lock()
-        guard !finished else {
-            lock.unlock()
-            return
+        let continuation = state.withLock { state -> CheckedContinuation<Value, Never>? in
+            guard !state.finished else { return nil }
+            state.finished = true
+            let continuation = state.continuation
+            state.continuation = nil
+            state.query = nil
+            return continuation
         }
-        finished = true
-        let continuation = continuation
-        self.continuation = nil
-        query = nil
-        lock.unlock()
         continuation?.resume(returning: value)
     }
 
     func cancel() {
-        lock.lock()
-        guard !finished else {
-            lock.unlock()
-            return
+        let pending = state.withLock { state -> (HKQuery?, CheckedContinuation<Value, Never>?)? in
+            guard !state.finished else { return nil }
+            state.finished = true
+            let pending = (state.query, state.continuation)
+            state.query = nil
+            state.continuation = nil
+            return pending
         }
-        finished = true
-        let query = query
-        self.query = nil
-        let continuation = continuation
-        self.continuation = nil
-        lock.unlock()
-
-        if let query {
+        guard let pending else { return }
+        if let query = pending.0 {
             healthStore.stop(query)
         }
-        continuation?.resume(returning: cancellationValue)
+        pending.1?.resume(returning: cancellationValue)
     }
 }
 

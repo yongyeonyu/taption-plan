@@ -163,7 +163,7 @@ actor HealthKitImportCoordinator {
         Date
     ) async throws -> [HealthKitSampleRecord]
 
-    private struct AnchoredPage: @unchecked Sendable {
+    private struct AnchoredPage: Sendable {
         let samples: [HKSample]
         let deleted: [HKDeletedObject]
         let anchor: HKQueryAnchor

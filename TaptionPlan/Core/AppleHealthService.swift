@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import HealthKit
+import Synchronization
 import TaptionPlanCore
 
 // MARK: - Health and Apple Watch data mirrored to iPhone
@@ -82,29 +83,26 @@ final class AppleHealthService: @unchecked Sendable {
     static let shared = AppleHealthService()
     private static let maximumRouteLocations = 20_000
 
-    private final class RouteLocationsAccumulator: @unchecked Sendable {
-        private let lock = NSLock()
+    // 잠금과 값을 `Mutex`로 묶어 컴파일러가 확인하는 Sendable로(TDB1212A06).
+    private final class RouteLocationsAccumulator: Sendable {
         private let maximumCount: Int
-        private var values: [CLLocation] = []
+        private let values = Mutex<[CLLocation]>([])
 
         init(maximumCount: Int) {
             self.maximumCount = maximumCount
         }
 
         func append(_ locations: [CLLocation]) {
-            lock.lock()
-            let remaining = maximumCount - values.count
-            if remaining > 0 {
-                values.append(contentsOf: locations.prefix(remaining))
+            values.withLock { values in
+                let remaining = maximumCount - values.count
+                if remaining > 0 {
+                    values.append(contentsOf: locations.prefix(remaining))
+                }
             }
-            lock.unlock()
         }
 
         func snapshot() -> [CLLocation] {
-            lock.lock()
-            let result = values
-            lock.unlock()
-            return result
+            values.withLock { $0 }
         }
     }
 

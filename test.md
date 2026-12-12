@@ -1109,6 +1109,13 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1212A06 · 기술 부채 3단계: 직접 잠금 3곳을 Mutex로 (2026-12-13, 맥)
+- 대표 지시: 「다음 ㄱㄱ」(3단계 5번 동시성).
+- `@unchecked Sendable` 21곳을 훑어, 잠금과 상태만 가진 곳을 컴파일러가 확인하는 `Sendable`로 바꿈(`Synchronization.Mutex`): `AppleHealthService.RouteLocationsAccumulator`, `HealthKitImportCoordinator.AnchoredPage`(표시만 뗌), Watch `WatchHealthQueryCancellation`. 동작(먼저 끝난 쪽만 이어 감, 취소 시 질의 멈춤)은 그대로.
+- 남김: SQLite 연결·파일 잠금·진단 로거(원시 포인터·파일 핸들), Apple 객체를 쥔 곳(`BGTask`, MapKit 길찾기, WatchConnectivity·CallKit·MetricKit 델리게이트), 아무 클로저나 받는 `OneShotReply`, 시험용 가짜 인증, 측정용 표본기.
+- 지표: `unchecked_sendable` 21→18, 기준선 낮춤.
+- 시험: 앱 빌드(Watch 포함, 바꾼 Watch 파일 컴파일 확인) 성공, 앱 전체 3,524건 중 통과 3,498·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과. 기기(HealthKit 실제 질의)에서는 보지 않음.
+
 ### TDB1212A05 · 남은 작업 목록 정리: 끝난 줄 지우고 네 묶음으로, 기기 확인은 실기기 목록으로 (2026-12-12, 맥)
 - 대표 선택: 「남은 작업 목록 정리」 → 「27곳 지우기」, 「기기 확인은 실기기 목록으로」.
 - 하위 에이전트가 1~800줄을 읽고 분류 제안서를 만듦(test.md 밖). 끝남 판정은 커밋·서버 코드·뒤 검증 기록으로 근거를 남긴 것만. 메인 세션이 커밋 6개(`6ace5785`·`072e1111`·`9943fb08`·`9b039a36`·`30bde259`·`2795ed9a`)가 `main`에 있고 서버 코드(`PIN_PEPPER`·`transitRider`)가 있는 것을 다시 확인.
