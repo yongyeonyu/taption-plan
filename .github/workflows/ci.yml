@@ -84,6 +84,16 @@ jobs:
       # 시험은 한국 시각·한국어·미터법을 기대한다(로컬 기본값). 러너는 UTC·영어·미국 지역이라 시각·문구·단위가 어긋나 실패했다(CIF1121A01).
       - name: Set time zone to Asia/Seoul
         run: sudo systemsetup -settimezone Asia/Seoul
+      # 위젯 공유 패키지는 SwiftUI·ActivityKit을 쓰는 iOS 전용이라 위 packages(맥 swift test) 대신 시뮬레이터에서 돈다(TDB1212A02).
+      - name: Test widget package (iOS simulator)
+        env:
+          TZ: Asia/Seoul
+        working-directory: Packages/TaptionWidgetKit
+        run: |
+          xcodebuild test -scheme TaptionWidgetKit \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath ../../build/WKTDD -skipPackagePluginValidation \
+            COMPILER_INDEX_STORE_ENABLE=NO
       - name: Test app (unit tests)
         env:
           TZ: Asia/Seoul

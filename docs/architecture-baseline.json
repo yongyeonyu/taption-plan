@@ -23,6 +23,15 @@
     "funcs": 7203,
     "singleton_reach": 440
   },
+  "debt": {
+    "try_optional": 1099,
+    "static_var": 310,
+    "user_defaults_standard": 127,
+    "json_serialization": 81,
+    "url_request_init": 25,
+    "any_view": 55,
+    "empty_catch": 4
+  },
   "metrics": {
     "largest_file_lines": 2763,
     "largest_type_lines": 2127

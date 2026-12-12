@@ -41,6 +41,19 @@ RISK_PATTERNS = {
     "main_queue": r"DispatchQueue\.main",
 }
 
+# 기술 부채 지표(TDB1212A01). 위험 표시와 같이 늘어나면 실패하고, 줄면 기준선을 낮춘다.
+# 하나하나가 결함은 아니지만, 늘어나는 것을 막지 않으면 계속 쌓인다(`JSONSerialization`은
+# 11-28 42곳 → 12-12 81곳). 기준선 파일의 "debt"에 없으면 검사하지 않는다.
+DEBT_PATTERNS = {
+    "try_optional": r"\btry\?",
+    "static_var": r"\bstatic\s+(?:nonisolated\(unsafe\)\s+)?var\b",
+    "user_defaults_standard": r"\bUserDefaults\.standard\b",
+    "json_serialization": r"\bJSONSerialization\b",
+    "url_request_init": r"\bURLRequest\(",
+    "any_view": r"\bAnyView\b",
+    "empty_catch": r"catch\s*\{\s*\}",
+}
+
 # 크기만 세는 것들. 참고용이라 실패 조건에 넣지 않는다.
 # (`.shared`는 URLSession·UIApplication 같은 애플 API라 결함 지표가 아니다.)
 SIZE_PATTERNS = {
@@ -118,6 +131,7 @@ def collect() -> dict:
     files = []
     risk = {key: 0 for key in RISK_PATTERNS}
     size = {key: 0 for key in SIZE_PATTERNS}
+    debt = {key: 0 for key in DEBT_PATTERNS}
     for path in product_files():
         source = open(path, encoding="utf-8", errors="ignore").read()
         lines = source.splitlines()
@@ -138,6 +152,8 @@ def collect() -> dict:
             risk[key] += len(re.findall(pattern, source))
         for key, pattern in SIZE_PATTERNS.items():
             size[key] += len(re.findall(pattern, source))
+        for key, pattern in DEBT_PATTERNS.items():
+            debt[key] += len(re.findall(pattern, source))
         files.append(entry)
 
     total = sum(f["lines"] for f in files)
@@ -161,6 +177,7 @@ def collect() -> dict:
         "buckets": buckets,
         "risk": risk,
         "size": size,
+        "debt": debt,
         "metrics": {
             "largest_file_lines": max((f["lines"] for f in files), default=0),
             "largest_type_lines": max((f["largest_type_lines"] for f in files), default=0),
@@ -187,6 +204,9 @@ def summary(data: dict) -> str:
     ]
     for key, value in data["risk"].items():
         out.append(f"  {key:22} {value:5}")
+    out += ["", "부채 지표:"]
+    for key, value in data["debt"].items():
+        out.append(f"  {key:22} {value:5}")
     out += ["", "가장 큰 파일:"]
     for f in data["largest_files"][:8]:
         out.append(f"  {f['lines']:6}  {f['path']}")
@@ -203,6 +223,10 @@ def check(data: dict, baseline_path: str) -> int:
         after = data["risk"].get(key, 0)
         if after > before:
             failures.append(f"{key}: {before} → {after}")
+    for key, before in baseline.get("debt", {}).items():
+        after = data["debt"].get(key, 0)
+        if after > before:
+            failures.append(f"부채 {key}: {before} → {after}")
     for key, before in baseline.get("metrics", {}).items():
         after = data["metrics"].get(key, 0)
         if after > before:
