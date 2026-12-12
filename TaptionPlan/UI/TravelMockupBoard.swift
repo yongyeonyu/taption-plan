@@ -23,7 +23,7 @@ struct TravelMockupBoard: View {
                                 .frame(width: 22, height: 22).background(Circle().fill(TravelInk.actual))
                             Text(verbatim: variant.caption).font(.system(size: 13, weight: .semibold)).foregroundStyle(TravelInk.plan)
                         }
-                        variant.view
+                        variantView(variant.kind)
                             .frame(maxWidth: .infinity)
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                             .overlay(RoundedRectangle(cornerRadius: 16).stroke(TravelInk.border, lineWidth: 1))
@@ -46,29 +46,43 @@ struct TravelMockupBoard: View {
         }
     }
 
-    private struct Variant { let caption: String; let view: AnyView }
+    // 시안마다 타입을 지우지 않고 종류로 들고 다닌다(TDB1213A01).
+    private enum Kind {
+        case pin(MockPinMap.Style), overlap(MockOverlapColumn.Style), ride(MockRideSearch.Style), ink(MockInkMap.Palette)
+    }
+
+    private struct Variant { let caption: String; let kind: Kind }
+
+    @ViewBuilder private func variantView(_ kind: Kind) -> some View {
+        switch kind {
+        case .pin(let style): MockPinMap(style: style)
+        case .overlap(let style): MockOverlapColumn(style: style)
+        case .ride(let style): MockRideSearch(style: style)
+        case .ink(let palette): MockInkMap(palette: palette)
+        }
+    }
 
     private var variants: [Variant] {
         switch board {
         case .pins: [
-            Variant(caption: "지금 그대로: 40pt 동그라미 + 번호 + 옆 이름표", view: AnyView(MockPinMap(style: .current))),
-            Variant(caption: "모두 큰 사진 동그라미 64pt, 이름은 아래", view: AnyView(MockPinMap(style: .large))),
-            Variant(caption: "지금·다음만 크게, 나머지는 번호 점", view: AnyView(MockPinMap(style: .focus))),
+            Variant(caption: "지금 그대로: 40pt 동그라미 + 번호 + 옆 이름표", kind: .pin(.current)),
+            Variant(caption: "모두 큰 사진 동그라미 64pt, 이름은 아래", kind: .pin(.large)),
+            Variant(caption: "지금·다음만 크게, 나머지는 번호 점", kind: .pin(.focus)),
         ]
         case .overlap: [
-            Variant(caption: "반씩 나란히", view: AnyView(MockOverlapColumn(style: .split))),
-            Variant(caption: "계단식으로 겹쳐 놓기", view: AnyView(MockOverlapColumn(style: .cascade))),
-            Variant(caption: "앞 일정만 보이고 「+1」, 누르면 펼침", view: AnyView(MockOverlapColumn(style: .badge))),
+            Variant(caption: "반씩 나란히", kind: .overlap(.split)),
+            Variant(caption: "계단식으로 겹쳐 놓기", kind: .overlap(.cascade)),
+            Variant(caption: "앞 일정만 보이고 「+1」, 누르면 펼침", kind: .overlap(.badge)),
         ]
         case .ride: [
-            Variant(caption: "항공편 찾기 위에 항공·기차·버스 탭", view: AnyView(MockRideSearch(style: .tabs))),
-            Variant(caption: "「+」 메뉴에서 기차·버스 찾기를 따로", view: AnyView(MockRideSearch(style: .separate))),
-            Variant(caption: "도시만 고르면 항공·기차·버스를 섞어 시각 순", view: AnyView(MockRideSearch(style: .mixed))),
+            Variant(caption: "항공편 찾기 위에 항공·기차·버스 탭", kind: .ride(.tabs)),
+            Variant(caption: "「+」 메뉴에서 기차·버스 찾기를 따로", kind: .ride(.separate)),
+            Variant(caption: "도시만 고르면 항공·기차·버스를 섞어 시각 순", kind: .ride(.mixed)),
         ]
         case .ink: [
-            Variant(caption: "남색 잉크 (지금 여행 색)", view: AnyView(MockInkMap(palette: .navy))),
-            Variant(caption: "붉은 도장 잉크", view: AnyView(MockInkMap(palette: .seal))),
-            Variant(caption: "먹색 수묵", view: AnyView(MockInkMap(palette: .sumi))),
+            Variant(caption: "남색 잉크 (지금 여행 색)", kind: .ink(.navy)),
+            Variant(caption: "붉은 도장 잉크", kind: .ink(.seal)),
+            Variant(caption: "먹색 수묵", kind: .ink(.sumi)),
         ]
         }
     }

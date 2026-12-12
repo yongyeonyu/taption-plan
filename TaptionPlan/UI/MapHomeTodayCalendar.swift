@@ -313,11 +313,11 @@ struct MapHomeCalendarConnectSheet: View {
                 .foregroundStyle(Color.tpSecondary)
             connectButton(
                 GoogleCalendarAccount.shared.isConnected ? language.text("구글 캘린더 연결 해제", "Disconnect Google") : language.text("구글 캘린더 바로 연결", "Connect Google Calendar"),
-                logo: AnyView(Image("GoogleGLogo").resizable().scaledToFit()), action: toggleGoogle
+                logo: Image("GoogleGLogo").resizable().scaledToFit(), action: toggleGoogle
             )
             connectButton(
                 language.text("애플 캘린더 사용", "Use Apple Calendar"),
-                logo: AnyView(Image(systemName: "applelogo").resizable().scaledToFit().foregroundStyle(Color.tpInk)), action: useApple
+                logo: Image(systemName: "applelogo").resizable().scaledToFit().foregroundStyle(Color.tpInk), action: useApple
             )
             if let message {
                 Text(message)
@@ -331,7 +331,7 @@ struct MapHomeCalendarConnectSheet: View {
         .presentationDetents([.medium])
     }
 
-    private func connectButton(_ title: String, logo: AnyView, action: @escaping () async -> Void) -> some View {
+    private func connectButton(_ title: String, logo: some View, action: @escaping () async -> Void) -> some View {
         Button {
             guard !isWorking else { return }
             isWorking = true

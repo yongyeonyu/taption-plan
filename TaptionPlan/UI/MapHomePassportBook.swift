@@ -536,14 +536,15 @@ enum MapHomePassportPaging {
 }
 
 /// 책장을 말아 넘긴다. 첫 쪽이 표지다.
-private struct MapHomePassportPageCurl: UIViewControllerRepresentable {
+private struct MapHomePassportPageCurl<Page: View>: UIViewControllerRepresentable {
     let pageCount: Int
     var initialPage = 0
     /// 바뀌면 지금 보는 쪽을 새 내용으로 다시 그린다.
     var revision = 0
     /// 다시 그릴 때 옮겨 갈 쪽. 없으면 보던 쪽에 머문다.
     var jumpPage: Int?
-    let page: (Int) -> AnyView
+    /// 쪽마다 타입을 지우지 않는다(TDB1213A01). 표지·속지를 `@ViewBuilder`로 고른다.
+    @ViewBuilder let page: (Int) -> Page
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
@@ -735,12 +736,14 @@ struct MapHomePassportSheet: View {
         let design = MapHomePassportDesign.current(language: language)
         return VStack(spacing: 14) {
             MapHomePassportPageCurl(pageCount: pages.count + 1, initialPage: initialPage, revision: revision, jumpPage: jumpPage) { index in
-                index == 0
-                    ? AnyView(MapHomePassportCover(design: design))
-                    : AnyView(MapHomePassportPage(design: design, language: language, visas: pages.indices.contains(index - 1) ? pages[index - 1] : [], pageIndex: index - 1, onSelect: { date in
+                if index == 0 {
+                    MapHomePassportCover(design: design)
+                } else {
+                    MapHomePassportPage(design: design, language: language, visas: pages.indices.contains(index - 1) ? pages[index - 1] : [], pageIndex: index - 1, onSelect: { date in
                         // 시연 도장의 날짜에는 기록이 없으므로 이동하지 않는다.
                         if !demo.contains(where: { $0.date == date }) { onSelectDay(date, index) }
-                    }, press: press))
+                    }, press: press)
+                }
             }
             .frame(width: width, height: width * 125 / 88)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.04, style: .continuous))

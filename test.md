@@ -1109,6 +1109,13 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1213A01 · 기술 부채 3단계: `AnyView` 55→36 (2026-12-13, 맥)
+- 대표 선택(객관식): 「AnyView 줄이기」.
+- 바꿈: 시안판 `TravelMockupBoard`(Debug 전용) 12곳을 종류 enum + `@ViewBuilder`로, 여권 책장 `MapHomePassportPageCurl`을 쪽 타입 제네릭(`@ViewBuilder let page`)으로 3곳, 캘린더 연결 버튼 로고를 `some View`로 3곳. 화면 모양·동작은 그대로.
+- 남김: 지도 홈 묶음 사이 약 20곳은 PRF1210A06에서 첫 그리기를 줄이려고 일부러 넣은 것, 지도 핀 호스팅·잠금 화면 덮개는 타입을 지워야 하는 곳, 시트 안 선택 칸 2곳은 성능 차이 없음. 점검 문서 11번의 「지도 홈부터」 권고를 고침.
+- 지표: `any_view` 55→36, 기준선 낮춤.
+- 시험: 앱 빌드 성공, 앱 전체 3,524건 중 통과 3,498·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과. 여권 책장·캘린더 연결 화면을 눈으로 보지는 않음.
+
 ### TDB1212A06 · 기술 부채 3단계: 직접 잠금 3곳을 Mutex로 (2026-12-13, 맥)
 - 대표 지시: 「다음 ㄱㄱ」(3단계 5번 동시성).
 - `@unchecked Sendable` 21곳을 훑어, 잠금과 상태만 가진 곳을 컴파일러가 확인하는 `Sendable`로 바꿈(`Synchronization.Mutex`): `AppleHealthService.RouteLocationsAccumulator`, `HealthKitImportCoordinator.AnchoredPage`(표시만 뗌), Watch `WatchHealthQueryCancellation`. 동작(먼저 끝난 쪽만 이어 감, 취소 시 질의 멈춤)은 그대로.
