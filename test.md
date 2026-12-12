@@ -1169,6 +1169,12 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1212A03 · 머지된 작업 트리 6개 지움 (2026-12-12, 맥)
+- 대표 승인: 「작업 트리 6개(약 4.4GB)를 지울까요?」에 「지우기」.
+- `git worktree remove`(강제 없이)로 `.claude/worktrees/dazzling-cartwright-f213a3`와 외장 볼륨 `src-ASO1205A01`·`src-PHG1208A01`·`src-PRF1202A01`·`src-SET1204A01`·`src-TUX1206A01`를 지움. 모두 `main`에 머지된 커밋, 고친 파일 0개였음(TDB1212A02 확인). 가지 `worktree-PRF1202A01`은 `git branch -d`로 지움.
+- 확인: `git worktree list`에 메인 하나만 남음. 맥 디스크 여유 105→108GB.
+- 시험: 코드 변경 없어 돌리지 않음.
+
 ### TDB1212A02 · 기술 부채 1단계: 지표 잠금, 위젯 패키지 시험, 작업 트리 확인 (2026-12-12, 맥)
 - 대표 선택: 「1단계 진행」(`docs/TECH_DEBT_20261212.md` 5절).
 - 지표 잠금: `scripts/architecture-metrics.py`에 부채 지표 7개(`try?` 1,099, `static var` 310, `UserDefaults.standard` 127, `JSONSerialization` 81, `URLRequest(` 25, `AnyView` 55, 빈 `catch {}` 4)를 더하고 `docs/architecture-baseline.json`의 `debt`에 지금 값을 잠금. 하나라도 늘면 `--check`가 실패하는 것을 기준선을 1 낮춘 사본으로 확인.
