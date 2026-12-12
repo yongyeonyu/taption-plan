@@ -3,35 +3,38 @@ import Foundation
 import OSLog
 import SwiftUI
 import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
-enum TaptionExternalPrivacyStore {
+public enum TaptionExternalPrivacyStore {
     private static let key = "taption.externalPrivacy.isLocked"
 
-    static var isLocked: Bool {
+    public static var isLocked: Bool {
         UserDefaults(
             suiteName: TaptionWidgetSharedStore.appGroupIdentifier
         )?.bool(forKey: key) ?? false
     }
 
-    static func setLocked(_ isLocked: Bool) {
+    public static func setLocked(_ isLocked: Bool) {
         UserDefaults(
             suiteName: TaptionWidgetSharedStore.appGroupIdentifier
         )?.set(isLocked, forKey: key)
     }
 }
 
-enum TaptionLocationTrackingRequestStore {
+public enum TaptionLocationTrackingRequestStore {
     private static let key = "TaptionPlan.pendingLocationTrackingRequest"
     private static let guidanceKey =
         "TaptionPlan.pendingLocationTrackingGuidance"
 
-    static func write(_ enabled: Bool) {
+    public static func write(_ enabled: Bool) {
         UserDefaults(
             suiteName: TaptionWidgetSharedStore.appGroupIdentifier
         )?.set(enabled, forKey: key)
     }
 
-    static func take() -> Bool? {
+    public static func take() -> Bool? {
         guard let defaults = UserDefaults(
             suiteName: TaptionWidgetSharedStore.appGroupIdentifier
         ), defaults.object(forKey: key) != nil else {
@@ -42,13 +45,13 @@ enum TaptionLocationTrackingRequestStore {
         return value
     }
 
-    static func requestGuidance() {
+    public static func requestGuidance() {
         UserDefaults(
             suiteName: TaptionWidgetSharedStore.appGroupIdentifier
         )?.set(true, forKey: guidanceKey)
     }
 
-    static func takeGuidanceRequest() -> Bool {
+    public static func takeGuidanceRequest() -> Bool {
         guard let defaults = UserDefaults(
             suiteName: TaptionWidgetSharedStore.appGroupIdentifier
         ) else { return false }
@@ -58,8 +61,8 @@ enum TaptionLocationTrackingRequestStore {
     }
 }
 
-enum TaptionWidgetSyncFingerprint {
-    static func make(items: [TaptionWidgetItem]) -> String {
+public enum TaptionWidgetSyncFingerprint {
+    public static func make(items: [TaptionWidgetItem]) -> String {
         let canonical = items
             .sorted {
                 if $0.resolvedLane == $1.resolvedLane {
@@ -104,8 +107,8 @@ enum TaptionWidgetSyncFingerprint {
     }
 }
 
-enum TaptionWidgetPayloadSyncPolicy {
-    static func freshest(
+public enum TaptionWidgetPayloadSyncPolicy {
+    public static func freshest(
         groundTruth: TaptionWidgetPayload,
         cached: TaptionWidgetPayload
     ) -> TaptionWidgetPayload {
@@ -117,12 +120,12 @@ enum TaptionWidgetPayloadSyncPolicy {
         }
     }
 
-    enum SelectionReason: String, Sendable {
+    public enum SelectionReason: String, Sendable {
         case groundTruth
         case cached
     }
 
-    static func selectionReason(
+    public static func selectionReason(
         groundTruth: TaptionWidgetPayload,
         cached: TaptionWidgetPayload
     ) -> SelectionReason {
@@ -161,37 +164,37 @@ enum TaptionWidgetPayloadSyncPolicy {
     }
 }
 
-enum TaptionWidgetSharedStore {
-    static let appGroupIdentifier = TaptionPlanSharedContainer.appGroupIdentifier
+public enum TaptionWidgetSharedStore {
+    public static let appGroupIdentifier = TaptionPlanSharedContainer.appGroupIdentifier
 
     private static let logger = Logger(
         subsystem: "com.taption.plan",
         category: "WidgetSyncStore"
     )
 
-    static let payloadFileName = "widget-payload-v1.json"
-    static let commandsFileName = "widget-commands-v1.json"
+    public static let payloadFileName = "widget-payload-v1.json"
+    public static let commandsFileName = "widget-commands-v1.json"
     private static let snapshotFileName = "taption-data-v1.json"
 
-    struct Diagnostics: Equatable, Sendable {
-        var appGroupAvailable: Bool
-        var snapshotExists: Bool
-        var payloadExists: Bool
-        var commandsExists: Bool
-        var snapshotBytes: Int
-        var payloadBytes: Int
-        var commandsBytes: Int
-        var snapshotUpdatedAt: Date?
-        var payloadGeneratedAt: Date?
-        var payloadSourceSnapshotUpdatedAt: Date?
-        var groundTruthFingerprint: String?
-        var payloadFingerprint: String?
-        var groundTruthItemCount: Int
-        var payloadItemCount: Int
-        var snapshotReadError: String?
-        var payloadReadError: String?
+    public struct Diagnostics: Equatable, Sendable {
+        public var appGroupAvailable: Bool
+        public var snapshotExists: Bool
+        public var payloadExists: Bool
+        public var commandsExists: Bool
+        public var snapshotBytes: Int
+        public var payloadBytes: Int
+        public var commandsBytes: Int
+        public var snapshotUpdatedAt: Date?
+        public var payloadGeneratedAt: Date?
+        public var payloadSourceSnapshotUpdatedAt: Date?
+        public var groundTruthFingerprint: String?
+        public var payloadFingerprint: String?
+        public var groundTruthItemCount: Int
+        public var payloadItemCount: Int
+        public var snapshotReadError: String?
+        public var payloadReadError: String?
 
-        var summary: String {
+        public var summary: String {
             let group = appGroupAvailable ? "App Group 정상" : "App Group 불가"
             let snapshot = snapshotExists
                 ? "snapshot \(snapshotBytes)B"
@@ -211,9 +214,45 @@ enum TaptionWidgetSharedStore {
             guard let fingerprint, !fingerprint.isEmpty else { return "-" }
             return String(fingerprint.prefix(8))
         }
+
+        public init(
+            appGroupAvailable: Bool,
+            snapshotExists: Bool,
+            payloadExists: Bool,
+            commandsExists: Bool,
+            snapshotBytes: Int,
+            payloadBytes: Int,
+            commandsBytes: Int,
+            snapshotUpdatedAt: Date? = nil,
+            payloadGeneratedAt: Date? = nil,
+            payloadSourceSnapshotUpdatedAt: Date? = nil,
+            groundTruthFingerprint: String? = nil,
+            payloadFingerprint: String? = nil,
+            groundTruthItemCount: Int,
+            payloadItemCount: Int,
+            snapshotReadError: String? = nil,
+            payloadReadError: String? = nil
+        ) {
+            self.appGroupAvailable = appGroupAvailable
+            self.snapshotExists = snapshotExists
+            self.payloadExists = payloadExists
+            self.commandsExists = commandsExists
+            self.snapshotBytes = snapshotBytes
+            self.payloadBytes = payloadBytes
+            self.commandsBytes = commandsBytes
+            self.snapshotUpdatedAt = snapshotUpdatedAt
+            self.payloadGeneratedAt = payloadGeneratedAt
+            self.payloadSourceSnapshotUpdatedAt = payloadSourceSnapshotUpdatedAt
+            self.groundTruthFingerprint = groundTruthFingerprint
+            self.payloadFingerprint = payloadFingerprint
+            self.groundTruthItemCount = groundTruthItemCount
+            self.payloadItemCount = payloadItemCount
+            self.snapshotReadError = snapshotReadError
+            self.payloadReadError = payloadReadError
+        }
     }
 
-    static func diagnostics(
+    public static func diagnostics(
         now: Date = .now
     ) -> Diagnostics {
         let snapshotURL = fileURL(snapshotFileName)
@@ -283,7 +322,7 @@ enum TaptionWidgetSharedStore {
         return result
     }
 
-    static func readGroundTruthPayload(
+    public static func readGroundTruthPayload(
         now: Date = .now
     ) -> TaptionWidgetPayload {
         guard let snapshot = readGroundTruthSnapshot() else {
@@ -301,7 +340,7 @@ enum TaptionWidgetSharedStore {
         return payload
     }
 
-    static func readPayload() -> TaptionWidgetPayload {
+    public static func readPayload() -> TaptionWidgetPayload {
         let data = try? Data(contentsOf: fileURL(payloadFileName))
         guard let payload = decodePayload(data).value else {
             logger.error("Widget cached payload unavailable")
@@ -313,7 +352,7 @@ enum TaptionWidgetSharedStore {
         return payload
     }
 
-    static func writePayload(_ payload: TaptionWidgetPayload) throws {
+    public static func writePayload(_ payload: TaptionWidgetPayload) throws {
         do {
             try write(encoder.encode(payload), to: fileURL(payloadFileName))
             logger.notice(
@@ -327,7 +366,7 @@ enum TaptionWidgetSharedStore {
         }
     }
 
-    static func deleteAll() throws {
+    public static func deleteAll() throws {
         for name in [payloadFileName, commandsFileName, snapshotFileName] {
             let url = fileURL(name)
             if FileManager.default.fileExists(atPath: url.path) {
@@ -370,7 +409,7 @@ enum TaptionWidgetSharedStore {
         }
     }
 
-    static func decodePayload(
+    public static func decodePayload(
         _ data: Data?
     ) -> (value: TaptionWidgetPayload?, error: String?) {
         guard let data else { return (nil, "missing") }
@@ -387,7 +426,7 @@ enum TaptionWidgetSharedStore {
         )
     }
 
-    static func fileURL(_ name: String) -> URL {
+    public static func fileURL(_ name: String) -> URL {
         let fileManager = FileManager.default
         if let container = appGroupContainerURL() {
             return container.appendingPathComponent(name)
@@ -401,7 +440,7 @@ enum TaptionWidgetSharedStore {
             .appendingPathComponent(name)
     }
 
-    static func write(_ data: Data, to url: URL) throws {
+    public static func write(_ data: Data, to url: URL) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
@@ -415,13 +454,13 @@ enum TaptionWidgetSharedStore {
         )
     }
 
-    static var encoder: JSONEncoder {
+    public static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         return encoder
     }
 
-    static var decoder: JSONDecoder {
+    public static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         return decoder

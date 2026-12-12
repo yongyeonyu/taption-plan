@@ -1,6 +1,10 @@
 import Foundation
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
-enum TaptionWidgetPayloadFactory {
+public enum TaptionWidgetPayloadFactory {
     private static func stableUUID(for text: String) -> UUID {
         var a: UInt64 = 0xcbf29ce484222325
         var b: UInt64 = 0x84222325cbf29ce4
@@ -21,13 +25,13 @@ enum TaptionWidgetPayloadFactory {
     }
 
     /// 메인 스레드 밖에서 만든다(PRF1202A01).
-    @concurrent static func makeInBackground(
+    @concurrent public static func makeInBackground(
         from snapshot: TaptionDataSnapshot, now: Date, calendar: Calendar
     ) async -> TaptionWidgetPayload {
         make(from: snapshot, now: now, calendar: calendar, hidesSensitiveContent: false)
     }
 
-    static func make(
+    public static func make(
         from snapshot: TaptionDataSnapshot,
         now: Date = .now,
         calendar: Calendar = .autoupdatingCurrent,

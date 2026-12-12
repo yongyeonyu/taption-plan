@@ -1,10 +1,14 @@
 import Foundation
 #if canImport(UIKit)
 import UIKit
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 #endif
 
 /// 잠금화면·다이나믹 아일랜드에 쓰는 화랑이 자세. 앱의 장면을 털색별 그림으로 미리 뽑아 둔다.
-enum TaptionHwarangPose: String, CaseIterable, Sendable {
+public enum TaptionHwarangPose: String, CaseIterable, Sendable {
     case deepSleep, remSleep, recovery, medication, hospital
     case restStarfish, restCroissant, restDonut, restLoaf, restBox
     case nap, meditation, salon, cooking, groceries, laundry, dishes, coffee, housework, shower
@@ -23,7 +27,7 @@ enum TaptionHwarangPose: String, CaseIterable, Sendable {
     ]
 
     /// 제목이 분명한 상세활동만 고른다. 그 밖에는 기존 동작 그림을 쓴다.
-    static func resolve(categoryID: String, title: String) -> TaptionHwarangPose? {
+    public static func resolve(categoryID: String, title: String) -> TaptionHwarangPose? {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if let pose = titles[name] { return pose }
         let root = categoryID.split(separator: ".").first.map(String.init) ?? categoryID
@@ -43,19 +47,19 @@ enum TaptionHwarangPose: String, CaseIterable, Sendable {
         }
     }
 
-    static let frameCount = 4
-    static let cellPixels = (width: 104, height: 64)
+    public static let frameCount = 4
+    public static let cellPixels = (width: 104, height: 64)
 
-    var row: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+    public var row: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 
-    static func assetName(style: String) -> String {
+    public static func assetName(style: String) -> String {
         "TaptionPoseAtlas" + style.prefix(1).uppercased() + style.dropFirst()
     }
 }
 
 #if canImport(UIKit)
 extension TaptionCatAtlasBitmap {
-    static func poseImage(style: String, pose: TaptionHwarangPose, frame: Int) -> UIImage? {
+    public static func poseImage(style: String, pose: TaptionHwarangPose, frame: Int) -> UIImage? {
         guard let atlas = UIImage(named: TaptionHwarangPose.assetName(style: style), in: TaptionCatAtlasBundle.current, with: nil)?.cgImage else { return nil }
         let cell = TaptionHwarangPose.cellPixels
         let column = ((frame % TaptionHwarangPose.frameCount) + TaptionHwarangPose.frameCount) % TaptionHwarangPose.frameCount

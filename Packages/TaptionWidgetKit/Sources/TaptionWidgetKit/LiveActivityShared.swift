@@ -3,27 +3,30 @@ import Foundation
 import OSLog
 import SwiftUI
 import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
 /// 시즌 팩 그림을 잠금화면·다이나믹 아일랜드에도(SPL1120A01). 위젯은 앱의 팩 저장소를 읽지 못해
 /// 앱이 그룹 공간에 작은 PNG(모자·아이콘)로 두고, 팩이 꺼지면 지운다. 위젯은 그리는 때마다 그대로 읽는다.
-enum TaptionSeasonArt {
-    enum Kind: String, CaseIterable { case hat, icon }
+public enum TaptionSeasonArt {
+    public enum Kind: String, CaseIterable { case hat, icon }
     /// 라이브 액티비티 그림은 작아야 한다(긴 변 픽셀·파일 크기).
-    static let maximumPixels: CGFloat = 96
-    static let maximumBytes = 64_000
+    public static let maximumPixels: CGFloat = 96
+    public static let maximumBytes = 64_000
 
-    static func url(_ kind: Kind, root: URL? = TaptionPlanSharedContainer.containerURL()) -> URL? {
+    public static func url(_ kind: Kind, root: URL? = TaptionPlanSharedContainer.containerURL()) -> URL? {
         root?.appendingPathComponent("SeasonPackArt", isDirectory: true).appendingPathComponent("\(kind.rawValue).png")
     }
 
-    static func image(_ kind: Kind, root: URL? = TaptionPlanSharedContainer.containerURL()) -> UIImage? {
+    public static func image(_ kind: Kind, root: URL? = TaptionPlanSharedContainer.containerURL()) -> UIImage? {
         guard let url = url(kind, root: root), let data = try? Data(contentsOf: url), data.count <= maximumBytes else { return nil }
         return UIImage(data: data)
     }
 }
 
-struct TaptionActivityAttributes: ActivityAttributes {
-    struct ContentState: Codable, Hashable {
+public struct TaptionActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
         private enum CodingKeys: String, CodingKey {
             case title
             case categoryID
@@ -39,20 +42,20 @@ struct TaptionActivityAttributes: ActivityAttributes {
             case compactAnimationFrame
         }
 
-        var title: String
-        var categoryID: String
-        var startedAt: Date
-        var endsAt: Date
-        var catStyle: String
-        var isRunning: Bool
-        var majorCategoryID: String = "activity"
-        var majorCategoryTitle: String = AppLanguagePreference.text("활동", "Activity")
-        var majorCategorySystemImage: String = "sparkles"
-        var compactActivityTitle: String?
-        var compactActivityCategoryID: String?
-        var compactAnimationFrame: Int?
+        public var title: String
+        public var categoryID: String
+        public var startedAt: Date
+        public var endsAt: Date
+        public var catStyle: String
+        public var isRunning: Bool
+        public var majorCategoryID: String = "activity"
+        public var majorCategoryTitle: String = AppLanguagePreference.text("활동", "Activity")
+        public var majorCategorySystemImage: String = "sparkles"
+        public var compactActivityTitle: String?
+        public var compactActivityCategoryID: String?
+        public var compactAnimationFrame: Int?
 
-        init(
+        public init(
             title: String,
             categoryID: String,
             startedAt: Date,
@@ -80,7 +83,7 @@ struct TaptionActivityAttributes: ActivityAttributes {
             self.compactAnimationFrame = compactAnimationFrame
         }
 
-        init(from decoder: Decoder) throws {
+        public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.title = try container.decode(String.self, forKey: .title)
             self.categoryID = try container.decode(String.self, forKey: .categoryID)
@@ -105,7 +108,7 @@ struct TaptionActivityAttributes: ActivityAttributes {
             self.compactAnimationFrame = try container.decodeIfPresent(Int.self, forKey: .compactAnimationFrame)
         }
 
-        func encode(to encoder: Encoder) throws {
+        public func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(title, forKey: .title)
             try container.encode(categoryID, forKey: .categoryID)
@@ -125,10 +128,16 @@ struct TaptionActivityAttributes: ActivityAttributes {
         }
     }
 
-    var planID: UUID
+    public var planID: UUID
+
+    public init(
+        planID: UUID
+    ) {
+        self.planID = planID
+    }
 }
 
-enum TaptionLiveActivityStickmanAction: String, CaseIterable, Codable, Hashable, Sendable {
+public enum TaptionLiveActivityStickmanAction: String, CaseIterable, Codable, Hashable, Sendable {
     case activity
     case computer
     case reading
@@ -148,7 +157,7 @@ enum TaptionLiveActivityStickmanAction: String, CaseIterable, Codable, Hashable,
     case airplane
     case cycling
 
-    var isMoving: Bool {
+    public var isMoving: Bool {
         switch self {
         case .movement, .walking, .running, .car, .subway,
              .privateVehicle, .bus, .ship, .airplane, .cycling:
@@ -158,7 +167,7 @@ enum TaptionLiveActivityStickmanAction: String, CaseIterable, Codable, Hashable,
         }
     }
 
-    static func resolve(categoryID: String, title: String) -> Self {
+    public static func resolve(categoryID: String, title: String) -> Self {
         let category = categoryID.lowercased().replacingOccurrences(of: " ", with: "")
         let categoryRoot = category.split(separator: ".", maxSplits: 1).first.map(String.init) ?? category
         if categoryRoot == "movement", category.contains(".") {
@@ -213,11 +222,11 @@ enum TaptionLiveActivityStickmanAction: String, CaseIterable, Codable, Hashable,
 
     /// 지금 활동의 대분류 이름. 다이나믹 아일랜드·잠금화면·워치가 같은 값을 쓴다.
     /// 상태에 저장된 제목(`currentActivityTitle`)은 한국어라, 영어 설정에서는 이 이름으로 바꿔 보여 준다.
-    var localizedTitle: String {
+    public var localizedTitle: String {
         AppLanguagePreference.runtimeText(koreanTitle, englishTitle)
     }
 
-    var koreanTitle: String {
+    public var koreanTitle: String {
         switch self {
         case .activity: "활동"
         case .computer: "업무"
@@ -240,7 +249,7 @@ enum TaptionLiveActivityStickmanAction: String, CaseIterable, Codable, Hashable,
         }
     }
 
-    var englishTitle: String {
+    public var englishTitle: String {
         switch self {
         case .activity: "Activity"
         case .computer: "Work"
@@ -264,8 +273,8 @@ enum TaptionLiveActivityStickmanAction: String, CaseIterable, Codable, Hashable,
     }
 }
 
-enum TaptionLiveActivityCatPolicy {
-    static func action(categoryID: String, title: String) -> TaptionCatAnimationAction {
+public enum TaptionLiveActivityCatPolicy {
+    public static func action(categoryID: String, title: String) -> TaptionCatAnimationAction {
         switch TaptionLiveActivityStickmanAction.resolve(categoryID: categoryID, title: title) {
         case .sleeping: .sleeping
         case .eating: .eating

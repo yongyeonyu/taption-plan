@@ -54,6 +54,17 @@ for logic_package in TaptionTransit TaptionDayEngine TaptionDiagnostics TaptionL
     fi
 done
 
+# 6) 위젯 공유 패키지(PKG1212A06)는 앱과 위젯 확장이 함께 링크한다. 화면(SwiftUI·ActivityKit)은 쓰지만
+#    엔진·지도·AI처럼 위젯 확장에 들어가면 안 되는 것은 모른다. 위젯 확장 크기·메모리 한도를 지킨다.
+widget_root="${repository_root}/Packages/TaptionWidgetKit/Sources"
+if [ -d "$widget_root" ]; then
+    forbidden_in_widget='^[[:space:]]*(@_exported[[:space:]]+)?import[[:space:]]+(TaptionPlanEngine|TaptionDayEngine|TaptionActivityEngine|TaptionRouteEngine|TaptionClassifierEngine|TaptionAssistant[A-Za-z]*|TaptionTransit|TaptionMapCache|TaptionMapHomeKit|MapKit|MapLibre|KakaoMapsSDK[A-Za-z_]*|GoogleMaps|FluidAudio)([.[:space:]]|$)'
+    if rg -n --glob '*.swift' "$forbidden_in_widget" "$widget_root"; then
+        printf '%s\n' 'TaptionWidgetKit sources must not import engine, map or AI modules.' >&2
+        failed=1
+    fi
+fi
+
 if [ "$failed" -ne 0 ]; then
     exit 1
 fi

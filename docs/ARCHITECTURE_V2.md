@@ -1,6 +1,6 @@
 # 구조 V2 — 지금의 계층과 경계, 새 기능 넣는 법 (2026-11-28)
 
-지금 상태(2026-12-04): 1~5절은 지금 구조와 규칙이다(패키지 17개, `Packages/` 기준; 2026-12-12 `TaptionMapHomeKit` 추가, PKG1212A03). 6절에서 끝난 것(앱 셸 잠금·Pro 화면 분리 RFT1128A06, `RelayCall`을 `TaptionAssistantKit`으로 RFT1128A08, 시간 막대 `sidebarBody` 나누기 REF1130A03, `SettingsView`는 LGC1117A01에서 걷힘)은 지웠다.
+지금 상태(2026-12-04): 1~5절은 지금 구조와 규칙이다(패키지 18개, `Packages/` 기준; 2026-12-12 `TaptionMapHomeKit`·`TaptionWidgetKit` 추가, PKG1212A03·A06). 6절에서 끝난 것(앱 셸 잠금·Pro 화면 분리 RFT1128A06, `RelayCall`을 `TaptionAssistantKit`으로 RFT1128A08, 시간 막대 `sidebarBody` 나누기 REF1130A03, `SettingsView`는 LGC1117A01에서 걷힘)은 지웠다.
 
 `docs/ARCHITECTURE_ROADMAP.md`는 측정값과 고칠 순서를, 이 문서는 **2026-11-28 패키지화(PKG1128A01~08) 뒤의 실제 구조**와 지킬 규칙을 적는다. 규칙은 문서가 아니라 스크립트가 지킨다: `scripts/check-app-engine-import-boundary.sh`(경계), `scripts/architecture-metrics.py --check docs/architecture-baseline.json`(크기·위험 표시). 둘 다 CI `architecture` 잡에서 돈다.
 
@@ -14,6 +14,7 @@
 | 화면(UI·UX) | SwiftUI 뷰, 화면 상태, `AppModel` | `TaptionPlan/UI/`, `TaptionPlan/UX/` |
 | 앱 어댑터(Core) | 기기 프레임워크(HealthKit·CoreLocation·CoreMotion·MapKit·MapLibre·Vision·EventKit·SwiftData)와 네트워크를 엔진 값으로 바꾼다 | `TaptionPlan/Core/` |
 | 앱 로직 패키지 | 화면 없이 돌아가는 판단 — 하루 판정, 이동 수단, 가계부 규칙, 진단 로그, 지도 캐시, 지도 홈 재생 배속·줌 계산 | `TaptionDayEngine`, `TaptionTransit`, `TaptionLedgerRules`, `TaptionDiagnostics`, `TaptionMapCache`, `TaptionMapHomeKit` |
+| 위젯 공유 패키지 | 앱과 위젯 확장이 함께 링크하는 위젯·Live Activity 코드 — 앱 그룹 저장소, 위젯 페이로드, Live Activity 속성, 고양이 애니메이션. SwiftUI·ActivityKit은 쓰지만 엔진·지도·AI는 모른다(경계 6번) | `TaptionWidgetKit` |
 | 엔진 | 분류·경로·활동 계산(순수) | `TaptionPlanEngine`(앱이 부르는 유일한 엔진 입구) ← `TaptionActivityEngine`, `TaptionClassifierEngine`, `TaptionRouteEngine` |
 | 저장·공유 모델 | 저장 형식, 위젯과 같이 쓰는 규칙·언어 표, Watch 동기 | `TaptionPlanStore`, `TaptionWatchSync` |
 | 도메인 값 | 기록·시간 구간·DayStore | `TaptionPlanCore`, `TaptionLedgerCore` |
@@ -25,6 +26,7 @@
 TaptionPlanCore, TaptionLedgerCore, TaptionMapCache, TaptionRouteEngine, TaptionTripShare, SeasonPackKit  ← 의존 없음
 TaptionWatchSync     → PlanCore
 TaptionMapHomeKit    → PlanCore
+TaptionWidgetKit     → PlanCore, PlanStore, Diagnostics, WatchSync
 TaptionPlanStore     → PlanCore, WatchSync
 TaptionClassifierEngine → PlanCore
 TaptionActivityEngine → ClassifierEngine
@@ -43,6 +45,7 @@ TaptionLedgerRules   → LedgerCore, PlanCore, PlanStore, DayEngine, WatchSync, 
 3. `TaptionAssistant`는 엔진·앱 전용 프레임워크를 모른다. 화면 타깃 `TaptionAssistantUI`만 SwiftUI를 쓴다.
 4. `TaptionLedgerCore`도 같다(화면 타깃 없음).
 5. 앱 로직 패키지(`TaptionTransit`·`TaptionDayEngine`·`TaptionDiagnostics`·`TaptionLedgerRules`·`TaptionMapCache`·`TaptionMapHomeKit`)는 SwiftUI·UIKit·MapKit·MapLibre·Photos·Vision·WidgetKit·ActivityKit·SwiftData·CoreLocation·CoreMotion·HealthKit·EventKit·AppIntents를 import하지 않는다.
+6. `TaptionWidgetKit`(앱·위젯이 함께 링크)은 엔진·지도·AI 모듈을 모른다. SwiftUI·ActivityKit만 쓰는 iOS 전용이라 CI `packages` 잡(맥 `swift test`)에 넣지 않고 앱 빌드로 확인한다(PKG1212A06).
 
 스크립트가 막지 않지만 지킬 것:
 - 저장 형식(백업·DayStore·SwiftData 모델)은 옮기거나 이름을 바꾸지 않는다. 바꾸면 이전 백업을 못 연다.
@@ -59,6 +62,7 @@ TaptionLedgerRules   → LedgerCore, PlanCore, PlanStore, DayEngine, WatchSync, 
 | `TaptionPlan/Core/LedgerCore.swift` | `TaptionLedgerCore`, `TaptionTransit`, `TaptionDayEngine`, `TaptionLedgerRules` | 앱 |
 | `TaptionPlan/Core/OfflineVectorTileCache.swift` | `TaptionMapCache` | 앱 |
 | `TaptionPlan/Core/MapHomeWBSPlayback.swift` | `TaptionMapHomeKit` | 앱 |
+| `TaptionPlan/Core/FeatureModels.swift` | `TaptionWidgetKit` | 앱·위젯 |
 | `TaptionPlan/Core/WatchSyncModels.swift` | `TaptionWatchSync` | 앱 |
 | `TaptionPlan/Core/TaptionStoreRepository.swift` | `TaptionPlanStore` | 앱 |
 | `TaptionPlan/Core/AssistantRuleStore.swift` | `TaptionRules` | 앱 |

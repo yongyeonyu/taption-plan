@@ -3,21 +3,24 @@ import Foundation
 import OSLog
 import SwiftUI
 import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
-enum SensorCollectionActivityPhase: String, Codable, Hashable {
+public enum SensorCollectionActivityPhase: String, Codable, Hashable {
     case waiting
     case pulse
     case flatline
     case hidden
 }
 
-enum SensorCollectionProgressPolicy {
-    static func halfWindowDuration(intervalSeconds: Int?) -> TimeInterval? {
+public enum SensorCollectionProgressPolicy {
+    public static func halfWindowDuration(intervalSeconds: Int?) -> TimeInterval? {
         guard let intervalSeconds, intervalSeconds > 0 else { return nil }
         return TimeInterval(intervalSeconds) / 2
     }
 
-    static func progress(
+    public static func progress(
         at date: Date,
         startedAt: Date,
         lastSavedAt: Date?,
@@ -32,8 +35,8 @@ enum SensorCollectionProgressPolicy {
     }
 }
 
-enum SensorCollectionWaveformMath {
-    static func segmentedPosition(
+public enum SensorCollectionWaveformMath {
+    public static func segmentedPosition(
         localPosition: Double,
         offset: Double,
         scale: Double
@@ -41,7 +44,7 @@ enum SensorCollectionWaveformMath {
         offset + min(max(localPosition, 0), 1) * max(scale, 0)
     }
 
-    static func rightToLeftEndpoint(
+    public static func rightToLeftEndpoint(
         progress: Double,
         width: Double
     ) -> Double {
@@ -49,14 +52,14 @@ enum SensorCollectionWaveformMath {
         return width * (1 - clampedProgress)
     }
 
-    static func leftToRightEndpoint(
+    public static func leftToRightEndpoint(
         progress: Double,
         width: Double
     ) -> Double {
         width * min(max(progress, 0), 1)
     }
 
-    static func cycleProgress(
+    public static func cycleProgress(
         at date: Date,
         origin: Date,
         duration: TimeInterval
@@ -68,7 +71,7 @@ enum SensorCollectionWaveformMath {
         return progress >= 0 ? progress : progress + 1
     }
 
-    static func rightToLeftPhase(
+    public static func rightToLeftPhase(
         position: Double,
         progress: Double
     ) -> Double {
@@ -77,7 +80,7 @@ enum SensorCollectionWaveformMath {
         return remainder >= 0 ? remainder : remainder + 1
     }
 
-    static func heartbeat(at phase: Double) -> Double {
+    public static func heartbeat(at phase: Double) -> Double {
         guard phase.isFinite else { return 0 }
         let normalizedPhase = phase.truncatingRemainder(dividingBy: 1)
         let wrappedPhase = normalizedPhase >= 0
@@ -99,43 +102,43 @@ enum SensorCollectionWaveformMath {
     }
 }
 
-struct SensorCollectionActivityAttributes: ActivityAttributes {
-    struct ContentState: Codable, Hashable {
-        var startedAt: Date
-        var lastSavedAt: Date?
-        var collectionKinds: [String]
-        var isCollecting: Bool
-        var intervalSeconds: Int?
-        var sessionStateRawValue: String?
-        var saveToken: Int?
-        var phaseRawValue: String?
-        var phaseUntil: Date?
+public struct SensorCollectionActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        public var startedAt: Date
+        public var lastSavedAt: Date?
+        public var collectionKinds: [String]
+        public var isCollecting: Bool
+        public var intervalSeconds: Int?
+        public var sessionStateRawValue: String?
+        public var saveToken: Int?
+        public var phaseRawValue: String?
+        public var phaseUntil: Date?
         /// True when the most recent saved sample came from a supported
         /// external device such as Apple Watch. A different app's sensor use
         /// is never inferred.
-        var isExternalSample: Bool?
-        var latestHeartRate: Double?
-        var heartRateUpdatedAt: Date?
-        var sensorHUDUntil: Date?
-        var currentActivityTitle: String?
-        var currentActivityCategoryID: String?
-        var currentActivitySystemImage: String?
-        var currentActivityCatStyle: String?
-        var currentActivityFrame: Int?
+        public var isExternalSample: Bool?
+        public var latestHeartRate: Double?
+        public var heartRateUpdatedAt: Date?
+        public var sensorHUDUntil: Date?
+        public var currentActivityTitle: String?
+        public var currentActivityCategoryID: String?
+        public var currentActivitySystemImage: String?
+        public var currentActivityCatStyle: String?
+        public var currentActivityFrame: Int?
         /// 잠금 화면에 보이는 연봉 카운터 글자(예: "53,761원"). 없으면 nil.
-        var salaryText: String? = nil
+        public var salaryText: String? = nil
         /// 잠금 화면이 시간에 맞춰 스스로 올리는 연봉 카운터의 기준값(마지막 계산 시점의 오늘 근무 초).
-        var salaryBaseSeconds: Double? = nil
-        var salaryHourlyRate: Double? = nil
-        var salaryMeasuredAt: Date? = nil
-        var salaryIsWorking: Bool? = nil
-        var salaryTickSeconds: Int? = nil
+        public var salaryBaseSeconds: Double? = nil
+        public var salaryHourlyRate: Double? = nil
+        public var salaryMeasuredAt: Date? = nil
+        public var salaryIsWorking: Bool? = nil
+        public var salaryTickSeconds: Int? = nil
         /// 금액 통화(ISO). 없으면 원이다.
-        var salaryCurrencyCode: String? = nil
+        public var salaryCurrencyCode: String? = nil
         /// 다이나믹 아일랜드 펼침 화면의 오늘 요약. 옛 payload에는 없어 nil이다.
-        var daySummary: SensorCollectionDaySummary? = nil
+        public var daySummary: SensorCollectionDaySummary? = nil
 
-        var phase: SensorCollectionActivityPhase {
+        public var phase: SensorCollectionActivityPhase {
             guard let phaseRawValue,
                   let phase = SensorCollectionActivityPhase(
                       rawValue: phaseRawValue
@@ -145,7 +148,7 @@ struct SensorCollectionActivityAttributes: ActivityAttributes {
             return phase
         }
 
-        init(
+        public init(
             startedAt: Date,
             lastSavedAt: Date?,
             collectionKinds: [String],
@@ -202,21 +205,27 @@ struct SensorCollectionActivityAttributes: ActivityAttributes {
         }
     }
 
-    var sessionID: UUID
+    public var sessionID: UUID
+
+    public init(
+        sessionID: UUID
+    ) {
+        self.sessionID = sessionID
+    }
 }
 
-enum SensorCollectionActivityPolicy {
-    static let maximumDuration: TimeInterval = 8 * 3_600
-    static let pulseDuration: TimeInterval = 1
-    static let completionFlatlineDuration: TimeInterval = 1
-    static let waveformScanDuration: TimeInterval = 1
-    static let sensorHUDDuration: TimeInterval = 10
+public enum SensorCollectionActivityPolicy {
+    public static let maximumDuration: TimeInterval = 8 * 3_600
+    public static let pulseDuration: TimeInterval = 1
+    public static let completionFlatlineDuration: TimeInterval = 1
+    public static let waveformScanDuration: TimeInterval = 1
+    public static let sensorHUDDuration: TimeInterval = 10
 
-    static func sensorHUDUntil(startedAt: Date) -> Date {
+    public static func sensorHUDUntil(startedAt: Date) -> Date {
         startedAt.addingTimeInterval(sensorHUDDuration)
     }
 
-    static func canStart(
+    public static func canStart(
         isForeground: Bool,
         intervalSeconds: Int,
         activitiesEnabled: Bool
@@ -228,15 +237,15 @@ enum SensorCollectionActivityPolicy {
             && activitiesEnabled
     }
 
-    static func expirationDate(startedAt: Date) -> Date {
+    public static func expirationDate(startedAt: Date) -> Date {
         startedAt.addingTimeInterval(maximumDuration)
     }
 
-    static func isExpired(startedAt: Date, now: Date) -> Bool {
+    public static func isExpired(startedAt: Date, now: Date) -> Bool {
         now >= expirationDate(startedAt: startedAt)
     }
 
-    static func pulseUntil(
+    public static func pulseUntil(
         now: Date,
         intervalSeconds: Int? = nil
     ) -> Date {
@@ -246,11 +255,11 @@ enum SensorCollectionActivityPolicy {
         return now.addingTimeInterval(duration)
     }
 
-    static func completionFlatlineUntil(now: Date) -> Date {
+    public static func completionFlatlineUntil(now: Date) -> Date {
         now.addingTimeInterval(completionFlatlineDuration)
     }
 
-    static func hasNewSavedSample(
+    public static func hasNewSavedSample(
         previousSaveToken: Int?,
         currentSaveToken: Int?,
         previousSavedAt: Date?,
@@ -267,7 +276,7 @@ enum SensorCollectionActivityPolicy {
             && currentSavedAt != nil
     }
 
-    static func isPhaseExpired(
+    public static func isPhaseExpired(
         _ phase: SensorCollectionActivityPhase,
         until: Date?,
         now: Date

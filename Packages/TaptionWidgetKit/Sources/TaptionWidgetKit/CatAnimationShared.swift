@@ -4,7 +4,7 @@ import SwiftUI
 /// Watch app.  The renderer is deliberately stateless: the caller supplies a
 /// pose, so WidgetKit and WatchKit never mutate view state from a background
 /// callback.
-enum TaptionCatAnimationAction: String, CaseIterable, Sendable {
+public enum TaptionCatAnimationAction: String, CaseIterable, Sendable {
     case walking
     case running
     case sitting
@@ -18,12 +18,12 @@ enum TaptionCatAnimationAction: String, CaseIterable, Sendable {
     case kneading
     case yawning
 
-    var movesAcrossTrack: Bool {
+    public var movesAcrossTrack: Bool {
         self == .walking || self == .running
     }
 
     /// 앉은 자세를 공유하는 동작. 몸통 크기와 다리 길이를 함께 쓴다.
-    var sitsUpright: Bool {
+    public var sitsUpright: Bool {
         switch self {
         case .sitting, .grooming, .kneading, .yawning: true
         default: false
@@ -34,22 +34,22 @@ enum TaptionCatAnimationAction: String, CaseIterable, Sendable {
 /// 걸음 위상과 별개로 도는 미세 동작.  눈 깜빡임·귀 털기·꼬리 끝 흔들림은
 /// 각자 다른 주기를 쓰므로, 위젯이 드문드문 그리는 프레임끼리도 표정이
 /// 달라져 고양이가 얼어붙어 보이지 않는다.
-struct TaptionCatIdleBeat: Equatable, Sendable {
+public struct TaptionCatIdleBeat: Equatable, Sendable {
     /// 1이면 눈을 완전히 뜬 상태, 0이면 감은 상태.
-    var eyeOpenness: Double
+    public var eyeOpenness: Double
     /// -1...1. 귀를 터는 순간에만 크게 움직인다.
-    var earFlick: Double
+    public var earFlick: Double
     /// -1...1. 꼬리 끝만 살짝 젓는 양.
-    var tailTip: Double
+    public var tailTip: Double
 
     /// 동작 줄이기에서 쓰는 완전 정지 값.
-    static let still = TaptionCatIdleBeat(
+    public static let still = TaptionCatIdleBeat(
         eyeOpenness: 1,
         earFlick: 0,
         tailTip: 0
     )
 
-    static func beat(
+    public static func beat(
         at date: Date,
         reducesMotion: Bool = false
     ) -> TaptionCatIdleBeat {
@@ -88,42 +88,82 @@ struct TaptionCatIdleBeat: Equatable, Sendable {
         let value = seconds.truncatingRemainder(dividingBy: period) / period
         return value < 0 ? value + 1 : value
     }
+
+    public init(
+        eyeOpenness: Double,
+        earFlick: Double,
+        tailTip: Double
+    ) {
+        self.eyeOpenness = eyeOpenness
+        self.earFlick = earFlick
+        self.tailTip = tailTip
+    }
 }
 
-struct TaptionCatMotionDetails: Equatable, Sendable {
-    var tailSwing: Double
-    var headTiltDegrees: Double
+public struct TaptionCatMotionDetails: Equatable, Sendable {
+    public var tailSwing: Double
+    public var headTiltDegrees: Double
     /// -1...1. 다리·앞발·소품이 함께 쓰는 연속 값.
-    var legSwing: Double
+    public var legSwing: Double
+
+    public init(
+        tailSwing: Double,
+        headTiltDegrees: Double,
+        legSwing: Double
+    ) {
+        self.tailSwing = tailSwing
+        self.headTiltDegrees = headTiltDegrees
+        self.legSwing = legSwing
+    }
 }
 
-struct TaptionCatAnimationPose: Equatable, Sendable {
-    var progress: Double
-    var facesLeft: Bool
-    var phase: Int
-    var action: TaptionCatAnimationAction
-    var tailSwing: Double
-    var headTiltDegrees: Double
-    var legSwing: Double = 0
-    var idle: TaptionCatIdleBeat = .still
+public struct TaptionCatAnimationPose: Equatable, Sendable {
+    public var progress: Double
+    public var facesLeft: Bool
+    public var phase: Int
+    public var action: TaptionCatAnimationAction
+    public var tailSwing: Double
+    public var headTiltDegrees: Double
+    public var legSwing: Double = 0
+    public var idle: TaptionCatIdleBeat = .still
 
     /// 한 주기 동안 0에서 1까지 부드럽게 차올랐다 내려가는 값.
-    var cycleEase: Double {
+    public var cycleEase: Double {
         let count = TaptionCatAnimationEngine.phaseCount
         let index = ((phase % count) + count) % count
         return (1 - cos(2 * .pi * Double(index) / Double(count))) / 2
     }
+
+    public init(
+        progress: Double,
+        facesLeft: Bool,
+        phase: Int,
+        action: TaptionCatAnimationAction,
+        tailSwing: Double,
+        headTiltDegrees: Double,
+        legSwing: Double = 0,
+        idle: TaptionCatIdleBeat = .still
+    ) {
+        self.progress = progress
+        self.facesLeft = facesLeft
+        self.phase = phase
+        self.action = action
+        self.tailSwing = tailSwing
+        self.headTiltDegrees = headTiltDegrees
+        self.legSwing = legSwing
+        self.idle = idle
+    }
 }
 
-enum TaptionCatAnimationEngine {
+public enum TaptionCatAnimationEngine {
     /// A small, deterministic frame clock keeps the same gait on iPhone,
     /// WidgetKit and watchOS.  TimelineView supplies the actual redraw date.
-    static let stepDuration: TimeInterval = 0.12
+    public static let stepDuration: TimeInterval = 0.12
     /// 모든 동작은 실제 자세가 다른 6장의 스프라이트로 한 주기를 돈다.
-    static let phaseCount = 6
+    public static let phaseCount = 6
     private static let stepCount = 40
 
-    static func pose(
+    public static func pose(
         at date: Date,
         preferredAction: TaptionCatAnimationAction? = nil,
         reducesMotion: Bool = false
@@ -167,7 +207,7 @@ enum TaptionCatAnimationEngine {
         )
     }
 
-    static func pose(
+    public static func pose(
         from action: String,
         progress: Double,
         phase: Int,
@@ -189,7 +229,7 @@ enum TaptionCatAnimationEngine {
         )
     }
 
-    static func motionDetails(
+    public static func motionDetails(
         for action: TaptionCatAnimationAction,
         phase: Int
     ) -> TaptionCatMotionDetails {
@@ -270,13 +310,13 @@ enum TaptionCatAnimationEngine {
     }
 }
 
-struct TaptionCatAnimationView: View {
-    let style: String
-    let pose: TaptionCatAnimationPose
-    let reducesMotion: Bool
-    var scene: TaptionHwarangPose? = nil
+public struct TaptionCatAnimationView: View {
+    public let style: String
+    public let pose: TaptionCatAnimationPose
+    public let reducesMotion: Bool
+    public var scene: TaptionHwarangPose? = nil
 
-    var body: some View {
+    public var body: some View {
         GeometryReader { proxy in
             // 컴플리케이션 초기 레이아웃에서 크기가 0이나 NaN으로 들어올 수
             // 있다. 그대로 쓰면 프레임과 오프셋이 NaN이 된다.
@@ -310,15 +350,27 @@ struct TaptionCatAnimationView: View {
         }
         .accessibilityLabel("고양이 애니메이션")
     }
+
+    public init(
+        style: String,
+        pose: TaptionCatAnimationPose,
+        reducesMotion: Bool,
+        scene: TaptionHwarangPose? = nil
+    ) {
+        self.style = style
+        self.pose = pose
+        self.reducesMotion = reducesMotion
+        self.scene = scene
+    }
 }
 
 private struct TaptionCatFigure: View {
-    let style: String
-    let pose: TaptionCatAnimationPose
-    let reducesMotion: Bool
-    let scene: TaptionHwarangPose?
+    public let style: String
+    public let pose: TaptionCatAnimationPose
+    public let reducesMotion: Bool
+    public let scene: TaptionHwarangPose?
 
-    var body: some View {
+    public var body: some View {
         if let scene {
             TaptionCatPoseSprite(
                 style: style,
@@ -337,13 +389,13 @@ private struct TaptionCatFigure: View {
 }
 
 private struct TaptionCatAtlasIllustration: View {
-    let style: String
-    let pose: TaptionCatAnimationPose
-    let reducesMotion: Bool
+    public let style: String
+    public let pose: TaptionCatAnimationPose
+    public let reducesMotion: Bool
 
     private var action: TaptionCatAnimationAction { pose.action }
 
-    var body: some View {
+    public var body: some View {
         TaptionCatAtlasSprite(
             style: style,
             action: action,
@@ -354,19 +406,19 @@ private struct TaptionCatAtlasIllustration: View {
 }
 
 /// 아틀라스 사본은 위젯(잠금화면·다이나믹 아일랜드가 쓴다)과 워치에만 둔다. 앱은 자기 안에 든 위젯의 것을 읽는다(OPT1102A01).
-enum TaptionCatAtlasBundle {
-    static let current: Bundle = Bundle.main.builtInPlugInsURL
+public enum TaptionCatAtlasBundle {
+    public static let current: Bundle = Bundle.main.builtInPlugInsURL
         .map { $0.appendingPathComponent("TaptionPlanWidget.appex") }
         .flatMap(Bundle.init(url:)) ?? .main
 }
 
 /// 지도 배지에서 프레임을 직접 골라 쓰기 위해 모듈 내부로 공개한다.
-struct TaptionCatAtlasSprite: View {
-    let style: String
-    let action: TaptionCatAnimationAction
-    let frame: Int
+public struct TaptionCatAtlasSprite: View {
+    public let style: String
+    public let action: TaptionCatAnimationAction
+    public let frame: Int
 
-    var actionIndex: Int {
+    public var actionIndex: Int {
         switch action {
         case .walking: 0
         case .running: 1
@@ -383,7 +435,7 @@ struct TaptionCatAtlasSprite: View {
         }
     }
 
-    var assetName: String {
+    public var assetName: String {
         switch style.lowercased() {
         case "white", "흰색 고양이": "TaptionCatAtlasWhite"
         case "mackerel", "고등어 고양이": "TaptionCatAtlasMackerel"
@@ -395,7 +447,7 @@ struct TaptionCatAtlasSprite: View {
         }
     }
 
-    var body: some View {
+    public var body: some View {
         let frameIndex = ((frame % 6) + 6) % 6
         Image(assetName, bundle: TaptionCatAtlasBundle.current)
             .resizable()
@@ -413,15 +465,25 @@ struct TaptionCatAtlasSprite: View {
                 transaction.disablesAnimations = true
             }
     }
+
+    public init(
+        style: String,
+        action: TaptionCatAnimationAction,
+        frame: Int
+    ) {
+        self.style = style
+        self.action = action
+        self.frame = frame
+    }
 }
 
 /// 홈 화면 위젯의 상세활동 장면. 위젯은 큰 비트맵 대신 잘라 보여 주는 트리를 쓴다(`TaptionCatAtlasSprite`와 같다).
-struct TaptionCatPoseSprite: View {
-    let style: String
-    let pose: TaptionHwarangPose
-    let frame: Int
+public struct TaptionCatPoseSprite: View {
+    public let style: String
+    public let pose: TaptionHwarangPose
+    public let frame: Int
 
-    var body: some View {
+    public var body: some View {
         let count = TaptionHwarangPose.frameCount
         let column = ((frame % count) + count) % count
         Image(TaptionHwarangPose.assetName(style: style), bundle: TaptionCatAtlasBundle.current)
@@ -444,13 +506,23 @@ struct TaptionCatPoseSprite: View {
                 transaction.disablesAnimations = true
             }
     }
+
+    public init(
+        style: String,
+        pose: TaptionHwarangPose,
+        frame: Int
+    ) {
+        self.style = style
+        self.pose = pose
+        self.frame = frame
+    }
 }
 
 extension TaptionHwarangPose {
     private static let atlasStyles: Set<String> = ["white", "calico", "mackerel"]
 
     /// 위젯 고양이가 지금 그릴 장면. 트랙을 오가거나 놀라는 순간과 장면 그림이 없는 털색은 기존 동작 그림을 쓴다.
-    static func widgetScene(
+    public static func widgetScene(
         style: String,
         categoryID: String,
         title: String,
@@ -466,10 +538,14 @@ extension TaptionHwarangPose {
 
 #if canImport(UIKit)
 import UIKit
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
 /// Live Activity receives a flattened, bounded bitmap rather than a clipped atlas tree.
 @MainActor
-enum TaptionCatAtlasBitmap {
+public enum TaptionCatAtlasBitmap {
     private static let cache: NSCache<NSString, UIImage> = {
         let result = NSCache<NSString, UIImage>()
         result.countLimit = 72
@@ -477,7 +553,7 @@ enum TaptionCatAtlasBitmap {
         return result
     }()
 
-    static func image(style: String, action: TaptionCatAnimationAction, frame: Int) -> UIImage? {
+    public static func image(style: String, action: TaptionCatAnimationAction, frame: Int) -> UIImage? {
         let sprite = TaptionCatAtlasSprite(style: style, action: action, frame: frame)
         let normalizedFrame = ((frame % 6) + 6) % 6
         let key = "\(sprite.assetName)-\(sprite.actionIndex)-\(normalizedFrame)" as NSString

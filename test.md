@@ -1169,6 +1169,16 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### PKG1212A06 · 앱·위젯이 함께 컴파일하던 위젯·Live Activity 코드를 새 패키지 `TaptionWidgetKit`으로 (2026-12-12, 맥)
+대표 선택: 「새 위젯 공유 패키지」.
+- 새 패키지 `Packages/TaptionWidgetKit`(의존 PlanCore·PlanStore·Diagnostics·WatchSync). `git mv` 10개: `CatAnimationShared`·`HwarangPoseAtlas`·`LiveActivityDaySummaryState`·`LiveActivityShared`·`SensorCollectionActivityShared`·`WidgetCatEngines`·`WidgetCommandStore`·`WidgetPayloadFactory`·`WidgetShared`·`WidgetSharedStore`. 동작 그대로, `public`과 공개 init만 더함.
+- 남김: `LiveActivityStopIntent`(앱 `AppModel`·단축어 코드), `PlanRepository`·`TaptionStoreRepository`·`FeatureModels`(저장소·CloudKit).
+- 연결: 앱·위젯 두 타깃에 링크, `Core/FeatureModels.swift`(앱·위젯 공용)에서 `@_exported import`. 프로젝트에서 두 타깃 소스 줄 60줄을 뺌.
+- 경계 6번 추가: 위젯 패키지는 엔진·지도·AI 모듈을 모름. iOS 전용(SwiftUI·ActivityKit)이라 CI `packages` 잡에는 넣지 않고 앱 빌드로 확인. `docs/ARCHITECTURE_V2.md` 갱신.
+- 번역: `extract.py` 경로 표에 패키지(앱·위젯 카탈로그) 추가. extract→generate 결과 `UIText.xcstrings`에서 HOM1212A01로 안 쓰게 된 「하루 요약 띠」 한 건이 빠짐. check 누락 80건은 이번 이동 전 커밋에서도 같은 80건(이전 작업에서 번역 없이 들어온 문구) — 따로 처리 필요.
+- 시험: 패키지 단독 iOS 빌드 성공. 앱 빌드(위젯·Watch 포함) 성공, 앱 전체 3,584건 중 통과 3,558·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과.
+- 시뮬레이터: 앱 실행 뒤 앱 그룹에 `widget-payload-v1.json`(키 14개)을 새로 씀, 위젯 확장 바이너리에 패키지 기호 들어 있음. 홈 화면 위젯·Live Activity 표시는 보지 않음(기기 확인 필요).
+
 ### PKG1212A05 · 앱·Watch가 함께 컴파일하던 Watch 계산 두 파일을 TaptionWatchSync로 (2026-12-12, 맥)
 - `git mv`: `Core/WatchAmbientSummaryAccumulator.swift`·`Core/WatchSensorQueryPlan.swift` → `Packages/TaptionWatchSync`(이미 앱·Watch·위젯·Watch 위젯에 연결됨). 동작 그대로, `public`·공개 init만 더함. 프로젝트에서 두 파일의 앱·Watch 소스 줄 12줄을 뺌.
 - `WatchSensorQueryPlanTests`는 앱 타입(Watch 연결 저장소들)도 써서 앱 시험에 남김.

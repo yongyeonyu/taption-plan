@@ -1,8 +1,12 @@
 import Foundation
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
 /// 위젯 명령 파일은 앱·위젯 두 프로세스가 같은 잠금 안에서만 읽고 쓴다(REV1110A04).
 extension TaptionWidgetSharedStore {
-    static func appendCommand(_ command: TaptionWidgetCommand) throws {
+    public static func appendCommand(_ command: TaptionWidgetCommand) throws {
         let url = fileURL(commandsFileName)
         try withCommandLock(url) {
             var commands = decodeCommands(try? Data(contentsOf: url))
@@ -16,7 +20,7 @@ extension TaptionWidgetSharedStore {
         }
     }
 
-    static func takeCommands() throws -> [TaptionWidgetCommand] {
+    public static func takeCommands() throws -> [TaptionWidgetCommand] {
         let url = fileURL(commandsFileName)
         let data: Data? = try withCommandLock(url) {
             guard FileManager.default.fileExists(atPath: url.path) else { return nil }
@@ -28,7 +32,7 @@ extension TaptionWidgetSharedStore {
     }
 
     /// 새 payload를 먼저 쓰고, payload가 없을 때만 옛 공유 스냅샷으로 만든다(REV1110A04).
-    static func readWidgetPayload(now: Date = .now) -> TaptionWidgetPayload {
+    public static func readWidgetPayload(now: Date = .now) -> TaptionWidgetPayload {
         if let payload = decodePayload(try? Data(contentsOf: fileURL(payloadFileName))).value {
             return payload
         }
@@ -55,11 +59,11 @@ extension TaptionWidgetSharedStore {
 }
 
 /// 이미 반영한 위젯 명령 id. 같은 명령이 다시 와도 두 번 적용하지 않는다(REV1110A04).
-enum TaptionWidgetCommandReceipts {
+public enum TaptionWidgetCommandReceipts {
     private static let key = "taption.widget.appliedCommandIDs"
     private static let limit = 64
 
-    static func unapplied(
+    public static func unapplied(
         _ commands: [TaptionWidgetCommand],
         defaults: UserDefaults = .standard
     ) -> [TaptionWidgetCommand] {

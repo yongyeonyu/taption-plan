@@ -3,8 +3,11 @@ import Foundation
 import OSLog
 import SwiftUI
 import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
-enum TaptionWidgetCatAction: String, CaseIterable, Equatable, Sendable {
+public enum TaptionWidgetCatAction: String, CaseIterable, Equatable, Sendable {
     case walking
     case running
     case sitting
@@ -18,11 +21,11 @@ enum TaptionWidgetCatAction: String, CaseIterable, Equatable, Sendable {
     case kneading
     case yawning
 
-    var movesAcrossTrack: Bool {
+    public var movesAcrossTrack: Bool {
         self == .walking || self == .running
     }
 
-    var previewTitle: String {
+    public var previewTitle: String {
         switch self {
         case .walking: "걷기"
         case .running: "달리기"
@@ -39,7 +42,7 @@ enum TaptionWidgetCatAction: String, CaseIterable, Equatable, Sendable {
         }
     }
 
-    var previewSystemImage: String {
+    public var previewSystemImage: String {
         switch self {
         case .walking: "figure.walk"
         case .running: "figure.run"
@@ -57,13 +60,13 @@ enum TaptionWidgetCatAction: String, CaseIterable, Equatable, Sendable {
     }
 
     /// 렌더러가 쓰는 동작 이름. 두 열거형의 rawValue는 항상 같아야 한다.
-    var animationAction: TaptionCatAnimationAction {
+    public var animationAction: TaptionCatAnimationAction {
         TaptionCatAnimationAction(rawValue: rawValue) ?? .walking
     }
 }
 
-enum TaptionWidgetCatActionSelector {
-    static func preferredAction(
+public enum TaptionWidgetCatActionSelector {
+    public static func preferredAction(
         categoryID: String,
         title: String
     ) -> TaptionWidgetCatAction? {
@@ -130,32 +133,54 @@ enum TaptionWidgetCatActionSelector {
     }
 }
 
-struct TaptionWidgetCatWalkPose: Equatable, Sendable {
-    var progress: Double
-    var facesLeft: Bool
-    var legPhase: Int
-    var isAtEndpoint: Bool
-    var action: TaptionWidgetCatAction
-    var tailSwing: Double
-    var headTiltDegrees: Double
-    var legSwing: Double = 0
-    var idle: TaptionCatIdleBeat = .still
+public struct TaptionWidgetCatWalkPose: Equatable, Sendable {
+    public var progress: Double
+    public var facesLeft: Bool
+    public var legPhase: Int
+    public var isAtEndpoint: Bool
+    public var action: TaptionWidgetCatAction
+    public var tailSwing: Double
+    public var headTiltDegrees: Double
+    public var legSwing: Double = 0
+    public var idle: TaptionCatIdleBeat = .still
+
+    public init(
+        progress: Double,
+        facesLeft: Bool,
+        legPhase: Int,
+        isAtEndpoint: Bool,
+        action: TaptionWidgetCatAction,
+        tailSwing: Double,
+        headTiltDegrees: Double,
+        legSwing: Double = 0,
+        idle: TaptionCatIdleBeat = .still
+    ) {
+        self.progress = progress
+        self.facesLeft = facesLeft
+        self.legPhase = legPhase
+        self.isAtEndpoint = isAtEndpoint
+        self.action = action
+        self.tailSwing = tailSwing
+        self.headTiltDegrees = headTiltDegrees
+        self.legSwing = legSwing
+        self.idle = idle
+    }
 }
 
-enum TaptionWidgetCatWalkEngine {
-    static let defaultStepDuration: TimeInterval = 0.5
-    static let movementStepCount = 20
-    static let stepCount = 40
+public enum TaptionWidgetCatWalkEngine {
+    public static let defaultStepDuration: TimeInterval = 0.5
+    public static let movementStepCount = 20
+    public static let stepCount = 40
     // Keep an action pose visible at each end of the track, but do not spend
     // half of the 20-second cycle parked there.  A long rest phase made the
     // widget cat look frozen whenever the current action was sitting,
     // sleeping, or another non-locomotion action.
-    static let endpointActionHoldSteps = 4
-    static let roundTripDuration =
+    public static let endpointActionHoldSteps = 4
+    public static let roundTripDuration =
         defaultStepDuration * Double(movementStepCount)
-    static let sequenceDuration = defaultStepDuration * Double(stepCount)
+    public static let sequenceDuration = defaultStepDuration * Double(stepCount)
 
-    static func pose(
+    public static func pose(
         at date: Date,
         stepDuration: TimeInterval = defaultStepDuration,
         preferredAction: TaptionWidgetCatAction? = nil
@@ -232,7 +257,7 @@ enum TaptionWidgetCatWalkEngine {
         )
     }
 
-    static func motionDetails(
+    public static func motionDetails(
         for action: TaptionWidgetCatAction,
         phase: Int
     ) -> TaptionCatMotionDetails {

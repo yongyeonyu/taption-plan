@@ -27,6 +27,8 @@ PACKAGE_TARGETS = {
     "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Language/": ["TaptionPlan"],
     "Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/": ["TaptionPlan", "TaptionPlanWidget"],
     "Packages/TaptionDiagnostics/": ["TaptionPlan", "TaptionPlanWidget"],
+    # 앱·위젯이 함께 쓰는 위젯·Live Activity 공유 코드(PKG1212A06). 옮기기 전처럼 두 카탈로그에 넣는다.
+    "Packages/TaptionWidgetKit/": ["TaptionPlan", "TaptionPlanWidget"],
     # 시즌 팩은 앱만 링크한다(SEA1119A02).
     "Packages/SeasonPackKit/": ["TaptionPlan"],
 }
@@ -43,7 +45,7 @@ EN_TABLES = [
     ("Packages/TaptionPlanStore/Sources/TaptionPlanStore/Language/MapHomeLanguage.swift", "englishTitle"),
     ("Packages/TaptionPlanStore/Sources/TaptionPlanStore/Snapshot/MovementModels.swift", "englishTitle"),
     ("Packages/TaptionPlanStore/Sources/TaptionPlanStore/Snapshot/PlaceModels.swift", "englishTitle"),
-    ("TaptionPlan/Core/LiveActivityShared.swift", "englishTitle"),
+    ("Packages/TaptionWidgetKit/Sources/TaptionWidgetKit/LiveActivityShared.swift", "englishTitle"),
     ("Packages/TaptionPlanStore/Sources/TaptionPlanStore/Snapshot/FloorModels.swift", "english"),
 ]
 # 표로 쓴 "한글", "English" 짝을 그대로 읽는 파일.

@@ -6,6 +6,8 @@ import Foundation
 @_exported import TaptionPlanStore
 /// 진단 로그(PKG1128A04).
 @_exported import TaptionDiagnostics
+/// 앱·위젯이 함께 쓰는 위젯·Live Activity 공유 코드(PKG1212A06).
+@_exported import TaptionWidgetKit
 
 // MARK: - Shared domain vocabulary
 

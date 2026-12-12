@@ -3,26 +3,29 @@ import Foundation
 import OSLog
 import SwiftUI
 import TaptionPlanCore
+import TaptionPlanStore
+import TaptionDiagnostics
+import TaptionWatchSync
 
-enum TaptionWidgetKind {
-    static let schedule = "TaptionScheduleWidget"
+public enum TaptionWidgetKind {
+    public static let schedule = "TaptionScheduleWidget"
 }
 
-enum TaptionWidgetCommandKind: String, Codable, CaseIterable, Sendable {
+public enum TaptionWidgetCommandKind: String, Codable, CaseIterable, Sendable {
     case complete
     case postponeThirtyMinutes
     case moveToNextFreeTime
     case stopCurrentActivity
 }
 
-struct TaptionWidgetCommand: Identifiable, Codable, Hashable, Sendable {
-    var id: UUID
-    var planID: UUID
-    var kind: TaptionWidgetCommandKind
-    var requestedAt: Date
-    var appliedToSharedRepository: Bool?
+public struct TaptionWidgetCommand: Identifiable, Codable, Hashable, Sendable {
+    public var id: UUID
+    public var planID: UUID
+    public var kind: TaptionWidgetCommandKind
+    public var requestedAt: Date
+    public var appliedToSharedRepository: Bool?
 
-    init(
+    public init(
         id: UUID = UUID(),
         planID: UUID,
         kind: TaptionWidgetCommandKind,
@@ -37,7 +40,7 @@ struct TaptionWidgetCommand: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
-enum TaptionWidgetLane: String, Codable, CaseIterable, Sendable {
+public enum TaptionWidgetLane: String, Codable, CaseIterable, Sendable {
     case schedule
     case location
     case movement
@@ -46,7 +49,7 @@ enum TaptionWidgetLane: String, Codable, CaseIterable, Sendable {
     case appUsage
     case action
 
-    static let automatic: [Self] = [
+    public static let automatic: [Self] = [
         .schedule,
         .location,
         .movement,
@@ -56,15 +59,15 @@ enum TaptionWidgetLane: String, Codable, CaseIterable, Sendable {
     ]
 
     /// The timetable row this lane mirrors. `action` has no automatic row.
-    var rowKind: TimelineRowKind? {
+    public var rowKind: TimelineRowKind? {
         TimelineRowKind(categoryID: rawValue)
     }
 
-    var title: String {
+    public var title: String {
         rowKind?.title ?? "액션"
     }
 
-    var localizedTitle: String {
+    public var localizedTitle: String {
         switch self {
         case .schedule:
             AppLanguagePreference.text(korean: "일정", english: "Schedule")
@@ -83,26 +86,26 @@ enum TaptionWidgetLane: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    var systemImage: String {
+    public var systemImage: String {
         rowKind?.systemImage ?? "checklist.checked"
     }
 }
 
-struct TaptionWidgetItem: Identifiable, Codable, Hashable, Sendable {
-    var id: UUID
-    var title: String
-    var categoryID: String
-    var startsAt: Date
-    var endsAt: Date
-    var status: String
-    var isFixed: Bool
-    var categoryName: String?
-    var categoryHex: String?
-    var lane: TaptionWidgetLane?
+public struct TaptionWidgetItem: Identifiable, Codable, Hashable, Sendable {
+    public var id: UUID
+    public var title: String
+    public var categoryID: String
+    public var startsAt: Date
+    public var endsAt: Date
+    public var status: String
+    public var isFixed: Bool
+    public var categoryName: String?
+    public var categoryHex: String?
+    public var lane: TaptionWidgetLane?
     /// 끝나지 않은 자동 기록. 위젯이 그리는 시각까지 막대를 늘린다(WLA1117A01). 옛 payload에는 없다.
-    var isOpenEnded: Bool?
+    public var isOpenEnded: Bool?
 
-    init(
+    public init(
         id: UUID,
         title: String,
         categoryID: String,
@@ -128,15 +131,15 @@ struct TaptionWidgetItem: Identifiable, Codable, Hashable, Sendable {
         self.isOpenEnded = isOpenEnded
     }
 
-    var isRunning: Bool {
+    public var isRunning: Bool {
         status == "running"
     }
 
-    var isCompleted: Bool {
+    public var isCompleted: Bool {
         status == "completed"
     }
 
-    var resolvedLane: TaptionWidgetLane {
+    public var resolvedLane: TaptionWidgetLane {
         if let lane { return lane }
         return switch categoryID {
         case "calendar": .schedule
@@ -150,11 +153,11 @@ struct TaptionWidgetItem: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
-enum TaptionWidgetPlaybackEngine {
-    static let defaultWindowDuration: TimeInterval = 6 * 3_600
-    static var defaultResolutionLabel: String { AppLanguagePreference.text("6시간", "6h") }
+public enum TaptionWidgetPlaybackEngine {
+    public static let defaultWindowDuration: TimeInterval = 6 * 3_600
+    public static var defaultResolutionLabel: String { AppLanguagePreference.text("6시간", "6h") }
 
-    static func lanes(
+    public static func lanes(
         for items: [TaptionWidgetItem],
         at date: Date,
         windowDuration: TimeInterval = defaultWindowDuration
@@ -168,7 +171,7 @@ enum TaptionWidgetPlaybackEngine {
         return TaptionWidgetLane.automatic + (hasAction ? [.action] : [])
     }
 
-    static func visibleItems(
+    public static func visibleItems(
         in lane: TaptionWidgetLane,
         from items: [TaptionWidgetItem],
         at date: Date,
@@ -189,7 +192,7 @@ enum TaptionWidgetPlaybackEngine {
             }
     }
 
-    static func activeItems(
+    public static func activeItems(
         in lane: TaptionWidgetLane,
         from items: [TaptionWidgetItem],
         at date: Date
@@ -201,7 +204,7 @@ enum TaptionWidgetPlaybackEngine {
             .sorted { $0.startsAt < $1.startsAt }
     }
 
-    static func timelineDates(
+    public static func timelineDates(
         for items: [TaptionWidgetItem],
         from now: Date,
         horizon: Date,
@@ -224,20 +227,28 @@ enum TaptionWidgetPlaybackEngine {
 /// 홈 화면 위젯 타임라인 계획(A3). 하루 갱신 예산이 바닥나 WidgetKit이 다시 묻지 않아도
 /// 현재선·시각·지금 칸이 넘어가도록 몇 시간치 항목을 미리 만든다. 다시 묻는 시각은 전과 같은
 /// 15분 뒤라 예산을 더 쓰지 않고, 그 사이 갱신되면 새 타임라인이 남은 항목을 대신한다.
-enum TaptionWidgetTimelinePlanner {
+public enum TaptionWidgetTimelinePlanner {
     /// WidgetKit에 다시 묻는 시각(전과 같음).
-    static let refreshInterval: TimeInterval = 15 * 60
+    public static let refreshInterval: TimeInterval = 15 * 60
     /// 미리 만드는 항목의 끝.
-    static let entryHorizon: TimeInterval = 4 * 3_600
+    public static let entryHorizon: TimeInterval = 4 * 3_600
     /// 항목 수 상한. 4시간 분 단위(241) + 일정 경계 + 고양이 걸음보다 넉넉하다.
-    static let maxEntryCount = 480
+    public static let maxEntryCount = 480
 
-    struct Plan: Equatable {
-        var entryDates: [Date]
-        var refreshDate: Date
+    public struct Plan: Equatable {
+        public var entryDates: [Date]
+        public var refreshDate: Date
+
+        public init(
+            entryDates: [Date],
+            refreshDate: Date
+        ) {
+            self.entryDates = entryDates
+            self.refreshDate = refreshDate
+        }
     }
 
-    static func plan(
+    public static func plan(
         for items: [TaptionWidgetItem],
         from now: Date,
         reducesMotion: Bool
@@ -273,11 +284,11 @@ enum TaptionWidgetTimelinePlanner {
     }
 }
 
-enum TaptionWidgetAutoScrollEngine {
-    static let visibleRowCount = 4
-    static let cycleDuration: TimeInterval = 6
+public enum TaptionWidgetAutoScrollEngine {
+    public static let visibleRowCount = 4
+    public static let cycleDuration: TimeInterval = 6
 
-    static func progress(
+    public static func progress(
         at date: Date,
         rowCount: Int,
         visibleRows: Int = visibleRowCount,
@@ -306,7 +317,7 @@ enum TaptionWidgetAutoScrollEngine {
         }
     }
 
-    static func offset(
+    public static func offset(
         at date: Date,
         contentHeight: Double,
         viewportHeight: Double,
@@ -333,8 +344,8 @@ enum TaptionWidgetAutoScrollEngine {
     }
 }
 
-enum TaptionWidgetContentPolicy {
-    static func locationTitle(
+public enum TaptionWidgetContentPolicy {
+    public static func locationTitle(
         displayName: String,
         floor: Int?
     ) -> String {
@@ -347,8 +358,8 @@ enum TaptionWidgetContentPolicy {
     }
 }
 
-enum TaptionWidgetCommandEngine {
-    static func apply(
+public enum TaptionWidgetCommandEngine {
+    public static func apply(
         _ command: TaptionWidgetCommand,
         to source: TaptionDataSnapshot
     ) throws -> TaptionDataSnapshot {
@@ -390,27 +401,27 @@ enum TaptionWidgetCommandEngine {
     }
 }
 
-struct TaptionWidgetPayload: Codable, Hashable, Sendable {
-    var generatedAt: Date
-    var sourceSnapshotUpdatedAt: Date?
-    var sourceFingerprint: String?
-    var viewportStart: Date
-    var viewportEnd: Date
-    var displayCenterDate: Date?
-    var displayDuration: TimeInterval?
-    var displayResolutionLabel: String?
-    var items: [TaptionWidgetItem]
-    var catStyle: String
-    var hidesSensitiveContent: Bool
-    var weatherSymbolName: String?
-    var temperatureCelsius: Double?
-    var reducesMotion: Bool?
-    var locationTrackingEnabled: Bool? = nil
-    var locationPermissionState: String? = nil
+public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
+    public var generatedAt: Date
+    public var sourceSnapshotUpdatedAt: Date?
+    public var sourceFingerprint: String?
+    public var viewportStart: Date
+    public var viewportEnd: Date
+    public var displayCenterDate: Date?
+    public var displayDuration: TimeInterval?
+    public var displayResolutionLabel: String?
+    public var items: [TaptionWidgetItem]
+    public var catStyle: String
+    public var hidesSensitiveContent: Bool
+    public var weatherSymbolName: String?
+    public var temperatureCelsius: Double?
+    public var reducesMotion: Bool?
+    public var locationTrackingEnabled: Bool? = nil
+    public var locationPermissionState: String? = nil
 
     /// payload는 만든 시각의 끝만 담아 열린 기록 막대가 멈췄다. 그리는 시각을 막 지나도록 늘려
     /// 막대가 자라고 지금 칸으로도 잡히게 한다(WLA1117A01).
-    func extendingOpenEndedItems(to date: Date) -> TaptionWidgetPayload {
+    public func extendingOpenEndedItems(to date: Date) -> TaptionWidgetPayload {
         guard items.contains(where: { $0.isOpenEnded == true }) else { return self }
         let end = date.addingTimeInterval(1)
         var copy = self
@@ -423,7 +434,7 @@ struct TaptionWidgetPayload: Codable, Hashable, Sendable {
         return copy
     }
 
-    static var empty: TaptionWidgetPayload {
+    public static var empty: TaptionWidgetPayload {
         let calendar = Calendar.autoupdatingCurrent
         let day = calendar.startOfDay(for: .now)
         return TaptionWidgetPayload(
@@ -444,7 +455,7 @@ struct TaptionWidgetPayload: Codable, Hashable, Sendable {
         )
     }
 
-    static var placeholder: TaptionWidgetPayload {
+    public static var placeholder: TaptionWidgetPayload {
         let calendar = Calendar.autoupdatingCurrent
         let day = calendar.startOfDay(for: .now)
         let now = Date.now
@@ -525,5 +536,41 @@ struct TaptionWidgetPayload: Codable, Hashable, Sendable {
             temperatureCelsius: 23,
             reducesMotion: false
         )
+    }
+
+    public init(
+        generatedAt: Date,
+        sourceSnapshotUpdatedAt: Date? = nil,
+        sourceFingerprint: String? = nil,
+        viewportStart: Date,
+        viewportEnd: Date,
+        displayCenterDate: Date? = nil,
+        displayDuration: TimeInterval? = nil,
+        displayResolutionLabel: String? = nil,
+        items: [TaptionWidgetItem],
+        catStyle: String,
+        hidesSensitiveContent: Bool,
+        weatherSymbolName: String? = nil,
+        temperatureCelsius: Double? = nil,
+        reducesMotion: Bool? = nil,
+        locationTrackingEnabled: Bool? = nil,
+        locationPermissionState: String? = nil
+    ) {
+        self.generatedAt = generatedAt
+        self.sourceSnapshotUpdatedAt = sourceSnapshotUpdatedAt
+        self.sourceFingerprint = sourceFingerprint
+        self.viewportStart = viewportStart
+        self.viewportEnd = viewportEnd
+        self.displayCenterDate = displayCenterDate
+        self.displayDuration = displayDuration
+        self.displayResolutionLabel = displayResolutionLabel
+        self.items = items
+        self.catStyle = catStyle
+        self.hidesSensitiveContent = hidesSensitiveContent
+        self.weatherSymbolName = weatherSymbolName
+        self.temperatureCelsius = temperatureCelsius
+        self.reducesMotion = reducesMotion
+        self.locationTrackingEnabled = locationTrackingEnabled
+        self.locationPermissionState = locationPermissionState
     }
 }

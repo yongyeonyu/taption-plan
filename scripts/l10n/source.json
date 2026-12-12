@@ -17,7 +17,7 @@
    "ko": "                앱 사용 데이터 접근이 승인되지 않았습니다. 순서대로 확인해 주세요.\n                1. 설정 > 스크린 타임을 켭니다.\n                2. 설정 > 스크린 타임 > 앱 및 웹사이트 활동을 켭니다.\n                3. 설정 > 스크린 타임 > 앱 사용 데이터 공유에서 BOKKI Plan을 허용합니다.\n                그래도 같다면 이 Apple 계정에서는 접근이 제한됩니다. 가족 공유의 자녀 계정이거나 일부 국가/지역인 경우가 여기에 해당합니다.",
    "en": "                App usage data access has not been granted. Please check the following in order.\n                1. Turn on Settings > Screen Time.\n                2. Turn on Settings > Screen Time > App & Website Activity.\n                3. Allow BOKKI Plan under Settings > Screen Time > Share App Usage Data.\n                If it still fails, access is restricted for this Apple Account, such as a child account in Family Sharing or an account in some countries or regions.",
    "files": [
-    "ScreenTimeUsageService.swift:625"
+    "ScreenTimeUsageService.swift:661"
    ],
    "args": [],
    "targets": [
@@ -208,7 +208,7 @@
    "ko": "0분",
    "en": "0 min",
    "files": [
-    "MapHomeCalendarPolicies.swift:482"
+    "MapHomeCalendarPolicies.swift:489"
    ],
    "args": [],
    "targets": [
@@ -855,7 +855,7 @@
    "ko": "6시간",
    "en": "6h",
    "files": [
-    "WidgetShared.swift:155"
+    "WidgetShared.swift:158"
    ],
    "args": [],
    "targets": [
@@ -1041,7 +1041,7 @@
    "ko": "AI 답이 늦어지고 있어요.",
    "en": "The AI is taking too long.",
    "files": [
-    "MapHomeAIMiniChat.swift:1097"
+    "MapHomeAIMiniChat.swift:1092"
    ],
    "args": [],
    "targets": [
@@ -1316,7 +1316,7 @@
    "ko": "AI 연결이 아직 없어요.",
    "en": "No AI connection yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1089"
+    "MapHomeAIMiniChat.swift:1084"
    ],
    "args": [],
    "targets": [
@@ -1377,7 +1377,7 @@
    "en": "Connect an AI",
    "files": [
     "AIConnectNudge.swift:29",
-    "MapHomeAIMiniChat.swift:452"
+    "MapHomeAIMiniChat.swift:455"
    ],
    "args": [],
    "targets": [
@@ -1505,7 +1505,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:1098"
+    "MapHomeAIMiniChat.swift:1093"
    ],
    "args": [],
    "targets": [
@@ -1553,7 +1553,7 @@
    "ko": "AI가 바빠요.",
    "en": "The AI is busy.",
    "files": [
-    "MapHomeAIMiniChat.swift:1093"
+    "MapHomeAIMiniChat.swift:1088"
    ],
    "args": [],
    "targets": [
@@ -1667,8 +1667,8 @@
    "ko": "AI로 만들기",
    "en": "Plan with AI",
    "files": [
-    "TravelModeView.swift:745",
-    "TravelModeView.swift:848"
+    "TravelModeView.swift:748",
+    "TravelModeView.swift:851"
    ],
    "args": [],
    "targets": [
@@ -1839,7 +1839,7 @@
    "ko": "AI에게 물어보기",
    "en": "Ask AI",
    "files": [
-    "MapHomeView+RecordSearch.swift:206"
+    "MapHomeView+RecordSearch.swift:207"
    ],
    "args": [],
    "targets": [
@@ -2241,7 +2241,7 @@
    "ko": "BOKKI Plan {0} (빌드 {1})",
    "en": "BOKKI Plan {0} (Build {1})",
    "files": [
-    "MapHomeView+Support2.swift:793"
+    "MapHomeView+Support2.swift:787"
    ],
    "args": [
     "version",
@@ -2268,7 +2268,7 @@
    "ko": "BOKKI Plan 불러오는 중",
    "en": "Loading BOKKI Plan",
    "files": [
-    "AppShellView.swift:405"
+    "AppShellView.swift:404"
    ],
    "args": [],
    "targets": [
@@ -2376,7 +2376,7 @@
    "ko": "BOKKI Plan은 위치·건강·캘린더를 읽어 하루를 대신 적습니다. 필요한 것만 허용해도 되고, 설정에서 언제든 바꿀 수 있습니다.",
    "en": "BOKKI Plan reads location, health, and calendar to write your day for you. Allow only what you need and change it anytime in Settings.",
    "files": [
-    "PermissionOnboardingSheet.swift:143"
+    "PermissionOnboardingSheet.swift:149"
    ],
    "args": [],
    "targets": [
@@ -2388,7 +2388,7 @@
    "ko": "BOKKI Plan의 보호된 기록을 잠금 해제합니다.",
    "en": "Unlock protected BOKKI Plan records.",
    "files": [
-    "BiometricDataProtection.swift:196"
+    "BiometricDataProtection.swift:204"
    ],
    "args": [],
    "targets": [
@@ -2400,7 +2400,7 @@
    "ko": "BOKKI Plan의 보호된 기록을 확인합니다.",
    "en": "Verify protected BOKKI Plan records.",
    "files": [
-    "BiometricDataProtection.swift:225"
+    "BiometricDataProtection.swift:233"
    ],
    "args": [],
    "targets": [
@@ -2633,7 +2633,7 @@
    "ko": "Cohere 모델 받기(약 505MB)",
    "en": "Download the Cohere model (about 505 MB)",
    "files": [
-    "VoiceMemoServices.swift:536"
+    "VoiceMemoServices.swift:551"
    ],
    "args": [],
    "targets": [
@@ -2645,7 +2645,7 @@
    "ko": "Cohere 모델 지우기",
    "en": "Delete the Cohere model",
    "files": [
-    "VoiceMemoServices.swift:526"
+    "VoiceMemoServices.swift:541"
    ],
    "args": [],
    "targets": [
@@ -2681,7 +2681,7 @@
    "ko": "Face ID 또는 Touch ID를 사용할 수 없습니다. 기기 잠금과 생체 인증을 확인해 주세요.",
    "en": "Face ID or Touch ID is unavailable. Check your device passcode and biometric settings.",
    "files": [
-    "BiometricDataProtection.swift:33"
+    "BiometricDataProtection.swift:35"
    ],
    "args": [],
    "targets": [
@@ -2897,7 +2897,7 @@
    "ko": "Live Activity를 시작하지 못했습니다. {0}",
    "en": "Could not start the Live Activity. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:253"
+    "AppModel+WidgetLiveActivity.swift:254"
    ],
    "args": [
     "error.localizedDescription"
@@ -3321,7 +3321,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:515"
+    "AppModel+Backup.swift:516"
    ],
    "args": [],
    "targets": [
@@ -3582,8 +3582,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:455",
-    "AppModel+Backup.swift:460"
+    "AppModel+Backup.swift:456",
+    "AppModel+Backup.swift:461"
    ],
    "args": [],
    "targets": [
@@ -3595,7 +3595,7 @@
    "ko": "iCloud 동기화 시작",
    "en": "iCloud sync started",
    "files": [
-    "AssistantCommandRunner.swift:419"
+    "AssistantCommandRunner.swift:421"
    ],
    "args": [],
    "targets": [
@@ -3632,7 +3632,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:547"
+    "AppModel+Backup.swift:548"
    ],
    "args": [],
    "targets": [
@@ -3680,7 +3680,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:590"
+    "AppModel+Backup.swift:591"
    ],
    "args": [],
    "targets": [
@@ -3765,7 +3765,7 @@
    "ko": "iCloud와 동기화하지 못했습니다. {0}",
    "en": "Could not sync with iCloud. {0}",
    "files": [
-    "AppModel+ExternalData.swift:290"
+    "AppModel+ExternalData.swift:292"
    ],
    "args": [
     "error.localizedDescription"
@@ -3779,7 +3779,7 @@
    "ko": "iOS 26.4 이상 필요",
    "en": "Requires iOS 26.4 or later",
    "files": [
-    "ScreenTimeUsageService.swift:37"
+    "ScreenTimeUsageService.swift:65"
    ],
    "args": [],
    "targets": [
@@ -3805,7 +3805,7 @@
    "en": "Change in iOS Settings",
    "files": [
     "FirstRunTutorialGuides.swift:554",
-    "PermissionOnboardingSheet.swift:116",
+    "PermissionOnboardingSheet.swift:122",
     "FirstRunTutorialGuides.swift:554"
    ],
    "args": [],
@@ -3842,7 +3842,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:484"
+    "AppModel+Backup.swift:485"
    ],
    "args": [],
    "targets": [
@@ -4364,7 +4364,7 @@
    "ko": "{0} 권한 요청",
    "en": "Request {0} permission",
    "files": [
-    "MapHomeView+Support2.swift:874"
+    "MapHomeView+Support2.swift:868"
    ],
    "args": [
     "sensorPermissionTitle(permission)"
@@ -4496,7 +4496,7 @@
    "ko": "{0} 메모",
    "en": "Memo {0}",
    "files": [
-    "MapHomeView+Memos.swift:606"
+    "MapHomeView+Memos.swift:617"
    ],
    "args": [
     "clock"
@@ -4611,7 +4611,7 @@
    "ko": "{0} 상세 분류",
    "en": "{0} details",
    "files": [
-    "MapHomeView+Menu.swift:709"
+    "MapHomeView+Menu.swift:710"
    ],
    "args": [
     "category.localizedTitle(language)"
@@ -4625,8 +4625,8 @@
    "ko": "{0} 색상 팔레트",
    "en": "{0} color palette",
    "files": [
-    "MapHomeView+Menu.swift:738",
-    "MapHomeView+Menu.swift:856"
+    "MapHomeView+Menu.swift:739",
+    "MapHomeView+Menu.swift:857"
    ],
    "args": [
     "category.localizedTitle(language)"
@@ -4640,7 +4640,7 @@
    "ko": "{0} 수정",
    "en": "Edit {0}",
    "files": [
-    "MapHomeView+Menu.swift:841"
+    "MapHomeView+Menu.swift:842"
    ],
    "args": [
     "category.title"
@@ -5112,9 +5112,9 @@
    "ko": "{0} 탑승",
    "en": "{0} ride",
    "files": [
-    "MapHomeSectionDetailEngine.swift:141",
+    "MapHomeSectionDetailEngine.swift:143",
     "MapHomeSidebarSupport.swift:111",
-    "MapHomeTimeRailSegmentEngine.swift:556"
+    "MapHomeTimeRailSegmentEngine.swift:561"
    ],
    "args": [
     "MovementPresentation.englishTitle(for: item.mode)"
@@ -5427,7 +5427,7 @@
    "ko": "{0}건",
    "en": "{0} entries",
    "files": [
-    "LedgerMemoPanel.swift:408"
+    "LedgerMemoPanel.swift:434"
    ],
    "args": [
     "list.count"
@@ -5484,7 +5484,7 @@
    "en": "{0} steps",
    "files": [
     "AssistantRecordQueryEngine.swift:394",
-    "MapHomeCalendarPolicies.swift:455",
+    "MapHomeCalendarPolicies.swift:462",
     "MapHomeCounterDetailSheet.swift:97"
    ],
    "args": [
@@ -5527,7 +5527,7 @@
    "ko": "{0}곳",
    "en": "{0}",
    "files": [
-    "MapHomeCalendarPolicies.swift:454"
+    "MapHomeCalendarPolicies.swift:461"
    ],
    "args": [
     "value"
@@ -5674,7 +5674,7 @@
    "ko": "{0}박 {1}일",
    "en": "{0} nights, {1} days",
    "files": [
-    "TravelModeView.swift:611",
+    "TravelModeView.swift:614",
     "TravelNewTripSheet.swift:53"
    ],
    "args": [
@@ -5853,7 +5853,7 @@
    "files": [
     "WatchFacePolicy.swift:121",
     "AssistantRecordQueryEngine.swift:393",
-    "ScreenTimeUsageService.swift:667"
+    "ScreenTimeUsageService.swift:703"
    ],
    "args": [
     "remainder"
@@ -5920,7 +5920,7 @@
    "ko": "{0}시간 {1}분",
    "en": "{0} h {1} min",
    "files": [
-    "MapHomeCalendarPolicies.swift:486",
+    "MapHomeCalendarPolicies.swift:493",
     "MapHomeRecordSearch.swift:169",
     "PlanRealityGap.swift:264"
    ],
@@ -5938,7 +5938,7 @@
    "en": "{0} hr {1} min",
    "files": [
     "WatchFacePolicy.swift:123",
-    "ScreenTimeUsageService.swift:671"
+    "ScreenTimeUsageService.swift:707"
    ],
    "args": [
     "hours",
@@ -6015,7 +6015,7 @@
    "ko": "{0}시간",
    "en": "{0} h",
    "files": [
-    "MapHomeCalendarPolicies.swift:485",
+    "MapHomeCalendarPolicies.swift:492",
     "MapHomeRecordSearch.swift:168",
     "MapHomeSalaryPolicy.swift:432"
    ],
@@ -6032,7 +6032,7 @@
    "en": "{0} hr",
    "files": [
     "WatchFacePolicy.swift:122",
-    "ScreenTimeUsageService.swift:670"
+    "ScreenTimeUsageService.swift:706"
    ],
    "args": [
     "hours"
@@ -6154,7 +6154,7 @@
    "ko": "{0}에게 맡기기",
    "en": "Hand to {0}",
    "files": [
-    "MapHomeAIMiniChat.swift:309"
+    "MapHomeAIMiniChat.swift:312"
    ],
    "args": [
     "only.name"
@@ -6197,7 +6197,7 @@
    "ko": "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
    "en": "Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)",
    "files": [
-    "MapHomeAIMiniChat.swift:1048"
+    "MapHomeAIMiniChat.swift:1038"
    ],
    "args": [
     "connection.name"
@@ -6368,7 +6368,7 @@
    "ko": "{0}일 달력",
    "en": "Calendar, day {0}",
    "files": [
-    "MapHomeMapAnnotations.swift:1086"
+    "MapHomeMapAnnotations.swift:1090"
    ],
    "args": [
     "day"
@@ -6427,7 +6427,7 @@
    "ko": "{0}일째",
    "en": "Day {0}",
    "files": [
-    "MapHomeGrowthPolicy.swift:323"
+    "MapHomeGrowthPolicy.swift:324"
    ],
    "args": [
     "level"
@@ -6457,7 +6457,7 @@
    "en": "Day {0}",
    "files": [
     "TravelDayBoard.swift:41",
-    "TravelModeView.swift:1028"
+    "TravelModeView.swift:1031"
    ],
    "args": [
     "index + 1"
@@ -6513,7 +6513,7 @@
    "ko": "{0}장",
    "en": "{0}",
    "files": [
-    "MapHomeCalendarPolicies.swift:457"
+    "MapHomeCalendarPolicies.swift:464"
    ],
    "args": [
     "value"
@@ -6618,7 +6618,7 @@
    "ko": "{0}회",
    "en": "{0}",
    "files": [
-    "MapHomeCalendarPolicies.swift:458"
+    "MapHomeCalendarPolicies.swift:465"
    ],
    "args": [
     "value"
@@ -6632,7 +6632,7 @@
    "ko": "                앱 사용 데이터 접근이 승인되지 않았습니다. 순서대로 확인해 주세요.\n                1. 설정 > 스크린 타임을 켭니다.\n                2. 설정 > 스크린 타임 > 앱 및 웹사이트 활동을 켭니다.\n                3. 설정 > 스크린 타임 > 앱 사용 데이터 공유에서 BOKKI Plan을 허용합니다.\n                그래도 같다면 이 Apple 계정에서는 접근이 제한됩니다. 가족 공유의 자녀 계정이거나 일부 국가/지역인 경우가 여기에 해당합니다.",
    "en": "                App usage data access has not been granted. Please check the following in order.\n                1. Turn on Settings > Screen Time.\n                2. Turn on Settings > Screen Time > App & Website Activity.\n                3. Allow BOKKI Plan under Settings > Screen Time > Share App Usage Data.\n                If it still fails, access is restricted for this Apple Account, such as a child account in Family Sharing or an account in some countries or regions.",
    "files": [
-    "ScreenTimeUsageService.swift:626"
+    "ScreenTimeUsageService.swift:662"
    ],
    "args": [],
    "targets": [
@@ -8518,8 +8518,8 @@
    "ko": "같은 이름의 자주가는 곳이 이미 있습니다.",
    "en": "A frequent place with the same name already exists.",
    "files": [
-    "AppModel+FrequentPlaces.swift:477",
-    "AppModel+FrequentPlaces.swift:504"
+    "AppModel+FrequentPlaces.swift:479",
+    "AppModel+FrequentPlaces.swift:506"
    ],
    "args": [],
    "targets": [
@@ -13143,7 +13143,7 @@
    "ko": "액션",
    "en": "Actions",
    "files": [
-    "WidgetShared.swift:82"
+    "WidgetShared.swift:85"
    ],
    "args": [],
    "targets": [
@@ -13156,9 +13156,9 @@
    "ko": "활동",
    "en": "Activity",
    "files": [
+    "WidgetShared.swift:81",
     "LiveActivitySupport.swift:428",
-    "LiveActivitySupport.swift:472",
-    "LiveActivitySupport.swift:504"
+    "LiveActivitySupport.swift:472"
    ],
    "args": [],
    "targets": [
@@ -14513,7 +14513,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:467"
+    "AppModel+Backup.swift:468"
    ],
    "args": [],
    "targets": [
@@ -14537,7 +14537,7 @@
    "ko": "이 기기에서는 앱 사용시간 연동을 사용할 수 없습니다.",
    "en": "App usage integration is unavailable on this device.",
    "files": [
-    "ScreenTimeUsageService.swift:608"
+    "ScreenTimeUsageService.swift:644"
    ],
    "args": [],
    "targets": [
@@ -14603,7 +14603,7 @@
    "ko": "어플",
    "en": "Apps",
    "files": [
-    "WidgetShared.swift:80"
+    "WidgetShared.swift:83"
    ],
    "args": [],
    "targets": [
@@ -15565,7 +15565,7 @@
    "ko": "생체 인증을 완료하지 못했습니다.",
    "en": "Biometric authentication could not be completed.",
    "files": [
-    "BiometricDataProtection.swift:46"
+    "BiometricDataProtection.swift:48"
    ],
    "args": [],
    "targets": [
@@ -15577,7 +15577,7 @@
    "ko": "생체 인증이 취소되었습니다.",
    "en": "Biometric authentication was cancelled.",
    "files": [
-    "BiometricDataProtection.swift:40"
+    "BiometricDataProtection.swift:42"
    ],
    "args": [],
    "targets": [
@@ -16600,7 +16600,7 @@
    "ko": "위치 좌표를 확인해 주세요.",
    "en": "Check the location coordinates.",
    "files": [
-    "AppModel+FrequentPlaces.swift:538"
+    "AppModel+FrequentPlaces.swift:540"
    ],
    "args": [],
    "targets": [
@@ -16636,7 +16636,7 @@
    "ko": "확인 중",
    "en": "Checking",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:144",
+    "AppModel+WidgetLiveActivity.swift:145",
     "LiveActivityShared.swift:0"
    ],
    "args": [],
@@ -17492,7 +17492,7 @@
    "ko": "위젯 요청을 반영하지 못했습니다. {0}",
    "en": "Could not apply the widget request. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:394"
+    "AppModel+WidgetLiveActivity.swift:395"
    ],
    "args": [
     "error.localizedDescription"
@@ -17519,7 +17519,7 @@
    "ko": "캘린더를 연결하지 못했습니다. {0}",
    "en": "Could not connect Calendar. {0}",
    "files": [
-    "AppModel+Permissions.swift:407"
+    "AppModel+Permissions.swift:414"
    ],
    "args": [
     "error.localizedDescription"
@@ -17533,7 +17533,7 @@
    "ko": "건강 데이터를 연결하지 못했습니다. {0}",
    "en": "Could not connect Health data. {0}",
    "files": [
-    "AppModel+Permissions.swift:484"
+    "AppModel+Permissions.swift:491"
    ],
    "args": [
     "error.localizedDescription"
@@ -17611,9 +17611,9 @@
    "ko": "선택한 계획을 찾지 못했습니다.",
    "en": "Could not find the selected plan.",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:174",
-    "AppModel+WidgetLiveActivity.swift:226",
-    "AppModel+WidgetLiveActivity.swift:264"
+    "AppModel+WidgetLiveActivity.swift:175",
+    "AppModel+WidgetLiveActivity.swift:227",
+    "AppModel+WidgetLiveActivity.swift:265"
    ],
    "args": [],
    "targets": [
@@ -17625,7 +17625,7 @@
    "ko": "건강 전체 이력을 가져오지 못했습니다. {0}",
    "en": "Could not import the full Health history. {0}",
    "files": [
-    "AppModel+Permissions.swift:548"
+    "AppModel+Permissions.swift:555"
    ],
    "args": [
     "error.localizedDescription"
@@ -17677,7 +17677,7 @@
    "ko": "계획을 처리하지 못했습니다. {0}",
    "en": "Could not process the plan. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:217"
+    "AppModel+WidgetLiveActivity.swift:218"
    ],
    "args": [
     "error.localizedDescription"
@@ -17691,7 +17691,7 @@
    "ko": "건강 데이터를 읽지 못했습니다. {0}",
    "en": "Could not read Health data. {0}",
    "files": [
-    "AppModel+ExternalData.swift:631"
+    "AppModel+ExternalData.swift:633"
    ],
    "args": [
     "error.localizedDescription"
@@ -17705,7 +17705,7 @@
    "ko": "앱 사용시간을 읽지 못했습니다. {0}",
    "en": "Could not read app usage time. {0}",
    "files": [
-    "AppModel+ExternalData.swift:731"
+    "AppModel+ExternalData.swift:733"
    ],
    "args": [
     "error.localizedDescription"
@@ -17805,7 +17805,7 @@
    "ko": "Live Activity를 시작하지 못했습니다. {0}",
    "en": "Could not start the Live Activity. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:254"
+    "AppModel+WidgetLiveActivity.swift:255"
    ],
    "args": [
     "error.localizedDescription"
@@ -17819,7 +17819,7 @@
    "ko": "iCloud와 동기화하지 못했습니다. {0}",
    "en": "Could not sync with iCloud. {0}",
    "files": [
-    "AppModel+ExternalData.swift:291"
+    "AppModel+ExternalData.swift:293"
    ],
    "args": [
     "error.localizedDescription"
@@ -17833,7 +17833,7 @@
    "ko": "건강 데이터 자동 갱신을 켜지 못했습니다. ",
    "en": "Could not turn on automatic Health data refresh. ",
    "files": [
-    "AppModel+ExternalData.swift:808"
+    "AppModel+ExternalData.swift:810"
    ],
    "args": [],
    "targets": [
@@ -17845,7 +17845,7 @@
    "ko": "계획 알림을 켜지 못했습니다. {0}",
    "en": "Could not turn on plan notifications. {0}",
    "files": [
-    "AppModel+Permissions.swift:581"
+    "AppModel+Permissions.swift:588"
    ],
    "args": [
     "error.localizedDescription"
@@ -17873,7 +17873,7 @@
    "ko": "위젯 데이터를 갱신하지 못했습니다. {0}",
    "en": "Could not update widget data. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:540"
+    "AppModel+WidgetLiveActivity.swift:541"
    ],
    "args": [
     "error.localizedDescription"
@@ -18447,7 +18447,7 @@
    "ko": "데이터 접근 재승인 필요",
    "en": "Data access needs re-approval",
    "files": [
-    "ScreenTimeUsageService.swift:44"
+    "ScreenTimeUsageService.swift:72"
    ],
    "args": [],
    "targets": [
@@ -18459,7 +18459,7 @@
    "ko": "데이터 삭제가 취소되었습니다. 다시 시도해 주세요.",
    "en": "Data deletion was cancelled. Please try again.",
    "files": [
-    "AppModel+Backup.swift:371"
+    "AppModel+Backup.swift:372"
    ],
    "args": [],
    "targets": [
@@ -18656,7 +18656,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:506"
+    "AppModel+Backup.swift:507"
    ],
    "args": [],
    "targets": [
@@ -18692,7 +18692,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:583"
+    "AppModel+Backup.swift:584"
    ],
    "args": [],
    "targets": [
@@ -19284,7 +19284,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:285"
+    "AppModel+Backup.swift:286"
    ],
    "args": [],
    "targets": [
@@ -19311,7 +19311,7 @@
    "ko": "위치 이름을 입력해 주세요.",
    "en": "Enter a location name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:531"
+    "AppModel+FrequentPlaces.swift:533"
    ],
    "args": [],
    "targets": [
@@ -19323,7 +19323,7 @@
    "ko": "장소 이름을 입력해 주세요.",
    "en": "Enter a place name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:468"
+    "AppModel+FrequentPlaces.swift:470"
    ],
    "args": [],
    "targets": [
@@ -19335,7 +19335,7 @@
    "ko": "식당 이름을 입력해 주세요.",
    "en": "Enter a restaurant name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:495"
+    "AppModel+FrequentPlaces.swift:497"
    ],
    "args": [],
    "targets": [
@@ -19512,7 +19512,7 @@
    "ko": "Face ID 또는 Touch ID를 사용할 수 없습니다. 기기 잠금과 생체 인증을 확인해 주세요.",
    "en": "Face ID or Touch ID is unavailable. Check your device passcode and biometric settings.",
    "files": [
-    "BiometricDataProtection.swift:34"
+    "BiometricDataProtection.swift:36"
    ],
    "args": [],
    "targets": [
@@ -19536,7 +19536,7 @@
    "ko": "실패 · {0}",
    "en": "Failed · {0}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:159",
+    "PostHogDiagnosticsUploader.swift:160",
     "PostHogUploadModel.swift:58"
    ],
    "args": [
@@ -19551,7 +19551,7 @@
    "ko": "실패 · {0}{1}",
    "en": "Failed · {0}{1}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:165"
+    "PostHogDiagnosticsUploader.swift:166"
    ],
    "args": [
     "code",
@@ -21800,7 +21800,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:494"
+    "AppModel+Backup.swift:495"
    ],
    "args": [],
    "targets": [
@@ -22649,7 +22649,7 @@
    "ko": "설정 > 스크린 타임 > 앱 및 웹사이트 활동에서 BOKKI Plan을 허용해 주세요.",
    "en": "In Settings > Screen Time > App & Website Activity, allow BOKKI Plan.",
    "files": [
-    "ScreenTimeUsageService.swift:84"
+    "ScreenTimeUsageService.swift:112"
    ],
    "args": [],
    "targets": [
@@ -24492,7 +24492,7 @@
    "ko": "BOKKI Plan 불러오는 중",
    "en": "Loading BOKKI Plan",
    "files": [
-    "AppShellView.swift:406"
+    "AppShellView.swift:405"
    ],
    "args": [],
    "targets": [
@@ -24504,7 +24504,7 @@
    "ko": "활동과 이동 경로 불러오는 중",
    "en": "Loading activities and routes",
    "files": [
-    "AppShellLaunchGate.swift:136"
+    "AppShellLaunchGate.swift:140"
    ],
    "args": [],
    "targets": [
@@ -24516,7 +24516,7 @@
    "ko": "데이터 불러오는 중…",
    "en": "Loading data…",
    "files": [
-    "AppShellView.swift:370"
+    "AppShellView.swift:369"
    ],
    "args": [],
    "targets": [
@@ -24528,7 +24528,7 @@
    "ko": "경로 불러오는 중…",
    "en": "Loading routes…",
    "files": [
-    "AppShellView.swift:372"
+    "AppShellView.swift:371"
    ],
    "args": [],
    "targets": [
@@ -24552,7 +24552,7 @@
    "ko": "위치",
    "en": "Location",
    "files": [
-    "WidgetShared.swift:72"
+    "WidgetShared.swift:75"
    ],
    "args": [],
    "targets": [
@@ -25640,7 +25640,7 @@
    "ko": "이동",
    "en": "Movement",
    "files": [
-    "WidgetShared.swift:74",
+    "WidgetShared.swift:77",
     "AppModel+WidgetLiveActivity.swift:106",
     "TaptionPlanWatchWidget.swift:720"
    ],
@@ -26512,7 +26512,7 @@
    "ko": "이 기기에서 지원 안 함",
    "en": "Not supported on this device",
    "files": [
-    "ScreenTimeUsageService.swift:32"
+    "ScreenTimeUsageService.swift:60"
    ],
    "args": [],
    "targets": [
@@ -27217,7 +27217,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:525"
+    "AppModel+Backup.swift:526"
    ],
    "args": [],
    "targets": [
@@ -27241,7 +27241,7 @@
    "ko": "권한 거부됨",
    "en": "Permission denied",
    "files": [
-    "ScreenTimeUsageService.swift:56"
+    "ScreenTimeUsageService.swift:84"
    ],
    "args": [],
    "targets": [
@@ -27253,7 +27253,7 @@
    "ko": "권한 승인됨",
    "en": "Permission granted",
    "files": [
-    "ScreenTimeUsageService.swift:62"
+    "ScreenTimeUsageService.swift:90"
    ],
    "args": [],
    "targets": [
@@ -27265,7 +27265,7 @@
    "ko": "권한 필요",
    "en": "Permission needed",
    "files": [
-    "ScreenTimeUsageService.swift:50",
+    "ScreenTimeUsageService.swift:78",
     "AppModel+WatchHealth.swift:149",
     "AppModelSupportTypes.swift:272"
    ],
@@ -27279,8 +27279,8 @@
    "ko": "권한은 승인됐지만 앱 사용 데이터 접근이 없습니다. 설정 > 스크린 타임에서 앱 및 웹사이트 활동과 앱 사용 데이터 공유를 켜 주세요. 지역·Apple 계정에 따라 이 데이터 접근이 제공되지 않을 수도 있습니다.",
    "en": "Permission was granted, but app usage data access is missing. In Settings > Screen Time, turn on App & Website Activity and sharing of app usage data. This data access may not be available depending on your region or Apple Account.",
    "files": [
-    "ScreenTimeUsageService.swift:78",
-    "ScreenTimeUsageService.swift:620"
+    "ScreenTimeUsageService.swift:106",
+    "ScreenTimeUsageService.swift:656"
    ],
    "args": [],
    "targets": [
@@ -27620,7 +27620,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:534"
+    "AppModel+Backup.swift:535"
    ],
    "args": [],
    "targets": [
@@ -27833,7 +27833,7 @@
    "ko": "한도 초과로 거절됨(429) · 나중에 다시{0}",
    "en": "Rate limited (429) · try again later{0}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:163"
+    "PostHogDiagnosticsUploader.swift:164"
    ],
    "args": [
     "detail"
@@ -27888,7 +27888,7 @@
    "ko": "앱 사용시간 기록에는 iOS 26.4 이상이 필요합니다.",
    "en": "Recording app usage requires iOS 26.4 or later.",
    "files": [
-    "ScreenTimeUsageService.swift:614"
+    "ScreenTimeUsageService.swift:650"
    ],
    "args": [],
    "targets": [
@@ -27984,7 +27984,7 @@
    "ko": "한도·결제로 거절됨({0}){1}",
    "en": "Rejected for quota or billing ({0}){1}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:164"
+    "PostHogDiagnosticsUploader.swift:165"
    ],
    "args": [
     "code",
@@ -28011,7 +28011,7 @@
    "ko": "iOS 26.4 이상 필요",
    "en": "Requires iOS 26.4 or later",
    "files": [
-    "ScreenTimeUsageService.swift:38"
+    "ScreenTimeUsageService.swift:66"
    ],
    "args": [],
    "targets": [
@@ -28622,7 +28622,7 @@
    "ko": "켤 때 보일 하루",
    "en": "Saved startup day",
    "files": [
-    "AppModel+Backup.swift:474"
+    "AppModel+Backup.swift:475"
    ],
    "args": [],
    "targets": [
@@ -28646,7 +28646,7 @@
    "ko": "일정",
    "en": "Schedule",
    "files": [
-    "WidgetShared.swift:70"
+    "WidgetShared.swift:73"
    ],
    "args": [],
    "targets": [
@@ -29859,7 +29859,7 @@
    "en": "Sleep",
    "files": [
     "HealthAndSensorModels.swift:37",
-    "WidgetShared.swift:76",
+    "WidgetShared.swift:79",
     "AppModel+WidgetLiveActivity.swift:105"
    ],
    "args": [],
@@ -29964,7 +29964,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:291"
+    "AppModel+Backup.swift:292"
    ],
    "args": [],
    "targets": [
@@ -31611,7 +31611,7 @@
    "ko": "보호된 데이터의 무결성을 확인하지 못했습니다.",
    "en": "The integrity of the protected data could not be verified.",
    "files": [
-    "BiometricDataProtection.swift:58"
+    "BiometricDataProtection.swift:60"
    ],
    "args": [],
    "targets": [
@@ -31839,7 +31839,19 @@
    "ko": "보호 키를 키체인에 저장하거나 열지 못했습니다.",
    "en": "The protection key could not be saved to or opened from the Keychain.",
    "files": [
-    "BiometricDataProtection.swift:52"
+    "BiometricDataProtection.swift:54"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "|The protection key was not found. If Face ID or Touch ID changed, protect your data again.",
+   "ko": "보호 키를 찾지 못했습니다. Face ID·Touch ID가 바뀌었다면 다시 보호해 주세요.",
+   "en": "The protection key was not found. If Face ID or Touch ID changed, protect your data again.",
+   "files": [
+    "BiometricDataProtection.swift:72"
    ],
    "args": [],
    "targets": [
@@ -32139,7 +32151,7 @@
    "ko": "보호된 데이터가 아직 없습니다.",
    "en": "There is no protected data yet.",
    "files": [
-    "BiometricDataProtection.swift:64"
+    "BiometricDataProtection.swift:66"
    ],
    "args": [],
    "targets": [
@@ -33025,7 +33037,7 @@
    "ko": "BOKKI Plan의 보호된 기록을 잠금 해제합니다.",
    "en": "Unlock protected BOKKI Plan records.",
    "files": [
-    "BiometricDataProtection.swift:197"
+    "BiometricDataProtection.swift:205"
    ],
    "args": [],
    "targets": [
@@ -33062,7 +33074,7 @@
    "ko": "설정 > 일반 > 소프트웨어 업데이트에서 iOS 26.4 이상으로 업데이트해 주세요.",
    "en": "Update to iOS 26.4 or later in Settings > General > Software Update.",
    "files": [
-    "ScreenTimeUsageService.swift:90"
+    "ScreenTimeUsageService.swift:118"
    ],
    "args": [],
    "targets": [
@@ -33170,7 +33182,7 @@
    "ko": "BOKKI Plan의 보호된 기록을 확인합니다.",
    "en": "Verify protected BOKKI Plan records.",
    "files": [
-    "BiometricDataProtection.swift:226"
+    "BiometricDataProtection.swift:234"
    ],
    "args": [],
    "targets": [
@@ -33506,7 +33518,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:515"
+    "AppModel+Backup.swift:516"
    ],
    "args": [],
    "targets": [
@@ -33638,7 +33650,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:575"
+    "AppModel+Backup.swift:576"
    ],
    "args": [],
    "targets": [
@@ -34776,7 +34788,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:547"
+    "AppModel+Backup.swift:548"
    ],
    "args": [],
    "targets": [
@@ -34788,7 +34800,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:590"
+    "AppModel+Backup.swift:591"
    ],
    "args": [],
    "targets": [
@@ -34813,8 +34825,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:455",
-    "AppModel+Backup.swift:460"
+    "AppModel+Backup.swift:456",
+    "AppModel+Backup.swift:461"
    ],
    "args": [],
    "targets": [
@@ -34841,7 +34853,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:484"
+    "AppModel+Backup.swift:485"
    ],
    "args": [],
    "targets": [
@@ -34909,8 +34921,8 @@
    "ko": "{0} 탑승",
    "en": "{0} ride",
    "files": [
-    "MapHomeSectionDetailEngine.swift:142",
-    "MapHomeTimeRailSegmentEngine.swift:556"
+    "MapHomeSectionDetailEngine.swift:144",
+    "MapHomeTimeRailSegmentEngine.swift:561"
    ],
    "args": [
     "MovementPresentation.englishTitle(for: item.mode)"
@@ -35379,7 +35391,7 @@
    "ko": "「{0}」을 {1}부터 1시간 일정으로 넣을까요?",
    "en": "Add \"{0}\" as a 1-hour plan from {1}?",
    "files": [
-    "MapHomeAIMiniChat.swift:254"
+    "MapHomeAIMiniChat.swift:257"
    ],
    "args": [
     "place.name",
@@ -35449,7 +35461,7 @@
    "ko": "「내일 3시 치과 일정」처럼 말하거나 적어 주세요.",
    "en": "Say or type something like \"dentist plan tomorrow at 3\".",
    "files": [
-    "MapHomeAIMiniChat.swift:365"
+    "MapHomeAIMiniChat.swift:368"
    ],
    "args": [],
    "targets": [
@@ -35533,7 +35545,7 @@
    "ko": "「커피 4500원」처럼 말하거나 적어 주세요.",
    "en": "Say or type something like \"coffee 4,500 won\".",
    "files": [
-    "MapHomeAIMiniChat.swift:360"
+    "MapHomeAIMiniChat.swift:363"
    ],
    "args": [],
    "targets": [
@@ -35780,7 +35792,7 @@
    "ko": "가계부를 저장하지 못했어요. 다시 저장해 볼게요",
    "en": "Couldn't save the ledger. BOKKI will try again",
    "files": [
-    "LedgerCore.swift:419"
+    "LedgerCore.swift:451"
    ],
    "args": [],
    "targets": [
@@ -36216,8 +36228,8 @@
    "ko": "같은 이름의 자주가는 곳이 이미 있습니다.",
    "en": "A frequent place with the same name already exists.",
    "files": [
-    "AppModel+FrequentPlaces.swift:476",
-    "AppModel+FrequentPlaces.swift:503"
+    "AppModel+FrequentPlaces.swift:478",
+    "AppModel+FrequentPlaces.swift:505"
    ],
    "args": [],
    "targets": [
@@ -36340,7 +36352,7 @@
    "ko": "거리",
    "en": "Distance",
    "files": [
-    "MapHomeInteractionPolicy.swift:450",
+    "MapHomeInteractionPolicy.swift:452",
     "WatchStatusViews.swift:76"
    ],
    "args": [],
@@ -36402,7 +36414,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:494"
+    "AppModel+Backup.swift:495"
    ],
    "args": [],
    "targets": [
@@ -36414,7 +36426,7 @@
    "ko": "건강 데이터 자동 갱신을 켜지 못했습니다. ",
    "en": "Could not turn on automatic Health data refresh. ",
    "files": [
-    "AppModel+ExternalData.swift:807"
+    "AppModel+ExternalData.swift:809"
    ],
    "args": [],
    "targets": [
@@ -36450,7 +36462,7 @@
    "ko": "건강 데이터를 연결하지 못했습니다. {0}",
    "en": "Could not connect Health data. {0}",
    "files": [
-    "AppModel+Permissions.swift:483"
+    "AppModel+Permissions.swift:490"
    ],
    "args": [
     "error.localizedDescription"
@@ -36464,7 +36476,7 @@
    "ko": "건강 데이터를 읽지 못했습니다. {0}",
    "en": "Could not read Health data. {0}",
    "files": [
-    "AppModel+ExternalData.swift:630"
+    "AppModel+ExternalData.swift:632"
    ],
    "args": [
     "error.localizedDescription"
@@ -36576,7 +36588,7 @@
    "ko": "건강 연동 끔",
    "en": "Health sync off",
    "files": [
-    "AssistantCommandRunner.swift:521"
+    "AssistantCommandRunner.swift:523"
    ],
    "args": [],
    "targets": [
@@ -36600,7 +36612,7 @@
    "ko": "건강 전체 이력을 가져오지 못했습니다. {0}",
    "en": "Could not import the full Health history. {0}",
    "files": [
-    "AppModel+Permissions.swift:547"
+    "AppModel+Permissions.swift:554"
    ],
    "args": [
     "error.localizedDescription"
@@ -36657,7 +36669,7 @@
    "files": [
     "AITaskPanel.swift:443",
     "FirstRunTutorialView.swift:88",
-    "PermissionOnboardingSheet.swift:281"
+    "PermissionOnboardingSheet.swift:287"
    ],
    "args": [],
    "targets": [
@@ -36706,7 +36718,7 @@
    "ko": "걷기 거리",
    "en": "Walking",
    "files": [
-    "MapHomeCalendarPolicies.swift:73"
+    "MapHomeCalendarPolicies.swift:77"
    ],
    "args": [],
    "targets": [
@@ -36822,7 +36834,7 @@
    "ko": "걸음 수",
    "en": "Steps",
    "files": [
-    "MapHomeCalendarPolicies.swift:71",
+    "MapHomeCalendarPolicies.swift:75",
     "MapHomeInfoSheets.swift:527"
    ],
    "args": [],
@@ -36859,7 +36871,7 @@
    "ko": "걸음 환산 거리",
    "en": "Step distance",
    "files": [
-    "MapHomeCalendarPolicies.swift:74"
+    "MapHomeCalendarPolicies.swift:78"
    ],
    "args": [],
    "targets": [
@@ -36871,7 +36883,7 @@
    "ko": "걸음",
    "en": "Steps",
    "files": [
-    "MapHomeInteractionPolicy.swift:449",
+    "MapHomeInteractionPolicy.swift:451",
     "SensorCollectionLiveActivity.swift:89",
     "SensorCollectionLiveActivity.swift:303"
    ],
@@ -36898,7 +36910,7 @@
    "ko": "걸음걸이 카운터",
    "en": "Step counter",
    "files": [
-    "MapHomeInteractionPolicy.swift:436"
+    "MapHomeInteractionPolicy.swift:438"
    ],
    "args": [],
    "targets": [
@@ -36924,7 +36936,7 @@
    "ko": "검색 결과 보기",
    "en": "Show search results",
    "files": [
-    "MapHomeAIMiniChat.swift:206"
+    "MapHomeAIMiniChat.swift:209"
    ],
    "args": [],
    "targets": [
@@ -36997,7 +37009,7 @@
    "ko": "검색어를 AI 미니 채팅으로 보냅니다",
    "en": "Sends the search to the AI mini chat",
    "files": [
-    "MapHomeView+RecordSearch.swift:216"
+    "MapHomeView+RecordSearch.swift:217"
    ],
    "args": [],
    "targets": [
@@ -37379,7 +37391,7 @@
    "ko": "경로 불러오는 중…",
    "en": "Loading routes…",
    "files": [
-    "AppShellView.swift:372"
+    "AppShellView.swift:371"
    ],
    "args": [],
    "targets": [
@@ -37662,7 +37674,7 @@
    "ko": "계획 알림을 켜지 못했습니다. {0}",
    "en": "Could not turn on plan notifications. {0}",
    "files": [
-    "AppModel+Permissions.swift:580"
+    "AppModel+Permissions.swift:587"
    ],
    "args": [
     "error.localizedDescription"
@@ -37739,7 +37751,7 @@
    "files": [
     "MapHomeMenuShortcuts.swift:25",
     "PlanRealityView.swift:65",
-    "TravelModeView.swift:849"
+    "TravelModeView.swift:852"
    ],
    "args": [],
    "targets": [
@@ -37800,7 +37812,7 @@
    "ko": "계획을 처리하지 못했습니다. {0}",
    "en": "Could not process the plan. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:216"
+    "AppModel+WidgetLiveActivity.swift:217"
    ],
    "args": [
     "error.localizedDescription"
@@ -37888,7 +37900,7 @@
    "ko": "계획한 시각에 맞춰 알려줍니다.",
    "en": "Reminds you at planned times.",
    "files": [
-    "PermissionOnboardingSheet.swift:81"
+    "PermissionOnboardingSheet.swift:87"
    ],
    "args": [],
    "targets": [
@@ -38199,7 +38211,7 @@
    "en": "Add a stop",
    "files": [
     "TravelModeSupport.swift:713",
-    "TravelModeView.swift:826",
+    "TravelModeView.swift:829",
     "TravelTodayCard.swift:45"
    ],
    "args": [],
@@ -38589,7 +38601,7 @@
    "ko": "과거 위치 {0}",
    "en": "Past location {0}",
    "files": [
-    "MapHomeView+Playback.swift:822"
+    "MapHomeView+Playback.swift:826"
    ],
    "args": [
     "time"
@@ -38628,7 +38640,7 @@
    "en": "Observed {0} · rest unconfirmed",
    "files": [
     "MapHomeDailyCard.swift:103",
-    "MapHomeView+Support2.swift:325"
+    "MapHomeView+Support2.swift:326"
    ],
    "args": [
     "MapHomeAlarmPolicy.hoursText(total)"
@@ -38643,7 +38655,7 @@
    "en": "Observed {0}",
    "files": [
     "MapHomeDailyCard.swift:103",
-    "MapHomeView+Support2.swift:325"
+    "MapHomeView+Support2.swift:326"
    ],
    "args": [
     "MapHomeAlarmPolicy.hoursText(total)"
@@ -38866,7 +38878,7 @@
    "ko": "구글 캘린더",
    "en": "Google Calendar",
    "files": [
-    "AssistantCommandRunner.swift:450"
+    "AssistantCommandRunner.swift:452"
    ],
    "args": [],
    "targets": [
@@ -39094,7 +39106,7 @@
    "ko": "권한 거부됨",
    "en": "Permission denied",
    "files": [
-    "ScreenTimeUsageService.swift:55"
+    "ScreenTimeUsageService.swift:83"
    ],
    "args": [],
    "targets": [
@@ -39120,7 +39132,7 @@
    "ko": "권한 승인됨",
    "en": "Permission granted",
    "files": [
-    "ScreenTimeUsageService.swift:61"
+    "ScreenTimeUsageService.swift:89"
    ],
    "args": [],
    "targets": [
@@ -39132,8 +39144,8 @@
    "ko": "권한 필요",
    "en": "Permission needed",
    "files": [
-    "ScreenTimeUsageService.swift:49",
-    "MapHomeView+Support2.swift:924",
+    "ScreenTimeUsageService.swift:77",
+    "MapHomeView+Support2.swift:918",
     "AppModel+WatchHealth.swift:149"
    ],
    "args": [],
@@ -39207,8 +39219,8 @@
    "ko": "권한은 승인됐지만 앱 사용 데이터 접근이 없습니다. 설정 > 스크린 타임에서 앱 및 웹사이트 활동과 앱 사용 데이터 공유를 켜 주세요. 지역·Apple 계정에 따라 이 데이터 접근이 제공되지 않을 수도 있습니다.",
    "en": "Permission was granted, but app usage data access is missing. In Settings > Screen Time, turn on App & Website Activity and sharing of app usage data. This data access may not be available depending on your region or Apple Account.",
    "files": [
-    "ScreenTimeUsageService.swift:77",
-    "ScreenTimeUsageService.swift:619"
+    "ScreenTimeUsageService.swift:105",
+    "ScreenTimeUsageService.swift:655"
    ],
    "args": [],
    "targets": [
@@ -39412,7 +39424,7 @@
    "ko": "그날 지출이 없어요. 메모에 「커피 4500」처럼 쓰면 들어가요.",
    "en": "No spending that day. Write a memo like \"Coffee 4500\" to add one.",
    "files": [
-    "LedgerMemoPanel.swift:407"
+    "LedgerMemoPanel.swift:433"
    ],
    "args": [],
    "targets": [
@@ -39530,7 +39542,7 @@
    "ko": "근처 가게",
    "en": "Nearby places",
    "files": [
-    "MapHomeNLEPlaceNames.swift:197"
+    "MapHomeNLEPlaceNames.swift:199"
    ],
    "args": [],
    "targets": [
@@ -39870,7 +39882,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:506"
+    "AppModel+Backup.swift:507"
    ],
    "args": [],
    "targets": [
@@ -39895,7 +39907,7 @@
    "ko": "기기 캘린더",
    "en": "Device calendars",
    "files": [
-    "AssistantCommandRunner.swift:445"
+    "AssistantCommandRunner.swift:447"
    ],
    "args": [],
    "targets": [
@@ -39946,7 +39958,7 @@
    "ko": "기기에서 해 드릴 수 있는 건 아래와 같아요.",
    "en": "Here's what I can do on this device.",
    "files": [
-    "MapHomeAIMiniChat.swift:666"
+    "MapHomeAIMiniChat.swift:669"
    ],
    "args": [],
    "targets": [
@@ -40072,7 +40084,7 @@
    "ko": "기록 새로고침",
    "en": "Records refreshed",
    "files": [
-    "AssistantCommandRunner.swift:415"
+    "AssistantCommandRunner.swift:417"
    ],
    "args": [],
    "targets": [
@@ -40210,7 +40222,7 @@
    "ko": "기록",
    "en": "Record",
    "files": [
-    "MapHomeView+Menu.swift:434"
+    "MapHomeView+Menu.swift:435"
    ],
    "args": [],
    "targets": [
@@ -40345,8 +40357,8 @@
    "ko": "기본 AI",
    "en": "Built-in AI",
    "files": [
-    "MapHomeAIMiniChat.swift:448",
-    "MapHomeAIMiniChat.swift:483"
+    "MapHomeAIMiniChat.swift:451",
+    "MapHomeAIMiniChat.swift:486"
    ],
    "args": [],
    "targets": [
@@ -40358,7 +40370,7 @@
    "ko": "기본 색으로",
    "en": "Use default color",
    "files": [
-    "TravelModeView.swift:720",
+    "TravelModeView.swift:723",
     "TravelQuickEntrySheet.swift:373"
    ],
    "args": [],
@@ -40395,7 +40407,7 @@
    "ko": "기본(Apple)",
    "en": "Default (Apple)",
    "files": [
-    "VoiceMemoServices.swift:511"
+    "VoiceMemoServices.swift:526"
    ],
    "args": [],
    "targets": [
@@ -40648,7 +40660,7 @@
    "ko": "길게 누르면 메모를 씁니다",
    "en": "Long-press to write a memo",
    "files": [
-    "MapHomeView+Support2.swift:415"
+    "MapHomeView+Support2.swift:416"
    ],
    "args": [],
    "targets": [
@@ -40729,7 +40741,7 @@
    "ko": "꺼짐",
    "en": "Off",
    "files": [
-    "PermissionOnboardingSheet.swift:203"
+    "PermissionOnboardingSheet.swift:209"
    ],
    "args": [],
    "targets": [
@@ -41274,7 +41286,7 @@
    "files": [
     "AssistantDataCommands.swift:700",
     "MapHomeSupportViews.swift:134",
-    "MapHomeView+Menu.swift:542"
+    "MapHomeView+Menu.swift:543"
    ],
    "args": [],
    "targets": [
@@ -41286,7 +41298,7 @@
    "ko": "날짜 {0}",
    "en": "Date {0}",
    "files": [
-    "MapHomeView+Support2.swift:491"
+    "MapHomeView+Support2.swift:492"
    ],
    "args": [
     "dateTitle"
@@ -41349,7 +41361,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:525"
+    "AppModel+Backup.swift:526"
    ],
    "args": [],
    "targets": [
@@ -41411,7 +41423,7 @@
    "ko": "남은 돈 {0}",
    "en": "Left {0}",
    "files": [
-    "TravelModeView.swift:679"
+    "TravelModeView.swift:682"
    ],
    "args": [
     "amount"
@@ -41555,7 +41567,7 @@
    "ko": "내 가계부",
    "en": "My ledger",
    "files": [
-    "MapHomeView+RecordSearch.swift:158"
+    "MapHomeView+RecordSearch.swift:159"
    ],
    "args": [],
    "targets": [
@@ -41714,7 +41726,7 @@
    "ko": "내 메모",
    "en": "My memos",
    "files": [
-    "MapHomeView+RecordSearch.swift:157"
+    "MapHomeView+RecordSearch.swift:158"
    ],
    "args": [],
    "targets": [
@@ -41825,7 +41837,7 @@
    "ko": "내 이동 이력",
    "en": "Places I visited",
    "files": [
-    "MapHomeView+RecordSearch.swift:155"
+    "MapHomeView+RecordSearch.swift:156"
    ],
    "args": [],
    "targets": [
@@ -41837,7 +41849,7 @@
    "ko": "내 이동",
    "en": "My trips",
    "files": [
-    "MapHomeView+RecordSearch.swift:156"
+    "MapHomeView+RecordSearch.swift:157"
    ],
    "args": [],
    "targets": [
@@ -41849,7 +41861,7 @@
    "ko": "내 일정",
    "en": "My schedule",
    "files": [
-    "MapHomeView+RecordSearch.swift:154"
+    "MapHomeView+RecordSearch.swift:155"
    ],
    "args": [],
    "targets": [
@@ -42264,7 +42276,7 @@
    "ko": "너무 길어요. 짧게 나눠 말해 주세요.",
    "en": "Too long. Please say it in shorter parts.",
    "files": [
-    "MapHomeAIMiniChat.swift:1095"
+    "MapHomeAIMiniChat.swift:1090"
    ],
    "args": [],
    "targets": [
@@ -42288,7 +42300,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:947"
+    "MapHomeAIMiniChat.swift:937"
    ],
    "args": [],
    "targets": [
@@ -42360,7 +42372,7 @@
    "ko": "넣지 않았어요.",
    "en": "Nothing was added.",
    "files": [
-    "MapHomeAIMiniChat.swift:303"
+    "MapHomeAIMiniChat.swift:306"
    ],
    "args": [],
    "targets": [
@@ -42458,7 +42470,7 @@
    "en": "Record",
    "files": [
     "FirstRunGuideStage.swift:649",
-    "MapHomeView+Support2.swift:442",
+    "MapHomeView+Support2.swift:443",
     "FirstRunTutorialGuides.swift:35"
    ],
    "args": [],
@@ -42483,7 +42495,7 @@
    "ko": "높이를 재지 못해 층만 저장했어요",
    "en": "Saved the floor only; height could not be measured",
    "files": [
-    "AppModel+FrequentPlaces.swift:119"
+    "AppModel+FrequentPlaces.swift:120"
    ],
    "args": [],
    "targets": [
@@ -42531,7 +42543,7 @@
    "ko": "누르면 듣기 시작, 꾹 누르고 말하다 떼면 바로 보내요",
    "en": "Tap to listen, or hold, speak and release to send",
    "files": [
-    "MapHomeAIMiniChat.swift:408"
+    "MapHomeAIMiniChat.swift:411"
    ],
    "args": [],
    "targets": [
@@ -42555,6 +42567,7 @@
    "ko": "누르면 하루 요약을 엽니다",
    "en": "Opens the day summary",
    "files": [
+    "LedgerMemoPanel.swift:202",
     "MapHomeDaySummaryBand.swift:71"
    ],
    "args": [],
@@ -42831,7 +42844,7 @@
    "ko": "다시 보내기",
    "en": "Send again",
    "files": [
-    "MapHomeAIMiniChat.swift:324"
+    "MapHomeAIMiniChat.swift:327"
    ],
    "args": [],
    "targets": [
@@ -42927,7 +42940,7 @@
    "ko": "다음 날짜",
    "en": "Next date",
    "files": [
-    "MapHomeView+Support2.swift:635",
+    "MapHomeView+Support2.swift:629",
     "PlanRealityView.swift:238"
    ],
    "args": [],
@@ -43185,7 +43198,7 @@
    "ko": "닫기",
    "en": "Dismiss",
    "files": [
-    "MapHomeView+Memos.swift:121"
+    "MapHomeView+Memos.swift:130"
    ],
    "args": [],
    "targets": [
@@ -43287,8 +43300,8 @@
    "ko": "당일",
    "en": "Day trip",
    "files": [
-    "TravelModeView.swift:610",
-    "TravelModeView.swift:1027",
+    "TravelModeView.swift:613",
+    "TravelModeView.swift:1030",
     "TravelNewTripSheet.swift:53"
    ],
    "args": [],
@@ -43314,7 +43327,7 @@
    "en": "Waiting",
    "files": [
     "AITaskPanel.swift:297",
-    "MapHomeView+Support2.swift:928",
+    "MapHomeView+Support2.swift:922",
     "SensorCollectionLiveActivity.swift:266"
    ],
    "args": [],
@@ -43459,7 +43472,7 @@
    "ko": "대중교통 거리",
    "en": "Transit",
    "files": [
-    "MapHomeCalendarPolicies.swift:76"
+    "MapHomeCalendarPolicies.swift:80"
    ],
    "args": [],
    "targets": [
@@ -43556,7 +43569,7 @@
    "ko": "대화 삭제",
    "en": "Clear",
    "files": [
-    "MapHomeAIMiniChat.swift:167"
+    "MapHomeAIMiniChat.swift:170"
    ],
    "args": [],
    "targets": [
@@ -43717,7 +43730,7 @@
    "ko": "데이터 불러오는 중…",
    "en": "Loading data…",
    "files": [
-    "AppShellView.swift:370"
+    "AppShellView.swift:369"
    ],
    "args": [],
    "targets": [
@@ -43729,7 +43742,7 @@
    "ko": "데이터 삭제가 취소되었습니다. 다시 시도해 주세요.",
    "en": "Data deletion was cancelled. Please try again.",
    "files": [
-    "AppModel+Backup.swift:370"
+    "AppModel+Backup.swift:371"
    ],
    "args": [],
    "targets": [
@@ -43741,7 +43754,7 @@
    "ko": "데이터 접근 재승인 필요",
    "en": "Data access needs re-approval",
    "files": [
-    "ScreenTimeUsageService.swift:43"
+    "ScreenTimeUsageService.swift:71"
    ],
    "args": [],
    "targets": [
@@ -44254,7 +44267,7 @@
    "ko": "동작 및 피트니스",
    "en": "Motion & Fitness",
    "files": [
-    "MapHomeView+Support2.swift:907"
+    "MapHomeView+Support2.swift:901"
    ],
    "args": [],
    "targets": [
@@ -44270,6 +44283,19 @@
    ],
    "args": [],
    "targets": [
+    "TaptionPlanWidget"
+   ]
+  },
+  {
+   "key": "동작·충전·위치·화면 근거로 잡은 구간입니다|Estimated from motion, charging, location, and screen evidence",
+   "ko": "동작·충전·위치·화면 근거로 잡은 구간입니다",
+   "en": "Estimated from motion, charging, location, and screen evidence",
+   "files": [
+    "SleepProvenance.swift:60"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan",
     "TaptionPlanWidget"
    ]
   },
@@ -44483,7 +44509,7 @@
    "ko": "듣고 있어요…",
    "en": "Listening…",
    "files": [
-    "MapHomeAIMiniChat.swift:415"
+    "MapHomeAIMiniChat.swift:418"
    ],
    "args": [],
    "targets": [
@@ -44580,7 +44606,7 @@
    "ko": "등록된 사용자 위치 {0}개",
    "en": "{0} saved user locations",
    "files": [
-    "MapHomeView+Menu.swift:944"
+    "MapHomeView+Menu.swift:945"
    ],
    "args": [
     "userLocationCount"
@@ -44594,7 +44620,7 @@
    "ko": "등록된 사용자 위치가 없습니다.",
    "en": "No saved user locations.",
    "files": [
-    "MapHomeView+Menu.swift:974"
+    "MapHomeView+Menu.swift:975"
    ],
    "args": [],
    "targets": [
@@ -45030,7 +45056,7 @@
    "ko": "말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.",
    "en": "Your voice and the transcribed text are processed on this device only.",
    "files": [
-    "VoiceMemoServices.swift:515"
+    "VoiceMemoServices.swift:530"
    ],
    "args": [],
    "targets": [
@@ -45092,7 +45118,7 @@
    "ko": "말하거나 적어 주세요. 예: 「아까 거기 주차비 2천 원」, 「내일 3시 치과」",
    "en": "Speak or type. e.g. \"2,000 won parking back there\", \"Dentist tomorrow at 3\"",
    "files": [
-    "MapHomeAIMiniChat.swift:193"
+    "MapHomeAIMiniChat.swift:196"
    ],
    "args": [],
    "targets": [
@@ -45116,7 +45142,7 @@
    "ko": "말하기 멈추기",
    "en": "Stop speaking",
    "files": [
-    "MapHomeAIMiniChat.swift:407"
+    "MapHomeAIMiniChat.swift:410"
    ],
    "args": [],
    "targets": [
@@ -45128,7 +45154,7 @@
    "ko": "말하기",
    "en": "Speak",
    "files": [
-    "MapHomeAIMiniChat.swift:407"
+    "MapHomeAIMiniChat.swift:410"
    ],
    "args": [],
    "targets": [
@@ -45421,7 +45447,7 @@
    "ko": "멈춤",
    "en": "Pause",
    "files": [
-    "MapHomeView+Support2.swift:432"
+    "MapHomeView+Support2.swift:433"
    ],
    "args": [],
    "targets": [
@@ -45537,7 +45563,7 @@
    "ko": "메뉴 닫기",
    "en": "Close menu",
    "files": [
-    "MapHomeView+Menu.swift:423"
+    "MapHomeView+Menu.swift:424"
    ],
    "args": [],
    "targets": [
@@ -45562,7 +45588,7 @@
    "en": "Menu",
    "files": [
     "FirstRunGuideStage.swift:641",
-    "MapHomeView+Support2.swift:393"
+    "MapHomeView+Support2.swift:394"
    ],
    "args": [],
    "targets": [
@@ -45623,7 +45649,7 @@
    "ko": "메모 {0}",
    "en": "Memo {0}",
    "files": [
-    "MapHomeView+Memos.swift:460"
+    "MapHomeView+Memos.swift:471"
    ],
    "args": [
     "memo.text"
@@ -45638,7 +45664,7 @@
    "en": "Memos {0} · map {1}",
    "files": [
     "MapHomeDailyCard.swift:110",
-    "MapHomeView+Support2.swift:331"
+    "MapHomeView+Support2.swift:332"
    ],
    "args": [
     "dayMemos.count",
@@ -45680,7 +45706,7 @@
    "ko": "메모 고치기",
    "en": "Edit memo",
    "files": [
-    "MapHomeView+Memos.swift:327"
+    "MapHomeView+Memos.swift:338"
    ],
    "args": [],
    "targets": [
@@ -45800,7 +45826,7 @@
    "ko": "메모 쓰기",
    "en": "Write memo",
    "files": [
-    "MapHomeView+Support2.swift:411"
+    "MapHomeView+Support2.swift:412"
    ],
    "args": [],
    "targets": [
@@ -45812,7 +45838,7 @@
    "ko": "메모 작성",
    "en": "Quick memo",
    "files": [
-    "MapHomeAIMiniChat.swift:346"
+    "MapHomeAIMiniChat.swift:349"
    ],
    "args": [],
    "targets": [
@@ -45824,7 +45850,7 @@
    "ko": "메모 지우기",
    "en": "Delete memo",
    "files": [
-    "MapHomeView+Memos.swift:328"
+    "MapHomeView+Memos.swift:339"
    ],
    "args": [],
    "targets": [
@@ -45861,7 +45887,7 @@
    "en": "Show memos",
    "files": [
     "AssistantDataCommands.swift:705",
-    "MapHomeView+Menu.swift:550"
+    "MapHomeView+Menu.swift:551"
    ],
    "args": [],
    "targets": [
@@ -45937,8 +45963,8 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:690",
-    "MapHomeAIMiniChat.swift:977"
+    "MapHomeAIMiniChat.swift:693",
+    "MapHomeAIMiniChat.swift:967"
    ],
    "args": [],
    "targets": [
@@ -45950,7 +45976,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:1001"
+    "MapHomeAIMiniChat.swift:991"
    ],
    "args": [],
    "targets": [
@@ -45974,7 +46000,7 @@
    "ko": "메모로 바로 저장",
    "en": "Save as memo now",
    "files": [
-    "MapHomeAIMiniChat.swift:414"
+    "MapHomeAIMiniChat.swift:417"
    ],
    "args": [],
    "targets": [
@@ -45986,7 +46012,7 @@
    "ko": "메모로 저장",
    "en": "Save as memo",
    "files": [
-    "MapHomeAIMiniChat.swift:306"
+    "MapHomeAIMiniChat.swift:309"
    ],
    "args": [],
    "targets": [
@@ -46111,7 +46137,7 @@
    "ko": "모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.",
    "en": "Until the model is downloaded, the default engine is used. Wi-Fi is recommended.",
    "files": [
-    "VoiceMemoServices.swift:544"
+    "VoiceMemoServices.swift:559"
    ],
    "args": [],
    "targets": [
@@ -46123,7 +46149,7 @@
    "ko": "모델을 받는 중…",
    "en": "Downloading the model…",
    "files": [
-    "VoiceMemoServices.swift:533"
+    "VoiceMemoServices.swift:548"
    ],
    "args": [],
    "targets": [
@@ -46135,7 +46161,7 @@
    "ko": "모델을 지울까요?",
    "en": "Delete the model?",
    "files": [
-    "VoiceMemoServices.swift:527"
+    "VoiceMemoServices.swift:542"
    ],
    "args": [],
    "targets": [
@@ -46183,7 +46209,7 @@
    "ko": "모두 허용",
    "en": "Allow all",
    "files": [
-    "PermissionOnboardingSheet.swift:407"
+    "PermissionOnboardingSheet.swift:427"
    ],
    "args": [],
    "targets": [
@@ -46195,7 +46221,7 @@
    "ko": "모두 허용됨",
    "en": "All allowed",
    "files": [
-    "PermissionOnboardingSheet.swift:407"
+    "PermissionOnboardingSheet.swift:427"
    ],
    "args": [],
    "targets": [
@@ -46429,7 +46455,7 @@
    "ko": "무엇을 할까요?",
    "en": "What should I do?",
    "files": [
-    "MapHomeAIMiniChat.swift:415"
+    "MapHomeAIMiniChat.swift:418"
    ],
    "args": [],
    "targets": [
@@ -47115,7 +47141,7 @@
    "ko": "받아쓰기 엔진",
    "en": "Dictation engine",
    "files": [
-    "VoiceMemoServices.swift:510"
+    "VoiceMemoServices.swift:525"
    ],
    "args": [],
    "targets": [
@@ -47295,7 +47321,7 @@
    "ko": "받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
    "en": "Download failed. Check your connection and try again.",
    "files": [
-    "VoiceMemoServices.swift:541"
+    "VoiceMemoServices.swift:556"
    ],
    "args": [],
    "targets": [
@@ -47392,7 +47418,7 @@
    "ko": "방문 장소",
    "en": "Places",
    "files": [
-    "MapHomeCalendarPolicies.swift:69"
+    "MapHomeCalendarPolicies.swift:73"
    ],
    "args": [],
    "targets": [
@@ -48349,7 +48375,7 @@
    "files": [
     "AssistantConverseView.swift:162",
     "LedgerIconRequest.swift:189",
-    "MapHomeAIMiniChat.swift:432"
+    "MapHomeAIMiniChat.swift:435"
    ],
    "args": [],
    "targets": [
@@ -48461,7 +48487,7 @@
    "ko": "보낼 AI 고르기",
    "en": "Choose the AI",
    "files": [
-    "MapHomeAIMiniChat.swift:482"
+    "MapHomeAIMiniChat.swift:485"
    ],
    "args": [],
    "targets": [
@@ -48710,7 +48736,19 @@
    "ko": "보호 설정 안 됨",
    "en": "Not configured",
    "files": [
-    "MapHomeView+Support2.swift:810"
+    "MapHomeView+Support2.swift:804"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "보호 키를 찾지 못했습니다. Face ID·Touch ID가 바뀌었다면 다시 보호해 주세요.|The protection key was not found. If Face ID or Touch ID changed, protect your data again.",
+   "ko": "보호 키를 찾지 못했습니다. Face ID·Touch ID가 바뀌었다면 다시 보호해 주세요.",
+   "en": "The protection key was not found. If Face ID or Touch ID changed, protect your data again.",
+   "files": [
+    "BiometricDataProtection.swift:71"
    ],
    "args": [],
    "targets": [
@@ -48722,7 +48760,7 @@
    "ko": "보호 키를 키체인에 저장하거나 열지 못했습니다.",
    "en": "The protection key could not be saved to or opened from the Keychain.",
    "files": [
-    "BiometricDataProtection.swift:51"
+    "BiometricDataProtection.swift:53"
    ],
    "args": [],
    "targets": [
@@ -48734,7 +48772,7 @@
    "ko": "보호된 데이터가 아직 없습니다.",
    "en": "There is no protected data yet.",
    "files": [
-    "BiometricDataProtection.swift:63"
+    "BiometricDataProtection.swift:65"
    ],
    "args": [],
    "targets": [
@@ -48746,7 +48784,7 @@
    "ko": "보호된 데이터의 무결성을 확인하지 못했습니다.",
    "en": "The integrity of the protected data could not be verified.",
    "files": [
-    "BiometricDataProtection.swift:57"
+    "BiometricDataProtection.swift:59"
    ],
    "args": [],
    "targets": [
@@ -48758,7 +48796,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:534"
+    "AppModel+Backup.swift:535"
    ],
    "args": [],
    "targets": [
@@ -49025,7 +49063,7 @@
    "ko": "분류별",
    "en": "By category",
    "files": [
-    "LedgerMemoPanel.swift:404"
+    "LedgerMemoPanel.swift:430"
    ],
    "args": [],
    "targets": [
@@ -49152,7 +49190,7 @@
    "ko": "비밀번호 등록됨",
    "en": "Password registered",
    "files": [
-    "MapHomeView+Support2.swift:809"
+    "MapHomeView+Support2.swift:803"
    ],
    "args": [],
    "targets": [
@@ -49527,7 +49565,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:284"
+    "AppModel+Backup.swift:285"
    ],
    "args": [],
    "targets": [
@@ -49593,7 +49631,7 @@
    "ko": "사용 불가",
    "en": "Unavailable",
    "files": [
-    "FirstRunTutorialPolicy.swift:193",
+    "FirstRunTutorialPolicy.swift:197",
     "MapHomeAppleWatchMenuItem.swift:164",
     "AppModelSupportTypes.swift:278"
    ],
@@ -49619,7 +49657,7 @@
    "ko": "사용자 위치 관리",
    "en": "Manage user locations",
    "files": [
-    "MapHomeView+Menu.swift:993"
+    "MapHomeView+Menu.swift:994"
    ],
    "args": [],
    "targets": [
@@ -49631,7 +49669,7 @@
    "ko": "사용자 위치 목록",
    "en": "User location list",
    "files": [
-    "MapHomeView+Menu.swift:968"
+    "MapHomeView+Menu.swift:969"
    ],
    "args": [],
    "targets": [
@@ -49681,7 +49719,7 @@
    "ko": "사용자 지정 색상",
    "en": "Custom category color",
    "files": [
-    "MapHomeView+Menu.swift:787"
+    "MapHomeView+Menu.swift:788"
    ],
    "args": [],
    "targets": [
@@ -49693,8 +49731,8 @@
    "ko": "사용자 지정",
    "en": "Custom",
    "files": [
-    "MapHomeView+Menu.swift:770",
-    "MapHomeView+Menu.swift:869"
+    "MapHomeView+Menu.swift:771",
+    "MapHomeView+Menu.swift:870"
    ],
    "args": [],
    "targets": [
@@ -49706,7 +49744,7 @@
    "ko": "사용자 추가",
    "en": "Add custom",
    "files": [
-    "MapHomeView+Menu.swift:810"
+    "MapHomeView+Menu.swift:811"
    ],
    "args": [],
    "targets": [
@@ -49718,7 +49756,7 @@
    "ko": "사용자",
    "en": "User",
    "files": [
-    "MapHomeView+Menu.swift:941"
+    "MapHomeView+Menu.swift:942"
    ],
    "args": [],
    "targets": [
@@ -49814,7 +49852,7 @@
    "ko": "사이드바",
    "en": "Sidebar",
    "files": [
-    "MapHomeView+Menu.swift:539"
+    "MapHomeView+Menu.swift:540"
    ],
    "args": [],
    "targets": [
@@ -49850,12 +49888,12 @@
    "ko": "사진 {0}/{1}, {2}",
    "en": "Photo {0} of {1}, {2}",
    "files": [
-    "MapHomePhotoLayer.swift:734"
+    "MapHomePhotoLayer.swift:737"
    ],
    "args": [
-    "index + 1",
+    "shownIndex + 1",
     "moments.count",
-    "moments[index].capturedAt.formatted(date: .omitted, time: .shortened)"
+    "moments[shownIndex].capturedAt.formatted(date: .omitted, time: .shortened)"
    ],
    "targets": [
     "TaptionPlan"
@@ -49944,7 +49982,7 @@
    "ko": "사진 수",
    "en": "Photos",
    "files": [
-    "MapHomeCalendarPolicies.swift:72"
+    "MapHomeCalendarPolicies.swift:76"
    ],
    "args": [],
    "targets": [
@@ -50032,8 +50070,8 @@
    "ko": "사진 접기",
    "en": "Hide photos",
    "files": [
-    "MapHomePhotoLayer.swift:747",
-    "MapHomePhotoLayer.swift:794"
+    "MapHomePhotoLayer.swift:750",
+    "MapHomePhotoLayer.swift:797"
    ],
    "args": [],
    "targets": [
@@ -50045,7 +50083,7 @@
    "ko": "사진 펼치기",
    "en": "Show photos",
    "files": [
-    "MapHomePhotoLayer.swift:794"
+    "MapHomePhotoLayer.swift:797"
    ],
    "args": [],
    "targets": [
@@ -50096,7 +50134,7 @@
    "ko": "사진",
    "en": "Photos",
    "files": [
-    "PermissionOnboardingSheet.swift:68"
+    "PermissionOnboardingSheet.swift:74"
    ],
    "args": [],
    "targets": [
@@ -50146,7 +50184,7 @@
    "ko": "사진을 찍은 위치와 시각에 맞춰 지도에 보여주고, 재생 화면 녹화 영상을 사진 앱에 저장합니다.",
    "en": "Shows photos on the map by place and time, and saves playback videos to Photos.",
    "files": [
-    "PermissionOnboardingSheet.swift:69"
+    "PermissionOnboardingSheet.swift:75"
    ],
    "args": [],
    "targets": [
@@ -50292,7 +50330,7 @@
    "ko": "상세로 짜기",
    "en": "Plan in detail",
    "files": [
-    "TravelModeView.swift:734"
+    "TravelModeView.swift:737"
    ],
    "args": [],
    "targets": [
@@ -50402,8 +50440,8 @@
    "en": "New memo",
    "files": [
     "MapHomeStickerEditor.swift:580",
-    "MapHomeView+Memos.swift:467",
-    "MapHomeView+Memos.swift:487"
+    "MapHomeView+Memos.swift:478",
+    "MapHomeView+Memos.swift:498"
    ],
    "args": [],
    "targets": [
@@ -50501,7 +50539,7 @@
    "ko": "새 여행",
    "en": "New trip",
    "files": [
-    "TravelModeView.swift:736",
+    "TravelModeView.swift:739",
     "TravelNewTripSheet.swift:81"
    ],
    "args": [],
@@ -50526,7 +50564,7 @@
    "ko": "새 지도 메모",
    "en": "New map memo",
    "files": [
-    "MapHomeView+Memos.swift:630"
+    "MapHomeView+Memos.swift:641"
    ],
    "args": [],
    "targets": [
@@ -50630,7 +50668,7 @@
    "ko": "색상 선택",
    "en": "Choose color",
    "files": [
-    "MapHomeView+Menu.swift:766"
+    "MapHomeView+Menu.swift:767"
    ],
    "args": [],
    "targets": [
@@ -50678,7 +50716,7 @@
    "ko": "생체 인증을 완료하지 못했습니다.",
    "en": "Biometric authentication could not be completed.",
    "files": [
-    "BiometricDataProtection.swift:45"
+    "BiometricDataProtection.swift:47"
    ],
    "args": [],
    "targets": [
@@ -50702,7 +50740,7 @@
    "ko": "생체 인증이 취소되었습니다.",
    "en": "Biometric authentication was cancelled.",
    "files": [
-    "BiometricDataProtection.swift:39"
+    "BiometricDataProtection.swift:41"
    ],
    "args": [],
    "targets": [
@@ -50815,7 +50853,7 @@
    "ko": "서버 AI 켜기",
    "en": "Turn on server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:338"
+    "MapHomeAIMiniChat.swift:341"
    ],
    "args": [],
    "targets": [
@@ -50827,7 +50865,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't on yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1092"
+    "MapHomeAIMiniChat.swift:1087"
    ],
    "args": [],
    "targets": [
@@ -50863,7 +50901,7 @@
    "ko": "서버 AI로 물어보기",
    "en": "Ask server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:331"
+    "MapHomeAIMiniChat.swift:334"
    ],
    "args": [],
    "targets": [
@@ -50899,7 +50937,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:984"
+    "MapHomeAIMiniChat.swift:974"
    ],
    "args": [],
    "targets": [
@@ -51183,9 +51221,9 @@
    "ko": "선택한 계획을 찾지 못했습니다.",
    "en": "Could not find the selected plan.",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:173",
-    "AppModel+WidgetLiveActivity.swift:225",
-    "AppModel+WidgetLiveActivity.swift:263"
+    "AppModel+WidgetLiveActivity.swift:174",
+    "AppModel+WidgetLiveActivity.swift:226",
+    "AppModel+WidgetLiveActivity.swift:264"
    ],
    "args": [],
    "targets": [
@@ -51261,7 +51299,7 @@
    "ko": "설정 > 스크린 타임 > 앱 및 웹사이트 활동에서 BOKKI Plan을 허용해 주세요.",
    "en": "In Settings > Screen Time > App & Website Activity, allow BOKKI Plan.",
    "files": [
-    "ScreenTimeUsageService.swift:83"
+    "ScreenTimeUsageService.swift:111"
    ],
    "args": [],
    "targets": [
@@ -51273,7 +51311,7 @@
    "ko": "설정 > 일반 > 소프트웨어 업데이트에서 iOS 26.4 이상으로 업데이트해 주세요.",
    "en": "Update to iOS 26.4 or later in Settings > General > Software Update.",
    "files": [
-    "ScreenTimeUsageService.swift:89"
+    "ScreenTimeUsageService.swift:117"
    ],
    "args": [],
    "targets": [
@@ -51427,7 +51465,7 @@
    "ko": "설정에서 '항상'으로",
    "en": "Set to Always",
    "files": [
-    "PermissionOnboardingSheet.swift:253"
+    "PermissionOnboardingSheet.swift:259"
    ],
    "args": [],
    "targets": [
@@ -52009,7 +52047,7 @@
    "ko": "수동 기록과 지도 메모는 지금 사용할 수 있습니다. 자동 기록을 켜려면 필요한 권한만 허용하세요.",
    "en": "Manual records and map memos are available now. Allow only the permissions needed for automatic recording.",
    "files": [
-    "MapHomeView+Support2.swift:828"
+    "MapHomeView+Support2.swift:822"
    ],
    "args": [],
    "targets": [
@@ -52084,7 +52122,7 @@
    "en": "Sleep",
    "files": [
     "HealthAndSensorModels.swift:37",
-    "WidgetShared.swift:76",
+    "WidgetShared.swift:79",
     "MapHomeAlarm.swift:658"
    ],
    "args": [],
@@ -52112,7 +52150,7 @@
    "ko": "수면시간",
    "en": "Sleep",
    "files": [
-    "MapHomeCalendarPolicies.swift:62"
+    "MapHomeCalendarPolicies.swift:66"
    ],
    "args": [],
    "targets": [
@@ -52193,7 +52231,7 @@
    "ko": "수업시간",
    "en": "Class",
    "files": [
-    "MapHomeCalendarPolicies.swift:64"
+    "MapHomeCalendarPolicies.swift:68"
    ],
    "args": [],
    "targets": [
@@ -52257,7 +52295,7 @@
    "ko": "수정",
    "en": "Edit",
    "files": [
-    "MapHomeAIMiniChat.swift:294"
+    "MapHomeAIMiniChat.swift:297"
    ],
    "args": [],
    "targets": [
@@ -52281,7 +52319,7 @@
    "ko": "수집 중",
    "en": "Collecting",
    "files": [
-    "MapHomeView+Support2.swift:930"
+    "MapHomeView+Support2.swift:924"
    ],
    "args": [],
    "targets": [
@@ -52910,7 +52948,7 @@
    "ko": "시간순",
    "en": "By time",
    "files": [
-    "LedgerMemoPanel.swift:405"
+    "LedgerMemoPanel.swift:431"
    ],
    "args": [],
    "targets": [
@@ -53152,7 +53190,7 @@
    "en": "Get started",
    "files": [
     "FirstRunTutorialView.swift:326",
-    "PermissionOnboardingSheet.swift:156"
+    "PermissionOnboardingSheet.swift:162"
    ],
    "args": [],
    "targets": [
@@ -53213,7 +53251,7 @@
    "ko": "식당 이름을 입력해 주세요.",
    "en": "Enter a restaurant name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:494"
+    "AppModel+FrequentPlaces.swift:496"
    ],
    "args": [],
    "targets": [
@@ -53468,7 +53506,7 @@
    "ko": "실패 · {0}{1}",
    "en": "Failed · {0}{1}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:165"
+    "PostHogDiagnosticsUploader.swift:166"
    ],
    "args": [
     "code",
@@ -53483,7 +53521,7 @@
    "ko": "실패 · {0}",
    "en": "Failed · {0}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:159",
+    "PostHogDiagnosticsUploader.swift:160",
     "PostHogUploadModel.swift:58"
    ],
    "args": [
@@ -53572,7 +53610,7 @@
    "en": "Spent {0}",
    "files": [
     "PlanRealityView.swift:404",
-    "TravelModeView.swift:679",
+    "TravelModeView.swift:682",
     "TravelPlanSpend.swift:62"
    ],
    "args": [
@@ -53919,7 +53957,7 @@
    "ko": "아직 여행이 없습니다. 아래에서 첫 여행을 만들어 보세요.",
    "en": "No trips yet. Make your first one below.",
    "files": [
-    "TravelModeView.swift:636"
+    "TravelModeView.swift:639"
    ],
    "args": [],
    "targets": [
@@ -54042,7 +54080,7 @@
    "ko": "안개 탐험 선택",
    "en": "Choose fog of exploration",
    "files": [
-    "MapHomeView+Menu.swift:1065"
+    "MapHomeView+Menu.swift:1066"
    ],
    "args": [],
    "targets": [
@@ -54054,7 +54092,7 @@
    "ko": "안개 탐험",
    "en": "Fog of Exploration",
    "files": [
-    "MapHomeView+Menu.swift:1060"
+    "MapHomeView+Menu.swift:1061"
    ],
    "args": [],
    "targets": [
@@ -54114,7 +54152,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:949"
+    "MapHomeAIMiniChat.swift:939"
    ],
    "args": [],
    "targets": [
@@ -54250,7 +54288,7 @@
    "en": "Notifications",
    "files": [
     "AssistantDataCommands.swift:704",
-    "PermissionOnboardingSheet.swift:80"
+    "PermissionOnboardingSheet.swift:86"
    ],
    "args": [],
    "targets": [
@@ -54450,7 +54488,7 @@
    "ko": "액션",
    "en": "Actions",
    "files": [
-    "WidgetShared.swift:82"
+    "WidgetShared.swift:85"
    ],
    "args": [],
    "targets": [
@@ -54471,11 +54509,23 @@
    ]
   },
   {
+   "key": "앱 기록 없이 판정|Estimated without it",
+   "ko": "앱 기록 없이 판정",
+   "en": "Estimated without it",
+   "files": [
+    "FirstRunTutorialPolicy.swift:196"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "앱 기록|App records",
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:467"
+    "AppModel+Backup.swift:468"
    ],
    "args": [],
    "targets": [
@@ -54584,7 +54634,7 @@
    "ko": "앱 사용 중에만",
    "en": "While using",
    "files": [
-    "FirstRunTutorialPolicy.swift:197"
+    "FirstRunTutorialPolicy.swift:201"
    ],
    "args": [],
    "targets": [
@@ -54596,7 +54646,19 @@
    "ko": "앱 사용시간 기록에는 iOS 26.4 이상이 필요합니다.",
    "en": "Recording app usage requires iOS 26.4 or later.",
    "files": [
-    "ScreenTimeUsageService.swift:613"
+    "ScreenTimeUsageService.swift:649"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "앱 사용시간|App usage",
+   "ko": "앱 사용시간",
+   "en": "App usage",
+   "files": [
+    "PermissionOnboardingSheet.swift:68"
    ],
    "args": [],
    "targets": [
@@ -54608,7 +54670,7 @@
    "ko": "앱 사용시간을 읽지 못했습니다. {0}",
    "en": "Could not read app usage time. {0}",
    "files": [
-    "AppModel+ExternalData.swift:730"
+    "AppModel+ExternalData.swift:732"
    ],
    "args": [
     "error.localizedDescription"
@@ -54658,7 +54720,7 @@
    "ko": "앱 열 때마다 잠금",
    "en": "Locks whenever the app opens",
    "files": [
-    "MapHomeView+Support2.swift:806"
+    "MapHomeView+Support2.swift:800"
    ],
    "args": [],
    "targets": [
@@ -55123,7 +55185,7 @@
    "ko": "어플",
    "en": "Apps",
    "files": [
-    "WidgetShared.swift:80"
+    "WidgetShared.swift:83"
    ],
    "args": [],
    "targets": [
@@ -55209,7 +55271,7 @@
    "ko": "언젠가",
    "en": "Someday",
    "files": [
-    "TravelModeView.swift:604"
+    "TravelModeView.swift:607"
    ],
    "args": [],
    "targets": [
@@ -55271,7 +55333,7 @@
    "files": [
     "MapHomeAlarm.swift:654",
     "MapHomeAlarm.swift:655",
-    "MapHomeInteractionPolicy.swift:451"
+    "MapHomeInteractionPolicy.swift:453"
    ],
    "args": [],
    "targets": [
@@ -55286,7 +55348,7 @@
    "ko": "업무시간 카운터",
    "en": "Work time counter",
    "files": [
-    "MapHomeInteractionPolicy.swift:438"
+    "MapHomeInteractionPolicy.swift:440"
    ],
    "args": [],
    "targets": [
@@ -55298,7 +55360,7 @@
    "ko": "업무시간",
    "en": "Work",
    "files": [
-    "MapHomeCalendarPolicies.swift:65"
+    "MapHomeCalendarPolicies.swift:69"
    ],
    "args": [],
    "targets": [
@@ -55475,7 +55537,7 @@
    "ko": "여기에 메모",
    "en": "Memo here",
    "files": [
-    "MapHomeView+Memos.swift:571"
+    "MapHomeView+Memos.swift:582"
    ],
    "args": [],
    "targets": [
@@ -55659,8 +55721,8 @@
    "ko": "여행 고치기",
    "en": "Edit trip",
    "files": [
-    "TravelModeView.swift:723",
-    "TravelModeView.swift:795",
+    "TravelModeView.swift:726",
+    "TravelModeView.swift:798",
     "TravelNewTripSheet.swift:81"
    ],
    "args": [],
@@ -55685,7 +55747,7 @@
    "ko": "여행 공유",
    "en": "Share trip",
    "files": [
-    "TravelModeView.swift:823",
+    "TravelModeView.swift:826",
     "TripSharePanel.swift:35"
    ],
    "args": [],
@@ -55748,8 +55810,8 @@
    "ko": "여행 메뉴",
    "en": "Trip menu",
    "files": [
-    "TravelModeView.swift:702",
-    "TravelModeView.swift:800"
+    "TravelModeView.swift:705",
+    "TravelModeView.swift:803"
    ],
    "args": [],
    "targets": [
@@ -55773,7 +55835,7 @@
    "ko": "여행 목록으로",
    "en": "Back to trips",
    "files": [
-    "TravelModeView.swift:783"
+    "TravelModeView.swift:786"
    ],
    "args": [],
    "targets": [
@@ -56039,7 +56101,7 @@
    "ko": "여행 중",
    "en": "On trip",
    "files": [
-    "TravelModeView.swift:601"
+    "TravelModeView.swift:604"
    ],
    "args": [],
    "targets": [
@@ -56052,7 +56114,7 @@
    "en": "Delete trip",
    "files": [
     "TravelModeView.swift:166",
-    "TravelModeView.swift:726"
+    "TravelModeView.swift:729"
    ],
    "args": [],
    "targets": [
@@ -56138,7 +56200,7 @@
    "ko": "여행",
    "en": "Trips",
    "files": [
-    "TravelModeView.swift:626"
+    "TravelModeView.swift:629"
    ],
    "args": [],
    "targets": [
@@ -56283,8 +56345,8 @@
    "ko": "연결 끊음",
    "en": "Disconnected",
    "files": [
-    "AssistantCommandRunner.swift:445",
-    "AssistantCommandRunner.swift:450"
+    "AssistantCommandRunner.swift:447",
+    "AssistantCommandRunner.swift:452"
    ],
    "args": [],
    "targets": [
@@ -56670,7 +56732,7 @@
    "en": "Connections",
    "files": [
     "MapHomeNLEClipFactory.swift:307",
-    "MapHomeView+Menu.swift:445"
+    "MapHomeView+Menu.swift:446"
    ],
    "args": [],
    "targets": [
@@ -56966,7 +57028,7 @@
    "ko": "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
    "en": "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.",
    "files": [
-    "MapHomeAIMiniChat.swift:657"
+    "MapHomeAIMiniChat.swift:660"
    ],
    "args": [],
    "targets": [
@@ -56978,7 +57040,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:916"
+    "MapHomeAIMiniChat.swift:906"
    ],
    "args": [
     "handled"
@@ -57028,7 +57090,7 @@
    "ko": "연결한 AI",
    "en": "Connected AI",
    "files": [
-    "MapHomeAIMiniChat.swift:455"
+    "MapHomeAIMiniChat.swift:458"
    ],
    "args": [],
    "targets": [
@@ -57340,7 +57402,7 @@
    "ko": "열 편집",
    "en": "Edit columns",
    "files": [
-    "TravelModeView.swift:847",
+    "TravelModeView.swift:850",
     "TravelNewTripSheet.swift:270"
    ],
    "args": [],
@@ -58010,7 +58072,7 @@
    "ko": "오늘 날짜로 이동",
    "en": "Go to today",
    "files": [
-    "MapHomeView+Support2.swift:569"
+    "MapHomeView+Support2.swift:563"
    ],
    "args": [],
    "targets": [
@@ -58022,7 +58084,7 @@
    "ko": "오늘 당일치기",
    "en": "Day trip today",
    "files": [
-    "TravelModeView.swift:737"
+    "TravelModeView.swift:740"
    ],
    "args": [],
    "targets": [
@@ -58106,8 +58168,8 @@
    "ko": "오늘 요약",
    "en": "Today's summary",
    "files": [
-    "MapHomeAIMiniChat.swift:368",
-    "MapHomeAIMiniChat.swift:370"
+    "MapHomeAIMiniChat.swift:371",
+    "MapHomeAIMiniChat.swift:373"
    ],
    "args": [],
    "targets": [
@@ -58256,7 +58318,7 @@
    "ko": "오늘",
    "en": "Today",
    "files": [
-    "LedgerMemoPanel.swift:251",
+    "LedgerMemoPanel.swift:277",
     "MapHomeAIOnDevice.swift:121",
     "MapHomeAIOnDevice.swift:146"
    ],
@@ -58582,7 +58644,7 @@
    "ko": "외부 AI에게 맡기기",
    "en": "Hand to your AI",
    "files": [
-    "MapHomeAIMiniChat.swift:316"
+    "MapHomeAIMiniChat.swift:319"
    ],
    "args": [],
    "targets": [
@@ -58594,7 +58656,7 @@
    "ko": "외출 시간",
    "en": "Time away",
    "files": [
-    "MapHomeCalendarPolicies.swift:77"
+    "MapHomeCalendarPolicies.swift:81"
    ],
    "args": [],
    "targets": [
@@ -58630,7 +58692,7 @@
    "ko": "외화 되팔기 손실 ({0})",
    "en": "Loss selling back {0}",
    "files": [
-    "LedgerCore.swift:339"
+    "LedgerCore.swift:371"
    ],
    "args": [
     "sale.currency"
@@ -58644,7 +58706,7 @@
    "ko": "외화 되팔기 이익 ({0})",
    "en": "Gain selling back {0}",
    "files": [
-    "LedgerCore.swift:340"
+    "LedgerCore.swift:372"
    ],
    "args": [
     "sale.currency"
@@ -58763,8 +58825,8 @@
    "ko": "요청을 완료하지 못했습니다. 다시 시도해 주세요.",
    "en": "Couldn't finish the request. Please try again.",
    "files": [
-    "PermissionOnboardingSheet.swift:348",
-    "PermissionOnboardingSheet.swift:384"
+    "PermissionOnboardingSheet.swift:362",
+    "PermissionOnboardingSheet.swift:402"
    ],
    "args": [],
    "targets": [
@@ -58828,7 +58890,7 @@
    "ko": "우리집 ({0})",
    "en": "Our home ({0})",
    "files": [
-    "MapHomeGrowthPolicy.swift:396"
+    "MapHomeGrowthPolicy.swift:397"
    ],
    "args": [
     "name"
@@ -58871,7 +58933,7 @@
    "en": "Exercise",
    "files": [
     "AssistantMoreActions.swift:33",
-    "MapHomeInteractionPolicy.swift:454",
+    "MapHomeInteractionPolicy.swift:456",
     "MapHomeLaunchPrompts.swift:609"
    ],
    "args": [],
@@ -58899,7 +58961,7 @@
    "ko": "운동시간 카운터",
    "en": "Exercise time counter",
    "files": [
-    "MapHomeInteractionPolicy.swift:441"
+    "MapHomeInteractionPolicy.swift:443"
    ],
    "args": [],
    "targets": [
@@ -58911,7 +58973,7 @@
    "ko": "운동시간",
    "en": "Exercise",
    "files": [
-    "MapHomeCalendarPolicies.swift:66"
+    "MapHomeCalendarPolicies.swift:70"
    ],
    "args": [],
    "targets": [
@@ -58949,7 +59011,7 @@
    "ko": "운전 거리",
    "en": "Driving",
    "files": [
-    "MapHomeCalendarPolicies.swift:75"
+    "MapHomeCalendarPolicies.swift:79"
    ],
    "args": [],
    "targets": [
@@ -59082,7 +59144,7 @@
    "en": " KRW",
    "files": [
     "MapHomeAITripDraftPreview.swift:89",
-    "MapHomeView+RecordSearch.swift:142"
+    "MapHomeView+RecordSearch.swift:143"
    ],
    "args": [],
    "targets": [
@@ -59243,7 +59305,7 @@
    "ko": "위아래로 쓸어 넘기고, 두 번 눌러 크게 봅니다",
    "en": "Swipe up or down to change, double-tap to enlarge",
    "files": [
-    "MapHomePhotoLayer.swift:738"
+    "MapHomePhotoLayer.swift:741"
    ],
    "args": [],
    "targets": [
@@ -59255,7 +59317,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:575"
+    "AppModel+Backup.swift:576"
    ],
    "args": [],
    "targets": [
@@ -59267,7 +59329,7 @@
    "ko": "위젯 데이터를 갱신하지 못했습니다. {0}",
    "en": "Could not update widget data. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:539"
+    "AppModel+WidgetLiveActivity.swift:540"
    ],
    "args": [
     "error.localizedDescription"
@@ -59281,7 +59343,7 @@
    "ko": "위젯 요청을 반영하지 못했습니다. {0}",
    "en": "Could not apply the widget request. {0}",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:393"
+    "AppModel+WidgetLiveActivity.swift:394"
    ],
    "args": [
     "error.localizedDescription"
@@ -59392,7 +59454,7 @@
    "ko": "위치 권한이 모자라요",
    "en": "Location access is limited",
    "files": [
-    "MapHomeView+Menu.swift:508"
+    "MapHomeView+Menu.swift:509"
    ],
    "args": [],
    "targets": [
@@ -59428,7 +59490,7 @@
    "ko": "위치 기록을 기다리는 중",
    "en": "Waiting for location",
    "files": [
-    "MapHomeView+Menu.swift:509"
+    "MapHomeView+Menu.swift:510"
    ],
    "args": [],
    "targets": [
@@ -59490,7 +59552,7 @@
    "ko": "위치 목록",
    "en": "Location list",
    "files": [
-    "MapHomeView+Menu.swift:916"
+    "MapHomeView+Menu.swift:917"
    ],
    "args": [],
    "targets": [
@@ -59626,7 +59688,7 @@
    "ko": "위치 이름을 입력해 주세요.",
    "en": "Enter a location name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:530"
+    "AppModel+FrequentPlaces.swift:532"
    ],
    "args": [],
    "targets": [
@@ -59712,7 +59774,7 @@
    "ko": "위치 좌표를 확인해 주세요.",
    "en": "Check the location coordinates.",
    "files": [
-    "AppModel+FrequentPlaces.swift:537"
+    "AppModel+FrequentPlaces.swift:539"
    ],
    "args": [],
    "targets": [
@@ -59761,7 +59823,7 @@
    "ko": "위치 항상 허용",
    "en": "Always Location",
    "files": [
-    "MapHomeView+Support2.swift:903"
+    "MapHomeView+Support2.swift:897"
    ],
    "args": [],
    "targets": [
@@ -59785,9 +59847,9 @@
    "ko": "위치",
    "en": "Location",
    "files": [
-    "WidgetShared.swift:72",
+    "WidgetShared.swift:75",
     "MapHomeStickerEditor.swift:628",
-    "MapHomeView+Menu.swift:903"
+    "MapHomeView+Menu.swift:904"
    ],
    "args": [],
    "targets": [
@@ -59983,7 +60045,7 @@
    "ko": "음성 받아쓰기",
    "en": "Voice dictation",
    "files": [
-    "VoiceMemoServices.swift:509"
+    "VoiceMemoServices.swift:524"
    ],
    "args": [],
    "targets": [
@@ -60049,7 +60111,7 @@
    "ko": "음악을 넣지 못해 음악 없이 저장했습니다.",
    "en": "Couldn't add music, so the video was saved without it.",
    "files": [
-    "MapHomeView+Playback.swift:187"
+    "MapHomeView+Playback.swift:191"
    ],
    "args": [],
    "targets": [
@@ -60323,6 +60385,18 @@
    ]
   },
   {
+   "key": "이 기기에서 쓴 앱과 시간을 하루 타임라인에 보여주고, 워치 없이 잰 수면이 깨어 있던 시간을 가려내는 보조 근거로 씁니다. 기록은 이 기기 밖으로 나가지 않습니다.|Shows the apps and time used on this device on your day timeline and helps the watch-free sleep estimate tell when you were awake. Nothing leaves this device.",
+   "ko": "이 기기에서 쓴 앱과 시간을 하루 타임라인에 보여주고, 워치 없이 잰 수면이 깨어 있던 시간을 가려내는 보조 근거로 씁니다. 기록은 이 기기 밖으로 나가지 않습니다.",
+   "en": "Shows the apps and time used on this device on your day timeline and helps the watch-free sleep estimate tell when you were awake. Nothing leaves this device.",
+   "files": [
+    "PermissionOnboardingSheet.swift:69"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "이 기기에서 정리된 달이라 기존 백업을 건드리지 않았습니다.|This month was cleared from this device; the backup was not touched.",
    "ko": "이 기기에서 정리된 달이라 기존 백업을 건드리지 않았습니다.",
    "en": "This month was cleared from this device; the backup was not touched.",
@@ -60339,7 +60413,7 @@
    "ko": "이 기기에서 지원 안 함",
    "en": "Not supported on this device",
    "files": [
-    "ScreenTimeUsageService.swift:31"
+    "ScreenTimeUsageService.swift:59"
    ],
    "args": [],
    "targets": [
@@ -60376,7 +60450,7 @@
    "ko": "이 기기에서는 앱 사용시간 연동을 사용할 수 없습니다.",
    "en": "App usage integration is unavailable on this device.",
    "files": [
-    "ScreenTimeUsageService.swift:607"
+    "ScreenTimeUsageService.swift:643"
    ],
    "args": [],
    "targets": [
@@ -61007,7 +61081,7 @@
    "ko": "이 위치로",
    "en": "Use this spot",
    "files": [
-    "MapHomeView+Memos.swift:570"
+    "MapHomeView+Memos.swift:581"
    ],
    "args": [],
    "targets": [
@@ -61237,7 +61311,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:952"
+    "MapHomeAIMiniChat.swift:942"
    ],
    "args": [],
    "targets": [
@@ -61394,7 +61468,7 @@
    "ko": "이동 횟수",
    "en": "Trips",
    "files": [
-    "MapHomeCalendarPolicies.swift:70"
+    "MapHomeCalendarPolicies.swift:74"
    ],
    "args": [],
    "targets": [
@@ -61418,7 +61492,7 @@
    "ko": "이동",
    "en": "Movement",
    "files": [
-    "WidgetShared.swift:74",
+    "WidgetShared.swift:77",
     "MapHomeStickmanAction.swift:180",
     "AppModel+WidgetLiveActivity.swift:106"
    ],
@@ -61471,7 +61545,7 @@
    "ko": "이동거리 카운터",
    "en": "Distance counter",
    "files": [
-    "MapHomeInteractionPolicy.swift:437"
+    "MapHomeInteractionPolicy.swift:439"
    ],
    "args": [],
    "targets": [
@@ -61483,7 +61557,7 @@
    "ko": "이동거리",
    "en": "Distance",
    "files": [
-    "MapHomeCalendarPolicies.swift:68"
+    "MapHomeCalendarPolicies.swift:72"
    ],
    "args": [],
    "targets": [
@@ -61507,7 +61581,7 @@
    "ko": "이동시간",
    "en": "Travel",
    "files": [
-    "MapHomeCalendarPolicies.swift:63"
+    "MapHomeCalendarPolicies.swift:67"
    ],
    "args": [],
    "targets": [
@@ -61520,7 +61594,7 @@
    "en": "Find transport",
    "files": [
     "TransportSearchSheet.swift:54",
-    "TravelModeView.swift:845"
+    "TravelModeView.swift:848"
    ],
    "args": [],
    "targets": [
@@ -61616,7 +61690,7 @@
    "ko": "이름 없는 여행",
    "en": "Untitled trip",
    "files": [
-    "TravelModeView.swift:615"
+    "TravelModeView.swift:618"
    ],
    "args": [],
    "targets": [
@@ -61825,7 +61899,7 @@
    "ko": "이미 보낸 말이에요.",
    "en": "Already sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:1094"
+    "MapHomeAIMiniChat.swift:1089"
    ],
    "args": [],
    "targets": [
@@ -61862,7 +61936,7 @@
    "ko": "이미 잡혀 있는 일정을 시간표에 함께 보여줍니다.",
    "en": "Shows your existing events alongside your schedule.",
    "files": [
-    "PermissionOnboardingSheet.swift:75"
+    "PermissionOnboardingSheet.swift:81"
    ],
    "args": [],
    "targets": [
@@ -62005,7 +62079,7 @@
    "ko": "이번 달",
    "en": "This month",
    "files": [
-    "LedgerMemoPanel.swift:254"
+    "LedgerMemoPanel.swift:280"
    ],
    "args": [],
    "targets": [
@@ -62059,7 +62133,7 @@
    "ko": "이전 날짜",
    "en": "Previous date",
    "files": [
-    "MapHomeView+Support2.swift:634",
+    "MapHomeView+Support2.swift:628",
     "PlanRealityView.swift:236"
    ],
    "args": [],
@@ -62185,7 +62259,7 @@
    "en": "Check your internet connection.",
    "files": [
     "AssistantConverseView.swift:269",
-    "MapHomeAIMiniChat.swift:1096"
+    "MapHomeAIMiniChat.swift:1091"
    ],
    "args": [],
    "targets": [
@@ -62259,7 +62333,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:290"
+    "AppModel+Backup.swift:291"
    ],
    "args": [],
    "targets": [
@@ -62345,8 +62419,8 @@
    "ko": "일상으로 돌아가기",
    "en": "Back to everyday",
    "files": [
-    "TravelModeView.swift:624",
-    "TravelModeView.swift:837"
+    "TravelModeView.swift:627",
+    "TravelModeView.swift:840"
    ],
    "args": [],
    "targets": [
@@ -62475,7 +62549,7 @@
    "ko": "일정 넣기",
    "en": "Add plan",
    "files": [
-    "TravelModeView.swift:843",
+    "TravelModeView.swift:846",
     "TravelPlanTable.swift:566",
     "TravelQuickEntrySheet.swift:253"
    ],
@@ -62501,7 +62575,7 @@
    "ko": "일정 메모 {0}",
    "en": "Schedule memo {0}",
    "files": [
-    "MapHomeView+Memos.swift:136"
+    "MapHomeView+Memos.swift:145"
    ],
    "args": [
     "memo.title"
@@ -62660,7 +62734,7 @@
    "ko": "일정 추가",
    "en": "Add plan",
    "files": [
-    "MapHomeAIMiniChat.swift:363"
+    "MapHomeAIMiniChat.swift:366"
    ],
    "args": [],
    "targets": [
@@ -62684,7 +62758,7 @@
    "ko": "일정",
    "en": "Plan",
    "files": [
-    "MapHomeAIMiniChat.swift:240",
+    "MapHomeAIMiniChat.swift:243",
     "MapHomeAIOnDevice.swift:89",
     "TravelPlanTable.swift:383"
    ],
@@ -62698,7 +62772,7 @@
    "ko": "일정",
    "en": "Schedule",
    "files": [
-    "WidgetShared.swift:70",
+    "WidgetShared.swift:73",
     "AssistantConverseView.swift:280",
     "AssistantDigest.swift:79"
    ],
@@ -62750,7 +62824,7 @@
    "ko": "일정에 가안 넣기",
    "en": "Add draft to plan",
    "files": [
-    "MapHomeAIMiniChat.swift:289"
+    "MapHomeAIMiniChat.swift:292"
    ],
    "args": [],
    "targets": [
@@ -63117,7 +63191,7 @@
    "ko": "자동 기록 권한",
    "en": "Automatic recording permissions",
    "files": [
-    "MapHomeView+Support2.swift:821"
+    "MapHomeView+Support2.swift:815"
    ],
    "args": [],
    "targets": [
@@ -63443,7 +63517,7 @@
    "ko": "자주 가는 곳",
    "en": "Frequent place",
    "files": [
-    "AppModel+FrequentPlaces.swift:713"
+    "AppModel+FrequentPlaces.swift:716"
    ],
    "args": [],
    "targets": [
@@ -63627,7 +63701,7 @@
    "ko": "잠금화면 · 실시간 현황",
    "en": "Lock Screen · Live Activities",
    "files": [
-    "PermissionOnboardingSheet.swift:191"
+    "PermissionOnboardingSheet.swift:197"
    ],
    "args": [],
    "targets": [
@@ -63805,7 +63879,7 @@
    "ko": "장소 이름을 입력해 주세요.",
    "en": "Enter a place name.",
    "files": [
-    "AppModel+FrequentPlaces.swift:467"
+    "AppModel+FrequentPlaces.swift:469"
    ],
    "args": [],
    "targets": [
@@ -63940,7 +64014,7 @@
    "en": "Record playback",
    "files": [
     "MapHomeScreenRecording.swift:703",
-    "MapHomeView+Support2.swift:584"
+    "MapHomeView+Support2.swift:578"
    ],
    "args": [],
    "targets": [
@@ -63953,7 +64027,7 @@
    "en": "Play",
    "files": [
     "FirstRunGuideStage.swift:648",
-    "MapHomeView+Support2.swift:436",
+    "MapHomeView+Support2.swift:437",
     "FirstRunTutorialGuides.swift:34"
    ],
    "args": [],
@@ -64003,7 +64077,7 @@
    "ko": "저장 공간이 부족해요. 1.2GB 이상 비워 주세요.",
    "en": "Not enough storage. Free up at least 1.2 GB.",
    "files": [
-    "VoiceMemoServices.swift:538"
+    "VoiceMemoServices.swift:553"
    ],
    "args": [],
    "targets": [
@@ -64251,7 +64325,7 @@
    "ko": "적용",
    "en": "Apply",
    "files": [
-    "MapHomeAIMiniChat.swift:286",
+    "MapHomeAIMiniChat.swift:289",
     "MapHomeNLEClipEditor.swift:245"
    ],
    "args": [],
@@ -64452,7 +64526,7 @@
    "ko": "전체 건너뛰기",
    "en": "Skip all",
    "files": [
-    "PermissionOnboardingSheet.swift:163"
+    "PermissionOnboardingSheet.swift:169"
    ],
    "args": [],
    "targets": [
@@ -64540,7 +64614,7 @@
    "ko": "접기",
    "en": "Collapse",
    "files": [
-    "MapHomeView+Memos.swift:253"
+    "MapHomeView+Memos.swift:264"
    ],
    "args": [],
    "targets": [
@@ -64840,7 +64914,7 @@
    "ko": "정확한 위치",
    "en": "Precise Location",
    "files": [
-    "MapHomeView+Support2.swift:905"
+    "MapHomeView+Support2.swift:899"
    ],
    "args": [],
    "targets": [
@@ -65034,7 +65108,7 @@
    "ko": "종료",
    "en": "Stopped",
    "files": [
-    "MapHomeView+Support2.swift:932"
+    "MapHomeView+Support2.swift:926"
    ],
    "args": [],
    "targets": [
@@ -65097,7 +65171,7 @@
    "ko": "종일",
    "en": "All day",
    "files": [
-    "LedgerMemoPanel.swift:496",
+    "LedgerMemoPanel.swift:522",
     "MapHomeTodayCalendar.swift:238"
    ],
    "args": [],
@@ -65148,8 +65222,8 @@
    "ko": "좌우로 밀면 고치거나 지울 수 있어요",
    "en": "Swipe sideways to edit or delete",
    "files": [
-    "MapHomeView+Memos.swift:332",
-    "MapHomeView+Memos.swift:360"
+    "MapHomeView+Memos.swift:343",
+    "MapHomeView+Memos.swift:371"
    ],
    "args": [],
    "targets": [
@@ -65451,7 +65525,7 @@
    "ko": "준비물",
    "en": "Prep items",
    "files": [
-    "TravelModeView.swift:825",
+    "TravelModeView.swift:828",
     "TravelPrepSheet.swift:34"
    ],
    "args": [],
@@ -65734,7 +65808,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:1009"
+    "MapHomeAIMiniChat.swift:999"
    ],
    "args": [],
    "targets": [
@@ -65746,7 +65820,7 @@
    "ko": "지금 있는 곳과 하던 일에 메모로 남겼어요.",
    "en": "Saved as a memo at your current place and activity.",
    "files": [
-    "MapHomeAIMiniChat.swift:996"
+    "MapHomeAIMiniChat.swift:986"
    ],
    "args": [],
    "targets": [
@@ -65770,7 +65844,7 @@
    "ko": "지금 확인할 것이 없어요.",
    "en": "Nothing to check right now.",
    "files": [
-    "MapHomeView+Memos.swift:378"
+    "MapHomeView+Memos.swift:389"
    ],
    "args": [],
    "targets": [
@@ -65807,7 +65881,7 @@
    "ko": "지금 활동을 잠금화면과 다이나믹 아일랜드에 보여줍니다.",
    "en": "Shows your current activity on the Lock Screen and Dynamic Island.",
    "files": [
-    "PermissionOnboardingSheet.swift:194"
+    "PermissionOnboardingSheet.swift:200"
    ],
    "args": [],
    "targets": [
@@ -65921,7 +65995,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:255",
-    "MapHomeAIMiniChat.swift:960"
+    "MapHomeAIMiniChat.swift:950"
    ],
    "args": [],
    "targets": [
@@ -65981,7 +66055,7 @@
    "ko": "지난 여행",
    "en": "Past",
    "files": [
-    "TravelModeView.swift:603"
+    "TravelModeView.swift:606"
    ],
    "args": [],
    "targets": [
@@ -66041,7 +66115,7 @@
    "ko": "지도 검색에서 「{0}」 찾기",
    "en": "Search the map for \"{0}\"",
    "files": [
-    "MapHomeAIMiniChat.swift:223"
+    "MapHomeAIMiniChat.swift:226"
    ],
    "args": [
     "search.query"
@@ -66139,7 +66213,7 @@
    "ko": "지도 스타일 선택",
    "en": "Choose map style",
    "files": [
-    "MapHomeView+Menu.swift:1048"
+    "MapHomeView+Menu.swift:1049"
    ],
    "args": [],
    "targets": [
@@ -66151,7 +66225,7 @@
    "ko": "지도 스타일",
    "en": "Map style",
    "files": [
-    "MapHomeView+Menu.swift:1043"
+    "MapHomeView+Menu.swift:1044"
    ],
    "args": [],
    "targets": [
@@ -66339,7 +66413,7 @@
    "en": "Map",
    "files": [
     "FirstRunAIConnectPage.swift:140",
-    "MapHomeAIMiniChat.swift:238",
+    "MapHomeAIMiniChat.swift:241",
     "MapHomeScreenRecording.swift:725"
    ],
    "args": [],
@@ -66376,7 +66450,7 @@
    "ko": "지도를 움직여 핀 위치를 맞추세요",
    "en": "Move the map to place the pin",
    "files": [
-    "MapHomeView+Memos.swift:533"
+    "MapHomeView+Memos.swift:544"
    ],
    "args": [],
    "targets": [
@@ -66610,7 +66684,7 @@
    "ko": "지우기",
    "en": "Delete",
    "files": [
-    "VoiceMemoServices.swift:528",
+    "VoiceMemoServices.swift:543",
     "LedgerSheet.swift:51",
     "LedgerSheet.swift:454"
    ],
@@ -66712,7 +66786,7 @@
    "ko": "지출 기록",
    "en": "Log expense",
    "files": [
-    "MapHomeAIMiniChat.swift:358"
+    "MapHomeAIMiniChat.swift:361"
    ],
    "args": [],
    "targets": [
@@ -66724,7 +66798,7 @@
    "ko": "지출 넣기",
    "en": "Add expense",
    "files": [
-    "TravelModeView.swift:846",
+    "TravelModeView.swift:849",
     "TravelPlanTable.swift:581",
     "TravelPlanTable.swift:743"
    ],
@@ -66738,7 +66812,7 @@
    "ko": "지출 넣기",
    "en": "Add spending",
    "files": [
-    "LedgerMemoPanel.swift:177",
+    "LedgerMemoPanel.swift:181",
     "MapHomeMenuShortcuts.swift:27"
    ],
    "args": [],
@@ -66792,7 +66866,7 @@
    "en": "Spent",
    "files": [
     "LedgerSheet.swift:259",
-    "MapHomeInteractionPolicy.swift:455"
+    "MapHomeInteractionPolicy.swift:457"
    ],
    "args": [],
    "targets": [
@@ -67034,8 +67108,8 @@
    "ko": "직접 쓰기",
    "en": "Write",
    "files": [
-    "MapHomeAIMiniChat.swift:343",
-    "MapHomeAIMiniChat.swift:345"
+    "MapHomeAIMiniChat.swift:346",
+    "MapHomeAIMiniChat.swift:348"
    ],
    "args": [],
    "targets": [
@@ -67210,7 +67284,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:583"
+    "AppModel+Backup.swift:584"
    ],
    "args": [],
    "targets": [
@@ -67402,7 +67476,7 @@
    "ko": "집으로 옮기고 하루 요약을 엽니다",
    "en": "Moves to home and opens the day summary",
    "files": [
-    "MapHomeView+Support2.swift:427"
+    "MapHomeView+Support2.swift:428"
    ],
    "args": [],
    "targets": [
@@ -67831,7 +67905,7 @@
    "ko": "초대로 참여",
    "en": "Join with an invite",
    "files": [
-    "TravelModeView.swift:631"
+    "TravelModeView.swift:634"
    ],
    "args": [],
    "targets": [
@@ -68085,11 +68159,24 @@
    "ko": "추적 끝냄",
    "en": "Tracking stopped",
    "files": [
-    "AssistantCommandRunner.swift:431"
+    "AssistantCommandRunner.swift:433"
    ],
    "args": [],
    "targets": [
     "TaptionPlan"
+   ]
+  },
+  {
+   "key": "추정|estimated",
+   "ko": "추정",
+   "en": "estimated",
+   "files": [
+    "SleepProvenance.swift:47"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan",
+    "TaptionPlanWidget"
    ]
   },
   {
@@ -68464,7 +68551,7 @@
    "en": "Hobby",
    "files": [
     "AssistantMoreActions.swift:32",
-    "MapHomeInteractionPolicy.swift:453",
+    "MapHomeInteractionPolicy.swift:455",
     "MapHomeLaunchPrompts.swift:608"
    ],
    "args": [],
@@ -68480,7 +68567,7 @@
    "ko": "취미시간 카운터",
    "en": "Hobby time counter",
    "files": [
-    "MapHomeInteractionPolicy.swift:440"
+    "MapHomeInteractionPolicy.swift:442"
    ],
    "args": [],
    "targets": [
@@ -68492,7 +68579,7 @@
    "ko": "취미시간",
    "en": "Hobby",
    "files": [
-    "MapHomeCalendarPolicies.swift:67"
+    "MapHomeCalendarPolicies.swift:71"
    ],
    "args": [],
    "targets": [
@@ -68504,7 +68591,7 @@
    "ko": "취소",
    "en": "Cancel",
    "files": [
-    "VoiceMemoServices.swift:529",
+    "VoiceMemoServices.swift:544",
     "AIConsentViews.swift:106",
     "AssistantBubble.swift:458"
    ],
@@ -68519,7 +68606,7 @@
    "en": "Canceled",
    "files": [
     "FlightFare.swift:113",
-    "LedgerMemoPanel.swift:283",
+    "LedgerMemoPanel.swift:309",
     "LedgerSheet.swift:351"
    ],
    "args": [],
@@ -68711,7 +68798,7 @@
    "ko": "카드로 짜기",
    "en": "Plan with cards",
    "files": [
-    "TravelModeView.swift:733"
+    "TravelModeView.swift:736"
    ],
    "args": [],
    "targets": [
@@ -69032,7 +69119,7 @@
    "en": "Calendar",
    "files": [
     "FirstRunTutorialGuides.swift:698",
-    "PermissionOnboardingSheet.swift:74",
+    "PermissionOnboardingSheet.swift:80",
     "AppModel.swift:375"
    ],
    "args": [],
@@ -69045,7 +69132,7 @@
    "ko": "캘린더를 연결하지 못했습니다. {0}",
    "en": "Could not connect Calendar. {0}",
    "files": [
-    "AppModel+Permissions.swift:406"
+    "AppModel+Permissions.swift:413"
    ],
    "args": [
     "error.localizedDescription"
@@ -69200,7 +69287,7 @@
    "ko": "켜짐",
    "en": "On",
    "files": [
-    "PermissionOnboardingSheet.swift:203"
+    "PermissionOnboardingSheet.swift:209"
    ],
    "args": [],
    "targets": [
@@ -69224,7 +69311,7 @@
    "ko": "켤 때 보일 하루",
    "en": "Saved startup day",
    "files": [
-    "AppModel+Backup.swift:474"
+    "AppModel+Backup.swift:475"
    ],
    "args": [],
    "targets": [
@@ -70159,7 +70246,7 @@
    "en": "Display",
    "files": [
     "MapHomeMenuShortcuts.swift:14",
-    "MapHomeView+Menu.swift:1015"
+    "MapHomeView+Menu.swift:1016"
    ],
    "args": [],
    "targets": [
@@ -70410,18 +70497,6 @@
    ]
   },
   {
-   "key": "하루 요약 띠|Day summary bar",
-   "ko": "하루 요약 띠",
-   "en": "Day summary bar",
-   "files": [
-    "MapHomeView+Menu.swift:1069"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "하루 요약 접기|Collapse day summary",
    "ko": "하루 요약 접기",
    "en": "Collapse day summary",
@@ -70475,8 +70550,8 @@
    "en": "Day summary",
    "files": [
     "AssistantRelay.swift:8",
-    "MapHomeDaySummaryBand.swift:70",
-    "FirstRunTutorialGuides.swift:62"
+    "LedgerMemoPanel.swift:201",
+    "MapHomeDaySummaryBand.swift:70"
    ],
    "args": [],
    "targets": [
@@ -70536,7 +70611,7 @@
    "ko": "하루 지출 카운터",
    "en": "Daily spending counter",
    "files": [
-    "MapHomeInteractionPolicy.swift:442"
+    "MapHomeInteractionPolicy.swift:444"
    ],
    "args": [],
    "targets": [
@@ -70548,7 +70623,7 @@
    "ko": "하루 지출",
    "en": "Daily spending",
    "files": [
-    "LedgerMemoPanel.swift:401"
+    "LedgerMemoPanel.swift:427"
    ],
    "args": [],
    "targets": [
@@ -70663,7 +70738,7 @@
    "ko": "하루는 알아서 기록됩니다",
    "en": "Your day records itself",
    "files": [
-    "PermissionOnboardingSheet.swift:140"
+    "PermissionOnboardingSheet.swift:146"
    ],
    "args": [],
    "targets": [
@@ -70760,7 +70835,7 @@
    "ko": "학습",
    "en": "Study",
    "files": [
-    "MapHomeInteractionPolicy.swift:452"
+    "MapHomeInteractionPolicy.swift:454"
    ],
    "args": [],
    "targets": [
@@ -70784,7 +70859,7 @@
    "ko": "학습시간 카운터",
    "en": "Study time counter",
    "files": [
-    "MapHomeInteractionPolicy.swift:439"
+    "MapHomeInteractionPolicy.swift:441"
    ],
    "args": [],
    "targets": [
@@ -70873,7 +70948,7 @@
    "ko": "한 번 누르면 날짜 줄을 펼칩니다",
    "en": "Tap to show the date strip",
    "files": [
-    "MapHomeView+Support2.swift:494"
+    "MapHomeView+Support2.swift:495"
    ],
    "args": [],
    "targets": [
@@ -70885,7 +70960,7 @@
    "ko": "한 번 누르면 오늘로 돌아갑니다",
    "en": "Tap to return to today",
    "files": [
-    "MapHomeView+Support2.swift:495"
+    "MapHomeView+Support2.swift:496"
    ],
    "args": [],
    "targets": [
@@ -70945,7 +71020,7 @@
    "ko": "한도 초과로 거절됨(429) · 나중에 다시{0}",
    "en": "Rate limited (429) · try again later{0}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:163"
+    "PostHogDiagnosticsUploader.swift:164"
    ],
    "args": [
     "detail"
@@ -70959,7 +71034,7 @@
    "ko": "한도·결제로 거절됨({0}){1}",
    "en": "Rejected for quota or billing ({0}){1}",
    "files": [
-    "PostHogDiagnosticsUploader.swift:164"
+    "PostHogDiagnosticsUploader.swift:165"
    ],
    "args": [
     "code",
@@ -71196,7 +71271,7 @@
    "ko": "합계 ",
    "en": "Total ",
    "files": [
-    "MapHomeView+RecordSearch.swift:142"
+    "MapHomeView+RecordSearch.swift:143"
    ],
    "args": [],
    "targets": [
@@ -71368,7 +71443,7 @@
    "en": "Find a flight",
    "files": [
     "FlightPickerSheet.swift:100",
-    "TravelModeView.swift:844"
+    "TravelModeView.swift:847"
    ],
    "args": [],
    "targets": [
@@ -71478,7 +71553,7 @@
    "ko": "항상 허용",
    "en": "Always",
    "files": [
-    "FirstRunTutorialPolicy.swift:196"
+    "FirstRunTutorialPolicy.swift:200"
    ],
    "args": [],
    "targets": [
@@ -71538,7 +71613,7 @@
    "ko": "행동 분류 목록",
    "en": "Activity category list",
    "files": [
-    "MapHomeView+Menu.swift:672"
+    "MapHomeView+Menu.swift:673"
    ],
    "args": [],
    "targets": [
@@ -71550,7 +71625,7 @@
    "ko": "행동 분류",
    "en": "Activity categories",
    "files": [
-    "MapHomeView+Menu.swift:659"
+    "MapHomeView+Menu.swift:660"
    ],
    "args": [],
    "targets": [
@@ -71646,7 +71721,7 @@
    "ko": "허용됨",
    "en": "Allowed",
    "files": [
-    "FirstRunTutorialPolicy.swift:198"
+    "FirstRunTutorialPolicy.swift:202"
    ],
    "args": [],
    "targets": [
@@ -71659,8 +71734,8 @@
    "en": "Allow",
    "files": [
     "FirstRunTutorialGuides.swift:543",
-    "MapHomeView+Support2.swift:918",
-    "PermissionOnboardingSheet.swift:275"
+    "MapHomeView+Support2.swift:912",
+    "PermissionOnboardingSheet.swift:281"
    ],
    "args": [],
    "targets": [
@@ -71725,7 +71800,7 @@
    "ko": "현재 위치 기록 중",
    "en": "Recording current location",
    "files": [
-    "MapHomeView+Menu.swift:506"
+    "MapHomeView+Menu.swift:507"
    ],
    "args": [],
    "targets": [
@@ -71752,7 +71827,7 @@
    "en": "Location",
    "files": [
     "FirstRunGuideStage.swift:646",
-    "MapHomeView+Support2.swift:399",
+    "MapHomeView+Support2.swift:400",
     "FirstRunTutorialGuides.swift:27"
    ],
    "args": [],
@@ -71862,7 +71937,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:1012"
+    "MapHomeAIMiniChat.swift:1002"
    ],
    "args": [],
    "targets": [
@@ -72047,7 +72122,7 @@
    "ko": "화면 녹화",
    "en": "Screen recording",
    "files": [
-    "MapHomeView+Support.swift:344"
+    "MapHomeView+Support.swift:345"
    ],
    "args": [],
    "targets": [
@@ -72109,7 +72184,7 @@
    "ko": "화면",
    "en": "View",
    "files": [
-    "MapHomeView+Menu.swift:462"
+    "MapHomeView+Menu.swift:463"
    ],
    "args": [],
    "targets": [
@@ -72173,7 +72248,7 @@
    "ko": "확인 중",
    "en": "Checking",
    "files": [
-    "AppModel+WidgetLiveActivity.swift:144",
+    "AppModel+WidgetLiveActivity.swift:145",
     "WatchTodayCards.swift:86",
     "SensorCollectionLiveActivity.swift:171"
    ],
@@ -72280,7 +72355,7 @@
    "files": [
     "AssistantConnectView.swift:226",
     "AssistantPINSheet.swift:61",
-    "MapHomeView+Support.swift:350"
+    "MapHomeView+Support.swift:351"
    ],
    "args": [],
    "targets": [
@@ -72550,7 +72625,7 @@
    "ko": "활동 칼로리",
    "en": "Active calories",
    "files": [
-    "MapHomeCalendarPolicies.swift:78"
+    "MapHomeCalendarPolicies.swift:82"
    ],
    "args": [],
    "targets": [
@@ -72562,9 +72637,9 @@
    "ko": "활동",
    "en": "Activity",
    "files": [
-    "LiveActivityShared.swift:49",
-    "LiveActivityShared.swift:63",
-    "LiveActivityShared.swift:98"
+    "LiveActivityShared.swift:52",
+    "LiveActivityShared.swift:66",
+    "LiveActivityShared.swift:101"
    ],
    "args": [],
    "targets": [
@@ -72579,7 +72654,7 @@
    "ko": "활동과 이동 경로 불러오는 중",
    "en": "Loading activities and routes",
    "files": [
-    "AppShellLaunchGate.swift:135"
+    "AppShellLaunchGate.swift:139"
    ],
    "args": [],
    "targets": [
