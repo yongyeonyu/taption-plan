@@ -38,10 +38,7 @@ actor PlanNotificationScheduler {
         )
         content.sound = .default
         content.userInfo = ["planID": plan.id.uuidString]
-        let components = Calendar.autoupdatingCurrent.dateComponents(
-            [.year, .month, .day, .hour, .minute, .second],
-            from: plan.span.start
-        )
+        let components = Self.triggerComponents(for: plan.span.start)
         let trigger = UNCalendarNotificationTrigger(
             dateMatching: components,
             repeats: false
@@ -84,11 +81,10 @@ actor PlanNotificationScheduler {
         )
         for plan in desired {
             let identifier = Self.identifier(for: plan.id)
-            let existingDate = (
-                existingByID[identifier]?.trigger
-                    as? UNCalendarNotificationTrigger
-            )?.nextTriggerDate()
-            if let existingDate,
+            let existingTrigger = existingByID[identifier]?.trigger as? UNCalendarNotificationTrigger
+            let existingDate = existingTrigger?.nextTriggerDate()
+            // 예전에 시간대 없이 잡은 알림은 한 번 다시 잡는다(DBG1212A02).
+            if let existingDate, existingTrigger?.dateComponents.timeZone != nil,
                abs(existingDate.timeIntervalSince(plan.span.start)) < 1 {
                 continue
             }
@@ -113,6 +109,18 @@ actor PlanNotificationScheduler {
             .map(\.identifier)
             .filter { $0.hasPrefix(Self.identifierPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    /// 알림 시각. 시간대를 박아 같은 순간에 울리게 한다. 시간대가 없으면 「그 나라 벽시계 시각」으로 떠서,
+    /// 서울 14:00 계획이 파리에서는 파리 14:00에 울렸다(대표 선택 「같은 순간」, DBG1212A02).
+    nonisolated static func triggerComponents(
+        for date: Date, calendar: Calendar = .autoupdatingCurrent
+    ) -> DateComponents {
+        var components = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute, .second], from: date
+        )
+        components.timeZone = calendar.timeZone
+        return components
     }
 
     nonisolated static func identifier(for planID: UUID) -> String {

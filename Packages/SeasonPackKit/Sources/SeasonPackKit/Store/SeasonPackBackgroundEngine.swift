@@ -5,14 +5,30 @@ import Synchronization
 /// 요청은 인증·쿠키·쿼리·식별자 없는 `GET` 하나이며 이어 받기는 `URLSession`이 `Range`·`If-Range`(ETag)로 서버와 맞춘다.
 /// 앱이 죽은 사이에 끝난 파일도 `taskDescription`에 적어 둔 경로로 옮겨 두어 다음 실행이 곧바로 검증한다.
 public final class SeasonPackBackgroundEngine: NSObject, SeasonPackDownloadEngine, URLSessionDownloadDelegate, Sendable {
-    private struct Pending {
+    struct Pending {
         var continuation: CheckedContinuation<SeasonPackEngineOutcome, Never>
         var progress: @Sendable (Int64, Int64) -> Void
     }
-    private struct State {
+    struct State {
         var pending: [Int: Pending] = [:]
         var finishedFor: [Int: SeasonPackEngineOutcome] = [:]
+        /// 기다리는 쪽이 등록되기 전에 끝난 결과. 등록 때 곧바로 돌려준다. (DBG1212A02)
+        var unclaimed: [Int: SeasonPackEngineOutcome] = [:]
         var systemCompletion: (@MainActor @Sendable () -> Void)?
+
+        /// 기다림 등록. 이미 끝난 결과가 있으면 등록하지 않고 그 결과를 돌려준다. (DBG1212A02)
+        mutating func register(_ id: Int, _ waiter: Pending) -> SeasonPackEngineOutcome? {
+            if let done = unclaimed.removeValue(forKey: id) { return done }
+            pending[id] = waiter
+            return nil
+        }
+
+        /// 결과 전달. 기다리는 쪽이 있으면 꺼내 주고, 없으면 처음 결과만 남겨 둔다. (DBG1212A02)
+        mutating func settle(_ id: Int, _ outcome: SeasonPackEngineOutcome) -> Pending? {
+            if let waiter = pending.removeValue(forKey: id) { return waiter }
+            if unclaimed[id] == nil { unclaimed[id] = outcome }
+            return nil
+        }
     }
 
     private let identifier: String
@@ -58,8 +74,13 @@ public final class SeasonPackBackgroundEngine: NSObject, SeasonPackDownloadEngin
         if task.taskDescription == nil { task.taskDescription = destination.path }
         return await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<SeasonPackEngineOutcome, Never>) in
-                state.withLock { $0.pending[task.taskIdentifier] = Pending(continuation: continuation, progress: progress) }
-                task.resume()
+                // 등록 전에 끝났거나(이어 쓰는 작업) 미리 취소됐으면 남겨 둔 결과로 곧바로 끝낸다. (DBG1212A02)
+                let waiter = Pending(continuation: continuation, progress: progress)
+                if let early = state.withLock({ $0.register(task.taskIdentifier, waiter) }) {
+                    continuation.resume(returning: early)
+                } else {
+                    task.resume()
+                }
             }
         } onCancel: {
             task.cancel(byProducingResumeData: { [weak self] data in
@@ -69,7 +90,7 @@ public final class SeasonPackBackgroundEngine: NSObject, SeasonPackDownloadEngin
     }
 
     private func complete(_ id: Int, _ outcome: SeasonPackEngineOutcome) {
-        let pending = state.withLock { $0.pending.removeValue(forKey: id) }
+        let pending = state.withLock { $0.settle(id, outcome) }
         pending?.continuation.resume(returning: outcome)
     }
 

@@ -371,6 +371,8 @@ final class DictationModelStore {
 
     private(set) var state: State = .missing
     private var task: Task<Void, Never>?
+    /// DBG1212A02: 받기 세대. 지금 세대의 작업만 `task`·`state`를 바꾼다(지우기·다시 받기 뒤 옛 작업이 덮지 않게).
+    @ObservationIgnored private var generation = 0
 
     nonisolated static var root: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -416,11 +418,22 @@ final class DictationModelStore {
         guard Self.hasRoom(freeBytes: free) else { state = .noSpace; return }
         state = .downloading(0)
         TaptionDiagnosticsLog.record("voice_model_download_started")
+        generation += 1
+        let current = generation
         task = Task { @MainActor [weak self] in
             let ok = await Self.fetch(to: root) { [weak self] fraction in
-                Task { @MainActor [weak self] in self?.advance(fraction) }
+                Task { @MainActor [weak self] in self?.advance(fraction, generation: current) }
             }
             guard let self else { return }
+            // DBG1212A02: 취소됐거나 더 새 세대가 있으면 상태를 건드리지 않는다. 취소 뒤 새 받기도 없고
+            // 준비된 모델도 없으면, 취소 뒤에 마저 쓰인 파일을 지운다.
+            guard !Task.isCancelled, self.generation == current else {
+                if self.task == nil, self.state != .ready {
+                    try? FileManager.default.removeItem(at: root)
+                }
+                TaptionDiagnosticsLog.record("voice_model_download_discarded")
+                return
+            }
             self.task = nil
             self.state = ok && Self.isReady() ? .ready : .failed
             TaptionDiagnosticsLog.record(ok ? "voice_model_download_finished" : "voice_model_download_failed")
@@ -428,11 +441,13 @@ final class DictationModelStore {
         #endif
     }
 
-    private func advance(_ fraction: Double) {
+    private func advance(_ fraction: Double, generation: Int) {
+        guard generation == self.generation else { return }
         if case .downloading = state { state = .downloading(min(max(fraction, 0), 1)) }
     }
 
     func delete() {
+        generation += 1
         task?.cancel()
         task = nil
         try? FileManager.default.removeItem(at: Self.root)

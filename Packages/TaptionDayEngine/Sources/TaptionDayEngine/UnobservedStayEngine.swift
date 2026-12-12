@@ -125,13 +125,16 @@ public enum UnobservedStayEngine: Sendable {
         return overlaps.indices.max { overlaps[$0] < overlaps[$1] } ?? 0
     }
 
-    private static func mealSpans(of span: TimeSpan, calendar: Calendar) -> [TimeSpan] {
+    static func mealSpans(of span: TimeSpan, calendar: Calendar) -> [TimeSpan] {
         let day = calendar.startOfDay(for: span.start)
+        // 자정+시간 대신 그날 벽시계 시각. 서머타임 바뀌는 날 한 시간 밀리지 않게 한다. (DBG1212A02)
+        func wallClock(_ hours: Double) -> Date {
+            let minutes = Int((hours * 60).rounded())
+            return calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)
+                ?? day.addingTimeInterval(hours * 3_600)
+        }
         return mealHours.map { hours in
-            TimeSpan(
-                start: day.addingTimeInterval(hours.lowerBound * 3_600),
-                end: day.addingTimeInterval(hours.upperBound * 3_600)
-            )
+            TimeSpan(start: wallClock(hours.lowerBound), end: wallClock(hours.upperBound))
         }
     }
 

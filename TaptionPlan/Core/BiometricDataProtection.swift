@@ -22,6 +22,8 @@ enum BiometricDataProtectionError: LocalizedError {
     case invalidKey
     case invalidArchive
     case archiveMissing
+    /// DBG1212A02: 확인 중 보호 키가 없음(생체 정보가 바뀌어 키가 무효가 된 경우 등). 확인은 키를 새로 만들지 않는다.
+    case keyMissing
 
     var errorDescription: String? {
         message()
@@ -63,6 +65,12 @@ enum BiometricDataProtectionError: LocalizedError {
             AppLanguagePreference.text(
                 korean: "보호된 데이터가 아직 없습니다.",
                 english: "There is no protected data yet.",
+                preference: preference
+            )
+        case .keyMissing:
+            AppLanguagePreference.text(
+                korean: "보호 키를 찾지 못했습니다. Face ID·Touch ID가 바뀌었다면 다시 보호해 주세요.",
+                english: "The protection key was not found. If Face ID or Touch ID changed, protect your data again.",
                 preference: preference
             )
         }
@@ -225,7 +233,8 @@ final class BiometricProtectedSnapshotStore {
             localizedReason: AppLanguagePreference.text(
                 korean: "BOKKI Plan의 보호된 기록을 확인합니다.",
                 english: "Verify protected BOKKI Plan records."
-            )
+            ),
+            createIfMissing: false
         )
         try await Task.detached(priority: .userInitiated) {
             _ = try BiometricProtectedSnapshotCodec.snapshot(
@@ -268,14 +277,39 @@ final class BiometricDataProtectionKeychain {
     private let service = "com.taption.plan.biometric-data-protection"
     private let account = "snapshot-encryption-key-v1"
 
-    func key(localizedReason: String) async throws -> Data {
+    /// DBG1212A02: `createIfMissing == false`(확인)이면 키를 새로 만들지 않고 `.keyMissing`을 던진다.
+    func key(localizedReason: String, createIfMissing: Bool = true) async throws -> Data {
         let context = try await authenticatedContext(localizedReason: localizedReason)
-        if let existing = try existingKey(using: context) {
-            return existing
-        }
+        return try Self.resolveKey(
+            createIfMissing: createIfMissing,
+            existing: { try existingKey(using: context) },
+            generate: { try randomKey() },
+            add: { add($0, using: context) },
+            deleteStale: { deleteStaleKey() }
+        )
+    }
 
-        let generated = try randomKey()
-        try add(generated, using: context)
+    /// DBG1212A02: 키 찾기·만들기 순서. 생체 정보가 바뀌면 `.biometryCurrentSet` 항목은 읽히지 않지만 남아 있어
+    /// 추가가 `errSecDuplicateItem`으로 계속 실패한다. 그때는 낡은 항목을 지우고 한 번만 다시 추가한다.
+    nonisolated static func resolveKey(
+        createIfMissing: Bool,
+        existing: () throws -> Data?,
+        generate: () throws -> Data,
+        add: (Data) -> OSStatus,
+        deleteStale: () -> OSStatus
+    ) throws -> Data {
+        if let found = try existing() { return found }
+        guard createIfMissing else { throw BiometricDataProtectionError.keyMissing }
+        let generated = try generate()
+        var status = add(generated)
+        if status == errSecDuplicateItem {
+            let deleted = deleteStale()
+            guard deleted == errSecSuccess || deleted == errSecItemNotFound else {
+                throw BiometricDataProtectionError.keychain(deleted)
+            }
+            status = add(generated)
+        }
+        guard status == errSecSuccess else { throw BiometricDataProtectionError.keychain(status) }
         return generated
     }
 
@@ -329,7 +363,7 @@ final class BiometricDataProtectionKeychain {
         }
     }
 
-    private func add(_ key: Data, using context: LAContext) throws {
+    private func add(_ key: Data, using context: LAContext) -> OSStatus {
         var accessError: Unmanaged<CFError>?
         guard let accessControl = SecAccessControlCreateWithFlags(
             nil,
@@ -337,9 +371,9 @@ final class BiometricDataProtectionKeychain {
             .biometryCurrentSet,
             &accessError
         ) else {
-            throw BiometricDataProtectionError.keychain(errSecAuthFailed)
+            return errSecAuthFailed
         }
-        let status = SecItemAdd([
+        return SecItemAdd([
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
             kSecAttrAccount: account,
@@ -347,9 +381,14 @@ final class BiometricDataProtectionKeychain {
             kSecAttrAccessControl: accessControl,
             kSecUseAuthenticationContext: context,
         ] as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw BiometricDataProtectionError.keychain(status)
-        }
+    }
+
+    private func deleteStaleKey() -> OSStatus {
+        SecItemDelete([
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: service,
+            kSecAttrAccount: account,
+        ] as CFDictionary)
     }
 
     private func randomKey() throws -> Data {

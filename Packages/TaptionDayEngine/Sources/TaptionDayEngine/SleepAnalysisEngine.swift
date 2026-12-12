@@ -17,16 +17,12 @@ public struct SleepAnalysisEngine: Sendable {
         calendar: Calendar = .autoupdatingCurrent
     ) -> TimeSpan {
         let dayStart = calendar.startOfDay(for: date)
-        let start = calendar.date(
-            byAdding: .hour,
-            value: -6,
-            to: dayStart
-        ) ?? dayStart.addingTimeInterval(-6 * 3_600)
-        let end = calendar.date(
-            byAdding: .hour,
-            value: 12,
-            to: dayStart
-        ) ?? dayStart.addingTimeInterval(12 * 3_600)
+        // 전날 18시·그날 12시 벽시계. 자정±시간은 서머타임 바뀌는 날 한 시간 밀린다. (DBG1212A02)
+        let previousDay = calendar.date(byAdding: .day, value: -1, to: dayStart)
+        let start = previousDay.flatMap { calendar.date(bySettingHour: 18, minute: 0, second: 0, of: $0) }
+            ?? dayStart.addingTimeInterval(-6 * 3_600)
+        let end = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: dayStart)
+            ?? dayStart.addingTimeInterval(12 * 3_600)
         return TimeSpan(start: start, end: end)
     }
 

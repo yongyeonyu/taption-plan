@@ -1218,6 +1218,18 @@ extension FeatureEngineTests {
         XCTAssertNil(TaptionDeepLink(url: URL(string: "taptionplan://unknown")!))
     }
 
+    /// 시간대를 박은 알림은 기기 시간대가 바뀌어도 같은 순간에 울린다(DBG1212A02).
+    func testPlanReminderTriggerKeepsTheSameInstantAcrossTimeZones() throws {
+        var seoul = Calendar(identifier: .gregorian)
+        seoul.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        var paris = Calendar(identifier: .gregorian)
+        paris.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Paris"))
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let components = PlanNotificationScheduler.triggerComponents(for: start, calendar: seoul)
+        XCTAssertEqual(components.timeZone?.identifier, "Asia/Seoul")
+        XCTAssertEqual(paris.date(from: components), start, "파리에서 풀어도 같은 순간이다")
+    }
+
     func testPlanNotificationPolicyKeepsOnlyUpcomingPlansInOrder() {
         let now = makeDate(2026, 7, 30, 9)
         let past = PlanRecord(

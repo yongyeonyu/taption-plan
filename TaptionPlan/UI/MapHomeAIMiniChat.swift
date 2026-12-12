@@ -85,6 +85,8 @@ struct MapHomeAIMiniChat: View {
     @State private var handedOff: [String: String] = MapHomeAIMiniChatStore.handOffs()
     /// 채팅이 열려 있는 동안 맡긴 일을 확인하는 작업. 닫으면 멈춘다.
     @State private var handOffWatcher: Task<Void, Never>?
+    /// 지금 확인 작업의 표. 멈춘 옛 작업이 늦게 끝나며 새 작업 참조를 지우지 않게 한다. (DBG1212A02)
+    @State private var handOffWatcherID: UUID?
     @State private var day: AssistantActivityDay?
     /// 첫 서버 AI 사용 동의를 기다리는 말.
     @State private var consentText: String?
@@ -133,6 +135,7 @@ struct MapHomeAIMiniChat: View {
             dictation.stop()
             handOffWatcher?.cancel()
             handOffWatcher = nil
+            handOffWatcherID = nil
         }
         .onChange(of: lines) { _, new in MapHomeAIMiniChatStore.saveLines(new) }
         .onChange(of: handedOff) { _, new in MapHomeAIMiniChatStore.saveHandOffs(new) }
@@ -1046,9 +1049,14 @@ struct MapHomeAIMiniChat: View {
 
     private func startWatchingHandOffs() {
         guard handOffWatcher == nil else { return }
+        let id = UUID()
+        handOffWatcherID = id
         handOffWatcher = Task {
             await watchHandOffs()
+            // 지금 작업일 때만 참조를 비운다. (DBG1212A02)
+            guard handOffWatcherID == id else { return }
             handOffWatcher = nil
+            handOffWatcherID = nil
         }
     }
 

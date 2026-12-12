@@ -215,7 +215,8 @@ actor TaptionStoreRepository: PlanDataRepository {
             let legacy = rows.filter { $0.kind == memoKind }
             if !legacy.isEmpty {
                 let moved = try await store.recordsIncludingDeleted(kind: memoKind)
-                if !moved.isEmpty { try await memoStore.upsertRecords(moved) }
+                // DBG1212A02: 메모 파일에 더 새 행이 있으면 옛 행이 덮지 않게 한다(수정 시각·삭제 표시 비교).
+                if !moved.isEmpty { try await memoStore.upsertRecordsKeepingNewer(moved) }
                 try await store.deleteRecords(kind: memoKind)
                 TaptionDiagnosticsLog.record(
                     "memo_store_migrated",

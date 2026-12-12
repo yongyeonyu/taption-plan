@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import XCTest
 @testable import TaptionPlan
 
@@ -404,5 +405,55 @@ extension StorageReviewFixTests {
         let failed = await lookup(tago: nil)
         XCTAssertEqual(failed.calls, ["/tago/stops"], "TAGO가 응답하지 않으면 평문 API로 넘기지 않는다")
         XCTAssertNil(failed.stop, "다음에 다시 본다")
+    }
+}
+
+// MARK: 생체 보호 키 찾기·만들기 (DBG1212A02)
+
+final class BiometricKeyResolveTests: XCTestCase {
+    private let key = Data(repeating: 7, count: 32)
+
+    func testValidationNeverCreatesAKey() {
+        var adds = 0
+        XCTAssertThrowsError(try BiometricDataProtectionKeychain.resolveKey(
+            createIfMissing: false, existing: { nil }, generate: { self.key },
+            add: { _ in adds += 1; return errSecSuccess }, deleteStale: { errSecSuccess }
+        )) { error in
+            guard case BiometricDataProtectionError.keyMissing = error else {
+                return XCTFail("확인은 키가 없으면 keyMissing을 던진다: \(error)")
+            }
+        }
+        XCTAssertEqual(adds, 0, "확인은 키를 새로 만들지 않는다")
+    }
+
+    func testExistingKeyIsReturnedWithoutAdding() throws {
+        var adds = 0
+        let found = try BiometricDataProtectionKeychain.resolveKey(
+            createIfMissing: false, existing: { self.key }, generate: { Data() },
+            add: { _ in adds += 1; return errSecSuccess }, deleteStale: { errSecSuccess }
+        )
+        XCTAssertEqual(found, key)
+        XCTAssertEqual(adds, 0)
+    }
+
+    func testDuplicateStaleItemIsDeletedAndAddRetriedOnce() throws {
+        var statuses = [errSecDuplicateItem, errSecSuccess]
+        var deletes = 0
+        let made = try BiometricDataProtectionKeychain.resolveKey(
+            createIfMissing: true, existing: { nil }, generate: { self.key },
+            add: { _ in statuses.removeFirst() }, deleteStale: { deletes += 1; return errSecSuccess }
+        )
+        XCTAssertEqual(made, key)
+        XCTAssertEqual(deletes, 1)
+        XCTAssertTrue(statuses.isEmpty)
+    }
+
+    func testDuplicateTwiceStillFailsWithoutLooping() {
+        var adds = 0
+        XCTAssertThrowsError(try BiometricDataProtectionKeychain.resolveKey(
+            createIfMissing: true, existing: { nil }, generate: { self.key },
+            add: { _ in adds += 1; return errSecDuplicateItem }, deleteStale: { errSecSuccess }
+        ))
+        XCTAssertEqual(adds, 2, "다시 추가는 한 번만")
     }
 }
