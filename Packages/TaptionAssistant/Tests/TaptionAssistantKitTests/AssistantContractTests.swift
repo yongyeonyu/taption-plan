@@ -118,4 +118,19 @@ final class AssistantContractTests: XCTestCase {
         let counters: [AssistantOperationSpec.Counter] = [.memos, .schedules, .edits, .settings, .ledger]
         XCTAssertEqual(counters.map { $0.noticePart(2, .korean) }, ["메모 2개", "일정 2개", "기록 수정 2개", "설정 2개", "가계부 2개"])
     }
+
+    /// 오류 몸통은 칸마다 따로 읽는다(TDB1213A02). 한 칸의 타입이 틀려도 나머지는 예전처럼 읽힌다.
+    func testRelayErrorBodyReadsEachFieldOnItsOwn() {
+        let mixed = TripRelayErrorBody.read(Data(#"{"error":"daily_limit","retryAfter":"soon","remaining":2}"#.utf8))
+        XCTAssertEqual(mixed.error, "daily_limit")
+        XCTAssertNil(mixed.retryAfter)
+        XCTAssertEqual(mixed.remaining, 2)
+        let fractional = TripRelayErrorBody.read(Data(#"{"retryAfter":1.5}"#.utf8))
+        XCTAssertEqual(fractional.retryAfter, 1.5)
+        XCTAssertNil(fractional.retryAfterWhole, "정수 칸은 예전 `as? Int`처럼 소수를 받지 않는다")
+        XCTAssertNil(TripRelayErrorBody.read(Data("[1]".utf8)).error)
+        XCTAssertNil(TripRelayErrorBody.read(Data()).error)
+        XCTAssertNil(TripRelay.retryWait(header: nil, body: Data(#"{"error":"daily_limit","retryAfter":1}"#.utf8)))
+        XCTAssertEqual(TripRelay.retryWait(header: nil, body: Data(#"{"error":"busy","retryAfter":"x"}"#.utf8)), nil, "15초 기본값은 5초 한도를 넘는다")
+    }
 }

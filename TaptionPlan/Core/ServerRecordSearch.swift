@@ -121,16 +121,15 @@ struct RelayServerSearch: ServerSearchTransport, ServerSearchIndexing {
     var env: AssistantRegistration.Environment = .live
 
     func rerank(query: String, documents: [String]) async -> [Int]? {
-        let body = try? JSONSerialization.data(withJSONObject: ["query": query, "documents": documents, "topK": documents.count])
+        let body = try? JSONEncoder().encode(RerankBody(query: query, documents: documents, topK: documents.count))
         guard let reply = await send("/search/rerank", method: "POST", body: body), reply.status == 200,
-              let object = (try? JSONSerialization.jsonObject(with: reply.data)) as? [String: Any],
-              let scores = object["scores"] as? [[String: Any]] else { return nil }
-        return scores.compactMap { ($0["index"] as? NSNumber)?.intValue }
+              let answer = try? JSONDecoder().decode(RerankAnswer.self, from: reply.data) else { return nil }
+        return answer.scores.compactMap(\.index)
     }
 
     func upsert(_ document: ServerSearchIndexDocument) async -> Bool {
-        let body = try? JSONSerialization.data(withJSONObject: ["docId": document.docID, "kind": document.kind, "day": document.day,
-                                                                 "vector": document.vector.map(Double.init)])
+        let body = try? JSONEncoder().encode(IndexBody(docId: document.docID, kind: document.kind, day: document.day,
+                                                       vector: document.vector.map(Double.init)))
         return await send("/search/index", method: "POST", body: body)?.status == 200
     }
 
@@ -138,6 +137,22 @@ struct RelayServerSearch: ServerSearchTransport, ServerSearchIndexing {
     func deleteAll() async -> Bool {
         guard let status = await send("/search/index", method: "DELETE", body: nil)?.status else { return false }
         return status == 200 || status == 403 || status == 503
+    }
+
+    // 요청·답 모양(TDB1213A02). 답의 `index`는 소수로 와도 정수로 읽고, 읽지 못한 항목은 건너뛴다(예전과 같음).
+    private struct RerankBody: Encodable { let query: String; let documents: [String]; let topK: Int }
+    private struct IndexBody: Encodable { let docId: String; let kind: String; let day: String; let vector: [Double] }
+    struct RerankAnswer: Decodable {
+        struct Score: Decodable {
+            let index: Int?
+            private enum CodingKeys: String, CodingKey { case index }
+            init(from decoder: Decoder) throws {
+                // 정수도 Double로 읽힌다. 객체가 아니거나 칸이 없으면 nil.
+                index = (try? decoder.container(keyedBy: CodingKeys.self).decode(Double.self, forKey: .index))
+                    .flatMap { Int(exactly: $0.rounded(.towardZero)) }
+            }
+        }
+        let scores: [Score]
     }
 
     private func send(_ path: String, method: String, body: Data?) async -> (status: Int, data: Data)? {

@@ -19,9 +19,9 @@ public enum AssistantPINStore {
     /// `POST /pin` `{"pin"}`, 바꿀 때는 `{"pin","currentPin"}`(주 키).
     public static func set(pin: String, current: String?, env: AssistantRegistration.Environment) async -> Change {
         guard AssistantPIN.isValid(pin), current.map(AssistantPIN.isValid) ?? true else { return .invalid }
-        var body = ["pin": pin]
-        if let current { body["currentPin"] = current }
-        guard let master = env.secrets.read(.master), let data = try? JSONSerialization.data(withJSONObject: body) else { return .failed }
+        struct Body: Encodable { let pin: String; let currentPin: String? }
+        guard let master = env.secrets.read(.master),
+              let data = try? JSONEncoder().encode(Body(pin: pin, currentPin: current)) else { return .failed }
         let reply = await TripRelay.send(TripRelay.relayRequest("/pin", method: "POST", body: data, token: master, host: env.host, client: env.client()), session: env.session)
         guard let reply else { return .failed }
         guard (200..<300).contains(reply.status) else {
@@ -69,14 +69,14 @@ public struct AssistantServerRefusal: Equatable, Sendable {
     }
 
     public static func parse(status: Int, data: Data, retryAfterHeader: String? = nil, now: Date = .now) -> Self? {
-        let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        let error = ((object["error"] as? String) ?? "").lowercased()
-        let message = (object["message"] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(200)) }
-        var retry = (object["retryAfter"] as? Int) ?? retryAfterHeader.flatMap { Int($0) }
-        if retry == nil, let until = (object["lockedUntil"] as? String).flatMap(TripRelay.isoDate) {
+        let object = TripRelayErrorBody.read(data)
+        let error = (object.error ?? "").lowercased()
+        let message = object.message.flatMap { $0.isEmpty ? nil : String($0.prefix(200)) }
+        var retry = object.retryAfterWhole ?? retryAfterHeader.flatMap { Int($0) }
+        if retry == nil, let until = object.lockedUntil.flatMap(TripRelay.isoDate) {
             retry = max(0, Int(until.timeIntervalSince(now)))
         }
-        let remaining = (object["remaining"] as? Int) ?? (object["attemptsLeft"] as? Int)
+        let remaining = object.remaining ?? object.attemptsLeft
         if status == 404, error == "not_found" { return Self(kind: .serverOutdated, message: nil) }
         if status == 503 || error == "pin_check_unavailable" { return Self(kind: .unavailable, message: nil) }
         if error == "current_pin_required" { return Self(kind: .currentPINRequired, message: message) }

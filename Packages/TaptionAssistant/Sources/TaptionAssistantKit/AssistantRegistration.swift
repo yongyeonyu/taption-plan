@@ -112,9 +112,8 @@ public enum AssistantRegistration {
 
     /// `POST /register`. 2xx는 등록, 409는 다른 목적으로 이미 쓰인 키.
     public static func register(_ token: String, env: Environment, purpose: String? = nil) async -> Reply {
-        var body: [String: Any] = [:]
-        if let purpose { body["purpose"] = purpose }
-        let data = try? JSONSerialization.data(withJSONObject: body)
+        struct Body: Encodable { let purpose: String? }
+        let data = try? JSONEncoder().encode(Body(purpose: purpose))
         let reply = await TripRelay.send(
             TripRelay.relayRequest("/register", method: "POST", body: data, token: token, host: env.host, client: env.client()), session: env.session
         )

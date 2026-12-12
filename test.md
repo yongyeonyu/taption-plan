@@ -1109,6 +1109,13 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1213A02 · 기술 부채 3단계: 우리 서버 요청·답 9곳을 Codable로 (2026-12-13, 맥)
+- 대표 선택: 「3」(JSONSerialization → Codable).
+- 81곳을 나눠 보니 위키·버스·카카오 같은 바깥 API 답은 숫자·글자가 섞여 와 사전 읽기가 더 안전해 남김. 우리 중계 서버와 주고받는 것부터 바꿈.
+- 바꿈: 중계 오류 몸통을 `TripRelayErrorBody` 하나로 읽음(`retryWait`·`retryDelay`·`AssistantServerRefusal.parse`). 칸마다 따로 읽어, 한 칸 타입이 틀려도 나머지는 예전처럼 읽힘. 요청 몸통은 `Encodable`로: PIN 정하기, 키 등록, 명령 결과, 검색 재정렬·색인. 재정렬 답은 `index`가 소수여도 정수로 읽고 못 읽은 항목은 건너뜀(예전과 같음).
+- 지표: `json_serialization` 81→73(재검사 뒤 기준선 낮춤), `try?`는 도우미로 모아 1,093 그대로.
+- 시험: 패키지에 오류 몸통 너그러움 시험 1건 추가. Assistant 패키지 시험 통과, 앱 전체 3,524건 중 통과 3,498·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과. 실제 서버와의 왕복은 보지 않음.
+
 ### TDB1213A01 · 기술 부채 3단계: `AnyView` 55→36 (2026-12-13, 맥)
 - 대표 선택(객관식): 「AnyView 줄이기」.
 - 바꿈: 시안판 `TravelMockupBoard`(Debug 전용) 12곳을 종류 enum + `@ViewBuilder`로, 여권 책장 `MapHomePassportPageCurl`을 쪽 타입 제네릭(`@ViewBuilder let page`)으로 3곳, 캘린더 연결 버튼 로고를 `some View`로 3곳. 화면 모양·동작은 그대로.

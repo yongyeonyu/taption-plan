@@ -51,11 +51,11 @@ extension TripRelay {
     /// 결과를 AI가 볼 수 있게 남긴다. 서버가 받았을 때만 true.
     @MainActor
     public static func postResults(_ results: [AssistantCommandResult], env: AssistantRegistration.Environment) async -> Bool {
-        let body = try? JSONSerialization.data(withJSONObject: ["results": results.map { result -> [String: String] in
-            var value = ["id": result.id, "status": result.applied ? "applied" : "rejected"]
-            if let reason = result.reason { value["reason"] = reason }
-            return value
-        }])
+        struct Item: Encodable { let id: String; let status: String; let reason: String? }
+        struct Body: Encodable { let results: [Item] }
+        let body = try? JSONEncoder().encode(Body(results: results.map {
+            Item(id: $0.id, status: $0.applied ? "applied" : "rejected", reason: $0.reason)
+        }))
         let reply = await send(commandRequest("/command/result", method: "POST", body: body, env: env), session: env.session)
         return reply.map { (200..<300).contains($0.status) } ?? false
     }

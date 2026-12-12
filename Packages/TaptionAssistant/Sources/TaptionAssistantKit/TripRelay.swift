@@ -148,17 +148,52 @@ extension TripRelay {
 
     /// 다시 보낼 만하면 기다릴 초, 아니면 nil.
     public static func retryWait(header: String?, body: Data) -> Double? {
-        let error = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["error"] as? String ?? ""
+        let error = TripRelayErrorBody.read(body).error ?? ""
         let delay = retryDelay(header: header, body: body)
         return error.hasPrefix("daily_") || error == "write_budget_exhausted" || delay > maximumRetryWait ? nil : delay
     }
 
     public static func retryDelay(header: String?, body: Data) -> Double {
-        let fromBody = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["retryAfter"] as? Double
+        let fromBody = TripRelayErrorBody.read(body).retryAfter
         return min(60, max(0, header.flatMap(Double.init) ?? fromBody ?? 15))
     }
 
     public static func headerLines(key: String) -> String {
         "Authorization: Bearer \(key) and Content-Type: application/json"
+    }
+}
+
+/// 중계 서버의 오류 몸통(TDB1213A02). 칸마다 따로 읽어, 한 칸의 타입이 달라도 나머지는 읽는다
+/// (예전 `JSONSerialization` 사전 읽기와 같은 너그러움). 몸통이 객체가 아니면 모든 칸이 비어 있다.
+struct TripRelayErrorBody: Decodable {
+    var error: String?
+    var message: String?
+    /// 초. 소수도 받는다(`retryDelay`).
+    var retryAfter: Double?
+    /// 초. 정수일 때만(`AssistantServerRefusal`).
+    var retryAfterWhole: Int?
+    var lockedUntil: String?
+    var remaining: Int?
+    var attemptsLeft: Int?
+
+    private enum CodingKeys: String, CodingKey { case error, message, retryAfter, lockedUntil, remaining, attemptsLeft }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // 타입이 틀린 칸은 그 칸만 비운다.
+        func field<T: Decodable>(_ key: CodingKeys) -> T? { try? container.decode(T.self, forKey: key) }
+        error = field(.error)
+        message = field(.message)
+        retryAfter = field(.retryAfter)
+        retryAfterWhole = field(.retryAfter)
+        lockedUntil = field(.lockedUntil)
+        remaining = field(.remaining)
+        attemptsLeft = field(.attemptsLeft)
+    }
+
+    static func read(_ data: Data) -> Self {
+        (try? JSONDecoder().decode(Self.self, from: data)) ?? Self()
     }
 }
