@@ -21,7 +21,7 @@ public enum LedgerMessageRules: Sendable {
     public static let groups = ["amount", "merchant", "month", "day", "hour", "minute", "currency"]
 
     public static func rules(_ defaults: UserDefaults = .standard) -> [Rule] {
-        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Rule].self, from: $0) } ?? []
+        defaults.data(forKey: key).map { LedgerLossyList<Rule>.decode($0) } ?? []
     }
 
     /// 견본과 맞고 금액을 읽어 내는 규칙만 받는다. 너무 넓은 규칙(견본 없이 아무 글이나)은 견본 검사로 걸러지지 않으므로 길이만 막는다.
@@ -161,7 +161,7 @@ public enum PaymentInbox: Sendable {
     public static let lifetime: TimeInterval = 7 * 86_400
 
     public static func items(_ defaults: UserDefaults = .standard, now: Date = .now) -> [Item] {
-        let all = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
+        let all = defaults.data(forKey: key).map { LedgerLossyList<Item>.decode($0) } ?? []
         // 「넣지 않음」으로 정한 글은 보이지 않는다. 지우기 전 빌드에서 정해 남아 있는 것도 여기서 걸러진다(INY1114A01).
         return all.filter { now.timeIntervalSince($0.receivedAt) < lifetime && !isSkippedByChoice($0) }
     }
@@ -232,5 +232,20 @@ public enum PaymentInbox: Sendable {
 
     static func save(_ list: [Item], _ defaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(list) { defaults.set(data, forKey: key) }
+    }
+}
+
+/// 저장된 배열을 원소별로 읽는다. 못 읽는 원소 하나 때문에 목록 전체가 비어 다음 저장에 지워지지 않게 그 원소만 건너뛴다.
+/// 저장 꼴(JSON 배열)은 그대로다(DBG1212A01).
+enum LedgerLossyList<Element: Decodable> {
+    private struct Slot: Decodable {
+        let value: Element?
+        init(from decoder: Decoder) throws {
+            value = try? decoder.singleValueContainer().decode(Element.self)
+        }
+    }
+
+    static func decode(_ data: Data) -> [Element] {
+        ((try? JSONDecoder().decode([Slot].self, from: data)) ?? []).compactMap(\.value)
     }
 }

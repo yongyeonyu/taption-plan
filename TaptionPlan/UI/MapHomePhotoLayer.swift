@@ -688,8 +688,11 @@ struct MapHomePhotoArcBrowser: View {
         ringActivity &+= 1
     }
 
+    /// 그리는 데 쓰는 번호. 넘겨 보는 사이 사진 목록이 줄면(사진 앱에서 지움) 저장된 번호가 범위를 넘어 앱이 꺼질 수 있었다(DBG1212A01).
+    private var shownIndex: Int { min(max(0, index), max(0, moments.count - 1)) }
+
     private var caption: some View {
-        Text("\(moments[index].capturedAt.formatted(date: .omitted, time: .shortened)) · \(index + 1)/\(moments.count)")
+        Text("\(moments[shownIndex].capturedAt.formatted(date: .omitted, time: .shortened)) · \(shownIndex + 1)/\(moments.count)")
             .font(.tp(13, TaptionWeight.heading))
             .foregroundStyle(Color.tpInk)
             .padding(.horizontal, 12)
@@ -702,13 +705,13 @@ struct MapHomePhotoArcBrowser: View {
     private var arc: some View {
         GeometryReader { proxy in
             ZStack(alignment: .bottom) {
-                ForEach(MapHomePlaybackPhotoStrip.visibleIndices(current: index, count: moments.count), id: \.self) { photoIndex in
+                ForEach(MapHomePlaybackPhotoStrip.visibleIndices(current: shownIndex, count: moments.count), id: \.self) { photoIndex in
                     MapHomePhotoArcSlot(
                         id: moments[photoIndex].id,
-                        distance: photoIndex - index,
-                        countOnSide: photoIndex > index
-                            ? min(MapHomePlaybackPhotoStrip.slotsPerSide, moments.count - 1 - index)
-                            : min(MapHomePlaybackPhotoStrip.slotsPerSide, index),
+                        distance: photoIndex - shownIndex,
+                        countOnSide: photoIndex > shownIndex
+                            ? min(MapHomePlaybackPhotoStrip.slotsPerSide, moments.count - 1 - shownIndex)
+                            : min(MapHomePlaybackPhotoStrip.slotsPerSide, shownIndex),
                         side: 46,
                         width: proxy.size.width,
                         isEnlarged: !isRingIdle,
@@ -716,7 +719,7 @@ struct MapHomePhotoArcBrowser: View {
                         seamlessVideo: true
                     )
                     .onTapGesture {
-                        if photoIndex == index { pagerIndex = index } else { index = photoIndex }
+                        if photoIndex == shownIndex { pagerIndex = shownIndex } else { index = photoIndex }
                     }
                 }
             }
@@ -732,8 +735,8 @@ struct MapHomePhotoArcBrowser: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: isRingIdle)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(language.text(
-            "사진 \(index + 1)/\(moments.count), \(moments[index].capturedAt.formatted(date: .omitted, time: .shortened))",
-            "Photo \(index + 1) of \(moments.count), \(moments[index].capturedAt.formatted(date: .omitted, time: .shortened))"
+            "사진 \(shownIndex + 1)/\(moments.count), \(moments[shownIndex].capturedAt.formatted(date: .omitted, time: .shortened))",
+            "Photo \(shownIndex + 1) of \(moments.count), \(moments[shownIndex].capturedAt.formatted(date: .omitted, time: .shortened))"
         ))
         .accessibilityHint(language.text("위아래로 쓸어 넘기고, 두 번 눌러 크게 봅니다", "Swipe up or down to change, double-tap to enlarge"))
         .accessibilityAdjustableAction { direction in

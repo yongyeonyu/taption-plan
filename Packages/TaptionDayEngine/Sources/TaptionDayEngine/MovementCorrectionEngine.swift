@@ -241,8 +241,10 @@ public enum MovementCorrectionEngine: Sendable {
         for segment: TravelSegment,
         places: [PlaceStay]
     ) -> (from: String?, to: String?) {
+        // 같은 id의 머묾이 두 번 들어와도 멈추지 않게 앞의 것을 쓴다(DBG1212A01).
         let keysByID = Dictionary(
-            uniqueKeysWithValues: places.map { ($0.id, $0.placeKey) }
+            places.map { ($0.id, $0.placeKey) },
+            uniquingKeysWith: { first, _ in first }
         )
         return (
             segment.fromPlaceID.flatMap { keysByID[$0] },

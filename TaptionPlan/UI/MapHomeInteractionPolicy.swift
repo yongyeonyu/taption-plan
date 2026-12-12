@@ -775,6 +775,12 @@ enum MapHomePawprintLedger {
         guard entries.count > limit else { return entries }
         return MapHomePawprintInteractionPolicy.spreadIndices(count: entries.count, limit: limit).map { entries[$0] }
     }
+    /// 컷오프(시간선·재생 시각)까지 보이는 발자국. 하루 전체에서 먼저 고른 뒤 거르므로, 컷오프가 움직여도
+    /// 이미 놓인 발자국 자리가 바뀌지 않는다(DBG1212A01).
+    static func visible(_ entries: [Entry], until cutoff: Date, limit: Int = displayLimit) -> [Entry] {
+        displayed(entries, limit: limit).filter { $0.timestamp <= cutoff }
+    }
+
     /// 이보다 부정확한 위치는 발자국으로 놓지 않는다(m).
     static let maximumAccuracyMeters = 200.0
 

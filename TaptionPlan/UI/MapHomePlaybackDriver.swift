@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import TaptionPlanCore
 
 /// 재생 한 프레임의 결과. SwiftUI를 거치지 않고 지도 엔진이 바로 받는다(PLY1029A03).
 struct MapHomePlaybackDriverFrame {
@@ -65,6 +66,11 @@ final class MapHomePlaybackDriver {
     private var lastCoordinate: CLLocationCoordinate2D?
     /// 첫 카메라 프레임은 부드럽게 다가가지 않고 바로 놓는다.
     private var hasSnappedInitialCamera = false
+    /// 재생 줌 진단(DBG1212A01): 마지막 프레임의 속도·목표·실제 거리와, 마지막으로 남긴 분.
+    private var zoomTrace: (speed: Double?, target: Double?, current: Double?, applied: Double) = (nil, nil, nil, 0)
+    private var lastZoomSampleMinute = -1_000
+    /// 이동 중 줌 진단을 남기는 간격(하루 분).
+    static let zoomSampleMinutes = 5
 
     init(inputs: Inputs) {
         self.inputs = inputs
@@ -127,8 +133,10 @@ final class MapHomePlaybackDriver {
                 let speed = speed(at: date)
                 let target = inputs.zoomPlan.targetDistance(atMinute: minute, speedMetersPerSecond: speed)
                 distance = smoother.next(current: current, target: target, uptime: ProcessInfo.processInfo.systemUptime)
+                zoomTrace = (speed, target, current, distance)
             } else {
                 distance = current ?? MapHomeStartupCameraPolicy.distance
+                zoomTrace = (nil, nil, current, distance)
             }
             sink.applyPlaybackFrame(MapHomePlaybackDriverFrame(
                 minute: minute,
@@ -141,12 +149,40 @@ final class MapHomePlaybackDriver {
         if whole != lastWholeMinute, now - lastMinuteCallbackUptime >= Self.minuteCallbackInterval {
             lastWholeMinute = whole
             lastMinuteCallbackUptime = now
+            recordZoomSampleIfMoving(whole: whole)
             onMinute(minute)
         }
         if minute >= inputs.endMinute {
             stop()
             onFinished()
         }
+    }
+
+    /// 재생 중 지도가 속도에 맞춰 축소되지 않는다는 제보(415)를 기기 로그로 가르기 위해, 이동 구간에서만
+    /// 몇 분마다 계획 배율·속도·목표·실제 카메라 거리를 남긴다. 값만 남기고 위치는 남기지 않는다(DBG1212A01).
+    private func recordZoomSampleIfMoving(whole: Int) {
+        guard whole - lastZoomSampleMinute >= Self.zoomSampleMinutes,
+              inputs.movingRanges.contains(where: { $0.startMinute <= minute && minute < $0.endMinute }) else { return }
+        lastZoomSampleMinute = whole
+        var metrics: [String: Double] = [
+            "minute": Double(whole),
+            "plan_scale": inputs.zoomPlan.scale(atMinute: minute),
+            "applied_m": zoomTrace.applied.rounded(),
+        ]
+        if let speed = zoomTrace.speed { metrics["speed_mps"] = (speed * 10).rounded() / 10 }
+        if let target = zoomTrace.target { metrics["target_m"] = target.rounded() }
+        if let current = zoomTrace.current { metrics["current_m"] = current.rounded() }
+        if let profile = inputs.zoomPlan.profile?.scale(atMinute: minute) { metrics["profile_scale"] = profile }
+        TaptionDiagnosticsLog.record(
+            "playback_driver_zoom_sample",
+            fields: [
+                "adaptive": isAdaptiveZoom ? "1" : "0",
+                "has_sink_distance": zoomTrace.current == nil ? "0" : "1",
+                "has_profile": inputs.zoomPlan.profile == nil ? "0" : "1",
+                "plan_entries": String(inputs.zoomPlan.entries.count),
+            ],
+            metrics: metrics
+        )
     }
 
     /// 하루에서 처음 알 수 있는 위치(첫 위치 기록, 없으면 머문 장소). 00시 위치를 모를 때 쓴다.

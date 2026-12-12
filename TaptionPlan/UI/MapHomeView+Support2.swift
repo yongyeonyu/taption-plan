@@ -120,7 +120,8 @@ extension MapHomeView {
         let inferredCounts = confirmedSegments.map { $0.points.count } + predictedSegments.map { $0.points.count }
         // 기록된 발자국은 장부에서 가져온다. GPS가 기록된 순간의 위치·방향·속도 색이 그대로 유지된다(ARC1030A07).
         var result: [PawprintWaypoint] = []
-        for entry in MapHomePawprintLedger.displayed(ledger.filter({ $0.timestamp <= ledgerCutoff })) {
+        // 하루 전체에서 먼저 고른 뒤 컷오프로 거른다. 거른 뒤 고르면 시간선을 움직일 때마다 발자국이 자리를 옮겼다(DBG1212A01).
+        for entry in MapHomePawprintLedger.visible(ledger, until: ledgerCutoff) {
             result.append(PawprintWaypoint(
                 index: result.count, coordinate: entry.coordinate, angle: entry.angle, isPredicted: false,
                 timestamp: entry.timestamp, speedMetersPerSecond: entry.speed

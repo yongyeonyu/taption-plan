@@ -58,7 +58,11 @@ extension MapHomeView {
     /// 배지마다 여러 번 불리므로 스티커 목록과 날짜가 같으면 지난 결과를 쓴다(전체 스티커를 매번 걸렀다, PRF1211A02).
     var scheduleStickersForSelectedDate: [MapSticker] {
         let all = model.snapshot.stickers, day = model.selectedDate
-        if let cached = MapHomeDayStickerCache.entry, cached.day == day, cached.all == all { return cached.result }
+        // 하루 경계는 기기 시간대를 따르므로 시간대도 열쇠에 넣는다. 여행 중 시간대가 바뀌어도 옛 경계로 걸렀다(DBG1212A01).
+        let zone = TimeZone.autoupdatingCurrent.identifier
+        if let cached = MapHomeDayStickerCache.entry, cached.day == day, cached.zone == zone, cached.all == all {
+            return cached.result
+        }
         let result = all.filter {
             $0.placement == .schedule
                 && Calendar.autoupdatingCurrent.isDate(
@@ -66,7 +70,7 @@ extension MapHomeView {
                     inSameDayAs: day
                 )
         }
-        MapHomeDayStickerCache.entry = (all, day, result)
+        MapHomeDayStickerCache.entry = (all, day, zone, result)
         return result
     }
 
@@ -1010,5 +1014,5 @@ extension MapHomeView {
 
 @MainActor
 enum MapHomeDayStickerCache {
-    static var entry: (all: [MapSticker], day: Date, result: [MapSticker])?
+    static var entry: (all: [MapSticker], day: Date, zone: String, result: [MapSticker])?
 }

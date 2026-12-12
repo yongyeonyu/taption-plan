@@ -110,6 +110,8 @@ extension TripRelay {
         parts.host = host
         parts.path = path
         parts.queryItems = query.isEmpty ? nil : query
+        // URLComponents는 값의 '+'를 그대로 둬 서버가 공백으로 읽는다(예: Etc/GMT+9). 따로 감싼다(DBG1212A01).
+        parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return parts.url
     }
 

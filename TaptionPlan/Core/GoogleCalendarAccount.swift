@@ -196,7 +196,9 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
                 "google_calendar_request_failed", level: .error,
                 fields: ["request": "insert_event", "status": String(status), "reason": reason ?? "unknown"]
             )
-            if status == 401 { forgetConnection(); throw GoogleCalendarError.authExpired }
+            // 401은 대개 접근 토큰만 만료된 것이다. 갱신 토큰까지 지우면 다시 로그인해야 했다.
+            // 접근 토큰만 버리고, 갱신마저 거절되면 그때 연결을 끊는다(validAccessToken, DBG1212A01).
+            if status == 401 { dropAccessToken(); throw GoogleCalendarError.writeFailed }
             if Self.isScopeRefusal(status: status, reason: reason) {
                 UserDefaults.standard.set(GoogleCalendarConfig.readScope, forKey: Self.grantedScopesKey)
                 throw GoogleCalendarError.writeScopeMissing
@@ -279,9 +281,9 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             ]
         )
         if status == 401 {
-            // 사용자가 구글에서 앱 권한을 취소했다.
-            forgetConnection()
-            throw GoogleCalendarError.authExpired
+            // 접근 토큰만 버린다. 사용자가 구글에서 권한을 취소했다면 다음 갱신이 거절되어 연결이 끊긴다(DBG1212A01).
+            dropAccessToken()
+            throw GoogleCalendarError.requestFailed
         }
         throw GoogleCalendarError.requestFailed
     }
@@ -321,6 +323,11 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             forgetConnection()
             throw GoogleCalendarError.authExpired
         }
+    }
+
+    private func dropAccessToken() {
+        accessToken = nil
+        accessTokenExpiry = .distantPast
     }
 
     /// 앱이 들고 있는 연결 정보를 지운다(구글 쪽 권한 취소는 하지 않는다: 이미 거부된 상태).
@@ -396,7 +403,10 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
                 }
             }
             session.presentationContextProvider = self
-            session.start()
+            // 시작하지 못하면 완료 처리기가 불리지 않아 연결 중 상태로 영원히 멈췄다(DBG1212A01).
+            if !session.start() {
+                continuation.resume(throwing: GoogleCalendarError.requestFailed)
+            }
         }
     }
 

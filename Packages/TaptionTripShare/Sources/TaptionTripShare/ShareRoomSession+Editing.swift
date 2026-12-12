@@ -12,7 +12,14 @@ extension ShareRoomSession {
         guard !edits.isEmpty else { return .done }
         let drafts = try edits.map(draft)
         let writes = drafts.map(\.write)
-        let outcome = try await guarded { try await client.write(epoch: epoch, writes: writes) }
+        let outcome: ShareWriteOutcome
+        do {
+            outcome = try await guarded { try await client.write(epoch: epoch, writes: writes) }
+        } catch ShareError.interrupted {
+            // 보낸 뒤 응답 전에 끊겼다. 서버에서는 됐을 수 있으니 따라잡아 로컬 사본을 맞춘다(DBG1212A01).
+            scheduleCatchUp()
+            throw ShareError.interrupted
+        }
         switch outcome {
         case .done(let result):
             keep(drafts, receipts: result.items)

@@ -6,13 +6,13 @@ public enum LedgerManualRateWindow {
     /// 환율이 살아 있는 마지막 시각(이 시각 전까지).
     /// 고른 여행(`tripID`) → 그 날짜를 덮는 여행 → 아직 안 끝난 가장 가까운 여행의 끝날 다음 0시. 여행이 없으면 그 날짜 다음 0시.
     public static func until(for date: Date, tripID: String?, trips: [LedgerTrip], calendar: Calendar) -> Date {
-        func endOf(_ trip: LedgerTrip) -> Date { calendar.startOfDay(for: trip.end).addingTimeInterval(86_400) }
+        func endOf(_ trip: LedgerTrip) -> Date { calendar.nextStartOfDay(after: trip.end) } // DBG1212A01
         let day = calendar.startOfDay(for: date)
         let trip = trips.first { $0.id == tripID }
             ?? trips.first { calendar.startOfDay(for: $0.start) <= day && day < endOf($0) }
             ?? trips.filter { endOf($0) > date }.min { $0.start < $1.start }
         // 끝난 여행을 골라 넣어도 적어도 그 날은 쓴다(PBT1130A02 반례: 여행 뒤에 온 청구에 환율을 넣으면 넣자마자 만료됐다).
-        return max(trip.map(endOf) ?? day, day.addingTimeInterval(86_400))
+        return max(trip.map(endOf) ?? day, calendar.nextStartOfDay(after: day))
     }
 
     /// 지금 쓸 수 있는 환율만. 기한이 없는 예전 값은 아직 안 끝난 여행이 있을 때만 그 여행 동안 쓴다.

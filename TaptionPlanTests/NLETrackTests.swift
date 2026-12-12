@@ -885,6 +885,22 @@ final class NLETrackTests: XCTestCase {
         XCTAssertEqual(shown.last?.timestamp, readings.last?.timestamp)
     }
 
+    /// 시간선을 움직여도 이미 보인 발자국은 같은 자리에 남는다(DBG1212A01).
+    func testVisiblePawprintsStayPutWhenTheCutoffMoves() {
+        let base = Date(timeIntervalSinceReferenceDate: 815_000_000)
+        let entries = (0..<1_500).map { index in
+            MapHomePawprintLedger.Entry(latitude: 37 + Double(index) * 0.001, longitude: 127, angle: 0,
+                                        timestamp: base.addingTimeInterval(Double(index) * 60), speed: 1.4)
+        }
+        let early = MapHomePawprintLedger.visible(entries, until: base.addingTimeInterval(500 * 60))
+        let later = MapHomePawprintLedger.visible(entries, until: base.addingTimeInterval(900 * 60))
+        XCTAssertFalse(early.isEmpty)
+        XCTAssertEqual(early.map(\.timestamp), Array(later.map(\.timestamp).prefix(early.count)),
+                       "앞쪽 발자국은 컷오프가 늦어져도 그대로다")
+        XCTAssertLessThanOrEqual(MapHomePawprintLedger.visible(entries, until: .distantFuture).count,
+                                 MapHomePawprintLedger.displayLimit)
+    }
+
     /// 이웃이 1분보다 짧아지는 자리에서는 경계가 더 밀리지 않는다.
     func testRollStopsWhenTheNeighborReachesOneMinute() {
         var track = MapHomeNLEClipEditor.makeMainTrack(segments: [

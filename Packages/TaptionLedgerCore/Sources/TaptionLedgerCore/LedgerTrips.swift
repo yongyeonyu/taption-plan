@@ -54,7 +54,8 @@ public struct LedgerTrip: Codable, Equatable, Identifiable, Sendable {
     public var everyone: [String] { [Self.me] + members }
 
     public func hasEnded(asOf now: Date, calendar: Calendar) -> Bool {
-        now >= calendar.startOfDay(for: end).addingTimeInterval(86_400)
+        // 서머타임 날은 하루가 24시간이 아니므로 달력으로 다음 0시를 잡는다(DBG1212A01).
+        now >= calendar.nextStartOfDay(after: end)
     }
 }
 
@@ -339,5 +340,13 @@ public enum LedgerSplit {
         }
         guard current.isEmpty else { return nil }
         return groups.sorted { ($0.first ?? 0) < ($1.first ?? 0) }
+    }
+}
+
+extension Calendar {
+    /// 그 날짜 다음 날 0시. 서머타임으로 23·25시간인 날도 맞다(DBG1212A01).
+    func nextStartOfDay(after date: Date) -> Date {
+        let start = startOfDay(for: date)
+        return self.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
     }
 }

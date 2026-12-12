@@ -27,6 +27,7 @@ public actor ShareFakeServer {
     private var changesPage = 200
     private var httpFailures: [(pathSuffix: String?, afterHandling: Bool)] = []
     private var offlineAfter: String?
+    private var socketReplyLost: String?
     private var rooms: [String: Room] = [:]
     private var tokenCount = 0
 
@@ -62,6 +63,9 @@ public actor ShareFakeServer {
 
     /// 경로가 `pathSuffix`로 끝나는 HTTP 요청에 응답한 직후 인터넷이 끊긴 것처럼 둔다(`setOffline(true)`).
     public func goOffline(afterResponseTo pathSuffix: String) { offlineAfter = pathSuffix }
+
+    /// 다음 소켓 요청 `op` 하나는 처리(방송까지)하고 응답만 보내지 않는다. 소켓은 열린 채라 기기는 시간이 지나 끊긴 것으로 본다(DBG1212A01).
+    public func loseSocketReply(to op: String) { socketReplyLost = op }
 
     /// 모든 소켓을 이 코드로 닫는다(서버가 끊은 것처럼).
     public func dropSockets(code: Int) {
@@ -698,6 +702,10 @@ public actor ShareFakeServer {
         case "state": reply = Reply(status: 200, body: describe(room, me))
         case "loc": reply = loc(room, me, body, origin: socket)
         default: reply = fail(400, "unknown_op")
+        }
+        if let op = socketReplyLost, op == body["op"] as? String {
+            socketReplyLost = nil
+            return
         }
         // 본문의 id(공지 확인)보다 요청 번호가 앞선다.
         send(socket, (reply.body ?? [:]).merging(["t": "res", "id": body["id"] ?? NSNull(), "status": reply.status]) { $1 })

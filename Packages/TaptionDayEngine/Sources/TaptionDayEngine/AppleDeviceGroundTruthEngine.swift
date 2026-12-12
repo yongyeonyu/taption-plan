@@ -739,13 +739,13 @@ public enum AppleDeviceGroundTruthEngine: Sendable {
                   segment.span.duration >= 120 else {
                 return segment
             }
-            let steps = readingIndex
-                .readings(
+            // 아이폰·워치 누적 걸음을 섞어 최대-최소를 보면 가짜 증가가 생기므로 기기별로 잰다(DBG1212A01).
+            let stepDelta = DeviceStepCounter.increase(
+                in: readingIndex.readings(
                     in: segment.span,
                     inspectionCount: &inspectionCount
                 )
-                .compactMap(\.stepCount)
-            let stepDelta = (steps.max() ?? 0) - (steps.min() ?? 0)
+            )
             let minutes = max(1, segment.span.duration / 60)
             guard Double(stepDelta) / minutes < 20 else { return segment }
             var value = segment

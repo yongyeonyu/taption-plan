@@ -918,15 +918,13 @@ actor CloudKitSnapshotSyncService {
                 record = (try? await database.record(
                     for: initialRecord.recordID
                 )) ?? serverRecord ?? record
-                if let remote = try? snapshot(from: record) {
-                    value = CloudSnapshotRecoveryEngine.merge(
-                        local: value,
-                        remote: PlanCloudSnapshotRecoveryPolicy.iCloudSafe(
-                            remote
-                        )
-                    )
-                    value.updatedAt = .now
-                }
+                // 서버 사본을 읽지 못하면 합치지 않은 로컬 값으로 덮어쓰지 않고 멈춘다. 다른 기기의 수정이 지워졌다(DBG1212A01).
+                let remote = try snapshot(from: record)
+                value = CloudSnapshotRecoveryEngine.merge(
+                    local: value,
+                    remote: PlanCloudSnapshotRecoveryPolicy.iCloudSafe(remote)
+                )
+                value.updatedAt = .now
             }
         }
         return value
@@ -955,7 +953,16 @@ actor CloudKitSnapshotSyncService {
             data = nil
         }
         guard let data else { throw RepositoryError.cloudPayloadMissing }
-        return try decoder.decode(TaptionDataSnapshot.self, from: data)
+        let decoded = try decoder.decode(TaptionDataSnapshot.self, from: data)
+        // 새 빌드가 올린 사본을 옛 빌드가 읽으면 모르는 필드가 빠진 채 합쳐 다시 올라간다. 가져오기와 같이 막는다(DBG1212A01).
+        try Self.requireSupportedSchema(decoded)
+        return decoded
+    }
+
+    static func requireSupportedSchema(_ snapshot: TaptionDataSnapshot) throws {
+        guard snapshot.schemaVersion <= TaptionDataSnapshot.empty.schemaVersion else {
+            throw RepositoryError.unsupportedSchema(snapshot.schemaVersion)
+        }
     }
 
     private func applyPayload(

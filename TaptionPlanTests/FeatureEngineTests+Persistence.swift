@@ -72,6 +72,14 @@ extension FeatureEngineTests {
         XCTAssertEqual(countAfterDelete, 0)
     }
 
+    /// 새 빌드가 올린(스키마가 더 높은) iCloud 사본은 옛 빌드가 합치지 않는다. 모르는 필드가 지워진 채 다시 올라갔다(DBG1212A01).
+    func testCloudSnapshotFromNewerSchemaIsRefused() {
+        var newer = TaptionDataSnapshot.empty
+        newer.schemaVersion = TaptionDataSnapshot.empty.schemaVersion + 1
+        XCTAssertThrowsError(try CloudKitSnapshotSyncService.requireSupportedSchema(newer))
+        XCTAssertNoThrow(try CloudKitSnapshotSyncService.requireSupportedSchema(.empty))
+    }
+
     /// 저장 전 메모 초안은 iCloud로 올리지 않고, 동기화 결과를 반영해도 메모리의 초안은 남는다(REV1117A03).
     @MainActor
     func testCloudUploadLeavesOutMemoDraftsAndKeepsThemLocally() {

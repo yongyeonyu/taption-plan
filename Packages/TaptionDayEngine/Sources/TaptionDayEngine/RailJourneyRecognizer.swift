@@ -401,12 +401,11 @@ public enum RailJourneyRecognizer: Sendable {
         return hasSilentReadings || silence >= 60 ? silence : 0
     }
 
-    private static func stepsPerMinute(_ readings: [SensorReading]) -> Double {
-        let counts = readings.compactMap(\.stepCount)
-        guard let first = counts.first, let last = counts.last, last >= first,
-              let start = readings.first?.timestamp, let end = readings.last?.timestamp,
-              end > start else { return 0 }
-        return Double(last - first) / max(1, end.timeIntervalSince(start) / 60)
+    /// 아이폰·워치 누적 걸음은 기기별로 따로 재고, 걸음이 실린 표본의 시간 폭으로 나눈다(DBG1212A01).
+    static func stepsPerMinute(_ readings: [SensorReading]) -> Double {
+        let stamped = readings.filter { $0.stepCount != nil }.map(\.timestamp)
+        guard let start = stamped.min(), let end = stamped.max(), end > start else { return 0 }
+        return Double(DeviceStepCounter.increase(in: readings)) / max(1, end.timeIntervalSince(start) / 60)
     }
 
     private static func remaining(_ span: TimeSpan, removing blockers: [TimeSpan]) -> [TimeSpan] {
