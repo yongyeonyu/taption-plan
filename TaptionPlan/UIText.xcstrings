@@ -196428,6 +196428,83 @@
         }
       }
     },
+    "|The protection key was not found. If Face ID or Touch ID changed, protect your data again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保護キーが見つかりません。Face IDやTouch IDが変わった場合は、もう一度保護してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到保护密钥。如果 Face ID 或 Touch ID 有变动，请重新保护数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到保護金鑰。如果 Face ID 或 Touch ID 有變動，請重新保護資料。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schutzschlüssel wurde nicht gefunden. Wenn sich Face ID oder Touch ID geändert hat, schütze deine Daten erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé de protection introuvable. Si Face ID ou Touch ID a changé, protégez à nouveau vos données."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave di protezione non trovata. Se Face ID o Touch ID è cambiato, proteggi di nuovo i dati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró la clave de protección. Si Face ID o Touch ID cambió, vuelve a proteger tus datos."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave de proteção não foi encontrada. Se o Face ID ou o Touch ID mudou, proteja seus dados novamente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy khóa bảo vệ. Nếu Face ID hoặc Touch ID đã thay đổi, hãy bảo vệ lại dữ liệu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci perlindungan tidak ditemukan. Jika Face ID atau Touch ID berubah, lindungi data Anda lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบคีย์ป้องกัน หาก Face ID หรือ Touch ID เปลี่ยนไป โปรดป้องกันข้อมูลอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुरक्षा कुंजी नहीं मिली। अगर Face ID या Touch ID बदला है, तो अपना डेटा फिर से सुरक्षित करें।"
+          }
+        }
+      }
+    },
     "|The remains of an earthen fortress from the Baekje period on the Han River in Songpa-gu. Some walls survive, and it is considered a candidate site for an early Baekje capital." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -272350,6 +272427,83 @@
         }
       }
     },
+    "동작·충전·위치·화면 근거로 잡은 구간입니다|Estimated from motion, charging, location, and screen evidence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動き・充電・位置・画面の手がかりから推定した区間です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据动作、充电、位置和屏幕线索推定的时段"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根據動作、充電、位置和螢幕線索推定的時段"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschätzt aus Bewegung, Laden, Standort und Bildschirm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimé d'après les mouvements, la charge, la position et l'écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimato da movimento, ricarica, posizione e schermo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimado a partir del movimiento, la carga, la ubicación y la pantalla"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimado a partir de movimento, carregamento, localização e tela"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ước tính từ chuyển động, sạc pin, vị trí và màn hình"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diperkirakan dari gerakan, pengisian daya, lokasi, dan layar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประมาณจากการเคลื่อนไหว การชาร์จ ตำแหน่ง และหน้าจอ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हलचल, चार्जिंग, लोकेशन और स्क्रीन के आधार पर अनुमानित समय"
+          }
+        }
+      }
+    },
     "동행 모두에게 내 위치와 도움 요청을 보낼까요?|Send your location and a help request to everyone?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -299527,6 +299681,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "सेट नहीं है"
+          }
+        }
+      }
+    },
+    "보호 키를 찾지 못했습니다. Face ID·Touch ID가 바뀌었다면 다시 보호해 주세요.|The protection key was not found. If Face ID or Touch ID changed, protect your data again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保護キーが見つかりません。Face IDやTouch IDが変わった場合は、もう一度保護してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到保护密钥。如果 Face ID 或 Touch ID 有变动，请重新保护数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到保護金鑰。如果 Face ID 或 Touch ID 有變動，請重新保護資料。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schutzschlüssel wurde nicht gefunden. Wenn sich Face ID oder Touch ID geändert hat, schütze deine Daten erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé de protection introuvable. Si Face ID ou Touch ID a changé, protégez à nouveau vos données."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave di protezione non trovata. Se Face ID o Touch ID è cambiato, proteggi di nuovo i dati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró la clave de protección. Si Face ID o Touch ID cambió, vuelve a proteger tus datos."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave de proteção não foi encontrada. Se o Face ID ou o Touch ID mudou, proteja seus dados novamente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy khóa bảo vệ. Nếu Face ID hoặc Touch ID đã thay đổi, hãy bảo vệ lại dữ liệu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci perlindungan tidak ditemukan. Jika Face ID atau Touch ID berubah, lindungi data Anda lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบคีย์ป้องกัน หาก Face ID หรือ Touch ID เปลี่ยนไป โปรดป้องกันข้อมูลอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुरक्षा कुंजी नहीं मिली। अगर Face ID या Touch ID बदला है, तो अपना डेटा फिर से सुरक्षित करें।"
           }
         }
       }
@@ -334335,6 +334566,83 @@
         }
       }
     },
+    "앱 기록 없이 판정|Estimated without it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリ記録なしで判定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无应用记录判定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無 App 記錄判定"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne App-Daten geschätzt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimé sans ces données"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimato senza questi dati"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimado sin estos datos"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimado sem esses dados"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ước tính không cần dữ liệu ứng dụng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diperkirakan tanpa data aplikasi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประมาณโดยไม่ใช้ข้อมูลแอป"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप डेटा के बिना अनुमान"
+          }
+        }
+      }
+    },
     "앱 기록|App records" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -335178,6 +335486,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ऐप उपयोग रिकॉर्ड करने के लिए iOS 26.4 या उसके बाद का संस्करण चाहिए।"
+          }
+        }
+      }
+    },
+    "앱 사용시간|App usage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリ使用時間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用使用时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 使用時間"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Nutzung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisation des apps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizzo app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso de apps"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso de apps"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời gian dùng ứng dụng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penggunaan aplikasi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การใช้แอป"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप उपयोग"
           }
         }
       }
@@ -369366,6 +369751,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "सिर्फ़ इस डिवाइस पर रहता है। साथियों को नहीं दिखता।"
+          }
+        }
+      }
+    },
+    "이 기기에서 쓴 앱과 시간을 하루 타임라인에 보여주고, 워치 없이 잰 수면이 깨어 있던 시간을 가려내는 보조 근거로 씁니다. 기록은 이 기기 밖으로 나가지 않습니다.|Shows the apps and time used on this device on your day timeline and helps the watch-free sleep estimate tell when you were awake. Nothing leaves this device." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスで使ったアプリと時間を1日のタイムラインに表示し、Apple Watchなしで測った睡眠で起きていた時間を見分ける補助の手がかりにします。記録はこのデバイスの外に出ません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在一天的时间线上显示此设备上使用的应用和时长，并作为辅助依据，帮助无手表的睡眠估算分辨清醒时间。记录不会离开此设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在一天的時間軸上顯示此裝置上使用的 App 和時間，並作為輔助依據，幫助不戴手錶的睡眠估算分辨清醒時間。記錄不會離開此裝置。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die auf diesem Gerät genutzten Apps und Zeiten in deiner Tageszeitleiste und hilft der Schlafschätzung ohne Watch, Wachzeiten zu erkennen. Nichts verlässt dieses Gerät."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche les apps et le temps d'utilisation de cet appareil dans la chronologie du jour et aide l'estimation du sommeil sans montre à repérer les moments d'éveil. Rien ne quitte cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra le app e il tempo d'uso di questo dispositivo nella cronologia del giorno e aiuta la stima del sonno senza orologio a capire quando eri sveglio. Nulla esce da questo dispositivo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra las apps y el tiempo de uso de este dispositivo en la cronología del día y ayuda a la estimación del sueño sin reloj a detectar cuándo estabas despierto. Nada sale de este dispositivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra os apps e o tempo de uso deste dispositivo na linha do tempo do dia e ajuda a estimativa de sono sem relógio a identificar quando você estava acordado. Nada sai deste dispositivo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị ứng dụng và thời gian dùng trên thiết bị này trong dòng thời gian trong ngày, đồng thời giúp ước tính giấc ngủ không cần đồng hồ nhận ra lúc bạn thức. Dữ liệu không rời khỏi thiết bị này."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan aplikasi dan waktu penggunaan di perangkat ini pada lini waktu harian dan membantu perkiraan tidur tanpa jam tangan mengenali saat Anda terjaga. Tidak ada yang keluar dari perangkat ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงแอปและเวลาที่ใช้บนอุปกรณ์นี้ในไทม์ไลน์ของวัน และช่วยให้การประมาณการนอนแบบไม่ใช้นาฬิกาแยกช่วงที่คุณตื่นอยู่ได้ ข้อมูลไม่ออกจากอุปกรณ์นี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस पर इस्तेमाल किए गए ऐप और समय को दिन की टाइमलाइन पर दिखाता है और बिना वॉच के नींद के अनुमान में जागने का समय पहचानने में मदद करता है। कुछ भी इस डिवाइस से बाहर नहीं जाता।"
           }
         }
       }
@@ -416721,6 +417183,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ट्रैकिंग रोकी गई"
+          }
+        }
+      }
+    },
+    "추정|estimated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推定"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geschätzt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stimato"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimado"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ước tính"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "perkiraan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประมาณ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमानित"
           }
         }
       }

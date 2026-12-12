@@ -1169,6 +1169,12 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### LNG1212A01 · 번역 누락 84건(문구 7개 × 12개 언어) 채움 (2026-12-12, 맥)
+- 대표 지시: 「누락 다시 진행」.
+- PKG1212A06에서 본 check 누락(출력이 80줄에서 잘렸고 실제는 84건)을 채움. 문구: 생체 보호 키를 못 찾음(한국어 있는 것·영어만 있는 것 2개), 동작·충전·위치·화면 근거 구간, 「앱 기록 없이 판정」, 「앱 사용시간」, 앱 사용시간 권한 설명, 수면 제목 뒤 「추정」.
+- 12개 언어 `translations/*.json`의 `ui`에 더하고 `generate.py`로 앱·위젯 `UIText.xcstrings` 다시 씀. check 실패 0(긴 문구 경고 7건은 이전부터 있던 것).
+- 시험: 앱 빌드 성공, 앱 전체 3,584건 중 통과 3,558·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과. 화면에서 언어별 글자를 눈으로 보지는 않음.
+
 ### PKG1212A06 · 앱·위젯이 함께 컴파일하던 위젯·Live Activity 코드를 새 패키지 `TaptionWidgetKit`으로 (2026-12-12, 맥)
 대표 선택: 「새 위젯 공유 패키지」.
 - 새 패키지 `Packages/TaptionWidgetKit`(의존 PlanCore·PlanStore·Diagnostics·WatchSync). `git mv` 10개: `CatAnimationShared`·`HwarangPoseAtlas`·`LiveActivityDaySummaryState`·`LiveActivityShared`·`SensorCollectionActivityShared`·`WidgetCatEngines`·`WidgetCommandStore`·`WidgetPayloadFactory`·`WidgetShared`·`WidgetSharedStore`. 동작 그대로, `public`과 공개 init만 더함.
