@@ -1,8 +1,9 @@
+import Foundation
 import XCTest
 import TaptionPlanCore
 import TaptionPlanStore
 import TaptionWatchSync
-@testable import TaptionPlan
+@testable import TaptionTransit
 
 /// RFT1125A04: `TravelModeClassifier.classify`를 단계별로 쪼개기 전에 지금 결과를 고정한다.
 /// 시드가 정해진 무작위 입력 1,500개를 넣고, 결과(수단·신뢰도·점수·근거·지하철 노선)의 해시가

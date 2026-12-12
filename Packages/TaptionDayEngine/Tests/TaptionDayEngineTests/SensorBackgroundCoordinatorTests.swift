@@ -1,5 +1,10 @@
+import Foundation
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 @MainActor
 final class SensorBackgroundCoordinatorTests: XCTestCase {

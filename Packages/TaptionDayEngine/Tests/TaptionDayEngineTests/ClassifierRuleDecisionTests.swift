@@ -1,6 +1,10 @@
+import Foundation
 import XCTest
 import TaptionPlanCore
-@testable import TaptionPlan
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 대표 결정 2026-11-24(리뷰 D2·D4): 순수 판정 규칙.
 final class ClassifierRuleDecisionTests: XCTestCase {

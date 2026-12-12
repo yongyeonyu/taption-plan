@@ -31,6 +31,15 @@ let package = Package(
                 .product(name: "TaptionRules", package: "TaptionAssistant")
             ]
         ),
-        .testTarget(name: "TaptionDayEngineTests", dependencies: ["TaptionDayEngine"])
+        .testTarget(
+            name: "TaptionDayEngineTests",
+            dependencies: [
+                "TaptionDayEngine",
+                .product(name: "TaptionPlanCore", package: "TaptionPlanCore"),
+                .product(name: "TaptionPlanStore", package: "TaptionPlanStore"),
+                .product(name: "TaptionWatchSync", package: "TaptionWatchSync"),
+                .product(name: "TaptionTransit", package: "TaptionTransit")
+            ]
+        )
     ]
 )

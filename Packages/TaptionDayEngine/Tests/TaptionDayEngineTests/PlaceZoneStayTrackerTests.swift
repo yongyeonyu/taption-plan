@@ -1,5 +1,10 @@
+import Foundation
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 3개 원 판정(대표 요청, ALG1102A01). 반경이 작은 장소가 시험의 중심이다.
 final class PlaceZoneStayTrackerTests: XCTestCase {

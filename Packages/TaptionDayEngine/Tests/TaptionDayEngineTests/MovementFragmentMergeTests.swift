@@ -1,5 +1,10 @@
+import Foundation
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 짧은 정지로 쪼개진 이동 합치기와 유령 체류 빼기 회귀 시험 (CLN1110A01). 합성 자료만 쓴다.
 final class MovementFragmentMergeTests: XCTestCase {

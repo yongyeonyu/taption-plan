@@ -1,7 +1,10 @@
+import Foundation
 import XCTest
-@testable import TaptionPlan
 import TaptionPlanCore
 import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 오분류 교정 표본(MSC1119A01). 가짜 좌표·가짜 이름만 쓴다.
 final class MisclassificationCollectorTests: XCTestCase {

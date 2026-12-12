@@ -1,5 +1,10 @@
+import Foundation
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 같은 자리 이어진 체류 합치기(RVW1030A01).
 final class PlaceStayMergeEngineTests: XCTestCase {

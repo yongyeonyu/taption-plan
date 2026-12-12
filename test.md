@@ -1169,6 +1169,16 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### PKG1212A02 · 하루 판정·이동 수단 시험을 패키지로 옮김 (2026-12-12, 맥)
+대표 선택: 검토(PKG1212A01) 순서 ①「시험 옮기기부터」.
+- 앱 타입을 쓰지 않는 앱 시험 파일을 패키지 시험으로 `git mv` 했다. 코드는 바꾸지 않고 import만 고쳤다.
+  - `TaptionDayEngine`으로 9개 94건: `AppleWatchNapPolicyTests`, `ClassifierRuleDecisionTests`, `MovementFragmentMergeTests`, `OfficeStayAbsorptionTests`, `PlaceStayMergeEngineTests`, `PlaceZoneStayTrackerTests`, `SensorBackgroundCoordinatorTests`, `MisclassificationCollectorTests`, `RailRideLikelihoodTests`. 날짜 도우미 `UTCDateFixture`를 패키지 시험에 한 벌 더 두었다.
+  - `TaptionTransit`으로 3건: `TravelModeClassifierGoldenTests`와 기록 파일 `TravelModeClassifierGolden`.
+- 두 패키지 시험 타깃이 `TaptionPlanCore`·`TaptionPlanStore`·`TaptionWatchSync`(DayEngine은 `TaptionTransit`도)를 직접 import하게 의존을 더했다. 앱 프로젝트 시험 타깃에서 옮긴 11개 파일을 뺐다.
+- 시험: `swift test` DayEngine 103건(전 9건)·Transit 8건(전 5건) 모두 통과, 0.1~1초.
+- 앱 전체 시험 3,600건(전 3,697건, 옮긴 97건만큼 줄어듦) 중 통과 3,574·실패 0·건너뜀 26. 구조 지표·엔진 경계 통과.
+- 남은 후보(다른 패키지 몫): `WatchMeasurementAlertTests`(WatchSync), `TaptionStoreColumnCodingTests`·`TaptionStoreQualityTests`·`StableRecordIDTests`(PlanStore), `RelayCallTests`·`PackageTextLookupTests`(Assistant).
+
 ### PKG1212A01 · 패키지화·라이브러리화 검토 (2026-12-12, 맥)
 대표 지시: 「전체 코드 확인하고 패키지화 라이브러리화 검토」.
 - 검토 문서 `docs/PACKAGING_REVIEW_20261212.md`. 코드는 바꾸지 않았다.

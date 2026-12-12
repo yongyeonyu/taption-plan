@@ -1,6 +1,10 @@
 import Foundation
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 낮잠은 Apple Watch가 잰 낮 수면만이다(RIG1103A02).
 final class AppleWatchNapPolicyTests: XCTestCase {

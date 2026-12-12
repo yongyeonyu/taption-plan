@@ -1,10 +1,10 @@
+import Foundation
 import XCTest
-import UIKit
-import CoreLocation
-import StoreKit
-import StoreKitTest
 import TaptionPlanCore
-@testable import TaptionPlan
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 회사 하루가 실내 GPS 흔들림으로 조각나도 근무 한 줄이어야 한다(WRK1029A01).
 final class OfficeStayAbsorptionTests: XCTestCase, UTCDateFixture {

@@ -1,5 +1,10 @@
+import Foundation
 import XCTest
-@testable import TaptionPlan
+import TaptionPlanCore
+import TaptionPlanStore
+import TaptionWatchSync
+import TaptionTransit
+@testable import TaptionDayEngine
 
 /// 탑승 전체 판정의 음성·양성 합성 시험(ALG1102A01). 좌표는 공개 역 카탈로그 값만 쓴다.
 final class RailRideLikelihoodTests: XCTestCase {
