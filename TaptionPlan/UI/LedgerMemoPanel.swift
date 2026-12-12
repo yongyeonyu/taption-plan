@@ -135,6 +135,9 @@ struct LedgerMemoHeader: View {
     let day: Date
     /// 판이 아는 개수(확인·일정·메모). 「내역」은 여기서 그날 받은 글을 센다.
     var counts: [LedgerMemoFilter: Int] = [:]
+    /// 지출 줄 아래에 붙는 하루 요약(머문 곳·걸음). 누르면 하루 요약을 연다(대표 지시 「상단 메뉴에 합치고」, HOM1212A01).
+    var daySummary: String? = nil
+    var onDaySummary: () -> Void = {}
     @State private var inboxCount = 0
     private var book: LedgerBook { .shared }
 
@@ -143,6 +146,7 @@ struct LedgerMemoHeader: View {
             LedgerMemoTabs(filter: $filter, counts: counts.merging([.inbox: inboxCount]) { _, new in new }, language: language)
             // 지출 합계 줄은 「지출」 탭에서만 보인다(ICN1119A02, 대표 지시 2026-11-19: 나머지 탭에서 제거).
             if filter == .today {
+                VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Button { LedgerPresenter.shared.isPresented = true } label: {
                         HStack(spacing: 6) {
@@ -176,6 +180,28 @@ struct LedgerMemoHeader: View {
                     .taptionHitOutset(vertical: 6)
                     .accessibilityLabel(language.text("지출 넣기", "Add spending"))
                     .accessibilityIdentifier("memo-ledger-add")
+                }
+                if let daySummary {
+                    Rectangle().fill(Color.tpLine).frame(height: TaptionBorder.width).padding(.horizontal, 10)
+                    Button(action: onDaySummary) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "sun.max.fill").foregroundStyle(Color.tpAccent)
+                            Text(daySummary).lineLimit(1).minimumScaleFactor(0.8).monospacedDigit()
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                                .foregroundStyle(Color.tpInk.opacity(0.55))
+                                .frame(width: 40)
+                        }
+                        .padding(.leading, 12)
+                        .padding(.vertical, 7)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(language.text("하루 요약", "Day summary") + ", " + daySummary)
+                    .accessibilityHint(language.text("누르면 하루 요약을 엽니다", "Opens the day summary"))
+                    .accessibilityIdentifier("mapHomeDaySummaryBand")
+                }
                 }
                 .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpInk)

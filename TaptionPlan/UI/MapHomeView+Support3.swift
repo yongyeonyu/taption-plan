@@ -111,17 +111,17 @@ extension MapHomeView {
     }
 
     /// 안내 띠를 올릴 수 있는 화면 상태. 사진링이 같은 자리를 쓰므로 사진이 있는 날은 안내 띠를 띄우지 않는다.
-    /// 하루 요약 띠(시험 옵션)는 사진링이 반달로 접혀 있으면 반달 위에 띄운다.
     var showsStatusBandLayer: Bool {
         !isScreenRecording && (!isMenuOpen || isWideLayout) && layoutStyle.movesActionsToBottom
             && !isDayPlaybackRunning && !isSearchExpanded
             && photoBrowserSelection == nil
-            && (browsablePhotos.isEmpty || (showsDaySummaryBand && isPhotoRingFolded))
+            && browsablePhotos.isEmpty
     }
 
     /// 기록 없는 날·권한 꺼짐 안내 띠. 아래 메뉴 바로 위, 왼쪽 정렬.
     var statusBandLayer: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // 하루 요약 띠는 왼쪽 위 할 일 판으로 옮겼다(HOM1212A01).
             if browsablePhotos.isEmpty {
                 MapHomeStatusBand(
                     language: language,
@@ -135,10 +135,6 @@ extension MapHomeView {
                     onGuide: { isHomeGuidePresented = true }
                 )
                 .equatable()
-            }
-            if showsDaySummaryBand, let text = daySummaryBandText {
-                MapHomeDaySummaryBand(language: language, text: text) { presentDaySummary(fromCat: false) }
-                    .equatable()
             }
         }
         .padding(.leading, MapHomeBottomBarMetrics.edgeMargin)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 하루 요약 띠(HUX1116A06, 시험 옵션·기본 끔): 아래 메뉴 위 「머문 곳 4 · 6,240걸음 · ₩18,500」 한 줄. 누르면 하루 요약.
+/// 하루 요약 띠(HUX1116A06): 왼쪽 위 할 일 판의 지출 줄 아래 「머문 곳 4 · 6,240걸음 · ₩18,500」 한 줄(HOM1212A01). 누르면 하루 요약.
 @MainActor
 enum MapHomeDaySummaryBandPolicy {
     static let storageKey = "mapHomeDaySummaryBand"
@@ -88,7 +88,8 @@ extension MapHomeView {
             MapHomeDaySummaryBandPolicy.summary(
                 places: currentDayDataSnapshot?.places.count ?? 0,
                 steps: MapHomeCounterTimelinePolicy.stepCount(readings: currentDayReadings, cutoff: nil),
-                spent: LedgerDaySpending.total(day: model.selectedDate, cutoff: .now),
+                // 바로 위 지출 줄이 금액을 보이므로 여기서는 뺀다(HOM1212A01).
+                spent: 0,
                 language: language
             )
         }

@@ -209,7 +209,9 @@ extension MapHomeView {
     /// 할 일 목록 패널(TDP1113A01): 확인할 것·일정·메모·지출·AI를 한 판에 모은다. 폭은 280.
     var memoListPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            LedgerMemoHeader(filter: $memoLedgerFilter, linkedMemoIDs: $memoLedgerLinkedIDs, language: language, day: model.selectedDate, counts: todoTabCounts)
+            // 하루 요약(머문 곳·걸음)은 지출 줄과 한 칸으로 합쳤다. 메뉴의 켜고 끄기는 없앴다(대표 지시, HOM1212A01).
+            LedgerMemoHeader(filter: $memoLedgerFilter, linkedMemoIDs: $memoLedgerLinkedIDs, language: language, day: model.selectedDate, counts: todoTabCounts,
+                             daySummary: daySummaryBandText, onDaySummary: { presentDaySummary(fromCat: false) })
             switch memoLedgerFilter {
             case .today:
                 EmptyView()
