@@ -1,14 +1,18 @@
 import Foundation
 
-#if canImport(FamilyControls)
+// 스크린 타임 API(Family Controls·Device Activity·Managed Settings)는 Debug 빌드에만 넣는다(STA1213A01).
+// App Store 심사가 Family Controls 배포 권한 없이 이 API를 쓴다고 1.0을 멈췄다(2026-12-13). 대표 결정 「출시 빌드에서 빼기」.
+// Release(TestFlight·App Store)에서는 프레임워크를 링크하지 않고, 권한 상태는 늘 `.unavailable`이라
+// 유럽연합 밖과 같은 「앱 사용 근거 없음」 길로 하루와 수면을 판정한다.
+#if DEBUG && canImport(FamilyControls)
 import FamilyControls
 #endif
 
-#if canImport(ManagedSettings)
+#if DEBUG && canImport(ManagedSettings)
 import ManagedSettings
 #endif
 
-#if canImport(DeviceActivity) && canImport(SwiftUI)
+#if DEBUG && canImport(DeviceActivity) && canImport(SwiftUI)
 import DeviceActivity
 import SwiftUI
 #endif
@@ -216,8 +220,15 @@ enum ScreenTimeUsageRetryPolicy {
 
 @MainActor
 final class ScreenTimeUsageService {
+    /// 이 빌드에 스크린 타임 API가 들어 있는가. Release에는 없다(STA1213A01).
+#if DEBUG && canImport(FamilyControls) && canImport(DeviceActivity) && canImport(SwiftUI)
+    nonisolated static let isIncludedInBuild = true
+#else
+    nonisolated static let isIncludedInBuild = false
+#endif
+
     var authorizationState: ScreenTimeAuthorizationState {
-#if canImport(FamilyControls) && canImport(DeviceActivity) && canImport(SwiftUI)
+#if DEBUG && canImport(FamilyControls) && canImport(DeviceActivity) && canImport(SwiftUI)
         guard #available(iOS 26.4, *) else {
             return .requiresCurrentSystem
         }
@@ -234,7 +245,7 @@ final class ScreenTimeUsageService {
     }
 
     func requestAuthorization() async throws {
-#if canImport(FamilyControls)
+#if DEBUG && canImport(FamilyControls)
         switch authorizationState {
         case .approved:
             // 이미 데이터 접근까지 승인돼 있다.
@@ -262,7 +273,7 @@ final class ScreenTimeUsageService {
 #endif
     }
 
-#if canImport(FamilyControls)
+#if DEBUG && canImport(FamilyControls)
     /// `authorizationStatus`는 스크린 타임 데몬이 XPC로 밀어 주는
     /// `@Published` 값이라 호출 직후에는 아직 예전 값일 수 있다. 원하는
     /// 상태로 확정될 때까지 짧게 기다린다.
@@ -310,7 +321,7 @@ final class ScreenTimeUsageService {
             return []
         }
 
-#if canImport(DeviceActivity) && canImport(SwiftUI)
+#if DEBUG && canImport(DeviceActivity) && canImport(SwiftUI)
         guard #available(iOS 26.4, *) else {
             throw ScreenTimeUsageError.requiresCurrentSystem
         }
@@ -320,7 +331,7 @@ final class ScreenTimeUsageService {
 #endif
     }
 
-#if canImport(DeviceActivity) && canImport(SwiftUI)
+#if DEBUG && canImport(DeviceActivity) && canImport(SwiftUI)
     @available(iOS 26.4, *)
     private func usageOnCurrentSystem(
         in requestedSpan: TimeSpan
@@ -608,7 +619,7 @@ final class ScreenTimeUsageService {
         return "category:\(categoryName ?? "unknown")"
     }
 
-#if canImport(ManagedSettings)
+#if DEBUG && canImport(ManagedSettings)
     private func encodedToken(_ token: ApplicationToken?) -> Data? {
         guard let token else { return nil }
         return try? JSONEncoder().encode(token)

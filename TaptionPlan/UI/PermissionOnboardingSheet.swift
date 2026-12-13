@@ -40,7 +40,9 @@ struct PermissionOnboardingSheet: View {
     private let language = MapHomeLanguage.current
     @Environment(\.scenePhase) private var scenePhase
 
+    /// 앱 사용시간(스크린 타임)은 그 API를 넣은 빌드(Debug)에서만 묻는다(STA1213A01).
     private static let features: [PermissionFeature] = [.location, .motion, .health, .appUsage, .photos, .calendar, .notifications]
+        .filter { $0 != .appUsage || ScreenTimeUsageService.isIncludedInBuild }
 
     private var steps: [PermissionOnboardingStep] {
         [
@@ -86,7 +88,7 @@ struct PermissionOnboardingSheet: View {
                 title: language.text("알림", "Notifications"),
                 detail: language.text("계획한 시각에 맞춰 알려줍니다.", "Reminds you at planned times.")
             ),
-        ]
+        ].filter { Self.features.contains($0.feature) }
     }
 
     init(model: AppModel, initialFeature: PermissionFeature? = nil, isEmbedded: Bool = false) {
