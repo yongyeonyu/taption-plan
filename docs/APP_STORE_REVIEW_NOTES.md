@@ -1,5 +1,7 @@
 # App Store 심사 노트 — Screen Time(앱 사용시간)과 워치 없는 수면 (SLP1210A01)
 
+> **지금은 쓰지 않음(STA1213A01, 2026-12-13 대표 결정 「출시 빌드에서 빼기」).** 1.0 출시 빌드(418부터)에는 Screen Time API와 Family Controls 엔타이틀먼트가 없다. 이 노트는 Family Controls 배포 엔타이틀먼트를 받아 다시 넣을 때 쓰는 초안이다. App Store Connect 심사 노트에 이 글을 넣어 두었다면 빼야 한다.
+
 앱 사용시간(Screen Time / Family Controls / Device Activity)을 남기고 심사를 받기 위한 노트 초안입니다.
 경로 A(기능 유지)에 대한 대표 결정(2026-12-10, 비야 브리지 `20261210-1013-sleep-accuracy-without-watch`)에 따릅니다.
 App Store Connect의 「심사 노트(App Review Information > Notes)」에 그대로 붙일 수 있게 영문을 먼저 두고, 같은 내용의 국문을 아래에 둡니다.
