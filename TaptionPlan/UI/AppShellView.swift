@@ -618,7 +618,7 @@ struct AppShellView: View {
         let decision = FirstRunTutorialPolicy.decision(
             outcome: store.outcome,
             savedStep: store.savedStep,
-            permissionOnboardingDone: !FirstRunTutorialStore.usesLaunchStore && UserDefaults.standard.bool(forKey: AppModel.permissionOnboardingKey),
+            permissionOnboardingDone: !FirstRunTutorialStore.usesLaunchStore && model.userDefaults.bool(forKey: AppModel.permissionOnboardingKey),
             hasUserData: !FirstRunTutorialStore.usesLaunchStore && (!snapshot.plans.isEmpty
                 || !snapshot.actuals.isEmpty
                 || !snapshot.places.isEmpty
@@ -631,7 +631,7 @@ struct AppShellView: View {
             store.save(step: step)
             isFirstRunTutorialPending = true
             // 새 설치는 카카오 지도를 기본으로(KMP1123A01). 이미 한 번 본 뒤에는 사용자가 고른 지도를 두기.
-            let defaults = UserDefaults.standard
+            let defaults = model.userDefaults
             if let style = MapStyleDefaultPolicy.initialStyle(
                 current: model.settings.mapDisplayStyle, kakaoAvailable: KakaoMapAvailability.isAvailable,
                 isNewInstall: isNewInstall, alreadyApplied: defaults.bool(forKey: MapStyleDefaultPolicy.appliedKey),

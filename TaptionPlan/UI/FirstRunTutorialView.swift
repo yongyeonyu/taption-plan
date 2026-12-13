@@ -410,7 +410,7 @@ struct FirstRunTutorialView: View {
         registerDefaultPINIfNeeded()
         store.finish(outcome)
         // 건너뛴 사람에게 다음 실행에 권한 시트를 다시 올리지 않는다.
-        UserDefaults.standard.set(true, forKey: AppModel.healthPermissionReminderKey)
+        model.userDefaults.set(true, forKey: AppModel.healthPermissionReminderKey)
         Task { @MainActor in
             await model.finishPermissionOnboarding()
             // 커버 뒤에 쌓인 권한 안내 문구가 닫힌 뒤에 경고창으로 뜨지 않게 한다.

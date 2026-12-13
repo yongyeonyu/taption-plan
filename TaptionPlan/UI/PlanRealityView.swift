@@ -131,7 +131,7 @@ struct PlanRealityView: View {
             return
         }
         let signature = PlanRealityText.signature(gap, dayStart: day.start)
-        guard UserDefaults.standard.string(forKey: Self.sentKey) != signature else {
+        guard model.userDefaults.string(forKey: Self.sentKey) != signature else {
             notice = language.text("같은 내용을 이미 보냈습니다.", "This was already sent.")
             return
         }
@@ -139,7 +139,7 @@ struct PlanRealityView: View {
             notice = language.text("연결된 AI가 없습니다. 메뉴의 AI 연결에서 먼저 연결해 주세요.", "No AI is connected. Connect one in AI connections first.")
             return
         }
-        UserDefaults.standard.set(signature, forKey: Self.sentKey)
+        model.userDefaults.set(signature, forKey: Self.sentKey)
         notice = language.text("AI 할 일에 올렸습니다. AI가 바꾸기 전에 먼저 물어봅니다.", "Sent to AI tasks. The AI asks you before changing anything.")
     }
 }

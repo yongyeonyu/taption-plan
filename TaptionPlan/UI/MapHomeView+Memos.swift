@@ -395,7 +395,7 @@ extension MapHomeView {
         } else {
             let canUseAI = MemoPolishQueue.hasConnection()
             MapHomeTodoRows(language: language, items: todoItems, canUseAI: canUseAI) { prompt in
-                UserDefaults.standard.set("", forKey: MapHomeLaunchPromptDeferral.key)
+                model.userDefaults.set("", forKey: MapHomeLaunchPromptDeferral.key)
                 withAnimation(.snappy) { memoStackExpanded = false }
                 presentLaunchPrompt(prompt)
             } onHandOff: { prompt in
@@ -698,7 +698,7 @@ extension MapHomeView {
         }.value
         // 걸음 수·사진 수는 사용자가 "+"로 켠 때만 읽는다(건강·사진 접근 비용을 아끼기 위해).
         let enabled = MapHomeCalendarTimeKind.enabledExtras(
-            from: UserDefaults.standard.string(forKey: MapHomeCalendarTimeKind.extraStorageKey) ?? ""
+            from: model.userDefaults.string(forKey: MapHomeCalendarTimeKind.extraStorageKey) ?? ""
         )
         if enabled.contains(.steps) || enabled.contains(.stepDistance) || enabled.contains(.calories) {
             let stride = MapHomeStride.current

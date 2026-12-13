@@ -106,7 +106,7 @@ enum PlanTextSuggester {
             kSecAttrService as String: "com.taption.plan.exaone",
         ]
         SecItemDelete(query as CFDictionary)
-        UserDefaults.standard.removeObject(forKey: "planTextAIEngine")
+        defaults.removeObject(forKey: "planTextAIEngine")
     }
 
     static var isAvailable: Bool {
