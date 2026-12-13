@@ -9,7 +9,8 @@
 | 항목 | 값 |
 | --- | --- |
 | 기기 | 아이폰 11 Pro(60Hz 화면), USB 연결, 대표의 실제 기록이 들어 있는 상태 그대로 |
-| 판 | Release(최적화 켬, whole-module) + `-D BENCH`(측정 훅만 켬), 개발 서명, `xcrun devicectl`로 설치·실행 |
+| 판 | Release(최적화 켬, whole-module) + `-D BENCH`(측정 훅만 켬) + `ENABLE_CODE_COVERAGE=NO`, 개발 서명, `xcrun devicectl`로 설치·실행 |
+| 커버리지 계측 | 반드시 끈다. 스킴으로 `xcodebuild build`를 하면 Release에도 `-profile-generate`가 붙어 앱 코드에 계수기가 들어간다(바이너리 180MB, 출시 아카이브에는 없음). 2026-12-13(PRF1213A05) 전의 측정 판에는 들어 있었다. 같은 판끼리 번갈아 잰 비교는 그대로 쓸 수 있지만 절대값은 출시본보다 크다 |
 | 실행 | `devicectl device process launch --console --terminate-existing com.taption.plan -- <인자>` — 앱이 찍는 `PRFBENCH` 줄(숫자만)을 받는다 |
 | 횟수 | 항목마다 3회 이상. 가운데 값과 범위(최소~최대)를 적는다 |
 | 개인 정보 | 기록 내용·좌표·장소 이름은 로그·문서에 남기지 않는다. 행 수와 시간만 남긴다 |
