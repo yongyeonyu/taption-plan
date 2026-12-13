@@ -26,7 +26,13 @@ enum MapHomeWeatherTimelineMath {
         let contexts: [WeatherContext]
     }
 
-    @MainActor private static var spanCache: (key: SpanKey, spans: [(context: WeatherContext, span: TimeSpan)])?
+    /// 그날 구간(`day`)과 날짜와 무관한 구간 묶음(`runs`, PRF1213A07).
+    private struct SpanCache {
+        var day: (key: SpanKey, spans: [(context: WeatherContext, span: TimeSpan)])?
+        var runs: (key: RunKey, runs: [DisplayRun])?
+    }
+
+    @MainActor private static var spanCache = SpanCache()
 
     /// 같은 날·같은 날씨 값이면 지난 계산을 그대로 쓴다. 홈 화면이 다시 그려질 때마다 구간을 새로 묶으면
     /// 위에 뜬 시트(가계부)의 스크롤이 끊겼다(LGS1115A01).
@@ -53,10 +59,33 @@ enum MapHomeWeatherTimelineMath {
             dayStart: calendar.startOfDay(for: date), timeZone: calendar.timeZone,
             minimumChange: minimumTemperatureChangeCelsius, contexts: contexts
         )
-        if let spanCache, spanCache.key == key { return spanCache.spans }
-        let spans = persistentSpans(for: date, contexts: contexts, calendar: calendar, minimumTemperatureChangeCelsius: minimumTemperatureChangeCelsius)
-        spanCache = (key, spans)
-        return spans
+        if let day = spanCache.day, day.key == key { return day.spans }
+        // 구간 묶음은 날짜와 무관하게 전체 날씨에서 한 번 만든다. 날짜를 바꿀 때마다 저장된 날씨 전체(수천 줄)를
+        // 다시 묶어 홈 첫 프레임에서 8ms쯤 걸렸다. 그날 몫만 잘라 결과는 같다(PRF1213A07).
+        let runKey = RunKey(
+            timeZone: calendar.timeZone, region: AppRegion.current,
+            minimumChange: minimumTemperatureChangeCelsius, contexts: contexts
+        )
+        let runs: [DisplayRun]
+        if let cached = spanCache.runs, cached.key == runKey {
+            runs = cached.runs
+        } else {
+            runs = displayRuns(contexts: contexts, calendar: calendar, minimumTemperatureChangeCelsius: minimumTemperatureChangeCelsius)
+            spanCache.runs = (runKey, runs)
+        }
+        let daySpans = Self.spans(of: runs, for: date, calendar: calendar)
+        spanCache.day = (key, daySpans)
+        return daySpans
+    }
+
+    typealias DisplayRun = (context: WeatherContext, start: Date)
+
+    private struct RunKey: Equatable {
+        let timeZone: TimeZone
+        /// 같은 날씨로 묶는 온도 글자(섭씨·화씨)가 앱 언어 지역을 따른다.
+        let region: AppRegion
+        let minimumChange: Int
+        let contexts: [WeatherContext]
     }
 
     static func persistentSpans(
@@ -65,10 +94,21 @@ enum MapHomeWeatherTimelineMath {
         calendar: Calendar = .autoupdatingCurrent,
         minimumTemperatureChangeCelsius: Int = 0
     ) -> [(context: WeatherContext, span: TimeSpan)] {
-        let dayStart = calendar.startOfDay(for: date)
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? date
+        spans(
+            of: displayRuns(contexts: contexts, calendar: calendar, minimumTemperatureChangeCelsius: minimumTemperatureChangeCelsius),
+            for: date,
+            calendar: calendar
+        )
+    }
+
+    /// 보이는 날씨가 바뀌는 자리마다 하나씩. 날짜와 무관하고 시작 시각 순이다.
+    static func displayRuns(
+        contexts: [WeatherContext],
+        calendar: Calendar = .autoupdatingCurrent,
+        minimumTemperatureChangeCelsius: Int = 0
+    ) -> [DisplayRun] {
         let ordered = displayContexts(contexts, calendar: calendar)
-        var displayRuns: [(context: WeatherContext, start: Date)] = []
+        var displayRuns: [DisplayRun] = []
         var lastDisplayedContext: WeatherContext?
 
         for context in ordered {
@@ -91,18 +131,44 @@ enum MapHomeWeatherTimelineMath {
             }
         }
 
-        return displayRuns.enumerated().compactMap { index, run in
-            let nextObservedAt = index + 1 < displayRuns.count
-                ? displayRuns[index + 1].start
-                : dayEnd
+        return displayRuns
+    }
+
+    /// 그날에 걸친 구간만. 시작이 앞선 순이라 그날 시작을 넘는 첫 구간을 반으로 나눠 찾고, 그날 끝에서 멈춘다.
+    static func spans(
+        of displayRuns: [DisplayRun],
+        for date: Date,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [(context: WeatherContext, span: TimeSpan)] {
+        let dayStart = calendar.startOfDay(for: date)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? date
+        func nextObservedAt(_ index: Int) -> Date {
+            index + 1 < displayRuns.count ? displayRuns[index + 1].start : dayEnd
+        }
+        // 구간 끝(다음 시작, 적어도 1초)은 앞에서 뒤로 줄지 않는다. 그날 시작을 넘지 못하는 앞쪽은 아래 조건에서도 빠진다.
+        var low = 0
+        var high = displayRuns.count
+        while low < high {
+            let middle = (low + high) / 2
+            if max(nextObservedAt(middle), displayRuns[middle].start.addingTimeInterval(1)) > dayStart {
+                high = middle
+            } else {
+                low = middle + 1
+            }
+        }
+        var result: [(context: WeatherContext, span: TimeSpan)] = []
+        for index in low..<displayRuns.count {
+            let run = displayRuns[index]
+            guard run.start < dayEnd else { break }
             let start = max(run.start, dayStart)
             let end = min(
-                max(nextObservedAt, run.start.addingTimeInterval(1)),
+                max(nextObservedAt(index), run.start.addingTimeInterval(1)),
                 dayEnd
             )
-            guard start < end, start < dayEnd, end > dayStart else { return nil }
-            return (context: run.context, span: TimeSpan(start: start, end: end))
+            guard start < end, start < dayEnd, end > dayStart else { continue }
+            result.append((context: run.context, span: TimeSpan(start: start, end: end)))
         }
+        return result
     }
 
     private static func displayContexts(

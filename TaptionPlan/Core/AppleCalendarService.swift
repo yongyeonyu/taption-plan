@@ -14,6 +14,16 @@ final class AppleCalendarService {
     }
 
     func permissionState() -> PermissionState {
+        Self.permissionState()
+    }
+
+    /// 메인 밖에서 묻는다. 기기 권한 서비스를 거쳐 메인에서는 몇 ms 걸렸다(PRF1213A07).
+    @concurrent nonisolated static func permissionStateInBackground() async -> PermissionState {
+        permissionState()
+    }
+
+    /// 기기 권한 서비스에 묻는다. 어느 스레드에서 불러도 된다.
+    nonisolated static func permissionState() -> PermissionState {
         switch EKEventStore.authorizationStatus(for: .event) {
         case .notDetermined:
             return .notDetermined

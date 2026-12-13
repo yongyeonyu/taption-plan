@@ -27,7 +27,9 @@ enum MapHomeDayCalendarLoader {
                 return ([], .googleFailed)
             }
         }
-        let permission = service.permissionState()
+        // 권한 확인은 기기 권한 서비스를 거쳐 메인에서 날짜를 바꿀 때마다 3ms쯤 걸렸다. 일정은 어차피 뒤에서 읽으므로
+        // 권한도 뒤에서 묻는다(PRF1213A07).
+        let permission = await AppleCalendarService.permissionStateInBackground()
         if [.denied, .unavailable].contains(permission) { return ([], .permissionDenied) }
         guard permission == .authorized else { return ([], nil) }
         let start = calendar.startOfDay(for: day)

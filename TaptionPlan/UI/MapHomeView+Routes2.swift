@@ -114,23 +114,26 @@ extension MapHomeView {
         travel: [TravelSegment],
         through cutoff: Date
     ) -> [String: String] {
-        let withPoint = readings.filter { $0.point != nil }
-        let gpsAvailable = readings.filter(\.gpsAvailable)
-        let precise = readings.filter {
-            $0.locationFixQuality != .approximate
-        }
-        let usable = readings.filter { reading in
-            guard reading.gpsAvailable,
-                  reading.locationFixQuality != .approximate,
-                  let point = reading.point,
-                  point.latitude.isFinite,
-                  point.longitude.isFinite,
-                  (-90...90).contains(point.latitude),
-                  (-180...180).contains(point.longitude) else {
-                return false
+        // 기록마다 한 번만 훑어 센다. 조건마다 기록 배열을 걸러 복사하면 날짜를 바꿀 때마다 2ms쯤 걸렸다(PRF1213A07).
+        var withPoint = 0, gpsAvailable = 0, precise = 0, usable = 0, railMatches = 0, transitMatches = 0
+        var readingStationNames = Set<String>()
+        for reading in readings {
+            if reading.point != nil { withPoint += 1 }
+            if reading.gpsAvailable { gpsAvailable += 1 }
+            if reading.locationFixQuality != .approximate { precise += 1 }
+            if reading.gpsAvailable,
+               reading.locationFixQuality != .approximate,
+               let point = reading.point,
+               point.latitude.isFinite,
+               point.longitude.isFinite,
+               (-90...90).contains(point.latitude),
+               (-180...180).contains(point.longitude),
+               point.horizontalAccuracy <= 0 || point.horizontalAccuracy <= 200 {
+                usable += 1
             }
-            return point.horizontalAccuracy <= 0
-                || point.horizontalAccuracy <= 200
+            if reading.matchesRailRoute { railMatches += 1 }
+            if reading.matchesPublicTransitRoute { transitMatches += 1 }
+            if let name = reading.nearbyStationName { readingStationNames.insert(name) }
         }
         let poweredModes: Set<TravelMode> = [
             .bus, .subway, .taxi, .car, .train, .airplane, .ship,
@@ -141,7 +144,7 @@ extension MapHomeView {
         let stationNames = Array(Set(
             (registeredLocations.map(\.name)
                 + nearbyPlaces.map(\.name)
-                + readings.compactMap(\.nearbyStationName))
+                + readingStationNames)
                 .map {
                     $0.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
@@ -150,10 +153,10 @@ extension MapHomeView {
         return [
             "cutoff": String(cutoff.timeIntervalSince1970),
             "readings": String(readings.count),
-            "readings_with_point": String(withPoint.count),
-            "readings_gps_available": String(gpsAvailable.count),
-            "readings_precise": String(precise.count),
-            "readings_usable": String(usable.count),
+            "readings_with_point": String(withPoint),
+            "readings_gps_available": String(gpsAvailable),
+            "readings_precise": String(precise),
+            "readings_usable": String(usable),
             "registered_transit_places": String(registeredLocations.count),
             "nearby_transit_places": String(nearbyPlaces.count),
             "transit_place_names": stationNames,
@@ -163,15 +166,9 @@ extension MapHomeView {
                 poweredTravel.filter { !$0.isConfirmed }.count
             ),
             "travel_mode_counts": transitModeCounts(travel.map(\.mode)),
-            "reading_station_name_count": String(
-                Set(readings.compactMap(\.nearbyStationName)).count
-            ),
-            "reading_rail_match_count": String(
-                readings.filter(\.matchesRailRoute).count
-            ),
-            "reading_transit_match_count": String(
-                readings.filter(\.matchesPublicTransitRoute).count
-            ),
+            "reading_station_name_count": String(readingStationNames.count),
+            "reading_rail_match_count": String(railMatches),
+            "reading_transit_match_count": String(transitMatches),
         ]
     }
 

@@ -198,6 +198,63 @@ final class MapHomeLiveMapTests: XCTestCase {
         )
     }
 
+    /// 날짜와 무관한 구간 묶음을 한 번 만들고 그날 몫만 자른 값이, 예전처럼 날마다 끝까지 훑어 자른 값과 같다(PRF1213A07).
+    /// 여러 날에 걸친 무작위 날씨(같은 분·예보·온도 오르내림)로 앞뒤 날을 오가며 본다.
+    @MainActor
+    func testWeatherRailDaySliceMatchesFullScanAcrossDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let firstDay = calendar.date(from: DateComponents(year: 2031, month: 4, day: 2))!
+        let symbols = ["sun.max", "cloud", "cloud.rain", "cloud.sun"]
+        func key(_ spans: [(context: WeatherContext, span: TimeSpan)]) -> [String] {
+            spans.map { "\($0.context.id)|\($0.context.symbolName)|\($0.span.start.timeIntervalSince1970)|\($0.span.end.timeIntervalSince1970)" }
+        }
+        // 예전 자르기: 모든 구간을 앞에서부터 본다.
+        func fullScan(_ runs: [MapHomeWeatherTimelineMath.DisplayRun], day: Date) -> [(context: WeatherContext, span: TimeSpan)] {
+            let dayStart = calendar.startOfDay(for: day)
+            let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
+            return runs.enumerated().compactMap { index, run in
+                let next = index + 1 < runs.count ? runs[index + 1].start : dayEnd
+                let start = max(run.start, dayStart)
+                let end = min(max(next, run.start.addingTimeInterval(1)), dayEnd)
+                guard start < end, start < dayEnd, end > dayStart else { return nil }
+                return (context: run.context, span: TimeSpan(start: start, end: end))
+            }
+        }
+        for round in 0..<12 {
+            var rng = WeatherRailSeededGenerator(state: UInt64(round) &+ 7)
+            var contexts: [WeatherContext] = []
+            var minute = Int.random(in: 0...600, using: &rng)
+            while minute < 5 * 1_440 {
+                var value = weather(
+                    at: firstDay.addingTimeInterval(TimeInterval(minute * 60 + Int.random(in: 0...59, using: &rng))),
+                    symbol: symbols.randomElement(using: &rng)!,
+                    celsius: Double(Int.random(in: 5...12, using: &rng))
+                )
+                value.isForecast = Int.random(in: 0..<5, using: &rng) == 0
+                contexts.append(value)
+                minute += [0, 1, 20, 60, 180, 700].randomElement(using: &rng)!
+            }
+            contexts.shuffle(using: &rng)
+            for change in [0, MapHomeWeatherTimelineMath.fullDayTemperatureChangeCelsius] {
+                let runs = MapHomeWeatherTimelineMath.displayRuns(contexts: contexts, calendar: calendar, minimumTemperatureChangeCelsius: change)
+                for offset in [-1, 0, 1, 2, 3, 4, 5, 2, 0, 6] {
+                    let day = calendar.date(byAdding: .day, value: offset, to: firstDay)!
+                    let expected = key(fullScan(runs, day: day))
+                    XCTAssertEqual(key(MapHomeWeatherTimelineMath.spans(of: runs, for: day, calendar: calendar)), expected, "round \(round) day \(offset)")
+                    XCTAssertEqual(
+                        key(MapHomeWeatherTimelineMath.cachedPersistentSpans(
+                            for: day.addingTimeInterval(3_600), contexts: contexts, calendar: calendar,
+                            minimumTemperatureChangeCelsius: change
+                        )),
+                        expected,
+                        "round \(round) day \(offset) cached"
+                    )
+                }
+            }
+        }
+    }
+
     // MARK: - Home weather badge
 
     func testHomeWeatherBadgePicksClosestCompleteContextAndRoundsTemperature() throws {
@@ -1893,5 +1950,16 @@ final class MapHomeLiveGateTests: XCTestCase {
             MapHomeStatusBandPolicy.dismissalToken(.emptyDay, dayKey: key),
             MapHomeStatusBandPolicy.dismissalToken(.permissions, dayKey: key)
         )
+    }
+}
+
+private struct WeatherRailSeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }
