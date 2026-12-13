@@ -186,9 +186,8 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         let token = try await validAccessToken()
         var components = URLComponents(string: "https://www.googleapis.com")!
         components.percentEncodedPath = Self.eventsPath(calendarID: calendarID)
-        var request = URLRequest(url: components.url!)
+        var request = URLRequest.bearer(components.url!, token: token)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = Self.eventBody(title: title, start: start, end: end, notes: notes, timeZone: timeZone)
         let data: Data, response: URLResponse
@@ -269,8 +268,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
     }
 
     private func authorizedGet(_ url: URL, token: String, label: String) async throws -> Data {
-        var request = URLRequest(url: url)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let request = URLRequest.bearer(url, token: token)
         let (data, response) = try await send(request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 200 { return data }
@@ -375,13 +373,10 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
     }
 
     private func postToken(_ fields: [String: String], isRefresh: Bool) async throws -> TokenResponse {
-        var request = URLRequest(url: URL(constant: "https://oauth2.googleapis.com/token"))
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = fields
-            .map { "\($0.key)=\(Self.formEncode($0.value))" }
-            .joined(separator: "&")
-            .data(using: .utf8)
+        let request = Self.formPost(
+            URL(constant: "https://oauth2.googleapis.com/token"),
+            body: fields.map { "\($0.key)=\(Self.formEncode($0.value))" }.joined(separator: "&")
+        )
         let (data, response) = try await send(request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if isRefresh, status == 400 || status == 401 {
@@ -527,11 +522,17 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
 
     /// 해제할 때 구글 쪽 권한도 취소한다. 실패해도 로컬 토큰은 지운다.
     private static func revoke(_ token: String) async {
-        var request = URLRequest(url: URL(constant: "https://oauth2.googleapis.com/revoke"))
+        let request = formPost(URL(constant: "https://oauth2.googleapis.com/revoke"), body: "token=\(formEncode(token))")
+        _ = try? await URLSession.shared.data(for: request)
+    }
+
+    /// 구글 OAuth 주소로 가는 폼 POST(TDB1213A09). 토큰 받기·갱신·취소가 같이 쓴다.
+    private nonisolated static func formPost(_ url: URL, body: String) -> URLRequest {
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = "token=\(formEncode(token))".data(using: .utf8)
-        _ = try? await URLSession.shared.data(for: request)
+        request.httpBody = body.data(using: .utf8)
+        return request
     }
 
     private static func deleteRefreshToken() {

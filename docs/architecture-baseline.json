@@ -28,7 +28,7 @@
     "static_var": 310,
     "user_defaults_standard": 29,
     "json_serialization": 64,
-    "url_request_init": 21,
+    "url_request_init": 14,
     "any_view": 36,
     "empty_catch": 4
   },

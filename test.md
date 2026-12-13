@@ -1109,6 +1109,16 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1213A09 · 기술 부채 3단계: 요청 만들기 공통 함수, URLRequest 직접 생성 21→14 (2026-12-13, 맥)
+- 대표 선택: 「URLRequest 모으기 (추천)」.
+- 남은 21곳 대부분이 바깥 서비스(위키 사진·구글·PostHog·시즌 팩·버스 지도 조각)라, 되풀이되는 모양 셋만 모음:
+  - `TaptionPlanCore`에 `URLRequest.bearer(url, token:, timeout:)`. 사진 중계 검색 2곳, 구글 캘린더 일정 넣기·읽기 2곳이 씀. 중계 계획 요청(`TripRelay.request`)은 이미 있는 `bearerRequest`를 씀.
+  - 바깥 사진 한 장 받기 `TravelPlacePhotos.imageRequest`(10초, `Accept`·User-Agent는 예전처럼 곳마다 같게) 3곳.
+  - 구글 OAuth 폼 POST `GoogleCalendarAccount.formPost` 2곳(토큰 받기·갱신, 취소).
+- 헤더·시간 제한·방법은 예전과 같음. 시간 제한을 주지 않던 구글 요청은 시스템 기본값(60초) 그대로.
+- 지표: `url_request_init` 21→14. 기준선 낮춤.
+- 확인: 패키지 시험 `URLRequestBuildersTests` 추가·통과, `TaptionAssistant` 빌드 통과. 전체 `TaptionPlanTests` 3,525건 통과 3,499·실패 0·건너뜀 26, 구조 지표·엔진 경계 통과. 실제 구글·사진 서버 왕복은 확인 못 함.
+
 ### TDB1213A08 · 기술 부채 3단계: 화면이 앱 모델의 설정 저장소를 쓰게, UserDefaults.standard 38→29 (2026-12-13, 맥)
 - 대표 선택: 「2」(설정 키 정리 계속).
 - `AppModel`을 가진 화면(앱 껍데기·첫 실행 안내·계획과 실제·지도 홈 메모·재생)은 표준 저장소 대신 `model.userDefaults`를 씀(8곳).

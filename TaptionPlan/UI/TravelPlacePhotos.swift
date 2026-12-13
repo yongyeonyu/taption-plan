@@ -350,6 +350,14 @@ final class TravelPlacePhotoStore {
     /// 외부 사진의 최대 크기. 넘으면 받다가 멈춘다.
     nonisolated static let imageByteLimit = 4_000_000
 
+    /// 바깥 사진 한 장을 받는 요청(10초). 예전처럼 중계가 고른 사진은 `Accept`를 붙이지 않는다(TDB1213A09).
+    nonisolated static func imageRequest(_ url: URL, agent: String? = nil, accept: Bool = true) -> URLRequest {
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        if accept { request.setValue("image/*", forHTTPHeaderField: "Accept") }
+        if let agent { request.setValue(agent, forHTTPHeaderField: "User-Agent") }
+        return request
+    }
+
     /// SEC1130A02: 바깥 사진을 끝까지 메모리에 받은 뒤 크기를 보던 것을, 알려진 길이가 크면 받지 않고
     /// 받는 도중 한도를 넘으면 바로 끊게 바꿈. 200이 아니면 nil.
     nonisolated static func limitedImage(_ request: URLRequest, session: URLSession, limit: Int = imageByteLimit) async -> Data? {
@@ -374,10 +382,7 @@ final class TravelPlacePhotoStore {
 
     /// AI가 준 주소의 사진. 허용한 사진 서버에서만 받고, 웹 사진처럼 하루만 둔다.
     private func linkedPhoto(_ link: TravelPhotoLink.Link) async -> TravelPlacePhoto? {
-        var request = URLRequest(url: link.url, timeoutInterval: 10)
-        request.setValue("image/*", forHTTPHeaderField: "Accept")
-        if let agent { request.setValue(agent, forHTTPHeaderField: "User-Agent") }
-        guard let bytes = await Self.limitedImage(request, session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { return nil }
+        guard let bytes = await Self.limitedImage(Self.imageRequest(link.url, agent: agent), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { return nil }
         return TravelPlacePhoto(image: small, credit: link.credit.isEmpty ? (link.url.host ?? "web") : link.credit, source: .web)
     }
 
@@ -386,11 +391,10 @@ final class TravelPlacePhotoStore {
         guard let host = TripRelay.host, let token = await AssistantRegistration.searchToken(), var parts = URLComponents(string: "https://\(host)/photo/search") else { return nil }
         parts.queryItems = items
         guard let url = parts.url else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let request = URLRequest.bearer(url, token: token, timeout: 10)
         guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         for candidate in TravelWikiPhoto.pickRelay(data).prefix(2) {
-            guard let bytes = await Self.limitedImage(URLRequest(url: candidate.image, timeoutInterval: 10), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
+            guard let bytes = await Self.limitedImage(Self.imageRequest(candidate.image, accept: false), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
             return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil
@@ -432,13 +436,10 @@ final class TravelPlacePhotoStore {
         guard let host = TripRelay.host, let token = await AssistantRegistration.searchToken(), var parts = URLComponents(string: "https://\(host)/kakao/image") else { return nil }
         parts.queryItems = [.init(name: "query", value: String(place.name.prefix(100)))]
         guard let url = parts.url else { return nil }
-        var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let request = URLRequest.bearer(url, token: token, timeout: 10)
         guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         for candidate in TravelWikiPhoto.pickWeb(data).prefix(3) {
-            var picture = URLRequest(url: candidate.image, timeoutInterval: 10)
-            picture.setValue("image/*", forHTTPHeaderField: "Accept")
-            guard let bytes = await Self.limitedImage(picture, session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
+            guard let bytes = await Self.limitedImage(Self.imageRequest(candidate.image), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
             return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil

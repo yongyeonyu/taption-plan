@@ -94,9 +94,8 @@ public enum TripRelay {
 
     private static func request(method: String) -> URLRequest? {
         guard let endpoint, let key else { return nil }
-        var request = URLRequest(url: endpoint, timeoutInterval: 10)
+        var request = bearerRequest(endpoint, token: key, timeout: 10)
         request.httpMethod = method
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         return request
     }
 }
