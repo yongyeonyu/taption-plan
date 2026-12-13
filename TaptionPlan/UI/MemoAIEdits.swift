@@ -97,7 +97,7 @@ enum MemoPolishQueue {
     private static func save(_ list: [Item], _ defaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(list) { defaults.set(data, forKey: defaultsKey) }
         defaults.set(true, forKey: needsUploadKey)
-        if defaults === UserDefaults.standard { Task { await upload() } }
+        if defaults.isAppSettings { Task { await upload() } }
     }
 
     static let needsUploadKey = "memoPolishQueueNeedsUpload"

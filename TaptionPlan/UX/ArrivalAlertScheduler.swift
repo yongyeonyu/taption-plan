@@ -118,8 +118,14 @@ actor ArrivalAlertScheduler {
     private static let registeredKey = "arrivalCard.alertRegistered"
 
     private let center = UNUserNotificationCenter.current()
+    /// 등록한 알림 목록 저장소(TDB1213A06).
+    private let defaults: UserDefaults
     private var latest: Request?
     private var isRunning = false
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     func synchronize(_ request: Request) async -> ArrivalAlertSyncSummary? {
         latest = request
@@ -156,7 +162,7 @@ actor ArrivalAlertScheduler {
             .filter { $0.request.identifier.hasPrefix(ArrivalCardManager.identifierPrefix) }
             .reduce(into: [String: Date]()) { $0[$1.request.identifier] = $1.date }
         let fired = ArrivalAlertPlan.firedStops(
-            registered: Set(UserDefaults.standard.stringArray(forKey: Self.registeredKey) ?? []),
+            registered: Set(defaults.stringArray(forKey: Self.registeredKey) ?? []),
             pending: pendingIDs, delivered: delivered, candidates: request.candidates, now: request.now
         )
         let slots = ArrivalAlertPlan.slots(otherRegions: located.count - managed.count + request.monitoredRegions)
@@ -197,7 +203,7 @@ actor ArrivalAlertScheduler {
                 failed += 1
             }
         }
-        UserDefaults.standard.set(active, forKey: Self.registeredKey)
+        defaults.set(active, forKey: Self.registeredKey)
         return ArrivalAlertSyncSummary(availability: .active, slots: slots, pending: active.count, failed: failed, fired: fired)
     }
 
@@ -207,7 +213,7 @@ actor ArrivalAlertScheduler {
             .filter { $0.trigger is UNLocationNotificationTrigger && $0.identifier.hasPrefix(ArrivalCardManager.identifierPrefix) }
             .map(\.identifier)
         if !identifiers.isEmpty { center.removePendingNotificationRequests(withIdentifiers: identifiers) }
-        UserDefaults.standard.removeObject(forKey: Self.registeredKey)
+        defaults.removeObject(forKey: Self.registeredKey)
     }
 
     private static func matches(_ request: UNNotificationRequest, candidate: ArrivalCandidate, radius: CLLocationDistance, title: String) -> Bool {

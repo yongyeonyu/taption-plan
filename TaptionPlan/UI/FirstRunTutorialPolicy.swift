@@ -94,7 +94,7 @@ struct FirstRunTutorialStore {
         return .standard
     }
 
-    static var usesLaunchStore: Bool { launchDefaults !== UserDefaults.standard }
+    static var usesLaunchStore: Bool { !launchDefaults.isAppSettings }
 
     /// 첫 실행에는 튜토리얼이 권한을 물을 때까지 앱이 먼저 시스템 팝업을 띄우지 않는다.
     var defersPermissionPrompts: Bool {

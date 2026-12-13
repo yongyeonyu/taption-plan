@@ -1109,6 +1109,14 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1213A06 · 기술 부채 3단계: 「실제 설정 저장소인지」 확인을 한 이름으로, UserDefaults.standard 71→51 (2026-12-13, 맥)
+- 대표 선택: 「2」(설정 키 정리 계속).
+- 시험용 저장소가 아닐 때만 서버로 올리거나 알림을 띄우던 확인 14곳(`=== UserDefaults.standard`)을 `TaptionPlanCore`의 `UserDefaults.isAppSettings` 하나로 모음(앱 9파일, `TaptionLedgerRules` 1곳). `TaptionAssistantKit`의 1곳은 그 패키지가 `TaptionPlanCore`를 직접 받지 않아 남김.
+- 진단 올리기(`PostHogUploadModel`)와 도착 알림 예약기(`ArrivalAlertScheduler`)가 저장소를 받음. 「모든 데이터 삭제」가 표준·넘겨받은 저장소 둘 다 지우는 동작은 그대로.
+- 지표: `user_defaults_standard` 71→51. 기준선 낮춤.
+- 확인: 패키지 시험 `AppSettingsStoreTests` 추가·통과, `TaptionLedgerRules` 빌드 통과. 전체 `TaptionPlanTests` 3,525건 통과 3,499·실패 0·건너뜀 26, 구조 지표·엔진 경계 통과.
+- 남은 것: 51곳. 대부분 화면 설정 한두 줄(글꼴·테마·지도 스타일 등)과 일부러 남긴 표준 저장소 쓰기.
+
 ### TDB1213A05 · 기술 부채 3단계: 설정 저장소 주입 계속, UserDefaults.standard 87→71 (2026-12-13, 맥)
 - 대표 지시: 「다음 ㄱㄱ」(설정 키 정리 계속).
 - 워치 요약 기록 위치 저장 함수 5개를 `AppModel`의 인스턴스 함수로 바꿔 `userDefaults`를 씀(호출은 모두 `AppModel` 안).

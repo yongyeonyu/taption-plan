@@ -113,7 +113,7 @@ enum PaymentAlertSources {
         guard let name = name(raw) else { return true }
         // 기기에서 정한 스위치가 먼저, 없으면 서버 규칙(AIX1114A01 P3).
         if let source = all(defaults).first(where: { $0.name == name }) { return income ? source.income : source.expense }
-        guard defaults === UserDefaults.standard, let lane = RuleEngine.sourceSwitch(app: name, rules: AssistantRuleSnapshot.rules) else { return true }
+        guard defaults.isAppSettings, let lane = RuleEngine.sourceSwitch(app: name, rules: AssistantRuleSnapshot.rules) else { return true }
         return income ? lane.income : lane.expense
     }
 

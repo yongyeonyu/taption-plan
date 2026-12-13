@@ -23,7 +23,7 @@ extension AITaskQueue {
         if list.count > uploadLimit { list.removeFirst(list.count - uploadLimit) }
         save(list, defaults)
         TaptionDiagnosticsLog.record("ai_task_enqueued", fields: ["kind": kind.rawValue])
-        if defaults === UserDefaults.standard { _Concurrency.Task { await upload() } }
+        if defaults.isAppSettings { _Concurrency.Task { await upload() } }
         return true
     }
 
@@ -48,7 +48,7 @@ extension AITaskQueue {
     static func refresh(env: AssistantRegistration.Environment = .live) async -> [Task]? {
         await withdrawLearning(env: env)
         await upload(env: env)
-        if env.defaults === UserDefaults.standard, let result = await AITaskFallback.run(env: env, quota: AssistantQuotaStore.shared.load()) {
+        if env.defaults.isAppSettings, let result = await AITaskFallback.run(env: env, quota: AssistantQuotaStore.shared.load()) {
             TaptionDiagnosticsLog.record("ai_task_fallback", fields: ["handled": String(result.handled), "blocked": result.blocked ?? "-"])
         }
         guard let master = env.secrets.read(.master),
@@ -66,7 +66,7 @@ extension AITaskQueue {
         ReceiptPhotoMarks.noteReviewed(tasks.filter { $0.status == .done }.map(\.id), defaults: env.defaults)
         // 지난번 뒤로 끝난 일을 한 번에 묶어 알린다. 시험 저장소는 알리지 않는다.
         let news = noteFinished(tasks, defaults: env.defaults)
-        if env.defaults === UserDefaults.standard { AITaskNotice.announce(news) }
+        if env.defaults.isAppSettings { AITaskNotice.announce(news) }
         return tasks
     }
 }
@@ -149,7 +149,7 @@ extension AssistantApproval {
         case .eraseAllData, .backup, .restore, .changePin:
             if let screen { screens.request(screen) }
         }
-        if let model, defaults === UserDefaults.standard, request == .shareLevel || request == .retentionDays {
+        if let model, defaults.isAppSettings, request == .shareLevel || request == .retentionDays {
             await AssistantActivitySync.run(model: model)
         }
     }

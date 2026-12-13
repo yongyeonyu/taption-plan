@@ -15,7 +15,7 @@ public enum LedgerOwnAccounts: Sendable {
     public static func names(_ defaults: UserDefaults = .standard) -> [String] {
         let own = defaults.stringArray(forKey: key) ?? []
         // 서버 규칙으로 온 이름을 더한다(AIX1114A01 P3). 시험용 저장소에는 섞지 않는다.
-        guard defaults === UserDefaults.standard else { return own }
+        guard defaults.isAppSettings else { return own }
         return own + RuleEngine.ownAccountNames(rules: AssistantRuleSnapshot.rules).filter { !own.contains($0) }
     }
 

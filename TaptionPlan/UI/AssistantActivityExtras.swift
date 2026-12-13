@@ -651,7 +651,7 @@ enum AssistantAppStateSync {
         }
         guard !TaptionExternalPrivacyStore.isLocked else { return }
         let calendar = Calendar.autoupdatingCurrent
-        let preferences: AssistantPreferenceStore = defaults === UserDefaults.standard ? .live : .test(defaults)
+        let preferences: AssistantPreferenceStore = defaults.isAppSettings ? .live : .test(defaults)
         var state = make(await input(model: model, preferences: preferences, now: now, calendar: calendar))
         let tag = hash(state)
         let isFresh = now.timeIntervalSince1970 - defaults.double(forKey: sentAtKey) < resendAfter

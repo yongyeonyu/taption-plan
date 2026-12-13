@@ -151,7 +151,7 @@ enum AssistantRuleStore {
             // 처음 받는 사본은 적지 않는다(연결하기 전부터 있던 규칙이 한꺼번에 쌓이지 않게).
             let known = defaults.data(forKey: setKey) == nil ? nil : Set(stored(defaults).rules.map(\.id)).union(uploaded)
             defaults.set(data, forKey: setKey)
-            if let known, let file = logFile ?? (defaults === UserDefaults.standard ? AssistantActionLog.url : nil) {
+            if let known, let file = logFile ?? (defaults.isAppSettings ? AssistantActionLog.url : nil) {
                 AssistantActionLog.append(AssistantRuleLog.entries(for: set.rules.filter { !known.contains($0.id) }, defaults: defaults), to: file)
             }
         } else if reply.status != 304 {

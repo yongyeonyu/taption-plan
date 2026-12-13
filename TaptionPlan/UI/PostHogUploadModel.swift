@@ -21,13 +21,19 @@ final class PostHogUploadModel {
     @ObservationIgnored private var logJob: PostHogDiagnosticsUploader.Job?
     @ObservationIgnored private var rawJob: PostHogDiagnosticsUploader.Job?
     @ObservationIgnored private var rawSummary = ""
+    /// 동의·익명 ID·마지막 결과를 두는 저장소(TDB1213A06).
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     var config: PostHogConfig? { configProvider() }
     var isConfigured: Bool { config != nil }
     var notConfiguredText: String { AppLanguagePreference.text(korean: "PostHog 키가 설정되지 않았습니다", english: "PostHog key is not set") }
 
-    var hasRawConsent: Bool { UserDefaults.standard.bool(forKey: Self.consentKey) }
-    func setRawConsent(_ value: Bool) { UserDefaults.standard.set(value, forKey: Self.consentKey) }
+    var hasRawConsent: Bool { defaults.bool(forKey: Self.consentKey) }
+    func setRawConsent(_ value: Bool) { defaults.set(value, forKey: Self.consentKey) }
 
     /// 앱이 만든 무작위 값. IDFV·IDFA·기기 이름·계정은 쓰지 않는다.
     static func anonymousID(defaults: UserDefaults = .standard) -> String {
@@ -97,7 +103,7 @@ final class PostHogUploadModel {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent("upload-state.json"))
         }
         for key in [Self.consentKey, Self.anonIDKey, Self.lastResultKey] {
-            UserDefaults.standard.removeObject(forKey: key)
+            self.defaults.removeObject(forKey: key)
             defaults.removeObject(forKey: key)
         }
         logJob = nil; rawJob = nil
@@ -155,7 +161,7 @@ final class PostHogUploadModel {
         if kind == .log { logStatus = text } else { rawStatus = text }
         PlanAnalytics.feature(.data_protection, kind == .log ? "log_upload" : "raw_upload", outcome == .success(sent: outcome.sentCount) ? .ok : .fail)
         // 좌표·키 없이 요약만 남긴다. 요청·응답 본문은 남기지 않는다.
-        UserDefaults.standard.set(text, forKey: Self.lastResultKey)
+        defaults.set(text, forKey: Self.lastResultKey)
         TaptionDiagnosticsLog.record("posthog_upload", fields: [
             "kind": kind == .log ? "log" : "raw", "events": String(job.events.count), "done": String(job.done.count),
             "bytes": String(job.bytes), "seconds": String(Int(seconds)), "ok": String(outcome == .success(sent: outcome.sentCount)),

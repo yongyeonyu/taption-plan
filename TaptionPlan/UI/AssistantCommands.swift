@@ -320,7 +320,7 @@ extension AppModel {
         _ batch: AssistantCommandBatch, defaults: UserDefaults = .standard, journal: AssistantCommandJournal? = nil
     ) async -> AssistantCommandOutcome? {
         guard acceptsDataMutation() else { return nil }
-        let preferences: AssistantPreferenceStore = defaults === UserDefaults.standard ? .live : .test(defaults)
+        let preferences: AssistantPreferenceStore = defaults.isAppSettings ? .live : .test(defaults)
         var outcome = AssistantCommandOutcome()
         outcome.results = batch.invalidIDs.map { .init(id: $0, applied: false, reason: "invalid") }
         journal?.record(outcome.results)

@@ -18,7 +18,7 @@ struct AssistantCommandJournal {
     /// 시험은 따로 만든 저장소마다 다른 「AI가 한 일」 파일을 쓴다.
     init(defaults: UserDefaults) {
         self.defaults = defaults
-        guard defaults !== UserDefaults.standard else {
+        guard !defaults.isAppSettings else {
             logFile = AssistantActionLog.url
             return
         }
@@ -318,7 +318,7 @@ enum AssistantPush {
     static func syncRegistration(env: AssistantRegistration.Environment = .live) async {
         if MemoPolishQueue.hasConnection(env.defaults) {
             if let token { return await upload(token: token, env: env) }
-            guard !requested, env.defaults === UserDefaults.standard else { return }
+            guard !requested, env.defaults.isAppSettings else { return }
             requested = true
             UIApplication.shared.registerForRemoteNotifications()
             return
