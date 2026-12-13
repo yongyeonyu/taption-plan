@@ -46,8 +46,8 @@ enum NearbyMemoAvailability: Equatable, Sendable {
 
     /// 현재 권한과 마지막으로 알려진 위치. `CLLocationManager` 생성과 읽기는 권한 창을 띄우지 않는다.
     @MainActor
-    static func current() async -> (availability: NearbyMemoAvailability, coordinate: NearbyMemoCoordinate?) {
-        let isEnabled = UserDefaults.standard.object(forKey: NearbyMemoPolicy.enabledKey) as? Bool ?? true
+    static func current(defaults: UserDefaults = .standard) async -> (availability: NearbyMemoAvailability, coordinate: NearbyMemoCoordinate?) {
+        let isEnabled = defaults.object(forKey: NearbyMemoPolicy.enabledKey) as? Bool ?? true
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         let manager = CLLocationManager()
         let availability = resolve(
@@ -199,8 +199,14 @@ actor NearbyMemoNotificationScheduler {
     private static let lastFiredKey = "nearbyMemo.lastFired"
 
     private let center = UNUserNotificationCenter.current()
+    /// 등록 목록·마지막 알림 시각 저장소(TDB1213A04).
+    private let defaults: UserDefaults
     private var latest: Request?
     private var isRunning = false
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     @discardableResult
     func synchronize(
@@ -227,14 +233,14 @@ actor NearbyMemoNotificationScheduler {
     func cancelAll() async {
         latest = nil
         await removeManagedRequests()
-        UserDefaults.standard.removeObject(forKey: Self.registeredKey)
-        UserDefaults.standard.removeObject(forKey: Self.lastFiredKey)
+        defaults.removeObject(forKey: Self.registeredKey)
+        defaults.removeObject(forKey: Self.lastFiredKey)
     }
 
     private func run(_ request: Request) async -> NearbyMemoSyncSummary {
         guard request.availability == .active else {
             await removeManagedRequests()
-            UserDefaults.standard.removeObject(forKey: Self.registeredKey)
+            defaults.removeObject(forKey: Self.registeredKey)
             return NearbyMemoSyncSummary(
                 availability: request.availability, desired: 0, pending: 0, failed: 0, fired: 0
             )
@@ -246,16 +252,16 @@ actor NearbyMemoNotificationScheduler {
         let deliveredDates = await center.deliveredNotifications()
             .filter { $0.request.identifier.hasPrefix(NearbyMemoPolicy.identifierPrefix) }
             .reduce(into: [String: Date]()) { $0[$1.request.identifier] = $1.date }
-        let registered = Set(UserDefaults.standard.stringArray(forKey: Self.registeredKey) ?? [])
+        let registered = Set(defaults.stringArray(forKey: Self.registeredKey) ?? [])
         let fired = registered.subtracting(pendingIDs).count
         let lastFired = NearbyMemoPolicy.updatedFireTimes(
-            previous: Self.loadLastFired(),
+            previous: loadLastFired(),
             registered: registered,
             pending: pendingIDs,
             delivered: deliveredDates,
             now: request.now
         )
-        Self.saveLastFired(lastFired)
+        saveLastFired(lastFired)
 
         let desired = NearbyMemoPolicy.selection(
             from: NearbyMemoPolicy.places(from: request.memos, now: request.now),
@@ -286,7 +292,7 @@ actor NearbyMemoNotificationScheduler {
                 failed += 1
             }
         }
-        UserDefaults.standard.set(active, forKey: Self.registeredKey)
+        defaults.set(active, forKey: Self.registeredKey)
         return NearbyMemoSyncSummary(
             availability: .active, desired: desired.count, pending: active.count, failed: failed, fired: fired
         )
@@ -333,12 +339,12 @@ actor NearbyMemoNotificationScheduler {
             && request.content.body == NearbyMemoPolicy.body(for: place, hidesText: hidesText)
     }
 
-    private static func loadLastFired() -> [String: Date] {
-        let raw = UserDefaults.standard.dictionary(forKey: lastFiredKey) as? [String: Double] ?? [:]
+    private func loadLastFired() -> [String: Date] {
+        let raw = defaults.dictionary(forKey: Self.lastFiredKey) as? [String: Double] ?? [:]
         return raw.mapValues { Date(timeIntervalSince1970: $0) }
     }
 
-    private static func saveLastFired(_ value: [String: Date]) {
-        UserDefaults.standard.set(value.mapValues(\.timeIntervalSince1970), forKey: lastFiredKey)
+    private func saveLastFired(_ value: [String: Date]) {
+        defaults.set(value.mapValues(\.timeIntervalSince1970), forKey: Self.lastFiredKey)
     }
 }

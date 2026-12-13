@@ -125,7 +125,7 @@ extension AppModel {
         else { return }
         let calendar = Calendar.autoupdatingCurrent
         let today = calendar.startOfDay(for: now)
-        let fixedThrough = UserDefaults.standard.object(forKey: Self.weatherFixedThroughDayKey) as? Double
+        let fixedThrough = self.userDefaults.object(forKey: Self.weatherFixedThroughDayKey) as? Double
         let earliest = calendar.date(byAdding: .day, value: -Self.weatherFixBackfillDays, to: today) ?? today
         let first = max(earliest, fixedThrough.map {
             calendar.date(byAdding: .day, value: 1, to: Date(timeIntervalSince1970: $0)) ?? today
@@ -138,7 +138,7 @@ extension AppModel {
             var day = first
             while day < today, !Task.isCancelled {
                 guard await self.fixPastDayWeather(day, now: now) else { break }
-                UserDefaults.standard.set(day.timeIntervalSince1970, forKey: Self.weatherFixedThroughDayKey)
+                self.userDefaults.set(day.timeIntervalSince1970, forKey: Self.weatherFixedThroughDayKey)
                 day = calendar.date(byAdding: .day, value: 1, to: day) ?? today
             }
         }

@@ -290,9 +290,14 @@ final class MapHomeAlarmCenter {
     static let userInfoDay = "taptionAlarmDay"
     static let userInfoAt = "taptionAlarmAt"
 
-    private var delivered: [String: Double] = {
-        (UserDefaults.standard.dictionary(forKey: MapHomeAlarmCenter.deliveredKey) as? [String: Double]) ?? [:]
-    }()
+    /// 보낸 알림·마지막 시급 저장소(TDB1213A04).
+    private let defaults: UserDefaults
+    private var delivered: [String: Double]
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        delivered = (defaults.dictionary(forKey: Self.deliveredKey) as? [String: Double]) ?? [:]
+    }
 
     func isAuthorized() async -> Bool {
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -348,12 +353,12 @@ final class MapHomeAlarmCenter {
     /// 연봉 카운터가 시급을 다시 계산할 때 부른다.
     func noteRate(_ rate: Double, isWorking: Bool, breakEvenHours: Double?, now: Date = .now, language: MapHomeLanguage = .current) async {
         let settings = MapHomeAlarmSettings.current
-        let previous = UserDefaults.standard.object(forKey: Self.lastRateKey) as? Double
+        let previous = defaults.object(forKey: Self.lastRateKey) as? Double
         if settings.enabled.contains(.rateChange),
            let event = MapHomeAlarmPolicy.rateChangeEvent(previous: previous, current: rate, now: now, language: language) {
-            if await deliver(event, language: language) { UserDefaults.standard.set(rate, forKey: Self.lastRateKey) }
+            if await deliver(event, language: language) { defaults.set(rate, forKey: Self.lastRateKey) }
         } else if previous == nil {
-            UserDefaults.standard.set(rate, forKey: Self.lastRateKey)
+            defaults.set(rate, forKey: Self.lastRateKey)
         }
         if settings.enabled.contains(.breakEven), isWorking, let hours = breakEvenHours, hours <= 1 {
             let calendar = MapHomeGrowthPolicy.localCalendar
@@ -435,7 +440,7 @@ final class MapHomeAlarmCenter {
             return false
         }
         delivered[event.key] = event.date.timeIntervalSince1970
-        UserDefaults.standard.set(delivered, forKey: Self.deliveredKey)
+        defaults.set(delivered, forKey: Self.deliveredKey)
         TaptionDiagnosticsLog.record("alarm_delivered", fields: ["kind": event.kind.rawValue])
         return true
     }
@@ -445,7 +450,7 @@ final class MapHomeAlarmCenter {
         let kept = delivered.filter { $0.value >= cutoff }
         if kept.count != delivered.count {
             delivered = kept
-            UserDefaults.standard.set(delivered, forKey: Self.deliveredKey)
+            defaults.set(delivered, forKey: Self.deliveredKey)
         }
     }
 }

@@ -424,14 +424,14 @@ extension AppModel {
         lastLiveEnvironmentAt = nil
         lastLiveEnvironmentFailureAt = nil
         lastReviewArchiveRefreshAt = nil
-        UserDefaults.standard.removeObject(
+        self.userDefaults.removeObject(
             forKey: Self.calendarAutomaticRefreshKey
         )
         // 가계부는 같은 SQLite에 있다. 메모리 장부를 비워야 옛 기록이 다시 쓰이지 않는다(리뷰 지적).
         LedgerBook.shared.reset()
-        UserDefaults.standard.removeObject(forKey: LedgerBook.manualRatesKey)
-        UserDefaults.standard.removeObject(forKey: LedgerLeftoverSection.keptKey)
-        UserDefaults.standard.removeObject(forKey: LedgerBook.manualRateUntilKey)
+        self.userDefaults.removeObject(forKey: LedgerBook.manualRatesKey)
+        self.userDefaults.removeObject(forKey: LedgerLeftoverSection.keptKey)
+        self.userDefaults.removeObject(forKey: LedgerBook.manualRateUntilKey)
         liveMergeCacheKey = nil
         liveMergeCacheValue = []
         sensorRefreshFingerprints.removeAll()

@@ -59,7 +59,7 @@ extension AppModel {
         let calendar = Calendar.autoupdatingCurrent
         guard let first = calendar.date(from: calendar.dateComponents([.year, .month], from: month)),
               let end = calendar.date(byAdding: .month, value: 1, to: first) else { return [:] }
-        let defaults = UserDefaults.standard
+        let defaults = self.userDefaults
         if !defaults.bool(forKey: Self.bodyMassAccessRequestedKey), !FirstRunTutorialStore().defersPermissionPrompts {
             defaults.set(true, forKey: Self.bodyMassAccessRequestedKey)
             _ = try? await healthService.requestReadAccess()

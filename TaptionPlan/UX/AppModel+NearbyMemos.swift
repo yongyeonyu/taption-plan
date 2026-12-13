@@ -16,7 +16,7 @@ extension AppModel {
     func syncNearbyMemoNotifications() async {
         // 불러오기 전의 빈 기록으로 맞추면 등록해 둔 알림이 모두 지워진다.
         guard isBootstrapped, !repositoryLoadFailed, !isDeletingUserData else { return }
-        let state = await NearbyMemoAvailability.current()
+        let state = await NearbyMemoAvailability.current(defaults: userDefaults)
         guard let summary = await nearbyMemoScheduler.synchronize(
             memos: snapshot.memos,
             availability: state.availability,

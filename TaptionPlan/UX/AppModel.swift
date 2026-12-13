@@ -515,6 +515,8 @@ final class AppModel {
     @ObservationIgnored var sensorAnalysisDebounceTask: Task<Void, Never>?
     @ObservationIgnored var sensorAnalysisTaskGeneration = 0
     @ObservationIgnored let sensorAnalysisDebounceDelay: Duration
+    /// 앱 설정 저장소. 시험은 따로 만든 저장소를 넣어 서로 상태를 물려받지 않게 한다(TDB1213A04).
+    @ObservationIgnored let userDefaults: UserDefaults
     @ObservationIgnored var sensorAnalysisRequestRevision: UInt64 = 0
     @ObservationIgnored var pendingSensorAnalysisRevisions: [Date: UInt64] = [:]
     @ObservationIgnored var finalizedTrackingSessionIDs = Set<UUID>()
@@ -658,13 +660,15 @@ final class AppModel {
         startsCommerceLocked: Bool = false,
         beginsStartupReadAhead: Bool = false,
         dayDatabase: PlanDayDatabase? = nil,
-        sensorAnalysisDebounceDelay: Duration = .seconds(120)
+        sensorAnalysisDebounceDelay: Duration = .seconds(120),
+        userDefaults: UserDefaults = .standard
     ) {
         #if DEBUG || BENCH
         MapHomePerfBench.stage("app_model_init")
         #endif
         isCommerceLocked = startsCommerceLocked
         self.sensorAnalysisDebounceDelay = sensorAnalysisDebounceDelay
+        self.userDefaults = userDefaults
         let repositorySource: String
         if let repository {
             self.repository = repository

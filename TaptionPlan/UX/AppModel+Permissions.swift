@@ -125,7 +125,7 @@ extension AppModel {
                     sensorService?.hasAlwaysLocationAuthorization() == true,
                 locationPrecise:
                     sensorService?.hasPreciseLocationAuthorization() == true,
-                healthKitRequestCompleted: UserDefaults.standard.bool(
+                healthKitRequestCompleted: self.userDefaults.bool(
                     forKey: Self.healthAuthorizationRequestedKey
                 ),
                 liveActivitiesEnabled: liveActivitiesEnabled
@@ -223,7 +223,7 @@ extension AppModel {
     /// 설치 후 첫 실행에서만 권한 안내를 띄운다. 권한은 기기마다 다르므로
     /// iCloud로 오가는 스냅샷이 아니라 기기 저장소에 표시 여부를 남긴다.
     func presentPermissionOnboardingIfNeeded() {
-        let defaults = UserDefaults.standard
+        let defaults = self.userDefaults
         if [PermissionFeature.location, .photos, .calendar, .notifications]
             .allSatisfy({ permissionState(for: $0).isGranted }) {
             if settings.healthEnabled { return }
@@ -279,7 +279,7 @@ extension AppModel {
     }
 
     func finishPermissionOnboarding() async {
-        UserDefaults.standard.set(true, forKey: Self.permissionOnboardingKey)
+        self.userDefaults.set(true, forKey: Self.permissionOnboardingKey)
         isPermissionOnboardingPresented = false
         permissionOnboardingStartFeature = nil
         await refreshPermissionStates()
@@ -390,7 +390,7 @@ extension AppModel {
                         .map(\.id)
                 }
                 await refreshCalendarEvents()
-                UserDefaults.standard.removeObject(
+                self.userDefaults.removeObject(
                     forKey: Self.calendarAutomaticRefreshKey
                 )
             } else {
@@ -445,13 +445,13 @@ extension AppModel {
         let watchDataSyncProfile =
             TaptionWatchDataSyncProfile.profileAfterHealthAuthorization(
                 current: snapshot.settings.watchDataSyncProfile,
-                userDidSetProfile: UserDefaults.standard.bool(
+                userDidSetProfile: self.userDefaults.bool(
                     forKey: Self.watchDataSyncProfileConfiguredKey
                 )
             )
         do {
             let granted = try await healthService.requestReadAccess()
-            UserDefaults.standard.set(
+            self.userDefaults.set(
                 true,
                 forKey: Self.healthAuthorizationRequestedKey
             )
@@ -647,7 +647,7 @@ extension AppModel {
             if !snapshot.photos.isEmpty { snapshot.photos = [] }
         }
         if calendarState.isGranted, !previousCalendarState.isGranted {
-            UserDefaults.standard.removeObject(forKey: Self.calendarAutomaticRefreshKey)
+            self.userDefaults.removeObject(forKey: Self.calendarAutomaticRefreshKey)
             if updatedSettings.selectedCalendarIDs.isEmpty {
                 updatedSettings.selectedCalendarIDs = calendarService.calendars().map(\.id)
             }
@@ -658,7 +658,7 @@ extension AppModel {
             if snapshot.calendarEvents.contains(where: { !$0.isGoogleAccountEvent }) { snapshot.calendarEvents.removeAll { !$0.isGoogleAccountEvent } }
         }
         if healthState == .authorized {
-            UserDefaults.standard.set(true, forKey: Self.healthAuthorizationRequestedKey)
+            self.userDefaults.set(true, forKey: Self.healthAuthorizationRequestedKey)
         }
         if let availability, sensorAvailability != availability {
             sensorAvailability = availability
@@ -694,7 +694,7 @@ extension AppModel {
         location: PermissionState,
         notifications: PermissionState
     ) {
-        guard !UserDefaults.standard.bool(forKey: Self.permissionFlagsMigrationKey)
+        guard !self.userDefaults.bool(forKey: Self.permissionFlagsMigrationKey)
         else { return }
         let granted = [photos, calendar, health, location, notifications]
             .contains(where: \.isGranted)
@@ -706,6 +706,6 @@ extension AppModel {
         if calendar.isGranted, settings.selectedCalendarIDs.isEmpty {
             settings.selectedCalendarIDs = calendarService.calendars().map(\.id)
         }
-        UserDefaults.standard.set(true, forKey: Self.permissionFlagsMigrationKey)
+        self.userDefaults.set(true, forKey: Self.permissionFlagsMigrationKey)
     }
 }

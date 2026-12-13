@@ -256,7 +256,7 @@ extension AppModel {
     /// 예전 스티커 기록을 메모 하나로 한 번만 합친다. 스티커의 종류·색·시간·위치는 그대로 옮긴다.
     private func migrateLegacyStickersOnce() {
         let flagKey = "legacyStickersMergedIntoMemos.v1"
-        let defaults = UserDefaults.standard
+        let defaults = self.userDefaults
         guard !defaults.bool(forKey: flagKey), !snapshot.stickers.isEmpty else {
             defaults.set(true, forKey: flagKey)
             return

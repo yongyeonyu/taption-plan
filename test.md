@@ -1109,6 +1109,15 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1213A04 · 기술 부채 3단계: 설정 저장소를 주입받게, UserDefaults.standard 직접 호출 127→87 (2026-12-13, 맥)
+- 대표 선택: 「2」(설정 키 모으기).
+- `AppModel`이 설정 저장소(`userDefaults`, 기본값 `.standard`)를 받아 확장 파일 7개(권한·백업·시작·외부 자료·걸음·워치 건강·날씨)의 26곳이 이것을 씀.
+- 근처 메모 알림 예약기(`NearbyMemoNotificationScheduler`)와 지도 알림 센터(`MapHomeAlarmCenter`)도 저장소를 받음. 근처 메모 권한 확인은 `AppModel`의 저장소를 넘겨받음.
+- 키 이름과 기본값은 그대로라 앱 동작은 같음. 시험이 따로 만든 저장소를 넣을 수 있게 된 것이 목적.
+- 지표: `user_defaults_standard` 127→87. 기준선 낮춤.
+- 확인: 전체 `TaptionPlanTests` 3,524건 중 실패 1·건너뜀 26. 실패는 공유 가계부 예산 시험(`TripShareLedgerTests.testSharedBudgetLivesInTheRoomAndLeavesTheTripLedgerBudgetAlone`, 예산 이체 짝 기록 0건)이며 바꾼 코드와 닿지 않음. 그 시험 묶음만 다시 돌려 전부 통과 → 다른 시험이 남긴 상태에 따른 간헐 실패로 봄. 구조 지표·엔진 경계 통과.
+- 남은 것: 워치 요약 정적 함수 5곳, 워치 동기화 패키지 18곳 등 87곳. 간헐 실패 원인 확인.
+
 ### TDB1213A03 · 기술 부채 3단계: 남은 우리 서버 본문·키 목록 9곳을 Codable로 (2026-12-13, 맥)
 - 대표 선택: 「2」(남은 Codable 계속).
 - 바꾼 것: 키 등록 본문과 키 목록 읽기(`AssistantKeys`), 내장 AI 폴백 본문(`AITaskFallback`), 일 올리기·답 올리기 본문(`AITaskQueue`), 오답 노트 본문 세 가지(`AssistantLearningFeed`, 공통 틀 하나로).

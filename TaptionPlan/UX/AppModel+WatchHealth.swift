@@ -16,7 +16,7 @@ extension AppModel {
     func setWatchDataSyncProfile(
         _ profile: TaptionWatchDataSyncProfile
     ) {
-        UserDefaults.standard.set(
+        self.userDefaults.set(
             true,
             forKey: Self.watchDataSyncProfileConfiguredKey
         )
@@ -39,9 +39,9 @@ extension AppModel {
             acceleration: snapshot.settings.watchAccelerationProfile,
             dataSync: snapshot.settings.watchDataSyncProfile,
             state: state,
-            alreadyApplied: UserDefaults.standard.bool(forKey: AppleWatchCollectionDefaults.appliedKey)
+            alreadyApplied: self.userDefaults.bool(forKey: AppleWatchCollectionDefaults.appliedKey)
         ) else { return }
-        UserDefaults.standard.set(true, forKey: AppleWatchCollectionDefaults.appliedKey)
+        self.userDefaults.set(true, forKey: AppleWatchCollectionDefaults.appliedKey)
         snapshot.settings.watchAccelerationProfile = profiles.acceleration
         snapshot.settings.watchDataSyncProfile = profiles.dataSync
         publishWatchPayload()
@@ -60,7 +60,7 @@ extension AppModel {
             let action = TaptionWatchHealthLaunchPolicy.action(
                 isPaired: self.watchConnectivityService.isWatchPaired,
                 healthEnabled: self.settings.healthEnabled,
-                hasRequestedAuthorization: UserDefaults.standard.bool(
+                hasRequestedAuthorization: self.userDefaults.bool(
                     forKey: Self.healthAuthorizationRequestedKey
                 )
             )

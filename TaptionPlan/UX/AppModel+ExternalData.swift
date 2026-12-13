@@ -100,7 +100,7 @@ extension AppModel {
            !settings.selectedCalendarIDs.isEmpty {
             await Task.yield()
             let now = Date.now
-            let lastAutomaticRefresh = UserDefaults.standard.object(
+            let lastAutomaticRefresh = self.userDefaults.object(
                 forKey: Self.calendarAutomaticRefreshKey
             ) as? Date
             let refreshesAutomaticRange =
@@ -122,7 +122,7 @@ extension AppModel {
                 calendarRetryForceWide = refreshesAutomaticRange
             }
             if refreshesAutomaticRange, completed {
-                UserDefaults.standard.set(
+                self.userDefaults.set(
                     now,
                     forKey: Self.calendarAutomaticRefreshKey
                 )
@@ -347,7 +347,7 @@ extension AppModel {
             let forceWide = self.calendarStoreRefreshRequiresWide
             self.calendarStoreRefreshRequiresWide = false
             let now = Date.now
-            let lastAutomaticRefresh = UserDefaults.standard.object(
+            let lastAutomaticRefresh = self.userDefaults.object(
                 forKey: Self.calendarAutomaticRefreshKey
             ) as? Date
             let refreshesAutomaticRange =
@@ -376,7 +376,7 @@ extension AppModel {
                 if completed { break }
             }
             if refreshesAutomaticRange, completed {
-                UserDefaults.standard.set(
+                self.userDefaults.set(
                     now,
                     forKey: Self.calendarAutomaticRefreshKey
                 )
