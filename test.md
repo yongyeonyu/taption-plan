@@ -1109,6 +1109,14 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TSB1213A01 · 공유 가계부 예산 시험 간헐 실패: 공유 방 맞추기가 옛 여행 값으로 예산을 덮던 것 (2026-12-13, 맥)
+- 대표 선택: 「계속2」(간헐 실패 원인 찾기). TDB1213A04 전체 시험에서 `testSharedBudgetLivesInTheRoomAndLeavesTheTripLedgerBudgetAlone`이 실패(예산 이체 짝 0건, 여행 예산 nil).
+- 원인: 공유 방 지출을 가계부에 맞추는 `TripShareLedger.project`가 여행을 미리 읽어 둔 뒤, 장부 읽기로 쉬었다가 그 옛 값을 통째로 저장했다. 그사이 예산을 넣으면 예산 없는 여행이 덮어써 예산과 이체 짝 기록이 사라진다. 여행 장부가 없을 때 만드는 `ensureTrip`도 같았다(밖에서 없는지 보고 저장). 시험에서는 앞 시험이 남긴 맞추기 작업이 정적 `TripShareLedger.book`을 매번 다시 읽어 새 시험의 장부를 건드려 드러났다.
+- 고침: `LedgerBook`에 `saveTripIfMissing`(읽기를 마친 뒤 없을 때만 만듦)과 `updateTrip`(지금 값을 읽어 고친 뒤 쉬지 않고 저장) 추가, `saveTrip`도 같은 저장 함수를 씀. `project`는 처음 본 장부 하나만 끝까지 쓰고, 동행은 `updateTrip`으로 고침.
+- 앱에서도 생길 수 있던 일: 공유 중인 여행에 예산을 넣는 순간 방 맞추기가 돌면 예산이 사라질 수 있었다.
+- 확인: 시험 `LedgerTests.testTripCreatedOrUpdatedMeanwhileKeepsTheBudget` 추가. 전체 `TaptionPlanTests` 3,525건 통과 3,499·실패 0·건너뜀 26, 구조 지표·엔진 경계 통과.
+- 남은 것: 실기기 공유 왕복에서 예산이 남는지 확인.
+
 ### TDB1213A04 · 기술 부채 3단계: 설정 저장소를 주입받게, UserDefaults.standard 직접 호출 127→87 (2026-12-13, 맥)
 - 대표 선택: 「2」(설정 키 모으기).
 - `AppModel`이 설정 저장소(`userDefaults`, 기본값 `.standard`)를 받아 확장 파일 7개(권한·백업·시작·외부 자료·걸음·워치 건강·날씨)의 26곳이 이것을 씀.

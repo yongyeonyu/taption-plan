@@ -413,6 +413,8 @@ enum TripShareLedger {
     /// 값이 그대로면 쓰지 않는다. **방에 없는 로컬 기록(비공개·자동 기록)은 지우지도 올리지도 않는다.**
     /// - Parameter pinsUnshared: 방에 없는 「다 같이」 지출을 나만으로 고정한다(공유 중일 때).
     static func project(tripID: String, roomID: String, view: ShareRoomView, removed: [String] = [], pinsUnshared: Bool = true) async {
+        // 한 번 맞추는 동안은 처음 본 장부 하나만 쓴다. 도중에 `book`이 바뀌어도(시험이 장부를 갈아 끼울 때) 반만 옮겨 쓰지 않는다(TSB1213A01).
+        let book = Self.book
         await book.load()
         let names = store.names(view, roomID: roomID)
         var touched = false
@@ -430,7 +432,7 @@ enum TripShareLedger {
                 projected?.amountKRW = existing.amountKRW
             }
             guard let projected, projected != existing else { continue }
-            await ensureTrip(tripID, view: view)
+            await ensureTrip(tripID, view: view, book: book)
             await book.save(projected)
             touched = true
         }
@@ -457,25 +459,27 @@ enum TripShareLedger {
             await book.save(value)
             touched = true
         }
-        guard var trip = book.trip(tripID) else { return }
         // 동행은 방 사람들의 이름표를 따른다. 공유 전에 적어 둔 이름은 그 이름을 쓰는 기록이 남아 있는 동안만 둔다.
+        // 지금 여행 값에 동행만 고친다. 앞에서 읽어 둔 여행을 통째로 저장하면 그사이 넣은 예산이 사라진다(TSB1213A01).
         let used = Set(book.tripEntries(tripID).flatMap { [$0.payer].compactMap { $0 } + ($0.shareNames ?? []) })
-        let members = names.others + trip.members.filter { !names.others.contains($0) && used.contains($0) }
-        if trip.members != members {
+        let changed = await book.updateTrip(tripID) { trip in
+            let members = names.others + trip.members.filter { !names.others.contains($0) && used.contains($0) }
+            guard trip.members != members else { return false }
             trip.members = members
-            await book.saveTrip(trip)
-        } else if touched, trip.hasEnded(asOf: .now, calendar: .autoupdatingCurrent) {
+            return true
+        }
+        if changed == false, touched, book.trip(tripID)?.hasEnded(asOf: .now, calendar: .autoupdatingCurrent) == true {
             // 끝난 여행이면 정산 짝 기록을 다시 맞춘다. 여행 중에는 예산 이체가 그대로라 맞출 것이 없다.
             await book.syncTrip(tripID)
         }
     }
 
     /// 투영할 지출이 있는데 여행 장부가 없으면 여행 정보로 만든다(초대로 들어온 사람). 예산은 넣지 않는다.
-    private static func ensureTrip(_ tripID: String, view: ShareRoomView, calendar: Calendar = .autoupdatingCurrent) async {
+    private static func ensureTrip(_ tripID: String, view: ShareRoomView, book: LedgerBook, calendar: Calendar = .autoupdatingCurrent) async {
         guard book.trip(tripID) == nil, let meta = view.meta else { return }
         let start = TravelTripDay.components(meta.startDay).flatMap(calendar.date(from:)) ?? .now
         let end = TravelTripDay.components(meta.endDay).flatMap(calendar.date(from:)) ?? start
-        await book.saveTrip(LedgerTrip(id: tripID, name: meta.name, start: start, end: max(start, end)))
+        await book.saveTripIfMissing(LedgerTrip(id: tripID, name: meta.name, start: start, end: max(start, end)))
     }
 }
 

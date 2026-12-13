@@ -342,6 +342,34 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(LedgerTable.plain(.infinity), "inf")
     }
 
+    /// TSB1213A01: 공유 방이 여행 장부를 만들거나 동행을 고치는 사이 예산을 넣어도 예산이 남는다.
+    func testTripCreatedOrUpdatedMeanwhileKeepsTheBudget() async {
+        let book = LedgerBook(store: { nil })
+        let start = Date(timeIntervalSince1970: 1_949_900_000), end = Date(timeIntervalSince1970: 1_950_100_000)
+        let plain = LedgerTrip(id: "race", name: "가짜 여행", start: start, end: end)
+        var budgeted = plain
+        budgeted.budgetKRW = 300_000
+
+        // 장부를 읽는 사이 둘이 겹친다. 어느 쪽이 먼저 끝나도 예산 없는 여행이 예산 든 여행을 덮지 않는다.
+        let ensure = Task { await book.saveTripIfMissing(plain) }
+        await book.saveTrip(budgeted)
+        await ensure.value
+        XCTAssertEqual(book.trip("race")?.budgetKRW, 300_000)
+        XCTAssertEqual(book.entries.filter { $0.transfer != nil }.count, 2, "예산 이체 짝 기록")
+
+        let changed = await book.updateTrip("race") { trip in
+            trip.members = ["봄"]
+            return true
+        }
+        XCTAssertEqual(changed, true)
+        XCTAssertEqual(book.trip("race")?.members, ["봄"])
+        XCTAssertEqual(book.trip("race")?.budgetKRW, 300_000, "동행만 고친다")
+        let same = await book.updateTrip("race") { _ in false }
+        XCTAssertEqual(same, false)
+        let missing = await book.updateTrip("none") { _ in true }
+        XCTAssertNil(missing)
+    }
+
     func testBookSavesDeletesAndComputesTodayNet() async {
         let book = LedgerBook(store: { nil })
         let lunch = await book.save(LedgerEntry(occurredAt: at(12), amount: 10_000, title: "점심"))

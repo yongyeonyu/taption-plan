@@ -34,6 +34,30 @@ extension LedgerBook {
 
     func saveTrip(_ trip: LedgerTrip, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) async {
         await load()
+        await storeTrip(trip, now: now, calendar: calendar)
+    }
+
+    /// 여행 장부가 없을 때만 만든다. 읽기를 마친 뒤에 없는지 본다(TSB1213A01).
+    /// 밖에서 없는지 보고 `saveTrip`을 부르면, 읽는 사이 다른 쪽이 예산을 넣어 만든 여행을 예산 없는 새 여행으로 덮는다.
+    func saveTripIfMissing(_ trip: LedgerTrip) async {
+        await load()
+        guard self.trip(trip.id) == nil else { return }
+        await storeTrip(trip, now: .now, calendar: .autoupdatingCurrent)
+    }
+
+    /// 지금 값을 읽어 고친 뒤 저장한다(TSB1213A01). 읽기와 저장 사이에 쉬지 않아, 그사이 바뀐 다른 칸(예산 등)을 옛 값으로 덮지 않는다.
+    /// - Returns: 여행이 없으면 nil, 고칠 것이 없었으면 false.
+    @discardableResult
+    func updateTrip(_ id: String, _ change: (inout LedgerTrip) -> Bool) async -> Bool? {
+        await load()
+        guard var trip = trip(id) else { return nil }
+        guard change(&trip) else { return false }
+        await storeTrip(trip, now: .now, calendar: .autoupdatingCurrent)
+        return true
+    }
+
+    /// 읽기를 마친 장부에 여행을 넣는다. 첫 줄까지 쉬지 않고 바꾼다.
+    private func storeTrip(_ trip: LedgerTrip, now: Date, calendar: Calendar) async {
         if let index = trips.firstIndex(where: { $0.id == trip.id }) { trips[index] = trip } else { trips.append(trip) }
         trips.sort { $0.start > $1.start }
         if let store = storeFactory(), let body = try? JSONEncoder().encode(trip), let text = String(data: body, encoding: .utf8) {
