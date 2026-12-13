@@ -177,29 +177,23 @@ extension TripRelay {
     /// 만료 없음은 `"expiresAt": null`로 보낸다. 연결 이름은 넣지 않는다.
     /// PIN은 몸통에만 싣고 기기에는 남기지 않는다(SEC1110A02).
     public static func keysBody(token: String, scope: AssistantKeyScope, expiresAt: Date?, pin: String? = nil) -> Data? {
-        var body: [String: Any] = [
-            "keys": [["token": token, "scope": scope.rawValue, "expiresAt": expiresAt.map(isoText) ?? NSNull()] as [String: Any]],
-        ]
-        if let pin { body["pin"] = pin }
-        return try? JSONSerialization.data(withJSONObject: body)
+        RelayBody.encode(KeysBody(keys: [.init(token: token, scope: scope.rawValue, expiresAt: expiresAt.map(isoText))], pin: pin))
     }
 
     public static func parseKeys(_ data: Data) -> [AssistantScopedKey]? {
-        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let keys = object["keys"] as? [[String: Any]] else { return nil }
+        guard let keys = (try? JSONDecoder().decode(KeysList.self, from: data))?.keys else { return nil }
         return keys.compactMap { value in
-            guard let id = value["id"] as? String, let scope = (value["scope"] as? String).flatMap(AssistantKeyScope.init(rawValue:))
-            else { return nil }
+            guard let id = value.id, let scope = value.scope.flatMap(AssistantKeyScope.init(rawValue:)) else { return nil }
             // 없거나 null이면 만료 없음, 글자인데 읽지 못하면 뺀다.
             var expiresAt: Date?
-            if let text = value["expiresAt"] as? String {
+            if let text = value.expiresAt {
                 guard let date = isoDate(text) else { return nil }
                 expiresAt = date
             }
             return AssistantScopedKey(
                 id: id, scope: scope, expiresAt: expiresAt,
-                source: value["source"] as? String, client: (value["client"] as? String) ?? (value["clientName"] as? String),
-                host: (value["host"] as? String).map { String($0.prefix(253)) }
+                source: value.source, client: value.client ?? value.clientName,
+                host: value.host.map { String($0.prefix(253)) }
             )
         }
         .sorted { ($0.expiresAt ?? .distantFuture) > ($1.expiresAt ?? .distantFuture) }
@@ -223,4 +217,53 @@ public enum AssistantKeyProviders {
         values[id] = nil
         defaults.set(values, forKey: defaultsKey)
     }
+}
+
+/// `POST /keys` 본문(TDB1213A03). 만료 없음은 칸을 빼지 않고 `null`로 보낸다.
+private struct KeysBody: Encodable {
+    struct Key: Encodable {
+        var token: String
+        var scope: String
+        var expiresAt: String?
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(token, forKey: .token)
+            try container.encode(scope, forKey: .scope)
+            try container.encode(expiresAt, forKey: .expiresAt)
+        }
+
+        private enum CodingKeys: String, CodingKey { case token, scope, expiresAt }
+    }
+
+    var keys: [Key]
+    var pin: String?
+}
+
+/// `GET /keys` 답. 칸마다 따로 읽어 한 칸이 틀려도 그 키의 나머지는 본다(TDB1213A03).
+private struct KeysList: Decodable {
+    struct Key: Decodable {
+        var id: String?
+        var scope: String?
+        var expiresAt: String?
+        var source: String?
+        var client: String?
+        var clientName: String?
+        var host: String?
+
+        private enum CodingKeys: String, CodingKey { case id, scope, expiresAt, source, client, clientName, host }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = container.lenient(.id)
+            scope = container.lenient(.scope)
+            expiresAt = container.lenient(.expiresAt)
+            source = container.lenient(.source)
+            client = container.lenient(.client)
+            clientName = container.lenient(.clientName)
+            host = container.lenient(.host)
+        }
+    }
+
+    var keys: [Key]
 }

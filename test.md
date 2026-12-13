@@ -1109,6 +1109,15 @@
 - 확인: 시험용 그림(2호선→공항철도, 공항철도, 9호선)으로 색과 말풍선 자리를 눈으로 확인(그림은 저장소에 넣지 않음). 시험 `SubwayLineColorTests` 2건. 전체 `TaptionPlanTests` 3,671건 통과 3,645·실패 0·건너뜀 26(PRF1209A02와 함께), 구조 지표·엔진 경계 통과. 간격을 줄인 마지막 고침 뒤에는 관련 시험만 다시 돌림.
 - 남은 것: 실기기 확인.
 
+### TDB1213A03 · 기술 부채 3단계: 남은 우리 서버 본문·키 목록 9곳을 Codable로 (2026-12-13, 맥)
+- 대표 선택: 「2」(남은 Codable 계속).
+- 바꾼 것: 키 등록 본문과 키 목록 읽기(`AssistantKeys`), 내장 AI 폴백 본문(`AITaskFallback`), 일 올리기·답 올리기 본문(`AITaskQueue`), 오답 노트 본문 세 가지(`AssistantLearningFeed`, 공통 틀 하나로).
+- 공통 도우미 두 개를 `TripRelay.swift`에 둠: 칸마다 따로 읽는 `KeyedDecodingContainer.lenient`(TDB1213A02의 오류 몸통도 이것으로), 칸 순서를 고정해 본문을 만드는 `RelayBody.encode`.
+- 동작은 그대로: 만료 없는 키는 칸을 빼지 않고 `null`, 빈 값 칸은 예전처럼 빠짐, 키 목록에서 칸 하나 타입이 틀리면 그 칸만 비움.
+- 지표: `json_serialization` 73→64, `try?` 1,093→1,087. 기준선 낮춤.
+- 확인: 패키지 시험 `testKeyListReadsEachFieldOnItsOwn` 추가, `TaptionAssistant` XCTest 32건·Swift Testing 42건 통과. 전체 `TaptionPlanTests` 3,524건 통과 3,498·실패 0·건너뜀 26, 구조 지표·엔진 경계 통과.
+- 남은 것: 실제 서버와 주고받기는 확인 못 함. 바깥 API(위키·버스·카카오), 저장소 칸 변환, 명령 게이트웨이·대화 쪽은 그대로.
+
 ### TDB1213A02 · 기술 부채 3단계: 우리 서버 요청·답 9곳을 Codable로 (2026-12-13, 맥)
 - 대표 선택: 「3」(JSONSerialization → Codable).
 - 81곳을 나눠 보니 위키·버스·카카오 같은 바깥 API 답은 숫자·글자가 섞여 와 사전 읽기가 더 안전해 남김. 우리 중계 서버와 주고받는 것부터 바꿈.

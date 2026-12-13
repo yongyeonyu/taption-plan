@@ -25,12 +25,9 @@ public enum AITaskFallback {
     /// 요청 본문. 학습 동의는 따로 싣는다(기본 꺼짐).
     public static func body(consent: AssistantAIConsent, timeZone: TimeZone = .current) -> Data? {
         guard consent.cloud else { return nil }
-        let body: [String: Any] = [
-            "format": "bokki-ai-fallback", "version": 1,
-            "consent": ["serverAI": true, "learning": consent.learning],
-            "tz": timeZone.identifier,
-        ]
-        return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        struct Consent: Encodable { var serverAI = true; var learning: Bool }
+        struct Body: Encodable { var format = "bokki-ai-fallback"; var version = 1; var consent: Consent; var tz: String }
+        return RelayBody.encode(Body(consent: Consent(learning: consent.learning), tz: timeZone.identifier))
     }
 
     /// 서버 답 요약: 맡아 끝낸(또는 물은) 일 수와 막힌 사유.

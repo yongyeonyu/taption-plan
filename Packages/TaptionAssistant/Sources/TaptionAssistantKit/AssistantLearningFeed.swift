@@ -61,11 +61,7 @@ public enum AssistantLearningFeed {
         func item(_ value: Expense) -> [String: String] { ["title": String(value.title.prefix(maxTitle)), "category": value.category] }
         var aiOutput = item(ai)
         aiOutput["action"] = "addExpense"
-        let body: [String: Any] = [
-            "format": "bokki-ai-feedback", "version": 1, "taskType": "ledger_category", "consent": ["learning": true],
-            "aiOutput": aiOutput, "corrected": item(corrected),
-        ]
-        return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        return feedback("ledger_category", aiOutput: aiOutput, corrected: item(corrected))
     }
 
     /// 오답 노트 보내기. 실패해도 사용자 흐름은 막지 않는다(보냈으면 true).
@@ -88,11 +84,7 @@ public enum AssistantLearningFeed {
         guard learning, inferred != corrected || line != nil, isToken(inferred), isToken(corrected) else { return nil }
         var fixed: [String: String] = ["mode": corrected]
         if let line = line?.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty, line.count <= 20 { fixed["line"] = line }
-        let body: [String: Any] = [
-            "format": "bokki-ai-feedback", "version": 1, "taskType": "travel_mode", "consent": ["learning": true],
-            "aiOutput": ["mode": inferred], "corrected": fixed,
-        ]
-        return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        return feedback("travel_mode", aiOutput: ["mode": inferred], corrected: fixed)
     }
 
     /// 미니 채팅에서 말로 한 것을 앱·서버가 처리하지 못해 곧바로 다시 말했을 때: 들은 말 → 다시 한 말(숫자는 서버가 가린다, 80자).
@@ -103,11 +95,17 @@ public enum AssistantLearningFeed {
         guard learning, !first.isEmpty, !second.isEmpty, first != second else { return nil }
         var fixed: [String: String] = ["text": String(second.prefix(maxVoiceText))]
         if let action, action.range(of: #"^[a-zA-Z]{1,32}$"#, options: .regularExpression) != nil { fixed["action"] = action }
-        let body: [String: Any] = [
-            "format": "bokki-ai-feedback", "version": 1, "taskType": "voice_retry", "consent": ["learning": true],
-            "aiOutput": ["action": "unknown", "text": String(first.prefix(maxVoiceText))], "corrected": fixed,
-        ]
-        return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        return feedback("voice_retry", aiOutput: ["action": "unknown", "text": String(first.prefix(maxVoiceText))], corrected: fixed)
+    }
+
+    /// `/ai/feedback` 본문 세 가지가 같이 쓰는 틀(TDB1213A03). 학습 동의가 있을 때만 불린다.
+    private static func feedback(_ taskType: String, aiOutput: [String: String], corrected: [String: String]) -> Data? {
+        struct Consent: Encodable { var learning = true }
+        struct Body: Encodable {
+            var format = "bokki-ai-feedback", version = 1, taskType: String, consent = Consent()
+            var aiOutput: [String: String], corrected: [String: String]
+        }
+        return RelayBody.encode(Body(taskType: taskType, aiOutput: aiOutput, corrected: corrected))
     }
 
     /// 말로 한 것이 처리되지 않은(바꿀 것 없음) 직후 다시 말해 처리된 짝을 찾는다. 기기에만 잠시 두고, `window` 안의 다음 말 하나만 본다.

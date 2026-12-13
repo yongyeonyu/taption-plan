@@ -164,7 +164,7 @@ extension TripRelay {
 }
 
 /// 중계 서버의 오류 몸통(TDB1213A02). 칸마다 따로 읽어, 한 칸의 타입이 달라도 나머지는 읽는다
-/// (예전 `JSONSerialization` 사전 읽기와 같은 너그러움). 몸통이 객체가 아니면 모든 칸이 비어 있다.
+/// (예전 사전 읽기와 같은 너그러움). 몸통이 객체가 아니면 모든 칸이 비어 있다.
 struct TripRelayErrorBody: Decodable {
     var error: String?
     var message: String?
@@ -182,18 +182,30 @@ struct TripRelayErrorBody: Decodable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        // 타입이 틀린 칸은 그 칸만 비운다.
-        func field<T: Decodable>(_ key: CodingKeys) -> T? { try? container.decode(T.self, forKey: key) }
-        error = field(.error)
-        message = field(.message)
-        retryAfter = field(.retryAfter)
-        retryAfterWhole = field(.retryAfter)
-        lockedUntil = field(.lockedUntil)
-        remaining = field(.remaining)
-        attemptsLeft = field(.attemptsLeft)
+        error = container.lenient(.error)
+        message = container.lenient(.message)
+        retryAfter = container.lenient(.retryAfter)
+        retryAfterWhole = container.lenient(.retryAfter)
+        lockedUntil = container.lenient(.lockedUntil)
+        remaining = container.lenient(.remaining)
+        attemptsLeft = container.lenient(.attemptsLeft)
     }
 
     static func read(_ data: Data) -> Self {
         (try? JSONDecoder().decode(Self.self, from: data)) ?? Self()
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// 없거나 타입이 틀린 칸은 그 칸만 nil로 둔다(예전 사전 읽기와 같은 너그러움, TDB1213A03).
+    func lenient<T: Decodable>(_ key: Key) -> T? { try? decode(T.self, forKey: key) }
+}
+
+/// 중계 서버로 보내는 본문을 만든다. 칸 순서를 고정해 같은 내용이면 같은 바이트가 된다(TDB1213A03).
+enum RelayBody {
+    static func encode<T: Encodable>(_ value: T) -> Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try? encoder.encode(value)
     }
 }

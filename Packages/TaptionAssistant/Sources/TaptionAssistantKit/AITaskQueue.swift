@@ -186,14 +186,10 @@ public enum AITaskQueue {
         guard !list.isEmpty, isSharing(env.client()), let master = env.secrets.read(.master) else { return }
         // AIG1126A01: 학습에 동의했으면 일마다 표시한다. 서버는 이 표시가 있는 일만 끝난 뒤 비식별 패턴을 봉인해 남긴다.
         let learn = AssistantAIConsent.current(env.defaults).learning
-        let tasks: [[String: Any]] = list.map { item in
-            var task: [String: Any] = ["id": item.id, "kind": item.kind.rawValue, "text": item.text]
-            if let date = item.date { task["date"] = date }
-            if let context = item.context { task["context"] = context }
-            if learn { task["learn"] = true }
-            return task
-        }
-        let body = try? JSONSerialization.data(withJSONObject: ["format": "bokki-tasks", "version": 1, "tasks": tasks] as [String: Any])
+        struct Item: Encodable { var id: String; var kind: String; var text: String; var date: String?; var context: [String: String]?; var learn: Bool? }
+        struct Body: Encodable { var format = "bokki-tasks"; var version = 1; var tasks: [Item] }
+        let tasks = list.map { Item(id: $0.id, kind: $0.kind.rawValue, text: $0.text, date: $0.date, context: $0.context, learn: learn ? true : nil) }
+        let body = RelayBody.encode(Body(tasks: tasks))
         let request = body.flatMap { TripRelay.relayRequest("/tasks", method: "POST", body: $0, token: master, host: env.host, client: env.client()) }
         guard let reply = await TripRelay.send(request, session: env.session), (200..<300).contains(reply.status) else { return }
         acknowledge(list.map(\.id), defaults: env.defaults)
@@ -378,17 +374,21 @@ public final class AssistantQuestionStore {
     /// `POST /answers` 본문. 질문이 없으면 nil(그때는 서버 목록을 지운다).
     public func uploadBody() -> Data? {
         guard !items.isEmpty else { return nil }
-        let stamp = ISO8601DateFormatter()
-        let answers: [[String: Any]] = items.map { item in
-            var value: [String: Any] = ["id": item.id, "question": item.question, "status": item.status.rawValue, "askedAt": stamp.string(from: item.askedAt)]
-            if item.status == .answered {
-                if !item.choices.isEmpty { value["choices"] = item.choices }
-                if let text = item.text { value["text"] = text }
-            }
-            if let answeredAt = item.answeredAt { value["answeredAt"] = stamp.string(from: answeredAt) }
-            return value
+        struct Answer: Encodable {
+            var id: String, question: String, status: String, askedAt: String
+            var choices: [String]?, text: String?, answeredAt: String?
         }
-        return try? JSONSerialization.data(withJSONObject: ["format": "bokki-answers", "version": 1, "answers": answers] as [String: Any])
+        struct Body: Encodable { var format = "bokki-answers"; var version = 1; var answers: [Answer] }
+        let stamp = ISO8601DateFormatter()
+        let answers = items.map { item in
+            let answered = item.status == .answered
+            return Answer(
+                id: item.id, question: item.question, status: item.status.rawValue, askedAt: stamp.string(from: item.askedAt),
+                choices: answered && !item.choices.isEmpty ? item.choices : nil, text: answered ? item.text : nil,
+                answeredAt: item.answeredAt.map(stamp.string(from:))
+            )
+        }
+        return RelayBody.encode(Body(answers: answers))
     }
 
     /// 바뀐 것이 있으면 올린다. 실패하면 다음에 다시 한다.

@@ -133,4 +133,17 @@ final class AssistantContractTests: XCTestCase {
         XCTAssertNil(TripRelay.retryWait(header: nil, body: Data(#"{"error":"daily_limit","retryAfter":1}"#.utf8)))
         XCTAssertEqual(TripRelay.retryWait(header: nil, body: Data(#"{"error":"busy","retryAfter":"x"}"#.utf8)), nil, "15초 기본값은 5초 한도를 넘는다")
     }
+
+    /// TDB1213A03: 키 목록은 칸마다 따로 읽고, 보내는 본문의 만료 없음은 `null`로 남는다.
+    func testKeyListReadsEachFieldOnItsOwn() throws {
+        let list = Data(#"{"keys":[{"id":"ab12cd34","scope":"read","host":7,"clientName":"가짜"},{"id":5,"scope":"read"},{"id":"cd34ef56","scope":"write","expiresAt":"x"}]}"#.utf8)
+        let keys = try XCTUnwrap(TripRelay.parseKeys(list))
+        XCTAssertEqual(keys.map(\.id), ["ab12cd34"])
+        XCTAssertNil(keys[0].host, "타입이 틀린 칸만 비운다")
+        XCTAssertEqual(keys[0].client, "가짜")
+        XCTAssertNil(TripRelay.parseKeys(Data(#"{"other":[]}"#.utf8)))
+        let body = String(decoding: try XCTUnwrap(TripRelay.keysBody(token: "T", scope: .read, expiresAt: nil)), as: UTF8.self)
+        XCTAssertTrue(body.contains(#""expiresAt":null"#))
+        XCTAssertFalse(body.contains("pin"))
+    }
 }
