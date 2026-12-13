@@ -9,6 +9,31 @@ final class MapHomeHomeSkyTests: XCTestCase {
     private let seoul = CLLocationCoordinate2D(latitude: 37.5665, longitude: 126.9780)
     private let korea = TimeZone(identifier: "Asia/Seoul")!
 
+    /// 빠른 16진수 색 읽기가 예전 Scanner 경로와 같은 값을 낸다(PRF1213A01).
+    func testFastHexColorMatchesTheScannerPath() {
+        func legacy(_ hex: String) -> (Double, Double, Double) {
+            let clean = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+            var value: UInt64 = 0
+            Scanner(string: clean).scanHexInt64(&value)
+            if clean.count == 3 {
+                return (Double((value >> 8) * 17) / 255, Double((value >> 4 & 0xF) * 17) / 255, Double((value & 0xF) * 17) / 255)
+            }
+            return (Double(value >> 16 & 0xFF) / 255, Double(value >> 8 & 0xFF) / 255, Double(value & 0xFF) / 255)
+        }
+        for hex in ["#FFD24D", "#ff7a45", "#000000", "#FFFFFF", "#5a4033", "FFF1B8", "#abc", "#0F0", "#A9d57B"] {
+            let fast = Color.fastHex(hex)
+            XCTAssertNotNil(fast, hex)
+            let old = legacy(hex)
+            XCTAssertEqual(fast?.red, old.0, hex)
+            XCTAssertEqual(fast?.green, old.1, hex)
+            XCTAssertEqual(fast?.blue, old.2, hex)
+        }
+        // 그 밖의 모양은 일반 경로로 넘긴다.
+        for hex in ["", "#", "#12", "#1234", "#1234567", "#GGGGGG", " #FFFFFF", "#FFFFFF ", "#FF#FFF"] {
+            XCTAssertNil(Color.fastHex(hex), hex)
+        }
+    }
+
     private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0, zone: TimeZone? = nil) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone ?? korea

@@ -299,6 +299,12 @@ extension Color {
     static var tpSuccessTint: Color { TaptionUITheme.current.isDark ? Color(hex: "#1F3A24") : Color(red: 0.93, green: 0.96, blue: 0.91) }
 
     init(hex: String) {
+        // 흔한 「#RRGGBB」「#RGB」는 바이트를 바로 읽는다. 집 하늘·날씨 그림이 프레임마다 수십 번 부르는데
+        // Scanner·CharacterSet을 매번 만드는 것이 가만히 있을 때 표본에 잡혔다(PRF1213A01). 결과는 아래 일반 경로와 같다.
+        if let fast = Self.fastHex(hex) {
+            self.init(red: fast.red, green: fast.green, blue: fast.blue)
+            return
+        }
         let clean = hex
             .trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var value: UInt64 = 0
@@ -317,6 +323,32 @@ extension Color {
             blue = Double(value & 0xFF) / 255
         }
         self.init(red: red, green: green, blue: blue)
+    }
+
+    /// 앞쪽 「#」 뒤 16진수 3자리·6자리만. 그 밖의 모양은 nil로 돌려 일반 경로가 맡는다.
+    static func fastHex(_ hex: String) -> (red: Double, green: Double, blue: Double)? {
+        var value: UInt64 = 0, count = 0
+        for byte in hex.utf8 {
+            let digit: UInt64
+            switch byte {
+            case UInt8(ascii: "0")...UInt8(ascii: "9"): digit = UInt64(byte - UInt8(ascii: "0"))
+            case UInt8(ascii: "A")...UInt8(ascii: "F"): digit = UInt64(byte - UInt8(ascii: "A") + 10)
+            case UInt8(ascii: "a")...UInt8(ascii: "f"): digit = UInt64(byte - UInt8(ascii: "a") + 10)
+            case UInt8(ascii: "#") where count == 0: continue
+            default: return nil
+            }
+            value = value << 4 | digit
+            count += 1
+            if count > 6 { return nil }
+        }
+        switch count {
+        case 3:
+            return (Double((value >> 8) * 17) / 255, Double((value >> 4 & 0xF) * 17) / 255, Double((value & 0xF) * 17) / 255)
+        case 6:
+            return (Double(value >> 16 & 0xFF) / 255, Double(value >> 8 & 0xFF) / 255, Double(value & 0xFF) / 255)
+        default:
+            return nil
+        }
     }
 
     var hexRGBString: String? {
