@@ -58,8 +58,12 @@ final class LedgerBook {
     /// 환율을 마지막으로 받으려 한 때. 실패해도 10분 안에는 다시 기다리지 않는다.
     @ObservationIgnored private var lastRateAttempt = Date.distantPast
 
-    init(store: @escaping () -> TaptionStoreV2? = { try? TaptionStoreV2.applicationSupport() }) {
+    /// 직접 넣은 환율을 두는 저장소(TDB1213A07).
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(store: @escaping () -> TaptionStoreV2? = { try? TaptionStoreV2.applicationSupport() }, defaults: UserDefaults = .standard) {
         storeFactory = store
+        self.defaults = defaults
     }
 
     /// 한 번만 읽는다. 동시에 부르면 같은 읽기를 기다린다(늦게 끝난 읽기가 그 사이 저장한 기록을 덮지 않게).
@@ -187,14 +191,13 @@ final class LedgerBook {
 
     /// 지금 쓸 수 있는 직접 넣은 환율. 그 여행 동안만 쓴다(대표 결정 2026-11-24, FXW1124A01).
     var manualRates: [String: Double] {
-        let defaults = UserDefaults.standard
         let rates = (defaults.dictionary(forKey: Self.manualRatesKey) as? [String: Double]) ?? [:]
         return LedgerManualRateWindow.active(rates, until: Self.manualRateUntil(defaults), trips: trips, now: .now, calendar: .current)
     }
 
     /// 직접 넣은 환율을 그 날짜의 여행이 끝날 때까지 쓰게 적는다.
     func setManualRate(_ rate: Double, currency: String, date: Date, tripID: String?) {
-        Self.storeManualRate(rate, currency: currency, until: LedgerManualRateWindow.until(for: date, tripID: tripID, trips: trips, calendar: .current))
+        Self.storeManualRate(rate, currency: currency, until: LedgerManualRateWindow.until(for: date, tripID: tripID, trips: trips, calendar: .current), defaults: defaults)
     }
 
     static func storeManualRate(_ rate: Double, currency: String, until: Date, defaults: UserDefaults = .standard) {

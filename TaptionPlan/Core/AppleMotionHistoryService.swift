@@ -8,19 +8,24 @@ final class AppleMotionHistoryService: @unchecked Sendable {
     private let activityManager: CMMotionActivityManager
     private let pedometer: CMPedometer
 
+    /// 튜토리얼에서 물었는지 적는 저장소(TDB1213A07).
+    private let defaults: UserDefaults
+
     init(
         activityManager: CMMotionActivityManager = CMMotionActivityManager(),
-        pedometer: CMPedometer = CMPedometer()
+        pedometer: CMPedometer = CMPedometer(),
+        defaults: UserDefaults = .standard
     ) {
         self.activityManager = activityManager
         self.pedometer = pedometer
+        self.defaults = defaults
     }
 
     private static let askedKey = "taption.firstRunTutorial.motionAsked"
 
     func permissionState() -> PermissionState {
         // 튜토리얼에서 묻기 전에는 상태도 읽지 않는다. 읽기만 해도 시스템 팝업이 뜨는 런타임이 있다.
-        if FirstRunTutorialStore().defersPermissionPrompts, !UserDefaults.standard.bool(forKey: Self.askedKey) {
+        if FirstRunTutorialStore().defersPermissionPrompts, !defaults.bool(forKey: Self.askedKey) {
             return .notDetermined
         }
         return switch CMMotionActivityManager.authorizationStatus() {
@@ -35,7 +40,7 @@ final class AppleMotionHistoryService: @unchecked Sendable {
         guard CMMotionActivityManager.isActivityAvailable() else {
             return .unavailable
         }
-        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        defaults.set(true, forKey: Self.askedKey)
         let end = Date.now
         return await withCheckedContinuation { continuation in
             activityManager.queryActivityStarting(

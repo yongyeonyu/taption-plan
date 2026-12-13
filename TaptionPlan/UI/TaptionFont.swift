@@ -28,15 +28,20 @@ enum TaptionFont: String, CaseIterable, Identifiable, Sendable {
     static var current: TaptionFont {
         cached.withLock { value in
             if let value { return value }
-            let stored = UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .jua
-            value = stored
-            return stored
+            let font = stored()
+            value = font
+            return font
         }
     }
 
-    static func select(_ font: TaptionFont) {
+    /// 저장된 글꼴. 시험은 따로 만든 저장소를 넘긴다(TDB1213A07).
+    static func stored(in defaults: UserDefaults = .standard) -> TaptionFont {
+        defaults.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .jua
+    }
+
+    static func select(_ font: TaptionFont, defaults: UserDefaults = .standard) {
         cached.withLock { $0 = font }
-        UserDefaults.standard.set(font.rawValue, forKey: storageKey)
+        defaults.set(font.rawValue, forKey: storageKey)
     }
 
     func title(_ language: MapHomeLanguage) -> String {

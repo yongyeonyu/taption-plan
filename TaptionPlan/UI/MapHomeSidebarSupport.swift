@@ -49,8 +49,10 @@ enum MapHomeSidebarTimeFormat: String, CaseIterable, Identifiable {
     case twelveHour
 
     static let storageKey = "mapHomeSidebarTimeFormat"
-    static var current: MapHomeSidebarTimeFormat {
-        UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .twentyFourHour
+    static var current: MapHomeSidebarTimeFormat { stored() }
+
+    static func stored(in defaults: UserDefaults = .standard) -> MapHomeSidebarTimeFormat {
+        defaults.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .twentyFourHour
     }
 
     var id: String { rawValue }

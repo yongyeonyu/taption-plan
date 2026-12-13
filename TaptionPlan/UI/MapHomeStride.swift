@@ -9,8 +9,11 @@ enum MapHomeStride {
     static let defaultMeters = 20.0 / 26.5
     static let allowedRange = 0.3...1.5
 
-    static var current: Double {
-        let stored = UserDefaults.standard.double(forKey: storageKey)
+    static var current: Double { stored() }
+
+    /// 저장된 보폭(범위 밖이면 기본값). 시험은 따로 만든 저장소를 넘긴다(TDB1213A07).
+    static func stored(in defaults: UserDefaults = .standard) -> Double {
+        let stored = defaults.double(forKey: storageKey)
         return allowedRange.contains(stored) ? stored : defaultMeters
     }
 

@@ -106,15 +106,20 @@ enum TaptionUITheme: String, CaseIterable, Identifiable, Sendable {
     static var current: TaptionUITheme {
         cached.withLock { cached in
             if let cached { return cached }
-            let value = UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .classic
+            let value = stored()
             cached = value
             return value
         }
     }
 
-    static func apply(_ theme: TaptionUITheme) {
+    /// 저장된 테마. 시험은 따로 만든 저장소를 넘긴다(TDB1213A07).
+    static func stored(in defaults: UserDefaults = .standard) -> TaptionUITheme {
+        defaults.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .classic
+    }
+
+    static func apply(_ theme: TaptionUITheme, defaults: UserDefaults = .standard) {
         cached.withLock { $0 = theme }
-        UserDefaults.standard.set(theme.rawValue, forKey: storageKey)
+        defaults.set(theme.rawValue, forKey: storageKey)
     }
 
     var id: String { rawValue }
@@ -135,10 +140,10 @@ enum TaptionUITheme: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// 타일을 붙이는 동안 잠깐 산책 지도로 바뀌는 때(`mapHomeAutoLandStyleState`)는 테마를 그대로 둔다.
-    static func follow(mapStyle: MapDisplayStyle) {
-        guard UserDefaults.standard.string(forKey: "mapHomeAutoLandStyleState")?.isEmpty != false else { return }
+    static func follow(mapStyle: MapDisplayStyle, defaults: UserDefaults = .standard) {
+        guard defaults.string(forKey: "mapHomeAutoLandStyleState")?.isEmpty != false else { return }
         let theme = forMap(mapStyle)
-        if theme != current { apply(theme) }
+        if theme != current { apply(theme, defaults: defaults) }
     }
 
     /// 6단 색상표: 배경·면·선·강조·보조 글자·글자. 각 지도의 물·도로 색 계열에 맞췄다.

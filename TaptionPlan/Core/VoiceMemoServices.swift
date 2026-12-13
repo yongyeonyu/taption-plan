@@ -248,8 +248,10 @@ enum DictationEnginePreference: String, CaseIterable, Sendable {
     case cohereNano
 
     static let key = "dictation.engine.v1"
-    static var current: DictationEnginePreference {
-        DictationEnginePreference(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .apple
+    static var current: DictationEnginePreference { stored() }
+
+    static func stored(in defaults: UserDefaults = .standard) -> DictationEnginePreference {
+        DictationEnginePreference(rawValue: defaults.string(forKey: key) ?? "") ?? .apple
     }
 }
 
