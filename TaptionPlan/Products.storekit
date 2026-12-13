@@ -5,17 +5,17 @@
   ],
   "products" : [
     {
-      "displayPrice" : "9.99",
+      "displayPrice" : "17000",
       "familyShareable" : false,
       "internalID" : "TPPLANPRO0002",
       "localizations" : [
         {
-          "description" : "한 번 구매로 서버 AI 월 100회와 외부 AI 에이전트 여러 개를 엽니다.",
+          "description" : "한 번 구매로 서버 AI 주 100회(구매 한 번에 모두 5,200회)와 외부 AI 에이전트 연결을 엽니다.",
           "displayName" : "BOKKI Plan Pro 영구 이용권",
           "locale" : "ko_KR"
         },
         {
-          "description" : "One purchase unlocks 100 server AI requests a month and multiple AI agents.",
+          "description" : "One purchase unlocks 100 server AI requests a week (5,200 in total) and external AI agents.",
           "displayName" : "BOKKI Plan Pro Lifetime",
           "locale" : "en_US"
         }

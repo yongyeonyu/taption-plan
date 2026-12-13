@@ -26,11 +26,47 @@ final class FirstRunTutorialTests: XCTestCase {
                 .calendar, .appleWatch, .shortcuts, .password, .finish,
             ]
         )
-        XCTAssertNil(FirstRunTutorialStep.welcome.previous)
-        XCTAssertNil(FirstRunTutorialStep.finish.next)
-        XCTAssertEqual(FirstRunTutorialStep.welcome.next, .aiConnect)
-        XCTAssertEqual(FirstRunTutorialStep.aiConnect.next, .permissions)
-        XCTAssertEqual(FirstRunTutorialStep.finish.previous, .password)
+        let replay = FirstRunTutorialStep.flow(replay: true)
+        XCTAssertEqual(replay, FirstRunTutorialStep.allCases)
+        XCTAssertNil(FirstRunTutorialStep.welcome.previous(in: replay))
+        XCTAssertNil(FirstRunTutorialStep.finish.next(in: replay))
+        XCTAssertEqual(FirstRunTutorialStep.welcome.next(in: replay), .aiConnect)
+        XCTAssertEqual(FirstRunTutorialStep.aiConnect.next(in: replay), .permissions)
+        XCTAssertEqual(FirstRunTutorialStep.cat.next(in: replay), .map)
+        XCTAssertEqual(FirstRunTutorialStep.finish.previous(in: replay), .password)
+    }
+
+    // DRL1213A03: 처음 실행은 「화면 익히기」 7단계를 빼고 14단계다. 고양이 다음이 캘린더 연결이다.
+    func testFirstRunSkipsLearnChapter() {
+        let flow = FirstRunTutorialStep.flow(replay: false)
+        XCTAssertEqual(flow.count, 14)
+        XCTAssertFalse(flow.contains { $0.chapter == .learn })
+        XCTAssertEqual(FirstRunTutorialStep.cat.next(in: flow), .calendar)
+        XCTAssertEqual(FirstRunTutorialStep.calendar.previous(in: flow), .cat)
+        XCTAssertEqual(FirstRunTutorialStep.finish.previous(in: flow), .password)
+        XCTAssertNil(FirstRunTutorialStep.finish.next(in: flow))
+    }
+
+    // DRL1213A03: 예전 버전에서 익히기 단계를 보던 사람은 그 장 다음부터 잇는다.
+    func testResumeFromLearnStepMovesToConnectChapter() {
+        XCTAssertEqual(FirstRunTutorialStep.resumeStep(nil), .welcome)
+        XCTAssertEqual(FirstRunTutorialStep.resumeStep(.salary), .salary)
+        for step in FirstRunTutorialStep.allCases where step.chapter == .learn {
+            XCTAssertEqual(FirstRunTutorialStep.resumeStep(step), .calendar, "\(step)")
+        }
+    }
+
+    // DRL1213A03: 처음 열 때 안내는 처음 실행을 마친 설치에서만, 익히기 단계마다 한 번만 뜬다.
+    func testFirstOpenTipsShowOnceOnlyAfterEnabled() {
+        let tips = FirstOpenTipStore(defaults: defaults)
+        XCTAssertFalse(tips.shouldShow(.map), "예전 튜토리얼을 거친 설치에는 띄우지 않는다")
+        tips.enable()
+        XCTAssertTrue(tips.shouldShow(.map))
+        XCTAssertTrue(tips.shouldShow(.counters))
+        XCTAssertFalse(tips.shouldShow(.password), "익히기 단계가 아니면 띄우지 않는다")
+        tips.markSeen(.map)
+        XCTAssertFalse(tips.shouldShow(.map))
+        XCTAssertTrue(tips.shouldShow(.playback))
     }
 
     func testChaptersRunInOrderWithoutGoingBack() {
@@ -41,7 +77,7 @@ final class FirstRunTutorialTests: XCTestCase {
 
     // AIT1116A01
     func testAIConnectComesRightAfterWelcomeAndHasOwnButtons() {
-        XCTAssertEqual(FirstRunTutorialStep.welcome.next, .aiConnect)
+        XCTAssertEqual(FirstRunTutorialStep.welcome.next(in: FirstRunTutorialStep.firstRunFlow), .aiConnect)
         XCTAssertEqual(FirstRunTutorialStep.aiConnect.chapter, .start)
         XCTAssertFalse(FirstRunTutorialStep.aiConnect.hasInput)
     }

@@ -724,5 +724,7 @@ struct AppShellView: View {
                 dismissInitialLaunchOverlayIfReady()
             }
         )
+        // 처음 실행을 마치고 지도가 처음 보일 때 지도 보는 법을 한 번 띄운다(DRL1213A03).
+        .firstOpenTip(.map, isOpen: !isFirstRunTutorialPending && !isInitialLaunchOverlayVisible && !model.isAppLocked)
     }
 }

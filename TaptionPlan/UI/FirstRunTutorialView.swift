@@ -28,8 +28,11 @@ struct FirstRunTutorialView: View {
         self.model = model
         self.mode = mode
         self.onFinished = onFinished
-        _step = State(initialValue: startStep ?? (mode == .replay ? .welcome : FirstRunTutorialStore().savedStep ?? .welcome))
+        _step = State(initialValue: startStep ?? (mode == .replay ? .welcome : FirstRunTutorialStep.resumeStep(FirstRunTutorialStore().savedStep)))
     }
+
+    /// 처음 실행은 「화면 익히기」를 빼고, 다시 보기는 모두 거친다(DRL1213A03).
+    private var flow: [FirstRunTutorialStep] { FirstRunTutorialStep.flow(replay: mode == .replay) }
 
     // 참고 화면 모양(FRD1111A01, 대표 지시): 위에 내용 카드, 그 아래 작은 분류·큰 제목·설명, 아래 점 표시와 꽉 찬 「계속」.
     // 색은 앱 시그니처(크림 바탕·흰 카드·테라코타 단추·먹색 글자).
@@ -72,7 +75,7 @@ struct FirstRunTutorialView: View {
                 .buttonStyle(.plain)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("firstRunClose")
-            if step != .welcome, let previous = step.previous {
+            if step != .welcome, let previous = step.previous(in: flow) {
                 Button { move(to: previous) } label: {
                     Label(language.text("이전", "Back"), systemImage: "chevron.left")
                         .font(.taptionFixed(size: TaptionType.scaled(TaptionType.label), weight: .semibold))
@@ -101,17 +104,17 @@ struct FirstRunTutorialView: View {
     private var header: some View {
         VStack(spacing: 8) {
             HStack(spacing: 6) {
-                FirstRunMascot(scene: scene(of: step), size: 30)
+                FirstRunMascot(scene: step.scene, size: 30)
                 Text(chapterTitle(step.chapter))
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .bold))
                     .tracking(1.5)
                     .foregroundStyle(Color.tpAccent)
             }
-            Text(title(of: step))
+            Text(step.title(language))
                 .font(.taptionFixed(size: TaptionType.scaled(TaptionType.display), weight: .bold))
                 .foregroundStyle(Color.tpInk)
                 .multilineTextAlignment(.center)
-            Text(detail(of: step))
+            Text(step.detail(language))
                 .font(.taptionFixed(size: TaptionType.scaled(TaptionType.body), weight: .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .multilineTextAlignment(.center)
@@ -125,7 +128,7 @@ struct FirstRunTutorialView: View {
 
     /// 지금 장(기본 설정·화면 익히기·연결과 보호)의 단계 점. 지금 단계만 길게.
     private var pageDots: some View {
-        let steps = FirstRunTutorialStep.allCases.filter { $0.chapter == step.chapter }
+        let steps = flow.filter { $0.chapter == step.chapter }
         return HStack(spacing: 7) {
             ForEach(steps) { item in
                 Capsule()
@@ -136,23 +139,8 @@ struct FirstRunTutorialView: View {
         .animation(.snappy, value: step)
         .padding(.top, 18)
         .accessibilityElement()
-        .accessibilityLabel("\(step.number) / \(FirstRunTutorialStep.allCases.count)")
+        .accessibilityLabel("\((flow.firstIndex(of: step) ?? 0) + 1) / \(flow.count)")
         .accessibilityIdentifier("firstRunProgress")
-    }
-
-    private func scene(of step: FirstRunTutorialStep) -> HwarangScene {
-        switch step {
-        case .welcome, .permissions, .dayCardTime, .cat: .groom
-        case .home, .summary: .sleep
-        case .workAndSchool, .calendar, .appleWatch, .aiConnect, .shortcuts: .work
-        case .car: .stroll
-        case .salary, .finish: .eat
-        case .map: .atlas
-        case .playback: .stroll
-        case .sidebarCalendar, .memos, .password: .study
-        case .clipEditor: .yarn
-        case .counters: .stretch
-        }
     }
 
     private func chapterTitle(_ chapter: FirstRunTutorialChapter) -> String {
@@ -162,58 +150,6 @@ struct FirstRunTutorialView: View {
         case .learn: language.text("화면 익히기", "Learn the screen")
         case .connect: language.text("연결과 보호", "Connect and protect")
         case .finish: language.text("마무리", "Done")
-        }
-    }
-
-    private func title(of step: FirstRunTutorialStep) -> String {
-        switch step {
-        case .welcome: "BOKKI Plan"
-        case .permissions: language.text("권한 허용", "Permissions")
-        case .dayCardTime: language.text("하루 카드 시각", "Day card time")
-        case .home: language.text("집 위치", "Home")
-        case .workAndSchool: language.text("회사 · 학교", "Work · School")
-        case .car: language.text("내 차", "My car")
-        case .salary: language.text("연봉 설정", "Salary")
-        case .cat: language.text("고양이 고르기", "Pick your cat")
-        case .map: language.text("지도 보는 법", "Reading the map")
-        case .playback: language.text("재생과 녹화", "Play and record")
-        case .sidebarCalendar: language.text("사이드바와 달력", "Sidebar and calendar")
-        case .clipEditor: language.text("클립 편집", "Clip editor")
-        case .memos: language.text("메모 · 지도 메모", "Memos · Map memos")
-        case .summary: language.text("하루 요약과 집 성장", "Day summary and home growth")
-        case .counters: language.text("카운터", "Counters")
-        case .calendar: language.text("캘린더 연결", "Connect calendars")
-        case .appleWatch: language.text("Apple Watch", "Apple Watch")
-        case .aiConnect: language.text("AI와 함께 쓰기", "Use it with an AI")
-        case .shortcuts: language.text("단축어 · Siri", "Shortcuts · Siri")
-        case .password: language.text("백업 비밀번호", "Backup password")
-        case .finish: language.text("준비됐습니다", "You're ready")
-        }
-    }
-
-    private func detail(of step: FirstRunTutorialStep) -> String {
-        switch step {
-        case .welcome: ""
-        case .permissions: language.text("하루를 자동으로 기록하는 데 씁니다. 필요한 것만 허용해도 됩니다. 자동 기록 중에는 상단에 위치 표시가 보일 수 있습니다.", "Used to record your day automatically. Allow only what you need. The location icon may stay visible during automatic recording.")
-        case .dayCardTime: language.text("어제 하루를 담은 카드를 알림으로 보낼 시각을 고릅니다.", "Choose when yesterday's card arrives as a notification.")
-        case .home: language.text("집에 머문 시간을 자동으로 구분합니다.", "Time at home is recognized automatically.")
-        case .workAndSchool: language.text("업무와 학습 시간을 구분하는 기준이 됩니다.", "Used to tell work and study time apart.")
-        case .car: language.text("차에 블루투스로 연결되면 그 이동을 자동차로 기록합니다. 이어폰은 고르지 마세요.", "Trips with your car's Bluetooth connected are recorded as car. Don't pick earphones.")
-        case .salary: language.text("업무 시간에만 번 돈이 쌓입니다. 금액은 이 기기에만 저장됩니다.", "Earnings grow only during work time. Stored only on this device.")
-        case .cat: language.text("지도에서 하루를 함께 걸을 고양이입니다.", "This cat walks through your day on the map.")
-        case .map: language.text("앱의 첫 화면입니다. 하루가 지도 위에 그려집니다.", "This is the main screen. Your day is drawn on the map.")
-        case .playback: language.text("하루를 다시 보고 영상으로 남깁니다.", "Replay your day and keep it as a video.")
-        case .sidebarCalendar: language.text("오른쪽 시간 막대로 하루를, 달력으로 지난 날을 봅니다.", "See the day on the right time bar and past days in the calendar.")
-        case .clipEditor: language.text("자동 기록이 틀렸으면 영상 편집처럼 고칩니다.", "Fix automatic records the way you edit a video.")
-        case .memos: language.text("생각과 장소를 그 시각에 남깁니다.", "Keep thoughts and places at the moment they happen.")
-        case .summary: language.text("기록을 마친 날이 쌓이면 집이 자랍니다.", "Your home grows as you complete days.")
-        case .counters: language.text("지도 위 고양이 곁에 보여 줄 것을 고릅니다.", "Choose what appears next to the cat on the map.")
-        case .calendar: language.text("일정을 하루 기록과 함께 봅니다. 읽기만 합니다.", "See events with your day. Read only.")
-        case .appleWatch: language.text("손목의 움직임까지 더해 하루를 기록합니다.", "Adds movement from your wrist to your day.")
-        case .aiConnect: language.text("AI와 대화로 짠 일정과 정리한 기록을 이 앱이 일정표·지도·가계부로 보여 줍니다. 연결하면 앱을 더 알차게 쓸 수 있어요.", "Chat a plan out with an AI and this app shows it as schedule, map and ledger. Connect one to get more out of the app.")
-        case .shortcuts: language.text("결제 문자·앱 알림이 오면 가계부에 저절로 들어가게 하고, Siri로 말해서 바로 넣습니다. 나중에 메뉴 › 연결에서도 볼 수 있습니다.", "Let payment texts and app alerts flow into the ledger, and add things by talking to Siri. Also in Menu › Connections.")
-        case .password: language.text("앱 잠금과 iCloud 백업에 같은 비밀번호를 씁니다.", "App lock and iCloud backup share this password.")
-        case .finish: language.text("지금 상태입니다. 비어 있는 것은 나중에 해도 됩니다.", "Here's where things stand. Anything open can wait.")
         }
     }
 
@@ -355,7 +291,7 @@ struct FirstRunTutorialView: View {
 
     private func advance() {
         if step == .password { registerDefaultPINIfNeeded() }
-        if let next = step.next {
+        if let next = step.next(in: flow) {
             move(to: next)
         } else {
             finish(.completed)
@@ -409,6 +345,8 @@ struct FirstRunTutorialView: View {
         }
         registerDefaultPINIfNeeded()
         store.finish(outcome)
+        // 처음 실행에서 뺀 「화면 익히기」는 그 화면을 처음 열 때 한 번씩 보인다(DRL1213A03).
+        FirstOpenTipStore().enable()
         // 건너뛴 사람에게 다음 실행에 권한 시트를 다시 올리지 않는다.
         model.userDefaults.set(true, forKey: AppModel.healthPermissionReminderKey)
         Task { @MainActor in
@@ -774,7 +712,7 @@ private struct FirstRunPasswordPage: View {
 
 // MARK: - 카운터
 
-private struct FirstRunCountersPage: View {
+struct FirstRunCountersPage: View {
     let language: MapHomeLanguage
 
     @AppStorage(MapHomeCounterKind.steps.storageKey) private var showsSteps = true
@@ -871,6 +809,76 @@ private struct FirstRunCountersPage: View {
         case .hobby: language.text("1시간 5분", "1h 5m")
         case .exercise: language.text("25분", "25m")
         case .spending: language.text("12,300원", "₩12,300")
+        }
+    }
+}
+
+/// 단계 제목·설명·고양이 장면. 처음 실행 화면과 「처음 열 때 안내」(DRL1213A03)가 같이 쓴다.
+extension FirstRunTutorialStep {
+    var scene: HwarangScene {
+        switch self {
+        case .welcome, .permissions, .dayCardTime, .cat: .groom
+        case .home, .summary: .sleep
+        case .workAndSchool, .calendar, .appleWatch, .aiConnect, .shortcuts: .work
+        case .car: .stroll
+        case .salary, .finish: .eat
+        case .map: .atlas
+        case .playback: .stroll
+        case .sidebarCalendar, .memos, .password: .study
+        case .clipEditor: .yarn
+        case .counters: .stretch
+        }
+    }
+
+    func title(_ language: MapHomeLanguage) -> String {
+        switch self {
+        case .welcome: "BOKKI Plan"
+        case .permissions: language.text("권한 허용", "Permissions")
+        case .dayCardTime: language.text("하루 카드 시각", "Day card time")
+        case .home: language.text("집 위치", "Home")
+        case .workAndSchool: language.text("회사 · 학교", "Work · School")
+        case .car: language.text("내 차", "My car")
+        case .salary: language.text("연봉 설정", "Salary")
+        case .cat: language.text("고양이 고르기", "Pick your cat")
+        case .map: language.text("지도 보는 법", "Reading the map")
+        case .playback: language.text("재생과 녹화", "Play and record")
+        case .sidebarCalendar: language.text("사이드바와 달력", "Sidebar and calendar")
+        case .clipEditor: language.text("클립 편집", "Clip editor")
+        case .memos: language.text("메모 · 지도 메모", "Memos · Map memos")
+        case .summary: language.text("하루 요약과 집 성장", "Day summary and home growth")
+        case .counters: language.text("카운터", "Counters")
+        case .calendar: language.text("캘린더 연결", "Connect calendars")
+        case .appleWatch: language.text("Apple Watch", "Apple Watch")
+        case .aiConnect: language.text("AI와 함께 쓰기", "Use it with an AI")
+        case .shortcuts: language.text("단축어 · Siri", "Shortcuts · Siri")
+        case .password: language.text("백업 비밀번호", "Backup password")
+        case .finish: language.text("준비됐습니다", "You're ready")
+        }
+    }
+
+    func detail(_ language: MapHomeLanguage) -> String {
+        switch self {
+        case .welcome: ""
+        case .permissions: language.text("하루를 자동으로 기록하는 데 씁니다. 필요한 것만 허용해도 됩니다. 자동 기록 중에는 상단에 위치 표시가 보일 수 있습니다.", "Used to record your day automatically. Allow only what you need. The location icon may stay visible during automatic recording.")
+        case .dayCardTime: language.text("어제 하루를 담은 카드를 알림으로 보낼 시각을 고릅니다.", "Choose when yesterday's card arrives as a notification.")
+        case .home: language.text("집에 머문 시간을 자동으로 구분합니다.", "Time at home is recognized automatically.")
+        case .workAndSchool: language.text("업무와 학습 시간을 구분하는 기준이 됩니다.", "Used to tell work and study time apart.")
+        case .car: language.text("차에 블루투스로 연결되면 그 이동을 자동차로 기록합니다. 이어폰은 고르지 마세요.", "Trips with your car's Bluetooth connected are recorded as car. Don't pick earphones.")
+        case .salary: language.text("업무 시간에만 번 돈이 쌓입니다. 금액은 이 기기에만 저장됩니다.", "Earnings grow only during work time. Stored only on this device.")
+        case .cat: language.text("지도에서 하루를 함께 걸을 고양이입니다.", "This cat walks through your day on the map.")
+        case .map: language.text("앱의 첫 화면입니다. 하루가 지도 위에 그려집니다.", "This is the main screen. Your day is drawn on the map.")
+        case .playback: language.text("하루를 다시 보고 영상으로 남깁니다.", "Replay your day and keep it as a video.")
+        case .sidebarCalendar: language.text("오른쪽 시간 막대로 하루를, 달력으로 지난 날을 봅니다.", "See the day on the right time bar and past days in the calendar.")
+        case .clipEditor: language.text("자동 기록이 틀렸으면 영상 편집처럼 고칩니다.", "Fix automatic records the way you edit a video.")
+        case .memos: language.text("생각과 장소를 그 시각에 남깁니다.", "Keep thoughts and places at the moment they happen.")
+        case .summary: language.text("기록을 마친 날이 쌓이면 집이 자랍니다.", "Your home grows as you complete days.")
+        case .counters: language.text("지도 위 고양이 곁에 보여 줄 것을 고릅니다.", "Choose what appears next to the cat on the map.")
+        case .calendar: language.text("일정을 하루 기록과 함께 봅니다. 읽기만 합니다.", "See events with your day. Read only.")
+        case .appleWatch: language.text("손목의 움직임까지 더해 하루를 기록합니다.", "Adds movement from your wrist to your day.")
+        case .aiConnect: language.text("AI와 대화로 짠 일정과 정리한 기록을 이 앱이 일정표·지도·가계부로 보여 줍니다. 연결하면 앱을 더 알차게 쓸 수 있어요.", "Chat a plan out with an AI and this app shows it as schedule, map and ledger. Connect one to get more out of the app.")
+        case .shortcuts: language.text("결제 문자·앱 알림이 오면 가계부에 저절로 들어가게 하고, Siri로 말해서 바로 넣습니다. 나중에 메뉴 › 연결에서도 볼 수 있습니다.", "Let payment texts and app alerts flow into the ledger, and add things by talking to Siri. Also in Menu › Connections.")
+        case .password: language.text("앱 잠금과 iCloud 백업에 같은 비밀번호를 씁니다.", "App lock and iCloud backup share this password.")
+        case .finish: language.text("지금 상태입니다. 비어 있는 것은 나중에 해도 됩니다.", "Here's where things stand. Anything open can wait.")
         }
     }
 }

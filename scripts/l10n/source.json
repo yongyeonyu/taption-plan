@@ -247,7 +247,7 @@
    "ko": "1. 시작을 누르고 정한 거리를 걸은 뒤 종료를 누르세요.",
    "en": "1. Tap Start, walk a known distance, then tap Stop.",
    "files": [
-    "MapHomeStride.swift:53"
+    "MapHomeStride.swift:56"
    ],
    "args": [],
    "targets": [
@@ -343,7 +343,7 @@
    "ko": "12,300원",
    "en": "₩12,300",
    "files": [
-    "FirstRunTutorialView.swift:873"
+    "FirstRunTutorialView.swift:811"
    ],
    "args": [],
    "targets": [
@@ -355,7 +355,7 @@
    "ko": "12시간",
    "en": "12-hour",
    "files": [
-    "MapHomeSidebarSupport.swift:61"
+    "MapHomeSidebarSupport.swift:63"
    ],
    "args": [],
    "targets": [
@@ -380,7 +380,7 @@
    "en": "14-day free trial · {0} days left",
    "files": [
     "MapHomeView+Menu2.swift:234",
-    "TaptionProAccessView.swift:138"
+    "TaptionProAccessView.swift:158"
    ],
    "args": [
     "remainingDays"
@@ -394,7 +394,7 @@
    "ko": "14일 무료 체험 시작",
    "en": "Start 14-day free trial",
    "files": [
-    "TaptionProAccessView.swift:201"
+    "TaptionProAccessView.swift:221"
    ],
    "args": [],
    "targets": [
@@ -406,7 +406,7 @@
    "ko": "14일 무료 체험",
    "en": "14-day free trial",
    "files": [
-    "TaptionProAccessView.swift:136"
+    "TaptionProAccessView.swift:156"
    ],
    "args": [],
    "targets": [
@@ -418,7 +418,7 @@
    "ko": "14일 무료 체험이 끝나도 자동 결제되지 않으며, 한 번 구매하면 계속 사용할 수 있습니다.",
    "en": "The trial does not renew automatically. A single purchase unlocks Pro permanently.",
    "files": [
-    "TaptionProAccessView.swift:173"
+    "TaptionProAccessView.swift:193"
    ],
    "args": [],
    "targets": [
@@ -430,7 +430,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "TaptionProAccessView.swift:284"
+    "TaptionProAccessView.swift:320"
    ],
    "args": [],
    "targets": [
@@ -442,7 +442,7 @@
    "ko": "14일 무료 체험이 종료되었습니다",
    "en": "Your 14-day free trial has ended",
    "files": [
-    "TaptionProAccessView.swift:145"
+    "TaptionProAccessView.swift:165"
    ],
    "args": [],
    "targets": [
@@ -517,7 +517,7 @@
    "ko": "1시간 5분",
    "en": "1h 5m",
    "files": [
-    "FirstRunTutorialView.swift:871"
+    "FirstRunTutorialView.swift:809"
    ],
    "args": [],
    "targets": [
@@ -602,7 +602,7 @@
    "ko": "2. 걸은 거리",
    "en": "2. Distance walked",
    "files": [
-    "MapHomeStride.swift:64"
+    "MapHomeStride.swift:67"
    ],
    "args": [],
    "targets": [
@@ -662,7 +662,7 @@
    "ko": "24시간",
    "en": "24-hour",
    "files": [
-    "MapHomeSidebarSupport.swift:60"
+    "MapHomeSidebarSupport.swift:62"
    ],
    "args": [],
    "targets": [
@@ -674,7 +674,7 @@
    "ko": "25분",
    "en": "25m",
    "files": [
-    "FirstRunTutorialView.swift:872"
+    "FirstRunTutorialView.swift:810"
    ],
    "args": [],
    "targets": [
@@ -722,7 +722,7 @@
    "ko": "30~150cm 사이로 입력해 주세요.",
    "en": "Enter 30–150 cm.",
    "files": [
-    "MapHomeStride.swift:147"
+    "MapHomeStride.swift:150"
    ],
    "args": [],
    "targets": [
@@ -747,7 +747,7 @@
    "ko": "3시간 12분",
    "en": "3h 12m",
    "files": [
-    "FirstRunTutorialView.swift:869"
+    "FirstRunTutorialView.swift:807"
    ],
    "args": [],
    "targets": [
@@ -795,7 +795,7 @@
    "ko": "42분",
    "en": "42m",
    "files": [
-    "FirstRunTutorialView.swift:870"
+    "FirstRunTutorialView.swift:808"
    ],
    "args": [],
    "targets": [
@@ -880,7 +880,7 @@
    "ko": "6자리 숫자를 두 칸에 모두 입력해 주세요.",
    "en": "Enter 6 digits in both fields.",
    "files": [
-    "FirstRunTutorialView.swift:388"
+    "FirstRunTutorialView.swift:324"
    ],
    "args": [],
    "targets": [
@@ -1053,7 +1053,7 @@
    "ko": "AI 말풍선: {0}",
    "en": "AI speech bubble: {0}",
    "files": [
-    "AssistantBubble.swift:427"
+    "AssistantBubble.swift:430"
    ],
    "args": [
     "text.display"
@@ -1935,7 +1935,7 @@
    "ko": "AI와 대화로 짠 일정과 정리한 기록을 이 앱이 일정표·지도·가계부로 보여 줍니다. 연결하면 앱을 더 알차게 쓸 수 있어요.",
    "en": "Chat a plan out with an AI and this app shows it as schedule, map and ledger. Connect one to get more out of the app.",
    "files": [
-    "FirstRunTutorialView.swift:213"
+    "FirstRunTutorialView.swift:878"
    ],
    "args": [],
    "targets": [
@@ -1983,7 +1983,7 @@
    "ko": "AI와 함께 쓰기",
    "en": "Use it with an AI",
    "files": [
-    "FirstRunTutorialView.swift:187"
+    "FirstRunTutorialView.swift:852"
    ],
    "args": [],
    "targets": [
@@ -1995,7 +1995,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "TaptionProAccessView.swift:302"
+    "TaptionProAccessView.swift:338"
    ],
    "args": [],
    "targets": [
@@ -2229,7 +2229,7 @@
    "ko": "BOKKI Plan Pro · 한 번 구매",
    "en": "BOKKI Plan Pro · one-time purchase",
    "files": [
-    "TaptionProAccessView.swift:126"
+    "TaptionProAccessView.swift:146"
    ],
    "args": [],
    "targets": [
@@ -2241,7 +2241,7 @@
    "ko": "BOKKI Plan {0} (빌드 {1})",
    "en": "BOKKI Plan {0} (Build {1})",
    "files": [
-    "MapHomeView+Support2.swift:787"
+    "MapHomeView+Support2.swift:788"
    ],
    "args": [
     "version",
@@ -2633,7 +2633,7 @@
    "ko": "Cohere 모델 받기(약 505MB)",
    "en": "Download the Cohere model (about 505 MB)",
    "files": [
-    "VoiceMemoServices.swift:551"
+    "VoiceMemoServices.swift:553"
    ],
    "args": [],
    "targets": [
@@ -2645,7 +2645,7 @@
    "ko": "Cohere 모델 지우기",
    "en": "Delete the Cohere model",
    "files": [
-    "VoiceMemoServices.swift:541"
+    "VoiceMemoServices.swift:543"
    ],
    "args": [],
    "targets": [
@@ -2849,7 +2849,7 @@
    "ko": "HealthKit 백그라운드 전달을 등록하지 못했습니다.",
    "en": "Could not register HealthKit background delivery.",
    "files": [
-    "AppleHealthService.swift:899"
+    "AppleHealthService.swift:897"
    ],
    "args": [],
    "targets": [
@@ -3196,7 +3196,7 @@
    "ko": "PostHog 키가 설정되지 않았습니다",
    "en": "PostHog key is not set",
    "files": [
-    "PostHogUploadModel.swift:27"
+    "PostHogUploadModel.swift:33"
    ],
    "args": [],
    "targets": [
@@ -3232,7 +3232,7 @@
    "ko": "Pro 상태 확인 중",
    "en": "Checking Pro status",
    "files": [
-    "TaptionProAccessView.swift:93"
+    "TaptionProAccessView.swift:113"
    ],
    "args": [],
    "targets": [
@@ -3244,7 +3244,7 @@
    "ko": "Pro 영구 구매",
    "en": "Buy Pro permanently",
    "files": [
-    "TaptionProAccessView.swift:277"
+    "TaptionProAccessView.swift:313"
    ],
    "args": [],
    "targets": [
@@ -3256,7 +3256,7 @@
    "ko": "Pro 영구 구매가 완료되었습니다.",
    "en": "Your permanent Pro purchase is complete.",
    "files": [
-    "TaptionProAccessView.swift:298"
+    "TaptionProAccessView.swift:334"
    ],
    "args": [],
    "targets": [
@@ -3268,7 +3268,7 @@
    "ko": "Pro를 영구 이용 중입니다",
    "en": "You own Pro permanently",
    "files": [
-    "TaptionProAccessView.swift:143"
+    "TaptionProAccessView.swift:163"
    ],
    "args": [],
    "targets": [
@@ -3644,7 +3644,7 @@
    "ko": "iCloud 백업과 기기 연동",
    "en": "iCloud backup and device sync",
    "files": [
-    "TaptionProAccessView.swift:79"
+    "TaptionProAccessView.swift:80"
    ],
    "args": [],
    "targets": [
@@ -4364,7 +4364,7 @@
    "ko": "{0} 권한 요청",
    "en": "Request {0} permission",
    "files": [
-    "MapHomeView+Support2.swift:868"
+    "MapHomeView+Support2.swift:869"
    ],
    "args": [
     "sensorPermissionTitle(permission)"
@@ -4741,7 +4741,7 @@
    "ko": "{0} 여행 경비",
    "en": "{0} trip budget",
    "files": [
-    "LedgerTrips.swift:75"
+    "LedgerTrips.swift:99"
    ],
    "args": [
     "trip.name"
@@ -4755,7 +4755,7 @@
    "ko": "{0} 여행 경비",
    "en": "{0} trip spending",
    "files": [
-    "LedgerTrips.swift:225"
+    "LedgerTrips.swift:249"
    ],
    "args": [
     "labelName"
@@ -4769,7 +4769,7 @@
    "ko": "{0} 여행 정산",
    "en": "{0} trip refund",
    "files": [
-    "LedgerTrips.swift:84"
+    "LedgerTrips.swift:108"
    ],
    "args": [
     "trip.name"
@@ -4783,7 +4783,7 @@
    "ko": "{0} 여행 추가 경비",
    "en": "{0} extra trip cost",
    "files": [
-    "LedgerTrips.swift:87"
+    "LedgerTrips.swift:111"
    ],
    "args": [
     "trip.name"
@@ -4940,7 +4940,7 @@
    "ko": "{0} 일정",
    "en": "Events on {0}",
    "files": [
-    "MapHomeTodayCalendar.swift:226"
+    "MapHomeTodayCalendar.swift:228"
    ],
    "args": [
     "day"
@@ -5113,7 +5113,7 @@
    "en": "{0} ride",
    "files": [
     "MapHomeSectionDetailEngine.swift:143",
-    "MapHomeSidebarSupport.swift:111",
+    "MapHomeSidebarSupport.swift:113",
     "MapHomeTimeRailSegmentEngine.swift:561"
    ],
    "args": [
@@ -5144,7 +5144,7 @@
    "ko": "{0} 하차",
    "en": "Leaving {0}",
    "files": [
-    "MapHomeSidebarSupport.swift:111"
+    "MapHomeSidebarSupport.swift:113"
    ],
    "args": [
     "name"
@@ -5646,7 +5646,7 @@
    "ko": "{0}로 Pro 영구 구매",
    "en": "Buy Pro permanently for {0}",
    "files": [
-    "TaptionProAccessView.swift:272"
+    "TaptionProAccessView.swift:308"
    ],
    "args": [
     "displayPrice"
@@ -5987,7 +5987,7 @@
    "ko": "{0}시간 더 일하면 시급이 기준의 90% 아래로 내려가요.",
    "en": "{0} more hours push your rate under 90% of base.",
    "files": [
-    "MapHomeAlarm.swift:365"
+    "MapHomeAlarm.swift:370"
    ],
    "args": [
     "String(format: \"%.1f\", hours)"
@@ -9635,7 +9635,7 @@
    "ko": "이곳에 남긴 메모",
    "en": "A memo you left here",
    "files": [
-    "NearbyMemoNotifications.swift:304"
+    "NearbyMemoNotifications.swift:310"
    ],
    "args": [],
    "targets": [
@@ -17731,7 +17731,7 @@
    "ko": "HealthKit 백그라운드 전달을 등록하지 못했습니다.",
    "en": "Could not register HealthKit background delivery.",
    "files": [
-    "AppleHealthService.swift:900"
+    "AppleHealthService.swift:898"
    ],
    "args": [],
    "targets": [
@@ -19537,7 +19537,7 @@
    "en": "Failed · {0}",
    "files": [
     "PostHogDiagnosticsUploader.swift:160",
-    "PostHogUploadModel.swift:58"
+    "PostHogUploadModel.swift:64"
    ],
    "args": [
     "reason"
@@ -22944,8 +22944,8 @@
    "ko": "그 뒤에 바뀐 내용이 있어 되돌리지 못했어요. 앱에서 직접 고쳐 주세요.",
    "en": "It changed afterwards, so it couldn't be undone. Please edit it in the app.",
    "files": [
-    "AssistantActionLog.swift:398",
-    "AssistantActionLog.swift:409"
+    "AssistantActionLog.swift:400",
+    "AssistantActionLog.swift:411"
    ],
    "args": [],
    "targets": [
@@ -27511,7 +27511,7 @@
    "ko": "PostHog 키가 설정되지 않았습니다",
    "en": "PostHog key is not set",
    "files": [
-    "PostHogUploadModel.swift:27"
+    "PostHogUploadModel.swift:33"
    ],
    "args": [],
    "targets": [
@@ -27595,8 +27595,8 @@
    "ko": "준비 중…",
    "en": "Preparing…",
    "files": [
-    "PostHogUploadModel.swift:46",
-    "PostHogUploadModel.swift:75"
+    "PostHogUploadModel.swift:52",
+    "PostHogUploadModel.swift:81"
    ],
    "args": [],
    "targets": [
@@ -28828,7 +28828,7 @@
    "ko": "전송 중 {0}/{1}",
    "en": "Sending {0}/{1}",
    "files": [
-    "PostHogUploadModel.swift:136"
+    "PostHogUploadModel.swift:142"
    ],
    "args": [
     "done",
@@ -28843,7 +28843,7 @@
    "ko": "전송됨 · {0}",
    "en": "Sent · {0}",
    "files": [
-    "PostHogUploadModel.swift:148"
+    "PostHogUploadModel.swift:154"
    ],
    "args": [
     "rawSummary"
@@ -28857,7 +28857,7 @@
    "ko": "전송됨 · 이벤트 {0} · {1}KB",
    "en": "Sent · {0} events · {1}KB",
    "files": [
-    "PostHogUploadModel.swift:147"
+    "PostHogUploadModel.swift:153"
    ],
    "args": [
     "job.events.count",
@@ -34889,7 +34889,7 @@
    "ko": "배치 {0} · 표본 {1} · {2}MB(압축 전)",
    "en": "{0} batches · {1} samples · {2}MB (uncompressed)",
    "files": [
-    "PostHogUploadModel.swift:126"
+    "PostHogUploadModel.swift:132"
    ],
    "args": [
     "raw.batches",
@@ -34905,7 +34905,7 @@
    "ko": "배치 {0} · 표본 {1} · {2}MB(압축 전) · 최근 20,000개만 전송",
    "en": "{0} batches · {1} samples · {2}MB (uncompressed) · latest 20,000 only",
    "files": [
-    "PostHogUploadModel.swift:124"
+    "PostHogUploadModel.swift:130"
    ],
    "args": [
     "raw.batches",
@@ -35792,7 +35792,7 @@
    "ko": "가계부를 저장하지 못했어요. 다시 저장해 볼게요",
    "en": "Couldn't save the ledger. BOKKI will try again",
    "files": [
-    "LedgerCore.swift:451"
+    "LedgerCore.swift:454"
    ],
    "args": [],
    "targets": [
@@ -36253,7 +36253,7 @@
    "ko": "개발자 체험 14일 초기화",
    "en": "Reset developer trial for 14 days",
    "files": [
-    "TaptionProAccessView.swift:215"
+    "TaptionProAccessView.swift:235"
    ],
    "args": [],
    "targets": [
@@ -36265,7 +36265,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "TaptionProAccessView.swift:292"
+    "TaptionProAccessView.swift:328"
    ],
    "args": [],
    "targets": [
@@ -36366,7 +36366,7 @@
    "ko": "거리나 걸음 수가 맞지 않습니다(보폭 30~150cm).",
    "en": "Distance or steps look wrong (stride 30–150 cm).",
    "files": [
-    "MapHomeStride.swift:138"
+    "MapHomeStride.swift:141"
    ],
    "args": [],
    "targets": [
@@ -36668,7 +36668,7 @@
    "en": "Skip",
    "files": [
     "AITaskPanel.swift:443",
-    "FirstRunTutorialView.swift:88",
+    "FirstRunTutorialView.swift:91",
     "PermissionOnboardingSheet.swift:287"
    ],
    "args": [],
@@ -36859,7 +36859,7 @@
    "ko": "걸음 측정을 할 수 없어요. 설정에서 동작 및 피트니스 권한을 허용해 주세요.",
    "en": "Steps unavailable. Allow Motion & Fitness in Settings.",
    "files": [
-    "MapHomeStride.swift:117"
+    "MapHomeStride.swift:120"
    ],
    "args": [],
    "targets": [
@@ -37208,7 +37208,7 @@
    "ko": "결제 문자·앱 알림이 오면 가계부에 저절로 들어가게 하고, Siri로 말해서 바로 넣습니다. 나중에 메뉴 › 연결에서도 볼 수 있습니다.",
    "en": "Let payment texts and app alerts flow into the ledger, and add things by talking to Siri. Also in Menu › Connections.",
    "files": [
-    "FirstRunTutorialView.swift:214"
+    "FirstRunTutorialView.swift:879"
    ],
    "args": [],
    "targets": [
@@ -37499,7 +37499,7 @@
    "ko": "경비 받음",
    "en": "Budget received",
    "files": [
-    "LedgerTrips.swift:75"
+    "LedgerTrips.swift:99"
    ],
    "args": [],
    "targets": [
@@ -37547,7 +37547,7 @@
    "ko": "계속 사용",
    "en": "Continue",
    "files": [
-    "TaptionProAccessView.swift:256"
+    "TaptionProAccessView.swift:259"
    ],
    "args": [],
    "targets": [
@@ -37559,7 +37559,7 @@
    "ko": "계속 사용하려면 Pro를 한 번 구매하거나 기존 구매 내역을 복원해 주세요.",
    "en": "Purchase Pro once or restore an existing purchase to continue.",
    "files": [
-    "TaptionProAccessView.swift:183"
+    "TaptionProAccessView.swift:203"
    ],
    "args": [],
    "targets": [
@@ -37571,8 +37571,8 @@
    "ko": "계속",
    "en": "Continue",
    "files": [
-    "FirstRunTutorialView.swift:325",
-    "FirstRunTutorialView.swift:327"
+    "FirstRunTutorialView.swift:261",
+    "FirstRunTutorialView.swift:263"
    ],
    "args": [],
    "targets": [
@@ -37737,7 +37737,7 @@
    "ko": "계획과 기록은 삭제되지 않습니다.",
    "en": "Your plans and records will not be deleted.",
    "files": [
-    "MapHomeView+Presentation.swift:465"
+    "MapHomeView+Presentation.swift:469"
    ],
    "args": [],
    "targets": [
@@ -38026,7 +38026,7 @@
    "ko": "고양이 고르기",
    "en": "Pick your cat",
    "files": [
-    "FirstRunTutorialView.swift:177"
+    "FirstRunTutorialView.swift:842"
    ],
    "args": [],
    "targets": [
@@ -38765,7 +38765,7 @@
    "ko": "구글 계정 일정을 보려면 캘린더 접근을 허용해 주세요.",
    "en": "Allow calendar access to see Google events.",
    "files": [
-    "MapHomeTodayCalendar.swift:166"
+    "MapHomeTodayCalendar.swift:168"
    ],
    "args": [],
    "targets": [
@@ -38816,7 +38816,7 @@
    "ko": "구글 연결을 해제했습니다.",
    "en": "Google disconnected.",
    "files": [
-    "MapHomeTodayCalendar.swift:356"
+    "MapHomeTodayCalendar.swift:358"
    ],
    "args": [],
    "targets": [
@@ -38854,7 +38854,7 @@
    "ko": "구글 캘린더 바로 연결",
    "en": "Connect Google Calendar",
    "files": [
-    "MapHomeTodayCalendar.swift:315"
+    "MapHomeTodayCalendar.swift:317"
    ],
    "args": [],
    "targets": [
@@ -38866,7 +38866,7 @@
    "ko": "구글 캘린더 연결 해제",
    "en": "Disconnect Google",
    "files": [
-    "MapHomeTodayCalendar.swift:315"
+    "MapHomeTodayCalendar.swift:317"
    ],
    "args": [],
    "targets": [
@@ -38902,7 +38902,7 @@
    "ko": "구글 캘린더를 불러오지 못했어요. 설정에서 연결을 확인해 주세요.",
    "en": "Could not load Google Calendar. Check the connection in Settings.",
    "files": [
-    "MapHomeTodayCalendar.swift:177"
+    "MapHomeTodayCalendar.swift:179"
    ],
    "args": [],
    "targets": [
@@ -38914,7 +38914,7 @@
    "ko": "구글 캘린더를 연결했습니다.",
    "en": "Google Calendar connected.",
    "files": [
-    "MapHomeTodayCalendar.swift:361"
+    "MapHomeTodayCalendar.swift:363"
    ],
    "args": [],
    "targets": [
@@ -38986,7 +38986,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "TaptionProAccessView.swift:318"
+    "TaptionProAccessView.swift:354"
    ],
    "args": [],
    "targets": [
@@ -38998,7 +38998,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "TaptionProAccessView.swift:314"
+    "TaptionProAccessView.swift:350"
    ],
    "args": [],
    "targets": [
@@ -39010,7 +39010,7 @@
    "ko": "구매 및 체험 상태를 확인하고 있습니다.",
    "en": "Checking your purchase and trial status.",
    "files": [
-    "TaptionProAccessView.swift:163"
+    "TaptionProAccessView.swift:183"
    ],
    "args": [],
    "targets": [
@@ -39022,7 +39022,7 @@
    "ko": "구매 복원",
    "en": "Restore purchase",
    "files": [
-    "TaptionProAccessView.swift:249"
+    "TaptionProAccessView.swift:252"
    ],
    "args": [],
    "targets": [
@@ -39034,7 +39034,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "TaptionProAccessView.swift:300"
+    "TaptionProAccessView.swift:336"
    ],
    "args": [],
    "targets": [
@@ -39046,7 +39046,19 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "TaptionProAccessView.swift:307"
+    "TaptionProAccessView.swift:343"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)",
+   "ko": "구매 한 번에 모두 5,200회(약 1년)",
+   "en": "5,200 requests in total per purchase (about a year)",
+   "files": [
+    "TaptionProAccessView.swift:94"
    ],
    "args": [],
    "targets": [
@@ -39058,7 +39070,7 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "TaptionProAccessView.swift:309"
+    "TaptionProAccessView.swift:345"
    ],
    "args": [],
    "targets": [
@@ -39145,7 +39157,7 @@
    "en": "Permission needed",
    "files": [
     "ScreenTimeUsageService.swift:77",
-    "MapHomeView+Support2.swift:918",
+    "MapHomeView+Support2.swift:919",
     "AppModel+WatchHealth.swift:149"
    ],
    "args": [],
@@ -39158,7 +39170,7 @@
    "ko": "권한 허용",
    "en": "Permissions",
    "files": [
-    "FirstRunTutorialView.swift:171"
+    "FirstRunTutorialView.swift:836"
    ],
    "args": [],
    "targets": [
@@ -39284,8 +39296,8 @@
    "ko": "그 뒤에 바뀐 내용이 있어 되돌리지 못했어요. 앱에서 직접 고쳐 주세요.",
    "en": "It changed afterwards, so it couldn't be undone. Please edit it in the app.",
    "files": [
-    "AssistantActionLog.swift:397",
-    "AssistantActionLog.swift:408"
+    "AssistantActionLog.swift:399",
+    "AssistantActionLog.swift:410"
    ],
    "args": [],
    "targets": [
@@ -39350,7 +39362,7 @@
    "ko": "그 사이 다른 사람이 고쳤어요. 최신 내용을 확인하고 다시 해 주세요.",
    "en": "Someone else changed this meanwhile. Check the latest and try again.",
    "files": [
-    "TripShareLedger.swift:489"
+    "TripShareLedger.swift:493"
    ],
    "args": [],
    "targets": [
@@ -39555,7 +39567,7 @@
    "en": "Memos left nearby",
    "files": [
     "AssistantMoreActions.swift:64",
-    "MapHomeAlarm.swift:541"
+    "MapHomeAlarm.swift:546"
    ],
    "args": [],
    "targets": [
@@ -39567,7 +39579,7 @@
    "ko": "글꼴 선택",
    "en": "Choose font",
    "files": [
-    "TaptionFont.swift:180"
+    "TaptionFont.swift:185"
    ],
    "args": [],
    "targets": [
@@ -39579,7 +39591,7 @@
    "ko": "글꼴",
    "en": "Font",
    "files": [
-    "TaptionFont.swift:166"
+    "TaptionFont.swift:171"
    ],
    "args": [],
    "targets": [
@@ -40285,7 +40297,7 @@
    "ko": "기록을 마친 날이 쌓이면 집이 자랍니다.",
    "en": "Your home grows as you complete days.",
    "files": [
-    "FirstRunTutorialView.swift:209"
+    "FirstRunTutorialView.swift:874"
    ],
    "args": [],
    "targets": [
@@ -40383,7 +40395,7 @@
    "ko": "기본 설정",
    "en": "Setup",
    "files": [
-    "FirstRunTutorialView.swift:161"
+    "FirstRunTutorialView.swift:149"
    ],
    "args": [],
    "targets": [
@@ -40407,7 +40419,7 @@
    "ko": "기본(Apple)",
    "en": "Default (Apple)",
    "files": [
-    "VoiceMemoServices.swift:526"
+    "VoiceMemoServices.swift:528"
    ],
    "args": [],
    "targets": [
@@ -40839,7 +40851,7 @@
    "ko": "끄면 비밀번호는 백업에만 쓰입니다.",
    "en": "When off, the password is used only for backups.",
    "files": [
-    "FirstRunTutorialView.swift:716"
+    "FirstRunTutorialView.swift:654"
    ],
    "args": [],
    "targets": [
@@ -41200,7 +41212,7 @@
    "ko": "나중에",
    "en": "Not now",
    "files": [
-    "MapHomeView+Presentation.swift:149"
+    "MapHomeView+Presentation.swift:151"
    ],
    "args": [],
    "targets": [
@@ -41312,7 +41324,7 @@
    "ko": "날짜 데이터 불러오는 중",
    "en": "Loading day data",
    "files": [
-    "MapHomeView+Support.swift:146"
+    "MapHomeView+Support.swift:147"
    ],
    "args": [],
    "targets": [
@@ -41971,7 +41983,7 @@
    "en": "My car",
    "files": [
     "AssistantDataCommands.swift:490",
-    "FirstRunTutorialView.swift:175"
+    "FirstRunTutorialView.swift:840"
    ],
    "args": [],
    "targets": [
@@ -42252,7 +42264,7 @@
    "ko": "낸 사람이나 나눌 사람 가운데 이 여행에 없는 이름이 있어요.",
    "en": "Someone in Paid by or For whom isn't in this trip.",
    "files": [
-    "TripShareLedger.swift:488"
+    "TripShareLedger.swift:492"
    ],
    "args": [],
    "targets": [
@@ -42607,7 +42619,7 @@
    "ko": "눌러서 보고 저장하거나 공유하세요.",
    "en": "Tap to view, save or share.",
    "files": [
-    "MapHomeAlarm.swift:380"
+    "MapHomeAlarm.swift:385"
    ],
    "args": [],
    "targets": [
@@ -42767,7 +42779,7 @@
    "ko": "다른 사람이 고치는 중이에요. 잠시 뒤에 다시 해 주세요.",
    "en": "Someone else is editing this. Try again in a moment.",
    "files": [
-    "TripShareLedger.swift:487",
+    "TripShareLedger.swift:491",
     "TripSharePlanEditor.swift:19"
    ],
    "args": [],
@@ -43109,7 +43121,7 @@
    "files": [
     "AssistantDataCommands.swift:484",
     "BokkiShortcutsGuide.swift:70",
-    "FirstRunTutorialView.swift:188"
+    "FirstRunTutorialView.swift:853"
    ],
    "args": [],
    "targets": [
@@ -43224,7 +43236,7 @@
    "files": [
     "FirstRunGuideStage.swift:643",
     "MapHomeSupportViews.swift:599",
-    "MapHomeView+Presentation.swift:168"
+    "MapHomeView+Presentation.swift:170"
    ],
    "args": [],
    "targets": [
@@ -43327,7 +43339,7 @@
    "en": "Waiting",
    "files": [
     "AITaskPanel.swift:297",
-    "MapHomeView+Support2.swift:922",
+    "MapHomeView+Support2.swift:923",
     "SensorCollectionLiveActivity.swift:266"
    ],
    "args": [],
@@ -44267,7 +44279,7 @@
    "ko": "동작 및 피트니스",
    "en": "Motion & Fitness",
    "files": [
-    "MapHomeView+Support2.swift:901"
+    "MapHomeView+Support2.swift:902"
    ],
    "args": [],
    "targets": [
@@ -44594,7 +44606,7 @@
    "ko": "등록된 비밀번호가 있습니다",
    "en": "A password is already set",
    "files": [
-    "FirstRunTutorialView.swift:679"
+    "FirstRunTutorialView.swift:617"
    ],
    "args": [],
    "targets": [
@@ -44892,7 +44904,7 @@
    "ko": "마무리",
    "en": "Done",
    "files": [
-    "FirstRunTutorialView.swift:164"
+    "FirstRunTutorialView.swift:152"
    ],
    "args": [],
    "targets": [
@@ -45056,7 +45068,7 @@
    "ko": "말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.",
    "en": "Your voice and the transcribed text are processed on this device only.",
    "files": [
-    "VoiceMemoServices.swift:530"
+    "VoiceMemoServices.swift:532"
    ],
    "args": [],
    "targets": [
@@ -45526,7 +45538,7 @@
    "ko": "메뉴 > 위치에서 집을 먼저 등록해 주세요.",
    "en": "Add your home in Menu > Location first.",
    "files": [
-    "MapHomeView+Presentation.swift:152"
+    "MapHomeView+Presentation.swift:154"
    ],
    "args": [],
    "targets": [
@@ -45694,7 +45706,7 @@
    "ko": "메모 · 지도 메모",
    "en": "Memos · Map memos",
    "files": [
-    "FirstRunTutorialView.swift:182"
+    "FirstRunTutorialView.swift:847"
    ],
    "args": [],
    "targets": [
@@ -45915,7 +45927,7 @@
    "files": [
     "AssistantDigest.swift:78",
     "LedgerMemoPanel.swift:15",
-    "MapHomeAlarm.swift:532"
+    "MapHomeAlarm.swift:537"
    ],
    "args": [],
    "targets": [
@@ -46137,7 +46149,7 @@
    "ko": "모델을 받기 전에는 기본 엔진으로 받아 적습니다. Wi-Fi에서 받는 것을 권합니다.",
    "en": "Until the model is downloaded, the default engine is used. Wi-Fi is recommended.",
    "files": [
-    "VoiceMemoServices.swift:559"
+    "VoiceMemoServices.swift:561"
    ],
    "args": [],
    "targets": [
@@ -46149,7 +46161,7 @@
    "ko": "모델을 받는 중…",
    "en": "Downloading the model…",
    "files": [
-    "VoiceMemoServices.swift:548"
+    "VoiceMemoServices.swift:550"
    ],
    "args": [],
    "targets": [
@@ -46161,7 +46173,7 @@
    "ko": "모델을 지울까요?",
    "en": "Delete the model?",
    "files": [
-    "VoiceMemoServices.swift:542"
+    "VoiceMemoServices.swift:544"
    ],
    "args": [],
    "targets": [
@@ -46880,7 +46892,7 @@
    "ko": "바꾸지 않으면 그대로 씁니다.",
    "en": "It stays as is unless you change it.",
    "files": [
-    "FirstRunTutorialView.swift:681"
+    "FirstRunTutorialView.swift:619"
    ],
    "args": [],
    "targets": [
@@ -46892,7 +46904,7 @@
    "ko": "바꾸지 않으면 이 번호로 시작합니다.",
    "en": "This is used unless you change it.",
    "files": [
-    "FirstRunTutorialView.swift:693"
+    "FirstRunTutorialView.swift:631"
    ],
    "args": [],
    "targets": [
@@ -46964,7 +46976,7 @@
    "ko": "바로 시작",
    "en": "Start now",
    "files": [
-    "FirstRunTutorialView.swift:309"
+    "FirstRunTutorialView.swift:245"
    ],
    "args": [],
    "targets": [
@@ -46988,7 +47000,7 @@
    "ko": "반경",
    "en": "Radius",
    "files": [
-    "FirstRunTutorialView.swift:614",
+    "FirstRunTutorialView.swift:552",
     "MapHomeInfoSheets.swift:108"
    ],
    "args": [],
@@ -47141,7 +47153,7 @@
    "ko": "받아쓰기 엔진",
    "en": "Dictation engine",
    "files": [
-    "VoiceMemoServices.swift:525"
+    "VoiceMemoServices.swift:527"
    ],
    "args": [],
    "targets": [
@@ -47321,7 +47333,7 @@
    "ko": "받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
    "en": "Download failed. Check your connection and try again.",
    "files": [
-    "VoiceMemoServices.swift:556"
+    "VoiceMemoServices.swift:558"
    ],
    "args": [],
    "targets": [
@@ -47616,7 +47628,7 @@
    "ko": "배치 {0} · 표본 {1} · {2}MB(압축 전) · 최근 20,000개만 전송",
    "en": "{0} batches · {1} samples · {2}MB (uncompressed) · latest 20,000 only",
    "files": [
-    "PostHogUploadModel.swift:124"
+    "PostHogUploadModel.swift:130"
    ],
    "args": [
     "raw.batches",
@@ -47632,7 +47644,7 @@
    "ko": "배치 {0} · 표본 {1} · {2}MB(압축 전)",
    "en": "{0} batches · {1} samples · {2}MB (uncompressed)",
    "files": [
-    "PostHogUploadModel.swift:126"
+    "PostHogUploadModel.swift:132"
    ],
    "args": [
     "raw.batches",
@@ -47728,7 +47740,7 @@
    "en": "Backup password",
    "files": [
     "FirstRunTutorialGuides.swift:704",
-    "FirstRunTutorialView.swift:189",
+    "FirstRunTutorialView.swift:854",
     "MapHomeSettingsSheets.swift:486"
    ],
    "args": [],
@@ -48133,7 +48145,7 @@
    "ko": "버튼을 누르면 14일 무료 체험이 시작됩니다. 자동 결제는 없습니다.",
    "en": "Tap the button to start a 14-day free trial. You will not be charged automatically.",
    "files": [
-    "TaptionProAccessView.swift:168"
+    "TaptionProAccessView.swift:188"
    ],
    "args": [],
    "targets": [
@@ -48673,8 +48685,8 @@
    "ko": "보폭 {0}cm로 저장했습니다.",
    "en": "Saved {0} cm.",
    "files": [
-    "MapHomeStride.swift:142",
-    "MapHomeStride.swift:151"
+    "MapHomeStride.swift:145",
+    "MapHomeStride.swift:154"
    ],
    "args": [
     "String(format: \"%.0f\", stride * 100)"
@@ -48700,7 +48712,7 @@
    "ko": "보폭 보정",
    "en": "Stride calibration",
    "files": [
-    "MapHomeStride.swift:43"
+    "MapHomeStride.swift:46"
    ],
    "args": [],
    "targets": [
@@ -48712,7 +48724,7 @@
    "ko": "보폭 저장",
    "en": "Save",
    "files": [
-    "MapHomeStride.swift:72"
+    "MapHomeStride.swift:75"
    ],
    "args": [],
    "targets": [
@@ -48736,7 +48748,7 @@
    "ko": "보호 설정 안 됨",
    "en": "Not configured",
    "files": [
-    "MapHomeView+Support2.swift:804"
+    "MapHomeView+Support2.swift:805"
    ],
    "args": [],
    "targets": [
@@ -48868,7 +48880,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "TaptionProAccessView.swift:316"
+    "TaptionProAccessView.swift:352"
    ],
    "args": [],
    "targets": [
@@ -48965,7 +48977,7 @@
    "ko": "분류 안 함",
    "en": "Don't categorize",
    "files": [
-    "MapHomeTodayCalendar.swift:72"
+    "MapHomeTodayCalendar.swift:74"
    ],
    "args": [],
    "targets": [
@@ -48989,7 +49001,7 @@
    "ko": "분류 안 함",
    "en": "Not categorized",
    "files": [
-    "MapHomeTodayCalendar.swift:61"
+    "MapHomeTodayCalendar.swift:63"
    ],
    "args": [],
    "targets": [
@@ -49013,7 +49025,7 @@
    "ko": "분류 없음",
    "en": "No category",
    "files": [
-    "MapHomeTodayCalendar.swift:57"
+    "MapHomeTodayCalendar.swift:59"
    ],
    "args": [],
    "targets": [
@@ -49190,7 +49202,7 @@
    "ko": "비밀번호 등록됨",
    "en": "Password registered",
    "files": [
-    "MapHomeView+Support2.swift:803"
+    "MapHomeView+Support2.swift:804"
    ],
    "args": [],
    "targets": [
@@ -49227,7 +49239,7 @@
    "ko": "비밀번호 확인",
    "en": "Confirm password",
    "files": [
-    "FirstRunTutorialView.swift:701",
+    "FirstRunTutorialView.swift:639",
     "MapHomeSettingsSheets.swift:296"
    ],
    "args": [],
@@ -49240,7 +49252,7 @@
    "ko": "비밀번호 확인이 일치하지 않습니다.",
    "en": "Passwords do not match.",
    "files": [
-    "FirstRunTutorialView.swift:391",
+    "FirstRunTutorialView.swift:327",
     "MapHomeSettingsSheets.swift:618"
    ],
    "args": [],
@@ -49415,7 +49427,7 @@
    "ko": "비밀번호를 잊으면 백업을 복구할 수 없습니다. 예전 iCloud 백업은 그때 쓴 비밀번호로 열립니다.",
    "en": "Without the password, backups can't be restored. Older iCloud backups open with the password used then.",
    "files": [
-    "FirstRunTutorialView.swift:719"
+    "FirstRunTutorialView.swift:657"
    ],
    "args": [],
    "targets": [
@@ -49631,7 +49643,7 @@
    "ko": "사용 불가",
    "en": "Unavailable",
    "files": [
-    "FirstRunTutorialPolicy.swift:197",
+    "FirstRunTutorialPolicy.swift:230",
     "MapHomeAppleWatchMenuItem.swift:164",
     "AppModelSupportTypes.swift:278"
    ],
@@ -49864,7 +49876,7 @@
    "ko": "사이드바와 달력",
    "en": "Sidebar and calendar",
    "files": [
-    "FirstRunTutorialView.swift:180"
+    "FirstRunTutorialView.swift:845"
    ],
    "args": [],
    "targets": [
@@ -50342,7 +50354,7 @@
    "ko": "상세활동",
    "en": "activity",
    "files": [
-    "MapHomeTodayCalendar.swift:90"
+    "MapHomeTodayCalendar.swift:92"
    ],
    "args": [],
    "targets": [
@@ -50477,7 +50489,7 @@
    "ko": "새 비밀번호(6자리)",
    "en": "New password (6 digits)",
    "files": [
-    "FirstRunTutorialView.swift:698"
+    "FirstRunTutorialView.swift:636"
    ],
    "args": [],
    "targets": [
@@ -50489,7 +50501,7 @@
    "ko": "새 비밀번호",
    "en": "New password",
    "files": [
-    "FirstRunTutorialView.swift:700",
+    "FirstRunTutorialView.swift:638",
     "TripShareHost.swift:352",
     "TripShareHost.swift:369"
    ],
@@ -50704,7 +50716,7 @@
    "ko": "생각과 장소를 그 시각에 남깁니다.",
    "en": "Keep thoughts and places at the moment they happen.",
    "files": [
-    "FirstRunTutorialView.swift:208"
+    "FirstRunTutorialView.swift:873"
    ],
    "args": [],
    "targets": [
@@ -50825,11 +50837,11 @@
    ]
   },
   {
-   "key": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
-   "ko": "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
-   "en": "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.",
+   "key": "서버 AI 주 100회|100 server AI requests a week",
+   "ko": "서버 AI 주 100회",
+   "en": "100 server AI requests a week",
    "files": [
-    "TaptionProAccessView.swift:152"
+    "TaptionProAccessView.swift:86"
    ],
    "args": [],
    "targets": [
@@ -50950,6 +50962,18 @@
    "en": "Server AI is off. Everything is handled on this device.",
    "files": [
     "AIConsentViews.swift:82"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.|Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.",
+   "ko": "서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.",
+   "en": "Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.",
+   "files": [
+    "TaptionProAccessView.swift:172"
    ],
    "args": [],
    "targets": [
@@ -51247,7 +51271,7 @@
    "ko": "선플라워",
    "en": "Sunflower",
    "files": [
-    "TaptionFont.swift:46"
+    "TaptionFont.swift:51"
    ],
    "args": [],
    "targets": [
@@ -51399,7 +51423,7 @@
    "ko": "설정 앱에서 캘린더 권한을 켜 주세요.",
    "en": "Turn on calendar access in Settings.",
    "files": [
-    "MapHomeTodayCalendar.swift:372"
+    "MapHomeTodayCalendar.swift:374"
    ],
    "args": [],
    "targets": [
@@ -51413,7 +51437,7 @@
    "files": [
     "MapHomeScreenRecording.swift:816",
     "MapHomeStickerEditor.swift:266",
-    "MapHomeView+Presentation.swift:387"
+    "MapHomeView+Presentation.swift:391"
    ],
    "args": [],
    "targets": [
@@ -51427,7 +51451,7 @@
    "files": [
     "MapHomeView+Menu2.swift:207",
     "MapHomeView+Menu2.swift:221",
-    "MapHomeView+Presentation.swift:459"
+    "MapHomeView+Presentation.swift:463"
    ],
    "args": [],
    "targets": [
@@ -51489,7 +51513,7 @@
    "ko": "설정을 기본값으로 초기화할까요?",
    "en": "Reset settings to defaults?",
    "files": [
-    "MapHomeView+Presentation.swift:455"
+    "MapHomeView+Presentation.swift:459"
    ],
    "args": [],
    "targets": [
@@ -51984,7 +52008,7 @@
    "ko": "손목의 움직임까지 더해 하루를 기록합니다.",
    "en": "Adds movement from your wrist to your day.",
    "files": [
-    "FirstRunTutorialView.swift:212"
+    "FirstRunTutorialView.swift:877"
    ],
    "args": [],
    "targets": [
@@ -52047,7 +52071,7 @@
    "ko": "수동 기록과 지도 메모는 지금 사용할 수 있습니다. 자동 기록을 켜려면 필요한 권한만 허용하세요.",
    "en": "Manual records and map memos are available now. Allow only the permissions needed for automatic recording.",
    "files": [
-    "MapHomeView+Support2.swift:822"
+    "MapHomeView+Support2.swift:823"
    ],
    "args": [],
    "targets": [
@@ -52123,7 +52147,7 @@
    "files": [
     "HealthAndSensorModels.swift:37",
     "WidgetShared.swift:79",
-    "MapHomeAlarm.swift:658"
+    "MapHomeAlarm.swift:663"
    ],
    "args": [],
    "targets": [
@@ -52202,8 +52226,8 @@
    "ko": "수업",
    "en": "Class",
    "files": [
-    "MapHomeAlarm.swift:656",
-    "MapHomeAlarm.swift:657",
+    "MapHomeAlarm.swift:661",
+    "MapHomeAlarm.swift:662",
     "MapHomeStickmanAction.swift:162"
    ],
    "args": [],
@@ -52319,7 +52343,7 @@
    "ko": "수집 중",
    "en": "Collecting",
    "files": [
-    "MapHomeView+Support2.swift:924"
+    "MapHomeView+Support2.swift:925"
    ],
    "args": [],
    "targets": [
@@ -52516,7 +52540,7 @@
    "ko": "스위트",
    "en": "SUIT",
    "files": [
-    "TaptionFont.swift:44"
+    "TaptionFont.swift:49"
    ],
    "args": [],
    "targets": [
@@ -52888,7 +52912,7 @@
    "ko": "시간대별 날씨 기록",
    "en": "Hourly weather records",
    "files": [
-    "TaptionProAccessView.swift:67"
+    "TaptionProAccessView.swift:68"
    ],
    "args": [],
    "targets": [
@@ -52972,7 +52996,7 @@
    "ko": "시간을 확인하고 고쳐 주세요. 확인을 누르면 그 시각부터 기록돼요.",
    "en": "Check the time and edit if needed. Recording starts from this time.",
    "files": [
-    "MapHomeAlarm.swift:627"
+    "MapHomeAlarm.swift:632"
    ],
    "args": [],
    "targets": [
@@ -53108,8 +53132,8 @@
    "ko": "시연 도장 지우기",
    "en": "Remove sample stamps",
    "files": [
-    "MapHomePassportBook.swift:703",
-    "MapHomePassportBook.swift:711"
+    "MapHomePassportBook.swift:704",
+    "MapHomePassportBook.swift:712"
    ],
    "args": [],
    "targets": [
@@ -53121,8 +53145,8 @@
    "ko": "시연 도장 찍기",
    "en": "Add a sample stamp",
    "files": [
-    "MapHomePassportBook.swift:702",
-    "MapHomePassportBook.swift:710"
+    "MapHomePassportBook.swift:703",
+    "MapHomePassportBook.swift:711"
    ],
    "args": [],
    "targets": [
@@ -53175,7 +53199,7 @@
    "ko": "시작",
    "en": "Start",
    "files": [
-    "FirstRunTutorialView.swift:160",
+    "FirstRunTutorialView.swift:148",
     "LedgerTripView.swift:422",
     "MapHomePlanSwipeRow.swift:163"
    ],
@@ -53189,7 +53213,7 @@
    "ko": "시작하기",
    "en": "Get started",
    "files": [
-    "FirstRunTutorialView.swift:326",
+    "FirstRunTutorialView.swift:262",
     "PermissionOnboardingSheet.swift:162"
    ],
    "args": [],
@@ -53341,7 +53365,7 @@
    "ko": "실시간 GPS와 이동 경로",
    "en": "Live GPS and travel routes",
    "files": [
-    "TaptionProAccessView.swift:71"
+    "TaptionProAccessView.swift:72"
    ],
    "args": [],
    "targets": [
@@ -53522,7 +53546,7 @@
    "en": "Failed · {0}",
    "files": [
     "PostHogDiagnosticsUploader.swift:160",
-    "PostHogUploadModel.swift:58"
+    "PostHogUploadModel.swift:64"
    ],
    "args": [
     "reason"
@@ -53598,6 +53622,18 @@
    "en": "Usage",
    "files": [
     "AIConsentViews.swift:28"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "쓰던 AI 에이전트 연결|Connect your own AI agents",
+   "ko": "쓰던 AI 에이전트 연결",
+   "en": "Connect your own AI agents",
+   "files": [
+    "TaptionProAccessView.swift:90"
    ],
    "args": [],
    "targets": [
@@ -53721,7 +53757,7 @@
    "ko": "아래에 적고 다음을 누르면 저장됩니다.",
    "en": "Enter one below and tap Next to save it.",
    "files": [
-    "FirstRunTutorialView.swift:685"
+    "FirstRunTutorialView.swift:623"
    ],
    "args": [],
    "targets": [
@@ -53759,7 +53795,7 @@
    "ko": "아이콘을 고른 지난 위치 메모의 근처에 가면 iOS가 알려요. 메모 글이 잠금 화면에 보여요.",
    "en": "iOS alerts you near past location memos with a chosen icon. Memo text shows on the Lock Screen.",
    "files": [
-    "MapHomeAlarm.swift:566"
+    "MapHomeAlarm.swift:571"
    ],
    "args": [],
    "targets": [
@@ -53907,7 +53943,7 @@
    "ko": "아직 비밀번호가 없습니다",
    "en": "No password yet",
    "files": [
-    "FirstRunTutorialView.swift:683"
+    "FirstRunTutorialView.swift:621"
    ],
    "args": [],
    "targets": [
@@ -53919,7 +53955,7 @@
    "ko": "아직 안 물음",
    "en": "Not asked",
    "files": [
-    "FirstRunTutorialPolicy.swift:187"
+    "FirstRunTutorialPolicy.swift:220"
    ],
    "args": [],
    "targets": [
@@ -54164,7 +54200,9 @@
    "ko": "알겠어요",
    "en": "Got it",
    "files": [
-    "AssistantSettingsView.swift:96"
+    "AssistantSettingsView.swift:96",
+    "FirstRunTutorialGuides.swift:883",
+    "FirstRunTutorialGuides.swift:883"
    ],
    "args": [],
    "targets": [
@@ -54188,7 +54226,7 @@
    "ko": "알림 권한이 꺼져 있어 보내지 않아요.",
    "en": "Off because notifications aren't allowed.",
    "files": [
-    "MapHomeAlarm.swift:560"
+    "MapHomeAlarm.swift:565"
    ],
    "args": [],
    "targets": [
@@ -54201,7 +54239,7 @@
    "en": "Notifications are off · Open Settings",
    "files": [
     "FirstRunTutorialGuides.swift:267",
-    "MapHomeAlarm.swift:476",
+    "MapHomeAlarm.swift:481",
     "FirstRunTutorialGuides.swift:267"
    ],
    "args": [],
@@ -54262,7 +54300,7 @@
    "ko": "알림",
    "en": "Alerts",
    "files": [
-    "MapHomeAlarm.swift:469",
+    "MapHomeAlarm.swift:474",
     "MapHomeMenuShortcuts.swift:23"
    ],
    "args": [],
@@ -54388,7 +54426,7 @@
    "ko": "애플 캘린더 사용",
    "en": "Use Apple Calendar",
    "files": [
-    "MapHomeTodayCalendar.swift:319"
+    "MapHomeTodayCalendar.swift:321"
    ],
    "args": [],
    "targets": [
@@ -54400,7 +54438,7 @@
    "ko": "애플 캘린더를 연결했습니다.",
    "en": "Apple Calendar connected.",
    "files": [
-    "MapHomeTodayCalendar.swift:371"
+    "MapHomeTodayCalendar.swift:373"
    ],
    "args": [],
    "targets": [
@@ -54497,11 +54535,23 @@
    ]
   },
   {
-   "key": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
-   "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
-   "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.",
+   "key": "앱 기능은 계속 무료|All app features stay free",
+   "ko": "앱 기능은 계속 무료",
+   "en": "All app features stay free",
    "files": [
-    "TaptionProAccessView.swift:154"
+    "TaptionProAccessView.swift:98"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.",
+   "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.",
+   "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.",
+   "files": [
+    "TaptionProAccessView.swift:174"
    ],
    "args": [],
    "targets": [
@@ -54513,7 +54563,7 @@
    "ko": "앱 기록 없이 판정",
    "en": "Estimated without it",
    "files": [
-    "FirstRunTutorialPolicy.swift:196"
+    "FirstRunTutorialPolicy.swift:229"
    ],
    "args": [],
    "targets": [
@@ -54634,7 +54684,7 @@
    "ko": "앱 사용 중에만",
    "en": "While using",
    "files": [
-    "FirstRunTutorialPolicy.swift:201"
+    "FirstRunTutorialPolicy.swift:234"
    ],
    "args": [],
    "targets": [
@@ -54720,7 +54770,7 @@
    "ko": "앱 열 때마다 잠금",
    "en": "Locks whenever the app opens",
    "files": [
-    "MapHomeView+Support2.swift:800"
+    "MapHomeView+Support2.swift:801"
    ],
    "args": [],
    "targets": [
@@ -54768,7 +54818,7 @@
    "ko": "앱 잠금과 iCloud 백업에 같은 비밀번호를 씁니다.",
    "en": "App lock and iCloud backup share this password.",
    "files": [
-    "FirstRunTutorialView.swift:215"
+    "FirstRunTutorialView.swift:880"
    ],
    "args": [],
    "targets": [
@@ -54866,7 +54916,7 @@
    "ko": "앱을 열 때마다 잠금",
    "en": "Lock whenever the app opens",
    "files": [
-    "FirstRunTutorialView.swift:711",
+    "FirstRunTutorialView.swift:649",
     "MapHomeSettingsSheets.swift:319"
    ],
    "args": [],
@@ -54939,7 +54989,7 @@
    "ko": "앱의 첫 화면입니다. 하루가 지도 위에 그려집니다.",
    "en": "This is the main screen. Your day is drawn on the map.",
    "files": [
-    "FirstRunTutorialView.swift:204"
+    "FirstRunTutorialView.swift:869"
    ],
    "args": [],
    "targets": [
@@ -55098,7 +55148,7 @@
    "ko": "어제 하루 카드가 준비됐어요",
    "en": "Yesterday's card is ready",
    "files": [
-    "MapHomeAlarm.swift:379"
+    "MapHomeAlarm.swift:384"
    ],
    "args": [],
    "targets": [
@@ -55110,7 +55160,7 @@
    "ko": "어제 하루를 담은 카드를 알림으로 보낼 시각을 고릅니다.",
    "en": "Choose when yesterday's card arrives as a notification.",
    "files": [
-    "FirstRunTutorialView.swift:198"
+    "FirstRunTutorialView.swift:863"
    ],
    "args": [],
    "targets": [
@@ -55319,7 +55369,7 @@
    "ko": "업무 시간에만 번 돈이 쌓입니다. 금액은 이 기기에만 저장됩니다.",
    "en": "Earnings grow only during work time. Stored only on this device.",
    "files": [
-    "FirstRunTutorialView.swift:202"
+    "FirstRunTutorialView.swift:867"
    ],
    "args": [],
    "targets": [
@@ -55331,8 +55381,8 @@
    "ko": "업무",
    "en": "Work",
    "files": [
-    "MapHomeAlarm.swift:654",
-    "MapHomeAlarm.swift:655",
+    "MapHomeAlarm.swift:659",
+    "MapHomeAlarm.swift:660",
     "MapHomeInteractionPolicy.swift:453"
    ],
    "args": [],
@@ -55372,7 +55422,7 @@
    "ko": "업무와 학습 시간을 구분하는 기준이 됩니다.",
    "en": "Used to tell work and study time apart.",
    "files": [
-    "FirstRunTutorialView.swift:200"
+    "FirstRunTutorialView.swift:865"
    ],
    "args": [],
    "targets": [
@@ -55772,7 +55822,7 @@
    "ko": "여행 기록 {0}건",
    "en": "{0} trip entries",
    "files": [
-    "LedgerTrips.swift:229"
+    "LedgerTrips.swift:253"
    ],
    "args": [
     "entries.count"
@@ -56745,7 +56795,7 @@
    "en": "Connect and protect",
    "files": [
     "FirstRunTutorialGuides.swift:82",
-    "FirstRunTutorialView.swift:163",
+    "FirstRunTutorialView.swift:151",
     "FirstRunTutorialGuides.swift:82"
    ],
    "args": [],
@@ -57188,7 +57238,7 @@
    "ko": "연봉 설정",
    "en": "Salary",
    "files": [
-    "FirstRunTutorialView.swift:176"
+    "FirstRunTutorialView.swift:841"
    ],
    "args": [],
    "targets": [
@@ -57250,7 +57300,7 @@
    "ko": "연봉 카운터",
    "en": "Salary counter",
    "files": [
-    "FirstRunTutorialView.swift:826",
+    "FirstRunTutorialView.swift:764",
     "MapHomeAlarm.swift:25",
     "MapHomeSalarySettingsSheet.swift:125"
    ],
@@ -57302,7 +57352,7 @@
    "ko": "연봉을 적으면 나타납니다",
    "en": "Appears once you enter a salary",
    "files": [
-    "FirstRunTutorialView.swift:828"
+    "FirstRunTutorialView.swift:766"
    ],
    "args": [],
    "targets": [
@@ -57427,7 +57477,7 @@
    "ko": "열기",
    "en": "Open",
    "files": [
-    "AssistantBubble.swift:453",
+    "AssistantBubble.swift:456",
     "AssistantConnectGuide.swift:177",
     "AssistantConnectView.swift:87"
    ],
@@ -57630,7 +57680,7 @@
    "ko": "옆으로 넘겨 보세요",
    "en": "Swipe to turn the page",
    "files": [
-    "MapHomePassportBook.swift:748"
+    "MapHomePassportBook.swift:751"
    ],
    "args": [],
    "targets": [
@@ -57874,7 +57924,7 @@
    "ko": "예시",
    "en": "Example",
    "files": [
-    "FirstRunTutorialView.swift:808"
+    "FirstRunTutorialView.swift:746"
    ],
    "args": [],
    "targets": [
@@ -58193,7 +58243,7 @@
    "ko": "오늘 일정",
    "en": "Today",
    "files": [
-    "MapHomeTodayCalendar.swift:224"
+    "MapHomeTodayCalendar.swift:226"
    ],
    "args": [],
    "targets": [
@@ -58241,7 +58291,7 @@
    "ko": "오늘 일정이 없어요.",
    "en": "No events today.",
    "files": [
-    "MapHomeTodayCalendar.swift:232"
+    "MapHomeTodayCalendar.swift:234"
    ],
    "args": [],
    "targets": [
@@ -58393,7 +58443,7 @@
    "ko": "오른쪽 시간 막대로 하루를, 달력으로 지난 날을 봅니다.",
    "en": "See the day on the right time bar and past days in the calendar.",
    "files": [
-    "FirstRunTutorialView.swift:206"
+    "FirstRunTutorialView.swift:871"
    ],
    "args": [],
    "targets": [
@@ -58441,7 +58491,7 @@
    "ko": "오전 ",
    "en": "AM ",
    "files": [
-    "MapHomeSidebarSupport.swift:88"
+    "MapHomeSidebarSupport.swift:90"
    ],
    "args": [],
    "targets": [
@@ -58453,7 +58503,7 @@
    "ko": "오전",
    "en": "AM",
    "files": [
-    "MapHomeSidebarSupport.swift:72",
+    "MapHomeSidebarSupport.swift:74",
     "MapHomeTimeSidebar.swift:1164"
    ],
    "args": [],
@@ -58478,7 +58528,7 @@
    "ko": "오후 ",
    "en": "PM ",
    "files": [
-    "MapHomeSidebarSupport.swift:88"
+    "MapHomeSidebarSupport.swift:90"
    ],
    "args": [],
    "targets": [
@@ -58490,7 +58540,7 @@
    "ko": "오후",
    "en": "PM",
    "files": [
-    "MapHomeSidebarSupport.swift:73",
+    "MapHomeSidebarSupport.swift:75",
     "MapHomeTimeSidebar.swift:1164"
    ],
    "args": [],
@@ -58692,7 +58742,7 @@
    "ko": "외화 되팔기 손실 ({0})",
    "en": "Loss selling back {0}",
    "files": [
-    "LedgerCore.swift:371"
+    "LedgerCore.swift:374"
    ],
    "args": [
     "sale.currency"
@@ -58706,7 +58756,7 @@
    "ko": "외화 되팔기 이익 ({0})",
    "en": "Gain selling back {0}",
    "files": [
-    "LedgerCore.swift:372"
+    "LedgerCore.swift:375"
    ],
    "args": [
     "sale.currency"
@@ -59466,7 +59516,7 @@
    "ko": "위치 권한이 없어 보내지 않아요.",
    "en": "Off because location isn't allowed.",
    "files": [
-    "MapHomeAlarm.swift:562"
+    "MapHomeAlarm.swift:567"
    ],
    "args": [],
    "targets": [
@@ -59590,7 +59640,7 @@
    "ko": "위치 설정 열기",
    "en": "Open location settings",
    "files": [
-    "MapHomeView+Presentation.swift:150"
+    "MapHomeView+Presentation.swift:152"
    ],
    "args": [],
    "targets": [
@@ -59823,7 +59873,7 @@
    "ko": "위치 항상 허용",
    "en": "Always Location",
    "files": [
-    "MapHomeView+Support2.swift:897"
+    "MapHomeView+Support2.swift:898"
    ],
    "args": [],
    "targets": [
@@ -59898,7 +59948,7 @@
    "ko": "위치를 '항상 허용'으로 바꿔 주세요",
    "en": "Set location to Always",
    "files": [
-    "MapHomeView+Presentation.swift:386"
+    "MapHomeView+Presentation.swift:390"
    ],
    "args": [],
    "targets": [
@@ -59934,7 +59984,7 @@
    "ko": "위치를 찾지 못했습니다. 다른 이름으로 검색해 주세요.",
    "en": "Couldn't find it. Try another name.",
    "files": [
-    "FirstRunTutorialView.swift:585"
+    "FirstRunTutorialView.swift:523"
    ],
    "args": [],
    "targets": [
@@ -59946,7 +59996,7 @@
    "ko": "위치를 허용하면 현재 위치로도 저장할 수 있습니다.",
    "en": "Allow location to use your current position.",
    "files": [
-    "FirstRunTutorialView.swift:609"
+    "FirstRunTutorialView.swift:547"
    ],
    "args": [],
    "targets": [
@@ -60045,7 +60095,7 @@
    "ko": "음성 받아쓰기",
    "en": "Voice dictation",
    "files": [
-    "VoiceMemoServices.swift:524"
+    "VoiceMemoServices.swift:526"
    ],
    "args": [],
    "targets": [
@@ -60315,7 +60365,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "TaptionProAccessView.swift:286"
+    "TaptionProAccessView.swift:322"
    ],
    "args": [],
    "targets": [
@@ -60425,7 +60475,7 @@
    "ko": "이 기기에서는 걸음 수를 쓸 수 없습니다.",
    "en": "Step counting is unavailable on this device.",
    "files": [
-    "MapHomeStride.swift:103"
+    "MapHomeStride.swift:106"
    ],
    "args": [],
    "targets": [
@@ -60594,7 +60644,7 @@
    "ko": "이 날 일정이 없어요.",
    "en": "No events on this day.",
    "files": [
-    "MapHomeTodayCalendar.swift:234"
+    "MapHomeTodayCalendar.swift:236"
    ],
    "args": [],
    "targets": [
@@ -60836,8 +60886,8 @@
    "ko": "이 말풍선 숨기기",
    "en": "Hide this bubble",
    "files": [
-    "AssistantBubble.swift:433",
-    "AssistantBubble.swift:446"
+    "AssistantBubble.swift:436",
+    "AssistantBubble.swift:449"
    ],
    "args": [],
    "targets": [
@@ -60959,7 +61009,7 @@
    "ko": "이 안에 있으면 이 장소로 봐요. 나중에 장소 정보에서 바꿀 수 있어요.",
    "en": "Inside this range counts as this place. You can change it later in the place details.",
    "files": [
-    "FirstRunTutorialView.swift:616"
+    "FirstRunTutorialView.swift:554"
    ],
    "args": [],
    "targets": [
@@ -61191,7 +61241,7 @@
    "ko": "이 주소를 열까요?",
    "en": "Open this address?",
    "files": [
-    "AssistantBubble.swift:452"
+    "AssistantBubble.swift:455"
    ],
    "args": [],
    "targets": [
@@ -61275,7 +61325,7 @@
    "ko": "이곳에 남긴 메모",
    "en": "A memo you left here",
    "files": [
-    "NearbyMemoNotifications.swift:304"
+    "NearbyMemoNotifications.swift:310"
    ],
    "args": [],
    "targets": [
@@ -62198,7 +62248,7 @@
    "files": [
     "AssistantConnectGuide.swift:226",
     "BokkiShortcutsGuide.swift:226",
-    "FirstRunTutorialView.swift:77"
+    "FirstRunTutorialView.swift:80"
    ],
    "args": [],
    "targets": [
@@ -62357,7 +62407,7 @@
    "ko": "일부 허용",
    "en": "Partly allowed",
    "files": [
-    "FirstRunTutorialPolicy.swift:191"
+    "FirstRunTutorialPolicy.swift:224"
    ],
    "args": [],
    "targets": [
@@ -62909,7 +62959,7 @@
    "ko": "일정을 읽어 지도와 활동 판정에 씁니다. 일정은 기기에만 저장합니다.",
    "en": "Events are read for the map and activity detection and stay on this device.",
    "files": [
-    "MapHomeTodayCalendar.swift:311"
+    "MapHomeTodayCalendar.swift:313"
    ],
    "args": [],
    "targets": [
@@ -62921,7 +62971,7 @@
    "ko": "일정을 하루 기록과 함께 봅니다. 읽기만 합니다.",
    "en": "See events with your day. Read only.",
    "files": [
-    "FirstRunTutorialView.swift:211"
+    "FirstRunTutorialView.swift:876"
    ],
    "args": [],
    "targets": [
@@ -63191,7 +63241,7 @@
    "ko": "자동 기록 권한",
    "en": "Automatic recording permissions",
    "files": [
-    "MapHomeView+Support2.swift:815"
+    "MapHomeView+Support2.swift:816"
    ],
    "args": [],
    "targets": [
@@ -63239,7 +63289,7 @@
    "ko": "자동 기록이 틀렸으면 영상 편집처럼 고칩니다.",
    "en": "Fix automatic records the way you edit a video.",
    "files": [
-    "FirstRunTutorialView.swift:207"
+    "FirstRunTutorialView.swift:872"
    ],
    "args": [],
    "targets": [
@@ -63303,7 +63353,7 @@
    "en": "Auto",
    "files": [
     "MapHomePlaybackVideoSheet.swift:215",
-    "MapHomeTodayCalendar.swift:64"
+    "MapHomeTodayCalendar.swift:66"
    ],
    "args": [],
    "targets": [
@@ -63351,7 +63401,7 @@
    "ko": "자동으로 판정",
    "en": "Automatic",
    "files": [
-    "MapHomeTodayCalendar.swift:71"
+    "MapHomeTodayCalendar.swift:73"
    ],
    "args": [],
    "targets": [
@@ -64040,7 +64090,7 @@
    "ko": "재생과 녹화",
    "en": "Play and record",
    "files": [
-    "FirstRunTutorialView.swift:179"
+    "FirstRunTutorialView.swift:844"
    ],
    "args": [],
    "targets": [
@@ -64077,7 +64127,7 @@
    "ko": "저장 공간이 부족해요. 1.2GB 이상 비워 주세요.",
    "en": "Not enough storage. Free up at least 1.2 GB.",
    "files": [
-    "VoiceMemoServices.swift:553"
+    "VoiceMemoServices.swift:555"
    ],
    "args": [],
    "targets": [
@@ -64153,8 +64203,8 @@
    "en": "Saved",
    "files": [
     "FirstRunTutorialGuides.swift:665",
-    "FirstRunTutorialView.swift:502",
-    "FirstRunTutorialView.swift:512"
+    "FirstRunTutorialView.swift:440",
+    "FirstRunTutorialView.swift:450"
    ],
    "args": [],
    "targets": [
@@ -64251,7 +64301,7 @@
    "ko": "저장하지 못했어요. 잠시 뒤에 다시 해 주세요.",
    "en": "Couldn't save. Try again in a moment.",
    "files": [
-    "TripShareLedger.swift:490"
+    "TripShareLedger.swift:494"
    ],
    "args": [],
    "targets": [
@@ -64422,7 +64472,7 @@
    "ko": "전송 중 {0}/{1}",
    "en": "Sending {0}/{1}",
    "files": [
-    "PostHogUploadModel.swift:136"
+    "PostHogUploadModel.swift:142"
    ],
    "args": [
     "done",
@@ -64473,7 +64523,7 @@
    "ko": "전송됨 · {0}",
    "en": "Sent · {0}",
    "files": [
-    "PostHogUploadModel.swift:148"
+    "PostHogUploadModel.swift:154"
    ],
    "args": [
     "rawSummary"
@@ -64487,7 +64537,7 @@
    "ko": "전송됨 · 이벤트 {0} · {1}KB",
    "en": "Sent · {0} events · {1}KB",
    "files": [
-    "PostHogUploadModel.swift:147"
+    "PostHogUploadModel.swift:153"
    ],
    "args": [
     "job.events.count",
@@ -64748,7 +64798,7 @@
    "ko": "정산 반납",
    "en": "Returned to daily",
    "files": [
-    "LedgerTrips.swift:84"
+    "LedgerTrips.swift:108"
    ],
    "args": [],
    "targets": [
@@ -64796,7 +64846,7 @@
    "ko": "정산을 마감해서 공동 지출은 바꿀 수 없어요.",
    "en": "Settlement is closed, so shared expenses can't be changed.",
    "files": [
-    "TripShareLedger.swift:486"
+    "TripShareLedger.swift:490"
    ],
    "args": [],
    "targets": [
@@ -64914,7 +64964,7 @@
    "ko": "정확한 위치",
    "en": "Precise Location",
    "files": [
-    "MapHomeView+Support2.swift:899"
+    "MapHomeView+Support2.swift:900"
    ],
    "args": [],
    "targets": [
@@ -64926,7 +64976,7 @@
    "ko": "정확한 위치가 꺼져 있어 보내지 않아요.",
    "en": "Off because Precise Location is off.",
    "files": [
-    "MapHomeAlarm.swift:564"
+    "MapHomeAlarm.swift:569"
    ],
    "args": [],
    "targets": [
@@ -65094,7 +65144,7 @@
    "ko": "종료",
    "en": "Stop",
    "files": [
-    "MapHomeStride.swift:58",
+    "MapHomeStride.swift:61",
     "TaptionPlanLiveActivity.swift:64"
    ],
    "args": [],
@@ -65108,7 +65158,7 @@
    "ko": "종료",
    "en": "Stopped",
    "files": [
-    "MapHomeView+Support2.swift:926"
+    "MapHomeView+Support2.swift:927"
    ],
    "args": [],
    "targets": [
@@ -65172,7 +65222,7 @@
    "en": "All day",
    "files": [
     "LedgerMemoPanel.swift:522",
-    "MapHomeTodayCalendar.swift:238"
+    "MapHomeTodayCalendar.swift:240"
    ],
    "args": [],
    "targets": [
@@ -65356,7 +65406,7 @@
    "ko": "주소나 장소 이름 검색",
    "en": "Search address or place",
    "files": [
-    "FirstRunTutorialView.swift:534"
+    "FirstRunTutorialView.swift:472"
    ],
    "args": [],
    "targets": [
@@ -65380,7 +65430,7 @@
    "ko": "주아",
    "en": "Jua",
    "files": [
-    "TaptionFont.swift:47"
+    "TaptionFont.swift:52"
    ],
    "args": [],
    "targets": [
@@ -65476,8 +65526,8 @@
    "ko": "준비 중…",
    "en": "Preparing…",
    "files": [
-    "PostHogUploadModel.swift:46",
-    "PostHogUploadModel.swift:75"
+    "PostHogUploadModel.swift:52",
+    "PostHogUploadModel.swift:81"
    ],
    "args": [],
    "targets": [
@@ -65489,7 +65539,7 @@
    "ko": "준비됐습니다",
    "en": "You're ready",
    "files": [
-    "FirstRunTutorialView.swift:190"
+    "FirstRunTutorialView.swift:855"
    ],
    "args": [],
    "targets": [
@@ -65736,7 +65786,7 @@
    "ko": "지금 상태입니다. 비어 있는 것은 나중에 해도 됩니다.",
    "en": "Here's where things stand. Anything open can wait.",
    "files": [
-    "FirstRunTutorialView.swift:216"
+    "FirstRunTutorialView.swift:881"
    ],
    "args": [],
    "targets": [
@@ -65748,7 +65798,7 @@
    "ko": "지금 시급이 기준의 90% 아래예요. 더 일할수록 시급이 내려가요.",
    "en": "Your rate is already under 90% of base; more hours lower it further.",
    "files": [
-    "MapHomeAlarm.swift:364"
+    "MapHomeAlarm.swift:369"
    ],
    "args": [],
    "targets": [
@@ -65772,7 +65822,7 @@
    "ko": "지금 연결",
    "en": "Connect now",
    "files": [
-    "FirstRunTutorialView.swift:325"
+    "FirstRunTutorialView.swift:261"
    ],
    "args": [],
    "targets": [
@@ -66189,7 +66239,7 @@
    "ko": "지도 보는 법",
    "en": "Reading the map",
    "files": [
-    "FirstRunTutorialView.swift:178"
+    "FirstRunTutorialView.swift:843"
    ],
    "args": [],
    "targets": [
@@ -66275,7 +66325,7 @@
    "ko": "지도 위 고양이 곁에 보여 줄 것을 고릅니다.",
    "en": "Choose what appears next to the cat on the map.",
    "files": [
-    "FirstRunTutorialView.swift:210"
+    "FirstRunTutorialView.swift:875"
    ],
    "args": [],
    "targets": [
@@ -66510,7 +66560,7 @@
    "ko": "지도에 메모 추가",
    "en": "Add map memo",
    "files": [
-    "MapHomeView+Presentation.swift:515"
+    "MapHomeView+Presentation.swift:521"
    ],
    "args": [],
    "targets": [
@@ -66583,7 +66633,7 @@
    "ko": "지도에서 저장됨",
    "en": "Saved from the map",
    "files": [
-    "FirstRunTutorialView.swift:525"
+    "FirstRunTutorialView.swift:463"
    ],
    "args": [],
    "targets": [
@@ -66607,7 +66657,7 @@
    "ko": "지도에서 하루를 함께 걸을 고양이입니다.",
    "en": "This cat walks through your day on the map.",
    "files": [
-    "FirstRunTutorialView.swift:203"
+    "FirstRunTutorialView.swift:868"
    ],
    "args": [],
    "targets": [
@@ -66684,7 +66734,7 @@
    "ko": "지우기",
    "en": "Delete",
    "files": [
-    "VoiceMemoServices.swift:543",
+    "VoiceMemoServices.swift:545",
     "LedgerSheet.swift:51",
     "LedgerSheet.swift:454"
    ],
@@ -66979,7 +67029,7 @@
    "ko": "지하철·버스 자동 판정",
    "en": "Automatic subway and bus detection",
    "files": [
-    "TaptionProAccessView.swift:75"
+    "TaptionProAccessView.swift:76"
    ],
    "args": [],
    "targets": [
@@ -67147,7 +67197,7 @@
    "ko": "직접 입력",
    "en": "Manual",
    "files": [
-    "MapHomeStride.swift:81"
+    "MapHomeStride.swift:84"
    ],
    "args": [],
    "targets": [
@@ -67221,7 +67271,7 @@
    "ko": "직접",
    "en": "You",
    "files": [
-    "MapHomeTodayCalendar.swift:63"
+    "MapHomeTodayCalendar.swift:65"
    ],
    "args": [],
    "targets": [
@@ -67370,7 +67420,7 @@
    "ko": "집 위치",
    "en": "Home",
    "files": [
-    "FirstRunTutorialView.swift:173"
+    "FirstRunTutorialView.swift:838"
    ],
    "args": [],
    "targets": [
@@ -67440,7 +67490,7 @@
    "ko": "집에 머문 시간을 자동으로 구분합니다.",
    "en": "Time at home is recognized automatically.",
    "files": [
-    "FirstRunTutorialView.swift:199"
+    "FirstRunTutorialView.swift:864"
    ],
    "args": [],
    "targets": [
@@ -67488,7 +67538,7 @@
    "ko": "집이 등록돼 있지 않아요",
    "en": "No home place yet",
    "files": [
-    "MapHomeView+Presentation.swift:146"
+    "MapHomeView+Presentation.swift:148"
    ],
    "args": [],
    "targets": [
@@ -67539,7 +67589,7 @@
    "ko": "차근차근 따라 하기",
    "en": "Walk me through",
    "files": [
-    "FirstRunTutorialView.swift:324"
+    "FirstRunTutorialView.swift:260"
    ],
    "args": [],
    "targets": [
@@ -67575,7 +67625,7 @@
    "ko": "차에 블루투스로 연결되면 그 이동을 자동차로 기록합니다. 이어폰은 고르지 마세요.",
    "en": "Trips with your car's Bluetooth connected are recorded as car. Don't pick earphones.",
    "files": [
-    "FirstRunTutorialView.swift:201"
+    "FirstRunTutorialView.swift:866"
    ],
    "args": [],
    "targets": [
@@ -67805,7 +67855,7 @@
    "ko": "초기 비밀번호",
    "en": "Default password",
    "files": [
-    "FirstRunTutorialView.swift:687"
+    "FirstRunTutorialView.swift:625"
    ],
    "args": [],
    "targets": [
@@ -68096,7 +68146,7 @@
    "ko": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.",
    "en": "Keep using every feature with no additional payment or renewal.",
    "files": [
-    "TaptionProAccessView.swift:178"
+    "TaptionProAccessView.swift:198"
    ],
    "args": [],
    "targets": [
@@ -68108,7 +68158,7 @@
    "ko": "추가 경비 받음",
    "en": "Extra budget received",
    "files": [
-    "LedgerTrips.swift:87"
+    "LedgerTrips.swift:111"
    ],
    "args": [],
    "targets": [
@@ -68591,9 +68641,9 @@
    "ko": "취소",
    "en": "Cancel",
    "files": [
-    "VoiceMemoServices.swift:544",
+    "VoiceMemoServices.swift:546",
     "AIConsentViews.swift:106",
-    "AssistantBubble.swift:458"
+    "AssistantBubble.swift:461"
    ],
    "args": [],
    "targets": [
@@ -68870,7 +68920,7 @@
    "ko": "카운터",
    "en": "Counters",
    "files": [
-    "FirstRunTutorialView.swift:184",
+    "FirstRunTutorialView.swift:849",
     "MapHomeView+Menu2.swift:36"
    ],
    "args": [],
@@ -69043,7 +69093,7 @@
    "en": "Connect calendar",
    "files": [
     "AssistantDataCommands.swift:497",
-    "MapHomeTodayCalendar.swift:306"
+    "MapHomeTodayCalendar.swift:308"
    ],
    "args": [],
    "targets": [
@@ -69055,7 +69105,7 @@
    "ko": "캘린더 연결",
    "en": "Connect calendars",
    "files": [
-    "FirstRunTutorialView.swift:185"
+    "FirstRunTutorialView.swift:850"
    ],
    "args": [],
    "targets": [
@@ -69081,7 +69131,7 @@
    "ko": "캘린더 접근 허용",
    "en": "Allow calendar access",
    "files": [
-    "MapHomeTodayCalendar.swift:169"
+    "MapHomeTodayCalendar.swift:171"
    ],
    "args": [],
    "targets": [
@@ -69093,7 +69143,7 @@
    "ko": "캘린더 접근이 꺼져 있어요. 설정 > 개인정보 보호에서 허용해 주세요.",
    "en": "Calendar access is off. Enable it in Settings > Privacy.",
    "files": [
-    "MapHomeTodayCalendar.swift:181"
+    "MapHomeTodayCalendar.swift:183"
    ],
    "args": [],
    "targets": [
@@ -69483,7 +69533,7 @@
    "ko": "클립 편집",
    "en": "Clip editor",
    "files": [
-    "FirstRunTutorialView.swift:181",
+    "FirstRunTutorialView.swift:846",
     "MapHomeSectionEditSheet.swift:371",
     "MapHomeSectionEditSheet.swift:398"
    ],
@@ -70392,7 +70442,7 @@
    "ko": "프리텐다드",
    "en": "Pretendard",
    "files": [
-    "TaptionFont.swift:45"
+    "TaptionFont.swift:50"
    ],
    "args": [],
    "targets": [
@@ -70563,7 +70613,7 @@
    "ko": "하루 요약과 집 성장",
    "en": "Day summary and home growth",
    "files": [
-    "FirstRunTutorialView.swift:183"
+    "FirstRunTutorialView.swift:848"
    ],
    "args": [],
    "targets": [
@@ -70635,7 +70685,7 @@
    "ko": "하루 카드 시각",
    "en": "Day card time",
    "files": [
-    "FirstRunTutorialView.swift:172"
+    "FirstRunTutorialView.swift:837"
    ],
    "args": [],
    "targets": [
@@ -70660,7 +70710,7 @@
    "en": "Day card time",
    "files": [
     "FirstRunTutorialGuides.swift:257",
-    "MapHomeAlarm.swift:508",
+    "MapHomeAlarm.swift:513",
     "FirstRunTutorialGuides.swift:257"
    ],
    "args": [],
@@ -70750,7 +70800,7 @@
    "ko": "하루를 다시 보고 영상으로 남깁니다.",
    "en": "Replay your day and keep it as a video.",
    "files": [
-    "FirstRunTutorialView.swift:205"
+    "FirstRunTutorialView.swift:870"
    ],
    "args": [],
    "targets": [
@@ -70762,7 +70812,7 @@
    "ko": "하루를 자동으로 기록하는 데 씁니다. 필요한 것만 허용해도 됩니다. 자동 기록 중에는 상단에 위치 표시가 보일 수 있습니다.",
    "en": "Used to record your day automatically. Allow only what you need. The location icon may stay visible during automatic recording.",
    "files": [
-    "FirstRunTutorialView.swift:197"
+    "FirstRunTutorialView.swift:862"
    ],
    "args": [],
    "targets": [
@@ -70936,7 +70986,7 @@
    "ko": "한 번 결제 · 자동 갱신 없음",
    "en": "One-time purchase · No auto-renewal",
    "files": [
-    "TaptionProAccessView.swift:237"
+    "TaptionProAccessView.swift:287"
    ],
    "args": [],
    "targets": [
@@ -71553,7 +71603,7 @@
    "ko": "항상 허용",
    "en": "Always",
    "files": [
-    "FirstRunTutorialPolicy.swift:200"
+    "FirstRunTutorialPolicy.swift:233"
    ],
    "args": [],
    "targets": [
@@ -71709,7 +71759,7 @@
    "ko": "허용 안 함",
    "en": "Not allowed",
    "files": [
-    "FirstRunTutorialPolicy.swift:189"
+    "FirstRunTutorialPolicy.swift:222"
    ],
    "args": [],
    "targets": [
@@ -71721,7 +71771,7 @@
    "ko": "허용됨",
    "en": "Allowed",
    "files": [
-    "FirstRunTutorialPolicy.swift:202"
+    "FirstRunTutorialPolicy.swift:235"
    ],
    "args": [],
    "targets": [
@@ -71734,7 +71784,7 @@
    "en": "Allow",
    "files": [
     "FirstRunTutorialGuides.swift:543",
-    "MapHomeView+Support2.swift:912",
+    "MapHomeView+Support2.swift:913",
     "PermissionOnboardingSheet.swift:281"
    ],
    "args": [],
@@ -71774,7 +71824,7 @@
    "ko": "현재 보폭 {0}cm · 걸음 수 × 보폭으로 걸음 환산 거리를 계산합니다.",
    "en": "Stride {0} cm · used for step-based distance.",
    "files": [
-    "MapHomeStride.swift:45"
+    "MapHomeStride.swift:48"
    ],
    "args": [
     "String(format: \"%.0f\", currentStride * 100)"
@@ -71877,7 +71927,7 @@
    "ko": "현재 위치로 저장",
    "en": "Use current location",
    "files": [
-    "FirstRunTutorialView.swift:598"
+    "FirstRunTutorialView.swift:536"
    ],
    "args": [],
    "targets": [
@@ -71889,7 +71939,7 @@
    "ko": "현재 위치로 저장됨",
    "en": "Saved from current location",
    "files": [
-    "FirstRunTutorialView.swift:594"
+    "FirstRunTutorialView.swift:532"
    ],
    "args": [],
    "targets": [
@@ -71913,7 +71963,7 @@
    "ko": "현재 위치를 받는 중입니다. 검색으로도 저장할 수 있습니다.",
    "en": "Waiting for your location. You can also search.",
    "files": [
-    "FirstRunTutorialView.swift:608"
+    "FirstRunTutorialView.swift:546"
    ],
    "args": [],
    "targets": [
@@ -72122,7 +72172,7 @@
    "ko": "화면 녹화",
    "en": "Screen recording",
    "files": [
-    "MapHomeView+Support.swift:345"
+    "MapHomeView+Support.swift:346"
    ],
    "args": [],
    "targets": [
@@ -72171,7 +72221,7 @@
    "en": "Learn the screen",
    "files": [
     "FirstRunTutorialGuides.swift:81",
-    "FirstRunTutorialView.swift:162",
+    "FirstRunTutorialView.swift:150",
     "FirstRunTutorialGuides.swift:81"
    ],
    "args": [],
@@ -72341,7 +72391,7 @@
    "ko": "확인",
    "en": "Confirm",
    "files": [
-    "MapHomeAlarm.swift:637"
+    "MapHomeAlarm.swift:642"
    ],
    "args": [],
    "targets": [
@@ -72355,7 +72405,7 @@
    "files": [
     "AssistantConnectView.swift:226",
     "AssistantPINSheet.swift:61",
-    "MapHomeView+Support.swift:351"
+    "MapHomeView+Support.swift:352"
    ],
    "args": [],
    "targets": [
@@ -72694,7 +72744,7 @@
    "ko": "회사 · 학교",
    "en": "Work · School",
    "files": [
-    "FirstRunTutorialView.swift:174"
+    "FirstRunTutorialView.swift:839"
    ],
    "args": [],
    "targets": [

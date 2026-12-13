@@ -74,6 +74,7 @@ extension MapHomeView {
                 }
             }
         )
+        .firstOpenTip(.clipEditor)
     }
 
     func quickConfirmUnconfirmed(

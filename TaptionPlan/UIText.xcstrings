@@ -240857,6 +240857,83 @@
         }
       }
     },
+    "구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1回の購入で合計5,200回(約1年)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次购买共 5,200 次(约一年)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次購買共 5,200 次(約一年)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insgesamt 5.200 Anfragen pro Kauf (etwa ein Jahr)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 200 requêtes au total par achat (environ un an)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5.200 richieste in totale per acquisto (circa un anno)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5.200 solicitudes en total por compra (aprox. un año)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5.200 solicitações no total por compra (cerca de um ano)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổng cộng 5.200 lượt cho mỗi lần mua (khoảng một năm)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total 5.200 permintaan per pembelian (sekitar setahun)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รวม 5,200 ครั้งต่อการซื้อหนึ่งครั้ง (ประมาณหนึ่งปี)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर ख़रीद पर कुल 5,200 अनुरोध (लगभग एक साल)"
+          }
+        }
+      }
+    },
     "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.|The purchase could not be completed. Please try again later." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -312544,79 +312621,79 @@
         }
       }
     },
-    "서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.|Keep 100 server AI requests a month and multiple external AI agents with no extra payment." : {
+    "서버 AI 주 100회|100 server AI requests a week" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "追加料金なしで、サーバーAIを月100回と複数の外部AIエージェントを使い続けられます。"
+            "value" : "サーバーAI 週100回"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无需额外付费，持续使用每月 100 次服务器 AI 和多个外部 AI 代理。"
+            "value" : "服务器 AI 每周 100 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無需額外付費，持續使用每月 100 次伺服器 AI 與多個外部 AI 代理。"
+            "value" : "伺服器 AI 每週 100 次"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "100 Server-KI-Anfragen pro Monat und mehrere externe KI-Agenten – ohne weitere Zahlung."
+            "value" : "100 Server-KI-Anfragen pro Woche"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gardez 100 requêtes d'IA serveur par mois et plusieurs agents d'IA externes sans autre paiement."
+            "value" : "100 requêtes d’IA serveur par semaine"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Continua con 100 richieste di IA server al mese e più agenti IA esterni senza altri pagamenti."
+            "value" : "100 richieste IA server a settimana"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sigue con 100 solicitudes de IA del servidor al mes y varios agentes de IA externos sin pagar más."
+            "value" : "100 solicitudes de IA del servidor por semana"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Continue com 100 pedidos de IA do servidor por mês e vários agentes de IA externos sem pagar mais."
+            "value" : "100 solicitações de IA do servidor por semana"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiếp tục dùng 100 yêu cầu AI máy chủ mỗi tháng và nhiều tác tử AI bên ngoài mà không trả thêm."
+            "value" : "100 lượt AI máy chủ mỗi tuần"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tetap dapat 100 permintaan AI server per bulan dan beberapa agen AI eksternal tanpa biaya tambahan."
+            "value" : "100 permintaan AI server per minggu"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้ AI เซิร์ฟเวอร์เดือนละ 100 ครั้งและเชื่อมเอเจนต์ AI ภายนอกได้หลายตัวต่อไปโดยไม่ต้องจ่ายเพิ่ม"
+            "value" : "AI เซิร์ฟเวอร์ 100 ครั้งต่อสัปดาห์"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बिना अतिरिक्त भुगतान के हर महीने 100 सर्वर AI अनुरोध और कई बाहरी AI एजेंट इस्तेमाल करते रहें।"
+            "value" : "हर हफ़्ते 100 सर्वर AI अनुरोध"
           }
         }
       }
@@ -313387,6 +313464,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "सर्वर AI इस्तेमाल नहीं हो रहा। सब कुछ इसी डिवाइस पर प्रोसेस होता है।"
+          }
+        }
+      }
+    },
+    "서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.|Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーAIを週100回、1回の購入で合計5,200回まで使え、外部AIエージェントも接続できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周可使用 100 次服务器 AI,每次购买共 5,200 次,并可连接外部 AI 智能体。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每週可使用 100 次伺服器 AI,每次購買共 5,200 次,並可連接外部 AI 代理。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutze bis zu 100 Server-KI-Anfragen pro Woche, insgesamt 5.200 pro Kauf, und verbinde externe KI-Agenten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez jusqu’à 100 requêtes d’IA serveur par semaine, 5 200 au total par achat, et connectez des agents IA externes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa fino a 100 richieste IA server a settimana, 5.200 in totale per acquisto, e collega agenti IA esterni."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa hasta 100 solicitudes de IA del servidor por semana, 5.200 en total por compra, y conecta agentes de IA externos."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use até 100 solicitações de IA do servidor por semana, 5.200 no total por compra, e conecte agentes de IA externos."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng tối đa 100 lượt AI máy chủ mỗi tuần, tổng cộng 5.200 lượt cho mỗi lần mua, và kết nối tác tử AI bên ngoài."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan hubungkan agen AI eksternal."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ AI เซิร์ฟเวอร์ได้สูงสุด 100 ครั้งต่อสัปดาห์ รวม 5,200 ครั้งต่อการซื้อ และเชื่อมต่อเอเจนต์ AI ภายนอกได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, इस्तेमाल करें और बाहरी AI एजेंट जोड़ें।"
           }
         }
       }
@@ -328945,6 +329099,83 @@
         }
       }
     },
+    "쓰던 AI 에이전트 연결|Connect your own AI agents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使い慣れたAIエージェントを接続"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接你常用的 AI 智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接你常用的 AI 代理"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene KI-Agenten verbinden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter vos propres agents IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega i tuoi agenti IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tus propios agentes de IA"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte seus próprios agentes de IA"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối tác tử AI bạn đang dùng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan agen AI milik Anda"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อเอเจนต์ AI ที่คุณใช้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने AI एजेंट जोड़ें"
+          }
+        }
+      }
+    },
     "쓴 돈 {0}|Spent {0}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -334489,79 +334720,156 @@
         }
       }
     },
-    "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal." : {
+    "앱 기능은 계속 무료|All app features stay free" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリの機能はすべて無料のままです。Proを一度購入すると、サーバーAIを月100回まで使え、外部AIエージェントを複数つなげます。自動更新はありません。"
+            "value" : "アプリの機能はずっと無料"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "应用的全部功能仍然免费。一次购买 Pro，即可每月使用最多 100 次服务器 AI，并连接多个外部 AI 代理。不会自动续费。"
+            "value" : "应用功能始终免费"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 的所有功能仍然免費。一次購買 Pro，即可每月使用最多 100 次伺服器 AI，並連接多個外部 AI 代理。不會自動續訂。"
+            "value" : "App 功能始終免費"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle App-Funktionen bleiben kostenlos. Kaufe Pro einmal für bis zu 100 Server-KI-Anfragen pro Monat und mehrere externe KI-Agenten. Keine automatische Verlängerung."
+            "value" : "Alle App-Funktionen bleiben kostenlos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toutes les fonctions de l'app restent gratuites. Achetez Pro une fois pour jusqu'à 100 requêtes d'IA serveur par mois et plusieurs agents d'IA externes. Sans renouvellement automatique."
+            "value" : "Toutes les fonctions de l’app restent gratuites"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutte le funzioni dell'app restano gratuite. Acquista Pro una volta per fino a 100 richieste di IA server al mese e più agenti IA esterni. Nessun rinnovo automatico."
+            "value" : "Tutte le funzioni dell’app restano gratuite"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todas las funciones de la app siguen siendo gratis. Compra Pro una vez para hasta 100 solicitudes de IA del servidor al mes y varios agentes de IA externos. Sin renovación automática."
+            "value" : "Todas las funciones de la app siguen gratis"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos os recursos do app continuam grátis. Compre o Pro uma vez para até 100 pedidos de IA do servidor por mês e vários agentes de IA externos. Sem renovação automática."
+            "value" : "Todos os recursos do app continuam grátis"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mọi tính năng của ứng dụng vẫn miễn phí. Mua Pro một lần để dùng tới 100 yêu cầu AI máy chủ mỗi tháng và kết nối nhiều tác tử AI bên ngoài. Không tự động gia hạn."
+            "value" : "Mọi tính năng của ứng dụng vẫn miễn phí"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Semua fitur aplikasi tetap gratis. Beli Pro sekali untuk hingga 100 permintaan AI server per bulan dan beberapa agen AI eksternal. Tanpa perpanjangan otomatis."
+            "value" : "Semua fitur aplikasi tetap gratis"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ทุกฟีเจอร์ของแอปยังใช้ได้ฟรี ซื้อ Pro ครั้งเดียวเพื่อใช้ AI เซิร์ฟเวอร์ได้สูงสุดเดือนละ 100 ครั้งและเชื่อมเอเจนต์ AI ภายนอกได้หลายตัว ไม่มีการต่ออายุอัตโนมัติ"
+            "value" : "ฟีเจอร์ของแอปยังคงฟรี"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऐप की सभी सुविधाएँ मुफ़्त रहती हैं। Pro एक बार खरीदें और हर महीने 100 तक सर्वर AI अनुरोध व कई बाहरी AI एजेंट पाएँ। कोई स्वचालित नवीनीकरण नहीं।"
+            "value" : "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी"
+          }
+        }
+      }
+    },
+    "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリの機能はそのまま無料で使えます。Proを一度購入すると、サーバーAIを週100回、1回の購入で合計5,200回まで使え、外部AIエージェントも接続できます。自動更新はありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用功能继续免费使用。购买一次 Pro,即可每周使用 100 次服务器 AI(每次购买共 5,200 次),并连接外部 AI 智能体。不会自动续费。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 功能繼續免費使用。購買一次 Pro,即可每週使用 100 次伺服器 AI(每次購買共 5,200 次),並連接外部 AI 代理。不會自動續訂。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle App-Funktionen bleiben kostenlos. Kaufe Pro einmal für bis zu 100 Server-KI-Anfragen pro Woche, insgesamt 5.200 pro Kauf, und externe KI-Agenten. Keine automatische Verlängerung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les fonctions de l’app restent gratuites. Achetez Pro une fois pour jusqu’à 100 requêtes d’IA serveur par semaine, 5 200 au total par achat, et des agents IA externes. Sans renouvellement automatique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte le funzioni dell’app restano gratuite. Acquista Pro una volta per avere fino a 100 richieste IA server a settimana, 5.200 in totale per acquisto, e agenti IA esterni. Nessun rinnovo automatico."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las funciones de la app siguen gratis. Compra Pro una vez para tener hasta 100 solicitudes de IA del servidor por semana, 5.200 en total por compra, y agentes de IA externos. Sin renovación automática."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os recursos do app continuam grátis. Compre o Pro uma vez para ter até 100 solicitações de IA do servidor por semana, 5.200 no total por compra, e agentes de IA externos. Sem renovação automática."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mọi tính năng của ứng dụng vẫn miễn phí. Mua Pro một lần để dùng tối đa 100 lượt AI máy chủ mỗi tuần, tổng cộng 5.200 lượt cho mỗi lần mua, và tác tử AI bên ngoài. Không tự động gia hạn."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua fitur aplikasi tetap gratis. Beli Pro sekali untuk hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan agen AI eksternal. Tanpa perpanjangan otomatis."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟีเจอร์ของแอปยังคงใช้ได้ฟรี ซื้อ Pro ครั้งเดียวเพื่อใช้ AI เซิร์ฟเวอร์ได้สูงสุด 100 ครั้งต่อสัปดาห์ รวม 5,200 ครั้งต่อการซื้อ และเชื่อมต่อเอเจนต์ AI ภายนอก ไม่มีการต่ออายุอัตโนมัติ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी। Pro एक बार ख़रीदें और हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, और बाहरी AI एजेंट पाएँ। अपने-आप नवीनीकरण नहीं होगा।"
           }
         }
       }

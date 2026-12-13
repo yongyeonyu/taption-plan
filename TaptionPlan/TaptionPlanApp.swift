@@ -77,6 +77,9 @@ struct TaptionPlanApp: App {
                 }
             } else if ProcessInfo.processInfo.arguments.contains("-stampPreview") {
                 MapHomeStampPreviewHost()
+            } else if ProcessInfo.processInfo.arguments.contains("-proPreview") {
+                // Pro 안내·구매 모양 확인용(DRL1213A01, Debug 전용). 구매 단추는 누르지 않는다.
+                TaptionFontRoot { TaptionProAccessPreviewHost() }
             } else if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-paymentAlertPreview") {
                 let arguments = ProcessInfo.processInfo.arguments
                 TaptionFontRoot { PaymentAlertPreviewHost(showsInbox: arguments.dropFirst(index + 1).first == "inbox") }

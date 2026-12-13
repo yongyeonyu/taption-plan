@@ -839,3 +839,97 @@ struct FirstRunTutorialReplayRow: View {
         }
     }
 }
+
+// MARK: - 처음 열 때 안내(DRL1213A03)
+
+/// 처음 실행에서 뺀 「화면 익히기」 한 단계를 그 화면 위에 띄운다. 처음 실행 화면과 같은 그림·설명을 쓴다.
+struct FirstOpenTipCard: View {
+    let step: FirstRunTutorialStep
+    let onClose: () -> Void
+
+    private let language = MapHomeLanguage.current
+
+    var body: some View {
+        ZStack {
+            Color.tpInk.opacity(0.32)
+                .ignoresSafeArea()
+                .onTapGesture(perform: onClose)
+                .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 10) {
+                    FirstRunMascot(scene: step.scene, size: 34)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(step.title(language))
+                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.bodyStrong), weight: .bold))
+                            .foregroundStyle(Color.tpInk)
+                        Text(step.detail(language))
+                            .font(.taptionFixed(size: TaptionType.scaled(TaptionType.label), weight: .medium))
+                            .foregroundStyle(Color.tpSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                Group {
+                    if step == .counters {
+                        FirstRunCountersPage(language: language)
+                    } else {
+                        FirstRunGuidePage(step: step, date: .now, language: language)
+                    }
+                }
+                .frame(maxHeight: 430)
+                Button(action: onClose) {
+                    Text(language.text("알겠어요", "Got it"))
+                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.bodyStrong), weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Color.tpAccent, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 18)
+                .accessibilityIdentifier("firstOpenTipClose")
+            }
+            .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.sheet, style: .continuous))
+            .shadow(color: Color.tpInk.opacity(0.18), radius: 20, y: 8)
+            .frame(maxWidth: 520)
+            .padding(20)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("firstOpenTip.\(step.rawValue)")
+        }
+    }
+}
+
+/// `isOpen`이 처음 참이 될 때 한 번만 안내를 띄운다. 시트 안쪽에 붙이면 시트가 열릴 때다.
+private struct FirstOpenTipModifier: ViewModifier {
+    let step: FirstRunTutorialStep
+    let isOpen: Bool
+
+    @State private var isPresented = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isPresented {
+                    // 닫을 때는 바로 없앤다. 사라지는 동안 뒤 화면을 누른 손이 막히지 않게 한다(아이폰 11에서 확인).
+                    FirstOpenTipCard(step: step) { isPresented = false }
+                        .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                }
+            }
+            .onChange(of: isOpen, initial: true) { _, open in
+                guard open, !isPresented else { return }
+                let store = FirstOpenTipStore()
+                guard store.shouldShow(step) else { return }
+                store.markSeen(step)
+                withAnimation(.snappy) { isPresented = true }
+            }
+    }
+}
+
+extension View {
+    /// 「화면 익히기」 단계를 이 화면을 처음 열 때 한 번 보여 준다(DRL1213A03).
+    func firstOpenTip(_ step: FirstRunTutorialStep, isOpen: Bool = true) -> some View {
+        modifier(FirstOpenTipModifier(step: step, isOpen: isOpen))
+    }
+}

@@ -62,22 +62,42 @@ struct TaptionProAccessView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 11) {
-                    featureRow(
-                        "cloud.sun.fill",
-                        language.text("시간대별 날씨 기록", "Hourly weather records")
-                    )
-                    featureRow(
-                        "location.fill",
-                        language.text("실시간 GPS와 이동 경로", "Live GPS and travel routes")
-                    )
-                    featureRow(
-                        "tram.fill",
-                        language.text("지하철·버스 자동 판정", "Automatic subway and bus detection")
-                    )
-                    featureRow(
-                        "icloud.fill",
-                        language.text("iCloud 백업과 기기 연동", "iCloud backup and device sync")
-                    )
+                    if TaptionCommercePolicy.gatesAppAccess {
+                        featureRow(
+                            "cloud.sun.fill",
+                            language.text("시간대별 날씨 기록", "Hourly weather records")
+                        )
+                        featureRow(
+                            "location.fill",
+                            language.text("실시간 GPS와 이동 경로", "Live GPS and travel routes")
+                        )
+                        featureRow(
+                            "tram.fill",
+                            language.text("지하철·버스 자동 판정", "Automatic subway and bus detection")
+                        )
+                        featureRow(
+                            "icloud.fill",
+                            language.text("iCloud 백업과 기기 연동", "iCloud backup and device sync")
+                        )
+                    } else {
+                        // A안에서는 Pro가 더하는 것만 보인다(DRL1213A01). 한도는 대표 결정 QTA1124A01(주 100회·구매 1건당 평생 5,200회).
+                        featureRow(
+                            "sparkles",
+                            language.text("서버 AI 주 100회", "100 server AI requests a week")
+                        )
+                        featureRow(
+                            "link",
+                            language.text("쓰던 AI 에이전트 연결", "Connect your own AI agents")
+                        )
+                        featureRow(
+                            "hourglass",
+                            language.text("구매 한 번에 모두 5,200회(약 1년)", "5,200 requests in total per purchase (about a year)")
+                        )
+                        featureRow(
+                            "gift.fill",
+                            language.text("앱 기능은 계속 무료", "All app features stay free")
+                        )
+                    }
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,10 +169,10 @@ struct TaptionProAccessView: View {
     private var detail: String {
         if !TaptionCommercePolicy.gatesAppAccess, controller.state != .loading {
             return controller.state == .purchased
-                ? language.text("서버 AI 월 100회와 외부 AI 에이전트 여러 개 연결을 추가 결제 없이 계속 쓸 수 있어요.",
-                                "Keep 100 server AI requests a month and multiple external AI agents with no extra payment.")
-                : language.text("앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 월 100회까지 쓰고, 외부 AI 에이전트를 여러 개 연결할 수 있어요. 자동 갱신은 없어요.",
-                                "Every app feature stays free. Buy Pro once for up to 100 server AI requests a month and multiple external AI agents. No auto-renewal.")
+                ? language.text("서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.",
+                                "Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.")
+                : language.text("앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.",
+                                "Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.")
         }
         return trialDetail
     }
@@ -227,24 +247,7 @@ struct TaptionProAccessView: View {
 
             if TaptionCommercePolicy.supportsPaidPurchase,
                !controller.hasPermanentAccess {
-                Button {
-                    Task { await controller.purchase() }
-                } label: {
-                    VStack(spacing: 3) {
-                        Text(purchaseTitle)
-                            .font(.tp(16, TaptionWeight.heading))
-                        Text(
-                            language.text(
-                                "한 번 결제 · 자동 갱신 없음",
-                                "One-time purchase · No auto-renewal"
-                            )
-                        )
-                            .font(.tp(11, .medium))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                }
-                .buttonStyle(.bordered)
+                purchaseButton
 
                 Button(language.text("구매 복원", "Restore purchase")) {
                     Task { await controller.restore() }
@@ -264,6 +267,39 @@ struct TaptionProAccessView: View {
             if controller.isActionInFlight {
                 ProgressView()
             }
+        }
+    }
+
+    /// 체험 시작 단추가 없으면 구매가 이 화면의 결정이라 채운 주 단추로 둔다(한 화면 결정 색 하나, DSR1201A01·DRL1213A01).
+    private var purchaseIsPrimary: Bool {
+        !(TaptionCommercePolicy.gatesAppAccess && controller.state == .trialNotStarted)
+    }
+
+    @ViewBuilder
+    private var purchaseButton: some View {
+        let button = Button {
+            Task { await controller.purchase() }
+        } label: {
+            VStack(spacing: 3) {
+                Text(purchaseTitle)
+                    .font(.tp(16, TaptionWeight.heading))
+                Text(
+                    language.text(
+                        "한 번 결제 · 자동 갱신 없음",
+                        "One-time purchase · No auto-renewal"
+                    )
+                )
+                    .font(.tp(11, .medium))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+        }
+        if purchaseIsPrimary {
+            button
+                .buttonStyle(.borderedProminent)
+                .tint(Color.tpPrimaryFill)
+        } else {
+            button.buttonStyle(.bordered)
         }
     }
 
@@ -336,6 +372,18 @@ struct TaptionProAccessView: View {
         }
     }
 }
+
+#if DEBUG
+/// `-proPreview` 실행 인자로 Pro 화면만 띄운다(DRL1213A01). 상태는 실제와 같이 StoreKit에서 읽는다.
+struct TaptionProAccessPreviewHost: View {
+    @State private var controller = TaptionProAccessController(readsTrialRecordNow: TaptionCommercePolicy.gatesAppAccess)
+
+    var body: some View {
+        TaptionProAccessView(controller: controller, allowsDismiss: true)
+            .task { await controller.refreshAccess() }
+    }
+}
+#endif
 
 #Preview {
     AppShellView()

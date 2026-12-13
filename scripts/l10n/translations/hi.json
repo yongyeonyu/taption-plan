@@ -6816,6 +6816,12 @@
 "앱 기록 없이 판정|Estimated without it": "ऐप डेटा के बिना अनुमान",
 "앱 사용시간|App usage": "ऐप उपयोग",
 "이 기기에서 쓴 앱과 시간을 하루 타임라인에 보여주고, 워치 없이 잰 수면이 깨어 있던 시간을 가려내는 보조 근거로 씁니다. 기록은 이 기기 밖으로 나가지 않습니다.|Shows the apps and time used on this device on your day timeline and helps the watch-free sleep estimate tell when you were awake. Nothing leaves this device.": "इस डिवाइस पर इस्तेमाल किए गए ऐप और समय को दिन की टाइमलाइन पर दिखाता है और बिना वॉच के नींद के अनुमान में जागने का समय पहचानने में मदद करता है। कुछ भी इस डिवाइस से बाहर नहीं जाता।",
-"추정|estimated": "अनुमानित"
+"추정|estimated": "अनुमानित",
+"서버 AI 주 100회|100 server AI requests a week": "हर हफ़्ते 100 सर्वर AI अनुरोध",
+"쓰던 AI 에이전트 연결|Connect your own AI agents": "अपने AI एजेंट जोड़ें",
+"구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)": "हर ख़रीद पर कुल 5,200 अनुरोध (लगभग एक साल)",
+"앱 기능은 계속 무료|All app features stay free": "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी",
+"서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.|Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.": "हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, इस्तेमाल करें और बाहरी AI एजेंट जोड़ें।",
+"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी। Pro एक बार ख़रीदें और हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, और बाहरी AI एजेंट पाएँ। अपने-आप नवीनीकरण नहीं होगा।"
 }
 }

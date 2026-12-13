@@ -37,6 +37,7 @@ extension MapHomeView {
                 initialIndex: snapshot.initialIndex,
                 dateText: snapshot.dateText
             )
+            .firstOpenTip(.counters)
         }
         .mapHomeWidePanel(isPresented: $isDaySummaryPresented, viewportWidth: mapViewportSize.width, language: language) {
             MapHomeDaySummarySheet(
@@ -63,6 +64,7 @@ extension MapHomeView {
                 makeEnergyCurve: { day in await energyCurve(for: day) },
                 detent: $daySummaryDetent
             )
+            .firstOpenTip(.summary)
             .presentationDragIndicator(.visible)
         }
         // 시트가 올라오고 내려갈 때마다 집을 가려지지 않은 지도 영역 가운데로 다시 맞춘다.
@@ -215,6 +217,7 @@ extension MapHomeView {
                 // 달력 빠른 갱신은 15초 단위로만 다시 계산한다(달 전체 재계산 부담을 줄임).
                 liveToken: ((homeLatestReading?.timestamp.timeIntervalSince1970 ?? 0) / 15).rounded(.down)
             )
+            .firstOpenTip(.sidebarCalendar)
         }
         .sheet(item: $selectedLocationDestination) { destination in
             locationDestinationSheet(for: destination)
@@ -239,6 +242,7 @@ extension MapHomeView {
                 language: language,
                 onRequestLocation: { id in beginMemoLocationPick(id) }
             )
+            .firstOpenTip(.memos)
         }
         .sheet(isPresented: $isLedgerReviewSheetPresented) { LedgerReviewSheet(language: language) }
         .sheet(item: $selectedTransitBoardingCandidate) { candidate in
@@ -477,6 +481,8 @@ extension MapHomeView {
             clipEditorSheet(for: selection)
         }
         .animation(.easeInOut(duration: 0.22), value: isMenuOpen)
+        // 처음 재생할 때 재생·녹화 안내를 한 번 띄운다(DRL1213A03).
+        .firstOpenTip(.playback, isOpen: isDayPlaybackRunning)
         .mapHomeWidePanelsExclusive(viewportWidth: mapViewportSize.width, [$isMenuOpen, $isCalendarPresented, $isDaySummaryPresented, $isDailyCardPresented, $isSearchExpanded, $todayCalendarExpanded])
         .onChange(of: isMenuOpen) { _, isOpen in
             guard isOpen else { return TaptionFont.applyPending() }

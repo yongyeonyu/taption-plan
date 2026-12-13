@@ -4,8 +4,13 @@ import XCTest
 /// `-firstRunStore <이름>`(Debug 전용)으로 시험마다 새 "마침" 저장소를 써서, 이미 쓰던 설치에서도 첫 실행처럼 뜬다(RMN1114A25).
 @MainActor
 final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
-    private let stepCount = 21
+    /// 처음 실행은 「화면 익히기」를 빼 14단계, 다시 보기는 21단계다(DRL1213A03).
+    private let stepCount = 14
+    private let replayStepCount = 21
     private let allowLabels = ["앱을 사용하는 동안 허용", "Allow While Using App", "전체 접근 허용", "Allow Full Access", "허용", "Allow"]
+    /// 화면 시간(앱 및 웹사이트 사용 내용) 창은 허용 단추가 「계속」이고 실기기에만 뜬다(DRL1213A03, 아이폰 11).
+    /// 기기 설정을 바꾸지 않게 거절하고 넘어간다.
+    private let declineLabels = ["허용 안 함", "Don’t Allow", "Don't Allow"]
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     func testKoreanWalkthrough() { walkThrough(languageCode: "ko", locale: "ko_KR", replay: "튜토리얼 다시 보기", menu: "메뉴", settings: "설정 목록") }
@@ -65,9 +70,9 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
 
         let replayRow = openReplayRow(app)
         replayRow.tap()
-        assertStep(app, 1)
+        assertStep(app, 1, of: replayStepCount)
         element(app, "firstRunNext").tap()
-        assertStep(app, 2)
+        assertStep(app, 2, of: replayStepCount)
         capture("close-replay-before")
         element(app, "firstRunClose").tap()
         XCTAssertTrue(UITestWait.until(10) { !self.element(app, "firstRunTutorial").exists }, "다시 보기 닫기가 튜토리얼을 닫지 않았다")
@@ -90,7 +95,7 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
 
     private func launchFresh() -> XCUIApplication {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
-        app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"] + freshStoreArguments()
+        app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-taption.app.language.preference", "korean"] + freshStoreArguments()
         XCTAssertTrue(launchUntilTutorial(app))
         return app
     }
@@ -138,14 +143,18 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
             alert.buttons[label].tap()
             return
         }
+        for label in declineLabels where alert.buttons[label].exists {
+            alert.buttons[label].tap()
+            return
+        }
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    private func assertStep(_ app: XCUIApplication, _ number: Int, line: UInt = #line) {
-        let label = "\(number) / \(stepCount)"
+    private func assertStep(_ app: XCUIApplication, _ number: Int, of total: Int? = nil, line: UInt = #line) {
+        let label = "\(number) / \(total ?? stepCount)"
         let expectation = expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element(app, "firstRunProgress"))
         XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 15), .completed, "단계 \(label)", line: line)
     }
@@ -165,6 +174,8 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
     private func walkThrough(languageCode: String, locale: String, replay: String, menu: String, settings: String) {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         app.launchArguments += ["-AppleLanguages", "(\(languageCode))", "-AppleLocale", locale] + freshStoreArguments()
+        // 실기기는 앱 안 언어 설정이 시스템 언어보다 앞선다(DRL1213A03, 아이폰 11). 이번 실행만 덮어쓴다.
+        app.launchArguments += ["-taption.app.language.preference", languageCode == "ko" ? "korean" : "english"]
         XCTAssertTrue(launchUntilTutorial(app), "새 설치 첫 화면은 튜토리얼이다")
         // 튜토리얼이 권한을 묻기 전에는 시스템 창이 먼저 뜨지 않는다.
         XCTAssertFalse(springboard.alerts.firstMatch.exists)
@@ -180,6 +191,7 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
         if allow.waitForExistence(timeout: 5) {
             allow.tap()
             answerAlert(timeout: 10)
+            answerAlert()
             answerAlert()
         }
         capture("03-permissions-after-location")
@@ -202,33 +214,32 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
         cat.tap()
         captureAndAdvance(app, 9, "cat")
 
-        for (offset, name) in ["map", "playback", "sidebar-calendar", "clip-editor", "memos", "summary", "counters"].enumerated() {
-            assertStep(app, 10 + offset)
-            capture(String(format: "%02d-%@-첫줄", 10 + offset, name))
-            usleep(3_500_000)
-            captureAndAdvance(app, 10 + offset, name)
-        }
-
-        assertStep(app, 17)
-        capture("17-calendar-before")
+        // 「화면 익히기」 7단계는 처음 실행에서 빠졌다(DRL1213A03). 고양이 다음이 캘린더 연결이다.
+        assertStep(app, 10)
+        capture("10-calendar-before")
         let calendarAllow = element(app, "firstRunCalendarAllow")
         if calendarAllow.waitForExistence(timeout: 3) {
             calendarAllow.tap()
             answerAlert(timeout: 10)
         }
-        capture("17-calendar-after")
+        capture("10-calendar-after")
         element(app, "firstRunNext").tap()
 
-        captureAndAdvance(app, 18, "apple-watch")
-        captureAndAdvance(app, 19, "shortcuts")
-        captureAndAdvance(app, 20, "password")
-        captureAndAdvance(app, 21, "finish")
+        captureAndAdvance(app, 11, "apple-watch")
+        captureAndAdvance(app, 12, "shortcuts")
+        captureAndAdvance(app, 13, "password")
+        captureAndAdvance(app, 14, "finish")
 
-        // 끝나면 지도가 나오고, 메뉴 > 설정에서 다시 볼 수 있다.
+        // 끝나면 지도가 나오고, 지도 보는 법이 한 번 뜬다(DRL1213A03). 메뉴 > 설정에서 다시 볼 수 있다.
         answerAlert(timeout: 3)
         let menuButton = app.buttons.matching(NSPredicate(format: "label == %@", menu)).firstMatch
         XCTAssertTrue(menuButton.waitForExistence(timeout: 40))
         XCTAssertFalse(element(app, "firstRunTutorial").exists)
+        let mapTip = element(app, "firstOpenTip.map")
+        XCTAssertTrue(mapTip.waitForExistence(timeout: 10), "처음 실행을 마치면 지도 보는 법이 뜬다")
+        capture("15-map-tip")
+        element(app, "firstOpenTipClose").tap()
+        XCTAssertTrue(UITestWait.until(5) { !mapTip.exists }, "안내가 닫히지 않았다")
         capture("22-map-home")
         menuButton.tap()
         let settingsRow = app.buttons[settings]
@@ -240,7 +251,7 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
         while !replayRow.isHittable, tries < 4 { app.swipeUp(); tries += 1 }
         capture("22-menu-replay-\(replay)")
         replayRow.tap()
-        assertStep(app, 1)
+        assertStep(app, 1, of: replayStepCount)
         capture("22-replay-welcome")
         element(app, "firstRunStartNow").tap()
         XCTAssertTrue(replayRow.waitForExistence(timeout: 10))
@@ -250,6 +261,7 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
         app.launchWithoutPrompts()
         XCTAssertTrue(menuButton.waitForExistence(timeout: 40))
         XCTAssertFalse(element(app, "firstRunTutorial").exists)
+        XCTAssertFalse(element(app, "firstOpenTip.map").exists, "지도 안내는 한 번만 뜬다")
         capture("23-relaunch")
     }
 }

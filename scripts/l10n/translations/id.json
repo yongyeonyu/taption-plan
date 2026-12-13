@@ -6816,6 +6816,12 @@
 "앱 기록 없이 판정|Estimated without it": "Diperkirakan tanpa data aplikasi",
 "앱 사용시간|App usage": "Penggunaan aplikasi",
 "이 기기에서 쓴 앱과 시간을 하루 타임라인에 보여주고, 워치 없이 잰 수면이 깨어 있던 시간을 가려내는 보조 근거로 씁니다. 기록은 이 기기 밖으로 나가지 않습니다.|Shows the apps and time used on this device on your day timeline and helps the watch-free sleep estimate tell when you were awake. Nothing leaves this device.": "Menampilkan aplikasi dan waktu penggunaan di perangkat ini pada lini waktu harian dan membantu perkiraan tidur tanpa jam tangan mengenali saat Anda terjaga. Tidak ada yang keluar dari perangkat ini.",
-"추정|estimated": "perkiraan"
+"추정|estimated": "perkiraan",
+"서버 AI 주 100회|100 server AI requests a week": "100 permintaan AI server per minggu",
+"쓰던 AI 에이전트 연결|Connect your own AI agents": "Hubungkan agen AI milik Anda",
+"구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)": "Total 5.200 permintaan per pembelian (sekitar setahun)",
+"앱 기능은 계속 무료|All app features stay free": "Semua fitur aplikasi tetap gratis",
+"서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.|Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.": "Gunakan hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan hubungkan agen AI eksternal.",
+"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "Semua fitur aplikasi tetap gratis. Beli Pro sekali untuk hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan agen AI eksternal. Tanpa perpanjangan otomatis."
 }
 }

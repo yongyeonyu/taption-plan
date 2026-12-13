@@ -43,8 +43,22 @@ enum FirstRunTutorialStep: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
     var number: Int { Self.allCases.firstIndex(of: self)! + 1 }
-    var next: FirstRunTutorialStep? { number < Self.allCases.count ? Self.allCases[number] : nil }
-    var previous: FirstRunTutorialStep? { number > 1 ? Self.allCases[number - 2] : nil }
+
+    /// 처음 실행에 거치는 단계(DRL1213A03). 「화면 익히기」 장은 빼고, 그 화면을 처음 열 때 한 번씩 보인다.
+    static let firstRunFlow: [FirstRunTutorialStep] = allCases.filter { $0.chapter != .learn }
+
+    /// 다시 보기는 「화면 익히기」까지 모두 거친다.
+    static func flow(replay: Bool) -> [FirstRunTutorialStep] { replay ? allCases : firstRunFlow }
+
+    /// 흐름에 없는 단계(예: 예전에 보던 익히기 단계)에서도 원래 순서 다음 단계로 잇는다.
+    func next(in flow: [FirstRunTutorialStep]) -> FirstRunTutorialStep? { flow.first { $0.number > number } }
+    func previous(in flow: [FirstRunTutorialStep]) -> FirstRunTutorialStep? { flow.last { $0.number < number } }
+
+    /// 처음 실행을 이어 볼 단계. 예전 버전에서 익히기 단계를 보던 사람은 그 장 다음(연결과 보호)부터 본다.
+    static func resumeStep(_ saved: FirstRunTutorialStep?) -> FirstRunTutorialStep {
+        guard let saved else { return .welcome }
+        return saved.chapter == .learn ? saved.next(in: firstRunFlow) ?? .finish : saved
+    }
 
     var chapter: FirstRunTutorialChapter {
         switch self {
@@ -72,6 +86,25 @@ enum FirstRunTutorialOutcome: String {
     case skipped
     /// 튜토리얼 없이 이미 앱을 쓰던 설치.
     case existingUser
+}
+
+/// 「화면 익히기」 안내를 그 화면을 처음 열 때 한 번씩 보여 준다(DRL1213A03).
+/// 이 방식의 처음 실행을 마치거나 건너뛴 설치에서만 켠다. 예전 튜토리얼로 이미 익힌 사람에게는 띄우지 않는다.
+/// 튜토리얼 기록처럼 기기마다 따로 둔다.
+struct FirstOpenTipStore {
+    static let enabledKey = "taption.firstOpenTips.enabled"
+    static func seenKey(_ step: FirstRunTutorialStep) -> String { "taption.firstOpenTips.seen." + step.rawValue }
+
+    var defaults: UserDefaults = FirstRunTutorialStore.launchDefaults
+
+    func enable() { defaults.set(true, forKey: Self.enabledKey) }
+
+    func shouldShow(_ step: FirstRunTutorialStep) -> Bool {
+        step.chapter == .learn && defaults.bool(forKey: Self.enabledKey) && !defaults.bool(forKey: Self.seenKey(step))
+    }
+
+    /// 띄우는 순간 본 것으로 둔다. 닫지 않고 앱을 꺼도 다시 뜨지 않는다.
+    func markSeen(_ step: FirstRunTutorialStep) { defaults.set(true, forKey: Self.seenKey(step)) }
 }
 
 /// 끝난 결과와 보던 단계를 기기에 남긴다. 권한처럼 기기마다 다르므로 iCloud로 보내지 않는다.
