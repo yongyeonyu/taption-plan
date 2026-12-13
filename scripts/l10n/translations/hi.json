@@ -6822,6 +6822,10 @@
 "구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)": "हर ख़रीद पर कुल 5,200 अनुरोध (लगभग एक साल)",
 "앱 기능은 계속 무료|All app features stay free": "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी",
 "서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.|Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.": "हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, इस्तेमाल करें और बाहरी AI एजेंट जोड़ें।",
-"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी। Pro एक बार ख़रीदें और हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, और बाहरी AI एजेंट पाएँ। अपने-आप नवीनीकरण नहीं होगा।"
+"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी। Pro एक बार ख़रीदें और हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, और बाहरी AI एजेंट पाएँ। अपने-आप नवीनीकरण नहीं होगा।",
+"{0}로 Pro 구매|Buy Pro for {0}": "{0} में Pro खरीदें",
+"Pro를 이용 중입니다|You own Pro": "आपके पास Pro है",
+"Pro 구매가 완료되었습니다.|Your Pro purchase is complete.": "आपकी Pro खरीद पूरी हो गई।",
+"아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.|Long-press AI in the bottom bar to add one at this time and place.": "अभी के समय और जगह पर मेमो जोड़ने के लिए नीचे की पट्टी में AI को देर तक दबाएँ।"
 }
 }

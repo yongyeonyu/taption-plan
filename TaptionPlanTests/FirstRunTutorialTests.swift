@@ -136,7 +136,9 @@ final class FirstRunTutorialTests: XCTestCase {
             XCTAssertEqual(Set(cues).count, cues.count, step.rawValue)
         }
         XCTAssertEqual(FirstRunGuideCue.cues(for: .playback), [.play, .record, .render, .save])
-        XCTAssertEqual(FirstRunGuideCue.memoAdd.barHighlights, [.memo])
+        // 메모는 가운데 AI를 길게 눌러 쓴다(11-22 하단 막대). 그림 막대도 지금 막대와 같은 순서다(DRL1213A05).
+        XCTAssertEqual(FirstRunGuideCue.memoAdd.barHighlights, [.ai])
+        XCTAssertEqual(FirstRunBottomBarSketch.Item.allCases, [.menu, .calendar, .location, .ai, .home, .play, .record])
     }
 
     func testLegacyNumberedStepResumesAtSameContent() {

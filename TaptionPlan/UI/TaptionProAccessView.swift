@@ -160,7 +160,7 @@ struct TaptionProAccessView: View {
                 "14-day free trial · \(remainingDays) days left"
             )
         case .purchased:
-            language.text("Pro를 영구 이용 중입니다", "You own Pro permanently")
+            language.text("Pro를 이용 중입니다", "You own Pro")
         case .expired:
             language.text("14일 무료 체험이 종료되었습니다", "Your 14-day free trial has ended")
         }
@@ -306,11 +306,12 @@ struct TaptionProAccessView: View {
     private var purchaseTitle: String {
         if let displayPrice = controller.product?.displayPrice {
             return language.text(
-                "\(displayPrice)로 Pro 영구 구매",
-                "Buy Pro permanently for \(displayPrice)"
+                "\(displayPrice)로 Pro 구매",
+                "Buy Pro for \(displayPrice)"
             )
         }
-        return language.text("Pro 영구 구매", "Buy Pro permanently")
+        // 「영구」는 빼고 부른다. 서버 AI에 평생 횟수(5,200회)가 있어 이름과 어긋났다(대표 결정 DRL1213A05).
+        return language.text("Pro 구매", "Buy Pro")
     }
 
     @ViewBuilder
@@ -331,7 +332,7 @@ struct TaptionProAccessView: View {
             ))
 #endif
         case .purchaseCompleted:
-            Text(language.text("Pro 영구 구매가 완료되었습니다.", "Your permanent Pro purchase is complete."))
+            Text(language.text("Pro 구매가 완료되었습니다.", "Your Pro purchase is complete."))
         case .purchasePending:
             Text(language.text("구매 승인을 기다리고 있습니다.", "Waiting for purchase approval."))
         case .purchaseUnavailable:

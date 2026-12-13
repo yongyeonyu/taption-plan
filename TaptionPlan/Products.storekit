@@ -11,17 +11,17 @@
       "localizations" : [
         {
           "description" : "한 번 구매로 서버 AI 주 100회(구매 한 번에 모두 5,200회)와 외부 AI 에이전트 연결을 엽니다.",
-          "displayName" : "BOKKI Plan Pro 영구 이용권",
+          "displayName" : "BOKKI Plan Pro",
           "locale" : "ko_KR"
         },
         {
           "description" : "One purchase unlocks 100 server AI requests a week (5,200 in total) and external AI agents.",
-          "displayName" : "BOKKI Plan Pro Lifetime",
+          "displayName" : "BOKKI Plan Pro",
           "locale" : "en_US"
         }
       ],
       "productID" : "com.taption.plan.pro",
-      "referenceName" : "BOKKI Plan Pro Lifetime",
+      "referenceName" : "BOKKI Plan Pro",
       "type" : "NonConsumable"
     }
   ],

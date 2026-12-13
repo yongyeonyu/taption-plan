@@ -6822,6 +6822,10 @@
 "구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)": "Total 5.200 permintaan per pembelian (sekitar setahun)",
 "앱 기능은 계속 무료|All app features stay free": "Semua fitur aplikasi tetap gratis",
 "서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.|Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.": "Gunakan hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan hubungkan agen AI eksternal.",
-"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "Semua fitur aplikasi tetap gratis. Beli Pro sekali untuk hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan agen AI eksternal. Tanpa perpanjangan otomatis."
+"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "Semua fitur aplikasi tetap gratis. Beli Pro sekali untuk hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan agen AI eksternal. Tanpa perpanjangan otomatis.",
+"{0}로 Pro 구매|Buy Pro for {0}": "Beli Pro seharga {0}",
+"Pro를 이용 중입니다|You own Pro": "Anda memiliki Pro",
+"Pro 구매가 완료되었습니다.|Your Pro purchase is complete.": "Pembelian Pro Anda selesai.",
+"아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.|Long-press AI in the bottom bar to add one at this time and place.": "Tekan lama AI di bilah bawah untuk menambahkan memo pada waktu dan tempat saat ini."
 }
 }

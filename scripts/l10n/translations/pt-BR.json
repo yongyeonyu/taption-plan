@@ -6822,6 +6822,10 @@
 "구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)": "5.200 solicitações no total por compra (cerca de um ano)",
 "앱 기능은 계속 무료|All app features stay free": "Todos os recursos do app continuam grátis",
 "서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.|Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.": "Use até 100 solicitações de IA do servidor por semana, 5.200 no total por compra, e conecte agentes de IA externos.",
-"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "Todos os recursos do app continuam grátis. Compre o Pro uma vez para ter até 100 solicitações de IA do servidor por semana, 5.200 no total por compra, e agentes de IA externos. Sem renovação automática."
+"앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.": "Todos os recursos do app continuam grátis. Compre o Pro uma vez para ter até 100 solicitações de IA do servidor por semana, 5.200 no total por compra, e agentes de IA externos. Sem renovação automática.",
+"{0}로 Pro 구매|Buy Pro for {0}": "Comprar Pro por {0}",
+"Pro를 이용 중입니다|You own Pro": "Você tem o Pro",
+"Pro 구매가 완료되었습니다.|Your Pro purchase is complete.": "Sua compra do Pro foi concluída.",
+"아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.|Long-press AI in the bottom bar to add one at this time and place.": "Toque e segure AI na barra inferior para adicionar uma nota com a hora e o local atuais."
 }
 }

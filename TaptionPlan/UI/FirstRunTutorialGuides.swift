@@ -52,7 +52,7 @@ enum FirstRunGuideCatalog {
             ]
         case .memos:
             return [
-                row("plus", "메모", "Memo", "아래 막대의 메모를 누르면 지금 시각과 위치로 메모가 생깁니다.", "Tap Memo in the bottom bar to add one at this time and place."),
+                row("sparkles", "메모", "Memo", "아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.", "Long-press AI in the bottom bar to add one at this time and place."),
                 row("hand.tap", "지도 메모", "Map memo", "지도를 길게 누르고 ‘위치 메모 추가’를 고르면 그 자리에 붙습니다.", "Long-press the map and choose ‘Add location memo’ to pin it there."),
                 row("note.text", "모아 보기", "Browse", "왼쪽 위 메모 단추와 사이드바에서 봅니다.", "Find them with the memo button at the top left and in the sidebar."),
                 row("eye", "표시 고르기", "Show or hide", "메뉴 > 표시 > 메모 표시에서 고릅니다.", "Choose in Menu > Display > Show memos."),

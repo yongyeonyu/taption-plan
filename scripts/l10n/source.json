@@ -17,7 +17,7 @@
    "ko": "                앱 사용 데이터 접근이 승인되지 않았습니다. 순서대로 확인해 주세요.\n                1. 설정 > 스크린 타임을 켭니다.\n                2. 설정 > 스크린 타임 > 앱 및 웹사이트 활동을 켭니다.\n                3. 설정 > 스크린 타임 > 앱 사용 데이터 공유에서 BOKKI Plan을 허용합니다.\n                그래도 같다면 이 Apple 계정에서는 접근이 제한됩니다. 가족 공유의 자녀 계정이거나 일부 국가/지역인 경우가 여기에 해당합니다.",
    "en": "                App usage data access has not been granted. Please check the following in order.\n                1. Turn on Settings > Screen Time.\n                2. Turn on Settings > Screen Time > App & Website Activity.\n                3. Allow BOKKI Plan under Settings > Screen Time > Share App Usage Data.\n                If it still fails, access is restricted for this Apple Account, such as a child account in Family Sharing or an account in some countries or regions.",
    "files": [
-    "ScreenTimeUsageService.swift:661"
+    "ScreenTimeUsageService.swift:672"
    ],
    "args": [],
    "targets": [
@@ -430,7 +430,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "TaptionProAccessView.swift:320"
+    "TaptionProAccessView.swift:321"
    ],
    "args": [],
    "targets": [
@@ -1995,7 +1995,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "TaptionProAccessView.swift:338"
+    "TaptionProAccessView.swift:339"
    ],
    "args": [],
    "targets": [
@@ -2376,7 +2376,7 @@
    "ko": "BOKKI Plan은 위치·건강·캘린더를 읽어 하루를 대신 적습니다. 필요한 것만 허용해도 되고, 설정에서 언제든 바꿀 수 있습니다.",
    "en": "BOKKI Plan reads location, health, and calendar to write your day for you. Allow only what you need and change it anytime in Settings.",
    "files": [
-    "PermissionOnboardingSheet.swift:149"
+    "PermissionOnboardingSheet.swift:151"
    ],
    "args": [],
    "targets": [
@@ -3220,7 +3220,20 @@
    "ko": "Pro 구매",
    "en": "Buy Pro",
    "files": [
-    "MapHomeView+Menu2.swift:232"
+    "MapHomeView+Menu2.swift:232",
+    "TaptionProAccessView.swift:314"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "Pro 구매가 완료되었습니다.|Your Pro purchase is complete.",
+   "ko": "Pro 구매가 완료되었습니다.",
+   "en": "Your Pro purchase is complete.",
+   "files": [
+    "TaptionProAccessView.swift:335"
    ],
    "args": [],
    "targets": [
@@ -3240,33 +3253,9 @@
    ]
   },
   {
-   "key": "Pro 영구 구매|Buy Pro permanently",
-   "ko": "Pro 영구 구매",
-   "en": "Buy Pro permanently",
-   "files": [
-    "TaptionProAccessView.swift:313"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "Pro 영구 구매가 완료되었습니다.|Your permanent Pro purchase is complete.",
-   "ko": "Pro 영구 구매가 완료되었습니다.",
-   "en": "Your permanent Pro purchase is complete.",
-   "files": [
-    "TaptionProAccessView.swift:334"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "Pro를 영구 이용 중입니다|You own Pro permanently",
-   "ko": "Pro를 영구 이용 중입니다",
-   "en": "You own Pro permanently",
+   "key": "Pro를 이용 중입니다|You own Pro",
+   "ko": "Pro를 이용 중입니다",
+   "en": "You own Pro",
    "files": [
     "TaptionProAccessView.swift:163"
    ],
@@ -3779,7 +3768,7 @@
    "ko": "iOS 26.4 이상 필요",
    "en": "Requires iOS 26.4 or later",
    "files": [
-    "ScreenTimeUsageService.swift:65"
+    "ScreenTimeUsageService.swift:69"
    ],
    "args": [],
    "targets": [
@@ -3805,7 +3794,7 @@
    "en": "Change in iOS Settings",
    "files": [
     "FirstRunTutorialGuides.swift:554",
-    "PermissionOnboardingSheet.swift:122",
+    "PermissionOnboardingSheet.swift:124",
     "FirstRunTutorialGuides.swift:554"
    ],
    "args": [],
@@ -3818,7 +3807,7 @@
    "ko": "iPhone 건강 앱과 승인된 건강 앱의 걸음·운동·수면을 읽습니다. Apple Watch 기록도 함께 반영합니다.",
    "en": "Reads steps, workouts, and sleep from Health and approved apps, including Apple Watch.",
    "files": [
-    "PermissionOnboardingSheet.swift:63"
+    "PermissionOnboardingSheet.swift:65"
    ],
    "args": [],
    "targets": [
@@ -5642,9 +5631,9 @@
    ]
   },
   {
-   "key": "{0}로 Pro 영구 구매|Buy Pro permanently for {0}",
-   "ko": "{0}로 Pro 영구 구매",
-   "en": "Buy Pro permanently for {0}",
+   "key": "{0}로 Pro 구매|Buy Pro for {0}",
+   "ko": "{0}로 Pro 구매",
+   "en": "Buy Pro for {0}",
    "files": [
     "TaptionProAccessView.swift:308"
    ],
@@ -5853,7 +5842,7 @@
    "files": [
     "WatchFacePolicy.swift:121",
     "AssistantRecordQueryEngine.swift:393",
-    "ScreenTimeUsageService.swift:703"
+    "ScreenTimeUsageService.swift:714"
    ],
    "args": [
     "remainder"
@@ -5938,7 +5927,7 @@
    "en": "{0} hr {1} min",
    "files": [
     "WatchFacePolicy.swift:123",
-    "ScreenTimeUsageService.swift:707"
+    "ScreenTimeUsageService.swift:718"
    ],
    "args": [
     "hours",
@@ -6032,7 +6021,7 @@
    "en": "{0} hr",
    "files": [
     "WatchFacePolicy.swift:122",
-    "ScreenTimeUsageService.swift:706"
+    "ScreenTimeUsageService.swift:717"
    ],
    "args": [
     "hours"
@@ -6632,7 +6621,7 @@
    "ko": "                앱 사용 데이터 접근이 승인되지 않았습니다. 순서대로 확인해 주세요.\n                1. 설정 > 스크린 타임을 켭니다.\n                2. 설정 > 스크린 타임 > 앱 및 웹사이트 활동을 켭니다.\n                3. 설정 > 스크린 타임 > 앱 사용 데이터 공유에서 BOKKI Plan을 허용합니다.\n                그래도 같다면 이 Apple 계정에서는 접근이 제한됩니다. 가족 공유의 자녀 계정이거나 일부 국가/지역인 경우가 여기에 해당합니다.",
    "en": "                App usage data access has not been granted. Please check the following in order.\n                1. Turn on Settings > Screen Time.\n                2. Turn on Settings > Screen Time > App & Website Activity.\n                3. Allow BOKKI Plan under Settings > Screen Time > Share App Usage Data.\n                If it still fails, access is restricted for this Apple Account, such as a child account in Family Sharing or an account in some countries or regions.",
    "files": [
-    "ScreenTimeUsageService.swift:662"
+    "ScreenTimeUsageService.swift:673"
    ],
    "args": [],
    "targets": [
@@ -14537,7 +14526,7 @@
    "ko": "이 기기에서는 앱 사용시간 연동을 사용할 수 없습니다.",
    "en": "App usage integration is unavailable on this device.",
    "files": [
-    "ScreenTimeUsageService.swift:644"
+    "ScreenTimeUsageService.swift:655"
    ],
    "args": [],
    "targets": [
@@ -18447,7 +18436,7 @@
    "ko": "데이터 접근 재승인 필요",
    "en": "Data access needs re-approval",
    "files": [
-    "ScreenTimeUsageService.swift:72"
+    "ScreenTimeUsageService.swift:76"
    ],
    "args": [],
    "targets": [
@@ -22649,7 +22638,7 @@
    "ko": "설정 > 스크린 타임 > 앱 및 웹사이트 활동에서 BOKKI Plan을 허용해 주세요.",
    "en": "In Settings > Screen Time > App & Website Activity, allow BOKKI Plan.",
    "files": [
-    "ScreenTimeUsageService.swift:112"
+    "ScreenTimeUsageService.swift:116"
    ],
    "args": [],
    "targets": [
@@ -26512,7 +26501,7 @@
    "ko": "이 기기에서 지원 안 함",
    "en": "Not supported on this device",
    "files": [
-    "ScreenTimeUsageService.swift:60"
+    "ScreenTimeUsageService.swift:64"
    ],
    "args": [],
    "targets": [
@@ -27241,7 +27230,7 @@
    "ko": "권한 거부됨",
    "en": "Permission denied",
    "files": [
-    "ScreenTimeUsageService.swift:84"
+    "ScreenTimeUsageService.swift:88"
    ],
    "args": [],
    "targets": [
@@ -27253,7 +27242,7 @@
    "ko": "권한 승인됨",
    "en": "Permission granted",
    "files": [
-    "ScreenTimeUsageService.swift:90"
+    "ScreenTimeUsageService.swift:94"
    ],
    "args": [],
    "targets": [
@@ -27265,7 +27254,7 @@
    "ko": "권한 필요",
    "en": "Permission needed",
    "files": [
-    "ScreenTimeUsageService.swift:78",
+    "ScreenTimeUsageService.swift:82",
     "AppModel+WatchHealth.swift:149",
     "AppModelSupportTypes.swift:272"
    ],
@@ -27279,8 +27268,8 @@
    "ko": "권한은 승인됐지만 앱 사용 데이터 접근이 없습니다. 설정 > 스크린 타임에서 앱 및 웹사이트 활동과 앱 사용 데이터 공유를 켜 주세요. 지역·Apple 계정에 따라 이 데이터 접근이 제공되지 않을 수도 있습니다.",
    "en": "Permission was granted, but app usage data access is missing. In Settings > Screen Time, turn on App & Website Activity and sharing of app usage data. This data access may not be available depending on your region or Apple Account.",
    "files": [
-    "ScreenTimeUsageService.swift:106",
-    "ScreenTimeUsageService.swift:656"
+    "ScreenTimeUsageService.swift:110",
+    "ScreenTimeUsageService.swift:667"
    ],
    "args": [],
    "targets": [
@@ -27888,7 +27877,7 @@
    "ko": "앱 사용시간 기록에는 iOS 26.4 이상이 필요합니다.",
    "en": "Recording app usage requires iOS 26.4 or later.",
    "files": [
-    "ScreenTimeUsageService.swift:650"
+    "ScreenTimeUsageService.swift:661"
    ],
    "args": [],
    "targets": [
@@ -28011,7 +28000,7 @@
    "ko": "iOS 26.4 이상 필요",
    "en": "Requires iOS 26.4 or later",
    "files": [
-    "ScreenTimeUsageService.swift:66"
+    "ScreenTimeUsageService.swift:70"
    ],
    "args": [],
    "targets": [
@@ -33074,7 +33063,7 @@
    "ko": "설정 > 일반 > 소프트웨어 업데이트에서 iOS 26.4 이상으로 업데이트해 주세요.",
    "en": "Update to iOS 26.4 or later in Settings > General > Software Update.",
    "files": [
-    "ScreenTimeUsageService.swift:118"
+    "ScreenTimeUsageService.swift:122"
    ],
    "args": [],
    "targets": [
@@ -36265,7 +36254,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "TaptionProAccessView.swift:328"
+    "TaptionProAccessView.swift:329"
    ],
    "args": [],
    "targets": [
@@ -36438,7 +36427,7 @@
    "ko": "건강 데이터",
    "en": "Health",
    "files": [
-    "PermissionOnboardingSheet.swift:62"
+    "PermissionOnboardingSheet.swift:64"
    ],
    "args": [],
    "targets": [
@@ -36669,7 +36658,7 @@
    "files": [
     "AITaskPanel.swift:443",
     "FirstRunTutorialView.swift:91",
-    "PermissionOnboardingSheet.swift:287"
+    "PermissionOnboardingSheet.swift:289"
    ],
    "args": [],
    "targets": [
@@ -36759,7 +36748,7 @@
    "ko": "걷기·달리기 같은 이동 상태와 걸음, 층수 변화를 추정합니다.",
    "en": "Estimates walking, running, steps, and floor changes.",
    "files": [
-    "PermissionOnboardingSheet.swift:57"
+    "PermissionOnboardingSheet.swift:59"
    ],
    "args": [],
    "targets": [
@@ -37900,7 +37889,7 @@
    "ko": "계획한 시각에 맞춰 알려줍니다.",
    "en": "Reminds you at planned times.",
    "files": [
-    "PermissionOnboardingSheet.swift:87"
+    "PermissionOnboardingSheet.swift:89"
    ],
    "args": [],
    "targets": [
@@ -38986,7 +38975,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "TaptionProAccessView.swift:354"
+    "TaptionProAccessView.swift:355"
    ],
    "args": [],
    "targets": [
@@ -38998,7 +38987,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "TaptionProAccessView.swift:350"
+    "TaptionProAccessView.swift:351"
    ],
    "args": [],
    "targets": [
@@ -39034,7 +39023,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "TaptionProAccessView.swift:336"
+    "TaptionProAccessView.swift:337"
    ],
    "args": [],
    "targets": [
@@ -39046,7 +39035,7 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "TaptionProAccessView.swift:343"
+    "TaptionProAccessView.swift:344"
    ],
    "args": [],
    "targets": [
@@ -39070,7 +39059,7 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "TaptionProAccessView.swift:345"
+    "TaptionProAccessView.swift:346"
    ],
    "args": [],
    "targets": [
@@ -39118,7 +39107,7 @@
    "ko": "권한 거부됨",
    "en": "Permission denied",
    "files": [
-    "ScreenTimeUsageService.swift:83"
+    "ScreenTimeUsageService.swift:87"
    ],
    "args": [],
    "targets": [
@@ -39144,7 +39133,7 @@
    "ko": "권한 승인됨",
    "en": "Permission granted",
    "files": [
-    "ScreenTimeUsageService.swift:89"
+    "ScreenTimeUsageService.swift:93"
    ],
    "args": [],
    "targets": [
@@ -39156,7 +39145,7 @@
    "ko": "권한 필요",
    "en": "Permission needed",
    "files": [
-    "ScreenTimeUsageService.swift:77",
+    "ScreenTimeUsageService.swift:81",
     "MapHomeView+Support2.swift:919",
     "AppModel+WatchHealth.swift:149"
    ],
@@ -39231,8 +39220,8 @@
    "ko": "권한은 승인됐지만 앱 사용 데이터 접근이 없습니다. 설정 > 스크린 타임에서 앱 및 웹사이트 활동과 앱 사용 데이터 공유를 켜 주세요. 지역·Apple 계정에 따라 이 데이터 접근이 제공되지 않을 수도 있습니다.",
    "en": "Permission was granted, but app usage data access is missing. In Settings > Screen Time, turn on App & Website Activity and sharing of app usage data. This data access may not be available depending on your region or Apple Account.",
    "files": [
-    "ScreenTimeUsageService.swift:105",
-    "ScreenTimeUsageService.swift:655"
+    "ScreenTimeUsageService.swift:109",
+    "ScreenTimeUsageService.swift:666"
    ],
    "args": [],
    "targets": [
@@ -40753,7 +40742,7 @@
    "ko": "꺼짐",
    "en": "Off",
    "files": [
-    "PermissionOnboardingSheet.swift:209"
+    "PermissionOnboardingSheet.swift:211"
    ],
    "args": [],
    "targets": [
@@ -42481,7 +42470,7 @@
    "ko": "녹화",
    "en": "Record",
    "files": [
-    "FirstRunGuideStage.swift:649",
+    "FirstRunGuideStage.swift:651",
     "MapHomeView+Support2.swift:443",
     "FirstRunTutorialGuides.swift:35"
    ],
@@ -43234,7 +43223,7 @@
    "ko": "달력",
    "en": "Calendar",
    "files": [
-    "FirstRunGuideStage.swift:643",
+    "FirstRunGuideStage.swift:644",
     "MapHomeSupportViews.swift:599",
     "MapHomeView+Presentation.swift:170"
    ],
@@ -43766,7 +43755,7 @@
    "ko": "데이터 접근 재승인 필요",
    "en": "Data access needs re-approval",
    "files": [
-    "ScreenTimeUsageService.swift:71"
+    "ScreenTimeUsageService.swift:75"
    ],
    "args": [],
    "targets": [
@@ -44255,7 +44244,7 @@
    "ko": "동작 · 피트니스",
    "en": "Motion · Fitness",
    "files": [
-    "PermissionOnboardingSheet.swift:56"
+    "PermissionOnboardingSheet.swift:58"
    ],
    "args": [],
    "targets": [
@@ -45374,7 +45363,7 @@
    "ko": "머문 장소와 이동 경로를 자동으로 남깁니다. ‘항상 허용’이어야 앱을 닫은 뒤에도 기록됩니다.",
    "en": "Records places and routes automatically. Only ‘Always’ keeps recording after you close the app.",
    "files": [
-    "PermissionOnboardingSheet.swift:51"
+    "PermissionOnboardingSheet.swift:53"
    ],
    "args": [],
    "targets": [
@@ -45599,7 +45588,7 @@
    "ko": "메뉴",
    "en": "Menu",
    "files": [
-    "FirstRunGuideStage.swift:641",
+    "FirstRunGuideStage.swift:642",
     "MapHomeView+Support2.swift:394"
    ],
    "args": [],
@@ -45912,8 +45901,8 @@
    "en": "Memo",
    "files": [
     "AssistantConverseView.swift:278",
-    "FirstRunGuideStage.swift:650",
-    "MapHomeNLEClipEditor.swift:223"
+    "MapHomeNLEClipEditor.swift:223",
+    "MapHomeStickerEditor.swift:576"
    ],
    "args": [],
    "targets": [
@@ -46221,7 +46210,7 @@
    "ko": "모두 허용",
    "en": "Allow all",
    "files": [
-    "PermissionOnboardingSheet.swift:427"
+    "PermissionOnboardingSheet.swift:429"
    ],
    "args": [],
    "targets": [
@@ -46233,7 +46222,7 @@
    "ko": "모두 허용됨",
    "en": "All allowed",
    "files": [
-    "PermissionOnboardingSheet.swift:427"
+    "PermissionOnboardingSheet.swift:429"
    ],
    "args": [],
    "targets": [
@@ -48880,7 +48869,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "TaptionProAccessView.swift:352"
+    "TaptionProAccessView.swift:353"
    ],
    "args": [],
    "targets": [
@@ -50146,7 +50135,7 @@
    "ko": "사진",
    "en": "Photos",
    "files": [
-    "PermissionOnboardingSheet.swift:74"
+    "PermissionOnboardingSheet.swift:76"
    ],
    "args": [],
    "targets": [
@@ -50196,7 +50185,7 @@
    "ko": "사진을 찍은 위치와 시각에 맞춰 지도에 보여주고, 재생 화면 녹화 영상을 사진 앱에 저장합니다.",
    "en": "Shows photos on the map by place and time, and saves playback videos to Photos.",
    "files": [
-    "PermissionOnboardingSheet.swift:75"
+    "PermissionOnboardingSheet.swift:77"
    ],
    "args": [],
    "targets": [
@@ -51323,7 +51312,7 @@
    "ko": "설정 > 스크린 타임 > 앱 및 웹사이트 활동에서 BOKKI Plan을 허용해 주세요.",
    "en": "In Settings > Screen Time > App & Website Activity, allow BOKKI Plan.",
    "files": [
-    "ScreenTimeUsageService.swift:111"
+    "ScreenTimeUsageService.swift:115"
    ],
    "args": [],
    "targets": [
@@ -51335,7 +51324,7 @@
    "ko": "설정 > 일반 > 소프트웨어 업데이트에서 iOS 26.4 이상으로 업데이트해 주세요.",
    "en": "Update to iOS 26.4 or later in Settings > General > Software Update.",
    "files": [
-    "ScreenTimeUsageService.swift:117"
+    "ScreenTimeUsageService.swift:121"
    ],
    "args": [],
    "targets": [
@@ -51489,7 +51478,7 @@
    "ko": "설정에서 '항상'으로",
    "en": "Set to Always",
    "files": [
-    "PermissionOnboardingSheet.swift:259"
+    "PermissionOnboardingSheet.swift:261"
    ],
    "args": [],
    "targets": [
@@ -53214,7 +53203,7 @@
    "en": "Get started",
    "files": [
     "FirstRunTutorialView.swift:262",
-    "PermissionOnboardingSheet.swift:162"
+    "PermissionOnboardingSheet.swift:164"
    ],
    "args": [],
    "targets": [
@@ -53693,11 +53682,11 @@
    ]
   },
   {
-   "key": "아래 막대의 달력에서 지난 날을 찾아 고릅니다.|Find and pick past days with Calendar in the bottom bar.",
-   "ko": "아래 막대의 달력에서 지난 날을 찾아 고릅니다.",
-   "en": "Find and pick past days with Calendar in the bottom bar.",
+   "key": "아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.|Long-press AI in the bottom bar to add one at this time and place.",
+   "ko": "아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.",
+   "en": "Long-press AI in the bottom bar to add one at this time and place.",
    "files": [
-    "FirstRunTutorialGuides.swift:44"
+    "FirstRunTutorialGuides.swift:55"
    ],
    "args": [],
    "targets": [
@@ -53705,11 +53694,11 @@
    ]
   },
   {
-   "key": "아래 막대의 메모를 누르면 지금 시각과 위치로 메모가 생깁니다.|Tap Memo in the bottom bar to add one at this time and place.",
-   "ko": "아래 막대의 메모를 누르면 지금 시각과 위치로 메모가 생깁니다.",
-   "en": "Tap Memo in the bottom bar to add one at this time and place.",
+   "key": "아래 막대의 달력에서 지난 날을 찾아 고릅니다.|Find and pick past days with Calendar in the bottom bar.",
+   "ko": "아래 막대의 달력에서 지난 날을 찾아 고릅니다.",
+   "en": "Find and pick past days with Calendar in the bottom bar.",
    "files": [
-    "FirstRunTutorialGuides.swift:55"
+    "FirstRunTutorialGuides.swift:44"
    ],
    "args": [],
    "targets": [
@@ -54326,7 +54315,7 @@
    "en": "Notifications",
    "files": [
     "AssistantDataCommands.swift:704",
-    "PermissionOnboardingSheet.swift:86"
+    "PermissionOnboardingSheet.swift:88"
    ],
    "args": [],
    "targets": [
@@ -54696,7 +54685,7 @@
    "ko": "앱 사용시간 기록에는 iOS 26.4 이상이 필요합니다.",
    "en": "Recording app usage requires iOS 26.4 or later.",
    "files": [
-    "ScreenTimeUsageService.swift:649"
+    "ScreenTimeUsageService.swift:660"
    ],
    "args": [],
    "targets": [
@@ -54708,7 +54697,7 @@
    "ko": "앱 사용시간",
    "en": "App usage",
    "files": [
-    "PermissionOnboardingSheet.swift:68"
+    "PermissionOnboardingSheet.swift:70"
    ],
    "args": [],
    "targets": [
@@ -58875,8 +58864,8 @@
    "ko": "요청을 완료하지 못했습니다. 다시 시도해 주세요.",
    "en": "Couldn't finish the request. Please try again.",
    "files": [
-    "PermissionOnboardingSheet.swift:362",
-    "PermissionOnboardingSheet.swift:402"
+    "PermissionOnboardingSheet.swift:364",
+    "PermissionOnboardingSheet.swift:404"
    ],
    "args": [],
    "targets": [
@@ -59407,7 +59396,7 @@
    "ko": "위치 · 이동",
    "en": "Location · Travel",
    "files": [
-    "PermissionOnboardingSheet.swift:50"
+    "PermissionOnboardingSheet.swift:52"
    ],
    "args": [],
    "targets": [
@@ -60365,7 +60354,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "TaptionProAccessView.swift:322"
+    "TaptionProAccessView.swift:323"
    ],
    "args": [],
    "targets": [
@@ -60439,7 +60428,7 @@
    "ko": "이 기기에서 쓴 앱과 시간을 하루 타임라인에 보여주고, 워치 없이 잰 수면이 깨어 있던 시간을 가려내는 보조 근거로 씁니다. 기록은 이 기기 밖으로 나가지 않습니다.",
    "en": "Shows the apps and time used on this device on your day timeline and helps the watch-free sleep estimate tell when you were awake. Nothing leaves this device.",
    "files": [
-    "PermissionOnboardingSheet.swift:69"
+    "PermissionOnboardingSheet.swift:71"
    ],
    "args": [],
    "targets": [
@@ -60463,7 +60452,7 @@
    "ko": "이 기기에서 지원 안 함",
    "en": "Not supported on this device",
    "files": [
-    "ScreenTimeUsageService.swift:59"
+    "ScreenTimeUsageService.swift:63"
    ],
    "args": [],
    "targets": [
@@ -60500,7 +60489,7 @@
    "ko": "이 기기에서는 앱 사용시간 연동을 사용할 수 없습니다.",
    "en": "App usage integration is unavailable on this device.",
    "files": [
-    "ScreenTimeUsageService.swift:643"
+    "ScreenTimeUsageService.swift:654"
    ],
    "args": [],
    "targets": [
@@ -61986,7 +61975,7 @@
    "ko": "이미 잡혀 있는 일정을 시간표에 함께 보여줍니다.",
    "en": "Shows your existing events alongside your schedule.",
    "files": [
-    "PermissionOnboardingSheet.swift:81"
+    "PermissionOnboardingSheet.swift:83"
    ],
    "args": [],
    "targets": [
@@ -63751,7 +63740,7 @@
    "ko": "잠금화면 · 실시간 현황",
    "en": "Lock Screen · Live Activities",
    "files": [
-    "PermissionOnboardingSheet.swift:197"
+    "PermissionOnboardingSheet.swift:199"
    ],
    "args": [],
    "targets": [
@@ -64076,7 +64065,7 @@
    "ko": "재생",
    "en": "Play",
    "files": [
-    "FirstRunGuideStage.swift:648",
+    "FirstRunGuideStage.swift:650",
     "MapHomeView+Support2.swift:437",
     "FirstRunTutorialGuides.swift:34"
    ],
@@ -64576,7 +64565,7 @@
    "ko": "전체 건너뛰기",
    "en": "Skip all",
    "files": [
-    "PermissionOnboardingSheet.swift:169"
+    "PermissionOnboardingSheet.swift:171"
    ],
    "args": [],
    "targets": [
@@ -65931,7 +65920,7 @@
    "ko": "지금 활동을 잠금화면과 다이나믹 아일랜드에 보여줍니다.",
    "en": "Shows your current activity on the Lock Screen and Dynamic Island.",
    "files": [
-    "PermissionOnboardingSheet.swift:200"
+    "PermissionOnboardingSheet.swift:202"
    ],
    "args": [],
    "targets": [
@@ -67433,7 +67422,7 @@
    "en": "Home",
    "files": [
     "AssistantMoreActions.swift:28",
-    "FirstRunGuideStage.swift:647",
+    "FirstRunGuideStage.swift:649",
     "FirstRunTutorialGuides.swift:689"
    ],
    "args": [],
@@ -69169,7 +69158,7 @@
    "en": "Calendar",
    "files": [
     "FirstRunTutorialGuides.swift:698",
-    "PermissionOnboardingSheet.swift:80",
+    "PermissionOnboardingSheet.swift:82",
     "AppModel.swift:375"
    ],
    "args": [],
@@ -69337,7 +69326,7 @@
    "ko": "켜짐",
    "en": "On",
    "files": [
-    "PermissionOnboardingSheet.swift:209"
+    "PermissionOnboardingSheet.swift:211"
    ],
    "args": [],
    "targets": [
@@ -70788,7 +70777,7 @@
    "ko": "하루는 알아서 기록됩니다",
    "en": "Your day records itself",
    "files": [
-    "PermissionOnboardingSheet.swift:146"
+    "PermissionOnboardingSheet.swift:148"
    ],
    "args": [],
    "targets": [
@@ -71785,7 +71774,7 @@
    "files": [
     "FirstRunTutorialGuides.swift:543",
     "MapHomeView+Support2.swift:913",
-    "PermissionOnboardingSheet.swift:281"
+    "PermissionOnboardingSheet.swift:283"
    ],
    "args": [],
    "targets": [
@@ -71876,7 +71865,7 @@
    "ko": "현재 위치",
    "en": "Location",
    "files": [
-    "FirstRunGuideStage.swift:646",
+    "FirstRunGuideStage.swift:647",
     "MapHomeView+Support2.swift:400",
     "FirstRunTutorialGuides.swift:27"
    ],

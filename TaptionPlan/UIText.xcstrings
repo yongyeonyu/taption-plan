@@ -19790,6 +19790,83 @@
         }
       }
     },
+    "Pro 구매가 완료되었습니다.|Your Pro purchase is complete." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proの購入が完了しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro 购买已完成。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro 購買已完成。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Pro-Kauf ist abgeschlossen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre achat de Pro est terminé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’acquisto di Pro è completato."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu compra de Pro se ha completado."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua compra do Pro foi concluída."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã mua Pro thành công."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembelian Pro Anda selesai."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การซื้อ Pro เสร็จสมบูรณ์แล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी Pro खरीद पूरी हो गई।"
+          }
+        }
+      }
+    },
     "Pro 상태 확인 중|Checking Pro status" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19867,233 +19944,79 @@
         }
       }
     },
-    "Pro 영구 구매|Buy Pro permanently" : {
+    "Pro를 이용 중입니다|You own Pro" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proを永久版として購入"
+            "value" : "Proをご利用中です"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "永久购买 Pro"
+            "value" : "你已拥有 Pro"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "永久購買 Pro"
+            "value" : "你已擁有 Pro"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro dauerhaft kaufen"
+            "value" : "Pro ist aktiv"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acheter Pro définitivement"
+            "value" : "Vous avez Pro"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acquista Pro per sempre"
+            "value" : "Hai Pro"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprar Pro para siempre"
+            "value" : "Tienes Pro"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprar Pro para sempre"
+            "value" : "Você tem o Pro"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mua Pro vĩnh viễn"
+            "value" : "Bạn đã có Pro"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beli Pro selamanya"
+            "value" : "Anda memiliki Pro"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ซื้อ Pro แบบถาวร"
+            "value" : "คุณมี Pro แล้ว"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro हमेशा के लिए खरीदें"
-          }
-        }
-      }
-    },
-    "Pro 영구 구매가 완료되었습니다.|Your permanent Pro purchase is complete." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proの永久版の購入が完了しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已完成 Pro 永久购买。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已完成 Pro 永久購買。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein dauerhafter Pro-Kauf ist abgeschlossen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre achat définitif de Pro est terminé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'acquisto permanente di Pro è completato."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu compra permanente de Pro se ha completado."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sua compra permanente do Pro foi concluída."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn đã hoàn tất việc mua Pro vĩnh viễn."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pembelian Pro permanen Anda selesai."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ซื้อ Pro แบบถาวรเรียบร้อยแล้ว"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आपकी Pro की स्थायी खरीदारी पूरी हो गई।"
-          }
-        }
-      }
-    },
-    "Pro를 영구 이용 중입니다|You own Pro permanently" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proを永久にご利用中です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已永久拥有 Pro"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已永久擁有 Pro"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du besitzt Pro dauerhaft"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous possédez Pro définitivement"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Possiedi Pro per sempre"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tienes Pro para siempre"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você tem o Pro para sempre"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn sở hữu Pro vĩnh viễn"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anda memiliki Pro selamanya"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คุณเป็นเจ้าของ Pro ถาวร"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro हमेशा के लिए आपका है"
+            "value" : "आपके पास Pro है"
           }
         }
       }
@@ -32649,79 +32572,79 @@
         }
       }
     },
-    "{0}로 Pro 영구 구매|Buy Pro permanently for {0}" : {
+    "{0}로 Pro 구매|Buy Pro for {0}" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{0}でProを永久版として購入"
+            "value" : "{0}でProを購入"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以 {0} 永久购买 Pro"
+            "value" : "以 {0} 购买 Pro"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以 {0} 永久購買 Pro"
+            "value" : "以 {0} 購買 Pro"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro dauerhaft kaufen für {0}"
+            "value" : "Pro für {0} kaufen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acheter Pro définitivement pour {0}"
+            "value" : "Acheter Pro pour {0}"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acquista Pro per sempre a {0}"
+            "value" : "Acquista Pro a {0}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprar Pro para siempre por {0}"
+            "value" : "Comprar Pro por {0}"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprar Pro para sempre por {0}"
+            "value" : "Comprar Pro por {0}"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mua Pro vĩnh viễn với giá {0}"
+            "value" : "Mua Pro với giá {0}"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beli Pro selamanya seharga {0}"
+            "value" : "Beli Pro seharga {0}"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ซื้อ Pro แบบถาวรในราคา {0}"
+            "value" : "ซื้อ Pro ในราคา {0}"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{0} में Pro हमेशा के लिए खरीदें"
+            "value" : "{0} में Pro खरीदें"
           }
         }
       }
@@ -329484,6 +329407,83 @@
         }
       }
     },
+    "아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.|Long-press AI in the bottom bar to add one at this time and place." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下部バーの「AI」を長押しすると、今の時刻と場所にメモを追加できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按底部栏的“AI”，即可按当前时间和地点添加备忘。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長按底部列的「AI」，即可依目前時間和地點新增備忘。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte AI in der unteren Leiste gedrückt, um eine Notiz mit aktueller Zeit und aktuellem Ort hinzuzufügen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez AI dans la barre du bas pour ajouter une note à l’heure et au lieu actuels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto AI nella barra in basso per aggiungere un promemoria con ora e luogo attuali."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado AI en la barra inferior para añadir una nota con la hora y el lugar actuales."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque e segure AI na barra inferior para adicionar uma nota com a hora e o local atuais."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn giữ AI ở thanh dưới cùng để thêm ghi chú theo thời gian và vị trí hiện tại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekan lama AI di bilah bawah untuk menambahkan memo pada waktu dan tempat saat ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กด AI ที่แถบด้านล่างค้างไว้เพื่อเพิ่มบันทึกตามเวลาและสถานที่ปัจจุบัน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी के समय और जगह पर मेमो जोड़ने के लिए नीचे की पट्टी में AI को देर तक दबाएँ।"
+          }
+        }
+      }
+    },
     "아래 막대의 달력에서 지난 날을 찾아 고릅니다.|Find and pick past days with Calendar in the bottom bar." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -329557,83 +329557,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "नीचे के बार में कैलेंडर से बीते दिन खोजें और चुनें।"
-          }
-        }
-      }
-    },
-    "아래 막대의 메모를 누르면 지금 시각과 위치로 메모가 생깁니다.|Tap Memo in the bottom bar to add one at this time and place." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下部バーの「メモ」をタップすると、今の時刻と場所にメモを追加できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点按底部栏的“备忘”，即可在当前时间和位置添加备忘。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下底部列的「備忘」，即可在目前時間和位置新增備忘。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe in der unteren Leiste auf Memo, um eines für diese Zeit und diesen Ort hinzuzufügen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez Mémo dans la barre du bas pour en ajouter un à cette heure et à cet endroit."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tocca Memo nella barra in basso per aggiungerne uno a quest’ora e in questo luogo."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca Nota en la barra inferior para añadir una en esta hora y lugar."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em Nota na barra inferior para adicionar uma neste horário e local."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấn Ghi chú ở thanh dưới để thêm ghi chú tại thời điểm và nơi này."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ketuk Memo di bilah bawah untuk menambahkan memo pada waktu dan tempat ini."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แตะ โน้ต ในแถบด้านล่างเพื่อเพิ่มโน้ตในเวลาและสถานที่นี้"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस समय और जगह पर मेमो जोड़ने के लिए नीचे के बार में मेमो पर टैप करें।"
           }
         }
       }

@@ -36,7 +36,7 @@ enum FirstRunGuideCue: Hashable {
         case .play: [.play]
         case .record: [.record]
         case .calendar: [.calendar]
-        case .memoAdd: [.memo]
+        case .memoAdd: [.ai]
         case .summaryOpen: [.home]
         default: []
         }
@@ -606,8 +606,9 @@ private struct FirstRunClipSketch: View {
 
 /// 하단 막대 그림. 실제 단추를 그대로 써서 앱과 같은 모양을 유지한다.
 struct FirstRunBottomBarSketch: View {
+    /// 지금 하단 막대와 같은 순서(11-22 메모 → AI, DRL1213A05).
     enum Item: CaseIterable {
-        case menu, calendar, location, home, play, record, memo
+        case menu, calendar, location, ai, home, play, record
     }
 
     let highlights: Set<Item>
@@ -644,10 +645,10 @@ struct FirstRunBottomBarSketch: View {
                 MapHomeCalendarGlyph(date: date, language: language)
             }
         case .location: icon("location.fill", language.text("현재 위치", "Location"))
+        case .ai: icon("sparkles", language.text("AI", "AI"))
         case .home: icon("house.fill", language.text("집", "Home"))
         case .play: icon("play.fill", language.text("재생", "Play"))
         case .record: icon("record.circle", language.text("녹화", "Record"))
-        case .memo: icon("plus", language.text("메모", "Memo"))
         }
     }
 
