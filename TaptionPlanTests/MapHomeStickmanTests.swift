@@ -11,6 +11,22 @@ import TaptionPlanCore
 final class MapHomeStickmanTests: XCTestCase {
     private var testStart = Date()
 
+    /// 모자 SVG를 한 번만 비트맵으로 뽑아 두는 캐시(PRF1213A01).
+    func testHatIsRasterizedOnceAtTheDrawnSizeAndReused() throws {
+        let pointWidth: CGFloat = 11.8
+        let first = try XCTUnwrap(HwarangHatRaster.image(named: "Hat_kr_namsan", pointWidth: pointWidth))
+        // 3배 화면 × 1.5배 여유를 8픽셀 단위로 올린 폭, 높이는 모자 그림 비율(68:60).
+        let pixels = CGFloat(Int((pointWidth * HwarangHatRaster.pixelScale / 8).rounded(.up)) * 8)
+        XCTAssertEqual(first.size.width * first.scale, pixels)
+        XCTAssertEqual(first.size.height * first.scale, pixels * HwarangPainter.hatAspect, accuracy: 1)
+        XCTAssertNotNil(first.cgImage, "그릴 때 다시 벡터를 풀지 않도록 비트맵이어야 함")
+
+        // 같은 8픽셀 칸 안의 크기는 같은 그림을 다시 쓴다.
+        let again = try XCTUnwrap(HwarangHatRaster.image(named: "Hat_kr_namsan", pointWidth: pointWidth + 0.2))
+        XCTAssertTrue(first === again)
+        XCTAssertNil(HwarangHatRaster.image(named: "no-such-hat", pointWidth: pointWidth))
+    }
+
     override func setUp() {
         super.setUp()
         testStart = Date()

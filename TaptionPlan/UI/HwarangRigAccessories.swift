@@ -347,3 +347,39 @@ extension HwarangPainter {
         stroke(outline, max(outlineWidth * 0.66, 1.2)); addSmooth(shape); c.strokePath()
     }
 }
+
+extension HwarangPainter {
+    /// 머리 위 모자의 세계 좌표 폭과 높이 비율(68:60 그림).
+    static let hatWidth: CGFloat = 36, hatAspect: CGFloat = 60 / 68
+}
+
+/// 모자 SVG를 그리는 크기의 비트맵으로 한 번만 바꿔 둔다(PRF1213A01).
+/// 화랑이는 초당 24~30번 다시 그려지는데, 벡터 모자를 매번 그리면(CoreSVG) 가만히 있을 때 메인 스레드 일의 약 5분의 1이었다.
+/// 3배 화면(그림 내보내기도 3배 이하)에 머리 크기·회전 몫 1.5배를 더해 뽑아, 그려지는 크기보다 작지 않게 한다.
+@MainActor
+enum HwarangHatRaster {
+    static let pixelScale: CGFloat = 3 * 1.5
+    /// 메모리가 모자라면 시스템이 비운다. 비워지면 다음 그릴 때 다시 뽑는다.
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 32
+        return cache
+    }()
+
+    static func image(named name: String, pointWidth: CGFloat) -> UIImage? {
+        // 8픽셀 단위로 묶어, 표지 크기가 조금씩 달라도 같은 그림을 쓴다.
+        let pixels = max(8, Int((pointWidth * pixelScale / 8).rounded(.up)) * 8)
+        let key = "\(name)#\(pixels)" as NSString
+        if let hit = cache.object(forKey: key) { return hit }
+        guard let source = UIImage(named: name) else { return nil }
+        let size = CGSize(width: CGFloat(pixels), height: CGFloat(pixels) * HwarangPainter.hatAspect)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let raster = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            source.draw(in: CGRect(origin: .zero, size: size))
+        }
+        cache.setObject(raster, forKey: key)
+        return raster
+    }
+}

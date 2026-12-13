@@ -737,7 +737,7 @@ struct HwarangPainter {
         if let bow = coat.bow { bow_(bow, lineWidth: lineWidth) }
         if let hatImage {
             // 모자를 귀 사이 머리 위에 씌운다. 머리와 함께 기울고 돈다.
-            let w: CGFloat = 36, h = w * 60 / 68
+            let w = Self.hatWidth, h = w * Self.hatAspect
             UIGraphicsPushContext(c)
             hatImage.draw(in: CGRect(x: lerp(0, 3, t) - w / 2, y: -9.5 - h, width: w, height: h))
             UIGraphicsPopContext()
@@ -1177,11 +1177,11 @@ struct HwarangSceneView: View {
     static let hatHeadroom: CGFloat = 48
 
     var body: some View {
-        let hat = hatImage ?? hatAssetName.flatMap { UIImage(named: $0) }
-        let small = width < 70
-        let headroom = hat == nil ? 0 : Self.hatHeadroom
         let isWheel = scene == .wheel, coat = HwarangCoat.selected
         let scale = width / Self.worldWidth * (isWheel && keepsBodySize ? 1 / wheelScale : 1)
+        let hat = hatImage ?? hatAssetName.flatMap { HwarangHatRaster.image(named: $0, pointWidth: HwarangPainter.hatWidth * scale) }
+        let small = width < 70
+        let headroom = hat == nil ? 0 : Self.hatHeadroom
         let height = (Self.worldHeight + headroom) * scale
         let ground = ((isWheel ? wheelGround : groundY) + headroom - 8) * scale
         Canvas(rendersAsynchronously: rendersAsynchronously) { context, size in
