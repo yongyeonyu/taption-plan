@@ -193,7 +193,7 @@ extension AppModel {
             rollBackUnstoredWatchSummary(summary, version: version, previousVersion: previousVersion)
             return false
         }
-        Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
+        persistWatchSummaryHighWater(version, for: summary.sessionID)
         guard latestWatchSummaryVersion[summary.sessionID] == version else {
             return false
         }
@@ -234,7 +234,7 @@ extension AppModel {
               acceptsDataMutation(capturedAt: summary.endedAt) else {
             return false
         }
-        Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
+        persistWatchSummaryHighWater(version, for: summary.sessionID)
         if let previousVersion,
            appliedVersion.map({ $0 < previousVersion }) ?? true {
             let latest: TaptionWatchSensorSummary?
@@ -268,7 +268,7 @@ extension AppModel {
               acceptsDataMutation(capturedAt: summary.endedAt) else {
             return false
         }
-        Self.persistWatchSummaryHighWater(version, for: summary.sessionID)
+        persistWatchSummaryHighWater(version, for: summary.sessionID)
         return true
     }
 
@@ -764,11 +764,11 @@ extension AppModel {
         guard !restoredWatchSummarySessions.contains(sessionID) else { return }
 
         var restored = latestWatchSummaryVersion[sessionID]
-        let cached = Self.persistedWatchSummaryHighWater(for: sessionID)
+        let cached = persistedWatchSummaryHighWater(for: sessionID)
         if let saved = cached {
             restored = max(restored ?? saved, saved)
         }
-        let applied = Self.persistedAppliedWatchSummaryHighWater(
+        let applied = persistedAppliedWatchSummaryHighWater(
             for: sessionID
         )
         if let applied {
@@ -786,7 +786,7 @@ extension AppModel {
         }
         if let persisted {
             restored = max(restored ?? persisted, persisted)
-            Self.persistWatchSummaryHighWater(persisted, for: sessionID)
+            persistWatchSummaryHighWater(persisted, for: sessionID)
         }
 
         if let latest = latestWatchSummaryVersion[sessionID] {
@@ -806,11 +806,11 @@ extension AppModel {
                 || !finalizedWatchSummarySessionIDs.contains(summary.sessionID))
     }
 
-    private static func persistedWatchSummaryHighWater(
+    private func persistedWatchSummaryHighWater(
         for sessionID: UUID
     ) -> WatchSummaryVersion? {
-        let key = watchSummaryHighWaterKeyPrefix + sessionID.uuidString
-        guard let data = UserDefaults.standard.data(forKey: key) else {
+        let key = Self.watchSummaryHighWaterKeyPrefix + sessionID.uuidString
+        guard let data = userDefaults.data(forKey: key) else {
             return nil
         }
         return try? PropertyListDecoder().decode(
@@ -819,11 +819,11 @@ extension AppModel {
         )
     }
 
-    private static func persistedAppliedWatchSummaryHighWater(
+    private func persistedAppliedWatchSummaryHighWater(
         for sessionID: UUID
     ) -> WatchSummaryVersion? {
-        let key = watchSummaryAppliedHighWaterKeyPrefix + sessionID.uuidString
-        guard let data = UserDefaults.standard.data(forKey: key) else {
+        let key = Self.watchSummaryAppliedHighWaterKeyPrefix + sessionID.uuidString
+        guard let data = userDefaults.data(forKey: key) else {
             return nil
         }
         return try? PropertyListDecoder().decode(
@@ -841,15 +841,15 @@ extension AppModel {
             version
         )
         appliedWatchSummaryVersion[sessionID] = applied
-        Self.persistAppliedWatchSummaryHighWater(applied, for: sessionID)
+        persistAppliedWatchSummaryHighWater(applied, for: sessionID)
     }
 
-    private static func persistWatchSummaryHighWater(
+    private func persistWatchSummaryHighWater(
         _ version: WatchSummaryVersion,
         for sessionID: UUID
     ) {
-        let defaults = UserDefaults.standard
-        let key = watchSummaryHighWaterKeyPrefix + sessionID.uuidString
+        let defaults = userDefaults
+        let key = Self.watchSummaryHighWaterKeyPrefix + sessionID.uuidString
         if let current = persistedWatchSummaryHighWater(for: sessionID),
            current >= version {
             return
@@ -860,12 +860,12 @@ extension AppModel {
         defaults.set(data, forKey: key)
     }
 
-    private static func persistAppliedWatchSummaryHighWater(
+    private func persistAppliedWatchSummaryHighWater(
         _ version: WatchSummaryVersion,
         for sessionID: UUID
     ) {
-        let defaults = UserDefaults.standard
-        let key = watchSummaryAppliedHighWaterKeyPrefix + sessionID.uuidString
+        let defaults = userDefaults
+        let key = Self.watchSummaryAppliedHighWaterKeyPrefix + sessionID.uuidString
         if let current = persistedAppliedWatchSummaryHighWater(for: sessionID),
            current >= version {
             return
@@ -885,11 +885,11 @@ extension AppModel {
         )
     }
 
-    static func clearPersistedWatchSummaryHighWater() {
-        let defaults = UserDefaults.standard
+    func clearPersistedWatchSummaryHighWater() {
+        let defaults = userDefaults
         for key in defaults.dictionaryRepresentation().keys
-            where key.hasPrefix(watchSummaryHighWaterKeyPrefix)
-                || key.hasPrefix(watchSummaryAppliedHighWaterKeyPrefix) {
+            where key.hasPrefix(Self.watchSummaryHighWaterKeyPrefix)
+                || key.hasPrefix(Self.watchSummaryAppliedHighWaterKeyPrefix) {
             defaults.removeObject(forKey: key)
         }
     }

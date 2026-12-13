@@ -26,7 +26,7 @@
   "debt": {
     "try_optional": 1087,
     "static_var": 310,
-    "user_defaults_standard": 87,
+    "user_defaults_standard": 71,
     "json_serialization": 64,
     "url_request_init": 21,
     "any_view": 36,

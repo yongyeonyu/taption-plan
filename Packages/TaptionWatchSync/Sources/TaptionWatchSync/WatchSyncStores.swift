@@ -218,25 +218,25 @@ public enum WatchLaunchReportStore {
     private static let key = "TaptionPlan.watchLaunchReport"
     private static let dateKey = "TaptionPlan.watchLaunchReportDate"
 
-    public static func save(_ report: String) {
+    public static func save(_ report: String, defaults: UserDefaults = .standard) {
         let safe = TaptionWatchDiagnosticsPrivacy.redacted(report)
         guard !safe.isEmpty else { return }
-        UserDefaults.standard.set(safe, forKey: key)
-        UserDefaults.standard.set(Date.now, forKey: dateKey)
+        defaults.set(safe, forKey: key)
+        defaults.set(Date.now, forKey: dateKey)
     }
 
-    public static func read() -> (report: String, receivedAt: Date)? {
-        guard let report = UserDefaults.standard.string(forKey: key),
+    public static func read(defaults: UserDefaults = .standard) -> (report: String, receivedAt: Date)? {
+        guard let report = defaults.string(forKey: key),
               !report.isEmpty else {
             return nil
         }
-        let date = UserDefaults.standard.object(forKey: dateKey) as? Date
+        let date = defaults.object(forKey: dateKey) as? Date
         return (report, date ?? .now)
     }
 
-    public static func clear() {
-        UserDefaults.standard.removeObject(forKey: key)
-        UserDefaults.standard.removeObject(forKey: dateKey)
+    public static func clear(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: key)
+        defaults.removeObject(forKey: dateKey)
     }
 }
 

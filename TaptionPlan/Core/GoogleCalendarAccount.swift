@@ -56,7 +56,11 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
     private var accessTokenExpiry = Date.distantPast
     private var isConnecting = false
 
-    override init() {
+    /// 허락 범위를 적어 두는 저장소(TDB1213A05).
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         isConnected = Self.loadRefreshToken() != nil
         super.init()
     }
@@ -97,13 +101,13 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         guard Self.saveRefreshToken(refresh) else { throw GoogleCalendarError.requestFailed }
         accessToken = token.accessToken
         accessTokenExpiry = Self.expiry(afterSeconds: token.expiresIn)
-        Self.rememberScopes(token.scope)
+        rememberScopes(token.scope)
         isConnected = true
     }
 
     /// 일정 쓰기를 허락받았는지. 구글이 범위를 알려 주지 않은 예전 연결은 nil(넣어 보고 403이면 다시 연결을 안내한다).
     var canWriteEvents: Bool? {
-        guard isConnected, let scopes = UserDefaults.standard.string(forKey: Self.grantedScopesKey) else { return nil }
+        guard isConnected, let scopes = defaults.string(forKey: Self.grantedScopesKey) else { return nil }
         return Self.allowsWrite(scopes)
     }
 
@@ -111,9 +115,9 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
         scopes.split(separator: " ").contains { $0 == GoogleCalendarConfig.writeScope || $0 == "https://www.googleapis.com/auth/calendar" }
     }
 
-    private static func rememberScopes(_ scopes: String?) {
+    private func rememberScopes(_ scopes: String?) {
         guard let scopes, !scopes.isEmpty else { return }
-        UserDefaults.standard.set(scopes, forKey: grantedScopesKey)
+        defaults.set(scopes, forKey: Self.grantedScopesKey)
     }
 
     func disconnect() {
@@ -122,7 +126,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             Task { await Self.revoke(refresh) }
         }
         Self.deleteRefreshToken()
-        UserDefaults.standard.removeObject(forKey: Self.grantedScopesKey)
+        defaults.removeObject(forKey: Self.grantedScopesKey)
         accessToken = nil
         isConnected = false
     }
@@ -200,7 +204,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             // 접근 토큰만 버리고, 갱신마저 거절되면 그때 연결을 끊는다(validAccessToken, DBG1212A01).
             if status == 401 { dropAccessToken(); throw GoogleCalendarError.writeFailed }
             if Self.isScopeRefusal(status: status, reason: reason) {
-                UserDefaults.standard.set(GoogleCalendarConfig.readScope, forKey: Self.grantedScopesKey)
+                defaults.set(GoogleCalendarConfig.readScope, forKey: Self.grantedScopesKey)
                 throw GoogleCalendarError.writeScopeMissing
             }
             throw GoogleCalendarError.writeFailed
@@ -317,7 +321,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
             ], isRefresh: true)
             accessToken = token.accessToken
             accessTokenExpiry = Self.expiry(afterSeconds: token.expiresIn)
-            Self.rememberScopes(token.scope)
+            rememberScopes(token.scope)
             return token.accessToken
         } catch GoogleCalendarError.authExpired {
             forgetConnection()
@@ -334,7 +338,7 @@ final class GoogleCalendarAccount: NSObject, ASWebAuthenticationPresentationCont
     private func forgetConnection() {
         cachedCalendars = nil
         Self.deleteRefreshToken()
-        UserDefaults.standard.removeObject(forKey: Self.grantedScopesKey)
+        defaults.removeObject(forKey: Self.grantedScopesKey)
         accessToken = nil
         accessTokenExpiry = .distantPast
         isConnected = false

@@ -415,7 +415,7 @@ extension AppModel {
         latestWatchSummaryVersion.removeAll()
         appliedWatchSummaryVersion.removeAll()
         restoredWatchSummarySessions.removeAll()
-        Self.clearPersistedWatchSummaryHighWater()
+        clearPersistedWatchSummaryHighWater()
         finalizedWatchSummarySessionIDs.removeAll()
         pendingWatchActivitySuggestion = nil
         latestSensorReading = nil
