@@ -5,6 +5,18 @@ import TaptionWatchSync
 
 /// 값은 공용 함수로 합치기 전의 원본 함수로 뽑았다. 고치면 저장된 기록 ID가 깨진다.
 final class StableRecordIDTests: XCTestCase {
+    /// 등록 장소 열쇠는 머문 기록에 저장된다. 빠르게 만든 글자가 예전 식과 한 글자도 다르면 안 된다(PRF1213A01).
+    func testFrequentPlaceKeyMatchesTheLowercasedUUIDFormula() {
+        var ids = [UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+                   UUID(uuid: (255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255))]
+        ids += (0..<500).map { _ in UUID() }
+        for id in ids {
+            var place = FrequentPlace(kind: .home)
+            place.id = id
+            XCTAssertEqual(place.stablePlaceKey, "frequent-\(id.uuidString.lowercased())")
+        }
+    }
+
     func testDualFNVKeepsStoredIDs() {
         let expected: [(String, String)] = [
             ("", "25232284-E49C-52CB-87CA-EB85B179379E"),

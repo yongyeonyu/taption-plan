@@ -444,8 +444,10 @@ extension AppModel {
         }
         guard !homes.isEmpty else { return WatchHomeStays(homes: [], home: [], other: []) }
         var home: [TimeSpan] = [], other: [TimeSpan] = []
+        // 머문 곳마다 집 목록을 훑으며 열쇠 글자를 새로 만들던 것을, 이름·열쇠 모음으로 한 번에 본다(PRF1213A01).
+        let homeNames = Set(homes.map(\.name)), homeKeys = Set(homes.map(\.stablePlaceKey))
         for place in snapshot.places {
-            if homes.contains(where: { place.displayName == $0.name || place.placeKey == $0.stablePlaceKey }) {
+            if homeNames.contains(place.displayName) || homeKeys.contains(place.placeKey) {
                 home.append(place.span)
             } else {
                 other.append(place.span)
@@ -498,8 +500,9 @@ extension AppModel {
     func awayFromHomeSpans() -> [TimeSpan] {
         let homes = snapshot.settings.frequentPlaces.filter { $0.kind == .home }
         guard !homes.isEmpty else { return [] }
+        let homeNames = Set(homes.map(\.name)), homeKeys = Set(homes.map(\.stablePlaceKey))
         let stays = snapshot.places.filter { place in
-            !homes.contains { place.displayName == $0.name || place.placeKey == $0.stablePlaceKey }
+            !(homeNames.contains(place.displayName) || homeKeys.contains(place.placeKey))
         }.map(\.span)
         let rides = snapshot.travel.filter { $0.mode != .walking && $0.mode != .running }.map(\.span)
         return stays + rides

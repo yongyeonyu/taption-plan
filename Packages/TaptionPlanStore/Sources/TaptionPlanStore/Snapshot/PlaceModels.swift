@@ -501,8 +501,28 @@ public struct FrequentPlace: Identifiable, Codable, Hashable, Sendable {
         FrequentPlace(kind: .exercise),
     ]
 
+    /// `"frequent-" + id.uuidString.lowercased()`와 같은 글자. 날짜를 바꿀 때 머문 곳마다 여러 번 불려
+    /// `uuidString`(문자열 만들기)과 `lowercased()`가 날짜 바꾸기 끊김 표본에 잡혀, 바이트를 바로 쓴다(PRF1213A01).
     public var stablePlaceKey: String {
-        "frequent-\(id.uuidString.lowercased())"
+        Self.stablePlaceKey(for: id)
+    }
+
+    public static func stablePlaceKey(for id: UUID) -> String {
+        let prefix: StaticString = "frequent-"
+        let hex: StaticString = "0123456789abcdef"
+        return withUnsafeBytes(of: id.uuid) { bytes in
+            String(unsafeUninitializedCapacity: prefix.utf8CodeUnitCount + 36) { out in
+                var n = 0
+                for i in 0..<prefix.utf8CodeUnitCount { out[n] = prefix.utf8Start[i]; n += 1 }
+                for (i, byte) in bytes.enumerated() {
+                    if i == 4 || i == 6 || i == 8 || i == 10 { out[n] = UInt8(ascii: "-"); n += 1 }
+                    out[n] = hex.utf8Start[Int(byte >> 4)]
+                    out[n + 1] = hex.utf8Start[Int(byte & 0x0F)]
+                    n += 2
+                }
+                return n
+            }
+        }
     }
 
     public var floorCalibration: FloorCalibration? {
