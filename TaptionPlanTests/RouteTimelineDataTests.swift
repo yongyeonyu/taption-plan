@@ -513,6 +513,43 @@ final class RouteTimelineDataTests: XCTestCase {
         )
     }
 
+    /// 들어온 순서를 지키는 합치기가 예전 사전 방식과 같은 결과를 내는지(PRF1213A06).
+    /// 같은 id는 나중 것, 같은 시각은 id 순, 하루 밖·잘못된 시각은 뺀다. 정렬된 입력과 뒤섞인 입력을 모두 본다.
+    func testMapRouteMergeMatchesDictionaryMergeOnDuplicatesTiesAndShuffles() {
+        let day = TimeSpan(start: date(0), end: date(1_439))
+        let ids = (0..<40).map { _ in UUID() }
+        for round in 0..<60 {
+            var rng = RouteMergeSeededGenerator(state: UInt64(round) &* 0x9E37_79B9_7F4A_7C15 &+ 1)
+            func make(_ count: Int) -> [SensorReading] {
+                var values = (0..<count).map { _ in
+                    reading(Int.random(in: -30...1_470, using: &rng), latitude: Double.random(in: 36...38, using: &rng),
+                            id: ids.randomElement(using: &rng)!)
+                }
+                if round.isMultiple(of: 2) { values.sort { $0.timestamp < $1.timestamp } } else { values.shuffle(using: &rng) }
+                return values
+            }
+            var existing = make(Int.random(in: 0...60, using: &rng))
+            if round.isMultiple(of: 5), !existing.isEmpty { existing[0].timestamp = Date(timeIntervalSince1970: -1) }
+            let loaded = make(Int.random(in: 0...60, using: &rng))
+            XCTAssertEqual(
+                MapHomeRouteReadingsPolicy.merging(existing: existing, loaded: loaded, in: day),
+                dictionaryMerge(existing: existing, loaded: loaded, in: day),
+                "round \(round)"
+            )
+        }
+    }
+
+    /// PRF1213A06 전의 합치기(사전에 넣었다 꺼내 처음부터 정렬). 결과 비교용.
+    private func dictionaryMerge(existing: [SensorReading], loaded: [SensorReading], in span: TimeSpan) -> [SensorReading] {
+        var readingsByID: [UUID: SensorReading] = [:]
+        for reading in existing + loaded where RouteTimelineTimestamp.isValid(reading.timestamp) && span.contains(reading.timestamp) {
+            readingsByID[reading.id] = reading
+        }
+        return readingsByID.values.sorted {
+            $0.timestamp == $1.timestamp ? $0.id.uuidString < $1.id.uuidString : $0.timestamp < $1.timestamp
+        }
+    }
+
     func testMapRouteTaskUsesCalendarDayKey() {
         let first = date(30)
         let second = date(1_200)
@@ -4757,5 +4794,16 @@ final class MapHomePawprintInteractionTests: XCTestCase {
         XCTAssertEqual(cleared.metrics["handle_ratio"], -1)
         XCTAssertEqual(cleared.fields["selected"], "none")
         XCTAssertEqual(cleared.fields["window"], "0-1440")
+    }
+}
+
+private struct RouteMergeSeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }

@@ -19,21 +19,29 @@ enum MapHomeRouteReadingsPolicy {
         loaded: [SensorReading],
         in span: TimeSpan
     ) -> [SensorReading] {
-        var readingsByID: [UUID: SensorReading] = [:]
-        for reading in existing where RouteTimelineTimestamp.isValid(reading.timestamp)
+        // 같은 id는 나중 것(loaded)이 이긴다. 사전의 값 순서는 뒤섞여 정렬이 처음부터 다시 했는데,
+        // 들어온 순서(이미 시간순인 두 묶음)를 지키면 정렬이 거의 한 번 훑기로 끝난다. id가 겹치지 않아
+        // (시각, id) 순서는 하나뿐이라 결과는 같다(PRF1213A06).
+        var merged: [SensorReading] = []
+        merged.reserveCapacity(existing.count + loaded.count)
+        var indexByID: [UUID: Int] = [:]
+        indexByID.reserveCapacity(existing.count + loaded.count)
+        for reading in [existing, loaded].joined() where RouteTimelineTimestamp.isValid(reading.timestamp)
             && span.contains(reading.timestamp) {
-            readingsByID[reading.id] = reading
+            if let index = indexByID[reading.id] {
+                merged[index] = reading
+            } else {
+                indexByID[reading.id] = merged.count
+                merged.append(reading)
+            }
         }
-        for reading in loaded where RouteTimelineTimestamp.isValid(reading.timestamp)
-            && span.contains(reading.timestamp) {
-            readingsByID[reading.id] = reading
-        }
-        return readingsByID.values.sorted {
+        merged.sort {
             if $0.timestamp == $1.timestamp {
                 return $0.id.uuidString < $1.id.uuidString
             }
             return $0.timestamp < $1.timestamp
         }
+        return merged
     }
 
     static func clampedTimelineDate(

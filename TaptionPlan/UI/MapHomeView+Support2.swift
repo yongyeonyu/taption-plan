@@ -726,7 +726,8 @@ extension MapHomeView {
             expectedMonthPay: settings.monthAccumOverride > 0 ? settings.monthAccumOverride : expectedPay,
             pastMonthWorkSeconds: pastMonths
         )
-        if live != salaryLive { salaryLive = live }
+        // 일하는 중이 아니면 잰 시각만 다른 새 값은 화면·잠금 화면·워치에 같은 글자를 보인다. 넣으면 홈 전체를 다시 그렸다(PRF1213A06).
+        if !live.showsSame(as: salaryLive) { salaryLive = live }
         // 선택한 날짜가 오늘이면 같은 키라 사전 리터럴로 만들면 중복 키로 멈춘다(오늘 값이 이긴다).
         var spans = [selectedDay: counted.selectedSpans]
         spans[calendar.startOfDay(for: now)] = counted.todaySpans

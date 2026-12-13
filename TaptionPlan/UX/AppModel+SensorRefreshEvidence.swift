@@ -201,12 +201,15 @@ extension AppModel {
         _ summaries: [TaptionWatchSensorSummary]
     ) async {
         // 받을 때와 같은 심박·걸음 근거로 다시 판정해야 결과가 뒤바뀌지 않는다.
-        let vitals = await watchChunkVitals(for: summaries)
+        // 집 체류는 전체 장소를 한 번 훑어 만든다. 심박을 읽는 사이 장소가 바뀌면 다시 만든다(PRF1213A06).
+        let staysRevision = snapshotRevision
+        var stays = watchHomeStays()
+        let vitals = await watchChunkVitals(for: summaries, stays: stays)
         guard !Task.isCancelled, acceptsDataMutation() else { return }
         // 모아서 한 번만 쓴다. 쓸 때마다 전체 기록을 견주고 화면에 알렸다(PRF1202A01).
         // 묶음마다 전체 기록을 거르고 정렬하지 않게, 묶음이 건드릴 수 있는 기록만 떼어 그 안에서 반영한다(PRF1211A02).
         // 엔진이 보는 것은 같은 세션(id·sensorChunkID)의 기록과 묶음 시각 언저리의 기록뿐이다.
-        let stays = watchHomeStays()
+        if snapshotRevision != staysRevision { stays = watchHomeStays() }
         let touched = WatchSummaryScope(summaries)
         var actuals = snapshot.actuals.filter(touched.contains)
         let untouched = actuals.isEmpty ? snapshot.actuals : snapshot.actuals.filter { !touched.contains($0) }

@@ -86,6 +86,30 @@ extension FeatureEngineTests {
         XCTAssertEqual(Set(ids).count, ids.count)
     }
 
+    /// 일하는 중이 아니면 잰 시각만 다른 연봉 값은 같은 값으로 본다(PRF1213A06). 홈 전체를 다시 그리지 않으려는 비교다.
+    func testSalaryLiveIgnoresMeasuredAtOnlyWhileNotWorking() {
+        let now = Date(timeIntervalSince1970: 1_797_000_000)
+        func live(working: Bool, seconds: TimeInterval = 3_600, at date: Date, rate: Double = 10_000) -> MapHomeSalaryPolicy.Live {
+            MapHomeSalaryPolicy.Live(
+                todayWorkSeconds: seconds, measuredAt: date, isWorking: working, hourlyRate: rate,
+                month: MapHomeSalaryPolicy.MonthSummary(workSeconds: 36_000, commuteSeconds: 0, earnings: 100_000, effectiveHourlyRate: nil),
+                showsNet: false, projectedMonthWorkSeconds: 72_000, expectedMonthPay: 3_000_000
+            )
+        }
+        let later = now.addingTimeInterval(30)
+        XCTAssertTrue(live(working: false, at: later).showsSame(as: live(working: false, at: now)))
+        XCTAssertFalse(live(working: true, at: later).showsSame(as: live(working: true, at: now)), "일하는 중이면 시각으로 더한다")
+        XCTAssertFalse(live(working: false, at: later).showsSame(as: live(working: true, at: now)))
+        XCTAssertFalse(live(working: false, seconds: 3_660, at: later).showsSame(as: live(working: false, at: now)))
+        XCTAssertFalse(live(working: false, at: later, rate: 11_000).showsSame(as: live(working: false, at: now)))
+        XCTAssertFalse(live(working: false, at: now).showsSame(as: nil))
+        // 보이는 글자가 정말 같은지: 일하지 않을 때 지도 카운터는 잰 시각을 쓰지 않는다.
+        XCTAssertEqual(
+            MapHomeSalaryPolicy.liveWorkSeconds(base: 3_600, baseDate: now, isWorking: false, now: later.addingTimeInterval(500), tick: 10),
+            MapHomeSalaryPolicy.liveWorkSeconds(base: 3_600, baseDate: later, isWorking: false, now: later.addingTimeInterval(500), tick: 10)
+        )
+    }
+
     @MainActor
     func testStickmanFeetMatchStoredCoordinateOnEveryMapRenderer() {
         let offset = MapHomeStickmanAnnotationLayout.centerOffset

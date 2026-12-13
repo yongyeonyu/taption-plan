@@ -1025,10 +1025,11 @@ extension AppModel {
     /// 읽지 못하면 비어 있고, 판정은 가속도만으로 한다(WSN1112A02).
     func watchChunkVitals(
         for summaries: [TaptionWatchSensorSummary],
-        atHome: Bool? = nil
+        atHome: Bool? = nil,
+        stays knownStays: WatchHomeStays? = nil
     ) async -> [UUID: WatchChunkVitals] {
         guard snapshot.settings.healthEnabled else { return [:] }
-        let stays = atHome == nil ? watchHomeStays() : nil
+        let stays = atHome == nil ? knownStays ?? watchHomeStays() : nil
         let ambient = summaries.filter {
             $0.isAmbient == true && (atHome ?? isWatchSummaryAtHome($0, stays: stays))
         }

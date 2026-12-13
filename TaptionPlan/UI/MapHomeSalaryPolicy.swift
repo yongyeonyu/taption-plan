@@ -519,6 +519,16 @@ enum MapHomeSalaryPolicy {
         var expectedMonthPay: Double
         /// 지난 석 달 근무 시간(월 키 → 초). 설정 화면의 월급 기록 입력에 보여 준다.
         var pastMonthWorkSeconds: [String: TimeInterval] = [:]
+
+        /// 보이는 값이 같은지. 일하는 중이 아니면 잰 시각(`measuredAt`)은 지도 카운터·잠금 화면·워치 어디서도
+        /// 더하지 않아(`liveWorkSeconds`, `SensorCollectionSalaryText`) 그것만 다르면 같은 값으로 본다(PRF1213A06).
+        func showsSame(as other: Live?) -> Bool {
+            guard let other else { return false }
+            guard !isWorking, !other.isWorking else { return self == other }
+            var aligned = other
+            aligned.measuredAt = measuredAt
+            return self == aligned
+        }
     }
 
     /// 앱 언어를 따르는 통화로 표시한다. 숫자는 환산하지 않는다.

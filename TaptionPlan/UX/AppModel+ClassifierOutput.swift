@@ -115,24 +115,31 @@ extension AppModel {
                 && !ActualRecord.userOwned($0, activityCorrections: snapshot.settings.activityCorrections)
                 && UnobservedAppSpans.covers(unobserved, $0.span(asOf: span.end))
         }.map(\.id)
-        if !stale.isEmpty { let staleIDs = Set(stale); snapshot.actuals.removeAll { staleIDs.contains($0.id) } }
+        // 지우기·넣기·정렬을 사본에서 하고 한 번만 넣는다. 한 줄씩 스냅숏에 쓰면 그때마다 기록 배열을 통째로 복사하고
+        // 스냅숏 전체를 견주고 화면에 알렸다(PRF1213A06).
+        var actuals = snapshot.actuals
+        if !stale.isEmpty { let staleIDs = Set(stale); actuals.removeAll { staleIDs.contains($0.id) } }
         // Sparse refreshes are not evidence that an earlier inference vanished.
-        guard !fresh.isEmpty else { return }
+        guard !fresh.isEmpty else {
+            if !stale.isEmpty { snapshot.actuals = actuals }
+            return
+        }
         let merged = ActivityClassificationLockEngine
             .mergingLockedClassifications(
                 existing: existing,
                 fresh: fresh,
                 inside: span
             )
-        snapshot.actuals.removeAll {
+        actuals.removeAll {
             AutomaticModelVersion.matches($0.modelVersion, TaptionActivityEngineAdapter.inferredGapModelVersion)
                 && $0.span(asOf: span.end).intersection(with: span) != nil
         }
-        snapshot.actuals.append(contentsOf: merged)
-        snapshot.actuals.sort {
+        actuals.append(contentsOf: merged)
+        actuals.sort {
             if $0.startedAt != $1.startedAt { return $0.startedAt < $1.startedAt }
             return $0.id.uuidString < $1.id.uuidString
         }
+        snapshot.actuals = actuals
         TaptionDiagnosticsLog.record(
             "sensor_activity_gap_inference_completed",
             fields: [
@@ -309,7 +316,9 @@ extension AppModel {
         // 실제로 들여다본 구간과 새로 만든 기록의 구간만 갈아끼운다.
         let refreshed = stableContextRecords.map { $0.span(asOf: span.end) }
             + [evidence].compactMap { $0?.intersection(with: span) }
-        snapshot.actuals.removeAll { actual in
+        // 사본에서 고치고 한 번만 넣는다(PRF1213A06, 위 `applyInferredGapRecords`와 같은 까닭).
+        var actuals = snapshot.actuals
+        actuals.removeAll { actual in
             guard actual.source == .location,
                   AutomaticModelVersion.matches(actual.modelVersion, StationaryContextClassifier.modelVersion),
                   !isAutomaticRestaurantMeal(actual) else {
@@ -320,14 +329,16 @@ extension AppModel {
                 $0.intersection(with: stored) != nil
             }
         }
-        guard !stableContextRecords.isEmpty else { return }
-        snapshot.actuals = StationaryContextActualEngine
-            .suppressingStationaryMotion(
-                snapshot.actuals,
-                coveredBy: stableContextRecords,
-                asOf: span.end
-            ) + stableContextRecords
-        snapshot.actuals.sort { $0.startedAt < $1.startedAt }
+        if !stableContextRecords.isEmpty {
+            actuals = StationaryContextActualEngine
+                .suppressingStationaryMotion(
+                    actuals,
+                    coveredBy: stableContextRecords,
+                    asOf: span.end
+                ) + stableContextRecords
+            actuals.sort { $0.startedAt < $1.startedAt }
+        }
+        snapshot.actuals = actuals
     }
 
     private func applyPlaceActivityRecords(
@@ -340,13 +351,14 @@ extension AppModel {
             TaptionActivityEngineAdapter.placeActivityActual(
                 for: stay, registeredKind: kinds[stay.placeKey], inside: span)
         }
-        snapshot.actuals = PlaceActivityRefreshEngine.merge(
+        var actuals = PlaceActivityRefreshEngine.merge(
             existing: snapshot.actuals, candidates: candidates, inside: span,
             suppressedIDs: snapshot.settings.suppressedActualIDs)
-        snapshot.actuals.sort {
+        actuals.sort {
             if $0.startedAt != $1.startedAt { return $0.startedAt < $1.startedAt }
             return $0.id.uuidString < $1.id.uuidString
         }
+        snapshot.actuals = actuals
     }
 
     private func isAutomaticRestaurantMeal(_ actual: ActualRecord) -> Bool {
