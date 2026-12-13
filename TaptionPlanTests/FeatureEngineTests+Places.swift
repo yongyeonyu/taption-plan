@@ -3388,4 +3388,34 @@ extension FeatureEngineTests {
         XCTAssertEqual(result.first?.span, grown.span)
         XCTAssertEqual(PlaceStay.keepingIDs([grown], of: [old, stay("a", from: 0, minutes: 5)]).map(\.id), [grown.id])
     }
+
+    /// 다시 만든 하루를 모든 날의 배열에 끼워 넣는다(PRF1213A01).
+    /// 구간과 겹치는 것만 갈아끼우고 시작 순으로 둔다. 뒤 스레드에서 만들어도 결과가 같다.
+    func testSensorDayRecordsReplaceOnlyTheRebuiltSpanAndStaySorted() async {
+        let start = Date(timeIntervalSince1970: 1_792_300_000)
+        func at(_ hour: Double) -> Date { start.addingTimeInterval(hour * 3_600) }
+        func stay(_ key: String, _ hour: Double) -> PlaceStay {
+            PlaceStay(placeKey: key, displayName: key, floor: nil, span: TimeSpan(start: at(hour), end: at(hour + 0.5)),
+                      confidence: ConfidenceLevel(score: 0.8), point: nil)
+        }
+        func move(_ hour: Double) -> TravelSegment {
+            TravelSegment(mode: .walking, span: TimeSpan(start: at(hour), end: at(hour + 0.2)), distanceMeters: 300, confidence: .high, evidence: [], isConfirmed: false)
+        }
+        let day = TimeSpan(start: at(24), end: at(48))
+        let inside = stay("b", 30)
+        let base = SensorDayRecords(places: [stay("c", 50), stay("a", 2), inside], travel: [move(50), move(30)], floorTransitions: [])
+        let fresh = SensorDayRecords(places: [stay("b", 30), stay("d", 26)], travel: [move(27)], floorTransitions: [])
+
+        let merged = SensorDayRecords.merging(fresh, into: base, inside: day, replacing: true, sleepSessions: [])
+        XCTAssertEqual(merged.places.map(\.placeKey), ["a", "d", "b", "c"])
+        XCTAssertEqual(merged.places[2].id, inside.id, "같은 곳·같은 시작이면 예전 id를 이어받는다")
+        XCTAssertEqual(merged.travel.map(\.span.start), [at(27), at(50)])
+        let sortedOnly = SensorDayRecords.merging(fresh, into: base, inside: day, replacing: false, sleepSessions: [])
+        XCTAssertEqual(sortedOnly.places.map(\.placeKey), ["a", "b", "c"], "위치 근거가 없으면 정렬만 한다")
+        XCTAssertEqual(sortedOnly.travel.map(\.span.start), [at(30), at(50)])
+
+        let background = await SensorDayRecords.mergingInBackground(fresh, into: base, inside: day, replacing: true, sleepSessions: [])
+        XCTAssertEqual(background.places, merged.places)
+        XCTAssertEqual(background.travel, merged.travel)
+    }
 }

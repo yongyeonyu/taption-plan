@@ -20,6 +20,50 @@ struct SensorDayDerivation {
     let previousSubwaySegments: [TravelSegment]
 }
 
+/// 장소·이동·층 기록 세 배열. 다시 만든 하루를 모든 날의 배열에 끼워 넣는다(PRF1213A01).
+struct SensorDayRecords: Sendable {
+    var places: [PlaceStay]
+    var travel: [TravelSegment]
+    var floorTransitions: [FloorTransition]
+
+    init(places: [PlaceStay], travel: [TravelSegment], floorTransitions: [FloorTransition]) {
+        self.places = places
+        self.travel = travel
+        self.floorTransitions = floorTransitions
+    }
+
+    init(_ snapshot: TaptionDataSnapshot) {
+        self.init(places: snapshot.places, travel: snapshot.travel, floorTransitions: snapshot.floorTransitions)
+    }
+
+    nonisolated static func mergingInBackground(
+        _ fresh: SensorDayRecords, into base: SensorDayRecords, inside span: TimeSpan, replacing: Bool, sleepSessions: [SleepSession]
+    ) async -> SensorDayRecords {
+        merging(fresh, into: base, inside: span, replacing: replacing, sleepSessions: sleepSessions)
+    }
+
+    /// `replacing`이면 그 구간과 겹치는 기록을 새 값으로 갈아끼우고, 아니면 정렬만 한다.
+    static func merging(
+        _ fresh: SensorDayRecords, into base: SensorDayRecords, inside span: TimeSpan, replacing: Bool, sleepSessions: [SleepSession]
+    ) -> SensorDayRecords {
+        var next = base
+        if replacing {
+            next.travel.removeAll { $0.span.intersection(with: span) != nil }
+            let replacedPlaces = next.places.filter { $0.span.intersection(with: span) != nil }
+            next.places.removeAll { $0.span.intersection(with: span) != nil }
+            next.floorTransitions.removeAll { $0.span.intersection(with: span) != nil }
+            next.places.append(contentsOf: PlaceStay.keepingIDs(fresh.places, of: replacedPlaces))
+            next.floorTransitions.append(contentsOf: fresh.floorTransitions)
+            next.travel.append(contentsOf: SleepTravelReconciliationEngine
+                .removingAutomaticTravel(fresh.travel, sessions: sleepSessions, inside: span))
+        }
+        next.places.sort { $0.span.start < $1.span.start }
+        next.travel.sort { $0.span.start < $1.span.start }
+        next.floorTransitions.sort { $0.span.start < $1.span.start }
+        return next
+    }
+}
+
 extension AppModel {
     /// 입력 지문이 같은 날. 경로와 장소는 그대로 두고 자동 분류와 이름만 다시 붙인다.
     func refreshUnchangedSensorDay(
@@ -99,7 +143,7 @@ extension AppModel {
             derivation, evidence: evidence, route: route,
             persisted: hasPrimaryLocationEvidence
         )
-        commitSensorDay(derivation, inside: span, replacing: hasPrimaryLocationEvidence)
+        await commitSensorDay(derivation, inside: span, replacing: hasPrimaryLocationEvidence)
 
         // 이번 갱신에서 만든 이동과 장소를 모두 확정한 다음에 정지 구간
         // 문맥을 붙인다. 예전 이동만 보고 있으면 "대기"를 찾을 수 없었다.
@@ -441,32 +485,26 @@ extension AppModel {
     }
 
     /// 하루 구간의 이동·장소·층을 새 값으로 갈아끼운다. 위치 근거가 없으면 정렬만 한다.
+    /// 모든 날의 배열을 거르고 정렬해 날짜를 바꿀 때 메인 스레드를 한 번에 20~36ms 막았다. 뒤에서 만들고 넣기만 메인에서 한다(PRF1213A01).
     private func commitSensorDay(
         _ derivation: SensorDayDerivation,
         inside span: TimeSpan,
         replacing hasPrimaryLocationEvidence: Bool
-    ) {
+    ) async {
+        let fresh = SensorDayRecords(places: derivation.places, travel: derivation.travel, floorTransitions: derivation.floors)
+        let revision = snapshotRevision, sessions = sleepSessions
+        var records = await SensorDayRecords.mergingInBackground(
+            fresh, into: SensorDayRecords(snapshot), inside: span, replacing: hasPrimaryLocationEvidence, sleepSessions: sessions
+        )
+        // 뒤에서 만드는 사이 기록이 바뀌었으면 지금 기록으로 메인에서 다시 만든다(예전과 같은 결과).
+        if snapshotRevision != revision || sleepSessions != sessions {
+            records = SensorDayRecords.merging(fresh, into: SensorDayRecords(snapshot), inside: span, replacing: hasPrimaryLocationEvidence, sleepSessions: sleepSessions)
+        }
         // 쓰기마다 didSet이 돌지 않게 모아서 한 번에 넣는다.
         var nextSnapshot = snapshot
-        if hasPrimaryLocationEvidence {
-            nextSnapshot.travel.removeAll {
-                $0.span.intersection(with: span) != nil
-            }
-            let replacedPlaces = nextSnapshot.places.filter { $0.span.intersection(with: span) != nil }
-            nextSnapshot.places.removeAll {
-                $0.span.intersection(with: span) != nil
-            }
-            nextSnapshot.floorTransitions.removeAll {
-                $0.span.intersection(with: span) != nil
-            }
-            nextSnapshot.places.append(contentsOf: PlaceStay.keepingIDs(derivation.places, of: replacedPlaces))
-            nextSnapshot.floorTransitions.append(contentsOf: derivation.floors)
-            nextSnapshot.travel.append(contentsOf: SleepTravelReconciliationEngine
-                .removingAutomaticTravel(derivation.travel, sessions: sleepSessions, inside: span))
-        }
-        nextSnapshot.places.sort { $0.span.start < $1.span.start }
-        nextSnapshot.travel.sort { $0.span.start < $1.span.start }
-        nextSnapshot.floorTransitions.sort { $0.span.start < $1.span.start }
+        nextSnapshot.places = records.places
+        nextSnapshot.travel = records.travel
+        nextSnapshot.floorTransitions = records.floorTransitions
         snapshot = nextSnapshot
     }
 
