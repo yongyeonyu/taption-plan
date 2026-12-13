@@ -79,6 +79,8 @@ struct TravelRailContext: Sendable {
     public let coordinateTrajectorySignal: Bool
     public let trustedStationSequence: Bool
     public let stationToStationSubway: Bool
+    /// 정확한 GPS가 내내 이어졌고 지나간 역마다 서지 않은 지상 도로 이동(SUB1213A01).
+    public let surfaceRoadTrack: Bool
     public let subwayWiFiStreak: Int
     public let userStationIndependentSignals: Int
     public let latestSubwayWiFi: SensorReading?
@@ -605,8 +607,13 @@ extension TravelModeClassifier {
             || userStationRouteConfirmation
             || stationStopConfirmation
             || subwayWiFiSignal
+        // 지하철 노선 후보가 있을 때만 본다. 지하철 Wi-Fi가 이어졌으면 지하철 쪽 근거가 더 직접적이다.
+        let surfaceRoadTrack = !subwayWiFiSignal && resolvedSubwayRoute.map {
+            SurfaceRoadTrack.isSurfaceRoad(ordered, span: base.inferenceSpan, route: $0)
+        } == true
         let stationToStationSubway = railStations.count >= 2
             && resolvedSubwayRoute != nil
+            && !surfaceRoadTrack
             && railContext
             && trustedStationSequence
             && (
@@ -655,6 +662,7 @@ extension TravelModeClassifier {
             coordinateTrajectorySignal: coordinateTrajectorySignal,
             trustedStationSequence: trustedStationSequence,
             stationToStationSubway: stationToStationSubway,
+            surfaceRoadTrack: surfaceRoadTrack,
             subwayWiFiStreak: subwayWiFiStreak,
             userStationIndependentSignals: userStationIndependentSignals,
             latestSubwayWiFi: latestSubwayWiFi,
@@ -860,7 +868,8 @@ extension TravelModeClassifier {
            trustedStationSequence,
            railStations.count >= 2,
            hasSubwayAltitudeChange,
-           (repeatedRailMatch || stationAltitudeDrop || undergroundDescent) {
+           (repeatedRailMatch || stationAltitudeDrop || undergroundDescent),
+           !rail.surfaceRoadTrack {
             var evidence = [
                 "지하철 노선 후보 확정",
                 "노선 " + resolvedSubwayRoute.lineNames.joined(separator: " → "),
@@ -1105,6 +1114,8 @@ extension TravelModeClassifier {
         ))
         let subwayNotProven = !missingSubwayConditions.isEmpty
             && board.candidates.removeValue(forKey: .subway) != nil
+        let surfaceRoadSubway = rail.surfaceRoadTrack
+            && board.candidates.removeValue(forKey: .subway) != nil
         if board.candidates.isEmpty {
             board.add(
                 displacementSpeed > 8.5 ? .car : .cycling,
@@ -1133,6 +1144,9 @@ extension TravelModeClassifier {
         var winnerEvidence = winner.value.1
         if rejectedSubway || stationToStationSubway && !hasSubwayAltitudeChange {
             winnerEvidence.append(Self.noAltitudeChangeEvidence)
+        }
+        if surfaceRoadSubway || rail.surfaceRoadTrack && subwayNotProven {
+            winnerEvidence.append(Self.surfaceRoadEvidence)
         }
         if subwayNotProven, !rejectedSubway {
             winnerEvidence.append("지하철 조건 부족: " + missingSubwayConditions.joined(separator: ", "))

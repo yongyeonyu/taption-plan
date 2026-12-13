@@ -10,6 +10,8 @@ public struct TravelModeClassifier: Sendable {
     public static let subwayAltitudeChangeMeters = 5.0
     public static let subwayAltitudeWindow: TimeInterval = 20 * 60
     public static let noAltitudeChangeEvidence = "고도 변화 없음 · 지하철 제외"
+    /// 정확한 GPS가 내내 이어졌고 지나간 역마다 서지 않았다(SUB1213A01).
+    public static let surfaceRoadEvidence = "지상 연속 GPS · 역 정차 없음 · 지하철 제외"
     /// iPhone 모션이 차량이라고 말한 고신뢰 자동차. 예전 자동 지하철이 이 판정을 덮지 못한다(EXP1029A01).
     /// 근거 문자열만으로 가르는 이유: 모션 없이 속도만 본 자동차(지하 GPS 튐)는 여전히 지하철이 이긴다.
     public static func isMotionBackedCar(_ segment: TravelSegment) -> Bool {

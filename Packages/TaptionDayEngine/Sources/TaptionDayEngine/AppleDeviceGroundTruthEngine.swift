@@ -421,7 +421,8 @@ public enum AppleDeviceGroundTruthEngine: Sendable {
         let trajectorySubwaySegments = stabilizedSubwaySegments(
             detected: detectedSubwaySegments,
             preserved: preservedSubwaySegments,
-            freshVehicle: gpsSegments.filter(TravelModeClassifier.isMotionBackedCar)
+            freshVehicle: gpsSegments.filter(TravelModeClassifier.isMotionBackedCar),
+            readings: readings
         )
             .map { segment in
                 guard let matched = gpsIndex
@@ -583,7 +584,8 @@ public enum AppleDeviceGroundTruthEngine: Sendable {
     private static func stabilizedSubwaySegments(
         detected: [TravelSegment],
         preserved: [TravelSegment],
-        freshVehicle: [TravelSegment] = []
+        freshVehicle: [TravelSegment] = [],
+        readings: [SensorReading] = []
     ) -> [TravelSegment] {
         var result = detected
         for segment in preserved where segment.mode == .subway {
@@ -591,6 +593,11 @@ public enum AppleDeviceGroundTruthEngine: Sendable {
                   segment.confidence == .high
                     || segment.isClassificationLocked,
                   SubwayStationCatalog.isValid(route) else {
+                continue
+            }
+            // 예전 자동 지하철이라도 그 시간 원본이 지상 연속 GPS·역 정차 없음이면 되살리지 않는다(SUB1213A01).
+            if !segment.isConfirmed, !segment.isClassificationLocked,
+               SurfaceRoadTrack.isSurfaceRoad(readings, span: segment.span, route: route) {
                 continue
             }
             guard let index = result.firstIndex(where: {
