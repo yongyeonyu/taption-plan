@@ -21,6 +21,7 @@ import * as algolia from "./algolia.js";
 import { embedRoute, rerankRoute } from "./voyage.js";
 import { deleteIndexRoute, indexRoute, queryRoute } from "./search-store.js";
 import { adminUsageRoute, meteredFetch, meteredResponse, reportRoute } from "./api-usage.js";
+import { creditsRoute } from "./credits.js";
 import { converseRoute } from "./assist.js";
 import { kakaoDirections } from "./directions.js";
 import { fxRoute } from "./fx.js";
@@ -736,6 +737,7 @@ function adminHandler(path) {
   if (path.startsWith("/ai/admin/")) return (request, env, url, now) => aiCore.adminRoute(request, env, url, now);
   if (path.startsWith("/search/admin/")) return (request, env, url) => algolia.adminRoute(request, env, url, env.FETCH ?? fetch);
   if (path === "/admin/api-usage") return (request, env, url, now) => adminUsageRoute(request, env, now);
+  if (path === "/admin/credits-status" || path.startsWith("/admin/credits/")) return creditsRoute; // CRD1128A01 1-3
   return null;
 }
 

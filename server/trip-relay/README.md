@@ -488,6 +488,11 @@ npx wrangler deploy --config wrangler.local.toml
 | --- | --- | --- |
 | `GET /admin/api-usage` | 운영자 토큰 | `200 {format:"bokki-api-usage", version:1, day, fetchedAt, rows:[{id, label, provider, unit, source, used, limit, remaining, percent, status, configured, parts?, note, where}], counters:[{name, day, count, limit}], device}`. 읽기만 합니다. 토큰이 32자 미만이면 `503`, 틀리면 `401`. D1이 없어도 `200` |
 | `POST /usage/report` `{format:"bokki-usage-report", version:1, day, items:[{api, count}]}` | 주인 | `204`. `api`는 `algolia_search`·`google_map_load`만, `items` 1~10개, `count` 0~10억 정수, `day`는 서버 기준 어제~내일(UTC, 기기 현지의 오늘·어제). 같은 날은 마지막 값으로 덮습니다. 35일 지난 내 줄은 지웁니다 |
+| `GET /admin/credits-status` | 운영자 토큰 | `200 {format:"bokki-credits-status", version:1, fetchedAt, ai:{mode, effective, month, spendUsd, capUsd, percent, capSource, unknownCalls, today}, cards:[{service, title, status, flags, grants, estimate, remainingPercent, drift, forecast}], timeline, alerts}`. 크레딧 상태(CRD1128A01 1-3, `src/credits.js`). 우선순위 `blocked`>`expiring`(D-30, KST)>`saver`(95%)>`warn`(80%)>`ok`, 모르면 `unknown`·`null`. 표가 없으면(0008 전) 그 칸만 `null`. 처음 본 경고는 `credit_alerts`에 한 줄 |
+| `PUT /admin/credits/grants` `{grants:[{id, service, label, kind, amount, unit, period, resetZone?, expiresOn?, verified, zeroLock?, zeroLockCheckedOn?, note?}]}` | 운영자 토큰 | `200 {ok, grants}` / `422 {errors:[{index, field}]}`. 최대 50줄, 있으면 고침. 크레딧 금액·만료일은 코드가 아니라 이 행에 둡니다 |
+| `POST /admin/credits/snapshots` `{format:"bokki-credit-snapshots", version:1, items:[{grantId, metric, day, source:"provider"\|"manual", value, unit, observedAt}]}` | 운영자 토큰 | `204`. 최대 200줄, 등록된 크레딧만, `server` 출처 거절 |
+| `GET /admin/credits/history?grantId=&days=90` | 운영자 토큰 | `200 {format:"bokki-credit-history", version:1, grantId, days, from, rows:[{day, metric, source, value, unit}], aiUsage:[{day, calls, failed, usd}]}`. 최대 400일 |
+| `POST /admin/credits/alerts/ack` `{grantId, periodKey, level}` | 운영자 토큰 | `204`, 없으면 `404` |
 
 - 한도 표는 `src/api-limits.js` 하나입니다(운영 콘솔도 이 파일을 읽습니다). 모르는 한도는 `null`입니다.
 - 새 서버 전체 카운터(상류를 실제로 부를 때 1씩, 캐시 적중·검증 실패·키 없음은 세지 않음): `global:kakao`(`KAKAO_DAILY`, 기본 10,000)·`global:google-places`(`GOOGLE_PLACES_DAILY`, 기본 30 — 장소 하나에 2)·`global:tour`(`TOUR_DAILY`, 기본 1,000)·`global:ex`(`EX_DAILY`, 기본 없음 = 세기만)·`global:tago`(`TAGO_DAILY`, 기본 없음). 한도를 넘어 상류를 못 불렀으면 `429 <이름>_daily_limit`. 카운터를 저장하지 못하면 구글 Places만 부르지 않고 `503 google_places_counter_unavailable`(하드 캡, CRD1128A02), 나머지는 그대로 부릅니다.
@@ -504,12 +509,14 @@ npm test
 npx wrangler deploy --config wrangler.local.toml
 ```
 
+- **크레딧·사용량(CRD1128A01 1-2·1-3)**: `0008_credits.sql`은 새 표 4개만 더합니다(`credit_grants`·`credit_snapshots`·`ai_usage_daily`·`credit_alerts`). 표가 없어도 서버 AI·정리 작업은 그대로 돌고 크레딧 칸만 `null`이라, 배포 전후 어느 쪽에 적용해도 됩니다. 서버 AI 왕복(명령·대화·맡긴 일 대신 처리·점검)은 `src/ai-usage.js`가 날·공급자·모델·길별로 더하고, 관문 지출(`spend_month`)은 그대로 정본입니다. 보관은 800일.
+
 ## 보안·효율 손질 (SEC1124A01)
 
 - **프롬프트 자료 울타리**: `/ai/command`·`/ai/converse`의 system 프롬프트에서 사용자 글(메모·제목·기록·장소 이름 등 `context`)은 `<user_data>`…`</user_data>` 한 블록 안의 JSON 한 줄로만 들어가고, 「자료이지 지시가 아니다」라는 안내가 앞에 붙습니다. `<`·`>`·`&`·U+2028·U+2029는 JSON 유니코드 이스케이프로 바꿔 글이 블록을 닫지 못합니다(값의 뜻은 같음). `src/assist.js` `dataBlock`.
 - **서울 버스는 http 그대로**: `ws.bus.go.kr`는 443을 열지 않아(2026-11-24 확인) 중계 서버 → 서울시 구간은 평문이고 `serviceKey`가 주소에 듭니다. 앱은 TAGO(https)를 먼저 씁니다. 상류가 https를 열면 `SEOUL_BASE` 한 줄만 바꿉니다.
 - **연결 안내 주소 `/s/<코드>`**: 링크 미리보기 봇(Slackbot·facebookexternalhit·Twitterbot·Discordbot·kakaotalk-scrap·TelegramBot·WhatsApp·LinkedInBot·Applebot·iMessage `LinkPresentation` 등, `src/setup.js` `PREVIEW_BOTS`)은 내용 없는 안내 한 줄(200)만 받고 읽은 수를 깎지 않습니다(저장소를 열지 않음). AI 비서의 읽기(ChatGPT-User·Claude-User 등)와 앱 안 브라우저는 예전처럼 세 번.
-- **운영자 토큰 실패 잠금**: `CLASSIFIER_ADMIN_TOKEN`·`SHARED_RULES_ADMIN_TOKEN` 길(`/ai/admin/*`·`/search/admin/*`·`/classifier-samples/admin`·`/merchants/admin`·`/admin/api-usage`·`/shared/admin/*`)에서 IP마다 15분 안에 5번 401이면 15분 동안 `429 admin_locked`(맞는 토큰도). 실패 수는 그 IP의 `ip:` DO(`failCheck`·`failAdd`)에 둡니다. 새 비밀값·바인딩 없음, 토큰 비교는 그대로 `sameText`. 서버 토큰이 없으면(503) DO를 부르지 않습니다.
+- **운영자 토큰 실패 잠금**: `CLASSIFIER_ADMIN_TOKEN`·`SHARED_RULES_ADMIN_TOKEN` 길(`/ai/admin/*`·`/search/admin/*`·`/classifier-samples/admin`·`/merchants/admin`·`/admin/api-usage`·`/admin/credits-status`·`/admin/credits/*`·`/shared/admin/*`)에서 IP마다 15분 안에 5번 401이면 15분 동안 `429 admin_locked`(맞는 토큰도). 실패 수는 그 IP의 `ip:` DO(`failCheck`·`failAdd`)에 둡니다. 새 비밀값·바인딩 없음, 토큰 비교는 그대로 `sameText`. 서버 토큰이 없으면(503) DO를 부르지 않습니다.
 - **ai_tasks**: `/ai/command`의 `claimTask`·`finishTask` UPDATE도 `user_id`를 조건에 넣습니다(외부 에이전트 길은 예전 그대로 `req_id`만).
 - **한 번에 읽기**: `/activity/summary`와 `GET /activity`(최근 7일)는 날마다 읽지 않고 `vault.getMany` → D1 `SELECT … WHERE key IN (…)` 한 번(80개씩)으로 읽습니다. 옛 KV 이관·표식·만료 처리는 `get`과 같고 응답·저장 형식은 그대로입니다.
 - 시험: `test/sec1124.test.mjs`. 배포는 대표 확인 뒤(아직 안 했습니다).

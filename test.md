@@ -1102,6 +1102,11 @@
 
 ## 검증 기록
 
+### CRD1214A02 · 크레딧·사용량 모니터링 1-3: 판정과 운영자 API, 점검 왕복 기록 (2026-12-14, 맥)
+- 한 일: 새 `src/credits.js`. 판정 `evaluate`(우선순위 다 씀 > 만료 임박 D-30(KST) > 95% > 80% > 정상, 금액·사용량을 모르면 `unknown`과 `null`). 운영자 토큰 길 `GET /admin/credits-status`(서버 AI 이번 달 지출·오늘 사용량, 서비스별 카드, 만료 타임라인, 확인 안 한 경고), `PUT /admin/credits/grants`(최대 50, 있으면 고침), `POST /admin/credits/snapshots`(공급자·수동 실측 최대 200, 서버 출처 거절), `GET /admin/credits/history`, `POST /admin/credits/alerts/ack`. 실패 잠금은 기존 `adminGuard` 그대로. 기간이 있는 크레딧은 이번 기간 실측만 보고, 7일 넘은 실측은 `stale` 표시. 처음 본 경고는 `credit_alerts`에 한 줄(기록 실패는 응답을 막지 않음). 크레딧 금액·만료일은 코드에 적지 않고 D1 행으로만 받음. 점검(`/ai/admin/ping`) 왕복도 사용량 표에 `ping`으로 남김(관문 지출에는 전처럼 넣지 않음). README에 길 5개와 0008 적용 설명.
+- 시험: 서버 `npm test` 593 통과·실패 0(`credits.test.mjs`에 D-Day·기간 열쇠, 상태 우선순위·D-30 경계, 인증 401·503·405와 표 없음, 등록·실측·상태·경고·확인·이력 한 바퀴, 지난 기간·낡은 실측).
+- 안 한 것: 1-4 운영 콘솔 탭, 2단계(절약 모드 자동 조절·공급자 실측 동기화·cron 스냅샷), 배포.
+
 ### CRD1214A01 · 크레딧·사용량 모니터링 1-2: 서버 AI 왕복을 날·공급자·모델·길별로 합치기 (2026-12-14, 맥)
 - 대표 결정(DEC1214A01): 「구현하기」(CRD1128A01 1-2~1-5·2단계).
 - 한 일: 새 마이그레이션 `0008_credits.sql`(새 표만: `credit_grants`·`credit_snapshots`·`ai_usage_daily`·`credit_alerts`, 개인정보·기기 식별자 칸 없음). `src/ai-usage.js`의 `recordAiUsage`가 관문 정산(`settleSuccess`·`settleFailure`) 뒤에 왕복을 그날 줄에 더한다(호출·실패·입출력 토큰·µ$·단가 모름). 길은 명령(`command`)·대화(`converse`)·맡긴 일 대신 처리(`fallback`). 실패한 요청은 끝난 왕복을 세고 실패 1건을 더한다. 표가 없거나 쓰기가 실패해도 응답·지출 정본(`spend_month`)은 그대로. 정리 작업에 세 표를 800일 보관으로 더함.

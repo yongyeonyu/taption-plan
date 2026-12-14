@@ -72,3 +72,137 @@ test("800일 지난 사용량·스냅샷·경고를 지운다", async () => {
   assert.equal(result.deleted.credit_alerts, 1);
   assert.deepEqual(db.db.prepare("SELECT day FROM ai_usage_daily").all().map((r) => r.day), [recent]);
 });
+
+// MARK: CRD1128A01 1-3 — 판정과 운영자 API. 크레딧 이름·금액·날짜는 시험용 가짜 값이다.
+import { CREDIT_LIMITS, creditsStatus, dDay, evaluate, periodKey } from "../src/credits.js";
+import { handle } from "../src/index.js";
+import { makeEnv } from "./fakes.mjs";
+
+const ADMIN = "c".repeat(40);
+const DAY_MS = 86_400_000;
+const ORIGIN = "https://relay.example.com";
+const call = (env, path, method = "GET", body, key = ADMIN) => handle(new Request(`${ORIGIN}${path}`, {
+  method, headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), "content-type": "application/json" },
+  body: body === undefined ? undefined : JSON.stringify(body),
+}), env);
+const CLOCK = Date.parse("2026-12-14T03:00:00Z"); // KST 2026-12-14 12:00
+const grant = (over = {}) => ({ id: "test_credit", service: "aws", label: "Test credit", kind: "credit", amount: 100, unit: "usd", period: "total", verified: "stated", ...over });
+function adminEnv() {
+  const db = new FakeD1();
+  const made = makeEnv({ CLASSIFIER_ADMIN_TOKEN: ADMIN, RELAY_DB: db });
+  made.clock.now = CLOCK;
+  return { ...made, db };
+}
+
+test("D-Day는 KST 날짜 차이고, 만료일이 없거나 틀리면 null", () => {
+  assert.equal(dDay("2026-12-14", CLOCK), 0);
+  assert.equal(dDay("2027-01-13", CLOCK), 30);
+  assert.equal(dDay("2026-12-13", CLOCK), -1);
+  assert.equal(dDay("2026-02-30", CLOCK), null);
+  assert.equal(dDay(null, CLOCK), null);
+  // UTC로는 13일 16시지만 KST로는 14일이다.
+  assert.equal(dDay("2026-12-14", Date.parse("2026-12-13T16:00:00Z")), 0);
+  assert.equal(periodKey("month", CLOCK), "2026-12");
+  assert.equal(periodKey("day", CLOCK), "2026-12-14");
+  assert.equal(periodKey("total", CLOCK), "total");
+});
+
+test("상태 우선순위: 다 씀 > 만료 임박(D-30 이하) > 95% > 80% > 정상, 모르면 unknown", () => {
+  const g = { amount: 100, expiresOn: "2027-06-01" };
+  assert.equal(evaluate(g, { used: 100 }, CLOCK).status, "blocked");
+  assert.equal(evaluate({ ...g, expiresOn: "2027-01-13" }, { used: 100 }, CLOCK).status, "blocked");
+  assert.equal(evaluate({ ...g, expiresOn: "2027-01-13" }, { used: 10 }, CLOCK).status, "expiring", "D-30이면 임박");
+  assert.equal(evaluate({ ...g, expiresOn: "2027-01-14" }, { used: 10 }, CLOCK).status, "ok", "D-31은 아직");
+  assert.equal(evaluate(g, { used: 95 }, CLOCK).status, "saver");
+  assert.equal(evaluate(g, { remaining: 20 }, CLOCK).status, "warn");
+  assert.equal(evaluate(g, { used: 79.9 }, CLOCK).status, "ok");
+  assert.equal(evaluate({ amount: null }, { used: 5 }, CLOCK).status, "unknown");
+  assert.equal(evaluate(g, {}, CLOCK).percent, null, "사용량을 모르면 0으로 채우지 않는다");
+  assert.equal(evaluate({ amount: null, expiresOn: "2026-12-20" }, {}, CLOCK).status, "expiring", "금액을 몰라도 만료 임박은 알린다");
+  assert.deepEqual([CREDIT_LIMITS.warnRatio, CREDIT_LIMITS.saverRatio, CREDIT_LIMITS.expiringDays], [0.8, 0.95, 30]);
+});
+
+test("운영자 토큰이 없거나 틀리면 401, 서버 토큰이 짧으면 503, 표가 없으면 그 부분만 null로 200", async () => {
+  const { env, db } = adminEnv();
+  assert.equal((await call(env, "/admin/credits-status", "GET", undefined, null)).status, 401);
+  assert.equal((await call(env, "/admin/credits-status", "GET", undefined, "d".repeat(40))).status, 401);
+  assert.equal((await call({ ...env, CLASSIFIER_ADMIN_TOKEN: "short" }, "/admin/credits-status")).status, 503);
+  assert.equal((await call(env, "/admin/credits-status", "POST", {})).status, 405);
+  const empty = await call(env, "/admin/credits-status");
+  assert.equal(empty.status, 200);
+  assert.equal(empty.headers.get("cache-control"), "no-store");
+  const body = await empty.json();
+  assert.deepEqual([body.format, body.cards, body.timeline, body.alerts], ["bokki-credits-status", [], [], []]);
+  assert.equal(body.ai.capUsd, 50);
+  assert.deepEqual(body.ai.today, { calls: 0, failed: 0, inputTokens: 0, outputTokens: 0, usd: 0, unpricedCalls: 0 });
+  for (const table of ["credit_grants", "credit_alerts", "ai_usage_daily"]) db.db.exec(`DROP TABLE ${table}`);
+  const old = await (await call(env, "/admin/credits-status")).json();
+  assert.deepEqual([old.cards, old.timeline, old.alerts, old.ai.today], [null, null, null, null]);
+  assert.equal(old.ai.spendUsd, 0, "관문 지출은 그대로 읽는다");
+  const none = await creditsStatus(null, CLOCK);
+  assert.equal(none.ai, null);
+});
+
+test("크레딧 등록·실측 입력·상태·경고·확인이 한 바퀴 돈다", async () => {
+  const { env, db } = adminEnv();
+  const bad = await call(env, "/admin/credits/grants", "PUT", { grants: [grant({ kind: "gift" }), grant({ id: "Bad ID" })] });
+  assert.equal(bad.status, 422);
+  assert.deepEqual((await bad.json()).errors, [{ index: 0, field: "kind" }, { index: 1, field: "id" }]);
+  assert.equal((await call(env, "/admin/credits/grants", "PUT", { grants: [grant(), grant()] })).status, 422, "같은 id 두 번");
+  const put = await call(env, "/admin/credits/grants", "PUT", { grants: [grant({ expiresOn: "2027-06-01" }), grant({ id: "test_soon", service: "voyage", amount: null, unit: "tokens", expiresOn: "2026-12-30", zeroLock: "open" })] });
+  assert.equal(put.status, 200);
+  assert.deepEqual((await put.json()).grants.map((g) => [g.id, g.zeroLock]), [["test_credit", "unknown"], ["test_soon", "open"]]);
+
+  const snap = (over) => ({ grantId: "test_credit", metric: "remaining", day: "2026-12-14", source: "manual", value: 15, unit: "usd", observedAt: CLOCK - 1000, ...over });
+  const refused = await call(env, "/admin/credits/snapshots", "POST", { format: "bokki-credit-snapshots", version: 1, items: [snap({ source: "server" }), snap({ grantId: "nope" }), snap({ observedAt: CLOCK + 2 * DAY_MS })] });
+  assert.equal(refused.status, 422);
+  assert.deepEqual((await refused.json()).errors.map((e) => e.field), ["source", "grantId", "observedAt"]);
+  assert.equal((await call(env, "/admin/credits/snapshots", "POST", { format: "other", version: 1, items: [snap()] })).status, 422);
+  assert.equal((await call(env, "/admin/credits/snapshots", "POST", { format: "bokki-credit-snapshots", version: 1, items: [snap({ day: "2026-12-13", value: 40, observedAt: CLOCK - DAY_MS }), snap()] })).status, 204);
+
+  // 서버 AI 지출 $0.5(이번 달)를 넣어 AWS 카드의 추산을 본다.
+  db.db.prepare("INSERT INTO system_ai_config (key, value, updated_at) VALUES ('spend_month', json_object('month', '2026-12', 'micros', 500000, 'unknown', 0), 0)").run();
+  const status = await (await call(env, "/admin/credits-status")).json();
+  const aws = status.cards.find((c) => c.service === "aws");
+  assert.equal(aws.status, "warn", "남은 15/100 → 85% 씀");
+  assert.equal(aws.grants[0].actual.remaining, 15, "가장 새로운 날의 값");
+  assert.equal(aws.remainingPercent, 0.15);
+  assert.deepEqual(aws.estimate.used, 0.5);
+  assert.deepEqual(aws.flags, ["manual"]);
+  assert.deepEqual(aws.forecast, { exhaustsOn: "2028-02-07", unusedAtExpiry: 8.96 }, "하루 $0.5/14 속도면 $15는 420일, 만료(D-169) 때 $8.96 남음");
+  const voyage = status.cards.find((c) => c.service === "voyage");
+  assert.deepEqual([voyage.status, voyage.remainingPercent, voyage.estimate], ["expiring", null, null]);
+  assert.deepEqual(status.timeline.map((t) => [t.grantId, t.dDay]), [["test_soon", 16], ["test_credit", 169]]);
+  assert.deepEqual(status.alerts.map((a) => [a.grantId, a.periodKey, a.level]).sort(), [["test_credit", "total", "warn"], ["test_soon", "d30", "expiring"]]);
+  assert.equal(status.ai.spendUsd, 0.5);
+  assert.equal(status.ai.percent, 0.01);
+
+  // 다시 읽어도 경고는 한 줄, 확인하면 목록에서 빠진다.
+  await call(env, "/admin/credits-status");
+  assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM credit_alerts").get().n, 2);
+  assert.equal((await call(env, "/admin/credits/alerts/ack", "POST", { grantId: "test_soon", periodKey: "d30", level: "expiring" })).status, 204);
+  assert.equal((await call(env, "/admin/credits/alerts/ack", "POST", { grantId: "test_soon", periodKey: "d30", level: "expiring" })).status, 404);
+  assert.equal((await call(env, "/admin/credits/alerts/ack", "POST", { grantId: "test_soon", periodKey: "d30", level: "loud" })).status, 422);
+  const after = await (await call(env, "/admin/credits-status")).json();
+  assert.deepEqual(after.alerts.map((a) => a.grantId), ["test_credit"]);
+
+  // 이력은 날짜순, 서버 AI 사용량도 같은 창으로.
+  await recordAiUsage(db, CLOCK, { path: "command", rounds: [round(1_000, 100)] });
+  const hist = await (await call(env, "/admin/credits/history?grantId=test_credit&days=7")).json();
+  assert.deepEqual(hist.rows.map((r) => [r.day, r.value]), [["2026-12-13", 40], ["2026-12-14", 15]]);
+  assert.equal(hist.from, "2026-12-08");
+  assert.deepEqual(hist.aiUsage.map((r) => [r.day, r.calls]), [["2026-12-14", 1]]);
+  assert.equal((await call(env, "/admin/credits/history?grantId=../x")).status, 400);
+  assert.equal((await call(env, "/admin/credits/nothing")).status, 404);
+});
+
+test("기간이 있는 크레딧은 이번 기간의 실측만 보고, 일주일 넘은 실측은 stale로 표시한다", async () => {
+  const db = new FakeD1();
+  db.db.prepare("INSERT INTO credit_grants (id, service, label, kind, amount, unit, period, verified, updated_at) VALUES ('m', 'algolia', 'Monthly', 'free_quota', 1000, 'requests', 'month', 'docs', 0)").run();
+  db.db.prepare("INSERT INTO credit_snapshots (grant_id, metric, day, source, value, unit, observed_at) VALUES ('m', 'used', '2026-11-30', 'provider', 990, 'requests', ?)").run(CLOCK - 14 * DAY_MS);
+  let card = (await creditsStatus(db, CLOCK)).cards[0];
+  assert.deepEqual([card.status, card.grants[0].actual.used], ["unknown", null], "지난달 값으로 이번 달을 판정하지 않는다");
+  db.db.prepare("INSERT INTO credit_snapshots (grant_id, metric, day, source, value, unit, observed_at) VALUES ('m', 'used', '2026-12-01', 'provider', 960, 'requests', ?)").run(CLOCK - 13 * DAY_MS);
+  card = (await creditsStatus(db, CLOCK)).cards[0];
+  assert.deepEqual([card.status, card.flags], ["saver", ["stale"]]);
+});

@@ -3,6 +3,7 @@
 // 키 값·상류 본문·모델 답 내용은 돌려주지도 기록하지도 않는다.
 import { azureConfig, callModel } from "./ai-models.js";
 import { bedrockConfig } from "./bedrock.js";
+import { recordAiUsage } from "./ai-usage.js";
 
 const TOUR_URL = "https://apis.data.go.kr/B551011/KorService2/searchKeyword2";
 
@@ -16,13 +17,15 @@ export function tourKey(env) {
 
 const PING_TOOL = { name: "pong", description: "Answer the health check.", schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] } };
 
-async function pingModel(name, config, fetcher, now) {
+async function pingModel(name, config, fetcher, now, db) {
   const started = Date.now();
   const result = await callModel([{ name, config }], {
     system: "Health check. Call the pong tool with ok=true.",
     messages: [{ role: "user", text: "ping" }],
     tools: [PING_TOOL], maxTokens: 32, temperature: 0,
   }, { fetcher, now, timeoutMs: 15_000 });
+  // CRD1214A02: 점검 왕복도 사용량 표에 `ping`으로 남긴다(관문 지출 spend_month에는 넣지 않는다, 전과 같음).
+  await recordAiUsage(db, now, { path: "ping", rounds: result.ok ? [{ provider: name, model: result.model, usage: result.usage }] : [], failed: !result.ok });
   return {
     provider: name, ok: result.ok === true, ms: Date.now() - started,
     ...(name === "bedrock" ? { region: config.region, model: config.modelId } : { deployment: config.deployment }),
@@ -55,8 +58,9 @@ async function pingTour(env, fetcher) {
 export async function pingRoute(env, { fetcher = env.FETCH ?? fetch, now = Date.now() } = {}) {
   const bedrock = bedrockConfig(env), azure = azureConfig(env);
   const models = [];
-  if (bedrock) models.push(await pingModel("bedrock", bedrock, fetcher, now));
-  if (azure) models.push(await pingModel("azure", azure, fetcher, now));
+  const db = env.RELAY_DB ?? null;
+  if (bedrock) models.push(await pingModel("bedrock", bedrock, fetcher, now, db));
+  if (azure) models.push(await pingModel("azure", azure, fetcher, now, db));
   return {
     format: "bokki-ai-ping", version: 1,
     configured: { bedrock: Boolean(bedrock), azure: Boolean(azure) },
