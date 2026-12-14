@@ -108,6 +108,58 @@ extension AppModel {
         )
     }
 
+    /// 기록 하나를 지정한 시각에서 둘로 나눈다(ACC1214A07 D2). 앞쪽은 기존 기록의 끝 시각을 줄이고 뒤쪽은 수동 기록으로 추가한다.
+    @discardableResult
+    func splitActualRecord(
+        _ actualID: UUID,
+        at splitDate: Date,
+        firstTitle: String? = nil,
+        firstCategoryID: String? = nil,
+        secondTitle: String? = nil,
+        secondCategoryID: String? = nil
+    ) async -> UUID? {
+        guard acceptsDataMutation(),
+              let actual = snapshot.actuals.first(where: { $0.id == actualID }),
+              let endAt = actual.endedAt,
+              splitDate > actual.startedAt, splitDate < endAt else { return nil }
+        let previous = snapshot
+        var firstCorrection = snapshot.settings.activityCorrections[actualID]
+            ?? ActivityCorrection(
+                title: actual.title,
+                behavior: actual.behavior,
+                categoryID: actual.categoryID
+            )
+        if let firstTitle { firstCorrection.title = firstTitle }
+        if let firstCategoryID { firstCorrection.categoryID = firstCategoryID }
+        firstCorrection.startedAt = actual.startedAt
+        firstCorrection.endedAt = splitDate
+        snapshot.settings.activityCorrections[actualID] = firstCorrection
+        snapshot.actuals = ActivityCorrectionEngine.applying(
+            snapshot.settings.activityCorrections,
+            to: snapshot.actuals
+        )
+        let secondID = UUID()
+        snapshot.actuals.append(
+            ActualRecord(
+                id: secondID,
+                planID: nil,
+                title: secondTitle ?? actual.title,
+                categoryID: secondCategoryID ?? actual.categoryID,
+                startedAt: splitDate,
+                endedAt: endAt,
+                source: .manual,
+                confidence: .high,
+                behavior: actual.behavior,
+                evidence: ["AI 기록 나누기"],
+                modelVersion: "manual-split-v1",
+                manuallyCorrected: true
+            )
+        )
+        snapshot.actuals.sort { $0.startedAt < $1.startedAt }
+        let saved = await saveUserEdit(from: previous)
+        return saved ? secondID : nil
+    }
+
     /// 화면에서만 채워졌던 미확인 구간을 사용자가 결정한 파생 기록으로 남긴다.
     /// 센서·HealthKit 원본은 수정하거나 삭제하지 않는다.
     func classifyUnconfirmedSpan(

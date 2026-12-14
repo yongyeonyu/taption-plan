@@ -16557,8 +16557,8 @@
    "ko": "변경 내용을 저장소에서 다시 확인하지 못했습니다.",
    "en": "Changes could not be verified against storage again.",
    "files": [
-    "AppModel+ActualEditing.swift:210",
-    "AppModel+ActualEditing.swift:224"
+    "AppModel+ActualEditing.swift:263",
+    "AppModel+ActualEditing.swift:277"
    ],
    "args": [],
    "targets": [
@@ -17629,7 +17629,7 @@
    "ko": "삭제할 실제 기록을 찾지 못했습니다.",
    "en": "Could not find the actual record to delete.",
    "files": [
-    "AppModel+ActualEditing.swift:304"
+    "AppModel+ActualEditing.swift:357"
    ],
    "args": [],
    "targets": [
@@ -39608,7 +39608,7 @@
    "ko": "근처 가게",
    "en": "Nearby places",
    "files": [
-    "MapHomeNLEPlaceNames.swift:199"
+    "MapHomeNLEPlaceNames.swift:208"
    ],
    "args": [],
    "targets": [
@@ -40120,6 +40120,18 @@
    ]
   },
   {
+   "key": "기록 나누기|Split records",
+   "ko": "기록 나누기",
+   "en": "Split records",
+   "files": [
+    "AssistantOperations+Plans.swift:194"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "기록 더하기|Add entry",
    "ko": "기록 더하기",
    "en": "Add entry",
@@ -40376,7 +40388,7 @@
    "ko": "기록을 일정·루틴에 잇기",
    "en": "Link records to plans or routines",
    "files": [
-    "AssistantOperations+Plans.swift:152"
+    "AssistantOperations+Plans.swift:155"
    ],
    "args": [],
    "targets": [
@@ -45411,13 +45423,25 @@
    ]
   },
   {
+   "key": "머문 곳 정하기|Set stay place",
+   "ko": "머문 곳 정하기",
+   "en": "Set stay place",
+   "files": [
+    "AssistantOperations+Plans.swift:231"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "머문 곳|Place",
    "ko": "머문 곳",
    "en": "Place",
    "files": [
     "LedgerTollRepeat.swift:187",
-    "AssistantActivity.swift:207",
-    "AssistantActivity.swift:300"
+    "AssistantActivity.swift:223",
+    "AssistantActivity.swift:316"
    ],
    "args": [],
    "targets": [
@@ -48299,8 +48323,8 @@
    "ko": "변경 내용을 저장소에서 다시 확인하지 못했습니다.",
    "en": "Changes could not be verified against storage again.",
    "files": [
-    "AppModel+ActualEditing.swift:209",
-    "AppModel+ActualEditing.swift:223"
+    "AppModel+ActualEditing.swift:262",
+    "AppModel+ActualEditing.swift:276"
    ],
    "args": [],
    "targets": [
@@ -50337,7 +50361,7 @@
    "ko": "삭제할 실제 기록을 찾지 못했습니다.",
    "en": "Could not find the actual record to delete.",
    "files": [
-    "AppModel+ActualEditing.swift:303"
+    "AppModel+ActualEditing.swift:356"
    ],
    "args": [],
    "targets": [
@@ -67385,7 +67409,7 @@
    "ko": "직접 넣은 기록 지우기",
    "en": "Delete records I added",
    "files": [
-    "AssistantOperations+Plans.swift:136"
+    "AssistantOperations+Plans.swift:139"
    ],
    "args": [],
    "targets": [
@@ -69936,7 +69960,7 @@
    "ko": "탑승 확인·거절",
    "en": "Confirm or reject boardings",
    "files": [
-    "AssistantOperations+Plans.swift:170"
+    "AssistantOperations+Plans.swift:173"
    ],
    "args": [],
    "targets": [

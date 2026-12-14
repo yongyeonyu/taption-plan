@@ -431,3 +431,70 @@ extension AssistantOperations.ResolveBoarding: AssistantOperation {
     }
 }
 
+extension AssistantOperations.SplitRecord: AssistantOperation {
+    func apply(host: AssistantOperationHost) async -> AssistantEditResult {
+        let model = host.model
+        guard let actual = model.snapshot.actuals.first(where: { $0.id == recordID }),
+              let endAt = actual.endedAt else { return .rejected("no_record") }
+        let calendar = Calendar.autoupdatingCurrent
+        let dayStart = calendar.startOfDay(for: actual.startedAt)
+        let splitDate = dayStart.addingTimeInterval(TimeInterval(splitMinutes * 60))
+        guard splitDate > actual.startedAt, splitDate < endAt else { return .rejected("bad_time") }
+        let validIDs = Set(model.snapshot.categories.map(\.id))
+            .union(RecordClassificationCatalog.categoryIDs)
+        if let firstCategoryID, !validIDs.contains(firstCategoryID) { return .rejected("bad_category") }
+        if let secondCategoryID, !validIDs.contains(secondCategoryID) { return .rejected("bad_category") }
+
+        let before = AssistantEditText.record(actual)
+        guard let secondID = await model.splitActualRecord(
+            recordID,
+            at: splitDate,
+            firstTitle: firstTitle,
+            firstCategoryID: firstCategoryID,
+            secondTitle: secondTitle,
+            secondCategoryID: secondCategoryID
+        ) else { return .rejected("edit_failed") }
+        let firstAfter = model.snapshot.actuals.first { $0.id == recordID }.map(AssistantEditText.record) ?? before
+        let secondAfter = model.snapshot.actuals.first { $0.id == secondID }.map(AssistantEditText.record) ?? ""
+        return AssistantEditResult(
+            before: before,
+            after: "\(firstAfter) / \(secondAfter)",
+            actualIDs: [recordID, secondID]
+        )
+    }
+}
+
+extension AssistantOperations.SetStayPlace: AssistantOperation {
+    func apply(host: AssistantOperationHost) async -> AssistantEditResult {
+        let model = host.model
+        guard let actual = model.snapshot.actuals.first(where: { $0.id == recordID }) else { return .rejected("no_record") }
+        let pickedName: String
+        if let index = candidateIndex {
+            let candidates = StayPlaceNaming.candidateNames(actual)
+            guard index >= 1, index <= candidates.count else { return .rejected("bad_candidate") }
+            pickedName = candidates[index - 1]
+        } else if let placeName {
+            pickedName = placeName
+        } else {
+            return .rejected("bad_candidate")
+        }
+        let validIDs = Set(model.snapshot.categories.map(\.id))
+            .union(RecordClassificationCatalog.categoryIDs)
+        if let categoryID, !validIDs.contains(categoryID) {
+            return .rejected("bad_category")
+        }
+        let before = AssistantEditText.record(actual)
+        let title = StayPlaceNaming.title(picking: pickedName, current: actual.title)
+        let option = AssistantActivityTarget.option(for: actual, title: title, categoryID: categoryID)
+        await model.updateActualActivity(recordID, with: option)
+        guard let updated = model.snapshot.actuals.first(where: { $0.id == recordID }) else {
+            return .rejected("edit_failed")
+        }
+        return AssistantEditResult(
+            before: before,
+            after: AssistantEditText.record(updated),
+            actualIDs: [recordID]
+        )
+    }
+}
+

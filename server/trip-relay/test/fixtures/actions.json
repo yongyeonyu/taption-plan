@@ -229,6 +229,39 @@
       ]
     },
     {
+      "action": "splitRecord",
+      "tool": "split_record",
+      "destructive": true,
+      "since": 421,
+      "fields": [
+        "recordId",
+        "splitAt",
+        "firstTitle",
+        "firstCategoryId",
+        "secondTitle",
+        "secondCategoryId"
+      ],
+      "required": [
+        "recordId",
+        "splitAt"
+      ]
+    },
+    {
+      "action": "setStayPlace",
+      "tool": "set_stay_place",
+      "destructive": true,
+      "since": 421,
+      "fields": [
+        "recordId",
+        "candidateIndex",
+        "placeName",
+        "categoryId"
+      ],
+      "required": [
+        "recordId"
+      ]
+    },
+    {
       "action": "moveCategory",
       "tool": "move_category",
       "destructive": true,

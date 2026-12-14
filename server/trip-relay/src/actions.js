@@ -294,6 +294,31 @@ registry
       candidateId: f.match(/^[0-9a-f]{16}$/, "Candidate id from get_app_state boarding").required_(),
       decision: f.oneOf(["confirm", "reject"], "confirm or reject").required_(),
     },
+  })
+  .add("splitRecord", {
+    tool: "split_record", title: "Split one activity record into two at a time", since: 421,
+    description: "Split one record (recordId from get_activity records[].id) at splitAt (HH:mm inside the record) into two consecutive records. "
+      + "Optionally set title and categoryId (from get_activity categoryIds) for each half. Undoable.",
+    fields: {
+      recordId: f.match(UUID, "Record id from get_activity records").required_(),
+      splitAt: f.time("Time HH:mm inside the record to split at").required_(),
+      firstTitle: f.text(100, "Optional title for the first half"),
+      firstCategoryId: f.id("Optional categoryId for the first half"),
+      secondTitle: f.text(100, "Optional title for the second half"),
+      secondCategoryId: f.id("Optional categoryId for the second half"),
+    },
+  })
+  .add("setStayPlace", {
+    tool: "set_stay_place", title: "Set the place name and category of a stay record", since: 421,
+    description: "Pick one of the nearby candidates (1-based candidateIndex into get_activity records[].candidates) or give placeName directly, "
+      + "and optionally set categoryId (from get_activity categoryIds). Give candidateIndex or placeName. Undoable.",
+    fields: {
+      recordId: f.match(UUID, "Record id from get_activity records").required_(),
+      candidateIndex: f.integer(1, 20, "1-based index into records[].candidates"),
+      placeName: f.text(100, "Place name when not picking by candidateIndex"),
+      categoryId: f.id("Optional categoryId from get_activity categoryIds"),
+    },
+    check: (v) => given(v.candidateIndex) || given(v.placeName),
   });
 
 // 5묶음: 분류·장소·설정 (ACT1114A09). 값 목록은 앱의 것과 같다(층 범위, 정류장 종류, 하루 카드 항목, 알림 종류).

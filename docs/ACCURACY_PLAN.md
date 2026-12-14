@@ -1,6 +1,6 @@
 # 정확도 올리기 — 검토와 제안 (ACC1114A01, 2026-11-14)
 
-지금 상태(2026-12-14): 대표 결정(DEC1214A01·DEC1214A02·DEC1214A04)으로 제안 순서대로 진행한다. 오늘 B1·B3(ACC1214A02, 원본 재생 확인 남음), C5(ACC1214A03), C2(ACC1214A04), A3·A4(ACC1214A05), D4(ACC1214A06)를 넣었고 A2는 건너뛰기로 확정했다(2026-11-29 SPC1114A02 결정 유지). 끝나서 지운 것: A1(PAY1114A01)·A5·C1·C3·C4·D1(BCF1114A01), D2의 탑승 확인·수단 넷(ACT1114A07), 약한 곳 3·4·6·7, 근처 가게 고르기와 집 반경 안 식당·카페·병원·약국 결제 떼기(SPC1114A02). K1~K5는 코드 끝, 기기 확인만 남음(`test.md` KMP1114A04).
+지금 상태(2026-12-14): 대표 결정(DEC1214A01·DEC1214A02·DEC1214A04)으로 제안 순서대로 진행한다. 오늘 B1·B3(ACC1214A02, 원본 재생 확인 남음), C5(ACC1214A03), C2(ACC1214A04), A3·A4(ACC1214A05), D4(ACC1214A06), D2·D3(ACC1214A07, 서버 배포 전)를 넣었고 A2는 건너뛰기로 확정했다(2026-11-29 SPC1114A02 결정 유지). 끝나서 지운 것: A1(PAY1114A01)·A5·C1·C3·C4·D1(BCF1114A01), D2의 탑승 확인·수단 넷(ACT1114A07), 약한 곳 3·4·6·7, 근처 가게 고르기와 집 반경 안 식당·카페·병원·약국 결제 떼기(SPC1114A02). K1~K5는 코드 끝, 기기 확인만 남음(`test.md` KMP1114A04).
 
 대표 지시: 「우리 앱의 알고리즘이랑 카카오 지도의 API를 최대한 활용해서 정확도를 최대한 올리고 AI를 활용해서 정확하게 보정할 수 있게 전체를 검토한 다음에 제안」. 처음 검토는 코드 읽기(실측 아님)였다. 대표 기록에서 나온 가게·동네 이름은 적지 않는다.
 
@@ -36,8 +36,8 @@
 - **C2 지하철** — 구현 완료(ACC1214A04): `MapHomeTransitBoardingCandidateSheet`에 탄 역·내린 역·노선 카드와 인라인 수정(노선 칩·역 이름 검색·실시간 경로 미리보기)을 넣고, `TransitBoardingDecisionEngine.applyingSubwayEdit` 및 `SubwayLineChoice`로 확정 시 반영한다.
 
 ### D. AI가 고칠 수 있게 한다
-- **D2** 명령 `splitRecord`(기록 나누기)·`setStayPlace`(머문 곳 가게·분류 정하기, 후보 번호로).
-- **D3** `get_activity`에 근거: 기록마다 근처 후보·결제 확인·확신 단계, 받는 분류 번호 목록.
+- **D2** — 구현 완료(ACC1214A07, 서버 배포 전): 서버(`src/actions.js`, `since: 421`)·패키지(`TaptionAssistantProtocol`)·앱(`AssistantActivitySync`, `AppModel.splitActualRecord`)에 `splitRecord`(기록 나누기)·`setStayPlace`(머문 곳 가게·분류 정하기) 추가.
+- **D3** — 구현 완료(ACC1214A07): `AssistantActivityDay`에 `categoryIds`, 각 기록에 `confidence`·`candidates`(장소 공유 수준에서만)·`paymentMerchant`(장소 공유 수준에서만) 포함.
 - **D4** — 구현 완료(ACC1214A06): `ActivityCorrectionEngine.replacingActivity`가 활동만 고쳐도 원래 구간(`fallbackSpan`)을 보존하고, `matchingCorrection`·`applying`·`ActualRecord.userOwned`가 고아 교정을 시간 겹침(>= 60%)으로 재매칭한다(새 경계 보존, 스키마 무변경).
 - **D5** 하루 끝 검토 일(AI가 탑승 답 제안 포함): 확신 「보통」 이하·미확인·근거 충돌(결제 가게와 체류 이름이 다름)을 묶어 AI에게 넘긴다.
 
@@ -50,4 +50,4 @@
 1. B1·B3 마무리: 앱 전체 시험, 원본 재생으로 잠긴 휴식 안 결제와 늦게 찾은 버스 노선·정류소 이름이 그날에 반영되는지 확인. 이어 B2를 원본 재생으로 재 보고 바꾼다. B4는 그 뒤 정류장 기억이 다시 문제인지 보고 정한다.
 2. C5·C2 끝(ACC1214A03·ACC1214A04).
 3. A2 건너뜀(대표 결정 2026-12-14)·A3·A4 끝(ACC1214A05).
-4. D4 끝(ACC1214A06). 다음 D2·D3(앱+서버) → D5.
+4. D2·D3(ACC1214A07, 서버 배포 전)·D4(ACC1214A06) 끝. 다음 D5.

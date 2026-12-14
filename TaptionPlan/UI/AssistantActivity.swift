@@ -29,6 +29,10 @@ struct AssistantActivityDay: Codable, Equatable, Sendable {
         var title: String
         var category: Kind
         var source: String
+        /// D3(ACC1214A07): 확신 단계(high|medium|low), 근처 가게 후보(장소 공유 수준에서만), 결제 확인 가게 이름.
+        var confidence: String?
+        var candidates: [String]?
+        var paymentMerchant: String?
     }
 
     struct Memo: Codable, Equatable, Sendable {
@@ -102,6 +106,8 @@ struct AssistantActivityDay: Codable, Equatable, Sendable {
     /// 비면 칸째 뺀다(예전 날의 해시가 그대로).
     var budget: Budget?
     var unconfirmed: [Unconfirmed]?
+    /// D3(ACC1214A07): 기록 수정 명령에 넘길 수 있는 분류 번호 목록.
+    var categoryIds: [String]?
 }
 
 /// 하루 기록을 만드는 데 필요한 값. 앱 상태에서 모으고, 시험은 직접 만든다.
@@ -155,9 +161,10 @@ enum AssistantActivityBuilder {
                 plansScheduled: input.plansScheduled,
                 plansCompleted: input.plansCompleted
             ),
-            records: records(input, day: day, stamp: stamp),
+            records: records(input, day: day, stamp: stamp, sharesPlaces: level == .visits),
             memos: memos(input.memos, day: day, stamp: stamp),
-            plans: plans(input.plans, day: day, stamp: stamp, sharesPlaces: level == .visits)
+            plans: plans(input.plans, day: day, stamp: stamp, sharesPlaces: level == .visits),
+            categoryIds: input.categoryTitles.isEmpty ? nil : input.categoryTitles.keys.sorted()
         )
         addExtras(to: &result, input, day: day, stamp: stamp)
         if level == .visits {
@@ -177,7 +184,7 @@ enum AssistantActivityBuilder {
         return result
     }
 
-    private static func records(_ input: AssistantActivityInput, day: TimeSpan, stamp: Stamp) -> [AssistantActivityDay.Record] {
+    private static func records(_ input: AssistantActivityInput, day: TimeSpan, stamp: Stamp, sharesPlaces: Bool) -> [AssistantActivityDay.Record] {
         // 합치기 같은 구간 편집 덮개가 다 덮은 자동 기록은 화면처럼 빼고 보낸다(AIR1110A02).
         let covers = input.actuals.filter { $0.modelVersion == ActivitySectionOverrideEngine.modelVersion }.map { $0.span(asOf: input.now) }
         return input.actuals
@@ -191,13 +198,22 @@ enum AssistantActivityBuilder {
             .sorted { $0.1.start < $1.1.start }
             .prefix(recordLimit)
             .map { actual, span in
-                AssistantActivityDay.Record(
+                let nearby = sharesPlaces ? Array(StayPlaceNaming.candidateNames(actual).prefix(5)) : []
+                let payment = sharesPlaces
+                    ? actual.evidence.first(where: { $0.hasPrefix(PaymentStayAnchor.evidencePrefix) })
+                        .map { String($0.dropFirst(PaymentStayAnchor.evidencePrefix.count)).trimmingCharacters(in: .whitespaces) }
+                        .flatMap { $0.isEmpty ? nil : $0 }
+                    : nil
+                return AssistantActivityDay.Record(
                     id: actual.id.uuidString,
                     start: stamp.instant(span.start),
                     end: stamp.instant(span.end),
                     title: recordTitle(actual, language: input.language),
                     category: .init(id: actual.categoryID, title: input.categoryTitles[actual.categoryID] ?? actual.categoryID),
-                    source: isUserRecord(actual) ? "user" : "auto"
+                    source: isUserRecord(actual) ? "user" : "auto",
+                    confidence: actual.confidence.rawValue,
+                    candidates: nearby.isEmpty ? nil : nearby,
+                    paymentMerchant: payment
                 )
             }
     }

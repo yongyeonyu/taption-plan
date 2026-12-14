@@ -524,7 +524,7 @@ extension AssistantCommandEditTests {
         // 등록부 동작: 가계부 · 일정 · 기록 · 사진 · 분류·장소·설정 · 시스템 · 바로 실행.
         "classifyInboxItem", "setFxRate", "setPaymentSource", "setSkipWords", "addLedgerTrip", "updateLedgerTrip", "deleteLedgerTrip",
         "planQuickAction", "addTripItem", "updateTripItem", "deleteTripItem",
-        "deleteManualRecord", "linkRecordToPlan", "resolveBoarding",
+        "deleteManualRecord", "linkRecordToPlan", "resolveBoarding", "splitRecord", "setStayPlace",
         "setTripItemPhoto",
         "moveCategory", "deleteCategory", "setPlaceFloor", "addMyStop", "updateMyStop", "deleteMyStop",
         "setDayCardItems", "setDayCardTime", "setAlert", "setCatOutfit", "setPlaceKind", "setMapActivityColor",
@@ -540,11 +540,11 @@ extension AssistantCommandEditTests {
         "moveCategory": "03a27304", "openBackup": "7a21b93e", "planQuickAction": "86651dcb", "raiseShareLevel": "b322a8ae", "refreshNow": "c1486930",
         "resolveBoarding": "28b69ea1", "restoreFromBackup": "a2d36827", "setAlert": "46db554f", "setCatOutfit": "98846dc1", "setDayCardItems": "2a2460bc",
         "setDayCardTime": "96fc6da0", "setFxRate": "92700db4", "setMapActivityColor": "3a2b8c53", "setPaymentSource": "6a4531c1",
-        "setPlaceFloor": "656197df", "setPlaceKind": "76063f6d", "setSkipWords": "f63c20f3", "setTripItemPhoto": "4baf7650",
-        "shortenRetention": "4aa60173", "stopTracking": "a60657b3", "turnOffHealth": "f3b53880", "updateLedgerTrip": "d36d1e6a",
+        "setPlaceFloor": "656197df", "setPlaceKind": "76063f6d", "setSkipWords": "f63c20f3", "setStayPlace": "3d9264ff", "setTripItemPhoto": "4baf7650",
+        "shortenRetention": "4aa60173", "splitRecord": "e0e0d022", "stopTracking": "a60657b3", "turnOffHealth": "f3b53880", "updateLedgerTrip": "d36d1e6a",
         "updateMyStop": "21d82c5f", "updateTripItem": "b8137b48",
     ]
-    private static let pinnedGuidePrint = "5c716b3cdaf7f370"
+    private static let pinnedGuidePrint = "6f76ba0159b6cd1c"
 
     func testOperationsParseWithTheServerRulesAndCarryTheirKind() throws {
         let id = UUID().uuidString
@@ -1357,5 +1357,62 @@ extension AssistantCommandEditTests {
         let undone = await model.undoAssistantEntry(try XCTUnwrap(pictured.entry), preferences: .test(store))
         XCTAssertTrue(undone)
         XCTAssertEqual((store.dictionary(forKey: TravelPhotoLink.key) ?? [:]).count, 0)
+    }
+
+    /// ACC1214A07 D2·D3: `splitRecord`·`setStayPlace` 실행·거절·되돌리기와 `get_activity` 근거·분류 목록.
+    func testSplitRecordSetStayPlaceAndActivityEvidence() async throws {
+        let store = defaults()
+        let model = await bareModel()
+        let start = at(10)
+        let end = at(12)
+        let stay = ActualRecord(
+            id: UUID(), planID: nil, title: "머무름", categoryID: "activity",
+            startedAt: start, endedAt: end, source: .location, confidence: .medium,
+            behavior: StationaryContextKind.unknownStay.rawValue,
+            evidence: [StayPlaceNaming.evidence, StayPlaceNaming.candidatePrefix + "가나카페·다라식당", PaymentStayAnchor.evidencePrefix + "다라식당"]
+        )
+        model.snapshot.actuals = [stay]
+
+        // D3: visits 수준에는 근거(확신·후보·결제)·분류 목록이 실리고, summary 수준에는 가게 후보·결제 이름이 빠진다.
+        let input = AssistantActivityInput(
+            day: start, calendar: Calendar.autoupdatingCurrent, language: .korean,
+            categories: [], steps: nil, plansScheduled: 0, plansCompleted: 0,
+            actuals: [stay], categoryTitles: ["work": "업무", "eating": "식사", "activity": "활동"],
+            memos: [], stays: [], travel: [], registeredNames: [:], now: end.addingTimeInterval(600)
+        )
+        let visitsDay = try XCTUnwrap(AssistantActivityBuilder.make(input, level: .visits))
+        XCTAssertEqual(visitsDay.categoryIds, ["activity", "eating", "work"])
+        XCTAssertEqual(visitsDay.records.first?.confidence, "medium")
+        XCTAssertEqual(visitsDay.records.first?.candidates, ["가나카페", "다라식당"])
+        XCTAssertEqual(visitsDay.records.first?.paymentMerchant, "다라식당")
+
+        let summaryDay = try XCTUnwrap(AssistantActivityBuilder.make(input, level: .summary))
+        XCTAssertEqual(summaryDay.records.first?.confidence, "medium")
+        XCTAssertNil(summaryDay.records.first?.candidates, "요약 단계에는 가게 후보를 싣지 않는다")
+        XCTAssertNil(summaryDay.records.first?.paymentMerchant, "요약 단계에는 결제 가게 이름을 싣지 않는다")
+
+        // D2: setStayPlace 후보 번호(2번 = 다라식당) + 분류 변경
+        let badIdx = try await run(model, "setStayPlace", ["recordId": stay.id.uuidString, "candidateIndex": 5], store: store)
+        XCTAssertEqual(badIdx.reason, "bad_candidate")
+        let picked = try await run(model, "setStayPlace", ["recordId": stay.id.uuidString, "candidateIndex": 2, "categoryId": "eating"], store: store)
+        XCTAssertNil(picked.reason)
+        XCTAssertEqual(model.snapshot.actuals.first { $0.id == stay.id }?.title, "다라식당")
+        XCTAssertEqual(model.snapshot.actuals.first { $0.id == stay.id }?.categoryID, "eating")
+
+        // D2: splitRecord 11:00 기준으로 둘로 나누기
+        let badTime = try await run(model, "splitRecord", ["recordId": stay.id.uuidString, "splitAt": "09:00"], store: store)
+        XCTAssertEqual(badTime.reason, "bad_time")
+        let split = try await run(model, "splitRecord", [
+            "recordId": stay.id.uuidString, "splitAt": "11:00",
+            "firstTitle": "오전 업무", "firstCategoryId": "work",
+            "secondTitle": "점심 식사", "secondCategoryId": "eating",
+        ], store: store)
+        XCTAssertNil(split.reason)
+        XCTAssertEqual(model.snapshot.actuals.count, 2)
+        XCTAssertEqual(model.snapshot.actuals[0].title, "오전 업무")
+        XCTAssertEqual(model.snapshot.actuals[0].endedAt, at(11))
+        XCTAssertEqual(model.snapshot.actuals[1].title, "점심 식사")
+        XCTAssertEqual(model.snapshot.actuals[1].startedAt, at(11))
+        XCTAssertEqual(model.snapshot.actuals[1].endedAt, at(12))
     }
 }

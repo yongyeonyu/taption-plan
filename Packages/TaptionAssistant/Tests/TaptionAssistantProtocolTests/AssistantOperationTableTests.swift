@@ -22,7 +22,7 @@ final class AssistantOperationTableTests: XCTestCase {
         XCTAssertEqual(AssistantOperations.all.map { $0.spec.name }, [
             "classifyInboxItem", "setFxRate", "setPaymentSource", "setSkipWords", "addLedgerTrip", "updateLedgerTrip", "deleteLedgerTrip",
             "planQuickAction", "addTripItem", "updateTripItem", "deleteTripItem",
-            "deleteManualRecord", "linkRecordToPlan", "resolveBoarding",
+            "deleteManualRecord", "linkRecordToPlan", "resolveBoarding", "splitRecord", "setStayPlace",
             "setTripItemPhoto",
             "moveCategory", "deleteCategory", "setPlaceFloor", "addMyStop", "updateMyStop", "deleteMyStop",
             "setDayCardItems", "setDayCardTime", "setAlert", "setCatOutfit", "setPlaceKind", "setMapActivityColor",

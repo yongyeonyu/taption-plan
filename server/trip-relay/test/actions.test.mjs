@@ -94,11 +94,30 @@ test("actions: the fixture the app checks against is the registry's manifest", (
   assert.deepEqual(fixture, registry.manifest(), "run `npm run actions` after changing src/actions.js");
   const direct = ["lowerShareLevel", "raiseShareLevel", "shortenRetention", "extendRetention", "turnOffHealth", "openBackup"];
   const next = ["setPlaceKind", "setMapActivityColor"];
-  for (const action of fixture.actions) assert.equal(action.since, direct.includes(action.action) ? 343 : next.includes(action.action) ? 344 : 341, action.action);
+  const acc = ["splitRecord", "setStayPlace"];
+  for (const action of fixture.actions) {
+    const expected = direct.includes(action.action) ? 343 : next.includes(action.action) ? 344 : acc.includes(action.action) ? 421 : 341;
+    assert.equal(action.since, expected, action.action);
+  }
+  assert.deepEqual(fixture.actions.filter((a) => a.since === 421).map((a) => a.action), acc);
   assert.deepEqual(fixture.actions.filter((a) => a.since === 344).map((a) => a.action), next);
   assert.deepEqual(fixture.actions.filter((a) => a.since === 343).map((a) => a.action), direct);
   assert.equal(registry.needsBuild("setFxRate", "340"), 341);
   assert.equal(registry.needsBuild("setFxRate", "341"), null);
+  assert.equal(registry.needsBuild("splitRecord", "420"), 421);
+  assert.equal(registry.needsBuild("splitRecord", "421"), null);
+});
+
+test("actions D2: splitRecord and setStayPlace (ACC1214A07)", () => {
+  accepts("splitRecord", { recordId: UUID, splitAt: "12:30" });
+  accepts("splitRecord", { recordId: UUID, splitAt: "12:30", firstTitle: "업무", firstCategoryId: "work", secondTitle: "식사", secondCategoryId: "eating" });
+  refuses("splitRecord", { recordId: UUID });
+  refuses("splitRecord", { recordId: UUID, splitAt: "25:00" });
+  accepts("setStayPlace", { recordId: UUID, candidateIndex: 1 });
+  accepts("setStayPlace", { recordId: UUID, placeName: "가나카페", categoryId: "rest" });
+  refuses("setStayPlace", { recordId: UUID });
+  refuses("setStayPlace", { recordId: UUID, candidateIndex: 0 });
+  refuses("setStayPlace", { recordId: UUID, candidateIndex: 21 });
 });
 
 test("actions batch 1: ledger", () => {

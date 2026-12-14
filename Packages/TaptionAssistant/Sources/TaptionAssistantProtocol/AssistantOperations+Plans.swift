@@ -127,7 +127,10 @@ extension AssistantOperations {
 }
 
 extension AssistantOperations {
-    public static let records: [any AssistantOperationReading.Type] = [DeleteManualRecord.self, LinkRecordToPlan.self, ResolveBoarding.self]
+    public static let records: [any AssistantOperationReading.Type] = [
+        DeleteManualRecord.self, LinkRecordToPlan.self, ResolveBoarding.self,
+        SplitRecord.self, SetStayPlace.self,
+    ]
 
     /// 사용자가 직접 넣은 기록만 지운다(기록 상세의 지우기와 같은 `deleteActual`). 자동 기록은 가리기로만 고친다.
     public struct DeleteManualRecord: AssistantOperationReading {
@@ -179,6 +182,74 @@ extension AssistantOperations {
                   let decision = fields.raw("decision"), decision == "confirm" || decision == "reject" else { return nil }
             self.candidateID = candidateID
             confirms = decision == "confirm"
+        }
+    }
+
+    /// 기록 하나를 지정한 시각(`HH:mm`)에서 둘로 나눈다(ACC1214A07 D2).
+    public struct SplitRecord: AssistantOperationReading {
+        public static let spec = AssistantOperationSpec(
+            name: "splitRecord",
+            fields: ["recordId", "splitAt", "firstTitle", "firstCategoryId", "secondTitle", "secondCategoryId"],
+            counter: .edits,
+            title: { $0.text("기록 나누기", "Split records") },
+            guide: #""recordId":"<records[].id>","splitAt":"HH:mm","firstTitle":"...","firstCategoryId":"...","secondTitle":"...","secondCategoryId":"..."} (splits one record at a time inside it; titles and categoryIds optional)"#
+        )
+
+        public let recordID: UUID
+        public let splitMinutes: Int
+        public let firstTitle: String?
+        public let firstCategoryID: String?
+        public let secondTitle: String?
+        public let secondCategoryID: String?
+
+        public init?(fields: AssistantFields) {
+            let firstTitle = fields.string("firstTitle", max: 100)
+            let firstCategoryID = fields.string("firstCategoryId", max: 100)
+            let secondTitle = fields.string("secondTitle", max: 100)
+            let secondCategoryID = fields.string("secondCategoryId", max: 100)
+            guard let recordID = fields.uuid("recordId"),
+                  let splitMinutes = fields.minutes("splitAt"),
+                  fields.ok("firstTitle", firstTitle),
+                  fields.ok("firstCategoryId", firstCategoryID),
+                  fields.ok("secondTitle", secondTitle),
+                  fields.ok("secondCategoryId", secondCategoryID) else { return nil }
+            self.recordID = recordID
+            self.splitMinutes = splitMinutes
+            self.firstTitle = firstTitle
+            self.firstCategoryID = firstCategoryID
+            self.secondTitle = secondTitle
+            self.secondCategoryID = secondCategoryID
+        }
+    }
+
+    /// 머문 곳 기록의 가게 이름과 분류를 근처 후보 번호 또는 이름으로 정한다(ACC1214A07 D2).
+    public struct SetStayPlace: AssistantOperationReading {
+        public static let spec = AssistantOperationSpec(
+            name: "setStayPlace",
+            fields: ["recordId", "candidateIndex", "placeName", "categoryId"],
+            counter: .edits,
+            title: { $0.text("머문 곳 정하기", "Set stay place") },
+            guide: #""recordId":"<records[].id>","candidateIndex":1,"placeName":"...","categoryId":"..."} (pick 1-based candidateIndex from records[].candidates or give placeName; categoryId optional)"#
+        )
+
+        public let recordID: UUID
+        public let candidateIndex: Int?
+        public let placeName: String?
+        public let categoryID: String?
+
+        public init?(fields: AssistantFields) {
+            let candidateIndex = fields.integer("candidateIndex", in: 1...20)
+            let placeName = fields.string("placeName", max: 100)
+            let categoryID = fields.string("categoryId", max: 100)
+            guard let recordID = fields.uuid("recordId"),
+                  fields.ok("candidateIndex", candidateIndex),
+                  fields.ok("placeName", placeName),
+                  fields.ok("categoryId", categoryID),
+                  candidateIndex != nil || placeName != nil else { return nil }
+            self.recordID = recordID
+            self.candidateIndex = candidateIndex
+            self.placeName = placeName
+            self.categoryID = categoryID
         }
     }
 }
