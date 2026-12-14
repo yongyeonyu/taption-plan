@@ -118,6 +118,29 @@ export async function currentApiUsage(config, store, fetcher = fetch) {
   return { ok: true, day: data.day ?? null, fetchedAt: data.fetchedAt ?? null, rows: data.rows, counters: data.counters, device: data.device ?? null };
 }
 
+/**
+ * 크레딧·사용량(CRD1128A01 1-4): 서버 `/admin/credits-status`를 이 맥의 토큰으로 대신 읽는다.
+ * 토큰은 브라우저로 내보내지 않고, 응답에서 아는 칸만 넘긴다.
+ */
+export async function currentCredits(config, store, fetcher = fetch) {
+  const result = await aiAdmin(config, store, "/admin/credits-status", {}, fetcher);
+  if (!result.ok) {
+    const message = result.reason === "not_deployed" ? "서버에 이 기능이 아직 배포되지 않았습니다(서버 배포 뒤에 보입니다)."
+      : result.reason === "unavailable" ? "서버에 운영자 토큰(CLASSIFIER_ADMIN_TOKEN, 32자 이상)이 아직 없습니다." : result.message;
+    return { ok: false, reason: result.reason, message };
+  }
+  const data = result.data;
+  if (data?.format !== "bokki-credits-status") return { ok: false, reason: "failed", message: "서버 응답 모양이 다릅니다." };
+  return { ok: true, fetchedAt: data.fetchedAt ?? null, ai: data.ai ?? null, cards: data.cards ?? null, timeline: data.timeline ?? null, alerts: data.alerts ?? null };
+}
+
+/** 크레딧 쓰기 세 길. 서버가 422로 답하면 칸 이름을 그대로 보여 준다. */
+async function creditsWrite(config, store, path, method, body, fetcher) {
+  const result = await aiAdmin(config, store, path, { method, body }, fetcher);
+  if (!result.ok) throw Object.assign(new Error(result.message), { status: 422 });
+  return result.data ?? { ok: true };
+}
+
 // ---- 복희 AI 학습 상태(AIG1122A01 Step 5) ----
 const LEARNING_STATE = process.env.ADMIN_CONSOLE_LEARNING_STATE ?? join(dirname(fileURLToPath(import.meta.url)), "ai-learning.state.json");
 function readLearningState() {
@@ -371,7 +394,7 @@ export function allowedHost(header, port) {
   return header === `127.0.0.1:${port}` || header === `localhost:${port}`;
 }
 
-const STATIC = { "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/usage-view.js": ["usage-view.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
+const STATIC = { "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/usage-view.js": ["usage-view.js", "text/javascript; charset=utf-8"], "/credits-view.js": ["credits-view.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
 export const USAGE_CACHE_MS = 60_000;
 
 export function createConsole({ port, token, dryRun = false, now = () => new Date(), translator = runClaudeTranslate, learner = runClaudeRules, fetcher = fetch }) {
@@ -420,6 +443,25 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       const value = await currentApiUsage(loadConfig(), readStore(), fetcher);
       usageCache = value.ok ? { at: now().getTime(), value } : null;
       return value;
+    },
+    // CRD1128A01 1-4: [크레딧·사용량] 탭. 읽기는 그대로 넘기고, 쓰기는 기록에 남긴다(값은 남기지 않고 무엇을 바꿨는지만).
+    "GET /api/credits": async () => currentCredits(loadConfig(), readStore(), fetcher),
+    "POST /api/credits/grants": async (body) => {
+      const grants = Array.isArray(body?.grants) ? body.grants : [];
+      const data = await creditsWrite(loadConfig(), readStore(), "/admin/credits/grants", "PUT", { grants }, fetcher);
+      log(`크레딧 등록·고침: ${grants.map((g) => g?.id).join(", ")}`);
+      return data;
+    },
+    "POST /api/credits/snapshots": async (body) => {
+      const items = Array.isArray(body?.items) ? body.items : [];
+      await creditsWrite(loadConfig(), readStore(), "/admin/credits/snapshots", "POST", { format: "bokki-credit-snapshots", version: 1, items }, fetcher);
+      log(`크레딧 실측 수동 입력: ${items.map((i) => `${i?.grantId}/${i?.metric}`).join(", ")}`);
+      return { ok: true };
+    },
+    "POST /api/credits/ack": async (body) => {
+      await creditsWrite(loadConfig(), readStore(), "/admin/credits/alerts/ack", "POST", { grantId: body?.grantId, periodKey: body?.periodKey, level: body?.level }, fetcher);
+      log(`크레딧 경고 확인: ${body?.grantId} ${body?.level}`);
+      return { ok: true };
     },
     // AIG1122A01 Step 5: [AI 현황 · 학습] 탭. 서버 운영자 길(/ai/admin/*)을 이 맥의 토큰으로 대신 부른다.
     "GET /api/ai/overview": async () => {

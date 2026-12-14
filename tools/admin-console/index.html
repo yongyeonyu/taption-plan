@@ -7,6 +7,7 @@
 <title>BOKKI 운영</title>
 <link rel="stylesheet" href="/app.css">
 <script src="/usage-view.js" defer></script>
+<script src="/credits-view.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
@@ -16,6 +17,7 @@
     <button data-tab="notices" class="tab on">공지</button>
     <button data-tab="packs" class="tab">시즌 팩</button>
     <button data-tab="keys" class="tab">API 키</button>
+    <button data-tab="credits" class="tab">크레딧·사용량</button>
     <button data-tab="usage" class="tab">API 사용량</button>
     <button data-tab="status" class="tab">현황</button>
     <button data-tab="ai" class="tab">AI 현황 · 학습</button>
@@ -136,6 +138,50 @@
       <label class="wide">설명(어떤 기능에 쓸지)<input name="feature" maxlength="200"></label>
       <div class="wide row"><button type="submit">칸 추가</button></div>
     </form>
+  </section>
+
+  <section id="credits" class="panel" hidden>
+    <div class="row between">
+      <h2>크레딧·사용량 <span id="creditsState" class="muted"></span></h2>
+      <div class="row"><span id="creditsFetched" class="muted small"></span><button id="reloadCredits">새로 읽기</button></div>
+    </div>
+    <p id="creditsSummary"></p>
+    <div id="creditsBar"></div>
+    <p class="muted small">서버 AI 지출은 관문이 센 정본(UTC 달)입니다. 크레딧 잔액·만료일은 공급자 콘솔에서 확인해 아래에 넣은 값이고, 모르는 값은 「확인 불가」로 둡니다. 자동 조절(절약 모드)과 공급자 자동 동기화는 아직 없습니다.</p>
+    <p id="creditsMessage" class="muted" hidden></p>
+    <h3>확인 안 한 경고</h3>
+    <ul id="creditsAlerts" class="plain"></ul>
+    <div id="creditsCards" class="usagecards"></div>
+    <h3>만료 순서</h3>
+    <ul id="creditsTimeline" class="plain"></ul>
+    <details class="box">
+      <summary>크레딧 등록·고치기</summary>
+      <form id="grantForm" class="grid2">
+        <label>id <input name="id" placeholder="aws_free_tier" required></label>
+        <label>서비스 <input name="service" placeholder="aws" required></label>
+        <label>이름 <input name="label" required></label>
+        <label>종류 <select name="kind"><option value="credit">크레딧</option><option value="free_quota">무료 한도</option><option value="hard_cap">고정 상한</option></select></label>
+        <label>금액(모르면 비움) <input name="amount" inputmode="decimal"></label>
+        <label>단위 <select name="unit"><option>usd</option><option>tokens</option><option>requests</option><option>chars</option><option>events</option></select></label>
+        <label>기간 <select name="period"><option value="total">전체</option><option value="month">달</option><option value="day">날</option></select></label>
+        <label>만료일 <input name="expiresOn" type="date"></label>
+        <label>근거 <select name="verified"><option value="stated">제시값</option><option value="console">콘솔 확인</option><option value="docs">문서 확인</option><option value="code">코드 확인</option><option value="unknown">미확인</option></select></label>
+        <label>0원 과금 잠금 <select name="zeroLock"><option value="unknown">미확인</option><option value="locked">잠금</option><option value="open">열림</option></select></label>
+        <label>잠금 확인한 날 <input name="zeroLockCheckedOn" type="date"></label>
+        <label>메모 <input name="note" maxlength="300"></label>
+      </form>
+      <div class="row"><button id="saveGrant">서버에 저장</button><span id="grantMessage" class="muted small"></span></div>
+    </details>
+    <details class="box">
+      <summary>실측 수동 입력</summary>
+      <form id="snapshotForm" class="grid2">
+        <label>크레딧 <select name="grantId" id="snapshotGrant"></select></label>
+        <label>값의 뜻 <select name="metric"><option value="remaining">남은 양</option><option value="used">쓴 양(그 기간)</option></select></label>
+        <label>값 <input name="value" inputmode="decimal" required></label>
+        <label>그날 <input name="day" type="date" required></label>
+      </form>
+      <div class="row"><button id="saveSnapshot">서버에 저장</button><span id="snapshotMessage" class="muted small"></span></div>
+    </details>
   </section>
 
   <section id="usage" class="panel" hidden>

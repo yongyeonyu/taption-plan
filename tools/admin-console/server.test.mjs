@@ -740,10 +740,12 @@ test("API 사용량: 탭이 보일 때만 60초마다 다시 읽고, 숨거나 �
   assert.deepEqual([loads, timers.size], [4, 0]);
 });
 
-test("API 사용량 탭: 「API 키」 바로 뒤에 있고, 읽기 전용이다(쓰는 단추·POST 길 없음)", () => {
+test("API 사용량 탭: 「API 키」·「크레딧·사용량」 뒤에 있고, 읽기 전용이다(쓰는 단추·POST 길 없음)", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const tabs = [...html.matchAll(/data-tab="([a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ["notices", "packs", "keys", "usage", "status", "ai", "settings", "reset"]);
+  // CRD1128A01 1-4: 「크레딧·사용량」은 「API 사용량」 바로 앞(설계서 8절).
+  assert.deepEqual(tabs, ["notices", "packs", "keys", "credits", "usage", "status", "ai", "settings", "reset"]);
+  assert.ok(html.indexOf("/credits-view.js") < html.indexOf("/app.js"), "크레딧 그리는 함수도 먼저 읽힌다");
   for (const tab of tabs) assert.match(html, new RegExp(`<section id="${tab}" class="panel"`), tab);
   const section = html.slice(html.indexOf('<section id="usage"'), html.indexOf('<section id="status"'));
   assert.deepEqual([...section.matchAll(/<button id="([A-Za-z]+)"/g)].map((m) => m[1]), ["reloadUsage"]);
@@ -771,4 +773,101 @@ test("API 사용량: MongoDB Atlas 카드는 호출 수·색인 문서 수를 �
   const v = UsageView.cardModel(voyage);
   assert.equal(v.usageText, "오늘 500 / 1,000,000 tokens");
   assert.equal(v.usageText.includes("8"), false, "Voyage 카드는 Atlas 호출 수를 쓰지 않는다");
+});
+
+// ---- 크레딧·사용량(CRD1128A01 1-4). 크레딧 이름·금액·날짜는 시험용 가짜 값이다 ----
+const CreditsView = createRequire(import.meta.url)("./credits-view.js");
+const CREDIT_ADMIN = "k".repeat(40);
+
+function fakeCredits() {
+  return {
+    format: "bokki-credits-status", version: 1, fetchedAt: "2026-12-14T03:00:00.000Z",
+    ai: { mode: "auto", effective: "normal", month: "2026-12", spendUsd: 41, capUsd: 50, percent: 0.82, capSource: "month_cap", unknownCalls: 0,
+      today: { calls: 12, failed: 1, inputTokens: 100, outputTokens: 10, usd: 0.0123, unpricedCalls: 0 } },
+    cards: [
+      { service: "aws", title: "Test credit", status: "warn", flags: ["manual"], estimate: { used: 41, unit: "usd", period: "month", source: "server" },
+        remainingPercent: 0.15, drift: null, forecast: { exhaustsOn: "2027-01-02", unusedAtExpiry: 0 },
+        grants: [{ id: "test_credit", label: "Test credit", kind: "credit", amount: 100, unit: "usd", period: "total", verified: "stated", expiresOn: "2027-06-01", dDay: 169,
+          zeroLock: "unknown", zeroLockCheckedOn: null, status: "warn", percent: 0.85, actual: { remaining: 15, used: null, source: "manual", asOf: "2026-12-14T02:00:00.000Z", stale: false } }] },
+      { service: "voyage", title: "Test tokens", status: "expiring", flags: [], estimate: null, remainingPercent: null, drift: null, forecast: { exhaustsOn: null, unusedAtExpiry: null },
+        grants: [{ id: "test_soon", label: "Test tokens", kind: "free_quota", amount: null, unit: "tokens", period: "total", verified: "docs", expiresOn: "2026-12-30", dDay: 16,
+          zeroLock: "open", zeroLockCheckedOn: "2026-12-01", status: "expiring", percent: null, actual: { remaining: null, used: null, source: null, asOf: null, stale: false } }] },
+    ],
+    timeline: [{ grantId: "test_soon", expiresOn: "2026-12-30", dDay: 16, zeroLock: "open" }, { grantId: "test_credit", expiresOn: "2027-06-01", dDay: 169, zeroLock: "unknown" }],
+    alerts: [{ grantId: "test_soon", periodKey: "d30", level: "expiring", firstAt: "2026-12-14T03:00:00.000Z" }],
+  };
+}
+
+test("크레딧 그림 모델: 배지 글자·잔여율·만료 D-Day·모르는 값은 확인 불가", () => {
+  const summary = CreditsView.summaryModel(fakeCredits().ai);
+  assert.equal(summary.stateText, "주의(80%)");
+  assert.equal(summary.bar.level, "warn");
+  assert.match(summary.text, /2026-12 서버 AI \$41 \/ \$50/);
+  assert.equal(CreditsView.summaryModel(null).bar, null);
+  const [aws, voyage] = fakeCredits().cards.map(CreditsView.cardModel);
+  assert.deepEqual([aws.badge.text, aws.remainingText, aws.flagsText], ["주의", "잔여 15%", "수동 입력 포함"]);
+  assert.match(aws.estimateText, /D1 실시간/);
+  assert.match(aws.grants[0].measuredText, /남은 \$15 · 수동 입력/);
+  assert.equal(aws.grants[0].expiryText, "만료 2027-06-01 D-169");
+  assert.deepEqual([voyage.badge.text, voyage.remainingText, voyage.estimateText], ["만료임박", "잔여율 확인 불가", null]);
+  assert.equal(voyage.grants[0].percentText, "쓴 비율 확인 불가");
+  assert.equal(voyage.grants[0].zeroLockText, "초과 과금 열림(2026-12-01)");
+  assert.deepEqual(CreditsView.timelineModel(fakeCredits().timeline).map((t) => t.soon), [true, false]);
+  assert.deepEqual([CreditsView.dDayText(0), CreditsView.dDayText(-2), CreditsView.dDayText(null)], ["D-Day", "D+2(지남)", ""]);
+  assert.match(CreditsView.alertModel(fakeCredits().alerts[0]).text, /만료 30일 안/);
+});
+
+test("크레딧 입력 칸: 빈 금액은 null, 틀린 id·금액은 거절, 수동 실측은 manual 출처", () => {
+  const ok = CreditsView.grantFromForm({ id: "test_credit", service: "aws", label: " 시험 ", kind: "credit", amount: "1,000", unit: "usd", period: "total", verified: "stated", expiresOn: "", zeroLock: "" });
+  assert.deepEqual([ok.value.amount, ok.value.label, ok.value.expiresOn, ok.value.zeroLock], [1000, "시험", null, "unknown"]);
+  assert.equal(CreditsView.grantFromForm({ id: "test", service: "aws", label: "x", amount: "" }).value.amount, null);
+  assert.ok(CreditsView.grantFromForm({ id: "Bad Id", service: "aws", label: "x" }).error);
+  assert.ok(CreditsView.grantFromForm({ id: "ok", service: "aws", label: "x", amount: "-1" }).error);
+  const snap = CreditsView.snapshotFromForm({ grantId: "test_credit", metric: "used", value: "12.5", day: "2026-12-14", unit: "usd" }, 123);
+  assert.deepEqual(snap.value, { grantId: "test_credit", metric: "used", day: "2026-12-14", source: "manual", value: 12.5, unit: "usd", observedAt: 123 });
+  assert.ok(CreditsView.snapshotFromForm({ value: "", day: "2026-12-14" }, 1).error);
+  assert.ok(CreditsView.snapshotFromForm({ value: "1", day: "14/12" }, 1).error);
+});
+
+test("크레딧 탭 중계: 이 맥의 토큰으로 서버를 부르고 토큰은 브라우저로 나가지 않는다", async () => {
+  const calls = [];
+  const fetcher = async (url, init) => {
+    calls.push({ url: String(url), auth: init.headers.authorization, method: init.method, body: init.body ? JSON.parse(init.body) : undefined });
+    if (String(url).endsWith("/admin/credits-status")) return Response.json({ ...fakeCredits(), adminToken: CREDIT_ADMIN });
+    if (String(url).endsWith("/admin/credits/grants")) return init.body.includes("Bad") ? Response.json({ errors: [{ index: 0, field: "id" }] }, { status: 422 }) : Response.json({ ok: true, grants: [] });
+    return new Response(null, { status: 204 });
+  };
+  const port = 18745;
+  const before = KEYS.readStore();
+  const store = KEYS.readStore();
+  store.keys.CLASSIFIER_ADMIN_TOKEN = { value: CREDIT_ADMIN };
+  KEYS.writeStore(store);
+  const console2 = createConsole({ port, token: TOKEN, dryRun: true, fetcher });
+  await new Promise((resolve) => console2.listen(port, "127.0.0.1", resolve));
+  const send = (method, path, body) => new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port, method, path, headers: { host: `127.0.0.1:${port}`, "x-admin-token": TOKEN, ...(body ? { "content-type": "application/json" } : {}) } }, (res) => {
+      let text = ""; res.on("data", (c) => (text += c)); res.on("end", () => { let json; try { json = JSON.parse(text); } catch {} resolve({ status: res.statusCode, text, json }); });
+    });
+    req.on("error", reject); if (body) req.write(JSON.stringify(body)); req.end();
+  });
+  try {
+    const read = await send("GET", "/api/credits");
+    assert.equal(read.status, 200);
+    assert.equal(read.json.ok, true);
+    assert.equal(read.json.cards.length, 2);
+    assert.ok(!read.text.includes(CREDIT_ADMIN), "토큰은 응답에 없다");
+    assert.equal(read.json.adminToken, undefined, "모르는 칸은 넘기지 않는다");
+    assert.equal((await send("POST", "/api/credits/grants", { grants: [{ id: "test_credit" }] })).status, 200);
+    const bad = await send("POST", "/api/credits/grants", { grants: [{ id: "Bad" }] });
+    assert.equal(bad.status, 422);
+    assert.match(bad.text, /0:id/);
+    assert.equal((await send("POST", "/api/credits/snapshots", { items: [{ grantId: "test_credit", metric: "remaining", day: "2026-12-14", source: "manual", value: 1, unit: "usd", observedAt: 1 }] })).status, 200);
+    assert.equal((await send("POST", "/api/credits/ack", { grantId: "test_soon", periodKey: "d30", level: "expiring" })).status, 200);
+    assert.deepEqual(calls.map((c) => [c.method, c.url.replace("https://relay.test", "")]), [
+      ["GET", "/admin/credits-status"], ["PUT", "/admin/credits/grants"], ["PUT", "/admin/credits/grants"], ["POST", "/admin/credits/snapshots"], ["POST", "/admin/credits/alerts/ack"]]);
+    assert.ok(calls.every((c) => c.auth === `Bearer ${CREDIT_ADMIN}`));
+    assert.deepEqual([calls[3].body.format, calls[3].body.version], ["bokki-credit-snapshots", 1], "형식 머리는 맥 쪽이 붙인다");
+    const page = await send("GET", "/credits-view.js");
+    assert.equal(page.status, 200);
+  } finally { await new Promise((resolve) => console2.close(resolve)); KEYS.writeStore(before); }
 });

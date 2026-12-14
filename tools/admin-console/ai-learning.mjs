@@ -28,7 +28,9 @@ export async function adminCall(config, store, path, { method = "GET", body } = 
   if (response.status === 401) return { ok: false, reason: "unauthorized", message: "서버의 운영자 토큰과 저장한 값이 다릅니다." };
   if (response.status === 503) return { ok: false, reason: "unavailable", message: "서버에 운영자 토큰이나 D1 저장소가 아직 없습니다." };
   const data = await response.json().catch(() => null);
-  if (!response.ok) return { ok: false, reason: "failed", message: `서버가 ${response.status}로 답했습니다${data?.errors ? `: ${data.errors.join(", ")}` : ""}.` };
+  // 422 errors는 글자 목록(옛 길)이거나 {index, field} 목록(크레딧 길)이다.
+  const errorText = Array.isArray(data?.errors) ? data.errors.map((e) => (typeof e === "string" ? e : [e?.index, e?.field].filter((v) => v !== undefined).join(":"))).join(", ") : "";
+  if (!response.ok) return { ok: false, reason: "failed", message: `서버가 ${response.status}로 답했습니다${errorText ? `: ${errorText}` : ""}.` };
   return { ok: true, data };
 }
 

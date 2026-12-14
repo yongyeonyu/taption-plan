@@ -40,13 +40,14 @@ function fail(error) { alert(error.message); refreshState(); }
 for (const tab of document.querySelectorAll(".tab")) {
   tab.addEventListener("click", () => {
     for (const other of document.querySelectorAll(".tab")) other.classList.toggle("on", other === tab);
-    for (const id of ["notices", "packs", "reset", "keys", "usage", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
+    for (const id of ["notices", "packs", "reset", "keys", "credits", "usage", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
     if (tab.dataset.tab === "packs") loadPacks();
     if (tab.dataset.tab === "reset") loadReset();
     if (tab.dataset.tab === "status") loadMerchants();
     if (tab.dataset.tab === "ai") loadAI();
     if (tab.dataset.tab === "keys" || tab.dataset.tab === "settings") loadKeys();
     usageRefresher.sync();
+    creditsRefresher.sync();
   });
 }
 
@@ -106,6 +107,81 @@ document.addEventListener("visibilitychange", () => usageRefresher.sync());
 window.addEventListener("focus", () => usageRefresher.sync());
 window.addEventListener("blur", () => usageRefresher.sync());
 $("reloadUsage").addEventListener("click", () => loadUsage(true));
+
+// ---- 크레딧·사용량(CRD1128A01 1-4). 그릴 내용은 credits-view.js(CreditsView)가 만든다 ----
+let latestCredits = null;
+
+function creditCard(card) {
+  const view = CreditsView.cardModel(card);
+  return el("div", { class: `usagecard st-${view.badge.level}` },
+    el("div", { class: "row between top" },
+      el("div", {}, el("b", { textContent: view.title }), el("div", { class: "muted small", textContent: view.service })),
+      el("span", { class: `badge ${view.badge.level}`, textContent: view.badge.text })),
+    el("div", { class: "big", textContent: view.remainingText }),
+    view.estimateText ? el("div", { textContent: view.estimateText }) : null,
+    view.driftText ? el("div", { class: "muted", textContent: view.driftText }) : null,
+    view.forecastText ? el("div", { class: "muted", textContent: view.forecastText }) : null,
+    view.flagsText ? el("div", { class: "muted small", textContent: view.flagsText }) : null,
+    el("ul", { class: "parts" }, view.grants.map((g) => el("li", {},
+      el("div", {}, el("b", { textContent: g.title }), " ", el("span", { class: `badge ${g.badge.level}`, textContent: g.badge.text })),
+      el("div", { class: "muted small", textContent: g.amountText }),
+      el("div", { textContent: g.measuredText }),
+      el("div", { class: "muted small", textContent: `${g.percentText} · ${g.expiryText} · ${g.zeroLockText}` })))));
+}
+
+async function loadCredits() {
+  const message = $("creditsMessage");
+  try {
+    const result = await api("GET", "/api/credits");
+    latestCredits = result;
+    if (!result.ok) {
+      message.hidden = false; message.textContent = result.message;
+      for (const id of ["creditsSummary", "creditsState", "creditsFetched"]) $(id).textContent = "";
+      for (const id of ["creditsBar", "creditsAlerts", "creditsCards", "creditsTimeline"]) $(id).replaceChildren();
+      return;
+    }
+    message.hidden = true;
+    const summary = CreditsView.summaryModel(result.ai);
+    $("creditsSummary").textContent = summary.text;
+    $("creditsState").textContent = summary.stateText;
+    $("creditsBar").replaceChildren(...[usageBar(summary.bar)].filter(Boolean));
+    $("creditsFetched").textContent = result.fetchedAt ? `${seenAt(result.fetchedAt)} 읽음` : "";
+    const alerts = (result.alerts ?? []).map(CreditsView.alertModel);
+    $("creditsAlerts").replaceChildren(...(alerts.length ? alerts.map((a) => el("li", {}, a.text, " ", el("button", { textContent: "확인", onclick: () => ackCredit(a.ack) })))
+      : [el("li", { class: "muted", textContent: result.alerts === null ? "경고 표가 아직 없습니다." : "없음" })]));
+    $("creditsCards").replaceChildren(...(result.cards ?? []).map(creditCard));
+    if (result.cards !== null && !result.cards.length) $("creditsCards").replaceChildren(el("p", { class: "muted", textContent: "등록한 크레딧이 없습니다. 아래 「크레딧 등록·고치기」에서 넣으세요." }));
+    $("creditsTimeline").replaceChildren(...CreditsView.timelineModel(result.timeline).map((t) => el("li", { class: t.soon ? "soon" : "" }, el("b", { textContent: t.grantId }), ` ${t.text} · ${t.zeroLockText}`)));
+    const grants = (result.cards ?? []).flatMap((c) => c.grants ?? []);
+    $("snapshotGrant").replaceChildren(...grants.map((g) => el("option", { value: g.id, textContent: `${g.label} (${g.unit})` })));
+  } catch (error) { message.hidden = false; message.textContent = error.message; }
+}
+
+async function ackCredit(ack) {
+  try { await api("POST", "/api/credits/ack", ack); await loadCredits(); } catch (error) { fail(error); }
+}
+
+const formValues = (form) => Object.fromEntries(new FormData(form).entries());
+$("saveGrant").addEventListener("click", async () => {
+  const read = CreditsView.grantFromForm(formValues($("grantForm")));
+  if (read.error) { $("grantMessage").textContent = read.error; return; }
+  if (!(await confirmDialog(`크레딧 「${read.value.label}」(${read.value.id})을 서버에 저장할까요?`, "저장"))) return;
+  try { await api("POST", "/api/credits/grants", { grants: [read.value] }); $("grantMessage").textContent = "저장했습니다"; await loadCredits(); }
+  catch (error) { $("grantMessage").textContent = error.message; }
+});
+$("saveSnapshot").addEventListener("click", async () => {
+  const values = formValues($("snapshotForm"));
+  const grant = (latestCredits?.cards ?? []).flatMap((c) => c.grants ?? []).find((g) => g.id === values.grantId);
+  const read = CreditsView.snapshotFromForm({ ...values, unit: grant?.unit ?? "" }, Date.now());
+  if (read.error || !grant) { $("snapshotMessage").textContent = read.error ?? "크레딧을 고르세요"; return; }
+  try { await api("POST", "/api/credits/snapshots", { items: [read.value] }); $("snapshotMessage").textContent = "저장했습니다"; await loadCredits(); }
+  catch (error) { $("snapshotMessage").textContent = error.message; }
+});
+const creditsRefresher = UsageView.createRefresher({ load: () => loadCredits(), isVisible: () => !$("credits").hidden && document.visibilityState === "visible" && document.hasFocus() });
+document.addEventListener("visibilitychange", () => creditsRefresher.sync());
+window.addEventListener("focus", () => creditsRefresher.sync());
+window.addEventListener("blur", () => creditsRefresher.sync());
+$("reloadCredits").addEventListener("click", () => loadCredits());
 
 // ---- 현황: 아이콘을 정하지 못한 가맹점(MER1121A01) ----
 let merchantItems = [];

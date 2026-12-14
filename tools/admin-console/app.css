@@ -159,3 +159,11 @@ div.card .big { font-size: 22px; font-weight: 600; margin: 4px 0; }
 .bar .fill { height: 100%; background: var(--ok); }
 .bar.warn .fill { background: var(--warn); }
 .bar.full .fill { background: var(--bad); }
+
+/* CRD1128A01 1-4: 크레딧·사용량 탭. 카드·배지·막대는 API 사용량 탭 것을 그대로 쓴다. */
+ul.plain { list-style: none; padding: 0; margin: 4px 0 12px; }
+ul.plain li { padding: 4px 0; border-top: 1px solid var(--line); }
+ul.plain li.soon b { color: var(--warn); }
+details.box { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-top: 12px; }
+details.box > summary { cursor: pointer; font-weight: 600; }
+form.grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; margin: 10px 0; }
