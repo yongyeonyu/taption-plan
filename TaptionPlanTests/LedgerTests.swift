@@ -2778,6 +2778,81 @@ final class SkipWordAndRideTests: XCTestCase {
         XCTAssertEqual(BusRouteCheck.stopNames(car, defaults: defaults)?.alight, "나 정류소")
         XCTAssertEqual(RideConfirmation.pending([car, segment(.bus)], corrections: [], stopDefaults: defaults).count, 2)
     }
+
+    func testPendingRecentCollectsUnansweredRidesWithinSevenDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 15, minute: 30))!
+        let defaults = UserDefaults(suiteName: "SkipWordAndRideTests.recent")!
+        defaults.removePersistentDomain(forName: "SkipWordAndRideTests.recent")
+
+        func ride(dayOffset: Int, hour: Int, mode: TravelMode = .bus, confirmed: Bool = false) -> TravelSegment {
+            let day = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now))!
+            let start = calendar.date(byAdding: .hour, value: hour, to: day)!
+            var value = TravelSegment(
+                mode: mode,
+                span: TimeSpan(start: start, end: start.addingTimeInterval(20 * 60)),
+                distanceMeters: 3_000,
+                confidence: .high,
+                evidence: []
+            )
+            value.isConfirmed = confirmed
+            return value
+        }
+
+        let todayBus = ride(dayOffset: 0, hour: 9)
+        let yesterdayTrain = ride(dayOffset: -1, hour: 18, mode: .train)
+        let sixDaysAgoBike = ride(dayOffset: -6, hour: 8, mode: .cycling)
+        let sevenDaysAgoBus = ride(dayOffset: -7, hour: 12)
+        let confirmedYesterday = ride(dayOffset: -1, hour: 10, confirmed: true)
+        let futureBus = ride(dayOffset: 0, hour: 18)
+
+        let all = [sixDaysAgoBike, sevenDaysAgoBus, confirmedYesterday, yesterdayTrain, futureBus, todayBus]
+        let recent = RideConfirmation.pendingRecent(all, corrections: [], now: now, calendar: calendar, stopDefaults: defaults)
+        XCTAssertEqual(recent, [todayBus.id.uuidString, yesterdayTrain.id.uuidString, sixDaysAgoBike.id.uuidString])
+
+        let limited = RideConfirmation.pendingRecent(all, corrections: [], now: now, limit: 2, calendar: calendar, stopDefaults: defaults)
+        XCTAssertEqual(limited, [todayBus.id.uuidString, yesterdayTrain.id.uuidString])
+
+        // 보고 있는 날(어제)을 먼저 두고 최근 7일 나머지를 중복 없이 뒤에 붙인다.
+        let merged = RideConfirmation.mergedPending(
+            dayTravel: [yesterdayTrain],
+            allTravel: all,
+            corrections: [],
+            now: now,
+            calendar: calendar,
+            stopDefaults: defaults
+        )
+        XCTAssertEqual(merged, [yesterdayTrain.id.uuidString, todayBus.id.uuidString, sixDaysAgoBike.id.uuidString])
+    }
+
+    func testTodoRowTitleAndHandoffIncludeDateForPastDayRide() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 15))!
+        let todayStart = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 9, minute: 5))!
+        let pastStart = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 18, minute: 10))!
+
+        let todayBus = TravelSegment(mode: .bus, span: TimeSpan(start: todayStart, end: todayStart.addingTimeInterval(20 * 60)), distanceMeters: 2_500, confidence: .high, evidence: [])
+        let pastBus = TravelSegment(mode: .bus, span: TimeSpan(start: pastStart, end: pastStart.addingTimeInterval(25 * 60)), distanceMeters: 4_000, confidence: .high, evidence: [])
+        let travel = [todayBus, pastBus]
+
+        let todayTitle = MapHomeTodoRows.title(.ride(todayBus.id.uuidString), travel: travel, now: now, calendar: calendar, language: .korean)
+        XCTAssertEqual(todayTitle, "탈것 탑승 확인 · 09:05–09:25")
+
+        let pastTitle = MapHomeTodoRows.title(.ride(pastBus.id.uuidString), travel: travel, now: now, calendar: calendar, language: .korean)
+        XCTAssertEqual(pastTitle, "탈것 탑승 확인 · 12/12 18:10–18:35")
+
+        let pastDay = MapHomeLaunchPromptHandoff.day(for: .ride(pastBus.id.uuidString), travel: travel, now: now)
+        XCTAssertEqual(pastDay, pastStart)
+
+        let pastTask = MapHomeLaunchPromptHandoff.task(for: .ride(pastBus.id.uuidString), travel: travel, now: now, calendar: calendar)
+        XCTAssertEqual(pastTask?.kind, .routeCheck)
+        XCTAssertTrue(pastTask?.text.contains("2026-12-12") == true)
+
+        let todayTask = MapHomeLaunchPromptHandoff.task(for: .ride(todayBus.id.uuidString), travel: travel, now: now, calendar: calendar)
+        XCTAssertTrue(todayTask?.text.contains("오늘") == true)
+    }
 }
 
 /// 집 날씨는 보고 있는 시각의 것(WTH1114A01).

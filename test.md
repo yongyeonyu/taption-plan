@@ -43,7 +43,7 @@
 
 ### 기록·분류·Watch
 
-- ACC1114A01 · B1·B3 끝(ACC1214A02, 원본 재생 확인 남음). 다음 C1·C5 → A2~A4 → D · 코드 · DEC1214A01·DEC1214A02, 아래 상세
+- ACC1114A01 · B1·B3(ACC1214A02, 원본 재생 확인 남음)·C5(ACC1214A03) 끝. 다음 C2 → A2~A4 → D · 코드 · DEC1214A01·DEC1214A02, 아래 상세
 - WUI1112A01 · watchOS 시뮬레이터 런타임을 받아 페이스·위젯·앱 4쪽(40mm 글자 잘림 포함) 눈 확인 · 코드 · DEC1214A01, 실기기 목록 WUI1112A01 줄
 - WSN1112A01·WSN1112A02·WSN1112A03 · Watch 하룻밤 로그·수면 중 집안일·도착 지연·덮인 비율, 임계값 재검토(며칠치 뒤). 대표 결정 둘: 앱·AI로 나가는 예전 근거의 기기 이름 가리기, 평상시 Watch 라벨을 iPhone 행동 엔진에 잇기(「실제 기록 확인 뒤」) · 자료 대기, 대표 결정 · 실기기 목록 WSN 줄
 - HOF1113A01 · 옛 인계에만 있던 것: AI 공유 「요약」 단계의 `set_travel_mode` `no_record`(정책 결정), 등록 차 없는 사용자의 남의 차·택시 버스 오판, 가게 이름 자리에 안내 문구가 오는 결제 알림 모양 모으기, EUM1113A01 결제·충전 실기기, 2026-11-12 용량 줄이기(답 없음) · 대표 결정, 자료 대기, 실기기
@@ -200,8 +200,8 @@
 - 검증 기준: 지시서 12절 5~8.
 
 #### ACC1114A01 · 정확도 제안 (2026-11-14, 순서 결정 2026-12-14)
-- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3 구현·전체 시험 통과(ACC1214A02).
-- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, C1·C5 → A2~A4 → D.
+- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3 구현·전체 시험 통과(ACC1214A02), C5 구현·시험 통과(ACC1214A03).
+- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, C2 → A2~A4 → D.
 - 검증 기준: 항목마다 규칙 판정 시험과 전체 `TaptionPlanTests` 실패 0.
 
 #### PRF1210A02·PRF1210A03·PRF1210A05 · 시작 속도 (2026-12-10~)
@@ -373,6 +373,17 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### ACC1214A03 · 정확도 C5: 답하지 않은 최근 7일 탑승 확인을 할 일 목록 「확인」 탭에 모으기 (2026-12-14, 맥·시뮬레이터 iPhone 17)
+- 구현:
+  - `TaptionPlan/Core/BusStopCheck.swift`: `RideConfirmation.pendingRecent`(오늘 포함 최근 7일, 최신순, 최대 20건)·`mergedPending`(보고 있는 날 우선 + 최근 7일 중복 제거) 추가.
+  - `TaptionPlan/UI/MapHomeLaunchPrompts.swift`: `launchPromptQueue(includeRecentRides:)` 추가(앱 시작 자동 팝업은 `false`로 보고 있는 날만 유지, 「확인」 탭만 `true`), `MapHomeTodoRows.title`에 시각·지난 날 날짜(`M/d`) 표기, `rideMessage`에 지난 날 날짜 표기, `MapHomeLaunchPromptHandoff.day`/`task`에 지난 날 날짜 전달.
+  - `TaptionPlan/UI/MapHomeView+Memos.swift`·`MapHomeView+Support.swift`: 「확인」 탭 열기·갱신에 `includeRecentRides: true` 연결, `MapHomeTodoRows`에 `model.snapshot.travel` 전달 및 AI 넘기기 날짜 반영.
+- 시험(`build/validation/ACC1214A03/`):
+  - 대상 시험 `SkipWordAndRideTests` 4건(신규 2건 포함) 실행·통과 4·실패 0(`targeted-tests.xcresult`).
+  - 전체 `TaptionPlanTests` 3,543건 실행·통과 3,515·건너뜀 26·실패 2(`app-tests.xcresult`). 실패 2건(`testLockWindowSitsAboveAlertsAndDoesNotFlickerBetweenCovers`, `testRoutesRemainVisibleAcrossZoomAndOffscreenRoundTrip`)은 시뮬레이터 `UIWindowScene` 미연결 오류였고, 부팅 확인 뒤 2건 재실행에서 모두 통과(`app-tests-retry2.xcresult`, 통과 2·실패 0).
+  - 구조 지표 기준선 통과, 엔진 import 경계 통과, `scripts/l10n/check.py` 실패 0(기존 번역 키 재사용으로 새 키 없음).
+- 안 한 것: 실기기 눈 확인(할 일 목록 「확인」 탭에서 지난 날 탑승 확인·AI 넘기기).
 
 ### DOC1214A02 · 개발 문서 후속 점검: ARCHITECTURE 확인 필요 해소·미점검 5개 문서 대조·reviews 남은 항목 이관 (2026-12-14, 맥)
 - `docs/ARCHITECTURE.md`: 코드 대조로 「확인 필요」 항목 전부 해소. ADR-004 전제 확인(`TaptionPlanV3Store` 인스턴스는 Watch `WatchDayDatabase`만 생성, 아이폰은 `TaptionStoreV2` 단일 경로·`projectionVersion` 상수만 참조) → 「Watch V3 ↔ 아이폰 V2」 경계 확정. `DateFormatter()` 53곳·`UserDefaults` 글자 키 리터럴 29곳·`undoLastUserEdit()` 화면 미호출·외화/할부 현황 반영, 0.5pt 카드 선 제안은 `DSR1201A01`(1pt)로 대체 정리, 옛 링크 `docs/AI_RELAY_PLAN.md` → `docs/AI_SERVER_PLAN.md`.

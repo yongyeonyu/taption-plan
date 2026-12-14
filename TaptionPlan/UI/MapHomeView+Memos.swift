@@ -394,13 +394,13 @@ extension MapHomeView {
             }
         } else {
             let canUseAI = MemoPolishQueue.hasConnection()
-            MapHomeTodoRows(language: language, items: todoItems, canUseAI: canUseAI) { prompt in
+            MapHomeTodoRows(language: language, items: todoItems, travel: model.snapshot.travel, canUseAI: canUseAI) { prompt in
                 model.userDefaults.set("", forKey: MapHomeLaunchPromptDeferral.key)
                 withAnimation(.snappy) { memoStackExpanded = false }
                 presentLaunchPrompt(prompt)
             } onHandOff: { prompt in
-                guard let task = MapHomeLaunchPromptHandoff.task(for: prompt),
-                      AITaskQueue.enqueue(task.kind, text: task.text, day: .now) else { return false }
+                guard let task = MapHomeLaunchPromptHandoff.task(for: prompt, travel: model.snapshot.travel),
+                      AITaskQueue.enqueue(task.kind, text: task.text, day: MapHomeLaunchPromptHandoff.day(for: prompt, travel: model.snapshot.travel)) else { return false }
                 MapHomeLaunchPromptHandoff.markHanded(prompt.id)
                 return true
             }
@@ -421,7 +421,7 @@ extension MapHomeView {
             return
         }
         Task {
-            let items = await launchPromptQueue()
+            let items = await launchPromptQueue(includeRecentRides: true)
             todoItems = items
             withAnimation(.snappy) { memoLedgerFilter = items.isEmpty ? .memos : .check }
         }
@@ -431,7 +431,7 @@ extension MapHomeView {
     func openTodoPanel(_ filter: LedgerMemoFilter) {
         memoLedgerFilter = filter
         withAnimation(.snappy) { memoStackExpanded = true }
-        Task { todoItems = await launchPromptQueue() }
+        Task { todoItems = await launchPromptQueue(includeRecentRides: true) }
     }
 
     /// 그날 메모 수. 지금 시각 근처 메모는 목록에도 들어 있으므로 ID로 합쳐 한 번만 센다.

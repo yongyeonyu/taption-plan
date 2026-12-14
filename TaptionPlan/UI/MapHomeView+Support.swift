@@ -493,7 +493,7 @@ extension MapHomeView {
             let open = filter != .today
             if memoStackExpanded != open { withAnimation(.snappy) { memoStackExpanded = open } }
             // 펼칠 때 확인할 것을 다시 읽는다.
-            if open { Task { todoItems = await launchPromptQueue() } }
+            if open { Task { todoItems = await launchPromptQueue(includeRecentRides: true) } }
         }
         .onChange(of: todayCalendarExpanded) { _, open in setTopPanel(.calendar, open: open) }
     }

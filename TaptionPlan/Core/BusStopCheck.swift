@@ -606,6 +606,8 @@ enum BusRouteLookupRunner {
 /// 버스: 버스로 판정됐거나, 차량인데 승하차가 둘 다 정류소인 구간. 기차·배·비행기·자전거: 그렇게 판정된 구간.
 enum RideConfirmation {
     static let minimumDuration: TimeInterval = 3 * 60
+    static let recentDays = 7
+    static let recentLimit = 20
     static let askable: Set<TravelMode> = [.bus, .train, .ship, .airplane, .cycling]
 
     static func needsAnswer(_ segment: TravelSegment, corrections: [TravelModeCorrection], stopDefaults: UserDefaults = .standard) -> Bool {
@@ -624,6 +626,47 @@ enum RideConfirmation {
         travel.filter { needsAnswer($0, corrections: corrections, stopDefaults: stopDefaults) }
             .sorted { $0.span.start < $1.span.start }
             .map(\.id.uuidString)
+    }
+
+    /// 답하지 않은 최근 N일(오늘 포함, 기본 7일)의 탑승 확인 구간 번호(최신순, ACC1214A03 C5).
+    static func pendingRecent(
+        _ travel: [TravelSegment],
+        corrections: [TravelModeCorrection],
+        now: Date = .now,
+        days: Int = recentDays,
+        limit: Int = recentLimit,
+        calendar: Calendar = .autoupdatingCurrent,
+        stopDefaults: UserDefaults = .standard
+    ) -> [String] {
+        guard days > 0, limit > 0 else { return [] }
+        let todayStart = calendar.startOfDay(for: now)
+        let cutoff = calendar.date(byAdding: .day, value: -(days - 1), to: todayStart) ?? todayStart
+        return travel
+            .filter { $0.span.start >= cutoff && $0.span.start <= now && needsAnswer($0, corrections: corrections, stopDefaults: stopDefaults) }
+            .sorted { $0.span.start > $1.span.start }
+            .prefix(limit)
+            .map(\.id.uuidString)
+    }
+
+    /// 보고 있는 날의 미응답 구간을 먼저 두고, 최근 7일의 나머지 미응답을 중복 없이 덧붙인다(ACC1214A03 C5).
+    static func mergedPending(
+        dayTravel: [TravelSegment],
+        allTravel: [TravelSegment],
+        corrections: [TravelModeCorrection],
+        now: Date = .now,
+        days: Int = recentDays,
+        limit: Int = recentLimit,
+        calendar: Calendar = .autoupdatingCurrent,
+        stopDefaults: UserDefaults = .standard
+    ) -> [String] {
+        var result = pending(dayTravel, corrections: corrections, stopDefaults: stopDefaults)
+        let cap = max(limit, result.count)
+        var seen = Set(result)
+        for id in pendingRecent(allTravel, corrections: corrections, now: now, days: days, limit: limit, calendar: calendar, stopDefaults: stopDefaults) {
+            if result.count >= cap { break }
+            if seen.insert(id).inserted { result.append(id) }
+        }
+        return result
     }
 
     /// 질문에서 고를 버스 노선(최대 6개, 번호순). 두 정류소를 함께 지나는 노선.

@@ -50,19 +50,42 @@ enum MapHomeLaunchPromptHandoff {
 
     struct AITask: Equatable { var kind: AITaskQueue.Kind; var text: String }
 
+    static func day(for prompt: MapHomeLaunchPrompt, travel: [TravelSegment], now: Date = .now) -> Date {
+        if case .ride(let id) = prompt, let segment = travel.first(where: { $0.id.uuidString == id }) {
+            return segment.span.start
+        }
+        return now
+    }
+
     static func task(for prompt: MapHomeLaunchPrompt) -> AITask? {
+        task(for: prompt, travel: [])
+    }
+
+    static func task(
+        for prompt: MapHomeLaunchPrompt,
+        travel: [TravelSegment],
+        now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> AITask? {
         switch prompt {
         case .unconfirmed(let minutes):
-            AITask(kind: .other, text: "오늘 무엇을 했는지 모르는 시간이 \(minutes)분 있습니다. get_activity의 unconfirmed와 앞뒤 기록·장소를 보고 classify_unconfirmed로 정해 주세요. 확신이 없으면 ask_user로 물어 주세요.")
-        case .boarding, .ride:
-            AITask(kind: .routeCheck, text: "오늘 지하철·버스 탑승으로 보이는 이동이 있습니다. get_activity의 moves를 보고 이동 수단이 맞는지 판단해 틀리면 set_travel_mode로 고쳐 주세요. 확신이 없으면 ask_user로 물어 주세요.")
+            return AITask(kind: .other, text: "오늘 무엇을 했는지 모르는 시간이 \(minutes)분 있습니다. get_activity의 unconfirmed와 앞뒤 기록·장소를 보고 classify_unconfirmed로 정해 주세요. 확신이 없으면 ask_user로 물어 주세요.")
+        case .boarding:
+            return AITask(kind: .routeCheck, text: "오늘 지하철·버스 탑승으로 보이는 이동이 있습니다. get_activity의 moves를 보고 이동 수단이 맞는지 판단해 틀리면 set_travel_mode로 고쳐 주세요. 확신이 없으면 ask_user로 물어 주세요.")
+        case .ride(let id):
+            if let segment = travel.first(where: { $0.id.uuidString == id }),
+               !calendar.isDate(segment.span.start, inSameDayAs: now) {
+                let dayKey = MapHomeLaunchPromptDeferral.dayKey(segment.span.start, calendar: calendar)
+                return AITask(kind: .routeCheck, text: "\(dayKey)에 지하철·버스 탑승으로 보이는 이동이 있습니다. get_activity(date: \(dayKey))의 moves를 보고 이동 수단이 맞는지 판단해 틀리면 set_travel_mode로 고쳐 주세요. 확신이 없으면 ask_user로 물어 주세요.")
+            }
+            return AITask(kind: .routeCheck, text: "오늘 지하철·버스 탑승으로 보이는 이동이 있습니다. get_activity의 moves를 보고 이동 수단이 맞는지 판단해 틀리면 set_travel_mode로 고쳐 주세요. 확신이 없으면 ask_user로 물어 주세요.")
         // HND1112A01: 내 차·일정 제목·자주 머무는 곳도 AI가 명령으로 끝낸다.
         case .carAudio(let name):
-            AITask(kind: .other, text: "차 오디오 기기 「\(name)」이(가) 연결된 적이 있습니다. 내 차인지 판단해 set_car_audio(name은 이 이름 그대로, isMyCar true|false)로 답해 주세요. 알 수 없으면 ask_user로 물어 주세요.")
+            return AITask(kind: .other, text: "차 오디오 기기 「\(name)」이(가) 연결된 적이 있습니다. 내 차인지 판단해 set_car_audio(name은 이 이름 그대로, isMyCar true|false)로 답해 주세요. 알 수 없으면 ask_user로 물어 주세요.")
         case .calendarTitle(let title):
-            AITask(kind: .other, text: "캘린더 일정 제목 「\(title)」을(를) 어떤 활동으로 기록할지 정해 set_calendar_title_detail(title은 이 제목 그대로)로 답해 주세요. detailId는 다음 중 하나이거나 none(분류 안 함)입니다: \(Self.calendarDetailChoices). 확신이 없으면 ask_user로 물어 주세요.")
+            return AITask(kind: .other, text: "캘린더 일정 제목 「\(title)」을(를) 어떤 활동으로 기록할지 정해 set_calendar_title_detail(title은 이 제목 그대로)로 답해 주세요. detailId는 다음 중 하나이거나 none(분류 안 함)입니다: \(Self.calendarDetailChoices). 확신이 없으면 ask_user로 물어 주세요.")
         case .frequentPlace:
-            AITask(kind: .stayPlace, text: "자주 머무는 곳으로 등록할지 묻는 자리가 있습니다. get_app_state의 placeSuggestion과 get_activity의 visits를 보고, 어떤 곳인지 알면 resolve_place_suggestion(decision register, name, kind)으로 등록하고 등록할 곳이 아니면 decision dismiss로 답해 주세요. 어떤 곳인지 모르면 ask_user로 물어 주세요.")
+            return AITask(kind: .stayPlace, text: "자주 머무는 곳으로 등록할지 묻는 자리가 있습니다. get_app_state의 placeSuggestion과 get_activity의 visits를 보고, 어떤 곳인지 알면 resolve_place_suggestion(decision register, name, kind)으로 등록하고 등록할 곳이 아니면 decision dismiss로 답해 주세요. 어떤 곳인지 모르면 ask_user로 물어 주세요.")
         }
     }
 
@@ -224,7 +247,8 @@ extension MapHomeView {
     }
 
     /// 지금 확인할 것 전부(AI에게 넘긴 것 포함). 「확인할 것」 목록과 앱을 열 때의 질문이 같이 쓴다.
-    func launchPromptQueue() async -> [MapHomeLaunchPrompt] {
+    /// `includeRecentRides == true`면 답하지 않은 최근 7일의 탈것 구간도 모은다(ACC1214A03 C5).
+    func launchPromptQueue(includeRecentRides: Bool = false) async -> [MapHomeLaunchPrompt] {
         await model.registerConnectedCarPlay()
         model.refreshFrequentPlaceSuggestion()
         let isToday = Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate)
@@ -232,11 +256,15 @@ extension MapHomeView {
             ? MapHomeUnconfirmedReviewPolicy.segments(from: timeRailSegments, for: model.selectedDate)
                 .reduce(0) { $0 + $1.endMinute - $1.startMinute }
             : 0
+        let dayTravel = currentDayDataSnapshot?.travel ?? []
+        let rideIDs = includeRecentRides
+            ? RideConfirmation.mergedPending(dayTravel: dayTravel, allTravel: model.snapshot.travel, corrections: model.settings.movementCorrections)
+            : RideConfirmation.pending(dayTravel, corrections: model.settings.movementCorrections)
         return MapHomeLaunchPromptPolicy.all(
             carAudio: model.pendingCarAudioSuggestion,
             boardingIDs: isToday ? transitBoardingCandidates.map(\.id) : [],
-            // 탈것 구간은 보고 있는 날 것을 묻는다(지난 날도 그날을 열면 묻는다).
-            rideIDs: RideConfirmation.pending(currentDayDataSnapshot?.travel ?? [], corrections: model.settings.movementCorrections),
+            // 앱을 열 때는 보고 있는 날 것만 묻고, 「확인」 탭에서는 최근 7일 미응답을 함께 모은다.
+            rideIDs: rideIDs,
             calendarTitles: MapHomeLaunchPromptPolicy.unansweredCalendarTitles(
                 model.snapshot.calendarEvents, stored: model.settings.calendarTitleDetails
             ),
@@ -294,6 +322,7 @@ struct MapHomeTodoButton: View {
 struct MapHomeTodoRows: View {
     let language: MapHomeLanguage
     let items: [MapHomeLaunchPrompt]
+    var travel: [TravelSegment] = []
     let canUseAI: Bool
     let onConfirm: (MapHomeLaunchPrompt) -> Void
     /// 넘겼으면 true.
@@ -303,7 +332,7 @@ struct MapHomeTodoRows: View {
     var body: some View {
         ForEach(items) { item in
             VStack(alignment: .leading, spacing: 8) {
-                Text(MapHomeTodoRows.title(item, language: language))
+                Text(MapHomeTodoRows.title(item, travel: travel, language: language))
                     .font(.tp(13, .semibold))
                     .foregroundStyle(Color.tpInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -331,14 +360,38 @@ struct MapHomeTodoRows: View {
     }
 
     static func title(_ item: MapHomeLaunchPrompt, language: MapHomeLanguage) -> String {
+        title(item, travel: [], language: language)
+    }
+
+    static func title(
+        _ item: MapHomeLaunchPrompt,
+        travel: [TravelSegment],
+        now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent,
+        language: MapHomeLanguage
+    ) -> String {
         switch item {
-        case .carAudio(let name): language.text("‘\(name)’ 기기가 내 차인가요?", "Is ‘\(name)’ your car?")
-        case .boarding: language.text("지하철·버스 탑승 확인", "Check a subway or bus ride")
-        case .ride: language.text("탈것 탑승 확인", "Check a ride")
-        case .calendarTitle(let title): language.text("‘\(title)’ 일정 분류", "Classify ‘\(title)’")
-        case .frequentPlace: language.text("자주 머무는 곳 등록", "Register a place you stay often")
-        case .unconfirmed(let minutes): language.text("미확인 시간 \(minutes)분", "\(minutes) min unconfirmed")
+        case .carAudio(let name): return language.text("‘\(name)’ 기기가 내 차인가요?", "Is ‘\(name)’ your car?")
+        case .boarding: return language.text("지하철·버스 탑승 확인", "Check a subway or bus ride")
+        case .ride(let id):
+            let base = language.text("탈것 탑승 확인", "Check a ride")
+            guard let segment = travel.first(where: { $0.id.uuidString == id }) else { return base }
+            let start = clock(segment.span.start, calendar: calendar)
+            let end = clock(segment.span.end, calendar: calendar)
+            if calendar.isDate(segment.span.start, inSameDayAs: now) {
+                return "\(base) · \(start)–\(end)"
+            }
+            let parts = calendar.dateComponents([.month, .day], from: segment.span.start)
+            return "\(base) · \(parts.month ?? 0)/\(parts.day ?? 0) \(start)–\(end)"
+        case .calendarTitle(let title): return language.text("‘\(title)’ 일정 분류", "Classify ‘\(title)’")
+        case .frequentPlace: return language.text("자주 머무는 곳 등록", "Register a place you stay often")
+        case .unconfirmed(let minutes): return language.text("미확인 시간 \(minutes)분", "\(minutes) min unconfirmed")
         }
+    }
+
+    private static func clock(_ date: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
     }
 
     static func footer(canUseAI: Bool, language: MapHomeLanguage) -> String {
@@ -436,11 +489,14 @@ private struct MapHomeLaunchPromptAlerts: ViewModifier {
         }
     }
 
-    /// 「10:15–10:30 · ○○ 정류소 → △△ 정류소」. 정류소 이름은 노선 조회에서 받았을 때만 붙는다.
+    /// 「10:15–10:30 · ○○ 정류소 → △△ 정류소」. 지난 날이면 날짜를 앞에 붙인다. 정류소 이름은 노선 조회에서 받았을 때만 붙는다.
     private func rideMessage(_ segment: TravelSegment) -> String {
         let time = "\(segment.span.start.formatted(date: .omitted, time: .shortened))–\(segment.span.end.formatted(date: .omitted, time: .shortened))"
-        guard segment.mode == .bus || segment.mode == .car, let names = BusRouteCheck.stopNames(segment) else { return time }
-        return "\(time) · \(names.board) → \(names.alight)"
+        let when = Calendar.autoupdatingCurrent.isDateInToday(segment.span.start)
+            ? time
+            : "\(segment.span.start.formatted(.dateTime.month().day())) \(time)"
+        guard segment.mode == .bus || segment.mode == .car, let names = BusRouteCheck.stopNames(segment) else { return when }
+        return "\(when) · \(names.board) → \(names.alight)"
     }
     private var calendarTitle: String? { if case .calendarTitle(let title) = prompt { title } else { nil } }
     private var unconfirmedMinutes: Int? { if case .unconfirmed(let minutes) = prompt { minutes } else { nil } }
