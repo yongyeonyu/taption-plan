@@ -1,5 +1,5 @@
 // 공통 규칙(SRL1116A01). 운영자가 검토해 서명한 규칙 묶음을 모든 앱이 받아 쓰고,
-// 동의한 사용자의 기기에서 AI가 만든 규칙 가운데 누구에게나 통할 것을 「후보」로 모은다. 설계는 `docs/SHARED_RULES_PLAN.md`.
+// 동의한 사용자의 기기에서 AI가 만든 규칙 가운데 누구에게나 통할 것을 「후보」로 모은다. 설계는 `docs/AI_SERVER_PLAN.md`.
 // 묶음과 후보는 Durable Object 인스턴스 하나(`shared:rules`)에 둔다. 후보에는 누가 올렸는지 적지 않는다.
 // 묶음은 운영자 Mac의 Ed25519 키로 서명하고 서버는 공개 키로 확인만 한다(서버가 뚫려도 규칙을 바꿔 내보낼 수 없다).
 import { fromBase64, sameText, sha256Hex } from "./crypto.js";

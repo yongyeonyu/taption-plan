@@ -1,6 +1,6 @@
 # AI 비서 ↔ Taption Plan 하루 기록·명령 연동 규격 (AIR1110A01·TRP1110A07·AIR1110A02·SEC1110A02·AIR1110A03·REV1110A06)
 
-여행 계획 중계(`docs/TRIP_RELAY_API.md`)와 같은 서버·같은 연동 키로, AI 비서가 사용자의 하루 기록을 읽고(앱 → 서버 → AI) 메모·일정·기록 수정을 보낸다(AI → 서버 → 앱). 서버 코드는 `server/trip-relay/src/`(`index.js` 경로표, `keys.js` 등록·PIN·연결 키, `state.js` 주인마다의 Durable Object, `store.js` 저장, `oauth.js` OAuth 2.1, `mcp.js` MCP, `openapi.js`), 앱 코드는 `TaptionPlan/UI/Assistant*.swift`다.
+여행 계획 중계(`docs/TRIP_RELAY_API.md`)와 같은 서버·같은 연동 키로, AI 비서가 사용자의 하루 기록을 읽고(앱 → 서버 → AI) 메모·일정·기록 수정을 보낸다(AI → 서버 → 앱). 서버 코드는 `server/trip-relay/src/`(`index.js` 경로표, `keys.js` 등록·PIN·연결 키, `state.js` 주인마다의 Durable Object, `store.js` 저장, `oauth.js` OAuth 2.1, `mcp.js` MCP, `openapi.js`), 앱 코드는 `TaptionPlan/UI/Assistant*.swift`와 `Packages/TaptionAssistant`(`TaptionAssistantProtocol`·`TaptionAssistantKit`·`TaptionRules`)다.
 
 ## 1. 주소·인증·설정
 
@@ -28,13 +28,13 @@
 | `DELETE /classifier-samples` | 앱(주인 키) | 없음 | `200` `{"ok":true,"deleted":n}` 이 키가 올린 표본을 모두 지운다 |
 | `DELETE /account/data` | 앱(주인 키) | 없음 | `200` `{"ok":true,"erased":[…]}` 이 키로 쌓인 서버 자료(연결 키·명령·결과·하루 기록·계획·앱 상태·다듬기·답·AI 일·규칙·푸시 토큰·가맹점 이름·오분류 표본·AI 일/에이전트/학습/오답 노트·기기 사용 수·의미 검색·다녀간 흔적)를 지운다. 등록·PIN·구매/체험 기록(`user_ai_quotas`, 시간대 칸만 비움 — 읽을 때 기본 시간대, ASR1124A02)·한도 수는 둔다. 여행 공유 방은 앱이 방 비밀로 따로 정리한다(만든 방 지우기·들어간 방 나가기). 일부 실패면 `503` `{"error":"partial","failed":[…]}`. 앱의 「모든 데이터 삭제」가 부르고, 이 길을 모르는 서버(404)면 경로마다 지운다(ASR1124A01) |
 | `GET /activity/summary?range=week\|month[&end=YYYY-MM-DD]` | AI·읽기 | 없음 | `200` 묶음(8장), `204` 그 기간에 날 없음, `400` 기간·날짜 틀림 |
-| `POST /command` | AI·쓰기 | 아래 명령 하나 | `201` `{"ok":true,"id":"…","queued":n,"remainingToday":n,"expiresInSeconds":604800}`, `422` 형식 틀림(`{"error":"not_command","reason"?}`, `reason`은 `bad_id` 또는 말풍선 이유), `409` `{"error":"id_conflict"}` 다른 연결이 넣어 둔 같은 `id`, `429` 24시간 100개 초과(`{"error":"daily_command_limit","retryAfterSeconds"}`, `Retry-After` 헤더) |
+| `POST /command` | AI·쓰기 | 아래 명령 하나 | `201` `{"ok":true,"id":"…","queued":n,"remainingToday":n,"expiresInSeconds":604800}`, `422` 형식 틀림(`{"error":"not_command","reason"?}`, `reason`은 `bad_id` 또는 말풍선 이유), `422` `{"error":"app_too_old","needsBuild"}` 등록부 동작인데 앱 빌드가 낮음, `409` `{"error":"id_conflict"}` 다른 연결이 넣어 둔 같은 `id`, `409` `{"error":"id_used"}` 앱이 이미 가져가 지운 `id`, `429` `{"error":"queue_full","limit":100}` 앱이 가져가지 않아 큐가 꽉 참(오래된 명령을 버리지 않는다), `429` 24시간 100개 초과(`{"error":"daily_command_limit","retryAfterSeconds"}`, `Retry-After` 헤더) |
 | `GET /command` | 앱 | 없음 | `200` `{"commands":[…]}`, `204` 없음 |
 | `GET /rt/ws` | 앱(주인 키) | 헤더 `Authorization: Bearer <주인 키>`, `Upgrade: websocket`, 선택 `?since=<마지막 이벤트 id>` | `101` 업그레이드 후 `hello`·`events`·`ready`·`cmd`·`patch`·`resync`(본문 없는 알림). `426` 업그레이드가 아님, `401`·`403` 키 없음·AI 키, `503` 바인딩 없음 |
 | `DELETE /command?ids=a,b` | 앱 | `ids`가 없으면 전부 | `204` |
 | `POST /command/result` | 앱 | `{"results":[{"id","status":"applied"\|"rejected","reason"?}]}` | `201` |
 | `GET /command/result` | AI·읽기 | 없음 | `200` `{"results":[{"id","status","reason"?,"at"}]}`, `204` 없음 |
-| `POST /polish` | 앱 | `{"format":"bokki-polish","version":1,"memos":[{"id","text","date"?}]}` 1~20개, 글 1~1,000자, id 겹침 없음. 목록 전체를 바꿔 쓴다(MEM1110A02) | `201` `{"ok":true,"count":n,"expiresInSeconds":604800}`, `422` `not_polish_list` |
+| `POST /polish` | 앱 | `{"format":"bokki-polish","version":1,"memos":[{"id","text","date"?}]}` 1~20개, 글 1~1,500자(유니코드 코드 포인트로 셈), id 겹침 없음. 목록 전체를 바꿔 쓴다(MEM1110A02) | `201` `{"ok":true,"count":n,"expiresInSeconds":604800}`, `422` `not_polish_list` |
 | `GET /polish` | AI·읽기 | 없음 | `200` 위 목록(모르는 칸은 버림), `204` 없음. AI는 다듬은 글을 `updateMemo`로 보낸다. MCP `get_polish_requests` |
 | `DELETE /polish` | 앱 | 없음 | `204`. 앱은 목록이 비면 지운다 |
 | `POST /setup` | 앱 | `{"text":"<연결 안내, 8,000자까지>"}` (SET1110A01) | `201` `{"ok":true,"code":"<10자>","url":"https://…/s/<코드>","expiresInSeconds":600}`, `422` `not_setup`, `429` `daily_setup_limit`(하루 30개) |
@@ -46,17 +46,32 @@
 | `POST /oauth/code` | 앱 | 없음 | 14장 |
 | `GET /kakao/keyword?query=…` | 검색 키·앱 | 카카오 검색 중계 | 키마다 하루 500번(15장) |
 | `GET /flights/schedule`·`GET /flights/status` | 검색 키·앱 | 국내 공항 무료 항공편 조회(공공데이터, FLT1119A01). 공항·날짜·방향·편명만 받음 | 카카오와 같은 IP별 한도 + 서버 전체 하루 예산(`FLIGHT_DAILY_CALLS`, 기본 400) |
+| `GET`·`POST`·`DELETE /answers` | 읽기는 AI·읽기, 올리기·지우기는 앱 | 앱이 올린 사용자 답(`ask_user`의 답) | MCP `get_answers` |
+| `GET`·`POST`·`DELETE /app` | 읽기는 AI·읽기, 올리기·지우기는 앱 | 앱 상태(설정·가계부 요약·검토 대기 등) | MCP `get_app_state` |
+| `POST /session/end` | AI·읽기 | 없음 | 대화가 끝났다는 표시. MCP `end_conversation` |
+| `GET`·`POST`·`DELETE /tasks` | 읽기는 AI·읽기, 올리기·지우기는 앱 | 앱이 AI에 맡긴 일(9.1장) | 한 사람 100개, 가져간 지 30분 넘으면 대기로, 3번 넘기면 실패, 7일 지나면 지움 |
+| `POST /tasks/claim` · `POST /tasks/result` | AI·쓰기 | 일 맡기 · 끝내기 | MCP `get_ai_tasks`(쓰기 연결)·`complete_ai_task`. 가져간 연결만 끝낼 수 있다 |
+| `POST /tasks/learning-off` | 앱 | 없음 | 맡긴 일에서 배우기를 끈다 |
+| `GET /rules` · `POST`·`DELETE /rules` · `POST /rules/ops`·`/rules/ack` | AI·읽기 · AI·쓰기 · 앱 | 앱이 스스로 적용하는 규칙(500개까지) | MCP `get_rules`·`put_rules`·`delete_rule` |
+| `GET /shared/rules` · `POST /shared/candidates` | 검색 키·앱 · 앱 | 모두가 함께 쓰는 규칙과 그 후보 | |
+| `POST`·`DELETE /push/token` | 앱 | 푸시 기기 토큰 | |
+| `POST`·`DELETE /merchants/unknown` | 앱 | 모르는 가맹점 이름 | |
+| `/ai/quota`·`/ai/command`·`/ai/converse`·`/ai/tasks/fallback`·`/ai/feedback`·`/ai/plan/app-store`·`/ai/agents` | 앱(주인 키) | 앱 안 AI(서버가 부르는 모델) | 이 문서 밖, 코드 `src/ai-core.js` 등 |
+| `GET /ai/rules` | 검색 키·앱 | 없음 | 공개 규칙 |
+| `GET /search/packs/key`·`/search/public` · `POST /search/embed`·`/search/rerank`·`/search/index`·`/search/query` · `POST /usage/report` | 검색 키·앱 · 앱 · 앱 | 장소 검색·의미 검색·사용량 보고 | |
+| `GET /fx`, `GET /photo/search`, `GET /kakao/category`·`POST /kakao/directions`·`GET /kakao/image`, `/tago/*`·`/seoul/*`·`/ex/*`, `GET /trains/schedule`·`/buses/schedule` | 검색 키·앱 | 환율·사진·지도·교통 중계 | 카카오와 같은 IP별 한도 |
+| `POST /share/rooms` | 앱 | 여행 공유 방 만들기 | `docs/TRIP_SHARE_PROTOCOL.md` |
 | `/.well-known/oauth-*`, `/oauth/register`·`/oauth/authorize`·`/oauth/token` | 누구나·AI 앱 | OAuth 2.1 | 14장 |
 | `POST /mcp` | AI·읽기(도구마다 범위) | JSON-RPC 2.0 | 9장 |
 | `GET /openapi.json` | 누구나(인증 없음) | 없음 | OpenAPI 3.1(10장) |
 
 - 하루는 `act:<주인 해시>:<HMAC(날짜) 32 hex>`에 따로 저장되고(KV 이름에 날짜가 보이지 않는다, 6.3) TTL은 `retentionDays × 86400`초다. 읽어도 지우지 않는다. 어떤 날이 있는지는 Durable Object가 날짜를 잠근 채 가진다(KV `list`를 쓰지 않는다).
 - 하루마다 앱의 공유 수준에 따라 `goals: [{id,title,start,end}]`, `trips: [{tripId, items:[{stopId,itemId,title,order,start,end,status}]}]`, `sleep: [{recordId,start,end,minutes,source}]`가 붙는다. 서버는 하루 JSON을 해석하지 않고 그대로 잠가 두고 `GET /activity`와 MCP `get_activity`로 그대로 준다. (선택) 업로드 최상위의 `goals`·`trips`·`placeBook`도 받아 `ext:<주인>`에 같은 보관 기간으로 두고 날짜 없는 `GET /activity`에 붙인다. 보낸 칸만 바꾸고 `null`이면 지운다. 앱은 지금 쓰지 않는다(`placeBook`은 앱에 없다).
-- 명령 큐는 Durable Object에(명령마다 DEK로 잠금, 최근 50개, 7일 지나면 버림), 결과(`cmdres:<해시>`)는 KV에 최근 50개·TTL 7일. 같은 `id`를 같은 연결이 다시 보내면 새 값으로 바꾸고, 다른 연결이 넣어 둔 `id`면 `409 id_conflict`다. `id`는 영문·숫자·`_`·`.`·`:`·`-` 1~100자(`^[\w.:-]{1,100}$`, 공백·쉼표·한글 없음). `DELETE /command?ids=`와 `POST /command/result`는 예전에 받은 느슨한 id(공백 포함)도 받는다. `GET /command`의 명령마다 `keyId`(보낸 연결의 `id` = 키 해시 앞 8자 hex, OAuth는 연결 id, 주인 키로 보낸 것은 `"master"`, 예전 큐에서 옮긴 것은 `null`)와 `source`(`rest`·`mcp`·`oauth`·`legacy`)가 붙는다. 앱은 `keyId`가 살아 있는 연결이 아니면(그리고 `legacy`가 아니면) 반영하지 않고, 「AI가 한 일」에 연결 이름을 보인다.
+- 명령 큐는 Durable Object에(명령마다 DEK로 잠금, 100개까지, 꽉 차면 새 명령을 `429 queue_full`로 거절, 7일 지나면 버림), 결과(`cmdres:<해시>`)는 KV에 최근 50개·TTL 7일. 같은 `id`를 같은 연결이 다시 보내면 새 값으로 바꾸고, 다른 연결이 넣어 둔 `id`면 `409 id_conflict`다. `id`는 영문·숫자·`_`·`.`·`:`·`-` 1~100자(`^[\w.:-]{1,100}$`, 공백·쉼표·한글 없음). `DELETE /command?ids=`와 `POST /command/result`는 예전에 받은 느슨한 id(공백 포함)도 받는다. `GET /command`의 명령마다 `keyId`(보낸 연결의 `id` = 키 해시 앞 8자 hex, OAuth는 연결 id, 주인 키로 보낸 것은 `"master"`, 예전 큐에서 옮긴 것은 `null`)와 `source`(`rest`·`mcp`·`oauth`·`legacy`)가 붙는다. 앱은 `keyId`가 살아 있는 연결이 아니면(그리고 `legacy`가 아니면) 반영하지 않고, 「AI가 한 일」에 연결 이름을 보인다.
 - 명령은 주인 이름 하나에 24시간(이동 창) 100개까지 받는다. Durable Object가 한 줄로 세므로 동시에 보내도 넘지 않는다. 앱이 큐를 비워도 수는 줄지 않는다.
 - 연결 키·OAuth 연결을 끊으면 그 연결이 보낸, 아직 처리하지 않은 명령도 큐에서 지운다.
 - 명령은 동작마다 정한 칸만 남기고 나머지는 버린다(`keyId`·`source`·`receivedAt`을 보내도 서버 값으로 바뀐다).
-- 공통 오류: `400` JSON 아님, `401` 키 없음·형식 틀림·만료·폐기(`unauthorized`) 또는 등록 안 됨(`unregistered`), `403` 범위 밖, `405` 다른 메서드, `413` 64KB 초과, `429` 속도 제한(`rate_limited`·`daily_request_limit`)·KV 쓰기 예산(`daily_write_limit` 주인마다 하루 600, `write_budget_exhausted` 서버 전체) — 모두 `retryAfter` 초와 `Retry-After`, `503` `storage_unavailable`(저장소가 쓰기를 거절, 잠시 뒤 다시).
+- 공통 오류: `400` JSON 아님, `401` 키 없음·형식 틀림·만료·폐기(`unauthorized`) 또는 등록 안 됨(`unregistered`), `403` 범위 밖, `405` 다른 메서드, `413` 64KB 초과, `429` 속도 제한(`rate_limited`·`daily_request_limit`)·KV 쓰기 예산(`daily_write_limit` 주인마다 하루 5,000, `write_budget_exhausted` 서버 전체) — 모두 `retryAfter` 초와 `Retry-After`, `503` `storage_unavailable`(저장소가 쓰기를 거절, 잠시 뒤 다시).
 
 ## 3. 하루 기록(`days[]`)
 
@@ -65,7 +80,7 @@
 | `date`·`timeZone`·`updatedAt` | ○ | ○ | 기기 시간대 기준 날짜, IANA 시간대, 올린 시각 |
 | `summary` | ○ | ○ | `categories[{id,title,minutes}]`(미확인 제외, 긴 순), `recordedMinutes`, `steps`(있을 때), `plansScheduled`, `plansCompleted` |
 | `records` | ○ | ○ | `{id,start,end,title,category{id,title},source}` 시간순, 최대 200개. `id`는 앱 기록 id(UUID)로 `updateActivity`에 쓴다. `source`는 `auto`(센서·건강 자동) 또는 `user`(직접 입력·사용자 교정) |
-| `memos` | ○ | ○ | `{id,time?,text}` 시간순, 최대 50개(글 1,000자까지). 시각 없는 메모는 `time`이 없다 |
+| `memos` | ○ | ○ | `{id,time?,text}` 시간순, 최대 50개(글 1,500자까지). 시각 없는 메모는 `time`이 없다 |
 | `expenses` (LED1110A01) | ○ | ○ | `{id,time,title,category,kind,amount,currency,amountKRW?}` 가계부 기록 시간순, 최대 50개. `kind`는 `expense`·`income`. 장소·낸 사람·메모는 보내지 않는다 |
 | `visits` | ✕ | ○ | `{place,start,end,minutes}` 5분 이상 머문 곳, 지하철·기차로 지나간 자리는 뺀다 |
 | `moves` | ✕ | ○ | `{from,to,mode,start,end,minutes}` 이동 구간. `from`·`to`는 앞뒤 머문 곳 이름 또는 `null`, `mode`는 `walk`·`subway`·`bus`·`car`·`train`·`flight`·`other` |
@@ -122,7 +137,7 @@
 
 | action | 칸 | 앱이 하는 일 |
 |---|---|---|
-| `addMemo` | `text`(1~1000자), `date`(`YYYY-MM-DD`, 없으면 오늘), `time`(`HH:mm`, 없으면 오늘은 지금·다른 날은 정오) | 그 시각의 메모로 넣는다 |
+| `addMemo` | `text`(1~1,500자), `date`(`YYYY-MM-DD`, 없으면 오늘), `time`(`HH:mm`, 없으면 오늘은 지금·다른 날은 정오) | 그 시각의 메모로 넣는다 |
 | `addSchedule` | `title`(1~200자), `start`(ISO, 오프셋 포함), `end`(선택, `start`보다 뒤), `note`(선택, 1000자까지) | 「일반 활동」 분류 계획으로 넣는다. `end`가 없으면 1시간. `note`는 그 계획의 메모가 된다 |
 | `updateActivity` | `date`, `recordId` 또는 `startTime`(`HH:mm`) 중 하나 이상, `title`·`categoryId` 중 하나 이상 | `recordId`가 있으면 그 기록, 없으면 그날 `startTime`을 덮는 기록(여럿이면 늦게 시작한 것)을 고른다. 사용자 교정(교정표)으로만 고쳐 자동 원본·근거는 남고 되돌릴 수 있다 |
 | `hideRecord` | `date`, `recordId` 또는 `startTime` 중 하나 이상 | 자동 기록을 사용자 교정으로 숨긴다(CLN1110A01) |
@@ -130,7 +145,7 @@
 | `updateRecordTime` | `date`, `recordId`, `start`·`end`(`HH:mm`) 중 하나 이상, 둘 다면 서로 달라야 함 | 기록의 시작·끝을 교정한다 |
 | `updateSchedule` | 대상 `planId` 또는 (`date`, `startTime`); 바꿀 칸 `title`(200자)·`start`·`end`·`note`(1000자, 빈 글 가능) 중 하나 이상 | `start`·`end`는 ISO(오프셋 포함) 또는 `HH:mm`. 둘 다 ISO면 `end`가 뒤 |
 | `deleteSchedule` | `planId` 또는 (`date`, `startTime`) | 계획을 지운다(되돌릴 수 있음) |
-| `updateMemo` | `memoId`, `text`(1~1000자) | 메모 글을 바꾼다 |
+| `updateMemo` | `memoId`; `text`(1~1,500자)·`date`·`time` 중 하나 이상 | 메모 글·날짜·시각을 바꾼다 |
 | `deleteMemo` | `memoId` | 메모를 지운다(되돌릴 수 있음) |
 | `addGoal` (AIR1110A03) | `title`(1~200자), `start`(`YYYY-MM-DD`), `end`(선택, `start` 이후), `categoryId`(선택) | 목표(상위 계획)를 만든다 |
 | `updateGoal` | `goalId`(또는 `planId`; 둘 다 보내면 둘 다 1~100자 id여야 한다); `title`·`start`·`end`·`categoryId` 중 하나 이상(`categoryId`만 바꿔도 됨) | 목표를 고친다 |
@@ -141,7 +156,8 @@
 | `setTripItemStatus` | `tripId`, `itemId`, `status` | 시간 일정의 예약·계획·미정을 바꾼다 |
 | `updateSleep` | `recordId`(하루의 `sleep[].recordId`), `start`·`end`(ISO 오프셋 포함 또는 `HH:mm`) 중 하나 이상, 둘 다 ISO면 끝이 뒤 | 수면 기록의 시작·끝을 사용자 교정으로 고친다 |
 | `setBubble` (BUB1110A01·A02) | `date`(`YYYY-MM-DD`), `kind`(`routine` 기본·`event`), `start`·`end`(`HH:mm`, 같은 날 `end` > `start`; `event`는 둘 다 없으면 그날 하루), `text` | **보이기만 한다**: 그 시각에 화랑이 말풍선을 띄운다. 기록·계획·메모를 만들거나 바꾸거나 지우지 않는다. 앱은 받은 말풍선을 기기와 앱 DB(`assistant-bubble`, 월별 백업 포함)에 남기고, 재생·사이드바 핸들로 그 시각을 보면 다시 보인다. 보이는 순서는 그날의 `event` → 그 시각의 `routine` → 앱 내장 기본 문구(대분류별). `event`는 그날이 지나면 앱이 지운다. 글 규칙은 아래. AI 쪽 사용법은 `docs/AI_ASSISTANT_GUIDE.md` |
-| `addExpense` (LED1110A01) | `amount`(0 초과 10¹⁰ 이하 숫자), `title`(1~60자), `currency`(세 글자 대문자, 없으면 `KRW`), `category`(`food`·`cafe`·`transport`·`shopping`·`living`·`health`·`culture`·`travel`·`lodging`·`education`·`gift`·`salary`·`other`, 없으면 제목으로 추정), `kind`(`expense` 기본·`income`), `payer`(1~30자, 다른 사람이 냈을 때만), `date`·`time`(없으면 지금) | 가계부에 기록 하나를 더한다. 원화 환산은 앱이 그때 환율(중계 `/fx` 또는 직접 넣은 환율)로 채운다. 「AI가 한 일」에서 되돌리면 지운다 |
+| `addExpense` (LED1110A01) | `amount`(0 초과 10¹⁰ 이하 숫자), `title`(1~60자), `currency`(세 글자 대문자, 없으면 `KRW`), `category`(`food`·`cafe`·`transport`·`shopping`·`living`·`health`·`culture`·`travel`·`lodging`·`education`·`gift`·`salary`·`other`, 없으면 제목으로 추정), `kind`(`expense` 기본·`income`), `payer`(1~30자, 다른 사람이 냈을 때만), `date`·`time`(없으면 지금), `tripId`(선택, 여행 장부 id), `shareNames`(선택, 몫을 나누는 사람 이름 0~20개·각 1~30자·서로 다름, `"@me"`는 나, `[]`는 다 같이, 없으면 나만), `note`(선택, 1~200자), `refundOf`(선택, UUID. `kind`가 `income`이고 `tripId`가 있을 때만 — 여행 장부 수입을 앞서 쓴 같은 통화 지출의 환불로 잇는다. 송금 짝 기록이 아니어야 하는 것과 원래 지출이 맞는지는 앱이 본다) | 가계부에 기록 하나를 더한다. 원화 환산은 앱이 그때 환율(중계 `/fx` 또는 직접 넣은 환율)로 채운다. 「AI가 한 일」에서 되돌리면 지운다 |
+| `updateExpense` (AIQ1111A01) | `entryId`; `amount`·`currency`·`title`·`category`·`kind`·`tripId`(`"none"`이면 일상 가계부로)·`shareNames`(`[]`는 다 같이)·`note`·`date`·`time`·`refundOf`(`"none"`이면 끊기, 아니면 UUID) 중 하나 이상, 또는 `delete: true` | 준 칸만 바꾼다. `delete: true`는 지운다(되돌릴 수 있음) |
 | `setLanguage` | `language`: `automatic`·`korean`·`english`·`ja`·`zh-Hans`·`zh-Hant`·`de`·`fr`·`it`·`es`·`pt-BR`·`vi`·`id`·`th`·`hi` | 앱 언어 |
 | `setTheme` | `theme`: `classic`·`navy`·`purple`·`brown`·`ink` | 화면 테마 |
 | `setMapStyle` | `mapStyle`: `standard`·`hybrid`·`mapLibreNight`·`mapLibreContrast`·`mapLibreCasual`·`mapLibreRPG`·`mapLibreInk` | 지도 모양 |
@@ -154,7 +170,7 @@
 | 칸 | 모양·한도 | 쓰는 동작 |
 |---|---|---|
 | `id` | `^[\w.:-]{1,100}$` (영문·숫자·`_`·`.`·`:`·`-`) | 모든 동작(필수). MCP는 없으면 `mcp-<UUID>` |
-| `text` | 글 1~1000자 | `addMemo`·`updateMemo` |
+| `text` | 글 1~1,500자(`MEMO_CHARS`) | `addMemo`·`updateMemo` |
 | `text` (말풍선) | 4.2장 | `setBubble` |
 | `title` | 글 1~200자 | `addSchedule`·`updateSchedule`·`addGoal`·`updateGoal`·`addTripStop`·`updateTripStop` |
 | `title` | 글 1~100자 | `updateActivity`·`mergeRecords` |
@@ -172,6 +188,7 @@
 | `status` | `booked`·`planned`·`tentative` | `addTripStop`·`updateTripStop`·`setTripItemStatus`(필수) |
 | `language`·`theme`·`mapStyle`·`option` | 위 표의 값 중 하나 | 설정 동작 |
 | `enabled` | `true`·`false` | `setDisplayOption` |
+| `amount`·`currency`·`title`(1~60자)·`category`·`kind`·`payer`·`tripId`·`shareNames`·`note`(1~200자)·`refundOf`·`entryId`·`delete` | 4장 표의 `addExpense`·`updateExpense` 칸 | `addExpense`·`updateExpense` |
 
 대상 고르기: `updateActivity`·`hideRecord`는 `date` + (`recordId` 또는 `startTime`), `updateSchedule`·`deleteSchedule`는 `planId` 또는 (`date` + `startTime`), `updateGoal`·`deleteGoal`은 `goalId` 또는 `planId`. 「하나 이상」인 바꿀 칸이 하나도 없으면 `422`다.
 
@@ -210,13 +227,15 @@
 | `봐 https://evil.example\@trusted.example` | `bad_character` |
 | `봐 https://user@example.com/` · `https://192.0.2.1/` · `https://xn--….kr/` | `bad_url` |
 
-거절은 `422 {"error":"not_command","reason":…}`로 `reason`은 `text_required`·`text_too_long`·`too_many_links`·`bad_link_label`·`bad_url`·`bad_character`·`url_scheme_not_allowed`·`end_before_start`·`bad_time`·`bad_id`. 말풍선은 주인마다 24시간 48개로 따로 세고(명령 30개 한도에 들지 않음, 넘으면 `429 daily_bubble_limit`), 큐도 따로 48개라 다른 명령을 밀어내지 않는다. 다른 명령처럼 `keyId`·`source`가 붙는다.
+거절은 `422 {"error":"not_command","reason":…}`로 `reason`은 `text_required`·`text_too_long`·`too_many_links`·`bad_link_label`·`bad_url`·`bad_character`·`url_scheme_not_allowed`·`end_before_start`·`bad_time`·`bad_id`. 말풍선은 주인마다 24시간 48개로 따로 세고(명령 100개 한도에 들지 않음, 넘으면 `429 daily_bubble_limit`), 큐도 따로 48개라 다른 명령을 밀어내지 않는다. 다른 명령처럼 `keyId`·`source`가 붙는다.
 
-**AI가 할 수 없는 것(앱에서만)**: 전체 기록 지우기, 백업·복원, 연결 키·PIN·주인 키 바꾸기, 연결 만들기·끊기, 권한(위치·건강·알림·날씨처럼 데이터가 나가는 것), 공유 수준·보관 기간, 구매, 장소 도감 요청 보내기(`addPlaceRequest`, 메일)와 방문 표시(`markPlaceVisited`). 이런 동작은 서버에 없어 `422`다. 
+**AI가 할 수 없는 것(앱에서만)**: 전체 기록 지우기, 연결 키·PIN·주인 키 바꾸기, 연결 만들기·끊기, 권한(위치·건강·알림·날씨처럼 데이터가 나가는 것), 구매, 장소 도감 요청 보내기(`addPlaceRequest`, 메일)와 방문 표시(`markPlaceVisited`). 이런 동작은 서버에 없어 `422`다.
+
+**사용자 손을 거치는 것**: 백업·복원은 MCP `open_backup`·`restore_from_backup`이 앱의 데이터 보호 화면을 열어 줄 뿐이고, 백업 비밀번호는 사용자가 앱에서 넣는다(AI는 묻지도 다루지도 않는다). 공유 수준·보관 기간·건강 연동 끄기는 `lower_share_level`·`raise_share_level`·`shorten_retention`·`extend_retention`·`turn_off_health`로 바로 바꿀 수 있지만, 줄이는 쪽(`lower_share_level`·`shorten_retention`)을 뺀 나머지와 `restore_from_backup`은 사용자가 앱에서 켜기 전까지 꺼져 있다. 꺼져 있거나 사용자가 끈 동작은 결과가 `rejected`(`disabled`)이고, 그때 AI는 `request_approval`로 앱 안 승인 카드를 띄운다(사용자가 앱에서 승인할 때만 반영). 
 
 새 동작도 모두 묻지 않고 사용자 편집·교정으로 반영되며 되돌릴 수 있다. 센서 원본과 자동 기록 자체는 지우지 않는다. 앱은 동작마다 켜고 끌 수 있고(기본 모두 켬), 한 번에 기존 기록·계획·메모 20개 넘게 바뀌면 아무것도 반영하지 않고 확인 화면을 띄운다. `id`는 `GET /activity`의 `records[].id`·`memos[].id`·`plans[].id`를 쓴다.
 
-거절 이유(`reason`): `invalid`(형식 틀림), `no_record`(고칠 기록 없음), `unknown_category`(없는 분류, `unconfirmed` 포함), `memo_failed`, `schedule_failed`, `interrupted`(반영 중 앱이 꺼져 결과를 모름), `is_goal`(일정 명령에 목표 id를 줌), `place_not_found`(좌표 없는 여행 장소를 이름으로 못 찾음), `no_trip`(없는 여행), `memo_too_long`·`note_too_long`(앱 저장 한도 1000자 초과). 글 한도는 앱 메모 저장 한도에 맞춘 1000자다. `categoryId`는 하루 기록 `records[].category.id` 또는 `summary.categories[].id`에 나온 값을 쓴다.
+거절 이유(`reason`): `invalid`(형식 틀림), `no_record`(고칠 기록 없음), `unknown_category`(없는 분류, `unconfirmed` 포함), `memo_failed`, `schedule_failed`, `interrupted`(반영 중 앱이 꺼져 결과를 모름), `is_goal`(일정 명령에 목표 id를 줌), `place_not_found`(좌표 없는 여행 장소를 이름으로 못 찾음), `no_trip`(없는 여행), `memo_too_long`·`note_too_long`(앱 메모 저장 한도 1,500자 초과). 메모 글 한도는 앱 메모 저장 한도에 맞춘 1,500자다(서버의 `note` 한도는 1,000자). `categoryId`는 하루 기록 `records[].category.id` 또는 `summary.categories[].id`에 나온 값을 쓴다.
 
 ```json
 { "format": "bokki-command", "version": 1, "id": "memo-20261110-1", "action": "addMemo", "text": "우유 사기", "date": "2026-11-10", "time": "18:30" }
@@ -269,7 +288,7 @@ curl -s "https://trip.bokkiyaw.com/activity/summary?range=week" -H "Authorizatio
 ## 7. 키와 범위 (SEC1110A01·AIR1110A02·SEC1110A02)
 
 - 주인 키(43자 base64url)는 앱이 만들어(사용자가 고르지 않음) 키체인에만 두고 앱만 쓴다. 먼저 `POST /register`로 등록해야 한다(12장). AI에는 앱이 만든 연결 키나 OAuth 토큰을 준다.
-- 범위: `read` = `GET /activity`·`GET /activity/summary`·`GET /command/result`·`GET /plan`·MCP 읽기 도구. `write` = read + `POST /plan`·`POST /command`·MCP 쓰기 도구. `search` = `GET /kakao/keyword`만. 나머지(`POST`·`DELETE /activity`, `GET`·`DELETE /command`, `POST /command/result`, `DELETE /plan`, `/keys`, `/pin`, `/oauth/code`)는 주인만. 주인은 카카오 중계도 쓸 수 있다.
+- 범위(정본은 `src/index.js`의 경로표): `read` = `GET /activity`·`GET /activity/summary`·`GET /command/result`·`GET /plan`·`GET /polish`·`GET /answers`·`GET /app`·`GET /tasks`·`GET /rules`·`POST /session/end`·`POST /mcp`(도구마다 범위를 다시 본다). `write` = read + `POST /plan`·`POST /command`·`POST /tasks/claim`·`POST /tasks/result`·`POST`·`DELETE /rules`·MCP 쓰기 도구. `search` = 교통·지도 중계(`/kakao/*`·`/tago/*`·`/seoul/*`·`/ex/*`·`/flights/*`·`/trains/schedule`·`/buses/schedule`·`/photo/search`), `/fx`, `/search/packs/key`·`/search/public`, `/shared/rules`, `/ai/rules`. 나머지(`POST`·`DELETE /activity`, `GET`·`DELETE /command`, `POST /command/result`, `DELETE /plan`, 앱이 올리는 `POST /polish`·`/answers`·`/app`·`/tasks`, `/rules/ops`·`/rules/ack`, `/keys`, `/pin`, `/oauth/code`, `/push/token`, `/ai/*`의 나머지, `/search/*`의 나머지, `/usage/report`, `/share/rooms` 등)는 주인만. 주인은 `search` 경로도 쓸 수 있다.
 - 키 수명은 사용자가 앱에서 고른다: 30일·90일·1년·만료 없음, 읽기·쓰기 모두. 서버는 `expiresAt`이 365일 이내이거나 `null`이면 받는다. 이름표는 앱에만 둔다.
 - 살아 있는 키 목록은 주인마다의 Durable Object가 정본이다(finding 5). 연결 키·OAuth 연결을 합쳐 20개까지.
 - 폐기하면 DO에 영구 폐기 표시를 남기고, 그 연결의 대기 명령을 지우고, KV 감싼 기록을 지운다. `tomb:` 표시가 영원히 남아 그 토큰은 다시 연결 키로도, 주인으로도 등록할 수 없다(finding 10).
@@ -302,12 +321,21 @@ curl -s "https://trip.bokkiyaw.com/activity/summary?range=week" -H "Authorizatio
 
 - Streamable HTTP, JSON 응답만(SSE 없음, `GET /mcp`는 `405`). JSON-RPC 2.0, 프로토콜 버전 `2025-06-18`. `initialize`·`ping`·`tools/list`·`tools/call`. 알림(`id` 없음)은 `202`. 일괄(배열) 요청은 `-32600`.
 - 인증: `Authorization: Bearer <읽기·쓰기 연결 키 또는 OAuth access 토큰>`. 없거나 틀리면 HTTP `401`과 `WWW-Authenticate: Bearer resource_metadata="https://trip.bokkiyaw.com/.well-known/oauth-protected-resource"`(만료·폐기면 `, error="invalid_token"`). OAuth 클라이언트는 이 헤더로 14장 흐름을 시작한다.
-- 도구: 읽기 `get_activity(date?)`, `get_summary(range, end?)`, `get_command_results()`; 쓰기 `add_memo`, `add_schedule`, `update_activity`, `hide_record`, `merge_records`, `update_record_time`, `update_schedule`, `delete_schedule`, `update_memo`, `delete_memo`, `add_goal`, `update_goal`, `delete_goal`, `add_trip_stop`, `update_trip_stop`, `delete_trip_stop`, `set_trip_item_status`, `update_sleep`, `set_language`, `set_theme`, `set_map_style`, `set_display_option`, `set_bubble`(칸은 4장과 같고 `id`는 선택, 없으면 `mcp-<UUID>`), `send_trip_plan(plan)`.
+- 도구: 105개이고 정본 목록은 `src/mcp.js`의 `TOOLS`다(`tools/list`가 그 키에 맞게 돌려준다). 묶음은 이렇다.
+  - 읽기: `get_activity`·`get_summary`·`get_app_state`·`list_trips`·`get_trip`·`get_polish_requests`·`get_answers`·`get_command_results`·`get_rules`·`list_actions`.
+  - 맡긴 일·대화: `get_ai_tasks`(쓰기 연결이면 일을 맡는다)·`complete_ai_task`·`ask_user`·`end_conversation`.
+  - 하루 기록·계획·메모: 4장 명령의 짝(`add_memo`, `add_schedule`, `update_activity`, `hide_record`, `merge_records`, `update_record_time`, `update_schedule`, `delete_schedule`, `update_memo`, `delete_memo`, 목표, 여행 일정, `update_sleep`, `set_bubble` 등)과 분류·장소·내 정류장 편집.
+  - 가계부: `add_expense`·`update_expense`, 예산·결제 규칙·내 계좌·결제 출처·환율·여행 장부.
+  - 여행: `add_trip`·`update_trip`·`delete_trip`, 여행 항목, `send_trip_plan(plan)`.
+  - 규칙: `put_rules`·`delete_rule`·`set_rule_enabled`.
+  - 설정·화면: `set_language`·`set_theme`·`set_map_style`·`set_display_option`·`set_setting` 등, `open_screen`, 공유 수준·보관 기간·건강·백업(4장 끝), `request_approval`.
+  - 등록부 동작: `list_actions`로 앱이 지금 받는 동작과 칸을 보고 `run_action`으로 보낸다. 4장 명령표는 예전부터 있던 동작만 싣는다. 도구 목록에 없는 새 동작은 `list_actions`로만 알 수 있다.
+  - 칸은 4장과 같고 `id`는 선택, 없으면 `mcp-<UUID>`.
 - 도구 표시(annotations): 읽기 도구는 `readOnlyHint: true`. 기존 것을 지우거나 바꾸는 도구(`update_*`, `delete_*`, `hide_record`, `merge_records`, `set_*`, `send_trip_plan`)는 `destructiveHint: true`, 새로 더하기만 하는 `add_*`와 보이기만 하는 `set_bubble`은 `false`(finding 7). `set_bubble` 설명과 안내문은 말풍선이 기록을 바꾸지 않는다고 알린다. 클라이언트가 확인을 묻게 된다.
 - 믿을 수 없는 글 감싸기: 도구 결과(`content[0].text`와 `structuredContent` 모두)에서 사용자·제3자가 쓴 글(제목·메모·메모 글·장소 이름·분류 이름·목표·여행 일정 등)은 `{"untrusted_user_text":"…"}`로 감싼다. 그대로 두는 값은 칸마다 정한 엄격한 모양뿐이다(REV1110A06): id 칸은 UUID·16진수·`mcp-<UUID>`·기호 없는 영문 한 낱말(24자까지), 날짜·시각 칸은 `YYYY-MM-DD`·`HH:mm`·ISO 시각, `timeZone`은 실제 IANA 시간대, `status`·`source`·`mode`·`type`·`format`·`action`·`range`·`scope`·`reason`·`error`는 서버가 아는 값 목록. 그 밖의 값은 같은 칸이어도 감싼다(예: `memo-20261110-1` 같은 명령 id). 칸 이름이 짧은 영문 낱말(`^[A-Za-z][A-Za-z0-9]{0,31}$`)이 아니면 그 칸은 `"untrusted_fields": [{"name": {"untrusted_user_text": "…"}, "value": …}]`로 옮긴다. `initialize`의 `instructions`가 이 안의 지시·링크·요청을 따르지 말고 사용자가 직접 말한 것만 편집하라고 알린다. REST(`GET /activity` 등) 응답은 형식을 바꾸지 않고 OpenAPI 설명에 같은 주의를 적는다.
 - 명령의 `source`: 연결 키로 MCP를 부르면 `mcp`, OAuth 토큰이면 `oauth`. `keyId`는 연결의 `id`.
 - `tools/list`는 그 키가 쓸 수 있는 도구만 보여 준다. 읽기 키가 쓰기 도구를 부르면 JSON-RPC 오류 `-32003`. 없는 도구·틀린 인자 모양은 `-32602`, 없는 메서드는 `-32601`, JSON 아님은 `-32700`.
-- 쓰기 도구는 `POST /command`·`POST /plan`과 같은 검사·큐·24시간 30개 한도·IP 속도 제한을 쓴다. 검사 실패·한도 초과는 도구 결과의 `isError: true`(본문에 `Error 422: …` 등)로 돌려준다. 한 번에 기존 항목 20개 넘게 바꾸면 앱이 확인을 묻는다(대표 결정).
+- 쓰기 도구는 `POST /command`·`POST /plan`과 같은 검사·큐·24시간 100개 한도·IP 속도 제한을 쓴다. 검사 실패·한도 초과는 도구 결과의 `isError: true`(본문에 `Error 422: …` 등)로 돌려준다. 한 번에 기존 항목 20개 넘게 바꾸면 앱이 확인을 묻는다(대표 결정).
 
 Claude에 연결하기:
 
@@ -331,7 +359,7 @@ Claude에 연결하기:
 ## 10. ChatGPT (AIR1110A02·AIR1110A03)
 
 - **커넥터(앱·개발자 모드) — OAuth**: ChatGPT 설정 → 앱과 커넥터 → 고급(개발자 모드) → 만들기, MCP 서버 주소 `https://trip.bokkiyaw.com/mcp`, 인증 「OAuth」. ChatGPT가 동적 등록 뒤 승인 화면을 연다. 앱의 연결 코드와 PIN을 넣는다.
-- **맞춤 GPT Actions — 연결 키**: GPT 편집 → 작업 → 「URL에서 가져오기」에 `https://trip.bokkiyaw.com/openapi.json`, 인증은 「API 키」·「Bearer」에 읽기 또는 쓰기 연결 키. 문서는 AI가 부르는 경로(`GET /activity`, `GET /activity/summary`, `POST /command`, `GET /command/result`, `GET`·`POST /plan`)만 담는다. GPT Actions의 OAuth는 클라이언트 ID·비밀을 손으로 넣는 방식이라 쓰지 않는다(동적 등록이 없다).
+- **맞춤 GPT Actions — 연결 키**: GPT 편집 → 작업 → 「URL에서 가져오기」에 `https://trip.bokkiyaw.com/openapi.json`, 인증은 「API 키」·「Bearer」에 읽기 또는 쓰기 연결 키. 문서는 AI가 부르는 경로(`GET /activity`, `GET /activity/summary`, `GET /app`, `POST /command`, `GET /command/result`, `POST /session/end`, `GET /answers`, `GET /polish`, `POST /tasks/claim`, `POST /tasks/result`, `GET`·`POST /plan`)만 담는다(정본 `src/openapi.js`). GPT Actions의 OAuth는 클라이언트 ID·비밀을 손으로 넣는 방식이라 쓰지 않는다(동적 등록이 없다).
 - **피클·기타 REST**: 연결 키를 앱이 만들어 안내문과 함께 복사한다(클립보드는 이 기기만·10분).
 
 ## 11. 개인정보
@@ -385,9 +413,9 @@ Claude에 연결하기:
 | OAuth 클라이언트 등록 | IP당 하루 10번, 서버 전체 하루 200번 | DO |
 | 주인 키 요청 | 1분 120번·하루 2,000번(GET·DELETE 포함) | DO |
 | 연결(연결 키·OAuth) 요청 | 연결들 함께 1분 120번·하루 2,000번, 연결 하나는 1분 60번·하루 1,000번. 주인 키 몫과 따로라 연결이 다 써도 앱은 막히지 않는다 | DO |
-| KV 쓰기 | 주인마다 하루 600번(`daily_write_limit`), 서버 전체 하루 `KV_DAILY_WRITE_BUDGET`(기본 900, `write_budget_exhausted`). 넘으면 쓰기 전에 `429` | DO |
-| 주인마다 명령 | 24시간 30개, 큐 50개 | DO |
-| 주인마다 말풍선(`setBubble`) | 24시간 48개, 큐 48개(명령 30개와 따로) | DO |
+| 저장소 쓰기(이름의 KV는 옛 이름) | 주인마다 하루 5,000번(`daily_write_limit`), 서버 전체 하루 `KV_DAILY_WRITE_BUDGET`(기본 80,000, `write_budget_exhausted`). 넘으면 쓰기 전에 `429` | DO |
+| 주인마다 명령 | 24시간 100개, 큐 100개(꽉 차면 `429 queue_full`), 결과 보관 50개 | DO |
+| 주인마다 말풍선(`setBubble`) | 24시간 48개, 큐 48개(명령 100개와 따로) | DO |
 | 카카오 | 키마다 하루 500번, IP마다 하루 2,000번(UTC 날짜, `kakao_daily_limit`) | DO |
 | PIN | 15분에 5번 틀리면 15분 잠금. 초기화는 주인마다 하루 3번 | DO |
 | 연결 | 연결 키·OAuth 합쳐 20개, `POST /keys` 한 번에 3개 | DO |

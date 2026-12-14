@@ -1,9 +1,9 @@
 # 여행 공유 통신 규약 v1 (TSH1114A26)
 
-여행 하나를 최대 10명이 함께 쓰는 「방」의 규약입니다. 1차 범위는 **계획 함께 쓰기, 여행 가계부·정산, 공지**입니다. 여행 중 동행 위치 공유는 21절에 따로 적었습니다(LOC1116S01, 서버 배포 전).
+여행 하나를 최대 10명이 함께 쓰는 「방」의 규약입니다. 1차 범위는 **계획 함께 쓰기, 여행 가계부·정산, 공지**입니다. 여행 중 동행 위치 공유는 21절에 따로 적었습니다(LOC1116S01, 서버는 2026-12-05 배포, 앱 스위치는 아직 꺼 둠).
 이 문서만 보고 앱을 구현할 수 있게 적었습니다. 서버 구현은 `server/trip-relay/src/share.js`, 시험은 `server/trip-relay/test/share.test.mjs`, 기기 쪽 참고 구현(Node)은 `server/trip-relay/test/share-client.mjs`입니다.
 
-상태: 서버 구현·시험 완료, **배포 전**. 앱 구현 전. 배포 때 할 일은 20절.
+상태: 서버는 2026-11-15 배포(TFB1114A344). 앱은 구현했습니다(`Packages/TaptionTripShare`, `TaptionPlan/UI/TripShare*.swift`). 남은 것은 두 기기로 실제 왕복을 보는 일입니다(19절의 빈 상자, test.md TSH1114A26).
 
 ## 1. 용어
 
@@ -476,29 +476,31 @@ Cloudflare 문서(2026-11 확인): Durable Objects 무료 요금제는 요청 �
 
 ## 19. 앱 구현 체크리스트
 
+2026-12-14 코드로 확인한 것만 체크했습니다. 빈 상자는 코드에서 확인하지 못한 것입니다. 무작위 값은 `SecRandomCopyBytes` 대신 CryptoKit `SymmetricKey`로 만듭니다(같은 시스템 난수).
+
 키·저장
 
-- [ ] `roomId`(16바이트)·`linkSecret`(32바이트)·`ownerKey`(32바이트)를 `SecRandomCopyBytes`로 만든다.
-- [ ] 3절의 유도를 구현하고 `share-vectors.json`의 두 벡터(root·encKey·authKey·proof·cipher)를 단위 시험으로 맞춘다. 비밀번호는 NFC로 정규화한다.
-- [ ] `root`(또는 `encKey`)·`token`·`ownerKey`·`linkSecret`은 키체인(이 기기에서만)에. 비밀번호 자체는 저장하지 않는다.
-- [ ] 암호문: 버전 바이트 0x01, 무작위 nonce, AAD(방·항목·종류·세대), 평문 JSON `"v":1` + 64바이트 배수 패딩. 풀리지 않는 항목은 버린다.
+- [x] `roomId`(16바이트)·`linkSecret`(32바이트)·`ownerKey`(32바이트)를 `SecRandomCopyBytes`로 만든다.
+- [x] 3절의 유도를 구현하고 `share-vectors.json`의 두 벡터(root·encKey·authKey·proof·cipher)를 단위 시험으로 맞춘다. 비밀번호는 NFC로 정규화한다.
+- [x] `root`(또는 `encKey`)·`token`·`ownerKey`·`linkSecret`은 키체인(이 기기에서만)에. 비밀번호 자체는 저장하지 않는다.
+- [x] 암호문: 버전 바이트 0x01, 무작위 nonce, AAD(방·항목·종류·세대), 평문 JSON `"v":1` + 64바이트 배수 패딩. 풀리지 않는 항목은 버린다.
 
 흐름
 
-- [ ] 만들기: 앱 등록 키로 `POST /share/rooms` → 토큰 저장 → 자기 카드(`member-1`)와 `meta` 올림 → 링크(`#roomId.linkSecret`) 공유, 비밀번호는 따로.
-- [ ] 입장: 링크 열기 → 비밀번호 입력 → `join` → 403 `remaining`·429 `retryAfter`·409 `room_full`(「인원이 찼어요」)를 각각 보여 줌 → 닉네임 입력 → `member-<번호>` 카드 올림.
-- [ ] 참여한 여행에는 「공유 만들기」를 내지 않는다(참여자는 다시 공유하지 못함).
-- [ ] 화면을 열면 소켓 연결 + 따라잡기(9절), 닫으면 내 잠금을 풀고 연결을 닫는다. 30~60초마다 ping.
-- [ ] 칸을 고치기 시작할 때 `lock` → 60초마다 연장 → 끝나면 `write` 뒤 `release`. 423 `locked`면 「○○가 고치는 중」.
+- [x] 만들기: 앱 등록 키로 `POST /share/rooms` → 토큰 저장 → 자기 카드(`member-1`)와 `meta` 올림 → 링크(`#roomId.linkSecret`) 공유, 비밀번호는 따로.
+- [x] 입장: 링크 열기 → 비밀번호 입력 → `join` → 403 `remaining`·429 `retryAfter`·409 `room_full`(「인원이 찼어요」)를 각각 보여 줌 → 닉네임 입력 → `member-<번호>` 카드 올림.
+- [x] 참여한 여행에는 「공유 만들기」를 내지 않는다(참여자는 다시 공유하지 못함).
+- [x] 화면을 열면 소켓 연결 + 따라잡기(9절), 닫으면 내 잠금을 풀고 연결을 닫는다. 30~60초마다 ping.
+- [x] 칸을 고치기 시작할 때 `lock` → 60초마다 연장 → 끝나면 `write` 뒤 `release`. 423 `locked`면 「○○가 고치는 중」.
 - [ ] 순서 바꾸기: 그 날의 `g:` 잠금을 잡고 바뀐 항목들을 한 번의 `write`로(전부 되거나 전부 안 됨).
-- [ ] 409 `conflict`: `current`를 풀어 화면을 바꾸고 사용자가 다시 고치게.
-- [ ] 다른 사람의 잠금·연결 상태·입퇴장을 방송(`locks`·`member`)으로 그린다. `until`이 지난 잠금은 풀린 것으로.
-- [ ] 공지: 받으면 확인 버튼 → `ack`. 확인 전이면 로컬 알림 예약. 보낸 사람 화면에 확인한 사람·아직인 사람.
-- [ ] 가계부: 공유는 `expense-shared`, 개인(공개)은 `expense-own`, 비공개는 올리지 않음. 마감(`closed`)이면 공유 지출 입력을 막고 423도 처리.
-- [ ] 주인: 내보내기 → 「비밀번호를 바꿀까요?」 → 15절. 정산 마감·다시 열기. 기한 늘리기. 방 지우기(되돌릴 수 없음 확인).
-- [ ] 4001·409 `rekey_required`: 새 비밀번호 입력 → `rekey` → 처음부터 따라잡기.
-- [ ] 403 `removed`·404: 공유가 끝났음을 알리고 로컬 사본은 남긴다.
-- [ ] 인터넷이 없으면 보기만.
+- [x] 409 `conflict`: `current`를 풀어 화면을 바꾸고 사용자가 다시 고치게.
+- [x] 다른 사람의 잠금·연결 상태·입퇴장을 방송(`locks`·`member`)으로 그린다. `until`이 지난 잠금은 풀린 것으로.
+- [x] 공지: 받으면 확인 버튼 → `ack`. 확인 전이면 로컬 알림 예약. 보낸 사람 화면에 확인한 사람·아직인 사람.
+- [x] 가계부: 공유는 `expense-shared`, 개인(공개)은 `expense-own`, 비공개는 올리지 않음. 마감(`closed`)이면 공유 지출 입력을 막고 423도 처리.
+- [x] 주인: 내보내기 → 「비밀번호를 바꿀까요?」 → 15절. 정산 마감·다시 열기. 기한 늘리기. 방 지우기(되돌릴 수 없음 확인).
+- [x] 4001·409 `rekey_required`: 새 비밀번호 입력 → `rekey` → 처음부터 따라잡기.
+- [x] 403 `removed`·404: 공유가 끝났음을 알리고 로컬 사본은 남긴다.
+- [x] 인터넷이 없으면 보기만.
 - [ ] 429는 `retryAfter` 뒤에만 다시. 503 `unavailable`이면 공유 기능을 숨긴다.
 - [ ] 로그·분석에 링크·비밀번호·토큰·닉네임을 남기지 않는다.
 
@@ -509,18 +511,19 @@ Cloudflare 문서(2026-11 확인): Durable Objects 무료 요금제는 요청 �
 - 키 교체 응답이 끊기면 주인 기기는 `GET <방>`의 세대로 됐는지 확인합니다(새 뿌리 키는 부르기 전에 임시로 저장).
 - 키 교체의 성공 기준은 서버가 받아 준 것(`rotate` 200 또는 확인한 세대)입니다. 그 뒤의 따라잡기가 끊겨도 성공이고, 따라잡기는 연결 고리가 처음부터 다시 합니다(TSR1117A01, 설계 `docs/reviews/REV1117A01.md`).
 - HTTP만 되는 참여자는 키 교체를 다음 요청의 `409 rekey_required`로 압니다.
+- 환불 연결(`refundOf`, TRP1214A01)은 아직 방에 올리지 않습니다. 공유 지출 평문에 이 칸이 없고, 환불은 이 기기 장부에서만 원래 지출처럼 나눕니다. 올리려면 이 규약에 칸을 먼저 더합니다(TRP1111A01).
 - 정할 것: 주인 기기가 풀지 못한 항목이 있을 때의 키 교체. 지금 패키지는 멈추고(`unreadableItems`), 주인이 고르면 받은 암호문을 그대로 다시 올려 자리만 지킵니다.
 
 ## 20. 배포 메모
 
-- 새 Durable Object 클래스 `ShareRoom`(바인딩 `SHARE_ROOM`, migration 태그 `v2-share-room`)이 `server/trip-relay/wrangler.toml`에 들어 있습니다. 저장소에 없는 `wrangler.local.toml`에도 같은 줄을 더해야 배포됩니다. 바인딩이 없으면 `/share/…`는 503 `unavailable`이고 기존 경로는 그대로입니다.
+- 새 Durable Object 클래스 `ShareRoom`(바인딩 `SHARE_ROOM`, migration 태그 `v2-share-room`)이 `server/trip-relay/wrangler.toml`에 들어 있습니다. 저장소에 없는 `wrangler.local.toml`에도 같은 줄을 더해 2026-11-15에 배포했습니다. 바인딩이 없으면 `/share/…`는 503 `unavailable`이고 기존 경로는 그대로입니다.
 - 기존 경로·`UserState`는 바뀌지 않았습니다(방 만들기 수를 세는 데 기존 `countDaily`만 씀).
 - 새 비밀값은 없습니다.
-- 확인한 것(2026-11-14): `npm test`(가짜 저장소·가짜 소켓으로 핸들러 직접 호출)와, 로컬 Workers 런타임(`npx wrangler dev`, wrangler 4.162.0)에서 실제 WebSocket으로 만들기·입장·`hello`·`ping`/`pong`·소켓 쓰기와 방송·잠금과 거절·HTTP 쓰기의 방송·끊김 때 잠금 해제·따라잡기·키 교체·지우기(4002로 닫힘)·20초 쉰 뒤의 요청. 확인하지 못한 것: 운영 환경 배포, 실제 알람 발화(기한 삭제는 시험에서 `alarm()`을 직접 부름), iOS `URLSessionWebSocketTask`와의 왕복.
+- 확인한 것(2026-11-14): `npm test`(가짜 저장소·가짜 소켓으로 핸들러 직접 호출)와, 로컬 Workers 런타임(`npx wrangler dev`, wrangler 4.162.0)에서 실제 WebSocket으로 만들기·입장·`hello`·`ping`/`pong`·소켓 쓰기와 방송·잠금과 거절·HTTP 쓰기의 방송·끊김 때 잠금 해제·따라잡기·키 교체·지우기(4002로 닫힘)·20초 쉰 뒤의 요청. 확인하지 못한 것: 운영에서 실제 방 만들기·WebSocket 왕복, 실제 알람 발화(기한 삭제는 시험에서 `alarm()`을 직접 부름), iOS `URLSessionWebSocketTask`와의 왕복.
 
 ## 21. 여행 중 동행 위치 (LOC1116S01)
 
-설계와 이유는 `docs/TRIP_LIVE_LOCATION_PLAN.md`. 이 절은 통신 형식의 정본입니다. **서버는 좌표를 읽지 못합니다**(방 키로 종단 암호화). 이력을 쌓지 않고, 암호화된 마지막 1건만 짧게 둡니다.
+설계와 이유는 `docs/TRAVEL_PLAN.md`. 이 절은 통신 형식의 정본입니다. **서버는 좌표를 읽지 못합니다**(방 키로 종단 암호화). 이력을 쌓지 않고, 암호화된 마지막 1건만 짧게 둡니다.
 
 ### 21.1 암호문
 

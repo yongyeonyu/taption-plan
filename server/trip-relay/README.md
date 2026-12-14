@@ -451,7 +451,7 @@ npx wrangler deploy --config wrangler.local.toml
 
 ## 공통 규칙 (SRL1116A01)
 
-운영자가 서명한 규칙 묶음을 모든 앱이 받아 쓰고, 동의한 사용자의 기기가 거른 후보를 모아 대표가 검토한다. 설계와 배포 순서는 `docs/SHARED_RULES_PLAN.md`.
+운영자가 서명한 규칙 묶음을 모든 앱이 받아 쓰고, 동의한 사용자의 기기가 거른 후보를 모아 대표가 검토한다. 설계와 배포 순서는 `docs/AI_SERVER_PLAN.md`.
 
 - 앱: `GET /shared/rules?since=<판>`(등록된 검색·주 키, 같으면 304), `POST /shared/candidates`(주 키, 동의한 사용자만).
 - 운영자: `GET /shared/admin/bundle`, `GET /shared/admin/candidates?min=2`, `DELETE /shared/admin/candidates?fps=a,b`, `POST /shared/admin/publish {payload, signature}`. `Authorization: Bearer <SHARED_RULES_ADMIN_TOKEN>`. 보통은 `scripts/shared-rules/admin.mjs`로 쓴다.

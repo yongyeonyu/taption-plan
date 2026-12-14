@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 import TaptionTripShare
 
-/// 여행 중 동행 위치 공유(LOC1116S01)의 순수한 판단들: 보낼지, 기본 기간, 받은 위치의 표시값. 설계는 `docs/TRIP_LIVE_LOCATION_PLAN.md`.
+/// 여행 중 동행 위치 공유(LOC1116S01)의 순수한 판단들: 보낼지, 기본 기간, 받은 위치의 표시값. 설계는 `docs/TRAVEL_PLAN.md`.
 enum TripLiveLocationPolicy {
     /// 앞 화면: 움직임이 20m 이상이고 15초 이상 지났을 때, 멈춰 있어도 5분마다 한 번.
     static let foregroundGap: TimeInterval = 15

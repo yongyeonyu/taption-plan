@@ -1,24 +1,24 @@
 # 개발 안내
 
-이 문서는 코드 위치와 재사용 가능한 검증 명령만 설명합니다. 요청 상태·실기기 확인·실행 증거는 `test.md`에서 요청 ID로 찾고, 현재 코드를 기준으로 작업하세요. 작업 규칙(잠금·시뮬레이터·외장 볼륨·병합)은 `AGENTS.md`.
+이 문서는 코드 위치와 재사용 가능한 검증 명령만 설명합니다. 요청 상태·실기기 확인·실행 증거는 `test.md`에서 요청 ID로 찾고, 현재 코드를 기준으로 작업하세요. 작업 규칙(잠금·시뮬레이터·외장 볼륨·병합)은 `AGENTS.md`. 경로·명령은 2026-12-14에 저장소와 대조했습니다.
 
 ## 프로젝트 경계
 
 | 영역 | 위치 |
 | --- | --- |
 | 앱 상태·저장 조정 | `TaptionPlan/UX/AppModel.swift` |
-| 일자 데이터 값·원본 정렬·fingerprint·다 읽은 하루 보존 판정 | `TaptionPlan/Core/PlanDayDataSnapshot.swift` |
+| 일자 데이터 값·원본 정렬·fingerprint·다 읽은 하루 보존 판정 | `Packages/TaptionDayEngine/Sources/TaptionDayEngine/PlanDayDataSnapshot.swift` |
 | 공통 캐시·입력 예산·UUID 순서 | `Packages/TaptionPlanCore/Sources/TaptionPlanCore/RuntimeEfficiency.swift` |
 | 지도 카메라·터치 정책 | `TaptionPlan/UI/MapHomeInteractionPolicy.swift` |
 | 지도·시간축·시간표 UI | `TaptionPlan/UI/MapHomeView.swift`, `MapHomeTimeSidebar.swift`, `MapHomeTimeSidebarHandleMath.swift`(손잡이 세로 위치), `MapHomeSectionDetailEngine.swift`(상세활동 목록), `MapHomeTimeRailSegmentEngine.swift`(시간 막대 구간 계산)·`MapHomeTimeSidebarMath.swift`·`MapHomeTimeSidebarPolicies.swift`·`MapHomeWeatherSidebar.swift`·`MapHomeSidebarSupport.swift`(RFT1125A01에서 가름). 옛 시간표·설정·목표·되돌아보기 화면(`ScheduleView`·`TimelineBoard`·`SettingsView` 등)은 LGC1117A01에서 지웠습니다(`docs/reviews/LGC1117A01.md`) |
-| 넓은 화면(폭 600pt 이상) 왼쪽 패널(메뉴·달력은 한 열 스크롤) | `TaptionPlan/UI/MapHomeWideLayoutPolicy.swift`, 구성안은 `docs/IPAD_UI.md` |
+| 넓은 화면(폭 600pt 이상) 왼쪽 패널(메뉴·달력은 한 열 스크롤) | `TaptionPlan/UI/MapHomeWideLayoutPolicy.swift`(화면 방향 `AppOrientationPolicy`도 여기), 구성안은 `docs/DESIGN_NOTES.md` 2.6절 |
 | 집 아이콘의 위치 기준 하늘(해·달·노을) | `TaptionPlan/UI/MapHomeHomeSkyMath.swift`, `MapHomeHomeSkyArt.swift` |
 | 화랑이 장면·소품 | `TaptionPlan/UI/HwarangRig.swift`, `HwarangRigProps.swift`, `HwarangRigDailyScenes.swift`, `HwarangRigAccessories.swift` |
-| 시즌 이벤트 팩(성탄 등 기간 한정 이벤트: 배급·판정·표현·상호작용·아이콘 레지스트리) | `Packages/SeasonPackKit`(앱 타입을 모름), 앱 쪽은 `TaptionPlan/Core/SeasonPackAdapter.swift`(`SeasonPackHost` 구현)와 `MapHomeView+Support.swift`의 오버레이·새로고침 연결, 팩 그림 생성 `tools/season-pack/`, 팩 파일(`.bpack`)·카탈로그 만들기 `scripts/season-pack/build_bpack.py`(이어 받기 구조는 설계 문서 3절), 설계 `docs/SEASON_PACK_PLAN.md` |
+| 시즌 이벤트 팩(성탄 등 기간 한정 이벤트: 배급·판정·표현·상호작용·아이콘 레지스트리) | `Packages/SeasonPackKit`(앱 타입을 모름), 앱 쪽은 `TaptionPlan/Core/SeasonPackAdapter.swift`(`SeasonPackHost` 구현)와 `MapHomeView+Support.swift`의 오버레이·새로고침 연결, 팩 그림 생성 `tools/season-pack/`, 팩 파일(`.bpack`)·카탈로그 만들기 `scripts/season-pack/build_bpack.py`(이어 받기 구조는 설계 문서 3절), 설계 `docs/TRAVEL_PLAN.md` |
 | 지도 안개(세기 정책·벡터/Apple 지도 렌더러) | `TaptionPlan/UI/MapHomeFogLayer.swift` |
 | 벡터 지도 자동 오프라인 저장(파일 저장소·기간/LRU 정리·Wi-Fi 판정·MapLibre 가로채기) | 저장소·기간/LRU 정리·Wi-Fi 판정·캐시는 `Packages/TaptionMapCache/Sources/TaptionMapCache/`(`OfflineVectorTiles.swift`, `OfflineVectorTileCache.swift`, PKG1128A08). 앱에는 MapLibre 가로채기(`OfflineVectorTileURLProtocol`)·받기 세션·설치(`OfflineVectorMap`)·`OfflineVectorTileCache.shared`만 `TaptionPlan/Core/OfflineVectorTileCache.swift`에 남습니다 |
 | 지도 카운터 표·재생 끊김 보정·라이브액티비티 현재 활동 | `TaptionPlan/UI/MapHomeCounterTable.swift`, `MapHomePlaybackContinuity.swift`, `LiveActivityCurrentActivity.swift` |
-| 지하철 실제 선로 모양(OSM, ODbL) | `TaptionPlan/Core/SubwayTrackCatalog.swift`, `SubwayTrackData.swift`(생성물, 손으로 고치지 않음), 생성 `scripts/subway-tracks/build.py`, 출처 표기 `MapHomeSupportViews` |
+| 지하철 실제 선로 모양(OSM, ODbL) | `Packages/TaptionTransit/Sources/TaptionTransit/SubwayTrackCatalog.swift`, `SubwayTrackData.swift`(생성물, 손으로 고치지 않음), 생성 `scripts/subway-tracks/build.py`, 출처 표기 `MapHomeSupportViews` |
 | 지도 검색(범위·등록 장소·역 찾기) | `TaptionPlan/UI/MapHomeSearchPolicy.swift`, `MapHomeView+Map.swift`의 `runMapSearch` |
 | 거리 계산 | `Packages/TaptionPlanCore/Sources/TaptionPlanCore/Domain/GeoPoint.swift`의 `distanceMeters`(대원 거리)·`PlanarDistance`(수 km 판정용 평면 근사, 둘 다 `@inlinable`). 새 사본을 만들지 않습니다 |
 | 재생 사진 칸(호 배치·3초 확대)·재생 메모 알림·지도 사진 핀 | `TaptionPlan/UI/MapHomePhotoLayer.swift` |
@@ -26,34 +26,35 @@
 | 도시 여행 지도 영상(Natural Earth, 공개 도메인) | `TaptionPlan/UI/TravelMapTrip.swift`(모델·기록에서 도시 뽑기·초안), `TravelMapCityCatalog.swift`, `TravelMapBaseMap.swift`(바탕 지도·투영·색), `TravelMapVideoPlan.swift`, `TravelMapVideoRenderer.swift`, `TravelMapVideoSection.swift`, `TravelMapTripEditorSheet.swift`, 여러 날 표본 읽기 `MapHomeRangeSampleLoader.swift`, 자료 `TaptionPlan/MapData/`(생성물, 손으로 고치지 않음), 생성 `scripts/natural-earth/build.py` |
 | 구글 캘린더 직접 연결 | `TaptionPlan/Core/GoogleCalendarAccount.swift`, `TaptionPlan/UI/MapHomeTodayCalendar.swift`, `TaptionPlan/UX/AppModel+CalendarTitles.swift` |
 | 클립 만들기·표기 도우미(편집기 화면 본문과 분리) | `TaptionPlan/UI/MapHomeNLEClipFactory.swift`, `TaptionPlan/UI/MapHomeNLEClipEditor.swift` |
-| SQLite 저장소(파일 하나 `taption-store.sqlite`: readings·records·raw_events)·워치 원본·암호화 백업 | 저장소 actor·열 코덱·원본 사건·확정한 하루(`TaptionStoreV2.swift`, `TaptionStoreColumnCoding.swift`, `TaptionStoreQuality.swift`, `TaptionStoreRawEvents.swift`, `TaptionSealedDay.swift`)와 백업 형식·암호·목적지·기록 행·병합 규칙·품질 원장은 `Packages/TaptionPlanStore/`(`TaptionStoreRepository.swift`가 앱·위젯에 다시 내보낸다). 앱에는 `TaptionPlan/Core/TaptionStoreRepository.swift`, `PlanDayDatabase.swift`, `TaptionBackupEngine.swift`(월 단위 백업)·`TaptionStoreBackupRestore.swift`(복원 준비 파일·한 트랜잭션 합치기), `PlanRepository.swift`(iCloud 스냅샷 동기화·복구 병합·메모리/사용 불가 저장소·내보내기), `PlanBackupEngineAdapter.swift`(앱이 엔진을 부르는 유일한 곳), `PlanBackupPresentation.swift`, `PlanBackupRouteFallbackEngine.swift`(백업에 원본 경로 점이 없을 때 장소·이동에서 되살리는 계산), `AppLockAndPIN.swift`·`PlanSecurityService.swift`(비밀번호·앱 잠금) |
+| SQLite 저장소(파일 하나 `taption-store.sqlite`: readings·records·raw_events)·워치 원본·암호화 백업 | 저장소 actor·열 코덱·원본 사건·확정한 하루(`TaptionStoreV2.swift`, `TaptionStoreColumnCoding.swift`, `TaptionStoreQuality.swift`, `TaptionStoreRawEvents.swift`, `TaptionSealedDay.swift`)와 백업 형식·암호·목적지·기록 행·병합 규칙·품질 원장은 `Packages/TaptionPlanStore/`(`TaptionStoreRepository.swift`가 앱·위젯에 다시 내보낸다). 복원 준비 파일·한 트랜잭션 합치기도 이 패키지의 `TaptionStoreBackupRestore.swift`입니다. 월 단위 백업 `TaptionBackupEngine.swift`, 백업 엔진을 부르는 창구 `PlanBackupEngineAdapter.swift`, `PlanBackupPresentation.swift`, `PlanBackupRouteFallbackEngine.swift`(백업에 원본 경로 점이 없을 때 장소·이동에서 되살리는 계산)는 `Packages/TaptionDayEngine/Sources/TaptionDayEngine/`. 앱에는 `TaptionPlan/Core/TaptionStoreRepository.swift`, `PlanDayDatabase.swift`, `PlanRepository.swift`(iCloud 스냅샷 동기화·복구 병합·메모리/사용 불가 저장소·내보내기), `AppLockAndPIN.swift`·`PlanSecurityService.swift`(비밀번호·앱 잠금)가 남습니다 |
 | 도메인 기록 타입(`TimeSpan`·`ActualRecord`·`PlanRecord`·`TravelSegment`·`ActivityCorrection`·`GeoPoint`·`SensorReading`과 그 값 타입) | `Packages/TaptionPlanCore/Sources/TaptionPlanCore/Domain/`(`public`, `FeatureModels.swift`의 `@_exported import TaptionPlanCore`로 앱·위젯이 본다). 저장 바이트 계약은 `DomainRecordCompatibilityTests`. 표시·타임라인 확장 중 스냅샷에 묶이지 않은 것(`PlanRecordModels`·`SensorReadingModels`·`StableRecordID`)은 앱 `Core/`에 남는다 |
 | 앱 전체 스냅샷(`TaptionDataSnapshot`)·저장소 경계(`PlanDataRepository`)와 스냅샷이 저장하는 모델 전부(설정·장소·층·날씨·메모·스티커·달력·사진·리뷰 보관본·수면·이동·분류표·타임라인 값, `PlanActualEdit`·`PlanActualStorage`) | `Packages/TaptionPlanStore/Sources/TaptionPlanStore/Snapshot/`(`public`, `TaptionStoreRepository.swift`의 `@_exported import TaptionPlanStore`로 앱·위젯이 본다). 설정이 Watch 프로필·`AppLanguagePreference`를 담아 저장소 package가 `TaptionWatchSync`에 의존한다. 저장 바이트 계약은 `TaptionDataSnapshotCompatibilityTests`. 분류 엔진의 같은 이름 때문에 앱의 `SleepSession`은 `FeatureModels.swift`의 typealias로 저장소 쪽에 고정한다. 진단 기록을 남기는 `SleepTravelReconciliationEngine.reconciled`만 앱(`AppModel+ExternalData.swift`)에 있다 |
 | 센서 레코드 직접 바이너리 저장·복원 | `Packages/TaptionPlanCore/Sources/TaptionPlanCore/Domain/SensorReadingStorage.swift`, `Packages/TaptionPlanCore/Sources/TaptionPlanCore/CanonicalStorage.swift` |
-| 센서·HealthKit·Apple 연동 | `TaptionPlan/Core/SensorDataServices.swift`, `HealthKitImportCoordinator.swift`, `HealthKitImportStore.swift`, `AppleIntegrations.swift` |
+| 센서·HealthKit·Apple 연동 | 앱 `TaptionPlan/Core/SensorDataServices.swift`, `HealthKitImportCoordinator.swift`, `Apple*Service.swift`·`AppleSensorCollector*.swift`. 저장·판단 쪽 `HealthKitImportStore.swift`·`AppleIntegrationPolicies.swift`는 `Packages/TaptionDayEngine/Sources/TaptionDayEngine/` |
 | 지하철 하루 판정 | `Packages/TaptionDayEngine/Sources/TaptionDayEngine/RailJourneyRecognizer.swift`(역 → 역 사슬, 환승 뒤 구간), `RailRideLikelihood.swift`, 근거 문턱 `Packages/TaptionTransit/Sources/TaptionTransit/SubwayEvidenceGate.swift` |
 | 앱과 엔진 연결 | `Packages/TaptionDayEngine/Sources/TaptionDayEngine/RouteTimelineData.swift`, `TaptionRouteEngineAdapter.swift`, `TaptionActivityEngineAdapter.swift`, 하루 재생 투영은 앱 `TaptionPlan/Core/MapHomeWBSPlayback.swift` |
 | 공유 엔진 | `Packages/TaptionPlanCore/`, `Packages/TaptionActivityEngine/`, `Packages/TaptionRouteEngine/`, `Packages/TaptionClassifierEngine/`, `Packages/TaptionPlanEngine/`, `Packages/TaptionPlanStore/`, `Packages/TaptionWatchSync/` |
-| 앱에서 떼어 낸 로직 패키지(PKG1128A01~08) | `Packages/TaptionMapCache/`(벡터 지도 오프라인 저장소·캐시·연결 상태, 앱은 `Core/OfflineVectorTileCache.swift`의 `@_exported import`로 봄), `Packages/TaptionLedgerRules/`(결제 문자 읽기·AI 읽기 규칙·받은 글함, 통행료 계산, 메모 금액, 돈 표기·분류 짐작. 장부 `LedgerBook`·검토함·중계 호출·영수증 Vision은 앱), `Packages/TaptionTransit/`(이동 수단 판정·지하철 노선표·경로·근거 문턱), `Packages/TaptionDayEngine/`(백업·하루 판정·체류 분류·수면·층·계획·가계부 계산 등 앱 엔진 약 80파일), `Packages/TaptionDiagnostics/`(진단 로그·gzip·iCloud 내보내기, 앱·위젯 공용). 앱에는 `Core/LedgerCore.swift`(앱 전용)와 `Core/FeatureModels.swift`(앱·위젯)의 `@_exported import`로 보입니다. 위젯이 함께 쓰는 기록 규칙·표시 엔진·언어 표는 `Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/`·`Language/`. 이 패키지들은 화면·기기 프레임워크를 import하지 않습니다(`scripts/check-app-engine-import-boundary.sh` 5번) |
-| 분류 알고리즘(분류표 v4·키워드·창 특징·수단 점수·HMM·구간·장소·맥락·수면·파생 지표) | `Packages/TaptionClassifierEngine/`, 앱 쪽 어댑터는 `TaptionActivityEngineAdapter.swift`의 `ClassifierAdapter`·`ClassificationRecomputeCoordinator` |
+| 앱에서 떼어 낸 로직 패키지(PKG1128A01~08) | `Packages/TaptionMapCache/`(벡터 지도 오프라인 저장소·캐시·연결 상태, 앱은 `Core/OfflineVectorTileCache.swift`의 `@_exported import`로 봄), `Packages/TaptionLedgerRules/`(결제 문자 읽기·AI 읽기 규칙·받은 글함, 통행료 계산, 메모 금액, 돈 표기·분류 짐작. 장부 `LedgerBook`·검토함·중계 호출·영수증 Vision은 앱), `Packages/TaptionTransit/`(이동 수단 판정·지하철 노선표·경로·근거 문턱), `Packages/TaptionDayEngine/`(백업·하루 판정·체류 분류·수면·층·계획·가계부 계산 등 앱 엔진 약 85파일), `Packages/TaptionDiagnostics/`(진단 로그·gzip·iCloud 내보내기, 앱·위젯 공용). 앱에는 `Core/LedgerCore.swift`(앱 전용)와 `Core/FeatureModels.swift`(앱·위젯)의 `@_exported import`로 보입니다. 위젯이 함께 쓰는 기록 규칙·표시 엔진·언어 표는 `Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/`·`Language/`. 이 패키지들은 화면·기기 프레임워크를 import하지 않습니다(`scripts/check-app-engine-import-boundary.sh` 5번) |
+| 재생 배속·줌 수식, 위젯·Live Activity 공용 코드(PKG1212A03·PKG1212A06) | `Packages/TaptionMapHomeKit/`(재생 배속·카메라 줌 수식, 시험용 `MapHomeDayPlaybackTestHooks`), `Packages/TaptionWidgetKit/`(앱과 위젯 확장이 함께 링크하는 위젯·Live Activity·고양이 그림 코드. SwiftUI·ActivityKit은 쓰되 엔진·지도·AI는 모름, 경계 검사 6번). 위젯 패키지 시험은 iOS 시뮬레이터에서만 돕니다(아래 「검증 명령」) |
+| 분류 알고리즘(분류표 v5·키워드·창 특징·수단 점수·HMM·구간·장소·맥락·수면·파생 지표) | `Packages/TaptionClassifierEngine/`, 연결 어댑터는 `Packages/TaptionDayEngine`의 `TaptionActivityEngineAdapter.swift` 안 `ClassifierAdapter`·`ClassificationRecomputeCoordinator` |
 | 오분류 교정 표본(옵트인·내보내기) | `Packages/TaptionDayEngine/Sources/TaptionDayEngine/MisclassificationSample.swift`(값 타입·특징값), `MisclassificationCollector.swift`(곁 파일 JSONL·요약·초기화), 설정 행 `TaptionPlan/UI/MapHomeClassificationDataRow.swift`, 「서버로 보내기」(MSC1119B01) 미리보기 시트 `MapHomeClassificationUploadSheet.swift`·전송 `MisclassificationUploader.swift`(`POST /classifier-samples`, 200건씩, 성공한 묶음만 기기에서 비움, 옵트인 꺼짐·사생활 잠금이면 보내지 않음), 맥 집계 `server/trip-relay/scripts/classifier-report.mjs`(운영자 토큰은 환경변수·`--token-file`만) |
 | Watch·위젯 | `TaptionPlanWatch/`, `TaptionPlanWidget/`(일정 위젯·`SensorCollectionLiveActivity`·`TaptionPlanLiveActivity`·고양이는 앱 아틀라스), `TaptionPlanWatchWidget/` |
-| 워치 공유 모델·언어 설정 | `Packages/TaptionWatchSync/`(명령 프로토콜·측정값·outbox/spool·행동 규칙·`AppLanguagePreference`, `Core/WatchSyncModels.swift`가 네 target에 다시 내보낸다), CoreML 행동 모델은 `TaptionWatchBehaviorML`(워치 앱만 링크), replay·개인화는 `TaptionPlan/Core/WatchActivityReplay.swift` |
-| 여행 공유(TSH1114A26) | 규약·암호·세션·정산은 `Packages/TaptionTripShare/`(앱·화면·저장소를 모름, 시험용 가짜 서버는 `TaptionTripShareTesting`으로 앱 시험 target에만 링크). 앱 쪽 토대는 `TaptionPlan/Core/TripShareEnvironment.swift`(전송·키체인 `com.taption.plan.tripshare`·앱 키), `TripShareStore.swift`(단일 창구), `TripShareSidecar.swift`(곁 파일 `Application Support/TripShare/<roomId>.json`, 백업 제외), `TripShareMapping.swift`(순수 변환·id), `UX/AppModel+TripShare.swift`(한 번에 투영·`isSharedTrip` 가드). 화면은 `TaptionPlan/UI/TripShare*.swift`. SQLite 스키마·저장 포맷은 바꾸지 않고 좌표는 방에 올리지 않습니다 |
+| 워치 공유 모델·언어 설정 | `Packages/TaptionWatchSync/`(명령 프로토콜·측정값·outbox/spool·행동 규칙·`AppLanguagePreference`, `Core/WatchSyncModels.swift`가 네 target에 다시 내보낸다), CoreML 행동 모델은 `TaptionWatchBehaviorML`(워치 앱만 링크), replay·개인화는 `Packages/TaptionDayEngine/Sources/TaptionDayEngine/WatchActivityReplay.swift` |
+| 여행 공유(TSH1114A26) | 규약·암호·세션·정산은 `Packages/TaptionTripShare/`(앱·화면·저장소를 모름, 시험용 가짜 서버는 `TaptionTripShareTesting`으로 앱 시험 target에만 링크). 앱 쪽 토대는 `TaptionPlan/Core/TripShareEnvironment.swift`(전송·키체인 `com.taption.plan.tripshare`·앱 키), `TripShareStore.swift`(단일 창구), `TripShareMapping.swift`(순수 변환·id), `UX/AppModel+TripShare.swift`(한 번에 투영·`isSharedTrip` 가드). 곁 파일(`Application Support/TripShare/<roomId>.json`, 백업 제외)은 패키지의 `TripShareSidecar.swift`. 화면은 `TaptionPlan/UI/TripShare*.swift`. SQLite 스키마·저장 포맷은 바꾸지 않고 좌표는 방에 올리지 않습니다 |
 | 가계부 통행료 | 계산(같은 길 규칙·정가·길 모양·시간대 할인 `LedgerTollRepeat`·`LedgerTollRoute`·`LedgerTollDiscount`, 지난 톨게이트 판정 `LedgerTollGate`·`TollUnit`, 카카오 예상 `LedgerTollKakao`, 바닥 목록·바로잡기)은 `Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/`(PKG1128A07). 앱에는 실행기와 기기 캐시만 남습니다: `TaptionPlan/Core/LedgerTollRepeat.swift`(`LedgerTollRepeatRunner`·관찰자 `LedgerTollRepeatObserver`), `TaptionPlan/Core/LedgerTollGate.swift`(`TollUnitStore`·`LedgerTollFareStore`·`LedgerTollGateRunner`·`LedgerTollKakaoRunner`). 서버는 `server/trip-relay/src/expressway.js`(`GET /ex/units`·`GET /ex/fare`, 비밀값 `EX_API_KEY`)와 `server/trip-relay/src/directions.js`(`POST /kakao/directions`, `KAKAO_REST_API_KEY`). 규칙은 아래 「가계부 통행료」 |
-| Apple 모델(PCC → 기기 모델 → 중계 큐) | 판단은 `Packages/TaptionAssistant/Sources/TaptionAssistantKit/AppleModelRouter.swift`(순수 함수, FoundationModels를 모름, 시험 `AppleModelRouterTests`), 조건 읽기·PCC 호출·스위치 `isPrivateCloudComputeEnabled`는 `TaptionPlan/UI/AppleModelEnvironment.swift`. 설계와 승인 뒤 할 일은 `docs/APPLE_FOUNDATION_MODELS.md` |
-| 중계 서버 호출 | `TaptionPlan/Core/RelayCall.swift`(`RelayResult`, 성공으로 볼 상태는 부르는 쪽이 정함, RFT1124A01). 새 호출도 이 길을 씁니다 |
+| Apple 모델(PCC → 기기 모델 → 중계 큐) | 판단은 `Packages/TaptionAssistant/Sources/TaptionAssistantKit/AppleModelRouter.swift`(순수 함수, FoundationModels를 모름, 시험 `AppleModelRouterTests`), 조건 읽기·PCC 호출·스위치 `isPrivateCloudComputeEnabled`는 `TaptionPlan/UI/AppleModelEnvironment.swift`. 설계와 승인 뒤 할 일은 `docs/AI_SERVER_PLAN.md` |
+| 중계 서버 호출 | `Packages/TaptionAssistant/Sources/TaptionAssistantKit/RelayCall.swift`(`RelayResult`, 성공으로 볼 상태는 부르는 쪽이 정함, RFT1124A01). 새 호출도 이 길을 씁니다 |
 | 이동 수단 판정 | `Packages/TaptionTransit/Sources/TaptionTransit/TravelModeClassifier.swift`(순서)·`+Signals.swift`(신호)·`+Stages.swift`(단계별 판정, RFT1125A04). 결과 고정 시험 `TravelModeClassifierGoldenTests` |
 | 미니 채팅·서버 AI | 화면 `UI/MapHomeAIMiniChat.swift`, 서버에 보낼 문맥 `MapHomeAICommandContext.swift`, 기기 처리 `MapHomeAIOnDevice.swift`, 받아쓰기 `MapHomeScreenRecording.swift`(`MapHomeDictationTranscript`), 동의 `AIConsentViews.swift`, 패키지 `AssistantRequestRoute.swift`·`AssistantCommandGateway.swift`·`AITaskFallback.swift`. 규칙은 아래 「AI 2단 구조」 |
 | 중계 서버·운영 콘솔 | `server/trip-relay/`(Cloudflare Worker·D1·Durable Object, 규격과 배포는 그 `README.md`), `tools/admin-console/`(운영 페이지·야간 학습) |
 | 글꼴 | `Font.tp(크기, 굵기)`(`TaptionPlan/UI/TaptionFont.swift`, RFT1125A02) |
 | 회귀 테스트 | `TaptionPlanTests/`, 각 package의 `Tests/` |
 
-위젯 target은 `PlanningEngine.swift`를 컴파일하지 않습니다. 위젯이 쓰는 엔진은 앱·위젯 공용 `Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/WidgetSharedEngines.swift`에 둡니다. 저장소 소스는 위젯 인텐트가 DB에 직접 쓰므로 위젯에도 컴파일됩니다.
+위젯 target은 `TaptionDayEngine`(`PlanningEngine.swift` 등)을 링크하지 않습니다. 위젯이 쓰는 엔진은 앱·위젯 공용 `Packages/TaptionPlanStore/Sources/TaptionPlanStore/Shared/WidgetSharedEngines.swift`에, 위젯·Live Activity 화면 코드는 `Packages/TaptionWidgetKit`에 둡니다. 저장소 소스는 위젯 인텐트가 DB에 직접 쓰므로 위젯에도 컴파일됩니다.
 
 센서 갱신의 체류·층·이동 계산은 `UX/SensorTimelineDerivation.swift`에서 주 스레드 밖으로 돕니다. 잠근 이동 합치기와 저장은 주 스레드의 최신 `snapshot`에서 하고, 계산 중 `snapshotRevision`이 바뀌면 마지막 단계를 다시 합니다.
 
-앱 전용 프레임워크와 화면은 Swift Package로 옮기지 않습니다. 예외는 AI 기능입니다(ADR-005, 대표 결정 2026-11-14): `Packages/TaptionAssistant`로 차례로 옮기고, 패키지는 앱 모델·화면·엔진을 직접 모르며 앱이 호스트 프로토콜로 이어 줍니다. 지금 옮겨진 것(PKG1114A10·PKG1114A19): 규칙 모델·평가기(`TaptionRules`), 명령에 실려 오는 값·질문·승인 값과 글·날짜 읽기·번호 가리기, 동작 등록부의 읽기 쪽(`AssistantOperationSpec`·`AssistantOperationReading`·`AssistantParsedOperation`)(`TaptionAssistantProtocol`, 이름표 제목의 언어 값 때문에 `TaptionWatchSync`에 의존), 중계 키 보관·주소·요청 만들기·보내기·주 키 바꾸기 문, 주 키 등록·바꾸기(`AssistantRegistration`), PIN 표시와 서버 거절 읽기, 연결 키·이름표, 맡긴 일 큐, 질문 저장소, 명령 결과 알리기·처리한 id 기억·확인 간격(`TaptionAssistantKit`), 가계부 값 타입과 정산 계산(`Packages/TaptionLedgerCore`). Kit은 앱 설정·사생활 잠금을 직접 읽지 않고 `AssistantEnvironment`(키 저장소·기기 설정·세션·주소·헤더에 실을 공유 수준과 잠금 여부)로 받으며, 앱의 `AssistantEnvironment.live`가 지금 값을 넣습니다. 앱은 `@_exported import`로 보고, 문구(`MapHomeLanguage`)·앱 모델·지금 환경으로 부르는 길은 앱의 extension으로 남아 있습니다. RMN1114A25에서 더 옮긴 것: 명령이 담는 값 타입(`TripItemStatus`·`AssistantDisplayOption`·`AssistantScreen`·`AssistantSetting`·`AssistantExpenseChange`·말풍선 종류, 결제 문자 규칙 `LedgerMessageRule`은 `TaptionRules`), 등록부 동작 37개의 읽기 형과 목록(`AssistantOperations`)·종류(`AssistantActionKind`)·켜고 끄기(`AssistantActionToggles`), 명령·명령 묶음(`AssistantCommand`·`AssistantCommandBatch`), 묶음 걸러 내기(`AssistantCommandLedger.unseen`·`AssistantKeyFilter`). 이 때문에 Protocol은 `TaptionLedgerCore`·`TaptionPlanStore`·`TaptionPlanCore`의 값 타입에도 의존합니다(저장소는 부르지 않음). 앱에는 문구·저장 키·앱 모델로 읽고 쓰는 extension과 동작마다의 `apply` extension이 남아 있습니다. 명령 읽기 본체(`AssistantCommandParser.parse`와 예전 동작 49개의 읽기)·장부·실행·기록·화면은 아직 앱에 있고, 남은 순서와 멈춘 까닭은 `docs/AI_RELAY_PLAN.md`에 있습니다. 기기 설정 키·요청 모양은 패키지 시험(`swift test --package-path Packages/TaptionAssistant`)과 앱 시험 `AssistantRelayTests`(키체인 자리 포함)가 고정합니다. package import 경계 검사는 `bash scripts/check-app-engine-import-boundary.sh`로 확인합니다.
+앱 전용 프레임워크와 화면은 Swift Package로 옮기지 않습니다. 예외는 AI 기능입니다(ADR-005, 대표 결정 2026-11-14): `Packages/TaptionAssistant`로 차례로 옮기고, 패키지는 앱 모델·화면·엔진을 직접 모르며 앱이 호스트 프로토콜로 이어 줍니다. 지금 옮겨진 것(PKG1114A10·PKG1114A19): 규칙 모델·평가기(`TaptionRules`), 명령에 실려 오는 값·질문·승인 값과 글·날짜 읽기·번호 가리기, 동작 등록부의 읽기 쪽(`AssistantOperationSpec`·`AssistantOperationReading`·`AssistantParsedOperation`)(`TaptionAssistantProtocol`, 이름표 제목의 언어 값 때문에 `TaptionWatchSync`에 의존), 중계 키 보관·주소·요청 만들기·보내기·주 키 바꾸기 문, 주 키 등록·바꾸기(`AssistantRegistration`), PIN 표시와 서버 거절 읽기, 연결 키·이름표, 맡긴 일 큐, 질문 저장소, 명령 결과 알리기·처리한 id 기억·확인 간격(`TaptionAssistantKit`), 가계부 값 타입과 정산 계산(`Packages/TaptionLedgerCore`). Kit은 앱 설정·사생활 잠금을 직접 읽지 않고 `AssistantEnvironment`(키 저장소·기기 설정·세션·주소·헤더에 실을 공유 수준과 잠금 여부)로 받으며, 앱의 `AssistantEnvironment.live`가 지금 값을 넣습니다. 앱은 `@_exported import`로 보고, 문구(`MapHomeLanguage`)·앱 모델·지금 환경으로 부르는 길은 앱의 extension으로 남아 있습니다. RMN1114A25에서 더 옮긴 것: 명령이 담는 값 타입(`TripItemStatus`·`AssistantDisplayOption`·`AssistantScreen`·`AssistantSetting`·`AssistantExpenseChange`·말풍선 종류, 결제 문자 규칙 `LedgerMessageRule`은 `TaptionRules`), 등록부 동작 37개의 읽기 형과 목록(`AssistantOperations`)·종류(`AssistantActionKind`)·켜고 끄기(`AssistantActionToggles`), 명령·명령 묶음(`AssistantCommand`·`AssistantCommandBatch`), 묶음 걸러 내기(`AssistantCommandLedger.unseen`·`AssistantKeyFilter`). 이 때문에 Protocol은 `TaptionLedgerCore`·`TaptionPlanStore`·`TaptionPlanCore`의 값 타입에도 의존합니다(저장소는 부르지 않음). 앱에는 문구·저장 키·앱 모델로 읽고 쓰는 extension과 동작마다의 `apply` extension이 남아 있습니다. 명령 읽기 본체(`AssistantCommandParser.parse`와 예전 동작 49개의 읽기)·장부·실행·기록·화면은 아직 앱에 있고, 남은 순서와 멈춘 까닭은 `docs/AI_SERVER_PLAN.md`에 있습니다. 기기 설정 키·요청 모양은 패키지 시험(`swift test --package-path Packages/TaptionAssistant`)과 앱 시험 `AssistantRelayTests`(키체인 자리 포함)가 고정합니다. package import 경계 검사는 `bash scripts/check-app-engine-import-boundary.sh`로 확인합니다.
 
 `MapHomeView`는 저장 속성·init·body만 본 파일에 두고 나머지는 `타입+기능.swift` extension에 둡니다. 동결 예산(`docs/architecture-baseline.json`의 `frozen_files`)에 붙은 파일에는 기능을 더하지 않습니다. 계산만 하고 그 파일의 사설 상태에 닿지 않는 타입은 새 파일로 떼어 내고(예: `AppShellLaunchGate.swift`, `PlanBackupRouteFallbackEngine.swift`, `MapHomeSectionDetailEngine.swift`), 뺀 만큼 예산을 낮춰 다시 잠급니다 — 남겨 둔 여유는 다음 기능이 조용히 들어오는 자리가 됩니다. 지금 동결 파일 목록(`frozen_files`)은 비어 있습니다(RFT1125A01에서 시간 막대 파일을 가름). 확인은 `python3 scripts/architecture-metrics.py --check docs/architecture-baseline.json`.
 
@@ -63,7 +64,7 @@ Watch 앱은 백그라운드 수집과 시계 페이스 중심이고 상세 설�
 
 ## 보존해야 할 데이터 계약
 
-- 분류표는 `Packages/TaptionPlanCore/Sources/TaptionPlanCore/Resources/record-classification.json`(v3) 하나입니다. 앱·위젯 카탈로그(`RecordClassificationCatalog`)와 분류 패키지(`ClassifierTaxonomy.current`)·`ActivityTaxonomy.default`가 모두 `ActivityTaxonomyResource.data`로 이 바이트를 읽습니다. 앱 번들에 따로 두지 않습니다. 제목·behavior 키워드 판정은 `ClassifierKeywords` 하나(단어 경계)만 씁니다.
+- 분류표는 `Packages/TaptionPlanCore/Sources/TaptionPlanCore/Resources/record-classification.json`(파일 안 `version` 5) 하나입니다. 앱·위젯 카탈로그(`RecordClassificationCatalog`)와 분류 패키지(`ClassifierTaxonomy.current`)·`ActivityTaxonomy.default`가 모두 `ActivityTaxonomyResource.data`로 이 바이트를 읽습니다. 앱 번들에 따로 두지 않습니다. 제목·behavior 키워드 판정은 `ClassifierKeywords` 하나(단어 경계)만 씁니다.
 - `ActualRecord.classificationScore`·`lockReason`은 `decodeIfPresent`/`encodeIfPresent`라 예전 기록은 다시 저장해도 바이트가 같습니다. 자동 재계산이 지키는 것은 `ActualRecord.userOwned(_:)`(수동 입력·`manuallyCorrected`·`lockReason == .user`·교정표, 한국어 '사용자 확인/교정' 근거는 대체 경로)뿐입니다. 분류 규칙 버전(`ClassificationRules.version`, 지금 `classifier-v1r4`)이 바뀐 날은 하루 갱신 때 한 번만 안정 잠금을 풀고 다시 분류하며 `<규칙 버전>:<yyyy-MM-dd>` 표식을 `taption-store.sqlite`의 `meta` 표에 남깁니다(전체 삭제 때 함께 지워짐). 원본 표본이 30개 미만인 날은 기존 결과를 그대로 두고 표식만 남깁니다(`skipped-no-raw`, 오늘은 제외). 저장소를 주입한 시험에서는 재계산이 꺼집니다. 규칙 버전을 올리면 `ClassificationBackfill`이 앱이 앞에 있을 때 30초 뒤부터 지난 날 전체(오늘 제외, 최신부터)를 하루씩 2초 간격으로 같은 하루 갱신 경로로 다시 만들고 저장합니다. 화면의 하루 갱신이 돌면 기다리고, 앱이 뒤로 가면 멈췄다가 날짜 표식으로 이어 하며, 끝나면 `classification-backfill:<규칙 버전>` 표식으로 다시 돌지 않습니다. 실패한 날은 그날을 열 때 하루 갱신이 다시 계산하고, 확정 요약이 있던 날은 다시 확정합니다(HMM1101A01).
 - 낮잠은 Apple Watch가 잰 낮 수면만입니다(대표 결정, RIG1103A02). 워치가 잰(직접 입력 아님) 수면 세션이 9~21시 안에서 4시간 이하이고(대표 결정 2026-11-08) 그 밤(전날 18시~12시)의 가장 긴 세션이 아니면 `AppleWatchNapPolicy`가 자동 HealthKit·워치 수면 기록을 `낮잠`/`nap`으로 바꾸고 근거 `Apple Watch 낮잠 수면 기록`을 더합니다. 휴대폰 정지·아이폰 건강 앱 추정은 낮잠이 되지 않고, 사용자 기록은 건드리지 않으며, HealthKit 표본·`modelVersion`은 그대로입니다. 분석에서는 수면으로 셉니다.
 - 자동 분류 기록의 `modelVersion`은 `classifier-v1/<단계>`(`AutomaticModelVersion`)입니다. 예전 문자열은 `legacyAutomaticModelVersions`로 같은 단계의 별칭이며, 비교는 반드시 `AutomaticModelVersion.matches`를 거칩니다. HealthKit·워치 원본과 사용자 확정 수면의 버전은 바꾸지 않습니다.
@@ -91,7 +92,7 @@ Watch 앱은 백그라운드 수집과 시계 페이스 중심이고 상세 설�
 
 ## 비용이 큰 경로를 찾을 때
 
-전체 snapshot의 변경 여부는 연결의 변경 토큰으로 먼저 확인합니다. 다른 연결은 [data_version](https://www.sqlite.org/pragma.html#pragma_data_version), 같은 연결은 [total_changes64](https://www.sqlite.org/c3ref/total_changes.html)로 감지하며 연결 간 토큰을 비교하지 않습니다. 토큰은 SELECT 전에 읽습니다. `repository_local_load`는 SQL 읽기·작은 영역 검증·모델 생성 시간과 `actual_rows_read`를 기록합니다. `repository_local_save`는 읽기·모델 변환·SQL 쓰기·작은 영역 검증 시간, `compared_actual_records`·`written_actual_records`를 기록합니다. 대량 가져오기의 `write_ms`는 바인딩용 evidence 변환과 인덱스 구성도 포함합니다. 개별 시간 필드를 실제 디스크 I/O나 UI 지연과 동일시하지 않습니다.
+전체 snapshot의 변경 여부는 연결의 변경 토큰으로 먼저 확인합니다. 다른 연결은 `PRAGMA data_version`, 같은 연결은 `sqlite3_total_changes64`로 감지하며 연결 간 토큰을 비교하지 않습니다. 토큰은 SELECT 전에 읽습니다. `repository_local_load`는 SQL 읽기·작은 영역 검증·모델 생성 시간과 `actual_rows_read`를 기록합니다. `repository_local_save`는 읽기·모델 변환·SQL 쓰기·작은 영역 검증 시간, `compared_actual_records`·`written_actual_records`를 기록합니다. 대량 가져오기의 `write_ms`는 바인딩용 evidence 변환과 인덱스 구성도 포함합니다. 개별 시간 필드를 실제 디스크 I/O나 UI 지연과 동일시하지 않습니다.
 
 `repository_local_load`의 `rows`는 **스냅샷에 담기는 종류만 읽은 행 수**입니다. 같은 `records` 표에 사는 HealthKit 원본 표본(`healthkit-sample`)은 `HealthKitImportStore`가 직접 쓰고 읽으므로 시작 적재에서 읽지 않습니다(`TaptionStoreV2.allRecordRows(kinds:)`). 2026-10-27 실기기 로그에서 1,284,890행 중 1,258,394행이 그 표본이었고, 걸러 읽기 전에는 읽기에만 9.4~13.8초를 썼습니다(해독은 70~90ms). 스냅샷에 종류를 더할 때는 `TaptionStoreRepository.Kind`에 함께 넣어야 하며, 그러지 않으면 그 행은 적재에서 조용히 빠집니다 — `testLoadSkipsRowsOutsideTheSnapshotAndSaveKeepsThem`이 이 계약을 잠급니다.
 
@@ -200,8 +201,8 @@ AI·Siri·단축어
 - 결제 알림 앱별 선택(PAS1113A01): 단축어 「BOKKI 결제 알림」은 알림 내용을 `[앱: 〈알림.앱〉] 〈알림.제목〉 〈알림.본문〉`으로 넘깁니다. 자동화 조건이 「제목에 원 포함」이라 금액은 대개 제목에 있습니다. `PaymentAlertSources.split`이 첫 줄의 앱 이름을 떼고, 앱마다 지출·수입 스위치(처음 본 앱은 둘 다 켬)를 `PaymentAlertSources`가 기기에 둡니다. 앱 규칙·AI 규칙·급여 입금 모두 꺼 둔 종류는 넣지 않고 받은 문자함에 남깁니다. 넘길 앱 목록 자체는 iOS가 단축어 앱에서만 고르게 하므로 앱은 안내만 합니다. 공유 링크 ID는 git 무시 `AppSecrets.local.xcconfig`에만 둡니다.
 - 받은 글에 종류 정하기: 받은 글 화면의 「지출·수입·넣지 않음」은 그 글을 바로 처리하고 `payment_rule` AI 일을 `context.choice`·`context.app`과 함께 보냅니다(`PaymentInboxChoice`). 문자함 항목의 `source`·`choice`는 선택 칸이라 옛 데이터를 그대로 읽습니다.
 - 충전·실패 거르기(TOP1113A01): 은행 출금·이체의 받는 곳이 전국 지역화폐(`LedgerMessageParser.localCurrencies`)이거나 「충전」이 든 글은 지출이 아닙니다(충전소·전기차 충전은 지출). 간편결제 실패 안내(「지원하지 않」「결제 실패」)는 거절과 같이 넣지 않습니다.
-- 인천e음(EUM1113A01): 「○○e음 카드」를 카드 이름으로 읽고(`LedgerMessageParser.localCard`), 「○○e음」 낱말은 가게 이름에서 뺍니다. 잔액은 금액이 아니고 충전은 결제가 아닙니다.
-- 버스·지하철 요금(TRF1113A01): `LedgerTransitFareRunner`가 통행료 관찰자와 함께 오늘·어제의 버스·지하철 이동(3분 이상, 내린 뒤 30분)을 `FareCalculator`(수도권 통합환승·거리 비례, 성인)로 계산해 넣습니다. 앞뒤 30분에 교통비가 이미 있으면 넣지 않고, 버스 한 번이 30km를 넘으면 「확인 필요」(사유 `fare`)입니다. 지역은 탑승 앞 머문 곳 좌표로 정하고 요금표 밖이면 AI 「교통비 확인」이 맡습니다. 버스 종류(간선·지선·광역)와 조조 할인은 위치로 알 수 없어 간선 요금입니다.
+- 지역화폐 카드(EUM1113A01): 지역화폐 카드 이름 꼴을 카드 이름으로 읽고(`LedgerMessageParser.localCard`), 그 낱말은 가게 이름에서 뺍니다. 잔액은 금액이 아니고 충전은 결제가 아닙니다.
+- 버스·지하철 요금(TRF1113A01): `LedgerTransitFareRunner`가 통행료 관찰자와 함께 오늘·어제의 버스·지하철 이동(3분 이상, 내린 뒤 30분)을 `FareCalculator`(통합환승·거리 비례, 성인)로 계산해 넣습니다. 앞뒤 30분에 교통비가 이미 있으면 넣지 않고, 버스 한 번이 30km를 넘으면 「확인 필요」(사유 `fare`)입니다. 지역은 탑승 앞 머문 곳 좌표로 정하고 요금표 밖이면 AI 「교통비 확인」이 맡습니다. 버스 종류(간선·지선·광역)와 조조 할인은 위치로 알 수 없어 간선 요금입니다.
 
 판정
 - 버스정류장(BST1113A01): 승하차 앞뒤(탑승 3분 전~1분 뒤, 하차 1분 전~2분 뒤) GPS 점이 지도 z14 타일 `poi` 층의 `bus_stop`에서 30m 안이면 정류장입니다(`BusStopCheck`, 타일은 지도와 같은 `OfflineVectorTileCache`로 읽음). 구간 끝마다 기억하고, `BusRideRecognizer`는 둘 다 정류장이면 버스(높음)·둘 다 아니면 차로 둡니다. 도로 위에도 정류장이 많아 내 차 연결이 없을 때만 씁니다.
@@ -217,7 +218,7 @@ AI·Siri·단축어
 - **여정 모델**: `FlightItinerary.swift`(`FlightLeg`·`FlightLayover`·`FlightConnectionRules` 최소 환승 60/90/120분·`FlightAirportArrival` 도착 역산 국제 180·국내 60분, 현장 안내가 앞선다).
 - **알림 파서·병합**: `FlightAlertText`(정규화)·`FlightAlertParser`(8유형)·`FlightAlertMerge`(병합 키 날짜+편명 → 예약번호 → 날짜+노선+항공사 → 날짜+노선(안내형만), 후보 2개 이상은 묻기, 체크인·현장 안내는 새 카드를 만들지 않음, 손으로 적은 값은 덮지 않음). 입력은 6,000자까지이고 긴 글은 정규식 전에 막는다.
 - **앱 연결**: `FlightCardMapping`(카드 ↔ `TravelTripItem` 항공 칸과 기기 전용 `flightLog`), `FlightIngest`(글 → 반영, 보관함 `FlightInbox`), `FlightIntents`(단축어 「항공 알림 넣기」), `FlightPrep`(eSIM·숙소·면세 → `TravelPrepItem`), `FlightBriefing`(출발 전날 20시·4시간 전·지연 즉시 로컬 알림), `FlightDayBoard`(당일 배너).
-- **서버**: `server/trip-relay/src/flights.js`(`/flights/schedule`·`/flights/status`), 상류 응답 칸 이름은 문서로 확인하지 못해 `FIELD` 후보로 읽는다. 키를 받은 뒤 `scripts/flights-probe.mjs`로 칸 이름을 확인한다.
+- **서버**: `server/trip-relay/src/flights.js`(`/flights/schedule`·`/flights/status`), 상류 응답 칸 이름은 문서로 확인하지 못해 `FIELD` 후보로 읽는다. 키를 받은 뒤 `server/trip-relay/scripts/flights-probe.mjs`로 칸 이름을 확인한다.
 - **개인정보 선**: 예약번호(`pnrLocal`)·`flightLog`는 기기와 백업 파일에만 둔다. 서버로는 공항 코드·날짜·방향·편명만 보낸다. 파서·병합·로그 어디에도 이름·예약번호를 출력하지 않는다.
 - **공유 확장**(새 타깃 `TaptionPlanShare`, 번들 `com.taption.plan.share`, App Group `group.com.taption.plan`): 공유 시트 「BOKKI Plan에 넣기」가 글·링크·`.pkpass`를 `FlightShareStore`(두 타깃이 같은 파일을 컴파일, Foundation만)로 보관함에 두기만 한다. 앱은 켜질 때·앞으로 올 때 `FlightShareIntake`가 읽어 `ingestFlightAlert`로 반영한다. 탑승권은 `FlightPassReader`가 zip의 `pass.json`에서 편명·공항·날짜·시각만 읽어 알림 글로 바꾼다(이름·좌석·바코드는 읽지 않고 서명은 검증하지 않는다). 확장은 네트워크를 쓰지 않는다. 릴리스 스크립트의 번들 버전 점검에 `scripts/testflight/config.json`의 `Share` 제품이 들어 있다.
 - **공유 글 → 일정**(`ShareTextRouter`·`ShareScheduleParser`): 항공 알림으로 못 읽은 공유 글은 ① 기기 안 파서(날짜 `2026-11-21`·`11월 21일`·`11/21`·오늘/내일/모레/글피·`(다음 주) X요일` + `TravelQuickEntry` 시각)로 일정(여행 기간이면 여행 일정, 아니면 `applyAssistantAction(.addSchedule)`) ② 못 읽으면 `AITaskQueue` `.notificationReview`(context `sourceApp: share`) ③ AI 연결이 없으면 메모. 단축어 동작 「글을 일정으로 넣기」(`AddSharedTextIntent`)가 같은 길을 타며, 앱이 준비되지 않았으면 보관함에 넣는다. 메시지 앱 말풍선에는 공유 메뉴가 없어 문자는 단축어 자동화로 넘긴다.
@@ -226,7 +227,7 @@ AI·Siri·단축어
 ## PostHog 진단 업로드 (PHG1120A01, 2026-11-20)
 
 - 위치: 「데이터 보호」 카드 「포스트호그 로그 업로드」. 버튼을 누를 때만, 앱이 전면일 때만 보낸다(자동·백그라운드·앱 시작 전송 없음). 무인 벤치는 `makeDiagnosticsPackageLocally()`로 로컬 패키지만 만든다.
-- 키: `TaptionPlan/AppSecrets.local.xcconfig`(git 무시)의 `POSTHOG_API_KEY`(`POSTHOG_HOST` 기본 `us.i.posthog.com`)만. 공개 템플릿 `AppSecrets.xcconfig`에는 빈 값이 `#include?` 줄 위에 있다. 키가 없으면 두 버튼이 꺼지고 「PostHog 키가 설정되지 않았습니다」가 보인다.
+- 키: `TaptionPlan/AppSecrets.local.xcconfig`(git 무시)의 `POSTHOG_API_KEY`(`POSTHOG_HOST`를 비우면 PostHog 미국 지역 기본 주소)만. 공개 템플릿 `AppSecrets.xcconfig`에는 빈 값이 `#include?` 줄 위에 있다. 키가 없으면 두 버튼이 꺼지고 「PostHog 키가 설정되지 않았습니다」가 보인다.
 - 이벤트(모두 `app = bokki-plan`, `$process_person_profile = false`, `distinct_id`는 앱이 만든 무작위 UUID): `plan_diagnostics_log`(로그 200KB 조각, 요약·지하철 노선 속성, 좌표·원본 센서 없음), `plan_diagnostics_raw_meta`(날짜별 이동·방문 장소·활동 기록), `plan_diagnostics_raw_batch`(표본 500개/256KB 중 먼저 닿는 쪽, 이벤트 1MB 이하, 전체 최근 20,000개).
 - 요청은 이벤트 하나씩(`POST /batch/`, gzip). `$insert_id`는 `<세션>-log-<조각>`·`<세션>-raw-<배치>`. 재시도는 성공한 이벤트를 건너뛴다. 401·400·413은 재시도 단추를 숨긴다. 요청·응답 본문은 기록하지 않고 개수·바이트·응답 코드·초만 남긴다.
 - 로컬 사본: `Application Support/TaptionPlan/Diagnostics/Packages`(로그 .txt.gz 6개), `…/RawUploads`(원본 JSON 3개), `…/upload-state.json`.
@@ -247,12 +248,12 @@ AI·Siri·단축어
   - 길 모양(`route`): 이동 중 정확한 위치(대략 위치·오차 100m 초과 제외)를 약 1km 칸으로 바꿔 기기 `UserDefaults`에만 둡니다(서버·AI로 보내지 않음). 이웃 칸까지 겹친 비율 70% 이상이면 같은 길(넣음), 40% 미만이면 다른 길(안 넣음), 그 사이·위치 부족·길 모양이 없는 예전 규칙은 「확인 필요」입니다. 확인해 남긴 자동 통행료에서도 길 모양을 배우지만, 지난 톨게이트·카카오로 넣은 통행료로는 배우지 않습니다.
   - 최근 14일 자동 통행료 중 예전 계산 금액(900·570·1,130 등)은 새 정가·시각 할인으로 고칩니다.
 - ③ 카카오 길찾기(KDR1118A01): ①②로 처리하지 못한 이동 중 정착·그 무렵 통행료 없음·약 8km 넘게 달림·아직 안 물은 것만, 이동의 정확한 위치에서 처음·끝과 사이 5개를 골라 중계 `POST /kakao/directions`에 묻습니다(점은 메모리에만, 한 번에 3개). 통행료가 있으면 「○○고속도로 통행료」(메모 「카카오 길찾기로 자동 추가 · 출발 → 도착 · 카카오 예상 통행료」)로 **늘 「확인 필요」**에 올립니다. 0원이면 넣지 않고, 키 없음·한도·네트워크 실패면 1시간 쉽니다. 카카오 금액에 출퇴근 할인이 들었는지 몰라 앱 할인을 다시 적용하지 않습니다.
-- 영업소 좌표 바로잡기·민자 고정 요금(TOL1123A07): `Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/TollUnitCorrections.swift`가 서버·바닥 목록을 합친 뒤 마지막에 덮어씁니다. 실제 주행으로 도로 위 자리를 확인한 영업소만 `positions`에 두고(청라IC 099·인천 011), 자리를 확인 못 한 잘못된 좌표는 `excluded`(097 인천공항)로 판정에서 뺍니다. 도로공사 요금표에 없는 민자 요금은 `fixedFares`(1종만, 청라IC 2,500원)로 「요금을 앎」으로 쓰고, 시간대 할인이 붙는 시각이면 확인을 받습니다. 같은 출퇴근 길에서 같은 금액을 이미 확인했으면 좌표 오차만으로 다시 묻지 않습니다(`LedgerTollGate.isCertain`). 카카오 답을 기다리는 요금 모름 이동은 도착 뒤 1시간(`kakaoWait`)이 지나면 묻지 못했어도 「확인 필요」에 올립니다. 「확인 필요」 건 가운데 자리를 아는 것(톨게이트·탄 정류장·역)은 그날 지도에서 그 위에 핀으로 뜨고, 누르면 목록이 열립니다(`MapHomeLedgerReviewPins.swift`, 벡터·카카오·구글 지도). 새 영업소 좌표를 고칠 때는 `server/trip-relay/src/ex-unit-prefix.js`(`"geo":"drive"`)도 같이 고치고 `node scripts/toll-units-bundle.mjs`로 바닥 목록을 다시 만듭니다.
+- 영업소 좌표 바로잡기·민자 고정 요금(TOL1123A07): `Packages/TaptionLedgerRules/Sources/TaptionLedgerRules/TollUnitCorrections.swift`가 서버·바닥 목록을 합친 뒤 마지막에 덮어씁니다. 실제 주행으로 도로 위 자리를 확인한 영업소만 `positions`에 두고, 자리를 확인 못 한 잘못된 좌표는 `excluded`로 판정에서 뺍니다(영업소 코드는 그 파일에 있음). 도로공사 요금표에 없는 민자 요금은 `fixedFares`(1종만)로 「요금을 앎」으로 쓰고, 시간대 할인이 붙는 시각이면 확인을 받습니다. 같은 출퇴근 길에서 같은 금액을 이미 확인했으면 좌표 오차만으로 다시 묻지 않습니다(`LedgerTollGate.isCertain`). 카카오 답을 기다리는 요금 모름 이동은 도착 뒤 1시간(`kakaoWait`)이 지나면 묻지 못했어도 「확인 필요」에 올립니다. 「확인 필요」 건 가운데 자리를 아는 것(톨게이트·탄 정류장·역)은 그날 지도에서 그 위에 핀으로 뜨고, 누르면 목록이 열립니다(`MapHomeLedgerReviewPins.swift`, 벡터·카카오·구글 지도). 새 영업소 좌표를 고칠 때는 `server/trip-relay/src/ex-unit-prefix.js`(`"geo":"drive"`)도 같이 고치고 `node scripts/toll-units-bundle.mjs`로 바닥 목록을 다시 만듭니다.
 - 남은 것(실제 고속도로 기록으로 거리 기준 맞추기, 실제 카카오 응답, 민자 도로를 매일 다닐 때 길별 규칙 여러 개, 한국어·영어 밖 제목의 `isToll`)은 `test.md` `## 남은 작업` 「가계부·통행료」.
 
 ## 2026-11-14에 더한 규칙
 
-AI 동작(외부 AI ⇄ 중계 서버 ⇄ 앱, `docs/AI_RELAY_PLAN.md`)
+AI 동작(외부 AI ⇄ 중계 서버 ⇄ 앱, `docs/AI_SERVER_PLAN.md`)
 - 새 동작은 세 곳만 고칩니다: ① 서버 `server/trip-relay/src/actions.js`에 `.add(...)`(검증·MCP 도구·OpenAPI·`list_actions`가 여기서 만들어짐) 후 `npm run actions`로 견본 `test/fixtures/actions.json` 갱신, ② 패키지 `TaptionAssistantProtocol`의 `AssistantOperations+<묶음>.swift`에 읽기 형 하나(`spec`·`init?(fields:)`)와 묶음 배열(`ledger`·`plans`·`records`·`photos`·`catalog`·`system`·`direct`)의 한 줄, ③ 앱에 그 형의 `extension AssistantOperations.<형>: AssistantOperation`(`apply(host:)`). 읽기 형은 앱 화면의 형을 모르므로 알림 종류·장식 자리·여행 일정 종류·하루 카드 항목 같은 이름은 패키지의 목록(`alertKinds` 등)으로 읽고, 앱에서 그 형에 값을 더하면 목록도 함께 고칩니다(`AssistantCommandEditTests.testEveryPackageOperationHasAnApplyAndNamedListsMatchTheApp`가 적용이 빠진 형과 어긋난 목록을 잡음). 종류의 차례·저장 이름·안내문은 `testStoredLogKindNamesOrderAndSpecsSurviveThePackageSplit`가 고정하므로 동작을 더하거나 안내문을 고치면 그 시험의 지문도 고칩니다. 이름·칸 일치는 `AssistantCommandEditTests.testOperationTableMatchesTheServerRegistry`가 봅니다. 토글·안내문·알림 수는 `spec`에서 만들어집니다.
 - `since`는 그 동작을 처음 받는 빌드 번호입니다(`SINCE` 341, `SINCE_DIRECT` 343). 낮은 빌드에는 서버가 `422 app_too_old`로 막습니다. 기존 동작에 더한 값(설정 표 등)에는 빌드 검사가 없습니다.
 - 기본 꺼짐은 `spec.startsOff`, 지우는 일은 `deletes`, 되돌릴 수 없으면 결과에 `cannotUndo`(「AI가 한 일」에 「되돌릴 수 없는 일이에요」). 자료 공유를 넓히거나 보관을 늘리거나 되돌릴 수 없는 동작은 기본 꺼짐으로 둡니다. 앱 잠금·PIN·전부 지우기·iOS 권한 켜기는 동작으로 만들지 않고, 백업 비밀번호가 필요한 일은 화면 열기까지만 합니다(대표 결정).
@@ -283,7 +284,7 @@ AI 동작(외부 AI ⇄ 중계 서버 ⇄ 앱, `docs/AI_RELAY_PLAN.md`)
 
 ## 구글 캘린더 연결
 
-- 프로젝트 `bokki-plan`, 범위 `calendar.readonly`(읽기)와 `calendar.events`(일정 넣기, CAL1123A01: 사용자가 캘린더에 넣어 달라고 분명히 말했을 때만), iOS 클라이언트 하나입니다. 읽은 일정은 기기 안에서만 쓰고, 연결 해제 때 토큰을 취소하고 구글 일정을 지웁니다.
+- 구글 클라우드 프로젝트 하나, 범위 `calendar.readonly`(읽기)와 `calendar.events`(일정 넣기, CAL1123A01: 사용자가 캘린더에 넣어 달라고 분명히 말했을 때만), iOS 클라이언트 하나입니다. 읽은 일정은 기기 안에서만 쓰고, 연결 해제 때 토큰을 취소하고 구글 일정을 지웁니다.
 - 앱 게시 상태는 프로덕션이고, 데이터 액세스 인증(`calendar.readonly`)은 2026-11-08에 승인됐습니다(GOO1104A01). 이제 "확인되지 않은 앱" 경고와 사용자 100명 제한이 없어야 하며, 실기기 확인이 남았습니다. 범위를 더하면 새로 인증해야 합니다. 이 승인은 읽기 범위의 것이고, `calendar.events`의 심사 상태는 이 문서에서 확인하지 않았습니다.
 - 브랜딩·범위·게시 상태를 바꾸면 다시 인증이 필요합니다. 게시 상태를 오가면 심사가 늦어질 수 있습니다. 지원 메일은 구글 그룹, 담당자 연락처는 공식 지원 메일을 쓰고 **개인 메일을 넣지 않습니다**(대표 지시).
 - 시연 영상을 새로 찍으면 메일·집 주변 지도·하루 기록을 가립니다. 심사에 낸 일부 공개 영상은 다음 심사(범위·브랜딩 변경) 때 다시 쓸 수 있으니 지우기 전에 대표에게 묻습니다.
@@ -302,7 +303,7 @@ AI 동작(외부 AI ⇄ 중계 서버 ⇄ 앱, `docs/AI_RELAY_PLAN.md`)
 - 집을 뺀 장소 아이콘(회사·식당 등)을 누르면 위치 설정이 열립니다. 집은 하루 요약입니다.
 - 화랑이 옆 말풍선은 `catSpeechBubble`로 붙이고 좌우는 `MapHomeCatSpeechBubble.side`가 동작별로 정합니다. 문구를 받기 전까지 동작 이름을 씁니다. 영상 렌더에는 넣지 않습니다.
 - 언어 메뉴는 자동과 14개 언어입니다(대표 결정, LNG1104A02). 번역 언어를 고르면 문구는 바로 바뀌고, 글꼴·지도 글자·시스템 문구는 다시 실행한 뒤 바뀝니다. 한국어·영어를 고정해 두면 기기 언어를 따르지 않습니다.
-- 재생 영상 시트의 스타일은 「경로 재생」과 「도시 여행 지도」 둘입니다(TRV1108A01, `playbackVideoStyle`). 도시 여행 지도는 MapLibre·Apple 지도·타일 서비스를 쓰지 않고, 앱에 넣은 **Natural Earth**(https://www.naturalearthdata.com, 공개 도메인) 자료로 코어 그래픽이 직접 그립니다. 자료는 `scripts/natural-earth/build.py`가 Natural Earth 공식 저장소의 GeoJSON을 태그 v5.1.2로 고정해 받아(`https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/`) 만듭니다: 세계 1:110m 육지·호수·국경 + 동아시아(경도 100~150·위도 18~52) 1:10m 육지·호수·국경을 Douglas–Peucker로 줄여 `ne-basemap.bin`(약 118KB), 도시 7,342곳(ne_10m_populated_places, 영어·한국어 이름) `ne-cities.tsv`(약 342KB). 원본 GeoJSON은 커밋하지 않습니다. 화면이 동아시아 상자 안이면 1:10m, 아니면 1:110m을 씁니다(걸치면 해안선이 어긋나 섞지 않습니다). 색은 `TaptionBarPalette`·`TaptionUITheme.isDark`에서 섞은 중간 톤이고(`TravelMapPalette`, L* 25~85를 시험이 잠급니다), 영상에는 「Natural Earth」를 적습니다.
+- 재생 영상 시트의 스타일은 「경로 재생」과 「도시 여행 지도」 둘입니다(TRV1108A01, `playbackVideoStyle`). 도시 여행 지도는 MapLibre·Apple 지도·타일 서비스를 쓰지 않고, 앱에 넣은 **Natural Earth**(공개 도메인) 자료로 코어 그래픽이 직접 그립니다. 자료는 `scripts/natural-earth/build.py`가 Natural Earth 공식 저장소의 GeoJSON을 태그 v5.1.2로 고정해 받아(주소는 스크립트 안) 만듭니다: 세계 1:110m 육지·호수·국경 + 동아시아 상자(범위는 스크립트 안) 1:10m 육지·호수·국경을 Douglas–Peucker로 줄여 `ne-basemap.bin`(약 118KB), 도시 7,342곳(ne_10m_populated_places, 영어·한국어 이름) `ne-cities.tsv`(약 342KB). 원본 GeoJSON은 커밋하지 않습니다. 화면이 동아시아 상자 안이면 1:10m, 아니면 1:110m을 씁니다(걸치면 해안선이 어긋나 섞지 않습니다). 색은 `TaptionBarPalette`·`TaptionUITheme.isDark`에서 섞은 중간 톤이고(`TravelMapPalette`, L* 25~85를 시험이 잠급니다), 영상에는 「Natural Earth」를 적습니다.
 - 기록에는 역지오코딩한 시·군 이름이 없어, 도시는 위치 표본·장소 체류를 앱 안 도시 목록의 가장 가까운 도시(35km 안, 인구가 큰 도시를 조금 더 당김)로 묶어 정합니다. 45분 넘게 머문 곳만 들른 도시로 치고(기차로 지나친 도시는 빠집니다), 반경 밖이면 0.25도 격자로 묶어 체류 이름 또는 좌표를 씁니다. 구간 수단은 그 사이 이동 기록에서 거리 합이 가장 큰 수단이고, 기록이 없으면 멀고 빠른 구간만 비행기, 나머지는 자동차로 둡니다. 원본 기록은 읽기만 합니다. 직접 입력한 여행(도시·수단·날짜)은 활동 기록이 아니라 `UserDefaults`(`travelMapManualTripDraft`)에만 두고, 도시 검색은 앱 안 목록을 먼저 보이고 지도 검색(`MapHomeSearchPolicy.region`, 현재 위치 둘레)을 덧붙입니다.
 - 재생 영상 쓰기 도구(`MapHomePlaybackVideoWriter`)는 MP4로 씁니다(기본 1080×1920, 9:16, HEVC). 예전에는 MOV였습니다. 시험 `TravelMapVideoRenderTests`가 `ftyp`·9:16·H.264/HEVC를 실제 파일로 확인합니다.
 - 경로 재생 영상은 벡터 지도로만 그립니다. Apple 지도를 쓰는 중이어도 진입 단추를 숨기지 않고 기본 벡터 지도로 만듭니다. 기간은 1일·1주일·1달·1년·특정 날짜(최대 366일)이고, 위치 기록이 없는 날은 앞뒤 지점을 직선으로 잇고 시트에 날 수를 알립니다(대표 선택). 화면 녹화에는 음악이 들어가지 않습니다.
@@ -311,7 +312,7 @@ AI 동작(외부 AI ⇄ 중계 서버 ⇄ 앱, `docs/AI_RELAY_PLAN.md`)
 - 시간선 확대는 두 손가락 집기만 두지 않고 시간선 아래 `＋ / －` 단추로도 합니다(`MapHomeView.timelineZoomControls`). 단계는 `MapHomeTimeSidebarMath.zoomDurations` = 하루 → 12시간 → 6시간 → 3시간 → 1시간이고, 끝 단계에서는 단추가 흐려져 더 갈 곳이 없음을 보입니다. 두 손가락만 있으면 시뮬레이터에서 확대 단계를 확인할 수 없어 화면시험이 배선을 잠그지 못합니다(`testTimelineZoomButtonsStepThroughTheLadder`). 단추는 `zoomStepToken`을 올리기만 하고 창은 여전히 지도 홈이 정합니다 — 단추가 창을 직접 쓰면 위 항목의 두 벌 문제가 그대로 돌아옵니다. 단추는 **시간선 아래 가로 알약 하나**(`HStack`, 폭 `Layout.timeRailWidth` 44 · 높이 22 · 캡슐, ＋가 왼쪽·－가 오른쪽, 가운데 0.6×12 선)로 둡니다. 사이드바 패널도 폭 44에 R 22라 양 끝이 반원으로 같고, 알약 폭은 단추 폭을 `Layout.timeRailWidth / 2`로 잡아 사이드바와 정확히 맞춥니다. 알약이 들어갈 자리는 시간선 아래 `zoomReserve` 32pt를 비워 확보하고 레일 높이를 그만큼 줄입니다 — 레일 기준점(`timeRailTop`)과 선택 캡슐 위치에서도 같은 값을 빼야 캡슐이 아래로 밀리지 않습니다.
 - 화면 항목을 되돌릴 때는 그때 대신 넣었던 줄도 함께 지웁니다. 하단에 「녹화」를 되살리면서 메뉴 > 화면의 「재생 화면 녹화」를 남겨 두면 같은 동작이 두 곳에 있어 어느 쪽이 정본인지 알 수 없습니다.
 - 안내 알림은 말한 목적지로 갈 수 있는 버튼을 반드시 함께 둡니다. "메뉴 > 위치에서 등록하세요"라고 하면서 확인 버튼만 두지 않습니다(`openLocationSettings()`가 메뉴를 열고 해당 그룹을 펼칩니다).
-- 글자·배지 색은 배경 대비 4.5:1(WCAG AA)을 지킵니다. 토큰을 바꾸면 `build/validation/UIX1025A01/contrast.py` 같은 계산으로 실제 조합을 확인하고, 눈으로 판단하지 않습니다. `tpSecondary`·`tpAccent`·`tpNow`는 9~10pt 글자와 흰 글자 배지에 쓰이므로 명도를 낮춰 맞춰 두었습니다.
+- 글자·배지 색은 배경 대비 4.5:1(WCAG AA)을 지킵니다. 토큰을 바꾸면 WCAG 명암비 식으로 실제 조합을 계산해 확인하고, 눈으로 판단하지 않습니다. `tpSecondary`·`tpAccent`·`tpNow`는 9~10pt 글자와 흰 글자 배지에 쓰이므로 명도를 낮춰 맞춰 두었습니다.
 - 화면 캡처로 판단할 때는 한 장에 기대지 않습니다. 시뮬레이터는 실행 직후 캡처가 검게 나올 수 있고, 알림·시트가 뒤 화면을 어둡게 만듭니다. 세기·밝기 비교는 같은 조건의 두 장을 평균 밝기로 재서 남깁니다.
 - 클립 편집기 도구는 아이콘만 두지 않습니다. 이름을 아이콘 아래에 붙이고 높이 44pt를 지킵니다(`NLEToolButton`). 무엇을 하는 단추인지 눌러서 알아내게 만들지 않습니다.
 - 하루 전체 배율에서는 1시간 클립도 9pt라 경계 손잡이가 나타나지 않습니다. 그래서 확대는 두 손가락만 두지 않고 도구 막대의 「확대 → 더 확대 → 1분 → 전체」 단추로도 돌 수 있게 합니다(`NLEZoomPolicy`). 「1분」 단계는 분당 32pt(`minuteEditHeight`)로 1분 단위 경계를 손가락으로 잡을 수 있고, 두 손가락 확대의 최대는 분당 48pt입니다. 눈금은 배율에 따라 60→30→15→5→1분으로 촘촘해지며(`gridStepMinutes`) 시각 글자도 따라갑니다. 자석 거리는 화면 10pt로 환산하고(`snapThresholdMinutes`) 1분 배율에서는 붙지 않습니다. 확대 단계를 바꾸면 고른 클립을 화면 가운데에 둡니다.
@@ -341,7 +342,7 @@ AI 동작(외부 AI ⇄ 중계 서버 ⇄ 앱, `docs/AI_RELAY_PLAN.md`)
 
 ## 검증 명령
 
-집 성장 그림은 `HomeEvolution001...366` 자산명과 기존 저장 레벨을 유지합니다. `tools/generate_home_evolution.py`가 `tools/home_evolution/catalog.txt`(건물 목록)와 `draw_*.py`(건물별 벡터 그림)로 자산과 `docs/HOME_EVOLUTION_LIST.md`를 만듭니다(`--check` 목록·그림 검사, `--fit` 화면 안 맞춤 배율 재계산). SVG viewBox는 128이고 기준 크기는 72pt입니다. 표시 최대가 68pt라 기준 크기를 낮춰 카탈로그의 @2x·@3x 래스터 용량을 줄였습니다. 존재·인접 일자 그림 차이·성장 회귀는 `MapHomeGrowthPolicyTests`에 있습니다. 이전 도구 `scripts/generate_home_evolution_artwork.py`와 manifest는 옛 그림 기준이라 쓰지 않습니다.
+집 성장 그림은 `HomeEvolution001...366` 자산명과 기존 저장 레벨을 유지합니다. `tools/generate_home_evolution.py`가 `tools/home_evolution/catalog.txt`(건물 목록)와 `draw_*.py`(건물별 벡터 그림)로 자산과 `docs/HOME_EVOLUTION_LIST.md`를 만듭니다(`--check` 목록·그림 검사, `--fit` 화면 안 맞춤 배율 재계산). SVG viewBox는 128이고 기준 크기는 72pt입니다. 표시 최대가 68pt라 기준 크기를 낮춰 카탈로그의 @2x·@3x 래스터 용량을 줄였습니다. 존재·인접 일자 그림 차이·성장 회귀는 `MapHomeGrowthPolicyTests`에 있습니다. 이전 도구 `scripts/generate_home_evolution_artwork.py`와 `scripts/home_evolution_artwork_manifest.json`은 옛 그림 기준이라 쓰지 않습니다.
 
 현재 scheme과 target은 프로젝트에서 확인합니다.
 
@@ -355,9 +356,12 @@ CI(`.github/workflows/ci.yml`)가 보는 것을 커밋 전에 맞춥니다.
 python3 scripts/architecture-metrics.py --check docs/architecture-baseline.json
 bash scripts/check-app-engine-import-boundary.sh
 (cd server/trip-relay && npm test)
+(cd server/airkorea-proxy && npm test)
 (cd tools/admin-console && node --test *.test.mjs)
 (cd scripts/l10n && python3 check.py) && git checkout -q scripts/l10n/unread-report.json
 ```
+
+구조 점검은 파일 크기와 함께 부채 지표 일곱(`try?`·`static var`·`UserDefaults.standard`·`JSONSerialization`·`URLRequest(` ·`AnyView`·빈 `catch`, 기준선 `debt`)도 늘지 않았는지 봅니다(TDB1212A02). CI는 이 밖에 패키지 17개(`TaptionWidgetKit` 뺀 전부)의 `swift test`와 generic iOS Debug 빌드를 돌리고, main 푸시와 매일 밤에는 위젯 패키지 시뮬레이터 시험과 `TaptionPlanTests`(시간대 Asia/Seoul, `-testLanguage ko -testRegion KR`)를 돌립니다. 운영 페이지 시험은 CI에서 `server.test.mjs`·`ai-learning.test.mjs` 둘만 돕니다.
 
 번역 문구를 더했다면 `scripts/l10n/README.md` 절차를 따릅니다. 서버 배포는 대표가 지시할 때만 하고, 절차는 `server/trip-relay/README.md`에 있습니다.
 
@@ -365,6 +369,15 @@ bash scripts/check-app-engine-import-boundary.sh
 
 ```sh
 swift test --package-path Packages/TaptionPlanCore
+```
+
+위젯 패키지(`TaptionWidgetKit`)는 SwiftUI·ActivityKit을 쓰는 iOS 전용이라 `swift test`로 돌지 않고 시뮬레이터에서 돌립니다(TDB1212A02).
+
+```sh
+(cd Packages/TaptionWidgetKit && xcodebuild test -scheme TaptionWidgetKit \
+  -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+  -derivedDataPath "/Volumes/TaptionPlanBuild/dd/$TASK_ID-widgetkit" \
+  -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO)
 ```
 
 실기기 Debug 빌드 한 번에 DerivedData가 2~3GB 쌓입니다. 저장소 안의 `build/validation/<ID>/dd`에 두면 맥 디스크가 금방 차서 `database or disk is full`로 빌드가 실패합니다(2026-11-01 실제 발생). 빌드 전에 `df -h /System/Volumes/Data`로 남은 공간을 보고, 설치가 끝난 뒤 중간 산출물을 지웁니다. 설치 파일(`.app`)은 설치 전까지 남깁니다. 실기기 콘솔은 `xcrun devicectl device process launch --console --terminate-existing com.taption.plan`으로 받습니다. 앱 컨테이너의 진단 묶음(`Library/Application Support/TaptionPlan/Diagnostics`)은 `devicectl device copy from --domain-type appDataContainer`로 복사할 수 있지만, 앱 그룹 영역의 로그는 읽히지 않습니다. 묶음의 날짜가 오래됐으면 최근 동작은 콘솔 로그로만 남습니다.
@@ -391,11 +404,11 @@ xcodebuild build -project TaptionPlan.xcodeproj -scheme TaptionPlanWatch \
   OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -disable-sandbox'
 ```
 
-빌드 번호는 project setting만 바꾸면 충분하지 않습니다. 앱·iPhone 위젯·Watch 앱·Watch 위젯 네 `Info.plist`의 고정 `CFBundleVersion`도 같은 값이어야 합니다. iPhone 배포에는 네 제품이 모두 들어가며, 최종 산출물에서 네 번들의 번호를 읽어 확인합니다.
+빌드 번호는 project setting만 바꾸면 충분하지 않습니다. 앱·iPhone 위젯·공유 확장·Watch 앱·Watch 위젯 다섯 `Info.plist`의 고정 `CFBundleVersion`도 같은 값이어야 합니다(목록은 `scripts/testflight/config.json`의 `app.products`). iPhone 배포에는 다섯 제품이 모두 들어가며, 최종 산출물에서 다섯 번들의 번호를 읽어 확인합니다. 번호는 `release.sh`가 올리고 손으로 먼저 올리지 않습니다.
 
 실기기 설치본 버전은 `xcrun devicectl device info apps --device "$DEVICE_ID" --bundle-id com.taption.plan`으로 읽습니다. 설치 및 앱 실행만으로 권한, 저장, 센서, 계정 기능을 통과 처리하지 않습니다.
 
-앱 테스트는 지정 시뮬레이터 `99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`(iPhone 17)에서 `-parallel-testing-enabled NO`로 돌립니다. 없으면 사용 가능한 Simulator UDID를 조회합니다. 관련 테스트만 선택합니다. 매 실행마다 요청 ID 아래 새 result bundle 경로를 사용합니다.
+앱 테스트는 지정 시뮬레이터 `99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`(이름 BOKKI-STL, iPhone 17, iOS 27.0)에서 `-parallel-testing-enabled NO`로 돌립니다. 없으면 사용 가능한 Simulator UDID를 조회합니다. 관련 테스트만 선택합니다. 매 실행마다 요청 ID 아래 새 result bundle 경로를 사용합니다.
 
 ```sh
 xcrun simctl list devices available
@@ -410,11 +423,11 @@ xcodebuild test -project TaptionPlan.xcodeproj -scheme TaptionPlan \
 
 `TASK_ID`는 요청의 10자리 ID, `SIMULATOR_UDID`는 위 목록의 값, `TEST_CLASS`는 변경에 맞는 테스트 클래스로 설정합니다. 전체 앱 테스트를 실행했다면 xcresult의 실제 테스트 수·실패·건너뜀을 확인합니다. 시뮬레이터 결과는 설치·실기기 기능 검증이나 TestFlight 결과를 뜻하지 않습니다. 「test runner hung before establishing connection」으로 0건이면 시뮬레이터를 끄고 켜 다시 돌리고 멈춘 로그는 `hung-…`으로 남깁니다. 결과 경로가 이미 있으면 번호를 붙입니다(`…-1`).
 
-`-only-testing`에 적은 클래스 이름이 틀리면 **0건 실행으로 초록**이 됩니다(`** TEST SUCCEEDED **`). 한 파일에 클래스가 둘 이상 있으므로 파일 이름으로 추측하지 말고 클래스 선언을 확인합니다 — `TaptionPlanSmokeUITests.swift`에는 `TaptionPlanSmokeUITests`·`TaptionPlanClipRollUITests`·`TaptionPlanOverwriteUITests`가, `RouteTimelineDataTests.swift`에는 `RouteTimelineDataTests`·`MapHomePawprintInteractionTests`가 함께 있습니다. 실제로 몇 건이 돌았는지는 `xcrun xcresulttool get test-results tests --path <xcresult>`로 확인합니다(2026-10-28에 이 함정으로 두 번 헛돌았다).
+`-only-testing`에 적은 클래스 이름이 틀리면 **0건 실행으로 초록**이 됩니다(`** TEST SUCCEEDED **`). 한 파일에 클래스가 둘 이상 있으므로 파일 이름으로 추측하지 말고 클래스 선언을 확인합니다 — `TaptionPlanSmokeUITests.swift`에는 13개(`TaptionPlanSmokeUITests`·`TaptionPlanClipRollUITests`·`TaptionPlanPlaybackHUDUITests`·`TaptionPlanOverwriteUITests`·`TaptionPlanTravelPlanUITests` 등)가, `RouteTimelineDataTests.swift`에는 `RouteTimelineDataTests`·`MapHomePawprintInteractionTests`가 함께 있습니다. 실제로 몇 건이 돌았는지는 `xcrun xcresulttool get test-results tests --path <xcresult>`로 확인합니다(2026-10-28에 이 함정으로 두 번 헛돌았다).
 
-전체 scheme을 한 번에 돌리면 화면 시험이 하나라도 실패할 때 xcodebuild가 재시도 단계로 넘어가고, 그 단계에서 `Failed to launch app with identifier: com.taption.plan`만 반복하며 **끝나지 않는다**(2026-10-28에 두 번 겪었다. 22분을 기다려도 로그가 멈춰 있었다). 그래서 `-only-testing:TaptionPlanTests`와 `-only-testing:TaptionPlanUITests`를 나눠 돌린다. 단위 시험은 5분, 화면 시험은 11분쯤 걸린다.
+전체 scheme을 한 번에 돌리면 화면 시험이 하나라도 실패할 때 xcodebuild가 재시도 단계로 넘어가고, 그 단계에서 `Failed to launch app with identifier: com.taption.plan`만 반복하며 **끝나지 않는다**(2026-10-28에 두 번 겪었다. 22분을 기다려도 로그가 멈춰 있었다). 그래서 `-only-testing:TaptionPlanTests`와 `-only-testing:TaptionPlanUITests`를 나눠 돌린다. 단위 시험은 5분, 화면 시험은 11분쯤 걸렸다(2026-10 기준. 2026-12-14 단위 시험은 3,538건, CRV1214A02).
 
-`TaptionPlanPlaybackHUDUITests.testPlayTogglesInOneSlotAndMapMoveCancelsIt`(상단 진행 바는 지웠고, 재생·멈춤 단추를 잽니다)은 하루를 24초에 재생하는 화면을 그대로 재는 시험이라 **시각에 따라 실패했다**. 2026-10-28에 이 시험 하나 때문에 두 번 실패했는데, 변경 전 커밋(`9215234`)에서도 같은 시험이 다른 줄(535행 「다시 재생되지 않는다」)에서 실패해 코드 회귀가 아님을 먼저 확인했다. 원인은 재생 구간이 `[선택 시각, 지금]`이라 오전에는 3초 남짓인데, 시험이 그 사이에 접근성 스냅숏을 여러 번 뜨는 것이다. 그래서 시험은 `-slowDayPlayback` 인자로 재생 배속만 10분의 1로 늦춘다(`MapHomeDayPlaybackTestHooks.rateScale`). 인자가 없으면 배속은 그대로이고, `TimeScaleTests`가 그 기본값(120분/초)을 잠근다. 화면 시험에 시간이 걸리는 동작(스크린샷·단추 세기)을 넣을 때는 같은 방식으로 시간을 벌어야 한다.
+`TaptionPlanPlaybackHUDUITests.testPlayTogglesInOneSlotAndMapMoveCancelsIt`(상단 진행 바는 지웠고, 재생·멈춤 단추를 잽니다)은 하루를 24초에 재생하는 화면을 그대로 재는 시험이라 **시각에 따라 실패했다**. 2026-10-28에 이 시험 하나 때문에 두 번 실패했는데, 변경 전 커밋(`9215234`)에서도 같은 시험이 다른 줄(535행 「다시 재생되지 않는다」)에서 실패해 코드 회귀가 아님을 먼저 확인했다. 원인은 재생 구간이 `[선택 시각, 지금]`이라 오전에는 3초 남짓인데, 시험이 그 사이에 접근성 스냅숏을 여러 번 뜨는 것이다. 그래서 시험은 `-slowDayPlayback` 인자로 재생 배속만 10분의 1로 늦춘다(`MapHomeDayPlaybackTestHooks.rateScale`, `Packages/TaptionMapHomeKit`). 인자가 없으면 배속은 그대로이고, `TimeScaleTests`가 그 기본값(120분/초)을 잠근다. 화면 시험에 시간이 걸리는 동작(스크린샷·단추 세기)을 넣을 때는 같은 방식으로 시간을 벌어야 한다.
 
 `xcodebuild test`가 `** TEST FAILED **`로 끝나는데 `Failing tests:` 목록이 비어 있으면 시험 실패가 아니다. 2026-10-28 릴리스에서 이 모양으로 두 번 막혔고, 로그 끝에 `App installation failed … No space left on device`가 있었다. 범인은 `~/Library/Developer/XCTestDevices`로, xcodebuild가 병렬 워커마다 시뮬레이터를 통째로 복제해 두고 **지우지 않는다**. 그때 97개 복제본이 134GB까지 쌓여 있었다. 그래서 `release.sh`의 시험 단계는 `-parallel-testing-enabled NO`로 복제를 1개로 묶고, 실패 로그에 `No space left on device`가 보이면 「시험 실패 아님」으로 갈라서 알린다. 디스크가 의심되면 `du -sh ~/Library/Developer/XCTestDevices`로 재고, 필요할 때만 `rm -rf ~/Library/Developer/XCTestDevices/*`로 비운다(지워도 다음 시험에서 다시 만든다).
 
@@ -424,28 +437,28 @@ xcodebuild test -project TaptionPlan.xcodeproj -scheme TaptionPlan \
 - `NSAppleMusicUsageDescription` 없이 음악 보관함 API(`MPMusicPlayerController` 등)를 부르면 앱이 종료됩니다. 시험이 이를 막습니다(`RuntimeEfficiencyTests`).
 
 - 동결 파일(`docs/architecture-baseline.json`)이 커지면 CI 구조 점검이 실패합니다. 기능은 새 파일에 넣고 커밋 전에 `python3 scripts/architecture-metrics.py --check docs/architecture-baseline.json`을 돌립니다.
-- `release.sh`는 빌드 번호를 올리지만 커밋은 직접 해야 하고, 깨끗한 작업 트리를 요구합니다. 업로드 중에는 소스를 고치지 않습니다.
+- `release.sh`는 빌드 번호를 스스로 올리고(손으로 먼저 올리면 한 번 더 올라 번호를 건너뜀, TFB1205A01), 커밋은 직접 해야 하며, 깨끗한 작업 트리를 요구합니다. 업로드 중에는 소스를 고치지 않습니다. 자세한 것은 `docs/TESTFLIGHT.md`.
 - `-debugViewportWidth` 값이 시뮬레이터 설정에 남을 수 있습니다. 넓은 화면 UI 시험은 매번 값을 줍니다.
 - 튜토리얼 UI 시험은 시험마다 새 시뮬레이터가 필요합니다. 같은 시뮬레이터에서 이어 돌리면 실패합니다.
-- watchOS 시뮬레이터 런타임이 없어 Watch 화면은 빌드로만 확인됩니다.
+- watchOS 시뮬레이터 런타임(27.2)과 시뮬레이터 BOKKI-WATCH(Apple Watch Series 11 46mm)가 있습니다(2026-12-14 확인, WUI1112A01 「받음」). Watch 화면을 시뮬레이터로 볼 수 있고, 실제 Watch 확인은 따로 적습니다.
 - 지도의 지하철 선은 `SubwayTrackCatalog.following`으로 역 사이를 선로 모양으로 잇습니다. 시험 기대값을 역 좌표 수로 두면 틀립니다.
-- 시뮬레이터 BOKKI-Preview(듀오)는 화면이 둘이라 `simctl io <id> screenshot --display=1`(바깥 화면)로 찍습니다. 안쪽 화면(display 3)은 접힌 상태라 검고, Xcode 27에는 펼칠 Simulator 앱이 없습니다. 튜토리얼·권한 시트를 건너뛰려면 `simctl spawn <id> defaults write com.taption.plan taption.firstRunTutorial.outcome skipped`.
-- CI는 GitHub의 Xcode 26.6(Swift 6.3)으로 빌드합니다. iOS 27 SDK 전용 형식은 `#if compiler(>=6.4)`로 감싸고, 메인 액터 대리자 준수는 `nonisolated`로 받습니다(CIF1111A01).
+- 시뮬레이터 BOKKI-Preview(듀오)는 화면이 둘이라 `simctl io <id> screenshot --display=1`(바깥 화면)로 찍습니다. 안쪽 화면(display 3)은 접힌 상태라 검습니다. 펼침은 Claude Code의 iOS 시뮬레이터 도구 `set_posture`로 바꿀 수 있다고 되어 있으나 이 저장소에서는 아직 써 보지 않았습니다(BOKKI-Preview는 iOS 27.1 iPhone Duo). 튜토리얼·권한 시트를 건너뛰려면 `simctl spawn <id> defaults write com.taption.plan taption.firstRunTutorial.outcome skipped`.
+- CI는 GitHub `macos-latest`의 기본 Xcode로 빌드하고 버전을 고정하지 않습니다(CIF1111A01 때 Xcode 26.6·Swift 6.3). iOS 27 SDK 전용 형식은 `#if compiler(>=6.4)`로 감싸고, 메인 액터 대리자 준수는 `nonisolated`로 받습니다(CIF1111A01).
 - 같은 폴더에서 다른 세션이 함께 일하면 `git add -A`를 쓰지 않습니다. `project.pbxproj`처럼 둘이 같이 고친 파일은 내 줄만 남긴 내용을 `git hash-object -w`로 만들어 `git update-index --cacheinfo`로 스테이징합니다.
 - `cancellationCheck`에 실제 취소 검사를 넣으면 그 경로의 `preconditionFailure` 4곳이 앱 종료가 됩니다. 그때는 `throw`로 바꿉니다(REV1026A01).
 - `xcodebuild test`가 시뮬레이터 복제본(「Clone 1 of …」)에서 병렬로 돌면 `UserDefaults`·요청 기록을 나눠 쓰는 시험이 드물게 실패합니다(PVR1114A13의 1차). `-parallel-testing-enabled NO`로 돌립니다.
 - 저장 바이트 계약 시험의 견본은 기본값에 기대지 않습니다. 설정 기본값을 바꾸면 `Packages/TaptionPlanStore`의 `swift test`도 돌립니다(지도 기본값 변경 뒤 `TaptionDataSnapshotCompatibilityTests`가 견본 탓에 실패하던 일).
 - 작업 공간 여러 곳에서 번역 파일 끝에 줄을 덧붙이면 합칠 때 12개 파일이 모두 충돌합니다. 새 줄은 관련 기존 키 바로 뒤에 넣습니다. 합친 뒤에는 겹친 키가 없는지 보고 `generate.py`를 다시 돌립니다.
+- `scripts/with-device-lock.sh`는 옛 잠금(`.git` 안 `taption-device.lock`)을 씁니다. 실기기 잠금은 `AGENTS.md` 6절(`/tmp/bokki-device-<UDID>.lock`)을 따르고 이 스크립트는 쓰지 않습니다.
 - `build/` 아래의 `*-archive-dd`·`DerivedData-*`·`dd`는 다시 만들 수 있는 캐시입니다. 디스크가 차면 서명 단계가 「internal error」로 실패하므로 그것들만 지웁니다(로그·`.xcresult`·아카이브는 남김).
 
 ## 문서
 
-- `AGENTS.md`: 작업 규칙. `docs/HANDOFF_PROTOCOL.md`: 세션 인수인계 절차. `README.md`: 개요. `test.md`: 남은 작업(영역별 색인·요청 상세)·실기기 확인 목록·검증 기록, 2026-11-14 이전에 닫힌 요청의 기록은 `test_ARCHIVE.md`(`temp.md`는 2026-11-18에 test.md로 옮김). `docs/NEXT_PLAN.md`: 지금 상태와 다음 순서.
-- `docs/TESTFLIGHT.md`(배포), `docs/TRAVEL_MODE_PLAN.md`·`docs/COURSE_FIRST_PLAN.md`(여행 모드·코스 먼저), `docs/IPAD_UI.md`(넓은 화면), `docs/STRUCTURE_PERFORMANCE.md`(구조 성능), `docs/DATA_PIPELINE.md`(저장소 파이프라인), `docs/ARCHITECTURE_ROADMAP.md`(구조 로드맵·ADR), `docs/HOME_EVOLUTION_LIST.md`(집 성장 366일 목록, 생성물).
-- 2026-10-24 설계 자료: `docs/DESIGN_SYSTEM.md`(중국어 원문). 당시 기준입니다.
+- `AGENTS.md`: 작업 규칙. `docs/NEXT_PLAN.md`: 세션 인수인계 점검표. `README.md`: 개요. `test.md`: 남은 작업(영역별 색인·요청 상세)·실기기 확인 목록·검증 기록, 2026-11-20 이전에 닫힌 요청의 기록은 `test_ARCHIVE.md`. `docs/NEXT_PLAN.md`: 지금 상태와 다음 순서.
+- `docs/TESTFLIGHT.md`(배포), `docs/TRAVEL_PLAN.md`·`docs/TRAVEL_PLAN.md`(여행 모드·코스 먼저), `docs/DESIGN_NOTES.md`(디자인 결정·화면별 남은 것·넓은 화면), `docs/ARCHITECTURE.md`(구조 성능), `docs/ARCHITECTURE.md`(저장소 파이프라인), `docs/ARCHITECTURE.md`(구조 로드맵·ADR), `docs/HOME_EVOLUTION_LIST.md`(집 성장 366일 목록, 생성물).
+- 디자인 원문은 루트 `DESIGN.md`(Oura 분석, MIT), 우리 앱에 적용한 결정은 `docs/DESIGN_NOTES.md`.
 - `scripts/l10n/README.md`: 12개 언어 팩 절차.
 
 ## 공통 규칙 (SRL1116A01)
 
-운영자가 서명한 규칙 묶음을 앱이 서버에서 받아 쓴다(서버 `server/trip-relay/src/shared.js`, 앱 `TaptionPlan/Core/SharedRuleStore.swift`·`UI/SharedRulesView.swift`, 개인 정보 거르기 `Packages/TaptionAssistant/Sources/TaptionRules/SharedRuleFilter.swift`). 판단 순서는 내가 정한 규칙 → 내 AI 규칙 → 공통 규칙 → 코드 표. 서버와 앱의 거르기 표는 `server/trip-relay/test/fixtures/shared-rules.json` 하나로 맞춘다(바꿀 때 양쪽 시험을 같이 돌린다). 앱의 서명 확인용 공개 키는 `AppSecrets.local.xcconfig`의 `SHARED_RULES_PUBLIC_KEY`이며 비어 있으면 공통 규칙을 쓰지 않는다. 검토·배포는 `scripts/shared-rules/admin.mjs`. 자세한 것은 `docs/SHARED_RULES_PLAN.md`.
-
+운영자가 서명한 규칙 묶음을 앱이 서버에서 받아 쓴다(서버 `server/trip-relay/src/shared.js`, 앱 `TaptionPlan/Core/SharedRuleStore.swift`·`UI/SharedRulesView.swift`, 개인 정보 거르기 `Packages/TaptionAssistant/Sources/TaptionRules/SharedRuleFilter.swift`). 판단 순서는 내가 정한 규칙 → 내 AI 규칙 → 공통 규칙 → 코드 표. 서버와 앱의 거르기 표는 `server/trip-relay/test/fixtures/shared-rules.json` 하나로 맞춘다(바꿀 때 양쪽 시험을 같이 돌린다). 앱의 서명 확인용 공개 키는 `AppSecrets.local.xcconfig`의 `SHARED_RULES_PUBLIC_KEY`이며 비어 있으면 공통 규칙을 쓰지 않는다. 검토·배포는 `scripts/shared-rules/admin.mjs`. 자세한 것은 `docs/AI_SERVER_PLAN.md`.

@@ -606,7 +606,7 @@ struct MapHomeSecuritySheet: View {
             content()
         }
         .padding(TaptionSpacing.x4)
-        // DSN1201A02: 차가운 파란 면 대신 평평한 카드(따뜻한 면 + 얇은 선, docs/DESIGN_REF_NOTION.md 0단계).
+        // DSN1201A02: 차가운 파란 면 대신 평평한 카드(따뜻한 면 + 얇은 선, docs/DESIGN_NOTES.md 0단계).
         .taptionCard()
     }
 

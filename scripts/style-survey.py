@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""화면 묶음별로 숫자를 직접 쓴 모서리·테두리·글자 크기·간격을 센다(STY1116A01). docs/STYLE_UNIFY.md의 표를 다시 만들 때 쓴다."""
+"""화면 묶음별로 숫자를 직접 쓴 모서리·테두리·글자 크기·간격을 센다(STY1116A01). docs/DESIGN_NOTES.md의 표를 다시 만들 때 쓴다."""
 import collections, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "TaptionPlan" / "UI"

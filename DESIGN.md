@@ -1,4 +1,4 @@
-<!-- 출처: https://github.com/VoltAgent/awesome-design-md (design-md/oura/DESIGN.md), MIT License. BOKKI Plan 디자인 참고용 원문(대표 결정 2026-12-01). 색·글꼴·상표·문구는 가져오지 않고 분위기·간격·위계만 참고한다. 적용 기준은 docs/DESIGN_REF_OURA.md. -->
+<!-- 출처: https://github.com/VoltAgent/awesome-design-md (design-md/oura/DESIGN.md), MIT License. BOKKI Plan 디자인 참고용 원문(대표 결정 2026-12-01). 색·글꼴·상표·문구는 가져오지 않고 분위기·간격·위계만 참고한다. 적용 기준은 docs/DESIGN_NOTES.md. -->
 
 ---
 version: alpha

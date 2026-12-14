@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// 공통 규칙(SRL1116A01): 운영자가 검토해 서명한 규칙 묶음을 서버에서 받아 쓰고, 동의한 사용자의 AI 규칙을 후보로 올린다.
-/// 설계는 `docs/SHARED_RULES_PLAN.md`. 우선순위는 내가 정한 규칙 → 내 AI가 만든 규칙 → 공통 규칙 → 코드의 표다.
+/// 설계는 `docs/AI_SERVER_PLAN.md`. 우선순위는 내가 정한 규칙 → 내 AI가 만든 규칙 → 공통 규칙 → 코드의 표다.
 @MainActor
 enum SharedRuleStore {
     struct SignedBundle: Codable, Equatable {

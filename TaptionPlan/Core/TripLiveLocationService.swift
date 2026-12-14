@@ -29,7 +29,7 @@ enum TripLiveLocationFeed {
 }
 
 /// 여행 중 동행 위치 공유(LOC1116S01): 본인이 켠 여행에서만, 방이 정한 기간 안에서만, 방 키로 암호화해 보낸다.
-/// 받은 위치는 메모리에만 둔다. 설계: `docs/TRIP_LIVE_LOCATION_PLAN.md`. 켜는 것을 막는 스위치는 `isAvailable` 하나다.
+/// 받은 위치는 메모리에만 둔다. 설계: `docs/TRAVEL_PLAN.md`. 켜는 것을 막는 스위치는 `isAvailable` 하나다.
 @MainActor
 @Observable
 final class TripLiveLocationService {

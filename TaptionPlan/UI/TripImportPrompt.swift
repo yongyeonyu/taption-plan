@@ -1,6 +1,6 @@
 import Foundation
 
-/// AI에 붙여 넣는 레퍼런스 프롬프트(TRP1110A01). 원문은 docs/TRIP_IMPORT.md와 같게 둔다.
+/// AI에 붙여 넣는 레퍼런스 프롬프트(TRP1110A01). 이 파일의 글이 정본이다(가져오기 흐름은 docs/TRAVEL_PLAN.md).
 enum TripImportPrompt {
     /// 「{LANGUAGE}」는 앱 언어의 영어 이름, 「{TODAY}」는 오늘 날짜로 바꾼다.
     static func text(languageCode: String, today: Date = .now) -> String {

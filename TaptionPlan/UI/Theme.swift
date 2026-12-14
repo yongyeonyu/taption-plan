@@ -426,7 +426,7 @@ enum TaptionSpacing {
     static let cozy: CGFloat = 7
     static let regular: CGFloat = 8
 
-    // DSN1201A01(docs/DESIGN_REF_NOTION.md, Notion 참고): 4pt 바탕 단계. 새로 다듬는 화면은 이 여섯만 쓴다.
+    // DSN1201A01(docs/DESIGN_NOTES.md, Notion 참고): 4pt 바탕 단계. 새로 다듬는 화면은 이 여섯만 쓴다.
     static let x1: CGFloat = 4
     static let x2: CGFloat = 8
     static let x3: CGFloat = 12
@@ -435,7 +435,7 @@ enum TaptionSpacing {
     static let x8: CGFloat = 32
 }
 
-/// DSN1201A01: 굵기 위계(docs/DESIGN_REF_NOTION.md). 제목 semibold, 단추·강조 medium, 본문 regular.
+/// DSN1201A01: 굵기 위계(docs/DESIGN_NOTES.md). 제목 semibold, 단추·강조 medium, 본문 regular.
 enum TaptionWeight {
     static let heading: Font.Weight = .semibold
     static let emphasis: Font.Weight = .medium

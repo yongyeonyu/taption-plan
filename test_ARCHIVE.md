@@ -1,6 +1,537 @@
 # 검증 기록 보관본
 
-2026-11-20 이전에 닫힌 요청의 검증 근거입니다. test.md에서 내용 수정 없이 옮겼습니다(2026-12-04에 옮긴 2026-11-20 이전 절은 날짜 내림차순, 제목 단계만 한 단계 올림). 그 아래는 예전에 옮긴 2026-11-01 이전 기록입니다.
+2026-12-01 이전 검증 근거입니다(2026-12-14 DOC1214A01에서 2026-11-20~11-30 절을 더 옮김). test.md에서 내용 수정 없이 옮겼습니다(2026-12-04에 옮긴 2026-11-20 이전 절은 날짜 내림차순, 제목 단계만 한 단계 올림). 그 아래는 예전에 옮긴 2026-11-01 이전 기록입니다.
+
+## UIT1120A01·SEA1120A02·REV1120A01 · 여행 계획 UI 시험 시각 의존·상대 고양이 시즌 복장·오늘 변경분 리뷰 (2026-11-20, 시뮬레이터 — `## 남은 작업` 「진행 중」에서 옮김, 2026-12-04)
+
+- UIT1120A01: 여행 계획 UI 시험 `testEmptyCellSelectsThenPlusOpensEntryAndBlockTapShowsSelectionBar`가 새벽 3시·오후 2시 49분 모두 실패. 원인: 견본 일정은 시각이 고정인데 재생 헤드가 지금 시각을 따라 움직여, 「식사 열 머리말과 재생 헤드 한가운데」가 일정(공원 점심) 위가 되면 「+」 대신 그 일정이 눌렸다. 해결: 식사 열에서 일정이 없는 자리(위아래 40pt 여유)를 찾아 누르고, 빈자리가 없는 시각이면 건너뛴다. 검증: 14:52 통과.
+- SEA1120A02: 회의·데이트 장면의 상대 고양이(춘향이·윤복이)도 시즌 복장을(대표 지시 2026-11-20). 상대는 소품을 벗겨 그렸는데, 시즌 팩이 준 모자·목도리·리본만은 같이 입힌다(팩이 주지 않은 칸은 화랑이가 고른 소품이라 그대로 벗김). 검증: `testCompanionCatWearsSeasonOutfitOnlyDuringTheSeason`.
+- REV1120A01: 오늘 변경분 리뷰 수정(대표 지시 「전체 흐름 검사·리뷰」). 공지: 새로 켜진 실행은 첫 요청에서 쿨다운·ETag를 건너뛰어 빈 목록에 머물지 않고, 알림을 눌러 켜질 때 시트 요청을 1분간 기억, 알림 기록 정리는 목록을 받은 실행에서만. 시즌 그림: 팩을 다 읽은 뒤에만 그룹 공간에 내보냄(켤 때마다 지워지던 것). 통행료: 이름 모르는 이동은 5분 안 조각만 합침·모르는 쪽 이름은 비워 처리 키 고정, 쉬는 날은 출퇴근 꼬리표 없음, 제목 고칠 때 그 시각을 품은 이동 우선, 지선은 「○○고속도로 지선」. 검증: 전체 단위 시험 3224건 0 실패.
+- 커밋: `bd0912e8`(UIT1120A01), `26f3b76f`(SEA1120A02·REV1120A01).
+
+## 공용 검색 「여행 팩·도시」 칸·하루 1회 사용 수 보고 — 앱 쪽 (2026-11-24, ALG1124A01·API1124A01, 맥·시뮬레이터 iPhone 17) — `## 남은 작업`에서 옮김(2026-12-04)
+
+- 넣은 것: `TripPublicSearch`(2~60자, 400ms, 10분 캐시 40건, 늦은 답 버림, 하루 60회는 `TripPackSearchBudget` 같이 씀, 3초, 저하·실패면 칸 없음), 통합 검색의 「여행 팩·도시」 칸(내 기록 칸 뒤, 좌표 있는 줄만 핀), `DeviceUsageReport`(전면 진입 때 하루 한 번 어제(UTC) 숫자 `algolia_search`·`google_map_load`만, 큐·재시도 폭주 없음).
+- 판단: 구글 지도 로드는 `GMSMapView`를 새로 만들 때만 센다(SDK 과금 단위). 검색어 상한은 서버 422 기준에 맞춰 60자. `PRIVACY.md`는 고치지 않음(검색어·분류·개수와 날짜별 횟수만 우리 서버로 가고 기록·좌표·식별자 없음).
+- 시험: `TaptionPlanTests` 3,396건 실행·26건 건너뜀·실패 0(새 13건). 구조 지표·엔진 경계 통과. 화면 눈 확인·실서버 호출 안 함(R2 팩 0건이라 지금은 칸이 안 뜸).
+- 커밋 `46cfc2b0`. 서버 배포는 「브리지 지시서 서버 부분」 줄에 남음.
+
+## PKS1130A01 · TourAPI 시드 수집기·서울 팩 생성 (2026-11-30, 이 작업공간 리눅스 셸)
+
+- `python3 -m unittest discover -s scripts/trip-pack` 13건 통과·실패 0(수집기 6건·`tour_api` 1건 새로 추가).
+- 세 도시 수집: 호출 163회(`areaBasedList2` 127 · `lclsSystmCode2` 33 · `ldongCode2` 3), 항목 6,463건(서울 3,541 · 부산 1,237 · 제주 1,685). 확인용 직접 호출 약 17회를 더해 `areaBasedList2` 약 150회 — 상세기능별 하루 1,000건 안. 팩 `items.json` 1,686,902바이트, `index.json`의 sha256·바이트 수 일치, 카테고리 6종 모두 앱 `TripPackCategory` 안, 중복 id 0, 좌표 범위 밖 0, `nameKo` 빈 값 0.
+- **R2 업로드·색인·검색 실증은 하지 못했다** — 권한이 없어 실제로 올린 것이 아니다. 올린 뒤에 이 절에 결과를 덧붙인다.
+
+## CRD1128A02 · 과금 구멍 막기(Azure 폴백·Voyage 리랭크 상한·구글 카운터), 배포 전 (2026-11-28, 맥 `server/trip-relay`)
+
+- G1: 운영 레버 `azure_fallback`(기본 꺼짐). 꺼져 있으면 `/ai/command`·`/ai/converse`·맡긴 일 대신 처리에서 Azure를 부르지 않고, Azure뿐이면 `503 ai_unavailable`(on_device). 운영자 연결 확인(`ai-ping.js`)은 그대로 Azure를 부름(32토큰, 지출 미집계).
+- G2: Voyage 누적 상한을 모델마다 셈. 리랭크 상한 env `VOYAGE_RERANK_TOTAL_TOKEN_CAP`(1.5억), 닿으면 점수 없이 반환(앱은 기기 순서). `/admin/api-usage` Voyage 줄은 모델별 누적·가장 찬 쪽 상태.
+- G5: 구글 Places는 카운터 저장 실패 시 상류를 부르지 않고 `503 google_places_counter_unavailable`(앱은 다음 사진 출처). 다른 카운터는 전처럼 통과.
+- 검증: `npm test` 531 통과·실패 0(새 시험 5, 바뀐 동작에 맞춰 기존 2건 수정), `node --test tools/admin-console/server.test.mjs` 52 통과·실패 0. 로그 `build/validation/CRD1128A02/`. **서버 미배포.**
+
+## REL1128A01~11 · 앱 신뢰성 결함 (2026-11-28~29, 웨이브 2, 맥·시뮬레이터 iPhone 17 `99AC6F35…`, 실기기 없음)
+
+- REL1128A01: `DayStoreV3` 동시 첫 열기 실패(첫 열기 직렬화, 점검은 한 읽기 트랜잭션). D9: 걸음 거리는 겹침 비율만큼, 머문 기록 추리기는 id 집합.
+- REL1128A02: 가계부 저장 실패는 못 쓴 행을 모아 다음 쓰기·읽기 때 다시 쓰고 한 번 알림. 한 종류라도 못 읽으면 `isLoaded`로 보지 않음. 새 문구 1개 × 12개 언어.
+- REL1128A03: 읽지 못한 말풍선 파일은 덮지 않고, 깨진 파일은 `.unreadable`로 옆에 남김. AI 일·메모 다듬기 올리기가 겹치면 차례로.
+- REL1128A04: 편집·화면 열림을 id 집합으로 셈. S2: 연속 실패 3회부터 폴링 간격을 두 배씩(상한 5분), 성공하면 평소 주기(주기 자체는 그대로).
+- REL1128A05: 외화 항공료는 `fareAmountExact`(선택 칸, 정수면 키 없음)에 소수 값을 함께 보관해 표시. `fareAmount`는 그대로.
+- REL1128A06: 0시 정각 하루 카드는 카드 시각부터 1시간을 맡기는 창으로 봄.
+- REL1128A07: `setTripItemPhoto`에 선택 `tripId`. 같은 일정 번호를 여러 여행이 쓰면 `ambiguous_trip_item`. **서버 미배포.**
+- REL1128A08: D1 오프로드 때 남은 범위의 지문을 저장소 meta에 적어, 그대로면 백업·오프로드가 건너뜀(지문 없는 예전 봉인 달은 한 번 더 합침). D7 검증의 행 열쇠를 UUID 16바이트로(메모리 실측은 안 함). 백업 파일 형식·비밀번호 규칙은 그대로이고 버전 2 복원 등 옛 파일 시험 통과.
+- REL1128A09(L11): 통행료 길 셈을 메인 액터 밖으로. REL1128A10(A9): 언어를 바꿔도 시작 준비는 실행당 한 번(화면 단위 코드라 자동 시험 없음).
+- A1: `app_model_initialized`에 `instance` 값을 더해 확인 — 화면 모드 4번·백그라운드 왕복 3번·글자 크기 변경 동안 1개만 생김(`a1-console.log`). 재현되지 않아 고치지 않음. 앱 언어 변경은 확인하지 못함.
+- REL1128A11: 간헐 실패 시험 두 곳(`AssistantReviewFixTests` 공유 수준, `SensorDayStoreTests` 묶음 재시도)이 상태·시간을 기다림.
+- 고치지 않음: DateFormatter 시간대(기기 시간대를 바꾸는 시험이 옛 코드에서 통과), `liveSocket` URLSession(REV1124 S8 `6698ade7`에서 이미 고침), 말풍선 파일 크기.
+- 재현: 새 시험 10건 중 9건이 옛 코드에서 실패(`test-red.log`), 시간대 시험만 통과. `DayStoreV3`·걸음 거리 시험도 옛 코드에서 실패.
+- 검증: 최종 판(main `95e4038b` 위) `TaptionPlanTests` 3,561건(건너뜀 26) 실패 0(`test-rebased3.log`). 앞선 실행에서 `SensorDayStoreTests` 재시도 1건(고침)과 30일 읽기 성능 문턱 1건(맥 부하 중, 재실행 통과)이 실패. `swift test` TaptionPlanCore·TaptionTransit·TaptionPlanStore·TaptionDayEngine·TaptionAssistant·TaptionLedgerRules 실패 0, 서버 `npm test` 526·운영 도구 61 실패 0, 구조 지표·엔진 경계·l10n 실패 0. 로그 `build/validation/REL1128A01/`.
+
+## SEC1128A01~05 · 서버 보안 손질, 배포 전 (2026-11-28, 맥 `server/trip-relay`)
+
+- SEC1128A01: 웨이브 4·`CODE_REVIEW_20261124.md` 서버 항목을 코드로 다시 확인. 이미 반영: 프롬프트 자료 울타리·auto는 더하기만·미리보기 봇·`POST_LIMIT`·운영자 토큰 잠금·`user_id` 조건·`/activity/summary` 한 번에 읽기(SEC1124A01), S3(SEC1124A01), S5(동시 1건 잠금, `qta.test.mjs` 7·13번). 서울 버스는 https 포트가 없어 http 유지(2026-11-24 확인 기록, 이번에 다시 접속하지 않음).
+- SEC1128A02(S1): 앱이 지운 명령 id를 다시 보내면 `409 id_used`(최근 1,000개). SEC1128A03(S9): 일은 맡은 연결만 끝냄, 시간 지난 일은 새로 맡기 전까지 전 연결의 늦은 결과 허용. SEC1128A04(S11): 못 보낸 푸시(429 제외)는 하루 수·간격 돌려놓음. SEC1128A05(S6): `/ai/command` 예외 시 작업 실패 처리·503, 바로 재시도 가능.
+- 안 함: 검색 DO 왕복 합치기 — 검색 한 번의 세 호출(주인·IP·`global:` DO)은 서로 다른 객체라 합칠 수 없고, 뒤로 미루면 「상류를 부르기 전에 센다」(API1124A01 시험)를 깸.
+- 검증: `npm test` 526 통과·실패 0(새 `sec1128.test.mjs` 5, `push.test.mjs` +1). **서버 미배포.**
+
+## 구조 정리 1차: 고정 주소·안 쓰는 코드·구조 문서 (2026-11-28, RFT1128A01~03, 웨이브 3)
+
+- RFT1128A01: 제품 코드의 `URL(string: "…")!` 4곳을 없앰. `TaptionPlanCore`에 `URL(constant:)`(StaticString, 틀리면 주소를 적고 멈춤)을 두고 구글 토큰·해지·OSM 저작권 링크에 씀. `TaptionMapCache`는 의존을 늘리지 않으려 같은 처리를 그 자리에서 함. 패키지 시험 1건.
+- RFT1128A02(대표 승인 2026-11-28 객관식, 4개 모두): 부르는 곳 없는 코드 삭제 — `TaptionPlan/UI/TimelineDetailPanel.swift`(파일 통째, `TimelineDetailSection` 65줄), `ActivityFragmentCorrectionEngine`(48줄)과 그 시험 2건, `TravelSegmentGroup`(63줄, 저장 형식 아님), `TravelTripSchedule`(14줄)과 그 시험 1건. 계획에 있던 `planBand`·`TravelPlanBand`·`MapHomeRailPlanSpan`은 여행 계획 띠로 지금도 쓰여 남김. `TravelTripSchedule`의 「진행 중 여행은 첫날부터 고르기」(REV1110A02)는 지금 화면에서 부르지 않음 — 다른 길로 대신하는지 실기기에서 볼 것.
+- RFT1128A03: `docs/ARCHITECTURE_V2.md` — 지금의 계층·패키지 의존·경계 규칙 5개·앱의 `@_exported` 자리·새 기능/패키지 넣는 법·남은 구조 일.
+- RFT1128A04: `AppModel.deleteAllUserData`(331줄)를 순서 그대로 네 단계로 나눔 — 작업 멈춤·기다림(`cancelPendingWorkForDeletion`, 기다리다 취소되면 전처럼 알리고 멈춤), 메모리 비움(`resetInMemoryStateForDeletion`), 저장소 삭제(`deleteStoresForDeletion`), 기기 흔적 삭제(`clearLocalTracesForDeletion`). 못 지운 이름 모으기·로그 문구·마지막 빈 저장본 쓰기·울타리 해제 순서는 그대로.
+- RFT1128A05: `MapHomeView.refreshExpectedRouteOverlays`(342줄 → 199줄)에서 요청 만들기(`buildExpectedRouteRequestBatch`, 화면 밖 작업), 직선 임시 경로(`applyStraightLineExpectedRoutes`), 예상 경로 길 찾기(`resolveExpectedRouteOverlays`), 이동 구간 길 찾기(`resolveGeneratedRoutesOnNetwork`)를 떼고, 두 번 쓰던 투영·이동 구간 고르기를 `generatedRouteOverlays(around:)` 하나로 합침. 낡은 갱신이면 전처럼 중간에 멈춤.
+- RFT1128A06: `AppShellView.swift`(1,179줄 → 686줄)에서 잠금 화면·PIN 입력(`MapHomeAppLockView`·`AppLockPINSheet`)을 `UI/AppShellLockScreen.swift`로, Pro 이용 화면(`TaptionProAccessView`)을 `UI/TaptionProAccessView.swift`로 옮김. 코드는 그대로, 잠금 두 타입만 `private` → 모듈 안 공개.
+- RFT1128A07: 진단 기록을 바꿔 끼울 수 있게 `TaptionDiagnosticsRecording` 프로토콜과 `TaptionDiagnosticsLog.record`(작업 단위 `@TaskLocal` 기록 대상, 기본값은 지금 파일 로그 `shared`)를 `TaptionDiagnostics`에 둠. 앱·`TaptionDayEngine`의 `TaptionPlanDiagnosticsLogger.shared.record(` 265곳을 바꿈. 작업 묶음(`beginOperation`)·`combinedLog`·`clear`는 그대로 `shared`. 패키지 시험 3건 추가(기본값·가로채기·자식 작업 물려받기).
+- RFT1128A08: 중계 서버 부르기(`RelayCall`·`RelayResult`)를 앱 `Core/RelayCall.swift`에서 `TaptionAssistantKit`으로 옮겨 `TripRelay`·`AssistantRegistration`과 같은 패키지에 둠(공개 API만 붙임, 동작 불변). 새 `TaptionRelayKit` 패키지는 만들지 않음 — 중계 통신이 이미 `TaptionAssistantKit`에 있어 따로 떼면 의존만 늘어남.
+- RFT1128A09: 잠금으로만 지키던 정적 상태를 `OSAllocatedUnfairLock`으로 바꿔 컴파일러가 확인하게 함 — 분류·이동 수단·막대 사람 동작 캐시, 테마 캐시, 앱 그룹 공급자(`nonisolated(unsafe)` 6곳), 사진 요청 ID·분류 순번 울타리(`@unchecked Sendable` 2곳). 길게 누른 자리는 `@MainActor`. `Task.detached` 30곳은 화면 밖 계산을 우선순위와 함께 떼는 의도된 쓰임이라 두었음. 구조 기준선을 unchecked 23→21, unsafe 11→5, detached 34→30으로 낮춰 잠금.
+- RFT1128A10: 공지·항공 알림·여행 붙여넣기 띠가 같이 쓰던 그림자를 `taptionShadow(.banner)`로 이름 붙임(값 같음, 화면 불변). 지도 칩 하나로 묶기(5-6)와 남은 개별 그림자는 화면 모양이 바뀌어 대표 확인 뒤로 둠.
+- 검증(RFT1128A09~10): 앱 전체 3,509건 실패 0(건너뜀 26), 패키지 TaptionPlanCore 92·TaptionPlanStore 28·TaptionDayEngine 2 실패 0, 구조 지표·경계 검사 통과.
+- TGT1118A05(TGT1118A01 ⑤): `LedgerTollRepeat.isToll`이 앱의 12개 언어로 쓴 통행료 제목(通行料·高速料金·过路费·過路費·Maut·péage·pedaggio·peaje·pedágio·phí cầu đường·biaya tol·ค่าทางด่วน·टोल 등)도 알아봄. 교통 분류에서만 보고, 인도네시아어 `tol`은 짝말로만(`tolong` 오탐 방지). 패키지 시험 2건. ④는 길별 규칙(TGT1119A01)이 이미 처리. TSA1117A02(표지 없는 자동 기록 몫을 「나만」으로)는 `09911c64`에서 끝나 남은 작업 줄만 지움.
+- SEA1119A02: 시즌 팩 패키지가 직접 그리는 문구(메모 칸·읽기 전용·음원 출처·받기 상태 9가지)가 한국어 밖에서는 늘 영어였음. `SeasonPackText.ui`가 앱 번들 `<코드>.lproj/UIText`에서 `한글|English` 열쇠로 찾고, 없으면 영어(`{0}` 자리 채움). `extract.py`가 `ui(` 호출과 `Packages/SeasonPackKit/`(앱 전용)을 읽게 하고 12개 언어 12문구를 더함. 검증: `check.py` 실패 0, `generate.py`, SeasonPackKit 시험 113+4 통과.
+- RDX1114A02(RDX1114A01 남은 것, 대표 결정 2026-11-29 「그 날을 열 때만」): 버스 노선 조회가 오늘 구간만 돌아 지난 날 버스는 「?」로 남았음. 지난 날을 열면(`model.selectedDate` 바뀜) `BusStopLookupRunner.runPastDay`가 그 날 차량·버스 구간의 정류장을 지도 타일로 보고, 승하차 둘 다 정류장인 구간의 노선을 늦게 끝난 것부터 3건만 묻는다(`BusRouteLookupRunner.targets`). 다시 열면 다음 3건, 같은 날을 1분 안에 다시 열면 묻지 않음. 오늘은 예전 5분 주기 그대로. AI 맡기기(36시간)는 바꾸지 않음.
+- SPC1114A02(SPC1114A01 남은 것, 대표 결정 2026-11-29 「지금처럼 근처 후보만」·「그 시각 결제가 있을 때만」): ① 기록 편집 화면(구간 편집)에 「근처 가게」 줄 — 근거 「근처 후보: …」의 가게를 눌러 고르면 교정표로 이름만 바뀜(되돌릴 수 있음, 식사면 「식사 · 」 유지). 새 카카오 검색 없음. ② 집 반경 안 가게: 걸은 기록이 없어도 식당·카페·병원·약국 결제(배달 앱 이름 제외)면 그 시간을 「집에서 휴식」에서 떼어 외출 기록으로. 장보기·생활은 온라인일 수 있어 예전처럼 걸은 흔적이 있어야 함. 문구 「근처 가게」 12개 언어.
+- PCC1118A02(PCC1118A01 남은 것, 대표 결정 2026-11-29 「기기 모델로 지금 연결」): 규칙 파서가 못 읽은 결제 문자와 공유 글을 중계로 보내기 전에 `AppleModelRouter`(작업 `.draftExtraction`)가 기기 모델을 고르면 기기 안 모델에게 먼저 읽힘(`AppleDraftExtractor`, `@Generable` 구조 답, 온도 0). 답은 `AppleDraftCheck`(TaptionAssistantKit, 순수)가 원문과 맞춰 본 것만 씀: 결제는 원화 표시가 있고 그 금액 숫자가 원문에 있어야, 가게 이름은 원문에 있을 때만. 일정은 날·시 숫자가 원문에 있거나(「내일」·요일 같은 말은 2주 안만), 지난 하루~400일 뒤 안. 맞지 않거나 기기 모델이 없으면 예전처럼 중계 큐. PCC 스위치는 그대로 꺼짐, 하루 요약은 연결하지 않음(기기 모델 금지 결정). 진단 로그 `apple_draft`(종류·받음 여부만, 원문 없음).
+- FLT1125A02(FLT1125A01 C-9 일부, 대표 결정 2026-11-29 순서 「코드 먼저」): ① 결제 문자 탑승일: 항공 알림 파서는 결제 문자의 승인 날짜(11/29 10:03)를 탑승일로 잡았음 → `FlightFare.boarding`이 편명 **뒤** 첫 날짜만 탑승일로, 공항은 코드나 도시 이름(김포→GMP), 편명 뒤에 날짜·출발 공항이 없으면 nil(지출일로 대신하지 않음). ② 확신도 ①: 결제를 넣은 뒤 맞는 카드가 없고 편명·탑승일·출발 공항이 다 있으면 비행 카드를 만들고 가격을 「자동 추가됨 · 결제 문자」로 붙임(`fareSource = paymentText:auto`). 같은 결제가 다시 와도 카드 한 장. ③ I절: 그 날을 덮는 여행이 없으면 「도착지 당일」(기간 탑승일 하루, 이름 겹치면 2·3) 여행을 만들고 `TravelTrip.nameIsAutomatic = true`(새 선택 칸, 없으면 키 없음). 사용자가 이름을 고치면 false. 알림 설정에 「예약 알림으로 여행 자동 만들기」(기본 켜짐, 기기 설정). ④ 되돌리기: 비행 일정 속성 화면에 가격 줄과 「자동 추가 취소」 — 일정만 지우고 지출은 남기며, 그 결제는 기기 안에 기억해 다시 자동으로 넣지 않음. 결제에서 만든 알림은 원문을 보관함에 넣지 않음(다시 읽으면 승인 날짜가 탑승일이 되므로). 문구 8개 12개 언어.
+- TRN1120A01(FLT1120A01 D, 대표 결정 2026-11-29 「셋 다 한꺼번에」): ① 저장: `TravelRideFields`(종류·편·등급·역/터미널/항구·차량·좌석·예약번호·가격·승선/출발/도착·상태)를 `TravelTripItem.rideLog` 한 칸(JSON)에 — 없으면 키 없음, 예약번호·좌석은 기기 안만. ② `TripImportItem.Kind`에 `train`·`bus`·`ferry`(시간표 줄은 이동, 일정표 열은 늘리지 않고 「이동」, 빠른 입력 종류와 AI 비서 일정 종류 목록(`AssistantOperations.tripItemKinds`·서버 `mcp.js`)에도). ③ `RideParser`: 열차번호(KTX·SRT·ITX-새마을·무궁화…)·코레일 낱말 → 기차, 여객선·승선권·출항 → 배, 고속/시외버스 낱말 → 버스. 구간(「서울(08:00)→부산(10:39)」·「출발 … 도착 …」)과 날짜가 있어야 읽음 — 결제 문자의 승인 날짜로 카드를 만들지 않음, 공항·항공 글은 열차번호가 없으면 항공 쪽. 배는 승선과 출항을 따로. ④ 같은 통로: `looksLikeFlightAlert`·`ingestFlightAlert`가 먼저 기차·버스·배를 봄(새 인텐트 없음). 같은 날·같은 종류·같은 예약번호나 편이면 카드 한 장, 결항·취소 알림은 카드를 지우지 않고 상태만 `cancelled`(붙일 카드가 없으면 만들지 않음), 시각이 없으면 열차번호로 `/trains/schedule`을 물어 채우고 못 하면 카드를 만들지 않음(임의 시각 없음). 그 날 여행이 없으면 「도시 당일」 국내 여행 자동(항공과 같은 설정), 도시를 모르면 보관함. 일정 편집에 「KTX 101 · 3호차 · 좌석 12A · 출발 08:00 · 도착 10:39 · ₩59,800」 한 줄(배는 「승선 · 출항」, 결항 표시). ⑤ 서버(배포 안 함): `src/trains.js` `/trains/schedule`(TAGO 열차정보 주, 실패 때 코레일 보조, 역 목록 하루 캐시·편 30분 캐시, `TRAIN_DAILY_CALLS` 기본 300, 후보는 200+`resolved:false`), `src/buses.js` `/buses/schedule`(고속·시외, 시외는 한국 오늘만 — 다른 날은 상류를 부르지 않고 `intercity_today_only`, 터미널 하루 캐시, 고속 30분·시외 10분, `BUS_DAILY_CALLS`), 공용 `src/ride-common.js`(JSON 아니면 XML로 읽기, 600KB 상한), 키는 `TAGO_SERVICE_KEY` 하나(새 시크릿 없음), 인증 전 IP 한도 목록에 `/trains/`·`/buses/`. 오퍼레이션·칸 이름은 추정이라 `SOURCES`·`FIELD`에만 — `scripts/rides-probe.mjs`로 확인. 앱 `TrainLookup`·`BusLookup`(항공과 같은 실패 5종). 검증: 앱 `RideIngestTests` 8건 + 항공 관련 27건, 서버 `test/trains.test.mjs` 9건·`test/buses.test.mjs` 10건(서버 전체 550건 통과). 못 한 것: 조회 화면 모드, 배포·상류 경로 확인(대표 몫), 여객선 조회(키 대기), 실기기.
+- MCK1129A01(대표 지시 2026-11-29 「시안 만들기」): Debug 전용 시안판 `TravelMockupBoard`(`-mockupBoard pins|overlap|ride|ink`)으로 A·B·C를 시뮬레이터 BOKKI-STL에서 캡처(`build/validation/MCK1129A01/*.png`, 사진 자리는 색 바탕+그림). 대표 결정(객관식, 2026-11-29): ① 코스 지도 핀(TVV1113A01) 「A 지금 그대로」 — 큰 사진 동그라미로 바꾸지 않음 ② 같은 열 겹친 일정(TVQ1112A01) 「A 반씩 나란히」 ③ 기차·버스 시각 찾기(TRN1120A01 D 조회 화면) 「C 섞어서 보기」 — 두 도시를 고르면 항공·기차·버스를 출발 시각 순 한 목록 ④ 여권 잉크 지도 색(TVS1112A01) 「도장마다 다르게」 — 남색·붉은 도장·먹색 중 도장마다 섞고 길 색은 하나. 구현은 ②③④를 다음 단위로. 검증: Debug 빌드 통과, 캡처 4장 눈으로 확인.
+- MCK1129A02(MCK1129A01 대표 결정 반영, 대표 지시 2026-11-29 「고른 안 바로 넣기」): ① TVQ1112A01 같은 열 겹친 일정 「반씩 나란히」 — `TravelPlanTableModel.assignLanes`가 열마다 이어서 겹치는 묶음을 가장 적은 칸 수로 나누고(맞닿기만 하면 겹침 아님, 끝난 칸은 다시 씀), 계획표 칸 폭을 칸 수로 나눔(들어 올린 칸은 열 전체 폭). ② TVS1112A01 「도장마다 다르게」 — 여행 지도 번호 핀(도장) 바탕을 남색 `#2F3E6B`·붉은 인주 `#B23A2E`·먹 `#2B2B2B` 중 일정 번호로 정한 색(FNV 해시라 다시 열어도 같은 색), 길 색과 코스 핀(대표 결정 「지금 그대로」)은 그대로. 바탕 지도 색은 이번에 바꾸지 않음. ③ TRN1120A01 D 조회 화면 「섞어서 보기」 — 여행 화면 아래 메뉴에 「이동편 찾기」(`TransportSearchSheet`): 출발·도착 도시(`RidePlaceCatalog` 도시)와 날을 고르면 국내선(두 도시 모두 공항이 있을 때, 직항만)·기차(`/trains/schedule`)·고속버스(`/buses/schedule`)를 함께 묻고 `TransportSearch.merged`로 출발 시각 순 한 목록, 한쪽이 안 오면 「받지 못함: 기차」처럼 적고 나머지는 보임. 줄을 누르면 항공은 항공편 찾기와 같은 카드, 기차·버스는 편 정보(상태 `planned`, 요금 출처 `schedule`, 예약번호 없음)를 붙인 카드(`AppModel.attachRideFields`). 「항공편 찾기」는 그대로 둠(국제선). 새 문구 10개 12개 언어. 검증: `TravelPlanLaneTests` 5건·`TransportSearchTests` 4건, 전체 시험, `check.py` 실패 0, 구조 점검 통과. 시뮬레이터 화면 확인(`-transportPreview`, `build/validation/MCK1129A01/transport.png`): 서울→부산·날짜 띠·「받지 못함: 항공 · 기차 · 버스」(미리보기는 중계 등록이 없고 기차·버스 서버는 배포 전). 못 한 것: 실제 결과 목록 화면(서버 배포 뒤, 대표 몫), 계획표에서 겹친 칸·지도 도장 색을 화면으로 보기(단위 시험만), 실기기.
+- MCK1129A03(대표 객관식 2026-11-29 「남은 화면 고치기」): 남은 화면 줄을 코드와 맞춰 봄 — TVW1112A01 위쪽 핀 고양이 가림(02534f93)과 TVR1112A01 패드 4가지(25287fa4)는 이미 고쳐져 있어 「남음」 줄만 고침. 새로 고친 것: 날짜 없는 「언젠가」 여행에 일정이 없으면 오른쪽 빈 시간 막대를 숨김(`TravelMiniRail.isShown`, 날짜 있는 여행은 계획표를 여는 단추라 그대로). 검증: `TravelPlanLaneTests.testEmptyWishTripHidesTheMiniRail`, 빌드.
+- FLT1129A01(대표 객관식 2026-11-29 「항공 알림 남은 것」, 브리지 20261120-1820 C-9-2·C-9-8): ① 같은 결제 합치기 — 문자와 앱 알림이 같은 결제(금액·통화·10분, 이름이 맞거나 한쪽이 이름을 못 읽음)로 판정되면 두 번째 글을 버리지 않고, 먼저 넣은 지출의 원문(메모리에만 10분, 기기 밖으로 안 나감, `PaymentFlightTexts`)과 합쳐 다시 본다. `FlightFare.boarding(in: [글])`이 칸마다 빈 곳만 채운다(탑승일은 편명이 든 글의 편명 뒤 날짜만, 편명이 다른 글은 섞지 않음). 지출 1건·카드 1장, 답은 「이미 넣은 결제예요. 항공편 정보는 합쳤어요.」 ② 확신도 ② — 편명은 없고 항공권 결제로 읽히며 항공사·공항 둘이 있으면(`FlightFare.draftRoute`, 승인 시각이 붙은 날짜는 탑승일로 보지 않음) 일정에 넣지 않고 홈 위에서 「항공권 결제를 일정에 넣을까요?」(항공사·노선·날·금액)를 묻는다. 「항공편 고르기」는 그날 여행(없으면 자동 여행)에서 항공편 찾기를 공항·날·항공사로 채워 열고, 고른 편에 결제 금액을 붙임(출처 「결제 문자」). 아무 편도 안 고르고 닫으면 새로 만든 빈 여행은 지움. 「넣지 않기」는 그 결제를 다시 묻지 않음. 초안은 메모리에만 있어 앱이 내려가면 사라짐. ③ 노선도 단서도 없는 카드 문자는 가계부에만. 문구 7개 12개 언어. 안 한 것: 이름이 어긋난 같은 금액 결제의 AI 판정(지금처럼 「확인 필요」), 규칙(서버 공통 규칙·내 정규식)으로 읽힌 결제는 전처럼 항공편 카드에 잇지 않음, 실기기 확인.
+- 검증(FLT1129A01): 시뮬레이터 `99AC6F35…` 전체 `TaptionPlanTests` 3,538건(건너뜀 26) 실패 0(2026-11-29 20:09), 새 시험 4건(`FlightAutoCardTests` 합치기 2·초안 1·③ 1), 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과. 화면(② 확인 창·채워진 항공편 찾기)은 시뮬레이터·기기에서 아직 안 봄.
+- FLT1129A02(대표 객관식 2026-11-29 「시뮬레이터로 확인 창 보기」): Debug 실행 인자 `-flightDraftPreview`(뒤에 `picker`면 채워진 항공편 찾기)를 둠. 첫 캡처에서 확인 창이 뜨지 않음 — 원인: `FlightAlertNotice`가 알림 글이 없으면 빈 `Group`이라 거기 붙인 창이 화면에 없음. 같은 이유로 기존 「어느 카드에 붙일까요?」(후보 카드 둘 이상)도 뜨지 않았을 것. 고침: 높이 0 자리를 둔 `ZStack`으로. 캡처 `build/validation/FLT1129A01/draft.png`(제주항공 · 김포 → 제주 · 12월 20일 · 89,000원, 「항공편 고르기」·「넣지 않기」, 취소는 바깥 누르기)·`picker.png`(GMP→CJU, 20일, 편명 칸 7C 채워짐. 시뮬레이터에서 시간표는 한도 안내). 검증: 전체 `TaptionPlanTests` 3,538건(건너뜀 26) 실패 0.
+- FLT1129A03(대표 객관식 2026-11-29 「항공 알림 나머지 계속」): ① 규칙(서버 공통 규칙·내 정규식)으로 읽은 결제도 항공편 카드에 잇고, 같은 결제의 두 번째 글이면 항공편 정보를 합침(전에는 규칙 길에서 빠져 있었음). ② 카드 가격 줄에 「문자+알림 합침」 — 같은 결제의 글이 둘 이상이면 출처 끝에 `:merged`(예: 「₩89,000 · 자동 추가됨 · 문자+알림 합침」). ③ 고친 버그: 자동으로 만든 카드의 결제가 다시 처리되면 출처가 「결제 문자」로 바뀌어 자동 표시와 「자동 추가 취소」 단추가 사라졌음 → 이 결제로 자동으로 만든 카드면 자동 출처를 지킴. ④ I-2-1 기간 늘리기 — 그날을 덮는 여행이 없고, 앱이 만든 여행(`nameIsAutomatic` 있음) 가운데 떠나는 도시(`regionName`)가 같고 1~30일 전에 시작해 아직 그날까지 안 덮는 여행이 있으면 새 여행 대신 끝 날을 늘림(줄이지 않음). 자동 이름이면 「제주 3박 4일」처럼 다시 셈, 사용자가 고친 이름은 그대로. 항공(①·② 초안 고르기)과 기차·버스·배 예약에 다 적용. 문구 2개 12개 언어. 안 한 것: 숙박 예약(H절)으로 늘리기, 단축어 항공 트리거 낱말, 이름이 어긋난 같은 금액 결제의 AI 판정, 실기기.
+- 검증(FLT1129A03): 전체 `TaptionPlanTests` 3,540건(건너뜀 26) 실패 0, 새 시험 2건(돌아오는 편 기간 늘리기·고친 이름 지키기)과 기존 시험에 자동 표시 유지·「문자+알림 합침」 확인 추가, 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과.
+- STY1129A01(대표 객관식 2026-11-29 「숙박 예약 연결」, 브리지 20261120-1820 H절·I절): 숙박 예약 알림·결제 문자 → 여행 일정의 숙소 칸(체크인~체크아웃 한 칸, 종류 `lodging`). 새 `TravelStayFields`(숙소 이름·도시·체크인·체크아웃·박 수·채널·금액·지출 번호·상태)를 `TravelTripItem.stayLog`(JSON, 없으면 키 없음 — `rideLog`와 같은 방식)에 둠. 예약번호·투숙객 이름은 읽지도 저장하지도 않음. 읽기(`StayParser`, 규칙만): 「체크인/체크아웃 날짜·시각」·「12/20 ~ 12/23」·「n박 + 날짜」, 숙박 문구(체크인·체크아웃·투숙·숙박·n박)가 있어야 함(가게 이름 「○○호텔」 결제만으로는 아님), 온라인 체크인·편명 든 글(항공+호텔 묶음)은 제외. 시각이 없으면 체크인 15:00·체크아웃 11:00. 넣기: 같은 숙소 이름·같은 체크인이면 한 칸(문자+알림톡 합침), 취소 알림은 날짜·칸은 두고 상태만 「cancelled」(새 칸은 만들지 않음). 체크인 날을 덮는 여행이 없으면 같은 도시의 앱이 만든 여행을 늘리거나 「제주 3박 4일」 여행을 만들고(국내 도시만), 앱이 만든 여행이 체크아웃보다 일찍 끝나면 늘림(I-3 ③: 항공 당일 여행 + 숙박 → 한 여행). 숙박 결제 문자는 가계부에 넣은 뒤 숙소 칸에 금액을 붙임. 날짜를 못 읽은 숙소 글은 전처럼 준비물 카드로. 문구 4개 12개 언어. 안 한 것: 항공+호텔 묶음의 카드 두 장·「패키지 결제」(H-3-2), 숙소 칸의 연박 막대 모양과 「취소됨」 표시(지금은 일반 칸, 취소는 예약 표시만 빠짐), 지운 숙소를 다시 자동으로 넣지 않는 기억, 해외 숙소의 여행 자동 생성, 단축어 트리거 낱말, 실기기·화면 확인.
+- STY1129A02(대표 객관식 2026-11-30 「시뮬레이터로 숙소 칸 보기」): Debug 실행 인자 `-debugStayAlert`(시뮬레이터 전용, 8초 뒤 견본 야놀자 알림 「제주 바다 호텔 체크인 12/20 15:00 체크아웃 12/23 11:00」을 실제 경로 `ingestFlightAlert`로 넣고 여행 화면을 엶). 확인(`build/validation/STY1129A02/`): 여행 목록에 「제주 3박 4일 · D-20」 자동 생성(list.png), 코스 보기에 「제주 바다 호텔」 1번 곳·위키 사진(plan.png), 계획표 1일차 숙소 열 15:00부터 아래로(table-day1.png), 2일차 00:00부터 이어짐(table-day2.png). 본 것: ① 코스 보기는 그날 몫만 「15:00 – 00:00 · 9시간」으로 보여 3박인지 모름 ② 날짜 칩은 3일차까지 보이고 4일차(12/23, 체크아웃)는 오른쪽으로 밀림 ③ 「예약」 표시는 계획표 칸에서 보이지 않음. 못 한 것: 체크아웃 날 11:00 끝 확인, 취소 상태 화면, 실기기.
+- STY1129A03(대표 객관식 2026-11-30 「코스에 「3박」 보이기」): 코스 보기의 숙소 칸(숙박 알림으로 만든 칸)은 그날 몫 「15:00 – 00:00 · 9시간」 대신 묵는 기간 전체 「12/20 – 12/23 · 3박」(영어 「3 nights」, 1박이면 「1 night」)을 위 카드와 목록 줄 둘 다에 보임(`TravelCourse.stayText`). 계획표(칸 막대)는 그대로. 검증: `StayIngestTests.testCourseShowsWholeStayRange`, 전체 시험 3,545건 실패 0(건너뜀 26), 구조 점검 통과, 시뮬레이터 화면(`build/validation/STY1129A02/course-range.png`). 남음: 2·3일차에 「n박째」 표시, 4일차 날짜 칩 밀림, 「예약」·「취소됨」 표시, 실기기.
+- STY1129A04(대표 객관식 2026-11-30 「날짜 칩 4일차 보이게」): 여행 화면 날짜 칩(`TravelDayChips`)이 옆으로 미는 목록이라 3박 4일 여행에서 4일차(체크아웃 날) 칩이 화면 밖에 숨어 있었음. 이제 다 들어가면 「1일차 12/20」, 아니면 「12/20」처럼 날짜만, 그래도 넘치면 전처럼 밀되 고른 날을 가운데로 옮김(`ViewThatFits`, 읽기 이름은 늘 「1일차 12/20」). 날짜 없는 여행·당일은 그대로. 검증: 전체 시험 3,545건 실패 0(건너뜀 26), 구조 점검 통과, 시뮬레이터(`build/validation/STY1129A02/chips.png` 12/20~12/23 네 칩이 한 줄에, `checkout-day.png` 체크아웃 날 숙소 칸이 00:00~11:00). 남음: 「예약」·「취소됨」 표시, 「n박째」, 패드·가로 화면 칩 확인, 실기기.
+- STY1129A05(대표 객관식 2026-11-30 「푸시하고 예약·취소 표시」): 계획표 칸에 예약된 일정은 작은 초록 도장(`checkmark.seal.fill`), 숙박·기차·버스 예약이 취소된 칸(`TravelPlanTableModel.isCancelled`: `stay.status`·`ride.status`가 `cancelled`)은 지우지 않고 흐리게(바탕 0.3)·이름에 줄 긋기·「취소됨」. 코스 목록 줄도 「예약됨」 배지 또는 줄 긋기+「취소됨」. 같이 고침: STY1129A03의 「3박」 문구가 12개 언어 번역에서 빠져 있던 것(푸시 뒤 발견) — 「1박|1 night」「{0}박|{0} nights」 두 낱말로 나눠 12개 언어 채움, 「취소됨|Canceled」는 있던 번역을 씀. Debug `-debugStayAlert cancel`(취소 알림도 넣음). 검증: `StayIngestTests` 취소 확인 2줄 더함, 전체 시험 실패 0(통과 3,571·건너뜀 26), `check.py` 실패 0, 시뮬레이터(`build/validation/STY1129A02/cancelled.png` 계획표, `cancelled-course.png` 코스). 남음: 「n박째」, 패드·가로, 실기기. 이어서 STY1129A06(대표 객관식 「코스 큰 카드에도 취소 표시」): 코스 위 큰 카드도 줄 긋기+「취소됨」, 예약이면 「예약됨」 배지. 전체 시험 실패 0(통과 3,570·건너뜀 26), 시뮬레이터 `cancelled-course.png` 다시 찍음.
+- TFB1130A01(대표 객관식 2026-11-30 「TestFlight 올리기」 + 「베타 릴리즈도 해줘」): `release.sh --yes`로 빌드 401(main `1e950d99` 기준) — 처리 `VALID`, 내부 그룹 연결 확인(보고서 `build/validation/TFB1130A01/testflight-report.json`). 이어서 `external.py --build 401 --group <TP 지인 테스트>`(테스트할 내용 한국어 5항목: 항공·숙박 알림 → 일정 칸·자동 여행, 문자+알림톡 한 칸·편명 없는 결제 확인 창, 코스 「3박」·날짜 칩 네 개, 취소 알림 「취소됨」, 숙박 결제 금액). 읽은 상태: `betaReviewState` `APPROVED`·`externalBuildState` `IN_BETA_TESTING`·`internalBuildState` `IN_BETA_TESTING`·그룹 연결 참. 동행 위치(`TripLiveLocationService.isAvailable`)는 꺼진 채(LOC1116S01).
+- STY1130A01(대표 객관식 2026-11-30 「푸시하고 「n박째」 표시」): 코스 보기 숙소 칸이 보는 날에 따라 체크인 날 「12/20 – 12/23 · 3박」, 가운데 날 「3박 중 2박째」, 체크아웃 날 「체크아웃」(`TravelCourse.stayText(_:day:language:)`, `TravelCourseView.dayKey`). 새 문구 「{0}박 중 {1}박째|{0} nights, night {1}」「체크아웃|Check-out」 12개 언어(자리 순서를 한국어와 맞춤). 검증: `StayIngestTests.testCourseShowsWholeStayRange`에 날별 4줄, 전체 시험 실패 0(통과 3,571·건너뜀 26), `check.py` 실패 0, 시뮬레이터 12/21 코스(`build/validation/STY1129A02/night2.png`). 남음: 패드·가로, 실기기.
+- STY1130A02(대표 객관식 2026-11-30 「아이폰 11 Pro 실기기 시험」): 아이폰 11 Pro(공유 잠금)에 Debug 판(`40710c70`) 설치, `-debugStayAlert`로 야놀자 숙박 확정 견본 알림을 넣자 여행 목록에 「제주 3박 4일 · D-20」이 저절로 생김(`build/validation/STY1129A02/iphone11-trip-list.png`, `devicectl` 화면 사진). 여행 안 숙소 칸·「n박째」는 기기에서 눌러 들어가지 못해 시뮬레이터 확인(STY1130A01)으로 대신함. 아이폰 18 사용 없음.
+- PBT1130A01(대표 지시 2026-11-30 「고친 버그를 속성 시험으로·암묵적 불변 조건을 증명하거나 반례를 찾아라」, 대표 객관식 「돈·가계부」 먼저): 정해진 씨앗(SplitMix64)의 무작위 입력으로 돈 계산 규칙을 확인하는 속성 시험 16건. `TaptionLedgerCore/LedgerPropertyTests`(12): 원 단위 나누기 합 = 지출·1원 넘게 차이 없음·남는 원은 낸 사람부터, 최소 송금 뒤 모두 0·n−1건 이하·줄 사람만 보냄·같은 입력 같은 결과, 합 0 묶음 분할, 여행 장부 잔액 합 0(STL1111A01)·내 차액 = 낸 돈 − 내 몫 − 미리 받은 돈·「정산 뒤 남는 돈 = 손에 남은 돈 + 받을 돈 − 줄 돈」·기록 순서 무관·취소 결제 무관(LCN1111A01)·표지 없는 자동 기록은 나만(TSA1117A01), 일상 정산 송금 합 ≤ 지출 합, 환전 선입선출 「쓴 돈 + 남은 돈 = 받은 돈」·지출보다 많이/지출 뒤 환전으로 덮지 않음·환율 사이 원화·입력 순서 무관, 지출 원화 반올림 오차 ≤ 0.5원·모르는 환율은 지어내지 않음, 하루 환율은 유한한 양수이거나 없음, 기록 JSON 왕복. `TaptionLedgerRules/LedgerParserPropertyTests`(5): 카드사 문자 틀 4종에 무작위 금액·가게·시각 → 적힌 금액(누적 아님)·취소 여부 그대로, 메모 「가게 N원」 → N, 비번·인증번호·전화번호·시각·좌석은 금액 아님, 아무 글자 조합에도 금액은 유한한 양수이거나 없음, 같은 결제 알림 1~3번(±5분·섞음) → 결제마다 한 건·취소 알림 1~3번 → 한 번만 취소·합계 = 결제 합 − 취소분. **반례 2건 찾아 고침**: ① `LedgerFX.krwPerUnit`이 환율표 원화 값이 NaN·무한·0·음수이거나 직접 넣은 값이 무한이면 NaN·무한·0 환율을 돌려줌(합계가 NaN이 됨) → 유한한 양수만 쓰고 아니면 없음으로. ② `LedgerSettlement.transfers`가 함께한 사람 이름을 다듬지 않아 「민수 」와 「민수」를 두 사람으로 셈(지금 화면은 다듬어 넘겨 실사용 영향은 없음) → 함수 안에서 다듬음. 회차: 기본 2,000, `LEDGER_PBT_RUNS=50000`으로도 돌림. 시험 쪽 실수 1건(「같은 결과」 비교에 섞지 않은 순서를 넣음)은 시험을 고침.
+- PRF1130A01(대표 지시 2026-11-30 「100배 빠르게」, 객관식 「앱 켜지는 시간」) 기준선: 아이폰 11 Pro, main `05015970` Release + BENCH(개발 서명), `scripts/perf-launch.sh … 8 a=`, 공유 잠금은 설치·측정 동안만. 홈 준비(`ready_ms`): 설치 직후 1회 5,129ms, 이어 7회 가운데 **2,479ms**(2,067~3,259), 메인 CPU 1,491~1,912ms, 맥 부하 40~60(높음). 단계(3회째): 앱 init 59 → AppModel 221 → 첫 과제 600 → 시작 설정 841 → 장면 활성 1,537 → 저장소 첫 읽기 끝 2,059(SQL 519·묶기 42·해석 478ms, 52,577행·14MB, **그중 장소 42,189행·11MB = 80%**) → 홈 준비 2,266ms. 판단: 프로세스 시작~첫 과제 600ms는 시스템·SwiftUI 몫이라 문자 그대로 100배(약 25ms)는 이 기기에서 불가능. 남은 큰 몫은 홈이 장소 11MB를 다 읽을 때까지 기다리는 것(약 1초). 결과 `build/validation/PRF1130A01/base/`(숫자만).
+- PRF1130A02(대표 객관식 2026-11-30 「장소 나중에 읽기」) **되돌림(효과 없음)**: 장소를 뺀 화면용 스냅샷(`loadDisplaySnapshot`, 비교 기준 안 건드림)을 먼저 넣고 전체 읽기 전에는 변경을 막은 채 시작 화면 문을 여는 판을 두 번 시험. 아이폰 11 Pro Release + BENCH 8회씩: ① 문만 엶 — 가운데 2,511ms(2,411~2,849, 설치 직후 5,380), 화면용 스냅샷은 1,527ms에 왔지만 문은 「완성된 오늘 경로」(전체 읽기 뒤)를 기다림. ② 오늘 경로도 화면용 스냅샷으로 그림 — 가운데 2,622ms(2,268~2,811, 설치 직후 3,827·4,576), 오늘 경로 1,579ms·시작 화면 2,613ms(유예가 전체 읽기 뒤에야 걸림), 맥 부하 4~18로 기준선 때(40~60)보다 낮았는데도 늦음. 원인: 같은 기록(장소 빼고 3MB)을 두 번 읽는 비용 약 0.25초가 아낀 몫보다 크고, 유예를 앞당겨도 이론상 최선 약 2.06초(−0.4초)에 그동안 장소가 빈·변경이 막힌 홈을 보이게 됨. 판단: 유료 출시 품질로 득보다 실이 커 되돌림. 패치·시험은 `build/validation/PRF1130A01/display-snapshot-reverted.patch`·`RepositoryDisplaySnapshotTests.swift`(시험 3건은 통과했음). 아이폰 11에는 ②판이 깔려 있음. 남은 큰 몫: 첫 과제까지 약 0.6초(시스템·SwiftUI), 장면 활성 약 1.4초, 저장소 읽기 약 1.2초(장소 11MB·층 이동 2.2MB JSON).
+- PRF1130A03(대표 객관식 2026-11-30 「장소 저장 모양 줄이기」): 저장되는 행 본문은 월 백업(TAPTBK03)에 그대로 들어가 형식을 바꾸지 않고(백업 형식 불변), 읽는 방법만 바꿈. ① 시작 적재 SQL에서 `ORDER BY kind, ord, id`를 뺌(`TaptionStoreV2.allRecordRows(kinds:ordered:)`, 받은 쪽이 종류별로 묶고 `ord`→id로 정렬해 예전과 같은 순서). ② 4,096건 넘는 종류(장소·층 이동)는 네 덩이로 나눠 동시에 해석하고 순서대로 붙임. 아이폰 11 Pro Release + BENCH, 같은 판에서 `-benchSortedRead`(예전 정렬 읽기)와 번갈아 7회씩, 설치 직후 2회 뺀 가운데 값: **홈 준비 2,170ms 대 2,480ms(−310ms, −12.5%)**, SQL 읽기 359 대 636ms. 해석은 기준선(PRF1130A01) 약 400ms → 약 290ms이지만 홈 준비 시간은 바뀌지 않음(다른 종류 해석과 원래 겹침). 맥 부하 6~89. 시험: `RepositoryParallelDecodeTests`(문턱 두 배 + 7건 장소가 순서·모든 칸 그대로, 다시 저장하면 쓰는 항목 0), 전체 시험 3,572건 실패 0·건너뜀 26, 구조 검사(파일 예산 1,200줄 안으로 줄임)·경계 검사 통과, 마지막 줄바꿈 정리 뒤 저장소 시험 31건 통과. 앞선 기준선: 설치 직후 첫 회는 두 판 모두 3~5초(파일 캐시가 빔). 결과 `build/validation/PRF1130A01/ab/`.
+- PBT1130A02(대표 객관식 2026-11-30 「가계부 시험 더 넓히기」): 가계부 속성 시험을 통행료·직접 넣은 환율·앱 장부 환전으로 넓힘(SplitMix64 고정 씨앗, 회차 `LEDGER_PBT_RUNS` 기본 2,000). ① `LedgerTollPropertyTests`(TaptionLedgerRules) 4건: 할인 통행료는 10원 단위·0 이상·할인은 요금 이하/할증은 이상·요금이 오르면 줄지 않음, 되찾은 요금으로 다시 할인해도 같은 금액(10원 단위 요금은 되찾은 요금이 10원까지 다를 수 있음 493/2,000, 다음 금액은 같아 무해·실제 100원 단위 요금은 정확), 자동 통행료 중복 정리는 손으로 넣은 것을 지우지 않고 두 번 걸러도 같고 입력 순서와 무관, 직접 넣은 환율 기한은 늘 그 날 0시 뒤이고 쓸 수 있는 환율은 유한한 양수·기한 전만. ② **반례 1건 고침**: 끝난 여행을 골라 여행 뒤에 온 청구에 환율을 넣으면 기한이 여행 끝 날이라 넣자마자 만료됨 → `LedgerManualRateWindow.until`이 적어도 그 날 끝까지 쓰게 함. ③ `LedgerBookExchangePropertyTests`(앱) 40회 × 5~25개 무작위 작업(환전 넣기·지우기, 지출 넣기·지우기·금액 고치기): 환전으로 덮인 지출은 늘 선입선출 원화와 같고, 덮였다가 풀리면 원화가 비고, 덮인 적 없는 지출은 넣은 원화 그대로, 남은 외화는 0~환전액. 시험: 두 패키지 `swift test` 실패 0, 장부 시험 43건 직렬 통과, 전체 시험 3,572건 통과·건너뜀 26·실패 1(`SensorDayStoreTests` 실시간 위치 저장, 맥 부하 215~378에서 281초 걸림, 직렬로 다시 돌려 53건 통과 → 환경 탓), 구조·경계 검사 통과.
+- PRF1130A04(대표 객관식 2026-11-30 「앱 켜지는 시간 더 줄이기」, **되돌림**): 시작 단계 시각을 보면 기록 읽기(약 800ms)가 구매 확인(약 150ms)·시작 설정(약 100ms) 뒤에야 시작돼, 화면 첫 작업 때 저장소가 미리 읽어 두고 `load()`가 그 결과를 받게 해 봄(사이에 저장·지우기가 오면 버림, 시험 2건 넣어 통과·전체 3,575건 통과). 앱은 구매 확인 전 잠금으로 시작해 처음 판은 미리 읽기가 아예 돌지 않았고(측정으로 찾음), 고친 판을 아이폰 11 Pro Release + BENCH로 `-benchNoPrefetch`와 번갈아 10회씩, 앞 2회 뺀 가운데 값: 기록 읽기 끝 1,608 대 1,689ms(−80ms)이지만 같은 저장소 줄에 선 시작 설정 읽기가 810→1,250ms로 밀려 **홈 준비 2,260 대 2,184ms(+75ms, 나빠짐)** → 되돌림. 앞선 두 묶음은 기기가 바빠(SQL 읽기 0.3~2.2초) 판정에서 뺌. 남는 몫: 기록 읽기 뒤 첫 지도 화면까지 약 450ms(본 스레드)가 가장 큼. 패치 `build/validation/PRF1130A04/prefetch-reverted.patch`, 결과 `build/validation/PRF1130A04/ab4/`.
+- PRF1130A05(대표 객관식 2026-11-30 「지도 화면 450ms 줄이기」, **되돌림**): 기록 읽기 끝→첫 지도까지를 단계 시각으로 나눠 아이폰 11 Pro에서 잼. 가운데 값 약 420~460ms의 내역: 모델에 넣기 약 50ms, 화면 과제가 이어받기 35~80ms, 하루 자료 만들기 약 190ms(센서 원본 읽기 약 140ms + 계산 약 20ms), 나머지는 그날 기록 추리기·지문 계산과 본 스레드 대기. 메모리 캐시뿐이라 콜드 실행에서는 저장해 둔 하루 자료가 늘 없음(`route_cached_none`). 고친 판: 고른 날 센서 원본을 기록 읽기와 동시에 미리 읽어 두고 첫 적재가 한 번 쓰게 함(원본이 바뀌면 버림, 시험 1건·`SensorDayStoreTests` 54건 통과). `-benchNoRawPrewarm`과 번갈아 10회씩, 앞 2회 뺀 가운데 값 **홈 준비 2,443 대 2,423ms(차이 없음)** — 기록 읽기와 같은 때 CPU·디스크를 나눠 써서 앞당긴 만큼 서로 느려짐 → 되돌림. 결론: 시작 구간은 일을 겹쳐도 줄지 않고, 일 자체를 줄여야 함(다음 후보: 하루 자료를 디스크에 남겨 콜드 실행에서 바로 쓰기 — 파생 값 저장이라 대표 결정 필요). 패치 `build/validation/PRF1130A05/raw-prewarm-reverted.patch`, 결과 `build/validation/PRF1130A05/ab/`.
+- REL1130A01(대표 지시 2026-11-30 「남은 모든 액션아이템 실행」, REL1121A01 UI 남은 것 가운데 작은 2건): ① 9pt 글자 10곳을 10pt로(`MapHomeDateStrip`·`MapHomeTimeSidebar`·`MapHomeCalendarSheet`·`TravelModeSupport`·`PermissionOnboardingSheet` 2곳·`TravelPlanTable` 4곳). ② 공지 배너 본문을 `Button`으로 바꿈 — 탭 제스처 + 접근성 묶음이라 VoiceOver에서 닫기 단추가 본문에 가려졌음, 이제 본문(공지 창 열기)과 닫기가 따로 잡힘. 시험: 전체 3,572건 통과·건너뜀 26·실패 1(`SensorDayStoreTests.testOlderWatchSummaryArchivesDistinctRoutePointsWithoutRegressingSnapshot`, 맥 부하 100~200의 병렬 실행에서만, 직렬 3회 53건 모두 통과), 구조 검사 통과. 남김: 배너는 공지가 있어야 보여 화면 캡처는 하지 않음, `SensorDayStoreTests`가 부하 높은 병렬 실행에서 오늘 두 번(서로 다른 시험) 실패 — 시간 의존을 따로 볼 것.
+- REL1130A02(REL1130A01에서 남긴 것): `SensorDayStoreTests`가 부하 높은 병렬 실행에서 실패하던 두 곳은 기다리는 한도가 1초(10ms × 100번, `waitForPersistedReading(timeout: 1)`)여서였음. 조건이 맞으면 바로 끝나는 기다림 9곳의 한도를 15초로, 실시간 위치 저장 시험은 3초로 늘림(묶음 지연 5초보다 짧아 「묶어 늦게 쓰지 않음」 판별은 그대로). 앱 코드는 바꾸지 않음. 시험: 전체 3,572건 통과·건너뜀 26·실패 1 — 고친 두 시험은 통과, 실패는 `testThirtyDayAppColdAndWarmLoadP95StaysInteractive`(성능 한도, 맥 부하 267~356), 직렬 53건 통과. 성능 한도는 느슨하게 하지 않음.
+- REL1130A03(대표 객관식 2026-11-30 「화면 다듬기 묶음」, REL1121A01 UI 남은 것): ① 경고·위험 글자색 이름 `Color.tpDanger`·`Color.tpWarning`(값은 시스템 빨강·주황 그대로, 화면 변화 없음)을 `Theme.swift`에 두고 `UI/` 30개 파일의 `.red`·`.orange` 직접 색을 바꿈. 지도 그림 층(`MapHomeAppleMap`·`MapHomePlaybackStaticLayers`·`MapHomeStickmanMarker`)과 스티커 그림 문자열·RGB 계산은 그대로 둠. ② 항공편 창(`FlightDayBanner`·`FlightFare`·`FlightPickerSheet`·`FlightSearchViews`) 시스템 글자 모양 18곳을 앱 글꼴 `taptionStyle`로 — 메뉴에서 글꼴을 바꿔도 이 글자만 시스템 글꼴로 남던 것. ③ 데이터 보호 화면 카드 여백 13→16, 「비밀번호 저장」·「지금 백업」 단추 `.controlSize(.large)`(누르는 높이 44pt 이상). 설명 11pt는 앱 글자 단계의 가장 작은 값(`TaptionType.caption`)이라 그대로. 시험: 전체 3,571건 통과·건너뜀 26·실패 2(`FeatureEngineTests.testStoreKitProductPurchaseEntitlementAndRestore`, `SensorDayStoreTests.testForegroundLiveLocationPersistsEachRoutePointWithoutBatchDelay` 52초 — 맥 부하 135~245), 두 클래스 직렬 717건 중 1건 실패(다른 시험 `testInitialSceneDoesNotWaitForBootstrapNormalizationSave` 1초 한도), 구조·경계 검사 통과. 남김: 시뮬레이터 캡처는 맥 부하로 하지 않음(여백·단추 크기만 바뀜), 1초 한도 기다림이 부하에서 흔들리는 시험이 더 있음.
+- TVQ1130A01(대표 객관식 2026-11-30 「여행 기능 묶음」, TVQ1112A01 남은 것): 같은 여행을 AI로 다시 가져오면 그 여행 일정을 통째로 지우고 새로 넣어, 손으로 넣은 일정(`addTripItem`, 번호 `m-…`)의 일정·지도 핀·계획 기록까지 사라졌음. 이제 AI가 같은 번호로 보내지 않는 한 손으로 넣은 일정은 셋 다 남기고, 미리보기 「삭제 n」에도 세지 않음(`TripImportDiff.isHandAdded`). 지구본 환승 공항 점·화랑이 말풍선(FLT1119A01 ⑵⑶)과 끌어 옮기기(TVQ1112A01)는 이미 끝나 있어 색인만 고침. 시험: `TripItemStatusTests.testReimportKeepsHandAddedItemsWithTheirPinAndPlan`(AI가 b를 빼고 c를 더해 다시 보냄 → a·c·손 일정 남음, 계획 기록·핀 그대로, 핀 순서 겹침 없음, 미리보기 추가 1·삭제 1) 포함 13건 통과, 전체 3,574건 통과·실패 0·건너뜀 26, 구조 검사 통과.
+- REF1130A01(대표 객관식 2026-11-30 「구조 정리 묶음」, PROPOSALS 1-5 정적 캐시 통일): 꽉 차면 통째로 비우던 정적 캐시 3곳(지하철 선 모양, 고양이 행동, 애플 지도 주석 그림)을 이미 있던 `TaptionBoundedCache`(오래 안 쓴 것부터 버림)로 바꿈. 여러 스레드에서 부르는 2곳은 `OSAllocatedUnfairLock` 안에 넣음(캐시에 조건부 `Sendable`). 뜨거운 길에서 매번 도는 4,096칸 캐시 2곳(하루 요약·이동 모델)은 버릴 것 찾기가 비싸 그대로 둠. 검색 전용 키로 중계 서버를 부르는 두 곳(여행 묶음 검색 키, 공개 검색)이 같은 요청·401 처리를 따로 갖고 있어 `TripSearchRelayCall.get` 하나로 모음(동작 같음). 시험: 캐시 변경 뒤 전체 3,573건 통과·실패 0·건너뜀 26, 패키지 TaptionPlanCore 92·TaptionTransit 5 통과, 구조 지표·경계 검사 통과. 도우미 변경 뒤 전체 3,571건 통과·실패 3·건너뜀 26(맥 부하 360대에서 시간 한도 3건: `MapHomeStickmanTests.testAddingMapMemoKeepsLocationTimeAndTimelineLink`, `FeatureEngineTests.testInitialSceneDoesNotWaitForBootstrapNormalizationSave`, `SensorTimelineRefreshTests.testSameDayRunsTwiceWithTheSameResult`), 세 묶음을 하나씩 다시 돌려 95건 통과·실패 0, 구조 지표·경계 검사 통과.
+- REF1130A02(대표 객관식 2026-11-30 「구조 정리 계속」, REFACTOR_TOP20 16번 남은 것): 하루 센서 갱신의 Core Motion·HealthKit·Watch 분기는 시뮬레이터에 원본이 없어 시험이 없었음. `AppleSensorDataService`에 동작 이력·걸음 읽기, `AppleHealthService`에 움직임 근거·운동 경로 읽기를 바꿔 넣을 길을 열고(넣지 않으면 예전대로 실제 원본을 읽음), `SensorTimelineRefreshTests`에 4건 추가(Core Motion만 있는 날의 동작 기록·조각별 걸음·지문, 이력이 같으면 다시 만들지 않고 늘면 다시 만듦, 건강 연동 꺼짐이면 HealthKit을 읽지 않음, Watch 요약이 기록·지문이 됨). 동작 이력을 비우고 건강 연동 확인을 빼는 고장을 일부러 넣자 새 시험 3건이 실패하고, 되돌리자 11건 통과. 전체 3,578건 통과·실패 0·건너뜀 26(맥 부하 500대), 구조 지표·경계 검사 통과. 실기기 확인 없음.
+- REF1130A03(대표 객관식 2026-11-30 「구조 정리 계속」, REFACTOR_TOP20 남은 것 `sidebarBody`): 앱에서 가장 긴 함수였던 지도 홈 시간 막대 본문(468줄)을 자리 값 묶음(`RailLayout`) 하나와 층별 함수 8개(유리 바탕·입력 면·숫자 칸·색 막대·눈금·오른쪽 끝 끌기 띠·연필·접기)와 변화 처리 함수 5개로 나눔. 보기 트리 순서는 그대로. 파일이 1,200줄을 넘지 않게 작은 조각(유리 바탕 수식어·미확인 무늬·눈금 타입·라벨 함수)을 `MapHomeTimeSidebarParts.swift`로 옮김. 같은 그림인지 확인: 확대 단계·계획 띠·미확인 구간·연필/접기 유무·오른쪽 끌기 띠를 바꾼 4가지 상태를 옛 코드와 새 코드에서 각각 그림으로 뽑아 비교해 4장 모두 바이트까지 같음(임시 시험, 커밋 안 함). 전체 3,578건 통과·실패 0·건너뜀 26, 구조 지표·경계 검사 통과. 실기기 확인 없음.
+- REF1130A04(대표 객관식 2026-11-30 「긴 함수 더 나누기」): Apple Watch 요약 적용 함수(300줄)를 단계 함수로 나눔(오래된 요약·이미 적용한 요약·자료 종류·하루 데이터베이스 저장·실패 되돌리기·심박·추적 세션·날짜별 처리·기록 합치기·배운 행동 반영·제안 갱신·답 기다리는 기록 내리기). 순서·조건은 그대로, 계획 찾기만 쓰는 갈래 안으로 옮김(읽기만 함). 나누기 전에 기존 시험이 안 다루던 갈래를 시험 2건으로 먼저 고정하고 옛 코드에서 통과시킴: 운동 요약이 추적 세션을 열고 심박을 남기며 마지막 요약이 닫음, 하루 데이터베이스가 거절하면 적용하지 않고 버전·마지막 표시를 되돌리고 알림. 전체 3,579건 통과·실패 1(`testInitialSceneDoesNotWaitForBootstrapNormalizationSave`, 1초 한도, 맥 부하 490)·건너뜀 26, 그 시험과 `SensorDayStoreTests`·`WatchEnvelopeReceiveTests`를 하나씩 다시 돌려 67건 통과, 구조 지표·경계 검사 통과. 실기기 확인 없음.
+- REF1130A05(대표 객관식 2026-11-30 「긴 함수 더 나누기」): 지도 홈 오른쪽 시간 열 본문(`currentTimeRail`, 296줄)을 층별 함수 8개(고른 시각 알약·날씨 띠·시간 막대·스티커·메모·일정 배지·말풍선)로 나누고, 네 곳에서 똑같이 계산하던 배지 세로 자리를 `sidebarRailY` 하나로 모음(계산식 같음). 지도 홈 전체 상태에 기대는 화면이라 시간 막대처럼 그림을 떼어 비교하지는 못함 — 코드 옮기기만 했고, 리뷰 에이전트가 옛 코드와 줄마다 맞춰 같은 동작으로 확인. 전체 3,580건 통과·실패 0·건너뜀 26, 구조 지표·경계 검사 통과. 실기기·시뮬레이터 화면 확인 없음. 같은 날 리뷰에서 「공개 검색은 이제 서버 주소를 먼저 보고 키를 받는다(주소가 없으면 키 등록을 시도하지 않음)」는 작은 차이를 REF1130A01에 덧붙임.
+- REL1130A04(대표 /code-review 2026-11-30 「다방면 코드 리뷰 … 수정사항 반영」): 아주 큰 금액·분 값을 `Int(Double)`로 바꾸다 앱이 꺼지던 26곳(급여 설정, AI 지출, 결제 문자 통행료·교통비, 항공권 가격, 숙소, 여행 가져오기 미리보기)을 `Int(saturating:)`(새 `TaptionPlanCore/SafeNumbers.swift`, NaN→0·범위 밖→끝값)로 바꿈. 결제 문자·가계부 입력·지역 금액은 1e15 이상·무한대를 받지 않고(`LedgerMessageParser.maximumAmount`), 여행 가져오기 이동 시간은 1~2,880분만 받음. 시험: 패키지 `SafeNumbersTests` 2건, `LedgerAmountLimitTests` 2건, 앱 `HugeNumberInputTests`.
+- REV1130A01(같은 리뷰): 계획·실제 비교에서 부모가 사라진 세부 항목(고아)이 아무 줄에도 안 보이던 것 — 부모가 목록에 있을 때만 하위로 묶고, 없으면 제 줄로 보이게 함. 시험 `PlanRealityGapTests.testOrphanDetailItemShowsAsItsOwnRow`.
+- REV1130A02(같은 리뷰): 일상 정산에서 「나」 이름 끝에 빈칸이 있고 낸 사람이 비었을 때 다듬지 않은 키로 세어 끝전이 어긋나던 것 — 다듬은 이름으로 셈. 시험 `LedgerPropertyTests.testUntrimmedMeStillPaysAsTheTrimmedMember`(고치기 전 코드에서 실패 확인).
+- REF1130A06(같은 리뷰): 예상 경로 캐시가 128개를 넘으면 통째로 비우던 것을 오래 안 쓴 것부터 버리는 `TaptionBoundedCache`(128)로 바꿈. 동작 그대로.
+- TST1130A01(같은 리뷰): Watch 요약 저장 실패 되돌림 시험이 「되돌릴 값=지금 값」이라 아무것도 검사하지 못하던 것을, seq1 적용 → 충돌하는 seq2 저장 실패로 바꿔 판(1,0)·마감 표시·세션이 그대로인지 봄.
+- SEC1130A01(같은 리뷰, 서버 코드만·배포 안 함): AI 작업 선점에 실패했을 때 이유를 고르는 조회가 `req_id`만으로 읽어 남의 작업 상태(진행 중·끝남)가 드러나던 것 — 같은 사용자 조건을 붙임. `sec1124.test.mjs`에 남의 작업은 `no_task`로 보이는지 확인을 더함(고치기 전 실패 확인). `npm test` 550건 통과. **배포는 대표 몫.**
+- SEC1130A02(같은 리뷰): 장소 사진을 바깥 서버에서 받을 때 파일 전체를 메모리에 받은 뒤 4MB를 보던 것 — 알려진 길이가 크면 받지 않고, 받는 도중 4MB를 넘으면 끊음(`TravelPlacePhotoStore.limitedImage`, 세 군데). 시험 `TravelPhotoByteLimitTests` 2건.
+- TST1201A01(같은 리뷰, 재부팅 뒤 전체 시험에서 드러남): `SensorTimelineRefreshTests.testSameDayRunsTwiceWithTheSameResult`가 실제 `CLGeocoder` 주소 찾기를 불러, 망이 답하면 두 번째 실행에만 주소 이름이 붙어 어긋나던 것 — `PlaceNameResolver`에 주소 찾기를 바꿔 끼울 길을 열고 시험은 끔(앱 동작 그대로). 직렬 실행 통과. 전체 시험(REL1130A04~SEC1130A02 반영): 3,585건 통과·이 1건 실패·건너뜀 26, 구조 지표·경계 검사 통과 → 고친 뒤 그 묶음 직렬 통과.
+- DSN1201A01(대표 2026-12-01 「getdesign.md 참고 디자인 개선」, 레퍼런스 대표 선택 Notion, 브랜치 `design/notion`, main에 안 합침): 루트 `DESIGN.md`(Notion 분석본 원문, MIT 출처 표기 + BOKKI Plan 적용 규칙 머리말: HIG·브랜드 색 우선, 상표·문구 안 가져옴). 토큰: 4pt 간격 단계 `TaptionSpacing.x1~x8`, 굵기 위계 `TaptionWeight`, 얇은 선 `tpHairline`, 틴트 `tpTint`, 수입 글자색 `tpPositive`(시스템 초록은 종이색 위 2.4:1이라 짙은 초록), 공통 카드 `taptionCard`. 첫 화면 가계부: 요약 금액을 회색 보조색 → 잉크색, 잔액은 강조색·semibold, 숫자 고정폭, 예산 막대 강조색, 수입 `tpPositive`. Debug 전용 `-ledgerPreview` 실행 인자. 시뮬레이터 전후 캡처 `docs/design-shots/DSN1201A01-ledger-{before,after}.png`. 빌드 통과, 전체 시험은 이 브랜치에서 아직 안 돌림(바뀐 것은 화면 색·굵기뿐).
+- DSN1201A02(대표 객관식 2026-12-01 「설정 시트」, 브랜치 `design/notion`): 설정 시트 파일(`MapHomeSettingsSheets.swift`: 데이터 보호·장소·분류 더하기)에 DESIGN.md 위계 적용 — 묶음 카드를 차가운 파란 면(`tpSurfaceBlue` 72%) → 평평한 카드 `taptionCard`(따뜻한 면 + 얇은 선), 카드 제목 semibold·잉크, 시스템 회색 보조 글자 20곳 → 따뜻한 `tpSecondary`, 굵은 제목 4곳 bold → semibold. 레이아웃·동작 그대로. 설정 메뉴 자체는 홈 메뉴(홈 레이아웃)라 건드리지 않음. Debug 전용 `-securityPreview`. 캡처 `docs/design-shots/DSN1201A02-security-{before,after}.png`. 빌드 통과.
+- DSN1201A03(대표 객관식 2026-12-01 「여행 일정표」, 브랜치 `design/notion`): 여행 계획표(`TravelPlanTable.swift`)에 DESIGN.md 위계 적용 — 보통 일정 칸 테두리를 진한 잉크 → 옅은 선(45%), 예약·놓침·선택·들어 올린 칸은 진한 잉크 그대로, 칸 모서리 5 → 6 연속 곡선, 열 제목·칸 제목·선택 막대 제목 medium → semibold, 시간축 숫자 고정폭, 선택 막대 그림자를 진한 하나 → 옅게 겹친 둘. 여행 잉크 색(남색·주홍)과 레이아웃·동작 그대로. Debug 전용 `-planTablePreview`(지어낸 하루). 캡처 `docs/design-shots/DSN1201A03-plantable-{before,after}.png`. 빌드 통과.
+- DSN1201A04(대표 객관식 2026-12-01 「계획·실제 비교」, 브랜치 `design/notion`): 계획·실제 화면(`PlanRealityView.swift`)에 DESIGN.md 위계 적용 — 일정 줄·예산 카드를 선 없는 면 → `taptionCard`(면 + 얇은 선), 안쪽 여백 10 → 12(`TaptionSpacing.x3`), 차이 뱃지 bold → semibold·고정폭 숫자·옅은 바탕 `tpTint`, 예산 금액을 회색 → 잉크, 시스템 회색 한 곳 → `tpSecondary`. 막대·뱃지 색(남색·주홍)과 레이아웃·동작 그대로. 기존 Debug `-planRealityPreview`로 확인. 캡처 `docs/design-shots/DSN1201A04-planreality-{before,after}.png`. 빌드 통과.
+- DSN1201A05(대표 객관식 2026-12-01 「직접 적은 값 토큰화」, 브랜치 `design/notion`): 이번에 다듬은 네 화면의 직접 적은 값을 토큰으로 — 계획표 글자·아이콘 크기 16곳(`.system(size: 8/10/11/12/15/16)`)을 `TravelPlanGlyph`(표 전용 8·10·16)와 `TaptionType`(11·12·15)으로, medium 굵기를 `TaptionWeight.emphasis`로, 지출 넣기·실제 칸 모서리 5 → `TravelPlanTable.blockCorner`(6, 연속 곡선), 계획·실제 날짜 단추 15pt → `TaptionType.bodyStrong`, 가계부 시스템 회색 4곳 → `tpSecondary`. 크기 값은 같아 모양 그대로(칸 모서리만 1pt 둥글게, 가계부 보조 글자는 따뜻한 회색). 빌드·캡처(`-planTablePreview`, `-ledgerPreview`) 확인.
+- DSN1201A06(대표 객관식 2026-12-01 「하루 카드·지출 줄」, 브랜치 `design/notion`): 여행 오늘 카드(`TravelTodayCard.swift`)와 돈 줄(`TravelPlanSpend.swift` `TravelMoneyBar`)에 DESIGN.md 위계 적용 — 남은 돈 금액 semibold·고정폭 숫자, 돈 줄 테두리를 얇게(80%, 안쪽 1pt), 「지금·다음」 표지 bold → semibold, 남은 분·이동 분 고정폭 숫자. 색(남색·주홍)·레이아웃·동작 그대로. Debug 전용 `-todayCardPreview`(지어낸 하루, 돈 줄 세 가지 상태). 캡처 `docs/design-shots/DSN1201A06-today-{before,after}.png`. 빌드 통과.
+- DSN1201A07(대표 객관식 2026-12-01 「여행 장부 화면」, 브랜치 `design/notion`): 여행 장부(`LedgerTripView.swift`)에 DESIGN.md 위계 적용 — 받을 돈·수입의 시스템 초록(종이 바탕 대비 낮음) → `tpPositive`(짙은 초록), 기본 글자 `Color.primary` → `tpInk`, 시스템 회색 5곳 → `tpSecondary`, 합계 줄 bold → semibold, 금액 고정폭 숫자, 기록 줄 금액 medium. 레이아웃·동작 그대로. Debug 전용 `-ledgerTripPreview`(시험용 장부의 첫 여행, 고치지 않음). 캡처 `docs/design-shots/DSN1201A07-ledgertrip-{before,after,after-settle}.png`. 빌드 통과.
+- DSN1201A08(대표 객관식 2026-12-01 「지출 입력 창」, 브랜치 `design/notion`): 가계부 기록 입력 창(`LedgerSheet.swift` `LedgerEntryForm`)에 DESIGN.md 위계 적용 — 금액 칸(일반·여행 이체 둘 다)을 본문 크기 → 20pt semibold 고정폭 숫자로 키워 창에서 가장 먼저 보이게, 환율·환전 금액 칸 고정폭 숫자. 가계부 요약의 남은 예산 기본 글자 `Color.primary` → `tpInk`. 레이아웃·동작 그대로. Debug 전용 `-entryFormPreview`(견본 USD 커피, 저장을 누르지 않으면 기록 안 됨). 캡처 `docs/design-shots/DSN1201A08-entryform-{before,after}.png`. 빌드 통과.
+- DSN1201A09(대표 객관식 2026-12-01 「예산 입력·정산 창」, 브랜치 `design/notion`): 가계부 예산 창(`LedgerBudgetForm`)의 금액 칸을 20pt semibold 고정폭으로, 정산하기(`LedgerSettleView`)의 보낼 돈을 회색 → 잉크 semibold 고정폭, 함께 쓴 돈을 회색 → 잉크 고정폭. `LedgerSettleView`에 처음 이름 `names`(기본 빈 값, 미리보기만 채움) 초기화를 더함 — 화면 동작 그대로. Debug 전용 `-settlePreview [budget]`(견본 지출 셋, 저장 안 함). 정산 전 캡처는 같은 견본으로 시각 변경만 되돌려 찍음. 캡처 `docs/design-shots/DSN1201A09-{settle,budget}-{before,after}.png`. 빌드 통과.
+- DSN1201A10(대표 객관식 2026-12-01 「여행 장부 만들기 창」, 브랜치 `design/notion`): 여행 장부 만들기·고치기 창(`LedgerTripView.swift` `LedgerTripForm`)에 DESIGN.md 위계 적용 — 이름 칸 17pt semibold, 예산 칸 20pt semibold 고정폭, 예산을 채우면 숫자만 남아 무엇인지 모르던 칸 뒤에 회색 「원 예산」(새 문구, 12개 언어 번역 `scripts/l10n` extract → check 실패 0 → generate). 레이아웃·동작 그대로. Debug 전용 `-tripFormPreview`(견본 여행, 저장 안 함). 캡처 `docs/design-shots/DSN1201A10-tripform-{before,after}.png`. 빌드 통과.
+- DSN1201A11(대표 객관식 2026-12-01 「권한 안내 창」, 브랜치 `design/notion`): 권한 안내 창(`PermissionOnboardingSheet.swift`)에 DESIGN.md 위계 적용 — 공통 카드 `draftCard`(이 창만 씀, 2곳)를 파란 그라데이션·하늘색 그림자 → `taptionCard` 평평한 면 + 얇은 선 + 옅은 그림자, 제목·단추 bold 10곳 → semibold, 상태 글자(허용됨·꺼짐 등) bold 3곳 → medium, 머리 제목 black → bold. 글자 크기·레이아웃·동작 그대로. 앱 글꼴에서 bold와 semibold 차이가 작아 캡처상 변화는 작음. Debug 전용 `-permissionPreview`(누르지 않으면 권한을 묻지 않음). 캡처 `docs/design-shots/DSN1201A11-permission-{before,after}.png`. 빌드 통과.
+- DSN1201A12(대표 객관식 2026-12-01 「디자인까지 main에 합치고 push」): `design/notion` 11개 커밋을 현재 main(`38cdfeec`) 위로 다시 쌓음(충돌 없음, range-diff 11개 모두 같음). 전체 `TaptionPlanTests` 3,585 통과·1 실패·26 건너뜀 — 실패는 `SensorDayStoreTests.testForegroundLiveLocationPersistsEachRoutePointWithoutBatchDelay`(병렬 부하 중 59초), 같은 클래스 단독 직렬 실행 55건 실패 0이라 부하 타이밍으로 봄(디자인 변경과 무관한 위치 저장 시험). 같은 브랜치의 다시 쌓기 전 실행은 3,586 통과·실패 0. 구조 지표·엔진 경계·번역 점검(실패 0) 통과.
+- DSR1202M01(대표 객관식 2026-12-02 「둘 다 합치고 겹친 곳은 Oura」): 다른 세션의 Oura 참고 디자인 `claude/design-oura`(DSR1201A01, 5개 커밋)를 Notion 디자인이 들어간 main에 `--no-ff`로 합침. 겹친 3곳 — 루트 `DESIGN.md`는 Oura 원문, Notion 원문은 `docs/DESIGN_REF_NOTION.md`로 옮기고 코드 주석 4곳의 참조를 맞춤, `Theme.swift`의 `draftCard`·`tpCardSurface`·그림자는 Oura 쪽(먹색 그림자·단색 면+선), 권한 안내 창 「설정 열기」는 Oura의 테두리 단추. Notion 토큰(`TaptionWeight`·`taptionCard`·`tpTint`·`tpPositive`·`TaptionSpacing.x*`)과 화면별 위계는 그대로. 합친 상태에서 `TaptionPlanTests` 3,586 통과·실패 0·건너뜀 26, 구조 지표·엔진 경계·번역 점검(실패 0) 통과, 권한 안내·가계부 시뮬레이터 캡처 확인.
+- DSN1202A01(대표 객관식 2026-12-02 「장소 책 도구」): `MapHomePlaceBookTools.swift`는 대부분 여권 도장 그림(굵은 글자는 도장 디자인이라 그대로 둠)이고, 화면은 장소 등록 요청 창 하나. 그 창의 입력 칸 3개를 시스템 회색 둥근 칸 → 앱 단색 면 + 따뜻한 선(`tpCardSurface`, Oura 카드 규칙), 최소 높이 44pt(`placeRequestField`). 장소 책(`MapHomePlaceBook.swift`)은 남은 곳 1곳뿐이라 손대지 않음. Debug 전용 `-placeRequestPreview`(현재 위치 넘기지 않음, 보내기 안 누르면 메일 안 열림). 캡처 `docs/design-shots/DSN1202A01-placerequest-{before,after}.png`. 빌드 통과.
+- DSN1202A02(대표 객관식 2026-12-02 「대중교통 시트 다듬기」): `MapHomeTransitSheets.swift` 사용자 위치·후보·이름 수정 창. 굵은 글자(bold) → `TaptionWeight.heading`(제목·단추), 회색 글자 `.secondary` 5곳 → `tpSecondary`, 층수·개수 숫자는 고정폭, 입력 칸 3개는 단색 면 + 따뜻한 얇은 선(`transitField`). 파란 강조는 프로젝트 고유 색 `tpReferenceBlue`라 그대로 둠. 배치·동작 변화 없음. Debug 전용 `-transitPreview`(서울시청 근처 지도). 캡처 `docs/design-shots/DSN1202A02-transit-{before,after}.png`. 빌드 통과.
+- DSN1202A03(대표 객관식 2026-12-02 「지도 핀 정보 창」): `MapHomeInfoSheets.swift`의 핀 정보 창·이름 고치기·범위 고치기 부분만. 제목·「이름」「범위 지정」 bold → `TaptionWeight.heading`, 반경 숫자는 고정폭, 이름 입력 칸은 시스템 회색 칸 → 앱 단색 면 + 따뜻한 선, 최소 높이 44pt. 같은 파일의 하루 요약 시트는 손대지 않음. 배치·동작 변화 없음. Debug 전용 `-markerInfoPreview`(`MapHomeMarkerInfoPreviewHost`, 좌표 있는 등록지점이 없으면 디자인 확인용 시뮬레이터의 첫 지점에 서울시청 좌표를 넣음). 캡처 `docs/design-shots/DSN1202A03-markerinfo-{before,after}.png`. 빌드 통과.
+- DSN1202A04(대표 객관식 2026-12-02 「하루 요약 시트」): `MapHomeDaySummarySheet`. 제목·집 이름·Lv·번 돈·걸음·메모·비율·이동 거리 bold → `TaptionWeight.heading`, 숫자는 고정폭. 메모 줄은 글자 크기가 따로 놀아 걸음 수 줄과 같은 14pt로 맞춤. 집 성장·월급 카드 테두리 `tpBorder`(짙은 회색) → `tpLine`(Oura 카드 규칙). 배치·동작 변화 없음. Debug 전용 `-daySummaryPreview`(`MapHomeDaySummaryPreviewHost`, 예시 값만). 캡처 `docs/design-shots/DSN1202A04-daysummary-{before,after}.png`. 빌드 통과.
+- DSN1202A05(대표 객관식 2026-12-02 「하루 카드 항목 편집 창」): `MapHomeDailyCardSheet`의 화면 부분만(공유용 카드 그림은 그대로). 제목 bold → `TaptionWeight.heading`, 「공유할 항목」 묶음은 테두리 없는 면 → `tpCardSurface`(단색 면 + 따뜻한 선), 칸 테두리 `tpBorder` → `tpLine`, 칸·고르기 목록 값은 고정폭. 배치·동작 변화 없음. Debug 전용 `-dailyCardPreview`(`MapHomeDailyCardPreviewHost`, 예시 값, 디자인 확인용 시뮬레이터의 고른 항목을 메모·지출로 저장). 캡처 `docs/design-shots/DSN1202A05-dailycard-{before,after}.png`. 빌드 통과. **→ DCF1202A01에서 고침**: 예전 「지출」 선택(`spending` id)이 저장돼 있으면 칸은 `expense` 값을, 카드 그림은 `spending` 값(없으면 0원)을 읽어 둘이 다르게 나올 수 있음(`MapHomeDailyCardSheet.data`가 id를 그대로 씀).
+- DCF1202A01(대표 객관식 2026-12-02 「지출 0원 버그 고치기」): 하루 카드 항목에 예전 「지출」 id(`spending`)가 저장돼 있으면 칸은 `expense` 값, 카드 그림은 `spending` 값(0원)을 읽던 것. `MapHomeCardMetricSelection.load`가 `spending` → `expense`로 바꾸고 겹치면 하나만 남김(카드·칸·고르기 목록 체크·AI 도구가 모두 같은 id를 봄). 시험 `LedgerTests.testDayCardSelectionMapsOldSpendingIDToExpense` 추가. 전체 `TaptionPlanTests` 3,587 통과·0 실패·26 건너뜀, 구조 지표·엔진 경계 통과.
+- DSN1202A06(대표 객관식 2026-12-02 「대신 기록 편집기」, 행동 구간 편집 창 `MapHomeSectionEditSheet`는 호출부가 주석이라 쓰지 않는 화면이어서 바꿈): `MapHomeNLEClipEditor.swift` 화면 틀만. 날짜 제목·적용 단추·줄 이름표·아래 요약 이름·「미확인」 bold → `TaptionWeight.heading`, 요약 시각 고정폭, 타임라인 테두리 `tpBorder` → `tpLine`. 색 클립 안 흰 글자(bold)는 색 위 가독성 때문에 그대로. 배치·동작 변화 없음. 기존 `-nlePreview`로 캡처 `docs/design-shots/DSN1202A06-clipeditor-{before,after}.png`(차이는 작음). 빌드 통과.
+- DSN1202A07(대표 객관식 2026-12-02 「AI 연결·안전 화면」): `AssistantSafetyViews.swift`(연결 목록·AI가 한 일·규칙)와 `AssistantSettingsView.swift`의 시스템 회색 `.secondary` 16곳 → `tpSecondary`, AI가 한 일의 거절 줄 `.primary` → `tpInk`. 굵은 글자는 이미 토큰이라 바꿀 것 없음. 배치·동작 변화 없음. 기존 `-aiConnectPreview` 캡처 `docs/design-shots/DSN1202A07-aiconnect-{before,after}.png` — 이 시뮬레이터는 외부 AI 연결이 구매 전이라 목록이 안 보여 차이는 잠금 안내 글자 정도만 보임. 빌드 통과.
+- DSN1202A08(대표 객관식 2026-12-02 「기록 편집기 덮어쓰기 창」): `MapHomeNLEOverwriteSheet.swift`. 제목·합치기만·덮기·섹션 머리 bold → `TaptionWeight.heading`, 고르지 않은 분류 칸 테두리 `tpBorder`(짙은 회색) → `tpLine`(고른 칸은 강조색 그대로). 배치·동작 변화 없음. Debug 전용 `-nlePreview -nleOverwritePreview`(편집기가 열린 뒤 1초에 덮어쓰기 창을 띄움, `MapHomeNLEClipEditor` 안 `#if DEBUG`). 캡처 `docs/design-shots/DSN1202A08-overwrite-{before,after}.png`(after에 보이는 다이내믹 아일랜드는 시뮬레이터 캡처 차이). 빌드 통과.
+- DSN1202A09(대표 객관식 2026-12-02 「고양이 성장 창」): `MapHomeGrowthSheet.swift`의 글자 bold 13곳(제목·집 이름·보상·후보 이름·연도·Debug 시험 도구 머리) → `TaptionWeight.heading`. 아이콘 굵기·고양이·모자 그림은 그대로. 배치·동작 변화 없음. Debug 전용 `-growthPreview`(빈 성장 기록). 캡처 `docs/design-shots/DSN1202A09-growth-{before,after}.png` — 이 글꼴은 bold와 semibold 차이가 작아 눈에 띄는 변화는 적음, 고양이 동작은 시각에 따라 다름. 빌드 통과.
+- DSN1202A10(대표 객관식 2026-12-02 「내 장소(위치) 시트」): `MapHomeLocationSheets.swift`(내 위치 시트·검색 핀 저장 시트). 제목 bold → `TaptionWeight.heading`(+ 내 위치 시트 제목 `tpInk`), 시스템 회색 4곳 → `tpSecondary`, 층수 고정폭, 이름 입력 칸은 시스템 회색 칸 → 앱 단색 면 + 따뜻한 선 44pt, 취소·저장·위치 편집 단추는 시스템 검정 → 앱 강조색 `tpAccent`(다른 장소 시트와 같게). 삭제 단추는 빨강 그대로. 배치·동작 변화 없음. Debug 전용 `-locationSheetPreview`(`MapHomeUserLocationPreviewHost`, 이름 칸을 펼친 채로 열림). 캡처 `docs/design-shots/DSN1202A10-location-{before,after}.png`. 빌드 통과.
+- DSN1202A11(대표 객관식 2026-12-02 「왼쪽 메뉴」): `MapHomeView+Menu.swift`. 메뉴 판·묶음 칸(기록·화면 등) 테두리 `tpBorder`(짙은 회색) → `tpLine`(Oura 카드 규칙), 묶음 머리 bold → `TaptionWeight.heading`, 시스템 회색 4곳 → `tpSecondary`. 색 고르기 동그라미 안 흰 아이콘·검색 칸·닫기 단추는 그대로. 배치·동작 변화 없음. Debug 전용 `-debugOpenMenu`(`MapHomeView.runBenchAutoPlayback`, 지도가 뜨고 12초 뒤 메뉴를 엶). 캡처 `docs/design-shots/DSN1202A11-menu-{before,after}.png`(미확인 시간 알림은 「나중에 확인」으로 닫고 찍음). 빌드 통과.
+- DSN1202A12(대표 객관식 2026-12-02 「달력 시트」): `MapHomeCalendarSheet.swift`. 고르지 않은 지표 칸·한달 평균·추가(점선)·카드 테두리 5곳 `tpBorder` → `tpLine`(고른 칸은 그 색 그대로), 월 제목·창 제목 bold → `TaptionWeight.heading`. 배치·동작 변화 없음. Debug 전용 `-debugOpenCalendar`(`MapHomeView.runBenchAutoPlayback`, 지도가 뜨고 12초 뒤 달력을 엶). 캡처 `docs/design-shots/DSN1202A12-calendar-{before,after}.png`. 빌드 통과.
+- DSN1202A13(대표 객관식 2026-12-02 「걸음·거리 상세 창」): `MapHomeCounterDetailSheet.swift`(카운터 상세). 큰 값 카드·고르지 않은 칩 테두리 `tpBorder` → `tpLine`, 제목·칩·큰 값·섹션 머리·줄 값 bold 5곳 → `TaptionWeight.heading`(숫자 고정폭은 원래 있음). 배치·동작 변화 없음. Debug 전용 `-debugOpenCounter`(지도가 뜨고 12초 뒤 걸음 상세를 엶). 캡처 `docs/design-shots/DSN1202A13-counter-{before,after}.png`. 빌드 통과.
+- DSN1202A14(대표 객관식 2026-12-02 「녹화 설정 창」): `MapHomeRecordingOptionsSheet`(같은 파일의 녹화 엔진 부분은 손대지 않음). 시스템 회색 3곳 → `tpSecondary`, 제목·버튼 bold 4곳 → `TaptionWeight.heading`. 배치·동작 변화 없음. Debug 전용 `-debugOpenRecording`(창만 열고 녹화는 시작 안 함). 캡처 `docs/design-shots/DSN1202A14-recording-{before,after}.png` — 이 창은 이미 앱 색을 거의 쓰고 있어 눈에 띄는 차이는 작음. 사진 권한 시스템 창은 디자인 확인용 시뮬레이터에서 「허용 안 함」으로 닫음. 빌드 통과.
+- DSN1202A15(대표 객관식 2026-12-02 「스티커 편집기」): `MapHomeStickerEditorSheet`(메모·스티커 편집 창). 카드 테두리 `tpBorder`(짙은 회색) → `tpLine`, 창 안 bold 4곳 → `TaptionWeight.heading`. 지도 위 스티커·메모 표식(작은 글자)은 지도 위 가독성 때문에 그대로. 배치·동작 변화 없음. Debug 전용 `-stickerEditorPreview`(새 메모 창, 저장 안 누름). 캡처 `docs/design-shots/DSN1202A15-sticker-{before,after}.png`. 빌드 통과.
+- DSN1202A16(대표 객관식 2026-12-02 「코드만 맞춰 둠」): `TripLiveLocationBand.swift`(여행 중 위치 공유 띠·시트). 시스템 회색 8곳 → `tpSecondary`, 공유 중 색 `.green` → `tpPositive`. `TripLiveLocationService.isAvailable`은 false 그대로라 화면에 나오지 않아 전후 캡처 없음. 빌드 통과.
+- DSN1202A17(대표 객관식 2026-12-02 「항공편 검색 화면」): `FlightPickerSheet.swift`·`FlightSearchViews.swift`(공항 고르기·날짜 띠·결과 줄)·`TransportSearchSheet.swift`(이동편 찾기)의 시스템 회색 16곳 → `tpSecondary`, 이동편 찾기 도시 이름 bold·`.primary` → `TaptionWeight.heading`·`tpInk`. 공항 코드(고정폭 굵은 글자)·파란 강조(프로젝트 색)는 그대로. 배치·동작 변화 없음. 기존 `-flightDraftPreview picker`로 캡처 `docs/design-shots/DSN1202A17-flight-{before,after}.png`. 빌드 통과.
+- DSN1202A18(대표 지시 2026-12-02 「나머지 다 다듬어줘」): 남은 UI 파일 59개를 한 번에 토큰으로 맞춤. 시스템 회색 `.secondary` 80곳 → `tpSecondary`, 짙은 테두리 `tpBorder` 18곳 → `tpLine`, 글자 `.tp(N, .bold)` 46곳 → `TaptionWeight.heading`, 시스템 입력 칸 `.roundedBorder` 9곳 → 새 공통 `tpInputField()`(Theme.swift, 단색 면 + 따뜻한 선, 최소 44pt). **뺀 것**: 지도 위에 얹히는 것(핀·사진 층·시간 막대·날짜 띠·아래 막대·카운터 창·넓은 화면 배치·사이드바 메모·라이브 지도 — 지도 홈은 대표가 고를 때만 바꿈), 그림(여권 도장·얼굴·아이콘·지도 스티커 표식), 색 블록 위 흰 글자(기록 편집기 클립·눈금), 쓰지 않는 행동 구간 편집 창, 시안판. 배치·동작 변화 없음. 화면별 전후 캡처는 하지 않았고, AI 연결 화면만 `docs/design-shots/DSN1202A18-aiconnect-{before,after}.png`. 전체 `TaptionPlanTests` 3,587 통과·0 실패·26 건너뜀, 구조 지표·엔진 경계 통과.
+- DSN1202A19(대표 객관식 2026-12-02 「지도 위 요소도 다듬기」): DSN1202A18에서 뺀 지도 홈 요소 14개 파일(핀·사진 층·시간 막대·날짜 띠·라이브 지도·재생·지도 홈 보조·아래 막대·카운터 창·넓은 화면 배치·사이드바 메모). 시스템 회색 6곳 → `tpSecondary`, 짙은 테두리 11곳 → `tpLine`, 12pt 이상 bold 7곳 → `TaptionWeight.heading`. 11pt 이하 bold는 지도 타일 위 가독성 때문에 그대로. 배치·크기·동작 변화 없음(아래 막대 구성 그대로). 캡처 `docs/design-shots/DSN1202A19-maphome-{before,after}.png` — before는 지도 이름표가 덜 뜬 때 찍혀 지도 글자 차이는 변경 탓이 아님. 전체 `TaptionPlanTests` 3,587 통과·0 실패·26 건너뜀, 구조 지표·엔진 경계 통과.
+- TFB1202A01(대표 객관식 2026-12-02 「push하고 TestFlight」): main `fef9505c`까지 push 뒤 `release.sh --yes --request-id TFB1202A01` 종료 코드 0. 빌드 402, 처리 상태 VALID, 「TP Taption Plan 내부 테스트」 그룹 연결, 테스터 1명(`build/validation/TFB1202A01/testflight-report.json`, git 제외). 직전 전체 `TaptionPlanTests` 3,587 통과·0 실패. 서버 변경 없음.
+- DSN1202A20(대표 객관식 2026-12-02 「색만 앱 그림자색으로」): 남은 `.black` 그림자 18곳 중 목업 보드 3곳을 뺀 15곳(지도 아래 막대·핀·사진 층·날짜 띠·보조 보기·넓은 화면 패널·메뉴 패널·고양이 아이콘·여권책·여행 계획표)의 색만 `Color.tpShadow`로 바꿈. 진하기·크기·위치 그대로라 다크 모드는 같고 라이트에서만 앱 글자색 그림자. 캡처 `docs/design-shots/DSN1202A20-maphome-after.png`. 전체 `TaptionPlanTests` 3,586 통과·1 실패·26 건너뜀: 실패는 `SensorDayStoreTests.testThirtyDayAppColdAndWarmLoadP95StaysInteractive`(콜드 p95 500ms·웜 5ms 시간 기준)로, 다른 세션 컴파일 때문에 부하 평균 74~167일 때 단독 재실행 6번 중 2번 통과. 바꾼 파일은 UI 그림자 색뿐이라 이 시험 경로와 무관, 기준은 낮추지 않음. 재시험(DSN1202A20b, 부하 평균 15에서 시작): 전체 3,587 통과·0 실패·26 건너뜀. 구조 지표·엔진 경계 통과.
+- TFB1202A02(대표 객관식 2026-12-02 「push하고 TestFlight」): main `817f250a`까지 push 뒤 `release.sh --yes --request-id TFB1202A02` 종료 코드 0. 빌드 403, 처리 상태 VALID, 「TP Taption Plan 내부 테스트」 그룹 연결 확인(`build/validation/TFB1202A02/testflight-report.json`, git 제외). 직전 전체 `TaptionPlanTests` 3,587 통과·0 실패. 서버 변경 없음.
+- WSC1202A01(대표 지시 2026-12-02, 심사 Watch 스크린샷): Watch 앱은 실제 앱(빌드 403 안에 `com.taption.plan.watchkitapp`과 위젯 포함)이라 제거하지 않음. watchOS 27.2 시뮬레이터(Series 11 46mm)에서 견본 자료로 `docs/app-store-watch/` 3장(416×496, 알파 없음). 찍다가 찾은 버그: 바깥 `TimelineView(.everyMinute)` 안에 스스로 갱신하는 시간 글자가 있으면 CPU 약 98%로 화면이 굳음(활동이 있을 때의 「지금」 쪽, 「일정」 쪽). 시간 글자와 「상태」 쪽을 바깥이 넘겨준 시각으로 바꿈, 새 문구 1개 × 12개 언어. 고친 뒤 네 쪽 넘김·CPU 0.1~0.3%. 전체 `TaptionPlanTests` 3,588 통과·0 실패·26 건너뜀(미커밋 TAU1202A01 포함 상태). 실제 Apple Watch 확인 안 함. 빌드 403에는 수정 없음. 번역 파일에는 TAU1202A01 문구 14개도 함께 들어감.
+- TAU1202A01(대표 결정 2026-12-02 「차액만 여행 지출·수입」, 2026-12-03 「화면 확인 뒤 포함」): 여행 장부에 「남은 외화」 구역. 여행 마지막 날부터 다시 환전하면 차액만 여행 지출·수입으로 남고(나만), 되돌릴 수 있음. 「가지고 있기」는 이 기기에만. 시뮬레이터 견본(12,000엔 → 103,000원)에서 손실 5,000원·되돌리기·가지고 있기 확인, 입력 창 열기 4/4. 처음 한두 번은 누름이 먹지 않았고 원인은 확정 못 함(입력 창은 목록에 하나만 달도록 바꿈). 입력 창 구분선 고침. 전체 `TaptionPlanTests`: 1차 3,587 통과·1 실패(`SensorDayStoreTests.testForegroundLiveLocationPersistsEachRoutePointWithoutBatchDelay`, 146초, 원인 미확정), 2차 3,588 통과·0 실패·26 건너뜀. TaptionLedgerCore `swift test` 실패 0. 실기기 확인 안 함.
+- TFB1203A01(대표 지시 2026-12-03 「워크트리 클린 메인 커밋 푸쉬 후 … 404 테스트 플라이트에 올리고 베타 공유」): main `0fd473e5` push 뒤 `release.sh --yes --request-id TFB1203A01` 종료 코드 0. 빌드 404, 처리 `VALID`, 내부 그룹 연결 확인(`build/validation/TFB1203A01/testflight-report.json`, git 제외). 이어서 `external.py --build 404 --group <TP 지인 테스트>`(테스트할 내용 한국어 5항목). 읽은 상태: `betaReviewState` `APPROVED`·`externalBuildState` `IN_BETA_TESTING`·그룹 연결 참. 실기기·실제 Apple Watch 확인 안 함. 동행 위치는 꺼진 채. 서버 변경 없음.
+- TFB1203A02(대표 지시 2026-12-03 「지연 개선 넣어 405」 + 객관식 「한 대로 다시 시험」): PRF1202A01 커밋 3개를 main에 합쳐 `d09670f0` push, `release.sh --yes --request-id TFB1203A02` 종료 코드 0. 빌드 405, 처리 `VALID`, 내부 그룹 연결 확인. 이어서 `external.py --build 405 --group <TP 지인 테스트>`(테스트할 내용 한국어 5항목): `betaReviewState` `APPROVED`·`externalBuildState` `IN_BETA_TESTING`·그룹 연결 참. 전체 `TaptionPlanTests`: 병렬 1차 1 실패(`testThirtyDayAppColdAndWarmLoadP95StaysInteractive` 두 번째 읽기 7.09ms, 따로 10번 중 9번 통과), 병렬 2차 1 실패(`testInitialSceneDoesNotWaitForBootstrapNormalizationSave` 1초 초과, 따로 10번 모두 통과), 시뮬레이터 한 대로 3차 3,589 통과·0 실패·26 건너뜀. 실패 원인 미확정, 한도 그대로. 앞서 DSN1202A20에 「높은 부하 탓」이라고 적은 것도 확정된 원인이 아님. 빌드 405의 실기기 확인 안 함. 서버 변경 없음.
+- TFB1204A01(대표 지시 2026-12-03 「시험 끝나면 메인에 합치고 406 베타 배포」 + 객관식 「다시 잰 뒤 배포」·2026-12-04 「시험 고치고 배포」): PRF1202A01 커밋 4개(`c03b0944`까지, 앱 켜기 변경 제외)를 main에 합치고 `fd8ddb8a` push, `release.sh --yes --request-id TFB1204A01`로 빌드 406, 처리 `VALID`, 내부 그룹 연결 확인. 이어서 `external.py --build 406 --group <TP 지인 테스트>`(테스트할 내용 한국어 5항목): `APPROVED`·`IN_BETA_TESTING`·그룹 연결 참. 전체 `TaptionPlanTests` 시뮬레이터 한 대: 1차 3,594 통과·1 실패·26 건너뜀(`testMovingAStopWithACalendarFixedDetailAsksThenMovesEverythingInTheApp`, 시험에 적힌 2026-12-04가 오늘이 되어 앱이 지금 시각 뒤에 놓음, 앱 코드와 무관) → 시험 날짜를 2099년으로 바꾼 뒤(`TravelDayBoardTests` 17건 통과) 2차 3,595 통과·0 실패·26 건너뜀, 구조 지표·경계 검사 통과. 빌드 406의 실기기 확인 안 함. 서버 변경 없음.
+- PRF1202A01 합침(대표 지시 2026-12-04 「눈으로 본 뒤 합치기」): 시뮬레이터에서 저장해 둔 오늘이 홈 첫 장면부터 보임, 파일이 백업에서 빠짐, 앱 잠금을 켜면 바로 지워짐, 「모든 데이터 삭제」 뒤 파일 0개를 확인하고 `a799fe97`·`2675ffc1`을 main에 합침. 합친 뒤 전체 시험 1차는 구매 시험에서 4시간 멈춰 끊음(시뮬레이터를 다시 켜니 그 시험 통과), AirPods 시험 실패는 시뮬레이터에 남은 전체 삭제 시각 탓(지우니 통과). 전체 결과는 아래 LCK1204A01과 같은 코드로 냄. 아이폰이 잠긴 동안의 파일 보호는 시뮬레이터로 볼 수 없어 확인 못 함.
+- LCK1204A01(대표 지시 2026-12-04 「시험 끝나면 잠금 문제부터 고쳐」): 잠금 화면을 시트·안내창보다 위의 별도 창에 띄움(`AppLockWindowPresenter`). 잠긴 동안 시작 질문을 미루고, 비밀번호·잠금 설정 변경을 막음. 앱 전환 화면에서도 열린 시트를 가림. 시뮬레이터(BOKKI-STL)에서 봄: 켤 때 비밀번호 칸이 바로 뜨고 「미확인 시간」 안내는 푼 뒤에 뜸, 설정 창·안내창을 연 채 나갔다 와도 다 가려지고 풀면 그대로 있음, 비밀번호·Face ID로 풀림. 눈으로 본 뒤 창 닫기를 `DispatchQueue`에서 `Task`로 한 줄 바꿈(구조 지표, 화면으로 다시 보지 않음, 단위 시험 통과). 새 시험 3건. 전체 1·2차 3,610 통과·2 실패(`LastDayStoreTests`가 시뮬레이터에 남은 잠금 설정을 읽음) → 시험이 빈 설정을 쓰게 바꾼 3차 3,612 통과·0 실패·26 건너뜀, 구조 지표·경계 검사 통과. 실기기·VoiceOver·아이패드 확인 안 함.
+- 검증(STY1129A01): 전체 `TaptionPlanTests` 3,544건(건너뜀 26) 실패 0, 새 `StayIngestTests` 4건, 패키지 TaptionPlanStore `swift test` 41건 통과, 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과.
+- 검증: 앱 `TaptionPlanTests` 전체 3,497건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 지운 시험 3건 빠짐). `TaptionPlanCore`·`TaptionMapCache`·`TaptionPlanStore`·`TaptionDayEngine` 빌드·시험, 구조 지표·경계 검사 통과.
+
+## 심사·개인정보 2차 (2026-11-28, ASR1128A01~05, 대표 「남은 액션아이템 전부 실행」 웨이브 1)
+
+- ASR1128A01: `PrivacyInfo.xcprivacy`에 DiskSpace 사유 `E174.1`(시즌 팩 내려받기 전 공간 확인, `SeasonPackDownloader.swift:88`)과 수집 항목 건강·피트니스(앱 기능, 연결 안 함·추적 안 함)를 더함. 걸음·수면이 외부 AI 연결 때 중계 서버로 가기 때문.
+- ASR1128A02: 「공통 규칙」 화면의 「(초안)」 표시 2곳을 뺌(개인정보처리방침 확정 d5b61252에 맞춤). 12개 언어 번역도 같은 뜻으로 고침.
+- ASR1128A03: 외부 AI(ChatGPT·Claude·Gemini·피클·Cue·Muse·기타)를 처음 연결할 때 그 AI가 읽는 내용(하루 기록, 걸음·수면, 가계부, 공유 수준에 따른 장소 이름, 좌표·경로·주소·사진·센서 원본 제외, 중계 서버·보관 기간, 끊기)을 보여 주고 동의를 받은 뒤에만 연결 안내·키·코드가 보임(`AssistantExternalConsent.swift`). 이미 연결된 AI는 다시 묻지 않음. 대표 결정(2026-11-28 객관식): 걸음·수면은 지금처럼 보내고 이 화면에 밝힘. `PRIVACY.md` 「AI 연결」 문단에 걸음 수·수면 시간과 동의 문장을 더함.
+- ASR1128A04: 여권 시연 도장 단추와 장소 도감 숨은 시험 모드(제목 다섯 번)는 디버그·TestFlight에서만 보임(`AppDistribution`, `AppTransaction` 환경으로 가름, 확인 못 하면 정식으로 봄). 대표 결정(2026-11-28 객관식, PAS1125A01): 「TestFlight까지만 보이기」. 진단 로그·위치 원본 올리기는 사용자가 누를 때만 보내고 화면에 밝혀 두어 그대로 둠.
+- ASR1128A05: 시험 `AssistantExternalConsentTests` 4건(AI마다 동의, 연결된 AI는 묻지 않음, 걸음·수면·좌표 제외 문구, App Store에서만 시연 숨김).
+- 검증: 앱 `TaptionPlanTests` 전체 3,500건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 새 4건). Release 쪽 `AppDistribution` 분기는 `swiftc -typecheck`로 따로 확인. 구조 지표·경계 검사 통과, l10n 실패 0(새 문구 11개 × 12개 언어). 화면 눈 확인은 아직.
+
+## 벡터 지도 오프라인 저장 패키지화 (2026-11-28, PKG1128A08, 대표 「오프라인 벡터 타일도 패키지화 진행」)
+
+- 옮긴 것(동작 불변): 타일·자원 주소 키(`OfflineVectorKey`·`OfflineVectorTileID`), 상한(`OfflineVectorLimits`), 파일 저장소(`OfflineVectorTileStore`, 7일 갱신·기간/LRU 정리), 연결 판정(`OfflineVectorNetworkPath`·`OfflineVectorNetworkStatus`), 받기 약속(`OfflineVectorFetching`), 저장본 우선 캐시(`OfflineVectorTileCache`) → 새 `Packages/TaptionMapCache`(Foundation·Network·Synchronization만 씀).
+- 앱에 남긴 것: MapLibre 가로채기 `OfflineVectorTileURLProtocol`, 가로채기를 뺀 받기 세션 `OfflineVectorHTTPFetcher`, 설치·백그라운드 멈춤 떼기 `OfflineVectorMap`, 앱 하나뿐인 `OfflineVectorTileCache.shared`(앱 확장). 앱은 `Core/OfflineVectorTileCache.swift`의 `@_exported import TaptionMapCache`로 본다.
+- 시험: 저장소·캐시 시험 18건을 패키지로 옮김(`Packages/TaptionMapCache/Tests`), 받기 세션 확인 1건은 앱 `OfflineVectorMapInstallTests`로 남김.
+- 경계·CI: 경계 검사 5번에 `TaptionMapCache` 추가, 로직 패키지 금지 목록에 `MapLibre` 추가, CI `packages` 잡에 추가.
+- 검증: 패키지 `swift test` 18건 실패 0. 앱 `TaptionPlanTests` 전체 3,496건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17, 옮긴 18건 빼고 새 1건 더함). `architecture-metrics.py --check` 통과, 경계 검사 통과, l10n 실패 0(xcstrings 변화 없음). 앞 커밋(PKG1128A07) CI 5개 잡 모두 통과.
+
+## 가계부 규칙 패키지화 (2026-11-28, PKG1128A07, 대표 「가계부 묶음도 패키지화 진행」)
+
+- 옮긴 것(동작 불변): 결제 문자 읽기(`LedgerMessageParser`·내 계좌 이름), AI가 보탠 읽기 규칙·받은 글함(`LedgerMessageRules`·`PaymentInbox`), 통행료 계산(`TollUnit`·`LedgerTollGate`·`LedgerTollKakao`·`LedgerTollRepeat`·`LedgerTollRoute`·`LedgerTollDiscount`, 바닥 목록·바로잡기), 메모 금액(`LedgerMemoAmount`·`LedgerMemoOptOut`), 돈 표기(`LedgerMoney`), 분류 짐작(`LedgerCategory.guess`) → 새 `Packages/TaptionLedgerRules`. 영수증 합계 낱말은 패키지에 두고 앱의 Vision 영수증 읽기가 그것을 쓴다. 받은 글함의 번호 가리기는 `AssistantRedaction.mask`를 바로 부른다(앞과 같은 함수).
+- 앱에 남긴 것: 장부 `LedgerBook`·검토함 `LedgerReviewStore`·이체 제목 고치기, 영업소·요금 기기 캐시와 실행기(중계 호출), 영수증·화면 캡처 Vision 읽기, 받은 글함 화면, 단축어 인텐트, 교통비(`CoreLocation`).
+- 경계·CI: 경계 검사 5번에 `TaptionLedgerRules` 추가, CI `packages` 잡에 추가, 패키지 시험 3건(카드 문자·메모 통화·영업소 코드 중복). 영업소 바닥 목록 생성기(`scripts/toll-units-bundle.mjs`)는 새 경로에 `public`으로 쓴다.
+- 검증: 패키지 `swift test` 3건 실패 0. 앱 `TaptionPlanTests` 전체 3,513건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17). `architecture-metrics.py --check` 통과, 경계 검사 통과, l10n 실패 0(xcstrings 변화 없음). 앞 커밋(PKG1128A01~06) CI 5개 잡 모두 통과.
+
+## 앱 로직 패키지화 — 지하철·하루 엔진·진단 (2026-11-28, PKG1128A01~06, 대표 「최대한 리팩토링 및 라이브러리화, 패키지화 진행」)
+
+- 옮긴 것(동작 불변): 이동 수단 판정·지하철 노선표·경로·근거 문턱 → 새 `Packages/TaptionTransit`(A01). 위젯이 함께 쓰는 기록 규칙·표시 엔진·제품 범위·삭제 울타리 → `TaptionPlanStore/Shared/`, 언어 표 → `TaptionPlanStore/Language/`(A02·A03). 진단 로그·gzip·iCloud 내보내기 → 새 `Packages/TaptionDiagnostics`(앱·위젯, A04). 백업·하루 판정·체류 분류·수면·층·계획 등 앱 엔진 약 80파일 → 새 `Packages/TaptionDayEngine`(A05). `TimeSpan.overlapsMostly`는 `TaptionPlanCore`로.
+- 앱에 남긴 것: CoreMotion을 쓰는 `PlaceHeightSampler`(층 보정에서 분리), `SubwayAlighting`, 하루 재생 투영, 앱 전용 저장(SwiftData)·네트워크 잎 파일.
+- 경계·CI(A06): 세 패키지는 화면·기기 프레임워크 import 금지(`check-app-engine-import-boundary.sh` 5번). CI `packages` 잡에 `TaptionLedgerCore`·`TaptionTransit`·`TaptionDiagnostics`·`TaptionDayEngine` 추가, 새 패키지마다 단독 시험(gzip·로그 가림, 일과 우선순위, 지하철 경로).
+- 줄 예산: `SubwayCatalog`·`TravelModeClassifier+Stages`가 공개 init 때문에 1,200줄을 넘어, 패키지 밖에서 안 쓰는 값 타입 10개를 `internal`로 두고 생성 init을 뺌(1,145·1,160줄).
+- 검증: 패키지 `swift test` — Transit 3, DayEngine 2, Diagnostics 3, LedgerCore 8, PlanCore 90, PlanStore 27건 실패 0. 앱 `TaptionPlanTests` 전체 3,513건(건너뜀 26) 실패 0(시뮬레이터 iPhone 17). `architecture-metrics.py --check` 통과, 경계 검사 통과, l10n 실패 0(xcstrings 변화 없음, 위치만 갱신).
+
+## 코드 리뷰 남은 지적 수정 (2026-11-26, REV1126A02, 대표 「나머지 고쳐줘」)
+
+- 고친 것(서버): AI 동시 1건 잠금은 잠근 요청만 푼다. 폴백은 28초 안에 끝내고(남은 시간 6초 미만이면 횟수 없이 돌려둠) 앱이 끊어도 `waitUntil`로 마무리한다. 낸 명령이 모두 버려진 일은 차감하지 않는다. 만료·시간 초과·넘침 일의 따로 둔 원문(`origin`)을 지운다. 학습 동의를 거두면 올라온 일의 학습 표시를 지우는 `POST /tasks/learning-off`(주인 키).
+- 고친 것(앱, 미니 채팅): 맡겨 둔 말 처리가 겹쳐 돌지 않고 확인 대기·보내는 중에는 멈춘다. 처리한 말의 [메모로 저장] 칩을 치운다. 마이크를 연 뒤에 처리한다. 답이 늦어 끊기면 같은 요청 ID로 [다시 보내기]. 마이크는 누르고 있는 동안 침묵 자동 멈춤을 끄고 떼면 보낸다. 대화 삭제가 검색 결과 카드도 지운다. 음성 실패 학습은 아무것도 못 한 말 뒤에 닮은 말을 다시 한 때만. 이동 질문에서 빈 하루가 오면 두 번 더 읽는다.
+- 고친 것(앱, 기타): AI가 바꾼 이동 수단은 사용자 교정 표본·학습에 넣지 않는다. 이미 가계부에 넣은 결제 다듬기는 연결한 AI가 있을 때만 맡긴다. 편집기에 적용하지 않은 변경이 있으면 [+ 메모]를 끈다. 학습 동의 철회를 서버에 알린다. 이동 거리 판정은 지출·알림·일정·몸무게·「어제보다 오늘」을 빼고, 받아쓰기 겹침 제거는 낱말 단위이며 숫자는 남긴다. 위치 공백 잇기는 앞에 5분 이상 있었거나 대부분 정지일 때만, 15분 이상 걷기·반경 밖 표본이 있으면 잇지 않고, 겹치는 같은 곳 조각과 합친다. 미니 채팅 문맥 계산은 `MapHomeAICommandContext.swift`로 분리.
+- 검증: 서버 `npm test` 520건 실패 0(새 4건), 운영 콘솔 61건, `swift test`(TaptionAssistant) 42건, 앱 `TaptionPlanTests` 3,513건 실패 0(건너뜀 26, 2026-11-27 00시대 KST. 앞선 실행에서 컴파일 오류 1건, 이어서 시험 실패 2건 — 영어 「How far is …」 오판정과 받아쓰기 시험 예문 — 을 고친 뒤 통과), 구조 지표·엔진 임포트 경계·번역 검사 통과.
+- 추가 수정(대표 객관식 답 2026-11-26): 끝낸 서버 AI 답을 사용자 키로 암호화해 10분 두고 같은 요청 ID가 다시 오면 돌려줌(`reply:` DO, 알람 삭제, `PRIVACY.md` 문구 추가), 대신 처리는 대화와 다른 잠금(`ai-fallback`, 각 동시 1건), 상단 검색은 검색어·기록이 그대로면 앞 결과를 씀(시뮬레이터에서 기록 1만 건 검색 1회 0.040초, 앞 결과 100번 재사용 0.0003초).
+- 운영 DB(대표 승인 「1건 삭제」): 맡긴 일의 원문·결과 글이 든 외부 AI 학습 기록 1건 삭제(`ai_learning_events`, 삭제 1건 확인, 남은 38건은 내장 AI의 명령 패턴으로 건드리지 않음).
+- 남는 것: 대화와 대신 처리가 동시에 돌 때 마지막 1회 남은 한도는 한 번 더 쓰일 수 있음. 공개 개인정보 처리방침(웹) 반영은 대표 몫.
+- 확인 안 함: 서버 미배포·새 빌드 미업로드, 실기기(마이크 꾹 누르기 포함).
+- 배포(TFB1126A07, 2026-11-27 01시대): TestFlight 400 처리 VALID·내부 그룹 연결 확인(REV1126A02 포함, 커밋 52e2389e). 서버는 배포하지 않아 끊긴 답 다시 받기·폴백 잠금 분리·학습 동의 철회는 아직 동작하지 않음. 외부 베타에는 올리지 않음. 실기기 확인 전. 위 「새 빌드 미업로드」는 이 줄 이전의 상태.
+- 서버 배포(2026-11-27, 대표 지시 「서버배포」): 버전 98291452, 배포 전 `npm test` 520건 실패 0, 배포 뒤 인증 없는 `/ai/command`·`/ai/tasks/fallback`·`/tasks/learning-off`·`/ai/quota` 모두 401. D1 마이그레이션·키 변경 없음. 끊긴 답 다시 받기 등 실제 동작은 실기기 확인 전. 위 「서버 미배포」·「서버는 배포하지 않아」는 이 줄 이전의 상태.
+- 외부 베타(2026-11-27, 대표 지시 「베타 배포해」): 빌드 400을 「TP 지인 테스트」에 연결·심사 제출, 읽은 상태 `APPROVED`·`IN_BETA_TESTING`·그룹 연결 참. 위 「외부 베타에는 올리지 않음」은 업로드 때의 상태. 확인 결과는 아직 없음.
+
+## 코드 리뷰 심각 6건 수정 (2026-11-26, REV1126A01, 대표 「코드 리뷰 진행」·「심각 항목부터」)
+
+- 범위: faecd5bb·3d8abdea·c92df006·1946991a·4bc074e4 리뷰 지적 중 심각 6건.
+- 고친 것(앱): 연결한 외부 AI가 없거나 공유를 끈 때 공유 글을 먼저 메모로 남기고(`memoSaved`), 공유 「끔」·주 횟수 소진이면 폴백에 맡기지 않음.
+- 고친 것(서버): 폴백 명령 id를 일·순번에서 고정(다시 해도 한 번만 반영), 모델을 부르고 실패한 일은 3번까지만(`fallbackTries`, 이후 외부 AI 몫), 손대지 않는 일은 10건 상한에 세지 않음(최대 60건 살핌), 학습 패턴에서 일의 원문·결과 글 제거, 메모 확인 정규식은 메모를 저장 대상으로 묻는 말만(다른 저장 대상·짧은 대답 제외), `memoSaved` 알림은 일정만.
+- 검증: 서버 `npm test` 516건 실패 0(새 5건), 운영 콘솔 61건, 앱 `TaptionPlanTests` 3,509건(건너뜀 26) 실패 0(새 1건), 구조 지표·엔진 임포트 경계 통과.
+- 확인 안 함(수정 시점): 서버 미배포·새 빌드 미업로드, 실기기. 이미 쌓인 학습 기록의 원문은 지우지 않음(삭제는 대표 승인 사안). 리뷰의 나머지 지적(마이크 꾹 누르기, 연결 복귀 처리, 위치 공백 체류, 이동 거리 판정, 받아쓰기 중복 제거, AI 이동 수단의 학습 전송, 공용 잠금 등)은 아직 고치지 않음.
+- 서버 배포(2026-11-26, 대표 지시 「둘 다 배포해」): `wrangler deploy` 성공, 버전 `7f1f026b…` → `8562d16d…`. 마이그레이션·비밀값 변경 없음. 인증 없는 `/ai/command`·`/ai/tasks/fallback`·`/ai/quota` 401 확인.
+- 배포(TFB1126A06): TestFlight 399 처리 VALID·내부 그룹 연결 확인(REV1126A01 포함). 외부 베타에는 올리지 않음. 실기기 확인 전.
+- 외부 베타(2026-11-26, 대표 지시 「베타 배포해」): 빌드 399를 「TP 지인 테스트」에 연결·심사 제출, 읽은 상태 `APPROVED`·`IN_BETA_TESTING`·그룹 연결 참. 위 TFB1126A06 줄의 「외부 베타에는 올리지 않음」은 업로드 때의 상태. 확인 결과는 아직 없음.
+
+## AI 답 지연 안내·메모 확인 단추 (2026-11-26, AIT1126A01, 대표 보고 「기본 ai 안되는데」·「둘다 고쳐」)
+
+- 관찰: 16:25:40 `/ai/command` 작업 하나가 끝나지 않은 채 남음(D1 상태만 읽음). 화면은 「연결이 없어」, 다음 말은 「AI가 바빠요」. 16:29:59 재시도는 6.5초 만에 200. 16:25의 까닭(모델 지연·휴대폰 연결)은 로그가 없어 확정하지 못함.
+- 코드의 약점(확인): 앱 대기 35초보다 서버 처리(공급자마다 25초·재시도)가 길 수 있고, 끊기면 락(60초)이 남을 수 있음. 명령 없이 「메모를 남길까요?」만 답하면 확인 단추가 없음.
+- 고친 것(서버): 처리 상한 28초·공급자별 시간 나눔·504 `ai_timeout`, `waitUntil`로 마무리해 락 해제, 메모를 묻기만 한 답에 `addMemo` 확인 명령을 붙이고 프롬프트에 규칙 추가. (앱): 시간 초과·504는 「AI 답이 늦어지고 있어요」(오프라인 큐에 넣지 않음), 새 문구 1개 12개 언어.
+- 검증: 서버 `npm test` 511건 실패 0(새 3건), `TaptionAssistant` 패키지 41건 통과(새 1건), 앱 `TaptionPlanTests` 3,508건(건너뜀 26) 실패 0, 구조 지표·엔진 임포트 경계·번역 검사 통과. 첫 전체 실행은 맥 부하에서 `testInitialSceneDoesNotWaitForBootstrapNormalizationSave`의 1초 대기 1건이 실패했고, 다시 돌려 통과.
+- 확인 안 함: 실서버·실기기에서의 지연 안내와 확인 단추. 폴백(`/ai/tasks/fallback`)이 같은 락을 쥐는 동안 말이 「AI가 바빠요」가 되는 경우는 이번에 고치지 않음.
+- 배포(TFB1126A05): TestFlight 398 처리 VALID·내부 그룹 연결 확인(AIT1126A01의 앱 변경 포함). 외부 베타에는 올리지 않음. 당시 서버는 미배포.
+- 서버 배포(2026-11-26, 대표 지시 「서버배포」): `wrangler deploy` 성공, 버전 `fe2a9d2b…` → `7f1f026b…`. 마이그레이션·비밀값 변경 없음. 인증 없는 `/ai/command`·`/ai/tasks/fallback`·`/ai/quota` 401 확인. 실제 말에 대한 응답은 대표 확인 전.
+- 외부 베타(2026-11-26, 대표 지시 「베타 배포해」): 빌드 398을 「TP 지인 테스트」에 연결·심사 제출, 읽은 상태 `APPROVED`·`IN_BETA_TESTING`·그룹 연결 참. 위 TFB1126A05 줄의 「외부 베타에는 올리지 않음」은 업로드 때의 상태. 대표 확인 결과는 아직 없음.
+
+## 복희 AI 2단 구조 남은 작업 (2026-11-26, AIG1126A01, 대표 「AI2 단 구조 진행. 질문있으면 객관식으로」)
+
+- 서버: 외부 AI 우선 → 10분 안에 안 맡으면 Pro·서버 AI 동의자만 내장 AI가 처리(앱이 `POST /ai/tasks/fallback`을 부름, 횟수 차감 제한 없음 — 대표 결정), 명령은 `keyID builtin`·`source built_in_ai`. 외부 AI 결과도 학습 동의 시 봉인 기록. `/ai/admin/stats`에 주·평생 사용, 4주 추세, 소진, 승격 후보. 커밋 1946991a.
+- 앱: 동의 v2(문구를 보내는 문맥·횟수·Pro 폴백·학습 범위에 맞춤, `PRIVACY.md` 같은 내용), 설정 「서버 AI 동의」, builtin 명령은 서버 AI 동의 때만 받음, 「…메모해줘」 꼬리말 메모, 지금 위치 메모, 음성 다시 말하기·이동 수단 고침 오답 노트, 받아쓰기 힌트, 마이크 꾹 누르기, 네트워크 복귀 시 맡겨 둔 말 처리, 상단 검색 내 이동·체류 시간·메모 태그·캘린더 일정, 여행 가안 배지·미니 채팅 미리보기, 기록 질문 원본 카드, 활동 편집기 [+ 메모].
+- [8] 전체 메모 모아보기: 왼쪽 위 할 일 판 「메모」 탭이 이미 있어 바꾸지 않음.
+- 검증: 전체 `TaptionPlanTests` 3,506건(건너뜀 26) 실패 0(2026-11-26, 시뮬레이터 `99AC6F35…`), 새 시험: 앱 4건(검색 이동·체류·태그, 여행 가안 미리보기, 원본 카드, 활동 메모 시각)·받아쓰기 힌트·캘린더 검색, 패키지 `AITaskFallbackTests` 8건·메모 꼬리말. `TaptionAssistant` 패키지 시험, 서버 `npm test` 508건, 운영 페이지 61건, 구조 지표·엔진 임포트 경계·번역 검사(실패 0) 통과.
+- 합친 트리(PLG1126A01 포함) 재시험: `TaptionPlanTests` 3,508건(건너뜀 26) 실패 0.
+- 배포(TFB1126A04): TestFlight 397 처리 VALID·내부 그룹 연결 확인(AIG1126A01·PLG1126A01 포함). 외부 베타에는 올리지 않음.
+- 외부 베타(2026-11-26, 대표 지시 「베타까지 배포」): 빌드 397을 「TP 지인 테스트」에 연결·심사 제출, 읽은 상태 `APPROVED`·`IN_BETA_TESTING`·그룹 연결 참. 대표 확인은 아이폰 18에서 대표가 직접(에이전트는 설치·시험하지 않음). 아직 결과 없음.
+- 서버 배포(2026-11-26, 대표 객관식 「지금 배포」): 서버 버전 `fe2a9d2b`, 마이그레이션·비밀값 없음. `/ai/tasks/fallback`·`/ai/command`·`/ai/admin/stats` 인증 없이 401 확인.
+- 남은 것: 실기기 — `## 실기기 확인 목록` AIG1126A01 줄.
+
+## 위치가 끊긴 회사 체류 (2026-11-26, PLG1126A01, 대표 「8시 58분까지 업무를 했는데 업무·회사가 안 찍힌다」)
+
+- 증거: 아이폰 18 Pro Max에서 대표가 만든 「어제·오늘 원본」을 USB로 읽음(원본은 저장소에 넣지 않음). 11/25 18:16:46부터 21:01:30까지 위치 표본이 하나도 없고, 앞뒤 표본은 모두 회사 중심에서 40m 안. 설치·시험은 하지 않음.
+- 원인: 체류 판정은 표본이 90분 넘게 비면 끊음. 앞 조각(18:10–18:16)은 15분 미만이라 버려져 장소가 비고, 장소가 없어 대분류가 업무가 되지 않음. 위치가 끊긴 까닭(실내 정지 중 iOS 위치 중단)은 추정.
+- 수정: 빈 시간(90분 초과·6시간 이하)의 앞뒤가 같은 등록 지점이고 그사이 자동차·자전거 움직임이 없으면 그곳 체류로 이음(식당 제외).
+- 검증: 어제 원본 재생에서 18:01–21:01 회사·문맥 업무(회사 좌표·반경은 같은 날 낮 체류로 대신함). 새 시험 2건, 전체 `TaptionPlanTests` 3,502건(건너뜀 26) 실패 0(2026-11-26, 시뮬레이터 `99AC6F35…`). 구조 지표·엔진 임포트 경계 통과.
+- 확인 안 함: 새 빌드 설치 뒤 저장된 11/25 화면이 다시 계산되는지, 직접 고친 구간, 6시간 넘는 공백.
+- 배포(TFB1126A03): TestFlight 396 처리 VALID·내부 그룹 연결 확인(PLG1126A01 포함). 첫 시도(TFB1126A02)는 빌드 볼륨 공간 부족으로 아카이브 실패, 파일 삭제 없이 다시 올림. 외부 베타에는 올리지 않음. AIG1126A01 변경은 이 빌드에 없음.
+
+## 음성 입력 중복·하루 이동 거리 답변 (2026-11-26, VOI1126A01, 대표 「음성인식이 두 번 씹히고」·「어제 이동 거리가 측정이 안 된다고 나온다」)
+
+- 이동 거리 원인: 「어제 이동거리」는 서버 AI로 갔는데, 함께 보내는 오늘·어제 요약에 이동 거리·수단별 이동 값이 없음. 수정: 오늘·어제의 이동 거리·시간·걸은 시간 질문은 기기 안에서 답함(거리는 하루 카드와 같은 합계, 이동 시간은 확정한 날의 저장값 우선, 없으면 그날 기록에서 계산). 서버 변경 없음.
+- 음성 중복: 인식 작업 안에서 구간이 바뀐 뒤 새 구간이 앞 구간 끝말(네 글자 이상)을 다시 들려주면 한 번만 남김. 인식 중간값 기록이 없어 원인은 화면 문장으로 한 추정.
+- 검증: 전체 `TaptionPlanTests` 3,500건(건너뜀 26) 실패 0(2026-11-26, 시뮬레이터 `99AC6F35…`), 새 시험 3건. `TaptionAssistant` 패키지 시험, 구조 지표·엔진 임포트 경계·번역 검사 통과.
+- 확인 안 함: 실기기 음성 인식, 실제 기록으로 한 답변 숫자와 하루 카드의 일치. 앱 데이터베이스와 실시간 진단 기록은 USB로 읽을 수 없어 보지 못함. 다른 날짜(그제·지난주)의 이동 질문은 이전과 같음.
+- 배포(TFB1126A01): TestFlight 395 처리 VALID·내부 그룹 연결 확인(VOI1126A01 포함). 업로드 뒤 목록에 보이기까지 약 55분이 걸려 대기·연결·검증을 한 번 이어서 실행. 외부 베타에는 올리지 않음.
+
+## iPhone·Watch 반복 충돌 (2026-11-25, CRS1125A01, 대표 「아이폰18에서 bokki plan 계속 충돌난다」)
+
+- 증거: 아이폰 18 Pro Max에서 USB로 읽은 충돌 기록. iPhone 빌드 393이 21:52·21:53에 TCC 종료(「NSAppleMusicUsageDescription 필요」). 연결된 Watch의 충돌 기록(빌드 363~393) 중 85건이 같은 곳(`flushPendingAmbientOutbox`의 전송 실패 처리)에서 SIGTRAP. 기기에는 설치·시험을 하지 않음.
+- iPhone 원인: `AirPodsActivityService`가 `MPMusicPlayerController.systemMusicPlayer`를 부름(OPT1102A01에서 재생 알림 구독을 더함). AirPods 연결 때 타는 길. 수정: 시스템 플레이어 접근과 알림 구독을 제거.
+- Watch 원인: `@MainActor` 작업 안의 `sendMessage` 실패 클로저가 MainActor를 물려받았는데 WatchConnectivity가 백그라운드 대기열에서 부름. 수정: `@Sendable` 표시.
+- 동작 변경: 다른 앱의 음악 재생은 AirPods 기록에 남지 않음(앱 자체의 재생 정보와 통화는 그대로). 되살리려면 `NSAppleMusicUsageDescription`과 권한 요청이 필요(대표 결정).
+- 검증: 전체 `TaptionPlanTests` 3,497건(건너뜀 26) 실패 0(2026-11-25 22:16, 시뮬레이터 `99AC6F35…`), 새 시험 1건(권한 문구 없이 음악 보관함 API를 쓰지 않음). 구조 지표·엔진 임포트 경계 통과.
+- 확인 안 함: 실기기에서 충돌이 사라졌는지(AirPods·Watch), Watch 클로저는 단위 시험이 없음. 별건: 2026-11-23 빌드 374의 백그라운드 전환 중 종료 1건(MapLibre, 5초 초과)은 이번에 고치지 않음.
+- 배포(TFB1125A06): TestFlight 394 처리 VALID·내부 그룹 연결 확인(CRS1125A01 포함). 외부 베타에는 올리지 않음.
+
+## 여행 재생 실제 경로·이동 수단 (2026-11-25, TRP1125A01, 브리지 20261125-1345)
+
+- 일정 사이 구간에 이동 수단(도보·대중교통·지하철·버스·기차·택시·자동차·항공)을 표시: 가져오기 미리보기, 일정 목록의 구간 줄, 홈 지도 재생·시각 훑기의 아래 배지. 값은 사이의 `transfer` 일정(제목 우선), 다음 일정의 `travelMode` 순.
+- 홈 지도의 계획 선을 구간별로 나눠 `MKDirections` 길로 그리고(수단별 색) 화랑이가 그 길을 따라감. 도보는 보행 길, 자동차·택시·버스·대중교통은 도로 길(Apple 길찾기가 대중교통 선을 주지 않아 대신함), 지하철·기차·항공·300km 초과·30m 이하·실패는 곧은 선(대권 항로는 안 함).
+- 길은 좌표(소수 4자리)+수단 키로 메모리에만 캐시. 실패한 구간은 앱을 다시 켜기 전에는 다시 묻지 않음.
+- 저장 항목 `TravelTripItem.travelMode`·`travelMinutes` 추가(없으면 키를 쓰지 않음). 전에 가져온 여행은 다시 가져오기 전에는 수단이 없음(transfer 제목·항공편 종류는 동작). 공유 방에는 수단을 싣지 않고 기기의 값을 지킴.
+- 동작 변경: 항공 구간은 비행 시간 동안 이동하고, 장소 사이의 transfer 일정 핀은 재생 길에서 뺌. 기록이 있는 날의 재생은 그대로이며 계획 선만 길을 따라감. 여행 화면의 지도는 이번에 바꾸지 않음.
+- 함께 고침: 여행 화면(어두운 모드)에서 연 「AI로 여행 계획 만들기」의 제목·일정 글자가 밝은 바탕에 흰색으로 나와 보이지 않던 것을 기본 글자색 지정으로 고침.
+- 검증: 전체 `TaptionPlanTests` 3,496건(건너뜀 26) 실패 0(2026-11-25 14:32, 시뮬레이터 `99AC6F35…`), 새 시험 6건. 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과. 시뮬레이터에서 서울·인천 공개 명소 시험 일정으로 미리보기의 택시·25분, 목록의 「택시 25분」 줄, 홈 지도 11:24의 택시 장면·배지와 도로 길, 14:24의 지하철 장면·배지 확인.
+- 확인 안 함: 실기기, 재생 단추로 이어서 돌리기, 도보·버스·항공 구간의 화면, 네트워크가 끊긴 화면, 카카오·구글·오프라인 지도의 선.
+- 배포(TFB1125A05): TestFlight 393 처리 VALID·내부 그룹 연결 확인(TRP1125A01 포함). 외부 베타에는 올리지 않음.
+
+## 여권 시연 도장 (2026-11-25, PAS1125A01, 브리지 20261125-1330)
+
+- 여권 시트 왼쪽 위 도장 단추: 누를 때마다 시연 도장 하나를 찍고 그 쪽으로 옮김, 길게 누르면 「찍기·지우기」 메뉴. 순서는 경복궁·인천 차이나타운·남산·월미도·창덕궁·송도 센트럴파크, 그다음 도감 순서의 안 찍힌 곳.
+- 시연 도장은 시트의 메모리에만 두고 실제 도장 뒤에 붙임. 방문 장부·`MapHomePlaceBookTestMode`에 쓰지 않음. 시트를 닫으면 사라짐. 시연 도장은 눌러도 날짜 이동을 하지 않음.
+- **출시 빌드에도 단추가 보임**(Debug 전용이 아님). App Store 출시 전에 남길지 대표 확인.
+- 검증: 시뮬레이터 `99AC6F35…` `InkWashThemeTests` 64건(건너뜀 1) 실패 0, 전체 `TaptionPlanTests` 3,490건(건너뜀 26) 실패 0(2026-11-25 13:47). 새 시험 4건. 화면: `-passportPreview -passportBook`으로 한 번 누름 → 2쪽으로 이동해 도장, 길게 눌러 지우기 → 사라짐. 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과.
+- 확인 안 함: 눌려 찍히는 움직임·햅틱·동작 줄이기(실기기), 실제 홈에서 연 여권.
+- 배포(TFB1125A04): TestFlight 392 처리 VALID·내부 그룹 연결 확인(PAS1125A01 포함). 외부 베타에는 올리지 않음.
+
+## 항공 알림 자동 카드 1차 (2026-11-25, FLT1125A01, 대표 「C-9부터 진행」, 브리지 20261120-1820 C-9)
+
+- 광고 알림(`(광고)`·`[광고]`, 전각 포함)은 항공 알림으로 읽지 않음.
+- 결제가 아닌 항공 알림은 AI에게 맡기기 전에 항공편 카드 처리로 보냄(`PaymentTextCapture.routeFlightAlert`). 가계부에는 넣지 않음. 단축어의 결제 트리거 낱말에 걸리지 않는 예약 알림톡은 여전히 이 길로 오지 않음.
+- 편명 조회의 인천 고정을 없애고 글에 적힌 출발·도착 공항만 물음. **노선이 없는 SMS 사전 안내는 이제 자동 조회를 하지 않음**(지시서 「공항을 모르면 조회하지 않는다」).
+- 안 한 것: 문자·알림 병합, AI 판정, 초안 확인, 여행 자동 생성, 되돌리기, 단축어 낱말, 서버·실기기 확인.
+- 검증: `TaptionRouteEngine` 패키지 `swift test` 165건 통과. 시뮬레이터 `99AC6F35…` 전체 `TaptionPlanTests` 3,486건(건너뜀 26) 실패 0(2026-11-25 09:47). 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과.
+- 배포(TFB1125A03): TestFlight 391 처리 VALID·내부 그룹 연결 확인(RFT1125A05·CIF1125A01·FLT1125A01 포함). 외부 베타에는 올리지 않음.
+
+## 코덱 쓰기 속도 시험 잡음 (2026-11-25, CIF1125A01, 브리지 20261125-0840)
+
+- 시험 파일 한 곳만 고침(`git diff --stat`: `TaptionStoreColumnCodingTests.swift` 5줄 추가·1줄 삭제), 제품 코드 변경 없음.
+- 시뮬레이터 `99AC6F35…` `TaptionStoreColumnCodingTests` 11건 실패 0: 환경 변수 없이 쓰기 121.6 → 98.8ms(1.23×)·읽기 64.5 → 58.9ms(1.10×), `TEST_RUNNER_CODEC_BENCH=1`로 쓰기 115.6 → 90.1ms(1.28×)·읽기 73.4 → 74.6ms(0.98×).
+- 이 변경 뒤 전체 `TaptionPlanTests`는 다시 돌리지 않음(직전 커밋에서 3,484건 실패 0). CI 실행 45519257746(커밋 `18212407`): `app-tests` 3,483건(건너뜀 27) 실패 0, `codec 1,000행 쓰기 153.1ms → 128.5ms (1.19×), 읽기 90.0ms → 88.2ms (1.02×)`. `relay`·`architecture`·`app`·`packages` 잡도 성공.
+
+## Watch 수신 함수 나누기 (2026-11-25, RFT1125A05, 대표 「receiveEnvelope 분리」)
+
+- `AppleWatchConnectivityService.receiveEnvelope`(254줄)를 종류별 수신 함수로 분리. 동작 변경 없음(`REFACTOR_TOP20.md` 결과 8).
+- 새 `WatchEnvelopeReceiveTests` 11건: 분리 전 원본과 분리 후 모두 통과. 워치 실기기 확인은 하지 않음.
+- 검증: 시뮬레이터 `99AC6F35…` 전체 `TaptionPlanTests` 3,484건(건너뜀 26) 실패 0(2026-11-25 09:33). 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과
+
+## 이동 판정 함수 쪼개기·지하철 길 순서 고정 (2026-11-25, RFT1125A04, 대표 「네, classify부터」)
+
+- `TravelModeClassifier.classify`(839줄)를 단계 함수로 분리(`REFACTOR_TOP20.md` 결과 7). 본문 줄은 옮기기만.
+- 원래 있던 흔들림 수정: 비용이 같은 지하철 길을 실행마다 다르게 고르던 것을 이웃 역 정렬로 고정.
+- 새 `TravelModeClassifierGoldenTests` 3건(1,500개 입력 결과 고정·모든 수단 포함·이웃 순서 고정), 분리 전(순서 고정만)·후 각 3회 일치.
+- 검증: 시뮬레이터 `99AC6F35…` 전체 `TaptionPlanTests` 3,473건(건너뜀 26) 실패 0(세 번째 실행, 08:49~08:56). 앞의 두 실행은 시스템 부하(첫째 약 19~32, 둘째 최고 127) 속에서 속도 시험이 1건씩 실패(`testColumnCodecIsFasterThanTheLegacyJSONPath`, `testThirtyDayAppColdAndWarmLoadP95StaysInteractive`, 서로 다른 시험). 구조 지표·엔진 임포트 경계·번역 점검(실패 0) 통과. 이 변경이 든 개발 서명 Release 빌드를 아이폰 11 Pro에 설치해 번들 389 확인(실행·기능 확인 전)
+- 배포(TFB1125A02): TestFlight 390 처리 VALID·내부 그룹 연결 확인. 외부 베타 그룹에는 올리지 않음(취침 중 지시가 내부 그룹만 허용해 보류).
+
+## 글꼴 호출 짧게 (2026-11-25, RFT1125A02, 대표 취침 중 판단)
+
+- `Font.tp(N, W)` 도우미로 같은 식 558곳(79개 파일)을 바꿈, 값 그대로(`REFACTOR_TOP20.md` 결과 6). 시트 enum 묶기는 동작 변화라 아침 결정으로 미룸.
+- 검증: 앱 `TaptionPlanTests` 3,470 실행·26 건너뜀·실패 0, l10n 실패 0, 구조 지표·엔진 경계 통과.
+
+## 시간 막대 파일 가르기·동결 목록 비움 (2026-11-25, RFT1125A01, 대표 객관식 「리팩토링 이어서」)
+
+- `MapHomeTimeSidebar.swift` 2,746 → 1,140줄. 타입 묶음을 새 파일 5개로 옮기기만 함(정책·구간 엔진·미확인 검토 시트·날씨 레일·두 번 탭/시간 표기/전환), 접근 수준 변경 없음. 원본과 줄 묶음 비교 같음(`REFACTOR_TOP20.md` 결과 5).
+- 번역 추출기 영어 표 경로를 새 파일로. 카탈로그 변화 없음.
+- 동결 파일 5개가 모두 1,200줄 아래라 `architecture-baseline.json`의 `frozen_files`를 비움.
+- TFB1124A12(빌드 388): 처리 끝난 직후 그룹 연결이 404(빌드를 아직 못 찾음)로 실패해 `asc.py attach`·`verify`만 다시 돌림 — VALID·내부 그룹 연결 확인.
+- 검증: 앱 `TaptionPlanTests` 3,470 실행·26 건너뜀·실패 0, l10n 실패 0, 구조 지표·엔진 경계 통과.
+
+## 웹 사진 출처 넓히기·중계 호출 하나로 (2026-11-24, WPA1124A02·RFT1124A01, 대표 객관식)
+
+- 대표 결정(2026-11-24 객관식): 웹 사진 「켜 두고 출처 더 보이기」, 다음 작업 「리팩토링 이어서」, 미니 채팅 「확인 뒤 done으로」(MCH1123A04 done), Algolia 「카드 등록 후 Grow」(대표가 콘솔에서).
+- WPA1124A02: 새 `TravelPhotoAttribution` — 작가 있는 웹 사진 「사진: X · Unsplash」, 없는 사이트 「출처: 사이트」, 위키는 그대로, 누르면 원문. 코스 「지금 일정 카드」에 둠(작은 사진·지도 핀은 누르면 이 카드로). 새 문구 3개 12개 언어.
+- RFT1124A01: 새 `RelayCall`(요청 만들기·보내기·`RelayResult`)로 17개 파일 34곳 옮김, 동작 그대로. WebSocket·헤더 원문이 필요한 곳·손으로 만든 요청은 남김(`REFACTOR_TOP20.md` 결과 4).
+- 검증: 앱 `TaptionPlanTests` 3,470 실행·26 건너뜀·실패 0(새 `RelayCallTests` 10·`TravelPhotoAttributionTests` 5), l10n 실패 0, 구조 지표·엔진 경계 통과.
+
+| 항목 | 할 일 | 기대 결과 | 결과 |
+| --- | --- | --- | --- |
+| WPA1124A02 | 여행 코스 「지금 일정 카드」의 웹 사진 | 출처·작가 줄이 잘리지 않고 누르면 원문 | |
+
+## 서버 배포·삭제 범위·출시 문구 (2026-11-24, ASR1124A02·REL1124A01, 대표 객관식)
+
+- 대표 결정(2026-11-24 객관식): 서버 「지금 배포」(SEC1124A01·ASR1124A01, `5f8bfeaa…` → `d14efb91…`), 외부 AI 레버 「베타 기간 동안 꺼 둠」, 삭제 범위 「내 방 지움·참여 방 나감·구매 유지」, 출시 문구 「둘 다 정리」.
+- 삭제 범위: 새 `TripShareErase` — 주인 방은 `DELETE /share/rooms/<id>`, 참여 방은 `leave`, 끝난 방은 기기에서만. 못 닿으면 `tripShareErasePending`(방 번호·역할만)에 적고 전면 진입 때 마저. 서버 `DELETE /account/data`는 `user_ai_quotas.time_zone`을 비우고 읽을 때 `Asia/Seoul`로(앱을 다시 쓰면 tz가 다시 채워짐). 확인창에 「내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.」 12개 언어.
+- 출시 문구: 첫 실행 Watch 안내의 「TestFlight로 받았다면」 줄 삭제, 메뉴 「하루 요약 띠 (시험)」 → 「하루 요약 띠」 12개 언어.
+- 서버: 대표 객관식 「시험 통과 뒤 배포」·시간대 「이대로 둠」 → `d14efb91…` → `f67edd23…`, 공지 200·`DELETE /account/data` 키 없이 401.
+- 검증: 앱 `TaptionPlanTests` 3,455 실행·26 건너뜀·실패 0, 서버 `npm test` 498 통과, l10n 실패 0, 구조 지표·엔진 경계 통과.
+
+| 항목 | 할 일 | 기대 결과 | 결과 |
+| --- | --- | --- | --- |
+| ASR1124A02 | 두 기기 공유 방에서 주인 기기 「모든 데이터 삭제」 | 동행 기기에서 방이 끝남, 참여 기기 삭제는 나가기만 | |
+
+## 서버 보안·효율 손질 (2026-11-24, SEC1124A01, 배포는 대표 확인 뒤)
+
+- 사용자 글은 `<user_data>` 한 블록에 JSON으로만(블록 닫는 문자 이스케이프), auto 실행은 add* 동작만·버린 명령이 있으면 confirm. `/s/<코드>` 미리보기 봇은 내용·횟수 없이 안내만. POST_LIMIT 빈틈 5경로. `claimTask`·`finishTask`에 `user_id` 조건. 운영자 토큰 같은 IP 15분 5번 실패면 15분 잠금. `/activity/summary`·최근 7일 한 번에 읽기(`d1kv.getMany`).
+- 그대로 둔 것: 서울 버스 API는 https(443)가 열려 있지 않아 http 유지(주석).
+- 검증: `npm test` 495 통과(새 `sec1124.test.mjs` 10), 운영 페이지 60 통과. **서버 미배포.**
+
+## 카카오 지도 경로가 한 점에서 부채꼴 직선으로 뻗던 것 (2026-11-24, KRF1124A01, 대표 제보 스크린샷)
+
+- 원인: 카카오 Route는 안의 RouteSegment를 모두 차례로 이어 그린다(SDK 헤더). 앱이 같은 색 조각을 떨어진 곳끼리도 한 Route에 넣어 그 사이가 직선으로 이어졌다. 속도 색 조각이 많은 날일수록 부채꼴이 커진다. 벡터·구글·애플 지도는 조각마다 선을 따로 그려 해당 없음.
+- 고침: 새 `MapHomeKakaoRouteRuns.runs` — 같은 색이고 앞 조각 끝과 다음 조각 시작이 1m 안일 때만 한 Route로 잇는다.
+- 검증: 새 `MapHomeKakaoRouteRunsTests` 1건, 앱 `TaptionPlanTests` 3,446 실행·26 건너뜀·실패 0, 구조 지표 통과.
+
+| 항목 | 할 일 | 기대 결과 | 결과 |
+| --- | --- | --- | --- |
+| KRF1124A01 | 카카오 지도로 오늘(11/24) 보기 | 김포공항 쪽 부채꼴 직선 없음 | |
+
+## 서버 배포·작업 트리 정리·안 쓰는 코드 삭제·리뷰 P2 13건 (2026-11-24, CLN1124A02·REV1124L7·L9·D5·D6·D8·P2A, 대표 객관식)
+
+- 대표 결정(2026-11-24 객관식): 서버 「지금 순서대로 배포」, 다음 작업 「리뷰 P2 13건」, 안 쓰는 코드 「목록대로 삭제」, 작업 트리 「지움」.
+- 서버: D1 `system_ai_config.byo_agent_requires_pro=false`(옛 서버가 새 레버를 몰라 직접) → 마이그레이션 0005·0006·0007 → 배포 `e52f0efd…` → `5f8bfeaa…`. 공지 200, 관리 설정에 새 칸(`pro_weekly`) 보임. 베타 사용자(④)를 정하지 않아 레버(⑤)는 꺼 둔 채.
+- 작업 트리 `src-L8`·`src-QTA1124A01R`: 남은 변경이 79f3a3e7에 모두 들어간 것을 확인하고 지움.
+- 삭제(CLN1124A02): `CODE_REVIEW_20261124.md` 6절 목록과 HealthKit 288줄, `TimelineSelection.swift` 파일째, 옛 재생 인트로 상태, `LedgerEntrySymbol`, Watch `sendCommand`. 약 1,670줄 삭제, l10n 고아 48개 정리. 남긴 것은 리뷰 문서 6절 끝.
+- P2: L7(방 금액이 바뀌면 원화 환산 다시), L9(금방 되돌아오는 길 통행료), D5(`sqlite3_step` 오류를 행 끝으로 보지 않음, 19곳, 새 `TaptionStoreStep.swift`), D6(긴 HealthKit 샘플은 걸치는 조회만 넓힘), D8(메모 준비 파일 없는 복원 표시를 진단에 남기고, 메모 저장소 없으면 준비 파일 보존), M5(사진 조회를 `PhotoLibraryQueue`로, 지도 두 곳 포함), S8(소켓 재연결 뒤로 물러나기 1→60초·세션 하나), A4(위젯 명령은 그 계획만 합침), A5(공유 보관함 `flock`), A6(파일로 온 글은 내용 읽기, 20KB), A7(위치 토글은 요청 표시만, 앱이 반영), A8(메모리 경고 옵저버 해제).
+- 검증: 앱 `TaptionPlanTests` 3,445 실행·26 건너뜀·실패 0, TaptionPlanStore `swift test` XCTest 27·Swift Testing 41 통과, TaptionLedgerCore 8 통과, l10n 실패 0, 구조 지표·엔진 경계 통과.
+
+| 항목 | 할 일 | 기대 결과 | 결과 |
+| --- | --- | --- | --- |
+| REV1124A6 | 공유 시트로 .txt 파일을 BOKKI Plan에 보내기 | 경로가 아니라 글 내용이 들어감 | |
+| REV1124A7 | 위젯 위치 토글 | 앱이 열리며 위치 수집이 켜짐/꺼짐 | |
+| REV1124L9 | 고속도로 왕복을 짧게 다녀온 날 | 가는 길·오는 길 통행료가 각각 잡힘 | |
+
+## 수동 환율은 그 여행 동안만·가계부 결정 정리 (2026-11-24, FXW1124A01, 대표 결정)
+
+- 대표 결정(2026-11-24 객관식): 수동 환율 「그 여행 동안만」, 카드 결제는 환전 묶음에서 「빼기」(이미 `source != .message`로 빠짐, `LedgerTests` 기존 시험), 학습·피드백 보존 「1년」(코드 그대로).
+- 바꾼 것: 새 `TaptionLedgerCore/LedgerManualRateWindow.swift`(고른 여행 → 그 날짜를 덮는 여행 → 다음 여행의 끝날 다음 0시, 여행이 없으면 그날만). `LedgerBook.manualRates`는 기한 지난 값을 빼고 읽고, 새 키 `ledgerManualRateUntil`에 통화별 기한을 둔다. 가계부 저장·AI `setFxRate`(되돌리기 포함)·AI 내보내기·전체 지우기가 같은 기한을 쓴다. 기한 없는 예전 값은 안 끝난 여행이 있을 때만 쓴다.
+- 검증: `swift test` TaptionLedgerCore 8개 통과(새 `LedgerManualRateWindowTests` 3개). 앱 `TaptionPlanTests` 3,438 실행·26 건너뜀·실패 0, 서버 `npm test` 485 통과, l10n 실패 0, 구조 지표·엔진 경계 통과(아래 P1 세 건과 같은 실행).
+
+## 리뷰 P1 세 건: 구글 재생 발자국·결제 규칙 정규식·위젯 타임라인 (2026-11-24, REV1124M1·S4·A3)
+
+- M1: 구글 지도 코디네이터에 재생 발자국 층이 없었다 → 벡터·카카오와 같은 `MapHomeCoordinatorMarkerLayer`를 붙이고, 붙이기·재생 분→시각 계산을 공통 `sync`·`revealDate`로 묶음(벡터·카카오는 동작 그대로). 새 시험 2건(`RuntimeEfficiencyTests`).
+- S4·L10: 서버 `rules.js` `patternRisk`(`?` 반복·나란한 넓은 반복 4개 상한·반복 1,000 상한·`\Q…\E`·`(?#)`·`(?x)`·묶음 안 `[` 거부)와 같은 검사를 앱 새 `LedgerRegexGuard.swift`에. 규칙 받을 때와 문자 읽을 때 둘 다 검사, 맞춤 하나 0.1초 상한. 판정 견본 `server/trip-relay/test/fixtures/regex-guard.json`(정상 17·위험 24)을 앱·서버 시험이 같이 쓴다. **서버는 배포 대기(대표).**
+- A3: 위젯 타임라인을 15분치에서 4시간치(분마다 241 + 일정 경계 + 고양이 걸음 40, 최대 480)로. 다시 묻는 시각은 15분 뒤 그대로라 예산은 같다. 항목은 원본만 들고 열린 기록 막대는 그릴 때 늘린다. 새 시험 2건(`FeatureEngineTests+Widget`).
+
+| 항목 | 할 일 | 기대 결과 | 결과 |
+| --- | --- | --- | --- |
+| REV1124M1 | 구글 지도로 하루 재생 | 발자국이 지도 그림 위에 차례로 나타남 | |
+| REV1124A3 | 홈 화면 위젯을 1시간 넘게 그대로 두기 | 현재선·지금 칸·남은 일정이 넘어감 | |
+
+## 베타 테스터 릴리즈 382 (2026-11-24, TFB1124A06, 대표 지시 「베타 릴리즈」)
+
+- `python3 scripts/testflight/external.py --build 382 --group <TP 지인 테스트> --notes "…"`(테스트할 내용 한국어 5항목: 미니 채팅 기기 처리·「서버 AI로 물어보기」, 환전한 금액 환율, 등록 식당 10분 식사, 이동 분류(운동 켠 채 운전·고속철도), 지도 타일 7일). 동행 위치(`TripLiveLocationService.isAvailable`)는 꺼진 채(LOC1116S01).
+- 읽은 상태: `betaReviewState` `APPROVED`·`externalBuildState` `IN_BETA_TESTING`·`internalBuildState` `IN_BETA_TESTING`·그룹 연결 참.
+- 서버는 아직 옛 배포라 서버 AI 남은 횟수 줄·외부 AI 잠금·서버 AI 검색은 배포 전까지 보이지 않거나 지금처럼 동작한다.
+
+## 식사 10분·식당 반경 근무 승계 막기·서버 검색 문구 (2026-11-24, RST1124A02~A04, 대표 결정)
+
+- 대표 결정(2026-11-24 객관식): 식사 문턱 「관측 10분이면 식사」, 근무 승계 「식당 반경이면 안 물려받음」, 서버 AI 검색 문구 「실제 동작대로 바꿈」, `ai_tasks` 보존 「30일」(코드 그대로).
+- 바꾼 것: `RestaurantMealActualEngine`(10분·15분 미만 확신 보통·근거 「반경 내 10분 이상 연속 체류」), 새 `RestaurantRadiusEvidence.swift`(정지 조각 근거·잠금 승계 예외), `ActivityClassificationLockEngine` freshWins 한 줄, `ServerSearchSettingSection` 문구 세 줄×12언어.
+- 검증: 앱 `TaptionPlanTests` 3,430 실행·26 건너뜀·실패 0(새 2건 `ClassifierRuleDecisionTests`), l10n 실패 0, 구조 지표·엔진 경계 통과.
+- 확인 안 함: 원본 재생(등록 곳 좌표 없음), 실기기 점심.
+
+## 점심 식당 꼬리 나누기 (2026-11-24, RST1124A01, 대표 보고)
+
+- 근거: 대표가 같은 날 PostHog로 보낸 진단 로그·원본(빌드 378), 원인 분석은 위 색인 항목.
+- 고친 것: `StationaryContextClassifier.ongoingTail` — 반경이 겹치는 등록 곳은 표본마다 가장 가까운 곳, 곳이 바뀌면 조각을 나눔(전에는 사전 순서라 회사·식당이 매번 다르게 골라질 수 있었음). 새 시험 `testOngoingTailSplitsBetweenAdjacentRestaurantAndOffice`.
+- 검증: 앱 `TaptionPlanTests` 3,428 실행·26 건너뜀·실패 0. 첫 실행은 맥 부하(load 98)에서 `testThirtyDayAppColdAndWarmLoadP95StaysInteractive` 5.14초 > 5.0초로 1건 실패, 부하가 내려간 뒤 다시 돌려 통과(이번 변경은 그 경로의 계산량을 바꾸지 않음). 구조 지표 통과.
+- 확인 안 함: 원본 재생(등록 곳 좌표가 업로드에 없음), 실기기.
+
+## 기기 라우팅·서버 AI 검색(앱)·환전 환율·타일 7일·분류 규칙 (2026-11-24, QTA1124A01·VYG1124A01·RVW1124A06, 대표 결정)
+
+- 대표 결정(2026-11-24 객관식): 정해진 명령은 지금 기기로, L8 환전 환율은 「첫 환전 해서 현지 통화 다 쓸때까지 유지. 추가 환전하면 그때브터 사용자 입력 환전 환율 적용」, M6 7일, D2 운동보다 속도 먼저·D3 비행기에 공항·고도 조건·D4 식사 낱말 좁히기.
+- 바꾼 시험 기대값 2건: `testAppleWatchWorkoutOverridesConflictingIPhoneMotion`은 D2 뒤 8 m/s가 걷기와 맞지 않아 속도를 1.4 m/s로(원래 의도인 「틀린 아이폰 움직임보다 워치 운동」은 유지), `testBadRankingCannotAddOrDuplicate`는 함수 설명대로 순위에 없는 후보가 뒤에 붙는 값으로.
+- 검증: 앱 `TaptionPlanTests` 3,427 실행·26 건너뜀·실패 0, TaptionAssistant 32 통과, TaptionLedgerCore 5 통과(새 시험 대상), 서버 `npm test` 484 통과·실패 0(서버 코드는 이번에 안 바꿈), 콘솔 60 통과, l10n 실패 0(긴 문구 5), 구조 지표·엔진 경계 통과.
+- 확인 안 함: 실서버 `/search/rerank`·Voyage 호출, 시뮬레이터·실기기 화면 눈 확인, 실제 여행 기록으로 분류 변화.
+
+## 서버 AI 한도·외부 AI 잠금·베타 + 아이콘 요청 개인정보 (2026-11-24, QTA1124A01·REV1124A05, 대표 결정)
+
+- 대표 결정(2026-11-24 객관식): 아이콘 요청은 방침에 한 줄 추가(스위치 무관 전송 유지), 베타는 관리자 API로 켜기, 정해진 명령은 지금 기기로, 서버 배포는 대표가 직접.
+- 서버(`server/trip-relay`): `src/ai-gate.js`(체험 종료→월 예산→주/평생→분당 6회→동시 락→모델→성공 시 차감·지출·사유 카운트), `src/ai-pricing.js`, `src/ai-providers/`, `src/search-store.js`, `ai-core.js`(`limitsFor`·`quotaView` v2·`chargeQuota`·`hasProAccess`·`byo_agent_requires_pro` 기본 켬·`POST/GET /ai/admin/beta`), `assist.js`(converse 같은 관문), `index.js`(`/mcp` 플랜 검사), 마이그레이션 0007, 콘솔 레버·지출·라우팅 줄. 옛 응답 칸(`daily`·`monthly`·`resetAt`) 유지.
+- 앱: `AssistantCommandGateway.Quota` 확장·`fetchQuota`·`AssistantQuotaStore`, `Failure.proRequired`·`.lifetimeExceeded`·`.budgetPaused`(`AssistantConverse`도), `AssistantRequestRoute`(5-1 표, 실패 여부를 입력으로 받지 않아 승격 없음), `ServerAIQuotaLine.swift`(문구·위젯·설정 섹션·연결 잠금 판정), `AssistantSettingsView`·`MapHomeAIMiniChat`·`AssistantConverseView`·`TaptionPlanApp`(전면 진입 때 한 번 읽기, 폴링 없음). 문구 14개×12언어.
+- 아이콘 요청(P1-5): `PRIVACY.md` 문단·PostHog 세 가지 길 한 줄, `PrivacyInfo.xcprivacy` `OtherUserContent`·`ProductInteraction`(Linked false), `AGENTS.md` 4절 한 문장. 코드는 그대로(요청마다 새 `distinct_id`는 REV1124A03에서 이미).
+- 검증: 서버 `npm test` 473 통과·실패 0(새 `qta.test.mjs` 25건), 콘솔 59 통과, TaptionAssistant 32 통과(새 8건), 앱 `TaptionPlanTests` 3,403 실행·26 건너뜀·실패 0(새 7건), l10n 실패 0, 구조 지표·엔진 경계 통과, `PrivacyInfo.xcprivacy` plist 통과.
+- 확인 안 함: 실제 D1에 0007 적용, Bedrock·APNs·Atlas 실호출, 콘솔 화면, 시뮬레이터 화면 눈 확인. 옛 서버가 살아 있는 동안 앱은 연결 화면을 지금처럼 열고 위젯을 그리지 않는다(옛 응답에 주 창 규격이 없음).
+
+## 미니 채팅 「구글 캘린더에 넣어 줘」·「캘린더에 넣어 줘」 외부 캘린더 쓰기 (2026-11-23, CAL1123A01, 대표 지시)
+
+- 명령: `addSchedule`에 `target`(plan|google_calendar|apple_calendar|calendar). 사용자가 캘린더에 넣어 달라고 분명히 말했을 때만 붙고(서버 프롬프트 규칙, `/ai/command`·`/assist` 공용), 없으면 앱 일정만. `calendar`는 구글이 연결돼 있으면 구글, 아니면 기기(애플) 캘린더. 앱 일정(`plans`)은 늘 먼저 만들고, 외부 일정을 넣으면 그 일정에 `externalCalendarID`·`externalEventID`를 묶어 오늘 일정에 두 번 보이지 않게 함(기존 「캘린더로 보내기」와 같은 방식).
+- 구글: 스코프 `calendar.readonly` + `calendar.events`, `include_granted_scopes=true`. `createEvent(title:start:end:notes:calendarID:)` = `POST /calendar/v3/calendars/primary/events`(오프셋 든 RFC 3339 + 시간대 이름). 토큰 응답의 허락 범위를 기억해 읽기 전용 연결이면 부르지 않고, 403 `insufficientPermissions`면 「다시 연결해 쓰기를 허락해 주세요」. 일정 내용은 진단 기록에 남기지 않음.
+- 애플: `canWriteEvents()`(전체·쓰기 전용 허락), `createEvent`는 고른 캘린더 → 기본 캘린더 → 쓸 수 있는 첫 캘린더(읽기 전용·구독 캘린더 제외), `EKEventStore.save(_:span:commit:)`. 권한을 아직 묻지 않았으면 묻고, 거절이면 설정 안내.
+- 피드백: 반영 알림 끝에 「구글 캘린더에 넣었어요.」/「애플 캘린더에 넣었어요.」, 실패면 「…앱 일정에만 넣었어요.」와 이유(미연결·쓰기 권한 없음·권한 없음·쓸 캘린더 없음). 확인 화면 줄에 「구글 캘린더에도」. 넣은 뒤 오늘 일정 목록을 바로 다시 읽음(`ExternalCalendarWrites.version`을 다시 읽기 키에 넣음).
+- 검증: 서버 `npm test` 406 통과(새 `calendar-target.test.mjs` 4건), 앱 전체 3326(건너뜀 26) 실패 0(새 `ExternalCalendarWriteTests` 6건), TaptionAssistant 25 통과, 번역 21문구×12언어 점검 실패 0, 구조 지표·import 경계 통과.
+- 남은 것: 서버 미배포(배포해야 AI가 `target`을 냄). 실기기에서 구글·애플에 실제로 들어가는지 미확인. 「AI가 한 일」에서 되돌리면 앱 일정만 지워지고 외부 캘린더 일정은 남음. 367 이하 앱은 `target`을 무시하고 앱 일정만 만듦.
+- 구글 콘솔 영향: `calendar.events`는 `calendar.readonly`와 같은 민감(sensitive) 범위. OAuth 동의 화면 「데이터 액세스」에 범위를 더해야 하고, 앱이 게시·검증된 상태라면 새 범위로 다시 검증을 받기 전까지 「확인되지 않은 앱」 경고·사용자 100명 상한이 걸림. 테스트 모드면 테스트 사용자만 쓸 수 있고 리프레시 토큰이 7일 뒤 만료됨. 기존 연결 사용자는 한 번 다시 연결해야 쓰기가 됨.
+- 구글 콘솔(대표 지시, 2026-11-23): 「데이터 액세스」 민감한 범위에 `calendar.events`를 더해 저장, 새로고침 뒤에도 `calendar.readonly`와 함께 남는 것 확인. 게시 상태는 프로덕션·외부, 앱 인증(검증)은 아직 제출 전(「앱을 인증해야 합니다」), OAuth 사용자 한도 100명 중 2명 사용. 두 범위 모두 미검증이라 연결 때 「확인되지 않은 앱」 화면이 나오고 100명 한도가 그대로 적용됨. 범위 사용 이유·데모 동영상 칸은 비워 둠(검증 제출 때 필요).
+- 서버 배포(대표 지시, 2026-11-23): 서버 시험 406 통과 뒤 trip-relay 배포(버전 91c5f216). 배포된 `/openapi.json`에 일정 `target`(`google_calendar` 등)이 들어 있는 것 확인. 빌드 368부터 미니 채팅의 「구글/애플 캘린더에 넣어 줘」가 실제로 켜짐. 기기에서 실제 등록은 아직 확인하지 않음.
+- 구글 콘솔(대표 지시, 2026-11-23): 「데이터 액세스」 범위 사용 이유 칸에 대표가 준 영문 사유(399자, 만들기·고치기·기존 일정 보기)를 넣어 저장, 새로고침 뒤 남아 있음 확인. 데모 동영상(YouTube 미등록 링크)은 대표 몫으로 비어 있고, 인증 센터 제출은 하지 않음. 지금 앱은 일정 만들기만 하고 고치기는 아직 없음.
+
+## 미니 채팅: 날씨·검색·연결 AI 고르기·외부 AI 맡기기, 일정 카드 지우기·시간 막대 계획 띠 (2026-11-23, 대표 지시)
+
+- Nova 424(`ModelErrorException`) 원인: `bokki_reply` 도구 스키마의 명령 항목에 `action`만 있어 일정의 `title`·`start`를 낼 수 없었음 → 명령·여행 초안·검색 칸을 모두 적음(`/ai/command`와 `/assist` 공용, 빈 객체 스키마 금지 시험). Nova는 탐욕 디코딩(temperature 0·topK 1)·424 한 번 재시도, 실패 시 오류 종류 이름만 진단 한 줄. 366에서 「오늘 11시 회의」가 일정으로 들어가는 것 대표 확인.
+- 날씨: 앱이 시간 막대에 그리는 오늘 날씨(`model.snapshot.weather`)를 요약(지금 기온·상태·최저/최고·지금부터 강수확률 최댓값·시간별 6칸, 좌표 없음)해 `context.weather`로 보냄. 서버는 칸·범위 검사 후 프롬프트에 넣고 「다른 날씨 앱을 쓰라」는 답 금지. 체감온도는 앱에 값이 없어 보내지 않음.
+- 검색: `bokki_reply.search {scope: records|places|trip_pack, query, city?, category?}`. records는 서버가 결과 없이 돌려주고 앱이 미니 채팅을 닫은 뒤 상단 통합 검색(내 기록 칸)을 그 말로 엶. places·trip_pack은 서버가 Algolia(도시·분류 필터) → TourAPI → 카카오 순으로 찾아 장소 좌표를 붙여 앱에만 줌(AI에게는 좌표 없음). 앱은 장소 카드에 [지도](핀 띄우기)·[일정](다음 정시 1시간, 확인 뒤 반영), 결과가 없으면 [지도 검색에서 찾기]. 서버에 `ALGOLIA_APP_ID`·`ALGOLIA_SEARCH_KEY`가 없어 지금은 카카오로만 찾고 응답에 `notice: algolia_not_configured`(대표 몫: 키 등록). `TripPackSearch`는 화면에서 쓰는 곳이 없어 연결하지 않음.
+- 연결 AI: 미니 채팅 보내기 단추 아래 AI 고르기(기본 AI / 연결한 AI(수정 가능·만료 전) / 없으면 「AI 연결하기」). 연결 AI를 고르면 `/ai/command`를 거치지 않고 작업 큐에 `mini_chat` 종류로 `target`(연결 id)을 붙여 보냄. 서버 AI 실패·한도 초과 때는 [메모로 저장] 옆에 [○○에게 맡기기](여러 개면 메뉴). 서버: `TASK_KINDS`에 `mini_chat`, `target`이 있는 일은 그 연결만 가져감, 미니 채팅이 우선순위 맨 앞, MCP `get_ai_tasks` 설명에 처리 방법(도구로 반영 후 result에 짧은 답). 채팅이 열려 있는 동안 10초마다(최대 5분) 결과를 받아 답을 보임.
+- 일정 카드: 「일정」 칸의 앱 계획 카드를 누르면 「일정 지우기」 확인(여행 일정·정류장에 묶인 계획은 그 묶음째). 시간 막대 왼쪽 반에 그날 앱 일정 띠를 다시 그림(대표 결정 「계획 띠 다시 켜기」).
+- 검증: 서버 `npm test` 400 통과, TaptionAssistant 패키지 25 통과, 서버 배포 `bb90a8b9`→`0fba1fa2`→`516afab4`→`0816b6d7`. 앱 전체 3320(건너뜀 26) 실패 0, 번역 점검 실패 0, 구조 지표·import 경계 통과.
+- 실기기 미확인: 날씨 질문 답, 검색 카드·지도 핀, AI 고르기 메뉴, 연결 AI에게 맡긴 뒤 답 표시.
+- 배포(TFB1123A03): TestFlight 367 처리 VALID·내부 그룹 연결 확인, 외부 그룹 「TP 지인 테스트」 연결·베타 심사 APPROVED(IN_BETA_TESTING). 서버에 `ALGOLIA_APP_ID`·`ALGOLIA_SEARCH_KEY`·`ALGOLIA_WRITE_KEY`는 대표가 등록함. 첫 색인은 못 함: R2 `taption-trip-public`에 `packs/trip/<도시>/<판>/items.json`이 하나도 없고(계절 팩만 있음), 저장소에는 가짜 시드(`seed/trip/_fixture`)뿐이며, `/search/packs/settings`·`/search/packs/index`는 앱 주인 키만 받는데 이 Mac에는 없음. 그때까지 places·trip_pack 검색은 빈 색인을 지나 TourAPI·카카오로 찾음.
+- 첫 색인 준비(대표 선택 1): 실제 도시 시드 `seed/trip/tokyo`(18곳)·`seed/trip/osaka`(16곳)를 만듦. 공개 명소·공원·시장·상점가·역만 넣었고(식당은 폐업 위험으로 뺌), 좌표는 지도로 하나하나 대조하지 않은 근삿값이라 `checkedBy: 클로드`. 팩을 빌드해 R2 `packs/trip/{tokyo,osaka}/1/{items,index}.json`에 올림. 서버에 운영자 토큰 길 `POST /search/admin/settings`·`/search/admin/index`(CLASSIFIER_ADMIN_TOKEN, 앱 주인 키로는 못 엶) 추가, 운영 콘솔 `search-index.mjs`. 서버 `npm test` 401 통과, 콘솔 시험 53 통과. 서버 배포 `9f4de696`(대표 승인), 토큰 없이 부르면 두 길 모두 401 확인. 맥북에 기존 `CLASSIFIER_ADMIN_TOKEN`이 없어(환경 파일·키체인·콘솔 저장소) 대표 지시로 새 랜덤 토큰(32바이트)을 만들어 서버 시크릿과 콘솔 저장소에 같은 값으로 넣음(값은 출력하지 않음). `search-index.mjs tokyo:1 osaka:1`로 설정·동의어 적용 후 도쿄 18·오사카 16 색인. 검색 전용 키로 Secured Key를 받아 확인: 도시 필터가 걸려 오사카 키로는 센소지가 안 나옴, 「센소지」「신사→메이지 신궁」「스시→쓰키지 장외시장」(동의어)「skytree」「역」「야경」「오사카성」「시장」「신칸센」 맞음. 「전망대」는 처음에 두 도시 모두 0건이었음 → 원인: `queryLanguages`의 첫 언어가 검색어 분절을 정하는데 `ko`가 앞이면 색인 토큰과 어긋남(`ja`가 앞이면 맞음, 실측). `["ja","ko","en"]`으로 바꿔 서버 402 통과·배포 `5f24a96a`·설정 다시 적용 후 「전망대」(도쿄 타워·스카이트리 / 우메다 스카이 빌딩·쓰텐카쿠), 「전망」, 「덴진바시」 부분어까지 찾힘, 다른 검색어 결과는 그대로. 다시 색인한 직후 수 초~30초는 반영 전이라 0건이 나올 수 있음. 확인용으로 검색 전용 키 2개를 서버에 등록함(데이터 읽기 권한 없음).
+
+## 리뷰 1~10번 수정·시험 격리·하루 저장소 v3 동시 열기 (2026-11-22~23, TFB1122A04·TFB1123A01)
+
+- 리뷰 1~5번(`5611c566`): `/ai/command` 같은 작업 번호 재요청은 다른 사용자·끝난 작업이면 409, 실패한 작업만 다시 열어 처리(진행 중이면 앱이 60초 뒤 재시도), 오답 노트 칸을 AES-GCM으로 봉인(학습 키 없으면 저장 안 함, 운영 콘솔이 풀어 읽음·옛 평문 줄 호환), 오프라인 큐의 중복 응답을 버리지 않고 알림, [수정] 대상 캡처 경합 제거, 지출 1건 짝짓기는 같은 가게일 때만, 한 달 영상 표본 캐시 v4(이동 수단 입히기 전 원본 저장, 헬스킷 실패 날은 캐시 안 함, v2·v3 삭제).
+- 리뷰 6~10번(`b914b9e4`): 쿼터 날짜·달 키는 앞으로만 움직여 시간대 왕복으로 하루 상한이 리셋되지 않음, 학습 내보내기 (때, 번호) 복합 커서로 같은 밀리초 줄 누락 없음(옛 `since` 호환)·야간 배치 목록별 커서, 규칙 적중 수를 야간 배치가 세어 `/ai/admin/rules`에 올림, 헬스킷 걸음은 분당 40걸음 이상만 걷기 구간, 겹친 이동 구간은 나중 시작이 이기도록 정리.
+- 시험 격리(`3ae0dc0a`): `SensorTimelineRefreshTests`가 시뮬레이터에 남은 주변 장소 이름 캐시로 로컬에서만 실패하던 것을 `setUp`에서 `NLENearbyPlaceNames.removeStored()`로 비움.
+- 하루 저장소 v3(`f4d14f0e`): 열기 전 점검(읽기 전용) 연결에도 `busy_timeout` 5초 — CI `testConcurrentColdOpensInitializeOneV3Schema` 간헐 실패 수정, 해당 시험 15회 반복 0 실패.
+- 검증: 앱 전체 3315(건너뜀 26) 실패 0, 서버 `npm test` 390, 운영 콘솔 50, 패키지 90 통과, CI 통과. 서버 재배포 `dc3a8d5e`→`30465253`(`/ai/*` 인증 없으면 401 확인). TestFlight 364·365 처리 VALID·내부 그룹 연결.
+- 실기기 미확인: 아이폰 11에서 미니 채팅 재시도·오답 노트·한 달 영상 걷기 동작.
+
+## MVR1121A03 · 한 달 기록 영상 이동 동작을 앱 이동 구간 값으로 (2026-11-22, 대표 결정 「앱 이동 구간 값 사용」)
+
+- 원인: 영상 캐릭터 동작이 센서 점 판정만 써서 차 안에서 걷기로 잡힌 점이 걷기 동작으로 나옴(실기기 원본 2일치에서 자동차 구간 27건이 걷기). 앞 세션의 구간 다수결 방식은 개선 없음.
+- 해결: 앱이 저장한 `TravelSegment`의 이동 수단을 영상 표본과 표본 캐시에 입히고(캐시 표본에도 읽을 때마다 다시 입혀 사용자가 고친 값 반영), 오버레이는 구간 안이면 구간 값을 먼저 쓴다. 구간 밖은 예전처럼 센서 판정·속도.
+- 검증: 같은 실데이터 시험(로컬 전용, 커밋 안 함) 자동차 734/불일치 0·걷기 81/불일치 0(이전 27건), 렌더 완료. 단위 시험 3건(`MapHomeRangePlaybackTests`) 통과. 앱 전체 3,336건 통과·StoreKit 1건은 시뮬레이터 앱 실행 실패로 단독 재실행 통과(이번 변경과 무관). 남은 것: 아이폰 11 Pro에서 한 달 기록 영상 확인.
+
+## HWK1122A01 · 구간 영상 걷기는 헬스킷 걷기 인식만 씀 (2026-11-22, 맥·시뮬레이터 iPhone 17)
+
+- 대표 결정 2026-11-22: 센서가 걷기여도 헬스킷이 같은 시각 걷기로 인식하지 않았으면 걷기로 쓰지 않는다. 구현은 평균 속도 대체(구간 수단 유지 아님).
+- 단위 시험 `MapHomeRangePlaybackTests`·`TravelMapTests`·`MapHomeRangeRenderBenchTests`: 47 실행, 실패 0, 건너뜀 1 (`build/validation/HWK1122A01/unit.log`).
+- 실데이터 재실행(원본 2일 export, 임시 시험 파일 사용 후 되돌림): 자동차 구간 734 일치·불일치 0, 걷기 구간 80 일치·불일치 1, 자동차→걷기 0건 (`build/validation/HWK1122A01/real2.log`).
+- 한계: 원본 export에는 시각별 헬스킷 기록이 없어 travel 기록의 헬스킷·Watch 걸음 근거를 대체로 썼다. 실제 헬스킷 판정과 같은 수치가 아니다.
+- 머지 뒤(7895103c) 같은 실데이터 시험 다시 실행(2026-11-22 메인): 자동차 734/불일치 0·걷기 81/불일치 0, 렌더 완료. 머지 코드는 앱 이동 구간 값(MVR1121A03)과 헬스킷 걷기 조건을 함께 쓴다(구간 안은 구간 수단, 구간 밖 걷기는 헬스킷 인식 때만). 집 아이콘은 「집·직장 주변 가리기」가 켜지면 숨기는 지금 방식 유지(대표 결정 2026-11-22). 남은 것: 아이폰 11 Pro에서 실제 헬스킷 기록으로 확인.
+
+## AIR1114A01 · 동시 완료 보고가 덮어쓰던 문제 닫음 (2026-11-22)
+
+- 2026-11-14 `bc53f9b3`(AIX1114A01 P2)에서 일 목록을 기기별 Durable Object(`taskFinish`·`taskClaim`, 차례로 처리)로 옮겨 이미 해결되어 있었다. 서버 시험 `tasks: five results sent at once all land (AIR1114A01)` 통과(2026-11-22 다시 실행), 오늘 서버 배포(버전 `9b8ba6b6`)에 포함. 남은 작업 색인과 상세에서 뺌.
+
+## AI1121A01 · 앱 안 AI 대화(AWS Bedrock) (2026-11-21, 맥·시뮬레이터 iPhone 17)
+- 서버: `node --test test/*.test.mjs` 349개 실패 0(새 `test/bedrock.test.mjs` 14개: SigV4 AWS 공개 시험 벡터 get-vanilla·post-vanilla 일치, 모델 ID `:` 이중 인코딩, 비밀 키가 요청·응답에 없음, 좌표·카드번호·일기 칸이 Bedrock 본문에 없음, 하루 호출·토큰·서버 전체 한도 429 + Retry-After, maxTokens 상한, 상류 오류 본문 숨김, 큐에 넣지 않음). 키는 모두 가짜, 상류는 부르지 않음.
+- 패키지: `swift test --filter "AssistantConverseTests|AppleModelRouterTests"` 7 + 15개 실패 0.
+- 앱: Debug 빌드 `** BUILD SUCCEEDED **`(시뮬레이터 99AC6F35, 로그 `build/validation/AI1121A01/app-build.log`). 새 파일 경고 0. 화면은 다른 세션이 시뮬레이터를 쓰는 중이라 열어 보지 못함. 실기기·실제 Bedrock 호출 없음(키·배포 전).
+
+## CRV1120A01 · 코드 검토 P0 15건 수정 (2026-11-20, 대표 요청 「P0 16건 전부」, 시뮬레이터 iPhone 17)
+- 서버(`server/trip-relay`, 53bb8157): S1 `set_rule_enabled`·`ruleOps` 켜기·끄기에 `onlyAI` 검사(AI는 사용자 규칙을 켜고 끌 수 없음), S2 카카오 키워드·이미지·사진 출처·구글 fetch 예외를 502 `upstream_failed`로, S4 일이 상한(100)을 넘고 끝난 것이 없으면 열린 일을 지우지 않고 `failed`+`reason: "overflow"`로 표시(다음 추가 때 정리), S5 명령 결과(`saveResults`)·활동 추가 칸(`saveExtras`) KV 읽기-수정-쓰기를 주인 DO 잠금(`claim`/`release`)으로 직렬화(잡지 못하면 503 `busy`+`Retry-After`). S3은 코드 대신 README에 Cloudflare 속도 제한 규칙 안내(이어받기가 조각마다 Worker 한도에 걸리지 않게). `npm test` 313건 통과(새 `test/review-p0.test.mjs` 5건).
+- 앱·패키지: D1 키체인 교체를 `SecItemUpdate` 먼저·없을 때만 `SecItemAdd`(실패해도 옛 키 유지), D2 `rawDigest` 스캔을 읽기 트랜잭션 안에서, D3 복원 `recover`가 메모 합치기 표시를 읽지 못하면 아무것도 지우지 않음, D4 백업 엔진 대기자가 취소됐으면 차례가 와도 시작하지 않고 자리를 넘김(시험 추가), D5 `PRAGMA journal_mode=WAL` 결과를 읽어 WAL이 아니면 재시도 후 오류, D6 공유 세션 `deinit`(고리 취소·스트림 닫기)과 ping 고리 `[weak self]`(시험 추가), D9 설정 백업 앞 취소 확인, T-03 시즌 팩 날짜 파싱 월·일 검증(「2026-13-40」은 nil, 시험 추가).
+- CI: 패키지 6개 추가(Assistant·ClassifierEngine·PlanStore·TripShare·WatchSync·SeasonPackKit), relay 작업에 trip-relay·운영 페이지 시험, 앱 단위 시험 작업(`app-tests`, main 푸시·매일 밤만) 추가. 같은 패키지를 이 맥에서 `swift test`로 돌려 모두 통과함(Core 90·Assistant 25·Classifier 38·Store 27+37·TripShare 83·WatchSync 59·SeasonPackKit 111). 새 워크플로는 GitHub에서 아직 돌려 보지 않았다.
+- 한계: D1 키체인과 D3 meta 실패, D5 다른 연결이 열린 때의 WAL은 단위 시험으로 만들기 어려워 코드 검토로만 확인했다(실기기·실제 재현 전). D4는 대기 중 취소 시 대기 자체가 앞 작업이 끝날 때까지 이어질 수 있다(그 뒤 시작하지는 않음).
+
+## FLT1119A01 마무리 · 화랑이 말풍선·지구본 환승 점 (2026-11-20, 대표 요청, 시뮬레이터 iPhone 17)
+- 출발 4시간 전부터 출발까지 화랑이 말풍선(「곧 출발! 공항에 06:05까지 가요 ✈」, 지연이면 「AB123 65분 지연, 새 출발 10:10」)을 기존 말풍선 저장소(event)로 넣는다(`FlightBubble`). 사용자가 숨긴 말풍선은 다시 켜지 않고 같은 일정은 같은 id로 갱신한다. 지구본에서 36시간 안에 같은 공항에서 이어 타는 환승 공항은 번호 없는 작은 점으로 그린다(`FlightLayoverMarks`, 지도 핀은 그대로).
+- 앱 전체 `-only-testing:TaptionPlanTests` 3,246건 중 통과 3,220·실패 0·건너뜀 26(`build/validation/FLT1119A01/full4.xcresult`). 번역·구조·경계 통과.
+- TestFlight 355는 올리지 못했다: 아카이브가 서명에서 실패(「No Accounts」, 새 확장 앱 ID `com.taption.plan.share`의 App Groups 프로필 없음). 번호는 되돌려 354 그대로. 대표가 개발자 포털에서 앱 ID 등록(App Groups `group.com.taption.plan`) 뒤 다시 올린다.
+- 눈으로 못 본 것: 말풍선 실제 표시, 지구본 환승 점 모양.
+
+## FLT1119A01 6단계 · 공유 확장 「BOKKI Plan에 넣기」 (2026-11-20, 대표 「진행」, 시뮬레이터 iPhone 17)
+- 새 타깃 `TaptionPlanShare`(번들 `com.taption.plan.share`, App Group `group.com.taption.plan`)를 앱에 포함. 글·링크·`.pkpass`를 기기 안 보관함(`FlightShareStore`)에만 두고 앱이 `FlightShareIntake`로 읽어 반영한다. 탑승권은 `FlightPassReader`가 `pass.json`에서 편명·공항·날짜·시각만 읽는다.
+- 앱 전체 `-only-testing:TaptionPlanTests` 3,241건 중 통과 3,215·실패 0·건너뜀 26(`build/validation/FLT1119A01/full3.xcresult`), 공유 시험 21건 포함. 빌드 산출물에 `PlugIns/TaptionPlanShare.appex`와 Info.plist(`com.apple.share-services`, 번들 버전 354) 확인. 구조 점검·경계·`check.py` 통과. 시즌 팩 추가분 머지(`d65603dc`)도 같은 시험에 들어 있다.
+- 확인 안 한 것: 실제 공유 시트에서 확장이 뜨는지, `.pkpass` 공유, 서명(앱 ID `com.taption.plan.share` 등록 필요). 확장 문구는 한국어·영어만이다.
+
+## FLT1119A01 · 여행 모드 항공편 조회·다구간 환승·알림 파서·준비물 카드 (2026-11-20, 시뮬레이터 iPhone 17, 맥 Node·SwiftPM, 비야 지시서 20261119-2330)
+- 단계별 커밋(메인 세션, 푸시 전): ① 공항 카탈로그 236곳·구간·환승·도착 역산 `e2184a2d` ② 서버 `/flights` `a5698f9b` ③ 앱 조회·고르기 화면·저장 필드 `578f2bd4` ④ 알림 파서 8유형·병합 엔진 `b75d16bd` ⑤ 앱 연결·준비물·브리핑 `da4b5bf1` ⑥ 당일 배너 `5d524ee2`.
+- `TaptionRouteEngine` 163건·`TaptionPlanStore` 37건 통과(저장 호환: 항공·준비물 선택 필드가 nil이면 예전 바이트 그대로). 서버 `npm test` 308건 통과(기존 292 + `flights` 13 + 연결 3). 앱 전체 `-only-testing:TaptionPlanTests` 3,233건 중 통과 3,207·실패 0·건너뜀 26(`build/validation/FLT1119A01/full.xcresult`). 구조 점검·앱/엔진 import 경계 통과, `check.py` 실패 0(새 문구 12개 언어 번역을 메인 세션이 채움).
+- 시험 중에 잡은 결함: 긴 한글 글에서 화살표 정규식이 제곱 시간으로 느려짐(5,900자 파싱 7초 → 0.02초, 입력 길이 상한·이름 길이 제한), 같은 예약번호의 귀국편이 출국 카드에 합쳐지던 병합 결함(편명·날짜가 다르면 후보에서 뺌), 비행 시간을 적어도 「어림」으로 표시되던 값.
+- 상류 공공데이터 응답 칸 이름은 상세 페이지에 없어 확인하지 못했다(요청 변수·일 500회·오류 코드만 확인). `FIELD` 후보 이름으로 읽고 출발 조회·운항현황·한국공항공사 주소는 추정이다. 서버 키가 없어 상류를 실제로 부르지 않았다.
+- 눈으로 못 본 것: 항공편 고르기 시트·당일 배너·준비물 목록·확인창 화면, 알림 실제 도착, 단축어 자동화 동작, 알림톡이 「알림 › 앱 푸시」로 잡히는지. 6단계 공유 확장은 이어서 만들었다(아래 FLT1119A01 6단계 절). 화랑이 말풍선·지구본 환승 점은 만들지 않았다.
+
+## SRCH1121A01 — 도시 팩 Algolia 검색(1순위) 서버·앱
+- 서버: `src/algolia.js`(색인 레코드·배치 색인·이전 버전 삭제·설정·동의어·Secured Key·키 발급 한도), 라우트 `/search/packs/key`(검색 키)·`/search/packs/index`·`/search/packs/settings`(주인 키). `test/algolia.test.mjs` 9건, 서버 전체 349건 통과. 키 원문은 어디에도 없고 가짜 값만 씀.
+- 앱: `TripPackSearch.swift`(Algolia 우선, 오프라인·키 없음·시간 초과·빈 결과는 기기 팩 검색으로 폴백, 디바운스 400ms·캐시 10분·하루 60회 상한, 처방 경로 제외, 병원·약국 오래된 정보 표시, 거리 정렬은 기기에서). `TripPackSearchTests` 9건 + `TripPackTests` 통과(새 시뮬레이터 SRCH-STL, `** TEST SUCCEEDED **`). 좌표·위치는 보내지 않음.
+- 미완: 여행 팩 검색 화면(UI 연결)은 도시 팩 목록·일정 칸 화면(ARCH 2단계)이 생긴 뒤. 배포·키 등록·Algolia 인덱스 초기 설정은 대표 승인 후.
+
+## TFB1121A02 — TestFlight 빌드 361
+- 로컬 전체 단위 시험 3,316건 실패 0(`** TEST SUCCEEDED **`, 첫 실행의 `SensorDayStoreTests` 30일 부하 p95 속도 시험 1건은 부하로 흔들려 단독·재실행에서 통과). CI는 `eef70c8c`까지 전부 성공.
+- 사전 점검 → 아카이브 → 업로드 → 처리 상태 VALID → 내부 그룹 연결 확인. 보고서 `build/validation/TFB1121A02/testflight-report.json`(git 제외).
+- 담긴 것: CI 컴파일·시험 환경 수정, 도시 팩 Algolia 검색 서비스(화면 연결 전), AI 대화 화면(서버 Bedrock 배포 전이라 안내 문구만), 앱 스타일 고르기 시트, AI 화면 번역 12개 언어, 새 알림 단축어 링크, **PostHog 키 포함**(로그 업로드 켜짐).
+- 실기기 시험 없음.
+
+## GGL1123A01 — 구글 지도 병렬 엔진 1단계(키 없이 코드부터)
+- 넣은 것: Google Maps iOS SDK 11.4.0(SPM 고정), `MapDisplayStyle.googleStandard`, `GoogleMapAvailability`(Info.plist `GOOGLE_MAPS_API_KEY`, 키 없으면 SDK 미시작·목록 숨김·AI 명령 `not_available`), `MapHomeGoogleMap`(타일·경로선·뷰포트 보고·길게 누르기·한 번 누르기·카메라 명령·재생 프레임), 새 설치 나라별 기본(JP 구글·KR 카카오), 서버 `MAP_STYLES`, 12개 언어 「구글 지도」.
+- 시험: 정책·줌 환산·키 없음 3건 추가, 전체 단위 시험은 아래 결과 참고. **실제 키로 지도가 뜨는지·경로선·핀 위치·길게 누르기는 시험하지 못함**(키는 대표 몫).
+- 남은 것: 키 발급·`AppSecrets.local.xcconfig` 입력 → 기기 확인(핀이 지도에 붙어 움직이는지, 일본 한밤 등), 2단계(구글 위 발자국·말풍선·재생 확인).
 
 ## MSC1119B01 · 오분류 표본 「서버로 보내기」와 맥 집계 스크립트 (2026-11-19, 시뮬레이터 iPhone 17 + 맥 Node, 작업 폴더 `/Volumes/TaptionPlanBuild/src-MSC1119B01`, 브랜치 `msc1119b01-upload`)
 

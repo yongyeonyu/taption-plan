@@ -259,7 +259,7 @@ struct LedgerSheet: View {
             }
             .buttonStyle(.borderless)
             // 표준 가계부 순서: 이월잔액 · 수입 · 지출 · 잔액(LED1111A07).
-            // DSN1201A01: 금액은 회색 보조색 대신 잉크색으로, 잔액은 굵기·강조색으로 한 단계 올린다(docs/DESIGN_REF_NOTION.md 글자색 위계).
+            // DSN1201A01: 금액은 회색 보조색 대신 잉크색으로, 잔액은 굵기·강조색으로 한 단계 올린다(docs/DESIGN_NOTES.md 글자색 위계).
             amountRow(language.text("이월잔액", "Carried over"), monthCarryOver)
             amountRow(language.text("수입", "Income"), earned)
             amountRow(language.text("지출", "Spent"), spent)

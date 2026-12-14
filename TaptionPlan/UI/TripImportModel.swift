@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 import TaptionPlanCore
 
-/// AI가 만든 여행 JSON(TRP1110A01). 형식은 docs/TRIP_IMPORT.md와 `TripImportPrompt`가 정한다.
+/// AI가 만든 여행 JSON(TRP1110A01). 형식은 docs/TRAVEL_PLAN.md와 `TripImportPrompt`가 정한다.
 struct TripImportDocument: Decodable, Equatable {
     struct Place: Decodable, Equatable {
         var name: String?

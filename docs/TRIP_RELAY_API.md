@@ -151,15 +151,16 @@ curl -X POST "https://trip.bokkiyaw.com/plan" \
 
 이 샘플은 `docs/trip-relay-sample.json`과 같고, 서버 검사(`isTripPlan`)와 앱 읽기(`TripImportParser`)를 모두 통과한다.
 
-## 저장 암호화 (SEC1110A01)
+## 저장 암호화 (SEC1110A01·SEC1110A02)
 
-서버는 KV에 넣는 모든 값(`/plan`, `/activity`의 날마다, `/command` 큐, `/command/result`)을 서버에서 암호화한다.
+서버는 저장소에 넣는 모든 값(`/plan`, `/activity`의 날마다, `/command/result`)을 서버에서 암호화한다. 자세한 것은 `docs/ACTIVITY_RELAY_API.md` 6장이 정본이다.
 
-- 키: 요청의 연동 키(UTF-8)에서 WebCrypto HKDF-SHA256(salt `taption-relay-v1`, info `storage`)으로 AES-256-GCM 키를 만든다. 서버는 이 키를 저장하지 않으므로 연동 키 없이는 저장된 값을 풀 수 없다. KV 이름은 그대로 `접두어 + SHA-256(연동 키)`이며, 해시와 암호화 키는 서로 다른 값이다.
-- 저장 형식: `{"v":1,"iv":"<12바이트 base64>","ct":"<암호문 base64>"}`. KV 이름을 추가 인증 데이터(AAD)로 써서 값을 다른 이름으로 옮기면 풀리지 않는다.
-- 풀리지 않는 값(변조·다른 이름에서 옮김)은 없는 것으로 보고(`204`) 지운다.
+- 키(v2): 사용자마다 하나인 32바이트 DEK. 주인 키(UTF-8)에서 WebCrypto HKDF-SHA256(salt `taption-relay-v1`, info `dek`)으로 정해지고 서버에 저장하지 않는다. 연결 키·OAuth 토큰은 이 DEK를 감싼 기록으로만 얻는다. 저장소 이름은 `접두어 + SHA-256(주인 키)`이며, 해시와 DEK는 서로 다른 값이다.
+- 저장 형식: `{"v":2,"iv":"<12바이트 base64>","ct":"<암호문 base64>"}`, AES-256-GCM. 저장소 이름을 추가 인증 데이터(AAD)로 써서 값을 다른 이름으로 옮기면 풀리지 않는다.
+- v1(`{"v":1,…}`, 연동 키에서 HKDF info `storage`로 만든 키)은 읽기 호환만 한다. 주인이 읽을 때 v2로 다시 잠근다.
+- 주인이 풀지 못하는 값(변조·다른 이름에서 옮김)은 없는 것으로 보고(`204`) 지운다.
 - 응답은 인증한 사용자에게 평문 JSON으로 돌려준다(전송은 TLS가 보호한다).
-- 암호화 전에 저장된 `/plan` 평문(최대 3일)은 한 번 그대로 읽고, 다음 쓰기부터 암호화한다. 이 예외는 2026-11-14 뒤 지운다.
+- 암호화 전에 저장된 평문은 2026-11-14 끝까지만 한 번 읽어 v2로 다시 잠갔다(`LEGACY_PLAINTEXT_UNTIL`). 그 뒤 평문은 없는 것으로 본다.
 
 ## 저장소: KV에서 D1로 (D1R1119A01)
 
