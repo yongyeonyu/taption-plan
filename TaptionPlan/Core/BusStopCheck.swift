@@ -194,6 +194,36 @@ struct ProtoReader {
     static func zigzag(_ value: UInt64) -> Int64 { Int64(value >> 1) ^ -Int64(value & 1) }
 }
 
+/// 그 날 구간 끝에 적어 둔 정류장·노선·정류소 이름·지하철 노선 기억의 요약(ACC1114A01 B3).
+/// 분류 지문에 넣어, 늦게 찾은 기억이 다음 갱신에서 버스·지하철 판정과 이름에 반영되게 한다.
+/// 날마다 따로 세어 다른 날 기억이 바뀌어도 이 날은 다시 만들지 않는다.
+enum TransitMemoryDigest {
+    static func value(in span: TimeSpan, defaults: UserDefaults = .standard) -> Int {
+        // 열쇠는 「b|분」 또는 「b|분~a|분」. 앞쪽 분으로 날을 가른다.
+        func inSpan(_ key: String) -> Bool {
+            guard let minute = key.split(separator: "~").first?.split(separator: "|").last.flatMap({ Int($0) }) else { return false }
+            return span.contains(Date(timeIntervalSince1970: TimeInterval(minute) * 60))
+        }
+        var hasher = Hasher()
+        if let stops = defaults.dictionary(forKey: BusStopCheck.key) as? [String: Bool] {
+            for key in stops.keys.sorted() where inSpan(key) { hasher.combine(key); hasher.combine(stops[key]) }
+        }
+        for name in [BusRouteCheck.key, BusRouteCheck.namesKey] {
+            guard let all = defaults.dictionary(forKey: name) as? [String: Data] else { continue }
+            for key in all.keys.sorted() where inSpan(key) { hasher.combine(name); hasher.combine(key); hasher.combine(all[key]) }
+        }
+        if let lines = defaults.dictionary(forKey: SubwayLineChoice.key) as? [String: String] {
+            for key in lines.keys.sorted() where inSpan(key) { hasher.combine(key); hasher.combine(lines[key]) }
+        }
+        return hasher.finalize()
+    }
+
+    static func daySpan(_ day: Date, calendar: Calendar = .autoupdatingCurrent) -> TimeSpan {
+        let start = calendar.startOfDay(for: day)
+        return TimeSpan(start: start, end: calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400))
+    }
+}
+
 /// 오늘의 차량·버스 구간 끝이 정류장인지 지도 타일로 확인해 기억해 둔다. 다음 분류 갱신 때 `BusRideRecognizer`가 쓴다.
 @MainActor
 enum BusStopLookupRunner {
@@ -206,8 +236,19 @@ enum BusStopLookupRunner {
         isRunning = true
         lastRunAt = now
         defer { isRunning = false }
-        let data = await model.planDayDataSnapshot(for: Calendar.autoupdatingCurrent.startOfDay(for: now), forceReload: false)
-        await check(data, routeLimit: nil, defaults: defaults)
+        let day = Calendar.autoupdatingCurrent.startOfDay(for: now)
+        let data = await model.planDayDataSnapshot(for: day, forceReload: false)
+        await checkThenRefresh(data, day: day, routeLimit: nil, model: model, defaults: defaults)
+    }
+
+    /// 찾은 뒤 그 날 기억이 바뀌었으면 그 날을 다시 분류한다(ACC1114A01 B3). 바뀐 기억은 지문을 바꿔 다시 만들기 길로 간다.
+    private static func checkThenRefresh(_ data: PlanDayDataSnapshot, day: Date, routeLimit: Int?, model: AppModel, defaults: UserDefaults) async {
+        let span = TransitMemoryDigest.daySpan(day)
+        let before = TransitMemoryDigest.value(in: span, defaults: defaults)
+        await check(data, routeLimit: routeLimit, defaults: defaults)
+        guard defaults == .standard, TransitMemoryDigest.value(in: span, defaults: defaults) != before else { return }
+        TaptionDiagnosticsLog.record("transit_memory_refresh", fields: ["past": String(day < Calendar.autoupdatingCurrent.startOfDay(for: .now))])
+        await model.refreshSensorTimeline(containing: day)
     }
 
     /// 한 번에 노선을 묻는 지난 날 구간 수(RDX1114A01, 대표 결정 2026-11-29 「그 날을 열 때만」).
@@ -225,7 +266,7 @@ enum BusStopLookupRunner {
         pastDayRunAt[dayStart] = now
         defer { isRunning = false }
         let data = await model.planDayDataSnapshot(for: dayStart, forceReload: false)
-        await check(data, routeLimit: pastDayRouteLimit, defaults: defaults)
+        await checkThenRefresh(data, day: dayStart, routeLimit: pastDayRouteLimit, model: model, defaults: defaults)
     }
 
     /// 오늘이 아닌 지난 날이고, 그 날을 방금 보지 않았을 때만.

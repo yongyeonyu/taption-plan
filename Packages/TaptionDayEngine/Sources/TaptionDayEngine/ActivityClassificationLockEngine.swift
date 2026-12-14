@@ -191,13 +191,18 @@ public enum ActivityClassificationLockEngine: Sendable {
             guard let previous = bestMatch?.record else {
                 return value
             }
-            guard ![CalendarTitleClassification.freshWins, WorkBreakPattern.freshWins, RestaurantMealActualEngine.freshWins, RestaurantRadiusEvidence.freshWins, AppleWatchSensorActivityEngine.freshWins].contains(where: { $0(previous, candidate) }),
+            guard ![CalendarTitleClassification.freshWins, WorkBreakPattern.freshWins, RestaurantMealActualEngine.freshWins, RestaurantRadiusEvidence.freshWins, AppleWatchSensorActivityEngine.freshWins, StrongEvidence.freshWins].contains(where: { $0(previous, candidate) }),
                   !shouldAdoptFreshDestinationClassification(previous: previous, candidate: candidate) else {
                 return value
             }
             value.categoryID = previous.categoryID
             value.title = previous.title
             value.behavior = previous.behavior
+            // ACC1114A01 B1: 물려받은 이름이 이름 단계(결제·버스·지하철)에서 온 것이면 그 표시도 같이 옮긴다.
+            // 표시가 빠지면 다음 이름 단계가 자기 결과를 알아보지 못해 되돌리지도, 다시 확정하지도 못한다.
+            for mark in previous.evidence where StrongEvidence.isNamingMark(mark) && !value.evidence.contains(mark) {
+                value.evidence.append(mark)
+            }
             if previous.manuallyCorrected { value.manuallyCorrected = true }
             if ActualRecord.userOwned(previous) { value.lockReason = .user }
             return value

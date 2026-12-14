@@ -267,7 +267,8 @@ enum PaymentStayAnchor {
         var category: LedgerCategory
     }
 
-    static let evidencePrefix = "결제 확인: "
+    /// ACC1114A01 B1: 잠금 병합이 강한 근거로 알아보는 표시와 같은 값(`StrongEvidence.paymentPrefix`).
+    static let evidencePrefix = StrongEvidence.paymentPrefix
     static let modelVersion = "classifier-v1/payment"
     /// 결제 앞 이만큼을 그 가게에 있던 시간으로 본다(첫 결제는 15분, 이어진 결제는 앞 결제 뒤부터).
     static let leadSeconds: TimeInterval = 15 * 60
@@ -331,6 +332,45 @@ enum PaymentStayAnchor {
                            digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]))
     }
 
+    /// ① 이름 없는 체류 안의 결제를 그 가게로 정한다. 그런 체류가 있으면(근처 이름이 달라 건너뛴 때도) true.
+    static func markOpenStay(
+        _ result: inout [ActualRecord], payment: Payment, places: [PlaceStay], candidates: [String: [StayPlaceCandidate]],
+        owned: (ActualRecord) -> Bool, asOf now: Date
+    ) -> Bool {
+        let unknown = StationaryContextKind.unknownStay.rawValue
+        func isOpenStay(_ actual: ActualRecord) -> Bool {
+            guard !owned(actual), actual.modelVersion != modelVersion, actual.source == .location, actual.span(asOf: now).contains(payment.time) else { return false }
+            if actual.behavior == unknown { return true }
+            return actual.behavior == "meal" && actual.evidence.contains(StayPlaceNaming.evidence)
+        }
+        guard let index = result.firstIndex(where: isOpenStay) else { return false }
+        let span = result[index].span(asOf: now)
+        let nearby = places.first { $0.point != nil && $0.span.overlapsMostly(span) }?.point.flatMap { candidates[NLEPlaceLane.nameKey(for: $0)] } ?? []
+        guard nearby.isEmpty || nearby.contains(where: { matches(payment.merchant, $0.name) }) else { return true }
+        let label = label(payment)
+        result[index].title = label.title
+        result[index].categoryID = label.categoryID
+        result[index].behavior = label.behavior
+        result[index].evidence.removeAll { $0.hasPrefix(evidencePrefix) }
+        result[index].evidence.append(evidencePrefix + payment.merchant)
+        return true
+    }
+
+    /// 잠금 병합 전에 새 체류 기록에 ①만 해 둔다(ACC1114A01 B1). 결제 근거가 붙어야 잠긴 자동 기록(근무 등)을 물려받지 않는다.
+    /// 집 기록 자르기·외출 만들기(②)는 지금처럼 병합 뒤 `applying`에서 한다.
+    static func marking(
+        _ actuals: [ActualRecord], payments: [Payment], places: [PlaceStay], candidates: [String: [StayPlaceCandidate]],
+        activityCorrections: [UUID: ActivityCorrection] = [:], asOf now: Date
+    ) -> [ActualRecord] {
+        guard !payments.isEmpty else { return actuals }
+        var result = actuals
+        for payment in payments {
+            _ = markOpenStay(&result, payment: payment, places: places, candidates: candidates,
+                             owned: { ActualRecord.userOwned($0, activityCorrections: activityCorrections) }, asOf: now)
+        }
+        return result
+    }
+
     static func applying(
         _ actuals: [ActualRecord],
         payments: [Payment],
@@ -348,7 +388,6 @@ enum PaymentStayAnchor {
         }
         guard !payments.isEmpty else { return result }
         func owned(_ actual: ActualRecord) -> Bool { ActualRecord.userOwned(actual, activityCorrections: activityCorrections) }
-        let unknown = StationaryContextKind.unknownStay.rawValue
         let home = StationaryContextKind.homeRest.rawValue
         var previousEnd: Date?
         for payment in payments {
@@ -364,22 +403,7 @@ enum PaymentStayAnchor {
                 continue
             }
             // ① 이름 없는 체류 안의 결제.
-            func isOpenStay(_ actual: ActualRecord) -> Bool {
-                guard !owned(actual), !isOuting(actual), actual.source == .location, actual.span(asOf: now).contains(payment.time) else { return false }
-                if actual.behavior == unknown { return true }
-                return actual.behavior == "meal" && actual.evidence.contains(StayPlaceNaming.evidence)
-            }
-            if let index = result.firstIndex(where: isOpenStay) {
-                let span = result[index].span(asOf: now)
-                let nearby = places.first { $0.point != nil && $0.span.overlapsMostly(span) }?.point.flatMap { candidates[NLEPlaceLane.nameKey(for: $0)] } ?? []
-                guard nearby.isEmpty || nearby.contains(where: { matches(payment.merchant, $0.name) }) else { continue }
-                result[index].title = label.title
-                result[index].categoryID = label.categoryID
-                result[index].behavior = label.behavior
-                result[index].evidence.removeAll { $0.hasPrefix(evidencePrefix) }
-                result[index].evidence.append(mark)
-                continue
-            }
+            if markOpenStay(&result, payment: payment, places: places, candidates: candidates, owned: owned, asOf: now) { continue }
             // ② 「집에서 휴식」 안의 결제 + 걸은 흔적. 바로 앞 결제에 이어진 것이면(20분 안) 이미 집 기록을 잘라 냈으므로 이어서 본다.
             var continues = false
             if let previousEnd { continues = payment.time.timeIntervalSince(previousEnd) <= 20 * 60 }

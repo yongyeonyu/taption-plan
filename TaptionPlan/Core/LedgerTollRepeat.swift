@@ -232,6 +232,7 @@ enum LedgerTollRepeatRunner {
 struct LedgerTollRepeatObserver: View {
     let model: AppModel
     @Environment(\.scenePhase) private var scenePhase
+    @State private var ledgerRefresh: Task<Void, Never>?
 
     var body: some View {
         Color.clear
@@ -245,6 +246,15 @@ struct LedgerTollRepeatObserver: View {
             .onChange(of: model.rawDayRevisionSignal) { _, _ in Task { await runAll() } }
             // 지난 날을 열면 그 날 버스의 정류장·노선을 찾는다(RDX1114A01, 「그 날을 열 때만」).
             .onChange(of: model.selectedDate) { _, date in Task { await BusStopLookupRunner.runPastDay(model: model, day: date) } }
+            // 결제를 넣거나 고치면 보고 있는 날의 결제 확정을 다시 맞춘다(ACC1114A01 B3). 여러 건이 잇달아 바뀌면 2초 모아 한 번.
+            .onChange(of: LedgerBook.shared.revision) { _, _ in
+                guard LedgerBook.shared.isLoaded else { return }
+                ledgerRefresh?.cancel()
+                ledgerRefresh = Task {
+                    do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                    await model.refreshSensorTimeline(containing: model.selectedDate)
+                }
+            }
     }
 
     /// 통행료와 버스·지하철 요금(TRF1113A01)을 차례로 본다.

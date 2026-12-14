@@ -142,7 +142,9 @@ extension AppModel {
         guard let evidence = await loadSensorRefreshEvidence(in: span, from: sensorService) else {
             return false
         }
-        let refreshFingerprint = evidence.fingerprint(settingsHash: settings.hashValue)
+        let refreshFingerprint = evidence.fingerprint(
+            settingsHash: settings.hashValue, transitMemoryDigest: TransitMemoryDigest.value(in: span)
+        )
         var recomputeOutcome: ClassificationRecomputeCoordinator.Outcome?
         if recomputing { (snapshot.actuals, recomputeOutcome) = ClassificationRecomputeCoordinator.prepare(snapshot.actuals, rawSampleCount: evidence.archivedReadings.count + evidence.motionActivities.count, inside: span, activityCorrections: snapshot.settings.activityCorrections) }
         let fingerprintUnchanged = recomputeOutcome != .recomputed

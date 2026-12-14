@@ -293,13 +293,21 @@ extension AppModel {
             watchAccelerationSamples: watchAccelerationSamples,
             inside: span
         ).filter { !snapshot.settings.suppressedActualIDs.contains($0.id) }
+        // ACC1114A01 B1: 결제가 있는 이름 없는 체류는 병합 전에 그 가게로 정해 둔다. 결제 근거가 붙어야 잠긴 자동 기록을
+        // 물려받지 않는다. 가계부를 아직 못 읽었으면 하지 않는다(빈 결제로 판정이 흔들리지 않게).
+        let paidContextRecords = LedgerBook.shared.isLoaded
+            ? PaymentStayAnchor.marking(
+                contextRecords, payments: PaymentStayAnchor.payments(LedgerBook.shared.entries, in: span), places: snapshot.places,
+                candidates: NLENearbyPlaceNames.storedCandidates, activityCorrections: snapshot.settings.activityCorrections, asOf: span.end
+            )
+            : contextRecords
         let mergedContextRecords = ActivityClassificationLockEngine
             .mergingLockedClassifications(
                 existing: snapshot.actuals.filter {
                     $0.source == .location
                         && !isAutomaticRestaurantMeal($0)
                 },
-                fresh: contextRecords,
+                fresh: paidContextRecords,
                 inside: span
             )
         // 머무는 중이라 끝만 늘어난 기록은 예전 id를 이어받는다. 숨긴 id로는 되돌아가지 않는다.

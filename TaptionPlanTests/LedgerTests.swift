@@ -2258,6 +2258,23 @@ final class BusStopCheckTests: XCTestCase {
                       distanceMeters: 0, confidence: .high, evidence: [])
     }
 
+    /// ACC1114A01 B3: 그 날 정류장·노선 기억이 바뀌면 그 날 요약만 바뀐다(지문에 들어가 다시 만들기를 부른다).
+    func testTransitMemoryDigestChangesOnlyForTheDayItBelongsTo() {
+        let ride = segment(straight())
+        let day = TransitMemoryDigest.daySpan(ride.span.start)
+        let nextDay = TimeSpan(start: day.end, end: day.end.addingTimeInterval(86_400))
+        let empty = TransitMemoryDigest.value(in: day, defaults: defaults)
+        let otherEmpty = TransitMemoryDigest.value(in: nextDay, defaults: defaults)
+        XCTAssertEqual(TransitMemoryDigest.value(in: day, defaults: defaults), empty, "같은 기억이면 같은 값")
+
+        BusStopCheck.remember(.board, segment: ride, isStop: true, defaults: defaults)
+        let afterStop = TransitMemoryDigest.value(in: day, defaults: defaults)
+        XCTAssertNotEqual(afterStop, empty, "정류장 기억이 늘면 바뀐다")
+        BusRouteCheck.remember(ride, routes: [], defaults: defaults)
+        XCTAssertNotEqual(TransitMemoryDigest.value(in: day, defaults: defaults), afterStop, "노선 기억이 늘어도 바뀐다")
+        XCTAssertEqual(TransitMemoryDigest.value(in: nextDay, defaults: defaults), otherEmpty, "다른 날은 그대로")
+    }
+
     // MARK: 벡터 타일 만들기
 
     private func varint(_ value: UInt64) -> [UInt8] {
@@ -2640,6 +2657,29 @@ final class PaymentStayAnchorTests: XCTestCase {
         XCTAssertEqual(homes.last?.startedAt, at(383))
         // 다시 돌려도 같다.
         XCTAssertEqual(PaymentStayAnchor.applying(result, payments: payments, places: [], candidates: [:], asOf: at(600)).count, result.count)
+    }
+
+    /// ACC1114A01 B1: 병합 전에 결제를 붙인 새 체류는 잠긴 자동 근무를 물려받지 않는다. 사용자가 고친 근무는 그대로.
+    func testPaymentMarkedBeforeMergeBeatsLockedAutomaticWork() {
+        let span = TimeSpan(start: at(0), end: at(120))
+        func lockedWork(manual: Bool = false) -> ActualRecord {
+            var value = record("근무", StationaryContextKind.work.rawValue, 0, 120, manual: manual)
+            value.categoryID = "work"
+            value.isClassificationLocked = true
+            return value
+        }
+        let stay = record("머무름", StationaryContextKind.unknownStay.rawValue, 30, 70)
+        let marked = PaymentStayAnchor.marking([stay], payments: [pay(50, "가나의원", .health)], places: [], candidates: [:], asOf: at(120))
+        XCTAssertEqual(marked.map(\.title), ["병원·약국 · 가나의원"])
+        XCTAssertEqual(marked.first?.evidence, [PaymentStayAnchor.evidencePrefix + "가나의원"])
+        XCTAssertEqual(PaymentStayAnchor.marking([stay], payments: [], places: [], candidates: [:], asOf: at(120)), [stay], "결제가 없으면 그대로")
+
+        let merged = ActivityClassificationLockEngine.mergingLockedClassifications(existing: [lockedWork()], fresh: marked, inside: span)
+        XCTAssertEqual(merged.map(\.title), ["병원·약국 · 가나의원"], "결제 근거가 잠긴 자동 근무를 이긴다")
+        let kept = ActivityClassificationLockEngine.mergingLockedClassifications(existing: [lockedWork(manual: true)], fresh: marked, inside: span)
+        XCTAssertEqual(kept.map(\.title), ["근무"], "사용자가 고친 기록은 이긴다")
+        // 병합 뒤 다시 돌려도(applying) 같은 기록 하나다.
+        XCTAssertEqual(PaymentStayAnchor.applying(merged, payments: [pay(50, "가나의원", .health)], places: [], candidates: [:], asOf: at(120)), merged)
     }
 
     func testOnlinePaymentAtHomeWithoutWalkingChangesNothing() {

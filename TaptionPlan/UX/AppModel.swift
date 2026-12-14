@@ -624,6 +624,8 @@ final class AppModel {
         let latestWatchAccelerationSampleAt: Date?
         let transportEnrichmentModelVersion: Int
         let settingsHash: Int
+        /// 그 날 정류장·노선 기억(ACC1114A01 B3). 늦게 찾은 기억이 다시 만들기를 부른다.
+        let transitMemoryDigest: Int
     }
 
     init(

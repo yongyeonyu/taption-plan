@@ -26,6 +26,8 @@ extension AppModel {
     }
 
     func applyPaymentAnchors(in span: TimeSpan) {
+        // 가계부를 아직 못 읽었으면 빈 결제로 외출 기록을 지우지 않는다(ACC1114A01 B3).
+        guard LedgerBook.shared.isLoaded else { return }
         let anchored = PaymentStayAnchor.applying(
             snapshot.actuals, payments: PaymentStayAnchor.payments(LedgerBook.shared.entries, in: span), places: snapshot.places,
             candidates: NLENearbyPlaceNames.storedCandidates, activityCorrections: snapshot.settings.activityCorrections, asOf: span.end

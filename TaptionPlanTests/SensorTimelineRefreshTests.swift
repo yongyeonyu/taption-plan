@@ -355,6 +355,36 @@ final class SensorTimelineRefreshTests: XCTestCase {
         )
     }
 
+    /// ACC1114A01 B3: 그 날 정류장·노선 기억이 늦게 늘면 지문이 바뀌어 그 날을 다시 만든다(버스 판별이 다시 돈다).
+    func testLateTransitMemoryChangesFingerprintAndRebuilds() async throws {
+        let stored = UserDefaults.standard.dictionary(forKey: BusStopCheck.key)
+        defer { UserDefaults.standard.set(stored, forKey: BusStopCheck.key) }
+        UserDefaults.standard.removeObject(forKey: BusStopCheck.key)
+        let harness = try makeHarness(baseSnapshot())
+        harness.loader.readings = fixtureDay()
+        let first = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(first)
+        let fingerprint = harness.model.sensorRefreshFingerprints[span.start]
+        let travelCount = harness.model.snapshot.travel.count
+        XCTAssertGreaterThan(travelCount, 0)
+
+        harness.model.snapshot.travel = []
+        let otherDay = Int(span.start.addingTimeInterval(-3_600).timeIntervalSince1970 / 60)
+        UserDefaults.standard.set(["b|\(otherDay)": true], forKey: BusStopCheck.key)
+        let unchanged = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(unchanged)
+        XCTAssertEqual(harness.model.sensorRefreshFingerprints[span.start], fingerprint, "다른 날 기억은 이 날 지문을 바꾸지 않는다")
+        XCTAssertEqual(harness.model.snapshot.travel.count, 0)
+
+        let minute = Int(span.start.addingTimeInterval(9 * 3_600).timeIntervalSince1970 / 60)
+        UserDefaults.standard.set(["b|\(otherDay)": true, "b|\(minute)": true], forKey: BusStopCheck.key)
+        let rebuilt = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(rebuilt)
+        XCTAssertNotEqual(harness.model.sensorRefreshFingerprints[span.start], fingerprint)
+        XCTAssertEqual(harness.model.snapshot.travel.count, travelCount, "다시 만들기 길로 가서 이동을 다시 만든다")
+        assertIdle(harness.model)
+    }
+
     /// 근거가 전혀 없는 날은 기록을 건드리지 않고 지문만 남긴다.
     func testNoEvidenceDayKeepsRecordsAndStoresFingerprint() async throws {
         var snapshot = baseSnapshot()

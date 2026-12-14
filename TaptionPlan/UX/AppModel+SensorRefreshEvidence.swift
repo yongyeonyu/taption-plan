@@ -24,7 +24,7 @@ struct SensorRefreshEvidence {
     }
 
     @MainActor
-    func fingerprint(settingsHash: Int) -> AppModel.SensorRefreshFingerprint {
+    func fingerprint(settingsHash: Int, transitMemoryDigest: Int = 0) -> AppModel.SensorRefreshFingerprint {
         AppModel.SensorRefreshFingerprint(
             readingCount: archivedReadings.count,
             latestReadingID: archivedReadings.last?.id,
@@ -43,7 +43,8 @@ struct SensorRefreshEvidence {
                 .map(\.capturedAt).max(),
             transportEnrichmentModelVersion:
                 AppleTransportContextService.enrichmentModelVersion,
-            settingsHash: settingsHash
+            settingsHash: settingsHash,
+            transitMemoryDigest: transitMemoryDigest
         )
     }
 }

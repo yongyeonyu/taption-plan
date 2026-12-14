@@ -91,6 +91,8 @@ extension AppModel {
         // 입력이 같아도 장소 이름·결제 확정은 다시 붙인다(늦게 온 카카오 후보·새 결제, 다시 만들어진 집 기록 — PAY1114A01).
         applyBusRecordTitles(in: span, asOf: span.end)
         applyStayPlaceNames(asOf: span.end)
+        // 입력이 같아도 아직 이름을 모르는 체류 자리는 찾는다(ACC1114A01 B3). 찾으면 이름을 붙이고, 결제 확정은 다음 갱신에서 맞춘다.
+        scheduleStayPlaceNameLookup(asOf: span.end)
         applyPaymentAnchors(in: span)
         await classificationRecompute?.complete(recomputeOutcome, day: span.start)
         let latestReadingWithPoint = evidence.latestReadingWithPoint
