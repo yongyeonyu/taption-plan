@@ -1030,6 +1030,22 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(LedgerToll.kind(in: "경인고속도로 통행료"), .highway(120))
         XCTAssertNil(LedgerToll.kind(in: "광화문 대교 칼국수"))
     }
+
+    /// 달 화면 여행 묶음 줄이 그 달 내역으로 가는 길(LTR1204A01). 여행 ID는 그대로 돌아오고, 여행 ID만 실은 길은 여행 장부로 간다.
+    func testTripMonthRouteRoundTripsAndKeepsPlainTripIDs() throws {
+        let value = LedgerTripMonthRoute.value(month: "2026-12", tripID: "ledger-a:b")
+        let route = try XCTUnwrap(LedgerTripMonthRoute(value: value))
+        XCTAssertEqual(route.month, "2026-12")
+        XCTAssertEqual(route.tripID, "ledger-a:b")
+        XCTAssertNil(LedgerTripMonthRoute(value: "ledger-1234"))
+        XCTAssertNil(LedgerTripMonthRoute(value: LedgerTripMonthRoute.prefix + "2026-12:"))
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let interval = try XCTUnwrap(route.interval(calendar: calendar))
+        XCTAssertEqual(interval.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+        XCTAssertEqual(interval.end, calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+    }
 }
 
 /// BKS1111A01: 다른 기기(아이폰 18)가 올린 백업 파일이 이 기기 iCloud 폴더에 보이는지. 비밀번호 없이 이름·크기·시각만 읽고 복원하지 않는다.

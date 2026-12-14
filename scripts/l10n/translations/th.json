@@ -6826,6 +6826,10 @@
 "{0}로 Pro 구매|Buy Pro for {0}": "ซื้อ Pro ในราคา {0}",
 "Pro를 이용 중입니다|You own Pro": "คุณมี Pro แล้ว",
 "Pro 구매가 완료되었습니다.|Your Pro purchase is complete.": "การซื้อ Pro เสร็จสมบูรณ์แล้ว",
-"아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.|Long-press AI in the bottom bar to add one at this time and place.": "กด AI ที่แถบด้านล่างค้างไว้เพื่อเพิ่มบันทึกตามเวลาและสถานที่ปัจจุบัน"
+"아래 막대의 AI를 길게 누르면 지금 시각과 위치로 메모가 생깁니다.|Long-press AI in the bottom bar to add one at this time and place.": "กด AI ที่แถบด้านล่างค้างไว้เพื่อเพิ่มบันทึกตามเวลาและสถานที่ปัจจุบัน",
+"이 달 내 몫|My share this month": "ส่วนของฉันเดือนนี้",
+"이 여행에서 이 달에 쓴 기록만 보여요. 함께 쓴 돈은 내 몫만 더해요.|Only this trip's entries from this month. Shared costs count only your share.": "แสดงเฉพาะรายการของทริปนี้ในเดือนนี้ ค่าใช้จ่ายที่แชร์กันนับเฉพาะส่วนของคุณ",
+"여행 장부 전체 보기|Open the whole trip ledger": "เปิดบัญชีทริปทั้งหมด",
+"이 달에 이 여행에서 쓴 돈이 없어요.|No spending from this trip this month.": "เดือนนี้ไม่มีค่าใช้จ่ายจากทริปนี้"
 }
 }

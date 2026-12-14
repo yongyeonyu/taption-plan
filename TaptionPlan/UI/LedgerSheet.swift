@@ -98,7 +98,13 @@ struct LedgerSheet: View {
                 await book.syncEndedTrips()
                 if let tripID, path.isEmpty { await openTrip(tripID) }
             }
-            .navigationDestination(for: String.self) { id in LedgerTripView(tripID: id, language: language) }
+            .navigationDestination(for: String.self) { value in
+                if let route = LedgerTripMonthRoute(value: value) {
+                    LedgerTripMonthView(route: route, language: language)
+                } else {
+                    LedgerTripView(tripID: value, language: language)
+                }
+            }
             .sheet(isPresented: $isAddingTrip) {
                 LedgerTripForm(language: language, trip: LedgerTrip(id: "ledger-" + UUID().uuidString, name: "", start: .now, end: .now)) { trip in
                     Task { await book.saveTrip(trip); path = [trip.id] }
@@ -124,13 +130,13 @@ struct LedgerSheet: View {
         }
     }
 
-    /// 이 달에 여행에서 쓴 돈(LTR1204A01). 여행마다 한 줄이고 누르면 그 여행 장부의 내역이 열린다.
+    /// 이 달에 여행에서 쓴 돈(LTR1204A01). 여행마다 한 줄이고 누르면 그 달에 쓴 내역만 열린다(줄 금액과 같은 기록).
     @ViewBuilder
     private var tripRollupSection: some View {
         if !summary.rollups.isEmpty {
             Section {
                 ForEach(summary.rollups) { rollup in
-                    NavigationLink(value: rollup.tripID) {
+                    NavigationLink(value: LedgerTripMonthRoute.value(month: month, tripID: rollup.tripID)) {
                         LabeledContent {
                             Text(LedgerMoney.text(rollup.amountKRW, language: language)).foregroundStyle(Color.tpInk)
                         } label: {

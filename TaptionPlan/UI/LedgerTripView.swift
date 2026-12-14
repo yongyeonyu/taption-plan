@@ -85,6 +85,78 @@ struct LedgerTripView: View {
     }
 }
 
+/// 가계부 달 화면의 여행 묶음 줄이 여는 곳(LTR1204A01). 길(`path`)이 문자열 배열이라 문자열로 싣는다.
+struct LedgerTripMonthRoute: Equatable {
+    static let prefix = "tripMonth:"
+    /// `yyyy-MM`(`LedgerBook.monthKey`).
+    let month: String
+    let tripID: String
+
+    static func value(month: String, tripID: String) -> String { prefix + month + ":" + tripID }
+
+    init?(value: String) {
+        guard value.hasPrefix(Self.prefix) else { return nil }
+        let parts = value.dropFirst(Self.prefix.count).split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2, !parts[1].isEmpty else { return nil }
+        month = parts[0]
+        tripID = parts[1]
+    }
+
+    /// 그 달의 시작~끝. 달 화면의 묶음 줄과 같은 구간이다.
+    func interval(calendar: Calendar = .autoupdatingCurrent) -> DateInterval? {
+        let parts = month.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 2, let start = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: 1)) else { return nil }
+        return calendar.dateInterval(of: .month, for: start)
+    }
+}
+
+/// 한 여행에서 그 달에 쓴 내역. 맨 위 금액은 달 화면 묶음 줄과 같은 내 몫이고, 맨 아래에서 여행 장부 전체로 간다.
+struct LedgerTripMonthView: View {
+    let route: LedgerTripMonthRoute
+    let language: MapHomeLanguage
+    @State private var editing: LedgerEntry?
+    private var book: LedgerBook { .shared }
+
+    var body: some View {
+        let trip = book.trip(route.tripID)
+        let rollup = route.interval().flatMap { interval in
+            book.tripRollups(from: interval.start, to: interval.end).first { $0.tripID == route.tripID }
+        }
+        List {
+            Group {
+                if let trip, let rollup {
+                    Section {
+                        LabeledContent(language.text("이 달 내 몫", "My share this month"), value: LedgerMoney.text(rollup.amountKRW, language: language))
+                    } footer: {
+                        Text(language.text("이 여행에서 이 달에 쓴 기록만 보여요. 함께 쓴 돈은 내 몫만 더해요.", "Only this trip's entries from this month. Shared costs count only your share."))
+                    }
+                    TPSection(language.text("기록", "Entries")) {
+                        ForEach(rollup.entries) { entry in
+                            Button { editing = entry } label: { LedgerTripRow(entry: entry, trip: trip, language: language) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    Section {
+                        NavigationLink(value: trip.id) {
+                            Label(language.text("여행 장부 전체 보기", "Open the whole trip ledger"), systemImage: "airplane.circle")
+                        }
+                        .accessibilityIdentifier("ledgerTripMonthOpenTrip")
+                    }
+                } else {
+                    Text(language.text("이 달에 이 여행에서 쓴 돈이 없어요.", "No spending from this trip this month."))
+                        .foregroundStyle(Color.tpSecondary)
+                }
+            }
+            .tpListRows()
+        }
+        .tpListStyle()
+        .font(.taptionStyle(.subheadline))
+        .navigationTitle(rollup.map { language.text("\($0.labelName) 여행 경비", "\($0.labelName) trip spending") } ?? trip?.name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $editing) { entry in LedgerEntryForm(language: language, entry: entry, isNew: false, members: trip?.members) }
+    }
+}
+
 struct LedgerTripRow: View {
     let entry: LedgerEntry
     let trip: LedgerTrip
