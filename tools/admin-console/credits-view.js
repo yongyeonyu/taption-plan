@@ -26,12 +26,19 @@
     if (!ai) return { text: "서버 AI 지출을 읽지 못했습니다(D1 없음).", bar: null, stateText: "" };
     const cap = isNumber(ai.capUsd) ? ai.capUsd : null;
     const ratio = cap && cap > 0 && isNumber(ai.spendUsd) ? ai.spendUsd / cap : null;
-    const stateText = ai.effective === "on_device" ? "정지(기기 AI로)" : ratio !== null && ratio >= 0.95 ? "주의(95%)" : ratio !== null && ratio >= 0.8 ? "주의(80%)" : "정상";
+    // 2-1: 서버가 판정한 수준(level·pauseReason)을 그대로 보인다. 옛 서버는 그 칸이 없어 비율로 짐작한다.
+    const paused = ai.pauseReason === "day" ? "정지(오늘 상한)" : ai.pauseReason === "mode" ? "정지(개입 강도 끔)" : "정지(기기 AI로)";
+    const stateText = ai.effective === "on_device" ? paused
+      : ai.effective === "saver" ? "절약 모드"
+      : ai.level ? (ai.level === "warn" ? "주의" : "정상")
+      : ratio !== null && ratio >= 0.95 ? "주의(95%)" : ratio !== null && ratio >= 0.8 ? "주의(80%)" : "정상";
+    const lever = ai.mode && ai.mode !== "auto" ? ` · 개입 강도 ${ai.mode}` : "";
+    const day = isNumber(ai.dayCapUsd) ? ` · 오늘 $${num(ai.dayUsd, 4)} / $${num(ai.dayCapUsd)}` : "";
     const today = ai.today ? `오늘 ${num(ai.today.calls, 0)}회(실패 ${num(ai.today.failed, 0)}) · $${num(ai.today.usd, 4)}${ai.today.unpricedCalls ? ` · 단가 모름 ${num(ai.today.unpricedCalls, 0)}회` : ""}` : "오늘 사용량: 표 없음";
     return {
       text: `${ai.month} 서버 AI $${num(ai.spendUsd, 4)} / $${num(cap)}${ai.capSource === "credit" ? "(크레딧 잔액 기준)" : ""} · ${today}`,
       bar: ratio === null ? null : { label: "이번 달 서버 AI 지출", now: ai.spendUsd, min: 0, max: cap, percent: Math.max(0, Math.min(100, Math.round(ratio * 1000) / 10)), level: ratio >= 1 ? "full" : ratio >= 0.8 ? "warn" : "ok" },
-      stateText,
+      stateText: stateText + lever + day,
     };
   }
 

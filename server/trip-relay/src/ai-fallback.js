@@ -220,6 +220,8 @@ async function runFallback(ctx, body) {
     else {
       const opened = await openGate(ctx, { db, tz: parsed.tz, reason: "classify", lock: SERVER_AI_RATE.backgroundLock });
       if (opened.response) blocked = (await opened.response.clone().json().catch(() => ({}))).error ?? "blocked";
+      // CRD1128A01 2-1: 절약 모드면 맡긴 일 대신 처리의 모델 호출을 멈춘다(모델 일은 남겨 두고, 규칙으로 되는 일만 한다).
+      else if (opened.budget?.saver) { await opened.release(); blocked = "budget_saver"; }
       else { gate = opened; budget = Math.min(FALLBACK_LIMITS.modelTasks, quotaView(gate.user, gate.config, now).remaining ?? FALLBACK_LIMITS.modelTasks); }
     }
   }

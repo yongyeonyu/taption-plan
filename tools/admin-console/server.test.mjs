@@ -804,6 +804,12 @@ test("크레딧 그림 모델: 배지 글자·잔여율·만료 D-Day·모르는
   assert.equal(summary.bar.level, "warn");
   assert.match(summary.text, /2026-12 서버 AI \$41 \/ \$50/);
   assert.equal(CreditsView.summaryModel(null).bar, null);
+  // 2-1: 서버가 준 수준을 그대로(절약·오늘 상한·레버).
+  const ai = fakeCredits().ai;
+  assert.equal(CreditsView.summaryModel({ ...ai, mode: "auto", effective: "saver", level: "saver" }).stateText, "절약 모드");
+  assert.equal(CreditsView.summaryModel({ ...ai, mode: "auto", effective: "on_device", level: "paused", pauseReason: "day", dayUsd: 5, dayCapUsd: 5 }).stateText,
+    "정지(오늘 상한) · 오늘 $5 / $5");
+  assert.equal(CreditsView.summaryModel({ ...ai, mode: "normal", effective: "normal", level: "warn" }).stateText, "주의 · 개입 강도 normal");
   const [aws, voyage] = fakeCredits().cards.map(CreditsView.cardModel);
   assert.deepEqual([aws.badge.text, aws.remainingText, aws.flagsText], ["주의", "잔여 15%", "수동 입력 포함"]);
   assert.match(aws.estimateText, /D1 실시간/);

@@ -149,6 +149,22 @@ test("알림: 모델이 광고라고 하면 명령 없이 끝내고, 모델 실�
   assert.ok(JSON.stringify(prompt).includes("<user_data>"), "알림 글은 자료 울타리 안에만");
 });
 
+test("CRD1128A01 2-1: 절약 모드(95%)면 맡긴 일 대신 처리의 모델 호출을 멈추고 일은 남긴다", async () => {
+  const o = await setup();
+  setRow(o, "plan = 'pro'");
+  o.db.db.prepare("INSERT INTO system_ai_config (key, value, updated_at) VALUES ('spend_month', ?, 0)").run(JSON.stringify({ month: "2026-11", micros: 47_500_000, unknown: 0 }));
+  await upload(o, [{ id: PAY, kind: "payment_text", text: "[가짜] 12,000원 가짜커피" }]);
+  later(o, 11);
+  const result = await (await fallback(o)).json();
+  assert.deepEqual([result.blocked, result.handled, bedrockCalls(o)], ["budget_saver", [], 0]);
+  assert.deepEqual(Object.fromEntries((await tasks(o)).map((t) => [t.id, t.status])), { [PAY]: "waiting" }, "외부 AI나 다음 달을 위해 남긴다");
+  // 동시 1건 락을 돌려줬다: 절약이 풀리면 바로 다시 맡는다.
+  o.db.db.prepare("UPDATE system_ai_config SET value = ? WHERE key = 'spend_month'").run(JSON.stringify({ month: "2026-11", micros: 0, unknown: 0 }));
+  const again = await (await fallback(o)).json();
+  assert.equal(again.blocked, undefined);
+  assert.equal(bedrockCalls(o), 1);
+});
+
 test("한도가 다 찼으면 모델 일은 남기고(blocked), 노선 묻기는 모델 없이 한다", async () => {
   const o = await setup();
   setRow(o, `plan = 'pro', week_started_at = ${Date.parse("2026-11-10T00:00:00Z")}, week_count = 100`);

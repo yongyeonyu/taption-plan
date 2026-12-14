@@ -86,7 +86,17 @@ export const AI_CONFIG_DEFAULTS = Object.freeze({
   claim_lease_minutes: 30,
   // Step 5: 내장 AI 개입 적극도. 확신도가 이 값 이상이고 한 가지만 바꾸면 바로 반영(auto), 아니면 확인 칩. 낮출수록 적극적.
   auto_confidence: 0.85,
+  // CRD1128A01 2-1(설계 5-2절): 개입 강도. auto는 이번 달 지출 비율로 절약을 켠다(저장하지 않는 계산값이라 달이 바뀌면 스스로 풀림).
+  // normal은 절약 없음, saver는 늘 절약, on_device는 서버 AI 즉시 정지. 어느 것이든 $50 정지선(spend_month_cap_usd)은 그대로다.
+  server_ai_mode: "auto",
+  guard_warn_ratio: 0.8,   // 주의(화면 배지만)
+  guard_saver_ratio: 0.95, // 절약. 1.0이면 사실상 끔
+  spend_day_cap_usd: null, // 하루(UTC) 서버 AI 지출 상한. null이면 없음
 });
+
+export const SERVER_AI_MODES = Object.freeze(["auto", "normal", "saver", "on_device"]);
+/** 절약 모드(설계 5-1절): 장소 도구 왕복 0, 출력 상한 800, 맡긴 일 대신 처리의 모델 호출 멈춤. 사용자 주 한도는 그대로. */
+export const SAVER_LIMITS = Object.freeze({ maxTokens: 800, toolRounds: 0 });
 
 const CONFIG_RULES = {
   free_welcome_days: [0, 60], free_welcome_daily: [0, 1000], free_daily: [0, 1000], free_monthly: [0, 30_000],
@@ -113,25 +123,38 @@ export function checkConfigPatch(patch) {
       else errors.push("credit_remaining_usd: 0~10,000,000 또는 null(모름)");
     } else if (key === "external_first" || key === "byo_agent_requires_pro" || key === "azure_fallback") {
       if (typeof value === "boolean") out[key] = value; else errors.push(`${key}: true/false`);
+    } else if (key === "server_ai_mode") {
+      if (SERVER_AI_MODES.includes(value)) out[key] = value; else errors.push(`server_ai_mode: ${SERVER_AI_MODES.join("/")} 중 하나`);
+    } else if (key === "guard_warn_ratio" || key === "guard_saver_ratio") {
+      const [low, high] = key === "guard_warn_ratio" ? [0.5, 0.95] : [0.8, 1];
+      if (typeof value === "number" && value >= low && value <= high) out[key] = Math.round(value * 100) / 100; else errors.push(`${key}: ${low}~${high}`);
+    } else if (key === "spend_day_cap_usd") {
+      if (value === null || (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1000)) out[key] = value === null ? null : Math.round(value * 100) / 100;
+      else errors.push("spend_day_cap_usd: 0~1,000 또는 null(없음)");
     } else errors.push(`${key}: 모르는 항목`);
   }
   return errors.length ? { errors } : { value: out };
 }
 
 // 레버가 아닌 운영 상태(같은 표, 같은 SELECT로 읽는다 — 요청 경로의 D1 왕복을 늘리지 않으려고).
-const SPEND_STATE = "spend_month";              // {"month":"YYYY-MM","micros":N,"unknown":N} 서버 전체 이번 달 추정 지출
+const SPEND_STATE = "spend_month";              // {"month":"YYYY-MM","micros":N,"unknown":N,"day":"YYYY-MM-DD","dayMicros":N} 서버 전체 이번 달·오늘(UTC) 추정 지출
 const PAUSE_NOTICE = "spend_paused_notified";    // "YYYY-MM": 그 달 정지 알림을 이미 남겼다
 
 /** 레버와 운영 상태를 한 번에 읽는다. { config, spend: {month, micros, unknown}, pausedNotified } */
 export async function readSystem(db) {
   const { results } = await db.prepare("SELECT key, value FROM system_ai_config").bind().all();
   const config = { ...AI_CONFIG_DEFAULTS };
-  let spend = { month: "", micros: 0, unknown: 0 }, pausedNotified = "";
+  let spend = { month: "", micros: 0, unknown: 0, day: "", dayMicros: 0 }, pausedNotified = "";
   for (const row of results) {
     let value;
     try { value = JSON.parse(row.value); } catch { continue; } // 깨진 값은 기본값
     if (row.key === SPEND_STATE) {
-      if (typeof value?.month === "string") spend = { month: value.month, micros: Number.isFinite(value.micros) ? value.micros : 0, unknown: Number.isFinite(value.unknown) ? value.unknown : 0 };
+      if (typeof value?.month === "string") {
+        spend = {
+          month: value.month, micros: Number.isFinite(value.micros) ? value.micros : 0, unknown: Number.isFinite(value.unknown) ? value.unknown : 0,
+          day: typeof value.day === "string" ? value.day : "", dayMicros: Number.isFinite(value.dayMicros) ? value.dayMicros : 0,
+        };
+      }
     } else if (row.key === PAUSE_NOTICE) {
       if (typeof value === "string") pausedNotified = value;
     } else if (Object.hasOwn(AI_CONFIG_DEFAULTS, row.key) && checkConfigPatch({ [row.key]: value }).value) config[row.key] = value;
@@ -157,19 +180,37 @@ export async function writeConfig(db, patch, now) {
 
 /** 지출을 세는 달(UTC). 사용자 시간대를 따라가면 월 경계가 흔들린다. */
 export const spendMonth = (now) => new Date(now).toISOString().slice(0, 7);
+/** 하루 상한을 세는 날(UTC). 달과 같은 기준이라 달이 바뀌면 날도 바뀐다. */
+export const spendDay = (now) => new Date(now).toISOString().slice(0, 10);
 
-/** 이번 달 지출과 유효 임계. 임계 = min(월 상한, 크레딧 잔액 − 남길 몫) 가운데 아는 값. */
+/**
+ * 이번 달 지출과 유효 임계, 개입 수준(CRD1128A01 2-1). 임계 = min(월 상한, 크레딧 잔액 − 남길 몫) 가운데 아는 값.
+ * level: normal → warn(주의, 배지만) → saver(절약) → paused(정지). pauseReason: month(월 임계) | day(하루 상한) | mode(on_device).
+ * 절약은 저장하지 않는 계산값이다: 달이 바뀌어 지출을 0부터 다시 세면 스스로 풀린다.
+ */
 export function budgetState(system, config, now) {
   const month = spendMonth(now);
   const same = system.spend.month === month;
   const micros = same ? system.spend.micros : 0;
+  const day = spendDay(now);
+  const dayMicros = system.spend.day === day ? system.spend.dayMicros ?? 0 : 0;
   const caps = [config.spend_month_cap_usd];
   if (typeof config.credit_remaining_usd === "number") caps.push(config.credit_remaining_usd - config.credit_floor_usd);
   const capUsd = Math.min(...caps);
+  const capMicros = capUsd * MICROS_PER_USD;
+  const ratio = capMicros > 0 ? micros / capMicros : 1;
+  const mode = SERVER_AI_MODES.includes(config.server_ai_mode) ? config.server_ai_mode : "auto";
+  const dayCapUsd = typeof config.spend_day_cap_usd === "number" ? config.spend_day_cap_usd : null;
+  const pauseReason = micros >= capMicros ? "month"
+    : dayCapUsd !== null && dayMicros >= dayCapUsd * MICROS_PER_USD ? "day"
+    : mode === "on_device" ? "mode" : null;
+  const saver = !pauseReason && (mode === "saver" || (mode === "auto" && ratio >= (config.guard_saver_ratio ?? 0.95)));
+  const level = pauseReason ? "paused" : saver ? "saver" : ratio >= (config.guard_warn_ratio ?? 0.8) ? "warn" : "normal";
   return {
     month, micros, unknownCalls: same ? system.spend.unknown : 0, capUsd,
     capSource: caps.length > 1 && caps[1] < caps[0] ? "credit" : "month_cap",
-    paused: micros >= capUsd * MICROS_PER_USD, notified: system.pausedNotified === month,
+    paused: Boolean(pauseReason), pauseReason, saver, level, mode, ratio, day, dayMicros, dayCapUsd,
+    notified: system.pausedNotified === month,
   };
 }
 
@@ -177,12 +218,14 @@ export function budgetState(system, config, now) {
 export async function addSpend(db, now, { micros = 0, unknown = 0 } = {}) {
   if (micros <= 0 && unknown <= 0) return;
   const month = spendMonth(now);
+  // 2-1: 오늘(UTC) 지출도 같은 행에 센다(요청 길의 D1 왕복을 늘리지 않으려고). 날이 바뀌면 오늘 몫만 0부터.
   await db.prepare(
-    "INSERT INTO system_ai_config (key, value, updated_at) VALUES (?1, json_object('month', ?2, 'micros', ?3, 'unknown', ?4), ?5) "
+    "INSERT INTO system_ai_config (key, value, updated_at) VALUES (?1, json_object('month', ?2, 'micros', ?3, 'unknown', ?4, 'day', ?6, 'dayMicros', ?3), ?5) "
     + "ON CONFLICT(key) DO UPDATE SET value = CASE WHEN json_extract(system_ai_config.value, '$.month') = ?2 "
-    + "THEN json_object('month', ?2, 'micros', COALESCE(json_extract(system_ai_config.value, '$.micros'), 0) + ?3, 'unknown', COALESCE(json_extract(system_ai_config.value, '$.unknown'), 0) + ?4) "
+    + "THEN json_object('month', ?2, 'micros', COALESCE(json_extract(system_ai_config.value, '$.micros'), 0) + ?3, 'unknown', COALESCE(json_extract(system_ai_config.value, '$.unknown'), 0) + ?4, "
+    + "'day', ?6, 'dayMicros', CASE WHEN json_extract(system_ai_config.value, '$.day') = ?6 THEN COALESCE(json_extract(system_ai_config.value, '$.dayMicros'), 0) + ?3 ELSE ?3 END) "
     + "ELSE excluded.value END, updated_at = ?5",
-  ).bind(SPEND_STATE, month, micros, unknown, now).run();
+  ).bind(SPEND_STATE, month, micros, unknown, now, spendDay(now)).run();
 }
 
 /**
@@ -523,9 +566,13 @@ const usd = (micros) => Math.round(micros / 10_000) / 100;
 function spendView(budget) {
   const spent = usd(budget.micros);
   const unknown = budget.unknownCalls ? ` · 확인 불가 ${budget.unknownCalls}회` : "";
-  const state = budget.paused ? " · 정지됨 · 대표 확인 필요" : ` · 정지선 $${budget.capUsd}`;
+  const state = budget.pauseReason === "month" ? " · 정지됨 · 대표 확인 필요"
+    : budget.pauseReason === "day" ? ` · 오늘 상한 $${budget.dayCapUsd}에 닿아 정지(내일 UTC에 풀림)`
+    : budget.pauseReason === "mode" ? " · 서버 AI 끔(개입 강도 on_device)"
+    : budget.saver ? ` · 절약 모드 · 정지선 $${budget.capUsd}` : ` · 정지선 $${budget.capUsd}`;
   return {
     month: budget.month, usd: spent, micros: budget.micros, unknownCalls: budget.unknownCalls, capUsd: budget.capUsd, capSource: budget.capSource, paused: budget.paused,
+    pauseReason: budget.pauseReason, level: budget.level, mode: budget.mode, dayUsd: usd(budget.dayMicros), dayCapUsd: budget.dayCapUsd,
     line: `이번 달 서버 AI 지출 $${spent.toFixed(2)}${unknown}${state}`,
   };
 }

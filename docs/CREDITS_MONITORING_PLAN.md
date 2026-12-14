@@ -2,7 +2,7 @@
 
 작성 2026-11-28 · 상태: **설계만**(코드·배포·외부 콘솔 설정 변경 없음) · 기준 커밋 `ec095ab6`
 
-지금 상태(2026-12-04): 1-1(G1·G2·G5 과금 구멍 막기)만 코드·시험이 끝났고(CRD1128A02, `9b039a36`) 서버 배포는 대표 몫으로 남았다. 1-2~1-5와 2단계는 구현 지시 대기다(`test.md` CRD1128A01·CRD1128A02). 끝난 항목이 아직 배포 전이라 이 문서에서 지운 것은 없다.
+지금 상태(2026-12-14): 1단계(1-1~1-5)는 코드·시험이 끝났고, 1-1~1-3은 운영 서버에 배포됨(D1 0008 적용, 버전 `0b99a691`, `test.md` SRV1214A01). 1-4 콘솔 「크레딧·사용량」 탭은 맥에서만 도는 도구라 배포가 없다(CRD1214A03). 2-1(절약 모드·`server_ai_mode`·일 상한)은 코드·시험까지 했고 배포 전이다(CRD1214A05). 남은 것: 콘솔에서 크레딧 행 입력(대표), 2-1 배포, 콘솔의 레버 칸, 2-2 스냅샷 cron, 2-3 공급자 동기화, 2-4 실측 제안·맥 알림.
 
 대상: 중계 서버 `server/trip-relay`(Worker `taption-trip-relay`, D1)와 맥 전용 운영 페이지 `tools/admin-console`.
 
@@ -275,11 +275,11 @@ CREATE TABLE IF NOT EXISTS credit_alerts (
 
 | # | 일 | 파일 | 검증 |
 |---|---|---|---|
-| 1-1 | G1·G2·G5: Azure 폴백 레버, 리랭크 상한·모델별 합계, Google 카운터 실패 시 차단 | `ai-models.js`/`ai-providers/index.js`, `voyage.js`, `api-usage.js`, `ai-core.js` | 상한 도달·카운터 실패·Azure 꺼짐 시험 · **구현·시험 완료, 배포 전**(CRD1128A02) |
-| 1-2 | 0008, `recordAiUsage`, 보관 정리 | `ai-gate.js`, `ai-ping.js`, `cleanup.js` | command·converse·fallback 각각 행 합계 = `spend_month` 증가분 |
-| 1-3 | `src/credits.js`(판정·응답)와 7절 API | `index.js`, `test/credits.test.mjs` | 인증·잠금, 표 없음, 상태 우선순위, D-30 경계, 모르는 값 null |
-| 1-4 | 콘솔 탭(카드·타임라인·수동 입력·경고) | `tools/admin-console/*` | `server.test.mjs`에 응답 모양·토큰 비노출 |
-| 1-5 | 문서: README 라우트·배포 순서, `api-limits.js` 주석 | | |
+| 1-1 | G1·G2·G5: Azure 폴백 레버, 리랭크 상한·모델별 합계, Google 카운터 실패 시 차단 | `ai-models.js`/`ai-providers/index.js`, `voyage.js`, `api-usage.js`, `ai-core.js` | 상한 도달·카운터 실패·Azure 꺼짐 시험 · **구현·시험·배포 완료**(CRD1128A02) |
+| 1-2 | 0008, `recordAiUsage`, 보관 정리 | `ai-gate.js`, `ai-ping.js`, `cleanup.js` | command·converse·fallback 각각 행 합계 = `spend_month` 증가분 · **완료·배포**(CRD1214A01) |
+| 1-3 | `src/credits.js`(판정·응답)와 7절 API | `index.js`, `test/credits.test.mjs` | 인증·잠금, 표 없음, 상태 우선순위, D-30 경계, 모르는 값 null · **완료·배포**(CRD1214A02) |
+| 1-4 | 콘솔 탭(카드·타임라인·수동 입력·경고) | `tools/admin-console/*` | `server.test.mjs`에 응답 모양·토큰 비노출 · **완료**(CRD1214A03, 맥 도구) |
+| 1-5 | 문서: README 라우트·배포 순서, `api-limits.js` 주석 | | README 라우트·배포 순서는 1-3에서 · **완료**(CRD1214A04) |
 
 배포 순서(대표): D1 0008 적용 → 서버 배포 → 콘솔에서 크레딧 입력·0원 잠금 확인. 1단계의 80% 경고는 화면 배지까지다.
 
@@ -287,7 +287,7 @@ CREATE TABLE IF NOT EXISTS credit_alerts (
 
 | # | 일 | 검증 |
 |---|---|---|
-| 2-1 | 절약 모드·`server_ai_mode`·일 상한(5절) | 94/95/100% 경계, 기간 바뀌면 풀림, 사용자 주 한도 불변 |
+| 2-1 | 절약 모드·`server_ai_mode`·일 상한(5절) | 94/95/100% 경계, 기간 바뀌면 풀림, 사용자 주 한도 불변 · **코드·시험 완료, 배포 전**(CRD1214A05) |
 | 2-2 | 스냅샷 cron, `credit_alerts`, Google·카카오·TourAPI 리셋 시간대(G4) | 두 cron 분기, 같은 경고 한 번 |
 | 2-3 | 동기화: AWS `GetCredits` → ElevenLabs → Deepgram → PostHog → Atlas → Algolia(Grow 허용 확인 뒤) | 가짜 fetch 시험, 응답에 계정·키 없음 |
 | 2-4 | `credit_remaining_usd`를 AWS 실측에서 제안(사람이 저장), 만료 전 소진 예상, 맥 알림(D-30·80%) | 낡은 값이 차단을 풀지 않음 |

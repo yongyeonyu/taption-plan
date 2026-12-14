@@ -8,7 +8,7 @@
 //   4) 확신도 3단계: 확신이 높고 하나만 바꾸면 auto, 모호하거나 여러 개·여행 가안이면 confirm(앱이 [확인]/[수정] 칩)
 //   5) 성공한 응답만 쿼터에서 1회 차감. 실패는 차감하지 않는다. 같은 reqId는 한 번만 처리한다(ai_tasks).
 // 반영은 하지 않는다. 앱이 결과를 보고(또는 auto면 바로) 스스로 반영한다.
-import { BUILT_IN_AGENT, claimTask, createTask, finishTask, isId, reopenTask, routeReason, validTimeZone } from "./ai-core.js";
+import { BUILT_IN_AGENT, SAVER_LIMITS, claimTask, createTask, finishTask, isId, reopenTask, routeReason, validTimeZone } from "./ai-core.js";
 import { openGate, settleFailure, settleSuccess } from "./ai-gate.js";
 import { callModel, providers, usableProviders } from "./ai-models.js";
 import { tourKey } from "./ai-ping.js";
@@ -622,7 +622,10 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
       searchPack: (input) => findPlaces(ctx.env, !searchConfig(ctx.env) && short(input.city, 40) ? `${input.query} ${short(input.city, 40)}` : input.query, ctx.env.FETCH ?? fetch, { city: input.city, category: input.category }),
     }) : null;
     const toolset = session ? [...TOOLS.slice(0, 1), ...AGENT_TOOLS] : TOOLS;
-    const maxRounds = session ? AGENT_LIMITS.toolRounds : COMMAND_LIMITS.toolRounds;
+    // CRD1128A01 2-1: 절약 모드면 장소 도구 왕복 없이 한 번에 답하고, 답 길이도 줄인다.
+    const saver = gate.budget?.saver === true;
+    const maxRounds = saver ? SAVER_LIMITS.toolRounds : session ? AGENT_LIMITS.toolRounds : COMMAND_LIMITS.toolRounds;
+    const maxTokens = saver ? SAVER_LIMITS.maxTokens : COMMAND_LIMITS.maxTokens;
     const system = commandPrompt(parsed.context, { agent: Boolean(session) });
     // 세션에 대화가 있으면 그것을 쓴다(앱이 실어 보낸 직전 대화와 겹치지 않게).
     const earlier = session?.turns.length ? session.turns : parsed.turns;
@@ -631,7 +634,7 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
     const searched = [];
     let provider = null, final = null, reparsed = false, noReply = "no_tool_call";
     for (let round = 0; round <= maxRounds; round++) {
-      const result = await callModel(list, { system, messages, tools: round < maxRounds ? toolset : toolset.slice(0, 1), maxTokens: COMMAND_LIMITS.maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
+      const result = await callModel(list, { system, messages, tools: round < maxRounds ? toolset : toolset.slice(0, 1), maxTokens, temperature: 0.2 }, { fetcher: ctx.env.FETCH ?? fetch, now, deadline });
       if (!result.ok) {
         // 진단용 한 줄(실시간 tail에서만 보임): 오류 이름·상류 상태만. 키·대화·상류 본문은 남기지 않는다.
         console.warn(JSON.stringify({ ai: "command_failed", round, error: result.error, upstreamStatus: result.upstreamStatus, upstreamType: result.upstreamType }));

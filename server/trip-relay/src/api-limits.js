@@ -2,6 +2,8 @@
 // 숫자를 두 곳에 적지 않으려는 파일이라 다른 모듈을 import하지 않는다(콘솔이 Node에서 그대로 읽는다).
 // - 모르는 한도는 null이다. 추측해서 채우지 않고 `where`(확인하는 곳)만 적는다.
 // - 키 값·계정·메일은 여기에 두지 않는다.
+// - 크레딧(금액·만료)은 이 표가 아니라 D1 `credit_grants`·`credit_snapshots`(0008)에 있다. 판정은 `credits.js`, 화면은 콘솔 「크레딧·사용량」 탭(CRD1128A01).
+//   서버 AI 왕복은 `ai_usage_daily`에 날·공급자·모델·길별로 쌓인다(`ai-usage.js`).
 
 /** 서버 전체 하루 카운터(Durable Object `global:<name>`의 `count:<name>`). limit이 null이면 막지 않고 세기만 한다. */
 export const COUNTERS = Object.freeze([

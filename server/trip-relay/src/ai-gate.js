@@ -33,7 +33,8 @@ export async function openGate(ctx, { db, tz = null, reason = "other", counted =
   }
   const budget = budgetState(system, config, now);
   if (budget.paused) {
-    if (!budget.notified) await notePause(db, budget, now);
+    // 그 달 알림 표시는 월 임계로 멈출 때만 쓴다(하루 상한·on_device가 먼저 쓰면 정작 월 정지 때 알림이 빠진다).
+    if (budget.pauseReason === "month" && !budget.notified) await notePause(db, budget, now);
     return { response: budgetPaused() };
   }
   if (counted && view.remaining === 0) return { response: quotaExceeded(view) };

@@ -5,7 +5,7 @@
 import { bedrockConfig, converse, readOutput } from "./bedrock.js";
 import { json, tooMany } from "./http.js";
 import { userState } from "./state.js";
-import { routeReason } from "./ai-core.js";
+import { SAVER_LIMITS, routeReason } from "./ai-core.js";
 import { openGate, settleSuccess } from "./ai-gate.js";
 import { COMMAND_FIELDS, EXPENSE_CATEGORIES, SCHEDULE_TARGETS, TRIP_STATUSES, isCommand, isTripPlan } from "./validate.js";
 
@@ -315,15 +315,17 @@ async function runConverse(ctx, db, parsed, limits, config, gate, reason) {
   if (!own.ok) return tooMany("daily_ai_limit", own.retryAfter);
   const all = await userState(ctx.env, "global:ai-converse").call("countDaily", { name: "ai-converse", limit: limits.globalCallsPerDay, now });
   if (!all.ok) return tooMany("daily_ai_server_limit", all.retryAfter);
+  // CRD1128A01 2-1: 절약 모드면 답 길이를 줄인다(사용자 한도는 그대로).
+  const maxTokens = gate.budget?.saver ? Math.min(parsed.maxTokens, SAVER_LIMITS.maxTokens) : parsed.maxTokens;
   // 토큰은 부르기 전에 예약한다: 답 상한 + 입력 추정(글자 2개에 1토큰, 프롬프트 몫 600).
-  const reserve = parsed.maxTokens + Math.ceil(parsed.chars / 2) + 600;
+  const reserve = maxTokens + Math.ceil(parsed.chars / 2) + 600;
   const tokens = await ctx.state.call("countDaily", { name: "ai-tokens", limit: limits.userTokensPerDay, amount: reserve, now });
   if (!tokens.ok) return tooMany("daily_ai_token_limit", tokens.retryAfter);
 
   const result = await converse(config, {
     system: [{ text: systemPrompt(parsed.context) }],
     messages: parsed.messages,
-    inferenceConfig: { maxTokens: parsed.maxTokens, temperature: 0.3 },
+    inferenceConfig: { maxTokens, temperature: 0.3 },
     toolConfig: { tools: [REPLY_TOOL], toolChoice: { auto: {} } },
   }, { fetcher: ctx.env.FETCH ?? fetch, now });
   if (!result.ok) {

@@ -149,7 +149,9 @@ async function aiBlock(db, now) {
   const today = await rows(db, "SELECT SUM(calls) AS calls, SUM(failed) AS failed, SUM(input_tokens) AS input, SUM(output_tokens) AS output, SUM(micros) AS micros, SUM(unpriced_calls) AS unpriced FROM ai_usage_daily WHERE day = ?", utcDay(now));
   const t = today?.[0];
   return {
-    mode: "auto", effective: budget.paused ? "on_device" : "normal", month: budget.month,
+    // 2-1: mode는 레버 값, effective는 지금 실제로 도는 모양(정지면 on_device, 절약이면 saver).
+    mode: budget.mode, effective: budget.paused ? "on_device" : budget.saver ? "saver" : "normal", level: budget.level, pauseReason: budget.pauseReason,
+    dayUsd: usd(budget.dayMicros), dayCapUsd: budget.dayCapUsd, month: budget.month,
     spendUsd, capUsd: budget.capUsd, percent: budget.capUsd > 0 ? round(spendUsd / budget.capUsd) : null, capSource: budget.capSource,
     unknownCalls: budget.unknownCalls,
     today: today ? {

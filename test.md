@@ -1102,6 +1102,19 @@
 
 ## 검증 기록
 
+### CRD1214A05 · 크레딧·사용량 모니터링 2-1: 개입 강도·절약 모드·하루 지출 상한 (2026-12-14, 맥, 배포 전)
+- 레버 4개(`system_ai_config`, 기존 `PUT /ai/admin/config`): `server_ai_mode`(auto·normal·saver·on_device), `guard_warn_ratio` 0.8, `guard_saver_ratio` 0.95, `spend_day_cap_usd` null. 옛 코드는 모르는 키를 무시.
+- 판정(`budgetState`): normal → warn(80%, 배지만) → saver(95%) → paused(월 임계·하루 상한·on_device). 절약은 저장하지 않는 계산값이라 달(UTC)이 바뀌면 풀림. $50 정지선은 어느 모드에서도 그대로. 오늘(UTC) 지출은 같은 `spend_month` 행에 `day`·`dayMicros`로(요청 길 D1 왕복 늘지 않음).
+- 절약 동작: 명령은 장소 도구 왕복 0·답 800토큰(보통 1500), 대화는 800 이하, 맡긴 일 대신 처리는 모델을 부르지 않고 일을 남김(`blocked:"budget_saver"`, 락은 바로 돌려줌). 사용자 주 한도는 그대로. on_device·하루 상한은 앱이 아는 `503 budget_paused` 그대로이고, 그 달 정지 알림 표시는 월 임계 때만 남김.
+- 보이기: `GET /ai/admin/usage` spend 줄과 `/admin/credits-status` ai 칸에 level·mode·pauseReason·dayUsd·dayCapUsd. 콘솔 맨 위 상태에 「절약 모드」·「정지(오늘 상한)」·「정지(개입 강도 끔)」·레버 값(옛 서버 응답은 비율로 짐작).
+- 시험: 새 `test/saver.test.mjs` 4건(레버 검사, 94/95/100% 경계·다음 달 풀림·레버별 판정·하루 상한, 절약 때 Bedrock 본문 800토큰·도구 1개·주 한도 숫자 그대로·normal 고정, on_device·하루 상한 503과 알림 표시 없음·다음 날 풀림), `ai-fallback.test.mjs`에 절약 때 대신 처리 멈춤·락 반환 1건. 서버 `npm test` 599 통과 0 실패, 콘솔 `server.test.mjs` 55 통과(새 모양 3건 더함).
+- 안 한 것: 운영 배포(다음 서버 배포 때 함께), 콘솔에서 레버를 바꾸는 칸(지금은 `PUT /ai/admin/config`), 2-2~2-4.
+
+### CRD1214A04 · 크레딧·사용량 모니터링 1-5: 문서 (2026-12-14, 맥)
+- `docs/CREDITS_MONITORING_PLAN.md` 지금 상태를 1단계 끝·1-1~1-3 배포(0008, `0b99a691`)로 고치고, 9절 표 1-1~1-5에 완료·요청 ID를 적음. 남은 것은 콘솔에서 크레딧 행 입력(대표)과 2단계.
+- `server/trip-relay/src/api-limits.js` 머리 주석에 크레딧·AI 왕복 기록이 어디 있는지(D1 0008, `credits.js`, `ai-usage.js`, 콘솔 탭) 한 줄. README 라우트·배포 순서는 1-3(CRD1214A02)에서 이미 씀.
+- 시험: 서버 `npm test` 594 통과 0 실패(주석만 바뀜).
+
 ### LTR1214A02·TRP1214A01 · 여행 가계부: 끝난 여행의 정산 짝 기록을 손에 남은 돈에 넣기, 환불을 원래 지출에 잇기 (2026-12-14, 맥)
 - 대표 결정(DEC1214A01): 여행 정산은 「환불 + 지갑·환율」. 이번에는 정산 표시와 환불 연결까지.
 - LTR1214A02: 여행이 끝난 뒤 일상과 오간 정산 짝 기록(`transfer.kind == .settlement`)을 `LedgerTripSheet.settled`로 따로 셈. 「손에 남은 돈」(`cashLeft`)에만 넣고, 정산 금액을 정하는 `leftover`에는 넣지 않음(넣으면 정산이 0으로 돌아감). 여행 요약에 「추가 경비 받음」/「정산 반납」 줄.
