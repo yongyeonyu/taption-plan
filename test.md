@@ -374,6 +374,12 @@
 
 ## 검증 기록
 
+### TFB1214A06 · TestFlight 빌드 421 내부·외부 베타 배포 (2026-12-14, 맥)
+- `main` 원격 푸시(`e0ba9a9d..721936ac`: DOC1214A02, ACC1214A03~A07 포함) 후 빌드 잠금 안에서 `bash scripts/testflight/release.sh --yes --request-id TFB1214A06` 실행.
+- 산출물 5개 번들(`com.taption.plan`, `.share`, `.widget`, `.watchkitapp`, `.watchkitapp.widget`) 모두 `421` 일치, 동행 실시간 위치 스위치 꺼짐(`TripLiveLocationService.isAvailable = false`) 확인.
+- 내부 그룹(`TP Taption Plan 내부 테스트`): `processingState = VALID`, `buildAttached = true`, `testerCount = 1`, `ok = true`(`build/validation/TFB1214A06/testflight-report.json`), 로그 `PRIVATE KEY` 0건.
+- 외부 그룹(`TP 지인 테스트`): `external.py`로 연결·테스트 노트 등록·베타 심사 제출 완료 → `betaReviewState = APPROVED`, `externalBuildState = IN_BETA_TESTING`, `inExternalGroup = true`(`build/validation/TFB1214A06/external.json`).
+
 ### ACC1214A07 · 정확도 D2(`splitRecord`·`setStayPlace`)·D3(`get_activity` 근거·분류 목록) (2026-12-14, 맥·시뮬레이터 iPhone 17, 서버 배포 전)
 - 구현:
   - D2 서버 (`server/trip-relay/src/actions.js`, `test/fixtures/actions.json`, `test/actions.test.mjs`): `splitRecord`(`since: 421`, `recordId`·`splitAt`·`firstTitle`·`firstCategoryId`·`secondTitle`·`secondCategoryId`), `setStayPlace`(`since: 421`, `recordId`·`candidateIndex`·`placeName`·`categoryId`) 추가 및 `npm run actions` 견본 갱신.

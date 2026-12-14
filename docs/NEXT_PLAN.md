@@ -35,8 +35,8 @@
 
 ## 1. 지금 상태
 
-- main: 2026-12-14 문서 정리(DOC1214A01) 커밋이 마지막. 그 앞은 정확도 B1·B3(`843c6be8`, ACC1214A02), TestFlight 420·서버 배포 기록(`428cde8e`).
-- 앱 빌드: TestFlight 420이 내부 그룹에 연결됨(TFB1214A05). 외부 그룹은 419까지 배포함. 420에는 여행 가계부 환불 연결, AI `refundOf`, Face ID 보호 사본 카드가 들어 있고, 정확도 B1·B3는 420 뒤 커밋이라 들어 있지 않다. App Store 정식 출시는 하지 않음.
+- main: 2026-12-14 문서 후속 점검(DOC1214A02)·정확도 C5·C2·A3·A4·D4·D2·D3(ACC1214A03~A07)·TestFlight 421(TFB1214A06)까지 반영.
+- 앱 빌드: TestFlight 421이 내부 그룹(`TP Taption Plan 내부 테스트`)과 외부 베타 그룹(`TP 지인 테스트`, `APPROVED`·`IN_BETA_TESTING`) 모두에 배포됨(TFB1214A06). B1·B3·C5·C2·A3·A4·D4·D2·D3가 모두 포함됨(D2 `splitRecord`·`setStayPlace`는 서버 배포 후 활성). App Store 정식 출시는 하지 않음.
 - 시험(ACC1214A02, 시뮬레이터 한 대): `TaptionPlanTests` 3,541건 실행·통과 3,515·건너뜀 26·실패 0, 구조 지표·엔진 경계 통과.
 - 서버: 운영 버전 `930e20be`(SRV1214A02, 크레딧 절약 모드 2-1·`refundOf`), 되돌리기 대상 `0b99a691`. 마이그레이션 0008까지 적용.
 - 꺼 둔 것: Apple PCC(`AppleModelEnvironment.isPrivateCloudComputeEnabled = false`), 동행 실시간 위치(위치정보법 검토·신고 전), 푸시 권한(`aps-environment` 없음 — App ID 푸시·APNs 키가 대표 몫).
