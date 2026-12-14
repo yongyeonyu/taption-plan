@@ -6833,6 +6833,14 @@
 "이 달에 이 여행에서 쓴 돈이 없어요.|No spending from this trip this month.": "इस महीने इस यात्रा में कोई खर्च नहीं।",
 "어떤 지출의 환불|Refund of": "किस खर्च का रिफ़ंड",
 "환불 아님|Not a refund": "रिफ़ंड नहीं",
-"원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.|Linked refunds go back to the people who shared the original.": "जुड़ा हुआ रिफ़ंड मूल खर्च बाँटने वाले लोगों में वापस बँटता है।"
+"원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.|Linked refunds go back to the people who shared the original.": "जुड़ा हुआ रिफ़ंड मूल खर्च बाँटने वाले लोगों में वापस बँटता है।",
+"Face ID 보호 사본|Face ID protected copy": "Face ID से सुरक्षित कॉपी",
+"Face ID로 열리는 것을 확인했어요.|Confirmed it opens with Face ID.": "पुष्टि हुई: यह Face ID से खुलती है।",
+"{0}에 만든 사본이 있어요.|Copy made {0}.": "{0} को बनाई गई कॉपी मौजूद है।",
+"사본 만들기|Make copy": "कॉपी बनाएँ",
+"사본을 열 수 없어요. 새로 만들면 바뀝니다.|The copy can't be opened. Making a new one replaces it.": "कॉपी नहीं खुल सकती। नई बनाने पर यह बदल जाएगी।",
+"새로 만들기|Make again": "फिर से बनाएँ",
+"열리는지 확인|Check it opens": "खुलती है या नहीं, जाँचें",
+"지금 기록을 Face ID로만 열리는 사본으로 이 기기에 둡니다. 아직 없어요.|Keeps a copy of your records on this device that only Face ID opens. None yet.": "आपके रिकॉर्ड की एक कॉपी इस डिवाइस पर रखता है, जिसे सिर्फ़ Face ID खोल सकता है। अभी कोई कॉपी नहीं है।"
 }
 }

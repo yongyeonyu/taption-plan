@@ -333,6 +333,9 @@ struct MapHomeSecuritySheet: View {
                     .tint(Color.tpReferenceMint)
                 }
 
+                card(language.text("Face ID 보호 사본", "Face ID protected copy")) {
+                    BiometricSnapshotCardContent(model: model, language: language)
+                }
                 backupCard
                 offloadCard
                 restoreCard
@@ -1091,6 +1094,75 @@ struct MapHomeLocationSheet: View {
                 dismiss()
             }
             Button(language.text("취소", "Cancel"), role: .cancel) {}
+        }
+    }
+}
+
+/// Face ID 보호 사본(CRV1120A01 T-08, 대표 결정 2026-12-14 「설정 화면에 연결」). 지금 기록을 이 기기에만 두는
+/// 암호 사본으로 만들고, Face ID·Touch ID로 열리는지 확인한다. iCloud 백업과 따로이며 서버로 가지 않는다.
+struct BiometricSnapshotCardContent: View {
+    @Bindable var model: AppModel
+    let language: MapHomeLanguage
+    @State private var isWorking = false
+    @State private var note: String?
+
+    private var status: BiometricDataProtectionStatus { model.biometricDataProtectionStatus }
+
+    private var statusText: String {
+        switch status {
+        case .unavailable:
+            language.text("사본을 열 수 없어요. 새로 만들면 바뀝니다.", "The copy can't be opened. Making a new one replaces it.")
+        case .notProtected:
+            language.text("지금 기록을 Face ID로만 열리는 사본으로 이 기기에 둡니다. 아직 없어요.", "Keeps a copy of your records on this device that only Face ID opens. None yet.")
+        case .protected(let createdAt):
+            language.text("\(createdAt.formatted(date: .abbreviated, time: .shortened))에 만든 사본이 있어요.", "Copy made \(createdAt.formatted(date: .abbreviated, time: .shortened)).")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TaptionSpacing.x2) {
+            Text(statusText)
+                .font(.tp(12.5, .medium))
+                .foregroundStyle(Color.tpSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: TaptionSpacing.x2) {
+                Button(status.isProtected ? language.text("새로 만들기", "Make again") : language.text("사본 만들기", "Make copy")) {
+                    run { try await model.protectCurrentDataWithBiometrics() }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.tpReferenceMint)
+                Button(language.text("열리는지 확인", "Check it opens")) {
+                    run { try await model.validateBiometricProtectedData() }
+                }
+                .buttonStyle(.bordered)
+                .disabled(!status.isProtected)
+            }
+            .font(.tp(13, .medium))
+            .disabled(isWorking)
+            if let note {
+                Text(note)
+                    .font(.tp(12, .medium))
+                    .foregroundStyle(Color.tpReferenceBlue)
+            }
+        }
+        .onAppear { model.refreshBiometricDataProtectionStatus() }
+    }
+
+    private func run(_ action: @escaping () async throws -> Void) {
+        isWorking = true
+        note = nil
+        Task { @MainActor in
+            defer { isWorking = false }
+            do {
+                try await action()
+                note = language.text("Face ID로 열리는 것을 확인했어요.", "Confirmed it opens with Face ID.")
+            } catch is CancellationError {
+                note = nil
+            } catch let error as BiometricDataProtectionError {
+                note = error.message()
+            } catch {
+                note = error.localizedDescription
+            }
         }
     }
 }

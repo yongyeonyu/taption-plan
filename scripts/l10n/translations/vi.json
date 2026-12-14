@@ -6833,6 +6833,14 @@
 "이 달에 이 여행에서 쓴 돈이 없어요.|No spending from this trip this month.": "Tháng này không có chi tiêu nào từ chuyến đi này.",
 "어떤 지출의 환불|Refund of": "Hoàn tiền cho khoản chi",
 "환불 아님|Not a refund": "Không phải hoàn tiền",
-"원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.|Linked refunds go back to the people who shared the original.": "Khoản hoàn tiền được liên kết sẽ chia lại cho những người đã chia khoản chi ban đầu."
+"원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.|Linked refunds go back to the people who shared the original.": "Khoản hoàn tiền được liên kết sẽ chia lại cho những người đã chia khoản chi ban đầu.",
+"Face ID 보호 사본|Face ID protected copy": "Bản sao bảo vệ bằng Face ID",
+"Face ID로 열리는 것을 확인했어요.|Confirmed it opens with Face ID.": "Đã xác nhận mở được bằng Face ID.",
+"{0}에 만든 사본이 있어요.|Copy made {0}.": "Có bản sao tạo lúc {0}.",
+"사본 만들기|Make copy": "Tạo bản sao",
+"사본을 열 수 없어요. 새로 만들면 바뀝니다.|The copy can't be opened. Making a new one replaces it.": "Không mở được bản sao. Tạo bản mới sẽ thay thế bản này.",
+"새로 만들기|Make again": "Tạo lại",
+"열리는지 확인|Check it opens": "Kiểm tra mở được",
+"지금 기록을 Face ID로만 열리는 사본으로 이 기기에 둡니다. 아직 없어요.|Keeps a copy of your records on this device that only Face ID opens. None yet.": "Lưu một bản sao hồ sơ của bạn trên thiết bị này, chỉ mở được bằng Face ID. Chưa có bản nào."
 }
 }

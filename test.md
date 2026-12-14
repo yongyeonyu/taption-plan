@@ -25,7 +25,7 @@
 - FLT1120A01 · 국내선 항공편 찾기(스카이스캐너형 화면 B + 서버 시각 필드 A-1) 구현·시험 완료. C 1단계·확신도 ①(FLT1125A02)·D 앱 카드와 서버 기차·버스 조회 코드(TRN1120A01) 완료. 남은 것: C-9-2 병합·초안 확인·E~H, D 조회 화면(항공편 찾기에 기차·버스 모드 — 화면 시안 단계에서), 서버 배포(대표 몫, `/trains/schedule`·`/buses/schedule` 포함)·`scripts/rides-probe.mjs`로 TAGO 경로 확인·키 등록(`KAC_API_KEY`·`ICN_API_KEY`, 대표 몫), 여객선 조회(KOMSA 키 대기) · 실기기, 대표 몫, 코드 · 대표 직접 지시 2026-11-20
 - UIR1111A01 · UI 다듬기의 남은 화면: 여행 화면, 하루 요약 화면(집이 등록된 기기에서) · 코드, 실기기
 - FLT1125A01 · 항공 알림 자동 카드(C-9). 확신도 ①(FLT1125A02)·같은 결제 합치기와 확신도 ②③(FLT1129A01)·확인 창 고침(FLT1129A02)·규칙 결제 잇기·「문자+알림 합침」 표시·돌아오는 편으로 기간 늘리기(FLT1129A03)는 끝(2026-11-29). 남은 것: 이름이 어긋난 같은 금액 결제를 AI에게 묻기(C-9-2 ③, 지금은 「확인 필요」), 단축어 항공 트리거 낱말(링크판 다시 만들기, 대표 기기 몫 포함), 카카오톡 알림톡·② 확인 창 실기기 확인 · 코드·실기기 · 브리지 20261120-1820
-- CRV1120A01 · 코드 검토 문서(2026-11-20) P0 16건 중 15건 고침. 남은 것: T-08(대표 결정 대기), S3 Cloudflare 속도 제한 규칙(대표 몫, `server/trip-relay/README.md`), 서버 배포(대표 몫), P1·P2 94여 건 · 코드, 대표 몫
+- CRV1120A01 · 코드 검토 문서(2026-11-20) P0 16건 고침(T-08은 CRV1214A02에서 화면 연결). 남은 것: S3 Cloudflare 속도 제한 규칙(대표 몫, `server/trip-relay/README.md`), 서버 배포(대표 몫), P1·P2 94여 건 · 코드, 대표 몫
 - PRF1117A01 · 콜드 실행 줄이기. 2026-11-30 대표 지시로 재개(PRF1130A01~04): 아이폰 11 Pro 홈 준비 2,480→2,170ms(SQL 정렬 빼기·큰 종류 나눠 해석), 「장소 나중에 읽기」·「기록 미리 읽기」는 재 보고 되돌림. 다음은 기록 읽기 뒤 첫 지도 화면까지 약 450ms(PRF1130A05 진행 중) · 코드 · `docs/PERFORMANCE_PLAN.md`
 - PROPOSALS 「바로」 중 못 한 것 · 배럴 제거(1-1), 칩 토큰(5-6), 목록 글자 절제(5-3) · 코드 · `docs/PROPOSALS.md`
 - RFT1116A01: 리팩토링 상위 20개(대표 지시 2026-11-16 「코드 리팩토링이 필요한 상위 20개 파일을 별도 세션으로 리팩토링 진행」). 겹치지 않는 14개 중 13개 완료·1개 보류(`docs/REFACTOR_TOP20.md`, 검증 `test.md`). 남은 것: `MapHomeTimeSidebar`·`AppShellView`는 성능 작업 뒤(나머지 4개와 `isTravelMode` 죽은 코드는 RFT1116A02), 긴 함수 2개(`classify`·`receiveEnvelope`)는 결과를 고정하는 시험을 늘린 뒤(`performSensorTimelineRefresh`는 RFT1116A03에서 완료, `test.md`). 검증 기준: 같음(관련 단위 시험·Debug 빌드·구조 점검, 파일마다 커밋 하나).
@@ -136,7 +136,6 @@
 - UIT1110A01·UIT1111A01 · 실기기 UI 시험은 「Timed out while enabling automation mode」로 막혀 대표 결정(2026-11-18)으로 건너뜀 · 대표 결정(다시 시도할지)
 - Cloudflare 유료 전환(`KV_DAILY_WRITE_BUDGET`), 번역 사람 검수, 지메일 권한 심사 · 대표 결정
 위 영역에서 「대표 결정」으로 막힌 것만 모았습니다. 물을 때는 객관식으로, 추천을 첫째에 「(추천)」으로 둡니다.
-- CRV1120A01 · T-08 생체 보호 스냅샷(`BiometricProtectedSnapshotStore`) 기능 전체가 화면에 연결돼 있지 않음(`protectCurrentDataWithBiometrics`·`validateBiometricProtectedData`·`refreshBiometricDataProtectionStatus` 모두 호출처 없음). 대표 결정(2026-12-14): 설정 화면에 연결, 화면이 바뀌므로 시안 먼저 · 코드
 - PCC1118A01 승인 뒤 `PRIVACY.md` 문구 확정(초안은 AI·PCC 줄)
 - ACX1112A01 모델 API, AIX1114A01 줄 수 기준선·6묶음 전 결정, DOC1114A21 `PRIVACY.md` 새 문단
 - WSN1112A01 예전 근거의 기기 이름 가리기, WUI1112A01 watchOS 시뮬레이터 런타임, DBM1111A01 아이폰 11에 백업 복원
@@ -1101,6 +1100,19 @@
 - 확인 안 한 것: 실제 카카오톡 공유 시트, 단축어 자동화 실행, AI가 맡은 글을 일정으로 만드는지(서버·AI 쪽 실제 왕복).
 
 ## 검증 기록
+
+### CRV1214A02 · 데이터 보호 창에 「Face ID 보호 사본」 카드 (2026-12-14, 맥·시뮬레이터 BOKKI-STL)
+- 대표 결정: DEC1214A01 「설정 화면에 연결」(시안 먼저) → 시안을 보고 「이대로 (추천)」(DEC1214A02).
+- 한 일: 데이터 보호 창(`MapHomeSecuritySheet`) 「앱 잠금」 아래에 카드 하나(`BiometricSnapshotCardContent`). 상태 글 3가지(없음·만든 시각·열 수 없음), 「사본 만들기」(있으면 「새로 만들기」), 「열리는지 확인」(사본이 있을 때만). 이미 있던 `protectCurrentDataWithBiometrics`·`validateBiometricProtectedData`·`refreshBiometricDataProtectionStatus`를 부른다. 사본은 이 기기에만 두고 iCloud 백업과 따로이며 서버로 가지 않는다. 시안 때 쓴 Debug 전용 창 열기 인자는 넣지 않음.
+- 번역: 새 문구 8개 12개 언어(독일어 du, 중국어 간체는 「面容 ID」 등 기존 표기를 따름), check 실패 0, generate.
+- 시험: 시뮬레이터 시안(Face ID 등록 전 「사용할 수 없습니다」 안내, 등록·일치 뒤 만들기와 「Face ID로 열리는 것을 확인했어요.」). 앱 전체 CRV1214A02 3,538건(통과 3,512, 건너뜀 26, 실패 0), 구조 지표 기준선·엔진 경계 통과.
+- 안 한 것: 실기기 Face ID, 「이 사본으로 되돌리기」(대표가 고르지 않음).
+
+### DEC1214A02 · 대표 결정 (2026-12-14, 객관식)
+- 생체 보호 사본 시안: 「이대로」.
+- 푸시하지 않은 커밋 8건: 「푸시+TestFlight」.
+- 서버 몫(절약 모드 2-1, AI 환불 연결 `refundOf`): 「앱 빌드와 같이」 배포.
+- 다음 작업: 「정확도 개선」(ACC1114A01 제안 순서대로).
 
 ### CRD1214A05 · 크레딧·사용량 모니터링 2-1: 개입 강도·절약 모드·하루 지출 상한 (2026-12-14, 맥, 배포 전)
 - 레버 4개(`system_ai_config`, 기존 `PUT /ai/admin/config`): `server_ai_mode`(auto·normal·saver·on_device), `guard_warn_ratio` 0.8, `guard_saver_ratio` 0.95, `spend_day_cap_usd` null. 옛 코드는 모르는 키를 무시.

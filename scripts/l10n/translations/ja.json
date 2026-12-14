@@ -6833,6 +6833,14 @@
 "이 달에 이 여행에서 쓴 돈이 없어요.|No spending from this trip this month.": "今月この旅行で使ったお金はありません。",
 "어떤 지출의 환불|Refund of": "どの支出の返金",
 "환불 아님|Not a refund": "返金ではない",
-"원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.|Linked refunds go back to the people who shared the original.": "元の支出に結びつけると、その支出を分けた人たちに同じように返して分けます。"
+"원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.|Linked refunds go back to the people who shared the original.": "元の支出に結びつけると、その支出を分けた人たちに同じように返して分けます。",
+"Face ID 보호 사본|Face ID protected copy": "Face IDで保護したコピー",
+"Face ID로 열리는 것을 확인했어요.|Confirmed it opens with Face ID.": "Face IDで開けることを確認しました。",
+"{0}에 만든 사본이 있어요.|Copy made {0}.": "{0}に作成したコピーがあります。",
+"사본 만들기|Make copy": "コピーを作成",
+"사본을 열 수 없어요. 새로 만들면 바뀝니다.|The copy can't be opened. Making a new one replaces it.": "コピーを開けません。新しく作成すると置き換わります。",
+"새로 만들기|Make again": "作り直す",
+"열리는지 확인|Check it opens": "開けるか確認",
+"지금 기록을 Face ID로만 열리는 사본으로 이 기기에 둡니다. 아직 없어요.|Keeps a copy of your records on this device that only Face ID opens. None yet.": "今の記録を、Face IDでしか開けないコピーとしてこのデバイスに保存します。まだありません。"
 }
 }
