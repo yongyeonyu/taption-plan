@@ -15,22 +15,31 @@ enum AITaskProducer {
     static let producedKey = "aiTaskProducedKeys"
     static let perDayLimit = 5
     static let settleDelay: TimeInterval = 30 * 60
+    /// D5(ACC1215A01): 오늘 기록의 하루 끝 검토를 올리기 시작하는 시각(21시). 지난 날은 시각과 무관하게 올린다.
+    static let dayEndHour = 21
     private static let producedLimit = 300
     private static let transitModes: Set<String> = ["subway", "bus"]
+    private static let rideReviewModes: Set<String> = ["bus", "train", "flight", "ship", "other"]
+    private static let inPersonExpenseCategories: Set<String> = ["food", "cafe", "health"]
 
     /// 고른 것을 AI 목록에 넣는다. 넣은 것만 기억해, 연결이 없을 때 고른 것은 다음에 다시 본다.
     @discardableResult
     static func enqueue(_ days: [AssistantActivityDay], language: MapHomeLanguage, now: Date,
-                        defaults: UserDefaults = .standard) -> Int {
+                        defaults: UserDefaults = .standard, calendar: Calendar = .autoupdatingCurrent) -> Int {
         var produced = defaults.stringArray(forKey: producedKey) ?? []
-        let seen = Set(produced)
+        var seen = Set(produced)
         var count = 0
         days: for day in days {
             // 목록은 기기 시간대로 날짜를 적으니, 그 날짜의 기기 낮 12시로 넘긴다.
             let date = dayFormatter.date(from: day.date)?.addingTimeInterval(12 * 3_600)
-            for candidate in candidates(day, language: language, now: now) where !seen.contains(candidate.key) {
+            var list = candidates(day, language: language, now: now)
+            if let review = dayEndReviewCandidate(day, language: language, now: now, calendar: calendar) {
+                list.append(review)
+            }
+            for candidate in list where !seen.contains(candidate.key) {
                 guard AITaskQueue.enqueue(candidate.kind, text: candidate.text, day: date, context: candidate.context, defaults: defaults)
                 else { break days }
+                seen.insert(candidate.key)
                 produced.append(candidate.key)
                 count += 1
             }
@@ -98,6 +107,101 @@ enum AITaskProducer {
             ))
         }
         return Array(result.prefix(perDayLimit))
+    }
+
+    /// D5(ACC1215A01): 하루 끝 검토 일 1건. 낮은 확신·미확인 시간·근거 충돌·탑승 확인 대기를 묶어 AI에게 넘긴다.
+    /// 오늘은 21시 이후, 지난 날은 바로 올린다. 검토 거리가 없으면 nil.
+    static func dayEndReviewCandidate(
+        _ day: AssistantActivityDay,
+        language: MapHomeLanguage,
+        now: Date,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> Candidate? {
+        let today = dayKey(now, calendar: calendar)
+        if day.date > today { return nil }
+        if day.date == today, calendar.component(.hour, from: now) < dayEndHour { return nil }
+
+        let cutoff = now.addingTimeInterval(-settleDelay)
+        let autoRecords = day.records
+            .compactMap { span($0, start: $0.start, end: $0.end) }
+            .filter { $0.value.source == "auto" && $0.end <= cutoff }
+
+        let lowConfidenceIDs = autoRecords
+            .filter { $0.value.confidence == "medium" || $0.value.confidence == "low" }
+            .prefix(10)
+            .map(\.value.id)
+
+        let unconfirmedMinutes = (day.unconfirmed ?? []).reduce(0) { $0 + max(0, $1.minutes) }
+
+        let inPersonExpenses: [(time: Date, title: String)] = (day.expenses ?? []).compactMap { expense in
+            guard expense.kind == "expense",
+                  inPersonExpenseCategories.contains(expense.category),
+                  !PaymentStayAnchor.deliveryWords.contains(where: expense.title.contains),
+                  let at = parser.date(from: expense.time) else { return nil }
+            return (at, expense.title)
+        }
+        var conflictIDs: [String] = []
+        for item in autoRecords {
+            let place = StayPlaceNaming.placeName(in: item.value.title)
+            var conflicted = false
+            if let merchant = item.value.paymentMerchant, !merchant.isEmpty,
+               !PaymentStayAnchor.matches(merchant, place) {
+                conflicted = true
+            } else if inPersonExpenses.contains(where: {
+                $0.time >= item.start && $0.time <= item.end && !PaymentStayAnchor.matches($0.title, place)
+            }) {
+                conflicted = true
+            }
+            if conflicted {
+                conflictIDs.append(item.value.id)
+                if conflictIDs.count >= 10 { break }
+            }
+        }
+
+        let rideMoveIDs = (day.moves ?? [])
+            .compactMap { span($0, start: $0.start, end: $0.end) }
+            .filter { $0.end <= cutoff && rideReviewModes.contains($0.value.mode) }
+            .compactMap(\.value.id)
+            .prefix(10)
+            .map { $0 }
+
+        guard !lowConfidenceIDs.isEmpty || unconfirmedMinutes >= 10 || !conflictIDs.isEmpty || !rideMoveIDs.isEmpty else {
+            return nil
+        }
+
+        let isKorean = language == .korean
+        var parts: [String] = [isKorean ? "하루 끝 검토 · \(day.date)" : "End-of-day review · \(day.date)"]
+        if !lowConfidenceIDs.isEmpty {
+            parts.append(isKorean ? "낮은 확신 \(lowConfidenceIDs.count)건" : "Low confidence \(lowConfidenceIDs.count)")
+        }
+        if unconfirmedMinutes >= 10 {
+            parts.append(isKorean ? "미확인 \(unconfirmedMinutes)분" : "Unconfirmed \(unconfirmedMinutes) min")
+        }
+        if !conflictIDs.isEmpty {
+            parts.append(isKorean ? "근거 충돌 \(conflictIDs.count)건" : "Evidence conflict \(conflictIDs.count)")
+        }
+        if !rideMoveIDs.isEmpty {
+            parts.append(isKorean ? "탑승 확인 \(rideMoveIDs.count)건" : "Ride check \(rideMoveIDs.count)")
+        }
+
+        var context: [String: String] = ["scope": "day_end_review", "date": day.date]
+        if !lowConfidenceIDs.isEmpty { context["lowConfidenceIds"] = lowConfidenceIDs.joined(separator: ",") }
+        if unconfirmedMinutes >= 10 { context["unconfirmedMinutes"] = String(unconfirmedMinutes) }
+        if !conflictIDs.isEmpty { context["conflictIds"] = conflictIDs.joined(separator: ",") }
+        if !rideMoveIDs.isEmpty { context["rideMoveIds"] = rideMoveIDs.joined(separator: ",") }
+        context["hint"] = "get_activity -> update_activity/set_stay_place/split_record/classify_unconfirmed/set_travel_mode/ask_user"
+
+        return Candidate(
+            key: "day_end_review|\(day.date)",
+            kind: .other,
+            text: parts.joined(separator: " · "),
+            context: context
+        )
+    }
+
+    private static func dayKey(_ date: Date, calendar: Calendar) -> String {
+        let comps = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", comps.year ?? 0, comps.month ?? 0, comps.day ?? 0)
     }
 
     // MARK: 고르는 규칙

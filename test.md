@@ -43,7 +43,7 @@
 
 ### 기록·분류·Watch
 
-- ACC1114A01 · B1·B3(ACC1214A02, 원본 재생 확인 남음)·C5(ACC1214A03)·C2(ACC1214A04)·A3·A4(ACC1214A05)·D4(ACC1214A06)·D2·D3(ACC1214A07, 서버 배포 전) 끝, A2 건너뜀(대표 결정 2026-12-14). 다음 D5 · 코드, 대표 몫(D2·D3 서버 배포) · DEC1214A01·DEC1214A02, 아래 상세
+- ACC1114A01 · B1·B3(ACC1214A02, 원본 재생 확인 남음)·C5(ACC1214A03)·C2(ACC1214A04)·A3·A4(ACC1214A05)·D4(ACC1214A06)·D2·D3(ACC1214A07, 서버 배포 전)·D5(ACC1215A01) 끝, A2 건너뜀(대표 결정 2026-12-14). B1·B3 원본 재생 확인과 D2·D3 서버 배포 남음 · 자료 대기, 대표 몫(D2·D3 서버 배포) · DEC1214A01·DEC1214A02, 아래 상세
 - WUI1112A01 · watchOS 시뮬레이터 런타임을 받아 페이스·위젯·앱 4쪽(40mm 글자 잘림 포함) 눈 확인 · 코드 · DEC1214A01, 실기기 목록 WUI1112A01 줄
 - WSN1112A01·WSN1112A02·WSN1112A03 · Watch 하룻밤 로그·수면 중 집안일·도착 지연·덮인 비율, 임계값 재검토(며칠치 뒤). 대표 결정 둘: 앱·AI로 나가는 예전 근거의 기기 이름 가리기, 평상시 Watch 라벨을 iPhone 행동 엔진에 잇기(「실제 기록 확인 뒤」) · 자료 대기, 대표 결정 · 실기기 목록 WSN 줄
 - HOF1113A01 · 옛 인계에만 있던 것: AI 공유 「요약」 단계의 `set_travel_mode` `no_record`(정책 결정), 등록 차 없는 사용자의 남의 차·택시 버스 오판, 가게 이름 자리에 안내 문구가 오는 결제 알림 모양 모으기, EUM1113A01 결제·충전 실기기, 2026-11-12 용량 줄이기(답 없음) · 대표 결정, 자료 대기, 실기기
@@ -200,8 +200,8 @@
 - 검증 기준: 지시서 12절 5~8.
 
 #### ACC1114A01 · 정확도 제안 (2026-11-14, 순서 결정 2026-12-14)
-- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3(ACC1214A02)·C5(ACC1214A03)·C2(ACC1214A04)·A3·A4(ACC1214A05)·D4(ACC1214A06)·D2·D3(ACC1214A07, 서버 배포 전) 구현·시험 통과. A2는 대표 결정(2026-12-14)으로 건너뜀(SPC1114A02 유지).
-- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, D2·D3 중계 서버 배포(대표 몫, 앱 빌드 421+보다 먼저), D5.
+- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3(ACC1214A02)·C5(ACC1214A03)·C2(ACC1214A04)·A3·A4(ACC1214A05)·D4(ACC1214A06)·D2·D3(ACC1214A07, 서버 배포 전)·D5(ACC1215A01) 구현·시험 통과. A2는 대표 결정(2026-12-14)으로 건너뜀(SPC1114A02 유지).
+- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, D2·D3 중계 서버 배포(대표 몫, 앱 빌드 421+보다 먼저).
 - 검증 기준: 항목마다 규칙 판정 시험과 전체 `TaptionPlanTests` 실패 0.
 
 #### PRF1210A02·PRF1210A03·PRF1210A05 · 시작 속도 (2026-12-10~)
@@ -373,6 +373,12 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### ACC1215A01 · 정확도 D5: 하루 끝 검토 일을 AI에게 넘기기 (2026-12-15, 맥 시뮬레이터)
+- 변경: `TaptionPlan/UX/AITaskProducer.swift`에 `dayEndReviewCandidate` 추가(`dayEndHour = 21`, 오늘 21시 이후 또는 지난 날에 낮은 확신 `medium`·`low`, 미확인 10분 이상, 근거 충돌 — `paymentMerchant` 또는 현장 결제 가게와 체류 이름 불일치, 탑승 확인 대기 `bus`·`train`·`flight`·`ship`·`other`를 `.other` 1건 `scope: day_end_review`로 묶어 `enqueue`에서 날짜당 1회 적재). 서버 `TASK_KINDS` 변경 없이 기존 `.other` 사용.
+- 단위 시험(`xcodebuild test`, 시뮬레이터 iPhone 17, `-parallel-testing-enabled NO`, 로그 `build/validation/ACC1215A01/d5-tests.log`): `AITaskProducerTests`(신규 `testDayEndReviewBundlesSignalsAfterNinePMAndDeduplicates` 포함 6건) + `AITaskProducerTimeZoneTests`(1건) = 7건 실행, 7건 통과, 0건 실패.
+- 정적 점검: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0(긴 문구 7).
+- 확인 안 한 것: 전체 `TaptionPlanTests` 스위트 재실행, 실기기 AI 연결 왕복 확인, 원격 푸시.
 
 ### TFB1214A06 · TestFlight 빌드 421 내부·외부 베타 배포 (2026-12-14, 맥)
 - `main` 원격 푸시(`e0ba9a9d..721936ac`: DOC1214A02, ACC1214A03~A07 포함) 후 빌드 잠금 안에서 `bash scripts/testflight/release.sh --yes --request-id TFB1214A06` 실행.

@@ -1381,6 +1381,65 @@ final class AITaskProducerTests: XCTestCase {
         XCTAssertEqual(AITaskQueue.pendingUploads(defaults).map(\.kind), [.routeCheck])
         XCTAssertEqual(AITaskQueue.pendingUploads(defaults).first?.date, "2026-11-11")
     }
+
+    /// D5(ACC1215A01): 21시 이후(또는 지난 날)에만 낮은 확신·미확인 시간·근거 충돌·탑승 확인을 하루 끝 검토 1건으로 묶어 올린다.
+    func testDayEndReviewBundlesSignalsAfterNinePMAndDeduplicates() throws {
+        var seoul = Calendar(identifier: .gregorian)
+        seoul.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        let beforeNine = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-11T20:30:00+09:00"))
+        let nextDayMorning = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-12T08:00:00+09:00"))
+
+        var rich = day(
+            moves: [
+                Day.Move(from: "집", to: "회사", mode: "bus", start: "2026-11-11T08:10+09:00", end: "2026-11-11T08:40+09:00", minutes: 30, id: "m1")
+            ],
+            expenses: [
+                Day.Expense(id: "e1", time: "2026-11-11T12:15+09:00", title: "한식당", category: "food", kind: "expense", amount: 12_000, currency: "KRW", amountKRW: nil)
+            ]
+        )
+        rich.records = [
+            Day.Record(id: "r-low", start: "2026-11-11T10:00+09:00", end: "2026-11-11T11:00+09:00", title: "카페가",
+                       category: .init(id: "activity", title: "활동"), source: "auto", confidence: "medium"),
+            Day.Record(id: "r-conflict", start: "2026-11-11T12:00+09:00", end: "2026-11-11T13:00+09:00", title: "식사 · 파스타집",
+                       category: .init(id: "eating", title: "식사"), source: "auto", confidence: "high"),
+        ]
+        rich.unconfirmed = [
+            Day.Unconfirmed(start: "2026-11-11T15:00+09:00", end: "2026-11-11T15:40+09:00", minutes: 40)
+        ]
+
+        // 오늘 21시 전에는 올리지 않는다.
+        XCTAssertNil(AITaskProducer.dayEndReviewCandidate(rich, language: .korean, now: beforeNine, calendar: seoul))
+
+        // 오늘 21시 이후(now = 23:00)에는 네 신호를 한 건으로 묶는다.
+        let review = try XCTUnwrap(AITaskProducer.dayEndReviewCandidate(rich, language: .korean, now: now, calendar: seoul))
+        XCTAssertEqual(review.kind, .other)
+        XCTAssertEqual(review.key, "day_end_review|2026-11-11")
+        XCTAssertEqual(review.context["scope"], "day_end_review")
+        XCTAssertEqual(review.context["lowConfidenceIds"], "r-low")
+        XCTAssertEqual(review.context["conflictIds"], "r-conflict")
+        XCTAssertEqual(review.context["unconfirmedMinutes"], "40")
+        XCTAssertEqual(review.context["rideMoveIds"], "m1")
+
+        // 지난 날은 아침에도 바로 올린다.
+        XCTAssertNotNil(AITaskProducer.dayEndReviewCandidate(rich, language: .korean, now: nextDayMorning, calendar: seoul))
+
+        // 검토 거리가 없는 깨끗한 날은 nil.
+        var clean = day()
+        clean.records = [
+            Day.Record(id: "r-ok", start: "2026-11-11T10:00+09:00", end: "2026-11-11T11:00+09:00", title: "집",
+                       category: .init(id: "rest", title: "휴식"), source: "auto", confidence: "high")
+        ]
+        XCTAssertNil(AITaskProducer.dayEndReviewCandidate(clean, language: .korean, now: now, calendar: seoul))
+
+        // enqueue는 하루 끝 검토를 1번만 올리고 중복 적재하지 않는다.
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "AITaskProducerDayEnd-\(UUID())"))
+        defaults.set(["key": "피클"], forKey: AssistantKeyLabels.labelsKey)
+        rich.moves = [] // 개별 fareCheck 없이 하루 끝 검토 1건만 검증
+        XCTAssertEqual(AITaskProducer.enqueue([rich], language: .korean, now: now, defaults: defaults, calendar: seoul), 1)
+        XCTAssertEqual(AITaskProducer.enqueue([rich], language: .korean, now: now, defaults: defaults, calendar: seoul), 0)
+        XCTAssertEqual(AITaskQueue.pendingUploads(defaults).map(\.kind), [.other])
+        XCTAssertEqual(AITaskQueue.pendingUploads(defaults).first?.context?["scope"], "day_end_review")
+    }
 }
 
 /// Siri·단축어(SIR1111A01): 앱이 꺼져 있을 때 받은 메모는 쌓였다가 앱이 열리면 반영되고, 화면 열기 요청은 한 번만 꺼낸다.
