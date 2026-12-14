@@ -130,6 +130,14 @@ enum StayPlaceNaming {
                 value.title = "식사 · " + name
                 value.categoryID = "eating"
                 value.behavior = "meal"
+            } else if list.count == 1, let single = picked,
+                      single.meters <= singleCandidateRadiusMeters,
+                      let activity = single.inferredActivity {
+                // A3(ACC1214A05, 대표 결정 2026-12-14): 후보가 1개뿐이고 30m 안이면 결제 없이 분류를 옮긴다(확신 보통).
+                value.title = name
+                value.categoryID = activity.categoryID
+                value.behavior = activity.behavior
+                value.confidence = .medium
             } else {
                 value.title = name
                 value.categoryID = unknown.categoryID
@@ -141,6 +149,7 @@ enum StayPlaceNaming {
     }
 
     static let candidatePrefix = "근처 후보: "
+    static let singleCandidateRadiusMeters: Double = 30
 
     /// 점심(11~14시)·저녁(17~21시)에 시작해 30분 넘게 머문 곳.
     static func isMealStay(_ span: TimeSpan, calendar: Calendar) -> Bool {
@@ -242,8 +251,26 @@ struct StayPlaceCandidate: Codable, Equatable, Sendable {
     var category: String
     var meters: Double
 
+    struct InferredActivity: Equatable, Sendable {
+        var categoryID: String
+        var behavior: String
+    }
+
     /// 끼니가 되는 식당(간식·디저트·제과는 빼고).
     var isMeal: Bool { code == "FD6" && !category.contains("간식") }
+
+    /// 카카오 분류 코드 → 활동(ACC1214A05 A3). 후보가 1개뿐이고 30m 안일 때 결제 없이 분류 이동에 쓴다.
+    var inferredActivity: InferredActivity? {
+        let stay = StationaryContextKind.unknownStay.rawValue
+        switch code {
+        case "HP8", "PM9": return InferredActivity(categoryID: "health", behavior: stay)
+        case "CT1", "AT4": return InferredActivity(categoryID: "hobby", behavior: stay)
+        case "MT1", "CS2": return InferredActivity(categoryID: "routine", behavior: stay)
+        case "SC4", "AC5": return InferredActivity(categoryID: "study", behavior: stay)
+        case "CE7": return InferredActivity(categoryID: "rest", behavior: StationaryContextKind.cafe.rawValue)
+        default: return nil
+        }
+    }
 
     /// 식사 시간에 오래 머문 곳이면 가까운 식당을, 아니면 가장 가까운 곳.
     static func choose(_ candidates: [StayPlaceCandidate], mealStay: Bool) -> StayPlaceCandidate? {
@@ -272,8 +299,15 @@ enum PaymentStayAnchor {
     static let modelVersion = "classifier-v1/payment"
     /// 결제 앞 이만큼을 그 가게에 있던 시간으로 본다(첫 결제는 15분, 이어진 결제는 앞 결제 뒤부터).
     static let leadSeconds: TimeInterval = 15 * 60
+    /// 이동 중·빈 시간의 짧은 방문(ACC1214A05 A4): 앞 5분 + 뒤 2분 = 7분.
+    static let shortLeadSeconds: TimeInterval = 5 * 60
     static let tailSeconds: TimeInterval = 2 * 60
     static let walkWindow: TimeInterval = 10 * 60
+    private static let homeCuttableBehaviors: Set<String> = [
+        StationaryContextKind.homeRest.rawValue,
+        StationaryContextKind.housework.rawValue
+    ]
+    private static let shortVisitCuttableBehaviors: Set<String> = ["walking", "car"]
 
     /// 가계부 기록에서 쓸 결제만: 지출·취소 안 됨·교통·급여·여행·숙박·선물 제외.
     static func payments(_ entries: [LedgerEntry], in span: TimeSpan) -> [Payment] {
@@ -389,7 +423,8 @@ enum PaymentStayAnchor {
         guard !payments.isEmpty else { return result }
         func owned(_ actual: ActualRecord) -> Bool { ActualRecord.userOwned(actual, activityCorrections: activityCorrections) }
         let home = StationaryContextKind.homeRest.rawValue
-        var previousEnd: Date?
+        var previousHomeOutingEnd: Date?
+        var previousShortVisitEnd: Date?
         for payment in payments {
             let label = label(payment)
             let mark = evidencePrefix + payment.merchant
@@ -398,38 +433,65 @@ enum PaymentStayAnchor {
             if let index = result.firstIndex(where: { isOuting($0) && $0.span(asOf: now).contains(payment.time) }) {
                 if result[index].evidence.first == mark, let old = result[index].endedAt, old < end { result[index].endedAt = end }
                 let visit = result[index].span(asOf: now)
-                previousEnd = visit.end
-                result = cutting(result, window: visit, payment: payment.id, owned: owned, asOf: now)
+                let isShort = result[index].evidence.contains("짧은 방문")
+                let cutSet = isShort ? shortVisitCuttableBehaviors : homeCuttableBehaviors
+                if isShort { previousShortVisitEnd = visit.end } else { previousHomeOutingEnd = visit.end }
+                result = cutting(result, window: visit, payment: payment.id, cuttable: cutSet, owned: owned, asOf: now)
                 continue
             }
             // ① 이름 없는 체류 안의 결제.
             if markOpenStay(&result, payment: payment, places: places, candidates: candidates, owned: owned, asOf: now) { continue }
-            // ② 「집에서 휴식」 안의 결제 + 걸은 흔적. 바로 앞 결제에 이어진 것이면(20분 안) 이미 집 기록을 잘라 냈으므로 이어서 본다.
+            // 배달 앱 결제는 외출·짧은 방문으로 떼지 않는다.
+            guard !deliveryWords.contains(where: payment.merchant.contains) else { continue }
+            // ② 「집에서 휴식」 안의 결제 + 걸은 흔적. 바로 앞 집 외출에 이어진 것이면(20분 안) 이미 집 기록을 잘라 냈으므로 이어서 본다.
             var continues = false
-            if let previousEnd { continues = payment.time.timeIntervalSince(previousEnd) <= 20 * 60 }
+            if let previousHomeOutingEnd { continues = payment.time.timeIntervalSince(previousHomeOutingEnd) <= 20 * 60 }
             func isHome(_ actual: ActualRecord) -> Bool { !owned(actual) && actual.behavior == home && actual.span(asOf: now).contains(payment.time) }
             func isWalk(_ actual: ActualRecord) -> Bool { actual.behavior == "walking" && abs(actual.startedAt.timeIntervalSince(payment.time)) <= walkWindow }
             // 걸은 흔적이 없어도, 그 자리에 가야만 내는 결제(식당·카페·병원, 배달 앱 제외)면 뗀다(SPC1114A01, 대표 결정 2026-11-29
             // 「그 시각 결제가 있을 때만」). 집 반경 안 가게는 위치가 집에서 거의 안 움직여 걸은 기록이 안 남을 때가 많다.
-            guard continues || result.contains(where: isHome), result.contains(where: isWalk) || isInPerson(payment) else { continue }
-            var start = payment.time.addingTimeInterval(-leadSeconds)
-            if let previousEnd, previousEnd > start { start = min(previousEnd, payment.time) }
-            previousEnd = end
-            result = cutting(result, window: TimeSpan(start: start, end: end), payment: payment.id, owned: owned, asOf: now)
+            if continues || result.contains(where: isHome), result.contains(where: isWalk) || isInPerson(payment) {
+                var start = payment.time.addingTimeInterval(-leadSeconds)
+                if let previousHomeOutingEnd, previousHomeOutingEnd > start { start = min(previousHomeOutingEnd, payment.time) }
+                previousHomeOutingEnd = end
+                result = cutting(result, window: TimeSpan(start: start, end: end), payment: payment.id, cuttable: homeCuttableBehaviors, owned: owned, asOf: now)
+                result.append(ActualRecord(
+                    id: recordID(payment.id, "stay"), planID: nil, title: label.title, categoryID: label.categoryID,
+                    startedAt: start, endedAt: end, source: .location, confidence: .high, createdAt: start,
+                    behavior: label.behavior, evidence: [mark, "집 반경 안 외출"], modelVersion: modelVersion
+                ))
+                continue
+            }
+            // ③ 이동 중(걷기·자동차)·빈 시간의 짧은 방문(ACC1214A05 A4, 대표 결정 2026-12-14):
+            // 오프라인 현장 결제(식당·카페·병원·약국, 배달 제외)만 앞 5분~뒤 2분(7분)으로 분리한다. 대중교통·사용자 기록·다른 체류는 자르지 않는다.
+            guard isInPerson(payment) else { continue }
+            let covering = result.filter { $0.span(asOf: now).contains(payment.time) }
+            let canCutShortVisit = covering.allSatisfy { actual in
+                !owned(actual) && actual.behavior.map(shortVisitCuttableBehaviors.contains) == true
+            }
+            guard canCutShortVisit else { continue }
+            var start = payment.time.addingTimeInterval(-shortLeadSeconds)
+            if let previousShortVisitEnd, previousShortVisitEnd > start { start = min(previousShortVisitEnd, payment.time) }
+            previousShortVisitEnd = end
+            result = cutting(result, window: TimeSpan(start: start, end: end), payment: payment.id, cuttable: shortVisitCuttableBehaviors, owned: owned, asOf: now)
             result.append(ActualRecord(
                 id: recordID(payment.id, "stay"), planID: nil, title: label.title, categoryID: label.categoryID,
                 startedAt: start, endedAt: end, source: .location, confidence: .high, createdAt: start,
-                behavior: label.behavior, evidence: [mark, "집 반경 안 외출"], modelVersion: modelVersion
+                behavior: label.behavior, evidence: [mark, "짧은 방문"], modelVersion: modelVersion
             ))
         }
         return result.sorted { $0.startedAt < $1.startedAt }
     }
 
-    /// 그 시간에 걸친 「집에서 휴식」·「집안일」 자동 기록을 잘라 낸다.
+    /// 그 시간에 걸친 허용 자동 기록을 잘라 낸다.
     private static func cutting(
-        _ actuals: [ActualRecord], window: TimeSpan, payment: UUID, owned: (ActualRecord) -> Bool, asOf now: Date
+        _ actuals: [ActualRecord],
+        window: TimeSpan,
+        payment: UUID,
+        cuttable: Set<String> = homeCuttableBehaviors,
+        owned: (ActualRecord) -> Bool,
+        asOf now: Date
     ) -> [ActualRecord] {
-        let cuttable: Set<String> = [StationaryContextKind.homeRest.rawValue, StationaryContextKind.housework.rawValue]
         var result: [ActualRecord] = []
         for actual in actuals {
             let span = actual.span(asOf: now)

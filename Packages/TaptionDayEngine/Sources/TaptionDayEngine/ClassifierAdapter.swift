@@ -15,7 +15,7 @@ extension ActualRecord {
     ) -> Bool {
         if actual.source == .manual || actual.manuallyCorrected
             || actual.lockReason == .user
-            || activityCorrections[actual.id] != nil {
+            || ActivityCorrectionEngine.matchingCorrection(for: actual, in: activityCorrections) != nil {
             return true
         }
         return actual.evidence.contains {

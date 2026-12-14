@@ -23,7 +23,8 @@ extension AppModel {
         snapshot.settings.activityCorrections[actualID] =
             ActivityCorrectionEngine.replacingActivity(
                 in: snapshot.settings.activityCorrections[actualID],
-                with: option
+                with: option,
+                fallbackSpan: previousSpan
             )
         if option.isCustom {
             snapshot.settings.customActivityLabels =

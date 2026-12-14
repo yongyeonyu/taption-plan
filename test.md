@@ -43,7 +43,7 @@
 
 ### 기록·분류·Watch
 
-- ACC1114A01 · B1·B3(ACC1214A02, 원본 재생 확인 남음)·C5(ACC1214A03)·C2(ACC1214A04) 끝. 다음 A2~A4(A2는 시작 전 대표 확인) → D · 코드, 대표 결정(A2) · DEC1214A01·DEC1214A02, 아래 상세
+- ACC1114A01 · B1·B3(ACC1214A02, 원본 재생 확인 남음)·C5(ACC1214A03)·C2(ACC1214A04)·A3·A4(ACC1214A05)·D4(ACC1214A06) 끝, A2 건너뜀(대표 결정 2026-12-14). 다음 D2·D3 → D5 · 코드 · DEC1214A01·DEC1214A02, 아래 상세
 - WUI1112A01 · watchOS 시뮬레이터 런타임을 받아 페이스·위젯·앱 4쪽(40mm 글자 잘림 포함) 눈 확인 · 코드 · DEC1214A01, 실기기 목록 WUI1112A01 줄
 - WSN1112A01·WSN1112A02·WSN1112A03 · Watch 하룻밤 로그·수면 중 집안일·도착 지연·덮인 비율, 임계값 재검토(며칠치 뒤). 대표 결정 둘: 앱·AI로 나가는 예전 근거의 기기 이름 가리기, 평상시 Watch 라벨을 iPhone 행동 엔진에 잇기(「실제 기록 확인 뒤」) · 자료 대기, 대표 결정 · 실기기 목록 WSN 줄
 - HOF1113A01 · 옛 인계에만 있던 것: AI 공유 「요약」 단계의 `set_travel_mode` `no_record`(정책 결정), 등록 차 없는 사용자의 남의 차·택시 버스 오판, 가게 이름 자리에 안내 문구가 오는 결제 알림 모양 모으기, EUM1113A01 결제·충전 실기기, 2026-11-12 용량 줄이기(답 없음) · 대표 결정, 자료 대기, 실기기
@@ -200,8 +200,8 @@
 - 검증 기준: 지시서 12절 5~8.
 
 #### ACC1114A01 · 정확도 제안 (2026-11-14, 순서 결정 2026-12-14)
-- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3(ACC1214A02)·C5(ACC1214A03)·C2(ACC1214A04) 구현·시험 통과.
-- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, A2~A4(A2는 시작 전 대표 확인) → D.
+- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3(ACC1214A02)·C5(ACC1214A03)·C2(ACC1214A04)·A3·A4(ACC1214A05)·D4(ACC1214A06) 구현·시험 통과. A2는 대표 결정(2026-12-14)으로 건너뜀(SPC1114A02 유지).
+- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, D2·D3(앱+서버) → D5.
 - 검증 기준: 항목마다 규칙 판정 시험과 전체 `TaptionPlanTests` 실패 0.
 
 #### PRF1210A02·PRF1210A03·PRF1210A05 · 시작 속도 (2026-12-10~)
@@ -373,6 +373,19 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### ACC1214A05·ACC1214A06 · 정확도 A3(단독 30m 후보 활동 이동)·A4(이동 중·빈 시간 7분 짧은 방문)·D4(교정 시간 겹침 매칭) (2026-12-14, 맥·시뮬레이터 iPhone 17)
+- 대표 결정(2026-12-14, `/grill-me` 객관식): ① A2 건너뛰고 SPC1114A02 「근처 후보만」 유지 ② A3 엄격 기준(후보 1개뿐 + 30m 안, 확신 보통) ③ A4 걷기·자동차·빈 시간의 오프라인 현장 결제만 앞 5분~뒤 2분(7분) 분리 ④ A3·A4 + D4(앱 단독) 진행 후 보고.
+- 구현:
+  - A3 (`TaptionPlan/UI/MapHomeNLEPlaceNames.swift`): `StayPlaceCandidate.inferredActivity` 추가(`HP8`·`PM9`→건강, `CT1`·`AT4`→취미, `MT1`·`CS2`→일상, `SC4`·`AC5`→공부, `CE7`→휴식/카페). `StayPlaceNaming.retitling`에서 후보 1개·30m 이하일 때 결제 없이 분류 이동(확신 `.medium`).
+  - A4 (`TaptionPlan/UI/MapHomeNLEPlaceNames.swift`): `PaymentStayAnchor.applying`에 ③ 짧은 방문 경로 추가(`shortLeadSeconds = 5분`, `tailSeconds = 2분`, 걷기·자동차·빈 시간의 현장 결제만 분리, 대중교통·배달·사용자 기록 제외, `previousHomeOutingEnd`/`previousShortVisitEnd` 분리).
+  - D4 (`Packages/TaptionPlanStore/.../ActivityCorrectionModels.swift`, `Packages/TaptionDayEngine/.../ClassifierAdapter.swift`, `TaptionPlan/UX/AppModel+ActualEditing.swift`): `replacingActivity`에 `fallbackSpan` 보존, `matchingCorrection`(ID 일치 우선 → 고아 교정 시간 겹침 >= 60%, 새 경계 보존, 수동 기록·이미 점유된 교정 제외), `ActualRecord.userOwned` 연동(저장 스키마 무변경).
+- 시험(`build/validation/ACC1214A05/`):
+  - `Packages/TaptionPlanStore` `swift test`: 전체 통과(신규 `ActivityCorrectionOverlapTests` 3건 포함, 실패 0).
+  - `Packages/TaptionDayEngine` `swift test`: 108건 실행·108건 통과·0건 실패.
+  - 앱 시뮬레이터 `StayPlaceNamingTests`(1건)·`PaymentStayAnchorTests`(7건, 신규 A4 테스트 포함)·`StayCandidateTests`(3건, 신규 A3 테스트 포함): 모두 통과(실패 0).
+  - 구조 지표 기준선 통과, 엔진 import 경계 통과, `scripts/l10n/check.py` 실패 0(새 문구 없음).
+- 안 한 것: 전체 `TaptionPlanTests` 재실행(대상 패키지·앱 단위 테스트만 실행), 실기기 확인.
 
 ### ACC1214A04 · 정확도 C2: 지하철 탑승 확인 시트에 탄 역·내린 역·노선 표시 및 수정 (2026-12-14, 맥·시뮬레이터 iPhone 17)
 - 구현:

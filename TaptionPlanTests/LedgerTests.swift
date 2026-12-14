@@ -2624,6 +2624,53 @@ final class StayCandidateTests: XCTestCase {
         XCTAssertEqual(StayPlaceNaming.retitling([old], places: [place], names: [:], candidates: candidates, calendar: calendar,
                                                  asOf: start.addingTimeInterval(7_200)).first?.title, "식사 · 뷔페 식당")
     }
+
+    /// A3(ACC1214A05): 후보가 1개뿐이고 30m 안이면 결제 없이 카카오 분류 코드로 활동을 옮긴다(확신 보통).
+    func testSingleCloseCandidateMovesActivityWithoutPayment() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 15))!
+        let span = TimeSpan(start: start, end: start.addingTimeInterval(40 * 60))
+        let point = GeoPoint(latitude: 37.5, longitude: 127.0, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5)
+        let place = PlaceStay(placeKey: "p1", displayName: "확인된 위치", span: span, confidence: .medium, point: point, isConfirmed: false)
+        let key = NLEPlaceLane.nameKey(for: point)
+        let unknown = StationaryContextKind.unknownStay
+        let stay = ActualRecord(planID: nil, title: unknown.title, categoryID: unknown.categoryID,
+                                startedAt: span.start, endedAt: span.end, source: .location,
+                                behavior: unknown.rawValue, modelVersion: "classifier-v1/context")
+
+        func run(_ list: [StayPlaceCandidate]) -> ActualRecord? {
+            StayPlaceNaming.retitling([stay], places: [place], names: [:], candidates: [key: list],
+                                      calendar: calendar, asOf: start.addingTimeInterval(7_200)).first
+        }
+
+        let hospital = run([StayPlaceCandidate(name: "가나의원", code: "HP8", category: "병원", meters: 18)])
+        XCTAssertEqual(hospital?.categoryID, "health")
+        XCTAssertEqual(hospital?.confidence, .medium)
+
+        let museum = run([StayPlaceCandidate(name: "가나미술관", code: "CT1", category: "문화시설", meters: 25)])
+        XCTAssertEqual(museum?.categoryID, "hobby")
+
+        let mart = run([StayPlaceCandidate(name: "가나마트", code: "MT1", category: "대형마트", meters: 12)])
+        XCTAssertEqual(mart?.categoryID, "routine")
+
+        let academy = run([StayPlaceCandidate(name: "가나학원", code: "AC5", category: "학원", meters: 20)])
+        XCTAssertEqual(academy?.categoryID, "study")
+
+        let cafe = run([StayPlaceCandidate(name: "가나카페", code: "CE7", category: "카페", meters: 15)])
+        XCTAssertEqual(cafe?.categoryID, "rest")
+        XCTAssertEqual(cafe?.behavior, StationaryContextKind.cafe.rawValue)
+
+        // 30m 초과이거나 후보가 2개 이상이면 분류를 옮기지 않는다(엄격 기준).
+        let farHospital = run([StayPlaceCandidate(name: "가나의원", code: "HP8", category: "병원", meters: 35)])
+        XCTAssertEqual(farHospital?.categoryID, unknown.categoryID)
+
+        let multi = run([
+            StayPlaceCandidate(name: "가나의원", code: "HP8", category: "병원", meters: 10),
+            StayPlaceCandidate(name: "다라약국", code: "PM9", category: "약국", meters: 20),
+        ])
+        XCTAssertEqual(multi?.categoryID, unknown.categoryID)
+    }
 }
 
 /// 결제 시각으로 머문 곳·활동 확정(PAY1114A01). 가게 이름은 지어낸 것이다.
@@ -2728,6 +2775,40 @@ final class PaymentStayAnchorTests: XCTestCase {
         XCTAssertEqual(PaymentStayAnchor.applying([stay], payments: [pay(90, "온라인몰", .shopping)], places: [place], candidates: candidates, asOf: at(200)).first?.title, "빵집",
                        "근처 후보에 없는 가게 결제는 쓰지 않는다")
         XCTAssertEqual(PaymentStayAnchor.label(pay(0, "가나정형외과의원", .other)).categoryID, "health")
+    }
+
+    /// A4(ACC1214A05): 걷기·자동차·빈 시간의 오프라인 현장 결제는 앞 5분~뒤 2분(7분) 짧은 방문으로 분리한다. 대중교통·배달은 자르지 않는다.
+    func testShortInPersonVisitIsCarvedFromWalkingCarAndGap() {
+        let walk = record("걷기", "walking", 0, 30, source: .motion)
+        let car = record("자동차", "car", 40, 70, source: .motion)
+        let subway = record("지하철", "subway", 120, 150, source: .motion)
+        let payments = [
+            pay(15, "가나카페", .cafe),
+            pay(55, "다라약국", .health),
+            pay(100, "마바국수", .food),
+            pay(135, "사아카페", .cafe),
+            pay(25, "배달의민족 가나치킨", .food),
+        ]
+        let result = PaymentStayAnchor.applying([walk, car, subway], payments: payments, places: [], candidates: [:], asOf: at(200))
+        let visits = result.filter { $0.modelVersion == PaymentStayAnchor.modelVersion }
+        XCTAssertEqual(visits.map(\.title), ["카페 · 가나카페", "병원·약국 · 다라약국", "식사 · 마바국수"])
+        XCTAssertEqual(visits[0].startedAt, at(10))
+        XCTAssertEqual(visits[0].endedAt, at(17))
+        XCTAssertEqual(visits[1].startedAt, at(50))
+        XCTAssertEqual(visits[1].endedAt, at(57))
+        XCTAssertEqual(visits[2].startedAt, at(95))
+        XCTAssertEqual(visits[2].endedAt, at(102))
+
+        // 걷기와 자동차는 앞뒤로 잘리고, 지하철은 그대로 남는다.
+        let walks = result.filter { $0.behavior == "walking" }
+        XCTAssertEqual(walks.count, 2)
+        XCTAssertEqual(walks[0].endedAt, at(10))
+        XCTAssertEqual(walks[1].startedAt, at(17))
+        let subways = result.filter { $0.behavior == "subway" }
+        XCTAssertEqual(subways, [subway])
+
+        // 다시 돌려도 멱등이다.
+        XCTAssertEqual(PaymentStayAnchor.applying(result, payments: payments, places: [], candidates: [:], asOf: at(200)).count, result.count)
     }
 }
 
