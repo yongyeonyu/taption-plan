@@ -162,7 +162,7 @@ public enum SubwayStationCatalog: Sendable {
         }
     }()
 
-    private static let stationIndices: [String: [Int]] = {
+    static let stationIndices: [String: [Int]] = {
         Dictionary(grouping: stations.indices) {
             normalized(stations[$0].stationName)
         }
@@ -1040,7 +1040,7 @@ public enum SubwayStationCatalog: Sendable {
         return route(from: path)
     }
 
-    private static func route(from path: [Int]) -> SubwayRoutePath? {
+    static func route(from path: [Int]) -> SubwayRoutePath? {
         let stops = path.map { index in
             let station = stations[index]
             return SubwayRouteStop(
@@ -1104,7 +1104,7 @@ public enum SubwayStationCatalog: Sendable {
         return route.stops.count - repeatPenalty
     }
 
-    private static func normalized(_ value: String) -> String {
+    static func normalized(_ value: String) -> String {
         var result = value.filter { !$0.isWhitespace }
         if result.hasSuffix("역") {
             result.removeLast()

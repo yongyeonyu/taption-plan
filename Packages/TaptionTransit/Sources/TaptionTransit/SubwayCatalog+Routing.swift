@@ -94,4 +94,107 @@ extension SubwayStationCatalog {
             return (top.node, top.cost)
         }
     }
+
+    // MARK: - 탑승 확인 시트용 역·노선 조회 및 경로 재계산 (ACC1214A04 C2)
+
+    /// 카탈로그 전체 노선 이름(등장 순, 중복 제거).
+    public static let allLineNames: [String] = {
+        var seen = Set<String>()
+        var result: [String] = []
+        for station in stations where seen.insert(station.lineName).inserted {
+            result.append(station.lineName)
+        }
+        return result
+    }()
+
+    /// 주어진 역 이름이 속한 노선 목록(중복 제거).
+    public static func lineNames(for stationName: String) -> [String] {
+        let key = normalized(stationName)
+        guard !key.isEmpty, let indices = stationIndices[key] else { return [] }
+        var seen = Set<String>()
+        var result: [String] = []
+        for idx in indices {
+            let line = stations[idx].lineName
+            if seen.insert(line).inserted { result.append(line) }
+        }
+        return result
+    }
+
+    /// 주어진 노선의 역 이름 목록(정거장 순, 중복 제거).
+    public static func stationNames(onLine lineName: String) -> [String] {
+        guard !lineName.isEmpty else { return [] }
+        var seen = Set<String>()
+        var result: [String] = []
+        for station in stations where station.lineName == lineName {
+            if seen.insert(station.stationName).inserted {
+                result.append(station.stationName)
+            }
+        }
+        return result
+    }
+
+    /// 역 이름 검색(빈 검색어면 선택한 노선 역 목록, 검색어가 있으면 앞 일치 우선).
+    public static func searchStations(_ query: String, line: String? = nil, limit: Int = 20) -> [String] {
+        guard limit > 0 else { return [] }
+        let trimmed = normalized(query)
+        let preferredLine = (line ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            if !preferredLine.isEmpty {
+                return Array(stationNames(onLine: preferredLine).prefix(limit))
+            }
+            return []
+        }
+        var prefixOnLine: [String] = []
+        var prefixOther: [String] = []
+        var containsOnLine: [String] = []
+        var containsOther: [String] = []
+        var seen = Set<String>()
+        for station in stations {
+            let norm = normalized(station.stationName)
+            guard norm.contains(trimmed) else { continue }
+            let onLine = !preferredLine.isEmpty && station.lineName == preferredLine
+            if norm.hasPrefix(trimmed) {
+                if onLine { prefixOnLine.append(station.stationName) }
+                else { prefixOther.append(station.stationName) }
+            } else {
+                if onLine { containsOnLine.append(station.stationName) }
+                else { containsOther.append(station.stationName) }
+            }
+        }
+        var result: [String] = []
+        for name in prefixOnLine + prefixOther + containsOnLine + containsOther {
+            if seen.insert(name).inserted {
+                result.append(name)
+                if result.count >= limit { break }
+            }
+        }
+        return result
+    }
+
+    /// 탄 역·내린 역·선택 노선으로 지하철 경로를 만든다.
+    /// `preferredLine`에 두 역이 모두 있으면 그 노선 직통을 먼저 찾고, 아니면 전체 최단 경로로 잇는다.
+    public static func route(
+        from boardStation: String,
+        to alightStation: String,
+        preferredLine: String? = nil
+    ) -> SubwayRoutePath? {
+        let boardKey = normalized(boardStation)
+        let alightKey = normalized(alightStation)
+        guard !boardKey.isEmpty, !alightKey.isEmpty, boardKey != alightKey,
+              let allStarts = stationIndices[boardKey],
+              let allEnds = stationIndices[alightKey] else { return nil }
+
+        let line = (preferredLine ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !line.isEmpty {
+            let lineStarts = allStarts.filter { stations[$0].lineName == line }
+            let lineEnds = allEnds.filter { stations[$0].lineName == line }
+            if !lineStarts.isEmpty, !lineEnds.isEmpty,
+               let path = shortestPath(from: lineStarts, to: lineEnds),
+               let built = route(from: path) {
+                return built
+            }
+        }
+        guard let path = shortestPath(from: allStarts, to: allEnds) else { return nil }
+        return route(from: path)
+    }
 }

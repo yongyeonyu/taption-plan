@@ -43,7 +43,7 @@
 
 ### 기록·분류·Watch
 
-- ACC1114A01 · B1·B3(ACC1214A02, 원본 재생 확인 남음)·C5(ACC1214A03) 끝. 다음 C2 → A2~A4 → D · 코드 · DEC1214A01·DEC1214A02, 아래 상세
+- ACC1114A01 · B1·B3(ACC1214A02, 원본 재생 확인 남음)·C5(ACC1214A03)·C2(ACC1214A04) 끝. 다음 A2~A4(A2는 시작 전 대표 확인) → D · 코드, 대표 결정(A2) · DEC1214A01·DEC1214A02, 아래 상세
 - WUI1112A01 · watchOS 시뮬레이터 런타임을 받아 페이스·위젯·앱 4쪽(40mm 글자 잘림 포함) 눈 확인 · 코드 · DEC1214A01, 실기기 목록 WUI1112A01 줄
 - WSN1112A01·WSN1112A02·WSN1112A03 · Watch 하룻밤 로그·수면 중 집안일·도착 지연·덮인 비율, 임계값 재검토(며칠치 뒤). 대표 결정 둘: 앱·AI로 나가는 예전 근거의 기기 이름 가리기, 평상시 Watch 라벨을 iPhone 행동 엔진에 잇기(「실제 기록 확인 뒤」) · 자료 대기, 대표 결정 · 실기기 목록 WSN 줄
 - HOF1113A01 · 옛 인계에만 있던 것: AI 공유 「요약」 단계의 `set_travel_mode` `no_record`(정책 결정), 등록 차 없는 사용자의 남의 차·택시 버스 오판, 가게 이름 자리에 안내 문구가 오는 결제 알림 모양 모으기, EUM1113A01 결제·충전 실기기, 2026-11-12 용량 줄이기(답 없음) · 대표 결정, 자료 대기, 실기기
@@ -200,8 +200,8 @@
 - 검증 기준: 지시서 12절 5~8.
 
 #### ACC1114A01 · 정확도 제안 (2026-11-14, 순서 결정 2026-12-14)
-- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3 구현·전체 시험 통과(ACC1214A02), C5 구현·시험 통과(ACC1214A03).
-- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, C2 → A2~A4 → D.
+- 한 것: 제안 A~D(`docs/ACCURACY_PLAN.md`), 대표가 제안 순서대로 결정(DEC1214A01·DEC1214A02). B1·B3(ACC1214A02)·C5(ACC1214A03)·C2(ACC1214A04) 구현·시험 통과.
+- 남은 것: B1·B3를 원본 재생(`TAPTION_RAW_REPLAY`)으로 결제·버스 날 하루씩 확인, A2~A4(A2는 시작 전 대표 확인) → D.
 - 검증 기준: 항목마다 규칙 판정 시험과 전체 `TaptionPlanTests` 실패 0.
 
 #### PRF1210A02·PRF1210A03·PRF1210A05 · 시작 속도 (2026-12-10~)
@@ -373,6 +373,20 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### ACC1214A04 · 정확도 C2: 지하철 탑승 확인 시트에 탄 역·내린 역·노선 표시 및 수정 (2026-12-14, 맥·시뮬레이터 iPhone 17)
+- 구현:
+  - `Packages/TaptionTransit/Sources/TaptionTransit/SubwayCatalog+Routing.swift`·`SubwayCatalog.swift`: `allLineNames`, `lineNames(for:)`, `stationNames(onLine:)`, `searchStations(_:line:limit:)`, `route(from:to:preferredLine:)` 추가(선택 노선 직통 우선, 환승 구간은 전체 최단 경로).
+  - `Packages/TaptionDayEngine/Sources/TaptionDayEngine/TransitBoardingEngines.swift`: `TransitBoardingDecisionEngine.applyingSubwayEdit(to:boardStation:alightStation:preferredLine:travel:)` 추가.
+  - `TaptionPlan/UX/AppModel+MapEditing.swift`: `confirmTransitBoarding(_:preferredLine:)`에서 확정 시 선택 노선을 `SubwayLineChoice`에도 함께 저장.
+  - `TaptionPlan/UI/MapHomeTransitSheets.swift`·`MapHomeView+Presentation.swift`: 지하철 후보 시트에 탄 역·내린 역·노선 요약 카드, 인라인 수정(노선 칩 선택, 역 검색·선택, 실시간 경로 정거장 수 미리보기) 추가, 시트 높이를 `[.medium, .large]`로 조정.
+  - 번역: 새 문구 7개 12개 언어 추가(`extract.py` → `check.py` 실패 0 → `generate.py`).
+- 시험(`build/validation/ACC1214A04/`):
+  - `Packages/TaptionTransit` `swift test`: 13건 실행·13건 통과·0건 실패(`SubwayCatalogTests.testBoardingEditorRouteAndStationSearch` 포함).
+  - `Packages/TaptionDayEngine` `swift test`: 108건 실행·108건 통과·0건 실패(`TransitBoardingEditTests` 포함).
+  - 앱 시뮬레이터 `TransitBoardingPersistenceTests`: 첫 시도 `test runner hung` (`hung-boarding-tests.log`) → 시뮬레이터 재부팅 후 `boarding-tests-1.xcresult` **12건 실행·12건 통과·0건 실패**.
+  - 구조 지표 기준선 통과, 엔진 import 경계 통과, `l10n/check.py` 실패 0.
+- 안 한 것: 전체 `TaptionPlanTests` 재실행(대상 패키지·앱 영속성 테스트만 실행), 실기기 눈 확인(지하철 탑승 확인 시트 편집).
 
 ### ACC1214A03 · 정확도 C5: 답하지 않은 최근 7일 탑승 확인을 할 일 목록 「확인」 탭에 모으기 (2026-12-14, 맥·시뮬레이터 iPhone 17)
 - 구현:

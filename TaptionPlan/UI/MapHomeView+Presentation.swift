@@ -251,7 +251,7 @@ extension MapHomeView {
                 candidate: candidate,
                 language: language
             )
-            .presentationDetents([.height(270)])
+            .presentationDetents(candidate.mode == .subway ? [.medium, .large] : [.height(270)])
             .presentationDragIndicator(.visible)
         }
         .sheet(item: $selectedPredictedRoute) { route in

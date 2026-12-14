@@ -52,12 +52,35 @@ struct MapHomePredictedRouteMenu: View {
 }
 
 struct MapHomeTransitBoardingCandidateSheet: View {
+    private enum EditingStationField { case board, alight }
+
     @Environment(\.dismiss) private var dismiss
     @Bindable var model: AppModel
     @State private var isSaving = false
     @State private var saveFailed = false
+    @State private var boardStation: String
+    @State private var alightStation: String
+    @State private var selectedLine: String
+    @State private var isEditingRoute = false
+    @State private var editingField: EditingStationField?
+    @State private var stationQuery = ""
     let candidate: TransitBoardingCandidate
     let language: MapHomeLanguage
+
+    init(model: AppModel, candidate: TransitBoardingCandidate, language: MapHomeLanguage) {
+        self.model = model
+        self.candidate = candidate
+        self.language = language
+        let initialRoute = candidate.subwayRoutes.first?.route
+        let initialBoard = initialRoute?.stops.first?.stationName ?? candidate.name
+        let initialAlight = initialRoute?.stops.last?.stationName ?? ""
+        let initialLine = initialRoute?.lineNames.first
+            ?? SubwayStationCatalog.lineNames(for: initialBoard).first
+            ?? ""
+        _boardStation = State(initialValue: initialBoard)
+        _alightStation = State(initialValue: initialAlight)
+        _selectedLine = State(initialValue: initialLine)
+    }
 
     private var dwellText: String {
         let minutes = max(3, Int((candidate.dwellDuration / 60).rounded(.down)))
@@ -75,92 +98,308 @@ struct MapHomeTransitBoardingCandidateSheet: View {
         }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                Image(systemName: candidate.kind.systemImage)
-                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(18)), weight: .semibold))
-                    .foregroundStyle(Color.tpTransitDark)
-                    .frame(width: 38, height: 38)
-                    .background(
-                        Color.tpTransitDark.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                    )
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(TransitPlaceName.display(candidate.name, kind: candidate.kind, point: candidate.point, language: language))
-                        .font(.tp(19, TaptionWeight.heading))
-                        .lineLimit(1)
-                    Text(
-                        language.text(
-                            "\(candidate.kind.title) · \(dwellText)",
-                            "\(candidate.kind.englishTitle) · \(dwellText)"
-                        )
-                    )
-                    .font(.tp(12, .medium))
-                    .foregroundStyle(Color.tpSecondary)
-                }
-                Spacer(minLength: 0)
-            }
+    private var previewSubwayRoute: SubwayRoutePath? {
+        guard candidate.mode == .subway else { return nil }
+        return SubwayStationCatalog.route(
+            from: boardStation,
+            to: alightStation,
+            preferredLine: selectedLine.isEmpty ? nil : selectedLine
+        )
+    }
 
-            Button {
-                isSaving = true
-                saveFailed = false
-                Task { @MainActor in
-                    if await model.confirmTransitBoarding(candidate) {
-                        dismiss()
-                    } else {
-                        saveFailed = true
-                    }
-                    isSaving = false
-                }
-            } label: {
-                Label(
-                    boardTitle,
-                    systemImage: candidate.mode == .subway
-                        ? "tram.fill"
-                        : candidate.mode == .bus
-                            ? "bus.fill"
-                            : MovementPresentation.symbol(for: candidate.mode)
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Color.tpReferenceBlue)
-            .disabled(isSaving)
-
-            Button(role: .destructive) {
-                isSaving = true
-                saveFailed = false
-                Task { @MainActor in
-                    if await model.deleteTransitBoardingCandidate(candidate) {
-                        dismiss()
-                    } else {
-                        saveFailed = true
-                    }
-                    isSaving = false
-                }
-            } label: {
-                Label(
-                    language.text("이 후보 삭제", "Delete this candidate"),
-                    systemImage: "trash"
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.bordered)
-            .disabled(isSaving)
-
-            if saveFailed {
-                Text(language.text("저장하지 못했습니다. 다시 시도해 주세요.",
-                    "Couldn’t save. Please try again."))
-                    .font(.taptionFixed(size: 13))
-                    .foregroundStyle(Color.tpDanger)
-            }
-
-            Spacer(minLength: 0)
+    private var availableLines: [String] {
+        var result: [String] = []
+        var seen = Set<String>()
+        let preferred = SubwayStationCatalog.lineNames(for: boardStation)
+            + SubwayStationCatalog.lineNames(for: alightStation)
+            + (previewSubwayRoute?.lineNames ?? [])
+            + SubwayStationCatalog.allLineNames
+        for line in preferred where seen.insert(line).inserted {
+            result.append(line)
         }
-        .padding(20)
+        return result
+    }
+
+    private var displayLineSummary: String {
+        if let lines = previewSubwayRoute?.lineNames, !lines.isEmpty {
+            return lines.joined(separator: " → ")
+        }
+        if !selectedLine.isEmpty { return selectedLine }
+        return language.text("선택 안 함", "Not set")
+    }
+
+    private var stationSuggestions: [String] {
+        SubwayStationCatalog.searchStations(
+            stationQuery,
+            line: selectedLine.isEmpty ? nil : selectedLine,
+            limit: 16
+        )
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    Image(systemName: candidate.kind.systemImage)
+                        .font(.system(size: TaptionType.scaled(TaptionType.snapped(18)), weight: .semibold))
+                        .foregroundStyle(Color.tpTransitDark)
+                        .frame(width: 38, height: 38)
+                        .background(
+                            Color.tpTransitDark.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
+                        )
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(TransitPlaceName.display(candidate.name, kind: candidate.kind, point: candidate.point, language: language))
+                            .font(.tp(19, TaptionWeight.heading))
+                            .lineLimit(1)
+                        Text(
+                            language.text(
+                                "\(candidate.kind.title) · \(dwellText)",
+                                "\(candidate.kind.englishTitle) · \(dwellText)"
+                            )
+                        )
+                        .font(.tp(12, .medium))
+                        .foregroundStyle(Color.tpSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                if candidate.mode == .subway {
+                    subwayDetailsCard
+                }
+
+                Button {
+                    isSaving = true
+                    saveFailed = false
+                    Task { @MainActor in
+                        let finalCandidate: TransitBoardingCandidate
+                        if candidate.mode == .subway {
+                            finalCandidate = TransitBoardingDecisionEngine.applyingSubwayEdit(
+                                to: candidate,
+                                boardStation: boardStation,
+                                alightStation: alightStation,
+                                preferredLine: selectedLine.isEmpty ? nil : selectedLine,
+                                travel: model.snapshot.travel
+                            )
+                        } else {
+                            finalCandidate = candidate
+                        }
+                        let preferred = previewSubwayRoute?.lineNames.first ?? (selectedLine.isEmpty ? nil : selectedLine)
+                        if await model.confirmTransitBoarding(finalCandidate, preferredLine: preferred) {
+                            dismiss()
+                        } else {
+                            saveFailed = true
+                        }
+                        isSaving = false
+                    }
+                } label: {
+                    Label(
+                        boardTitle,
+                        systemImage: candidate.mode == .subway
+                            ? "tram.fill"
+                            : candidate.mode == .bus
+                                ? "bus.fill"
+                                : MovementPresentation.symbol(for: candidate.mode)
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.tpReferenceBlue)
+                .disabled(isSaving)
+
+                Button(role: .destructive) {
+                    isSaving = true
+                    saveFailed = false
+                    Task { @MainActor in
+                        if await model.deleteTransitBoardingCandidate(candidate) {
+                            dismiss()
+                        } else {
+                            saveFailed = true
+                        }
+                        isSaving = false
+                    }
+                } label: {
+                    Label(
+                        language.text("이 후보 삭제", "Delete this candidate"),
+                        systemImage: "trash"
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
+                .disabled(isSaving)
+
+                if saveFailed {
+                    Text(language.text("저장하지 못했습니다. 다시 시도해 주세요.",
+                        "Couldn’t save. Please try again."))
+                        .font(.taptionFixed(size: 13))
+                        .foregroundStyle(Color.tpDanger)
+                }
+            }
+            .padding(20)
+        }
         .background(Color.tpSurface)
         .interactiveDismissDisabled(isSaving)
+    }
+
+    private var subwayDetailsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(displayLineSummary)
+                    .font(.tp(13, .semibold))
+                    .foregroundStyle(Color.tpInk)
+                if let route = previewSubwayRoute {
+                    Text(language.text("\(route.stops.count)개 역", "\(route.stops.count) stops"))
+                        .font(.tp(12, .medium))
+                        .foregroundStyle(Color.tpSecondary)
+                }
+                Spacer(minLength: 0)
+                Button(isEditingRoute ? language.text("완료", "Done") : language.text("고치기", "Edit")) {
+                    withAnimation(.snappy) {
+                        isEditingRoute.toggle()
+                        if !isEditingRoute {
+                            editingField = nil
+                            stationQuery = ""
+                        }
+                    }
+                }
+                .font(.tp(12, .semibold))
+                .foregroundStyle(Color.tpAccent)
+                .buttonStyle(.plain)
+            }
+
+            HStack(spacing: 8) {
+                stationPill(
+                    label: language.text("탄 역", "Boarded"),
+                    value: boardStation.isEmpty ? language.text("선택 안 함", "Not set") : boardStation,
+                    isActive: editingField == .board
+                ) {
+                    withAnimation(.snappy) {
+                        isEditingRoute = true
+                        editingField = editingField == .board ? nil : .board
+                        stationQuery = ""
+                    }
+                }
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.tpSecondary)
+                stationPill(
+                    label: language.text("내린 역", "Alighted"),
+                    value: alightStation.isEmpty ? language.text("선택 안 함", "Not set") : alightStation,
+                    isActive: editingField == .alight
+                ) {
+                    withAnimation(.snappy) {
+                        isEditingRoute = true
+                        editingField = editingField == .alight ? nil : .alight
+                        stationQuery = ""
+                    }
+                }
+            }
+
+            if isEditingRoute {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(language.text("노선", "Line"))
+                        .font(.tp(11, .semibold))
+                        .foregroundStyle(Color.tpSecondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(availableLines, id: \.self) { line in
+                                let selected = selectedLine == line
+                                Button(line) {
+                                    selectedLine = selected ? "" : line
+                                }
+                                .font(.tp(12, .medium))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .foregroundStyle(selected ? Color.white : Color.tpInk)
+                                .background(
+                                    selected ? Color.tpAccent : Color.tpSurface,
+                                    in: Capsule()
+                                )
+                                .overlay {
+                                    Capsule().stroke(selected ? Color.tpAccent : Color.tpLine, lineWidth: TaptionBorder.width)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    if let field = editingField {
+                        TextField(
+                            language.text("역 이름 검색", "Search station"),
+                            text: $stationQuery
+                        )
+                        .font(.tp(13, .regular))
+                        .textFieldStyle(.roundedBorder)
+
+                        if !stationSuggestions.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(stationSuggestions, id: \.self) { station in
+                                        Button(station) {
+                                            switch field {
+                                            case .board:
+                                                boardStation = station
+                                                if selectedLine.isEmpty, let line = SubwayStationCatalog.lineNames(for: station).first {
+                                                    selectedLine = line
+                                                }
+                                            case .alight:
+                                                alightStation = station
+                                            }
+                                            editingField = nil
+                                            stationQuery = ""
+                                        }
+                                        .font(.tp(12, .medium))
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .foregroundStyle(Color.tpInk)
+                                        .background(Color.tpSurface, in: Capsule())
+                                        .overlay {
+                                            Capsule().stroke(Color.tpLine, lineWidth: TaptionBorder.width)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 2)
+            }
+        }
+        .padding(12)
+        .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
+                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
+        }
+    }
+
+    private func stationPill(
+        label: String,
+        value: String,
+        isActive: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.tp(10, .semibold))
+                    .foregroundStyle(Color.tpSecondary)
+                Text(value)
+                    .font(.tp(13, .semibold))
+                    .foregroundStyle(Color.tpInk)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous)
+                    .stroke(isActive ? Color.tpAccent : Color.tpLine, lineWidth: isActive ? 1.5 : TaptionBorder.width)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 

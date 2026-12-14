@@ -1716,7 +1716,7 @@
    "ko": "AI를 연결하면 확인할 것을 AI에게 넘길 수 있어요.",
    "en": "Connect an AI to hand these off.",
    "files": [
-    "MapHomeLaunchPrompts.swift:347"
+    "MapHomeLaunchPrompts.swift:400"
    ],
    "args": [],
    "targets": [
@@ -1741,7 +1741,7 @@
    "ko": "AI에게 넘기기",
    "en": "Hand to AI",
    "files": [
-    "MapHomeLaunchPrompts.swift:318"
+    "MapHomeLaunchPrompts.swift:347"
    ],
    "args": [],
    "targets": [
@@ -1753,7 +1753,7 @@
    "ko": "AI에게 넘김",
    "en": "Handed to AI",
    "files": [
-    "MapHomeLaunchPrompts.swift:315"
+    "MapHomeLaunchPrompts.swift:344"
    ],
    "args": [],
    "targets": [
@@ -4610,7 +4610,7 @@
    "ko": "{0} 삭제",
    "en": "Delete {0}",
    "files": [
-    "MapHomeTransitSheets.swift:568"
+    "MapHomeTransitSheets.swift:807"
    ],
    "args": [
     "location.name"
@@ -4926,7 +4926,7 @@
    "ko": "{0} 이름 편집",
    "en": "Edit {0}",
    "files": [
-    "MapHomeTransitSheets.swift:555"
+    "MapHomeTransitSheets.swift:794"
    ],
    "args": [
     "location.name"
@@ -5333,6 +5333,20 @@
    "args": [
     "prompt.chainIDs.count",
     "prompt.clipTitle"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "{0}개 역|{0} stops",
+   "ko": "{0}개 역",
+   "en": "{0} stops",
+   "files": [
+    "MapHomeTransitSheets.swift:251"
+   ],
+   "args": [
+    "route.stops.count"
    ],
    "targets": [
     "TaptionPlan"
@@ -5851,7 +5865,7 @@
    "ko": "{0}분 체류 후보",
    "en": "Stayed {0} minutes",
    "files": [
-    "MapHomeTransitSheets.swift:64"
+    "MapHomeTransitSheets.swift:87"
    ],
    "args": [
     "minutes"
@@ -6282,7 +6296,7 @@
    "ko": "{0}역",
    "en": "{0} Station",
    "files": [
-    "MapHomeTransitSheets.swift:744"
+    "MapHomeTransitSheets.swift:983"
    ],
    "args": [
     "romanizedName"
@@ -17821,7 +17835,7 @@
    "ko": "경로를 저장하지 못했습니다. 다시 시도해 주세요.",
    "en": "Could not save the route. Please try again.",
    "files": [
-    "AppModel+MapEditing.swift:329"
+    "AppModel+MapEditing.swift:340"
    ],
    "args": [],
    "targets": [
@@ -31819,7 +31833,7 @@
    "ko": "이동 기록이 변경되었습니다. 지도의 탑승 후보를 다시 선택해 주세요.",
    "en": "The movement record has changed. Select the boarding candidate on the map again.",
    "files": [
-    "AppModel+MapEditing.swift:364"
+    "AppModel+MapEditing.swift:375"
    ],
    "args": [],
    "targets": [
@@ -35091,7 +35105,7 @@
    "ko": "‘{0}’ 기기가 내 차인가요?",
    "en": "Is ‘{0}’ your car?",
    "files": [
-    "MapHomeLaunchPrompts.swift:335"
+    "MapHomeLaunchPrompts.swift:374"
    ],
    "args": [
     "name"
@@ -35105,7 +35119,7 @@
    "ko": "‘{0}’ 기기가 탈 때만 연결됐어요. 등록할까요? 등록하면 이 기기가 연결된 이동을 자동차로 기록해요.",
    "en": "‘{0}’ connected only while you rode. Register it? Trips with it connected will be recorded as car.",
    "files": [
-    "MapHomeLaunchPrompts.swift:392"
+    "MapHomeLaunchPrompts.swift:445"
    ],
    "args": [
     "name"
@@ -35119,7 +35133,7 @@
    "ko": "‘{0}’ 일정 분류",
    "en": "Classify ‘{0}’",
    "files": [
-    "MapHomeLaunchPrompts.swift:338"
+    "MapHomeLaunchPrompts.swift:386"
    ],
    "args": [
     "title"
@@ -35133,7 +35147,7 @@
    "ko": "‘{0}’ 일정은 무엇인가요?",
    "en": "What is ‘{0}’?",
    "files": [
-    "MapHomeLaunchPrompts.swift:449"
+    "MapHomeLaunchPrompts.swift:505"
    ],
    "args": [
     "calendarTitle ?? \"\""
@@ -35147,7 +35161,7 @@
    "ko": "‘{0}’ 중 무엇인가요?",
    "en": "Which ‘{0}’?",
    "files": [
-    "MapHomeLaunchPrompts.swift:568"
+    "MapHomeLaunchPrompts.swift:624"
    ],
    "args": [
     "category?.localizedTitle(language) ?? \"\""
@@ -35161,7 +35175,7 @@
    "ko": "‘{0}’에 {1}번 머물렀어요. 어떤 곳인가요?",
    "en": "You stayed at ‘{0}’ {1} times. What is it?",
    "files": [
-    "MapHomeLaunchPrompts.swift:596"
+    "MapHomeLaunchPrompts.swift:652"
    ],
    "args": [
     "name",
@@ -36770,7 +36784,7 @@
    "ko": "걷기",
    "en": "Walking",
    "files": [
-    "MapHomeLaunchPrompts.swift:529",
+    "MapHomeLaunchPrompts.swift:585",
     "MapHomeNLEClipFactory.swift:120",
     "MapHomeStickmanAction.swift:184"
    ],
@@ -37025,7 +37039,7 @@
    "ko": "검색",
    "en": "Search",
    "files": [
-    "MapHomeTransitSheets.swift:326"
+    "MapHomeTransitSheets.swift:565"
    ],
    "args": [],
    "targets": [
@@ -37491,7 +37505,7 @@
    "ko": "경로를 저장하지 못했습니다. 다시 시도해 주세요.",
    "en": "Could not save the route. Please try again.",
    "files": [
-    "AppModel+MapEditing.swift:328"
+    "AppModel+MapEditing.swift:339"
    ],
    "args": [],
    "targets": [
@@ -38143,6 +38157,18 @@
    "args": [],
    "targets": [
     "TaptionPlanWatch"
+   ]
+  },
+  {
+   "key": "고치기|Edit",
+   "ko": "고치기",
+   "en": "Edit",
+   "files": [
+    "MapHomeTransitSheets.swift:256"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
    ]
   },
   {
@@ -40583,7 +40609,7 @@
    "ko": "기차 탑승",
    "en": "Board Train",
    "files": [
-    "MapHomeTransitSheets.swift:71"
+    "MapHomeTransitSheets.swift:94"
    ],
    "args": [],
    "targets": [
@@ -40612,7 +40638,7 @@
    "ko": "기차를 탔나요?",
    "en": "Did you take a train?",
    "files": [
-    "MapHomeLaunchPrompts.swift:431"
+    "MapHomeLaunchPrompts.swift:484"
    ],
    "args": [],
    "targets": [
@@ -41215,7 +41241,7 @@
    "ko": "나중에 확인",
    "en": "Check later",
    "files": [
-    "MapHomeLaunchPrompts.swift:383"
+    "MapHomeLaunchPrompts.swift:436"
    ],
    "args": [],
    "targets": [
@@ -42037,7 +42063,7 @@
    "ko": "내 차로 등록",
    "en": "Register as my car",
    "files": [
-    "MapHomeLaunchPrompts.swift:388"
+    "MapHomeLaunchPrompts.swift:441"
    ],
    "args": [],
    "targets": [
@@ -42122,7 +42148,19 @@
    "ko": "내가 확인",
    "en": "I'll check",
    "files": [
-    "MapHomeLaunchPrompts.swift:311"
+    "MapHomeLaunchPrompts.swift:340"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "내린 역|Alighted",
+   "ko": "내린 역",
+   "en": "Alighted",
+   "files": [
+    "MapHomeTransitSheets.swift:286"
    ],
    "args": [],
    "targets": [
@@ -42451,6 +42489,18 @@
    "en": "Skip",
    "files": [
     "PaymentAlertSources.swift:391"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "노선|Line",
+   "ko": "노선",
+   "en": "Line",
+   "files": [
+    "MapHomeTransitSheets.swift:300"
    ],
    "args": [],
    "targets": [
@@ -44512,7 +44562,7 @@
    "ko": "뒤로",
    "en": "Back",
    "files": [
-    "MapHomeLaunchPrompts.swift:481",
+    "MapHomeLaunchPrompts.swift:537",
     "MapHomeWideLayoutPolicy.swift:239"
    ],
    "args": [],
@@ -44599,7 +44649,7 @@
    "ko": "등록 안 함",
    "en": "Don't register",
    "files": [
-    "MapHomeLaunchPrompts.swift:541"
+    "MapHomeLaunchPrompts.swift:597"
    ],
    "args": [],
    "targets": [
@@ -44623,7 +44673,7 @@
    "ko": "등록된 교통 위치가 없습니다.",
    "en": "No transit locations are saved.",
    "files": [
-    "MapHomeTransitSheets.swift:481"
+    "MapHomeTransitSheets.swift:720"
    ],
    "args": [],
    "targets": [
@@ -44673,7 +44723,7 @@
    "ko": "등록된 위치",
    "en": "Saved locations",
    "files": [
-    "MapHomeTransitSheets.swift:465"
+    "MapHomeTransitSheets.swift:704"
    ],
    "args": [],
    "targets": [
@@ -45243,7 +45293,7 @@
    "ko": "맞아요",
    "en": "Yes",
    "files": [
-    "MapHomeLaunchPrompts.swift:525"
+    "MapHomeLaunchPrompts.swift:581"
    ],
    "args": [],
    "targets": [
@@ -45427,7 +45477,7 @@
    "ko": "먼저 대분류를 고르세요. 한 번 정하면 같은 제목의 일정은 다시 묻지 않아요.",
    "en": "Pick a category first. Once set, events with the same title won't be asked again.",
    "files": [
-    "MapHomeLaunchPrompts.swift:464"
+    "MapHomeLaunchPrompts.swift:520"
    ],
    "args": [],
    "targets": [
@@ -46745,7 +46795,7 @@
    "ko": "미확인 시간 {0}분",
    "en": "{0} min unconfirmed",
    "files": [
-    "MapHomeLaunchPrompts.swift:340"
+    "MapHomeLaunchPrompts.swift:388"
    ],
    "args": [
     "minutes"
@@ -46783,7 +46833,7 @@
    "ko": "미확인 시간이 있어요",
    "en": "Some time is unconfirmed",
    "files": [
-    "MapHomeLaunchPrompts.swift:413"
+    "MapHomeLaunchPrompts.swift:466"
    ],
    "args": [],
    "targets": [
@@ -47603,7 +47653,7 @@
    "ko": "배 탑승",
    "en": "Board Ship",
    "files": [
-    "MapHomeTransitSheets.swift:72"
+    "MapHomeTransitSheets.swift:95"
    ],
    "args": [],
    "targets": [
@@ -47645,7 +47695,7 @@
    "ko": "배를 탔나요?",
    "en": "Did you take a boat?",
    "files": [
-    "MapHomeLaunchPrompts.swift:432"
+    "MapHomeLaunchPrompts.swift:485"
    ],
    "args": [],
    "targets": [
@@ -48032,7 +48082,7 @@
    "ko": "버스 · {0}번",
    "en": "Bus {0}",
    "files": [
-    "MapHomeLaunchPrompts.swift:519"
+    "MapHomeLaunchPrompts.swift:575"
    ],
    "args": [
     "route.number"
@@ -48058,7 +48108,7 @@
    "ko": "버스 탑승",
    "en": "Board Bus",
    "files": [
-    "MapHomeTransitSheets.swift:70"
+    "MapHomeTransitSheets.swift:93"
    ],
    "args": [],
    "targets": [
@@ -48082,7 +48132,7 @@
    "ko": "버스(노선 모름)",
    "en": "Bus (route unknown)",
    "files": [
-    "MapHomeLaunchPrompts.swift:523"
+    "MapHomeLaunchPrompts.swift:579"
    ],
    "args": [],
    "targets": [
@@ -48135,7 +48185,7 @@
    "ko": "버스를 탔나요?",
    "en": "Did you take a bus?",
    "files": [
-    "MapHomeLaunchPrompts.swift:435"
+    "MapHomeLaunchPrompts.swift:488"
    ],
    "args": [],
    "targets": [
@@ -49018,7 +49068,7 @@
    "ko": "분류 안 함",
    "en": "Don't classify",
    "files": [
-    "MapHomeLaunchPrompts.swift:502"
+    "MapHomeLaunchPrompts.swift:558"
    ],
    "args": [],
    "targets": [
@@ -49541,7 +49591,7 @@
    "ko": "비행기 탑승",
    "en": "Board Airplane",
    "files": [
-    "MapHomeTransitSheets.swift:73"
+    "MapHomeTransitSheets.swift:96"
    ],
    "args": [],
    "targets": [
@@ -49582,7 +49632,7 @@
    "ko": "비행기를 탔나요?",
    "en": "Did you take a flight?",
    "files": [
-    "MapHomeLaunchPrompts.swift:433"
+    "MapHomeLaunchPrompts.swift:486"
    ],
    "args": [],
    "targets": [
@@ -49759,7 +49809,7 @@
    "ko": "사용자 위치",
    "en": "User locations",
    "files": [
-    "MapHomeTransitSheets.swift:271"
+    "MapHomeTransitSheets.swift:510"
    ],
    "args": [],
    "targets": [
@@ -51281,12 +51331,26 @@
    ]
   },
   {
+   "key": "선택 안 함|Not set",
+   "ko": "선택 안 함",
+   "en": "Not set",
+   "files": [
+    "MapHomeTransitSheets.swift:128",
+    "MapHomeTransitSheets.swift:273",
+    "MapHomeTransitSheets.swift:287"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "선택 위치|Selected location",
    "ko": "선택 위치",
    "en": "Selected location",
    "files": [
-    "MapHomeTransitSheets.swift:374",
-    "MapHomeTransitSheets.swift:408"
+    "MapHomeTransitSheets.swift:613",
+    "MapHomeTransitSheets.swift:647"
    ],
    "args": [],
    "targets": [
@@ -53353,7 +53417,7 @@
    "en": "Restaurant",
    "files": [
     "AssistantMoreActions.swift:34",
-    "MapHomeLaunchPrompts.swift:610"
+    "MapHomeLaunchPrompts.swift:666"
    ],
    "args": [],
    "targets": [
@@ -53738,7 +53802,7 @@
    "ko": "아니요",
    "en": "No",
    "files": [
-    "MapHomeLaunchPrompts.swift:389"
+    "MapHomeLaunchPrompts.swift:442"
    ],
    "args": [],
    "targets": [
@@ -55105,7 +55169,7 @@
    "ko": "어느 노선인가요?",
    "en": "Which line?",
    "files": [
-    "MapHomeLaunchPrompts.swift:430"
+    "MapHomeLaunchPrompts.swift:483"
    ],
    "args": [],
    "targets": [
@@ -56455,11 +56519,23 @@
    ]
   },
   {
+   "key": "역 이름 검색|Search station",
+   "ko": "역 이름 검색",
+   "en": "Search station",
+   "files": [
+    "MapHomeTransitSheets.swift:328"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "역·정류장·공항·항구 검색|Search transit location",
    "ko": "역·정류장·공항·항구 검색",
    "en": "Search transit location",
    "files": [
-    "MapHomeTransitSheets.swift:303"
+    "MapHomeTransitSheets.swift:542"
    ],
    "args": [],
    "targets": [
@@ -58133,7 +58209,7 @@
    "ko": "오늘 {0}분이 무엇을 했는지 모르는 시간이에요. 지금 정할까요?",
    "en": "{0} min today are unconfirmed. Review them now?",
    "files": [
-    "MapHomeLaunchPrompts.swift:417"
+    "MapHomeLaunchPrompts.swift:470"
    ],
    "args": [
     "minutes"
@@ -59085,7 +59161,7 @@
    "files": [
     "AssistantMoreActions.swift:33",
     "MapHomeInteractionPolicy.swift:507",
-    "MapHomeLaunchPrompts.swift:609"
+    "MapHomeLaunchPrompts.swift:665"
    ],
    "args": [],
    "targets": [
@@ -59741,7 +59817,7 @@
    "files": [
     "MapHomeLocationSheets.swift:92",
     "MapHomeLocationSheets.swift:170",
-    "MapHomeTransitSheets.swift:242"
+    "MapHomeTransitSheets.swift:481"
    ],
    "args": [],
    "targets": [
@@ -59827,7 +59903,7 @@
    "ko": "위치 이름 수정",
    "en": "Edit location name",
    "files": [
-    "MapHomeTransitSheets.swift:688"
+    "MapHomeTransitSheets.swift:927"
    ],
    "args": [],
    "targets": [
@@ -60133,7 +60209,7 @@
    "ko": "유형",
    "en": "Type",
    "files": [
-    "MapHomeTransitSheets.swift:415"
+    "MapHomeTransitSheets.swift:654"
    ],
    "args": [],
    "targets": [
@@ -60490,7 +60566,7 @@
    "ko": "이 기기가 내 차 같아요",
    "en": "This looks like your car",
    "files": [
-    "MapHomeLaunchPrompts.swift:387"
+    "MapHomeLaunchPrompts.swift:440"
    ],
    "args": [],
    "targets": [
@@ -61293,7 +61369,7 @@
    "en": "Delete this location?",
    "files": [
     "MapHomeLocationSheets.swift:88",
-    "MapHomeTransitSheets.swift:235"
+    "MapHomeTransitSheets.swift:474"
    ],
    "args": [],
    "targets": [
@@ -61354,7 +61430,7 @@
    "ko": "이 자리",
    "en": "This spot",
    "files": [
-    "MapHomeLaunchPrompts.swift:595"
+    "MapHomeLaunchPrompts.swift:651"
    ],
    "args": [],
    "targets": [
@@ -61438,7 +61514,7 @@
    "ko": "이 후보 삭제",
    "en": "Delete this candidate",
    "files": [
-    "MapHomeTransitSheets.swift:144"
+    "MapHomeTransitSheets.swift:223"
    ],
    "args": [],
    "targets": [
@@ -61603,7 +61679,7 @@
    "ko": "이동 기록이 변경되었습니다. 지도의 탑승 후보를 다시 선택해 주세요.",
    "en": "The movement record has changed. Select the boarding candidate on the map again.",
    "files": [
-    "AppModel+MapEditing.swift:363"
+    "AppModel+MapEditing.swift:374"
    ],
    "args": [],
    "targets": [
@@ -61939,8 +62015,8 @@
    "en": "Name",
    "files": [
     "MapHomeInfoSheets.swift:44",
-    "MapHomeTransitSheets.swift:441",
-    "MapHomeTransitSheets.swift:691"
+    "MapHomeTransitSheets.swift:680",
+    "MapHomeTransitSheets.swift:930"
    ],
    "args": [],
    "targets": [
@@ -63562,7 +63638,7 @@
    "ko": "자동차(내 차·택시)",
    "en": "Car (mine or a taxi)",
    "files": [
-    "MapHomeLaunchPrompts.swift:527"
+    "MapHomeLaunchPrompts.swift:583"
    ],
    "args": [],
    "targets": [
@@ -63704,7 +63780,7 @@
    "ko": "자전거를 탔나요?",
    "en": "Did you ride a bicycle?",
    "files": [
-    "MapHomeLaunchPrompts.swift:434"
+    "MapHomeLaunchPrompts.swift:487"
    ],
    "args": [],
    "targets": [
@@ -63800,7 +63876,7 @@
    "ko": "자주 머무는 곳 등록",
    "en": "Register a place you stay often",
    "files": [
-    "MapHomeLaunchPrompts.swift:339"
+    "MapHomeLaunchPrompts.swift:387"
    ],
    "args": [],
    "targets": [
@@ -63824,7 +63900,7 @@
    "ko": "자주 머무는 곳이 있어요",
    "en": "You stay here often",
    "files": [
-    "MapHomeLaunchPrompts.swift:410"
+    "MapHomeLaunchPrompts.swift:463"
    ],
    "args": [],
    "targets": [
@@ -64402,7 +64478,7 @@
    "en": "Couldn’t save. Please try again.",
    "files": [
     "MapHomeTransitSheets.swift:34",
-    "MapHomeTransitSheets.swift:153"
+    "MapHomeTransitSheets.swift:232"
    ],
    "args": [],
    "targets": [
@@ -64476,7 +64552,7 @@
    "files": [
     "MapHomeLocationSheets.swift:278",
     "MapHomeSettingsSheets.swift:1003",
-    "MapHomeTransitSheets.swift:430"
+    "MapHomeTransitSheets.swift:669"
    ],
    "args": [],
    "targets": [
@@ -66045,7 +66121,7 @@
    "ko": "지금 정하기",
    "en": "Review now",
    "files": [
-    "MapHomeLaunchPrompts.swift:414"
+    "MapHomeLaunchPrompts.swift:467"
    ],
    "args": [],
    "targets": [
@@ -67151,7 +67227,7 @@
    "ko": "지하철 탑승",
    "en": "Board Subway",
    "files": [
-    "MapHomeTransitSheets.swift:69"
+    "MapHomeTransitSheets.swift:92"
    ],
    "args": [],
    "targets": [
@@ -67204,7 +67280,7 @@
    "ko": "지하철·버스 탑승 확인",
    "en": "Check a subway or bus ride",
    "files": [
-    "MapHomeLaunchPrompts.swift:336"
+    "MapHomeLaunchPrompts.swift:375"
    ],
    "args": [],
    "targets": [
@@ -67245,7 +67321,7 @@
    "ko": "지하철역·버스정류장·기차역·공항·항구를 지도에서 관리합니다.",
    "en": "Manage subway stations, bus stops, train stations, airports, and harbors on the map.",
    "files": [
-    "MapHomeTransitSheets.swift:275"
+    "MapHomeTransitSheets.swift:514"
    ],
    "args": [],
    "targets": [
@@ -68349,7 +68425,7 @@
    "files": [
     "MapHomeCalendarSheet.swift:349",
     "MapHomeSettingsSheets.swift:99",
-    "MapHomeTransitSheets.swift:445"
+    "MapHomeTransitSheets.swift:684"
    ],
    "args": [],
    "targets": [
@@ -68399,7 +68475,7 @@
    "ko": "추천: {0}",
    "en": "Suggested: {0}",
    "files": [
-    "MapHomeLaunchPrompts.swift:486"
+    "MapHomeLaunchPrompts.swift:542"
    ],
    "args": [
     "rule.label"
@@ -68767,7 +68843,7 @@
    "files": [
     "AssistantMoreActions.swift:32",
     "MapHomeInteractionPolicy.swift:506",
-    "MapHomeLaunchPrompts.swift:608"
+    "MapHomeLaunchPrompts.swift:664"
    ],
    "args": [],
    "targets": [
@@ -68918,7 +68994,7 @@
    "ko": "층수",
    "en": "Floor",
    "files": [
-    "MapHomeTransitSheets.swift:697"
+    "MapHomeTransitSheets.swift:936"
    ],
    "args": [],
    "targets": [
@@ -69776,7 +69852,7 @@
    "ko": "키보드 닫기",
    "en": "Dismiss keyboard",
    "files": [
-    "MapHomeTransitSheets.swift:318"
+    "MapHomeTransitSheets.swift:557"
    ],
    "args": [],
    "targets": [
@@ -69796,11 +69872,23 @@
    ]
   },
   {
+   "key": "탄 역|Boarded",
+   "ko": "탄 역",
+   "en": "Boarded",
+   "files": [
+    "MapHomeTransitSheets.swift:272"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "탈것 탑승 확인|Check a ride",
    "ko": "탈것 탑승 확인",
    "en": "Check a ride",
    "files": [
-    "MapHomeLaunchPrompts.swift:337"
+    "MapHomeLaunchPrompts.swift:377"
    ],
    "args": [],
    "targets": [
@@ -69836,7 +69924,7 @@
    "ko": "탑승 경로를 저장하지 못했습니다. 다시 시도해 주세요.",
    "en": "Could not save the boarding route. Please try again.",
    "files": [
-    "AppModel+MapEditing.swift:403"
+    "AppModel+MapEditing.swift:414"
    ],
    "args": [],
    "targets": [
@@ -69860,7 +69948,7 @@
    "ko": "탑승 후보를 삭제하지 못했습니다. 다시 시도해 주세요.",
    "en": "Could not delete the boarding candidate. Please try again.",
    "files": [
-    "AppModel+MapEditing.swift:403"
+    "AppModel+MapEditing.swift:414"
    ],
    "args": [],
    "targets": [
@@ -69872,7 +69960,7 @@
    "ko": "탑승",
    "en": "Board",
    "files": [
-    "MapHomeTransitSheets.swift:74"
+    "MapHomeTransitSheets.swift:97"
    ],
    "args": [],
    "targets": [
@@ -71014,7 +71102,7 @@
    "en": "School",
    "files": [
     "AssistantMoreActions.swift:29",
-    "MapHomeLaunchPrompts.swift:605"
+    "MapHomeLaunchPrompts.swift:661"
    ],
    "args": [],
    "targets": [
@@ -71099,7 +71187,7 @@
    "en": "Academy",
    "files": [
     "AssistantMoreActions.swift:30",
-    "MapHomeLaunchPrompts.swift:606",
+    "MapHomeLaunchPrompts.swift:662",
     "record-classification.json:0"
    ],
    "args": [],
@@ -71276,7 +71364,7 @@
    "ko": "할 일 목록",
    "en": "To-do list",
    "files": [
-    "MapHomeLaunchPrompts.swift:288"
+    "MapHomeLaunchPrompts.swift:316"
    ],
    "args": [],
    "targets": [
@@ -72028,7 +72116,7 @@
    "en": "Current location",
    "files": [
     "MapHomePlaceBookTools.swift:605",
-    "MapHomeTransitSheets.swift:399",
+    "MapHomeTransitSheets.swift:638",
     "MapHomeView+Menu2.swift:460"
    ],
    "args": [],
@@ -72607,7 +72695,7 @@
    "ko": "확인할 것은 연결된 AI에게 넘길 수 있어요. 넘긴 것은 「AI」 탭에서 볼 수 있고, AI가 확신이 없으면 앱에서 다시 물어봐요.",
    "en": "You can hand these to your connected AI. Handed items appear in the AI tab, and the AI asks you in the app when it isn't sure.",
    "files": [
-    "MapHomeLaunchPrompts.swift:346"
+    "MapHomeLaunchPrompts.swift:399"
    ],
    "args": [],
    "targets": [
@@ -72935,7 +73023,7 @@
    "files": [
     "AssistantMoreActions.swift:31",
     "FirstRunTutorialGuides.swift:690",
-    "MapHomeLaunchPrompts.swift:607"
+    "MapHomeLaunchPrompts.swift:663"
    ],
    "args": [],
    "targets": [

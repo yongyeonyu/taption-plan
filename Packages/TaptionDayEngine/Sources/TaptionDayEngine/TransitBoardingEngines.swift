@@ -520,6 +520,33 @@ public enum TransitBoardingDecisionEngine: Sendable {
         }
     }
 
+    /// 탑승 확인 시트에서 사용자가 고친 탄 역·내린 역·노선을 후보에 반영한다(ACC1214A04 C2).
+    public static func applyingSubwayEdit(
+        to candidate: TransitBoardingCandidate,
+        boardStation: String,
+        alightStation: String,
+        preferredLine: String?,
+        travel: [TravelSegment]
+    ) -> TransitBoardingCandidate {
+        guard candidate.mode == .subway,
+              let edited = SubwayStationCatalog.route(
+                from: boardStation, to: alightStation, preferredLine: preferredLine
+              ),
+              SubwayStationCatalog.isValid(edited) else {
+            return candidate
+        }
+        var updated = candidate
+        if !updated.subwayRoutes.isEmpty {
+            updated.subwayRoutes[0].route = edited
+        } else if let primaryID = candidate.travelSegmentIDs.first,
+                  let segment = travel.first(where: { $0.id == primaryID }) {
+            updated.subwayRoutes = [
+                TransitBoardingSubwayRoute(travelSegmentID: segment.id, span: segment.span, route: edited)
+            ]
+        }
+        return updated
+    }
+
     public static func applying(
         _ decisions: [TransitBoardingDecision],
         to segments: [TravelSegment]

@@ -288,8 +288,19 @@ extension AppModel {
     }
 
     @discardableResult
-    func confirmTransitBoarding(_ candidate: TransitBoardingCandidate) async -> Bool {
-        await saveTransitBoardingDecision(for: candidate, mode: candidate.mode)
+    func confirmTransitBoarding(
+        _ candidate: TransitBoardingCandidate,
+        preferredLine: String? = nil
+    ) async -> Bool {
+        let saved = await saveTransitBoardingDecision(for: candidate, mode: candidate.mode)
+        if saved, candidate.mode == .subway,
+           let line = preferredLine?.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty {
+            let ids = Set(candidate.travelSegmentIDs)
+            for segment in snapshot.travel where ids.contains(segment.id) {
+                SubwayLineChoice.remember(segment, line: line)
+            }
+        }
+        return saved
     }
 
     @discardableResult
