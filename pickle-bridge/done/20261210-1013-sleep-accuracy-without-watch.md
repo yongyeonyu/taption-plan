@@ -1,7 +1,9 @@
 ---
 id: 20261210-1013-sleep-accuracy-without-watch
 created_at: 2026-12-10T10:13+09:00
-status: pending
+status: done
+finished_at: 2026-12-14T13:30+09:00
+commit: f9580ca9, 78b3e19d, 92c0e0cd
 title: Screen Time API 유지(경로 A) + 워치 없는 기기 수면 판정 정확도 보강
 from: 비야
 request_id: SLP1210A01
@@ -42,3 +44,18 @@ basis: 대표 직접 지시 (2026-12-10 10:11 음성 통화 — "어, 이거 유
 - `work/bokki-plan-screen-time-audit-2026-12-10.md` (비야 측 분석, 기준 커밋 `fefed6f`) — 5장(경로 A)의 설정·심사 문구, 6-3장(대체 수면 근거 표).
 - `TaptionPlan/Core/PhoneSleepScoreAdapter.swift:100-103` — 현재 `source == .appUsage`를 wake 근거로 쓰는 지점.
 - `Packages/TaptionDayEngine/…/SleepFusion.arbitrate` — 워치 수면이 있으면 휴대폰 추정을 버리는 규칙.
+
+## 클로드 코드 회신
+
+- 처리: 일부 — 2~5번은 완료, 1번(스크린 타임 유지)은 2026-12-13 대표 결정으로 바뀜
+- 요청 ID: SLP1210A01 (`test.md` 검증 기록, `## 실기기 확인 목록` 아이폰 11 줄)
+- 시작·끝: 2026-12-10 구현(다른 세션, PR #21·#22) / 2026-12-14 확인·회신 (KST)
+- 커밋: `f9580ca9`(#21)·`78b3e19d`(#22) 작업, `92c0e0cd` 기록, 이 문서 이동 커밋
+- 바꾼 파일(#21·#22): `TaptionPlan/Core/ScreenTimeUsageService.swift`, `TaptionPlan/Core/PhoneSleepScoreAdapter.swift`, `Packages/TaptionClassifierEngine/…/PhoneSleepScore.swift`, `Packages/TaptionPlanStore/…/SleepProvenance.swift`, `TaptionPlan/UI/PermissionOnboardingSheet.swift`, `TaptionPlan/UX/AppModel+Permissions.swift`, `docs/APP_STORE_REVIEW_NOTES.md` 외
+- 1번이 바뀐 까닭: 2026-12-13 App Review가 Family Controls 권한 없이 스크린 타임 API를 쓴다며 1.0 심사를 멈췄다. 대표가 「출시 빌드에서 빼기」를 골랐다(STA1213A01). Release(빌드 418부터)에는 스크린 타임 코드·엔타이틀먼트·권한 줄이 없고 Debug에만 남는다. `ScreenTimeUsageService.swift`·Debug 엔타이틀먼트·capability는 지우지 않았다. 다시 넣으려면 Family Controls 배포 엔타이틀먼트 신청부터 한다(심사 노트 초안은 「지금은 쓰지 않음」 표시).
+- 확인 기준 대조
+  - Release에 스크린 타임 링크 유지: 대표 결정으로 반대가 됨. 빌드 418 링크 0, 엔타이틀먼트 0.
+  - 미승인에서 오류·빈 상태 없이 수면 생성: Release는 늘 이 길이다. 단위 시험 통과, 실기기 하룻밤 확인 안 함.
+  - 워치 없는 밤의 수면 구간·근거 기록: 패키지 `PhoneSleepScoreTests` 9건·`SleepProvenanceTests` 5건 통과(2026-12-14), 앱 전체 단위 시험 3,534건 실패 0.
+  - 권한 화면 앱 사용시간 줄: Debug 빌드에서만 보임.
+- 남은 것·확인 필요: 워치 없이 하룻밤 지난 실기기 확인(`test.md` `## 실기기 확인 목록` 아이폰 11 SLP1210A01).
