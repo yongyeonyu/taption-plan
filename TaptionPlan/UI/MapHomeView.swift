@@ -63,6 +63,11 @@ struct MapHomeView: View {
     /// 화랑이 위 카운터 위젯이 지도 화면 좌표에서 차지하는 영역. 위젯을 누르면 카운터 메뉴를 연다(ARC1030A11).
     @State var counterWindowFrame = MapHomeCounterFrameBox()
 
+    /// 카운터 창의 높이와 왼쪽 위 판(할 일 판·돋보기·여행 모드 단추)의 자리. 창 윗줄이 판 뒤로 가리지 않게
+    /// 화랑이를 둘 자리를 정할 때 쓴다(ACT1208A04). 높이는 줄 수가 바뀔 때만 바뀐다.
+    @State var counterWindowHeight: CGFloat = 0
+    @State var topLeftControlsFrame = CGRect.zero
+
     /// 카운터 창 줄을 위에서 아래 순서로 늘어놓은 목록. 창을 눌렀을 때 몇 번째 줄인지 이 순서로 고른다.
     @State var counterRowTargets: [MapHomeCounterDetailTarget] = []
 

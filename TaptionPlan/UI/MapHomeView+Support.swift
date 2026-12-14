@@ -475,6 +475,10 @@ extension MapHomeView {
                 }
             }
         }
+        // 화면을 채우는 틀을 씌우기 전에 잰다. 그래야 판과 단추가 실제로 차지한 자리다(ACT1208A04).
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named("mapHomeViewport")) }) { frame in
+            if topLeftControlsFrame != frame { topLeftControlsFrame = frame }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.leading, Layout.horizontalInset)
         // 듀오 바깥 화면은 단추 윗줄을 상태 줄 알약 위쪽에 맞춘다(DUO1111A03).

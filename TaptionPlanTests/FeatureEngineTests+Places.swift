@@ -58,6 +58,53 @@ extension FeatureEngineTests {
         )
     }
 
+    /// ACT1208A04: 카운터 창 윗줄이 왼쪽 위 판 뒤로 들어가면 화랑이를 닿지 않을 만큼만 내린다.
+    @MainActor
+    func testCatTargetDropsSoCounterClearsTopLeftPanel() {
+        let size = CGSize(width: 402, height: 874)
+        let sidebar = MapHomeTimeSidebarMath.interactionWidth(railWidth: 44, trailingInteractionWidth: 16)
+        // 할 일 판(280)과 오른쪽 단추 줄. 지도 좌표 위쪽 60~180.
+        let panel = CGRect(x: 16, y: 60, width: 340, height: 120)
+        func target(coverage: CGFloat, counter: CGFloat, obstruction: CGRect = panel) -> CGPoint {
+            MapHomeDaySummaryLayout.targetPoint(
+                viewportSize: size, coverage: coverage, leadingInset: 0, trailingInset: sidebar,
+                counterHeight: counter, obstruction: obstruction, bottomInset: coverage > 0 ? 0 : 90
+            )
+        }
+        let base = MapHomeDaySummaryLayout.targetPoint(viewportSize: size, coverage: 0.5, leadingInset: 0, trailingInset: sidebar)
+        XCTAssertEqual(base.y, 218.5, accuracy: 0.001)
+
+        // 하루 요약이 반쯤 열리면 가운데가 218.5라 창(110)이 판(아래 180) 뒤로 들어간다 → 180+8+68+110 = 366.
+        // 남은 지도 바닥(437)에서 56 위(381)보다 위이므로 그대로 그 자리.
+        let dropped = target(coverage: 0.5, counter: 110)
+        XCTAssertEqual(dropped.x, base.x, accuracy: 0.001)
+        XCTAssertEqual(dropped.y, 366, accuracy: 0.001)
+        XCTAssertGreaterThanOrEqual(dropped.y - MapHomeCounterClearance.counterBottomAboveCat - 110, panel.maxY + MapHomeCounterClearance.gap - 0.001)
+
+        // 창이 판에 닿지 않으면(시트 닫힘, 가운데 437) 움직이지 않는다.
+        XCTAssertEqual(target(coverage: 0, counter: 110).y, 437, accuracy: 0.001)
+        // 창을 모르거나(접힘·녹화에서 끔) 판을 모르면 그대로.
+        XCTAssertEqual(target(coverage: 0.5, counter: 0).y, base.y, accuracy: 0.001)
+        XCTAssertEqual(target(coverage: 0.5, counter: 110, obstruction: .zero).y, base.y, accuracy: 0.001)
+        // 판과 가로로 겹치지 않으면(넓은 화면에서 화랑이가 오른쪽) 그대로.
+        XCTAssertEqual(target(coverage: 0.5, counter: 110, obstruction: CGRect(x: 0, y: 60, width: 40, height: 120)).y, base.y, accuracy: 0.001)
+        // 창이 아주 길면 남은 지도 바닥에서 56 위까지만 내린다(화랑이는 시트 위에 남는다).
+        XCTAssertEqual(target(coverage: 0.5, counter: 300).y, 437 - MapHomeCounterClearance.catBottomReserve, accuracy: 0.001)
+        // 시트가 닫혀 있어도 줄이 많으면 내리되, 아래 메뉴 줄(90)과 화랑이 몫은 남긴다.
+        XCTAssertEqual(target(coverage: 0, counter: 220).y, 476, accuracy: 0.001)
+        XCTAssertEqual(target(coverage: 0, counter: 600).y, 874 - 90 - 56, accuracy: 0.001)
+        // 창 폭은 카운터 창의 가장 넓은 폭과 같다.
+        XCTAssertEqual(MapHomeCounterClearance.counterWidth, MapHomeCounterTable.boxWidthWithSalary)
+
+        // 하루 요약을 열 때 카메라를 옮기는 거리도 같은 자리를 쓴다: 가운데(437)에서 366까지 71만 올린다(원래 218.5).
+        XCTAssertEqual(MapHomeDaySummaryLayout.centerShift(viewportHeight: size.height, targetY: 366), 71, accuracy: 0.001)
+        XCTAssertEqual(MapHomeDaySummaryLayout.centerShift(viewportHeight: size.height, targetY: 500), 0)
+        XCTAssertEqual(
+            MapHomeDaySummaryLayout.centerShift(viewportHeight: size.height, targetY: base.y),
+            MapHomeDaySummaryLayout.centerShift(viewportHeight: size.height, coverage: 0.5), accuracy: 0.001
+        )
+    }
+
     /// CTR1111A01: 시간 사이드바가 열려 있으면 가운데는 사이드바를 뺀 지도의 가운데(왼쪽), 닫혀 있으면 화면 가운데다.
     func testCurrentLocationCenterAvoidsTimeSidebar() {
         let size = CGSize(width: 440, height: 900)

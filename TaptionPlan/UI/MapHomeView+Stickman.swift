@@ -8,13 +8,23 @@ import TaptionPlanCore
 
 extension MapHomeView {
     /// 지도에서 "가운데"로 삼을 점. 하루요약 시트가 아래를 덮으면 가려지지 않은 영역의 가운데다.
+    /// 화랑이 머리 위 카운터 창이 왼쪽 위 판 뒤로 들어가면 그만큼 아래로 내린다(ACT1208A04).
     var currentLocationTargetPoint: CGPoint {
         MapHomeDaySummaryLayout.targetPoint(
             viewportSize: mapViewportSize,
             coverage: daySummaryCoverage,
             leadingInset: mapLeadingInset,
-            trailingInset: mapTrailingInset
+            trailingInset: mapTrailingInset,
+            counterHeight: counterWindowHeight,
+            obstruction: counterObstructionFrame,
+            bottomInset: daySummaryCoverage > 0 ? 0 : MapHomeBottomBarMetrics.reservedHeight
         )
+    }
+
+    /// 카운터 창을 가릴 수 있는 왼쪽 위 판의 지도 좌표 자리. 화면 녹화 중에는 판을 그리지 않는다.
+    var counterObstructionFrame: CGRect {
+        guard !isScreenRecording, topLeftControlsFrame.width > 0 else { return .zero }
+        return topLeftControlsFrame.offsetBy(dx: -mapFrameInViewport.minX, dy: -mapFrameInViewport.minY)
     }
 
     /// 시간 사이드바가 열려 있으면 지도 오른쪽에서 가리는 폭(손잡이 줄·날씨 + 시간선 + 바깥 여백).

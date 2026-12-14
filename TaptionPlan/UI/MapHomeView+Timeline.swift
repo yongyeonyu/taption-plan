@@ -747,9 +747,20 @@ extension MapHomeView {
               let camera = visibleMapCamera,
               let anchor = daySummaryCameraAnchor
         else { return }
+        // 기준점(화랑이·집) 위 카운터 창이 왼쪽 위 판 뒤로 들어가지 않을 만큼만 올린다(ACT1208A04).
+        // 카메라 중심이 기준점의 경도이므로 기준점은 화면 가로 가운데에 온다.
+        let anchorTarget = MapHomeDaySummaryLayout.targetPoint(
+            viewportSize: mapViewportSize,
+            coverage: coverage,
+            leadingInset: 0,
+            trailingInset: 0,
+            counterHeight: counterWindowHeight,
+            obstruction: counterObstructionFrame,
+            bottomInset: 0
+        )
         let shift = MapHomeDaySummaryLayout.centerShift(
             viewportHeight: mapViewportSize.height,
-            coverage: coverage
+            targetY: anchorTarget.y
         )
         let latitudeShift = MapHomeDaySummaryLayout.latitudeShift(
             shift: shift,

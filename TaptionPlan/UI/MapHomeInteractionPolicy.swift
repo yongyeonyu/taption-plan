@@ -316,6 +316,32 @@ enum MapHomeCameraLayoutMath {
 
 /// 집 아이콘을 눌러 하루요약 시트가 지도 아래쪽을 덮을 때, 가려지지 않고 남는 지도 영역을 계산한다.
 /// 시트는 화면 높이의 `collapsedCoverage`만큼 올라오므로 지도의 세로 가운데도 그만큼 위로 올라간다.
+/// 화랑이 머리 위 카운터 창이 왼쪽 위 판(할 일 판·돋보기·여행 모드 단추) 뒤로 가리지 않게 화랑이 자리를 내린다(ACT1208A04).
+/// 따라가기·재생은 화랑이를 남은 지도의 가운데에 두는데, 하루 요약이 반쯤 열렸거나 카운터 줄이 많으면
+/// 창 윗줄이 판 뒤로 들어갔다. 창이 판과 가로로 겹치고 세로로 닿을 때만, 닿지 않을 만큼만 내린다.
+enum MapHomeCounterClearance {
+    /// 화랑이 점에서 카운터 창 바닥까지. `counterWindow`가 마커 중심(18) 위 42에 붙이고 8을 더 띄운다.
+    static let counterBottomAboveCat: CGFloat = 68
+    /// 판 아래와 창 윗줄 사이 여백.
+    static let gap: CGFloat = 8
+    /// 화랑이 아래로 남겨 둘 높이(몸과 탈것 이름표). 남은 지도 바닥에서 이만큼 위보다 아래로는 내리지 않는다.
+    static let catBottomReserve: CGFloat = 56
+    /// 카운터 창이 가장 넓을 때의 폭(`MapHomeCounterTable.boxWidthWithSalary`). 가로로 겹치는지 넉넉하게 본다.
+    static let counterWidth: CGFloat = 176
+
+    /// 화랑이를 둘 세로 자리. 내릴 필요가 없거나 판·창을 모르면 `base.y` 그대로다.
+    /// 남은 지도가 모자라면 `lowestY`까지만 내린다(창이 조금 가려도 화랑이는 보이게).
+    static func targetY(base: CGPoint, counterHeight: CGFloat, obstruction: CGRect, lowestY: CGFloat) -> CGFloat {
+        guard counterHeight > 0, obstruction.width > 0, obstruction.height > 0 else { return base.y }
+        let left = base.x - counterWidth / 2
+        let right = base.x + counterWidth / 2
+        guard left < obstruction.maxX, right > obstruction.minX else { return base.y }
+        let needed = obstruction.maxY + gap + counterBottomAboveCat + counterHeight
+        guard needed > base.y else { return base.y }
+        return max(base.y, min(needed, lowestY))
+    }
+}
+
 enum MapHomeDaySummaryLayout {
     /// 접힌 시트가 덮는 화면 높이 비율. 하루요약 첫 화면이 화면 절반쯤에서 보인다.
     static let collapsedCoverage: CGFloat = 0.5
@@ -348,6 +374,30 @@ enum MapHomeDaySummaryLayout {
         return CGPoint(x: max(0, leadingInset) + open / 2, y: base.y)
     }
 
+    /// 왼쪽 패널·오른쪽 시간 사이드바·아래 시트에 더해, 화랑이 머리 위 카운터 창이 왼쪽 위 판 뒤로 가리지 않는 자리(ACT1208A04).
+    /// `obstruction`은 지도 좌표의 판 자리, `bottomInset`은 아래 메뉴 줄처럼 지도 아래를 덮는 높이다.
+    static func targetPoint(
+        viewportSize: CGSize,
+        coverage: CGFloat,
+        leadingInset: CGFloat,
+        trailingInset: CGFloat,
+        counterHeight: CGFloat,
+        obstruction: CGRect,
+        bottomInset: CGFloat
+    ) -> CGPoint {
+        let base = targetPoint(viewportSize: viewportSize, coverage: coverage, leadingInset: leadingInset, trailingInset: trailingInset)
+        let visibleBottom = viewportSize.height - min(max(coverage, 0), 1) * viewportSize.height - max(0, bottomInset)
+        return CGPoint(
+            x: base.x,
+            y: MapHomeCounterClearance.targetY(
+                base: base,
+                counterHeight: counterHeight,
+                obstruction: obstruction,
+                lowestY: visibleBottom - MapHomeCounterClearance.catBottomReserve
+            )
+        )
+    }
+
     /// `coordinate`가 화면 가운데에서 `offset`(포인트, 오른쪽·아래가 +)만큼 떨어진 자리에 오게 하는 카메라 중심.
     /// 지도가 `heading`만큼 돌아 있어도 화면 방향 그대로 옮긴다.
     static func cameraCenter(
@@ -372,12 +422,13 @@ enum MapHomeDaySummaryLayout {
     /// 집(지도 가운데)을 남은 영역의 가운데로 옮기려면 카메라 중심을 화면 아래로 몇 포인트
     /// 내려야 하는지. 시트를 내리면(coverage 0) 0이라 지도 전체 가운데로 돌아온다.
     static func centerShift(viewportHeight: CGFloat, coverage: CGFloat) -> CGFloat {
+        centerShift(viewportHeight: viewportHeight, targetY: visibleCenterY(viewportHeight: viewportHeight, coverage: coverage))
+    }
+
+    /// 기준점을 화면 `targetY`에 두려고 카메라 중심을 아래로 옮길 거리. 화면 가운데보다 아래면 옮기지 않는다.
+    static func centerShift(viewportHeight: CGFloat, targetY: CGFloat) -> CGFloat {
         guard viewportHeight > 0 else { return 0 }
-        return max(
-            0,
-            viewportHeight / 2
-                - visibleCenterY(viewportHeight: viewportHeight, coverage: coverage)
-        )
+        return max(0, viewportHeight / 2 - targetY)
     }
 
     /// 화면에서 `shift`포인트만큼 아래를 보게 만들 때 필요한 위도 변화량.

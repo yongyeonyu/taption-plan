@@ -228,19 +228,33 @@ extension MapHomeView {
             EquatableView(content: MapHomeCounterContentGate(playbackTick: MapHomeCounterBadgeThrottle.playbackTick(isPlaying: isDayPlaybackRunning), isCollapsed: isCounterCollapsed) {
                 // 숨긴 동안은 아무것도 그리지 않고 누를 자리도 없다. 화랑이를 다시 누르면 나온다(CTR1107A01).
                 if isCounterCollapsed {
-                    Color.clear.frame(width: 0, height: 0).onAppear { box.contentSize = .zero }
+                    Color.clear.frame(width: 0, height: 0).onAppear {
+                        box.contentSize = .zero
+                        noteCounterWindowHeight(0)
+                    }
                 } else {
                     MapHomeCounterClock(isLive: isCounterLive) { now in
                         counterWindowContent(now: now)
-                            .onGeometryChange(for: CGSize.self, of: \.size) { box.contentSize = $0 }
+                            .onGeometryChange(for: CGSize.self, of: \.size) { size in
+                                box.contentSize = size
+                                noteCounterWindowHeight(size.height)
+                            }
                     }
                 }
             })
             .frame(width: 240, height: 320, alignment: .bottom)
         }
-        .onDisappear { box.reset() }
+        .onDisappear {
+            box.reset()
+            noteCounterWindowHeight(0)
+        }
         .allowsHitTesting(false)
         .zIndex(MapHomeLayerPriority.stickman)
+    }
+
+    /// 창 높이는 줄이 늘거나 줄 때만 바뀐다. 한 줄 알약은 글자마다 폭만 바뀌므로 본문을 다시 그리지 않는다.
+    func noteCounterWindowHeight(_ height: CGFloat) {
+        if abs(counterWindowHeight - height) > 0.5 { counterWindowHeight = height }
     }
 
     /// 오늘을 보고 있거나 재생 중이면 카운터 값이 흐른다. 지난 날은 값이 변하지 않는다.
