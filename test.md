@@ -1101,6 +1101,20 @@
 
 ## 검증 기록
 
+### TFB1214A05 · 푸시와 TestFlight 420 (2026-12-14, 맥)
+- 대표 결정(DEC1214A02): 「푸시+TestFlight」, 「워크트리 클린, 메인 커밋 푸쉬」.
+- 푸시: `4093a094..c57e9a11`(8커밋), `c57e9a11..e40ea4c9`(1커밋). 보내기 전 바뀐 내용에서 메일·키 형태 검사 0건, 뒤처짐 0.
+- 빌드 420에 든 것: 여행 가계부 정산 짝·환불 연결(LTR1214A02·TRP1214A01), AI 환불 연결 `refundOf`, 데이터 보호 창 Face ID 보호 사본 카드(CRV1214A02), 그 앞 커밋들(메모 1,500자 등).
+- `scripts/testflight/release.sh --yes --request-id TFB1214A05`: 보관·내보내기·올리기 성공, 처리 상태 VALID, 내부 그룹 연결 확인(`build/validation/TFB1214A05/testflight-report.json` `ok: true`). 빌드 잠금 풀림 확인.
+- 외부 테스터 배포는 하지 않음(지시 없음). 실기기 확인 안 함.
+
+### SRV1214A02 · 서버 운영 배포: 절약 모드 2-1, AI 환불 연결 `refundOf` (2026-12-14, 맥)
+- 대표 결정(DEC1214A02): 「앱 빌드와 같이」. 빌드 420과 같은 때 배포.
+- 들어간 것: CRD1214A05(개입 강도·절약 모드·하루 지출 상한), TRP1214A01 서버 몫(`add_expense`·`update_expense`의 `refundOf`). 새 마이그레이션 없음(원격 `No migrations to apply`).
+- 스테이징 대신 로컬 `wrangler dev --local`(새 D1, 0001~0008 적용, 시험용 운영자 토큰): 토큰 없이 401, `server_ai_mode: saver`·`spend_day_cap_usd: 5` 저장 200, 모르는 값 422, `/ai/admin/usage` spend `level: saver`·「절약 모드」 줄, `/admin/credits-status` ai `effective: saver` → `on_device`면 `pauseReason: mode`, `auto`·`null`로 되돌리면 기본값. 로그 오류 0. 로컬 서버는 끔.
+- 배포: 버전 `930e20be-e3b0-4a9b-b84e-99ab89db7f1e` 100%(이전 `0b99a691-84cc-468b-bc1b-d67c816b2690`). 운영 확인: 토큰 없이 `/admin/credits-status`·`/ai/admin/config` 401, 모르는 길 404. 운영 레버 값은 바꾸지 않음(기본 `auto`).
+- 되돌리기: `npx wrangler rollback 0b99a691-84cc-468b-bc1b-d67c816b2690 --config wrangler.local.toml`.
+
 ### CRV1214A02 · 데이터 보호 창에 「Face ID 보호 사본」 카드 (2026-12-14, 맥·시뮬레이터 BOKKI-STL)
 - 대표 결정: DEC1214A01 「설정 화면에 연결」(시안 먼저) → 시안을 보고 「이대로 (추천)」(DEC1214A02).
 - 한 일: 데이터 보호 창(`MapHomeSecuritySheet`) 「앱 잠금」 아래에 카드 하나(`BiometricSnapshotCardContent`). 상태 글 3가지(없음·만든 시각·열 수 없음), 「사본 만들기」(있으면 「새로 만들기」), 「열리는지 확인」(사본이 있을 때만). 이미 있던 `protectCurrentDataWithBiometrics`·`validateBiometricProtectedData`·`refreshBiometricDataProtectionStatus`를 부른다. 사본은 이 기기에만 두고 iCloud 백업과 따로이며 서버로 가지 않는다. 시안 때 쓴 Debug 전용 창 열기 인자는 넣지 않음.
