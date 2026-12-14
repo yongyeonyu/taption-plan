@@ -74,4 +74,27 @@ struct TaptionStoreScanIndexTests {
         #expect(try await store.recordsIncludingDeleted(kind: "weather").map(\.id) == ["w2"])
         #expect(try await store.recordsIncludingDeleted(kind: "memo").count == 2)
     }
+
+    /// 자동 기록의 삭제 표시는 30일이 지나면 한가할 때 지운다. 30일 안의 것과 사용자 기록의 삭제 표시는 남는다(PRF1210A02 ④).
+    @Test func expiredAutoTombstonesArePurgedButRecentAndUserOnesStay() async throws {
+        let (store, folder) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let now = Date(timeIntervalSince1970: 1_797_000_000)
+        let old = now.addingTimeInterval(-TaptionStoreV2.autoTombstoneRetention - 60)
+        let recent = now.addingTimeInterval(-TaptionStoreV2.autoTombstoneRetention + 60)
+        func row(_ id: String, _ origin: TaptionStoreRecord.Origin) -> TaptionStoreRecord {
+            TaptionStoreRecord(id: id, kind: "actual", start: old, end: nil, updatedAt: old.addingTimeInterval(-60), origin: origin, body: "{\"a\":1}")
+        }
+        try await store.applyRecordChanges(
+            upserts: [row("auto-old", .auto), row("auto-recent", .auto), row("user-old", .user), row("auto-live", .auto)], deletes: []
+        )
+        try await store.applyRecordChanges(upserts: [], deletes: [("actual", "auto-old"), ("actual", "user-old")], deletedAt: old)
+        try await store.applyRecordChanges(upserts: [], deletes: [("actual", "auto-recent")], deletedAt: recent)
+        #expect(try await store.recordsIncludingDeleted(kind: "actual").count == 4)
+
+        await store.prepareScanIndexes(now: now)
+        let left = try await store.recordsIncludingDeleted(kind: "actual")
+        #expect(Set(left.map(\.id)) == ["auto-recent", "user-old", "auto-live"])
+        #expect(Set(left.filter(\.isDeleted).map(\.id)) == ["auto-recent", "user-old"])
+    }
 }

@@ -166,7 +166,7 @@ test("commands are validated per action", () => {
   assert.ok(isCommand(memoCommand("m1")));
   assert.ok(isCommand(command("m2", "addMemo", { text: "날짜 없이" })));
   assert.ok(!isCommand(memoCommand("m3", { text: "" })));
-  assert.ok(!isCommand(memoCommand("m4", { text: "x".repeat(1001) })));
+  assert.ok(!isCommand(memoCommand("m4", { text: "x".repeat(1501) })));
   assert.ok(!isCommand(memoCommand("m5", { time: "25:00" })));
   assert.ok(!isCommand(memoCommand("a,b")));
   assert.ok(isCommand(command("s1", "addSchedule", { title: "치과", start: "2026-11-12T15:00+09:00", end: "2026-11-12T16:00+09:00", note: "검진" })));

@@ -112,7 +112,7 @@ const TOOLS = [
     + "set_trip_budget)} (entries newest first; entry ids work with update_expense), review [{id,reason "
     + "noMerchant|duplicate|transfer|toll|cardBill|fare,receivedAt,time,title,category,kind,amount,currency}] (payments the app did not add by itself; settle with "
     + "resolve_review), inbox [{id,receivedAt,outcome added|review|duplicate|skipped|unread|askedAI,message,text}] (payment texts the iOS "
-    + "automation handed over; card, account and phone numbers are masked; for outcome unread, askedAI or review the app could not read the text by itself: when the user asks, work out the layout and send add_payment_rule so the app reads it from then on), rules [{id,name,kind,pattern}] (payment text rules), trips [{id,title,start,end,wishDays,country,region,currency}] (every trip; ids work with update_trip, delete_trip and add_trip_stop), "
+    + "automation handed over; card, account and phone numbers are masked; text is the original only when the user shares place names (shareLevel visits), otherwise empty; for outcome unread, askedAI or review the app could not read the text by itself: when the user asks, work out the layout and send add_payment_rule so the app reads it from then on), rules [{id,name,kind,pattern}] (payment text rules), trips [{id,title,start,end,wishDays,country,region,currency}] (every trip; ids work with update_trip, delete_trip and add_trip_stop), "
     + "placeSuggestion {id,name?,visits} (a place the app suggests registering, at the place-name share level; answer with resolve_place_suggestion), "
     + "carAudio {registered[],pending[]} (car audio device names; answer pending ones with set_car_audio), "
     + "boarding [{id,name,kind,mode,start,end}] (boardings the app detected and is waiting to have confirmed, at the place-name share level; answer with resolve_boarding), "
@@ -200,7 +200,7 @@ const TOOLS = [
   readTool("get_command_results", "Get edit results", "Results of edits the app has processed: id, status applied|rejected, reason.",
     object({}), (ctx) => readResults(ctx), { empty: "No edit results yet: either no edit was sent, or the app has not processed it (see sync.appLastSeenAt in get_activity)." }),
   addTool("add_memo", "addMemo", "Add memo", "Add a memo at a time of a day (default: now today, noon other days).",
-    { text: str("1-1000 characters"), date: DATE, time: HHMM("Time") }, ["text"]),
+    { text: str("1-1500 characters"), date: DATE, time: HHMM("Time") }, ["text"]),
   addTool("add_expense", "addExpense", "Add expense", "Add a ledger entry the user told you about, e.g. \"coffee 4,500 won\". amount is in currency (default KRW); kind expense (default) or income.",
     { amount: { type: "number", description: "Positive amount in the currency", minimum: 0.01, maximum: 1e10 }, currency: str("ISO 4217, e.g. KRW, JPY, USD", { pattern: "^[A-Z]{3}$" }),
       title: str("1-60 characters, e.g. Coffee", { maxLength: 60 }), category: enumOf("Category", EXPENSE_CATEGORIES), kind: enumOf("expense or income", ["expense", "income"]),
@@ -380,7 +380,7 @@ const TOOLS = [
   commandTool("delete_schedule", "deleteSchedule", "Delete schedule", "Delete a planned activity (undoable). Target by planId or by date + startTime.",
     { planId: str("Plan id from get_activity plans"), date: DATE, startTime: HHMM("Its start") }),
   commandTool("update_memo", "updateMemo", "Edit memo", "Replace a memo's text and/or move it to another day or time (give text, date, time or any mix).",
-    { memoId: str("Memo id from get_activity"), text: str("1-1000 characters"), date: DATE, time: HHMM("New time") }, ["memoId"]),
+    { memoId: str("Memo id from get_activity"), text: str("1-1500 characters"), date: DATE, time: HHMM("New time") }, ["memoId"]),
   commandTool("delete_memo", "deleteMemo", "Delete memo", "Delete a memo (undoable).", { memoId: str("Memo id from get_activity") }, ["memoId"]),
   // AIR1110A03
   addTool("add_goal", "addGoal", "Add goal", "Add a goal (a parent plan that groups plans) from start to end.",

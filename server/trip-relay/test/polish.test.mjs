@@ -44,13 +44,13 @@ test("polish list shape: 1-20 memos, unique ids, text 1-1000", async () => {
   const bad = [
     list([]),
     list([{ id: ID, text: "" }]),
-    list([{ id: ID, text: "가".repeat(1001) }]),
+    list([{ id: ID, text: "가".repeat(1501) }]),
     list([{ id: ID, text: "a" }, { id: ID, text: "b" }]),
     list(Array.from({ length: 21 }, (_, i) => ({ id: `m${i}`, text: "a" }))),
     { format: "bokki-polish", version: 2, memos: [{ id: ID, text: "a" }] },
   ];
   for (const value of bad) assert.equal((await send(env, "/polish", "POST", value, master)).status, 422, JSON.stringify(value).slice(0, 60));
-  assert.equal((await send(env, "/polish", "POST", list([{ id: ID, text: "가".repeat(1000) }]), master)).status, 201);
+  assert.equal((await send(env, "/polish", "POST", list([{ id: ID, text: "가".repeat(1500) }]), master)).status, 201);
 });
 
 test("MCP get_polish_requests wraps the memo text as untrusted", async () => {

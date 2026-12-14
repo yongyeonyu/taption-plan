@@ -223,15 +223,15 @@ final class StorageContractsTests: XCTestCase {
         }
     }
 
-    func testMemoStorageRejectsMoreThan1000Characters() throws {
-        let text = String(repeating: "가", count: 1_001)
+    func testMemoStorageRejectsMoreThan1500Characters() throws {
+        let text = String(repeating: "가", count: 1_501)
 
         XCTAssertThrowsError(
             try TaptionPlanMemoRecord(occurredAt: .now, text: text)
         ) { error in
             XCTAssertEqual(
                 error as? TaptionPlanMemoStorageError,
-                .textExceedsLimit(actual: 1_001, maximum: 1_000)
+                .textExceedsLimit(actual: 1_501, maximum: 1_500)
             )
         }
     }
@@ -269,7 +269,7 @@ final class StorageContractsTests: XCTestCase {
         XCTAssertThrowsError(
             try store.replaceText(
                 for: memo.id,
-                with: String(repeating: "a", count: 1_001)
+                with: String(repeating: "a", count: TaptionPlanMemoRecord.maximumTextLength + 1)
             )
         )
         XCTAssertEqual(store.records[0].text, "원본")

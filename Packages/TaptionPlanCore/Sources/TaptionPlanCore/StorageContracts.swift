@@ -47,7 +47,8 @@ public struct TaptionPlanMemoWeatherContext: Codable, Hashable, Sendable {
 }
 
 public struct TaptionPlanMemoRecord: Codable, Hashable, Sendable {
-    public static let maximumTextLength = 1_000
+    /// 메모 글 상한. 다듬기 입력 상한(`MemoTextPolish.maxInputLength`)·서버 `MEMO_CHARS`와 같다(CRV1118A01, 대표 결정 2026-12-14).
+    public static let maximumTextLength = 1_500
 
     public let id: UUID
     public let occurredAt: Date

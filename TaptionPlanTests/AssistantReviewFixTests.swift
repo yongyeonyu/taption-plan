@@ -320,7 +320,7 @@ final class AssistantReviewFixTests: XCTestCase {
         let store = defaults()
         let model = await makeModel()
         let outcome = await model.applyAssistantCommands(
-            try batch([command("m", "addMemo", ["text": String(repeating: "가", count: 1_001)])]), defaults: store
+            try batch([command("m", "addMemo", ["text": String(repeating: "가", count: TaptionPlanMemoRecord.maximumTextLength + 1)])]), defaults: store
         )
         XCTAssertEqual(outcome?.results, [.init(id: "m", applied: false, reason: "memo_too_long")])
         XCTAssertNil(model.userFacingError)

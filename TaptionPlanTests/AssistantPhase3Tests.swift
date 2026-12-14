@@ -2262,8 +2262,13 @@ final class AssistantAppControlTests: XCTestCase {
                        ["cafe", "expense", "message", "2026-11-12T08:41+09:00"])
         XCTAssertEqual([state.review[0].reason, state.review[0].title, state.review[0].time], ["noMerchant", "결제", "2026-11-12T09:00+09:00"])
         XCTAssertEqual(state.inbox[0].outcome, "unread")
-        XCTAssertTrue(state.inbox[0].text.hasPrefix("OO카드 *********0123 승인"))
-        XCTAssertEqual(state.inbox[0].text.count, AssistantAppStateSync.inboxTextLimit)
+        XCTAssertEqual(state.inbox[0].message, "읽지 못했어요")
+        XCTAssertEqual(state.inbox[0].text, "", "받은 글 원문은 가장 높은 공유 수준에서만 올린다(ACX1112A01)")
+        var visits = try input()
+        visits.shareLevel = .visits
+        let detailed = AssistantAppStateSync.make(visits)
+        XCTAssertTrue(detailed.inbox[0].text.hasPrefix("OO카드 *********0123 승인"))
+        XCTAssertEqual(detailed.inbox[0].text.count, AssistantAppStateSync.inboxTextLimit)
         XCTAssertEqual(state.rules.map(\.name), ["OO카드"])
         XCTAssertEqual(state.rules[0].pattern, "OO카드 (?<amount>[0-9,]+)원")
 

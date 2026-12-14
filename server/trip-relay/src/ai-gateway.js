@@ -246,7 +246,7 @@ export function computedFacts(context, limits = COMMAND_LIMITS) {
 
 const ACTION_GUIDE = [
   "addSchedule: title, start (ISO 8601 with offset), end?, note?, categoryId? (only an id from context.categories), important?, plannedSpend? (KRW), target? (" + SCHEDULE_TARGETS.join("|") + "; set only when the user explicitly asks to put it in a calendar: 구글 캘린더 → google_calendar, 애플·아이폰·iCloud 캘린더 → apple_calendar, just 캘린더 → calendar; a plain 일정 추가 has no target)",
-  "addMemo: text (<=1000), date? (YYYY-MM-DD), time? (HH:mm)",
+  "addMemo: text (<=1500), date? (YYYY-MM-DD), time? (HH:mm)",
   "addExpense: amount (>0, number), currency? (ISO 4217, default KRW), title (<=60), category? (" + EXPENSE_CATEGORIES.join("|") + "), kind? (expense|income), date?, time?, tripId? (context.trip.id), note?",
   "addTripStop: title, date (YYYY-MM-DD), tripId? (context.trip.id), status? (" + TRIP_STATUSES.join("|") + ")",
   "addGoal: title, start (YYYY-MM-DD), end?",

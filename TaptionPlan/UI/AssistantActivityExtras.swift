@@ -491,7 +491,8 @@ enum AssistantAppStateSync {
             inbox: input.inbox.suffix(PaymentInbox.limit).map {
                 .init(
                     id: $0.id.uuidString, receivedAt: stamp.instant($0.receivedAt), outcome: $0.outcome.rawValue,
-                    message: mask($0.message, 200), text: mask($0.text, inboxTextLimit)
+                    // 받은 글 원문은 가장 높은 공유 수준(장소 이름까지)에서만 올린다(ACX1112A01, 대표 결정 2026-12-14).
+                    message: mask($0.message, 200), text: input.shareLevel == .visits ? mask($0.text, inboxTextLimit) : ""
                 )
             },
             rules: input.rules.suffix(LedgerMessageRules.limit).map {

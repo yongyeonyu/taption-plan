@@ -19,6 +19,8 @@ const optional = (value, check) => !given(value) || check(value);
 const targetID = (v) => nonEmpty(v, 100);
 const title = (max) => (v) => nonEmpty(v, max);
 const note = (v) => typeof v === "string" && v.length <= 1000;
+// 메모 글 상한. 앱 `TaptionPlanMemoRecord.maximumTextLength`·다듬기 입력 상한과 같다(CRV1118A01, 대표 결정 2026-12-14).
+export const MEMO_CHARS = 1500;
 export const isDate = (v) => typeof v === "string" && DATE.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z")) && realDay(v);
 export const isTime = (v) => typeof v === "string" && TIME.test(v);
 const isInstant = (v) => typeof v === "string" && DATETIME.test(v) && !Number.isNaN(Date.parse(v));
@@ -43,7 +45,7 @@ export function isPolishList(value) {
     && value.memos.length >= 1 && value.memos.length <= POLISH_LIMIT
     && new Set(value.memos.map((m) => m?.id)).size === value.memos.length
     && value.memos.every((m) => m && targetID(m.id) && typeof m.text === "string"
-      && codePoints(m.text.trim()) >= 1 && codePoints(m.text) <= 1000 && (m.date === undefined || isDate(m.date)));
+      && codePoints(m.text.trim()) >= 1 && codePoints(m.text) <= MEMO_CHARS && (m.date === undefined || isDate(m.date)));
 }
 
 export function isActivityUpload(value) {
@@ -407,7 +409,7 @@ export function isCommand(value) {
   const v = value;
   switch (v.action) {
     case "addMemo":
-      return nonEmpty(v.text, 1000) && optional(v.date, isDate) && optional(v.time, isTime);
+      return nonEmpty(v.text, MEMO_CHARS) && optional(v.date, isDate) && optional(v.time, isTime);
     case "addExpense":
       return typeof v.amount === "number" && Number.isFinite(v.amount) && v.amount > 0 && v.amount <= 1e10
         && optional(v.currency, (c) => /^[A-Z]{3}$/.test(c)) && nonEmpty(v.title, 60)
@@ -451,7 +453,7 @@ export function isCommand(value) {
     case "deleteSchedule":
       return planTarget(v);
     case "updateMemo":
-      return targetID(v.memoId) && optional(v.text, (t) => nonEmpty(t, 1000)) && optional(v.date, isDate) && optional(v.time, isTime)
+      return targetID(v.memoId) && optional(v.text, (t) => nonEmpty(t, MEMO_CHARS)) && optional(v.date, isDate) && optional(v.time, isTime)
         && [v.text, v.date, v.time].some(given);
     case "deleteMemo":
       return targetID(v.memoId);

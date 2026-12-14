@@ -3,6 +3,7 @@ import XCTest
 import FoundationModels
 #endif
 @testable import TaptionPlan
+import TaptionPlanCore
 
 @MainActor
 final class MemoTextPolishTests: XCTestCase {
@@ -183,6 +184,14 @@ final class MemoTextPolishTests: XCTestCase {
         let text = String(repeating: "가", count: MemoPolishFormat.maxInputLength + 1)
         XCTAssertNil(controller.polish(currentText: { text }, apply: { _ in }))
         XCTAssertEqual(controller.notice, .tooLong)
+    }
+
+    /// CRV1118A01 ①: 다듬을 수 있는 길이의 메모는 저장도 된다(저장 상한 = 다듬기 상한 = 1,500자).
+    func testMemoStorageLimitMatchesPolishInputLimit() throws {
+        XCTAssertEqual(TaptionPlanMemoRecord.maximumTextLength, MemoPolishFormat.maxInputLength)
+        let longest = String(repeating: "가", count: MemoPolishFormat.maxInputLength)
+        XCTAssertNoThrow(try TaptionPlanMemoRecord.validate(text: longest))
+        XCTAssertThrowsError(try TaptionPlanMemoRecord.validate(text: longest + "가"))
     }
 
     // MARK: 3단계 길 (PCC1118A01)

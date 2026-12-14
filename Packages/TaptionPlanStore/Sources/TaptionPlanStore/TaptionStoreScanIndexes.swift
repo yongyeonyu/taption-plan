@@ -25,9 +25,30 @@ extension TaptionStoreV2 {
     }
 
     /// 색인을 미리 만들어 둔다. 앱이 켜진 뒤 한가할 때 부른다(처음 한 번은 수 초가 걸릴 수 있다).
-    public func prepareScanIndexes() {
+    public func prepareScanIndexes(now: Date = Date()) {
         ensureScanIndexes()
-        if let db = try? handle() { Self.purgeTombstones(db, kinds: Array(Self.kindsWithoutTombstones)) }
+        if let db = try? handle() {
+            Self.purgeTombstones(db, kinds: Array(Self.kindsWithoutTombstones))
+            Self.purgeExpiredAutoTombstones(db, now: now)
+        }
+    }
+
+    /// 자동으로 만든 기록의 삭제 표시를 남겨 두는 기간(PRF1210A02 ④, 대표 결정 2026-12-14 「원인부터 고치고 정리」).
+    ///
+    /// 머무는 중인 기록이 갱신마다 새 id를 받던 때(PRF1210A04에서 고침) 아이폰 11에 머문 기록 삭제 표시가 약 9,300행 쌓였다.
+    /// 지운 지 30일이 지나면 그 사이 월 백업이 삭제를 이미 담았으므로, 이 기기에서는 행을 지운다. 사용자가 만든 기록(`user`)과
+    /// 가져온 기록(`imported`)의 삭제 표시는 오래된 백업을 복원할 때 되살아나지 않게 그대로 남긴다. 백업 형식은 바뀌지 않는다.
+    public static let autoTombstoneRetention: TimeInterval = 30 * 86_400
+
+    /// 위 기간보다 오래된 `auto` 기록의 삭제 표시 행을 지운다. 실패해도 동작은 같다.
+    static func purgeExpiredAutoTombstones(_ db: OpaquePointer, now: Date) {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(
+            db, "DELETE FROM records WHERE deleted = 1 AND origin = 'auto' AND updated_ts < ?", -1, &statement, nil
+        ) == SQLITE_OK else { return }
+        sqlite3_bind_double(statement, 1, now.timeIntervalSince1970 - autoTombstoneRetention)
+        sqlite3_step(statement)
+        sqlite3_finalize(statement)
     }
 
     /// 삭제 표시를 남기지 않고 행을 바로 지우는 종류(PRF1210A05, 대표 지시 2026-12-10 「이전 기록과 호환성은 무시해도 된다」).
