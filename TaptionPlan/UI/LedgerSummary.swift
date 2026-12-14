@@ -174,6 +174,8 @@ struct LedgerSummary: Equatable {
             (language.text("다 같이 쓴 돈", "Spent together"), sheet.sharedTotal),
             (language.text("내 몫", "My share"), sheet.myCost),
         ]
+        if sheet.settled > 0 { lines.insert((language.text("추가 경비 받음", "Extra budget received"), sheet.settled), at: 1) }
+        if sheet.settled < 0 { lines.insert((language.text("정산 반납", "Returned to daily"), sheet.settled), at: 1) }
         if sheet.otherIncome > 0 { lines.insert((language.text("그 밖의 수입", "Other income"), sheet.otherIncome), at: 1) }
         if sheet.receivedFromOthers > 0 { lines.insert((language.text("친구에게 미리 받은 돈", "Collected from friends"), sheet.receivedFromOthers), at: 1) }
         for transfer in sheet.mine {

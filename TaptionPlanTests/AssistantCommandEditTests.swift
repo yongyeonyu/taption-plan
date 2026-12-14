@@ -825,6 +825,30 @@ extension AssistantCommandEditTests {
         XCTAssertNil(shared.1.reason)
         XCTAssertNil(book.entries.first { $0.id == snackEntry.id }?.effectiveShareNames, "an AI edit that names the shares marks them chosen")
 
+        // TRP1214A01: 여행 지출의 환불은 원래 지출에 이어 같은 사람들에게 되돌려 나눈다.
+        let costBeforeRefund = LedgerTripMath.sheet(try XCTUnwrap(book.trip(trip.id)), entries: book.entries).myCost
+        let refund = try await run("addExpense", ["amount": 9_000, "title": "택시 환불", "kind": "income", "tripId": trip.id, "refundOf": taxiEntry.id.uuidString])
+        XCTAssertNil(refund.1.reason)
+        let refundEntry = try XCTUnwrap(book.entries.first { $0.title == "택시 환불" })
+        XCTAssertEqual(refundEntry.refundOf, taxiEntry.id)
+        let costAfterRefund = LedgerTripMath.sheet(try XCTUnwrap(book.trip(trip.id)), entries: book.entries).myCost
+        XCTAssertEqual(costBeforeRefund - costAfterRefund, 3_000, accuracy: 0.001, "택시를 셋이 나눴으니 9,000원 환불의 내 몫은 3,000원")
+        let missing = try await run("addExpense", ["amount": 1_000, "title": "모르는 환불", "kind": "income", "tripId": trip.id, "refundOf": UUID().uuidString])
+        XCTAssertEqual(missing.1.reason, "no_refund_target")
+        let otherCurrency = try await run("addExpense", ["amount": 1_000, "currency": "JPY", "title": "엔화 환불", "kind": "income", "tripId": trip.id, "refundOf": taxiEntry.id.uuidString])
+        XCTAssertEqual(otherCurrency.1.reason, "bad_refund_target", "통화가 다르면 잇지 않는다")
+        XCTAssertTrue(try isInvalid("addExpense", ["amount": 1_000, "title": "x", "tripId": trip.id, "refundOf": taxiEntry.id.uuidString]), "지출은 환불로 잇지 않는다")
+        XCTAssertTrue(try isInvalid("addExpense", ["amount": 1_000, "title": "x", "kind": "income", "refundOf": taxiEntry.id.uuidString]), "일상 가계부에서는 잇지 않는다")
+        XCTAssertTrue(try isInvalid("updateExpense", ["entryId": refundEntry.id.uuidString, "refundOf": "later"]))
+        let unlinked = try await run("updateExpense", ["entryId": refundEntry.id.uuidString, "refundOf": "none"])
+        XCTAssertNil(unlinked.1.reason)
+        XCTAssertNil(book.entries.first { $0.id == refundEntry.id }?.refundOf)
+        let relinked = try await run("updateExpense", ["entryId": refundEntry.id.uuidString, "refundOf": taxiEntry.id.uuidString])
+        XCTAssertNil(relinked.1.reason)
+        let toDaily = try await run("updateExpense", ["entryId": refundEntry.id.uuidString, "tripId": "none"])
+        XCTAssertNil(toDaily.1.reason)
+        XCTAssertNil(book.entries.first { $0.id == refundEntry.id }?.refundOf, "일상 가계부로 옮기면 환불 연결은 끊는다")
+
         let deleted = try await run("deleteLedgerTrip", ["tripId": trip.id])
         XCTAssertNil(deleted.1.reason)
         XCTAssertNil(book.trip(trip.id))

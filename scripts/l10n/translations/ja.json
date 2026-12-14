@@ -6830,6 +6830,9 @@
 "이 달 내 몫|My share this month": "今月の自分の負担分",
 "이 여행에서 이 달에 쓴 기록만 보여요. 함께 쓴 돈은 내 몫만 더해요.|Only this trip's entries from this month. Shared costs count only your share.": "この旅行の今月の記録だけを表示します。みんなで払った分は自分の負担分だけを足します。",
 "여행 장부 전체 보기|Open the whole trip ledger": "旅行の家計簿をすべて見る",
-"이 달에 이 여행에서 쓴 돈이 없어요.|No spending from this trip this month.": "今月この旅行で使ったお金はありません。"
+"이 달에 이 여행에서 쓴 돈이 없어요.|No spending from this trip this month.": "今月この旅行で使ったお金はありません。",
+"어떤 지출의 환불|Refund of": "どの支出の返金",
+"환불 아님|Not a refund": "返金ではない",
+"원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.|Linked refunds go back to the people who shared the original.": "元の支出に結びつけると、その支出を分けた人たちに同じように返して分けます。"
 }
 }

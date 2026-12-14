@@ -205,14 +205,15 @@ const TOOLS = [
     { amount: { type: "number", description: "Positive amount in the currency", minimum: 0.01, maximum: 1e10 }, currency: str("ISO 4217, e.g. KRW, JPY, USD", { pattern: "^[A-Z]{3}$" }),
       title: str("1-60 characters, e.g. Coffee", { maxLength: 60 }), category: enumOf("Category", EXPENSE_CATEGORIES), kind: enumOf("expense or income", ["expense", "income"]),
       payer: str("Who paid, 1-30 characters (for group trips)", { maxLength: 30 }), date: DATE, time: HHMM("Time"),
-      tripId: str("Trip ledger id (get_app_state ledger.trips) to put the entry in that trip's ledger"), shareNames: SHARE_NAMES(false), note: str("Note, up to 200 characters", { maxLength: 200 }) }, ["amount", "title"]),
+      tripId: str("Trip ledger id (get_app_state ledger.trips) to put the entry in that trip's ledger"), shareNames: SHARE_NAMES(false), note: str("Note, up to 200 characters", { maxLength: 200 }),
+      refundOf: str("For an income on a trip ledger: id of the earlier trip expense in the same currency it refunds (ledger.entries[].id), so the refund is shared back like that expense") }, ["amount", "title"]),
   commandTool("update_expense", "updateExpense", "Edit expense", "Fix or delete a ledger entry the app added (entryId from an AI task's context), "
     + "e.g. the merchant name, category or amount from a payment text. Only the given fields change; delete:true removes it (undoable).",
     { entryId: str("Ledger entry id"), amount: { type: "number", description: "Positive amount in the currency", minimum: 0.01, maximum: 1e10 },
       currency: str("ISO 4217", { pattern: "^[A-Z]{3}$" }), title: str("1-60 characters", { maxLength: 60 }), category: enumOf("Category", EXPENSE_CATEGORIES),
       kind: enumOf("expense or income", ["expense", "income"]), delete: { type: "boolean", description: "true to delete the entry" },
       tripId: str("Trip ledger id to move the entry into, or \"none\" for the daily ledger"), shareNames: SHARE_NAMES(true), note: str("New note, up to 200 characters", { maxLength: 200 }),
-      date: DATE, time: HHMM("New time") }, ["entryId"]),
+      refundOf: str("Expense id this trip income refunds, or \"none\" to unlink"), date: DATE, time: HHMM("New time") }, ["entryId"]),
   addTool("add_payment_rule", "addPaymentRule", "Add payment message rule", "Teach the app to read one issuer's payment message layout by itself "
     + "(answer to an AI task of kind payment_rule). pattern is an ICU regular expression (iOS NSRegularExpression; the dot also matches newlines) "
     + "with named groups: (?<amount>...) required unless kind is ignore, digits with optional commas or a decimal point; optional (?<merchant>...), "

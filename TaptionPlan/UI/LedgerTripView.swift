@@ -206,6 +206,8 @@ struct LedgerTripSheetSection: View {
         Section {
             line(language.text("일상에서 받은 예산", "Budget from daily"), sheet.budget)
             if sheet.otherIncome > 0 { line(language.text("그 밖의 수입", "Other income"), sheet.otherIncome) }
+            if sheet.settled > 0 { line(language.text("추가 경비 받음", "Extra budget received"), sheet.settled) }
+            if sheet.settled < 0 { line(language.text("정산 반납", "Returned to daily"), sheet.settled) }
             line(language.text("내가 낸 돈", "I paid"), -sheet.myPaid)
             line(language.text("지금 남은 돈", "Cash left now"), sheet.cashLeft, bold: true)
             if sheet.receivedFromOthers > 0 { line(language.text("친구에게 미리 받은 돈", "Collected from friends"), sheet.receivedFromOthers) }
@@ -406,6 +408,29 @@ struct LedgerIncomeFromSection: View {
             }
         } footer: {
             Text(language.text("총무라서 친구에게 미리 받은 돈이면 그 사람을 고르세요. 정산에서 그 사람이 낸 돈으로 쳐요.", "If you collected it from a friend as the organizer, pick them. It counts as what they paid when settling."))
+        }
+    }
+}
+
+/// 여행 수입을 어떤 지출의 환불로 붙인다(TRP1111A01 U5, 대표 결정 2026-12-14). 붙이면 원 지출의 결제자·몫으로 순액을 나눈다.
+/// 같은 여행의 같은 통화 지출 가운데 이 수입보다 앞선 것만 고른다(`LedgerRefunds.candidates`).
+struct LedgerRefundOfSection: View {
+    let language: MapHomeLanguage
+    let candidates: [LedgerEntry]
+    @Binding var refundOf: UUID?
+
+    var body: some View {
+        if !candidates.isEmpty || refundOf != nil {
+            Section {
+                Picker(language.text("어떤 지출의 환불", "Refund of"), selection: $refundOf) {
+                    Text(language.text("환불 아님", "Not a refund")).tag(UUID?.none)
+                    ForEach(candidates) { item in
+                        Text(item.title + " · " + LedgerMoney.text(item.amount, currency: item.currency, language: language)).tag(UUID?.some(item.id))
+                    }
+                }
+            } footer: {
+                Text(language.text("원래 지출에 붙이면 그 지출을 나눈 사람들에게 똑같이 되돌려 나눠요.", "Linked refunds go back to the people who shared the original."))
+            }
         }
     }
 }

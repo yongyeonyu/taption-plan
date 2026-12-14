@@ -181,8 +181,8 @@ final class LedgerPropertyTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(sheet.myCost, 0, "run \(run)")
             // 내 차액 = 내가 낸 돈 − 내 몫 − 친구에게 미리 받은 돈.
             XCTAssertEqual(sheet.balances[LedgerTrip.me] ?? 0, sheet.myPaid - sheet.myCost - sheet.receivedFromOthers, "run \(run)")
-            // 정산 뒤 남는 돈 = 손에 남은 돈 + 받을 돈 − 줄 돈.
-            XCTAssertEqual(sheet.leftover, sheet.cashLeft + sheet.receivable - sheet.payable, accuracy: 0.5, "run \(run)")
+            // 정산 뒤 남는 돈 = 손에 남은 돈 + 받을 돈 − 줄 돈. 일상과 이미 오간 정산은 손에 든 돈에서 뺀다(LTR1214A02).
+            XCTAssertEqual(sheet.leftover, sheet.cashLeft - sheet.settled + sheet.receivable - sheet.payable, accuracy: 0.5, "run \(run)")
         }
     }
 

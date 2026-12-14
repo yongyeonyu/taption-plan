@@ -137,3 +137,19 @@ test("AIF1118A01: tool descriptions state the real daily edit limit", async () =
   assert.doesNotMatch(text, /30-edit/);
   assert.match(text, new RegExp(`${LIMITS.commandsPerDay}-edit limit`));
 });
+
+test("TRP1214A01: refundOf links only a trip income to an expense id, and update can unlink with \"none\"", async () => {
+  const { isCommand } = await import("../src/validate.js");
+  const cmd = (action, extra) => ({ format: "bokki-command", version: 1, id: "c1", action, ...extra });
+  const original = "11111111-2222-4333-8444-555555555555";
+  const refund = { amount: 30000, title: "Hotel refund", kind: "income", tripId: "t1", refundOf: original };
+  assert.equal(isCommand(cmd("addExpense", refund)), true);
+  assert.equal(isCommand(cmd("addExpense", { ...refund, kind: "expense" })), false, "환불은 수입만");
+  assert.equal(isCommand(cmd("addExpense", { ...refund, kind: undefined })), false, "종류를 안 주면 지출이라 못 잇는다");
+  assert.equal(isCommand(cmd("addExpense", { ...refund, tripId: undefined })), false, "여행 장부에서만");
+  assert.equal(isCommand(cmd("addExpense", { ...refund, refundOf: "hotel" })), false, "id 모양만");
+  const entryId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  assert.equal(isCommand(cmd("updateExpense", { entryId, refundOf: original })), true, "연결만 바꿔도 고칠 칸으로 센다");
+  assert.equal(isCommand(cmd("updateExpense", { entryId, refundOf: "none" })), true);
+  assert.equal(isCommand(cmd("updateExpense", { entryId, refundOf: "later" })), false);
+});

@@ -111,6 +111,7 @@ extension AppModel {
                 return await AssistantSharedLedger.add(value, ledger: preferences.ledger, language: language)
             }
             if let problem = AssistantExpenseChange.tripProblem(value, book: preferences.ledger) { return .rejected(problem) }
+            if let problem = AssistantExpenseChange.refundProblem(value, book: preferences.ledger) { return .rejected(problem) }
             value.amountKRW = preferences.ledger.krw(value.amount, currency: value.currency)
             let saved = await preferences.ledger.save(value)
             // 여행 기록이 바뀌면 끝난 여행의 정산 짝 기록도 다시 맞춘다(가계부 화면과 같다).
@@ -179,6 +180,7 @@ extension AppModel {
             }
             var value = change.applied(to: before)
             if change.touchesTrip, let problem = AssistantExpenseChange.tripProblem(value, book: preferences.ledger) { return .rejected(problem) }
+            if change.refundOf != nil, let problem = AssistantExpenseChange.refundProblem(value, book: preferences.ledger) { return .rejected(problem) }
             if value.amount != before.amount || value.currency != before.currency {
                 value.amountKRW = preferences.ledger.krw(value.amount, currency: value.currency)
             }

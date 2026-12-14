@@ -63,7 +63,7 @@ const planTarget = (v) => (given(v.planId) && targetID(v.planId) && optional(v.d
 // 가계부 몫을 나누는 사람 이름(ACT1114A07): 1~30자, 20명까지, 서로 다름.
 const shareNames = (min) => (v) => Array.isArray(v) && v.length >= min && v.length <= 20 && v.every((n) => nonEmpty(n, 30))
   && new Set(v.map((n) => n.trim())).size === v.length;
-const EXPENSE_CHANGES = ["amount", "currency", "title", "category", "kind", "tripId", "shareNames", "note", "date", "time"];
+const EXPENSE_CHANGES = ["amount", "currency", "title", "category", "kind", "tripId", "shareNames", "note", "date", "time", "refundOf"];
 const distinctIDs = (ids, min, max) => Array.isArray(ids) && ids.length >= min && ids.length <= max
   && ids.every(targetID) && new Set(ids).size === ids.length;
 
@@ -205,9 +205,10 @@ export const COMMAND_FIELDS = {
   setBubble: ["date", "start", "end", "text", "kind"],
   // LED1110A01: 가계부 지출·수입. amount는 그 통화의 금액(양수), kind는 expense 기본 | income.
   // ACT1114A07: tripId(여행 가계부)·shareNames(몫을 나누는 사람, "@me"는 나, []는 다 같이, 없으면 나만 — AIF1118A01)·note. 옛 앱은 모르는 칸을 그냥 넘긴다.
-  addExpense: ["amount", "currency", "title", "category", "date", "time", "kind", "payer", "tripId", "shareNames", "note"],
+  // TRP1214A01: refundOf(여행 지출의 환불로 잇기). 여행 장부의 수입에만. 원래 지출이 맞는지는 앱이 본다.
+  addExpense: ["amount", "currency", "title", "category", "date", "time", "kind", "payer", "tripId", "shareNames", "note", "refundOf"],
   // AIQ1111A01: 앱이 넣은 가계부 기록 고치기·지우기. 고칠 칸이 하나 이상이거나 delete.
-  updateExpense: ["entryId", "amount", "currency", "title", "category", "kind", "delete", "tripId", "shareNames", "note", "date", "time"],
+  updateExpense: ["entryId", "amount", "currency", "title", "category", "kind", "delete", "tripId", "shareNames", "note", "date", "time", "refundOf"],
   // PRL1112A01: 앱이 읽지 못한 결제 문자 형식을 읽는 규칙. pattern은 ICU 정규식, 앱이 sample로 다시 확인한다.
   addPaymentRule: ["name", "pattern", "sample", "kind"],
   // ACX1112A01: 가계부 설정(이 달 예산·내 계좌 이름), 규칙·확인 필요·받은 문자 정리, 화면 열기.
@@ -415,7 +416,9 @@ export function isCommand(value) {
         && optional(v.currency, (c) => /^[A-Z]{3}$/.test(c)) && nonEmpty(v.title, 60)
         && optional(v.category, (c) => EXPENSE_CATEGORIES.includes(c)) && optional(v.kind, (k) => k === "expense" || k === "income")
         && optional(v.payer, (p) => nonEmpty(p, 30)) && optional(v.date, isDate) && optional(v.time, isTime)
-        && optional(v.tripId, targetID) && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200));
+        && optional(v.tripId, targetID) && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
+        // 환불 연결은 여행 장부의 수입에만(앱과 같은 규칙).
+        && optional(v.refundOf, (r) => typeof r === "string" && UUID.test(r) && v.kind === "income" && given(v.tripId));
     case "updateExpense":
       return targetID(v.entryId) && optional(v.amount, (a) => typeof a === "number" && Number.isFinite(a) && a > 0 && a <= 1e10)
         && optional(v.currency, (c) => /^[A-Z]{3}$/.test(c)) && optional(v.title, (t) => nonEmpty(t, 60))
@@ -424,6 +427,7 @@ export function isCommand(value) {
         // tripId "none"은 일상 가계부로 돌리고, shareNames []는 「다 같이」로 돌린다.
         && optional(v.tripId, targetID) && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
         && optional(v.date, isDate) && optional(v.time, isTime)
+        && optional(v.refundOf, (r) => r === "none" || (typeof r === "string" && UUID.test(r)))
         && (v.delete === true || EXPENSE_CHANGES.some((k) => given(v[k])));
     case "addSchedule":
       return nonEmpty(v.title, 200) && isInstant(v.start)

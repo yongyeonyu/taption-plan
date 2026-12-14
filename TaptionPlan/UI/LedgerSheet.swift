@@ -433,8 +433,11 @@ struct LedgerEntryForm: View {
                     TripShareExpenseScopePicker(language: language, tripID: tripID, entry: entry, isNew: isNew, scope: $shareScope, payer: $entry.payer, shareNames: chosenShareNames, failure: $shareFailure)
                 } else if let members, entry.kind == .expense, entry.transfer == nil {
                     LedgerShareSection(language: language, members: members, payer: $entry.payer, shareNames: chosenShareNames)
-                } else if let members, !members.isEmpty, entry.kind == .income, entry.transfer == nil {
+                } else if let members, !members.isEmpty, entry.kind == .income, entry.transfer == nil, entry.refundOf == nil {
                     LedgerIncomeFromSection(language: language, members: members, payer: $entry.payer)
+                }
+                if entry.tripID != nil, entry.kind == .income, entry.transfer == nil {
+                    LedgerRefundOfSection(language: language, candidates: LedgerRefunds.candidates(for: entry, in: book.entries), refundOf: $entry.refundOf)
                 }
                 Section {
                     if members == nil, entry.transfer == nil {
@@ -617,6 +620,8 @@ struct LedgerEntryForm: View {
         if isNew || rate != nil || entry.amountKRW == nil || entry.amount != original.amount || entry.currency != original.currency {
             entry.amountKRW = book.krw(entry.amount, currency: entry.currency)
         }
+        // 환불 연결은 여행 수입에만 둔다(TRP1111A01 U5). 지출로 바꾸거나 여행에서 빼면 연결을 지운다.
+        if entry.kind != .income || entry.tripID == nil || entry.transfer != nil { entry.refundOf = nil }
         let saved = entry
         // PHG1208A01: 금액·가게 이름·메모는 넣지 않는다(동작 이름만).
         PlanAnalytics.feature(.ledger_entry, isNew ? "add" : "edit")

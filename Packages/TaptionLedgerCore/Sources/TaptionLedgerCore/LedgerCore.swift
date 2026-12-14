@@ -59,6 +59,9 @@ public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
     /// 사용자가 지출 폼에서 몫(다 같이·나만·골라서)을 직접 골랐으면 true(TSA1117A01, 대표 결정 2026-11-18).
     /// 자동으로 들어온 기록의 「다 같이」(nil)와 사용자가 고른 「다 같이」를 가른다. 예전 기록에는 없다.
     public var shareChosen: Bool?
+    /// 이 수입이 어떤 지출의 환불인지(TRP1111A01 U5, 대표 결정 2026-12-14). 여행 정산에서 원 지출의 결제자·몫으로
+    /// 순액을 나눈다. 맞지 않는 연결(통화 다름·원 지출보다 이름·넘치는 환불)은 보통 수입으로 센다(`LedgerRefunds`). 예전 기록에는 없다.
+    public var refundOf: UUID?
 
     public init(id: UUID = UUID(), occurredAt: Date, amount: Double, currency: String = "KRW", amountKRW: Double? = nil, kind: Kind = .expense, category: LedgerCategory = .other, title: String, place: String? = nil, payer: String? = nil, tripID: String? = nil, memoID: UUID? = nil, note: String? = nil, source: Source = .manual, createdAt: Date = Date(), shareNames: [String]? = nil, transfer: LedgerTransfer? = nil, canceledAt: Date? = nil) {
         self.id = id
@@ -134,6 +137,8 @@ extension LedgerEntry {
         canceledAt = try values.decodeIfPresent(Date.self, forKey: .canceledAt)
         // 표지가 이상하면 표지만 버린다(기록은 읽는다).
         shareChosen = (try? values.decodeIfPresent(Bool.self, forKey: .shareChosen)) ?? nil
+        // 연결이 이상하면 연결만 버린다(기록은 읽는다).
+        do { refundOf = try values.decodeIfPresent(UUID.self, forKey: .refundOf) } catch { refundOf = nil }
     }
 }
 

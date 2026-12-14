@@ -800,6 +800,30 @@ final class LedgerTests: XCTestCase {
         XCTAssertTrue(MapHomeCalendarTimeKind.extraKinds.contains(.expense))
     }
 
+    /// LTR1214A02: 끝난 여행의 정산 짝(추가 경비 받음·정산 반납)은 「지금 남은 돈」에 든다. 정산할 금액은 그대로다.
+    func testSettlementPairCountsInCashLeftButNotInLeftover() async throws {
+        let book = LedgerBook(store: { nil })
+        await book.saveTrip(LedgerTrip(id: "t8", name: "제주", start: at(0, day: 1), end: at(0, day: 1), budgetKRW: 50_000))
+        await book.save(LedgerEntry(occurredAt: at(12, day: 1), amount: 62_000, amountKRW: 62_000, title: "렌터카", tripID: "t8"))
+        await book.syncTrip("t8")
+        func dailySettlement() -> [Double?] { book.entries.filter { $0.transfer?.kind == .settlement && $0.tripID == nil }.map(\.amountKRW) }
+        var sheet = LedgerTripMath.sheet(try XCTUnwrap(book.trip("t8")), entries: book.entries)
+        XCTAssertEqual(sheet.settled, 12_000, "추가 경비 받음")
+        XCTAssertEqual(sheet.leftover, -12_000, "정산할 금액은 그대로")
+        XCTAssertEqual(sheet.cashLeft, 0, "50k + 12k − 62k")
+        await book.syncTrip("t8")
+        XCTAssertEqual(dailySettlement(), [12_000], "다시 맞춰도 정산이 0으로 돌지 않는다")
+
+        await book.saveTrip(LedgerTrip(id: "t8", name: "제주", start: at(0, day: 1), end: at(0, day: 1), budgetKRW: 100_000))
+        sheet = LedgerTripMath.sheet(try XCTUnwrap(book.trip("t8")), entries: book.entries)
+        XCTAssertEqual(sheet.settled, -38_000, "정산 반납")
+        XCTAssertEqual(sheet.leftover, 38_000)
+        XCTAssertEqual(sheet.cashLeft, 0, "100k − 38k − 62k")
+        XCTAssertEqual(dailySettlement(), [38_000])
+        let lines = LedgerSummary.balanceLines(sheet, language: .korean).map(\.0)
+        XCTAssertTrue(lines.contains("정산 반납"), "\(lines)")
+    }
+
     /// LED1111A09: 짝 기록·메모 기록까지 모든 기록을 고치고 지운다.
     func testEveryEntryCanBeEditedAndDeleted() async {
         let book = LedgerBook(store: { nil })
@@ -2005,6 +2029,7 @@ final class LedgerDecodeSafetyTests: XCTestCase {
         entry.transfer = LedgerTransfer(kind: .settlement, tripID: "t1")
         entry.canceledAt = Date(timeIntervalSinceReferenceDate: 800_000_200)
         entry.shareChosen = true
+        entry.refundOf = UUID() // TRP1214A01
         let data = try JSONEncoder().encode(entry)
         XCTAssertEqual(try keyCount(data), Mirror(reflecting: entry).children.count, "새 칸이 생겼으면 이 시험 기록에도 채우고 디코더에도 더한다")
         XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: data), entry)

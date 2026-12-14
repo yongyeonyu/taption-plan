@@ -35,8 +35,8 @@ extension AssistantCommandParser {
         let kind: String?
         // LED1110A01: addExpense.
         let amount: Double?, currency: String?, category: String?, payer: String?
-        // AIQ1111A01: updateExpense.
-        let entryId: String?, delete: Bool?
+        // AIQ1111A01: updateExpense. TRP1214A01: refundOf(여행 지출의 환불로 잇기, update에서 "none"은 끊기).
+        let entryId: String?, delete: Bool?, refundOf: String?
         // ACT1111A01: setTravelMode.
         let moveId: String?, mode: String?, line: String?
         // PRL1112A01: addPaymentRule.

@@ -95,6 +95,9 @@ public struct LedgerTripSheet: Equatable, Sendable {
     public var otherIncome: Double
     /// 친구에게 미리 받은 돈(총무일 때). 내 손에 있지만 내 돈이 아니라 정산에서 그 사람이 낸 돈으로 친다.
     public var receivedFromOthers: Double = 0
+    /// 여행이 끝난 뒤 일상과 오간 정산 짝 기록(LTR1214A02). +면 「추가 경비 받음」, −면 「정산 반납」.
+    /// 손에 남은 돈에만 든다. `leftover`는 정산할 금액을 정하는 값이라 넣지 않는다(넣으면 정산이 0으로 돌아간다).
+    public var settled: Double = 0
     /// 내가 실제로 낸 돈.
     public var myPaid: Double
     /// 내 몫(나만 쓴 것 + 나눈 것의 내 몫). 여행이 내게 든 진짜 비용.
@@ -106,10 +109,11 @@ public struct LedgerTripSheet: Equatable, Sendable {
     /// 최소 송금 경로.
     public var transfers: [Transfer]
 
-    public init(budget: Double, otherIncome: Double, receivedFromOthers: Double = 0, myPaid: Double, myCost: Double, sharedTotal: Double, balances: [String: Double], transfers: [Transfer]) {
+    public init(budget: Double, otherIncome: Double, receivedFromOthers: Double = 0, settled: Double = 0, myPaid: Double, myCost: Double, sharedTotal: Double, balances: [String: Double], transfers: [Transfer]) {
         self.budget = budget
         self.otherIncome = otherIncome
         self.receivedFromOthers = receivedFromOthers
+        self.settled = settled
         self.myPaid = myPaid
         self.myCost = myCost
         self.sharedTotal = sharedTotal
@@ -117,8 +121,8 @@ public struct LedgerTripSheet: Equatable, Sendable {
         self.transfers = transfers
     }
 
-    /// 지금 손에 남은 돈(친구 정산 전). 친구에게 미리 받은 돈도 손에 있다.
-    public var cashLeft: Double { budget + otherIncome + receivedFromOthers - myPaid }
+    /// 지금 손에 남은 돈(친구 정산 전). 친구에게 미리 받은 돈과 일상과 오간 정산도 손에 있다.
+    public var cashLeft: Double { budget + otherIncome + receivedFromOthers + settled - myPaid }
     /// 친구와 정산까지 끝났을 때 남는 돈. +면 일상으로 반납, −면 일상에서 더 보냄.
     public var leftover: Double { budget + otherIncome - myCost }
     public var receivable: Double { transfers.filter { $0.to == LedgerTrip.me }.reduce(0) { $0 + $1.amountKRW } }
@@ -141,8 +145,10 @@ public enum LedgerTripMath {
         // 이름이 겹쳐도 죽지 않게 한다(잘린 긴 이름·복원한 옛 자료, RVW1124A02).
         var balances = Dictionary(people.map { ($0, 0) }, uniquingKeysWith: { first, _ in first })
         var myPaid = 0, myCost = 0, shared = 0, received = 0, otherIncome = 0.0
-        for entry in mine where entry.transfer == nil {
-            let amount = entry.countedKRW
+        // 환불은 원 지출에서 빼고 원 지출의 결제자·몫으로 나눈다(TRP1111A01 U5). 맞지 않는 환불은 아래에서 보통 수입이 된다.
+        let refunds = LedgerRefunds.applied(mine)
+        for entry in mine where entry.transfer == nil && !refunds.refundIDs.contains(entry.id) {
+            let amount = entry.kind == .expense ? max(0, entry.countedKRW - refunds.refundedKRW[entry.id, default: 0]) : entry.countedKRW
             let won = LedgerSplit.won(amount)
             guard entry.kind == .expense else {
                 if let giver = entry.payer, giver != LedgerTrip.me {
@@ -166,11 +172,12 @@ public enum LedgerTripMath {
             if split.count > 1 { shared += won }
         }
         let budget = mine.filter { $0.transfer?.kind == .funding }.reduce(0) { $0 + $1.countedKRW }
+        let settled = mine.filter { $0.transfer?.kind == .settlement }.reduce(0) { $0 + ($1.kind == .income ? $1.countedKRW : -$1.countedKRW) }
         let transfers = LedgerSplit.transfers(balances, order: people).map {
             LedgerTripSheet.Transfer(from: $0.from, to: $0.to, amountKRW: Double($0.amount))
         }
         return LedgerTripSheet(
-            budget: budget, otherIncome: otherIncome, receivedFromOthers: Double(received), myPaid: Double(myPaid), myCost: Double(myCost),
+            budget: budget, otherIncome: otherIncome, receivedFromOthers: Double(received), settled: settled, myPaid: Double(myPaid), myCost: Double(myCost),
             sharedTotal: Double(shared), balances: balances.mapValues(Double.init), transfers: transfers
         )
     }

@@ -312,6 +312,11 @@ extension AssistantCommandParser {
             shareNames: (sharers ?? nil).flatMap { $0.isEmpty ? nil : $0 }
         )
         if sharers != nil { entry.shareChosen = true }
+        // TRP1214A01: 환불 연결은 여행 장부의 수입에만. 원래 지출이 맞는지는 반영할 때 본다(refundProblem).
+        if let link = raw.refundOf {
+            guard let original = UUID(uuidString: link), kind == .income, entry.tripID != nil else { return nil }
+            entry.refundOf = original
+        }
         return .addExpense(entry)
     }
 
@@ -352,6 +357,11 @@ extension AssistantCommandParser {
             guard let note = clean(raw.note, max: 200) else { return nil }
             change.note = note
         }
+        // TRP1214A01: "none"은 환불 연결 끊기.
+        if let link = raw.refundOf {
+            guard link == "none" || UUID(uuidString: link) != nil else { return nil }
+            change.refundOf = link == "none" ? "" : link
+        }
         if let date = raw.date {
             guard day(date, calendar: calendar) != nil else { return nil }
             change.date = date
@@ -373,6 +383,14 @@ extension AssistantExpenseChange {
         guard let tripID = entry.tripID else { return entry.shareNames == nil ? nil : "no_trip" }
         guard let trip = book.trip(tripID) else { return "no_trip" }
         return (entry.shareNames ?? []).allSatisfy(trip.everyone.contains) ? nil : "no_member"
+    }
+
+    /// 환불 연결이 맞지 않는 까닭(TRP1214A01): 원래 지출이 없거나(`no_refund_target`), 같은 여행·통화의 앞선 지출이 아니다(`bad_refund_target`).
+    @MainActor
+    static func refundProblem(_ entry: LedgerEntry, book: LedgerBook) -> String? {
+        guard let original = entry.refundOf else { return nil }
+        guard book.entries.contains(where: { $0.id == original }) else { return "no_refund_target" }
+        return LedgerRefunds.candidates(for: entry, in: book.entries).contains { $0.id == original } ? nil : "bad_refund_target"
     }
 }
 
