@@ -53,7 +53,7 @@ test("만료 행과 약속한 보관 기간이 지난 행만 지우고, 만료 �
   const db = seed();
   const result = await runCleanup({ RELAY_DB: db }, NOW);
   assert.deepEqual(result.failed, []);
-  assert.deepEqual(result.deleted, { kv_entries: 3, misclass_samples: 1, unknown_merchants: 1, device_usage_daily: 1, device_ai_route_daily: 1, ai_tasks: 4 });
+  assert.deepEqual(result.deleted, { kv_entries: 3, misclass_samples: 1, unknown_merchants: 1, device_usage_daily: 1, device_ai_route_daily: 1, ai_tasks: 4, ai_usage_daily: 0, credit_snapshots: 0, credit_alerts: 0 });
   assert.equal(result.total, 11);
   assert.deepEqual(keys(db, "kv_entries", "key"), ["kv:forever", "kv:live", "kv:mark-forever"], "만료 없는 것과 아직 남은 것은 남는다");
   assert.deepEqual(keys(db, "misclass_samples", "id"), ["edge", "new"], "딱 1년은 아직 지우지 않는다(업로드 때 지우는 규칙과 같다)");

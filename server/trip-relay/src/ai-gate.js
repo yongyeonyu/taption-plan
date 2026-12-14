@@ -7,6 +7,7 @@ import {
   rateLimited, readSystem, trialExpired,
 } from "./ai-core.js";
 import { spendOf } from "./ai-pricing.js";
+import { recordAiUsage } from "./ai-usage.js";
 
 export const SERVER_AI_RATE = Object.freeze({
   perMinute: 6,            // 기기별 분당 상한(두 길 합쳐서)
@@ -48,17 +49,19 @@ export async function openGate(ctx, { db, tz = null, reason = "other", counted =
  * 성공한 응답 뒤: (counted면) 쿼터 1회 차감 + 지출 누적 + 서버 라우팅 사유 수. 돌려주는 값은 응답에 실을 quota 블록.
  * 경합으로 차감이 막혀도 이미 한 일은 돌려준다(그때는 행을 다시 읽어 보여 준다).
  */
-export async function settleSuccess(ctx, db, gate, { rounds, counted = true, reason = "other" }) {
+export async function settleSuccess(ctx, db, gate, { rounds, counted = true, reason = "other", path = "command" }) {
   const now = ctx.now;
   const spend = spendOf(rounds);
   const charged = counted ? await chargeQuota(db, gate.user, gate.config, now, spend) : null;
   await addSpend(db, now, spend);
+  await recordAiUsage(db, now, { path, rounds });
   await countRoute(ctx.env, "ai-route", reason, now);
   const row = charged ?? await db.prepare("SELECT * FROM user_ai_quotas WHERE user_id = ?").bind(gate.user.user_id).first() ?? gate.user;
   return quotaView(row, gate.config, now);
 }
 
 /** 실패한 응답 뒤: 쿼터는 세지 않는다. 도구 왕복 가운데 앞선 왕복이 이미 토큰을 썼으면 그 몫만 서버 전체 지출에 넣는다. */
-export async function settleFailure(ctx, db, rounds) {
+export async function settleFailure(ctx, db, rounds, path = "command") {
   await addSpend(db, ctx.now, spendOf(rounds));
+  await recordAiUsage(db, ctx.now, { path, rounds, failed: true });
 }

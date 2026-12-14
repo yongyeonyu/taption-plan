@@ -642,7 +642,7 @@ async function runCommand(ctx, db, parsed, list, gate, reason) {
       provider = result.provider;
       usage.inputTokens += result.usage.inputTokens;
       usage.outputTokens += result.usage.outputTokens;
-      rounds.push({ model: result.model, usage: result.usage });
+      rounds.push({ provider: result.provider, model: result.model, usage: result.usage });
       final = result.toolCalls.find((c) => c.name === "bokki_reply") ?? null;
       if (final) break;
       const searches = session

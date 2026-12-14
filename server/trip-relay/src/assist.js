@@ -334,7 +334,7 @@ async function runConverse(ctx, db, parsed, limits, config, gate, reason) {
   const commands = reply.rawCommands.slice(0, limits.commands).map(shapeCommand).filter(Boolean);
   const trip = reply.rawTrip ? shapeTrip(reply.rawTrip, limits) : null;
   const dropped = Math.min(reply.rawCommands.length, limits.commands) - commands.length + (reply.rawTrip && !trip ? 1 : 0);
-  const quota = await settleSuccess(ctx, db, gate, { rounds: [{ model: config.modelId, usage: reply.usage }], reason });
+  const quota = await settleSuccess(ctx, db, gate, { rounds: [{ provider: "bedrock", model: config.modelId, usage: reply.usage }], reason, path: "converse" });
   return json({
     reply: reply.reply,
     commands,

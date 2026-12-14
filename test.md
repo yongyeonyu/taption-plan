@@ -1102,6 +1102,12 @@
 
 ## 검증 기록
 
+### CRD1214A01 · 크레딧·사용량 모니터링 1-2: 서버 AI 왕복을 날·공급자·모델·길별로 합치기 (2026-12-14, 맥)
+- 대표 결정(DEC1214A01): 「구현하기」(CRD1128A01 1-2~1-5·2단계).
+- 한 일: 새 마이그레이션 `0008_credits.sql`(새 표만: `credit_grants`·`credit_snapshots`·`ai_usage_daily`·`credit_alerts`, 개인정보·기기 식별자 칸 없음). `src/ai-usage.js`의 `recordAiUsage`가 관문 정산(`settleSuccess`·`settleFailure`) 뒤에 왕복을 그날 줄에 더한다(호출·실패·입출력 토큰·µ$·단가 모름). 길은 명령(`command`)·대화(`converse`)·맡긴 일 대신 처리(`fallback`). 실패한 요청은 끝난 왕복을 세고 실패 1건을 더한다. 표가 없거나 쓰기가 실패해도 응답·지출 정본(`spend_month`)은 그대로. 정리 작업에 세 표를 800일 보관으로 더함.
+- 시험: 서버 `npm test` 588 통과·실패 0(새 `credits.test.mjs` 5건: 합치기·모르는 모델·실패 줄·지출 정본과 합 일치·표 없음·800일 정리, `cleanup.test.mjs` 기대값에 새 표 3개).
+- 안 한 것: 배포와 원격 D1에 0008 적용(배포 때 함께), 1-3 조회 API·1-4 콘솔 탭·1-5 문서, 2단계.
+
 ### SML1214A01 · 작은 고침 3건: 메모 1,500자, 받은 문자 원문은 가장 높은 공유 수준에서만, 오래된 자동 삭제 표시 정리 (2026-12-14, 맥)
 - 대표 결정(DEC1214A01, 객관식): 「저장 상한을 1,500자로」, 「받은 문자 원문은 가장 높은 수준에서만」, 「원인부터 고치고 정리」.
 - CRV1214A01(CRV1118A01 ①): 메모 저장 상한 `TaptionPlanMemoRecord.maximumTextLength` 1,000 → 1,500자(다듬기 입력 상한 `MemoPolishFormat.maxInputLength`와 같음). AI 활동이 메모를 자를 때도 이 상수를 쓴다. 서버 `addMemo`·`updateMemo`·다듬기 목록 메모 글 상한도 1,500자(`MEMO_CHARS`), 도구 설명 「1-1500 characters」. 일반 `note`(1,000자)와 명령 글자 상한은 그대로.

@@ -304,7 +304,7 @@ async function runModel(ctx, db, gate, row, task, today, attempt, deadline) {
   const rounds = result.ok ? [{ model: result.model, usage: result.usage }] : [];
   const call = result.ok ? result.toolCalls.find((c) => c.name === TASK_TOOL.name) : null;
   if (!call) {
-    await settleFailure(ctx, db, rounds);
+    await settleFailure(ctx, db, rounds, "fallback");
     return null;
   }
   const shaped = shapeTaskResult(row, call.input, task.context ?? {});
@@ -313,14 +313,14 @@ async function runModel(ctx, db, gate, row, task, today, attempt, deadline) {
     const id = await enqueue(ctx, { ...command, id: await commandId(row.id, index) }, row.id);
     if (id) commandIds.push(id);
   }
-  if (shaped.commands.length && !commandIds.length) { await settleFailure(ctx, db, rounds); return null; }
+  if (shaped.commands.length && !commandIds.length) { await settleFailure(ctx, db, rounds, "fallback"); return null; }
   const status = shaped.status === "done" ? "done" : "failed";
   await finishTaskAs(ctx, FALLBACK_KEY, {
     id: row.id, status, ...(status === "done" ? { result: shaped.result || "처리했어요." } : { reason: (shaped.result || "not_handled").slice(0, 200) }),
     ...(commandIds.length ? { outcome: { commandIds } } : {}),
   });
   // 낸 명령이 모두 버려졌으면 성공이 아니므로 횟수를 세지 않는다(지출만 적는다).
-  if (shaped.rejected) { await settleFailure(ctx, db, rounds); return { status, result: shaped.result, commandIds }; }
-  const quota = await settleSuccess(ctx, db, gate, { rounds, reason: "classify" });
+  if (shaped.rejected) { await settleFailure(ctx, db, rounds, "fallback"); return { status, result: shaped.result, commandIds }; }
+  const quota = await settleSuccess(ctx, db, gate, { rounds, reason: "classify", path: "fallback" });
   return { status, result: shaped.result, commandIds, quota };
 }

@@ -13,6 +13,7 @@ import { CLASSIFIER_LIMITS } from "./classifier.js";
 import { TOMBSTONE } from "./d1kv.js";
 import { MERCHANT_LIMITS } from "./merchants.js";
 import { usageDay } from "./voyage.js";
+import { CREDIT_KEEP_DAYS } from "./ai-usage.js";
 
 const DAY_MS = 86_400_000;
 /**
@@ -35,6 +36,10 @@ export function cleanupJobs(now, { legacyKv = false } = {}) {
     { table: "device_usage_daily", where: "day < ?", args: [usageBefore] },
     { table: "device_ai_route_daily", where: "day < ?", args: [usageBefore] },
     { table: "ai_tasks", where: "updated_at < ? AND (status IN ('done', 'failed') OR claim_until IS NULL OR claim_until < ?)", args: [now - AI_TASK_KEEP_DAYS * DAY_MS, now] },
+    // CRD1128A01 1-2: 사용량·스냅샷·경고는 800일(설계서 6절). 표가 아직 없으면(0008 전) 건너뛴다.
+    { table: "ai_usage_daily", where: "day < ?", args: [new Date(now - CREDIT_KEEP_DAYS * DAY_MS).toISOString().slice(0, 10)] },
+    { table: "credit_snapshots", where: "day < ?", args: [new Date(now - CREDIT_KEEP_DAYS * DAY_MS).toISOString().slice(0, 10)] },
+    { table: "credit_alerts", where: "first_at < ?", args: [now - CREDIT_KEEP_DAYS * DAY_MS] },
   ];
 }
 
