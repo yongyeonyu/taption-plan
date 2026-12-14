@@ -302,8 +302,8 @@ npm test                                              # 75개 통과 확인
 npx wrangler deploy --dry-run --config wrangler.local.toml --outdir /tmp/relay-dry   # 바인딩 확인: USER_STATE, PLANS, POST_LIMIT(20/60s), KAKAO_LIMIT, REQUEST_LIMIT
 npx wrangler deploy --config wrangler.local.toml      # migration v1-user-state가 함께 적용됨
 npx wrangler deployments list --config wrangler.local.toml
-curl -s https://trip.bokkiyaw.com/.well-known/oauth-authorization-server   # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://trip.bokkiyaw.com/plan -H "Authorization: Bearer $(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"   # 401
+curl -s https://<중계 서버 주소>/.well-known/oauth-authorization-server   # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://<중계 서버 주소>/plan -H "Authorization: Bearer $(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"   # 401
 ```
 
 `wrangler.toml`(공개용, KV id 자리표시)과 `wrangler.local.toml`(실제 KV id·도메인) 모두에 `USER_STATE` 바인딩과 migration, `REQUEST_LIMIT`이 들어 있습니다. 비밀값: `KAKAO_REST_API_KEY`(그대로), `PIN_PEPPER`(새로).
@@ -369,7 +369,7 @@ node scripts/kv-to-d1.mjs --config wrangler.local.toml --out /tmp/kv-to-d1.sql -
 
 공지를 올리거나 바꾸거나 내릴 때는 아래 명령을 손으로 치는 대신 `scripts/announce.mjs`(BRG1119A01)를 씁니다: 지금 올라간 공지에 합치고(`version`은 +1) 스키마를 검사해 미리보기를 보여 주며, `--upload`를 붙여야만 R2에 올립니다(`--remote` 자동). 예: `node scripts/announce.mjs --host <앱이 쓰는 중계 서버 주소> --title "점검 안내" --body "…" --kind warning --upload`. 비야의 공지 게시 요청 절차는 `pickle-bridge/README.md` 10절.
 
-### R2 배포·업로드 (대표님이 하는 일 — 아직 안 했습니다)
+### R2 배포·업로드 (최초 설정 절차)
 
 ```sh
 npx wrangler r2 bucket create taption-trip-public
@@ -430,7 +430,7 @@ node scripts/classifier-report.mjs --input 표본.json                       # �
 
 `GET /classifier-samples/admin`을 500건씩 끝까지 읽어(읽기만 합니다) 「자동 분류 → 사용자 분류」 쌍별로 건수·시간대·요일·움직임·속도·확신도를 집계하고, 같은 쌍이 `--min-count`건(기본 5) 이상 반복된 것을 규칙 고칠 후보로 문장으로 요약합니다(예: 확신도 high인데 틀림 → 점수 구간 재보정, 직접 만든 분류 반복 → 새 상세 분류, 이동수단 경계 속도 점검). 토큰은 환경변수나 `--token-file`로만 받고 출력·로그에 쓰지 않으며, 서버 주소도 인자로만 받습니다. `--save`는 표본 원본을 파일로 남기므로 저장소 밖에 둡니다. 시험은 `test/classifier-report.test.mjs`.
 
-### 배포 (대표님이 하는 일 — 아직 안 했습니다)
+### 배포 (0002 최초 설정 절차 — 운영 서버는 0008까지 적용됨)
 
 ```sh
 npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml   # 0002 적용
@@ -447,7 +447,7 @@ npx wrangler deploy --config wrangler.local.toml
 
 배포하려면 `wrangler.local.toml`에도 `wrangler.toml` 끝의 `SHARE_ROOM` 바인딩과 migration `v2-share-room`을 더합니다. 없으면 `/share/…`만 503이고 나머지는 그대로입니다. 새 비밀값은 없습니다.
 
-배포 뒤 확인: 앱 새 빌드로 실행 → 「AI 연결」에서 PIN 설정 → 연결 키 만들기 → claude.ai 사용자 지정 커넥터에 `https://trip.bokkiyaw.com/mcp` 추가 → 앱의 연결 코드와 PIN으로 승인 → 「AI 연결」에 Claude가 연결됨으로 보이는지.
+배포 뒤 확인: 앱 새 빌드로 실행 → 「AI 연결」에서 PIN 설정 → 연결 키 만들기 → claude.ai 사용자 지정 커넥터에 `https://<중계 서버 주소>/mcp` 추가 → 앱의 연결 코드와 PIN으로 승인 → 「AI 연결」에 Claude가 연결됨으로 보이는지.
 
 ## 공통 규칙 (SRL1116A01)
 
@@ -501,7 +501,7 @@ npx wrangler deploy --config wrangler.local.toml
 - **MongoDB Atlas 줄(API1124B01)**: `voyage` 바로 뒤. M0는 요청/일 쿼터가 없어 한도는 모두 `null`이고, `global:atlas-index`(색인 문서 1건당 1)·`global:atlas-query`·`global:atlas-delete`(요청 1회당 1)를 막지 않고 셉니다. 저장소를 실제로 부르기 직전에 세는 **시도 수**라 Atlas 호출이 실패해도 이미 올라가 있습니다. `parts`의 「색인된 벡터 문서 수」는 이 운영자 길에서만 어댑터 `count()`(`estimatedDocumentCount`)로 읽고, 저장소가 없거나 실패하면 `null`입니다. 저장 용량(Logical Size)·연결·Opscounter는 Atlas 화면 값만 봅니다.
 - **Voyage 조직 상한**: `VOYAGE_TIER1`(2026-11-24 Usage Tier 1, 2,000 RPM · voyage-4-lite 16,000,000 TPM)은 화면 문구용입니다. 서버가 실제로 지키는 속도는 `VOYAGE_RPM`·`VOYAGE_TPM` env(기본 3 / 10,000)입니다.
 
-### 배포 (대표님이 하는 일 — 아직 안 했습니다)
+### 배포 (0005·0006 최초 설정 절차 — 운영 서버는 0008까지 적용됨)
 
 ```sh
 npx wrangler d1 migrations apply taption-trip-relay --remote --config wrangler.local.toml   # 0005_voyage_usage, 0006_api_usage
@@ -520,7 +520,7 @@ npx wrangler deploy --config wrangler.local.toml
 - **운영자 토큰 실패 잠금**: `CLASSIFIER_ADMIN_TOKEN`·`SHARED_RULES_ADMIN_TOKEN` 길(`/ai/admin/*`·`/search/admin/*`·`/classifier-samples/admin`·`/merchants/admin`·`/admin/api-usage`·`/admin/credits-status`·`/admin/credits/*`·`/shared/admin/*`)에서 IP마다 15분 안에 5번 401이면 15분 동안 `429 admin_locked`(맞는 토큰도). 실패 수는 그 IP의 `ip:` DO(`failCheck`·`failAdd`)에 둡니다. 새 비밀값·바인딩 없음, 토큰 비교는 그대로 `sameText`. 서버 토큰이 없으면(503) DO를 부르지 않습니다.
 - **ai_tasks**: `/ai/command`의 `claimTask`·`finishTask` UPDATE도 `user_id`를 조건에 넣습니다(외부 에이전트 길은 예전 그대로 `req_id`만).
 - **한 번에 읽기**: `/activity/summary`와 `GET /activity`(최근 7일)는 날마다 읽지 않고 `vault.getMany` → D1 `SELECT … WHERE key IN (…)` 한 번(80개씩)으로 읽습니다. 옛 KV 이관·표식·만료 처리는 `get`과 같고 응답·저장 형식은 그대로입니다.
-- 시험: `test/sec1124.test.mjs`. 배포는 대표 확인 뒤(아직 안 했습니다).
+- 시험: `test/sec1124.test.mjs`. 운영 서버 배포 완료(SRV1214A02 기준 `930e20be`에 포함).
 
 ## 명령 id·일 끝내기·푸시 몫 (SEC1128A02~05)
 
@@ -528,5 +528,5 @@ npx wrangler deploy --config wrangler.local.toml
 - **일 끝내기**: `/tasks/result`·`complete_ai_task`는 그 일을 맡은(`/tasks/claim`) 연결만. 시간이 지나 대기로 돌아간 일은 아무도 새로 맡기 전까지 전에 맡은 연결의 늦은 결과를 받습니다. 나머지는 `409 not_claimer`.
 - **푸시 몫**: APNs에 보내지 못하면(429 제외) 미리 센 하루 수와 최소 간격을 돌려놓습니다.
 - **`/ai/command` 예외**: 답을 만들다 예외가 나면 작업을 실패로 닫고 `503 unavailable`(`fallback: on_device`). 같은 `reqId`를 바로 다시 보낼 수 있습니다.
-- 시험: `test/sec1128.test.mjs`, `test/push.test.mjs`. 배포는 대표 확인 뒤(아직 안 했습니다).
+- 시험: `test/sec1128.test.mjs`, `test/push.test.mjs`. 운영 서버 배포 완료(SRV1214A02 기준 `930e20be`에 포함).
 

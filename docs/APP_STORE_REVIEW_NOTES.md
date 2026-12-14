@@ -72,9 +72,9 @@ no sign-in, and no server-side profile.
 - **심사에서 볼 것**: Screen Time 미승인 상태로도 앱이 정상 동작하고, 온보딩의 「앱 사용시간」 줄은 건너뛸 수 있습니다. 승인하면 `.individual`로 요청하고, 비유럽연합 기기에서는 기본 승인만 돌아와 「앱 기록 없이 판정」으로 계속합니다.
 - **표시**: 「수면 · 추정」은 기기 안 동작·충전·위치·화면 근거로 잡은 구간이고, 워치·HealthKit이 잰 수면에는 「추정」을 붙이지 않습니다.
 
-## 3. 배포 전 확인 (이 PR에서는 실행하지 못한 항목)
+## 3. 재도입·배포 전 확인 (Family Controls 배포 엔타이틀먼트 승인 후)
 
-리눅스 작업 환경이라 `xcodebuild`·`codesign`을 돌릴 수 없습니다. macOS에서 아래를 확인해야 심사 노트와 설정이 실제 산출물과 맞습니다.
+위 STA1213A01 결정으로 1.0 출시 빌드에서는 제외된 상태입니다. 배포 엔타이틀먼트를 받아 다시 넣을 때 macOS에서 아래를 확인해야 심사 노트와 설정이 실제 산출물과 맞습니다.
 
 1. Xcode 26.4 이상에서 `TaptionPlan.xcodeproj`를 열고 메인 앱 타깃 → Signing & Capabilities에 **Family Controls**와 **Family Controls App and Website Usage**가 켜져 있는지 확인합니다(이 PR은 `project.pbxproj`의 `TargetAttributes > SystemCapabilities`에 두 키를 넣었습니다. Xcode가 다른 식별자로 다시 쓰면 Xcode가 쓴 값을 따릅니다).
 2. Apple 개발자 포털 Certificates, Identifiers & Profiles → Identifiers → `com.taption.plan`에서 두 capability를 켜고, **App Store 배포 프로파일을 재발급**합니다(현행 프로파일은 INVALID).

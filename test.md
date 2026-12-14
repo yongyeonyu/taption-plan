@@ -15,6 +15,7 @@
 - AIT1116A01 · 튜토리얼 AI 연결 장면을 지금 14단계 흐름에서 눈 확인. 카드 그림 하단 막대에 「AI」 대신 옛 「메모」가 있음 — 바꿀지 · 코드, 대표 결정 · DRL1213A03, `docs/AI_SERVER_PLAN.md`
 - SET1110A01 · 피클이 1회용 연결 주소를 실제로 여는지 · 실기기 · SML1214A01(여행 프롬프트도 1회용 주소임을 확인)
 - RTA1120A01 · 미룬 것: 항목 단위 편집 보호, 5분 충돌 표시, 새 항목 1.2초 강조 · 코드(낮음) · 실기기 목록 RTA1120A01 줄
+- REV1117A02 · AI·서버 리뷰 남은 것: `TravelPuzzleDrawer.swift` 보간 `runtimeText` 3곳 번역, `setTripItemPhoto`의 `tripId` 서버 배포 확인(REL1128A07), before/after·되돌리기 2회·재사용 id 설계 3건, 말풍선 파일 크기(낮음·보류) · 코드, 대표 몫 · `docs/reviews/REV1117A02.md`에서 옮김
 
 ### 가계부·통행료
 
@@ -30,6 +31,7 @@
 - TRR1204A01 · 화면 녹화 쪽 기간 고르기(`MapHomeScreenRecording`)에도 「이 여행 전체」 단추 · 코드 · 실기기 목록 TRR1204A01 줄
 - ARCH1120A01·PKS1130A01·SRCH1121A01·ALG1124A01 · 도시 팩: 세 도시 팩을 R2에 올리고 공용 검색 색인(대표 몫) → 앱 카탈로그 받기·팩 목록 화면·조립기(코드). 카탈로그 `packs/trip/index.json` 형식부터 정함 · 대표 몫, 코드 · `docs/TRAVEL_PLAN.md`
 - TVM1111A01·TVS1112A01 외 T1~T4 묶음 · 남은 코드는 TVS1112A01 「인터넷 없을 때 경계 그림」이 들어갔는지 확인 하나. 나머지 코드는 끝(MCK1129A01~A03), 화면·기기 확인은 실기기 목록 여행 모드 줄 · 코드(확인) · `docs/TRAVEL_PLAN.md`
+- REV1117A01 · 여행·지도·사진·영상 리뷰 남은 후보: 여행 모드 보간 `runtimeText` 번역 누락, 날짜 변경선·극지방, 사진 주 스레드 디코딩·메모리 상한, 영상 그리기 주 스레드, 응답 크기 제한 시점, 공용 URL 캐시, 알림 관찰자 중복 · 코드(낮음) · `docs/reviews/REV1117A01.md`에서 옮김
 
 ### 홈·UI
 
@@ -37,6 +39,7 @@
 - HUX1116A01 · 남은 홈 개선 제안을 시안으로 보여 드리고 고른 것만 만들기 · 코드 → 대표 결정 · DEC1214A01, `docs/DESIGN_NOTES.md`
 - SET1204A01 · `docs/DESIGN_NOTES.md` 7절 물음(핵심 가치 한 줄·뺄 설정 번호·설명 글 더 줄일지), 공유 수준과 「기록 수정 허용」 합치기(서버 손질 필요), 지운 문구 `extract.py` 정리 · 대표 결정, 코드 · 아래 상세
 - KMP1114A03 · 카카오 지도를 다른 지도와 같은 화면으로(K1~K5). 지금은 경로선·점·한 장 그림 화랑이까지 · 코드 · `docs/ACCURACY_PLAN.md` 3절
+- REV1117A04 · 가계부·UI·Watch 리뷰 남은 것: Watch 「맞아요」 응답 유실(중), 번역 경로 밖 문구(위젯 placeholder·VoiceOver 고양이 이름·「10층」), 44pt 미만 단추·장식 아이콘 VoiceOver, 공통 규칙 화면 표시 어긋남, 메모 다듬기 목록 업로드 겹침(하) · 코드 · `docs/reviews/REV1117A04.md`에서 옮김
 
 ### 기록·분류·Watch
 
@@ -47,6 +50,7 @@
 - HMM1101A01·ALG1102A01·HSW1114A01·RVW1124A06 · 버스 탄 날 원본으로 버스 판정 재생, 도로 매칭이 실제 자료에서 도는지, 집안일 기준 숫자 맞추기, 리뷰 분류 규칙(D2~D4)을 실제 여행 기록으로 확인 · 자료 대기
 
 - GPS1105A01 · 2026-11-04 낮(약 4시간 반) 위치 표본 공백의 원인 찾기(기기 로그 분석). 감시 구역 동작 확인은 실기기 목록 · 코드(분석) · 실기기 목록 GPS1105A01 줄
+- REV1117A03 · 데이터·센서·분류 리뷰 남은 것: `AppModel+SensorRefreshRebuild` 수면 덮어쓰기(상, B2와 함께), `current_activity_published` 진단 로그 `title` 노출(중), `AppModel+Steps` 달력 걸음 최댓값·`didVisit` 옛 시각 reading·`unobservedGap` 5분·위젯/딥링크 개정 미확인 덮어쓰기·HealthKit 수면 1분 겹침 교정 삭제·`SiriIntents` 받은함 먼저 비움(중), `verifyPIN`·`BusStopLookupRunner` MainActor 동기 실행(하) · 코드, 대표 결정 · `docs/reviews/REV1117A03.md`에서 옮김
 
 ### 성능·구조
 
@@ -60,6 +64,7 @@
 - DPL1024A01 · P2 표 분리·P3 이진 코덱은 재개 조건이 될 때만 · 자료 대기 · `docs/ARCHITECTURE.md`
 
 - REL1121A01 · 출시 전 점검(2026-11-21)의 남은 것. UI: 데이터 보호 카드 패딩·11pt 설명·저장 단추 높이, 여행 모드 고정 높이·흰 카드 배경·9pt 글자, 항공편 시트 글자 토큰화, `.orange/.red` 일괄 정리, 공지 배너 `Button`화. 성능(대표 승인 필요): 지도 위 표지 층 24~30Hz → Core Animation, 첫 읽기 장소 9.5MB, 날짜 전환 끊김, 모달 위 홈 정지, 사진 썸네일 캐시 한도 · 코드, 대표 결정 · 점검 보고 2026-11-21
+- LGC1117A01 · 옛 화면 걷기 남은 후보: `AppModel` 옛 탐색 상태(`detail`·`selectedTab`·`isAddPlanPresented` 등) 정리(코드), 목표 반복 규칙 편집·되돌아보기 통계·동작 줄이기 메뉴화 여부(대표 결정) · 코드, 대표 결정 · `docs/reviews/LGC1117A01.md`에서 옮김
 
 ### 배포·운영·출시
 
@@ -368,6 +373,13 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### DOC1214A02 · 개발 문서 후속 점검: ARCHITECTURE 확인 필요 해소·미점검 5개 문서 대조·reviews 남은 항목 이관 (2026-12-14, 맥)
+- `docs/ARCHITECTURE.md`: 코드 대조로 「확인 필요」 항목 전부 해소. ADR-004 전제 확인(`TaptionPlanV3Store` 인스턴스는 Watch `WatchDayDatabase`만 생성, 아이폰은 `TaptionStoreV2` 단일 경로·`projectionVersion` 상수만 참조) → 「Watch V3 ↔ 아이폰 V2」 경계 확정. `DateFormatter()` 53곳·`UserDefaults` 글자 키 리터럴 29곳·`undoLastUserEdit()` 화면 미호출·외화/할부 현황 반영, 0.5pt 카드 선 제안은 `DSR1201A01`(1pt)로 대체 정리, 옛 링크 `docs/AI_RELAY_PLAN.md` → `docs/AI_SERVER_PLAN.md`.
+- `docs/architecture-baseline.json`: `--write-baseline`으로 옛 지표(`largest_file_lines` 2,763→1,200, `largest_type_lines` 2,127→1,192, `2000-5000` 7→0, 삭제된 `SettingsView.swift` 제거) 조이고 `--check` 통과. `risk`·`debt` 기준선은 변동 없음.
+- 미점검 5개 문서 대조: `DESIGN.md`(Oura 원문, 변경 없음), `server/trip-relay/README.md`(노출된 실제 도메인 3곳 마스킹, 운영 배포 `930e20be`·마이그레이션 `0008` 기준으로 옛 「아직 안 했습니다」 문구 정리), `scripts/l10n/README.md`(`LNG1104A03` 보관본 위치 반영), `pickle-bridge/README.md`(옛 11월 CI 실패 항목 문구 정리), `docs/APP_STORE_REVIEW_NOTES.md`(옛 PR 문구를 재도입 전 확인 절차로 정리).
+- `docs/reviews/` 남은 항목 이관 및 삭제: `REV1117A01~04`·`LGC1117A01`의 남은 항목을 `test.md` `## 남은 작업` 각 영역으로 이관(2026-11-20 검토 `CRV1120A01`은 기존 색인 유지, T-08 완료·S3 대표 몫 확인). 대표 승인(2026-12-14)으로 `docs/design-system.html`(168K)·`docs/ux-architecture-prototype.html`(28K)·`docs/reviews/` 9개(240K) 삭제 완료(원문은 git 이력 보존).
+- 검증: 문서·기준선 변경만이라 앱 빌드·시험 미실행. `python3 scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, 변경 diff 개인정보·도메인 grep 0건.
 
 ### DOC1214A01 · 개발 문서 전체 정리: 끝난 것 지우기·다시 확인할 것 다시 쓰기·통폐합·이어가기 프롬프트 (2026-12-14, 맥)
 - 대표 지시: 「모든 개발 문서 업데이트 … 진행한건 삭제하고 체크해야하는건 다시 작성하고 개발문서 통폐합 … 이어가기 프롬프트도 작성」.

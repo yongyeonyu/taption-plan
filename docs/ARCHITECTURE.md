@@ -1,6 +1,6 @@
 # 구조·저장소·성능
 
-지금 상태: 2026-12-14, `main` `428cde8e`. 구조·저장소·성능의 지금 기준과 남은 일을 이 문서 하나에 적는다. 끝난 일의 과정과 전후 수치는 Git 기록(`git log --grep=<ID>`)과 `test.md` `## 검증 기록`에 있다. 요청 색인의 정본은 `test.md` `## 남은 작업`이고, 5절은 그중 구조·저장소·성능 몫과 아직 색인에 없는 것을 모았다.
+지금 상태: 2026-12-14, `main` `e0ba9a9d`. 구조·저장소·성능의 지금 기준과 남은 일을 이 문서 하나에 적는다. 끝난 일의 과정과 전후 수치는 Git 기록(`git log --grep=<ID>`)과 `test.md` `## 검증 기록`에 있다. 요청 색인의 정본은 `test.md` `## 남은 작업`이고, 5절은 그중 구조·저장소·성능 몫과 아직 색인에 없는 것을 모았다.
 
 2026-12-14에 옛 문서 10개를 합쳤다: `ARCHITECTURE_ROADMAP`·`ARCHITECTURE_V2`·`STRUCTURE_PERFORMANCE`·`PERFORMANCE_PLAN`·`DATA_PIPELINE`·`REFACTOR_TOP20`·`TECH_DEBT_20261212`·`PACKAGING_REVIEW_20261212`·`CODE_REVIEW_20261124`·`PROPOSALS`. 옛 본문은 `git show 428cde8e:docs/<이름>.md`로 본다.
 
@@ -87,7 +87,7 @@ TaptionLedgerRules      → LedgerCore, PlanCore, PlanStore, DayEngine, WatchSyn
 | 지표 | 기준선(2026-12-13) | 목표 | 뜻 |
 |---|---:|---:|---|
 | 가장 큰 파일 | 1,200줄(예산 상한, 동결 목록 비어 있음) | ≤1,200 | 넘는 새 파일이 생기면 실패 |
-| 가장 큰 타입 | 1,192줄(`MapHomeNLEClipEditor`) | ≤1,500 | 달성. 기준선 파일에는 옛 값 2,127이 남아 있음(5절) |
+| 가장 큰 타입 | 1,192줄(`MapHomeNLEClipEditor`) | ≤1,500 | 달성. 기준선 파일도 2026-12-14에 현재 값(1,200·1,192)으로 조임 |
 | `Task.detached` | 30 | 0 | 구조화되지 않은 동시성 |
 | `@unchecked Sendable` | 18 | 0 | 남은 것은 SQLite 연결·파일 잠금·로거·Apple 델리게이트 등 |
 | `nonisolated(unsafe)` | 5 | 0 | |
@@ -197,7 +197,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 | 2026-11-11 | 대표: 취소 문자는 원래 기록에 「취소됨」 표시하고 합계에서 뺀다. 급여 낱말이 있는 입금만 수입, 이체는 등록한 내 계좌로 가른다 | 대표 선택(객관식) | LCN1111A01·LIN1111A01 |
 | 2026-11-11 | 대표: 앱을 열 때 질문은 다 묻되 「나중에 확인」을 누르면 그날은 안 띄우고 왼쪽 위 아이콘으로 표시 | 대표 선택(객관식) | LPR1111A01 |
 | 2026-11-11 | 대표: 가계부 「확인 필요」는 메모 패널 「지출」 탭 위 띠. UI 다듬기는 그림자·칩·얇은 선·목록 글자·모서리 네 단계를 전 화면에 | 대표 선택(객관식) | LRV1111A01·UIR1111A01 |
-| 2026-11-14 | 대표: AI 기능은 `Packages/TaptionAssistant`로 옮긴다. 패키지는 `AppModel`·`MapHomeView`·`LedgerBook`·엔진을 모르고 앱이 호스트 프로토콜로 잇는다 | 동작 하나에 11곳을 고치고 시험이 시뮬레이터에서만 돌았다 | ADR-005, `docs/AI_RELAY_PLAN.md` |
+| 2026-11-14 | 대표: AI 기능은 `Packages/TaptionAssistant`로 옮긴다. 패키지는 `AppModel`·`MapHomeView`·`LedgerBook`·엔진을 모르고 앱이 호스트 프로토콜로 잇는다 | 동작 하나에 11곳을 고치고 시험이 시뮬레이터에서만 돌았다 | ADR-005, `docs/AI_SERVER_PLAN.md` |
 | 2026-11-16 | 대표: 성능은 아이폰 11 Pro에서 수치로 재고 영향이 큰 것부터. 동작·화면·저장·백업 형식은 바꾸지 않는다 | 대표 지시 「아이폰 11로 성능 테스트 및 벤치마킹」 | PRF1116A01 |
 | 2026-11-25 | 대표: 홈 시트 표시 불리언 29개를 enum 하나로 묶지 않는다(「묶지 마」) | 한 번 묶었다 되돌림(`bb3acc82` → `2eca040d`). 두 시트가 동시에 뜨는 장면이 확인되기 전에는 다시 제안하지 않는다 | RFT1125A03 |
 | 2026-12-03 | 대표: 동작 지연은 우리 코드 0.1ms와 화면 끊김 없애기 둘 다, 저장 없이 먼저. 앱 켜기는 마지막에 | 대표 지시 「전체 동작에서 딜레이가 0.1ms 이하」 | PRF1202A01 |
@@ -210,13 +210,15 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 | 2026-12-14 | 대표: 아이폰 11에 대표 백업을 복원해 DB 크기를 재도 된다(잰 뒤 앱 자료를 지워 원래대로, 백업 비밀번호는 대표가 직접) | 아이폰 11 앱 컨테이너에 저장소가 없어 복원해야 잴 수 있다 | DEC1214A01(DBM1111A01) |
 | 2026-12-14 | 대표: 120Hz는 지원해야 한다. 프레임 측정은 대표가 기기로 함께 | 대표 「120 지원해야 하는데… 저녁에 테스트 가능」 | DEC1214A01 |
 
-제안 상태로 남은 결정(대표 승인 전): ADR-002 배럴 삭제, ADR-003 `AppModel` 조립, ADR-004 저장소 쓰기 경로 — 5절.
+| 2026-12-14 | 채택: 저장소 쓰기 경계는 「아이폰 `TaptionStoreV2` ↔ Watch `TaptionPlanV3Store`」로 확정(ADR-004). 옛 로드맵의 「V2·V3 쓰기 경로 이중화」 전제는 아이폰이 `TaptionStoreV2` 하나로 통합되며 해소됨 | 코드 확인: `TaptionPlanV3Store` 인스턴스는 `WatchDayDatabase`만 생성하고 아이폰은 `projectionVersion` 상수만 참조 | ADR-004, STO1019B01 |
+
+제안 상태로 남은 결정(대표 승인 전): ADR-002 배럴 삭제, ADR-003 `AppModel` 조립 — 5절.
 
 ---
 
 ## 5. 남은 일
 
-한 줄은 `ID · 할 일 · 막힌 이유`. 막힌 이유의 표기는 `test.md`와 같다: 대표 결정 · 대표 몫 · 실기기 · 승인 · 코드 · 자료. 「확인 필요」는 2026-11-11 이후 코드와 다시 맞춰 보지 않은 것이다.
+한 줄은 `ID · 할 일 · 막힌 이유`. 막힌 이유의 표기는 `test.md`와 같다: 대표 결정 · 대표 몫 · 실기기 · 승인 · 코드 · 자료.
 
 ### 5-1. 높음
 
@@ -235,7 +237,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - TDB1212A01 12 · 공개해도 되는 합성 기록(실좌표 없음)으로 재생 시험(`TAPTION_RAW_REPLAY` 5·`TAPTION_REPLAY_PLACES` 3) 몇 건을 CI에서 늘 돌린다 · 코드
 - PKG1212A01 A · 다중 타깃 파일 8개(1-3)를 패키지로. 먼저 `PlanRepository`·`TaptionStoreRepository`에서 위젯이 쓰는 부분만 자른다. 위젯·Watch·공유 확장 빌드를 모두 확인 · 코드
 - DPL1024A01 D5 · `readings.day`(`YYYYMMDD`)는 쓰기 시점 달력(`.autoupdatingCurrent`)의 파생값이라 시간대를 옮기면 같은 순간이 다른 `day`로 들어가 백업 날짜 범위가 겹치거나 빈다(읽기는 `ts` 기준이라 지도는 무사) · 코드(형식이 바뀌면 대표 결정)
-- AIX1114A01·PKG1114A10·PKG1114A19·RMN1114A25 · AI 코드 패키지 이동의 나머지(`docs/AI_RELAY_PLAN.md` 「P4의 남은 순서」, 호스트 프로토콜·`TaptionAssistantUI`) · 코드, 대표 결정(P9 전 줄 수 기준선 승인)
+- AIX1114A01·PKG1114A10·PKG1114A19·RMN1114A25 · AI 코드 패키지 이동의 나머지(`docs/AI_SERVER_PLAN.md`, 호스트 프로토콜·`TaptionAssistantUI`) · 코드, 대표 결정(P9 전 줄 수 기준선 승인)
 - PRF1213A08 · 대기 전체 CPU 2,203ms/10초(합격선 1,500). 남은 몫은 집 화랑이·하늘 24fps 그리기이고 모양을 지키며 줄일 큰 몫이 없다 · 대표 결정(프레임 수를 줄일지, 합격선을 고칠지)
 
 ### 5-3. 낮음
@@ -257,7 +259,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - PLN1111A01 2-2~2-7 · DB 경량화(`healthkit-sample` 본문, `readings` 글자 열 정수화, `extra` JSON, 오래된 달 열 형식, 백업 조각 LZMA, 옛 설치 `VACUUM`) · 대표 결정(DBM1111A01 뒤)
 - RFT1116A01 · 긴 함수 `vectorMapAnnotationOverlay`(`UI/MapHomeView+Routes.swift`, 325줄). 결과를 고정하는 시험을 먼저 · 코드
 - REF1130A02 · 하루 갱신의 다시 계산(`recomputing`) 분기 시험. `ClassificationBackfillTests`는 준비 단계만 다룬다 · 코드
-- PLN1111A01 9-1·9-2·9-3·9-6 · `DateFormatter()` 35파일 52곳 한곳으로, UserDefaults 글자 키 상수화(확인 필요), 시험 파일 나누기(`TimeScaleTests` 25·`LedgerTests` 30클래스), 번호 붙은 확장 파일 7개 이름(`MapHomeView+Map2`·`+Menu2`·`+Playback2`·`+Routes2`·`+Routes3`·`+Support2`·`+Support3`) · 코드
+- PLN1111A01 9-1·9-2·9-3·9-6 · `DateFormatter()` 제품 소스 53곳 한곳으로, `UserDefaults` 글자 키 리터럴(`forKey: "..."`) 29곳 상수화, 시험 파일 나누기(`TimeScaleTests` 25·`LedgerTests` 30클래스), 번호 붙은 확장 파일 7개 이름(`MapHomeView+Map2`·`+Menu2`·`+Playback2`·`+Routes2`·`+Routes3`·`+Support2`·`+Support3`) · 코드
 - PLN1111A01 9-4 · 거리 함수 사본(`CLLocation.distance` 4곳, haversine 1곳, 평면 근사 1곳) 정리. 구면으로 바꾸면 값이 0.5%까지 달라진다 · 대표 결정
 - PLN1111A01 1-2 · `MapHomeView` 상태(`@State` 208·`@AppStorage` 25)를 기능별 `@Observable`로 · 대표 결정(기기 확인이 필요해 단계별로)
 - RVW1124A01 A1 · `AppShellView`의 `@State` 기본값 `AppModel(...)`이 뷰 초기화마다 만들어져 버려지는 인스턴스가 전역 참조·WCSession delegate를 가져갈 수 있다 · 코드(재현 안 됨, REL1128A10)
@@ -265,16 +267,14 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - RVW1124A01 M1·A7 · 구글 지도 재생 발자국 층 겹침 순서, 위치 토글 인텐트의 위젯 프로세스 메모리 · 실기기
 - RVW1124A01 · Watch에서 계획 명령을 보내는 길이 없다(`sendCommand` 삭제, CLN1124A02). Watch 역할 결정(설정은 iPhone, Watch는 백그라운드·페이스)과 맞는지 · 대표 결정(확인)
 - PLN1111A01 3-1~3-9 · MCP 손질: 시작 도구 `get_context`, `get_activity`의 `since`·`fields`·`days`, 칸별 오류 사유, 상태를 바꾸는 도구 3개의 읽기 전용 표시, 묶음 `send_commands`, 결과 기다리기 `wait`, resources·prompts·outputSchema(보류). APNs 무음 푸시는 PSH1114A06·A12 · 대표 결정(서버 배포·비용)
-- PLN1111A01 5-3·5-4·5-6·5-8 · 목록 글자 절제, 시트 카드 선 0.5pt(DSR1201A01 Oura 적용 뒤 지금 1pt — 겹치는지 확인 필요), 지도 위 칩 하나로(`TaptionChip` 없음), 시트 안 SF Symbols 굵기·크기 규칙 · 코드
+- PLN1111A01 5-3·5-6·5-8 · 목록 글자 절제, 지도 위 칩 하나로(`TaptionChip` 없음), 시트 안 SF Symbols 굵기·크기 규칙(옛 5-4 시트 카드 0.5pt 제안은 DSR1201A01 테두리 1pt 확정으로 대체) · 코드
 - PLN1111A01 5-5·5-7·5-9 · 메모·가계부·미확인 검토를 반 높이 시트로, 시트 배경 종이결, 하단 메뉴 이름 최소 크기(지금 `minimumScaleFactor(0.65)`) · 대표 결정
 - PLN1111A01 6 · 지도 색 P2 「새벽 청자」·P3 「숯과 감」을 더할지, 「백자」를 새 설치 기본 지도로 삼을지(색 값은 옛 `PROPOSALS.md` 6절) · 대표 결정
-- PLN1111A01 7 · UX 시나리오 남은 것(확인 필요): 적용 뒤 「되돌리기」 띠(`undoLastUserEdit`은 있으나 화면에 없음), 자동 기록 표식, 「닫기」가 묻지 않고 편집을 버림, 가계부에서 고친 값을 메모 다시 저장이 덮어씀, 빈 화면 문구 두 곳, AI 여행 가져오기 뒤 미리보기 자동 이동, 백업 오류를 단추 가까이에 · 코드(여행 전체 지우기·백업 카드 순서는 대표 결정)
-- PLN1111A01 8-3·8-6·8-9~8-12 · 자동 가계부(확인 필요): 발급사별 규칙표와 실제 문자 시험(대표가 표본을 줘야 함), 출처와 상관없는 중복 판정(가게 이름 포함), 고친 것에서 가게 → 분류 배우기(기기 안), 스크린샷 다시 읽기·여러 건 미리보기, 외화·할부 표기, 「마지막 결제 문자 받은 때」 표시 · 코드, 대표 결정(8-3)
+- PLN1111A01 7 · UX 시나리오 남은 것: 적용 뒤 「되돌리기」 띠(`undoLastUserEdit`은 `AppModel+EditHistory.swift`에 있으나 화면 호출 없음), 자동 기록 표식, 「닫기」가 묻지 않고 편집을 버림, 가계부에서 고친 값을 메모 다시 저장이 덮어씀, 빈 화면 문구 두 곳, AI 여행 가져오기 뒤 미리보기 자동 이동, 백업 오류를 단추 가까이에 · 코드(여행 전체 지우기·백업 카드 순서는 대표 결정)
+- PLN1111A01 8-3·8-6·8-9~8-12 · 자동 가계부: 발급사별 규칙표와 실제 문자 시험(대표가 표본을 줘야 함), 출처와 상관없는 중복 판정(가게 이름 포함), 고친 것에서 가게 → 분류 배우기(기기 안), 스크린샷 다시 읽기·여러 건 미리보기, 결제 문자 할부 개월 파싱(외화 원화 환산·남은 외화는 여행 가계부 구현 완료), 「마지막 결제 문자 받은 때」 표시 · 코드, 대표 결정(8-3)
 
 ### 5-4. ID 없음 (메인 세션이 ID를 붙일 것)
 
-- (중간) ADR-004 다시 보기: 옛 로드맵은 「V2·V3 쓰기 경로가 둘」이라 V2 쓰기 API를 `deprecated`로 막자고 했다. 지금 아이폰 쓰기는 `TaptionStoreV2` 하나(STO1019B01)이고 V3 actor는 Watch만 만든다(2-1). 전제가 맞는지 확인해 ADR을 닫거나 「Watch V3 ↔ 아이폰 V2」 경계로 고쳐 쓴다 · 코드(확인)
-- (중간) 기준선 조이기: `docs/architecture-baseline.json`의 `metrics`가 옛 값(가장 큰 파일 2,763·타입 2,127)이고 `largest_files`에 지운 `SettingsView.swift`가 남아 있다. 지금 값(1,200·1,192)으로 다시 써서 가장 큰 타입이 다시 자라지 못하게 잠근다 · 코드
 - (낮음) ADR-003 `AppModel` 조립: 확장 파일로 나누기(선행 단계)는 끝. 하위 모델을 의존이 적은 순서(진단 내보내기 → 앱 사용 → 백업 → Watch 연결 → 건강 → 센서 수집)로 떼고, 계획·스냅샷·실행취소는 `AppModel`에 남긴다(`AppModelHistoryEntry`는 건드리지 않음). 성능 이득은 없고 정리 안이다 · 대표 결정
 - (낮음) 중계 통신·등록을 `TaptionRelayKit` 같은 패키지로(지금 앱 `UI/TripRelay.swift`, `RelayCall`만 `TaptionAssistantKit`) · 대표 결정(모듈 수)
 - (낮음) 아직 재지 않은 동작: 시트 닫기·목록 스크롤·저장 디스크 쓰기 · 코드·실기기

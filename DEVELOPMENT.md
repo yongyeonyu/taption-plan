@@ -10,7 +10,7 @@
 | 일자 데이터 값·원본 정렬·fingerprint·다 읽은 하루 보존 판정 | `Packages/TaptionDayEngine/Sources/TaptionDayEngine/PlanDayDataSnapshot.swift` |
 | 공통 캐시·입력 예산·UUID 순서 | `Packages/TaptionPlanCore/Sources/TaptionPlanCore/RuntimeEfficiency.swift` |
 | 지도 카메라·터치 정책 | `TaptionPlan/UI/MapHomeInteractionPolicy.swift` |
-| 지도·시간축·시간표 UI | `TaptionPlan/UI/MapHomeView.swift`, `MapHomeTimeSidebar.swift`, `MapHomeTimeSidebarHandleMath.swift`(손잡이 세로 위치), `MapHomeSectionDetailEngine.swift`(상세활동 목록), `MapHomeTimeRailSegmentEngine.swift`(시간 막대 구간 계산)·`MapHomeTimeSidebarMath.swift`·`MapHomeTimeSidebarPolicies.swift`·`MapHomeWeatherSidebar.swift`·`MapHomeSidebarSupport.swift`(RFT1125A01에서 가름). 옛 시간표·설정·목표·되돌아보기 화면(`ScheduleView`·`TimelineBoard`·`SettingsView` 등)은 LGC1117A01에서 지웠습니다(`docs/reviews/LGC1117A01.md`) |
+| 지도·시간축·시간표 UI | `TaptionPlan/UI/MapHomeView.swift`, `MapHomeTimeSidebar.swift`, `MapHomeTimeSidebarHandleMath.swift`(손잡이 세로 위치), `MapHomeSectionDetailEngine.swift`(상세활동 목록), `MapHomeTimeRailSegmentEngine.swift`(시간 막대 구간 계산)·`MapHomeTimeSidebarMath.swift`·`MapHomeTimeSidebarPolicies.swift`·`MapHomeWeatherSidebar.swift`·`MapHomeSidebarSupport.swift`(RFT1125A01에서 가름). 옛 시간표·설정·목표·되돌아보기 화면(`ScheduleView`·`TimelineBoard`·`SettingsView` 등)은 LGC1117A01에서 지웠습니다(git 이력) |
 | 넓은 화면(폭 600pt 이상) 왼쪽 패널(메뉴·달력은 한 열 스크롤) | `TaptionPlan/UI/MapHomeWideLayoutPolicy.swift`(화면 방향 `AppOrientationPolicy`도 여기), 구성안은 `docs/DESIGN_NOTES.md` 2.6절 |
 | 집 아이콘의 위치 기준 하늘(해·달·노을) | `TaptionPlan/UI/MapHomeHomeSkyMath.swift`, `MapHomeHomeSkyArt.swift` |
 | 화랑이 장면·소품 | `TaptionPlan/UI/HwarangRig.swift`, `HwarangRigProps.swift`, `HwarangRigDailyScenes.swift`, `HwarangRigAccessories.swift` |

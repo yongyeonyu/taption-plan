@@ -135,7 +135,7 @@
 - `docs/HOME_EVOLUTION_LIST.md`: 집 성장 366일 건축물 목록(생성물).
 
 보관본
-- `test_ARCHIVE.md`, `docs/archive/`, `docs/reviews/`, 날짜가 붙은 인계문: 지난 시점의 기록입니다. 현재 작업 시작 시 읽지 않고 고치지 않습니다.
+- `test_ARCHIVE.md`, `docs/archive/`, 날짜가 붙은 인계문: 지난 시점의 기록입니다. 현재 작업 시작 시 읽지 않고 고치지 않습니다.
 
 ## 12. 비야 ↔ 클로드 코드 작업 브리지
 
