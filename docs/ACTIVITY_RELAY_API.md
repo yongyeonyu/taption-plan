@@ -79,7 +79,8 @@
 |---|---|---|---|
 | `date`·`timeZone`·`updatedAt` | ○ | ○ | 기기 시간대 기준 날짜, IANA 시간대, 올린 시각 |
 | `summary` | ○ | ○ | `categories[{id,title,minutes}]`(미확인 제외, 긴 순), `recordedMinutes`, `steps`(있을 때), `plansScheduled`, `plansCompleted` |
-| `records` | ○ | ○ | `{id,start,end,title,category{id,title},source}` 시간순, 최대 200개. `id`는 앱 기록 id(UUID)로 `updateActivity`에 쓴다. `source`는 `auto`(센서·건강 자동) 또는 `user`(직접 입력·사용자 교정) |
+| `records` | ○ | ○ | `{id,start,end,title,category{id,title},source,confidence?,candidates?,paymentMerchant?}` 시간순, 최대 200개. `id`는 앱 기록 id(UUID)로 `updateActivity`·`splitRecord`·`setStayPlace`에 쓴다. `source`는 `auto`(센서·건강 자동) 또는 `user`(직접 입력·사용자 교정). `confidence`(`high`·`medium`·`low`)는 항상, `candidates`(근처 가게 후보 최대 5개)와 `paymentMerchant`(결제 확인 가게 이름)는 「머문 곳 이름과 시각」 수준에서만 실린다(ACC1214A07 D3) |
+| `categoryIds` | ○ | ○ | 기록 수정 명령에 넘길 수 있는 분류 번호 목록(ACC1214A07 D3) |
 | `memos` | ○ | ○ | `{id,time?,text}` 시간순, 최대 50개(글 1,500자까지). 시각 없는 메모는 `time`이 없다 |
 | `expenses` (LED1110A01) | ○ | ○ | `{id,time,title,category,kind,amount,currency,amountKRW?}` 가계부 기록 시간순, 최대 50개. `kind`는 `expense`·`income`. 장소·낸 사람·메모는 보내지 않는다 |
 | `visits` | ✕ | ○ | `{place,start,end,minutes}` 5분 이상 머문 곳, 지하철·기차로 지나간 자리는 뺀다 |
@@ -235,7 +236,11 @@
 
 새 동작도 모두 묻지 않고 사용자 편집·교정으로 반영되며 되돌릴 수 있다. 센서 원본과 자동 기록 자체는 지우지 않는다. 앱은 동작마다 켜고 끌 수 있고(기본 모두 켬), 한 번에 기존 기록·계획·메모 20개 넘게 바뀌면 아무것도 반영하지 않고 확인 화면을 띄운다. `id`는 `GET /activity`의 `records[].id`·`memos[].id`·`plans[].id`를 쓴다.
 
-거절 이유(`reason`): `invalid`(형식 틀림), `no_record`(고칠 기록 없음), `unknown_category`(없는 분류, `unconfirmed` 포함), `memo_failed`, `schedule_failed`, `interrupted`(반영 중 앱이 꺼져 결과를 모름), `is_goal`(일정 명령에 목표 id를 줌), `place_not_found`(좌표 없는 여행 장소를 이름으로 못 찾음), `no_trip`(없는 여행), `memo_too_long`·`note_too_long`(앱 메모 저장 한도 1,500자 초과). 메모 글 한도는 앱 메모 저장 한도에 맞춘 1,500자다(서버의 `note` 한도는 1,000자). `categoryId`는 하루 기록 `records[].category.id` 또는 `summary.categories[].id`에 나온 값을 쓴다.
+거절 이유(`reason`): `invalid`(형식 틀림), `no_record`(고칠 기록 없음), `unknown_category`·`bad_category`(없는 분류, `unconfirmed` 포함), `bad_time`(기록 범위 밖 분할 시각), `bad_candidate`(범위 밖 후보 번호), `memo_failed`, `schedule_failed`, `interrupted`(반영 중 앱이 꺼져 결과를 모름), `is_goal`(일정 명령에 목표 id를 줌), `place_not_found`(좌표 없는 여행 장소를 이름으로 못 찾음), `no_trip`(없는 여행), `memo_too_long`·`note_too_long`(앱 메모 저장 한도 1,500자 초과). 메모 글 한도는 앱 메모 저장 한도에 맞춘 1,500자다(서버의 `note` 한도는 1,000자). `categoryId`는 하루 기록 `categoryIds`, `records[].category.id` 또는 `summary.categories[].id`에 나온 값을 쓴다.
+
+- 정확도 D2 등록부 동작(`since: 421`, ACC1214A07):
+  - `splitRecord`(MCP `split_record`): `{recordId, splitAt("HH:mm"), firstTitle?, firstCategoryId?, secondTitle?, secondCategoryId?}` — 기록 하나를 내부 시각에서 둘로 나눈다(되돌리기 가능).
+  - `setStayPlace`(MCP `set_stay_place`): `{recordId, candidateIndex?(1~20), placeName?, categoryId?}` — `records[].candidates`의 1-based 후보 번호 또는 가게 이름으로 머문 곳 이름·분류를 정한다(되돌리기 가능).
 
 ```json
 { "format": "bokki-command", "version": 1, "id": "memo-20261110-1", "action": "addMemo", "text": "우유 사기", "date": "2026-11-10", "time": "18:30" }
@@ -248,15 +253,15 @@
 ```sh
 KEY="<연동 키 43자>"
 # 최근 기록 읽기
-curl -s "https://trip.bokkiyaw.com/activity" -H "Authorization: Bearer $KEY"
-curl -s "https://trip.bokkiyaw.com/activity?date=2026-11-10" -H "Authorization: Bearer $KEY"
+curl -s "https://<중계 서버 주소>/activity" -H "Authorization: Bearer $KEY"
+curl -s "https://<중계 서버 주소>/activity?date=2026-11-10" -H "Authorization: Bearer $KEY"
 # 메모 보내기
-curl -s -X POST "https://trip.bokkiyaw.com/command" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+curl -s -X POST "https://<중계 서버 주소>/command" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   --data '{"format":"bokki-command","version":1,"id":"memo-1","action":"addMemo","text":"우유 사기"}'
 # 처리 결과 보기
-curl -s "https://trip.bokkiyaw.com/command/result" -H "Authorization: Bearer $KEY"
+curl -s "https://<중계 서버 주소>/command/result" -H "Authorization: Bearer $KEY"
 # 지난 7일 묶음
-curl -s "https://trip.bokkiyaw.com/activity/summary?range=week" -H "Authorization: Bearer $KEY"
+curl -s "https://<중계 서버 주소>/activity/summary?range=week" -H "Authorization: Bearer $KEY"
 ```
 
 ## 6. 저장 암호화 (SEC1110A01·SEC1110A02)

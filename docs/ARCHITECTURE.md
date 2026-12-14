@@ -1,6 +1,6 @@
 # 구조·저장소·성능
 
-지금 상태: 2026-12-14, `main` `e0ba9a9d`. 구조·저장소·성능의 지금 기준과 남은 일을 이 문서 하나에 적는다. 끝난 일의 과정과 전후 수치는 Git 기록(`git log --grep=<ID>`)과 `test.md` `## 검증 기록`에 있다. 요청 색인의 정본은 `test.md` `## 남은 작업`이고, 5절은 그중 구조·저장소·성능 몫과 아직 색인에 없는 것을 모았다.
+지금 상태: 2026-12-14, `main` `dfcd18e2` (TestFlight 421 내부·외부 베타). 구조·저장소·성능의 지금 기준과 남은 일을 이 문서 하나에 적는다. 끝난 일의 과정과 전후 수치는 Git 기록(`git log --grep=<ID>`)과 `test.md` `## 검증 기록`에 있다. 요청 색인의 정본은 `test.md` `## 남은 작업`이고, 5절은 그중 구조·저장소·성능 몫과 아직 색인에 없는 것을 모았다.
 
 2026-12-14에 옛 문서 10개를 합쳤다: `ARCHITECTURE_ROADMAP`·`ARCHITECTURE_V2`·`STRUCTURE_PERFORMANCE`·`PERFORMANCE_PLAN`·`DATA_PIPELINE`·`REFACTOR_TOP20`·`TECH_DEBT_20261212`·`PACKAGING_REVIEW_20261212`·`CODE_REVIEW_20261124`·`PROPOSALS`. 옛 본문은 `git show 428cde8e:docs/<이름>.md`로 본다.
 

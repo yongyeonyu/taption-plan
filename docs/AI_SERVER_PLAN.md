@@ -3,7 +3,7 @@
 2026-12-14 기준. 외부 AI ⇄ 중계 서버 ⇄ 앱, Apple 모델, 서버 AI 비용 감시와 AI 주변 기능의 **지금 구조·지킬 결정·남은 일**만 적는다. 여덟 문서(`AI_RELAY_PLAN`·`APPLE_FOUNDATION_MODELS`·`BEDROCK_AB`·`CREDITS_MONITORING_PLAN`·`UNRESOLVED_REPORT_PIPELINE`·`LIVE_DICTATION_PLAN`·`AI_PUZZLE_PLAN`·`SHARED_RULES_PLAN`)를 합치면서 끝난 단계의 설계·표는 지웠다. 옛 설계 원문은 git 기록에 있다.
 
 - 정본: 경로·응답 모양·배포 명령은 `server/trip-relay/README.md`, AI가 부르는 규격은 `docs/ACTIVITY_RELAY_API.md`·`docs/TRIP_RELAY_API.md`, AI 행동 수칙은 `docs/AI_ASSISTANT_GUIDE.md`, 여행 공유·동행 위치는 `docs/TRIP_SHARE_PROTOCOL.md`·`docs/TRIP_LIVE_LOCATION_PLAN.md`. 요청마다의 상태와 검증은 `test.md`.
-- 운영 서버: 버전 `930e20be`(2026-12-14, SRV1214A02). D1 마이그레이션 0001~0008, Durable Object 마이그레이션 `v1-user-state`~`v4-agent-session` 적용. 앱은 TestFlight 420.
+- 운영 서버: 버전 `930e20be`(2026-12-14, SRV1214A02). D1 마이그레이션 0001~0008, Durable Object 마이그레이션 `v1-user-state`~`v4-agent-session` 적용. 앱은 TestFlight 421(내부·외부 베타, TFB1214A06). 정확도 D2 `splitRecord`·`setStayPlace`(`since: 421`, ACC1214A07)는 서버 배포 대기.
 
 ## 1. 지금 구조
 
