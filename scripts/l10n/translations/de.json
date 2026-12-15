@@ -6839,6 +6839,7 @@
 "환산 시급|Hourly": "Umgerechnet pro Stunde",
 "환율 직접 정하기|Set exchange rates": "Wechselkurse festlegen",
 "환율을 몰라요. 아래에 직접 넣어 주세요.|Rate unknown. Enter it below.": "Kurs unbekannt. Gib ihn unten ein.",
+"환전 기록 더하기|Add currency exchange": "Geldwechsel hinzufügen",
 "환전 기록|Exchanges": "Geldwechsel",
 "환전한 금액 ({0}, 비우면 환율만)|Amount exchanged ({0}, blank = rate only)": "Gewechselter Betrag ({0}, leer = nur Kurs)",
 "환전한 돈으로 셈해요: 1 {0} = {1}원 · 남은 돈 {2} {3}|Using exchanged cash: 1 {0} = ₩{1} · {2} {3} left": "Mit gewechseltem Bargeld: 1 {0} = ₩{1} · {2} {3} übrig",

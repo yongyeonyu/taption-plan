@@ -131,7 +131,8 @@ const TOOLS = [
     + "source? (manual: the user typed it, keep it unless asked),result? done|late|skipped|underway|pending (the plan compared with what the app actually recorded, "
     + "only for days the trip has reached and only when the user shares visits; absent means unknown, not skipped: use it to help the user finish the record, "
     + "e.g. ask about skipped items)}], unplanned? [{date,start,end,title}] (places the user stayed at that were not in the plan, local HH:mm, only when the user shares visits: "
-    + "offer to add them to the plan with add_trip_item, never add them unasked)}, ledger? (see list_trips). Coordinates are never included. "
+    + "offer to add them to the plan with add_trip_item, never add them unasked)}, spend? {budgetKRW,myCostKRW,leftoverKRW,cashSpentKRW,cardSpentKRW,cardRemainingKRW,pockets:[{currency,remainingCash,remainingCostKRW,spentCash,spentCard,averageRateKRW}]}, "
+    + "freeSlots? [{date,start,end,minutes}] (open 60+ min windows between 08:00 and 22:00 per day), ledger? (see list_trips). Coordinates are never included. "
     + "Edit single items with add_trip_item, update_trip_item, delete_trip_item and set_trip_item_status; use send_trip_plan only for a new plan or when the user wants it replaced.",
     object({ tripId: str("Trip id from list_trips", { maxLength: 100 }) }, ["tripId"]), (ctx, args) => readTrip(ctx, args.tripId),
     { empty: "No such trip, or its plan has not been uploaded yet (the app uploads plans of upcoming, current and recent trips when it runs)." }),
@@ -445,8 +446,8 @@ const TOOLS = [
   },
   {
     name: "send_trip_plan", title: "Send trip plan", scope: "write", destructive: true,
-    description: "Send a trip plan (format bokki-trip, version 1) that the app previews on next launch. Replaces the previous one; kept 3 days.",
-    inputSchema: object({ plan: { type: "object", description: "Trip JSON: {format:'bokki-trip', version:1, tripId, title, items:[...]}" } }, ["plan"]),
+    description: "Send a trip plan (format bokki-trip, version 1 or 2) that the app previews on next launch. Version 2 supports mode ('merge' default, keeps untouched items | 'replace'), baseRevision (from get_trip plan.revision; 409 stale_revision if outdated), destination, currency, and item plannedSpendKRW/parentItemId. Kept 3 days.",
+    inputSchema: object({ plan: { type: "object", description: "Trip JSON: {format:'bokki-trip', version:2, tripId, title, mode?:'merge'|'replace', baseRevision?, destination?:{country,region,name}, currency?, items:[...]}" } }, ["plan"]),
     run: (ctx, a) => savePlan(ctx, a.plan),
   },
 ];
@@ -561,7 +562,7 @@ const RAW_VALUES = {
   // NTF1112A01: 문자 자동화의 트리거 낱말(앱이 정한 값).
   paymentTriggerWords: oneOf("원", "승인", "출금", "취소", "입금", "결제", "일시불", "할부"),
 };
-const SERVER_ERRORS = new Set(["not_command", "not_trip_plan", "bad_date", "bad_range", "rate_limited", "daily_command_limit", "daily_bubble_limit",
+const SERVER_ERRORS = new Set(["not_command", "not_trip_plan", "stale_revision", "bad_date", "bad_range", "rate_limited", "daily_command_limit", "daily_bubble_limit",
   "daily_request_limit", "daily_write_limit", "write_budget_exhausted", "id_conflict", "id_used", "forbidden", "not_task_result", "no_task", "not_claimer", "already_finished", "queue_full"]);
 // 칸 이름: 짧은 영문 낱말(camelCase)만 그대로 둔다. 사용자 글이 이름으로 온 것(장소 이름을 키로 쓴 표 등)은 따로 담는다.
 const SAFE_KEY = /^[A-Za-z][A-Za-z0-9]{0,31}$/;

@@ -7,6 +7,8 @@ extension AssistantOperations {
 
     /// 여행 일정 종류 이름. 앱의 `TripImportItem.Kind`와 같아야 한다(앱 시험이 본다).
     public static let tripItemKinds = ["flight", "lodging", "meal", "cafe", "sight", "photo", "shopping", "activity", "rest", "sleep", "transfer", "other", "train", "bus", "ferry"]
+    /// 앞 일정에서 오는 이동 수단 이름(TAR1215A01). 앱의 `TripLegMode`와 같다.
+    public static let tripLegModes = ["walk", "transit", "subway", "bus", "train", "taxi", "car", "flight"]
 
     /// ISO 시각 글의 오프셋(초). `Z`는 0.
     public static func offsetSeconds(_ text: String?) -> Int? {
@@ -40,9 +42,9 @@ extension AssistantOperations {
     /// 시간 있는 여행 일정 하나를 넣는다(여행 계획표의 손으로 넣기와 같은 `addTripItem`). 일상 쪽 계획도 함께 생긴다.
     public struct AddTripItem: AssistantOperationReading {
         public static let spec = AssistantOperationSpec(
-            name: "addTripItem", fields: ["tripId", "title", "start", "end", "kind", "note", "status"], counter: .schedules, changes: 0,
+            name: "addTripItem", fields: ["tripId", "title", "start", "end", "kind", "note", "status", "mode", "minutes", "plannedSpendKRW"], counter: .schedules, changes: 0,
             title: { $0.text("시간 있는 여행 일정 더하기", "Add timed trip items") },
-            guide: #""tripId":"<trips[].id>","title":"Dinner","start":"YYYY-MM-DDTHH:MM+09:00","end":"YYYY-MM-DDTHH:MM+09:00","kind":"meal","note":"..."} (adds one timed item to a trip's plan; start and end carry the local offset of the place; kind optional: flight|lodging|meal|cafe|sight|photo|shopping|activity|rest|sleep|transfer|other, default activity; note optional; status optional: booked|planned|tentative, default planned — tentative makes it a puzzle piece the user fits into the plan; the new itemId appears in GET /activity trips[].items[])"#
+            guide: #""tripId":"<trips[].id>","title":"Dinner","start":"YYYY-MM-DDTHH:MM+09:00","end":"YYYY-MM-DDTHH:MM+09:00","kind":"meal","note":"...","mode":"subway","minutes":20,"plannedSpendKRW":30000} (adds one timed item to a trip's plan; start and end carry the local offset of the place; kind optional: flight|lodging|meal|cafe|sight|photo|shopping|activity|rest|sleep|transfer|other, default activity; note, status (booked|planned|tentative), mode (walk|transit|subway|bus|train|taxi|car|flight), minutes (1-2880), plannedSpendKRW optional; the new itemId appears in GET /activity trips[].items[])"#
         )
 
         public let tripID: String
@@ -55,13 +57,22 @@ extension AssistantOperations {
         public let note: String
         /// 예약·계획·미정(조각). 주지 않으면 계획(AIT1116A01).
         public let statusName: String?
+        /// TAR1215A01: 앞 일정에서 오는 이동 수단·분·예상 지출(원).
+        public let modeName: String?
+        public let minutes: Int?
+        public let plannedSpendKRW: Double?
 
         public init?(fields: AssistantFields) {
             let kind = fields.choice("kind", among: AssistantOperations.tripItemKinds), note = fields.string("note", max: 500)
             let status = fields.choice("status", among: ["booked", "planned", "tentative"])
+            let mode = fields.choice("mode", among: AssistantOperations.tripLegModes)
+            let minutes = fields.integer("minutes", in: 1...2_880)
+            let spend = fields.number("plannedSpendKRW").flatMap { $0 > 0 && $0 <= 1e10 ? $0 : nil }
             guard let tripID = fields.string("tripId", max: 100), let title = fields.string("title", max: 200),
                   let start = fields.instant("start"), let end = fields.instant("end"), end > start,
-                  let offset = AssistantOperations.offsetSeconds(fields.raw("start")), fields.ok("kind", kind), fields.ok("note", note), fields.ok("status", status) else { return nil }
+                  let offset = AssistantOperations.offsetSeconds(fields.raw("start")),
+                  fields.ok("kind", kind), fields.ok("note", note), fields.ok("status", status),
+                  fields.ok("mode", mode), fields.ok("minutes", minutes), fields.ok("plannedSpendKRW", spend) else { return nil }
             self.tripID = tripID
             self.title = title
             self.start = start
@@ -70,15 +81,18 @@ extension AssistantOperations {
             statusName = status
             kindName = kind ?? "activity"
             self.note = note ?? ""
+            modeName = mode
+            self.minutes = minutes
+            plannedSpendKRW = spend
         }
     }
 
-    /// 여행 일정의 이름·종류·시각·메모를 고친다(일정 편집 시트와 같은 `updateTripItem`). 시작만 주면 길이를 지킨다.
+    /// 여행 일정의 이름·종류·시각·메모·이동 수단·예상 지출을 고친다(일정 편집 시트와 같은 `updateTripItem`). 시작만 주면 길이를 지킨다.
     public struct UpdateTripItem: AssistantOperationReading {
         public static let spec = AssistantOperationSpec(
-            name: "updateTripItem", fields: ["tripId", "itemId", "title", "start", "end", "kind", "note"], counter: .schedules,
+            name: "updateTripItem", fields: ["tripId", "itemId", "title", "start", "end", "kind", "note", "mode", "minutes", "plannedSpendKRW"], counter: .schedules,
             title: { $0.text("시간 있는 여행 일정 고치기", "Edit timed trip items") },
-            guide: #""tripId":"<trips[].tripId>","itemId":"<items[].itemId>","start":"YYYY-MM-DDTHH:MM+09:00"} (give at least one of title, start, end, kind, note; moving start alone keeps the length; the linked plan and map pin follow)"#
+            guide: #""tripId":"<trips[].tripId>","itemId":"<items[].itemId>","start":"YYYY-MM-DDTHH:MM+09:00"} (give at least one of title, start, end, kind, note, mode, minutes, plannedSpendKRW (0 clears); moving start alone keeps the length; the linked plan and map pin follow)"#
         )
 
         public let tripID: String
@@ -89,13 +103,21 @@ extension AssistantOperations {
         /// 종류 이름(`tripItemKinds` 가운데 하나).
         public let kindName: String?
         public let note: String?
+        public let modeName: String?
+        public let minutes: Int?
+        /// 0이면 예상 지출 지우기.
+        public let plannedSpendKRW: Double?
 
         public init?(fields: AssistantFields) {
             let title = fields.string("title", max: 200), start = fields.instant("start"), end = fields.instant("end")
             let kind = fields.choice("kind", among: AssistantOperations.tripItemKinds), note = fields.string("note", max: 500)
+            let mode = fields.choice("mode", among: AssistantOperations.tripLegModes)
+            let minutes = fields.integer("minutes", in: 1...2_880)
+            let spend = fields.number("plannedSpendKRW").flatMap { $0 >= 0 && $0 <= 1e10 ? $0 : nil }
             guard let tripID = fields.string("tripId", max: 100), let itemID = fields.string("itemId", max: 100),
                   fields.ok("title", title), fields.ok("start", start), fields.ok("end", end), fields.ok("kind", kind), fields.ok("note", note),
-                  title != nil || start != nil || end != nil || kind != nil || note != nil else { return nil }
+                  fields.ok("mode", mode), fields.ok("minutes", minutes), fields.ok("plannedSpendKRW", spend),
+                  title != nil || start != nil || end != nil || kind != nil || note != nil || mode != nil || minutes != nil || spend != nil else { return nil }
             if let start, let end, end <= start { return nil }
             self.tripID = tripID
             self.itemID = itemID
@@ -104,6 +126,9 @@ extension AssistantOperations {
             self.end = end
             kindName = kind
             self.note = note
+            modeName = mode
+            self.minutes = minutes
+            plannedSpendKRW = spend
         }
     }
 

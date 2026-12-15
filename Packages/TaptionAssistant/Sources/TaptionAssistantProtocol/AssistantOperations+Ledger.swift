@@ -6,7 +6,7 @@ import TaptionRules
 
 extension AssistantOperations {
     public static let ledger: [any AssistantOperationReading.Type] = [
-        ClassifyInboxItem.self, SetFxRate.self, SetPaymentSource.self, SetSkipWords.self,
+        ClassifyInboxItem.self, SetFxRate.self, AddExchange.self, SetPaymentSource.self, SetSkipWords.self,
         AddLedgerTrip.self, UpdateLedgerTrip.self, DeleteLedgerTrip.self,
     ]
 
@@ -57,6 +57,32 @@ extension AssistantOperations {
                   let rate = fields.number("krwPerUnit"), rate > 0, rate <= 1e7 else { return nil }
             self.currency = currency
             self.rate = rate
+        }
+    }
+
+    /// 환전 기록 추가(TAR1215A01, `LedgerExchange` 선입선출 지갑에 바로 반영).
+    public struct AddExchange: AssistantOperationReading {
+        public static let spec = AssistantOperationSpec(
+            name: "addExchange", fields: ["currency", "amount", "krwPerUnit", "date"], counter: .ledger, changes: 0,
+            title: { $0.text("환전 기록 더하기", "Add currency exchange") },
+            guide: #""currency":"JPY","amount":50000,"krwPerUnit":9.2,"date":"YYYY-MM-DD"} (adds a foreign cash exchange lot used FIFO by cash spending; date optional: today)"#
+        )
+
+        public let currency: String
+        public let amount: Double
+        public let rate: Double
+        public let date: Date?
+
+        public init?(fields: AssistantFields) {
+            let day = fields.day("date")
+            guard let currency = fields.raw("currency"), currency.count == 3, currency.allSatisfy({ $0.isASCII && $0.isUppercase }), currency != "KRW",
+                  let amount = fields.number("amount"), amount > 0, amount <= 1e10,
+                  let rate = fields.number("krwPerUnit"), rate > 0, rate <= 1e7,
+                  fields.ok("date", day) else { return nil }
+            self.currency = currency
+            self.amount = amount
+            self.rate = rate
+            self.date = day
         }
     }
 

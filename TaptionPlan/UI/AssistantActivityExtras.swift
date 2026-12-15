@@ -408,6 +408,9 @@ enum AssistantAppStateSync {
         var ledgerTrips: [LedgerTrip] = []
         /// 여행 장부의 정산에 쓰는 기록 전체(이체 짝 기록 포함).
         var tripEntries: [LedgerEntry] = []
+        /// 지갑 요약(`get_trip` spend)에 쓰는 환전·되팔기 기록(TAR1215A01).
+        var exchanges: [LedgerExchange] = []
+        var exchangeSales: [LedgerExchangeSale] = []
         var inbox: [PaymentInbox.Item]
         var rules: [LedgerMessageRules.Rule]
         var places: [FrequentPlace] = []
@@ -536,7 +539,8 @@ enum AssistantAppStateSync {
         )
         let plans = AssistantTripPlans.make(
             trips: input.trips, items: input.tripItems, today: stamp.date(input.now), results: input.tripResults,
-            unplanned: input.tripUnplanned, mask: mask
+            unplanned: input.tripUnplanned, ledgerTrips: input.ledgerTrips, entries: input.tripEntries,
+            exchanges: input.exchanges, exchangeSales: input.exchangeSales, calendar: input.calendar, mask: mask
         )
         if !plans.isEmpty { state.tripPlans = plans }
         return state
@@ -592,6 +596,7 @@ enum AssistantAppStateSync {
             spentKRW: LedgerBook.total(daily, .expense) + tripSpent, incomeKRW: LedgerBook.total(daily, .income),
             ownAccounts: LedgerOwnAccounts.names(defaults), review: preferences.review.items,
             ledgerTrips: book.trips, tripEntries: book.entries,
+            exchanges: book.exchanges, exchangeSales: book.exchangeSales,
             inbox: PaymentInbox.items(defaults, now: now), rules: LedgerMessageRules.rules(defaults),
             places: model.snapshot.settings.frequentPlaces, categories: model.snapshot.categories,
             trips: model.snapshot.settings.travelTrips ?? [],
@@ -706,12 +711,44 @@ extension AssistantAppState {
             var title: String
         }
 
+        /// 지갑·예산 요약(TAR1215A01, `LedgerTripWallet` 직결).
+        struct Spend: Codable, Equatable, Sendable {
+            struct Pocket: Codable, Equatable, Sendable {
+                var currency: String
+                var remainingCash: Double?
+                var remainingCostKRW: Double?
+                var spentCash: Double?
+                var spentCard: Double?
+                var averageRateKRW: Double?
+            }
+
+            var budgetKRW: Double?
+            var myCostKRW: Double
+            var leftoverKRW: Double?
+            var cashSpentKRW: Double
+            var cardSpentKRW: Double
+            var cardRemainingKRW: Double?
+            var pockets: [Pocket]?
+        }
+
+        /// 날별 빈 시간(TAR1215A01): 08:00~22:00 중 60분 이상 빈 구간.
+        struct FreeSlot: Codable, Equatable, Sendable {
+            var date: String
+            var start: String
+            var end: String
+            var minutes: Int
+        }
+
         var tripId: String
         /// 일정이 바뀌면 바뀌는 판 번호. AI가 두 번째로 고치기 전에 다시 읽게 한다.
         var revision: String
         var items: [Item]
         /// 기록에서 나온 값이라 판 번호에는 넣지 않는다. 없으면 싣지 않는다.
         var unplanned: [Unplanned]?
+        /// 여행 장부 지갑 요약. 판 번호에는 넣지 않는다.
+        var spend: Spend? = nil
+        /// 날별 빈 시간. 판 번호에는 넣지 않는다.
+        var freeSlots: [FreeSlot]? = nil
     }
 }
 
@@ -722,14 +759,21 @@ enum AssistantTripPlans {
     static let pastDays = 30
     /// 여행 하나에 싣는 계획에 없던 방문 수.
     static let unplannedLimit = 30
+    /// 여행 하나에 싣는 날별 빈 시간 상한.
+    static let freeSlotLimit = 40
 
     /// 여행 중 → 다가오는 여행(가까운 것부터) → 최근에 끝난 여행 순서로 `tripLimit`개. 날짜를 정하지 않은 여행과 일정이 없는 여행은 뺀다.
     /// 뒤쪽일수록 덜 급하므로 크기를 줄일 때 뒤에서부터 덜어 낸다(`AssistantAppState.body`).
     static func make(
         trips: [TravelTrip], items: [TravelTripItem], today: String, results: [String: String] = [:],
-        unplanned: [String: [AssistantAppState.TripPlan.Unplanned]] = [:], mask: (String, Int) -> String
+        unplanned: [String: [AssistantAppState.TripPlan.Unplanned]] = [:],
+        ledgerTrips: [LedgerTrip] = [], entries: [LedgerEntry] = [],
+        exchanges: [LedgerExchange] = [], exchangeSales: [LedgerExchangeSale] = [],
+        calendar: Calendar = .autoupdatingCurrent,
+        mask: (String, Int) -> String
     ) -> [AssistantAppState.TripPlan] {
         let byTrip: [String: [TravelTripItem]] = Dictionary(grouping: items, by: \.tripID)
+        let ledgerByID = Dictionary(ledgerTrips.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // (묶음, 날 수): 0 여행 중, 1 다가옴(시작까지), 2 지남(끝난 뒤).
         func rank(_ trip: TravelTrip) -> (group: Int, days: Int) {
             let end: String = max(trip.startDay, trip.endDay)
@@ -768,11 +812,91 @@ enum AssistantTripPlans {
             for visit in (unplanned[entry.trip.id] ?? []).prefix(unplannedLimit) {
                 extra.append(.init(date: visit.date, start: visit.start, end: visit.end, title: mask(visit.title, 60)))
             }
+            let spendSummary = ledgerByID[entry.trip.id].map {
+                spend(trip: $0, preferredCurrency: entry.trip.currencyCode, entries: entries, exchanges: exchanges, sales: exchangeSales, calendar: calendar)
+            }
+            let slots = freeSlots(trip: entry.trip, items: sorted)
             plans.append(AssistantAppState.TripPlan(
-                tripId: entry.trip.id, revision: planRevision, items: rows, unplanned: extra.isEmpty ? nil : extra
+                tripId: entry.trip.id, revision: planRevision, items: rows, unplanned: extra.isEmpty ? nil : extra,
+                spend: spendSummary, freeSlots: slots.isEmpty ? nil : slots
             ))
         }
         return plans
+    }
+
+    static func spend(
+        trip: LedgerTrip, preferredCurrency: String?, entries: [LedgerEntry],
+        exchanges: [LedgerExchange], sales: [LedgerExchangeSale], calendar: Calendar = .autoupdatingCurrent
+    ) -> AssistantAppState.TripPlan.Spend {
+        let sheet = LedgerTripMath.sheet(trip, entries: entries)
+        let wallet = LedgerTripWallet.make(
+            trip: trip, preferredCurrency: preferredCurrency,
+            entries: entries, exchanges: exchanges, sales: sales, calendar: calendar
+        )
+        let pockets: [AssistantAppState.TripPlan.Spend.Pocket] = wallet.pockets.map { pocket in
+            .init(
+                currency: pocket.currency,
+                remainingCash: pocket.remainingCash,
+                remainingCostKRW: pocket.remainingCostKRW > 0 ? pocket.remainingCostKRW : nil,
+                spentCash: pocket.spentCash > 0 ? pocket.spentCash : nil,
+                spentCard: pocket.spentCard > 0 ? pocket.spentCard : nil,
+                averageRateKRW: pocket.averageRateKRW.map { ($0 * 100).rounded() / 100 }
+            )
+        }
+        return .init(
+            budgetKRW: sheet.budget > 0 ? sheet.budget : nil,
+            myCostKRW: sheet.myCost,
+            leftoverKRW: sheet.budget > 0 ? sheet.leftover : nil,
+            cashSpentKRW: wallet.cashSpentKRW,
+            cardSpentKRW: wallet.cardSpentKRW,
+            cardRemainingKRW: wallet.cardRemainingKRW,
+            pockets: pockets.isEmpty ? nil : pockets
+        )
+    }
+
+    /// 여행 날짜별 08:00~22:00 사이의 빈 시간(60분 이상, `tentative`·`sleep` 제외).
+    static func freeSlots(trip: TravelTrip, items: [TravelTripItem]) -> [AssistantAppState.TripPlan.FreeSlot] {
+        guard let startParts = TravelTripDay.components(trip.startDay),
+              let daySpan = TravelTripDay.days(from: trip.startDay, to: max(trip.startDay, trip.endDay)),
+              daySpan >= 0 else { return [] }
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        guard let firstDate = utc.date(from: startParts) else { return [] }
+        var busyByDay: [String: [(Int, Int)]] = [:]
+        for item in items where item.kind != "sleep" && TripItemStatus(raw: item.status) != .tentative {
+            let dayKey = TravelTripDay.string(for: item.start, offsetSeconds: item.startOffsetSeconds)
+            let startLocal = item.start.addingTimeInterval(TimeInterval(item.startOffsetSeconds))
+            let endLocal = item.end.addingTimeInterval(TimeInterval(item.endOffsetSeconds))
+            let sParts = utc.dateComponents([.hour, .minute], from: startLocal)
+            let startMin = (sParts.hour ?? 0) * 60 + (sParts.minute ?? 0)
+            let durMin = max(1, Int((endLocal.timeIntervalSince(startLocal) / 60).rounded()))
+            let clippedStart = max(480, startMin)
+            let clippedEnd = min(1_320, startMin + durMin)
+            if clippedEnd > clippedStart {
+                busyByDay[dayKey, default: []].append((clippedStart, clippedEnd))
+            }
+        }
+        func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60, minute % 60) }
+        var result: [AssistantAppState.TripPlan.FreeSlot] = []
+        for offset in 0...min(daySpan, 29) {
+            guard let date = utc.date(byAdding: .day, value: offset, to: firstDate) else { continue }
+            let comps = utc.dateComponents([.year, .month, .day], from: date)
+            let dayKey = TravelTripDay.string(year: comps.year ?? 0, month: comps.month ?? 1, day: comps.day ?? 1)
+            let intervals = (busyByDay[dayKey] ?? []).sorted { $0.0 < $1.0 }
+            var cursor = 480
+            for (from, to) in intervals {
+                if from - cursor >= 60 {
+                    result.append(.init(date: dayKey, start: clock(cursor), end: clock(from), minutes: from - cursor))
+                    if result.count >= freeSlotLimit { return result }
+                }
+                cursor = max(cursor, to)
+            }
+            if 1_320 - cursor >= 60 {
+                result.append(.init(date: dayKey, start: clock(cursor), end: clock(1_320), minutes: 1_320 - cursor))
+                if result.count >= freeSlotLimit { return result }
+            }
+        }
+        return result
     }
 
     static func item(from item: TravelTripItem, mask: (String, Int) -> String) -> AssistantAppState.TripPlan.Item {

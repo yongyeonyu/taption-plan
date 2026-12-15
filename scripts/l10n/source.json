@@ -1117,7 +1117,7 @@
    "ko": "AI 비서가 앱으로 바로 보내기",
    "en": "Let the AI send it to the app",
    "files": [
-    "TripImportSheet.swift:725"
+    "TripImportSheet.swift:747"
    ],
    "args": [],
    "targets": [
@@ -1216,7 +1216,7 @@
    "ko": "AI 앱이 열리면 객관식 질문에 답하며 항공편·숙소·관광지를 정해요. 마지막에 나오는 JSON을 복사해 돌아오세요.",
    "en": "In the AI app, answer multiple-choice questions to pick flights, hotels and places. Copy the JSON it gives you at the end and come back.",
    "files": [
-    "TripImportSheet.swift:698"
+    "TripImportSheet.swift:720"
    ],
    "args": [],
    "targets": [
@@ -1401,7 +1401,7 @@
    "ko": "AI 위치가 지도 검색과 {0} 달라요",
    "en": "AI location is {0} from the map search",
    "files": [
-    "TripImportSheet.swift:847"
+    "TripImportSheet.swift:869"
    ],
    "args": [
     "distanceText(mismatch.meters)"
@@ -1517,7 +1517,7 @@
    "ko": "AI가 만든 가안이에요. 확정 안 된 항공·숙소는 예약 전에 다시 확인해 주세요.",
    "en": "This is a draft from AI. Check unconfirmed flights and stays before booking.",
    "files": [
-    "TripImportSheet.swift:767"
+    "TripImportSheet.swift:789"
    ],
    "args": [],
    "targets": [
@@ -1692,7 +1692,7 @@
    "ko": "AI로 여행 계획 만들기",
    "en": "Plan a trip with AI",
    "files": [
-    "TripImportSheet.swift:634"
+    "TripImportSheet.swift:656"
    ],
    "args": [],
    "targets": [
@@ -1971,7 +1971,7 @@
    "ko": "AI와 대화하기",
    "en": "Talk with an AI",
    "files": [
-    "TripImportSheet.swift:697"
+    "TripImportSheet.swift:719"
    ],
    "args": [],
    "targets": [
@@ -2909,7 +2909,7 @@
    "ko": "JSON 일부가 잘렸거나 형식이 달라요. AI에게 JSON을 다시 출력해 달라고 해 주세요.",
    "en": "Part of the JSON is cut off or malformed. Ask the AI to output the JSON again.",
    "files": [
-    "TripImportSheet.swift:1032"
+    "TripImportSheet.swift:1054"
    ],
    "args": [],
    "targets": [
@@ -5069,7 +5069,7 @@
    "ko": "{0} 채팅창에 붙여 넣고 보내 주세요. 연결 키가 들어 있어 계획이 앱으로 바로 와요. 클립보드는 10분 뒤 지워져요.",
    "en": "Paste it into the {0} chat and send. It includes a connection key, so the plan comes straight to the app. The clipboard is cleared in 10 minutes.",
    "files": [
-    "TripImportSheet.swift:658"
+    "TripImportSheet.swift:680"
    ],
    "args": [
     "guide.name"
@@ -5084,7 +5084,7 @@
    "en": "Paste it into the {0} chat and send.",
    "files": [
     "AssistantConnectView.swift:733",
-    "TripImportSheet.swift:660"
+    "TripImportSheet.swift:682"
    ],
    "args": [
     "name"
@@ -5172,7 +5172,7 @@
    "ko": "{0} 항목의 시각을 읽지 못했어요.",
    "en": "Couldn't read the time of item {0}.",
    "files": [
-    "TripImportSheet.swift:1038"
+    "TripImportSheet.swift:1060"
    ],
    "args": [
     "itemID"
@@ -6182,7 +6182,7 @@
    "ko": "{0}에 넣을 연결 키를 만들어요. 취소하면 키 없이 복사해요.",
    "en": "Creates a connection key for {0}. Cancel to copy without a key.",
    "files": [
-    "TripImportSheet.swift:671"
+    "TripImportSheet.swift:693"
    ],
    "args": [
     "name"
@@ -6296,7 +6296,7 @@
    "ko": "{0}에서 계획 세우기",
    "en": "Plan in {0}",
    "files": [
-    "TripImportSheet.swift:706"
+    "TripImportSheet.swift:728"
    ],
    "args": [
     "name"
@@ -36047,7 +36047,7 @@
    "files": [
     "MapHomeAITripDraftPreview.swift:33",
     "MapHomeAITripDraftPreview.swift:50",
-    "TripImportSheet.swift:811"
+    "TripImportSheet.swift:833"
    ],
    "args": [],
    "targets": [
@@ -36246,7 +36246,7 @@
    "ko": "같은 여행이 있어 바꿉니다 · 추가 {0} · 변경 {1} · 삭제 {2}",
    "en": "Replaces the same trip · added {0} · changed {1} · removed {2}",
    "files": [
-    "TripImportSheet.swift:771"
+    "TripImportSheet.swift:793"
    ],
    "args": [
     "diff.added",
@@ -37031,7 +37031,7 @@
    "ko": "검색 위치로",
    "en": "Use search",
    "files": [
-    "TripImportSheet.swift:850"
+    "TripImportSheet.swift:872"
    ],
    "args": [],
    "targets": [
@@ -37364,7 +37364,7 @@
    "ko": "결제 알림 앱 스위치 바꾸기",
    "en": "Change payment alert app switches",
    "files": [
-    "AssistantOperations+Ledger.swift:67"
+    "AssistantOperations+Ledger.swift:93"
    ],
    "args": [],
    "targets": [
@@ -38721,7 +38721,7 @@
    "ko": "관광",
    "en": "Sightseeing",
    "files": [
-    "TripImportSheet.swift:548"
+    "TripImportSheet.swift:570"
    ],
    "args": [],
    "targets": [
@@ -38936,7 +38936,7 @@
    "ko": "구글 지도에서 보기",
    "en": "Open in Google Maps",
    "files": [
-    "TripImportSheet.swift:862"
+    "TripImportSheet.swift:884"
    ],
    "args": [],
    "targets": [
@@ -40164,7 +40164,7 @@
    "ko": "기록 나누기",
    "en": "Split records",
    "files": [
-    "AssistantOperations+Plans.swift:194"
+    "AssistantOperations+Plans.swift:219"
    ],
    "args": [],
    "targets": [
@@ -40428,7 +40428,7 @@
    "ko": "기록을 일정·루틴에 잇기",
    "en": "Link records to plans or routines",
    "files": [
-    "AssistantOperations+Plans.swift:155"
+    "AssistantOperations+Plans.swift:180"
    ],
    "args": [],
    "targets": [
@@ -41006,7 +41006,7 @@
    "ko": "끔",
    "en": "Off",
    "files": [
-    "LedgerMessageRules.swift:480",
+    "LedgerMessageRules.swift:492",
     "AssistantDataActions.swift:696",
     "AssistantDataActions.swift:412"
    ],
@@ -42515,7 +42515,7 @@
    "ko": "넣지 않을 낱말 고치기",
    "en": "Edit words to skip",
    "files": [
-    "AssistantOperations+Ledger.swift:91"
+    "AssistantOperations+Ledger.swift:117"
    ],
    "args": [],
    "targets": [
@@ -44137,7 +44137,7 @@
    "ko": "도착 뒤 입국·짐 찾기로 {0}분은 두세요",
    "en": "Allow {0} min after landing for arrival",
    "files": [
-    "TripImportSheet.swift:875"
+    "TripImportSheet.swift:897"
    ],
    "args": [
     "need"
@@ -44188,7 +44188,7 @@
    "ko": "도착한 계획 불러오기",
    "en": "Load the delivered plan",
    "files": [
-    "TripImportSheet.swift:732"
+    "TripImportSheet.swift:754"
    ],
    "args": [],
    "targets": [
@@ -44200,7 +44200,7 @@
    "ko": "도착한 계획이 없어요.",
    "en": "No plan has arrived.",
    "files": [
-    "TripImportSheet.swift:964"
+    "TripImportSheet.swift:986"
    ],
    "args": [],
    "targets": [
@@ -45467,7 +45467,7 @@
    "ko": "머문 곳 정하기",
    "en": "Set stay place",
    "files": [
-    "AssistantOperations+Plans.swift:231"
+    "AssistantOperations+Plans.swift:256"
    ],
    "args": [],
    "targets": [
@@ -47332,7 +47332,7 @@
    "ko": "받은 JSON 붙여 넣기",
    "en": "Paste the JSON",
    "files": [
-    "TripImportSheet.swift:741"
+    "TripImportSheet.swift:763"
    ],
    "args": [],
    "targets": [
@@ -47730,7 +47730,7 @@
    "en": "Ferry",
    "files": [
     "LedgerMerchantIcon.swift:63",
-    "TripImportSheet.swift:553"
+    "TripImportSheet.swift:575"
    ],
    "args": [],
    "targets": [
@@ -50125,7 +50125,7 @@
    "ko": "사진 명소",
    "en": "Photo spot",
    "files": [
-    "TripImportSheet.swift:544"
+    "TripImportSheet.swift:566"
    ],
    "args": [],
    "targets": [
@@ -52240,7 +52240,7 @@
    "en": "Shopping",
    "files": [
     "LedgerCategory+Guess.swift:26",
-    "TripImportSheet.swift:549"
+    "TripImportSheet.swift:571"
    ],
    "args": [],
    "targets": [
@@ -52486,7 +52486,7 @@
    "ko": "수입",
    "en": "Income",
    "files": [
-    "LedgerMessageRules.swift:481",
+    "LedgerMessageRules.swift:493",
     "PaymentAlertSources.swift:170",
     "PaymentAlertSources.swift:389"
    ],
@@ -52636,7 +52636,7 @@
    "en": "Lodging",
    "files": [
     "LedgerCategory+Guess.swift:31",
-    "TripImportSheet.swift:541"
+    "TripImportSheet.swift:563"
    ],
    "args": [],
    "targets": [
@@ -53043,7 +53043,7 @@
    "ko": "시간 있는 여행 일정 고치기",
    "en": "Edit timed trip items",
    "files": [
-    "AssistantOperations+Plans.swift:80"
+    "AssistantOperations+Plans.swift:94"
    ],
    "args": [],
    "targets": [
@@ -53055,7 +53055,7 @@
    "ko": "시간 있는 여행 일정 더하기",
    "en": "Add timed trip items",
    "files": [
-    "AssistantOperations+Plans.swift:44"
+    "AssistantOperations+Plans.swift:46"
    ],
    "args": [],
    "targets": [
@@ -53067,7 +53067,7 @@
    "ko": "시간 있는 여행 일정 지우기",
    "en": "Delete timed trip items",
    "files": [
-    "AssistantOperations+Plans.swift:114"
+    "AssistantOperations+Plans.swift:139"
    ],
    "args": [],
    "targets": [
@@ -53519,7 +53519,7 @@
    "files": [
     "LedgerMerchantIcon.swift:65",
     "MapHomeStickmanAction.swift:181",
-    "TripImportSheet.swift:542"
+    "TripImportSheet.swift:564"
    ],
    "args": [],
    "targets": [
@@ -54581,7 +54581,7 @@
    "ko": "앞에서 이동 {0}분",
    "en": "{0} min from previous",
    "files": [
-    "TripImportSheet.swift:832"
+    "TripImportSheet.swift:854"
    ],
    "args": [
     "Int(saturating: minutes)"
@@ -55059,7 +55059,7 @@
    "ko": "앱보다 새 형식이에요. 앱을 업데이트해 주세요.",
    "en": "This format is newer than the app. Please update the app.",
    "files": [
-    "TripImportSheet.swift:1034"
+    "TripImportSheet.swift:1056"
    ],
    "args": [],
    "targets": [
@@ -55868,7 +55868,7 @@
    "ko": "여행 가계부 고치기",
    "en": "Edit trip ledgers",
    "files": [
-    "AssistantOperations+Ledger.swift:135"
+    "AssistantOperations+Ledger.swift:161"
    ],
    "args": [],
    "targets": [
@@ -55880,7 +55880,7 @@
    "ko": "여행 가계부 만들기",
    "en": "Create trip ledgers",
    "files": [
-    "AssistantOperations+Ledger.swift:110"
+    "AssistantOperations+Ledger.swift:136"
    ],
    "args": [],
    "targets": [
@@ -55892,7 +55892,7 @@
    "ko": "여행 가계부 지우기",
    "en": "Delete trip ledgers",
    "files": [
-    "AssistantOperations+Ledger.swift:175"
+    "AssistantOperations+Ledger.swift:201"
    ],
    "args": [],
    "targets": [
@@ -55928,7 +55928,7 @@
    "ko": "여행 계획 JSON이 아니에요. AI가 마지막에 준 JSON 전체를 복사해 주세요.",
    "en": "This isn't trip JSON. Copy the whole JSON the AI gave at the end.",
    "files": [
-    "TripImportSheet.swift:1030"
+    "TripImportSheet.swift:1052"
    ],
    "args": [],
    "targets": [
@@ -55964,7 +55964,7 @@
    "ko": "여행 계획에 반영",
    "en": "Add to trip plan",
    "files": [
-    "TripImportSheet.swift:786"
+    "TripImportSheet.swift:808"
    ],
    "args": [],
    "targets": [
@@ -58114,7 +58114,7 @@
    "ko": "예상 요금 {0}원",
    "en": "Estimated fare ₩{0}",
    "files": [
-    "TripImportSheet.swift:838"
+    "TripImportSheet.swift:860"
    ],
    "args": [
     "fare.formatted()"
@@ -59547,7 +59547,7 @@
    "ko": "웹 요청을 할 수 있는 AI 비서는 복사하지 않아도 계획을 보낼 수 있어요. AI를 고르면 그 AI의 연결 키가 프롬프트에 들어가고, 없으면 PIN을 물어 만들어요. 계획은 서버에 최대 3일 머물고 앱이 받으면 바로 지워져요.",
    "en": "AI assistants that can make web requests can send the plan without copying. Pick an AI and its connection key goes into the prompt; if it has none, you're asked for your PIN to make one. Plans stay on the server for up to 3 days and are deleted as soon as the app receives them.",
    "files": [
-    "TripImportSheet.swift:728"
+    "TripImportSheet.swift:750"
    ],
    "args": [],
    "targets": [
@@ -60225,7 +60225,7 @@
    "ko": "위치를 찾지 못해 지도에는 표시되지 않아요",
    "en": "Location not found; not shown on the map",
    "files": [
-    "TripImportSheet.swift:857"
+    "TripImportSheet.swift:879"
    ],
    "args": [],
    "targets": [
@@ -61793,7 +61793,7 @@
    "ko": "이동 시간이 빠듯해요(약 {0}분 필요)",
    "en": "Tight move (about {0} min needed)",
    "files": [
-    "TripImportSheet.swift:874"
+    "TripImportSheet.swift:896"
    ],
    "args": [
     "need"
@@ -61860,7 +61860,7 @@
    "ko": "이동",
    "en": "Transfer",
    "files": [
-    "TripImportSheet.swift:550"
+    "TripImportSheet.swift:572"
    ],
    "args": [],
    "targets": [
@@ -62953,7 +62953,7 @@
    "ko": "일정 완료·미루기·옮기기",
    "en": "Complete, postpone or move plans",
    "files": [
-    "AssistantOperations+Plans.swift:24"
+    "AssistantOperations+Plans.swift:26"
    ],
    "args": [],
    "targets": [
@@ -63284,7 +63284,7 @@
    "ko": "일정이 비어 있어요.",
    "en": "The trip has no items.",
    "files": [
-    "TripImportSheet.swift:1036"
+    "TripImportSheet.swift:1058"
    ],
    "args": [],
    "targets": [
@@ -66347,7 +66347,7 @@
    "ko": "지금은 반영하지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't add it right now. Try again in a moment.",
    "files": [
-    "TripImportSheet.swift:795"
+    "TripImportSheet.swift:817"
    ],
    "args": [],
    "targets": [
@@ -67216,7 +67216,7 @@
    "ko": "지출",
    "en": "Spending",
    "files": [
-    "LedgerMessageRules.swift:481",
+    "LedgerMessageRules.swift:493",
     "PaymentAlertSources.swift:169",
     "PaymentAlertSources.swift:388"
    ],
@@ -67461,7 +67461,7 @@
    "ko": "직접 넣은 기록 지우기",
    "en": "Delete records I added",
    "files": [
-    "AssistantOperations+Plans.swift:139"
+    "AssistantOperations+Plans.swift:164"
    ],
    "args": [],
    "targets": [
@@ -69377,7 +69377,7 @@
    "ko": "카페",
    "en": "Cafe",
    "files": [
-    "TripImportSheet.swift:543"
+    "TripImportSheet.swift:565"
    ],
    "args": [],
    "targets": [
@@ -69768,7 +69768,7 @@
    "ko": "켬",
    "en": "On",
    "files": [
-    "LedgerMessageRules.swift:480",
+    "LedgerMessageRules.swift:492",
     "AssistantDataActions.swift:696",
     "AssistantDataActions.swift:412"
    ],
@@ -70090,7 +70090,7 @@
    "ko": "탑승 확인·거절",
    "en": "Confirm or reject boardings",
    "files": [
-    "AssistantOperations+Plans.swift:173"
+    "AssistantOperations+Plans.swift:198"
    ],
    "args": [],
    "targets": [
@@ -70790,7 +70790,7 @@
    "ko": "프롬프트를 복사했어요. {0}에 붙여 넣고 보내 주세요.",
    "en": "The prompt is copied. Paste it into {0} and send.",
    "files": [
-    "TripImportSheet.swift:711"
+    "TripImportSheet.swift:733"
    ],
    "args": [
     "name"
@@ -70804,7 +70804,7 @@
    "ko": "프롬프트를 복사했어요. 피클에 붙여 넣고 보내 주세요.",
    "en": "The prompt is copied. Paste it into Pickle and send.",
    "files": [
-    "TripImportSheet.swift:943"
+    "TripImportSheet.swift:965"
    ],
    "args": [],
    "targets": [
@@ -70816,7 +70816,7 @@
    "ko": "프롬프트를 복사했어요.",
    "en": "Prompt copied.",
    "files": [
-    "TripImportSheet.swift:717"
+    "TripImportSheet.swift:739"
    ],
    "args": [],
    "targets": [
@@ -70828,7 +70828,7 @@
    "ko": "프롬프트를 복사했어요",
    "en": "Prompt copied",
    "files": [
-    "TripImportSheet.swift:651"
+    "TripImportSheet.swift:673"
    ],
    "args": [],
    "targets": [
@@ -70840,7 +70840,7 @@
    "ko": "프롬프트만 복사",
    "en": "Copy prompt only",
    "files": [
-    "TripImportSheet.swift:713"
+    "TripImportSheet.swift:735"
    ],
    "args": [],
    "targets": [
@@ -70852,7 +70852,7 @@
    "ko": "프롬프트와 피클 연결 키를 복사했어요. 피클 채팅창에 붙여 넣으면 계획이 앱으로 바로 와요.",
    "en": "The prompt and Pickle's connection key are copied. Paste them into the Pickle chat and the plan comes straight to the app.",
    "files": [
-    "TripImportSheet.swift:942"
+    "TripImportSheet.swift:964"
    ],
    "args": [],
    "targets": [
@@ -70876,7 +70876,7 @@
    "ko": "피클 열기 / 받기",
    "en": "Open / Get Pickle",
    "files": [
-    "TripImportSheet.swift:734"
+    "TripImportSheet.swift:756"
    ],
    "args": [],
    "targets": [
@@ -70900,7 +70900,7 @@
    "ko": "피클에서 계획 세우기 (자동 연동)",
    "en": "Plan in Pickle (Auto Sync)",
    "files": [
-    "TripImportSheet.swift:705"
+    "TripImportSheet.swift:727"
    ],
    "args": [],
    "targets": [
@@ -70912,7 +70912,7 @@
    "ko": "피클이 없어서 App Store를 열었어요. 설치한 뒤 다시 눌러 주세요.",
    "en": "Pickle isn't installed, so the App Store opened. Install it and tap again.",
    "files": [
-    "TripImportSheet.swift:940"
+    "TripImportSheet.swift:962"
    ],
    "args": [],
    "targets": [
@@ -71951,7 +71951,7 @@
    "ko": "항공편",
    "en": "Flight",
    "files": [
-    "TripImportSheet.swift:540"
+    "TripImportSheet.swift:562"
    ],
    "args": [],
    "targets": [
@@ -72825,7 +72825,7 @@
    "en": "Check",
    "files": [
     "LedgerMemoPanel.swift:13",
-    "TripImportSheet.swift:752"
+    "TripImportSheet.swift:774"
    ],
    "args": [],
    "targets": [
@@ -72864,7 +72864,7 @@
    "ko": "확인하고 반영하기",
    "en": "Review and add",
    "files": [
-    "TripImportSheet.swift:761"
+    "TripImportSheet.swift:783"
    ],
    "args": [],
    "targets": [
@@ -72999,6 +72999,18 @@
    "en": "Rate unknown. Enter it below.",
    "files": [
     "LedgerSheet.swift:540"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "환전 기록 더하기|Add currency exchange",
+   "ko": "환전 기록 더하기",
+   "en": "Add currency exchange",
+   "files": [
+    "AssistantOperations+Ledger.swift:67"
    ],
    "args": [],
    "targets": [
@@ -73293,7 +73305,7 @@
    "en": "Rest",
    "files": [
     "MapHomeStickmanAction.swift:168",
-    "TripImportSheet.swift:546",
+    "TripImportSheet.swift:568",
     "record-classification.json:0"
    ],
    "args": [],

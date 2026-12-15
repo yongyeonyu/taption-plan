@@ -23,6 +23,17 @@ struct TripImportDocument: Decodable, Equatable {
         var minutes: Double?
     }
 
+    struct Destination: Decodable, Equatable {
+        var country: String?
+        var region: String?
+        var name: String?
+    }
+
+    struct Cost: Decodable, Equatable {
+        var amount: Double?
+        var currency: String?
+    }
+
     struct Item: Decodable, Equatable {
         var id: String
         var type: String
@@ -37,9 +48,14 @@ struct TripImportDocument: Decodable, Equatable {
         var status: String?
         /// 서버 AI가 만든 여행 가안이면 참(AIG1126A01 [15]). 확정 안 된 항공·숙소 같은 항목.
         var isDraft: Bool?
+        /// TAR1215A01 v2: 예상 지출(원)·세부 일정의 부모 번호.
+        var plannedSpendKRW: Double?
+        var cost: Cost?
+        var parentItemId: String?
 
         enum CodingKeys: String, CodingKey {
             case id, type, title, start, end, place, flight, travelFromPrevious, note, status
+            case plannedSpendKRW, cost, parentItemId
             case isDraft = "is_draft"
         }
     }
@@ -54,9 +70,15 @@ struct TripImportDocument: Decodable, Equatable {
     var items: [Item]
     /// 계획 전체가 가안인지(서버 AI `draft.trip.is_draft`).
     var isDraft: Bool?
+    /// TAR1215A01 v2: 반영 방식(`merge` 기본 | `replace`), 기준 판 번호, 여행지·통화.
+    var mode: String?
+    var baseRevision: String?
+    var destination: Destination?
+    var currency: String?
 
     enum CodingKeys: String, CodingKey {
         case format, version, tripId, title, startDate, endDate, returnsToOrigin, items
+        case mode, baseRevision, destination, currency
         case isDraft = "is_draft"
     }
 }
@@ -99,6 +121,9 @@ struct TripImportItem: Identifiable, Equatable {
     var hasExplicitStatus = false
     /// 서버 AI 가안 항목(미리보기에 「가안」 표시). 반영하면 기존 상태(계획·미정)를 따른다.
     var isDraft = false
+    /// TAR1215A01 v2: 예상 지출(원)·세부 일정 부모 번호.
+    var plannedSpendKRW: Double? = nil
+    var parentItemID: String? = nil
 
     /// 현지 날짜를 기기 달력의 같은 날짜로 옮긴다. 방콕 12월 1일 밤 일정은 한국 시간으로 넘어가도 12월 1일이다.
     func localDay(calendar: Calendar = .autoupdatingCurrent) -> Date {
@@ -118,11 +143,19 @@ struct TripImportItem: Identifiable, Equatable {
 }
 
 struct TripImportPlan: Equatable {
+    enum ImportMode: String, Equatable { case merge, replace }
+
     let tripID: String
     let title: String
     var items: [TripImportItem]
     /// 계획 전체가 가안이거나 가안 항목이 하나라도 있으면 참.
     var isDraft = false
+    /// TAR1215A01 v2: 반영 방식(v1은 replace, v2는 merge 기본).
+    var mode: ImportMode = .replace
+    var baseRevision: String? = nil
+    var countryCode: String? = nil
+    var regionName: String? = nil
+    var currencyCode: String? = nil
 
     /// 기기 달력 기준 날짜별 묶음.
     func days(calendar: Calendar = .autoupdatingCurrent) -> [(day: Date, items: [TripImportItem])] {
@@ -151,6 +184,7 @@ extension TripImportPlan {
 enum TripImportParser {
     static let format = "bokki-trip"
     static let version = 1
+    static let supportedVersions: Set<Int> = [1, 2]
 
     /// AI가 앞뒤에 설명이나 ```json 울타리를 붙여도 첫 `{`부터 마지막 `}`까지 읽는다.
     static func parse(_ text: String) -> Result<TripImportPlan, TripImportError> {
@@ -160,8 +194,12 @@ enum TripImportParser {
             return .failure(looksLikeTrip(json) ? .unreadable : .notTripFormat)
         }
         guard document.format == format else { return .failure(.notTripFormat) }
-        guard document.version == version else { return .failure(.unsupportedVersion(document.version)) }
+        guard supportedVersions.contains(document.version) else { return .failure(.unsupportedVersion(document.version)) }
         guard !document.items.isEmpty else { return .failure(.empty) }
+        func nonEmpty(_ text: String?) -> String? {
+            guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+            return trimmed
+        }
         var items: [TripImportItem] = []
         // AI가 날마다 번호를 다시 매겨 id가 겹치면 뒤에 차례 번호를 붙인다. 같은 꼴로 다시 보내면 같은 id가 된다.
         var seenIDs: [String: Int] = [:]
@@ -176,6 +214,10 @@ enum TripImportParser {
                 let value = CLLocationCoordinate2D(latitude: lat, longitude: lng)
                 return CLLocationCoordinate2DIsValid(value) && (lat != 0 || lng != 0) ? value : nil
             } ?? (raw.type.lowercased() == "flight" ? TravelAirports.coordinate(raw.flight?.toAirport) : nil)
+            let spendKRW: Double? = raw.plannedSpendKRW ?? raw.cost.flatMap { cost in
+                guard let amount = cost.amount, (cost.currency?.uppercased() ?? "KRW") == "KRW" else { return nil }
+                return amount
+            }
             items.append(TripImportItem(
                 id: itemID,
                 kind: TripImportItem.Kind(rawValue: raw.type.lowercased()) ?? .other,
@@ -194,11 +236,27 @@ enum TripImportParser {
                 note: raw.note ?? "",
                 status: TripItemStatus(raw: raw.status),
                 hasExplicitStatus: TripItemStatus(explicit: raw.status) != nil,
-                isDraft: raw.isDraft == true || document.isDraft == true
+                isDraft: raw.isDraft == true || document.isDraft == true,
+                plannedSpendKRW: spendKRW.flatMap { $0 > 0 && $0.isFinite ? $0 : nil },
+                parentItemID: nonEmpty(raw.parentItemId)
             ))
         }
-        return .success(TripImportPlan(tripID: document.tripId, title: document.title, items: items.sorted { $0.start < $1.start },
-                                       isDraft: document.isDraft == true || items.contains(where: \.isDraft)))
+        let defaultMode: TripImportPlan.ImportMode = document.version >= 2 ? .merge : .replace
+        let mode = document.mode.flatMap(TripImportPlan.ImportMode.init(rawValue:)) ?? defaultMode
+        let country = document.destination?.country?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let validCountry = country.flatMap { $0.count == 2 && $0.allSatisfy({ $0.isASCII && $0.isLetter }) ? $0 : nil }
+        let region = nonEmpty(document.destination?.region ?? document.destination?.name)
+        let currency = document.currency?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let validCurrency = currency.flatMap { $0.count == 3 && $0.allSatisfy({ $0.isASCII && $0.isLetter }) ? $0 : nil }
+        return .success(TripImportPlan(
+            tripID: document.tripId, title: document.title, items: items.sorted { $0.start < $1.start },
+            isDraft: document.isDraft == true || items.contains(where: \.isDraft),
+            mode: mode,
+            baseRevision: nonEmpty(document.baseRevision),
+            countryCode: validCountry,
+            regionName: region,
+            currencyCode: validCurrency
+        ))
     }
 
     /// 「+07:00」「+0700」「Z」를 시간대로 읽는다.
@@ -261,8 +319,8 @@ struct TripImportDiff: Equatable {
                 diff.changed += 1
             }
         }
-        // 손으로 넣은 일정은 다시 가져와도 남으므로 지울 것으로 세지 않는다(TVQ1112A01).
-        diff.removed = Set(old.keys).subtracting(plan.items.map(\.id)).filter { !TripImportDiff.isHandAdded(itemID: $0) }.count
+        // merge 모드(v2 기본)는 기존 일정을 지우지 않는다. replace 모드는 손으로 넣은 일정만 남긴다(TVQ1112A01).
+        diff.removed = plan.mode == .merge ? 0 : Set(old.keys).subtracting(plan.items.map(\.id)).filter { !TripImportDiff.isHandAdded(itemID: $0) }.count
         return diff
     }
 

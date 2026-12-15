@@ -20,7 +20,7 @@ final class AssistantOperationTableTests: XCTestCase {
 
     func testOperationOrderAndNames() {
         XCTAssertEqual(AssistantOperations.all.map { $0.spec.name }, [
-            "classifyInboxItem", "setFxRate", "setPaymentSource", "setSkipWords", "addLedgerTrip", "updateLedgerTrip", "deleteLedgerTrip",
+            "classifyInboxItem", "setFxRate", "addExchange", "setPaymentSource", "setSkipWords", "addLedgerTrip", "updateLedgerTrip", "deleteLedgerTrip",
             "planQuickAction", "addTripItem", "updateTripItem", "deleteTripItem",
             "deleteManualRecord", "linkRecordToPlan", "resolveBoarding", "splitRecord", "setStayPlace",
             "setTripItemPhoto",
@@ -106,6 +106,12 @@ final class AssistantOperationTableTests: XCTestCase {
         XCTAssertFalse(parses("addTripItem", item.merging(["kind": .text("party")]) { $1 }))
         XCTAssertFalse(parses("updateTripItem", ["tripId": .text("t"), "itemId": .text("i"), "kind": .text("party")]))
         XCTAssertTrue(parses("updateTripItem", ["tripId": .text("t"), "itemId": .text("i"), "kind": .text("meal")]))
+        // TAR1215A01: 이동 수단·분·예상 지출 및 addExchange.
+        XCTAssertTrue(parses("addTripItem", item.merging(["mode": .text("subway"), "minutes": .number(25), "plannedSpendKRW": .number(30_000)]) { $1 }))
+        XCTAssertFalse(parses("addTripItem", item.merging(["mode": .text("rocket")]) { $1 }))
+        XCTAssertTrue(parses("updateTripItem", ["tripId": .text("t"), "itemId": .text("i"), "mode": .text("walk"), "minutes": .number(10), "plannedSpendKRW": .number(0)]))
+        XCTAssertTrue(parses("addExchange", ["currency": .text("JPY"), "amount": .number(50_000), "krwPerUnit": .number(9.2), "date": .text("2026-12-15")]))
+        XCTAssertFalse(parses("addExchange", ["currency": .text("KRW"), "amount": .number(10_000), "krwPerUnit": .number(1)]))
 
         XCTAssertTrue(parses("setDayCardItems", ["items": .list([.text("sleep"), .text("memos")])]))
         XCTAssertTrue(parses("setDayCardItems", ["items": .list([])]))

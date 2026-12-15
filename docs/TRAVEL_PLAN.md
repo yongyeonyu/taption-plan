@@ -6,6 +6,7 @@
 
 ### 1.1 컨셉 (대표 2026-11-11, TVM1111A01)
 
+- **기본 전제(대표 결정 2026-12-15)**: 이 앱은 **AI와 대화하면서 계획한 여행을 보여주고 세부적으로 다듬는** 것이 목적이다. 여행 계획의 큰 틀은 무조건 AI와 함께 작업하는 것을 기본 전제로 깔고, 앱은 그 여행을 시각화·비교·세부 조정하는 데 집중한다.
 - 앱은 하나인데 여행 모드에 들어가면 화면·메뉴·조작이 다른 컨셉이 된다. 여행은 일상의 일부다.
 - 데이터는 하나다. 여행 계획은 일상 모드에서 그 날짜를 고르면 러프하게 보이고(일정마다 계획 기록, 여행에서 시각을 고치면 같이 바뀜), 일상 자동 기록은 여행 모드의 「실제」가 된다. AI 연결과 가계부도 함께 쓴다.
 - 여행 모드는 **계획과 실제를 계속 비교 → 기록을 완성 → AI가 돕는** 곳이다.
@@ -49,6 +50,7 @@
 | 2026-12-06 | 여행 화면 시안 14장 확정. 색은 「드리미 파스텔」(#EBA0A0·#EDC999·#B6E3A8, 글자 #3A2E2E), 주황 안 씀(TUX1206A01). 처음 고른 여권 잉크 테마는 깃발·도장 색에만 남음 |
 | 2026-12-14 | Trip 정산 이식은 환불 연결 + 지갑·환율까지. 공금(U9)은 하지 않음. 사진 쇼츠에 지도 이동을 섞음. 옛 여행 화면 코드(`MapHomeTripPlanSheet`·`TravelTripSchedule`·`TravelPlanBand`)는 그대로 둠 (DEC1214A01) |
 | 2026-12-15 | 지갑 환율은 선입선출(FIFO) 유지 + 지갑에 통화별 가중평균 단가 참고 표시, 돈 표시줄(`TravelMoneyBar`)은 한 줄 컴팩트 칩(메인 + 여행지 통화 현금 + 카드 잔액 + `+N`), `paymentMethod(cash\|card)`는 AI 명령·중계 서버까지 함께 반영 (TRP1215A01) |
+| 2026-12-15 | 여행 계획의 큰 틀은 무조건 AI와 대화하며 작업하는 것을 기본 전제로 깔고, 앱에서는 그 계획을 보여주고 세부적으로 다듬는다 |
 
 ## 2. 지금 있는 것 (한눈에)
 
@@ -118,10 +120,10 @@
 - **형식 v2**(v1도 계속 받음): 최상위 `destination{country(ISO 3166-1 두 글자),region,name,lat,lng}`·`currency`(ISO 4217)·`budget{amount,currency}`·`timezone`(IANA)·`baseRevision`·`mode`(`merge` 기본 | `replace`). 일정 `travelFromPrevious{mode,minutes,distanceKm}`·`cost{amount,currency}`·`connectsFrom[]`·`indoor`·세부의 부모. 동행자. 앱 `TravelTrip`에는 나라·지역·좌표·통화·시간대 칸이 이미 있다. 프롬프트에 「이동(transfer) 일정에는 `travelFromPrevious`를 넣지 않는다」 한 줄(TVR1112A01).
 - **수단 이름 한 표**: 가져오기 `walk transit car taxi flight`, 서버 `TRAVEL_MODES` `walk subway bus car train flight run cycling taxi ship`, 앱 `TravelMode` `walking running cycling bus subway taxi car train airplane ship`. 변환표를 한 곳에 두고 옛 `transit`은 대중교통 일반으로 받는다.
 - **AI 연결 v2**(TAR1204A01 뒤, 모두 기존 명령 대기열로 바로 반영 + 「AI가 한 일」에서 되돌리기):
-  - 읽기: `get_trip`에 돈 요약(`spend`: 예산·쓴 돈·남은 돈·통화별)과 빈 시간, `get_trip_compare {tripId,date}`(일정마다 matched·late·skipped·modeDiffers, 계획에 없던 방문, 일정에 안 붙은 지출).
-  - 쓰기: `send_trip_plan` v2(merge·`baseRevision`이 다르면 「낡음」 거절·통째 교체도 여행 한 묶음으로 되돌리기·한도 1건), `update_trip`에 여행지·통화, `add/update_trip_item`에 수단·분·계획 금액, `confirm_trip_item {done|skipped, actualStart?, actualEnd?}`, `add_expense`에 `itemId`·`method(cash|card)`, `add_exchange`, (T5 뒤) `connect/disconnect_trip_items`.
-  - AI 확인 목록에 여행 종류 `trip_gap`·`trip_mismatch`·`trip_expense_unlinked`·`trip_weather_swap`(앱이 스스로 못 정한 것만).
-  - 맞춤 GPT용 OpenAPI에 여행 읽기. 실제 AI로 `get_trip` → `update_trip_item` 왕복 확인(배포 뒤 도구 목록을 아직 못 봄).
+  - **완료(TAR1215A01, 서버 배포 전)**:
+    - 읽기: `get_trip`에 돈·지갑 요약(`spend`: 예산·쓴 돈·남은 돈·현금/카드 지출·카드 잔액·통화별 `pockets`)과 날별 빈 시간(`freeSlots`: 08:00~22:00 중 60분 이상) 포함.
+    - 쓰기: `send_trip_plan` v2(`version: 2`, `mode: merge` 기본 | `replace`, `baseRevision` 낡은 판 `409 stale_revision` 및 앱 거절, 여행지 `destination`·`currency`, 일정 `plannedSpendKRW`·`parentItemId`), `add_trip_item`·`update_trip_item`에 `mode`·`minutes`·`plannedSpendKRW`, `add_exchange` 명령(선입선출 지갑 적재), `add_expense`/`update_expense`에 `paymentMethod(cash|card)`(TRP1215A01).
+  - 남은 것: `get_trip_compare {tripId,date}`(일정마다 matched·late·skipped·modeDiffers, 계획에 없던 방문, 일정에 안 붙은 지출), `update_trip`에 여행지·통화, `confirm_trip_item`, `add_expense`에 `itemId`, 여행 AI 확인 목록(`trip_gap`·`trip_mismatch`·`trip_expense_unlinked`·`trip_weather_swap`), 맞춤 GPT용 OpenAPI 여행 읽기, 실제 AI 왕복 확인.
   - 안전: 정본은 앱. 실제 기록의 좌표·주소는 보내지 않고 계획한 장소는 이름(허락하면 좌표). 명령 종류별 켜기·끄기에 여행 명령을 넣고, 지우는 명령은 되돌릴 수 있게만. 서버 `npm test`와 앱 시험(읽기·반영·되돌리기·낡은 판 거절).
 - 확인 남음: 재생의 사진·영상은 바깥 AI로 보내지 않고 기기 안에서만 다룬다(제안, 대표 확인 전).
 
@@ -177,7 +179,7 @@
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 (U10 지갑·공유 방 환불 연결은 TRP1215A01·TRP1215A02 완료, 서버 `paymentMethod` 배포 전) · 코드(단위마다 새 ID), 대표 몫(서버 배포)
 - TUX1206A01 · 확정 시안 ②~⑥, 여행 UI 시험·화면 눈 확인 · 코드
 - TVM1111A01·TVB1112A01·TVC1112A01·TVD1112A01·TVQ1112A01·TVP1112A01·TVR1112A01·TVS1112A01·TVW1112A01·TVX1112A01·TVY1112A01·TVZ1112A01·TVA1113A01·TVU1113A01·TVM1117A02·TVX1116A01·TVY1116B01·TVZ1116C01 · 여행 화면 기기 확인(3.1) · 실기기
-- TAR1204A01 · AI 여행 v2: `spend`·빈 시간, `send_trip_plan` merge·판 번호, 일정 수단·분·금액 명령, `get_trip_compare`·`confirm_trip_item`·`add_exchange`, 여행 AI 확인 목록, OpenAPI, 실제 AI 왕복 · 코드, 실기기
+- TAR1204A01 · AI 여행 v2 남은 것: `get_trip_compare`·`confirm_trip_item`·`update_trip` 여행지·통화, 여행 AI 확인 목록, OpenAPI, 실제 AI 왕복 (`spend`·`freeSlots`·`send_trip_plan` v2 merge/판 번호·일정 수단/분/금액·`add_exchange`는 TAR1215A01 완료, 서버 배포 전) · 코드, 실기기, 대표 몫(서버 배포)
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 · 코드(단위마다 새 ID)
 - TSV1204A01·TRR1204A01 · 사진 쇼츠 실기기·실제 사진첩·도착 도장·긴 여행 렌더 시간, 「이 여행 전체」 눈 확인과 화면 녹화 쪽 단추 · 실기기, 코드
 - TVV1113A01 · 실제 사진이 뜨는지(여행 중·지난 여행), 패드 · 실기기

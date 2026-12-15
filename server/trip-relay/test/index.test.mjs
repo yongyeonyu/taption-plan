@@ -58,7 +58,8 @@ test("rejects missing or malformed keys, non-trip bodies and large bodies", asyn
 
 test("trip plan contract matches the app", () => {
   assert.ok(isTripPlan(plan));
-  assert.ok(!isTripPlan({ ...plan, version: 2 }));
+  assert.ok(isTripPlan({ ...plan, version: 2, mode: "merge", baseRevision: "rev-1" }));
+  assert.ok(!isTripPlan({ ...plan, version: 3 }));
   assert.ok(!isTripPlan({ ...plan, items: [] }));
 });
 

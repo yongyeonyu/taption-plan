@@ -470,6 +470,18 @@ extension AssistantOperations.SetFxRate: AssistantOperation {
     }
 }
 
+extension AssistantOperations.AddExchange: AssistantOperation {
+    func apply(host: AssistantOperationHost) async -> AssistantEditResult {
+        let when = date?.addingTimeInterval(12 * 3_600) ?? Date.now
+        let lot = LedgerExchange(occurredAt: when, currency: currency, amount: amount, krwPerUnit: rate)
+        guard lot.isUsable else { return .rejected("invalid_exchange") }
+        await host.book.saveExchange(lot)
+        let amountText = LedgerMoney.text(amount, currency: currency, language: host.language)
+        let rateText = LedgerMoney.text(rate, language: host.language)
+        return AssistantEditResult(after: "\(amountText) · 1 \(currency) = \(rateText)")
+    }
+}
+
 extension AssistantOperations.SetPaymentSource: AssistantOperation {
     func apply(host: AssistantOperationHost) async -> AssistantEditResult {
         let language = host.language

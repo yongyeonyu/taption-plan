@@ -165,3 +165,41 @@ test("TRP1215A01: paymentMethod accepts cash or card on addExpense and updateExp
   assert.equal(isCommand(cmd("updateExpense", { entryId, paymentMethod: "cash" })), true);
   assert.equal(isCommand(cmd("updateExpense", { entryId, paymentMethod: "wire" })), false);
 });
+
+test("TAR1215A01: addExchange, trip item mode/minutes/plannedSpendKRW, and send_trip_plan v2 merge/baseRevision", async () => {
+  const { isCommand, isTripPlan } = await import("../src/validate.js");
+  const { savePlan } = await import("../src/store.js");
+  const cmd = (action, extra) => ({ format: "bokki-command", version: 1, id: "c1", action, ...extra });
+
+  assert.equal(isCommand(cmd("addExchange", { currency: "JPY", amount: 50000, krwPerUnit: 9.2, date: "2026-12-15" })), true);
+  assert.equal(isCommand(cmd("addExchange", { currency: "KRW", amount: 10000, krwPerUnit: 1 })), false);
+  assert.equal(isCommand(cmd("addTripItem", {
+    tripId: "t1", title: "점심", start: "2026-12-15T12:00+09:00", end: "2026-12-15T13:00+09:00",
+    mode: "subway", minutes: 20, plannedSpendKRW: 25000,
+  })), true);
+  assert.equal(isCommand(cmd("updateTripItem", { tripId: "t1", itemId: "i1", mode: "walk", minutes: 12, plannedSpendKRW: 0 })), true);
+
+  const planV2 = {
+    format: "bokki-trip", version: 2, tripId: "t1", title: "도쿄", mode: "merge", baseRevision: "rev-old",
+    items: [{ id: "i2", type: "meal", title: "라멘", start: "2026-12-15T12:00+09:00" }],
+  };
+  assert.equal(isTripPlan(planV2), true);
+  assert.equal(isTripPlan({ ...planV2, mode: "append" }), false);
+
+  // savePlan: baseRevision이 현재 앱 상태의 tripPlans[].revision과 다르면 409 stale_revision.
+  const kv = new Map();
+  kv.set("app:m1", JSON.stringify({ tripPlans: [{ tripId: "t1", revision: "rev-new", items: [] }] }));
+  const okCounter = { call: async () => ({ ok: true }) };
+  const ctx = {
+    master: "m1", now: Date.now(),
+    env: { USER_STATE: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response(JSON.stringify({ ok: true })) }) } },
+    state: okCounter,
+    store: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } },
+  };
+  const stale = await savePlan(ctx, planV2);
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).error, "stale_revision");
+
+  const ok = await savePlan(ctx, { ...planV2, baseRevision: "rev-new" });
+  assert.equal(ok.status, 201);
+});

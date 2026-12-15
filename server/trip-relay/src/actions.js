@@ -147,6 +147,17 @@ registry
     },
     check: (v) => v.currency !== "KRW",
   })
+  .add("addExchange", {
+    tool: "add_exchange", title: "Add a foreign currency exchange", destructive: false, since: 422,
+    description: "Record a foreign cash exchange (FIFO lot used by cash spending in that currency). date is optional (default today, YYYY-MM-DD).",
+    fields: {
+      currency: f.match(/^[A-Z]{3}$/, "ISO 4217 code, not KRW").required_(),
+      amount: f.amount(1e10, "Foreign cash received").required_(),
+      krwPerUnit: f.amount(1e7, "KRW per one unit of the currency").required_(),
+      date: f.date("Exchange date, YYYY-MM-DD (optional, default today)"),
+    },
+    check: (v) => v.currency !== "KRW",
+  })
   .add("setPaymentSource", {
     tool: "set_payment_source", title: "Switch a payment alert app on or off", since: SINCE,
     description: "Choose what the ledger keeps from one app's payment alerts (get_app_state settings.paymentSources): expense and income switches, or remove:true "
@@ -208,6 +219,7 @@ registry
 // 2묶음: 일정.
 const TRIP_ITEM_KINDS = ["flight", "lodging", "meal", "cafe", "sight", "photo", "shopping", "activity", "rest", "sleep", "transfer", "other"];
 const TRIP_STATUSES = ["booked", "planned", "tentative"];
+const TRIP_LEG_MODES = ["walk", "transit", "subway", "bus", "train", "taxi", "car", "flight"];
 const after = (start, end) => !given(start) || !given(end) || Date.parse(end) > Date.parse(start);
 registry
   .add("planQuickAction", {
@@ -222,6 +234,7 @@ registry
   .add("addTripItem", {
     tool: "add_trip_item", title: "Add a timed trip item", destructive: false, since: SINCE,
     description: "Add one timed item (a flight, a meal, a sight) to a trip's plan (tripId from get_app_state trips). A plan for the same time is created with it. "
+      + "Optional mode/minutes describe travel from the previous stop and plannedSpendKRW sets the expected cost. "
       + "The new itemId shows up in get_activity trips[].items[]. Undoable.",
     fields: {
       tripId: f.ref("Trip id").required_(),
@@ -231,13 +244,16 @@ registry
       kind: f.oneOf(TRIP_ITEM_KINDS, "Kind of item, default activity"),
       note: f.text(500, "Note"),
       status: f.oneOf(TRIP_STATUSES, "booked, planned or tentative, default planned. tentative makes it a puzzle piece the user fits into the plan"),
+      mode: f.oneOf(TRIP_LEG_MODES, "Travel mode from the previous item"),
+      minutes: f.integer(1, 2880, "Travel minutes from the previous item"),
+      plannedSpendKRW: f.amount(1e10, "Expected spend in KRW"),
     },
     check: (v) => after(v.start, v.end),
   })
   .add("updateTripItem", {
     tool: "update_trip_item", title: "Edit a timed trip item", since: SINCE,
-    description: "Change a timed trip item (tripId and itemId from get_activity trips[].items[]): title, kind, start, end or note. Moving start alone keeps the length. "
-      + "Its linked plan and map pin follow. Give at least one field. Undoable.",
+    description: "Change a timed trip item (tripId and itemId from get_activity trips[].items[]): title, kind, start, end, note, mode, minutes, or plannedSpendKRW (0 clears). "
+      + "Moving start alone keeps the length. Its linked plan and map pin follow. Give at least one field. Undoable.",
     fields: {
       tripId: f.ref("Trip id").required_(),
       itemId: f.ref("Item id").required_(),
@@ -246,8 +262,11 @@ registry
       end: f.instant("New end"),
       kind: f.oneOf(TRIP_ITEM_KINDS, "New kind"),
       note: f.text(500, "New note"),
+      mode: f.oneOf(TRIP_LEG_MODES, "Travel mode from the previous item"),
+      minutes: f.integer(1, 2880, "Travel minutes from the previous item"),
+      plannedSpendKRW: f.number(0, 1e10, "Expected spend in KRW (0 clears)"),
     },
-    check: (v) => anyOf(v, ["title", "start", "end", "kind", "note"]) && after(v.start, v.end),
+    check: (v) => anyOf(v, ["title", "start", "end", "kind", "note", "mode", "minutes", "plannedSpendKRW"]) && after(v.start, v.end),
   })
   .add("deleteTripItem", {
     tool: "delete_trip_item", title: "Delete a timed trip item", since: SINCE,

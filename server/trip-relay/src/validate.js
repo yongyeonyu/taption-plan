@@ -29,9 +29,12 @@ const isClock = (v) => isInstant(v) || isTime(v);
 
 // Same contract the app reads: format "bokki-trip", version 1, a tripId and at least one item.
 export function isTripPlan(value) {
-  return value?.format === "bokki-trip" && value?.version === 1 && typeof value?.tripId === "string"
+  return value?.format === "bokki-trip" && (value?.version === 1 || value?.version === 2)
+    && typeof value?.tripId === "string" && value.tripId.trim().length > 0 && value.tripId.length <= 100
     && typeof value?.title === "string" && Array.isArray(value?.items) && value.items.length > 0
-    && value.items.length <= 500;
+    && value.items.length <= 500
+    && (value.mode === undefined || value.mode === "merge" || value.mode === "replace")
+    && (value.baseRevision === undefined || (typeof value.baseRevision === "string" && value.baseRevision.trim().length > 0 && value.baseRevision.length <= 64));
 }
 
 // 하루들 외에 선택 칸 goals·trips·placeBook을 받는다(AIR1110A03). 서버는 내용을 해석하지 않고 그대로 잠가 둔다.

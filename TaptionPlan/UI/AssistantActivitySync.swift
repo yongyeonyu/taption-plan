@@ -319,7 +319,10 @@ extension AssistantOperations.AddTripItem: AssistantOperation {
             || settings.travelPlanStops.contains { $0.tripID == tripID }
         guard known else { return .rejected("no_trip") }
         guard !model.isSharedTrip(tripID) else { return .rejected("shared_trip") }
-        guard let itemID = await model.addTripItem(tripID: tripID, kind: kind, title: title, start: start, end: end, offsetSeconds: offset, note: note),
+        guard let itemID = await model.addTripItem(
+            tripID: tripID, kind: kind, title: title, start: start, end: end, offsetSeconds: offset, note: note,
+            plannedSpendKRW: plannedSpendKRW, travelMode: modeName, travelMinutes: minutes
+        ),
               let item = model.snapshot.settings.travelTripItems?.first(where: { $0.tripID == tripID && $0.itemID == itemID })
         else { return .rejected("trip_failed") }
         // 조각(미정)이나 예약으로 올라온 일정은 상태를 함께 정한다(AIT1116A01).
@@ -343,10 +346,18 @@ extension AssistantOperations.UpdateTripItem: AssistantOperation {
         let newEnd = end ?? (start == nil ? item.end : newStart.addingTimeInterval(item.end.timeIntervalSince(item.start)))
         guard newEnd > newStart else { return .rejected("invalid_time") }
         let newKind = kind ?? TripImportItem.Kind(rawValue: item.kind) ?? .other
+        let newSpend: Double? = plannedSpendKRW.map { $0 > 0 ? $0 : nil } ?? item.plannedSpendKRW
+        let newMode = modeName ?? item.travelMode
+        let newMinutes = minutes ?? item.travelMinutes
         let same = (title ?? item.title) == item.title && newStart == item.start && newEnd == item.end && newKind.rawValue == item.kind
-            && (note ?? item.note) == item.note
+            && (note ?? item.note) == item.note && newSpend == item.plannedSpendKRW && newMode == item.travelMode && newMinutes == item.travelMinutes
         guard !same else { return .rejected("no_change") }
-        guard await model.updateTripItem(tripID: tripID, itemID: itemID, kind: newKind, title: title ?? item.title, start: newStart, end: newEnd, note: note),
+        let style: (colorHex: String?, plannedSpendKRW: Double?)? = plannedSpendKRW != nil ? (item.colorHex, newSpend) : nil
+        let travel: (mode: String?, minutes: Int?)? = (modeName != nil || minutes != nil) ? (modeName, minutes) : nil
+        guard await model.updateTripItem(
+            tripID: tripID, itemID: itemID, kind: newKind, title: title ?? item.title, start: newStart, end: newEnd,
+            note: note, style: style, travel: travel
+        ),
               let updated = current() else { return .rejected("trip_failed") }
         return AssistantEditResult(before: AssistantOperations.describe(item), after: AssistantOperations.describe(updated))
     }

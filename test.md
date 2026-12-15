@@ -7,7 +7,7 @@
 ### AI·PCC
 
 - AGT1208A01 · 앱이 `sessionId`를 실어 보내 세션 잇기(지금 앱은 요청마다 새 세션), 실제 모델로 「이번 주말 여행 정리해줘」 한 요청에 조회 → 검색 → 초안 확인 · 코드, 대표 몫(모델 자격 증명) · 서버는 2026-12-08 배포(MRG1208A03), 아래 상세
-- TAR1204A01·TAR1204A02·TAR1204A03 · 실제 AI로 `get_trip` → `update_trip_item` 왕복과 `result`·`unplanned` 확인, 계획 대비 실제(`days`)·지출 요약(`spend`) 칸, `send_trip_plan` v2, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 실기기 · 서버는 2026-12-05 배포(MRG1206A01), 아래 상세
+- TAR1204A01·TAR1204A02·TAR1204A03 · `get_trip` 지갑(`spend`)·빈 시간(`freeSlots`), `add/update_trip_item` 수단·분·금액, `add_exchange`, `send_trip_plan` v2 merge·판 번호는 TAR1215A01 완료(서버 배포 전). 남은 것: 실제 AI 왕복 확인, `get_trip_compare`·`confirm_trip_item`, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 실기기, 대표 몫(서버 배포) · 아래 상세
 - AIX1114A01·RMN1114A25·PKG1114A10·PKG1114A19 · AI 코드 패키지 이동이 P4 3단계에서 멈춤. 대표가 (가)/(나)를 고른 뒤 4·5단계. P13(옛 KV 일 코드·옛 별칭·옛 키 걷기)은 옛 빌드가 다 빠진 뒤 · 대표 결정, 코드 · `docs/AI_SERVER_PLAN.md` 「P4의 남은 순서」, 아래 상세
 - ACX1112A01 · Claude Code MCP로 `get_app_state`·새 명령을 끝까지 한 번, `openScreen` 눈 확인. 여행 모드·급여용 모델 API는 「다음에」 · 실기기, 대표 결정(나중) · DEC1214A01, ACX1214A01
 - PCC1118A01 · Apple PCC 승인 대기. 승인 뒤 entitlement·스위치(`isPrivateCloudComputeEnabled`)·`PRIVACY.md` 한 줄을 같은 커밋에, 지원 기기 확인, 지출·일정 초안·하루 요약 연결 · 자료 대기(승인), 코드 · `docs/AI_SERVER_PLAN.md`, 아래 상세
@@ -119,7 +119,7 @@
 
 #### TAR1204A01·TAR1204A02·TAR1204A03 · AI가 여행을 읽고 부분 수정 (2026-12-04)
 - 원인: 연결한 AI가 여행을 쓰기만 하고 전체 계획·실제 결과를 읽지 못해 일부만 고치지 못했다(`docs/TRAVEL_PLAN.md` 8-2).
-- 한 것: 앱 상태 `tripPlans`, MCP `list_trips`·`get_trip`, 일정별 `result`, 여행별 `unplanned`. 앱 시험 통과(DRL1213A05 전체 시험), 서버 2026-12-05 배포(MRG1206A01).
+- 한 것: 앱 상태 `tripPlans`, MCP `list_trips`·`get_trip`, 일정별 `result`, 여행별 `unplanned`. 앱 시험 통과(DRL1213A05 전체 시험), 서버 2026-12-05 배포(MRG1206A01). 2026-12-15(TAR1215A01): `get_trip` 지갑(`spend`)·날별 빈 시간(`freeSlots`), `add/update_trip_item` 이동 수단·분·예상 지출, `add_exchange`, `send_trip_plan` v2(`merge`·`baseRevision` 409 및 앱 거절·여행지/통화/일정 예상 지출) 구현·시험 통과(서버 배포 전).
 - 남은 것: 실제 AI 왕복, `days`·`spend` 칸, `send_trip_plan` v2(merge·baseRevision·통째 되돌리기)·`get_trip_compare`, 연결·확정·환전 명령, OpenAPI, 교통편 찾기.
 - 검증 기준: 실제 AI로 `get_trip` → `update_trip_item` 왕복이 앱에 반영되고 「AI가 한 일」에서 되돌려짐.
 
@@ -372,6 +372,22 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### TAR1215A01 · 여행 AI-우선 원칙 명문화 및 AI 여행 연결 v2 핵심 구현 (2026-12-15, 맥·시뮬레이터)
+- 대표 결정(2026-12-15): 「이 앱은 AI와 대화하면서 계획한 여행을 보여주고 세부적으로 다듬는 것이 목적. 큰 틀은 무조건 AI와 작업해야 함」을 `AGENTS.md` 4절과 `docs/TRAVEL_PLAN.md` 1절에 명문화.
+- `get_trip` 읽기 확장(`TaptionPlan/UI/AssistantActivityExtras.swift`, `server/trip-relay/src/mcp.js`): `AssistantAppState.TripPlan`에 `spend`(방금 구현한 `LedgerTripWallet` 직결: 예산·쓴 돈·남은 돈·현금/카드 지출·카드 잔액·통화별 `pockets`)와 `freeSlots`(날별 08:00~22:00 중 60분 이상 빈 시간, `tentative`·`sleep` 제외) 추가.
+- 일정 세부 수정·환전 명령(`Packages/TaptionAssistant`, `TaptionPlan/UI/TripImportSheet.swift`·`AssistantActivitySync.swift`, `TaptionPlan/Core/LedgerMessageRules.swift`, `server/trip-relay/src/actions.js`·`test/fixtures/actions.json`):
+  - `addTripItem`·`updateTripItem`에 `mode`(`walk|transit|subway|bus|train|taxi|car|flight`)·`minutes`(1~2880)·`plannedSpendKRW` 추가.
+  - `addExchange`(`since: 422`, `currency`·`amount`·`krwPerUnit`·`date?`) 추가 → `LedgerBook.saveExchange` 선입선출 지갑에 즉시 적재.
+  - 12개 언어 번역(`환전 기록 더하기|Add currency exchange`) 추가·`l10n` 재생성(실패 0).
+- `send_trip_plan` v2(`server/trip-relay/src/{validate,store,mcp}.js`, `TaptionPlan/UI/TripImportModel.swift`·`TripImportSheet.swift`):
+  - `bokki-trip` v2(`version: 2`, v1 하위 호환), `mode: "merge"`(기본, AI가 안 보낸 기존 일정 보존) | `"replace"`, `baseRevision` 검사(서버 `409 stale_revision` + 앱 `applyTripImport` 판 번호 대조 거절), 여행지 `destination`·`currency`, 일정 `plannedSpendKRW`·`parentItemId` 지원.
+- 시험:
+  - `Packages/TaptionAssistant` (`swift test`): 전 스위트 통과, 0건 실패(`AssistantOperationTableTests` 신규 `addExchange`·`mode`/`minutes`/`plannedSpendKRW` 포함).
+  - `server/trip-relay` (`npm test`): **602건 통과**, 0건 실패(`actions.json` 매니페스트 일치, `addExchange`·세부 필드·`send_trip_plan` v2 `409 stale_revision` 포함).
+  - 시뮬레이터 단위 시험(iPhone 17, `-parallel-testing-enabled NO`, 로그 `build/validation/TAR1215A01/ai-trip-v2-4.log`): `AssistantCommandEditTests`(36건, 신규 `testAITripV2SpendFreeSlotsExchangeDetailsAndMerge` 및 갱신된 동작 지문 포함) + `AssistantPhase3Tests`(61건) + `TripItemStatusTests`(13건) = **110건 실행, 110건 통과, 0건 실패**.
+  - 정적 점검: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0(긴 문구 7).
+- 확인 안 한 것: 전체 `TaptionPlanTests` 스위트 재실행, 실제 AI 클라이언트 MCP 왕복, 중계 서버 배포(D2·D3·`paymentMethod`·`TAR1215A01`), 원격 푸시.
 
 ### TRP1215A01·TRP1215A02 · 여행 가계부 지갑(U10)·현금/카드 분리·AI `paymentMethod`·공유 여행 방 환불 연결 (2026-12-15, 맥·시뮬레이터)
 - 대표 결정(2026-12-15): ① 지갑 환율은 선입선출(FIFO) 유지 + 지갑에 통화별 가중평균 참고 단가 표시 ② 여행 돈 표시줄(`TravelMoneyBar`)은 한 줄 컴팩트 칩(메인 + 여행지 통화 현금 + 카드 잔액 + `+N`) ③ `paymentMethod(cash|card)`는 AI 명령·중계 서버(`validate.js`·`mcp.js`·`openapi.js`)까지 함께 반영.

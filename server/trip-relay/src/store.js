@@ -57,6 +57,14 @@ export async function listNames(kv, prefix) {
 
 export async function savePlan(ctx, value) {
   if (!isTripPlan(value)) return json({ error: "not_trip_plan" }, 422);
+  // TAR1215A01: baseRevision이 있으면 앱의 최신 판과 대조해 낡은 계획 덮어쓰기를 막는다.
+  if (value.baseRevision) {
+    const state = await appState(ctx);
+    const current = (state?.tripPlans ?? []).find((item) => item.tripId === value.tripId);
+    if (current && current.revision !== value.baseRevision) {
+      return json({ error: "stale_revision", revision: current.revision }, 409);
+    }
+  }
   const charge = await chargeWrites(ctx.env, ctx.state, 1, ctx.now);
   if (!charge.ok) return overBudget(charge);
   await ctx.store.put(planName(ctx), JSON.stringify(value), { expirationTtl: PLAN_TTL_SECONDS });

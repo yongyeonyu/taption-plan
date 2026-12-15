@@ -95,10 +95,12 @@ test("actions: the fixture the app checks against is the registry's manifest", (
   const direct = ["lowerShareLevel", "raiseShareLevel", "shortenRetention", "extendRetention", "turnOffHealth", "openBackup"];
   const next = ["setPlaceKind", "setMapActivityColor"];
   const acc = ["splitRecord", "setStayPlace"];
+  const tar = ["addExchange"];
   for (const action of fixture.actions) {
-    const expected = direct.includes(action.action) ? 343 : next.includes(action.action) ? 344 : acc.includes(action.action) ? 421 : 341;
+    const expected = direct.includes(action.action) ? 343 : next.includes(action.action) ? 344 : acc.includes(action.action) ? 421 : tar.includes(action.action) ? 422 : 341;
     assert.equal(action.since, expected, action.action);
   }
+  assert.deepEqual(fixture.actions.filter((a) => a.since === 422).map((a) => a.action), tar);
   assert.deepEqual(fixture.actions.filter((a) => a.since === 421).map((a) => a.action), acc);
   assert.deepEqual(fixture.actions.filter((a) => a.since === 344).map((a) => a.action), next);
   assert.deepEqual(fixture.actions.filter((a) => a.since === 343).map((a) => a.action), direct);

@@ -3,33 +3,39 @@ import SwiftUI
 import TaptionPlanCore
 
 extension AppModel {
-    /// AI 여행을 반영한다. 같은 여행이 있으면 지우고 새로 넣는다(대표 결정: 바뀐 것 표시 후 교체). 손으로 넣은 일정은 남긴다.
-    /// 반영하지 못하면 false. 그때는 서버에 도착한 계획을 지우지 않는다(REV1110A06).
+    /// AI 여행을 반영한다. v2 `merge` 모드는 AI가 보내지 않은 기존 일정을 모두 보존하고, `replace`는 손으로 넣은 일정만 남긴다.
+    /// `baseRevision`이 있으면 현재 여행 계획의 판 번호와 대조해 다르면 거절(false)한다(TAR1215A01).
     @discardableResult
     func applyTripImport(_ incoming: TripImportPlan) async -> Bool {
         // 함께 쓰는 여행은 통째로 갈아 끼우지 않는다(TSH1114A26).
         guard acceptsDataMutation(), !rejectsSharedTripEdit(incoming.tripID) else { return false }
+        let existingForTrip = (snapshot.settings.travelTripItems ?? []).filter { $0.tripID == incoming.tripID }
+        if let expectedRevision = incoming.baseRevision, !existingForTrip.isEmpty {
+            let sortedExisting = existingForTrip.sorted { $0.start == $1.start ? $0.itemID < $1.itemID : $0.start < $1.start }
+            let rows = sortedExisting.prefix(AssistantTripPlans.itemLimit).map { AssistantTripPlans.item(from: $0, mask: { text, limit in String(text.prefix(limit)) }) }
+            if AssistantTripPlans.revision(rows) != expectedRevision { return false }
+        }
         // 다시 가져온 계획에 상태가 없으면 사용자가 정한 상태를 지킨다.
         let plan = incoming.keepingUserStatus(from: snapshot.settings.travelTripItems ?? [])
-        // 손으로 넣은 일정은 AI가 같은 번호로 보내지 않는 한 일정·핀·계획 기록을 그대로 둔다(TVQ1112A01).
         let incomingIDs = Set(plan.items.map(\.id))
-        let handAdded = (snapshot.settings.travelTripItems ?? []).filter {
-            $0.tripID == plan.tripID && TripImportDiff.isHandAdded(itemID: $0.itemID) && !incomingIDs.contains($0.itemID)
+        // merge 모드는 AI가 보내지 않은 모든 기존 일정을 보존하고, replace 모드는 손으로 넣은 일정만 보존한다.
+        let preserved = existingForTrip.filter {
+            !incomingIDs.contains($0.itemID) && (plan.mode == .merge || TripImportDiff.isHandAdded(itemID: $0.itemID))
         }
-        let handAddedIDs = Set(handAdded.map(\.itemID))
-        func isKeptStop(_ stop: TravelPlanStop) -> Bool { stop.tripID == plan.tripID && stop.itemID.map(handAddedIDs.contains) == true }
+        let preservedIDs = Set(preserved.map(\.itemID))
+        func isKeptStop(_ stop: TravelPlanStop) -> Bool { stop.tripID == plan.tripID && stop.itemID.map(preservedIDs.contains) == true }
         // 핀이 없는 일정(수면·좌표 없음)도 계획이 있으니 여행 일정 쪽 planID까지 함께 지운다.
         let oldPlanIDs = Set(
             snapshot.settings.travelPlanStops.filter { $0.tripID == plan.tripID && !isKeptStop($0) }.compactMap(\.planID)
-                + (snapshot.settings.travelTripItems ?? []).filter { $0.tripID == plan.tripID && !handAddedIDs.contains($0.itemID) }.compactMap(\.planID)
-        ).subtracting(handAdded.compactMap(\.planID))
+                + existingForTrip.filter { !preservedIDs.contains($0.itemID) }.compactMap(\.planID)
+        ).subtracting(preserved.compactMap(\.planID))
         snapshot.settings.travelPlanStops = TravelPlanSchedule.renumbered(snapshot.settings.travelPlanStops.filter { $0.tripID != plan.tripID || isKeptStop($0) })
         await deletePlans(Array(oldPlanIDs))
         let calendar = Calendar.autoupdatingCurrent
         var stops = snapshot.settings.travelPlanStops
         // 같은 여행을 다시 가져와도 손으로 정한 색·예상 지출은 일정 번호로 이어 준다(TVU1113A01).
-        let kept = Dictionary((snapshot.settings.travelTripItems ?? []).filter { $0.tripID == plan.tripID }.map { ($0.itemID, $0) }) { first, _ in first }
-        var tripItems = (snapshot.settings.travelTripItems ?? []).filter { $0.tripID != plan.tripID } + handAdded
+        let kept = Dictionary(existingForTrip.map { ($0.itemID, $0) }) { first, _ in first }
+        var tripItems = (snapshot.settings.travelTripItems ?? []).filter { $0.tripID != plan.tripID } + preserved
         for item in plan.items {
             let planID = addPlan(
                 title: item.title,
@@ -44,7 +50,9 @@ extension AppModel {
                 startOffsetSeconds: item.timeZone.secondsFromGMT(for: item.start),
                 endOffsetSeconds: item.endTimeZone.secondsFromGMT(for: item.end), planID: planID, status: visitStatus(item, kept),
                 note: Self.cleanTripNote(item.note), // 손으로 넣는 메모와 같은 500자 한도(공유 방이 받는 한도)
-                colorHex: kept[item.id]?.colorHex, plannedSpendKRW: kept[item.id]?.plannedSpendKRW, parentItemID: kept[item.id]?.parentItemID,
+                colorHex: kept[item.id]?.colorHex,
+                plannedSpendKRW: TravelTripItem.cleanPlannedSpend(item.plannedSpendKRW ?? kept[item.id]?.plannedSpendKRW),
+                parentItemID: item.parentItemID ?? kept[item.id]?.parentItemID,
                 travelMode: TripLegMode(raw: item.travelMode)?.rawValue,
                 travelMinutes: item.travelMinutes.flatMap { (1...2_880).contains($0) ? Int($0.rounded()) : nil }
             ))
@@ -59,8 +67,13 @@ extension AppModel {
         }
         snapshot.settings.travelPlanStops = stops
         snapshot.settings.travelTripItems = tripItems.isEmpty ? nil : tripItems
-        // 여행 이름과 기간을 여행 단위에 남긴다(TVA1111A01). 사용자가 정한 여행지·통화는 그대로 둔다.
-        let trips = TravelTripDirectory.upserting(snapshot.settings.travelTrips ?? [], id: plan.tripID, title: plan.title, items: tripItems)
+        // 여행 이름과 기간을 여행 단위에 남긴다(TVA1111A01). v2 여행지·통화는 비어 있을 때 채운다.
+        var trips = TravelTripDirectory.upserting(snapshot.settings.travelTrips ?? [], id: plan.tripID, title: plan.title, items: tripItems)
+        if let index = trips.firstIndex(where: { $0.id == plan.tripID }) {
+            if trips[index].countryCode == nil, let country = plan.countryCode { trips[index].countryCode = country }
+            if trips[index].regionName == nil, let region = plan.regionName { trips[index].regionName = region }
+            if trips[index].currencyCode == nil, let currency = plan.currencyCode { trips[index].currencyCode = currency }
+        }
         snapshot.settings.travelTrips = trips.isEmpty ? nil : trips
         return await persist()
     }
@@ -206,7 +219,8 @@ extension AppModel {
     func addTripItem(
         tripID: String, kind: TripImportItem.Kind, title: String, start: Date, end: Date, offsetSeconds: Int, endOffsetSeconds: Int? = nil,
         place: TravelItemPlace? = nil, note: String = "", colorHex: String? = nil, plannedSpendKRW: Double? = nil,
-        itemID restoredID: String? = nil, parentItemID: String? = nil, flight: TravelFlightFields? = nil
+        itemID restoredID: String? = nil, parentItemID: String? = nil, flight: TravelFlightFields? = nil,
+        travelMode: String? = nil, travelMinutes: Int? = nil
     ) async -> String? {
         guard acceptsDataMutation(), !tripID.isEmpty, end > start else { return nil }
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -222,7 +236,9 @@ extension AppModel {
             startOffsetSeconds: offsetSeconds, endOffsetSeconds: endOffsetSeconds ?? offsetSeconds, planID: planID,
             note: Self.cleanTripNote(note),
             colorHex: TravelTripItem.cleanColorHex(colorHex), plannedSpendKRW: TravelTripItem.cleanPlannedSpend(plannedSpendKRW),
-            parentItemID: parentItemID
+            parentItemID: parentItemID,
+            travelMode: TripLegMode(raw: travelMode)?.rawValue,
+            travelMinutes: travelMinutes.flatMap { (1...2_880).contains($0) ? $0 : nil }
         )
         if let flight { added.apply(flight) }
         let items = (snapshot.settings.travelTripItems ?? []) + [added]
@@ -269,7 +285,9 @@ extension AppModel {
     func updateTripItem(
         tripID: String, itemID: String, kind: TripImportItem.Kind, title: String, start: Date, end: Date,
         place: TravelItemPlace? = nil, replacesPlace: Bool = false, note: String? = nil,
-        style: (colorHex: String?, plannedSpendKRW: Double?)? = nil, calendar: Calendar = .autoupdatingCurrent
+        style: (colorHex: String?, plannedSpendKRW: Double?)? = nil,
+        travel: (mode: String?, minutes: Int?)? = nil,
+        calendar: Calendar = .autoupdatingCurrent
     ) async -> Bool {
         var items = snapshot.settings.travelTripItems ?? []
         guard end > start, let index = items.firstIndex(where: { $0.tripID == tripID && $0.itemID == itemID }) else { return false }
@@ -285,6 +303,10 @@ extension AppModel {
         if let style {
             items[index].colorHex = TravelTripItem.cleanColorHex(style.colorHex)
             items[index].plannedSpendKRW = TravelTripItem.cleanPlannedSpend(style.plannedSpendKRW)
+        }
+        if let travel {
+            if let mode = travel.mode { items[index].travelMode = TripLegMode(raw: mode)?.rawValue }
+            if let minutes = travel.minutes { items[index].travelMinutes = (1...2_880).contains(minutes) ? minutes : nil }
         }
         if let planID = items[index].planID, let planIndex = snapshot.plans.firstIndex(where: { $0.id == planID }) {
             guard !snapshot.plans[planIndex].isFixed else { return false }

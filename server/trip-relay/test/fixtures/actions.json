@@ -31,6 +31,23 @@
       ]
     },
     {
+      "action": "addExchange",
+      "tool": "add_exchange",
+      "destructive": false,
+      "since": 422,
+      "fields": [
+        "currency",
+        "amount",
+        "krwPerUnit",
+        "date"
+      ],
+      "required": [
+        "currency",
+        "amount",
+        "krwPerUnit"
+      ]
+    },
+    {
       "action": "setPaymentSource",
       "tool": "set_payment_source",
       "destructive": true,
@@ -130,7 +147,10 @@
         "end",
         "kind",
         "note",
-        "status"
+        "status",
+        "mode",
+        "minutes",
+        "plannedSpendKRW"
       ],
       "required": [
         "tripId",
@@ -151,7 +171,10 @@
         "start",
         "end",
         "kind",
-        "note"
+        "note",
+        "mode",
+        "minutes",
+        "plannedSpendKRW"
       ],
       "required": [
         "tripId",

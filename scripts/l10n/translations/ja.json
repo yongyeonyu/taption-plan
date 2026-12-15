@@ -6839,6 +6839,7 @@
 "환산 시급|Hourly": "換算時給",
 "환율 직접 정하기|Set exchange rates": "為替レートを自分で決める",
 "환율을 몰라요. 아래에 직접 넣어 주세요.|Rate unknown. Enter it below.": "為替レートが分かりません。下に直接入力してください。",
+"환전 기록 더하기|Add currency exchange": "両替記録を追加",
 "환전 기록|Exchanges": "両替の記録",
 "환전한 금액 ({0}, 비우면 환율만)|Amount exchanged ({0}, blank = rate only)": "両替した金額（{0}、空欄ならレートのみ）",
 "환전한 돈으로 셈해요: 1 {0} = {1}원 · 남은 돈 {2} {3}|Using exchanged cash: 1 {0} = ₩{1} · {2} {3} left": "両替したお金で計算中: 1 {0} = ₩{1} · 残り {2} {3}",
