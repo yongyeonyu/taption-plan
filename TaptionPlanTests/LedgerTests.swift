@@ -2090,13 +2090,16 @@ final class LedgerDecodeSafetyTests: XCTestCase {
         entry.shareChosen = true
         entry.refundOf = UUID() // TRP1214A01
         entry.paymentMethod = .card // TRP1215A01
+        entry.splitMode = .percent // TRP1215A05
+        entry.shareWeights = [LedgerTrip.me: 60, "A": 40] // TRP1215A05
         let data = try JSONEncoder().encode(entry)
         XCTAssertEqual(try keyCount(data), Mirror(reflecting: entry).children.count, "새 칸이 생겼으면 이 시험 기록에도 채우고 디코더에도 더한다")
         XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: data), entry)
 
-        let trip = LedgerTrip(id: "t1", name: "오사카", start: Date(timeIntervalSinceReferenceDate: 800_000_000), end: Date(timeIntervalSinceReferenceDate: 800_259_200),
+        var trip = LedgerTrip(id: "t1", name: "오사카", start: Date(timeIntervalSinceReferenceDate: 800_000_000), end: Date(timeIntervalSinceReferenceDate: 800_259_200),
                               budgetKRW: 500_000, members: ["A", "B"], fundingDate: Date(timeIntervalSinceReferenceDate: 799_990_000),
                               settlementKRW: -20_000, settlementDate: Date(timeIntervalSinceReferenceDate: 800_300_000))
+        trip.checks = ["A>@me": 20_000] // TRP1215A06
         let tripData = try JSONEncoder().encode(trip)
         XCTAssertEqual(try keyCount(tripData), Mirror(reflecting: trip).children.count, "새 칸이 생겼으면 이 시험 여행에도 채우고 디코더에도 더한다")
         XCTAssertEqual(try JSONDecoder().decode(LedgerTrip.self, from: tripData), trip)
@@ -3224,4 +3227,71 @@ final class LedgerBookExchangePropertyTests: XCTestCase {
         }
     }
 }
+
+/// 여행 가계부 나머지 단위(U3 참여자 고정·U4 금액/퍼센트 비고 내보내기·U6 환율 없음·U7 송금 체크/공유 글, TRP1215A03~A06).
+@MainActor
+final class LedgerTripExtrasTests: XCTestCase {
+    private let base = Date(timeIntervalSince1970: 1_794_000_000)
+
+    func testSavingTripWithAddedMemberSnapshotsPastImplicitEveryoneExpenses() async {
+        let book = LedgerBook(store: { nil })
+        let trip = LedgerTrip(id: "trip-u3", name: "부산", start: base, end: base.addingTimeInterval(2 * 86_400), members: ["A"])
+        await book.saveTrip(trip, now: base)
+
+        let dinner = LedgerEntry(occurredAt: base.addingTimeInterval(3_600), amount: 40_000, amountKRW: 40_000, title: "회", payer: LedgerTrip.me, tripID: trip.id)
+        _ = await book.save(dinner)
+
+        // 둘째 날 동행 B를 추가한다 → 첫날 「다 같이」 지출은 나·A 두 명으로 고정돼야 한다.
+        var expanded = trip
+        expanded.members = ["A", "B"]
+        await book.saveTrip(expanded, now: base.addingTimeInterval(86_400))
+
+        let savedDinner = try? XCTUnwrap(book.entries.first { $0.id == dinner.id })
+        XCTAssertEqual(savedDinner?.shareNames, [LedgerTrip.me, "A"])
+        XCTAssertEqual(savedDinner?.shareChosen, true)
+
+        let sheet = LedgerTripMath.sheet(expanded, entries: book.entries)
+        XCTAssertEqual(sheet.myCost, 20_000)
+        XCTAssertEqual(sheet.balances["A"], -20_000)
+        XCTAssertEqual(sheet.balances["B"], 0)
+    }
+
+    func testWeightedSplitExportAddsDetailToNoteWithoutAddingColumns() {
+        let entry = LedgerEntry(
+            occurredAt: base, amount: 30_000, amountKRW: 30_000, title: "저녁",
+            payer: LedgerTrip.me, tripID: "trip-u4",
+            shareNames: [LedgerTrip.me, "A"], splitMode: .percent,
+            shareWeights: [LedgerTrip.me: 70, "A": 30]
+        )
+        let note = LedgerStandard.note(entry, language: .korean)
+        XCTAssertTrue(note.contains("70%"))
+        XCTAssertTrue(note.contains("30%"))
+        XCTAssertEqual(LedgerStandard.header(.korean).count, 8, "CSV·엑셀 열 수는 8열 그대로 유지한다")
+    }
+
+    func testToggleSettlementCheckPersistsAndShareTextUsesKoreanParticlesAndFooter() async {
+        let book = LedgerBook(store: { nil })
+        let trip = LedgerTrip(id: "trip-u7", name: "제주", start: base, end: base.addingTimeInterval(86_400), members: ["민수"])
+        await book.saveTrip(trip, now: base)
+        let spend = LedgerEntry(occurredAt: base, amount: 20_000, amountKRW: 20_000, title: "점심", payer: LedgerTrip.me, tripID: trip.id)
+        _ = await book.save(spend)
+
+        let transfer = LedgerTripSheet.Transfer(from: "민수", to: LedgerTrip.me, amountKRW: 10_000)
+        await book.toggleSettlementCheck(tripID: trip.id, transfer: transfer)
+
+        let updatedTrip = book.trip(trip.id)!
+        let sheet = LedgerTripMath.sheet(updatedTrip, entries: book.entries)
+        XCTAssertEqual(LedgerSettlementCheck.status(for: transfer, checks: updatedTrip.checks), .checked)
+
+        let text = LedgerTripSettlementShare.text(trip: updatedTrip, sheet: sheet, missingRateCount: 0, language: .korean)
+        XCTAssertTrue(text.contains("민수가 나에게"))
+        XCTAssertTrue(text.contains("송금 완료"))
+        XCTAssertTrue(text.contains("BOKKI Plan에서 계산했어요."))
+
+        let enText = LedgerTripSettlementShare.text(trip: updatedTrip, sheet: sheet, missingRateCount: 1, language: .english)
+        XCTAssertTrue(enText.contains("Calculated with BOKKI Plan."))
+        XCTAssertTrue(enText.contains("1 expenses missing exchange rate"))
+    }
+}
+
 

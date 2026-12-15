@@ -20,7 +20,7 @@
 ### 가계부·통행료
 
 - LTR1204A01 · 하루 카드·위젯 합계가 가계부 달 화면과 같은 기준(일상 + 여행 내 몫)인지 점검, 가계부 화면 눈 확인, 「○○ 여행 여행 경비」 겹침 고침 재확인 · 코드, 실기기 · LTR1214A01·LTR1214A02, 아래 상세
-- TRP1111A01 · U10 지갑·현금/카드 분리·AI `paymentMethod`(TRP1215A01, 서버 배포 전) 및 공유 여행 방 환불 연결(TRP1215A02) 끝. 남은 정산 이식 단위: U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 · 코드, 대표 몫(서버 `paymentMethod` 배포) · TRP1214A01·TRP1215A01·TRP1215A02, DEC1214A01(공금 U9는 안 함), `docs/TRAVEL_PLAN.md`
+- TRP1111A01 · 여행 가계부 핵심 이식 끝(U1·U2·U5·U10·U6·U3·U4·U7, TRP1214A01·TRP1215A01~A06). 남은 것: 중계 서버 `paymentMethod` 배포(대표 몫)와 후순위 U11~U13(해외 카드 청구액·쿠폰, 여행 예산 Live Activity, 한국어 음성 지출 파서) · 대표 몫(서버 배포), 추후 코드 · TRP1214A01·TRP1215A01~A06, DEC1214A01(공금 U9는 안 함), `docs/TRAVEL_PLAN.md`
 - TAU1110A01 · 여행 자동화의 가계부 이후 단계: 시차·택스리펀드·교통카드·귀국 정산(숙소 칸은 STY1129A01에서 만듦) · 코드 · 지시서 사본 `build/validation/TAU1110A01/`
 
 ### 여행·공유
@@ -372,6 +372,28 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### TRP1215A03~A06 · 여행 가계부 나머지 4개 단위(U6 환율 없음 경고 · U3 참여자 고정 · U4 금액/퍼센트 나누기 · U7 송금 체크/공유 글/정산표 카드) (2026-12-15, 맥·시뮬레이터)
+- **U6 환율 없음 경고(`TRP1215A03`)**:
+  - `LedgerTripMath.missingRateEntries(tripID:entries:)` 추가(취소·이체·원화 제외, 외화 `amountKRW == nil` 지출만 시각순 반환).
+  - `LedgerTripView` 정산 위 `LedgerMissingRateSection`(「환율을 몰라 빠진 지출 N건」, 「환율 다시 받기」 `refreshRates`+`fillMissingKRW`+`syncTrip`, 항목별 눌러 `LedgerEntryForm`에서 직접 환율 입력) 및 `LedgerTripRow` 「환율 없음」 표시 추가. 저장 스키마 변경 없음.
+- **U3 참여자 고정(`TRP1215A04`)**:
+  - `LedgerTripMath.snapshotImplicitParticipants(trip:entries:)` 추가(`effectiveShareNames == nil` 암묵적 「다 같이」 지출만 당시 `trip.everyone`으로 고정하고 `shareChosen = true`).
+  - `LedgerBook.storeTrip`(`TaptionPlan/Core/LedgerTrips.swift`)에서 `old.members != trip.members`일 때(공유 방 제외) 직전 참여자 고정 후 저장.
+- **U4 금액·퍼센트 나누기(`TRP1215A05`)**:
+  - `LedgerEntry`에 선택 칸 `splitMode`(`.even`/`.exact`/`.percent`)·`shareWeights: [String: Double]?` 및 안전 디코드 추가(`Packages/TaptionLedgerCore/Sources/TaptionLedgerCore/LedgerCore.swift`).
+  - `LedgerSplit.validateWeights`(전원 값, 퍼센트 `±0.005`, 금액 최소 화폐 단위 절반)와 `LedgerSplit.shares`(합이 넘으면 비율 축소, 외화·부분 환불 비례 환산, 나머지는 결제자에게) 구현 후 `LedgerTripMath.sheet`와 `LedgerTripRollups.myWonShare`에 일괄 연결.
+  - `LedgerShareSection`·`LedgerEntryForm`에 「똑같이 / 금액 / 퍼센트」 선택·참여자별 입력·실시간 합계 검증 연결(공유 방 지출은 균등 유지). `LedgerSummary.splitText` 갱신으로 CSV·엑셀 열 수를 늘리지 않고 비고 칸에 내역 반영.
+- **U7 송금 체크·공유 글·정산표 카드(`TRP1215A06`)**:
+  - `LedgerTrip`에 선택 칸 `checks: [String: Double]?` 및 안전 디코드 추가.
+  - `LedgerSettlementExtras.swift`(`LedgerSettlementCheck`·`LedgerKoreanParticle`·`LedgerSettlementShareText`) 추가: 체크 상태(`.unchecked`/`.checked`/`.amountChanged(checkedKRW:)`), 한국어 받침 조사(`이/가`·`을/를`·`은/는`), 카톡 공유 글 및 12개 언어 `"BOKKI Plan에서 계산했어요."` 문구.
+  - `LedgerBook.toggleSettlementCheck`, `LedgerTripSheetSection`(송금 줄 체크 토글·「금액 바뀜」 표시·글 복사·글 공유·정산표 카드 PNG 공유), `LedgerTripSettlementCard` + `LedgerTripSettlementShare`(`ImageRenderer` 3배 PNG) 구현.
+- 번역: 28개 문구 12개 언어 번역·`scripts/l10n/check.py` 실패 0(긴 문구 7)·`generate.py` 반영.
+- 시험:
+  - `swift test --package-path Packages/TaptionLedgerCore`: **47건 실행(XCTest 39 + Swift Testing `LedgerSettlementExtrasTests` 8), 47건 통과, 0건 실패**.
+  - 시뮬레이터 단위 시험(iPhone 17 `99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, `-parallel-testing-enabled NO`, 로그 `build/validation/TRP1215A03/ledger-tests-2.log`): `LedgerDecodeSafetyTests`(7, `testEveryFieldSurvivesARoundTrip`에 `splitMode`·`shareWeights`·`checks` 반영) + `LedgerTests`(47) + `LedgerTripExtrasTests`(3) + `TripShareLedgerTests`(16) = **73건 실행, 73건 통과, 0건 실패**.
+  - 정적 점검: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과(`LedgerTripView.swift` 1,110줄 ≤ 1,200), `scripts/check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0.
+- 확인 안 한 것: 전체 `TaptionPlanTests`·`TaptionPlanUITests` 실행, 시뮬레이터/실기기 화면 눈 확인(PNG 카드·송금 체크·환율 경고), 원격 푸시.
 
 ### TUX1215A01 · 여행 첫 화면·새 여행 AI 기본 진입 흐름 (2026-12-15, 맥·시뮬레이터)
 - 대표 시안 확정(2026-12-15 A안):

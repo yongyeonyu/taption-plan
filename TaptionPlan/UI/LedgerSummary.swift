@@ -156,12 +156,26 @@ struct LedgerSummary: Equatable {
         return sheet.data()
     }
 
+    @MainActor
     static func splitText(_ entry: LedgerEntry, language: MapHomeLanguage) -> String {
         guard entry.tripID != nil, entry.transfer == nil else { return entry.payer ?? "" }
         guard entry.kind == .expense else {
             return entry.payer.map { language.text("\($0)에게 받음", "from \($0)") } ?? ""
         }
         let payer = LedgerName.display(entry.payer ?? LedgerTrip.me, language)
+        if let mode = entry.splitMode, mode != .even, let weights = entry.shareWeights, !weights.isEmpty {
+            let names = entry.effectiveShareNames ?? weights.keys.sorted()
+            let parts: [String] = names.compactMap { name in
+                guard let value = weights[name] else { return nil }
+                let label = LedgerName.display(name, language)
+                switch mode {
+                case .even: return nil
+                case .percent: return "\(label) \(LedgerEntryForm.plain(value))%"
+                case .exact: return "\(label) \(LedgerMoney.text(value, currency: entry.currency, language: language))"
+                }
+            }
+            if !parts.isEmpty { return "\(payer) · " + parts.joined(separator: "·") }
+        }
         guard let names = entry.effectiveShareNames else { return language.text("\(payer) · 다 같이", "\(payer) · everyone") }
         return "\(payer) · " + names.map { LedgerName.display($0, language) }.joined(separator: "·")
     }
@@ -366,6 +380,171 @@ struct LedgerSummaryPanel: View {
             imageURL = url
         } catch {
             message = language.text("이미지를 만들지 못했어요.", "Couldn't make the image.")
+        }
+    }
+}
+
+/// 여행 정산 공유 글·PNG 카드 생성(U7, TRP1215A06).
+@MainActor
+enum LedgerTripSettlementShare {
+    static func dateRange(_ trip: LedgerTrip) -> String {
+        let format = Date.FormatStyle(date: .abbreviated, time: .omitted)
+        return "\(trip.start.formatted(format)) – \(trip.end.formatted(format))"
+    }
+
+    static func text(
+        trip: LedgerTrip,
+        sheet: LedgerTripSheet,
+        missingRateCount: Int,
+        language: MapHomeLanguage
+    ) -> String {
+        let missingNote: String? = missingRateCount > 0
+            ? language.text("환율을 몰라 빠진 지출 \(missingRateCount)건", "\(missingRateCount) expenses missing exchange rate")
+            : nil
+        let labels = LedgerSettlementShareText.Labels(
+            titleSuffix: language.text("정산", "Settle up"),
+            sharedTotalLabel: language.text("다 같이 쓴 돈", "Spent together"),
+            myShareLabel: language.text("내 몫", "My share"),
+            nothingToSettle: language.text("주고받을 돈이 없어요.", "Nothing to settle."),
+            checkedTag: language.text("송금 완료", "Paid"),
+            amountChangedTag: language.text("금액 바뀜", "Amount changed"),
+            missingRateNote: missingNote,
+            footer: language.text("BOKKI Plan에서 계산했어요.", "Calculated with BOKKI Plan."),
+            useKoreanParticles: language == .korean
+        )
+        return LedgerSettlementShareText.build(
+            trip: trip,
+            sheet: sheet,
+            dateRange: dateRange(trip),
+            displayName: { LedgerName.display($0, language) },
+            formatKRW: { LedgerMoney.text($0, language: language) },
+            labels: labels
+        )
+    }
+
+    /// 정산표 PNG 카드(앱 글꼴, 3배 해상도)를 임시 파일로 만든다.
+    static func renderCardPNG(
+        trip: LedgerTrip,
+        sheet: LedgerTripSheet,
+        missingRateCount: Int,
+        language: MapHomeLanguage
+    ) -> URL? {
+        let card = LedgerTripSettlementCard(
+            trip: trip, sheet: sheet, missingRateCount: missingRateCount, language: language
+        )
+        .frame(width: 390)
+        .padding(16)
+        .background(Color.tpBackground)
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 3
+        guard let image = renderer.uiImage, let data = image.pngData() else { return nil }
+        let safeID = trip.id.replacingOccurrences(of: "/", with: "_")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("BOKKI-settle-\(safeID).png")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+}
+
+/// 카톡·메신저 공유용 정산표 카드(U7, TRP1215A06).
+struct LedgerTripSettlementCard: View {
+    let trip: LedgerTrip
+    let sheet: LedgerTripSheet
+    let missingRateCount: Int
+    let language: MapHomeLanguage
+
+    var body: some View {
+        let checked = LedgerSettlementCheck.checkedCount(transfers: sheet.transfers, checks: trip.checks)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(language.text("\(trip.name) 정산표", "\(trip.name) settlement"))
+                    .font(.taptionFixed(size: 20, weight: .bold))
+                    .foregroundStyle(Color.tpInk)
+                Text(LedgerTripSettlementShare.dateRange(trip))
+                    .font(.taptionFixed(size: 12))
+                    .foregroundStyle(Color.tpSecondary)
+            }
+            HStack(spacing: 12) {
+                metric(language.text("다 같이 쓴 돈", "Spent together"), LedgerMoney.text(sheet.sharedTotal, language: language))
+                metric(language.text("내 몫", "My share"), LedgerMoney.text(sheet.myCost, language: language))
+                if !sheet.transfers.isEmpty {
+                    metric(language.text("송금 완료", "Paid"), "\(checked)/\(sheet.transfers.count)")
+                }
+            }
+            if missingRateCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.tpDanger)
+                    Text(language.text("환율을 몰라 빠진 지출 \(missingRateCount)건", "\(missingRateCount) expenses missing exchange rate"))
+                        .font(.taptionFixed(size: 12))
+                        .foregroundStyle(Color.tpDanger)
+                }
+            }
+            Divider()
+            if sheet.transfers.isEmpty {
+                Text(language.text("주고받을 돈이 없어요.", "Nothing to settle."))
+                    .font(.taptionFixed(size: 13))
+                    .foregroundStyle(Color.tpSecondary)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(sheet.transfers.enumerated()), id: \.offset) { _, transfer in
+                        let status = LedgerSettlementCheck.status(for: transfer, checks: trip.checks)
+                        HStack(spacing: 8) {
+                            Image(systemName: statusIcon(status))
+                                .foregroundStyle(statusColor(status))
+                                .font(.taptionFixed(size: 14))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(LedgerName.display(transfer.from, language)) → \(LedgerName.display(transfer.to, language))")
+                                    .font(.taptionFixed(size: 14, weight: .semibold))
+                                    .foregroundStyle(Color.tpInk)
+                                if case .amountChanged(let previous) = status {
+                                    Text(language.text("금액 바뀜 (이전 \(LedgerMoney.text(previous, language: language)))", "Amount changed (was \(LedgerMoney.text(previous, language: language)))"))
+                                        .font(.taptionFixed(size: 11))
+                                        .foregroundStyle(Color.tpDanger)
+                                }
+                            }
+                            Spacer()
+                            Text(LedgerMoney.text(transfer.amountKRW, language: language))
+                                .font(.taptionFixed(size: 14, weight: .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(status == .checked ? Color.tpSecondary : Color.tpInk)
+                        }
+                    }
+                }
+            }
+            Divider()
+            Text(language.text("BOKKI Plan에서 계산했어요.", "Calculated with BOKKI Plan."))
+                .font(.taptionFixed(size: 11))
+                .foregroundStyle(Color.tpSecondary)
+        }
+        .padding(18)
+        .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
+    }
+
+    private func metric(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.taptionFixed(size: 11)).foregroundStyle(Color.tpSecondary)
+            Text(value).font(.taptionFixed(size: 14, weight: .semibold)).foregroundStyle(Color.tpInk)
+                .monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func statusIcon(_ status: LedgerSettlementCheck.Status) -> String {
+        switch status {
+        case .unchecked: "circle"
+        case .checked: "checkmark.circle.fill"
+        case .amountChanged: "exclamationmark.circle.fill"
+        }
+    }
+
+    private func statusColor(_ status: LedgerSettlementCheck.Status) -> Color {
+        switch status {
+        case .unchecked: Color.tpSecondary
+        case .checked: Color.tpPositive
+        case .amountChanged: Color.tpDanger
         }
     }
 }

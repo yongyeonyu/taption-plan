@@ -432,7 +432,17 @@ struct LedgerEntryForm: View {
                 if let tripID = entry.tripID, entry.kind == .expense, TripShareLedger.handles(entry) {
                     TripShareExpenseScopePicker(language: language, tripID: tripID, entry: entry, isNew: isNew, scope: $shareScope, payer: $entry.payer, shareNames: chosenShareNames, failure: $shareFailure)
                 } else if let members, entry.kind == .expense, entry.transfer == nil {
-                    LedgerShareSection(language: language, members: members, payer: $entry.payer, shareNames: chosenShareNames)
+                    LedgerShareSection(
+                        language: language,
+                        members: members,
+                        totalAmount: LedgerNumber.parse(amountText) ?? entry.amount,
+                        currency: entry.currency,
+                        allowsWeightedSplit: true,
+                        payer: $entry.payer,
+                        shareNames: chosenShareNames,
+                        splitMode: $entry.splitMode,
+                        shareWeights: $entry.shareWeights
+                    )
                 } else if let members, !members.isEmpty, entry.kind == .income, entry.transfer == nil, entry.refundOf == nil {
                     LedgerIncomeFromSection(language: language, members: members, payer: $entry.payer)
                 }
@@ -620,7 +630,20 @@ struct LedgerEntryForm: View {
     }
 
     private var isValid: Bool {
-        (LedgerNumber.parse(amountText) ?? 0) > 0 && !entry.title.trimmingCharacters(in: .whitespaces).isEmpty
+        guard let amount = LedgerNumber.parse(amountText), amount > 0,
+              !entry.title.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        if let members, entry.kind == .expense, entry.transfer == nil,
+           !(entry.tripID.map(TripShareStore.shared.isShared) ?? false),
+           let mode = entry.splitMode, mode != .even {
+            let sharers = entry.effectiveShareNames ?? ([LedgerTrip.me] + members)
+            if sharers.count >= 2 {
+                return LedgerSplit.validateWeights(
+                    mode: mode, totalAmount: amount, currency: entry.currency,
+                    among: sharers, weights: entry.shareWeights
+                ) == .valid
+            }
+        }
+        return true
     }
 
     private func save() {
@@ -641,6 +664,15 @@ struct LedgerEntryForm: View {
         }
         // 환불 연결은 여행 수입에만 둔다(TRP1111A01 U5). 지출로 바꾸거나 여행에서 빼면 연결을 지운다.
         if entry.kind != .income || entry.tripID == nil || entry.transfer != nil { entry.refundOf = nil }
+        // 금액·퍼센트 나누기 가중치는 여행 지출 2명 이상일 때만 남긴다(TRP1215A05 U4).
+        let activeSharers = entry.effectiveShareNames ?? (members.map { [LedgerTrip.me] + $0 } ?? [LedgerTrip.me])
+        if entry.kind != .expense || entry.tripID == nil || entry.transfer != nil || activeSharers.count < 2 || entry.splitMode == .even {
+            entry.splitMode = nil
+            entry.shareWeights = nil
+        } else if let mode = entry.splitMode, mode != .even, let weights = entry.shareWeights {
+            let keep = Set(activeSharers)
+            entry.shareWeights = weights.filter { keep.contains($0.key) }
+        }
         let saved = entry
         // PHG1208A01: 금액·가게 이름·메모는 넣지 않는다(동작 이름만).
         PlanAnalytics.feature(.ledger_entry, isNew ? "add" : "edit")

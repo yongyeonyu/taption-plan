@@ -16,6 +16,7 @@ struct LedgerTripView: View {
     var body: some View {
         if let trip = book.trip(tripID) {
             let entries = book.tripEntries(tripID).sorted { $0.occurredAt < $1.occurredAt }
+            let missingRates = LedgerTripMath.missingRateEntries(tripID: tripID, entries: book.entries)
             let sheet = LedgerTripMath.sheet(trip, entries: book.entries)
             let preferredCurrency = AppModel.live?.settings.travelTrips?.first { $0.id == trip.id }?.currencyCode
             let wallet = LedgerTripWallet.make(
@@ -44,12 +45,15 @@ struct LedgerTripView: View {
                             }
                     }
                 }
+                if !missingRates.isEmpty {
+                    LedgerMissingRateSection(tripID: tripID, entries: missingRates, language: language, editing: $editing)
+                }
                 if TripShareStore.shared.isShared(tripID), let model = TripShareStore.shared.model {
                     // 함께 쓰는 여행: 내 기준 정산 대신 모두가 같은 결과를 보는 공유 정산과 일행의 공개 지출(TSH1114A26).
                     TripShareOpenExpensesSection(language: language, tripID: tripID)
                     TripShareSettlementSection(model: model, language: language, tripID: tripID)
                 } else {
-                    LedgerTripSheetSection(trip: trip, sheet: sheet, language: language)
+                    LedgerTripSheetSection(trip: trip, sheet: sheet, missingRateCount: missingRates.count, language: language)
                 }
                 LedgerLeftoverSection(trip: trip, language: language, selling: $selling)
             }
@@ -177,9 +181,17 @@ struct LedgerTripRow: View {
                 Text(detail).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
             Spacer()
-            Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                .fontWeight(TaptionWeight.emphasis).monospacedDigit()
-                .foregroundStyle(entry.kind == .expense ? Color.tpInk : Color.tpPositive)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
+                    .fontWeight(TaptionWeight.emphasis).monospacedDigit()
+                    .foregroundStyle(entry.kind == .expense ? Color.tpInk : Color.tpPositive)
+                if entry.kind == .expense, entry.transfer == nil, entry.canceledAt == nil,
+                   entry.currency.uppercased() != "KRW", entry.amountKRW == nil {
+                    Text(language.text("환율 없음", "No rate"))
+                        .font(.taptionStyle(.caption2))
+                        .foregroundStyle(Color.tpDanger)
+                }
+            }
         }
     }
 
@@ -192,8 +204,79 @@ struct LedgerTripRow: View {
             if names == [LedgerTrip.me] { return language.text("나만", "Only me") }
             return names.map { LedgerName.display($0, language) }.joined(separator: "·")
         }()
+        let splitTag: String = switch entry.splitMode {
+        case .exact: " · " + language.text("금액 나누기", "Exact split")
+        case .percent: " · " + language.text("비율 나누기", "Percent split")
+        case .even, nil: ""
+        }
         let method = entry.effectivePaymentMethod == .card ? " · " + language.text("카드", "Card") : ""
-        return language.text("\(time) · \(payer) 냄 · \(share)", "\(time) · \(payer) paid · \(share)") + method
+        return language.text("\(time) · \(payer) 냄 · \(share)", "\(time) · \(payer) paid · \(share)") + splitTag + method
+    }
+}
+
+/// 환율이 비어 정산·합계에서 0원으로 빠진 외화 지출 경고(U6, TRP1215A03).
+struct LedgerMissingRateSection: View {
+    let tripID: String
+    let entries: [LedgerEntry]
+    let language: MapHomeLanguage
+    @Binding var editing: LedgerEntry?
+    @State private var isRefreshing = false
+    @State private var retryFailed = false
+    private var book: LedgerBook { .shared }
+
+    var body: some View {
+        Section {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Color.tpDanger)
+                Text(language.text("환율을 몰라 빠진 지출 \(entries.count)건", "\(entries.count) expenses missing exchange rate"))
+                    .fontWeight(TaptionWeight.heading)
+                    .foregroundStyle(Color.tpDanger)
+            }
+            .accessibilityIdentifier("ledgerMissingRateWarning")
+            Button {
+                retryRates()
+            } label: {
+                HStack {
+                    Label(language.text("환율 다시 받기", "Retry fetching rates"), systemImage: "arrow.clockwise")
+                    if isRefreshing {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(isRefreshing)
+            .accessibilityIdentifier("ledgerMissingRateRetry")
+            ForEach(entries) { entry in
+                Button { editing = entry } label: {
+                    LabeledContent {
+                        Text(LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.tpDanger)
+                    } label: {
+                        Text(entry.title).foregroundStyle(Color.tpInk)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        } footer: {
+            Text(retryFailed
+                 ? language.text("환율을 가져오지 못했어요. 항목을 눌러 직접 환율을 넣어 주세요.", "Couldn't fetch rates. Tap an item to enter a rate manually.")
+                 : language.text("원화 환산이 없는 지출은 합계와 정산에서 0원으로 계산돼요. 환율을 다시 받거나 항목을 눌러 직접 넣을 수 있어요.", "Expenses without a KRW rate count as 0 in totals and settlement. Retry fetching rates or tap an item to enter one manually."))
+        }
+    }
+
+    private func retryRates() {
+        isRefreshing = true
+        retryFailed = false
+        Task {
+            await book.refreshRates()
+            await book.fillMissingKRW()
+            await book.syncTrip(tripID)
+            let stillMissing = LedgerTripMath.missingRateEntries(tripID: tripID, entries: book.entries)
+            retryFailed = !stillMissing.isEmpty
+            isRefreshing = false
+        }
     }
 }
 
@@ -285,12 +368,21 @@ enum LedgerName {
 }
 
 /// 맨 아래 내 기준 대차대조와 정산(대표 결정: 「A에게 줄 돈 −3만」「B에게 받을 돈 +2만」).
+/// U7(TRP1215A06): 송금 체크·금액 바뀜 표시, 카톡 공유 글 복사/공유, PNG 정산표 카드 공유.
 struct LedgerTripSheetSection: View {
     let trip: LedgerTrip
     let sheet: LedgerTripSheet
+    var missingRateCount: Int = 0
     let language: MapHomeLanguage
+    @State private var cardURL: URL?
+    @State private var copiedText = false
+    @State private var cardFailed = false
+    private var book: LedgerBook { .shared }
 
     var body: some View {
+        let shareText = LedgerTripSettlementShare.text(
+            trip: trip, sheet: sheet, missingRateCount: missingRateCount, language: language
+        )
         Section {
             line(language.text("일상에서 받은 예산", "Budget from daily"), sheet.budget)
             if sheet.otherIncome > 0 { line(language.text("그 밖의 수입", "Other income"), sheet.otherIncome) }
@@ -310,23 +402,135 @@ struct LedgerTripSheetSection: View {
                 Text(language.text("주고받을 돈이 없어요.", "Nothing to settle.")).foregroundStyle(Color.tpSecondary)
             }
             ForEach(Array(sheet.mine.enumerated()), id: \.offset) { _, transfer in
-                if transfer.to == LedgerTrip.me {
-                    line(language.text("\(transfer.from)에게 받을 돈", "From \(transfer.from)"), transfer.amountKRW)
-                } else {
-                    line(language.text("\(transfer.to)에게 줄 돈", "To \(transfer.to)"), -transfer.amountKRW)
-                }
+                transferCheckRow(
+                    transfer: transfer,
+                    title: transfer.to == LedgerTrip.me
+                        ? language.text("\(transfer.from)에게 받을 돈", "From \(transfer.from)")
+                        : language.text("\(transfer.to)에게 줄 돈", "To \(transfer.to)"),
+                    signedAmount: transfer.to == LedgerTrip.me ? transfer.amountKRW : -transfer.amountKRW,
+                    secondary: false
+                )
             }
             line(sheet.leftover >= 0 ? language.text("정산 뒤 일상으로 돌아갈 돈", "Back to daily after settling") : language.text("일상에서 더 보낼 돈", "More from daily"),
                  sheet.leftover, bold: true)
             ForEach(Array(sheet.transfers.filter { $0.from != LedgerTrip.me && $0.to != LedgerTrip.me }.enumerated()), id: \.offset) { _, transfer in
-                Text(language.text("\(transfer.from) → \(transfer.to) \(LedgerMoney.text(transfer.amountKRW, language: language))", "\(transfer.from) → \(transfer.to) \(LedgerMoney.text(transfer.amountKRW, language: language))"))
-                    .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
+                transferCheckRow(
+                    transfer: transfer,
+                    title: "\(transfer.from) → \(transfer.to)",
+                    signedAmount: transfer.amountKRW,
+                    secondary: true
+                )
+            }
+            if !sheet.transfers.isEmpty || sheet.sharedTotal > 0 {
+                HStack(spacing: TaptionSpacing.x3) {
+                    Button {
+                        UIPasteboard.general.string = shareText
+                        copiedText = true
+                    } label: {
+                        Label(
+                            copiedText ? language.text("복사했어요", "Copied") : language.text("글 복사", "Copy text"),
+                            systemImage: copiedText ? "checkmark" : "doc.on.doc"
+                        )
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("ledgerSettleCopyText")
+                    ShareLink(item: shareText) {
+                        Label(language.text("글 공유", "Share text"), systemImage: "square.and.arrow.up")
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("ledgerSettleShareText")
+                    Button {
+                        if let url = LedgerTripSettlementShare.renderCardPNG(
+                            trip: trip, sheet: sheet, missingRateCount: missingRateCount, language: language
+                        ) {
+                            cardFailed = false
+                            cardURL = url
+                        } else {
+                            cardFailed = true
+                        }
+                    } label: {
+                        Label(language.text("정산표 카드", "Card PNG"), systemImage: "photo")
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("ledgerSettleShareCard")
+                }
+                .buttonStyle(.borderless)
+                .tint(Color.tpAccent)
+                if cardFailed {
+                    Text(language.text("정산표 카드를 만들지 못했어요.", "Couldn't make the settlement card."))
+                        .font(.taptionStyle(.caption))
+                        .foregroundStyle(Color.tpDanger)
+                }
             }
         } header: {
             Text(language.text("정산(내 기준)", "Settle up (for me)"))
                 .tpSectionHeader()
         } footer: {
-            Text(language.text("여행이 끝난 다음 날 남은 돈은 일상으로 돌아가고, 모자라면 일상에서 더 보내요.", "The day after the trip, leftovers go back to daily; a shortfall is topped up from daily."))
+            Text(language.text("송금 줄을 눌러 완료 표시를 남길 수 있어요. 여행이 끝난 다음 날 남은 돈은 일상으로 돌아가고, 모자라면 일상에서 더 보내요.", "Tap a transfer to mark it paid. The day after the trip, leftovers go back to daily; a shortfall is topped up from daily."))
+        }
+        .sheet(item: $cardURL) { url in MapHomeShareSheet(url: url) }
+    }
+
+    @ViewBuilder
+    private func transferCheckRow(
+        transfer: LedgerTripSheet.Transfer,
+        title: String,
+        signedAmount: Double,
+        secondary: Bool
+    ) -> some View {
+        let status = LedgerSettlementCheck.status(for: transfer, checks: trip.checks)
+        Button {
+            Task { await book.toggleSettlementCheck(tripID: trip.id, transfer: transfer) }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: checkIcon(status))
+                    .foregroundStyle(checkColor(status))
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(secondary ? .taptionStyle(.caption) : .taptionStyle(.subheadline))
+                        .foregroundStyle(status == .checked || secondary ? Color.tpSecondary : Color.tpInk)
+                        .strikethrough(status == .checked)
+                    if case .amountChanged(let previous) = status {
+                        Text(language.text("금액 바뀜 (이전 \(LedgerMoney.text(previous, language: language)))", "Amount changed (was \(LedgerMoney.text(previous, language: language)))"))
+                            .font(.taptionStyle(.caption2))
+                            .foregroundStyle(Color.tpDanger)
+                    } else if status == .checked {
+                        Text(language.text("송금 완료", "Paid"))
+                            .font(.taptionStyle(.caption2))
+                            .foregroundStyle(Color.tpPositive)
+                    }
+                }
+                Spacer()
+                Text((!secondary && signedAmount > 0 ? "+" : "") + LedgerMoney.text(signedAmount, language: language))
+                    .font(secondary ? .taptionStyle(.caption) : .taptionStyle(.subheadline))
+                    .monospacedDigit()
+                    .foregroundStyle(
+                        status == .checked
+                            ? Color.tpSecondary
+                            : secondary
+                                ? Color.tpSecondary
+                                : (signedAmount < 0 ? Color.tpDanger : (signedAmount > 0 ? Color.tpPositive : Color.tpInk))
+                    )
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func checkIcon(_ status: LedgerSettlementCheck.Status) -> String {
+        switch status {
+        case .unchecked: "circle"
+        case .checked: "checkmark.circle.fill"
+        case .amountChanged: "exclamationmark.circle.fill"
+        }
+    }
+
+    private func checkColor(_ status: LedgerSettlementCheck.Status) -> Color {
+        switch status {
+        case .unchecked: Color.tpSecondary
+        case .checked: Color.tpPositive
+        case .amountChanged: Color.tpDanger
         }
     }
 
@@ -523,18 +727,53 @@ struct LedgerRefundOfSection: View {
     }
 }
 
-/// 여행 지출의 「낸 사람」과 「누구 몫」(대표 결정: 공금 없이 「다 같이」는 n분의 1).
+/// 여행 지출의 「낸 사람」과 「누구 몫」(대표 결정: 공금 없이 「다 같이」는 n분의 1, U4 금액·퍼센트 나누기 지원).
 struct LedgerShareSection: View {
     let language: MapHomeLanguage
     let members: [String]
+    var totalAmount: Double = 0
+    var currency: String = "KRW"
+    var allowsWeightedSplit: Bool = false
     @Binding var payer: String?
     @Binding var shareNames: [String]?
+    @Binding var splitMode: LedgerEntry.SplitMode?
+    @Binding var shareWeights: [String: Double]?
+
+    init(
+        language: MapHomeLanguage,
+        members: [String],
+        totalAmount: Double = 0,
+        currency: String = "KRW",
+        allowsWeightedSplit: Bool = false,
+        payer: Binding<String?>,
+        shareNames: Binding<[String]?>,
+        splitMode: Binding<LedgerEntry.SplitMode?> = .constant(nil),
+        shareWeights: Binding<[String: Double]?> = .constant(nil)
+    ) {
+        self.language = language
+        self.members = members
+        self.totalAmount = totalAmount
+        self.currency = currency
+        self.allowsWeightedSplit = allowsWeightedSplit
+        self._payer = payer
+        self._shareNames = shareNames
+        self._splitMode = splitMode
+        self._shareWeights = shareWeights
+    }
 
     private enum Mode: Hashable { case me, everyone, pick }
 
     private var mode: Mode {
         guard let names = shareNames else { return .everyone }
         return names == [LedgerTrip.me] ? .me : .pick
+    }
+
+    private var activeSharers: [String] {
+        shareNames ?? ([LedgerTrip.me] + members)
+    }
+
+    private var effectiveSplitMode: LedgerEntry.SplitMode {
+        splitMode ?? .even
     }
 
     var body: some View {
@@ -544,9 +783,17 @@ struct LedgerShareSection: View {
             }
             Picker(language.text("누구 몫", "For whom"), selection: Binding(get: { mode }, set: { next in
                 switch next {
-                case .me: shareNames = [LedgerTrip.me]
-                case .everyone: shareNames = nil
-                case .pick: shareNames = [LedgerTrip.me] + members
+                case .me:
+                    shareNames = [LedgerTrip.me]
+                    splitMode = nil
+                    shareWeights = nil
+                case .everyone:
+                    shareNames = nil
+                    if effectiveSplitMode != .even { syncWeights(for: [LedgerTrip.me] + members, mode: effectiveSplitMode) }
+                case .pick:
+                    let all = [LedgerTrip.me] + members
+                    shareNames = all
+                    if effectiveSplitMode != .even { syncWeights(for: all, mode: effectiveSplitMode) }
                 }
             })) {
                 Text(language.text("나만", "Only me")).tag(Mode.me)
@@ -561,17 +808,161 @@ struct LedgerShareSection: View {
                         set: { on in
                             var names = shareNames ?? ([LedgerTrip.me] + members)
                             if on { if !names.contains(name) { names.append(name) } } else { names.removeAll { $0 == name } }
-                            shareNames = names.isEmpty ? [LedgerTrip.me] : names
+                            let next = names.isEmpty ? [LedgerTrip.me] : names
+                            shareNames = next
+                            if next.count < 2 {
+                                splitMode = nil
+                                shareWeights = nil
+                            } else if effectiveSplitMode != .even {
+                                syncWeights(for: next, mode: effectiveSplitMode)
+                            }
                         }
                     ))
+                }
+            }
+            if allowsWeightedSplit, mode != .me, activeSharers.count >= 2 {
+                Picker(language.text("나누는 방법", "Split method"), selection: Binding(
+                    get: { effectiveSplitMode },
+                    set: { next in
+                        if next == .even {
+                            splitMode = nil
+                            shareWeights = nil
+                        } else {
+                            splitMode = next
+                            prefillWeights(for: activeSharers, mode: next)
+                        }
+                    }
+                )) {
+                    Text(language.text("똑같이", "Even")).tag(LedgerEntry.SplitMode.even)
+                    Text(language.text("금액", "Exact")).tag(LedgerEntry.SplitMode.exact)
+                    Text(language.text("퍼센트", "Percent")).tag(LedgerEntry.SplitMode.percent)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("ledgerSplitModePicker")
+
+                if effectiveSplitMode != .even {
+                    ForEach(activeSharers, id: \.self) { name in
+                        HStack {
+                            Text(LedgerName.display(name, language))
+                            Spacer()
+                            TextField(
+                                effectiveSplitMode == .percent ? "0" : LedgerEntryForm.plain(0),
+                                text: weightTextBinding(for: name)
+                            )
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .frame(maxWidth: 120)
+                            Text(effectiveSplitMode == .percent ? "%" : currency)
+                                .foregroundStyle(Color.tpSecondary)
+                        }
+                    }
+                    validationRow
                 }
             }
         } header: {
             Text(language.text("나누기", "Split"))
                 .tpSectionHeader()
         } footer: {
-            Text(language.text("「다 같이」는 n분의 1로 나눠요. 친구가 낸 돈도 넣으면 정산에 들어가요.", "\"Everyone\" splits evenly. Add what friends paid too so settling is right."))
+            Text(language.text("「다 같이」는 n분의 1로 나누고, 금액이나 퍼센트로 사람별 몫을 직접 정할 수도 있어요.", "\"Everyone\" splits evenly, or you can set exact amounts or percentages per person."))
         }
+    }
+
+    @ViewBuilder private var validationRow: some View {
+        let state = LedgerSplit.validateWeights(
+            mode: effectiveSplitMode, totalAmount: totalAmount, currency: currency,
+            among: activeSharers, weights: shareWeights
+        )
+        switch state {
+        case .valid:
+            Label(language.text("합계가 맞아요", "Total matches"), systemImage: "checkmark.circle.fill")
+                .font(.taptionStyle(.caption))
+                .foregroundStyle(Color.tpPositive)
+        case .missingOrInvalid:
+            Text(language.text("참여자마다 값을 넣어 주세요.", "Enter a value for each person."))
+                .font(.taptionStyle(.caption))
+                .foregroundStyle(Color.tpDanger)
+        case .sumMismatch(_, _, let diff):
+            let text: String = {
+                if effectiveSplitMode == .percent {
+                    let amount = LedgerEntryForm.plain((abs(diff) * 100).rounded() / 100)
+                    return diff < 0
+                        ? language.text("\(amount)% 모자라요", "\(amount)% remaining")
+                        : language.text("\(amount)% 넘어요", "\(amount)% over")
+                }
+                let formatted = LedgerMoney.text(abs(diff), currency: currency, language: language)
+                return diff < 0
+                    ? language.text("\(formatted) 모자라요", "\(formatted) remaining")
+                    : language.text("\(formatted) 넘어요", "\(formatted) over")
+            }()
+            Text(text)
+                .font(.taptionStyle(.caption))
+                .foregroundStyle(Color.tpDanger)
+        }
+    }
+
+    private func weightTextBinding(for name: String) -> Binding<String> {
+        Binding(
+            get: {
+                guard let value = shareWeights?[name] else { return "" }
+                return LedgerEntryForm.plain(value)
+            },
+            set: { text in
+                var map = shareWeights ?? [:]
+                let trimmed = text.trimmingCharacters(in: .whitespaces)
+                if trimmed.isEmpty {
+                    map.removeValue(forKey: name)
+                } else if let parsed = LedgerNumber.parse(trimmed), parsed >= 0 {
+                    map[name] = parsed
+                }
+                shareWeights = map.isEmpty ? nil : map
+            }
+        )
+    }
+
+    private func prefillWeights(for sharers: [String], mode: LedgerEntry.SplitMode) {
+        guard !sharers.isEmpty else { return }
+        var map: [String: Double] = [:]
+        switch mode {
+        case .even:
+            shareWeights = nil
+            return
+        case .percent:
+            let base = ((100.0 / Double(sharers.count)) * 100).rounded(.down) / 100
+            for (index, name) in sharers.enumerated() {
+                if index == sharers.count - 1 {
+                    let rest = max(0, ((100.0 - base * Double(sharers.count - 1)) * 100).rounded() / 100)
+                    map[name] = rest
+                } else {
+                    map[name] = base
+                }
+            }
+        case .exact:
+            let total = max(0, totalAmount)
+            let isWhole = LedgerSplit.halfUnit(currency: currency) >= 0.5
+            let scale: Double = isWhole ? 1 : 100
+            let base = ((total / Double(sharers.count)) * scale).rounded(.down) / scale
+            for (index, name) in sharers.enumerated() {
+                if index == sharers.count - 1 {
+                    let rest = max(0, ((total - base * Double(sharers.count - 1)) * scale).rounded() / scale)
+                    map[name] = rest
+                } else {
+                    map[name] = base
+                }
+            }
+        }
+        shareWeights = map
+    }
+
+    private func syncWeights(for sharers: [String], mode: LedgerEntry.SplitMode) {
+        guard var current = shareWeights else {
+            prefillWeights(for: sharers, mode: mode)
+            return
+        }
+        let keep = Set(sharers)
+        current = current.filter { keep.contains($0.key) }
+        for name in sharers where current[name] == nil { current[name] = 0 }
+        shareWeights = current
     }
 }
 

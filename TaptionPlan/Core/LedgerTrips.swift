@@ -58,12 +58,30 @@ extension LedgerBook {
 
     /// 읽기를 마친 장부에 여행을 넣는다. 첫 줄까지 쉬지 않고 바꾼다.
     private func storeTrip(_ trip: LedgerTrip, now: Date, calendar: Calendar) async {
+        // U3 참여자 고정(TRP1215A04): 동행 목록이 바뀌기 직전 암묵적 「다 같이」 지출을 그때 사람으로 고정한다.
+        // 공유 방 여행은 방 참여자·공유 지출 규칙을 따르므로 로컬 장부만 고정한다.
+        if let old = trips.first(where: { $0.id == trip.id }),
+           old.members != trip.members,
+           !TripShareStore.shared.isShared(trip.id) {
+            let frozen = LedgerTripMath.snapshotImplicitParticipants(trip: old, entries: entries)
+            for item in frozen { await save(item) }
+        }
         if let index = trips.firstIndex(where: { $0.id == trip.id }) { trips[index] = trip } else { trips.append(trip) }
         trips.sort { $0.start > $1.start }
         if let store = storeFactory(), let body = try? JSONEncoder().encode(trip), let text = String(data: body, encoding: .utf8) {
             try? await store.upsertRecords([TaptionStoreRecord(id: trip.id, kind: LedgerTrip.kind, updatedAt: .now, origin: .user, isDeleted: false, body: text)])
         }
         await syncTrip(trip.id, now: now, calendar: calendar)
+    }
+
+    /// 여행 정산 송금 체크를 토글해 저장한다(U7, TRP1215A06).
+    func toggleSettlementCheck(tripID: String, transfer: LedgerTripSheet.Transfer) async {
+        _ = await updateTrip(tripID) { trip in
+            let next = LedgerSettlementCheck.toggled(transfer, in: trip.checks)
+            guard next != trip.checks else { return false }
+            trip.checks = next
+            return true
+        }
     }
 
     /// 여행 장부를 지운다(리뷰). 일상↔여행 짝 기록은 지우고, 여행 안 기록은 남겨 일상 장부로 돌아간다.

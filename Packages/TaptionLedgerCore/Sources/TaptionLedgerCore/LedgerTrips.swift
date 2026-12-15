@@ -38,8 +38,10 @@ public struct LedgerTrip: Codable, Equatable, Identifiable, Sendable {
     public var settlementKRW: Double?
     /// 정산 날짜를 고쳤으면 그 날. nil이면 여행 다음 날 아침.
     public var settlementDate: Date?
+    /// 송금 체크 기록(TRP1215A06 U7): `"보내는사람>받는사람"` → 체크했을 때의 원화 금액. 다시 계산한 금액이 다르면 「금액 바뀜」.
+    public var checks: [String: Double]?
 
-    public init(id: String, name: String, start: Date, end: Date, budgetKRW: Double? = nil, members: [String] = [], fundingDate: Date? = nil, settlementKRW: Double? = nil, settlementDate: Date? = nil) {
+    public init(id: String, name: String, start: Date, end: Date, budgetKRW: Double? = nil, members: [String] = [], fundingDate: Date? = nil, settlementKRW: Double? = nil, settlementDate: Date? = nil, checks: [String: Double]? = nil) {
         self.id = id
         self.name = name
         self.start = start
@@ -49,6 +51,7 @@ public struct LedgerTrip: Codable, Equatable, Identifiable, Sendable {
         self.fundingDate = fundingDate
         self.settlementKRW = settlementKRW
         self.settlementDate = settlementDate
+        self.checks = checks
     }
 
     public var everyone: [String] { [Self.me] + members }
@@ -72,6 +75,15 @@ extension LedgerTrip {
         fundingDate = try values.decodeIfPresent(Date.self, forKey: .fundingDate)
         settlementKRW = try values.decodeIfPresent(Double.self, forKey: .settlementKRW)
         settlementDate = try values.decodeIfPresent(Date.self, forKey: .settlementDate)
+        // 송금 체크 값이 이상하면 체크만 버린다(여행은 읽는다, TRP1215A06).
+        do {
+            if let raw = try values.decodeIfPresent([String: Double].self, forKey: .checks) {
+                let clean = raw.filter { $0.value.isFinite && $0.value > 0 }
+                checks = clean.isEmpty ? nil : clean
+            } else {
+                checks = nil
+            }
+        } catch { checks = nil }
     }
 }
 
@@ -164,7 +176,11 @@ public enum LedgerTripMath {
             let sharers = entry.effectiveShareNames ?? everyone
             let split = sharers.isEmpty ? [payer] : sharers
             balances[payer, default: 0] += won
-            for (name, share) in zip(split, LedgerSplit.even(won, among: split, payer: payer)) {
+            let entryShares = LedgerSplit.shares(
+                won, among: split, payer: payer,
+                mode: entry.splitMode, weights: entry.shareWeights, entryAmount: entry.amount
+            )
+            for (name, share) in zip(split, entryShares) {
                 balances[name, default: 0] -= share
                 if name == LedgerTrip.me { myCost += share }
             }
@@ -180,6 +196,36 @@ public enum LedgerTripMath {
             budget: budget, otherIncome: otherIncome, receivedFromOthers: Double(received), settled: settled, myPaid: Double(myPaid), myCost: Double(myCost),
             sharedTotal: Double(shared), balances: balances.mapValues(Double.init), transfers: transfers
         )
+    }
+
+    /// 원화 환산이 비어 정산·합계에서 0원으로 빠진 여행 지출(U6, TRP1215A03).
+    public static func missingRateEntries(tripID: String, entries: [LedgerEntry]) -> [LedgerEntry] {
+        entries
+            .filter {
+                $0.tripID == tripID
+                    && $0.transfer == nil
+                    && $0.canceledAt == nil
+                    && $0.kind == .expense
+                    && $0.currency.uppercased() != "KRW"
+                    && $0.amountKRW == nil
+            }
+            .sorted { $0.occurredAt < $1.occurredAt }
+    }
+
+    /// 동행 목록을 바꾸기 직전에 암묵적 「다 같이」(`effectiveShareNames == nil`) 지출을
+    /// 그때의 `trip.everyone`으로 고정한다(U3, TRP1215A04). 바뀐 기록만 돌려준다.
+    public static func snapshotImplicitParticipants(trip: LedgerTrip, entries: [LedgerEntry]) -> [LedgerEntry] {
+        let participants = trip.everyone
+        return entries.compactMap { entry in
+            guard entry.tripID == trip.id,
+                  entry.transfer == nil,
+                  entry.kind == .expense,
+                  entry.effectiveShareNames == nil else { return nil }
+            var updated = entry
+            updated.shareNames = participants
+            updated.shareChosen = true
+            return updated
+        }
     }
 }
 
@@ -242,8 +288,12 @@ public enum LedgerTripRollups {
         let payer = expense.payer ?? LedgerTrip.me
         let sharers = expense.effectiveShareNames ?? trip.everyone
         let split = sharers.isEmpty ? [payer] : sharers
+        let entryShares = LedgerSplit.shares(
+            totalWon, among: split, payer: payer,
+            mode: expense.splitMode, weights: expense.shareWeights, entryAmount: expense.amount
+        )
         var mine = 0
-        for (name, share) in zip(split, LedgerSplit.even(totalWon, among: split, payer: payer)) where name == LedgerTrip.me { mine += share }
+        for (name, share) in zip(split, entryShares) where name == LedgerTrip.me { mine += share }
         return mine
     }
 
@@ -313,6 +363,124 @@ public enum LedgerSplit {
             left -= 1
         }
         return shares
+    }
+
+    /// 금액 나누기 검증 허용 오차(최소 화폐 단위의 절반, U4 TRP1215A05). 원·엔·동·루피아는 0.5, 소수 통화는 0.005.
+    public static func halfUnit(currency: String) -> Double {
+        switch currency.uppercased() {
+        case "KRW", "JPY", "VND", "IDR", "CLP", "ISK", "HUF", "TWD":
+            return 0.5
+        default:
+            return 0.005
+        }
+    }
+
+    /// 퍼센트 나누기 검증 허용 오차(±0.005%).
+    public static let percentTolerance: Double = 0.005
+
+    /// 나누기 가중치 검증 결과(U4, TRP1215A05).
+    public enum WeightValidation: Equatable, Sendable {
+        case valid
+        /// 일부 참여자의 값이 비었거나 음수·비정상 숫자다.
+        case missingOrInvalid
+        /// 합이 목표와 맞지 않는다(`diff = 합 - 목표`: 음수면 모자람, 양수면 넘침).
+        case sumMismatch(sum: Double, expected: Double, diff: Double)
+    }
+
+    /// 금액·퍼센트 나누기 입력 검증: 전원 값 유무, 음수/NaN 거부, 퍼센트 ±0.005·금액 최소 단위 절반 허용.
+    public static func validateWeights(
+        mode: LedgerEntry.SplitMode?,
+        totalAmount: Double,
+        currency: String = "KRW",
+        among people: [String],
+        weights: [String: Double]?
+    ) -> WeightValidation {
+        guard let mode, mode != .even else { return .valid }
+        guard !people.isEmpty, let weights else { return .missingOrInvalid }
+        var sum = 0.0
+        for person in people {
+            guard let value = weights[person], value.isFinite, value >= 0 else { return .missingOrInvalid }
+            sum += value
+        }
+        switch mode {
+        case .even:
+            return .valid
+        case .percent:
+            let diff = sum - 100.0
+            return abs(diff) <= percentTolerance ? .valid : .sumMismatch(sum: sum, expected: 100.0, diff: diff)
+        case .exact:
+            guard totalAmount.isFinite, totalAmount >= 0 else { return .missingOrInvalid }
+            let diff = sum - totalAmount
+            return abs(diff) <= halfUnit(currency: currency) ? .valid : .sumMismatch(sum: sum, expected: totalAmount, diff: diff)
+        }
+    }
+
+    /// `totalWon`원을 `mode`·`weights`에 따라 원 단위로 나눈다(U4, TRP1215A05).
+    /// - 합이 목표를 넘으면 비율대로 줄이고, 1원 미만 반올림·부족분 나머지는 결제자(목록에 없으면 첫 사람)에게 더한다.
+    /// - 가중치가 비었거나 깨졌으면 안전하게 `even`으로 떨어져 합이 늘 `totalWon`이다.
+    public static func shares(
+        _ totalWon: Int,
+        among people: [String],
+        payer: String,
+        mode: LedgerEntry.SplitMode?,
+        weights: [String: Double]?,
+        entryAmount: Double? = nil
+    ) -> [Int] {
+        guard !people.isEmpty else { return [] }
+        guard totalWon >= 0 else {
+            return shares(-totalWon, among: people, payer: payer, mode: mode, weights: weights, entryAmount: entryAmount).map { -$0 }
+        }
+        guard totalWon > 0 else { return Array(repeating: 0, count: people.count) }
+        guard let mode, mode != .even, let weights else {
+            return even(totalWon, among: people, payer: payer)
+        }
+        var raw: [Double] = []
+        raw.reserveCapacity(people.count)
+        for person in people {
+            guard let value = weights[person], value.isFinite, value >= 0 else {
+                return even(totalWon, among: people, payer: payer)
+            }
+            raw.append(value)
+        }
+        let weightSum = raw.reduce(0, +)
+        guard weightSum > 0, weightSum.isFinite else {
+            return even(totalWon, among: people, payer: payer)
+        }
+
+        let targets: [Double]
+        switch mode {
+        case .even:
+            return even(totalWon, among: people, payer: payer)
+        case .percent:
+            let denominator = weightSum > 100.0 ? weightSum : 100.0
+            targets = raw.map { Double(totalWon) * ($0 / denominator) }
+        case .exact:
+            let reference: Double = {
+                if let entryAmount, entryAmount.isFinite, entryAmount > 0 { return entryAmount }
+                return Double(totalWon)
+            }()
+            let denominator = weightSum > reference ? weightSum : reference
+            targets = raw.map { Double(totalWon) * ($0 / denominator) }
+        }
+
+        var result = targets.map { max(0, Int(floor($0 + 1e-9))) }
+        var sum = result.reduce(0, +)
+        let payerIndex = people.firstIndex(of: payer) ?? 0
+        if sum < totalWon {
+            result[payerIndex] += (totalWon - sum)
+        } else if sum > totalWon {
+            // 부동소수 보정(+1e-9)으로 1원 넘친 드문 경우: 큰 몫부터 1원씩 뺀다.
+            var excess = sum - totalWon
+            let order = result.indices.sorted { result[$0] == result[$1] ? $0 > $1 : result[$0] > result[$1] }
+            for index in order where excess > 0 && result[index] > 0 {
+                let take = min(excess, result[index])
+                result[index] -= take
+                excess -= take
+            }
+            sum = result.reduce(0, +)
+            if sum != totalWon { result[payerIndex] += (totalWon - sum) }
+        }
+        return result
     }
 
     /// 송금 수를 줄인다. 큰 빚 ↔ 큰 받을 돈을 짝짓는 결과(같은 금액은 `order` 순서)를 기본으로 하고, 0이 아닌 사람이 4~12명이고
