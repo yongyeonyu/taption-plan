@@ -54,7 +54,7 @@
 
 ### 성능·구조
 
-- PRF1210A02·PRF1210A03·PRF1210A05 · 시작 속도: ① 첫 그리기 약 0.35초(화면 구조를 나눠야 줄어듦) ② 예보가 바뀐 날의 날씨 줄 id 다시 쓰기 ③ 오래된 자동 삭제 표시가 아이폰 11에서 줄어드는지 ④ 손으로 하는 기능 확인 ⑤ 색인 첫 만들기 시간 · 코드, 실기기 · 아래 상세
+- PRF1210A02·PRF1210A03·PRF1210A05 · 시작 속도·날짜 전환 코드 개선 완료(PRF1215A01: 예보 ID 재사용·콜드 시작 워터마크·첫 그리기 전 메인 액터 양보·벡터 지도 소스 차분/카메라 순서). 남은 것: 아이폰 11 Pro 실기기 콜드 실행·날짜 전환·삭제 표시 행 수 실측, 손 기능 확인, 색인 첫 만들기 시간 · 실기기 · 아래 상세
 - PRF1101A01·SHT1102A01·CTR1103A02·OPT1102A01 · ProMotion(120Hz) 프레임 측정, SHT1102A01은 나머지 시트 120Hz 확대 결정도 · 실기기(아이폰 18, 대표와 저녁에) · DEC1214A01
 - DBM1111A01 · 아이폰 11에 대표 백업을 복원해 표·종류별 크기를 재고 큰 것부터 줄일 안 다시 내기(잰 뒤 앱 자료를 지워 원래대로) · 실기기, 대표 몫(백업 비밀번호 입력) · DEC1214A01
 - RVW1124A01 · 리뷰 보류 둘: M7 구글 지도 키 거절 때 안내·폴백(판정 방법 필요), A1 `AppModel` 중복 생성(재현 안 됨). Watch에서 계획 명령을 보내는 길이 없어진 것이 Watch 역할 결정과 맞는지 · 코드, 대표 결정 · `docs/ARCHITECTURE.md` 1·3절
@@ -205,8 +205,8 @@
 - 검증 기준: 항목마다 규칙 판정 시험과 전체 `TaptionPlanTests` 실패 0.
 
 #### PRF1210A02·PRF1210A03·PRF1210A05 · 시작 속도 (2026-12-10~)
-- 한 것: 시작 화면이 걷히는 때 1,054ms(PRF1210A08), 설치 직후 2,394ms(PRF1211A03). 구매 확인 순서는 그대로(대표 결정), 삭제 표시 정리(PRF1214A01).
-- 남은 것: 첫 그리기 약 0.35초, 예보가 바뀐 날의 날씨 줄 id(CRV1211A01에서 고치지 않음), 아이폰 11 삭제 표시 행 수, 손 기능 확인, 색인 첫 만들기 시간.
+- 한 것: 시작 화면이 걷히는 때 1,054ms(PRF1210A08), 설치 직후 2,394ms(PRF1211A03), 구매 확인 순서 유지·삭제 표시 정리(PRF1214A01), 예보 ID 재사용·콜드 시작 워터마크·첫 그리기 전 비핵심 작업 양보·벡터 지도 소스 차분/카메라 순서(PRF1215A01).
+- 남은 것(실기기): 아이폰 11 Pro 콜드 실행 5회 가운데 값·날짜 전환 틱 실측·삭제 표시 행 수 확인, 손 기능 확인, 색인 첫 만들기 시간.
 - 검증 기준: 아이폰 11 Pro 콜드 실행 번갈아 5회 이상 가운데 값, 전체 `TaptionPlanTests` 실패 0.
 
 ## 실기기 확인 목록
@@ -373,6 +373,20 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### PRF1215A01 · 구조·성능 1순위: 날씨 예보 중복 쓰기·첫 그리기 메인 액터 경합·날짜 전환 지도 소스 차분/카메라 순서 최적화 (2026-12-15, 맥·시뮬레이터)
+- **날씨 예보 ~120줄 재작성 제거(`PRF1210A05`)**:
+  - `Packages/TaptionDayEngine/Sources/TaptionDayEngine/WeatherTimelineEngines.swift`: `WeatherTimelineEngine.replacing`에서 `coalesced` 뒤에 `keepingForecastIDs` 적용(장소 없는 예보 `isForecast == true && placeID == nil`끼리만 같은 시 우선 → 빠진 예보 ID 풀 순으로 재사용, 관측값·장소 지정 행 ID 보존). `latestForecastWatermark(in:)` 추가.
+  - `TaptionPlan/UX/AppModel+Weather.swift`: 콜드 시작 시 메모리 캐시(`lastFutureWeatherRefreshAt`·`lastFutureWeatherPoint`)가 비어 있으면 저장된 최신 예보 워터마크로 이어받아 30분·1km 이내 불필요한 WeatherKit 재조회·120줄 재쓰기 제거. 교체 결과가 기존과 같으면 저장 생략.
+- **첫 그리기 전 메인 액터 경합·중복 호출 해소(`PRF1210A05`)**:
+  - `TaptionPlan/UI/MapHomeView+Support.swift`: 비핵심 시작 작업(공지·시즌 팩·여행 중계·항공 공유 드레인·AI 실시간 소켓/폴링·런치 프롬프트·레거시 키 정리·장소 책 감사)을 `hasReportedInitialDataReady` 이후로 양보하고, `.task`와 `.onChange(of: scenePhase)`의 콜드 시작 중복 실행을 통합(`oldPhase != .active && phase == .active`).
+- **날짜 전환 시 지도 엔진 본 스레드 세마포어 대기 원인 완화(`PRF1210A09`)**:
+  - `TaptionPlan/UI/MapHomeVectorMap.swift`: 순수 차분 구조체 `MapHomeVectorSourceDiff`를 도입해 4개 `MLNShapeSource`(`historical`·`active`·`expected`·`subway`) 중 실제로 바뀐 소스만 `source.shape =` 호출(최초 로드·날짜 전환 때 빈 소스 덮어쓰기 0건). `updateUIView`·`didFinishLoading` 순서를 카메라 적용(`applyCameraCommandIfNeeded`) → 바뀐 소스 갱신(`updateContent`)으로 바꾸고, 같은 패스 내 `publishViewport` 중복 호출을 최대 1회로 통합(경로만 바뀌고 카메라·마커·크기가 그대로면 `visibleCoordinateBounds` + 마커 재투영 생략).
+- 시험:
+  - `swift test --package-path Packages/TaptionDayEngine`: **108건 실행, 0건 실패**.
+  - 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, Debug 빌드 + 선택 단위 시험): `FeatureEngineTests` + `MapHomeLiveMapTests` **757건 실행, 0건 실패**(신규 3건 포함: `testRefreshedForecastReusesDroppedForecastIDsWhenWindowShifts`, `testLatestForecastWatermarkPicksNewestUnplacedForecast`, `testMapHomeVectorSourceDiffOnlyMarksChangedSources`, `build/validation/PRF1215A01/perf-tests-2.log`·`.xcresult`).
+  - 정적 검증: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과.
+- 안 한 것: 아이폰 11 Pro 실기기 콜드 실행(5회 가운데 값)과 25일 전 날짜 전환 본 스레드 틱/세마포어 대기 실측.
 
 ### HUX1215A01 · 홈 개선 A안(토요일 쪽빛·`.secondary` 통일·홈 동작 줄이기·하루 카드 인라인 선택·AI 연결 신뢰 한 줄) (2026-12-15, 맥·시뮬레이터)
 - 대표 결정 2026-12-15: HUX1116A01 비교 시안(A~D) 중 **A안** 선택(하단 7개 알약 메뉴 위치·모양·화랑이 그림·레거시 코드 유지, B·C·D 미선택).

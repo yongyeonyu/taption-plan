@@ -49,6 +49,38 @@ struct MapHomeVectorContentKey: Equatable {
     var activeSegments: [MapHomeVectorRouteContentKey] = []
 }
 
+/// 4개 벡터 경로 소스 중 실제로 바뀐 것만 추린다(PRF1215A01: 날짜 전환·부분 갱신 때
+/// 바뀌지 않은 빈/고정 소스에 `MLNShapeSource.shape =`를 다시 써 MapLibre 렌더 잠금을 치지 않게 한다).
+struct MapHomeVectorSourceDiff: Equatable, Sendable {
+    let historical: Bool
+    let active: Bool
+    let expected: Bool
+    let subway: Bool
+
+    var anyChanged: Bool { historical || active || expected || subway }
+
+    static func between(
+        previous: MapHomeVectorContentKey?,
+        current: MapHomeVectorContentKey
+    ) -> Self {
+        guard let previous else {
+            return Self(
+                historical: !current.historical.isEmpty,
+                active: current.active != nil || !current.activeSegments.isEmpty,
+                expected: !current.expected.isEmpty,
+                subway: !current.subway.isEmpty
+            )
+        }
+        return Self(
+            historical: previous.historical != current.historical,
+            active: previous.active != current.active
+                || previous.activeSegments != current.activeSegments,
+            expected: previous.expected != current.expected,
+            subway: previous.subway != current.subway
+        )
+    }
+}
+
 enum MapHomeRouteGeometrySignature {
     static func value(for coordinates: [CLLocationCoordinate2D]) -> Int {
         var hasher = Hasher()
@@ -207,10 +239,12 @@ struct MapHomeVectorMap: UIViewRepresentable {
         }
         context.coordinator.applySeasonColorsIfNeeded(to: mapView)
         context.coordinator.applyLabelLanguageIfNeeded(to: mapView)
-        context.coordinator.updateContent(in: mapView)
-        context.coordinator.updateMarkerLayer(in: mapView)
-        context.coordinator.applyCameraCommandIfNeeded(to: mapView)
+        // PRF1215A01: 카메라를 먼저 놓고 바뀐 소스만 뒤에 갱신한다. `source.shape =` 직후
+        // `setVisibleCoordinateBounds`/`visibleCoordinateBounds`를 동기 호출하면 MapLibre 렌더 세마포어를 기다린다.
+        let cameraMoved = context.coordinator.applyCameraCommandIfNeeded(to: mapView)
         context.coordinator.applyHeadingIfNeeded(to: mapView)
+        context.coordinator.updateContent(in: mapView, cameraMoved: cameraMoved)
+        context.coordinator.updateMarkerLayer(in: mapView)
         context.coordinator.updateFrameRate(of: mapView)
         playbackDriver?.sink = context.coordinator
         cameraChannel?.sink = context.coordinator
@@ -418,7 +452,7 @@ struct MapHomeVectorMap: UIViewRepresentable {
             pendingViewport = nil
         }
 
-        func updateContent(in mapView: MLNMapView) {
+        func updateContent(in mapView: MLNMapView, cameraMoved: Bool = false) {
             guard let style = mapView.style else { return }
             if installRouteLayers(in: style) { lastContentSignature = nil }
             let signature = MapHomeVectorContentKey(
@@ -428,47 +462,57 @@ struct MapHomeVectorMap: UIViewRepresentable {
                 subway: parent.subwayRoutes.map(\.contentKey),
                 activeSegments: parent.activeRouteSegments.map(\.contentKey)
             )
-            guard signature != lastContentSignature else {
-                let markerProbe = MapHomePlaybackProbe.begin("mapMarkerCompare"); defer { MapHomePlaybackProbe.end(markerProbe) }
-                if lastProjectedMarkers != parent.markers || lastProjectionBounds != mapView.bounds {
-                    publishViewport(from: mapView, force: true)
+            let diff = MapHomeVectorSourceDiff.between(previous: lastContentSignature, current: signature)
+            if diff.anyChanged {
+                let shapeProbe = MapHomePlaybackProbe.begin("mapSetShape"); defer { MapHomePlaybackProbe.end(shapeProbe) }
+                if diff.historical {
+                    setShape(
+                        routes: parent.historicalRoutes,
+                        sourceID: LayerID.historicalSource,
+                        in: mapView
+                    )
                 }
-                return
+                if diff.active {
+                    setShape(
+                        routes: (parent.activeRoute.map { [$0] } ?? []) + parent.activeRouteSegments,
+                        sourceID: LayerID.activeSource,
+                        in: mapView
+                    )
+                }
+                if diff.expected {
+                    setShape(
+                        routes: parent.expectedRoutes,
+                        sourceID: LayerID.expectedSource,
+                        in: mapView
+                    )
+                }
+                if diff.subway {
+                    setShape(
+                        routes: parent.subwayRoutes,
+                        sourceID: LayerID.subwaySource,
+                        in: mapView
+                    )
+                }
             }
-            let shapeProbe = MapHomePlaybackProbe.begin("mapSetShape"); defer { MapHomePlaybackProbe.end(shapeProbe) }
-            setShape(
-                routes: parent.historicalRoutes,
-                sourceID: LayerID.historicalSource,
-                in: mapView
-            )
-            setShape(
-                routes: (parent.activeRoute.map { [$0] } ?? []) + parent.activeRouteSegments,
-                sourceID: LayerID.activeSource,
-                in: mapView
-            )
-            setShape(
-                routes: parent.expectedRoutes,
-                sourceID: LayerID.expectedSource,
-                in: mapView
-            )
-            setShape(
-                routes: parent.subwayRoutes,
-                sourceID: LayerID.subwaySource,
-                in: mapView
-            )
             lastContentSignature = signature
-            publishViewport(from: mapView, force: false)
+            // 카메라가 이미 이동했으면 applyCameraCommandIfNeeded가 publishViewport를 1회 예약했다.
+            guard !cameraMoved else { return }
+            let markerProbe = MapHomePlaybackProbe.begin("mapMarkerCompare"); defer { MapHomePlaybackProbe.end(markerProbe) }
+            if lastProjectedMarkers != parent.markers || lastProjectionBounds != mapView.bounds {
+                publishViewport(from: mapView, force: true)
+            }
         }
 
-        func applyCameraCommandIfNeeded(to mapView: MLNMapView) {
+        @discardableResult
+        func applyCameraCommandIfNeeded(to mapView: MLNMapView) -> Bool {
             guard mapView.bounds.width > 0, mapView.bounds.height > 0,
-                  cameraRevisionChanged else { return }
+                  cameraRevisionChanged else { return false }
             // 재생 구동기가 카메라를 맡는 동안 SwiftUI 카메라 명령은 버린다. 받으면 구동기가 놓은 카메라를
             // 예전 위치로 되돌려 화랑이가 튀고 끊겨 보인다(PLY1029A08).
             if parent.playbackDriver != nil {
                 lastCameraRevision = parent.cameraRevision
                 MapHomePlaybackFrameStats.blockedCameraCommands &+= 1
-                return
+                return false
             }
             if let region = parent.cameraPosition.region {
                 let halfLatitude = region.span.latitudeDelta / 2
@@ -520,6 +564,7 @@ struct MapHomeVectorMap: UIViewRepresentable {
                 )
             }
             publishViewport(from: mapView, force: true)
+            return true
         }
 
         func applyHeadingIfNeeded(to mapView: MLNMapView) {
@@ -557,12 +602,12 @@ struct MapHomeVectorMap: UIViewRepresentable {
             lastContentSignature = nil
             lastSeasonKey = nil
             applySeasonColorsIfNeeded(to: mapView)
-            updateContent(in: mapView)
-            applyCameraCommandIfNeeded(to: mapView)
+            let cameraMoved = applyCameraCommandIfNeeded(to: mapView)
+            updateContent(in: mapView, cameraMoved: cameraMoved)
             attachPanGestures(in: mapView)
             attachCameraGestures(in: mapView)
             attachTapDependencies(in: mapView)
-            publishViewport(from: mapView, force: true)
+            if !cameraMoved { publishViewport(from: mapView, force: true) }
         }
 
         func mapViewRegionIsChanging(_ mapView: MLNMapView) {

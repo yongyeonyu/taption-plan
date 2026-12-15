@@ -220,24 +220,37 @@ extension MapHomeView {
             if !isRunning { finishRecordingPlayback() }
         }
         .task { await runBenchAutoPlayback() }
-        .task { await model.runPlaceBookAuditIfRequested() }
-        .task { PlanTextSuggester.removeLegacyExaoneKey() }
-        .task(id: scenePhase == .active) { if scenePhase == .active { await runLaunchPrompts() } }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
+        // PRF1215A01: 첫 화면이 뜨기 전(map_initial_shell_ready)에는 비핵심 백그라운드·네트워크 작업을
+        // 양보해 첫 그리기 메인 액터 경합과 콜드 시작 직후 중복 호출을 없앤다.
+        .task(id: hasReportedInitialDataReady) {
+            guard hasReportedInitialDataReady else { return }
+            PlanTextSuggester.removeLegacyExaoneKey()
+            SeasonPackAdapter.sync(model: model)
+            await model.runPlaceBookAuditIfRequested()
+            refreshTripClipboardOffer()
+            async let relay: Void = checkTripRelay()
+            async let notice: Void = AnnouncementService.shared.refresh()
+            async let season: Void = SeasonPackAdapter.refresh()
+            async let flights: Void = FlightShareIntake.drain(into: model)
+            _ = await (relay, notice, season, flights)
+            AnnouncementService.shared.markShown()
+        }
+        .task(id: hasReportedInitialDataReady && scenePhase == .active) {
+            guard hasReportedInitialDataReady, scenePhase == .active else { return }
+            await runLaunchPrompts()
+        }
+        .onChange(of: scenePhase) { oldPhase, phase in
+            guard oldPhase != .active, phase == .active, hasReportedInitialDataReady else { return }
             refreshTripClipboardOffer()
             Task { await checkTripRelay() }
             Task { await AnnouncementService.shared.refresh(); AnnouncementService.shared.markShown() }
             Task { await SeasonPackAdapter.refresh() }
             Task { await FlightShareIntake.drain(into: model) }
         }
-        .task { await checkTripRelay() }
-        .task { await AnnouncementService.shared.refresh(); AnnouncementService.shared.markShown() }
-        .task { SeasonPackAdapter.sync(model: model); await SeasonPackAdapter.refresh() }
         // 켜져 있는 동안 AI 비서 명령을 받는다(RTA1120A01, 대표 결정 2026-11-20): 기본 3초, 통화 중 1초, 끔이면 5분.
         // 갱신 입구는 `AssistantLiveSync.refresh` 하나이고, 전면이 아니면 이 반복이 취소돼 요청이 0건이다.
-        .task(id: scenePhase == .active) {
-            guard scenePhase == .active else { return }
+        .task(id: hasReportedInitialDataReady && scenePhase == .active) {
+            guard hasReportedInitialDataReady, scenePhase == .active else { return }
             // SET1204A01: 간격 고르기를 숨겼으니 예전 선택은 반복을 시작하기 전에 한 번 기본으로 되돌린다.
             AssistantLiveSync.resetHiddenChoices()
             // 소켓(실시간)은 이 작업이 취소되면(전면이 아니면) 함께 닫힌다(RTA1120A02).

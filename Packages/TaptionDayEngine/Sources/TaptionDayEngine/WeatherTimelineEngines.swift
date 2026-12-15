@@ -228,7 +228,68 @@ public enum WeatherTimelineEngine: Sendable {
             result.append(current)
         }
         result.append(contentsOf: incomingForecast)
-        return coalesced(result)
+        let merged = coalesced(result)
+        return keepingForecastIDs(merged, of: existing, calendar: calendar)
+    }
+
+    /// 기존에 저장된 장소 없는 예보 중 가장 최근에 받은 시각·위치.
+    /// 앱을 다시 켤 때 메모리 캐시가 비어 있어도 30분·1km 이내 예보 재조회/재작성을 막는 기준값으로 쓴다(PRF1215A01).
+    public static func latestForecastWatermark(
+        in existing: [WeatherContext]
+    ) -> (fetchedAt: Date, point: GeoPoint)? {
+        var best: (fetchedAt: Date, point: GeoPoint)?
+        for value in existing where value.isForecast == true && value.placeID == nil {
+            guard let fetchedAt = value.fetchedAt, let point = value.point else { continue }
+            if best == nil || fetchedAt > best!.fetchedAt {
+                best = (fetchedAt, point)
+            }
+        }
+        return best
+    }
+
+    /// `coalesced` 뒤에도 새로 생긴 장소 없는 예보(`isForecast == true && placeID == nil`) 줄이 있으면
+    /// ① 같은 시의 빠진 예보 id, ② 그래도 남으면 같은 종류의 빠진 예보 id 풀에서 이어받아 제자리 갱신되게 한다(PRF1215A01).
+    /// 관측값(`isForecast != true`)과 장소 지정 행의 id는 건드리지 않는다.
+    public static func keepingForecastIDs(
+        _ result: [WeatherContext],
+        of existing: [WeatherContext],
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [WeatherContext] {
+        let usedIDs = Set(result.map(\.id))
+        let existingIDs = Set(existing.map(\.id))
+        let droppedForecasts = existing
+            .filter { $0.isForecast == true && $0.placeID == nil && !usedIDs.contains($0.id) }
+            .sorted { $0.observedAt < $1.observedAt }
+        guard !droppedForecasts.isEmpty else { return result }
+
+        var sameHourPool: [Date: [UUID]] = [:]
+        for value in droppedForecasts {
+            sameHourPool[hourBucket(for: value.observedAt, calendar: calendar), default: []].append(value.id)
+        }
+        var consumed = Set<UUID>()
+        let afterSameHour = result.map { value -> WeatherContext in
+            guard value.isForecast == true, value.placeID == nil,
+                  !existingIDs.contains(value.id) else { return value }
+            let bucket = hourBucket(for: value.observedAt, calendar: calendar)
+            guard sameHourPool[bucket]?.isEmpty == false,
+                  let id = sameHourPool[bucket]?.removeFirst() else { return value }
+            consumed.insert(id)
+            var copy = value
+            copy.id = id
+            return copy
+        }
+        let leftoverIDs = droppedForecasts.map(\.id).filter { !consumed.contains($0) }
+        guard !leftoverIDs.isEmpty else { return afterSameHour }
+        var cursor = 0
+        return afterSameHour.map { value in
+            guard value.isForecast == true, value.placeID == nil,
+                  !existingIDs.contains(value.id),
+                  cursor < leftoverIDs.count else { return value }
+            var copy = value
+            copy.id = leftoverIDs[cursor]
+            cursor += 1
+            return copy
+        }
     }
 
     /// 새 id로 들어온 줄이, 같은 시에 있다가 빠진 예전 줄의 id를 이어받게 한다.

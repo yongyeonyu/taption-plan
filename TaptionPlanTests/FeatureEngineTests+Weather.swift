@@ -592,4 +592,53 @@ extension FeatureEngineTests {
         XCTAssertEqual(Set(second.map(\.id)), Set(first.map(\.id)), "새로 받은 예보가 예전 행을 고쳐 쓴다")
         XCTAssertEqual(second.map(\.temperatureCelsius), [20, 21, 22, 23])
     }
+
+    /// 예보가 1시간 뒤로 밀리거나 같은 날씨 묶음이 갈라져도 빠진 기존 예보 id를 이어받아 새 UUID 생성을 줄인다(PRF1215A01).
+    func testRefreshedForecastReusesDroppedForecastIDsWhenWindowShifts() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        let start = Date(timeIntervalSince1970: 1_792_300_000 - 1_792_300_000.truncatingRemainder(dividingBy: 3_600))
+        func forecast(hour: Int, fetchedAfter seconds: TimeInterval, temperature: Double) -> WeatherContext {
+            var context = WeatherContext(
+                observedAt: start.addingTimeInterval(Double(hour) * 3_600), fetchedAt: start.addingTimeInterval(seconds),
+                condition: "예보", symbolName: "cloud.fill", temperatureCelsius: temperature
+            )
+            context.isForecast = true
+            return context
+        }
+        let firstRange = TimeSpan(start: start, end: start.addingTimeInterval(4 * 3_600))
+        let first = WeatherTimelineEngine.replacing(
+            [], forecast: (0..<4).map { forecast(hour: $0, fetchedAfter: 0, temperature: Double(10 + $0)) },
+            forecastRange: firstRange, calendar: calendar
+        )
+        // 1시간 뒤 창(1..<5): 0시는 창 밖으로 밀리고 4시가 새로 생기며, 0시 행의 id를 4시 행이 이어받는다.
+        let shiftedRange = TimeSpan(start: start.addingTimeInterval(3_600), end: start.addingTimeInterval(5 * 3_600))
+        let shifted = WeatherTimelineEngine.replacing(
+            first, forecast: (1..<5).map { forecast(hour: $0, fetchedAfter: 3_600, temperature: Double(15 + $0)) },
+            forecastRange: shiftedRange, calendar: calendar
+        )
+        XCTAssertEqual(shifted.count, 4)
+        XCTAssertEqual(Set(shifted.map(\.id)), Set(first.map(\.id)), "창이 밀려도 빠진 예보 id를 재사용한다")
+    }
+
+    /// 콜드 시작 시 기존 저장된 예보 중 가장 최신 fetchedAt·point를 워터마크로 읽는다(관측·장소 지정 행 제외, PRF1215A01).
+    func testLatestForecastWatermarkPicksNewestUnplacedForecast() {
+        let base = makeDate(2026, 8, 2, 10)
+        let p1 = GeoPoint(latitude: 1.0, longitude: 2.0, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10)
+        let p2 = GeoPoint(latitude: 3.0, longitude: 4.0, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10)
+        var oldForecast = WeatherContext(observedAt: base, fetchedAt: base, isForecast: true, condition: "맑음", symbolName: "sun.max.fill", temperatureCelsius: 20)
+        oldForecast.point = p1
+        var newForecast = WeatherContext(observedAt: base.addingTimeInterval(3_600), fetchedAt: base.addingTimeInterval(600), isForecast: true, condition: "맑음", symbolName: "sun.max.fill", temperatureCelsius: 21)
+        newForecast.point = p2
+        var observed = WeatherContext(observedAt: base.addingTimeInterval(7_200), fetchedAt: base.addingTimeInterval(1_200), isForecast: false, condition: "비", symbolName: "cloud.rain.fill", temperatureCelsius: 19)
+        observed.point = p1
+        var placedForecast = WeatherContext(observedAt: base.addingTimeInterval(7_200), fetchedAt: base.addingTimeInterval(1_800), isForecast: true, condition: "흐림", symbolName: "cloud.fill", temperatureCelsius: 18)
+        placedForecast.placeID = UUID()
+        placedForecast.point = p1
+
+        let watermark = WeatherTimelineEngine.latestForecastWatermark(in: [oldForecast, newForecast, observed, placedForecast])
+        XCTAssertEqual(watermark?.fetchedAt, base.addingTimeInterval(600))
+        XCTAssertEqual(watermark?.point.latitude, 3.0)
+        XCTAssertNil(WeatherTimelineEngine.latestForecastWatermark(in: [observed, placedForecast]))
+    }
 }

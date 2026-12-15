@@ -1951,6 +1951,22 @@ final class MapHomeLiveGateTests: XCTestCase {
             MapHomeStatusBandPolicy.dismissalToken(.permissions, dayKey: key)
         )
     }
+
+    /// 4개 벡터 경로 소스 중 바뀐 소스만 골라 `MLNShapeSource.shape` 불필요한 재대입을 막는다(PRF1215A01).
+    func testMapHomeVectorSourceDiffOnlyMarksChangedSources() {
+        let routeA = MapHomeVectorRouteContentKey(id: "a", geometrySignature: 1, colorHex: "#111111", opacity: 0.9)
+        let routeB = MapHomeVectorRouteContentKey(id: "b", geometrySignature: 2, colorHex: "#222222", opacity: 0.9)
+        let initial = MapHomeVectorContentKey(historical: [routeA], active: nil, expected: [], subway: [])
+        let firstDiff = MapHomeVectorSourceDiff.between(previous: nil, current: initial)
+        XCTAssertEqual(firstDiff, MapHomeVectorSourceDiff(historical: true, active: false, expected: false, subway: false))
+
+        let sameDiff = MapHomeVectorSourceDiff.between(previous: initial, current: initial)
+        XCTAssertFalse(sameDiff.anyChanged)
+
+        let nextDay = MapHomeVectorContentKey(historical: [routeB], active: routeA, expected: [], subway: [])
+        let dayDiff = MapHomeVectorSourceDiff.between(previous: initial, current: nextDay)
+        XCTAssertEqual(dayDiff, MapHomeVectorSourceDiff(historical: true, active: true, expected: false, subway: false))
+    }
 }
 
 private struct WeatherRailSeededGenerator: RandomNumberGenerator {

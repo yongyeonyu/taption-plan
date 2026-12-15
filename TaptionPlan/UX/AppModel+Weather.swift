@@ -215,6 +215,13 @@ extension AppModel {
             return
         }
 
+        // 콜드 실행 직후 메모리 캐시가 비어 있으면 저장된 최신 예보의 fetchedAt·point를 기준값으로 이어받는다(PRF1215A01).
+        if lastFutureWeatherRefreshAt == nil || lastFutureWeatherPoint == nil,
+           let watermark = WeatherTimelineEngine.latestForecastWatermark(in: snapshot.weather) {
+            if lastFutureWeatherRefreshAt == nil { lastFutureWeatherRefreshAt = watermark.fetchedAt }
+            if lastFutureWeatherPoint == nil { lastFutureWeatherPoint = watermark.point }
+        }
+
         let movedToNewLocation = lastFutureWeatherPoint.map {
             distanceMeters($0, point) >= 1_000
         } ?? true
@@ -260,7 +267,7 @@ extension AppModel {
                 contexts,
                 kind: "weather-forecast-hourly"
             )
-            snapshot.weather = WeatherTimelineEngine.replacing(
+            let nextWeather = WeatherTimelineEngine.replacing(
                 snapshot.weather,
                 forecast: contexts,
                 forecastRange: range
@@ -273,6 +280,8 @@ extension AppModel {
                     "through": String(range.end.timeIntervalSince1970),
                 ]
             )
+            guard nextWeather != snapshot.weather else { return }
+            snapshot.weather = nextWeather
             await persistDeviceLocalSnapshot()
         } catch is CancellationError {
             return
@@ -314,6 +323,11 @@ extension AppModel {
             date.timeIntervalSince($0) >= 60
         } ?? true
         let now = Date.now
+        if lastFutureWeatherRefreshAt == nil || lastFutureWeatherPoint == nil,
+           let watermark = WeatherTimelineEngine.latestForecastWatermark(in: snapshot.weather) {
+            if lastFutureWeatherRefreshAt == nil { lastFutureWeatherRefreshAt = watermark.fetchedAt }
+            if lastFutureWeatherPoint == nil { lastFutureWeatherPoint = watermark.point }
+        }
         let futureRefreshDue = lastFutureWeatherRefreshAt.map {
             now.timeIntervalSince($0) >= Self.weatherPreviewRefreshInterval
         } ?? true
