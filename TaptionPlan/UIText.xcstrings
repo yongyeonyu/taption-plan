@@ -239548,6 +239548,83 @@
         }
       }
     },
+    "공통 규칙 받기가 꺼져 있어 아래 규칙은 적용되지 않아요.|Receiving shared rules is off, so the rules below aren't applied." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共通ルールの受信がオフのため、以下のルールは適用されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭接收共享规则，以下规则不会生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉接收共享規則，以下規則不會套用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Regeln sind aus, daher gelten die Regeln unten nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réception des règles partagées est désactivée ; elles ne s'appliquent pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricezione delle regole condivise è disattivata; queste regole non si applicano."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibir reglas compartidas está desactivado; las de abajo no se aplican."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receber regras compartilhadas está desativado; as regras abaixo não se aplicam."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tắt nhận quy tắc chung nên các quy tắc bên dưới không được áp dụng."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penerimaan aturan bersama mati, jadi aturan di bawah tidak diterapkan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดรับกฎร่วมอยู่ กฎด้านล่างจึงไม่ถูกใช้งาน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "साझा नियम प्राप्त करना बंद है, इसलिए नीचे के नियम लागू नहीं होंगे।"
+          }
+        }
+      }
+    },
     "공통 규칙 버전 {0}|Shared rules version {0}" : {
       "extractionState" : "manual",
       "localizations" : {

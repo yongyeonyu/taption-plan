@@ -459,7 +459,7 @@ extension MapHomeView {
                 }
                 .padding(10)
                 .frame(width: 280, alignment: .leading)
-                .mapHomeGlass(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .mapHomeGlass(in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
             }
             // 먼저 연 패널이 위에 오고, 나중에 연 패널은 그 아래에 붙는다. 폭은 같다.
             ForEach(topPanelOrder, id: \.self) { panel in

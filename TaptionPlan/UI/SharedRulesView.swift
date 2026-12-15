@@ -42,7 +42,13 @@ struct SharedRulesView: View {
             }
             .tpListRows()
             Section {
-                if rules.isEmpty { Text(language.text("받은 공통 규칙이 아직 없어요.", "No shared rules yet.")).foregroundStyle(Color.tpSecondary) }
+                if rules.isEmpty {
+                    Text(language.text("받은 공통 규칙이 아직 없어요.", "No shared rules yet.")).foregroundStyle(Color.tpSecondary)
+                } else if !receiving {
+                    Text(language.text("공통 규칙 받기가 꺼져 있어 아래 규칙은 적용되지 않아요.", "Receiving shared rules is off, so the rules below aren't applied."))
+                        .font(.taptionStyle(.footnote))
+                        .foregroundStyle(Color.tpSecondary)
+                }
                 ForEach(rules) { rule in
                     Toggle(isOn: Binding(get: { !off.contains(rule.id) }, set: { on in
                         SharedRuleStore.setEnabled(rule.id, on)
@@ -53,9 +59,11 @@ struct SharedRulesView: View {
                             Text(verbatim: AssistantRuleListView.summary(rule)).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary).lineLimit(3)
                         }
                     }
+                    .disabled(!receiving)
+                    .opacity(receiving ? 1 : 0.55)
                 }
             } footer: {
-                if let version = SharedRuleStore.stored()?.version {
+                if !rules.isEmpty, let version = SharedRuleStore.verifiedVersion() {
                     Text(language.text("공통 규칙 버전 \(version)", "Shared rules version \(version)"))
                 }
             }

@@ -379,7 +379,10 @@ struct WidgetWalkingCat: View {
             }
         }
         .accessibilityLabel(
-            "\(catName) 고양이가 \(actionLabel)"
+            AppLanguagePreference.text(
+                "\(catName) 고양이가 \(actionLabel)",
+                "\(catName) the cat is \(actionLabel)"
+            )
         )
     }
 
@@ -397,31 +400,33 @@ struct WidgetWalkingCat: View {
 
     private var catName: String {
         switch style {
-        case "white": "화랑이"
-        case "mackerel": "윤복이"
-        case "black": "검정"
-        case "gray": "회색"
-        case "cheese": "치즈"
-        case "cow": "젖소무늬"
-        default: "춘향이"
+        case "white": AppLanguagePreference.text("화랑이", "Hwarang")
+        case "mackerel": AppLanguagePreference.text("윤복이", "Yunbok")
+        case "black": AppLanguagePreference.text("검정", "Black")
+        case "gray": AppLanguagePreference.text("회색", "Gray")
+        case "cheese": AppLanguagePreference.text("치즈", "Cheese")
+        case "cow": AppLanguagePreference.text("젖소무늬", "Tuxedo")
+        default: AppLanguagePreference.text("춘향이", "Chunhyang")
         }
     }
 
     private var actionLabel: String {
-        if scene != nil, let activity { return "\(activity.title) 중" }
+        if scene != nil, let activity {
+            return AppLanguagePreference.text("\(activity.title) 중", "doing \(activity.title)")
+        }
         return switch reducesMotion ? .sitting : pose.action {
-        case .walking: "걷는 중"
-        case .running: "달리는 중"
-        case .sitting: "앉아 있는 중"
-        case .sleeping: "자는 중"
-        case .grooming: "그루밍하는 중"
-        case .eating: "밥 먹는 중"
-        case .startled: "놀란 상태"
-        case .ballPlay: "공을 잡고 노는 중"
-        case .fishingPlay: "낚싯대 장난감으로 노는 중"
-        case .stretching: "기지개를 켜는 중"
-        case .kneading: "꾹꾹이를 하는 중"
-        case .yawning: "하품하는 중"
+        case .walking: AppLanguagePreference.text("걷는 중", "walking")
+        case .running: AppLanguagePreference.text("달리는 중", "running")
+        case .sitting: AppLanguagePreference.text("앉아 있는 중", "sitting")
+        case .sleeping: AppLanguagePreference.text("자는 중", "sleeping")
+        case .grooming: AppLanguagePreference.text("그루밍하는 중", "grooming")
+        case .eating: AppLanguagePreference.text("밥 먹는 중", "eating")
+        case .startled: AppLanguagePreference.text("놀란 상태", "startled")
+        case .ballPlay: AppLanguagePreference.text("공을 잡고 노는 중", "playing with a ball")
+        case .fishingPlay: AppLanguagePreference.text("낚싯대 장난감으로 노는 중", "playing with a wand toy")
+        case .stretching: AppLanguagePreference.text("기지개를 켜는 중", "stretching")
+        case .kneading: AppLanguagePreference.text("꾹꾹이를 하는 중", "kneading")
+        case .yawning: AppLanguagePreference.text("하품하는 중", "yawning")
         }
     }
 }

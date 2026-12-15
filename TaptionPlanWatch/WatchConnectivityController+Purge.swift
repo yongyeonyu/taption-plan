@@ -138,6 +138,7 @@ extension WatchConnectivityController {
             flushPendingSensorSummaries(using: .default)
             flushPendingAccelerationChunks(using: .default)
             flushPendingAmbientOutbox(using: .default)
+            flushPendingActivityConfirmations(using: .default)
             return false
         }
 
@@ -147,10 +148,12 @@ extension WatchConnectivityController {
         pendingSensorSummaries.removeAll(keepingCapacity: false)
         pendingAccelerationChunks.removeAll(keepingCapacity: false)
         pendingHealthSnapshots.removeAll(keepingCapacity: false)
+        pendingActivityConfirmations.removeAll(keepingCapacity: false)
         dataSyncRequestGate.reset()
         persistPendingSensorSummaries()
         persistPendingAccelerationChunks()
         persistPendingHealthSnapshots()
+        persistPendingActivityConfirmations()
         payload = nil
         handledWorkoutRequestIDs.removeAll(keepingCapacity: false)
         handledWorkoutRequestOrder.removeAll()

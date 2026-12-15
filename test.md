@@ -39,7 +39,7 @@
 - HUX1116A01 · 홈 개선 시안 중 대표 선택 A안 완료(HUX1215A01, 대표 결정 2026-12-15). B·C·D는 미선택 보류, 실기기 눈 확인은 HUX1116A02~A06 줄 · 실기기 · DEC1214A01, `docs/DESIGN_NOTES.md`
 - SET1204A01 · `docs/DESIGN_NOTES.md` 7절 물음(핵심 가치 한 줄·뺄 설정 번호·설명 글 더 줄일지), 공유 수준과 「기록 수정 허용」 합치기(서버 손질 필요), 지운 문구 `extract.py` 정리 · 대표 결정, 코드 · 아래 상세
 - KMP1114A03 · 카카오 지도를 다른 지도와 같은 화면으로(K1~K5). 지금은 경로선·점·한 장 그림 화랑이까지 · 코드 · `docs/ACCURACY_PLAN.md` 3절
-- REV1117A04 · 가계부·UI·Watch 리뷰 남은 것: Watch 「맞아요」 응답 유실(중), 번역 경로 밖 문구(위젯 placeholder·VoiceOver 고양이 이름·「10층」), 44pt 미만 단추·장식 아이콘 VoiceOver, 공통 규칙 화면 표시 어긋남, 메모 다듬기 목록 업로드 겹침(하) · 코드 · `docs/reviews/REV1117A04.md`에서 옮김
+- REV1117A04 · 가계부·UI·Watch 리뷰 남은 것: 번역 경로 밖 문구 일부(위젯 placeholder·「10층」), 44pt 미만 단추·장식 아이콘 VoiceOver, 메모 다듬기 목록 업로드 겹침(하). Watch 「맞아요」 응답 영속 큐·공통 규칙 화면 표시 일치·위젯 VoiceOver 고양이 이름/동작 12개 언어 현지화는 완료(REV1215A01) · 코드 · `docs/reviews/REV1117A04.md`에서 옮김
 
 ### 기록·분류·Watch
 
@@ -373,6 +373,28 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### REV1215A01 · STY1116A01 모서리 토큰 6곳 + REV1117A04 핵심(Watch 「맞아요」 영속 큐·공통 규칙 화면 일치·위젯 VoiceOver 현지화) (2026-12-15, 맥·시뮬레이터)
+- **`STY1116A01` 1순위 모서리 토큰 6곳 치환**:
+  - `TaptionPlan/UI/TripClipboardBanner.swift`(16 → `TaptionCorner.large`), `TaptionPlan/UI/MapHomeView+Support.swift`(12 → `TaptionCorner.medium`), `TaptionPlan/UI/TravelModeSupport.swift`(8 셋 → `TaptionCorner.small`, 24 → `TaptionCorner.sheet`). 대상 3파일의 하드코딩 `cornerRadius: 8|12|16|24` 0건 확인.
+- **`REV1117A04` ① Watch 「맞아요」 응답 유실 방지**:
+  - `Packages/TaptionWatchSync/Sources/TaptionWatchSync/WatchBehaviorRules.swift`: `TaptionWatchActivityConfirmation`에 `Identifiable` 채택.
+  - `Packages/TaptionWatchSync/Sources/TaptionWatchSync/WatchSyncOutbox.swift`: `TaptionWatchDurableSpoolPolicy`에 `TaptionWatchActivityConfirmation`용 `enqueue`(ID 중복 교체·시각 정렬·최대 64건 상한)·`removingCommitted`·`commitForTransfer` 추가.
+  - `TaptionPlanWatch/WatchConnectivityController.swift`·`+PendingQueues.swift`·`+Purge.swift`: `WCSession` 미활성·미지원·인코딩 실패 시 `sendActivityConfirmation`이 응답을 버리지 않고 `TaptionWatchDeviceLocalDefaults` 영속 큐에 보관하고, `prepare()` 복원·활성화/도달성 회복/`requestSync()` 시 자동 플러시, purge 시 큐 정리 연결.
+- **`REV1117A04` ② 공통 규칙 화면 표시 어긋남 해소**:
+  - `TaptionPlan/Core/SharedRuleStore.swift`: 서명 확인이 통과하고 읽을 수 있는 규칙이 있을 때만 판 번호를 돌려주는 `verifiedVersion(_:publicKey:)` 추가.
+  - `TaptionPlan/UI/SharedRulesView.swift`: `receiving == false`이면 규칙 비적용 안내 문구를 보이고 개별 규칙 토글을 비활성화(`.disabled(!receiving)`·흐림), 하단 버전 표시는 `!rules.isEmpty`이고 `verifiedVersion()`이 있을 때만 노출.
+- **`REV1117A04` ③ 위젯 VoiceOver 고양이 이름·동작 현지화 및 12개 언어 팩 반영**:
+  - `TaptionPlanWidget/TaptionLiveActivityCat.swift`·`TaptionPlanWidget/PrototypeWidgetTrack.swift`: 하드코딩 한국어 고양이 이름과 동작 설명을 `AppLanguagePreference.text(...)`로 전환.
+  - `scripts/l10n/`: 새 문구 19건 12개 언어 번역 반영 후 `extract.py` → `check.py`(실패 0, 긴 문구 7) → `generate.py` 완료.
+- **옛 테스트 정합성 보정**:
+  - `TaptionPlanTests/InkWashThemeTests.swift`: `TAR1215A01`에서 여행 가져오기 v2 지원이 추가됨에 따라 미지원 버전 검사를 `version: 2` → `version: 3`(`.unsupportedVersion(3)`)으로 갱신.
+- 시험·빌드:
+  - `swift test --package-path Packages/TaptionWatchSync`: **79건 실행, 0건 실패**(새 `testActivityConfirmationsSpoolDeduplicateAndCommitSafely` 포함, `build/validation/REV1215A01/watch-sync-tests.log`).
+  - watchOS 시뮬레이터(`generic/platform=watchOS Simulator`) `TaptionPlanWatch` Debug 빌드 성공(`build/validation/REV1215A01/watch-build.log`).
+  - iOS 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, Debug 빌드 + 선택 단위 시험): `SharedRuleStoreTests`(7건, 새 `testVerifiedVersionRequiresValidSignatureAndUsableRules` 포함)·`WatchEnvelopeReceiveTests`(11건)·`WidgetPoseAtlasTests`(2건)·`InkWashThemeTests`(63건 중 1건 건너뜀 `testScoredSleepReplay` — `TAPTION_SLEEP_SCORE_REPLAY 없음`)·`TravelDayBoardTests`(17건)·`TravelModeTransitionTests`(7건) 총 **107건 실행, 106건 통과, 1건 건너뜀, 0건 실패**(`build/validation/REV1215A01/rev-tests-1.log`·`.xcresult`).
+  - 정적 검증: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과.
+- 미확인: Watch·iPhone 실기기에서 비활성 상태 「맞아요」 응답 후 연결 복구 전송 확인, 위젯 VoiceOver 영어/타 언어 실기기 낭독 확인.
 
 ### TDB1215A01 · 개인 기록 삭제·시즌 팩 메모 `try?` 진단 기록화 및 `TaptionDiagnostics` 시험 보강 (2026-12-15, 맥·시뮬레이터)
 - **`TaptionDiagnostics` (`TDB1212A01 2·4`)**:

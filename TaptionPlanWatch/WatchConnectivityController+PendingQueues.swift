@@ -342,4 +342,75 @@ extension WatchConnectivityController {
             forKey: pendingSensorSummariesKey
         )
     }
+
+    func cachePending(_ confirmation: TaptionWatchActivityConfirmation) {
+        TaptionWatchDurableSpoolPolicy.enqueue(
+            confirmation,
+            into: &pendingActivityConfirmations
+        )
+        persistPendingActivityConfirmations()
+        WatchLaunchDiagnostics.mark(
+            "confirmation queue count=\(pendingActivityConfirmations.count)"
+        )
+    }
+
+    func flushPendingActivityConfirmations(using session: WCSession) {
+        guard !isPurgingData,
+              session.activationState == .activated else {
+            if !pendingActivityConfirmations.isEmpty {
+                WatchLaunchDiagnostics.mark(
+                    "confirmation queue flush skipped reason=inactive state=\(session.activationState.rawValue)"
+                )
+            }
+            return
+        }
+        guard !pendingActivityConfirmations.isEmpty else { return }
+        let pending = pendingActivityConfirmations
+        var scheduled: [TaptionWatchActivityConfirmation] = []
+        for confirmation in pending {
+            guard !Task.isCancelled, !isPurgingData else { break }
+            if sendActivityConfirmation(confirmation, through: session) {
+                scheduled.append(confirmation)
+            }
+        }
+        guard TaptionWatchDurableSpoolPolicy.commitForTransfer(
+            scheduled,
+            from: &pendingActivityConfirmations,
+            isCancelled: Task.isCancelled,
+            isPurging: isPurgingData
+        ) else { return }
+        persistPendingActivityConfirmations()
+        WatchLaunchDiagnostics.mark(
+            "confirmation queue drained scheduled=\(scheduled.count) remaining=\(pendingActivityConfirmations.count)"
+        )
+    }
+
+    func restorePendingActivityConfirmations() {
+        let data = TaptionWatchDeviceLocalDefaults.data(
+            forKey: pendingActivityConfirmationsKey
+        )
+        guard let values = TaptionWatchDurableSpoolCodec.decode(
+            [TaptionWatchActivityConfirmation].self,
+            from: data
+        ) else { return }
+        pendingActivityConfirmations = values
+    }
+
+    func persistPendingActivityConfirmations() {
+        if pendingActivityConfirmations.isEmpty {
+            TaptionWatchDeviceLocalDefaults.removeObject(
+                forKey: pendingActivityConfirmationsKey
+            )
+            return
+        }
+        guard let data = TaptionWatchDurableSpoolCodec.encode(
+            pendingActivityConfirmations
+        ) else {
+            return
+        }
+        TaptionWatchDeviceLocalDefaults.set(
+            data,
+            forKey: pendingActivityConfirmationsKey
+        )
+    }
 }

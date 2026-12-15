@@ -501,6 +501,42 @@ public enum TaptionWatchDurableSpoolPolicy {
 
     public static let healthSnapshotRetention: TimeInterval = 14 * 86_400
     public static let maximumHealthSnapshots = 200
+    public static let maximumActivityConfirmations = 64
+
+    public static func enqueue(
+        _ confirmation: TaptionWatchActivityConfirmation,
+        into pending: inout [TaptionWatchActivityConfirmation]
+    ) {
+        if let index = pending.firstIndex(where: { $0.id == confirmation.id }) {
+            pending[index] = confirmation
+        } else {
+            pending.append(confirmation)
+        }
+        pending.sort { $0.respondedAt < $1.respondedAt }
+        if pending.count > maximumActivityConfirmations {
+            pending.removeFirst(pending.count - maximumActivityConfirmations)
+        }
+    }
+
+    public static func removingCommitted(
+        _ committed: [TaptionWatchActivityConfirmation],
+        from pending: [TaptionWatchActivityConfirmation]
+    ) -> [TaptionWatchActivityConfirmation] {
+        pending.filter { value in
+            !committed.contains { $0.id == value.id && $0 == value }
+        }
+    }
+
+    public static func commitForTransfer(
+        _ committed: [TaptionWatchActivityConfirmation],
+        from pending: inout [TaptionWatchActivityConfirmation],
+        isCancelled: Bool,
+        isPurging: Bool
+    ) -> Bool {
+        guard !isCancelled, !isPurging else { return false }
+        pending = removingCommitted(committed, from: pending)
+        return true
+    }
 
     public static func removingCommitted(
         _ committed: [TaptionWatchSensorSummary],

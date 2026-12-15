@@ -119,4 +119,24 @@ final class SharedRuleStoreTests: XCTestCase {
         XCTAssertEqual(verdict("[다른카드] 승인 안내", [sharedIgnore]), .ignored)
         XCTAssertEqual(verdict("[다른카드] 안내", [sharedIgnore]), .unmatched)
     }
+
+    /// REV1117A04: 서명 확인이 통과하고 읽을 수 있는 규칙이 있을 때만 버전을 노출한다.
+    func testVerifiedVersionRequiresValidSignatureAndUsableRules() throws {
+        let store = defaults()
+        XCTAssertNil(SharedRuleStore.verifiedVersion(store, publicKey: publicKey))
+
+        let valid = try bundle(5, rules: cafe)
+        save(valid, store)
+        XCTAssertEqual(SharedRuleStore.verifiedVersion(store, publicKey: publicKey), 5)
+        XCTAssertNil(SharedRuleStore.verifiedVersion(store, publicKey: nil))
+
+        var tampered = valid
+        tampered.payload = valid.payload.replacingOccurrences(of: "cafe", with: "food")
+        save(tampered, store)
+        XCTAssertNil(SharedRuleStore.verifiedVersion(store, publicKey: publicKey))
+
+        let empty = try bundle(6, rules: "")
+        save(empty, store)
+        XCTAssertNil(SharedRuleStore.verifiedVersion(store, publicKey: publicKey))
+    }
 }

@@ -48,6 +48,14 @@ struct TaptionLiveActivityCat: View {
                 .accessibilityHidden(true)
             }
         }
-        .accessibilityLabel("\(style == "calico" ? "춘향이" : style == "mackerel" ? "윤복이" : "화랑이") \(title)")
+        .accessibilityLabel("\(catName) \(title)")
+    }
+
+    private var catName: String {
+        switch style {
+        case "calico": AppLanguagePreference.text("춘향이", "Chunhyang")
+        case "mackerel": AppLanguagePreference.text("윤복이", "Yunbok")
+        default: AppLanguagePreference.text("화랑이", "Hwarang")
+        }
     }
 }

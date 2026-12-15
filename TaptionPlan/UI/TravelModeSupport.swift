@@ -501,7 +501,7 @@ struct TravelPlanHistoryBar: View {
         .padding(.leading, 10)
         .padding(.trailing, 2)
         .frame(height: 32)
-        .background(TravelInk.planTint, in: RoundedRectangle(cornerRadius: 8))
+        .background(TravelInk.planTint, in: RoundedRectangle(cornerRadius: TaptionCorner.small))
         .padding(.horizontal, 10)
         .padding(.top, 4)
     }
@@ -869,8 +869,8 @@ struct TravelCourseView: View {
             }
         }
         .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay { RoundedRectangle(cornerRadius: 8).stroke(TravelInk.border, lineWidth: 1) }
+        .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.small))
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.small).stroke(TravelInk.border, lineWidth: 1) }
     }
 
     private func clock(_ minute: Int) -> String { TravelQuickEntrySheet.clock(minute) }
@@ -1160,7 +1160,7 @@ struct TravelComposerSheet: View {
             .padding(.trailing, 4)
             .padding(.vertical, 4)
             .frame(minHeight: 48)
-            .background(TravelInk.planTint, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(TravelInk.planTint, in: RoundedRectangle(cornerRadius: TaptionCorner.sheet, style: .continuous))
             if let notice { Text(notice).font(.footnote).foregroundStyle(TravelInk.actual) }
             Spacer(minLength: 0)
         }

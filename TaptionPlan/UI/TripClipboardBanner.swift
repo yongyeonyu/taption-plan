@@ -58,7 +58,7 @@ struct TripClipboardBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
-        .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
         .taptionShadow(.banner)
         .padding(.horizontal, 16)
     }

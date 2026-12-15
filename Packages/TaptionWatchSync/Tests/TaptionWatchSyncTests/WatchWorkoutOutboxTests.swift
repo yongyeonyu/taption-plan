@@ -99,4 +99,65 @@ final class WatchWorkoutOutboxTests: XCTestCase {
             XCTAssertTrue(gate.reserve(id: item.id, payloadBytes: item.payload.count, isReachable: true, now: 1))
         }
     }
+
+    /// REV1117A04: WCSession이 아직 활성화되지 않은 시점의 Watch 「맞아요」 응답은 대기열에 보관·복원·커밋돼야 한다.
+    func testActivityConfirmationsSpoolDeduplicateAndCommitSafely() throws {
+        let id1 = UUID()
+        let id2 = UUID()
+        let first = TaptionWatchActivityConfirmation(
+            id: id1,
+            respondedAt: start.addingTimeInterval(20),
+            observedStartedAt: start,
+            observedEndedAt: start.addingTimeInterval(15),
+            isCorrect: true,
+            observedBehavior: .walking
+        )
+        let second = TaptionWatchActivityConfirmation(
+            id: id2,
+            respondedAt: start.addingTimeInterval(10),
+            observedStartedAt: start,
+            observedEndedAt: start.addingTimeInterval(8),
+            isCorrect: false,
+            observedBehavior: .stationary,
+            correctedBehavior: .walking
+        )
+        var pending: [TaptionWatchActivityConfirmation] = []
+        TaptionWatchDurableSpoolPolicy.enqueue(first, into: &pending)
+        TaptionWatchDurableSpoolPolicy.enqueue(second, into: &pending)
+        // 응답 시각 오름차순으로 정렬된다.
+        XCTAssertEqual(pending.map(\.id), [id2, id1])
+
+        // 같은 ID로 다시 들어오면 중복 대신 덮어쓴다.
+        var updatedFirst = first
+        updatedFirst.isCorrect = false
+        updatedFirst.correctedBehavior = .running
+        TaptionWatchDurableSpoolPolicy.enqueue(updatedFirst, into: &pending)
+        XCTAssertEqual(pending.count, 2)
+        XCTAssertEqual(pending.last?.correctedBehavior, .running)
+
+        // 영속 코덱 라운드트립을 거쳐도 그대로 복원된다.
+        let encoded = try XCTUnwrap(TaptionWatchDurableSpoolCodec.encode(pending))
+        let decoded = try XCTUnwrap(TaptionWatchDurableSpoolCodec.decode([TaptionWatchActivityConfirmation].self, from: encoded))
+        XCTAssertEqual(decoded, pending)
+
+        // purge·취소 중에는 커밋하지 않고, 정상 전송 뒤에는 전송된 항목만 비운다.
+        XCTAssertFalse(
+            TaptionWatchDurableSpoolPolicy.commitForTransfer(
+                [second],
+                from: &pending,
+                isCancelled: false,
+                isPurging: true
+            )
+        )
+        XCTAssertEqual(pending.count, 2)
+        XCTAssertTrue(
+            TaptionWatchDurableSpoolPolicy.commitForTransfer(
+                [second],
+                from: &pending,
+                isCancelled: false,
+                isPurging: false
+            )
+        )
+        XCTAssertEqual(pending.map(\.id), [id1])
+    }
 }

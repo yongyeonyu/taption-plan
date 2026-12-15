@@ -816,7 +816,7 @@ public enum WatchBehaviorClassifier {
 /// 워치가 "지금 이걸 하고 있다"고 보여준 추정에 대한 사용자의 응답.
 /// 콤플리케이션은 모든 것을 보여주기엔 너무 작으므로, 워치 앱은 이 확인과
 /// 정정만 담당하고 실제 반영은 iPhone이 한다.
-public struct TaptionWatchActivityConfirmation: Codable, Hashable, Sendable {
+public struct TaptionWatchActivityConfirmation: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var respondedAt: Date
     /// 워치가 보여준 추정의 시간 범위.

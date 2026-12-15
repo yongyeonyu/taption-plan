@@ -62,6 +62,12 @@ enum SharedRuleStore {
 
     static var version: Int { stored()?.version ?? 0 }
 
+    /// 서명이 확인되고 이 앱이 읽을 수 있는 공통 규칙이 있을 때만 판 번호를 돌려준다(REV1117A04).
+    static func verifiedVersion(_ defaults: UserDefaults = .standard, publicKey: String? = SharedRuleStore.publicKey) -> Int? {
+        guard let bundle = stored(defaults), !rules(in: bundle, publicKey: publicKey).isEmpty else { return nil }
+        return signedVersion(bundle)
+    }
+
     /// 서명이 맞는 묶음 안에서 이 앱이 읽을 수 있고 공통으로 허용된 종류의 규칙. 서명이 틀리면 빈 목록.
     nonisolated static func rules(in bundle: SignedBundle, publicKey: String?) -> [Rule] {
         guard let publicKey, verified(bundle, publicKey: publicKey),

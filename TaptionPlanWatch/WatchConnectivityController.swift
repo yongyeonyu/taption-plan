@@ -34,6 +34,8 @@ final class WatchConnectivityController: NSObject, ObservableObject {
         "TaptionPlan.pendingWatchAccelerationChunks"
     let pendingHealthSnapshotsKey =
         "TaptionPlan.pendingWatchHealthSnapshots"
+    let pendingActivityConfirmationsKey =
+        "TaptionPlan.pendingWatchActivityConfirmations"
     let ambientOutboxRetryAttemptsKey =
         "TaptionPlan.ambientOutboxRetryAttempts"
     let completedPurgeGenerationKey =
@@ -41,6 +43,7 @@ final class WatchConnectivityController: NSObject, ObservableObject {
     var pendingSensorSummaries: [TaptionWatchSensorSummary] = []
     var pendingAccelerationChunks: [TaptionWatchAccelerationChunk] = []
     var pendingHealthSnapshots: [TaptionWatchHealthSnapshot] = []
+    var pendingActivityConfirmations: [TaptionWatchActivityConfirmation] = []
     var widgetReloadFollowupTask: Task<Void, Never>?
     var handledWorkoutRequestIDs = Set<UUID>()
     var handledWorkoutRequestOrder: [UUID] = []
@@ -96,6 +99,7 @@ final class WatchConnectivityController: NSObject, ObservableObject {
         restorePendingSensorSummaries()
         restorePendingAccelerationChunks()
         restorePendingHealthSnapshots()
+        restorePendingActivityConfirmations()
         restoreAmbientOutboxRetryAttempts()
         activateConnectivity()
         Task { @MainActor [weak self] in
@@ -118,6 +122,7 @@ final class WatchConnectivityController: NSObject, ObservableObject {
         flushPendingSensorSummaries(using: .default)
         flushPendingAccelerationChunks(using: .default)
         flushPendingHealthSnapshots(using: .default)
+        flushPendingActivityConfirmations(using: .default)
         requestSync()
     }
 
@@ -237,6 +242,7 @@ final class WatchConnectivityController: NSObject, ObservableObject {
         flushPendingSensorSummaries(using: session)
         flushPendingAccelerationChunks(using: session)
         flushPendingHealthSnapshots(using: session)
+        flushPendingActivityConfirmations(using: session)
         let request: [String: Any] = [
             TaptionWatchEnvelope.refreshRequestKey: true,
             TaptionWatchEnvelope.dataSyncRequestIDKey: requestID,
@@ -462,23 +468,44 @@ final class WatchConnectivityController: NSObject, ObservableObject {
         return true
     }
 
+    @discardableResult
     func sendActivityConfirmation(
-        _ confirmation: TaptionWatchActivityConfirmation
-    ) {
-        guard !isPurgingData,
-              WCSession.isSupported(),
-              let data = try? encoder.encode(confirmation) else {
-            return
+        _ confirmation: TaptionWatchActivityConfirmation,
+        through session: WCSession = .default
+    ) -> Bool {
+        guard !isPurgingData else { return false }
+        guard WCSession.isSupported() else {
+            cachePending(confirmation)
+            WatchLaunchDiagnostics.mark(
+                "confirmation send queued unsupported id=\(confirmation.id.uuidString)"
+            )
+            return false
+        }
+        guard let data = try? encoder.encode(confirmation) else {
+            cachePending(confirmation)
+            WatchLaunchDiagnostics.mark(
+                "confirmation encode failed id=\(confirmation.id.uuidString)"
+            )
+            return false
         }
         let envelope: [String: Any] = [
             TaptionWatchEnvelope.activityConfirmationKey: data,
         ]
-        let session = WCSession.default
-        guard session.activationState == .activated else { return }
+        guard session.activationState == .activated else {
+            cachePending(confirmation)
+            WatchLaunchDiagnostics.mark(
+                "confirmation send queued inactive id=\(confirmation.id.uuidString) state=\(session.activationState.rawValue)"
+            )
+            return false
+        }
         session.transferUserInfo(envelope)
+        WatchLaunchDiagnostics.mark(
+            "confirmation reliable transfer scheduled id=\(confirmation.id.uuidString) reachable=\(session.isReachable)"
+        )
         if session.isReachable {
             session.sendMessage(envelope, replyHandler: nil, errorHandler: nil)
         }
+        return true
     }
 
     @discardableResult
@@ -570,6 +597,7 @@ final class WatchConnectivityController: NSObject, ObservableObject {
                 self?.flushPendingSensorSummaries(using: .default)
                 self?.flushPendingAccelerationChunks(using: .default)
                 self?.flushPendingHealthSnapshots(using: .default)
+                self?.flushPendingActivityConfirmations(using: .default)
                 self?.requestSync()
             }
         }

@@ -665,7 +665,7 @@ final class InkWashThemeTests: XCTestCase {
         seoul.timeZone = TimeZone(identifier: "Asia/Seoul")!
         XCTAssertEqual(seoul.component(.day, from: plan.items[1].localDay(calendar: seoul)), 1, "방콕 12월 1일 밤은 기기 시간대와 상관없이 1일")
         XCTAssertEqual(TripImportParser.parse("안녕하세요"), .failure(.noJSON))
-        XCTAssertEqual(TripImportParser.parse(#"{"format":"bokki-trip","version":2,"tripId":"x","title":"t","items":[]}"#), .failure(.unsupportedVersion(2)))
+        XCTAssertEqual(TripImportParser.parse(#"{"format":"bokki-trip","version":3,"tripId":"x","title":"t","items":[]}"#), .failure(.unsupportedVersion(3)))
     }
 
     /// 외부 AI 비서 연동 문서의 샘플을 앱이 그대로 읽는지(TRP1110A05).
