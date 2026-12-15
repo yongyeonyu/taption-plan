@@ -225,6 +225,26 @@ final class TripItemStatusTests: XCTestCase {
         """#).get()
         XCTAssertTrue(TripImportTimingCheck.warnings(stay.items).isEmpty, "a stay that spans dinner is not a tight move")
     }
+
+    /// TUX1215A01: 이미 만든 여행에서 AI로 채우기를 열면 좌표 없이 tripId·이름·기간·나라·통화가 프롬프트에 자동 주입된다.
+    func testPromptIncludesTripContextWithoutCoordinates() {
+        let trip = TravelTrip(
+            id: "trip-tokyo-1", title: "도쿄 여행", startDay: "2026-12-20", endDay: "2026-12-23",
+            countryCode: "JP", regionName: "Tokyo", latitude: 35.6762, longitude: 139.6503, currencyCode: "JPY"
+        )
+        let plain = TripImportPrompt.text(languageCode: "ko")
+        XCTAssertFalse(plain.contains("Current trip context"))
+        XCTAssertTrue(plain.contains("Do not set \"travelFromPrevious\" on \"transfer\" items."))
+
+        let withTrip = TripImportPrompt.text(languageCode: "ko", trip: trip)
+        XCTAssertTrue(withTrip.contains("- tripId: trip-tokyo-1"))
+        XCTAssertTrue(withTrip.contains("- title: 도쿄 여행"))
+        XCTAssertTrue(withTrip.contains("- dates: 2026-12-20 to 2026-12-23"))
+        XCTAssertTrue(withTrip.contains("- country: JP"))
+        XCTAssertTrue(withTrip.contains("- currency: JPY"))
+        XCTAssertFalse(withTrip.contains("35.6762"), "프롬프트 컨텍스트에 좌표는 넣지 않는다")
+        XCTAssertFalse(withTrip.contains("139.6503"))
+    }
 }
 
 /// TAU1111A01: 가져온 여행의 대중교통 구간 예상 요금, 항공편 위치를 비우면 도착 공항 좌표.

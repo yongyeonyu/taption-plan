@@ -614,6 +614,8 @@ struct MapHomeTripImportSheet: View {
     let language: MapHomeLanguage
     /// 앱으로 돌아와 배너에서 붙여 넣은 글. 있으면 열자마자 미리보기를 보인다.
     var initialText: String?
+    /// 이미 앱에서 만든 여행에서 열었으면 그 여행의 `tripId`·기간·나라를 프롬프트에 미리 넣는다(TUX1215A01).
+    var contextTrip: TravelTrip? = nil
     var onApplied: (Date) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
@@ -645,7 +647,7 @@ struct MapHomeTripImportSheet: View {
     @State private var pendingApp: (app: TripImportAIApp, inRelay: Bool)?
 
     private func prompt(key: String?) -> String {
-        let base = TripImportPrompt.text(languageCode: TripImportPrompt.currentLanguageCode)
+        let base = TripImportPrompt.text(languageCode: TripImportPrompt.currentLanguageCode, trip: contextTrip)
         guard let endpoint = TripRelay.endpoint, let key else { return base }
         return base + TripRelay.deliveryInstruction(endpoint: endpoint, key: key)
     }
@@ -655,6 +657,19 @@ struct MapHomeTripImportSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text(language.text("AI로 여행 계획 만들기", "Plan a trip with AI"))
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.headline), weight: .bold))
+                if let contextTrip {
+                    let dates = contextTrip.isWish
+                        ? (contextTrip.wishDays.map { language.runtimeText("\($0)일", "\($0) days") } ?? "")
+                        : (contextTrip.startDay == contextTrip.endDay ? contextTrip.startDay : "\(contextTrip.startDay) – \(contextTrip.endDay)")
+                    Label(
+                        dates.isEmpty ? contextTrip.title : "\(contextTrip.title) · \(dates)",
+                        systemImage: "sparkles"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(TravelInk.aiText)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(TravelInk.ai.opacity(0.35), in: Capsule())
+                }
                 AIConnectNudgeSlot(model: model, language: language)
                 talkStep
                 if TripRelay.isAvailable { relayStep }

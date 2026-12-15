@@ -47,6 +47,8 @@ struct TravelModeView: View {
     @State private var deleteCandidate: TravelTripDirectory.Entry?
     /// AI로 만들기(가져오기) 창. 예전에는 지도 여행 모드로 건너가야 했다.
     @State private var isImportPresented = false
+    /// AI로 만들기 창에 넘길 현재 여행 컨텍스트(TUX1215A01).
+    @State private var importTrip: TravelTrip?
     /// 여행 공유 시트(TSH1114A26). 내용은 `TripShareHost`가 띄운다.
     @State private var shareRoute: TripShareRoute?
     /// 재생 헤드의 시각(그날 0시부터의 분). nil이면 처음 자리(오늘은 지금, 아니면 첫 일정 시작).
@@ -120,18 +122,33 @@ struct TravelModeView: View {
         .overlay { if let focused, openedID != nil, flight == nil { streetMap(focused, destination).ignoresSafeArea() } }
         .overlay {
             if let focused, openedID != nil, flight == nil, !isPlanUp, pins(destination).isEmpty {
-                // 안내만 있던 자리에 바로 누를 단추를 둔다(TVX1116A01). 날짜 없는 여행은 날짜를 먼저 정한다.
-                Button { courseAdding = focused } label: {
-                    Label(language.text("곳을 더하면 지도에 나옵니다", "Add a stop to see it on the map"), systemImage: "plus")
-                        .font(.footnote.weight(.medium)).foregroundStyle(TravelInk.plan)
-                        .padding(.horizontal, 14).frame(height: TaptionControl.chip)
-                        .background(TravelInk.panel, in: Capsule())
-                        .overlay { Capsule().stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
-                        .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+                // TUX1215A01(대표 결정 2026-12-15): 빈 여행은 AI로 큰 틀 채우기가 기본, 직접 넣기는 보조.
+                HStack(spacing: 8) {
+                    Button {
+                        importTrip = focused.trip
+                        isImportPresented = true
+                    } label: {
+                        Label(language.text("AI로 일정 채우기", "Fill plan with AI"), systemImage: "sparkles")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(TravelInk.plan)
+                            .padding(.horizontal, 14).frame(height: TaptionControl.chip)
+                            .background(TravelInk.ai, in: Capsule())
+                            .overlay { Capsule().stroke(TravelInk.aiText.opacity(0.25), lineWidth: TaptionBorder.width) }
+                            .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("travelEmptyPlanAI")
+                    Button { courseAdding = focused } label: {
+                        Label(language.text("직접 넣기", "Add manually"), systemImage: "plus")
+                            .font(.footnote.weight(.medium)).foregroundStyle(TravelInk.plan)
+                            .padding(.horizontal, 12).frame(height: TaptionControl.chip)
+                            .background(TravelInk.panel, in: Capsule())
+                            .overlay { Capsule().stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
+                            .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(focused.state == .someday)
+                    .accessibilityIdentifier("travelEmptyAddStop")
                 }
-                .buttonStyle(.plain)
-                .disabled(focused.state == .someday)
-                .accessibilityIdentifier("travelEmptyAddStop")
             }
         }
         .overlay(alignment: .topLeading) {
@@ -190,10 +207,13 @@ struct TravelModeView: View {
         .task { await book.load() }
         .assistantLiveTravelScreen(language: language)
         .sheet(item: $newTripDraft) { draft in
-            TravelNewTripSheet(model: model, language: language, draft: draft) { trip in
+            TravelNewTripSheet(model: model, language: language, draft: draft, onCreate: { trip in
                 guard draft.editing == nil else { return }
                 fly(to: TravelTripDirectory.entry(trip, isStored: true, today: today()))
-            }
+            }, onPlanWithAI: { trip in
+                importTrip = trip
+                isImportPresented = true
+            })
         }
         .sheet(item: Binding(get: { ledgerTripID.map(TravelLedgerTarget.init) }, set: { ledgerTripID = $0?.id })) { target in
             LedgerSheet(language: language, tripID: target.id, plannedTrips: LedgerBook.plannedTrips(
@@ -205,8 +225,8 @@ struct TravelModeView: View {
                 addCourseStop(entry, name: $0, place: $1, kind: $2)
             }
         }
-        .sheet(isPresented: $isImportPresented) {
-            MapHomeTripImportSheet(model: model, language: language, initialText: importText) { openImported($0) }
+        .sheet(isPresented: $isImportPresented, onDismiss: { importTrip = nil }) {
+            MapHomeTripImportSheet(model: model, language: language, initialText: importText, contextTrip: importTrip) { openImported($0) }
                 .assistantLiveEditing()
                 .presentationDetents([.large])
         }
@@ -736,17 +756,29 @@ struct TravelModeView: View {
                 footerButton("rectangle.stack", language.text("카드로 짜기", "Plan with cards")) { enterPlan(entry, course: true) }
                 footerButton("tablecells", language.text("상세로 짜기", "Plan in detail")) { enterPlan(entry, course: false) }
             } else {
+                // TUX1215A01(대표 결정 2026-12-15 A안): AI로 만들기가 넓은 메인, 새 여행은 보조, 오늘 당일치기는 원 아이콘.
+                Button {
+                    importTrip = nil
+                    isImportPresented = true
+                } label: {
+                    Label(language.text("AI로 만들기", "Plan with AI"), systemImage: "sparkles")
+                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).frame(height: TaptionControl.primary)
+                        .background(TravelInk.ai, in: Capsule())
+                        .overlay { Capsule().stroke(TravelInk.aiText.opacity(0.25), lineWidth: TaptionBorder.width) }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(TravelInk.plan)
+                .accessibilityIdentifier("travelImportAI")
                 footerButton("plus", language.text("새 여행", "New trip")) { newTripDraft = .init(isDayTrip: false) }
-                footerButton("sun.max", language.text("오늘 당일치기", "Day trip today")) { newTripDraft = .init(isDayTrip: true) }
-                Button { isImportPresented = true } label: {
-                    Image(systemName: "sparkles").font(.system(size: 17, weight: .medium)).frame(width: TaptionControl.primary, height: TaptionControl.primary)
+                Button { newTripDraft = .init(isDayTrip: true) } label: {
+                    Image(systemName: "sun.max").font(.system(size: 17, weight: .medium)).frame(width: TaptionControl.primary, height: TaptionControl.primary)
                         .background(TravelInk.panel, in: Circle())
                         .overlay { Circle().stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(TravelInk.plan)
-                .accessibilityLabel(language.text("AI로 만들기", "Plan with AI"))
-                .accessibilityIdentifier("travelImportAI")
+                .accessibilityLabel(language.text("오늘 당일치기", "Day trip today"))
+                .accessibilityIdentifier("travelDayTripToday")
             }
         }
         .padding(.horizontal, 14)
@@ -848,7 +880,10 @@ struct TravelModeView: View {
             .init(language.text("이동편 찾기", "Find transport"), "train.side.front.car") { transportTrip = entry.trip },
             .init(language.text("지출 넣기", "Add expense"), "wonsign") { addExpense(entry, minute: nil) },
             .init(language.text("열 편집", "Edit columns"), "rectangle.split.3x1") { columnsTrip = entry.trip },
-            .init(language.text("AI로 만들기", "Plan with AI"), "sparkles") { isImportPresented = true },
+            .init(language.text("AI로 만들기", "Plan with AI"), "sparkles") {
+                importTrip = entry.trip
+                isImportPresented = true
+            },
             .init(language.text("계획과 실제", "Plan vs actual"), "chart.bar.xaxis") { realityDay = .init(date: dayDate(dayKey(entry))) },
         ]
     }

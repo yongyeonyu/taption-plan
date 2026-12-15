@@ -3,14 +3,38 @@ import Foundation
 /// AI에 붙여 넣는 레퍼런스 프롬프트(TRP1110A01). 이 파일의 글이 정본이다(가져오기 흐름은 docs/TRAVEL_PLAN.md).
 enum TripImportPrompt {
     /// 「{LANGUAGE}」는 앱 언어의 영어 이름, 「{TODAY}」는 오늘 날짜로 바꾼다.
-    static func text(languageCode: String, today: Date = .now) -> String {
+    /// `trip`이 주어지면 이미 앱에서 고른 여행 정보(`tripId`·이름·기간·나라·통화, 좌표 없음)를 뒤에 붙여 AI가 같은 질문을 되묻지 않게 한다(TUX1215A01).
+    static func text(languageCode: String, today: Date = .now, trip: TravelTrip? = nil) -> String {
         let languageName = Locale(identifier: "en").localizedString(forIdentifier: languageCode) ?? "English"
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return template
+        let base = template
             .replacingOccurrences(of: "{LANGUAGE}", with: languageName)
             .replacingOccurrences(of: "{TODAY}", with: formatter.string(from: today))
+        guard let trip else { return base }
+        return base + tripContext(trip)
+    }
+
+    /// 이미 앱에서 정한 여행 컨텍스트(좌표·개인정보 없음).
+    static func tripContext(_ trip: TravelTrip) -> String {
+        var lines = [
+            "",
+            "Current trip context (already chosen in BOKKI Plan; keep this exact \"tripId\" and skip asking these basics again):",
+            "- tripId: \(trip.id)",
+        ]
+        let title = trip.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !title.isEmpty { lines.append("- title: \(title)") }
+        if trip.isWish, let days = trip.wishDays {
+            lines.append("- duration: \(days) days (dates not fixed yet)")
+        } else if !trip.startDay.isEmpty {
+            let end = trip.endDay.isEmpty ? trip.startDay : trip.endDay
+            lines.append("- dates: \(trip.startDay) to \(end)")
+        }
+        if let country = trip.countryCode, !country.isEmpty { lines.append("- country: \(country)") }
+        if let region = trip.regionName, !region.isEmpty { lines.append("- region: \(region)") }
+        if let currency = trip.currencyCode, !currency.isEmpty { lines.append("- currency: \(currency)") }
+        return lines.joined(separator: "\n") + "\n"
     }
 
     static var currentLanguageCode: String {
@@ -77,6 +101,7 @@ JSON format (keys in English, text values in {LANGUAGE})
   ]
 }
 - Times include the local UTC offset of where the item happens.
+- Do not set "travelFromPrevious" on "transfer" items.
 - "items" are in time order across the whole trip. Use "flight" only for flights; for a flight, "place" is the arrival airport, "start" uses the departure time zone and "end" uses the arrival time zone.
 - Types: "sight" for sights and must-see places, "photo" for photo spots, "activity" for things to do such as the hotel pool, spa, gym, a show or a class, "rest" for free time or resting at the hotel, "sleep" for the night from bedtime to wake-up (place is the hotel).
 - Status: "booked" if I said it is reserved or paid, "tentative" for candidates I am unsure about, otherwise "planned".

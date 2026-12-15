@@ -14,6 +14,8 @@ struct TravelNewTripSheet: View {
     let language: MapHomeLanguage
     let draft: Draft
     let onCreate: (TravelTrip) -> Void
+    /// 새 여행 저장 뒤 바로 AI로 일정을 채울 때 부른다(TUX1215A01).
+    var onPlanWithAI: ((TravelTrip) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
@@ -25,6 +27,8 @@ struct TravelNewTripSheet: View {
     @State private var end = Date.now
     @State private var countryCode = "KR"
     @State private var provinceCode = ""
+    /// 기본 전제(대표 결정 2026-12-15): 새 여행을 만들면 바로 AI와 큰 틀을 짜는 흐름으로 잇는다.
+    @State private var planWithAI = true
     @State private var isSaving = false
 
     private var countries: [TravelGlobeRegion] {
@@ -76,6 +80,19 @@ struct TravelNewTripSheet: View {
                         }
                     }
                     LabeledContent(language.text("여행지 통화", "Trip currency"), value: currency ?? language.text("원화만", "Home currency only"))
+                }
+                if draft.editing == nil, onPlanWithAI != nil {
+                    Section {
+                        Toggle(isOn: $planWithAI) {
+                            Label(language.text("만든 뒤 AI로 일정 채우기", "Fill plan with AI next"), systemImage: "sparkles")
+                        }
+                        .accessibilityIdentifier("travelNewTripPlanWithAI")
+                    } footer: {
+                        Text(language.text(
+                            "큰 틀은 AI와 대화해서 만들고, 앱에서 시간·지출·메모를 세부적으로 다듬어요.",
+                            "Build the big picture with AI, then refine times, spending and notes in the app."
+                        ))
+                    }
                 }
             }
             .navigationTitle(draft.editing == nil ? language.text("새 여행", "New trip") : language.text("여행 고치기", "Edit trip"))
@@ -152,6 +169,7 @@ struct TravelNewTripSheet: View {
         }
         dismiss()
         onCreate(trip)
+        if old == nil, planWithAI { onPlanWithAI?(trip) }
     }
 }
 

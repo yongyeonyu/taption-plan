@@ -75,7 +75,7 @@
 
 ### 3.1 여행 모드 화면
 
-- **확정 시안 남은 단계**(TUX1206A01): ② 세로 시간표(왼쪽 시간 눈금·오른쪽 24시간 막대·카드는 장소와 비용만) ③ 카드 편집 판(바로 저장, 바꾼 직후 「되돌리기」 하나) ④ 빈칸 +의 AI 추천·직접 한 판 ⑤ 새 여행 「AI로 일정 만들기」와 AI 초안 확인(수락·다시) ⑥ 여행 중 「지금·다음」 카드와 여행 후 화면 정리. `TaptionPlanTravelPlanUITests`와 화면 눈 확인은 아직.
+- **확정 시안 남은 단계**(TUX1206A01): ⑤ 새 여행 「AI로 일정 만들기」·여행 첫 화면 AI 기본 진입·빈 여행 AI 채우기는 완료(TUX1215A01, 대표 A안). 남은 것: ② 세로 시간표(왼쪽 시간 눈금·오른쪽 24시간 막대·카드는 장소와 비용만) ③ 카드 편집 판(바로 저장, 바꾼 직후 「되돌리기」 하나) ④ 빈칸 +의 AI 추천·직접 한 판 ⑥ 여행 중 「지금·다음」 카드와 여행 후 화면 정리. `TaptionPlanTravelPlanUITests`와 화면 눈 확인은 아직.
 - **선 연결(T5)**: 연결선 저장·직각 경로(Trip `TimelineConnectionRoute` 참고)·편집. 코드 없음. 코스 순서 선이 같은 역할이라 보류 중이므로 할지부터 대표가 정한다.
 - **이동(T6 나머지)**: 계획 수단과 실제 수단 비교(사이드바·계획표 어긋남에 「수단 다름」). 이동 시간 캐시를 Trip 수준으로: 열쇠 좌표 1e-4°·수단·15분, 유효 도보 7일·차 12시간·실패 5분, 동시 4건·분당 30건, 막히면 3분·오프라인 2분 쉼, 여유 = 남는 시간 − 예상(0 미만 부족, 10분 이하 빠듯). 해외 길찾기 출처를 「해외는 구글」(TAU1110A01)과 맞출지.
 - **날씨(T6b)**: 계획한 장소·시각의 예보를 날짜 칸·계획표 칸·사이드바에, 비 예보와 바깥 일정이 겹치면 표시. `AppleWeatherContextService`(WeatherKit 시간별)를 쓰고 예보가 안 닿는 날은 비운다. 캐시는 지도 캐시 규칙(상한·축출). 코드 없음.
@@ -117,7 +117,7 @@
 - 이동 시간 확인은 직선 어림(AI가 적은 분이 더 길면 그것)과 항공 도착 뒤 60분이다(`TripImportTimingCheck`).
 
 남은 것:
-- **형식 v2**(v1도 계속 받음): 최상위 `destination{country(ISO 3166-1 두 글자),region,name,lat,lng}`·`currency`(ISO 4217)·`budget{amount,currency}`·`timezone`(IANA)·`baseRevision`·`mode`(`merge` 기본 | `replace`). 일정 `travelFromPrevious{mode,minutes,distanceKm}`·`cost{amount,currency}`·`connectsFrom[]`·`indoor`·세부의 부모. 동행자. 앱 `TravelTrip`에는 나라·지역·좌표·통화·시간대 칸이 이미 있다. 프롬프트에 「이동(transfer) 일정에는 `travelFromPrevious`를 넣지 않는다」 한 줄(TVR1112A01).
+- **형식 v2**(v1도 계속 받음): `destination`·`currency`·`baseRevision`·`mode`(`merge` 기본 | `replace`)·일정 `plannedSpendKRW`/`parentItemId`·프롬프트 `transfer` 규칙은 TAR1215A01·TUX1215A01에서 반영. 남은 것: `budget`·`timezone`·`connectsFrom[]`·`indoor`·동행자.
 - **수단 이름 한 표**: 가져오기 `walk transit car taxi flight`, 서버 `TRAVEL_MODES` `walk subway bus car train flight run cycling taxi ship`, 앱 `TravelMode` `walking running cycling bus subway taxi car train airplane ship`. 변환표를 한 곳에 두고 옛 `transit`은 대중교통 일반으로 받는다.
 - **AI 연결 v2**(TAR1204A01 뒤, 모두 기존 명령 대기열로 바로 반영 + 「AI가 한 일」에서 되돌리기):
   - **완료(TAR1215A01, 서버 배포 전)**:
@@ -177,7 +177,7 @@
 
 - SEA1119A01 · 크리스마스 팩 아이폰 11 Pro 눈 확인, R2 카탈로그에 팩이 있는지 확인 · 실기기(12/19 전), 대표 몫
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 (U10 지갑·공유 방 환불 연결은 TRP1215A01·TRP1215A02 완료, 서버 `paymentMethod` 배포 전) · 코드(단위마다 새 ID), 대표 몫(서버 배포)
-- TUX1206A01 · 확정 시안 ②~⑥, 여행 UI 시험·화면 눈 확인 · 코드
+- TUX1206A01 · 확정 시안 ②~④·⑥, 여행 UI 시험·화면 눈 확인 (⑤ AI 기본 진입 흐름은 TUX1215A01 완료) · 코드
 - TVM1111A01·TVB1112A01·TVC1112A01·TVD1112A01·TVQ1112A01·TVP1112A01·TVR1112A01·TVS1112A01·TVW1112A01·TVX1112A01·TVY1112A01·TVZ1112A01·TVA1113A01·TVU1113A01·TVM1117A02·TVX1116A01·TVY1116B01·TVZ1116C01 · 여행 화면 기기 확인(3.1) · 실기기
 - TAR1204A01 · AI 여행 v2 남은 것: `get_trip_compare`·`confirm_trip_item`·`update_trip` 여행지·통화, 여행 AI 확인 목록, OpenAPI, 실제 AI 왕복 (`spend`·`freeSlots`·`send_trip_plan` v2 merge/판 번호·일정 수단/분/금액·`add_exchange`는 TAR1215A01 완료, 서버 배포 전) · 코드, 실기기, 대표 몫(서버 배포)
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 · 코드(단위마다 새 ID)

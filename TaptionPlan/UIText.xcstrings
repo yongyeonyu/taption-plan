@@ -10550,6 +10550,83 @@
         }
       }
     },
+    "AI로 일정 채우기|Fill plan with AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIで予定を作る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 AI 生成行程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 AI 建立行程"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan mit KI füllen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier avec l'IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianifica con l'IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planificar con IA"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planejar com IA"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lập lịch bằng AI"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isi rencana dengan AI"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนด้วย AI"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI से योजना भरें"
+          }
+        }
+      }
+    },
     "AI를 연결하면 대화로 짠 일정이 이 앱에 바로 와요|Connect an AI and plans you chat out arrive here directly" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -236237,83 +236314,6 @@
         }
       }
     },
-    "곳을 더하면 지도에 나옵니다|Add a stop to see it on the map" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "場所を追加すると地図に表示されます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加地点后会显示在地图上"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入地點後會顯示在地圖上"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge einen Ort hinzu, um ihn auf der Karte zu sehen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez une étape pour la voir sur la carte"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi una tappa per vederla sulla mappa"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade una parada para verla en el mapa"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione uma parada para vê-la no mapa"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thêm điểm dừng để thấy trên bản đồ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tambahkan tempat untuk melihatnya di peta"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มสถานที่เพื่อดูบนแผนที่"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मानचित्र पर देखने के लिए जगह जोड़ें"
-          }
-        }
-      }
-    },
     "공동 지출만 계산해요. 모두의 화면에 같은 결과가 보여요.|Only shared expenses are counted. Everyone sees the same result." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -277659,6 +277659,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "तैयार हो रहा है…"
+          }
+        }
+      }
+    },
+    "만든 뒤 AI로 일정 채우기|Fill plan with AI next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成後すぐAIで予定を作る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建后立即用 AI 生成行程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立後立即用 AI 填入行程"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach mit KI planen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplir avec l'IA ensuite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compila con l'IA dopo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rellenar con IA después"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preencher com IA depois"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điền lịch bằng AI ngay sau"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjut isi rencana dengan AI"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนด้วย AI ต่อทันที"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बनाने के बाद AI से भरें"
           }
         }
       }
@@ -427578,6 +427655,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बड़े मानचित्र में खोलें"
+          }
+        }
+      }
+    },
+    "큰 틀은 AI와 대화해서 만들고, 앱에서 시간·지출·메모를 세부적으로 다듬어요.|Build the big picture with AI, then refine times, spending and notes in the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大枠はAIと相談して作り、時間・支出・メモはアプリで細かく整えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先与 AI 对话定好大致框架，再在应用中细调时间、支出和备注。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先與 AI 對話規劃大架構，再在 App 中微調時間、支出與備註。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle den groben Plan mit KI und verfeinere Zeiten, Ausgaben und Notizen hier."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez les grandes lignes avec l'IA, puis ajustez horaires, dépenses et notes ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea le linee guida con l'IA, poi rifinisci orari, spese e note nell'app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea el esquema general con IA y ajusta horarios, gastos y notas en la app."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monte o roteiro geral com IA e ajuste horários, gastos e notas no app."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lên khung lớn cùng AI, rồi chỉnh chi tiết giờ, chi tiêu và ghi chú trong ứng dụng."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat garis besar bersama AI, lalu rapikan waktu, biaya, dan catatan di aplikasi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วางโครงใหญ่กับ AI แล้วปรับเวลา ค่าใช้จ่าย และบันทึกในแอป"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI के साथ मुख्य योजना बनाएं, फिर ऐप में समय, खर्च और नोट्स सँवारें।"
           }
         }
       }
