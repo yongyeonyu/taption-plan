@@ -207,26 +207,56 @@ public enum LedgerTripRollups {
     /// 여행 기록 하나가 일상 합계에 더하는 내 몫(원). 지출은 +, 예산 밖 내 수입(환불 등)은 −.
     /// 이체 짝 기록과 친구에게 미리 받은 돈은 0이다(내 돈이 아니다). 몫 나누기는 `LedgerTripMath.sheet`와 같다.
     public static func myShareKRW(_ entry: LedgerEntry, trip: LedgerTrip) -> Double {
+        myShareKRW(entry, trip: trip, refunds: nil, originalsByID: [:])
+    }
+
+    /// 전체 기록 맥락을 함께 넘기면 원 지출에 연결된 유효 환불(`refundOf`)도 원 지출의 결제자·몫·환율 기준으로 내 몫만 뺀다(TRP1215A01).
+    public static func myShareKRW(_ entry: LedgerEntry, trip: LedgerTrip, entries: [LedgerEntry]) -> Double {
+        let sameTrip = entries.filter { $0.tripID == trip.id }
+        let refunds = LedgerRefunds.applied(sameTrip)
+        let byID = Dictionary(sameTrip.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return myShareKRW(entry, trip: trip, refunds: refunds, originalsByID: byID)
+    }
+
+    private static func myShareKRW(
+        _ entry: LedgerEntry,
+        trip: LedgerTrip,
+        refunds: LedgerRefunds.Applied?,
+        originalsByID: [UUID: LedgerEntry]
+    ) -> Double {
         guard entry.transfer == nil, entry.tripID == trip.id else { return 0 }
         guard entry.kind == .expense else {
+            if let refunds, refunds.refundIDs.contains(entry.id),
+               let originalID = refunds.originalByRefundID[entry.id],
+               let original = originalsByID[originalID] {
+                let refundWon = LedgerSplit.won(refunds.krwByRefundID[entry.id] ?? 0)
+                return -Double(myWonShare(totalWon: refundWon, for: original, trip: trip))
+            }
             if let giver = entry.payer, giver != LedgerTrip.me { return 0 }
             return -entry.countedKRW
         }
-        let won = LedgerSplit.won(entry.countedKRW)
-        let payer = entry.payer ?? LedgerTrip.me
-        let sharers = entry.effectiveShareNames ?? trip.everyone
+        return Double(myWonShare(totalWon: LedgerSplit.won(entry.countedKRW), for: entry, trip: trip))
+    }
+
+    private static func myWonShare(totalWon: Int, for expense: LedgerEntry, trip: LedgerTrip) -> Int {
+        let payer = expense.payer ?? LedgerTrip.me
+        let sharers = expense.effectiveShareNames ?? trip.everyone
         let split = sharers.isEmpty ? [payer] : sharers
         var mine = 0
-        for (name, share) in zip(split, LedgerSplit.even(won, among: split, payer: payer)) where name == LedgerTrip.me { mine += share }
-        return Double(mine)
+        for (name, share) in zip(split, LedgerSplit.even(totalWon, among: split, payer: payer)) where name == LedgerTrip.me { mine += share }
+        return mine
     }
 
     /// `from` 이상 `to` 미만에 일어난 여행 기록을 여행별로 묶는다. 기록이 없는 여행은 빼고, 금액이 큰 순서(같으면 이름·번호).
     public static func rollups(trips: [LedgerTrip], entries: [LedgerEntry], from: Date, to: Date) -> [LedgerTripRollup] {
+        let allByTrip = Dictionary(grouping: entries.filter { $0.transfer == nil && $0.tripID != nil }) { $0.tripID ?? "" }
         let byTrip = Dictionary(grouping: entries.filter { $0.transfer == nil && $0.tripID != nil && $0.occurredAt >= from && $0.occurredAt < to }) { $0.tripID ?? "" }
         return trips.compactMap { trip -> LedgerTripRollup? in
             guard let rows = byTrip[trip.id], !rows.isEmpty else { return nil }
-            let amount = rows.reduce(0) { $0 + myShareKRW($1, trip: trip) }
+            let allRows = allByTrip[trip.id] ?? rows
+            let refunds = LedgerRefunds.applied(allRows)
+            let byID = Dictionary(allRows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let amount = rows.reduce(0) { $0 + myShareKRW($1, trip: trip, refunds: refunds, originalsByID: byID) }
             return LedgerTripRollup(tripID: trip.id, name: trip.name, amountKRW: amount, entries: rows.sorted { $0.occurredAt < $1.occurredAt })
         }
         .sorted { $0.amountKRW == $1.amountKRW ? ($0.name, $0.tripID) < ($1.name, $1.tripID) : $0.amountKRW > $1.amountKRW }
@@ -235,9 +265,18 @@ public enum LedgerTripRollups {
     /// `date` 전까지 여행에서 쓴 내 몫 합(이월잔액에서 뺀다).
     public static func spentKRW(trips: [LedgerTrip], entries: [LedgerEntry], before date: Date) -> Double {
         let byID = Dictionary(trips.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let allByTrip = Dictionary(grouping: entries.filter { $0.transfer == nil && $0.tripID != nil }) { $0.tripID ?? "" }
+        var refundsByTrip: [String: (LedgerRefunds.Applied, [UUID: LedgerEntry])] = [:]
+        for (tripID, list) in allByTrip {
+            refundsByTrip[tripID] = (
+                LedgerRefunds.applied(list),
+                Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            )
+        }
         return entries.reduce(0) { total, entry in
             guard entry.occurredAt < date, let id = entry.tripID, let trip = byID[id] else { return total }
-            return total + myShareKRW(entry, trip: trip)
+            let info = refundsByTrip[id]
+            return total + myShareKRW(entry, trip: trip, refunds: info?.0, originalsByID: info?.1 ?? [:])
         }
     }
 }

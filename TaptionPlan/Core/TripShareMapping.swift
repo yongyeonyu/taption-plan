@@ -179,30 +179,43 @@ enum TripShareMapping {
     /// 공유 여행의 비공개·개인 지출이 가져야 하는 몫: 나만(비워 두면 기존 계산이 「다 같이」로 나눈다).
     static let privateShare = [LedgerTrip.me]
 
-    /// 지출 → 공유 지출 평문. 수입·짝 기록·취소한 결제는 올리지 않고(nil), 모르는 이름이 있으면 nil.
+    /// 지출(또는 공유 지출에 연결된 환불 수입) → 공유 지출 평문. 일반 수입·짝 기록·취소한 결제는 올리지 않고(nil), 모르는 이름이 있으면 nil.
     /// 「다 같이」(`shareNames == nil`)는 **지금의 사람들**을 그대로 적는다(나중에 들어온 사람에게 몫이 생기지 않게).
+    /// 공유 환불(TRP1215A02)은 `refundOf`에 원 지출의 방 항목 id를 적고 `amount`·`amountKRW`를 음수로 실어 옛 앱이 지출로 더하지 않게 한다.
     static func sharedExpense(_ entry: LedgerEntry, names: TripShareNames, by: Int? = nil) -> ShareExpenseContent? {
-        guard entry.kind == .expense, entry.transfer == nil, entry.canceledAt == nil, let payer = names.party(ledgerName: entry.payer) else { return nil }
+        let isRefund = entry.kind == .income && entry.refundOf != nil
+        guard (entry.kind == .expense || isRefund), entry.transfer == nil, entry.canceledAt == nil,
+              let payer = names.party(ledgerName: entry.payer) else { return nil }
         // 폼에 보인 몫 그대로 올린다(표지 없는 자동 기록은 나만).
         let wanted = entry.effectiveShareNames
         let split = wanted.map { $0.compactMap(names.party(ledgerName:)) } ?? names.parties
         guard split.count == (wanted?.count ?? names.parties.count), !split.isEmpty else { return nil }
+        let sign = isRefund ? -1 : 1
         return ShareExpenseContent(
-            title: entry.title, amount: minorUnits(entry.amount, currency: entry.currency), currency: entry.currency,
-            amountKRW: entry.amountKRW.map(clampedWhole), payer: payer, split: split.sorted(),
-            category: entry.category.rawValue, memo: entry.note, at: milliseconds(entry.occurredAt), by: by
+            title: entry.title, amount: sign * minorUnits(entry.amount, currency: entry.currency), currency: entry.currency,
+            amountKRW: entry.amountKRW.map { sign * clampedWhole($0) }, payer: payer, split: split.sorted(),
+            category: entry.category.rawValue, memo: entry.note, at: milliseconds(entry.occurredAt), by: by,
+            refundOf: isRefund ? entry.refundOf.map(roomItemID(entryID:)) : nil
         )
     }
 
-    /// 공유 지출 평문 → 가계부 기록. 방 id가 UUID 모양이 아니면 nil. 이미 있는 기록이면 로컬에만 있는 칸(장소·메모 연결·출처)을 지킨다.
+    /// 공유 지출(또는 공유 환불) 평문 → 가계부 기록. 방 id가 UUID 모양이 아니면 nil. 이미 있는 기록이면 로컬에만 있는 칸(장소·메모 연결·출처·결제 수단)을 지킨다.
     static func entry(_ content: ShareExpenseContent, roomItemID: String, tripID: String, names: TripShareNames, existing: LedgerEntry? = nil) -> LedgerEntry? {
         guard let id = entryID(roomItemID: roomItemID) else { return nil }
         var entry = existing ?? LedgerEntry(id: id, occurredAt: date(milliseconds: content.at), amount: 0, title: "")
         entry.occurredAt = date(milliseconds: content.at)
-        entry.amount = amount(minorUnits: content.amount, currency: content.currency)
+        if let refundRoomID = content.refundOf, content.amount < 0 {
+            entry.kind = .income
+            entry.amount = amount(minorUnits: -content.amount, currency: content.currency)
+            entry.amountKRW = content.amountKRW.map { Double(-$0) }
+            entry.refundOf = entryID(roomItemID: refundRoomID)
+        } else {
+            entry.kind = .expense
+            entry.amount = amount(minorUnits: content.amount, currency: content.currency)
+            entry.amountKRW = content.amountKRW.map(Double.init)
+            entry.refundOf = nil
+        }
         entry.currency = content.currency
-        entry.amountKRW = content.amountKRW.map(Double.init)
-        entry.kind = .expense
         entry.category = content.category.flatMap(LedgerCategory.init(rawValue:)) ?? .other
         entry.title = content.title ?? ""
         entry.note = content.memo

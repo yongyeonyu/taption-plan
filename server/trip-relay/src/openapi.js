@@ -126,6 +126,7 @@ const command = {
     target: { type: "string", enum: ["plan", "google_calendar", "apple_calendar", "calendar"], description: "addSchedule: also put it in an outside calendar, only when the user explicitly asks (calendar = Google if connected, else the device calendar)" },
     clearPlace: { type: "boolean", description: "updateSchedule: true removes the plan's place" },
     shareNames: { type: "array", items: { type: "string", maxLength: 30 }, maxItems: 20, description: "addExpense, updateExpense: who shares a trip expense (\"@me\" is the user, [] everyone on the trip; addExpense left out: only the user, updateExpense left out: unchanged)" },
+    paymentMethod: { type: "string", enum: ["cash", "card"], description: "addExpense, updateExpense: cash (uses exchanged foreign cash) or card" },
   },
 };
 // 같은 이름을 여러 동작이 쓰면 어느 동작의 값도 받도록 넓힌다(ACT1114A07). 값의 형이 다르면 형을 적지 않고,

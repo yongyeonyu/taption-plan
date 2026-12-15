@@ -58,14 +58,53 @@ public enum ShareSettlementCalculator {
 
     public static func settle(_ entries: [ShareSettlementEntry], parties: [ShareParty]) -> [ShareSettlement] {
         let everyone = Array(Set(parties)).sorted()
-        var ledgers: [String: [ShareParty: ShareBalance]] = [:]
-        for entry in entries.sorted(by: { $0.id < $1.id }) {
+        let ordered = entries.sorted { $0.id < $1.id }
+        // 원 지출과 공유 환불을 가른다(TRP1215A02). 환불은 음수 금액 + `refundOf`로 온다.
+        var originals: [String: ShareExpenseContent] = [:]
+        for entry in ordered {
             let expense = entry.expense
-            let amount = expense.amountKRW ?? expense.amount
-            guard amount > 0, amount <= maxAmount else { continue }
+            guard expense.refundOf == nil, expense.amount > 0, expense.amount <= maxAmount else { continue }
+            if let krw = expense.amountKRW, (krw <= 0 || krw > maxAmount) { continue }
+            originals[entry.id] = expense
+        }
+        // 맞는 환불(같은 통화, 원 지출 이후, 먼저 온 환불부터 누적 금액이 원 지출 이하)만 원 지출에서 뺀다.
+        var usedMinor: [String: Int] = [:]
+        var refundedEffective: [String: Int] = [:]
+        let refunds = ordered
+            .filter { $0.expense.refundOf != nil }
+            .sorted { ($0.expense.at, $0.id) < ($1.expense.at, $1.id) }
+        for entry in refunds {
+            let refund = entry.expense
+            guard let originalID = refund.refundOf, let original = originals[originalID],
+                  refund.amount < 0, refund.amount >= -maxAmount,
+                  refund.currency.uppercased() == original.currency.uppercased(),
+                  refund.at >= original.at else { continue }
+            let refundMinor = -refund.amount
+            let nextUsed = usedMinor[originalID, default: 0] + refundMinor
+            guard nextUsed <= original.amount else { continue }
+            usedMinor[originalID] = nextUsed
+            if let originalKRW = original.amountKRW {
+                let refundKRW = Int((Double(originalKRW) * Double(refundMinor) / Double(original.amount)).rounded())
+                let capped = min(originalKRW - refundedEffective[originalID, default: 0], max(0, refundKRW))
+                refundedEffective[originalID, default: 0] += capped
+            } else {
+                refundedEffective[originalID, default: 0] += refundMinor
+            }
+        }
+
+        var ledgers: [String: [ShareParty: ShareBalance]] = [:]
+        for entry in ordered {
+            guard let expense = originals[entry.id] else { continue }
+            let rawAmount = expense.amountKRW ?? expense.amount
+            let amount = max(0, rawAmount - refundedEffective[entry.id, default: 0])
+            guard amount <= maxAmount else { continue }
             let currency = expense.amountKRW == nil ? expense.currency : baseCurrency
             var ledger = ledgers[currency] ?? [:]
             for party in everyone where ledger[party] == nil { ledger[party] = ShareBalance(party: party, paid: 0, owed: 0) }
+            guard amount > 0 else {
+                ledgers[currency] = ledger
+                continue
+            }
             ledger[expense.payer, default: ShareBalance(party: expense.payer, paid: 0, owed: 0)].paid += amount
             for (party, share) in shares(of: amount, payer: expense.payer, split: expense.split) {
                 ledger[party, default: ShareBalance(party: party, paid: 0, owed: 0)].owed += share

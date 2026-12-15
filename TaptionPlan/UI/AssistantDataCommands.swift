@@ -306,10 +306,16 @@ extension AssistantCommandParser {
         // 대표 결정(2026-11-18): AI가 몫을 말했으면 나눈다(`[]`는 「다 같이」), 말하지 않았으면 나만(표지 없는 자동 기록).
         let sharers = raw.shareNames.map { AssistantExpenseChange.sharers($0, minimum: 0) }
         if let sharers, sharers == nil { return nil }
+        var paymentMethod: LedgerEntry.PaymentMethod?
+        if let rawMethod = raw.paymentMethod {
+            guard let parsed = LedgerEntry.PaymentMethod(rawValue: rawMethod) else { return nil }
+            paymentMethod = parsed
+        }
         var entry = LedgerEntry(
             occurredAt: at, amount: amount, currency: currency, kind: kind, category: category,
             title: title, payer: clean(raw.payer, max: 30), tripID: clean(raw.tripId, max: 100), note: clean(raw.note, max: 200), source: .assistant,
-            shareNames: (sharers ?? nil).flatMap { $0.isEmpty ? nil : $0 }
+            shareNames: (sharers ?? nil).flatMap { $0.isEmpty ? nil : $0 },
+            paymentMethod: paymentMethod
         )
         if sharers != nil { entry.shareChosen = true }
         // TRP1214A01: 환불 연결은 여행 장부의 수입에만. 원래 지출이 맞는지는 반영할 때 본다(refundProblem).
@@ -361,6 +367,11 @@ extension AssistantCommandParser {
         if let link = raw.refundOf {
             guard link == "none" || UUID(uuidString: link) != nil else { return nil }
             change.refundOf = link == "none" ? "" : link
+        }
+        // TRP1215A01: 결제 수단(cash|card).
+        if let rawMethod = raw.paymentMethod {
+            guard let parsed = LedgerEntry.PaymentMethod(rawValue: rawMethod) else { return nil }
+            change.paymentMethod = parsed
         }
         if let date = raw.date {
             guard day(date, calendar: calendar) != nil else { return nil }

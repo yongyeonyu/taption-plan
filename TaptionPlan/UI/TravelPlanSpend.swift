@@ -46,9 +46,11 @@ enum TravelPlanSpend {
     }
 }
 
-/// 여행 머리말 아래의 돈 줄: 예산을 정했으면 남은 돈과 쓴 돈, 안 정했으면 쓴 돈만. 장부가 없으면 만들기. 누르면 장부를 연다.
+/// 여행 머리말 아래의 돈 줄(대표 결정 2026-12-15 한 줄 컴팩트 칩):
+/// 메인(남은 예산 또는 쓴 돈) + 여행지 통화 현금 + 카드 잔액(초과 시 빨간 마이너스), 나머지 통화는 +N. 누르면 여행 장부(지갑)를 연다.
 struct TravelMoneyBar: View {
     let sheet: LedgerTripSheet?
+    var wallet: LedgerTripWallet? = nil
     /// 계획표가 올라와 있어 재생 헤드 시각까지만 센 금액인지.
     let isUpTo: Bool
     let language: MapHomeLanguage
@@ -64,10 +66,18 @@ struct TravelMoneyBar: View {
                         Label(LedgerMoney.text(sheet.leftover, language: language), systemImage: "wonsign.circle.fill")
                             .fontWeight(TaptionWeight.heading)
                             .foregroundStyle(sheet.leftover < 0 ? TravelInk.actual : TravelInk.plan)
-                        Spacer(minLength: 0)
-                        Text(spentText).opacity(0.8)
+                            .lineLimit(1)
                     } else {
                         Label(spentText, systemImage: "wonsign.circle.fill")
+                            .lineLimit(1)
+                    }
+                    if let wallet, hasWalletChips(wallet) {
+                        Spacer(minLength: 4)
+                        walletChips(wallet)
+                    } else if TravelPlanSpend.headline(sheet).isLeftover {
+                        Spacer(minLength: 0)
+                        Text(spentText).opacity(0.8).lineLimit(1)
+                    } else {
                         Spacer(minLength: 0)
                     }
                 } else {
@@ -85,5 +95,37 @@ struct TravelMoneyBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("travelMoneyBar")
+    }
+
+    private func hasWalletChips(_ wallet: LedgerTripWallet) -> Bool {
+        wallet.primaryForeignPocket != nil || wallet.cardRemainingKRW != nil || wallet.cardSpentKRW > 0
+    }
+
+    @ViewBuilder private func walletChips(_ wallet: LedgerTripWallet) -> some View {
+        HStack(spacing: 6) {
+            if let pocket = wallet.primaryForeignPocket {
+                let amount = pocket.remainingCash ?? pocket.spentCash
+                Label(LedgerMoney.text(amount, currency: pocket.currency, language: language), systemImage: "banknote")
+                    .font(.caption.weight(TaptionWeight.emphasis).monospacedDigit())
+                    .foregroundStyle(TravelInk.plan)
+                    .lineLimit(1)
+            }
+            if let cardLeft = wallet.cardRemainingKRW {
+                Label(LedgerMoney.text(cardLeft, language: language), systemImage: "creditcard")
+                    .font(.caption.weight(TaptionWeight.emphasis).monospacedDigit())
+                    .foregroundStyle(cardLeft < 0 ? TravelInk.actual : TravelInk.plan.opacity(0.85))
+                    .lineLimit(1)
+            } else if wallet.cardSpentKRW > 0 {
+                Label(LedgerMoney.text(wallet.cardSpentKRW, language: language), systemImage: "creditcard")
+                    .font(.caption.weight(TaptionWeight.emphasis).monospacedDigit())
+                    .foregroundStyle(TravelInk.plan.opacity(0.85))
+                    .lineLimit(1)
+            }
+            if wallet.extraPocketCount > 0 {
+                Text("+\(wallet.extraPocketCount)")
+                    .font(.caption2.weight(TaptionWeight.heading).monospacedDigit())
+                    .foregroundStyle(TravelInk.plan.opacity(0.75))
+            }
+        }
     }
 }

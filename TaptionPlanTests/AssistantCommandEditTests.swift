@@ -849,6 +849,17 @@ extension AssistantCommandEditTests {
         XCTAssertNil(toDaily.1.reason)
         XCTAssertNil(book.entries.first { $0.id == refundEntry.id }?.refundOf, "일상 가계부로 옮기면 환불 연결은 끊는다")
 
+        // TRP1215A01: 결제 수단(cash|card) 넣기·고치기.
+        let cardAdd = try await run("addExpense", ["amount": 50_000, "title": "호텔", "tripId": trip.id, "paymentMethod": "card"])
+        XCTAssertNil(cardAdd.1.reason)
+        let cardEntry = try XCTUnwrap(book.entries.first { $0.title == "호텔" })
+        XCTAssertEqual(cardEntry.paymentMethod, .card)
+        XCTAssertTrue(try isInvalid("addExpense", ["amount": 1_000, "title": "x", "paymentMethod": "crypto"]))
+        let toCash = try await run("updateExpense", ["entryId": cardEntry.id.uuidString, "paymentMethod": "cash"])
+        XCTAssertNil(toCash.1.reason)
+        XCTAssertEqual(book.entries.first { $0.id == cardEntry.id }?.paymentMethod, .cash)
+        XCTAssertTrue(try isInvalid("updateExpense", ["entryId": cardEntry.id.uuidString, "paymentMethod": "wire"]))
+
         let deleted = try await run("deleteLedgerTrip", ["tripId": trip.id])
         XCTAssertNil(deleted.1.reason)
         XCTAssertNil(book.trip(trip.id))

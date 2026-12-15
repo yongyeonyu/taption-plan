@@ -209,4 +209,63 @@ final class ShareContentTests: XCTestCase {
         let settlement = try XCTUnwrap(result.first)
         XCTAssertEqual(settlement.balances.map(\.paid), [ShareSettlementCalculator.maxAmount, 0])
     }
+
+    /// 공유 환불(TRP1215A02): 음수 금액 + `refundOf`로 원 지출에서 빼고 원 지출의 결제자·몫·환율로 나눈다.
+    func testSharedRefundReducesOriginalExpenseAndIgnoresInvalidOnes() throws {
+        let hotel = ShareSettlementEntry(
+            id: "exp-hotel",
+            expense: ShareExpenseContent(title: "호텔", amount: 10_000, currency: "JPY", amountKRW: 100_000, payer: a, split: [a, b], at: 1_000)
+        )
+        let partialRefund = ShareSettlementEntry(
+            id: "exp-refund-1",
+            expense: ShareExpenseContent(title: "부분 환불", amount: -3_000, currency: "JPY", amountKRW: -33_000, payer: a, split: [a, b], at: 2_000, refundOf: "exp-hotel")
+        )
+        // 잘못된 환불들: 초과, 원 지출 이전, 다른 통화, 양수 금액, 없는 원 지출.
+        let overRefund = ShareSettlementEntry(
+            id: "exp-refund-over",
+            expense: ShareExpenseContent(amount: -8_000, currency: "JPY", amountKRW: -80_000, payer: a, split: [a, b], at: 3_000, refundOf: "exp-hotel")
+        )
+        let earlyRefund = ShareSettlementEntry(
+            id: "exp-refund-early",
+            expense: ShareExpenseContent(amount: -1_000, currency: "JPY", amountKRW: -10_000, payer: a, split: [a, b], at: 500, refundOf: "exp-hotel")
+        )
+        let wrongCurrency = ShareSettlementEntry(
+            id: "exp-refund-usd",
+            expense: ShareExpenseContent(amount: -1_000, currency: "USD", amountKRW: -10_000, payer: a, split: [a, b], at: 2_500, refundOf: "exp-hotel")
+        )
+        let positiveRefund = ShareSettlementEntry(
+            id: "exp-refund-pos",
+            expense: ShareExpenseContent(amount: 1_000, currency: "JPY", amountKRW: 10_000, payer: a, split: [a, b], at: 2_600, refundOf: "exp-hotel")
+        )
+        let orphan = ShareSettlementEntry(
+            id: "exp-refund-orphan",
+            expense: ShareExpenseContent(amount: -1_000, currency: "JPY", amountKRW: -10_000, payer: a, split: [a, b], at: 2_700, refundOf: "exp-missing")
+        )
+
+        let result = ShareSettlementCalculator.settle(
+            [hotel, partialRefund, overRefund, earlyRefund, wrongCurrency, positiveRefund, orphan],
+            parties: [a, b]
+        )
+        let settlement = try XCTUnwrap(result.first)
+        // 원 지출 10,000엔(100,000원) − 유효 부분 환불 3,000엔(원 지출 환율로 30,000원) = 순액 70,000원 → b가 a에게 35,000원.
+        XCTAssertEqual(settlement.balances.map(\.paid), [70_000, 0])
+        XCTAssertEqual(settlement.balances.map(\.owed), [35_000, 35_000])
+        XCTAssertEqual(settlement.transfers, [ShareTransfer(from: b, to: a, amount: 35_000, currency: "KRW")])
+
+        // 전액 환불이면 잔액·송금 모두 0.
+        let fullRefund = ShareSettlementEntry(
+            id: "exp-refund-full",
+            expense: ShareExpenseContent(amount: -10_000, currency: "JPY", amountKRW: -100_000, payer: a, split: [a, b], at: 2_000, refundOf: "exp-hotel")
+        )
+        let full = try XCTUnwrap(ShareSettlementCalculator.settle([hotel, fullRefund], parties: [a, b]).first)
+        XCTAssertEqual(full.balances.map(\.paid), [0, 0])
+        XCTAssertEqual(full.transfers, [])
+
+        // JSON 왕복에 refundOf가 살아남는다.
+        let encoded = try ShareContent.sharedExpense(partialRefund.expense).json()
+        let decoded = try ShareContent.decode(kind: "expense-shared", json: encoded)
+        guard case .sharedExpense(let roundtrip) = decoded else { return XCTFail() }
+        XCTAssertEqual(roundtrip.refundOf, "exp-hotel")
+        XCTAssertEqual(roundtrip.amount, -3_000)
+    }
 }

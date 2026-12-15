@@ -48,6 +48,7 @@
 | 2026-12-04 | 가계부 여행 경비는 쓴 날짜의 달에 여행 묶음 줄(예산 이체·정산 줄 방식을 대신함). 2026-12-05 홈 지출은 내 몫만 |
 | 2026-12-06 | 여행 화면 시안 14장 확정. 색은 「드리미 파스텔」(#EBA0A0·#EDC999·#B6E3A8, 글자 #3A2E2E), 주황 안 씀(TUX1206A01). 처음 고른 여권 잉크 테마는 깃발·도장 색에만 남음 |
 | 2026-12-14 | Trip 정산 이식은 환불 연결 + 지갑·환율까지. 공금(U9)은 하지 않음. 사진 쇼츠에 지도 이동을 섞음. 옛 여행 화면 코드(`MapHomeTripPlanSheet`·`TravelTripSchedule`·`TravelPlanBand`)는 그대로 둠 (DEC1214A01) |
+| 2026-12-15 | 지갑 환율은 선입선출(FIFO) 유지 + 지갑에 통화별 가중평균 단가 참고 표시, 돈 표시줄(`TravelMoneyBar`)은 한 줄 컴팩트 칩(메인 + 여행지 통화 현금 + 카드 잔액 + `+N`), `paymentMethod(cash\|card)`는 AI 명령·중계 서버까지 함께 반영 (TRP1215A01) |
 
 ## 2. 지금 있는 것 (한눈에)
 
@@ -58,7 +59,7 @@
 | 코스·사진 | 코스 판, 곳 더하기·순서 바꾸기, 세부(`parentItemID`), 장소 사진과 작가·라이선스 표시 | `TravelCourseSort`·`TravelPlacePhotos`·`TravelPhotoAttribution` |
 | 저장 모델 | 여행: 나라·지역·좌표·통화·시간대·깃발 색·열 구성. 일정: 상태·메모·색·예상 지출(`plannedSpendKRW`)·세부·항공·운임·`source`·`packRef`·외부 링크·이동 수단·분 | `Packages/TaptionPlanStore/.../TravelTrips.swift`·`AppFeatureSettings.swift` |
 | 이동 | 일정 사이 수단·분 저장, Apple 길찾기 경로·분(메모리), 곳 사이 빠듯함 표시, 실제 길 따라 재생 | `TravelRoutes`·`MapHomeTripLegs` |
-| 돈 | 돈 줄(남은 돈/쓴 돈), 일정 칸에 그 시간 쓴 돈, 여행 장부·동행·결제자, 원 단위 정산·송금 수 최소, 안전 디코드, 환전 기록(먼저 환전한 것부터), 달별 여행 묶음 줄, 끝난 여행 정산 짝, 환불 연결(이 기기 장부) | `TravelPlanSpend`·`LedgerTripView`·`Packages/TaptionLedgerCore`(`LedgerTrips`·`LedgerExchange`·`LedgerRefunds`) |
+| 돈 | 돈 줄(남은 돈/쓴 돈 + 여행지 통화 현금 + 카드 잔액 + `+N`), 여행 지갑(통화별 선입선출 현금·가중평균 참고 단가·카드 분리), 일정 칸에 그 시간 쓴 돈, 여행 장부·동행·결제자, 원 단위 정산·송금 수 최소, 안전 디코드, 환전 기록(먼저 환전한 것부터), 달별 여행 묶음 줄(환불 내 몫 정합), 끝난 여행 정산 짝, 환불 연결(로컬 + 공유 방) | `TravelPlanSpend`·`LedgerTripView`·`TripShareLedger`·`Packages/TaptionLedgerCore`(`LedgerTrips`·`LedgerExchange`·`LedgerRefunds`·`LedgerTripWallet`)·`Packages/TaptionTripShare`(`ShareSettlement`) |
 | 항공 | 항공편 찾기, 운임 문자 → 카드 가격, 알림 자동 카드 | `TravelAirportsAndFares`·FLT 계열(`test.md`) |
 | 재생·영상 | 기록 없는 날 일정대로 화랑이 이동, 「이 여행 전체」 구간, 도시 지도 영상(Natural Earth), 사진 쇼츠 + 지도 이동 섞기 | `MapHomeTripPlayback`·`TravelMapVideoRenderer`·`TravelShorts` |
 | AI 가져오기 | 레퍼런스 프롬프트·`bokki-trip` v1 읽기·미리보기·반영, 클립보드 배너, 좌표 1km 경고, 이동 시간 어림 경고, 다시 가져와도 손 입력 지킴 | `TripImportPrompt`(정본)·`TripImportModel`·`TripImportSheet`·`TripClipboardBanner` |
@@ -93,15 +94,13 @@
 
 ### 3.3 정산·가계부 이식 (TRP1111A01)
 
-끝난 것: U1 송금(STL1111A01), U2 안전 디코드(LDS1111A01), U5 환불 연결(TRP1214A01), U8 일부(경로·분·빠듯함). 남은 단위는 하나씩 새 요청 ID로 한다.
+끝난 것: U1 송금(STL1111A01), U2 안전 디코드(LDS1111A01), U5 환불 연결(로컬 TRP1214A01 + 공유 방 TRP1215A02), U8 일부(경로·분·빠듯함), U10 지갑·현금/카드 분리·선입선출 환율 + 참고 가중평균 단가·AI 명령 `paymentMethod`(TRP1215A01, 서버 배포 전). 남은 단위는 하나씩 새 요청 ID로 한다.
 
-1. **U10 지갑**(대표 2026-12-14 진행): 돈 표시줄의 통화별 칸(현금·카드가 한눈에), 카드로 쓴 돈 분리(예산 100만 원을 환전으로 나누고 카드로 넘겨 쓰면 카드 칸이 마이너스). 환전 기록 저장은 이미 있다(`LedgerExchange`, 자기 종류 `ledger-exchange`라 옛 빌드가 행을 잃지 않음). 확인할 것: U10 이름의 「가중평균 환율」과 2026-11-24 결정 「먼저 환전한 것부터」 중 어느 쪽인지, 카드 결제를 환전 묶음에서 뺄지와 환전 없는 통화의 수동 환율을 둘지(RVW1124A06, 대표 결정 대기).
-2. **공유 방에 환불 연결 올리기**: 지금은 이 기기 장부에서만 나눈다. 공유 지출 평문에 `refundOf`를 더하고 규약을 고친다.
-3. **U6 환율 없음 경고**: 원화 환산이 없는 지출이 정산·합계에서 0원이 된다(`countedKRW`). 정산 화면에 「환율을 몰라 빠진 지출 N건」과 고치는 길(수동 환율·다시 받기). 저장 변경 없음.
-4. **U3 참여자 고정**: 동행을 늦게 더하면 지난 「다 같이」 지출이 다시 나뉜다. 동행 목록을 바꾸기 직전에 그 여행의 `shareNames == nil` 지출을 그때 사람으로 채운다(Trip `snapshotImplicitExpenseParticipants`).
-5. **U4 금액·퍼센트 나누기**: 선택 칸 `splitMode`·`shareWeights`, 검증(전원 값, 퍼센트 ±0.005, 금액 최소 단위 절반), 합이 넘으면 비율로 줄이고 나머지는 결제자에게. xlsx·CSV는 열을 늘리지 않고 비고에. AI 명령에 열지는 `docs/PROPOSALS.md` §4를 따른다.
-6. **U7 송금 체크·공유 글·정산표 카드**: `LedgerTrip.checks`(선택 칸), 다시 계산한 금액이 다르면 「금액 바뀜」, 카톡용 글(을/를 조사), PNG 카드. Trip의 「BOKKI Trip에서 계산했어요.」 문구는 12개 언어 BOKKI Plan 문구로.
-7. 나중에: U11 영수증의 카드 실제 청구액·쿠폰 배분(해외 카드 청구 문자와 함께), U12 여행 예산 Live Activity(남은 예산·오늘·누적 몇 개만), U13 한국어 음성 지출 파서(`LedgerMessageParser`·Siri 지출과 합칠지 결정).
+1. **U6 환율 없음 경고**: 원화 환산이 없는 지출이 정산·합계에서 0원이 된다(`countedKRW`). 정산 화면에 「환율을 몰라 빠진 지출 N건」과 고치는 길(수동 환율·다시 받기). 저장 변경 없음.
+2. **U3 참여자 고정**: 동행을 늦게 더하면 지난 「다 같이」 지출이 다시 나뉜다. 동행 목록을 바꾸기 직전에 그 여행의 `shareNames == nil` 지출을 그때 사람으로 채운다(Trip `snapshotImplicitExpenseParticipants`).
+3. **U4 금액·퍼센트 나누기**: 선택 칸 `splitMode`·`shareWeights`, 검증(전원 값, 퍼센트 ±0.005, 금액 최소 단위 절반), 합이 넘으면 비율로 줄이고 나머지는 결제자에게. xlsx·CSV는 열을 늘리지 않고 비고에. AI 명령에 열지는 `docs/PROPOSALS.md` §4를 따른다.
+4. **U7 송금 체크·공유 글·정산표 카드**: `LedgerTrip.checks`(선택 칸), 다시 계산한 금액이 다르면 「금액 바뀜」, 카톡용 글(을/를 조사), PNG 카드. Trip의 「BOKKI Trip에서 계산했어요.」 문구는 12개 언어 BOKKI Plan 문구로.
+5. 나중에: U11 영수증의 카드 실제 청구액·쿠폰 배분(해외 카드 청구 문자와 함께), U12 여행 예산 Live Activity(남은 예산·오늘·누적 몇 개만), U13 한국어 음성 지출 파서(`LedgerMessageParser`·Siri 지출과 합칠지 결정).
 
 받는 자리: TAU1110A01 여행 자동화의 남은 단계(시차·숙소·택스리펀드·교통카드·귀국 정산), LED1111A02 단체 정산.
 
@@ -175,7 +174,7 @@
 우선순위 순. 막힌 이유 표기는 `test.md`와 같다(코드·실기기·대표 결정·대표 몫·자료).
 
 - SEA1119A01 · 크리스마스 팩 아이폰 11 Pro 눈 확인, R2 카탈로그에 팩이 있는지 확인 · 실기기(12/19 전), 대표 몫
-- TRP1111A01 · 지갑(통화별 칸·카드 분리)과 환율 방식, 공유 방에 환불 연결 · 대표 결정(가중평균인지 먼저 환전한 것부터인지, RVW1124A06 두 가지), 코드
+- TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 (U10 지갑·공유 방 환불 연결은 TRP1215A01·TRP1215A02 완료, 서버 `paymentMethod` 배포 전) · 코드(단위마다 새 ID), 대표 몫(서버 배포)
 - TUX1206A01 · 확정 시안 ②~⑥, 여행 UI 시험·화면 눈 확인 · 코드
 - TVM1111A01·TVB1112A01·TVC1112A01·TVD1112A01·TVQ1112A01·TVP1112A01·TVR1112A01·TVS1112A01·TVW1112A01·TVX1112A01·TVY1112A01·TVZ1112A01·TVA1113A01·TVU1113A01·TVM1117A02·TVX1116A01·TVY1116B01·TVZ1116C01 · 여행 화면 기기 확인(3.1) · 실기기
 - TAR1204A01 · AI 여행 v2: `spend`·빈 시간, `send_trip_plan` merge·판 번호, 일정 수단·분·금액 명령, `get_trip_compare`·`confirm_trip_item`·`add_exchange`, 여행 AI 확인 목록, OpenAPI, 실제 AI 왕복 · 코드, 실기기

@@ -858,13 +858,20 @@ struct TravelModeView: View {
         (model.settings.travelTripItems ?? []).contains { $0.tripID == entry.id }
     }
 
-    /// 맨 위 돈 표시줄의 자리. 지금은 예산 대비 남은 돈과 쓴 돈만 보인다(통화별 칸은 지갑 단계에서).
+    /// 맨 위 돈 표시줄(TRP1215A01, U10 지갑): 메인 금액 + 여행지 통화 현금 + 카드 잔액(+N).
     private func moneyBar(_ entry: TravelTripDirectory.Entry) -> some View {
         // 계획표가 올라와 있으면 재생 헤드의 시각까지 쓴 돈을 보인다(Trip과 같게).
         let upTo: Date? = isPlanUp && openedID == entry.id ? playDate(entry) : nil
         let counted = upTo.map { limit in book.entries.filter { $0.occurredAt <= limit } } ?? book.entries
-        let sheet = book.trip(entry.id).map { LedgerTripMath.sheet($0, entries: counted) }
-        return TravelMoneyBar(sheet: sheet, isUpTo: upTo != nil, language: language) { ledgerTripID = entry.id }
+        let trip = book.trip(entry.id)
+        let sheet = trip.map { LedgerTripMath.sheet($0, entries: counted) }
+        let wallet = trip.map {
+            LedgerTripWallet.make(
+                trip: $0, preferredCurrency: entry.trip.currencyCode,
+                entries: book.entries, exchanges: book.exchanges, sales: book.exchangeSales, upTo: upTo
+            )
+        }
+        return TravelMoneyBar(sheet: sheet, wallet: wallet, isUpTo: upTo != nil, language: language) { ledgerTripID = entry.id }
     }
 
     /// 아래 줄(TUX1206A01): 단추 나열 대신 입력줄 하나. 손으로 넣는 메뉴는 머리말 더보기의 「추가」로 옮겼다.

@@ -3,14 +3,29 @@ import Foundation
 /// 환불 연결(TRP1111A01 U5, Taption Trip `isValidRefund`에서 옮김). 함께 쓴 지출의 환불이 내 수입으로만 잡히던 것을
 /// 원 지출에 붙여 순액(원 지출 − 환불)을 원 지출의 결제자·몫으로 나누게 한다.
 public enum LedgerRefunds {
-    /// 맞는 환불만 모은 결과. `refundedKRW`는 원 지출 id → 환불 원화 합(원 지출의 환율로 셈), `refundIDs`는 맞는 환불 기록 id.
+    /// 맞는 환불만 모은 결과. `refundedKRW`는 원 지출 id → 환불 원화 합(원 지출의 환율로 셈),
+    /// `refundedAmount`는 원 지출 id → 원 통화 환불 합, `refundIDs`는 맞는 환불 기록 id.
     public struct Applied: Equatable, Sendable {
         public var refundedKRW: [UUID: Double] = [:]
+        public var refundedAmount: [UUID: Double] = [:]
         public var refundIDs: Set<UUID> = []
+        /// 환불 기록 id → 원 지출 id(맞는 환불만).
+        public var originalByRefundID: [UUID: UUID] = [:]
+        /// 환불 기록 id → 원 지출 환율로 셈한 환불 원화.
+        public var krwByRefundID: [UUID: Double] = [:]
 
-        public init(refundedKRW: [UUID: Double] = [:], refundIDs: Set<UUID> = []) {
+        public init(
+            refundedKRW: [UUID: Double] = [:],
+            refundedAmount: [UUID: Double] = [:],
+            refundIDs: Set<UUID> = [],
+            originalByRefundID: [UUID: UUID] = [:],
+            krwByRefundID: [UUID: Double] = [:]
+        ) {
             self.refundedKRW = refundedKRW
+            self.refundedAmount = refundedAmount
             self.refundIDs = refundIDs
+            self.originalByRefundID = originalByRefundID
+            self.krwByRefundID = krwByRefundID
         }
     }
 
@@ -36,8 +51,12 @@ public enum LedgerRefunds {
             guard used <= original.amount + 0.000_001 else { continue }
             usedAmount[originalID] = used
             let rate = (original.amountKRW ?? 0) / original.amount
-            result.refundedKRW[originalID, default: 0] += refund.amount * rate
+            let refundKRW = refund.amount * rate
+            result.refundedKRW[originalID, default: 0] += refundKRW
+            result.refundedAmount[originalID, default: 0] += refund.amount
             result.refundIDs.insert(refund.id)
+            result.originalByRefundID[refund.id] = originalID
+            result.krwByRefundID[refund.id] = refundKRW
         }
         return result
     }

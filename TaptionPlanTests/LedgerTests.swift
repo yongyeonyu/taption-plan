@@ -2089,6 +2089,7 @@ final class LedgerDecodeSafetyTests: XCTestCase {
         entry.canceledAt = Date(timeIntervalSinceReferenceDate: 800_000_200)
         entry.shareChosen = true
         entry.refundOf = UUID() // TRP1214A01
+        entry.paymentMethod = .card // TRP1215A01
         let data = try JSONEncoder().encode(entry)
         XCTAssertEqual(try keyCount(data), Mirror(reflecting: entry).children.count, "새 칸이 생겼으면 이 시험 기록에도 채우고 디코더에도 더한다")
         XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: data), entry)

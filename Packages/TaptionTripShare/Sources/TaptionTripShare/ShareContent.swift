@@ -122,9 +122,12 @@ public struct ShareExpenseContent: Codable, Sendable, Equatable {
     /// 쓴 시각(1970년부터의 밀리초).
     public var at: Int
     public var by: Int?
+    /// 공유 환불 연결(TRP1215A02): 원래 공유 지출의 항목 id. 환불은 `amount`·`amountKRW`를 음수로 써서
+    /// 이 칸을 모르는 옛 앱이 정산에 지출로 더하지 않고 무시하게 한다.
+    public var refundOf: String?
 
     public init(title: String? = nil, amount: Int, currency: String, amountKRW: Int? = nil, payer: ShareParty, split: [ShareParty],
-                category: String? = nil, memo: String? = nil, at: Int, by: Int? = nil) {
+                category: String? = nil, memo: String? = nil, at: Int, by: Int? = nil, refundOf: String? = nil) {
         self.title = title
         self.amount = amount
         self.currency = currency
@@ -135,6 +138,7 @@ public struct ShareExpenseContent: Codable, Sendable, Equatable {
         self.memo = memo
         self.at = at
         self.by = by
+        self.refundOf = refundOf
     }
 }
 

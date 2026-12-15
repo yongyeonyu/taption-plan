@@ -101,11 +101,13 @@ public struct AssistantExpenseChange: Equatable, Sendable {
     public var minutes: Int?
     /// TRP1214A01: 환불로 이을 원래 지출 id(빈 글이면 연결 끊기).
     public var refundOf: String?
+    /// TRP1215A01: 결제 수단(cash|card).
+    public var paymentMethod: LedgerEntry.PaymentMethod?
 
     public init(
         delete: Bool = false, amount: Double? = nil, currency: String? = nil, title: String? = nil, category: LedgerCategory? = nil,
         kind: LedgerEntry.Kind? = nil, tripID: String? = nil, shareNames: [String]? = nil, note: String? = nil, date: String? = nil, minutes: Int? = nil,
-        refundOf: String? = nil
+        refundOf: String? = nil, paymentMethod: LedgerEntry.PaymentMethod? = nil
     ) {
         self.delete = delete
         self.amount = amount
@@ -119,6 +121,7 @@ public struct AssistantExpenseChange: Equatable, Sendable {
         self.date = date
         self.minutes = minutes
         self.refundOf = refundOf
+        self.paymentMethod = paymentMethod
     }
 
     public var touchesTrip: Bool { tripID != nil || shareNames != nil }
@@ -142,6 +145,7 @@ public struct AssistantExpenseChange: Equatable, Sendable {
         if let note { value.note = note }
         value.occurredAt = AssistantWhenChange(date: date, minutes: minutes).applied(to: entry.occurredAt, calendar: calendar)
         if let refundOf { value.refundOf = refundOf.isEmpty ? nil : UUID(uuidString: refundOf) }
+        if let paymentMethod { value.paymentMethod = paymentMethod }
         // 환불 연결은 여행 장부의 수입(이체 아님)에만 남긴다. 가계부 화면에서 저장할 때와 같다.
         if value.kind != .income || value.tripID == nil || value.transfer != nil { value.refundOf = nil }
         return value

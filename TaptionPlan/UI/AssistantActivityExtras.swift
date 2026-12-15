@@ -242,6 +242,8 @@ struct AssistantAppState: Codable, Equatable, Sendable {
         var tripId: String?
         /// 여행 지출의 환불로 이은 수입이면 원래 지출 id(TRP1214A01). 없으면 칸째 뺀다.
         var refundOf: String? = nil
+        /// 결제 수단(cash|card, TRP1215A01). 지정된 값만 싣는다.
+        var paymentMethod: String? = nil
     }
 
     struct Ledger: Codable, Equatable, Sendable {
@@ -471,7 +473,8 @@ enum AssistantAppStateSync {
                     .init(
                         id: $0.id.uuidString, time: stamp.instant($0.occurredAt), title: mask($0.title, 60), category: $0.category.rawValue,
                         kind: $0.kind.rawValue, amount: $0.amount, currency: $0.currency, amountKRW: $0.amountKRW,
-                        canceled: $0.canceledAt != nil, source: $0.source.rawValue, tripId: $0.tripID, refundOf: $0.refundOf?.uuidString
+                        canceled: $0.canceledAt != nil, source: $0.source.rawValue, tripId: $0.tripID, refundOf: $0.refundOf?.uuidString,
+                        paymentMethod: $0.paymentMethod?.rawValue
                     )
                 },
                 trips: input.ledgerTrips.isEmpty ? nil : input.ledgerTrips.prefix(AssistantCatalogLimits.places).map { trip in

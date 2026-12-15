@@ -153,3 +153,15 @@ test("TRP1214A01: refundOf links only a trip income to an expense id, and update
   assert.equal(isCommand(cmd("updateExpense", { entryId, refundOf: "none" })), true);
   assert.equal(isCommand(cmd("updateExpense", { entryId, refundOf: "later" })), false);
 });
+
+test("TRP1215A01: paymentMethod accepts cash or card on addExpense and updateExpense", async () => {
+  const { isCommand } = await import("../src/validate.js");
+  const cmd = (action, extra) => ({ format: "bokki-command", version: 1, id: "c1", action, ...extra });
+  const entryId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  assert.equal(isCommand(cmd("addExpense", { amount: 12000, title: "라멘", paymentMethod: "cash" })), true);
+  assert.equal(isCommand(cmd("addExpense", { amount: 12000, title: "호텔", paymentMethod: "card" })), true);
+  assert.equal(isCommand(cmd("addExpense", { amount: 12000, title: "기타", paymentMethod: "crypto" })), false);
+  assert.equal(isCommand(cmd("updateExpense", { entryId, paymentMethod: "card" })), true, "결제 수단만 바꿔도 고칠 칸으로 센다");
+  assert.equal(isCommand(cmd("updateExpense", { entryId, paymentMethod: "cash" })), true);
+  assert.equal(isCommand(cmd("updateExpense", { entryId, paymentMethod: "wire" })), false);
+});

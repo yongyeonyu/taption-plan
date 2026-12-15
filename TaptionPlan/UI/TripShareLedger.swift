@@ -66,9 +66,19 @@ enum TripShareLedger {
         entry.transfer == nil && (entry.tripID.map(store.isShared) ?? false)
     }
 
-    /// 방에 올릴 수 있는 기록인가: 지출만(수입·짝 기록·취소한 결제는 이 기기에만).
+    /// 방에 올릴 수 있는 기록인가: 지출 또는 방의 공유 지출에 연결된 환불 수입(일반 수입·짝 기록·취소한 결제는 이 기기에만).
     static func canShare(_ entry: LedgerEntry) -> Bool {
-        entry.kind == .expense && entry.transfer == nil && entry.canceledAt == nil
+        guard entry.transfer == nil, entry.canceledAt == nil else { return false }
+        return entry.kind == .expense || isSharedRefund(entry)
+    }
+
+    /// 방의 공유 지출에 연결된 환불 수입인지(TRP1215A02).
+    static func isSharedRefund(_ entry: LedgerEntry) -> Bool {
+        guard entry.kind == .income, entry.transfer == nil, entry.canceledAt == nil,
+              let originalID = entry.refundOf, let tripID = entry.tripID,
+              let view = store.view(tripID: tripID) else { return false }
+        let targetRoomID = TripShareMapping.roomItemID(entryID: originalID)
+        return view.items.contains { $0.id == targetRoomID && $0.kind == ShareKind.expenseShared.rawValue }
     }
 
     /// 지금 그 지출이 놓인 범위. 방 사본에 대응이 없으면 비공개다.
@@ -132,7 +142,11 @@ enum TripShareLedger {
         let room = await open(tripID: tripID)
         let current = Self.scope(of: entry)
         // 폼이 방에서 지금 범위를 읽기 전(`pendingScopeForms`)에 저장하면 폼의 값은 처음 값일 뿐이다: 범위는 그대로 둔다.
-        let scope = canShare(entry) ? (pendingScopeForms.contains(entry.id) ? current : wanted) : .ownHidden
+        // 공유 지출에 연결된 환불 수입(TRP1215A02)은 자동으로 공동 범위(`.shared`)로 올리고, 연결을 끊으면 방에서 내린다.
+        let scope: TripShareExpenseScope = {
+            if entry.kind == .income { return isSharedRefund(entry) ? .shared : .ownHidden }
+            return canShare(entry) ? (pendingScopeForms.contains(entry.id) ? current : wanted) : .ownHidden
+        }()
         var value = entry
         if value.amountKRW == nil { value.amountKRW = book.krw(value.amount, currency: value.currency) }
         guard scope != .ownHidden || current != .ownHidden else {
@@ -214,8 +228,9 @@ enum TripShareLedger {
         return nil
     }
 
-    /// 비공개·개인 지출의 몫은 나만이다. 비워 두면 기존 계산이 「다 같이」로 나눈다.
+    /// 비공개·개인 지출의 몫은 나만이다. 비워 두면 기존 계산이 「다 같이」로 나눈다. 수입은 건드리지 않는다.
     private static func privatize(_ entry: inout LedgerEntry) {
+        guard entry.kind == .expense else { return }
         entry.payer = nil
         entry.shareNames = TripShareMapping.privateShare
     }
@@ -346,7 +361,7 @@ enum TripShareLedger {
         var view = await session.view()
         let present = Set(view.items.map(\.id))
         let entries = book.tripEntries(tripID).filter {
-            $0.shareNames == nil && ($0.source == .manual || $0.shareChosen == true) && canShare($0) && !present.contains(TripShareMapping.roomItemID(entryID: $0.id))
+            $0.kind == .expense && $0.shareNames == nil && ($0.source == .manual || $0.shareChosen == true) && canShare($0) && !present.contains(TripShareMapping.roomItemID(entryID: $0.id))
         }
         guard !entries.isEmpty else { return }
         let ids = Set(entries.map { TripShareMapping.roomItemID(entryID: $0.id) })
@@ -452,7 +467,7 @@ enum TripShareLedger {
         }
         setProjected(marked, roomID: roomID)
         // 방에 없는 지출은 내 것이다: 「다 같이」로 비어 있으면 나만으로 고정한다.
-        for entry in book.tripEntries(tripID) where pinsUnshared && entry.shareNames == nil && canShare(entry) && !moving.contains(entry.id)
+        for entry in book.tripEntries(tripID) where pinsUnshared && entry.kind == .expense && entry.shareNames == nil && canShare(entry) && !moving.contains(entry.id)
             && !live.contains(TripShareMapping.roomItemID(entryID: entry.id)) {
             var value = entry
             value.shareNames = TripShareMapping.privateShare

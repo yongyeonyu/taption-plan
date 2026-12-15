@@ -30,6 +30,8 @@ public enum LedgerCategory: String, Codable, CaseIterable, Identifiable, Sendabl
 public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable { case expense, income }
     public enum Source: String, Codable, Sendable { case manual, assistant, message, receipt }
+    /// 결제 수단(TRP1215A01, U10 지갑): 현금과 카드를 가른다. 예전 기록에는 없다(`source == .message`면 카드, 그 밖은 현금).
+    public enum PaymentMethod: String, Codable, CaseIterable, Sendable { case cash, card }
 
     public var id = UUID()
     public var occurredAt: Date
@@ -62,8 +64,10 @@ public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
     /// 이 수입이 어떤 지출의 환불인지(TRP1111A01 U5, 대표 결정 2026-12-14). 여행 정산에서 원 지출의 결제자·몫으로
     /// 순액을 나눈다. 맞지 않는 연결(통화 다름·원 지출보다 이름·넘치는 환불)은 보통 수입으로 센다(`LedgerRefunds`). 예전 기록에는 없다.
     public var refundOf: UUID?
+    /// 결제 수단(현금·카드, TRP1215A01 U10). 비어 있으면 `effectivePaymentMethod`가 출처로 판단한다. 예전 기록에는 없다.
+    public var paymentMethod: PaymentMethod?
 
-    public init(id: UUID = UUID(), occurredAt: Date, amount: Double, currency: String = "KRW", amountKRW: Double? = nil, kind: Kind = .expense, category: LedgerCategory = .other, title: String, place: String? = nil, payer: String? = nil, tripID: String? = nil, memoID: UUID? = nil, note: String? = nil, source: Source = .manual, createdAt: Date = Date(), shareNames: [String]? = nil, transfer: LedgerTransfer? = nil, canceledAt: Date? = nil) {
+    public init(id: UUID = UUID(), occurredAt: Date, amount: Double, currency: String = "KRW", amountKRW: Double? = nil, kind: Kind = .expense, category: LedgerCategory = .other, title: String, place: String? = nil, payer: String? = nil, tripID: String? = nil, memoID: UUID? = nil, note: String? = nil, source: Source = .manual, createdAt: Date = Date(), shareNames: [String]? = nil, transfer: LedgerTransfer? = nil, canceledAt: Date? = nil, paymentMethod: PaymentMethod? = nil) {
         self.id = id
         self.occurredAt = occurredAt
         self.amount = amount
@@ -82,6 +86,12 @@ public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
         self.shareNames = shareNames
         self.transfer = transfer
         self.canceledAt = canceledAt
+        self.paymentMethod = paymentMethod
+    }
+
+    /// 실제로 쓰는 결제 수단. 기록에 값이 없으면 결제 문자(`.message`)는 카드, 나머지는 현금으로 본다.
+    public var effectivePaymentMethod: PaymentMethod {
+        paymentMethod ?? (source == .message ? .card : .cash)
     }
 
     /// 실제로 몫을 나누는 사람(nil이면 「다 같이」). 화면·정산·공유가 모두 이 값을 쓴다.
@@ -139,6 +149,8 @@ extension LedgerEntry {
         shareChosen = (try? values.decodeIfPresent(Bool.self, forKey: .shareChosen)) ?? nil
         // 연결이 이상하면 연결만 버린다(기록은 읽는다).
         do { refundOf = try values.decodeIfPresent(UUID.self, forKey: .refundOf) } catch { refundOf = nil }
+        // 결제 수단이 이상하면 비워 둔다(기록은 읽는다).
+        do { paymentMethod = try values.decodeIfPresent(String.self, forKey: .paymentMethod).flatMap(PaymentMethod.init(rawValue:)) } catch { paymentMethod = nil }
     }
 }
 

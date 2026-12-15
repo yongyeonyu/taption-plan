@@ -354,7 +354,7 @@ enum LedgerDaySpending {
         guard entry.transfer == nil else { return 0 }
         if book.isDaily(entry) { return entry.kind == .expense ? entry.countedKRW : 0 }
         guard let tripID = entry.tripID, let trip = book.trip(tripID) else { return 0 }
-        return LedgerTripRollups.myShareKRW(entry, trip: trip)
+        return LedgerTripRollups.myShareKRW(entry, trip: trip, entries: book.entries)
     }
 
     /// 상세 목록에 보일 그날 지출 기록. 내 몫이 없는 여행 기록(나를 빼고 나눈 것)은 뺀다.

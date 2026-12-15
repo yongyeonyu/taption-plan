@@ -69,16 +69,23 @@ public enum LedgerExchangeLots {
         }
     }
 
-    /// 환전한 돈을 쓰는 지출: 내가 낸 외화 지출(취소·짝 기록 빼고). 카드·은행 알림으로 들어온 것은 현금이 아니라 뺀다.
+    /// 환전한 돈을 쓰는 지출: 내가 현금으로 낸 외화 지출(취소·짝 기록·카드 결제 빼고).
     public static func isSpend(_ entry: LedgerEntry) -> Bool {
-        guard entry.kind == .expense, entry.transfer == nil, entry.canceledAt == nil, entry.source != .message,
+        guard entry.kind == .expense, entry.transfer == nil, entry.canceledAt == nil,
+              entry.effectivePaymentMethod == .cash,
               entry.currency.uppercased() != "KRW", entry.amount.isFinite, entry.amount > 0 else { return false }
         let payer = entry.payer?.trimmingCharacters(in: .whitespaces) ?? ""
         return payer.isEmpty || payer == LedgerTrip.me
     }
 
+    /// 현금 외화 지출 목록. 연결된 유효 환불이 있으면 그만큼 빼고 환전 묶음에서 쓴다.
     public static func spends(_ entries: [LedgerEntry]) -> [Spend] {
-        entries.filter(isSpend).map { Spend(id: $0.id, occurredAt: $0.occurredAt, createdAt: $0.createdAt, currency: $0.currency, amount: $0.amount) }
+        let refunded = LedgerRefunds.applied(entries).refundedAmount
+        return entries.filter(isSpend).compactMap { entry in
+            let net = max(0, entry.amount - refunded[entry.id, default: 0])
+            guard net > epsilon else { return nil }
+            return Spend(id: entry.id, occurredAt: entry.occurredAt, createdAt: entry.createdAt, currency: entry.currency, amount: net)
+        }
     }
 
     /// 지출마다 덮은 몫. 덮은 것이 없는 지출은 빠진다.

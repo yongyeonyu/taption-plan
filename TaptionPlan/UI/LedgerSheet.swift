@@ -480,6 +480,9 @@ struct LedgerEntryForm: View {
             .font(.taptionStyle(.subheadline))
             .navigationTitle(isNew ? language.text("기록 더하기", "Add entry") : language.text("기록 고치기", "Edit entry"))
             .sheet(isPresented: $isRequestingIcon) { LedgerIconRequestSheet(language: language, entry: entry) }
+            .alert(shareFailure?.message(language) ?? "", isPresented: Binding(get: { shareFailure != nil }, set: { if !$0 { shareFailure = nil } })) {
+                Button(language.text("확인", "OK")) { shareFailure = nil }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(language.text("취소", "Cancel")) { dismiss() } }
@@ -497,6 +500,17 @@ struct LedgerEntryForm: View {
                 Text(language.text("수입", "Income")).tag(LedgerEntry.Kind.income)
             }
             .pickerStyle(.segmented)
+            if entry.kind == .expense {
+                Picker(language.text("결제 수단", "Payment"), selection: Binding(
+                    get: { entry.effectivePaymentMethod },
+                    set: { entry.paymentMethod = $0 }
+                )) {
+                    Text(language.text("현금", "Cash")).tag(LedgerEntry.PaymentMethod.cash)
+                    Text(language.text("카드", "Card")).tag(LedgerEntry.PaymentMethod.card)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("ledgerEntryPaymentMethod")
+            }
             TextField(language.text("내용 (예: 커피)", "What (e.g. Coffee)"), text: $entry.title)
                 .onChange(of: entry.title) { _, title in
                     if isNew, entry.category == .other { entry.category = LedgerCategory.guess(title) }
@@ -511,7 +525,12 @@ struct LedgerEntryForm: View {
             if entry.currency != "KRW" {
                 let code = entry.currency
                 let left = book.exchangeRemaining()
-                if let lot = exchanges.first(where: { (left[$0.id] ?? 0) > 0 }) {
+                if entry.kind == .expense, entry.effectivePaymentMethod == .card {
+                    let rate = book.dailyRate(code)
+                    Text(rate.map { language.text("카드 결제 · 1 \(code) ≈ \(Int($0.rounded()))원 (환전 현금에서 빼지 않아요)", "Card · 1 \(code) ≈ ₩\(Int($0.rounded())) (doesn't use exchanged cash)") }
+                         ?? language.text("카드 결제 · 환율을 몰라요. 아래에 직접 넣어 주세요.", "Card · rate unknown. Enter it below."))
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
+                } else if let lot = exchanges.first(where: { (left[$0.id] ?? 0) > 0 }) {
                     let rest = Self.plain(left[lot.id] ?? 0)
                     Text(language.text("환전한 돈으로 셈해요: 1 \(code) = \(Self.plain(lot.krwPerUnit))원 · 남은 돈 \(rest) \(code)", "Using exchanged cash: 1 \(code) = ₩\(Self.plain(lot.krwPerUnit)) · \(rest) \(code) left"))
                         .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)

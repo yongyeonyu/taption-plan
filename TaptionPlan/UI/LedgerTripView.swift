@@ -17,6 +17,11 @@ struct LedgerTripView: View {
         if let trip = book.trip(tripID) {
             let entries = book.tripEntries(tripID).sorted { $0.occurredAt < $1.occurredAt }
             let sheet = LedgerTripMath.sheet(trip, entries: book.entries)
+            let preferredCurrency = AppModel.live?.settings.travelTrips?.first { $0.id == trip.id }?.currencyCode
+            let wallet = LedgerTripWallet.make(
+                trip: trip, preferredCurrency: preferredCurrency,
+                entries: book.entries, exchanges: book.exchanges, sales: book.exchangeSales
+            )
             List {
             Group {
                 Section {
@@ -25,6 +30,7 @@ struct LedgerTripView: View {
                     LabeledContent(language.text("함께 간 사람", "With"), value: trip.members.isEmpty ? language.text("나 혼자", "Just me") : trip.members.joined(separator: ", "))
                     Button(language.text("여행 장부 고치기", "Edit trip ledger")) { isEditingTrip = true }
                 }
+                LedgerTripWalletSection(wallet: wallet, language: language)
                 TPSection(language.text("기록", "Entries")) {
                     if entries.isEmpty {
                         Text(language.text("+ 로 여행 중 쓴 돈을 넣어요. 다 같이 쓴 돈은 n분의 1로 나눠요.", "Tap + to add trip spending. Money spent by everyone is split evenly."))
@@ -186,7 +192,89 @@ struct LedgerTripRow: View {
             if names == [LedgerTrip.me] { return language.text("나만", "Only me") }
             return names.map { LedgerName.display($0, language) }.joined(separator: "·")
         }()
-        return language.text("\(time) · \(payer) 냄 · \(share)", "\(time) · \(payer) paid · \(share)")
+        let method = entry.effectivePaymentMethod == .card ? " · " + language.text("카드", "Card") : ""
+        return language.text("\(time) · \(payer) 냄 · \(share)", "\(time) · \(payer) paid · \(share)") + method
+    }
+}
+
+/// 여행 지갑 구역(TRP1215A01, U10): 통화별 현금 잔액(선입선출 원가 + 참고 가중평균 환율)과 카드 잔액·지출을 한눈에 보인다.
+struct LedgerTripWalletSection: View {
+    let wallet: LedgerTripWallet
+    let language: MapHomeLanguage
+
+    var body: some View {
+        if wallet.hasBudget || wallet.cardSpentKRW > 0 || !wallet.pockets.isEmpty {
+            Section {
+                ForEach(wallet.pockets) { pocket in
+                    pocketRow(pocket)
+                }
+                if let cardLeft = wallet.cardRemainingKRW {
+                    LabeledContent {
+                        Text(LedgerMoney.text(cardLeft, language: language))
+                            .fontWeight(TaptionWeight.heading).monospacedDigit()
+                            .foregroundStyle(cardLeft < 0 ? Color.tpDanger : Color.tpInk)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label(language.text("카드 남은 예산", "Card budget left"), systemImage: "creditcard")
+                            if wallet.cardSpentKRW > 0 {
+                                let spent = LedgerMoney.text(wallet.cardSpentKRW, language: language)
+                                Text(language.text("카드 지출 \(spent)", "Card spent \(spent)"))
+                                    .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("ledgerTripWalletCard")
+                } else if wallet.cardSpentKRW > 0 {
+                    LabeledContent {
+                        Text(LedgerMoney.text(wallet.cardSpentKRW, language: language))
+                            .fontWeight(TaptionWeight.emphasis).monospacedDigit()
+                    } label: {
+                        Label(language.text("카드 지출", "Card spent"), systemImage: "creditcard")
+                    }
+                    .accessibilityIdentifier("ledgerTripWalletCard")
+                }
+            } header: {
+                Text(language.text("지갑", "Wallet")).tpSectionHeader()
+            } footer: {
+                Text(language.text(
+                    "현금은 먼저 환전한 돈부터 그 환율로 셈하고, 카드는 환전 현금에서 빼지 않아요.",
+                    "Cash uses your earliest exchange rate first; card spending doesn't draw from exchanged cash."
+                ))
+            }
+        }
+    }
+
+    @ViewBuilder private func pocketRow(_ pocket: LedgerTripWallet.CurrencyPocket) -> some View {
+        let code = pocket.currency
+        LabeledContent {
+            if let remaining = pocket.remainingCash {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(LedgerMoney.text(remaining, currency: code, language: language))
+                        .fontWeight(TaptionWeight.heading).monospacedDigit()
+                    if pocket.remainingCostKRW > 0 {
+                        Text(LedgerMoney.text(pocket.remainingCostKRW, language: language))
+                            .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary).monospacedDigit()
+                    }
+                }
+            } else {
+                Text(LedgerMoney.text(pocket.spentCash, currency: code, language: language))
+                    .fontWeight(TaptionWeight.emphasis).monospacedDigit()
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(
+                    pocket.remainingCash != nil
+                        ? language.text("\(code) 현금 남음", "\(code) cash left")
+                        : language.text("\(code) 현금 지출", "\(code) cash spent"),
+                    systemImage: "banknote"
+                )
+                if let avg = pocket.averageRateKRW {
+                    let rateText = LedgerEntryForm.plain((avg * 100).rounded() / 100)
+                    Text(language.text("평균 1 \(code) = \(rateText)원", "Avg 1 \(code) = ₩\(rateText)"))
+                        .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
+                }
+            }
+        }
     }
 }
 

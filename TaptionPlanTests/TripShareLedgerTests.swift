@@ -723,4 +723,54 @@ final class TripShareLedgerTests: XCTestCase {
         let locked = TripShareNoticeAlerts.content(seen.post[0], language: .korean, locked: true)
         XCTAssertFalse(locked.body.contains("모이자"), "잠금 중에는 공지 글을 알림에 싣지 않는다")
     }
+
+    /// TRP1215A02: 공유 지출에 연결한 환불 수입은 음수 금액 + refundOf로 방에 올라가 정산을 줄이고, 연결을 끊으면 방에서 내려간다.
+    func testSharedRefundSyncsToRoomAndReducesSettlement() async throws {
+        try await openRoom()
+        let friend = try await join("봄")
+
+        var hotel = expense("호텔", 100_000)
+        hotel.shareNames = [LedgerTrip.me, "봄"]
+        let hotelErr = await TripShareLedger.save(hotel, scope: .shared)
+        XCTAssertNil(hotelErr)
+        await waitUntil("공유 지출 올라감") { self.store.view(tripID: self.tripID)?.items(of: .expenseShared).count == 1 }
+
+        var refund = LedgerEntry(
+            occurredAt: hotel.occurredAt.addingTimeInterval(3_600),
+            amount: 40_000, currency: "KRW", amountKRW: 40_000,
+            kind: .income, category: .lodging, title: "호텔 부분 환불", tripID: tripID
+        )
+        refund.refundOf = hotel.id
+        let refundErr = await TripShareLedger.save(refund, scope: .ownHidden)
+        XCTAssertNil(refundErr)
+        await waitUntil("공유 환불 올라감") { self.store.view(tripID: self.tripID)?.items(of: .expenseShared).count == 2 }
+
+        try await friend.catchUp()
+        let view = try XCTUnwrap(store.view(tripID: tripID))
+        let names = try XCTUnwrap(store.names(tripID: tripID))
+        let summary = TripShareSettlementSummary(view: view, names: names)
+        // 100,000원 지출 − 40,000원 환불 = 순액 60,000원 → 봄이 나에게 30,000원.
+        XCTAssertEqual(summary.spentKRW, 60_000)
+        XCTAssertEqual(summary.transfers.map(\.key), ["m2>m1:KRW:30000"])
+
+        // 다른 기기 평문 → 로컬 투영 왕복 확인.
+        let refundItem = try XCTUnwrap(view.items(of: .expenseShared).first { $0.id == TripShareMapping.roomItemID(entryID: refund.id) })
+        guard case .sharedExpense(let content) = refundItem.content else { return XCTFail() }
+        XCTAssertEqual(content.amount, -40_000)
+        XCTAssertEqual(content.refundOf, TripShareMapping.roomItemID(entryID: hotel.id))
+        let projected: LedgerEntry = try XCTUnwrap(TripShareMapping.entry(content, roomItemID: refundItem.id, tripID: tripID, names: names))
+        XCTAssertEqual(projected.kind, LedgerEntry.Kind.income)
+        XCTAssertEqual(projected.amount, 40_000)
+        XCTAssertEqual(projected.refundOf, hotel.id)
+
+        // 환불 연결을 끊으면 방에서 내려가고 정산은 원래 100,000원(봄→나 50,000원)으로 돌아온다.
+        var unlinked = refund
+        unlinked.refundOf = nil
+        let unlinkErr = await TripShareLedger.save(unlinked, scope: .ownHidden)
+        XCTAssertNil(unlinkErr)
+        await waitUntil("환불 방에서 내려감") { self.store.view(tripID: self.tripID)?.items(of: .expenseShared).count == 1 }
+        let after = TripShareSettlementSummary(view: try XCTUnwrap(store.view(tripID: tripID)), names: names)
+        XCTAssertEqual(after.spentKRW, 100_000)
+        XCTAssertEqual(after.transfers.map(\.key), ["m2>m1:KRW:50000"])
+    }
 }

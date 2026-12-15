@@ -20,7 +20,7 @@
 ### 가계부·통행료
 
 - LTR1204A01 · 하루 카드·위젯 합계가 가계부 달 화면과 같은 기준(일상 + 여행 내 몫)인지 점검, 가계부 화면 눈 확인, 「○○ 여행 여행 경비」 겹침 고침 재확인 · 코드, 실기기 · LTR1214A01·LTR1214A02, 아래 상세
-- TRP1111A01 · 지갑·가중평균 환율(U10), 공유 여행 방에 환불 연결 올리기(지금은 이 기기 장부에서만 나눔) · 코드 · TRP1214A01, DEC1214A01(공금 U9는 안 함), `docs/TRAVEL_PLAN.md`
+- TRP1111A01 · U10 지갑·현금/카드 분리·AI `paymentMethod`(TRP1215A01, 서버 배포 전) 및 공유 여행 방 환불 연결(TRP1215A02) 끝. 남은 정산 이식 단위: U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 · 코드, 대표 몫(서버 `paymentMethod` 배포) · TRP1214A01·TRP1215A01·TRP1215A02, DEC1214A01(공금 U9는 안 함), `docs/TRAVEL_PLAN.md`
 - TAU1110A01 · 여행 자동화의 가계부 이후 단계: 시차·택스리펀드·교통카드·귀국 정산(숙소 칸은 STY1129A01에서 만듦) · 코드 · 지시서 사본 `build/validation/TAU1110A01/`
 
 ### 여행·공유
@@ -84,7 +84,6 @@
 
 물을 때는 객관식으로, 추천을 첫째에 「(추천)」으로 둡니다. 다른 영역 줄에 섞인 대표 결정은 그 줄에 있습니다.
 
-- TRP1111A01(U10) · 2026-12-14에 고른 「가중평균 환율」이 2026-11-24 결정 「먼저 환전한 돈부터 그 환율로」와 부딪힘. 어느 쪽을 지갑 환율로 쓸지 · 대표 결정 · DEC1214A01, `docs/TRAVEL_PLAN.md`
 - DOC1114A21 · `PRIVACY.md`의 2026-11-14 새 문단(AI에게 맡기는 일·AI 규칙 서버 보관·장소 사진 출처·일정 장소) 확정 · 대표 결정
 - HOM1111A01 · 특별한 날 집 아이콘 화랑이 코스튬은 「나중에」. 크리스마스 팩(SEA1119A01)이 이미 집 아이콘을 바꾸므로 이 줄을 그쪽에 합칠지 · 대표 결정
 - ROADMAP(2026-11-10) · 계획 대비 실제 결산+CSV/엑셀, 뒤 일정 자동 밀기, 애플 캘린더 양방향의 순서 · 대표 결정
@@ -373,6 +372,24 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### TRP1215A01·TRP1215A02 · 여행 가계부 지갑(U10)·현금/카드 분리·AI `paymentMethod`·공유 여행 방 환불 연결 (2026-12-15, 맥·시뮬레이터)
+- 대표 결정(2026-12-15): ① 지갑 환율은 선입선출(FIFO) 유지 + 지갑에 통화별 가중평균 참고 단가 표시 ② 여행 돈 표시줄(`TravelMoneyBar`)은 한 줄 컴팩트 칩(메인 + 여행지 통화 현금 + 카드 잔액 + `+N`) ③ `paymentMethod(cash|card)`는 AI 명령·중계 서버(`validate.js`·`mcp.js`·`openapi.js`)까지 함께 반영.
+- TRP1215A01:
+  - `TaptionLedgerCore`: `LedgerEntry.paymentMethod`(`cash`|`card`, 안전 디코드·`effectivePaymentMethod`는 `source == .message`면 카드·그 외 현금), `LedgerExchangeLots.isSpend` 카드 제외 및 유효 환불 차감, 순수 지갑 엔진 `LedgerTripWallet`(예산 − 환전 원가 − 현금/카드 지출로 카드 잔액·초과 시 음수 산출, 통화별 현금 잔액·평균 단가), `LedgerTripRollups`·`LedgerDaySpending`에 `LedgerRefunds` 연동해 일상 달 묶음 줄·홈 띠·달력·여행 장부 환불 합계 일치.
+  - UI: `LedgerEntryForm` 현금/카드 세그먼트 + 외화 카드 안내, `LedgerTripWalletSection`(지갑 구역), `TravelMoneyBar`(한 줄 컴팩트 지갑 칩) + `TravelModeView.moneyBar` 연결. 12개 언어 번역 13키 추가(`check.py` 실패 0, `generate.py`).
+  - AI·서버(배포 전): `TaptionAssistantProtocol.AssistantExpenseChange`, `AssistantCommands`·`AssistantDataCommands`·`AssistantActivityExtras`·`AssistantRelay`, `server/trip-relay/src/{validate,mcp,openapi}.js`에 `paymentMethod` 추가.
+- TRP1215A02:
+  - `TaptionTripShare`: `ShareExpenseContent.refundOf`(음수 `amount`·`amountKRW`로 구버전 `amount > 0` 안전 무시), `ShareSettlementCalculator.settle` 원 지출 결제자·몫·환율 비율 순액 정산(초과·이전 시각·다른 통화 필터). `docs/TRIP_SHARE_PROTOCOL.md` 12절 명문화.
+  - 앱 투영: `TripShareMapping`·`TripShareLedger`에서 공유 지출에 연결된 환불 수입을 방(`expense-shared`)에 자동 동기화·투영·연결 해제 시 방 삭제.
+- 시험:
+  - `Packages/TaptionLedgerCore` (`swift test`): 39건 실행, 39건 통과, 0건 실패(신규 `LedgerTripWalletTests` 4건 포함).
+  - `Packages/TaptionTripShare` (`swift test --filter ShareContentTests`): 15건 실행, 15건 통과, 0건 실패(신규 `testSharedRefundReducesOriginalExpenseAndIgnoresInvalidOnes` 포함).
+  - `Packages/TaptionAssistant` (`swift test`): 전 스위트 통과, 0건 실패.
+  - `server/trip-relay` (`npm test`): 601건 통과, 0건 실패(신규 `paymentMethod` 검증 포함).
+  - 시뮬레이터 단위 시험(iPhone 17, `-parallel-testing-enabled NO`, 로그 `build/validation/TRP1215A01/wallet-refund-tests-3.log`·`decode-safety.log`): `AssistantCommandEditTests`(35건) + `LedgerTests`(47건) + `TripShareLedgerTests`(16건) + `LedgerDecodeSafetyTests`(7건, `paymentMethod` 왕복 지킴 포함) = **105건 실행, 105건 통과, 0건 실패**.
+  - 정적 점검: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0(긴 문구 7).
+- 확인 안 한 것: 전체 `TaptionPlanTests` 스위트 재실행, 실기기 지갑·돈 표시줄 눈 확인 및 두 기기 공유 환불 확인, 중계 서버 배포(D2·D3·`paymentMethod`), 원격 푸시.
 
 ### ACC1215A01 · 정확도 D5: 하루 끝 검토 일을 AI에게 넘기기 (2026-12-15, 맥 시뮬레이터)
 - 변경: `TaptionPlan/UX/AITaskProducer.swift`에 `dayEndReviewCandidate` 추가(`dayEndHour = 21`, 오늘 21시 이후 또는 지난 날에 낮은 확신 `medium`·`low`, 미확인 10분 이상, 근거 충돌 — `paymentMerchant` 또는 현장 결제 가게와 체류 이름 불일치, 탑승 확인 대기 `bus`·`train`·`flight`·`ship`·`other`를 `.other` 1건 `scope: day_end_review`로 묶어 `enqueue`에서 날짜당 1회 적재). 서버 `TASK_KINDS` 변경 없이 기존 `.other` 사용.
