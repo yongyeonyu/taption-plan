@@ -291,7 +291,7 @@ struct MapHomeSectionEditSheet: View {
                         : language.text("상세 활동 시간으로 분할됨", "Split to detail time")
                 )
                 .font(.taptionFixed(size: 11))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.tpSecondary)
             }
             .padding(.horizontal, 6)
             .padding(.bottom, 6)
@@ -308,7 +308,7 @@ struct MapHomeSectionEditSheet: View {
                     .frame(width: 118)
             }
             .font(.tp(13, .bold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.tpSecondary)
 
             GeometryReader { proxy in
                 let trackHeight = max(proxy.size.height, 1)
@@ -458,7 +458,7 @@ struct MapHomeSectionEditSheet: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.down")
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
             }
             .font(.tp(13, .semibold))
             // 메뉴는 라벨 틀만 누르는 자리로 써서, 바깥 캡슐(44pt)의 여백까지 라벨 틀로 채운다(MNU1118A01).
@@ -511,7 +511,7 @@ struct MapHomeSectionEditSheet: View {
             }
         } label: {
             VStack(spacing: 1) {
-                Text(title).font(.taptionFixed(size: 11)).foregroundStyle(.secondary)
+                Text(title).font(.taptionFixed(size: 11)).foregroundStyle(Color.tpSecondary)
                 Text(timeLabel(minute)).font(.tp(13, .bold))
             }
             .frame(width: 70, height: 44)
@@ -530,7 +530,7 @@ struct MapHomeSectionEditSheet: View {
                 .stroke(Color.tpBorder, lineWidth: TaptionBorder.width)
                 Text(timeLabel(minute))
                     .font(.tp(9, .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.tpSecondary)
                     .padding(.leading, 5)
                     .position(x: 23, y: max(7, y + 7))
             }

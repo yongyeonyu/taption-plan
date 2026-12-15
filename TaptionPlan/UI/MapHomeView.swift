@@ -14,6 +14,7 @@ struct MapHomeView: View {
     )
 
     @Environment(\.scenePhase) var scenePhase
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     @Bindable var model: AppModel
 

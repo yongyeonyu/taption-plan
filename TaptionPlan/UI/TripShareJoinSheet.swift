@@ -71,7 +71,7 @@ struct TripShareJoinSheet: View {
                         .accessibilityIdentifier("tripShareJoinNickname")
                 } footer: {
                     Text(message ?? language.text("비밀번호는 초대한 사람에게 따로 물어봐 주세요.", "Ask the person who invited you for the password."))
-                        .foregroundStyle(message == nil ? Color.secondary : Color.tpHoliday)
+                        .foregroundStyle(message == nil ? Color.tpSecondary : Color.tpHoliday)
                 }
                 Section {
                     Button { submit() } label: {

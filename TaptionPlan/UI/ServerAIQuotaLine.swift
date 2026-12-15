@@ -77,7 +77,7 @@ struct ServerAIQuotaLine: View {
             if let line = ServerAIQuotaText.line(snapshot?.quota, language: language) {
                 Text(line.text)
                     .font(.taptionStyle(.caption2))
-                    .foregroundStyle(line.isLow ? Color.tpWarning : Color.secondary)
+                    .foregroundStyle(line.isLow ? Color.tpWarning : Color.tpSecondary)
                     .frame(maxWidth: .infinity, alignment: alignment)
                     .accessibilityLabel(line.text)
             }

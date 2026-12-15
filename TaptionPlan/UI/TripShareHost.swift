@@ -354,7 +354,7 @@ struct TripShareRekeySheet: View {
                         .accessibilityIdentifier("tripShareRekeyPassword")
                 } footer: {
                     Text(message ?? language.text("방을 만든 사람이 비밀번호를 바꿨어요. 새 비밀번호를 물어봐 주세요.", "The room's creator changed the password. Ask them for the new one."))
-                        .foregroundStyle(message == nil ? Color.secondary : Color.tpHoliday)
+                        .foregroundStyle(message == nil ? Color.tpSecondary : Color.tpHoliday)
                 }
                 Section {
                     Button { submit() } label: {

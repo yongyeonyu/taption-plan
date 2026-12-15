@@ -79,7 +79,7 @@ struct AssistantProviderRow: View {
                 }
                 Spacer(minLength: 0)
                 Text(isConnected ? language.text("연결됨", "Connected") : language.text("안 됨", "Not connected"))
-                    .font(.taptionStyle(.caption)).foregroundStyle(isConnected ? Color.green : Color.secondary)
+                    .font(.taptionStyle(.caption)).foregroundStyle(isConnected ? Color.green : Color.tpSecondary)
             }
             HStack {
                 if provider.appStoreURL != nil {
@@ -533,7 +533,7 @@ struct AssistantProviderView: View {
                 Text(left > 0
                      ? language.text("\(left / 60)분 \(left % 60)초 남음 · 한 번만 쓸 수 있어요", "\(left / 60)m \(left % 60)s left · single use")
                      : language.text("코드가 끝났어요. 새로 받아 주세요.", "The code expired. Get a new one."))
-                    .font(.taptionStyle(.caption)).foregroundStyle(left > 0 ? Color.secondary : Color.tpDanger)
+                    .font(.taptionStyle(.caption)).foregroundStyle(left > 0 ? Color.tpSecondary : Color.tpDanger)
                 if left > 0 { Button(language.text("코드 복사", "Copy code")) { copy(code.code) }.buttonStyle(.borderless) }
             }
         }

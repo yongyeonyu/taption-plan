@@ -293,7 +293,7 @@ extension MapHomeView {
                             .font(.tp(14, .semibold))
                         Text(locationDestinationSubtitle(destination))
                             .font(.tp(10.5, .medium))
-                            .foregroundStyle(destination == .user ? destination.tint : .secondary)
+                            .foregroundStyle(destination == .user ? destination.tint : Color.tpSecondary)
                     }
                     Spacer()
                 }

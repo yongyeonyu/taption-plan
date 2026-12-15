@@ -449,7 +449,9 @@ extension MapHomeView {
         // 반달 단추는 알약 위 같은 레이아웃 안에 둬야 눌린다(겹침으로 밖에 두면 지도가 터치를 가져간다).
         .safeAreaInset(edge: .top, spacing: 0) {
             if showsPhotoRingTab {
-                MapHomePhotoRingTab(language: language, isOpen: !isPhotoRingFolded) { withAnimation(.easeInOut(duration: 0.25)) { isPhotoRingFolded.toggle() } }
+                MapHomePhotoRingTab(language: language, isOpen: !isPhotoRingFolded) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { isPhotoRingFolded.toggle() }
+                }
             }
         }
     }
@@ -518,18 +520,18 @@ extension MapHomeView {
                     markedDays: dataDayStarts,
                     starredDays: travelPlanDays,
                     onToday: dateBadgeAlwaysStrip && !Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate)
-                        ? { withAnimation(MapHomeView.dateBadgeSpring) { jumpToTodayAndFitRoutes() } }
+                        ? { withAnimation(reduceMotion ? nil : MapHomeView.dateBadgeSpring) { jumpToTodayAndFitRoutes() } }
                         : nil
                 ) { day in
                     shouldFitRoutesAfterDateChange = true
                     model.selectedDate = day
                 }
                 .frame(maxWidth: MapHomeWideLayoutPolicy.dateStripMaximumWidth(viewportWidth: mapViewportSize.width))
-                .transition(.move(edge: .trailing).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
             }
             badge
         }
-        .animation(MapHomeView.dateBadgeSpring, value: Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate))
+        .animation(reduceMotion ? nil : MapHomeView.dateBadgeSpring, value: Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate))
     }
 
     /// 메모나 계획이 있는 날(하루의 시작 시각). 날짜 줄에 점으로 보여 준다.
@@ -539,10 +541,10 @@ extension MapHomeView {
     func handleDateBadgeTap() {
         if !dateBadgeAlwaysStrip, !Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate) {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            withAnimation(MapHomeView.dateBadgeSpring) { jumpToTodayAndFitRoutes() }
+            withAnimation(reduceMotion ? nil : MapHomeView.dateBadgeSpring) { jumpToTodayAndFitRoutes() }
             return
         }
-        withAnimation(MapHomeView.dateBadgeSpring) { isDateWeekExpanded.toggle() }
+        withAnimation(reduceMotion ? nil : MapHomeView.dateBadgeSpring) { isDateWeekExpanded.toggle() }
     }
 
     var header: some View {

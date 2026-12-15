@@ -19,6 +19,16 @@ struct AssistantSettingsView: View {
         NavigationStack {
             Form {
             Group {
+                // HUX1215A01: AI 연결 화면 맨 위 신뢰 한 줄(좌표 비전송 원칙).
+                Section {
+                    Label(
+                        language.text("좌표는 기기 밖으로 나가지 않아요", "Coordinates never leave your device"),
+                        systemImage: "lock.shield"
+                    )
+                    .font(.taptionStyle(.footnote, weight: .medium))
+                    .foregroundStyle(Color.tpSecondary)
+                    .accessibilityIdentifier("assistantPrivacyTrustLine")
+                }
                 if needsReconnect { reconnectSection }
                 // QTA1124A01 4-3: 외부 AI 연결은 구매(또는 베타) 뒤에만. 무료는 잠금 한 줄, 플랜을 모르면 그리지 않는다.
                 switch access {

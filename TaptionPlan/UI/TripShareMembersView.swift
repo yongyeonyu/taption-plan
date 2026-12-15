@@ -69,13 +69,13 @@ struct TripShareMembersView: View {
 
     private func row(_ member: ShareMember, view: ShareRoomView, names: TripShareNames) -> some View {
         HStack(spacing: 10) {
-            Circle().fill(view.cards[member.no].map { Color(hex: $0.color) } ?? Color.secondary.opacity(0.4)).frame(width: 14, height: 14)
+            Circle().fill(view.cards[member.no].map { Color(hex: $0.color) } ?? Color.tpSecondary.opacity(0.4)).frame(width: 14, height: 14)
             Text(names.name(.member(member.no))).lineLimit(1)
             if member.no == view.me { tag(language.text("나", "Me")) }
             if member.no == 1 { tag(language.text("만든 사람", "Creator")) }
             if member.stale == true { tag(language.text("새 비밀번호 필요", "Needs new password")) }
             Spacer(minLength: 4)
-            Circle().fill(member.online ? Color.green : Color.secondary.opacity(0.3)).frame(width: 8, height: 8)
+            Circle().fill(member.online ? Color.green : Color.tpSecondary.opacity(0.3)).frame(width: 8, height: 8)
                 .accessibilityLabel(member.online ? language.text("접속 중", "Online") : language.text("접속 안 함", "Offline"))
             if view.isOwner, member.no != view.me {
                 Button { kicking = member } label: { Image(systemName: "person.fill.xmark") }
@@ -90,7 +90,7 @@ struct TripShareMembersView: View {
 
     private func tag(_ text: String) -> some View {
         Text(text).font(.caption2.weight(.medium)).padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Color.secondary.opacity(0.15), in: Capsule())
+            .background(Color.tpSecondary.opacity(0.15), in: Capsule())
     }
 
     private func kick(_ member: Int) {

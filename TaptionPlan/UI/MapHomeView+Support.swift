@@ -114,7 +114,7 @@ extension MapHomeView {
                 }
             }
                 .padding(.leading, mapLeadingInset)
-                .animation(.easeInOut(duration: 0.22), value: mapLeadingInset)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: mapLeadingInset)
                 .background(Color.tpBackground)
                 .ignoresSafeArea()
                 .zIndex(MapHomeLayerPriority.map)
@@ -131,7 +131,7 @@ extension MapHomeView {
                 if memoStackExpanded, !isMenuOpen {
                     Color.clear
                         .contentShape(Rectangle())
-                        .onTapGesture { withAnimation(.snappy) { memoStackExpanded = false } }
+                        .onTapGesture { withAnimation(reduceMotion ? nil : .snappy) { memoStackExpanded = false } }
                         .ignoresSafeArea()
                         .accessibilityHidden(true)
                         .zIndex(MapHomeLayerPriority.loading)
@@ -491,7 +491,7 @@ extension MapHomeView {
         }
         .onChange(of: memoLedgerFilter) { _, filter in
             let open = filter != .today
-            if memoStackExpanded != open { withAnimation(.snappy) { memoStackExpanded = open } }
+            if memoStackExpanded != open { withAnimation(reduceMotion ? nil : .snappy) { memoStackExpanded = open } }
             // 펼칠 때 확인할 것을 다시 읽는다.
             if open { Task { todoItems = await launchPromptQueue(includeRecentRides: true) } }
         }

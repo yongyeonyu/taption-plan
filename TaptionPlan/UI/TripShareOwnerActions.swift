@@ -196,7 +196,7 @@ struct TripSharePasswordSheet: View {
                     Text(message ?? (done
                         ? language.text("바꿨어요. 함께하는 사람들에게 새 비밀번호를 따로 알려 주세요. 넣을 때까지 그 사람들은 보기만 해요.", "Changed. Tell your companions the new password separately. Until they enter it, they can only view.")
                         : language.text("바꾸면 방의 내용을 새 키로 다시 잠가요. 내보낸 사람은 옛 비밀번호로 더는 들어오지 못해요.", "Changing it re-locks the room with a new key. Anyone you removed can no longer get in with the old password.")))
-                        .foregroundStyle(message == nil ? Color.secondary : Color.tpHoliday)
+                        .foregroundStyle(message == nil ? Color.tpSecondary : Color.tpHoliday)
                 }
                 Section {
                     if done {

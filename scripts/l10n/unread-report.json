@@ -1,5 +1,5 @@
 {
- "ui": 5874,
+ "ui": 5958,
  "catalog": 509,
  "unread": [
   {
@@ -238,7 +238,19 @@
   },
   {
    "file": "TaptionPlan/Core/LedgerMessageRules.swift",
-   "line": 562,
+   "line": 479,
+   "ko": "amount",
+   "en": "currency"
+  },
+  {
+   "file": "TaptionPlan/Core/LedgerMessageRules.swift",
+   "line": 480,
+   "ko": "rate",
+   "en": "host.language"
+  },
+  {
+   "file": "TaptionPlan/Core/LedgerMessageRules.swift",
+   "line": 574,
    "ko": "$0",
    "en": "host.language"
   },
@@ -316,7 +328,7 @@
   },
   {
    "file": "TaptionPlan/UI/AssistantDataActions.swift",
-   "line": 749,
+   "line": 761,
    "ko": "stop.kind.title",
    "en": "stop.kind.englishTitle"
   },
@@ -520,7 +532,7 @@
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 750,
+   "line": 801,
    "ko": "krw",
    "en": "language"
   },
@@ -538,134 +550,242 @@
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 243,
+   "line": 257,
    "ko": "summary.carryOver",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 254,
+   "line": 268,
    "ko": "row.amount",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 256,
+   "line": 270,
    "ko": "row.balance",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 276,
+   "line": 290,
    "ko": "item.1",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 288,
+   "line": 302,
    "ko": "line.1",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 302,
+   "line": 316,
    "ko": "value",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 228,
+   "line": 395,
+   "ko": "LedgerTrip",
+   "en": "LedgerTripSheet"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 420,
+   "ko": "$0",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 471,
+   "ko": "sheet.sharedTotal",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 472,
+   "ko": "sheet.myCost",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 509,
+   "ko": "transfer.amountKRW",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 503,
+   "ko": "previous",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 503,
+   "ko": "previous",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 242,
    "ko": "budget - summary.expense",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 228,
+   "line": 242,
    "ko": "budget",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 227,
+   "line": 241,
    "ko": "budget - summary.expense",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 227,
+   "line": 241,
    "ko": "budget",
    "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerSummary.swift",
+   "line": 174,
+   "ko": "value",
+   "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 24,
+   "line": 30,
    "ko": "$0",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 129,
+   "line": 139,
    "ko": "rollup.amountKRW",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 174,
+   "line": 185,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 247,
+   "line": 253,
+   "ko": "entry.amount",
+   "en": "entry.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 296,
+   "ko": "cardLeft",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 303,
+   "ko": "wallet.cardSpentKRW",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 312,
+   "ko": "wallet.cardSpentKRW",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 335,
+   "ko": "remaining",
+   "en": "code"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 338,
+   "ko": "pocket.remainingCostKRW",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 343,
+   "ko": "pocket.spentCash",
+   "en": "code"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 383,
+   "ko": "trip",
+   "en": "sheet"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 505,
+   "ko": "signedAmount",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 539,
    "ko": "amount",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 276,
+   "line": 568,
    "ko": "sale.amount",
    "en": "sale.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 277,
+   "line": 569,
    "ko": "sale.receivedKRW",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 299,
+   "line": 591,
    "ko": "item.amount",
    "en": "item.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 304,
+   "line": 596,
    "ko": "item.costKRW",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 363,
+   "line": 655,
    "ko": "leftover.amount",
    "en": "leftover.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 428,
+   "line": 720,
    "ko": "item.amount",
    "en": "item.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 234,
-   "ko": "transfer.amountKRW",
+   "line": 893,
+   "ko": "abs(diff)",
+   "en": "currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTripView.swift",
+   "line": 495,
+   "ko": "previous",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
-   "line": 234,
-   "ko": "transfer.amountKRW",
+   "line": 495,
+   "ko": "previous",
    "en": "language"
   },
   {
@@ -916,31 +1036,31 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeTransitSheets.swift",
-   "line": 418,
+   "line": 657,
    "ko": "value.title",
    "en": "value.englishTitle"
   },
   {
    "file": "TaptionPlan/UI/MapHomeTransitSheets.swift",
-   "line": 432,
+   "line": 671,
    "ko": "FloorLabel.korean(floor)",
    "en": "FloorLabel.english(floor)"
   },
   {
    "file": "TaptionPlan/UI/MapHomeTransitSheets.swift",
-   "line": 519,
+   "line": 758,
    "ko": "location.kind.title",
    "en": "location.kind.englishTitle"
   },
   {
    "file": "TaptionPlan/UI/MapHomeTransitSheets.swift",
-   "line": 527,
+   "line": 766,
    "ko": "FloorLabel.korean(floor)",
    "en": "FloorLabel.english(floor)"
   },
   {
    "file": "TaptionPlan/UI/MapHomeTransitSheets.swift",
-   "line": 699,
+   "line": 938,
    "ko": "FloorLabel.korean(floor)",
    "en": "FloorLabel.english(floor)"
   },
@@ -1060,19 +1180,19 @@
   },
   {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",
-   "line": 767,
+   "line": 789,
    "ko": "photo.credit",
    "en": "photo.source"
   },
   {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",
-   "line": 979,
+   "line": 1001,
    "ko": "planned",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/TravelModeView.swift",
-   "line": 681,
+   "line": 701,
    "ko": "money.amount",
    "en": "language"
   },
@@ -1084,45 +1204,75 @@
   },
   {
    "file": "TaptionPlan/UI/TravelPlanSpend.swift",
-   "line": 45,
+   "line": 61,
    "ko": "$0.0",
    "en": "$0.1"
   },
   {
    "file": "TaptionPlan/UI/TravelPlanSpend.swift",
-   "line": 61,
+   "line": 79,
    "ko": "sheet.myCost",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/TravelPlanSpend.swift",
-   "line": 64,
+   "line": 82,
    "ko": "sheet.leftover",
    "en": "language"
   },
   {
-   "file": "TaptionPlan/UI/TravelPlanTable.swift",
-   "line": 691,
-   "ko": "money.amount",
+   "file": "TaptionPlan/UI/TravelPlanSpend.swift",
+   "line": 124,
+   "ko": "amount",
+   "en": "pocket.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/TravelPlanSpend.swift",
+   "line": 130,
+   "ko": "cardLeft",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/TravelPlanSpend.swift",
+   "line": 135,
+   "ko": "wallet.cardSpentKRW",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/TravelPlanTable.swift",
-   "line": 1064,
+   "line": 845,
+   "ko": "$0.amount",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/TravelPlanTable.swift",
+   "line": 1178,
    "ko": "trip",
    "en": "TravelPlanSheet.days(trip: trip, items: items)"
   },
   {
    "file": "TaptionPlan/UI/TravelTodayCard.swift",
-   "line": 67,
+   "line": 73,
    "ko": "headline.amount",
    "en": "language"
   },
   {
+   "file": "TaptionPlan/UI/TravelTodayCard.swift",
+   "line": 230,
+   "ko": "$0",
+   "en": "language"
+  },
+  {
    "file": "TaptionPlan/UI/TripImportPrompt.swift",
-   "line": 6,
+   "line": 7,
    "ko": "String",
    "en": "Date = .now"
+  },
+  {
+   "file": "TaptionPlan/UI/TripImportSheet.swift",
+   "line": 650,
+   "ko": "TripImportPrompt.currentLanguageCode",
+   "en": "contextTrip"
   },
   {
    "file": "TaptionPlan/UI/TripShareSettlementSection.swift",

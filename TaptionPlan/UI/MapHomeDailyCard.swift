@@ -369,6 +369,7 @@ struct MapHomeDailyCardSheet: View {
     @State private var isPickerPresented = false
     /// 위쪽 탭: 하루 카드 | 지출 요약(LED1111A05, 대표 결정).
     @State private var showsSpending = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         initialDay: Date,
@@ -459,28 +460,35 @@ struct MapHomeDailyCardSheet: View {
                 }
             }
             Button {
-                isPickerPresented = true
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isPickerPresented.toggle() }
             } label: {
-                Label(language.text("항목 추가", "Add item"), systemImage: "plus.circle.fill")
+                Label(
+                    isPickerPresented ? language.text("항목 선택 닫기", "Close item list") : language.text("항목 추가", "Add item"),
+                    systemImage: isPickerPresented ? "chevron.up.circle.fill" : "plus.circle.fill"
+                )
                     .font(.tp(14, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 40)
             }
             .buttonStyle(.bordered)
             .tint(Color.tpAccent)
+            // HUX1215A01: 하루 카드 시트 안 중첩 시트를 없애고 카드 아래 인라인으로 펼친다.
+            if isPickerPresented {
+                metricPicker
+            }
         }
         .padding(14)
         // 단색 면 + 따뜻한 얇은 선(DSN1202A05, Oura 카드 규칙).
         .tpCardSurface(radius: TaptionCorner.medium)
-        .sheet(isPresented: $isPickerPresented) {
-            metricPicker
-                .presentationDetents([.large])
-        }
     }
 
     private func slot(_ index: Int) -> some View {
         let filled = index < selectedIDs.count ? MapHomeCardMetricOption(id: selectedIDs[index]) : nil
         return Button {
-            if let filled { toggle(filled.id) } else { isPickerPresented = true }
+            if let filled {
+                toggle(filled.id)
+            } else {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isPickerPresented = true }
+            }
         } label: {
             VStack(spacing: 4) {
                 if let filled {
@@ -505,35 +513,38 @@ struct MapHomeDailyCardSheet: View {
     }
 
     private var metricPicker: some View {
-        NavigationStack {
-            List {
-                ForEach(MapHomeCardMetricOption.all) { option in
-                    let chosen = selectedIDs.contains(option.id)
-                    let full = !chosen && selectedIDs.count >= MapHomeCardMetricSelection.maximum
-                    Button {
-                        toggle(option.id)
-                    } label: {
-                        HStack {
-                            TaptionCuteIcon(option.systemImage).foregroundStyle(Color.tpAccent).frame(width: 24)
-                            Text(option.title(language))
-                            Spacer()
-                            Text(option.valueText(dayValues[option.id] ?? 0))
-                                .monospacedDigit()
-                                .foregroundStyle(Color.tpSecondary)
-                            Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(chosen ? Color.tpAccent : Color.tpLine)
-                        }
+        VStack(alignment: .leading, spacing: 0) {
+            Divider().overlay(Color.tpLine)
+            ForEach(Array(MapHomeCardMetricOption.all.enumerated()), id: \.element.id) { index, option in
+                let chosen = selectedIDs.contains(option.id)
+                let full = !chosen && selectedIDs.count >= MapHomeCardMetricSelection.maximum
+                Button {
+                    toggle(option.id)
+                } label: {
+                    HStack(spacing: 8) {
+                        TaptionCuteIcon(option.systemImage).foregroundStyle(Color.tpAccent).frame(width: 24)
+                        Text(option.title(language))
+                            .font(.tp(14, .regular))
+                            .foregroundStyle(full ? Color.tpSecondary : Color.tpInk)
+                        Spacer()
+                        Text(option.valueText(dayValues[option.id] ?? 0))
+                            .font(.tp(13, .regular))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.tpSecondary)
+                        Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(chosen ? Color.tpAccent : Color.tpLine)
                     }
-                    .disabled(full)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
-            }
-            .navigationTitle(language.text("공유 항목", "Share items"))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(language.text("완료", "Done")) { isPickerPresented = false }
+                .buttonStyle(.plain)
+                .disabled(full)
+                if index + 1 < MapHomeCardMetricOption.all.count {
+                    Divider().overlay(Color.tpLine.opacity(0.6))
                 }
             }
         }
+        .padding(.top, 4)
     }
 
     var body: some View {

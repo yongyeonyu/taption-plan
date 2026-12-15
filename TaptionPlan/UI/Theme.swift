@@ -195,7 +195,8 @@ extension Color {
     }
     static let classicBorder = Color(hex: "#8C8C8C")
     static let tpHoliday = Color(red: 0.86, green: 0.27, blue: 0.30)
-    static let tpSaturday = Color(red: 0.24, green: 0.47, blue: 0.77)
+    /// 크림 바탕과 어울리는 차분한 쪽빛(HUX1215A01, 크림 배경 대비 5.00:1 · 크림 면 대비 5.74:1).
+    static let tpSaturday = Color(hex: "#3E6882")
     /// 강조 글자·배지에 쓰인다. 흰 글자를 얹어도 5.9:1이 되도록 명도를 낮췄다.
     static var tpAccent: Color { TaptionUITheme.current.palette?.accent ?? classicAccent }
     static let classicAccent = Color(red: 168 / 255, green: 68 / 255, blue: 47 / 255)
@@ -204,7 +205,7 @@ extension Color {
         TaptionUITheme.current.isDark ? Color.white.opacity(0.8 + opacity * 0.2) : tpInk.opacity(opacity)
     }
     /// 날짜 배지·날짜 줄의 토요일·일요일 글자. 어두운 테마에서는 밝은 파랑·밝은 분홍(UIX1101B06, 대표).
-    static var tpSaturdayText: Color { TaptionUITheme.current.isDark ? Color(hex: "#8CCBFF") : tpReferenceBlue }
+    static var tpSaturdayText: Color { TaptionUITheme.current.isDark ? Color(hex: "#8CCBFF") : tpSaturday }
     static var tpSundayText: Color { TaptionUITheme.current.isDark ? Color(hex: "#FF9EC4") : tpHoliday }
     /// 카운터 창 아이콘. 어두운 테마의 액센트는 면과 대비가 2.6~2.9:1이라 보조 글자 색(5.7~6.3:1)을 쓴다.
     static var tpCounterIcon: Color { TaptionUITheme.current.palette?.secondary ?? classicAccent }

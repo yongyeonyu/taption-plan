@@ -159,7 +159,7 @@ struct TripShareCreateSheet: View {
                 "초대 링크와 비밀번호를 둘 다 아는 사람만 들어올 수 있어요(10명까지). 비밀번호는 링크와 다른 방법으로 알려 주세요. 장소의 좌표는 올리지 않고 이름만 함께 봐요.",
                 "Only people who know both the invite link and the password can join (up to 10). Send the password separately from the link. Place coordinates stay on your device; only names are shared."
             ))
-            .foregroundStyle(message == nil ? Color.secondary : Color.tpHoliday)
+            .foregroundStyle(message == nil ? Color.tpSecondary : Color.tpHoliday)
         }
         Section {
             Button { submit() } label: {

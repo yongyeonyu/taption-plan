@@ -238,7 +238,7 @@ private struct MockOverlapColumn: View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .trailing, spacing: 0) {
                 ForEach(10..<14, id: \.self) { hour in
-                    Text(verbatim: "\(hour):00").font(.system(size: 10)).foregroundStyle(.secondary)
+                    Text(verbatim: "\(hour):00").font(.system(size: 10)).foregroundStyle(Color.tpSecondary)
                         .frame(height: hourHeight, alignment: .top)
                 }
             }
@@ -281,7 +281,7 @@ private struct MockOverlapColumn: View {
     private func card(_ title: String, tint: Color, from: Double, to: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: title).font(.system(size: 12, weight: .semibold)).foregroundStyle(TravelInk.plan).lineLimit(1)
-            Text(verbatim: clock(from) + "–" + clock(to)).font(.system(size: 10)).foregroundStyle(.secondary)
+            Text(verbatim: clock(from) + "–" + clock(to)).font(.system(size: 10)).foregroundStyle(Color.tpSecondary)
         }
         .padding(6)
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -318,7 +318,7 @@ private struct MockRideSearch: View {
             case .separate:
                 header("기차 찾기")
                 Text(verbatim: "「+」 메뉴: 일정 · 항공편 찾기 · 기차 찾기 · 버스 찾기")
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .font(.system(size: 11)).foregroundStyle(Color.tpSecondary)
                 route("서울", "부산")
                 rows([
                     Row(symbol: "train.side.front.car", service: "KTX 101", times: "08:00 → 10:39 · 2시간 39분", fare: "₩59,800"),
@@ -366,7 +366,7 @@ private struct MockRideSearch: View {
     private func place(_ name: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: name).font(.system(size: 17, weight: .bold))
-            Text(verbatim: caption + " · 11월 21일").font(.system(size: 10)).foregroundStyle(.secondary)
+            Text(verbatim: caption + " · 11월 21일").font(.system(size: 10)).foregroundStyle(Color.tpSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -378,7 +378,7 @@ private struct MockRideSearch: View {
                     Image(systemName: row.symbol).foregroundStyle(TravelInk.plan).frame(width: 22)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: row.service).font(.system(size: 13, weight: .semibold))
-                        Text(verbatim: row.times).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(verbatim: row.times).font(.system(size: 11)).foregroundStyle(Color.tpSecondary)
                     }
                     Spacer()
                     Text(verbatim: row.fare).font(.system(size: 12, weight: .medium))

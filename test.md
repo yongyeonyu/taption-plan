@@ -36,7 +36,7 @@
 ### 홈·UI
 
 - ACT1208A04 · 기록 있는 날 재생 끝·하루 요약을 반쯤 연 화면에서 카운터 창이 다 보이는지 · 실기기 · ACT1214A01(고침), TFB1214A04(외부 시험 항목)
-- HUX1116A01 · 남은 홈 개선 제안을 시안으로 보여 드리고 고른 것만 만들기 · 코드 → 대표 결정 · DEC1214A01, `docs/DESIGN_NOTES.md`
+- HUX1116A01 · 홈 개선 시안 중 대표 선택 A안 완료(HUX1215A01, 대표 결정 2026-12-15). B·C·D는 미선택 보류, 실기기 눈 확인은 HUX1116A02~A06 줄 · 실기기 · DEC1214A01, `docs/DESIGN_NOTES.md`
 - SET1204A01 · `docs/DESIGN_NOTES.md` 7절 물음(핵심 가치 한 줄·뺄 설정 번호·설명 글 더 줄일지), 공유 수준과 「기록 수정 허용」 합치기(서버 손질 필요), 지운 문구 `extract.py` 정리 · 대표 결정, 코드 · 아래 상세
 - KMP1114A03 · 카카오 지도를 다른 지도와 같은 화면으로(K1~K5). 지금은 경로선·점·한 장 그림 화랑이까지 · 코드 · `docs/ACCURACY_PLAN.md` 3절
 - REV1117A04 · 가계부·UI·Watch 리뷰 남은 것: Watch 「맞아요」 응답 유실(중), 번역 경로 밖 문구(위젯 placeholder·VoiceOver 고양이 이름·「10층」), 44pt 미만 단추·장식 아이콘 VoiceOver, 공통 규칙 화면 표시 어긋남, 메모 다듬기 목록 업로드 겹침(하) · 코드 · `docs/reviews/REV1117A04.md`에서 옮김
@@ -373,6 +373,19 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### HUX1215A01 · 홈 개선 A안(토요일 쪽빛·`.secondary` 통일·홈 동작 줄이기·하루 카드 인라인 선택·AI 연결 신뢰 한 줄) (2026-12-15, 맥·시뮬레이터)
+- 대표 결정 2026-12-15: HUX1116A01 비교 시안(A~D) 중 **A안** 선택(하단 7개 알약 메뉴 위치·모양·화랑이 그림·레거시 코드 유지, B·C·D 미선택).
+- 변경 내용:
+  - 토요일 색(`TaptionPlan/UI/Theme.swift`): `tpSaturday`와 라이트 `tpSaturdayText`를 크림 배경 대비 5.00:1(크림 면 5.74:1) 쪽빛 `#3E6882`로 변경(다크 `#8CCBFF` 유지).
+  - 시스템 `.secondary` 0건화(`TaptionPlan/UI/` 11개 파일 22줄 → `Color.tpSecondary`).
+  - 홈 동작 줄이기(`MapHomeView.swift`·`MapHomeView+Support.swift`·`MapHomeView+Support2.swift`·`MapHomeDailyCard.swift`): `@Environment(\.accessibilityReduceMotion)`을 연결해 날짜 배지·날짜 줄·사진링 반달·할 일 패널·하루 카드 펼침에서 동작 줄이기 존중.
+  - 하루 카드 중첩 시트 해소(`TaptionPlan/UI/MapHomeDailyCard.swift`): 항목 선택 시트(`isPickerPresented`)를 카드 하단 인라인 펼침 패널(줄 44pt 터치 영역)로 변경.
+  - AI 연결 신뢰 한 줄(`TaptionPlan/UI/AssistantSettingsView.swift`): 화면 최상단에 `좌표는 기기 밖으로 나가지 않아요`(12개 언어 번역) 추가.
+- 번역: `scripts/l10n/extract.py` → 12개 언어 2문구 추가 → `check.py` **실패 0, 긴 문구 7**(기존 7건) → `generate.py` 반영.
+- 정적 검증: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과, `TaptionPlan/UI/` 시스템 `.secondary` grep 0건.
+- 시험(시뮬레이터 `99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, Debug 빌드 + 선택 단위 시험): `MapHomeLiveMapTests`(89)·`DailyCardBubblePromptTests`·`MapHomeGrowthPolicyTests` **130건 실행, 0건 실패**(`build/validation/HUX1215A01/home-a-tests.log`·`.xcresult`).
+- 안 한 것: 아이폰 11 Pro 실기기 눈 확인(토요일 쪽빛·다크 테마 대비·하루 카드 인라인 펼침·동작 줄이기).
 
 ### CRD1215A01 · 크레딧 감시 콘솔 개입 강도 레버 · 2-2~2-4 구현 (2026-12-15, 맥)
 - **2-1 나머지(콘솔 개입 강도 레버)**:
