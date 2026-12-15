@@ -74,8 +74,10 @@ test("800일 지난 사용량·스냅샷·경고를 지운다", async () => {
 });
 
 // MARK: CRD1128A01 1-3 — 판정과 운영자 API. 크레딧 이름·금액·날짜는 시험용 가짜 값이다.
-import { CREDIT_LIMITS, creditsStatus, dDay, evaluate, periodKey } from "../src/credits.js";
-import { handle } from "../src/index.js";
+import { CREDIT_LIMITS, SNAPSHOT_CRON, SNAPSHOT_REF, awsSuggestion, creditsStatus, dDay, evaluate, periodKey, runCreditSnapshot } from "../src/credits.js";
+import { counterResetZone, msUntilZoneMidnight, zoneDayNumber, zoneDayString } from "../src/api-limits.js";
+import worker, { handle } from "../src/index.js";
+import { userState } from "../src/state.js";
 import { makeEnv } from "./fakes.mjs";
 
 const ADMIN = "c".repeat(40);
@@ -205,4 +207,99 @@ test("기간이 있는 크레딧은 이번 기간의 실측만 보고, 일주일
   db.db.prepare("INSERT INTO credit_snapshots (grant_id, metric, day, source, value, unit, observed_at) VALUES ('m', 'used', '2026-12-01', 'provider', 960, 'requests', ?)").run(CLOCK - 13 * DAY_MS);
   card = (await creditsStatus(db, CLOCK)).cards[0];
   assert.deepEqual([card.status, card.flags], ["saver", ["stale"]]);
+});
+
+// MARK: CRD1215A01 — 2-2(스냅샷 cron·G4 리셋 시간대), 2-3(48시간 낡음), 2-4(AWS 잔액 제안·복수 크레딧 소진 예상)
+
+test("2-2 G4: Google Places는 태평양 자정(서머타임 반영), 카카오는 KST 자정에 리셋된다", async () => {
+  assert.equal(counterResetZone("google-places"), "America/Los_Angeles");
+  assert.equal(counterResetZone("kakao"), "Asia/Seoul");
+  assert.equal(counterResetZone("writes"), "UTC");
+  // 겨울(PST = UTC-8): 2026-12-14 07:59 UTC는 태평양 12-13 23:59, 08:00 UTC는 태평양 12-14 00:00.
+  const beforePst = Date.parse("2026-12-14T07:59:00Z");
+  const afterPst = Date.parse("2026-12-14T08:00:00Z");
+  assert.equal(zoneDayString(beforePst, "America/Los_Angeles"), "2026-12-13");
+  assert.equal(zoneDayString(afterPst, "America/Los_Angeles"), "2026-12-14");
+  assert.equal(zoneDayNumber(afterPst, "America/Los_Angeles") - zoneDayNumber(beforePst, "America/Los_Angeles"), 1);
+  assert.ok(msUntilZoneMidnight(beforePst, "America/Los_Angeles") <= 61_000);
+  // 여름(PDT = UTC-7): 2026-07-14 06:59 UTC는 태평양 07-13 23:59, 07:00 UTC는 태평양 07-14 00:00.
+  assert.equal(zoneDayString(Date.parse("2026-07-14T06:59:00Z"), "America/Los_Angeles"), "2026-07-13");
+  assert.equal(zoneDayString(Date.parse("2026-07-14T07:00:00Z"), "America/Los_Angeles"), "2026-07-14");
+  // KST(UTC+9): 2026-12-14 14:59 UTC는 KST 12-14 23:59, 15:00 UTC는 KST 12-15 00:00.
+  const beforeKst = Date.parse("2026-12-14T14:59:00Z");
+  const afterKst = Date.parse("2026-12-14T15:00:00Z");
+  assert.equal(zoneDayString(beforeKst, "Asia/Seoul"), "2026-12-14");
+  assert.equal(zoneDayString(afterKst, "Asia/Seoul"), "2026-12-15");
+
+  // 실제 DO 카운터 리셋 검증: 태평양 자정을 넘기면 google-places가 0으로 리셋되고, KST 자정을 넘기면 kakao가 리셋된다.
+  const { env } = makeEnv();
+  const gp = userState(env, "global:google-places");
+  assert.equal((await gp.call("countDaily", { name: "google-places", limit: 30, amount: 25, now: beforePst })).ok, true);
+  assert.equal((await gp.call("readDaily", { names: ["google-places"], now: beforePst })).counts["google-places"], 25);
+  assert.equal((await gp.call("readDaily", { names: ["google-places"], now: afterPst })).counts["google-places"], 0);
+  const kk = userState(env, "global:kakao");
+  assert.equal((await kk.call("countDaily", { name: "kakao", limit: 100, amount: 12, now: beforeKst })).ok, true);
+  assert.equal((await kk.call("readDaily", { names: ["kakao"], now: afterKst })).counts.kakao, 0);
+});
+
+test("2-2 cron(55 23 * * *): DO 카운터·AI 지출을 source='server' 스냅샷으로 저장하고 경고를 1회만 남긴다", async () => {
+  const { env, db } = adminEnv();
+  const snapTime = Date.parse("2026-12-14T23:55:00Z");
+  env.NOW = () => snapTime;
+  await call(env, "/admin/credits/grants", "PUT", { grants: [
+    grant({ id: "gp_daily", service: "google_places", label: "Places daily", kind: "hard_cap", amount: 30, unit: "requests", period: "day", resetZone: "America/Los_Angeles", verified: "code" }),
+    grant({ id: "kakao_daily", service: "kakao", label: "Kakao daily", kind: "free_quota", amount: 100, unit: "requests", period: "day", resetZone: "Asia/Seoul", verified: "code" }),
+  ] });
+  await userState(env, "global:google-places").call("countDaily", { name: "google-places", limit: 30, amount: 26, now: snapTime });
+  await userState(env, "global:kakao").call("countDaily", { name: "kakao", limit: 100, amount: 15, now: snapTime });
+
+  const waited = [];
+  const res = await worker.scheduled({ cron: SNAPSHOT_CRON, scheduledTime: snapTime }, env, { waitUntil: (p) => waited.push(p) });
+  assert.equal(waited.length, 1);
+  assert.deepEqual([res.ok, res.day, res.written, res.alerts], [true, "2026-12-14", 2, 1]);
+  // 다시 돌려도 UPSERT로 행이 늘지 않고 경고도 1건 유지.
+  const again = await runCreditSnapshot(env, snapTime);
+  assert.equal(again.written, 2);
+  assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM credit_snapshots WHERE source = 'server'").get().n, 2);
+  assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM credit_alerts").get().n, 1);
+  const status = await creditsStatus(db, snapTime);
+  assert.equal(status.snapshotRef, SNAPSHOT_REF);
+  const gpCard = status.cards.find((c) => c.service === "google_places");
+  assert.equal(gpCard.status, "warn", "26/30 = 86.7% → warn");
+  assert.deepEqual(gpCard.flags, ["server"]);
+  assert.equal(gpCard.grants[0].actual.snapshotRef, SNAPSHOT_REF);
+});
+
+test("2-3·2-4: 공급자 실측은 48시간 넘으면 stale이고, 낡은 AWS 실측은 잔액 제안·정지 해제에 쓰지 않는다", async () => {
+  const { env, db } = adminEnv();
+  await call(env, "/admin/credits/grants", "PUT", { grants: [
+    grant({ id: "aws_a", service: "aws", label: "Credit A", amount: 200, expiresOn: "2027-01-13" }),
+    grant({ id: "aws_b", service: "aws", label: "Credit B", amount: 500, expiresOn: "2027-06-01" }),
+  ] });
+  const freshAt = CLOCK - 24 * 3_600_000; // 24시간 전 (신선)
+  const staleAt = CLOCK - 49 * 3_600_000; // 49시간 전 (48시간 초과 → stale)
+  await call(env, "/admin/credits/snapshots", "POST", { format: "bokki-credit-snapshots", version: 1, items: [
+    { grantId: "aws_a", metric: "remaining", day: "2026-12-14", source: "provider", value: 80, unit: "usd", observedAt: freshAt },
+    { grantId: "aws_b", metric: "remaining", day: "2026-12-14", source: "provider", value: 400, unit: "usd", observedAt: freshAt },
+  ] });
+  // 이번 달 서버 AI 지출 $14 → 하루 $1
+  db.db.prepare("INSERT INTO system_ai_config (key, value, updated_at) VALUES ('spend_month', json_object('month', '2026-12', 'micros', 14000000, 'unknown', 0), 0)").run();
+  const fresh = await creditsStatus(db, CLOCK);
+  assert.equal(fresh.suggestion.creditRemainingUsd, 480);
+  assert.equal(fresh.suggestion.blockedByStale, false);
+  assert.deepEqual(fresh.suggestion.grantIds, ["aws_a", "aws_b"]);
+  // 복수 크레딧 소진 예상: A($80, D-30)은 하루 $1로 30일 만에 $30만 쓰고 $50 남아 만료; B($400, D-169)는 남은 139일 동안 $139 쓰고 $261 남아 만료 → 합계 $311.
+  const awsCard = fresh.cards.find((c) => c.service === "aws");
+  assert.equal(awsCard.forecast.unusedAtExpiry, 311);
+  assert.equal(awsCard.forecast.exhaustsOn, "2027-06-01");
+
+  // 한 크레딧이라도 48시간 넘은 공급자 실측이면 stale이고, 잔액 제안을 비워 정지를 풀지 않는다.
+  await call(env, "/admin/credits/snapshots", "POST", { format: "bokki-credit-snapshots", version: 1, items: [
+    { grantId: "aws_a", metric: "remaining", day: "2026-12-14", source: "provider", value: 80, unit: "usd", observedAt: staleAt },
+  ] });
+  const stale = await creditsStatus(db, CLOCK);
+  assert.equal(stale.cards.find((c) => c.service === "aws").grants[0].actual.stale, true);
+  assert.equal(stale.suggestion.creditRemainingUsd, null);
+  assert.equal(stale.suggestion.blockedByStale, true);
+  assert.equal(awsSuggestion([], null).creditRemainingUsd, null);
 });

@@ -108,8 +108,9 @@ window.addEventListener("focus", () => usageRefresher.sync());
 window.addEventListener("blur", () => usageRefresher.sync());
 $("reloadUsage").addEventListener("click", () => loadUsage(true));
 
-// ---- 크레딧·사용량(CRD1128A01 1-4). 그릴 내용은 credits-view.js(CreditsView)가 만든다 ----
+// ---- 크레딧·사용량(CRD1128A01 1-4·2-1~2-4). 그릴 내용은 credits-view.js(CreditsView)가 만든다 ----
 let latestCredits = null;
+let latestCreditConfig = null;
 
 function creditCard(card) {
   const view = CreditsView.cardModel(card);
@@ -145,7 +146,12 @@ async function loadCredits() {
     $("creditsSummary").textContent = summary.text;
     $("creditsState").textContent = summary.stateText;
     $("creditsBar").replaceChildren(...[usageBar(summary.bar)].filter(Boolean));
-    $("creditsFetched").textContent = result.fetchedAt ? `${seenAt(result.fetchedAt)} 읽음` : "";
+    $("creditsFetched").textContent = result.fetchedAt ? `${seenAt(result.fetchedAt)} 읽음${result.snapshotRef ? ` · ${result.snapshotRef}` : ""}` : "";
+    const sug = CreditsView.suggestionModel(result.suggestion);
+    $("creditsSuggestion").hidden = !sug.text;
+    $("creditsSuggestionText").textContent = sug.text ?? "";
+    $("applySuggestion").hidden = !sug.available;
+    $("applySuggestion").dataset.amount = sug.available ? String(sug.amount) : "";
     const alerts = (result.alerts ?? []).map(CreditsView.alertModel);
     $("creditsAlerts").replaceChildren(...(alerts.length ? alerts.map((a) => el("li", {}, a.text, " ", el("button", { textContent: "확인", onclick: () => ackCredit(a.ack) })))
       : [el("li", { class: "muted", textContent: result.alerts === null ? "경고 표가 아직 없습니다." : "없음" })]));
@@ -154,8 +160,66 @@ async function loadCredits() {
     $("creditsTimeline").replaceChildren(...CreditsView.timelineModel(result.timeline).map((t) => el("li", { class: t.soon ? "soon" : "" }, el("b", { textContent: t.grantId }), ` ${t.text} · ${t.zeroLockText}`)));
     const grants = (result.cards ?? []).flatMap((c) => c.grants ?? []);
     $("snapshotGrant").replaceChildren(...grants.map((g) => el("option", { value: g.id, textContent: `${g.label} (${g.unit})` })));
+    await loadCreditLevers();
   } catch (error) { message.hidden = false; message.textContent = error.message; }
 }
+
+async function loadCreditLevers() {
+  try {
+    const res = await api("GET", "/api/ai/config");
+    if (!res.ok || !res.config) return;
+    latestCreditConfig = res.config;
+    const form = $("creditLevers");
+    for (const name of CreditsView.CREDIT_LEVER_KEYS) {
+      const input = form.elements.namedItem(name);
+      if (!input) continue;
+      if (input.type === "checkbox") input.checked = res.config[name] === true;
+      else input.value = res.config[name] === null || res.config[name] === undefined ? "" : String(res.config[name]);
+    }
+  } catch { /* 레버 읽기 실패는 카드 표시를 막지 않는다 */ }
+}
+
+function readCreditLeverForm() {
+  const form = $("creditLevers");
+  const values = {};
+  for (const name of CreditsView.CREDIT_LEVER_KEYS) {
+    const input = form.elements.namedItem(name);
+    if (!input) continue;
+    values[name] = input.type === "checkbox" ? input.checked : input.value;
+  }
+  return CreditsView.leverFromForm(values, latestCreditConfig ?? {});
+}
+
+async function saveCreditLevers() {
+  const read = readCreditLeverForm();
+  if (read.error) { $("creditLeverStatus").textContent = read.error; return; }
+  if (!read.changes.length) { $("creditLeverStatus").textContent = "바뀐 값이 없습니다."; return; }
+  if (!(await confirmDialog(CreditsView.leverConfirmText(read.changes), "저장"))) return;
+  try {
+    await api("POST", "/api/ai/config", { patch: read.patch });
+    $("creditLeverStatus").textContent = "저장했습니다.";
+    await loadCredits();
+  } catch (error) { $("creditLeverStatus").textContent = error.message; }
+}
+
+$("saveCreditLevers").addEventListener("click", saveCreditLevers);
+$("applySuggestion").addEventListener("click", async () => {
+  const amount = $("applySuggestion").dataset.amount;
+  if (!amount) return;
+  const input = $("creditLevers").elements.namedItem("credit_remaining_usd");
+  if (input) input.value = amount;
+  await saveCreditLevers();
+});
+$("syncCredits").addEventListener("click", async () => {
+  const out = $("creditsSyncResult");
+  out.hidden = false; out.textContent = "공급자 동기화 중…";
+  try {
+    const result = await api("POST", "/api/credits/sync", { notify: true });
+    out.textContent = CreditsView.syncSummaryText(result);
+    await loadCredits();
+  } catch (error) { out.textContent = `동기화 실패: ${error.message}`; }
+  refreshState();
+});
 
 async function ackCredit(ack) {
   try { await api("POST", "/api/credits/ack", ack); await loadCredits(); } catch (error) { fail(error); }
@@ -710,11 +774,13 @@ function copyButton(text) {
 }
 
 function keyCard(key) {
-  const where = key.where === "server" ? "서버 시크릿" : "앱 빌드";
+  const where = key.where === "server" ? "서버 시크릿" : key.where === "mac" ? "이 맥 전용" : "앱 빌드";
   const presence = key.where === "server"
     ? (key.onServer === null ? "서버: 미확인(위 「서버 시크릿 이름 읽기」)" : key.onServer ? "서버: 들어 있음" : "서버: 없음")
-    : ({ empty: "앱 빌드 설정: 비어 있음", same: "앱 빌드 설정: 저장한 값과 같음", different: "앱 빌드 설정: 저장한 값과 다름", filled: "앱 빌드 설정: 채워져 있음(이 맥에는 미저장)" })[key.inAppBuild];
-  const presenceBad = key.where === "server" ? key.onServer === false : key.inAppBuild === "empty" || key.inAppBuild === "different";
+    : key.where === "mac"
+      ? "이 맥 크레딧 동기화에만 사용(서버·앱 미전송)"
+      : ({ empty: "앱 빌드 설정: 비어 있음", same: "앱 빌드 설정: 저장한 값과 같음", different: "앱 빌드 설정: 저장한 값과 다름", filled: "앱 빌드 설정: 채워져 있음(이 맥에는 미저장)" })[key.inAppBuild];
+  const presenceBad = key.where === "server" ? key.onServer === false : key.where === "mac" ? false : (key.inAppBuild === "empty" || key.inAppBuild === "different");
 
   const input = key.multiline
     ? el("textarea", { class: "secret-area", rows: 3, placeholder: ".p8 파일 내용 전체", autocomplete: "off", spellcheck: false })

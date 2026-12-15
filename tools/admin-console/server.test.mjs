@@ -877,3 +877,66 @@ test("크레딧 탭 중계: 이 맥의 토큰으로 서버를 부르고 토큰�
     assert.equal(page.status, 200);
   } finally { await new Promise((resolve) => console2.close(resolve)); KEYS.writeStore(before); }
 });
+
+test("크레딧 2-1 레버·2-4 잔액 제안·2-3 동기화 라우트: 확인창 미리보기, auto_confidence 분리, 낡은 실측 차단, 토큰 비노출", async () => {
+  const base = { server_ai_mode: "auto", guard_warn_ratio: 0.8, guard_saver_ratio: 0.95, spend_day_cap_usd: null, azure_fallback: true, spend_month_cap_usd: 50, credit_remaining_usd: 100, credit_floor_usd: 20 };
+  const ok = CreditsView.leverFromForm({ ...base, server_ai_mode: "saver", spend_day_cap_usd: "5", azure_fallback: false }, base);
+  assert.equal(ok.error, undefined);
+  assert.deepEqual(ok.patch.server_ai_mode, "saver");
+  assert.deepEqual(ok.patch.spend_day_cap_usd, 5);
+  assert.deepEqual(ok.patch.azure_fallback, false);
+  assert.deepEqual(ok.changes.map((c) => c.key), ["server_ai_mode", "spend_day_cap_usd", "azure_fallback"]);
+  const confirmText = CreditsView.leverConfirmText(ok.changes);
+  assert.match(confirmText, /개입 강도: 자동\(auto\) → 절약 고정\(saver\)/);
+  assert.match(confirmText, /하루 지출 상한\(USD\): 없음\(비움\) → \$5/);
+  assert.ok(CreditsView.leverFromForm({ ...base, guard_warn_ratio: "0.95", guard_saver_ratio: "0.9" }, base).error, "주의 기준 >= 절약 기준 거절");
+  assert.ok(CreditsView.leverFromForm({ ...base, server_ai_mode: "turbo" }, base).error);
+
+  // 2-4: 신선한 AWS 실측은 제안 버튼 열림, 48시간 넘은 낡은 실측은 차단(정지 해제 불가).
+  const freshSug = CreditsView.suggestionModel({ creditRemainingUsd: 480, currentCreditRemainingUsd: 100, asOf: "2026-12-15T00:00:00Z", blockedByStale: false });
+  assert.deepEqual([freshSug.available, freshSug.amount], [true, 480]);
+  const staleSug = CreditsView.suggestionModel({ creditRemainingUsd: null, blockedByStale: true });
+  assert.deepEqual([staleSug.available, staleSug.blockedByStale], [false, true]);
+  assert.match(staleSug.text, /48시간/);
+
+  // index.html에 개입 강도 레버·동기화 버튼·auto_confidence 별도 라벨이 있다.
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.match(html, /id="creditLevers"/);
+  assert.match(html, /id="syncCredits"/);
+  assert.match(html, /바로 반영 기준\(확신도\)/);
+
+  // GET /api/ai/config 토큰·알 수 없는 키 비노출 + POST /api/credits/sync 연습 모드 동작.
+  const fetcher = async (url) => {
+    const href = String(url);
+    if (href.endsWith("/ai/admin/config")) return Response.json({ config: { ...base, secretLeak: CREDIT_ADMIN } });
+    if (href.endsWith("/admin/credits-status")) return Response.json(fakeCredits());
+    return new Response(null, { status: 204 });
+  };
+  const port = 18747;
+  const before = KEYS.readStore();
+  const store = KEYS.readStore();
+  store.keys.CLASSIFIER_ADMIN_TOKEN = { value: CREDIT_ADMIN };
+  KEYS.writeStore(store);
+  const console3 = createConsole({ port, token: TOKEN, dryRun: true, fetcher });
+  await new Promise((resolve) => console3.listen(port, "127.0.0.1", resolve));
+  const send = (method, path, body) => new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port, method, path, headers: { host: `127.0.0.1:${port}`, "x-admin-token": TOKEN, ...(body ? { "content-type": "application/json" } : {}) } }, (res) => {
+      let text = ""; res.on("data", (c) => (text += c)); res.on("end", () => { let json; try { json = JSON.parse(text); } catch {} resolve({ status: res.statusCode, text, json }); });
+    });
+    req.on("error", reject); if (body) req.write(JSON.stringify(body)); req.end();
+  });
+  try {
+    const cfg = await send("GET", "/api/ai/config");
+    assert.equal(cfg.status, 200);
+    assert.equal(cfg.json.ok, true);
+    assert.equal(cfg.json.config.server_ai_mode, "auto");
+    assert.equal(cfg.json.config.secretLeak, undefined);
+    assert.equal(cfg.text.includes(CREDIT_ADMIN), false);
+
+    const synced = await send("POST", "/api/credits/sync", { dryRun: true });
+    assert.equal(synced.status, 200);
+    assert.equal(synced.json.ok, true);
+    assert.equal(synced.json.dryRun, true);
+    assert.equal(synced.text.includes(CREDIT_ADMIN), false);
+  } finally { await new Promise((resolve) => console3.close(resolve)); KEYS.writeStore(before); }
+});

@@ -5,18 +5,19 @@
 // - 크레딧(금액·만료)은 이 표가 아니라 D1 `credit_grants`·`credit_snapshots`(0008)에 있다. 판정은 `credits.js`, 화면은 콘솔 「크레딧·사용량」 탭(CRD1128A01).
 //   서버 AI 왕복은 `ai_usage_daily`에 날·공급자·모델·길별로 쌓인다(`ai-usage.js`).
 
-/** 서버 전체 하루 카운터(Durable Object `global:<name>`의 `count:<name>`). limit이 null이면 막지 않고 세기만 한다. */
+/** 서버 전체 하루 카운터(Durable Object `global:<name>`의 `count:<name>`). limit이 null이면 막지 않고 세기만 한다.
+ * resetZone(CRD1128A01 2-2, G4): 공급자 리셋 시간대(기본 UTC). Google Places는 태평양 자정(서머타임 반영), 국내 API는 KST 자정. */
 export const COUNTERS = Object.freeze([
-  { name: "flights", env: "FLIGHT_DAILY_CALLS", limit: 400 },
+  { name: "flights", env: "FLIGHT_DAILY_CALLS", limit: 400, resetZone: "Asia/Seoul" },
   { name: "algolia-key", env: "ALGOLIA_KEY_DAILY", limit: 3_000 },
   { name: "algolia-search", env: "ALGOLIA_SEARCH_DAILY", limit: 5_000 },
   // CRD1128A02(G5): failClosed 카운터는 세지 못하면 상류를 부르지 않는다(하드 캡).
-  { name: "google-places", env: "GOOGLE_PLACES_DAILY", limit: 30, failClosed: true },
-  { name: "tour", env: "TOUR_DAILY", limit: 1_000 },
-  { name: "kakao", env: "KAKAO_DAILY", limit: 10_000 },
-  { name: "ai-places-kakao", env: null, limit: 30 },
-  { name: "ex", env: "EX_DAILY", limit: null },
-  { name: "tago", env: "TAGO_DAILY", limit: null },
+  { name: "google-places", env: "GOOGLE_PLACES_DAILY", limit: 30, failClosed: true, resetZone: "America/Los_Angeles" },
+  { name: "tour", env: "TOUR_DAILY", limit: 1_000, resetZone: "Asia/Seoul" },
+  { name: "kakao", env: "KAKAO_DAILY", limit: 10_000, resetZone: "Asia/Seoul" },
+  { name: "ai-places-kakao", env: null, limit: 30, resetZone: "Asia/Seoul" },
+  { name: "ex", env: "EX_DAILY", limit: null, resetZone: "Asia/Seoul" },
+  { name: "tago", env: "TAGO_DAILY", limit: null, resetZone: "Asia/Seoul" },
   // API1124B01: MongoDB Atlas(M0) 호출 시도 수. 요청/일 쿼터가 없어 막지 않고 세기만 한다(대표가 조절할 한도가 없어 env도 없다).
   { name: "atlas-index", env: null, limit: null },
   { name: "atlas-query", env: null, limit: null },
@@ -25,6 +26,50 @@ export const COUNTERS = Object.freeze([
 ]);
 
 const BY_NAME = new Map(COUNTERS.map((counter) => [counter.name, counter]));
+const DAY_MS = 86_400_000;
+const KST_OFFSET_MS = 9 * 3_600_000;
+const ZONE_FORMATTERS = new Map();
+
+/** 카운터의 공급자 리셋 시간대(IANA 이름). 목록에 없는 이름은 UTC. */
+export const counterResetZone = (name) => BY_NAME.get(name)?.resetZone ?? "UTC";
+
+/** 주어진 시각(now)이 해당 시간대(zone)에서 어떤 날짜(`YYYY-MM-DD`)인가. 서머타임(America/Los_Angeles 등)을 자동 반영한다. */
+export function zoneDayString(now, zone = "UTC") {
+  if (!zone || zone === "UTC") return new Date(now).toISOString().slice(0, 10);
+  if (zone === "Asia/Seoul") return new Date(now + KST_OFFSET_MS).toISOString().slice(0, 10);
+  let fmt = ZONE_FORMATTERS.get(zone);
+  if (!fmt) {
+    try {
+      fmt = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+      ZONE_FORMATTERS.set(zone, fmt);
+    } catch { return new Date(now).toISOString().slice(0, 10); }
+  }
+  return fmt.format(new Date(now));
+}
+
+/** 시간대 날짜를 정수 일수(epoch day)로. UTC일 때 `Math.floor(now / DAY_MS)`와 같다. */
+export function zoneDayNumber(now, zone = "UTC") {
+  if (!zone || zone === "UTC") return Math.floor(now / DAY_MS);
+  if (zone === "Asia/Seoul") return Math.floor((now + KST_OFFSET_MS) / DAY_MS);
+  return Math.floor(Date.parse(`${zoneDayString(now, zone)}T00:00:00Z`) / DAY_MS);
+}
+
+/** 해당 시간대의 다음 자정(리셋 시각)까지 남은 밀리초. DST 23h/25h 날도 정확히 찾는다. */
+export function msUntilZoneMidnight(now, zone = "UTC") {
+  if (!zone || zone === "UTC") return (Math.floor(now / DAY_MS) + 1) * DAY_MS - now;
+  if (zone === "Asia/Seoul") {
+    const shifted = now + KST_OFFSET_MS;
+    return (Math.floor(shifted / DAY_MS) + 1) * DAY_MS - shifted;
+  }
+  const today = zoneDayString(now, zone);
+  let lo = now, hi = now + 26 * 3_600_000;
+  while (hi - lo > 1_000) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (zoneDayString(mid, zone) === today) lo = mid;
+    else hi = mid;
+  }
+  return Math.max(1_000, hi - now);
+}
 
 /** 코드에 적힌 기본 한도. 없는 이름·한도 없는 카운터는 null. */
 export const counterDefault = (name) => BY_NAME.get(name)?.limit ?? null;

@@ -134,14 +134,14 @@
 | `deepgram`·`assemblyai`·`elevenlabs`·`azure` | $200·$50·월 글자 수·$200 | 미확인 | 연동 코드 없음(Azure는 어댑터만), 만료일 |
 | `google_places`·`tour`·`kakao`·`cloudflare_writes` | 일 30·1,000·10,000·80,000 | — | `hard_cap` 줄은 `api-limits.js`에서 만든다(숫자 중복 금지) |
 
-### 3-3. 남은 단계
+### 3-3. 2단계 진행 (코드 완료: CRD1215A01)
 
-| # | 일 | 검증 |
-|---|---|---|
-| 2-1 나머지 | 콘솔 「개입 강도」 칸: `server_ai_mode`·임계·일 상한·Azure 폴백(저장 전 확인 창, 바뀌는 값 미리보기). `auto_confidence`는 「바로 반영 기준」으로 따로. 선택: `ai_command_daily`·`ai_converse_daily`·Voyage 누적 상한을 배포 없이 바꾸는 레버 | 콘솔 시험, 토큰 비노출 |
-| 2-2 | 스냅샷 cron `55 23 * * *`(정리 cron과 `controller.cron`으로 가름, `wrangler.local.toml`에도), 그날 DO 카운터를 `credit_snapshots(source='server')`로, Google·카카오·TourAPI 리셋 시간대(G4: 구글은 태평양 시각 자정) | 두 cron 분기, 같은 경고 한 번, 화면에 「23:55 UTC 기준」 |
-| 2-3 | 맥 동기화 `tools/admin-console/credits-sync.mjs` + `providers/*.mjs`(launchd 하루 1회 + 「지금 동기화」, 하나가 실패해도 나머지 진행). 숫자만 `POST /admin/credits/snapshots`, 48시간 넘으면 「낡음」 | 가짜 fetch 시험, 응답에 계정·키 없음 |
-| 2-4 | `credit_remaining_usd`를 AWS 실측에서 제안(사람이 저장), 만료 전 소진 예상·남아 사라질 금액, 맥 알림(D-30·80%) | 낡은 값이 차단을 풀지 않음 |
+| # | 일 | 검증 | 상태 |
+|---|---|---|---|
+| 2-1 나머지 | 콘솔 「개입 강도」 칸: `server_ai_mode`·임계·일 상한·Azure 폴백(저장 전 확인 창, 바뀌는 값 미리보기). `auto_confidence`는 「바로 반영 기준」으로 따로 | 콘솔 시험, 토큰 비노출 | 코드 완료(CRD1215A01) |
+| 2-2 | 스냅샷 cron `55 23 * * *`(정리 cron과 `controller.cron`으로 가름, `wrangler.local.toml`에도), 그날 DO 카운터를 `credit_snapshots(source='server')`로, Google·카카오·TourAPI 리셋 시간대(G4: 구글은 태평양 시각 자정) | 두 cron 분기, 같은 경고 한 번, 화면에 「23:55 UTC 기준」 | 코드 완료(CRD1215A01 · 배포 대표 몫) |
+| 2-3 | 맥 동기화 `tools/admin-console/credits-sync.mjs` + `providers/*.mjs`(launchd 하루 1회 + 「지금 동기화」, 하나가 실패해도 나머지 진행). 숫자만 `POST /admin/credits/snapshots`, 48시간 넘으면 「낡음」 | 가짜 fetch 시험, 응답에 계정·키 없음 | 코드 완료(CRD1215A01 · 키·launchd 대표 몫) |
+| 2-4 | `credit_remaining_usd`를 AWS 실측에서 제안(사람이 저장), 만료 전 소진 예상·남아 사라질 금액, 맥 알림(D-30·80%) | 낡은 값이 차단을 풀지 않음 | 코드 완료(CRD1215A01) |
 
 범위 밖: 휴대폰·외부 대시보드, 대표 기기 푸시, 음성 AI 연동 자체(연동하면 같은 관문 필수), 외부 콘솔 설정 변경.
 
@@ -209,11 +209,7 @@
 
 우선순위 차례. 막힌 이유 표기는 `test.md`와 같다: 코드(지금 할 수 있음) · 대표 결정 · 대표 몫(키·비밀값·배포·계정) · 실기기 · 승인(Apple) · 자료 대기.
 
-- CRD1128A01 · 콘솔에서 크레딧 행(금액·만료·0원 잠금 확인한 날) 입력, `credit_remaining_usd` 값 정하기(3-2) · 대표 몫
-- CRD1128A01 · 콘솔 「개입 강도」 레버 칸(3-3 2-1 나머지) · 코드
-- CRD1128A01 · 2-2 스냅샷 cron·리셋 시간대(G4) · 코드, 대표 몫(배포·`wrangler.local.toml` cron)
-- CRD1128A01 · 2-3 맥 공급자 동기화 · 코드, 대표 몫(청구 조회 키는 대표가 맥에 넣음)
-- CRD1128A01 · 2-4 잔액 제안·소진 예상·맥 알림 · 코드(2-3 뒤)
+- CRD1128A01 · 콘솔에서 크레딧 행(금액·만료·0원 잠금 확인한 날) 입력, `credit_remaining_usd` 값 정하기(3-2), `wrangler.local.toml`에 스냅샷 cron(`55 23 * * *`) 반영·서버 배포, 맥에 읽기 전용 과금 키 입력·launchd 등록(코드는 CRD1215A01 완료) · 대표 몫
 - PSH1114A06·PSH1114A12 · 푸시: App ID에 Push Notifications, APNs 키와 비밀값 `APNS_KEY_P8`·`APNS_KEY_ID`·`APNS_TEAM_ID` → 권한 항목 `aps-environment`(배포 production·Debug development) 되살리기 → 잠긴 폰에 질문 알림·조용한 푸시 30초 안 반영 · 대표 몫, 그 뒤 코드·실기기
 - BRK1208A01 · A/B 실제 호출 240회·전후 비교·서울 모델 ID·크레딧 적용과 만료 확인, 그 뒤 `/ai/converse` 도구 강제 여부 · 대표 몫(AWS 비용)
 - SRL1116A01 · 공통 규칙 서명 키·비밀값·배포·앱 공개 키·TestFlight, 후보가 모이면 첫 `publish`(4-5) · 대표 몫

@@ -141,6 +141,37 @@ export const KEY_CATALOG = [
   { name: "AZURE_OPENAI_DEPLOYMENT", kind: "ai", where: "server", provider: "Microsoft Azure OpenAI", group: "AI 도우미(Azure 보조)", optional: true,
     feature: "복희 AI /ai/command — Azure 배포 이름(비밀 아님, 경량 모델 권장)", missing: "Azure 보조가 꺼집니다",
     usage: { kind: "none", reason: "사용량 개념 없음(설정값)", where: "Azure AI Foundry › 배포" }, expiryHint: "만료 없음(설정값)" },
+  // CRD1128A01 2-3: 맥 공급자 크레딧 실측 동기화 전용 읽기 키(서버·앱에 올리지 않음).
+  { name: "AWS_BILLING_ACCESS_KEY_ID", kind: "ai", where: "mac", provider: "AWS Billing(읽기 전용)", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화(CRD1128A01 2-3) — AWS Billing/Free Tier 읽기 전용 IAM 키 ID", missing: "AWS 자동 실측 동기화를 건너뛰고 수동 입력만 씁니다",
+    usage: { kind: "none", reason: "이 맥 동기화 전용(서버 미사용)", where: "AWS IAM › 사용자 › 보안 자격 증명" }, expiryHint: "교체 주기(예: 90일)를 메모" },
+  { name: "AWS_BILLING_SECRET_ACCESS_KEY", kind: "ai", where: "mac", provider: "AWS Billing(읽기 전용)", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — AWS Billing 읽기 전용 비밀 키", missing: "AWS 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "none", reason: "이 맥 동기화 전용(서버 미사용)", where: "AWS IAM › 사용자 › 보안 자격 증명" }, expiryHint: "AWS_BILLING_ACCESS_KEY_ID와 함께 교체" },
+  { name: "ELEVENLABS_API_KEY", kind: "ai", where: "mac", provider: "ElevenLabs", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — 구독 문자 사용량(/v1/user/subscription) 읽기", missing: "ElevenLabs 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "unavailable", reason: "동기화 실행 때 공급자에서 읽습니다", where: "ElevenLabs › Profile › API Keys" }, expiryHint: "만료 없음(필요 시 재발급)" },
+  { name: "DEEPGRAM_API_KEY", kind: "ai", where: "mac", provider: "Deepgram", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — 프로젝트 잔액(/v1/projects/{id}/balances) 읽기", missing: "Deepgram 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "unavailable", reason: "동기화 실행 때 공급자에서 읽습니다", where: "Deepgram 콘솔 › API Keys" }, expiryHint: "키 생성 시 설정한 만료일 확인" },
+  { name: "DEEPGRAM_PROJECT_ID", kind: "ai", where: "mac", provider: "Deepgram", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — Deepgram 프로젝트 ID(잔액 조회 경로에 사용)", missing: "Deepgram 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "none", reason: "사용량 개념 없음(식별자)", where: "Deepgram 콘솔 › Settings" }, expiryHint: "만료 없음(식별자)" },
+  { name: "POSTHOG_BILLING_API_KEY", kind: "ai", where: "mac", provider: "PostHog(billing:read)", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — PostHog 사용량/청구 읽기 전용 개인 키(billing:read)", missing: "PostHog 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "unavailable", reason: "동기화 실행 때 공급자에서 읽습니다", where: "PostHog › Personal API Keys" }, expiryHint: "만료 없음(재발급 시 교체)" },
+  { name: "ATLAS_ORG_ID", kind: "ai", where: "mac", provider: "MongoDB Atlas", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — Atlas 조직 ID(진행 중 청구서 조회용)", missing: "Atlas 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "none", reason: "사용량 개념 없음(식별자)", where: "MongoDB Atlas › Organization Settings" }, expiryHint: "만료 없음(식별자)" },
+  { name: "ATLAS_PUBLIC_KEY", kind: "ai", where: "mac", provider: "MongoDB Atlas", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — Atlas Org Billing Viewer 공개 키", missing: "Atlas 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "none", reason: "이 맥 동기화 전용", where: "MongoDB Atlas › Access Manager › API Keys" }, expiryHint: "Atlas 키 화면에서 확인" },
+  { name: "ATLAS_PRIVATE_KEY", kind: "ai", where: "mac", provider: "MongoDB Atlas", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — Atlas Org Billing Viewer 비밀 키", missing: "Atlas 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "none", reason: "이 맥 동기화 전용", where: "MongoDB Atlas › Access Manager › API Keys" }, expiryHint: "ATLAS_PUBLIC_KEY와 함께 교체" },
+  { name: "ALGOLIA_USAGE_API_KEY", kind: "ai", where: "mac", provider: "Algolia", group: "크레딧 동기화(이 맥 전용)", optional: true,
+    feature: "크레딧 동기화 — Algolia Usage API 키(Grow 플랜은 403 미지원 시 수동 입력)", missing: "Algolia 자동 실측 동기화를 건너뜁니다",
+    usage: { kind: "unavailable", reason: "요금제가 지원하면 동기화 실행 때 읽습니다", where: "Algolia 대시보드 › Settings › API Keys" }, expiryHint: "Algolia 키 화면에서 확인" },
 ];
 
 export const KIND_LABEL = { external: "서버 외부 API", ai: "서버 AI·검색", internal: "서버 내부 시크릿", app: "iOS 앱 키(서버 시크릿 아님)", custom: "직접 추가" };
@@ -289,6 +320,9 @@ export function publicView(store, { now = new Date(), xcconfigText = null, serve
       view.apply = { how: "Cloudflare 시크릿 — 자동 배포하지 않음(대표 승인 뒤 터미널에서)",
         commands: [cmd.put, cmd.pipe, ...(entry.alsoApp ? [`${entry.name} = <같은 값>   # TaptionPlan/AppSecrets.local.xcconfig, 다시 빌드`] : [])] };
       view.onServer = serverNames ? serverNames.has(entry.name) : null;
+    } else if (entry.where === "mac") {
+      view.apply = { how: "이 맥 전용 — 크레딧 동기화에만 사용(서버 시크릿·앱에 올리지 않음)", commands: ["node tools/admin-console/credits-sync.mjs"] };
+      view.onServer = null;
     } else {
       const built = appBuildValue(xcconfigText, entry.name);
       view.apply = { how: "앱 빌드 설정 TaptionPlan/AppSecrets.local.xcconfig(git 제외)에 직접 적고 다시 빌드(TestFlight는 대표 승인)", commands: [`${entry.name} = <키 값>`] };

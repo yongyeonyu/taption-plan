@@ -5,6 +5,7 @@
 // 요청은 인스턴스 안에서 차례로(serial) 처리한다. 입력 게이트에만 기대지 않는다.
 // 이름: 주인 해시(64 hex) 또는 검색 키 해시, IP마다 하루 수는 `ip:<해시>`, 연결 코드는 `code:<해시>`,
 // 서버 전체 하루 수는 `global:<이름>`.
+import { counterResetZone, msUntilZoneMidnight, zoneDayNumber } from "./api-limits.js";
 import { sha256Hex } from "./crypto.js";
 import { clientIp } from "./http.js";
 
@@ -601,13 +602,16 @@ const OPS = {
   },
 
   // 하루 수 세기: 주인의 KV 쓰기, `ip:`·`global:` 인스턴스의 등록·검색 수. expire면 다음 날 인스턴스를 비운다.
-  async countDaily(s, { name, limit, amount = 1, now, expire = false }) {
-    const day = Math.floor(now / DAY_MS);
+  // CRD1128A01 2-2(G4): 카운터에 공급자 리셋 시간대가 있으면 그 자정 기준으로 day 버킷과 retryAfter를 계산한다.
+  async countDaily(s, { name, limit, amount = 1, now, expire = false, resetZone }) {
+    const zone = resetZone ?? counterResetZone(name);
+    const day = zoneDayNumber(now, zone);
     const row = (await s.get("count:" + name)) ?? {};
     const count = row.day === day ? row.count : 0;
-    if (count + amount > limit) return { ok: false, retryAfter: seconds((day + 1) * DAY_MS - now) };
+    const until = msUntilZoneMidnight(now, zone);
+    if (count + amount > limit) return { ok: false, retryAfter: seconds(until) };
     await s.put("count:" + name, { day, count: count + amount });
-    if (expire && s.setAlarm) await s.setAlarm((day + 1) * DAY_MS + MINUTE_MS);
+    if (expire && s.setAlarm) await s.setAlarm(now + until + MINUTE_MS);
     return { ok: true };
   },
 
@@ -638,14 +642,15 @@ const OPS = {
   },
 
   // 하루 수를 읽기만 한다. 쓰지 않고, 한도도 차감하지 않는다(운영 콘솔 전용, API1124A01).
-  // 날짜가 바뀌었으면 0이다(그날 아직 안 씀) — countDaily와 같은 판정.
-  async readDaily(s, { names, now }) {
+  // 날짜가 바뀌었으면 0이다(그날 아직 안 씀) — countDaily와 같은 시간대 판정(G4).
+  async readDaily(s, { names, now, resetZone }) {
     if (!Array.isArray(names) || names.length < 1 || names.length > 20 || !names.every((name) => typeof name === "string" && COUNTER_NAME.test(name))) return { ok: false, error: "bad_names" };
-    const day = Math.floor(now / DAY_MS);
+    const day = resetZone ? zoneDayNumber(now, resetZone) : Math.floor(now / DAY_MS);
     const counts = {};
     for (const name of names) {
       const row = await s.get("count:" + name);
-      counts[name] = row?.day === day ? row.count : 0;
+      const expectedDay = zoneDayNumber(now, resetZone ?? counterResetZone(name));
+      counts[name] = row?.day === expectedDay ? row.count : 0;
     }
     return { ok: true, day, counts };
   },

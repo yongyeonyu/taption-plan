@@ -16,6 +16,7 @@ import { createServer } from "node:http";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { adminCall as aiAdmin, runClaudeRules, runNightly } from "./ai-learning.mjs";
+import { NOTIFIED_FILE, syncCredits } from "./credits-sync.mjs";
 import { KEYS_FILE, KIND_LABEL, LEGACY_KEYS_FILE, checkCustom, migrateLegacy, checkMeta, checkValue, knownKey, parseSecretList, publicView, readStore, storeMode, writeStore } from "./keys.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -131,7 +132,26 @@ export async function currentCredits(config, store, fetcher = fetch) {
   }
   const data = result.data;
   if (data?.format !== "bokki-credits-status") return { ok: false, reason: "failed", message: "서버 응답 모양이 다릅니다." };
-  return { ok: true, fetchedAt: data.fetchedAt ?? null, ai: data.ai ?? null, cards: data.cards ?? null, timeline: data.timeline ?? null, alerts: data.alerts ?? null };
+  return {
+    ok: true, fetchedAt: data.fetchedAt ?? null, snapshotRef: data.snapshotRef ?? null,
+    ai: data.ai ?? null, cards: data.cards ?? null, timeline: data.timeline ?? null, alerts: data.alerts ?? null, suggestion: data.suggestion ?? null,
+  };
+}
+
+const SAFE_AI_CONFIG_KEYS = [
+  "server_ai_mode", "guard_warn_ratio", "guard_saver_ratio", "spend_day_cap_usd", "azure_fallback",
+  "spend_month_cap_usd", "credit_remaining_usd", "credit_floor_usd",
+  "pro_weekly", "pro_lifetime", "fallback_minutes", "auto_confidence", "external_first",
+];
+
+/** AI 운영 레버 읽기(토큰·미지원 칸 제외, 아는 레버 키만 화이트리스트로 넘긴다). */
+export async function currentAiConfig(config, store, fetcher = fetch) {
+  const result = await aiAdmin(config, store, "/ai/admin/config", {}, fetcher);
+  if (!result.ok) return { ok: false, reason: result.reason, message: result.message };
+  const raw = result.data?.config ?? {};
+  const picked = {};
+  for (const key of SAFE_AI_CONFIG_KEYS) if (key in raw) picked[key] = raw[key];
+  return { ok: true, config: picked };
 }
 
 /** 크레딧 쓰기 세 길. 서버가 422로 답하면 칸 이름을 그대로 보여 준다. */
@@ -463,6 +483,15 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       log(`크레딧 경고 확인: ${body?.grantId} ${body?.level}`);
       return { ok: true };
     },
+    "POST /api/credits/sync": (body) => exclusive("크레딧 동기화", async () => {
+      const result = await syncCredits({
+        config: loadConfig(), store: readStore(), fetcher, now: () => now().getTime(),
+        dryRun: dryRun || body?.dryRun === true, notify: body?.notify === true, notifiedFile: NOTIFIED_FILE,
+      });
+      log(`크레딧 공급자 동기화: ${result.ok ? `전송 ${result.sentCount}건` : result.message ?? result.reason}`);
+      return result;
+    }),
+    "GET /api/ai/config": async () => currentAiConfig(loadConfig(), readStore(), fetcher),
     // AIG1122A01 Step 5: [AI 현황 · 학습] 탭. 서버 운영자 길(/ai/admin/*)을 이 맥의 토큰으로 대신 부른다.
     "GET /api/ai/overview": async () => {
       const config = loadConfig(), store = readStore();

@@ -113,10 +113,10 @@ test("scheduled 내보내기: waitUntil로 정리를 넘기고, 시각은 cron �
   assert.equal(typeof worker.fetch, "function", "fetch는 그대로");
 });
 
-test("wrangler.toml에 하루 한 번 cron이 있고, 조건은 모두 고정 SQL과 바인딩 인자다", () => {
+test("wrangler.toml에 정리·스냅샷 cron이 있고, 조건은 모두 고정 SQL과 바인딩 인자다", () => {
   const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
   const crons = /^\[triggers\]\s*\ncrons = \[(.+)\]/m.exec(toml)?.[1];
-  assert.equal(crons, '"17 18 * * *"');
+  assert.equal(crons, '"17 18 * * *", "55 23 * * *"');
   for (const job of cleanupJobs(NOW)) {
     assert.match(job.table, /^[a-z_]+$/);
     assert.equal((job.where.match(/\?/g) ?? []).length, job.args.length, job.table);

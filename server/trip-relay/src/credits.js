@@ -4,12 +4,17 @@
 // 자동 조절(절약 모드·`server_ai_mode`)은 2단계다. 여기서는 보여 주기만 하고 관문 동작은 바꾸지 않는다.
 import { budgetState, readSystem } from "./ai-core.js";
 import { MICROS_PER_USD } from "./ai-pricing.js";
+import { counterResetZone, zoneDayString } from "./api-limits.js";
+import { readAllCounters } from "./api-usage.js";
 import { sameText } from "./crypto.js";
 import { json, readBody } from "./http.js";
+import { readUsage } from "./voyage.js";
 
+export const SNAPSHOT_CRON = "55 23 * * *";
+export const SNAPSHOT_REF = "23:55 UTC 기준";
 export const CREDIT_LIMITS = Object.freeze({
   grants: 50, snapshots: 200, historyDays: 400, defaultHistoryDays: 90,
-  expiringDays: 30, staleDays: 7, warnRatio: 0.8, saverRatio: 0.95,
+  expiringDays: 30, staleDays: 7, providerStaleHours: 48, warnRatio: 0.8, saverRatio: 0.95,
 });
 const KINDS = ["credit", "free_quota", "hard_cap"];
 const PERIODS = ["total", "month", "day"];
@@ -39,10 +44,11 @@ export function dDay(expiresOn, now) {
   return Math.round((Date.parse(`${expiresOn}T00:00:00Z`) - Date.parse(`${kstDay(now)}T00:00:00Z`)) / DAY_MS);
 }
 
-/** 이 기간의 열쇠: 달이면 UTC `YYYY-MM`, 날이면 UTC 날, 전체면 `total`. 경고 행과 실측 기간 비교가 같이 쓴다. */
-export function periodKey(period, now) {
-  if (period === "month") return utcDay(now).slice(0, 7);
-  if (period === "day") return utcDay(now);
+/** 이 기간의 열쇠: 달이면 `YYYY-MM`, 날이면 해당 시간대(기본 UTC) `YYYY-MM-DD`, 전체면 `total`. 경고 행과 실측 기간 비교가 같이 쓴다. */
+export function periodKey(period, now, resetZone = null) {
+  const day = resetZone ? zoneDayString(now, resetZone) : utcDay(now);
+  if (period === "month") return day.slice(0, 7);
+  if (period === "day") return day;
   return "total";
 }
 
@@ -124,19 +130,28 @@ async function rows(db, sql, ...args) {
   try { return (await db.prepare(sql).bind(...args).all()).results ?? []; } catch { return null; } // 표 없음(0008 전)
 }
 
-/** 크레딧마다 가장 새로운 실측(공급자·수동). 기간이 있는 크레딧은 이번 기간 날짜만 본다. */
+const HOUR_MS = 3_600_000;
+const isStaleSnapshot = (snap, now) => {
+  if (!snap) return false;
+  const maxAge = snap.source === "provider" ? CREDIT_LIMITS.providerStaleHours * HOUR_MS : CREDIT_LIMITS.staleDays * DAY_MS;
+  return now - snap.observed_at > maxAge;
+};
+
+/** 크레딧마다 가장 새로운 실측(공급자·수동 우선, 없으면 서버 23:55 UTC 스냅샷). 기간이 있는 크레딧은 이번 기간 날짜만 본다. */
 function actualFor(grant, snapshots, now) {
-  const key = periodKey(grant.period, now);
+  const key = periodKey(grant.period, now, grant.resetZone);
   const inPeriod = (day) => grant.period === "total" || day.startsWith(key);
-  const latest = (metric) => snapshots
-    .filter((s) => s.grant_id === grant.id && s.metric === metric && inPeriod(s.day))
+  const pick = (metric, sources) => snapshots
+    .filter((s) => s.grant_id === grant.id && s.metric === metric && sources.includes(s.source) && inPeriod(s.day))
     .sort((a, b) => (a.day === b.day ? b.observed_at - a.observed_at : (a.day < b.day ? 1 : -1)))[0] ?? null;
+  const latest = (metric) => pick(metric, SOURCES) ?? pick(metric, ["server"]);
   const remaining = latest("remaining"), used = latest("used");
   const newest = [remaining, used].filter(Boolean).sort((a, b) => b.observed_at - a.observed_at)[0] ?? null;
   return {
     remaining: remaining?.value ?? null, used: used?.value ?? null, source: newest?.source ?? null,
     asOf: newest ? new Date(newest.observed_at).toISOString() : null,
-    stale: newest ? now - newest.observed_at > CREDIT_LIMITS.staleDays * DAY_MS : false,
+    stale: isStaleSnapshot(newest, now),
+    snapshotRef: newest?.source === "server" ? SNAPSHOT_REF : null,
   };
 }
 
@@ -153,6 +168,7 @@ async function aiBlock(db, now) {
     mode: budget.mode, effective: budget.paused ? "on_device" : budget.saver ? "saver" : "normal", level: budget.level, pauseReason: budget.pauseReason,
     dayUsd: usd(budget.dayMicros), dayCapUsd: budget.dayCapUsd, month: budget.month,
     spendUsd, capUsd: budget.capUsd, percent: budget.capUsd > 0 ? round(spendUsd / budget.capUsd) : null, capSource: budget.capSource,
+    creditRemainingUsd: system.config.credit_remaining_usd ?? null,
     unknownCalls: budget.unknownCalls,
     today: today ? {
       calls: t?.calls ?? 0, failed: t?.failed ?? 0, inputTokens: t?.input ?? 0, outputTokens: t?.output ?? 0,
@@ -180,8 +196,8 @@ export async function creditsStatus(db, now) {
   if (!db) return { format: "bokki-credits-status", version: 1, fetchedAt, ai: null, cards: null, timeline: null, alerts: null };
   const ai = await aiBlock(db, now);
   const grantRows = await rows(db, "SELECT * FROM credit_grants ORDER BY service, id");
-  const snapshots = grantRows ? (await rows(db, "SELECT grant_id, metric, day, source, value, unit, observed_at FROM credit_snapshots WHERE source IN ('provider', 'manual') AND day >= ?", utcDay(now - CREDIT_LIMITS.historyDays * DAY_MS))) ?? [] : [];
-  let cards = null, timeline = null;
+  const snapshots = grantRows ? (await rows(db, "SELECT grant_id, metric, day, source, value, unit, observed_at FROM credit_snapshots WHERE source IN ('provider', 'manual', 'server') AND day >= ?", utcDay(now - CREDIT_LIMITS.historyDays * DAY_MS))) ?? [] : [];
+  let cards = null, timeline = null, suggestion = null;
   if (grantRows) {
     const grants = grantRows.map(toGrant);
     const byService = new Map();
@@ -189,7 +205,7 @@ export async function creditsStatus(db, now) {
       const actual = actualFor(grant, snapshots, now);
       const judged = evaluate(grant, actual, now);
       const entry = { id: grant.id, label: grant.label, kind: grant.kind, amount: grant.amount, unit: grant.unit, period: grant.period, verified: grant.verified,
-        expiresOn: grant.expiresOn, dDay: judged.dDay, zeroLock: grant.zeroLock, zeroLockCheckedOn: grant.zeroLockCheckedOn,
+        resetZone: grant.resetZone, expiresOn: grant.expiresOn, dDay: judged.dDay, zeroLock: grant.zeroLock, zeroLockCheckedOn: grant.zeroLockCheckedOn,
         status: judged.status, percent: judged.percent, actual };
       if (!byService.has(grant.service)) byService.set(grant.service, []);
       byService.get(grant.service).push(entry);
@@ -198,6 +214,7 @@ export async function creditsStatus(db, now) {
       const flags = [];
       if (list.some((g) => g.actual.stale)) flags.push("stale");
       if (list.some((g) => g.actual.source === "manual")) flags.push("manual");
+      if (list.some((g) => g.actual.source === "server")) flags.push("server");
       const remainingPercent = list.map((g) => (g.percent === null ? null : round(Math.max(0, 1 - g.percent))))
         .filter((v) => v !== null).sort((a, b) => a - b)[0] ?? null;
       // 서버가 스스로 아는 사용량은 서버 AI 지출(UTC 달)뿐이다. AWS 카드에만 붙인다.
@@ -209,23 +226,115 @@ export async function creditsStatus(db, now) {
     });
     timeline = grants.filter((g) => g.expiresOn).map((g) => ({ grantId: g.id, expiresOn: g.expiresOn, dDay: dDay(g.expiresOn, now), zeroLock: g.zeroLock }))
       .sort((a, b) => a.dDay - b.dDay);
+    suggestion = awsSuggestion(cards, ai);
     await noteAlerts(db, cards, now);
   }
   const alertRows = await rows(db, "SELECT grant_id, period_key, level, first_at FROM credit_alerts WHERE ack_at IS NULL ORDER BY first_at DESC LIMIT 50");
   const alerts = alertRows?.map((a) => ({ grantId: a.grant_id, periodKey: a.period_key, level: a.level, firstAt: new Date(a.first_at).toISOString() })) ?? null;
-  return { format: "bokki-credits-status", version: 1, fetchedAt, ai, cards, timeline, alerts };
+  return { format: "bokki-credits-status", version: 1, fetchedAt, snapshotRef: SNAPSHOT_REF, ai, cards, timeline, alerts, suggestion };
 }
 
-/** 달러 크레딧의 소진 예상일과 만료 때 남을 돈. 이번 달 서버 지출 속도로만 어림한다. 근거가 없으면 null. */
+/** 2-4: 신선한(48시간 안) AWS 공급자 실측으로 `credit_remaining_usd` 제안값을 만든다. 낡은 실측은 정지를 풀지 않으므로 제안하지 않는다. */
+export function awsSuggestion(cards, ai) {
+  const aws = cards?.find((c) => c.service === "aws");
+  if (!aws) return { creditRemainingUsd: null, currentCreditRemainingUsd: ai?.creditRemainingUsd ?? null, asOf: null, grantIds: [], blockedByStale: false };
+  const activeCredits = aws.grants.filter((g) => g.kind === "credit" && g.unit === "usd" && g.period === "total" && (g.dDay === null || g.dDay >= 0));
+  const providerOnes = activeCredits.filter((g) => g.actual?.source === "provider");
+  if (!providerOnes.length) return { creditRemainingUsd: null, currentCreditRemainingUsd: ai?.creditRemainingUsd ?? null, asOf: null, grantIds: [], blockedByStale: false };
+  if (providerOnes.some((g) => g.actual.stale)) {
+    return { creditRemainingUsd: null, currentCreditRemainingUsd: ai?.creditRemainingUsd ?? null, asOf: null, grantIds: [], blockedByStale: true };
+  }
+  const fresh = providerOnes.filter((g) => Number.isFinite(g.actual.remaining));
+  if (!fresh.length) return { creditRemainingUsd: null, currentCreditRemainingUsd: ai?.creditRemainingUsd ?? null, asOf: null, grantIds: [], blockedByStale: false };
+  const sum = round(fresh.reduce((acc, g) => acc + g.actual.remaining, 0), 2);
+  const asOf = fresh.map((g) => g.actual.asOf).filter(Boolean).sort().at(-1) ?? null;
+  return { creditRemainingUsd: sum, currentCreditRemainingUsd: ai?.creditRemainingUsd ?? null, asOf, grantIds: fresh.map((g) => g.id), blockedByStale: false };
+}
+
+/** 달러 크레딧의 소진 예상일과 만료 때 남을 돈. 이번 달 서버 지출 속도로만 어림한다. 근거가 없으면 null.
+ * 2-4: USD 전체 크레딧이 여러 개면 만료가 빠른 것부터 순서대로 쓴다고 보고 합산 소진일·만료 시 남을 합계를 계산한다. */
 function forecast(list, estimate, now) {
   const out = { exhaustsOn: null, unusedAtExpiry: null };
-  const credit = list.find((g) => g.unit === "usd" && g.period === "total" && Number.isFinite(g.actual.remaining));
-  if (!credit || !estimate) return out;
+  const credits = list.filter((g) => g.unit === "usd" && g.period === "total" && Number.isFinite(g.actual.remaining));
+  if (!credits.length || !estimate) return out;
   const dayOfMonth = new Date(now).getUTCDate();
   const perDay = estimate.used / dayOfMonth;
-  if (perDay > 0) out.exhaustsOn = utcDay(now + Math.ceil(credit.actual.remaining / perDay) * DAY_MS);
-  if (credit.dDay !== null && credit.dDay >= 0) out.unusedAtExpiry = round(Math.max(0, credit.actual.remaining - perDay * credit.dDay), 2);
+  if (credits.length === 1) {
+    const credit = credits[0];
+    if (perDay > 0) out.exhaustsOn = utcDay(now + Math.ceil(credit.actual.remaining / perDay) * DAY_MS);
+    if (credit.dDay !== null && credit.dDay >= 0) out.unusedAtExpiry = round(Math.max(0, credit.actual.remaining - perDay * credit.dDay), 2);
+    return out;
+  }
+  // 복수 크레딧: 만료일 오름차순(만료 없는 크레딧은 마지막)으로 소비 시뮬레이션.
+  const sorted = [...credits].filter((c) => c.dDay === null || c.dDay >= 0).sort((a, b) => (a.dDay ?? Infinity) - (b.dDay ?? Infinity));
+  if (!sorted.length) return out;
+  let elapsedDays = 0, unusedTotal = 0, hasExpiry = false;
+  for (const c of sorted) {
+    const rem = Math.max(0, c.actual.remaining);
+    if (c.dDay !== null) hasExpiry = true;
+    const windowDays = c.dDay === null ? Infinity : Math.max(0, c.dDay - elapsedDays);
+    if (perDay <= 0) {
+      if (c.dDay !== null) unusedTotal += rem;
+      continue;
+    }
+    const maxSpendable = windowDays === Infinity ? rem : perDay * windowDays;
+    if (rem <= maxSpendable) {
+      elapsedDays += rem / perDay;
+    } else {
+      elapsedDays = c.dDay;
+      unusedTotal += rem - maxSpendable;
+    }
+  }
+  if (perDay > 0 && elapsedDays > 0) out.exhaustsOn = utcDay(now + Math.ceil(elapsedDays) * DAY_MS);
+  if (hasExpiry) out.unusedAtExpiry = round(unusedTotal, 2);
   return out;
+}
+
+/**
+ * CRD1128A01 2-2: 하루 1회 cron(`55 23 * * *`)이 DO 카운터·Voyage·AI 지출을 `credit_snapshots(source='server')`에 남기고
+ * `creditsStatus`를 한 번 돌려 경고를 1회(`INSERT OR IGNORE`) 기록한다.
+ */
+export async function runCreditSnapshot(env, now = Date.now()) {
+  const db = env?.RELAY_DB ?? null;
+  if (!db) return { ok: false, day: utcDay(now), written: 0, alerts: 0 };
+  const grantRows = await rows(db, "SELECT * FROM credit_grants ORDER BY service, id");
+  if (!grantRows) return { ok: false, day: utcDay(now), written: 0, alerts: 0 };
+  const grants = grantRows.map(toGrant);
+  const [counts, voyage, ai] = await Promise.all([
+    readAllCounters(env, now),
+    readUsage(db, now).catch(() => null),
+    aiBlock(db, now),
+  ]);
+  const counterForGrant = (g) => {
+    if (g.period === "day") {
+      if (g.service === "google_places") return { value: counts["google-places"], day: zoneDayString(now, g.resetZone ?? counterResetZone("google-places")) };
+      if (g.service === "kakao") return { value: (counts.kakao ?? 0) + (counts["ai-places-kakao"] ?? 0), day: zoneDayString(now, g.resetZone ?? counterResetZone("kakao")) };
+      if (g.service === "tour") return { value: counts.tour, day: zoneDayString(now, g.resetZone ?? counterResetZone("tour")) };
+      if (g.service === "ex") return { value: counts.ex, day: zoneDayString(now, g.resetZone ?? counterResetZone("ex")) };
+      if (g.service === "tago") return { value: counts.tago, day: zoneDayString(now, g.resetZone ?? counterResetZone("tago")) };
+      if (g.service === "flights") return { value: counts.flights, day: zoneDayString(now, g.resetZone ?? counterResetZone("flights")) };
+      if (g.service === "algolia") return { value: counts["algolia-search"], day: zoneDayString(now, g.resetZone ?? counterResetZone("algolia-search")) };
+      if (g.service === "cloudflare") return { value: counts.writes, day: zoneDayString(now, g.resetZone ?? counterResetZone("writes")) };
+      if (g.service === "voyage" && g.unit === "tokens" && voyage) return { value: voyage.today, day: utcDay(now) };
+      if (g.service === "aws" && g.unit === "usd" && ai?.today) return { value: ai.today.usd, day: utcDay(now) };
+    }
+    if (g.period === "month" && g.service === "aws" && g.unit === "usd" && ai) return { value: ai.spendUsd, day: utcDay(now) };
+    if (g.period === "total" && g.service === "voyage" && g.unit === "tokens" && voyage) return { value: voyage.total, day: utcDay(now) };
+    return null;
+  };
+  const sql = "INSERT INTO credit_snapshots (grant_id, metric, day, source, value, unit, observed_at) VALUES (?, 'used', ?, 'server', ?, ?, ?) "
+    + "ON CONFLICT(grant_id, metric, day, source) DO UPDATE SET value = excluded.value, unit = excluded.unit, observed_at = excluded.observed_at";
+  const stmts = [];
+  for (const g of grants) {
+    const measured = counterForGrant(g);
+    if (!measured || !Number.isFinite(measured.value)) continue;
+    stmts.push(db.prepare(sql).bind(g.id, measured.day, measured.value, g.unit, now));
+  }
+  if (stmts.length) {
+    try { await db.batch(stmts); } catch { return { ok: false, day: utcDay(now), written: 0, alerts: 0 }; }
+  }
+  const status = await creditsStatus(db, now);
+  return { ok: true, day: utcDay(now), written: stmts.length, alerts: status.alerts?.length ?? 0 };
 }
 
 // MARK: 길

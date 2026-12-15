@@ -74,7 +74,7 @@
 - COM1016A01·LNG1104A01·IAP905G002·IAP907A001·ASR1128A01 · 출시 관련 「지금 같이 진행」: 개인정보 라벨(건강·피트니스 포함), 웹 방침에 걸음·수면·외부 AI 동의 문장, 스토어 설명 13개 언어, 인앱 구매 재개. 해외 대기질 제공자·Watch 동작 센서 iCloud 백업은 아직 대표 결정 · 코드, 대표 몫(콘솔 입력), 대표 결정 · DEC1214A01
 - BZL1208A01 · Apple 공식 베젤 PNG로 스토어 스크린샷을 다시 합성(`design/APS1115A01/compose.py --bezels`)해 눈 확인 · 코드 · DEC1214A01, 검증 기록 BZL1208A01
 - SEA1119A01 · 크리스마스 팩이 R2에 올라갔는지 확인하고 없으면 올리기(팩 기간 시작 12/19 전), 아이폰 11 Pro DEBUG 미리보기 눈 확인 · 대표 몫, 실기기 · 실기기 목록 SEA1119A01 줄, `docs/TRAVEL_PLAN.md`
-- CRD1128A01 · 크레딧·사용량 2-2~2-4, 콘솔에서 레버 바꾸는 칸, 크레딧 행 입력(금액·만료일) · 코드, 대표 몫(크레딧 행) · CRD1214A01~A05, SRV1214A02, 아래 상세
+- CRD1128A01 · 크레딧·사용량 대표 몫: 콘솔 크레딧 행 입력(금액·만료일·0원 잠금 확인일), `wrangler.local.toml` 스냅샷 cron(`55 23 * * *`) 반영·서버 배포, 맥 읽기 전용 과금 키 입력·launchd 등록 · 대표 몫 · CRD1214A01~A05, SRV1214A02, CRD1215A01, 아래 상세
 - CRV1120A01 · 코드 검토(2026-11-20) P1·P2 94여 건, S3 Cloudflare 속도 제한 규칙 · 코드, 대표 몫(S3) · CRV1214A02(T-08), `server/trip-relay/README.md`
 - CLN1124A01 · D1 하루 한 번 정리 cron이 운영 설정(`wrangler.local.toml`)에 없음(`wrangler.toml`에만 `[triggers]`, 2026-12-14 확인). 넣고 배포 · 대표 몫(DEC1214A01: cron은 에이전트가 건드리지 않음)
 - PHG1208A01·PHG1120A01 · PostHog 키를 넣은 빌드에서 진단 업로드·사용 흐름 이벤트가 실제로 닿는지(이벤트 수·`app = bokki-plan` 필터), 나머지 호출 지점, 이력의 옛 키 회전 판단, 개인정보 라벨·사이트 문구 · 코드, 대표 몫(키), 실기기 · 아래 상세
@@ -174,9 +174,9 @@
 
 #### CRD1128A01 · 크레딧·사용량 모니터링 (2026-11-28~)
 - 원인: AI·인프라 크레딧과 무료 한도를 한곳에서 보고 조절할 수 없었다.
-- 한 것: 1-1~1-5(CRD1128A02·CRD1214A01~A04), 2-1 절약 모드·하루 지출 상한(CRD1214A05), 운영 배포(SRV1214A01·SRV1214A02).
-- 남은 것: 2-2~2-4, 콘솔 레버 칸, 크레딧 행 입력(대표).
-- 검증 기준: `docs/AI_SERVER_PLAN.md` 9절 시험.
+- 한 것: 1-1~1-5(CRD1128A02·CRD1214A01~A04), 2-1 절약 모드·하루 지출 상한(CRD1214A05), 운영 배포(SRV1214A01·SRV1214A02), 2-1 콘솔 개입 강도 레버·2-2 스냅샷 cron/G4 리셋 시간대·2-3 맥 공급자 동기화·2-4 잔액 제안/소진 예상/맥 알림 코드(CRD1215A01).
+- 남은 것(대표 몫): 콘솔에서 크레딧 행(금액·만료·0원 잠금 확인일) 입력, `wrangler.local.toml`에 `[triggers] crons = ["17 18 * * *", "55 23 * * *"]` 반영 및 서버 배포, 맥에 읽기 전용 공급자 과금 키 입력 및 launchd 등록.
+- 검증 기준: 서버 배포 후 두 cron 실행 확인, 실제 공급자 키로 `credits-sync.mjs --dry-run` 1회 확인.
 
 #### ATS1208A01·VYG1124A01 · 서버 의미 검색 저장소 (2026-11-24, 2026-12-08)
 - 원인: Atlas 접속이 묶이지 않아 Pro·베타에게도 `503 search_unavailable`.
@@ -373,6 +373,23 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### CRD1215A01 · 크레딧 감시 콘솔 개입 강도 레버 · 2-2~2-4 구현 (2026-12-15, 맥)
+- **2-1 나머지(콘솔 개입 강도 레버)**:
+  - `tools/admin-console/index.html`·`app.js`·`credits-view.js`·`server.mjs`: 「크레딧·사용량」 탭에 「개입 강도 · 지출 보호 레버」 폼(`server_ai_mode`·`guard_warn_ratio`·`guard_saver_ratio`·`spend_day_cap_usd`·`azure_fallback`·`spend_month_cap_usd`·`credit_remaining_usd`·`credit_floor_usd`)과 `GET /api/ai/config`(화이트리스트, 토큰 비노출) 추가. 저장 전 `leverFromForm`·`leverConfirmText`로 바뀔 값 전후를 미리 보는 확인창 표시. `auto_confidence`는 「AI 현황 · 학습」 탭에서 「바로 반영 기준(확신도)」으로 분리 유지.
+- **2-2(스냅샷 cron `55 23 * * *` · 리셋 시간대 G4)**:
+  - `server/trip-relay/wrangler.toml`·`src/index.js`: `crons = ["17 18 * * *", "55 23 * * *"]` 및 `scheduled`에서 `controller.cron === SNAPSHOT_CRON` 분기.
+  - `server/trip-relay/src/api-limits.js`·`state.js`·`api-usage.js`: G4 공급자 리셋 시간대(`google-places`: `America/Los_Angeles` DST 자동 반영, `kakao`·`ai-places-kakao`·`tour`·`ex`·`tago`·`flights`: `Asia/Seoul`, 나머지 `UTC`) 및 `zoneDayString`/`zoneDayNumber`/`msUntilZoneMidnight`/`readAllCounters` 구현.
+  - `server/trip-relay/src/credits.js`: `runCreditSnapshot`이 DO 카운터·Voyage·AI 사용량을 `credit_snapshots(source='server')`로 멱등 UPSERT하고 `creditsStatus`로 경고를 1회(`INSERT OR IGNORE`) 기록. 콘솔에 「23:55 UTC 기준」 표시.
+- **2-3(맥 공급자 동기화)**:
+  - `tools/admin-console/credits-sync.mjs` + `providers/{aws,elevenlabs,deepgram,posthog,atlas,algolia}.mjs`: AWS(SigV4) → ElevenLabs → Deepgram → PostHog → Atlas(Digest 401 재시도) → Algolia(403 미지원 우아한 처리) 순서로 실행, 한 공급자 실패 시 나머지 계속 진행, 숫자만 `POST /admin/credits/snapshots`(`source: "provider"`) 전송, 키·토큰·계정 ID 비노출. `launchdPlist()` 하루 1회 XML 생성기, 콘솔 「지금 동기화」 버튼·`POST /api/credits/sync`, `keys.mjs`에 이 맥 전용 과금 읽기 키 10칸 추가, 공급자 실측 48시간 초과 시 「낡음」(`stale`) 표시.
+- **2-4(잔액 제안 · 소진 예상 · 맥 알림)**:
+  - `server/trip-relay/src/credits.js`: `awsSuggestion`이 신선한(48시간 안) AWS 공급자 실측 합계로 `credit_remaining_usd` 제안(48시간 초과 낡은 실측은 `blockedByStale: true`로 제안 차단, 정지 해제 불가). `forecast`를 복수 USD 전체 크레딧의 만료 순 소비 시뮬레이션(총 소진일·만료 시 남을 합계)으로 확장.
+  - `tools/admin-console/credits-sync.mjs`·`index.html`·`app.js`: 「제안 잔액 적용」 버튼(확인창 거쳐 사람 저장), D-30·80% 이상 미확인 경고 맥 알림(`pickMacAlerts`·`notifyMac`·`osascript`, `credits-notified.local.json` 중복 방지).
+- 시험:
+  - `tools/admin-console`: `node --test *.test.mjs` **71건 통과, 0건 실패**(`build/validation/CRD1215A01/admin-console-tests.log`, `credits-sync.test.mjs` 6건 + `server.test.mjs` 1건 추가).
+  - `server/trip-relay`: `npm test` **607건 통과, 0건 실패**(`build/validation/CRD1215A01/server-tests.log`, `credits.test.mjs` 3건 추가).
+- 안 한 것(대표 몫): `wrangler.local.toml` cron 반영·중계 서버 운영 배포, 실제 공급자 과금 키 입력·`credits-sync.mjs` 실호출, 콘솔 크레딧 행(금액·만료일) 입력, launchd 등록.
 
 ### TAR1215A02 · AI 여행 연결 v2 나머지 구현 (`get_trip_compare`·`update_trip` 여행지/통화·`confirm_trip_item`·`add_expense` `itemId`·여행 확인 목록 4종·OpenAPI 여행 읽기) (2026-12-15, 맥·시뮬레이터)
 - **`get_trip_compare {tripId, date?}`**:

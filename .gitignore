@@ -59,6 +59,9 @@ tools/admin-console/config.local.json
 tools/admin-console/secrets.local.json
 # 야간 학습 시작점(AIG1122A01 Step 5)
 tools/admin-console/ai-learning.state.json
+# 크레딧 맥 알림 중복 방지·동기화 기록(CRD1128A01 2-3·2-4)
+tools/admin-console/credits-notified.local.json
+tools/admin-console/credits-sync.log
 
 # Apple 공식 제품 베젤(재배포하지 않음, BZL1208A01)
 /design/APS1115A01/bezels/

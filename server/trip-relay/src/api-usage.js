@@ -5,7 +5,7 @@
 // - 모르는 한도는 null로 둔다(추측 없음). D1이 없거나 표가 없으면 그 값만 null이고 나머지는 그대로 준다.
 // - Durable Object 읽기는 이 운영자 길에서만 한다. 요청 경로에는 「상류를 실제로 부를 때 1씩」만 더한다(캐시 적중은 세지 않는다).
 import { ROUTE_CODES } from "./ai-core.js";
-import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFailsClosed, counterFor, counterLimit } from "./api-limits.js";
+import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFailsClosed, counterFor, counterLimit, counterResetZone } from "./api-limits.js";
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, tooMany } from "./http.js";
 import { chargeWrites, userState } from "./state.js";
@@ -151,8 +151,15 @@ function row(entry, { env, counts, voyage, device, atlasDocs }) {
     percent, status, configured,
     ...(entry.badge ? { badge: entry.badge } : {}),
     ...(parts.length ? { parts } : {}),
+    ...(entry.counter ? { resetZone: counterResetZone(entry.counter) } : {}),
     note: entry.note, where: entry.where,
   };
+}
+
+/** CRD1128A01 2-2: 모든 서버 전체 카운터의 오늘 수를 읽기 전용으로 모은다(운영자 조회·23:55 UTC 스냅샷 cron 공용). */
+export async function readAllCounters(env, now) {
+  const read = await Promise.all(COUNTERS.map((counter) => readCounter(env, counter.name, now)));
+  return Object.fromEntries(COUNTERS.map((counter, i) => [counter.name, read[i]]));
 }
 
 /** API1124B01: 색인된 벡터 문서 수. 저장소가 없거나 count가 없거나 실패하면 null(오류로 만들지 않는다). 이 운영자 길에서만 부른다. */
@@ -174,8 +181,7 @@ export async function adminUsageRoute(request, env, now, open = openSearchStore)
   if (!sameText(given, token)) return json({ error: "unauthorized" }, 401);
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
   const db = env.RELAY_DB ?? null;
-  const read = await Promise.all(COUNTERS.map((counter) => readCounter(env, counter.name, now)));
-  const counts = Object.fromEntries(COUNTERS.map((counter, i) => [counter.name, read[i]]));
+  const counts = await readAllCounters(env, now);
   const [voyage, device, atlasDocs] = await Promise.all([db ? readUsage(db, now) : null, deviceUsage(db, now), atlasDocCount(env, open)]);
   const day = Math.floor(now / DAY_MS);
   return json({

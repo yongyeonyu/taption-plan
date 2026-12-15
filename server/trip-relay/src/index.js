@@ -21,7 +21,7 @@ import * as algolia from "./algolia.js";
 import { embedRoute, rerankRoute } from "./voyage.js";
 import { deleteIndexRoute, indexRoute, queryRoute } from "./search-store.js";
 import { adminUsageRoute, meteredFetch, meteredResponse, reportRoute } from "./api-usage.js";
-import { creditsRoute } from "./credits.js";
+import { SNAPSHOT_CRON, creditsRoute, runCreditSnapshot } from "./credits.js";
 import { converseRoute } from "./assist.js";
 import { kakaoDirections } from "./directions.js";
 import { fxRoute } from "./fx.js";
@@ -812,9 +812,10 @@ export default {
   fetch(request, env, exec) {
     return handle(request, env, exec);
   },
-  // CLN1124A01: 하루 한 번(wrangler.toml [triggers] crons) 만료·보관 기간이 지난 D1 행을 정리한다. 내용은 남기지 않는다.
+  // CLN1124A01(17 18 * * *): D1 만료·보관 기간 정리. CRD1128A01 2-2(55 23 * * *): 서버 카운터 스냅샷·경고 기록.
   scheduled(controller, env, exec) {
-    const run = runCleanup(env, env.NOW?.() ?? controller?.scheduledTime ?? Date.now());
+    const now = env.NOW?.() ?? controller?.scheduledTime ?? Date.now();
+    const run = controller?.cron === SNAPSHOT_CRON ? runCreditSnapshot(env, now) : runCleanup(env, now);
     exec?.waitUntil?.(run);
     return run;
   },
