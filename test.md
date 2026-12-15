@@ -25,7 +25,7 @@
 
 ### 여행·공유
 
-- TUX1206A01 · 여행모드 확정 시안 남은 단계 ②~④·⑥, `TaptionPlanTravelPlanUITests`·머리말 한 줄 눈 확인(⑤ AI 기본 진입은 TUX1215A01 완료). 여행 화면 다듬기(UIR1111A01)도 여기서 · 코드 · MRG1206A02·TUX1215A01, 아래 상세
+- TUX1206A01 · 여행모드 확정 시안 남은 단계 ④(빈칸 +의 AI 추천·직접 한 판)·⑥(여행 중 「지금·다음」·여행 후 화면 정리), `TaptionPlanTravelPlanUITests`·머리말 한 줄 눈 확인(② 세로 시간표·③ 카드 편집 판은 TUX1215A02, ⑤ AI 기본 진입은 TUX1215A01 완료). 여행 화면 다듬기(UIR1111A01)도 여기서 · 코드 · MRG1206A02·TUX1215A01·TUX1215A02, 아래 상세
 - FLT1120A01·FLT1125A01 · 이름이 어긋난 같은 금액 결제의 AI 판정(C-9-2 ③, 지금은 「확인 필요」), 단축어 항공 트리거 낱말(링크판 다시 만들기), E~G절(알림 통합·카톡 채널 필터·포맷 학습·규칙 배포), `scripts/rides-probe.mjs`로 기차·버스 상류 확인, 여객선 · 코드, 대표 몫(키), 실기기 · 브리지 20261120-1820(`status: blocked`), 아래 상세
 - TSV1204A01 · 사진 쇼츠: 내보내는 영상에 도착 도장(TPS1204A01) 넣기, 실제 사진첩(HEIC·회전)·긴 여행 렌더 시간·메모리, 가로 사진 배율 1.2 다시 보기 · 코드, 실기기 · TSV1204A02(지도 이동 섞기 끝), 아래 상세
 - TRR1204A01 · 화면 녹화 쪽 기간 고르기(`MapHomeScreenRecording`)에도 「이 여행 전체」 단추 · 코드 · 실기기 목록 TRR1204A01 줄
@@ -149,9 +149,9 @@
 
 #### TUX1206A01 · 여행모드 UI/UX 확정 시안 구현 (2026-12-06)
 - 원인: 대표 결정 「이걸로 확정」(시안 14장, 드리미 파스텔, 주황 없음).
-- 한 것: 1단계(파스텔·한 줄 머리말·더보기·AI 입력줄), 2단계 일부(한 줄 시간표 기본), 3단계 일부(편집 판 바로 저장). main 병합(MRG1206A02).
-- 남은 것: ② 세로 시간표 ③ 카드 편집 판·「되돌리기」 ④ 빈칸 +의 AI 추천 ⑤ 「AI로 일정 만들기」·초안 확인 ⑥ 여행 중 「지금·다음」·여행 후 화면.
-- 검증 기준: Debug 빌드, `TaptionPlanTravelPlanUITests` 통과, 이름이 긴 여행에서 머리말 한 줄(말줄임) 눈 확인.
+- 한 것: 1단계(파스텔·한 줄 머리말·더보기·AI 입력줄, MRG1206A02), 2단계 세로 시간표(한 줄 시간표 기본·오른쪽 24시간 막대·카드는 장소와 비용만, TUX1215A02), 3단계 카드 편집 판(바로 저장·닫힘 자동 저장·바꾼 직후 「되돌리기」 하나·편집 이력, TUX1215A02), 5단계 AI 기본 진입(TUX1215A01).
+- 남은 것: ④ 빈칸 +의 AI 추천·직접 한 판 ⑥ 여행 중 「지금·다음」·여행 후 화면 정리.
+- 검증 기준: Debug 빌드, `TaptionPlanTravelPlanUITests` 통과, 이름이 긴 여행에서 머리말 한 줄(말줄임)·세로 시간표·편집 판 눈 확인.
 
 #### FLT1120A01·FLT1125A01 · 항공편·국내 이동 카드 (2026-11-20~29, 브리지 20261120-1820)
 - 원인: 대표 직접 지시 2026-11-20(국내 직항 조회·결제 문자로 카드 자동 추가).
@@ -372,6 +372,20 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### TUX1215A02 · 여행 확정 시안 ② 세로 시간표 · ③ 카드 편집 판 완성 (2026-12-15, 맥·시뮬레이터)
+- **② 세로 시간표(`TaptionPlan/UI/TravelPlanTable.swift`)**:
+  - 오른쪽 24시간 개요·점프 막대(`TravelPlanOverviewRail`, 폭 22pt) 추가: 0~24시 계획/실제 막대·지금 선·현재 화면 음영·재생 시각선을 그리고, 누르거나 끌어 원하는 시각으로 즉시 이동(`nonisolated` 순수 계산 `minute(atY:height:)`·`visibleMinutes(viewportHeight:minuteHeight:)`). 열 머리말 정렬 보정으로 UI 테스트 열 중앙 좌표 호환 유지.
+  - 카드 표시 정리(`TravelPlanCardDisplay`): 평소 카드는 **장소 이름과 비용**(실제 지출 우선, 없으면 `≈ ` 예상 지출)만 노출하고 중복 시각 글자·장식 아이콘 제거. 짧은 칸(`< 42pt`)은 한 줄에 장소·비용 나란히 배치, 끌어 옮길 때(`isLifted`)만 시각 범위 표시. 빠듯함은 왼쪽 2.5pt 띠, 취소·예약·미정·놓침은 취소선·테두리로 조용히 표현.
+- **③ 카드 편집 판(`TaptionPlan/UI/TravelQuickEntrySheet.swift`·`TravelModeSupport.swift`·`TripSharePlanEditor.swift`)**:
+  - `TravelQuickEntryUndo` 순수 상태 머신 추가: 자동 저장(0.45초 멈춤 또는 리턴) 직후 하단 `safeAreaInset`에 **「저장됨 · 되돌리기」** 배너(`travelEntryUndoBanner`·`travelEntryUndo`) 표시, 누르면 직전 상태로 폼과 저장소 즉시 복원.
+  - 닫힘 시 미저장 유실 방지(`finishEditingOnDisappear`): 0.45초 전 스와이프 닫힘에도 변경사항을 즉시 flush 저장하고, `lastSavedPlace` 추적으로 장소를 바꿨다 원복할 때 핀이 안 돌아오던 결함도 수정.
+  - `TravelPlanHistory.Step.Edit` 및 `AppModel.applyTravelHistory` 편집 되돌리기 지원 추가: 편집 판을 닫을 때 열기 전과 순 변경이 있으면 계획표 되돌리기에 1걸음(`✎ 제목`) 기록.
+- 번역: 새 문구 1건(`24시간 시간 막대|24-hour overview bar`) 12개 언어 번역·`scripts/l10n/check.py` 실패 0(긴 문구 7)·`generate.py` 반영.
+- 시험:
+  - 시뮬레이터 단위 시험(iPhone 17 `99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, `-parallel-testing-enabled NO`, 로그 `build/validation/TUX1215A02/travel-plan-tests-1.log`): `TravelDayBoardTests`(17) + `TravelPlanLaneTests`(10, 새 단위 시험 4건 포함) + `TravelTimeZonesTests`(7) + `TravelTodayTests`(16) + `TripItemStatusTests`(14) + `TripSharePlanTests`(8) = **72건 실행, 72건 통과, 0건 실패**.
+  - 정적 점검: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과(`TravelPlanTable.swift` 1,192줄·`TravelQuickEntrySheet.swift` 782줄·`TravelModeSupport.swift` 1,177줄 ≤ 1,200), `scripts/check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0.
+- 확인 안 한 것: 전체 `TaptionPlanTests`·`TaptionPlanTravelPlanUITests` 실행, 시뮬레이터/실기기 화면 눈 확인(오른쪽 24시간 막대·카드 밀도·편집 판 「되돌리기」 배너), 원격 푸시.
 
 ### TRP1215A03~A06 · 여행 가계부 나머지 4개 단위(U6 환율 없음 경고 · U3 참여자 고정 · U4 금액/퍼센트 나누기 · U7 송금 체크/공유 글/정산표 카드) (2026-12-15, 맥·시뮬레이터)
 - **U6 환율 없음 경고(`TRP1215A03`)**:

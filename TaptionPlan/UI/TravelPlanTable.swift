@@ -341,6 +341,8 @@ struct TravelPlanTable: View {
     static let minuteHeight: CGFloat = 0.9
     /// 시간축과 실제 띠가 차지하는 왼쪽 너비.
     static let leading: CGFloat = 50
+    /// 오른쪽 24시간 개요 막대 너비(TUX1215A02).
+    static let overviewWidth: CGFloat = 22
     static let dragStep = 5
 
     /// 끈 거리를 5분 단위 분으로. 시작이 0시 앞으로, 끝이 24시 뒤로 나가지 않게 막는다.
@@ -403,6 +405,7 @@ struct TravelPlanTable: View {
                 ForEach(titles.indices, id: \.self) { index in
                     Text(titles[index]).font(.caption.weight(TaptionWeight.heading)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                 }
+                Color.clear.frame(width: Self.overviewWidth, height: 1)
             }
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 0.4, perform: onEditColumns)
@@ -410,52 +413,66 @@ struct TravelPlanTable: View {
             .padding(.vertical, 6)
             .overlay(alignment: .leading) { zoomButtons }
             Divider().overlay(TravelInk.border)
-            // Trip 원본처럼 재생 헤드는 가운데에 고정하고 표가 그 아래로 흐른다: 가운데에 온 시각이 재생 시각이다.
+            // Trip 원본처럼 재생 헤드는 가운데에 고정하고 표가 그 아래로 흐른다. 오른쪽 끝에는 24시간 개요 막대를 둔다(TUX1215A02).
             GeometryReader { box in
+                let scrollWidth = max(0, box.size.width - Self.overviewWidth)
                 let half = box.size.height / 2
-                ScrollView {
-                    // 위아래로 반 화면씩 비워 0시와 24시도 가운데까지 온다.
-                    VStack(spacing: 0) {
-                        Color.clear.frame(height: half)
-                        dayBody
-                        Color.clear.frame(height: half)
+                HStack(spacing: 0) {
+                    ScrollView {
+                        // 위아래로 반 화면씩 비워 0시와 24시도 가운데까지 온다.
+                        VStack(spacing: 0) {
+                            Color.clear.frame(height: half)
+                            dayBody
+                            Color.clear.frame(height: half)
+                        }
                     }
-                }
-                .scrollPosition($position)
-                .simultaneousGesture(MagnifyGesture()
-                    .onChanged { value in
-                        let base = pinchBase ?? zoom
-                        if pinchBase == nil { pinchBase = base }
-                        let next = Self.pinched(from: base, magnification: value.magnification)
-                        if abs(next - zoom) > 0.001 { zoom = next }
+                    .frame(width: scrollWidth)
+                    .scrollPosition($position)
+                    .simultaneousGesture(MagnifyGesture()
+                        .onChanged { value in
+                            let base = pinchBase ?? zoom
+                            if pinchBase == nil { pinchBase = base }
+                            let next = Self.pinched(from: base, magnification: value.magnification)
+                            if abs(next - zoom) > 0.001 { zoom = next }
+                        }
+                        .onEnded { _ in pinchBase = nil })
+                    // 칸을 들어 올린 동안에는 스크롤을 멈춰, 손잡이를 끌 때 표가 대신 밀리지 않게 한다.
+                    .scrollDisabled(liftedID != nil || cellDragBase != nil)
+                    .onScrollGeometryChange(for: Int.self) { geometry in
+                        Self.scrubMinute(start: 0, translation: geometry.contentOffset.y, scale: zoom)
+                    } action: { _, minute in
+                        if didPlace, minute != playMinute {
+                            scrubbed = minute
+                            onScrub(minute)
+                        }
                     }
-                    .onEnded { _ in pinchBase = nil })
-                // 칸을 들어 올린 동안에는 스크롤을 멈춰, 손잡이를 끌 때 표가 대신 밀리지 않게 한다.
-                .scrollDisabled(liftedID != nil || cellDragBase != nil)
-                .onScrollGeometryChange(for: Int.self) { geometry in
-                    Self.scrubMinute(start: 0, translation: geometry.contentOffset.y, scale: zoom)
-                } action: { _, minute in
-                    if didPlace, minute != playMinute {
+                    .onChange(of: playMinute) { _, minute in
+                        guard didPlace, let minute, minute != scrubbed else { return }
+                        scrubbed = minute
+                        withAnimation(.snappy(duration: 0.25)) { position.scrollTo(y: CGFloat(minute) * minuteHeight) }
+                    }
+                    .overlay(alignment: .leading) { if let playMinute { playhead(playMinute, width: scrollWidth) } }
+                    .overlay(alignment: .bottom) {
+                        if let block = table.blocks.first(where: { $0.id == selectedID }) { selectionBar(block) }
+                    }
+                    // 배율을 바꿔도 보던 시각이 가운데에 남게 한다.
+                    .onChange(of: zoom) { _, _ in position.scrollTo(y: CGFloat(playMinute ?? table.focusMinute) * minuteHeight) }
+                    .task {
+                        // 처음 그린 뒤에 옮겨야 자리가 잡힌다. 그 전의 스크롤 보고(0시)는 재생 시각으로 치지 않는다.
+                        await Task.yield()
+                        position.scrollTo(y: CGFloat(playMinute ?? table.focusMinute) * minuteHeight)
+                        didPlace = true
+                    }
+                    TravelPlanOverviewRail(
+                        table: table, playMinute: playMinute,
+                        visibleMinutes: TravelPlanOverviewRail.visibleMinutes(viewportHeight: box.size.height, minuteHeight: minuteHeight),
+                        language: language
+                    ) { minute in
                         scrubbed = minute
                         onScrub(minute)
+                        withAnimation(.snappy(duration: 0.2)) { position.scrollTo(y: CGFloat(minute) * minuteHeight) }
                     }
-                }
-                .onChange(of: playMinute) { _, minute in
-                    guard didPlace, let minute, minute != scrubbed else { return }
-                    scrubbed = minute
-                    withAnimation(.snappy(duration: 0.25)) { position.scrollTo(y: CGFloat(minute) * minuteHeight) }
-                }
-                .overlay(alignment: .leading) { if let playMinute { playhead(playMinute, width: box.size.width) } }
-                .overlay(alignment: .bottom) {
-                    if let block = table.blocks.first(where: { $0.id == selectedID }) { selectionBar(block) }
-                }
-                // 배율을 바꿔도 보던 시각이 가운데에 남게 한다.
-                .onChange(of: zoom) { _, _ in position.scrollTo(y: CGFloat(playMinute ?? table.focusMinute) * minuteHeight) }
-                .task {
-                    // 처음 그린 뒤에 옮겨야 자리가 잡힌다. 그 전의 스크롤 보고(0시)는 재생 시각으로 치지 않는다.
-                    await Task.yield()
-                    position.scrollTo(y: CGFloat(playMinute ?? table.focusMinute) * minuteHeight)
-                    didPlace = true
+                    .frame(width: Self.overviewWidth)
                 }
             }
         }
@@ -667,36 +684,23 @@ struct TravelPlanTable: View {
         let end = block.endMinute + (isLifted ? moveMinutes + resizeMinutes : 0)
         let height = max(18, CGFloat(end - start) * minuteHeight)
         let missed = block.status == .skipped
+        let isSingle = table.columns.count == 1
+        let corner = height >= 26 ? TaptionCorner.small : Self.blockCorner
+        let card = TravelPlanCardDisplay.make(block, start: start, end: end, height: height, isLifted: isLifted, isTight: tightIDs.contains(block.id), language: language)
         // 겹친 칸은 열을 나눠 나란히(들어 올린 칸은 열 전체 폭).
         let lanes = isLifted ? 1 : max(1, block.laneCount)
         let laneWidth = (columnWidth - 4 - CGFloat(lanes - 1) * 2) / CGFloat(lanes)
         let laneX = isLifted ? 0 : CGFloat(block.lane) * (laneWidth + 2)
-        return VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 2) {
-                if block.status == .done { Image(systemName: "checkmark").font(.system(size: TravelPlanGlyph.mark, weight: .bold)) }
-                if block.status == .late { Image(systemName: "clock.badge.exclamationmark").font(.system(size: TravelPlanGlyph.micro)).foregroundStyle(TravelInk.actual) }
-                if tightIDs.contains(block.id) { Image(systemName: "figure.run").font(.system(size: TravelPlanGlyph.micro, weight: .bold)).foregroundStyle(TravelInk.actual) }
-                if block.hasNote { Image(systemName: "note.text").font(.system(size: TravelPlanGlyph.mark)).opacity(0.7) }
-                if block.spent > 0, height <= 46 || isLifted { Image(systemName: "wonsign.circle.fill").font(.system(size: TravelPlanGlyph.micro)).foregroundStyle(TravelInk.actual) }
-                if block.tripStatus == .booked, !block.isCancelled { Image(systemName: "checkmark.seal.fill").font(.system(size: TravelPlanGlyph.micro)).foregroundStyle(TripItemStatus.booked.tint) }
-                Text(block.title).font(.caption2.weight(TaptionWeight.heading)).strikethrough(block.isCancelled).lineLimit(height > 30 ? 2 : 1)
-            }
-            if block.isCancelled {
-                Text(language.text("취소됨", "Canceled")).font(.system(size: TravelPlanGlyph.micro, weight: .bold)).foregroundStyle(TravelInk.actual)
-            }
-            if height > 34 || isLifted {
-                Text(isLifted ? Self.clock(start) + "–" + Self.clock(end) : Self.clock(start)).font(.system(size: TravelPlanGlyph.micro).monospacedDigit()).opacity(0.75)
-            }
-            if let money = Self.money(spent: block.spent, planned: block.planned), height > 46, !isLifted {
-                Text((money.isPlanned ? "≈ " : "") + LedgerMoney.text(money.amount, language: language)).font(.system(size: TravelPlanGlyph.micro, weight: TaptionWeight.emphasis).monospacedDigit())
-                    .foregroundStyle(money.isPlanned ? TravelInk.plan.opacity(0.7) : TravelInk.actual).lineLimit(1).minimumScaleFactor(0.7)
-            }
-        }
-        .padding(3)
+        return cardBody(card, isSingle: isSingle, height: height)
+        .padding(.horizontal, isSingle ? 8 : 4)
+        .padding(.vertical, isSingle ? 4 : 3)
         .frame(width: laneWidth, height: height, alignment: .topLeading)
-        .background(isLifted ? Color.white : Self.tint(block.colorHex).opacity(block.isCancelled ? 0.3 : block.tripStatus == .tentative ? 0.5 : 1), in: RoundedRectangle(cornerRadius: Self.blockCorner, style: .continuous))
+        .background(isLifted ? Color.white : Self.tint(block.colorHex).opacity(block.isCancelled ? 0.3 : block.tripStatus == .tentative ? 0.5 : 1), in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+        .overlay(alignment: .leading) {
+            if card.isTight { Capsule().fill(TravelInk.actual).frame(width: 2.5).padding(.vertical, 3).padding(.leading, 2) }
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: Self.blockCorner, style: .continuous).stroke(
+            RoundedRectangle(cornerRadius: corner, style: .continuous).stroke(
                 Self.blockStroke(ink: missed ? TravelInk.actual : Self.ink(block.colorHex), isStrong: isLifted || selectedID == block.id || block.tripStatus == .booked || missed),
                 style: StrokeStyle(lineWidth: isLifted || selectedID == block.id ? 2.5 : block.tripStatus == .booked || missed ? 1.5 : 1, dash: block.tripStatus == .tentative ? [3, 3] : [])
             )
@@ -720,6 +724,39 @@ struct TravelPlanTable: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("travelPlanBlock-\(block.id)")
+    }
+
+    /// 확정 시안 ②(TUX1215A02): 카드는 장소와 비용만. 끌어 옮기는 중에만 시각 범위를 보인다.
+    @ViewBuilder
+    private func cardBody(_ card: TravelPlanCardDisplay, isSingle: Bool, height: CGFloat) -> some View {
+        let titleFont: Font = isSingle ? .caption.weight(TaptionWeight.heading) : .caption2.weight(TaptionWeight.heading)
+        if let range = card.timeRangeText {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(card.title).font(titleFont).strikethrough(card.isCancelled).lineLimit(1)
+                Text(range).font(.system(size: TravelPlanGlyph.micro).monospacedDigit()).opacity(0.75)
+            }
+        } else if card.showsInlineMoney {
+            HStack(spacing: 4) {
+                Text(card.title).font(titleFont).strikethrough(card.isCancelled).lineLimit(1)
+                Spacer(minLength: 2)
+                cardSubtitle(card)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(card.title).font(titleFont).strikethrough(card.isCancelled).lineLimit(height > 30 ? 2 : 1)
+                cardSubtitle(card)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func cardSubtitle(_ card: TravelPlanCardDisplay) -> some View {
+        if card.isCancelled {
+            Text(language.text("취소됨", "Canceled")).font(.system(size: TravelPlanGlyph.micro, weight: .bold)).foregroundStyle(TravelInk.actual)
+        } else if let moneyText = card.moneyText {
+            Text(moneyText).font(.system(size: TravelPlanGlyph.micro, weight: TaptionWeight.emphasis).monospacedDigit())
+                .foregroundStyle(card.isPlannedMoney ? TravelInk.plan.opacity(0.7) : TravelInk.actual).lineLimit(1).minimumScaleFactor(0.7)
+        }
     }
 
     /// 손잡이를 끈 거리만큼 옮긴 시각(1분 단위, 하루 안).
@@ -795,6 +832,83 @@ struct TravelPlanTable: View {
                     if changed != 0 { onResize(block, changed) }
                 })
             .accessibilityLabel(language.text("길이 바꾸기", "Change length"))
+    }
+}
+
+/// 세로 시간표 카드에 보일 최소 정보(장소 + 비용, 끌 때는 시각 범위)(TUX1215A02).
+struct TravelPlanCardDisplay: Equatable {
+    var title: String, moneyText: String?, isPlannedMoney: Bool, showsInlineMoney: Bool, timeRangeText: String?, isCancelled: Bool, isTight: Bool
+
+    @MainActor
+    static func make(_ block: TravelPlanTableModel.Block, start: Int, end: Int, height: CGFloat, isLifted: Bool, isTight: Bool, language: MapHomeLanguage) -> Self {
+        let money = TravelPlanTable.money(spent: block.spent, planned: block.planned)
+        let moneyText = money.map { ($0.isPlanned ? "≈ " : "") + LedgerMoney.text($0.amount, language: language) }
+        return Self(
+            title: block.title, moneyText: moneyText, isPlannedMoney: money?.isPlanned ?? false,
+            showsInlineMoney: !isLifted && height < 42 && (moneyText != nil || block.isCancelled),
+            timeRangeText: isLifted ? TravelQuickEntrySheet.clock(start) + "–" + TravelQuickEntrySheet.clock(end) : nil,
+            isCancelled: block.isCancelled, isTight: isTight
+        )
+    }
+}
+
+/// 세로 시간표 오른쪽의 24시간 막대(TUX1215A02): 하루 전체의 계획·실제·지금 선·보는 구간을 보이고, 누르거나 끌어 그 시각으로 옮긴다.
+struct TravelPlanOverviewRail: View {
+    let table: TravelPlanTableModel
+    let playMinute: Int?
+    let visibleMinutes: Int
+    let language: MapHomeLanguage
+    let onJump: (Int) -> Void
+    private static let verticalInset: CGFloat = 6
+
+    nonisolated static func minute(atY y: CGFloat, height: CGFloat) -> Int {
+        let usable = height - 6 * 2
+        guard usable > 0 else { return 0 }
+        let ratio = min(max((y - 6) / usable, 0), 1)
+        return min(1_439, max(0, Int((ratio * 1_440).rounded(.down))))
+    }
+
+    nonisolated static func visibleMinutes(viewportHeight: CGFloat, minuteHeight: CGFloat) -> Int {
+        guard minuteHeight > 0, viewportHeight > 0 else { return 240 }
+        return min(1_440, max(30, Int((viewportHeight / minuteHeight).rounded())))
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            Canvas { context, size in
+                let top = Self.verticalInset, span = max(1, size.height - top * 2), barWidth = max(3, (size.width - 6) / 2)
+                func y(_ minute: Int) -> CGFloat { top + span * CGFloat(minute) / 1_440 }
+                func hLine(_ minute: Int, inset: CGFloat, color: Color, width: CGFloat) {
+                    var path = Path(); path.move(to: CGPoint(x: inset, y: y(minute))); path.addLine(to: CGPoint(x: size.width - inset, y: y(minute)))
+                    context.stroke(path, with: .color(color), lineWidth: width)
+                }
+                for hour in [6, 12, 18] { hLine(hour * 60, inset: 2, color: TravelInk.border.opacity(0.7), width: 0.5) }
+                if let playMinute {
+                    let start = max(0, playMinute - visibleMinutes / 2), end = min(1_440, playMinute + visibleMinutes / 2)
+                    let band = CGRect(x: 1, y: y(start), width: max(1, size.width - 2), height: max(4, y(end) - y(start)))
+                    context.fill(Path(roundedRect: band, cornerRadius: 3), with: .color(TravelInk.primary.opacity(0.24)))
+                }
+                for block in table.blocks {
+                    let rect = CGRect(x: 2, y: y(block.startMinute), width: barWidth, height: max(2, y(block.endMinute) - y(block.startMinute)))
+                    let alpha = block.isCancelled ? 0.2 : block.tripStatus == .tentative ? 0.35 : 0.85
+                    context.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(TravelPlanTable.ink(block.colorHex).opacity(alpha)))
+                }
+                for record in table.actuals {
+                    let rect = CGRect(x: 4 + barWidth, y: y(record.startMinute), width: barWidth, height: max(2, y(record.endMinute) - y(record.startMinute)))
+                    context.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(TravelInk.actual.opacity(record.isMove ? 0.45 : 0.9)))
+                }
+                if let now = table.nowMinute { hLine(now, inset: 1, color: TravelInk.actual, width: 1.5) }
+                if let playMinute { hLine(playMinute, inset: 1, color: TravelInk.plan, width: 2) }
+            }
+            .background(TravelInk.planTint)
+            .overlay(alignment: .leading) { Rectangle().fill(TravelInk.border).frame(width: 0.5) }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { onJump(Self.minute(atY: $0.location.y, height: proxy.size.height)) })
+        }
+        .accessibilityElement()
+        .accessibilityLabel(language.text("24시간 시간 막대", "24-hour overview bar"))
+        .accessibilityValue(playMinute.map { TravelQuickEntrySheet.clock($0) } ?? "")
+        .accessibilityIdentifier("travelPlanOverviewRail")
     }
 }
 

@@ -371,6 +371,11 @@ struct TravelPlanHistory: Equatable {
         var group: [Step] = []
         /// 캘린더 고정 일정도 함께 옮긴 걸음(묻고 옮김, 대표 결정 2026-11-18). 되돌릴 때도 함께 옮긴다.
         var includesFixed = false
+        /// 카드 편집 판에서 속성(제목·시각·장소·비용·메모·색)을 고친 걸음(TUX1215A02).
+        struct Edit: Equatable {
+            var before: TravelTripItem, beforePlace: TravelItemPlace?, after: TravelTripItem, afterPlace: TravelItemPlace?
+        }
+        var edit: Edit?
 
         var inverse: Step {
             var step = self
@@ -378,7 +383,16 @@ struct TravelPlanHistory: Equatable {
             step.resize = -resize
             step.exists = exists.map { !$0 }
             step.group = group.reversed().map(\.inverse)
+            step.edit = edit.map { Edit(before: $0.after, beforePlace: $0.afterPlace, after: $0.before, afterPlace: $0.beforePlace) }
             return step
+        }
+
+        /// 카드 편집 판에서 고친 걸음(TUX1215A02).
+        static func edited(before: TravelTripItem, beforePlace: TravelItemPlace?, after: TravelTripItem, afterPlace: TravelItemPlace?) -> Step {
+            Step(
+                tripID: after.tripID, itemID: after.itemID, move: 0, resize: 0, summary: "✎ " + after.title,
+                edit: Edit(before: before, beforePlace: beforePlace, after: after, afterPlace: afterPlace)
+            )
         }
 
         /// 코스 순서를 바꿔 여러 일정의 시각이 함께 옮겨진 걸음. 옮겨진 것이 없으면 nil.
@@ -445,10 +459,18 @@ extension AppModel {
         return steps.count == 1 ? last : TravelPlanHistory.Step(tripID: tripID, itemID: "", move: 0, resize: 0, summary: last.summary, group: steps)
     }
 
-    /// 되돌리기·다시 하기에서 나온 한 걸음을 저장소에 반영한다: 넣기·지우기면 일정을 되살리거나 지우고, 아니면 시각을 옮긴다.
+    /// 되돌리기·다시 하기에서 나온 한 걸음을 저장소에 반영한다: 넣기·지우기면 일정을 되살리거나 지우고, 속성 편집이면 전/후 값으로, 아니면 시각을 옮긴다.
     func applyTravelHistory(_ step: TravelPlanHistory.Step) async {
         if !step.group.isEmpty {
             for part in step.group { await applyTravelHistory(part) }
+        } else if let edit = step.edit {
+            let target = edit.after
+            _ = await updateTripItem(
+                tripID: target.tripID, itemID: target.itemID, kind: TripImportItem.Kind(rawValue: target.kind) ?? .other,
+                title: target.title, start: target.start, end: target.end,
+                place: edit.afterPlace, replacesPlace: edit.beforePlace != edit.afterPlace,
+                note: target.note ?? "", style: (target.colorHex, target.plannedSpendKRW)
+            )
         } else if let exists = step.exists, let item = step.item {
             _ = exists ? await restoreTripItem(item, place: step.place) : await deleteTripItem(tripID: step.tripID, itemID: step.itemID)
         } else if step.move != 0 {

@@ -221,7 +221,7 @@ enum TripSharePlanEditor {
             return true
         }
         let parts = step.group.isEmpty ? [step] : step.group
-        guard parts.allSatisfy({ $0.group.isEmpty && $0.exists == nil && $0.resize == 0 }) else { return false }
+        guard parts.allSatisfy({ $0.group.isEmpty && $0.exists == nil && $0.edit == nil && $0.resize == 0 }) else { return false }
         var moves: [String: TimeInterval] = [:]
         for part in parts where part.move != 0 { moves[part.itemID, default: 0] += TimeInterval(part.move * 60) }
         guard !moves.isEmpty, let moved = moved(model, tripID: step.tripID, moves: moves) else { return false }

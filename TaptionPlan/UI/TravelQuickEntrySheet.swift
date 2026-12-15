@@ -1,6 +1,45 @@
 import SwiftUI
 import TaptionPlanStore
 
+/// 카드 편집 판의 직전 값 되돌리기 묶음(TUX1215A02).
+struct TravelQuickEntryUndo: Equatable {
+    struct State: Equatable {
+        var text: String
+        var kind: TripImportItem.Kind
+        var startMinute: Int
+        var duration: Int
+        var place: TravelItemPlace?
+        var note: String
+        var colorHex: String?
+        var plannedSpend: String
+    }
+
+    private(set) var initial: State?
+    private(set) var committed: State?
+    private(set) var stack: [State] = []
+
+    var canUndo: Bool { !stack.isEmpty }
+    var hasNetChange: Bool { initial != nil && committed != nil && initial != committed }
+
+    mutating func begin(_ state: State) {
+        initial = state
+        committed = state
+        stack = []
+    }
+
+    mutating func recordSave(_ next: State) {
+        guard let previous = committed, previous != next else { return }
+        stack.append(previous)
+        committed = next
+    }
+
+    mutating func popUndo() -> State? {
+        guard let previous = stack.popLast() else { return nil }
+        committed = previous
+        return previous
+    }
+}
+
 /// 여행 일정 편집기(TVQ1112A01 → TVU1113A01에서 Trip 편집기 순서로): 종류·제목 → 미리보기 카드·메모 → 시작/종료 슬라이더 → 장소. 저장하면 닫힌다. 넣기와 고치기가 같은 화면이다.
 struct TravelQuickEntrySheet: View {
     struct Target: Identifiable {
@@ -94,6 +133,12 @@ struct TravelQuickEntrySheet: View {
     @State private var plannedSpend = ""
     /// 고칠 때 연 순간의 값(TUX1206A01). 바뀌면 저장 단추 없이 바로 저장한다.
     @State private var opened: String?
+    /// 마지막으로 저장한 장소. 장소를 바꿨다 원래대로 되돌릴 때도 정확히 반영한다(TUX1215A02).
+    @State private var lastSavedPlace: TravelItemPlace?
+    /// 바꾼 직후 「되돌리기」 하나를 위한 편집 이력(TUX1215A02).
+    @State private var undo = TravelQuickEntryUndo()
+    /// 지우기·복제·날짜 이동으로 닫힐 때는 닫힘 자동 저장을 건너뛴다.
+    @State private var didExitWithAction = false
     /// 종류·색·메모 칸을 펼쳤는지. 기본은 접어 위치·시간·비용만 보인다.
     @State private var showsDetails = false
 
@@ -160,20 +205,23 @@ struct TravelQuickEntrySheet: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(TravelInk.land)
+        .safeAreaInset(edge: .bottom) {
+            if isEditing, undo.canUndo { undoBanner }
+        }
+        .animation(.snappy(duration: 0.2), value: undo.canUndo)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.light)
         .onAppear(perform: prepare)
-        // 고칠 때는 저장 단추가 없다: 손을 멈추고 0.6초 뒤 바뀐 것만 저장한다(TUX1206A01).
+        .onDisappear(perform: finishEditingOnDisappear)
+        // 고칠 때는 저장 단추가 없다: 손을 멈추고 0.45초 뒤 바뀐 것만 바로 저장한다(TUX1206A01·TUX1215A02).
         .task(id: signature) {
             guard isEditing, let opened, opened != signature else { return }
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await Task.sleep(for: .milliseconds(450))
             // 앞 저장이 아직 돌면 끝나기를 기다린다. 기다리지 않으면 이 마지막 고침이 저장되지 않는다.
             while isSaving, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
             guard !Task.isCancelled, self.opened != signature else { return }
-            // 보낸 값을 적어 둔다: 저장하는 동안 더 고치면 그 값은 다음 차례(새 id의 task)가 저장한다.
-            let submitted = signature
-            if await save(closes: false) { self.opened = submitted }
+            await commitAutoSave()
         }
         .tripSharePlanEditing(target.editing, language: language)
         .onChange(of: text) { _, value in read(value) }
@@ -487,12 +535,45 @@ struct TravelQuickEntrySheet: View {
         .scrollIndicators(.hidden)
     }
 
+    /// 바꾼 직후 뜨는 「저장됨 · 되돌리기」 띠(TUX1215A02).
+    private var undoBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(TravelInk.aiText)
+            Text(language.text("저장됨", "Saved")).font(.footnote.weight(.medium)).foregroundStyle(TravelInk.plan)
+            Spacer(minLength: 0)
+            Button { Task { await undoLastEdit() } } label: {
+                Label(language.text("되돌리기", "Undo"), systemImage: "arrow.uturn.backward")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 12).frame(height: TaptionControl.chip)
+                    .foregroundStyle(TravelInk.plan)
+                    .background(TravelInk.primary.opacity(0.45), in: Capsule())
+                    .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+            }
+            .buttonStyle(.plain)
+            .disabled(isSaving)
+            .accessibilityIdentifier("travelEntryUndo")
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(TravelInk.panel, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
+        .shadow(color: Color.tpShadow.opacity(0.06), radius: 8, y: 3)
+        .padding(.horizontal, 14).padding(.bottom, 8)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .accessibilityIdentifier("travelEntryUndoBanner")
+    }
+
     /// 제목 칸. 「점심 12시 1시간」처럼 쓰면 시각·길이·종류를 읽어 아래에 옮긴다. 리턴으로 저장.
     private var titleField: some View {
         TextField(language.text("이름 (예: 점심 12시 1시간)", "Name (e.g. lunch 12:30 1h)"), text: $text)
             .focused($isTitleFocused)
             .submitLabel(.done)
-            .onSubmit { Task { await save() } }
+            .onSubmit {
+                if isEditing {
+                    Task { await commitAutoSave() }
+                } else {
+                    Task { await save() }
+                }
+            }
             .padding(.horizontal, 10).frame(height: 44)
             .background(Color.white, in: RoundedRectangle(cornerRadius: TaptionCorner.medium))
             .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium).stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
@@ -501,16 +582,23 @@ struct TravelQuickEntrySheet: View {
 
     // MARK: 움직임
 
-    /// 저장할 값을 한 줄로 묶은 것. 고칠 때 바뀌었는지 본다.
-    private var signature: String {
-        [text, kind.rawValue, "\(startMinute)", "\(duration)", place?.name ?? "", place.map { "\($0.latitude),\($0.longitude)" } ?? "", note, colorHex ?? "", plannedSpend]
+    private var currentState: TravelQuickEntryUndo.State {
+        .init(text: text, kind: kind, startMinute: startMinute, duration: duration, place: place, note: note, colorHex: colorHex, plannedSpend: plannedSpend)
+    }
+
+    private static func signature(of state: TravelQuickEntryUndo.State) -> String {
+        [state.text, state.kind.rawValue, "\(state.startMinute)", "\(state.duration)", state.place?.name ?? "", state.place.map { "\($0.latitude),\($0.longitude)" } ?? "", state.note, state.colorHex ?? "", state.plannedSpend]
             .joined(separator: "\u{1F}")
     }
+
+    /// 저장할 값을 한 줄로 묶은 것. 고칠 때 바뀌었는지 본다.
+    private var signature: String { Self.signature(of: currentState) }
 
     private func prepare() {
         kind = target.kind
         startMinute = target.startMinute
         place = target.place
+        lastSavedPlace = target.place
         note = target.editing?.note ?? ""
         colorHex = target.editing?.colorHex
         plannedSpend = target.editing?.plannedSpendKRW.map { String(Int($0)) } ?? ""
@@ -519,7 +607,11 @@ struct TravelQuickEntrySheet: View {
             duration = max(5, Int(item.end.timeIntervalSince(item.start) / 60))
             isDurationChosen = true
             // 바뀐 값이 옮겨진 다음 차례에 연 순간을 적는다.
-            Task { @MainActor in opened = signature }
+            Task { @MainActor in
+                let initial = currentState
+                undo.begin(initial)
+                opened = Self.signature(of: initial)
+            }
         } else {
             duration = target.duration ?? TravelQuickEntry.defaultDuration(kind: kind.rawValue)
             isDurationChosen = target.duration != nil
@@ -544,29 +636,93 @@ struct TravelQuickEntrySheet: View {
         if let found = next.kind.flatMap(TripImportItem.Kind.init(rawValue:)), next.kind != parsed.kind { choose(found) }
     }
 
+    /// 고치는 중 바뀐 값을 바로 저장하고, 「되돌리기」 하나를 띄운다(TUX1215A02).
+    private func commitAutoSave() async {
+        guard isEditing, let opened, opened != signature else { return }
+        let draft = currentState
+        let submitted = Self.signature(of: draft)
+        if await saveState(draft, closes: false) {
+            self.opened = submitted
+            lastSavedPlace = draft.place
+            undo.recordSave(draft)
+        }
+    }
+
+    /// 방금 저장한 변경을 바로 직전 값으로 되돌린다(TUX1215A02).
+    private func undoLastEdit() async {
+        guard !isSaving, let previous = undo.popUndo() else { return }
+        let restoredSignature = Self.signature(of: previous)
+        opened = restoredSignature
+        text = previous.text
+        kind = previous.kind
+        startMinute = previous.startMinute
+        duration = previous.duration
+        place = previous.place
+        note = previous.note
+        colorHex = previous.colorHex
+        plannedSpend = previous.plannedSpend
+        if await saveState(previous, closes: false) {
+            lastSavedPlace = previous.place
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    /// 판을 내릴 때 대기 중인 변경이 있으면 놓치지 않고 저장하고, 순 변경이 있으면 계획표 되돌리기에 1걸음 남긴다(TUX1215A02).
+    private func finishEditingOnDisappear() {
+        guard isEditing, !didExitWithAction, let initialItem = target.editing else { return }
+        let initialPlace = target.place
+        let draft = currentState
+        let pendingSave = opened != nil && opened != Self.signature(of: draft)
+        let model = self.model, onHistory = self.onHistory, dayKey = target.dayKey, offset = target.offsetSeconds, previousPlace = lastSavedPlace
+        if pendingSave {
+            Task { @MainActor in
+                let title = TravelQuickEntry.parse(draft.text).title
+                let start = Self.date(dayKey: dayKey, minute: draft.startMinute, offsetSeconds: offset)
+                let end = start.addingTimeInterval(TimeInterval(draft.duration * 60))
+                let ok = await TripSharePlanEditor.updateItem(
+                    model: model, tripID: initialItem.tripID, itemID: initialItem.itemID, kind: draft.kind, title: title, start: start, end: end,
+                    place: draft.place, replacesPlace: draft.place != previousPlace, note: draft.note, style: (draft.colorHex, Double(draft.plannedSpend))
+                )
+                guard ok, let after = (model.settings.travelTripItems ?? []).first(where: { $0.tripID == initialItem.tripID && $0.itemID == initialItem.itemID }) else { return }
+                if after != initialItem || draft.place != initialPlace {
+                    onHistory(.edited(before: initialItem, beforePlace: initialPlace, after: after, afterPlace: draft.place))
+                }
+            }
+        } else if undo.hasNetChange, let after = (model.settings.travelTripItems ?? []).first(where: { $0.tripID == initialItem.tripID && $0.itemID == initialItem.itemID }) {
+            if after != initialItem || previousPlace != initialPlace {
+                onHistory(.edited(before: initialItem, beforePlace: initialPlace, after: after, afterPlace: previousPlace))
+            }
+        }
+    }
+
     @discardableResult
     private func save(closes: Bool = true) async -> Bool {
+        await saveState(currentState, closes: closes)
+    }
+
+    @discardableResult
+    private func saveState(_ draft: TravelQuickEntryUndo.State, closes: Bool) async -> Bool {
         guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
-        let title = TravelQuickEntry.parse(text).title
+        let title = TravelQuickEntry.parse(draft.text).title
         let offsets = newOffsets
-        let start = Self.date(dayKey: target.dayKey, minute: startMinute, offsetSeconds: offsets.start)
+        let start = Self.date(dayKey: target.dayKey, minute: draft.startMinute, offsetSeconds: offsets.start)
         // 길이는 실제 비행·이동 시간이다. 끝은 시작에서 그만큼 뒤의 같은 순간이고, 비행이면 도착지 시차로 읽힌다.
-        let end = start.addingTimeInterval(TimeInterval(duration * 60))
+        let end = start.addingTimeInterval(TimeInterval(draft.duration * 60))
         if let item = target.editing {
             didFail = !(await TripSharePlanEditor.updateItem(
-                model: model, tripID: item.tripID, itemID: item.itemID, kind: kind, title: title, start: start, end: end,
-                place: place, replacesPlace: place != target.place, note: note, style: (colorHex, Double(plannedSpend))
+                model: model, tripID: item.tripID, itemID: item.itemID, kind: draft.kind, title: title, start: start, end: end,
+                place: draft.place, replacesPlace: draft.place != lastSavedPlace, note: draft.note, style: (draft.colorHex, Double(draft.plannedSpend))
             ))
         } else {
             let itemID = await TripSharePlanEditor.addItem(
-                model: model, tripID: target.tripID, kind: kind, title: title, start: start, end: end, offsetSeconds: offsets.start, endOffsetSeconds: offsets.end, place: place, note: note,
-                colorHex: colorHex, plannedSpendKRW: Double(plannedSpend), parentItemID: target.parentItemID
+                model: model, tripID: target.tripID, kind: draft.kind, title: title, start: start, end: end, offsetSeconds: offsets.start, endOffsetSeconds: offsets.end, place: draft.place, note: draft.note,
+                colorHex: draft.colorHex, plannedSpendKRW: Double(draft.plannedSpend), parentItemID: target.parentItemID
             )
             didFail = itemID == nil
             if let added = (model.settings.travelTripItems ?? []).first(where: { $0.tripID == target.tripID && $0.itemID == itemID }) {
-                onHistory(.existence(added, place: place, exists: true))
+                onHistory(.existence(added, place: draft.place, exists: true))
             }
         }
         // Trip 원본처럼 저장하면 닫힌다. 고치는 중 바로 저장할 때는 열어 둔다.
@@ -583,7 +739,10 @@ struct TravelQuickEntrySheet: View {
             start: item.end, end: item.end.addingTimeInterval(length), offsetSeconds: item.endOffsetSeconds
         )
         didFail = added == nil
-        if !didFail { dismiss() }
+        if !didFail {
+            didExitWithAction = true
+            dismiss()
+        }
     }
 
     private func shiftDay(_ days: Int) async {
@@ -595,13 +754,19 @@ struct TravelQuickEntrySheet: View {
             fixedQuestion = .init(count: fixed) {
                 Task { @MainActor in
                     didFail = !(await model.moveTripItem(tripID: item.tripID, itemID: item.itemID, by: delta, includingFixed: true))
-                    if !didFail { dismiss() }
+                    if !didFail {
+                        didExitWithAction = true
+                        dismiss()
+                    }
                 }
             }
             return
         }
         didFail = !(await TripSharePlanEditor.moveItem(model: model, tripID: item.tripID, itemID: item.itemID, by: delta))
-        if !didFail { dismiss() }
+        if !didFail {
+            didExitWithAction = true
+            dismiss()
+        }
     }
 
     private func remove() async {
@@ -609,6 +774,7 @@ struct TravelQuickEntrySheet: View {
         let step = await TripSharePlanEditor.deleteItem(model: model, tripID: item.tripID, itemID: item.itemID)
         didFail = step == nil
         if let step {
+            didExitWithAction = true
             onHistory(step)
             dismiss()
         }
