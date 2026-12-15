@@ -113,7 +113,7 @@ for check in data["checks"]:
     print(f"[{'OK  ' if check['ok'] else 'FAIL'}] {check['check']}: {check['detail']}")
 PY
 
-# 번들 네 곳의 버전이 같은지 확인한다(AGENTS.md 규칙).
+# 번들 다섯 곳(앱·위젯·공유·Watch·Watch 위젯)의 버전이 같은지 확인한다(AGENTS.md 규칙, REL1214A01).
 read_plist_version() {
   "$PLIST_BUDDY" -c "Print :CFBundleVersion" "$1" 2>/dev/null || echo "MISSING"
 }
@@ -148,7 +148,7 @@ PBX_MISMATCH=$(grep -o 'CURRENT_PROJECT_VERSION = [0-9]*' "$PROJECT/project.pbxp
 if [[ -n "$PBX_MISMATCH" ]]; then
   fail "project.pbxproj의 CURRENT_PROJECT_VERSION(${PBX_MISMATCH})이 Info.plist(${CURRENT_BUILD})와 다릅니다."
 fi
-printf '  네 제품 번들 + project.pbxproj 모두 %s 로 일치\n' "$CURRENT_BUILD"
+printf '  %s개 제품 번들 + project.pbxproj 모두 %s 로 일치\n' "${#VERSIONS[@]}" "$CURRENT_BUILD"
 
 if [[ "$ALLOW_DIRTY" -eq 0 ]]; then
   if [[ -n "$(git status --porcelain)" ]]; then
@@ -331,7 +331,7 @@ fi
 [[ "$MISMATCH" -eq 0 ]] || fail "산출물 번들 버전이 ${TARGET_BUILD}과 다릅니다."
 printf '  %s개 번들 모두 %s\n' "$FOUND_BUNDLES" "$TARGET_BUILD"
 
-# 앱·위젯·Watch·Watch 위젯 네 제품이 모두 산출물에 있어야 한다(WCH1105A01).
+# 앱·위젯·공유·Watch·Watch 위젯 다섯 제품이 모두 산출물에 있어야 한다(WCH1105A01, REL1214A01).
 MISSING_PRODUCTS=""
 while IFS=$'\t' read -r name bundle_id; do
   [[ -z "$bundle_id" ]] && continue
@@ -394,4 +394,5 @@ printf '  처리 상태: VALID\n'
 printf '  내부 그룹 연결: 확인\n'
 printf '  보고서: %s\n' "${LOG_DIR}/testflight-report.json"
 printf '  로그: %s\n' "$LOG_DIR"
-printf '\n빌드 번호 변경분은 커밋해야 합니다: git add -A && git commit\n'
+COMMIT_PATHS="$PROJECT/project.pbxproj $(printf '%s' "$PRODUCT_PLISTS" | tr '\n' ' ' | sed 's/[[:space:]]*$//')"
+printf '\n빌드 번호 변경분은 경로를 지정해 커밋해야 합니다: git add %s && git commit\n' "$COMMIT_PATHS"

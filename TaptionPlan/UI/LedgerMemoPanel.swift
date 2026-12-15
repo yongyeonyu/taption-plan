@@ -150,7 +150,9 @@ struct LedgerMemoHeader: View {
                 HStack(spacing: 0) {
                     Button { LedgerPresenter.shared.isPresented = true } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: "wonsign.circle.fill").foregroundStyle(Color.tpAccent)
+                            Image(systemName: "wonsign.circle.fill")
+                                .foregroundStyle(Color.tpAccent)
+                                .accessibilityHidden(true)
                             // 좁은 화면·재생 중 날짜가 붙으면 금액을 줄여 끝까지 보이게 한다(DEV1206S01).
                             // 오늘 금액은 아래 지출 칸과 같게 되도록 끝까지 그대로 두고, 이번 달부터 줄인다.
                             ViewThatFits(in: .horizontal) {
@@ -172,7 +174,7 @@ struct LedgerMemoHeader: View {
                         Image(systemName: "plus")
                             .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
                             .foregroundStyle(Color.tpAccent)
-                            .frame(width: 40)
+                            .frame(width: 44)
                             .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
                     }
@@ -185,13 +187,16 @@ struct LedgerMemoHeader: View {
                     Rectangle().fill(Color.tpLine).frame(height: TaptionBorder.width).padding(.horizontal, 10)
                     Button(action: onDaySummary) {
                         HStack(spacing: 6) {
-                            Image(systemName: "sun.max.fill").foregroundStyle(Color.tpAccent)
+                            Image(systemName: "sun.max.fill")
+                                .foregroundStyle(Color.tpAccent)
+                                .accessibilityHidden(true)
                             Text(daySummary).lineLimit(1).minimumScaleFactor(0.8).monospacedDigit()
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
                                 .foregroundStyle(Color.tpInk.opacity(0.55))
                                 .frame(width: 40)
+                                .accessibilityHidden(true)
                         }
                         .padding(.leading, 12)
                         .padding(.vertical, 7)
@@ -292,12 +297,14 @@ struct LedgerMemoCard: View {
         HStack(alignment: .top, spacing: 10) {
             if let toll = LedgerToll.kind(for: entry) {
                 LedgerTollIcon(toll: toll, size: 24).frame(width: 26, height: 26)
+                    .accessibilityHidden(true)
             } else {
                 Image(systemName: entry.category.symbol)
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
                     .foregroundStyle(Color.tpAccent)
                     .frame(width: 26, height: 26)
                     .background(Color.white.opacity(0.9), in: Circle())
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.title)
@@ -501,6 +508,7 @@ struct MapHomeTodoScheduleCard: View {
                 .foregroundStyle(Color.tpReferenceBlue)
                 .frame(width: 26, height: 26)
                 .background(Color.white.opacity(0.9), in: Circle())
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.tp(13, .medium))

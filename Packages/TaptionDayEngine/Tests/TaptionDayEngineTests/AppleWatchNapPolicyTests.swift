@@ -186,4 +186,38 @@ final class AppleWatchNapPolicyTests: XCTestCase {
         XCTAssertTrue(result.contains { $0.id == edited.id })
         XCTAssertTrue(result.contains { $0.source == .appleWatch && $0.categoryID == "sleep" })
     }
+
+    /// REV1117A03: HealthKit 수면과 1분만 겹친 자동 기록은 잘린 나머지가 원래 ID를 유지하므로 coveredAutomaticIDs에서 제외해 수동 교정을 보존하고,
+    /// 수면이 기록 전체를 완전히 덮을 때만 coveredAutomaticIDs에 포함한다.
+    func testPartialSleepOverlapPreservesManualCorrectionWhileFullCoverMarksCovered() {
+        let all = sessions([watch(1, 7)])
+        let partial = ActualRecord(
+            planID: nil,
+            title: "활동",
+            categoryID: "activity",
+            startedAt: day.addingTimeInterval(0),
+            endedAt: day.addingTimeInterval(hour + 60),
+            source: .motion,
+            behavior: "walking",
+            modelVersion: "classifier-v1"
+        )
+        let fullyCovered = ActualRecord(
+            planID: nil,
+            title: "활동",
+            categoryID: "activity",
+            startedAt: day.addingTimeInterval(2 * hour),
+            endedAt: day.addingTimeInterval(3 * hour),
+            source: .motion,
+            behavior: "stationary",
+            modelVersion: "classifier-v1"
+        )
+        let covered = SleepActualReconciliationEngine.coveredAutomaticIDs(
+            in: [partial, fullyCovered],
+            by: all,
+            inside: daySpan,
+            asOf: daySpan.end
+        )
+        XCTAssertFalse(covered.contains(partial.id), "1분 부분 겹침은 수동 교정을 지우지 않는다")
+        XCTAssertTrue(covered.contains(fullyCovered.id), "완전히 덮인 기록만 covered로 본다")
+    }
 }

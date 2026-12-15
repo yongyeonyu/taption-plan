@@ -26,12 +26,18 @@ public enum SleepActualReconciliationEngine: Sendable {
         )
         guard !sleepSpans.isEmpty else { return [] }
         return Set(actuals.compactMap { actual in
-            guard shouldTrim(actual),
-                  let overlap = sleepOverlap(
-                      actual.span(asOf: date),
-                      with: sleepSpans
-                  ),
+            guard shouldTrim(actual) else { return nil }
+            let actualSpan = actual.span(asOf: date)
+            guard let overlap = sleepOverlap(actualSpan, with: sleepSpans),
                   overlap.duration > 0 else {
+                return nil
+            }
+            // 부분 겹침이면 잘린 나머지가 원래 ID를 유지하므로 수동 교정을 보존하고,
+            // 수면이 기록 전체를 덮어 기록 자체가 사라질 때만 covered로 본다(REV1117A03).
+            guard ActualIntervalMergeEngine.subtracting(
+                sleepSpans,
+                from: actualSpan
+            ).isEmpty else {
                 return nil
             }
             return actual.id

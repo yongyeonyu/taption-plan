@@ -238,14 +238,51 @@ struct OpenScreenIntent: AppIntent {
 @MainActor
 enum SiriInbox {
     struct Memo: Codable, Equatable, Sendable {
+        var id: UUID
         var text: String
         var at: Date
+
+        init(id: UUID = UUID(), text: String, at: Date) {
+            self.id = id
+            self.text = text
+            self.at = at
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case id, text, at
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.id = (try? container.decodeIfPresent(UUID.self, forKey: .id)) ?? UUID()
+            self.text = try container.decode(String.self, forKey: .text)
+            self.at = try container.decode(Date.self, forKey: .at)
+        }
+    }
+
+    private actor DrainGate {
+        private var busy = false
+        func tryAcquire() -> Bool {
+            guard !busy else { return false }
+            busy = true
+            return true
+        }
+        func release() { busy = false }
     }
 
     static let key = "siriInboxMemos"
+    private static let drainGate = DrainGate()
 
     static func pending(_ defaults: UserDefaults = .standard) -> [Memo] {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Memo].self, from: $0) } ?? []
+    }
+
+    private static func save(_ list: [Memo], to defaults: UserDefaults) {
+        if list.isEmpty {
+            defaults.removeObject(forKey: key)
+        } else if let data = try? JSONEncoder().encode(Array(list.suffix(50))) {
+            defaults.set(data, forKey: key)
+        }
     }
 
     /// 떠 있는 앱이 있으면 AI 메모와 같은 길(가계부 잇기 포함)로 바로, 없으면 쌓아 둔다.
@@ -256,15 +293,27 @@ enum SiriInbox {
         }
         var list = pending(defaults)
         list.append(Memo(text: text, at: at))
-        if let data = try? JSONEncoder().encode(Array(list.suffix(50))) { defaults.set(data, forKey: key) }
+        save(list, to: defaults)
     }
 
-    /// 앱이 준비되면 부른다.
+    /// 앱이 준비되면 부른다. 받은함을 먼저 비우지 않고 반영에 성공한 항목만 하나씩 제거한다(REV1117A03).
     static func drain(into model: AppModel, defaults: UserDefaults = .standard) async {
-        let list = pending(defaults)
-        guard !list.isEmpty, model.isBootstrapped else { return }
-        defaults.removeObject(forKey: key)
-        for memo in list { _ = await model.applyAssistantAction(.addMemo(text: memo.text, at: memo.at)) }
+        guard model.isBootstrapped, await drainGate.tryAcquire() else { return }
+        let snapshot = pending(defaults)
+        guard !snapshot.isEmpty else {
+            await drainGate.release()
+            return
+        }
+        // 구 형식(id 없는 항목)이 있었으면 안정된 ID로 먼저 저장해 개별 제거가 정확히 맞도록 한다.
+        save(snapshot, to: defaults)
+        for memo in snapshot {
+            let result = await model.applyAssistantAction(.addMemo(text: memo.text, at: memo.at))
+            guard result.reason == nil || result.reason == "memo_too_long" else { continue }
+            var current = pending(defaults)
+            current.removeAll { $0.id == memo.id }
+            save(current, to: defaults)
+        }
+        await drainGate.release()
     }
 }
 

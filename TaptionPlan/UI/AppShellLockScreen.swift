@@ -209,6 +209,7 @@ struct AppLockPINSheet: View {
     let languageRawValue: String
     @State private var pin = ""
     @State private var validationMessage: String?
+    @State private var isUnlocking = false
 
     private var displayedError: String? {
         validationMessage ?? errorMessage
@@ -261,12 +262,18 @@ struct AppLockPINSheet: View {
     }
 
     private func unlock() {
-        do {
-            try model.unlockApp(withPIN: pin)
-            dismiss()
-        } catch {
-            pin = ""
-            validationMessage = error.localizedDescription
+        guard !isUnlocking else { return }
+        let candidate = pin
+        isUnlocking = true
+        Task {
+            defer { isUnlocking = false }
+            do {
+                try await model.unlockAppAsync(withPIN: candidate)
+                dismiss()
+            } catch {
+                pin = ""
+                validationMessage = error.localizedDescription
+            }
         }
     }
 }

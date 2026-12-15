@@ -36,9 +36,9 @@ enum TravelQuickEntryAIPlan {
         let slot = TravelQuickEntrySheet.clock(startMinute) + "–" + TravelQuickEntrySheet.clock(startMinute + duration)
         let between: String
         switch (neighbors.previous, neighbors.next) {
-        case let (p?, n?): between = language.runtimeText(" (\(p) → \(n) 사이)", " (between \(p) and \(n))")
-        case let (p?, nil): between = language.runtimeText(" (\(p) 다음)", " (after \(p))")
-        case let (nil, n?): between = language.runtimeText(" (\(n) 전)", " (before \(n))")
+        case let (p?, n?): between = language.text(" (\(p) → \(n) 사이)", " (between \(p) and \(n))")
+        case let (p?, nil): between = language.text(" (\(p) 다음)", " (after \(p))")
+        case let (nil, n?): between = language.text(" (\(n) 전)", " (before \(n))")
         case (nil, nil): between = ""
         }
         let ask: String
@@ -152,9 +152,9 @@ struct TravelQuickEntrySheet: View {
 
     static func durationText(_ minutes: Int, language: MapHomeLanguage) -> String {
         let hours = minutes / 60, rest = minutes % 60
-        if hours == 0 { return language.runtimeText("\(rest)분", "\(rest)m") }
-        if rest == 0 { return language.runtimeText("\(hours)시간", "\(hours)h") }
-        return language.runtimeText("\(hours)시간 \(rest)분", "\(hours)h \(rest)m")
+        if hours == 0 { return language.text("\(rest)분", "\(rest)m") }
+        if rest == 0 { return language.text("\(hours)시간", "\(hours)h") }
+        return language.text("\(hours)시간 \(rest)분", "\(hours)h \(rest)m")
     }
 
     @Bindable var model: AppModel
@@ -486,7 +486,7 @@ struct TravelQuickEntrySheet: View {
             Image(uiImage: TravelInk.swatch(hex ?? "#2F3E6B", isChosen: colorHex == hex, side: 30))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(hex == nil ? language.text("기본 색으로", "Use default color") : language.runtimeText("색 \(hex ?? "")", "Color \(hex ?? "")"))
+        .accessibilityLabel(hex == nil ? language.text("기본 색으로", "Use default color") : language.text("색 \(hex ?? "")", "Color \(hex ?? "")"))
         .accessibilityAddTraits(colorHex == hex ? .isSelected : [])
         .accessibilityIdentifier("travelEntryColor-" + (hex ?? "default"))
     }
@@ -661,8 +661,8 @@ struct TravelQuickEntrySheet: View {
     private var aiNeighborLine: String? {
         switch (target.neighbors.previous, target.neighbors.next) {
         case let (p?, n?): "\(p) → \(n)"
-        case let (p?, nil): language.runtimeText("\(p) 다음", "After \(p)")
-        case let (nil, n?): language.runtimeText("\(n) 전", "Before \(n)")
+        case let (p?, nil): language.text("\(p) 다음", "After \(p)")
+        case let (nil, n?): language.text("\(n) 전", "Before \(n)")
         case (nil, nil): nil
         }
     }

@@ -47,7 +47,7 @@ enum TripShareRoomText {
     private static func message(_ error: TripShareRoomError, _ language: MapHomeLanguage) -> String {
         switch error {
         case .passwordTooShort(let minimum):
-            language.runtimeText("비밀번호는 \(minimum)자 이상으로 정해 주세요.", "Use a password of at least \(minimum) characters.")
+            language.text("비밀번호는 \(minimum)자 이상으로 정해 주세요.", "Use a password of at least \(minimum) characters.")
         case .nicknameEmpty: language.text("닉네임을 적어 주세요.", "Enter a nickname.")
         case .notRegistered:
             language.text("앱 등록을 마치지 못해 방을 만들 수 없어요. 인터넷 연결을 확인해 주세요.", "Couldn't finish app registration, so the room wasn't created. Check your connection.")
@@ -62,10 +62,10 @@ enum TripShareRoomText {
         switch failure.code {
         case .wrongPassword:
             guard let remaining = failure.detail.remaining else { return language.text("비밀번호가 맞지 않아요.", "Wrong password.") }
-            return language.runtimeText("비밀번호가 맞지 않아요. \(remaining)번 더 틀리면 잠시 잠겨요.", "Wrong password. \(remaining) more tries before a short lockout.")
+            return language.text("비밀번호가 맞지 않아요. \(remaining)번 더 틀리면 잠시 잠겨요.", "Wrong password. \(remaining) more tries before a short lockout.")
         case .joinLocked:
             let minutes = max(1, ((failure.detail.retryAfter ?? 60) + 59) / 60)
-            return language.runtimeText("여러 번 틀려 잠겼어요. \(minutes)분 뒤에 다시 해 주세요.", "Locked after too many tries. Try again in \(minutes) min.")
+            return language.text("여러 번 틀려 잠겼어요. \(minutes)분 뒤에 다시 해 주세요.", "Locked after too many tries. Try again in \(minutes) min.")
         case .roomFull: return language.text("방이 가득 찼어요. 한 방에는 10명까지 들어올 수 있어요.", "The room is full. A room holds up to 10 people.")
         case .notFound: return language.text("방을 찾을 수 없어요. 지워졌거나 기한이 지났어요.", "Room not found. It was deleted or has expired.")
         case .removed: return language.text("이 방에서 나왔거나 내보내졌어요.", "You left or were removed from this room.")

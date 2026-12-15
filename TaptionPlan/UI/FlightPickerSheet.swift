@@ -208,7 +208,7 @@ struct FlightPickerSheet: View {
                         .disabled(isSaving)
                 }
                 if found.excludedCodeshare > 0 {
-                    Text(language.runtimeText("직항 \(found.rows.count)편 · 공동운항 \(found.excludedCodeshare)편 제외", "\(found.rows.count) direct · \(found.excludedCodeshare) codeshare hidden"))
+                    Text(language.text("직항 \(found.rows.count)편 · 공동운항 \(found.excludedCodeshare)편 제외", "\(found.rows.count) direct · \(found.excludedCodeshare) codeshare hidden"))
                         .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 }
             } else if isLoading {

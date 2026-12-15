@@ -471,7 +471,7 @@ public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
             items: [
                 TaptionWidgetItem(
                     id: UUID(),
-                    title: "팀 회의",
+                    title: AppLanguagePreference.text("팀 회의", "Team meeting"),
                     categoryID: "calendar",
                     startsAt: now.addingTimeInterval(-2.82 * 3_600),
                     endsAt: now.addingTimeInterval(-1.14 * 3_600),
@@ -481,7 +481,7 @@ public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
                 ),
                 TaptionWidgetItem(
                     id: UUID(),
-                    title: "회사 · 10층",
+                    title: AppLanguagePreference.text("회사 · 10층", "Office · 10F"),
                     categoryID: "location",
                     startsAt: now.addingTimeInterval(-2.5 * 3_600),
                     endsAt: now.addingTimeInterval(1.6 * 3_600),
@@ -491,7 +491,7 @@ public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
                 ),
                 TaptionWidgetItem(
                     id: UUID(),
-                    title: "자동차",
+                    title: AppLanguagePreference.text("자동차", "Car"),
                     categoryID: "movement",
                     startsAt: now.addingTimeInterval(-0.8 * 3_600),
                     endsAt: now.addingTimeInterval(-0.25 * 3_600),
@@ -501,7 +501,7 @@ public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
                 ),
                 TaptionWidgetItem(
                     id: UUID(),
-                    title: "수면",
+                    title: AppLanguagePreference.text("수면", "Sleep"),
                     categoryID: "sleep",
                     startsAt: now.addingTimeInterval(-4.8 * 3_600),
                     endsAt: now.addingTimeInterval(-1.2 * 3_600),
@@ -511,7 +511,7 @@ public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
                 ),
                 TaptionWidgetItem(
                     id: UUID(),
-                    title: "걷기",
+                    title: AppLanguagePreference.text("걷기", "Walking"),
                     categoryID: "exercise",
                     startsAt: now.addingTimeInterval(-0.2 * 3_600),
                     endsAt: now.addingTimeInterval(0.2 * 3_600),
@@ -521,7 +521,7 @@ public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
                 ),
                 TaptionWidgetItem(
                     id: UUID(),
-                    title: "신제품 기획",
+                    title: AppLanguagePreference.text("신제품 기획", "Product planning"),
                     categoryID: "project",
                     startsAt: now.addingTimeInterval(-0.24 * 3_600),
                     endsAt: now.addingTimeInterval(1.98 * 3_600),

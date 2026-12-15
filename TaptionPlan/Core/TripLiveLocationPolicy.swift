@@ -69,7 +69,7 @@ enum TripLiveLocationPolicy {
     static func minutesAgo(receivedAt: Int, serverNow: Int) -> Int { ShareLocationMath.minutesAgo(nowMs: serverNow, receivedAtMs: receivedAt) }
 
     static func agoText(minutes: Int, _ language: MapHomeLanguage) -> String {
-        minutes < 1 ? language.text("방금", "just now") : language.runtimeText("\(minutes)분 전", "\(minutes) min ago")
+        minutes < 1 ? language.text("방금", "just now") : language.text("\(minutes)분 전", "\(minutes) min ago")
     }
 
     /// 지도 표시 농도: 신선 1, 5분 넘으면 흐림, 15분 넘으면 더 흐림.

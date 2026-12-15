@@ -389,7 +389,7 @@ struct TravelPlanTable: View {
         case "sight": return language.text("관광", "Sights")
         case "lodging": return language.text("숙소", "Stay")
         case let kind?: return TripImportItem.Kind(rawValue: kind)?.planName ?? kind
-        case nil: return language.runtimeText("열 \(index + 1)", "Column \(index + 1)")
+        case nil: return language.text("열 \(index + 1)", "Column \(index + 1)")
         }
     }
 

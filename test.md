@@ -31,7 +31,7 @@
 - TRR1204A01 · 화면 녹화 쪽 기간 고르기(`MapHomeScreenRecording`)에도 「이 여행 전체」 단추 · 코드 · 실기기 목록 TRR1204A01 줄
 - ARCH1120A01·PKS1130A01·SRCH1121A01·ALG1124A01 · 도시 팩: 세 도시 팩을 R2에 올리고 공용 검색 색인(대표 몫) → 앱 카탈로그 받기·팩 목록 화면·조립기(코드). 카탈로그 `packs/trip/index.json` 형식부터 정함 · 대표 몫, 코드 · `docs/TRAVEL_PLAN.md`
 - TVM1111A01·TVS1112A01 외 T1~T4 묶음 · 남은 코드는 TVS1112A01 「인터넷 없을 때 경계 그림」이 들어갔는지 확인 하나. 나머지 코드는 끝(MCK1129A01~A03), 화면·기기 확인은 실기기 목록 여행 모드 줄 · 코드(확인) · `docs/TRAVEL_PLAN.md`
-- REV1117A01 · 여행·지도·사진·영상 리뷰 남은 후보: 여행 모드 보간 `runtimeText` 번역 누락, 날짜 변경선·극지방, 사진 주 스레드 디코딩·메모리 상한, 영상 그리기 주 스레드, 응답 크기 제한 시점, 공용 URL 캐시, 알림 관찰자 중복 · 코드(낮음) · `docs/reviews/REV1117A01.md`에서 옮김
+- REV1117A01 · 여행·지도·사진·영상 리뷰 남은 후보: 날짜 변경선·극지방, 사진 주 스레드 디코딩·메모리 상한, 영상 그리기 주 스레드, 응답 크기 제한 시점, 공용 URL 캐시, 알림 관찰자 중복(여행·항공·공유 보간 `runtimeText` 56곳은 REV1215A02에서 `text`로 전환 완료) · 코드(낮음) · `docs/reviews/REV1117A01.md`에서 옮김
 
 ### 홈·UI
 
@@ -39,7 +39,7 @@
 - HUX1116A01 · 홈 개선 시안 중 대표 선택 A안 완료(HUX1215A01, 대표 결정 2026-12-15). B·C·D는 미선택 보류, 실기기 눈 확인은 HUX1116A02~A06 줄 · 실기기 · DEC1214A01, `docs/DESIGN_NOTES.md`
 - SET1204A01 · `docs/DESIGN_NOTES.md` 7절 물음(핵심 가치 한 줄·뺄 설정 번호·설명 글 더 줄일지), 공유 수준과 「기록 수정 허용」 합치기(서버 손질 필요), 지운 문구 `extract.py` 정리 · 대표 결정, 코드 · 아래 상세
 - KMP1114A03 · 카카오 지도를 다른 지도와 같은 화면으로(K1~K5). 지금은 경로선·점·한 장 그림 화랑이까지 · 코드 · `docs/ACCURACY_PLAN.md` 3절
-- REV1117A04 · 가계부·UI·Watch 리뷰 남은 것: 번역 경로 밖 문구 일부(위젯 placeholder·「10층」), 44pt 미만 단추·장식 아이콘 VoiceOver, 메모 다듬기 목록 업로드 겹침(하). Watch 「맞아요」 응답 영속 큐·공통 규칙 화면 표시 일치·위젯 VoiceOver 고양이 이름/동작 12개 언어 현지화는 완료(REV1215A01) · 코드 · `docs/reviews/REV1117A04.md`에서 옮김
+- REV1117A04 · 가계부·UI·Watch 리뷰 핵심 완료(Watch 확인 영속 큐·공통 규칙 화면 일치·위젯 VoiceOver 현지화 REV1215A01; 위젯 placeholder/「10층」 현지화·가계부 장식 아이콘 VoiceOver 숨김/44pt 단추 보강·메모 다듬기 업로드 직렬화 확인 REV1215A02). 나머지 화면별 44pt·장식 아이콘은 화면 수정 시 점진 정리 · 코드(낮음) · `docs/reviews/REV1117A04.md`에서 옮김
 
 ### 기록·분류·Watch
 
@@ -50,7 +50,7 @@
 - HMM1101A01·ALG1102A01·HSW1114A01·RVW1124A06 · 버스 탄 날 원본으로 버스 판정 재생, 도로 매칭이 실제 자료에서 도는지, 집안일 기준 숫자 맞추기, 리뷰 분류 규칙(D2~D4)을 실제 여행 기록으로 확인 · 자료 대기
 
 - GPS1105A01 · 2026-11-04 낮(약 4시간 반) 위치 표본 공백의 원인 찾기(기기 로그 분석). 감시 구역 동작 확인은 실기기 목록 · 코드(분석) · 실기기 목록 GPS1105A01 줄
-- REV1117A03 · 데이터·센서·분류 리뷰 남은 것: `AppModel+SensorRefreshRebuild` 수면 덮어쓰기(상, B2와 함께), `current_activity_published` 진단 로그 `title` 노출(중), `AppModel+Steps` 달력 걸음 최댓값·`didVisit` 옛 시각 reading·`unobservedGap` 5분·위젯/딥링크 개정 미확인 덮어쓰기·HealthKit 수면 1분 겹침 교정 삭제·`SiriIntents` 받은함 먼저 비움(중), `verifyPIN`·`BusStopLookupRunner` MainActor 동기 실행(하) · 코드, 대표 결정 · `docs/reviews/REV1117A03.md`에서 옮김
+- REV1117A03 · 데이터·센서·분류 리뷰 남은 것: `AppModel+SensorRefreshRebuild` 수면 덮어쓰기(상, B2와 함께), `AppModel+Steps` 달력 걸음 최댓값·`unobservedGap` 5분(분류 기준 연계). `current_activity_published` `title` 제거·`SiriInbox` 선비움 방지·딥링크 개정 확인·HealthKit 수면 부분 겹침 수동 교정 보존·`didVisit` 옛 시각 거부·`BusStopLookupRunner`/`verifyPIN` 메인 액터 오프로드는 완료(REV1215A02) · 코드, 대표 결정 · `docs/reviews/REV1117A03.md`에서 옮김
 
 ### 성능·구조
 
@@ -68,7 +68,6 @@
 
 ### 배포·운영·출시
 
-- REL1214A01 · `scripts/testflight/release.sh` 끝 안내가 `git add -A`(경로 지정 커밋 규칙과 어긋남)이고 제품을 넷으로 적음(공유 확장까지 다섯) → 경로를 적은 안내·다섯으로 · 코드 · DOC1214A01 점검
 - STA1213A01·ASO1205A01·ASR1209A01 · App Store 1.0 버전 빌드를 418 이상으로 바꿔 다시 제출, 심사 메시지 답, 승인 뒤 스토어 노출·Pro 실제 구매·복원 확인 · 대표 몫, 실기기 · TFB1214A01·TFB1214A02, 실기기 목록 STA1213A01 줄
 - DRL1213A05 · 인앱 상품 표시 이름에서 「영구」 빼기, 설명의 서버 AI 한도를 「주 100회·구매 한 번에 모두 5,200회」로, `design/ASO1205A01/copy-ko.md` 「영구 잠금 해제」도 · 대표 몫(App Store Connect)
 - COM1016A01·LNG1104A01·IAP905G002·IAP907A001·ASR1128A01 · 출시 관련 「지금 같이 진행」: 개인정보 라벨(건강·피트니스 포함), 웹 방침에 걸음·수면·외부 AI 동의 문장, 스토어 설명 13개 언어, 인앱 구매 재개. 해외 대기질 제공자·Watch 동작 센서 iCloud 백업은 아직 대표 결정 · 코드, 대표 몫(콘솔 입력), 대표 결정 · DEC1214A01
@@ -373,6 +372,27 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### REV1215A02 · REV1117A03 핵심 + REV1117A04 나머지·REL1214A01 + 여행 보간 `runtimeText` 56곳 번역 전환 (2026-12-16, 맥·시뮬레이터)
+- **`REV1117A03` 핵심 7건**:
+  - `TaptionPlan/UX/AppModel+WidgetLiveActivity.swift`: `current_activity_published` 진단 로그에서 개인정보가 될 수 있는 `"title"` 필드 제거(`"category"`만 기록).
+  - `TaptionPlan/Core/SiriIntents.swift`: `SiriInbox.Memo`에 `id: UUID` 추가(구 JSON 호환 디코딩) 및 `DrainGate` 직렬화. `drain`에서 받은함을 먼저 지우지 않고 각 메모 반영 성공(또는 `memo_too_long`) 뒤에만 해당 ID를 제거해 유실 방지.
+  - `TaptionPlan/UX/AppModel+Navigation.swift`: `planForDeepLink`가 `repository.load()` / `preparedLoadedSnapshotInBackground` 전후 `snapshotRevision`을 확인해 개정이 바뀌었으면 통째 덮어쓰기 대신 `TaptionWidgetCommandMerge.merging(planIDs: [planID], ...)`으로 해당 일정만 병합.
+  - `Packages/TaptionDayEngine/Sources/TaptionDayEngine/PlaceStayAndSleepEngines.swift`: `SleepActualReconciliationEngine.coveredAutomaticIDs`가 부분 겹침(예: 1분 겹침)에서 수동 교정을 지우지 않고, `ActualIntervalMergeEngine.subtracting` 결과가 비어 기록 전체가 덮일 때만 반환하도록 수정.
+  - `TaptionPlan/Core/AppleSensorCollector+Updates.swift`: `usableVisitDate` 검증 추가(`.distantPast`/`.distantFuture`, 15분 초과 지연, 기존 `latestLocation`보다 이전 시각 `CLVisit`은 현재 위치·동작 덮어쓰기 제외).
+  - `TaptionPlan/Core/BusStopCheck.swift`: `BusStopLookupRunner.load`의 MVT 타일 디코딩(`BusStopCheck.busStops(inTile:id:)`)을 백그라운드 큐(`DispatchQueue.global(qos: .utility)`)로 오프로드.
+  - `TaptionPlan/Core/PlanSecurityService.swift`·`TaptionPlan/UX/AppModel.swift`·`TaptionPlan/UX/AppModel+Backup.swift`·`TaptionPlan/UI/AppShellLockScreen.swift`: `verifyPINAsync`/`unlockAsync` 추가(PBKDF2 60만 회를 백그라운드 큐에서 실행), 백업 비밀번호 인증과 잠금 해제 화면을 비동기 경로로 연결.
+- **`REV1117A04` 나머지 + `REL1214A01`**:
+  - `Packages/TaptionWidgetKit/Sources/TaptionWidgetKit/WidgetShared.swift`: `TaptionWidgetPayload.placeholder`의 6개 한국어 문구(`팀 회의`·`회사 · 10층`·`자동차`·`수면`·`걷기`·`신제품 기획`)를 `AppLanguagePreference.text(...)`로 현지화.
+  - `TaptionPlan/UI/LedgerMemoPanel.swift`·`LedgerSheet.swift`·`LedgerTripView.swift`·`LedgerExport.swift`: 장식 아이콘 `.accessibilityHidden(true)` 보강 및 메모 지출 `+` 단추 폭 44pt 확대. (`MemoPolishQueue.upload` 겹침 방지는 `REL1128A01`의 `uploadTail` 직렬화로 이미 반영 확인.)
+  - `scripts/testflight/release.sh`(`REL1214A01`): 제품 수를 실제 `config.json` 5개(앱·위젯·공유·Watch·Watch 위젯)로 정정하고 끝 안내를 `git add -A` 대신 `project.pbxproj`와 5개 `Info.plist` 경로 지정 명령으로 변경(`bash -n` 통과).
+- **`REV1117A01`·`REV1117A02` 여행·항공·공유 보간 `runtimeText` 56곳 전환**:
+  - `TravelDayBoard`·`TravelPuzzleDrawer`(3곳)·`TravelQuickEntrySheet`(9곳)·`TravelModeView`·`TravelModeSupport`·`TripLiveLocationBand`·`TripShareHost`·`FlightBriefing`·`FlightDayBanner` 등 21개 파일의 보간 `language.runtimeText("...\(...)...", ...)` 56곳을 `language.text(...)`로 전환해 12개 언어 팩 템플릿 치환이 실제로 동작하도록 수정(남은 건수 0).
+  - `scripts/l10n/`: 새 위젯 placeholder 3건 × 12개 언어 번역 추가 후 `extract.py` → `check.py`(실패 0, 긴 문구 7) → `generate.py` 완료.
+- 시험·검증:
+  - `swift test --package-path Packages/TaptionDayEngine`: **109건 실행, 0건 실패**(새 `testPartialSleepOverlapPreservesManualCorrectionWhileFullCoverMarksCovered` 포함, `build/validation/REV1215A02/day-engine-tests.log`).
+  - iOS 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, Debug 빌드 + 선택 단위 시험): `AppLockAndPINTests`(18건, 새 `testVerifyPINAsyncUnlocksAndThrottles`·`testUsableVisitDateRejectsStaleDistantAndOlderVisits`·`testSiriInboxDecodesLegacyMemoWithoutID` 포함)·`AppModelBackupConnectionTests`(9건)·`LedgerTests`(47건)·`SensorTimelineRefreshTests`(12건)·`TravelDayBoardTests`(17건)·`TravelModeTransitionTests`(7건)·`TravelPuzzleTests`(6건)·`TravelTodayTests`(19건)·`WidgetPoseAtlasTests`(2건) 총 **137건 실행, 137건 통과, 0건 건너뜀, 0건 실패**(`build/validation/REV1215A02/sim-tests.log`·`.xcresult`).
+  - 정적 검증: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과.
 
 ### REV1215A01 · STY1116A01 모서리 토큰 6곳 + REV1117A04 핵심(Watch 「맞아요」 영속 큐·공통 규칙 화면 일치·위젯 VoiceOver 현지화) (2026-12-15, 맥·시뮬레이터)
 - **`STY1116A01` 1순위 모서리 토큰 6곳 치환**:

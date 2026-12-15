@@ -13,11 +13,11 @@ extension AppModel {
     }
 
     /// 백업·로컬 정리에 쓰는 비밀번호를 확인한다. 등록된 비밀번호와 같아야 하며 틀린 횟수가 세어진다.
-    private func authorizeBackupPassword(_ password: String) throws {
+    private func authorizeBackupPassword(_ password: String) async throws {
         guard let securityService else { throw PlanSecurityError.invalidCredential }
         defer { securityStatus = securityService.status }
         guard securityService.hasPIN else { throw PlanSecurityError.pinRequiredForCloudBackup }
-        try securityService.verifyPIN(password, unlocking: false)
+        try await securityService.verifyPINAsync(password, unlocking: false)
     }
 
     /// 「비밀번호를 잊었어요」: Face ID(안 되면 기기 암호)를 통과하면 보관한 6자리를 돌려준다.
@@ -97,7 +97,7 @@ extension AppModel {
         let operation = logger.beginOperation("icloud_backup_manual")
         var report: PlanBackupReport
         do {
-            try authorizeBackupPassword(password)
+            try await authorizeBackupPassword(password)
             guard let backupService else { throw TaptionBackupError.destinationUnavailable("engine unavailable") }
             await flushPendingWrites()
             let results = try await backupService.backupAll(password: password, now: now) { [weak self] completed, total in
@@ -140,7 +140,7 @@ extension AppModel {
         }
         var report: PlanBackupReport
         do {
-            try authorizeBackupPassword(password)
+            try await authorizeBackupPassword(password)
             guard let backupService, let securityService else {
                 throw TaptionBackupError.destinationUnavailable("engine unavailable")
             }

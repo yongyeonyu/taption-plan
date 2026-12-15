@@ -17,11 +17,11 @@ enum TripSharePlanText {
     static func lockedBy(_ name: String, _ language: MapHomeLanguage) -> String {
         name.isEmpty
             ? language.text("다른 사람이 고치는 중이에요. 잠시 뒤에 다시 해 주세요.", "Someone else is editing this. Try again in a moment.")
-            : language.runtimeText("\(name) 님이 고치는 중이에요. 잠시 뒤에 다시 해 주세요.", "\(name) is editing this. Try again in a moment.")
+            : language.text("\(name) 님이 고치는 중이에요. 잠시 뒤에 다시 해 주세요.", "\(name) is editing this. Try again in a moment.")
     }
 
     static func editing(_ name: String, _ language: MapHomeLanguage) -> String {
-        name.isEmpty ? language.text("고치는 중", "Editing") : language.runtimeText("\(name) 고치는 중", "\(name) editing")
+        name.isEmpty ? language.text("고치는 중", "Editing") : language.text("\(name) 고치는 중", "\(name) editing")
     }
 
     static func conflict(_ language: MapHomeLanguage) -> String {

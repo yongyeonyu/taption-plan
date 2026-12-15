@@ -38,7 +38,7 @@ enum TravelDayBoard {
     /// 일차 칩과 같은 이름: 「2일차 11/21」. 당일치기는 날이 하나라 옮길 곳이 없다.
     static func days(of trip: TravelTrip, language: MapHomeLanguage) -> [(key: String, label: String)] {
         TravelPlanDays.days(of: trip).enumerated().map { index, day in
-            let label = language.runtimeText("\(index + 1)일차", "Day \(index + 1)")
+            let label = language.text("\(index + 1)일차", "Day \(index + 1)")
             return (day.key, trip.isWish ? label : label + " " + TravelPlanDays.shortDate(day.key))
         }
     }
@@ -295,7 +295,7 @@ extension View {
     func travelFixedMoveQuestion(_ question: Binding<TravelFixedMoveQuestion?>, language: MapHomeLanguage) -> some View {
         let count = question.wrappedValue?.count ?? 0
         return alert(
-            language.runtimeText("캘린더 일정 \(count)개도 함께 옮길까요?", "Move \(count) calendar event(s) too?"),
+            language.text("캘린더 일정 \(count)개도 함께 옮길까요?", "Move \(count) calendar event(s) too?"),
             isPresented: Binding(get: { question.wrappedValue != nil }, set: { if !$0 { question.wrappedValue = nil } }),
             presenting: question.wrappedValue
         ) { asked in

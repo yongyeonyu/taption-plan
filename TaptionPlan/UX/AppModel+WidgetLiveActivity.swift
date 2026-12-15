@@ -360,7 +360,6 @@ extension AppModel {
             "current_activity_published",
             fields: [
                 "category": projection.categoryID,
-                "title": projection.title,
             ]
         )
     }

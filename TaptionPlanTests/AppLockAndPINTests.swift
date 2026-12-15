@@ -253,4 +253,73 @@ final class AppLockAndPINTests: XCTestCase {
         let settings = try JSONDecoder().decode(PlanAppLockSettings.self, from: data)
         XCTAssertEqual(settings, PlanAppLockSettings(lockOnLaunch: true, lockOnForeground: false, biometricUnlockEnabled: true))
     }
+
+    /// REV1117A03: 비동기 PIN 확인이 백그라운드에서 PBKDF2를 돌려 잠금 해제·오입력 횟수 제한을 동일하게 적용한다.
+    func testVerifyPINAsyncUnlocksAndThrottles() async throws {
+        let (service, _) = makeService()
+        try service.setPIN("123490")
+        try service.setAppLockSettings(.init(lockOnLaunch: true, lockOnForeground: false))
+        service.handleLaunch()
+        let now = Date(timeIntervalSince1970: 20_000)
+        do {
+            try await service.verifyPINAsync("000000", now: now, unlocking: true)
+            XCTFail("Wrong PIN must throw")
+        } catch {
+            XCTAssertEqual(error as? PlanSecurityError, .invalidPIN)
+        }
+        XCTAssertEqual(service.status.failedAttempts, 1)
+        XCTAssertNotEqual(service.status.state, .unlocked)
+        try await service.unlockAsync(withPIN: "123490")
+        XCTAssertEqual(service.status.state, .unlocked)
+        XCTAssertEqual(service.status.failedAttempts, 0)
+    }
+
+    /// REV1117A03: 지연 배달된 옛 CLVisit이나 distantPast/이전 시각 방문은 현재 위치 덮어쓰기에서 제외한다.
+    func testUsableVisitDateRejectsStaleDistantAndOlderVisits() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertNil(
+            AppleSensorCollector.usableVisitDate(
+                arrival: .distantPast,
+                departure: .distantFuture,
+                latestLocationTimestamp: nil,
+                now: now
+            )
+        )
+        XCTAssertNil(
+            AppleSensorCollector.usableVisitDate(
+                arrival: now.addingTimeInterval(-3_600),
+                departure: now.addingTimeInterval(-20 * 60),
+                latestLocationTimestamp: nil,
+                now: now
+            )
+        )
+        XCTAssertNil(
+            AppleSensorCollector.usableVisitDate(
+                arrival: now.addingTimeInterval(-5 * 60),
+                departure: .distantFuture,
+                latestLocationTimestamp: now.addingTimeInterval(-2 * 60),
+                now: now
+            )
+        )
+        let recentArrival = now.addingTimeInterval(-3 * 60)
+        XCTAssertEqual(
+            AppleSensorCollector.usableVisitDate(
+                arrival: recentArrival,
+                departure: .distantFuture,
+                latestLocationTimestamp: now.addingTimeInterval(-5 * 60),
+                now: now
+            ),
+            recentArrival
+        )
+    }
+
+    /// REV1117A03: id가 없던 구 SiriInbox 메모 JSON도 안정적으로 디코드된다.
+    func testSiriInboxDecodesLegacyMemoWithoutID() throws {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let raw = #"[{"text":"우유 사기","at":800000000}]"#
+        let decoded = try JSONDecoder().decode([SiriInbox.Memo].self, from: Data(raw.utf8))
+        XCTAssertEqual(decoded.count, 1)
+        XCTAssertEqual(decoded[0].text, "우유 사기")
+        XCTAssertEqual(decoded[0].at, now)
+    }
 }

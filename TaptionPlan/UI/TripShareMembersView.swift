@@ -16,7 +16,7 @@ struct TripShareMemberBadge: View {
 
     var body: some View {
         if let count = TripShareStore.shared.memberCount(tripID: tripID) {
-            Label(language.runtimeText("사람 \(count)", "\(count) people"), systemImage: "person.2.fill")
+            Label(language.text("사람 \(count)", "\(count) people"), systemImage: "person.2.fill")
                 .font(.caption2.weight(.medium))
                 .accessibilityIdentifier("travelTripShareCount-\(tripID)")
         }
@@ -42,7 +42,7 @@ struct TripShareMembersView: View {
             Section {
                 ForEach(view.members, id: \.no) { member in row(member, view: view, names: names) }
             } header: {
-                Text(language.runtimeText("함께하는 사람 \(view.members.count)/\(view.limits.members)", "People \(view.members.count)/\(view.limits.members)"))
+                Text(language.text("함께하는 사람 \(view.members.count)/\(view.limits.members)", "People \(view.members.count)/\(view.limits.members)"))
                     .tpSectionHeader()
             } footer: {
                 if let message { Text(message).foregroundStyle(Color.tpHoliday) }

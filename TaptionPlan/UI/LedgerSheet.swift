@@ -348,6 +348,7 @@ struct LedgerRow: View {
     var body: some View {
         HStack(spacing: TaptionSpacing.x3) {
             LedgerEntryIcon(entry: entry, size: 24).frame(width: 28)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
                     .font(.tp(15, .regular))

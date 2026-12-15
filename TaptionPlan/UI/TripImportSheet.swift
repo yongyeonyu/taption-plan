@@ -659,7 +659,7 @@ struct MapHomeTripImportSheet: View {
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.headline), weight: .bold))
                 if let contextTrip {
                     let dates = contextTrip.isWish
-                        ? (contextTrip.wishDays.map { language.runtimeText("\($0)일", "\($0) days") } ?? "")
+                        ? (contextTrip.wishDays.map { language.text("\($0)일", "\($0) days") } ?? "")
                         : (contextTrip.startDay == contextTrip.endDay ? contextTrip.startDay : "\(contextTrip.startDay) – \(contextTrip.endDay)")
                     Label(
                         dates.isEmpty ? contextTrip.title : "\(contextTrip.title) · \(dates)",

@@ -233,6 +233,27 @@ extension AppleSensorCollector {
         }
     }
 
+    /// 지연 배달된 옛 CLVisit이 현재 위치·동작 상태를 덮어쓰지 않도록 시각을 검증한다(REV1117A03).
+    nonisolated static func usableVisitDate(
+        arrival: Date,
+        departure: Date,
+        latestLocationTimestamp: Date?,
+        now: Date = .now,
+        maxStaleness: TimeInterval = 15 * 60
+    ) -> Date? {
+        let date = departure == .distantFuture ? arrival : departure
+        guard date != .distantPast,
+              date != .distantFuture,
+              date <= now.addingTimeInterval(60),
+              now.timeIntervalSince(date) <= maxStaleness else {
+            return nil
+        }
+        if let latestLocationTimestamp, date < latestLocationTimestamp {
+            return nil
+        }
+        return date
+    }
+
     func locationManager(
         _ manager: CLLocationManager,
         didVisit visit: CLVisit
@@ -240,10 +261,12 @@ extension AppleSensorCollector {
         guard isCollecting,
               CLLocationCoordinate2DIsValid(visit.coordinate),
               visit.horizontalAccuracy.isFinite,
-              visit.horizontalAccuracy >= 0 else { return }
-        let date = visit.departureDate == .distantFuture
-            ? visit.arrivalDate
-            : visit.departureDate
+              visit.horizontalAccuracy >= 0,
+              let date = Self.usableVisitDate(
+                arrival: visit.arrivalDate,
+                departure: visit.departureDate,
+                latestLocationTimestamp: latestLocation?.timestamp
+              ) else { return }
         let location = CLLocation(
             coordinate: visit.coordinate,
             altitude: 0,

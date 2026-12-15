@@ -995,11 +995,11 @@ struct TravelTripFooter: View {
         let next = items.first { $0.end > .now } ?? items.first
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(next.map { language.runtimeText("다음: \($0.title)", "Next: \($0.title)") } ?? language.text("아직 일정이 없습니다", "No plans yet"))
+                Text(next.map { language.text("다음: \($0.title)", "Next: \($0.title)") } ?? language.text("아직 일정이 없습니다", "No plans yet"))
                     .font(.subheadline.weight(.medium)).lineLimit(1)
                 let planned = TravelPlanSpend.plannedTotal(items: items, tripID: tripID)
                 let plannedText = LedgerMoney.text(planned, language: language)
-                Text(language.runtimeText("일정 \(items.count)개", "\(items.count) plans") + (planned > 0 ? " · " + language.runtimeText("예상 \(plannedText)", "Planned \(plannedText)") : ""))
+                Text(language.text("일정 \(items.count)개", "\(items.count) plans") + (planned > 0 ? " · " + language.text("예상 \(plannedText)", "Planned \(plannedText)") : ""))
                     .font(.caption).opacity(0.8)
             }
             Spacer(minLength: 0)

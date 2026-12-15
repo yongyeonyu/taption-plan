@@ -41,13 +41,13 @@ struct FlightDayBanner: View {
                 if row.isCancelled {
                     Text(language.text("결항", "Cancelled")).font(.taptionStyle(.caption, weight: .semibold)).foregroundStyle(Color.tpDanger)
                 } else if row.delayMinutes > 0 {
-                    Text(language.runtimeText("\(row.delayMinutes)분 지연", "Delayed \(row.delayMinutes) min")).font(.taptionStyle(.caption, weight: .semibold)).foregroundStyle(Color.tpWarning)
+                    Text(language.text("\(row.delayMinutes)분 지연", "Delayed \(row.delayMinutes) min")).font(.taptionStyle(.caption, weight: .semibold)).foregroundStyle(Color.tpWarning)
                 }
             }
             HStack(spacing: 10) {
-                if let terminal = row.terminal { Text(language.runtimeText("터미널 \(terminal)", "Terminal \(terminal)")) }
-                if let gate = row.gate { Text(language.runtimeText("탑승구 \(gate)", "Gate \(gate)")) }
-                if let baggage = row.baggage { Text(language.runtimeText("수하물 \(baggage)", "Baggage \(baggage)")) }
+                if let terminal = row.terminal { Text(language.text("터미널 \(terminal)", "Terminal \(terminal)")) }
+                if let gate = row.gate { Text(language.text("탑승구 \(gate)", "Gate \(gate)")) }
+                if let baggage = row.baggage { Text(language.text("수하물 \(baggage)", "Baggage \(baggage)")) }
             }
             .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
         }

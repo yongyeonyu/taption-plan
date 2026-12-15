@@ -52,7 +52,7 @@ struct TravelPuzzleDrawer: View {
         Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
             HStack(spacing: 6) {
                 Image(systemName: "puzzlepiece.extension").foregroundStyle(Color.tpAccent)
-                Text(language.runtimeText("조각 \(count)개 · 눌러서 일정에 끼우세요", "\(count) pieces · tap to fit into the plan"))
+                Text(language.text("조각 \(count)개 · 눌러서 일정에 끼우세요", "\(count) pieces · tap to fit into the plan"))
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.label), weight: .bold))
                     .foregroundStyle(Color.tpInk)
                 Spacer(minLength: 0)
@@ -92,7 +92,7 @@ struct TravelPuzzleDrawer: View {
 
     private func undoRow(_ piece: TravelPuzzlePiece) -> some View {
         HStack {
-            Text(language.runtimeText("「\(piece.title)」을(를) 끼웠어요", "Fitted \"\(piece.title)\""))
+            Text(language.text("「\(piece.title)」을(를) 끼웠어요", "Fitted \"\(piece.title)\""))
                 .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .semibold))
                 .foregroundStyle(Color.tpInk).lineLimit(1)
             Spacer(minLength: 0)
@@ -108,7 +108,7 @@ struct TravelPuzzleDrawer: View {
         style.timeZone = TimeZone(secondsFromGMT: piece.utcOffsetSeconds) ?? .gmt
         let time = piece.start.formatted(style)
         guard let first = conflicts.first else { return time }
-        return language.runtimeText("\(time) · 「\(first.title)」와 겹쳐요", "\(time) · overlaps \"\(first.title)\"")
+        return language.text("\(time) · 「\(first.title)」와 겹쳐요", "\(time) · overlaps \"\(first.title)\"")
     }
 
     private func fit(_ piece: TravelPuzzlePiece) {

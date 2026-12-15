@@ -54,7 +54,7 @@ struct TravelNewTripSheet: View {
                     Toggle(language.text("언젠가 갈 여행 (날짜는 나중에)", "Someday trip (dates later)"), isOn: $isWish).disabled(locksDates)
                     if isWish {
                         Stepper(value: $wishNights, in: 0...60) {
-                            Text(wishNights == 0 ? language.text("당일", "Day trip") : language.runtimeText("\(wishNights)박 \(wishNights + 1)일", "\(wishNights) nights, \(wishNights + 1) days"))
+                            Text(wishNights == 0 ? language.text("당일", "Day trip") : language.text("\(wishNights)박 \(wishNights + 1)일", "\(wishNights) nights, \(wishNights + 1) days"))
                         }
                         .disabled(locksDates)
                     } else {

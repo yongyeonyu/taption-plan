@@ -631,7 +631,7 @@ struct TravelModeView: View {
     private func length(_ entry: TravelTripDirectory.Entry) -> String {
         entry.isDayTrip
             ? language.text("당일", "Day trip")
-            : language.runtimeText("\(entry.nights)박 \(entry.dayCount)일", "\(entry.nights) nights, \(entry.dayCount) days")
+            : language.text("\(entry.nights)박 \(entry.dayCount)일", "\(entry.nights) nights, \(entry.dayCount) days")
     }
 
     private func title(_ entry: TravelTripDirectory.Entry) -> String {
@@ -699,7 +699,7 @@ struct TravelModeView: View {
                     TripShareMemberBadge(tripID: entry.id, language: language)
                     if let money = book.trip(entry.id).map({ TravelPlanSpend.headline(LedgerTripMath.sheet($0, entries: book.entries)) }) {
                         let amount = LedgerMoney.text(money.amount, language: language)
-                        Text(money.isLeftover ? language.runtimeText("남은 돈 \(amount)", "Left \(amount)") : language.runtimeText("쓴 돈 \(amount)", "Spent \(amount)"))
+                        Text(money.isLeftover ? language.text("남은 돈 \(amount)", "Left \(amount)") : language.text("쓴 돈 \(amount)", "Spent \(amount)"))
                             .font(.caption2.weight(.medium)).foregroundStyle(money.isLeftover && money.amount < 0 ? TravelInk.actual : TravelInk.plan)
                     }
                 }
@@ -1080,7 +1080,7 @@ struct TravelModeView: View {
 
     private func dayLabel(_ entry: TravelTripDirectory.Entry, key: String) -> String {
         guard !entry.isDayTrip, let number = TravelTripDay.days(from: entry.trip.planStartDay, to: key) else { return language.text("당일", "Day trip") }
-        return language.runtimeText("\(number + 1)일차", "Day \(number + 1)")
+        return language.text("\(number + 1)일차", "Day \(number + 1)")
     }
 
     /// 일정 넣기. 고른 셀이 있으면 그 열·그 시각·그 길이, 없으면 그날 마지막 일정 끝에서 잇는다.

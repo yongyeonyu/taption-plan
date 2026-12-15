@@ -295,6 +295,7 @@ struct LedgerDaySummarySection: View {
                         Image(systemName: entry.category.symbol)
                             .foregroundStyle(Color.tpAccent)
                             .frame(width: 24)
+                            .accessibilityHidden(true)
                         Text(entry.title).lineLimit(1).foregroundStyle(Color.tpInk)
                         Text(entry.occurredAt.formatted(date: .omitted, time: .shortened)).foregroundStyle(Color.tpSecondary)
                         Spacer()

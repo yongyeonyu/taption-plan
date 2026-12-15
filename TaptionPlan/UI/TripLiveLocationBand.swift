@@ -74,11 +74,11 @@ struct TripLiveLocationBand: View {
     private func text(_ state: BandState) -> String {
         switch state {
         case .help(let name, let minutes):
-            language.runtimeText("\(name)님이 도움을 요청했어요 · \(TripLiveLocationPolicy.agoText(minutes: minutes, language))", "\(name) asked for help · \(TripLiveLocationPolicy.agoText(minutes: minutes, language))")
+            language.text("\(name)님이 도움을 요청했어요 · \(TripLiveLocationPolicy.agoText(minutes: minutes, language))", "\(name) asked for help · \(TripLiveLocationPolicy.agoText(minutes: minutes, language))")
         case .sharing(let count):
-            language.runtimeText("내 위치 공유 중 · 동행 \(count)명에게", "Sharing my location · with \(count) companions")
+            language.text("내 위치 공유 중 · 동행 \(count)명에게", "Sharing my location · with \(count) companions")
         case .hidden(let until):
-            language.runtimeText("위치 숨김 중 · \(until.formatted(date: .omitted, time: .shortened))까지", "Location hidden · until \(until.formatted(date: .omitted, time: .shortened))")
+            language.text("위치 숨김 중 · \(until.formatted(date: .omitted, time: .shortened))까지", "Location hidden · until \(until.formatted(date: .omitted, time: .shortened))")
         case .off: language.text("내 위치 공유 꺼짐 · 켜기", "Location sharing off · turn on")
         case .outside: language.text("위치 공유 기간 설정", "Location sharing period")
         }
@@ -199,7 +199,7 @@ struct TripLiveLocationSheet: View {
 
     private func detail(_ peer: ShareReceivedLocation, _ now: Date) -> String {
         var parts: [String] = []
-        if let accuracy = peer.payload.acc { parts.append(language.runtimeText("정확도 약 \(accuracy)m", "accuracy ~\(accuracy) m")) }
+        if let accuracy = peer.payload.acc { parts.append(language.text("정확도 약 \(accuracy)m", "accuracy ~\(accuracy) m")) }
         if service.freshness(peer, tripID: tripID, now: now) == .lost { parts.append(language.text("연락 끊김?", "Lost contact?")) }
         if let note = peer.payload.note { parts.append(note) }
         if let mine = service.myLocation, let lat = peer.payload.lat, let lon = peer.payload.lon {
@@ -212,7 +212,7 @@ struct TripLiveLocationSheet: View {
     private func distanceText(_ meters: Double) -> String {
         let walk = ShareLocationMath.walkingMinutes(meters: meters)
         let far = meters >= 1000 ? String(format: "%.1fkm", meters / 1000) : "\(Int(meters.rounded()))m"
-        return language.runtimeText("직선 \(far) · 걸어서 약 \(walk)분", "\(far) away · ~\(walk) min walk")
+        return language.text("직선 \(far) · 걸어서 약 \(walk)분", "\(far) away · ~\(walk) min walk")
     }
 
     private var meetSection: some View {

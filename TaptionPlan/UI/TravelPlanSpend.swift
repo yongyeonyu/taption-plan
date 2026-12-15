@@ -77,7 +77,7 @@ struct TravelMoneyBar: View {
             HStack(spacing: 8) {
                 if let sheet {
                     let spent = LedgerMoney.text(sheet.myCost, language: language)
-                    let spentText = isUpTo ? language.runtimeText("여기까지 \(spent)", "So far \(spent)") : language.runtimeText("쓴 돈 \(spent)", "Spent \(spent)")
+                    let spentText = isUpTo ? language.text("여기까지 \(spent)", "So far \(spent)") : language.text("쓴 돈 \(spent)", "Spent \(spent)")
                     if TravelPlanSpend.headline(sheet).isLeftover {
                         Label(LedgerMoney.text(sheet.leftover, language: language), systemImage: "wonsign.circle.fill")
                             .fontWeight(TaptionWeight.heading)

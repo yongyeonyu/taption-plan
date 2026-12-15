@@ -176,6 +176,7 @@ struct LedgerTripRow: View {
         HStack(spacing: 10) {
             Image(systemName: entry.transfer != nil ? "arrow.left.arrow.right.circle" : entry.category.symbol)
                 .frame(width: 24).foregroundStyle(Color.tpAccent)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
                 Text(detail).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)

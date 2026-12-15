@@ -317,7 +317,13 @@ enum BusStopLookupRunner {
                 .replacingOccurrences(of: "{x}", with: String(id.x)).replacingOccurrences(of: "{y}", with: String(id.y))),
               let loaded = try? await OfflineVectorTileCache.shared.load(URLRequest(url: url)),
               loaded.response.statusCode == 200 else { return nil }
-        return BusStopCheck.busStops(inTile: loaded.data, id: id)
+        let tileData = loaded.data
+        // MVT 압축 해제·파싱은 메인 액터 밖에서 수행한다(REV1117A03).
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                continuation.resume(returning: BusStopCheck.busStops(inTile: tileData, id: id))
+            }
+        }
     }
 }
 

@@ -31,11 +31,11 @@ enum FlightBubble {
         let local = clock(item.start, offset: item.startOffsetSeconds)
         if delay > 0 {
             let name = item.flightNumber ?? [item.originCode, item.destinationCode].compactMap { $0 }.joined(separator: "→")
-            return language.runtimeText("\(name) \(delay)분 지연, 새 출발 \(local)", "\(name) delayed \(delay) min, new departure \(local)")
+            return language.text("\(name) \(delay)분 지연, 새 출발 \(local)", "\(name) delayed \(delay) min, new departure \(local)")
         }
         guard let arrive = FlightBriefingPolicy.arriveBy(item) else { return nil }
         let by = clock(arrive, offset: item.startOffsetSeconds)
-        return language.runtimeText("곧 출발! 공항에 \(by)까지 가요 ✈", "Departing soon! Be at the airport by \(by) ✈")
+        return language.text("곧 출발! 공항에 \(by)까지 가요 ✈", "Departing soon! Be at the airport by \(by) ✈")
     }
 
     private static func clock(_ date: Date, offset: Int) -> String {

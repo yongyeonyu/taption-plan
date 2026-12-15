@@ -124,13 +124,46 @@ final class PlanSecurityService {
             throw PlanSecurityError.tooManyAttempts(retryAfter: blockedUntil.timeIntervalSince(now))
         }
         guard let verifier, verifier.matches(pin) else {
-            failedAttempts += 1
-            if failedAttempts >= Self.attemptsBeforeDelay {
-                blockedUntil = now.addingTimeInterval(Self.delayAfterAttempts)
-            }
-            try persistCredentialState()
+            try recordPINFailure(now: now)
             throw PlanSecurityError.invalidPIN
         }
+        try recordPINSuccess(pin, unlocking: unlocking)
+    }
+
+    /// PBKDF2 60만 회 해싱을 백그라운드 스레드에서 돌려 메인 액터 멈춤을 피한다(REV1117A03).
+    func verifyPINAsync(_ pin: String, now: Date = .now, unlocking: Bool = true) async throws {
+        if let blockedUntil, blockedUntil > now {
+            throw PlanSecurityError.tooManyAttempts(retryAfter: blockedUntil.timeIntervalSince(now))
+        }
+        guard let verifier else {
+            try recordPINFailure(now: now)
+            throw PlanSecurityError.invalidPIN
+        }
+        let matched = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: verifier.matches(pin))
+            }
+        }
+        // 대기 중 새 잠금 상태가 생겼으면 다시 확인한다.
+        if let blockedUntil, blockedUntil > now {
+            throw PlanSecurityError.tooManyAttempts(retryAfter: blockedUntil.timeIntervalSince(now))
+        }
+        guard matched else {
+            try recordPINFailure(now: now)
+            throw PlanSecurityError.invalidPIN
+        }
+        try recordPINSuccess(pin, unlocking: unlocking)
+    }
+
+    private func recordPINFailure(now: Date) throws {
+        failedAttempts += 1
+        if failedAttempts >= Self.attemptsBeforeDelay {
+            blockedUntil = now.addingTimeInterval(Self.delayAfterAttempts)
+        }
+        try persistCredentialState()
+    }
+
+    private func recordPINSuccess(_ pin: String, unlocking: Bool) throws {
         failedAttempts = 0
         blockedUntil = nil
         try persistCredentialState()
@@ -150,6 +183,8 @@ final class PlanSecurityService {
     func handleForeground() { if settings.lockOnForeground { state = .locked(reason: .foreground) } }
 
     func unlock(withPIN pin: String) throws { try verifyPIN(pin) }
+
+    func unlockAsync(withPIN pin: String) async throws { try await verifyPINAsync(pin) }
 
     func unlockWithBiometrics() async throws {
         guard settings.biometricUnlockEnabled else { throw PlanSecurityError.biometricUnavailable }

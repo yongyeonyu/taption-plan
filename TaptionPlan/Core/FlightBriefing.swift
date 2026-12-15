@@ -31,13 +31,13 @@ enum FlightBriefingPolicy {
         var out: [FlightBriefing] = []
         for item in upcoming {
             guard let arrive = arriveBy(item) else { continue }
-            let body = language.runtimeText("공항에 \(clock(arrive, item))까지 도착하세요.", "Arrive at the airport by \(clock(arrive, item)).")
+            let body = language.text("공항에 \(clock(arrive, item))까지 도착하세요.", "Arrive at the airport by \(clock(arrive, item)).")
             if let eve = eveTime(item), eve > now {
-                out.append(FlightBriefing(kind: .eve, tripID: item.tripID, itemID: item.itemID, fireAt: eve, title: language.runtimeText("내일 출발 \(item.title)", "Departing tomorrow \(item.title)"), body: body))
+                out.append(FlightBriefing(kind: .eve, tripID: item.tripID, itemID: item.itemID, fireAt: eve, title: language.text("내일 출발 \(item.title)", "Departing tomorrow \(item.title)"), body: body))
             }
             let four = item.start.addingTimeInterval(-Double(leadHours) * 3_600)
             if four > now {
-                out.append(FlightBriefing(kind: .fourHours, tripID: item.tripID, itemID: item.itemID, fireAt: four, title: language.runtimeText("곧 출발 \(item.title)", "Departing soon \(item.title)"), body: body))
+                out.append(FlightBriefing(kind: .fourHours, tripID: item.tripID, itemID: item.itemID, fireAt: four, title: language.text("곧 출발 \(item.title)", "Departing soon \(item.title)"), body: body))
             }
         }
         return out
@@ -49,8 +49,8 @@ enum FlightBriefingPolicy {
         let local = localClock(item.start, offset: item.startOffsetSeconds)
         return FlightBriefing(
             kind: .delay, tripID: item.tripID, itemID: item.itemID, fireAt: now.addingTimeInterval(2),
-            title: language.runtimeText("\(item.title) 지연 알림", "\(item.title) delay notice"),
-            body: language.runtimeText("\(delayMinutes)분 지연, 새 출발 시각 \(local)", "Delayed \(delayMinutes) min, new departure \(local)")
+            title: language.text("\(item.title) 지연 알림", "\(item.title) delay notice"),
+            body: language.text("\(delayMinutes)분 지연, 새 출발 시각 \(local)", "Delayed \(delayMinutes) min, new departure \(local)")
         )
     }
 

@@ -135,7 +135,7 @@ struct FlightResultRow: View {
     private var durationText: String {
         guard let total = row.durationMinutes else { return "" }
         let (h, m) = FlightSearch.hoursAndMinutes(total)
-        return h > 0 ? language.runtimeText("\(h)시간 \(m)분", "\(h)h \(m)m") : language.runtimeText("\(m)분", "\(m)m")
+        return h > 0 ? language.text("\(h)시간 \(m)분", "\(h)h \(m)m") : language.text("\(m)분", "\(m)m")
     }
 
     var body: some View {
@@ -164,7 +164,7 @@ struct FlightResultRow: View {
                 Text(row.listing.airline).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
                 if row.isEstimated { Text(language.text("도착 어림", "Estimated")).font(.taptionStyle(.caption2)).foregroundStyle(.tertiary) }
                 if let status = row.listing.status, status.isProblem {
-                    Text(status.state == "cancelled" ? language.text("결항", "Cancelled") : language.runtimeText("\(status.delayMinutes)분 지연", "Delayed \(status.delayMinutes) min"))
+                    Text(status.state == "cancelled" ? language.text("결항", "Cancelled") : language.text("\(status.delayMinutes)분 지연", "Delayed \(status.delayMinutes) min"))
                         .font(.taptionStyle(.caption)).foregroundStyle(Color.tpReferenceRose)
                 }
                 Spacer()

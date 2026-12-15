@@ -209,6 +209,7 @@ extension AppModel {
         if let plan = snapshot.plans.first(where: { $0.id == planID }) {
             return plan
         }
+        let revisionBeforeLoad = snapshotRevision
         guard var loaded = try? await repository.load() else {
             return nil
         }
@@ -216,6 +217,16 @@ extension AppModel {
             loaded
         ) else { return nil }
         loaded = prepared
+        // 로드·준비 사이 메모리 스냅샷이 바뀌었으면 통째로 덮지 않고 딥링크 대상 일정만 병합한다(REV1117A03).
+        if snapshotRevision != revisionBeforeLoad {
+            if let existing = snapshot.plans.first(where: { $0.id == planID }) {
+                return existing
+            }
+            guard loaded.plans.contains(where: { $0.id == planID }) else { return nil }
+            snapshot = TaptionWidgetCommandMerge.merging(planIDs: [planID], from: loaded, into: snapshot)
+            publishWidgetPayload()
+            return snapshot.plans.first { $0.id == planID }
+        }
         snapshot = loaded
         publishWidgetPayload()
         return snapshot.plans.first { $0.id == planID }

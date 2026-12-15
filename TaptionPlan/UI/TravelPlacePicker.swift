@@ -55,7 +55,7 @@ struct TravelPlacePicker: View {
                             onAdd(typed, nil, TravelQuickEntry.parse(typed).kind ?? "sight")
                             dismiss()
                         } label: {
-                            Label(language.runtimeText("「\(typed)」 그대로 더하기", "Add “\(typed)” as typed"), systemImage: "text.badge.plus").foregroundStyle(TravelInk.plan)
+                            Label(language.text("「\(typed)」 그대로 더하기", "Add “\(typed)” as typed"), systemImage: "text.badge.plus").foregroundStyle(TravelInk.plan)
                         }
                         .accessibilityIdentifier("travelPlaceAddPlain")
                     }

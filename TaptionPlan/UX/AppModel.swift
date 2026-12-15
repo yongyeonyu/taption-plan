@@ -993,6 +993,15 @@ final class AppModel {
         scheduleWatchHealthRefresh()
     }
 
+    /// 잠금 화면에서 PBKDF2 60만 회 해싱이 메인 액터를 막지 않도록 비동기로 검증한다(REV1117A03).
+    func unlockAppAsync(withPIN pin: String) async throws {
+        guard let securityService else { throw PlanSecurityError.invalidCredential }
+        defer { securityStatus = securityService.status }
+        try await securityService.unlockAsync(withPIN: pin)
+        setExternalPrivacyLocked(false)
+        scheduleWatchHealthRefresh()
+    }
+
     func unlockAppWithBiometrics() async throws {
         guard let securityService else { throw PlanSecurityError.biometricUnavailable }
         try await securityService.unlockWithBiometrics()

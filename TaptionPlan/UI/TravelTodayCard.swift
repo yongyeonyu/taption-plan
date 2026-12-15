@@ -233,7 +233,7 @@ struct TravelPastSummaryCard: View {
                 if summary.transferCount > 0 {
                     metric(
                         title: language.text("정산", "Settle"),
-                        value: summary.unsettledCount > 0 ? language.runtimeText("\(summary.unsettledCount)건 남음", "\(summary.unsettledCount) left") : language.text("완료", "Done"),
+                        value: summary.unsettledCount > 0 ? language.text("\(summary.unsettledCount)건 남음", "\(summary.unsettledCount) left") : language.text("완료", "Done"),
                         tint: summary.unsettledCount > 0 ? TravelInk.actual : TravelInk.aiText
                     )
                 }
