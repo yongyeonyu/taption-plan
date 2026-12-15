@@ -1069,7 +1069,7 @@
    "ko": "AI 규칙",
    "en": "AI rules",
    "files": [
-    "AssistantDataCommands.swift:529",
+    "AssistantDataCommands.swift:536",
     "AssistantSafetyViews.swift:513",
     "AssistantSettingsView.swift:49"
    ],
@@ -1244,8 +1244,8 @@
    "ko": "AI 승인 요청",
    "en": "AI approval request",
    "files": [
-    "AITaskPanel.swift:504",
-    "AITaskPanel.swift:559",
+    "AITaskPanel.swift:512",
+    "AITaskPanel.swift:567",
     "AITaskQueue.swift:161"
    ],
    "args": [],
@@ -1332,7 +1332,7 @@
    "ko": "AI 연결",
    "en": "AI connections",
    "files": [
-    "AssistantDataCommands.swift:514",
+    "AssistantDataCommands.swift:521",
     "AssistantSettingsView.swift:65",
     "MapHomeMenuShortcuts.swift:19"
    ],
@@ -1470,8 +1470,8 @@
    "ko": "AI 질문",
    "en": "AI question",
    "files": [
-    "AITaskPanel.swift:419",
-    "AITaskPanel.swift:560",
+    "AITaskPanel.swift:427",
+    "AITaskPanel.swift:568",
     "AITaskQueue.swift:161"
    ],
    "args": [],
@@ -2567,7 +2567,7 @@
    "ko": "BOKKI 결제 자동화 안내",
    "en": "BOKKI Payment automation guide",
    "files": [
-    "AssistantDataCommands.swift:512"
+    "AssistantDataCommands.swift:519"
    ],
    "args": [],
    "targets": [
@@ -3576,7 +3576,7 @@
    "ko": "Watch 움직임 수집",
    "en": "Watch motion collection",
    "files": [
-    "AssistantDataCommands.swift:736"
+    "AssistantDataCommands.swift:743"
    ],
    "args": [],
    "targets": [
@@ -3588,7 +3588,7 @@
    "ko": "Watch 자료 보내기",
    "en": "Watch data sync",
    "files": [
-    "AssistantDataCommands.swift:737"
+    "AssistantDataCommands.swift:744"
    ],
    "args": [],
    "targets": [
@@ -4335,7 +4335,7 @@
    "ko": "{0} · {1}번째",
    "en": "{0} · #{1}",
    "files": [
-    "AssistantDataActions.swift:711"
+    "AssistantDataActions.swift:723"
    ],
    "args": [
     "visible[from].name",
@@ -6862,7 +6862,7 @@
    "ko": "{0}층",
    "en": "Floor {0}",
    "files": [
-    "AssistantDataActions.swift:693"
+    "AssistantDataActions.swift:705"
    ],
    "args": [
     "$0"
@@ -36055,7 +36055,7 @@
    "en": "Ledger",
    "files": [
     "AssistantConverseView.swift:284",
-    "AssistantDataCommands.swift:515",
+    "AssistantDataCommands.swift:522",
     "AssistantDigest.swift:80"
    ],
    "args": [],
@@ -36412,6 +36412,18 @@
    ]
   },
   {
+   "key": "갔음|Visited",
+   "ko": "갔음",
+   "en": "Visited",
+   "files": [
+    "AssistantActivitySync.swift:387"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "갔음|Went",
    "ko": "갔음",
    "en": "Went",
@@ -36702,7 +36714,7 @@
    "ko": "거절",
    "en": "Decline",
    "files": [
-    "AITaskPanel.swift:519"
+    "AITaskPanel.swift:527"
    ],
    "args": [],
    "targets": [
@@ -36714,7 +36726,7 @@
    "ko": "거절함",
    "en": "Declined",
    "files": [
-    "AITaskPanel.swift:397"
+    "AITaskPanel.swift:405"
    ],
    "args": [],
    "targets": [
@@ -36991,7 +37003,7 @@
    "ko": "건너뛰기",
    "en": "Skip",
    "files": [
-    "AITaskPanel.swift:443",
+    "AITaskPanel.swift:451",
     "FirstRunTutorialView.swift:91",
     "PermissionOnboardingSheet.swift:289"
    ],
@@ -37005,7 +37017,8 @@
    "ko": "건너뜀",
    "en": "Skipped",
    "files": [
-    "AITaskPanel.swift:395",
+    "AITaskPanel.swift:403",
+    "AssistantActivitySync.swift:388",
     "TravelTodayCard.swift:377"
    ],
    "args": [],
@@ -37606,7 +37619,7 @@
    "en": "Payment alerts",
    "files": [
     "PaymentAlertSources.swift:243",
-    "AssistantDataCommands.swift:528"
+    "AssistantDataCommands.swift:535"
    ],
    "args": [],
    "targets": [
@@ -38411,7 +38424,7 @@
    "ko": "고양이",
    "en": "Cat",
    "files": [
-    "AssistantDataCommands.swift:732"
+    "AssistantDataCommands.swift:739"
    ],
    "args": [],
    "targets": [
@@ -40113,7 +40126,7 @@
    "ko": "급여 방식",
    "en": "Pay type",
    "files": [
-    "AssistantDataCommands.swift:719"
+    "AssistantDataCommands.swift:726"
    ],
    "args": [],
    "targets": [
@@ -40125,7 +40138,7 @@
    "ko": "급여 설정",
    "en": "Pay settings",
    "files": [
-    "AssistantDataCommands.swift:518"
+    "AssistantDataCommands.swift:525"
    ],
    "args": [],
    "targets": [
@@ -40149,7 +40162,7 @@
    "ko": "급여를 세후로 입력",
    "en": "Pay entered after tax",
    "files": [
-    "AssistantDataCommands.swift:722"
+    "AssistantDataCommands.swift:729"
    ],
    "args": [],
    "targets": [
@@ -40482,7 +40495,7 @@
    "ko": "기록 나누기",
    "en": "Split records",
    "files": [
-    "AssistantOperations+Plans.swift:219"
+    "AssistantOperations+Plans.swift:241"
    ],
    "args": [],
    "targets": [
@@ -40746,7 +40759,7 @@
    "ko": "기록을 일정·루틴에 잇기",
    "en": "Link records to plans or routines",
    "files": [
-    "AssistantOperations+Plans.swift:180"
+    "AssistantOperations+Plans.swift:202"
    ],
    "args": [],
    "targets": [
@@ -41035,7 +41048,7 @@
    "ko": "기타 확인",
    "en": "Other",
    "files": [
-    "AITaskPanel.swift:332"
+    "AITaskPanel.swift:336"
    ],
    "args": [],
    "targets": [
@@ -41325,7 +41338,7 @@
    "en": "Off",
    "files": [
     "LedgerMessageRules.swift:492",
-    "AssistantDataActions.swift:696",
+    "AssistantDataActions.swift:708",
     "AssistantDataActions.swift:412"
    ],
    "args": [],
@@ -41401,7 +41414,7 @@
    "ko": "끝난 질문 지우기",
    "en": "Clear answered questions",
    "files": [
-    "AITaskPanel.swift:378"
+    "AITaskPanel.swift:386"
    ],
    "args": [],
    "targets": [
@@ -41721,7 +41734,7 @@
    "ko": "날씨 옆 칸",
    "en": "Weather sidebar",
    "files": [
-    "AssistantDataCommands.swift:730"
+    "AssistantDataCommands.swift:737"
    ],
    "args": [],
    "targets": [
@@ -41733,7 +41746,7 @@
    "ko": "날씨",
    "en": "Weather",
    "files": [
-    "AssistantDataCommands.swift:729",
+    "AssistantDataCommands.swift:736",
     "MapHomeSupportViews.swift:134",
     "MapHomeView+Menu.swift:557"
    ],
@@ -42383,7 +42396,7 @@
    "ko": "내 차 아님",
    "en": "Not my car",
    "files": [
-    "AssistantDataActions.swift:618"
+    "AssistantDataActions.swift:630"
    ],
    "args": [],
    "targets": [
@@ -42420,7 +42433,7 @@
    "ko": "내 차",
    "en": "My car",
    "files": [
-    "AssistantDataCommands.swift:519",
+    "AssistantDataCommands.swift:526",
     "FirstRunTutorialView.swift:840"
    ],
    "args": [],
@@ -42458,7 +42471,7 @@
    "ko": "내 차로 등록",
    "en": "Registered as my car",
    "files": [
-    "AssistantDataActions.swift:618"
+    "AssistantDataActions.swift:630"
    ],
    "args": [],
    "targets": [
@@ -43306,7 +43319,7 @@
    "ko": "다시 묻지 않음",
    "en": "Won't ask again",
    "files": [
-    "AssistantDataActions.swift:601"
+    "AssistantDataActions.swift:613"
    ],
    "args": [],
    "targets": [
@@ -43594,7 +43607,7 @@
    "ko": "단축어 · Siri",
    "en": "Shortcuts · Siri",
    "files": [
-    "AssistantDataCommands.swift:513",
+    "AssistantDataCommands.swift:520",
     "BokkiShortcutsGuide.swift:70",
     "FirstRunTutorialView.swift:853"
    ],
@@ -43763,7 +43776,7 @@
    "ko": "답하기",
    "en": "Answer",
    "files": [
-    "AITaskPanel.swift:438"
+    "AITaskPanel.swift:446"
    ],
    "args": [],
    "targets": [
@@ -43775,7 +43788,7 @@
    "ko": "답할 질문이 없어요.",
    "en": "No questions to answer.",
    "files": [
-    "AITaskPanel.swift:585"
+    "AITaskPanel.swift:593"
    ],
    "args": [],
    "targets": [
@@ -43983,7 +43996,7 @@
    "ko": "대중교통 요금 대상",
    "en": "Transit fare group",
    "files": [
-    "AssistantDataCommands.swift:718"
+    "AssistantDataCommands.swift:725"
    ],
    "args": [],
    "targets": [
@@ -44203,7 +44216,7 @@
    "ko": "데이터 보호",
    "en": "Data Protection",
    "files": [
-    "AssistantDataCommands.swift:516",
+    "AssistantDataCommands.swift:523",
     "MapHomeMenuShortcuts.swift:21",
     "MapHomeSettingsSheets.swift:274"
    ],
@@ -45835,7 +45848,7 @@
    "ko": "머문 곳 정하기",
    "en": "Set stay place",
    "files": [
-    "AssistantOperations+Plans.swift:256"
+    "AssistantOperations+Plans.swift:278"
    ],
    "args": [],
    "targets": [
@@ -46409,7 +46422,7 @@
    "ko": "메모 표시",
    "en": "Show memos",
    "files": [
-    "AssistantDataCommands.swift:734",
+    "AssistantDataCommands.swift:741",
     "MapHomeView+Menu.swift:565"
    ],
    "args": [],
@@ -47241,7 +47254,7 @@
    "ko": "미확인 시간 검토",
    "en": "Unconfirmed time review",
    "files": [
-    "AssistantDataCommands.swift:523"
+    "AssistantDataCommands.swift:530"
    ],
    "args": [],
    "targets": [
@@ -47299,6 +47312,18 @@
     "TaptionPlanWidget",
     "TaptionPlanWatch",
     "TaptionPlanWatchWidget"
+   ]
+  },
+  {
+   "key": "미확정|Unconfirmed",
+   "ko": "미확정",
+   "en": "Unconfirmed",
+   "files": [
+    "AssistantActivitySync.swift:389"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
    ]
   },
   {
@@ -49247,7 +49272,7 @@
    "ko": "보폭(cm)",
    "en": "Stride (cm)",
    "files": [
-    "AssistantDataCommands.swift:735"
+    "AssistantDataCommands.swift:742"
    ],
    "args": [],
    "targets": [
@@ -49477,7 +49502,7 @@
    "en": "Add categories",
    "files": [
     "AssistantCommandEdits.swift:46",
-    "AssistantDataCommands.swift:527"
+    "AssistantDataCommands.swift:534"
    ],
    "args": [],
    "targets": [
@@ -49525,7 +49550,7 @@
    "ko": "분류 안 함",
    "en": "Not classified",
    "files": [
-    "AssistantDataActions.swift:627"
+    "AssistantDataActions.swift:639"
    ],
    "args": [],
    "targets": [
@@ -49639,6 +49664,18 @@
    "en": "No card to attach it to, so it is on hold.",
    "files": [
     "FlightIngest.swift:127"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "비 예보 일정 대체|Swap outdoor plan for rain",
+   "ko": "비 예보 일정 대체",
+   "en": "Swap outdoor plan for rain",
+   "files": [
+    "AITaskPanel.swift:335"
    ],
    "args": [],
    "targets": [
@@ -50530,7 +50567,7 @@
    "ko": "사진 보기",
    "en": "Photos",
    "files": [
-    "AssistantDataCommands.swift:739"
+    "AssistantDataCommands.swift:746"
    ],
    "args": [],
    "targets": [
@@ -52049,7 +52086,7 @@
    "ko": "설정",
    "en": "Settings",
    "files": [
-    "AssistantDataCommands.swift:517",
+    "AssistantDataCommands.swift:524",
     "AssistantDigest.swift:81",
     "MapHomeMenuShortcuts.swift:20"
    ],
@@ -52322,7 +52359,7 @@
    "ko": "세후 금액으로 보기",
    "en": "Show after-tax amounts",
    "files": [
-    "AssistantDataCommands.swift:723"
+    "AssistantDataCommands.swift:730"
    ],
    "args": [],
    "targets": [
@@ -53328,7 +53365,7 @@
    "ko": "승인",
    "en": "Approve",
    "files": [
-    "AITaskPanel.swift:516"
+    "AITaskPanel.swift:524"
    ],
    "args": [],
    "targets": [
@@ -53376,7 +53413,7 @@
    "ko": "승인함",
    "en": "Approved",
    "files": [
-    "AITaskPanel.swift:397"
+    "AITaskPanel.swift:405"
    ],
    "args": [],
    "targets": [
@@ -53670,7 +53707,7 @@
    "ko": "시급 세금 방식",
    "en": "Hourly tax method",
    "files": [
-    "AssistantDataCommands.swift:726"
+    "AssistantDataCommands.swift:733"
    ],
    "args": [],
    "targets": [
@@ -53695,7 +53732,7 @@
    "ko": "시급",
    "en": "Hourly pay",
    "files": [
-    "AssistantDataCommands.swift:724"
+    "AssistantDataCommands.swift:731"
    ],
    "args": [],
    "targets": [
@@ -53732,7 +53769,7 @@
    "ko": "시급을 세후로 입력",
    "en": "Hourly pay entered after tax",
    "files": [
-    "AssistantDataCommands.swift:725"
+    "AssistantDataCommands.swift:732"
    ],
    "args": [],
    "targets": [
@@ -54283,7 +54320,7 @@
    "files": [
     "PlanRealityView.swift:404",
     "TravelModeView.swift:702",
-    "TravelPlanSpend.swift:64"
+    "TravelPlanSpend.swift:80"
    ],
    "args": [
     "amount"
@@ -54862,7 +54899,7 @@
    "ko": "알람 설정",
    "en": "Alarm settings",
    "files": [
-    "AssistantDataCommands.swift:520"
+    "AssistantDataCommands.swift:527"
    ],
    "args": [],
    "targets": [
@@ -54973,7 +55010,7 @@
    "ko": "알림",
    "en": "Notifications",
    "files": [
-    "AssistantDataCommands.swift:733",
+    "AssistantDataCommands.swift:740",
     "PermissionOnboardingSheet.swift:88"
    ],
    "args": [],
@@ -56172,7 +56209,7 @@
    "ko": "여권",
    "en": "Passport",
    "files": [
-    "AssistantDataCommands.swift:522",
+    "AssistantDataCommands.swift:529",
     "MapHomeMenuShortcuts.swift:13"
    ],
    "args": [],
@@ -56209,7 +56246,7 @@
    "ko": "여기까지 {0}",
    "en": "So far {0}",
    "files": [
-    "TravelPlanSpend.swift:64"
+    "TravelPlanSpend.swift:80"
    ],
    "args": [
     "spent"
@@ -56271,7 +56308,7 @@
    "ko": "여러 개 고를 수 있어요.",
    "en": "You can pick more than one.",
    "files": [
-    "AITaskPanel.swift:427"
+    "AITaskPanel.swift:435"
    ],
    "args": [],
    "targets": [
@@ -56415,6 +56452,18 @@
    ]
   },
   {
+   "key": "여행 계획·실제 확인|Check trip mismatch",
+   "ko": "여행 계획·실제 확인",
+   "en": "Check trip mismatch",
+   "files": [
+    "AITaskPanel.swift:333"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "여행 계획에 반영|Add to trip plan",
    "ko": "여행 계획에 반영",
    "en": "Add to trip plan",
@@ -56533,7 +56582,7 @@
    "ko": "여행 모드",
    "en": "Travel mode",
    "files": [
-    "AssistantDataCommands.swift:524"
+    "AssistantDataCommands.swift:531"
    ],
    "args": [],
    "targets": [
@@ -56546,6 +56595,18 @@
    "en": "Back to trips",
    "files": [
     "TravelModeView.swift:818"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "여행 빈 시간 채우기|Fill trip free time",
+   "ko": "여행 빈 시간 채우기",
+   "en": "Fill trip free time",
+   "files": [
+    "AITaskPanel.swift:332"
    ],
    "args": [],
    "targets": [
@@ -56662,6 +56723,18 @@
    ]
   },
   {
+   "key": "여행 일정 방문 확정|Confirm trip item visit",
+   "ko": "여행 일정 방문 확정",
+   "en": "Confirm trip item visit",
+   "files": [
+    "AssistantOperations+Plans.swift:157"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "여행 일정 사진 정하기|Set trip item photos",
    "ko": "여행 일정 사진 정하기",
    "en": "Set trip item photos",
@@ -56726,7 +56799,7 @@
    "ko": "여행 장부 만들기",
    "en": "Start trip ledger",
    "files": [
-    "TravelPlanSpend.swift:84"
+    "TravelPlanSpend.swift:100"
    ],
    "args": [],
    "targets": [
@@ -56849,6 +56922,18 @@
    "en": "Delete trips",
    "files": [
     "AssistantCommandEdits.swift:50"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "여행 지출 일정 연결|Link trip expense",
+   "ko": "여행 지출 일정 연결",
+   "en": "Link trip expense",
+   "files": [
+    "AITaskPanel.swift:334"
    ],
    "args": [],
    "targets": [
@@ -58011,7 +58096,7 @@
    "ko": "연봉",
    "en": "Annual pay",
    "files": [
-    "AssistantDataCommands.swift:720"
+    "AssistantDataCommands.swift:727"
    ],
    "args": [],
    "targets": [
@@ -59793,7 +59878,7 @@
    "ko": "움직임 줄이기",
    "en": "Reduce motion",
    "files": [
-    "AssistantDataCommands.swift:728"
+    "AssistantDataCommands.swift:735"
    ],
    "args": [],
    "targets": [
@@ -60001,7 +60086,7 @@
    "ko": "월급",
    "en": "Monthly pay",
    "files": [
-    "AssistantDataCommands.swift:721",
+    "AssistantDataCommands.swift:728",
     "MapHomeSalarySettingsSheet.swift:200"
    ],
    "args": [],
@@ -60248,7 +60333,7 @@
    "ko": "위치 기록 간격(초)",
    "en": "Location logging interval (s)",
    "files": [
-    "AssistantDataCommands.swift:731"
+    "AssistantDataCommands.swift:738"
    ],
    "args": [],
    "targets": [
@@ -60372,7 +60457,7 @@
    "ko": "위치 수집",
    "en": "Location logging",
    "files": [
-    "AssistantDataCommands.swift:738"
+    "AssistantDataCommands.swift:745"
    ],
    "args": [],
    "targets": [
@@ -64634,7 +64719,7 @@
    "ko": "장소 도감",
    "en": "Place collection",
    "files": [
-    "AssistantDataCommands.swift:521"
+    "AssistantDataCommands.swift:528"
    ],
    "args": [],
    "targets": [
@@ -65741,7 +65826,7 @@
    "en": "Not set",
    "files": [
     "LedgerMessageRules.swift:386",
-    "AssistantDataActions.swift:632",
+    "AssistantDataActions.swift:644",
     "TravelNewTripSheet.swift:78"
    ],
    "args": [],
@@ -65847,7 +65932,7 @@
    "ko": "제안한 곳",
    "en": "Suggested place",
    "files": [
-    "AssistantDataActions.swift:597"
+    "AssistantDataActions.swift:609"
    ],
    "args": [],
    "targets": [
@@ -66334,7 +66419,7 @@
    "ko": "주휴수당 포함",
    "en": "Weekly holiday pay",
    "files": [
-    "AssistantDataCommands.swift:727"
+    "AssistantDataCommands.swift:734"
    ],
    "args": [],
    "targets": [
@@ -68015,7 +68100,7 @@
    "ko": "직접 넣은 기록 지우기",
    "en": "Delete records I added",
    "files": [
-    "AssistantOperations+Plans.swift:164"
+    "AssistantOperations+Plans.swift:186"
    ],
    "args": [],
    "targets": [
@@ -68078,7 +68163,7 @@
    "ko": "직접 입력",
    "en": "Type your own answer",
    "files": [
-    "AITaskPanel.swift:433"
+    "AITaskPanel.swift:441"
    ],
    "args": [],
    "targets": [
@@ -69600,7 +69685,7 @@
    "ko": "층 없음",
    "en": "No floor",
    "files": [
-    "AssistantDataActions.swift:693"
+    "AssistantDataActions.swift:705"
    ],
    "args": [],
    "targets": [
@@ -70053,7 +70138,7 @@
    "ko": "캘린더 연결",
    "en": "Connect calendar",
    "files": [
-    "AssistantDataCommands.swift:526",
+    "AssistantDataCommands.swift:533",
     "MapHomeTodayCalendar.swift:308"
    ],
    "args": [],
@@ -70335,7 +70420,7 @@
    "en": "On",
    "files": [
     "LedgerMessageRules.swift:492",
-    "AssistantDataActions.swift:696",
+    "AssistantDataActions.swift:708",
     "AssistantDataActions.swift:412"
    ],
    "args": [],
@@ -70668,7 +70753,7 @@
    "ko": "탑승 확인·거절",
    "en": "Confirm or reject boardings",
    "files": [
-    "AssistantOperations+Plans.swift:198"
+    "AssistantOperations+Plans.swift:220"
    ],
    "args": [],
    "targets": [
@@ -70831,7 +70916,7 @@
    "ko": "통행료 차종",
    "en": "Toll vehicle",
    "files": [
-    "AssistantDataCommands.swift:717"
+    "AssistantDataCommands.swift:724"
    ],
    "args": [],
    "targets": [
@@ -71747,7 +71832,7 @@
    "ko": "하루 카드",
    "en": "Day card",
    "files": [
-    "AssistantDataCommands.swift:525",
+    "AssistantDataCommands.swift:532",
     "MapHomeDailyCard.swift:400",
     "MapHomeDailyCard.swift:543"
    ],

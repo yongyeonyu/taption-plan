@@ -3,7 +3,7 @@ import Foundation
 // 등록부 동작 2·3묶음 — 일정·기록 (ACT1114A07)의 읽기 쪽. 적용(`apply`)은 앱의 `AssistantActivitySync.swift`에 있다(RMN1114A25).
 
 extension AssistantOperations {
-    public static let plans: [any AssistantOperationReading.Type] = [PlanQuickAction.self, AddTripItem.self, UpdateTripItem.self, DeleteTripItem.self]
+    public static let plans: [any AssistantOperationReading.Type] = [PlanQuickAction.self, AddTripItem.self, UpdateTripItem.self, DeleteTripItem.self, ConfirmTripItem.self]
 
     /// 여행 일정 종류 이름. 앱의 `TripImportItem.Kind`와 같아야 한다(앱 시험이 본다).
     public static let tripItemKinds = ["flight", "lodging", "meal", "cafe", "sight", "photo", "shopping", "activity", "rest", "sleep", "transfer", "other", "train", "bus", "ferry"]
@@ -147,6 +147,28 @@ extension AssistantOperations {
             guard let tripID = fields.string("tripId", max: 100), let itemID = fields.string("itemId", max: 100) else { return nil }
             self.tripID = tripID
             self.itemID = itemID
+        }
+    }
+
+    /// 여행 일정의 방문 확정(갔음·건너뜀·해제, TAR1215A02). 예약·미정 표시는 보존된다.
+    public struct ConfirmTripItem: AssistantOperationReading {
+        public static let spec = AssistantOperationSpec(
+            name: "confirmTripItem", fields: ["tripId", "itemId", "decision"], counter: .schedules,
+            title: { $0.text("여행 일정 방문 확정", "Confirm trip item visit") },
+            guide: #""tripId":"<trips[].tripId>","itemId":"<items[].itemId>","decision":"visited|skipped|clear"} (marks a trip item visited or skipped, or clears the mark while keeping booked/tentative)"#
+        )
+
+        public let tripID: String
+        public let itemID: String
+        public let decision: String
+
+        public init?(fields: AssistantFields) {
+            guard let tripID = fields.string("tripId", max: 100),
+                  let itemID = fields.string("itemId", max: 100),
+                  let decision = fields.choice("decision", among: ["visited", "skipped", "clear"]) else { return nil }
+            self.tripID = tripID
+            self.itemID = itemID
+            self.decision = decision
         }
     }
 }

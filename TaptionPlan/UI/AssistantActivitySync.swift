@@ -373,6 +373,29 @@ extension AssistantOperations.DeleteTripItem: AssistantOperation {
     }
 }
 
+extension AssistantOperations.ConfirmTripItem: AssistantOperation {
+    func apply(host: AssistantOperationHost) async -> AssistantEditResult {
+        let model = host.model
+        guard !model.isSharedTrip(tripID) else { return .rejected("shared_trip") }
+        guard let item = model.snapshot.settings.travelTripItems?.first(where: { $0.tripID == tripID && $0.itemID == itemID }) else { return .rejected("no_trip_item") }
+        let mark: TravelVisitMark? = decision == "visited" ? .visited : decision == "skipped" ? .skipped : nil
+        let beforeMark = TravelVisitMark(stored: item.status)
+        guard beforeMark != mark else { return .rejected("no_change") }
+        await model.setTripVisitMark(mark, tripID: tripID, itemID: itemID)
+        func label(_ value: TravelVisitMark?) -> String {
+            switch value {
+            case .visited: host.language.text("갔음", "Visited")
+            case .skipped: host.language.text("건너뜀", "Skipped")
+            case nil: host.language.text("미확정", "Unconfirmed")
+            }
+        }
+        return AssistantEditResult(
+            before: "\(item.title) · \(label(beforeMark))",
+            after: "\(item.title) · \(label(mark))"
+        )
+    }
+}
+
 // MARK: 등록부 동작 3묶음 — 기록 (ACT1114A07)
 
 /// 지도 화면이 찾아 둔 탑승 후보. 화면이 새로 계산할 때마다 바꿔 둔다. 기기 밖으로는 이름·종류·시각만 나간다.

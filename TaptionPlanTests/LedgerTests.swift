@@ -2092,6 +2092,7 @@ final class LedgerDecodeSafetyTests: XCTestCase {
         entry.paymentMethod = .card // TRP1215A01
         entry.splitMode = .percent // TRP1215A05
         entry.shareWeights = [LedgerTrip.me: 60, "A": 40] // TRP1215A05
+        entry.tripItemID = "item-1" // TAR1215A02
         let data = try JSONEncoder().encode(entry)
         XCTAssertEqual(try keyCount(data), Mirror(reflecting: entry).children.count, "새 칸이 생겼으면 이 시험 기록에도 채우고 디코더에도 더한다")
         XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: data), entry)

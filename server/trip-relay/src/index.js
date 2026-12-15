@@ -462,6 +462,22 @@ const ROUTES = {
     POST: ["master", withBody(store.saveAppState)],
     DELETE: ["master", (request, ctx) => store.deleteAppState(ctx)],
   },
+  // TAR1215A02: 맞춤 GPT용 OpenAPI 여행 읽기 경로(좌표 없음).
+  "/trips": {
+    GET: ["read", (request, ctx) => store.readTrips(ctx)],
+  },
+  "/trips/detail": {
+    GET: ["read", (request, ctx) => {
+      const id = query(request, "tripId");
+      return id ? store.readTrip(ctx, id) : json({ error: "trip_id_required" }, 400);
+    }],
+  },
+  "/trips/compare": {
+    GET: ["read", (request, ctx) => {
+      const id = query(request, "tripId");
+      return id ? store.readTripCompare(ctx, id, query(request, "date")) : json({ error: "trip_id_required" }, 400);
+    }],
+  },
   "/tasks": {
     GET: ["read", (request, ctx) => store.readTasks(ctx, request)],
     POST: ["master", withBody(store.saveTasks)],

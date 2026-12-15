@@ -74,7 +74,7 @@ public struct AssistantCommand: Identifiable, Equatable, Sendable {
         case updateCategory(categoryID: String, name: String?, color: String?, icon: CategoryIcon?, hidden: Bool?)
         /// ACB1112A01: 여행 만들기·고치기·지우기와 기기 설정 하나 바꾸기(값은 정해진 글자 꼴).
         case addTrip(TravelTrip)
-        case updateTrip(tripID: String, title: String?, start: String?, end: String?)
+        case updateTrip(tripID: String, title: String?, start: String?, end: String?, countryCode: String? = nil, regionName: String? = nil, currency: String? = nil)
         case deleteTrip(tripID: String)
         case setSetting(AssistantSetting, value: String)
         /// ACD1112A01: 혼자 할 수 없는 일의 승인 요청. 앱에서 승인해야 실행된다.

@@ -204,8 +204,14 @@ extension AssistantCommandParser {
             if raw.title != nil, clean(raw.title, max: AssistantSetting.tripTitleLimit) == nil { return nil }
             for day in [raw.start, raw.end].compactMap({ $0 }) where TravelTripDay.components(day) == nil { return nil }
             if let start = raw.start, let end = raw.end, (TravelTripDay.days(from: start, to: end) ?? -1) < 0 { return nil }
-            guard raw.title != nil || raw.start != nil || raw.end != nil else { return nil }
-            return .updateTrip(tripID: id, title: clean(raw.title, max: AssistantSetting.tripTitleLimit), start: raw.start, end: raw.end)
+            if let code = raw.countryCode, code.range(of: "^[A-Z]{2}$", options: .regularExpression) == nil { return nil }
+            if raw.regionName != nil, clean(raw.regionName, max: 40) == nil { return nil }
+            if let currency = raw.currency, currency.range(of: "^[A-Z]{3}$", options: .regularExpression) == nil { return nil }
+            guard raw.title != nil || raw.start != nil || raw.end != nil || raw.countryCode != nil || raw.regionName != nil || raw.currency != nil else { return nil }
+            return .updateTrip(
+                tripID: id, title: clean(raw.title, max: AssistantSetting.tripTitleLimit), start: raw.start, end: raw.end,
+                countryCode: raw.countryCode, regionName: clean(raw.regionName, max: 40), currency: raw.currency
+            )
         case "deleteTrip":
             return clean(raw.tripId, max: 100).map { .deleteTrip(tripID: $0) }
         case "setSetting":
@@ -300,8 +306,9 @@ extension AssistantCommandParser {
             kind = value
         }
         if raw.payer != nil, clean(raw.payer, max: 30) == nil { return nil }
-        // ACT1114A07: 여행 가계부·몫을 나누는 사람·메모.
+        // ACT1114A07: 여행 가계부·몫을 나누는 사람·메모. TAR1215A02: 여행 일정 연결(itemId).
         if raw.tripId != nil, clean(raw.tripId, max: 100) == nil { return nil }
+        if raw.itemId != nil, clean(raw.itemId, max: 100) == nil || clean(raw.tripId, max: 100) == nil { return nil }
         if raw.note != nil, clean(raw.note, max: 200) == nil { return nil }
         // 대표 결정(2026-11-18): AI가 몫을 말했으면 나눈다(`[]`는 「다 같이」), 말하지 않았으면 나만(표지 없는 자동 기록).
         let sharers = raw.shareNames.map { AssistantExpenseChange.sharers($0, minimum: 0) }
@@ -315,7 +322,7 @@ extension AssistantCommandParser {
             occurredAt: at, amount: amount, currency: currency, kind: kind, category: category,
             title: title, payer: clean(raw.payer, max: 30), tripID: clean(raw.tripId, max: 100), note: clean(raw.note, max: 200), source: .assistant,
             shareNames: (sharers ?? nil).flatMap { $0.isEmpty ? nil : $0 },
-            paymentMethod: paymentMethod
+            paymentMethod: paymentMethod, tripItemID: clean(raw.itemId, max: 100)
         )
         if sharers != nil { entry.shareChosen = true }
         // TRP1214A01: 환불 연결은 여행 장부의 수입에만. 원래 지출이 맞는지는 반영할 때 본다(refundProblem).

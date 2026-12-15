@@ -72,8 +72,10 @@ public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
     public var splitMode: SplitMode?
     /// 사람별 몫 가중치(TRP1215A05 U4). `.exact`면 기록 통화 기준 금액, `.percent`면 백분율(합 100). 예전 기록에는 없다.
     public var shareWeights: [String: Double]?
+    /// 직접 연결한 여행 일정 번호(TAR1215A02). 있으면 시각 매칭보다 우선해 그 일정 지출로 묶는다. 예전 기록에는 없다.
+    public var tripItemID: String?
 
-    public init(id: UUID = UUID(), occurredAt: Date, amount: Double, currency: String = "KRW", amountKRW: Double? = nil, kind: Kind = .expense, category: LedgerCategory = .other, title: String, place: String? = nil, payer: String? = nil, tripID: String? = nil, memoID: UUID? = nil, note: String? = nil, source: Source = .manual, createdAt: Date = Date(), shareNames: [String]? = nil, transfer: LedgerTransfer? = nil, canceledAt: Date? = nil, paymentMethod: PaymentMethod? = nil, splitMode: SplitMode? = nil, shareWeights: [String: Double]? = nil) {
+    public init(id: UUID = UUID(), occurredAt: Date, amount: Double, currency: String = "KRW", amountKRW: Double? = nil, kind: Kind = .expense, category: LedgerCategory = .other, title: String, place: String? = nil, payer: String? = nil, tripID: String? = nil, memoID: UUID? = nil, note: String? = nil, source: Source = .manual, createdAt: Date = Date(), shareNames: [String]? = nil, transfer: LedgerTransfer? = nil, canceledAt: Date? = nil, paymentMethod: PaymentMethod? = nil, splitMode: SplitMode? = nil, shareWeights: [String: Double]? = nil, tripItemID: String? = nil) {
         self.id = id
         self.occurredAt = occurredAt
         self.amount = amount
@@ -95,6 +97,7 @@ public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
         self.paymentMethod = paymentMethod
         self.splitMode = splitMode
         self.shareWeights = shareWeights
+        self.tripItemID = tripItemID
     }
 
     /// 실제로 쓰는 결제 수단. 기록에 값이 없으면 결제 문자(`.message`)는 카드, 나머지는 현금으로 본다.
@@ -169,6 +172,11 @@ extension LedgerEntry {
                 shareWeights = nil
             }
         } catch { shareWeights = nil }
+        // 연결된 여행 일정 id가 이상하면 비워 둔다(기록은 읽는다, TAR1215A02).
+        do {
+            let raw = try values.decodeIfPresent(String.self, forKey: .tripItemID)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            tripItemID = (raw?.isEmpty == false) ? raw : nil
+        } catch { tripItemID = nil }
     }
 }
 

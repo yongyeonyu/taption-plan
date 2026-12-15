@@ -422,6 +422,8 @@ enum AssistantAppStateSync {
         var tripResults: [String: String] = [:]
         /// 여행별 계획에 없던 방문(`AssistantTripPlans.compare`).
         var tripUnplanned: [String: [AssistantAppState.TripPlan.Unplanned]] = [:]
+        /// 이동 수단이 실제 기록과 다른 일정 열쇠(`AssistantTripPlans.modeDiffers`, TAR1215A02).
+        var tripModeDiffers: Set<String> = []
         var placeSuggestion: FrequentPlaceSuggestion?
         var registeredCarAudio: [String] = []
         var pendingCarAudio: [String] = []
@@ -539,7 +541,8 @@ enum AssistantAppStateSync {
         )
         let plans = AssistantTripPlans.make(
             trips: input.trips, items: input.tripItems, today: stamp.date(input.now), results: input.tripResults,
-            unplanned: input.tripUnplanned, ledgerTrips: input.ledgerTrips, entries: input.tripEntries,
+            unplanned: input.tripUnplanned, modeDiffers: input.tripModeDiffers,
+            ledgerTrips: input.ledgerTrips, entries: input.tripEntries,
             exchanges: input.exchanges, exchangeSales: input.exchangeSales, calendar: input.calendar, mask: mask
         )
         if !plans.isEmpty { state.tripPlans = plans }
@@ -603,6 +606,9 @@ enum AssistantAppStateSync {
             tripItems: model.snapshot.settings.travelTripItems ?? [],
             tripResults: tripCompare?.results ?? [:],
             tripUnplanned: tripCompare?.unplanned ?? [:],
+            tripModeDiffers: tripCompare != nil ? AssistantTripPlans.modeDiffers(
+                items: model.snapshot.settings.travelTripItems ?? [], travel: model.snapshot.travel
+            ) : [],
             placeSuggestion: model.frequentPlaceSuggestion,
             registeredCarAudio: model.settings.registeredCarAudioNames,
             pendingCarAudio: model.settings.recentCarAudioNames.filter {
@@ -672,6 +678,13 @@ enum AssistantAppStateSync {
               await RelayCall("/app", method: "POST", body: payload).send(token: master, env: env).status == 201 else { return }
         defaults.set(tag, forKey: hashKey)
         defaults.set(now.timeIntervalSince1970, forKey: sentAtKey)
+        if let plans = state.tripPlans, !plans.isEmpty {
+            AITaskProducer.enqueueTrips(
+                plans: plans, trips: model.snapshot.settings.travelTrips ?? [],
+                today: AssistantActivityBuilder.Stamp(calendar: calendar).date(now),
+                language: MapHomeLanguage.current, defaults: defaults
+            )
+        }
     }
 }
 
@@ -701,6 +714,19 @@ extension AssistantAppState {
             /// 실제 기록과 견준 결과(`done`·`late`·`skipped`·`underway`·`pending`). 그날 기록이 기기에 없으면 싣지 않는다.
             /// 계획이 아니라 기록에서 나온 값이라 판 번호(`revision`)에는 넣지 않는다.
             var result: String?
+            /// 계획 이동 수단과 실제 이동 수단이 다를 때만 true(TAR1215A02). 판 번호에는 넣지 않는다.
+            var modeDiffers: Bool? = nil
+        }
+
+        /// 일정에 연결되지 않은 여행 지출(TAR1215A02). 좌표 없이 시각·이름·금액만 싣는다.
+        struct UnlinkedExpense: Codable, Equatable, Sendable {
+            var entryId: String
+            var date: String
+            var time: String
+            var title: String
+            var amount: Double
+            var currency: String
+            var amountKRW: Double?
         }
 
         /// 계획에 없던 방문(TAR1204A03). 곳 이름과 시각만 싣고 좌표는 싣지 않는다.
@@ -749,6 +775,8 @@ extension AssistantAppState {
         var spend: Spend? = nil
         /// 날별 빈 시간. 판 번호에는 넣지 않는다.
         var freeSlots: [FreeSlot]? = nil
+        /// 일정에 안 붙은 여행 지출(TAR1215A02). 판 번호에는 넣지 않는다.
+        var unlinkedExpenses: [UnlinkedExpense]? = nil
     }
 }
 
@@ -761,12 +789,15 @@ enum AssistantTripPlans {
     static let unplannedLimit = 30
     /// 여행 하나에 싣는 날별 빈 시간 상한.
     static let freeSlotLimit = 40
+    /// 여행 하나에 싣는 일정 미연결 지출 상한(TAR1215A02).
+    static let unlinkedExpenseLimit = 30
 
     /// 여행 중 → 다가오는 여행(가까운 것부터) → 최근에 끝난 여행 순서로 `tripLimit`개. 날짜를 정하지 않은 여행과 일정이 없는 여행은 뺀다.
     /// 뒤쪽일수록 덜 급하므로 크기를 줄일 때 뒤에서부터 덜어 낸다(`AssistantAppState.body`).
     static func make(
         trips: [TravelTrip], items: [TravelTripItem], today: String, results: [String: String] = [:],
         unplanned: [String: [AssistantAppState.TripPlan.Unplanned]] = [:],
+        modeDiffers: Set<String> = [],
         ledgerTrips: [LedgerTrip] = [], entries: [LedgerEntry] = [],
         exchanges: [LedgerExchange] = [], exchangeSales: [LedgerExchangeSale] = [],
         calendar: Calendar = .autoupdatingCurrent,
@@ -807,7 +838,11 @@ enum AssistantTripPlans {
             var rows: [AssistantAppState.TripPlan.Item] = []
             for row in sorted.prefix(itemLimit) { rows.append(item(from: row, mask: mask)) }
             let planRevision = revision(rows)
-            for index in rows.indices { rows[index].result = results[resultKey(entry.trip.id, rows[index].itemId)] }
+            for index in rows.indices {
+                let key = resultKey(entry.trip.id, rows[index].itemId)
+                rows[index].result = results[key]
+                if modeDiffers.contains(key) { rows[index].modeDiffers = true }
+            }
             var extra: [AssistantAppState.TripPlan.Unplanned] = []
             for visit in (unplanned[entry.trip.id] ?? []).prefix(unplannedLimit) {
                 extra.append(.init(date: visit.date, start: visit.start, end: visit.end, title: mask(visit.title, 60)))
@@ -816,9 +851,11 @@ enum AssistantTripPlans {
                 spend(trip: $0, preferredCurrency: entry.trip.currencyCode, entries: entries, exchanges: exchanges, sales: exchangeSales, calendar: calendar)
             }
             let slots = freeSlots(trip: entry.trip, items: sorted)
+            let unlinked = unlinkedExpenses(trip: entry.trip, items: sorted, entries: entries, calendar: calendar, mask: mask)
             plans.append(AssistantAppState.TripPlan(
                 tripId: entry.trip.id, revision: planRevision, items: rows, unplanned: extra.isEmpty ? nil : extra,
-                spend: spendSummary, freeSlots: slots.isEmpty ? nil : slots
+                spend: spendSummary, freeSlots: slots.isEmpty ? nil : slots,
+                unlinkedExpenses: unlinked.isEmpty ? nil : unlinked
             ))
         }
         return plans
@@ -972,6 +1009,50 @@ enum AssistantTripPlans {
             }
         }
         return (results, unplanned)
+    }
+
+    /// 계획 이동 수단(`travelMode`)과 실제 이동 구간(`TravelSegment`) 수단이 다른 일정 열쇠 집합(TAR1215A02).
+    static func modeDiffers(items: [TravelTripItem], travel: [TravelSegment]) -> Set<String> {
+        let moves = travel.filter { $0.span.duration > 0 }
+        guard !moves.isEmpty else { return [] }
+        var differs: Set<String> = []
+        for item in items {
+            guard let planned = item.travelMode, !planned.isEmpty else { continue }
+            let windowStart = item.start.addingTimeInterval(-30 * 60)
+            let overlapping = moves.filter { $0.span.start < item.end && $0.span.end > windowStart }
+            guard let longest = overlapping.max(by: { $0.span.duration < $1.span.duration }) else { continue }
+            if !modesMatch(planned: planned, actual: longest.mode) { differs.insert(resultKey(item.tripID, item.itemID)) }
+        }
+        return differs
+    }
+
+    static func modesMatch(planned: String, actual: TravelMode) -> Bool {
+        switch planned {
+        case "walk": actual == .walking || actual == .running
+        case "transit": actual == .subway || actual == .bus || actual == .train
+        case "subway": actual == .subway
+        case "bus": actual == .bus
+        case "train": actual == .train
+        case "taxi", "car": actual == .taxi || actual == .car
+        case "flight": actual == .airplane
+        default: true
+        }
+    }
+
+    /// 여행 지출 중 어느 일정에도 붙지 않은 항목(TAR1215A02).
+    static func unlinkedExpenses(
+        trip: TravelTrip, items: [TravelTripItem], entries: [LedgerEntry], calendar: Calendar, mask: (String, Int) -> String
+    ) -> [AssistantAppState.TripPlan.UnlinkedExpense] {
+        let stamp = AssistantActivityBuilder.Stamp(calendar: calendar)
+        return TravelPlanSpend.unlinkedEntries(items: items, tripID: trip.id, entries: entries).prefix(unlinkedExpenseLimit).map { entry in
+            let instant = stamp.instant(entry.occurredAt)
+            let day = String(instant.prefix(10))
+            let time = instant.count >= 16 ? String(instant.dropFirst(11).prefix(5)) : ""
+            return .init(
+                entryId: entry.id.uuidString, date: day, time: time, title: mask(entry.title, 60),
+                amount: entry.amount, currency: entry.currency, amountKRW: entry.amountKRW
+            )
+        }
     }
 
     static func revision(_ items: [AssistantAppState.TripPlan.Item]) -> String {

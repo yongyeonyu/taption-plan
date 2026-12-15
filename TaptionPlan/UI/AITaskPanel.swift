@@ -329,6 +329,10 @@ struct AITaskPanel: View {
         case .replan: language.text("남은 일정 재조정", "Replan the rest")
         case .notificationReview: language.text("알림 분석", "Notification review")
         case .miniChat: language.text("미니 채팅 요청", "Mini chat request")
+        case .tripGap: language.text("여행 빈 시간 채우기", "Fill trip free time")
+        case .tripMismatch: language.text("여행 계획·실제 확인", "Check trip mismatch")
+        case .tripExpenseUnlinked: language.text("여행 지출 일정 연결", "Link trip expense")
+        case .tripWeatherSwap: language.text("비 예보 일정 대체", "Swap outdoor plan for rain")
         case .other: language.text("기타 확인", "Other")
         }
     }
@@ -346,6 +350,10 @@ struct AITaskPanel: View {
         case .replan: "calendar.badge.clock"
         case .notificationReview: "bell.badge"
         case .miniChat: "bubble.left.and.text.bubble.right"
+        case .tripGap: "calendar.badge.plus"
+        case .tripMismatch: "arrow.triangle.2.circlepath"
+        case .tripExpenseUnlinked: "wonsign.circle"
+        case .tripWeatherSwap: "cloud.rain"
         case .other: "questionmark.bubble"
         }
     }

@@ -199,6 +199,136 @@ enum AITaskProducer {
         )
     }
 
+    /// 여행 AI 확인 목록 4종(TAR1215A02)을 올린다.
+    @discardableResult
+    static func enqueueTrips(
+        plans: [AssistantAppState.TripPlan],
+        trips: [TravelTrip],
+        rainyDatesByTrip: [String: Set<String>] = [:],
+        today: String,
+        language: MapHomeLanguage,
+        defaults: UserDefaults = .standard
+    ) -> Int {
+        let list = tripCandidates(plans: plans, trips: trips, rainyDatesByTrip: rainyDatesByTrip, today: today, language: language)
+        guard !list.isEmpty else { return 0 }
+        var produced = defaults.stringArray(forKey: producedKey) ?? []
+        var seen = Set(produced)
+        var count = 0
+        for candidate in list where !seen.contains(candidate.key) {
+            let date = candidate.context["date"].flatMap { dayFormatter.date(from: $0)?.addingTimeInterval(12 * 3_600) }
+            guard AITaskQueue.enqueue(candidate.kind, text: candidate.text, day: date, context: candidate.context, defaults: defaults) else { break }
+            seen.insert(candidate.key)
+            produced.append(candidate.key)
+            count += 1
+        }
+        if produced.count > producedLimit { produced.removeFirst(produced.count - producedLimit) }
+        defaults.set(produced, forKey: producedKey)
+        return count
+    }
+
+    private static let outdoorTripKinds: Set<String> = ["sight", "photo", "activity"]
+
+    /// 여행 계획·비교·지출·날씨에서 AI 확인 후보 4종(`trip_gap`·`trip_mismatch`·`trip_expense_unlinked`·`trip_weather_swap`)을 고른다(TAR1215A02).
+    static func tripCandidates(
+        plans: [AssistantAppState.TripPlan],
+        trips: [TravelTrip],
+        rainyDatesByTrip: [String: Set<String>] = [:],
+        today: String,
+        language: MapHomeLanguage
+    ) -> [Candidate] {
+        let tripByID = Dictionary(trips.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let isKorean = language == .korean
+        var result: [Candidate] = []
+        for plan in plans {
+            let title = tripByID[plan.tripId]?.title ?? plan.tripId
+            let endDay = tripByID[plan.tripId].map { max($0.startDay, $0.endDay) } ?? today
+
+            // 1. trip_gap: 오늘~예정 여행에서 120분 이상 큰 빈 시간(날짜별 가장 긴 1건).
+            if endDay >= today, let slots = plan.freeSlots {
+                let byDay = Dictionary(grouping: slots.filter { $0.date >= today && $0.minutes >= 120 }, by: \.date)
+                for day in byDay.keys.sorted() {
+                    guard let best = byDay[day]?.max(by: { $0.minutes < $1.minutes }) else { continue }
+                    let text = isKorean
+                        ? "\(title) · \(day) \(best.start)–\(best.end) 빈 시간 \(best.minutes)분"
+                        : "\(title) · \(day) \(best.start)–\(best.end) free \(best.minutes) min"
+                    result.append(Candidate(
+                        key: "trip_gap|\(plan.tripId)|\(day)",
+                        kind: .tripGap,
+                        text: text,
+                        context: [
+                            "tripId": plan.tripId, "date": day, "start": best.start, "end": best.end,
+                            "minutes": String(best.minutes), "hint": "get_trip -> add_trip_item",
+                        ]
+                    ))
+                }
+            }
+
+            // 2. trip_mismatch: skipped / late / modeDiffers 일정(날짜별 묶음).
+            let mismatched = plan.items.filter { $0.result == "skipped" || $0.result == "late" || $0.modeDiffers == true }
+            let mismatchByDay = Dictionary(grouping: mismatched, by: { String($0.start.prefix(10)) })
+            for day in mismatchByDay.keys.sorted() {
+                let group = mismatchByDay[day] ?? []
+                let ids = group.prefix(10).map(\.itemId).joined(separator: ",")
+                let text = isKorean
+                    ? "\(title) · \(day) 계획과 실제 어긋남 \(group.count)건"
+                    : "\(title) · \(day) \(group.count) plan/actual mismatch(es)"
+                result.append(Candidate(
+                    key: "trip_mismatch|\(plan.tripId)|\(day)",
+                    kind: .tripMismatch,
+                    text: text,
+                    context: [
+                        "tripId": plan.tripId, "date": day, "itemIds": ids,
+                        "hint": "get_trip_compare -> confirm_trip_item/update_trip_item",
+                    ]
+                ))
+            }
+
+            // 3. trip_expense_unlinked: 일정에 안 붙은 여행 지출(날짜별 묶음).
+            if let unlinked = plan.unlinkedExpenses, !unlinked.isEmpty {
+                let byDay = Dictionary(grouping: unlinked, by: \.date)
+                for day in byDay.keys.sorted() {
+                    let group = byDay[day] ?? []
+                    let ids = group.prefix(10).map(\.entryId).joined(separator: ",")
+                    let text = isKorean
+                        ? "\(title) · \(day) 일정 미연결 지출 \(group.count)건"
+                        : "\(title) · \(day) \(group.count) unlinked trip expense(s)"
+                    result.append(Candidate(
+                        key: "trip_expense_unlinked|\(plan.tripId)|\(day)",
+                        kind: .tripExpenseUnlinked,
+                        text: text,
+                        context: [
+                            "tripId": plan.tripId, "date": day, "entryIds": ids,
+                            "hint": "get_trip_compare -> update_expense/add_trip_item",
+                        ]
+                    ))
+                }
+            }
+
+            // 4. trip_weather_swap: 비 예보가 겹치는 날의 야외 일정.
+            if let rainy = rainyDatesByTrip[plan.tripId], !rainy.isEmpty {
+                let outdoor = plan.items.filter { outdoorTripKinds.contains($0.type) }
+                let byDay = Dictionary(grouping: outdoor, by: { String($0.start.prefix(10)) })
+                for day in byDay.keys.sorted() where day >= today && rainy.contains(day) {
+                    let group = byDay[day] ?? []
+                    let ids = group.prefix(10).map(\.itemId).joined(separator: ",")
+                    let text = isKorean
+                        ? "\(title) · \(day) 비 예보 야외 일정 \(group.count)건 대체 제안"
+                        : "\(title) · \(day) rain forecast for \(group.count) outdoor plan(s)"
+                    result.append(Candidate(
+                        key: "trip_weather_swap|\(plan.tripId)|\(day)",
+                        kind: .tripWeatherSwap,
+                        text: text,
+                        context: [
+                            "tripId": plan.tripId, "date": day, "itemIds": ids,
+                            "hint": "get_trip -> update_trip_item/add_trip_item",
+                        ]
+                    ))
+                }
+            }
+        }
+        return result
+    }
+
     private static func dayKey(_ date: Date, calendar: Calendar) -> String {
         let comps = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", comps.year ?? 0, comps.month ?? 0, comps.day ?? 0)

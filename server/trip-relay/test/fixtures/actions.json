@@ -196,6 +196,22 @@
       ]
     },
     {
+      "action": "confirmTripItem",
+      "tool": "confirm_trip_item",
+      "destructive": true,
+      "since": 422,
+      "fields": [
+        "tripId",
+        "itemId",
+        "decision"
+      ],
+      "required": [
+        "tripId",
+        "itemId",
+        "decision"
+      ]
+    },
+    {
       "action": "setTripItemPhoto",
       "tool": "set_trip_item_photo",
       "destructive": true,

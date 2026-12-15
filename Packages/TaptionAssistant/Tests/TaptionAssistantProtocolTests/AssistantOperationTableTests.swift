@@ -21,7 +21,7 @@ final class AssistantOperationTableTests: XCTestCase {
     func testOperationOrderAndNames() {
         XCTAssertEqual(AssistantOperations.all.map { $0.spec.name }, [
             "classifyInboxItem", "setFxRate", "addExchange", "setPaymentSource", "setSkipWords", "addLedgerTrip", "updateLedgerTrip", "deleteLedgerTrip",
-            "planQuickAction", "addTripItem", "updateTripItem", "deleteTripItem",
+            "planQuickAction", "addTripItem", "updateTripItem", "deleteTripItem", "confirmTripItem",
             "deleteManualRecord", "linkRecordToPlan", "resolveBoarding", "splitRecord", "setStayPlace",
             "setTripItemPhoto",
             "moveCategory", "deleteCategory", "setPlaceFloor", "addMyStop", "updateMyStop", "deleteMyStop",
@@ -112,6 +112,11 @@ final class AssistantOperationTableTests: XCTestCase {
         XCTAssertTrue(parses("updateTripItem", ["tripId": .text("t"), "itemId": .text("i"), "mode": .text("walk"), "minutes": .number(10), "plannedSpendKRW": .number(0)]))
         XCTAssertTrue(parses("addExchange", ["currency": .text("JPY"), "amount": .number(50_000), "krwPerUnit": .number(9.2), "date": .text("2026-12-15")]))
         XCTAssertFalse(parses("addExchange", ["currency": .text("KRW"), "amount": .number(10_000), "krwPerUnit": .number(1)]))
+        // TAR1215A02: confirmTripItem.
+        XCTAssertTrue(parses("confirmTripItem", ["tripId": .text("t"), "itemId": .text("i"), "decision": .text("visited")]))
+        XCTAssertTrue(parses("confirmTripItem", ["tripId": .text("t"), "itemId": .text("i"), "decision": .text("skipped")]))
+        XCTAssertTrue(parses("confirmTripItem", ["tripId": .text("t"), "itemId": .text("i"), "decision": .text("clear")]))
+        XCTAssertFalse(parses("confirmTripItem", ["tripId": .text("t"), "itemId": .text("i"), "decision": .text("done")]))
 
         XCTAssertTrue(parses("setDayCardItems", ["items": .list([.text("sleep"), .text("memos")])]))
         XCTAssertTrue(parses("setDayCardItems", ["items": .list([])]))

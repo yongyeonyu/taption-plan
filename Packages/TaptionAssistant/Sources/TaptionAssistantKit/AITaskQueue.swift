@@ -24,6 +24,11 @@ public enum AITaskQueue {
         case notificationReview = "notification_review"
         /// 미니 채팅에서 연결한 AI에게 직접 보냈거나, 서버 AI가 못 받아 맡긴 말(AIG1123A02). 결과(result)가 채팅 답이 된다.
         case miniChat = "mini_chat"
+        /// 여행 확인 목록 4종(TAR1215A02): 빈 시간 채우기·계획과 실제 어긋남·일정 미연결 지출·비 예보 야외 일정 대체.
+        case tripGap = "trip_gap"
+        case tripMismatch = "trip_mismatch"
+        case tripExpenseUnlinked = "trip_expense_unlinked"
+        case tripWeatherSwap = "trip_weather_swap"
         case other
 
         /// 서버가 새 종류를 더해도 목록이 깨지지 않게 모르는 값은 `other`로 읽는다(AIP1114A05).

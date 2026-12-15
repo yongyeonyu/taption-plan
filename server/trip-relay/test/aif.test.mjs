@@ -203,3 +203,70 @@ test("TAR1215A01: addExchange, trip item mode/minutes/plannedSpendKRW, and send_
   const ok = await savePlan(ctx, { ...planV2, baseRevision: "rev-new" });
   assert.equal(ok.status, 201);
 });
+
+test("TAR1215A02: readTripCompare filters by date and returns matched/modeDiffers/unplanned/unlinkedExpenses, and trip task kinds pass", async () => {
+  const { readTripCompare } = await import("../src/store.js");
+  const { isTaskUpload } = await import("../src/validate.js");
+
+  const stateDoc = {
+    updatedAt: "2026-12-15T12:00:00Z",
+    timeZone: "Asia/Seoul",
+    trips: [{ id: "t1", title: "오사카", start: "2026-12-15", end: "2026-12-16" }],
+    tripPlans: [{
+      tripId: "t1",
+      revision: "rev1",
+      items: [
+        { itemId: "i1", type: "sight", title: "가상 성", start: "2026-12-15T10:00+09:00", end: "2026-12-15T11:30+09:00", status: "planned", mode: "subway", result: "done", modeDiffers: true },
+        { itemId: "i2", type: "meal", title: "가상 식당", start: "2026-12-16T12:00+09:00", end: "2026-12-16T13:00+09:00", status: "planned", result: "skipped" },
+      ],
+      unplanned: [
+        { date: "2026-12-15", start: "14:00", end: "14:40", title: "가상 카페" },
+        { date: "2026-12-16", start: "15:00", end: "15:30", title: "가상 공원" },
+      ],
+      unlinkedExpenses: [
+        { entryId: "e1", date: "2026-12-15", time: "16:10", title: "기념품", amount: 1500, currency: "JPY", amountKRW: 13800 },
+        { entryId: "e2", date: "2026-12-16", time: "17:00", title: "간식", amount: 500, currency: "JPY", amountKRW: 4600 },
+      ],
+    }],
+  };
+  const ctx = {
+    master: "m1",
+    store: { get: async (k) => (k === "app:m1" ? JSON.stringify(stateDoc) : null) },
+  };
+
+  const full = await readTripCompare(ctx, "t1", null);
+  assert.equal(full.status, 200);
+  const fullBody = await full.json();
+  assert.equal(fullBody.items.length, 2);
+  assert.equal(fullBody.items[0].status, "matched");
+  assert.equal(fullBody.items[0].modeDiffers, true);
+  assert.equal(fullBody.items[0].plannedMode, "subway");
+  assert.equal(fullBody.items[1].status, "skipped");
+  assert.equal(fullBody.unplanned.length, 2);
+  assert.equal(fullBody.unlinkedExpenses.length, 2);
+
+  const day1 = await readTripCompare(ctx, "t1", "2026-12-15");
+  assert.equal(day1.status, 200);
+  const day1Body = await day1.json();
+  assert.equal(day1Body.date, "2026-12-15");
+  assert.deepEqual(day1Body.items.map((x) => x.itemId), ["i1"]);
+  assert.deepEqual(day1Body.unplanned.map((x) => x.title), ["가상 카페"]);
+  assert.deepEqual(day1Body.unlinkedExpenses.map((x) => x.entryId), ["e1"]);
+
+  const badDate = await readTripCompare(ctx, "t1", "2026/12/15");
+  assert.equal(badDate.status, 400);
+
+  const missing = await readTripCompare(ctx, "none", null);
+  assert.equal(missing.status, 204);
+
+  const tasks = {
+    format: "bokki-tasks", version: 1,
+    tasks: [
+      { id: "k1", kind: "trip_gap", text: "빈 시간 180분", date: "2026-12-15", context: { tripId: "t1" } },
+      { id: "k2", kind: "trip_mismatch", text: "어긋남 1건", date: "2026-12-15", context: { tripId: "t1" } },
+      { id: "k3", kind: "trip_expense_unlinked", text: "미연결 지출 1건", date: "2026-12-15", context: { tripId: "t1" } },
+      { id: "k4", kind: "trip_weather_swap", text: "비 예보 야외 일정", date: "2026-12-15", context: { tripId: "t1" } },
+    ],
+  };
+  assert.equal(isTaskUpload(tasks), true);
+});

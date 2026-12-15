@@ -13,16 +13,32 @@ enum TravelPlanSpend {
         items.reduce(0) { $0 + ($1.tripID == tripID ? $1.plannedSpendKRW ?? 0 : 0) }
     }
 
-    /// 일정별 쓴 돈(원). 지출 시각이 일정 시간 안에 들면 그 일정의 것이고, 겹치면 늦게 시작한 일정의 것이다.
+    /// 일정별 쓴 돈(원). 직접 연결한 `tripItemID`가 있으면 우선하고, 없으면 지출 시각이 일정 시간 안에 들 때 붙인다(겹치면 늦게 시작한 일정).
     /// 이체·수입·취소된 결제는 세지 않는다.
     static func byItem(items: [TravelTripItem], tripID: String, entries: [LedgerEntry]) -> [String: Double] {
         let mine = items.filter { $0.tripID == tripID }.sorted { $0.start > $1.start }
+        let validIDs = Set(mine.map(\.itemID))
         var result: [String: Double] = [:]
         for entry in entries where entry.tripID == tripID && entry.kind == .expense && entry.transfer == nil && entry.countedKRW > 0 {
+            if let linked = entry.tripItemID, validIDs.contains(linked) {
+                result[linked, default: 0] += entry.countedKRW
+                continue
+            }
             guard let item = mine.first(where: { $0.start <= entry.occurredAt && entry.occurredAt < $0.end }) else { continue }
             result[item.itemID, default: 0] += entry.countedKRW
         }
         return result
+    }
+
+    /// 여행 지출 가운데 직접 연결(`tripItemID`)도 없고 어느 일정 시각에도 속하지 않는 지출(TAR1215A02).
+    static func unlinkedEntries(items: [TravelTripItem], tripID: String, entries: [LedgerEntry]) -> [LedgerEntry] {
+        let mine = items.filter { $0.tripID == tripID }
+        let validIDs = Set(mine.map(\.itemID))
+        return entries.filter { entry in
+            guard entry.tripID == tripID, entry.kind == .expense, entry.transfer == nil, entry.countedKRW > 0 else { return false }
+            if let linked = entry.tripItemID, validIDs.contains(linked) { return false }
+            return !mine.contains { $0.start <= entry.occurredAt && entry.occurredAt < $0.end }
+        }.sorted { $0.occurredAt < $1.occurredAt }
     }
 
     /// 칸·재생 헤드에서 넣는 지출의 시각(TVM1117A02): 일정 칸이면 그 일정의 시차(0시 전부터 이어진 칸은 끝 쪽 시차),

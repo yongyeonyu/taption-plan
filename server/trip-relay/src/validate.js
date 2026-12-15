@@ -210,8 +210,8 @@ export const COMMAND_FIELDS = {
   // LED1110A01: 가계부 지출·수입. amount는 그 통화의 금액(양수), kind는 expense 기본 | income.
   // ACT1114A07: tripId(여행 가계부)·shareNames(몫을 나누는 사람, "@me"는 나, []는 다 같이, 없으면 나만 — AIF1118A01)·note. 옛 앱은 모르는 칸을 그냥 넘긴다.
   // TRP1214A01: refundOf(여행 지출의 환불로 잇기). 여행 장부의 수입에만. 원래 지출이 맞는지는 앱이 본다.
-  // TRP1215A01: paymentMethod(cash|card).
-  addExpense: ["amount", "currency", "title", "category", "date", "time", "kind", "payer", "tripId", "shareNames", "note", "refundOf", "paymentMethod"],
+  // TRP1215A01: paymentMethod(cash|card). TAR1215A02: itemId(여행 일정 연결, tripId 필요).
+  addExpense: ["amount", "currency", "title", "category", "date", "time", "kind", "payer", "tripId", "itemId", "shareNames", "note", "refundOf", "paymentMethod"],
   // AIQ1111A01: 앱이 넣은 가계부 기록 고치기·지우기. 고칠 칸이 하나 이상이거나 delete.
   updateExpense: ["entryId", "amount", "currency", "title", "category", "kind", "delete", "tripId", "shareNames", "note", "date", "time", "refundOf", "paymentMethod"],
   // PRL1112A01: 앱이 읽지 못한 결제 문자 형식을 읽는 규칙. pattern은 ICU 정규식, 앱이 sample로 다시 확인한다.
@@ -234,7 +234,7 @@ export const COMMAND_FIELDS = {
   updateCategory: ["categoryId", "name", "color", "icon", "hidden"],
   // ACB1112A01: 여행 만들기·고치기·지우기와 급여·통행료 차종 설정.
   addTrip: ["title", "start", "end", "wishDays", "countryCode", "regionName", "currency"],
-  updateTrip: ["tripId", "title", "start", "end"],
+  updateTrip: ["tripId", "title", "start", "end", "countryCode", "regionName", "currency"],
   deleteTrip: ["tripId"],
   setSetting: ["setting", "value"],
   // ACD1112A01: 위험한 일은 앱에서 사용자가 승인해야 한다. AI는 요청만 보낸다.
@@ -421,7 +421,8 @@ export function isCommand(value) {
         && optional(v.currency, (c) => /^[A-Z]{3}$/.test(c)) && nonEmpty(v.title, 60)
         && optional(v.category, (c) => EXPENSE_CATEGORIES.includes(c)) && optional(v.kind, (k) => k === "expense" || k === "income")
         && optional(v.payer, (p) => nonEmpty(p, 30)) && optional(v.date, isDate) && optional(v.time, isTime)
-        && optional(v.tripId, targetID) && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
+        && optional(v.tripId, targetID) && optional(v.itemId, (id) => targetID(id) && given(v.tripId))
+        && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
         // 환불 연결은 여행 장부의 수입에만(앱과 같은 규칙).
         && optional(v.refundOf, (r) => typeof r === "string" && UUID.test(r) && v.kind === "income" && given(v.tripId))
         && optional(v.paymentMethod, (m) => PAYMENT_METHODS.includes(m));
@@ -431,7 +432,8 @@ export function isCommand(value) {
         && optional(v.category, (c) => EXPENSE_CATEGORIES.includes(c)) && optional(v.kind, (k) => k === "expense" || k === "income")
         && optional(v.delete, (d) => d === true)
         // tripId "none"은 일상 가계부로 돌리고, shareNames []는 「다 같이」로 돌린다.
-        && optional(v.tripId, targetID) && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
+        && optional(v.tripId, targetID) && optional(v.itemId, (id) => targetID(id) && given(v.tripId))
+        && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
         && optional(v.date, isDate) && optional(v.time, isTime)
         && optional(v.refundOf, (r) => r === "none" || (typeof r === "string" && UUID.test(r)))
         && optional(v.paymentMethod, (m) => PAYMENT_METHODS.includes(m))
@@ -547,7 +549,10 @@ export function isCommand(value) {
           : isDate(v.start) && optional(v.end, isDate) && notBefore(v.start, v.end));
     case "updateTrip":
       return targetID(v.tripId) && optional(v.title, (t) => lengthIn(t, TRIP_LIMITS.title)) && optional(v.start, isDate) && optional(v.end, isDate)
-        && notBefore(v.start, v.end) && [v.title, v.start, v.end].some(given);
+        && optional(v.countryCode, (c) => typeof c === "string" && /^[A-Z]{2}$/.test(c))
+        && optional(v.regionName, (r) => lengthIn(r, TRIP_LIMITS.region))
+        && optional(v.currency, (c) => typeof c === "string" && /^[A-Z]{3}$/.test(c))
+        && notBefore(v.start, v.end) && [v.title, v.start, v.end, v.countryCode, v.regionName, v.currency].some(given);
     case "deleteTrip":
       return targetID(v.tripId);
     case "setSetting":
@@ -585,7 +590,7 @@ export function isCommandResults(value) {
 }
 
 // AI 확인 목록(AIQ1111A01). 앱이 처리하지 못했거나 불분명한 것을 올리고, AI가 가져가 처리한 뒤 완료·실패를 남긴다.
-export const TASK_KINDS = ["payment_text", "receipt_text", "payment_rule", "notification_review", "memo_polish", "route_check", "fare_check", "merge_review", "stay_place", "replan", "mini_chat", "other"];
+export const TASK_KINDS = ["payment_text", "receipt_text", "payment_rule", "notification_review", "memo_polish", "route_check", "fare_check", "merge_review", "stay_place", "replan", "mini_chat", "trip_gap", "trip_mismatch", "trip_expense_unlinked", "trip_weather_swap", "other"];
 // 특정 연결만 가져가게 할 때의 연결 id(GET /keys의 id, 해시 앞 8자).
 export const isTaskTarget = (v) => typeof v === "string" && /^[a-f0-9]{8}$/.test(v);
 export const TASK_STATUSES = ["waiting", "processing", "asked", "done", "failed", "expired"];

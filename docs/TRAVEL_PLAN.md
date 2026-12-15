@@ -65,7 +65,7 @@
 | 항공 | 항공편 찾기, 운임 문자 → 카드 가격, 알림 자동 카드 | `TravelAirportsAndFares`·FLT 계열(`test.md`) |
 | 재생·영상 | 기록 없는 날 일정대로 화랑이 이동, 「이 여행 전체」 구간, 도시 지도 영상(Natural Earth), 사진 쇼츠 + 지도 이동 섞기 | `MapHomeTripPlayback`·`TravelMapVideoRenderer`·`TravelShorts` |
 | AI 가져오기 | 레퍼런스 프롬프트·`bokki-trip` v1 읽기·미리보기·반영, 클립보드 배너, 좌표 1km 경고, 이동 시간 어림 경고, 다시 가져와도 손 입력 지킴 | `TripImportPrompt`(정본)·`TripImportModel`·`TripImportSheet`·`TripClipboardBanner` |
-| AI 연결 | `list_trips`·`get_trip`(일정별 `result`, `unplanned`; 2026-12-05 배포), `add_trip`·`update_trip`(이름·날짜)·`delete_trip`·`set_trip_budget`·`add/update/delete_trip_item`·`set_trip_item_status`·`set_trip_item_photo`·`send_trip_plan`(v1 통째 교체)·`add_expense`(`tripId`·`payer`·`shareNames`·`refundOf`) | `server/trip-relay/src/{mcp,actions,validate}.js`·`AssistantTripPlans` |
+| AI 연결 | `list_trips`·`get_trip`(일정별 `result`, `unplanned`, `spend`, `freeSlots`, `unlinkedExpenses`)·`get_trip_compare`(`matched`·`late`·`skipped`·`modeDiffers`·`unplanned`·`unlinkedExpenses`), `add_trip`·`update_trip`(이름·날짜·여행지·통화)·`delete_trip`·`set_trip_budget`·`add/update/delete_trip_item`(수단·분·예상 지출)·`confirm_trip_item`·`set_trip_item_status`·`set_trip_item_photo`·`add_exchange`·`send_trip_plan`(v1/v2 `merge`·`baseRevision`)·`add_expense`(`tripId`·`itemId`·`payer`·`shareNames`·`refundOf`·`paymentMethod`), 여행 확인 목록 4종(`trip_gap`·`trip_mismatch`·`trip_expense_unlinked`·`trip_weather_swap`), 맞춤 GPT용 OpenAPI(`GET /trips*`) | `server/trip-relay/src/{mcp,actions,validate,openapi,store,index}.js`·`AssistantTripPlans`·`AITaskProducer` |
 | 공유 | 링크+비밀번호 방, 계획 함께 고치기·가계부·공지(서버 2026-11-15 배포) | `Packages/TaptionTripShare`·`TripShare*`·`docs/TRIP_SHARE_PROTOCOL.md` |
 | 동행 위치 | 패키지·서버·앱·모이는 곳 핀 끝. 앱 스위치 꺼짐 | `TripLiveLocationService`·`TripLiveLocationPolicy`·`TripLiveLocationBand`·`TravelCompanionLayer` |
 | 도시 팩 | 시드 형식·생성기·TourAPI 수집기, 팩 읽기·일정 칸 변환, 팩 검색(Algolia → 기기)·통합 검색 「여행 팩·도시」 칸, 도쿄·오사카 v1 R2·색인(2026-11-23) | `scripts/trip-pack/`·`seed/trip/`·`TripPackModels`·`TripPackSearch`·`TripPublicSearch` |
@@ -116,10 +116,11 @@
 - **형식 v2**(v1도 계속 받음): `destination`·`currency`·`baseRevision`·`mode`(`merge` 기본 | `replace`)·일정 `plannedSpendKRW`/`parentItemId`·프롬프트 `transfer` 규칙은 TAR1215A01·TUX1215A01에서 반영. 남은 것: `budget`·`timezone`·`connectsFrom[]`·`indoor`·동행자.
 - **수단 이름 한 표**: 가져오기 `walk transit car taxi flight`, 서버 `TRAVEL_MODES` `walk subway bus car train flight run cycling taxi ship`, 앱 `TravelMode` `walking running cycling bus subway taxi car train airplane ship`. 변환표를 한 곳에 두고 옛 `transit`은 대중교통 일반으로 받는다.
 - **AI 연결 v2**(TAR1204A01 뒤, 모두 기존 명령 대기열로 바로 반영 + 「AI가 한 일」에서 되돌리기):
-  - **완료(TAR1215A01, 서버 배포 전)**:
-    - 읽기: `get_trip`에 돈·지갑 요약(`spend`: 예산·쓴 돈·남은 돈·현금/카드 지출·카드 잔액·통화별 `pockets`)과 날별 빈 시간(`freeSlots`: 08:00~22:00 중 60분 이상) 포함.
-    - 쓰기: `send_trip_plan` v2(`version: 2`, `mode: merge` 기본 | `replace`, `baseRevision` 낡은 판 `409 stale_revision` 및 앱 거절, 여행지 `destination`·`currency`, 일정 `plannedSpendKRW`·`parentItemId`), `add_trip_item`·`update_trip_item`에 `mode`·`minutes`·`plannedSpendKRW`, `add_exchange` 명령(선입선출 지갑 적재), `add_expense`/`update_expense`에 `paymentMethod(cash|card)`(TRP1215A01).
-  - 남은 것: `get_trip_compare {tripId,date}`(일정마다 matched·late·skipped·modeDiffers, 계획에 없던 방문, 일정에 안 붙은 지출), `update_trip`에 여행지·통화, `confirm_trip_item`, `add_expense`에 `itemId`, 여행 AI 확인 목록(`trip_gap`·`trip_mismatch`·`trip_expense_unlinked`·`trip_weather_swap`), 맞춤 GPT용 OpenAPI 여행 읽기, 실제 AI 왕복 확인.
+  - **완료(TAR1215A01·TAR1215A02, 서버 배포 전)**:
+    - 읽기: `get_trip`에 돈·지갑 요약(`spend`), 날별 빈 시간(`freeSlots`), 일정 미연결 지출(`unlinkedExpenses`), `modeDiffers` 포함. `get_trip_compare {tripId,date?}`(일정별 `matched`·`late`·`skipped`·`modeDiffers`, `unplanned`, `unlinkedExpenses`) 및 맞춤 GPT용 OpenAPI 여행 읽기(`GET /trips`·`/trips/detail`·`/trips/compare`).
+    - 쓰기: `send_trip_plan` v2(`version: 2`, `mode: merge` 기본 | `replace`, `baseRevision` 낡은 판 `409 stale_revision` 및 앱 거절, 여행지 `destination`·`currency`, 일정 `plannedSpendKRW`·`parentItemId`), `add_trip_item`·`update_trip_item`에 `mode`·`minutes`·`plannedSpendKRW`, `update_trip`에 `countryCode`·`regionName`·`currency`, `confirm_trip_item`(`visited`·`skipped`·`clear`), `add_exchange`, `add_expense`에 `itemId`·`paymentMethod(cash|card)`(TRP1215A01·TAR1215A02).
+    - 여행 확인 목록 4종(`trip_gap`·`trip_mismatch`·`trip_expense_unlinked`·`trip_weather_swap`): `AITaskQueue.Kind`·`AITaskProducer.tripCandidates`·`AITaskPanel`·서버 `TASK_KINDS` 반영.
+  - 남은 것: 중계 서버 운영 배포(대표 몫)와 연결된 실제 AI 왕복 확인.
   - 안전: 정본은 앱. 실제 기록의 좌표·주소는 보내지 않고 계획한 장소는 이름(허락하면 좌표). 명령 종류별 켜기·끄기에 여행 명령을 넣고, 지우는 명령은 되돌릴 수 있게만. 서버 `npm test`와 앱 시험(읽기·반영·되돌리기·낡은 판 거절).
 - 확인 남음: 재생의 사진·영상은 바깥 AI로 보내지 않고 기기 안에서만 다룬다(제안, 대표 확인 전).
 
@@ -175,7 +176,7 @@
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 (U10 지갑·공유 방 환불 연결은 TRP1215A01·TRP1215A02 완료, 서버 `paymentMethod` 배포 전) · 코드(단위마다 새 ID), 대표 몫(서버 배포)
 - TUX1206A01 · 확정 시안 ①~⑥ 코드 완료(MRG1206A02·TUX1215A01~A03), 여행 UI 시험·화면 눈 확인만 남음 · 실기기, UI 시험
 - TVM1111A01·TVB1112A01·TVC1112A01·TVD1112A01·TVQ1112A01·TVP1112A01·TVR1112A01·TVS1112A01·TVW1112A01·TVX1112A01·TVY1112A01·TVZ1112A01·TVA1113A01·TVU1113A01·TVM1117A02·TVX1116A01·TVY1116B01·TVZ1116C01 · 여행 화면 기기 확인(3.1) · 실기기
-- TAR1204A01 · AI 여행 v2 남은 것: `get_trip_compare`·`confirm_trip_item`·`update_trip` 여행지·통화, 여행 AI 확인 목록, OpenAPI, 실제 AI 왕복 (`spend`·`freeSlots`·`send_trip_plan` v2 merge/판 번호·일정 수단/분/금액·`add_exchange`는 TAR1215A01 완료, 서버 배포 전) · 코드, 실기기, 대표 몫(서버 배포)
+- TAR1204A01 · AI 여행 v2 코드 전체 완료(TAR1215A01·TAR1215A02). 남은 것: 중계 서버 배포(대표 몫)와 실제 AI 왕복 확인 · 대표 몫(서버 배포), 실기기
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 · 코드(단위마다 새 ID)
 - TSV1204A01·TRR1204A01 · 사진 쇼츠 실기기·실제 사진첩·도착 도장·긴 여행 렌더 시간, 「이 여행 전체」 눈 확인과 화면 녹화 쪽 단추 · 실기기, 코드
 - TVV1113A01 · 실제 사진이 뜨는지(여행 중·지난 여행), 패드 · 실기기

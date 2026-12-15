@@ -95,7 +95,7 @@ test("actions: the fixture the app checks against is the registry's manifest", (
   const direct = ["lowerShareLevel", "raiseShareLevel", "shortenRetention", "extendRetention", "turnOffHealth", "openBackup"];
   const next = ["setPlaceKind", "setMapActivityColor"];
   const acc = ["splitRecord", "setStayPlace"];
-  const tar = ["addExchange"];
+  const tar = ["addExchange", "confirmTripItem"];
   for (const action of fixture.actions) {
     const expected = direct.includes(action.action) ? 343 : next.includes(action.action) ? 344 : acc.includes(action.action) ? 421 : tar.includes(action.action) ? 422 : 341;
     assert.equal(action.since, expected, action.action);
@@ -118,6 +118,21 @@ test("actions D2: splitRecord and setStayPlace (ACC1214A07)", () => {
   accepts("setStayPlace", { recordId: UUID, candidateIndex: 1 });
   accepts("setStayPlace", { recordId: UUID, placeName: "가나카페", categoryId: "rest" });
   refuses("setStayPlace", { recordId: UUID });
+});
+
+test("actions TAR1215A02: confirmTripItem, updateTrip destination/currency, addExpense itemId", () => {
+  accepts("confirmTripItem", { tripId: "t1", itemId: "i1", decision: "visited" });
+  accepts("confirmTripItem", { tripId: "t1", itemId: "i1", decision: "skipped" });
+  accepts("confirmTripItem", { tripId: "t1", itemId: "i1", decision: "clear" });
+  refuses("confirmTripItem", { tripId: "t1", itemId: "i1", decision: "done" });
+
+  accepts("updateTrip", { tripId: "t1", countryCode: "JP", regionName: "오사카", currency: "JPY" });
+  accepts("updateTrip", { tripId: "t1", currency: "USD" });
+  refuses("updateTrip", { tripId: "t1", countryCode: "JPN" });
+  refuses("updateTrip", { tripId: "t1", currency: "KR" });
+
+  accepts("addExpense", { amount: 1200, currency: "JPY", title: "라멘", tripId: "t1", itemId: "i1" });
+  refuses("addExpense", { amount: 1200, currency: "JPY", title: "라멘", itemId: "i1" });
   refuses("setStayPlace", { recordId: UUID, candidateIndex: 0 });
   refuses("setStayPlace", { recordId: UUID, candidateIndex: 21 });
 });

@@ -46,7 +46,7 @@ const command = {
     + "name?, latitude+longitude?, radius?, autoRecord?. deletePlace: placeId. addCategory: name (1-20), color (#RRGGBB), icon?. "
     + "updateCategory: categoryId (getAppState categories), then name?, color?, icon?, hidden?. "
     + "addTrip: title (1-60), start (YYYY-MM-DD) and end? or wishDays (1-60, a trip without dates), countryCode?, regionName?, currency?. "
-    + "updateTrip: tripId (getAppState trips), then title?, start?, end? (moving start moves its items). deleteTrip: tripId (items and pins too). "
+    + "updateTrip: tripId (getAppState trips or listTrips), then title?, start?, end?, countryCode?, regionName?, currency? (moving start moves its items). deleteTrip: tripId (items and pins too). "
     + "setSetting: setting (tollVehicle|salaryMode|annualPay|monthlyPay|payIsNet|showsNetPay|hourlyPay|hourlyPayIsNet|hourlyTax|weeklyHolidayPay|reduceMotion|weather|"
     + "weatherSidebar|gpsIntervalSeconds 30-1800 step 30|cat white|calico|mackerel|notifications false only), value. "
     + "requestApproval: request (shareLevel with value off|summary|visits, retentionDays with value 1|7|30, healthOff, eraseAllData, backup, restore, "
@@ -197,6 +197,32 @@ export function openapi(origin) {
           responses: { 200: ok("{format:'bokki-app',version:1,updatedAt,timeZone,settings,ledger,review,inbox,rules}", { type: "object" }), ...empty, ...errors },
         },
       },
+      "/trips": {
+        get: {
+          operationId: "listTrips",
+          summary: "List the user's trips (id, title, start, end, country, region, currency, hasPlan, ledger). Read this first, then call getTrip or getTripCompare. Coordinates are never included.",
+          responses: { 200: ok("{updatedAt,timeZone,trips:[...]}", { type: "object" }), ...empty, ...errors },
+        },
+      },
+      "/trips/detail": {
+        get: {
+          operationId: "getTrip",
+          summary: "Get one trip's full plan, wallet spend summary, daily freeSlots, unplanned visits, and unlinkedExpenses. Coordinates are never included.",
+          parameters: [{ name: "tripId", in: "query", required: true, schema: { type: "string", maxLength: 100 } }],
+          responses: { 200: ok("{updatedAt,timeZone,trip?,plan?,ledger?}", { type: "object" }), ...empty, 400: { description: "Missing tripId" }, ...errors },
+        },
+      },
+      "/trips/compare": {
+        get: {
+          operationId: "getTripCompare",
+          summary: "Compare one trip's plan vs actual records (optionally for one YYYY-MM-DD date): item matched/late/skipped/modeDiffers, unplanned visits, and unlinkedExpenses.",
+          parameters: [
+            { name: "tripId", in: "query", required: true, schema: { type: "string", maxLength: 100 } },
+            { name: "date", in: "query", required: false, schema: date },
+          ],
+          responses: { 200: ok("{updatedAt,timeZone,tripId,date?,items:[...],unplanned:[...],unlinkedExpenses:[...]}", { type: "object" }), ...empty, 400: { description: "Missing tripId or bad date" }, ...errors },
+        },
+      },
       "/command": {
         post: {
           operationId: "sendCommand",
@@ -263,9 +289,9 @@ export function openapi(origin) {
         },
         post: {
           operationId: "sendTripPlan",
-          summary: "Send a trip plan (format bokki-trip, version 1); kept 3 days",
+          summary: "Send a trip plan (format bokki-trip, version 1 or 2 with mode merge|replace and baseRevision); kept 3 days",
           requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["format", "version", "tripId", "title", "items"] } } } },
-          responses: { 201: ok("Stored", { type: "object" }), 422: { description: "Not a trip plan" }, 429: { description: "Rate limited" }, ...errors },
+          responses: { 201: ok("Stored", { type: "object" }), 409: { description: "stale_revision: re-read getTrip before retrying" }, 422: { description: "Not a trip plan" }, 429: { description: "Rate limited" }, ...errors },
         },
       },
     },

@@ -523,7 +523,7 @@ extension AssistantCommandEditTests {
         "resolvePlaceSuggestion", "setCarAudio", "setCalendarTitleDetail", "setTripBudget",
         // 등록부 동작: 가계부 · 일정 · 기록 · 사진 · 분류·장소·설정 · 시스템 · 바로 실행.
         "classifyInboxItem", "setFxRate", "addExchange", "setPaymentSource", "setSkipWords", "addLedgerTrip", "updateLedgerTrip", "deleteLedgerTrip",
-        "planQuickAction", "addTripItem", "updateTripItem", "deleteTripItem",
+        "planQuickAction", "addTripItem", "updateTripItem", "deleteTripItem", "confirmTripItem",
         "deleteManualRecord", "linkRecordToPlan", "resolveBoarding", "splitRecord", "setStayPlace",
         "setTripItemPhoto",
         "moveCategory", "deleteCategory", "setPlaceFloor", "addMyStop", "updateMyStop", "deleteMyStop",
@@ -532,9 +532,9 @@ extension AssistantCommandEditTests {
         "lowerShareLevel", "raiseShareLevel", "shortenRetention", "extendRetention", "turnOffHealth", "openBackup",
     ]
 
-    /// 가르기 전(커밋 0ad7ffed 위의 값 타입 이동까지) 코드에서 뽑은 값. 사진 동작은 `tripId` 칸을 더해 다시 뽑았다(REL1128A01), TAR1215A01에서 `addExchange` 및 `addTripItem`/`updateTripItem` 세부 칸 추가.
+    /// 가르기 전(커밋 0ad7ffed 위의 값 타입 이동까지) 코드에서 뽑은 값. 사진 동작은 `tripId` 칸을 더해 다시 뽑았다(REL1128A01), TAR1215A01에서 `addExchange` 및 `addTripItem`/`updateTripItem` 세부 칸 추가, TAR1215A02에서 `confirmTripItem` 추가.
     private static let pinnedSpecPrints: [String: String] = [
-        "addExchange": "bdc5939d", "addLedgerTrip": "097e9465", "addMyStop": "5ec85368", "addTripItem": "2ff72b5e", "classifyInboxItem": "ec44fee2", "deleteCategory": "a2ef8504",
+        "addExchange": "bdc5939d", "addLedgerTrip": "097e9465", "addMyStop": "5ec85368", "addTripItem": "2ff72b5e", "classifyInboxItem": "ec44fee2", "confirmTripItem": "ab15bf89", "deleteCategory": "a2ef8504",
         "deleteLedgerTrip": "bd70f0ea", "deleteManualRecord": "9db67c89", "deleteMyStop": "414e7552", "deleteTripItem": "69a1100f",
         "disconnectCalendar": "ca014f72", "extendRetention": "1367f581", "linkRecordToPlan": "4896d45c", "lowerShareLevel": "ae53b08d",
         "moveCategory": "03a27304", "openBackup": "7a21b93e", "planQuickAction": "86651dcb", "raiseShareLevel": "b322a8ae", "refreshNow": "c1486930",
@@ -544,7 +544,7 @@ extension AssistantCommandEditTests {
         "shortenRetention": "4aa60173", "splitRecord": "e0e0d022", "stopTracking": "a60657b3", "turnOffHealth": "f3b53880", "updateLedgerTrip": "d36d1e6a",
         "updateMyStop": "21d82c5f", "updateTripItem": "264c92f5",
     ]
-    private static let pinnedGuidePrint = "17a7a4283fea7763"
+    private static let pinnedGuidePrint = "0e61609f4d1cb162"
 
     func testOperationsParseWithTheServerRulesAndCarryTheirKind() throws {
         let id = UUID().uuidString
@@ -1507,5 +1507,103 @@ extension AssistantCommandEditTests {
         let allItems = (model.snapshot.settings.travelTripItems ?? []).filter { $0.tripID == tripID }
         XCTAssertEqual(allItems.count, 2, "merge는 기존 일정을 지우지 않고 새 일정만 합친다")
         XCTAssertEqual(allItems.first { $0.itemID == "ai-dinner" }?.plannedSpendKRW, 40_000)
+    }
+
+    /// TAR1215A02: AI 여행 연결 v2 나머지 — `updateTrip` 여행지·통화, `confirmTripItem`, `addExpense` `itemId`, `modeDiffers`·`unlinkedExpenses`, 여행 AI 확인 목록 4종.
+    func testAITripV2RemainderCompareConfirmUpdateExpenseAndTasks() async throws {
+        let store = defaults()
+        let preferences = AssistantPreferenceStore.test(store)
+        let book = preferences.ledger
+        let model = await bareModel()
+        func runOp(_ action: String, _ extra: [String: Any]) async throws -> AssistantEditResult {
+            await model.applyAssistantAction(try operation(action, extra), preferences: preferences)
+        }
+        let tripID = "trip-v2-rem"
+        var seoul = Calendar(identifier: .gregorian)
+        seoul.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        let day1 = try XCTUnwrap(seoul.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 12)))
+        let day2 = try XCTUnwrap(seoul.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 12)))
+        await model.saveTravelTrip(TravelTrip(id: tripID, title: "가상 여행", startDay: "2026-12-20", endDay: "2026-12-21"))
+        await book.saveTrip(LedgerTrip(id: tripID, name: "가상 여행", start: day1, end: day2, budgetKRW: 500_000))
+
+        // 1) updateTrip으로 여행지(countryCode·regionName)·통화(currency) 변경
+        let upTrip = try await run(model, "updateTrip", [
+            "tripId": tripID, "countryCode": "JP", "regionName": "가상 도시", "currency": "JPY",
+        ], store: store)
+        XCTAssertNil(upTrip.reason)
+        let savedTrip = try XCTUnwrap(model.snapshot.settings.travelTrips?.first { $0.id == tripID })
+        XCTAssertEqual(savedTrip.countryCode, "JP")
+        XCTAssertEqual(savedTrip.regionName, "가상 도시")
+        XCTAssertEqual(savedTrip.currencyCode, "JPY")
+
+        // 2) 일정 추가 + confirmTripItem (booked 보존하며 visited → skipped → clear)
+        let addRes = try await runOp("addTripItem", [
+            "tripId": tripID, "title": "가상 박물관",
+            "start": "2026-12-20T10:00+09:00", "end": "2026-12-20T12:00+09:00",
+            "kind": "sight", "status": "booked", "mode": "subway", "minutes": 20,
+        ])
+        XCTAssertNil(addRes.reason)
+        let item = try XCTUnwrap(model.snapshot.settings.travelTripItems?.first { $0.tripID == tripID })
+
+        let visited = try await runOp("confirmTripItem", ["tripId": tripID, "itemId": item.itemID, "decision": "visited"])
+        XCTAssertNil(visited.reason)
+        XCTAssertEqual(model.snapshot.settings.travelTripItems?.first { $0.itemID == item.itemID }?.status, "visited/booked")
+        let cleared = try await runOp("confirmTripItem", ["tripId": tripID, "itemId": item.itemID, "decision": "clear"])
+        XCTAssertNil(cleared.reason)
+        XCTAssertEqual(model.snapshot.settings.travelTripItems?.first { $0.itemID == item.itemID }?.status, "booked")
+
+        // 3) addExpense itemId: 일정 시간 밖(16:00)이어도 itemId로 묶이고, 안 묶인 지출(18:00)은 unlinkedExpenses에 남는다.
+        let linkedCmd = try batch([command("e-link", "addExpense", [
+            "amount": 15_000, "currency": "KRW", "title": "입장권", "date": "2026-12-20", "time": "16:00", "tripId": tripID, "itemId": item.itemID,
+        ])])
+        let linkedEntry = try XCTUnwrap(linkedCmd.commands.first?.action)
+        let linkedApply = await model.applyAssistantAction(linkedEntry, preferences: preferences)
+        XCTAssertNil(linkedApply.reason)
+
+        let unlinkedCmd = try batch([command("e-free", "addExpense", [
+            "amount": 8_000, "currency": "KRW", "title": "길거리 간식", "date": "2026-12-20", "time": "18:00", "tripId": tripID,
+        ])])
+        let unlinkedApply = await model.applyAssistantAction(try XCTUnwrap(unlinkedCmd.commands.first?.action), preferences: preferences)
+        XCTAssertNil(unlinkedApply.reason)
+
+        let tripItems = model.snapshot.settings.travelTripItems ?? []
+        let spentByItem = TravelPlanSpend.byItem(items: tripItems, tripID: tripID, entries: book.entries)
+        XCTAssertEqual(spentByItem[item.itemID], 15_000)
+        let unlinkedList = TravelPlanSpend.unlinkedEntries(items: tripItems, tripID: tripID, entries: book.entries)
+        XCTAssertEqual(unlinkedList.map(\.title), ["길거리 간식"])
+
+        // 4) modeDiffers: 계획은 subway인데 실제 이동이 walking이면 modeDiffers에 잡힌다.
+        let actualWalk = TravelSegment(
+            mode: .walking,
+            span: TimeSpan(start: item.start.addingTimeInterval(-15 * 60), end: item.start.addingTimeInterval(5 * 60)),
+            distanceMeters: 800, confidence: .high, evidence: []
+        )
+        let differs = AssistantTripPlans.modeDiffers(items: tripItems, travel: [actualWalk])
+        XCTAssertTrue(differs.contains(AssistantTripPlans.resultKey(tripID, item.itemID)))
+
+        // 5) AssistantTripPlans + AITaskProducer.tripCandidates 4종 모두 생성
+        let plans = AssistantTripPlans.make(
+            trips: model.snapshot.settings.travelTrips ?? [],
+            items: tripItems,
+            today: "2026-12-20",
+            results: [AssistantTripPlans.resultKey(tripID, item.itemID): "late"],
+            modeDiffers: differs,
+            ledgerTrips: book.trips, entries: book.entries,
+            calendar: seoul, mask: { text, limit in String(text.prefix(limit)) }
+        )
+        let plan = try XCTUnwrap(plans.first { $0.tripId == tripID })
+        XCTAssertEqual(plan.items.first?.modeDiffers, true)
+        XCTAssertEqual(plan.unlinkedExpenses?.map(\.title), ["길거리 간식"])
+
+        let tasks = AITaskProducer.tripCandidates(
+            plans: plans, trips: model.snapshot.settings.travelTrips ?? [],
+            rainyDatesByTrip: [tripID: ["2026-12-20"]],
+            today: "2026-12-20", language: .korean
+        )
+        let kinds = Set(tasks.map(\.kind))
+        XCTAssertTrue(kinds.contains(.tripGap))
+        XCTAssertTrue(kinds.contains(.tripMismatch))
+        XCTAssertTrue(kinds.contains(.tripExpenseUnlinked))
+        XCTAssertTrue(kinds.contains(.tripWeatherSwap))
     }
 }

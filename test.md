@@ -7,7 +7,7 @@
 ### AI·PCC
 
 - AGT1208A01 · 앱이 `sessionId`를 실어 보내 세션 잇기(지금 앱은 요청마다 새 세션), 실제 모델로 「이번 주말 여행 정리해줘」 한 요청에 조회 → 검색 → 초안 확인 · 코드, 대표 몫(모델 자격 증명) · 서버는 2026-12-08 배포(MRG1208A03), 아래 상세
-- TAR1204A01·TAR1204A02·TAR1204A03 · `get_trip` 지갑(`spend`)·빈 시간(`freeSlots`), `add/update_trip_item` 수단·분·금액, `add_exchange`, `send_trip_plan` v2 merge·판 번호는 TAR1215A01 완료(서버 배포 전). 남은 것: 실제 AI 왕복 확인, `get_trip_compare`·`confirm_trip_item`, 맞춤 GPT용 OpenAPI, 교통편 찾기 · 코드, 실기기, 대표 몫(서버 배포) · 아래 상세
+- TAR1204A01·TAR1204A02·TAR1204A03 · AI 여행 연결 v2 코드 전체 완료(TAR1215A01·TAR1215A02: `get_trip` `spend`/`freeSlots`, `get_trip_compare`, `update_trip` 여행지/통화, `confirm_trip_item`, `add_expense` `itemId`, `add_exchange`, `send_trip_plan` v2, 여행 확인 목록 4종, OpenAPI 여행 읽기). 남은 것: 중계 서버 배포(대표 몫)와 실제 AI 왕복 확인 · 대표 몫(서버 배포), 실기기 · 아래 상세
 - AIX1114A01·RMN1114A25·PKG1114A10·PKG1114A19 · AI 코드 패키지 이동이 P4 3단계에서 멈춤. 대표가 (가)/(나)를 고른 뒤 4·5단계. P13(옛 KV 일 코드·옛 별칭·옛 키 걷기)은 옛 빌드가 다 빠진 뒤 · 대표 결정, 코드 · `docs/AI_SERVER_PLAN.md` 「P4의 남은 순서」, 아래 상세
 - ACX1112A01 · Claude Code MCP로 `get_app_state`·새 명령을 끝까지 한 번, `openScreen` 눈 확인. 여행 모드·급여용 모델 API는 「다음에」 · 실기기, 대표 결정(나중) · DEC1214A01, ACX1214A01
 - PCC1118A01 · Apple PCC 승인 대기. 승인 뒤 entitlement·스위치(`isPrivateCloudComputeEnabled`)·`PRIVACY.md` 한 줄을 같은 커밋에, 지원 기기 확인, 지출·일정 초안·하루 요약 연결 · 자료 대기(승인), 코드 · `docs/AI_SERVER_PLAN.md`, 아래 상세
@@ -119,7 +119,8 @@
 
 #### TAR1204A01·TAR1204A02·TAR1204A03 · AI가 여행을 읽고 부분 수정 (2026-12-04)
 - 원인: 연결한 AI가 여행을 쓰기만 하고 전체 계획·실제 결과를 읽지 못해 일부만 고치지 못했다(`docs/TRAVEL_PLAN.md` 8-2).
-- 한 것: 앱 상태 `tripPlans`, MCP `list_trips`·`get_trip`, 일정별 `result`, 여행별 `unplanned`. 앱 시험 통과(DRL1213A05 전체 시험), 서버 2026-12-05 배포(MRG1206A01). 2026-12-15(TAR1215A01): `get_trip` 지갑(`spend`)·날별 빈 시간(`freeSlots`), `add/update_trip_item` 이동 수단·분·예상 지출, `add_exchange`, `send_trip_plan` v2(`merge`·`baseRevision` 409 및 앱 거절·여행지/통화/일정 예상 지출) 구현·시험 통과(서버 배포 전).
+- 한 것: 앱 상태 `tripPlans`, MCP `list_trips`·`get_trip`, 일정별 `result`, 여행별 `unplanned`(2026-12-05 배포 MRG1206A01). 2026-12-15(TAR1215A01·TAR1215A02): AI 여행 연결 v2 전체 코드 완료 — `get_trip` `spend`/`freeSlots`, `get_trip_compare`(일정별 `matched`·`late`·`skipped`·`modeDiffers`·`unplanned`·`unlinkedExpenses`), `add/update_trip_item` 이동 수단·분·예상 지출, `update_trip` 여행지·통화, `confirm_trip_item`, `add_expense` `itemId`, `add_exchange`, `send_trip_plan` v2(`merge`·`baseRevision` 409), 여행 AI 확인 목록 4종, 맞춤 GPT용 OpenAPI(`GET /trips*`) 구현·시험 통과(서버 배포 전).
+- 남은 것: 중계 서버 배포(대표 몫)와 연결된 실제 AI 왕복 확인.
 - 남은 것: 실제 AI 왕복, `days`·`spend` 칸, `send_trip_plan` v2(merge·baseRevision·통째 되돌리기)·`get_trip_compare`, 연결·확정·환전 명령, OpenAPI, 교통편 찾기.
 - 검증 기준: 실제 AI로 `get_trip` → `update_trip_item` 왕복이 앱에 반영되고 「AI가 한 일」에서 되돌려짐.
 
@@ -372,6 +373,29 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### TAR1215A02 · AI 여행 연결 v2 나머지 구현 (`get_trip_compare`·`update_trip` 여행지/통화·`confirm_trip_item`·`add_expense` `itemId`·여행 확인 목록 4종·OpenAPI 여행 읽기) (2026-12-15, 맥·시뮬레이터)
+- **`get_trip_compare {tripId, date?}`**:
+  - 앱(`TaptionPlan/UI/AssistantActivityExtras.swift`·`TravelPlanSpend.swift`): `AssistantAppState.TripPlan`에 `Item.modeDiffers`(계획 `travelMode` vs 실제 `TravelSegment` 수단 비교)와 `unlinkedExpenses`(일정에 안 붙은 여행 지출, 최대 30건·좌표 없음) 추가(판 번호 제외).
+  - 서버(`server/trip-relay/src/store.js`·`mcp.js`): `readTripCompare(ctx, tripId, date)` 및 MCP 도구 `get_trip_compare` 추가(`done`→`matched`, 날짜 필터링, 잘못된 날짜 400).
+- **`update_trip` 여행지·통화**:
+  - `AssistantCommand.Action.updateTrip`·`AssistantDataCommands`·`AssistantDataActions`·서버 `validate.js`/`mcp.js`/`openapi.js`에 `countryCode`(`^[A-Z]{2}$`)·`regionName`(≤40자)·`currency`(`^[A-Z]{3}$`) 추가. 나라 변경 시 깃발 좌표와 기본 통화 자동 보정.
+- **`confirm_trip_item`**:
+  - 등록부 동작 `AssistantOperations.ConfirmTripItem`(`decision: visited|skipped|clear`, 서버 `since: 422`) 추가 및 `AssistantActivitySync`에서 `setTripVisitMark` 연결(예약/미정 보존·되돌리기 지원). `actions.json`·핀 해시(`ab15bf89`, 가이드 `0e61609f4d1cb162`) 갱신.
+- **`add_expense` `itemId`**:
+  - `LedgerEntry.tripItemID: String?` 선택 칸 및 안전 디코드 추가(`Packages/TaptionLedgerCore`). `TravelPlanSpend.byItem`에서 `tripItemID` 우선 매칭, `unlinkedEntries` 추가. 앱·서버 모두 `tripId` 동반 필수 검증.
+- **여행 AI 확인 목록 4종**:
+  - `AITaskQueue.Kind` 및 서버 `TASK_KINDS`에 `trip_gap`·`trip_mismatch`·`trip_expense_unlinked`·`trip_weather_swap` 추가. `AITaskProducer.tripCandidates`·`enqueueTrips`를 상태 업로드에 연결(좌표 없음), `AITaskPanel` 라벨·아이콘 추가.
+- **맞춤 GPT용 OpenAPI 여행 읽기**:
+  - `server/trip-relay/src/index.js`·`openapi.js`에 `GET /trips`(`listTrips`), `GET /trips/detail`(`getTrip`), `GET /trips/compare`(`getTripCompare`) 읽기 경로 3종과 `sendTripPlan` v2 설명 추가.
+- 번역: 새 문구 7건 12개 언어 번역·`scripts/l10n/check.py` 실패 0(긴 문구 7)·`generate.py` 반영.
+- 시험:
+  - `swift test --package-path Packages/TaptionLedgerCore`: **47건 통과, 0건 실패**.
+  - `swift test --package-path Packages/TaptionAssistant`: **TaptionRules(6) + TaptionAssistantProtocol + TaptionAssistantKit(42) 전체 통과, 0건 실패**.
+  - `server/trip-relay` `npm test`: **604건 실행, 604건 통과, 0건 실패**(`actions.test.mjs`·`aif.test.mjs`·`phase2.test.mjs` 새 시험 포함).
+  - 시뮬레이터 단위 시험(iPhone 17 `99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, `-parallel-testing-enabled NO`, 로그 `build/validation/TAR1215A02/assistant-v2-tests-3.log`): `AITaskProducerTests`(6) + `AssistantCommandEditTests`(37) + `LedgerDecodeSafetyTests`(7, `tripItemID` 라운드트립 포함) + `TravelPlanLaneTests`(10) = **60건 실행, 60건 통과, 0건 실패**.
+  - 정적 점검: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0.
+- 확인 안 한 것: 전체 `TaptionPlanTests`·`TaptionPlanUITests`, 중계 서버 운영 배포(대표 몫), 연결된 실제 AI 왕복 확인, 원격 푸시.
 
 ### TUX1215A03 · 여행 확정 시안 ④ 빈칸 + AI 추천·직접 한 판 · ⑥ 오늘 카드·여행 후 화면 정리 (2026-12-15, 맥·시뮬레이터)
 - **④ 빈칸 `+`의 AI 추천 · 직접 한 판(`TaptionPlan/UI/TravelQuickEntrySheet.swift`·`TravelModeView.swift`)**:

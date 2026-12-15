@@ -182,6 +182,31 @@ export async function readTrip(ctx, tripId) {
   const ledger = (state.ledger?.trips ?? []).find((item) => item.id === tripId);
   return json({ updatedAt: state.updatedAt, timeZone: state.timeZone, ...(trip ? { trip } : {}), ...(plan ? { plan } : {}), ...(ledger ? { ledger } : {}) }, 200);
 }
+// TAR1215A02: 여행 계획 vs 실제 비교 읽기(일정별 matched·late·skipped·modeDiffers, 계획에 없던 방문, 일정 미연결 지출).
+export async function readTripCompare(ctx, tripId, date = null) {
+  if (date != null && date !== "" && !isDate(date)) return json({ error: "invalid_date" }, 400);
+  const state = await appState(ctx);
+  const plan = (state?.tripPlans ?? []).find((item) => item.tripId === tripId);
+  if (!plan) return json(null, 204);
+  const day = date || null;
+  const items = (plan.items ?? [])
+    .filter((item) => !day || String(item.start ?? "").slice(0, 10) === day)
+    .map((item) => ({
+      itemId: item.itemId,
+      title: item.title,
+      start: item.start,
+      end: item.end,
+      status: item.result === "done" ? "matched" : (item.result ?? "pending"),
+      ...(item.modeDiffers ? { modeDiffers: true } : {}),
+      ...(item.mode ? { plannedMode: item.mode } : {}),
+    }));
+  const unplanned = (plan.unplanned ?? []).filter((visit) => !day || visit.date === day);
+  const unlinkedExpenses = (plan.unlinkedExpenses ?? []).filter((e) => !day || e.date === day);
+  return json({
+    updatedAt: state.updatedAt, timeZone: state.timeZone, tripId, ...(day ? { date: day } : {}),
+    items, unplanned, unlinkedExpenses,
+  }, 200);
+}
 
 export async function deleteAppState(ctx) {
   if ((await ctx.kv.get(appName(ctx))) != null) await ctx.kv.delete(appName(ctx));

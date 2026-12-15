@@ -273,6 +273,15 @@ registry
     description: "Delete a timed trip item with its detail items, linked plan and map pin. Only when the user asked. Undoable.",
     fields: { tripId: f.ref("Trip id").required_(), itemId: f.ref("Item id").required_() },
   })
+  .add("confirmTripItem", {
+    tool: "confirm_trip_item", title: "Confirm trip item visit", since: 422,
+    description: "Mark a timed trip item as visited or skipped, or clear the mark while keeping booked/tentative status. Undoable.",
+    fields: {
+      tripId: f.ref("Trip id").required_(),
+      itemId: f.ref("Item id").required_(),
+      decision: f.oneOf(["visited", "skipped", "clear"], "visited, skipped or clear").required_(),
+    },
+  })
   .add("setTripItemPhoto", {
     tool: "set_trip_item_photo", title: "Set the photo of a trip card", since: SINCE,
     description: "Choose the photo shown on one trip card (itemId from get_activity trips[].items[]). Only a direct https image link on "

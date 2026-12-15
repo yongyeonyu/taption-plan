@@ -541,11 +541,23 @@ extension AppModel {
             }
             guard await saveTravelTrip(trip) else { return .rejected("edit_failed") }
             return AssistantEditResult(after: describe(trip))
-        case let .updateTrip(tripID, title, start, end):
+        case let .updateTrip(tripID, title, start, end, countryCode, regionName, currency):
             guard let old = trips.first(where: { $0.id == tripID }) else { return .rejected("no_trip") }
             guard !isSharedTrip(tripID) else { return .rejected("shared_trip") }
             var trip = old
             if let title { trip.title = title }
+            if let code = countryCode {
+                trip.countryCode = code
+                if let country = TravelModeRegions.countries.first(where: { $0.code == code }) {
+                    trip.latitude = country.anchor.y
+                    trip.longitude = country.anchor.x
+                }
+                if currency == nil, trip.currencyCode == nil, code != "KR" {
+                    trip.currencyCode = TravelModeRegions.currency(forCountry: code)
+                }
+            }
+            if let regionName { trip.regionName = regionName }
+            if let currency { trip.currencyCode = currency }
             if start != nil || end != nil {
                 guard let first = start ?? (old.startDay.isEmpty ? nil : old.startDay) else { return .rejected("no_dates") }
                 if end == nil, old.isWish {
