@@ -393,6 +393,8 @@
   - `swift test --package-path Packages/TaptionDayEngine`: **109건 실행, 0건 실패**(새 `testPartialSleepOverlapPreservesManualCorrectionWhileFullCoverMarksCovered` 포함, `build/validation/REV1215A02/day-engine-tests.log`).
   - iOS 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, Debug 빌드 + 선택 단위 시험): `AppLockAndPINTests`(18건, 새 `testVerifyPINAsyncUnlocksAndThrottles`·`testUsableVisitDateRejectsStaleDistantAndOlderVisits`·`testSiriInboxDecodesLegacyMemoWithoutID` 포함)·`AppModelBackupConnectionTests`(9건)·`LedgerTests`(47건)·`SensorTimelineRefreshTests`(12건)·`TravelDayBoardTests`(17건)·`TravelModeTransitionTests`(7건)·`TravelPuzzleTests`(6건)·`TravelTodayTests`(19건)·`WidgetPoseAtlasTests`(2건) 총 **137건 실행, 137건 통과, 0건 건너뜀, 0건 실패**(`build/validation/REV1215A02/sim-tests.log`·`.xcresult`).
   - 정적 검증: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과.
+  - 실기기 빌드·설치(아이폰 18 Pro Max, 대표 지정): `TaptionPlan` Debug 빌드 성공(`build/validation/REV1215A02/iphone18-build.log`) 및 `xcrun devicectl device install app` 설치 성공(`com.taption.plan`, `build/validation/REV1215A02/iphone18-install.log`).
+- 미확인: 아이폰 18 Pro Max 실기기에서 위 변경 기능의 직접 손 확인(앱 잠금 비동기 PIN 해제, 딥링크 열기, 다국어 전환 여행 화면·위젯 placeholder 표시, 가계부 VoiceOver 낭독).
 
 ### REV1215A01 · STY1116A01 모서리 토큰 6곳 + REV1117A04 핵심(Watch 「맞아요」 영속 큐·공통 규칙 화면 일치·위젯 VoiceOver 현지화) (2026-12-15, 맥·시뮬레이터)
 - **`STY1116A01` 1순위 모서리 토큰 6곳 치환**:
