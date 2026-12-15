@@ -349,7 +349,7 @@ actor SensorReadingArchive {
         self.beforeValidateAppend = beforeValidateAppend
         self.dataDeletionGeneration = TaptionDataDeletionFence.currentGeneration()
         let legacySize = (try? fileURL.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
-        if legacySize == 0 { try? FileManager.default.removeItem(at: fileURL) }
+        if legacySize == 0 { TaptionDiagnosticsLog.removeItemIfPresent("sensor_legacy_empty_remove", at: fileURL) }
     }
 
     static func applicationSupport(
@@ -449,7 +449,7 @@ actor SensorReadingArchive {
         // 데이터 삭제 요청은 한 파일 안의 모든 사본(위치·원시 봉투·워치·HealthKit·기록)을 지운다.
         // 삭제 세대(fence)가 바뀌므로 이전에 만든 저장소 객체의 저장은 거부된다.
         try await store.deleteAll()
-        try? FileManager.default.removeItem(at: legacyFileURL)
+        TaptionDiagnosticsLog.removeItemIfPresent("sensor_legacy_delete_all", at: legacyFileURL)
     }
 
     private func checkDataGeneration(_ generation: UInt64) throws {

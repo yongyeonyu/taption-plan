@@ -48,10 +48,26 @@ extension TaptionDiagnosticsLog {
         }
     }
 
-    static func recordFailure(_ operation: StaticString, _ error: Error) {
+    /// 파일·폴더가 실제로 있을 때만 지우고, 실패하면 `io_failed`(경로 비노출)를 남긴다(TDB1215A01).
+    /// 원래 없는 파일이면 잡음 로그를 남기지 않고 true를 돌려준다.
+    @discardableResult
+    public static func removeItemIfPresent(
+        _ operation: StaticString,
+        at url: URL,
+        fileManager: FileManager = .default
+    ) -> Bool {
+        guard fileManager.fileExists(atPath: url.path) else { return true }
+        return attempt(operation) { try fileManager.removeItem(at: url) } != nil
+    }
+
+    public static func recordFailure(_ operation: StaticString, _ error: Error) {
+        recordFailure(operationName: "\(operation)", error)
+    }
+
+    public static func recordFailure(operationName: String, _ error: Error) {
         let value = error as NSError
         record("io_failed", level: .error, fields: [
-            "op": "\(operation)",
+            "op": operationName,
             "error_type": String(reflecting: type(of: error)),
             "error_domain": value.domain,
             "error_code": String(value.code),

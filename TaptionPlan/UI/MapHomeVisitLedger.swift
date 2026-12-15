@@ -218,7 +218,7 @@ actor MapHomeVisitLedgerStore {
     func reset() {
         cached = nil
         drive = DriveState()
-        try? FileManager.default.removeItem(at: driveFile)
+        TaptionDiagnosticsLog.removeItemIfPresent("visit_ledger_drive_reset", at: driveFile)
     }
 
     func saveDrive() {

@@ -608,14 +608,16 @@ extension AppModel {
             appropriateFor: nil,
             create: false
         ) {
-            try? FileManager.default.removeItem(
+            TaptionDiagnosticsLog.removeItemIfPresent(
+                "delete_all_voice_memos",
                 at: applicationSupport.appendingPathComponent(
                     "TaptionPlan/VoiceMemos",
                     isDirectory: true
                 )
             )
         }
-        try? FileManager.default.removeItem(
+        TaptionDiagnosticsLog.removeItemIfPresent(
+            "delete_all_export_temp",
             at: FileManager.default.temporaryDirectory.appendingPathComponent(
                 "TaptionPlanExport",
                 isDirectory: true

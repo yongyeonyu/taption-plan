@@ -171,7 +171,7 @@ struct AssistantConverseView: View {
         dictation.onPartial = { input = $0 }
         dictation.onTranscribed = { input = $0 }
         // 대화에는 녹음 파일이 필요 없다. 글자만 쓰고 바로 지운다.
-        dictation.onRecorded = { try? FileManager.default.removeItem(at: $0) }
+        dictation.onRecorded = { TaptionDiagnosticsLog.removeItemIfPresent("dictation_audio_remove", at: $0) }
         if let error = dictation.errorMessage { note = error }
     }
 

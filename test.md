@@ -374,6 +374,19 @@
 
 ## 검증 기록
 
+### TDB1215A01 · 개인 기록 삭제·시즌 팩 메모 `try?` 진단 기록화 및 `TaptionDiagnostics` 시험 보강 (2026-12-15, 맥·시뮬레이터)
+- **`TaptionDiagnostics` (`TDB1212A01 2·4`)**:
+  - `Packages/TaptionDiagnostics/Sources/TaptionDiagnostics/DiagnosticsRecording.swift`: `removeItemIfPresent(_:at:fileManager:)` 추가(파일 존재 시만 삭제, 실패 시 경로·설명 없이 `io_failed` 기록, 없는 파일 잡음 없음) 및 `recordFailure(operationName:_:)` 공개.
+  - `DiagnosticsRecordingTests`·`DiagnosticsLogPolicyTests`: 6개 테스트 추가(`removeItemIfPresent` 존재/부재, `recordFailure` 경로 비노출, `TaptionDiagnosticsNoiseGate` 억제 카운트, `TaptionDiagnosticError` underlying error, `TaptionPlanDiagnosticsLogger` 쓰기/작업 기록/결합/초기화, `TaptionLogGzip` 빈/소용량 입력).
+- **개인 기록 삭제·시즌 팩 메모 저장 진단 연결 (`TDB1212A01 4`, PIN 저장 무변경)**:
+  - 앱 11개 파일(`AppModel+Backup`·`AppModel+Export`·`VoiceMemoServices`·`PlanRepository`·`SensorDataServices`·`SeasonPackAdapter`·`PostHogUploadModel`·`AssistantActionLog`·`MapHomeVisitLedger`·`AssistantConverseView`·`MapHomeAIMiniChat`)의 개인 기록·음성·원본 업로드 사본·내보내기·CloudKit 임시 파일 삭제 `try?`를 `TaptionDiagnosticsLog.removeItemIfPresent`/`attempt`로 전환.
+  - `SeasonPackHost.recordIOFailure(operation:error:)`(기본 구현 포함) + `SeasonPackMemoView` `save`/`clear` `do/catch` + `SeasonPackAdapter` 연결로 시즌 팩 메모 I/O 실패를 `io_failed`로 기록(`readOnly` 잠금 예외 분리).
+- 시험:
+  - `swift test --package-path Packages/TaptionDiagnostics`: **14건 실행, 0건 실패**.
+  - `swift test --package-path Packages/SeasonPackKit`: **116건 실행(19 스위트), 0건 실패**.
+  - 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, Debug 빌드 + 선택 단위 시험): `SeasonPackWidgetArtTests`·`AppModelBackupConnectionTests`·`StorageReviewFixTests`·`PostHogDiagnosticsUploaderTests` **36건 실행, 0건 실패**(`build/validation/TDB1215A01/tdb-tests.log`·`.xcresult`).
+  - 정적 검증: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과, `scripts/check-app-engine-import-boundary.sh` 통과.
+
 ### PRF1215A01 · 구조·성능 1순위: 날씨 예보 중복 쓰기·첫 그리기 메인 액터 경합·날짜 전환 지도 소스 차분/카메라 순서 최적화 (2026-12-15, 맥·시뮬레이터)
 - **날씨 예보 ~120줄 재작성 제거(`PRF1210A05`)**:
   - `Packages/TaptionDayEngine/Sources/TaptionDayEngine/WeatherTimelineEngines.swift`: `WeatherTimelineEngine.replacing`에서 `coalesced` 뒤에 `keepingForecastIDs` 적용(장소 없는 예보 `isForecast == true && placeID == nil`끼리만 같은 시 우선 → 빠진 예보 ID 풀 순으로 재사용, 관측값·장소 지정 행 ID 보존). `latestForecastWatermark(in:)` 추가.

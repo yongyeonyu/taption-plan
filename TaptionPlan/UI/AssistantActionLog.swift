@@ -384,7 +384,7 @@ enum AssistantActionLog {
     }
 
     static func clear(file: URL = url) {
-        try? FileManager.default.removeItem(at: file)
+        TaptionDiagnosticsLog.removeItemIfPresent("assistant_action_log_clear", at: file)
         NotificationCenter.default.post(name: didChange, object: nil)
     }
 }

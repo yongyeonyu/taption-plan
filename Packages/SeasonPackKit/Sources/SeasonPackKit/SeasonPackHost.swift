@@ -27,4 +27,10 @@ public protocol SeasonPackHost: AnyObject, Sendable {
     /// 기존 공지 시트로 보여 준다. 보여 줬으면 true(없는 공지면 false — 나중에 다시 시도한다).
     @MainActor func presentAnnouncement(id: String) -> Bool
     @MainActor func reportDemoState(_ state: SeasonPackDemoState)
+    /// 메모·팩 I/O 실패를 진단 로그로 넘긴다(TDB1215A01). 경로·내용은 싣지 않는다.
+    func recordIOFailure(operation: String, error: any Error)
+}
+
+public extension SeasonPackHost {
+    func recordIOFailure(operation: String, error: any Error) {}
 }

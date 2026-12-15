@@ -42,6 +42,10 @@ final class SeasonPackAdapter: SeasonPackHost {
 
     @MainActor func reportDemoState(_ state: SeasonPackDemoState) {}
 
+    func recordIOFailure(operation: String, error: any Error) {
+        TaptionDiagnosticsLog.recordFailure(operationName: operation, error)
+    }
+
     // MARK: 마운트
 
     /// 팩 파일(`.bpack`)을 이어 받는 백그라운드 `URLSession` 이름. 앱이 죽었다가 떠도 같은 이름으로 이어진다.
@@ -116,18 +120,21 @@ final class SeasonPackAdapter: SeasonPackHost {
     static func writeArt(_ data: Data?, to url: URL, fileManager: FileManager = .default) -> Bool {
         guard let data else {
             guard fileManager.fileExists(atPath: url.path) else { return false }
-            try? fileManager.removeItem(at: url)
-            return true
+            return TaptionDiagnosticsLog.removeItemIfPresent("season_widget_art_remove", at: url, fileManager: fileManager)
         }
         if (try? Data(contentsOf: url)) == data { return false }
-        try? fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return (try? data.write(to: url, options: .atomic)) != nil
+        TaptionDiagnosticsLog.attempt("season_widget_art_mkdir") {
+            try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+        return TaptionDiagnosticsLog.attempt("season_widget_art_write") {
+            try data.write(to: url, options: .atomic)
+        } != nil
     }
 
     /// 「모든 데이터 삭제」: 받은 팩·메모·시연 기록을 지운다(센터가 아직 없어도 폴더는 지운다).
     @MainActor static func deleteAll() {
         SeasonPackCenter.shared.deleteAll()
-        try? FileManager.default.removeItem(at: storeRoot)
+        TaptionDiagnosticsLog.removeItemIfPresent("season_pack_delete_all", at: storeRoot)
     }
 
     // MARK: 화면 어댑터

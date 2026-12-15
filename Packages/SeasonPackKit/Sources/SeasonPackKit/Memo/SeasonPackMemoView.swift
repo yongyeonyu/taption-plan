@@ -45,11 +45,23 @@ struct SeasonPackMemoView: View {
 
     private func save(_ value: String) {
         guard !isLocked else { return }
-        _ = try? center.memoStore?.save(value, packID: packID, itemID: itemID, maxLength: maxLength, readOnlyAfter: readOnlyAfter, now: center.host?.now() ?? Date(), calendar: center.calendar)
+        do {
+            _ = try center.memoStore?.save(value, packID: packID, itemID: itemID, maxLength: maxLength, readOnlyAfter: readOnlyAfter, now: center.host?.now() ?? Date(), calendar: center.calendar)
+        } catch SeasonPackMemoError.readOnly {
+            isLocked = true
+        } catch {
+            center.host?.recordIOFailure(operation: "season_pack_memo_save", error: error)
+        }
     }
 
     private func clear() {
         text = ""
-        try? center.memoStore?.delete(packID: packID, itemID: itemID, readOnlyAfter: readOnlyAfter, now: center.host?.now() ?? Date(), calendar: center.calendar)
+        do {
+            try center.memoStore?.delete(packID: packID, itemID: itemID, readOnlyAfter: readOnlyAfter, now: center.host?.now() ?? Date(), calendar: center.calendar)
+        } catch SeasonPackMemoError.readOnly {
+            isLocked = true
+        } catch {
+            center.host?.recordIOFailure(operation: "season_pack_memo_delete", error: error)
+        }
     }
 }

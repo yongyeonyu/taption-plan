@@ -108,7 +108,7 @@ final class VoiceMemoRecorder: NSObject, AVAudioRecorderDelegate {
             activeURL = url
             return url
         } catch {
-            try? FileManager.default.removeItem(at: url)
+            TaptionDiagnosticsLog.removeItemIfPresent("voice_memo_failed_start_cleanup", at: url)
             try? session.setActive(
                 false,
                 options: .notifyOthersOnDeactivation
@@ -431,7 +431,7 @@ final class DictationModelStore {
             // 준비된 모델도 없으면, 취소 뒤에 마저 쓰인 파일을 지운다.
             guard !Task.isCancelled, self.generation == current else {
                 if self.task == nil, self.state != .ready {
-                    try? FileManager.default.removeItem(at: root)
+                    TaptionDiagnosticsLog.removeItemIfPresent("voice_model_cancelled_cleanup", at: root)
                 }
                 TaptionDiagnosticsLog.record("voice_model_download_discarded")
                 return
@@ -452,7 +452,7 @@ final class DictationModelStore {
         generation += 1
         task?.cancel()
         task = nil
-        try? FileManager.default.removeItem(at: Self.root)
+        TaptionDiagnosticsLog.removeItemIfPresent("voice_model_delete", at: Self.root)
         Task { await CohereDictationRuntime.shared.unload() }
         if DictationEnginePreference.current == .cohereNano {
             UserDefaults.standard.set(DictationEnginePreference.apple.rawValue, forKey: DictationEnginePreference.key)

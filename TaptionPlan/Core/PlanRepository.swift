@@ -883,7 +883,7 @@ actor CloudKitSnapshotSyncService {
             }
             defer {
                 if let assetURL {
-                    try? FileManager.default.removeItem(at: assetURL)
+                    TaptionDiagnosticsLog.removeItemIfPresent("cloudkit_temp_asset_remove", at: assetURL)
                 }
             }
             applyPayload(

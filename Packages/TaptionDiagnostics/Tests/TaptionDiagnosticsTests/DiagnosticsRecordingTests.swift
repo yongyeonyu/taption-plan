@@ -63,4 +63,39 @@ final class DiagnosticsRecordingTests: XCTestCase {
         XCTAssertEqual(value, 7)
         XCTAssertTrue(capture.names.isEmpty)
     }
+
+    func testRemoveItemIfPresentDeletesExistingFileWithoutLoggingAndSkipsMissing() throws {
+        let capture = Capture()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("diag-remove-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("memo.txt")
+        try Data("hello".utf8).write(to: file)
+        let missing = dir.appendingPathComponent("never-created.txt")
+
+        let (removedExisting, skippedMissing) = TaptionDiagnosticsLog.$recorder.withValue(capture) {
+            (
+                TaptionDiagnosticsLog.removeItemIfPresent("remove_existing", at: file),
+                TaptionDiagnosticsLog.removeItemIfPresent("remove_missing", at: missing)
+            )
+        }
+        XCTAssertTrue(removedExisting)
+        XCTAssertTrue(skippedMissing)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertTrue(capture.names.isEmpty, "없는 파일은 잡음 로그를 남기지 않는다")
+    }
+
+    func testRecordFailureStringOperationOmitsPathAndDescription() {
+        let capture = Capture()
+        let err = NSError(domain: "TestDomain", code: 42, userInfo: [NSLocalizedDescriptionKey: "/Users/secret/file.json"])
+        TaptionDiagnosticsLog.$recorder.withValue(capture) {
+            TaptionDiagnosticsLog.recordFailure(operationName: "season_memo_save", err)
+        }
+        XCTAssertEqual(capture.names, ["io_failed"])
+        let fields = capture.first?.2 ?? [:]
+        XCTAssertEqual(fields["op"], "season_memo_save")
+        XCTAssertEqual(fields["error_domain"], "TestDomain")
+        XCTAssertEqual(fields["error_code"], "42")
+        XCTAssertFalse(fields.values.contains { $0.contains("secret") })
+    }
 }

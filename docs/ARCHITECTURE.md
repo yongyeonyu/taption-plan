@@ -232,7 +232,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 
 - PLN1111A01 1-1·TDB1212A01 14 · 배럴 `TaptionPlanEngine` 없애기(ADR-002): 앱 `Core/` 18개 파일과 `TaptionDayEngine` 80개 파일이 필요한 엔진을 직접 import하게 하고, 경계 검사 1번을 「`Core/` 어댑터만 엔진 허용」으로 바꾼 뒤 패키지를 지운다. 끝난 증거는 `rg 'import TaptionPlanEngine'` 0 · 대표 결정(패키지 삭제 승인)
 - TDB1212A01 5·PLN1111A01 1-7 · 탈출구 줄이기: `Task.detached` 30(이유가 주석에 없는 것부터, 약 14곳은 호출자 취소가 전달되지 않음), `@unchecked Sendable` 18, `nonisolated(unsafe)` 5, `DispatchQueue.main` 7, `fatalError` 2 · 코드, 대표 결정(취소 시점이 바뀌는 것)
-- TDB1212A01 4 · `try?` 1,087 중 파일 지우기 78·옮기기 79(개인 기록이 남을 수 있는 지우기부터)와 시즌 팩 메모 저장을 `TaptionDiagnosticsLog.attempt`로. PIN 저장은 손대지 않는다 · 코드
+- TDB1212A01 4 · 개인 기록 삭제 11개 파일과 시즌 팩 메모 저장을 `TaptionDiagnosticsLog.removeItemIfPresent`/`attempt`로 전환 완료(TDB1215A01, PIN 저장 유지). 나머지 임시 영상/캐시 `try?`는 화면별 정리 때 이어감 · 코드
 - TDB1212A01 3 · 제품 코드에 시계를 주입해 고정 시간에 기대는 시험(`FeatureEngineTests+Sensors` 200~700ms, `TripShareLedgerTests` 1.3초)을 고친다. 앱 타입이 없는 시험은 패키지로, 공용 스텁(`Phase3RelayStub`)은 시험 도우미 패키지로 · 코드
 - TDB1212A01 12 · 공개해도 되는 합성 기록(실좌표 없음)으로 재생 시험(`TAPTION_RAW_REPLAY` 5·`TAPTION_REPLAY_PLACES` 3) 몇 건을 CI에서 늘 돌린다 · 코드
 - PKG1212A01 A · 다중 타깃 파일 8개(1-3)를 패키지로. 먼저 `PlanRepository`·`TaptionStoreRepository`에서 위젯이 쓰는 부분만 자른다. 위젯·Watch·공유 확장 빌드를 모두 확인 · 코드
@@ -249,7 +249,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - CTR1103A02 · 애플 지도 재생의 가장 큰 비용인 안개를 실기기에서 잰다(시뮬레이터에서 끄면 44fps) · 실기기
 - TDB1212A01 6 · `static var` 310: 정적 캐시는 `TaptionBoundedCache` 방식(REF1130A01)으로 모은다 · 코드
 - TDB1212A01 10 · `JSONSerialization` 64 중 명령 게이트웨이·대화 쪽과 저장소 칸 변환 · 코드
-- TDB1212A01 2 · `TaptionDiagnostics` 원본 1,082줄에 시험 92줄 · 코드
+- TDB1212A01 2 · `TaptionDiagnostics` 시험 보강(92 → 176줄, 14건 통과, TDB1215A01). 패키지 내보내기/iCloud 경로 추가 시험은 필요 시 · 코드
 - TDB1212A01 13 · 지도 SDK 네 벌(Apple·MapLibre 6.31.0·Google 11.4.0·Kakao 2.9.4). 새 설치 기본은 카카오(한국)·구글(일본). SDK 판 올림은 이 결정 뒤 · 대표 결정
 - TDB1212A01 16·PKG1212A01 B2 · 지도 홈 계산을 화면을 고칠 때마다 `TaptionMapHomeKit`으로(다음 후보: 시간 막대·편집 계산 `TimeRailSegmentEngine`·`TimeSidebarMath`·`NLE*`, 편집기 계산을 먼저 뗀다) · 코드
 - PKG1212A01 D · `TaptionDayEngine`(24,887줄, 의존 7개) 나누기를 다시 잰다. 시험은 162 → 2,031줄로 옮겨짐(PKG1212A02·A07). 앱 시험이 30분을 넘으면 앞당긴다 · 코드

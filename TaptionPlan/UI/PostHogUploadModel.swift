@@ -99,8 +99,8 @@ final class PostHogUploadModel {
     func eraseLocalTraces(defaults: UserDefaults = .standard) {
         if let directory = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
             .appendingPathComponent("TaptionPlan/Diagnostics", isDirectory: true) {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent("RawUploads", isDirectory: true))
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent("upload-state.json"))
+            TaptionDiagnosticsLog.removeItemIfPresent("posthog_raw_uploads_erase", at: directory.appendingPathComponent("RawUploads", isDirectory: true))
+            TaptionDiagnosticsLog.removeItemIfPresent("posthog_upload_state_erase", at: directory.appendingPathComponent("upload-state.json"))
         }
         for key in [Self.consentKey, Self.anonIDKey, Self.lastResultKey] {
             self.defaults.removeObject(forKey: key)
@@ -121,7 +121,7 @@ final class PostHogUploadModel {
             let file = directory.appendingPathComponent("Taption-Raw-2Days-\(stamp)-\(session.prefix(8)).json")
             try? JSONEncoder().encode(exports).write(to: file, options: [.atomic, .completeFileProtection])
             let files = ((try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent > $1.lastPathComponent }
-            for old in files.dropFirst(3) { try? FileManager.default.removeItem(at: old) }
+            for old in files.dropFirst(3) { TaptionDiagnosticsLog.removeItemIfPresent("posthog_raw_upload_prune", at: old) }
         }
         let raw = PostHogEvents.rawEvents(exports, session: session, config: config, distinctID: distinctID, now: .now)
         let megabytes = String(format: "%.1f", Double(raw.bytes) / 1_048_576)

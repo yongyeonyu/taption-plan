@@ -87,7 +87,7 @@ extension AppModel {
         let data = try SnapshotExporter.jsonData(snapshot)
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("TaptionPlanExport", isDirectory: true)
-        try? FileManager.default.removeItem(at: directory)
+        TaptionDiagnosticsLog.removeItemIfPresent("export_snapshot_cleanup", at: directory)
         try FileManager.default.createDirectory(
             at: directory,
             withIntermediateDirectories: true

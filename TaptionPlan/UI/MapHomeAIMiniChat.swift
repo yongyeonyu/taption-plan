@@ -513,7 +513,7 @@ struct MapHomeAIMiniChat: View {
             send()
         }
         // 대화에는 녹음 파일이 필요 없다. 글자만 쓰고 바로 지운다.
-        dictation.onRecorded = { try? FileManager.default.removeItem(at: $0) }
+        dictation.onRecorded = { TaptionDiagnosticsLog.removeItemIfPresent("mini_chat_audio_remove", at: $0) }
         if serverReady { _ = await AssistantCommandGateway.fetchQuota(env: .live) }
         connections = await Self.loadConnections()
         if !aiTarget.isEmpty, !connections.contains(where: { $0.id == aiTarget }), !connections.isEmpty { aiTarget = "" }
