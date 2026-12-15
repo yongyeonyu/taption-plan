@@ -1105,6 +1105,7 @@ struct TravelComposerBar: View {
 /// 입력줄을 누르면 올라오는 판: 예시 칩, 글 칸, 보내기 하나. 보낸 글은 AI 할 일(`AITaskQueue`)로 간다.
 struct TravelComposerSheet: View {
     let language: MapHomeLanguage
+    var isPast = false
     /// 맡겼으면 true. 연결된 AI가 없으면 false.
     let onSend: (String) -> Bool
 
@@ -1116,7 +1117,10 @@ struct TravelComposerSheet: View {
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var examples: [String] {
-        [language.text("빈 시간 채워 줘", "Fill my free time"), language.text("교통편 찾아 줘", "Find transport"), language.text("비 오면 순서 바꿔 줘", "Reorder if it rains")]
+        if isPast {
+            return [language.text("이번 여행 요약해 줘", "Summarize this trip"), language.text("지출 정리해 줘", "Summarize my spending"), language.text("놓친 기록 채워 줘", "Fill missing records")]
+        }
+        return [language.text("빈 시간 채워 줘", "Fill my free time"), language.text("교통편 찾아 줘", "Find transport"), language.text("비 오면 순서 바꿔 줘", "Reorder if it rains")]
     }
 
     var body: some View {

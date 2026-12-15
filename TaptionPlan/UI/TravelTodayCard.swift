@@ -1,4 +1,5 @@
 import SwiftUI
+import TaptionLedgerCore
 import TaptionPlanStore
 
 /// 여행 중 오늘 카드(TVZ1116C01): 아래 판이 내려 있을 때 「다음: …」 한 줄 대신 지금·다음·남은 돈과 지난 일정 확정을 보인다.
@@ -13,6 +14,10 @@ struct TravelTodayCard: View {
     let onAddStop: () -> Void
     let onReality: () -> Void
     let onRaise: () -> Void
+    /// 지금·다음 줄을 누르면 그 일정으로 이동한다(TUX1215A03).
+    var onSelectStop: (String) -> Void = { _ in }
+    /// 여행 중 AI에게 바로 묻기(TUX1215A03).
+    var onAI: () -> Void = {}
 
     @State private var isReviewing = false
 
@@ -42,7 +47,8 @@ struct TravelTodayCard: View {
                 HStack(spacing: 8) {
                     Text(language.text("오늘 일정이 없습니다", "No plans today")).font(.subheadline.weight(.medium))
                     Spacer(minLength: 0)
-                    TravelTodayChip(title: language.text("곳 더하기", "Add a stop"), symbol: "mappin.and.ellipse", isFilled: true, action: onAddStop)
+                    TravelTodayChip(title: language.text("AI", "AI"), symbol: "sparkles", style: .ai, action: onAI)
+                    TravelTodayChip(title: language.text("곳 더하기", "Add a stop"), symbol: "mappin.and.ellipse", style: .primary, action: onAddStop)
                 }
             } else {
                 plans(board)
@@ -70,8 +76,9 @@ struct TravelTodayCard: View {
                         .foregroundStyle(headline.isLeftover && headline.amount < 0 ? TravelInk.actual : TravelInk.plan)
                 }
                 Spacer(minLength: 0)
-                TravelTodayChip(title: language.text("계획과 실제", "Plan vs actual"), symbol: "chart.bar.xaxis", isFilled: false, action: onReality)
-                TravelTodayChip(title: language.text("지출", "Expense"), symbol: "wonsign", isFilled: true, action: onExpense)
+                TravelTodayChip(title: language.text("AI", "AI"), symbol: "sparkles", style: .ai, action: onAI)
+                TravelTodayChip(title: language.text("계획과 실제", "Plan vs actual"), symbol: "chart.bar.xaxis", style: .secondary, action: onReality)
+                TravelTodayChip(title: language.text("지출", "Expense"), symbol: "wonsign", style: .primary, action: onExpense)
             }
         }
         .foregroundStyle(TravelInk.plan)
@@ -87,47 +94,173 @@ struct TravelTodayCard: View {
 
     @ViewBuilder private func plans(_ board: TravelTodayBoard) -> some View {
         if let current = board.current {
-            line(language.text("지금", "Now"), current.title, TravelTodayText.left(board.remainingMinutes, language), isStrong: true)
+            Button { onSelectStop(current.id) } label: {
+                line(language.text("지금", "Now"), current.title, TravelTodayText.left(board.remainingMinutes, language), isCurrent: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("travelTodayCurrent")
         }
         if let next = board.next {
             let travel = board.travelMinutes.map { language.text("이동 \($0)분", "\($0) min away") }
-            line(language.text("다음", "Next"), "\(TravelTodayText.clock(next.startMinute)) \(next.title)", travel, isStrong: board.current == nil)
+            Button { onSelectStop(next.id) } label: {
+                line(language.text("다음", "Next"), "\(TravelTodayText.clock(next.startMinute)) \(next.title)", travel, isCurrent: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("travelTodayNext")
         } else if board.current == nil {
             Text(language.text("오늘 일정을 마쳤습니다", "Today's plans are done")).font(.subheadline.weight(.medium))
         }
     }
 
-    private func line(_ label: String, _ title: String, _ detail: String?, isStrong: Bool) -> some View {
+    private func line(_ label: String, _ title: String, _ detail: String?, isCurrent: Bool) -> some View {
         HStack(spacing: 8) {
-            Text(label).font(.caption.weight(TaptionWeight.heading)).foregroundStyle(TravelInk.land)
-                .padding(.horizontal, 7).frame(height: 20)
-                .background(isStrong ? TravelInk.plan : TravelInk.plan.opacity(0.55), in: Capsule())
-            Text(verbatim: title).font(.subheadline.weight(isStrong ? .semibold : .medium)).lineLimit(1)
+            Text(label).font(.caption.weight(TaptionWeight.heading)).foregroundStyle(TravelInk.plan)
+                .padding(.horizontal, 8).frame(height: 22)
+                .background(isCurrent ? TravelInk.primary : TravelInk.panel, in: Capsule())
+                .overlay { if !isCurrent { Capsule().stroke(TravelInk.border, lineWidth: TaptionBorder.width) } }
+            Text(verbatim: title).font(.subheadline.weight(isCurrent ? .semibold : .medium)).lineLimit(1)
             Spacer(minLength: 0)
             if let detail { Text(detail).font(.footnote.weight(TaptionWeight.emphasis).monospacedDigit()).opacity(0.8).lineLimit(1).layoutPriority(1) }
         }
+        .padding(.horizontal, 10).padding(.vertical, isCurrent ? 8 : 6)
+        .background(isCurrent ? TravelInk.primary.opacity(0.16) : TravelInk.planTint, in: RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous).stroke(isCurrent ? TravelInk.primary.opacity(0.45) : TravelInk.border, lineWidth: TaptionBorder.width) }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// 카드의 작은 단추.
+/// 카드의 작은 단추(TUX1215A03: 드리미 파스텔 위계 — 주 단추 하나만 채움).
 private struct TravelTodayChip: View {
+    enum Style { case primary, ai, secondary }
+
     let title: String
     let symbol: String
-    let isFilled: Bool
+    let style: Style
     let action: () -> Void
+
+    private var fill: Color {
+        switch style {
+        case .primary: TravelInk.primary
+        case .ai: TravelInk.ai
+        case .secondary: TravelInk.planTint
+        }
+    }
+
+    private var stroke: Color? {
+        switch style {
+        case .primary: nil
+        case .ai: TravelInk.aiText.opacity(0.28)
+        case .secondary: TravelInk.border
+        }
+    }
 
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(.footnote.weight(.semibold)).lineLimit(1)
-                .foregroundStyle(isFilled ? TravelInk.land : TravelInk.plan)
+                .foregroundStyle(TravelInk.plan)
                 .padding(.horizontal, 11).frame(height: TaptionControl.chip)
-                .background(isFilled ? TravelInk.plan : TravelInk.planTint, in: Capsule())
+                .background(fill, in: Capsule())
+                .overlay { if let stroke { Capsule().stroke(stroke, lineWidth: TaptionBorder.width) } }
                 .frame(minHeight: TaptionControl.primary)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 여행 후 화면 요약(TUX1215A03)
+
+/// 지난 여행의 핵심 수치(일정·방문·총 지출·미정산 건수)를 계산한다. 순수 함수.
+struct TravelPastSummary: Equatable {
+    var dayCount: Int
+    var plannedCount: Int
+    var visitedCount: Int
+    var totalSpentKRW: Double?
+    var budgetDiffKRW: Double?
+    var transferCount: Int
+    var unsettledCount: Int
+
+    static func make(
+        entry: TravelTripDirectory.Entry, items: [TravelTripItem], sheet: LedgerTripSheet?, checks: [String: Double]? = nil
+    ) -> TravelPastSummary {
+        let mine = items.filter { $0.tripID == entry.id && $0.parentItemID == nil && !TravelPlanTableModel.isCancelled($0) }
+        let visited = mine.filter { TravelVisitMark(stored: $0.status) == .visited }.count
+        let transfers = sheet?.transfers ?? []
+        let unsettled = transfers.filter { LedgerSettlementCheck.status(for: $0, checks: checks) != .checked }.count
+        return TravelPastSummary(
+            dayCount: entry.dayCount, plannedCount: mine.count, visitedCount: visited,
+            totalSpentKRW: sheet?.myCost, budgetDiffKRW: sheet.flatMap { $0.budget > 0 ? $0.budget - $0.myCost : nil },
+            transferCount: transfers.count, unsettledCount: unsettled
+        )
+    }
+}
+
+/// 지난 여행(`state == .past`) 아래 시트 요약 카드(TUX1215A03): 일정·지출·정산 현황과 계획/실제·가계부·AI 회고 진입.
+struct TravelPastSummaryCard: View {
+    let summary: TravelPastSummary
+    let lengthText: String
+    let language: MapHomeLanguage
+    let onReality: () -> Void
+    let onLedger: () -> Void
+    let onAI: () -> Void
+    let onRaise: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(action: onRaise) {
+                HStack(spacing: 6) {
+                    Text(language.text("지난 여행", "Past trip") + " · " + lengthText).font(.footnote.weight(.semibold)).opacity(0.8)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up").font(.footnote.weight(.semibold)).opacity(0.6)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(language.text("계획표 올리기", "Open plan table"))
+
+            HStack(spacing: 8) {
+                metric(
+                    title: language.text("일정", "Plans"),
+                    value: summary.visitedCount > 0 ? "\(summary.visitedCount)/\(summary.plannedCount)" : "\(summary.plannedCount)",
+                    tint: TravelInk.plan
+                )
+                metric(
+                    title: language.text("쓴 돈", "Spent"),
+                    value: summary.totalSpentKRW.map { LedgerMoney.text($0, language: language) } ?? "—",
+                    tint: (summary.budgetDiffKRW ?? 0) < 0 ? TravelInk.actual : TravelInk.plan
+                )
+                if summary.transferCount > 0 {
+                    metric(
+                        title: language.text("정산", "Settle"),
+                        value: summary.unsettledCount > 0 ? language.runtimeText("\(summary.unsettledCount)건 남음", "\(summary.unsettledCount) left") : language.text("완료", "Done"),
+                        tint: summary.unsettledCount > 0 ? TravelInk.actual : TravelInk.aiText
+                    )
+                }
+            }
+
+            HStack(spacing: 8) {
+                TravelTodayChip(title: language.text("AI 회고", "AI recap"), symbol: "sparkles", style: .ai, action: onAI)
+                TravelTodayChip(title: language.text("가계부", "Ledger"), symbol: "wonsign", style: .secondary, action: onLedger)
+                Spacer(minLength: 0)
+                TravelTodayChip(title: language.text("계획과 실제", "Plan vs actual"), symbol: "chart.bar.xaxis", style: .primary, action: onReality)
+            }
+        }
+        .foregroundStyle(TravelInk.plan)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .accessibilityIdentifier("travelPastSummaryCard")
+    }
+
+    private func metric(title: String, value: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2.weight(.medium)).opacity(0.7)
+            Text(verbatim: value).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(TravelInk.planTint, in: RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous).stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
     }
 }
 

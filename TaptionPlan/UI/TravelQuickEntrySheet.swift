@@ -1,6 +1,57 @@
 import SwiftUI
 import TaptionPlanStore
 
+/// 빈칸 `+`에서 AI 추천을 부를 때 쓰는 순수 계산(TUX1215A03). 좌표 없이 시각과 앞·뒤 일정 제목만 담는다.
+enum TravelQuickEntryAIPlan {
+    struct Neighbors: Equatable {
+        var previous: String?
+        var next: String?
+    }
+
+    enum Focus: String, CaseIterable, Identifiable {
+        case food, sight, rest
+        var id: String { rawValue }
+
+        @MainActor func label(_ language: MapHomeLanguage) -> String {
+            switch self {
+            case .food: language.text("식사·카페", "Food & cafe")
+            case .sight: language.text("가까운 볼거리", "Nearby sights")
+            case .rest: language.text("휴식·동선", "Rest & pace")
+            }
+        }
+    }
+
+    /// 빈칸 앞·뒤의 비취소 일정 제목을 찾는다.
+    static func neighbors(startMinute: Int, endMinute: Int, in blocks: [TravelPlanTableModel.Block]) -> Neighbors {
+        let active = blocks.filter { !$0.isCancelled }
+        let prev = active.filter { $0.endMinute <= startMinute }.max { ($0.endMinute, $0.startMinute) < ($1.endMinute, $1.startMinute) }?.title
+        let next = active.filter { $0.startMinute >= endMinute }.min { ($0.startMinute, $0.endMinute) < ($1.startMinute, $1.endMinute) }?.title
+        return Neighbors(previous: prev, next: next)
+    }
+
+    @MainActor
+    static func prompt(
+        dayLabel: String, startMinute: Int, duration: Int, neighbors: Neighbors, focus: Focus?, language: MapHomeLanguage
+    ) -> String {
+        let slot = TravelQuickEntrySheet.clock(startMinute) + "–" + TravelQuickEntrySheet.clock(startMinute + duration)
+        let between: String
+        switch (neighbors.previous, neighbors.next) {
+        case let (p?, n?): between = language.runtimeText(" (\(p) → \(n) 사이)", " (between \(p) and \(n))")
+        case let (p?, nil): between = language.runtimeText(" (\(p) 다음)", " (after \(p))")
+        case let (nil, n?): between = language.runtimeText(" (\(n) 전)", " (before \(n))")
+        case (nil, nil): between = ""
+        }
+        let ask: String
+        switch focus {
+        case .food: ask = language.text("식사나 카페 추천해 줘", "recommend a meal or cafe")
+        case .sight: ask = language.text("가까운 볼거리 추천해 줘", "recommend a nearby sight")
+        case .rest: ask = language.text("휴식이나 여유 동선으로 채워 줘", "suggest a relaxed break")
+        case nil: ask = language.text("빈 시간에 어울리는 일정 추천해 줘", "recommend a plan for this free slot")
+        }
+        return "\(dayLabel) \(slot)\(between) \(ask)"
+    }
+}
+
 /// 카드 편집 판의 직전 값 되돌리기 묶음(TUX1215A02).
 struct TravelQuickEntryUndo: Equatable {
     struct State: Equatable {
@@ -62,6 +113,8 @@ struct TravelQuickEntrySheet: View {
         var duration: Int?
         /// 코스 곳에 딸린 세부 계획으로 넣을 때 그 곳의 일정 번호.
         var parentItemID: String?
+        /// 빈칸 `+`에서 열었을 때 앞·뒤 일정 제목(AI 추천 맥락용, 좌표 없음, TUX1215A03).
+        var neighbors = TravelQuickEntryAIPlan.Neighbors()
 
         /// 새 일정: 그 여행의 시간대(없으면 기기 시간대)로 그날에 놓는다.
         static func new(trip: TravelTrip, dayKey: String, dayLabel: String, startMinute: Int, kind: TripImportItem.Kind) -> Target {
@@ -109,6 +162,8 @@ struct TravelQuickEntrySheet: View {
     let target: Target
     /// 일정을 넣거나 지웠을 때 되돌릴 수 있게 그 걸음을 알린다.
     var onHistory: (TravelPlanHistory.Step) -> Void = { _ in }
+    /// 빈칸 `+`에서 AI 추천을 맡겼을 때 알린다(TUX1215A03).
+    var onAIRequested: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isTitleFocused: Bool
@@ -141,6 +196,10 @@ struct TravelQuickEntrySheet: View {
     @State private var didExitWithAction = false
     /// 종류·색·메모 칸을 펼쳤는지. 기본은 접어 위치·시간·비용만 보인다.
     @State private var showsDetails = false
+    /// 빈칸 `+`의 AI 추천 상태(TUX1215A03).
+    private enum AIState: Equatable { case idle, sent, unavailable }
+    @State private var aiFocus: TravelQuickEntryAIPlan.Focus?
+    @State private var aiState: AIState = .idle
 
     /// 소요 시간 고르기(TUX1206A01).
     static let durationPresets = [30, 60, 90, 120, 180, 240]
@@ -261,6 +320,15 @@ struct TravelQuickEntrySheet: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // 빈칸 `+` 한 판(TUX1215A03): 위에 AI 추천, 아래에 직접 넣기.
+            if !isEditing {
+                aiRecommendCard
+                HStack(spacing: 8) {
+                    Rectangle().fill(TravelInk.border).frame(height: 1)
+                    Text(language.text("직접 넣기", "Add manually")).font(.caption.weight(.medium)).foregroundStyle(TravelInk.plan.opacity(0.65)).fixedSize()
+                    Rectangle().fill(TravelInk.border).frame(height: 1)
+                }
+            }
             // 위치 · 시간 · 비용이 먼저(대표 결정 2026-12-06). 종류·색·메모는 「자세히」 안에.
             titleField
             if !suggestions.isEmpty { suggestionChips }
@@ -535,6 +603,83 @@ struct TravelQuickEntrySheet: View {
         .scrollIndicators(.hidden)
     }
 
+    /// 빈칸 `+`의 AI 추천 영역(TUX1215A03): 빈 시간과 앞·뒤 일정 제목만 담아 AI 할 일에 올린다(좌표 없음).
+    private var aiRecommendCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles").font(.footnote.weight(.semibold)).foregroundStyle(TravelInk.aiText)
+                Text(language.text("AI 추천", "AI suggestion")).font(.footnote.weight(.semibold)).foregroundStyle(TravelInk.plan)
+                Spacer(minLength: 0)
+                Text(Self.clock(startMinute) + "–" + Self.clock(startMinute + duration))
+                    .font(.caption.weight(.medium).monospacedDigit()).foregroundStyle(TravelInk.plan.opacity(0.75))
+            }
+            if let contextLine = aiNeighborLine {
+                Text(verbatim: contextLine).font(.caption).foregroundStyle(TravelInk.plan.opacity(0.75)).lineLimit(1)
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(TravelQuickEntryAIPlan.Focus.allCases) { option in
+                        let picked = aiFocus == option
+                        Button { aiFocus = picked ? nil : option } label: {
+                            Text(option.label(language)).font(.caption.weight(.medium))
+                                .padding(.horizontal, 10).frame(height: TaptionControl.chip)
+                                .foregroundStyle(TravelInk.plan)
+                                .background(picked ? TravelInk.ai : TravelInk.panel, in: Capsule())
+                                .overlay { Capsule().stroke(picked ? TravelInk.aiText.opacity(0.35) : TravelInk.border, lineWidth: TaptionBorder.width) }
+                                .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            Button(action: requestAIRecommendation) {
+                Label(
+                    aiState == .sent ? language.text("AI 할 일에 올렸습니다", "Sent to AI tasks") : language.text("AI에게 추천 맡기기", "Ask AI to suggest"),
+                    systemImage: aiState == .sent ? "checkmark.circle.fill" : "sparkles"
+                )
+                .font(.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity).frame(height: TaptionControl.primary)
+                .foregroundStyle(TravelInk.plan)
+                .background(TravelInk.ai, in: Capsule())
+                .overlay { Capsule().stroke(TravelInk.aiText.opacity(0.28), lineWidth: TaptionBorder.width) }
+            }
+            .buttonStyle(.plain)
+            .disabled(aiState == .sent)
+            .accessibilityIdentifier("travelEntryAIRecommend")
+            if aiState == .unavailable {
+                Text(language.text("연결된 AI가 없어요. 설정 › AI 연결에서 먼저 이어 주세요.", "No AI connected yet. Connect one in Settings › AI Connection."))
+                    .font(.caption).foregroundStyle(TravelInk.actual)
+            }
+        }
+        .padding(12)
+        .background(TravelInk.ai.opacity(0.18), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous).stroke(TravelInk.aiText.opacity(0.28), lineWidth: TaptionBorder.width) }
+        .accessibilityIdentifier("travelEntryAICard")
+    }
+
+    private var aiNeighborLine: String? {
+        switch (target.neighbors.previous, target.neighbors.next) {
+        case let (p?, n?): "\(p) → \(n)"
+        case let (p?, nil): language.runtimeText("\(p) 다음", "After \(p)")
+        case let (nil, n?): language.runtimeText("\(n) 전", "Before \(n)")
+        case (nil, nil): nil
+        }
+    }
+
+    private func requestAIRecommendation() {
+        let prompt = TravelQuickEntryAIPlan.prompt(
+            dayLabel: target.dayLabel, startMinute: startMinute, duration: duration, neighbors: target.neighbors, focus: aiFocus, language: language
+        )
+        let day = Self.date(dayKey: target.dayKey, minute: 720, offsetSeconds: target.offsetSeconds)
+        if AITaskQueue.enqueue(.other, text: prompt, day: day, context: ["tripId": target.tripID]) {
+            aiState = .sent
+            onAIRequested()
+        } else {
+            aiState = .unavailable
+        }
+    }
+
     /// 바꾼 직후 뜨는 「저장됨 · 되돌리기」 띠(TUX1215A02).
     private var undoBanner: some View {
         HStack(spacing: 10) {
@@ -615,7 +760,6 @@ struct TravelQuickEntrySheet: View {
         } else {
             duration = target.duration ?? TravelQuickEntry.defaultDuration(kind: kind.rawValue)
             isDurationChosen = target.duration != nil
-            isTitleFocused = true
         }
     }
 

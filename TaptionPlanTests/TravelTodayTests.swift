@@ -1,5 +1,6 @@
 import XCTest
 @testable import TaptionPlan
+import TaptionLedgerCore
 import TaptionPlanCore
 import TaptionPlanStore
 
@@ -248,5 +249,70 @@ final class TravelTodayTests: XCTestCase {
         XCTAssertEqual(TravelTodayText.left(35, .korean), "35분 남음")
         XCTAssertEqual(TravelTodayText.left(120, .korean), "2시간 남음")
         XCTAssertEqual(TravelTodayText.left(65, .english), "1 h 5 min left")
+    }
+
+    // MARK: - TUX1215A03 (④ 빈칸 + AI 추천 · ⑥ 여행 후 요약)
+
+    func testEmptySlotNeighborsSkipCanceledAndPickClosestBounds() {
+        var canceled = block("x", 12 * 60 + 30, 13 * 60 + 30)
+        canceled.isCancelled = true
+        let blocks = [
+            block("morning", 9 * 60, 10 * 60 + 30),
+            block("lunch", 11 * 60, 12 * 60),
+            canceled,
+            block("museum", 15 * 60, 16 * 60 + 30),
+            block("dinner", 18 * 60, 19 * 60),
+        ]
+        let mid = TravelQuickEntryAIPlan.neighbors(startMinute: 13 * 60, endMinute: 14 * 60, in: blocks)
+        XCTAssertEqual(mid, .init(previous: "곳 lunch", next: "곳 museum"))
+
+        let early = TravelQuickEntryAIPlan.neighbors(startMinute: 7 * 60, endMinute: 8 * 60, in: blocks)
+        XCTAssertEqual(early, .init(previous: nil, next: "곳 morning"))
+
+        let late = TravelQuickEntryAIPlan.neighbors(startMinute: 20 * 60, endMinute: 21 * 60, in: blocks)
+        XCTAssertEqual(late, .init(previous: "곳 dinner", next: nil))
+    }
+
+    @MainActor
+    func testEmptySlotAIPromptIncludesSlotAndNeighborsWithoutCoordinates() {
+        let prompt = TravelQuickEntryAIPlan.prompt(
+            dayLabel: "2일차", startMinute: 14 * 60, duration: 60,
+            neighbors: .init(previous: "샘플 점심", next: "샘플 전망대"), focus: .food, language: .korean
+        )
+        XCTAssertTrue(prompt.contains("2일차"))
+        XCTAssertTrue(prompt.contains("14:00–15:00"))
+        XCTAssertTrue(prompt.contains("샘플 점심 → 샘플 전망대"))
+        XCTAssertTrue(prompt.contains("식사"))
+
+        let english = TravelQuickEntryAIPlan.prompt(
+            dayLabel: "Day 1", startMinute: 10 * 60, duration: 90,
+            neighbors: .init(previous: nil, next: "Sample Park"), focus: nil, language: .english
+        )
+        XCTAssertTrue(english.contains("10:00–11:30"))
+        XCTAssertTrue(english.contains("before Sample Park"))
+    }
+
+    func testPastSummaryCountsTopLevelVisitsSpendingAndUnsettledTransfers() {
+        let trip = TravelTrip(id: "t1", title: "가상 여행", startDay: "2026-11-01", endDay: "2026-11-03")
+        let entry = TravelTripDirectory.entry(trip, isStored: true, today: "2026-12-15")
+        let detail = TravelTripItem(tripID: "t1", itemID: "a1", kind: "other", title: "세부", start: at(9), end: at(10),
+                                    startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil, parentItemID: "a")
+        var canceled = item("c", 14, 15)
+        canceled.stay = TravelStayFields(stayName: "가상 숙소", checkIn: "2026-11-01", checkOut: "2026-11-02", nights: 1, status: "cancelled")
+        let items = [item("a", 9, 10, status: "visited/booked"), item("b", 11, 12, status: "booked"), detail, canceled]
+
+        let t1 = LedgerTripSheet.Transfer(from: "친구A", to: LedgerTrip.me, amountKRW: 25_000)
+        let t2 = LedgerTripSheet.Transfer(from: "친구B", to: LedgerTrip.me, amountKRW: 12_000)
+        let sheet = LedgerTripSheet(budget: 200_000, otherIncome: 0, myPaid: 250_000, myCost: 220_000, sharedTotal: 250_000, balances: [:], transfers: [t1, t2])
+        let checks = [LedgerSettlementCheck.key(from: t1.from, to: t1.to): 25_000.0]
+
+        let summary = TravelPastSummary.make(entry: entry, items: items, sheet: sheet, checks: checks)
+        XCTAssertEqual(summary.dayCount, 3)
+        XCTAssertEqual(summary.plannedCount, 2, "세부와 취소 일정은 제외")
+        XCTAssertEqual(summary.visitedCount, 1)
+        XCTAssertEqual(summary.totalSpentKRW, 220_000)
+        XCTAssertEqual(summary.budgetDiffKRW, -20_000)
+        XCTAssertEqual(summary.transferCount, 2)
+        XCTAssertEqual(summary.unsettledCount, 1, "t1은 체크 완료, t2만 미정산")
     }
 }

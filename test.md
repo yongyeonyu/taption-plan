@@ -25,7 +25,7 @@
 
 ### 여행·공유
 
-- TUX1206A01 · 여행모드 확정 시안 남은 단계 ④(빈칸 +의 AI 추천·직접 한 판)·⑥(여행 중 「지금·다음」·여행 후 화면 정리), `TaptionPlanTravelPlanUITests`·머리말 한 줄 눈 확인(② 세로 시간표·③ 카드 편집 판은 TUX1215A02, ⑤ AI 기본 진입은 TUX1215A01 완료). 여행 화면 다듬기(UIR1111A01)도 여기서 · 코드 · MRG1206A02·TUX1215A01·TUX1215A02, 아래 상세
+- TUX1206A01 · 여행모드 확정 시안 ①~⑥ 코드 완료(MRG1206A02·TUX1215A01~A03). 남은 것: `TaptionPlanTravelPlanUITests`·머리말/시간표/편집 판/오늘·지난 여행 화면 눈 확인, 여행 화면 다듬기(UIR1111A01) · 실기기, UI 시험 · MRG1206A02·TUX1215A01~A03, 아래 상세
 - FLT1120A01·FLT1125A01 · 이름이 어긋난 같은 금액 결제의 AI 판정(C-9-2 ③, 지금은 「확인 필요」), 단축어 항공 트리거 낱말(링크판 다시 만들기), E~G절(알림 통합·카톡 채널 필터·포맷 학습·규칙 배포), `scripts/rides-probe.mjs`로 기차·버스 상류 확인, 여객선 · 코드, 대표 몫(키), 실기기 · 브리지 20261120-1820(`status: blocked`), 아래 상세
 - TSV1204A01 · 사진 쇼츠: 내보내는 영상에 도착 도장(TPS1204A01) 넣기, 실제 사진첩(HEIC·회전)·긴 여행 렌더 시간·메모리, 가로 사진 배율 1.2 다시 보기 · 코드, 실기기 · TSV1204A02(지도 이동 섞기 끝), 아래 상세
 - TRR1204A01 · 화면 녹화 쪽 기간 고르기(`MapHomeScreenRecording`)에도 「이 여행 전체」 단추 · 코드 · 실기기 목록 TRR1204A01 줄
@@ -149,9 +149,9 @@
 
 #### TUX1206A01 · 여행모드 UI/UX 확정 시안 구현 (2026-12-06)
 - 원인: 대표 결정 「이걸로 확정」(시안 14장, 드리미 파스텔, 주황 없음).
-- 한 것: 1단계(파스텔·한 줄 머리말·더보기·AI 입력줄, MRG1206A02), 2단계 세로 시간표(한 줄 시간표 기본·오른쪽 24시간 막대·카드는 장소와 비용만, TUX1215A02), 3단계 카드 편집 판(바로 저장·닫힘 자동 저장·바꾼 직후 「되돌리기」 하나·편집 이력, TUX1215A02), 5단계 AI 기본 진입(TUX1215A01).
-- 남은 것: ④ 빈칸 +의 AI 추천·직접 한 판 ⑥ 여행 중 「지금·다음」·여행 후 화면 정리.
-- 검증 기준: Debug 빌드, `TaptionPlanTravelPlanUITests` 통과, 이름이 긴 여행에서 머리말 한 줄(말줄임)·세로 시간표·편집 판 눈 확인.
+- 한 것: ① 파스텔·한 줄 머리말·더보기·AI 입력줄(MRG1206A02), ② 세로 시간표(오른쪽 24시간 막대·카드는 장소와 비용만, TUX1215A02), ③ 카드 편집 판(바로 저장·닫힘 flush·바꾼 직후 「되돌리기」 하나·편집 이력, TUX1215A02), ④ 빈칸 `+` AI 추천·직접 한 판(TUX1215A03), ⑤ AI 기본 진입(TUX1215A01), ⑥ 여행 중 「지금·다음」 카드 정리·여행 후 요약 카드(TUX1215A03).
+- 남은 것: `TaptionPlanTravelPlanUITests` 통과 및 이름이 긴 여행 머리말·세로 시간표·편집 판·오늘/지난 여행 카드 화면 눈 확인.
+- 검증 기준: Debug 빌드, `TaptionPlanTravelPlanUITests` 통과, 실기기·시뮬레이터 화면 눈 확인.
 
 #### FLT1120A01·FLT1125A01 · 항공편·국내 이동 카드 (2026-11-20~29, 브리지 20261120-1820)
 - 원인: 대표 직접 지시 2026-11-20(국내 직항 조회·결제 문자로 카드 자동 추가).
@@ -372,6 +372,19 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### TUX1215A03 · 여행 확정 시안 ④ 빈칸 + AI 추천·직접 한 판 · ⑥ 오늘 카드·여행 후 화면 정리 (2026-12-15, 맥·시뮬레이터)
+- **④ 빈칸 `+`의 AI 추천 · 직접 한 판(`TaptionPlan/UI/TravelQuickEntrySheet.swift`·`TravelModeView.swift`)**:
+  - `TravelQuickEntryAIPlan` 순수 계산 추가: 빈칸 앞·뒤 비취소 일정 제목 추출(`neighbors(startMinute:endMinute:in:)`) 및 시각·앞/뒤 맥락·관심사(`식사·카페`·`가까운 볼거리`·`휴식·동선`) 기반 AI 추천 요청 문구 생성(`prompt(...)`, 좌표 절대 제외).
+  - `TravelQuickEntrySheet` 새 일정 화면 맨 위에 드리미 파스텔 `aiRecommendCard`(`travelEntryAICard`·`travelEntryAIRecommend`)를 배치하고 구분선 아래에 기존 직접 넣기 폼을 한 판에 통합(`AITaskQueue.enqueue` 연동, 키보드 자동 팝업 제거로 두 영역 동시 노출).
+- **⑥ 여행 중 「지금·다음」 카드 정리 · 여행 후 화면(`TaptionPlan/UI/TravelTodayCard.swift`·`TravelModeView.swift`·`TravelModeSupport.swift`)**:
+  - `TravelTodayCard`: 드리미 파스텔 위계 적용(「지금」 `TravelInk.primary` 틴트 카드·채운 주 단추 하나 원칙), 「지금」/「다음」 행 탭 시 해당 일정으로 포커스·계획표 올리기(`onSelectStop`), 하단에 `AI` 진입(`TravelInk.ai`) 추가.
+  - 여행 후 요약(`TravelPastSummary`·`TravelPastSummaryCard`, `travelPastSummaryCard`): 지난 여행(`state == .past`) 아래 판에 일정/방문 수·총 지출(예산 초과 강조)·정산 남은 건수(`LedgerSettlementCheck` U7 연동) 요약과 `AI 회고`·`가계부`·`계획과 실제` 단추를 표시. `TravelComposerSheet(isPast: true)`에 여행 회고용 예시 칩 3종 연결.
+- 번역: 새 문구 24건 12개 언어 번역·`scripts/l10n/check.py` 실패 0(긴 문구 7)·`generate.py` 반영.
+- 시험:
+  - 시뮬레이터 단위 시험(iPhone 17 `99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, `-parallel-testing-enabled NO`, 로그 `build/validation/TUX1215A03/travel-ux-tests-3.log`): `TravelDayBoardTests`(17) + `TravelPlanLaneTests`(10) + `TravelTimeZonesTests`(7) + `TravelTodayTests`(19, 새 단위 시험 3건 포함) + `TripItemStatusTests`(14) + `TripSharePlanTests`(8) = **75건 실행, 75건 통과, 0건 실패**.
+  - 정적 점검: `scripts/architecture-metrics.py --check docs/architecture-baseline.json` 통과(`TravelModeView.swift` 1,198줄·`TravelQuickEntrySheet.swift` 926줄·`TravelTodayCard.swift` 490줄·`TravelModeSupport.swift` 1,181줄 ≤ 1,200), `scripts/check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0.
+- 확인 안 한 것: 전체 `TaptionPlanTests`·`TaptionPlanTravelPlanUITests` 실행, 시뮬레이터/실기기 화면 눈 확인(빈칸 `+` 한 판·여행 중 오늘 카드·지난 여행 요약 카드), 원격 푸시.
 
 ### TUX1215A02 · 여행 확정 시안 ② 세로 시간표 · ③ 카드 편집 판 완성 (2026-12-15, 맥·시뮬레이터)
 - **② 세로 시간표(`TaptionPlan/UI/TravelPlanTable.swift`)**:

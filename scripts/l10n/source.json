@@ -37,6 +37,49 @@
    ]
   },
   {
+   "key": " ({0} → {1} 사이)| (between {0} and {1})",
+   "ko": " ({0} → {1} 사이)",
+   "en": " (between {0} and {1})",
+   "files": [
+    "TravelQuickEntrySheet.swift:39"
+   ],
+   "args": [
+    "p",
+    "n"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": " ({0} 다음)| (after {0})",
+   "ko": " ({0} 다음)",
+   "en": " (after {0})",
+   "files": [
+    "TravelQuickEntrySheet.swift:40"
+   ],
+   "args": [
+    "p"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": " ({0} 전)| (before {0})",
+   "ko": " ({0} 전)",
+   "en": " (before {0})",
+   "files": [
+    "TravelQuickEntrySheet.swift:41"
+   ],
+   "args": [
+    "n"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": " (출근)| (to work)",
    "ko": " (출근)",
    "en": " (to work)",
@@ -1437,6 +1480,18 @@
    ]
   },
   {
+   "key": "AI 추천|AI suggestion",
+   "ko": "AI 추천",
+   "en": "AI suggestion",
+   "files": [
+    "TravelQuickEntrySheet.swift:611"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "AI 할 일에 올렸습니다. AI가 바꾸기 전에 먼저 물어봅니다.|Sent to AI tasks. The AI asks you before changing anything.",
    "ko": "AI 할 일에 올렸습니다. AI가 바꾸기 전에 먼저 물어봅니다.",
    "en": "Sent to AI tasks. The AI asks you before changing anything.",
@@ -1453,7 +1508,20 @@
    "ko": "AI 할 일에 올렸습니다",
    "en": "Sent to AI tasks",
    "files": [
-    "TravelModeSupport.swift:1089"
+    "TravelModeSupport.swift:1089",
+    "TravelQuickEntrySheet.swift:638"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "AI 회고|AI recap",
+   "ko": "AI 회고",
+   "en": "AI recap",
+   "files": [
+    "TravelTodayCard.swift:243"
    ],
    "args": [],
    "targets": [
@@ -1814,7 +1882,7 @@
    "en": "Ask your AI",
    "files": [
     "TravelModeSupport.swift:1089",
-    "TravelModeSupport.swift:1139"
+    "TravelModeSupport.swift:1143"
    ],
    "args": [],
    "targets": [
@@ -1900,6 +1968,18 @@
    "en": "Asked your AI to turn it into a plan. See Memo › AI.",
    "files": [
     "FlightIngest.swift:131"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "AI에게 추천 맡기기|Ask AI to suggest",
+   "ko": "AI에게 추천 맡기기",
+   "en": "Ask AI to suggest",
+   "files": [
+    "TravelQuickEntrySheet.swift:638"
    ],
    "args": [],
    "targets": [
@@ -4497,6 +4577,20 @@
    ]
   },
   {
+   "key": "{0} 다음|After {0}",
+   "ko": "{0} 다음",
+   "en": "After {0}",
+   "files": [
+    "TravelQuickEntrySheet.swift:664"
+   ],
+   "args": [
+    "p"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "{0} 당일|{0} day trip",
    "ko": "{0} 당일",
    "en": "{0} day trip",
@@ -5057,6 +5151,20 @@
    ]
   },
   {
+   "key": "{0} 전|Before {0}",
+   "ko": "{0} 전",
+   "en": "Before {0}",
+   "files": [
+    "TravelQuickEntrySheet.swift:665"
+   ],
+   "args": [
+    "n"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "{0} 정산표|{0} settlement",
    "ko": "{0} 정산표",
    "en": "{0} settlement",
@@ -5558,6 +5666,20 @@
    ]
   },
   {
+   "key": "{0}건 남음|{0} left",
+   "ko": "{0}건 남음",
+   "en": "{0} left",
+   "files": [
+    "TravelTodayCard.swift:236"
+   ],
+   "args": [
+    "summary.unsettledCount"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "{0}건 넣기|Add {0}",
    "ko": "{0}건 넣기",
    "en": "Add {0}",
@@ -5940,7 +6062,7 @@
    "ko": "{0}분 남음",
    "en": "{0} min left",
    "files": [
-    "TravelTodayCard.swift:257"
+    "TravelTodayCard.swift:390"
    ],
    "args": [
     "minutes"
@@ -6068,7 +6190,7 @@
    "ko": "{0}시간 {1}분 남음",
    "en": "{0} h {1} min left",
    "files": [
-    "TravelTodayCard.swift:258"
+    "TravelTodayCard.swift:391"
    ],
    "args": [
     "hours",
@@ -6136,7 +6258,7 @@
    "ko": "{0}시간 남음",
    "en": "{0} h left",
    "files": [
-    "TravelTodayCard.swift:258"
+    "TravelTodayCard.swift:391"
    ],
    "args": [
     "hours"
@@ -6635,7 +6757,7 @@
    "en": "Day {0}",
    "files": [
     "TravelDayBoard.swift:41",
-    "TravelModeView.swift:1073"
+    "TravelModeView.swift:1083"
    ],
    "args": [
     "index + 1"
@@ -36051,6 +36173,30 @@
    ]
   },
   {
+   "key": "가까운 볼거리 추천해 줘|recommend a nearby sight",
+   "ko": "가까운 볼거리 추천해 줘",
+   "en": "recommend a nearby sight",
+   "files": [
+    "TravelQuickEntrySheet.swift:47"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "가까운 볼거리|Nearby sights",
+   "ko": "가까운 볼거리",
+   "en": "Nearby sights",
+   "files": [
+    "TravelQuickEntrySheet.swift:18"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "가까운 정류장 |Nearest stop ",
    "ko": "가까운 정류장 ",
    "en": "Nearest stop ",
@@ -36270,7 +36416,7 @@
    "ko": "갔음",
    "en": "Went",
    "files": [
-    "TravelTodayCard.swift:243"
+    "TravelTodayCard.swift:376"
    ],
    "args": [],
    "targets": [
@@ -36860,7 +37006,7 @@
    "en": "Skipped",
    "files": [
     "AITaskPanel.swift:395",
-    "TravelTodayCard.swift:244"
+    "TravelTodayCard.swift:377"
    ],
    "args": [],
    "targets": [
@@ -38042,7 +38188,8 @@
    "en": "Open plan table",
    "files": [
     "TravelModeView.swift:167",
-    "TravelTodayCard.swift:40"
+    "TravelTodayCard.swift:45",
+    "TravelTodayCard.swift:220"
    ],
    "args": [],
    "targets": [
@@ -38414,7 +38561,7 @@
    "files": [
     "TravelModeSupport.swift:735",
     "TravelModeView.swift:861",
-    "TravelTodayCard.swift:45"
+    "TravelTodayCard.swift:51"
    ],
    "args": [],
    "targets": [
@@ -38931,7 +39078,7 @@
    "ko": "교통편 찾아 줘",
    "en": "Find transport",
    "files": [
-    "TravelModeSupport.swift:1119"
+    "TravelModeSupport.swift:1123"
    ],
    "args": [],
    "targets": [
@@ -40661,7 +40808,7 @@
    "en": "Use default color",
    "files": [
     "TravelModeView.swift:743",
-    "TravelQuickEntrySheet.swift:421"
+    "TravelQuickEntrySheet.swift:489"
    ],
    "args": [],
    "targets": [
@@ -41437,7 +41584,7 @@
    "ko": "나머지는 나중에 확인해요",
    "en": "The rest can wait",
    "files": [
-    "TravelTodayCard.swift:201"
+    "TravelTodayCard.swift:334"
    ],
    "args": [],
    "targets": [
@@ -41739,7 +41886,7 @@
    "ko": "남은 돈 {0}",
    "en": "{0} left",
    "files": [
-    "TravelTodayCard.swift:68"
+    "TravelTodayCard.swift:74"
    ],
    "args": [
     "amount"
@@ -41803,7 +41950,7 @@
    "ko": "남은 확인 {0}개",
    "en": "{0} left",
    "files": [
-    "TravelTodayCard.swift:194"
+    "TravelTodayCard.swift:327"
    ],
    "args": [
     "waiting.count"
@@ -42651,7 +42798,7 @@
    "ko": "넣지 못했습니다. 다시 해 주세요.",
    "en": "Could not save. Try again.",
    "files": [
-    "TravelQuickEntrySheet.swift:285"
+    "TravelQuickEntrySheet.swift:353"
    ],
    "args": [],
    "targets": [
@@ -42823,6 +42970,18 @@
    "en": "Saved the floor only; height could not be measured",
    "files": [
     "AppModel+FrequentPlaces.swift:120"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "놓친 기록 채워 줘|Fill missing records",
+   "ko": "놓친 기록 채워 줘",
+   "en": "Fill missing records",
+   "files": [
+    "TravelModeSupport.swift:1121"
    ],
    "args": [],
    "targets": [
@@ -43256,7 +43415,7 @@
    "ko": "다음 날로",
    "en": "Move to next day",
    "files": [
-    "TravelQuickEntrySheet.swift:323"
+    "TravelQuickEntrySheet.swift:391"
    ],
    "args": [],
    "targets": [
@@ -43387,7 +43546,7 @@
    "files": [
     "AssistantConnectGuide.swift:228",
     "BokkiShortcutsGuide.swift:228",
-    "TravelTodayCard.swift:94"
+    "TravelTodayCard.swift:106"
    ],
    "args": [],
    "targets": [
@@ -43629,7 +43788,7 @@
    "en": "Day trip",
    "files": [
     "TravelModeView.swift:633",
-    "TravelModeView.swift:1072",
+    "TravelModeView.swift:1082",
     "TravelNewTripSheet.swift:57"
    ],
    "args": [],
@@ -43921,7 +44080,7 @@
    "ko": "더 보기",
    "en": "More",
    "files": [
-    "TravelQuickEntrySheet.swift:338"
+    "TravelQuickEntrySheet.swift:406"
    ],
    "args": [],
    "targets": [
@@ -45702,7 +45861,7 @@
    "ko": "머문 기록 있음",
    "en": "Stay recorded",
    "files": [
-    "TravelTodayCard.swift:146"
+    "TravelTodayCard.swift:279"
    ],
    "args": [],
    "targets": [
@@ -45989,7 +46148,7 @@
    "ko": "메모 (선택)",
    "en": "Note (optional)",
    "files": [
-    "TravelQuickEntrySheet.swift:435"
+    "TravelQuickEntrySheet.swift:503"
    ],
    "args": [],
    "targets": [
@@ -47316,7 +47475,7 @@
    "ko": "바로 뒤에 복제",
    "en": "Duplicate right after",
    "files": [
-    "TravelQuickEntrySheet.swift:321"
+    "TravelQuickEntrySheet.swift:389"
    ],
    "args": [],
    "targets": [
@@ -49491,7 +49650,7 @@
    "ko": "비 오면 순서 바꿔 줘",
    "en": "Reorder if it rains",
    "files": [
-    "TravelModeSupport.swift:1119"
+    "TravelModeSupport.swift:1123"
    ],
    "args": [],
    "targets": [
@@ -49930,7 +50089,19 @@
    "ko": "빈 시간 채워 줘",
    "en": "Fill my free time",
    "files": [
-    "TravelModeSupport.swift:1119"
+    "TravelModeSupport.swift:1123"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "빈 시간에 어울리는 일정 추천해 줘|recommend a plan for this free slot",
+   "ko": "빈 시간에 어울리는 일정 추천해 줘",
+   "en": "recommend a plan for this free slot",
+   "files": [
+    "TravelQuickEntrySheet.swift:49"
    ],
    "args": [],
    "targets": [
@@ -51055,7 +51226,7 @@
    "en": "Color {0}",
    "files": [
     "MapHomeStickerPicker.swift:180",
-    "TravelQuickEntrySheet.swift:421"
+    "TravelQuickEntrySheet.swift:489"
    ],
    "args": [
     "index + 1"
@@ -52336,7 +52507,7 @@
    "ko": "소요 시간",
    "en": "Duration",
    "files": [
-    "TravelQuickEntrySheet.swift:373"
+    "TravelQuickEntrySheet.swift:441"
    ],
    "args": [],
    "targets": [
@@ -52374,7 +52545,7 @@
    "files": [
     "TravelModeSupport.swift:837",
     "TravelPlanTable.swift:599",
-    "TravelQuickEntrySheet.swift:301"
+    "TravelQuickEntrySheet.swift:369"
    ],
    "args": [],
    "targets": [
@@ -53790,6 +53961,30 @@
    ]
   },
   {
+   "key": "식사·카페|Food & cafe",
+   "ko": "식사·카페",
+   "en": "Food & cafe",
+   "files": [
+    "TravelQuickEntrySheet.swift:17"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "식사나 카페 추천해 줘|recommend a meal or cafe",
+   "ko": "식사나 카페 추천해 줘",
+   "en": "recommend a meal or cafe",
+   "files": [
+    "TravelQuickEntrySheet.swift:46"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "신제품 기획|New product planning",
    "ko": "신제품 기획",
    "en": "New product planning",
@@ -54093,6 +54288,18 @@
    "args": [
     "amount"
    ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "쓴 돈|Spent",
+   "ko": "쓴 돈",
+   "en": "Spent",
+   "files": [
+    "TravelTodayCard.swift:229"
+   ],
+   "args": [],
    "targets": [
     "TaptionPlan"
    ]
@@ -57298,7 +57505,7 @@
    "en": "No AI is connected. Connect one in AI connections first.",
    "files": [
     "PlanRealityView.swift:139",
-    "TravelModeSupport.swift:1174"
+    "TravelModeSupport.swift:1178"
    ],
    "args": [],
    "targets": [
@@ -57311,6 +57518,18 @@
    "en": "No AI is connected. Connect one in Menu › AI connection first.",
    "files": [
     "LedgerMessageRules.swift:126"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "연결된 AI가 없어요. 설정 › AI 연결에서 먼저 이어 주세요.|No AI connected yet. Connect one in Settings › AI Connection.",
+   "ko": "연결된 AI가 없어요. 설정 › AI 연결에서 먼저 이어 주세요.",
+   "en": "No AI connected yet. Connect one in Settings › AI Connection.",
+   "files": [
+    "TravelQuickEntrySheet.swift:651"
    ],
    "args": [],
    "targets": [
@@ -58376,8 +58595,8 @@
    "ko": "예상 지출",
    "en": "Planned spend",
    "files": [
-    "TravelQuickEntrySheet.swift:398",
-    "TravelQuickEntrySheet.swift:410"
+    "TravelQuickEntrySheet.swift:466",
+    "TravelQuickEntrySheet.swift:478"
    ],
    "args": [],
    "targets": [
@@ -58523,7 +58742,7 @@
    "ko": "오늘 · {0}일차",
    "en": "Today · Day {0}",
    "files": [
-    "TravelTodayCard.swift:85"
+    "TravelTodayCard.swift:92"
    ],
    "args": [
     "number"
@@ -58563,7 +58782,7 @@
    "ko": "오늘 기록 확인",
    "en": "Confirm today",
    "files": [
-    "TravelTodayCard.swift:229"
+    "TravelTodayCard.swift:362"
    ],
    "args": [],
    "targets": [
@@ -58732,7 +58951,7 @@
    "ko": "오늘 일정을 마쳤습니다",
    "en": "Today's plans are done",
    "files": [
-    "TravelTodayCard.swift:96"
+    "TravelTodayCard.swift:111"
    ],
    "args": [],
    "targets": [
@@ -58744,7 +58963,7 @@
    "ko": "오늘 일정을 모두 확인했어요",
    "en": "All of today's plans are confirmed",
    "files": [
-    "TravelTodayCard.swift:200"
+    "TravelTodayCard.swift:333"
    ],
    "args": [],
    "targets": [
@@ -58756,7 +58975,7 @@
    "ko": "오늘 일정이 없습니다",
    "en": "No plans today",
    "files": [
-    "TravelTodayCard.swift:43"
+    "TravelTodayCard.swift:48"
    ],
    "args": [],
    "targets": [
@@ -61717,7 +61936,7 @@
    "ko": "이 일정, 다녀왔나요?",
    "en": "Did you go to this one?",
    "files": [
-    "TravelTodayCard.swift:189"
+    "TravelTodayCard.swift:322"
    ],
    "args": [],
    "targets": [
@@ -61730,7 +61949,7 @@
    "en": "Delete this plan?",
    "files": [
     "TravelPlanTable.swift:613",
-    "TravelQuickEntrySheet.swift:343"
+    "TravelQuickEntrySheet.swift:411"
    ],
    "args": [],
    "targets": [
@@ -61910,7 +62129,7 @@
    "ko": "이동 {0}분",
    "en": "{0} min away",
    "files": [
-    "TravelTodayCard.swift:93"
+    "TravelTodayCard.swift:104"
    ],
    "args": [
     "$0"
@@ -62241,7 +62460,7 @@
    "ko": "이름 (예: 점심 12시 1시간)",
    "en": "Name (e.g. lunch 12:30 1h)",
    "files": [
-    "TravelQuickEntrySheet.swift:567"
+    "TravelQuickEntrySheet.swift:712"
    ],
    "args": [],
    "targets": [
@@ -62667,6 +62886,18 @@
    "en": "This month",
    "files": [
     "LedgerMemoPanel.swift:280"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이번 여행 요약해 줘|Summarize this trip",
+   "ko": "이번 여행 요약해 줘",
+   "en": "Summarize this trip",
+   "files": [
+    "TravelModeSupport.swift:1121"
    ],
    "args": [],
    "targets": [
@@ -63138,7 +63369,7 @@
    "files": [
     "TravelModeView.swift:878",
     "TravelPlanTable.swift:583",
-    "TravelQuickEntrySheet.swift:301"
+    "TravelQuickEntrySheet.swift:369"
    ],
    "args": [],
    "targets": [
@@ -63348,6 +63579,18 @@
     "MapHomeAIMiniChat.swift:243",
     "MapHomeAIOnDevice.swift:89",
     "TravelPlanTable.swift:385"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "일정|Plans",
+   "ko": "일정",
+   "en": "Plans",
+   "files": [
+    "TravelTodayCard.swift:224"
    ],
    "args": [],
    "targets": [
@@ -64064,7 +64307,7 @@
    "ko": "자세히",
    "en": "More details",
    "files": [
-    "TravelQuickEntrySheet.swift:361"
+    "TravelQuickEntrySheet.swift:429"
    ],
    "args": [],
    "targets": [
@@ -64416,7 +64659,7 @@
    "ko": "장소 떼기",
    "en": "Remove place",
    "files": [
-    "TravelQuickEntrySheet.swift:256"
+    "TravelQuickEntrySheet.swift:315"
    ],
    "args": [],
    "targets": [
@@ -64428,7 +64671,7 @@
    "ko": "장소 붙이기",
    "en": "Add a place",
    "files": [
-    "TravelQuickEntrySheet.swift:244"
+    "TravelQuickEntrySheet.swift:303"
    ],
    "args": [],
    "targets": [
@@ -64985,7 +65228,7 @@
    "ko": "전날로",
    "en": "Move to previous day",
    "files": [
-    "TravelQuickEntrySheet.swift:322"
+    "TravelQuickEntrySheet.swift:390"
    ],
    "args": [],
    "targets": [
@@ -65357,6 +65600,18 @@
    ]
   },
   {
+   "key": "정산|Settle",
+   "ko": "정산",
+   "en": "Settle",
+   "files": [
+    "TravelTodayCard.swift:235"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "정산|Settle up",
    "ko": "정산",
    "en": "Settle up",
@@ -65694,7 +65949,7 @@
    "ko": "종료",
    "en": "End",
    "files": [
-    "TravelQuickEntrySheet.swift:457",
+    "TravelQuickEntrySheet.swift:525",
     "TaptionPlanLiveActivity.swift:165"
    ],
    "args": [],
@@ -66532,7 +66787,7 @@
    "ko": "지금",
    "en": "Now",
    "files": [
-    "TravelTodayCard.swift:90"
+    "TravelTodayCard.swift:98"
    ],
    "args": [],
    "targets": [
@@ -66695,6 +66950,18 @@
    "en": "Past",
    "files": [
     "TravelModeView.swift:626"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "지난 여행|Past trip",
+   "ko": "지난 여행",
+   "en": "Past trip",
+   "files": [
+    "TravelTodayCard.swift:213"
    ],
    "args": [],
    "targets": [
@@ -67465,6 +67732,18 @@
    "en": "Spending",
    "files": [
     "MapHomeDailyCard.swift:544"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "지출 정리해 줘|Summarize my spending",
+   "ko": "지출 정리해 줘",
+   "en": "Summarize my spending",
+   "files": [
+    "TravelModeSupport.swift:1121"
    ],
    "args": [],
    "targets": [
@@ -73223,7 +73502,7 @@
    "ko": "확인할 일정 {0}개",
    "en": "{0} to confirm",
    "files": [
-    "TravelTodayCard.swift:53"
+    "TravelTodayCard.swift:59"
    ],
    "args": [
     "board.reviews.count"
@@ -73273,7 +73552,7 @@
    "ko": "확정한 일정",
    "en": "Confirmed",
    "files": [
-    "TravelTodayCard.swift:208"
+    "TravelTodayCard.swift:341"
    ],
    "args": [],
    "targets": [
@@ -73689,6 +73968,30 @@
     "TaptionPlanWidget",
     "TaptionPlanWatch",
     "TaptionPlanWatchWidget"
+   ]
+  },
+  {
+   "key": "휴식·동선|Rest & pace",
+   "ko": "휴식·동선",
+   "en": "Rest & pace",
+   "files": [
+    "TravelQuickEntrySheet.swift:19"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "휴식이나 여유 동선으로 채워 줘|suggest a relaxed break",
+   "ko": "휴식이나 여유 동선으로 채워 줘",
+   "en": "suggest a relaxed break",
+   "files": [
+    "TravelQuickEntrySheet.swift:48"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
    ]
   }
  ],

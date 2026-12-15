@@ -232,7 +232,7 @@ struct TravelModeView: View {
         }
         .sheet(item: $columnsTrip) { TravelColumnEditorSheet(model: model, language: language, trip: $0) }
         .sheet(item: $prepTrip) { TravelPrepSheet(model: model, language: language, trip: $0) }
-        .sheet(item: $composerTrip) { entry in TravelComposerSheet(language: language) { sendToAI(entry, text: $0) } }
+        .sheet(item: $composerTrip) { entry in TravelComposerSheet(language: language, isPast: entry.state == .past) { sendToAI(entry, text: $0) } }
         .sheet(item: $flightTrip) { trip in
             FlightPickerSheet(model: model, language: language, trip: trip) { itemID in
                 if let added = (model.settings.travelTripItems ?? []).first(where: { $0.tripID == trip.id && $0.itemID == itemID }) {
@@ -247,7 +247,7 @@ struct TravelModeView: View {
                 }
             }
         }
-        .sheet(item: $entryTarget) { target in TravelQuickEntrySheet(model: model, language: language, target: target) { planHistory.record($0) } }
+        .sheet(item: $entryTarget) { target in TravelQuickEntrySheet(model: model, language: language, target: target, onHistory: { planHistory.record($0) }, onAIRequested: { composerSentTripID = target.tripID }) }
         .sheet(item: $expenseDraft) { draft in LedgerEntryForm(language: language, entry: draft, members: draft.tripID.flatMap(book.trip)?.members) }
         .sheet(item: $realityDay) { PlanRealityView(model: model, language: language, day: $0.date) }
         .tripShare(model: model, language: language, openedID: openedID, route: $shareRoute)
@@ -926,14 +926,24 @@ struct TravelModeView: View {
         return true
     }
 
-    /// 여행 중이고 보는 날이 오늘이면, 내린 판에 한 줄 대신 오늘 카드를 보인다(TVZ1116C01).
+    /// 여행 중이고 보는 날이 오늘이면 오늘 카드, 지난 여행이면 여행 후 요약 카드를 보인다(TVZ1116C01·TUX1215A03).
     @ViewBuilder private func sheetFoot(_ entry: TravelTripDirectory.Entry) -> some View {
         if !isPlanUp, entry.state == .active, dayKey(entry) == today() {
             TravelTodayCard(
                 model: model, entry: entry, blocks: table(entry).blocks, travelMinutes: routes.minutes,
                 sheet: book.trip(entry.id).map { LedgerTripMath.sheet($0, entries: book.entries) }, language: language,
                 onExpense: { addExpense(entry, minute: nil) }, onAddStop: { courseAdding = entry },
-                onReality: { realityDay = .init(date: dayDate(dayKey(entry))) }, onRaise: { withAnimation(.snappy(duration: 0.25)) { isPlanUp = true } }
+                onReality: { realityDay = .init(date: dayDate(dayKey(entry))) }, onRaise: { withAnimation(.snappy(duration: 0.25)) { isPlanUp = true } },
+                onSelectStop: { selectPin(entry, itemID: $0) }, onAI: { composerTrip = entry }
+            )
+        } else if !isPlanUp, entry.state == .past {
+            let trip = book.trip(entry.id)
+            let sheet = trip.map { LedgerTripMath.sheet($0, entries: book.entries) }
+            TravelPastSummaryCard(
+                summary: .make(entry: entry, items: model.settings.travelTripItems ?? [], sheet: sheet, checks: trip?.checks),
+                lengthText: length(entry), language: language,
+                onReality: { realityDay = .init(date: dayDate(dayKey(entry))) }, onLedger: { ledgerTripID = entry.id },
+                onAI: { composerTrip = entry }, onRaise: { withAnimation(.snappy(duration: 0.25)) { isPlanUp = true } }
             )
         } else {
             tripFooter(entry)
@@ -1090,6 +1100,8 @@ struct TravelModeView: View {
         target.anchor = TravelModeDestination(trip: entry.trip, stops: model.settings.travelPlanStops).point
         target.duration = detail?.duration ?? cell?.chosenDuration
         target.parentItemID = parent?.id
+        let slotDuration = target.duration ?? TravelQuickEntry.defaultDuration(kind: kind.rawValue)
+        target.neighbors = TravelQuickEntryAIPlan.neighbors(startMinute: target.startMinute, endMinute: target.startMinute + slotDuration, in: dayTable.blocks)
         shareEdit(entry, .add(dayKey: key, parentItemID: parent?.id)) { entryTarget = target }
     }
 

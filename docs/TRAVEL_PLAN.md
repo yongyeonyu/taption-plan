@@ -56,8 +56,8 @@
 
 | 영역 | 있는 것 | 코드 |
 |---|---|---|
-| 여행 모드 뼈대 | 여행 목록·지구본 첫 화면·여행 화면, 오픈맵 지도와 경계 그림, 한 줄 머리말·더보기·AI 입력줄, 날짜 보드, 여행 중 오늘 카드, 준비물, 버킷리스트 여행 | `TravelModeView`·`TravelGlobeRenderer`·`TravelStreetMap`·`TravelMapBaseMap`·`TravelDayBoard`·`TravelTodayCard`·`TravelPrepSheet`·`TravelWishViews` |
-| 계획표 | 한 줄 세로 시간표 기본(왼쪽 시간 눈금·오른쪽 24시간 막대·카드는 장소와 비용만, 열 편집으로 4열), 지금 선, 끌어 옮기기·길이 조절, 같은 열 겹침 나란히, 편집 판 바로 저장(닫힘 flush·바꾼 직후 「되돌리기」 하나·편집 이력), 계획 띠 + 실제 띠, 계획에 없던 방문 표시, 표로 보내기(그림·CSV·글) | `TravelPlanTable`·`TravelQuickEntrySheet` |
+| 여행 모드 뼈대 | 여행 목록·지구본 첫 화면(AI 기본 진입)·여행 화면, 오픈맵 지도와 경계 그림, 한 줄 머리말·더보기·AI 입력줄, 날짜 보드, 여행 중 「지금·다음」 오늘 카드(일정 포커스·AI 진입), 지난 여행 요약 카드(일정·지출·정산·AI 회고), 준비물, 버킷리스트 여행 | `TravelModeView`·`TravelGlobeRenderer`·`TravelStreetMap`·`TravelMapBaseMap`·`TravelDayBoard`·`TravelTodayCard`·`TravelPrepSheet`·`TravelWishViews` |
+| 계획표 | 한 줄 세로 시간표 기본(왼쪽 시간 눈금·오른쪽 24시간 막대·카드는 장소와 비용만, 열 편집으로 4열), 지금 선, 끌어 옮기기·길이 조절, 같은 열 겹침 나란히, 빈칸 `+` AI 추천·직접 한 판, 편집 판 바로 저장(닫힘 flush·바꾼 직후 「되돌리기」 하나·편집 이력), 계획 띠 + 실제 띠, 계획에 없던 방문 표시, 표로 보내기(그림·CSV·글) | `TravelPlanTable`·`TravelQuickEntrySheet` |
 | 코스·사진 | 코스 판, 곳 더하기·순서 바꾸기, 세부(`parentItemID`), 장소 사진과 작가·라이선스 표시 | `TravelCourseSort`·`TravelPlacePhotos`·`TravelPhotoAttribution` |
 | 저장 모델 | 여행: 나라·지역·좌표·통화·시간대·깃발 색·열 구성. 일정: 상태·메모·색·예상 지출(`plannedSpendKRW`)·세부·항공·운임·`source`·`packRef`·외부 링크·이동 수단·분 | `Packages/TaptionPlanStore/.../TravelTrips.swift`·`AppFeatureSettings.swift` |
 | 이동 | 일정 사이 수단·분 저장, Apple 길찾기 경로·분(메모리), 곳 사이 빠듯함 표시, 실제 길 따라 재생 | `TravelRoutes`·`MapHomeTripLegs` |
@@ -75,7 +75,7 @@
 
 ### 3.1 여행 모드 화면
 
-- **확정 시안 남은 단계**(TUX1206A01): ② 세로 시간표(왼쪽 시간 눈금·오른쪽 24시간 막대·카드는 장소와 비용만)와 ③ 카드 편집 판(바로 저장·닫힘 flush·바꾼 직후 「되돌리기」 하나·편집 이력)은 완료(TUX1215A02), ⑤ 새 여행 「AI로 일정 만들기」·여행 첫 화면 AI 기본 진입·빈 여행 AI 채우기는 완료(TUX1215A01, 대표 A안). 남은 것: ④ 빈칸 +의 AI 추천·직접 한 판 ⑥ 여행 중 「지금·다음」 카드와 여행 후 화면 정리. `TaptionPlanTravelPlanUITests`와 화면 눈 확인은 아직.
+- **확정 시안**(TUX1206A01): ①~⑥ 코드 구현 모두 완료(① MRG1206A02, ② 세로 시간표·③ 카드 편집 판 TUX1215A02, ④ 빈칸 `+` AI 추천·직접 한 판·⑥ 여행 중 「지금·다음」·여행 후 요약 카드 TUX1215A03, ⑤ AI 기본 진입 TUX1215A01). `TaptionPlanTravelPlanUITests`와 화면 눈 확인만 남음.
 - **선 연결(T5)**: 연결선 저장·직각 경로(Trip `TimelineConnectionRoute` 참고)·편집. 코드 없음. 코스 순서 선이 같은 역할이라 보류 중이므로 할지부터 대표가 정한다.
 - **이동(T6 나머지)**: 계획 수단과 실제 수단 비교(사이드바·계획표 어긋남에 「수단 다름」). 이동 시간 캐시를 Trip 수준으로: 열쇠 좌표 1e-4°·수단·15분, 유효 도보 7일·차 12시간·실패 5분, 동시 4건·분당 30건, 막히면 3분·오프라인 2분 쉼, 여유 = 남는 시간 − 예상(0 미만 부족, 10분 이하 빠듯). 해외 길찾기 출처를 「해외는 구글」(TAU1110A01)과 맞출지.
 - **날씨(T6b)**: 계획한 장소·시각의 예보를 날짜 칸·계획표 칸·사이드바에, 비 예보와 바깥 일정이 겹치면 표시. `AppleWeatherContextService`(WeatherKit 시간별)를 쓰고 예보가 안 닿는 날은 비운다. 캐시는 지도 캐시 규칙(상한·축출). 코드 없음.
@@ -173,7 +173,7 @@
 
 - SEA1119A01 · 크리스마스 팩 아이폰 11 Pro 눈 확인, R2 카탈로그에 팩이 있는지 확인 · 실기기(12/19 전), 대표 몫
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 (U10 지갑·공유 방 환불 연결은 TRP1215A01·TRP1215A02 완료, 서버 `paymentMethod` 배포 전) · 코드(단위마다 새 ID), 대표 몫(서버 배포)
-- TUX1206A01 · 확정 시안 ④·⑥, 여행 UI 시험·화면 눈 확인 (② 세로 시간표·③ 카드 편집 판은 TUX1215A02, ⑤ AI 기본 진입 흐름은 TUX1215A01 완료) · 코드
+- TUX1206A01 · 확정 시안 ①~⑥ 코드 완료(MRG1206A02·TUX1215A01~A03), 여행 UI 시험·화면 눈 확인만 남음 · 실기기, UI 시험
 - TVM1111A01·TVB1112A01·TVC1112A01·TVD1112A01·TVQ1112A01·TVP1112A01·TVR1112A01·TVS1112A01·TVW1112A01·TVX1112A01·TVY1112A01·TVZ1112A01·TVA1113A01·TVU1113A01·TVM1117A02·TVX1116A01·TVY1116B01·TVZ1116C01 · 여행 화면 기기 확인(3.1) · 실기기
 - TAR1204A01 · AI 여행 v2 남은 것: `get_trip_compare`·`confirm_trip_item`·`update_trip` 여행지·통화, 여행 AI 확인 목록, OpenAPI, 실제 AI 왕복 (`spend`·`freeSlots`·`send_trip_plan` v2 merge/판 번호·일정 수단/분/금액·`add_exchange`는 TAR1215A01 완료, 서버 배포 전) · 코드, 실기기, 대표 몫(서버 배포)
 - TRP1111A01 · U6 환율 없음 경고 → U3 참여자 고정 → U4 금액·퍼센트 나누기 → U7 송금 체크·공유 글·정산표 카드 · 코드(단위마다 새 ID)
