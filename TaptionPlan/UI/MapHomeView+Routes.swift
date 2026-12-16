@@ -215,7 +215,7 @@ extension MapHomeView {
         async let dayData = model.planDayDataSnapshot(
             for: date,
             forceReload: false,
-            refreshRawReadings: true
+            reuseVerifiedHistory: true, refreshRawReadings: true
         )
         prepareRouteProjectionReadings()
         refreshRouteProjection()

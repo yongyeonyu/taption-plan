@@ -235,8 +235,8 @@ extension AssistantRecordQueryEngine {
     /// 목록이 아닌 답(합계·최댓값·건수·D-day·하루 지표)은 순서가 답을 바꾸지 않아 부르지 않는다. 총 N건·값은 그대로다.
     @MainActor
     static func reranked(_ query: Query, question: String, sources: Sources, now: Date, calendar: Calendar,
-                         using rerank: ServerRecordRerank) async -> Result {
-        let wide = run(query, sources: sources, now: now, calendar: calendar, limit: ServerRecordRerank.candidateLimit)
+                         using rerank: ServerRecordRerank, candidates: Result? = nil) async -> Result {
+        let wide = candidates ?? run(query, sources: sources, now: now, calendar: calendar, limit: ServerRecordRerank.candidateLimit)
         var result = wide
         result.items = Array(wide.items.prefix(Result.maxItems))
         guard wide.aggregation == .list, !isDayMetric(query), wide.items.count > 1 else { return result }

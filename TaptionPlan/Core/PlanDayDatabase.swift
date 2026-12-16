@@ -25,6 +25,10 @@ actor PlanDayDatabase {
     private let writeLockURL: URL
     private var dataDeletionGeneration: UInt64
 
+    func changeStamp() async throws -> TaptionStoreV2.ChangeStamp {
+        try await store.changeStamp()
+    }
+
     init(store: TaptionStoreV2) {
         self.store = store
         writeLockURL = store.url.appendingPathExtension("lock")
@@ -257,6 +261,13 @@ final class PlanDayLoadCoordinator {
         let forceReload: Bool
     }
 
+    struct ReadStamp: Equatable {
+        let sensor: TaptionStoreV2.ChangeStamp
+        let watch: TaptionStoreV2.ChangeStamp?
+        let revision: UInt64
+        let zone: String
+    }
+    private var verified = [CacheKey: ReadStamp]()
     private var inFlight: [CacheKey: InFlightRequest] = [:]
     private struct RawRequest {
         let id: UUID
@@ -306,6 +317,7 @@ final class PlanDayLoadCoordinator {
         sourceRevision: UInt64,
         sourceFingerprint suppliedFingerprint: String? = nil,
         sensorLoader: @escaping (Date) async -> SensorReadingsLoadResult,
+        readStamp: ReadStamp? = nil,
         forceReload requestedForceReload: Bool = false
     ) async -> PlanDayDataSnapshot {
         let loadStartedAt = ProcessInfo.processInfo.systemUptime
@@ -332,7 +344,8 @@ final class PlanDayLoadCoordinator {
             projectionVersion: TaptionPlanV3Store.projectionVersion
         )
         let pendingForceReload = forceReloadDays.contains(key.day)
-        let forceReload = requestedForceReload || pendingForceReload
+        let reusable = readStamp != nil && verified[key] == readStamp && cache.peek(key)?.isComplete == true
+        let forceReload = (requestedForceReload && !reusable) || pendingForceReload
         func finish(
             _ value: PlanDayDataSnapshot,
             source: String,
@@ -414,6 +427,8 @@ final class PlanDayLoadCoordinator {
             inFlight.removeValue(forKey: key)
         }
 
+        // 진행 중이던 읽기는 이 시각보다 오래됐을 수 있다.
+        let freshRead = rawRequests[dayKey] == nil
         let task = Task { @MainActor [self, source] in
             var durations: [String: TimeInterval] = [:]
             let sensorStartedAt = ProcessInfo.processInfo.systemUptime
@@ -469,6 +484,10 @@ final class PlanDayLoadCoordinator {
         guard !Task.isCancelled else { return result }
         if result.isComplete {
             insert(result, for: key)
+            if freshRead, let readStamp, dayInvalidationGenerations[dayKey, default: 0] == invalidationGeneration {
+                verified = verified.filter { cache.peek($0.key) != nil }
+                verified[key] = readStamp
+            }
             if pendingForceReload {
                 forceReloadDays.remove(key.day)
             }
@@ -564,6 +583,7 @@ final class PlanDayLoadCoordinator {
     }
 
     private func insert(_ value: PlanDayDataSnapshot, for key: CacheKey) {
+        verified[key] = nil
         cache.insert(value, for: key)
         insertLastKnown(value, for: key.day)
     }

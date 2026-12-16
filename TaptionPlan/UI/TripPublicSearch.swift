@@ -71,7 +71,8 @@ actor TripPublicSearch {
     func debouncedSearch(_ text: String, city: String? = nil, kind: String? = nil) async -> [TripPublicSearchHit]? {
         generation += 1
         let mine = generation
-        guard Self.query(text, city: city, kind: kind) != nil else { return nil }
+        guard let query = Self.query(text, city: city, kind: kind) else { return nil }
+        if let hit = freshEntry(query) { return hit.hits.isEmpty ? nil : hit.hits }
         do { try await Task.sleep(nanoseconds: debounce) } catch { return nil }
         guard !Task.isCancelled, mine == generation else { return nil }
         let hits = await search(text, city: city, kind: kind)
@@ -79,10 +80,15 @@ actor TripPublicSearch {
         return hits
     }
 
+    private func freshEntry(_ query: TripPublicSearchQuery) -> CacheEntry? {
+        guard let hit = cache[query.cacheKey], now().timeIntervalSince(hit.at) < Self.cacheLifetime else { return nil }
+        return hit
+    }
+
     /// 바로 찾는다(디바운스 없음). 결과가 없거나 실패하면 nil.
     func search(_ text: String, city: String? = nil, kind: String? = nil) async -> [TripPublicSearchHit]? {
         guard let query = Self.query(text, city: city, kind: kind) else { return nil }
-        if let hit = cache[query.cacheKey], now().timeIntervalSince(hit.at) < Self.cacheLifetime {
+        if let hit = freshEntry(query) {
             return hit.hits.isEmpty ? nil : hit.hits
         }
         guard TripPackSearchBudget.spend(defaults: defaults, now: now()),

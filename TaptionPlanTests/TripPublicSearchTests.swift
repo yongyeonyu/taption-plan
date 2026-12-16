@@ -1,5 +1,6 @@
 import Synchronization
 import XCTest
+import TaptionPlanStore
 @testable import TaptionPlan
 
 /// ALG1124A01 5절·7절(앱 9~14): 공용 검색 `GET /search/public`의 앱 쪽 규칙. 서버는 가짜 전송으로 바꾼다. 도시·장소는 전부 시험용 가짜다.
@@ -159,5 +160,68 @@ final class TripPublicSearchTests: XCTestCase {
         XCTAssertEqual(TripPublicSearchLive.items(query).first?.value, "라멘")
         let plain = try XCTUnwrap(TripPublicSearch.query("라멘", city: nil, kind: nil))
         XCTAssertEqual(TripPublicSearchLive.items(plain).map(\.name), ["q", "limit"])
+    }
+}
+
+extension TripPublicSearchTests {
+    func testDevicePerformance() async throws {
+        let transport = FakeTransport()
+        let search = TripPublicSearch(transport: transport, defaults: UserDefaults(suiteName: suite())!)
+        _ = await search.search("fixture")
+        let start = Date(timeIntervalSince1970: 1700000000)
+        let end = start.addingTimeInterval(2592000)
+        let store = try TaptionStoreV2(url: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let samples = (0..<10000).map { SensorReading(timestamp: start.addingTimeInterval(Double($0 * 240)), stepCount: $0 + 1) }
+        try await store.appendImmutableReadings(samples)
+        let spans = (0..<1000).map { MapHomeRangeTripPlan.ModeSpan(start: Double($0), end: Double($0+1), mode: .walking) }
+        let cal = Calendar.current
+        for i in 0...30 {
+            let t = ProcessInfo.processInfo.systemUptime
+            let hits = await search.debouncedSearch("fixture")
+            let a = ProcessInfo.processInfo.systemUptime
+            let result = MapHomeRangeTripPlan.normalized(spans)
+            let b = ProcessInfo.processInfo.systemUptime
+            let totals = try await store.calendarStepMaxima(from: start, to: end, calendar: cal)
+            let c = ProcessInfo.processInfo.systemUptime
+            XCTAssertEqual(result, spans)
+            XCTAssertEqual(hits?.count,1)
+            XCTAssertEqual(totals.values.max(),10000)
+            print("SPEEDCHECK",i,(a-t)*1000,(b-a)*1000,(c-b)*1000,totals.values.reduce(0,+))
+        }
+        XCTAssertEqual(transport.queries.count,1)
+    }
+
+    func testHistoryStampChangesOnLocalAndExternalWrites() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let reader = try TaptionStoreV2(url: url)
+        let writer = try TaptionStoreV2(url: url)
+        let initial = try await reader.changeStamp()
+        let unchanged = try await reader.changeStamp()
+        XCTAssertEqual(initial, unchanged)
+        let time = Date()
+        try await reader.appendImmutableReadings([SensorReading(timestamp: time, stepCount: 1)])
+        let local = try await reader.changeStamp()
+        XCTAssertNotEqual(initial, local)
+        try await writer.appendImmutableReadings([SensorReading(timestamp: time.addingTimeInterval(2), stepCount: 2)])
+        let remote = try await reader.changeStamp()
+        XCTAssertNotEqual(local, remote)
+    }
+
+    func testCalendarStepBoundaryAndReset() async throws {
+        let store = try TaptionStoreV2(url: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let first = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        let next = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: first))
+        let end = next.addingTimeInterval(3600)
+        try await store.appendImmutableReadings([
+            SensorReading(timestamp: first.addingTimeInterval(-1), stepCount: 999),
+            SensorReading(timestamp: first, stepCount: 12),
+            SensorReading(timestamp: next.addingTimeInterval(-1), stepCount: 5),
+            SensorReading(timestamp: next, stepCount: 2),
+            SensorReading(timestamp: end, stepCount: 999)
+        ])
+        let totals = try await store.calendarStepMaxima(from: first, to: end, calendar: calendar)
+        XCTAssertEqual(totals, [first: 12, next: 2])
     }
 }

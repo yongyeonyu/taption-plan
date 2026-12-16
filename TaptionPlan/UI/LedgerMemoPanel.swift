@@ -356,10 +356,20 @@ struct LedgerMemoBadge: View {
 /// 금액은 위쪽 지출 띠(`LedgerBook.mySpend`)와 같은 「내 몫」 기준: 일상 지출은 그대로, 여행 기록은 내 몫만(DEV1206S01).
 @MainActor
 enum LedgerDaySpending {
+    private static weak var cachedBook: LedgerBook?
+    private static var cachedRevision = -1
+    private static var shares: [UUID: Double] = [:]
+
     /// 기록 하나가 그날 지출에 더하는 내 몫(원). 일상 지출은 금액 그대로, 여행 기록은 나눈 내 몫(환불은 −), 나머지는 0.
     static func myShareKRW(_ entry: LedgerEntry, book: LedgerBook = .shared) -> Double {
         guard entry.transfer == nil else { return 0 }
         if book.isDaily(entry) { return entry.kind == .expense ? entry.countedKRW : 0 }
+        if cachedBook !== book || cachedRevision != book.revision {
+            shares = LedgerTripRollups.shares(trips: book.trips, entries: book.entries)
+            cachedBook = book
+            cachedRevision = book.revision
+        }
+        if let share = shares[entry.id] { return share }
         guard let tripID = entry.tripID, let trip = book.trip(tripID) else { return 0 }
         return LedgerTripRollups.myShareKRW(entry, trip: trip, entries: book.entries)
     }

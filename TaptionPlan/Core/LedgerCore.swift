@@ -36,7 +36,7 @@ final class LedgerBook {
     /// 남은 외화를 되판 기록(TAU1202A01).
     private(set) var exchangeSales: [LedgerExchangeSale] = []
     /// 여행 장부(LED1111A05). 일상 장부 아래 칸이다.
-    var trips: [LedgerTrip] = []
+    var trips: [LedgerTrip] = [] { didSet { revision += 1 } }
     private(set) var fx: LedgerFX.Table?
     private(set) var isLoaded = false
     /// 읽지 못한 행 수(저장 종류별, LDS1111A01). 행은 저장소에 그대로 남아 백업에 들어가고 다음 빌드가 다시 읽는다.

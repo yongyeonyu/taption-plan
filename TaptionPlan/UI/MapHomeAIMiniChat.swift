@@ -781,8 +781,10 @@ struct MapHomeAIMiniChat: View {
         let now = Date.now
         // 찾기는 화면 밖에서 돈다(PRF1209A02). 지역 찾기표(RGN1206A01·RGN1208A01)도 거기서 채운다.
         await model.waitForFullHistory()
+        let reranker = serverReady && AssistantAIConsent.current().cloud ? ServerRecordRerank.live() : nil
         let searched = await AssistantRecordQueryEngine.searchInBackground(
-            record: search.record, text: search.query, sources: recordSources(), now: now, calendar: calendar
+            record: search.record, text: search.query, sources: recordSources(), now: now, calendar: calendar,
+            limit: reranker == nil ? AssistantRecordResult.maxItems : ServerRecordRerank.candidateLimit
         )
         let sources = searched.sources
         let query: AssistantRecordQuery = searched.query
@@ -795,9 +797,12 @@ struct MapHomeAIMiniChat: View {
         ])
         let consent = AssistantAIConsent.current()
         // VYG1124A01: 유료·베타가 서버 AI 검색을 켰을 때만 후보 순서를 다시 매긴다. 실패하면 기기 순서 그대로.
-        if serverReady, consent.cloud, let rerank = ServerRecordRerank.live() {
-            found = await AssistantRecordQueryEngine.reranked(query, question: original, sources: sources, now: now, calendar: calendar, using: rerank)
+        if reranker != nil, found.aggregation == .list, !AssistantRecordQueryEngine.isDayMetric(query),
+           serverReady, consent.cloud, let rerank = ServerRecordRerank.live() {
+            found = await AssistantRecordQueryEngine.reranked(query, question: original, sources: sources,
+                now: now, calendar: calendar, using: rerank, candidates: found)
         }
+        found.items = Array(found.items.prefix(AssistantRecordResult.maxItems))
         recordSearch = search.query.isEmpty ? nil : search.query
         recordCards = found
         let local = AssistantRecordQueryEngine.sentence(found, query: query, language: language, calendar: calendar)

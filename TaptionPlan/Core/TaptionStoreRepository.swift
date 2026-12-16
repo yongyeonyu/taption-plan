@@ -198,6 +198,8 @@ actor TaptionStoreRepository: PlanDataRepository {
         sortedRead = ProcessInfo.processInfo.arguments.contains("-benchSortedRead")
         #endif
         var rows: [(kind: String, id: String, ord: Int, body: String)]
+        // 메모는 별도 SQLite 연결이다. 이관이 일어난 경우에만 확정 뒤 다시 읽는다.
+        async let memoRows = memoStore?.allRecordRows()
         var stagedCutoffs: [String: Double] = [:]
         if let recentSince {
             let recentKinds = Self.deferrableKinds.map(\.rawValue)
@@ -212,8 +214,8 @@ actor TaptionStoreRepository: PlanDataRepository {
         }
         if let memoStore {
             // 메모는 별도 파일에서 읽는다. 옛 파일에 남아 있던 메모는 한 번만 옮긴다(삭제 표시도 함께 옮기고 하드 삭제).
-            let legacy = rows.filter { $0.kind == memoKind }
-            if !legacy.isEmpty {
+            if rows.contains(where: { $0.kind == memoKind }) {
+                _ = try? await memoRows
                 let moved = try await store.recordsIncludingDeleted(kind: memoKind)
                 // DBG1212A02: 메모 파일에 더 새 행이 있으면 옛 행이 덮지 않게 한다(수정 시각·삭제 표시 비교).
                 if !moved.isEmpty { try await memoStore.upsertRecordsKeepingNewer(moved) }
@@ -222,9 +224,11 @@ actor TaptionStoreRepository: PlanDataRepository {
                     "memo_store_migrated",
                     fields: ["moved": String(moved.count)]
                 )
+                rows.removeAll { $0.kind == memoKind }
+                rows += try await memoStore.allRecordRows()
+            } else {
+                rows += try await memoRows ?? []
             }
-            rows.removeAll { $0.kind == memoKind }
-            rows += try await memoStore.allRecordRows()
         }
         let readMilliseconds = Date().timeIntervalSince(readStartedAt) * 1_000
         let state = Self.groupedRecordRows(rows)

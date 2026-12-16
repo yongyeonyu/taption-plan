@@ -264,6 +264,21 @@ public enum LedgerTripRollups {
         return myShareKRW(entry, trip: trip, refunds: refunds, originalsByID: byID)
     }
 
+    /// 각 여행의 환불과 원거래를 한 번만 연결한다. 월 밖 원거래도 포함한다.
+    public static func shares(trips: [LedgerTrip], entries: [LedgerEntry]) -> [UUID: Double] {
+        let grouped = Dictionary(grouping: entries.compactMap { $0.tripID == nil ? nil : $0 }) { $0.tripID }
+        var result = [UUID: Double]()
+        for trip in trips {
+            guard let rows = grouped[trip.id] else { continue }
+            let refunds = LedgerRefunds.applied(rows)
+            let originals = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for row in rows {
+                result[row.id] = myShareKRW(row, trip: trip, refunds: refunds, originalsByID: originals)
+            }
+        }
+        return result
+    }
+
     private static func myShareKRW(
         _ entry: LedgerEntry,
         trip: LedgerTrip,

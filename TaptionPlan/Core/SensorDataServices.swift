@@ -415,6 +415,17 @@ actor SensorReadingArchive {
         return result
     }
 
+    func calendarSteps(in span: TimeSpan, calendar: Calendar) async throws -> [Date: Int] {
+        let generation = dataDeletionGeneration
+        let steps = try await store.calendarStepMaxima(from: span.start, to: span.end, calendar: calendar)
+        try checkDataGeneration(generation)
+        return steps
+    }
+
+    func changeStamp() async throws -> TaptionStoreV2.ChangeStamp {
+        try await store.changeStamp()
+    }
+
     func routeReadings(in span: TimeSpan) async throws -> [SensorReading] {
         try await routeReadingsLoadResult(in: span).readings
     }
@@ -931,6 +942,14 @@ final class AppleSensorDataService {
 
     func backupDateRanges() async throws -> [ClosedRange<Date>] {
         try await archive.backupDateRanges()
+    }
+
+    func calendarSteps(in span: TimeSpan, calendar: Calendar) async throws -> [Date: Int] {
+        try await archive.calendarSteps(in: span, calendar: calendar)
+    }
+
+    func changeStamp() async throws -> TaptionStoreV2.ChangeStamp {
+        try await archive.changeStamp()
     }
 
     func archivedReadings(in span: TimeSpan) async throws -> [SensorReading] {

@@ -26,9 +26,19 @@ public enum DayMetrics {
                 let covered = watchCover.contains { $0.start <= sample.interval.start && sample.interval.start < $0.end }
                 return sum + (!covered && day.start <= sample.interval.start && sample.interval.start < day.end ? sample.count : 0)
             }
-            let free = ClassifierInterval.subtracting(watchCover, from: [sample.interval])
-            let freeInDay = free.compactMap { $0.intersection(with: day)?.duration }.reduce(0, +)
-            return sum + sample.count * freeInDay / sample.interval.duration
+            guard let window = sample.interval.intersection(with: day) else { return sum }
+            // 이미 합쳐진 워치 구간 중 표본과 겹치는 부분만 뺀다.
+            var low = 0, high = watchCover.count
+            while low < high {
+                let mid = (low + high) / 2
+                if watchCover[mid].end <= window.start { low = mid + 1 } else { high = mid }
+            }
+            var remaining = window.duration
+            while low < watchCover.count && watchCover[low].start < window.end {
+                remaining -= window.overlap(with: watchCover[low])
+                low += 1
+            }
+            return sum + sample.count * max(0, remaining) / sample.interval.duration
         }
         return watchSteps + phoneSteps
     }

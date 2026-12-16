@@ -66,15 +66,22 @@ extension AssistantActivityUploadGate {
         func encode(_ group: [AssistantActivityDay]) -> Data? {
             try? encoder.encode(Upload(retentionDays: retentionDays, days: group))
         }
+        var accepted: Data?
         for day in days {
-            if let body = encode(current + [day]), body.count <= limit, current.count < 7 {
+            if current.count < 7, let body = encode(current + [day]), body.count <= limit {
                 current.append(day)
+                accepted = body
                 continue
             }
-            if let body = encode(current), !current.isEmpty { result.append((current, body)) }
-            current = encode([day]).map { $0.count <= limit } == true ? [day] : []
+            if let accepted { result.append((current, accepted)) }
+            current = []
+            accepted = nil
+            if let single = encode([day]), single.count <= limit {
+                current = [day]
+                accepted = single
+            }
         }
-        if let body = encode(current), !current.isEmpty { result.append((current, body)) }
+        if let accepted { result.append((current, accepted)) }
         return result
     }
 }

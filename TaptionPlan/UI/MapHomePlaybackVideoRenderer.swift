@@ -190,6 +190,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private var isStyleLoaded = false
     private var acceptsPartialFrame = false
     private var stickmanCache: [String: UIImage] = [:]
+    private var fixedBackground: CGImage?
+    private var cameraReady = false
     private var lastCamera: (coordinate: CLLocationCoordinate2D, distance: Double)?
     private(set) var timeoutCount = 0
     /// 지도 이동 사이에 끼울 사진(TSV1204A02). nil이면 지도만 그린다.
@@ -333,6 +335,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
 
     private func tearDownMap() {
         finishWait(token: nil, rendered: false)
+        fixedBackground = nil
+        cameraReady = false
         mapView?.delegate = nil
         mapView?.removeFromSuperview()
         window?.isHidden = true
@@ -362,7 +366,10 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             animated: false
         )
         mapView.triggerRepaint()
-        if !(await wait(timeout: timeout)) { timeoutCount += 1 }
+        fixedBackground = nil
+        let finished = await wait(timeout: timeout)
+        cameraReady = finished && !acceptsPartialFrame
+        if !finished { timeoutCount += 1 }
     }
 
     /// 첫 프레임, 크게 옮긴 프레임, 줌이 크게 바뀐 프레임만 오래 기다린다.
@@ -456,7 +463,12 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         let bounds = CGRect(origin: .zero, size: size)
         UIColor(Color(hex: style.backgroundHex)).setFill()
         UIRectFill(bounds)
-        mapView?.drawHierarchy(in: bounds, afterScreenUpdates: true)
+        // 같은 카메라에서 완전히 그린 배경만 재사용한다. 주석과 동작은 매번 합성한다.
+        if let fixedBackground {
+            UIImage(cgImage: fixedBackground, scale: scale, orientation: .up).draw(in: bounds)
+        } else if mapView?.drawHierarchy(in: bounds, afterScreenUpdates: true) == true, cameraReady {
+            fixedBackground = context.makeImage()
+        }
         if let overlay, let mapView {
             overlay.drawBelowMarker(atSecond: videoSeconds, mapView: mapView, size: size, context: context)
             drawOverlayStickman(overlay, mapView: mapView, videoSeconds: videoSeconds)

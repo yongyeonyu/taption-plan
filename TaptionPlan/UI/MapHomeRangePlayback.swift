@@ -906,6 +906,10 @@ extension MapHomeRangeTripPlan {
     static func normalized(_ spans: [ModeSpan]) -> [ModeSpan] {
         let valid = spans.filter { $0.end > $0.start }.sorted { $0.start < $1.start }
         guard valid.count > 1 else { return valid }
+        // 겹침이 없으면 시간순 목록 자체가 정규화 결과다.
+        if !valid.indices.dropFirst().contains(where: { valid[$0 - 1].end > valid[$0].start }) {
+            return valid
+        }
         let bounds = Array(Set(valid.flatMap { [$0.start, $0.end] })).sorted()
         var out: [ModeSpan] = []
         var lastOwner = -1

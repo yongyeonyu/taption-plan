@@ -21,12 +21,8 @@ extension AppModel {
             readFrom = max(first, todayStart)
         }
         if let sensorService, readFrom < end,
-           let readings = try? await sensorService.archivedReadings(in: TimeSpan(start: readFrom, end: end)) {
-            for reading in readings {
-                guard let steps = reading.stepCount, steps > 0 else { continue }
-                let day = calendar.startOfDay(for: reading.timestamp)
-                sensor[day] = max(sensor[day] ?? 0, Double(steps))
-            }
+           let maxima = try? await sensorService.calendarSteps(in: TimeSpan(start: readFrom, end: end), calendar: calendar) {
+            for (day, steps) in maxima { sensor[day] = Double(steps) }
             if readFrom == first {
                 CalendarSensorStepCache.entry = .init(
                     month: first, timeZone: calendar.timeZone, today: todayStart, at: Date(),

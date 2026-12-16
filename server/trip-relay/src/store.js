@@ -514,11 +514,12 @@ export async function readActivity(ctx, date) {
   const newest = (await storedDays(ctx)).reverse().slice(0, 7);
   const days = [];
   // SEC1124A01: 날마다 하나씩 읽지 않고 한 번에 읽는다(D1이면 SELECT 한 번). 순서·모양은 그대로.
-  for (const text of await ctx.store.getMany(newest.map((d) => d.name))) {
+  const [extraText, ...texts] = await ctx.store.getMany([extrasName(ctx), ...newest.map((d) => d.name)]);
+  for (const text of texts) {
     const day = parse(text ?? "null", null);
     if (day) days.push(day);
   }
-  const extras = parse((await ctx.store.get(extrasName(ctx))) ?? "{}", {});
+  const extras = parse(extraText ?? "{}", {});
   return days.length ? json(await withSync(ctx, { days, ...extras }), 200) : json(null, 204);
 }
 

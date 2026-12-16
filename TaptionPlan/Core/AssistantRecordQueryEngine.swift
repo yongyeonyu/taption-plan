@@ -110,12 +110,12 @@ enum AssistantRecordQueryEngine {
     }
 
     /// 조건 없이 낱말만 왔을 때(옛 서버): 다녀온 곳 → 일정 → 가계부 → 메모 순으로 처음 찾은 것.
-    static func keyword(_ text: String, sources: Sources, now: Date, calendar: Calendar) -> (query: Query, result: Result) {
+    static func keyword(_ text: String, sources: Sources, now: Date, calendar: Calendar, limit: Int = Result.maxItems) -> (query: Query, result: Result) {
         let kinds: [Query.Kind] = [.activity, .schedule, .ledger, .memos]
         var first: (Query, Result)?
         for kind in kinds {
             let query = Query(kind: kind, keyword: text)
-            let result = run(query, sources: sources, now: now, calendar: calendar)
+            let result = run(query, sources: sources, now: now, calendar: calendar, limit: limit)
             if first == nil { first = (query, result) }
             if !result.isEmpty { return (query, result) }
         }
@@ -584,24 +584,29 @@ extension AssistantRecordQueryEngine {
     /// 기록 질문 찾기를 화면 밖에서 돈다(PRF1209A02). 머문 곳 수만 건과 확정한 날 전부를 훑으므로
     /// 본 스레드에서 돌면 기록이 쌓일수록 답을 기다리는 동안 화면이 멈춘다. 지역 찾기표도 여기서 채운다.
     @concurrent static func searchInBackground(
-        record: Query?, text: String, sources: Sources, now: Date, calendar: Calendar
+        record: Query?, text: String, sources: Sources, now: Date, calendar: Calendar, limit: Int = Result.maxItems
     ) async -> (query: Query, found: Result, sources: Sources) {
         var sources = sources
+        // 방문으로 다시 찾을 수 있는 여행·일정 질문은 기존 대체 검색을 유지한다.
+        if let record, (record.kind != .activity || isDayMetric(record)),
+           record.kind != .schedule, record.kind != .trips {
+            return (record, run(record, sources: sources, now: now, calendar: calendar, limit: limit), sources)
+        }
         // RGN1206A01: 다녀온 곳은 그 자리의 행정구역(시·구·동)으로도 찾는다. 앱에 든 경계 자료로 기기 안에서만 본다.
         sources.regions = StayRegionIndex.regions(for: sources.stays)
         // RGN1208A01: 머문 곳 기록이 없거나 좌표가 빠진 날은 그날 이동 경로가 지난 지역으로 찾는다.
         sources.routeDays = StayRegionIndex.routeDays(for: sources.sealedDays)
         guard let record else {
-            let (query, found) = keyword(text, sources: sources, now: now, calendar: calendar)
+            let (query, found) = keyword(text, sources: sources, now: now, calendar: calendar, limit: limit)
             return (query, found, sources)
         }
-        let found = run(record, sources: sources, now: now, calendar: calendar)
+        let found = run(record, sources: sources, now: now, calendar: calendar, limit: limit)
         // AI가 「언제 갔지」를 여행·일정 질문으로 보냈는데 없으면 다녀온 곳에서도 찾는다.
         if found.isEmpty, record.kind == .trips || record.kind == .schedule, record.aggregation == .list, !(record.keyword ?? "").isEmpty {
             var visit = record
             visit.kind = .activity
             visit.metric = nil
-            let again = run(visit, sources: sources, now: now, calendar: calendar)
+            let again = run(visit, sources: sources, now: now, calendar: calendar, limit: limit)
             if !again.isEmpty { return (visit, again, sources) }
         }
         return (record, found, sources)

@@ -136,6 +136,7 @@ extension AppModel {
     func planDayDataSnapshot(
         for date: Date,
         forceReload: Bool = true,
+        reuseVerifiedHistory: Bool = false,
         refreshRawReadings: Bool = false
     ) async -> PlanDayDataSnapshot {
         let empty = {
@@ -165,6 +166,14 @@ extension AppModel {
         let source = await indexedDaySource(snapshot, for: date)
         if let dayLoadCoordinator {
             let fingerprint = await cachedDayFingerprint(for: date, source: source, revision: sourceRevision)
+            var stamp: PlanDayLoadCoordinator.ReadStamp?
+            if reuseVerifiedHistory, !forceReload, refreshRawReadings,
+               date < Calendar.current.startOfDay(for: .now), let sensorService {
+                do {
+                    stamp = try await .init(sensor: sensorService.changeStamp(), watch: dayDatabase?.changeStamp(),
+                                            revision: sourceRevision, zone: TimeZone.current.identifier)
+                } catch { stamp = nil }
+            }
             let loaded = await dayLoadCoordinator.load(
                 day: date,
                 source: source,
@@ -181,6 +190,7 @@ extension AppModel {
                         in: self.daySpan(containing: day)
                     )
                 },
+                readStamp: stamp,
                 forceReload: forceReload || refreshRawReadings
             )
             return acceptsDataMutation() && PlanDayDataSnapshot.keepsLoadedSnapshot(

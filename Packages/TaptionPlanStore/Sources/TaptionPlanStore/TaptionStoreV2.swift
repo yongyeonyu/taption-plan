@@ -101,6 +101,22 @@ public actor TaptionStoreV2 {
         )
     }
 
+    /// 같은 연결의 쓰기와 다른 연결의 커밋을 함께 감지한다.
+    public struct ChangeStamp: Equatable, Sendable {
+        let local: Int64
+        let external: Int64
+    }
+
+    public func changeStamp() throws -> ChangeStamp {
+        let db = try handle()
+        let statement = try prepare(db, "SELECT total_changes(), data_version FROM pragma_data_version")
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW else {
+            throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
+        }
+        return ChangeStamp(local: sqlite3_column_int64(statement, 0), external: sqlite3_column_int64(statement, 1))
+    }
+
     /// 연결을 닫는다. 이후 호출은 실패한다.
     public func close() {
         connection = nil
@@ -153,6 +169,36 @@ public actor TaptionStoreV2 {
             bindings: [.real(start.timeIntervalSince1970), .real(end.timeIntervalSince1970)]
         )
         return (result.readings, result.failures.isEmpty)
+    }
+
+    /// 달력용 누적 걸음 최댓값. 저장 시점의 day 대신 화면의 현지 자정으로 나눈다.
+    public func calendarStepMaxima(from start: Date, to end: Date, calendar: Calendar) throws -> [Date: Int] {
+        let db = try handle()
+        let statement = try prepare(db, """
+            SELECT MAX(step_count) FROM readings
+            WHERE ts >= ? AND ts < ? AND step_count > 0
+            """)
+        defer { sqlite3_finalize(statement) }
+        var result: [Date: Int] = [:]
+        var lower = start
+        while lower < end {
+            try Task.checkCancellation()
+            guard let midnight = calendar.dateInterval(of: .day, for: lower), midnight.end > lower else {
+                throw TaptionStoreV2Error.sqlFailed("달력 날짜 범위 오류")
+            }
+            let upper = min(midnight.end, end)
+            sqlite3_reset(statement)
+            sqlite3_bind_double(statement, 1, lower.timeIntervalSince1970)
+            sqlite3_bind_double(statement, 2, upper.timeIntervalSince1970)
+            guard sqlite3_step(statement) == SQLITE_ROW else {
+                throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
+            }
+            if sqlite3_column_type(statement, 0) != SQLITE_NULL {
+                result[midnight.start] = Int(sqlite3_column_int64(statement, 0))
+            }
+            lower = upper
+        }
+        return result
     }
 
     public func allReadingsLoadResult() throws -> (readings: [SensorReading], isComplete: Bool) {
