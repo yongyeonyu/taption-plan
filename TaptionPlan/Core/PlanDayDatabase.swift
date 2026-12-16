@@ -311,6 +311,17 @@ final class PlanDayLoadCoordinator {
         return nil
     }
 
+    func verifiedHistory(day: Date, fingerprint: String, stamp: ReadStamp) -> PlanDayDataSnapshot? {
+        guard !Task.isCancelled, TaptionDataDeletionFence.allows(generation: dataDeletionGeneration) else { return nil }
+        let key = CacheKey(day: TaptionPlanDayKey(date: day), sourceFingerprint: fingerprint,
+                           projectionVersion: TaptionPlanV3Store.projectionVersion)
+        guard !forceReloadDays.contains(key.day), verified[key] == stamp,
+              let cached = cache.peek(key), cached.isComplete,
+              cached.sourceRevision == stamp.revision else { return nil }
+        touch(key)
+        return cached
+    }
+
     func load(
         day: Date,
         source: TaptionDataSnapshot,

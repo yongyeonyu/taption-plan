@@ -546,6 +546,14 @@ extension MapHomeView {
     }
 
     func refreshTimeRailSegments() {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-demoDay") {
+            let segments = MapHomeTimeRailSegmentEngine.segments(
+                from: model.snapshot.actuals, travel: model.snapshot.travel, on: model.selectedDate)
+            if timeRailSegments != segments { timeRailSegments = segments }
+            return
+        }
+        #endif
         guard isHomeLive else { return }
         guard model.isBootstrapped else {
             if !timeRailSegments.isEmpty {

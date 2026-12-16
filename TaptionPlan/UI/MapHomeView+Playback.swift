@@ -204,6 +204,25 @@ extension MapHomeView {
     /// 재생은 사이드바 시각과 상관없이 늘 자정(00시)부터 시작한다(대표 지시, ARC1030A02).
     func startDayPlayback(fromMidnight: Bool = true) {
         dayPlaybackTask?.cancel()
+        let requested = model.selectedDate
+        if !routeReadingsLoadState.isResolved(for: requested) || routeReadingsPreparationTask != nil {
+            dayPlaybackTask = Task { @MainActor in
+                let deadline = ContinuousClock.now + .seconds(15)
+                while !routeReadingsLoadState.isResolved(for: requested) {
+                    guard ContinuousClock.now < deadline else { return }
+                    guard !Task.isCancelled, model.selectedDate == requested, scenePhase == .active else { return }
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                }
+                await routeReadingsPreparationTask?.value
+                guard !Task.isCancelled, model.selectedDate == requested, scenePhase == .active else { return }
+                beginLoadedPlayback(fromMidnight: fromMidnight)
+            }
+            return
+        }
+        beginLoadedPlayback(fromMidnight: fromMidnight)
+    }
+
+    private func beginLoadedPlayback(fromMidnight: Bool) {
         let currentDate = Date.now
         let playbackEndMinute = MapHomeDayPlaybackMath.playbackEndMinute(
             for: model.selectedDate,
@@ -389,7 +408,8 @@ extension MapHomeView {
         .init(
             startMinute: startMinute, endMinute: endMinute, movingRanges: movingRanges,
             dayStart: Calendar.autoupdatingCurrent.startOfDay(for: model.selectedDate),
-            readings: routeReadingsLoadState.isLoaded(for: model.selectedDate) ? historicalPlaybackReadings : [],
+            readings: routeReadingsLoadState.isLoaded(for: model.selectedDate)
+                ? (historicalPlaybackReadings.isEmpty ? routeReadings : historicalPlaybackReadings) : [],
             travel: currentDayDataSnapshot?.travel ?? [],
             places: currentDayDataSnapshot?.places ?? [],
             zoomPlan: zoomPlan

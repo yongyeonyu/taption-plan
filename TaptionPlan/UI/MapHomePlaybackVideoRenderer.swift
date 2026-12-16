@@ -190,7 +190,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private var isStyleLoaded = false
     private var acceptsPartialFrame = false
     private var stickmanCache: [String: UIImage] = [:]
-    private var fixedBackground: CGImage?
+    private let bitmapSpace = CGColorSpaceCreateDeviceRGB()
+    private lazy var backgroundColor = UIColor(Color(hex: style.backgroundHex))
+    private var fixedBackground: UIImage?
     private var cameraReady = false
     private var lastCamera: (coordinate: CLLocationCoordinate2D, distance: Double)?
     private(set) var timeoutCount = 0
@@ -271,7 +273,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 if let photo = step.photo { await preparePhoto(photo) }
                 try Task.checkCancellation()
                 let buffer = try writer.makeBuffer()
-                draw(into: buffer, minute: frame.minute, videoSeconds: videoSeconds, photo: step.photo.map { ($0, step.progress) })
+                autoreleasepool {
+                    draw(into: buffer, minute: frame.minute, videoSeconds: videoSeconds, photo: step.photo.map { ($0, step.progress) })
+                }
                 try await writer.append(buffer, frameIndex: index)
                 let value = Double(index + 1) / Double(steps.count)
                 if value - reported >= 0.005 || index == steps.count - 1 {
@@ -399,6 +403,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     // MARK: - 렌더 대기
 
     /// 취소되면 시간 초과를 기다리지 않고 바로 끝난다.
+    private var timeoutTask: Task<Void, Never>?
+
     private func wait(timeout: TimeInterval) async -> Bool {
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -406,8 +412,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 waitToken &+= 1
                 let token = waitToken
                 waiter = continuation
-                Task { @MainActor [weak self] in
-                    try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                timeoutTask = Task { @MainActor [weak self] in
+                    do { try await Task.sleep(for: .seconds(timeout)) } catch { return }
                     self?.finishWait(token: token, rendered: false)
                 }
             }
@@ -420,6 +426,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private func finishWait(token: Int?, rendered: Bool) {
         guard let waiter, token == nil || token == waitToken else { return }
         self.waiter = nil
+        timeoutTask?.cancel()
+        timeoutTask = nil
         waiter.resume(returning: rendered)
     }
 
@@ -452,7 +460,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             height: CVPixelBufferGetHeight(buffer),
             bitsPerComponent: 8,
             bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
-            space: CGColorSpaceCreateDeviceRGB(),
+            space: bitmapSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         ) else { return }
         // UIKit 좌표(왼쪽 위 원점)로 뒤집는다.
@@ -461,13 +469,13 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         UIGraphicsPushContext(context)
         defer { UIGraphicsPopContext() }
         let bounds = CGRect(origin: .zero, size: size)
-        UIColor(Color(hex: style.backgroundHex)).setFill()
+        backgroundColor.setFill()
         UIRectFill(bounds)
         // 같은 카메라에서 완전히 그린 배경만 재사용한다. 주석과 동작은 매번 합성한다.
         if let fixedBackground {
-            UIImage(cgImage: fixedBackground, scale: scale, orientation: .up).draw(in: bounds)
+            fixedBackground.draw(in: bounds)
         } else if mapView?.drawHierarchy(in: bounds, afterScreenUpdates: true) == true, cameraReady {
-            fixedBackground = context.makeImage()
+            fixedBackground = context.makeImage().map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
         }
         if let overlay, let mapView {
             overlay.drawBelowMarker(atSecond: videoSeconds, mapView: mapView, size: size, context: context)
@@ -516,7 +524,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     }
 
     /// 공유되는 영상이라 지도 출처를 화면에 직접 넣는다(지도 출처 단추는 영상에 나오지 않는다).
-    private func drawAttribution() {
+    private lazy var attributionImage: UIImage = {
         let text = "© OpenFreeMap © OpenMapTiles © OpenStreetMap" as NSString
         let attributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 8, weight: .medium),
@@ -530,7 +538,16 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             }(),
         ]
         let textSize = text.size(withAttributes: attributes)
-        text.draw(at: CGPoint(x: 8, y: size.height - textSize.height - 6), withAttributes: attributes)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        let canvas = CGSize(width: ceil(textSize.width) + 12, height: ceil(textSize.height) + 12)
+        return UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
+            text.draw(at: CGPoint(x: 6, y: canvas.height - textSize.height - 6), withAttributes: attributes)
+        }
+    }()
+
+    private func drawAttribution() {
+        attributionImage.draw(at: CGPoint(x: 2, y: size.height - attributionImage.size.height))
     }
 
     private func drawOverlayStickman(_ overlay: MapHomePlaybackVideoOverlay, mapView: MLNMapView, videoSeconds: Double) {

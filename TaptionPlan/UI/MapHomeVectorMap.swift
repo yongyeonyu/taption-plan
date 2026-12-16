@@ -330,15 +330,16 @@ struct MapHomeVectorMap: UIViewRepresentable {
         func applyPlaybackFrame(_ frame: MapHomePlaybackDriverFrame) {
             guard let mapView, mapView.bounds.width > 0, let coordinate = frame.coordinate else { return }
             let camera = mapView.camera
-            mapView.setCamera(
-                MLNMapCamera(
-                    lookingAtCenter: coordinate,
-                    altitude: frame.cameraDistance,
-                    pitch: camera.pitch,
-                    heading: camera.heading
-                ),
-                animated: false
-            )
+            // 정지 중에도 발자국 공개 시각은 바뀐다. 동일한 카메라 명령만 건너뛴다.
+            if abs(camera.centerCoordinate.latitude - coordinate.latitude) > 1e-9 ||
+                abs(camera.centerCoordinate.longitude - coordinate.longitude) > 1e-9 ||
+                abs(camera.altitude - frame.cameraDistance) > 0.01 {
+                mapView.setCamera(
+                    MLNMapCamera(lookingAtCenter: coordinate, altitude: frame.cameraDistance,
+                                 pitch: camera.pitch, heading: camera.heading),
+                    animated: false
+                )
+            }
             parent.onPlaybackStickmanPoint(mapView.convert(coordinate, toPointTo: mapView))
             let now = ProcessInfo.processInfo.systemUptime
             let publishes = now - lastPlaybackViewportUptime >= Self.playbackViewportInterval

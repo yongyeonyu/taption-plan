@@ -195,32 +195,37 @@ extension MapHomeView {
         guard !Task.isCancelled, scenePhase == .active,
               Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate)
         else { return }
-        if let cached = await model.cachedPlanDayDataSnapshot(for: date) {
-            await refreshRouteReadings(
-                for: date,
-                preloadedDayData: cached,
-                isPreview: true
-            )
-            guard !Task.isCancelled,
-                  Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate)
-            else { return }
-            TaptionDiagnosticsLog.record(
-                "map_cached_projection_ready",
-                fields: ["duration_ms": String(Int((
-                    ProcessInfo.processInfo.systemUptime - loadStartedAt
-                ) * 1_000))]
-            )
+        if let verified = await model.verifiedHistorySnapshot(for: date) {
+            let mapCache = await loadMapDayCache(for: date)
+            guard !Task.isCancelled, scenePhase == .active,
+                  Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
+            applyInitialMapFocusIfNeeded()
+            await refreshRouteReadings(for: date, preloadedDayData: verified, cachedMapDay: mapCache)
+            return
         }
-        guard !Task.isCancelled else { return }
+        // 원본 조회부터 시작한다. 빨리 끝난 날짜는 이전 자료로 경로와 시간표를 두 번 그리지 않는다.
         async let dayData = model.planDayDataSnapshot(
             for: date,
             forceReload: false,
             reuseVerifiedHistory: true, refreshRawReadings: true
         )
-        prepareRouteProjectionReadings()
-        refreshRouteProjection()
-        focusMapIfNeeded()
-        refreshTimeRailSegments()
+        let cached = await model.cachedPlanDayDataSnapshot(for: date)
+        let previewTask = Task { @MainActor in
+            guard let cached else { return }
+            if date < Calendar.current.startOfDay(for: .now) {
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+            }
+            guard !Task.isCancelled, scenePhase == .active,
+                  Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
+            await refreshRouteReadings(for: date, preloadedDayData: cached, isPreview: true)
+        }
+        defer { previewTask.cancel() }
+        if cached == nil {
+            prepareRouteProjectionReadings()
+            refreshRouteProjection()
+            focusMapIfNeeded()
+            refreshTimeRailSegments()
+        }
         let mapCacheStartedAt = ProcessInfo.processInfo.systemUptime
         let cachedMapDay = await loadMapDayCache(for: date)
         let mapCacheDuration = ProcessInfo.processInfo.systemUptime
@@ -231,11 +236,15 @@ extension MapHomeView {
                   date,
                   inSameDayAs: model.selectedDate
               ) else { return }
-        refreshTimeRailSegments()
         let snapshotWaitStartedAt = ProcessInfo.processInfo.systemUptime
+        let completed = await dayData
+        previewTask.cancel()
+        await previewTask.value
+        guard !Task.isCancelled, scenePhase == .active,
+              Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
         await refreshRouteReadings(
             for: date,
-            preloadedDayData: await dayData,
+            preloadedDayData: completed,
             cachedMapDay: cachedMapDay
         )
         TaptionDiagnosticsLog.record(

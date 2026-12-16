@@ -153,10 +153,12 @@ enum MapHomePlaybackProbe {
     static var inBody = false
     private static var minuteReaders: [String: Int] = [:]
 
+    // 호출 스택 수집은 화면 스레드를 막으므로 명시적인 진단 실행에만 허용한다.
+    private static let tracesReaders = ProcessInfo.processInfo.arguments.contains("-tracePlaybackReaders")
     private static var readCounter = 0
 
     static func noteMinuteRead() {
-        guard isActive, inBody else { return }
+        guard tracesReaders, isActive, inBody else { return }
         // 호출 위치를 매번 적으면 추적 자체가 재생을 망친다(callStackSymbols가 한 번에 ~10ms). 25번에 한 번만 센다.
         readCounter &+= 1
         guard readCounter.isMultiple(of: 25) else { return }

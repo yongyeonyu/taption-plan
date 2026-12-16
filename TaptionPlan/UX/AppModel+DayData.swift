@@ -460,6 +460,26 @@ extension AppModel {
         )
     }
 
+    /// 같은 자료로 완성한 과거 하루만 미리 보기와 재투영을 생략한다.
+    func verifiedHistorySnapshot(for date: Date) async -> PlanDayDataSnapshot? {
+        let day = Calendar.autoupdatingCurrent.startOfDay(for: date)
+        let revision = dayProjectionRevision
+        let zone = TimeZone.current.identifier
+        guard isBootstrapped, isHistoryComplete, acceptsDataMutation(),
+              day < Calendar.autoupdatingCurrent.startOfDay(for: .now),
+              let dayLoadCoordinator, let sensorService,
+              let cached = daySourceFingerprintCache.value(for: day), cached.revision == revision,
+              let fingerprint = cached.value else { return nil }
+        do {
+            let stamp = try await PlanDayLoadCoordinator.ReadStamp(
+                sensor: sensorService.changeStamp(), watch: dayDatabase?.changeStamp(),
+                revision: revision, zone: zone)
+            guard acceptsDataMutation(), revision == dayProjectionRevision,
+                  zone == TimeZone.current.identifier else { return nil }
+            return dayLoadCoordinator.verifiedHistory(day: day, fingerprint: fingerprint, stamp: stamp)
+        } catch { return nil }
+    }
+
     func cachedPlanDayDataSnapshot(for date: Date) async -> PlanDayDataSnapshot? {
         let generation = dataDeletionGeneration
         guard acceptsDataMutation(), let dayLoadCoordinator else { return nil }

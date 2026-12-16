@@ -1,3 +1,4 @@
+import TaptionPlanStore
 import XCTest
 import CoreLocation
 import WatchConnectivity
@@ -2450,6 +2451,37 @@ final class SensorDayStoreTests: XCTestCase {
 
         XCTAssertEqual(returnedCount, 30)
         XCTAssertEqual(sensorLoadCount, 0)
+    }
+
+    @MainActor
+    func testVerifiedHistoryRequiresMatchingSourceAndBothDatabases() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let sensor = try TaptionStoreV2(url: directory.appendingPathComponent("sensor"))
+        let watch = try TaptionStoreV2(url: directory.appendingPathComponent("watch"))
+        let coordinator = PlanDayLoadCoordinator()
+        let day = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let stamp = try await PlanDayLoadCoordinator.ReadStamp(
+            sensor: sensor.changeStamp(), watch: watch.changeStamp(), revision: 1, zone: "UTC")
+        _ = await coordinator.load(day: day, source: .empty, sourceRevision: 1,
+            sourceFingerprint: "source", sensorLoader: { _ in
+                SensorReadingsLoadResult(readings: [], isComplete: true)
+            }, readStamp: stamp, forceReload: true)
+        XCTAssertNotNil(coordinator.verifiedHistory(day: day, fingerprint: "source", stamp: stamp))
+        XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "other", stamp: stamp))
+        XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source",
+            stamp: .init(sensor: stamp.sensor, watch: stamp.watch, revision: 1, zone: "Other")))
+        XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source",
+            stamp: .init(sensor: stamp.sensor, watch: stamp.watch, revision: 2, zone: "UTC")))
+        try await watch.appendImmutableReadings([SensorReading(timestamp: day, stepCount: 1)])
+        let newWatch = try await watch.changeStamp()
+        XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source",
+            stamp: .init(sensor: stamp.sensor, watch: newWatch, revision: 1, zone: "UTC")))
+        try await sensor.appendImmutableReadings([SensorReading(timestamp: day, stepCount: 1)])
+        let newSensor = try await sensor.changeStamp()
+        XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source",
+            stamp: .init(sensor: newSensor, watch: stamp.watch, revision: 1, zone: "UTC")))
+        coordinator.invalidate(day: day)
+        XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source", stamp: stamp))
     }
 
     @MainActor

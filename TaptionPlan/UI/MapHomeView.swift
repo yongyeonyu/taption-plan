@@ -568,7 +568,16 @@ struct MapHomeView: View {
         self._proAccess = Bindable(proAccess)
         self.onInitialDataReady = onInitialDataReady
         _selectedScope = State(initialValue: .day)
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-demoDay") {
+            _timeRailSegments = State(initialValue: MapHomeTimeRailSegmentEngine.segments(
+                from: model.snapshot.actuals, travel: model.snapshot.travel, on: model.selectedDate))
+        } else {
+            _timeRailSegments = State(initialValue: [])
+        }
+        #else
         _timeRailSegments = State(initialValue: [])
+        #endif
         _cachedWeatherContexts = State(initialValue: MapHomeWeatherDisplayCache.initial(model.snapshot.weather))
     }
 
