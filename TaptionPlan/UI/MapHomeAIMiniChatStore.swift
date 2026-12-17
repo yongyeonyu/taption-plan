@@ -17,7 +17,9 @@ enum MapHomeAIMiniChatStore {
             AssistantCommandGateway.SessionTracker.clear(in: defaults)
             return
         }
-        if let data = try? JSONEncoder().encode(Array(lines.suffix(lineLimit))) { defaults.set(data, forKey: linesKey) }
+        var recent = Array(lines.suffix(lineLimit))
+        for index in recent.indices.dropLast() { recent[index].visit = nil }
+        if let data = try? JSONEncoder().encode(recent) { defaults.set(data, forKey: linesKey) }
     }
 
     static func activeSessionID(now: Date = .now, _ defaults: UserDefaults = .standard) -> String? {

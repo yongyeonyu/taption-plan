@@ -159,3 +159,26 @@ test("문서 수 상한: 동시에 들어온 새 문서가 확인을 함께 지�
   assert.equal(collection.rows.has("o1:b"), false);
   assert.equal(collection.rows.size, 2);
 });
+
+test("묶음 색인에서 원문은 저장하지 않고 소유자가 다른 문서는 건드리지 않는다", async () => {
+  const { batchRoute, catalogRoute } = await import("../src/search-store.js");
+  const rows = [], ctx = { env: {}, master: "owner", now: 123 };
+  const open = async () => ({
+    index: async row => rows.push(row),
+    catalog: async owner => rows.filter(r => r.ownerHash === owner).map(r => r.docId),
+    remove: async (owner, ids) => { for (const r of rows) if (r.ownerHash === owner && ids.includes(r.docId)) rows.splice(rows.indexOf(r), 1); },
+  });
+  const id = "v1-" + "a".repeat(48);
+  const body = { documents: [{ docId: id, day: "2026-11-11", kind: "memos", text: "가상 자료" }] };
+  let calls = 0;
+  const embed = async () => { calls++; return Response.json({ vectors: [vector()] }); };
+  assert.equal((await batchRoute(ctx, body, embed, open)).status, 200);
+  assert.equal(calls, 1);
+  assert.equal(rows[0].text, undefined);
+  await catalogRoute({ ...ctx, master: "other" }, { remove: [id] }, open);
+  assert.equal(rows.length, 1);
+  await catalogRoute(ctx, { remove: [id] }, open);
+  assert.equal(rows.length, 0);
+  assert.equal((await batchRoute(ctx, { documents: Array(33).fill(body.documents[0]) }, embed, open)).status, 422);
+  assert.equal(calls, 1);
+});

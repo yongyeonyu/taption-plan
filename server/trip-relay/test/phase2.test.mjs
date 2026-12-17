@@ -330,11 +330,11 @@ test("MCP initialize, tools/list per scope, notifications and JSON-RPC errors", 
   const all = (await mcp(env, rpc("tools/list"), writer)).body.result.tools.map((t) => t.name);
   // 등록부(actions.js)의 동작은 도구가 저절로 생긴다(ACT1114A07).
   assert.deepEqual(all.filter((name) => !registry.tools().some((tool) => tool.name === name)).sort(), ["add_category", "add_expense", "add_goal", "add_memo", "add_own_account", "add_payment_rule", "add_place", "add_schedule", "add_trip", "add_trip_stop", "ask_user", "classify_unconfirmed", "complete_ai_task", "delete_goal", "delete_inbox_item", "delete_memo", "delete_payment_rule", "delete_place", "delete_rule", "delete_schedule", "delete_trip", "delete_trip_stop",
-    "end_conversation", "get_activity", "get_ai_tasks", "get_answers", "get_app_state", "get_command_results", "get_polish_requests", "get_rules", "get_summary", "get_trip", "get_trip_compare", "hide_record", "list_actions", "list_trips", "merge_records", "open_screen", "put_rules", "remove_own_account", "request_approval", "resolve_place_suggestion", "resolve_review", "run_action", "send_trip_plan", "set_bubble", "set_budget", "set_calendar_title_detail", "set_car_audio", "set_display_option", "set_language",
+    "end_conversation", "get_activity", "get_ai_tasks", "get_answers", "get_app_state", "get_command_results", "get_polish_requests", "get_rules", "get_summary", "get_trip", "get_trip_compare", "hide_record", "list_actions", "list_trips", "merge_records", "open_screen", "put_rules", "remove_own_account", "request_approval", "resolve_place_suggestion", "resolve_review", "run_action", "search_records", "send_trip_plan", "set_bubble", "set_budget", "set_calendar_title_detail", "set_car_audio", "set_display_option", "set_language",
     "set_map_style", "set_rule_enabled", "set_setting", "set_theme", "set_travel_mode", "set_trip_budget", "set_trip_item_status", "update_activity", "update_category", "update_expense", "update_goal", "update_memo", "update_place", "update_record_time", "update_schedule",
     "update_sleep", "update_trip", "update_trip_stop"]);
   const read = (await mcp(env, rpc("tools/list"), reader)).body.result.tools;
-  assert.deepEqual(read.map((t) => t.name).sort(), ["end_conversation", "get_activity", "get_ai_tasks", "get_answers", "get_app_state", "get_command_results", "get_polish_requests", "get_rules", "get_summary", "get_trip", "get_trip_compare", "list_actions", "list_trips"]);
+  assert.deepEqual(read.map((t) => t.name).sort(), ["end_conversation", "get_activity", "get_ai_tasks", "get_answers", "get_app_state", "get_command_results", "get_polish_requests", "get_rules", "get_summary", "get_trip", "get_trip_compare", "list_actions", "list_trips", "search_records"]);
   // AIC1112A01: 상태를 바꾸는 둘은 읽기 전용으로 표시하지 않는다.
   assert.ok(read.every((t) => t.inputSchema.type === "object" && t.annotations.readOnlyHint === !["complete_ai_task", "end_conversation"].includes(t.name)));
   assert.equal((await mcp(env, rpc("resources/list"), reader)).body.error.code, -32601);
@@ -412,4 +412,22 @@ test("openapi.json is public, valid JSON and lists the AI routes with bearer aut
   assert.ok(doc.components.schemas.Command.properties.action.enum.includes("setTripItemStatus"));
   assert.deepEqual(dataNames(env), []);
   assert.equal((await handle(new Request("https://trip.bokkiyaw.com/openapi.json", { method: "POST" }), env)).status, 405);
+});
+
+test("검색은 읽기 권한으로 가능하고 색인·삭제는 소유자만 가능하다", async () => {
+  const { env } = await setup();
+  await register(env, standardKeys());
+  const date = "2026-11-10";
+  const expenses = [150000, 50000].map((amount, i) => ({ id: "e" + i, title: "가상 결제", category: "food", amount, kind: "expense", currency: "KRW", time: "12:00" }));
+  const saved = await handle(req("/activity", "POST", upload([day(date, {}, { expenses })])), env);
+  assert.equal(saved.status, 201);
+  const args = { from: date, to: date, kind: "expense", minimumKRW: 200000 };
+  const found = await (await handle(req("/activity/search", "POST", args, reader), env)).json();
+  assert.equal(found.total, 2);
+  assert.equal(found.items[0].dayTotalKRW, 200000);
+  for (const key of [reader, writer]) {
+    for (const path of ["/search/catalog", "/search/batch", "/search/erase"]) {
+      assert.equal((await handle(req(path, path.endsWith("erase") ? "DELETE" : "POST", {}, key), env)).status, 403);
+    }
+  }
 });

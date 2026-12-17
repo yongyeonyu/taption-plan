@@ -73,6 +73,13 @@ export function atlasStore(collection, { index = "bokki_search_vector", caps = n
   };
   return {
     id: "atlas",
+    async catalog(owner) {
+      const rows = await collection.find({ owner_hash: owner }, { projection: { doc_id: 1 } }).limit(SEARCH_CAPS.perUser).toArray();
+      return rows.map(row => row.doc_id);
+    },
+    async remove(owner, ids) {
+      await collection.deleteMany({ owner_hash: owner, doc_id: { $in: ids } });
+    },
     index: upsert, // 문서 1건 색인 = upsert(같은 문서 ID면 덮는다)
     upsert,
     async delete(ownerHash) {
@@ -196,6 +203,43 @@ export async function eraseSearch(ctx, open = openSearchStore) {
     console.warn(JSON.stringify({ search: "erase_failed", reason: searchFailure(error) }));
     return false;
   } finally { await store.close?.(); }
+}
+
+// 색인 목록에는 해시만 돌려준다. 기기에서 없어진 문서만 소유자 범위에서 제거한다.
+export async function catalogRoute(ctx, body, open = openSearchStore) {
+  const remove = body?.remove;
+  if (!Array.isArray(remove) || remove.length > 500 || !remove.every(id => typeof id === "string" && /^v1-[0-9a-f]{48}$/.test(id)))
+    return json({ error: "bad_ids" }, 422);
+  return withStore(ctx, open, { name: "atlas-catalog" }, async store => {
+    const owner = await searchOwner(ctx.master);
+    if (remove.length) await store.remove(owner, remove);
+    return json({ ids: await store.catalog(owner) }, 200);
+  });
+}
+
+// 한 번의 Voyage 요청과 Atlas 연결을 한 묶음이 공유한다. 원문은 저장소에 전달하지 않는다.
+export async function batchRoute(ctx, body, embed, open = openSearchStore) {
+  const rows = body?.documents;
+  if (!Array.isArray(rows) || rows.length < 1 || rows.length > 32 || rows.some(r =>
+    typeof r?.text !== "string" || r.text.length > 320 || typeof r.docId !== "string" ||
+    !/^v1-[0-9a-f]{48}$/.test(r.docId) || !SEARCH_KINDS.includes(r.kind) || typeof r.day !== "string" || !DAY.test(r.day)))
+    return json({ error: "bad_documents" }, 422);
+  const response = await embed(ctx, { texts: rows.map(r => r.text), inputType: "document" });
+  if (!response.ok) return response;
+  const { vectors } = await response.json();
+  if (!Array.isArray(vectors) || vectors.length !== rows.length) return closed();
+  return withStore(ctx, open, { name: "atlas-index", amount: rows.length }, async store => {
+    const ownerHash = await searchOwner(ctx.master);
+    let indexed = 0;
+    for (const [i, { docId, day, kind }] of rows.entries()) {
+      if (vectors[i] === null) continue;
+      if (!isVector(vectors[i])) return closed();
+      const saved = await store.index({ docId, day, kind, ownerHash, vector: vectors[i], updatedAt: ctx.now });
+      if (saved?.full) return full(saved.full);
+      indexed++;
+    }
+    return json({ indexed }, 200);
+  });
 }
 
 export async function indexRoute(ctx, body, open = openSearchStore) {

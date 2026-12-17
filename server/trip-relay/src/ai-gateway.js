@@ -471,6 +471,14 @@ export function shapeRecordQuery(raw) {
 
 /** RVQ1208A01: 내가 다녀온 때를 묻는데 장소 찾기로 온 검색은 기기 기록 찾기(activity list)로 바꾼다. 앱만 내 기록을 가진다. */
 export function visitAsRecords(search, userText = "") {
+  // 앱이 기기 기록을 조회하기 전에는 모델의 무근거 답을 그대로 확정하지 않는다.
+  if (!search) {
+    const match = userText.trim().match(/^(?:(?:나|내가|나는|저|제가|저는)\s+)?([가-힣a-zA-Z]{2,24}?)(?:에는|에|으로|로)?\s*언제\s*(?:갔|다녀왔|방문했)(?:었)?(?:어|지|니|나요|냐|냐고|어요|죠|더라)?[?!.？\s]*$/u);
+    if (match && !["거기","여기","어디","그때","우리","내가","나는","지난달","지난주"].includes(match[1])) {
+      const keyword = match[1];
+      return { scope: "records", query: keyword, record: { kind: "activity", aggregation: "list", keyword } };
+    }
+  }
   if (!search || search.scope !== "places" || !userText || !PAST_VISIT.test(userText)) return search;
   const keyword = search.query.replace(VISIT_FILLER, "").trim() || search.query;
   return { scope: "records", query: keyword, record: { kind: "activity", aggregation: "list", keyword } };

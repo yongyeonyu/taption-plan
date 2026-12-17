@@ -708,3 +708,39 @@ export async function readResults(ctx) {
   const results = parse((await ctx.store.get(resultName(ctx))) ?? "[]", []);
   return Array.isArray(results) && results.length ? json({ results }, 200) : json(null, 204);
 }
+
+// 공유받은 일자만 한 번에 읽는다. 좌표나 원본 센서, 비공유 날짜는 검색하지 않는다.
+export async function searchRecords(ctx, args) {
+  const { from, to, query = "", kind = "all", minimumKRW = 0, offset = 0 } = args ?? {};
+  if (!isDate(from) || !isDate(to) || from > to || Date.parse(to) - Date.parse(from) > 30 * DAY_MS ||
+      typeof query !== "string" || query.length > 80 || !["all", "visit", "memo", "schedule", "expense", "activity"].includes(kind) ||
+      !Number.isFinite(minimumKRW) || minimumKRW < 0 || !Number.isSafeInteger(offset) || offset < 0)
+    return json({ error: "bad_search" }, 400);
+  const sync = await readSync(ctx);
+  if (sync?.shareLevel === "off") return json({ error: "sharing_off" }, 403);
+  const wanted = (await storedDays(ctx)).filter(d => d.date >= from && d.date <= to).reverse();
+  const texts = await ctx.store.getMany(wanted.map(d => d.name));
+  const terms = query.trim().normalize("NFC").toLowerCase().split(/\s+/);
+  const hits = [], covered = [];
+  for (const [i, text] of texts.entries()) {
+    const day = parse(text ?? "null", null), date = wanted[i].date;
+    if (!day || day.date !== date) continue;
+    covered.push(date);
+    const expenses = (day.expenses ?? []).filter(e => e.kind === "expense");
+    const amount = e => e.amountKRW ?? (e.currency === "KRW" ? e.amount : null);
+    const total = expenses.reduce((sum, e) => sum + (amount(e) ?? 0), 0);
+    if (total < minimumKRW) continue;
+    function add(type, title, time, extra = {}) {
+      if ((kind !== "all" && type !== kind) || typeof title !== "string") return;
+      const flat = title.normalize("NFC").toLowerCase().replace(/\s/g, "");
+      if (terms.every(term => flat.includes(term))) hits.push({ date, kind: type, title: title.slice(0, 160), time, ...extra });
+    }
+    if (sync?.shareLevel === "visits") for (const v of day.visits ?? []) add("visit", v.place, v.start);
+    for (const m of day.memos ?? []) add("memo", m.text, m.time);
+    for (const p of day.plans ?? []) add("schedule", p.title, p.start);
+    for (const r of day.records ?? []) add("activity", r.title, r.start);
+    for (const e of expenses) add("expense", e.title, e.time, { amountKRW: amount(e), dayTotalKRW: total });
+  }
+  return json({ covered, sync, total: hits.length, items: hits.slice(offset, offset + 50),
+    nextOffset: hits.length > offset + 50 ? offset + 50 : null }, 200);
+}

@@ -32,6 +32,12 @@ struct TaptionStoreScanIndexTests {
         let values = (1...3).map(TaptionStoreV2PackageTests.reading)
         _ = try await store.upsertReadings(values)
         let from = values[0].timestamp.timeIntervalSince1970
+        let first = try await store.nextReadingDate(from: .distantPast, through: values[0].timestamp)
+        #expect(first == values[0].timestamp)
+        let points = try await store.minuteLocations(from: values[0].timestamp, before: values[2].timestamp)
+        #expect(points.count == 2)
+        #expect(points.first?.latitude == values[0].point?.latitude)
+        #expect(points.first?.longitude == values[0].point?.longitude)
         let stats = try await store.rangeStats(from: from, to: from + 3_600)
         #expect(stats.readings == 3)
         #expect(try await store.dayRanges().count == 1)

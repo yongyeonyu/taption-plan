@@ -30,7 +30,11 @@ enum MapHomeRecordSearch {
     static let perSection = 3
     static let minimumQuery = 1
 
-    /// 검색 목록 높이에 들어갈 줄 수: 칸마다 제목 1줄 + 결과, 「여행 팩·도시」 칸(결과가 있을 때만), [AI에게 물어보기] 줄.
+    static func sameNameVisit(_ names: [String?], sections: [Section]) -> Hit? {
+        let normalized = Set(names.compactMap { $0 }.map { tokens($0).joined() }.filter { $0.count >= 2 })
+        return sections.first { $0.kind == .visit }?.hits.first { normalized.contains(tokens($0.title).joined()) }
+    }
+
     static func rowCount(sections: [Section], tripHits: Int, showsAskAI: Bool) -> Int {
         sections.reduce(0) { $0 + $1.hits.count + 1 } + (tripHits > 0 ? tripHits + 1 : 0) + (showsAskAI ? 1 : 0)
     }

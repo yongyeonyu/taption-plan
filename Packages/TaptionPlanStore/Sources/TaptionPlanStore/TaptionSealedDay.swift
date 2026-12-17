@@ -50,6 +50,8 @@ public struct TaptionSealedDay: Codable, Hashable, Sendable {
     public var lastReadingAt: Date?
     /// 단순화한 경로. `[위도0, 경도0, 위도1-위도0, …]`(1e-7도 정수) 순서의 델타 배열이다.
     public var polyline: [Int32]
+    /// 기기 전용 파생 색인. 예전 요약은 경로에서 계산한다.
+    public var routeRegionsV1: [String]?
     public var weather: TaptionSealedWeather?
     public var memoCount: Int
     public var actualCount: Int

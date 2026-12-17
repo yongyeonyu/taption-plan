@@ -362,12 +362,15 @@ extension AppModel {
         guard PlanDayRecalculationPolicy.canSeal(
             day: start, now: now, isComplete: snapshot.isComplete, calendar: calendar
         ) else { return }
-        guard let digest = sealedDigest(from: snapshot, now: now) else { return }
+        guard var digest = sealedDigest(from: snapshot, now: now) else { return }
         if let existing = sealedDays[start],
            existing.version == digest.version,
            existing.sourceFingerprint == digest.sourceFingerprint {
             return
         }
+        let previous = sealedDays[start]?.sealedAt
+        digest.routeRegionsV1 = await StayRegionIndex.indexedRegions(digest)
+        guard !Task.isCancelled, hasCurrentDataGeneration, sealedDays[start]?.sealedAt == previous else { return }
         do {
             try await daySealStore.upsertSealedDays([digest])
             sealedDays[start] = digest

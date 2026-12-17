@@ -148,3 +148,35 @@ extension TaptionStoreV2 {
         sqlite3_exec(db, "ANALYZE sqlite_schema", nil, nil, nil)
     }
 }
+
+extension TaptionStoreV2 {
+    /// 시각 색인으로 다음 기록일을 찾고, 경로 요약이 없는 날만 분 단위로 읽는다.
+    public func nextReadingDate(from start: Date, through end: Date) throws -> Date? {
+        let db = try handle()
+        let stmt = try prepare(db, "SELECT ts FROM readings WHERE ts >= ? AND ts <= ? ORDER BY ts LIMIT 1")
+        defer { sqlite3_finalize(stmt) }
+        bind(stmt, 1, .real(start.timeIntervalSince1970))
+        bind(stmt, 2, .real(end.timeIntervalSince1970))
+        guard try nextRow(db, stmt) else { return nil }
+        return Date(timeIntervalSince1970: sqlite3_column_double(stmt, 0))
+    }
+
+    public func minuteLocations(from start: Date, before end: Date) throws -> [(latitude: Double, longitude: Double)] {
+        let db = try handle()
+        // SQLite의 단일 MIN은 같은 행의 좌표 쌍을 돌려준다.
+        let stmt = try prepare(db, """
+            SELECT MIN(ts), lat, lon FROM readings
+            WHERE ts >= ? AND ts < ? AND lat IS NOT NULL AND lon IS NOT NULL
+            GROUP BY CAST(ts / 60 AS INTEGER)
+            """)
+        defer { sqlite3_finalize(stmt) }
+        bind(stmt, 1, .real(start.timeIntervalSince1970))
+        bind(stmt, 2, .real(end.timeIntervalSince1970))
+        var points: [(Double, Double)] = []
+        while try nextRow(db, stmt) {
+            try Task.checkCancellation()
+            points.append((sqlite3_column_double(stmt, 1), sqlite3_column_double(stmt, 2)))
+        }
+        return points
+    }
+}

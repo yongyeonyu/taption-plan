@@ -19,7 +19,7 @@ import { trainDailyBudget, trainsSchedule } from "./trains.js";
 import { busDailyBudget, busesSchedule } from "./buses.js";
 import * as algolia from "./algolia.js";
 import { embedRoute, rerankRoute } from "./voyage.js";
-import { deleteIndexRoute, indexRoute, queryRoute } from "./search-store.js";
+import { batchRoute, catalogRoute, deleteIndexRoute, indexRoute, queryRoute } from "./search-store.js";
 import { adminUsageRoute, meteredFetch, meteredResponse, reportRoute } from "./api-usage.js";
 import { SNAPSHOT_CRON, creditsRoute, runCreditSnapshot } from "./credits.js";
 import { converseRoute } from "./assist.js";
@@ -434,6 +434,7 @@ const ROUTES = {
     POST: ["master", withBody(store.saveActivity)],
     DELETE: ["master", (request, ctx) => store.deleteActivity(ctx)],
   },
+  "/activity/search": { POST: ["read", withBody(store.searchRecords)] },
   "/activity/summary": {
     GET: ["read", (request, ctx) => store.readSummary(ctx, query(request, "range"), query(request, "end"))],
   },
@@ -635,6 +636,10 @@ const ROUTES = {
     POST: ["master", withBody(rerankRoute)],
   },
   // QTA1124A01 18절: 서버 의미 검색 저장(Atlas M0, 어댑터 search-store.js). 유료·베타만, 무료는 403 pro_required. 끄기 = DELETE(그 소유자 문서 전부).
+  "/search/catalog": { POST: ["master", proSearch(withBody(catalogRoute))] },
+  "/search/batch": { POST: ["master", proSearch(withBody((ctx, body) => batchRoute(ctx, body, embedRoute)))] },
+  // 플랜 만료 뒤에도 소유자가 색인을 지울 수 있어야 한다.
+  "/search/erase": { DELETE: ["master", (request, ctx) => deleteIndexRoute(ctx)] },
   "/search/index": {
     POST: ["master", proSearch(withBody(indexRoute))],
     DELETE: ["master", proSearch((request, ctx) => deleteIndexRoute(ctx))],

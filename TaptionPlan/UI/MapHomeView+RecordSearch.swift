@@ -26,7 +26,11 @@ extension MapHomeView {
     /// 공용 검색에 보낼 검색어. 목록 결과(검색 단추)를 보고 있거나 입력 중이 아니면 비운다.
     var tripSearchQuery: String {
         guard isMapSearchFocused, mapSearchResults.isEmpty else { return "" }
-        return mapSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = mapSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !MapHomeRecordSearch.looksLikeQuestion(text), !text.hasPrefix("의미 검색"),
+              !text.lowercased().hasPrefix("semantic search"), ServerSearchFilter.sendable(text),
+              AssistantRecordQueryEngine.visitKeyword(text) == nil, AssistantRecordQueryEngine.LocalQuestion.parse(text) == nil else { return "" }
+        return text
     }
 
     var visibleTripSearchHits: [TripPublicSearchHit] { tripSearchHits.visible(for: tripSearchQuery) }
@@ -51,10 +55,16 @@ extension MapHomeView {
         return (language == .korean ? korean ?? local : local ?? korean) ?? hit.city
     }
 
+    private func tripSearchBadge(_ hit: TripPublicSearchHit) -> String {
+        let sameName = MapHomeRecordSearch.sameNameVisit([hit.nameKo, hit.name], sections: recordSearchSections)
+        return sameName.map { language.text("같은 이름의 방문 기록", "Same name in visits") + " · " + $0.date.formatted(date: .abbreviated, time: .omitted) }
+            ?? language.text("여행 팩", "Trip pack")
+    }
+
     /// 좌표가 있는 팩 항목만 누를 수 있다(지도에 핀). 도시 문서는 보이기만 한다(팩 상세 화면은 아직 없음).
     func tripSearchRow(_ hit: TripPublicSearchHit) -> some View {
         let detail = [hit.isCity ? hit.country : hit.area, hit.category].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-        let badge = language.text("여행 팩", "Trip pack")
+        let badge = tripSearchBadge(hit)
         return Button {
             openTripSearchHit(hit)
         } label: {
@@ -88,7 +98,7 @@ extension MapHomeView {
         guard let lat = hit.lat, let lng = hit.lng else { return }
         let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lng)
         guard CLLocationCoordinate2DIsValid(coordinate) else { return }
-        let badge = language.text("여행 팩", "Trip pack")
+        let badge = tripSearchBadge(hit)
         let detail = [hit.area, hit.category].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         selectSearchResult(MapHomeSearchResult(title: tripSearchTitle(hit), subtitle: detail.isEmpty ? badge : badge + " · " + detail, coordinate: coordinate))
     }

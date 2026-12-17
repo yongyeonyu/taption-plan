@@ -110,6 +110,18 @@ extension MapHomeView {
                 // 서버 결과 좌표는 저장하지 않고 이번 표시에만 쓴다.
                 selectSearchResult(MapHomeSearchResult(title: place.name, subtitle: place.address ?? place.category ?? "",
                                                        coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng), isLiveOnly: true))
+            }, onOpenDay: { day, playback in
+                isAIChatPresented = false
+                model.selectedDate = day
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard model.selectedDate == day, !model.isAppLocked, scenePhase == .active else { return }
+                    if playback { startDayPlayback(); return }
+                    await loadPhotoMoments(asksPermission: true)
+                    guard model.selectedDate == day, !model.isAppLocked,
+                          let photo = browsablePhotos.first(where: { Calendar.current.isDate($0.capturedAt, inSameDayAs: day) }) else { return }
+                    photoBrowserSelection = MapHomePhotoBrowserSelection(startID: photo.id)
+                }
             }, onOpenAIConnections: {
                 isAIChatPresented = false
                 Task { @MainActor in

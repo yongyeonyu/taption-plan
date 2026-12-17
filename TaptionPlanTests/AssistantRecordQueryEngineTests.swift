@@ -219,7 +219,135 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         XCTAssertEqual(seoul.items.map(\.title), ["가짜 서울 가게", "서울특별시"], "머문 곳으로 찾은 날은 그 이름과 시각 그대로")
         XCTAssertEqual(seoul.items.first?.time, "10:00")
         XCTAssertEqual(AssistantRecordQueryEngine.sentence(result, query: .init(kind: .activity, keyword: "천안"), language: .korean, calendar: calendar, now: now),
-                       "「천안」 기록 1건 — 10월 3일 천안시.")
+                       "「천안」 기록 1건 — 10월 3일 천안시 (이동 경로).")
+    }
+
+    func testVisitQuestionAndRepeatedQuestion() {
+        for text in ["나 가람에 언제 갔어", "나 가람에 언제 갔냐고", "가람 언제 갔었지?", "내가 가람에 언제 다녀왔어?"] {
+            XCTAssertEqual(AssistantRecordQueryEngine.visitKeyword(text), "가람")
+        }
+        for text in ["여기 언제 갔어", "다음주 가람에 언제 가", "나 가람에서 얼마 썼어", "지난달 가람에 언제 갔어"] {
+            XCTAssertNil(AssistantRecordQueryEngine.visitKeyword(text))
+        }
+        XCTAssertNil(StayRegionIndex.label(["나구"], in: "가나구"))
+        XCTAssertEqual(StayRegionIndex.label(["나구"], in: "나구광역시"), "나구광역시")
+    }
+
+    func testOvernightStayCountsEachDayButNotMidnightDeparture() {
+        var data = AssistantRecordQueryEngine.Sources()
+        data.stays = [PlaceStay(placeKey: "sample", displayName: "가람 숙소",
+            span: TimeSpan(start: at(12, 11, 18), end: at(12, 14, 0)), confidence: .high, point: nil)]
+        data.routeDays = [.init(dayStart: at(12, 13, 0), regions: ["가람시"])]
+        var query = AssistantRecordQuery(kind: .activity, keyword: "가람")
+        let result = AssistantRecordQueryEngine.run(query, sources: data, now: at(12, 17), calendar: calendar)
+        XCTAssertEqual(result.items.map(\.date), ["2026-12-13", "2026-12-12", "2026-12-11"])
+        XCTAssertNil(result.note)
+        query.from = "2026-12-12"
+        query.to = "2026-12-12"
+        XCTAssertEqual(AssistantRecordQueryEngine.run(query, sources: data, now: at(12, 17), calendar: calendar).items.map(\.date), ["2026-12-12"])
+    }
+
+    func testVisitFallbackChecksMissingDaysOnly() {
+        var data = AssistantRecordQueryEngine.Sources()
+        data.routeDays = [.init(dayStart: at(12, 13, 0), regions: ["가람시"])]
+        let found = AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: "가람"), sources: data,
+                                                     now: at(12, 14), calendar: calendar)
+        let missing = AssistantRecordQueryEngine.missingVisitDays(around: at(12, 13), found: found,
+                                                                   now: at(12, 14), calendar: calendar)
+        XCTAssertEqual(missing, [at(12, 11, 0), at(12, 12, 0), at(12, 14, 0)])
+    }
+
+    func testOnlyTheRelevantConsecutiveVisitIsUsed() {
+        let dates: Set<String> = ["2026-10-01", "2026-12-11", "2026-12-12", "2026-12-13"]
+        XCTAssertEqual(AssistantRecordQueryEngine.visitPeriod(dates, anchor: at(12, 12), calendar: calendar).count, 3)
+        XCTAssertEqual(AssistantRecordQueryEngine.visitPeriod(dates, anchor: at(10, 1), calendar: calendar), ["2026-10-01"])
+        XCTAssertEqual(AssistantRecordQueryEngine.visitPeriod(dates, anchor: at(12, 17), calendar: calendar).count, 3)
+        XCTAssertEqual(AssistantRecordQueryEngine.LocalQuestion.parse("1.5만원 이상 쓴 날"), .minimum(15000))
+    }
+
+    func testIndexedVisitSearchLatency() {
+        var data = AssistantRecordQueryEngine.Sources()
+        for n in 0..<365 {
+            var day = sealed(11, 1, steps: 0)
+            day.dayStart = calendar.date(byAdding: .day, value: -n, to: now)!
+            day.routeRegionsV1 = n % 10 == 0 ? ["가람시"] : ["다른시"]
+            data.sealedDays.append(day)
+        }
+        var durations: [Double] = []
+        for _ in 0..<30 {
+            let start = ProcessInfo.processInfo.systemUptime
+            data.routeDays = StayRegionIndex.routeDays(for: data.sealedDays)
+            let found = AssistantRecordQueryEngine.run(.init(kind: .activity, keyword: "가람"), sources: data, now: now, calendar: calendar)
+            durations.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
+            XCTAssertEqual(found.total, 37)
+        }
+        durations.sort()
+        print("VISIT_BENCH 365 p50_ms", durations[14], "p95_ms", durations[28])
+    }
+
+    func testSpendingThresholdAndFollowUp() async {
+        typealias Engine = AssistantRecordQueryEngine
+        XCTAssertEqual(Engine.LocalQuestion.parse("20만원 이상 쓴 날이 언제지?"), .minimum(200000))
+        XCTAssertEqual(Engine.LocalQuestion.parse("가람에서 커피 어디서 샀지?"), .related(place: "가람", kind: .coffee))
+        XCTAssertEqual(Engine.LocalQuestion.parse("그때 어디서 커피샀지?"), .related(place: nil, kind: .coffee))
+        let daily = await Engine.localResult(.minimum(38000), dates: [], sources: sources, now: now, calendar: calendar)
+        XCTAssertEqual(daily.items.map(\.date), ["2026-11-05"])
+        XCTAssertEqual(daily.items.first?.amountKRW, 38000)
+        let coffee = await Engine.localResult(.related(place: nil, kind: .coffee), dates: ["2026-11-02"], sources: sources, now: now, calendar: calendar)
+        XCTAssertEqual(coffee.items.map(\.place), ["가짜 카페"])
+        let memo = await Engine.localResult(.related(place: nil, kind: .memo), dates: ["2026-09-01"], sources: sources, now: now, calendar: calendar)
+        XCTAssertEqual(memo.total, 1)
+    }
+
+    @MainActor func testVisitContextReopensAndClears() throws {
+        typealias Engine = AssistantRecordQueryEngine
+        XCTAssertEqual(Engine.visitKeyword("가람광역시에 언제 갔어?"), "가람")
+        let context = Engine.VisitContext(keyword: "가람", dates: ["2026-11-01", "2026-11-02", "2026-11-05"],
+                                          anchor: at(11, 2), calendar: calendar)
+        XCTAssertEqual(context.index, 1)
+        XCTAssertEqual(context.dates, ["2026-11-01", "2026-11-02"])
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        MapHomeAIMiniChatStore.saveLines([.init(role: .assistant, text: "방문", visit: context)], defaults)
+        XCTAssertEqual(MapHomeAIMiniChatStore.lines(defaults).last?.visit, context)
+        MapHomeAIMiniChatStore.saveLines([], defaults)
+        XCTAssertTrue(MapHomeAIMiniChatStore.lines(defaults).isEmpty)
+    }
+
+    func testOnlyPaymentsInsideStay() async {
+        typealias Engine = AssistantRecordQueryEngine
+        var data = sources
+        data.stays = [stay("가람", 11, 5, 9)]
+        let result = await Engine.localResult(.related(place: nil, kind: .spending), dates: ["2026-11-05"],
+            sources: data, now: now, calendar: calendar, stayKeyword: "가람")
+        XCTAssertEqual(result.total, 1)
+        XCTAssertEqual(Engine.LocalQuestion.parse("그때 뭐 먹었지?"), .related(place: nil, kind: .food))
+    }
+
+    func testSemanticSampleRetainsHistory() async {
+        var data = AssistantRecordQueryEngine.Sources()
+        data.memos = (0..<3100).map { ActionMemo(occurredAt: now.addingTimeInterval(-86400 * Double($0)), kind: .idea, text: "가상 메모") }
+        let all = await PersonalSemanticIndex.candidates(data, calendar: calendar)
+        let sample = PersonalSemanticIndex.sample(all)
+        XCTAssertEqual(all.count, 3100)
+        XCTAssertEqual(Set(sample.map { $0.document.docId }).count, 3000)
+        XCTAssertEqual(sample.prefix(2400).map { $0.document.day }, all.prefix(2400).map { $0.document.day })
+        XCTAssertTrue(sample.contains { $0.document.day < all[2999].document.day })
+    }
+
+    func testStoredRegionsAndSemanticDocuments() async throws {
+        var day = sealed(11, 11, steps: 1)
+        day.routeRegionsV1 = ["가람시"]
+        let decoded = try JSONDecoder().decode(TaptionSealedDay.self, from: JSONEncoder().encode(day))
+        XCTAssertEqual(StayRegionIndex.routeDays(for: [decoded]).first?.regions, ["가람시"])
+        var data = AssistantRecordQueryEngine.Sources()
+        data.stays = [stay("가상 카페", 11, 2, 8)]
+        data.memos = [ActionMemo(occurredAt: now, kind: .idea, text: "차단 123456789")]
+        let docs = await PersonalSemanticIndex.candidates(data, calendar: calendar)
+        XCTAssertEqual(docs.map { $0.document.text }, ["가상 카페"])
+        XCTAssertEqual(docs.first?.document.docId.count, 51)
+        let hits = MapHomeRecordSearch.search("카페", plans: [], stays: data.stays, memos: [], ledger: [], language: .korean)
+        XCTAssertNotNil(MapHomeRecordSearch.sameNameVisit(["가상카페"], sections: hits))
+        XCTAssertNil(MapHomeRecordSearch.sameNameVisit(["다른카페"], sections: hits))
     }
 
     func testObjectParticleFollowsTheFinalConsonant() {

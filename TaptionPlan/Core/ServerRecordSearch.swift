@@ -3,7 +3,7 @@ import Foundation
 import TaptionAssistantKit
 
 // 서버 의미 검색(VYG1124A01, QTA1124A01 18절 대표 확정 2026-11-24 10:05). 유료·베타만, 설정 스위치(기본 꺼짐)를 켰을 때만 쓴다.
-// 지금 하는 일은 기록 질문 2단 검색(RQY1123A01)의 후보 순서 다시 매기기 하나다: 질문과 후보의 짧은 글(날짜·종류·제목·장소 이름·금액)을
+// 기본 동의는 후보 재정렬에만 쓴다: 질문과 후보의 짧은 글(날짜·종류·제목·장소 이름·금액)을
 // 중계 서버 `/search/rerank`로 보내 Voyage AI 리랭크 순서만 받는다. 후보에 없던 기록은 생기지 않고, 실패하면 기기 순서 그대로다.
 // 스위치가 꺼져 있거나 무료면 네트워크를 부르지 않는다.
 
@@ -96,8 +96,7 @@ protocol ServerSearchTransport {
     func rerank(query: String, documents: [String]) async -> [Int]?
 }
 
-/// 서버 의미 색인(Atlas, QTA1124A01 18-6)이 들어올 자리. 지금 서버 저장소는 닫혀 있어(`/search/index` 503 `search_unavailable`)
-/// 앱은 기록 벡터를 올리지 않고 `deleteAll`만 부른다. 색인기는 이 프로토콜의 `upsert`를 부르는 쪽으로 붙인다.
+/// 서버 의미 색인. 묶음 갱신은 별도 동의가 있을 때만 한다.
 @MainActor
 protocol ServerSearchIndexing {
     func upsert(_ document: ServerSearchIndexDocument) async -> Bool
@@ -133,10 +132,31 @@ struct RelayServerSearch: ServerSearchTransport, ServerSearchIndexing {
         return await send("/search/index", method: "POST", body: body)?.status == 200
     }
 
-    /// 503 `search_unavailable`(저장소가 아직 닫힘)·403(무료)은 서버에 이 기기 문서가 없다는 뜻이라 지운 것으로 본다.
+    private static var writes = 0
+    private static var syncing = false
+    private static var remainingBatches: Task<Void, Never>?
+
+    private static var cachedHits: (key: SHA256.Digest, ids: [String], until: Date)?
+    private static let resumeKey = "semanticResumeOwnerV1"
+    private var ownerHash: Data? {
+        env.defaults.string(forKey: AssistantRegistration.registeredKey).map { Data(SHA256.hash(data: Data($0.utf8))) }
+    }
+    var shouldResume: Bool {
+        allowed && ownerHash != nil && env.defaults.data(forKey: Self.resumeKey) == ownerHash
+    }
+
+    static func stopIndexing() {
+        remainingBatches?.cancel()
+        remainingBatches = nil
+    }
     func deleteAll() async -> Bool {
-        guard let status = await send("/search/index", method: "DELETE", body: nil)?.status else { return false }
-        return status == 200 || status == 403 || status == 503
+        Self.stopIndexing()
+        Self.cachedHits = nil
+        env.defaults.removeObject(forKey: Self.resumeKey)
+        while Self.writes > 0 {
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return false }
+        }
+        return await send("/search/erase", method: "DELETE", body: nil)?.status == 200
     }
 
     // 요청·답 모양(TDB1213A02). 답의 `index`는 소수로 와도 정수로 읽고, 읽지 못한 항목은 건너뛴다(예전과 같음).
@@ -245,5 +265,184 @@ extension AssistantRecordQueryEngine {
         let ordered = await rerank.order(question: question, items: wide.items, kind: wide.kind, day: day)
         result.items = Array(ordered.prefix(Result.maxItems))
         return result
+    }
+}
+
+// 기존 재정렬 동의와 분리한다. 사용자가 미니채팅에서 의미 검색을 요청할 때만 동기화한다.
+enum PersonalSemanticIndex {
+    static let enabledKey = "personalSemanticIndexV1"
+    static let pendingKey = "personalSemanticErasePending"
+    struct Document: Encodable, Sendable {
+        let docId: String
+        let kind: String
+        let day: String
+        let text: String
+    }
+    struct Candidate: Sendable {
+        let document: Document
+        let item: AssistantRecordResult.Item
+    }
+
+    static func safe(_ text: String) -> Bool {
+        ServerSearchFilter.sendable(text) && !AssistantActivityBuilder.isAddressLike(text)
+            && text.range(of: #"[+-]?\d{1,3}\.\d{3,}"#, options: .regularExpression) == nil
+    }
+
+    nonisolated static func sample(_ rows: [Candidate]) -> [Candidate] {
+        guard rows.count > 3000 else { return rows }
+        // 안정적인 해시 순서로 뽑아 새 기록 하나 때문에 과거 표본 전체가 교체되지 않게 한다.
+        return Array(rows.prefix(2400)) + rows.dropFirst(2400).sorted { $0.document.docId < $1.document.docId }.prefix(600)
+    }
+
+    @concurrent static func prepare(_ rows: [Candidate], owner: String, query: String) async -> ([Candidate], SHA256.Digest, [Candidate]) {
+        let key = SHA256.hash(data: Data(([owner, query] + rows.map { $0.document.docId }).joined(separator: "\u{0}").utf8))
+        let tokens = MapHomeRecordSearch.tokens(query)
+        let exact = rows.lazy.filter { MapHomeRecordSearch.matches(tokens, [$0.document.text]) }.prefix(10)
+        return (sample(rows), key, Array(exact))
+    }
+
+    @concurrent static func candidates(_ data: AssistantRecordQueryEngine.Sources, calendar: Calendar) async -> [Candidate] {
+        typealias Engine = AssistantRecordQueryEngine
+        var rows: [(AssistantRecordQuery.Kind, AssistantRecordResult.Item)] = []
+        for stay in data.stays where !stay.displayName.isEmpty {
+            rows.append((.activity, .init(date: Engine.dayText(stay.span.start, calendar), title: stay.displayName)))
+        }
+        for memo in data.memos where !memo.isSticker && ServerSearchFilter.sendable(memo.text) {
+            rows.append((.memos, .init(date: Engine.dayText(memo.occurredAt, calendar), title: memo.text)))
+        }
+        for kind in [AssistantRecordQuery.Kind.ledger, .schedule, .trips] {
+            let result = Engine.run(.init(kind: kind), sources: data, now: .now, calendar: calendar, limit: Int.max)
+            rows += result.items.map { (kind, $0) }
+        }
+        var seen = Set<String>(), result = [Candidate]()
+        for (kind, item) in rows.sorted(by: { $0.1.date > $1.1.date }) {
+            guard !Task.isCancelled else { break }
+            guard safe(item.title), item.title.utf8.count < 32768 else { continue }
+            let text = String(item.title.prefix(80))
+            let digest = SHA256.hash(data: Data("\(kind.rawValue)|\(item.date)|\(text)".utf8))
+            let id = "v1-" + digest.prefix(24).map { String(format: "%02x", $0) }.joined()
+            if seen.insert(id).inserted {
+                var local = item
+                local.title = text
+                result.append(Candidate(document: Document(docId: id, kind: kind.rawValue, day: item.date, text: text), item: local))
+            }
+        }
+        return result
+    }
+}
+
+extension RelayServerSearch {
+    private struct Catalog: Decodable { let ids: [String] }
+    private struct Embeddings: Decodable { let vectors: [[Float]?]? }
+    private struct Hits: Decodable {
+        struct Hit: Decodable { let docId: String }
+        let hits: [Hit]
+    }
+    private struct QueryBody: Encodable { let vector: [Float]; let topK: Int }
+    private struct EmbedBody: Encodable { let texts: [String]; let inputType: String }
+    private struct BatchAnswer: Decodable { let indexed: Int }
+
+    private var allowed: Bool {
+        !Task.isCancelled && AssistantAIConsent.current().cloud &&
+        ServerSearchSettings.isOn(AssistantQuotaStore.shared.load()) &&
+        UserDefaults.standard.bool(forKey: PersonalSemanticIndex.enabledKey) &&
+        !UserDefaults.standard.bool(forKey: PersonalSemanticIndex.pendingKey)
+    }
+
+    private func post<Body: Encodable, Answer: Decodable>(_ path: String, _ value: Body, as: Answer.Type) async -> Answer? {
+        guard allowed, let body = try? JSONEncoder().encode(value),
+              let reply = await send(path, method: "POST", body: body), reply.status == 200, allowed else { return nil }
+        return try? JSONDecoder().decode(Answer.self, from: reply.data)
+    }
+
+    private func uploadBatch(_ docs: [PersonalSemanticIndex.Document]) async -> Bool {
+        Self.writes += 1
+        defer { Self.writes -= 1 }
+        let reply = await post("/search/batch", ["documents": docs], as: BatchAnswer.self)
+        return reply?.indexed == docs.count
+    }
+
+    struct SemanticMatches {
+        let items: [AssistantRecordResult.Item]
+        let buildingIndex: Bool
+    }
+
+    func semantic(_ query: String, data: AssistantRecordQueryEngine.Sources) async -> SemanticMatches? {
+        await synchronize(query, data: data)
+    }
+
+    func resume(_ data: AssistantRecordQueryEngine.Sources) async {
+        guard shouldResume else { return }
+        _ = await synchronize(nil, data: data)
+    }
+
+    private func synchronize(_ request: String?, data: AssistantRecordQueryEngine.Sources) async -> SemanticMatches? {
+        let query = request ?? ""
+        guard allowed, !Self.syncing, request == nil || (query.count <= 200 && PersonalSemanticIndex.safe(query)) else { return nil }
+        guard let owner = env.defaults.string(forKey: AssistantRegistration.registeredKey) else { return nil }
+        Self.stopIndexing()
+        Self.syncing = true
+        defer { Self.syncing = false }
+        let all = await PersonalSemanticIndex.candidates(data, calendar: .current)
+        guard allowed else { return nil }
+        let (rows, cacheKey, exact) = await PersonalSemanticIndex.prepare(all, owner: owner, query: query)
+        guard allowed else { return nil }
+        guard owner == env.defaults.string(forKey: AssistantRegistration.registeredKey) else { return nil }
+        let local = Dictionary(uniqueKeysWithValues: rows.map { ($0.document.docId, $0.item) })
+        if request != nil, let cache = Self.cachedHits, cache.key == cacheKey, cache.until > .now {
+            let items = cache.ids.compactMap { id in local[id] ?? exact.first { $0.document.docId == id }?.item }
+            return .init(items: items, buildingIndex: false)
+        }
+        guard let catalog = await post("/search/catalog", ["remove": [String]()], as: Catalog.self) else { return nil }
+        let known = Set(catalog.ids)
+        let stale = known.filter { $0.hasPrefix("v1-") && local[$0] == nil }.sorted()
+        for i in stride(from: 0, to: stale.count, by: 500) {
+            guard owner == env.defaults.string(forKey: AssistantRegistration.registeredKey),
+                  await post("/search/catalog", ["remove": Array(stale[i...].prefix(500))], as: Catalog.self) != nil else { return nil }
+        }
+        let pending = rows.map(\.document).filter { !known.contains($0.docId) }
+        // 첫 묶음만 기다린다. 나머지는 분당 20회 제한을 공유하는 다른 기능에 여유를 남긴다.
+        let size = 32
+        guard allowed, owner == env.defaults.string(forKey: AssistantRegistration.registeredKey) else { return nil }
+        if pending.isEmpty { env.defaults.removeObject(forKey: Self.resumeKey) }
+        else { env.defaults.set(ownerHash, forKey: Self.resumeKey) }
+        guard !local.isEmpty else { return .init(items: [], buildingIndex: false) }
+        guard owner == env.defaults.string(forKey: AssistantRegistration.registeredKey) else { return nil }
+        if !pending.isEmpty, !(await uploadBatch(Array(pending.prefix(size)))) { return nil }
+        if pending.count > size {
+            Self.remainingBatches = Task { @MainActor in
+                for i in stride(from: size, to: pending.count, by: size) {
+                    do { try await Task.sleep(for: .seconds(6)) } catch { return }
+                    guard allowed, owner == env.defaults.string(forKey: AssistantRegistration.registeredKey),
+                          await uploadBatch(Array(pending[i...].prefix(size))) else { return }
+                }
+                if allowed, owner == env.defaults.string(forKey: AssistantRegistration.registeredKey) {
+                    env.defaults.removeObject(forKey: Self.resumeKey)
+                }
+            }
+        } else { env.defaults.removeObject(forKey: Self.resumeKey) }
+        guard request != nil, owner == env.defaults.string(forKey: AssistantRegistration.registeredKey) else { return nil }
+        guard let embedding = await post("/search/embed", EmbedBody(texts: [query], inputType: "query"), as: Embeddings.self),
+              let vectors = embedding.vectors, vectors.count == 1, let vector = vectors[0], vector.count == 1024,
+              let result = await post("/search/query", QueryBody(vector: vector, topK: 10), as: Hits.self) else { return nil }
+        // Atlas 색인 반영을 기다리는 동안 새 기록의 정확한 단어 일치도 함께 보여 준다.
+        var seen = Set<String>()
+        guard allowed, owner == env.defaults.string(forKey: AssistantRegistration.registeredKey) else { return nil }
+        var ids = [String]()
+        var items = [AssistantRecordResult.Item]()
+        for row in exact {
+            seen.insert(row.document.docId)
+            ids.append(row.document.docId)
+            items.append(row.item)
+        }
+        for hit in result.hits where items.count < 10 && seen.insert(hit.docId).inserted {
+            guard let item = local[hit.docId] else { continue }
+            ids.append(hit.docId)
+            items.append(item)
+        }
+        if pending.isEmpty {
+            Self.cachedHits = (cacheKey, ids, Date.now.addingTimeInterval(60))
+        }
+        return .init(items: items, buildingIndex: pending.count > size)
     }
 }

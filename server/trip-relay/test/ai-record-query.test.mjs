@@ -121,3 +121,12 @@ test("/ai/command 2차 왕복: 상류가 실패하면 1차를 되살려 다시 2
   o2.clock.now += 11 * 60_000;
   assert.equal((await ask(o2, command(old.text, { followUp: old.reqId, context: { recordResult: found } }))).status, 409);
 });
+
+test("모델이 검색 요청을 생략해도 방문일과 재질문은 기기 조회로 보낸다", async () => {
+  const { shapeResult } = await import("../src/ai-gateway.js");
+  for (const question of ["나 가람에 언제 갔어", "나 가람에 언제 갔냐고"]) {
+    const result = shapeResult({ reply: "기록이 없습니다." }, undefined, question);
+    assert.equal(result.search.scope, "records");
+    assert.equal(result.search.record.keyword, "가람");
+  }
+});

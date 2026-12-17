@@ -28,6 +28,133 @@ enum AssistantRecordQueryEngine {
     typealias Query = AssistantRecordQuery
     typealias Result = AssistantRecordResult
 
+    /// 기간이나 다른 조건이 붙은 질문은 기존 명령 해석기로 보낸다.
+    static func visitKeyword(_ text: String) -> String? {
+        let pattern = #"^\s*(?:(?:나|내가|나는|저|제가|저는)\s+)?([가-힣A-Za-z]{2,24}?)(?:에|에는|으로|로)?\s*언제\s*(?:갔|다녀왔|방문했)(?:었)?(?:어|지|니|나요|냐|냐고|어요|죠|더라)?[?!.？\s]*$"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range(at: 1), in: text) else { return nil }
+        var word = String(text[range])
+        for suffix in ["특별자치도", "특별자치시", "광역시", "특별시", "시"] where word.hasSuffix(suffix) && word.count >= suffix.count + 2 {
+            word.removeLast(suffix.count)
+            break
+        }
+        return ["거기", "여기", "어디", "그때", "우리", "내가", "나는", "지난달", "지난주"].contains(word) ? nil : word
+    }
+
+    static func missingVisitDays(around anchor: Date, found: Result, now: Date, calendar: Calendar) -> [Date] {
+        let known = Set(found.items.map(\.date))
+        return (-2...2).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: anchor)),
+                  day <= now, !known.contains(dayText(day, calendar)) else { return nil }
+            return day
+        }
+    }
+
+    /// 후속 질문의 ‘그때’는 선택한 날이 포함된 연속 구간, 없으면 가장 최근 구간이다.
+    static func visitPeriod(_ dates: Set<String>, anchor: Date, calendar: Calendar) -> Set<String> {
+        let selected = dayText(anchor, calendar)
+        guard let key = dates.contains(selected) ? selected : dates.max() else { return [] }
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, let center = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return [] }
+        var period: Set<String> = [key]
+        for step in [-1, 1] {
+            var cursor = center
+            while let next = calendar.date(byAdding: .day, value: step, to: cursor) {
+                let day = dayText(next, calendar)
+                guard dates.contains(day), period.insert(day).inserted else { break }
+                cursor = next
+            }
+        }
+        return period
+    }
+
+    struct VisitContext: Codable, Equatable, Sendable {
+        var keyword: String
+        var periods: [[String]]
+        var index: Int
+        var dates: Set<String> { periods.indices.contains(index) ? Set(periods[index]) : [] }
+
+        init(keyword: String, dates: Set<String>, anchor: Date, calendar: Calendar) {
+            self.keyword = keyword
+            periods = []
+            index = 0
+            var previous: String?
+            for key in dates.sorted(by: >) {
+                guard let date = Self.date(key, calendar) else { continue }
+                if previous != key { periods.append([]) }
+                periods[periods.count - 1].append(key)
+                if key == dayText(anchor, calendar) { index = periods.count - 1 }
+                previous = calendar.date(byAdding: .day, value: -1, to: date).map { dayText($0, calendar) }
+            }
+        }
+
+        static func date(_ key: String, _ calendar: Calendar) -> Date? {
+            let parts = key.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        }
+    }
+
+    enum LocalQuestion: Equatable, Sendable {
+        case minimum(Double)
+        case related(place: String?, kind: Related)
+        enum Related: Sendable { case coffee, spending, memo, food }
+
+        static func parse(_ text: String) -> Self? {
+            let t = text.filter { !$0.isWhitespace }.trimmingCharacters(in: CharacterSet(charactersIn: "?!.？"))
+            if let m = t.wholeMatch(of: #/^(?:하루에?|일일)?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:[.][0-9]{1,4})?)(만)?원이상(?:을)?(?:쓴|사용한|지출한)날(?:이|은)?(?:언제(?:지|야|였어|인가요)?)?$/#),
+               let n = Double(m.1.replacingOccurrences(of: ",", with: "")), n > 0 {
+                return .minimum(n * (m.2 == nil ? 1 : 10000))
+            }
+            if ["그때뭐먹었지", "그날뭐먹었지", "거기서뭐먹었지"].contains(t) { return .related(place: nil, kind: .food) }
+            guard let m = t.wholeMatch(of: #/^(그때|그날|거기서|[가-힣A-Za-z]{2,16}에서)(?:어디서)?(커피|카페|메모|지출|결제|얼마|쓴돈)(?:를|는|한|내역|가게|어디서|어디|얼마|했어|했지|샀지|샀어|먹었지|마셨지|썼어|썼지|보여줘|알려줘|찾아줘|있어|뭐였지|야)*$/#) else { return nil }
+            let place = m.1.hasSuffix("에서") ? String(m.1.dropLast(2)) : nil
+            return .related(place: place, kind: m.2 == "메모" ? .memo : ["커피","카페"].contains(String(m.2)) ? .coffee : .spending)
+        }
+    }
+
+    @concurrent static func localResult(_ question: LocalQuestion, dates: Set<String>, sources: Sources,
+                                         now: Date, calendar: Calendar, stayKeyword: String? = nil) async -> Result {
+        var data = sources
+        switch question {
+        case .minimum(let minimum):
+            var totals: [String: Double] = [:]
+            for entry in data.ledger where entry.kind == .expense && entry.canceledAt == nil && entry.transfer == nil && entry.occurredAt <= now {
+                if let amount = krw(entry) { totals[dayText(entry.occurredAt, calendar), default: 0] += amount }
+            }
+            let items = totals.filter { $0.value >= minimum }.sorted { $0.key > $1.key }.map {
+                Result.Item(date: $0.key, title: "하루 지출", amountKRW: $0.value)
+            }
+            return listing(Result(kind: .ledger, aggregation: .list, total: items.count), items, Result.maxItems)
+        case .related(_, let kind):
+            if kind == .memo {
+                data.memos = data.memos.filter { dates.contains(dayText($0.occurredAt, calendar)) }
+                return run(.init(kind: .memos), sources: data, now: now, calendar: calendar)
+            }
+            if let stayKeyword {
+                let keys = MapHomeRecordSearch.tokens(stayKeyword)
+                let regions = StayRegionIndex.regions(for: sources.stays)
+                let stays = sources.stays.filter { stay in
+                    let region = stay.point.flatMap { regions[StayRegionIndex.cellKey($0)] }
+                    return MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) ||
+                        region.flatMap { StayRegionIndex.label(keys, in: $0) } != nil
+                }
+                data.ledger = data.ledger.filter { entry in
+                    dates.contains(dayText(entry.occurredAt, calendar)) &&
+                    stays.contains { $0.span.start <= entry.occurredAt && entry.occurredAt < $0.span.end }
+                }
+            }
+            data.ledger = data.ledger.filter { entry in
+                guard kind != .food || entry.category == .food else { return false }
+                return
+                dates.contains(dayText(entry.occurredAt, calendar)) && (kind != .coffee || entry.category == .cafe ||
+                    ["커피", "카페", "coffee"].contains { entry.title.lowercased().contains($0) })
+            }
+            return run(.init(kind: .ledger, aggregation: kind == .spending ? .sum : .list), sources: data, now: now, calendar: calendar)
+        }
+    }
+
     // MARK: 기간
 
     /// [시작, 끝) 범위. nil이면 그쪽 끝이 열려 있다(전체 기간).
@@ -76,7 +203,7 @@ enum AssistantRecordQueryEngine {
         (range.start.map { date >= $0 } ?? true) && (range.end.map { date < $0 } ?? true)
     }
 
-    private static func dayText(_ date: Date, _ calendar: Calendar) -> String {
+    static func dayText(_ date: Date, _ calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
@@ -153,12 +280,25 @@ enum AssistantRecordQueryEngine {
             cells.updateValue(found, forKey: cell)
             return found
         }
-        for stay in sources.stays where contains(span, stay.span.start) {
+        for stay in sources.stays {
+            let start = max(stay.span.start, span.start ?? stay.span.start)
+            guard start <= now, start < stay.span.end || start == stay.span.start, contains(span, start) else { continue }
+            let title: String
+            let place: String?
             if !stay.displayName.isEmpty, MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
-                add(stay.span.start, stay.displayName)
+                title = stay.displayName
+                place = nil
             } else if let hit = region(stay), MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName, hit.region]) {
-                // 「천안 카페」처럼 지역과 이름을 섞어도 맞는다. 보이는 지역은 검색어가 닿은 부분뿐(주소 전체가 아님).
-                add(stay.span.start, stay.displayName.isEmpty ? hit.label : stay.displayName, hit.label)
+                title = stay.displayName.isEmpty ? hit.label : stay.displayName
+                place = hit.label
+            } else { continue }
+            add(start, title, place)
+            // 체류 종료 시각은 구간에 포함하지 않는다.
+            var cursor = calendar.startOfDay(for: start)
+            while let next = calendar.date(byAdding: .day, value: 1, to: cursor),
+                  next < stay.span.end, next <= now, contains(span, next) {
+                add(next, title, place)
+                cursor = next
             }
         }
         for plan in sources.plans where plan.status != .skipped && plan.span.start <= now && contains(span, plan.span.start)
@@ -421,6 +561,10 @@ enum AssistantRecordQueryEngine {
             var parts = [day(item.date)]
             if let time = item.time { parts.append(time) }
             var line = parts.joined(separator: " ") + " " + item.title
+            if result.note == "includes_route_only_days", item.time == nil {
+                line += language.text(" (이동 경로)", " (route only)")
+            }
+            if result.kind == .ledger, let place = item.place, !place.isEmpty, place != item.title { line += " · " + place }
             if let won = item.amountKRW { line += " " + amount(won) }
             return line
         }
@@ -459,7 +603,11 @@ enum StayRegionIndex {
     static func label(_ keys: [String], in region: String) -> String? {
         let parts = region.split(separator: separator).map(String.init).filter { part in
             let flat = part.lowercased().replacingOccurrences(of: " ", with: "")
-            return keys.contains { flat.contains($0) }
+            // 두 글자 도시명이 다른 도시의 긴 구 이름 끝에 겹칠 수 있다.
+            return keys.contains { key in
+                if key.count == 2, key.hasSuffix("구"), flat.count > 2, flat.hasSuffix(key) { return false }
+                return flat.contains(key)
+            }
         }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
@@ -537,6 +685,10 @@ enum StayRegionIndex {
         let known = routeCache.withLock { $0 }
         var cells = known.cells, fresh: [RouteKey: [String]] = [:], result: [RouteDay] = []
         for day in days {
+            if let indexed = day.routeRegionsV1 {
+                if !indexed.isEmpty { result.append(RouteDay(dayStart: day.dayStart, regions: indexed)) }
+                continue
+            }
             let key = RouteKey(dayStart: day.dayStart, sealedAt: day.sealedAt)
             var regions = known.days[key]
             if regions == nil {
@@ -574,6 +726,49 @@ enum StayRegionIndex {
         return result
     }
 
+    @concurrent static func indexedRegions(_ day: TaptionSealedDay) async -> [String]? {
+        guard KoreaRegions.shared != nil else { return nil }
+        return routeDays(for: [day]).first?.regions ?? []
+    }
+
+    /// 요약에서 찾지 못한 날만 보완한다. 원본 위치는 기기 밖으로 보내지 않는다.
+    @concurrent static func historicalHits(store: TaptionStoreV2, covered: Set<Date>, keyword: String,
+                                            now: Date, calendar: Calendar) async throws -> [RouteDay] {
+        guard let lookup = KoreaRegions.shared else { return [] }
+        var cursor = Date.distantPast
+        var hits: [RouteDay] = []
+        while let first = try await store.nextReadingDate(from: cursor, through: now) {
+            try Task.checkCancellation()
+            let day = calendar.startOfDay(for: first)
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day), next > cursor else { break }
+            cursor = next
+            if covered.contains(day) { continue }
+            let points = try await store.minuteLocations(from: day, before: min(next, now))
+            for point in points {
+                guard let place = lookup.place(latitude: point.latitude, longitude: point.longitude) else { continue }
+                let text = regionText(place)
+                if label([keyword.lowercased()], in: text) != nil {
+                    hits.append(.init(dayStart: day, regions: [text]))
+                    break
+                }
+            }
+        }
+        return hits
+    }
+
+    @concurrent static func routeHit(_ readings: [SensorReading], day: Date, keyword: String, calendar: Calendar) async -> RouteDay? {
+        guard let lookup = KoreaRegions.shared else { return nil }
+        var seen = Set<String>()
+        for reading in readings {
+            guard calendar.isDate(reading.timestamp, inSameDayAs: day),
+                  let point = reading.point, seen.insert(cellKey(point)).inserted,
+                  let place = lookup.place(latitude: point.latitude, longitude: point.longitude) else { continue }
+            let text = regionText(place)
+            if label([keyword.lowercased()], in: text) != nil { return RouteDay(dayStart: day, regions: [text]) }
+        }
+        return nil
+    }
+
     /// 처음 한 번은 날 수만큼 걸리므로 화면 밖에서 돈다.
     @concurrent static func routeDaysInBackground(for days: [TaptionSealedDay]) async -> [RouteDay] {
         routeDays(for: days)
@@ -581,6 +776,10 @@ enum StayRegionIndex {
 }
 
 extension AssistantRecordQueryEngine {
+    @concurrent static func visitResult(_ query: Query, sources: Sources, now: Date, calendar: Calendar) async -> Result {
+        run(query, sources: sources, now: now, calendar: calendar, limit: Int.max)
+    }
+
     /// 기록 질문 찾기를 화면 밖에서 돈다(PRF1209A02). 머문 곳 수만 건과 확정한 날 전부를 훑으므로
     /// 본 스레드에서 돌면 기록이 쌓일수록 답을 기다리는 동안 화면이 멈춘다. 지역 찾기표도 여기서 채운다.
     @concurrent static func searchInBackground(

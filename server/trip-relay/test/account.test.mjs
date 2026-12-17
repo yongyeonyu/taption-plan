@@ -154,3 +154,23 @@ test("erasing keeps the purchase and trial row but blanks its time zone, and rea
   assert.equal((await send(env, "/ai/quota?tz=Asia/Tokyo", "GET", undefined, owner)).status, 200);
   assert.equal(zone(owner), "Asia/Tokyo", "앱이 시간대를 보내면 다시 채운다");
 });
+
+test("공유 기록 검색은 REST와 MCP에서 같은 계정의 같은 결과만 반환한다", async () => {
+  const { env, owner, writer, other } = await setup();
+  const date = "2026-11-10";
+  const row = { ...day(date), memos: [{ id: "sample", text: "가람 일정" }] };
+  assert.equal((await send(env, "/activity", "POST", { ...activity, days: [row] }, owner)).status, 201);
+  const args = { from: date, to: date, query: "가람", kind: "memo" };
+  const read = async key => (await send(env, "/activity/search", "POST", args, key)).json();
+  const own = await read(writer);
+  assert.equal(own.total, 1);
+  assert.deepEqual(own.covered, [date]);
+  assert.equal((await read(other)).total, 0);
+  const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search_records", arguments: args } };
+  const rpc = await (await send(env, "/mcp", "POST", call, writer)).json();
+  const [hit] = rpc.result.structuredContent.items;
+  assert.equal(hit.date, own.items[0].date);
+  assert.equal(hit.kind.untrusted_user_text, own.items[0].kind);
+  assert.equal(hit.title.untrusted_user_text, own.items[0].title);
+  assert.equal((await send(env, "/activity/search", "POST", { ...args, from: "2026-01-01" }, writer)).status, 400);
+});

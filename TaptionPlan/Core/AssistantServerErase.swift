@@ -61,6 +61,7 @@ enum AssistantServerErase {
         AssistantKeyLabels.removeAll(defaults: defaults)
         AssistantActivityUploadGate.reset(defaults: defaults)
         for key in [
+            PersonalSemanticIndex.enabledKey, PersonalSemanticIndex.pendingKey,
             pendingKey, AssistantActivityFlags.sharedKey, AssistantActivityFlags.pendingClearKey, AssistantRegistration.pushUploadedKey,
             AssistantAppStateSync.hashKey, AssistantAppStateSync.sentAtKey, AssistantRuleStore.outboxKey,
         ] { defaults.removeObject(forKey: key) }
@@ -69,6 +70,7 @@ enum AssistantServerErase {
     /// 기기 설정에 남은 AI 사본(다듬을 메모 글·AI 일 본문·AI 수정 표시)을 지운다. 서버와 상관없이 「모든 데이터 삭제」 때 지운다.
     static func clearLocalCopies(_ defaults: UserDefaults = .standard) {
         for key in [
+            PersonalSemanticIndex.enabledKey,
             MemoPolishQueue.defaultsKey, MemoPolishQueue.needsUploadKey, MemoAIEditMarks.defaultsKey,
             AITaskQueue.uploadsKey, AITaskQueue.cacheKey, AssistantCommandGateway.SessionTracker.defaultsKey,
         ] { defaults.removeObject(forKey: key) }
