@@ -113,8 +113,9 @@ extension LedgerBook {
         guard let trip = trip(id) else { return }
         let budget = max(0, trip.budgetKRW ?? 0)
         let language = MapHomeLanguage.current
+        let label = LedgerTripRollup.cleanLabelName(trip.name)
         await setPair(trip: trip, kind: .funding, dailyIsExpense: true, amount: budget, at: trip.fundingDate ?? calendar.startOfDay(for: trip.start),
-                      dailyTitle: language.text("\(trip.name) 여행 경비", "\(trip.name) trip budget"), tripTitle: language.text("경비 받음", "Budget received"))
+                      dailyTitle: language.text("\(label) 여행 경비", "\(label) trip budget"), tripTitle: language.text("경비 받음", "Budget received"))
         guard trip.hasEnded(asOf: now, calendar: calendar) else {
             await setPair(trip: trip, kind: .settlement, dailyIsExpense: false, amount: 0, at: now, dailyTitle: "", tripTitle: "")
             return
@@ -123,10 +124,10 @@ extension LedgerBook {
         let settleDay = trip.settlementDate ?? calendar.startOfDay(for: trip.end).addingTimeInterval(86_400 + 9 * 3_600)
         if leftover >= 0 {
             await setPair(trip: trip, kind: .settlement, dailyIsExpense: false, amount: leftover, at: settleDay,
-                          dailyTitle: language.text("\(trip.name) 여행 정산", "\(trip.name) trip refund"), tripTitle: language.text("정산 반납", "Returned to daily"))
+                          dailyTitle: language.text("\(label) 여행 정산", "\(label) trip refund"), tripTitle: language.text("정산 반납", "Returned to daily"))
         } else {
             await setPair(trip: trip, kind: .settlement, dailyIsExpense: true, amount: -leftover, at: settleDay,
-                          dailyTitle: language.text("\(trip.name) 여행 추가 경비", "\(trip.name) extra trip cost"), tripTitle: language.text("추가 경비 받음", "Extra budget received"))
+                          dailyTitle: language.text("\(label) 여행 추가 경비", "\(label) extra trip cost"), tripTitle: language.text("추가 경비 받음", "Extra budget received"))
         }
     }
 
@@ -252,14 +253,16 @@ extension LedgerBook {
 }
 
 extension LedgerTripRollup {
-    /// 「○○ 여행 경비」에 넣을 이름. 여행 이름이 「여행」(영어 trip)으로 끝나면 그 낱말을 떼어 「여행 여행 경비」가 되지 않게 한다.
-    var labelName: String {
+    /// 「○○ 여행 경비」에 넣을 이름. 여행 이름이 「여행」(영어 trip)으로 끝나면 그 낱말을 떼어 「여행 여행 경비」가 되지 않게 한다(LTR1204A01).
+    static func cleanLabelName(_ name: String) -> String {
         for suffix in ["여행", " trip", " Trip"] where name.hasSuffix(suffix) {
             let trimmed = String(name.dropLast(suffix.count)).trimmingCharacters(in: .whitespaces)
             if !trimmed.isEmpty { return trimmed }
         }
         return name
     }
+
+    var labelName: String { Self.cleanLabelName(name) }
 
     /// 표·내보내기에 넣는 한 줄(LTR1204A01). 그 기간 마지막 여행 기록의 시각에 놓고, 환불이 더 크면 수입 줄이 된다.
     func summaryEntry(_ language: MapHomeLanguage) -> LedgerEntry {

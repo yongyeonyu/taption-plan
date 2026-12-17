@@ -589,6 +589,9 @@ struct MapHomeView: View {
     /// 벡터 지도 뷰가 아니라 화면 공통 위치에서 돈다. 지도 스타일을 바꾸면 벡터 지도 뷰가 사라져 안에 둔 작업이 취소됐다(ARC1030A04).
     func runBenchAutoPlayback() async {
         #if DEBUG || BENCH
+        #if targetEnvironment(simulator) && DEBUG
+        if let day = SimulatorDay.active { await playSimulatorDay(day); return }
+        #endif
         await MapHomeBenchHomeZoom.run(model: model) { mapPosition = .camera($0); mapCameraRevision += 1 }
         if ProcessInfo.processInfo.arguments.contains("-debugOpenDaySummary") { try? await Task.sleep(for: .seconds(15)); isDaySummaryPresented = true }
         if ProcessInfo.processInfo.arguments.contains("-debugOpenClipEditor") { try? await Task.sleep(for: .seconds(15)); openSectionEditor(at: 600) }
@@ -704,7 +707,32 @@ struct MapHomeView: View {
         let probe = MapHomePlaybackProbe.begin("body")
         MapHomePlaybackProbe.inBody = true
         defer { MapHomePlaybackProbe.inBody = false; MapHomePlaybackProbe.end(probe) }
-        return lifecycleModifiers(presentationModifiers(baseContent)).mapHomeDebugViewportWidth()
+        return homeWithLifecycle
+    }
+
+    @ViewBuilder private var homeWithLifecycle: some View {
+        #if DEBUG && targetEnvironment(simulator)
+        if let day = SimulatorDay.active {
+            baseContent.overlay(alignment: .top) {
+                if isDayPlaybackRunning { SimulatorDayNotice(day: day, minute: dayPlaybackCurrentMinute ?? day.keys[0][1]) }
+            }
+            .sheet(isPresented: $isDaySummaryPresented) {
+                MapHomeDaySummarySheet(date: model.selectedDate, categories: daySummaryCategories, stepCount: dayStepCount,
+                    travelDistances: MapHomeDayTravelSummary.entries(from: currentDayDataSnapshot?.travel ?? []),
+                    growthData: $homeGrowthData, language: language, memoCounts: dayMemoCounts, detent: $daySummaryDetent)
+                    .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $isDailyCardPresented) {
+                MapHomeDailyCardSheet(initialDay: model.selectedDate, language: language) { _ in
+                    simulatorCard(day)
+                }
+            }
+        } else {
+            lifecycleModifiers(presentationModifiers(baseContent)).mapHomeDebugViewportWidth()
+        }
+        #else
+        lifecycleModifiers(presentationModifiers(baseContent)).mapHomeDebugViewportWidth()
+        #endif
     }
 
     /// 선택한 날의 시간이 있는 메모(지도 메모 포함). 사이드바에 메모 아이콘으로 기본 표시한다.

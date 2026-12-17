@@ -97,6 +97,40 @@ final class TravelMapVideoRenderTests: XCTestCase {
         try saveSnapshots(renderer)
     }
 
+    /// TVS1112A01: 온라인이면 항상 오픈맵, 오프라인이고 타일 캐시가 없거나 지도 로드가 실패하면 경계 그림 폴백을 쓴다.
+    func testOfflineBoundaryFallbackPolicy() {
+        XCTAssertFalse(TravelStreetMap.shouldUseBoundaryFallback(isOnline: true, hasCachedTileJSON: false, didFailLoadingMap: true))
+        XCTAssertTrue(TravelStreetMap.shouldUseBoundaryFallback(isOnline: false, hasCachedTileJSON: false, didFailLoadingMap: false))
+        XCTAssertTrue(TravelStreetMap.shouldUseBoundaryFallback(isOnline: false, hasCachedTileJSON: true, didFailLoadingMap: true))
+        XCTAssertFalse(TravelStreetMap.shouldUseBoundaryFallback(isOnline: false, hasCachedTileJSON: true, didFailLoadingMap: false))
+    }
+
+    /// TSV1204A01: 사진 쇼츠 슬라이드에 도착 도장(`showsStamp`)을 켜면 오른쪽 위에 인주색 여권 도장이 실제로 그려진다.
+    @MainActor
+    func testShortsRendererDrawsArrivalStampInTopRight() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let darkPhoto = UIGraphicsImageRenderer(size: CGSize(width: 180, height: 320), format: format).image { ctx in
+            UIColor(white: 0.12, alpha: 1).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 180, height: 320))
+        }
+        let plain = TravelShortsVideoRenderer(
+            slides: [.init(id: "p1", caption: "가짜 공항", dateText: "2026.12.16", showsStamp: false)],
+            loadImage: { _ in darkPhoto }
+        )
+        let stamped = TravelShortsVideoRenderer(
+            slides: [.init(id: "p1", caption: "가짜 공항", dateText: "2026.12.16", showsStamp: true)],
+            loadImage: { _ in darkPhoto }
+        )
+        let plainImage = plain.image(index: 0, progress: 0.35, preloaded: [0: darkPhoto])
+        let stampedImage = stamped.image(index: 0, progress: 0.35, preloaded: [0: darkPhoto])
+
+        // 도장 중심(x: 360 - 78 = 282, y: 92) 근처 원 바탕이 어두운 사진보다 훨씬 밝게 찍혀야 한다.
+        let before = try pixel(plainImage, at: CGPoint(x: 282, y: 74))
+        let after = try pixel(stampedImage, at: CGPoint(x: 282, y: 74))
+        XCTAssertGreaterThan(after[0] - before[0], 80, "arrival stamp should brighten/tint top-right stamp area")
+    }
+
     private func assertClose(_ actual: [Int], _ expected: [Int], _ message: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(zip(actual, expected).allSatisfy { abs($0 - $1) <= 3 }, "\(message) \(actual) vs \(expected)", file: file, line: line)
     }

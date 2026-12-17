@@ -266,6 +266,7 @@ final class TravelShortsVideoRenderer {
         var id: String
         var caption: String
         var dateText: String
+        var showsStamp = false
     }
 
     static let size = CGSize(width: 360, height: 640)
@@ -405,6 +406,14 @@ final class TravelShortsVideoRenderer {
                 .foregroundColor: UIColor.white.withAlphaComponent(0.86), .paragraphStyle: paragraph,
             ]
         )
+        if slide.showsStamp, !slide.caption.isEmpty {
+            TravelArrivalStampDrawing.draw(
+                title: slide.caption,
+                dateText: slide.dateText,
+                progress: progress,
+                center: CGPoint(x: bounds.width - 78, y: 92)
+            )
+        }
     }
 
     /// 세로 사진은 화면을 채우고, 가로 사진은 흐리게 채운 위에 조금 키워 한 번 더 그린다.
@@ -646,8 +655,17 @@ struct TravelShortsVideoSection: View {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy.MM.dd"
         var slides: [TravelShortsVideoRenderer.Slide] = []
+        var lastStampedPlace = ""
         for candidate in candidates where selected.contains(candidate.id) {
-            slides.append(.init(id: candidate.id, caption: candidate.caption, dateText: formatter.string(from: candidate.takenAt)))
+            let place = candidate.caption.trimmingCharacters(in: .whitespacesAndNewlines)
+            let showsStamp = !place.isEmpty && place != lastStampedPlace
+            if showsStamp { lastStampedPlace = place }
+            slides.append(.init(
+                id: candidate.id,
+                caption: candidate.caption,
+                dateText: formatter.string(from: candidate.takenAt),
+                showsStamp: showsStamp
+            ))
         }
         guard !slides.isEmpty else { return }
         let photosOnly = TravelShortsVideoRenderer(slides: slides) { id in
@@ -658,11 +676,25 @@ struct TravelShortsVideoSection: View {
         var mapRenderer: MapHomePlaybackVideoRenderer?
         if let base = makeBase?() {
             var photos: [MapHomeVideoPhotoInserts.Photo] = []
+            var stampedOnMap = ""
             for candidate in candidates where selected.contains(candidate.id) {
-                photos.append(.init(id: candidate.id, takenAt: candidate.takenAt, caption: candidate.caption))
+                let place = candidate.caption.trimmingCharacters(in: .whitespacesAndNewlines)
+                let showsStamp = !place.isEmpty && place != stampedOnMap
+                if showsStamp { stampedOnMap = place }
+                photos.append(.init(
+                    id: candidate.id,
+                    takenAt: candidate.takenAt,
+                    caption: candidate.caption,
+                    showsStamp: showsStamp,
+                    dateText: formatter.string(from: candidate.takenAt)
+                ))
             }
             base.renderer.photoInserts = MapHomeVideoPhotoInserts(photos: photos, dateOfFrame: base.dateOfFrame) { id in
                 await MapHomePhotoImageLoader.shared.image(localIdentifier: id, side: 360)
+            }
+            let arrivals = TravelArrivalStamps.arrivals(items: model.settings.travelTripItems ?? [])
+            if !arrivals.isEmpty {
+                base.renderer.arrivalStamps = (arrivals, base.dateOfFrame)
             }
             base.renderer.music = music
             mapRenderer = base.renderer

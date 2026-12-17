@@ -344,7 +344,12 @@ extension MapHomeView {
                         id: style.rawValue, title: mapStyleTitle(style), systemImage: mapStyleSystemImage(style),
                         select: { model.setMapDisplayStyle(style) }
                     )
-                }
+                },
+                trip: {
+                    let parts = Calendar.autoupdatingCurrent.dateComponents([.year, .month, .day], from: model.selectedDate)
+                    let day = TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+                    return TravelTripRange.trip(covering: day, trips: model.settings.travelTrips ?? [])
+                }()
             )
             .presentationDetents([.height(640), .large])
             .presentationDragIndicator(.visible)

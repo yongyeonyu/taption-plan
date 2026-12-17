@@ -56,6 +56,9 @@ final class MapHomePlaybackDriver {
     static let minuteCallbackInterval: TimeInterval = 0.25
 
     private(set) var minute: Double
+    #if DEBUG && targetEnvironment(simulator)
+    private var demoStart: TimeInterval?
+    #endif
     private var lastMinuteCallbackUptime: TimeInterval = 0
     private let clock = MapHomePlaybackClock()
     private let smoother = MapHomePlaybackZoomSmoother()
@@ -116,6 +119,12 @@ final class MapHomePlaybackDriver {
             ),
             inputs.endMinute
         )
+        #if DEBUG && targetEnvironment(simulator)
+        if let demo = SimulatorDay.active {
+            if demoStart == nil { demoStart = stepStart }
+            minute = demo.minute(at: stepStart - (demoStart ?? stepStart))
+        }
+        #endif
         let date = inputs.dayStart.addingTimeInterval(minute * 60)
         // 00시에 위치 기록이 없어도 하루의 첫 위치로 바로 포커싱한다. 예전에는 이동이 시작돼서야 카메라가 움직였다(ARC1030A05).
         let coordinate = smoothedPosition(at: date) ?? lastCoordinate ?? firstCoordinate
@@ -124,7 +133,7 @@ final class MapHomePlaybackDriver {
         if let sink {
             frameStats.cameraApplies += 1
             let current = sink.playbackCameraDistance
-            let distance: Double
+            var distance: Double
             if !hasSnappedInitialCamera {
                 hasSnappedInitialCamera = true
                 let stay = inputs.zoomPlan.targetDistance(atMinute: minute, speedMetersPerSecond: 0)
@@ -138,6 +147,9 @@ final class MapHomePlaybackDriver {
                 distance = current ?? MapHomeStartupCameraPolicy.distance
                 zoomTrace = (nil, nil, current, distance)
             }
+            #if DEBUG && targetEnvironment(simulator)
+            if let demo = SimulatorDay.active { distance = demo.cameraDistance(at: minute) }
+            #endif
             sink.applyPlaybackFrame(MapHomePlaybackDriverFrame(
                 minute: minute,
                 coordinate: coordinate,

@@ -65,3 +65,6 @@ tools/admin-console/credits-sync.log
 
 # Apple 공식 제품 베젤(재배포하지 않음, BZL1208A01)
 /design/APS1115A01/bezels/
+
+# 로컬 시뮬레이터용 합성 위치·미디어
+/demo/

@@ -110,3 +110,27 @@ final class PlaybackVideoTimelineTests: XCTestCase {
         XCTAssertTrue(Array(timeline(inputs(end: 0)).frames(fps: 60)).isEmpty)
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+extension PlaybackVideoTimelineTests {
+    func testMovieTimingAndSpendingFollowDemoRecords() {
+        let day = SimulatorDay(
+            date: "2026-08-29", synthetic: true,
+            points: [], keys: [[0, 420], [10, 500], [12, 600], [30, 780]],
+            stops: [], trips: [], media: [],
+            payments: [.init(minute: 450, name: "카페", amount: 4200),
+                       .init(minute: 660, name: "식당", amount: 14000)],
+            cues: [], memo: "시험 메모", memoMinute: 660
+        )
+        XCTAssertEqual(day.totalSpent, 18200)
+        XCTAssertEqual(day.seconds(at: 550), 11, accuracy: 0.001)
+        XCTAssertEqual(day.seconds(at: day.memoMinute), 18, accuracy: 0.001)
+        for tick in 0...720 {
+            let time = Double(tick) / 24
+            XCTAssertEqual(day.seconds(at: day.minute(at: time)), time, accuracy: 0.0001)
+        }
+        XCTAssertEqual(day.movieSeconds, 35)
+        XCTAssertEqual(day.minute(at: day.movieSeconds), 780)
+    }
+}
+#endif

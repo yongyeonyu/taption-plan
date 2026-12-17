@@ -686,6 +686,8 @@ struct MapHomeRecordingOptionsSheet: View {
     @Binding var adaptiveZoom: Bool
     let mapStyleTitle: String
     let mapStyles: [MapHomeRecordingMapStyleChoice]
+    /// 고른 날을 품은 여행. 있으면 구간 고르기에 「이 여행 전체」 단추를 함께 보인다(TRR1204A01).
+    var trip: TravelTrip? = nil
     /// 부모 본문이 다시 계산될 때마다 권한을 묻지 않게 마지막 값으로 시작하고, 화면에 들어온 뒤 다시 읽는다(SHT1102A01).
     @MainActor private static var lastPhotoStatus: PHAuthorizationStatus?
     @AppStorage(MapHomePlaybackRangePicker.presetKey) private var rangePresetRaw = MapHomeRangePreset.day.rawValue
@@ -707,7 +709,7 @@ struct MapHomeRecordingOptionsSheet: View {
                 .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
             permissionRow
-            MapHomePlaybackRangePicker(language: language)
+            MapHomePlaybackRangePicker(language: language, trip: trip)
             MapHomePlaybackMusicPicker(language: language, canUseAudio: canPreviewMusic)
             Text(language.text(
                 "기간은 영상 만들기에 들어갑니다. 화면 녹화는 하루만 담고, 고른 음악은 저장할 때 넣습니다.",

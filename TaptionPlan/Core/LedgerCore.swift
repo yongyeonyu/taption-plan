@@ -22,7 +22,21 @@ extension LedgerFX {
 @MainActor
 @Observable
 final class LedgerBook {
+    #if DEBUG && targetEnvironment(simulator)
+    static let shared = SimulatorDay.active == nil ? LedgerBook() : LedgerBook(store: { nil })
+
+    func prepareSimulatorLedger(_ day: SimulatorDay) {
+        let categories: [LedgerCategory] = [.transport, .cafe, .transport, .food, .culture, .lodging]
+        entries = day.payments.enumerated().map { i, p in
+            LedgerEntry(occurredAt: day.time(p.minute), amount: Double(p.amount), amountKRW: Double(p.amount),
+                        category: i < categories.count ? categories[i] : .other, title: p.name, createdAt: day.time(p.minute))
+        }
+        isLoaded = true
+        revision += 1
+    }
+    #else
     static let shared = LedgerBook()
+    #endif
     static let entryKind = "ledger-entry"
     static let budgetKind = "ledger-budget"
     static let manualRatesKey = "ledgerManualRates"

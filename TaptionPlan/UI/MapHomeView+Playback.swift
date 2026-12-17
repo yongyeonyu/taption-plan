@@ -437,7 +437,7 @@ extension MapHomeView {
         let frequentPlaces = model.settings.frequentPlaces
         let sleepSessions = model.sleepSessions
         let accessory = homeGrowthHistory.season.equippedAccessory
-        return MapHomePlaybackVideoRenderer(style: style, timeline: timeline, hiddenPlaces: hiddenPlaces) { minute in
+        let renderer = MapHomePlaybackVideoRenderer(style: style, timeline: timeline, hiddenPlaces: hiddenPlaces) { minute in
             MapHomePlaybackVideoStickman(
                 action: MapHomeStickmanActionResolver.action(
                     at: dayStart.addingTimeInterval(minute * 60), actuals: day?.actuals ?? [],
@@ -447,6 +447,14 @@ extension MapHomeView {
                 equippedAccessoryID: accessory
             )
         }
+        #if DEBUG && targetEnvironment(simulator)
+        if let demo = SimulatorDay.active {
+            let content = simulatorCard(demo)
+            let card = MapHomeDailyCardSheet.cardData(content.data, values: content.values, ids: SimulatorDay.cardMetrics, language: language)
+            renderer.story = SimulatorDayMovie(day: demo, card: card, language: language)
+        }
+        #endif
+        return renderer
     }
 
     func startDriverPlayback(

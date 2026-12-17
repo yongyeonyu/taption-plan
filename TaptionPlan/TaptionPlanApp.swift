@@ -61,7 +61,13 @@ struct TaptionPlanApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-nlePreview") {
+            if ProcessInfo.processInfo.arguments.contains("-demoDay") {
+                #if targetEnvironment(simulator)
+                if let day = SimulatorDay.active { TaptionFontRoot { SimulatorDayHost(day) } }
+                #else
+                AppShellView()
+                #endif
+            } else if ProcessInfo.processInfo.arguments.contains("-nlePreview") {
                 NLEClipEditorPreviewHost()
             } else if ProcessInfo.processInfo.arguments.contains("-pinPreview") {
                 MapHomePinPreviewHost()

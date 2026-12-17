@@ -254,4 +254,59 @@ struct AssistantLearningFeedTests {
         #expect(AssistantLearningFeed.decodeRules(Data("nope".utf8)) == nil)
     }
 
+    @Test func sessionIDContinuesAcrossTurnsExpiresAndClearsOnFollowUpOrReset() throws {
+        let suite = "AssistantCommandGatewayTests.session.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let tracker = AssistantCommandGateway.SessionTracker(suiteName: suite)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(tracker.activeSessionID(now: now) == nil)
+
+        let sessionID = "ses-0123456789abcdef0123456789abcdef"
+        #expect(AssistantCommandGateway.isSessionID(sessionID))
+        #expect(!AssistantCommandGateway.isSessionID("ses-UPPERCASE0123456789abcdef0123456"))
+        #expect(!AssistantCommandGateway.isSessionID("ses-short"))
+
+        // 1차 응답에서 받은 session을 기록하면 같은 대화의 다음 요청 본문에 sessionId가 실린다.
+        let replyJSON = Data(#"{"format":"bokki-ai-command-result","version":1,"reqId":"req_23456789ABCDEFGH","source":"built_in_ai","reply":"초안 만들었어요.","intent":"travel","confidence":0.9,"execution":"confirm","session":{"id":"ses-0123456789abcdef0123456789abcdef","turns":1,"resumed":false,"saved":true,"expiresInSeconds":1800}}"#.utf8)
+        let decoded = try AssistantCommandGateway.decode(status: 200, data: replyJSON).get()
+        #expect(decoded.session == .init(id: sessionID, turns: 1, resumed: false, saved: true, expiresInSeconds: 1800))
+        tracker.accept(decoded.session, now: now)
+        #expect(tracker.activeSessionID(now: now.addingTimeInterval(600)) == sessionID)
+
+        // 세션이 없는 정형 응답(nil)이 중간에 와도 활성 세션은 그대로 유지된다.
+        tracker.accept(nil, now: now.addingTimeInterval(600))
+        #expect(tracker.activeSessionID(now: now.addingTimeInterval(600)) == sessionID)
+
+        let base = AssistantConverse.Context(today: "2026-11-22", timeZone: "+09:00", language: "ko", region: "가짜시")
+        let context = AssistantCommandGateway.Context(base: base, tz: "Asia/Seoul")
+        let req1 = AssistantCommandGateway.newRequestID()
+        let req2 = AssistantCommandGateway.newRequestID()
+        let nextData = try #require(AssistantCommandGateway.body(
+            reqID: req2, text: "둘째 날은 바다 쪽으로 바꿔줘", turns: [], context: context,
+            sessionID: tracker.activeSessionID(now: now.addingTimeInterval(600))
+        ))
+        let nextBody = try #require(try JSONSerialization.jsonObject(with: nextData) as? [String: Any])
+        #expect(nextBody["sessionId"] as? String == sessionID)
+
+        // 2차 왕복(followUp)에는 sessionId를 싣지 않는다.
+        let followUpData = try #require(AssistantCommandGateway.body(
+            reqID: req2, text: "어제 얼마나 걸었어?", turns: [], context: context,
+            followUp: req1, sessionID: sessionID
+        ))
+        let followUpBody = try #require(try JSONSerialization.jsonObject(with: followUpData) as? [String: Any])
+        #expect(followUpBody["followUp"] as? String == req1)
+        #expect(followUpBody["sessionId"] == nil)
+
+        // 30분 만료 뒤에는 자동으로 비워지고, unreadable 오류나 clear()에서도 비워진다.
+        #expect(tracker.activeSessionID(now: now.addingTimeInterval(1801)) == nil)
+        tracker.accept(decoded.session, now: now)
+        tracker.accept(.init(id: sessionID, saved: false, error: "session_unreadable"), now: now)
+        #expect(tracker.activeSessionID(now: now) == nil)
+        tracker.accept(decoded.session, now: now)
+        tracker.clear()
+        #expect(tracker.activeSessionID(now: now) == nil)
+    }
+
 }

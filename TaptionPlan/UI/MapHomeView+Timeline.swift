@@ -310,9 +310,10 @@ extension MapHomeView {
     private func weatherRailColumn(at date: Date, originX weatherOriginX: CGFloat) -> some View {
         if model.settings.weatherSidebarVisible, recordingShows(\.weatherSidebar), !Self.benchHidden("weather") {
             let railWeather = displayWeatherContexts
+            let hasWeather = MapHomeWeatherDisplayPolicy.hasComplete(railWeather, on: model.selectedDate)
             if let notice = MapHomeWeatherNoticePolicy.notice(
                 status: model.weatherStatus,
-                hasDisplayableWeather: MapHomeWeatherDisplayPolicy.hasComplete(railWeather, on: model.selectedDate)
+                hasDisplayableWeather: hasWeather
             ) {
                 MapHomeWeatherNoticeView(notice: notice, language: language)
                     .frame(width: MapHomeWeatherNoticeView.width, alignment: .trailing)
@@ -333,8 +334,17 @@ extension MapHomeView {
                     visibleDurationMinutes: timeSidebarVisibleDurationMinutes
                 )
             }
-            .offset(x: weatherOriginX)
             .allowsHitTesting(false)
+            .overlay(alignment: .bottomTrailing) {
+                if hasWeather {
+                    WeatherAttributionView(language: language, compact: true)
+                        .padding(.horizontal, 5)
+                        .background(Color(uiColor: .systemBackground), in: Capsule())
+                        .frame(width: 76)
+                        .offset(y: 30)
+                }
+            }
+            .offset(x: weatherOriginX)
         }
     }
 

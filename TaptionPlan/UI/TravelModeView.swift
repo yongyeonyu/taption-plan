@@ -70,19 +70,22 @@ struct TravelModeView: View {
     @State private var isPlanUp = false
     /// 계획표와 시간 막대가 함께 보는 날(`YYYY-MM-DD`). nil이면 여행 중엔 오늘, 아니면 첫날.
     @State private var planDayKey: String?
+    /// 인터넷이 없고 타일 캐시도 없거나 지도 로드가 실패하면 오픈맵 대신 경계 그림을 보인다(TVS1112A01).
+    @State private var streetMapFailed = false
+    @State private var isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
+
+    private var usesBoundaryMapFallback: Bool {
+        TravelStreetMap.shouldUseBoundaryFallback(
+            isOnline: isNetworkOnline,
+            hasCachedTileJSON: OfflineVectorTileStore.shared.shouldServe(OfflineVectorResources.tileJSONURL, isOnline: false),
+            didFailLoadingMap: streetMapFailed
+        )
+    }
 
     private var book: LedgerBook { LedgerBook.shared }
 
     private var entries: [TravelTripDirectory.Entry] {
         model.travelTripEntries(names: Dictionary(book.trips.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first }))
-    }
-
-    /// 넓은 화면(패드, 펼친 듀오)이나 가로 모드: 계획표를 아래 전체가 아니라 오른쪽 판으로 둔다.
-    static func isWide(_ size: CGSize) -> Bool { size.width >= 700 || size.width > size.height }
-
-    /// 계획표 높이: 세로 폰은 화면의 절반, 넓은 화면·가로는 머리말과 아래 줄을 뺀 나머지(화면의 70%까지).
-    static func planTableHeight(_ size: CGSize) -> CGFloat {
-        isWide(size) ? max(120, min(size.height - 280, size.height * 0.7)) : size.height * 0.5
     }
 
     private var restRadius: Double { Double(min(viewSize.width, viewSize.height)) * 0.38 }
@@ -106,11 +109,17 @@ struct TravelModeView: View {
                 }
             }
             // 그리는 크기와 누른 자리를 재는 크기가 같아야 깃발이 눌린다. 그래서 안전 영역까지 포함한 이 크기 하나만 쓴다.
-            .gesture(globeGestures(entries, size: proxy.size), isEnabled: openedID == nil && flight == nil)
+            // 오프라인 경계 그림 폴백 중에도 지구본을 돌려 볼 수 있게 한다(TVS1112A01).
+            .gesture(globeGestures(entries, size: proxy.size), isEnabled: (openedID == nil || usesBoundaryMapFallback) && flight == nil)
             // 크기를 먼저 넣고 다음 차례에 들어가야, 패드에서도 그 화면 크기로 지구본을 잡는다.
             .onAppear {
                 viewSize = proxy.size
+                isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
                 Task { @MainActor in enter(entries) }
+            }
+            .onChange(of: openedID) { _, _ in
+                isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
+                streetMapFailed = false
             }
             .onChange(of: proxy.size) { _, size in
                 viewSize = size
@@ -118,8 +127,12 @@ struct TravelModeView: View {
             }
         }
         .ignoresSafeArea()
-        // 여행에 들어가면 경계 그림 위에 오픈맵을 띄운다(대표 지시).
-        .overlay { if let focused, openedID != nil, flight == nil { streetMap(focused, destination).ignoresSafeArea() } }
+        // 여행에 들어가면 경계 그림 위에 오픈맵을 띄운다(대표 지시). 인터넷이 없고 캐시도 없으면 경계 그림을 그대로 보인다(TVS1112A01).
+        .overlay {
+            if let focused, openedID != nil, flight == nil, !usesBoundaryMapFallback {
+                streetMap(focused, destination).ignoresSafeArea()
+            }
+        }
         .overlay {
             if let focused, openedID != nil, flight == nil, !isPlanUp, pins(destination).isEmpty {
                 // TUX1215A01(대표 결정 2026-12-15): 빈 여행은 AI로 큰 틀 채우기가 기본, 직접 넣기는 보조.
@@ -292,18 +305,6 @@ struct TravelModeView: View {
         openedID = entry.id
     }
 
-    static func dayKey(_ date: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
-    }
-
-    /// 일상에서 넘어올 때 바로 열 여행: 일상에서 보던 날을 품은 여행 → 지금 여행 중인 것 → 마지막으로 열어 둔 것. 없으면 지구본.
-    static func entryToOpen(_ entries: [TravelTripDirectory.Entry], selectedDay: String, lastTripID: String) -> TravelTripDirectory.Entry? {
-        entries.first { $0.trip.startDay <= selectedDay && selectedDay <= $0.trip.endDay }
-            ?? entries.first { $0.state == .active }
-            ?? entries.first { !lastTripID.isEmpty && $0.id == lastTripID }
-    }
-
     /// 여행 화면에서 일상으로 바로 나간다. 계획표에서 날을 골라 보고 있었으면 일상도 그날로 맞춘다.
     private func exitToDaily(_ entry: TravelTripDirectory.Entry) {
         if planDayKey != nil || entry.state == .active { model.selectedDate = dayDate(dayKey(entry)) }
@@ -329,17 +330,6 @@ struct TravelModeView: View {
     }
 
     // MARK: 재생 헤드와 지도(TVP1112A01)
-
-    /// 계획표가 올라왔을 때 지도에 남는 자리. 세로 폰은 머리말 아래~시트 위, 넓은 화면은 판 왼쪽.
-    static func mapArea(_ size: CGSize, isPlanUp: Bool, tableHeight: CGFloat? = nil) -> CGRect {
-        guard isPlanUp else { return CGRect(origin: .zero, size: size) }
-        if isWide(size) {
-            let panel = min(460, size.width * 0.5) + 20
-            return CGRect(x: 0, y: 120, width: size.width - panel, height: max(80, size.height - 120))
-        }
-        let sheet = (tableHeight ?? planTableHeight(size)) + 150
-        return CGRect(x: 0, y: 130, width: size.width, height: max(80, size.height - sheet - 130))
-    }
 
     /// 그 자리의 가운데로 지도 가운데를 옮기는 양.
     private func mapOffset(_ entry: TravelTripDirectory.Entry) -> CGSize {
@@ -443,7 +433,11 @@ struct TravelModeView: View {
             insets: UIEdgeInsets(top: area.minY + 74, left: 28, bottom: viewSize.height - area.maxY + 24, right: viewSize.width - area.maxX + 28),
             fitKey: "\(entry.id)|\(dayKey(entry))|\(isPlanUp)|\(Int(viewSize.width))x\(Int(viewSize.height))|\(Int(tableHeight))",
             onSelect: { selectPin(entry, itemID: $0) }, isCourse: isCourse, onLongPress: { addEntry(entry, at: $0) },
-            companions: TripLiveLocationService.shared.marks(tripID: entry.id, language: language)
+            companions: TripLiveLocationService.shared.marks(tripID: entry.id, language: language),
+            onLoadFailureChanged: { failed in
+                isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
+                if streetMapFailed != failed { streetMapFailed = failed }
+            }
         )
     }
 
@@ -1175,24 +1169,5 @@ struct TravelModeView: View {
             addEntry(entry)
             entryTarget?.place = place
         }
-    }
-}
-
-/// 계획표에서 방금 끌어 바꾼 시각(되돌리기용).
-private struct TravelLedgerTarget: Identifiable {
-    let id: String
-}
-
-/// 여행 화면 고양이 그림. 열 때마다 새로 그려 여는 순간을 붙잡던 것을, 같은 고양이·같은 날이면 한 번만 그린다(PRF1202A01).
-@MainActor
-private enum TravelModeActorCache {
-    private static var cached: (key: String, image: UIImage)?
-
-    static func image(catStyle: String) -> UIImage {
-        let key = "\(catStyle)|\(Calendar.autoupdatingCurrent.startOfDay(for: .now).timeIntervalSince1970)"
-        if let cached, cached.key == key { return cached.image }
-        let image = HwarangDiagnostics.frame(scene: .walkLoop, sec: 0.7, side: 96, small: true, coat: .named(catStyle))
-        cached = (key, image)
-        return image
     }
 }

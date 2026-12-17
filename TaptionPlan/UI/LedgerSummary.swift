@@ -62,22 +62,29 @@ struct LedgerSummary: Equatable {
             start = interval?.start ?? calendar.startOfDay(for: day); end = interval?.end ?? start
         }
         // 여행에서 쓴 돈은 그 기간의 여행별 한 줄로 넣는다(LTR1204A01).
-        let entries = (book.dailyEntries.filter { $0.occurredAt >= start && $0.occurredAt < end }
-            + book.tripRollups(from: start, to: end).filter { $0.amountKRW != 0 }.map { $0.summaryEntry(language) })
+        // 상단 지출·수입 합계는 홈 지출 띠(`LedgerBook.mySpend`)·가계부 달 화면(`LedgerMonthSummary`)·카운터(`LedgerDaySpending`)와 같이
+        // 일상 지출 + 여행 내 몫 순합(환불 차감, 0원 하한)으로 맞춘다.
+        let daily = book.dailyEntries.filter { $0.occurredAt >= start && $0.occurredAt < end }
+        let rollups = book.tripRollups(from: start, to: end).filter { $0.amountKRW != 0 }
+        let entries = (daily + rollups.map { $0.summaryEntry(language) })
             .sorted { $0.occurredAt < $1.occurredAt }
+        let dailyIncome = LedgerBook.total(daily, .income)
+        let netExpense = max(0, LedgerBook.total(daily, .expense) + rollups.reduce(0) { $0 + $1.amountKRW })
         let last = end.addingTimeInterval(-1)
         let range = period == .day ? start.formatted(format) : "\(start.formatted(format)) – \(last.formatted(format))"
         let budget = period == .month ? book.budget(for: LedgerBook.monthKey(start, calendar: calendar))?.amountKRW : nil
         return summary(title: language.text("가계부", "Household ledger"), range: range, entries: entries,
-                       carryOver: book.carryOver(before: start), budget: budget, trip: nil, sheet: nil)
+                       carryOver: book.carryOver(before: start), budget: budget, trip: nil, sheet: nil,
+                       overrideIncome: dailyIncome, overrideExpense: netExpense)
     }
 
     private static func summary(title: String, range: String, entries: [LedgerEntry], carryOver: Double, budget: Double?,
-                                trip: LedgerTrip?, sheet: LedgerTripSheet?) -> LedgerSummary {
+                                trip: LedgerTrip?, sheet: LedgerTripSheet?,
+                                overrideIncome: Double? = nil, overrideExpense: Double? = nil) -> LedgerSummary {
         LedgerSummary(
             title: title, rangeText: range, entries: entries, carryOver: carryOver,
-            income: entries.filter { $0.kind == .income }.reduce(0) { $0 + $1.countedKRW },
-            expense: entries.filter { $0.kind == .expense }.reduce(0) { $0 + $1.countedKRW },
+            income: overrideIncome ?? entries.filter { $0.kind == .income }.reduce(0) { $0 + $1.countedKRW },
+            expense: overrideExpense ?? entries.filter { $0.kind == .expense }.reduce(0) { $0 + $1.countedKRW },
             budget: budget, trip: trip, sheet: sheet
         )
     }
@@ -122,10 +129,12 @@ struct LedgerSummary: Equatable {
                        C(value: .number(0), style: .moneyBold), C(value: .number(0), style: .moneyBold),
                        C(value: .formula("G\(carryRow)", cached: balance), style: .moneyBold)])
         } else {
+            let rowIncome = entries.filter { $0.kind == .income }.reduce(0) { $0 + $1.countedKRW }
+            let rowExpense = entries.filter { $0.kind == .expense }.reduce(0) { $0 + $1.countedKRW }
             sheet.add([C(value: .text(language.text("합계", "Total")), style: .bold), C(value: .empty), C(value: .empty), C(value: .empty),
-                       C(value: .formula("SUM(E\(first):E\(last))", cached: income), style: .moneyBold),
-                       C(value: .formula("SUM(F\(first):F\(last))", cached: expense), style: .moneyBold),
-                       C(value: .formula("G\(carryRow)+SUM(E\(first):E\(last))-SUM(F\(first):F\(last))", cached: balance), style: .moneyBold)])
+                       C(value: .formula("SUM(E\(first):E\(last))", cached: rowIncome), style: .moneyBold),
+                       C(value: .formula("SUM(F\(first):F\(last))", cached: rowExpense), style: .moneyBold),
+                       C(value: .formula("G\(carryRow)+SUM(E\(first):E\(last))-SUM(F\(first):F\(last))", cached: carryOver + rowIncome - rowExpense), style: .moneyBold)])
         }
         sheet.add([])
         sheet.add([C(value: .text(language.text("항목별 지출", "Spending by category")), style: .header),

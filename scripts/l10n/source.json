@@ -512,7 +512,7 @@
    "en": "1 year",
    "files": [
     "AssistantKeys.swift:19",
-    "MapHomePlaybackVideoSheet.swift:458"
+    "MapHomePlaybackVideoSheet.swift:469"
    ],
    "args": [],
    "targets": [
@@ -524,7 +524,7 @@
    "ko": "1달",
    "en": "1 month",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:457"
+    "MapHomePlaybackVideoSheet.swift:468"
    ],
    "args": [],
    "targets": [
@@ -585,7 +585,7 @@
    "en": "1 day",
    "files": [
     "AssistantRelay.swift:17",
-    "MapHomePlaybackVideoSheet.swift:455"
+    "MapHomePlaybackVideoSheet.swift:466"
    ],
    "args": [],
    "targets": [
@@ -609,7 +609,7 @@
    "ko": "1주일",
    "en": "1 week",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:456"
+    "MapHomePlaybackVideoSheet.swift:467"
    ],
    "args": [],
    "targets": [
@@ -1096,7 +1096,7 @@
    "ko": "AI 답이 늦어지고 있어요.",
    "en": "The AI is taking too long.",
    "files": [
-    "MapHomeAIMiniChat.swift:1092"
+    "MapHomeAIMiniChat.swift:1095"
    ],
    "args": [],
    "targets": [
@@ -1371,7 +1371,7 @@
    "ko": "AI 연결이 아직 없어요.",
    "en": "No AI connection yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1084"
+    "MapHomeAIMiniChat.swift:1087"
    ],
    "args": [],
    "targets": [
@@ -1585,7 +1585,7 @@
    "ko": "AI가 답하지 못했어요.",
    "en": "The AI couldn't answer.",
    "files": [
-    "MapHomeAIMiniChat.swift:1093"
+    "MapHomeAIMiniChat.swift:1096"
    ],
    "args": [],
    "targets": [
@@ -1633,7 +1633,7 @@
    "ko": "AI가 바빠요.",
    "en": "The AI is busy.",
    "files": [
-    "MapHomeAIMiniChat.swift:1088"
+    "MapHomeAIMiniChat.swift:1091"
    ],
    "args": [],
    "targets": [
@@ -1747,8 +1747,8 @@
    "ko": "AI로 만들기",
    "en": "Plan with AI",
    "files": [
-    "TravelModeView.swift:764",
-    "TravelModeView.swift:883"
+    "TravelModeView.swift:789",
+    "TravelModeView.swift:908"
    ],
    "args": [],
    "targets": [
@@ -1784,7 +1784,7 @@
    "ko": "AI로 일정 채우기",
    "en": "Fill plan with AI",
    "files": [
-    "TravelModeView.swift:131"
+    "TravelModeView.swift:152"
    ],
    "args": [],
    "targets": [
@@ -2420,7 +2420,7 @@
    "ko": "BOKKI Plan 잠금 해제",
    "en": "Unlock BOKKI Plan",
    "files": [
-    "PlanSecurityService.swift:189"
+    "PlanSecurityService.swift:191"
    ],
    "args": [],
    "targets": [
@@ -2480,8 +2480,8 @@
    "ko": "BOKKI Plan에서 계산했어요.",
    "en": "Calculated with BOKKI Plan.",
    "files": [
-    "LedgerSummary.swift:412",
-    "LedgerSummary.swift:518"
+    "LedgerSummary.swift:421",
+    "LedgerSummary.swift:527"
    ],
    "args": [],
    "targets": [
@@ -4365,7 +4365,7 @@
    "ko": "{0} · 다 같이",
    "en": "{0} · everyone",
    "files": [
-    "LedgerSummary.swift:179"
+    "LedgerSummary.swift:188"
    ],
    "args": [
     "payer"
@@ -4928,10 +4928,10 @@
    "ko": "{0} 여행 경비",
    "en": "{0} trip budget",
    "files": [
-    "LedgerTrips.swift:117"
+    "LedgerTrips.swift:118"
    ],
    "args": [
-    "trip.name"
+    "label"
    ],
    "targets": [
     "TaptionPlan"
@@ -4942,7 +4942,7 @@
    "ko": "{0} 여행 경비",
    "en": "{0} trip spending",
    "files": [
-    "LedgerTrips.swift:267",
+    "LedgerTrips.swift:270",
     "LedgerTripView.swift:164"
    ],
    "args": [
@@ -4957,10 +4957,10 @@
    "ko": "{0} 여행 정산",
    "en": "{0} trip refund",
    "files": [
-    "LedgerTrips.swift:126"
+    "LedgerTrips.swift:127"
    ],
    "args": [
-    "trip.name"
+    "label"
    ],
    "targets": [
     "TaptionPlan"
@@ -4971,10 +4971,10 @@
    "ko": "{0} 여행 추가 경비",
    "en": "{0} extra trip cost",
    "files": [
-    "LedgerTrips.swift:129"
+    "LedgerTrips.swift:130"
    ],
    "args": [
-    "trip.name"
+    "label"
    ],
    "targets": [
     "TaptionPlan"
@@ -5184,7 +5184,7 @@
    "ko": "{0} 정산표",
    "en": "{0} settlement",
    "files": [
-    "LedgerSummary.swift:463"
+    "LedgerSummary.swift:472"
    ],
    "args": [
     "trip.name"
@@ -5543,7 +5543,7 @@
    "ko": "{0}가 물어볼 게 있어요. AI 탭에서 답해 주세요.",
    "en": "{0} has a question. Answer it in the AI tab.",
    "files": [
-    "MapHomeAIMiniChatStore.swift:42"
+    "MapHomeAIMiniChatStore.swift:54"
    ],
    "args": [
     "name"
@@ -5557,7 +5557,7 @@
    "ko": "{0}가 처리하지 못했어요.",
    "en": "{0} couldn't handle it.",
    "files": [
-    "MapHomeAIMiniChatStore.swift:40"
+    "MapHomeAIMiniChatStore.swift:52"
    ],
    "args": [
     "name"
@@ -5571,7 +5571,7 @@
    "ko": "{0}가 처리했어요.",
    "en": "{0} handled it.",
    "files": [
-    "MapHomeAIMiniChatStore.swift:38"
+    "MapHomeAIMiniChatStore.swift:50"
    ],
    "args": [
     "name"
@@ -5988,7 +5988,7 @@
    "ko": "{0}박 {1}일",
    "en": "{0} nights, {1} days",
    "files": [
-    "TravelModeView.swift:634",
+    "TravelModeView.swift:659",
     "TravelNewTripSheet.swift:57"
    ],
    "args": [
@@ -6496,7 +6496,7 @@
    "ko": "{0}에게 받을 돈",
    "en": "From {0}",
    "files": [
-    "LedgerSummary.swift:197",
+    "LedgerSummary.swift:206",
     "LedgerTripView.swift:409"
    ],
    "args": [
@@ -6511,7 +6511,7 @@
    "ko": "{0}에게 받음",
    "en": "from {0}",
    "files": [
-    "LedgerSummary.swift:163"
+    "LedgerSummary.swift:172"
    ],
    "args": [
     "$0"
@@ -6525,7 +6525,7 @@
    "ko": "{0}에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
    "en": "Sent to {0}. I'll tell you here when it's done. (May take up to 5 minutes)",
    "files": [
-    "MapHomeAIMiniChat.swift:1038"
+    "MapHomeAIMiniChat.swift:1041"
    ],
    "args": [
     "connection.name"
@@ -6539,7 +6539,7 @@
    "ko": "{0}에게 줄 돈",
    "en": "To {0}",
    "files": [
-    "LedgerSummary.swift:199",
+    "LedgerSummary.swift:208",
     "LedgerTripView.swift:410"
    ],
    "args": [
@@ -6786,7 +6786,7 @@
    "en": "Day {0}",
    "files": [
     "TravelDayBoard.swift:41",
-    "TravelModeView.swift:1083"
+    "TravelModeView.swift:1108"
    ],
    "args": [
     "index + 1"
@@ -33354,7 +33354,7 @@
    "ko": "BOKKI Plan 잠금 해제",
    "en": "Unlock BOKKI Plan",
    "files": [
-    "PlanSecurityService.swift:189"
+    "PlanSecurityService.swift:191"
    ],
    "args": [],
    "targets": [
@@ -36011,7 +36011,7 @@
    "ko": "가계부 엑셀",
    "en": "Ledger spreadsheet",
    "files": [
-    "LedgerSummary.swift:347"
+    "LedgerSummary.swift:356"
    ],
    "args": [],
    "targets": [
@@ -36071,7 +36071,7 @@
    "ko": "가계부",
    "en": "Household ledger",
    "files": [
-    "LedgerSummary.swift:71"
+    "LedgerSummary.swift:76"
    ],
    "args": [],
    "targets": [
@@ -37841,7 +37841,7 @@
    "ko": "경로",
    "en": "Route",
    "files": [
-    "MapHomeScreenRecording.swift:744"
+    "MapHomeScreenRecording.swift:746"
    ],
    "args": [],
    "targets": [
@@ -37901,7 +37901,7 @@
    "ko": "경비 받음",
    "en": "Budget received",
    "files": [
-    "LedgerTrips.swift:117"
+    "LedgerTrips.swift:118"
    ],
    "args": [],
    "targets": [
@@ -38153,7 +38153,7 @@
    "files": [
     "MapHomeMenuShortcuts.swift:25",
     "PlanRealityView.swift:65",
-    "TravelModeView.swift:887"
+    "TravelModeView.swift:912"
    ],
    "args": [],
    "targets": [
@@ -38253,7 +38253,7 @@
    "ko": "계획표 올리기",
    "en": "Open plan table",
    "files": [
-    "TravelModeView.swift:167",
+    "TravelModeView.swift:188",
     "TravelTodayCard.swift:45",
     "TravelTodayCard.swift:220"
    ],
@@ -38626,7 +38626,7 @@
    "en": "Add a stop",
    "files": [
     "TravelModeSupport.swift:735",
-    "TravelModeView.swift:861",
+    "TravelModeView.swift:886",
     "TravelTodayCard.swift:51"
    ],
    "args": [],
@@ -39752,7 +39752,7 @@
    "ko": "그 밖의 수입",
    "en": "Other income",
    "files": [
-    "LedgerSummary.swift:193",
+    "LedgerSummary.swift:202",
     "LedgerTripView.swift:389"
    ],
    "args": [],
@@ -40102,7 +40102,7 @@
    "ko": "금액 바뀜 (이전 {0})",
    "en": "Amount changed (was {0})",
    "files": [
-    "LedgerSummary.swift:503",
+    "LedgerSummary.swift:512",
     "LedgerTripView.swift:496"
    ],
    "args": [
@@ -40117,7 +40117,7 @@
    "ko": "금액 바뀜",
    "en": "Amount changed",
    "files": [
-    "LedgerSummary.swift:410"
+    "LedgerSummary.swift:419"
    ],
    "args": [],
    "targets": [
@@ -40142,8 +40142,8 @@
    "en": "Amount",
    "files": [
     "LedgerSheet.swift:530",
-    "LedgerSummary.swift:142",
-    "LedgerSummary.swift:147"
+    "LedgerSummary.swift:151",
+    "LedgerSummary.swift:156"
    ],
    "args": [],
    "targets": [
@@ -40275,8 +40275,8 @@
    "ko": "기간",
    "en": "Period",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:466",
-    "MapHomePlaybackVideoSheet.swift:474"
+    "MapHomePlaybackVideoSheet.swift:477",
+    "MapHomePlaybackVideoSheet.swift:485"
    ],
    "args": [],
    "targets": [
@@ -40288,7 +40288,7 @@
    "ko": "기간은 영상 만들기에 들어갑니다. 화면 녹화는 하루만 담고, 고른 음악은 저장할 때 넣습니다.",
    "en": "Period applies to Render video. Screen recording captures one day, and your music is added when it saves.",
    "files": [
-    "MapHomeScreenRecording.swift:712"
+    "MapHomeScreenRecording.swift:714"
    ],
    "args": [],
    "targets": [
@@ -40472,7 +40472,7 @@
    "ko": "기기에서 해 드릴 수 있는 건 아래와 같아요.",
    "en": "Here's what I can do on this device.",
    "files": [
-    "MapHomeAIMiniChat.swift:669"
+    "MapHomeAIMiniChat.swift:670"
    ],
    "args": [],
    "targets": [
@@ -40897,7 +40897,7 @@
    "ko": "기본 색으로",
    "en": "Use default color",
    "files": [
-    "TravelModeView.swift:743",
+    "TravelModeView.swift:768",
     "TravelQuickEntrySheet.swift:489"
    ],
    "args": [],
@@ -41426,7 +41426,7 @@
    "ko": "끊김 없는 영상 만들기",
    "en": "Render smooth video",
    "files": [
-    "MapHomeScreenRecording.swift:783"
+    "MapHomeScreenRecording.swift:785"
    ],
    "args": [],
    "targets": [
@@ -41479,7 +41479,7 @@
    "en": "To",
    "files": [
     "GPXExportCard.swift:20",
-    "MapHomePlaybackVideoSheet.swift:519"
+    "MapHomePlaybackVideoSheet.swift:530"
    ],
    "args": [],
    "targets": [
@@ -41811,7 +41811,7 @@
    "ko": "날씨 사이드바",
    "en": "Weather sidebar",
    "files": [
-    "MapHomeScreenRecording.swift:740"
+    "MapHomeScreenRecording.swift:742"
    ],
    "args": [],
    "targets": [
@@ -41998,7 +41998,7 @@
    "ko": "남은 돈 {0}",
    "en": "Left {0}",
    "files": [
-    "TravelModeView.swift:702"
+    "TravelModeView.swift:727"
    ],
    "args": [
     "amount"
@@ -42313,9 +42313,9 @@
    "ko": "내 몫",
    "en": "My share",
    "files": [
-    "LedgerSummary.swift:189",
-    "LedgerSummary.swift:407",
-    "LedgerSummary.swift:472"
+    "LedgerSummary.swift:198",
+    "LedgerSummary.swift:416",
+    "LedgerSummary.swift:481"
    ],
    "args": [],
    "targets": [
@@ -42596,7 +42596,7 @@
    "ko": "내가 낸 돈",
    "en": "I paid",
    "files": [
-    "LedgerSummary.swift:186",
+    "LedgerSummary.swift:195",
     "LedgerTripView.swift:392"
    ],
    "args": [],
@@ -42864,7 +42864,7 @@
    "ko": "너무 길어요. 짧게 나눠 말해 주세요.",
    "en": "Too long. Please say it in shorter parts.",
    "files": [
-    "MapHomeAIMiniChat.swift:1090"
+    "MapHomeAIMiniChat.swift:1093"
    ],
    "args": [],
    "targets": [
@@ -42888,7 +42888,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:937"
+    "MapHomeAIMiniChat.swift:940"
    ],
    "args": [],
    "targets": [
@@ -43083,7 +43083,7 @@
    "ko": "녹화하며 재생",
    "en": "Record and play",
    "files": [
-    "MapHomeScreenRecording.swift:773"
+    "MapHomeScreenRecording.swift:775"
    ],
    "args": [],
    "targets": [
@@ -43255,9 +43255,9 @@
    "ko": "다 같이 쓴 돈",
    "en": "Spent together",
    "files": [
-    "LedgerSummary.swift:188",
-    "LedgerSummary.swift:406",
-    "LedgerSummary.swift:471"
+    "LedgerSummary.swift:197",
+    "LedgerSummary.swift:415",
+    "LedgerSummary.swift:480"
    ],
    "args": [],
    "targets": [
@@ -43937,8 +43937,8 @@
    "ko": "당일",
    "en": "Day trip",
    "files": [
-    "TravelModeView.swift:633",
-    "TravelModeView.swift:1082",
+    "TravelModeView.swift:658",
+    "TravelModeView.swift:1107",
     "TravelNewTripSheet.swift:57"
    ],
    "args": [],
@@ -44181,8 +44181,8 @@
    "ko": "대차대조(내 기준)",
    "en": "Balance (for me)",
    "files": [
-    "LedgerSummary.swift:142",
-    "LedgerSummary.swift:297"
+    "LedgerSummary.swift:151",
+    "LedgerSummary.swift:306"
    ],
    "args": [],
    "targets": [
@@ -45207,7 +45207,7 @@
    "ko": "등록 지점 아이콘",
    "en": "Saved place icons",
    "files": [
-    "MapHomeScreenRecording.swift:748"
+    "MapHomeScreenRecording.swift:750"
    ],
    "args": [],
    "targets": [
@@ -46636,8 +46636,8 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:693",
-    "MapHomeAIMiniChat.swift:967"
+    "MapHomeAIMiniChat.swift:694",
+    "MapHomeAIMiniChat.swift:970"
    ],
    "args": [],
    "targets": [
@@ -46649,7 +46649,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:991"
+    "MapHomeAIMiniChat.swift:994"
    ],
    "args": [],
    "targets": [
@@ -48030,7 +48030,7 @@
    "ko": "발자국",
    "en": "Footprints",
    "files": [
-    "MapHomeScreenRecording.swift:745"
+    "MapHomeScreenRecording.swift:747"
    ],
    "args": [],
    "targets": [
@@ -49358,7 +49358,7 @@
    "ko": "보여 줄 위치 기록이 없습니다.",
    "en": "No location records to show.",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:408"
+    "MapHomePlaybackVideoSheet.swift:419"
    ],
    "args": [],
    "targets": [
@@ -50198,7 +50198,7 @@
    "en": "Share",
    "files": [
     "LedgerExport.swift:100",
-    "LedgerSummary.swift:132"
+    "LedgerSummary.swift:141"
    ],
    "args": [],
    "targets": [
@@ -50586,7 +50586,7 @@
    "ko": "사이드바 메모",
    "en": "Sidebar memos",
    "files": [
-    "MapHomeScreenRecording.swift:741"
+    "MapHomeScreenRecording.swift:743"
    ],
    "args": [],
    "targets": [
@@ -50634,7 +50634,7 @@
    "ko": "사진 (시간에 맞춰 나타남)",
    "en": "Photos (appear with time)",
    "files": [
-    "MapHomeScreenRecording.swift:743"
+    "MapHomeScreenRecording.swift:745"
    ],
    "args": [],
    "targets": [
@@ -50662,7 +50662,7 @@
    "ko": "사진 {0}장 · 약 {1}초",
    "en": "{0} photos · about {1}s",
    "files": [
-    "TravelMapVideoSection.swift:523"
+    "TravelMapVideoSection.swift:532"
    ],
    "args": [
     "count",
@@ -50678,7 +50678,7 @@
    "en": "{0} photos",
    "files": [
     "MapHomeView+Map.swift:487",
-    "TravelMapVideoSection.swift:521"
+    "TravelMapVideoSection.swift:530"
    ],
    "args": [
     "cluster.count"
@@ -50754,7 +50754,7 @@
    "files": [
     "MapHomePlaybackVideoSheet.swift:301",
     "TravelMapVideoSection.swift:127",
-    "TravelMapVideoSection.swift:531"
+    "TravelMapVideoSection.swift:540"
    ],
    "args": [],
    "targets": [
@@ -50778,7 +50778,7 @@
    "ko": "사진 저장 권한 허용됨 · 화면 녹화 권한은 녹화 시작 때 시스템이 묻습니다",
    "en": "Photo saving allowed · The system asks for screen recording when it starts",
    "files": [
-    "MapHomeScreenRecording.swift:809"
+    "MapHomeScreenRecording.swift:811"
    ],
    "args": [],
    "targets": [
@@ -50802,9 +50802,9 @@
    "ko": "사진 저장 권한이 필요합니다.",
    "en": "Photo saving permission is needed.",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:403",
+    "MapHomePlaybackVideoSheet.swift:414",
     "TravelMapVideoSection.swift:249",
-    "TravelMapVideoSection.swift:695"
+    "TravelMapVideoSection.swift:727"
    ],
    "args": [],
    "targets": [
@@ -50816,7 +50816,7 @@
    "ko": "사진 저장 권한이 필요합니다",
    "en": "Photo saving permission is needed",
    "files": [
-    "MapHomeScreenRecording.swift:810"
+    "MapHomeScreenRecording.swift:812"
    ],
    "args": [],
    "targets": [
@@ -50880,7 +50880,7 @@
    "ko": "사진",
    "en": "Photo",
    "files": [
-    "TravelMapVideoSection.swift:566"
+    "TravelMapVideoSection.swift:575"
    ],
    "args": [],
    "targets": [
@@ -51088,7 +51088,7 @@
    "ko": "상세로 짜기",
    "en": "Plan in detail",
    "files": [
-    "TravelModeView.swift:757"
+    "TravelModeView.swift:782"
    ],
    "args": [],
    "targets": [
@@ -51297,7 +51297,7 @@
    "ko": "새 여행",
    "en": "New trip",
    "files": [
-    "TravelModeView.swift:772",
+    "TravelModeView.swift:797",
     "TravelNewTripSheet.swift:98"
    ],
    "args": [],
@@ -51635,7 +51635,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't on yet.",
    "files": [
-    "MapHomeAIMiniChat.swift:1087"
+    "MapHomeAIMiniChat.swift:1090"
    ],
    "args": [],
    "targets": [
@@ -51707,7 +51707,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:974"
+    "MapHomeAIMiniChat.swift:977"
    ],
    "args": [],
    "targets": [
@@ -52207,7 +52207,7 @@
    "ko": "설정 열기",
    "en": "Open Settings",
    "files": [
-    "MapHomeScreenRecording.swift:816",
+    "MapHomeScreenRecording.swift:818",
     "MapHomeStickerEditor.swift:266",
     "MapHomeView+Presentation.swift:391"
    ],
@@ -52717,7 +52717,7 @@
    "ko": "속도에 따라 가변",
    "en": "Vary zoom with speed",
    "files": [
-    "MapHomeScreenRecording.swift:749"
+    "MapHomeScreenRecording.swift:751"
    ],
    "args": [],
    "targets": [
@@ -52806,8 +52806,8 @@
    "ko": "송금 완료",
    "en": "Paid",
    "files": [
-    "LedgerSummary.swift:409",
-    "LedgerSummary.swift:474",
+    "LedgerSummary.swift:418",
+    "LedgerSummary.swift:483",
     "LedgerTripView.swift:500"
    ],
    "args": [],
@@ -52832,7 +52832,7 @@
    "ko": "쇼츠 만들기",
    "en": "Make short",
    "files": [
-    "TravelMapVideoSection.swift:594"
+    "TravelMapVideoSection.swift:603"
    ],
    "args": [],
    "targets": [
@@ -53079,7 +53079,7 @@
    "ko": "수입/지출",
    "en": "In/Out",
    "files": [
-    "LedgerSummary.swift:250"
+    "LedgerSummary.swift:259"
    ],
    "args": [],
    "targets": [
@@ -53623,7 +53623,7 @@
    "en": "Time sidebar",
    "files": [
     "AssistantDataActions.swift:409",
-    "MapHomeScreenRecording.swift:739"
+    "MapHomeScreenRecording.swift:741"
    ],
    "args": [],
    "targets": [
@@ -53984,7 +53984,7 @@
    "en": "From",
    "files": [
     "GPXExportCard.swift:18",
-    "MapHomePlaybackVideoSheet.swift:510",
+    "MapHomePlaybackVideoSheet.swift:521",
     "TripLiveLocationBand.swift:244"
    ],
    "args": [],
@@ -54481,7 +54481,7 @@
    "en": "Spent {0}",
    "files": [
     "PlanRealityView.swift:404",
-    "TravelModeView.swift:702",
+    "TravelModeView.swift:727",
     "TravelPlanSpend.swift:80"
    ],
    "args": [
@@ -54840,7 +54840,7 @@
    "ko": "아직 여행이 없습니다. 아래에서 첫 여행을 만들어 보세요.",
    "en": "No trips yet. Make your first one below.",
    "files": [
-    "TravelModeView.swift:659"
+    "TravelModeView.swift:684"
    ],
    "args": [],
    "targets": [
@@ -55047,7 +55047,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:939"
+    "MapHomeAIMiniChat.swift:942"
    ],
    "args": [],
    "targets": [
@@ -56192,7 +56192,7 @@
    "ko": "언젠가",
    "en": "Someday",
    "files": [
-    "TravelModeView.swift:627"
+    "TravelModeView.swift:652"
    ],
    "args": [],
    "targets": [
@@ -56356,7 +56356,7 @@
    "ko": "엑셀",
    "en": "Excel",
    "files": [
-    "LedgerSummary.swift:348"
+    "LedgerSummary.swift:357"
    ],
    "args": [],
    "targets": [
@@ -56654,8 +56654,8 @@
    "ko": "여행 고치기",
    "en": "Edit trip",
    "files": [
-    "TravelModeView.swift:746",
-    "TravelModeView.swift:830",
+    "TravelModeView.swift:771",
+    "TravelModeView.swift:855",
     "TravelNewTripSheet.swift:98"
    ],
    "args": [],
@@ -56680,7 +56680,7 @@
    "ko": "여행 공유",
    "en": "Share trip",
    "files": [
-    "TravelModeView.swift:858",
+    "TravelModeView.swift:883",
     "TripSharePanel.swift:35"
    ],
    "args": [],
@@ -56705,7 +56705,7 @@
    "ko": "여행 기록 {0}건",
    "en": "{0} trip entries",
    "files": [
-    "LedgerTrips.swift:271"
+    "LedgerTrips.swift:274"
    ],
    "args": [
     "entries.count"
@@ -56743,8 +56743,8 @@
    "ko": "여행 메뉴",
    "en": "Trip menu",
    "files": [
-    "TravelModeView.swift:725",
-    "TravelModeView.swift:835"
+    "TravelModeView.swift:750",
+    "TravelModeView.swift:860"
    ],
    "args": [],
    "targets": [
@@ -56768,7 +56768,7 @@
    "ko": "여행 목록으로",
    "en": "Back to trips",
    "files": [
-    "TravelModeView.swift:818"
+    "TravelModeView.swift:843"
    ],
    "args": [],
    "targets": [
@@ -56853,7 +56853,7 @@
    "en": "Trip transfer",
    "files": [
     "LedgerExport.swift:42",
-    "LedgerSummary.swift:137"
+    "LedgerSummary.swift:146"
    ],
    "args": [],
    "targets": [
@@ -57070,7 +57070,7 @@
    "ko": "여행 중",
    "en": "On trip",
    "files": [
-    "TravelModeView.swift:624"
+    "TravelModeView.swift:649"
    ],
    "args": [],
    "targets": [
@@ -57082,8 +57082,8 @@
    "ko": "여행 지우기",
    "en": "Delete trip",
    "files": [
-    "TravelModeView.swift:183",
-    "TravelModeView.swift:749"
+    "TravelModeView.swift:204",
+    "TravelModeView.swift:774"
    ],
    "args": [],
    "targets": [
@@ -57181,7 +57181,7 @@
    "ko": "여행",
    "en": "Trips",
    "files": [
-    "TravelModeView.swift:649"
+    "TravelModeView.swift:674"
    ],
    "args": [],
    "targets": [
@@ -58021,7 +58021,7 @@
    "ko": "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
    "en": "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.",
    "files": [
-    "MapHomeAIMiniChat.swift:660"
+    "MapHomeAIMiniChat.swift:661"
    ],
    "args": [],
    "targets": [
@@ -58033,7 +58033,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:906"
+    "MapHomeAIMiniChat.swift:908"
    ],
    "args": [
     "handled"
@@ -58395,7 +58395,7 @@
    "ko": "열 편집",
    "en": "Edit columns",
    "files": [
-    "TravelModeView.swift:882",
+    "TravelModeView.swift:907",
     "TravelNewTripSheet.swift:288"
    ],
    "args": [],
@@ -58536,7 +58536,7 @@
    "ko": "영상을 만드는 중입니다. 앱을 켜 둔 채 기다려 주세요.",
    "en": "Making the video. Keep the app open.",
    "files": [
-    "TravelMapVideoSection.swift:529"
+    "TravelMapVideoSection.swift:538"
    ],
    "args": [],
    "targets": [
@@ -58548,9 +58548,9 @@
    "ko": "영상을 만들지 못했습니다.",
    "en": "Could not make the video.",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:410",
+    "MapHomePlaybackVideoSheet.swift:421",
     "TravelMapVideoSection.swift:253",
-    "TravelMapVideoSection.swift:699"
+    "TravelMapVideoSection.swift:731"
    ],
    "args": [],
    "targets": [
@@ -58671,7 +58671,7 @@
    "ko": "예산 {0} · 남음 {1}",
    "en": "Budget {0} · left {1}",
    "files": [
-    "LedgerSummary.swift:241"
+    "LedgerSummary.swift:250"
    ],
    "args": [
     "LedgerMoney.text(budget, language: language)",
@@ -58703,7 +58703,7 @@
    "en": "Budget left",
    "files": [
     "LedgerSheet.swift:269",
-    "LedgerSummary.swift:97"
+    "LedgerSummary.swift:104"
    ],
    "args": [],
    "targets": [
@@ -58752,7 +58752,7 @@
    "en": "Budget",
    "files": [
     "LedgerSheet.swift:731",
-    "LedgerSummary.swift:97",
+    "LedgerSummary.swift:104",
     "LedgerTripView.swift:30"
    ],
    "args": [],
@@ -59089,7 +59089,7 @@
    "ko": "오늘 당일치기",
    "en": "Day trip today",
    "files": [
-    "TravelModeView.swift:780"
+    "TravelModeView.swift:805"
    ],
    "args": [],
    "targets": [
@@ -61250,7 +61250,7 @@
    "ko": "이 기간에 찍은 사진이 없습니다.",
    "en": "No photos in this period.",
    "files": [
-    "TravelMapVideoSection.swift:541"
+    "TravelMapVideoSection.swift:550"
    ],
    "args": [],
    "targets": [
@@ -61274,7 +61274,7 @@
    "ko": "이 기간에는 기록이 없어요.",
    "en": "No entries in this period.",
    "files": [
-    "LedgerSummary.swift:275"
+    "LedgerSummary.swift:284"
    ],
    "args": [],
    "targets": [
@@ -61310,7 +61310,7 @@
    "ko": "이 기간의 사진을 찾는 중입니다.",
    "en": "Finding photos in this period.",
    "files": [
-    "TravelMapVideoSection.swift:539"
+    "TravelMapVideoSection.swift:548"
    ],
    "args": [],
    "targets": [
@@ -61322,7 +61322,7 @@
    "ko": "이 기간의 이동 기록을 읽는 중입니다.",
    "en": "Reading the route for this period.",
    "files": [
-    "TravelMapVideoSection.swift:540"
+    "TravelMapVideoSection.swift:549"
    ],
    "args": [],
    "targets": [
@@ -62064,7 +62064,7 @@
    "ko": "이 여행 전체",
    "en": "This whole trip",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:496"
+    "MapHomePlaybackVideoSheet.swift:507"
    ],
    "args": [],
    "targets": [
@@ -62076,7 +62076,7 @@
    "ko": "이 여행과 그 일정을 모두 지울까요?",
    "en": "Delete this trip and all its plans?",
    "files": [
-    "TravelModeView.swift:180"
+    "TravelModeView.swift:201"
    ],
    "args": [],
    "targets": [
@@ -62378,7 +62378,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:942"
+    "MapHomeAIMiniChat.swift:945"
    ],
    "args": [],
    "targets": [
@@ -62661,7 +62661,7 @@
    "en": "Find transport",
    "files": [
     "TransportSearchSheet.swift:54",
-    "TravelModeView.swift:880"
+    "TravelModeView.swift:905"
    ],
    "args": [],
    "targets": [
@@ -62757,7 +62757,7 @@
    "ko": "이름 없는 여행",
    "en": "Untitled trip",
    "files": [
-    "TravelModeView.swift:638"
+    "TravelModeView.swift:663"
    ],
    "args": [],
    "targets": [
@@ -62966,7 +62966,7 @@
    "ko": "이미 보낸 말이에요.",
    "en": "Already sent.",
    "files": [
-    "MapHomeAIMiniChat.swift:1089"
+    "MapHomeAIMiniChat.swift:1092"
    ],
    "args": [],
    "targets": [
@@ -63040,7 +63040,7 @@
    "ko": "이미지",
    "en": "Image",
    "files": [
-    "LedgerSummary.swift:352"
+    "LedgerSummary.swift:361"
    ],
    "args": [],
    "targets": [
@@ -63052,8 +63052,8 @@
    "ko": "이미지를 만들지 못했어요.",
    "en": "Couldn't make the image.",
    "files": [
-    "LedgerSummary.swift:374",
-    "LedgerSummary.swift:382"
+    "LedgerSummary.swift:383",
+    "LedgerSummary.swift:391"
    ],
    "args": [],
    "targets": [
@@ -63200,7 +63200,7 @@
    "files": [
     "LedgerExport.swift:86",
     "LedgerSheet.swift:263",
-    "LedgerSummary.swift:95"
+    "LedgerSummary.swift:102"
    ],
    "args": [],
    "targets": [
@@ -63338,7 +63338,7 @@
    "en": "Check your internet connection.",
    "files": [
     "AssistantConverseView.swift:269",
-    "MapHomeAIMiniChat.swift:1091"
+    "MapHomeAIMiniChat.swift:1094"
    ],
    "args": [],
    "targets": [
@@ -63472,7 +63472,7 @@
    "ko": "일상에서 더 보낼 돈",
    "en": "More from daily",
    "files": [
-    "LedgerSummary.swift:202",
+    "LedgerSummary.swift:211",
     "LedgerTripView.swift:415"
    ],
    "args": [],
@@ -63485,7 +63485,7 @@
    "ko": "일상에서 받은 예산",
    "en": "Budget from daily",
    "files": [
-    "LedgerSummary.swift:185",
+    "LedgerSummary.swift:194",
     "LedgerTripView.swift:388"
    ],
    "args": [],
@@ -63498,8 +63498,8 @@
    "ko": "일상으로 돌아가기",
    "en": "Back to everyday",
    "files": [
-    "TravelModeView.swift:647",
-    "TravelModeView.swift:872"
+    "TravelModeView.swift:672",
+    "TravelModeView.swift:897"
    ],
    "args": [],
    "targets": [
@@ -63524,7 +63524,7 @@
    "en": "Date",
    "files": [
     "LedgerExport.swift:23",
-    "LedgerSummary.swift:247"
+    "LedgerSummary.swift:256"
    ],
    "args": [],
    "targets": [
@@ -63628,7 +63628,7 @@
    "ko": "일정 넣기",
    "en": "Add plan",
    "files": [
-    "TravelModeView.swift:878",
+    "TravelModeView.swift:903",
     "TravelPlanTable.swift:583",
     "TravelQuickEntrySheet.swift:369"
    ],
@@ -64778,7 +64778,7 @@
    "files": [
     "LedgerExport.swift:24",
     "LedgerSheet.swift:266",
-    "LedgerSummary.swift:96"
+    "LedgerSummary.swift:103"
    ],
    "args": [],
    "targets": [
@@ -65116,7 +65116,7 @@
    "ko": "재생 화면 녹화",
    "en": "Record playback",
    "files": [
-    "MapHomeScreenRecording.swift:703",
+    "MapHomeScreenRecording.swift:705",
     "MapHomeView+Support2.swift:580"
    ],
    "args": [],
@@ -65826,7 +65826,7 @@
    "ko": "정산 뒤 일상으로 돌아갈 돈",
    "en": "Back to daily after settling",
    "files": [
-    "LedgerSummary.swift:202",
+    "LedgerSummary.swift:211",
     "LedgerTripView.swift:415"
    ],
    "args": [],
@@ -65851,8 +65851,8 @@
    "ko": "정산 반납",
    "en": "Returned to daily",
    "files": [
-    "LedgerTrips.swift:126",
-    "LedgerSummary.swift:192",
+    "LedgerTrips.swift:127",
+    "LedgerSummary.swift:201",
     "LedgerTripView.swift:391"
    ],
    "args": [],
@@ -65889,8 +65889,8 @@
    "ko": "정산",
    "en": "Settle up",
    "files": [
-    "LedgerSummary.swift:147",
-    "LedgerSummary.swift:405"
+    "LedgerSummary.swift:156",
+    "LedgerSummary.swift:414"
    ],
    "args": [],
    "targets": [
@@ -66473,8 +66473,8 @@
    "ko": "주고받을 돈이 없어요.",
    "en": "Nothing to settle.",
    "files": [
-    "LedgerSummary.swift:408",
-    "LedgerSummary.swift:487",
+    "LedgerSummary.swift:417",
+    "LedgerSummary.swift:496",
     "LedgerTripView.swift:403"
    ],
    "args": [],
@@ -66692,7 +66692,7 @@
    "ko": "준비물",
    "en": "Prep items",
    "files": [
-    "TravelModeView.swift:860",
+    "TravelModeView.swift:885",
     "TravelPrepSheet.swift:34"
    ],
    "args": [],
@@ -66878,7 +66878,7 @@
    "ko": "지금 남은 돈",
    "en": "Cash left now",
    "files": [
-    "LedgerSummary.swift:187",
+    "LedgerSummary.swift:196",
     "LedgerTripView.swift:393"
    ],
    "args": [],
@@ -66999,7 +66999,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:999"
+    "MapHomeAIMiniChat.swift:1002"
    ],
    "args": [],
    "targets": [
@@ -67011,7 +67011,7 @@
    "ko": "지금 있는 곳과 하던 일에 메모로 남겼어요.",
    "en": "Saved as a memo at your current place and activity.",
    "files": [
-    "MapHomeAIMiniChat.swift:986"
+    "MapHomeAIMiniChat.swift:989"
    ],
    "args": [],
    "targets": [
@@ -67186,7 +67186,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:255",
-    "MapHomeAIMiniChat.swift:950"
+    "MapHomeAIMiniChat.swift:953"
    ],
    "args": [],
    "targets": [
@@ -67246,7 +67246,7 @@
    "ko": "지난 여행",
    "en": "Past",
    "files": [
-    "TravelModeView.swift:626"
+    "TravelModeView.swift:651"
    ],
    "args": [],
    "targets": [
@@ -67368,7 +67368,7 @@
    "ko": "지도 메모",
    "en": "Map memos",
    "files": [
-    "MapHomeScreenRecording.swift:742"
+    "MapHomeScreenRecording.swift:744"
    ],
    "args": [],
    "targets": [
@@ -67617,7 +67617,7 @@
    "files": [
     "FirstRunAIConnectPage.swift:140",
     "MapHomeAIMiniChat.swift:241",
-    "MapHomeScreenRecording.swift:725"
+    "MapHomeScreenRecording.swift:727"
    ],
    "args": [],
    "targets": [
@@ -67629,7 +67629,7 @@
    "ko": "지도는 항상 보입니다. 영상에 넣을 항목을 고르세요.",
    "en": "The map is always shown. Choose what to include.",
    "files": [
-    "MapHomeScreenRecording.swift:706"
+    "MapHomeScreenRecording.swift:708"
    ],
    "args": [],
    "targets": [
@@ -67774,7 +67774,7 @@
    "ko": "지도에서 이동하다가 사진을 찍은 곳에 닿으면 그 사진이 지나갑니다. 이동 기록이 없으면 사진만으로 만듭니다. 사진을 눌러 넣거나 뺄 수 있습니다.",
    "en": "The map plays your route and each photo passes where it was taken. Without a route it uses photos only. Tap a photo to add or remove it.",
    "files": [
-    "TravelMapVideoSection.swift:542"
+    "TravelMapVideoSection.swift:551"
    ],
    "args": [],
    "targets": [
@@ -68001,7 +68001,7 @@
    "ko": "지출 넣기",
    "en": "Add expense",
    "files": [
-    "TravelModeView.swift:881",
+    "TravelModeView.swift:906",
     "TravelPlanTable.swift:598",
     "TravelPlanTable.swift:780"
    ],
@@ -68288,7 +68288,7 @@
    "files": [
     "FlightPickerSheet.swift:272",
     "FlightPickerSheet.swift:279",
-    "TravelModeView.swift:141"
+    "TravelModeView.swift:162"
    ],
    "args": [],
    "targets": [
@@ -69133,7 +69133,7 @@
    "ko": "초대로 참여",
    "en": "Join with an invite",
    "files": [
-    "TravelModeView.swift:654"
+    "TravelModeView.swift:679"
    ],
    "args": [],
    "targets": [
@@ -69336,8 +69336,8 @@
    "ko": "추가 경비 받음",
    "en": "Extra budget received",
    "files": [
-    "LedgerTrips.swift:129",
-    "LedgerSummary.swift:191",
+    "LedgerTrips.swift:130",
+    "LedgerSummary.swift:200",
     "LedgerTripView.swift:390"
    ],
    "args": [],
@@ -69428,7 +69428,7 @@
    "ko": "추천대로 고르기",
    "en": "Use recommended",
    "files": [
-    "TravelMapVideoSection.swift:585"
+    "TravelMapVideoSection.swift:594"
    ],
    "args": [],
    "targets": [
@@ -69990,7 +69990,7 @@
    "ko": "친구에게 미리 받은 돈",
    "en": "Collected from friends",
    "files": [
-    "LedgerSummary.swift:194",
+    "LedgerSummary.swift:203",
     "LedgerTripView.swift:394"
    ],
    "args": [],
@@ -70120,7 +70120,7 @@
    "ko": "카드로 짜기",
    "en": "Plan with cards",
    "files": [
-    "TravelModeView.swift:756"
+    "TravelModeView.swift:781"
    ],
    "args": [],
    "targets": [
@@ -70156,7 +70156,7 @@
    "ko": "카운터 위젯",
    "en": "Counter widget",
    "files": [
-    "MapHomeScreenRecording.swift:747"
+    "MapHomeScreenRecording.swift:749"
    ],
    "args": [],
    "targets": [
@@ -70907,7 +70907,7 @@
    "ko": "키보드 숨기기",
    "en": "Hide keyboard",
    "files": [
-    "MapHomeScreenRecording.swift:899"
+    "MapHomeScreenRecording.swift:901"
    ],
    "args": [],
    "targets": [
@@ -71247,7 +71247,7 @@
    "ko": "특정 날짜",
    "en": "Custom",
    "files": [
-    "MapHomePlaybackVideoSheet.swift:459"
+    "MapHomePlaybackVideoSheet.swift:470"
    ],
    "args": [],
    "targets": [
@@ -71680,7 +71680,7 @@
    "ko": "프레임을 한 장씩 그려 60fps 영상으로 만듭니다. 화면 녹화와 달리 끊기지 않지만 만드는 데 몇 분 걸립니다.",
    "en": "Draws every frame into a 60 fps video. Unlike screen recording it never stutters, but takes a few minutes.",
    "files": [
-    "MapHomeScreenRecording.swift:790"
+    "MapHomeScreenRecording.swift:792"
    ],
    "args": [],
    "targets": [
@@ -72483,7 +72483,7 @@
    "ko": "함께 간 사람: ",
    "en": "With: ",
    "files": [
-    "LedgerSummary.swift:153"
+    "LedgerSummary.swift:162"
    ],
    "args": [],
    "targets": [
@@ -72682,8 +72682,8 @@
    "en": "Total",
    "files": [
     "LedgerExport.swift:98",
-    "LedgerSummary.swift:121",
-    "LedgerSummary.swift:125"
+    "LedgerSummary.swift:128",
+    "LedgerSummary.swift:134"
    ],
    "args": [],
    "targets": [
@@ -72853,7 +72853,7 @@
    "en": "Find a flight",
    "files": [
     "FlightPickerSheet.swift:100",
-    "TravelModeView.swift:879"
+    "TravelModeView.swift:904"
    ],
    "args": [],
    "targets": [
@@ -72949,7 +72949,7 @@
    "ko": "항목·적요",
    "en": "Category · description",
    "files": [
-    "LedgerSummary.swift:248"
+    "LedgerSummary.swift:257"
    ],
    "args": [],
    "targets": [
@@ -72962,8 +72962,8 @@
    "en": "Spending by category",
    "files": [
     "LedgerExport.swift:100",
-    "LedgerSummary.swift:131",
-    "LedgerSummary.swift:280"
+    "LedgerSummary.swift:140",
+    "LedgerSummary.swift:289"
    ],
    "args": [],
    "targets": [
@@ -73383,7 +73383,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:1002"
+    "MapHomeAIMiniChat.swift:1005"
    ],
    "args": [],
    "targets": [
@@ -73469,7 +73469,7 @@
    "ko": "화랑이 (끄면 화살표)",
    "en": "Character (arrow when off)",
    "files": [
-    "MapHomeScreenRecording.swift:746"
+    "MapHomeScreenRecording.swift:748"
    ],
    "args": [],
    "targets": [
@@ -73570,7 +73570,7 @@
    "ko": "화면 녹화",
    "en": "Screen recording",
    "files": [
-    "MapHomeView+Support.swift:359"
+    "MapHomeView+Support.swift:364"
    ],
    "args": [],
    "targets": [
@@ -73986,8 +73986,8 @@
    "ko": "환율을 몰라 빠진 지출 {0}건",
    "en": "{0} expenses missing exchange rate",
    "files": [
-    "LedgerSummary.swift:402",
-    "LedgerSummary.swift:480",
+    "LedgerSummary.swift:411",
+    "LedgerSummary.swift:489",
     "LedgerTripView.swift:233"
    ],
    "args": [

@@ -206,6 +206,104 @@ struct MapHomeArrivalStampView: View {
     }
 }
 
+/// 내보내는 세로 영상·사진 쇼츠 프레임 위에 도착 도장(TPS1204A01·TSV1204A01)을 CoreGraphics로 직접 그린다.
+enum TravelArrivalStampDrawing {
+    static func draw(_ stamp: TravelArrivalStamp, in bounds: CGRect) {
+        draw(
+            title: stamp.title,
+            dateText: TravelArrivalStamps.dateText(stamp),
+            progress: stamp.progress,
+            center: CGPoint(x: bounds.width - 78, y: 92),
+            side: 116
+        )
+    }
+
+    static func draw(
+        title: String,
+        dateText: String,
+        progress: Double,
+        center: CGPoint,
+        side: CGFloat = 116
+    ) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let context = UIGraphicsGetCurrentContext() else { return }
+        let clamped = min(max(progress, 0), 1)
+        let slam = min(1, clamped / 0.08)
+        let fade = clamped > 0.8 ? max(0, (1 - clamped) / 0.2) : 1
+        let alpha = CGFloat(slam * fade * 0.94)
+        guard alpha > 0.01 else { return }
+
+        let scale = CGFloat(1.45 - 0.45 * slam)
+        let ink = UIColor(red: 0.78, green: 0.16, blue: 0.22, alpha: alpha)
+        let fill = UIColor(white: 1.0, alpha: 0.86 * alpha)
+        let rect = CGRect(x: -side / 2, y: -side / 2, width: side, height: side)
+
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.translateBy(x: center.x, y: center.y)
+        context.rotate(by: -12 * .pi / 180)
+        context.scaleBy(x: scale, y: scale)
+
+        fill.setFill()
+        UIBezierPath(ovalIn: rect).fill()
+
+        ink.setStroke()
+        let outer = UIBezierPath(ovalIn: rect.insetBy(dx: 1.5, dy: 1.5))
+        outer.lineWidth = 2.6
+        outer.stroke()
+
+        let inner = UIBezierPath(ovalIn: rect.insetBy(dx: 7, dy: 7))
+        inner.lineWidth = 1
+        let dash: [CGFloat] = [2, 3]
+        inner.setLineDash(dash, count: dash.count, phase: 0)
+        inner.stroke()
+
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        centered.lineBreakMode = .byTruncatingTail
+
+        let arrivedAttrs: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 9, weight: .heavy),
+            .foregroundColor: ink,
+            .kern: 2.2,
+            .paragraphStyle: centered,
+        ]
+        ("ARRIVED" as NSString).draw(
+            in: CGRect(x: -side * 0.38, y: -side * 0.30, width: side * 0.76, height: 13),
+            withAttributes: arrivedAttrs
+        )
+
+        let fontSize: CGFloat = trimmed.count > 8 ? 12 : (trimmed.count > 5 ? 14 : 16)
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: fontSize, weight: .black),
+            .foregroundColor: ink,
+            .paragraphStyle: centered,
+        ]
+        let titleHeight = min(38, ceil((trimmed as NSString).boundingRect(
+            with: CGSize(width: side * 0.76, height: 40),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: titleAttrs,
+            context: nil
+        ).height))
+        (trimmed as NSString).draw(
+            in: CGRect(x: -side * 0.38, y: -titleHeight / 2, width: side * 0.76, height: titleHeight),
+            withAttributes: titleAttrs
+        )
+
+        if !dateText.isEmpty {
+            let dateAttrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.monospacedSystemFont(ofSize: 9.5, weight: .bold),
+                .foregroundColor: ink,
+                .paragraphStyle: centered,
+            ]
+            (dateText as NSString).draw(
+                in: CGRect(x: -side * 0.38, y: side * 0.19, width: side * 0.76, height: 13),
+                withAttributes: dateAttrs
+            )
+        }
+    }
+}
+
 @MainActor
 private enum MapHomeTripPlaybackCache {
     struct Value {

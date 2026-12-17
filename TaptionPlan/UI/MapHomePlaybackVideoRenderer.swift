@@ -198,7 +198,12 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private(set) var timeoutCount = 0
     /// 지도 이동 사이에 끼울 사진(TSV1204A02). nil이면 지도만 그린다.
     var photoInserts: MapHomeVideoPhotoInserts?
+    /// 여행 일정 도착 도장(TPS1204A01·TSV1204A01). 있으면 지도 프레임의 시각에 맞춰 여권 도장을 찍는다.
+    var arrivalStamps: (arrivals: [TravelArrivalStamps.Arrival], dateOfFrame: (Int, MapHomePlaybackTimeline.Frame, Int) -> Date?)?
     private var photoImages: [Int: UIImage] = [:]
+    #if DEBUG && targetEnvironment(simulator)
+    var story: SimulatorDayMovie?
+    #endif
 
     init(
         style: MapHomeVectorStyle,
@@ -245,7 +250,21 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
 
     /// 영상을 만들어 임시 `.mp4` 위치를 돌려준다. 취소하면 `CancellationError`.
     func render(progress: @escaping (Double) -> Void) async throws -> URL {
-        let frames = makeFrames(fps)
+        var frames = makeFrames(fps)
+        #if DEBUG && targetEnvironment(simulator)
+        if let story, !frames.isEmpty {
+            let demo = story.day
+            try await story.prepareCard()
+            var cursor = 0
+            let original = frames
+            let count = Int((Double(fps) * demo.movieSeconds).rounded())
+            frames = (0..<count).map { index in
+                let target = demo.minute(at: Double(index) / Double(fps))
+                while cursor + 1 < original.count && original[cursor].minute < target { cursor += 1 }
+                return (target, original[cursor].coordinate, demo.cameraDistance(at: target))
+            }
+        }
+        #endif
         guard !frames.isEmpty else { throw MapHomePlaybackVideoError.empty }
         // 쇼츠 바탕으로 쓸 때 이동이 거의 없는 기간이면 긴 지도 영상을 만들지 않는다. 부른 쪽이 사진만으로 만든다.
         if photoInserts != nil, !Self.moves(frames) { throw MapHomePlaybackVideoError.empty }
@@ -269,12 +288,24 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 let frame = frames[step.frame]
                 // 사진이 지나가는 동안에는 지도를 그 프레임에 세워 둔다.
                 let videoSeconds = Double(step.frame) / Double(fps)
+                #if DEBUG && targetEnvironment(simulator)
+                if let story {
+                    try await story.prepareMedia(at: videoSeconds)
+                    if videoSeconds < story.day.replaySeconds, let coordinate = frame.coordinate {
+                        if lastCamera.map({ !Self.isSame($0, (coordinate, frame.cameraDistance)) }) ?? true {
+                            await placeCamera(frame, videoSeconds: videoSeconds)
+                            story.captureBackground(mapView, size: size, scale: scale)
+                        }
+                    }
+                } else if step.photo == nil { await placeCamera(frame, videoSeconds: videoSeconds) }
+                #else
                 if step.photo == nil { await placeCamera(frame, videoSeconds: videoSeconds) }
+                #endif
                 if let photo = step.photo { await preparePhoto(photo) }
                 try Task.checkCancellation()
                 let buffer = try writer.makeBuffer()
                 autoreleasepool {
-                    draw(into: buffer, minute: frame.minute, videoSeconds: videoSeconds, photo: step.photo.map { ($0, step.progress) })
+                    draw(into: buffer, frameIndex: step.frame, frame: frame, videoSeconds: videoSeconds, photo: step.photo.map { ($0, step.progress) })
                 }
                 try await writer.append(buffer, frameIndex: index)
                 let value = Double(index + 1) / Double(steps.count)
@@ -451,7 +482,14 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     // MARK: - 합성
 
     /// 지도 캡처 위에 화랑이를 정중앙(+주석 오프셋)에 얹는다.
-    private func draw(into buffer: CVPixelBuffer, minute: Double, videoSeconds: Double, photo: (index: Int, progress: Double)? = nil) {
+    private func draw(
+        into buffer: CVPixelBuffer,
+        frameIndex: Int,
+        frame: MapHomePlaybackTimeline.Frame,
+        videoSeconds: Double,
+        photo: (index: Int, progress: Double)? = nil
+    ) {
+        let minute = frame.minute
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         guard let context = CGContext(
@@ -471,6 +509,19 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         let bounds = CGRect(origin: .zero, size: size)
         backgroundColor.setFill()
         UIRectFill(bounds)
+        #if DEBUG && targetEnvironment(simulator)
+        if let story {
+            if videoSeconds >= story.day.replaySeconds {
+                story.drawEnding()
+            } else {
+                story.background?.draw(in: bounds)
+                drawStickman(minute: minute, videoSeconds: videoSeconds)
+                story.drawRecord(at: videoSeconds, minute: minute)
+                drawAttribution()
+            }
+            return
+        }
+        #endif
         // 같은 카메라에서 완전히 그린 배경만 재사용한다. 주석과 동작은 매번 합성한다.
         if let fixedBackground {
             fixedBackground.draw(in: bounds)
@@ -485,7 +536,20 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             drawStickman(minute: minute, videoSeconds: videoSeconds)
         }
         if let photo, let inserts = photoInserts, inserts.photos.indices.contains(photo.index), let image = photoImages[photo.index] {
-            MapHomeVideoPhotoInserts.drawCard(image, caption: inserts.photos[photo.index].caption, progress: photo.progress, size: size)
+            let item = inserts.photos[photo.index]
+            MapHomeVideoPhotoInserts.drawCard(image, caption: item.caption, progress: photo.progress, size: size)
+            if item.showsStamp, !item.caption.isEmpty {
+                TravelArrivalStampDrawing.draw(
+                    title: item.caption,
+                    dateText: item.dateText,
+                    progress: photo.progress,
+                    center: CGPoint(x: bounds.width - 78, y: 92)
+                )
+            }
+        } else if let stamps = arrivalStamps,
+                  let date = stamps.dateOfFrame(frameIndex, frame, fps),
+                  let stamp = TravelArrivalStamps.stamp(at: date, arrivals: stamps.arrivals) {
+            TravelArrivalStampDrawing.draw(stamp, in: bounds)
         }
         drawAttribution()
     }
@@ -739,6 +803,8 @@ struct MapHomeVideoPhotoInserts {
         let id: String
         let takenAt: Date
         let caption: String
+        var showsStamp = false
+        var dateText = ""
     }
 
     /// 찍은 순서.
@@ -795,3 +861,165 @@ struct MapHomeVideoPhotoInserts {
         )
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// 시뮬레이터 여행의 매체와 기록을 인코더의 시간축에 맞춘다. 지도는 현재 카메라 한 장만 유지한다.
+@MainActor
+final class SimulatorDayMovie {
+    let day: SimulatorDay
+    private let card: MapHomeDailyCardData
+    private let language: MapHomeLanguage
+    private var cardImage: UIImage?
+    private(set) var background: UIImage?
+    private var file: String?
+    private var media: UIImage?
+    private var generator: AVAssetImageGenerator?
+    private var mediaAge = 0.0
+
+    init(day: SimulatorDay, card: MapHomeDailyCardData, language: MapHomeLanguage) {
+        self.day = day
+        self.card = card
+        self.language = language
+    }
+
+    func prepareCard() async throws {
+        let map = await MapHomeDailyCardSheet.routeMap(points: card.routePoints)
+        cardImage = MapHomeDailyCardSheet.render(data: card, language: language, mapImage: map)
+        guard cardImage != nil else { throw MapHomePlaybackVideoError.empty }
+    }
+
+    func captureBackground(_ view: UIView?, size: CGSize, scale: CGFloat) {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = true
+        background = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            view?.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+        }
+    }
+
+    func prepareMedia(at seconds: Double) async throws {
+        guard let item = day.media.last(where: { day.seconds(at: $0.minute) <= seconds }) else { return }
+        mediaAge = seconds - day.seconds(at: item.minute)
+        let movie = item.file.hasSuffix(".mp4")
+        guard mediaAge < (movie ? 5 : 3.4) else {
+            media = nil
+            generator = nil
+            return
+        }
+        if file != item.file {
+            guard let url = Bundle.main.url(forResource: item.file, withExtension: nil) else {
+                throw MapHomePlaybackVideoError.empty
+            }
+            file = item.file
+            generator = nil
+            if movie {
+                let source = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+                source.appliesPreferredTrackTransform = true
+                source.maximumSize = CGSize(width: 1080, height: 1080)
+                source.requestedTimeToleranceBefore = CMTime(value: 1, timescale: 30)
+                source.requestedTimeToleranceAfter = .zero
+                generator = source
+            } else {
+                media = UIImage(contentsOfFile: url.path)
+            }
+        }
+        if let generator {
+            let time = CMTime(seconds: mediaAge, preferredTimescale: 600)
+            let frame: CGImage = try await withCheckedThrowingContinuation { continuation in
+                generator.generateCGImagesAsynchronously(forTimes: [NSValue(time: time)]) { _, image, _, _, error in
+                    if let image { continuation.resume(returning: image) }
+                    else { continuation.resume(throwing: error ?? MapHomePlaybackVideoError.empty) }
+                }
+            }
+            media = UIImage(cgImage: frame)
+        }
+        guard media != nil else { throw MapHomePlaybackVideoError.empty }
+    }
+
+    private let ink = UIColor(red: 0.08, green: 0.18, blue: 0.19, alpha: 1)
+    private let mint = UIColor(red: 0.51, green: 0.95, blue: 0.81, alpha: 1)
+    private let paper = UIColor(red: 1, green: 0.99, blue: 0.96, alpha: 1)
+
+    private func panel(_ rect: CGRect, color: UIColor, radius: CGFloat = 16) {
+        let context = UIGraphicsGetCurrentContext()
+        context?.saveGState()
+        context?.setShadow(offset: CGSize(width: 0, height: 3), blur: 10, color: UIColor.black.withAlphaComponent(0.18).cgColor)
+        color.setFill()
+        UIBezierPath(roundedRect: rect, cornerRadius: radius).fill()
+        context?.restoreGState()
+    }
+
+    private func label(_ text: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat,
+                       color: UIColor? = nil, align: NSTextAlignment = .left) {
+        let font = UIFont.systemFont(ofSize: size, weight: .bold)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color ?? ink]
+        let width = (text as NSString).size(withAttributes: attributes).width
+        let start = x - (align == .center ? width / 2 : (align == .right ? width : 0))
+        (text as NSString).draw(at: CGPoint(x: start, y: y), withAttributes: attributes)
+    }
+
+    func drawRecord(at seconds: Double, minute: Double) {
+        let stop = day.stops.last { $0.begin <= minute && minute < $0.end }
+        let next = day.stops.first { $0.begin > minute }
+        let place = stop?.name ?? next.map { $0.name + " 가는 길" } ?? ""
+        panel(CGRect(x: 18, y: 24, width: 324, height: 42), color: ink)
+        label(String(format: "%02d:%02d", Int(minute) / 60, Int(minute) % 60), 34, 35, 16, color: mint)
+        label(place, 326, 35, 16, color: .white, align: .right)
+
+        let paid = day.payments.filter { $0.minute <= minute }
+        let memoAge = seconds - day.seconds(at: day.memoMinute)
+        if (0..<3.3).contains(memoAge) {
+            panel(CGRect(x: 36, y: 78, width: 288, height: 76), color: UIColor(red: 1, green: 0.91, blue: 0.56, alpha: 1))
+            label("메모", 54, 90, 12)
+            label(day.memo, 54, 111, 20)
+        } else if let payment = paid.last, seconds - day.seconds(at: payment.minute) < 3 {
+            panel(CGRect(x: 18, y: 76, width: 324, height: 88), color: paper)
+            label("결제 알림", 34, 89, 12)
+            label(payment.amount.formatted() + "원", 326, 86, 18, align: .right)
+            label(payment.name, 34, 111, 15)
+            let total = paid.reduce(0) { $0 + $1.amount }
+            label("누적 지출  " + total.formatted() + "원", 34, 136, 12, color: ink.withAlphaComponent(0.72))
+        }
+
+        if let cue = day.cues.last(where: { $0.minute <= minute }) {
+            let w = (cue.text as NSString).size(withAttributes: [.font: UIFont.boldSystemFont(ofSize: 16)]).width + 34
+            panel(CGRect(x: 180 - w / 2, y: 204, width: w, height: 42), color: .white, radius: 21)
+            let tail = UIBezierPath()
+            tail.move(to: CGPoint(x: 172, y: 245))
+            tail.addLine(to: CGPoint(x: 180, y: 256))
+            tail.addLine(to: CGPoint(x: 188, y: 245))
+            UIColor.white.setFill()
+            tail.fill()
+            label(cue.text, 180, 215, 16, align: .center)
+        }
+
+        if let media {
+            let ratio = min(302 / media.size.width, 218 / media.size.height)
+            let width = media.size.width * ratio, height = media.size.height * ratio
+            let rect = CGRect(x: 180 - width / 2, y: 481 - height / 2, width: width, height: height)
+            let context = UIGraphicsGetCurrentContext()
+            context?.saveGState()
+            context?.translateBy(x: 0, y: 16 * max(0, 1 - mediaAge / 0.24))
+            panel(rect.insetBy(dx: -5, dy: -5), color: .white)
+            UIBezierPath(roundedRect: rect, cornerRadius: 12).addClip()
+            media.draw(in: rect)
+            context?.restoreGState()
+        }
+    }
+
+    func drawEnding() {
+        ink.setFill()
+        UIRectFill(CGRect(x: 0, y: 0, width: 360, height: 640))
+        label("BOKKI PLAN     /     하루 카드", 180, 40, 13, color: mint, align: .center)
+        label(day.memo, 180, 67, 24, color: .white, align: .center)
+        let rect = CGRect(x: 20, y: 120, width: 320, height: 320)
+        let context = UIGraphicsGetCurrentContext()
+        context?.saveGState()
+        UIBezierPath(roundedRect: rect, cornerRadius: 18).addClip()
+        cardImage?.draw(in: rect)
+        context?.restoreGState()
+        label("총 지출  ·  결제 " + String(day.payments.count) + "건", 180, 483, 16, color: mint, align: .center)
+        label(day.totalSpent.formatted() + "원", 180, 514, 40, color: .white, align: .center)
+    }
+}
+#endif

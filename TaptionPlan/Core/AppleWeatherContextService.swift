@@ -274,10 +274,10 @@ struct WeatherAttributionInfo: Equatable, Sendable {
 
     /// 출처 정보를 아직 받지 못했을 때도 법적 고지 링크는 항상 보여 준다.
     static let fallback = WeatherAttributionInfo(
-        serviceName: "Apple 날씨",
+        serviceName: "Apple Weather",
         combinedMarkLightURL: nil,
         combinedMarkDarkURL: nil,
-        legalPageURL: URL(string: "https://weatherkit.apple.com/legal-attribution.html") ?? URL(fileURLWithPath: "/")
+        legalPageURL: URL(constant: "https://weatherkit.apple.com/legal-attribution.html")
     )
 
     func markURL(isDark: Bool) -> URL? {

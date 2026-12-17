@@ -417,6 +417,11 @@ struct MapHomeCatSpeechBubble: View {
 
     /// 지금 보일 글: AI 말풍선 → 기본 문구 → 동작 이름.
     static func displayText(action: MapHomeStickmanAction?, fallback: String) -> (text: String, isPhrase: Bool) {
+        #if DEBUG && targetEnvironment(simulator)
+        if SimulatorDay.active != nil, !SimulatorBubble.shared.phrase.isEmpty {
+            return (SimulatorBubble.shared.phrase, true)
+        }
+        #endif
         let board = AssistantBubbleBoard.current
         let ai = board.text?.display
             ?? action.flatMap { MapHomeDefaultBubblePool.phrase(for: $0, at: board.viewedTime ?? .now, language: .current) }

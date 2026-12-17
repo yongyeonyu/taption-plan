@@ -77,6 +77,13 @@ struct MapHomePlaybackVideoSheet: View {
             task?.cancel()
         }
         .task(id: rangeKey) { await loadRange() }
+        #if DEBUG && targetEnvironment(simulator)
+        .task {
+            guard SimulatorDay.active != nil else { return }
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            if phase == .idle { start() }
+        }
+        #endif
     }
 
     private var content: some View {
@@ -291,6 +298,13 @@ struct MapHomePlaybackVideoSheet: View {
         missingRangeDays = loaded.missing
     }
 
+    private var savedMessage: String {
+        #if DEBUG && targetEnvironment(simulator)
+        if SimulatorDay.active != nil { return "데모 영상 저장 완료" }
+        #endif
+        return language.text("사진에 저장됨", "Saved to Photos")
+    }
+
     private var message: String {
         switch phase {
         case .idle:
@@ -300,13 +314,16 @@ struct MapHomePlaybackVideoSheet: View {
         case .saving:
             language.text("사진 앱에 저장하는 중입니다.", "Saving to Photos.")
         case .saved:
-            language.text("사진에 저장됨", "Saved to Photos")
+            savedMessage
         case .failed(let reason):
             reason
         }
     }
 
     private var idleMessage: String {
+        #if DEBUG && targetEnvironment(simulator)
+        if let demo = SimulatorDay.active { return "여행 기록과 하루 카드 · \(Int(demo.movieSeconds))초 · 24fps" }
+        #endif
         guard preset != .day else {
             return language.text("하루 재생을 60fps 영상으로 그립니다. 끊김 없이 저장됩니다.", "Renders the day at 60 fps with no dropped frames.")
         }
@@ -340,7 +357,7 @@ struct MapHomePlaybackVideoSheet: View {
         case .rendering, .saving:
             EmptyView()
         case .saved:
-            Label(language.text("사진에 저장됨", "Saved to Photos"), systemImage: "checkmark.circle.fill")
+            Label(savedMessage, systemImage: "checkmark.circle.fill")
                 .font(.tp(15, TaptionWeight.heading))
                 .foregroundStyle(Color.tpAccent)
         case .idle, .failed:
@@ -383,6 +400,20 @@ struct MapHomePlaybackVideoSheet: View {
         renderer.music = musicTrack?.url
         renderer.fps = preset == .day ? MapHomePlaybackVideoRenderer.dayFPS : MapHomePlaybackVideoRenderer.rangeFPS
         renderer.capturesAtPlaybackSpeed = preset != .day
+        #if DEBUG && targetEnvironment(simulator)
+        if SimulatorDay.active != nil { renderer.fps = 24 }
+        #endif
+        let arrivals = TravelArrivalStamps.arrivals(items: model.settings.travelTripItems ?? [])
+        if !arrivals.isEmpty {
+            if preset == .day {
+                let dayStart = Calendar.autoupdatingCurrent.startOfDay(for: selectedDate)
+                renderer.arrivalStamps = (arrivals, { _, frame, _ in dayStart.addingTimeInterval(frame.minute * 60) })
+            } else if let plan = rangePlan {
+                renderer.arrivalStamps = (arrivals, { index, _, fps in
+                    plan.position(atSecond: Double(index) / Double(max(1, fps))).map { Date(timeIntervalSinceReferenceDate: $0.time) }
+                })
+            }
+        }
         progress = 0
         phase = .rendering
         task = Task { await run(renderer) }
@@ -396,6 +427,15 @@ struct MapHomePlaybackVideoSheet: View {
             defer { try? FileManager.default.removeItem(at: url) }
             // 다 그린 직후에 닫았으면 사진에 넣지 않는다.
             try Task.checkCancellation()
+            #if DEBUG && targetEnvironment(simulator)
+            if SimulatorDay.active != nil {
+                let destination = URL.documentsDirectory.appendingPathComponent("day-\(UUID().uuidString).mp4")
+                try FileManager.default.copyItem(at: url, to: destination)
+                phase = .saved
+                task = nil
+                return
+            }
+            #endif
             phase = .saving
             let saved = await MapHomePlaybackVideoRenderer.saveToPhotos(url)
             phase = saved

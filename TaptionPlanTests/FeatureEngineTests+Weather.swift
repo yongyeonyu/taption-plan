@@ -484,7 +484,9 @@ extension FeatureEngineTests {
             first.legalPageURL.absoluteString,
             "https://weatherkit.apple.com/legal-attribution.html"
         )
+        XCTAssertEqual(first.serviceName, "Apple Weather")
         XCTAssertNil(first.markURL(isDark: false))
+        XCTAssertNil(first.markURL(isDark: true))
         XCTAssertEqual(provider.callCount, 2)
     }
 

@@ -3293,6 +3293,80 @@ final class LedgerTripExtrasTests: XCTestCase {
         XCTAssertTrue(enText.contains("Calculated with BOKKI Plan."))
         XCTAssertTrue(enText.contains("1 expenses missing exchange rate"))
     }
+
+    /// LTR1204A01: 「○○ 여행」 이름의 예산·정산 짝 기록에 「여행 여행 경비」가 겹치지 않고,
+    /// 홈 지출 띠(`mySpend`)·하루 지출 카운터·가계부 달 요약(`LedgerMonthSummary`)·하루 카드 지출 요약(`LedgerSummary`)이 같은 내 몫 합계를 낸다.
+    func testTripNameDeduplicationAndConsistentMonthlySpendingAcrossSurfaces() async {
+        XCTAssertEqual(LedgerTripRollup.cleanLabelName("가짜섬 여행"), "가짜섬")
+        XCTAssertEqual(LedgerTripRollup.cleanLabelName("Fake trip"), "Fake")
+        XCTAssertEqual(LedgerTripRollup.cleanLabelName("여행"), "여행")
+
+        let book = LedgerBook(store: { nil })
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let dec10 = calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12))!
+        let jan05 = calendar.date(from: DateComponents(year: 2027, month: 1, day: 5, hour: 12))!
+
+        var trip = LedgerTrip(
+            id: "trip-ltr",
+            name: "가짜섬 여행",
+            start: dec10,
+            end: dec10.addingTimeInterval(86_400),
+            budgetKRW: 100_000,
+            members: ["동행A"]
+        )
+        trip.fundingDate = dec10
+        await book.saveTrip(trip, now: dec10, calendar: calendar)
+
+        // 일상 쪽 예산 이체 제목이 「가짜섬 여행 여행 경비」가 아니라 「가짜섬 여행 경비」여야 한다.
+        let fundingDaily = book.entries.first { $0.transfer?.tripID == trip.id && $0.transfer?.kind == .funding && $0.tripID == nil }
+        XCTAssertEqual(fundingDaily?.title, MapHomeLanguage.current.text("가짜섬 여행 경비", "가짜섬 trip budget"))
+
+        // 12월: 일상 지출 30,000 + 2인 여행 공동 지출 40,000(내 몫 20,000) = 50,000
+        _ = await book.save(LedgerEntry(occurredAt: dec10, amount: 30_000, amountKRW: 30_000, title: "마트"))
+        let shared = await book.save(LedgerEntry(
+            occurredAt: dec10.addingTimeInterval(600),
+            amount: 40_000,
+            amountKRW: 40_000,
+            title: "숙소",
+            payer: LedgerTrip.me,
+            tripID: trip.id,
+            shareNames: [LedgerTrip.me, "동행A"]
+        ))
+
+        let decBand = book.mySpend(day: dec10, calendar: calendar)
+        let decCounter = LedgerDaySpending.total(day: dec10, cutoff: dec10.addingTimeInterval(3_600), calendar: calendar, book: book)
+        let decMonthSheet = LedgerMonthSummary(book: book, month: "2026-12", now: dec10, calendar: calendar)
+        let decCardSummary = LedgerSummary.make(.month, day: dec10, book: book, language: .korean, calendar: calendar)
+        XCTAssertEqual(decBand.day, 50_000)
+        XCTAssertEqual(decBand.month, 50_000)
+        XCTAssertEqual(decCounter, 50_000)
+        XCTAssertEqual(decMonthSheet.spent, 50_000)
+        XCTAssertEqual(decCardSummary.expense, 50_000)
+
+        // 1월: 일상 지출 50,000 + 지난 여행 공동 지출 20,000 부분 환불(내 몫 -10,000) = 순지출 40,000으로 네 화면이 일치해야 한다.
+        _ = await book.save(LedgerEntry(occurredAt: jan05, amount: 50_000, amountKRW: 50_000, title: "점심"))
+        var refund = LedgerEntry(
+            occurredAt: jan05.addingTimeInterval(600),
+            amount: 20_000,
+            amountKRW: 20_000,
+            kind: .income,
+            title: "숙소 부분 환불",
+            payer: LedgerTrip.me,
+            tripID: trip.id,
+            shareNames: [LedgerTrip.me, "동행A"]
+        )
+        refund.refundOf = shared.id
+        _ = await book.save(refund)
+
+        let janBand = book.mySpend(day: jan05, calendar: calendar)
+        let janMonthSheet = LedgerMonthSummary(book: book, month: "2027-01", now: jan05, calendar: calendar)
+        let janCardSummary = LedgerSummary.make(.month, day: jan05, book: book, language: .korean, calendar: calendar)
+        XCTAssertEqual(janBand.month, 40_000)
+        XCTAssertEqual(janMonthSheet.spent, 40_000)
+        XCTAssertEqual(janCardSummary.expense, 40_000)
+        XCTAssertEqual(janCardSummary.income, 0, "여행 환불은 수입을 부풀리지 않고 그 달 지출에서 차감한다")
+    }
 }
 
 

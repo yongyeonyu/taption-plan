@@ -382,14 +382,18 @@ struct MapHomeDailyCardSheet: View {
     }
 
     private var data: MapHomeDailyCardData {
-        var copy = baseData ?? .placeholder
-        copy.metrics = selectedIDs.compactMap { id in
+        Self.cardData(baseData ?? .placeholder, values: dayValues, ids: selectedIDs, language: language)
+    }
+
+    static func cardData(_ base: MapHomeDailyCardData, values: [String: Double], ids: [String], language: MapHomeLanguage) -> MapHomeDailyCardData {
+        var copy = base
+        copy.metrics = ids.compactMap { id in
             guard let option = MapHomeCardMetricOption(id: id) else { return nil }
             return MapHomeCardMetric(
                 id: id,
                 title: option.title(language),
                 systemImage: option.systemImage,
-                value: option.valueText(dayValues[id] ?? 0)
+                value: option.valueText(values[id] ?? 0)
             )
         }
         return copy
@@ -599,6 +603,9 @@ struct MapHomeDailyCardSheet: View {
         .task(id: selectedDay) {
             isDayReady = false
             message = nil
+            #if DEBUG && targetEnvironment(simulator)
+            if SimulatorDay.active != nil { selectedIDs = SimulatorDay.cardMetrics }
+            #endif
             let content = await makeContent(selectedDay)
             guard !Task.isCancelled else { return }
             mapImage = nil
@@ -615,6 +622,17 @@ struct MapHomeDailyCardSheet: View {
             mapImage = map
             image = Self.render(data: data, language: language, mapImage: map)
             if loadedDay == selectedDay { isDayReady = true }
+            #if DEBUG && targetEnvironment(simulator)
+            if SimulatorDay.active != nil {
+                do {
+                    if let png = image?.pngData() {
+                        try png.write(to: URL.documentsDirectory.appendingPathComponent("day-card.png"), options: .atomic)
+                    }
+                    try await Task.sleep(for: .seconds(6))
+                    withAnimation { showsSpending = true }
+                } catch { return }
+            }
+            #endif
         }
         .task(id: data) {
             guard isDayReady else { return }

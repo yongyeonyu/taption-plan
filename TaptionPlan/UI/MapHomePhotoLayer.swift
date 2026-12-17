@@ -180,6 +180,9 @@ final class MapHomePhotoImageLoader {
     }
 
     func playerItem(localIdentifier: String) async -> AVPlayerItem? {
+        #if DEBUG && targetEnvironment(simulator)
+        if SimulatorDay.active != nil { return Bundle.main.url(forResource: localIdentifier, withExtension: nil).map { AVPlayerItem(url: $0) } }
+        #endif
         guard let asset = await PhotoLibraryQueue.asset(localIdentifier) else { return nil }
         let options = PHVideoRequestOptions()
         options.isNetworkAccessAllowed = true
@@ -196,6 +199,9 @@ final class MapHomePhotoImageLoader {
     /// 영상이면 길이(초), 사진이면 nil. 저장 형식을 늘리지 않고 사진 앱 항목에서 바로 읽는다.
     /// 사진 앱 항목 찾기는 메인 밖에서 하고 결과를 기억한다. 재생 중 사진이 나타날 때마다 메인을 막았다(PRF1117A02).
     func videoDuration(localIdentifier: String) async -> TimeInterval? {
+        #if DEBUG && targetEnvironment(simulator)
+        if SimulatorDay.active != nil { return localIdentifier.hasSuffix(".mp4") ? 5 : nil }
+        #endif
         if PerfBenchBefore.has("photo") {
             // 고치기 전처럼 메인에서 찾는다(전후 비교용).
             guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject,
@@ -218,6 +224,9 @@ final class MapHomePhotoImageLoader {
     }
 
     func image(localIdentifier: String, side: CGFloat) async -> UIImage? {
+        #if DEBUG && targetEnvironment(simulator)
+        if SimulatorDay.active != nil { return UIImage(named: localIdentifier.hasSuffix(".mp4") ? "04-seongsan.png" : localIdentifier) }
+        #endif
         let key = "\(localIdentifier)|\(Int(side))" as NSString
         if let cached = cache.object(forKey: key) { return cached }
         let scale = UIScreen.main.scale
@@ -907,7 +916,13 @@ struct MapHomePlaybackPhotoStrip: View {
         .task(id: current) {
             guard current != nil else { return isEnlarged = false }
             isEnlarged = true
-            try? await Task.sleep(for: .seconds(Self.enlargedSeconds))
+            var duration = Self.enlargedSeconds
+            #if DEBUG && targetEnvironment(simulator)
+            if SimulatorDay.active != nil, let current {
+                duration = photos[current].id.hasSuffix(".mp4") ? 5 : 3
+            }
+            #endif
+            try? await Task.sleep(for: .seconds(duration))
             if !Task.isCancelled { isEnlarged = false }
         }
     }

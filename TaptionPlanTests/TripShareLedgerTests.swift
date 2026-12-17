@@ -410,12 +410,10 @@ final class TripShareLedgerTests: XCTestCase {
         let later = expense("저녁", 20_000)
         let failure = await TripShareLedger.save(later, scope: .shared)
         XCTAssertNil(failure)
-        let third = try await join("여름")
-        _ = third
-        try await Task.sleep(for: .milliseconds(300))
+        _ = try await join("여름")
+        await waitUntil("공유 전 지출은 셋째도") { self.shared(in: self.store.view(tripID: self.tripID)!).first { $0.id == TripShareMapping.roomItemID(entryID: before.id) }?.content.split == [.member(1), .member(2), .member(3)] }
         let byID = Dictionary(uniqueKeysWithValues: shared(in: try XCTUnwrap(store.view(tripID: tripID))).map { ($0.id, $0.content.split) })
         XCTAssertEqual(byID[TripShareMapping.roomItemID(entryID: later.id)], [.member(1), .member(2)])
-        await waitUntil("공유 전 지출은 셋째도") { self.shared(in: self.store.view(tripID: self.tripID)!).first { $0.id == TripShareMapping.roomItemID(entryID: before.id) }?.content.split == [.member(1), .member(2), .member(3)] }
     }
 
     func testOfflineSharedSaveIsRefusedAndNothingIsWritten() async throws {
@@ -435,9 +433,10 @@ final class TripShareLedgerTests: XCTestCase {
 
     /// 앱을 껐다 켠 것처럼 만든다. 곁 파일의 방 사본은 `stale`(그 지출이 담기기 전에 꺼진 경우)로 되돌린다.
     private func relaunch(with stale: ShareRoomSnapshot) async throws {
-        // 늦게 도는 사본 저장(1초 뒤)이 되돌린 사본을 덮지 않게 먼저 끝나기를 기다린다.
-        try await Task.sleep(for: .milliseconds(1_300))
+        let session = try XCTUnwrap(store.session(tripID: tripID))
         await store.close(tripID: tripID)
+        let final = await session.snapshot()
+        XCTAssertEqual(store.environment.sidecar.snapshot(roomID: roomID), final)
         try store.environment.sidecar.save(stale)
         TripShareLedger.forgetMemory()
         store = TripShareStore(environment: store.environment)
@@ -474,9 +473,8 @@ final class TripShareLedgerTests: XCTestCase {
         // 인터넷 없이 켜면 덜 받은 상태다: 지우지 않는다.
         await server.setOffline(true)
         let opened = await store.open(tripID: tripID)
-        let reopened = try XCTUnwrap(opened)
-        await waitUntil("인터넷 없음") { await reopened.view().status == .offline }
-        try await Task.sleep(for: .milliseconds(200))
+        _ = try XCTUnwrap(opened)
+        await waitUntil("인터넷 없음") { self.store.view(tripID: self.tripID)?.status == .offline }
         XCTAssertTrue(book.entries.contains { $0.id == taxi.entryID }, "덜 받은 동안에는 지우지 않는다")
 
         // 연결돼 끝까지 받으면 방에 없는 「방에서 온」 지출만 정리된다.

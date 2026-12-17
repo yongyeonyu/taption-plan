@@ -50,6 +50,14 @@ struct TravelStreetMap: UIViewRepresentable {
     var onLongPress: (SIMD2<Double>) -> Void = { _ in }
     /// 공유 여행의 동행 위치·모이는 곳(LOC1116S01). 그림은 `TravelCompanionLayer`가 맡는다.
     var companions: [TravelCompanionMark] = []
+    /// 오프라인에서 지도 타일/스타일 로드가 실패하면 알려 경계 그림으로 넘어가게 한다(TVS1112A01).
+    var onLoadFailureChanged: (Bool) -> Void = { _ in }
+
+    /// 인터넷이 없고 캐시된 벡터 메타데이터도 없거나 지도 로드가 실패했으면 경계 그림으로 내려간다(TVS1112A01).
+    static func shouldUseBoundaryFallback(isOnline: Bool, hasCachedTileJSON: Bool, didFailLoadingMap: Bool) -> Bool {
+        guard !isOnline else { return false }
+        return !hasCachedTileJSON || didFailLoadingMap
+    }
 
     /// 핀들을 품는 상자. 한 점이면 둘레를 조금 넓힌다. 핀이 없으면 nil.
     static func bounds(_ pins: [Pin]) -> (west: Double, south: Double, east: Double, north: Double)? {
@@ -191,7 +199,14 @@ struct TravelStreetMap: UIViewRepresentable {
         /// 화면 크기가 잡혀 여백이 들어갈 때까지 잠깐씩 기다렸다가 맞춘다(크기 0에서 걸면 무시된다).
         func mapViewDidFinishLoadingMap(_ mapView: MLNMapView) {
             isReady = true
+            pending?.onLoadFailureChanged(false)
             if let pending, fitted != pending.fitKey { fitWhenLaidOut(mapView, animated: false) }
+        }
+
+        func mapViewDidFailLoadingMap(_ mapView: MLNMapView, withError error: any Error) {
+            if !OfflineVectorNetworkStatus.shared.current.isOnline {
+                pending?.onLoadFailureChanged(true)
+            }
         }
 
         private func fitWhenLaidOut(_ mapView: MLNMapView, animated: Bool, tries: Int = 20) {
@@ -355,5 +370,56 @@ struct TravelStreetMap: UIViewRepresentable {
             view.accessibilityLabel = pin.name.isEmpty ? pin.label : pin.label + " " + pin.name
             return view
         }
+    }
+}
+
+extension TravelModeView {
+    /// 넓은 화면(패드, 펼친 듀오)이나 가로 모드: 계획표를 아래 전체가 아니라 오른쪽 판으로 둔다.
+    static func isWide(_ size: CGSize) -> Bool { size.width >= 700 || size.width > size.height }
+
+    /// 계획표 높이: 세로 폰은 화면의 절반, 넓은 화면·가로는 머리말과 아래 줄을 뺀 나머지(화면의 70%까지).
+    static func planTableHeight(_ size: CGSize) -> CGFloat {
+        isWide(size) ? max(120, min(size.height - 280, size.height * 0.7)) : size.height * 0.5
+    }
+
+    static func dayKey(_ date: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+    }
+
+    /// 일상에서 넘어올 때 바로 열 여행: 일상에서 보던 날을 품은 여행 → 지금 여행 중인 것 → 마지막으로 열어 둔 것. 없으면 지구본.
+    static func entryToOpen(_ entries: [TravelTripDirectory.Entry], selectedDay: String, lastTripID: String) -> TravelTripDirectory.Entry? {
+        entries.first { $0.trip.startDay <= selectedDay && selectedDay <= $0.trip.endDay }
+            ?? entries.first { $0.state == .active }
+            ?? entries.first { !lastTripID.isEmpty && $0.id == lastTripID }
+    }
+
+    /// 계획표가 올라왔을 때 지도에 남는 자리. 세로 폰은 머리말 아래~시트 위, 넓은 화면은 판 왼쪽.
+    static func mapArea(_ size: CGSize, isPlanUp: Bool, tableHeight: CGFloat? = nil) -> CGRect {
+        guard isPlanUp else { return CGRect(origin: .zero, size: size) }
+        if isWide(size) {
+            let panel = min(460, size.width * 0.5) + 20
+            return CGRect(x: 0, y: 120, width: size.width - panel, height: max(80, size.height - 120))
+        }
+        let sheet = (tableHeight ?? planTableHeight(size)) + 150
+        return CGRect(x: 0, y: 130, width: size.width, height: max(80, size.height - sheet - 130))
+    }
+}
+
+struct TravelLedgerTarget: Identifiable {
+    let id: String
+}
+
+/// 여행 화면 고양이 그림. 열 때마다 새로 그려 여는 순간을 붙잡던 것을, 같은 고양이·같은 날이면 한 번만 그린다(PRF1202A01).
+@MainActor
+enum TravelModeActorCache {
+    private static var cached: (key: String, image: UIImage)?
+
+    static func image(catStyle: String) -> UIImage {
+        let key = "\(catStyle)|\(Calendar.autoupdatingCurrent.startOfDay(for: .now).timeIntervalSince1970)"
+        if let cached, cached.key == key { return cached.image }
+        let image = HwarangDiagnostics.frame(scene: .walkLoop, sec: 0.7, side: 96, small: true, coat: .named(catStyle))
+        cached = (key, image)
+        return image
     }
 }

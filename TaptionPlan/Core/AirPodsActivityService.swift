@@ -1,5 +1,7 @@
 import AVFoundation
+#if DEBUG
 import CallKit
+#endif
 import Foundation
 import MediaPlayer
 import TaptionPlanCore
@@ -21,16 +23,16 @@ struct AirPodsActivityObservation: Equatable, Sendable {
     var routeName: String
 }
 
-/// Observes only short-lived, device-local activity. iOS does not expose a
-/// call-history API, so call records are created while CallKit reports an
-/// active call and an AirPods route is connected.
-final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked Sendable {
+/// 배포 빌드는 재생 상태만 관찰한다. 기존 통화 기록의 읽기와 분류는 유지한다.
+final class AirPodsActivityService: NSObject, @unchecked Sendable {
+#if DEBUG
     private let callObserver = CXCallObserver()
+    private var callObservation: AirPodsActivityObservation?
+    private var activeCallID: UUID?
+#endif
     private var routeObservers: [NSObjectProtocol] = []
     private var handler: (@MainActor @Sendable (AirPodsActivityObservation) -> Void)?
     private var musicObservation: AirPodsActivityObservation?
-    private var callObservation: AirPodsActivityObservation?
-    private var activeCallID: UUID?
     private var isStarted = false
 
     deinit {
@@ -46,7 +48,9 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
             return
         }
         isStarted = true
+#if DEBUG
         callObserver.setDelegate(self, queue: .main)
+#endif
         let center = NotificationCenter.default
         routeObservers = [
             center.addObserver(
@@ -70,27 +74,21 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
 
     @discardableResult
     func stop(at date: Date = .now) -> [AirPodsActivityObservation] {
-        let finished: [AirPodsActivityObservation] = [
-            musicObservation,
-            callObservation,
-        ].compactMap { observation in
+        var observations = [musicObservation]
+#if DEBUG
+        observations.append(callObservation)
+        callObservation = nil
+        activeCallID = nil
+#endif
+        let finished: [AirPodsActivityObservation] = observations.compactMap { observation in
             guard let observation, observation.endedAt == nil else { return nil }
             var value = observation
             value.endedAt = max(observation.startedAt, date)
             return value
         }
         musicObservation = nil
-        callObservation = nil
-        activeCallID = nil
         stopObservers()
         return finished
-    }
-
-    func callObserver(
-        _ callObserver: CXCallObserver,
-        callChanged call: CXCall
-    ) {
-        refresh()
     }
 
     private func refresh(at date: Date = .now) {
@@ -99,8 +97,10 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
             .first(where: Self.isAirPodsOutput)
         guard let output else {
             finish(&musicObservation, at: date)
+#if DEBUG
             finish(&callObservation, at: date)
             activeCallID = nil
+#endif
             return
         }
 
@@ -128,6 +128,7 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
             finish(&musicObservation, at: date)
         }
 
+#if DEBUG
         let activeCall = callObserver.calls.first { !$0.hasEnded }
         if let activeCall, activeCallID != activeCall.uuid {
             finish(&callObservation, at: date)
@@ -145,6 +146,7 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
             finish(&callObservation, at: date)
             activeCallID = nil
         }
+#endif
     }
 
     private func finish(
@@ -194,3 +196,14 @@ final class AirPodsActivityService: NSObject, CXCallObserverDelegate, @unchecked
         return values.isEmpty ? "음악 재생" : values.joined(separator: " · ")
     }
 }
+
+#if DEBUG
+extension AirPodsActivityService: CXCallObserverDelegate {
+    func callObserver(
+        _ callObserver: CXCallObserver,
+        callChanged call: CXCall
+    ) {
+        refresh()
+    }
+}
+#endif

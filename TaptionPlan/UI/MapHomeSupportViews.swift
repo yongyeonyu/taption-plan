@@ -159,34 +159,58 @@ struct MapHomeAttributionSheet: View {
     }
 }
 
-/// Apple 날씨 출처 표기(결합 마크와 법적 고지 링크). 지도에 날씨를 보이므로 출처 시트에 둔다(LGC1117A01).
+/// 날씨 띠에서는 마크 전체가 법적 고지 링크이고, 출처 시트에서는 설명도 함께 보인다.
 struct WeatherAttributionView: View {
     let language: MapHomeLanguage
+    var compact = false
     @Environment(\.colorScheme) private var colorScheme
     @State private var attribution = WeatherAttributionInfo.fallback
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let url = attribution.markURL(isDark: colorScheme == .dark) {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFit()
-                } placeholder: {
-                    Text(attribution.serviceName)
+        let notice = language.text("날씨 데이터 출처 및 법적 고지", "Weather data sources and legal notice")
+        Link(destination: attribution.legalPageURL) {
+            VStack(alignment: .leading, spacing: 4) {
+                mark
+                    .frame(height: compact ? 13 : 18)
+                if !compact {
+                    Text(notice)
+                        .font(.tp(13, .semibold))
+                        .foregroundStyle(Color.tpAccent)
+                        .underline()
                 }
-                .frame(height: 16)
-            } else {
-                Text(attribution.serviceName)
-                    .font(.tp(15, .semibold))
-                    .foregroundStyle(Color.tpInk)
             }
-            Link(
-                language.text("날씨 데이터 출처 및 법적 고지", "Weather data sources and legal notice"),
-                destination: attribution.legalPageURL
-            )
-            .font(.tp(13, .semibold))
-            .tint(Color.tpAccent)
+            .frame(minHeight: compact ? 26 : 44)
+            .contentShape(Rectangle())
         }
-        .task { attribution = await WeatherAttributionStore.shared.current() }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(attribution.serviceName) · \(notice)")
+        .accessibilityIdentifier(compact ? "weather.sidebar.attribution" : "weather.sources.attribution")
+        .task {
+            let value = await WeatherAttributionStore.shared.current()
+            if value != attribution { attribution = value }
+        }
+    }
+
+    @ViewBuilder private var mark: some View {
+        if let url = attribution.markURL(isDark: colorScheme == .dark) {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                } else {
+                    fallbackMark
+                }
+            }
+        } else {
+            fallbackMark
+        }
+    }
+
+    private var fallbackMark: some View {
+        Text(verbatim: " Weather")
+            .font(.system(size: compact ? 11 : 15, weight: .semibold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }
 

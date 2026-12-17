@@ -881,7 +881,7 @@ struct LedgerMonthSummary {
             rollups = book.tripRollups(from: interval.start, to: interval.end)
         }
         groups = LedgerDayGroup.groups(entries, calendar: calendar)
-        spent = LedgerBook.total(entries, .expense) + tripSpent
+        spent = max(0, LedgerBook.total(entries, .expense) + tripSpent)
         earned = LedgerBook.total(entries, .income)
         let byTrip = Dictionary(grouping: book.entries.filter { $0.tripID != nil }) { $0.tripID ?? "" }
         for trip in book.trips {

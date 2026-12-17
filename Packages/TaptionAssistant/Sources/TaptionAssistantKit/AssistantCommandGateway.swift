@@ -201,8 +201,84 @@ public enum AssistantCommandGateway {
             self.reason = reason
         }
 
-        /// 외부 AI 연결·서버 검색을 열어도 되는지. 서버가 베타 기기에도 `plan: "pro"`를 내려 준다(4-4).
+        /// 외부 캘린더·서버 검색을 열어도 되는지. 서버가 베타 기기에도 `plan: "pro"`를 내려 준다(4-4).
         public var hasProAccess: Bool { plan == "pro" }
+    }
+
+    /// 서버 세션 실행층(AGT1208A01)이 돌려준 세션 상태. `travel`·`freeform` 요청만 세션을 열어 돌려준다.
+    public struct Session: Equatable, Sendable, Codable {
+        public var id: String
+        public var turns: Int
+        public var resumed: Bool
+        public var saved: Bool
+        public var expiresInSeconds: Int?
+        public var error: String?
+
+        public init(id: String, turns: Int = 0, resumed: Bool = false, saved: Bool = true, expiresInSeconds: Int? = nil, error: String? = nil) {
+            self.id = id
+            self.turns = turns
+            self.resumed = resumed
+            self.saved = saved
+            self.expiresInSeconds = expiresInSeconds
+            self.error = error
+        }
+    }
+
+    /// 대화 동안 서버가 준 `session.id`를 기억해 다음 `/ai/command`에 `sessionId`로 이어 보낸다(AGT1208A01).
+    /// 마지막 응답 뒤 만료 시각(기본 30분)이 지나거나 대화를 지우면 비워 새 세션으로 시작한다.
+    public struct SessionTracker: Sendable {
+        public static let defaultsKey = "assistant.commandSession.v1"
+        public static let defaultIdleSeconds: TimeInterval = 30 * 60
+
+        private struct Stored: Codable {
+            var id: String
+            var expiresAt: Date
+        }
+
+        private let suiteName: String?
+        public init(suiteName: String? = nil) { self.suiteName = suiteName }
+        private var defaults: UserDefaults { suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
+
+        public func activeSessionID(now: Date = .now) -> String? {
+            Self.activeSessionID(in: defaults, now: now)
+        }
+
+        public func accept(_ session: Session?, now: Date = .now) {
+            Self.accept(session, in: defaults, now: now)
+        }
+
+        public func clear() {
+            Self.clear(in: defaults)
+        }
+
+        public static func activeSessionID(in defaults: UserDefaults = .standard, now: Date = .now) -> String? {
+            guard let data = defaults.data(forKey: defaultsKey),
+                  let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return nil }
+            guard stored.expiresAt > now, AssistantCommandGateway.isSessionID(stored.id) else {
+                defaults.removeObject(forKey: defaultsKey)
+                return nil
+            }
+            return stored.id
+        }
+
+        public static func accept(_ session: Session?, in defaults: UserDefaults = .standard, now: Date = .now) {
+            // 정형 요청 등 서버가 세션을 쓰지 않은 응답(nil)은 기존 활성 세션을 그대로 둔다.
+            guard let session else { return }
+            guard AssistantCommandGateway.isSessionID(session.id), session.error != "session_unreadable" else {
+                defaults.removeObject(forKey: defaultsKey)
+                return
+            }
+            // 동시 요청 충돌(saved == false, error == "conflict")이어도 세션 자체는 살아 있으므로 만료 창만 연장해 유지한다.
+            let ttl = TimeInterval(max(60, session.expiresInSeconds ?? Int(defaultIdleSeconds)))
+            let stored = Stored(id: session.id, expiresAt: now.addingTimeInterval(ttl))
+            if let data = try? JSONEncoder().encode(stored) {
+                defaults.set(data, forKey: defaultsKey)
+            }
+        }
+
+        public static func clear(in defaults: UserDefaults = .standard) {
+            defaults.removeObject(forKey: defaultsKey)
+        }
     }
 
     public struct Result: Equatable, Sendable {
@@ -219,10 +295,12 @@ public enum AssistantCommandGateway {
         public var draftTripJSON: String?
         public var quota: Quota?
         public var search: Search?
+        public var session: Session?
         public init(reqID: String, reply: String, intent: String = "other", confidence: Double = 0, execution: Execution = .none, confirmText: String? = nil,
                     commandsJSON: Data = Data(#"{"commands":[]}"#.utf8), commandCount: Int = 0, draftTripJSON: String? = nil, quota: Quota? = nil,
-                    search: Search? = nil) {
+                    search: Search? = nil, session: Session? = nil) {
             self.search = search
+            self.session = session
             self.reqID = reqID
             self.reply = reply
             self.intent = intent
@@ -284,12 +362,18 @@ public enum AssistantCommandGateway {
         return value.dropFirst(4).allSatisfy { alphabet.contains($0) }
     }
 
+    /// 서버 `SESSION_ID`(`/^ses-[0-9a-f]{32}$/`)와 같은 검사(AGT1208A01).
+    public static func isSessionID(_ value: String) -> Bool {
+        guard value.hasPrefix("ses-"), value.utf8.count == 36 else { return false }
+        return value.utf8.dropFirst(4).allSatisfy { ($0 >= 48 && $0 <= 57) || ($0 >= 97 && $0 <= 102) }
+    }
+
     // MARK: 본문
 
     /// 오늘 문맥에 싣는 주요 활동·이동 수(브리지 20261123-1805: 3시간·12건 → 오늘 하루·30건).
     public static let maxRecent = 30
 
-    public static func body(reqID: String, text: String, turns: [Turn], context: Context, followUp: String? = nil) -> Data? {
+    public static func body(reqID: String, text: String, turns: [Turn], context: Context, followUp: String? = nil, sessionID: String? = nil) -> Data? {
         let trimmed = AssistantConverse.scrubbed(String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxText)))
         guard isRequestID(reqID), !trimmed.isEmpty else { return nil }
         let lines: [[String: String]] = turns.suffix(maxTurns).compactMap { turn in
@@ -332,7 +416,12 @@ public enum AssistantCommandGateway {
                                    // QTA1124A01 5-3: 서버로 새는 요청을 사유별로 셀 수 있게 종류 코드만 싣는다(문장 없음).
                                    "route": AssistantRequestRoute.serverField(for: trimmed)]
         // 2차 왕복: 1차 요청 ID를 알리면 서버가 쿼터를 한 번 더 깎지 않는다.
-        if let followUp, isRequestID(followUp), followUp != reqID { body["followUp"] = followUp }
+        if let followUp, isRequestID(followUp), followUp != reqID {
+            body["followUp"] = followUp
+        } else if let sessionID, isSessionID(sessionID) {
+            // AGT1208A01: 1차 요청에서만 활성 세션 ID를 이어 보낸다(2차 왕복은 세션 길 대상이 아님).
+            body["sessionId"] = sessionID
+        }
         return try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
 
@@ -402,6 +491,18 @@ public enum AssistantCommandGateway {
                       results: results, notice: object["notice"] as? String, record: record)
     }
 
+    static func session(_ object: [String: Any]?) -> Session? {
+        guard let object, let id = object["id"] as? String, isSessionID(id) else { return nil }
+        return Session(
+            id: id,
+            turns: (object["turns"] as? NSNumber)?.intValue ?? 0,
+            resumed: object["resumed"] as? Bool ?? false,
+            saved: object["saved"] as? Bool ?? true,
+            expiresInSeconds: (object["expiresInSeconds"] as? NSNumber)?.intValue,
+            error: object["error"] as? String
+        )
+    }
+
     public static func decode(status: Int, data: Data) -> Swift.Result<Result, Failure> {
         let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         switch status {
@@ -419,7 +520,8 @@ public enum AssistantCommandGateway {
                 reqID: reqID, reply: reply, intent: object["intent"] as? String ?? "other",
                 confidence: (object["confidence"] as? NSNumber)?.doubleValue ?? 0, execution: execution,
                 confirmText: object["confirmText"] as? String, commandsJSON: envelope, commandCount: commands.count,
-                draftTripJSON: draft, quota: quota(object["quota"] as? [String: Any]), search: search(object["search"] as? [String: Any])
+                draftTripJSON: draft, quota: quota(object["quota"] as? [String: Any]), search: search(object["search"] as? [String: Any]),
+                session: session(object["session"] as? [String: Any])
             ))
         case 429:
             if object?["error"] as? String == "quota_exceeded" {
@@ -482,10 +584,11 @@ public enum AssistantCommandGateway {
     /// 서버로 보낸다. 주인 키가 없으면 `.notConnected`.
     @MainActor
     public static func send(
-        reqID: String = newRequestID(), text: String, turns: [Turn], context: Context, followUp: String? = nil, env: AssistantRegistration.Environment
+        reqID: String = newRequestID(), text: String, turns: [Turn], context: Context, followUp: String? = nil,
+        sessionID: String? = nil, env: AssistantRegistration.Environment
     ) async -> Swift.Result<Result, Failure> {
         guard env.host != nil, AssistantRegistration.isReady(env) else { return .failure(.notConnected) }
-        guard let body = body(reqID: reqID, text: text, turns: turns, context: context, followUp: followUp),
+        guard let body = body(reqID: reqID, text: text, turns: turns, context: context, followUp: followUp, sessionID: sessionID),
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 35) else { return .failure(.rejected) }
         do {
             let reply = try await TripRelay.sendThrowing(request, session: env.session)

@@ -647,8 +647,9 @@ struct MapHomeAIMiniChat: View {
         Task { @MainActor in
             defer { isSending = false }
             let context = commandContext(base: base(), consent: consent)
+            let sessionID = MapHomeAIMiniChatStore.activeSessionID()
             let started = ProcessInfo.processInfo.systemUptime
-            let sent = await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, env: .live)
+            let sent = await AssistantCommandGateway.send(reqID: reqID, text: text, turns: turns, context: context, sessionID: sessionID, env: .live)
             // RVQ1208A02: 서버 AI 답을 기다린 시간(실패 포함).
             if case .success = sent { Self.noteWait("assistant_reply", since: started, ok: true) } else { Self.noteWait("assistant_reply", since: started, ok: false) }
             switch sent {
@@ -877,7 +878,8 @@ struct MapHomeAIMiniChat: View {
                 // 그 사이 사용자가 말을 보냈거나 이미 메모로 남긴 말은 넘어간다.
                 if isSending || pending != nil { break }
                 guard queue.items().contains(where: { $0.reqID == item.reqID }) else { continue }
-                let result = await AssistantCommandGateway.send(reqID: item.reqID, text: item.text, turns: [], context: context, env: .live)
+                let sessionID = MapHomeAIMiniChatStore.activeSessionID()
+                let result = await AssistantCommandGateway.send(reqID: item.reqID, text: item.text, turns: [], context: context, sessionID: sessionID, env: .live)
                 switch result {
                 case .success(let reply):
                     queue.remove(item.reqID)
@@ -914,6 +916,7 @@ struct MapHomeAIMiniChat: View {
 
     private func handle(_ result: AssistantCommandGateway.Result, original: String, correcting: [AssistantLearningFeed.Expense]? = nil,
                         fromQueue: Bool = false) async {
+        MapHomeAIMiniChatStore.acceptSession(result.session)
         var batch = AssistantCommandParser.parse(result.commandsJSON) ?? AssistantCommandBatch(commands: [], invalidIDs: [])
         batch = AssistantCommandBatch(commands: batch.commands.map { var command = $0; command.source = "ai_command"; return command }, invalidIDs: [])
         if !fromQueue { noteVoice(original, batch: batch, result: result) }

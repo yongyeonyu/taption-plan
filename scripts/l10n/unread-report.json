@@ -550,109 +550,109 @@
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 257,
+   "line": 266,
    "ko": "summary.carryOver",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 268,
+   "line": 277,
    "ko": "row.amount",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 270,
+   "line": 279,
    "ko": "row.balance",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 290,
+   "line": 299,
    "ko": "item.1",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 302,
+   "line": 311,
    "ko": "line.1",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 316,
+   "line": 325,
    "ko": "value",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 395,
+   "line": 404,
    "ko": "LedgerTrip",
    "en": "LedgerTripSheet"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 420,
+   "line": 429,
    "ko": "$0",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 471,
+   "line": 480,
    "ko": "sheet.sharedTotal",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 472,
+   "line": 481,
    "ko": "sheet.myCost",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 509,
+   "line": 518,
    "ko": "transfer.amountKRW",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 503,
+   "line": 512,
    "ko": "previous",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 503,
+   "line": 512,
    "ko": "previous",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 242,
+   "line": 251,
    "ko": "budget - summary.expense",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 242,
+   "line": 251,
    "ko": "budget",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 241,
+   "line": 250,
    "ko": "budget - summary.expense",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 241,
+   "line": 250,
    "ko": "budget",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSummary.swift",
-   "line": 174,
+   "line": 183,
    "ko": "value",
    "en": "entry.currency"
   },
@@ -1192,7 +1192,7 @@
   },
   {
    "file": "TaptionPlan/UI/TravelModeView.swift",
-   "line": 701,
+   "line": 726,
    "ko": "money.amount",
    "en": "language"
   },

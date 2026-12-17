@@ -12,8 +12,20 @@ enum MapHomeAIMiniChatStore {
     }
 
     static func saveLines(_ lines: [MapHomeAIMiniChat.Line], _ defaults: UserDefaults = .standard) {
-        guard !lines.isEmpty else { defaults.removeObject(forKey: linesKey); return }
+        guard !lines.isEmpty else {
+            defaults.removeObject(forKey: linesKey)
+            AssistantCommandGateway.SessionTracker.clear(in: defaults)
+            return
+        }
         if let data = try? JSONEncoder().encode(Array(lines.suffix(lineLimit))) { defaults.set(data, forKey: linesKey) }
+    }
+
+    static func activeSessionID(now: Date = .now, _ defaults: UserDefaults = .standard) -> String? {
+        AssistantCommandGateway.SessionTracker.activeSessionID(in: defaults, now: now)
+    }
+
+    static func acceptSession(_ session: AssistantCommandGateway.Session?, now: Date = .now, _ defaults: UserDefaults = .standard) {
+        AssistantCommandGateway.SessionTracker.accept(session, in: defaults, now: now)
     }
 
     /// 맡긴 일: 작업 id → 연결 이름.

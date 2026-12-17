@@ -1,4 +1,28 @@
-# App Store 심사 노트 — Screen Time(앱 사용시간)과 워치 없는 수면 (SLP1210A01)
+# App Store 심사 노트
+
+## 2026-12-16 · ASR1216A01 · 수정 빌드용 영문 회신
+
+수정한 Release를 제출할 때 아래 영문만 사용한다. 기존 제출본에는 적용되지 않는다. 제출 전 서명한 앱·확장의 권한과 실제 기기 화면을 확인한다.
+
+> Thank you for reviewing BOKKI Plan. Please review the updated build.
+>
+> **Guideline 2.1 — Screen Time**
+> This App Store build has no user-facing Screen Time feature. It does not request Screen Time authorization or access app or website usage through Family Controls, Device Activity, or Managed Settings. There is no Screen Time setup step. The app works without this permission.
+>
+> **Guideline 5 — CallKit**
+> We removed CallKit from the distribution build in all regions, including mainland China. The previous implementation observed call state while AirPods were connected. The updated build no longer observes calls or creates automatic call entries. Previously saved timeline entries remain readable. The app does not provide VoIP calling or use PushKit.
+>
+> **Guideline 5.2.5 — Apple Weather**
+> On the main map, open the time sidebar and select a day with weather data. If needed, enable Weather under Display → Sidebar. Tap the Apple Weather mark below the weather column to open Apple’s legal attribution page. The mark and the “Weather data sources and legal notice” link are also available under Menu → Map attribution → Weather.
+
+### 실기기 녹화 순서
+
+1. 개인정보가 없는 시험 기록으로 지도 홈을 연다. 표시 → 사이드바 → 날씨를 켜고 날씨가 있는 날짜를 선택한다.
+2. 시간 사이드바를 펼쳐 온도와 날씨 띠 하단의 Apple Weather 마크를 한 화면에 담는다. 마크를 눌러 Apple 출처 페이지가 열린 모습까지 녹화한다.
+3. 앱으로 돌아와 메뉴 → 지도 출처 하단의 날씨 항목과 법적 고지 링크를 보여 준다. 필요하면 반대 화면 모드에서도 확인한다.
+4. 2.1 보충 영상은 Release 첫 실행 권한 안내를 처음부터 끝까지 보여 준다. Debug에는 앱 사용시간 단계가 있어 대체할 수 없다.
+
+## 보관용 · Screen Time(앱 사용시간)과 워치 없는 수면 (SLP1210A01)
 
 > **지금은 쓰지 않음(STA1213A01, 2026-12-13 대표 결정 「출시 빌드에서 빼기」).** 1.0 출시 빌드(418부터)에는 Screen Time API와 Family Controls 엔타이틀먼트가 없다. 이 노트는 Family Controls 배포 엔타이틀먼트를 받아 다시 넣을 때 쓰는 초안이다. App Store Connect 심사 노트에 이 글을 넣어 두었다면 빼야 한다.
 

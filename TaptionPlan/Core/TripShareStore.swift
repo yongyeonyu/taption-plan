@@ -187,7 +187,6 @@ final class TripShareStore {
         await inTurn(roomID) {
             guard let link = self.link(roomID: roomID) else { return }
             await self.closeNow(link)
-            self.saving.removeValue(forKey: roomID)?.cancel()
             if !keepingSecrets { try? self.environment.secrets.remove(roomID: roomID) }
             try? self.environment.sidecar.remove(roomID: roomID)
             self.links.removeAll { $0.roomID == roomID }
@@ -251,7 +250,11 @@ final class TripShareStore {
     private func closeNow(_ link: TripShareLink) async {
         guard let session = sessions.removeValue(forKey: link.roomID) else { return }
         listeners.removeValue(forKey: link.roomID)?.cancel()
+        // 이미 시작한 쓰기도 끝나야 최종 사본이나 방 삭제를 뒤늦게 덮지 않는다.
+        let pending = saving.removeValue(forKey: link.roomID)
+        pending?.cancel()
         await session.stop()
+        await pending?.value
         let snapshot = await session.snapshot()
         TaptionDiagnosticsLog.attempt("trip_share_sidecar_save") { try environment.sidecar.save(snapshot) }
         storedMembers[link.roomID] = rooms.removeValue(forKey: link.roomID)?.members.count
@@ -260,13 +263,16 @@ final class TripShareStore {
     /// 세션에 쓰기를 한 뒤(잠금·고치기·확인) 화면 값을 바로 다시 읽는다. 방송을 기다리지 않아도 된다.
     func refresh(tripID: String) async {
         guard let link = link(tripID: tripID), let session = sessions[link.roomID] else { return }
-        rooms[link.roomID] = await session.view()
+        let view = await session.view()
+        guard sessions[link.roomID] === session else { return }
+        rooms[link.roomID] = view
     }
 
     private func receive(_ event: ShareSessionEvent, from session: ShareRoomSession) async {
         let roomID = session.roomID
         guard sessions[roomID] === session, var link = link(roomID: roomID) else { return }
         let view = await session.view()
+        guard sessions[roomID] === session else { return }
         rooms[roomID] = view
         remember(view, roomID: roomID)
         if case .status(.ended) = event, link.phase != .ended {
@@ -285,11 +291,15 @@ final class TripShareStore {
     /// 변화가 잦아든 뒤(1초) 로컬 사본을 곁 파일에 적는다. 쓰기는 화면 밖에서 한다.
     private func scheduleSave(_ session: ShareRoomSession) {
         let roomID = session.roomID, sidecar = environment.sidecar
-        saving[roomID]?.cancel()
+        let previous = saving[roomID]
+        previous?.cancel()
         saving[roomID] = Task {
+            await previous?.value
+            guard !Task.isCancelled else { return }
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             let snapshot = await session.snapshot()
+            guard !Task.isCancelled else { return }
             await Self.write(snapshot, to: sidecar)
         }
     }

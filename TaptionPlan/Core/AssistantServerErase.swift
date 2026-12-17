@@ -70,7 +70,7 @@ enum AssistantServerErase {
     static func clearLocalCopies(_ defaults: UserDefaults = .standard) {
         for key in [
             MemoPolishQueue.defaultsKey, MemoPolishQueue.needsUploadKey, MemoAIEditMarks.defaultsKey,
-            AITaskQueue.uploadsKey, AITaskQueue.cacheKey,
+            AITaskQueue.uploadsKey, AITaskQueue.cacheKey, AssistantCommandGateway.SessionTracker.defaultsKey,
         ] { defaults.removeObject(forKey: key) }
     }
 }
