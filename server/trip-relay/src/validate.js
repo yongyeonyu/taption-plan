@@ -223,7 +223,7 @@ export const COMMAND_FIELDS = {
   deletePaymentRule: ["ruleId"],
   resolveReview: ["reviewId", "decision"],
   deleteInboxItem: ["inboxId"],
-  openScreen: ["screen"],
+  openScreen: ["screen", "date", "recordView"],
   // ASK1112A01: 앱에서 사용자에게 객관식으로 묻는다. 답은 앱이 `/answers`에 올린다.
   askUser: ["question", "options", "multiSelect"],
   // ACA1112A01: 자주 가는 장소와 분류. 좌표는 받기만 하고 내보내지 않는다.
@@ -260,6 +260,7 @@ export const ACTIONS = Object.keys(COMMAND_FIELDS);
 export const TRAVEL_MODES = ["walk", "subway", "bus", "car", "train", "flight", "run", "cycling", "taxi", "ship"];
 export const PAYMENT_RULE_KINDS = ["expense", "income", "ignore"];
 // ACX1112A01
+export const RECORD_VIEWS = ["map", "photos", "expenses", "playback", "video", "refresh"];
 export const SCREENS = ["paymentAutomation", "shortcuts", "aiConnection", "ledger", "dataProtection", "settings",
   // ACC1112A01
   "salary", "carAudio", "alarm", "placeBook", "passport", "unconfirmedReview", "travel",
@@ -527,7 +528,8 @@ export function isCommand(value) {
     case "deleteInboxItem":
       return uuid(v.inboxId);
     case "openScreen":
-      return oneOf(SCREENS)(v.screen);
+      return oneOf(SCREENS)(v.screen) && ((v.date === undefined && v.recordView === undefined) ||
+        (v.screen === "dayCard" && isDate(v.date) && oneOf(RECORD_VIEWS)(v.recordView)));
     case "addPlace":
       return lengthIn(v.name, PLACE_LIMITS.name) && pair(v.latitude, v.longitude) && optional(v.radius, placeRadius) && optional(v.autoRecord, isBoolean);
     case "updatePlace":

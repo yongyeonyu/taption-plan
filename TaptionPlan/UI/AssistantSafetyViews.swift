@@ -123,6 +123,10 @@ struct AssistantConnectionsSection: View {
                 Text(key.scope.title(language)).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary)
             }
             if let host = key.host, !host.isEmpty { Text(host).font(.footnote.monospaced()).foregroundStyle(Color.tpSecondary) }
+            if let last = key.searchedAt {
+                Text(language.text("기록 검색 \(key.searchCount)회 · 마지막 ", "Record searches: \(key.searchCount) · Last ") + last.formatted(date: .abbreviated, time: .shortened))
+                    .font(.footnote).foregroundStyle(Color.tpSecondary)
+            }
             Text(expiryText(key)).font(.taptionStyle(.footnote)).foregroundStyle(expired || key.expiresSoon() ? Color.tpDanger : Color.tpSecondary)
             // OAuth 연결의 권한은 승인 화면에서 정해져 여기서 바꾸지 않는다.
             if key.source != "oauth" {

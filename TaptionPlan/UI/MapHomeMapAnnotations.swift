@@ -423,7 +423,7 @@ struct MapHomeCatSpeechBubble: View {
         }
         #endif
         let board = AssistantBubbleBoard.current
-        let ai = board.text?.display
+        let ai = board.searchPhrase ?? board.text?.display
             ?? action.flatMap { MapHomeDefaultBubblePool.phrase(for: $0, at: board.viewedTime ?? .now, language: .current) }
         return (ai ?? fallback, ai != nil)
     }

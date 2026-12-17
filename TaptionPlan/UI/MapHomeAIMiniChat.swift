@@ -23,7 +23,7 @@ struct MapHomeAIMiniChat: View {
     var onSearch: (String) -> Void = { _ in }
     /// 검색 결과 장소를 지도에 핀으로 띄운다(시트는 낮게 내려 지도가 보이게).
     var onShowPlace: (AssistantCommandGateway.Search.Place) -> Void = { _ in }
-    var onOpenDay: (Date, Bool) -> Void = { _, _ in }
+    var onOpenDay: (Date, AssistantRecordTarget.Mode) -> Void = { _, _ in }
     /// 연결한 AI가 없을 때 「AI 연결하기」: 시트를 닫고 AI 연결 화면을 연다.
     var onOpenAIConnections: () -> Void = {}
 
@@ -213,7 +213,7 @@ struct MapHomeAIMiniChat: View {
                     if let trip = pending?.draftTrip { MapHomeAITripDraftPreview(text: trip, language: language) }
                     if let foundPlaces { placeResults(foundPlaces) }
                     if let recordCards, !recordCards.items.isEmpty {
-                        MapHomeAIRecordCards(items: recordCards.items, total: recordCards.total, language: language) { onSearch($0) }
+                        MapHomeAIRecordCards(items: recordCards.items, total: recordCards.total, language: language, onOpen: onSearch, onDay: onOpenDay)
                     }
                     if let recordSearch {
                         chip(language.text("검색 결과 보기", "Show search results"), "magnifyingglass") { onSearch(recordSearch) }
@@ -650,7 +650,7 @@ struct MapHomeAIMiniChat: View {
                     return
                 }
                 say(key)
-                onOpenDay(date, compact.contains("재생"))
+                onOpenDay(date, compact.contains("재생") ? .playback : .photos)
                 return
             }
         }

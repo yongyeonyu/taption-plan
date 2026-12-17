@@ -248,6 +248,7 @@ struct MapHomeView: View {
 
     @State var isRecordingOptionsPresented = false
 
+    @State var recordFocus = RecordDayFocus()
     @State var isPlaybackVideoPresented = false
 
     @State var recordedVideoShare: URL?
@@ -616,8 +617,38 @@ struct MapHomeView: View {
         }
         if MapHomePerfBench.isRequested {
             await MapHomePerfBench.run(.init(
+                measureSearch: {
+                    guard await model.waitForFullHistory(), !model.isAppLocked else { return }
+                    await model.reloadSealedDaysIfNeeded()
+                    let sources = AssistantRecordQueryEngine.Sources(sealedDays: Array(model.sealedDays.values), stays: model.snapshot.places)
+                    let now = Date.now, calendar = Calendar.current
+                    var times = [Double]()
+                    for n in 0..<21 {
+                        let start = ProcessInfo.processInfo.systemUptime
+                        let result = await AssistantRecordQueryEngine.searchInBackground(
+                            record: .init(kind: .activity, keyword: "가상표본"), text: "가상표본", sources: sources,
+                            now: now, calendar: calendar, limit: Int.max)
+                        let ms = (ProcessInfo.processInfo.systemUptime - start) * 1000
+                        if n == 0 {
+                            MapHomePerfBench.emit("index", ["cold_ms": ms, "days": Double(sources.sealedDays.count)])
+                            if let store = model.daySealStore {
+                                let covered = Set(result.sources.routeDays.map { calendar.startOfDay(for: $0.dayStart) })
+                                let began = ProcessInfo.processInfo.systemUptime
+                                if (try? await StayRegionIndex.historicalHits(store: store, covered: covered, keyword: "가상표본", now: now, calendar: calendar)) != nil {
+                                    MapHomePerfBench.emit("unsealed", ["ms": (ProcessInfo.processInfo.systemUptime - began) * 1000])
+                                }
+                            }
+                        } else { times.append(ms) }
+                    }
+                    times.sort()
+                    MapHomePerfBench.emit("index", ["p50_ms": times[9], "p95_ms": times[18]])
+                },
                 isReady: { hasReportedInitialDataReady },
-                selectDaysAgo: { model.selectedDate = Calendar.autoupdatingCurrent.date(byAdding: .day, value: -$0, to: .now) ?? .now },
+                selectDaysAgo: { offset in
+                    MapHomePerfBench.emit("state", ["active": scenePhase == .active ? 1 : 0, "live": isHomeLive ? 1 : 0,
+                                                    "locked": model.isAppLocked ? 1 : 0])
+                    model.selectedDate = Calendar.autoupdatingCurrent.date(byAdding: .day, value: -offset, to: .now) ?? .now
+                },
                 isDayLoaded: { routeReadingsLoadState.isLoaded(for: model.selectedDate) && !dayDataIsPreview },
                 dayRowCount: { routeReadings.count },
                 setMinute: { selectedTimelineMinute = $0 },

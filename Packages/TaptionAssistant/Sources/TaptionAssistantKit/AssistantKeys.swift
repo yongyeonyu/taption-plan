@@ -31,6 +31,8 @@ public struct AssistantScopedKey: Identifiable, Equatable, Sendable {
     public var client: String? = nil
     /// OAuth 연결이 돌아가는 주소의 호스트. `client`는 상대가 적어 낸 이름이라 이것을 함께 보인다(REV1110A06).
     public var host: String? = nil
+    public var searchCount = 0
+    public var searchedAt: Date?
 
     public init(id: String, scope: AssistantKeyScope, expiresAt: Date? = nil, source: String? = nil, client: String? = nil, host: String? = nil) {
         self.id = id
@@ -190,11 +192,14 @@ extension TripRelay {
                 guard let date = isoDate(text) else { return nil }
                 expiresAt = date
             }
-            return AssistantScopedKey(
+            var key = AssistantScopedKey(
                 id: id, scope: scope, expiresAt: expiresAt,
                 source: value.source, client: value.client ?? value.clientName,
                 host: value.host.map { String($0.prefix(253)) }
             )
+            key.searchCount = max(0, value.searchCount ?? 0)
+            key.searchedAt = value.searchedAt.flatMap { isoDate($0) }
+            return key
         }
         .sorted { ($0.expiresAt ?? .distantFuture) > ($1.expiresAt ?? .distantFuture) }
     }
@@ -250,8 +255,10 @@ private struct KeysList: Decodable {
         var client: String?
         var clientName: String?
         var host: String?
+        var searchCount: Int?
+        var searchedAt: String?
 
-        private enum CodingKeys: String, CodingKey { case id, scope, expiresAt, source, client, clientName, host }
+        private enum CodingKeys: String, CodingKey { case id, scope, expiresAt, source, client, clientName, host, searchCount, searchedAt }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -262,6 +269,8 @@ private struct KeysList: Decodable {
             client = container.lenient(.client)
             clientName = container.lenient(.clientName)
             host = container.lenient(.host)
+            searchCount = container.lenient(.searchCount)
+            searchedAt = container.lenient(.searchedAt)
         }
     }
 

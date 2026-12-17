@@ -342,8 +342,8 @@ extension AppModel {
             var result = AssistantEditResult(before: String(item.text.replacingOccurrences(of: "\n", with: " ").prefix(40)), after: language.text("지움", "Deleted"))
             result.appChange = AssistantAppChange(removedInbox: item)
             return result
-        case let .openScreen(screen):
-            preferences.screens.request(screen)
+        case let .openScreen(screen, record):
+            preferences.screens.request(screen, record: record)
             var result = AssistantEditResult(after: screen.title(language))
             result.appChange = AssistantAppChange(screen: screen)
             return result

@@ -2180,6 +2180,33 @@ final class AssistantAppControlTests: XCTestCase {
         XCTAssertEqual(AssistantQuestionNotice.identifier("q1"), "assistant-question-q1")
     }
 
+    func testDatedRecordScreensAndPendingRestore() throws {
+        let modes = AssistantRecordTarget.Mode.allCases
+        let commands = modes.map { command($0.rawValue, "openScreen", ["screen": "dayCard", "date": "2026-11-01", "recordView": $0.rawValue]) }
+        let parsed = try batch(commands + [
+            command("badDay", "openScreen", ["screen": "dayCard", "date": "2026-02-30", "recordView": "map"]),
+            command("wrong", "openScreen", ["screen": "settings", "date": "2026-11-01", "recordView": "map"]),
+            command("missing", "openScreen", ["screen": "dayCard", "recordView": "photos"]),
+            command("unknown", "openScreen", ["screen": "dayCard", "date": "2026-11-01", "recordView": "send"])
+        ])
+        XCTAssertEqual(parsed.invalidIDs, ["badDay", "wrong", "missing", "unknown"])
+        XCTAssertEqual(parsed.commands.map(\.action), modes.map { .openScreen(.dayCard, record: .init(day: "2026-11-01", mode: $0)) })
+        let store = defaults()
+        let target = AssistantRecordTarget(day: "2026-11-01", mode: .refresh)
+        AssistantScreenRequest(defaults: store).request(.dayCard, record: target)
+        let restored = AssistantScreenRequest(defaults: store)
+        XCTAssertEqual(restored.record, target)
+        XCTAssertEqual(restored.take(), .dayCard)
+        XCTAssertNil(restored.record)
+        restored.request(.dayCard, record: target)
+        restored.request(.ledger)
+        XCTAssertNil(restored.record)
+        XCTAssertEqual(restored.take(), .ledger)
+        restored.request(.dayCard, record: target, now: Date.now.addingTimeInterval(-90_000))
+        XCTAssertNil(restored.take())
+        XCTAssertNil(restored.record)
+    }
+
     func testOpenScreenWaitsUntilTakenExpiresAndUndoCancelsIt() async throws {
         let store = defaults()
         let model = await model()

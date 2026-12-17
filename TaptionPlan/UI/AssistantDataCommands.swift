@@ -154,7 +154,12 @@ extension AssistantCommandParser {
         case "deleteInboxItem":
             return raw.inboxId.flatMap(UUID.init(uuidString:)).map { .deleteInboxItem($0) }
         case "openScreen":
-            return raw.screen.flatMap(AssistantScreen.init(rawValue:)).map { .openScreen($0) }
+            guard let screen = raw.screen.flatMap(AssistantScreen.init(rawValue:)) else { return nil }
+            if raw.date == nil && raw.recordView == nil { return .openScreen(screen) }
+            guard screen == .dayCard, let key = raw.date,
+                  let mode = raw.recordView.flatMap(AssistantRecordTarget.Mode.init(rawValue:)),
+                  key.count == 10, AssistantCommandParser.day(key, calendar: calendar) != nil else { return nil }
+            return .openScreen(screen, record: .init(day: key, mode: mode))
         case "addPlace":
             let place = coordinate(raw)
             guard let name = clean(raw.name, max: AssistantCatalogLimits.placeName), place.ok, AssistantCatalogLimits.radiusOK(raw.radius) else { return nil }
@@ -548,6 +553,11 @@ final class AssistantScreenRequest {
     static let dateKey = "assistantPendingScreenAt"
     static let lifetime: TimeInterval = 86_400
 
+    static let targetKey = "assistantPendingRecordTarget"
+    private(set) var revision = UUID()
+    var record: AssistantRecordTarget? {
+        defaults.data(forKey: Self.targetKey).flatMap { try? JSONDecoder().decode(AssistantRecordTarget.self, from: $0) }
+    }
     private(set) var pending: AssistantScreen?
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -556,7 +566,9 @@ final class AssistantScreenRequest {
         pending = defaults.string(forKey: Self.key).flatMap(AssistantScreen.init(rawValue:))
     }
 
-    func request(_ screen: AssistantScreen, now: Date = .now) {
+    func request(_ screen: AssistantScreen, record: AssistantRecordTarget? = nil, now: Date = .now) {
+        revision = UUID()
+        defaults.set(record.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.targetKey)
         defaults.set(screen.rawValue, forKey: Self.key)
         defaults.set(now.timeIntervalSince1970, forKey: Self.dateKey)
         pending = screen
@@ -577,6 +589,7 @@ final class AssistantScreenRequest {
 
     private func clear() {
         defaults.removeObject(forKey: Self.key)
+        defaults.removeObject(forKey: Self.targetKey)
         defaults.removeObject(forKey: Self.dateKey)
         pending = nil
     }

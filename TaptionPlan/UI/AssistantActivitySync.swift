@@ -166,6 +166,33 @@ enum AssistantActivitySync {
         await AssistantAppStateSync.run(model: model, defaults: defaults, env: env)
     }
 
+    /// 사용자가 승인한 하루만 기존 공유 규칙으로 다시 만든다. 다른 날짜의 자동 전송은 예약하지 않는다.
+    static func shareRequestedDay(_ day: Date, model: AppModel, level: AssistantShareLevel, retention: AssistantRetention) async -> Bool {
+        let env = AssistantRegistration.Environment.live
+        let defaults = UserDefaults.standard
+        @MainActor func permitted() -> Bool {
+            !Task.isCancelled && model.isSceneActive && !model.isAppLocked && !TaptionExternalPrivacyStore.isLocked &&
+            level != .off && AssistantShareLevel.current() == level && AssistantRetention.current() == retention &&
+            !AssistantServerErase.isPending(defaults) && !defaults.bool(forKey: pendingClearKey) && Date.now >= uploadsBlockedUntil
+        }
+        guard permitted(), day <= .now, !isRunning, AssistantRegistration.isReady(env),
+              let master = env.secrets.read(.master), AssistantRelayGate.begin() else { return false }
+        isRunning = true
+        defer { isRunning = false; AssistantRelayGate.end() }
+        let calendar = Calendar.current, now = Date.now
+        guard await model.waitForFullHistory(),
+              let input = await model.assistantActivityInput(for: day, now: now, calendar: calendar, requireComplete: true),
+              let batch = await AssistantActivityUploadGate.prepare([input], level: level,
+                stamp: AssistantActivityBuilder.Stamp(calendar: calendar).instant(now), sent: [:], retentionDays: retention.rawValue).first,
+              !AssistantActivityBuilder.hasCoordinates(String(decoding: batch.body, as: UTF8.self)),
+              LedgerBook.shared.isLoaded, LedgerBook.shared.unreadable[LedgerBook.entryKind] == nil,
+              permitted(), master == env.secrets.read(.master) else { return false }
+        let response = await RelayCall("/activity", method: "POST", body: batch.body).send(token: master, env: env).reply
+        guard response?.status == 201 else { return false }
+        defaults.set(true, forKey: sharedKey)
+        return true
+    }
+
     /// 공유 수준을 낮추거나 보관 기간을 줄였다. 서버의 날들을 지우도록 적어 둔다(다음 `run`이 지운 뒤 다시 올린다).
     static func requestClear(defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: pendingClearKey)
@@ -218,8 +245,9 @@ enum AssistantActivitySync {
 
 extension AppModel {
     /// 하루 기록의 재료. 지도 카운터·잠금 화면 요약과 같은 계산을 쓴다. 읽지 못한 날은 nil.
-    func assistantActivityInput(for day: Date, now: Date, calendar: Calendar) async -> AssistantActivityInput? {
+    func assistantActivityInput(for day: Date, now: Date, calendar: Calendar, requireComplete: Bool = false) async -> AssistantActivityInput? {
         let data = await planDayDataSnapshot(for: day, forceReload: false)
+        if requireComplete && !data.isComplete { return nil }
         if data.sourceRevision == 0, data.actuals.isEmpty, data.travel.isEmpty, data.places.isEmpty { return nil }
         let span = MapHomeCounterTimelinePolicy.daySpan(of: day)
         let language = MapHomeLanguage.current

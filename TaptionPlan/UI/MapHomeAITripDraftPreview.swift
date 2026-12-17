@@ -73,13 +73,14 @@ struct MapHomeAITripDraftPreview: View {
     }
 }
 
-/// 기록 질문 답 아래 원본 카드(AIG1126A01 [14], 설계서 8절 「합산·요약 답변과 관련 원본 카드」). 기기에서 찾은 것 중 앞 3건만.
-/// 누르면 그 제목으로 상단 통합 검색을 연다(기록이 있는 날로 옮기는 길은 검색 결과가 이미 가진다).
+/// 처음 세 건을 보이고 날짜별 지도와 상세 동작을 연다.
 struct MapHomeAIRecordCards: View {
     let items: [AssistantRecordResult.Item]
     let total: Int
     let language: MapHomeLanguage
     var onOpen: (String) -> Void
+    var onDay: (Date, AssistantRecordTarget.Mode) -> Void
+    @State private var expanded = false
 
     static let visible = 3
 
@@ -92,20 +93,39 @@ struct MapHomeAIRecordCards: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(items.prefix(Self.visible).enumerated()), id: \.offset) { _, item in
-                Button { onOpen(item.title) } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(item.title).font(.tp(12, .semibold)).lineLimit(1)
-                        Text(Self.detail(item, language: language)).font(.tp(11, .regular)).foregroundStyle(Color.tpSecondary).lineLimit(1)
+            ForEach(Array(items.prefix(expanded ? items.count : Self.visible).enumerated()), id: \.offset) { _, item in
+                HStack {
+                    Button {
+                        if let day = AssistantRecordQueryEngine.VisitContext.date(item.date, .current) { onDay(day, .map) }
+                        else { onOpen(item.title) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.title).font(.tp(12, .semibold)).lineLimit(1)
+                            Text(Self.detail(item, language: language)).font(.tp(11, .regular)).foregroundStyle(Color.tpSecondary).lineLimit(1)
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: 10))
                     }
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: 10))
+                    .buttonStyle(.plain)
+                    if let day = AssistantRecordQueryEngine.VisitContext.date(item.date, .current) {
+                        Menu {
+                            Button(language.text("지도에서 보기", "View route"), systemImage: "map") { onDay(day, .map) }
+                            Button(language.text("사진·영상", "Photos and videos"), systemImage: "photo") { onDay(day, .photos) }
+                            Button(language.text("지출 내역", "Expenses"), systemImage: "receipt") { onDay(day, .expenses) }
+                            Button(language.text("하루 재생", "Play day"), systemImage: "play.circle") { onDay(day, .playback) }
+                            Button(language.text("여행 영상 만들기", "Create video"), systemImage: "film") { onDay(day, .video) }
+                            Button(language.text("제목으로 검색", "Search title"), systemImage: "magnifyingglass") { onOpen(item.title) }
+                        } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }
+                        .accessibilityLabel(language.text("이 날짜의 기록 열기", "Open records on this date"))
+                    }
                 }
-                .buttonStyle(.plain)
             }
-            if total > Self.visible {
-                Text(language.text("외 \(total - Self.visible)건", "+\(total - Self.visible) more"))
+            if items.count > Self.visible {
+                Button(expanded ? language.text("접기", "Collapse") : language.text("더 보기", "Show more")) { expanded.toggle() }
+            }
+            if total > min(items.count, expanded ? items.count : Self.visible) {
+                Text(language.text("외 \(total - (expanded ? items.count : Self.visible))건", "+\(total - (expanded ? items.count : Self.visible)) more"))
                     .font(.tp(11, .regular)).foregroundStyle(Color.tpSecondary)
             }
         }

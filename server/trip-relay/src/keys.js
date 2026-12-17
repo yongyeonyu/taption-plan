@@ -271,6 +271,7 @@ export async function registerRoute(request, env, now) {
 
 const publicEntry = (entry, info) => ({
   id: entry.keyId, scope: info.scope, expiresAt: info.expiresAt ?? null, source: info.source ?? "rest",
+  ...(entry.searchCount ? { searchCount: entry.searchCount, searchedAt: isoSeconds(entry.searchedAt) } : {}),
   ...(info.client ? { client: info.client } : {}),
   ...(info.host ? { host: info.host } : {}),
 });

@@ -230,8 +230,7 @@ extension MapHomeView {
     /// 찾은 기록의 날로 옮긴다. 가계부는 가계부도 연다.
     func openRecordSearchHit(_ hit: MapHomeRecordSearch.Hit) {
         closeSearchForRecord()
-        model.selectedDate = Calendar.autoupdatingCurrent.startOfDay(for: hit.date)
-        if hit.kind == .ledger { LedgerPresenter.shared.isPresented = true }
+        openRecordDay(Calendar.autoupdatingCurrent.startOfDay(for: hit.date), hit.kind == .ledger ? .expenses : .map)
     }
 
     /// 문장형 질문은 미니 채팅으로 넘겨 서버 AI가 답한다(쿼터 규칙은 미니 채팅과 같다).
@@ -259,5 +258,154 @@ extension MapHomeView {
             clearMapSearch()
             isSearchExpanded = false
         }
+    }
+}
+
+@MainActor @Observable
+final class RecordDayFocus {
+    var day: Date?
+    var receipt = false
+    var notice: String?
+    var approval = false
+    var level = AssistantShareLevel.off
+    var retention = AssistantRetention.oneDay
+    var revision = UUID()
+
+    func clear() {
+        revision = UUID()
+        day = nil
+        approval = false
+        receipt = false
+        notice = nil
+        AssistantBubbleBoard.current.searchPhrase = nil
+    }
+}
+
+extension MapHomeView {
+    func openRecordDay(_ day: Date, _ mode: AssistantRecordTarget.Mode) {
+        guard !model.isAppLocked else { return }
+        recordFocus.clear()
+        let revision = recordFocus.revision
+        isAIChatPresented = false
+        cancelDayPlaybackIfRunning()
+        selectedScope = .day
+        model.selectedDate = day
+        recordFocus.day = day
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            @MainActor func ready() -> Bool {
+                recordFocus.revision == revision && model.selectedDate == day && !model.isAppLocked && scenePhase == .active
+            }
+            guard ready() else { return }
+            switch mode {
+            case .refresh:
+                recordFocus.level = .current()
+                recordFocus.retention = .current()
+                if recordFocus.level == .off || day > .now {
+                    recordFocus.notice = language.text("이 날짜는 공유할 수 없어요.", "Sharing unavailable for this date.")
+                } else { recordFocus.approval = true }
+            case .photos:
+                await loadPhotoMoments(asksPermission: true)
+                guard ready() else { return }
+                if let photo = browsablePhotos.first(where: { Calendar.current.isDate($0.capturedAt, inSameDayAs: day) }) {
+                    photoBrowserSelection = MapHomePhotoBrowserSelection(startID: photo.id)
+                } else { recordFocus.notice = language.text("볼 수 있는 사진·영상이 없어요.", "No accessible media.") }
+            case .playback: startDayPlayback()
+            case .video:
+                await loadPhotoMoments(asksPermission: false)
+                guard ready() else { return }
+                isPlaybackVideoPresented = true
+            case .map, .expenses:
+                recordFocus.receipt = mode == .expenses
+                for _ in 0..<100 {
+                    guard ready() else { return }
+                    if routeReadingsLoadState.isResolved(for: day), routeReadingsPreparationTask == nil { break }
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+                guard ready(), routeReadingsLoadState.isLoaded(for: day), mapRouteFitRegion != nil else {
+                    if ready() { recordFocus.notice = language.text("표시할 경로를 확인하지 못했어요.", "Route unavailable.") }
+                    return
+                }
+                fitMapToRoutes()
+                AssistantBubbleBoard.current.searchPhrase = language.text("이날은 이렇게 이동했어!", "Here’s our route that day!")
+                try? await Task.sleep(for: .seconds(7))
+                if recordFocus.revision == revision { AssistantBubbleBoard.current.searchPhrase = nil }
+            }
+        }
+    }
+}
+
+struct RecordDayPanel: View {
+    @Bindable var focus: RecordDayFocus
+    let model: AppModel
+    let language: MapHomeLanguage
+    @State private var entries: [LedgerEntry] = []
+    @State private var loadedDay: Date?
+
+    var body: some View {
+        Group {
+            if let day = focus.day, !model.isAppLocked {
+                VStack(spacing: 6) {
+                    HStack {
+                        Button { focus.receipt.toggle() } label: {
+                            Label(AssistantRecordQueryEngine.dayText(day, .current), systemImage: "map")
+                            Image(systemName: "receipt")
+                        }
+                        Button { focus.clear() } label: { Image(systemName: "xmark.circle.fill") }
+                            .accessibilityLabel(language.text("닫기", "Close"))
+                    }
+                    .font(.tp(13, .semibold)).padding(10).background(.regularMaterial, in: Capsule())
+                    if let notice = focus.notice {
+                        Text(notice).font(.caption).padding(8).background(.regularMaterial, in: Capsule())
+                    }
+                    if focus.receipt {
+                        VStack {
+                            if loadedDay != day { ProgressView() }
+                            else if entries.isEmpty { Text(language.text("확인된 지출 없음", "No confirmed expenses")) }
+                            else {
+                                Text(language.text("지출 ", "Expenses ") + LedgerBook.total(entries, .expense).formatted() + language.text("원", " KRW")).bold()
+                                ScrollView {
+                                    LazyVStack {
+                                        ForEach(entries.indices, id: \.self) { LedgerMemoCard(entry: entries[$0], language: language) }
+                                    }
+                                }.frame(maxHeight: 210)
+                            }
+                        }
+                        .padding(12).frame(maxWidth: 310).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .task(id: day) {
+                            loadedDay = nil
+                            await LedgerBook.shared.load()
+                            guard !Task.isCancelled, focus.day == day else { return }
+                            guard LedgerBook.shared.isLoaded, LedgerBook.shared.unreadable[LedgerBook.entryKind] == nil else {
+                                focus.receipt = false
+                                focus.notice = language.text("지출을 읽지 못했어요.", "Could not load expenses.")
+                                return
+                            }
+                            entries = LedgerBook.shared.entries.filter {
+                                $0.kind == .expense && $0.canceledAt == nil && $0.transfer == nil && Calendar.current.isDate($0.occurredAt, inSameDayAs: day)
+                            }.sorted { $0.occurredAt < $1.occurredAt }
+                            loadedDay = day
+                        }
+                    }
+                }
+                .padding(.top, 90)
+                .alert(language.text("이날 기록을 연결된 AI와 공유할까요?", "Share this day with connected assistants?"), isPresented: $focus.approval) {
+                    Button(language.text("취소", "Cancel"), role: .cancel) { focus.clear() }
+                    Button(language.text("공유", "Share")) {
+                        let level = focus.level, retention = focus.retention, revision = focus.revision
+                        Task {
+                            guard focus.revision == revision, focus.day == day else { return }
+                            let sent = await AssistantActivitySync.shareRequestedDay(day, model: model, level: level, retention: retention)
+                            guard focus.revision == revision else { return }
+                            focus.notice = sent ? language.text("공유했어요.", "Shared.") : language.text("공유하지 못했어요.", "Could not share.")
+                        }
+                    }
+                } message: {
+                    Text(AssistantRecordQueryEngine.dayText(day, .current) + " · " + String(focus.retention.rawValue) + language.text("일 보관. 읽기 권한이 있는 모든 AI가 활동·걸음·수면·메모·일정·목표·여행·예산·지출", " days. All readers can access activity, steps, sleep, memos, plans, goals, trips, budget, expenses") + (focus.level == .visits ? language.text("·방문 장소", " and places") : "") + language.text("을 볼 수 있어요.", "."))
+                }
+            }
+        }
+        .onChange(of: model.selectedDate) { _, date in if focus.day != date { focus.clear() } }
+        .onChange(of: model.isAppLocked) { _, locked in if locked { focus.clear() } }
     }
 }

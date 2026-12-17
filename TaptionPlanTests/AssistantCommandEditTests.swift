@@ -304,8 +304,11 @@ final class AssistantCommandEditTests: XCTestCase {
         XCTAssertTrue(neverKey["expiresAt"] is NSNull)
         XCTAssertTrue(String(decoding: never, as: UTF8.self).contains(#""expiresAt":null"#))
 
-        let list = Data(#"{"keys":[{"id":"ab12cd34","scope":"read","expiresAt":"2027-11-10T03:00:00.000Z"},{"id":"cd34ef56","scope":"write","expiresAt":null},{"id":"bad","scope":"admin","expiresAt":"x"},{"id":"bad2","scope":"read","expiresAt":"x"}]}"#.utf8)
+        let list = Data(#"{"keys":[{"id":"ab12cd34","scope":"read","expiresAt":"2027-11-10T03:00:00.000Z"},{"id":"cd34ef56","scope":"write","expiresAt":null,"searchCount":3,"searchedAt":"2026-11-10T03:00:00Z"},{"id":"bad","scope":"admin","expiresAt":"x"},{"id":"bad2","scope":"read","expiresAt":"x"}]}"#.utf8)
         let keys = try XCTUnwrap(TripRelay.parseKeys(list))
+        XCTAssertEqual(keys.first?.searchCount, 3)
+        XCTAssertNotNil(keys.first?.searchedAt)
+        XCTAssertEqual(keys.last?.searchCount, 0)
         XCTAssertEqual(keys.map(\.id), ["cd34ef56", "ab12cd34"], "no-expiry first")
         XCTAssertNil(keys.first?.expiresAt)
         XCTAssertEqual(keys.last?.scope, .read)

@@ -7,6 +7,18 @@ import TaptionWatchSync
 
 // 명령과 명령 묶음(RMN1114A25). 읽기(`AssistantCommandParser.parse`)와 반영은 아직 앱에 있다.
 
+public struct AssistantRecordTarget: Codable, Equatable, Sendable {
+    public enum Mode: String, CaseIterable, Codable, Sendable {
+        case map, photos, expenses, playback, video, refresh
+    }
+    public let day: String
+    public let mode: Mode
+    public init(day: String, mode: Mode) {
+        self.day = day
+        self.mode = mode
+    }
+}
+
 /// AI 비서가 보낸 명령 하나(TRP1110A07). 앱이 열릴 때 묻지 않고 반영하고 알림만 남긴다(대표 결정).
 public struct AssistantCommand: Identifiable, Equatable, Sendable {
     public enum Action: Equatable, Sendable {
@@ -63,7 +75,7 @@ public struct AssistantCommand: Identifiable, Equatable, Sendable {
         case resolveReview(UUID, add: Bool)
         case deleteInboxItem(UUID)
         /// 앱이 앞에 있을 때 화면을 띄운다. 자료는 바꾸지 않는다.
-        case openScreen(AssistantScreen)
+        case openScreen(AssistantScreen, record: AssistantRecordTarget? = nil)
         /// ASK1112A01: 앱에서 객관식으로 묻는다. 기록은 바꾸지 않고, 답은 앱이 서버에 올린다.
         case askUser(AssistantQuestion)
         /// ACA1112A01: 자주 가는 장소와 분류. nil인 칸은 그대로 둔다. 좌표는 받기만 한다.

@@ -42,7 +42,7 @@ extension AssistantCommandParser {
         // PRL1112A01: addPaymentRule.
         let name: String?, pattern: String?, sample: String?
         // ACX1112A01: setBudget·deletePaymentRule·resolveReview·deleteInboxItem·openScreen.
-        let amountKRW: Double?, month: String?, ruleId: String?, reviewId: String?, decision: String?, inboxId: String?, screen: String?
+        let amountKRW: Double?, month: String?, ruleId: String?, reviewId: String?, decision: String?, inboxId: String?, screen: String?, recordView: String?
         // ASK1112A01: askUser.
         let question: String?, options: [String]?, multiSelect: Bool?
         // ACA1112A01: 장소·분류.

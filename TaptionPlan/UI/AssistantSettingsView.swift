@@ -268,6 +268,7 @@ extension MapHomeView {
     /// AI 비서 시트·알림·기록 올리기를 지도 화면에 붙인다.
     func assistantLayers<Content: View>(_ content: Content) -> some View {
         content
+            .overlay(alignment: .top) { RecordDayPanel(focus: recordFocus, model: model, language: language) }
             .sheet(isPresented: $isAssistantPresented) {
                 AssistantSettingsView(model: model, language: language)
                     .presentationDetents([.medium, .large])
@@ -278,7 +279,11 @@ extension MapHomeView {
                 if TripRelay.isAvailable {
                     AssistantActivityObserver(model: model)
                     AssistantConfirmHost(model: model, language: language) { AssistantInbox.current.show($0) }
-                    AssistantScreenHost(language: language) { openAssistantScreen($0) }
+                    AssistantScreenHost(language: language, locked: model.isAppLocked) { screen, target in
+                        if let target, let day = AssistantCommandParser.day(target.day, calendar: .current) {
+                            openRecordDay(day, target.mode)
+                        } else { openAssistantScreen(screen) }
+                    }
                     AssistantQuestionHost(language: language)
                 }
                 AssistantBubbleLinkBar(language: language)
@@ -322,7 +327,8 @@ extension MapHomeView {
 /// 「BOKKI 결제」 자동화 안내는 링크가 있으면 여기서 바로 띄운다. 스위치는 사용자가 단축어 앱에서 켠다.
 private struct AssistantScreenHost: View {
     let language: MapHomeLanguage
-    let open: (AssistantScreen) -> Void
+    let locked: Bool
+    let open: (AssistantScreen, AssistantRecordTarget?) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var isTutorialPresented = false
     /// 지도 화면에 단추가 없는 목록 화면(결제 알림 받기·AI 규칙, ACT1114A07).
@@ -333,7 +339,7 @@ private struct AssistantScreenHost: View {
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .task(id: "\(AssistantScreenRequest.shared.pending?.rawValue ?? "")|\(scenePhase == .active)") { show() }
+            .task(id: "\(AssistantScreenRequest.shared.revision)|\(locked)|\(scenePhase == .active)") { show() }
             .sheet(isPresented: $isTutorialPresented) {
                 if let link = BokkiPaymentShortcut.automationLink { BokkiPaymentAddPopup(link: link, language: language) }
             }
@@ -348,10 +354,11 @@ private struct AssistantScreenHost: View {
     }
 
     private func show() {
-        guard scenePhase == .active, let screen = AssistantScreenRequest.shared.take() else { return }
+        let target = AssistantScreenRequest.shared.record
+        guard !locked, scenePhase == .active, let screen = AssistantScreenRequest.shared.take() else { return }
         if screen == .paymentAutomation, BokkiPaymentShortcut.hasAutomationLink { isTutorialPresented = true }
         else if screen == .paymentAlerts || screen == .aiRules { list = screen }
-        else { open(screen) }
+        else { open(screen, target) }
     }
 }
 

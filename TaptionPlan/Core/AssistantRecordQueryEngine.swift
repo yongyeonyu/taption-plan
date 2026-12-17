@@ -28,13 +28,19 @@ enum AssistantRecordQueryEngine {
     typealias Query = AssistantRecordQuery
     typealias Result = AssistantRecordResult
 
-    /// 기간이나 다른 조건이 붙은 질문은 기존 명령 해석기로 보낸다.
+    // 기간 한정과 미래 계획은 명령 해석기에 남긴다. 표현식은 매 질문마다 컴파일하지 않는다.
+    private static let visitPatterns: [NSRegularExpression] = [
+        #"^(?:(?:나|내가|나는|저|제가|저는)\s+)?([가-힣A-Za-z]{2,24}?)(?:에|에는|으로|로)?\s*언제\s*(?:갔|다녀왔|방문했|가봤)(?:었)?(?:어|지|니|나요|냐|냐고|어요|죠|더라)?$"#,
+        #"^언제\s+([가-힣A-Za-z]{2,24}?)(?:에|에는|으로|로)?\s*(?:갔|다녀왔|방문했)(?:었)?(?:어|지|니|나요|어요|죠)?$"#,
+        #"^(?:(?:나|내가|나는|저|제가|저는)\s+)?([가-힣A-Za-z]{2,24}?)(?:에|에는|으로|로)?\s*(?:갔던|다녀온|방문한|방문했던)\s*(?:날짜|날)(?:이|은)?\s*(?:알려줘|보여줘|언제(?:야|지|였어)?)$"#
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
+
     static func visitKeyword(_ text: String) -> String? {
-        let pattern = #"^\s*(?:(?:나|내가|나는|저|제가|저는)\s+)?([가-힣A-Za-z]{2,24}?)(?:에|에는|으로|로)?\s*언제\s*(?:갔|다녀왔|방문했)(?:었)?(?:어|지|니|나요|냐|냐고|어요|죠|더라)?[?!.？\s]*$"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(match.range(at: 1), in: text) else { return nil }
-        var word = String(text[range])
+        let phrase = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "?!.？")))
+        guard phrase.count <= 80, let match = visitPatterns.lazy.compactMap({
+            $0.firstMatch(in: phrase, range: NSRange(phrase.startIndex..., in: phrase))
+        }).first, let range = Range(match.range(at: 1), in: phrase) else { return nil }
+        var word = String(phrase[range])
         for suffix in ["특별자치도", "특별자치시", "광역시", "특별시", "시"] where word.hasSuffix(suffix) && word.count >= suffix.count + 2 {
             word.removeLast(suffix.count)
             break
@@ -103,12 +109,12 @@ enum AssistantRecordQueryEngine {
 
         static func parse(_ text: String) -> Self? {
             let t = text.filter { !$0.isWhitespace }.trimmingCharacters(in: CharacterSet(charactersIn: "?!.？"))
-            if let m = t.wholeMatch(of: #/^(?:하루에?|일일)?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:[.][0-9]{1,4})?)(만)?원이상(?:을)?(?:쓴|사용한|지출한)날(?:이|은)?(?:언제(?:지|야|였어|인가요)?)?$/#),
+            if let m = t.wholeMatch(of: #/^(?:하루에?|일일)?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:[.][0-9]{1,4})?)(만)?원이상(?:을)?(?:쓴|썼던|사용한|지출한|결제한)날(?:짜)?(?:이|은)?(?:알려줘|보여줘|언제(?:지|야|였어|인가요)?)?$/#),
                let n = Double(m.1.replacingOccurrences(of: ",", with: "")), n > 0 {
                 return .minimum(n * (m.2 == nil ? 1 : 10000))
             }
-            if ["그때뭐먹었지", "그날뭐먹었지", "거기서뭐먹었지"].contains(t) { return .related(place: nil, kind: .food) }
-            guard let m = t.wholeMatch(of: #/^(그때|그날|거기서|[가-힣A-Za-z]{2,16}에서)(?:어디서)?(커피|카페|메모|지출|결제|얼마|쓴돈)(?:를|는|한|내역|가게|어디서|어디|얼마|했어|했지|샀지|샀어|먹었지|마셨지|썼어|썼지|보여줘|알려줘|찾아줘|있어|뭐였지|야)*$/#) else { return nil }
+            if t.wholeMatch(of: #/^(그때|그날|거기서)(?:뭐|아침|점심|저녁)(?:어디서)?먹었(?:지|어|나요)$/#) != nil { return .related(place: nil, kind: .food) }
+            guard let m = t.wholeMatch(of: #/^(그때|그날|거기서|[가-힣A-Za-z]{2,16}에서)(?:어디서|작성한|총)?(커피|카페|메모|지출|결제|얼마|쓴돈)(?:를|는|한|내역|가게|어디서|어디|얼마|했어|했지|샀지|샀어|먹었지|마셨지|마신곳|썼어|썼지|보여줘|알려줘|찾아줘|있어|뭐였지|야)*$/#) else { return nil }
             let place = m.1.hasSuffix("에서") ? String(m.1.dropLast(2)) : nil
             return .related(place: place, kind: m.2 == "메모" ? .memo : ["커피","카페"].contains(String(m.2)) ? .coffee : .spending)
         }
@@ -271,12 +277,24 @@ enum AssistantRecordQueryEngine {
             byDay[day] = (date, title, place, true)
         }
         // 칸마다 한 번만: 그 칸의 행정구역 이름과, 검색어가 닿은 부분(없으면 nil).
+        struct VisitName: Hashable { let name: String; let building: String? }
+        var names: [VisitName: Bool] = [:]
+        func nameMatches(_ stay: PlaceStay) -> Bool {
+            let name = VisitName(name: stay.displayName, building: stay.buildingName)
+            if let found = names[name] { return found }
+            let found = MapHomeRecordSearch.matches(keys, [name.name, name.building])
+            names[name] = found
+            return found
+        }
         var cells: [String: (region: String, label: String)?] = [:]
         func region(_ stay: PlaceStay) -> (region: String, label: String)? {
             guard !sources.regions.isEmpty, let point = stay.point else { return nil }
             let cell = StayRegionIndex.cellKey(point)
             if let known = cells[cell] { return known }
-            let found = sources.regions[cell].flatMap { text in StayRegionIndex.label(keys, in: text).map { (text, $0) } }
+            let found: (String, String)? = sources.regions[cell].flatMap { text in
+                if keys.count == 1 && !MapHomeRecordSearch.matches(keys, [text]) { return nil }
+                return StayRegionIndex.label(keys, in: text).map { (text, $0) }
+            }
             cells.updateValue(found, forKey: cell)
             return found
         }
@@ -285,7 +303,7 @@ enum AssistantRecordQueryEngine {
             guard start <= now, start < stay.span.end || start == stay.span.start, contains(span, start) else { continue }
             let title: String
             let place: String?
-            if !stay.displayName.isEmpty, MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
+            if !stay.displayName.isEmpty, nameMatches(stay) {
                 title = stay.displayName
                 place = nil
             } else if let hit = region(stay), MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName, hit.region]) {
@@ -307,10 +325,23 @@ enum AssistantRecordQueryEngine {
         }
         // 머문 곳으로 못 찾은 날은 그날 이동 경로가 그 지역을 지났는지 본다(시각은 모른다). 지나가기만 한 날도 들어간다.
         var routeOnly = false
+        var labels: [String: String] = [:]
+        var misses = Set<String>()
+        func routeLabel(_ regions: [String]) -> String? {
+            for region in regions where !misses.contains(region) {
+                if let label = labels[region] { return label }
+                if MapHomeRecordSearch.matches(keys, [region]), let label = StayRegionIndex.label(keys, in: region) {
+                    labels[region] = label
+                    return label
+                }
+                misses.insert(region)
+            }
+            return nil
+        }
         for route in sources.routeDays where contains(span, route.dayStart) {
+            guard let label = routeLabel(route.regions) else { continue }
             let day = dayText(route.dayStart, calendar)
-            guard byDay[day] == nil,
-                  let label = route.regions.lazy.compactMap({ MapHomeRecordSearch.matches(keys, [$0]) ? StayRegionIndex.label(keys, in: $0) : nil }).first else { continue }
+            guard byDay[day] == nil else { continue }
             byDay[day] = (route.dayStart, label, label, false)
             routeOnly = true
         }
@@ -742,10 +773,17 @@ enum StayRegionIndex {
             let day = calendar.startOfDay(for: first)
             guard let next = calendar.date(byAdding: .day, value: 1, to: day), next > cursor else { break }
             cursor = next
+            // 연속된 확정일은 SQLite를 하루씩 다시 호출하지 않고 한꺼번에 건너뛴다.
+            while covered.contains(cursor), let after = calendar.date(byAdding: .day, value: 1, to: cursor), after > cursor {
+                cursor = after
+            }
             if covered.contains(day) { continue }
             let points = try await store.minuteLocations(from: day, before: min(next, now))
+            var visited = Set<SIMD2<Double>>()
             for point in points {
-                guard let place = lookup.place(latitude: point.latitude, longitude: point.longitude) else { continue }
+                try Task.checkCancellation()
+                let key = SIMD2(point.latitude, point.longitude)
+                guard visited.insert(key).inserted, let place = lookup.place(latitude: point.latitude, longitude: point.longitude) else { continue }
                 let text = regionText(place)
                 if label([keyword.lowercased()], in: text) != nil {
                     hits.append(.init(dayStart: day, regions: [text]))

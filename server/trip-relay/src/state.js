@@ -462,6 +462,11 @@ const OPS = {
 
   // ASR1124A01: 앱·AI가 다녀간 흔적(기기 종류·빌드·시각)과 공통 규칙 후보로 보낸 지문을 지운다. 한도 수·등록·PIN은 둔다.
   async eraseTraces(s) {
+    for (const [name, entry] of await activeEntries(s)) {
+      if (!entry.searchCount) continue;
+      const { searchCount, searchedAt, ...rest } = entry;
+      await s.put(name, rest);
+    }
     for (const name of ["appSeen", "appUploaded", "aiSeen", "aiEnded", "sharedSent"]) await s.delete(name);
     return { ok: true };
   },
@@ -704,7 +709,7 @@ const OPS = {
   // MARK: 키 목록 (finding 5, 10)
 
   async listEntries(s) {
-    return { entries: (await activeEntries(s)).map(([name, e]) => ({ hash: name.slice(4), keyId: e.keyId, kind: e.kind, info: e.info })) };
+    return { entries: (await activeEntries(s)).map(([name, e]) => ({ hash: name.slice(4), keyId: e.keyId, kind: e.kind, info: e.info, searchCount: e.searchCount, searchedAt: e.searchedAt })) };
   },
 
   // tombed: 그 토큰에 영구 표시가 있다. 이 목록에 없으면 다른 사람의 키다.
@@ -916,7 +921,13 @@ const OPS = {
 
   // MARK: 하루 기록 이름표 (finding 11). date는 DEK로 잠근 날짜, exp는 KV 만료 시각(ms).
 
-  async listDays(s) {
+  async listDays(s, { searchEntry, now } = {}) {
+    if (searchEntry) {
+      const name = "key:" + searchEntry;
+      const entry = await s.get(name);
+      if (!entry || entry.revoked) return { revoked: true, days: [] };
+      await s.put(name, { ...entry, searchCount: (entry.searchCount ?? 0) + 1, searchedAt: now });
+    }
     return { days: (await values(s, "day:")).map(([, d]) => d) };
   },
 

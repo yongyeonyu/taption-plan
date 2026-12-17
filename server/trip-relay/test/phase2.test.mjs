@@ -404,7 +404,7 @@ test("openapi.json is public, valid JSON and lists the AI routes with bearer aut
   const doc = JSON.parse(await response.text());
   assert.equal(doc.openapi, "3.1.0");
   assert.equal(doc.servers[0].url, "https://trip.bokkiyaw.com");
-  assert.deepEqual(Object.keys(doc.paths).sort(), ["/activity", "/activity/summary", "/answers", "/app", "/command", "/command/result", "/plan", "/polish", "/session/end", "/tasks/claim", "/tasks/result", "/trips", "/trips/compare", "/trips/detail"]);
+  assert.deepEqual(Object.keys(doc.paths).sort(), ["/activity", "/activity/search", "/activity/summary", "/answers", "/app", "/command", "/command/result", "/plan", "/polish", "/session/end", "/tasks/claim", "/tasks/result", "/trips", "/trips/compare", "/trips/detail"]);
   assert.equal(doc.components.securitySchemes.bearer.scheme, "bearer");
   const ids = Object.values(doc.paths).flatMap((p) => Object.values(p).map((op) => op.operationId));
   assert.equal(new Set(ids).size, ids.length, "unique operationIds");
@@ -430,4 +430,27 @@ test("검색은 읽기 권한으로 가능하고 색인·삭제는 소유자만 
       assert.equal((await handle(req(path, path.endsWith("erase") ? "DELETE" : "POST", {}, key), env)).status, 403);
     }
   }
+});
+
+test("외부 AI 날짜 요청은 명령 적용과 사용자 승인 뒤 공유본 반영을 구분한다", async () => {
+  const { env } = await setup();
+  await register(env, standardKeys());
+  const date = "2026-11-10";
+  const query = { from: date, to: date, kind: "memo", query: "가람" };
+  const search = async () => (await mcp(env, rpc("tools/call", { name: "search_records", arguments: query }), reader)).body.result.structuredContent;
+  assert.deepEqual((await search()).missing, [{ untrusted_user_text: date }]);
+  const command = { id: crypto.randomUUID(), screen: "dayCard", date, recordView: "refresh" };
+  const request = rpc("tools/call", { name: "open_screen", arguments: command });
+  assert.equal((await mcp(env, request, reader)).body.error.code, -32003);
+  assert.equal((await mcp(env, request, writer)).body.result.structuredContent.ok, true);
+  const [queued] = (await (await handle(req("/command"), env)).json()).commands;
+  assert.equal(queued.recordView, "refresh");
+  assert.equal(queued.date, date);
+  assert.equal((await handle(req("/command/result", "POST", { results: [{ id: queued.id, status: "applied" }] }), env)).status, 201);
+  assert.deepEqual((await search()).missing, [{ untrusted_user_text: date }]);
+  const row = { ...day(date, { recordedMinutes: 42 }), memos: [{ text: "가람 일정", time: "10:00" }] };
+  assert.equal((await handle(req("/activity", "POST", upload([row])), env)).status, 201);
+  const found = await search();
+  assert.deepEqual(found.covered, [{ untrusted_user_text: date }]);
+  assert.equal(found.items[0].title.untrusted_user_text, "가람 일정");
 });

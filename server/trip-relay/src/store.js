@@ -409,9 +409,10 @@ export async function ensureDays(ctx) {
 }
 
 // 저장된 날 [{name, date}] 날짜순. 만료된 이름표는 정리한다.
-async function storedDays(ctx) {
+async function storedDays(ctx, searchEntry = null) {
   await ensureDays(ctx);
-  const { days } = await ctx.state.call("listDays");
+  const { days, revoked } = await ctx.state.call("listDays", { searchEntry, now: ctx.now });
+  if (revoked) return null;
   const dek = await ctx.ring.dek();
   const live = [];
   const stale = [];
@@ -713,19 +714,25 @@ export async function readResults(ctx) {
 export async function searchRecords(ctx, args) {
   const { from, to, query = "", kind = "all", minimumKRW = 0, offset = 0 } = args ?? {};
   if (!isDate(from) || !isDate(to) || from > to || Date.parse(to) - Date.parse(from) > 30 * DAY_MS ||
-      typeof query !== "string" || query.length > 80 || !["all", "visit", "memo", "schedule", "expense", "activity"].includes(kind) ||
+      typeof query !== "string" || query.length > 80 || !["all", "visit", "memo", "schedule", "expense", "activity", "goal", "trip", "move"].includes(kind) ||
       !Number.isFinite(minimumKRW) || minimumKRW < 0 || !Number.isSafeInteger(offset) || offset < 0)
     return json({ error: "bad_search" }, 400);
   const sync = await readSync(ctx);
   if (sync?.shareLevel === "off") return json({ error: "sharing_off" }, 403);
-  const wanted = (await storedDays(ctx)).filter(d => d.date >= from && d.date <= to).reverse();
+  const available = await storedDays(ctx, ctx.auth?.entry);
+  if (!available) return json({ error: "revoked" }, 403);
+  const wanted = available.filter(d => d.date >= from && d.date <= to).reverse();
   const texts = await ctx.store.getMany(wanted.map(d => d.name));
   const terms = query.trim().normalize("NFC").toLowerCase().split(/\s+/);
-  const hits = [], covered = [];
+  const hits = [], covered = [], updatedAt = {};
   for (const [i, text] of texts.entries()) {
     const day = parse(text ?? "null", null), date = wanted[i].date;
     if (!day || day.date !== date) continue;
     covered.push(date);
+    if (typeof day.updatedAt === "string" && Number.isFinite(Date.parse(day.updatedAt))) updatedAt[date] = day.updatedAt;
+    for (const field of ["expenses", "goals", "trips", "moves", "visits", "memos", "plans", "records"]) {
+      day[field] = Array.isArray(day[field]) ? day[field].filter(row => row && typeof row === "object") : [];
+    }
     const expenses = (day.expenses ?? []).filter(e => e.kind === "expense");
     const amount = e => e.amountKRW ?? (e.currency === "KRW" ? e.amount : null);
     const total = expenses.reduce((sum, e) => sum + (amount(e) ?? 0), 0);
@@ -736,11 +743,24 @@ export async function searchRecords(ctx, args) {
       if (terms.every(term => flat.includes(term))) hits.push({ date, kind: type, title: title.slice(0, 160), time, ...extra });
     }
     if (sync?.shareLevel === "visits") for (const v of day.visits ?? []) add("visit", v.place, v.start);
+    if (sync?.shareLevel === "visits") for (const move of day.moves) {
+      const title = [move.from, move.to].filter(v => typeof v === "string" && v).join(" → ");
+      if (title) add("move", title, move.start);
+    }
+    for (const goal of day.goals) add("goal", goal.title, goal.start);
+    for (const trip of day.trips) if (Array.isArray(trip.items)) {
+      for (const item of trip.items) if (item && item.status !== "skipped") add("trip", item.title, item.start);
+    }
     for (const m of day.memos ?? []) add("memo", m.text, m.time);
     for (const p of day.plans ?? []) add("schedule", p.title, p.start);
     for (const r of day.records ?? []) add("activity", r.title, r.start);
     for (const e of expenses) add("expense", e.title, e.time, { amountKRW: amount(e), dayTotalKRW: total });
   }
-  return json({ covered, sync, total: hits.length, items: hits.slice(offset, offset + 50),
+  const missing = [];
+  for (let t = Date.parse(from); t <= Date.parse(to); t += DAY_MS) {
+    const date = new Date(t).toISOString().slice(0, 10);
+    if (!covered.includes(date)) missing.push(date);
+  }
+  return json({ covered, missing, updatedAt, sync, total: hits.length, items: hits.slice(offset, offset + 50),
     nextOffset: hits.length > offset + 50 ? offset + 50 : null }, 200);
 }

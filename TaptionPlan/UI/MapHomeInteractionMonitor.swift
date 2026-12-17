@@ -261,6 +261,7 @@ enum LedgerScrollBench {
 @MainActor
 enum MapHomePerfBench {
     struct Actions {
+        let measureSearch: () async -> Void
         let isReady: () -> Bool
         let selectDaysAgo: (Int) -> Void
         let isDayLoaded: () -> Bool
@@ -289,6 +290,9 @@ enum MapHomePerfBench {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-autoBenchPerf") }
 
     static func run(_ actions: Actions) async {
+        let previousIdle = UIApplication.shared.isIdleTimerDisabled
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = previousIdle }
         await waitUntil(timeout: 60, actions.isReady)
         // 열 상태(0 보통 · 1 약간 · 2 심함 · 3 위험)를 같이 남긴다. 앞 측정의 열기로 CPU가 느려진 회차를 가린다(PRF1117A01).
         emit("launch", [
@@ -306,6 +310,7 @@ enum MapHomePerfBench {
             return
         }
         try? await Task.sleep(for: .seconds(25))
+        if ProcessInfo.processInfo.arguments.contains("-benchRecordSearch") { await actions.measureSearch() }
         if runs("idle") {
             for round in 0..<3 {
                 let main = mainCPUMs(), all = processCPUMs()
@@ -328,6 +333,10 @@ enum MapHomePerfBench {
                 actions.selectDaysAgo(days)
                 await Task.yield()
                 await waitUntil(timeout: 20, actions.isDayLoaded)
+                guard actions.isDayLoaded() else {
+                    print("PRFBENCH failed date_timeout")
+                    return
+                }
                 let loaded = (ProcessInfo.processInfo.systemUptime - began) * 1_000
                 if samples {
                     try? await Task.sleep(for: .seconds(max(0, 3 - loaded / 1_000)))

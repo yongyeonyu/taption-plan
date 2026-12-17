@@ -268,6 +268,7 @@ enum AssistantBubbleLaunchReveal {
 @Observable
 final class AssistantBubbleBoard {
     static let current = AssistantBubbleBoard()
+    var searchPhrase: String?
     private(set) var active: AssistantBubble?
     @ObservationIgnored private var file = AssistantBubbleStore.url
     @ObservationIgnored private var bubbles: [AssistantBubble]?

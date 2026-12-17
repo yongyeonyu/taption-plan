@@ -163,6 +163,10 @@ test("new commands: bad values are rejected and read keys cannot send them", asy
     ["resolveReview", { reviewId: A, decision: "delete" }, "unknown decision"],
     ["resolveReview", { reviewId: "1", decision: "add" }, "not a UUID"],
     ["deleteInboxItem", { inboxId: A + "0" }, "not a UUID"],
+    ["openScreen", { screen: "dayCard", date: "2026-02-30", recordView: "map" }, "invalid day"],
+    ["openScreen", { screen: "dayCard", recordView: "photos" }, "missing day"],
+    ["openScreen", { screen: "ledger", recordView: "refresh", date: "2026-11-01" }, "wrong screen"],
+    ["openScreen", { screen: "dayCard", recordView: "upload", date: "2026-11-01" }, "unknown view"],
     ["openScreen", {}, "screen required"],
     ["openScreen", { screen: "backupPin" }, "unknown screen"],
     ["openScreen", { screen: "https://example.com" }, "not a screen"],
@@ -171,6 +175,7 @@ test("new commands: bad values are rejected and read keys cannot send them", asy
   ];
   for (const [action, extra, why] of bad) assert.equal(await post(action, extra), 422, `${action}: ${why}`);
   assert.equal(await post("openScreen", { screen: "ledger" }, reader), 403);
+  assert.equal(await post("openScreen", { screen: "dayCard", recordView: "refresh", date: "2026-11-01" }, reader), 403);
   assert.equal((await queued()).length, 0);
 });
 
@@ -184,6 +189,8 @@ test("MCP tools queue the new commands; destructive ones are marked", async () =
     ["resolve_review", { reviewId: A, decision: "discard" }, "resolveReview"],
     ["delete_inbox_item", { inboxId: A }, "deleteInboxItem"],
     ["open_screen", { screen: "paymentAutomation" }, "openScreen"],
+    ...["map", "photos", "expenses", "playback", "video", "refresh"].map(recordView =>
+      ["open_screen", { screen: "dayCard", date: "2026-11-01", recordView }, "openScreen"]),
   ];
   for (const [name, args] of calls) assert.doesNotMatch(JSON.stringify(await (await mcp(env, writer, name, args)).json()), /isError":true/, name);
   assert.deepEqual((await queued()).map((c) => c.action), calls.map((c) => c[2]));

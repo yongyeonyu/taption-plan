@@ -265,6 +265,40 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         XCTAssertEqual(AssistantRecordQueryEngine.LocalQuestion.parse("1.5만원 이상 쓴 날"), .minimum(15000))
     }
 
+    func testKoreanRecordQuestions() {
+        typealias Engine = AssistantRecordQueryEngine
+        var matched = 0, total = 0
+        func check(_ ok: Bool) {
+            total += 1
+            if ok { matched += 1 }
+        }
+        let visits = ["나 @에 언제 갔어", "@ 언제 갔냐고?", "@에는 언제 다녀왔지", "내가 @으로 언제 갔었지?", "@ 방문한 날 알려줘", "언제 @에 갔어?", "나 @ 갔던 날이 언제야?", "@에 언제 가봤지?", "@에 언제 갔었나요", "@ 언제 방문했어?", "@ 다녀온 날짜 알려줘", "저는 @에 언제 갔죠"]
+        for place in ["가람", "누리", "별하", "다솜", "미리내"] {
+            for pattern in visits {
+                check(Engine.visitKeyword(pattern.replacingOccurrences(of: "@", with: place)) == place)
+            }
+        }
+        for amount in [1, 5, 10, 15, 20] {
+            for pattern in ["@만원 이상 쓴 날", "하루 @만 원 이상 지출한 날은 언제지", "@만원 이상 사용한 날이 언제야?", "하루에 @만원 이상 지출한 날짜 알려줘", "@만원 이상 결제한 날 언제였어?", "일일 @만원 이상 썼던 날"] {
+                check(Engine.LocalQuestion.parse(pattern.replacingOccurrences(of: "@", with: String(amount))) == .minimum(Double(amount * 10_000)))
+            }
+        }
+        for prefix in ["그날", "그때", "거기서"] {
+            let examples: [(String, Engine.LocalQuestion.Related)] = [
+                ("커피 어디서 샀지?", .coffee), ("어디서 커피 샀어", .coffee), ("커피 마신 곳 알려줘", .coffee),
+                ("메모 보여줘", .memo), ("작성한 메모 찾아줘", .memo), ("얼마 썼지", .spending),
+                ("지출 내역 보여줘", .spending), ("뭐 먹었지", .food), ("점심 어디서 먹었어?", .food), ("총 얼마 썼어?", .spending)
+            ]
+            for (text, kind) in examples { check(Engine.LocalQuestion.parse(prefix + " " + text) == .related(place: nil, kind: kind)) }
+        }
+        for text in ["거기 언제 갔어", "어디 언제 갔어", "내일 가람에 가자", "다음주 가람 일정", "지난달 가람에 언제 갔어", "가람에 언제 갈까", "커피 마실까", "20만원 미만 쓴 날", "0만원 이상 쓴 날", "5만원 이상 번 날"] {
+            check(Engine.visitKeyword(text) == nil && Engine.LocalQuestion.parse(text) == nil)
+        }
+        print("QUESTION_BENCH", matched, total)
+        XCTAssertEqual(total, 130)
+        XCTAssertEqual(matched, total)
+    }
+
     func testIndexedVisitSearchLatency() {
         var data = AssistantRecordQueryEngine.Sources()
         for n in 0..<365 {

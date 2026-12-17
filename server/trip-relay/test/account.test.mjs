@@ -158,17 +158,26 @@ test("erasing keeps the purchase and trial row but blanks its time zone, and rea
 test("공유 기록 검색은 REST와 MCP에서 같은 계정의 같은 결과만 반환한다", async () => {
   const { env, owner, writer, other } = await setup();
   const date = "2026-11-10";
-  const row = { ...day(date), memos: [{ id: "sample", text: "가람 일정" }] };
+  const row = { ...day(date), updatedAt: "2026-11-10T01:02:03Z", goals: [{ title: "가람 목표" }],
+    moves: [{ from: "가람", to: "가상역" }], trips: [{ items: [{ title: "가람 여행" }, { title: "가람 제외", status: "skipped" }] }], memos: [{ id: "sample", text: "가람 일정" }] };
   assert.equal((await send(env, "/activity", "POST", { ...activity, days: [row] }, owner)).status, 201);
   const args = { from: date, to: date, query: "가람", kind: "memo" };
   const read = async key => (await send(env, "/activity/search", "POST", args, key)).json();
   const own = await read(writer);
   assert.equal(own.total, 1);
   assert.deepEqual(own.covered, [date]);
+  assert.equal(own.updatedAt[date], row.updatedAt);
+  const expanded = await (await send(env, "/activity/search", "POST", { ...args, from: "2026-11-08", kind: "all" }, writer)).json();
+  assert.deepEqual(expanded.missing, ["2026-11-08"]);
+  assert.deepEqual(expanded.items.map(i => i.kind).sort(), ["goal", "memo", "trip"]);
   assert.equal((await read(other)).total, 0);
   const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search_records", arguments: args } };
   const rpc = await (await send(env, "/mcp", "POST", call, writer)).json();
   const [hit] = rpc.result.structuredContent.items;
+  const usage = (await (await send(env, "/keys", "GET", undefined, owner)).json()).keys[0];
+  assert.equal(usage.searchCount, 3);
+  assert.ok(Number.isFinite(Date.parse(usage.searchedAt)));
+  assert.equal(JSON.stringify(usage).includes(args.query), false);
   assert.equal(hit.date, own.items[0].date);
   assert.equal(hit.kind.untrusted_user_text, own.items[0].kind);
   assert.equal(hit.title.untrusted_user_text, own.items[0].title);
