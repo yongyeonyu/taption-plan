@@ -81,6 +81,10 @@ final class TaptionPlanSmokeUITests: XCTestCase {
         // 접근성 이름은 기호에서 시스템이 붙인 「더 보기」다(예전 SwiftUI 메뉴와 같음).
         let button = bar.buttons["더 보기"].firstMatch
         let opened = (0..<3).contains { _ in
+            if !open.exists {
+                let expand = app.buttons["memo-ledger-expand"].firstMatch
+                if expand.waitForExistence(timeout: 10), expand.isHittable { expand.tap() }
+            }
             if open.waitForExistence(timeout: 10), open.isHittable { open.tap() }
             return bar.waitForExistence(timeout: 10) && UITestWait.until(10) { button.exists && button.isHittable }
         }
@@ -240,15 +244,20 @@ final class TaptionPlanSmokeUITests: XCTestCase {
         sleep(6)
     }
 
+    private func openMemoEditor(_ app: XCUIApplication) throws {
+        launchMapHome(app)
+        let ai = try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label == %@", "AI"))
+            .allElementsBoundByIndex.max { $0.frame.midY < $1.frame.midY })
+        ai.press(forDuration: 1)
+        let voice = app.buttons.matching(NSPredicate(format: "label IN %@", ["음성 첨부", "Voice attachment"])).firstMatch
+        XCTAssertTrue(voice.waitForExistence(timeout: 12), "AI를 길게 눌러도 메모 작성 창이 열리지 않음")
+    }
+
     /// 메모 추가 화면에서 음성 입력 버튼을 누른다(마이크 충돌 재현). 권한 창은 허용한다.
     func testMemoMicButtonRepro() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
-        launchMapHome(app)
-        let add = app.buttons.containing(NSPredicate(format: "label == %@ OR label == %@", "메모", "Memo")).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 20))
-        add.tap()
-        let mic = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "음성으로 입력")).firstMatch
-        if mic.waitForExistence(timeout: 8) { mic.tap() }
+        try openMemoEditor(app)
+        app.buttons.matching(NSPredicate(format: "label IN %@", ["음성 첨부", "Voice attachment"])).firstMatch.tap()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for _ in 0..<3 {
             let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@", "허용", "확인", "OK")).firstMatch
@@ -261,12 +270,7 @@ final class TaptionPlanSmokeUITests: XCTestCase {
     /// 모델을 쓸 수 없는 환경이면 보이는 이유만 기록한다.
     func testMemoPolishRow() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
-        launchMapHome(app)
-        // 「메모」는 왼쪽 위 원형 단추에도 있다. 메모를 추가하는 것은 하단 단추다.
-        let memoButtons = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "메모", "Memo"))
-        XCTAssertTrue(memoButtons.firstMatch.waitForExistence(timeout: 20))
-        let add = try XCTUnwrap(memoButtons.allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY })
-        add.tap()
+        try openMemoEditor(app)
         let field = app.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 8))
         let polish = app.buttons["memo-polish-button"]
@@ -306,22 +310,20 @@ final class TaptionPlanSmokeUITests: XCTestCase {
     /// 메모 추가 → 음성 첨부 → 녹음 시작·끝내기(충돌 재현). 권한 창은 허용한다.
     func testMemoVoiceRecordReproduction() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
-        launchMapHome(app)
-        let add = app.buttons.containing(NSPredicate(format: "label == %@ OR label == %@", "메모", "Memo")).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 20))
-        add.tap()
+        try openMemoEditor(app)
         sleep(2)
         let voice = app.buttons.containing(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "음성 첨부", "Voice attachment")).firstMatch
-        if voice.waitForExistence(timeout: 8) { voice.tap() }
+        voice.tap()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for _ in 0..<3 {
             let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "허용", "Allow")).firstMatch
             if allow.waitForExistence(timeout: 4) { allow.tap() }
         }
         sleep(4)
-        let stop = app.buttons.containing(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "녹음 중", "Recording")).firstMatch
-        if stop.waitForExistence(timeout: 5) { stop.tap() }
-        sleep(8)
+        let stop = app.buttons.matching(NSPredicate(format: "label IN %@", ["녹음 끝내기", "Finish recording"])).firstMatch
+        try XCTSkipUnless(stop.waitForExistence(timeout: 5), "시뮬레이터에서 녹음 시작 상태를 확인할 수 없음")
+        stop.tap()
+        XCTAssertTrue(voice.waitForExistence(timeout: 8), "녹음 종료 후 음성 첨부 버튼이 복구되지 않음")
     }
 
     /// 집이 없을 때 알림이 안내한 목적지(메뉴 > 위치)로 바로 데려가는지 확인한다.
@@ -470,7 +472,12 @@ final class TaptionPlanClipRollUITests: XCTestCase {
             .withOffset(CGVector(dx: frame.midX, dy: frame.midY + 110))
 
         body.tap()
-        XCTAssertFalse(handle.waitForExistence(timeout: 1), "다시 눌러도 선택이 풀리지 않았다")
+        // 같은 클립을 누르면 메뉴를 유지하고, 장소 칸을 누르면 선택을 해제한다.
+        XCTAssertTrue(handle.exists, "같은 클립을 다시 눌러 선택이 풀렸다")
+        let placesX = app.staticTexts["장소"].firstMatch.frame.midX
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: placesX, dy: frame.midY + 110)).tap()
+        XCTAssertTrue(UITestWait.until(5) { !handle.exists }, "장소 칸을 눌러도 선택이 풀리지 않았다")
         attach(app, name: "selection-cleared")
 
         body.press(forDuration: 0.05, thenDragTo: body.withOffset(CGVector(dx: 0, dy: 60)))
@@ -717,30 +724,21 @@ final class TaptionPlanBottomBarRecordUITests: XCTestCase {
 
         let play = app.buttons["재생"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 40), "하단 재생 단추가 없다")
-        // 「메모」는 왼쪽 위 원형 단추에도 있어 같은 이름이 둘이다. 하단 것은 화면에서
-        // 가장 아래에 있으므로 minY가 큰 쪽을 고른다.
-        func bottomBarButton(_ label: String) -> XCUIElement? {
-            let all = app.buttons
-                .matching(NSPredicate(format: "label == %@", label))
-                .allElementsBoundByIndex
-            return all.max(by: { $0.frame.minY < $1.frame.minY })
+        // AIG1122A01의 일곱 단추만 같은 줄에 있고 메모는 상단 탭에만 있다.
+        let names = ["메뉴", "달력", "현재 위치", "AI", "집", "재생", "녹화"]
+        let buttons = try names.map { label in
+            try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label == %@", label))
+                .allElementsBoundByIndex.max { $0.frame.midY < $1.frame.midY }, "하단에 \(label) 단추가 없다")
         }
-        guard let record = bottomBarButton("녹화") else {
-            return XCTFail("하단에 「녹화」가 없다")
+        let menuInBar = buttons[0]
+        let rowY = menuInBar.frame.midY
+        for (index, button) in buttons.enumerated() {
+            XCTAssertEqual(button.frame.midY, rowY, accuracy: 3, names[index])
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44, names[index])
+            if index > 0 { XCTAssertGreaterThan(button.frame.midX, buttons[index - 1].frame.midX, names[index]) }
         }
-        guard let memo = bottomBarButton("메모") else {
-            return XCTFail("하단에 「메모」가 없다")
-        }
-
-        XCTAssertGreaterThanOrEqual(record.frame.height, 44, "녹화 단추 높이가 \(record.frame.height)pt다")
-        XCTAssertGreaterThan(record.frame.minX, play.frame.minX, "녹화가 재생보다 왼쪽에 있다")
-        XCTAssertLessThan(record.frame.minX, memo.frame.minX, "녹화가 메모보다 오른쪽에 있다")
-        // 메뉴는 하단 맨 왼쪽이다(2026-10-26에 왼쪽 위에서 내렸다).
-        guard let menuInBar = bottomBarButton("메뉴") else {
-            return XCTFail("하단에 「메뉴」가 없다")
-        }
-        XCTAssertLessThan(menuInBar.frame.minX, play.frame.minX, "메뉴가 하단 맨 왼쪽이 아니다")
-        XCTAssertGreaterThanOrEqual(menuInBar.frame.height, 44, "메뉴 단추 높이가 \(menuInBar.frame.height)pt다")
+        let memos = app.buttons.matching(NSPredicate(format: "label == %@", "메모")).allElementsBoundByIndex
+        XCTAssertFalse(memos.contains { abs($0.frame.midY - rowY) < 3 }, "메모가 하단에 중복으로 남아 있다")
         attach(app, name: "bottom-bar-record")
 
         // 같은 일을 하는 줄이 메뉴 > 화면에 겹쳐 남아 있으면 안 된다.
@@ -1340,6 +1338,33 @@ final class TaptionPlanTodoListUITests: XCTestCase {
         }
     }
 
+    func testMovementAndDailyLedgerDisclosure() throws {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let movement = app.buttons["이동 요약"].firstMatch
+        let summary = app.buttons["mapHomeDaySummaryBand"].firstMatch
+        let expand = app.buttons["memo-ledger-expand"].firstMatch
+        let open = app.buttons["memo-ledger-open"].firstMatch
+        XCTAssertTrue(expand.waitForExistence(timeout: 45))
+        XCTAssertFalse(summary.exists)
+        XCTAssertFalse(open.exists)
+        movement.tap()
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        shot("movement")
+        app.buttons["지출"].firstMatch.tap()
+        XCTAssertTrue(expand.waitForExistence(timeout: 5))
+        expand.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        shot("transactions")
+        expand.tap()
+        XCTAssertTrue(open.waitForNonExistence(timeout: 5))
+        expand.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        XCTAssertTrue(app.navigationBars["가계부"].waitForExistence(timeout: 12))
+    }
+
     func testTodoPanelIsAlwaysThereAndConfirmAsks() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
@@ -1685,6 +1710,10 @@ final class TaptionPlanMenuHitUITests: XCTestCase {
         let open = app.buttons["memo-ledger-open"].firstMatch
         let bar = app.navigationBars["가계부"]
         let opened = (0..<3).contains { _ in
+            if !open.exists {
+                let expand = app.buttons["memo-ledger-expand"].firstMatch
+                if expand.waitForExistence(timeout: 10), expand.isHittable { expand.tap() }
+            }
             if open.waitForExistence(timeout: 10), open.isHittable { open.tap() }
             return bar.waitForExistence(timeout: 10)
         }

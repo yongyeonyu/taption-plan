@@ -1,9 +1,11 @@
+import BOKKIBYOA
 import SwiftUI
 import UIKit
 
 /// 메인 메뉴 → 연결 → 「AI 연결」(AIR1110A03, 예전 「AI 비서」). AI별 연결, 연결 키 관리(승인 PIN은 앱 비밀번호, PIN1110A01),
 /// 할 수 있는 일·한 일을 둔다. 기록 공유 수준·보관 기간 고르기는 없앴고(ASM1115A01), 서버 기록 지우기는 데이터 보호 화면에 있다.
 struct AssistantSettingsView: View {
+    @Environment(\.planHubSession) private var hub
     @Bindable var model: AppModel
     let language: MapHomeLanguage
 
@@ -33,6 +35,13 @@ struct AssistantSettingsView: View {
                 // QTA1124A01 4-3: 외부 AI 연결은 구매(또는 베타) 뒤에만. 무료는 잠금 한 줄, 플랜을 모르면 그리지 않는다.
                 switch access {
                 case .open:
+                    if let hub { PlanHubSettings(hub: hub, model: model, language: language) }
+                    Section("BOKKI BYOA") {
+                        NavigationLink(language.text("AI와 한 줄로 공유", "Share a one-line request")) {
+                            PlanLocalHandoff(model: model, language: language)
+                        }
+                        .accessibilityIdentifier("planLocalHandoff")
+                    }
                     AssistantProviderListSection(language: language, store: store) { selected = $0 }
                     if let relayKey, let host = TripRelay.host {
                         AssistantConnectionsSection(language: language, host: host, masterKey: relayKey, store: store)
@@ -441,5 +450,226 @@ struct AssistantAIJobsView: View {
         .font(.taptionStyle(.subheadline))
         .navigationTitle(language.text("AI에게 맡긴 일", "Jobs for the AI"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 계정과 호스트는 인증된 제품 서버 연결부에서만 제공한다. 기존 중계 키를 재사용하지 않는다.
+struct PlanHubIdentity: Sendable {
+    let connection: AgentConnection
+    let account: UUID
+
+    func session(ticket: @Sendable () async throws -> String) async throws -> BYOAHub {
+        if let saved = try HubKeychain.load(connection, account: account),
+           saved.session.expires > Int(Date.now.timeIntervalSince1970) { return saved }
+        let hub = try await BYOAHub.connect(to: connection, ticket: ticket())
+        try HubKeychain.save(hub, account: account)
+        return hub
+    }
+}
+
+struct PlanHubRulesOffer {
+    let proposal = AgentProposal(conversation: UUID(), command: UUID(), target: UUID(),
+                                 options: UUID(), revision: 1, tool: "plan.open_rules")
+
+    func permits(_ candidate: AgentProposal, approved: Bool, unlocked: Bool) -> Bool {
+        approved && unlocked && candidate == proposal
+    }
+}
+
+/// 인증 서버가 등록되기 전에는 상위 화면이 세션을 제공하지 않는다.
+private struct PlanHubSessionKey: EnvironmentKey {
+    static let defaultValue: BYOAHub? = nil
+}
+
+extension EnvironmentValues {
+    var planHubSession: BYOAHub? {
+        get { self[PlanHubSessionKey.self] }
+        set { self[PlanHubSessionKey.self] = newValue }
+    }
+}
+
+private struct PlanHubSettings: View {
+    let hub: BYOAHub
+    let model: AppModel
+    let language: MapHomeLanguage
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var offer = PlanHubRulesOffer()
+    @State private var pending: AgentStatus?
+    @State private var visible = false
+    @State private var busy = false
+    @State private var failed = false
+    @State private var published = false
+    @State private var showingRules = false
+    @State private var receipt: UUID?
+
+    var body: some View {
+        Section("BOKKI BYOA") {
+            NavigationLink("BOKKI BYOA") { BYOAConnectView(hub: hub) }
+            if receipt != nil {
+                Text(language.text("AI 규칙을 열었어요", "AI rules opened"))
+            } else if let pending {
+                Text(language.text("AI 규칙 화면을 열까요? 규칙 내용은 전송하지 않아요.", "Open AI rules? Their contents stay here."))
+                Button(language.text("허용", "Allow")) { respond(pending, approved: true) }
+                Button(language.text("거절", "Decline"), role: .cancel) { respond(pending, approved: false) }
+            } else {
+                Button(language.text("AI 규칙 열기 요청 확인", "Check requests to open AI rules")) {
+                    run {
+                        if !published {
+                            try await hub.publish([offer.proposal])
+                            published = true
+                        }
+                        try await checkOffer()
+                    }
+                }
+                if published { Text(language.text("요청 대기 중", "Waiting for a request")) }
+            }
+            if failed { Text(language.text("연결 상태를 다시 확인해 주세요.", "Check your connection.")) }
+        }
+        .disabled(busy || model.isAppLocked)
+        .onChange(of: AssistantLiveSync.shared.refreshSequence) { _, _ in
+            guard published, visible, !failed, pending == nil, receipt == nil,
+                  !model.isAppLocked, scenePhase == .active else { return }
+            run { try await checkOffer() }
+        }
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
+        .sheet(isPresented: $showingRules) { NavigationStack { AssistantRuleListView(language: language) } }
+    }
+
+    private func run(_ action: @escaping @MainActor () async throws -> Void) {
+        guard !busy else { return }
+        busy = true
+        failed = false
+        Task { @MainActor in
+            defer { busy = false }
+            do { try await action() } catch { failed = true }
+        }
+    }
+
+    private func checkOffer() async throws {
+        let expected = offer.proposal
+        guard visible, !model.isAppLocked, scenePhase == .active,
+              let job = try await hub.inbox().first(where: { $0.proposal == expected }),
+              visible, !model.isAppLocked, scenePhase == .active, expected == offer.proposal else { return }
+        let preview = job.phase == .accepted ? try await hub.report(job, .previewReady) : job
+        guard preview.proposal == expected, expected == offer.proposal else { throw BYOAHub.Failure.invalidResponse }
+        switch preview.phase {
+        case .pending: pending = preview
+        case .completed:
+            guard let result = preview.result else { throw BYOAHub.Failure.invalidResponse }
+            receipt = result
+        case .failed, .cancelled, .rejected:
+            pending = nil
+            published = false
+            offer = PlanHubRulesOffer()
+        case .running, .accepted: break
+        }
+    }
+
+    private func respond(_ job: AgentStatus, approved: Bool) {
+        run {
+            guard job.proposal == offer.proposal, visible, !model.isAppLocked, scenePhase == .active else { return }
+            guard let latest = try await hub.inbox().first(where: { $0.proposal == job.proposal }),
+                  latest.phase == .pending, latest == job else {
+                pending = nil
+                throw BYOAHub.Failure.declined
+            }
+            if !approved {
+                _ = try await hub.report(job, .reject)
+                pending = nil
+                offer = PlanHubRulesOffer()
+                published = false
+                return
+            }
+            let allowed = offer.permits(job.proposal, approved: approved,
+                                        unlocked: visible && !model.isAppLocked && scenePhase == .active)
+            let expected = job.proposal
+            let running = try await hub.begin(job) { @Sendable candidate in allowed && candidate == expected }
+            pending = nil
+            guard running.phase == .running,
+                  offer.permits(running.proposal, approved: approved,
+                                unlocked: visible && !model.isAppLocked && scenePhase == .active) else {
+                throw BYOAHub.Failure.declined
+            }
+            showingRules = true
+            let result = try await hub.report(running, .complete(UUID()))
+            guard result.phase == .completed && result.proposal == offer.proposal else { throw BYOAHub.Failure.invalidResponse }
+            receipt = result.result
+        }
+    }
+}
+
+/// 인증된 중앙 세션과 무관하게 사용자가 직접 전달하는 단회 참조. 개인 기록은 포함하지 않는다.
+struct PlanLocalChoice {
+    let offer = PlanHubRulesOffer()
+    private let created: TimeInterval
+    private(set) var preview: AgentProposal?
+
+    init(now: TimeInterval = ProcessInfo.processInfo.systemUptime) { created = now }
+
+    var reference: AgentHandoff? { try? AgentHandoff(app: "plan", proposal: offer.proposal) }
+
+    mutating func receive(_ text: String, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        preview = nil
+        guard now >= created, now - created < 300 else { return false }
+        preview = try? AgentHandoff.resolve(text, app: "plan", candidates: [offer.proposal])
+        return preview == offer.proposal
+    }
+
+    mutating func consume(approved: Bool, unlocked: Bool, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        defer { self = PlanLocalChoice(now: now) }
+        guard let preview, now >= created, now - created < 300 else { return false }
+        return offer.permits(preview, approved: approved, unlocked: unlocked)
+    }
+}
+
+private struct PlanLocalHandoff: View {
+    let model: AppModel
+    let language: MapHomeLanguage
+    @Environment(\.scenePhase) private var phase
+    @State private var choice = PlanLocalChoice()
+    @State private var invalid = false
+    @State private var opened = false
+
+    var body: some View {
+        Form {
+            Section {
+                Text(language.text("이 기기에서 AI 규칙 화면 열기", "Open AI rules on this device"))
+                if let reference = choice.reference {
+                    BYOAHandoffView(offer: reference) { text in
+                        guard phase == .active, !model.isAppLocked else { return }
+                        invalid = !choice.receive(text)
+                    }
+                }
+                Button(language.text("새 요청 만들기", "New request")) {
+                    choice = PlanLocalChoice()
+                    invalid = false
+                }
+            } footer: {
+                Text(language.text("AI에 한 줄을 공유하고 5분 안에 같은 한 줄이나 JSON 응답을 붙여넣으세요. 개인 기록과 규칙 내용은 공유되지 않아요.", "Share the line with your AI and paste the same line or JSON reply within 5 minutes. Records and rule contents stay private."))
+            }
+            if choice.preview != nil {
+                Section(language.text("요청 미리보기", "Preview")) {
+                    Text(language.text("AI 규칙 화면을 열까요? 설정은 바뀌지 않아요.", "Open AI rules? No settings will change."))
+                    Button(language.text("허용하고 열기", "Allow and open")) {
+                        opened = choice.consume(approved: true, unlocked: phase == .active && !model.isAppLocked)
+                        invalid = !opened
+                    }
+                    Button(language.text("거절", "Decline"), role: .cancel) {
+                        _ = choice.consume(approved: false, unlocked: false)
+                    }
+                }
+            }
+            if invalid {
+                Text(language.text("이 요청이 만료되었거나 일치하지 않아요. 새 요청을 만들어 주세요.", "This request expired or does not match. Create a new request."))
+            }
+        }
+        .buttonStyle(.borderless)
+        .navigationTitle("BOKKI BYOA")
+        .disabled(model.isAppLocked)
+        .onChange(of: model.isAppLocked) { _, locked in
+            if locked { choice = PlanLocalChoice(); opened = false; invalid = false }
+        }
+        .navigationDestination(isPresented: $opened) { AssistantRuleListView(language: language) }
     }
 }

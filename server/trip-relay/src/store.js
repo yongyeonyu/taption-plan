@@ -326,6 +326,7 @@ export async function finishTask(ctx, value) {
   if (result.error === "no_task") return json({ error: "no_task" }, 404);
   if (result.error === "not_claimer" || result.error === "already_finished") return json({ error: result.error }, 409);
   notify(ctx, pushForTask(outcome));
+  publish(ctx, { type: "patch", entity: "tasks" });
   // AIG1126A01: 외부 AI가 끝낸 일을 운영 통계에 세고, 학습 동의한 일이면 비식별 패턴을 봉인해 남긴다. 실패해도 답은 그대로.
   try {
     const original = result.before ? await openJson(await ctx.ring.dek(), taskAad(ctx, value.id), result.before) : null;

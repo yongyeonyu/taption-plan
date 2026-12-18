@@ -10,7 +10,8 @@ import { withD1 } from "./d1kv.js";
 import * as apns from "./apns.js";
 import * as rules from "./rules.js";
 import * as share from "./share.js";
-import { realtimeRoute } from "./realtime.js";
+import { createInvite, exchange } from "./invites.js";
+import { changes, signalAgents, realtimeRoute } from "./realtime.js";
 import * as shared from "./shared.js";
 import { createSetup, readSetup } from "./setup.js";
 import { exFare, exUnits } from "./expressway.js";
@@ -36,7 +37,7 @@ import { eraseAccountData } from "./account.js";
 import { open, seal, sha256Hex, storageCryptoKey, vault } from "./crypto.js";
 import { bearer, json, limited, readBody, tooMany, writeAllowed } from "./http.js";
 import { allows, buryLegacyWrap, importLegacyKeys, keyring, keysRoute, pinResetRoute, pinRoute, registerRoute, resealLegacyWrap, resolveKey, sealInfo } from "./keys.js";
-import { mcpRoute } from "./mcp.js";
+import { mcpRoute, actionList } from "./mcp.js";
 import { authorizeRoute, authorizationServer, createConnectCode, protectedResource, registerClient, resourceMetadataUrl, tokenRoute } from "./oauth.js";
 import { openapi } from "./openapi.js";
 import { LIMITS, ipState, userState } from "./state.js";
@@ -423,6 +424,9 @@ const ROUTES = {
     DELETE: ["master", (request, ctx) => eraseAccountData(ctx), "keys"],
   },
   // RTA1120A02: 앱 전면 실시간 반영 소켓(주인 키만).
+  "/invites": { POST: ["master", postLimited(createInvite)] },
+  "/actions": { GET: ["read", (_, ctx) => json({ scope: ctx.auth.scope, keyId: ctx.auth.keyId, actions: actionList() }, 200)] },
+  "/events": { GET: ["read", (request, ctx) => changes(ctx, Object.fromEntries(new URL(request.url).searchParams), request.headers.get("if-none-match") ?? "")] },
   "/rt/ws": { GET: ["master", (request, ctx) => realtimeRoute(request, ctx)] },
   "/plan": {
     GET: ["read", (request, ctx) => store.readPlan(ctx)],
@@ -737,6 +741,11 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
   const pending = [];
   ctx.defer = (work) => { if (exec?.waitUntil) exec.waitUntil(work); else pending.push(work); };
   const response = await run(request, ctx);
+  if (auth.kind === "master" && response.ok && ["POST", "DELETE"].includes(request.method)) {
+    const entity = { "/activity": "day", "/app": "app", "/tasks": "tasks", "/answers": "answers",
+      "/command/result": "results", "/polish": "polish", "/plan": "plan", "/memo": "memo" }[url.pathname];
+    if (entity) signalAgents(ctx, entity);
+  }
   await Promise.all(pending);
   return response;
 }
@@ -799,6 +808,8 @@ async function route(request, env, url, exec) {
     case "/oauth/token": return tokenRoute(request, env, now);
     default: {
       // Claude 맞춤 커넥터 「로그인 없음」용: `/mcp/<연결 키>`(CLD1110A01). 모바일에서 주소 하나만 붙여 넣는다.
+      const invite = /^\/invite\/([A-Za-z0-9_-]{43})$/.exec(url.pathname);
+      if (invite) return exchange(request, env, now, invite[1]);
       const setup = SETUP_PATH.exec(url.pathname);
       if (setup) return request.method === "GET" ? readSetup(env, setup[1], now, request) : json({ error: "method_not_allowed" }, 405);
       const admin = adminHandler(url.pathname);

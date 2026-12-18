@@ -565,6 +565,14 @@ extension MapHomeView {
         MapHomePerfBench.stage("day_source_begin")
         #endif
         let date = model.selectedDate
+        // 날짜 전환 때 원본 경로 조회와 빈 센서 미리보기를 동시에 계산하지 않는다.
+        if date < Calendar.autoupdatingCurrent.startOfDay(for: .now), currentDayDataSnapshot == nil {
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            guard !Task.isCancelled, isHomeLive,
+                  Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
+            if let ready = currentDayDataSnapshot, ready.isComplete,
+               ready.sourceRevision == model.dayProjectionRevision { return }
+        }
         guard let prepared = await model.planDaySourceSnapshot(for: date, reusing: dayDataIsPreview ? nil : dayDataSnapshot),
               !Task.isCancelled, prepared.sourceRevision == model.dayProjectionRevision,
               Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }

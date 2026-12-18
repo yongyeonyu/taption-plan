@@ -59,6 +59,22 @@ final class LedgerRegexGuardTests: XCTestCase {
     }
 
     /// 검사를 비켜 간 정규식이라도 맞춤은 시간 상한에서 멈춘다.
+    func testIgnoreNeedsARealMatchEvenForStoredRules() throws {
+        let store = UserDefaults(suiteName: UUID().uuidString)!
+        let example = "가상 배송 도착"
+        for broad in [".*", "^", "(?=가상)"] {
+            XCTAssertThrowsError(try LedgerMessageRules.validated(name: "건너뛰기", pattern: broad,
+                sample: example, kind: .ignore).get())
+            LedgerMessageRules.add(.init(name: "복원", pattern: broad, sample: example, kind: .ignore), defaults: store)
+        }
+        XCTAssertNil(LedgerMessageRules.match("가상 결제 500원", defaults: store))
+        let shipping = try LedgerMessageRules.validated(name: "배송", pattern: "배송 도착",
+            sample: example, kind: .ignore).get()
+        LedgerMessageRules.add(shipping, defaults: store)
+        guard case .ignore? = LedgerMessageRules.match(example, defaults: store) else { return XCTFail() }
+        XCTAssertNil(LedgerMessageRules.match("가상 결제 500원", defaults: store))
+    }
+
     func testMatchingStopsAtTheTimeBudget() throws {
         let regex = try NSRegularExpression(pattern: "(a+)+$")
         let text = String(repeating: "a", count: 40) + "!"

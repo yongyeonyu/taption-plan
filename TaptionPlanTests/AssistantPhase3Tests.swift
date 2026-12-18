@@ -888,6 +888,19 @@ final class AssistantPhase3Tests: XCTestCase {
     }
 
     /// 웹 요청 AI에는 키가 든 안내 대신 1회용 주소만 복사한다(SET1110A01).
+    func testSingleUseInviteUsesConfiguredOriginAndNeverCopiesKey() async throws {
+        let env = environment(AssistantMemorySecrets([.master: oldMaster]), defaults())
+        let token = try XCTUnwrap(TripRelay.randomToken())
+        let code = try XCTUnwrap(TripRelay.randomToken())
+        Phase3RelayStub.body = #"{"code":"\#(code)","url":"https://invalid.example/"}"#
+        let link = await TripRelay.agentInvite(token, env: env)
+        XCTAssertEqual(link, "https://\(host)/invite/\(code)")
+        XCTAssertEqual(Phase3RelayStub.requests.last?.summary, "POST /invites")
+        Phase3RelayStub.body = #"{"code":"\#(token)"}"#
+        let unsafe = await TripRelay.agentInvite(token, env: env)
+        XCTAssertNil(unsafe)
+    }
+
     func testSetupLinkReplacesTheKeyInTheClipboardText() async throws {
         let store = defaults()
         let env = environment(AssistantMemorySecrets([.master: oldMaster]), store)

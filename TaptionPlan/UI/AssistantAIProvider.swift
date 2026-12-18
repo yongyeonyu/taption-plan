@@ -1,3 +1,4 @@
+import BOKKIBYOA
 import Foundation
 import UIKit
 import UniformTypeIdentifiers
@@ -203,6 +204,15 @@ extension TripRelay {
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let url = object["url"] as? String, let host = env.host, url.hasPrefix("https://\(host)/s/") else { return nil }
         return setupLinkMessage(url)
+    }
+
+    @MainActor
+    static func agentInvite(_ token: String, env: AssistantRegistration.Environment = .live) async -> String? {
+        guard let master = env.secrets.read(.master), let host = env.host,
+              let connection = AgentConnection(host: host),
+              let body = connection.inviteBody(owner: master, agent: token),
+              case .success(201, let data) = await RelayCall("/invites", method: "POST", body: body).send(token: master, env: env) else { return nil }
+        return connection.inviteURL(response: data, owner: master, agent: token)?.absoluteString
     }
 
     /// Cue용 안내: MCP 연결 방법을 먼저 적고, MCP를 쓸 수 없으면 REST로 쓰는 법을 이어 붙인다(CUE1110A01).

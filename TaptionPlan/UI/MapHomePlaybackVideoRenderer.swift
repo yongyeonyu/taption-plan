@@ -1,3 +1,4 @@
+import Accelerate
 import AVFoundation
 import CoreLocation
 import CoreVideo
@@ -141,6 +142,24 @@ struct MapHomePlaybackVideoStickman: Hashable {
     var equippedAccessoryID: String?
 }
 
+/// 영상마다 독립적으로 재생 시각을 사용한다. 합성 속도나 다른 화면의 방향은 영향을 주지 않는다.
+struct PlaybackVideoFacing {
+    private var point: CLLocationCoordinate2D?
+    private var pending: (facesLeft: Bool, since: TimeInterval)?
+    private(set) var left = false
+
+    mutating func advance(to coordinate: CLLocationCoordinate2D, camera: Double,
+                          action: MapHomeStickmanAction, seconds: Double) {
+        defer { point = coordinate }
+        guard action.isMoving, let point else { pending = nil; return }
+        guard point.latitude != coordinate.latitude || point.longitude != coordinate.longitude else { return }
+        let heading = MapHomeVectorNavigationMath.bearing(from: point, to: coordinate)
+        let wanted = MapHomeStickmanFacing.resolve(headingDegrees: heading, cameraHeading: camera, previous: left)
+        left = MapHomeStickmanFacing.settle(wanted: wanted, current: left, pending: &pending,
+                                            now: seconds, hold: MapHomeStickmanFacing.turnHold(for: action))
+    }
+}
+
 enum MapHomePlaybackVideoError: Error {
     case empty
     case noScene
@@ -193,6 +212,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private let bitmapSpace = CGColorSpaceCreateDeviceRGB()
     private lazy var backgroundColor = UIColor(Color(hex: style.backgroundHex))
     private var fixedBackground: UIImage?
+    private var snapshotStyleURL: URL?
+    private var snapshotter: MLNMapSnapshotter?
+    private var snapshotWaiter: CheckedContinuation<UIImage?, Never>?
     private var cameraReady = false
     private var lastCamera: (coordinate: CLLocationCoordinate2D, distance: Double)?
     private(set) var timeoutCount = 0
@@ -252,16 +274,15 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     func render(progress: @escaping (Double) -> Void) async throws -> URL {
         var frames = makeFrames(fps)
         #if DEBUG && targetEnvironment(simulator)
-        if let story, !frames.isEmpty {
+        if let story, !story.day.points.isEmpty {
             let demo = story.day
             try await story.prepareCard()
             var cursor = 0
-            let original = frames
             let count = Int((Double(fps) * demo.movieSeconds).rounded())
             frames = (0..<count).map { index in
                 let target = demo.minute(at: Double(index) / Double(fps))
-                while cursor + 1 < original.count && original[cursor].minute < target { cursor += 1 }
-                return (target, original[cursor].coordinate, demo.cameraDistance(at: target))
+                let position = demo.movieCoordinate(at: target, cursor: &cursor)
+                return (target, position, demo.cameraDistance(at: target))
             }
         }
         #endif
@@ -272,7 +293,15 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         defer { photoImages = [:] }
         let started = ProcessInfo.processInfo.systemUptime
         defer { tearDownMap() }
-        try await prepareMap()
+        if usesProjectedMap {
+            let views = frames.compactMap { frame -> MapViewpoint? in
+                guard let center = frame.coordinate else { return nil }
+                return MapViewpoint(center: center, distance: frame.cameraDistance,
+                    zoom: min(20, max(2, MLNZoomLevelForAltitude(frame.cameraDistance, pitch, center.latitude, size))))
+            }
+            pendingViews = Self.mapPlan(views, size: size)[...]
+            prefetchNext()
+        } else { try await prepareMap() }
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("BOKKI-Plan-render-\(UUID().uuidString).mp4")
         let writer = try MapHomePlaybackVideoWriter(
@@ -280,34 +309,62 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             fps: fps, codec: codec, bitRate: bitRate,
             music: music, durationSeconds: Double(steps.count) / Double(fps)
         )
+        #if BENCH
+        var drawTime = 0.0, writeTime = 0.0, idleTime = 0.0
+        defer { print("PRFBENCH drawMs=\(Int(drawTime*1000)) writeMs=\(Int(writeTime*1000)) idleMs=\(Int(idleTime*1000))") }
+        #endif
         var reported = -1.0
         do {
             for (index, step) in steps.enumerated() {
                 try Task.checkCancellation()
+                #if BENCH
+                let idleStart = ProcessInfo.processInfo.systemUptime
+                #endif
                 try await waitUntilActive()
+                #if BENCH
+                idleTime += ProcessInfo.processInfo.systemUptime - idleStart
+                #endif
                 let frame = frames[step.frame]
                 // 사진이 지나가는 동안에는 지도를 그 프레임에 세워 둔다.
                 let videoSeconds = Double(step.frame) / Double(fps)
                 #if DEBUG && targetEnvironment(simulator)
                 if let story {
-                    try await story.prepareMedia(at: videoSeconds)
-                    if videoSeconds < story.day.replaySeconds, let coordinate = frame.coordinate {
-                        if lastCamera.map({ !Self.isSame($0, (coordinate, frame.cameraDistance)) }) ?? true {
-                            await placeCamera(frame, videoSeconds: videoSeconds)
-                            story.captureBackground(mapView, size: size, scale: scale)
-                        }
+                    if videoSeconds < story.day.replaySeconds {
+                        try await story.prepareMedia(at: videoSeconds)
+                        try await placeCamera(frame, videoSeconds: videoSeconds)
                     }
-                } else if step.photo == nil { await placeCamera(frame, videoSeconds: videoSeconds) }
+                } else if step.photo == nil { try await placeCamera(frame, videoSeconds: videoSeconds) }
                 #else
-                if step.photo == nil { await placeCamera(frame, videoSeconds: videoSeconds) }
+                if step.photo == nil { try await placeCamera(frame, videoSeconds: videoSeconds) }
                 #endif
+                // 다음 출력에서도 카메라가 유지될 때만 전체 화면 복사 비용을 낸다.
+                let next = index + 1 < steps.count ? steps[index + 1] : nil
+                let keepBackground = next.map {
+                    nextStep in
+                    if nextStep.photo != nil { return true }
+                    var nextFrame = frames[nextStep.frame]
+                    if let marker = overlay?.markerCoordinate(atSecond: Double(nextStep.frame) / Double(fps)) {
+                        nextFrame.coordinate = marker
+                    }
+                    return Self.reusesCamera(lastCamera, next: nextFrame)
+                } ?? false
                 if let photo = step.photo { await preparePhoto(photo) }
                 try Task.checkCancellation()
+                #if BENCH
+                let drawStart = ProcessInfo.processInfo.systemUptime
+                #endif
                 let buffer = try writer.makeBuffer()
                 autoreleasepool {
-                    draw(into: buffer, frameIndex: step.frame, frame: frame, videoSeconds: videoSeconds, photo: step.photo.map { ($0, step.progress) })
+                    draw(into: buffer, frameIndex: step.frame, frame: frame, videoSeconds: videoSeconds, keepBackground: keepBackground, photo: step.photo.map { ($0, step.progress) })
                 }
+                #if BENCH
+                let writeStart = ProcessInfo.processInfo.systemUptime
+                drawTime += writeStart - drawStart
+                #endif
                 try await writer.append(buffer, frameIndex: index)
+                #if BENCH
+                writeTime += ProcessInfo.processInfo.systemUptime - writeStart
+                #endif
                 let value = Double(index + 1) / Double(steps.count)
                 if value - reported >= 0.005 || index == steps.count - 1 {
                     reported = value
@@ -368,7 +425,212 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         return mapView
     }
 
+    // 북쪽이 위인 평면 지도는 한 장만 조금 넓게 그린 뒤 실제 카메라 위치에 맞춰 잘라 쓴다.
+    // 화면이 이 범위를 벗어나거나 글자 배율이 크게 달라지면 즉시 새 지도를 받는다.
+    private var usesProjectedMap: Bool { overlay == nil && pitch == 0 && heading == 0 }
+    private var projectedMap: (center: CLLocationCoordinate2D, zoom: Double, image: UIImage)?
+    private var projectedRect = CGRect.zero
+    private var facing = PlaybackVideoFacing()
+    private var mapSurface: CGContext?
+
+    // BGRA 네 채널을 같은 순서로 보간한다. 카메라가 보는 사각형만 읽고 출력 버퍼에 쓴다.
+    private func copyViewport(to buffer: CVPixelBuffer) -> Bool {
+        guard projectedMap != nil, let source = mapSurface, let base = source.data,
+              let output = CVPixelBufferGetBaseAddress(buffer),
+              projectedRect.width > 0, projectedRect.height > 0 else { return false }
+        let xScale = CGFloat(source.width) / projectedRect.width
+        let yScale = CGFloat(source.height) / projectedRect.height
+        let x = max(0, Int((-projectedRect.minX * xScale).rounded()))
+        let y = max(0, Int((-projectedRect.minY * yScale).rounded()))
+        let width = min(source.width - x, Int((size.width * xScale).rounded()))
+        let height = min(source.height - y, Int((size.height * yScale).rounded()))
+        guard width > 0, height > 0 else { return false }
+        var region = vImage_Buffer(data: base.advanced(by: y * source.bytesPerRow + x * 4),
+                                   height: vImagePixelCount(height), width: vImagePixelCount(width),
+                                   rowBytes: source.bytesPerRow)
+        var dest = vImage_Buffer(data: output, height: vImagePixelCount(CVPixelBufferGetHeight(buffer)),
+                                 width: vImagePixelCount(CVPixelBufferGetWidth(buffer)),
+                                 rowBytes: CVPixelBufferGetBytesPerRow(buffer))
+        return vImageScale_ARGB8888(&region, &dest, nil, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+    }
+
+    nonisolated static func mapRect(center: CLLocationCoordinate2D, zoom: Double,
+                                     target: CLLocationCoordinate2D, targetZoom: Double,
+                                     size: CGSize) -> CGRect? {
+        let ratio = exp2(targetZoom - zoom)
+        guard ratio >= 0.72, ratio <= 1.6 else { return nil }
+        let world = 512 * exp2(targetZoom)
+        let dx = (target.longitude - center.longitude).remainder(dividingBy: 360) / 360 * world
+        func north(_ latitude: Double) -> Double {
+            asinh(tan(max(-85.05112878, min(85.05112878, latitude)) * .pi / 180))
+        }
+        let dy = (north(center.latitude) - north(target.latitude)) / (2 * .pi) * world
+        let width = size.width * 1.5 * ratio
+        let height = size.height * 1.5 * ratio
+        let rect = CGRect(x: (size.width - width) / 2 - dx, y: (size.height - height) / 2 - dy,
+                          width: width, height: height)
+        return rect.contains(CGRect(origin: .zero, size: size)) ? rect : nil
+    }
+
+    struct MapViewpoint {
+        let center: CLLocationCoordinate2D
+        let distance: Double
+        let zoom: Double
+    }
+
+    // 앞쪽 카메라를 중심으로 잡아도 첫 화면부터 빠짐없이 덮는 경우에만 범위를 늘린다.
+    nonisolated static func mapPlan(_ views: [MapViewpoint], size: CGSize) -> [MapViewpoint] {
+        var plan = [MapViewpoint]()
+        var start = 0
+        while start < views.count {
+            func end(_ view: MapViewpoint) -> Int {
+                var i = start
+                while i < views.count, mapRect(center: view.center, zoom: view.zoom,
+                    target: views[i].center, targetZoom: views[i].zoom, size: size) != nil { i += 1 }
+                return i
+            }
+            var best = views[start]
+            var next = max(start + 1, end(best))
+            if next < views.count && next > start + 1 {
+                for i in [next - 1, start + (next - start) / 2] {
+                    let limit = end(views[i])
+                    if limit > next { best = views[i]; next = limit }
+                }
+            }
+            plan.append(best)
+            start = next
+        }
+        return plan
+    }
+
+    private var pendingViews = ArraySlice<MapViewpoint>()
+    private var upcoming: (view: MapViewpoint, task: Task<UIImage, Error>)?
+    private var mapWait = 0.0
+    private var mapCount = 0
+
+    private func prefetchNext() {
+        guard let view = pendingViews.popFirst() else { return }
+        upcoming = (view, Task { @MainActor [weak self] in
+            guard let self else { throw CancellationError() }
+            return try await self.stillMap(at: view.center, distance: view.distance, zoom: view.zoom)
+        })
+    }
+
+    private func projectMap(at coordinate: CLLocationCoordinate2D, distance: Double) async throws {
+        let zoom = min(20, max(2, MLNZoomLevelForAltitude(distance, pitch, coordinate.latitude, size)))
+        if let map = projectedMap,
+           let rect = Self.mapRect(center: map.center, zoom: map.zoom, target: coordinate, targetZoom: zoom, size: size) {
+            projectedRect = rect
+            return
+        }
+        projectedMap = nil
+        mapSurface = nil
+        let start = ProcessInfo.processInfo.systemUptime
+        defer { mapWait += ProcessInfo.processInfo.systemUptime - start }
+        mapCount += 1
+        if let next = upcoming {
+            let image = try await withTaskCancellationHandler {
+                try await next.task.value
+            } onCancel: { next.task.cancel() }
+            upcoming = nil
+            if let rect = Self.mapRect(center: next.view.center, zoom: next.view.zoom,
+                                        target: coordinate, targetZoom: zoom, size: size) {
+                mapSurface = makeMapSurface(image)
+                projectedMap = (next.view.center, next.view.zoom, image)
+                projectedRect = rect
+                prefetchNext()
+                return
+            }
+            pendingViews = []
+        }
+        let image = try await stillMap(at: coordinate, distance: distance, zoom: zoom)
+        mapSurface = makeMapSurface(image)
+        projectedMap = (coordinate, zoom, image)
+        projectedRect = CGRect(origin: .zero, size: size).insetBy(dx: -size.width / 4, dy: -size.height / 4)
+    }
+
+    private func stillMap(at coordinate: CLLocationCoordinate2D, distance: Double, zoom: Double) async throws -> UIImage {
+        try Task.checkCancellation()
+        if snapshotStyleURL == nil {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("plan-map-\(UUID().uuidString).json")
+            try Data(style.json.utf8).write(to: url, options: .atomic)
+            snapshotStyleURL = url
+        }
+        let camera = MLNMapCamera(lookingAtCenter: coordinate, altitude: distance, pitch: pitch, heading: heading)
+        let options = MLNMapSnapshotOptions(styleURL: snapshotStyleURL, camera: camera, size: CGSize(width: size.width * 1.5, height: size.height * 1.5))
+        options.zoomLevel = zoom
+        options.scale = scale
+        options.showsLogo = false
+        options.showsAttribution = false // drawAttribution이 영상 전체에 출처를 그린다.
+        let job = MLNMapSnapshotter(options: options)
+        snapshotter = job
+        let jobID = ObjectIdentifier(job)
+        let image: UIImage? = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                snapshotWaiter = continuation
+                timeoutTask = Task { @MainActor [weak self, weak job] in
+                    do { try await Task.sleep(for: .seconds(Self.styleTimeout)) } catch { return }
+                    guard let job else { return }
+                    self?.finishSnapshot(job, image: nil)
+                }
+                job.start { [weak self] snapshot, _ in
+                    let image = snapshot?.image
+                    Task { @MainActor in
+                        guard let self, let active = self.snapshotter, ObjectIdentifier(active) == jobID else { return }
+                        self.finishSnapshot(active, image: image)
+                    }
+                }
+            }
+        } onCancel: { [weak self] in
+            Task { @MainActor in
+                guard let self, let active = self.snapshotter, ObjectIdentifier(active) == jobID else { return }
+                self.finishSnapshot(active, image: nil)
+            }
+        }
+        try Task.checkCancellation()
+        guard let image else { throw MapHomePlaybackVideoError.mapLoadFailed }
+        return image
+    }
+
+    private func makeMapSurface(_ image: UIImage) -> CGContext? {
+        // 지도 원본을 한 번만 영상 버퍼와 같은 색 공간·바이트 순서로 풀어 둔다.
+        guard let source = image.cgImage, image.imageOrientation == .up,
+              let surface = CGContext(data: nil, width: source.width, height: source.height,
+                  bitsPerComponent: 8, bytesPerRow: 0, space: bitmapSpace,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        surface.setFillColor(backgroundColor.cgColor)
+        surface.fill(CGRect(x: 0, y: 0, width: source.width, height: source.height))
+        surface.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
+        return surface
+    }
+
+    private func finishSnapshot(_ job: MLNMapSnapshotter, image: UIImage?) {
+        guard job === snapshotter, let snapshotWaiter else { return }
+        self.snapshotWaiter = nil
+        snapshotter = nil
+        timeoutTask?.cancel()
+        timeoutTask = nil
+        if image == nil { job.cancel() }
+        snapshotWaiter.resume(returning: image)
+    }
+
     private func tearDownMap() {
+        upcoming?.task.cancel()
+        upcoming = nil
+        pendingViews = []
+        if let snapshotter { finishSnapshot(snapshotter, image: nil) }
+        #if BENCH
+        print("PRFBENCH mapCount=\(mapCount) mapWaitMs=\(Int(mapWait * 1000))")
+        #endif
+        mapWait = 0
+        mapCount = 0
+        projectedMap = nil
+        mapSurface = nil
+        if let snapshotStyleURL {
+            try? FileManager.default.removeItem(at: snapshotStyleURL)
+            self.snapshotStyleURL = nil
+        }
         finishWait(token: nil, rendered: false)
         fixedBackground = nil
         cameraReady = false
@@ -377,6 +639,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         window?.isHidden = true
         mapView = nil
         window = nil
+        facing = PlaybackVideoFacing()
         lastCamera = nil
     }
 
@@ -389,10 +652,16 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
 
     /// 카메라를 놓고, 바뀌었으면 타일까지 다 그려진 프레임을 기다린다.
     /// 카메라 중심은 화랑이가 그려지는 좌표와 같아야 한다. 구간 영상은 오버레이의 마커 좌표를 쓴다.
-    private func placeCamera(_ frame: MapHomePlaybackTimeline.Frame, videoSeconds: Double) async {
-        guard let mapView,
-              let coordinate = overlay?.markerCoordinate(atSecond: videoSeconds) ?? frame.coordinate else { return }
+    private func placeCamera(_ frame: MapHomePlaybackTimeline.Frame, videoSeconds: Double) async throws {
+        guard let coordinate = overlay?.markerCoordinate(atSecond: videoSeconds) ?? frame.coordinate else { return }
         if let lastCamera, Self.isSame(lastCamera, (coordinate, frame.cameraDistance)) { return }
+        if usesProjectedMap {
+            fixedBackground = nil
+            try await projectMap(at: coordinate, distance: frame.cameraDistance)
+            lastCamera = (coordinate, frame.cameraDistance)
+            return
+        }
+        guard let mapView else { return }
         let timeout = Self.frameTimeout(from: lastCamera, to: (coordinate, frame.cameraDistance), atPlaybackSpeed: capturesAtPlaybackSpeed)
         acceptsPartialFrame = capturesAtPlaybackSpeed && timeout == Self.playbackSpeedFrameTimeout
         lastCamera = (coordinate, frame.cameraDistance)
@@ -422,7 +691,16 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         return isLargeMove ? frameTimeout : smallMoveFrameTimeout
     }
 
-    private static func isSame(
+    nonisolated static func reusesCamera(
+        _ previous: (coordinate: CLLocationCoordinate2D, distance: Double)?,
+        next: MapHomePlaybackTimeline.Frame
+    ) -> Bool {
+        guard let previous else { return false }
+        guard let coordinate = next.coordinate else { return true }
+        return isSame(previous, (coordinate, next.cameraDistance))
+    }
+
+    nonisolated private static func isSame(
         _ lhs: (coordinate: CLLocationCoordinate2D, distance: Double),
         _ rhs: (coordinate: CLLocationCoordinate2D, distance: Double)
     ) -> Bool {
@@ -434,6 +712,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     // MARK: - 렌더 대기
 
     /// 취소되면 시간 초과를 기다리지 않고 바로 끝난다.
+    // 이전 카메라에서 시작한 프레임의 완료 신호를 새 위치에 사용하지 않는다.
+    private var renderingToken: Int?
     private var timeoutTask: Task<Void, Never>?
 
     private func wait(timeout: TimeInterval) async -> Bool {
@@ -463,6 +743,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     }
 
     func mapViewDidFinishLoadingMap(_ mapView: MLNMapView) {
+        guard !isStyleLoaded else { return }
         isStyleLoaded = true
         finishWait(token: nil, rendered: true)
     }
@@ -474,9 +755,14 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         finishWait(token: nil, rendered: false)
     }
 
+    func mapViewWillStartRenderingFrame(_ mapView: MLNMapView) {
+        renderingToken = waiter == nil ? nil : waitToken
+    }
+
     func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) {
-        guard fullyRendered || acceptsPartialFrame, isStyleLoaded else { return }
-        finishWait(token: nil, rendered: true)
+        guard fullyRendered || acceptsPartialFrame, isStyleLoaded,
+              let renderingToken else { return }
+        finishWait(token: renderingToken, rendered: true)
     }
 
     // MARK: - 합성
@@ -487,6 +773,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         frameIndex: Int,
         frame: MapHomePlaybackTimeline.Frame,
         videoSeconds: Double,
+        keepBackground: Bool,
         photo: (index: Int, progress: Double)? = nil
     ) {
         let minute = frame.minute
@@ -507,27 +794,36 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         UIGraphicsPushContext(context)
         defer { UIGraphicsPopContext() }
         let bounds = CGRect(origin: .zero, size: size)
-        backgroundColor.setFill()
-        UIRectFill(bounds)
+        let wroteMap = fixedBackground == nil && copyViewport(to: buffer)
+        if !wroteMap {
+            backgroundColor.setFill()
+            UIRectFill(bounds)
+        }
         #if DEBUG && targetEnvironment(simulator)
-        if let story {
-            if videoSeconds >= story.day.replaySeconds {
-                story.drawEnding()
-            } else {
-                story.background?.draw(in: bounds)
-                drawStickman(minute: minute, videoSeconds: videoSeconds)
-                story.drawRecord(at: videoSeconds, minute: minute)
-                drawAttribution()
-            }
+        if let story, videoSeconds >= story.day.replaySeconds {
+            story.drawEnding()
             return
         }
         #endif
-        // 같은 카메라에서 완전히 그린 배경만 재사용한다. 주석과 동작은 매번 합성한다.
+        // 지도는 출력 버퍼에 직접 그린다. 완성된 배경만 저장하고 화랑이와 기록은 매번 합성한다.
         if let fixedBackground {
-            fixedBackground.draw(in: bounds)
-        } else if mapView?.drawHierarchy(in: bounds, afterScreenUpdates: true) == true, cameraReady {
+            fixedBackground.draw(in: bounds, blendMode: .copy, alpha: 1)
+        } else if let projectedMap {
+            if !wroteMap { projectedMap.image.draw(in: projectedRect) }
+            if keepBackground {
+                fixedBackground = context.makeImage().map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
+            }
+        } else if mapView?.drawHierarchy(in: bounds, afterScreenUpdates: true) == true, cameraReady, keepBackground {
             fixedBackground = context.makeImage().map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
         }
+        #if DEBUG && targetEnvironment(simulator)
+        if let story {
+            drawStickman(minute: minute, videoSeconds: videoSeconds)
+            story.drawRecord(at: videoSeconds, minute: minute)
+            drawAttribution()
+            return
+        }
+        #endif
         if let overlay, let mapView {
             overlay.drawBelowMarker(atSecond: videoSeconds, mapView: mapView, size: size, context: context)
             drawOverlayStickman(overlay, mapView: mapView, videoSeconds: videoSeconds)
@@ -617,6 +913,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private func drawOverlayStickman(_ overlay: MapHomePlaybackVideoOverlay, mapView: MLNMapView, videoSeconds: Double) {
         guard let state = overlay.stickman(atSecond: videoSeconds),
               let coordinate = overlay.markerCoordinate(atSecond: videoSeconds) else { return }
+        facing.advance(to: coordinate, camera: heading, action: state.action, seconds: videoSeconds)
         let image = stickmanImage(state, phase: Self.animationPhase(state, videoSeconds: videoSeconds))
         let point = mapView.convert(coordinate, toPointTo: mapView)
         let offset = MapHomeStickmanAnnotationLayout.centerOffset
@@ -630,6 +927,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
 
     private func drawStickman(minute: Double, videoSeconds: Double) {
         guard let state = stickman(minute) else { return }
+        if let lastCamera {
+            facing.advance(to: lastCamera.coordinate, camera: heading, action: state.action, seconds: videoSeconds)
+        }
         let image = stickmanImage(state, phase: Self.animationPhase(state, videoSeconds: videoSeconds))
         let offset = MapHomeStickmanAnnotationLayout.centerOffset
         let center = CGPoint(x: size.width / 2 + offset.x, y: size.height / 2 + offset.y)
@@ -652,7 +952,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     /// 동작·단계별로 한 번만 그려 둔다.
     private func stickmanImage(_ state: MapHomePlaybackVideoStickman, phase: Int) -> UIImage {
         let tier = MapHomeSpeedTier.tier(forMetersPerSecond: state.speedMetersPerSecond)
-        let key = "\(state.action.rawValue)|\(state.isForecast)|\(tier.rawValue)|\(state.equippedAccessoryID ?? "")|\(HwarangTouristLook.isOn)|\(phase)"
+        let left = state.action.isMoving && facing.left
+        let key = "\(left)|\(state.action.rawValue)|\(state.isForecast)|\(tier.rawValue)|\(state.equippedAccessoryID ?? "")|\(HwarangTouristLook.isOn)|\(phase)"
         if let cached = stickmanCache[key] { return cached }
         if stickmanCache.count >= Self.stickmanCacheLimit { stickmanCache.removeAll() }
         let side = MapHomeStickmanMarker.size.width * 2
@@ -662,7 +963,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 animationPhase: phase,
                 routePhase: state.isForecast ? .forecast : .actual,
                 speedMetersPerSecond: state.speedMetersPerSecond,
-                equippedAccessoryID: state.equippedAccessoryID
+                equippedAccessoryID: state.equippedAccessoryID, facesLeft: left
             )
             .frame(width: side, height: side)
         )
@@ -870,7 +1171,6 @@ final class SimulatorDayMovie {
     private let card: MapHomeDailyCardData
     private let language: MapHomeLanguage
     private var cardImage: UIImage?
-    private(set) var background: UIImage?
     private var file: String?
     private var media: UIImage?
     private var generator: AVAssetImageGenerator?
@@ -886,15 +1186,6 @@ final class SimulatorDayMovie {
         let map = await MapHomeDailyCardSheet.routeMap(points: card.routePoints)
         cardImage = MapHomeDailyCardSheet.render(data: card, language: language, mapImage: map)
         guard cardImage != nil else { throw MapHomePlaybackVideoError.empty }
-    }
-
-    func captureBackground(_ view: UIView?, size: CGSize, scale: CGFloat) {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = scale
-        format.opaque = true
-        background = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            view?.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
-        }
     }
 
     func prepareMedia(at seconds: Double) async throws {

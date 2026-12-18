@@ -245,7 +245,13 @@ struct TravelModeView: View {
         }
         .sheet(item: $columnsTrip) { TravelColumnEditorSheet(model: model, language: language, trip: $0) }
         .sheet(item: $prepTrip) { TravelPrepSheet(model: model, language: language, trip: $0) }
-        .sheet(item: $composerTrip) { entry in TravelComposerSheet(language: language, isPast: entry.state == .past) { sendToAI(entry, text: $0) } }
+        .sheet(item: $composerTrip) { entry in
+            let plan = table(entry)
+            TravelComposerSheet(language: language, isPast: entry.state == .past,
+                                replan: TravelReplanRequest(blocks: plan.blocks, now: plan.nowMinute)) {
+                sendToAI(entry, text: $0)
+            }
+        }
         .sheet(item: $flightTrip) { trip in
             FlightPickerSheet(model: model, language: language, trip: trip) { itemID in
                 if let added = (model.settings.travelTripItems ?? []).first(where: { $0.tripID == trip.id && $0.itemID == itemID }) {

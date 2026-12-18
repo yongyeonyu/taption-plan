@@ -1,3 +1,4 @@
+import BOKKIBYOA
 import Foundation
 import Observation
 
@@ -99,8 +100,7 @@ struct AssistantRealtimeCursor: Equatable, Sendable {
 /// 재연결 간격: 1초에서 시작해 두 배씩 60초까지, 25% 흔들림(`ShareBackoff`와 같은 값).
 enum AssistantRealtimeBackoff {
     static func delay(attempt: Int, jitter: Double = Double.random(in: -0.25...0.25)) -> TimeInterval {
-        let base = min(60, pow(2, Double(max(attempt - 1, 0))))
-        return max(0.5, base * (1 + jitter))
+        AgentConnection.retryDelay(attempt: attempt, jitter: jitter)
     }
 }
 

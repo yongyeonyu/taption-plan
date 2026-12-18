@@ -2599,6 +2599,17 @@ final class SensorDayStoreTests: XCTestCase {
         XCTAssertEqual(loadCount, 2)
     }
 
+    func testDaySnapshotFiltersAdjacentDaysBeforeSelectingLastDuplicate() {
+        let start = Calendar.autoupdatingCurrent.startOfDay(for: Date(timeIntervalSince1970: 2_100_000_000))
+        let end = Calendar.autoupdatingCurrent.date(byAdding: .day, value: 1, to: start)!
+        let first = makeReading(start)
+        let last = makeReading(end.addingTimeInterval(-1))
+        let records = [last, makeReading(start.addingTimeInterval(-1)), first, makeReading(end, id: first.id)]
+        let snapshot = PlanDayDataSnapshot.make(date: start, sourceRevision: 1, source: .empty,
+            sensorResult: SensorReadingsLoadResult(readings: records, isComplete: true))
+        XCTAssertEqual(snapshot.readings, [first, last])
+    }
+
     func testDaySnapshotOrderedFastPathAndUnorderedDuplicatesPreserveLastValue() {
         let date = Date(timeIntervalSince1970: 2_100_000_000)
         let readings = (0..<1_440).map { makeReading(date.addingTimeInterval(Double($0))) }

@@ -338,6 +338,8 @@ final class PlanDayLoadCoordinator {
         let sourceFingerprint: String?
         if let suppliedFingerprint {
             sourceFingerprint = suppliedFingerprint
+        } else if source.actuals.isEmpty && source.places.isEmpty && source.travel.isEmpty {
+            sourceFingerprint = Self.emptySourceFingerprint
         } else {
             sourceFingerprint = await Self.sourceFingerprint(date: dayStart, source: source)
         }
@@ -607,6 +609,11 @@ final class PlanDayLoadCoordinator {
     }
 
     private func touchLastKnown(_ day: TaptionPlanDayKey) { _ = lastKnownCache.value(for: day) }
+
+    // 빈 입력은 날짜와 무관하게 같은 세 빈 배열을 직렬화한다.
+    private static let emptySourceFingerprint = PlanDayDataSnapshot.sourceFingerprint(
+        date: Date(timeIntervalSinceReferenceDate: 0), source: .empty
+    )
 
     private nonisolated static func sourceFingerprint(
         date: Date,

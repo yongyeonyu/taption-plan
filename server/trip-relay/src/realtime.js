@@ -7,7 +7,7 @@ import { json } from "./http.js";
 
 export const REALTIME = { keep: 200, page: 50, sockets: 5, messageBytes: 256 };
 export const CLOSE = { replaced: 4408 };
-const ENTITIES = new Set(["plan", "day", "memo", "app", "tasks", "rules"]);
+const ENTITIES = new Set(["plan", "day", "memo", "app", "tasks", "rules", "answers", "results", "polish"]);
 const TYPES = new Set(["cmd", "patch"]);
 const SAFE_ID = /^[A-Za-z0-9._:-]{1,64}$/;
 const KIND = /^[A-Za-z0-9_]{1,40}$/;
@@ -33,6 +33,7 @@ export class RealtimeRoom {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/changes") return this.serial(() => this.changes(request, url));
     if (request.method === "POST" && url.pathname === "/event") return this.serial(() => this.publish(request));
     if (request.method === "GET" && url.pathname !== "/event" && (request.headers.get("upgrade") ?? "").toLowerCase() === "websocket") return this.connect(request, url);
     return json({ error: "not_found" }, 404);
@@ -47,6 +48,23 @@ export class RealtimeRoom {
     const first = await this.storage.list({ prefix: "e:", limit: 1 });
     const oldest = first.size ? [...first.values()][0].e : latest + 1;
     return { latest, oldest };
+  }
+
+  async changes(request, url) {
+    const cursor = url.searchParams.get("after_seq") ?? "0";
+    const count = url.searchParams.get("limit") ?? "50";
+    const after = Number(cursor), limit = Number(count);
+    if (!/^\d+$/.test(cursor) || !Number.isSafeInteger(after) || !/^\d+$/.test(count) || limit < 1 || limit > REALTIME.page)
+      return json({ error: "bad_cursor_or_limit" }, 400);
+    const { latest, oldest } = await this.bounds();
+    if (after > latest || after < oldest - 1)
+      return json({ error: "resync_required", last_seq: latest, oldest_seq: oldest, recovery: "refresh_snapshot" }, 409);
+    const etag = 'W/"' + [after, limit, latest].join("-") + '"';
+    const headers = { etag, vary: "authorization", "cache-control": "private, no-cache" };
+    if (after === latest && request.headers.get("if-none-match") === etag) return json(null, 304, headers);
+    const rows = await this.storage.list({ prefix: "e:", start: "e:" + pad(after + 1), limit: limit + 1 });
+    const events = [...rows.values()].slice(0, limit).map(({ e, entity, at }) => ({ seq: e, entity, at }));
+    return json({ events, last_seq: latest, next_cursor: events.at(-1)?.seq ?? after, has_more: rows.size > limit }, 200, headers);
   }
 
   async publish(request) {
@@ -139,4 +157,20 @@ export function publish(ctx, event) {
     work = Promise.resolve(roomStub(ctx.env, ctx.master).fetch("https://realtime/event", { method: "POST", body: JSON.stringify(event) })).catch(() => {});
   } catch { return; }
   if (ctx.defer) ctx.defer(work);
+}
+
+// 앱에서 저장한 변경만 별도 방에 둔다. 앱 소켓의 명령 ID와 본문을 외부에 전달하지 않는다.
+const agentRoom = ctx => roomStub(ctx.env, "agent:" + ctx.master);
+export function signalAgents(ctx, entity) {
+  if (!ctx.env.REALTIME_ROOM) return;
+  ctx.defer(Promise.resolve().then(() => agentRoom(ctx).fetch("https://realtime/event", {
+    method: "POST", body: JSON.stringify({ type: "patch", entity }),
+  })).catch(() => {}));
+}
+
+export async function changes(ctx, params, etag = "") {
+  if (!ctx.env.REALTIME_ROOM) return json({ error: "unavailable" }, 503);
+  const url = new URL("https://realtime/changes");
+  for (const name of ["after_seq", "limit"]) if (params[name] !== undefined) url.searchParams.set(name, params[name]);
+  return agentRoom(ctx).fetch(url.href, { headers: { "if-none-match": etag } });
 }

@@ -11,7 +11,14 @@ struct LedgerSheet: View {
     var plannedTrips: [LedgerTrip] = []
 
     @Environment(\.dismiss) private var dismiss
-    @State private var month = LedgerBook.monthKey(.now)
+    @State private var month: String
+
+    init(language: MapHomeLanguage, tripID: String? = nil, plannedTrips: [LedgerTrip] = [], initialDay: Date? = nil) {
+        self.language = language
+        self.tripID = tripID
+        self.plannedTrips = plannedTrips
+        _month = State(initialValue: LedgerBook.monthKey(initialDay ?? .now))
+    }
     @State private var editing: LedgerEntry?
     @State private var isAdding = false
     @State private var isEditingBudget = false

@@ -336,6 +336,11 @@ final class LedgerReviewFixTests: XCTestCase {
         var income = expense("월급", 3_000_000, at: day)
         income.kind = .income
         let lastYear = expense("옛 가게", 99_000, at: calendar.date(byAdding: .year, value: -1, to: day)!)
+        var canceled = spent
+        canceled.canceledAt = day
+        let rows = LedgerMemoHeader.dailyTransactions([funding, canceled, earlier, income, lastYear, spent], day: day, calendar: calendar)
+        XCTAssertEqual(Set(rows.map(\.id)), [income.id, spent.id])
+        XCTAssertEqual(rows.count, 2)
         let totals = LedgerMemoHeader.expenseTotals([funding, spent, earlier, income, lastYear], day: day, calendar: calendar)
         XCTAssertEqual(totals.day, 40_000)
         let sameMonth = calendar.isDate(earlier.occurredAt, equalTo: day, toGranularity: .month)

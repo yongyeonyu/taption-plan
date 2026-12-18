@@ -4,12 +4,13 @@ import SwiftUI
 /// 할 일 목록 패널의 거르기(LED1111A03, TDP1113A01): 전체 · 확인 · 일정 · 메모 · 지출 · AI.
 enum LedgerMemoFilter: String, CaseIterable, Identifiable {
     /// 맨 앞 「지출」: 지출 합계 한 줄만 보이는 접힌 모양(TDW1114A01). 예전 「전체」·「지출」 탭은 없앴다.
-    case today, check, schedule, memos, inbox, ai
+    case today, movement, check, schedule, memos, inbox, ai
     var id: String { rawValue }
 
     func title(_ language: MapHomeLanguage) -> String {
         switch self {
         case .today: language.text("지출", "Spending")
+        case .movement: language.text("이동 요약", "Movement")
         case .check: language.text("확인", "Check")
         case .schedule: language.text("일정", "Events")
         case .memos: language.text("메모", "Memos")
@@ -24,6 +25,7 @@ enum LedgerMemoFilter: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .today: "wonsign.circle"
+        case .movement: "figure.walk"
         case .check: "checkmark.circle"
         case .schedule: "calendar"
         case .memos: "note.text"
@@ -61,7 +63,7 @@ struct LedgerMemoTabs: View {
                     .font(.tp(12, .semibold))
                     .foregroundStyle(isSelected ? Color.tpInk : Color.tpSecondary)
                     .frame(maxWidth: isSelected ? .infinity : nil, minHeight: 30)
-                    .padding(.horizontal, isSelected ? 8 : 6)
+                    .padding(.horizontal, isSelected ? 5 : 4)
                     .background {
                         if isSelected { Capsule().fill(Color.tpBackground) }
                     }
@@ -102,6 +104,7 @@ final class LedgerPresenter {
     var isPresented = false { didSet { MapHomeLiveGate.shared.set(.ledger, covering: isPresented) } }
     /// 열자마자 지출 입력 창을 띄운다(HUX1116A05, ₩ 줄의 ＋). 가계부가 한 번 읽고 끈다.
     var startsAdding = false
+    var initialDay: Date?
 
     func presentAdding() {
         startsAdding = true
@@ -121,8 +124,8 @@ struct LedgerSheetHost: View {
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
-            .onChange(of: presenter.isPresented) { _, open in if open { trips = LedgerBook.plannedTrips(stops: model.settings.travelPlanStops, items: model.settings.travelTripItems ?? [], trips: model.settings.travelTrips ?? []) } }
-            .sheet(isPresented: $presenter.isPresented) { LedgerSheet(language: language, tripID: tripID, plannedTrips: trips).planScreen(.ledger) }
+            .onChange(of: presenter.isPresented) { _, open in if !open { presenter.initialDay = nil } else { trips = LedgerBook.plannedTrips(stops: model.settings.travelPlanStops, items: model.settings.travelTripItems ?? [], trips: model.settings.travelTrips ?? []) } }
+            .sheet(isPresented: $presenter.isPresented) { LedgerSheet(language: language, tripID: tripID, plannedTrips: trips, initialDay: presenter.initialDay).planScreen(.ledger) }
     }
 }
 
@@ -135,78 +138,44 @@ struct LedgerMemoHeader: View {
     let day: Date
     /// 판이 아는 개수(확인·일정·메모). 「내역」은 여기서 그날 받은 글을 센다.
     var counts: [LedgerMemoFilter: Int] = [:]
-    /// 지출 줄 아래에 붙는 하루 요약(머문 곳·걸음). 누르면 하루 요약을 연다(대표 지시 「상단 메뉴에 합치고」, HOM1212A01).
+    /// 이동 요약 탭에서 하루 요약을 연다.
     var daySummary: String? = nil
     var onDaySummary: () -> Void = {}
     @State private var inboxCount = 0
+    @Binding var expanded: Bool
     private var book: LedgerBook { .shared }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             LedgerMemoTabs(filter: $filter, counts: counts.merging([.inbox: inboxCount]) { _, new in new }, language: language)
-            // 지출 합계 줄은 「지출」 탭에서만 보인다(ICN1119A02, 대표 지시 2026-11-19: 나머지 탭에서 제거).
-            if filter == .today {
+            if filter == .today || filter == .movement {
                 VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    Button { LedgerPresenter.shared.isPresented = true } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "wonsign.circle.fill")
-                                .foregroundStyle(Color.tpAccent)
-                                .accessibilityHidden(true)
-                            // 좁은 화면·재생 중 날짜가 붙으면 금액을 줄여 끝까지 보이게 한다(DEV1206S01).
-                            // 오늘 금액은 아래 지출 칸과 같게 되도록 끝까지 그대로 두고, 이번 달부터 줄인다.
-                            ViewThatFits(in: .horizontal) {
-                                Text(summary(compactDay: false, compactMonth: false)).lineLimit(1)
-                                Text(summary(compactDay: false, compactMonth: true)).lineLimit(1)
-                                Text(summary(compactDay: true, compactMonth: true)).lineLimit(1)
-                                Text(summary(compactDay: false, compactMonth: true)).lineLimit(1).minimumScaleFactor(0.75)
+                    if filter == .today {
+                        spendingPanel
+                    } else {
+                        let daySummary = daySummary ?? language.text("이동 기록 없음", "No movement recorded")
+                        Button(action: onDaySummary) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "sun.max.fill")
+                                    .foregroundStyle(Color.tpAccent)
+                                    .accessibilityHidden(true)
+                                Text(daySummary).lineLimit(1).minimumScaleFactor(0.8).monospacedDigit()
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
+                                    .foregroundStyle(Color.tpInk.opacity(0.55))
+                                    .frame(width: 40)
+                                    .accessibilityHidden(true)
                             }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.leading, 12)
-                        .padding(.vertical, 7)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("memo-ledger-open")
-                    // 오른쪽 ＋는 가계부를 열며 바로 지출 입력 창을 띄운다(HUX1116A05).
-                    Button { LedgerPresenter.shared.presentAdding() } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .bold))
-                            .foregroundStyle(Color.tpAccent)
-                            .frame(width: 44)
-                            .frame(maxHeight: .infinity)
+                            .padding(.leading, 12)
+                            .padding(.vertical, 7)
                             .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .taptionHitOutset(vertical: 6)
-                    .accessibilityLabel(language.text("지출 넣기", "Add spending"))
-                    .accessibilityIdentifier("memo-ledger-add")
-                }
-                if let daySummary {
-                    Rectangle().fill(Color.tpLine).frame(height: TaptionBorder.width).padding(.horizontal, 10)
-                    Button(action: onDaySummary) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "sun.max.fill")
-                                .foregroundStyle(Color.tpAccent)
-                                .accessibilityHidden(true)
-                            Text(daySummary).lineLimit(1).minimumScaleFactor(0.8).monospacedDigit()
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
-                                .foregroundStyle(Color.tpInk.opacity(0.55))
-                                .frame(width: 40)
-                                .accessibilityHidden(true)
                         }
-                        .padding(.leading, 12)
-                        .padding(.vertical, 7)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(language.text("하루 요약", "Day summary") + ", " + daySummary)
+                        .accessibilityHint(language.text("누르면 하루 요약을 엽니다", "Opens the day summary"))
+                        .accessibilityIdentifier("mapHomeDaySummaryBand")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(language.text("하루 요약", "Day summary") + ", " + daySummary)
-                    .accessibilityHint(language.text("누르면 하루 요약을 엽니다", "Opens the day summary"))
-                    .accessibilityIdentifier("mapHomeDaySummaryBand")
-                }
                 }
                 .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpInk)
@@ -226,6 +195,8 @@ struct LedgerMemoHeader: View {
         }
         // 「결제 아닌 알람 삭제」처럼 문자함이 바뀌면 배지를 바로 맞춘다(INB1123A02).
         .onReceive(NotificationCenter.default.publisher(for: PaymentInbox.didChange)) { _ in recountInbox() }
+        .onChange(of: filter) { _, _ in if expanded { expanded = false } }
+        .onChange(of: Calendar.current.startOfDay(for: day)) { _, _ in if expanded { expanded = false } }
         .onChange(of: book.entries) { _, _ in publishLinkedIDs() }
     }
 
@@ -239,9 +210,107 @@ struct LedgerMemoHeader: View {
         if ids != linkedMemoIDs { linkedMemoIDs = ids }
     }
 
-    private func summary(compactDay: Bool, compactMonth: Bool) -> String {
-        // 가계부 달 화면과 같은 기준: 일상 지출 + 여행에서 쓴 내 몫(대표 결정 2026-12-05, LTR1204A01).
-        let (today, month) = book.mySpend(day: day)
+    private func openLedger() {
+        LedgerPresenter.shared.initialDay = day
+        LedgerPresenter.shared.isPresented = true
+    }
+
+    private var spendingPanel: some View {
+        let totals = book.mySpend(day: day)
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    if expanded { openLedger() } else { withAnimation(.snappy) { expanded = true } }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "wonsign.circle.fill").foregroundStyle(Color.tpAccent)
+                        ViewThatFits(in: .horizontal) {
+                            Text(summary(totals, compactDay: false, compactMonth: false))
+                            Text(summary(totals, compactDay: false, compactMonth: true))
+                            Text(summary(totals, compactDay: true, compactMonth: true)).minimumScaleFactor(0.7)
+                        }
+                        .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 10).frame(minHeight: 36).contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("memo-ledger-summary")
+                Button { withAnimation(.snappy) { expanded.toggle() } } label: {
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.tp(13, .bold)).foregroundStyle(Color.tpAccent)
+                        .frame(width: 40, height: 36).contentShape(Rectangle())
+                }
+                .accessibilityLabel(expanded ? language.text("입출금 접기", "Collapse transactions") : language.text("입출금 펼치기", "Expand transactions"))
+                .accessibilityIdentifier("memo-ledger-expand")
+            }
+            if expanded {
+                Divider()
+                Button(action: openLedger) {
+                    dailyBreakdown
+                }
+                .accessibilityIdentifier("memo-ledger-open")
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    static func dailyTransactions(_ entries: [LedgerEntry], day: Date, calendar: Calendar = .autoupdatingCurrent) -> [LedgerEntry] {
+        guard let span = calendar.dateInterval(of: .day, for: day) else { return [] }
+        return entries.filter {
+            $0.canceledAt == nil && $0.transfer == nil && $0.occurredAt >= span.start && $0.occurredAt < span.end
+        }.sorted { $0.occurredAt > $1.occurredAt }
+    }
+
+    private var dailyBreakdown: some View {
+        let start = Calendar.current.startOfDay(for: day)
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start
+        let entries = Self.dailyTransactions(book.entries, day: day).filter(book.isDaily)
+        let trips = book.tripRollups(from: start, to: end)
+        let income = LedgerBook.total(entries, .income) + trips.reduce(0) { $0 + max(0, -$1.amountKRW) }
+        let spent = LedgerBook.total(entries, .expense) + trips.reduce(0) { $0 + max(0, $1.amountKRW) }
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                moneyColumn(language.text("입금", "In"), income, Color.tpReferenceBlue)
+                moneyColumn(language.text("출금", "Out"), spent, Color.tpAccent)
+            }
+            Divider()
+            if entries.isEmpty && trips.isEmpty {
+                Text(language.text("입출금 내역 없음", "No transactions")).foregroundStyle(Color.tpSecondary)
+            }
+            ForEach(entries.prefix(3)) { entry in
+                transactionRow(entry.title, amount: LedgerMoney.text(entry.amount, currency: entry.currency, language: language), income: entry.kind == .income)
+            }
+            ForEach(trips.prefix(1)) { trip in
+                transactionRow(trip.name, amount: LedgerMoney.text(abs(trip.amountKRW), language: language), income: trip.amountKRW < 0)
+            }
+            HStack {
+                Text(language.text("가계부 전체 보기", "Open ledger"))
+                Spacer()
+                Image(systemName: "chevron.right")
+            }.foregroundStyle(Color.tpSecondary).font(.tp(11, .semibold))
+        }
+        .monospacedDigit().padding(10).contentShape(Rectangle())
+    }
+
+    private func moneyColumn(_ title: String, _ value: Double, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.tp(11, .medium)).foregroundStyle(Color.tpSecondary)
+            Text(LedgerMoney.text(value, language: language)).font(.tp(13, .bold)).foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.65)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func transactionRow(_ title: String, amount: String, income: Bool) -> some View {
+        HStack {
+            Text(title).lineLimit(1)
+            Spacer(minLength: 4)
+            Text((income ? "+" : "−") + amount).foregroundStyle(income ? Color.tpReferenceBlue : Color.tpAccent)
+                .lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
+        }
+    }
+
+    private func summary(_ totals: (day: Double, month: Double), compactDay: Bool, compactMonth: Bool) -> String {
+        let (today, month) = totals
         let dayLabel = Self.periodLabels(day: day, now: .now, language: language)
         let money: (Double, Bool) -> String = { $1 ? Self.compactWon($0, language: language) : LedgerMoney.text($0, language: language) }
         return "\(dayLabel.day) \(money(today, compactDay)) · \(dayLabel.month) \(money(month, compactMonth))"

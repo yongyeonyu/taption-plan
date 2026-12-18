@@ -386,6 +386,51 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         XCTAssertEqual(plan.meterScale, 1)
     }
 
+    func testMapPlanCoversMotionAndZoom() {
+        typealias Renderer = MapHomePlaybackVideoRenderer
+        let size = CGSize(width: 360, height: 640)
+        let views = (0..<12).map { i in
+            Renderer.MapViewpoint(center: .init(latitude: 0, longitude: Double(i) * 0.4),
+                                  distance: 100, zoom: i < 10 ? 6 : 9)
+        }
+        XCTAssertTrue(Renderer.mapPlan([], size: size).isEmpty)
+        XCTAssertEqual(Renderer.mapPlan([views[0], views[0]], size: size).count, 1)
+        var plan = Renderer.mapPlan(views, size: size)[...]
+        XCTAssertLessThan(plan.count, 6)
+        for view in views {
+            while let first = plan.first, Renderer.mapRect(center: first.center, zoom: first.zoom,
+                target: view.center, targetZoom: view.zoom, size: size) == nil { plan.removeFirst() }
+            XCTAssertFalse(plan.isEmpty)
+        }
+    }
+
+    func testVideoCameraProjectionMovesUntilViewportExitsImage() throws {
+        let size = CGSize(width: 360, height: 640)
+        func rect(_ latitude: Double, _ longitude: Double, zoom: Double = 6) -> CGRect? {
+            MapHomePlaybackVideoRenderer.mapRect(center: .init(latitude: 0, longitude: 0), zoom: 6,
+                target: .init(latitude: latitude, longitude: longitude), targetZoom: zoom, size: size)
+        }
+        let base = try XCTUnwrap(rect(0, 0))
+        XCTAssertEqual(base.midX, size.width / 2)
+        XCTAssertEqual(base.midY, size.height / 2)
+        XCTAssertLessThan(try XCTUnwrap(rect(0, 0.5)).midX, base.midX)
+        XCTAssertGreaterThan(try XCTUnwrap(rect(0.5, 0)).midY, base.midY)
+        XCTAssertNil(rect(0, 2))
+        XCTAssertNil(rect(0, 0, zoom: 8))
+        XCTAssertNil(rect(0, 0, zoom: 5))
+    }
+
+    func testVideoBackgroundReuseRequiresUnchangedCamera() {
+        typealias Renderer = MapHomePlaybackVideoRenderer
+        let origin = CLLocationCoordinate2D(latitude: 1, longitude: 2)
+        let current = (coordinate: origin, distance: 500.0)
+        XCTAssertFalse(Renderer.reusesCamera(nil, next: (1, origin, 500)))
+        XCTAssertTrue(Renderer.reusesCamera(current, next: (2, origin, 500)))
+        XCTAssertTrue(Renderer.reusesCamera(current, next: (3, nil, 900)))
+        XCTAssertFalse(Renderer.reusesCamera(current, next: (4, origin, 900)))
+        XCTAssertFalse(Renderer.reusesCamera(current, next: (5, .init(latitude: 2, longitude: 2), 500)))
+    }
+
     func testVideoFrameWaitsLongOnlyForLargeCameraMoves() {
         typealias Renderer = MapHomePlaybackVideoRenderer
         let start = (coordinate: CLLocationCoordinate2D(latitude: 37.5, longitude: 127), distance: 2_000.0)

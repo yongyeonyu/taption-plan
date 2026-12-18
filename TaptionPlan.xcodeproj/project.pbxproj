@@ -582,6 +582,7 @@
 		WKT1212A0600000000000P03 /* TaptionWidgetKit in Frameworks */ = {isa = PBXBuildFile; productRef = WKT1212A0600000000000P02 /* TaptionWidgetKit */; };
 		WKT1212A0600000000000P04 /* TaptionWidgetKit in Frameworks */ = {isa = PBXBuildFile; productRef = WKT1212A0600000000000P02 /* TaptionWidgetKit */; };
 		C0FFEE0000000000000000A3 /* TaptionRules in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE0000000000000000A2 /* TaptionRules */; };
+		B10A180000000000000000A7 /* BOKKIBYOA in Frameworks */ = {isa = PBXBuildFile; productRef = B10A180000000000000000A6 /* BOKKIBYOA */; };
 		C0FFEE0000000000000000A7 /* TaptionAssistantKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE0000000000000000A6 /* TaptionAssistantKit */; };
 		C0FFEE0000000000000000B3 /* TaptionLedgerCore in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE0000000000000000B2 /* TaptionLedgerCore */; };
 		C0FFEE0000000000000000A5 /* TaptionAssistantProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE0000000000000000A4 /* TaptionAssistantProtocol */; };
@@ -1663,6 +1664,7 @@
 				C0FFEE000000000000000011 /* TaptionPlanStore in Frameworks */,
 				WKT1212A0600000000000P03 /* TaptionWidgetKit in Frameworks */,
 				C0FFEE0000000000000000A3 /* TaptionRules in Frameworks */,
+				B10A180000000000000000A7 /* BOKKIBYOA in Frameworks */,
 				C0FFEE0000000000000000A7 /* TaptionAssistantKit in Frameworks */,
 				C0FFEE0000000000000000B3 /* TaptionLedgerCore in Frameworks */,
 				T5H1114A260000000000P004 /* TaptionTripShare in Frameworks */,
@@ -2620,6 +2622,7 @@
 				C0FFEE000000000000000002 /* TaptionPlanStore */,
 				WKT1212A0600000000000P02 /* TaptionWidgetKit */,
 				C0FFEE0000000000000000A2 /* TaptionRules */,
+				B10A180000000000000000A6 /* BOKKIBYOA */,
 				C0FFEE0000000000000000A6 /* TaptionAssistantKit */,
 				C0FFEE0000000000000000B2 /* TaptionLedgerCore */,
 				T5H1114A260000000000P002 /* TaptionTripShare */,
@@ -2874,6 +2877,7 @@
 				X40000000000000000000003 /* XCLocalSwiftPackageReference "TaptionRouteEngine" */,
 				X70000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanEngine" */,
 				C0FFEE000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanStore" */,
+				B10A180000000000000000A1 /* XCLocalSwiftPackageReference "BOKKI BYOA" */,
 				C0FFEE0000000000000000A1 /* XCLocalSwiftPackageReference "TaptionAssistant" */,
 				C0FFEE0000000000000000B1 /* XCLocalSwiftPackageReference "TaptionLedgerCore" */,
 				T5H1114A260000000000P001 /* XCLocalSwiftPackageReference "TaptionTripShare" */,
@@ -4305,6 +4309,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionPlanStore;
 		};
+		B10A180000000000000000A1 /* XCLocalSwiftPackageReference "BOKKI BYOA" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../BOKKI BYOA";
+		};
 		C0FFEE0000000000000000A1 /* XCLocalSwiftPackageReference "TaptionAssistant" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionAssistant;
@@ -4446,6 +4454,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0FFEE0000000000000000A1 /* XCLocalSwiftPackageReference "TaptionAssistant" */;
 			productName = TaptionRules;
+		};
+		B10A180000000000000000A6 /* BOKKIBYOA */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10A180000000000000000A1 /* XCLocalSwiftPackageReference "BOKKI BYOA" */;
+			productName = BOKKIBYOA;
 		};
 		C0FFEE0000000000000000A6 /* TaptionAssistantKit */ = {
 			isa = XCSwiftPackageProductDependency;

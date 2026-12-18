@@ -116,12 +116,18 @@ extension PlaybackVideoTimelineTests {
     func testMovieTimingAndSpendingFollowDemoRecords() {
         let day = SimulatorDay(
             date: "2026-08-29", synthetic: true,
-            points: [], keys: [[0, 420], [10, 500], [12, 600], [30, 780]],
+            points: [[420, 1, 2, 0], [500, 3, 4, 0], [600, 5, 6, 0]], keys: [[0, 420], [10, 500], [12, 600], [30, 780]],
             stops: [], trips: [], media: [],
             payments: [.init(minute: 450, name: "카페", amount: 4200),
                        .init(minute: 660, name: "식당", amount: 14000)],
             cues: [], memo: "시험 메모", memoMinute: 660
         )
+        var cursor = 0
+        XCTAssertEqual(day.movieCoordinate(at: 410, cursor: &cursor)?.latitude, 1)
+        XCTAssertEqual(day.movieCoordinate(at: 460, cursor: &cursor)?.longitude, 3)
+        XCTAssertEqual(day.movieCoordinate(at: 550, cursor: &cursor)?.latitude, 4)
+        XCTAssertEqual(day.movieCoordinate(at: 780, cursor: &cursor)?.longitude, 6)
+        XCTAssertEqual(day.movieCoordinate(at: 420, cursor: &cursor)?.latitude, 1)
         XCTAssertEqual(day.totalSpent, 18200)
         XCTAssertEqual(day.seconds(at: 550), 11, accuracy: 0.001)
         XCTAssertEqual(day.seconds(at: day.memoMinute), 18, accuracy: 0.001)

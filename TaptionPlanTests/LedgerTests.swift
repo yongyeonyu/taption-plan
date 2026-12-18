@@ -2453,8 +2453,9 @@ final class BusRecordRetitleTests: XCTestCase {
 final class TodoPanelTests: XCTestCase {
     private let day = Date(timeIntervalSince1970: 1_794_000_000)
 
-    func testTabsPutCheckAndScheduleRightAfterAll() {
-        XCTAssertEqual(LedgerMemoFilter.allCases, [.today, .check, .schedule, .memos, .inbox, .ai])
+    func testMovementFollowsSpending() {
+        XCTAssertEqual(LedgerMemoFilter.movement.title(.korean), "이동 요약")
+        XCTAssertEqual(LedgerMemoFilter.allCases, [.today, .movement, .check, .schedule, .memos, .inbox, .ai])
         XCTAssertNil(LedgerMemoFilter.badgeText(nil))
         XCTAssertNil(LedgerMemoFilter.badgeText(0))
         XCTAssertEqual(LedgerMemoFilter.badgeText(3), "3")

@@ -179,14 +179,6 @@ public struct PlanDayDataSnapshot: Equatable, Sendable {
             cancellationCheck: cancellationCheck
         )
         try cancellationCheck()
-        var readings: [SensorReading] = []
-        readings.reserveCapacity(sensorResult.readings.count)
-        for (index, reading) in sensorResult.readings.enumerated() {
-            if index.isMultiple(of: 256) { try cancellationCheck() }
-            guard reading.timestamp >= dayStart,
-                  reading.timestamp < dayEnd else { continue }
-            readings.append(reading)
-        }
         let fingerprint = try sourceFingerprint(
             actuals: records.actuals,
             places: records.places,
@@ -194,7 +186,7 @@ public struct PlanDayDataSnapshot: Equatable, Sendable {
             cancellationCheck: cancellationCheck
         )
         let uniqueReadings = try uniqueReadings(
-            readings,
+            sensorResult.readings, within: dayStart..<dayEnd,
             cancellationCheck: cancellationCheck
         )
         try cancellationCheck()
@@ -436,23 +428,34 @@ public struct PlanDayDataSnapshot: Equatable, Sendable {
 
     private static func uniqueReadings(
         _ readings: [SensorReading],
+        within interval: Range<Date>? = nil,
         cancellationCheck: () throws -> Void
     ) rethrows -> [SensorReading] {
         try cancellationCheck()
-        var byID: [UUID: SensorReading] = [:]
+        // 정상적인 날짜순 입력은 원본 배열을 공유한다. 같은 ID는 그날의 마지막 값만 쓴다.
+        var lastIndex: [UUID: Int] = [:]
+        lastIndex.reserveCapacity(readings.count)
         var isOrdered = true
-        var previous: SensorReading?
-        byID.reserveCapacity(readings.count)
-        for (index, reading) in readings.enumerated() {
+        for index in readings.indices {
             if index.isMultiple(of: 256) { try cancellationCheck() }
-            if let previous, readingPrecedes(reading, previous) { isOrdered = false }
-            previous = reading
-            byID[reading.id] = reading
+            if let interval, !interval.contains(readings[index].timestamp) { continue }
+            if index > 0, isOrdered, readingPrecedes(readings[index], readings[index - 1]) {
+                isOrdered = false
+            }
+            lastIndex[readings[index].id] = index
         }
         try cancellationCheck()
-        if isOrdered, byID.count == readings.count { return readings }
+        if isOrdered, lastIndex.count == readings.count { return readings }
+        var filtered: [SensorReading] = []
+        filtered.reserveCapacity(lastIndex.count)
+        for index in readings.indices {
+            if index.isMultiple(of: 256) { try cancellationCheck() }
+            if lastIndex[readings[index].id] == index { filtered.append(readings[index]) }
+        }
+        try cancellationCheck()
+        // 날짜 밖의 중간 행을 건너뛰면 인접 순서만으로 정렬 여부를 보장할 수 없다.
         return try RouteTimelineCancellableSort.sorted(
-            Array(byID.values),
+            filtered,
             by: readingPrecedes,
             cancellationCheck: cancellationCheck
         )

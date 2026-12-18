@@ -80,13 +80,19 @@ extension MapHomeView {
     @ViewBuilder
     var photoArcLayer: some View {
         let trailing = isSidebarVisible ? timeRailWidth + 12 : 12
-        if isDayPlaybackRunning, recordingShows(\.photos), let minute = dayPlaybackCurrentMinute, !playbackPhotos.isEmpty {
-            // 여행 날에는 사진을 더 크게 보여 준다(TPS1204A01, 대표 지시).
-            // 키운 띠가 좁은 화면(375pt) 밖으로 나가지 않게, 키우기 전에 양옆을 그만큼 줄여 둔다.
-            MapHomePlaybackPhotoStrip(minute: minute, photos: playbackPhotos)
-                .padding(.horizontal, isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelSideInset : 0)
-                .scaleEffect(isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelScale : 1, anchor: .bottom)
-                .padding(.leading, 12).padding(.trailing, trailing).padding(.bottom, MapHomePlaybackPhotoStrip.bottomInset + (isTravelDaySelected ? MapHomePlaybackPhotoStrip.travelBottomLift : 0))
+        if isDayPlaybackRunning, recordingShows(\.photos), !photoMoments.isEmpty {
+            // 사진 정렬과 여행 배치는 입력이 바뀔 때만 계산하고 재생 분은 띠 안에서 읽는다.
+            let photos = playbackPhotos
+            let travel = isTravelDaySelected
+            MapHomeObservingView {
+                if let minute = dayPlaybackCurrentMinute {
+                    MapHomePlaybackPhotoStrip(minute: minute, photos: photos)
+                        .padding(.horizontal, travel ? MapHomePlaybackPhotoStrip.travelSideInset : 0)
+                        .scaleEffect(travel ? MapHomePlaybackPhotoStrip.travelScale : 1, anchor: .bottom)
+                        .padding(.leading, 12).padding(.trailing, trailing)
+                        .padding(.bottom, MapHomePlaybackPhotoStrip.bottomInset + (travel ? MapHomePlaybackPhotoStrip.travelBottomLift : 0))
+                }
+            }
         } else if let photoBrowserSelection, !isDayPlaybackRunning, !browsablePhotos.isEmpty {
             // 메뉴·달력·요약·장소 상세 같은 창이 뜨면 가리기만 한다. 뷰를 없애면 넘겨 보던 사진 번호가 사라진다(PHO1124A01 → REV1124A02).
             let isCovered = isPhotoRingCovered
@@ -223,6 +229,17 @@ struct SimulatorDay: Decodable {
         return a[1] + (b[1]-a[1]) * (elapsed-a[0]) / (b[0]-a[0])
     }
 
+    /// 합성 경로는 시간순이다. 화면 재생을 정지한 뒤에도 같은 위치를 내보낸다.
+    func movieCoordinate(at minute: Double, cursor: inout Int) -> CLLocationCoordinate2D? {
+        guard !points.isEmpty else { return nil }
+        if !points.indices.contains(cursor) || points[cursor][0] > minute { cursor = 0 }
+        while cursor + 1 < points.count, points[cursor + 1][0] <= minute { cursor += 1 }
+        let a = points[cursor]
+        let b = points[min(cursor + 1, points.count - 1)]
+        let t = b[0] > a[0] ? max(0, min(1, (minute - a[0]) / (b[0] - a[0]))) : 0
+        return CLLocationCoordinate2D(latitude: a[1] + (b[1] - a[1]) * t, longitude: a[2] + (b[2] - a[2]) * t)
+    }
+
     // 출발 직전에 시야를 넓히고 도착하면 다시 동네까지 내려온다.
     func cameraDistance(at minute: Double) -> Double {
         let near = 3400.0
@@ -239,7 +256,7 @@ struct SimulatorDay: Decodable {
     func makeModel() -> AppModel {
         let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil, registersHealthBackgroundHandler: false)
         var snapshot = TaptionDataSnapshot.empty
-        snapshot.settings.mapDisplayStyle = ProcessInfo.processInfo.arguments.contains("-demoApple") ? .standard : .mapLibreCasual
+        snapshot.settings.mapDisplayStyle = ProcessInfo.processInfo.arguments.contains("-demoApple") ? .standard : .mapLibreRPG
         snapshot.settings.weatherSidebarVisible = false
         snapshot.places = stops.enumerated().map { i, s in
             PlaceStay(placeKey: "demo-\(i)", displayName: s.name, span: TimeSpan(start: time(s.begin), end: time(s.end)),
@@ -382,9 +399,6 @@ struct SimulatorDayNotice: View {
                 }.padding(14).frame(width: 296).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
             }
         }.shadow(color: .black.opacity(0.13),radius: 7,y: 3).padding(.top,95).allowsHitTesting(false)
-        .onChange(of: minute, initial: true) { _, value in
-            if let next = day.cues.last(where: { $0.minute <= value })?.text, next != SimulatorBubble.shared.phrase { SimulatorBubble.shared.phrase = next }
-        }
     }
 }
 #endif

@@ -243,6 +243,28 @@ final class TravelTodayTests: XCTestCase {
     }
 
     @MainActor
+    func testReplanKeepsReservationsAndOmitsPrivateContent() throws {
+        var fixed = block("private", 720, 750)
+        fixed.tripStatus = .booked
+        var cancelled = block("cancelled", 800, 820)
+        cancelled.tripStatus = .booked
+        cancelled.isCancelled = true
+        var finished = block("done", 690, 730)
+        finished.status = .done
+        let day = [fixed, cancelled, finished, block("past", 200, 300)]
+        XCTAssertNil(TravelReplanRequest(blocks: day, now: nil))
+        XCTAssertNil(TravelReplanRequest(blocks: day, now: 900))
+        let request = try XCTUnwrap(TravelReplanRequest(blocks: day, now: 700))
+        XCTAssertEqual(request.remaining, 1)
+        XCTAssertEqual(request.reservations, [720])
+        let message = request.prompt(delay: 30, language: .korean)
+        XCTAssertTrue(message.contains("30분"))
+        XCTAssertTrue(message.contains("12:00"))
+        XCTAssertTrue(message.contains("승인 전"))
+        XCTAssertFalse(message.contains(fixed.title))
+    }
+
+    @MainActor
     func testTexts() {
         XCTAssertEqual(TravelTodayText.clock(14 * 60 + 5), "14:05")
         XCTAssertEqual(TravelTodayText.clock(1_440), "00:00")

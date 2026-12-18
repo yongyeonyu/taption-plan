@@ -79,10 +79,12 @@ final class AssistantLiveSyncTests: XCTestCase {
         let sheet = UUID()
         sync.beginEditing(sheet)
         await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
+        XCTAssertEqual(sync.refreshSequence, 0)
         XCTAssertEqual(c.commands, 0, "편집 중에는 반영하지 않고 서버 큐에 둔다")
         sync.endEditing(sheet)
         await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
         XCTAssertEqual(c.commands, 1)
+        XCTAssertEqual(sync.refreshSequence, 1)
     }
 
     func testASheetThatAppearsTwiceStillEndsEditing() async {

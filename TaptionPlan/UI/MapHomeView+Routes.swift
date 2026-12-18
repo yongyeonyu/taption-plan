@@ -49,6 +49,12 @@ extension MapHomeView {
 
             let shouldFitRoutes = shouldFitRoutesAfterDateChange
             shouldFitRoutesAfterDateChange = false
+            let waitsForHistory = dayChanged && model.isBootstrapped
+                && newDate < calendar.startOfDay(for: .now)
+            if waitsForHistory {
+                // 새 날짜의 위치가 준비될 때까지 현재 시점을 유지한다.
+                return
+            }
             if shouldFitRoutes || dayChanged {
                 // 날을 바꾸면 경로를 불러오기 전에 집을 가운데 둔다. 경로가 오면 경로 전체 보기로 다시 맞춘다.
                 // 자동 위치는 벡터 지도에서 서울시청(기본값)이 됐다(MAP1110A01).
@@ -180,14 +186,18 @@ extension MapHomeView {
               scenePhase == .active else { return }
         let loadStartedAt = ProcessInfo.processInfo.systemUptime
         let date = model.selectedDate
+        let isHistory = model.isBootstrapped && date < Calendar.autoupdatingCurrent.startOfDay(for: .now)
+        #if BENCH
+        MapHomePerfBench.stage("route_begin")
+        #endif
         if !routeReadingsLoadState.isLoaded(for: date) {
             routeReadingsLoadState = .loading(
                 MapHomeRouteReadingsPolicy.dayKey(for: date)
             )
         }
-        applyInitialMapFocusIfNeeded()
+        if !isHistory { applyInitialMapFocusIfNeeded() }
         reportInitialMapShellReadyIfNeeded(for: date)
-        await Task.yield()
+        if !isHistory { await Task.yield() }
         if let preview = await model.startupDayDataPreview(for: date) {
             await refreshRouteReadings(for: date, preloadedDayData: preview, isPreview: true)
         }
@@ -199,7 +209,6 @@ extension MapHomeView {
             let mapCache = await loadMapDayCache(for: date)
             guard !Task.isCancelled, scenePhase == .active,
                   Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
-            applyInitialMapFocusIfNeeded()
             await refreshRouteReadings(for: date, preloadedDayData: verified, cachedMapDay: mapCache)
             return
         }
@@ -209,28 +218,31 @@ extension MapHomeView {
             forceReload: false,
             reuseVerifiedHistory: true, refreshRawReadings: true
         )
-        let cached = await model.cachedPlanDayDataSnapshot(for: date)
+        // 원본이 빠르게 도착하면 이전 캐시를 읽거나 빈 시간표를 다시 만들 필요가 없다.
         let previewTask = Task { @MainActor in
-            guard let cached else { return }
-            if date < Calendar.current.startOfDay(for: .now) {
+            if isHistory {
                 do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
             }
             guard !Task.isCancelled, scenePhase == .active,
                   Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
-            await refreshRouteReadings(for: date, preloadedDayData: cached, isPreview: true)
+            let cached = await model.cachedPlanDayDataSnapshot(for: date)
+            guard !Task.isCancelled, scenePhase == .active,
+                  Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
+            if let cached {
+                await refreshRouteReadings(for: date, preloadedDayData: cached, isPreview: true)
+            } else if !isHistory {
+                prepareRouteProjectionReadings()
+                refreshRouteProjection()
+                focusMapIfNeeded()
+                refreshTimeRailSegments()
+            }
         }
         defer { previewTask.cancel() }
-        if cached == nil {
-            prepareRouteProjectionReadings()
-            refreshRouteProjection()
-            focusMapIfNeeded()
-            refreshTimeRailSegments()
-        }
         let mapCacheStartedAt = ProcessInfo.processInfo.systemUptime
         let cachedMapDay = await loadMapDayCache(for: date)
         let mapCacheDuration = ProcessInfo.processInfo.systemUptime
             - mapCacheStartedAt
-        applyInitialMapFocusIfNeeded()
+        if !isHistory { applyInitialMapFocusIfNeeded() }
         guard !Task.isCancelled,
               Calendar.autoupdatingCurrent.isDate(
                   date,

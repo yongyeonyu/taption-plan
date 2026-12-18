@@ -26,20 +26,30 @@ final class TaptionPlanAllowanceUITests: XCTestCase {
         let menu = app.buttons.matching(NSPredicate(format: "label == %@", "메뉴")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 40))
         menu.tap()
-        // 메뉴 판이 옆에서 미끄러져 들어오는 동안 누르면 줄 밖을 누른다(MRG1117A01, 부하 큰 맥의 첫 시험). 자리가 멈춘 뒤 누른다.
-        let display = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "표시")).firstMatch
-        XCTAssertTrue(display.waitForExistence(timeout: 10), "메뉴에 표시 줄이 없다")
-        XCTAssertTrue(UITestWait.until(10) {
-            let before = display.frame
-            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
-            return display.isHittable && display.frame == before
-        }, "메뉴가 멈추지 않았다")
+        // 표시 그룹은 연결 그룹 아래에 있다. 권한 카드 유무와 화면 높이에 따라 화면 밖일 수 있다.
+        func reveal(_ row: XCUIElement) -> Bool {
+            guard row.waitForExistence(timeout: 12) else { return false }
+            for _ in 0..<6 {
+                if row.isHittable {
+                    let before = row.frame
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+                    if row.isHittable, row.frame == before { return true }
+                    continue
+                }
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.74))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.37))
+                start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            return false
+        }
+        let display = app.buttons["표시"].firstMatch
+        guard reveal(display) else { return XCTFail("메뉴의 표시 줄을 열 수 없음") }
         display.tap()
         let counters = app.buttons["카운터 메뉴 열기"]
-        XCTAssertTrue(counters.waitForExistence(timeout: 10))
+        guard reveal(counters) else { return XCTFail("카운터 메뉴를 열 수 없음") }
         counters.tap()
         let gear = app.buttons["연봉 카운터 설정"]
-        XCTAssertTrue(gear.waitForExistence(timeout: 5))
+        guard reveal(gear) else { return XCTFail("연봉 카운터 설정을 열 수 없음") }
         gear.tap()
 
         // 용돈 칸은 「연봉 · 시급 · 용돈」 가운데 용돈 탭 안에 있다(연봉 탭이 생긴 뒤).

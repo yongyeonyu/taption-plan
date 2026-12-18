@@ -112,6 +112,8 @@ final class AssistantLiveSync {
 
     @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private var rerunRequested = false
+    /// 전면 동기화가 실제 실행된 때에만 허브 화면도 대기 중인 제안을 확인한다.
+    private(set) var refreshSequence: UInt64 = 0
     @ObservationIgnored private var lastHeavyAt: Date?
     @ObservationIgnored private(set) var failures = 0
     @ObservationIgnored private var lastNoticeAt: Date?
@@ -150,6 +152,7 @@ final class AssistantLiveSync {
         }
         let heavy = reason == .manual || Self.heavyDue(last: lastHeavyAt, now: now)
         if heavy { lastHeavyAt = now }
+        refreshSequence &+= 1
         await hooks.commands(!heavy)
         if screens["travel"] != nil { await hooks.plan() }
         record(failed: hooks.failed(), language: language, now: now)

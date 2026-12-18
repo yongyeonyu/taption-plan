@@ -11,7 +11,18 @@ final class PlaybackRideVisibilityTests: XCTestCase {
     func testReplayPlaybackVisibility() throws {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["TAPTION_RAW_REPLAY"], !path.isEmpty else { throw XCTSkip("TAPTION_RAW_REPLAY 없음") }
-        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+        try checkVisibility(Data(contentsOf: URL(fileURLWithPath: path)), environment: environment)
+    }
+
+    func testTransferThroughRawExportFormat() throws {
+        let trip = try fixture()
+        let raw = TodaySensorRawExport(day: trip.first.span.start, isComplete: true, readings: trip.readings, travel: trip.travel)
+        try checkVisibility(JSONEncoder().encode([raw]), environment: [
+            "TAPTION_REPLAY_FROM": "16:00", "TAPTION_REPLAY_TO": "16:40"
+        ], expectedSeconds: 2401)
+    }
+
+    private func checkVisibility(_ data: Data, environment: [String: String], expectedSeconds: Int? = nil) throws {
         let days = try (try? JSONDecoder().decode([TodaySensorRawExport].self, from: data))
             ?? [try JSONDecoder().decode(TodaySensorRawExport.self, from: data)]
         var calendar = Calendar(identifier: .gregorian)
@@ -28,6 +39,7 @@ final class PlaybackRideVisibilityTests: XCTestCase {
         }
         let from = minute(environment["TAPTION_REPLAY_FROM"]) ?? 22 * 60 + 20
         let to = minute(environment["TAPTION_REPLAY_TO"]) ?? 23 * 60 + 10
+        var seconds = 0
         for day in days where environment["TAPTION_REPLAY_DAY"].map({ $0 == formatter.string(from: day.day) }) ?? true {
             let readings = day.readings.sorted { $0.timestamp < $1.timestamp }
             let travel = day.travel
@@ -43,6 +55,7 @@ final class PlaybackRideVisibilityTests: XCTestCase {
             var date = dayStart.addingTimeInterval(from * 60)
             let end = dayStart.addingTimeInterval(to * 60)
             while date <= end {
+                seconds += 1
                 let frame = projection.frame(at: date)
                 let driver = MapHomePlaybackLocation.resolveOrGap(at: date, frame: frame, normalizedReadings: readings,
                     travel: travel, lookup: lookup)
@@ -77,9 +90,15 @@ final class PlaybackRideVisibilityTests: XCTestCase {
                 }
                 date = date.addingTimeInterval(1)
             }
+            if expectedSeconds != nil {
+                XCTAssertTrue(hidden.isEmpty)
+                XCTAssertEqual(driverMissing, 0)
+                XCTAssertTrue(backward.isEmpty)
+            }
             print("PLAY summary day=\(formatter.string(from: day.day)) oldHiddenSeconds=\(oldHidden.count) oldFirst=\(oldHidden.first ?? "-") oldLast=\(oldHidden.last ?? "-") hiddenSeconds=\(hidden.count) first=\(hidden.first ?? "-") last=\(hidden.last ?? "-") "
                 + "driverNil=\(driverMissing) backward=\(backward.count) \(backward.prefix(5).joined(separator: ", "))")
         }
+        if let expectedSeconds { XCTAssertEqual(seconds, expectedSeconds) }
     }
 
     // MARK: - 합성: 걷기 → 탑승 → 환승 걷기 → 탑승(같은 노선, 지하라 GPS 없음) → 걷기

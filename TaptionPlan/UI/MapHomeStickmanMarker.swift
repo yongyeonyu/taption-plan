@@ -187,7 +187,13 @@ struct MapHomeStickmanMarker: View {
                     seasonLook: seasonLook, railStripe: rideStripeHex,
                     showsBackdrop: false, rendersAsynchronously: rendersAsynchronously
                 )
-                .overlay { if !seasonLayers.isEmpty { SeasonPackCharacterLayersView(layers: seasonLayers).frame(width: Self.size.width * 1.6, height: Self.size.width * 1.6) } }
+                .overlay {
+                    if !seasonLayers.isEmpty {
+                        SeasonPackCharacterLayersView(layers: seasonLayers)
+                            .frame(width: Self.size.width * 1.6, height: Self.size.width * 1.6)
+                            .scaleEffect(x: facesLeft && action.isMoving ? -1 : 1, y: 1)
+                    }
+                }
                 .rotationEffect(.degrees(facesLeft ? -tier.leanDegrees * 0.5 : tier.leanDegrees * 0.5))
                 // 피카츄 구간 — 번개 스파크.
                 if tier.isPikachu {

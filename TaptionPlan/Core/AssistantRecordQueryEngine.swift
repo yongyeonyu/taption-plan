@@ -57,6 +57,18 @@ enum AssistantRecordQueryEngine {
         }
     }
 
+    static func visitCards(_ found: Result, anchor: Date, calendar: Calendar) -> Result {
+        let selected = dayText(anchor, calendar)
+        guard let center = found.items.firstIndex(where: { $0.date == selected }) else {
+            return listing(found, found.items, Result.maxItems)
+        }
+        let period = visitPeriod(Set(found.items.map(\.date)), anchor: anchor, calendar: calendar)
+        let close = found.items.indices.filter { period.contains(found.items[$0].date) }
+            .sorted { (abs($0 - center), $0) < (abs($1 - center), $1) }
+        let rest = found.items.filter { !period.contains($0.date) }
+        return listing(found, close.map { found.items[$0] } + rest, Result.maxItems)
+    }
+
     /// 후속 질문의 ‘그때’는 선택한 날이 포함된 연속 구간, 없으면 가장 최근 구간이다.
     static func visitPeriod(_ dates: Set<String>, anchor: Date, calendar: Calendar) -> Set<String> {
         let selected = dayText(anchor, calendar)
@@ -126,8 +138,10 @@ enum AssistantRecordQueryEngine {
         switch question {
         case .minimum(let minimum):
             var totals: [String: Double] = [:]
-            for entry in data.ledger where entry.kind == .expense && entry.canceledAt == nil && entry.transfer == nil && entry.occurredAt <= now {
-                if let amount = krw(entry) { totals[dayText(entry.occurredAt, calendar), default: 0] += amount }
+            let shares = personalShares(data.ledgerTrips, data.ledger)
+            for entry in data.ledger where entry.occurredAt <= now {
+                guard let amount = personalAmount(entry, kind: .expense, shares: shares) else { continue }
+                totals[dayText(entry.occurredAt, calendar), default: 0] += amount
             }
             let items = totals.filter { $0.value >= minimum }.sorted { $0.key > $1.key }.map {
                 Result.Item(date: $0.key, title: "하루 지출", amountKRW: $0.value)
@@ -395,14 +409,28 @@ enum AssistantRecordQueryEngine {
     }
 
     /// 확정한 하루 한 행과 그날 가계부로 만든 요약(어제 요약, 브리지 20261123-1810). 수면은 대분류 `sleep` 시간.
-    static func summary(_ sealed: TaptionSealedDay?, titles: [String: String], ledger: [LedgerEntry], calendar: Calendar) -> AssistantDaySummary? {
-        let day = sealed.map { calendar.startOfDay(for: $0.dayStart) }
-        let entries = day.map { start in ledger.filter { $0.canceledAt == nil && $0.transfer == nil && calendar.isDate($0.occurredAt, inSameDayAs: start) } } ?? []
-        let sum = { (kind: LedgerEntry.Kind) -> Int? in
-            let rows = entries.filter { $0.kind == kind }.compactMap(krw)
-            return rows.isEmpty ? nil : Int(rows.reduce(0, +).rounded())
+    // 여행 환불은 다른 날의 원거래와 연결될 수 있어 기간으로 거르기 전에 나눈다.
+    private static func personalShares(_ trips: [LedgerTrip], _ entries: [LedgerEntry]) -> [UUID: Double] {
+        trips.isEmpty ? [:] : LedgerTripRollups.shares(trips: trips, entries: entries)
+    }
+
+    private static func personalAmount(_ entry: LedgerEntry, kind: LedgerEntry.Kind, shares: [UUID: Double]) -> Double? {
+        guard entry.canceledAt == nil, entry.transfer == nil else { return nil }
+        if let share = shares[entry.id] {
+            return kind == .expense && share != 0 ? share : nil
         }
-        guard let sealed else { return nil }
+        return entry.kind == kind ? krw(entry) : nil
+    }
+
+    static func summary(_ sealed: TaptionSealedDay?, titles: [String: String], ledger: [LedgerEntry],
+                        ledgerTrips: [LedgerTrip] = [], calendar: Calendar) -> AssistantDaySummary? {
+        guard let sealed, let interval = calendar.dateInterval(of: .day, for: sealed.dayStart) else { return nil }
+        let entries = ledger.filter { $0.occurredAt >= interval.start && $0.occurredAt < interval.end }
+        let shares = entries.contains { $0.tripID != nil } ? personalShares(ledgerTrips, ledger) : [:]
+        let sum = { (kind: LedgerEntry.Kind) -> Int? in
+            let rows = entries.compactMap { personalAmount($0, kind: kind, shares: shares) }
+            return rows.isEmpty ? nil : Int(max(0, rows.reduce(0, +)).rounded())
+        }
         let sleep = (sealed.categorySeconds["sleep"] ?? 0) / 60
         let categories = sealed.categorySeconds.filter { $0.value >= 60 && $0.key != "sleep" }
             .sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
@@ -418,16 +446,26 @@ enum AssistantRecordQueryEngine {
 
     private static func ledger(_ query: Query, keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
         let kind: LedgerEntry.Kind = query.income ? .income : .expense
+        // 개별 결제 조회는 영수증 원액을, 금액 집계는 가계부에 잡힌 내 몫을 쓴다.
+        let aggregate = [.sum, .avg, .max, .min].contains(query.aggregation)
+        let shares = aggregate ? personalShares(sources.ledgerTrips, sources.ledger) : [:]
+        func amountKRW(_ entry: LedgerEntry) -> Double? {
+            aggregate ? personalAmount(entry, kind: kind, shares: shares) : krw(entry)
+        }
         let found = sources.ledger.filter { entry in
-            entry.canceledAt == nil && entry.transfer == nil && entry.kind == kind && contains(span, entry.occurredAt)
-                && (keys.isEmpty || MapHomeRecordSearch.matches(keys, [entry.title, entry.place, entry.note]))
+            guard entry.canceledAt == nil, entry.transfer == nil, contains(span, entry.occurredAt) else { return false }
+            if aggregate {
+                guard amountKRW(entry) != nil else { return false }
+            } else if entry.kind != kind { return false }
+            return (keys.isEmpty || MapHomeRecordSearch.matches(keys, [entry.title, entry.place, entry.note]))
                 && (query.categoryID.map { $0 == entry.category.rawValue } ?? true)
                 && (query.amount.map { amount in krw(entry).map { abs($0 - amount) < 0.5 } ?? (abs(entry.amount - amount) < 0.005) } ?? true)
         }.sorted { $0.occurredAt > $1.occurredAt }
-        let total = found.compactMap(krw).reduce(0, +)
+        let rawTotal = found.compactMap(amountKRW).reduce(0, +)
+        let total = aggregate ? max(0, rawTotal) : rawTotal
         let first = found.last.map { dayText($0.occurredAt, calendar) }, last = found.first.map { dayText($0.occurredAt, calendar) }
         let row = { (entry: LedgerEntry) in
-            Result.Item(date: dayText(entry.occurredAt, calendar), time: timeText(entry.occurredAt, calendar), title: entry.title, place: entry.place, amountKRW: krw(entry))
+            Result.Item(date: dayText(entry.occurredAt, calendar), time: timeText(entry.occurredAt, calendar), title: entry.title, place: entry.place, amountKRW: amountKRW(entry))
         }
         switch query.aggregation {
         case .sum:
@@ -438,7 +476,8 @@ enum AssistantRecordQueryEngine {
         case .max, .min:
             // 가장 많이·적게 쓴 날: 날마다 합한 뒤 비교.
             var byDay: [String: Double] = [:]
-            for entry in found { byDay[dayText(entry.occurredAt, calendar), default: 0] += krw(entry) ?? 0 }
+            for entry in found { byDay[dayText(entry.occurredAt, calendar), default: 0] += amountKRW(entry) ?? 0 }
+            byDay = byDay.mapValues { max(0, $0) }
             let pick = query.aggregation == .max ? byDay.max { $0.value < $1.value } : byDay.min { $0.value < $1.value }
             return Result(kind: .ledger, aggregation: query.aggregation, from: first, to: last, total: byDay.count, value: pick?.value, unit: "KRW",
                           items: pick.map { day in [Result.Item(date: day.key, title: "day_total", amountKRW: day.value)] } ?? [])
@@ -793,6 +832,22 @@ enum StayRegionIndex {
         }
         return hits
     }
+
+    #if BENCH
+    /// 시험에서만 모든 위치를 격자 생략 없이 대조한다. 위치와 행정구역 이름은 출력하지 않는다.
+    @concurrent static func auditVisit(_ readings: [SensorReading], keyword: String) async
+        -> (hasLocation: Bool, resolved: Bool, matched: Bool) {
+        var seen = Set<SIMD2<Double>>()
+        var resolved = false
+        for reading in readings {
+            guard let point = reading.point, seen.insert(SIMD2(point.latitude, point.longitude)).inserted,
+                  let place = KoreaRegions.shared?.place(latitude: point.latitude, longitude: point.longitude) else { continue }
+            resolved = true
+            if regionText(place).localizedCaseInsensitiveContains(keyword) { return (true, true, true) }
+        }
+        return (!seen.isEmpty, resolved, false)
+    }
+    #endif
 
     @concurrent static func routeHit(_ readings: [SensorReading], day: Date, keyword: String, calendar: Calendar) async -> RouteDay? {
         guard let lookup = KoreaRegions.shared else { return nil }

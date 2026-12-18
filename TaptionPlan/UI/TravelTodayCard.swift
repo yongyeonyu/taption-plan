@@ -391,7 +391,7 @@ enum TravelTodayText {
         return rest == 0 ? language.text("\(hours)시간 남음", "\(hours) h left") : language.text("\(hours)시간 \(rest)분 남음", "\(hours) h \(rest) min left")
     }
 
-    static func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60 % 24, minute % 60) }
+    nonisolated static func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60 % 24, minute % 60) }
 
     /// 지금 자료로 본 오늘 카드. 자동 기록 맞춤은 확정을 물을 일정이 있을 때만 센다.
     static func board(model: AppModel, tripID: String, blocks: [TravelPlanTableModel.Block], travelMinutes: [String: Int], now: Date) -> TravelTodayBoard {

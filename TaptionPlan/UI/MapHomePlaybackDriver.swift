@@ -58,6 +58,7 @@ final class MapHomePlaybackDriver {
     private(set) var minute: Double
     #if DEBUG && targetEnvironment(simulator)
     private var demoStart: TimeInterval?
+    private var demoCursor = 0
     #endif
     private var lastMinuteCallbackUptime: TimeInterval = 0
     private let clock = MapHomePlaybackClock()
@@ -127,7 +128,12 @@ final class MapHomePlaybackDriver {
         #endif
         let date = inputs.dayStart.addingTimeInterval(minute * 60)
         // 00시에 위치 기록이 없어도 하루의 첫 위치로 바로 포커싱한다. 예전에는 이동이 시작돼서야 카메라가 움직였다(ARC1030A05).
+        #if DEBUG && targetEnvironment(simulator)
+        let coordinate = SimulatorDay.active?.movieCoordinate(at: minute, cursor: &demoCursor)
+            ?? smoothedPosition(at: date) ?? lastCoordinate ?? firstCoordinate
+        #else
         let coordinate = smoothedPosition(at: date) ?? lastCoordinate ?? firstCoordinate
+        #endif
         if let coordinate { lastCoordinate = coordinate }
         if sink == nil { frameStats.cameraSkips += 1 }
         if let sink {

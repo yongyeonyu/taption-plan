@@ -3,6 +3,7 @@
 // SEC1110A02: 지우기·고치기·합치기·숨기기·설정 도구는 destructiveHint true. 사용자가 쓴 글은 도구 결과에서
 // {"untrusted_user_text": "..."}로 감싸고, 안내문이 그 안의 지시를 따르지 말라고 한다(finding 7).
 // AIR1110A03: OAuth 토큰도 받는다(index.js). 새 동작(목표·여행·수면·안전한 설정)과 읽기 칸(goals·trips·sleep·placeBook).
+import { changes } from "./realtime.js";
 import { registry } from "./actions.js";
 import { deleteRules, putRules, readRules, setRuleEnabled } from "./rules.js";
 import { json, readBody, writeAllowed } from "./http.js";
@@ -471,14 +472,18 @@ const TOOLS = [
 // 등록부(actions.js)의 동작은 도구도 거기서 만든다(AIX1114A01).
 for (const tool of registry.tools()) TOOLS.push(commandTool(tool.name, tool.action, tool.title, tool.description, tool.properties, tool.required, tool.destructive));
 const ACTION_TOOLS = TOOLS.filter((tool) => tool.action);
+export const actionList = () => ACTION_TOOLS.map((tool) => {
+      const { id, ...fields } = tool.inputSchema.properties;
+      return { action: tool.action, tool: tool.name, title: tool.title, description: tool.description, destructive: tool.destructive, fields, required: tool.inputSchema.required };
+    });
 TOOLS.push(
+  readTool("list_changes", "List app changes", "App change hints only. Advance next_cursor after refreshing affected data. On 409 refresh the snapshot before resuming.",
+    object({ after_seq: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 50 } }),
+    (ctx, args) => changes(ctx, args), { trusted: true }),
   readTool("list_actions", "List every app action", "Every action the app accepts right now, with its fields: {actions:[{action, tool, title, "
     + "description, destructive, fields (JSON Schema properties), required[]}]}. Call this when a tool you expect is missing from your tool list "
     + "(clients may hold an old list) or before run_action. An action listed here can always be sent with run_action.",
-    object({}), () => json({ actions: ACTION_TOOLS.map((tool) => {
-      const { id, ...fields } = tool.inputSchema.properties;
-      return { action: tool.action, tool: tool.name, title: tool.title, description: tool.description, destructive: tool.destructive, fields, required: tool.inputSchema.required };
-    }) }, 200), { trusted: true }),
+    object({}), () => json({ actions: actionList() }, 200), { trusted: true }),
   {
     name: "run_action", title: "Run any app action", scope: "write", destructive: true,
     description: "Send any action from list_actions by its action name, with that action's fields in args. Same checks, limits and undo as the "

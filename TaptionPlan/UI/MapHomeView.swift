@@ -520,6 +520,7 @@ struct MapHomeView: View {
     @State var placeStampMemo = MapHomeMemo<MapHomePlaceStampKey, Set<String>>()
     @State var isPlaceBookPresented = false
     @State var isPassportPresented = false
+    @State var ledgerSummaryExpanded = false
     @State var memoLedgerFilter = LedgerMemoFilter.today
     /// 할 일 패널에서 옆으로 밀어 편집·삭제 단추를 연 계획 카드(PSW1123A01). 한 번에 하나.
     @State var openPlanSwipeID: UUID?
@@ -622,6 +623,29 @@ struct MapHomeView: View {
                     await model.reloadSealedDaysIfNeeded()
                     let sources = AssistantRecordQueryEngine.Sources(sealedDays: Array(model.sealedDays.values), stays: model.snapshot.places)
                     let now = Date.now, calendar = Calendar.current
+                    #if BENCH
+                    let env = ProcessInfo.processInfo.environment
+                    if let question = env["VISIT_QUESTION"], let keyword = AssistantRecordQueryEngine.visitKeyword(question),
+                       let key = env["VISIT_ANCHOR"], let anchor = AssistantRecordQueryEngine.VisitContext.date(key, calendar) {
+                        let (result, partial) = await model.localVisitMatches(keyword, anchor: anchor, now: now, calendar: calendar)
+                        let cards = AssistantRecordQueryEngine.visitCards(result, anchor: anchor, calendar: calendar)
+                        var metrics: [String: Double] = ["partial": partial ? 1 : 0]
+                        for offset in 0...2 {
+                            guard let day = calendar.date(byAdding: .day, value: -offset, to: anchor) else { continue }
+                            let date = AssistantRecordQueryEngine.dayText(day, calendar)
+                            metrics["hit_\(offset)"] = cards.items.contains { $0.date == date } ? 1 : 0
+                            let sealed = sources.sealedDays.first { calendar.isDate($0.dayStart, inSameDayAs: day) }
+                            metrics["path_\(offset)"] = sealed?.polyline.isEmpty == false ? 1 : 0
+                            let raw = await model.routeReadingsForRange(in: model.daySpan(containing: day))
+                            let audit = await StayRegionIndex.auditVisit(raw.readings, keyword: keyword)
+                            metrics["gps_\(offset)"] = audit.hasLocation ? 1 : 0
+                            metrics["resolved_\(offset)"] = audit.resolved ? 1 : 0
+                            metrics["exact_\(offset)"] = audit.matched ? 1 : 0
+                        }
+                        MapHomePerfBench.emit("visit", metrics)
+                        return
+                    }
+                    #endif
                     var times = [Double]()
                     for n in 0..<21 {
                         let start = ProcessInfo.processInfo.systemUptime
@@ -745,7 +769,20 @@ struct MapHomeView: View {
         #if DEBUG && targetEnvironment(simulator)
         if let day = SimulatorDay.active {
             baseContent.overlay(alignment: .top) {
-                if isDayPlaybackRunning { SimulatorDayNotice(day: day, minute: dayPlaybackCurrentMinute ?? day.keys[0][1]) }
+                if isDayPlaybackRunning {
+                    let minute = dayPlaybackCurrentMinute ?? day.keys[0][1]
+                    Group {
+                        if ledgerSummaryExpanded {
+                            Color.clear.frame(height: 1).allowsHitTesting(false)
+                        } else {
+                            SimulatorDayNotice(day: day, minute: minute)
+                        }
+                    }
+                    .onChange(of: minute, initial: true) { _, value in
+                        if let next = day.cues.last(where: { $0.minute <= value })?.text,
+                           next != SimulatorBubble.shared.phrase { SimulatorBubble.shared.phrase = next }
+                    }
+                }
             }
             .sheet(isPresented: $isDaySummaryPresented) {
                 MapHomeDaySummarySheet(date: model.selectedDate, categories: daySummaryCategories, stepCount: dayStepCount,

@@ -172,6 +172,17 @@ export function openapi(origin) {
     },
     security: [{ bearer: [] }],
     paths: {
+      "/actions": { get: {
+        operationId: "listActions", summary: "Current scope and command schemas. Only write keys can submit commands.",
+        responses: { 200: ok("Scope and actions", { type: "object" }), ...errors },
+      } },
+      "/events": { get: {
+        operationId: "listChanges", summary: "App change hints. Advance next_cursor after processing each page.",
+        parameters: [{ name: "after_seq", in: "query", schema: { type: "integer", minimum: 0 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 50 } }],
+        responses: { 200: ok("Events, next_cursor, last_seq, has_more", { type: "object" }),
+          304: { description: "No changes" }, 409: { description: "Refresh snapshot before resuming" }, ...errors },
+      } },
       "/activity": {
         get: {
           operationId: "getActivity",

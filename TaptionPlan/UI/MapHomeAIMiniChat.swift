@@ -854,7 +854,7 @@ struct MapHomeAIMiniChat: View {
         if yesterday {
             guard let date = Calendar.current.date(byAdding: .day, value: -1, to: now) else { return nil }
             let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-            return AssistantRecordQueryEngine.summary(model.sealedDay(for: date), titles: titles, ledger: LedgerBook.shared.entries, calendar: .current)
+            return AssistantRecordQueryEngine.summary(model.sealedDay(for: date), titles: titles, ledger: LedgerBook.shared.entries, ledgerTrips: LedgerBook.shared.trips, calendar: .current)
         }
         if let day { return MapHomeAICommandContext.summary(day) }
         guard let input = await model.assistantActivityInput(for: now, now: now, calendar: .current),
@@ -883,7 +883,7 @@ struct MapHomeAIMiniChat: View {
         if day != nil, let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) {
             let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
             context.yesterdaySummary = AssistantRecordQueryEngine.summary(model.sealedDay(for: yesterday), titles: titles,
-                                                                          ledger: LedgerBook.shared.entries, calendar: .current)
+                                                                          ledger: LedgerBook.shared.entries, ledgerTrips: LedgerBook.shared.trips, calendar: .current)
         }
         return context
     }
@@ -894,7 +894,7 @@ struct MapHomeAIMiniChat: View {
         if loaded && needsLedger { await LedgerBook.shared.load() }
         guard !Task.isCancelled else { return false }
         let ledger = LedgerBook.shared
-        guard loaded, !needsLedger || (ledger.isLoaded && ledger.unreadable[LedgerBook.entryKind] == nil) else {
+        guard loaded, !needsLedger || (ledger.isLoaded && ledger.unreadable[LedgerBook.entryKind] == nil && ledger.unreadable[LedgerTrip.kind] == nil) else {
             say(language.text("기록을 모두 읽지 못했어요. 잠시 후 다시 물어봐 주세요.", "Some records could not be loaded. Please try again."))
             return false
         }
@@ -917,36 +917,13 @@ struct MapHomeAIMiniChat: View {
         guard await recordsReady(needsLedger: false) else { return }
         await model.reloadSealedDaysIfNeeded()
         let query = AssistantRecordQuery(kind: .activity, keyword: keyword)
-        // 계획만으로 방문을 확정하지 않는다.
-        let sources = AssistantRecordQueryEngine.Sources(sealedDays: Array(model.sealedDays.values), stays: model.snapshot.places)
-        let searched = await AssistantRecordQueryEngine.searchInBackground(
-            record: query, text: keyword, sources: sources, now: now, calendar: calendar, limit: Int.max)
-        var indexed = searched.sources
-        var found = searched.found
-        var incomplete = false
-        if let store = model.daySealStore {
-            do {
-                let covered = Set(indexed.routeDays.map { calendar.startOfDay(for: $0.dayStart) })
-                indexed.routeDays += try await StayRegionIndex.historicalHits(store: store, covered: covered,
-                    keyword: keyword, now: now, calendar: calendar)
-            } catch { incomplete = true }
-        }
-        for date in AssistantRecordQueryEngine.missingVisitDays(around: anchor, found: found, now: now, calendar: calendar) {
-            guard !Task.isCancelled else { return }
-            let raw = await model.routeReadingsForRange(in: model.daySpan(containing: date))
-            if !raw.isComplete { incomplete = true }
-            if let hit = await StayRegionIndex.routeHit(raw.readings, day: date, keyword: keyword, calendar: calendar) {
-                indexed.routeDays.append(hit)
-            }
-        }
-        if indexed.routeDays.count != searched.sources.routeDays.count {
-            found = await AssistantRecordQueryEngine.visitResult(query, sources: indexed, now: now, calendar: calendar)
-        }
+        let (matches, incomplete) = await model.localVisitMatches(keyword, anchor: anchor, now: now, calendar: calendar)
+        var found = matches
         foundPlaces = nil
         guard !Task.isCancelled else { return }
         visit = found.items.isEmpty ? nil : .init(keyword: keyword, dates: Set(found.items.map(\.date)), anchor: anchor, calendar: calendar)
         guard display else { return }
-        found.items = Array(found.items.prefix(AssistantRecordResult.maxItems))
+        found = AssistantRecordQueryEngine.visitCards(found, anchor: anchor, calendar: calendar)
         recordSearch = keyword
         recordCards = found
         let reply = AssistantRecordQueryEngine.sentence(found, query: query, language: language, calendar: calendar, now: now)
@@ -1287,3 +1264,39 @@ struct MapHomeAIMiniChat: View {
     }
 }
 
+
+extension AppModel {
+    func localVisitMatches(_ keyword: String, anchor: Date, now: Date, calendar: Calendar) async -> (AssistantRecordResult, Bool) {
+        let query = AssistantRecordQuery(kind: .activity, keyword: keyword)
+        // 계획만으로 방문을 확정하지 않는다.
+        let sources = AssistantRecordQueryEngine.Sources(sealedDays: Array(self.sealedDays.values), stays: self.snapshot.places)
+        let searched = await AssistantRecordQueryEngine.searchInBackground(
+            record: query, text: keyword, sources: sources, now: now, calendar: calendar, limit: Int.max)
+        var indexed = searched.sources
+        var found = searched.found
+        var incomplete = false
+        if let store = self.daySealStore {
+            do {
+                let covered = Set(indexed.routeDays.map { calendar.startOfDay(for: $0.dayStart) })
+                indexed.routeDays += try await StayRegionIndex.historicalHits(store: store, covered: covered,
+                    keyword: keyword, now: now, calendar: calendar)
+            } catch { incomplete = true }
+        }
+        let minuteHits = indexed.routeDays.count
+        if minuteHits != searched.sources.routeDays.count {
+            found = await AssistantRecordQueryEngine.visitResult(query, sources: indexed, now: now, calendar: calendar)
+        }
+        for date in AssistantRecordQueryEngine.missingVisitDays(around: anchor, found: found, now: now, calendar: calendar) {
+            guard !Task.isCancelled else { return (found, true) }
+            let raw = await self.routeReadingsForRange(in: self.daySpan(containing: date))
+            if !raw.isComplete { incomplete = true }
+            if let hit = await StayRegionIndex.routeHit(raw.readings, day: date, keyword: keyword, calendar: calendar) {
+                indexed.routeDays.append(hit)
+            }
+        }
+        if indexed.routeDays.count != minuteHits {
+            found = await AssistantRecordQueryEngine.visitResult(query, sources: indexed, now: now, calendar: calendar)
+        }
+        return (found, incomplete)
+    }
+}

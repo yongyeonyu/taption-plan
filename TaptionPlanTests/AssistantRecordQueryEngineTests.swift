@@ -79,6 +79,31 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         XCTAssertEqual(drive.items.first?.date, "2026-10-03")
     }
 
+    func testTripShareAndRefundMatchDailySearchAndSummary() async throws {
+        typealias Engine = AssistantRecordQueryEngine
+        let date = at(11, 22)
+        let trip = LedgerTrip(id: "sample", name: "가상 여행", start: date, end: date, members: ["동행"])
+        let paid = LedgerEntry(occurredAt: date, amount: 300_000, amountKRW: 300_000, title: "가상 숙박", tripID: trip.id)
+        var refund = LedgerEntry(occurredAt: at(11, 22, 14), amount: 20_000, amountKRW: 20_000, kind: .income,
+                                 title: "가상 환불", tripID: trip.id)
+        refund.refundOf = paid.id
+        let daily = LedgerEntry(occurredAt: date, amount: 10_000, amountKRW: 10_000, title: "가상 일상")
+        let data = Engine.Sources(ledger: [paid, refund, daily], ledgerTrips: [trip])
+        let high = await Engine.localResult(.minimum(200_000), dates: [], sources: data, now: now, calendar: calendar)
+        XCTAssertTrue(high.items.isEmpty)
+        let boundary = await Engine.localResult(.minimum(150_000), dates: [], sources: data, now: now, calendar: calendar)
+        XCTAssertEqual(boundary.items.first?.amountKRW, 150_000)
+        let summary = try XCTUnwrap(Engine.summary(sealed(11, 22, steps: 1), titles: [:], ledger: data.ledger,
+                                                  ledgerTrips: data.ledgerTrips, calendar: calendar))
+        XCTAssertEqual(summary.expenseKRW, 150_000)
+        XCTAssertNil(summary.incomeKRW)
+        for aggregation in [AssistantRecordQuery.Aggregation.sum, .max, .min] {
+            XCTAssertEqual(Engine.run(.init(kind: .ledger, aggregation: aggregation), sources: data, now: now, calendar: calendar).value, 150_000)
+        }
+        let receipt = Engine.run(.init(kind: .ledger, amount: 300_000), sources: data, now: now, calendar: calendar)
+        XCTAssertEqual(receipt.items.first?.amountKRW, 300_000)
+    }
+
     func testLedgerSumAmountMatchAndCanceledEntries() {
         let health = run(.init(kind: .ledger, aggregation: .sum, relative: .thisMonth, categoryID: "health"))
         XCTAssertEqual(health.value, 38_000, "취소한 지출은 뺀다")
@@ -255,6 +280,23 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         let missing = AssistantRecordQueryEngine.missingVisitDays(around: at(12, 13), found: found,
                                                                    now: at(12, 14), calendar: calendar)
         XCTAssertEqual(missing, [at(12, 11, 0), at(12, 12, 0), at(12, 14, 0)])
+    }
+
+    func testSelectedVisitIsVisibleEvenAfterTenNewerVisits() {
+        typealias Engine = AssistantRecordQueryEngine
+        var data = Engine.Sources()
+        let days = [11, 12, 13] + Array(15...26)
+        data.routeDays = days.map { .init(dayStart: at(12, $0, 0), regions: ["가람시"]) }
+        let result = Engine.run(.init(kind: .activity, keyword: "가람"), sources: data,
+                                now: at(12, 27), calendar: calendar, limit: Int.max)
+        let cards = Engine.visitCards(result, anchor: at(12, 13), calendar: calendar)
+        XCTAssertEqual(cards.items.prefix(3).map(\.date), ["2026-12-13", "2026-12-12", "2026-12-11"])
+        XCTAssertEqual(cards.total, 15)
+        XCTAssertEqual(Set(cards.items.map(\.date)).count, 10)
+        XCTAssertEqual(Engine.visitCards(result, anchor: at(12, 14), calendar: calendar).items.first?.date, "2026-12-26")
+        XCTAssertEqual(Engine.visitCards(result, anchor: at(12, 15), calendar: calendar).items.first?.date, "2026-12-15")
+        XCTAssertEqual(Engine.missingVisitDays(around: at(12, 13), found: result, now: at(12, 27), calendar: calendar),
+                       [at(12, 14, 0)])
     }
 
     func testOnlyTheRelevantConsecutiveVisitIsUsed() {

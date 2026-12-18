@@ -265,7 +265,8 @@ struct AssistantProviderView: View {
                     Task {
                         let full = TripRelay.keyConnectorSetupText(for: provider, host: host, key: existing.token, scope: existing.key.scope, expiresAt: existing.key.expiresAt)
                             ?? TripRelay.assistantSetupText(host: host, key: existing.token, scope: existing.key.scope, expiresAt: existing.key.expiresAt)
-                        copy(await TripRelay.setupLinkText(for: full) ?? full)
+                        guard let link = await TripRelay.setupLinkText(for: full) else { message = inviteFailure; return }
+                        copy(link)
                         isShowingPasteGuide = true
                     }
                 }
@@ -317,8 +318,7 @@ struct AssistantProviderView: View {
             if let existing {
                 Button(language.text("연결 안내 다시 복사", "Copy setup again")) {
                     Task {
-                        await copySetup(existing.token, key: existing.key)
-                        isShowingPasteGuide = true
+                        isShowingPasteGuide = await copySetup(existing.token, key: existing.key)
                     }
                 }
             }
@@ -333,7 +333,7 @@ struct AssistantProviderView: View {
                 "Gemini CLI: making the key in the Step by step card above copies a block for settings.json. Paste it into ~/.gemini/settings.json and restart gemini."
             )
         case .pickle:
-            language.text("위 「단계별 연결」에서 키를 만들면 연결 안내가 복사돼요. 피클 채팅창에 붙여 넣어 주세요.", "Making the key in the Step by step card above copies the setup. Paste it into the Pickle chat.")
+            language.text("권한과 기간을 고르면 초대 링크가 복사돼요. 10분 안에 피클 채팅창에 붙여 넣으세요. 한 번만 연결할 수 있어요.", "Choose access and duration. Paste the single-use invite into Pickle within 10 minutes.")
         case .cue:
             cueSteps
         // Muse에는 「MCP 서버 추가」 설정 화면이 없다. 안내를 채팅에 붙여 넣고 맞춤 커넥터를 만들어 달라고 한 뒤, 키는 Muse의 보안 입력창에 넣는다(MUS1120A01).
@@ -479,8 +479,7 @@ struct AssistantProviderView: View {
             if let existing {
                 Button(language.text("연결 주소 다시 복사", "Copy the link again")) {
                     Task {
-                        await copySetup(existing.token, key: existing.key)
-                        isShowingPasteGuide = true
+                        isShowingPasteGuide = await copySetup(existing.token, key: existing.key)
                     }
                 }
             }
@@ -587,29 +586,37 @@ struct AssistantProviderView: View {
             }
             if let full = TripRelay.keyConnectorSetupText(for: provider, host: host, key: token, scope: key.scope, expiresAt: key.expiresAt) {
                 // 주소와 키는 화면에서 따로 복사한다.
-                copy(await TripRelay.setupLinkText(for: full) ?? full)
+                guard let link = await TripRelay.setupLinkText(for: full) else { return inviteFailure }
+                copy(link)
                 message = language.text("연결 안내를 복사했어요. \(name) 채팅창에 붙여 넣어 주세요. MCP 주소와 키를 따로 넣어도 돼요.", "Setup copied. Paste it into the \(name) chat, or enter the MCP URL and key separately.")
                 pendingPasteGuide = true
                 return nil
             }
-            await copySetup(token, key: key)
+            guard await copySetup(token, key: key) else { return inviteFailure }
         }
         // 시트가 닫히면 「붙여 넣어 주세요」 창을 띄우고, 거기서 피클을 연다.
         pendingPasteGuide = true
         return nil
     }
 
-    /// 웹 요청을 하는 AI에는 키 대신 1회용 주소만 복사한다(SET1110A01). 서버에 닿지 못하면 전체 안내를 복사한다.
-    private func copySetup(_ token: String, key: AssistantScopedKey) async {
+    private var inviteFailure: String {
+        language.text("초대 링크를 만들지 못했어요. 연결 안내 다시 복사를 눌러 주세요.", "Could not create an invite. Tap Copy setup again.")
+    }
+
+    private func copySetup(_ token: String, key: AssistantScopedKey) async -> Bool {
         switch provider {
         case .gemini: copy(TripRelay.geminiSettings(host: host, key: token))
         case .claude: copy(TripRelay.mcpKeyURL(host: host, key: token))
         case .chatGPT: copy(token)
         default:
-            let full = TripRelay.assistantSetupText(host: host, key: token, scope: key.scope, expiresAt: key.expiresAt)
-            copy(await TripRelay.setupLinkText(for: full) ?? full)
+            guard let link = await TripRelay.agentInvite(token) else {
+                message = inviteFailure
+                return false
+            }
+            copy(link)
         }
         message = language.text("연결 안내를 복사했어요. 10분 뒤 클립보드에서 지워져요.", "Setup copied. It is cleared from the clipboard in 10 minutes.")
+        return true
     }
 
     private func copy(_ text: String) { AssistantClipboard.copy(text) }

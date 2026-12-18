@@ -1476,6 +1476,29 @@ final class MapHomeStickmanTests: XCTestCase {
         }
     }
 
+    func testVideoFacingUsesPresentationTimeAndCamera() {
+        var facing = PlaybackVideoFacing()
+        func step(_ longitude: Double, _ seconds: Double, camera: Double = 0) {
+            facing.advance(to: .init(latitude: 0, longitude: longitude), camera: camera,
+                           action: .walking, seconds: seconds)
+        }
+        step(0, 0)
+        step(-1, 0.1)
+        XCTAssertFalse(facing.left)
+        step(-2, 0.45)
+        XCTAssertTrue(facing.left)
+        step(-2, 1)
+        XCTAssertTrue(facing.left)
+        step(-3, 1.1, camera: 180)
+        step(-4, 1.5, camera: 180)
+        XCTAssertFalse(facing.left)
+        var rail = PlaybackVideoFacing()
+        for longitude in [-179.0, 179.0] {
+            rail.advance(to: .init(latitude: 0, longitude: longitude), camera: 0, action: .train, seconds: 0)
+        }
+        XCTAssertTrue(rail.left)
+    }
+
     func testStickmanFacingFollowsScreenDirectionAndHoldsWhenVertical() {
         XCTAssertFalse(MapHomeStickmanFacing.resolve(headingDegrees: 90, cameraHeading: 0, previous: true))
         XCTAssertTrue(MapHomeStickmanFacing.resolve(headingDegrees: 270, cameraHeading: 0, previous: false))

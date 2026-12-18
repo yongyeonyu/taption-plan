@@ -1,3 +1,4 @@
+import BOKKIBYOA
 import Synchronization
 import XCTest
 @testable import TaptionPlan
@@ -5,6 +6,40 @@ import XCTest
 /// RTA1120A02: 앱의 실시간 소켓. 가짜 소켓·가짜 시계만 쓰고 네트워크는 타지 않는다.
 @MainActor
 final class AssistantRealtimeTests: XCTestCase {
+    func testHubRequiresExactLocalOfferAndActiveApproval() {
+        let offer = PlanHubRulesOffer()
+        let p = offer.proposal
+        XCTAssertFalse(offer.permits(p, approved: false, unlocked: true))
+        XCTAssertFalse(offer.permits(p, approved: true, unlocked: false))
+        XCTAssertFalse(offer.permits(PlanHubRulesOffer().proposal, approved: true, unlocked: true))
+        for (revision, tool) in [(p.revision + 1, p.tool), (p.revision, "plan.other")] {
+            let changed = AgentProposal(conversation: p.conversation, command: p.command,
+                target: p.target, options: p.options, revision: revision, tool: tool)
+            XCTAssertFalse(offer.permits(changed, approved: true, unlocked: true))
+        }
+        XCTAssertTrue(offer.permits(p, approved: true, unlocked: true))
+    }
+
+    func testLocalChoiceRequiresCurrentExplicitApproval() throws {
+        var choice = PlanLocalChoice(now: 1)
+        let line = try XCTUnwrap(choice.reference).line
+        XCTAssertFalse(choice.receive(line + " extra", now: 2))
+        XCTAssertTrue(choice.receive(line, now: 3))
+        XCTAssertFalse(choice.consume(approved: true, unlocked: false, now: 4))
+        XCTAssertFalse(choice.receive(line, now: 5))
+        let json = String(decoding: try JSONEncoder().encode(XCTUnwrap(choice.reference)), as: UTF8.self)
+        XCTAssertTrue(choice.receive(json, now: 6))
+        XCTAssertFalse(choice.consume(approved: false, unlocked: true, now: 7))
+        let newLine = try XCTUnwrap(choice.reference).line
+        XCTAssertTrue(choice.receive(newLine, now: 8))
+        XCTAssertTrue(choice.consume(approved: true, unlocked: true, now: 9))
+        XCTAssertFalse(choice.consume(approved: true, unlocked: true, now: 10))
+        XCTAssertFalse(choice.receive(newLine, now: 11))
+        let fresh = try XCTUnwrap(choice.reference).line
+        XCTAssertTrue(choice.receive(fresh, now: 12))
+        XCTAssertFalse(choice.consume(approved: true, unlocked: true, now: 310))
+    }
+
     private func defaults() -> UserDefaults {
         let name = "realtime-\(UUID().uuidString)"
         let d = UserDefaults(suiteName: name)!

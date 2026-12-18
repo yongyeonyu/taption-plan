@@ -330,6 +330,7 @@ enum MapHomePerfBench {
                 let began = ProcessInfo.processInfo.systemUptime, main = mainCPUMs()
                 MapHomeInteractionMonitor.shared.begin("bench_\(name)", duration: 3)
                 if samples { MapHomeBenchSampler.shared.start() }
+                stage("date_selected")
                 actions.selectDaysAgo(days)
                 await Task.yield()
                 await waitUntil(timeout: 20, actions.isDayLoaded)

@@ -1106,6 +1106,7 @@ struct TravelComposerBar: View {
 struct TravelComposerSheet: View {
     let language: MapHomeLanguage
     var isPast = false
+    var replan: TravelReplanRequest?
     /// 맡겼으면 true. 연결된 AI가 없으면 false.
     let onSend: (String) -> Bool
 
@@ -1127,6 +1128,21 @@ struct TravelComposerSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
+                    if let replan, !isPast {
+                        ForEach([15, 30, 60], id: \.self) { delay in
+                            Button {
+                                text = replan.prompt(delay: delay, language: language)
+                            } label: {
+                                Text(language.text("\(delay)분 지연", "\(delay) min late"))
+                                    .font(.caption.weight(.medium)).padding(.horizontal, 12)
+                                    .frame(height: TaptionControl.chip)
+                                    .background(TravelInk.planTint, in: Capsule())
+                                    .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("travelReplan_\(delay)")
+                        }
+                    }
                     ForEach(examples, id: \.self) { example in
                         Button { text = example } label: {
                             Text(example).font(.caption.weight(.medium)).padding(.horizontal, 12).frame(height: TaptionControl.chip)
@@ -1166,7 +1182,7 @@ struct TravelComposerSheet: View {
         }
         .padding(16)
         .foregroundStyle(TravelInk.plan)
-        .presentationDetents([.height(210)])
+        .presentationDetents([.height(210), .medium])
         .onAppear { isFocused = true }
     }
 
@@ -1177,5 +1193,33 @@ struct TravelComposerSheet: View {
         } else {
             notice = language.text("연결된 AI가 없습니다. 메뉴의 AI 연결에서 먼저 연결해 주세요.", "No AI is connected. Connect one in AI connections first.")
         }
+    }
+}
+
+/// 사용자가 검토할 요청에 시각만 넣는다. 장소·좌표·결제 내용은 포함하지 않는다.
+struct TravelReplanRequest {
+    let minute: Int
+    let remaining: Int
+    let reservations: [Int]
+
+    init?(blocks: [TravelPlanTableModel.Block], now: Int?) {
+        guard let now, (0..<1440).contains(now) else { return nil }
+        let open = blocks.filter {
+            !$0.isCancelled && $0.status != .done && $0.endMinute > now
+        }
+        guard !open.isEmpty else { return nil }
+        minute = now
+        remaining = open.filter { $0.parentID == nil }.count
+        reservations = Array(Set(open.filter { $0.tripStatus == .booked }.map(\.startMinute))).sorted()
+    }
+
+    func prompt(delay: Int, language: MapHomeLanguage) -> String {
+        let clock = TravelTodayText.clock(minute)
+        let fixed = reservations.prefix(6).map { TravelTodayText.clock($0) }.joined(separator: ", ")
+        let anchors = fixed.isEmpty ? "" : " (" + fixed + ")"
+        return language.text(
+            "현재 \(clock), \(delay)분 늦어졌어. 남은 일정 \(remaining)건을 이동 시간까지 고려해 다시 짜 줘. 완료된 일정과 예약\(anchors)은 유지하고, 충돌과 변경 전후 시각을 보여 줘. 승인 전에는 수정하지 마.",
+            "It’s \(clock) and I’m \(delay) minutes late. Replan the remaining \(remaining) stops including transit. Keep completed stops and bookings\(anchors). Show conflicts and old/new times. Wait for approval before editing."
+        )
     }
 }

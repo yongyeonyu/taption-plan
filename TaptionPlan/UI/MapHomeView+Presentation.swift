@@ -384,8 +384,15 @@ extension MapHomeView {
             if isLongPressMenuPresented { longPressBubble }
         }
         .overlay {
-            if isDayPlaybackRunning, recordingShows(\.mapMemos), let minute = dayPlaybackCurrentMinute {
-                MapHomePlaybackMomentsOverlay(minute: minute, events: playbackMomentEvents, topInset: Layout.topRowInset + Layout.dateBadgeSize + 8, trailingInset: isSidebarVisible ? timeRailWidth + 12 : 12)
+            if isDayPlaybackRunning, recordingShows(\.mapMemos) {
+                let events = playbackMomentEvents
+                if !events.isEmpty {
+                    MapHomeObservingView {
+                        if let minute = dayPlaybackCurrentMinute {
+                            MapHomePlaybackMomentsOverlay(minute: minute, events: events, topInset: Layout.topRowInset + Layout.dateBadgeSize + 8, trailingInset: isSidebarVisible ? timeRailWidth + 12 : 12)
+                        }
+                    }
+                }
             }
         }
         .onChange(of: model.selectedDate) { _, _ in photoBrowserSelection = nil }
