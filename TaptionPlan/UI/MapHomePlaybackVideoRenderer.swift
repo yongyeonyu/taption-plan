@@ -470,6 +470,14 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     #endif
     private var mapWait = 0.0
     private var mapCount = 0
+    #if BENCH
+    private var mapCopyTime = 0.0
+    private var mapBackgroundTime = 0.0
+    private var overlayTime = 0.0
+    private var mediaTime = 0.0
+    private var photoTime = 0.0
+    private var attributionTime = 0.0
+    #endif
 
     private func prefetchNext() {
         guard let view = pendingViews.popFirst() else { return }
@@ -585,6 +593,15 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         if let snapshotter { finishSnapshot(snapshotter, image: nil) }
         #if BENCH || DEBUG
         if Self.collectTiming { print("PRFBENCH mapCount=\(mapCount) mapWaitMs=\(Int(mapWait * 1000))") }
+        #endif
+        #if BENCH
+        print("PRFBENCH mapCopyMs=\(Int(mapCopyTime * 1000)) mapBackgroundMs=\(Int(mapBackgroundTime * 1000)) overlayMs=\(Int(overlayTime * 1000)) mediaMs=\(Int(mediaTime * 1000)) photoMs=\(Int(photoTime * 1000)) attributionMs=\(Int(attributionTime * 1000))")
+        mapCopyTime = 0
+        mapBackgroundTime = 0
+        overlayTime = 0
+        mediaTime = 0
+        photoTime = 0
+        attributionTime = 0
         #endif
         mapWait = 0
         mapCount = 0
@@ -758,7 +775,14 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         UIGraphicsPushContext(context)
         defer { UIGraphicsPopContext() }
         let bounds = CGRect(origin: .zero, size: size)
+        #if BENCH
+        let mapBackgroundStart = ProcessInfo.processInfo.systemUptime
+        let mapCopyStart = ProcessInfo.processInfo.systemUptime
+        #endif
         let wroteMap = fixedBackground == nil && copyViewport(to: buffer)
+        #if BENCH
+        mapCopyTime += ProcessInfo.processInfo.systemUptime - mapCopyStart
+        #endif
         if !wroteMap {
             backgroundColor.setFill()
             UIRectFill(bounds)
@@ -783,6 +807,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         } else if mapView?.drawHierarchy(in: bounds, afterScreenUpdates: true) == true, cameraReady, keepBackground {
             fixedBackground = context.makeImage().map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
         }
+        #if BENCH
+        mapBackgroundTime += ProcessInfo.processInfo.systemUptime - mapBackgroundStart
+        #endif
         #if DEBUG && targetEnvironment(simulator)
         if let story {
             drawStickman(minute: minute, videoSeconds: videoSeconds)
@@ -790,6 +817,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             drawAttribution()
             return
         }
+        #endif
+        #if BENCH
+        let overlayStart = ProcessInfo.processInfo.systemUptime
         #endif
         if let overlay, let projectedMap {
             let rect = projectedRect
@@ -804,6 +834,11 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         } else {
             drawStickman(minute: minute, videoSeconds: videoSeconds)
         }
+        #if BENCH
+        overlayTime += ProcessInfo.processInfo.systemUptime - overlayStart
+        let mediaStart = ProcessInfo.processInfo.systemUptime
+        let photoStart = mediaStart
+        #endif
         if let photo, let inserts = photoInserts, inserts.photos.indices.contains(photo.index), let image = photoImages[photo.index] {
             let item = inserts.photos[photo.index]
             MapHomeVideoPhotoInserts.drawCard(image, caption: item.caption, progress: photo.progress, size: size)
@@ -820,8 +855,18 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                   let stamp = TravelArrivalStamps.stamp(at: date, arrivals: stamps.arrivals) {
             TravelArrivalStampDrawing.draw(stamp, in: bounds)
         }
+        #if BENCH
+        photoTime += ProcessInfo.processInfo.systemUptime - photoStart
+        #endif
         caption?.draw(size: size)
+        #if BENCH
+        let attributionStart = ProcessInfo.processInfo.systemUptime
+        #endif
         drawAttribution()
+        #if BENCH
+        attributionTime += ProcessInfo.processInfo.systemUptime - attributionStart
+        mediaTime += ProcessInfo.processInfo.systemUptime - mediaStart
+        #endif
     }
 
     /// 프레임의 위치가 200m쯤(0.002도) 넘게 벌어지면 이동이 있는 것으로 본다.

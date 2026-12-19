@@ -6,6 +6,7 @@ import VideoToolbox
 @preconcurrency import Photos
 @preconcurrency import MapLibre
 import SwiftUI
+import TaptionDayEngine
 import TaptionPlanStore
 import UIKit
 
@@ -330,15 +331,51 @@ struct MapHomeVideoPhotoInserts {
 
     static let hold = 0.22...0.82
 
+    /// 영상 버퍼는 BGRA·불투명하다. 검은 반투명 막과 같은 RGB 감쇠를 제자리에서 처리한다.
+    static func darkenBitmap(_ context: CGContext, opacity: CGFloat) -> Bool {
+        let opacity = min(1, max(0, opacity))
+        if opacity == 0 { return true }
+        guard let data = context.data, context.bitsPerPixel == 32,
+              context.alphaInfo == .premultipliedFirst,
+              context.bitmapInfo.contains(.byteOrder32Little) else { return false }
+        var source = vImage_Buffer(data: data, height: vImagePixelCount(context.height),
+                                   width: vImagePixelCount(context.width), rowBytes: context.bytesPerRow)
+        var destination = source
+        let factor = Int16(((1 - opacity) * 256).rounded())
+        let matrix: [Int16] = [factor, 0, 0, 0,
+                               0, factor, 0, 0,
+                               0, 0, factor, 0,
+                               0, 0, 0, 256]
+        return matrix.withUnsafeBufferPointer { coefficients in
+            vImageMatrixMultiply_ARGB8888(&source, &destination, coefficients.baseAddress!, 256,
+                                          nil, nil, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+        }
+    }
+
     /// 사진 카드 한 장. 오른쪽에서 들어와 가운데 머물다 왼쪽으로 나간다.
     @MainActor
     static func drawCard(_ image: UIImage, caption: String, progress: Double, size: CGSize) {
         guard image.size.width > 0, image.size.height > 0, let context = UIGraphicsGetCurrentContext() else { return }
+        #if BENCH
+        let cardStart = ProcessInfo.processInfo.systemUptime
+        #endif
         func ease(_ value: Double) -> Double { 1 - pow(1 - min(1, max(0, value)), 3) }
         let enter = ease(progress / hold.lowerBound)
         let leave = ease((progress - hold.upperBound) / (1 - hold.upperBound))
-        UIColor.black.withAlphaComponent(0.3 * (enter - leave)).setFill()
-        UIRectFillUsingBlendMode(CGRect(origin: .zero, size: size), .normal)
+        let dimAlpha = CGFloat(0.3 * (enter - leave))
+        let dimRect = CGRect(origin: .zero, size: size)
+        #if BENCH
+        let useOldDim = PerfBenchBefore.has("cardDimUIKit")
+        #else
+        let useOldDim = false
+        #endif
+        if useOldDim || !darkenBitmap(context, opacity: dimAlpha) {
+            UIColor.black.withAlphaComponent(dimAlpha).setFill()
+            UIRectFillUsingBlendMode(dimRect, .normal)
+        }
+        #if BENCH
+        let dimEnd = ProcessInfo.processInfo.systemUptime
+        #endif
         let ratio = min(size.width * 0.84 / image.size.width, size.height * 0.56 / image.size.height)
         let card = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
         let offset = (1 - enter) * size.width - leave * size.width
@@ -353,7 +390,13 @@ struct MapHomeVideoPhotoInserts {
         UIBezierPath(roundedRect: border, cornerRadius: 12).fill()
         context.setShadow(offset: .zero, blur: 0, color: nil)
         UIBezierPath(roundedRect: frame, cornerRadius: 8).addClip()
+        #if BENCH
+        let photoStart = ProcessInfo.processInfo.systemUptime
+        #endif
         image.draw(in: frame)
+        #if BENCH
+        let photoEnd = ProcessInfo.processInfo.systemUptime
+        #endif
         context.restoreGState()
         guard !caption.isEmpty else { return }
         let paragraph = NSMutableParagraphStyle()
@@ -376,6 +419,10 @@ struct MapHomeVideoPhotoInserts {
                 .foregroundColor: UIColor.white.withAlphaComponent(enter - leave),
             ]
         )
+        #if BENCH
+        let cardEnd = ProcessInfo.processInfo.systemUptime
+        print("PRFBENCH card dimMs=\(Int((dimEnd - cardStart) * 1000)) borderMs=\(Int((photoStart - dimEnd) * 1000)) imageMs=\(Int((photoEnd - photoStart) * 1000)) captionMs=\(Int((cardEnd - photoEnd) * 1000))")
+        #endif
     }
 }
 

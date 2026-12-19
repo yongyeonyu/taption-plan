@@ -1,4 +1,5 @@
 import CoreLocation
+import UIKit
 import XCTest
 import TaptionPlanStore
 import TaptionLedgerCore
@@ -10,6 +11,21 @@ final class PlaybackVideoTimelineTests: XCTestCase {
     private let dayStart = Calendar.autoupdatingCurrent.startOfDay(
         for: Date(timeIntervalSince1970: 1_750_000_000)
     )
+
+    func testPhotoCardDimKeepsAlphaAndDarkensAllColorChannels() throws {
+        var pixels: [UInt8] = [20, 40, 80, 255, 100, 50, 10, 255]
+        try pixels.withUnsafeMutableBytes { bytes in
+            let context = try XCTUnwrap(CGContext(
+                data: bytes.baseAddress, width: 2, height: 1, bitsPerComponent: 8,
+                bytesPerRow: 8, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+            ))
+            XCTAssertTrue(MapHomeVideoPhotoInserts.darkenBitmap(context, opacity: 0.25))
+        }
+        for (actual, expected) in zip(pixels, [15, 30, 60, 255, 75, 38, 8, 255]) {
+            XCTAssertLessThanOrEqual(abs(Int(actual) - expected), 1)
+        }
+    }
 
     func testSaveValidatesAfterPermissionAndWritesOnlyOnce() async throws {
         var calls: [String] = []
