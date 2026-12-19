@@ -60,6 +60,27 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check BYOA SDK access
+        env:
+          SDK_REPOSITORY: ${{ vars.BOKKI_BYOA_SDK_REPO }}
+          SDK_READ_TOKEN: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+        run: |
+          if [ -z "$SDK_REPOSITORY" ] || [ -z "$SDK_READ_TOKEN" ]; then
+            echo 'BYOA SDK 전용 저장소와 읽기 권한이 필요합니다.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.BOKKI_BYOA_SDK_REPO }}
+          ref: fe08c2fc8e790b39c65397a39771f3d3676061f7
+          token: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+          path: .byoa-sdk
+          persist-credentials: false
+      - name: Link pinned BYOA SDK
+        run: |
+          test "$(git -C .byoa-sdk rev-parse HEAD)" = fe08c2fc8e790b39c65397a39771f3d3676061f7
+          test -f .byoa-sdk/Package.swift
+          ln -s "$GITHUB_WORKSPACE/.byoa-sdk" "$GITHUB_WORKSPACE/../BOKKI BYOA"
       - name: Build app (Debug, generic iOS)
         run: |
           xcodebuild build -project TaptionPlan.xcodeproj -scheme TaptionPlan \
@@ -94,6 +115,27 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath ../../build/WKTDD -skipPackagePluginValidation \
             COMPILER_INDEX_STORE_ENABLE=NO
+      - name: Check BYOA SDK access
+        env:
+          SDK_REPOSITORY: ${{ vars.BOKKI_BYOA_SDK_REPO }}
+          SDK_READ_TOKEN: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+        run: |
+          if [ -z "$SDK_REPOSITORY" ] || [ -z "$SDK_READ_TOKEN" ]; then
+            echo 'BYOA SDK 전용 저장소와 읽기 권한이 필요합니다.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.BOKKI_BYOA_SDK_REPO }}
+          ref: fe08c2fc8e790b39c65397a39771f3d3676061f7
+          token: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+          path: .byoa-sdk
+          persist-credentials: false
+      - name: Link pinned BYOA SDK
+        run: |
+          test "$(git -C .byoa-sdk rev-parse HEAD)" = fe08c2fc8e790b39c65397a39771f3d3676061f7
+          test -f .byoa-sdk/Package.swift
+          ln -s "$GITHUB_WORKSPACE/.byoa-sdk" "$GITHUB_WORKSPACE/../BOKKI BYOA"
       - name: Test app (unit tests)
         env:
           TZ: Asia/Seoul
