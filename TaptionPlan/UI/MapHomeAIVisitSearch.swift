@@ -81,16 +81,28 @@ struct VisitChatPreview: View {
                     if bench {
                         let template = samples
                         samples.removeAll(keepingCapacity: true)
-                        for offset in 1...3 {
+                        let rowArgument = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("-benchDateRows=") }
+                        let rows = rowArgument.flatMap { Int($0.dropFirst("-benchDateRows=".count)) } ?? 420
+                        guard (420...5_760).contains(rows) else { return }
+                        let daysArgument = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("-benchDateDays=") }
+                        let offsets = daysArgument.map {
+                            $0.dropFirst("-benchDateDays=".count).split(separator: ",").compactMap { Int($0) }
+                        } ?? [1, 2, 3]
+                        guard offsets.count == 3, offsets.allSatisfy({ (1...365).contains($0) }),
+                              Set(offsets).count == offsets.count else { return }
+                        samples.reserveCapacity(rows * offsets.count)
+                        MapHomePerfBench.emit("fixture", ["rows_per_day": Double(rows), "days": Double(offsets.count)])
+                        for offset in offsets {
                             guard let date = calendar.date(byAdding: .day, value: -offset, to: anchor),
-                                  let base = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: date) else { return }
-                            for index in 0..<420 {
+                                  let base = calendar.date(bySettingHour: rows == 5_760 ? 0 : 10, minute: 0, second: 0, of: date) else { return }
+                            for index in 0..<rows {
                                 let phase = index % 80
                                 samples.append(SensorReading(timestamp: base.addingTimeInterval(Double(index * 15)),
-                                    point: template[min(phase, 80 - phase)].point, speedMetersPerSecond: 1.6, stepCount: index * 25))
+                                    point: template[min(phase, 80 - phase)].point, speedMetersPerSecond: 1.6,
+                                    stepCount: rows == 5_760 ? index * 3 : index * 25))
                             }
                             data.actuals.append(ActualRecord(planID: nil, title: "시험 산책", categoryID: "exercise",
-                                startedAt: base, endedAt: base.addingTimeInterval(6300), source: .appleWatch, createdAt: base))
+                                startedAt: base, endedAt: base.addingTimeInterval(Double(rows * 15)), source: .appleWatch, createdAt: base))
                         }
                     } else {
                         data.actuals = [ActualRecord(planID: nil, title: "시험 산책", categoryID: "exercise",

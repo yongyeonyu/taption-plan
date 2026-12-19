@@ -267,12 +267,16 @@ final class ShortClipReader {
             let asset = try await source(id)
             duration = try await asset.load(.duration).seconds
             guard duration.isFinite, duration > 0 else { throw PhotoServiceError.imageUnavailable }
-            if let tracks = try? await asset.loadTracks(withMediaType: .video), tracks.count == 1,
-               let track = tracks.first,
-               let minimum = try? await track.load(.minFrameDuration) {
-                let seconds = CMTimeGetSeconds(minimum)
-                // 가변 프레임률도 트랙의 최소 프레임 간격 안에서만 다시 쓴다.
-                reuseWindow = seconds.isFinite && seconds > 0 ? seconds * 0.8 : 0
+            if let tracks = try? await asset.loadTracks(withMediaType: .video),
+               tracks.count == 1, let track = tracks.first {
+                do {
+                    let minimum = try await track.load(.minFrameDuration)
+                    let seconds = CMTimeGetSeconds(minimum)
+                    // 가변 프레임률도 트랙의 최소 프레임 간격 안에서만 다시 쓴다.
+                    reuseWindow = seconds.isFinite && seconds > 0 ? seconds * 0.8 : 0
+                } catch {
+                    reuseWindow = 0
+                }
             }
             let reader = AVAssetImageGenerator(asset: asset)
             reader.appliesPreferredTrackTransform = true
