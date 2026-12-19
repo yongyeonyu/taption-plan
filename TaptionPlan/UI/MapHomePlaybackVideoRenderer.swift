@@ -474,6 +474,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     private var mapCopyTime = 0.0
     private var mapBackgroundTime = 0.0
     private var overlayTime = 0.0
+    private var overlayRouteTime = 0.0
+    private var overlayStickmanTime = 0.0
+    private var overlayLabelTime = 0.0
     private var mediaTime = 0.0
     private var photoTime = 0.0
     private var attributionTime = 0.0
@@ -596,9 +599,13 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         #endif
         #if BENCH
         print("PRFBENCH mapCopyMs=\(Int(mapCopyTime * 1000)) mapBackgroundMs=\(Int(mapBackgroundTime * 1000)) overlayMs=\(Int(overlayTime * 1000)) mediaMs=\(Int(mediaTime * 1000)) photoMs=\(Int(photoTime * 1000)) attributionMs=\(Int(attributionTime * 1000))")
+        print("PRFBENCH overlayRouteMs=\(Int(overlayRouteTime * 1000)) overlayStickmanMs=\(Int(overlayStickmanTime * 1000)) overlayLabelMs=\(Int(overlayLabelTime * 1000))")
         mapCopyTime = 0
         mapBackgroundTime = 0
         overlayTime = 0
+        overlayRouteTime = 0
+        overlayStickmanTime = 0
+        overlayLabelTime = 0
         mediaTime = 0
         photoTime = 0
         attributionTime = 0
@@ -829,8 +836,20 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 return CGPoint(x: rect.midX + delta.x * ratio, y: rect.midY + delta.y * ratio)
             }
             overlay.drawBelowMarker(atSecond: videoSeconds, project: project, size: size, context: context)
+            #if BENCH
+            let routeEnd = ProcessInfo.processInfo.systemUptime
+            #endif
             drawOverlayStickman(overlay, project: project, videoSeconds: videoSeconds)
+            #if BENCH
+            let stickmanEnd = ProcessInfo.processInfo.systemUptime
+            #endif
             overlay.drawAboveMarker(atSecond: videoSeconds, size: size)
+            #if BENCH
+            let labelEnd = ProcessInfo.processInfo.systemUptime
+            overlayRouteTime += routeEnd - overlayStart
+            overlayStickmanTime += stickmanEnd - routeEnd
+            overlayLabelTime += labelEnd - stickmanEnd
+            #endif
         } else {
             drawStickman(minute: minute, videoSeconds: videoSeconds)
         }
