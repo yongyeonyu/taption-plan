@@ -458,6 +458,7 @@ enum MapHomePerfBench {
                 #endif
                 stage("date_selected")
                 actions.selectDaysAgo(days, dateAnchor)
+                stage("date_selection_returned")
                 await Task.yield()
                 await waitUntil(timeout: 20, actions.isDayLoaded)
                 guard actions.isDayLoaded() else {

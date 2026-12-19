@@ -182,6 +182,9 @@ extension AppModel {
         }
         let sourceRevision = dayProjectionRevision
         if let dayLoadCoordinator {
+            #if BENCH || (DEBUG && targetEnvironment(simulator))
+            MapHomePerfBench.stage("snapshot_begin")
+            #endif
             let span = daySpan(containing: date)
             let zone = TimeZone.current.identifier
             let cached = daySourceFingerprintCache.value(for: span.start)
@@ -209,8 +212,14 @@ extension AppModel {
             guard !Task.isCancelled, acceptsDataMutation(), zone == TimeZone.current.identifier else { return empty() }
             let source = await Self.indexedDaySource(input, in: span, repository: repository,
                                                      cachedFingerprint: fingerprintHint)
+            #if BENCH || (DEBUG && targetEnvironment(simulator))
+            MapHomePerfBench.stage("snapshot_source_ready")
+            #endif
             let fingerprint = source.fingerprint
             let stamp = await marker
+            #if BENCH || (DEBUG && targetEnvironment(simulator))
+            MapHomePerfBench.stage("snapshot_stamp_ready")
+            #endif
             guard !Task.isCancelled, acceptsDataMutation(), zone == TimeZone.current.identifier else { return empty() }
             if sourceRevision == dayProjectionRevision, cached?.revision != sourceRevision {
                 daySourceFingerprintCache.insert((sourceRevision, fingerprint), for: span.start)
@@ -234,6 +243,9 @@ extension AppModel {
                 readStamp: stamp,
                 forceReload: forceReload || refreshRawReadings
             )
+            #if BENCH || (DEBUG && targetEnvironment(simulator))
+            MapHomePerfBench.stage("snapshot_coordinator_ready")
+            #endif
             return acceptsDataMutation() && PlanDayDataSnapshot.keepsLoadedSnapshot(
                 loaded, currentRevision: dayProjectionRevision) ? loaded : empty()
         }
