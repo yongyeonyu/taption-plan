@@ -5554,6 +5554,16 @@ final class MapHomeStartupCameraTests: XCTestCase {
 
 @MainActor
 final class MapHomePerformanceHelperTests: XCTestCase {
+    func testHistoricalGroupClearsPreviousRouteBeforeAsyncRefresh() async {
+        let memo = MapHomeStaleWhileRevalidate<Int, Int, [Int]>()
+        XCTAssertEqual(memo.value(group: 1, step: 1) { [1] }, [1])
+        let published = expectation(description: "새 날짜 경로 적용")
+        memo.onFresh = { if $0 == [2] { published.fulfill() } }
+        XCTAssertEqual(memo.value(group: 2, step: 1, placeholder: []) { [2] }, [])
+        await fulfillment(of: [published], timeout: 2)
+        XCTAssertEqual(memo.value(group: 2, step: 1) { [99] }, [2])
+    }
+
     func testRapidStepChangeCancelsOldWorkAndPublishesLatest() async {
         let memo = MapHomeStaleWhileRevalidate<Int, Int, [Int]>()
         let started = expectation(description: "이전 계산 시작")

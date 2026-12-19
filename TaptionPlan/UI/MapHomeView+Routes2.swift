@@ -779,7 +779,9 @@ extension MapHomeView {
         }
         return subwayOverlayDerived.value(
             group: readingsSignature(sourceRevision: dayData?.sourceRevision),
-            step: cutoffMinute
+            step: cutoffMinute,
+            placeholder: calendar.isDateInToday(dayStart) ? nil : [],
+            onReset: { mapRenderCache.invalidateRouteBounds() }
         ) {
             MapHomeSubwayRouteOverlayEngine.overlays(
                 travel: travel,
