@@ -2198,7 +2198,7 @@ final class TaptionPlanVisitUITests: XCTestCase {
         shot.lifetime = .keepAlways
         shot.name = "visit-editor"
         add(shot)
-        if export != nil {
+        if let export {
             let picker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "메모·결제·말풍선 추가")).firstMatch
             XCTAssertTrue(picker.waitForExistence(timeout: 5))
             picker.tap()
@@ -2226,6 +2226,10 @@ final class TaptionPlanVisitUITests: XCTestCase {
             XCTAssertEqual(summary.value as? String, "1")
             app.buttons["영상 만들기"].tap()
             XCTAssertTrue(app.staticTexts["시험 영상 저장 완료"].firstMatch.waitForExistence(timeout: 900))
+            let movie = URL(fileURLWithPath: export, isDirectory: true).appendingPathComponent("visit.mp4")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: movie.path), "완성된 영상 파일이 있어야 한다")
+            let byteCount = (try FileManager.default.attributesOfItem(atPath: movie.path)[.size] as? NSNumber)?.intValue ?? 0
+            XCTAssertGreaterThan(byteCount, 500_000, "완성된 영상에 실제 프레임이 있어야 한다")
             let saved = XCTAttachment(screenshot: app.screenshot())
             saved.lifetime = .keepAlways
             saved.name = "visit-export"
