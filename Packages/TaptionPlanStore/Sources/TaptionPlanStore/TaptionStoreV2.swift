@@ -309,25 +309,6 @@ public actor TaptionStoreV2 {
         return conflicts
     }
 
-    /// 기록이 있는 현지 날짜마다 첫·마지막 시각 범위.
-    /// 저장된 `day`가 지금 달력과 어긋나면(시간대 이동) 조용히 넘기지 않고 센다. 정확한 행 수는 `dayDrift()`가 센다.
-    public func dayRanges() throws -> [ClosedRange<Date>] {
-        let db = try scanHandle()
-        let statement = try prepare(db, "SELECT day, MIN(ts), MAX(ts) FROM readings GROUP BY day ORDER BY day")
-        defer { sqlite3_finalize(statement) }
-        var ranges: [ClosedRange<Date>] = []
-        var driftedDays = 0
-        while try nextRow(db, statement) {
-            let stored = Int(sqlite3_column_int64(statement, 0))
-            let lower = Date(timeIntervalSince1970: sqlite3_column_double(statement, 1))
-            let upper = Date(timeIntervalSince1970: sqlite3_column_double(statement, 2))
-            if TaptionReadingRowCodec.dayNumber(for: lower, calendar: calendar) != stored { driftedDays += 1 }
-            ranges.append(lower...max(lower, upper))
-        }
-        TaptionStoreQualityLedger.shared.recordDayDrift(days: driftedDays, rows: nil)
-        return ranges
-    }
-
     private func loadReadings(
         where condition: String,
         bindings: [TaptionReadingRowCodec.Value],

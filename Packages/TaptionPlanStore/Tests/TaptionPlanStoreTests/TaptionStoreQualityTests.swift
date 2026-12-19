@@ -158,6 +158,69 @@ final class TaptionStoreQualityTests: XCTestCase {
         XCTAssertEqual(TaptionStoreQualityLedger.shared.snapshot().driftedDays, 1)
     }
 
+    func testDayRangesFollowCurrentTimeZoneAndSkipEmptyDays() async throws {
+        let utcCalendar = calendar(secondsFromGMT: 0)
+        let store = try TaptionStoreV2(url: storeURL, calendar: utcCalendar)
+        func time(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+            utcCalendar.date(from: DateComponents(year: 2026, month: 1, day: day,
+                                                  hour: hour, minute: minute))!
+        }
+        let lateFirst = time(1, 23, 50)
+        let earlySecond = time(2, 0, 10)
+        let later = time(4, 0, 10)
+        try execute("""
+            INSERT INTO readings (id, ts, day) VALUES
+            (x'00000000000000000000000000000001', \(lateFirst.timeIntervalSince1970), 20260101),
+            (x'00000000000000000000000000000002', \(earlySecond.timeIntervalSince1970), 20260102),
+            (x'00000000000000000000000000000003', \(later.timeIntervalSince1970), 20260104)
+            """)
+        let seoul = try TaptionStoreV2(url: storeURL, calendar: calendar(secondsFromGMT: 9 * 3_600))
+        let mergedRanges = try await seoul.dayRanges()
+        XCTAssertEqual(mergedRanges, [lateFirst...earlySecond, later...later])
+        XCTAssertEqual(TaptionStoreQualityLedger.shared.snapshot().driftedDays, 1)
+        let firstCount = try await store.readingCount()
+        XCTAssertEqual(firstCount, 3)
+
+        try execute("DELETE FROM readings")
+        let earlyFirst = time(1, 0, 10)
+        try execute("""
+            INSERT INTO readings (id, ts, day) VALUES
+            (x'00000000000000000000000000000004', \(earlyFirst.timeIntervalSince1970), 20260101),
+            (x'00000000000000000000000000000005', \(lateFirst.timeIntervalSince1970), 20260101)
+            """)
+        let pacific = try TaptionStoreV2(url: storeURL, calendar: calendar(secondsFromGMT: -8 * 3_600))
+        let splitRanges = try await pacific.dayRanges()
+        XCTAssertEqual(splitRanges, [earlyFirst...earlyFirst, lateFirst...lateFirst])
+        XCTAssertEqual(TaptionStoreQualityLedger.shared.snapshot().driftedDays, 1)
+        let secondCount = try await store.readingCount()
+        XCTAssertEqual(secondCount, 2)
+    }
+
+    func testDayRangesAcrossDaylightSavingChange() async throws {
+        let utcCalendar = calendar(secondsFromGMT: 0)
+        _ = try TaptionStoreV2(url: storeURL, calendar: utcCalendar)
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let start = try XCTUnwrap(local.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        let next = try XCTUnwrap(local.date(byAdding: .day, value: 1, to: start))
+        XCTAssertEqual(next.timeIntervalSince(start), 23 * 3_600)
+        let early = start.addingTimeInterval(1_800)
+        let late = next.addingTimeInterval(-1_800)
+        let following = next.addingTimeInterval(1_800)
+        func storedDay(_ date: Date) -> Int {
+            TaptionReadingRowCodec.dayNumber(for: date, calendar: utcCalendar)
+        }
+        try execute("""
+            INSERT INTO readings (id, ts, day) VALUES
+            (x'00000000000000000000000000000011', \(early.timeIntervalSince1970), \(storedDay(early))),
+            (x'00000000000000000000000000000012', \(late.timeIntervalSince1970), \(storedDay(late))),
+            (x'00000000000000000000000000000013', \(following.timeIntervalSince1970), \(storedDay(following)))
+            """)
+        let store = try TaptionStoreV2(url: storeURL, calendar: local)
+        let ranges = try await store.dayRanges()
+        XCTAssertEqual(ranges, [early...late, following...following])
+    }
+
     // MARK: 원장
 
     func testResetClearsEveryCounter() {

@@ -54,6 +54,12 @@ struct TaptionStoreScanIndexTests {
         let days = try await store.queryPlanForTesting("SELECT day, MIN(ts), MAX(ts) FROM readings GROUP BY day ORDER BY day")
         #expect(days.contains("readings_day_ts"))
         #expect(!days.contains("TEMP B-TREE"))
+        let currentDays = try await store.queryPlanForTesting("""
+            SELECT
+                (SELECT ts FROM readings WHERE ts >= 1 AND ts < 2 ORDER BY ts LIMIT 1),
+                (SELECT ts FROM readings WHERE ts >= 1 AND ts < 2 ORDER BY ts DESC LIMIT 1)
+            """)
+        #expect(currentDays.contains("readings_ts"))
         let raw = try await store.queryPlanForTesting("SELECT MIN(ts), MAX(ts) FROM raw_events GROUP BY day ORDER BY day")
         #expect(raw.contains("raw_events_day_ts"))
     }

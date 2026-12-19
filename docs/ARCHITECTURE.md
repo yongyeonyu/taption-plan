@@ -236,7 +236,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - TDB1212A01 3 · 제품 코드에 시계를 주입해 고정 시간에 기대는 시험(`FeatureEngineTests+Sensors` 200~700ms, `TripShareLedgerTests` 1.3초)을 고친다. 앱 타입이 없는 시험은 패키지로, 공용 스텁(`Phase3RelayStub`)은 시험 도우미 패키지로 · 코드
 - TDB1212A01 12 · 합성 원본 생성 및 15개 재생 검사를 main/매일 CI에 연결(RPL1219A03). 로컬에서 생성 1건·재생 15건 통과. 원격 CI는 공용 BYOA 패키지 미공급으로 앱 시험 전 실패(CIB1220A01); 패키지 고정 버전 공급 뒤 재검증 · 검증 기록 `test.md`
 - PKG1212A01 A · 다중 타깃 파일 8개(1-3)를 패키지로. 먼저 `PlanRepository`·`TaptionStoreRepository`에서 위젯이 쓰는 부분만 자른다. 위젯·Watch·공유 확장 빌드를 모두 확인 · 코드
-- DPL1024A01 D5 · `readings.day`(`YYYYMMDD`)는 쓰기 시점 달력(`.autoupdatingCurrent`)의 파생값이라 시간대를 옮기면 같은 순간이 다른 `day`로 들어가 백업 날짜 범위가 겹치거나 빈다(읽기는 `ts` 기준이라 지도는 무사) · 코드(형식이 바뀌면 대표 결정)
+- DPL1024A01 D5 · 저장 시점의 `readings.day`와 현재 현지 날짜가 다른 경우에도 `dayRanges()`가 `ts` 인덱스로 현재 날짜별 범위를 구하도록 수정했다(DPL1220A01). 원본·백업 형식은 그대로이며 저장 날짜 불일치 진단도 유지한다 · 완료 근거 `test.md` DPL1220A01
 - AIX1114A01·PKG1114A10·PKG1114A19·RMN1114A25 · AI 코드 패키지 이동의 나머지(`docs/AI_SERVER_PLAN.md`, 호스트 프로토콜·`TaptionAssistantUI`) · 코드, 대표 결정(P9 전 줄 수 기준선 승인)
 - PRF1213A08 · 대기 전체 CPU 2,203ms/10초(합격선 1,500). 남은 몫은 집 화랑이·하늘 24fps 그리기이고 모양을 지키며 줄일 큰 몫이 없다 · 대표 결정(프레임 수를 줄일지, 합격선을 고칠지)
 
