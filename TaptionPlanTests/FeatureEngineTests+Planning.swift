@@ -1218,6 +1218,19 @@ extension FeatureEngineTests {
         XCTAssertNil(TaptionDeepLink(url: URL(string: "taptionplan://unknown")!))
     }
 
+    func testBYOAConnectLinkOnlyMatchesSettingsEntry() {
+        XCTAssertTrue(PlanBYOAConnectLink.matches(URL(string: "bokki-byoa-plan://connect")!))
+        for address in [
+            "bokki-byoa-plan://connect/approve",
+            "bokki-byoa-plan://connect?mode=preview",
+            "bokki-byoa-plan://connect#action",
+            "bokki-byoa-plan://other",
+            "taptionplan://connect"
+        ] {
+            XCTAssertFalse(PlanBYOAConnectLink.matches(URL(string: address)!), address)
+        }
+    }
+
     /// 시간대를 박은 알림은 기기 시간대가 바뀌어도 같은 순간에 울린다(DBG1212A02).
     func testPlanReminderTriggerKeepsTheSameInstantAcrossTimeZones() throws {
         var seoul = Calendar(identifier: .gregorian)

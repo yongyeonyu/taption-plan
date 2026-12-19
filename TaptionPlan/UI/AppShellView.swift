@@ -37,6 +37,8 @@ struct AppShellView: View {
     @State private var isBiometricAuthenticationInFlight = false
     @State private var biometricPromptInterruptedScene = false
     @State private var isFirstRunTutorialPending = false
+    @State private var pendingBYOASettingsOpen = false
+    @State private var isBYOASettingsPresented = false
 
     /// 사슬이 길면 타입 검사가 17초 걸려(ARC1103A01) 세 덩어리로 나눈다. 수식어 순서는 그대로다.
     private var appLifecycleContent: some View {
@@ -66,6 +68,11 @@ struct AppShellView: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $isBYOASettingsPresented) {
+            AssistantSettingsView(model: model, language: .current)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .appleWatchInstallPrompt(model: model, isBlocked: isFirstRunTutorialPending || isInitialLaunchOverlayVisible)
         .fullScreenCover(isPresented: firstRunTutorialBinding) {
             FirstRunTutorialView(model: model) { finishFirstRunTutorial() }
@@ -88,6 +95,15 @@ struct AppShellView: View {
         .onOpenURL { url in
             handleOpenURL(url)
         }
+        .onChange(of: isSecurityStateReady) { _, _ in presentPendingBYOASettingsIfReady() }
+        .onChange(of: isInitialLaunchOverlayVisible) { _, _ in presentPendingBYOASettingsIfReady() }
+        .onChange(of: isFirstRunTutorialPending) { _, _ in presentPendingBYOASettingsIfReady() }
+        .onChange(of: model.isPermissionOnboardingPresented) { _, _ in presentPendingBYOASettingsIfReady() }
+        .onChange(of: proAccess.grantsAccess) { _, _ in presentPendingBYOASettingsIfReady() }
+        .onChange(of: model.isAppLocked) { _, locked in
+            if locked { isBYOASettingsPresented = false }
+            else { presentPendingBYOASettingsIfReady() }
+        }
         .onReceive(
             NotificationCenter.default.publisher(
                 for: .taptionPlanOpenNotificationPlan
@@ -109,6 +125,7 @@ struct AppShellView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             handleScenePhaseChange(phase)
+            presentPendingBYOASettingsIfReady()
         }
     }
 
@@ -695,10 +712,24 @@ struct AppShellView: View {
     /// 스위치와 상관없이 항상 `AppModel`에 넘긴다. 화면을 옮기는 일은
     /// `MapHomeView`가 `pendingMapHomeRoute`를 소비하면서 한다.
     private func handleOpenURL(_ url: URL) {
+        if PlanBYOAConnectLink.matches(url) {
+            pendingBYOASettingsOpen = true
+            presentPendingBYOASettingsIfReady()
+            return
+        }
         Task { @MainActor in
             await model.bootstrap()
             await model.openDeepLink(url)
         }
+    }
+
+    private func presentPendingBYOASettingsIfReady() {
+        guard pendingBYOASettingsOpen, isSecurityStateReady, !model.isAppLocked,
+              proAccess.grantsAccess, !isInitialLaunchOverlayVisible,
+              !isFirstRunTutorialPending, !model.isPermissionOnboardingPresented,
+              scenePhase == .active else { return }
+        pendingBYOASettingsOpen = false
+        isBYOASettingsPresented = true
     }
 
     private func handlePlanNotification(_ notification: Notification) {
@@ -726,5 +757,11 @@ struct AppShellView: View {
         )
         // 처음 실행을 마치고 지도가 처음 보일 때 지도 보는 법을 한 번 띄운다(DRL1213A03).
         .firstOpenTip(.map, isOpen: !isFirstRunTutorialPending && !isInitialLaunchOverlayVisible && !model.isAppLocked)
+    }
+}
+
+enum PlanBYOAConnectLink {
+    static func matches(_ url: URL) -> Bool {
+        url.absoluteString == "bokki-byoa-plan://connect"
     }
 }

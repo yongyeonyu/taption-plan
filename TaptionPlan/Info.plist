@@ -38,6 +38,14 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
+			<string>com.taption.plan.byoa</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bokki-byoa-plan</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
 			<string>com.googleusercontent.apps</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
