@@ -583,7 +583,8 @@ struct MapHomeView: View {
         self.onInitialDataReady = onInitialDataReady
         _selectedScope = State(initialValue: .day)
         #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-visitMapPreview") {
+        if ProcessInfo.processInfo.arguments.contains("-visitMapPreview"),
+           !ProcessInfo.processInfo.arguments.contains("-benchHideChat") {
             _isAIChatPresented = State(initialValue: true)
             _aiChatInitialText = State(initialValue: "나 가람에 언제 갔냐고")
         }

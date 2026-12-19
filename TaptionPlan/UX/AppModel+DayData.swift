@@ -326,6 +326,48 @@ extension AppModel {
         return await lastDayPreview(for: date)
     }
 
+    func minuteHistoryPreview(for date: Date) async -> PlanDayDataSnapshot? {
+        guard isSceneActive, isBootstrapped, !isAppLocked, acceptsDataMutation(),
+              let sensorService else { return nil }
+        #if BENCH || (DEBUG && targetEnvironment(simulator))
+        MapHomePerfBench.stage("minute_preview_begin")
+        #endif
+        let selection = selectedDateRefreshGeneration
+        let deletion = dataDeletionGeneration
+        let revision = dayProjectionRevision
+        let readings: [SensorReading]
+        do {
+            guard let sampled = try await sensorService.archivedMinutePreviewReadings(in: daySpan(containing: date))
+            else { return nil }
+            readings = sampled
+        } catch { return nil }
+        guard !readings.isEmpty, !Task.isCancelled,
+              selection == selectedDateRefreshGeneration, deletion == dataDeletionGeneration,
+              revision == dayProjectionRevision, !isAppLocked,
+              Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: selectedDate) else { return nil }
+        #if BENCH || (DEBUG && targetEnvironment(simulator))
+        MapHomePerfBench.stage("minute_preview_sampled")
+        #endif
+        let source = await indexedDaySource(snapshot, for: date)
+        let worker = Task.detached(priority: .userInitiated) {
+            try PlanDayDataSnapshot.make(date: date, sourceRevision: revision, source: source,
+                sensorResult: SensorReadingsLoadResult(readings: readings, isComplete: false),
+                cancellationCheck: { try Task.checkCancellation() })
+        }
+        let preview: PlanDayDataSnapshot
+        do {
+            preview = try await withTaskCancellationHandler(operation: { try await worker.value },
+                onCancel: { worker.cancel() })
+        } catch { return nil }
+        guard !Task.isCancelled, selection == selectedDateRefreshGeneration,
+              deletion == dataDeletionGeneration, revision == dayProjectionRevision,
+              !isAppLocked, Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: selectedDate) else { return nil }
+        #if BENCH || (DEBUG && targetEnvironment(simulator))
+        MapHomePerfBench.stage("minute_preview_built")
+        #endif
+        return preview
+    }
+
     // MARK: 확정한 하루(지나간 날은 다시 계산하지 않는다)
 
     /// 확정한 하루 요약. 없으면 nil이고, 그때는 지금처럼 원본에서 계산한다.
@@ -525,10 +567,12 @@ extension AppModel {
         let rawRevision: UInt64
         let deletion: UInt64
         let zone: String
+        let minutePreview: Task<PlanDayDataSnapshot?, Never>?
         let task: Task<PlanDayDataSnapshot?, Never>
     }
 
     func cancelHistoryReadAhead() {
+        historyReadAhead?.minutePreview?.cancel()
         historyReadAhead?.task.cancel()
         historyReadAhead = nil
     }
@@ -559,15 +603,39 @@ extension AppModel {
             }
             return result
         }
+        #if DEBUG && targetEnvironment(simulator)
+        let excludesMinutePreview = ProcessInfo.processInfo.arguments.contains("-benchNoMinutePreview")
+        #else
+        let excludesMinutePreview = false
+        #endif
+        let minutePreview: Task<PlanDayDataSnapshot?, Never>? = excludesMinutePreview
+            || dayLoadCoordinator?.hasPreview(for: day) == true
+            ? nil : Task(priority: .utility) { @MainActor [weak self] in
+                await self?.minuteHistoryPreview(for: day)
+            }
         historyReadAhead = HistoryReadAhead(day: day, generation: generation,
             revision: dayProjectionRevision, rawRevision: rawDataRevision(for: day),
-            deletion: dataDeletionGeneration, zone: TimeZone.current.identifier, task: task)
+            deletion: dataDeletionGeneration, zone: TimeZone.current.identifier,
+            minutePreview: minutePreview, task: task)
+    }
+
+    func selectedMinuteHistoryPreview(for date: Date) async -> PlanDayDataSnapshot? {
+        guard let read = historyReadAhead,
+              Calendar.autoupdatingCurrent.isDate(read.day, inSameDayAs: date),
+              let task = read.minutePreview else { return nil }
+        let preview = await task.value
+        guard !Task.isCancelled, historyReadAhead?.generation == read.generation,
+              read.revision == dayProjectionRevision, read.deletion == dataDeletionGeneration,
+              read.zone == TimeZone.current.identifier, !isAppLocked,
+              Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: selectedDate) else { return nil }
+        return preview
     }
 
     func selectedHistorySnapshot(for date: Date) async -> PlanDayDataSnapshot? {
         guard let read = historyReadAhead, Calendar.autoupdatingCurrent.isDate(read.day, inSameDayAs: date) else { return nil }
         let snapshot = await read.task.value
         guard !Task.isCancelled, historyReadAhead?.task == read.task else { return nil }
+        read.minutePreview?.cancel()
         historyReadAhead = nil
         if let result = snapshot, !read.task.isCancelled, isSceneActive, !isAppLocked,
            read.generation == selectedDateRefreshGeneration, read.revision == dayProjectionRevision,

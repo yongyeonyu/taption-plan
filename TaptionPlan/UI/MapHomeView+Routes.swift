@@ -263,6 +263,17 @@ extension MapHomeView {
         #if BENCH || (DEBUG && targetEnvironment(simulator))
         MapHomePerfBench.stage("route_prepared")
         #endif
+        if isHistory, let minutePreview = await model.selectedMinuteHistoryPreview(for: date),
+           !Task.isCancelled,
+           Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) {
+            #if BENCH || (DEBUG && targetEnvironment(simulator))
+            MapHomePerfBench.stage("minute_preview_ready")
+            #endif
+            await refreshRouteReadings(for: date, preloadedDayData: minutePreview, isPreview: true)
+            #if BENCH || (DEBUG && targetEnvironment(simulator))
+            MapHomePerfBench.stage("minute_preview_applied")
+            #endif
+        }
         let mapCacheStartedAt = ProcessInfo.processInfo.systemUptime
         let cachedMapDay = await loadMapDayCache(for: date)
         let mapCacheDuration = ProcessInfo.processInfo.systemUptime

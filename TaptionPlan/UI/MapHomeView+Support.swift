@@ -140,7 +140,7 @@ extension MapHomeView {
                     .zIndex(MapHomeLayerPriority.loading)
             }
 
-            if isDayDataLoading {
+            if isDayDataLoading && !dayDataIsPreview {
                 HStack(spacing: 6) {
                     ProgressView()
                         .controlSize(.small)

@@ -47,4 +47,30 @@ struct TaptionStoreV2PackageTests {
         #expect(loaded == values)
         await store.close()
     }
+
+    @Test func readOnlyMinutePreviewKeepsRawRowsAndChangeStamp() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent(TaptionStoreV2.fileName)
+        let store = try TaptionStoreV2(url: url)
+        let start = Date(timeIntervalSince1970: 1_762_560_000)
+        let rows = (0..<1_020).map { index -> SensorReading in
+            var value = Self.reading(index + 1)
+            value.timestamp = start.addingTimeInterval(Double(index * 15))
+            return value
+        }
+        _ = try await store.upsertReadings(Array(rows.prefix(1_000)))
+        let reader = try TaptionStoreV2(readOnlyURL: url)
+        let end = start.addingTimeInterval(Double(rows.count * 15))
+        #expect(try await reader.minutePreviewReadings(from: start, to: end) == nil)
+        _ = try await store.upsertReadings(Array(rows.suffix(20)))
+        let before = try await store.changeStamp()
+        let preview = try #require(try await reader.minutePreviewReadings(from: start, to: end))
+        #expect(preview.map(\.id) == stride(from: 0, to: rows.count, by: 4).map { rows[$0].id })
+        #expect(try await store.readingCount() == rows.count)
+        #expect(try await store.changeStamp() == before)
+        await reader.close()
+        await store.close()
+    }
 }

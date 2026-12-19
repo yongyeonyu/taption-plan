@@ -436,6 +436,24 @@ actor SensorReadingArchive {
         try await readingsLoadResult(in: span)
     }
 
+    func minutePreviewReadings(in span: TimeSpan) async throws -> [SensorReading]? {
+        let generation = dataDeletionGeneration
+        let url = store.url
+        let start = span.start
+        let end = span.end
+        let worker = Task(priority: .userInitiated) {
+            let reader = try TaptionStoreV2(readOnlyURL: url)
+            return try await reader.minutePreviewReadings(from: start, to: end)
+        }
+        let readings = try await withTaskCancellationHandler(operation: {
+            try await worker.value
+        }, onCancel: {
+            worker.cancel()
+        })
+        try checkDataGeneration(generation)
+        return readings
+    }
+
     func backupDateRanges() async throws -> [ClosedRange<Date>] {
         let generation = dataDeletionGeneration
         let ranges = try await store.dayRanges()
@@ -966,6 +984,10 @@ final class AppleSensorDataService {
         in span: TimeSpan
     ) async throws -> (readings: [SensorReading], isComplete: Bool) {
         try await archive.routeReadingsLoadResult(in: span)
+    }
+
+    nonisolated func archivedMinutePreviewReadings(in span: TimeSpan) async throws -> [SensorReading]? {
+        try await archive.minutePreviewReadings(in: span)
     }
 
     func archivedReadings(

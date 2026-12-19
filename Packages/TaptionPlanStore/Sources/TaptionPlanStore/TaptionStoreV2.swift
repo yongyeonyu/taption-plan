@@ -101,6 +101,21 @@ public actor TaptionStoreV2 {
         )
     }
 
+    /// 지도 미리보기 전용 연결. 기존 파일만 읽고 스키마·파일 속성을 바꾸지 않는다.
+    public init(readOnlyURL url: URL, calendar: Calendar = TaptionStoreV2.localGregorianCalendar()) throws {
+        self.calendar = calendar
+        self.url = url
+        var handle: OpaquePointer?
+        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
+        guard sqlite3_open_v2(url.path, &handle, flags, nil) == SQLITE_OK, let handle else {
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "open failed"
+            if let handle { sqlite3_close_v2(handle) }
+            throw TaptionStoreV2Error.openFailed(message)
+        }
+        sqlite3_busy_timeout(handle, 5_000)
+        connection = TaptionSQLiteConnection(handle)
+    }
+
     /// 같은 연결의 쓰기와 다른 연결의 커밋을 함께 감지한다.
     public struct ChangeStamp: Equatable, Sendable {
         let local: Int64
@@ -154,6 +169,27 @@ public actor TaptionStoreV2 {
         let result = try loadReadings(
             where: "ts >= ? AND ts < ?",
             bindings: [.real(start.timeIntervalSince1970), .real(end.timeIntervalSince1970)]
+        )
+        if let failure = result.failures.first { throw failure }
+        return result.readings
+    }
+
+    /// 밀집한 과거 하루의 첫 화면에 쓸 분당 첫 표본. 원본 저장소는 수정하지 않는다.
+    public func minutePreviewReadings(from start: Date, to end: Date) throws -> [SensorReading]? {
+        let db = try handle()
+        let dense = try prepare(db, "SELECT 1 FROM readings WHERE ts >= ? AND ts < ? LIMIT 1 OFFSET 1000")
+        defer { sqlite3_finalize(dense) }
+        sqlite3_bind_double(dense, 1, start.timeIntervalSince1970)
+        sqlite3_bind_double(dense, 2, end.timeIntervalSince1970)
+        let denseResult = sqlite3_step(dense)
+        guard denseResult == SQLITE_ROW || denseResult == SQLITE_DONE else {
+            throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
+        }
+        guard denseResult == SQLITE_ROW else { return nil }
+        let result = try loadReadings(
+            where: "ts >= ? AND ts < ?",
+            bindings: [.real(start.timeIntervalSince1970), .real(end.timeIntervalSince1970)],
+            minutePreview: true
         )
         if let failure = result.failures.first { throw failure }
         return result.readings
@@ -294,15 +330,16 @@ public actor TaptionStoreV2 {
 
     private func loadReadings(
         where condition: String,
-        bindings: [TaptionReadingRowCodec.Value]
+        bindings: [TaptionReadingRowCodec.Value],
+        minutePreview: Bool = false
     ) throws -> (readings: [SensorReading], failures: [Error]) {
         let db = try handle()
         let names = TaptionReadingRowCodec.columns.map(\.name)
         let columnList = (["id", "ts", "day"] + names + ["extra"]).joined(separator: ", ")
-        let statement = try prepare(
-            db,
-            "SELECT \(columnList) FROM readings WHERE \(condition) ORDER BY ts, seq, id"
-        )
+        let sql = minutePreview
+            ? "SELECT \(columnList) FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY CAST(ts / 60 AS INTEGER) ORDER BY ts, seq, id) AS sample_rank FROM readings WHERE \(condition)) WHERE sample_rank = 1 ORDER BY ts, seq, id"
+            : "SELECT \(columnList) FROM readings WHERE \(condition) ORDER BY ts, seq, id"
+        let statement = try prepare(db, sql)
         defer { sqlite3_finalize(statement) }
         for (offset, value) in bindings.enumerated() {
             bind(statement, Int32(offset + 1), value)
@@ -311,6 +348,7 @@ public actor TaptionStoreV2 {
         var failures: [Error] = []
         var code = sqlite3_step(statement)
         while code == SQLITE_ROW {
+            if minutePreview { try Task.checkCancellation() }
             defer { code = sqlite3_step(statement) }
             var values: [TaptionReadingRowCodec.Value] = []
             for offset in 0..<names.count {

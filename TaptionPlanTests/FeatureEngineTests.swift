@@ -344,6 +344,37 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
     }
 
     @MainActor
+    func testMinuteHistoryPreviewFillsWithCompleteRawDay() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("minute-preview-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let archive = try SensorReadingArchive(fileURL: folder.appendingPathComponent("readings.jsonl"))
+        let day = Calendar.current.startOfDay(for: Date.now.addingTimeInterval(-10 * 86_400))
+        let start = day.addingTimeInterval(3_600)
+        let point = GeoPoint(latitude: 0.01, longitude: 0.02, altitude: 0,
+                             horizontalAccuracy: 5, verticalAccuracy: 5)
+        let rows = (0..<1_020).map { index in
+            SensorReading(timestamp: start.addingTimeInterval(Double(index * 15)), point: point,
+                          speedMetersPerSecond: 1, stepCount: index)
+        }
+        try await archive.append(rows)
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty),
+                             sensorService: AppleSensorDataService(archive: archive),
+                             cloudSyncService: nil, registersHealthBackgroundHandler: false)
+        model.isBootstrapped = true
+        model.isSceneActive = true
+        model.selectedDate = day
+        let preview = await model.selectedMinuteHistoryPreview(for: day)
+        XCTAssertEqual(preview?.readings.count, 255)
+        XCTAssertEqual(preview?.isComplete, false)
+        let complete = await model.selectedHistorySnapshot(for: day)
+        XCTAssertEqual(complete?.readings.count, rows.count)
+        XCTAssertEqual(complete?.isComplete, true)
+        let expired = await model.selectedMinuteHistoryPreview(for: day)
+        XCTAssertNil(expired)
+    }
+
+    @MainActor
     func testFinishedReadAheadIsConsumedOnceAndInvalidatedOnChange() async throws {
         let model = await makeActiveIntegrationModel()
         let ready = await model.waitForFullHistory()
