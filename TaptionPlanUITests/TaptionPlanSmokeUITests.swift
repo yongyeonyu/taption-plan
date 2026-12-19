@@ -208,6 +208,40 @@ final class TaptionPlanSmokeUITests: XCTestCase {
         #endif
     }
 
+    func testBYOAConnectLinkOpensPlanSettingsAfterSystemConfirmation() throws {
+        #if targetEnvironment(simulator)
+        guard ProcessInfo.processInfo.environment["PLAN_BYOA_LINK_PROMPT"] == "1" else {
+            throw XCTSkip("Plan 연결 링크 확인 창을 연 뒤 실행")
+        }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let plan = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        let alert = springboard.alerts.firstMatch
+        if alert.waitForExistence(timeout: 3) {
+            for _ in 0..<3 where plan.state != .runningForeground {
+                guard alert.exists else { break }
+                let open = alert.buttons["열기"].exists ? alert.buttons["열기"] : alert.buttons["Open"]
+                XCTAssertTrue(open.exists)
+                open.tap()
+                if plan.wait(for: .runningForeground, timeout: 12) { break }
+            }
+        }
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "byoa-link-after-confirmation"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        XCTAssertEqual(plan.state, .runningForeground)
+        let settings = plan.descendants(matching: .any)
+            .matching(identifier: "assistantPrivacyTrustLine").firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 90))
+        let settingsScreenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        settingsScreenshot.name = "byoa-plan-settings-visible"
+        settingsScreenshot.lifetime = .keepAlways
+        add(settingsScreenshot)
+        #else
+        throw XCTSkip("지정 시뮬레이터에서만 실행")
+        #endif
+    }
+
     func testManagerInstalledOpensLockedManager() throws {
         #if targetEnvironment(simulator)
         guard ProcessInfo.processInfo.environment["PLAN_MANAGER_INSTALLED"] == "1" else {
