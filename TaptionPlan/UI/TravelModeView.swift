@@ -310,11 +310,6 @@ struct TravelModeView: View {
         })
     }
 
-    private func today() -> String {
-        let parts = Calendar.autoupdatingCurrent.dateComponents([.year, .month, .day], from: .now)
-        return TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
-    }
-
     /// 처음 들어올 때: 오늘이 여행 기간이면 그 여행으로 바로 간다(대표 결정).
     private func enter(_ entries: [TravelTripDirectory.Entry]) {
         guard !didEnter else { return }

@@ -2,6 +2,11 @@ import SwiftUI
 import TaptionPlanStore
 
 extension TravelModeView {
+    func today() -> String {
+        let parts = Calendar.autoupdatingCurrent.dateComponents([.year, .month, .day], from: .now)
+        return TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
+    }
+
     func highlight(_ destination: TravelModeDestination?) -> Set<String> {
         guard let destination else { return [] }
         if let province = destination.province { return [province.code] }

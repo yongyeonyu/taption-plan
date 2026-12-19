@@ -301,7 +301,7 @@ enum MapHomePerfBench {
         let measureSearch: () async -> Void
         let isReady: () -> Bool
         let isLocked: () -> Bool
-        let selectDaysAgo: (Int) -> Void
+        let selectDaysAgo: (Int, Date) -> Void
         let isDayLoaded: () -> Bool
         let dayRowCount: () -> Int
         let setMinute: (Int?) -> Void
@@ -370,6 +370,10 @@ enum MapHomePerfBench {
     #endif
 
     static func run(_ actions: Actions) async {
+        guard let dateAnchor = benchmarkDateAnchor() else {
+            print("PRFBENCH failed invalid_date_anchor")
+            return
+        }
         let previousIdle = UIApplication.shared.isIdleTimerDisabled
         UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = previousIdle }
@@ -445,7 +449,7 @@ enum MapHomePerfBench {
                 RailProbe.shared.begin()
                 #endif
                 stage("date_selected")
-                actions.selectDaysAgo(days)
+                actions.selectDaysAgo(days, dateAnchor)
                 await Task.yield()
                 await waitUntil(timeout: 20, actions.isDayLoaded)
                 guard actions.isDayLoaded() else {
@@ -470,7 +474,7 @@ enum MapHomePerfBench {
         // 시간 끌기: 손가락으로 끌 때처럼 「끄는 중」을 켜고 화면 틱(16ms)마다 고른 분을 옮긴다(3초에 하루 왕복).
         // 사이드바의 손짓 판정만 거치지 않는다.
         if runs("scrub") {
-            actions.selectDaysAgo(1)
+            actions.selectDaysAgo(1, dateAnchor)
             await waitUntil(timeout: 20, actions.isDayLoaded)
             try? await Task.sleep(for: .seconds(4))
             for _ in 0..<3 {
@@ -524,7 +528,7 @@ enum MapHomePerfBench {
         // 하루 재생: 어제를 처음부터 끝까지(`playback` 줄은 재생이 끝날 때 구동기가 찍는다).
         if runs("playback") {
             for _ in 0..<(samples ? 1 : 3) {
-                actions.selectDaysAgo(1)
+                actions.selectDaysAgo(1, dateAnchor)
                 await waitUntil(timeout: 20, actions.isDayLoaded)
                 try? await Task.sleep(for: .seconds(8))
                 if samples { MapHomeBenchSampler.shared.start() }
@@ -535,7 +539,7 @@ enum MapHomePerfBench {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
-        actions.selectDaysAgo(0)
+        actions.selectDaysAgo(0, dateAnchor)
         try? await Task.sleep(for: .seconds(3))
         let memory = footprintMB()
         emit("memory", ["footprint_mb": memory.now, "peak_mb": memory.peak])
@@ -582,6 +586,14 @@ enum MapHomePerfBench {
         guard result == KERN_SUCCESS else { return (-1, -1) }
         return (Double(info.phys_footprint) / 1_048_576, Double(info.ledger_phys_footprint_peak) / 1_048_576)
     }
+}
+
+private func benchmarkDateAnchor() -> Date? {
+    guard let argument = ProcessInfo.processInfo.arguments
+        .first(where: { $0.hasPrefix("-benchDateAnchorEpoch=") }) else { return .now }
+    let text = argument.dropFirst("-benchDateAnchorEpoch=".count)
+    guard let epoch = TimeInterval(text), epoch.isFinite else { return nil }
+    return Date(timeIntervalSince1970: epoch)
 }
 
 /// 측정용 메인 스레드 표본기(PRF1117A02). Time Profiler가 기기를 못 볼 때 쓴다.

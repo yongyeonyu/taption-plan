@@ -682,8 +682,8 @@ struct MapHomeView: View {
                 },
                 isReady: { hasReportedInitialDataReady },
                 isLocked: { model.isAppLocked },
-                selectDaysAgo: { offset in
-                    model.selectedDate = Calendar.autoupdatingCurrent.date(byAdding: .day, value: -offset, to: .now) ?? .now
+                selectDaysAgo: { offset, anchor in
+                    model.selectedDate = Calendar.autoupdatingCurrent.date(byAdding: .day, value: -offset, to: anchor) ?? anchor
                     #if DEBUG && targetEnvironment(simulator)
                     if ProcessInfo.processInfo.arguments.contains("-visitMapPreview") { model.selectedDateRefreshTask?.cancel() }
                     #endif
