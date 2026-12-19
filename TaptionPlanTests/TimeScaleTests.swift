@@ -5554,6 +5554,13 @@ final class MapHomeStartupCameraTests: XCTestCase {
 
 @MainActor
 final class MapHomePerformanceHelperTests: XCTestCase {
+    func testPlaybackBenchmarkUsesRequestedPastDayAndRejectsInvalidOffsets() {
+        XCTAssertEqual(MapHomePerfBench.playbackDaysAgo(arguments: []), 1)
+        XCTAssertEqual(MapHomePerfBench.playbackDaysAgo(arguments: ["-benchPlaybackDaysAgo=8"]), 8)
+        XCTAssertEqual(MapHomePerfBench.playbackDaysAgo(arguments: ["-benchPlaybackDaysAgo=-1"]), 1)
+        XCTAssertEqual(MapHomePerfBench.playbackDaysAgo(arguments: ["-benchPlaybackDaysAgo=4000"]), 1)
+    }
+
     func testBenchHideMatchesWholeOptionName() {
         XCTAssertFalse(MapHomeView.benchHidden("home", arguments: ["-benchHide=homeCat"]))
         XCTAssertTrue(MapHomeView.benchHidden("homeCat", arguments: ["-benchHide=homeCat"]))

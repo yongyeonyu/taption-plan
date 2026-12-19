@@ -330,6 +330,13 @@ enum MapHomePerfBench {
         return only.dropFirst("-benchOnly=".count).split(separator: ",").contains { $0 == phase }
     }
 
+    static func playbackDaysAgo(arguments: [String] = ProcessInfo.processInfo.arguments) -> Int {
+        guard let argument = arguments.first(where: { $0.hasPrefix("-benchPlaybackDaysAgo=") }),
+              let days = Int(argument.dropFirst("-benchPlaybackDaysAgo=".count)),
+              (0...3_650).contains(days) else { return 1 }
+        return days
+    }
+
     /// `-benchSample`이면 항목마다 메인 스레드 표본을 뜬다(측정값이 조금 늘어 전후 비교와 섞지 않는다).
     static let samples = ProcessInfo.processInfo.arguments.contains("-benchSample")
 
@@ -534,11 +541,17 @@ enum MapHomePerfBench {
                 }
             }
         }
-        // 하루 재생: 어제를 처음부터 끝까지(`playback` 줄은 재생이 끝날 때 구동기가 찍는다).
+        // 하루 재생: 고른 날을 처음부터 끝까지(`playback` 줄은 재생이 끝날 때 구동기가 찍는다).
         if runs("playback") {
+            let daysAgo = playbackDaysAgo()
             for _ in 0..<(samples ? 1 : 3) {
-                actions.selectDaysAgo(1, dateAnchor)
+                actions.selectDaysAgo(daysAgo, dateAnchor)
                 await waitUntil(timeout: 20, actions.isDayLoaded)
+                guard actions.isDayLoaded() else {
+                    report("failed playback_date_timeout")
+                    return
+                }
+                emit("playback_source", ["days_ago": Double(daysAgo), "rows": Double(actions.dayRowCount())])
                 try? await Task.sleep(for: .seconds(8))
                 if samples { MapHomeBenchSampler.shared.start() }
                 actions.startPlayback()
