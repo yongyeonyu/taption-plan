@@ -41,6 +41,7 @@
 - 서버: 운영 버전 `930e20be`(SRV1214A02, 크레딧 절약 모드 2-1·`refundOf`), 되돌리기 대상 `0b99a691`. 마이그레이션 0008까지 적용.
 - 꺼 둔 것: Apple PCC(`AppleModelEnvironment.isPrivateCloudComputeEnabled = false`), 동행 실시간 위치(위치정보법 검토·신고 전), 푸시 권한(`aps-environment` 없음 — App ID 푸시·APNs 키가 대표 몫).
 - 문서: 2026-12-14에 개발 문서 33개를 4개로 합치고(아래 4절), 11월 검증 기록을 `test_ARCHIVE.md`로 옮겼다(DOC1214A01).
+- 2026-12-20 추가: 로컬 공용 BYOA 패키지가 없는 GitHub Actions 러너에서 앱 빌드·앱 단위 시험이 의존성 해결 전에 실패했다(CIB1220A01). 합성 원본 CI 재생은 이 실패로 건너뛰었고, 공용 패키지의 승인된 고정 버전 배포 경로를 기다린다. 로컬 시험 통과를 원격 CI 성공으로 간주하지 않는다.
 
 ## 2. 다음 순서
 

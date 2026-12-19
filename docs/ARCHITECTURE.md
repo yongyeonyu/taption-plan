@@ -234,7 +234,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - TDB1212A01 5·PLN1111A01 1-7 · 탈출구 줄이기: `Task.detached` 30(이유가 주석에 없는 것부터, 약 14곳은 호출자 취소가 전달되지 않음), `@unchecked Sendable` 18, `nonisolated(unsafe)` 5, `DispatchQueue.main` 7, `fatalError` 2 · 코드, 대표 결정(취소 시점이 바뀌는 것)
 - TDB1212A01 4 · 개인 기록 삭제 11개 파일과 시즌 팩 메모 저장을 `TaptionDiagnosticsLog.removeItemIfPresent`/`attempt`로 전환 완료(TDB1215A01, PIN 저장 유지). 나머지 임시 영상/캐시 `try?`는 화면별 정리 때 이어감 · 코드
 - TDB1212A01 3 · 제품 코드에 시계를 주입해 고정 시간에 기대는 시험(`FeatureEngineTests+Sensors` 200~700ms, `TripShareLedgerTests` 1.3초)을 고친다. 앱 타입이 없는 시험은 패키지로, 공용 스텁(`Phase3RelayStub`)은 시험 도우미 패키지로 · 코드
-- TDB1212A01 12 · 합성 원본 생성 및 15개 재생 검사를 main/매일 CI에 연결(RPL1219A03). 로컬에서 생성 1건·재생 15건 통과, 원격 CI 반영 대기 · 검증 기록 `test.md`
+- TDB1212A01 12 · 합성 원본 생성 및 15개 재생 검사를 main/매일 CI에 연결(RPL1219A03). 로컬에서 생성 1건·재생 15건 통과. 원격 CI는 공용 BYOA 패키지 미공급으로 앱 시험 전 실패(CIB1220A01); 패키지 고정 버전 공급 뒤 재검증 · 검증 기록 `test.md`
 - PKG1212A01 A · 다중 타깃 파일 8개(1-3)를 패키지로. 먼저 `PlanRepository`·`TaptionStoreRepository`에서 위젯이 쓰는 부분만 자른다. 위젯·Watch·공유 확장 빌드를 모두 확인 · 코드
 - DPL1024A01 D5 · `readings.day`(`YYYYMMDD`)는 쓰기 시점 달력(`.autoupdatingCurrent`)의 파생값이라 시간대를 옮기면 같은 순간이 다른 `day`로 들어가 백업 날짜 범위가 겹치거나 빈다(읽기는 `ts` 기준이라 지도는 무사) · 코드(형식이 바뀌면 대표 결정)
 - AIX1114A01·PKG1114A10·PKG1114A19·RMN1114A25 · AI 코드 패키지 이동의 나머지(`docs/AI_SERVER_PLAN.md`, 호스트 프로토콜·`TaptionAssistantUI`) · 코드, 대표 결정(P9 전 줄 수 기준선 승인)
