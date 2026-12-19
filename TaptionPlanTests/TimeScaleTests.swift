@@ -5554,6 +5554,27 @@ final class MapHomeStartupCameraTests: XCTestCase {
 
 @MainActor
 final class MapHomePerformanceHelperTests: XCTestCase {
+    func testRapidStepChangeCancelsOldWorkAndPublishesLatest() async {
+        let memo = MapHomeStaleWhileRevalidate<Int, Int, [Int]>()
+        let started = expectation(description: "이전 계산 시작")
+        let cancelled = expectation(description: "이전 계산 취소")
+        let published = expectation(description: "최신 결과 적용")
+        memo.onFresh = { if $0 == [2] { published.fulfill() } }
+        _ = memo.value(group: 1, step: 1, placeholder: []) {
+            started.fulfill()
+            let deadline = ProcessInfo.processInfo.systemUptime + 1
+            while !Task.isCancelled && ProcessInfo.processInfo.systemUptime < deadline {
+                Thread.sleep(forTimeInterval: 0.001)
+            }
+            if Task.isCancelled { cancelled.fulfill() }
+            return [1]
+        }
+        await fulfillment(of: [started], timeout: 2)
+        _ = memo.value(group: 1, step: 2, placeholder: []) { [2] }
+        await fulfillment(of: [cancelled, published], timeout: 2)
+        XCTAssertEqual(memo.value(group: 1, step: 2) { [99] }, [2])
+    }
+
     @MainActor
     func testAsyncGroupRefreshDoesNotPublishPreviousDayOrDuplicate() async throws {
         let memo = MapHomeStaleWhileRevalidate<Int, Int, [Int]>()

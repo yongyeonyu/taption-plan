@@ -80,6 +80,7 @@ final class MapHomeStaleWhileRevalidate<Group: Equatable & Sendable, Step: Equat
     private var step: Step?
     private var value: Value?
     private var pendingStep: Step?
+    private var pendingTask: Task<Void, Never>?
     private var generation = 0
     /// 새 값이 도착했을 때 알린다(재생이 아닐 때 화면을 다시 그리게 한다).
     var onUpdate: () -> Void = {}
@@ -88,6 +89,8 @@ final class MapHomeStaleWhileRevalidate<Group: Equatable & Sendable, Step: Equat
 
     /// 다른 날짜의 대기 작업은 결과를 적용하지 않는다.
     func invalidate() {
+        pendingTask?.cancel()
+        pendingTask = nil
         generation += 1
         group = nil
         step = nil
@@ -105,6 +108,8 @@ final class MapHomeStaleWhileRevalidate<Group: Equatable & Sendable, Step: Equat
         }
         if self.group == group, self.step == step, let value { return value }
         guard self.group == group, let stale = value else {
+            pendingTask?.cancel()
+            pendingTask = nil
             let fresh = compute()
             generation += 1
             self.group = group
@@ -115,17 +120,21 @@ final class MapHomeStaleWhileRevalidate<Group: Equatable & Sendable, Step: Equat
             return fresh
         }
         if pendingStep != step {
+            pendingTask?.cancel()
             pendingStep = step
             generation += 1
             let current = generation
-            Task.detached(priority: .userInitiated) { [weak self] in
+            pendingTask = Task.detached(priority: .userInitiated) { [weak self] in
+                guard !Task.isCancelled else { return }
                 let result = compute()
+                guard !Task.isCancelled else { return }
                 await MainActor.run {
                     guard let self, self.generation == current else { return }
                     self.group = group
                     self.step = step
                     self.value = result
                     self.pendingStep = nil
+                    self.pendingTask = nil
                     self.onFresh?(result)
                     self.onUpdate()
                 }

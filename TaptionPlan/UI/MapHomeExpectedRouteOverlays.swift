@@ -417,11 +417,12 @@ enum MapHomeSubwayRouteOverlayEngine {
         day: TimeSpan,
         through cutoff: Date
     ) -> [MapHomeSubwayRouteOverlay] {
-        guard cutoff > day.start else { return [] }
+        guard !Task.isCancelled, cutoff > day.start else { return [] }
         let observedReadings = readings.filter {
             $0.timestamp >= day.start && $0.timestamp < day.end && $0.timestamp <= cutoff
         }
         let readingIndex = SensorEvidenceTimeIndex(readings: observedReadings)
+        guard !Task.isCancelled else { return [] }
         let subwaySegments = travel
             .filter {
                 RouteConfirmedSubwayIntervalIndex.hasTrustedSubwayRoute($0)
@@ -432,6 +433,7 @@ enum MapHomeSubwayRouteOverlayEngine {
         let resolvedSubwaySegments = subwaySegments.compactMap {
             SubwayTravelSegmentEngine.confirmedRoute(for: $0, readingIndex: readingIndex)
         }
+        guard !Task.isCancelled else { return [] }
         // 자동 판정 지하철은 GPS가 끊긴 구간에만 예상 경로를 그린다. 나머지는 실제 경로가 있다(PLB1103A01).
         let automatic = resolvedSubwaySegments.filter { !$0.isConfirmed }.flatMap { resolved in
             MapHomePlaybackLocation.subwayGapRoutes(segment: resolved, readings: observedReadings, through: cutoff)
@@ -475,12 +477,14 @@ enum MapHomeSubwayRouteOverlayEngine {
                     && $0.span.intersection(with: day) != nil
             }
             .sorted { $0.span.start < $1.span.start }
+        guard !Task.isCancelled else { return [] }
         guard !railCandidates.isEmpty else { return confirmed }
 
         let inferredSubway = SubwayTravelSegmentEngine.segments(
             from: observedReadings,
             within: railCandidates.map(\.span)
         )
+        guard !Task.isCancelled else { return [] }
         var seenRoutes = Set(resolvedSubwaySegments.compactMap(\.subwayRoute))
         let estimated = railCandidates.compactMap { candidate -> MapHomeSubwayRouteOverlay? in
             // A short confirmed fragment must not hide the rest of an observed rail journey.

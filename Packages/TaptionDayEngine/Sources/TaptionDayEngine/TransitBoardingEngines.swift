@@ -83,7 +83,7 @@ public enum TransitBoardingCandidateEngine: Sendable {
         minimumDwell: TimeInterval = Self.minimumDwell,
         maximumSampleGap: TimeInterval = Self.maximumSampleGap
     ) -> [TransitBoardingCandidate] {
-        guard minimumDwell >= 0,
+        guard !Task.isCancelled, minimumDwell >= 0,
               maximumSampleGap > 0 else { return [] }
 
         let availableReadings = uniqueReadings(readings)
@@ -95,6 +95,7 @@ public enum TransitBoardingCandidateEngine: Sendable {
                 return reading.timestamp <= through
             }
             .sorted { $0.timestamp < $1.timestamp }
+        guard !Task.isCancelled else { return [] }
         let orderedReadings = availableReadings
             .filter(isUsableReading)
         guard !orderedReadings.isEmpty else { return [] }
@@ -108,12 +109,13 @@ public enum TransitBoardingCandidateEngine: Sendable {
             nearbyPlaces: nearbyPlaces,
             readings: orderedReadings
         )
-        guard !places.isEmpty else { return [] }
+        guard !Task.isCancelled, !places.isEmpty else { return [] }
 
         var result: [TransitBoardingCandidate] = []
         var seenKeys = Set<String>()
 
         for place in places {
+            guard !Task.isCancelled else { return [] }
             var groups: [[SensorReading]] = []
             var current: [SensorReading] = []
             var previousIndex: Int?
@@ -137,6 +139,7 @@ public enum TransitBoardingCandidateEngine: Sendable {
             if !current.isEmpty { groups.append(current) }
 
             for group in groups {
+                guard !Task.isCancelled else { return [] }
                 guard let first = group.first,
                       let last = group.last,
                       let point = representativePoint(in: group) else {
