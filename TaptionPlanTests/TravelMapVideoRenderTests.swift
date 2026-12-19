@@ -299,9 +299,47 @@ final class TravelMapVideoRenderTests: XCTestCase {
         for second in [0.2, 0.8, 2.0] {
             let frame = try await reader.image(id: "result", second: second) { _ in AVURLAsset(url: output) }
             levels.append(try pixel(frame, at: CGPoint(x: 90, y: 90))[0])
+            if second == 0.2 {
+                let sameSourceFrame = try await reader.image(id: "result", second: 0.25) { _ in AVURLAsset(url: output) }
+                XCTAssertEqual(try pixel(sameSourceFrame, at: CGPoint(x: 90, y: 90))[0], levels[0], accuracy: 10)
+            }
         }
+        XCTAssertGreaterThanOrEqual(reader.reusedFrames, 1)
+        XCTAssertEqual(reader.decodedFrames, 3)
         XCTAssertGreaterThan(levels[1] - levels[0], 100)
         XCTAssertEqual(levels[2], levels[1], accuracy: 10)
+    }
+
+    func testThirtyFPSClipReusesFramesAtSixtyFPSWithoutFreezingVideo() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let writer = try MapHomePlaybackVideoWriter(url: url, width: 90, height: 160, fps: 30,
+                                                     codec: .h264, bitRate: 300_000)
+        for index in 0..<30 {
+            let buffer = try writer.makeBuffer()
+            CVPixelBufferLockBaseAddress(buffer, [])
+            let bytes = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
+            memset(bytes, Int32(index * 7), CVPixelBufferGetBytesPerRow(buffer) * CVPixelBufferGetHeight(buffer))
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            try await writer.append(buffer, frameIndex: index)
+        }
+        try await writer.finish()
+
+        let reader = ShortClipReader()
+        var first = 0, last = 0
+        for index in 0..<60 {
+            let frame = try await reader.image(id: "clip", second: Double(index) / 60) { _ in AVURLAsset(url: url) }
+            let level = try pixel(frame, at: CGPoint(x: 45, y: 80))[0]
+            if index == 0 { first = level }
+            if index == 59 { last = level }
+        }
+        XCTAssertGreaterThan(last - first, 100)
+        XCTAssertGreaterThanOrEqual(reader.reusedFrames, 20)
+        XCTAssertLessThanOrEqual(reader.decodedFrames, 40)
+        print("CLIP_REUSE decoded=\(reader.decodedFrames) reused=\(reader.reusedFrames)")
+        let decodedBeforeSwitch = reader.decodedFrames
+        _ = try await reader.image(id: "next-clip", second: 0.01) { _ in AVURLAsset(url: url) }
+        XCTAssertEqual(reader.decodedFrames, decodedBeforeSwitch + 1)
     }
 
     func testShortsRendererDrawsArrivalStampInTopRight() throws {

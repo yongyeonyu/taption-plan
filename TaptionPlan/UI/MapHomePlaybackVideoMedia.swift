@@ -213,11 +213,22 @@ final class ShortClipReader {
     private var current: String?
     private var generator: AVAssetImageGenerator?
     private var duration: Double = 0
+    private var reuseWindow = 0.0
+    private var lastFrame: (image: UIImage, time: Double)?
+    private(set) var decodedFrames = 0
+    private(set) var reusedFrames = 0
 
     func reset() {
         generator?.cancelAllCGImageGeneration()
         generator = nil
         current = nil
+        lastFrame = nil
+        reuseWindow = 0
+    }
+
+    func resetCounters() {
+        decodedFrames = 0
+        reusedFrames = 0
     }
 
     /// Photos 콜백에서 불변 복사본을 한 번 만들고, 메인 액터의 리더에만 전달한다.
@@ -256,6 +267,13 @@ final class ShortClipReader {
             let asset = try await source(id)
             duration = try await asset.load(.duration).seconds
             guard duration.isFinite, duration > 0 else { throw PhotoServiceError.imageUnavailable }
+            if let tracks = try? await asset.loadTracks(withMediaType: .video), tracks.count == 1,
+               let track = tracks.first,
+               let minimum = try? await track.load(.minFrameDuration) {
+                let seconds = CMTimeGetSeconds(minimum)
+                // 가변 프레임률도 트랙의 최소 프레임 간격 안에서만 다시 쓴다.
+                reuseWindow = seconds.isFinite && seconds > 0 ? seconds * 0.8 : 0
+            }
             let reader = AVAssetImageGenerator(asset: asset)
             reader.appliesPreferredTrackTransform = true
             reader.maximumSize = CGSize(width: 1080, height: 1920)
@@ -265,18 +283,27 @@ final class ShortClipReader {
             current = id
         }
         guard let generator else { throw PhotoServiceError.imageUnavailable }
-        let time = CMTime(seconds: max(0, min(second, duration - 1.0 / 30)), preferredTimescale: 600)
-        let frame: CGImage = try await withCheckedThrowingContinuation { continuation in
-            generator.generateCGImageAsynchronously(for: time) { image, _, _ in
+        let requested = max(0, min(second, duration - 1.0 / 30))
+        if let lastFrame, requested >= lastFrame.time, requested < lastFrame.time + reuseWindow {
+            reusedFrames += 1
+            return lastFrame.image
+        }
+        let time = CMTime(seconds: requested, preferredTimescale: 600)
+        let (frame, actualTime): (CGImage, CMTime) = try await withCheckedThrowingContinuation { continuation in
+            generator.generateCGImageAsynchronously(for: time) { image, actualTime, _ in
                 guard let image else {
                     continuation.resume(throwing: PhotoServiceError.imageUnavailable)
                     return
                 }
-                continuation.resume(returning: image)
+                continuation.resume(returning: (image, actualTime))
             }
         }
         try Task.checkCancellation()
-        return UIImage(cgImage: frame)
+        let result = UIImage(cgImage: frame)
+        let frameTime = CMTimeGetSeconds(actualTime)
+        lastFrame = frameTime.isFinite && frameTime <= requested ? (result, frameTime) : nil
+        decodedFrames += 1
+        return result
     }
 }
 

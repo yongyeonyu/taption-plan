@@ -173,6 +173,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         // 쇼츠 바탕으로 쓸 때 이동이 거의 없는 기간이면 긴 지도 영상을 만들지 않는다. 부른 쪽이 사진만으로 만든다.
         if photoInserts != nil, !allowsStationaryMedia, !Self.moves(frames) { throw MapHomePlaybackVideoError.empty }
         let steps = photoSteps(frames)
+        clipReader.resetCounters()
         defer { photoImages = [:]; clipReader.reset() }
         let cardsByFrame = DayVideoRecord.schedule(dayRecords, frames: frames,
             totalLabel: recordLanguage.text("선택한 지출 합계", "Selected expenses"),
@@ -980,6 +981,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 "seconds": seconds,
                 "avg_frame_ms": seconds * 1_000 / Double(max(frames, 1)),
                 "timeouts": Double(timeoutCount),
+                "clip_decoded_frames": Double(clipReader.decodedFrames),
+                "clip_reused_frames": Double(clipReader.reusedFrames),
             ]
         )
     }
