@@ -519,6 +519,9 @@
 
 ## 검증 기록
 
+### TFB1220A01 · 내부 TestFlight 사전 점검 (2026-12-20, 맥)
+- `scripts/testflight/release.sh --preflight`만 실행해 계정 접근·내부 그룹 조회·최고 빌드 425의 유효 상태, 앱·위젯·공유·Watch 번들 및 프로젝트 빌드 번호 425 일치를 확인했다. 출력은 `build/validation/TFB1220A01`과 외장 `validation/PLN1219A01/testflight-preflight-20261220.log`에 보존했다. 이번 단계에서 새 빌드 업로드·그룹 연결은 하지 않았다. 실기기 성능·영상 회귀와 App Attest 서명 조건은 이 사전 점검 범위 밖이다.
+
 ### BYM1219A01 · Plan 기기 증명 프로파일 재확인 (2026-12-20, 로컬 서명 자료)
 - Mac에 설치된 Plan 배포 프로파일 1개와 이번 18 Pro Max용 Debug 앱의 내장 개발 프로파일을 읽었다. 둘 다 유효하지만 App Attest 환경 권한은 없다. Debug 설치 성공은 운영 기기 증명 가능 여부를 입증하지 않는다. 새 권한이 포함된 제품 프로파일·최종 배포 서명과 사용자 승인 전에는 중앙 허브의 Plan 발급자를 활성화하지 않는다.
 
