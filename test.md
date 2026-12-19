@@ -521,6 +521,7 @@
 ## 검증 기록
 ### BYM1219A01 · Plan 제품 기기 연결 확인 화면 (2026-12-20, 지정 시뮬레이터)
 - 유효한 배포 호스트 설정, 유료·베타 자격, 앱 잠금 해제와 전면 상태가 함께 맞을 때만 기기 연결 확인을 노출한다. 확인 뒤 기존 기기 키로 연결하고 화면 이탈·잠금·취소 시 결과를 폐기한다. Plan에 PIN을 새로 요구하지 않는다. `byoa-device-entry-1.xcresult`의 관련 단위 시험 21건 통과·실패/건너뜀 0, `byoa-device-entry-build-1.log`의 Debug 앱 빌드 성공.
+- 새 화면 문구 4개를 12개 언어 원본·`UIText.xcstrings`에 반영했다. `scripts/l10n/extract.py`와 `check.py`에서 누락 0·실패 0(기존 긴 문구 경고 7개), `generate.py` 후 `byoa-device-l10n-build-1.log`의 Debug 앱 빌드 성공. 변경된 `source.json`은 새 키 4개, 제거 0개다.
 - 현재 배포 설정에는 Plan 기기 연결 호스트가 없고 최종 IPA의 App Attest 권한도 없다. 로컬 프로비저닝 프로파일 목록의 `com.taption.plan` 개발·스토어 프로파일 3개에도 App Attest 환경 권한이 없음을 확인했다. 합성 시험으로 실제 등록·AI 호출 성공을 주장하지 않는다. 제품 전용 production 프로파일과 사용자 승인 이후 실기기 연결·관리 위임을 다시 확인한다.
 
 ### PRF1219A06 · 독립 읽기 연결의 밀집 날짜 미리보기 (2026-12-20, 지정 시뮬레이터)

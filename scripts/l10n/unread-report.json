@@ -1,73 +1,7 @@
 {
- "ui": 6207,
+ "ui": 6211,
  "catalog": 509,
  "unread": [
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 24,
-   "ko": "sale.amount",
-   "en": "sale.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 25,
-   "ko": "sale.receivedKRW",
-   "en": "language"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 47,
-   "ko": "item.amount",
-   "en": "item.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 52,
-   "ko": "item.costKRW",
-   "en": "language"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 111,
-   "ko": "leftover.amount",
-   "en": "leftover.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 187,
-   "ko": "balance",
-   "en": "card.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 203,
-   "ko": "movement.amount",
-   "en": "card.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 242,
-   "ko": "entry.amount",
-   "en": "entry.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
-   "line": 353,
-   "ko": "left",
-   "en": "purchase.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/TravelCourseView.swift",
-   "line": 304,
-   "ko": "photo.credit",
-   "en": "photo.source"
-  },
-  {
-   "file": "TaptionPlan/UI/TravelPlanSheetExport.swift",
-   "line": 182,
-   "ko": "trip",
-   "en": "TravelPlanSheet.days(trip: trip, items: items)"
-  },
   {
    "file": "Packages/SeasonPackKit/Sources/SeasonPackKit/Icons/SeasonPackMenu.swift",
    "line": 6,
@@ -520,61 +454,61 @@
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 281,
-   "ko": "entry.amount",
-   "en": "entry.currency"
-  },
-  {
-   "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 284,
-   "ko": "abs(trip.amountKRW)",
+   "line": 305,
+   "ko": "abs(row.signedKRW)",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 298,
+   "line": 306,
+   "ko": "row.entry.amount",
+   "en": "row.entry.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
+   "line": 322,
    "ko": "value",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 315,
+   "line": 339,
    "ko": "$0",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 323,
+   "line": 347,
    "ko": "value",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 384,
+   "line": 408,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 417,
+   "line": 441,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 498,
+   "line": 522,
    "ko": "share",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 498,
+   "line": 522,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerMemoPanel.swift",
-   "line": 507,
+   "line": 531,
    "ko": "item.1",
    "en": "language"
   },
@@ -763,6 +697,60 @@
    "line": 183,
    "ko": "value",
    "en": "entry.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 24,
+   "ko": "sale.amount",
+   "en": "sale.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 25,
+   "ko": "sale.receivedKRW",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 47,
+   "ko": "item.amount",
+   "en": "item.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 52,
+   "ko": "item.costKRW",
+   "en": "language"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 111,
+   "ko": "leftover.amount",
+   "en": "leftover.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 187,
+   "ko": "balance",
+   "en": "card.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 203,
+   "ko": "movement.amount",
+   "en": "card.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 242,
+   "ko": "entry.amount",
+   "en": "entry.currency"
+  },
+  {
+   "file": "TaptionPlan/UI/LedgerTravelAutomationViews.swift",
+   "line": 353,
+   "ko": "left",
+   "en": "purchase.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerTripView.swift",
@@ -1263,6 +1251,12 @@
    "en": "language"
   },
   {
+   "file": "TaptionPlan/UI/TravelCourseView.swift",
+   "line": 304,
+   "ko": "photo.credit",
+   "en": "photo.source"
+  },
+  {
    "file": "TaptionPlan/UI/TravelModeSupport.swift",
    "line": 548,
    "ko": "planned",
@@ -1279,6 +1273,12 @@
    "line": 20,
    "ko": "String",
    "en": "TravelPlacePhoto.Source"
+  },
+  {
+   "file": "TaptionPlan/UI/TravelPlanSheetExport.swift",
+   "line": 182,
+   "ko": "trip",
+   "en": "TravelPlanSheet.days(trip: trip, items: items)"
   },
   {
    "file": "TaptionPlan/UI/TravelPlanSpend.swift",
