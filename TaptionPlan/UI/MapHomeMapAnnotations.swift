@@ -338,9 +338,11 @@ extension MapHomePlacePin {
     @ViewBuilder
     fileprivate var homeCatGlyph: some View {
         let size = MapHomeStickmanMarker.size.width
+        let interval = homeSky?.isPlaybackRunning == true || PerfBenchBefore.has("homeRates") ? 1.0 / 24 : 1.0 / 8
         let glyph = MapHomeStickmanGlyph(
             action: catAction,
             size: size,
+            animationInterval: interval,
             equippedAccessoryID: equippedAccessoryID,
             rendersAsynchronously: true,
             usesSeasonPack: true

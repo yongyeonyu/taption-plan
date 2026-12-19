@@ -5554,6 +5554,12 @@ final class MapHomeStartupCameraTests: XCTestCase {
 
 @MainActor
 final class MapHomePerformanceHelperTests: XCTestCase {
+    func testBenchHideMatchesWholeOptionName() {
+        XCTAssertFalse(MapHomeView.benchHidden("home", arguments: ["-benchHide=homeCat"]))
+        XCTAssertTrue(MapHomeView.benchHidden("homeCat", arguments: ["-benchHide=homeCat"]))
+        XCTAssertTrue(MapHomeView.benchHidden("topleft", arguments: ["-benchHide=rails,topleft"]))
+    }
+
     func testHistoricalGroupClearsPreviousRouteBeforeAsyncRefresh() async {
         let memo = MapHomeStaleWhileRevalidate<Int, Int, [Int]>()
         XCTAssertEqual(memo.value(group: 1, step: 1) { [1] }, [1])

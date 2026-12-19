@@ -72,7 +72,7 @@ struct MapHomeHomeSkyArt: View {
 
     var body: some View {
         MapHomeHomeArtClock(
-            minimumInterval: input.isPlaybackRunning ? 1.0 / 8 : 1.0 / 24,
+            minimumInterval: input.isPlaybackRunning || !PerfBenchBefore.has("homeRates") ? 1.0 / 8 : 1.0 / 24,
             progress: input.progress
         ) { date, sec in
             MapHomeHomeSkyFrame(

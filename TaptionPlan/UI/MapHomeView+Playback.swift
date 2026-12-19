@@ -21,8 +21,11 @@ extension MapHomeView {
     }
 
     /// 측정용: `-benchHide=rails,topleft`로 영역을 빼고 끊김이 어디서 오는지 가른다(ARC1030A01).
-    static func benchHidden(_ name: String) -> Bool {
-        ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-benchHide=") && $0.contains(name) }
+    static func benchHidden(_ name: String, arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        arguments.first { $0.hasPrefix("-benchHide=") }?
+            .dropFirst("-benchHide=".count)
+            .split(separator: ",")
+            .contains { $0 == name } ?? false
     }
 
     var appleMapPlayback: MapHomeApplePlayback? {

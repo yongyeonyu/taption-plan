@@ -215,6 +215,7 @@ struct MapHomeStickmanMarker: View {
 struct MapHomeStickmanGlyph: View {
     let action: MapHomeStickmanAction
     var size: CGFloat = 30
+    var animationInterval: TimeInterval = 1.0 / 24
     var equippedAccessoryID: String? = nil
     var rendersAsynchronously = false
     /// 시즌 팩의 모자·의상을 입는다(SEA1119A01). 모든 화랑이가 입고, 모자를 직접 고르는 화면만 끈다.
@@ -232,7 +233,7 @@ struct MapHomeStickmanGlyph: View {
         let ribbon = seasonLook?.ribbon ?? MapHomeGrowthAccessoryCatalog.ribbonStyle(for: equippedAccessoryID)
         // 같은 화면의 화랑이들이 동시에 같은 자세로 겹치지 않게 분류별로 시작을 어긋낸다.
         let offset = Double(MapHomeStickmanAction.allCases.firstIndex(of: action) ?? 0) * 3.7
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: isStatic || MapHomeLiveGate.shared.isCovered || MapHomeCatPause.shared.isHidden)) { context in
+        TimelineView(.animation(minimumInterval: animationInterval, paused: isStatic || MapHomeLiveGate.shared.isCovered || MapHomeCatPause.shared.isHidden)) { context in
             HwarangSceneView(
                 scene: action.hwarangScene,
                 sec: isStatic ? 0 : HwarangClock.seconds(at: context.date) + offset,
