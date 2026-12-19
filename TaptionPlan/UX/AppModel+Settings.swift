@@ -50,7 +50,6 @@ extension AppModel {
             ? Set(snapshot.categories.map(\.id))
             : visibleIDs
         isEditingSetupCategories = true
-        detail = .categorySetup
     }
 
     func toggleSetupCategory(_ categoryID: String) {
@@ -64,7 +63,6 @@ extension AppModel {
     func cancelInitialCategorySelection() {
         isEditingSetupCategories = false
         pendingSetupCategoryIDs = []
-        detail = nil
     }
 
     func applyInitialCategorySelection() async {
@@ -82,7 +80,6 @@ extension AppModel {
         }
         await persist()
         isEditingSetupCategories = false
-        detail = nil
     }
 
     func setWeatherEnabled(_ enabled: Bool) async {

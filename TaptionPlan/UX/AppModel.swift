@@ -44,7 +44,6 @@ final class AppModel {
     static let weatherFixBackfillDays = 3
     static let weatherFixRetryInterval: TimeInterval = 30 * 60
     static let weatherFixedThroughDayKey = "taption.weather.fixed-through-day-v1"
-    var selectedTab: RootTab = .schedule
     var selectedScale: TimeScale = .day
     var selectedDate: Date = .now {
         didSet {
@@ -55,18 +54,9 @@ final class AppModel {
             beginHistoryReadAhead()
         }
     }
-    var isAddPlanPresented = false
-    var addPlanContext: AddPlanContext = .quick
-    var selectedAction: QuickActionItem?
-    var planEditorRequest: PlanEditorRequest?
-    var selectedPhotoCluster: PhotoCluster?
-    var detail: AppDetail?
     /// 지도 홈이 아직 소비하지 않은 이동 요청. 위젯·알림·URL이 남기고,
     /// `MapHomeView`가 화면을 옮긴 뒤 nil로 되돌린다.
     var pendingMapHomeRoute: MapHomeRoute?
-    var selectedGroupPlanID: UUID?
-    var selectedGoalPlanID: UUID?
-    var groupNavigationPath: [UUID] = []
     /// 메모 입력은 항목을 먼저 고르지 않는다. 시간표 메모 줄에서 바로 열리며,
     /// 새 메모가 놓일 순간과 그 자리에 이미 있던 메모만 들고 있으면 된다.
     var memoEntry: MemoEntry?
@@ -78,7 +68,6 @@ final class AppModel {
         }
     }
     /// 기록 탭은 시간표와 같은 배율을 쓰되, 기록 전용 년 보기는 유지한다.
-    var reviewScale: TimeScale = .week
     var isPermissionOnboardingPresented = false
     var permissionOnboardingStartFeature: PermissionFeature?
     var pendingSetupCategoryIDs: Set<String> = []

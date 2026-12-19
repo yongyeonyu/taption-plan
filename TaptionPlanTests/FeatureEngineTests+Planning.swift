@@ -2289,7 +2289,6 @@ extension FeatureEngineTests {
         )
 
         model.openMemoEntry(at: instant)
-        XCTAssertEqual(model.detail, .memo)
         XCTAssertEqual(model.memoEntry?.occurredAt, instant)
         model.addMemoAtEntryInstant(text: "여기서 막혔다", kind: .blocker)
 

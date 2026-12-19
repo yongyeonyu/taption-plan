@@ -2,67 +2,6 @@ import Foundation
 import TaptionPlanCore
 
 extension AppModel {
-    func selectTab(_ tab: RootTab) {
-        if TaptionProductScope.automaticLoggingOnly, tab == .goals {
-            selectedTab = .schedule
-            detail = nil
-            groupNavigationPath = []
-            return
-        }
-        if tab == .review, reviewScale != .day {
-            reviewScale = .day
-        }
-        selectedTab = tab
-        detail = nil
-        groupNavigationPath = []
-        if tab == .schedule || tab == .review {
-            // Selecting the same root tab is common while the timeline is
-            // already visible. The integration gate below keeps that UI
-            // action from rereading the same HealthKit/location window.
-            Task { await refreshConnectedRecordsNow(force: false) }
-        }
-    }
-
-    func openGroup(_ planID: UUID) {
-        if groupNavigationPath.last != planID {
-            if let current = groupNavigationPath.last,
-               snapshot.plans.contains(where: {
-                   $0.id == planID && $0.parentID == current
-               }) {
-                groupNavigationPath.append(planID)
-            } else {
-                groupNavigationPath = [planID]
-            }
-        }
-        selectedGroupPlanID = planID
-        detail = .group
-    }
-
-    func openGoalDetail(_ planID: UUID) {
-        guard snapshot.plans.contains(where: { $0.id == planID }) else { return }
-        selectedGoalPlanID = planID
-        selectedGroupPlanID = nil
-        groupNavigationPath = []
-        detail = .goal
-    }
-
-    func closeGoalDetail() {
-        selectedGoalPlanID = nil
-        detail = nil
-    }
-
-    func closeCurrentGroup() {
-        if groupNavigationPath.count > 1 {
-            groupNavigationPath.removeLast()
-            selectedGroupPlanID = groupNavigationPath.last
-            detail = .group
-        } else {
-            groupNavigationPath = []
-            selectedGroupPlanID = nil
-            detail = nil
-        }
-    }
-
     func selectScale(_ scale: TimeScale) {
         let scheduleScale = scale.scheduleEquivalent
         guard selectedScale != scheduleScale else { return }
@@ -86,27 +25,6 @@ extension AppModel {
                     level: selectedScale.timelineLevel,
                     direction: direction
                 ) else {
-            return
-        }
-        selectedDate = targetDate
-    }
-
-    /// 기록 탭은 시간표와 배율이 따로다. 원형 시간표를 옆으로 넘길 때는
-    /// 기록 배율을 쓰되 데이터 경계는 시간표와 똑같이 지킨다.
-    func shiftReviewDate(by direction: Int) {
-        let navigation = TimelinePeriodNavigationEngine()
-        let level = reviewScale.timelineLevel
-        guard navigation.canNavigate(
-            from: selectedDate,
-            level: level,
-            direction: direction,
-            snapshot: snapshot
-        ),
-            let targetDate = navigation.adjacentDate(
-                from: selectedDate,
-                level: level,
-                direction: direction
-            ) else {
             return
         }
         selectedDate = targetDate
@@ -169,7 +87,7 @@ extension AppModel {
     func openDeepLink(_ url: URL) async {
         // 여행 공유 초대(TSH1114A26)는 받은함에 두고 끝낸다. 여행 화면이 꺼내 입장 시트를 연다.
         if url.host == TripShareEnvironment.inviteHost {
-            if TripShareInbox.shared.receive(url) { detail = nil }
+            _ = TripShareInbox.shared.receive(url)
             return
         }
         guard let link = TaptionDeepLink(url: url) else { return }
@@ -183,11 +101,8 @@ extension AppModel {
             planStart: planStart,
             now: .now
         )
-        selectedTab = .schedule
         selectedScale = .day
         selectedDate = destination.date
-        detail = nil
-        selectedAction = nil
         pendingMapHomeRoute = destination.route
         publishWidgetPayload()
         // 위젯·알림 딥링크는 화면이 실제로 움직였는지 확인할 방법이 없었다.

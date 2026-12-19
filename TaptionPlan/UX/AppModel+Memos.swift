@@ -6,12 +6,10 @@ extension AppModel {
     /// `memoIDs` 가 비어 있지 않으면 그 자리에 이미 있던 메모를 펼친다.
     func openMemoEntry(at instant: Date, memoIDs: [UUID] = []) {
         memoEntry = MemoEntry(occurredAt: instant, memoIDs: memoIDs)
-        detail = .memo
     }
 
     func closeMemoEntry() {
         memoEntry = nil
-        detail = nil
     }
 
     /// 메모가 놓일 순간을 옮긴다. 손가락으로만 움직이므로 키보드는 메모 글에만

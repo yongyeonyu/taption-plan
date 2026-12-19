@@ -411,8 +411,6 @@ extension AppModel {
         snapshot = empty
         pendingSetupCategoryIDs = Set(empty.categories.map(\.id))
         isEditingSetupCategories = false
-        selectedGroupPlanID = nil
-        groupNavigationPath = []
         memoEntry = nil
         sleepSessions = []
         sleepReconciliations = []

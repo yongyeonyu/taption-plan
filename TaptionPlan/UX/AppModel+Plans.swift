@@ -499,10 +499,6 @@ extension AppModel {
             recordNodePlanID(link.fromNodeID).map(deletedIDs.contains) == true
                 || recordNodePlanID(link.toNodeID).map(deletedIDs.contains) == true
         }
-        selectedGroupPlanID = nil
-        groupNavigationPath.removeAll {
-            deletedIDs.contains($0)
-        }
         for plan in roots {
             let majorCategory = currentMajorCategory(for: plan)
             try? await liveActivityController.stop(
