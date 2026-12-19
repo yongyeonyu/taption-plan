@@ -68,6 +68,10 @@ struct TaptionStoreV2PackageTests {
         let before = try await store.changeStamp()
         let preview = try #require(try await reader.minutePreviewReadings(from: start, to: end))
         #expect(preview.map(\.id) == stride(from: 0, to: rows.count, by: 4).map { rows[$0].id })
+        let partial = try #require(try await reader.minutePreviewReadings(
+            from: start.addingTimeInterval(5), to: end
+        ))
+        #expect(partial.map(\.id) == [rows[1].id] + stride(from: 4, to: rows.count, by: 4).map { rows[$0].id })
         #expect(try await store.readingCount() == rows.count)
         #expect(try await store.changeStamp() == before)
         await reader.close()

@@ -317,9 +317,35 @@ public actor TaptionStoreV2 {
         let db = try handle()
         let names = TaptionReadingRowCodec.columns.map(\.name)
         let columnList = (["id", "ts", "day"] + names + ["extra"]).joined(separator: ", ")
-        let sql = minutePreview
-            ? "SELECT \(columnList) FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY CAST(ts / 60 AS INTEGER) ORDER BY ts, seq, id) AS sample_rank FROM readings WHERE \(condition)) WHERE sample_rank = 1 ORDER BY ts, seq, id"
-            : "SELECT \(columnList) FROM readings WHERE \(condition) ORDER BY ts, seq, id"
+        let indexedMinutePreview: Bool
+        if minutePreview, bindings.count == 2,
+           case .real(let start) = bindings[0], case .real(let end) = bindings[1] {
+            indexedMinutePreview = start >= 0 && end > start && end - start <= 2 * 86_400
+        } else {
+            indexedMinutePreview = false
+        }
+        let sql: String
+        if indexedMinutePreview {
+            sql = """
+                WITH RECURSIVE minutes(t) AS (
+                    SELECT CAST(?1 / 60 AS INTEGER) * 60 - 60
+                    UNION ALL SELECT t + 60 FROM minutes WHERE t + 60 < ?2
+                ), first_rows(rid) AS (
+                    SELECT (
+                        SELECT rowid FROM readings
+                        WHERE ts >= max(?1, t) AND ts < min(?2, t + 60)
+                        ORDER BY ts, seq, id LIMIT 1
+                    ) FROM minutes
+                )
+                SELECT \(columnList) FROM readings
+                WHERE rowid IN (SELECT rid FROM first_rows)
+                ORDER BY ts, seq, id
+                """
+        } else if minutePreview {
+            sql = "SELECT \(columnList) FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY CAST(ts / 60 AS INTEGER) ORDER BY ts, seq, id) AS sample_rank FROM readings WHERE \(condition)) WHERE sample_rank = 1 ORDER BY ts, seq, id"
+        } else {
+            sql = "SELECT \(columnList) FROM readings WHERE \(condition) ORDER BY ts, seq, id"
+        }
         let statement = try prepare(db, sql)
         defer { sqlite3_finalize(statement) }
         for (offset, value) in bindings.enumerated() {
@@ -329,8 +355,8 @@ public actor TaptionStoreV2 {
         var failures: [Error] = []
         var code = sqlite3_step(statement)
         while code == SQLITE_ROW {
-            if minutePreview { try Task.checkCancellation() }
             defer { code = sqlite3_step(statement) }
+            if minutePreview { try Task.checkCancellation() }
             var values: [TaptionReadingRowCodec.Value] = []
             for offset in 0..<names.count {
                 values.append(Self.value(statement, Int32(3 + offset)))
