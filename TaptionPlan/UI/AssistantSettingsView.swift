@@ -8,6 +8,10 @@ import UIKit
 struct AssistantSettingsView: View {
     @Environment(\.scenePhase) private var phase
     @State private var restored: BYOAHub?
+    @State private var deviceConnectionTask: Task<Void, Never>?
+    @State private var deviceConnectionGeneration = UUID()
+    @State private var deviceConnectionFailed = false
+    @State private var showDeviceConnectionApproval = false
     private var mayRestore: Bool {
         PlanDeviceIdentity.canRestore(access: access, locked: model.isAppLocked, active: phase == .active)
     }
@@ -57,6 +61,28 @@ struct AssistantSettingsView: View {
                 // QTA1124A01 4-3: 외부 AI 연결은 구매(또는 베타) 뒤에만. 무료는 잠금 한 줄, 플랜을 모르면 그리지 않는다.
                 switch access {
                 case .open:
+                    if hub == nil,
+                       let connection = PlanDeviceIdentity.approvedConnection(Bundle.main.infoDictionary ?? [:]) {
+                        Section {
+                            Button(language.text("이 기기를 BOKKI BYOA에 연결", "Connect this device to BOKKI BYOA")) {
+                                showDeviceConnectionApproval = true
+                            }
+                            .disabled(deviceConnectionTask != nil || !mayRestore)
+                            if deviceConnectionTask != nil { ProgressView() }
+                            if deviceConnectionFailed {
+                                Text(language.text("기기 연결을 확인하지 못했어요. 다시 시도해 주세요.",
+                                                   "Couldn't verify this device connection. Try again."))
+                                    .foregroundStyle(Color.tpSecondary)
+                            }
+                        }
+                        .confirmationDialog(
+                            language.text("이 기기를 연결할까요? 개인 기록과 좌표는 보내지 않아요.",
+                                          "Connect this device? Your records and coordinates stay here."),
+                            isPresented: $showDeviceConnectionApproval
+                        ) {
+                            Button(language.text("기기 연결", "Connect device")) { connectDevice(connection) }
+                        }
+                    }
                     if let hub { PlanHubSettings(hub: hub, model: model, language: language) }
                     Section {
                         NavigationLink(language.text("AI와 한 줄로 공유", "Share a one-line request")) {
@@ -120,6 +146,10 @@ struct AssistantSettingsView: View {
                     catch { return }
                 }
             }
+            .onChange(of: mayRestore) { _, allowed in
+                if !allowed { cancelDeviceConnection() }
+            }
+            .onDisappear { cancelDeviceConnection() }
             .task {
                 #if DEBUG && targetEnvironment(simulator)
                 if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview"),
@@ -134,6 +164,36 @@ struct AssistantSettingsView: View {
                 await store.reload()
             }
         }
+    }
+
+    private func connectDevice(_ connection: AgentConnection) {
+        guard mayRestore, deviceConnectionTask == nil else { return }
+        let generation = UUID()
+        deviceConnectionGeneration = generation
+        deviceConnectionFailed = false
+        deviceConnectionTask = Task { @MainActor in
+            defer {
+                if deviceConnectionGeneration == generation { deviceConnectionTask = nil }
+            }
+            do {
+                let connected = try await PlanDeviceIdentity.shared.connect(to: connection) {
+                    deviceConnectionGeneration == generation && mayRestore
+                }
+                guard !Task.isCancelled, deviceConnectionGeneration == generation, mayRestore else { return }
+                restored = connected
+            } catch {
+                if !Task.isCancelled, deviceConnectionGeneration == generation, mayRestore {
+                    deviceConnectionFailed = true
+                }
+            }
+        }
+    }
+
+    private func cancelDeviceConnection() {
+        deviceConnectionGeneration = UUID()
+        deviceConnectionTask?.cancel()
+        deviceConnectionTask = nil
+        showDeviceConnectionApproval = false
     }
 
     private var reconnectSection: some View {
