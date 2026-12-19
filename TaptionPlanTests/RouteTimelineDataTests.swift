@@ -3,6 +3,41 @@ import XCTest
 @testable import TaptionPlan
 
 final class RouteTimelineDataTests: XCTestCase {
+    func testDaySourceNarrowingKeepsOverlappingRecordsAndFingerprint() {
+        let day = TimeSpan(start: date(0), end: date(1440))
+        var source = TaptionDataSnapshot.empty
+        source.actuals = [
+            ActualRecord(planID: nil, title: "첫째", categoryID: "activity",
+                startedAt: date(-10), endedAt: date(10), source: .location),
+            ActualRecord(planID: nil, title: "둘째", categoryID: "activity",
+                startedAt: date(1500), endedAt: date(1510), source: .location)
+        ]
+        source.places = [
+            PlaceStay(placeKey: "place-a", displayName: "가짜 장소",
+                span: TimeSpan(start: date(1430), end: date(1450)),
+                confidence: .high),
+            PlaceStay(placeKey: "place-b", displayName: "가짜 다른 장소",
+                span: TimeSpan(start: date(1500), end: date(1510)),
+                confidence: .high)
+        ]
+        source.travel = [
+            TravelSegment(mode: .walking, span: TimeSpan(start: date(20), end: date(30)),
+                distanceMeters: 100, confidence: .high, evidence: [], isConfirmed: false),
+            TravelSegment(mode: .walking, span: TimeSpan(start: date(1500), end: date(1510)),
+                distanceMeters: 100, confidence: .high, evidence: [], isConfirmed: false)
+        ]
+        let narrowed = PlanDayDataSnapshot.sourceForDay(source, in: day)
+        XCTAssertEqual(narrowed.actuals.count, 1)
+        XCTAssertEqual(narrowed.places.count, 1)
+        XCTAssertEqual(narrowed.travel.count, 1)
+        let readings = SensorReadingsLoadResult(readings: [], isComplete: true)
+        let original = PlanDayDataSnapshot.make(date: date(0), sourceRevision: 1,
+            source: source, sensorResult: readings, calendar: calendar)
+        let selected = PlanDayDataSnapshot.make(date: date(0), sourceRevision: 1,
+            source: narrowed, sensorResult: readings, calendar: calendar)
+        XCTAssertEqual(selected, original)
+    }
+
     @MainActor
     func testIncompleteLoadFallsBackOnlyToMatchingCompleteDay() async {
         let selected = date(300)

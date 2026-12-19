@@ -284,6 +284,19 @@ public struct PlanDayDataSnapshot: Equatable, Sendable {
         )
     }
 
+    /// 날짜별 투영 전에 정본의 다른 종류는 유지하고 하루에 겹치는 기록만 좁힌다.
+    public static func sourceForDay(
+        _ source: TaptionDataSnapshot,
+        in day: TimeSpan
+    ) -> TaptionDataSnapshot {
+        let records = sourceRecords(in: day, source: source, dayEnd: day.end)
+        var result = source
+        result.actuals = records.actuals
+        result.places = records.places
+        result.travel = records.travel
+        return result
+    }
+
     public static func sourceFingerprint(
         date: Date,
         source: TaptionDataSnapshot,

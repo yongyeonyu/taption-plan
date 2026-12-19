@@ -611,17 +611,15 @@ extension AppModel {
 
     nonisolated private static func indexedSource(_ source: TaptionDataSnapshot, in span: TimeSpan,
                                                  repository: any PlanDataRepository) async -> TaptionDataSnapshot {
+        var value = source
         do {
-            guard let actuals = try await repository.actuals(in: span, matching: source.actuals) else {
-                return source
+            if let actuals = try await repository.actuals(in: span, matching: source.actuals) {
+                value.actuals = actuals
             }
-            var value = source
-            value.actuals = actuals
-            return value
         } catch {
-            // A failed/obsolete SQL projection must never replace in-memory edits or canonical data.
-            return source
+            // SQL 조회가 실패하면 정본의 하루 기록으로 계속 진행한다.
         }
+        return PlanDayDataSnapshot.sourceForDay(value, in: span)
     }
 
     func daySpan(containing date: Date) -> TimeSpan {
