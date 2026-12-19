@@ -180,6 +180,7 @@ extension MapHomeView {
     /// 앱이 앞으로 올 때마다 돈다. 앞 질문이 닫혀야 다음을 묻는다.
     func runLaunchPrompts() async {
         #if DEBUG
+        if MapHomePerfBench.isRequested && ProcessInfo.processInfo.arguments.contains("-visitMapPreview") { return }
         // 일정 분류 질문 모양 확인용(CAT1111A01, Debug 전용).
         if ProcessInfo.processInfo.arguments.contains("-calendarPromptPreview") {
             launchPrompt = .calendarTitle("Invitation: MB ATHOS1.0 주간 회의")

@@ -263,6 +263,14 @@ enum LedgerScrollBench {
 /// 숫자만 `PRFBENCH` 줄로 찍는다(PRF1116A01). 기록 내용·좌표는 찍지 않는다.
 @MainActor
 enum MapHomePerfBench {
+    static func dateAnchor() -> Date? {
+        guard let argument = ProcessInfo.processInfo.arguments
+            .first(where: { $0.hasPrefix("-benchDateAnchorEpoch=") }) else { return .now }
+        let text = argument.dropFirst("-benchDateAnchorEpoch=".count)
+        guard let epoch = TimeInterval(text), epoch.isFinite else { return nil }
+        return Date(timeIntervalSince1970: epoch)
+    }
+
     #if BENCH || (DEBUG && targetEnvironment(simulator))
     // SwiftUI에 최종 시간표가 전달된 시각과 그 이후 첫 화면 주사 시각을 분리한다.
     @MainActor
@@ -370,8 +378,8 @@ enum MapHomePerfBench {
     #endif
 
     static func run(_ actions: Actions) async {
-        guard let dateAnchor = benchmarkDateAnchor() else {
-            print("PRFBENCH failed invalid_date_anchor")
+        guard let dateAnchor = dateAnchor() else {
+            report("failed invalid_date_anchor")
             return
         }
         let previousIdle = UIApplication.shared.isIdleTimerDisabled
@@ -387,7 +395,7 @@ enum MapHomePerfBench {
         await waitUntil(timeout: 60, actions.isReady)
         guard actions.isReady() else {
             _ = reportState()
-            print("PRFBENCH failed shell_timeout")
+            report("failed shell_timeout")
             return
         }
         // 열 상태(0 보통 · 1 약간 · 2 심함 · 3 위험)를 같이 남긴다. 앞 측정의 열기로 CPU가 느려진 회차를 가린다(PRF1117A01).
@@ -398,7 +406,7 @@ enum MapHomePerfBench {
         await waitUntil(timeout: 30, actions.isDayLoaded)
         guard actions.isDayLoaded() else {
             _ = reportState()
-            print("PRFBENCH failed initial_day_timeout")
+            report("failed initial_day_timeout")
             return
         }
         emit("launch", ["day_loaded_ms": sinceProcessStartMs(), "rows": Double(actions.dayRowCount())])
@@ -407,7 +415,7 @@ enum MapHomePerfBench {
            let key = UUID(uuidString: String(arg.dropFirst("-benchRange=".count))) {
             do { try await renderRangeFixture(FileManager.default.temporaryDirectory.appendingPathComponent(key.uuidString)) }
             catch { print("PRFBENCH range failed \(type(of: error))") }
-            print("PRFBENCH done")
+            report("done")
             return
         }
         #endif
@@ -416,7 +424,7 @@ enum MapHomePerfBench {
             try? await Task.sleep(for: .seconds(3))
             // 시즌 팩이 켜져 있었는지(LAG1120A01). 팩은 시작 뒤에 읽히므로 3초 뒤에 본다. 켬/끔 비교가 맞는지 확인하는 숫자만 남긴다.
             emit("season", ["active": SeasonPackCenter.shared.active == nil ? 0 : 1, "version": Double(SeasonPackCenter.shared.active?.version ?? 0)])
-            print("PRFBENCH done")
+            report("done")
             return
         }
         try? await Task.sleep(for: .seconds(25))
@@ -438,7 +446,7 @@ enum MapHomePerfBench {
             let sampleLoad = ProcessInfo.processInfo.arguments.contains("-benchDateLoadSample")
             for (index, days) in (chosen + chosen).enumerated() {
                 guard reportState() else {
-                    print("PRFBENCH failed home_unavailable")
+                    report("failed home_unavailable")
                     return
                 }
                 let name = "date_\(index < chosen.count ? "cold" : "warm")"
@@ -454,7 +462,7 @@ enum MapHomePerfBench {
                 await waitUntil(timeout: 20, actions.isDayLoaded)
                 guard actions.isDayLoaded() else {
                     if samples || sampleLoad { MapHomeBenchSampler.shared.stop("date_timeout") }
-                    print("PRFBENCH failed date_timeout")
+                    report("failed date_timeout")
                     return
                 }
                 let loaded = (ProcessInfo.processInfo.systemUptime - began) * 1_000
@@ -543,12 +551,16 @@ enum MapHomePerfBench {
         try? await Task.sleep(for: .seconds(3))
         let memory = footprintMB()
         emit("memory", ["footprint_mb": memory.now, "peak_mb": memory.peak])
-        print("PRFBENCH done")
+        report("done")
     }
 
     static func emit(_ name: String, _ values: [String: Double]) {
         let body = values.sorted { $0.key < $1.key }.map { "\($0.key)=\(($0.value * 10).rounded() / 10)" }.joined(separator: " ")
-        print("PRFBENCH \(name) \(body)")
+        report("\(name) \(body)")
+    }
+
+    nonisolated private static func report(_ line: String) {
+        FileHandle.standardOutput.write(Data("PRFBENCH \(line)\n".utf8))
     }
 
     private static func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) async {
@@ -565,7 +577,7 @@ enum MapHomePerfBench {
     /// 시작 단계별 시각(PRF1117A01). 프로세스 시작부터 잰 ms만 찍는다.
     nonisolated static func stage(_ name: String) {
         guard ProcessInfo.processInfo.arguments.contains("-autoBenchPerf") else { return }
-        print("PRFBENCH stage \(name)=\(Int(sinceProcessStartMs().rounded()))")
+        report("stage \(name)=\(Int(sinceProcessStartMs().rounded()))")
     }
 
     nonisolated static func sinceProcessStartMs() -> Double {
@@ -586,14 +598,6 @@ enum MapHomePerfBench {
         guard result == KERN_SUCCESS else { return (-1, -1) }
         return (Double(info.phys_footprint) / 1_048_576, Double(info.ledger_phys_footprint_peak) / 1_048_576)
     }
-}
-
-private func benchmarkDateAnchor() -> Date? {
-    guard let argument = ProcessInfo.processInfo.arguments
-        .first(where: { $0.hasPrefix("-benchDateAnchorEpoch=") }) else { return .now }
-    let text = argument.dropFirst("-benchDateAnchorEpoch=".count)
-    guard let epoch = TimeInterval(text), epoch.isFinite else { return nil }
-    return Date(timeIntervalSince1970: epoch)
 }
 
 /// 측정용 메인 스레드 표본기(PRF1117A02). Time Profiler가 기기를 못 볼 때 쓴다.

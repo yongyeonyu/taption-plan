@@ -55,8 +55,9 @@ struct VisitChatPreview: View {
         } else {
             ProgressView().task {
                 let calendar = Calendar.current
-                let year = calendar.component(.year, from: .now) - 1
                 let bench = MapHomePerfBench.isRequested && ProcessInfo.processInfo.arguments.contains("-visitMapPreview")
+                guard let anchor = MapHomePerfBench.dateAnchor() else { return }
+                let year = calendar.component(.year, from: anchor) - 1
                 var directory = FileManager.default.temporaryDirectory
                 if bench {
                     guard let path = ProcessInfo.processInfo.environment["TAPTION_RAIL_FOLDER"] else { return }
@@ -81,7 +82,7 @@ struct VisitChatPreview: View {
                         let template = samples
                         samples.removeAll(keepingCapacity: true)
                         for offset in 1...3 {
-                            guard let date = calendar.date(byAdding: .day, value: -offset, to: .now),
+                            guard let date = calendar.date(byAdding: .day, value: -offset, to: anchor),
                                   let base = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: date) else { return }
                             for index in 0..<420 {
                                 let phase = index % 80
