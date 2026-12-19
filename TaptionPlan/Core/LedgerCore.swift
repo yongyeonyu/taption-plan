@@ -23,7 +23,7 @@ extension LedgerFX {
 @Observable
 final class LedgerBook {
     #if DEBUG && targetEnvironment(simulator)
-    static let shared = SimulatorDay.active == nil ? LedgerBook() : LedgerBook(store: { nil })
+    static let shared = SimulatorDay.active == nil && !TaptionPlanApp.isTravelBoardPreview ? LedgerBook(retryDirectory: retryFolder, publishesLiveActivity: true) : LedgerBook.inMemory()
 
     func prepareSimulatorLedger(_ day: SimulatorDay) {
         let categories: [LedgerCategory] = [.transport, .cafe, .transport, .food, .culture, .lodging]
@@ -35,7 +35,7 @@ final class LedgerBook {
         revision += 1
     }
     #else
-    static let shared = LedgerBook()
+    static let shared = LedgerBook(retryDirectory: retryFolder, publishesLiveActivity: true)
     #endif
     static let entryKind = "ledger-entry"
     static let budgetKind = "ledger-budget"
@@ -57,6 +57,16 @@ final class LedgerBook {
     private(set) var unreadable: [String: Int] = [:]
     /// 기록이 바뀔 때마다 1씩 는다. 카운터가 다시 셀지 정한다.
     private(set) var revision = 0
+    private struct SpendingMonthCache {
+        let revision: Int
+        let calendar: Calendar.Identifier
+        let timeZoneID: String
+        let month: DateInterval
+        let days: [Date: Double]
+        let total: Double
+    }
+    /// 가계부가 바뀌기 전까지 선택한 달의 합계를 다시 계산하지 않는다.
+    @ObservationIgnored private var spendingMonthCache: SpendingMonthCache?
     /// 아직 저장하지 못한 행. 다음 쓰기·읽기 때 함께 다시 쓴다(REL1128A01). 열쇠는 종류|id라 같은 행은 마지막 값만 남는다.
     @ObservationIgnored private var unsaved: [String: TaptionStoreRecord] = [:]
     /// 저장 실패를 이미 알렸는지. 모두 저장되면 다시 알릴 수 있다.
@@ -75,7 +85,16 @@ final class LedgerBook {
     /// 직접 넣은 환율을 두는 저장소(TDB1213A07).
     @ObservationIgnored private let defaults: UserDefaults
 
-    init(store: @escaping () -> TaptionStoreV2? = { try? TaptionStoreV2.applicationSupport() }, defaults: UserDefaults = .standard) {
+    private static let retryFolder = URL.applicationSupportDirectory.appendingPathComponent("LedgerRetry", isDirectory: true)
+    @ObservationIgnored private let retryDirectory: URL?
+    @ObservationIgnored private let publishesLiveActivity: Bool
+    @ObservationIgnored private var retryLoaded = false
+    @ObservationIgnored private var hasRetryFile = false
+    private static let retryKey = "ledgerRetryGeneration"
+
+    init(retryDirectory: URL? = nil, publishesLiveActivity: Bool = false, store: @escaping () -> TaptionStoreV2? = { try? TaptionStoreV2.applicationSupport() }, defaults: UserDefaults = .standard) {
+        self.retryDirectory = retryDirectory
+        self.publishesLiveActivity = publishesLiveActivity
         storeFactory = store
         self.defaults = defaults
     }
@@ -193,8 +212,19 @@ final class LedgerBook {
         unreadable = [:]
         // 전체 삭제·복원 전의 못 쓴 행이 되살아나지 않게 버린다.
         unsaved = [:]
+        if retryDirectory != nil {
+            // 복원·전체 삭제 전의 대기 파일은 지우지 못하더라도 다시 읽지 않는다.
+            let old = retryURL
+            defaults.set(UUID().uuidString, forKey: Self.retryKey)
+            if let old, FileManager.default.fileExists(atPath: old.path) {
+                do { try Data("[]".utf8).write(to: old, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+                catch { Self.log.error("ledger retry reset failed") }
+            }
+            retryLoaded = true
+            hasRetryFile = false
+        }
         saveFailureNoticed = false
-        isLoaded = false
+        isLoaded = memoryOnly
         revision += 1
     }
 
@@ -243,6 +273,7 @@ final class LedgerBook {
     func save(_ entry: LedgerEntry) async -> LedgerEntry {
         await load()
         var value = entry
+        value.applyCardBilling(value.cardBilledKRW)
         // 단축어·AI처럼 가계부를 열기 전에 들어온 외화도 원화로 채운다. 환율을 못 받으면 비워 두고 다음에 채운다.
         if value.amountKRW == nil, value.currency != "KRW", fx == nil, dailyRate(value.currency) == nil,
            Date.now.timeIntervalSince(lastRateAttempt) > 600 { await refreshRates() }
@@ -404,7 +435,7 @@ final class LedgerBook {
     /// 덮는 몫이 있으면 환전 환율로, 덮던 것이 풀렸으면 하루 환율로 원화를 셈한다. 바꿀 것이 없으면 nil.
     /// `always`면 덮는 몫이 그대로여도 다시 셈한다(지금 저장하는 기록: 부른 쪽이 하루 환율로 채웠을 수 있다).
     private func exchangePriced(_ entry: LedgerEntry, before: LedgerExchangeLots.Cover?, after: LedgerExchangeLots.Cover?, always: Bool) -> LedgerEntry? {
-        guard after != nil || before != nil, always || before != after else { return nil }
+        guard entry.cardBilledKRW == nil, after != nil || before != nil, always || before != after else { return nil }
         var value = entry
         value.amountKRW = LedgerExchangeLots.krw(amount: entry.amount, cover: after, fallback: dailyRate(entry.currency))
         return value.amountKRW == entry.amountKRW ? nil : value
@@ -446,24 +477,119 @@ final class LedgerBook {
     /// 아직 저장하지 못한 행 수.
     var unsavedCount: Int { unsaved.count }
 
-    private func persist(_ record: TaptionStoreRecord) async {
+    /// 시연·시험 전용. 실제 저장소를 열지 못한 장부는 이 경로로 전환하지 않는다.
+    @ObservationIgnored private var memoryOnly = false
+
+    static func inMemory() -> LedgerBook {
+        let book = LedgerBook(store: { nil })
+        book.memoryOnly = true
+        book.isLoaded = true
+        return book
+    }
+
+    func persist(_ record: TaptionStoreRecord) async {
+        guard !memoryOnly else { return }
         unsaved[record.kind + "|" + record.id] = record
         await flushUnsaved()
+        if publishesLiveActivity { TravelBudgetLiveActivityController.shared.scheduleRefresh(book: self) }
+    }
+
+    private struct PendingRow: Codable {
+        let kind: String
+        let id: String
+        let start: Date?
+        let end: Date?
+        let updatedAt: Date
+        let origin: String
+        let deleted: Bool
+        let body: String
+
+        init(_ row: TaptionStoreRecord) {
+            kind = row.kind
+            id = row.id
+            start = row.start
+            end = row.end
+            updatedAt = row.updatedAt
+            origin = row.origin.rawValue
+            deleted = row.isDeleted
+            body = row.body
+        }
+    }
+
+    private var retryURL: URL? {
+        let key = defaults.string(forKey: Self.retryKey).flatMap(UUID.init(uuidString:))?.uuidString ?? "initial"
+        return retryDirectory?.appendingPathComponent("v1-" + key + ".json")
+    }
+
+    private func restorePending() throws {
+        guard !retryLoaded, let url = retryURL else { return }
+        let data: Data
+        do { data = try Data(contentsOf: url) }
+        catch CocoaError.fileReadNoSuchFile { retryLoaded = true; return }
+        let rows = try JSONDecoder().decode([PendingRow].self, from: data)
+        let allowed = [Self.entryKind, Self.budgetKind, LedgerTrip.kind, LedgerExchange.kind, LedgerExchangeSale.kind]
+        var recovered = [String: TaptionStoreRecord]()
+        for row in rows {
+            guard allowed.contains(row.kind), let origin = TaptionStoreRecord.Origin(rawValue: row.origin) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            recovered[row.kind + "|" + row.id] = TaptionStoreRecord(
+                id: row.id, kind: row.kind, start: row.start, end: row.end, updatedAt: row.updatedAt,
+                origin: origin, isDeleted: row.deleted, body: row.body
+            )
+        }
+        unsaved.merge(recovered) { current, old in current.updatedAt >= old.updatedAt ? current : old }
+        hasRetryFile = !rows.isEmpty
+        retryLoaded = true
+    }
+
+    private func checkpointPending() {
+        guard retryLoaded, let url = retryURL, var directory = retryDirectory else { return }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            var flags = URLResourceValues()
+            flags.isExcludedFromBackup = true
+            try directory.setResourceValues(flags)
+            let data = try JSONEncoder().encode(unsaved.values.map(PendingRow.init))
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            hasRetryFile = !unsaved.isEmpty
+        } catch {
+            Self.log.error("ledger retry checkpoint failed")
+        }
     }
 
     /// 못 쓴 행을 한 번에 다시 쓴다. 실패하면 남겨 두고 한 번만 알린다.
     private func flushUnsaved() async {
+        guard !memoryOnly else { return }
+        do { try restorePending() }
+        catch {
+            Self.log.error("ledger retry read failed")
+            if !saveFailureNoticed {
+                saveFailureNoticed = true
+                AssistantInbox.current.show(MapHomeLanguage.current.text(
+                    "저장 대기 중인 가계부 기록을 읽지 못했어요.", "Pending ledger entries could not be read."
+                ))
+            }
+        }
         guard !unsaved.isEmpty else { return }
         let batch = unsaved, started = generation
         do {
             guard let store = storeFactory() else { throw CocoaError(.fileWriteUnknown) }
-            try await store.upsertRecords(Array(batch.values))
+            if hasRetryFile {
+                try await store.upsertRecordsKeepingNewer(Array(batch.values))
+            } else {
+                try await store.upsertRecords(Array(batch.values))
+            }
+            guard generation == started else { return }
             // 쓰는 동안 같은 행이 또 바뀌었으면 남긴다.
             for (key, record) in batch where unsaved[key] == record { unsaved[key] = nil }
+            if hasRetryFile { checkpointPending() }
             if unsaved.isEmpty { saveFailureNoticed = false }
         } catch {
             Self.log.error("ledger write failed: \(batch.count, privacy: .public) rows, \(String(describing: type(of: error)), privacy: .public)")
-            guard generation == started, !saveFailureNoticed else { return }
+            guard generation == started else { return }
+            checkpointPending()
+            guard !saveFailureNoticed else { return }
             saveFailureNoticed = true
             AssistantInbox.current.show(MapHomeLanguage.current.text(
                 "가계부를 저장하지 못했어요. 다시 저장해 볼게요", "Couldn't save the ledger. BOKKI will try again"
@@ -498,16 +624,25 @@ final class LedgerBook {
     /// 홈 지출 띠가 가계부 달 화면과 같은 금액을 보이게 한다(대표 결정 2026-12-05).
     func mySpend(day: Date, calendar: Calendar = .autoupdatingCurrent) -> (day: Double, month: Double) {
         let dayStart = calendar.startOfDay(for: day)
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
         guard let month = calendar.dateInterval(of: .month, for: day) else { return (0, 0) }
-        var today = 0.0, total = 0.0
-        for entry in entries where entry.kind == .expense && isDaily(entry) && entry.occurredAt >= month.start && entry.occurredAt < month.end {
-            total += entry.countedKRW
-            if entry.occurredAt >= dayStart, entry.occurredAt < dayEnd { today += entry.countedKRW }
+        if let cached = spendingMonthCache, cached.revision == revision,
+           cached.calendar == calendar.identifier, cached.timeZoneID == calendar.timeZone.identifier,
+           cached.month == month {
+            return (max(0, cached.days[dayStart] ?? 0), max(0, cached.total))
         }
-        for rollup in tripRollups(from: dayStart, to: dayEnd) { today += rollup.amountKRW }
-        for rollup in tripRollups(from: month.start, to: month.end) { total += rollup.amountKRW }
-        return (max(0, today), max(0, total))
+        // 월 밖 원거래의 환불까지 연결하기 위해 여행 몫은 전체 기록에서 한 번 계산한다.
+        let shares = LedgerTripRollups.shares(trips: trips, entries: entries)
+        var days: [Date: Double] = [:]
+        var total = 0.0
+        for entry in entries where entry.transfer == nil && entry.occurredAt >= month.start && entry.occurredAt < month.end {
+            let value = shares[entry.id] ?? (entry.kind == .expense && isDaily(entry) ? entry.countedKRW : 0)
+            days[calendar.startOfDay(for: entry.occurredAt), default: 0] += value
+            total += value
+        }
+        spendingMonthCache = SpendingMonthCache(revision: revision, calendar: calendar.identifier,
+                                                timeZoneID: calendar.timeZone.identifier,
+                                                month: month, days: days, total: total)
+        return (max(0, days[dayStart] ?? 0), max(0, total))
     }
 
     /// 오늘 손익: 오늘 번 돈(세후 월급을 그 달 날수로 나눔) − 오늘 쓴 돈 + 오늘 들어온 돈.

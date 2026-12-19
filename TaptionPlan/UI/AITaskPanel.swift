@@ -152,7 +152,8 @@ struct AITaskPanel: View {
         if let reason = entry.rejectedReason {
             return language.text("반영 안 됨", "Not applied") + " · " + AssistantRejection.message(reason, language: language)
         }
-        return "\(entry.before.isEmpty ? language.text("새로", "New") : entry.before) → \(entry.after)"
+        let summary = AssistantChangeSummary.display(entry, language: language)
+        return "\(summary.before.isEmpty ? language.text("새로", "New") : summary.before) → \(summary.after)"
     }
 
     /// 이 일로 바뀐 것(AIP1114A05): 딸린 「AI가 한 일」과 한꺼번에 되돌리기.

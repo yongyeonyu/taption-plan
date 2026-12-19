@@ -15,6 +15,7 @@
   <h1>BOKKI 운영 <span id="mode" class="chip" hidden>연습 모드 · 올리지 않음</span></h1>
   <nav>
     <button data-tab="notices" class="tab on">공지</button>
+    <button data-tab="tripPacks" class="tab">도시 팩</button>
     <button data-tab="packs" class="tab">시즌 팩</button>
     <button data-tab="keys" class="tab">API 키</button>
     <button data-tab="credits" class="tab">크레딧·사용량</button>
@@ -66,6 +67,17 @@
       <button id="clearPending">변경 비우기</button>
     </div>
     <pre id="noticePreview" class="out" hidden></pre>
+  </section>
+
+  <section id="tripPacks" class="panel" hidden>
+    <div class="row between">
+      <h2>여행 도시 팩</h2>
+      <button id="buildCities">이 맥의 도시 팩 검사</button>
+    </div>
+    <p class="muted">여행 시드 폴더에서 전체 도시를 묶습니다. 수정한 도시는 버전을 올리세요. 검색 서비스 색인은 별도 작업입니다.</p>
+    <div id="cityList" class="cards"></div>
+    <pre id="cityResult" class="out" role="status">검사 후 게시할 도시와 버전을 확인하세요.</pre>
+    <button id="publishCities" class="primary" hidden>도시 팩 게시</button>
   </section>
 
   <section id="packs" class="panel" hidden>

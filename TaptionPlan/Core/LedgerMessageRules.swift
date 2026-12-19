@@ -52,6 +52,8 @@ struct PaymentInboxDetail: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var notice: String?
+    @State private var billingEntry: LedgerEntry?
+    @State private var billingSaving = false
 
     static func needsHelp(_ outcome: PaymentInbox.Outcome) -> Bool { outcome == .unread || outcome == .askedAI || outcome == .skipped }
 
@@ -76,13 +78,17 @@ struct PaymentInboxDetail: View {
                     Text(language.text("번호는 가려서 이 기기에만 7일 동안 둬요.", "Numbers are masked. Kept on this device only, for 7 days."))
                 }
                 Section { Label(item.message, systemImage: Self.symbol(item.outcome)) }
-                PaymentInboxChoiceSection(language: language, item: $item, notice: $notice)
+                if let billing = item.cardBilling {
+                    billingSection(billing)
+                } else if !LedgerMessageParser.isCardBillingNotice(item.text) {
+                    PaymentInboxChoiceSection(language: language, item: $item, notice: $notice)
+                }
                 // 학습·삭제는 고르기 줄 바로 아래에 둔다(PIX1114A01, 대표 지시: 아래 메뉴를 위로).
                 Section {
                     HStack(spacing: 8) {
                         actionButton(language.text("학습", "Teach"), "text.badge.plus", tint: Color.tpAccent) { Task { await askAI() } }
-                            .disabled(item.ruleRequested)
-                            .opacity(item.ruleRequested ? 0.45 : 1)
+                            .disabled(item.ruleRequested || item.cardBilling != nil || LedgerMessageParser.isCardBillingNotice(item.text))
+                            .opacity(item.ruleRequested || item.cardBilling != nil ? 0.45 : 1)
                             .accessibilityHint(language.text("AI에게 이 형식을 읽는 규칙을 부탁해요", "Asks your AI for a rule that reads this format"))
                         actionButton(language.text("삭제", "Delete"), "trash", tint: Color.red) {
                             PaymentInbox.remove(item.id)
@@ -107,6 +113,54 @@ struct PaymentInboxDetail: View {
             .navigationTitle(language.text("받은 문자", "Received text"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } } }
+        }
+    }
+
+    @ViewBuilder private func billingSection(_ billing: LedgerMessageParser.CardBillingNotice) -> some View {
+        let candidates = billing.candidates(in: LedgerBook.shared.entries, receivedAt: item.receivedAt)
+        Section(language.text("실제 청구액 연결", "Link card charge")) {
+            LabeledContent(language.text("원거래 금액", "Original amount"),
+                           value: LedgerMoney.text(billing.originalAmount, currency: billing.currency, language: language))
+            LabeledContent(language.text("청구액", "Card charge"),
+                           value: LedgerMoney.text(billing.billedKRW, language: language))
+            if item.outcome == .added || item.outcome == .duplicate {
+                Text(language.text("이미 반영된 청구액이에요.", "This card charge was applied."))
+            } else if candidates.isEmpty {
+                Text(language.text("같은 통화와 금액의 기존 카드 결제가 없어요.", "No matching card payment was found."))
+            } else {
+                ForEach(candidates) { entry in
+                    Button { billingEntry = entry } label: {
+                        VStack(alignment: .leading) {
+                            Text(entry.title)
+                            Text(entry.occurredAt.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                            if let old = entry.cardBilledKRW {
+                                Text(language.text("기존 청구액", "Previous charge") + " " + LedgerMoney.text(old, language: language))
+                                    .font(.caption)
+                            }
+                        }
+                    }.disabled(billingSaving)
+                }
+            }
+        }
+        .task { await LedgerBook.shared.load() }
+        .confirmationDialog(language.text("이 결제의 청구액을 바꿀까요?", "Update this payment’s card charge?"),
+                            isPresented: Binding(get: { billingEntry != nil }, set: { if !$0 { billingEntry = nil } }),
+                            titleVisibility: .visible) {
+            if let entry = billingEntry {
+                Button(language.text("반영", "Apply")) {
+                    guard !billingSaving else { return }
+                    billingSaving = true
+                    Task {
+                        let done = await PaymentCardBilling.apply(billing, to: entry, receivedAt: item.receivedAt)
+                        billingSaving = false
+                        if done {
+                            item.outcome = .added
+                            item.message = language.text("기존 결제에 청구액을 반영했어요.", "Applied to the existing payment.")
+                            PaymentInbox.update(item)
+                        } else { notice = language.text("기록이 바뀌었거나 연결할 수 없어요.", "The payment changed or could not be linked.") }
+                    }
+                }
+            }
         }
     }
 

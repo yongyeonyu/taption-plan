@@ -2,6 +2,12 @@ import Foundation
 
 /// 여행 계획표의 재생 헤드(TVP1112A01): 하루의 어느 시각에 지도의 어디에 있는지.
 public enum TravelPlayhead {
+    private static func wrapped(_ longitude: Double) -> Double {
+        if abs(longitude) <= 180 { return longitude }
+        let value = longitude.truncatingRemainder(dividingBy: 360)
+        return value > 180 ? value - 360 : (value < -180 ? value + 360 : value)
+    }
+
     /// 좌표가 있는 일정 하나(그날 0시부터의 분).
     public struct Stop: Hashable, Sendable {
         public var id: String
@@ -89,7 +95,7 @@ public enum TravelPlayhead {
         // 좁은 범위라 위도에 맞춘 평면 거리로 충분하다.
         let scale = cos(path[0].y * .pi / 180)
         func length(_ a: SIMD2<Double>, _ b: SIMD2<Double>) -> Double {
-            let dx = (b.x - a.x) * scale, dy = b.y - a.y
+            let dx = wrapped(b.x - a.x) * scale, dy = b.y - a.y
             return (dx * dx + dy * dy).squareRoot()
         }
         let lengths = zip(path, path.dropFirst()).map(length)
@@ -100,7 +106,8 @@ public enum TravelPlayhead {
             if left <= piece || index == lengths.count - 1 {
                 let f = piece > 0 ? min(1, left / piece) : 0
                 let a = path[index], b = path[index + 1]
-                return (a + (b - a) * f, b.x >= a.x)
+                let dx = wrapped(b.x - a.x)
+                return (SIMD2(wrapped(a.x + dx * f), a.y + (b.y - a.y) * f), dx >= 0)
             }
             left -= piece
         }
@@ -115,7 +122,7 @@ public enum TravelPlayhead {
         var previous = first
         for stop in ordered {
             if minute >= stop.startMinute, minute <= stop.endMinute {
-                return Position(longitude: stop.longitude, latitude: stop.latitude, stopID: stop.id, facesEast: stop.longitude >= previous.longitude)
+                return Position(longitude: stop.longitude, latitude: stop.latitude, stopID: stop.id, facesEast: wrapped(stop.longitude - previous.longitude) >= 0)
             }
             if minute < stop.startMinute {
                 // 앞 일정이 뒤 일정과 겹쳐 끝이 더 늦으면 바로 다음 곳에 둔다.
@@ -125,9 +132,9 @@ public enum TravelPlayhead {
                     return Position(longitude: spot.point.x, latitude: spot.point.y, stopID: nil, facesEast: spot.facesEast, fromID: previous.id, toID: stop.id)
                 }
                 return Position(
-                    longitude: previous.longitude + (stop.longitude - previous.longitude) * t,
+                    longitude: wrapped(previous.longitude + wrapped(stop.longitude - previous.longitude) * t),
                     latitude: previous.latitude + (stop.latitude - previous.latitude) * t,
-                    stopID: nil, facesEast: stop.longitude >= previous.longitude, fromID: previous.id, toID: stop.id
+                    stopID: nil, facesEast: wrapped(stop.longitude - previous.longitude) >= 0, fromID: previous.id, toID: stop.id
                 )
             }
             if stop.endMinute >= previous.endMinute { previous = stop }

@@ -215,6 +215,10 @@ struct MapHomeAppleMap: UIViewRepresentable {
         }
 
         func detach(from mapView: MKMapView) {
+            benchObserver.token = nil
+            benchPanLink?.invalidate()
+            benchPanLink = nil
+            benchPanStart = nil
             if let walkerTapGesture { mapView.removeGestureRecognizer(walkerTapGesture) }
             walkerTapGesture = nil
             parent.counterAttachment?.attach(nil)
@@ -407,11 +411,11 @@ struct MapHomeAppleMap: UIViewRepresentable {
         // "이동 완료"는 끝에 한 번만 보낸다. 실행 인자가 없으면 쓰이지 않는다.
         private var benchPanLink: CADisplayLink?
         private var benchPanStart: (uptime: TimeInterval, center: CLLocationCoordinate2D, span: Double)?
-        private var benchObserver: NSObjectProtocol?
+        private let benchObserver = MapNotificationSubscription()
 
         private func observeBenchPan() {
-            guard ProcessInfo.processInfo.arguments.contains("-autoBenchMapPan"), benchObserver == nil else { return }
-            benchObserver = NotificationCenter.default.addObserver(
+            guard ProcessInfo.processInfo.arguments.contains("-autoBenchMapPan"), benchObserver.token == nil else { return }
+            benchObserver.token = NotificationCenter.default.addObserver(
                 forName: MapHomeVectorMap.Coordinator.benchPanNotification, object: nil, queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.startBenchPan() }

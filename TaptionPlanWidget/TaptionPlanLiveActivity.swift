@@ -217,3 +217,72 @@ private struct TaptionLiveActivityLockScreenView: View {
     TaptionScheduleEntry(date: .now, basePayload: .placeholder)
 }
 #endif
+
+/// 여행 예산 Live Activity는 간단한 세 금액만 표시한다.
+struct TravelBudgetLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: TravelBudgetActivityAttributes.self) { context in
+            let state = visible(context.state)
+            VStack(alignment: .leading, spacing: 10) {
+                Label(AppLanguagePreference.text("여행 예산", "Trip budget"), systemImage: "wallet.bifold.fill")
+                    .font(.headline)
+                HStack {
+                    metric(AppLanguagePreference.text("오늘", "Today"), state.todayKRW)
+                    metric(AppLanguagePreference.text("누적", "Total"), state.totalKRW)
+                    metric(AppLanguagePreference.text("남은 예산", "Remaining"), state.remainingKRW)
+                }
+                if state.incomplete || context.isStale {
+                    Text(state.incomplete ? AppLanguagePreference.text("확인 중인 환율이 있어요", "Some exchange rates are pending")
+                         : AppLanguagePreference.text("앱을 열어 갱신해 주세요", "Open the app to update"))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .padding(16)
+            .privacySensitive()
+            .activityBackgroundTint(Color(red: 0.08, green: 0.08, blue: 0.09))
+            .activitySystemActionForegroundColor(.white)
+            .foregroundStyle(.white)
+        } dynamicIsland: { context in
+            let state = visible(context.state)
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    metric(AppLanguagePreference.text("오늘", "Today"), state.todayKRW)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    metric(AppLanguagePreference.text("남은 예산", "Remaining"), state.remainingKRW)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    metric(AppLanguagePreference.text("누적", "Total"), state.totalKRW)
+                }
+            } compactLeading: {
+                Image(systemName: "wallet.bifold.fill")
+            } compactTrailing: {
+                Text(compact(state.remainingKRW)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).privacySensitive()
+            } minimal: {
+                Image(systemName: "wallet.bifold.fill")
+            }
+        }
+    }
+
+    private func visible(_ state: TravelBudgetActivityAttributes.ContentState) -> TravelBudgetActivityAttributes.ContentState {
+        TaptionExternalPrivacyStore.isLocked ? .concealed : state
+    }
+
+    private func compact(_ value: Int?) -> String {
+        guard let value else { return "—" }
+        if abs(value) >= 10_000 { return (Double(value) / 10_000).formatted(.number.precision(.fractionLength(0...1))) + AppLanguagePreference.text("만", "×10k") }
+        return value.formatted()
+    }
+
+    private func metric(_ title: String, _ amount: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+            Text(amount.map { $0.formatted(.currency(code: "KRW").precision(.fractionLength(0))) } ?? "—")
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle((amount ?? 0) < 0 && title == AppLanguagePreference.text("남은 예산", "Remaining") ? Color.orange : Color.white)
+                .privacySensitive()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

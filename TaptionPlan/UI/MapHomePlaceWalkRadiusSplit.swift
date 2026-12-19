@@ -49,11 +49,36 @@ extension MapHomePlaceFirstPolicy {
     /// 위치가 있는 표본을 시간 순으로 둔다.
     static func locatedReadings(_ readings: [SensorReading]) -> [(time: Date, point: GeoPoint)] {
         readings.compactMap { reading -> (time: Date, point: GeoPoint)? in
-            guard reading.gpsAvailable, let point = reading.point,
+            guard reading.timestamp.timeIntervalSinceReferenceDate.isFinite,
+                  reading.gpsAvailable, let point = reading.point,
                   (0...maximumSampleAccuracyMeters).contains(point.horizontalAccuracy) else { return nil }
             return (reading.timestamp, point)
         }
         .sorted { $0.time < $1.time }
+    }
+
+    /// 시간순 위치 표본의 닫힌 범위. 중복 시각도 모두 포함한다.
+    static func locatedWindow(
+        _ located: [(time: Date, point: GeoPoint)], from start: Date, through end: Date
+    ) -> ArraySlice<(time: Date, point: GeoPoint)> {
+        guard start <= end else { return located[0..<0] }
+        func boundary(_ date: Date, includingEqual: Bool, lower: Int) -> Int {
+            var low = lower
+            var high = located.count
+            while low < high {
+                let mid = low + (high - low) / 2
+                let time = located[mid].time
+                if time < date || (includingEqual && time == date) {
+                    low = mid + 1
+                } else {
+                    high = mid
+                }
+            }
+            return low
+        }
+        let lower = boundary(start, includingEqual: false, lower: 0)
+        let upper = boundary(end, includingEqual: true, lower: lower)
+        return located[lower..<upper]
     }
 
     /// 반경으로 가른 조각. nil이면 반경으로 가를 근거(닿은 등록 지점·걷기 중 표본)가 없다.
@@ -72,9 +97,8 @@ extension MapHomePlaceFirstPolicy {
         guard !candidates.isEmpty else { return nil }
         let walkStart = dayStart.addingTimeInterval(Double(segment.startMinute) * 60)
         let walkEnd = dayStart.addingTimeInterval(Double(segment.endMinute) * 60)
-        let window = located.filter {
-            $0.time >= walkStart.addingTimeInterval(-sampleMargin) && $0.time <= walkEnd.addingTimeInterval(sampleMargin)
-        }
+        let window = locatedWindow(located, from: walkStart.addingTimeInterval(-sampleMargin),
+                                   through: walkEnd.addingTimeInterval(sampleMargin))
         guard window.contains(where: { $0.time >= walkStart && $0.time <= walkEnd }) else { return nil }
 
         // 여러 곳에 닿으면 걷는 동안 반경에 가장 깊이 들어간 곳이다.

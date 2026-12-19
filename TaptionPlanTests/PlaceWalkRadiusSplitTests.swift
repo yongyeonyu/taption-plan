@@ -44,6 +44,43 @@ final class PlaceWalkRadiusSplitTests: XCTestCase {
         )
     }
 
+    func testLocatedReadingsExcludeNonfiniteTimeAndSort() {
+        let earlier = sample(10, meters: 0)
+        let later = sample(20, meters: 0)
+        var invalid = sample(15, meters: 0)
+        invalid.timestamp = Date(timeIntervalSinceReferenceDate: .infinity)
+        let actual = MapHomePlaceFirstPolicy.locatedReadings([later, invalid, earlier])
+        XCTAssertEqual(actual.map(\.time), [earlier.timestamp, later.timestamp])
+    }
+
+    func testLocatedWindowMatchesInclusiveFilterAtDenseTimes() {
+        let base = dayStart
+        // 2초마다 표본 43,200건. 동일 시각 표본도 함께 둔다.
+        let located = (0..<43_200).flatMap { index -> [(time: Date, point: GeoPoint)] in
+            let time = base.addingTimeInterval(Double(index * 2))
+            let value = (time: time, point: center)
+            return index % 60 == 0 ? [value, value] : [value]
+        }
+        let windows = (0..<100).map { index in
+            let start = base.addingTimeInterval(Double(index * 840 - 4))
+            return (start, start.addingTimeInterval(120))
+        } + [(base, base), (base.addingTimeInterval(86_400), base.addingTimeInterval(86_400))]
+        let before = DispatchTime.now().uptimeNanoseconds
+        let expected = windows.map { start, end in
+            located.filter { start <= $0.time && $0.time <= end }.map(\.time)
+        }
+        let oldMs = Double(DispatchTime.now().uptimeNanoseconds - before) / 1_000_000
+        let after = DispatchTime.now().uptimeNanoseconds
+        let actual = windows.map { start, end in
+            MapHomePlaceFirstPolicy.locatedWindow(located, from: start, through: end).map(\.time)
+        }
+        let newMs = Double(DispatchTime.now().uptimeNanoseconds - after) / 1_000_000
+        XCTAssertEqual(actual, expected)
+        XCTAssertTrue(MapHomePlaceFirstPolicy.locatedWindow([], from: base, through: base).isEmpty)
+        XCTAssertTrue(MapHomePlaceFirstPolicy.locatedWindow(located, from: base.addingTimeInterval(2), through: base).isEmpty)
+        print("GPS_ACTIVITY_WINDOWS_43920_COUNT=\(windows.count) OLD_MS=\(oldMs) NEW_MS=\(newMs)")
+    }
+
     /// 반경 안에서만 걸었으면 업무 안의 상세 걷기다. 줄 이름은 "업무"다.
     func testWalkInsideRadiusIsAbsorbedWithCategoryTitle() {
         let segments = [

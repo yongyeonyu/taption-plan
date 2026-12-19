@@ -9,7 +9,7 @@ import TaptionPlanCore
 extension MapHomeView {
     func loadPhotoMoments(asksPermission: Bool) async {
         #if DEBUG && targetEnvironment(simulator)
-        if SimulatorDay.active != nil { photoMoments = model.snapshot.photos; return }
+        if SimulatorDay.active != nil || ProcessInfo.processInfo.arguments.contains("-visitMapPreview") { photoMoments = model.snapshot.photos; return }
         #endif
         guard !FirstRunTutorialStore().defersPermissionPrompts else {
             photoMoments = []

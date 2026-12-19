@@ -66,6 +66,7 @@ extension MapHomeView {
         let isPlaying = isDayPlaybackRunning
         transitBoardingDerived.onFresh = { candidates in
             // AI가 답할 수 있게 지금 묻는 후보를 알려 둔다(ACT1114A07).
+            guard isHomeLive, group.day == Calendar.autoupdatingCurrent.startOfDay(for: model.selectedDate) else { return }
             AssistantBoardingCandidates.current = candidates
             guard !isPlaying else { return }
             var fields = transitBoardingDiagnostics(
@@ -84,7 +85,11 @@ extension MapHomeView {
         transitBoardingDerived.onUpdate = {
             if !isDayPlaybackRunning { derivedUpdateTick &+= 1 }
         }
-        return transitBoardingDerived.value(group: group, step: step) {
+        // 과거 날짜는 지도 표시를 먼저 마치고 탑승 후보를 뒤에서 채운다.
+        let placeholder: [TransitBoardingCandidate]? = Calendar.autoupdatingCurrent.isDateInToday(group.day) ? nil : []
+        return transitBoardingDerived.value(group: group, step: step, placeholder: placeholder, onReset: {
+            AssistantBoardingCandidates.current = []
+        }) {
             TransitBoardingCandidateEngine.candidates(
                 readings: readings,
                 registeredLocations: registeredLocations,
@@ -885,14 +890,13 @@ extension MapHomeView {
             dayData = rebased
         }
         if !isPreview, !dayData.isComplete {
-            let previous = dayDataSnapshot?.isComplete == true
-                ? dayDataSnapshot
-                : await model.cachedPlanDayDataSnapshot(for: date)
+            let previous = await MapHomeRouteReadingsPolicy.fallbackSnapshot(for: date, displayed: dayDataSnapshot) {
+                await model.cachedPlanDayDataSnapshot(for: date)
+            }
             guard !Task.isCancelled,
                   TaptionDataDeletionFence.allows(generation: dataGeneration),
                   calendar.isDate(date, inSameDayAs: model.selectedDate) else { return }
-            if let previous, previous.isComplete,
-               calendar.isDate(previous.day, inSameDayAs: date) {
+            if let previous {
                 if previous.sourceRevision != model.dayProjectionRevision {
                     guard let rebased = await model.rebasePlanDayDataSnapshot(from: previous, for: date),
                           !Task.isCancelled,
@@ -907,6 +911,8 @@ extension MapHomeView {
                     fields: ["readings": String(previous.readings.count)])
             }
         }
+        guard !model.isAppLocked, calendar.isDate(dayData.day, inSameDayAs: date),
+              dayData.projectionVersion == TaptionPlanV3Store.projectionVersion else { return }
         var snapshotFields = TaptionPlanDiagnosticsTravelSummary.fields(
             for: dayData.travel
         )
@@ -920,7 +926,7 @@ extension MapHomeView {
         snapshotFields["is_preview"] = String(showsCachedPreview)
         snapshotFields["readings"] = String(dayData.readings.count)
         snapshotFields["readings_with_point"] = String(
-            dayData.readings.filter { $0.point != nil }.count
+            dayData.readings.lazy.filter { $0.point != nil }.count
         )
         snapshotFields["places"] = String(dayData.places.count)
         snapshotFields["travel"] = String(dayData.travel.count)
@@ -928,10 +934,11 @@ extension MapHomeView {
             "map_day_snapshot_loaded",
             fields: snapshotFields
         )
+        dayReadingsCache.invalidate()
         dayDataSnapshot = dayData
         reportInitialMapShellReadyIfNeeded(for: model.selectedDate)
         #if DEBUG || BENCH
-        MapHomePerfBench.stage("day_snapshot_loaded")
+        MapHomePerfBench.stage(isPreview ? "day_snapshot_preview" : "day_snapshot_loaded")
         #endif
         routeActualIndex = nil
         dayDataIsPreview = showsCachedPreview
@@ -940,7 +947,8 @@ extension MapHomeView {
         let merged = MapHomeRouteReadingsPolicy.merging(
             existing: routeReadings,
             loaded: dayData.readings,
-            in: TimeSpan(start: dayStart, end: dayEnd)
+            in: TimeSpan(start: dayStart, end: dayEnd),
+            replacingPhotoLocations: dayData.isComplete
         )
         routeReadingsLoadState = isPreview ? .loading(dayStart) : dayData.isComplete
             ? .loaded(dayStart)

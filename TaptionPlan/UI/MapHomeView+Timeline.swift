@@ -370,7 +370,7 @@ extension MapHomeView {
             activity: model.isBootstrapped
                 ? currentActivity(at: minute)
                 : nil,
-            segments: timeRailSegments,
+            snapshot: timeRailSnapshot,
             planBand: travelPlanBand,
             detailSpans: meetingRailSpans.map { MapHomeRailDetailSpan(range: $0, pattern: .diagonal) }
                 + timeRailSegments.flatMap(\.walkSpans).map { MapHomeRailDetailSpan(range: $0, pattern: .dots) },
@@ -411,6 +411,14 @@ extension MapHomeView {
             onUnconfirmedBatch: { await quickConfirmUnconfirmed($0, as: $1) },
             unconfirmedMode: { MapHomePlaybackLocation.gapMode(at: timelineDate(forMinute: Double($0.startMinute + $0.endMinute) / 2), travel: currentDayDataSnapshot?.travel ?? [], readings: historicalPlaybackReadings) }
         )
+        #if BENCH || (DEBUG && targetEnvironment(simulator))
+        .onChange(of: routeReadingsLoadState, initial: true) { _, state in
+            if state.isLoaded(for: model.selectedDate), !dayDataIsPreview,
+               currentDayDataSnapshot?.isComplete == true {
+                MapHomePerfBench.RailProbe.shared.updatedRail(segments: timeRailSegments.count)
+            }
+        }
+        #endif
         // 확대·축소는 시간선 아래 비워 둔 자리에 사이드바와 같은 폭·모서리의 알약으로 눕힌다.
         timelineZoomControls
             .opacity(isScreenRecording ? 0 : 1)
@@ -572,12 +580,19 @@ extension MapHomeView {
             return
         }
         let dayData = currentDayDataSnapshot
+        #if DEBUG && targetEnvironment(simulator)
+        let railStartedAt = ProcessInfo.processInfo.systemUptime
+        #endif
+        let segments = MapHomeTimeRailSegmentEngine.segments(
+            from: dayData?.actuals ?? [],
+            travel: dayData?.travel ?? [],
+            on: model.selectedDate
+        )
+        #if DEBUG && targetEnvironment(simulator)
+        let segmentsReadyAt = ProcessInfo.processInfo.systemUptime
+        #endif
         let next = MapHomePlaceFirstPolicy.apply(
-            to: MapHomeTimeRailSegmentEngine.segments(
-                from: dayData?.actuals ?? [],
-                travel: dayData?.travel ?? [],
-                on: model.selectedDate
-            ),
+            to: segments,
             stays: dayData?.places ?? [],
             frequentPlaces: model.settings.frequentPlaces,
             readings: dayData?.readings ?? [],
@@ -586,6 +601,15 @@ extension MapHomeView {
             ),
             on: model.selectedDate
         )
+        #if DEBUG && targetEnvironment(simulator)
+        if MapHomePerfBench.isRequested {
+            MapHomePerfBench.emit("rail_build", [
+                "segments_ms": (segmentsReadyAt - railStartedAt) * 1_000,
+                "place_ms": (ProcessInfo.processInfo.systemUptime - segmentsReadyAt) * 1_000,
+                "rows": Double(dayData?.actuals.count ?? 0)
+            ])
+        }
+        #endif
         if next != timeRailSegments {
             timeRailSegments = next
         }

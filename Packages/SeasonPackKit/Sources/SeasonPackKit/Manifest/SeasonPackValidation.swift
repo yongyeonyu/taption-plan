@@ -98,7 +98,9 @@ public enum SeasonPackValidation {
         struct Span { var from: Int; var to: Int; var year: Int? }
         func ordinal(_ md: SeasonPackManifest.Window.MonthDay) -> Int { md.month * 100 + md.day }
         var spans: [Span] = []
-        for window in windows where window.rule == nil {
+        for window in windows {
+            guard SeasonPackWindows.validTime(window.fromTime), SeasonPackWindows.validTime(window.toTime) else { return "window" }
+            if window.rule != nil { continue }
             guard let from = window.from, let to = window.to, (1...12).contains(from.month), (1...31).contains(from.day),
                   (1...12).contains(to.month), (1...31).contains(to.day) else { return "window" }
             if from <= to {

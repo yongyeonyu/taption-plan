@@ -1,3 +1,4 @@
+import LocalAuthentication
 import BOKKIBYOA
 import SwiftUI
 import UIKit
@@ -5,7 +6,15 @@ import UIKit
 /// 메인 메뉴 → 연결 → 「AI 연결」(AIR1110A03, 예전 「AI 비서」). AI별 연결, 연결 키 관리(승인 PIN은 앱 비밀번호, PIN1110A01),
 /// 할 수 있는 일·한 일을 둔다. 기록 공유 수준·보관 기간 고르기는 없앴고(ASM1115A01), 서버 기록 지우기는 데이터 보호 화면에 있다.
 struct AssistantSettingsView: View {
-    @Environment(\.planHubSession) private var hub
+    @Environment(\.scenePhase) private var phase
+    @State private var restored: BYOAHub?
+    private var mayRestore: Bool {
+        PlanDeviceIdentity.canRestore(access: access, locked: model.isAppLocked, active: phase == .active)
+    }
+    private var hub: BYOAHub? {
+        guard mayRestore, let restored, restored.session.expires > Int(Date.now.timeIntervalSince1970) else { return nil }
+        return restored
+    }
     @Bindable var model: AppModel
     let language: MapHomeLanguage
 
@@ -31,12 +40,25 @@ struct AssistantSettingsView: View {
                     .foregroundStyle(Color.tpSecondary)
                     .accessibilityIdentifier("assistantPrivacyTrustLine")
                 }
+                BYOAAppSettings(product: "plan", hub: model.isAppLocked ? nil : hub) {
+                    Text(language.text("연결 수는 등록된 권한을 뜻해요. 온라인 상태나 작업 승인은 별도로 확인해요.",
+                                       "Connection counts show registered permissions. Online status and action approval are separate."))
+                        .font(.footnote)
+                        .foregroundStyle(Color.tpSecondary)
+                    NavigationLink { AssistantAIJobsView(model: model, language: language) } label: {
+                        LabeledContent(language.text("AI에게 맡긴 일", "Jobs for the AI"), value: "\(jobCount)")
+                    }
+                    .accessibilityIdentifier("planAIJobs")
+                    NavigationLink(language.text("세부 권한", "Detailed permissions")) { AssistantActionTogglesView(model: model, language: language) }
+                    NavigationLink(language.text("AI가 한 일", "What the AI did")) { AssistantActionLogView(model: model, language: language) }
+                    NavigationLink(language.text("AI 규칙", "AI rules")) { AssistantRuleListView(language: language) }
+                }
                 if needsReconnect { reconnectSection }
                 // QTA1124A01 4-3: 외부 AI 연결은 구매(또는 베타) 뒤에만. 무료는 잠금 한 줄, 플랜을 모르면 그리지 않는다.
                 switch access {
                 case .open:
                     if let hub { PlanHubSettings(hub: hub, model: model, language: language) }
-                    Section("BOKKI BYOA") {
+                    Section {
                         NavigationLink(language.text("AI와 한 줄로 공유", "Share a one-line request")) {
                             PlanLocalHandoff(model: model, language: language)
                         }
@@ -57,15 +79,6 @@ struct AssistantSettingsView: View {
                                            "Couldn't check the AI connection status yet. Open this again when you're online."))
                             .foregroundStyle(Color.tpSecondary)
                     }
-                }
-                // 대표 결정(2026-12-06, SET1204A01): AI 묶음(맡긴 일·한 일·규칙·서버 AI 검색)과 보안 묶음으로 줄인다.
-                // 「AI가 할 수 있는 일」은 「AI에게 맡긴 일」 안의 「세부 권한」으로, 실시간 반영 간격은 자동(기본값)으로 숨긴다.
-                TPSection("AI") {
-                    NavigationLink { AssistantAIJobsView(model: model, language: language) } label: {
-                        LabeledContent(language.text("AI에게 맡긴 일", "Jobs for the AI"), value: "\(jobCount)")
-                    }
-                    NavigationLink(language.text("AI가 한 일", "What the AI did")) { AssistantActionLogView(model: model, language: language) }
-                    NavigationLink(language.text("AI 규칙", "AI rules")) { AssistantRuleListView(language: language) }
                 }
                 ServerSearchSettingSection(language: language)
                 DictationEngineSettingSection(language: language)
@@ -94,7 +107,24 @@ struct AssistantSettingsView: View {
                 ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } }
             }
             .onAppear { jobCount = AssistantAIJob.enabled().count }
+            .task(id: mayRestore) {
+                guard mayRestore else { restored = nil; return }
+                let saved = try? PlanDeviceIdentity.restore(info: Bundle.main.infoDictionary ?? [:])
+                guard !Task.isCancelled, mayRestore else { return }
+                restored = saved
+                guard let saved else { return }
+                while !Task.isCancelled {
+                    let remaining = Double(saved.session.expires) - Date.now.timeIntervalSince1970
+                    guard remaining > 0 else { restored = nil; return }
+                    do { try await Task.sleep(for: .seconds(min(remaining, 3600))) }
+                    catch { return }
+                }
+            }
             .task {
+                #if DEBUG && targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview"),
+                   ProcessInfo.processInfo.arguments.contains("-offlineManagerCheck") { return }
+                #endif
                 AssistantLiveSync.resetHiddenChoices()
                 if selected == nil, let active = AssistantGuideMemory.shared.activeProvider() { selected = active }
                 await AssistantRegistration.ensureReady()
@@ -422,8 +452,7 @@ struct AssistantAIJobsView: View {
                     on[job] = value
                     AssistantAIJob.set(job, on: value)
                     // 바꾼 목록을 바로 앱 상태로 올린다(바뀐 것만 올라감).
-                    let model = model
-                    Task { @MainActor in await AssistantActivitySync.run(model: model) }
+                    AssistantActivitySync.settingsChanged(model: model)
                 }
             )) {
                 Label(Self.title(job, language), systemImage: Self.icon(job))
@@ -441,7 +470,7 @@ struct AssistantAIJobsView: View {
                     toggles(AssistantAIJob.allCases.filter(\.isReminder))
                 }
                 Section {
-                    NavigationLink(language.text("세부 권한", "Detailed permissions")) { AssistantActionTogglesView(language: language) }
+                    NavigationLink(language.text("세부 권한", "Detailed permissions")) { AssistantActionTogglesView(model: model, language: language) }
                 }
             }
             .tpListRows()
@@ -454,6 +483,84 @@ struct AssistantAIJobsView: View {
 }
 
 /// 계정과 호스트는 인증된 제품 서버 연결부에서만 제공한다. 기존 중계 키를 재사용하지 않는다.
+@MainActor
+final class PlanDeviceIdentity {
+    static let shared = PlanDeviceIdentity()
+    struct Binding: Codable, Equatable {
+        let account: UUID
+        let host: String
+        let keyID: String
+    }
+
+    static func approvedConnection(_ info: [String: Any]) -> AgentConnection? {
+        guard info["PlanBYOADeviceEnabled"] as? Bool == true,
+              let host = info["PlanBYOADeviceHost"] as? String else { return nil }
+        return AgentConnection(host: host.lowercased())
+    }
+
+    static func canRestore(access: ServerAIConnectionAccess, locked: Bool, active: Bool) -> Bool {
+        access == .open && !locked && active
+    }
+
+    // 설정 진입은 읽기만 한다. 연결이나 만료 갱신을 대신 승인하지 않는다.
+    static func restore(info: [String: Any], now: Date = .now,
+                        read: (String) throws -> Data? = { host in
+                            try KeychainPlanCredentialStore(account: "byoa-device-v1." + host, onlyWhenUnlocked: true).read()
+                        },
+                        load: (AgentConnection, UUID) throws -> BYOAHub? = { try HubKeychain.load($0, account: $1) }) throws -> BYOAHub? {
+        guard let connection = approvedConnection(info),
+              let data = try read(connection.host),
+              let binding = try? JSONDecoder().decode(Binding.self, from: data),
+              binding.host == connection.host, !binding.keyID.isEmpty,
+              let saved = try load(connection, binding.account),
+              saved.connection.host == connection.host,
+              saved.session.expires > Int(now.timeIntervalSince1970) else { return nil }
+        return saved
+    }
+
+    private var issuing = Set<String>()
+
+    func binding(for connection: AgentConnection, store: PlanCredentialStore,
+                 allowed: () -> Bool, generate: () async throws -> String) async throws -> Binding {
+        let host = connection.host
+        guard !Task.isCancelled, allowed(), issuing.insert(host).inserted else { throw BYOAHub.Failure.declined }
+        defer { issuing.remove(host) }
+        if let data = try store.read() {
+            let saved = try JSONDecoder().decode(Binding.self, from: data)
+            guard saved.host == host, !saved.keyID.isEmpty else { throw BYOAHub.Failure.invalidResponse }
+            return saved
+        }
+        let key = try await generate()
+        guard !Task.isCancelled, allowed(), !key.isEmpty else { throw BYOAHub.Failure.declined }
+        let result = Binding(account: UUID(), host: host, keyID: key)
+        try store.write(JSONEncoder().encode(result))
+        return result
+    }
+
+    func connect(to connection: AgentConnection,
+                 allowed: @escaping @MainActor @Sendable () -> Bool) async throws -> BYOAHub {
+        guard Self.approvedConnection(Bundle.main.infoDictionary ?? [:])?.host == connection.host else {
+            throw BYOAHub.Failure.blocked
+        }
+        let store = KeychainPlanCredentialStore(account: "byoa-device-v1." + connection.host, onlyWhenUnlocked: true)
+        let saved = try await binding(for: connection, store: store, allowed: allowed) {
+            try await BYOAHub.makeDeviceKey()
+        }
+        guard !Task.isCancelled, allowed() else { throw BYOAHub.Failure.declined }
+        if let hub = try HubKeychain.load(connection, account: saved.account),
+           hub.session.expires > Int(Date.now.timeIntervalSince1970) { return hub }
+        let ticket = try await BYOAHub.deviceTicket(to: connection, product: "plan", keyID: saved.keyID) {
+            try Task.checkCancellation()
+            return await allowed()
+        }
+        guard !Task.isCancelled, allowed() else { throw BYOAHub.Failure.declined }
+        let hub = try await BYOAHub.connect(to: connection, ticket: ticket)
+        guard !Task.isCancelled, allowed() else { throw BYOAHub.Failure.declined }
+        try HubKeychain.save(hub, account: saved.account)
+        return hub
+    }
+}
+
 struct PlanHubIdentity: Sendable {
     let connection: AgentConnection
     let account: UUID
@@ -477,14 +584,21 @@ struct PlanHubRulesOffer {
 }
 
 /// 인증 서버가 등록되기 전에는 상위 화면이 세션을 제공하지 않는다.
-private struct PlanHubSessionKey: EnvironmentKey {
-    static let defaultValue: BYOAHub? = nil
-}
+/// 승인한 화면을 연 뒤에는 같은 명령의 완료 보고만 재시도한다.
+struct PlanHubCompletion: Sendable {
+    let proposal: AgentProposal
+    let receipt = UUID()
 
-extension EnvironmentValues {
-    var planHubSession: BYOAHub? {
-        get { self[PlanHubSessionKey.self] }
-        set { self[PlanHubSessionKey.self] = newValue }
+    func needsReport(_ job: AgentStatus) throws -> Bool {
+        guard job.proposal == proposal else { throw BYOAHub.Failure.invalidResponse }
+        switch job.phase {
+        case .running where job.progress == 0 && job.result == nil:
+            return true
+        case .completed where job.progress == 100 && job.result == receipt:
+            return false
+        default:
+            throw BYOAHub.Failure.invalidResponse
+        }
     }
 }
 
@@ -501,12 +615,16 @@ private struct PlanHubSettings: View {
     @State private var published = false
     @State private var showingRules = false
     @State private var receipt: UUID?
+    @State private var completion: PlanHubCompletion?
 
     var body: some View {
         Section("BOKKI BYOA") {
-            NavigationLink("BOKKI BYOA") { BYOAConnectView(hub: hub) }
             if receipt != nil {
                 Text(language.text("AI 규칙을 열었어요", "AI rules opened"))
+            } else if let completion {
+                Button(language.text("완료 상태 다시 확인", "Check completion again")) {
+                    run { try await finish(completion) }
+                }
             } else if let pending {
                 Text(language.text("AI 규칙 화면을 열까요? 규칙 내용은 전송하지 않아요.", "Open AI rules? Their contents stay here."))
                 Button(language.text("허용", "Allow")) { respond(pending, approved: true) }
@@ -527,13 +645,37 @@ private struct PlanHubSettings: View {
         }
         .disabled(busy || model.isAppLocked)
         .onChange(of: AssistantLiveSync.shared.refreshSequence) { _, _ in
-            guard published, visible, !failed, pending == nil, receipt == nil,
+            guard published, visible, !failed, !showingRules, pending == nil, receipt == nil, completion == nil,
                   !model.isAppLocked, scenePhase == .active else { return }
             run { try await checkOffer() }
         }
         .onAppear { visible = true }
         .onDisappear { visible = false }
-        .sheet(isPresented: $showingRules) { NavigationStack { AssistantRuleListView(language: language) } }
+        .sheet(isPresented: $showingRules) {
+            NavigationStack { AssistantRuleListView(language: language) }
+                .onAppear {
+                    guard showingRules, completion == nil, receipt == nil, !model.isAppLocked,
+                          scenePhase == .active else { return }
+                    let saved = PlanHubCompletion(proposal: offer.proposal)
+                    completion = saved
+                    run { try await finish(saved) }
+                }
+        }
+    }
+
+    private func finish(_ saved: PlanHubCompletion) async throws {
+        guard !model.isAppLocked, scenePhase == .active, saved.proposal == offer.proposal,
+              completion?.receipt == saved.receipt else { throw BYOAHub.Failure.declined }
+        let current = try await hub.recover(saved.proposal)
+        guard !model.isAppLocked, scenePhase == .active, completion?.receipt == saved.receipt else {
+            throw BYOAHub.Failure.declined
+        }
+        if try saved.needsReport(current) {
+            let result = try await hub.report(current, .complete(saved.receipt))
+            guard try !saved.needsReport(result) else { throw BYOAHub.Failure.invalidResponse }
+        }
+        receipt = saved.receipt
+        completion = nil
     }
 
     private func run(_ action: @escaping @MainActor () async throws -> Void) {
@@ -555,22 +697,23 @@ private struct PlanHubSettings: View {
         guard preview.proposal == expected, expected == offer.proposal else { throw BYOAHub.Failure.invalidResponse }
         switch preview.phase {
         case .pending: pending = preview
-        case .completed:
-            guard let result = preview.result else { throw BYOAHub.Failure.invalidResponse }
-            receipt = result
+        case .completed, .running:
+            // 화면이 실제로 열린 뒤의 결과 확인은 finish에서만 처리한다.
+            throw BYOAHub.Failure.invalidResponse
         case .failed, .cancelled, .rejected:
             pending = nil
             published = false
             offer = PlanHubRulesOffer()
-        case .running, .accepted: break
+        case .accepted: break
         }
     }
 
     private func respond(_ job: AgentStatus, approved: Bool) {
         run {
             guard job.proposal == offer.proposal, visible, !model.isAppLocked, scenePhase == .active else { return }
-            guard let latest = try await hub.inbox().first(where: { $0.proposal == job.proposal }),
-                  latest.phase == .pending, latest == job else {
+            let latest = try await hub.recover(job.proposal)
+            guard latest.phase == .pending, latest == job, visible, !model.isAppLocked,
+                  scenePhase == .active, job.proposal == offer.proposal else {
                 pending = nil
                 throw BYOAHub.Failure.declined
             }
@@ -592,9 +735,6 @@ private struct PlanHubSettings: View {
                 throw BYOAHub.Failure.declined
             }
             showingRules = true
-            let result = try await hub.report(running, .complete(UUID()))
-            guard result.phase == .completed && result.proposal == offer.proposal else { throw BYOAHub.Failure.invalidResponse }
-            receipt = result.result
         }
     }
 }
@@ -671,5 +811,209 @@ private struct PlanLocalHandoff: View {
             if locked { choice = PlanLocalChoice(); opened = false; invalid = false }
         }
         .navigationDestination(isPresented: $opened) { AssistantRuleListView(language: language) }
+    }
+}
+
+actor PlanBYOALock {
+    static let shared = PlanBYOALock(store: KeychainPlanCredentialStore(account: "byoa-local-v1", onlyWhenUnlocked: true))
+    private struct Record: Codable {
+        var credential: PlanCredentialRecord
+        let biometric: Bool
+    }
+    private let store: PlanCredentialStore
+    init(store: sending PlanCredentialStore) { self.store = store }
+
+    private func read() throws -> Record? {
+        guard let bytes = try store.read() else { return nil }
+        return try JSONDecoder().decode(Record.self, from: bytes)
+    }
+
+    func configuredBiometric() throws -> Bool? { try read()?.biometric }
+
+    func enroll(_ pin: String, confirmation: String, biometric: Bool) throws {
+        try Task.checkCancellation()
+        guard try read() == nil, pin == confirmation, PlanPINVerifier.isValid(pin) else {
+            throw PlanSecurityError.invalidPIN
+        }
+        let credential = PlanCredentialRecord(verifier: try PlanPINVerifier(pin: pin), failedAttempts: 0, blockedUntil: nil)
+        try Task.checkCancellation()
+        try store.write(JSONEncoder().encode(Record(credential: credential, biometric: biometric)))
+    }
+
+    func verifyBiometric(using authenticator: PlanLocalBiometricAuthenticator, reason: String) async throws -> Bool {
+        guard let saved = try read(), saved.biometric, !Task.isCancelled else { return false }
+        guard await authenticator.authenticate(reason: reason), !Task.isCancelled,
+              let current = try read(), current.biometric else { return false }
+        return current.credential.verifier == saved.credential.verifier
+    }
+
+    func verify(_ pin: String, now: Date = .now) throws -> Bool {
+        try Task.checkCancellation()
+        guard var record = try read(), (record.credential.blockedUntil ?? .distantPast) <= now else { return false }
+        let valid = record.credential.verifier.matches(pin)
+        if valid { try Task.checkCancellation() }
+        record.credential.failedAttempts = valid ? 0 : record.credential.failedAttempts + 1
+        record.credential.blockedUntil = record.credential.failedAttempts >= 5 ? now.addingTimeInterval(30) : nil
+        try store.write(JSONEncoder().encode(record))
+        return valid
+    }
+}
+
+private struct PlanBYOAGate: View {
+    let model: AppModel
+    let language: MapHomeLanguage
+    let hub: BYOAHub?
+    @Environment(\.scenePhase) private var phase
+    @State private var pin = ""
+    @State private var authenticationTask: Task<Void, Never>?
+    @State private var deviceHub: BYOAHub?
+    @State private var connectionTask: Task<Void, Never>?
+    @State private var connectionFailed = false
+    @State private var sharing = false
+    @State private var repeatPIN = ""
+    @State private var useFace = false
+    @State private var configured: Bool?
+    @State private var ready = false
+    @State private var unlocked = false
+    @State private var failed = false
+    @State private var busy = false
+    @State private var generation = UUID()
+
+    private var faceAvailable: Bool {
+        let context = LAContext()
+        return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) && context.biometryType == .faceID
+    }
+
+    var body: some View {
+        Form {
+            if unlocked && !model.isAppLocked {
+                if let activeHub = hub ?? deviceHub {
+                    PlanHubSettings(hub: activeHub, model: model, language: language)
+                } else if let connection = PlanDeviceIdentity.approvedConnection(Bundle.main.infoDictionary ?? [:]) {
+                    Button(language.text("이 기기로 연결", "Connect this device")) { connect(connection) }
+                        .disabled(connectionTask != nil)
+                    if connectionFailed {
+                        Text(language.text("기기를 연결하지 못했어요.", "Could not connect this device."))
+                    }
+                }
+                Button(language.text("AI와 한 줄로 공유", "Share a one-line request")) {
+                    if phase == .active && !model.isAppLocked { sharing = true }
+                }
+                Button(language.text("다시 잠그기", "Lock again")) { lock() }
+            } else if ready {
+                Section(language.text("BYOA 전용 PIN", "BYOA PIN")) {
+                    SecureField(language.text("숫자 6자리", "Six digits"), text: $pin).keyboardType(.numberPad)
+                    if configured == nil {
+                        SecureField(language.text("PIN 다시 입력", "Repeat PIN"), text: $repeatPIN).keyboardType(.numberPad)
+                        if faceAvailable { Toggle("Face ID", isOn: $useFace) }
+                    }
+                    Button(configured == nil ? language.text("PIN 설정", "Set PIN") : language.text("잠금 해제", "Unlock")) {
+                        check(face: false)
+                    }.disabled(!PlanPINVerifier.isValid(pin) || (configured == nil && !PlanPINVerifier.isValid(repeatPIN)))
+                    if configured == true && faceAvailable {
+                        Button("Face ID") { check(face: true) }
+                    }
+                }
+            } else if !failed { ProgressView() }
+            if failed {
+                Text(language.text("확인하지 못했어요. PIN을 확인해 주세요. 5회 실패하면 30초 후 다시 시도할 수 있어요.", "Check your PIN. After five failed attempts, wait 30 seconds."))
+            }
+        }
+        .navigationTitle("BOKKI BYOA")
+        .disabled(busy || model.isAppLocked)
+        .privacySensitive()
+        .sheet(isPresented: $sharing) {
+            if unlocked && !model.isAppLocked {
+                NavigationStack {
+                    PlanLocalHandoff(model: model, language: language)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(language.text("닫기", "Close")) { sharing = false }
+                            }
+                        }
+                }
+            }
+        }
+        .task(id: generation) {
+            do {
+                let state = try await PlanBYOALock.shared.configuredBiometric()
+                guard !Task.isCancelled else { return }
+                configured = state
+                ready = true
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
+        }
+        .onDisappear {
+            if authenticationTask != nil || connectionTask != nil || !unlocked { lock() }
+        }
+        .onChange(of: phase) { _, value in if value == .background { lock() } }
+        .onChange(of: model.isAppLocked) { _, value in if value { lock() } }
+    }
+
+    private func connect(_ connection: AgentConnection) {
+        guard unlocked, !model.isAppLocked, phase == .active, connectionTask == nil else { return }
+        let expected = generation
+        connectionFailed = false
+        connectionTask = Task { @MainActor in
+            defer { if generation == expected { connectionTask = nil } }
+            do {
+                let result = try await PlanDeviceIdentity.shared.connect(to: connection) {
+                    generation == expected && unlocked && phase == .active && !model.isAppLocked
+                }
+                guard !Task.isCancelled, generation == expected, unlocked, phase == .active, !model.isAppLocked else { return }
+                deviceHub = result
+            } catch {
+                if generation == expected { connectionFailed = true }
+            }
+        }
+    }
+
+    private func lock() {
+        generation = UUID()
+        authenticationTask?.cancel()
+        authenticationTask = nil
+        connectionTask?.cancel()
+        connectionTask = nil
+        deviceHub = nil
+        connectionFailed = false
+        sharing = false
+        unlocked = false
+        busy = false
+        ready = false
+        pin = ""
+        repeatPIN = ""
+        useFace = false
+        failed = false
+    }
+
+    private func check(face: Bool) {
+        guard !busy, phase == .active, !model.isAppLocked else { return }
+        let expected = generation
+        let first = pin, second = repeatPIN, enable = useFace, state = configured
+        pin = ""
+        repeatPIN = ""
+        busy = true
+        authenticationTask = Task { @MainActor in
+            let accepted: Bool
+            do {
+                if face {
+                    guard state == true, faceAvailable else { throw PlanSecurityError.invalidCredential }
+                    accepted = try await PlanBYOALock.shared.verifyBiometric(
+                        using: SystemPlanLocalBiometricAuthenticator(), reason: language.text("BYOA 잠금 해제", "Unlock BYOA"))
+                } else if state == nil {
+                    try await PlanBYOALock.shared.enroll(first, confirmation: second, biometric: enable)
+                    accepted = true
+                } else {
+                    accepted = try await PlanBYOALock.shared.verify(first)
+                }
+            } catch { accepted = false }
+            guard !Task.isCancelled, generation == expected else { return }
+            authenticationTask = nil
+            if accepted && state == nil { configured = enable }
+            busy = false
+            unlocked = accepted && phase == .active && !model.isAppLocked
+            failed = !unlocked
+        }
     }
 }

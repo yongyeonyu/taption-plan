@@ -74,6 +74,21 @@ public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
     public var shareWeights: [String: Double]?
     /// 직접 연결한 여행 일정 번호(TAR1215A02). 있으면 시각 매칭보다 우선해 그 일정 지출로 묶는다. 예전 기록에는 없다.
     public var tripItemID: String?
+    /// 실제 카드 청구 원화액. 원결제 통화와 금액은 amount·currency에 남긴다.
+    public var cardBilledKRW: Double?
+    /// 결제 전에 할인받은 원통화 금액. amount는 언제나 할인 뒤 결제액이다.
+    public var couponDiscount: Double?
+
+    public var supportsCardBilling: Bool {
+        kind == .expense && transfer == nil && effectivePaymentMethod == .card && currency.uppercased() != "KRW"
+    }
+
+    public mutating func applyCardBilling(_ billed: Double?) {
+        let previous = cardBilledKRW
+        cardBilledKRW = supportsCardBilling ? billed.flatMap { $0.isFinite && $0 >= 0 && $0 < 1e15 ? $0.rounded() : nil } : nil
+        if let cardBilledKRW { amountKRW = cardBilledKRW }
+        else if previous != nil { amountKRW = nil }
+    }
 
     public init(id: UUID = UUID(), occurredAt: Date, amount: Double, currency: String = "KRW", amountKRW: Double? = nil, kind: Kind = .expense, category: LedgerCategory = .other, title: String, place: String? = nil, payer: String? = nil, tripID: String? = nil, memoID: UUID? = nil, note: String? = nil, source: Source = .manual, createdAt: Date = Date(), shareNames: [String]? = nil, transfer: LedgerTransfer? = nil, canceledAt: Date? = nil, paymentMethod: PaymentMethod? = nil, splitMode: SplitMode? = nil, shareWeights: [String: Double]? = nil, tripItemID: String? = nil) {
         self.id = id
@@ -177,6 +192,119 @@ extension LedgerEntry {
             let raw = try values.decodeIfPresent(String.self, forKey: .tripItemID)?.trimmingCharacters(in: .whitespacesAndNewlines)
             tripItemID = (raw?.isEmpty == false) ? raw : nil
         } catch { tripItemID = nil }
+        let billed = (try? values.decodeIfPresent(Double.self, forKey: .cardBilledKRW)) ?? nil
+        applyCardBilling(billed)
+        let discount = (try? values.decodeIfPresent(Double.self, forKey: .couponDiscount)) ?? nil
+        couponDiscount = kind == .expense && transfer == nil
+            ? discount.flatMap { $0.isFinite && $0 > 0 && $0 < 1e15 ? $0 : nil } : nil
+    }
+}
+
+/// 사용자가 말한 하나의 결제 표현. 메모 자동 분류와는 별개로 대화의 확인 또는 명시적인 Siri 입력에서만 쓴다.
+public enum LedgerSpokenExpense {
+    public struct Draft: Equatable, Sendable {
+        public var amount: Double
+        public var currency: String
+        public var title: String
+        public var kind: LedgerEntry.Kind
+    }
+
+    public enum Result: Equatable, Sendable {
+        case found(Draft)
+        case ambiguous
+        case unrecognized
+    }
+
+    private static let units = ["원": "KRW", "엔": "JPY", "달러": "USD", "유로": "EUR"]
+    private static let spokenDigits: [Character: Double] = ["일": 1, "한": 1, "이": 2, "두": 2, "삼": 3, "세": 3, "사": 4, "네": 4,
+        "오": 5, "육": 6, "칠": 7, "팔": 8, "구": 9, "영": 0, "공": 0]
+
+    public static func parse(_ text: String) -> Result {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, clean.count <= 200 else { return .unrecognized }
+        let matches = clean.matches(of: /([0-9,。·.일이삼사오육칠팔구영공한두세네십백천만억\s]+?)\s*(원|엔|달러|유로)(?![0-9])/).filter { match in
+            // 화폐 단위 뒤가 다른 이름(원효로, 엔진)이면 금액이 아니다.
+            let candidate = String(match.1).trimmingCharacters(in: .whitespaces)
+            let hasMagnitude = candidate.contains(where: { $0.isASCII && $0.isNumber || "십백천만억".contains($0) })
+            if !hasMagnitude {
+                guard let value = number(candidate), value > 0 else { return false }
+                if match.2 == "원", !String(match.1).hasSuffix(" ") { return false }
+            }
+            let tail = clean[match.range.upperBound...]
+            if let next = tail.first, ("가"..."힣").contains(next) {
+                return ["을", "를", "에", "이", "은", "는", "도", "씩", "어치", "짜리", "썼", "입니다", "과", "와", "하고", "쯤", "정도", "가량", "부터", "까지", "이상", "이하"].contains { tail.hasPrefix($0) }
+            }
+            return true
+        }
+        guard !matches.isEmpty else { return .unrecognized }
+        let excluded = ["얼마나", "얼마", "몇", "언제", "어디", "찾아", "보여", "이상", "이하", "예산", "가격", "환율",
+                        "정도", "대략", "쯤", "가량", "이거나", "부터", "까지", "차이", "비교", "합계", "총액"]
+        if matches.count != 1 || excluded.contains(where: clean.contains) { return .ambiguous }
+        let match = matches[0]
+        let leading = clean[..<match.range.lowerBound].trimmingCharacters(in: .whitespaces)
+        guard !leading.hasSuffix("약") else { return .ambiguous }
+        let token = String(match.1).trimmingCharacters(in: .whitespaces)
+        guard let amount = number(token), let currency = units[String(match.2)],
+              amount > 0, amount <= 1e10 else { return .ambiguous }
+        guard currency != "KRW" && currency != "JPY" || amount.rounded() == amount else { return .ambiguous }
+        let lowered = clean.lowercased()
+        let income = lowered.contains("수입 ") || lowered.hasSuffix("수입") || lowered.contains("입금 받")
+        var title = clean
+        title.replaceSubrange(match.range, with: " ")
+        title = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        for prefix in ["오늘 ", "방금 ", "지금 ", "수입 ", "지출 ", "짜리 ", "어치 "] where title.hasPrefix(prefix) {
+            title = String(title.dropFirst(prefix.count))
+        }
+        // 음성 인식이 붙인 금액 뒤의 조사와 결제 요청 끝말을 제거한다.
+        for suffix in ["기록해 줘", "기록해줘", "넣어 줘", "넣어줘", "추가해 줘", "추가해줘", "등록해 줘", "등록해줘",
+                       "결제했어요", "결제했어", "썼어요", "썼어", "샀어요", "샀어", "받았어요", "받았어", "지출", "수입", "결제",
+                       "으로", "을", "를", "에"] {
+            if title.hasSuffix(" " + suffix) { title = String(title.dropLast(suffix.count + 1)) }
+            else if title == suffix { title = "" }
+        }
+        title = title.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
+        guard !title.isEmpty, title.count <= 60 else { return .ambiguous }
+        return .found(Draft(amount: amount, currency: currency, title: title, kind: income ? .income : .expense))
+    }
+
+    private static func number(_ token: String) -> Double? {
+        let compact = token.filter { !$0.isWhitespace }
+        guard !compact.isEmpty else { return nil }
+        // 아라비아 표기의 쉼표는 정상적인 천 단위 묶음에만 허용한다.
+        func coefficient(_ text: String) -> Double? {
+            if text.isEmpty { return 1 }
+            if text.count == 1, let char = text.first, let digit = spokenDigits[char] { return digit }
+            if text.contains(","),
+               text.wholeMatch(of: /[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?/) == nil { return nil }
+            let normalized = text.replacingOccurrences(of: ",", with: "")
+            guard normalized.wholeMatch(of: /[0-9]+(?:\.[0-9]+)?/) != nil,
+                  let value = Double(normalized), value.isFinite else { return nil }
+            return value
+        }
+        var total = 0.0, section = 0.0, pending = ""
+        var lastSmall = Double.infinity, lastLarge = Double.infinity
+        for char in compact {
+            if let scale: Double = ["십": 10, "백": 100, "천": 1000][char] {
+                guard scale < lastSmall, let value = coefficient(pending), value > 0 else { return nil }
+                section += value * scale
+                pending = ""
+                lastSmall = scale
+            } else if let scale: Double = ["만": 10_000, "억": 100_000_000][char] {
+                guard scale < lastLarge else { return nil }
+                let value: Double
+                if pending.isEmpty { value = section == 0 ? 1 : section }
+                else { guard let rest = coefficient(pending) else { return nil }; value = section + rest }
+                guard value > 0 else { return nil }
+                total += value * scale
+                section = 0
+                pending = ""
+                lastSmall = .infinity
+                lastLarge = scale
+            } else { pending.append(char) }
+        }
+        if !pending.isEmpty { guard let value = coefficient(pending) else { return nil }; section += value }
+        let result = total + section
+        return result.isFinite ? result : nil
     }
 }
 

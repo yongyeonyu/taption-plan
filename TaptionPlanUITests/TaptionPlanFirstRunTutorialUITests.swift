@@ -16,6 +16,27 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
     func testKoreanWalkthrough() { walkThrough(languageCode: "ko", locale: "ko_KR", replay: "튜토리얼 다시 보기", menu: "메뉴", settings: "설정 목록") }
     func testEnglishWalkthrough() { walkThrough(languageCode: "en", locale: "en_US", replay: "Replay tutorial", menu: "Menu", settings: "Settings list") }
 
+    #if targetEnvironment(simulator)
+    func testAIIntroductionCanBeDeferredWithoutOpeningConnection() {
+        let app = launchFresh()
+        assertStep(app, 1)
+        element(app, "firstRunNext").tap()
+        assertStep(app, 2)
+        let page = element(app, "firstRunAIConnect")
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        let later = element(app, "firstRunAILater")
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        // 시연은 2.4초마다 바뀐다. 동작 줄이기를 켠 경우 같은 결과 화면으로 유지된다.
+        for index in 0..<6 {
+            capture("ai-intro-\(index)")
+            if index < 5 { Thread.sleep(forTimeInterval: 1.15) }
+        }
+        later.tap()
+        assertStep(app, 3)
+        XCTAssertFalse(element(app, "firstRunAIChooser").exists)
+    }
+    #endif
+
     /// 첫 화면의 "바로 시작"은 튜토리얼을 닫고, 다시 실행해도 뜨지 않는다.
     func testStartNow() {
         let app = launchFresh()
@@ -181,7 +202,7 @@ final class TaptionPlanFirstRunTutorialUITests: XCTestCase {
         XCTAssertFalse(springboard.alerts.firstMatch.exists)
 
         captureAndAdvance(app, 1, "welcome")
-        // AI 연결이 첫 소개 바로 다음이다(AIT1116A01). 그래서 21단계는 그대로이고 나머지가 한 칸씩 밀렸다.
+        // 14단계 첫 실행에서는 AI 연결이 첫 소개 바로 다음이다(AIT1116A01).
         passAIConnect(app, captureName: "02-ai-connect")
 
         assertStep(app, 3)

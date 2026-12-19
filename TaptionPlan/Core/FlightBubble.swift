@@ -49,7 +49,8 @@ enum FlightBubble {
     static func sync(items: [TravelTripItem], now: Date = .now, calendar: Calendar = .autoupdatingCurrent, language: MapHomeLanguage = .current,
                      file: URL = AssistantBubbleStore.url) {
         let mine = Set(items.filter(\.isFlight).map { id(tripID: $0.tripID, itemID: $0.itemID) })
-        guard let all = AssistantBubbleStore.editable(file) else { return }
+        guard let stored = AssistantBubbleStore.editable(file) else { return }
+        let all = stored.bubbles
         let current = all.filter { mine.contains($0.id) }
         let desired = bubbles(items: items, now: now, calendar: calendar, language: language)
         func same(_ a: [AssistantBubble], _ b: [AssistantBubble]) -> Bool {
@@ -60,6 +61,6 @@ enum FlightBubble {
         let hidden = Set(current.filter(\.hidden).map(\.id))
         let wanted = desired.filter { !hidden.contains($0.id) } + current.filter(\.hidden)
         guard !same(current, wanted) else { return }
-        AssistantBubbleStore.save(all.filter { !mine.contains($0.id) } + wanted, to: file)
+        AssistantBubbleStore.save(all.filter { !mine.contains($0.id) } + wanted, to: file, previous: stored)
     }
 }

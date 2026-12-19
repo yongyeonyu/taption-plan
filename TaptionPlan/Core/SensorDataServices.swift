@@ -948,7 +948,7 @@ final class AppleSensorDataService {
         try await archive.calendarSteps(in: span, calendar: calendar)
     }
 
-    func changeStamp() async throws -> TaptionStoreV2.ChangeStamp {
+    nonisolated func changeStamp() async throws -> TaptionStoreV2.ChangeStamp {
         try await archive.changeStamp()
     }
 
@@ -962,7 +962,7 @@ final class AppleSensorDataService {
         try await archive.routeReadings(in: span)
     }
 
-    func archivedRouteReadingsLoadResult(
+    nonisolated func archivedRouteReadingsLoadResult(
         in span: TimeSpan
     ) async throws -> (readings: [SensorReading], isComplete: Bool) {
         try await archive.routeReadingsLoadResult(in: span)

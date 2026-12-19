@@ -57,7 +57,16 @@ enum MapHomeAIOnDevice {
     // MARK: 지출
 
     static func expense(_ text: String, now: Date, language: MapHomeLanguage) -> Outcome {
-        guard let found = LedgerMemoAmount.find(cleaned(text)) else {
+        let found: LedgerMemoAmount.Found?
+        switch LedgerSpokenExpense.parse(text) {
+        case .found(let draft):
+            found = .init(amount: draft.amount, currency: draft.currency, kind: draft.kind, title: draft.title)
+        case .ambiguous:
+            return .unsupported(language.text("한 결제의 금액과 내용을 정확하게 말해 주세요.", "Tell me one payment and its exact amount."))
+        case .unrecognized:
+            found = LedgerMemoAmount.find(cleaned(text))
+        }
+        guard let found else {
             return .unsupported(language.text("기기에서는 금액을 읽지 못했어요. 「커피 4500원」처럼 말해 주세요.",
                                               "Couldn't read the amount on this device. Try \"coffee 4,500 won\"."))
         }

@@ -145,11 +145,13 @@ final class MapHomeCounterDetailTests: XCTestCase {
 
     // MARK: 화면 확인용(기본은 건너뜀)
 
-    /// `/private/tmp/taption-render-counter-detail` 파일이 있을 때만 상세 시트를 그림 파일로 내보낸다(UIX1031A13 눈으로 확인용).
+    /// 명시한 시험 폴더에서만 상세 시트를 내보낸다(UIX1031A13).
     @MainActor
     func testRenderSheetImagesWhenRequested() throws {
-        let marker = "/private/tmp/taption-render-counter-detail"
-        try XCTSkipUnless(FileManager.default.fileExists(atPath: marker), "그림 내보내기 요청 파일이 없음")
+        guard let folder = ProcessInfo.processInfo.environment["TAPTION_COUNTER_SHEET"], !folder.isEmpty else {
+            throw XCTSkip("TAPTION_COUNTER_SHEET 없음")
+        }
+        let output = URL(fileURLWithPath: folder, isDirectory: true)
         func reading(hour: Double, steps: Int) -> SensorReading {
             var value = SensorReading(timestamp: dayStart.addingTimeInterval(hour * 3_600))
             value.stepCount = steps
@@ -197,7 +199,8 @@ final class MapHomeCounterDetailTests: XCTestCase {
             RunLoop.main.run(until: Date().addingTimeInterval(1.2))
             let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
             let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-            try image.pngData()?.write(to: URL(fileURLWithPath: "/private/tmp/taption-counter-detail-\(index).png"))
+            let file = output.appendingPathComponent("taption-counter-detail-\(index).png")
+            try XCTUnwrap(image.pngData()).write(to: file, options: .withoutOverwriting)
             window.isHidden = true
         }
     }

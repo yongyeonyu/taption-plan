@@ -69,7 +69,57 @@ final class AssistantDigestTests: XCTestCase {
         var noted = toll
         noted.note = "메모만 바뀜"
         let same = AssistantChangeSummary.expensePair(before: toll, after: noted, language: .korean)
-        XCTAssertEqual(same.before, same.after, "보이지 않는 칸만 바뀌면 이름과 금액만 적는다")
+        XCTAssertTrue(same.before.hasSuffix("메모 없음"))
+        XCTAssertTrue(same.after.hasSuffix("메모 있음"))
+        XCTAssertFalse(same.after.contains("메모만 바뀜"))
+        var changed = toll
+        changed.occurredAt = at(9, 35)
+        let time = AssistantChangeSummary.expensePair(before: toll, after: changed, language: .korean)
+        XCTAssertTrue(time.before.hasSuffix(clock(9)))
+        XCTAssertTrue(time.after.hasSuffix(clock(9, 35)))
+        changed = toll
+        changed.paymentMethod = .card
+        let method = AssistantChangeSummary.expensePair(before: toll, after: changed, language: .english)
+        XCTAssertTrue(method.before.hasSuffix("Cash"))
+        XCTAssertTrue(method.after.hasSuffix("Card"))
+        var previous = toll
+        previous.tripID = "old"
+        previous.shareNames = ["sample-a"]
+        changed = previous
+        changed.shareNames = ["sample-b"]
+        let shares = AssistantChangeSummary.expensePair(before: previous, after: changed, language: .korean)
+        XCTAssertNotEqual(shares.before, shares.after)
+        XCTAssertFalse((shares.before + shares.after).contains("sample-"))
+        changed = previous
+        changed.tripID = "other"
+        let trip = AssistantChangeSummary.expensePair(before: previous, after: changed, language: .korean)
+        XCTAssertNotEqual(trip.before, trip.after)
+        XCTAssertFalse(trip.after.contains("other"))
+    }
+
+    func testOldIdenticalSummariesUseSavedDeltaOnlyForDisplay() {
+        let before = LedgerEntry(occurredAt: at(9), amount: 900, category: .other, title: "시험")
+        var after = before
+        after.occurredAt = at(10)
+        var delta = AssistantEditDelta()
+        delta.ledgerBefore = before
+        delta.ledgerEntry = after
+        var entry = AssistantLogEntry(commandID: "test", kind: .updateExpense, appliedAt: at(11),
+                                      before: "시험", after: "시험", delta: delta)
+        let summary = AITaskPanel.change(entry, language: .korean)
+        XCTAssertTrue(summary.contains(clock(9)))
+        XCTAssertTrue(summary.contains(clock(10)))
+        XCTAssertEqual(entry.before, entry.after)
+        entry.after = "기존 설명"
+        XCTAssertEqual(AITaskPanel.change(entry, language: .korean), "시험 → 기존 설명")
+        entry.kind = .updateSchedule
+        entry.after = entry.before
+        let memo = ActionMemo(occurredAt: at(10), kind: .idea, text: "sample-private")
+        entry.delta = AssistantEditDelta()
+        entry.delta.memos = [.init(id: memo.id, before: nil, after: memo)]
+        let note = AssistantChangeSummary.display(entry, language: .korean)
+        XCTAssertNotEqual(note.before, note.after)
+        XCTAssertFalse(note.after.contains("sample-private"))
     }
 
     func testMemoSummaryShowsWhereALongMemoChanged() {

@@ -1,6 +1,5 @@
 import CoreLocation
 import Foundation
-@preconcurrency import MapLibre
 import SwiftUI
 import TaptionPlanCore
 import TaptionPlanStore
@@ -12,7 +11,7 @@ protocol MapHomePlaybackVideoOverlay: AnyObject {
     func stickman(atSecond second: Double) -> MapHomePlaybackVideoStickman?
     func markerCoordinate(atSecond second: Double) -> CLLocationCoordinate2D?
     /// 화랑이 아래(경로선).
-    func drawBelowMarker(atSecond second: Double, mapView: MLNMapView, size: CGSize, context: CGContext)
+    func drawBelowMarker(atSecond second: Double, project: (CLLocationCoordinate2D) -> CGPoint, size: CGSize, context: CGContext)
     /// 화랑이 위(날짜·거리).
     func drawAboveMarker(atSecond second: Double, size: CGSize)
 }
@@ -59,9 +58,9 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
     }
 
     /// 등록 지점을 경로선 아래에 그린다. 집은 집 아이콘, 나머지는 작은 점이다.
-    private func drawPlaces(mapView: MLNMapView, context: CGContext) {
+    private func drawPlaces(project: (CLLocationCoordinate2D) -> CGPoint, context: CGContext) {
         for place in places {
-            let point = mapView.convert(place.coordinate, toPointTo: mapView)
+            let point = project(place.coordinate)
             if place.kind == .home {
                 let side: CGFloat = 26
                 let rect = CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side)
@@ -126,7 +125,7 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
         }
     }
 
-    func drawBelowMarker(atSecond second: Double, mapView: MLNMapView, size: CGSize, context: CGContext) {
+    func drawBelowMarker(atSecond second: Double, project: (CLLocationCoordinate2D) -> CGPoint, size: CGSize, context: CGContext) {
         let route = plan.route
         guard !route.isEmpty else { return }
         let isOverview = second >= plan.bodySeconds
@@ -138,10 +137,7 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
         var previousLongitude: Double?
         for index in 0...end {
             let point = route[index]
-            let location = mapView.convert(
-                CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),
-                toPointTo: mapView
-            )
+            let location = project(CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude))
             // 날짜변경선을 넘는 곳에서는 선을 끊는다. 이으면 지도를 가로지른다.
             let startsLine = previousLongitude.map { abs(point.longitude - $0) > 180 } ?? true
             previousLongitude = point.longitude
@@ -153,9 +149,9 @@ final class MapHomeRangeVideoOverlay: MapHomePlaybackVideoOverlay {
             }
         }
         if let current, !recent.isEmpty {
-            recent.addLine(to: mapView.convert(current, toPointTo: mapView))
+            recent.addLine(to: project(current))
         }
-        drawPlaces(mapView: mapView, context: context)
+        drawPlaces(project: project, context: context)
         context.saveGState()
         context.setLineCap(.round)
         context.setLineJoin(.round)

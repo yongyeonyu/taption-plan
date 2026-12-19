@@ -439,6 +439,7 @@ struct MapHomeVectorMap: UIViewRepresentable {
         }
 
         func detach(from mapView: MLNMapView) {
+            benchPan.detach()
             observedPanGestures.removeAll(target: self, action: #selector(handlePan(_:)))
             observedCameraGestures.removeAll(target: self, action: #selector(handleCameraGesture(_:)))
             if let longPressGesture {

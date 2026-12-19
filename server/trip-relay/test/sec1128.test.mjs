@@ -111,3 +111,55 @@ test("SEC1128A05: /ai/command가 답을 만들다 예외가 나면 503 + on_devi
   assert.deepEqual([failed.status, (await failed.json()).fallback], [503, "on_device"]);
   assert.equal((await send(env, "/ai/command", "POST", body, master)).status, 200);
 });
+
+test("CID1219A01: 앱 조회 뒤 승인·결과 대기 중 같은 ID로 본문 교체 금지", async () => {
+  const { env, master, writer, clock } = await setup();
+  const ai = await writer();
+  const post = (text) => send(env, "/command", "POST", { ...memo("pending"), text }, ai);
+  const read = async () => (await (await send(env, "/command", "GET", undefined, master)).json()).commands;
+  assert.equal((await post("첫 요청")).status, 201);
+  assert.equal((await post("조회 전")).status, 201);
+  const original = await read();
+  assert.equal(original[0].text, "조회 전");
+  const duplicate = await post("조회 후");
+  assert.deepEqual([duplicate.status, (await duplicate.json()).error], [409, "id_used"]);
+  assert.deepEqual(await read(), original);
+  assert.equal((await send(env, "/command", "POST", memo("fresh"), ai)).status, 201);
+  assert.equal((await send(env, "/command?ids=pending", "DELETE", undefined, master)).status, 204);
+  assert.deepEqual((await read()).map((row) => row.id), ["fresh"]);
+  clock.now += 8 * 86400_000;
+  assert.equal((await send(env, "/command", "GET", undefined, master)).status, 204);
+  const expired = await send(env, "/command", "POST", memo("fresh"), ai);
+  assert.equal(expired.status, 409);
+});
+
+test("CID1219A01: 조회와 교체가 겹쳐도 앱이 받은 내용이 유지된다", async () => {
+  const { env } = makeEnv();
+  const state = userState(env, "overlap");
+  const now = Date.now();
+  const post = (sealed, keyId = "one") => state.call("enqueue", { tag: "change", keyId, source: "rest", sealed, now });
+  await post("initial");
+  const [read, write] = await Promise.all([state.call("listQueue", { now }), post("updated")]);
+  assert.equal(read.commands[0].sealed, write.ok ? "updated" : "initial");
+  assert.deepEqual((await state.call("listQueue", { now })).commands, read.commands);
+  assert.equal((await post("third", "two")).error, "id_conflict");
+  await state.call("removeQueue", { tags: null });
+  assert.equal((await post("reset")).ok, true);
+});
+
+test("CID1219A01: 조회한 말풍선이 큐에서 밀려도 같은 ID로 바꾸지 않는다", async () => {
+  const { env } = makeEnv();
+  const state = userState(env, "bubble-retirement");
+  const start = Date.now();
+  const post = (tag, now) => state.call("enqueue", { tag, keyId: "one", source: "rest", sealed: "sample", now, bubble: true });
+  await post("first", start);
+  await state.call("listQueue", { now: start });
+  const later = start + 86400_000;
+  for (let i = 0; i < LIMITS.bubbleQueue; i++) {
+    assert.equal((await post("bubble-" + i, later + i)).ok, true);
+  }
+  const now = later + 86400_000;
+  const { commands } = await state.call("listQueue", { now });
+  assert.equal(commands.some((row) => row.tag === "first"), false);
+  assert.equal((await post("first", now)).error, "id_used");
+});

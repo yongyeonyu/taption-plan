@@ -211,13 +211,22 @@ struct WatchAgendaPage: View, Equatable {
                     Text(item.startsAt, style: .time)
                         .fontWeight(.bold)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .layoutPriority(1)
                     Spacer(minLength: 2)
                     if isRunning {
                         Text(language.text("진행 중", "In progress"))
                             .foregroundStyle(.green)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                            .layoutPriority(1)
                     } else {
                         Text(WatchTimeText.until(item.startsAt, now: date, language: language))
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                            .layoutPriority(1)
                     }
                 }
                 .font(.caption2)

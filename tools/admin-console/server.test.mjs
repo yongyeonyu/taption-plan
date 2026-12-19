@@ -19,6 +19,10 @@ const { allowedHost, catalogHash, currentApiUsage, currentMerchants, checkSchedu
 
 const KEYS = await import("./keys.mjs");
 
+const { createRequire } = await import("node:module");
+const UsageView = createRequire(import.meta.url)("./usage-view.js");
+const { API_LIMITS, VOYAGE_TIER1, voyageTier1Text } = await import("../../server/trip-relay/src/api-limits.js");
+
 const remote = {
   announcements: { version: 4, items: [{ id: "old-1", title: "예전", body: "예전 공지", kind: "info" }] },
   catalog: { format: "bokki-season-packs", schema: 1, packs: [] },
@@ -561,9 +565,6 @@ test("AI 현황·학습: 운영자 토큰·학습 키가 없으면 서버를 부
 });
 
 // ---- API 사용량(API1124A01) ----
-const { createRequire } = await import("node:module");
-const UsageView = createRequire(import.meta.url)("./usage-view.js");
-const { API_LIMITS, VOYAGE_TIER1, voyageTier1Text } = await import("../../server/trip-relay/src/api-limits.js");
 const USAGE_ADMIN = "u".repeat(40);
 
 /** 서버 `/admin/api-usage`가 주는 모양의 가짜 응답: 한도 표의 모든 줄 + 경계값(79%·80%·100%)과 값 없는 줄. */
@@ -939,4 +940,57 @@ test("크레딧 2-1 레버·2-4 잔액 제안·2-3 동기화 라우트: 확인�
     assert.equal(synced.json.dryRun, true);
     assert.equal(synced.text.includes(CREDIT_ADMIN), false);
   } finally { await new Promise((resolve) => console3.close(resolve)); KEYS.writeStore(before); }
+});
+
+test("도시 팩은 관리자 확인 후 한 번만 게시하고 연습에서는 전송하지 않는다", async () => {
+  const make = "/api/trip-packs/build", post = "/api/trip-packs/publish";
+  assert.equal((await call("POST", make, { body: {}, token: null })).status, 401);
+  const response = await call("POST", make, { body: {} });
+  assert.equal(response.status, 200, response.text);
+  const { buildId, packs } = response.json;
+  assert.ok(packs.length >= 3 && packs.every(p => !p.city.startsWith("_")));
+  const body = { buildId, confirm: true };
+  assert.equal((await call("POST", post, { body: { buildId } })).status, 409);
+  assert.equal((await call("POST", post, { body: { ...body, buildId: "stale" } })).status, 409);
+  assert.deepEqual((await call("POST", post, { body })).json, { count: packs.length, dryRun: true });
+  assert.equal((await call("POST", post, { body })).status, 409);
+});
+
+test("도시 팩은 변조·역행·누락·파일 실패·동시 변경 때 공개 목록을 교체하지 않는다", async () => {
+  const { inspectTripPacks, publishTripPacks, catalogKey } = await import("./trip-packs.mjs");
+  const response = await call("POST", "/api/trip-packs/build", { body: {} });
+  const build = inspectTripPacks(join(process.env.ADMIN_CONSOLE_BUILD_ROOT, "trip-" + response.json.buildId));
+  const keys = [];
+  const put = async file => keys.push(file.key);
+  const empty = async () => null;
+  const original = build.catalog;
+  assert.equal(await publishTripPacks(build, empty, put), original.packs.length);
+  assert.equal(keys.at(-1), catalogKey);
+  assert.equal(keys.length, original.packs.length * 2 + 1);
+  keys.length = 0;
+  assert.equal(await publishTripPacks(build, async () => original, put), 0);
+  for (const change of ["version", "missing", "hash"]) {
+    const live = structuredClone(original);
+    const old = live.packs[0];
+    if (change === "version") {
+      old.version++;
+      old.archive.key = `packs/trip/${old.city}/${old.version}/items.json`;
+    } else if (change === "missing") {
+      old.city = "absent";
+      old.archive.key = `packs/trip/absent/${old.version}/items.json`;
+    } else old.archive.sha256 = "0".repeat(64);
+    await assert.rejects(publishTripPacks(build, async () => live, put), /버전|기존 도시/);
+  }
+  assert.deepEqual(keys, []);
+  await assert.rejects(publishTripPacks(build, empty, async file => {
+    if (keys.length) throw new Error("중단");
+    await put(file);
+  }), /중단/);
+  let reads = 0;
+  await assert.rejects(publishTripPacks(build, async () => reads++ ? original : null, put), /서버 목록/);
+  assert.ok(!keys.includes(catalogKey));
+  keys.length = 0;
+  writeFileSync(build.files.at(-2).file, "{}");
+  await assert.rejects(publishTripPacks(build, empty, put), /변경/);
+  assert.deepEqual(keys, []);
 });

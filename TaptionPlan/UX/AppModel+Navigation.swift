@@ -140,7 +140,9 @@ extension AppModel {
                 }
             }
             do {
-                try await Task.sleep(for: .milliseconds(100))
+                // 과거 날짜에서는 로컬 경로가 먼저 표시되도록 외부 연동을 늦춘다.
+                let history = self.selectedDate < Calendar.autoupdatingCurrent.startOfDay(for: .now)
+                try await Task.sleep(for: .milliseconds(history ? 350 : 100))
                 while self.isRefreshingIntegrations {
                     try await Task.sleep(for: .milliseconds(100))
                 }

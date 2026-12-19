@@ -260,6 +260,44 @@ struct PaymentAlertSourcesView: View {
 }
 
 /// 받은 알림 하나에 종류를 정해 준다(PAS1113A01): 이 글은 바로 그렇게 처리하고, 연결된 AI에게 같은 모양의 규칙을 부탁한다.
+@MainActor
+enum PaymentCardBilling {
+    static func automatic(_ notice: LedgerMessageParser.CardBillingNotice, receivedAt: Date,
+                          language: MapHomeLanguage, book: LedgerBook = .shared) async -> (String, PaymentInbox.Outcome) {
+        await book.load()
+        guard let match = notice.exact(in: book.entries, receivedAt: receivedAt) else {
+            return (language.text("청구액을 연결할 기존 결제를 선택해 주세요.", "Choose the existing payment for this charge."), .review)
+        }
+        if match.cardBilledKRW == notice.billedKRW {
+            return (language.text("이미 반영한 청구액이에요.", "This charge was already applied."), .duplicate)
+        }
+        // 공유 지출과 이미 다른 청구액이 있는 기록은 사용자 확인을 받는다.
+        guard match.cardBilledKRW == nil, !TripShareLedger.handles(match),
+              await apply(notice, to: match, receivedAt: receivedAt, book: book) else {
+            return (language.text("기존 결제에 청구액을 반영할지 확인해 주세요.", "Confirm the charge on the existing payment."), .review)
+        }
+        return (language.text("기존 결제에 실제 카드 청구액을 반영했어요.", "Applied the charge to the existing payment."), .added)
+    }
+
+    static func apply(_ notice: LedgerMessageParser.CardBillingNotice, to original: LedgerEntry, receivedAt: Date,
+                      book: LedgerBook = .shared) async -> Bool {
+        await book.load()
+        guard let current = book.entries.first(where: { $0.id == original.id }), current == original,
+              notice.candidates(in: [current], receivedAt: receivedAt).count == 1 else { return false }
+        if current.cardBilledKRW == notice.billedKRW { return true }
+        var updated = current
+        updated.applyCardBilling(notice.billedKRW)
+        guard updated.cardBilledKRW != nil else { return false }
+        if TripShareLedger.handles(updated) {
+            guard let tripID = updated.tripID, TripShareStore.shared.view(tripID: tripID) != nil else { return false }
+            return await TripShareLedger.save(updated, scope: TripShareLedger.scope(of: updated)) == nil
+        }
+        _ = await book.save(updated)
+        if let tripID = updated.tripID { await book.syncTrip(tripID) }
+        return true
+    }
+}
+
 enum PaymentInboxChoice {
     @MainActor
     /// `book`·`defaults`·`asksAI`는 AI 명령과 시험이 바꿔 준다(ACT1114A07). 화면은 기본값을 쓴다.

@@ -8,6 +8,16 @@ import UIKit
 struct AssistantCommandJournal {
     static let inProgressKey = "assistantCommandInProgressID"
     static let outboxKey = "assistantCommandPendingResults"
+    private static let reviewKey = "assistantTripEditReviewIDs"
+    var reviewIDs: Set<String> { Set(defaults.stringArray(forKey: Self.reviewKey) ?? []) }
+
+    func requireReview(_ ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        let stored = reviewIDs
+        guard !ids.isSubset(of: stored) else { return }
+        defaults.set(Array(stored.union(ids)), forKey: Self.reviewKey)
+    }
+
     static let outboxLimit = 200
     /// 서버가 한 번에 받는 결과 수.
     static let chunk = 50
@@ -39,11 +49,21 @@ struct AssistantCommandJournal {
     /// 결과와 따로 「AI가 한 일」에만 적는다(거절한 명령).
     func log(_ entries: [AssistantLogEntry]) { AssistantActionLog.append(entries, to: logFile) }
 
+    func recordDecline(_ batch: AssistantCommandBatch) {
+        record((batch.commands.map(\.id) + batch.invalidIDs).map { .init(id: $0, applied: false, reason: "declined") })
+    }
+
     func record(_ results: [AssistantCommandOutcome.Result]) {
         guard !results.isEmpty else { return }
         let ids = Set(results.map(\.id))
         save(pending.filter { !ids.contains($0.id) } + results)
         AssistantCommandLedger.remember(results.map(\.id), defaults: defaults)
+        let awaiting = reviewIDs
+        if !awaiting.isDisjoint(with: ids) {
+            let remaining = awaiting.subtracting(ids)
+            if remaining.isEmpty { defaults.removeObject(forKey: Self.reviewKey) }
+            else { defaults.set(Array(remaining), forKey: Self.reviewKey) }
+        }
     }
 
     var pending: [AssistantCommandOutcome.Result] {
@@ -86,7 +106,12 @@ enum AssistantCommandRunner {
     private static var isRunning = false
     /// 마지막 명령 확인이 서버에 닿지 못했는지(RTA1120A01의 연속 실패 표시용).
     static var lastFetchFailed = false
-    /// 지금 반영 중인 명령. 그동안 같은 확인이 또 돌아도 두 번 반영하지 않는다.
+    /// 확인을 요청한 명령은 5분이 지나도 자동 반영하지 않는다.
+    static func needsEditReview(_ batch: AssistantCommandBatch, defaults: UserDefaults = .standard) -> Bool {
+        let reviewIDs = AssistantCommandJournal(defaults: defaults).reviewIDs
+        return batch.commands.contains { reviewIDs.contains($0.id) }
+    }
+
     private static var claimed: Set<String> = []
 
     static func run(
@@ -117,13 +142,29 @@ enum AssistantCommandRunner {
             await deliver(journal, env: env)
         }
         guard !batch.commands.isEmpty || !batch.invalidIDs.isEmpty else { return .nothing }
-        if AssistantBatchPolicy.needsConfirmation(batch, defaults: defaults, plans: model.snapshot.plans) { return .needsConfirmation(batch) }
+        let plans = model.snapshot.plans
+        let bulk = AssistantBatchPolicy.needsConfirmation(batch, defaults: defaults, plans: plans)
+        var held = Set<String>(), reviewIDs = Set<String>()
+        for command in batch.commands {
+            switch AssistantLiveSync.shared.protection(for: command.action, plans: plans) {
+            case .wait: held.insert(command.id)
+            case .confirm: reviewIDs.insert(command.id)
+            case .allow: break
+            }
+        }
+        journal.requireReview(reviewIDs)
+        if !held.isEmpty {
+            AssistantLiveSync.shared.deferForEdit()
+            if bulk { return .nothing }
+        }
+        batch = batch.excluding(held)
+        if bulk || needsEditReview(batch, defaults: defaults) { return .needsConfirmation(batch) }
         return await apply(batch, model: model, defaults: defaults, env: env).map(Result.applied) ?? .nothing
     }
 
     /// 확인 시트에서 「모두 반영」을 누르면 기준을 넘어도 반영한다.
     static func apply(
-        _ batch: AssistantCommandBatch, model: AppModel, defaults: UserDefaults = .standard, env: AssistantRegistration.Environment = .live
+        _ batch: AssistantCommandBatch, model: AppModel, confirmed: Bool = false, defaults: UserDefaults = .standard, env: AssistantRegistration.Environment = .live
     ) async -> AssistantCommandOutcome? {
         // 확인 시트의 묶음은 오래됐을 수 있다: 그 사이 처리했거나 지금 다른 실행이 잡은 명령은 다시 보지 않는다(AIF1118A01).
         let batch = fresh(batch, defaults: defaults)
@@ -133,8 +174,8 @@ enum AssistantCommandRunner {
         defer { claimed.subtract(ids) }
         let journal = AssistantCommandJournal(defaults: defaults)
         // 백그라운드 작업이 시간을 넘겨 취소돼도 반영 도중 저장이 끊기지 않게 따로 돌린다.
-        let applying = Task { @MainActor in await model.applyAssistantCommands(batch, defaults: defaults, journal: journal) }
-        guard let outcome = await applying.value else { return nil }
+        let applying = Task { @MainActor in await model.applyAssistantCommands(batch, defaults: defaults, journal: journal, confirmed: confirmed) }
+        guard let outcome = await applying.value, !outcome.results.isEmpty else { return nil }
         await deliver(journal, env: env)
         await AssistantActivitySync.run(model: model, defaults: defaults, env: env)
         return outcome
@@ -146,7 +187,7 @@ enum AssistantCommandRunner {
     ) async {
         let journal = AssistantCommandJournal(defaults: defaults)
         let batch = fresh(batch, defaults: defaults)
-        journal.record((batch.commands.map(\.id) + batch.invalidIDs).map { .init(id: $0, applied: false, reason: "declined") })
+        journal.recordDecline(batch)
         await deliver(journal, env: env)
     }
 

@@ -41,6 +41,9 @@ struct WatchContentView: View {
                 pages(at: context.date)
             }
             .task {
+                #if DEBUG && targetEnvironment(simulator)
+                if WatchLocalPreview.page != nil { return }
+                #endif
                 WatchLaunchDiagnostics.mark("first-view-task")
                 connectivity.prepare()
                 WatchLaunchDiagnostics.mark("connectivity-prepared")
@@ -56,31 +59,48 @@ struct WatchContentView: View {
         .environment(\.locale, language.locale)
     }
 
+    @ViewBuilder
     private func pages(at date: Date) -> some View {
         let payload = connectivity.payload
         let agenda = TaptionWatchFacePolicy.agenda(payload?.items ?? [], at: date)
-        return TabView {
-            if let subject = confirmationSubject(at: date) {
-                confirmationPage(subject)
+        let nowPage = WatchNowPage(
+            activity: payload?.currentActivity,
+            hasPayload: payload != nil,
+            catStyle: payload?.catStyle ?? "calico",
+            next: agenda.first { $0.startsAt > date },
+            elapsedMinutes: payload?.currentActivity.map { max(0, Int(date.timeIntervalSince($0.startedAt) / 60)) } ?? 0,
+            language: language
+        )
+        let todayPage = WatchTodayPage(
+            summary: payload?.todaySummary.flatMap { $0.isCurrent(at: date) ? $0 : nil },
+            date: date,
+            language: language
+        )
+        let agendaPage = WatchAgendaPage(items: agenda, date: date, language: language)
+        let statusPage = WatchStatusPage(date: date, language: language)
+        TabView {
+            #if DEBUG && targetEnvironment(simulator)
+            if let page = WatchLocalPreview.page {
+                switch page {
+                case "now": nowPage.equatable()
+                case "today": todayPage.equatable()
+                case "agenda": agendaPage.equatable()
+                default: statusPage.allowsHitTesting(false)
+                }
+            } else {
+                if let subject = confirmationSubject(at: date) { confirmationPage(subject) }
+                nowPage.equatable()
+                todayPage.equatable()
+                agendaPage.equatable()
+                statusPage
             }
-            WatchNowPage(
-                activity: payload?.currentActivity,
-                hasPayload: payload != nil,
-                catStyle: payload?.catStyle ?? "calico",
-                next: agenda.first { $0.startsAt > date },
-                elapsedMinutes: payload?.currentActivity.map { max(0, Int(date.timeIntervalSince($0.startedAt) / 60)) } ?? 0,
-                language: language
-            )
-            .equatable()
-            WatchTodayPage(
-                summary: payload?.todaySummary.flatMap { $0.isCurrent(at: date) ? $0 : nil },
-                date: date,
-                language: language
-            )
-            .equatable()
-            WatchAgendaPage(items: agenda, date: date, language: language)
-                .equatable()
-            WatchStatusPage(date: date, language: language)
+            #else
+            if let subject = confirmationSubject(at: date) { confirmationPage(subject) }
+            nowPage.equatable()
+            todayPage.equatable()
+            agendaPage.equatable()
+            statusPage
+            #endif
         }
         .tabViewStyle(.verticalPage)
     }
@@ -279,3 +299,43 @@ private struct WatchWorkoutErrorAlert: ViewModifier {
         }
     }
 }
+
+
+#if DEBUG && targetEnvironment(simulator)
+/// 권한·연결 없이 40mm 화면의 실제 앱 페이지를 캡처하기 위한 합성 상태.
+enum WatchLocalPreview {
+    static let page: String? = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-watchLocalPage"),
+              arguments.indices.contains(index + 1),
+              ["now", "today", "agenda", "status"].contains(arguments[index + 1]) else { return nil }
+        return arguments[index + 1]
+    }()
+
+    static func payload(now: Date = .now) -> TaptionWatchPayload {
+        let items = [
+            TaptionWatchPlanItem(id: UUID(), title: "산책과 독서", categoryID: "project",
+                                 startsAt: now.addingTimeInterval(45 * 60), endsAt: now.addingTimeInterval(105 * 60),
+                                 status: "planned", actualStartedAt: nil, categoryName: "프로젝트", categoryHex: "7B57B2"),
+            TaptionWatchPlanItem(id: UUID(), title: "저녁 준비", categoryID: "housework",
+                                 startsAt: now.addingTimeInterval(120 * 60), endsAt: now.addingTimeInterval(150 * 60),
+                                 status: "planned", actualStartedAt: nil, categoryName: "집안일", categoryHex: "E08A3C")
+        ]
+        return TaptionWatchPayload(
+            generatedAt: now, viewportStart: now.addingTimeInterval(-3_600),
+            viewportEnd: now.addingTimeInterval(5 * 3_600), items: items,
+            catStyle: "white", reducesMotion: false,
+            todaySummary: TaptionWatchDaySummary(
+                date: now, scheduledCount: 5, completedCount: 2, recordedMinutes: 180, activeMinutes: 45,
+                categories: [
+                    .init(categoryID: "work", title: "업무", hex: "5B9BD5", minutes: 120),
+                    .init(categoryID: "movement", title: "이동", hex: "E08A3C", minutes: 45),
+                    .init(categoryID: "eating", title: "식사", hex: "54A87B", minutes: 15)
+                ]
+            ),
+            currentActivity: .init(categoryID: "work", koreanTitle: "업무", englishTitle: "Work", startedAt: now.addingTimeInterval(-4_000)),
+            languagePreference: "korean"
+        )
+    }
+}
+#endif

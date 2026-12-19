@@ -65,17 +65,22 @@ struct TravelMapCityCatalog: Sendable {
     }
 
     private static func cell(latitude: Double, longitude: Double) -> Cell {
-        Cell(latitude: Int(floor(latitude)), longitude: Int(floor(longitude)))
+        Cell(latitude: Int(floor(latitude)), longitude: longitude == 180 ? -180 : Int(floor(longitude)))
     }
 
     /// 반경 안에서 거리 ÷ 인구 가중이 가장 작은 도시.
     func nearest(latitude: Double, longitude: Double, within radius: Double = matchRadiusMeters) -> TravelMapCity? {
+        guard abs(latitude) <= 90, abs(longitude) <= 180, radius.isFinite, radius >= 0 else { return nil }
+        let degrees = min(180, radius / 110_000)
+        let outer = min(90, abs(latitude) + degrees)
+        let rows = Int(ceil(degrees))
+        let columns = Int(ceil(min(180, degrees / max(0.000001, cos(outer * .pi / 180)))))
         let center = Self.cell(latitude: latitude, longitude: longitude)
         let point = MapHomeRangeTripPlan.Point(latitude: latitude, longitude: longitude)
         var best: (score: Double, city: TravelMapCity)?
-        for dLat in -1...1 {
-            for dLon in -1...1 {
-                for index in grid[Cell(latitude: center.latitude + dLat, longitude: center.longitude + dLon)] ?? [] {
+        for dLat in -rows...rows {
+            for dLon in -columns...min(columns, 179) {
+                for index in grid[Cell(latitude: center.latitude + dLat, longitude: (center.longitude + dLon + 540) % 360 - 180)] ?? [] {
                     let city = cities[index]
                     let meters = MapHomeRangeTripPlan.meters(point, MapHomeRangeTripPlan.Point(latitude: city.latitude, longitude: city.longitude))
                     guard meters <= radius else { continue }

@@ -3,7 +3,7 @@ import Vision
 
 /// 영수증 사진의 글자를 기기에서 읽어 합계를 찾는다(Vision). 사진·글은 남기지 않는다.
 enum LedgerReceiptReader {
-    static var totalWords: [String] { LedgerMessageParser.receiptTotalWords }
+    static let totalWords = LedgerMessageParser.receiptTotalWords
 
     static func isTotalLine(_ line: String) -> Bool {
         let upper = line.uppercased()

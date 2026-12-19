@@ -18,6 +18,56 @@ public struct LedgerTransfer: Codable, Equatable, Sendable {
     }
 }
 
+/// 개인 여행 교통카드. 충전·잔액 반환은 자금 이동이며 기존 장부의 교통 지출과 별도로 계산한다.
+public struct LedgerTransitCard: Codable, Equatable, Identifiable, Sendable {
+    public struct Movement: Codable, Equatable, Identifiable, Sendable {
+        public enum Kind: String, Codable, CaseIterable, Sendable { case load, returnBalance }
+        public var id = UUID()
+        public var kind: Kind
+        public var amount: Double
+        public var date: Date
+
+        public init(kind: Kind, amount: Double, date: Date) {
+            self.kind = kind
+            self.amount = amount
+            self.date = date
+        }
+    }
+
+    public var id = UUID()
+    public var name: String
+    public var currency: String
+    public var movements: [Movement] = []
+    public var fareIDs: [UUID] = []
+
+    public init(name: String, currency: String) {
+        self.name = name
+        self.currency = currency
+    }
+
+    public func accepts(_ entry: LedgerEntry, tripID: String) -> Bool {
+        entry.tripID == tripID && entry.kind == .expense && entry.category == .transport
+            && entry.transfer == nil && entry.canceledAt == nil
+            && (entry.payer == nil || entry.payer == LedgerTrip.me)
+            && entry.currency == currency && entry.amount.isFinite && entry.amount > 0
+    }
+
+    public func spent(tripID: String, entries: [LedgerEntry], refunded: [UUID: Double]) -> Double {
+        let ids = Set(fareIDs)
+        return entries.filter { ids.contains($0.id) && accepts($0, tripID: tripID) }.reduce(0) {
+            $0 + max(0, $1.amount - refunded[$1.id, default: 0])
+        }
+    }
+
+    public func balance(tripID: String, entries: [LedgerEntry], refunded: [UUID: Double]) -> Double {
+        let loaded = movements.reduce(0.0) { sum, movement in
+            guard movement.amount.isFinite, movement.amount > 0 else { return sum }
+            return sum + (movement.kind == .load ? movement.amount : -movement.amount)
+        }
+        return loaded - spent(tripID: tripID, entries: entries, refunded: refunded)
+    }
+}
+
 /// 여행 장부 하나. 앱의 여행 계획(여행 번호)과 같은 id를 쓰고, 계획 없는 여행은 가계부에서 만든 id다.
 public struct LedgerTrip: Codable, Equatable, Identifiable, Sendable {
     public static let kind = "ledger-trip"
@@ -40,6 +90,7 @@ public struct LedgerTrip: Codable, Equatable, Identifiable, Sendable {
     public var settlementDate: Date?
     /// 송금 체크 기록(TRP1215A06 U7): `"보내는사람>받는사람"` → 체크했을 때의 원화 금액. 다시 계산한 금액이 다르면 「금액 바뀜」.
     public var checks: [String: Double]?
+    public var transitCards: [LedgerTransitCard]?
 
     public init(id: String, name: String, start: Date, end: Date, budgetKRW: Double? = nil, members: [String] = [], fundingDate: Date? = nil, settlementKRW: Double? = nil, settlementDate: Date? = nil, checks: [String: Double]? = nil) {
         self.id = id
@@ -54,7 +105,34 @@ public struct LedgerTrip: Codable, Equatable, Identifiable, Sendable {
         self.checks = checks
     }
 
+    /// 편집 시작 뒤 다른 카드가 바뀌어도 최신 여행 데이터에 이 카드만 합친다.
+    public mutating func setTransitCard(_ card: LedgerTransitCard, replacing original: LedgerTransitCard?, entries: [LedgerEntry]) -> Bool {
+        var cards = transitCards ?? []
+        guard !card.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              card.name.count <= 80, card.currency.count == 3,
+              card.movements.allSatisfy({ $0.amount.isFinite && $0.amount > 0 }),
+              Set(card.movements.map(\.id)).count == card.movements.count,
+              Set(card.fareIDs).count == card.fareIDs.count,
+              cards.first(where: { $0.id == card.id }) == original else { return false }
+        if let original, card.currency != original.currency { return false }
+        let ids = Set(card.fareIDs)
+        let otherIDs = Set(cards.filter { $0.id != card.id }.flatMap(\.fareIDs))
+        guard ids.isDisjoint(with: otherIDs) else { return false }
+        let added = ids.subtracting(original?.fareIDs ?? [])
+        let available = Set(entries.filter { card.accepts($0, tripID: id) }.map(\.id))
+        guard added.isSubset(of: available) else { return false }
+        if let index = cards.firstIndex(where: { $0.id == card.id }) { cards[index] = card }
+        else { cards.append(card) }
+        transitCards = cards
+        return true
+    }
+
     public var everyone: [String] { [Self.me] + members }
+
+    public func defaultSettlementDate(calendar: Calendar) -> Date {
+        let next = calendar.nextStartOfDay(after: end)
+        return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: next) ?? next
+    }
 
     public func hasEnded(asOf now: Date, calendar: Calendar) -> Bool {
         // 서머타임 날은 하루가 24시간이 아니므로 달력으로 다음 0시를 잡는다(DBG1212A01).
@@ -84,6 +162,7 @@ extension LedgerTrip {
                 checks = nil
             }
         } catch { checks = nil }
+        transitCards = try? values.decodeIfPresent([LedgerTransitCard].self, forKey: .transitCards)
     }
 }
 
@@ -210,6 +289,17 @@ public enum LedgerTripMath {
                     && $0.amountKRW == nil
             }
             .sorted { $0.occurredAt < $1.occurredAt }
+    }
+
+    /// 자동 정산의 합계가 확정되려면 독립 수입도 환율이 있어야 한다.
+    /// 원 지출에 유효하게 연결된 환불은 이미 원 거래 환율로 계산한다.
+    public static func settlementMissingRateEntries(tripID: String, entries: [LedgerEntry]) -> [LedgerEntry] {
+        let tripEntries = entries.filter { $0.tripID == tripID }
+        let applied = LedgerRefunds.applied(tripEntries)
+        return tripEntries.filter {
+            $0.transfer == nil && $0.canceledAt == nil && $0.currency.uppercased() != "KRW"
+                && $0.amount > 0 && $0.amountKRW == nil && !applied.refundIDs.contains($0.id)
+        }.sorted { $0.occurredAt < $1.occurredAt }
     }
 
     /// 동행 목록을 바꾸기 직전에 암묵적 「다 같이」(`effectiveShareNames == nil`) 지출을
@@ -428,6 +518,23 @@ public enum LedgerSplit {
             let diff = sum - totalAmount
             return abs(diff) <= halfUnit(currency: currency) ? .valid : .sumMismatch(sum: sum, expected: totalAmount, diff: diff)
         }
+    }
+
+    /// 쿠폰 전 각자의 금액을 할인 뒤 실제 결제액으로 비례 배분한다.
+    /// 최소 화폐 단위에서 나눈 몫들의 합을 결제액과 일치시킨다.
+    public static func discountedWeights(
+        net: Double, discount: Double, currency: String, among people: [String], payer: String,
+        grossWeights: [String: Double]?
+    ) -> [String: Double]? {
+        guard net.isFinite, net > 0, discount.isFinite, discount > 0,
+              Set(people).count == people.count,
+              validateWeights(mode: .exact, totalAmount: net + discount, currency: currency, among: people, weights: grossWeights) == .valid else { return nil }
+        let scale = 0.5 / halfUnit(currency: currency)
+        let units = net * scale
+        guard units.isFinite, units < 1e15 else { return nil }
+        let allocated = shares(Int(units.rounded()), among: people, payer: payer, mode: .exact,
+                               weights: grossWeights, entryAmount: net + discount)
+        return Dictionary(uniqueKeysWithValues: zip(people, allocated.map { Double($0) / scale }))
     }
 
     /// `totalWon`원을 `mode`·`weights`에 따라 원 단위로 나눈다(U4, TRP1215A05).

@@ -6,7 +6,7 @@ import Synchronization
 public enum SeasonPackBulbSequence {
     public static let floor = 0.18
     public static let chaseSeconds = 6.0, alternateSeconds = 3.0, pulseSeconds = 2.0
-    public static var cycleSeconds: Double { chaseSeconds + alternateSeconds + pulseSeconds }
+    public static let cycleSeconds = chaseSeconds + alternateSeconds + pulseSeconds
 
     public static func level(group: Int, groups: Int, stepMs: Int, at time: TimeInterval) -> Double {
         let n = max(groups, 1), step = max(Double(stepMs), 60) / 1000

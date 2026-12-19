@@ -37,6 +37,20 @@ public enum LedgerMessageRules: Sendable {
         return .success(Rule(name: title.isEmpty ? "AI" : title, pattern: pattern, sample: sample, kind: kind))
     }
 
+    /// 이 기기에서 직접 분류한 알림을 새 규칙이 다른 종류로 바꾸는지 확인한다.
+    @concurrent public static func conflicts(_ rule: Rule, with items: [PaymentInbox.Item]) async -> Bool {
+        guard LedgerRegexGuard.isSafe(rule.pattern),
+              let regex = try? NSRegularExpression(pattern: rule.pattern, options: [.dotMatchesLineSeparators])
+        else { return true }
+        for item in items {
+            if Task.isCancelled { return true }
+            guard let choice = item.choice, choice != rule.kind, item.text.count <= 1_000,
+                  let values = fields(regex, in: item.text) else { continue }
+            if rule.kind == .ignore || values["amount"].flatMap(amount) != nil { return true }
+        }
+        return false
+    }
+
     /// 같은 정규식이 있으면 바꾸고, 넘치면 오래된 것부터 버린다.
     public static func add(_ rule: Rule, defaults: UserDefaults = .standard) {
         var list = rules(defaults).filter { $0.pattern != rule.pattern && $0.id != rule.id }
@@ -143,6 +157,7 @@ public enum PaymentInbox: Sendable {
         public var isInternal: Bool?
         /// 결제 문자가 아니라 넣지 않은 글(INB1123A02). 기록할 때 가리기 전 원문으로 정한다. 예전 글은 없다.
         public var isNonPayment: Bool?
+        public var cardBilling: LedgerMessageParser.CardBillingNotice?
 
         public init(
             id: UUID = UUID(), text: String, receivedAt: Date, outcome: Outcome, message: String,
@@ -179,8 +194,13 @@ public enum PaymentInbox: Sendable {
         var list = items(defaults, now: now)
         // 결제 후보가 아니어서 건너뛴 글만 「결제 아님」. 내 계좌 이체처럼 결제지만 넣지 않은 글은 아니다.
         let nonPayment = outcome == .skipped && !LedgerMessageParser.isPaymentCandidate(text)
-        list.append(Item(text: stored(text), receivedAt: now, outcome: outcome, message: message, source: source,
-                         isNonPayment: nonPayment ? true : nil))
+        var item = Item(text: stored(text), receivedAt: now, outcome: outcome, message: message, source: source,
+                        isNonPayment: nonPayment ? true : nil)
+        if outcome != .skipped, var billing = LedgerMessageParser.cardBilling(text, now: now) {
+            billing.merchant = billing.merchant.map { stored($0) }
+            item.cardBilling = billing
+        }
+        list.append(item)
         if list.count > limit { list.removeFirst(list.count - limit) }
         save(list, defaults)
     }

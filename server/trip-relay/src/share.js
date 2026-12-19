@@ -423,6 +423,11 @@ export class ShareRoom {
       seen.add(w.id);
     }
     if (body.epoch !== room.epoch) return fail(409, "epoch_mismatch", { epoch: room.epoch });
+    // 일정별 번호가 다른 동시 추가도 같은 방의 마지막 조회 시점과 대조한다.
+    if (body.expectedRoomRev !== undefined) {
+      if (!isInt(body.expectedRoomRev)) return fail(422, "bad_request");
+      if (body.expectedRoomRev !== room.rev) return fail(409, "conflict", { conflicts: [], rev: room.rev });
+    }
     const current = await this.storage.get(writes.map((w) => "i:" + w.id));
     liveLocks(room, now);
     const mine = (name) => room.locks[name]?.by === me.no;

@@ -2318,8 +2318,10 @@ final class SensorDayStoreTests: XCTestCase {
             )
         }
         await fulfillment(of: [started], timeout: 1)
+        let cancelledAt = ContinuousClock.now
         canceledLoad.cancel()
         _ = await canceledLoad.value
+        XCTAssertLessThan(cancelledAt.duration(to: .now), .seconds(3))
 
         var retryCount = 0
         _ = await coordinator.load(
@@ -2462,10 +2464,19 @@ final class SensorDayStoreTests: XCTestCase {
         let day = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
         let stamp = try await PlanDayLoadCoordinator.ReadStamp(
             sensor: sensor.changeStamp(), watch: watch.changeStamp(), revision: 1, zone: "UTC")
+        func candidate(_ revision: UInt64 = 1, zone: String = "UTC") -> Bool {
+            coordinator.hasHistoryCandidate(day: day, fingerprint: "source", revision: revision, zone: zone)
+        }
+        XCTAssertFalse(candidate())
+        XCTAssertFalse(coordinator.hasPreview(for: day))
         _ = await coordinator.load(day: day, source: .empty, sourceRevision: 1,
             sourceFingerprint: "source", sensorLoader: { _ in
                 SensorReadingsLoadResult(readings: [], isComplete: true)
             }, readStamp: stamp, forceReload: true)
+        XCTAssertTrue(coordinator.hasPreview(for: day.addingTimeInterval(3600)))
+        XCTAssertTrue(candidate())
+        XCTAssertFalse(candidate(2))
+        XCTAssertFalse(candidate(zone: "Other"))
         XCTAssertNotNil(coordinator.verifiedHistory(day: day, fingerprint: "source", stamp: stamp))
         XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "other", stamp: stamp))
         XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source",
@@ -2481,6 +2492,10 @@ final class SensorDayStoreTests: XCTestCase {
         XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source",
             stamp: .init(sensor: newSensor, watch: stamp.watch, revision: 1, zone: "UTC")))
         coordinator.invalidate(day: day)
+        XCTAssertTrue(coordinator.hasPreview(for: day))
+        coordinator.invalidate(day: day, discardPreview: true)
+        XCTAssertFalse(coordinator.hasPreview(for: day))
+        XCTAssertFalse(candidate())
         XCTAssertNil(coordinator.verifiedHistory(day: day, fingerprint: "source", stamp: stamp))
     }
 
@@ -2790,6 +2805,70 @@ final class SensorDayStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testPhotoInvalidationCancelsReadAndDiscardsItsPreview() async {
+        let coordinator = PlanDayLoadCoordinator()
+        let date = Date(timeIntervalSince1970: 2_100_000_000)
+        let gate = SensorReadCheckpointGate()
+        let read = Task { @MainActor in
+            await coordinator.load(day: date, source: .empty, sourceRevision: 1, sensorLoader: { _ in
+                await gate.pauseOnce()
+                return SensorReadingsLoadResult(readings: [self.makeReading(date)], isComplete: true)
+            })
+        }
+        await gate.waitUntilPaused()
+        coordinator.invalidate(day: date, discardPreview: true)
+        await gate.resume()
+        let value = await read.value
+        XCTAssertFalse(value.isComplete)
+        XCTAssertTrue(value.readings.isEmpty)
+        let preview = await coordinator.cachedSnapshot(day: date, source: .empty, sourceRevision: 1)
+        XCTAssertNil(preview)
+        let refreshed = await coordinator.load(day: date, source: .empty, sourceRevision: 1, sensorLoader: { _ in
+            SensorReadingsLoadResult(readings: [], isComplete: true)
+        })
+        XCTAssertTrue(refreshed.isComplete)
+        XCTAssertTrue(refreshed.readings.isEmpty)
+    }
+
+    @MainActor
+    func testLastWaiterCancelsSharedSensorRead() async {
+        let coordinator = PlanDayLoadCoordinator()
+        let date = Date(timeIntervalSince1970: 2_100_000_000)
+        let started = expectation(description: "센서 읽기 시작")
+        var reads = 0
+        var cancelled = false
+        let loader: (Date) async -> SensorReadingsLoadResult = { _ in
+            reads += 1
+            started.fulfill()
+            do { try await Task.sleep(for: .seconds(5)) } catch { cancelled = true }
+            return SensorReadingsLoadResult(readings: [], isComplete: true)
+        }
+        func load() async -> PlanDayDataSnapshot {
+            await coordinator.load(day: date, source: .empty, sourceRevision: 1,
+                                   sourceFingerprint: "shared", sensorLoader: loader)
+        }
+        let first = Task { @MainActor in await load() }
+        await fulfillment(of: [started], timeout: 1)
+        let joined = expectation(description: "두 번째 요청")
+        let second = Task { @MainActor in
+            joined.fulfill()
+            return await load()
+        }
+        await fulfillment(of: [joined], timeout: 1)
+        first.cancel()
+        try? await Task.sleep(for: .milliseconds(50))
+        XCTAssertFalse(cancelled)
+        second.cancel()
+        let a = await first.value
+        let b = await second.value
+        XCTAssertTrue(cancelled)
+        XCTAssertFalse(a.isComplete)
+        XCTAssertFalse(b.isComplete)
+        XCTAssertEqual(reads, 1)
+        XCTAssertEqual(coordinator.cachedDayCount, 0)
+    }
+
+    @MainActor
     func testConcurrentForcedDayLoadsShareSensorRead() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("day-forced-shared-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -2861,6 +2940,9 @@ final class SensorDayStoreTests: XCTestCase {
 
     @MainActor
     func testThirtyDayAppColdAndWarmLoadP95StaysInteractive() async throws {
+        #if DEBUG
+        XCTAssertTrue(TaptionPlanApp.hostsUnitTests, "단위 측정 중 실제 홈 화면이 함께 실행됨")
+        #endif
         let calendar = Calendar.autoupdatingCurrent
         let base = calendar.date(
             from: DateComponents(year: 2026, month: 8, day: 1)
@@ -2870,25 +2952,37 @@ final class SensorDayStoreTests: XCTestCase {
         }
         let coordinator = PlanDayLoadCoordinator()
         var sensorLoadCount = 0
+        var beforeLoader: [Double] = []
+        var fixture: [Double] = []
+        var afterLoader: [Double] = []
         func readDurations() async -> [Double] {
             var milliseconds: [Double] = []
             for day in days {
+                var loadedAt: UInt64?
                 let started = DispatchTime.now().uptimeNanoseconds
                 _ = await coordinator.load(
                     day: day,
                     source: .empty,
                     sourceRevision: 1,
                     sensorLoader: { [self] day in
+                        let entered = DispatchTime.now().uptimeNanoseconds
                         sensorLoadCount += 1
-                        return SensorReadingsLoadResult(
+                        let result = SensorReadingsLoadResult(
                             readings: (0..<1_440).map {
                                 makeReading(day.addingTimeInterval(Double($0 * 60)))
                             },
                             isComplete: true
                         )
+                        let built = DispatchTime.now().uptimeNanoseconds
+                        beforeLoader.append(Double(entered - started) / 1_000_000)
+                        fixture.append(Double(built - entered) / 1_000_000)
+                        loadedAt = DispatchTime.now().uptimeNanoseconds
+                        return result
                     }
                 )
-                let elapsed = DispatchTime.now().uptimeNanoseconds - started
+                let finished = DispatchTime.now().uptimeNanoseconds
+                if let loadedAt { afterLoader.append(Double(finished - loadedAt) / 1_000_000) }
+                let elapsed = finished - started
                 milliseconds.append(Double(elapsed) / 1_000_000)
             }
             return milliseconds
@@ -2903,7 +2997,12 @@ final class SensorDayStoreTests: XCTestCase {
         }
 
         let coldP95 = p95(await readDurations())
+        XCTAssertEqual(sensorLoadCount, 30)
         let warmP95 = p95(await readDurations())
+        guard beforeLoader.count == 30, fixture.count == 30, afterLoader.count == 30 else {
+            return XCTFail("30일 최초 읽기 구간별 측정 수 불일치")
+        }
+        print("APP_DAY_LOAD_30D_PHASE_P95_MS", p95(beforeLoader), p95(fixture), p95(afterLoader))
         print("APP_DAY_LOAD_30D_COLD_P95_MS=\(coldP95)")
         print("APP_DAY_LOAD_30D_WARM_P95_MS=\(warmP95)")
         XCTAssertEqual(sensorLoadCount, 30, "the warm pass is served from memory without reading sensors")

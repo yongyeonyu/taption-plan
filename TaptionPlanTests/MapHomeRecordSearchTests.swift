@@ -7,6 +7,25 @@ import TaptionPlanStore
 /// AIG1122A01 Step 4: 상단 통합 검색의 「내 기록」 칸(기기 안, AI 없음)과 문장형 질문 가르기. 값은 모두 가짜다.
 @MainActor
 final class MapHomeRecordSearchTests: XCTestCase {
+    func testRecordDayActionsRequireFinalPreparedSelection() {
+        let day = Calendar.current.startOfDay(for: base)
+        let other = day.addingTimeInterval(-1)
+        func status(_ state: MapHomeRouteReadingsLoadState, _ snapshot: Date?,
+                    preview: Bool = false, preparing: Bool = false) -> RecordDayFocus.RouteReadiness {
+            RecordDayFocus.routeReadiness(day: day, state: state, completeDay: snapshot,
+                                          isPreview: preview, preparing: preparing)
+        }
+        XCTAssertEqual(status(.failed(other), other), .waiting)
+        XCTAssertEqual(status(.failed(day), day), .failed)
+        XCTAssertEqual(status(.loading(day), day), .waiting)
+        XCTAssertEqual(status(.loaded(other), day), .waiting)
+        XCTAssertEqual(status(.loaded(day), other), .waiting)
+        XCTAssertEqual(status(.loaded(day), nil), .waiting)
+        XCTAssertEqual(status(.loaded(day), day, preview: true), .waiting)
+        XCTAssertEqual(status(.loaded(day), day, preparing: true), .waiting)
+        XCTAssertEqual(status(.loaded(day), day.addingTimeInterval(60)), .available)
+    }
+
     private let base = Date(timeIntervalSince1970: 1_795_000_000)
     private func at(_ hours: Double) -> Date { base.addingTimeInterval(hours * 3_600) }
 
@@ -110,8 +129,9 @@ final class MapHomeRecordSearchTests: XCTestCase {
         for query in ["가짜 장소 7", "빌딩", "빌딩 3", "없는말", "장소"] {
             let keys = MapHomeRecordSearch.tokens(query)
             var counts: [String: Int] = [:]
-            for stay in stays where !stay.displayName.isEmpty && MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
-                counts[stay.displayName, default: 0] += 1
+            for stay in stays where MapHomeRecordSearch.matches(keys, [stay.displayName, stay.buildingName]) {
+                let title = stay.displayName.isEmpty ? (stay.buildingName ?? "") : stay.displayName
+                if !title.isEmpty { counts[title, default: 0] += 1 }
             }
             let section = MapHomeRecordSearch.search(query, plans: [], stays: stays, memos: [], ledger: [], language: .korean, limit: 100).first
             XCTAssertEqual(section?.count ?? 0, counts.count, query)

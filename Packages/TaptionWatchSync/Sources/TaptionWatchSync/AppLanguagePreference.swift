@@ -107,12 +107,13 @@ public enum AppLanguagePreference: String, Codable, CaseIterable, Identifiable, 
         if let rawValue = groupDefaults.withLock({ $0?.string(forKey: sharedDefaultsKey) }) {
             return Self(rawValue: rawValue) ?? .automatic
         }
-        if let rawValue = UserDefaults.standard.string(
+        let systemDefaults = UserDefaults.standard
+        if let rawValue = systemDefaults.string(
             forKey: sharedDefaultsKey
         ) {
             return Self(rawValue: rawValue) ?? .automatic
         }
-        if let rawValue = UserDefaults.standard.string(
+        if let rawValue = systemDefaults.string(
             forKey: legacyDefaultsKey
         ) {
             return Self(rawValue: rawValue) ?? .automatic
@@ -136,17 +137,18 @@ public enum AppLanguagePreference: String, Codable, CaseIterable, Identifiable, 
 
         if defaults == nil {
             UITextPack.selectionDidChange(preference)
+            let systemDefaults = UserDefaults.standard
             // 시스템이 찾는 문구(Info.plist, 표준 단추)는 다음 실행부터 고른 언어를 따른다.
             if let code = preference.translatedCode {
-                UserDefaults.standard.set([code], forKey: "AppleLanguages")
+                systemDefaults.set([code], forKey: "AppleLanguages")
             } else {
-                UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+                systemDefaults.removeObject(forKey: "AppleLanguages")
             }
-            UserDefaults.standard.set(
+            systemDefaults.set(
                 preference.rawValue,
                 forKey: legacyDefaultsKey
             )
-            UserDefaults.standard.set(
+            systemDefaults.set(
                 preference.rawValue,
                 forKey: sharedDefaultsKey
             )

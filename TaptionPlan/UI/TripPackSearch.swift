@@ -95,9 +95,13 @@ actor TripPackSearch {
         return await search(text, in: pack, category: category)
     }
 
+    func localItems(_ query: String, in pack: TripPack, category: TripPackCategory? = nil) -> [TripPackItem] {
+        Self.visible(TripPackReader.filter(pack.items, category: category, query: query))
+    }
+
     func search(_ text: String, in pack: TripPack, category: TripPackCategory? = nil) async -> TripPackSearchOutcome {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let local = TripPackSearchOutcome(items: Self.visible(TripPackReader.filter(pack.items, category: category, query: query)), source: .local)
+        let local = TripPackSearchOutcome(items: localItems(query, in: pack, category: category), source: .local)
         // 짧은 입력·빈 입력은 기기에서 바로 거른다(호출을 쓰지 않는다).
         guard query.count >= Self.minimumCharacters, query.count <= 100 else { return local }
         let cacheKey = "\(pack.city)|\(pack.version)|\(category?.rawValue ?? "")|\(query.lowercased())"
@@ -183,8 +187,7 @@ struct TripPackSearchLive: TripPackSearchTransport {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         guard let body = Self.body(text: text, category: category) else { return nil }
         request.httpBody = body
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        guard case .success(let data) = await TripHTTP.read(request) else { return nil }
         return Self.decodeIDs(data)
     }
 

@@ -156,6 +156,7 @@ extension AppModel {
         backgroundAssertion.begin(name: "TaptionPlan.sceneBackground") {}
         defer { backgroundAssertion.end() }
         isSceneActive = false
+        cancelHistoryReadAhead()
         isSceneInBackground = true
         stopCurrentActivitySync()
         updateForegroundLiveLocationTracking()
@@ -207,6 +208,7 @@ extension AppModel {
         discardStartupReadAhead()
         lastDayReadTask = nil
         isSceneActive = false
+        cancelHistoryReadAhead()
         cancelSensorAnalysisUntilForeground()
         await concealExternalSurfaces()
         selectedDateRefreshGeneration &+= 1

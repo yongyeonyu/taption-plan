@@ -125,6 +125,16 @@ enum PaymentTextCapture {
         if let word = PaymentAlertSources.skipWord(in: text) {
             return (language.text("「\(word)」이(가) 든 글은 넣지 않게 해 두었어요.", "Texts containing “\(word)” are set to be skipped."), .skipped)
         }
+        // 개별 청구 확정은 신규 소비가 아니다. 일반 결제 규칙과 AI 전송보다 먼저 처리한다.
+        if LedgerMessageParser.isCardBillingNotice(text) {
+            guard PaymentAlertSources.allows(source, income: false) else {
+                return (PaymentAlertSources.blockedMessage(source, income: false, language: language), .skipped)
+            }
+            guard let billing = LedgerMessageParser.cardBilling(text, now: now) else {
+                return (language.text("개별 결제 청구액을 확인하지 못했어요.", "Could not identify an individual card charge."), .skipped)
+            }
+            return await PaymentCardBilling.automatic(billing, receivedAt: now, language: language)
+        }
         switch ruleVerdict(text, source: source, rules: AssistantRuleSnapshot.rules, now: now) {
         case .ignored:
             return (language.text("가계부에 넣지 않는 문자예요.", "This kind of text is not added to the ledger."), .skipped)

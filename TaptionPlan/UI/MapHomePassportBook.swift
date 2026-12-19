@@ -89,7 +89,7 @@ private struct MapHomePassportPressedStamp: ViewModifier {
 enum MapHomePassportLayout {
     static let columns = 2
     static let rows = 3
-    static var stampsPerPage: Int { columns * rows }
+    static let stampsPerPage = columns * rows
     static let minimumPages = 8
     private static let jitter = 0.16
 

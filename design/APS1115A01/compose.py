@@ -8,8 +8,8 @@
 두면 그 종류는 남색 테두리 대신 공식 베젤로 감싼다. 없는 종류는 남색 테두리 그대로다.
 베젤 파일은 Apple 것이라 저장소에 넣지 않는다(README 「공식 기기 베젤」).
 """
+import argparse
 import json
-import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -106,23 +106,39 @@ def layout(shot, kind, canvas, ox=0):
     head = ImageFont.truetype(str(FONTS / "SUIT-ExtraBold.otf"), round(118 * unit))
     sub = ImageFont.truetype(str(FONTS / "SUIT-SemiBold.otf"), round(52 * unit))
     y = round(170 * unit)
-    for line in shot["headline"].split("\n"):
+    lines = shot["headline"].split("\n")
+    if kind in BEZELS:
+        bottom = y + len(lines) * round(150 * unit) + round(24 * unit) + round(80 * unit)
+        draw.rounded_rectangle(
+            (ox + round(w * 0.07), round(110 * unit), ox + round(w * 0.93), bottom),
+            radius=round(34 * unit), fill=CREAM
+        )
+    for line in lines:
         tw = draw.textlength(line, font=head)
         draw.text((ox + (w - tw) / 2, y), line, font=head, fill=NAVY)
         y += round(150 * unit)
     y += round(24 * unit)
     tw = draw.textlength(shot["sub"], font=sub)
-    draw.text((ox + (w - tw) / 2, y), shot["sub"], font=sub, fill=(255, 250, 244))
+    draw.text((ox + (w - tw) / 2, y), shot["sub"], font=sub, fill=NAVY if kind in BEZELS else (255, 250, 244))
     return y + round(120 * unit), unit
 
 
 def place(canvas, capture, kind, top, unit, ox=0):
     w, h = SIZES[kind]
-    phone_w = round(w * {"iphone": 0.62, "duo": 0.48, "ipad": 0.46}[kind])
+    scale = {"iphone": 0.62, "duo": 0.48, "ipad": 0.46}[kind]
+    if kind in BEZELS:
+        scale = {"iphone": 0.70, "duo": 0.60, "ipad": 0.68}[kind]
+    phone_w = round(w * scale)
     phone = device(Image.open(capture), phone_w, kind)
+    if kind in BEZELS:
+        # 공식 베젤이 잘리지 않도록 비율을 유지해 여백 안에 맞춘다.
+        max_height = h - top - round(80 * unit)
+        if phone.height > max_height:
+            phone = phone.resize((round(phone.width * max_height / phone.height), max_height), Image.LANCZOS)
     x = ox + (w - phone.width) // 2
-    sh, delta = shadow(phone, round(30 * unit), round(24 * unit))
-    canvas.alpha_composite(sh, (x + delta, top + delta + round(30 * unit)))
+    if kind not in BEZELS:
+        sh, delta = shadow(phone, round(30 * unit), round(24 * unit))
+        canvas.alpha_composite(sh, (x + delta, top + delta + round(30 * unit)))
     canvas.alpha_composite(phone, (x, top))
     return x, phone
 
@@ -165,14 +181,23 @@ def panorama(shots, captures, kind):
 
 
 def main():
-    args = sys.argv[1:]
-    if "--bezels" in args:
-        at = args.index("--bezels")
-        load_bezels(args[at + 1])
-        del args[at:at + 2]
-    captures, out = Path(args[0]), Path(args[1])
-    shots = json.loads((ROOT / "copy.json").read_text())
-    for kind in SIZES:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("captures", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--bezels", type=Path)
+    parser.add_argument("--shots", type=Path, default=ROOT / "copy.json")
+    parser.add_argument("--kind", choices=SIZES)
+    parser.add_argument("--size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"))
+    args = parser.parse_args()
+    if args.size:
+        if not args.kind or min(args.size) <= 0:
+            parser.error("--size에는 --kind와 양수 크기가 필요합니다")
+        SIZES[args.kind] = tuple(args.size)
+    if args.bezels:
+        load_bezels(args.bezels)
+    captures, out = args.captures, args.output
+    shots = json.loads(args.shots.read_text())
+    for kind in [args.kind] if args.kind else SIZES:
         (out / kind).mkdir(parents=True, exist_ok=True)
         start = 1
         if PANO.exists() and all((captures / s["capture"]).exists() for s in shots[:3]):

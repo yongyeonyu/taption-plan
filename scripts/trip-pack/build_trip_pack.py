@@ -79,10 +79,13 @@ def load_seed(path):
     seed = json.loads(Path(path).read_text(encoding="utf-8"))
     if seed.get("format") != FORMAT_SEED or seed.get("schema") != SCHEMA:
         raise SeedError("형식(format·schema)이 맞지 않습니다")
-    if not CITY.match(str(seed.get("city", ""))):
+    if not isinstance(seed.get("city"), str) or not CITY.fullmatch(seed["city"]):
         raise SeedError("city 모양이 아닙니다(소문자·숫자·-)")
-    if not isinstance(seed.get("version"), int) or seed["version"] < 1:
+    if type(seed.get("version")) is not int or not 1 <= seed["version"] <= 2**31 - 1:
         raise SeedError("version은 1 이상의 정수")
+    name = seed.get("nameKo", seed["city"])
+    if not isinstance(name, str) or not name.strip() or len(name) > 80:
+        raise SeedError("도시 이름은 1~80자")
     categories = seed.get("categories")
     if not (isinstance(categories, list) and categories and all(isinstance(c, str) and CATEGORY.match(c) for c in categories)):
         raise SeedError("categories를 선언해야 합니다(팩이 카테고리를 선언합니다)")
@@ -123,13 +126,39 @@ def build(seed_dir, out_root):
     return index, target
 
 
+def build_catalog(seed_dirs, out_root):
+    """명시한 도시만 포함한다. 전체 검증이 끝나기 전에는 새 목록을 게시하지 않는다."""
+    seeds = [load_seed(Path(folder) / "seed.json") for folder in seed_dirs]
+    if not 1 <= len(seeds) <= 200 or len({s["city"] for s in seeds}) != len(seeds):
+        raise SeedError("도시 1~200개를 중복 없이 지정하세요")
+    packs = []
+    for folder in seed_dirs:
+        index, _ = build(folder, out_root)
+        if index["bytes"] > 4_000_000:
+            raise SeedError("도시 팩은 4MB 이하여야 합니다")
+        packs.append({k: index[k] for k in ("city", "version", "nameKo", "count", "archive")})
+    data = canonical({"format": "bokki-trip-packs", "schema": 1,
+                      "packs": sorted(packs, key=lambda p: p["city"])}) + b"\n"
+    target = Path(out_root) / "packs" / "trip" / "index.json"
+    temporary = target.with_suffix(".json.tmp")
+    temporary.write_bytes(data)
+    temporary.replace(target)
+    return target
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("seed_dir")
+    parser.add_argument("seed_dir", nargs="+")
+    parser.add_argument("--catalog", action="store_true", help="지정한 모든 도시의 배급 목록도 생성")
     parser.add_argument("--out", default="build/trip-packs")
     args = parser.parse_args(argv)
     try:
-        index, target = build(args.seed_dir, args.out)
+        if args.catalog:
+            print(build_catalog(args.seed_dir, args.out))
+            return 0
+        if len(args.seed_dir) != 1:
+            raise SeedError("여러 도시는 --catalog 옵션이 필요합니다")
+        index, target = build(args.seed_dir[0], args.out)
     except SeedError as error:
         print(f"시드 오류: {error}", file=sys.stderr)
         return 2

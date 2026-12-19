@@ -20,6 +20,27 @@ final class AssistantRealtimeTests: XCTestCase {
         XCTAssertTrue(offer.permits(p, approved: true, unlocked: true))
     }
 
+    func testHubCompletionOnlyResendsTheOriginalReceiptForTheSameRunningJob() throws {
+        let offer = PlanHubRulesOffer()
+        let saved = PlanHubCompletion(proposal: offer.proposal)
+        func status(_ phase: String, progress: Int = 0, receipt: UUID? = nil,
+                    proposal: AgentProposal? = nil) throws -> AgentStatus {
+            let data = try JSONEncoder().encode(proposal ?? offer.proposal)
+            var payload: [String: Any] = ["proposal": try JSONSerialization.jsonObject(with: data),
+                                          "phase": phase, "progress": progress]
+            payload["result"] = receipt?.uuidString
+            return try JSONDecoder().decode(AgentStatus.self, from: JSONSerialization.data(withJSONObject: payload))
+        }
+        XCTAssertTrue(try saved.needsReport(status("running")))
+        XCTAssertFalse(try saved.needsReport(status("completed", progress: 100, receipt: saved.receipt)))
+        XCTAssertThrowsError(try saved.needsReport(status("completed", progress: 100, receipt: UUID())))
+        XCTAssertThrowsError(try saved.needsReport(status("completed", progress: 99, receipt: saved.receipt)))
+        XCTAssertThrowsError(try saved.needsReport(status("running", proposal: PlanHubRulesOffer().proposal)))
+        for phase in ["accepted", "pending", "rejected", "failed", "cancelled"] {
+            XCTAssertThrowsError(try saved.needsReport(status(phase)))
+        }
+    }
+
     func testLocalChoiceRequiresCurrentExplicitApproval() throws {
         var choice = PlanLocalChoice(now: 1)
         let line = try XCTUnwrap(choice.reference).line
@@ -167,5 +188,208 @@ final class AssistantRealtimeTests: XCTestCase {
                        AssistantLiveSync.interval(mode: .three, lowPower: info.isLowPowerModeEnabled, thermal: info.thermalState), "끊기면 3초로 돌아온다")
         XCTAssertEqual(AssistantLiveSync.liveInterval(info: info, realtimeConnected: false, mode: .one, failures: 0),
                        AssistantLiveSync.interval(mode: .one, lowPower: info.isLowPowerModeEnabled, thermal: info.thermalState))
+    }
+}
+
+extension AssistantRealtimeTests {
+    func testBYOABiometricsRequireEnrollmentAndExplicitChoice() async throws {
+        let input = String(Int.random(in: 100000...999999))
+        for enabled in [false, true] {
+            let vault = PlanBYOALock(store: InMemoryPlanCredentialStore())
+            let auth = MockPlanLocalBiometricAuthenticator()
+            let before = try await vault.verifyBiometric(using: auth, reason: "시험")
+            XCTAssertFalse(before)
+            try await vault.enroll(input, confirmation: input, biometric: enabled)
+            let granted = try await vault.verifyBiometric(using: auth, reason: "시험")
+            XCTAssertEqual(granted, enabled)
+            let cancelled = try await vault.verifyBiometric(using: MockPlanLocalBiometricAuthenticator(result: false), reason: "시험")
+            XCTAssertFalse(cancelled)
+        }
+    }
+
+    func testBYOALocalCredentialIsolationAndRetry() async throws {
+        let vault = PlanBYOALock(store: InMemoryPlanCredentialStore())
+        let correct = String(Int.random(in: 100000...999999))
+        let wrong = String(correct.dropLast()) + (correct.last == "0" ? "1" : "0")
+        do {
+            try await vault.enroll(correct, confirmation: wrong, biometric: true)
+            XCTFail("불일치한 입력을 저장함")
+        } catch PlanSecurityError.invalidPIN {}
+        let initial = try await vault.configuredBiometric()
+        XCTAssertNil(initial)
+        try await vault.enroll(correct, confirmation: correct, biometric: false)
+        let option = try await vault.configuredBiometric()
+        XCTAssertEqual(option, false)
+        do {
+            try await vault.enroll(wrong, confirmation: wrong, biometric: true)
+            XCTFail("등록된 검증값을 덮어씀")
+        } catch PlanSecurityError.invalidPIN {}
+        let start = Date.now
+        for _ in 0..<5 {
+            let allowed = try await vault.verify(wrong, now: start)
+            XCTAssertFalse(allowed)
+        }
+        let blocked = try await vault.verify(correct, now: start.addingTimeInterval(29))
+        let valid = try await vault.verify(correct, now: start.addingTimeInterval(30))
+        XCTAssertFalse(blocked)
+        XCTAssertTrue(valid)
+    }
+}
+
+extension AssistantRealtimeTests {
+    func testManagerRestorationOnlyForActiveUnlockedEligibleApp() {
+        for access in [ServerAIConnectionAccess.open, .locked, .unknown] {
+            for locked in [true, false] {
+                for active in [true, false] {
+                    XCTAssertEqual(PlanDeviceIdentity.canRestore(access: access, locked: locked, active: active),
+                                   access == .open && !locked && active)
+                }
+            }
+        }
+    }
+
+    func testManagerRestoresOnlyExistingMatchingUnexpiredSession() throws {
+        let host = "sample.invalid"
+        let info: [String: Any] = ["PlanBYOADeviceHost": host, "PlanBYOADeviceEnabled": true]
+        let account = UUID()
+        let binding = PlanDeviceIdentity.Binding(account: account, host: host, keyID: UUID().uuidString)
+        let data = try JSONEncoder().encode(binding)
+        let now = Date(timeIntervalSince1970: 1000)
+        let missing: (AgentConnection, UUID) -> BYOAHub? = { _, _ in XCTFail("세션 조회 금지"); return nil }
+        XCTAssertNil(try PlanDeviceIdentity.restore(info: [:], read: { _ in XCTFail("저장소 조회 금지"); return nil }, load: missing))
+        for value in [nil, Data(), data] {
+            var other = info
+            other["PlanBYOADeviceHost"] = "other.invalid"
+            XCTAssertNil(try PlanDeviceIdentity.restore(info: other, read: { _ in value }, load: missing))
+        }
+        func recover(_ expiry: Int, _ target: String) throws -> Bool {
+            try PlanDeviceIdentity.restore(info: info, now: now, read: { requested in
+                XCTAssertEqual(requested, host)
+                return data
+            }, load: { connection, id in
+                XCTAssertEqual(connection.host, host)
+                XCTAssertEqual(id, account)
+                let fixture: [String: Any] = ["host": target, "expires": expiry,
+                                              "token": String((UUID().uuidString + UUID().uuidString).prefix(43))]
+                let session = try JSONDecoder().decode(BYOAHub.Session.self, from: JSONSerialization.data(withJSONObject: fixture))
+                return try BYOAHub(connection: XCTUnwrap(AgentConnection(host: target)), session: session)
+            }) != nil
+        }
+        XCTAssertFalse(try recover(1000, host))
+        XCTAssertFalse(try recover(1001, "other.invalid"))
+        XCTAssertTrue(try recover(1001, host))
+    }
+
+    func testDeviceBindingRequiresProductConfigurationAndReusesOnlyMatchingHost() async throws {
+        let host = "sample.invalid"
+        XCTAssertNil(PlanDeviceIdentity.approvedConnection(["PlanBYOADeviceHost": host]))
+        XCTAssertNil(PlanDeviceIdentity.approvedConnection(["PlanBYOADeviceEnabled": true]))
+        let connection = try XCTUnwrap(PlanDeviceIdentity.approvedConnection(
+            ["PlanBYOADeviceHost": host, "PlanBYOADeviceEnabled": true]))
+        let store = InMemoryPlanCredentialStore()
+        let first = try await PlanDeviceIdentity().binding(for: connection, store: store, allowed: { true }) {
+            UUID().uuidString
+        }
+        let second = try await PlanDeviceIdentity().binding(for: connection, store: store, allowed: { true }) {
+            XCTFail("재접속 중 새 키를 생성함")
+            return ""
+        }
+        XCTAssertTrue(first == second)
+        let other = try XCTUnwrap(AgentConnection(host: "other.invalid"))
+        do {
+            _ = try await PlanDeviceIdentity().binding(for: other, store: store, allowed: { true }) { "" }
+            XCTFail("다른 허브의 기기 정보를 재사용함")
+        } catch BYOAHub.Failure.invalidResponse {}
+    }
+
+    func testDeviceBindingLockAndOverlappingRequestsFailClosed() async throws {
+        let identity = PlanDeviceIdentity()
+        let connection = try XCTUnwrap(AgentConnection(host: "sample.invalid"))
+        let store = InMemoryPlanCredentialStore()
+        var active = true
+        do {
+            _ = try await identity.binding(for: connection, store: store, allowed: { active }) {
+                do {
+                    _ = try await identity.binding(for: connection, store: store, allowed: { true }) { UUID().uuidString }
+                    XCTFail("중복 생성 허용")
+                } catch BYOAHub.Failure.declined {}
+                active = false
+                return UUID().uuidString
+            }
+            XCTFail("잠금 뒤 저장 허용")
+        } catch BYOAHub.Failure.declined {}
+        XCTAssertNil(try store.read())
+    }
+}
+
+extension AssistantRealtimeTests {
+    private final class CancelledFaceResponse: PlanLocalBiometricAuthenticator {
+        func authenticate(reason: String) async -> Bool {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return true
+        }
+    }
+
+    func testBYOACancellationPreventsEnrollmentAndLateUnlock() async throws {
+        let vault = PlanBYOALock(store: InMemoryPlanCredentialStore())
+        let input = String(Int.random(in: 100000...999999))
+        let setup = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            try await vault.enroll(input, confirmation: input, biometric: true)
+        }
+        do {
+            try await setup.value
+            XCTFail("취소 후 PIN이 저장됨")
+        } catch is CancellationError {}
+        let saved = try await vault.configuredBiometric()
+        XCTAssertNil(saved)
+        try await vault.enroll(input, confirmation: input, biometric: true)
+        let face = Task {
+            try await vault.verifyBiometric(using: CancelledFaceResponse(), reason: "시험")
+        }
+        let allowed = try await face.value
+        XCTAssertFalse(allowed)
+        let verify = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await vault.verify(input)
+        }
+        do {
+            _ = try await verify.value
+            XCTFail("취소된 PIN 검증이 반환됨")
+        } catch is CancellationError {}
+        let next = try await vault.verify(input)
+        XCTAssertTrue(next)
+    }
+}
+
+extension AssistantRealtimeTests {
+    func testManagerLinkCarriesOnlyPlanAndRejectsExtraFields() throws {
+        let url = try XCTUnwrap(BYOAManagement.openURL(product: "plan"))
+        XCTAssertEqual(BYOAManagement.product(from: url), "plan")
+        XCTAssertEqual(url.path, "/plan")
+        XCTAssertNil(url.query)
+        XCTAssertNil(url.fragment)
+        XCTAssertNil(url.user)
+        XCTAssertNil(url.password)
+        XCTAssertNil(BYOAManagement.openURL(product: "plan/other"))
+        let extra = try XCTUnwrap(URL(string: url.absoluteString + "?extra=sample"))
+        XCTAssertNil(BYOAManagement.product(from: extra))
+    }
+}
+
+extension AssistantRealtimeTests {
+    func testPlanSettingsSyncCoalescesAndRetainsChangesDuringSend() async {
+        let queue = AssistantSettingsSyncQueue()
+        var sent: [Int] = []
+        queue.submit { sent.append(1) }
+        let task = queue.submit {
+            sent.append(2)
+            queue.submit { sent.append(3) }
+            queue.submit { sent.append(4) }
+        }
+        await task.value
+        XCTAssertEqual(sent, [2, 4])
+        await queue.submit { sent.append(5) }.value
+        XCTAssertEqual(sent, [2, 4, 5])
     }
 }

@@ -1,41 +1,39 @@
 import Darwin
 import Foundation
+import Synchronization
 
-public final class TaptionDataFileLock: @unchecked Sendable {
+public final class TaptionDataFileLock: Sendable {
     public enum AcquireError: Error {
         case busy
     }
 
-    private var descriptor: Int32
+    private let descriptor: Mutex<Int32>
 
     private init(url: URL) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        descriptor = Darwin.open(
+        let fd = Darwin.open(
             url.path,
             O_CREAT | O_RDWR,
             S_IRUSR | S_IWUSR
         )
-        guard descriptor >= 0 else {
+        guard fd >= 0 else {
             throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
         }
+        descriptor = Mutex(fd)
     }
 
     public static func acquireIfAvailable(url: URL) throws -> TaptionDataFileLock {
         let lock = try TaptionDataFileLock(url: url)
-        guard flock(lock.descriptor, LOCK_EX | LOCK_NB) != 0 else {
-            return lock
+        let code = lock.descriptor.withLock { fd in
+            flock(fd, LOCK_EX | LOCK_NB) == 0 ? 0 : errno
         }
-        do {
-            let code = errno
-            lock.unlock()
-            if code == EWOULDBLOCK || code == EAGAIN {
-                throw AcquireError.busy
-            }
-            throw NSError(domain: NSPOSIXErrorDomain, code: Int(code))
-        }
+        guard code != 0 else { return lock }
+        lock.unlock()
+        if code == EWOULDBLOCK || code == EAGAIN { throw AcquireError.busy }
+        throw NSError(domain: NSPOSIXErrorDomain, code: Int(code))
     }
 
     public static func acquire(url: URL) async throws -> TaptionDataFileLock {
@@ -59,10 +57,12 @@ public final class TaptionDataFileLock: @unchecked Sendable {
     }
 
     public func unlock() {
-        guard descriptor >= 0 else { return }
-        flock(descriptor, LOCK_UN)
-        Darwin.close(descriptor)
-        descriptor = -1
+        descriptor.withLock { fd in
+            guard fd >= 0 else { return }
+            flock(fd, LOCK_UN)
+            Darwin.close(fd)
+            fd = -1
+        }
     }
 
     deinit {

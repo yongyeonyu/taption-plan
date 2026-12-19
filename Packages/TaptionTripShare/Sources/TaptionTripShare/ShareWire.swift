@@ -260,7 +260,11 @@ struct ShareLocWindowBody: Encodable, Sendable { var from: Int; var until: Int }
 struct ShareLocationList: Decodable, Sendable { var locs: [ShareWireLocation]; var locWindow: ShareLocWindow?; var now: Int }
 struct ShareLocationAccepted: Decodable, Sendable { var now: Int }
 struct ShareLockBody: Encodable, Sendable { var acquire: [String]; var release: [String] }
-struct ShareWriteBody: Encodable, Sendable { var epoch: Int; var writes: [ShareWrite] }
+struct ShareWriteBody: Encodable, Sendable {
+    var epoch: Int
+    var writes: [ShareWrite]
+    var expectedRoomRev: Int?
+}
 struct ShareAckBody: Encodable, Sendable { var id: String }
 struct ShareSocketAckBody: Encodable, Sendable { var notice: String }
 struct ShareKickBody: Encodable, Sendable { var member: Int }

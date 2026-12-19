@@ -49,7 +49,7 @@ enum TravelTimeZones {
         return utc.date(from: parts).map { Int($0.timeIntervalSince1970) + minute * 60 }
     }
 
-    private static func flights(_ items: [TravelTripItem], tripID: String) -> [TravelTripItem] {
+    fileprivate static func flights(_ items: [TravelTripItem], tripID: String) -> [TravelTripItem] {
         items.filter { $0.tripID == tripID && $0.kind == "flight" && $0.parentItemID == nil }.sorted { $0.start < $1.start }
     }
 
@@ -85,5 +85,48 @@ enum TravelTimeZones {
         }
         let start = offset(trip: trip, items: items, dayKey: dayKey, minute: minute)
         return (start, start == destination ? first.startOffsetSeconds : destination)
+    }
+}
+
+/// 장부의 절대 시각을 여행 일정의 현지 시각으로 표시한다. 목록 한 번에 항공편과 연결 일정을 한 번만 모은다.
+struct TravelLedgerClock {
+    private let destination: TimeZone
+    private let flights: [TravelTripItem]
+    private let byID: [String: TravelTripItem]
+    private let startDay: String
+    private let endDay: String
+
+    init(trip: TravelTrip, items: [TravelTripItem]) {
+        destination = TravelTimeZones.destination(trip)
+        startDay = trip.startDay
+        endDay = trip.endDay
+        flights = TravelTimeZones.flights(items, tripID: trip.id).sorted { $0.end < $1.end }
+        byID = Dictionary(items.lazy.filter { $0.tripID == trip.id }.map { ($0.itemID, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func zone(at date: Date, itemID: String?, device: TimeZone) -> TimeZone {
+        if let itemID, let item = byID[itemID], item.start <= date, date < item.end,
+           let zone = TimeZone(secondsFromGMT: item.startOffsetSeconds) { return zone }
+        if let flight = flights.last(where: { $0.end <= date }) {
+            // 도착 시 여행지 시차가 맞으면 이후 일광절약시간 변경도 따른다.
+            if destination.secondsFromGMT(for: flight.end) == flight.endOffsetSeconds {
+                return destination
+            }
+            return TimeZone(secondsFromGMT: flight.endOffsetSeconds) ?? device
+        }
+        if let first = flights.first { return TimeZone(secondsFromGMT: first.startOffsetSeconds) ?? device }
+        let day = TravelTripDay.string(for: date, offsetSeconds: destination.secondsFromGMT(for: date))
+        guard startDay <= day, day <= endDay else { return device }
+        return destination
+    }
+
+    func localTime(at date: Date, itemID: String?, device: TimeZone = .autoupdatingCurrent) -> String? {
+        let local = zone(at: date, itemID: itemID, device: device)
+        let offset = local.secondsFromGMT(for: date)
+        guard offset != device.secondsFromGMT(for: date) else { return nil }
+        var format = Date.FormatStyle(date: .abbreviated, time: .shortened)
+        format.timeZone = local
+        let suffix = String(format: "UTC%@%02d:%02d", offset < 0 ? "−" : "+", abs(offset) / 3600, abs(offset) / 60 % 60)
+        return date.formatted(format) + " · " + suffix
     }
 }

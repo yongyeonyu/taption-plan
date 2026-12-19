@@ -65,7 +65,7 @@ async function asset(request, env, path) {
   const bucket = env.PUBLIC_BUCKET;
   if (!bucket) return json({ error: "not_found" }, 404);
   const key = parts.join("/");
-  const cacheControl = parts[0] === "announcements" ? SHORT_CACHE : LONG_CACHE;
+  const cacheControl = parts[0] === "announcements" || key === "packs/trip/index.json" ? SHORT_CACHE : LONG_CACHE;
   let object;
   try { object = await bucket.get(key, { range: request.headers, onlyIf: request.headers }); } catch { return json({ error: "range_not_satisfiable" }, 416); }
   if (!object) return json({ error: "not_found" }, 404);

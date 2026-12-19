@@ -291,6 +291,7 @@ struct AssistantConnectionForm: View {
 
 /// AI가 할 수 있는 일을 하나씩 켜고 끈다(AIR1110A02).
 struct AssistantActionTogglesView: View {
+    let model: AppModel
     let language: MapHomeLanguage
     @State private var enabled: [AssistantActionKind: Bool] = Dictionary(
         uniqueKeysWithValues: AssistantActionKind.allCases.map { ($0, AssistantActionToggles.isEnabled($0)) }
@@ -311,6 +312,7 @@ struct AssistantActionTogglesView: View {
                 set: { value in
                     enabled[kind] = value
                     AssistantActionToggles.set(kind, enabled: value)
+                    AssistantActivitySync.settingsChanged(model: model)
                 }
             ))
         }
@@ -426,8 +428,7 @@ struct AssistantActionLogView: View {
         workingID = entry.id
         Task { @MainActor in
             defer { workingID = nil }
-            if await model.undoAssistantEntry(entry) {
-                AssistantActionLog.markUndone(entry.id)
+            if await AssistantActionLog.undo(entry, model: model) {
                 failedID = nil
                 entries = AssistantActionLog.load()
             } else {
@@ -454,42 +455,17 @@ struct AssistantConfirmHost: View {
     }
 
     private func confirmSheet(_ batch: AssistantCommandBatch) -> some View {
-        let counts = Dictionary(grouping: batch.commands.filter { AssistantActionToggles.isEnabled($0.action.kind) }, by: \.action.kind)
-        let total = AssistantBatchPolicy.changeCount(batch, plans: model.snapshot.plans)
-        return NavigationStack {
-            List {
-            Group {
-                Section {
-                    Text(language.text(
-                        "AI 비서가 기존 항목 \(total)개를 한꺼번에 바꾸려고 해요. 반영할까요?",
-                        "The AI assistant wants to change \(total) existing items at once. Apply?"
-                    ))
-                    ForEach(AssistantActionKind.allCases.filter { counts[$0] != nil }) { kind in
-                        LabeledContent(kind.title(language), value: "\(counts[kind]?.count ?? 0)")
-                    }
-                }
-                Section {
-                    Button(language.text("모두 반영", "Apply all")) { finish(batch, apply: true) }
-                    Button(language.text("반영하지 않기", "Don't apply"), role: .destructive) { finish(batch, apply: false) }
-                } footer: {
-                    Text(language.text("반영한 뒤에도 「AI가 한 일」에서 하나씩 되돌릴 수 있어요. 닫으면 다음에 다시 물어요.",
-                                       "You can still undo each one in What the AI did. If you close this, you'll be asked again next time."))
-                }
-            }
-            .tpListRows()
-        }
-        .tpListStyle()
-            .navigationTitle(language.text("AI 비서 요청 확인", "Review AI assistant requests"))
-            .navigationBarTitleDisplayMode(.inline)
-        }
-        .presentationDetents([.medium, .large])
+        AssistantReviewSheet(
+            batch: batch, language: language, total: AssistantBatchPolicy.changeCount(batch, plans: model.snapshot.plans),
+            editReview: AssistantCommandRunner.needsEditReview(batch)
+        ) { finish(batch, apply: $0) }
     }
 
     private func finish(_ batch: AssistantCommandBatch, apply: Bool) {
         inbox.pending = nil
         Task { @MainActor in
             if apply {
-                onNotice(await AssistantCommandRunner.apply(batch, model: model)?.notice(language))
+                onNotice(await AssistantCommandRunner.apply(batch, model: model, confirmed: true)?.notice(language))
             } else {
                 await AssistantCommandRunner.decline(batch)
             }
@@ -590,3 +566,96 @@ struct AssistantRuleListView: View {
     }
 }
 
+
+
+private struct AssistantReviewSheet: View {
+    let batch: AssistantCommandBatch
+    let language: MapHomeLanguage
+    let total: Int
+    let editReview: Bool
+    let decide: (Bool) -> Void
+
+    var body: some View {
+        let counts = Dictionary(grouping: batch.commands.filter { AssistantActionToggles.isEnabled($0.action.kind) }, by: \.action.kind)
+        return NavigationStack {
+            List {
+            Group {
+                Section {
+                    if editReview {
+                        Text(language.text("직접 수정한 뒤 5분 안에 AI 변경 요청이 온 여행 일정이 있어요. 함께 반영할까요?", "An AI change was requested within five minutes of your trip edit. Apply these changes?"))
+                    } else {
+                        Text(language.text(
+                        "AI 비서가 기존 항목 \(total)개를 한꺼번에 바꾸려고 해요. 반영할까요?",
+                        "The AI assistant wants to change \(total) existing items at once. Apply?"
+                        ))
+                    }
+                    ForEach(AssistantActionKind.allCases.filter { counts[$0] != nil }) { kind in
+                        LabeledContent(kind.title(language), value: "\(counts[kind]?.count ?? 0)")
+                    }
+                }
+                Section {
+                    Button(language.text("모두 반영", "Apply all")) { decide(true) }
+                    Button(language.text("반영하지 않기", "Don't apply"), role: .destructive) { decide(false) }
+                } footer: {
+                    Text(language.text("반영한 뒤에도 「AI가 한 일」에서 하나씩 되돌릴 수 있어요. 닫으면 다음에 다시 물어요.",
+                                       "You can still undo each one in What the AI did. If you close this, you'll be asked again next time."))
+                }
+            }
+            .tpListRows()
+        }
+        .tpListStyle()
+            .navigationTitle(language.text("AI 비서 요청 확인", "Review AI assistant requests"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+#if DEBUG && targetEnvironment(simulator)
+import TaptionPlanStore
+
+struct TripReviewRestartPreview: View {
+    @State private var status = "준비 중"
+    @State private var reviewing = false
+    private let batch = AssistantCommandBatch(commands: [
+        .init(id: "test-change", action: .deleteTrip(tripID: "sample"))
+    ], invalidIDs: [])
+    private let store = UserDefaults(suiteName: "test.trip.review.restart")!
+
+    var body: some View {
+        Text(status)
+            .onAppear {
+                let journal = AssistantCommandJournal(defaults: store)
+                let args = ProcessInfo.processInfo.arguments
+                if args.contains("-seedTripReview") {
+                    store.removePersistentDomain(forName: "test.trip.review.restart")
+                    let now = Date()
+                    let item = TravelTripItem(tripID: "sample", itemID: "one", kind: "meal", title: "시험", start: now,
+                                              end: now.addingTimeInterval(60), startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil)
+                    AssistantLiveSync(editStore: store).noteItemChange(item, now: now)
+                    status = "수정 저장"
+                    return
+                }
+                let date = Date().addingTimeInterval(args.contains("-afterDeadline") ? 360 : 0)
+                let sync = AssistantLiveSync(editStore: store, now: date)
+                if sync.protection(for: batch.commands[0].action, plans: [], now: date) == .confirm {
+                    journal.requireReview([batch.commands[0].id])
+                }
+                reviewing = AssistantCommandRunner.needsEditReview(batch, defaults: store)
+                if !reviewing, journal.pending.first?.reason == "declined",
+                   AssistantCommandLedger.unseen(batch, defaults: store).commands.isEmpty {
+                    status = "거절 유지"
+                }
+            }
+            .sheet(isPresented: $reviewing) {
+                AssistantReviewSheet(batch: batch, language: .korean, total: 1,
+                                     editReview: AssistantCommandRunner.needsEditReview(batch, defaults: store)) { apply in
+                    guard !apply else { return }
+                    AssistantCommandJournal(defaults: store).recordDecline(batch)
+                    reviewing = false
+                    status = "거절 저장"
+                }
+            }
+    }
+}
+#endif

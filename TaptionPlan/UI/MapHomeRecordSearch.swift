@@ -52,6 +52,11 @@ enum MapHomeRecordSearch {
 
     private struct StayName: Hashable { var display: String; var building: String?; var cell: String? }
 
+    static func visitTitle(_ stay: PlaceStay) -> String {
+        if !stay.displayName.isEmpty { return stay.displayName }
+        return stay.buildingName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
     static func search(
         _ query: String,
         plans: [PlanRecord],
@@ -90,7 +95,8 @@ enum MapHomeRecordSearch {
         var nameMatches: [StayName: Bool] = [:]
         for (index, stay) in stays.enumerated() {
             if index & 1_023 == 0, Task.isCancelled { return [] }
-            guard !stay.displayName.isEmpty else { continue }
+            let key = visitTitle(stay)
+            guard !key.isEmpty else { continue }
             // 이름에 없으면 그 자리의 행정구역(시·구·동)으로도 찾는다(RGN1206A01). 「천안」 → 천안시에서 머문 곳들.
             let cell = regions.isEmpty ? nil : stay.point.map(StayRegionIndex.cellKey)
             let name = StayName(display: stay.displayName, building: stay.buildingName, cell: cell)
@@ -100,7 +106,6 @@ enum MapHomeRecordSearch {
                 nameMatches[name] = isMatch
             }
             guard isMatch else { continue }
-            let key = stay.displayName
             if let found = latest[key] {
                 latest[key] = (found.stay.span.start >= stay.span.start ? found.stay : stay, found.visits + 1)
             } else {
@@ -113,7 +118,7 @@ enum MapHomeRecordSearch {
                 let times = language.text("\(item.visits)번", "\(item.visits)×")
                 // 마지막으로 머문 시간도 보인다(AIG1126A01 [12]).
                 let stayed = duration(item.stay.span.duration, language: language)
-                return Hit(id: "stay:\(item.stay.id)", kind: .visit, title: item.stay.displayName,
+                return Hit(id: "stay:\(item.stay.id)", kind: .visit, title: visitTitle(item.stay),
                            detail: [item.stay.span.start.formatted(day), stayed, times].compactMap { $0 }.joined(separator: " · "), date: item.stay.span.start)
             }, count: visits.count))
         }

@@ -12,8 +12,7 @@ public enum SeasonPackDateParsing {
     /// `2026-12-19T00:00`(기기 시간대) 또는 `2026-12-19`.
     public static func localDateTime(_ text: String, calendar: Calendar) -> Date? {
         let parts = text.split(separator: "T", omittingEmptySubsequences: false)
-        let day = parts[0].split(separator: "-").compactMap { Int($0) }
-        guard day.count == 3, parts.count <= 2 else { return nil }
+        guard parts.count <= 2, let day = numbers(parts[0], separator: "-", widths: [4, 2, 2]) else { return nil }
         var comps = DateComponents(year: day[0], month: day[1], day: day[2], hour: 0, minute: 0)
         if parts.count == 2 {
             guard let time = hourMinute(String(parts[1])) else { return nil }
@@ -28,9 +27,21 @@ public enum SeasonPackDateParsing {
         return date
     }
 
+    private static func numbers(_ text: Substring, separator: Character, widths: [Int]) -> [Int]? {
+        let fields = text.split(separator: separator, omittingEmptySubsequences: false)
+        guard fields.count == widths.count else { return nil }
+        var values: [Int] = []
+        for (field, width) in zip(fields, widths) {
+            guard field.utf8.count == width, field.utf8.allSatisfy({ (48...57).contains($0) }),
+                  let number = Int(field) else { return nil }
+            values.append(number)
+        }
+        return values
+    }
+
     public static func hourMinute(_ text: String) -> (hour: Int, minute: Int)? {
-        let parts = text.split(separator: ":").compactMap { Int($0) }
-        guard parts.count == 2, (0...23).contains(parts[0]), (0...59).contains(parts[1]) else { return nil }
+        guard let parts = numbers(text[...], separator: ":", widths: [2, 2]),
+              (0...23).contains(parts[0]), (0...59).contains(parts[1]) else { return nil }
         return (parts[0], parts[1])
     }
 }
@@ -47,8 +58,14 @@ public struct SeasonPackWindows: Sendable {
         self.calendar = calendar; self.sun = sun; self.schedules = schedules
     }
 
+    static func validTime(_ spec: String?) -> Bool {
+        guard let spec else { return true }
+        return spec == "sunrise" || spec == "sunset" || SeasonPackDateParsing.hourMinute(spec) != nil
+    }
+
     /// `startYear`에서 시작하는 창 한 번의 구간. 규칙 창은 그해 하루, 연말을 넘는 창은 다음 해에 끝난다.
     public func interval(of window: SeasonPackManifest.Window, startYear: Int) -> DateInterval? {
+        guard Self.validTime(window.fromTime), Self.validTime(window.toTime) else { return nil }
         if let year = window.year, year != startYear { return nil }
         let startDay: Date
         let endDay: Date
@@ -108,6 +125,7 @@ public struct SeasonPackWindows: Sendable {
 
     func nthWeekday(_ rule: SeasonPackManifest.Window.Rule, year: Int) -> Date? {
         guard let month = rule.month, let weekday = rule.weekday, let nth = rule.nth, (1...7).contains(weekday),
+              (1...12).contains(month), nth == -1 || (1...5).contains(nth),
               let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
               let days = calendar.range(of: .day, in: .month, for: first)?.count else { return nil }
         let firstWeekday = calendar.component(.weekday, from: first)

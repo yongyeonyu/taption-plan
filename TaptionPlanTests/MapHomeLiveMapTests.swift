@@ -1243,6 +1243,19 @@ extension MapHomeLiveMapTests {
         XCTAssertTrue(MapHomeLandmarkCatalog.isCollectionComplete(season))
     }
 
+    @MainActor
+    func testCalendarStepCacheDoesNotCrossModels() async throws {
+        let first = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        let second = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        let now = Date()
+        first.calendarSensorStepCache = .init(month: now, timeZone: .current, today: now, at: now, pastDays: [now: 200])
+        XCTAssertNil(second.calendarSensorStepCache)
+        let future = try XCTUnwrap(Calendar.current.date(byAdding: .month, value: 2, to: now))
+        let result = await first.calendarDailyStepCounts(month: future)
+        XCTAssertTrue(result.isEmpty)
+        XCTAssertEqual(first.calendarSensorStepCache?.pastDays[now], 200)
+    }
+
     func testMergedStepCountsPrefersHealthAndFallsBackToSensor() {
         let day1 = Date(timeIntervalSince1970: 1_800_000_000)
         let day2 = day1.addingTimeInterval(86_400)

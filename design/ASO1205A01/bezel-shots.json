@@ -1,0 +1,10 @@
+[
+  {"id":"home","background":"bg-map.jpg","capture":"01-home-map.png","headline":"하루가 지도 위에\n그려져요","sub":"머문 곳과 다닌 길을 하루의 기록으로"},
+  {"id":"plan","background":"bg-travel.jpg","capture":"03-plan-sheet-day2.png","headline":"여행 계획을\n한눈에","sub":"AI와 만든 여행 일정을 시간표로"},
+  {"id":"compare","background":"bg-travel.jpg","capture":"04-plan-vs-actual.png","headline":"계획과 실제를\n한 화면에","sub":"가려고 했던 곳과 다녀온 곳을 비교"},
+  {"id":"stamp","background":"bg-stamp.jpg","capture":"05-playback-stamp.png","headline":"가 본 곳마다\n추억을 모아요","sub":"지도 위에 남는 나만의 여행 기록"},
+  {"id":"replay","background":"bg-replay.jpg","capture":"05-playback-day-route.png","headline":"지난 하루를\n다시 만나세요","sub":"화랑이와 함께 재생하는 이동 경로"},
+  {"id":"ledger","background":"bg-ledger.jpg","capture":"06-ledger-trip.png","headline":"여행 경비도\n한눈에","sub":"여행별 지출과 예산을 간편하게 확인"},
+  {"id":"shorts","background":"bg-replay.jpg","capture":"07-shorts.png","headline":"사진이 모여\n하나의 영상으로","sub":"하루의 기억을 짧은 영상으로 남기기"},
+  {"id":"calendar","background":"bg-map.jpg","capture":"08-calendar.png","headline":"날짜를 고르면\n하루가 펼쳐져요","sub":"언제든 지난 기록을 다시 찾아보기"}
+]

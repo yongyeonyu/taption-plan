@@ -175,13 +175,16 @@ extension AppModel {
         return true
     }
 
-    private func applyMotionActivityRecords(
+    func applyMotionActivityRecords(
         _ motionActivities: [MotionActivityRecord],
         inside span: TimeSpan
     ) {
-        let existingAutomatic = snapshot.actuals.filter {
-            $0.source != .motion
+        // 수면도 동작 센서를 쓰지만 해당 밤의 전용 판정 단계만 교체한다.
+        func isMotionActivity(_ record: ActualRecord) -> Bool {
+            record.source == .motion && !PhoneSleepFusion.isPhoneSleep(record)
+                && !AutomaticModelVersion.matches(record.modelVersion, PhoneSleepScoreAdapter.modelVersion)
         }
+        let existingAutomatic = snapshot.actuals.filter { !isMotionActivity($0) }
         let generatedMotionActuals = MotionActivityActualEngine.records(
             from: motionActivities,
             existing: existingAutomatic,
@@ -192,8 +195,7 @@ extension AppModel {
             !snapshot.settings.suppressedActualIDs.contains($0.id)
         }
         let existingMotionActuals = snapshot.actuals.filter {
-            $0.source == .motion
-                && !AutomaticModelVersion.matches($0.modelVersion, AutomaticModelVersion.phoneSleep)
+            isMotionActivity($0)
         }
         let mergedMotionActuals = ActivityClassificationLockEngine
             .mergingLockedClassifications(
@@ -207,8 +209,7 @@ extension AppModel {
         // 쓰기마다 didSet이 돌지 않게 모아서 한 번에 넣는다(ARC1103A01 A안).
         var actuals = snapshot.actuals
         actuals.removeAll {
-            $0.source == .motion
-                && !AutomaticModelVersion.matches($0.modelVersion, AutomaticModelVersion.phoneSleep)
+            isMotionActivity($0)
                 && $0.span(asOf: span.end).intersection(with: span) != nil
         }
         actuals.append(contentsOf: mergedMotionActuals)

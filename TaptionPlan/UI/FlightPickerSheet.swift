@@ -166,7 +166,7 @@ struct FlightPickerSheet: View {
     private func airportButton(_ airport: FlightPlacement.AirportChoice?, side which: Side, id: String, placeholder: String) -> some View {
         Button { side = which } label: {
             VStack(alignment: .leading, spacing: 1) {
-                Text(airport?.code ?? "---").font(.title2.monospaced().weight(.bold))
+                Text(airport?.code ?? "---").font(.tp(TaptionType.headline, .bold).monospaced())
                 Text(airport.map { language.runtimeText($0.nameKo, $0.nameEn) } ?? placeholder).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,7 +214,7 @@ struct FlightPickerSheet: View {
             } else if isLoading {
                 ForEach(0..<4, id: \.self) { _ in skeletonRow }
             } else if let failure {
-                Text(message(for: failure)).font(.callout).foregroundStyle(Color.tpSecondary)
+                Text(message(for: failure)).font(.taptionStyle(.callout)).foregroundStyle(Color.tpSecondary)
                 Button(language.text("다시 시도", "Try again")) { Task { await load() } }
             } else if to == nil && !isDomestic && !fromIsKorean {
                 Text(language.text("도착할 공항을 골라 주세요.", "Pick an arrival airport.")).foregroundStyle(Color.tpSecondary)
@@ -247,7 +247,7 @@ struct FlightPickerSheet: View {
             }
             .accessibilityIdentifier("flightPasteAlert")
             if pasteUnreadable {
-                Text(language.text("항공편 알림으로 읽지 못했어요.", "Could not read this as a flight notice.")).font(.callout).foregroundStyle(Color.tpReferenceRose)
+                Text(language.text("항공편 알림으로 읽지 못했어요.", "Could not read this as a flight notice.")).font(.taptionStyle(.callout)).foregroundStyle(Color.tpReferenceRose)
             }
         } header: {
             Text(language.text("항공사 알림 붙여넣기", "Paste an airline notice"))

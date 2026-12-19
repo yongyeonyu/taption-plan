@@ -1,4 +1,5 @@
 import Foundation
+import TaptionLedgerCore
 
 /// AI 요청 종류 → 처리 자리(QTA1124A01 5-1). 모델을 부르지 않고 판단만 한다.
 /// 기기에서 실패해도 서버로 올리지 않는다(5-2): 이 표는 요청 **종류**로만 정해지고, 실패 여부를 입력으로 받지 않는다.
@@ -52,6 +53,7 @@ public enum AssistantRequestRoute {
         }
         if asksDayMovement(text) { return .shortSummary }
         if has(["말풍선", "bubble"]) { return .bubble }
+        if LedgerSpokenExpense.parse(text) != .unrecognized { return .expense }
         if lower.range(of: #"\d[\d,.]*\s*(천|만)?\s*(원|₩|krw)"#, options: .regularExpression) != nil || has(["지출", "결제", "샀어", "썼어", "수입", "expense", "spent"]) {
             return .expense
         }

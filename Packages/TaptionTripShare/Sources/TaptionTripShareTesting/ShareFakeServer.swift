@@ -509,6 +509,10 @@ public actor ShareFakeServer {
             guard seen.insert(id).inserted else { return fail(422, "duplicate_id", ["index": index]) }
         }
         guard body["epoch"] as? Int == room.epoch else { return fail(409, "epoch_mismatch", ["epoch": room.epoch]) }
+        if let value = body["expectedRoomRev"] {
+            guard let expected = value as? Int, expected >= 0 else { return fail(422, "bad_request") }
+            if expected != room.rev { return fail(409, "conflict", ["conflicts": [Any](), "rev": room.rev]) }
+        }
         _ = liveLocks(room)
         let mine = { (name: String) in room.locks[name]?.by == me.no }
         let theirs = { (name: String) in room.locks[name] != nil && !mine(name) }

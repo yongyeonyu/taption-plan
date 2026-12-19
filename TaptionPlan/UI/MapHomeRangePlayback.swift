@@ -18,10 +18,15 @@ enum MapHomeRangePreset: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// 자동 길이(대표 선택 PLR1104A01): 여행 60초, 한 달 90초, 그보다 길면 2분.
+    static let maximumSeconds = 30
+    static let lengthChoices = [0, 15, 20, maximumSeconds]
+
+    static func storedSeconds(_ seconds: Int) -> Int {
+        lengthChoices.contains(seconds) ? seconds : 0
+    }
+
     static func automaticSeconds(forDays days: Int) -> Int {
-        if days <= 14 { return 60 }
-        return days <= 31 ? 90 : 120
+        days <= 3 ? 15 : (days <= 7 ? 20 : maximumSeconds)
     }
 
     var id: String { rawValue }
@@ -261,11 +266,13 @@ struct MapHomeRangeTripPlan: Sendable {
         durationSeconds: Double,
         hiddenPlaces: [Point] = []
     ) -> Self? {
+        guard durationSeconds.isFinite, durationSeconds > Tuning.overviewSeconds else { return nil }
+        var durationSeconds = min(durationSeconds, Double(MapHomeRangePreset.maximumSeconds))
         // 이상점을 먼저 지운 뒤 가린다. 표본 자체를 빼므로 경로·머문 곳·전체 경로 어디에도 남지 않는다.
         let ordered = removingIsolatedJumps(rawSamples.sorted { $0.time < $1.time }).filter { sample in
             !hiddenPlaces.contains { meters($0, sample.point) <= Tuning.hiddenPlaceMeters }
         }
-        guard let first = ordered.first, durationSeconds > Tuning.overviewSeconds else { return nil }
+        guard let first = ordered.first else { return nil }
         var legs = legs(from: ordered)
         if legs.isEmpty {
             let point = Point(latitude: first.latitude, longitude: first.longitude)
@@ -274,7 +281,28 @@ struct MapHomeRangeTripPlan: Sendable {
         let limit = max(8, Int((durationSeconds - Tuning.overviewSeconds) / Tuning.minimumItemSeconds))
         let fullMeters = legs.reduce(0) { $0 + pathMeters($1.points) }
         let isCoarsened = legs.count > limit
-        legs = simplified(coarsened(legs, limit: limit))
+        // 체류 좌표는 이동의 양 끝에 남긴다. 왕복이 모두 합쳐지면 원래 이동을 시간순으로 보존한다.
+        let reduced = coarsened(legs, limit: limit)
+        var movement = reduced.filter { $0.kind != .stay }
+        if movement.isEmpty {
+            movement = legs.filter { $0.kind != .stay }
+        }
+        if movement.count > limit {
+            // 같은 곳으로 돌아오는 출퇴근도 중간 구간을 뛰어넘지 않고 연속된 경로로 묶는다.
+            let all = movement
+            movement = (0..<limit).map { index in
+                let lower = index * all.count / limit
+                let upper = (index + 1) * all.count / limit
+                let group = all[lower..<upper]
+                return Leg(kind: group.allSatisfy { $0.kind == .flight } ? .flight : .move,
+                           startTime: all[lower].startTime, endTime: all[upper - 1].endTime,
+                           points: group.flatMap(\.points))
+            }
+        }
+        legs = simplified(movement.isEmpty ? reduced : movement)
+        if !movement.isEmpty && movement.allSatisfy({ $0.kind == .flight }) {
+            durationSeconds = min(durationSeconds, Tuning.overviewSeconds + Double(movement.count) * Tuning.flightSecondsLimit)
+        }
         var items = legs.map(Self.item)
         allocate(&items, bodySeconds: durationSeconds - Tuning.overviewSeconds)
         let route = routePoints(items)
@@ -289,7 +317,7 @@ struct MapHomeRangeTripPlan: Sendable {
             totalMeters: shownMeters * meterScale,
             meterScale: meterScale,
             overviewCenter: bounds.center,
-            overviewDistance: bounds.cameraDistance
+            overviewDistance: min(Tuning.farthestCameraDistance, bounds.cameraDistance * 1.3)
         )
     }
 

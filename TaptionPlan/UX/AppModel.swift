@@ -52,6 +52,7 @@ final class AppModel {
                 oldValue, inSameDayAs: selectedDate
             ) else { return }
             scheduleSelectedDateRefresh()
+            beginHistoryReadAhead()
         }
     }
     var isAddPlanPresented = false
@@ -138,11 +139,15 @@ final class AppModel {
             || oldValue.settings.confirmedSleepSpans != newValue.settings.confirmedSleepSpans {
             needsLocalRecordNormalization = true
         }
+        let photosChanged = oldValue.photos != newValue.photos
+        if photosChanged && isBootstrapped {
+            invalidatePhotoLocations(from: oldValue.photos, to: newValue.photos)
+        }
         if recordsChanged
             || oldValue.weather != newValue.weather
             || oldValue.plans != newValue.plans
             || oldValue.calendarEvents != newValue.calendarEvents
-            || oldValue.photos != newValue.photos
+            || photosChanged
             || oldValue.categories != newValue.categories
             || oldValue.recordLinks != newValue.recordLinks
             || oldValue.memos != newValue.memos
@@ -159,6 +164,7 @@ final class AppModel {
     @ObservationIgnored let activityClassificationRevisionFence =
         ActivityClassificationRevisionFence()
     @ObservationIgnored var dayProjectionRevision: UInt64 = 0
+    var photoRouteRevisions: [Date: UInt64] = [:]
     var rawDayRevisionSignal: UInt64 = 0
     @ObservationIgnored var rawDayRevisions: [Date: UInt64] = [:]
     @ObservationIgnored var daySourceFingerprintCache = TaptionBoundedCache<
@@ -400,6 +406,7 @@ final class AppModel {
     @ObservationIgnored let calendarService: AppleCalendarService
     @ObservationIgnored let photoService: ApplePhotoLibraryService
     @ObservationIgnored let healthService: AppleHealthService
+    @ObservationIgnored var calendarSensorStepCache: CalendarSensorStepCache.Entry?
     @ObservationIgnored let sensorService: AppleSensorDataService?
     @ObservationIgnored let weatherService: AppleWeatherContextService
     /// 날씨를 못 가져온 이유를 화면에 보여주기 위한 상태(값이 바뀔 때만 갱신한다).
@@ -408,6 +415,7 @@ final class AppModel {
     @ObservationIgnored let cloudSyncService: CloudKitSnapshotSyncService?
     @ObservationIgnored let securityService: PlanSecurityService?
     @ObservationIgnored let backupService: PlanBackupEngineAdapter?
+    @ObservationIgnored var bubbleBackup: AssistantBubbleBackup?
     @ObservationIgnored let placeNameResolver: PlaceNameResolver
     @ObservationIgnored let transportContextService:
         AppleTransportContextService
@@ -478,6 +486,7 @@ final class AppModel {
     @ObservationIgnored var selectedDateRefreshTask:
         Task<Void, Never>?
     @ObservationIgnored var selectedDateRefreshGeneration = 0
+    @ObservationIgnored var historyReadAhead: HistoryReadAhead?
     @ObservationIgnored var widgetReloadFollowupTask:
         Task<Void, Never>?
     @ObservationIgnored var isSceneActive = false
@@ -727,6 +736,7 @@ final class AppModel {
         if let backupEngine {
             self.backupService = PlanBackupEngineAdapter(engine: backupEngine)
         } else if repository == nil, let store = try? TaptionStoreV2.applicationSupport() {
+            self.bubbleBackup = AssistantBubbleBackup(store: store, file: AssistantBubbleStore.url)
             self.backupService = PlanBackupEngineAdapter(
                 engine: TaptionBackupEngine(
                     store: store,

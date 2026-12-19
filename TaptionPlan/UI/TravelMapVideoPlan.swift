@@ -8,7 +8,7 @@ struct TravelMapVideoPlan: Hashable, Sendable {
     static let outroSeconds = 2.5
     static let legSeconds = 1.6
     static let holdSeconds = 0.7
-    static let maximumSeconds = 60.0
+    static let maximumSeconds = Double(MapHomeRangePreset.maximumSeconds)
 
     struct State: Hashable, Sendable {
         /// 끝까지 그린 구간 수.
@@ -34,7 +34,7 @@ struct TravelMapVideoPlan: Hashable, Sendable {
     }
 
     var totalSeconds: Double {
-        Self.introSeconds + Double(legCount) * (legSeconds + holdSeconds) + Self.outroSeconds
+        min(Self.maximumSeconds, Self.introSeconds + Double(legCount) * (legSeconds + holdSeconds) + Self.outroSeconds)
     }
 
     func frameCount(fps: Int) -> Int { Int((totalSeconds * Double(max(1, fps))).rounded(.up)) }

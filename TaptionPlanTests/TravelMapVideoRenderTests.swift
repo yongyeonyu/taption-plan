@@ -1,11 +1,39 @@
 import AVFoundation
+import VideoToolbox
 import CoreLocation
 import XCTest
+import TaptionPlanStore
 @testable import TaptionPlan
 
 /// TRV1108A01: 도시 여행 지도 영상과 기존 재생 영상의 그릇이 세로(9:16) MP4인지 실제 파일로 확인한다.
 @MainActor
 final class TravelMapVideoRenderTests: XCTestCase {
+    func testShortsPeriodPreservesExplicitSelectionUntilDayChanges() {
+        let start = Calendar.current.startOfDay(for: .now)
+        let midnight = Calendar.current.date(byAdding: .day, value: 1, to: start)!
+        let previous = ShortsPeriod(TimeSpan(start: start, end: start.addingTimeInterval(60)))
+        let current = ShortsPeriod(TimeSpan(start: start, end: midnight))
+        let next = ShortsPeriod(TimeSpan(start: start, end: midnight.addingTimeInterval(1)))
+        XCTAssertEqual(previous, current)
+        XCTAssertNotEqual(current, next)
+        XCTAssertEqual(current.selection(previous: previous, selected: ["clip", "removed"], visible: ["clip", "still"], recommended: ["still"]), ["clip"])
+        XCTAssertEqual(next.selection(previous: current, selected: ["clip"], visible: ["clip", "still"], recommended: ["still"]), ["still"])
+        XCTAssertTrue(current.selection(previous: previous, selected: [], visible: ["still"], recommended: ["still"]).isEmpty)
+    }
+
+    func testShortsMissingAssetDoesNotPromptOrExport() async {
+        let library = ApplePhotoLibraryService()
+        let access = library.permissionState()
+        let span = TimeSpan(start: .distantPast, end: Date.distantPast.addingTimeInterval(60))
+        let allowed = await library.canUseShortMedia([UUID().uuidString], in: span)
+        XCTAssertFalse(allowed)
+        if !access.isGranted {
+            let result = await library.shortMedia(in: span)
+            XCTAssertTrue(result.moments.isEmpty && result.videos.isEmpty)
+        }
+        XCTAssertEqual(library.permissionState(), access)
+    }
+
     private func trip() -> TravelMapTrip {
         var trip = TravelMapTrip()
         let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
@@ -46,10 +74,74 @@ final class TravelMapVideoRenderTests: XCTestCase {
         )
     }
 
+    func testPlaybackCodecRequiresMatchingAcceleratedHEVC() {
+        typealias Renderer = MapHomePlaybackVideoRenderer
+        var entry: [String: Any] = [kVTVideoEncoderList_EncoderID as String: "sample",
+                                    kVTVideoEncoderList_CodecType as String: NSNumber(value: kCMVideoCodecType_HEVC)]
+        XCTAssertEqual(Renderer.preferredCodec(encoder: "sample", entries: [entry]), .h264)
+        entry[kVTVideoEncoderList_IsHardwareAccelerated as String] = false
+        XCTAssertEqual(Renderer.preferredCodec(encoder: "sample", entries: [entry]), .h264)
+        entry[kVTVideoEncoderList_IsHardwareAccelerated as String] = true
+        XCTAssertEqual(Renderer.preferredCodec(encoder: "other", entries: [entry]), .h264)
+        XCTAssertEqual(Renderer.preferredCodec(encoder: "sample", entries: [entry]), .hevc)
+        entry[kVTVideoEncoderList_CodecType as String] = kCMVideoCodecType_H264
+        XCTAssertEqual(Renderer.preferredCodec(encoder: "sample", entries: [entry]), .h264)
+    }
+
     func testDefaultOutputIsFullHDVertical() {
         let renderer = TravelMapVideoRenderer(trip: trip(), language: .korean, palette: palette())
         XCTAssertEqual(renderer.pixelWidth, 1_080)
         XCTAssertEqual(renderer.pixelHeight, 1_920)
+    }
+
+    func testLongTripMP4EndsOnOverviewWithinThirtySeconds() async throws {
+        var route = TravelMapTrip()
+        for i in 0...20 {
+            route.append(name: "지점 \(i)", coordinate: .init(latitude: Double(i % 3), longitude: Double(i)))
+        }
+        let renderer = TravelMapVideoRenderer(trip: route, language: .korean, palette: palette(),
+                                              size: CGSize(width: 180, height: 320), scale: 1)
+        let frames = renderer.labelFrames
+        XCTAssertGreaterThanOrEqual(frames.count, 2)
+        for (i, rect) in frames.enumerated() {
+            XCTAssertTrue(CGRect(origin: .zero, size: renderer.size).contains(rect))
+            XCTAssertFalse(frames.dropFirst(i + 1).contains { $0.intersects(rect) })
+        }
+        renderer.fps = 10
+        renderer.codec = .h264
+        renderer.bitRate = 400_000
+        let url = try await renderer.render { _ in }
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        try assertMP4(url)
+        try await assertVertical916Video(url, width: 180, height: 320)
+        let seconds = try await AVURLAsset(url: url).load(.duration).seconds
+        XCTAssertLessThanOrEqual(seconds, 30)
+        XCTAssertGreaterThanOrEqual(seconds, 29.9)
+        XCTAssertTrue(renderer.plan.state(atSecond: seconds - 0.1).isOverview)
+        let movie = XCTAttachment(contentsOfFile: url)
+        movie.lifetime = .keepAlways
+        add(movie)
+    }
+
+    func testTripVideoCancellationAfterFirstFrame() async throws {
+        let renderer = TravelMapVideoRenderer(trip: trip(), language: .korean, palette: palette(),
+                                              size: CGSize(width: 90, height: 160), scale: 2)
+        renderer.codec = .h264
+        renderer.fps = 4
+        var updates = 0
+        let job = Task {
+            try await renderer.render { _ in
+                MainActor.preconditionIsolated()
+                updates += 1
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        do {
+            _ = try await job.value
+            XCTFail("취소된 내보내기가 완료됨")
+        } catch is CancellationError {
+            XCTAssertEqual(updates, 1)
+        }
     }
 
     func testShortRenderWritesVertical916MP4() async throws {
@@ -99,6 +191,30 @@ final class TravelMapVideoRenderTests: XCTestCase {
 
     /// TVS1112A01: 온라인이면 항상 오픈맵, 오프라인이고 타일 캐시가 없거나 지도 로드가 실패하면 경계 그림 폴백을 쓴다.
     func testOfflineBoundaryFallbackPolicy() {
+        var connection = TravelMapConnectivity(online: true)
+        var reads = 0
+        func cached() -> Bool { reads += 1; return true }
+        func boundary() -> Bool {
+            TravelStreetMap.shouldUseBoundaryFallback(isOnline: connection.online, hasCachedTileJSON: cached(),
+                                                      didFailLoadingMap: connection.loadFailed)
+        }
+        XCTAssertFalse(boundary())
+        XCTAssertEqual(reads, 0)
+        connection.update(online: false)
+        XCTAssertFalse(boundary())
+        XCTAssertEqual(reads, 1)
+        connection.update(online: false, failure: true)
+        connection.update(online: false)
+        XCTAssertTrue(boundary())
+        XCTAssertEqual(reads, 1)
+        connection.update(online: true)
+        connection.update(online: true, failure: true)
+        XCTAssertFalse(boundary())
+        XCTAssertFalse(connection.loadFailed)
+        XCTAssertEqual(reads, 1)
+        connection.update(online: false)
+        XCTAssertFalse(boundary())
+        XCTAssertEqual(reads, 2)
         XCTAssertFalse(TravelStreetMap.shouldUseBoundaryFallback(isOnline: true, hasCachedTileJSON: false, didFailLoadingMap: true))
         XCTAssertTrue(TravelStreetMap.shouldUseBoundaryFallback(isOnline: false, hasCachedTileJSON: false, didFailLoadingMap: false))
         XCTAssertTrue(TravelStreetMap.shouldUseBoundaryFallback(isOnline: false, hasCachedTileJSON: true, didFailLoadingMap: true))
@@ -107,6 +223,87 @@ final class TravelMapVideoRenderTests: XCTestCase {
 
     /// TSV1204A01: 사진 쇼츠 슬라이드에 도착 도장(`showsStamp`)을 켜면 오른쪽 위에 인주색 여권 도장이 실제로 그려진다.
     @MainActor
+    func testShortsPhotoExportSwitchAndCancellation() async throws {
+        var loads: [String] = []
+        let renderer = TravelShortsVideoRenderer(slides: [
+            .init(id: "a", caption: "시작", dateText: "1"),
+            .init(id: "b", caption: "도착", dateText: "2", showsStamp: true)
+        ]) { id in
+            loads.append(id)
+            let size = CGSize(width: 90, height: 160)
+            return UIGraphicsImageRenderer(size: size).image { context in
+                (id == "a" ? UIColor.black : UIColor.white).setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+            }
+        }
+        renderer.fps = 4
+        renderer.codec = .h264
+        let job = Task {
+            try await renderer.render { _ in withUnsafeCurrentTask { $0?.cancel() } }
+        }
+        do {
+            _ = try await job.value
+            XCTFail("취소한 쇼츠가 완료됨")
+        } catch is CancellationError {
+            XCTAssertEqual(loads, ["a"])
+        }
+        loads.removeAll()
+        var progress = 0.0
+        let url = try await renderer.render { value in
+            MainActor.preconditionIsolated()
+            XCTAssertGreaterThan(value, progress)
+            progress = value
+        }
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        XCTAssertEqual(loads, ["a", "b"])
+        XCTAssertEqual(progress, 1)
+        try assertMP4(url)
+        try await assertVertical916Video(url, width: 1080, height: 1920)
+        let reader = ShortClipReader()
+        let first = try await reader.image(id: "out", second: 0) { _ in AVURLAsset(url: url) }
+        let last = try await reader.image(id: "out", second: renderer.seconds * 0.8) { _ in AVURLAsset(url: url) }
+        let center = CGPoint(x: 540, y: 760)
+        XCTAssertGreaterThan(try pixel(last, at: center)[0] - pixel(first, at: center)[0], 150)
+    }
+
+    func testShortsVideoChangesFramesWithoutLoadingStillThumbnail() async throws {
+        let input = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+        addTeardownBlock { try? FileManager.default.removeItem(at: input) }
+        let writer = try MapHomePlaybackVideoWriter(url: input, width: 108, height: 192, fps: 10,
+                                                     codec: .h264, bitRate: 300_000)
+        for i in 0..<10 {
+            let buffer = try writer.makeBuffer()
+            CVPixelBufferLockBaseAddress(buffer, [])
+            let bytes = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
+            memset(bytes, i < 5 ? 30 : 220, CVPixelBufferGetBytesPerRow(buffer) * CVPixelBufferGetHeight(buffer))
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            try await writer.append(buffer, frameIndex: i)
+        }
+        try await writer.finish()
+        let renderer = TravelShortsVideoRenderer(slides: [.init(id: "clip", caption: "", dateText: "", isVideo: true)]) { _ in
+            XCTFail("동영상에 정지 썸네일을 쓰지 않는다")
+            return nil
+        }
+        renderer.fps = 5
+        renderer.codec = .h264
+        var opened = 0
+        renderer.videoSource = { _ in
+            opened += 1
+            return AVURLAsset(url: input)
+        }
+        let output = try await renderer.render { _ in }
+        addTeardownBlock { try? FileManager.default.removeItem(at: output) }
+        XCTAssertEqual(opened, 1)
+        let reader = ShortClipReader()
+        var levels: [Int] = []
+        for second in [0.2, 0.8, 2.0] {
+            let frame = try await reader.image(id: "result", second: second) { _ in AVURLAsset(url: output) }
+            levels.append(try pixel(frame, at: CGPoint(x: 90, y: 90))[0])
+        }
+        XCTAssertGreaterThan(levels[1] - levels[0], 100)
+        XCTAssertEqual(levels[2], levels[1], accuracy: 10)
+    }
+
     func testShortsRendererDrawsArrivalStampInTopRight() throws {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

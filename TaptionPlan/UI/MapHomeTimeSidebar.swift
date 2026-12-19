@@ -6,7 +6,7 @@ struct MapHomeTimeSidebar: View {
     let date: Date
     @Binding var selectedMinute: Int
     let activity: MapHomeTimeSidebarActivity?
-    let segments: [MapHomeTimeRailSegment]
+    let snapshot: MapHomeTimeSidebarRailSnapshot
     let planBand: [MapHomeRailPlanSpan] // 여행 계획 띠(TVC1112A01). 있으면 왼쪽 반에 계획, 오른쪽 반에 실제 기록.
     /// 업무 구간 위에 무늬로 표시할 상세 활동(회의) 구간.
     let detailSpans: [MapHomeRailDetailSpan]
@@ -39,8 +39,7 @@ struct MapHomeTimeSidebar: View {
     @State private var handleDoubleTapDetector = MapHomeSidebarDoubleTapDetector()
     @State private var nleProjection = TimelineNLEProjection<MapHomeTimeSidebarNLEState>()
     @State private var handleDrag = MapHomeTimeSidebarHandleDrag()
-    @State private var railSnapshot: MapHomeTimeSidebarRailSnapshot
-    @State private var pendingRailSegments: [MapHomeTimeRailSegment]?
+    @State private var dragSnapshot: MapHomeTimeSidebarRailSnapshot?
     @State private var pinchStepOffset = 0
     @AppStorage(MapHomeSidebarTimeFormat.storageKey) private var timeFormatRaw = MapHomeSidebarTimeFormat.twentyFourHour.rawValue
     @State private var pinchGate = TimelineTrailingInputGate<Int>()
@@ -77,7 +76,7 @@ struct MapHomeTimeSidebar: View {
         visibleStartMinute: Binding<Int>,
         visibleDurationMinutes: Binding<Int>,
         activity: MapHomeTimeSidebarActivity? = nil,
-        segments: [MapHomeTimeRailSegment] = [],
+        snapshot: MapHomeTimeSidebarRailSnapshot = .empty,
         planBand: [MapHomeRailPlanSpan] = [],
         detailSpans: [MapHomeRailDetailSpan] = [],
         categoryColors: [String: String] = [:],
@@ -99,7 +98,7 @@ struct MapHomeTimeSidebar: View {
         self._visibleStartMinute = visibleStartMinute
         self._visibleDurationMinutes = visibleDurationMinutes
         self.activity = activity
-        self.segments = segments
+        self.snapshot = snapshot
         self.planBand = planBand
         self.detailSpans = detailSpans
         self.categoryColors = categoryColors
@@ -114,9 +113,6 @@ struct MapHomeTimeSidebar: View {
         self.onUnconfirmedReview = onUnconfirmedReview
         self.onUnconfirmedBatch = onUnconfirmedBatch
         self.unconfirmedMode = unconfirmedMode
-        self._railSnapshot = State(
-            initialValue: MapHomeTimeSidebarRailSnapshot(segments)
-        )
     }
 
     /// 미확인 아이콘 묶음 층. 본문 식이 길어 따로 뺐다.
@@ -199,10 +195,11 @@ struct MapHomeTimeSidebar: View {
                 durationMinutes: visibleDurationMinutes,
                 centerMinute: minute
             )
+            let railSnapshot = snapshot.displayed(on: date, dragging: dragSnapshot)
             let visibleSegments = railSnapshot.visibleSegments(in: visibleWindow)
             let reviewableVisibleSegments =
                 MapHomeUnconfirmedReviewPolicy.visibleReviewTargets(
-                    from: segments,
+                    from: visibleSegments,
                     in: visibleWindow,
                     for: date
                 )
@@ -245,7 +242,7 @@ struct MapHomeTimeSidebar: View {
                         rulerLayer(layout)
                     }
                     .frame(width: totalWidth, height: railHeight, alignment: .topLeading)
-                    // 숫자 칸·구간·눈금·시각 글자를 한 장으로 합쳐 지도 위에서 조각마다 따로 합성되지 않게 한다.
+                    // 숫자 칸·구간·눈금·시각 글자를 함께 합성하되 날짜마다 별도 비트맵 생성을 강제하지 않는다.
                     // 유리 바탕은 지도를 비춰야 해서 밖에 둔다(대표 결정 「유리는 두고 위만 합침」, PRF1116A02).
                     .flattened(!Self.keepsRailLayersSeparate)
                     .allowsHitTesting(false)
@@ -312,7 +309,12 @@ struct MapHomeTimeSidebar: View {
         }
         .frame(width: interactionWidth)
         .onDisappear(perform: resetInteractionState)
-        .onChange(of: segments) { _, newSegments in railSegmentsChanged(newSegments) }
+        .onChange(of: date) { previous, current in
+            if !Calendar.current.isDate(previous, inSameDayAs: current) {
+                resetInteractionState()
+                reviewChoices = nil
+            }
+        }
         .onChange(of: zoomResetToken) { _, _ in resetZoom() }
         .onChange(of: zoomStepToken) { oldValue, newValue in stepZoom(by: newValue - oldValue) }
         .onChange(of: selectedMinute) { _, _ in revealSelectedMinute() }
@@ -329,20 +331,9 @@ struct MapHomeTimeSidebar: View {
         isHandleDragging = false
         nleProjection.reset()
         handleDrag.reset()
-        pendingRailSegments = nil
+        dragSnapshot = nil
         pinchStepOffset = 0
         pinchGate.reset()
-    }
-
-    /// 만지는 중에는 새 구간을 미뤄 두고, 아니면 바로 막대를 바꾼다.
-    private func railSegmentsChanged(_ newSegments: [MapHomeTimeRailSegment]) {
-        if isTimelineInteractionActive {
-            pendingRailSegments = newSegments
-        } else {
-            let snapshot = MapHomeTimeSidebarRailSnapshot(newSegments)
-            guard railSnapshot != snapshot else { return }
-            railSnapshot = snapshot
-        }
     }
 
     private func resetZoom() {
@@ -807,6 +798,8 @@ struct MapHomeTimeSidebar: View {
         )
         return ZStack(alignment: .topLeading) {
             handleTimeText(minute)
+            // 이동은 부드럽게 이어도 재생 시각은 현재 프레임의 값으로 즉시 바꾼다.
+            .transaction { if smoothsPlayback { $0.animation = nil } }
             .font(.system(
                 size: MapHomeTimeSidebarStyle.handleFontSize,
                 weight: MapHomeTimeSidebarStyle.handleFontWeight,
@@ -912,6 +905,7 @@ struct MapHomeTimeSidebar: View {
         )
             .onChanged { value in
                 if !isHandleDragging {
+                    if dragSnapshot == nil { dragSnapshot = snapshot.frozenForDrag(on: date) }
                     isHandleDragging = true
                     onInteractionChanged?(true)
                 }
@@ -963,7 +957,7 @@ struct MapHomeTimeSidebar: View {
                 isHandleDragging = false
                 gestureBaseState = nil
                 handleDrag.reset()
-                commitPendingRailSnapshot()
+                if !isTimelineInteractionActive { dragSnapshot = nil }
                 onInteractionChanged?(false)
             }
     }
@@ -988,6 +982,7 @@ struct MapHomeTimeSidebar: View {
                 guard visibleDurationMinutes < MapHomeTimeSidebarMath.fullDayMinutes,
                       !isHandleDragging else { return }
                 if viewportDragStartMinute == nil {
+                    if dragSnapshot == nil { dragSnapshot = snapshot.frozenForDrag(on: date) }
                     viewportDragStartMinute = visibleStartMinute
                     onInteractionChanged?(true)
                     let base = nleState
@@ -1024,7 +1019,7 @@ struct MapHomeTimeSidebar: View {
                 )
                 viewportDragStartMinute = nil
                 gestureBaseState = nil
-                commitPendingRailSnapshot()
+                if !isTimelineInteractionActive { dragSnapshot = nil }
                 onInteractionChanged?(false)
             }
     }
@@ -1043,6 +1038,7 @@ struct MapHomeTimeSidebar: View {
             durationMinutes: duration
         )
         viewportDragStartMinute = nil
+        if !isHandleDragging { dragSnapshot = nil }
         nleProjection.synchronize(with: nleState)
     }
 
@@ -1115,13 +1111,6 @@ struct MapHomeTimeSidebar: View {
 
     private var isTimelineInteractionActive: Bool {
         isHandleDragging || viewportDragStartMinute != nil
-    }
-
-    private func commitPendingRailSnapshot() {
-        guard !isTimelineInteractionActive,
-              let pendingRailSegments else { return }
-        railSnapshot = MapHomeTimeSidebarRailSnapshot(pendingRailSegments)
-        self.pendingRailSegments = nil
     }
 
     private func draggedState(

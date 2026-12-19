@@ -1,3 +1,5 @@
+import CryptoKit
+import SeasonPackKit
 import XCTest
 @testable import TaptionPlan
 import TaptionPlanStore
@@ -10,6 +12,67 @@ final class TripPackTests: XCTestCase {
 
     private func item(_ id: String, _ category: String, lat: Double = 10, lng: Double = 20, checkedAt: String = "2026-11-01", name: String = "예시") -> String {
         #"{"id":"\#(id)","category":"\#(category)","name":"Ex","nameKo":"\#(name)","area":"예시구","lat":\#(lat),"lng":\#(lng),"tags":["점심"],"note":"시험용","source":"seed","checkedAt":"\#(checkedAt)","checkedBy":"대표"}"#
+    }
+
+    private struct Engine: SeasonPackDownloadEngine {
+        let body: Data
+        func download(from url: URL, resumeData: Data?, allowsCellular: Bool, to destination: URL,
+                      progress: @escaping @Sendable (Int64, Int64) -> Void) async -> SeasonPackEngineOutcome {
+            do { try body.write(to: destination); return .finished } catch { return .failed("fixture") }
+        }
+    }
+
+    func testCatalogDownloadAndOfflineVerification() async throws {
+        let body = json(items: item("a", "cafe"))
+        let hash = SHA256.hash(data: body).map { String(format: "%02x", $0) }.joined()
+        let row = #"{"city":"fixture-city","nameKo":"시험 도시","version":2,"count":1,"archive":{"key":"packs/trip/fixture-city/2/items.json","bytes":\#(body.count),"sha256":"\#(hash)"}}"#
+        func catalog(_ text: String) -> [TripPackCatalog.Entry]? {
+            TripPackCatalog.decode(Data(#"{"format":"bokki-trip-packs","schema":1,"packs":[\#(text)]}"#.utf8))
+        }
+        let entry = try XCTUnwrap(catalog(row)?.first)
+        XCTAssertNil(catalog(row + "," + row))
+        XCTAssertNil(catalog(row.replacingOccurrences(of: "fixture-city", with: "../other")))
+        XCTAssertNil(catalog(row.replacingOccurrences(of: "/2/", with: "/3/")))
+        XCTAssertNil(entry.verified(body + Data([1])))
+        let wrong = try XCTUnwrap(catalog(row.replacingOccurrences(of: "fixture-city", with: "other"))?.first)
+        XCTAssertNil(wrong.verified(body))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let library = TripPackLibrary(root: root)
+        let invalid = await library.load(entry, engine: Engine(body: Data(repeating: 0, count: body.count)))
+        XCTAssertNil(invalid)
+        let loaded = await library.load(entry, engine: Engine(body: body))
+        XCTAssertEqual(loaded?.items.first?.id, "a")
+        let cached = await TripPackLibrary(root: root).load(entry, engine: nil)
+        XCTAssertEqual(cached, loaded)
+    }
+
+    func testFirstGapLeavesBookingsIntactAndRejectsMidnightOverflow() {
+        func block(_ start: Int, _ end: Int) -> TravelPlanTableModel.Block {
+            .init(id: String(start), column: 0, startMinute: start, endMinute: end, title: "", tripStatus: nil, status: .pending)
+        }
+        var cancelled = block(630, 720)
+        cancelled.isCancelled = true
+        let bookings = [block(675, 810), block(550, 601), block(600, 628), cancelled]
+        let first = TripPackSlot.first(day: "sample", kind: "cafe", blocks: bookings, now: nil)
+        XCTAssertEqual(first, TripPackSlot(day: "sample", start: 630, duration: 45))
+        XCTAssertEqual(TripPackSlot.first(day: "sample", kind: "meal", blocks: bookings, now: 631)?.start, 810)
+        XCTAssertNil(TripPackSlot.first(day: "sample", kind: "meal", blocks: bookings, now: 1400))
+    }
+
+    @MainActor
+    func testBatchChecksRemainingSlotsBeforeEachWrite() async throws {
+        let booking = TravelPlanTableModel.Block(id: "b", column: 0, startMinute: 600, endMinute: 700, title: "", tripStatus: nil, status: .pending)
+        let slots = try XCTUnwrap(TripPackSlot.assemble(day: "day", kinds: ["cafe", "cafe", "cafe"], blocks: [booking], now: nil))
+        XCTAssertEqual(slots.map(\.start), [540, 705, 750])
+        XCTAssertNil(TripPackSlot.assemble(day: "day", kinds: ["cafe", "cafe"], blocks: [], now: 1380))
+        var writes = [Int]()
+        let interrupted = await TripPackSlot.apply(slots, current: { $0 == 0 ? slots : nil }, save: { writes.append($0); return true })
+        XCTAssertEqual(interrupted, 1)
+        XCTAssertEqual(writes, [0])
+        let failed = await TripPackSlot.apply(slots, current: { Array(slots[$0...]) }, save: { $0 != 1 })
+        XCTAssertEqual(failed, 1)
+        let complete = await TripPackSlot.apply(slots, current: { Array(slots[$0...]) }, save: { _ in true })
+        XCTAssertEqual(complete, 3)
     }
 
     func testReadsAPackAndDropsUnknownCategoriesBadCoordinatesAndDuplicates() throws {

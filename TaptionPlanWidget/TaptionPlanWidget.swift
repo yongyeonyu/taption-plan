@@ -19,6 +19,7 @@ struct TaptionPlanWidgetBundle: WidgetBundle {
         TaptionScheduleWidget()
         TaptionPlanLiveActivity()
         SensorCollectionLiveActivity()
+        TravelBudgetLiveActivity()
     }
 }
 

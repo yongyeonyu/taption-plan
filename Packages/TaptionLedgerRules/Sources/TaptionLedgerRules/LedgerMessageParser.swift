@@ -67,7 +67,7 @@ public enum LedgerMessageParser: Sendable {
 
     /// 광고·거절·집계 문자는 늘 빼고, 안내 낱말은 「승인」이 없을 때만 뺀다(승인 문자 끝의 혜택·청구할인 홍보 줄은 결제다).
     public static func isNotice(_ text: String) -> Bool {
-        if neverPayments.contains(where: text.contains) || declined.contains(where: text.contains) || isTopUp(text) { return true }
+        if isCardBillingNotice(text) || neverPayments.contains(where: text.contains) || declined.contains(where: text.contains) || isTopUp(text) { return true }
         // 「12건 340,000원」처럼 여러 건을 묶은 글. 「GS25건대점」의 「5건」은 아니다.
         if text.contains(/(?:^|\s)[0-9]+건(?:\s|$)/) { return true }
         return !text.contains("승인") && notPayments.contains(where: text.contains)
@@ -123,6 +123,79 @@ public enum LedgerMessageParser: Sendable {
         if ["뱅크", "페이", "금고", "우체국"].contains(where: name.hasSuffix) { return name }
         if text.contains(name + "은행") || (text.contains("출금") && !text.contains("카드") && !text.contains("체크")) { return name + "은행" }
         return name + (text.contains("체크") ? "체크" : "카드")
+    }
+
+    public struct CardBillingNotice: Codable, Equatable, Sendable {
+        public var originalAmount: Double
+        public var currency: String
+        public var billedKRW: Double
+        public var merchant: String?
+        public var occurredAt: Date?
+
+        /// 금액과 통화가 일치하는 내 카드 지출만 후보로 쓴다.
+        public func candidates(in entries: [LedgerEntry], receivedAt: Date) -> [LedgerEntry] {
+            entries.filter {
+                $0.supportsCardBilling && $0.canceledAt == nil
+                    && ($0.payer == nil || $0.payer == LedgerTrip.me)
+                    && $0.currency.uppercased() == currency
+                    && abs($0.amount - originalAmount) <= LedgerSplit.halfUnit(currency: currency)
+                    && $0.occurredAt <= receivedAt.addingTimeInterval(600)
+                    && $0.occurredAt >= receivedAt.addingTimeInterval(-45 * 86_400)
+            }.sorted {
+                let date = occurredAt ?? receivedAt
+                return abs($0.occurredAt.timeIntervalSince(date)) < abs($1.occurredAt.timeIntervalSince(date))
+            }
+        }
+
+        /// 자동 연결은 원 승인 시각과 가맹점이 명시된 유일한 후보에만 적용한다.
+        public func exact(in entries: [LedgerEntry], receivedAt: Date) -> LedgerEntry? {
+            guard let merchant, let occurredAt else { return nil }
+            let name = LedgerMessageParser.normalizedName(merchant)
+            guard !name.isEmpty else { return nil }
+            let matches = candidates(in: entries, receivedAt: receivedAt).filter {
+                LedgerMessageParser.normalizedName($0.title) == name && abs($0.occurredAt.timeIntervalSince(occurredAt)) <= 60
+            }
+            return matches.count == 1 ? matches.first : nil
+        }
+    }
+
+    /// 개별 해외 결제의 확정 청구 정보. 월 명세서·예정·합계·취소 문자는 대상에서 뺀다.
+    /// 명시적인 원거래 금액·원화 청구액 행만 읽어 일반 결제로 중복 저장하지 않는다.
+    public static func isCardBillingNotice(_ text: String) -> Bool {
+        text.count <= 1_000 && text.contains("해외") && text.contains("청구")
+            && (text.contains("확정") || text.contains("매입완료"))
+    }
+
+    public static func cardBilling(_ text: String, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> CardBillingNotice? {
+        guard isCardBillingNotice(text) else { return nil }
+        let excluded = ["예정", "명세서", "합계", "총액", "누적", "취소", "환불", "광고", "인증번호"]
+        guard !excluded.contains(where: text.contains),
+              !text.contains(/(?:^|\s)[0-9]+건(?:\s|$)/) else { return nil }
+        let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        let originals = lines.compactMap { line -> (Double, String)? in
+            guard let match = line.wholeMatch(of: /(?:원거래금액|원거래 금액|승인금액|이용금액)\s*[:：]?\s*([A-Z]{3})\s*([0-9][0-9,]*(?:\.[0-9]+)?)/),
+                  let value = number(String(match.2)), value > 0 else { return nil }
+            let code = String(match.1)
+            guard messageCurrencies.contains(code), code != "KRW" else { return nil }
+            return (value, code)
+        }
+        let bills = lines.compactMap { line -> Double? in
+            guard let match = line.wholeMatch(of: /(?:원화\s*청구(?:금액|액)|확정\s*청구액|청구금액)\s*[:：]?\s*(?:KRW\s*)?([0-9][0-9,]*)\s*원?/),
+                  let value = number(String(match.1)), value >= 0 else { return nil }
+            return value
+        }
+        guard originals.count == 1, bills.count == 1 else { return nil }
+        let merchant = lines.compactMap { line -> String? in
+            guard let match = line.wholeMatch(of: /가맹점\s*[:：]\s*(.{1,80})/) else { return nil }
+            return String(match.1).trimmingCharacters(in: .whitespaces)
+        }
+        let times = lines.compactMap { line -> Date? in
+            guard line.hasPrefix("이용일시") || line.hasPrefix("승인일시") || line.hasPrefix("원거래일시") else { return nil }
+            return when(line, now: now, calendar: calendar)?.date
+        }
+        return CardBillingNotice(originalAmount: originals[0].0, currency: originals[0].1,
+                                 billedKRW: bills[0], merchant: merchant.count == 1 ? merchant[0] : nil,
+                                 occurredAt: times.count == 1 ? times[0] : nil)
     }
 
     /// `12,000원`·`USD 12.50`·`$12.50`. 누적·잔액 금액은 건너뛴다. 「원」 없는 은행 출금 금액은 다른 금액이 없을 때만 본다.

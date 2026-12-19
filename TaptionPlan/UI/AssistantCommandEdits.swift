@@ -111,6 +111,7 @@ struct AssistantEditResult: Equatable, Sendable {
     var movementBefore: AssistantMovementChange.State?
     /// 더한 결제 문자 규칙(PRL1112A01). 되돌리면 지운다.
     var paymentRuleID: UUID?
+    var paymentRuleUndo: PaymentRuleUndo?
     /// 가계부 설정·정리·화면 열기의 전·후(ACX1112A01).
     var appChange: AssistantAppChange?
     /// 지우면서 「다시 만들지 않기」로 적어 둔 기록(ACT1114A07). 되돌리면 그 표시도 뗀다.
@@ -431,15 +432,39 @@ extension AppModel {
                 return .rejected("schedule_failed")
             }
         }
+        let previousMemo = note == nil ? nil : snapshot.memos.first { $0.planID == plan.id && !$0.isSticker }
         if let note {
-            if let memo = snapshot.memos.first(where: { $0.planID == plan.id && !$0.isSticker }) {
+            if let memo = previousMemo {
                 updateMemo(memo.id, text: note, kind: memo.kind)
             } else {
                 addMemo(text: note, kind: .idea, to: plan.id)
             }
         }
         let updated = snapshot.plans.first { $0.id == plan.id } ?? plan
-        return AssistantEditResult(before: AssistantEditText.plan(plan), after: AssistantEditText.plan(updated))
+        let language = MapHomeLanguage.current
+        var old = [AssistantEditText.plan(plan)], new = [AssistantEditText.plan(updated)]
+        if plan.categoryID != updated.categoryID {
+            old.append(assistantCategoryTitle(plan.categoryID, language: language))
+            new.append(assistantCategoryTitle(updated.categoryID, language: language))
+        }
+        if plan.isImportant != updated.isImportant {
+            let important = language.text("중요", "Important"), normal = language.text("일반", "Normal")
+            old.append(plan.isImportant ? important : normal)
+            new.append(updated.isImportant ? important : normal)
+        }
+        if plan.parentID != updated.parentID {
+            let none = language.text("루틴 없음", "No routine")
+            old.append(plan.parentID == nil ? none : language.text("기존 루틴", "Previous routine"))
+            new.append(updated.parentID == nil ? none : language.text("루틴 연결", "Routine linked"))
+        }
+        if note != nil {
+            let saved = snapshot.memos.first { $0.planID == plan.id && !$0.isSticker }
+            if let change = AssistantChangeSummary.notePair(previousMemo?.text, saved?.text, language: language) {
+                old.append(change.before)
+                new.append(change.after)
+            }
+        }
+        return AssistantEditResult(before: old.joined(separator: " · "), after: new.joined(separator: " · "))
     }
 }
 

@@ -86,9 +86,46 @@ extension AssistantActivityUploadGate {
     }
 }
 
+/// 연속 변경은 합치되 전송 중 바뀐 설정은 완료 후 다시 읽는다.
+@MainActor
+final class AssistantSettingsSyncQueue {
+    private var pending: (() async -> Void)?
+    private var worker: Task<Void, Never>?
+
+    @discardableResult
+    func submit(_ action: @escaping () async -> Void) -> Task<Void, Never> {
+        pending = action
+        if let worker { return worker }
+        let task = Task { @MainActor in
+            defer { worker = nil }
+            while pending != nil {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled, let current = pending else { break }
+                pending = nil
+                await current()
+            }
+        }
+        worker = task
+        return task
+    }
+}
+
 /// 하루 기록을 중계 서버에 올린다. 앱을 열 때·떠날 때·기록이 저장된 뒤(5분에 한 번) 돈다. 실패는 진단 기록만 남긴다.
 @MainActor
 enum AssistantActivitySync {
+    private static let settingsQueue = AssistantSettingsSyncQueue()
+
+    static func settingsChanged(model: AppModel) {
+        settingsQueue.submit { [weak model] in
+            guard let model else { return }
+            while isBusy {
+                guard !model.isAppLocked, !TaptionExternalPrivacyStore.isLocked else { return }
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            }
+            await run(model: model, settingsOnly: true)
+        }
+    }
+
     static let minimumInterval: TimeInterval = 5 * 60
     static let sharedKey = AssistantActivityFlags.sharedKey
     static let pendingClearKey = AssistantActivityFlags.pendingClearKey
@@ -113,13 +150,21 @@ enum AssistantActivitySync {
 
     /// 오늘과 지난 `dayCount - 1`일 중 바뀐 날을 올린다. 공유를 껐으면 서버 기록을 한 번 지운다.
     static func run(
-        model: AppModel, dayCount: Int = 7, defaults: UserDefaults = .standard, env: AssistantRegistration.Environment = .live
+        model: AppModel, dayCount: Int = 7, defaults: UserDefaults = .standard, env: AssistantRegistration.Environment = .live,
+        settingsOnly: Bool = false
     ) async {
         guard env.host != nil, AssistantRegistration.isReady(env), !isRunning, AssistantRelayGate.begin() else { return }
         isRunning = true
         defer {
             isRunning = false
             AssistantRelayGate.end()
+        }
+        if settingsOnly {
+            guard !model.isAppLocked, !TaptionExternalPrivacyStore.isLocked, AssistantShareLevel.current(defaults) != .off,
+                  !AssistantServerErase.isPending(defaults), !defaults.bool(forKey: pendingClearKey),
+                  Date.now >= uploadsBlockedUntil else { return }
+            await AssistantAppStateSync.run(model: model, defaults: defaults, env: env)
+            return
         }
         lastRunAt = .now
         // 「모든 데이터 삭제」의 서버 지우기를 마치기 전에는 아무것도 다시 올리지 않는다(ASR1124A01).
@@ -132,11 +177,19 @@ enum AssistantActivitySync {
         }
         // 더 자세한 예전 기록이 서버에 남아 있으면 먼저 지운다. 못 지우면 다음에 다시 한다.
         if defaults.bool(forKey: pendingClearKey), await !clearRemote(defaults: defaults, env: env) { return }
-        guard !TaptionExternalPrivacyStore.isLocked, Date.now >= uploadsBlockedUntil || env.session !== URLSession.shared else { return }
+        let live = env.session === TripRelay.relaySession || env.session === URLSession.shared
+        guard !TaptionExternalPrivacyStore.isLocked, !live || Date.now >= uploadsBlockedUntil else { return }
         let now = Date.now, calendar = Calendar.autoupdatingCurrent
         let retention = AssistantRetention.current(defaults).rawValue
+        guard let master = env.secrets.read(.master) else { return }
+        func permitted() -> Bool {
+            !Task.isCancelled && !model.isAppLocked && !TaptionExternalPrivacyStore.isLocked &&
+            AssistantShareLevel.current(defaults) == level && AssistantRetention.current(defaults).rawValue == retention &&
+            !AssistantServerErase.isPending(defaults) && !defaults.bool(forKey: pendingClearKey)
+        }
         var inputs: [AssistantActivityInput] = []
         for offset in 0..<max(1, min(dayCount, retention, 7)) {
+            guard permitted() else { return }
             guard let date = calendar.date(byAdding: .day, value: -offset, to: calendar.startOfDay(for: now)),
                   let input = await model.assistantActivityInput(for: date, now: now, calendar: calendar) else { continue }
             inputs.append(input)
@@ -144,19 +197,12 @@ enum AssistantActivitySync {
         let sent = AssistantActivityUploadGate.sentHashes(defaults)
         let stamp = AssistantActivityBuilder.Stamp(calendar: calendar).instant(now)
         let batches = await AssistantActivityUploadGate.prepare(inputs, level: level, stamp: stamp, sent: sent, retentionDays: retention)
-        guard let master = env.secrets.read(.master) else { return }
+        guard permitted(), env.secrets.read(.master) == master else { return }
         var count = 0
         for batch in batches {
-            let reply = await RelayCall("/activity", method: "POST", body: batch.body).send(token: master, env: env).reply
-            guard reply?.status == 201 else {
-                record("assistant_activity_upload_failed", status: reply?.status ?? -1, days: batch.days.count)
-                if let reply, reply.status == 429 || reply.status == 503 {
-                    uploadsBlockedUntil = now.addingTimeInterval(TripRelay.retryDelay(header: nil, body: reply.data))
-                }
-                return
-            }
+            guard await postActivity(batch.body, days: batch.days.count, level: level, retentionDays: retention,
+                                     master: master, env: env, defaults: defaults, permitted: permitted) else { return }
             AssistantActivityUploadGate.markSent(batch.days, defaults: defaults)
-            defaults.set(true, forKey: sharedKey)
             // AI가 읽을 수 있게 된 날에서만 확인 거리를 고른다(AIQ1111A02).
             AITaskProducer.enqueue(batch.days, language: MapHomeLanguage.current, now: now, defaults: defaults)
             count += batch.days.count
@@ -166,12 +212,43 @@ enum AssistantActivitySync {
         await AssistantAppStateSync.run(model: model, defaults: defaults, env: env)
     }
 
+    /// 자동 동기화와 직접 승인한 하루에 같은 철회·보관 기간 검사를 적용한다.
+    static func postActivity(_ body: Data, days: Int, level: AssistantShareLevel, retentionDays: Int,
+                             master: String, env: AssistantRegistration.Environment, defaults: UserDefaults,
+                             permitted: @MainActor () -> Bool) async -> Bool {
+        func current() -> Bool {
+            !Task.isCancelled && permitted() && level != .off && AssistantShareLevel.current(defaults) == level &&
+            AssistantRetention.current(defaults).rawValue == retentionDays && !AssistantServerErase.isPending(defaults) &&
+            !defaults.bool(forKey: pendingClearKey) && env.secrets.read(.master) == master
+        }
+        guard current() else { return false }
+        let reply = await RelayCall("/activity", method: "POST", body: body).send(token: master, env: env).reply
+        guard env.secrets.read(.master) == master, !AssistantServerErase.isPending(defaults) else { return false }
+        if AssistantShareLevel.isDowngrade(from: level, to: AssistantShareLevel.current(defaults))
+            || AssistantRetention.current(defaults).rawValue < retentionDays {
+            requestClear(defaults: defaults)
+            await clearRemote(defaults: defaults, env: env)
+            return false
+        }
+        guard reply?.status == 201 else {
+            record("assistant_activity_upload_failed", status: reply?.status ?? -1, days: days)
+            if let reply, reply.status == 429 || reply.status == 503 {
+                uploadsBlockedUntil = Date.now.addingTimeInterval(TripRelay.retryDelay(header: nil, body: reply.data))
+            }
+            return false
+        }
+        // 화면에서 취소됐어도 이미 받은 서버 사본은 공유 해제 시 지워야 한다.
+        defaults.set(true, forKey: sharedKey)
+        return current()
+    }
+
     /// 사용자가 승인한 하루만 기존 공유 규칙으로 다시 만든다. 다른 날짜의 자동 전송은 예약하지 않는다.
-    static func shareRequestedDay(_ day: Date, model: AppModel, level: AssistantShareLevel, retention: AssistantRetention) async -> Bool {
+    static func shareRequestedDay(_ day: Date, model: AppModel, level: AssistantShareLevel, retention: AssistantRetention,
+                                  stillSelected: @MainActor () -> Bool) async -> Bool {
         let env = AssistantRegistration.Environment.live
         let defaults = UserDefaults.standard
         @MainActor func permitted() -> Bool {
-            !Task.isCancelled && model.isSceneActive && !model.isAppLocked && !TaptionExternalPrivacyStore.isLocked &&
+            !Task.isCancelled && stillSelected() && model.isSceneActive && !model.isAppLocked && !TaptionExternalPrivacyStore.isLocked &&
             level != .off && AssistantShareLevel.current() == level && AssistantRetention.current() == retention &&
             !AssistantServerErase.isPending(defaults) && !defaults.bool(forKey: pendingClearKey) && Date.now >= uploadsBlockedUntil
         }
@@ -180,17 +257,15 @@ enum AssistantActivitySync {
         isRunning = true
         defer { isRunning = false; AssistantRelayGate.end() }
         let calendar = Calendar.current, now = Date.now
-        guard await model.waitForFullHistory(),
+        guard await model.waitForFullHistory(), permitted(),
               let input = await model.assistantActivityInput(for: day, now: now, calendar: calendar, requireComplete: true),
               let batch = await AssistantActivityUploadGate.prepare([input], level: level,
                 stamp: AssistantActivityBuilder.Stamp(calendar: calendar).instant(now), sent: [:], retentionDays: retention.rawValue).first,
               !AssistantActivityBuilder.hasCoordinates(String(decoding: batch.body, as: UTF8.self)),
               LedgerBook.shared.isLoaded, LedgerBook.shared.unreadable[LedgerBook.entryKind] == nil,
               permitted(), master == env.secrets.read(.master) else { return false }
-        let response = await RelayCall("/activity", method: "POST", body: batch.body).send(token: master, env: env).reply
-        guard response?.status == 201 else { return false }
-        defaults.set(true, forKey: sharedKey)
-        return true
+        return await postActivity(batch.body, days: 1, level: level, retentionDays: retention.rawValue,
+                                  master: master, env: env, defaults: defaults, permitted: permitted)
     }
 
     /// 공유 수준을 낮추거나 보관 기간을 줄였다. 서버의 날들을 지우도록 적어 둔다(다음 `run`이 지운 뒤 다시 올린다).
@@ -203,7 +278,9 @@ enum AssistantActivitySync {
     @discardableResult
     static func clearRemote(defaults: UserDefaults = .standard, env: AssistantRegistration.Environment = .live) async -> Bool {
         // 주 키가 없으면 연동 키로 대신 부르지 않는다.
-        let reply = if let master = env.secrets.read(.master) { await RelayCall("/activity", method: "DELETE").send(token: master, env: env).reply } else { nil as (status: Int, data: Data)? }
+        guard let master = env.secrets.read(.master) else { return false }
+        let reply = await RelayCall("/activity", method: "DELETE").send(token: master, env: env).reply
+        guard env.secrets.read(.master) == master else { return false }
         guard let reply, (200..<300).contains(reply.status) else {
             record("assistant_activity_clear_failed", status: reply?.status ?? -1, days: 0)
             return false
@@ -365,6 +442,7 @@ extension AssistantOperations.AddTripItem: AssistantOperation {
             model.setTripItemStatus(TripItemStatus(raw: statusName), tripID: tripID, itemID: itemID)
         }
         let saved = model.snapshot.settings.travelTripItems?.first(where: { $0.tripID == tripID && $0.itemID == itemID }) ?? item
+        TravelAIHighlight.shared.show(trip: tripID, item: itemID)
         return AssistantEditResult(after: AssistantOperations.describe(saved))
     }
 }

@@ -1,3 +1,4 @@
+import TaptionPlanStore
 import XCTest
 @testable import TaptionPlan
 
@@ -74,15 +75,48 @@ final class AssistantLiveSyncTests: XCTestCase {
         XCTAssertEqual(c.lights.last, false, "5분이 지나면 다시 무거운 곁일")
     }
 
+    func testTripEditProtectionSurvivesRelaunchUntilOriginalDeadline() {
+        let store = defaults(), now = Date()
+        let item = TravelTripItem(tripID: "test", itemID: "item", kind: "meal", title: "시험", start: now, end: now.addingTimeInterval(60), startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil)
+        AssistantLiveSync(editStore: store).noteItemChange(item, now: now)
+        let later = now.addingTimeInterval(299)
+        let restored = AssistantLiveSync(editStore: store, now: later)
+        XCTAssertEqual(restored.protection(for: .deleteTrip(tripID: "test"), plans: [], now: later), .confirm)
+        XCTAssertEqual(AssistantLiveSync(editStore: defaults()).protection(for: .deleteTrip(tripID: "test"), plans: []), .allow)
+        let expired = AssistantLiveSync(editStore: store, now: now.addingTimeInterval(300))
+        XCTAssertEqual(expired.protection(for: .deleteTrip(tripID: "test"), plans: [], now: now), .allow)
+    }
+
+    func testItemEditingAndRecentSaveBoundary() {
+        let sync = AssistantLiveSync(), now = Date(), a = UUID(), b = UUID()
+        let item = TravelTripItem(tripID: "t", itemID: "i", kind: "meal", title: "시험", start: now, end: now.addingTimeInterval(60), startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil)
+        sync.beginItemEdit(a, item: item)
+        sync.beginItemEdit(b, item: item)
+        sync.deferForEdit()
+        sync.endItemEdit(a)
+        XCTAssertFalse(sync.retryAfterEdit)
+        XCTAssertEqual(sync.protection(for: .deleteTrip(tripID: "t"), plans: []), .wait)
+        XCTAssertEqual(sync.protection(for: .deleteTrip(tripID: "other"), plans: []), .allow)
+        sync.noteItemChange(item, now: now)
+        sync.endItemEdit(b)
+        XCTAssertTrue(sync.retryAfterEdit)
+        XCTAssertEqual(sync.protection(for: .deleteTrip(tripID: "t"), plans: [], now: now.addingTimeInterval(299)), .confirm)
+        XCTAssertEqual(sync.protection(for: .deleteTrip(tripID: "t"), plans: [], now: now.addingTimeInterval(300)), .allow)
+    }
+
     func testRefreshDefersWhileEditingThenApplies() async {
         let sync = AssistantLiveSync(), c = Counter()
         let sheet = UUID()
         sync.beginEditing(sheet)
-        await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
+        for reason in [AssistantLiveSync.Reason.poll, .push, .socket, .manual] {
+            await sync.refresh(reason: reason, language: .current, hooks: hooks(c))
+        }
         XCTAssertEqual(sync.refreshSequence, 0)
         XCTAssertEqual(c.commands, 0, "편집 중에는 반영하지 않고 서버 큐에 둔다")
         sync.endEditing(sheet)
-        await sync.refresh(reason: .poll, language: .current, hooks: hooks(c))
+        XCTAssertTrue(sync.retryAfterEdit)
+        await sync.refresh(reason: .socket, language: .current, hooks: hooks(c))
+        XCTAssertFalse(sync.retryAfterEdit)
         XCTAssertEqual(c.commands, 1)
         XCTAssertEqual(sync.refreshSequence, 1)
     }

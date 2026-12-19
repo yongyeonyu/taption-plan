@@ -22,6 +22,45 @@ final class PlaybackRideVisibilityTests: XCTestCase {
         ], expectedSeconds: 2401)
     }
 
+    /// 환승 전 고정 구간과 야간 정지를 포함한 합성 파일을 원본 재생 시험과 같은 형식으로 만든다.
+    func testSyntheticReplayExportRoundTrip() throws {
+        let trip = try fixture()
+        let start = trip.first.span.start
+        let point = try XCTUnwrap(trip.readings.first?.point)
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        let day = local.startOfDay(for: start)
+        func stationary(_ time: Date) -> SensorReading {
+            var sample = reading(time, point)
+            sample.motion = .stationary
+            return sample
+        }
+        let night = stride(from: 0, through: 8 * 3600, by: 300).map {
+            stationary(day.addingTimeInterval(Double($0)))
+        }
+        let waiting = stride(from: -3600, through: -150, by: 30).map {
+            stationary(start.addingTimeInterval(Double($0)))
+        }
+        let readings = night + waiting + trip.readings
+        let raw = TodaySensorRawExport(day: day, isComplete: false, readings: readings, travel: trip.travel, places: [], actuals: [])
+        let data = try JSONEncoder().encode([raw])
+        let copy = try XCTUnwrap(JSONDecoder().decode([TodaySensorRawExport].self, from: data).first)
+        XCTAssertEqual(copy.readings.count, readings.count)
+        XCTAssertEqual(copy.travel.map(\.mode), [.subway, .walking, .subway])
+        XCTAssertEqual(copy.readings.first?.motion, .stationary)
+        XCTAssertEqual(copy.readings.last?.timestamp, readings.last?.timestamp)
+        guard let path = ProcessInfo.processInfo.environment["TAPTION_SYNTHETIC_REPLAY_OUTPUT"], !path.isEmpty else { return }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        let rawFolder = folder.appendingPathComponent("raw", isDirectory: true)
+        try FileManager.default.createDirectory(at: rawFolder, withIntermediateDirectories: false)
+        try data.write(to: rawFolder.appendingPathComponent("day.json"), options: .withoutOverwriting)
+        let places = [FrequentPlace(kind: .home, point: point)]
+        try JSONEncoder().encode(places).write(to: folder.appendingPathComponent("places.json"), options: .withoutOverwriting)
+        let dayKey = String(format: "%02d-%02d", local.component(.month, from: day), local.component(.day, from: day))
+        let labels: [String: Any] = ["days": [["day": dayKey, "notRail": [["15:00", "15:50"]], "notMeal": [["16:00", "16:40"]]]]]
+        try JSONSerialization.data(withJSONObject: labels).write(to: folder.appendingPathComponent("labels.json"), options: .withoutOverwriting)
+    }
+
     private func checkVisibility(_ data: Data, environment: [String: String], expectedSeconds: Int? = nil) throws {
         let days = try (try? JSONDecoder().decode([TodaySensorRawExport].self, from: data))
             ?? [try JSONDecoder().decode(TodaySensorRawExport.self, from: data)]

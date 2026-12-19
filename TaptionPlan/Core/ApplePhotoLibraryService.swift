@@ -83,8 +83,30 @@ final class ApplePhotoLibraryService: @unchecked Sendable {
     /// 동기 조회. `PhotoLibraryQueue.run` 안에서 부른다(밖에서는 `loadMoments`).
     /// `includingVideos`는 지도·하단 링처럼 영상도 함께 보여 주는 화면만 켠다(사진 수 집계는 그대로).
     func moments(in span: TimeSpan, includingVideos: Bool = false) -> [PhotoMoment] {
-        // 권한이 정해지기 전의 조회는 시스템 팝업을 띄운다.
-        guard permissionState().isGranted else { return [] }
+        media(in: span, includingVideos: includingVideos).moments
+    }
+
+    func shortMedia(in span: TimeSpan) async -> (moments: [PhotoMoment], videos: Set<String>) {
+        await PhotoLibraryQueue.run { [self] in media(in: span, includingVideos: true) }
+    }
+
+    func canUseShortMedia(_ ids: Set<String>, in span: TimeSpan) async -> Bool {
+        guard !ids.isEmpty, permissionState().isGranted else { return false }
+        return await PhotoLibraryQueue.run {
+            let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids), options: nil)
+            guard assets.count == ids.count else { return false }
+            for index in 0..<assets.count {
+                let asset = assets.object(at: index)
+                guard !asset.isHidden, !asset.mediaSubtypes.contains(.photoScreenshot),
+                      asset.mediaType == .image || asset.mediaType == .video,
+                      let date = asset.creationDate, date >= span.start, date < span.end else { return false }
+            }
+            return true
+        }
+    }
+
+    private func media(in span: TimeSpan, includingVideos: Bool) -> (moments: [PhotoMoment], videos: Set<String>) {
+        guard permissionState().isGranted else { return ([], []) }
         let options = PHFetchOptions()
         options.predicate = NSPredicate(
             format: "creationDate >= %@ AND creationDate <= %@ AND (mediaType == %d OR mediaType == %d)",
@@ -98,8 +120,10 @@ final class ApplePhotoLibraryService: @unchecked Sendable {
         ]
         let result = PHAsset.fetchAssets(with: options)
         var moments: [PhotoMoment] = []
+        var videos = Set<String>()
         result.enumerateObjects { asset, _, _ in
             guard let date = asset.creationDate else { return }
+            if asset.mediaType == .video { videos.insert(asset.localIdentifier) }
             let point = asset.location.map {
                 GeoPoint(
                     latitude: $0.coordinate.latitude,
@@ -124,7 +148,7 @@ final class ApplePhotoLibraryService: @unchecked Sendable {
                 )
             )
         }
-        return moments
+        return (moments, videos)
     }
 
     func thumbnailJPEG(

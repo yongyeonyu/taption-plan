@@ -609,3 +609,110 @@ struct SalaryLiveSnapshot: Equatable {
         defaults.set(value.tickSeconds.map { max(1, $0) }, forKey: tickKey)
     }
 }
+
+enum TravelBudgetLiveProjection {
+    static func make(trip: LedgerTrip, entries: [LedgerEntry], now: Date, calendar: Calendar,
+                     locked: Bool) -> TravelBudgetActivityAttributes.ContentState? {
+        guard now >= calendar.startOfDay(for: trip.start), !trip.hasEnded(asOf: now, calendar: calendar) else { return nil }
+        guard !locked else { return .concealed }
+        let rows = entries.filter { $0.tripID == trip.id && $0.occurredAt <= now }
+        let shares = LedgerTripRollups.shares(trips: [trip], entries: rows)
+        let total = rows.reduce(0.0) { $0 + (shares[$1.id] ?? 0) }
+        let today = rows.filter { calendar.isDate($0.occurredAt, inSameDayAs: now) }.reduce(0.0) {
+            $0 + (shares[$1.id] ?? 0)
+        }
+        return .init(todayKRW: LedgerSplit.won(today), totalKRW: LedgerSplit.won(total),
+                     remainingKRW: trip.budgetKRW.map { LedgerSplit.won($0 - total) },
+                     incomplete: !LedgerTripMath.settlementMissingRateEntries(tripID: trip.id, entries: rows).isEmpty)
+    }
+}
+
+/// 예산 라이브 현황은 사용자가 선택한 여행 한 개만 운영한다.
+@MainActor
+final class TravelBudgetLiveActivityController {
+    static let shared = TravelBudgetLiveActivityController()
+    private var refreshTask: Task<Void, Never>?
+    private var generation = 0
+    private var lastRefresh: (revision: Int, day: Date, activityIDs: [String])?
+
+    func isShowing(_ tripID: String) -> Bool {
+        Activity<TravelBudgetActivityAttributes>.activities.contains { $0.attributes.tripID == tripID }
+    }
+
+    func start(tripID: String, book: LedgerBook = .shared) async throws {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled, !TaptionExternalPrivacyStore.isLocked else { throw LiveActivityError.unavailable }
+        await book.load()
+        guard let trip = book.trip(tripID), TravelBudgetLiveProjection.make(trip: trip, entries: book.entries,
+                  now: .now, calendar: .autoupdatingCurrent, locked: false) != nil else { throw LiveActivityError.unavailable }
+        await stop()
+        guard !TaptionExternalPrivacyStore.isLocked,
+              let latest = book.trip(tripID), let state = TravelBudgetLiveProjection.make(trip: latest, entries: book.entries,
+                  now: .now, calendar: .autoupdatingCurrent, locked: false) else { throw LiveActivityError.unavailable }
+        _ = try Activity.request(attributes: TravelBudgetActivityAttributes(tripID: tripID),
+            content: ActivityContent(state: state, staleDate: nextMidnight()),
+            pushType: nil)
+    }
+
+    func stop() async {
+        generation += 1
+        lastRefresh = nil
+        refreshTask?.cancel()
+        refreshTask = nil
+        for activity in Activity<TravelBudgetActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+
+    func conceal() async {
+        generation += 1
+        lastRefresh = nil
+        refreshTask?.cancel()
+        refreshTask = nil
+        for activity in Activity<TravelBudgetActivityAttributes>.activities where activity.content.state != .concealed {
+            await activity.update(ActivityContent(state: .concealed, staleDate: nil))
+        }
+    }
+
+    func scheduleRefresh(book: LedgerBook) {
+        guard !Activity<TravelBudgetActivityAttributes>.activities.isEmpty else { return }
+        refreshTask?.cancel()
+        refreshTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            await self?.refresh(book: book)
+        }
+    }
+
+    func refresh(book: LedgerBook = .shared) async {
+        guard !Activity<TravelBudgetActivityAttributes>.activities.isEmpty else { return }
+        let captured = generation
+        if TaptionExternalPrivacyStore.isLocked { await conceal(); return }
+        await book.load()
+        guard captured == generation, !Task.isCancelled else { return }
+        let now = Date.now
+        let calendar = Calendar.autoupdatingCurrent
+        let activities = Activity<TravelBudgetActivityAttributes>.activities
+        let ids = activities.map(\.id).sorted()
+        let day = calendar.startOfDay(for: now)
+        let revision = book.revision
+        if let lastRefresh, lastRefresh.revision == revision, lastRefresh.day == day,
+           lastRefresh.activityIDs == ids { return }
+        for activity in activities {
+            guard !TaptionExternalPrivacyStore.isLocked, captured == generation, !Task.isCancelled else { return }
+            guard let trip = book.trip(activity.attributes.tripID),
+                  let state = TravelBudgetLiveProjection.make(trip: trip, entries: book.entries, now: now, calendar: calendar, locked: false) else {
+                if book.isLoaded { await activity.end(nil, dismissalPolicy: .immediate) }
+                continue
+            }
+            if activity.content.state != state {
+                await activity.update(ActivityContent(state: state, staleDate: nextMidnight(now, calendar: calendar)))
+            }
+        }
+        if captured == generation, !Task.isCancelled, book.revision == revision {
+            lastRefresh = (revision, day, ids)
+        }
+    }
+
+    private func nextMidnight(_ now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> Date? {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+    }
+}

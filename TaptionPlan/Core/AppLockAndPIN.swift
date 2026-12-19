@@ -130,8 +130,10 @@ protocol PlanCredentialStore: AnyObject {
 final class KeychainPlanCredentialStore: PlanCredentialStore {
     private let service: String
     private let account: String
+    private let onlyWhenUnlocked: Bool
 
-    init(service: String = "com.taption.plan.security", account: String = "pin-verifier-v1") {
+    init(service: String = "com.taption.plan.security", account: String = "pin-verifier-v1", onlyWhenUnlocked: Bool = false) {
+        self.onlyWhenUnlocked = onlyWhenUnlocked
         self.service = service
         self.account = account
     }
@@ -152,6 +154,7 @@ final class KeychainPlanCredentialStore: PlanCredentialStore {
     }
 
     func write(_ data: Data) throws {
+        let accessibility = onlyWhenUnlocked ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -160,14 +163,14 @@ final class KeychainPlanCredentialStore: PlanCredentialStore {
         let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String:
-                kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                accessibility,
         ]
         let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             var add = query
             add[kSecValueData as String] = data
             add[kSecAttrAccessible as String] =
-                kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+                accessibility
             guard SecItemAdd(add as CFDictionary, nil) == errSecSuccess else {
                 throw PlanSecurityError.invalidCredential
             }
@@ -194,22 +197,38 @@ protocol PlanLocalBiometricAuthenticator: AnyObject, Sendable {
     func authenticate(reason: String) async -> Bool
 }
 
-final class SystemPlanLocalBiometricAuthenticator: PlanLocalBiometricAuthenticator, @unchecked Sendable {
+final class SystemPlanLocalBiometricAuthenticator: PlanLocalBiometricAuthenticator {
     func authenticate(reason: String) async -> Bool {
-        let context = LAContext()
-        var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
-            return false
+        guard !Task.isCancelled else { return false }
+        let request = await BiometricRequest()
+        return await withTaskCancellationHandler {
+            let accepted = await request.evaluate(reason: reason)
+            return !Task.isCancelled && accepted
+        } onCancel: {
+            Task { @MainActor in request.invalidate() }
         }
-        return (try? await context.evaluatePolicy(
-            .deviceOwnerAuthenticationWithBiometrics,
-            localizedReason: reason
-        )) ?? false
+    }
+
+    @MainActor
+    private final class BiometricRequest {
+        private let context = LAContext()
+
+        func evaluate(reason: String) async -> Bool {
+            guard !Task.isCancelled,
+                  context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return false }
+            return await withCheckedContinuation { continuation in
+                context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { success, _ in
+                    continuation.resume(returning: success)
+                }
+            }
+        }
+
+        func invalidate() { context.invalidate() }
     }
 }
 
-final class MockPlanLocalBiometricAuthenticator: PlanLocalBiometricAuthenticator, @unchecked Sendable {
-    var result: Bool
+final class MockPlanLocalBiometricAuthenticator: PlanLocalBiometricAuthenticator {
+    let result: Bool
     init(result: Bool = true) { self.result = result }
     func authenticate(reason: String) async -> Bool { result }
 }

@@ -176,6 +176,32 @@ final class AppModelBackupConnectionTests: XCTestCase {
         XCTAssertEqual(model.backupActivity, .idle)
     }
 
+    func testAppBackupFlushesPendingBubbleAndRefreshesNonemptyFile() async throws {
+        let harness = try makeHarness()
+        let model = harness.model
+        try model.configureBackupPIN(password)
+        let file = harness.store.url.deletingLastPathComponent().appendingPathComponent("bubbles.json")
+        model.bubbleBackup = AssistantBubbleBackup(store: harness.store, file: file)
+        let day = date(2026, 10, 4)
+        let visible = AssistantBubble(start: day, end: day.addingTimeInterval(600), text: "시험")
+        var hidden = visible
+        hidden.hidden = true
+        XCTAssertTrue(AssistantBubbleStore.save([hidden], to: file))
+        let now = date(2026, 10, 19)
+        await model.backUpNow(password: password, now: now)
+        let report = try XCTUnwrap(model.lastBackupReport)
+        XCTAssertNil(report.failure)
+        XCTAssertTrue(report.items.contains { $0.name == "2026-10" && $0.kind == .done })
+        XCTAssertTrue(try backupFileNames(harness).contains("2026-10.taptionbackup"))
+        let rows = try await harness.store.records(kind: AssistantBubbleArchive.kind)
+        XCTAssertEqual(rows.map(\.id), [hidden.id.uuidString])
+        try JSONEncoder().encode([visible]).write(to: file, options: .atomic)
+        await model.restoreBackup(.month(TaptionBackupMonth(year: 2026, month: 10)), password: password, now: now)
+        let restored = try XCTUnwrap(model.lastBackupReport)
+        XCTAssertNil(restored.failure)
+        XCTAssertEqual(AssistantBubbleStore.load(from: file), [hidden])
+    }
+
     func testBackupOffloadRestoreAndConfirmedDeletionFlow() async throws {
         let harness = try makeHarness()
         let model = harness.model

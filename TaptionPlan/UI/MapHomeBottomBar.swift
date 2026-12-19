@@ -6,7 +6,7 @@ enum MapHomeBottomBarMetrics {
     /// 좌우·아래 여백을 같게 해 알약 끝이 화면 모서리와 나란해 보이게 한다.
     static let edgeMargin: CGFloat = 14
     /// 지도·사이드바가 비워 두는 높이(`MapHomeLayoutStyle.bottomReservedHeight`)와 같아야 한다.
-    static var reservedHeight: CGFloat { pillHeight + edgeMargin }
+    static let reservedHeight = pillHeight + edgeMargin
 }
 
 /// 아이콘과 이름이 위아래로 놓인 하단 메뉴 단추. 이름 줄이 나란하도록 아이콘 자리는 26pt로 같다.

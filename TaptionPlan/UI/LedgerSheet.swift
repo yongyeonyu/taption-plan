@@ -404,6 +404,8 @@ struct LedgerEntryForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var amountText = ""
     @State private var manualRateText = ""
+    @State private var billedText = ""
+    @State private var couponText = ""
     @State private var exchangeAmountText = ""
     @State private var shareScope = TripShareExpenseScope.ownHidden
     @State private var shareFailure: TripShareLedger.Failure?
@@ -425,6 +427,8 @@ struct LedgerEntryForm: View {
         self.isNew = isNew
         self.members = members
         _amountText = State(initialValue: entry.amount > 0 ? Self.plain(entry.amount) : "")
+        _billedText = State(initialValue: entry.cardBilledKRW.map { Self.plain($0) } ?? "")
+        _couponText = State(initialValue: entry.couponDiscount.map { Self.plain($0) } ?? "")
     }
 
     var body: some View {
@@ -445,6 +449,7 @@ struct LedgerEntryForm: View {
                         members: members,
                         totalAmount: LedgerNumber.parse(amountText) ?? entry.amount,
                         currency: entry.currency,
+                        couponDiscount: LedgerNumber.parse(couponText) ?? 0,
                         allowsWeightedSplit: true,
                         payer: $entry.payer,
                         shareNames: chosenShareNames,
@@ -540,11 +545,24 @@ struct LedgerEntryForm: View {
                 Picker("", selection: $entry.currency) { ForEach(Self.currencies, id: \.self) { Text($0).tag($0) } }
                     .labelsHidden()
             }
+            if entry.kind == .expense, entry.transfer == nil {
+                TextField(language.text("쿠폰 할인 금액 (선택)", "Coupon discount (optional)"), text: $couponText)
+                    .keyboardType(.decimalPad).monospacedDigit()
+                    .accessibilityIdentifier("ledgerCouponDiscount")
+                if let discount = LedgerNumber.parse(couponText), discount > 0,
+                   let net = LedgerNumber.parse(amountText), net > 0 {
+                    LabeledContent(language.text("할인 전 금액", "Before discount"),
+                                   value: LedgerMoney.text(net + discount, currency: entry.currency, language: language))
+                }
+            }
             if entry.currency != "KRW" {
                 let code = entry.currency
                 let left = book.exchangeRemaining()
                 if entry.kind == .expense, entry.effectivePaymentMethod == .card {
                     let rate = book.dailyRate(code)
+                    TextField(language.text("실제 카드 청구액 (원, 선택)", "Actual card charge (KRW, optional)"), text: $billedText)
+                        .keyboardType(.decimalPad).monospacedDigit()
+                        .accessibilityIdentifier("ledgerCardBilledKRW")
                     Text(rate.map { language.text("카드 결제 · 1 \(code) ≈ \(Int($0.rounded()))원 (환전 현금에서 빼지 않아요)", "Card · 1 \(code) ≈ ₩\(Int($0.rounded())) (doesn't use exchanged cash)") }
                          ?? language.text("카드 결제 · 환율을 몰라요. 아래에 직접 넣어 주세요.", "Card · rate unknown. Enter it below."))
                         .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
@@ -567,7 +585,12 @@ struct LedgerEntryForm: View {
             Picker(language.text("분류", "Category"), selection: $entry.category) {
                 ForEach(LedgerCategory.allCases) { Label($0.title(language), systemImage: $0.symbol).tag($0) }
             }
-            DatePicker(language.text("때", "When"), selection: $entry.occurredAt)
+            if let local = TravelLedgerClock.current(entry.tripID)?.localTime(at: entry.occurredAt, itemID: entry.tripItemID) {
+                DatePicker(language.text("기기 시각", "Device time"), selection: $entry.occurredAt)
+                LabeledContent(language.text("현지 시각", "Local time"), value: local)
+            } else {
+                DatePicker(language.text("때", "When"), selection: $entry.occurredAt)
+            }
         }
     }
 
@@ -640,6 +663,12 @@ struct LedgerEntryForm: View {
     private var isValid: Bool {
         guard let amount = LedgerNumber.parse(amountText), amount > 0,
               !entry.title.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        if entry.supportsCardBilling, !billedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let billed = LedgerNumber.parse(billedText), billed.isFinite, billed >= 0, billed < 1e15 else { return false }
+        }
+        if entry.kind == .expense, entry.transfer == nil, !couponText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let discount = LedgerNumber.parse(couponText), discount.isFinite, discount >= 0, discount < 1e15 else { return false }
+        }
         if let members, entry.kind == .expense, entry.transfer == nil,
            !(entry.tripID.map(TripShareStore.shared.isShared) ?? false),
            let mode = entry.splitMode, mode != .even {
@@ -666,8 +695,11 @@ struct LedgerEntryForm: View {
         if let rate, exchange == nil, entry.currency != "KRW" {
             book.setManualRate(rate, currency: entry.currency, date: entry.occurredAt, tripID: entry.tripID)
         }
+        entry.applyCardBilling(LedgerNumber.parse(billedText))
+        entry.couponDiscount = entry.kind == .expense && entry.transfer == nil
+            ? LedgerNumber.parse(couponText).flatMap { $0 > 0 ? $0 : nil } : nil
         // 금액·통화·환율을 바꿨거나 환산이 비었을 때만 다시 계산한다(메모만 고친 옛 외화 기록의 원화 값은 그대로).
-        if isNew || rate != nil || entry.amountKRW == nil || entry.amount != original.amount || entry.currency != original.currency {
+        if entry.cardBilledKRW == nil && (isNew || rate != nil || entry.amountKRW == nil || entry.amount != original.amount || entry.currency != original.currency) {
             entry.amountKRW = book.krw(entry.amount, currency: entry.currency)
         }
         // 환불 연결은 여행 수입에만 둔다(TRP1111A01 U5). 지출로 바꾸거나 여행에서 빼면 연결을 지운다.

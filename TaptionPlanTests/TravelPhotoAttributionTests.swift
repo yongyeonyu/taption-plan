@@ -1,3 +1,5 @@
+import Synchronization
+import UIKit
 import XCTest
 @testable import TaptionPlan
 
@@ -42,6 +44,104 @@ final class TravelPhotoAttributionTests: XCTestCase {
 
 /// SEC1130A02: 바깥 사진은 한도까지만 모으고, 넘으면 버린다.
 final class TravelPhotoByteLimitTests: XCTestCase {
+    @MainActor func testObserverReplacementAndRelease() {
+        let name = Notification.Name(UUID().uuidString)
+        let calls = Mutex(0)
+        let center = NotificationCenter.default
+        func listen() -> NSObjectProtocol {
+            center.addObserver(forName: name, object: nil, queue: nil) { _ in
+                calls.withLock { $0 += 1 }
+            }
+        }
+        var subscription: MapNotificationSubscription? = MapNotificationSubscription()
+        subscription?.token = listen()
+        subscription?.token = listen()
+        center.post(name: name, object: nil)
+        XCTAssertEqual(calls.withLock { $0 }, 1)
+        subscription?.token = nil
+        center.post(name: name, object: nil)
+        subscription?.token = listen()
+        subscription = nil
+        center.post(name: name, object: nil)
+        XCTAssertEqual(calls.withLock { $0 }, 1)
+    }
+
+    @MainActor func testCourseWindowKeepsCurrentAndVisibleRows() {
+        let ids = (0..<500).map { "row-\($0)" }
+        for start in [0, 220, 493] {
+            let visible = Set(ids[start..<(start + 7)])
+            let result = TravelPhotoWindow.ids(ids, current: 22, visible: visible)
+            XCTAssertEqual(result.count, 16)
+            XCTAssertTrue(visible.isSubset(of: Set(result)))
+            XCTAssertTrue(result.contains(ids[22]))
+            XCTAssertEqual(result, ids.filter(Set(result).contains))
+        }
+        XCTAssertEqual(TravelPhotoWindow.ids([], current: nil, visible: []), [])
+        XCTAssertEqual(TravelPhotoWindow.ids(["new"], current: 22, visible: [ids[22]]), ["new"])
+    }
+
+    @MainActor func testCourseCacheRoundTrip() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let disk = TravelPhotoDisk.shared
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image { context in
+            context.fill(CGRect(x: 0, y: 0, width: 12, height: 12))
+        }
+        await disk.store(TravelPlacePhoto(image: picture, credit: "sample", source: .commons), key: "a", in: folder)
+        let cached = await disk.readCache("a", in: folder)
+        XCTAssertEqual(cached?.credit, "sample")
+        XCTAssertEqual(cached?.source, .commons)
+        XCTAssertEqual(cached?.image.cgImage?.width, picture.cgImage?.width)
+        await disk.store(nil, key: "b", in: folder)
+        let missed = await disk.isRecentMiss("b", in: folder)
+        XCTAssertTrue(missed)
+    }
+
+    @MainActor func testCourseStoreDropsOldRowsAndRestoresFromDisk() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = TravelPlacePhotoStore(cacheFolder: folder)
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let places = (0..<18).map { TravelPlacePhotoStore.Place(itemID: "test-\($0)", name: "sample\($0)", latitude: 0, longitude: 0) }
+        for place in places {
+            let key = TravelWikiPhoto.cacheKey(name: place.name, latitude: 0, longitude: 0)
+            await TravelPhotoDisk.shared.store(TravelPlacePhoto(image: picture, credit: place.itemID), key: key, in: folder)
+        }
+        await store.load(places, tripID: "sample")
+        XCTAssertEqual(store.photos.count, 16)
+        await store.load(Array(places.suffix(16)), tripID: "sample")
+        XCTAssertEqual(store.photos.count, 16)
+        XCTAssertNil(store.photos["test-0"])
+        XCTAssertEqual(store.photos["test-17"]?.credit, "test-17")
+        await store.load([places[0]], tripID: "sample")
+        XCTAssertEqual(store.photos.count, 1)
+        XCTAssertEqual(store.photos["test-0"]?.credit, "test-0")
+        await store.load([], tripID: "other")
+        XCTAssertTrue(store.photos.isEmpty)
+    }
+
+    @MainActor func testThumbnailLimitsAndCancellation() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        for width in [1280, 64] {
+            let size = CGSize(width: width, height: width / 2)
+            let data = UIGraphicsImageRenderer(size: size, format: format).pngData { $0.fill(CGRect(origin: .zero, size: size)) }
+            let decoded = await TravelPhotoDecoder.shared.thumbnail(data)
+            let image = try XCTUnwrap(decoded?.cgImage)
+            XCTAssertEqual(image.width, min(640, width))
+            XCTAssertEqual(image.height, min(320, width / 2))
+            let cancelled = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return await TravelPhotoDecoder.shared.thumbnail(data)
+            }
+            let result = await cancelled.value
+            XCTAssertNil(result)
+        }
+        let invalid = await TravelPhotoDecoder.shared.thumbnail(Data([1, 2, 3]))
+        XCTAssertNil(invalid)
+    }
+
+
     private func stream(_ count: Int) -> AsyncStream<UInt8> {
         AsyncStream { continuation in
             for _ in 0..<count { continuation.yield(0xFF) }

@@ -40,7 +40,7 @@ function fail(error) { alert(error.message); refreshState(); }
 for (const tab of document.querySelectorAll(".tab")) {
   tab.addEventListener("click", () => {
     for (const other of document.querySelectorAll(".tab")) other.classList.toggle("on", other === tab);
-    for (const id of ["notices", "packs", "reset", "keys", "credits", "usage", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
+    for (const id of ["notices", "packs", "tripPacks", "reset", "keys", "credits", "usage", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
     if (tab.dataset.tab === "packs") loadPacks();
     if (tab.dataset.tab === "reset") loadReset();
     if (tab.dataset.tab === "status") loadMerchants();
@@ -903,3 +903,39 @@ $("configForm").addEventListener("submit", async (event) => {
 
 refreshState().then(() => { loadNotices(); loadKeys(); });
 setInterval(refreshState, 3000);
+
+let cityPreview;
+$("buildCities").addEventListener("click", async () => {
+  $("buildCities").disabled = true;
+  $("publishCities").hidden = true;
+  $("cityList").replaceChildren();
+  $("cityResult").textContent = "장소와 파일을 검사하고 있습니다…";
+  try {
+    cityPreview = await api("POST", "/api/trip-packs/build", {});
+    for (const pack of cityPreview.packs) {
+      $("cityList").append(el("div", { class: "card" },
+        el("strong", { textContent: pack.nameKo + " · v" + pack.version }),
+        el("p", { textContent: pack.city + " · 장소 " + pack.count.toLocaleString() + "곳 · " + Math.ceil(pack.archive.bytes / 1024) + " KiB" })));
+    }
+    $("cityResult").textContent = "검사 완료 · " + cityPreview.packs.length + "개 도시";
+    $("publishCities").textContent = cityPreview.dryRun ? "게시 연습" : "도시 팩 게시";
+    $("publishCities").hidden = false;
+  } catch (error) { $("cityResult").textContent = error.message; }
+  finally { $("buildCities").disabled = false; }
+});
+
+$("publishCities").addEventListener("click", async () => {
+  const { buildId, packs, dryRun } = cityPreview;
+  const summary = packs.map(p => p.nameKo + " v" + p.version).join(", ");
+  if (!await confirmDialog(summary + "\n" + (dryRun ? "실제 전송 없이 게시를 연습합니다." :
+    "새 버전의 장소와 도시별 색인 파일을 먼저 올린 뒤 공개 목록을 갱신합니다."), dryRun ? "연습" : "게시")) return;
+  $("buildCities").disabled = true;
+  $("publishCities").hidden = true;
+  $("cityResult").textContent = "게시 순서를 확인하고 있습니다…";
+  try {
+    const result = await api("POST", "/api/trip-packs/publish", { buildId, confirm: true });
+    $("cityResult").textContent = result.dryRun ? "연습 완료 · 실제 전송 없음" :
+      result.count ? result.count + "개 도시 게시 완료 · 검색 색인을 별도로 갱신하세요." : "변경된 도시가 없습니다.";
+  } catch (error) { $("cityResult").textContent = error.message; }
+  finally { $("buildCities").disabled = false; }
+});

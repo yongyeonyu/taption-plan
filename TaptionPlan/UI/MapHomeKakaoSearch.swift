@@ -82,11 +82,13 @@ enum MapHomeKakaoSearch {
     private static func fetch(query: String, center: CLLocationCoordinate2D, nearby: Bool) async -> [MapHomeSearchResult] {
         // 설치마다 만든 검색 전용 키를 붙인다. 등록하지 못하면 Apple 검색만 쓴다(SEC1110A02).
         guard let token = await AssistantRegistration.searchToken(),
-              let request = request(query: query, center: center, nearby: nearby, token: token),
-              let (data, response) = try? await URLSession.shared.data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode else { return [] }
-        if status == 401 { await AssistantRegistration.searchTokenRejected() }
-        return status == 200 ? decode(data) : []
+              let request = request(query: query, center: center, nearby: nearby, token: token) else { return [] }
+        switch await TripHTTP.read(request) {
+        case .success(let data): return decode(data)
+        case .unauthorized: await AssistantRegistration.searchTokenRejected()
+        case .failed: break
+        }
+        return []
     }
 
     /// 머문 곳 이름 후보(TAU1110A01). 식당·카페 가운데 반경 안 가장 가까운 곳. 국내가 아니거나 못 찾으면 nil이라 Apple 지도로 넘어간다.
@@ -101,13 +103,19 @@ enum MapHomeKakaoSearch {
         var found: [StayPlaceCandidate] = []
         var answered = false
         for code in stayCategories {
-            guard let request = categoryRequest(code: code, center: center, radiusMeters: radiusMeters, token: token),
-                  let (data, response) = try? await URLSession.shared.data(for: request),
-                  (response as? HTTPURLResponse)?.statusCode == 200,
+            guard !Task.isCancelled else { return nil }
+            guard let request = categoryRequest(code: code, center: center, radiusMeters: radiusMeters, token: token) else { continue }
+            let reply = await TripHTTP.read(request)
+            if reply == .unauthorized {
+                await AssistantRegistration.searchTokenRejected()
+                return nil
+            }
+            guard case .success(let data) = reply,
                   let decoded = try? JSONDecoder().decode(Response.self, from: data) else { continue }
             answered = true
             for place in decoded.documents {
-                guard let x = Double(place.x), let y = Double(place.y) else { continue }
+                guard let x = Double(place.x), let y = Double(place.y),
+                      CLLocationCoordinate2DIsValid(.init(latitude: y, longitude: x)) else { continue }
                 let meters = origin.distance(from: CLLocation(latitude: y, longitude: x))
                 guard meters <= Double(radiusMeters), !found.contains(where: { $0.name == place.place_name }) else { continue }
                 found.append(StayPlaceCandidate(name: place.place_name, code: place.category_group_code ?? code, category: place.category_name ?? "", meters: meters))

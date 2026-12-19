@@ -17,18 +17,26 @@ enum GoogleMapAvailability {
         return value
     }
 
-    static var isAvailable: Bool { apiKey != nil }
-    private static var isInitialized = false
+    static var isAvailable: Bool { initializeIfNeeded() }
+    private static var registration = GoogleMapKeyRegistration()
 
     /// 키가 있을 때만 SDK에 넘긴다. 키가 없으면 어떤 네트워크 요청도 만들지 않는다.
     @discardableResult
     static func initializeIfNeeded() -> Bool {
-        guard let apiKey else { return false }
-        if !isInitialized {
-            GMSServices.provideAPIKey(apiKey)
-            isInitialized = true
-        }
-        return true
+        registration.register(key: apiKey, using: GMSServices.provideAPIKey)
+    }
+}
+
+/// SDK 키 등록은 프로세스에서 한 번만 가능하다. 등록 성공은 서버 인증 성공을 뜻하지 않는다.
+struct GoogleMapKeyRegistration {
+    private var accepted: Bool?
+
+    mutating func register(key: String?, using provide: (String) -> Bool) -> Bool {
+        guard let key else { return false }
+        if let accepted { return accepted }
+        let result = provide(key)
+        accepted = result
+        return result
     }
 }
 

@@ -100,8 +100,7 @@ struct AssistantBeforeAfterList: View {
         workingID = entry.id
         Task { @MainActor in
             defer { workingID = nil }
-            if await model.undoAssistantEntry(entry) {
-                AssistantActionLog.markUndone(entry.id)
+            if await AssistantActionLog.undo(entry, model: model) {
                 failedIDs.remove(entry.id)
                 reload()
             } else {
@@ -122,6 +121,7 @@ struct AssistantBeforeAfterCard: View {
     private var entry: AssistantLogEntry { item.entry }
 
     var body: some View {
+        let summary = AssistantChangeSummary.display(entry, language: language)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Label(entry.kind.title(language), systemImage: item.group.symbol)
@@ -132,8 +132,8 @@ struct AssistantBeforeAfterCard: View {
                     .font(.taptionStyle(.caption2))
                     .foregroundStyle(Color.tpSecondary)
             }
-            side(language.text("전", "Before"), entry.before.isEmpty ? language.text("새로", "New") : entry.before, isAfter: false)
-            side(language.text("후", "After"), entry.after, isAfter: true)
+            side(language.text("전", "Before"), summary.before.isEmpty ? language.text("새로", "New") : summary.before, isAfter: false)
+            side(language.text("후", "After"), summary.after, isAfter: true)
             if let connection = AssistantConnectionName.shown(entry) {
                 Text(language.text("보낸 연결: \(connection)", "From: \(connection)"))
                     .font(.taptionStyle(.caption2))

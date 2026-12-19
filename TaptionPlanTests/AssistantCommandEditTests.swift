@@ -262,6 +262,55 @@ final class AssistantCommandEditTests: XCTestCase {
 
     // MARK: - 되돌리기 값
 
+    func testUndoDoesNotReplaceReusedDeletedIDs() {
+        let plan = PlanRecord(title: "시험", span: TimeSpan(start: at(15), end: at(16)), categoryID: "activity")
+        let memo = ActionMemo(occurredAt: at(15), kind: .idea, text: "시험")
+        let actual = ActualRecord(planID: nil, title: "시험", categoryID: "work", startedAt: at(15), endedAt: at(16), source: .manual)
+        var before = TaptionDataSnapshot.empty
+        before.plans = [plan]
+        before.memos = [memo]
+        before.actuals = [actual]
+        let delta = AssistantEditDelta.difference(from: before, to: .empty, actualIDs: [actual.id])
+        var current = TaptionDataSnapshot.empty
+        current.plans = [plan]
+        current.plans[0].title = "새 일정"
+        XCTAssertNil(delta.undoing(in: current))
+        current = .empty
+        current.memos = [memo]
+        current.memos[0].text = "새 메모"
+        XCTAssertNil(delta.undoing(in: current))
+        current = .empty
+        current.actuals = [actual]
+        current.actuals[0].title = "새 기록"
+        XCTAssertNil(delta.undoing(in: current))
+        XCTAssertNotNil(delta.undoing(in: .empty))
+    }
+
+    func testLoggedUndoRestoresDeletedPlanOnlyOnceAcrossScreens() async throws {
+        let model = await bareModel(), store = defaults()
+        let file = AssistantCommandJournal(defaults: store).logFile
+        let plan = PlanRecord(title: "시험", span: TimeSpan(start: at(15), end: at(16)), categoryID: "activity")
+        var before = model.snapshot
+        before.plans.append(plan)
+        let delta = AssistantEditDelta.difference(from: before, to: model.snapshot, actualIDs: [])
+        let entry = AssistantLogEntry(commandID: "test", kind: .deleteSchedule, appliedAt: .now,
+                                      before: "시험", after: "", delta: delta)
+        AssistantActionLog.append([entry], to: file)
+        let copy = try XCTUnwrap(AssistantActionLog.load(from: file).first)
+        var stale = copy
+        stale.after = "다른 변경"
+        let mismatch = await AssistantActionLog.undo(stale, model: model, file: file, preferences: .test(store))
+        XCTAssertFalse(mismatch)
+        let first = Task { @MainActor in await AssistantActionLog.undo(copy, model: model, file: file, preferences: .test(store)) }
+        let second = Task { @MainActor in await AssistantActionLog.undo(copy, model: model, file: file, preferences: .test(store)) }
+        let results = await [first.value, second.value]
+        XCTAssertEqual(results.filter { $0 }.count, 1)
+        let again = await AssistantActionLog.undo(copy, model: model, file: file, preferences: .test(store))
+        XCTAssertFalse(again)
+        XCTAssertEqual(model.snapshot.plans.filter { $0.title == plan.title }.count, 1)
+        XCTAssertNotNil(AssistantActionLog.load(from: file).first?.undoneAt)
+    }
+
     func testUndoRestoresDeletedPlanUnderNewIDAndRefusesAfterLaterEdits() throws {
         let plan = PlanRecord(title: "치과", span: TimeSpan(start: at(15), end: at(16)), categoryID: "activity")
         let memo = ActionMemo(planID: plan.id, occurredAt: at(15), kind: .idea, text: "검진")
@@ -710,6 +759,34 @@ extension AssistantCommandEditTests {
         XCTAssertEqual(model.snapshot.memos.first { $0.id == memoID }?.text, "택배 기사 010-1234-5678 문 앞에 두기")
     }
 
+    func testExpenseUndoHonorsLaterDeletionAndReusedID() async throws {
+        let model = await emptyModel()
+        let preferences = AssistantPreferenceStore.test(defaults())
+        let book = preferences.ledger
+        let add = try operation("addExpense", ["amount": 4500, "title": "시험", "date": "2026-11-02", "time": "10:00"])
+        let result = await model.applyAssistantAction(add, preferences: preferences)
+        let original = try XCTUnwrap(result.ledgerEntry)
+        let edit = try operation("updateExpense", ["entryId": original.id.uuidString, "note": "변경"])
+        let edited = await model.applyAssistantAction(edit, preferences: preferences)
+        XCTAssertNil(edited.reason)
+        await book.delete(original.id)
+        let restored = await model.undoAssistantEntry(logEntry(edit, edited), preferences: preferences)
+        XCTAssertFalse(restored)
+        XCTAssertFalse(book.entries.contains { $0.id == original.id })
+
+        _ = await book.save(original)
+        let remove = try operation("updateExpense", ["entryId": original.id.uuidString, "delete": true])
+        let removed = await model.applyAssistantAction(remove, preferences: preferences)
+        XCTAssertNil(removed.reason)
+        var replacement = original
+        replacement.title = "다른 지출"
+        let saved = await book.save(replacement)
+        XCTAssertEqual(saved.id, original.id)
+        let overwritten = await model.undoAssistantEntry(logEntry(remove, removed), preferences: preferences)
+        XCTAssertFalse(overwritten)
+        XCTAssertEqual(book.entries.first { $0.id == saved.id }, saved)
+    }
+
     /// REV1117A02: 끝난 여행의 지출을 AI가 지우면 자동 정산 짝 기록도 다시 맞춘다.
     func testDeletingAnExpenseOfAnEndedTripResettlesIt() async throws {
         let model = await emptyModel()
@@ -942,6 +1019,19 @@ extension AssistantCommandEditTests {
         return model
     }
 
+    func testScheduleSummaryForNoteAndImportanceOnly() async throws {
+        let model = await bareModel()
+        let id = try XCTUnwrap(model.addPlan(title: "시험", categoryID: "activity", startAt: at(10), duration: 3600))
+        let store = AssistantPreferenceStore.test(defaults())
+        for change in [["important": true] as [String: Any], ["note": "sample-private"], ["note": "sample-revised"]] {
+            let action = try operation("updateSchedule", change.merging(["planId": id.uuidString]) { _, new in new })
+            let result = await model.applyAssistantAction(action, preferences: store)
+            XCTAssertNil(result.reason)
+            XCTAssertNotEqual(result.before, result.after)
+            XCTAssertFalse((result.before + result.after).contains("sample-"))
+        }
+    }
+
     func testSchedulesTakeCategoryImportantAndParentGoal() async throws {
         let store = defaults()
         let model = await bareModel()
@@ -1052,6 +1142,10 @@ extension AssistantCommandEditTests {
         ], store: store)
         XCTAssertNil(added.reason)
         let item = try XCTUnwrap(items().first)
+        XCTAssertTrue(TravelAIHighlight.shared.contains(trip: item.tripID, item: item.itemID))
+        XCTAssertFalse(TravelAIHighlight.shared.contains(trip: "other", item: item.itemID))
+        try await Task.sleep(for: .milliseconds(1350))
+        XCTAssertFalse(TravelAIHighlight.shared.contains(trip: item.tripID, item: item.itemID))
         XCTAssertEqual([item.tripID, item.title, item.kind, item.note ?? ""], ["trip-1", "저녁", "meal", "창가 자리"])
         XCTAssertEqual([item.start, item.end], [stamp("2026-12-01T19:00+09:00"), stamp("2026-12-01T20:00+09:00")])
         XCTAssertEqual(item.startOffsetSeconds, 32_400)

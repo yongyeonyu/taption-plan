@@ -1,3 +1,5 @@
+import TaptionPlanStore
+import TaptionPlanCore
 import Foundation
 import SwiftUI
 import UIKit
@@ -13,7 +15,26 @@ enum AgentSyncMode: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class AssistantLiveSync {
-    static let shared = AssistantLiveSync()
+    static let shared = AssistantLiveSync(editStore: .standard)
+    private static let recentKey = "assistantRecentTripEdits"
+    private let editStore: UserDefaults?
+
+    init(editStore: UserDefaults? = nil, now: Date = .now) {
+        self.editStore = editStore
+        guard let data = editStore?.data(forKey: Self.recentKey),
+              let stored = try? JSONDecoder().decode([EditedItem: Date].self, from: data) else { return }
+        recentItems = stored.filter { $0.value > now }
+        if stored.count != recentItems.count { saveRecentItems() }
+    }
+
+    private func saveRecentItems() {
+        guard let editStore else { return }
+        if recentItems.isEmpty {
+            editStore.removeObject(forKey: Self.recentKey)
+        } else if let data = try? JSONEncoder().encode(recentItems) {
+            editStore.set(data, forKey: Self.recentKey)
+        }
+    }
 
     nonisolated static let modeKey = "assistantLiveSyncMode"
     nonisolated static let oneStartedKey = "assistantLiveSyncOneAt"
@@ -84,7 +105,82 @@ final class AssistantLiveSync {
     }
     /// 같은 시트가 `onAppear`를 두 번 받거나 짝 없이 닫혀도 세는 값이 어긋나지 않게, 시트마다 하나의 id로 센다(REL1128A01).
     func beginEditing(_ id: UUID) { editors.insert(id) }
-    func endEditing(_ id: UUID) { editors.remove(id) }
+    func endEditing(_ id: UUID) {
+        if editors.remove(id) != nil { resumeDeferredIfNeeded() }
+    }
+
+    @ObservationIgnored private var heldForEdit = false
+    private(set) var retryAfterEdit = false
+
+    func deferForEdit() { heldForEdit = true }
+
+    private func resumeDeferredIfNeeded() {
+        guard heldForEdit, editors.isEmpty else { return }
+        heldForEdit = false
+        retryAfterEdit = true
+    }
+
+    struct EditedItem: Hashable, Codable {
+        let trip: String
+        let id: String
+        let parent: String?
+        let plan: UUID?
+
+        init(_ item: TravelTripItem) {
+            trip = item.tripID
+            id = item.itemID
+            parent = item.parentItemID
+            plan = item.planID
+        }
+
+        func matches(_ action: AssistantCommand.Action, plans: [PlanRecord]) -> Bool {
+            switch action {
+            case .deleteTrip(let target), .updateTrip(let target, _, _, _, _, _, _):
+                return trip == target
+            case .setTripItemStatus(let target, let item, _):
+                return trip == target && id == item
+            case .deleteSchedule(let target), .updateSchedule(let target, _, _, _, _, _):
+                guard let plan else { return false }
+                return AssistantPlanLookup.plan(target, in: plans)?.id == plan
+            case .operation(let parsed):
+                switch parsed.operation {
+                case let op as AssistantOperations.UpdateTripItem:
+                    return trip == op.tripID && id == op.itemID
+                case let op as AssistantOperations.DeleteTripItem:
+                    return trip == op.tripID && (id == op.itemID || parent == op.itemID)
+                case let op as AssistantOperations.ConfirmTripItem:
+                    return trip == op.tripID && id == op.itemID
+                case let op as AssistantOperations.SetTripItemPhoto:
+                    return (op.tripID == nil || trip == op.tripID) && id == op.itemID
+                default: return false
+                }
+            default: return false
+            }
+        }
+    }
+
+    enum Protection { case allow, wait, confirm }
+    @ObservationIgnored private var itemEditors: [UUID: EditedItem] = [:]
+    @ObservationIgnored private var recentItems: [EditedItem: Date] = [:]
+
+    func beginItemEdit(_ token: UUID, item: TravelTripItem) { itemEditors[token] = EditedItem(item) }
+    func endItemEdit(_ token: UUID) {
+        guard let item = itemEditors.removeValue(forKey: token),
+              !itemEditors.values.contains(item) else { return }
+        resumeDeferredIfNeeded()
+    }
+
+    func noteItemChange(_ item: TravelTripItem, now: Date = .now) {
+        recentItems = recentItems.filter { $0.value > now }
+        recentItems[EditedItem(item)] = now.addingTimeInterval(300)
+        saveRecentItems()
+    }
+
+    func protection(for action: AssistantCommand.Action, plans: [PlanRecord], now: Date = .now) -> Protection {
+        if editing > 0 || itemEditors.values.contains(where: { $0.matches(action, plans: plans) }) { return .wait }
+        if recentItems.contains(where: { $0.value > now && $0.key.matches(action, plans: plans) }) { return .confirm }
+        return .allow
+    }
 
     // MARK: 여행 계획 카드
 
@@ -146,7 +242,9 @@ final class AssistantLiveSync {
             if rerunRequested { rerunRequested = false; Task { @MainActor in await self.refresh(reason: .socket, language: language, hooks: hooks, now: .now) } }
         }
         let hooks = hooks ?? .live(language: language)
-        if editing > 0 && reason == .poll {
+        retryAfterEdit = false
+        if editing > 0 {
+            deferForEdit()
             noteDeferred(language: language)
             return
         }
@@ -154,7 +252,8 @@ final class AssistantLiveSync {
         if heavy { lastHeavyAt = now }
         refreshSequence &+= 1
         await hooks.commands(!heavy)
-        if screens["travel"] != nil { await hooks.plan() }
+        if editing > 0 { deferForEdit() }
+        else if screens["travel"] != nil { await hooks.plan() }
         record(failed: hooks.failed(), language: language, now: now)
     }
 
@@ -237,8 +336,14 @@ private struct AssistantEditingModifier: ViewModifier {
 
 extension View {
     /// 여행 화면: 열려 있는 동안 `/plan`도 같은 주기로 확인하고, 새 계획이 오면 카드를 띄운다.
+    @ViewBuilder
     func assistantLiveTravelScreen(language: MapHomeLanguage) -> some View {
+        #if DEBUG && targetEnvironment(simulator)
+        if TaptionPlanApp.isTravelBoardPreview { self }
+        else { modifier(AssistantLiveScreenModifier(screen: "travel", language: language)) }
+        #else
         modifier(AssistantLiveScreenModifier(screen: "travel", language: language))
+        #endif
     }
 
     /// 편집 시트: 열려 있는 동안 AI 명령 반영을 다음 주기로 미룬다.

@@ -328,6 +328,32 @@ final class MapStyleDefaultPolicyTests: XCTestCase {
             XCTAssertFalse(GoogleMapAvailability.initializeIfNeeded(), "키가 없으면 SDK를 켜지 않는다")
         }
     }
+
+    func testGoogleKeyRegistrationRejectsAndDoesNotRetry() {
+        var registration = GoogleMapKeyRegistration()
+        var attempts = 0
+        func reject(_ key: String) -> Bool {
+            attempts += 1
+            return false
+        }
+        XCTAssertFalse(registration.register(key: nil, using: reject))
+        XCTAssertEqual(attempts, 0)
+        XCTAssertFalse(registration.register(key: "synthetic", using: reject))
+        XCTAssertFalse(registration.register(key: "synthetic", using: reject))
+        XCTAssertEqual(attempts, 1)
+    }
+
+    func testGoogleKeyRegistrationAcceptsOnce() {
+        var registration = GoogleMapKeyRegistration()
+        var attempts = 0
+        func accept(_ key: String) -> Bool {
+            attempts += 1
+            return true
+        }
+        XCTAssertTrue(registration.register(key: "synthetic", using: accept))
+        XCTAssertTrue(registration.register(key: "synthetic", using: accept))
+        XCTAssertEqual(attempts, 1)
+    }
 }
 
 /// KRF1124A01: 카카오 지도에서 떨어진 같은 색 조각이 직선으로 이어지던 것.

@@ -173,12 +173,17 @@ struct TravelMapBaseMap: Sendable {
 
     private func path(_ parts: [Part], view: TravelMapGeoBox, viewport: TravelMapViewport, closes: Bool) -> CGPath {
         let path = CGMutablePath()
-        for part in parts where part.box.intersects(view) && part.points.count >= 2 {
-            path.move(to: viewport.point(longitude: part.points[0].x, latitude: part.points[0].y))
-            for point in part.points.dropFirst() {
-                path.addLine(to: viewport.point(longitude: point.x, latitude: point.y))
+        // 경계에서 육지의 꼭짓점마다 다른 세계로 넘어가지 않도록 도형 단위로 복사한다.
+        for shift in [-360.0, 0, 360, 720] {
+            let box = TravelMapGeoBox(west: view.west - shift, south: view.south, east: view.east - shift, north: view.north)
+            guard box.east >= -180, box.west <= 180 else { continue }
+            for part in parts where part.box.intersects(box) && part.points.count >= 2 {
+                path.move(to: viewport.unwrappedPoint(longitude: part.points[0].x + shift, latitude: part.points[0].y))
+                for point in part.points.dropFirst() {
+                    path.addLine(to: viewport.unwrappedPoint(longitude: point.x + shift, latitude: point.y))
+                }
+                if closes { path.closeSubpath() }
             }
-            if closes { path.closeSubpath() }
         }
         return path
     }
@@ -210,28 +215,46 @@ struct TravelMapViewport: Sendable {
         return CLLocationCoordinate2D(latitude: latitude, longitude: point.x * 360 - 180)
     }
 
+    /// 가장 넓은 빈 간격을 제외한다. 날짜 변경선을 넘으면 동쪽 끝은 180보다 크다.
+    static func longitudeRange(_ values: [Double]) -> (west: Double, east: Double)? {
+        guard let low = values.min(), let high = values.max() else { return nil }
+        guard high - low > 180 else { return (low, high) }
+        let sorted = values.sorted()
+        var gap = 360 + low - high
+        var bounds = (low, high)
+        for (a, b) in zip(sorted, sorted.dropFirst()) where b - a > gap {
+            gap = b - a
+            bounds = (b, a + 360)
+        }
+        return bounds
+    }
+
     /// 좌표를 모두 `content` 안에 담는 가장 가까운 화면.
     static func fit(_ coordinates: [CLLocationCoordinate2D], content: CGRect, size: CGSize) -> TravelMapViewport {
-        let points = coordinates.map { mercator(longitude: $0.longitude, latitude: $0.latitude) }
-        guard let first = points.first else {
+        let valid = coordinates.filter { CLLocationCoordinate2DIsValid($0) }
+        guard let bounds = longitudeRange(valid.map(\.longitude)),
+              let south = valid.map(\.latitude).min(), let north = valid.map(\.latitude).max() else {
             return TravelMapViewport(size: size, center: CGPoint(x: 0.5, y: 0.5), scale: Double(content.width), anchor: CGPoint(x: content.midX, y: content.midY))
         }
-        var minX = first.x, maxX = first.x, minY = first.y, maxY = first.y
-        for point in points {
-            minX = min(minX, point.x); maxX = max(maxX, point.x)
-            minY = min(minY, point.y); maxY = max(maxY, point.y)
-        }
+        let minX = (bounds.west + 180) / 360, maxX = (bounds.east + 180) / 360
+        let minY = mercator(longitude: 0, latitude: north).y
+        let maxY = mercator(longitude: 0, latitude: south).y
         let center = CGPoint(x: (minX + maxX) / 2, y: (minY + maxY) / 2)
         let latitude = coordinate(mercator: center).latitude * .pi / 180
         let minimumSpan = minimumSpanMeters / (earthCircumference * max(0.05, cos(latitude)))
         let spanX = max(Double(maxX - minX), minimumSpan) * (1 + 2 * paddingRatio)
         let spanY = max(Double(maxY - minY), minimumSpan) * (1 + 2 * paddingRatio)
         // 세계 한 바퀴(메르카토르 1단위)보다 멀리 물러나지 않는다.
-        let scale = max(Double(content.width), min(Double(content.width) / spanX, Double(content.height) / spanY))
+        let scale = max(Double(min(content.width, content.height)), min(Double(content.width) / spanX, Double(content.height) / spanY))
         return TravelMapViewport(size: size, center: center, scale: scale, anchor: CGPoint(x: content.midX, y: content.midY))
     }
 
     func point(longitude: Double, latitude: Double) -> CGPoint {
+        let turns = (center.x - (longitude + 180) / 360).rounded()
+        return unwrappedPoint(longitude: longitude + turns * 360, latitude: latitude)
+    }
+
+    fileprivate func unwrappedPoint(longitude: Double, latitude: Double) -> CGPoint {
         let value = Self.mercator(longitude: longitude, latitude: latitude)
         return CGPoint(x: anchor.x + (value.x - center.x) * scale, y: anchor.y + (value.y - center.y) * scale)
     }

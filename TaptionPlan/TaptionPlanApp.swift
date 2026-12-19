@@ -32,12 +32,31 @@ private final class TaptionBackgroundTaskBox: @unchecked Sendable {
 
 @main
 struct TaptionPlanApp: App {
+    #if DEBUG
+    // 앱 프로세스에 시험 번들을 주입하는 단위 시험에만 적용한다. UI 시험의 앱은 정상 실행한다.
+    static let isSeasonLocalPreview = ProcessInfo.processInfo.arguments.contains("-seasonLocalPreview")
+    static let isTravelBoardPreview = ProcessInfo.processInfo.arguments.contains("-travelBoardPreview")
+        || ProcessInfo.processInfo.arguments.contains("-travelLongTitlePreview")
+        || ProcessInfo.processInfo.arguments.contains("-travelCoursePreview")
+    static let isTravelCoursePreview = ProcessInfo.processInfo.arguments.contains("-travelCoursePreview")
+    static let isolatesPreview = isSeasonLocalPreview || isTravelBoardPreview
+
+    static let hostsUnitTests: Bool = {
+        let environment = ProcessInfo.processInfo.environment
+        if let path = environment["XCTestBundlePath"], path.hasSuffix("TaptionPlanTests.xctest") { return true }
+        return environment["XCTestConfigurationFilePath"] != nil && NSClassFromString("XCTestCase") != nil
+    }()
+    #endif
+
     @UIApplicationDelegateAdaptor(TaptionPlanAppDelegate.self)
     private var appDelegate
 
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        if Self.hostsUnitTests || Self.isolatesPreview { return }
+        #endif
         #if DEBUG || BENCH
         MapHomePerfBench.stage("app_init")
         #endif
@@ -61,7 +80,51 @@ struct TaptionPlanApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-demoDay") {
+            if Self.hostsUnitTests {
+                Color.clear
+            } else if Self.isSeasonLocalPreview {
+                #if targetEnvironment(simulator)
+                SeasonPackLocalPreview()
+                #else
+                AppShellView()
+                #endif
+            } else if Self.isTravelBoardPreview {
+                #if targetEnvironment(simulator)
+                TaptionFontRoot { TravelBoardPreview() }
+                #else
+                AppShellView()
+                #endif
+            } else if ProcessInfo.processInfo.arguments.contains("-ledgerRetryPreview") {
+                #if targetEnvironment(simulator)
+                LedgerRetryPreview()
+                #else
+                AppShellView()
+                #endif
+            } else if ProcessInfo.processInfo.arguments.contains("-bubbleRestartPreview") {
+                #if targetEnvironment(simulator)
+                BubbleRestartPreview()
+                #else
+                AppShellView()
+                #endif
+            } else if ProcessInfo.processInfo.arguments.contains("-tripPackPreview") {
+                #if targetEnvironment(simulator)
+                TaptionFontRoot { TripPackPreview() }
+                #else
+                AppShellView()
+                #endif
+            } else if ProcessInfo.processInfo.arguments.contains("-tripReviewRestartPreview") {
+                #if targetEnvironment(simulator)
+                TaptionFontRoot { TripReviewRestartPreview() }
+                #else
+                AppShellView()
+                #endif
+            } else if ProcessInfo.processInfo.arguments.contains("-visitChatPreview") {
+                #if targetEnvironment(simulator)
+                TaptionFontRoot { VisitChatPreview() }
+                #else
+                AppShellView()
+                #endif
+            } else if ProcessInfo.processInfo.arguments.contains("-demoDay") {
                 #if targetEnvironment(simulator)
                 if let day = SimulatorDay.active { TaptionFontRoot { SimulatorDayHost(day) } }
                 #else
@@ -124,6 +187,12 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-todayCardPreview") {
                 // 여행 오늘 카드·돈 줄 모양 확인용(DSN1201A06, Debug 전용). 지어낸 하루를 보인다.
                 TaptionFontRoot { TravelTodayCardPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-ledgerTransitCardPreview") {
+                #if targetEnvironment(simulator)
+                TaptionFontRoot { LedgerTransitCardPreviewHost() }
+                #else
+                AppShellView()
+                #endif
             } else if ProcessInfo.processInfo.arguments.contains("-ledgerTripPreview") {
                 // 여행 장부 모양 확인용(DSN1201A07, Debug 전용). 이 시뮬레이터 시험용 장부의 첫 여행.
                 TaptionFontRoot { LedgerTripPreviewHost() }
@@ -204,6 +273,9 @@ struct TaptionPlanApp: App {
             #endif
         }
         .onChange(of: scenePhase) { _, phase in
+            #if DEBUG
+            guard !Self.hostsUnitTests, !Self.isolatesPreview else { return }
+            #endif
             // 앱이 백그라운드로 가거나 꺼질 때 현재 설정을 파일에 적는다.
             if phase == .background || phase == .inactive { AppSettingsFile.save() }
             // 하루 카드 1시간 전 창이면 연결된 AI에게 말풍선을 맡긴다(DCB1116A01).
@@ -400,6 +472,9 @@ final class TaptionPlanAppDelegate:
         didFinishLaunchingWithOptions launchOptions:
             [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        #if DEBUG
+        if TaptionPlanApp.hostsUnitTests || TaptionPlanApp.isolatesPreview { return true }
+        #endif
         let session = TaptionPlanDiagnosticsSession.begin()
         TaptionPlanSystemDiagnostics.shared.start()
         if session.previousSessionWasUnfinished == true {
@@ -664,6 +739,40 @@ private struct FlightDraftPreviewHost: View {
                     try? await Task.sleep(for: .seconds(1))
                     FlightAlertCenter.shared.offer(Self.draft)
                 }
+        }
+    }
+}
+#endif
+
+#if DEBUG && targetEnvironment(simulator)
+import TaptionPlanStore
+
+private struct LedgerRetryPreview: View {
+    @State private var status = "준비 중"
+
+    var body: some View {
+        Text(status).task {
+            let process = ProcessInfo.processInfo
+            guard let raw = process.environment["LEDGER_RUN_ID"], let id = UUID(uuidString: raw),
+                  let defaults = UserDefaults(suiteName: "ledger.retry." + id.uuidString) else { return }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(id.uuidString, isDirectory: true)
+            let retry = folder.appendingPathComponent("pending", isDirectory: true)
+            do {
+                if process.arguments.contains("-stageLedgerFailure") {
+                    let book = LedgerBook(retryDirectory: retry, store: { nil }, defaults: defaults)
+                    await book.save(LedgerEntry(id: id, occurredAt: .now, amount: 1200, amountKRW: 1200, title: "시험"))
+                    guard book.unsavedCount == 1 else { return }
+                    status = "복구 대기"
+                } else {
+                    let store = try TaptionStoreV2(url: folder.appendingPathComponent("fixture.sqlite"))
+                    let book = LedgerBook(retryDirectory: retry, store: { store }, defaults: defaults)
+                    await book.load()
+                    guard book.unsavedCount == 0, book.entries.map(\.id) == [id], book.entries.first?.amount == 1200 else { return }
+                    let pending = try Data(contentsOf: retry.appendingPathComponent("v1-initial.json"))
+                    guard pending == Data("[]".utf8) else { return }
+                    status = "한 건 복구 확인"
+                }
+            } catch { status = "복구 실패" }
         }
     }
 }

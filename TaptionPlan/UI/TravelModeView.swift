@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import TaptionPlanStore
 
@@ -10,6 +11,7 @@ struct TravelModeView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var camera = TravelGlobeCamera(longitude: 127, latitude: 28, radius: 140)
     @State private var flight: TravelGlobeFlight?
     @State private var flightStart = Date.distantPast
@@ -71,14 +73,16 @@ struct TravelModeView: View {
     /// 계획표와 시간 막대가 함께 보는 날(`YYYY-MM-DD`). nil이면 여행 중엔 오늘, 아니면 첫날.
     @State private var planDayKey: String?
     /// 인터넷이 없고 타일 캐시도 없거나 지도 로드가 실패하면 오픈맵 대신 경계 그림을 보인다(TVS1112A01).
-    @State private var streetMapFailed = false
-    @State private var isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
+    @State private var connectivity = TravelMapConnectivity(online: OfflineVectorNetworkStatus.shared.current.isOnline)
 
     private var usesBoundaryMapFallback: Bool {
-        TravelStreetMap.shouldUseBoundaryFallback(
-            isOnline: isNetworkOnline,
+        #if DEBUG && targetEnvironment(simulator)
+        if TaptionPlanApp.isTravelBoardPreview { return true }
+        #endif
+        return TravelStreetMap.shouldUseBoundaryFallback(
+            isOnline: connectivity.online,
             hasCachedTileJSON: OfflineVectorTileStore.shared.shouldServe(OfflineVectorResources.tileJSONURL, isOnline: false),
-            didFailLoadingMap: streetMapFailed
+            didFailLoadingMap: connectivity.loadFailed
         )
     }
 
@@ -91,6 +95,22 @@ struct TravelModeView: View {
     private var restRadius: Double { Double(min(viewSize.width, viewSize.height)) * 0.38 }
 
     var body: some View {
+        #if DEBUG && targetEnvironment(simulator)
+        if TripPackPreview.enabled {
+            List {
+                Button("곳 더하기") { courseAdding = model.travelTripEntries().first }
+                ForEach((model.settings.travelTripItems ?? []).sorted { $0.start < $1.start }, id: \.itemID) { item in
+                    Text(item.title + " · " + (item.packRef?.itemID ?? "예약"))
+                }
+            }
+            .sheet(item: $courseAdding) { coursePicker($0) }
+        } else { travelContent }
+        #else
+        travelContent
+        #endif
+    }
+
+    @ViewBuilder private var travelContent: some View {
         let entries = self.entries
         let focused = entries.first { $0.id == (openedID ?? flyingID ?? focusedID) }
         let destination = focused.map { TravelModeDestination(trip: $0.trip, stops: model.settings.travelPlanStops) }
@@ -114,12 +134,16 @@ struct TravelModeView: View {
             // 크기를 먼저 넣고 다음 차례에 들어가야, 패드에서도 그 화면 크기로 지구본을 잡는다.
             .onAppear {
                 viewSize = proxy.size
-                isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
+                connectivity.update(online: OfflineVectorNetworkStatus.shared.current.isOnline)
                 Task { @MainActor in enter(entries) }
             }
+            .onReceive(NotificationCenter.default.publisher(for: OfflineVectorNetworkStatus.connectivityChanged)) { _ in
+                Task { @MainActor in
+                    connectivity.update(online: OfflineVectorNetworkStatus.shared.current.isOnline)
+                }
+            }
             .onChange(of: openedID) { _, _ in
-                isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
-                streetMapFailed = false
+                connectivity.update(online: OfflineVectorNetworkStatus.shared.current.isOnline, failure: false)
             }
             .onChange(of: proxy.size) { _, size in
                 viewSize = size
@@ -233,11 +257,7 @@ struct TravelModeView: View {
                 stops: model.settings.travelPlanStops, items: model.settings.travelTripItems ?? [], trips: model.settings.travelTrips ?? []
             ))
         }
-        .sheet(item: $courseAdding) { entry in
-            TravelPlacePicker(language: language, query: "", anchor: TravelModeDestination(trip: entry.trip, stops: model.settings.travelPlanStops).point, onPick: { _ in }) {
-                addCourseStop(entry, name: $0, place: $1, kind: $2)
-            }
-        }
+        .sheet(item: $courseAdding) { coursePicker($0) }
         .sheet(isPresented: $isImportPresented, onDismiss: { importTrip = nil }) {
             MapHomeTripImportSheet(model: model, language: language, initialText: importText, contextTrip: importTrip) { openImported($0) }
                 .assistantLiveEditing()
@@ -248,8 +268,8 @@ struct TravelModeView: View {
         .sheet(item: $composerTrip) { entry in
             let plan = table(entry)
             TravelComposerSheet(language: language, isPast: entry.state == .past,
-                                replan: TravelReplanRequest(blocks: plan.blocks, now: plan.nowMinute)) {
-                sendToAI(entry, text: $0)
+                                replan: TravelReplanRequest(blocks: plan.blocks, now: plan.nowMinute, travelMinutes: routes.minutes)) {
+                sendToAI(entry, text: $0, replan: $1)
             }
         }
         .sheet(item: $flightTrip) { trip in
@@ -279,6 +299,17 @@ struct TravelModeView: View {
 
     // MARK: 움직임
 
+    private func coursePicker(_ entry: TravelTripDirectory.Entry) -> some View {
+        TravelPlacePicker(language: language, query: "", anchor: TravelModeDestination(trip: entry.trip, stops: model.settings.travelPlanStops).point, onPick: { _ in }, onAdd: {
+            addCourseStop(entry, name: $0, place: $1, kind: $2)
+        }, packSlot: { kinds in
+            let day = table(entry)
+            return TripPackSlot.assemble(day: dayKey(entry), kinds: kinds, blocks: day.blocks, now: day.nowMinute)
+        }, onPack: { placements, slots in
+            await applyPack(entry, placements: placements, slots: slots)
+        })
+    }
+
     private func today() -> String {
         let parts = Calendar.autoupdatingCurrent.dateComponents([.year, .month, .day], from: .now)
         return TravelTripDay.string(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1)
@@ -298,6 +329,9 @@ struct TravelModeView: View {
         // 일상에서 보던 날이 그 여행 기간이면 계획표도 그날로 연다.
         if dayKey >= target.trip.startDay, dayKey <= target.trip.endDay { planDayKey = dayKey }
         openedID = target.id
+        #if DEBUG && targetEnvironment(simulator)
+        if TaptionPlanApp.isTravelCoursePreview { isPlanUp = true }
+        #endif
     }
 
     /// 가져온 계획의 첫날을 품은 여행을 그날로 연다.
@@ -441,8 +475,8 @@ struct TravelModeView: View {
             onSelect: { selectPin(entry, itemID: $0) }, isCourse: isCourse, onLongPress: { addEntry(entry, at: $0) },
             companions: TripLiveLocationService.shared.marks(tripID: entry.id, language: language),
             onLoadFailureChanged: { failed in
-                isNetworkOnline = OfflineVectorNetworkStatus.shared.current.isOnline
-                if streetMapFailed != failed { streetMapFailed = failed }
+                guard openedID == entry.id else { return }
+                connectivity.update(online: OfflineVectorNetworkStatus.shared.current.isOnline, failure: failed)
             }
         )
     }
@@ -607,37 +641,6 @@ struct TravelModeView: View {
         camera.radius = restRadius
     }
 
-    private func highlight(_ destination: TravelModeDestination?) -> Set<String> {
-        guard let destination else { return [] }
-        if let province = destination.province { return [province.code] }
-        return destination.country.map { [$0.code] } ?? []
-    }
-
-    private func pins(_ destination: TravelModeDestination?) -> [TravelGlobeRenderer.Pin] {
-        (destination?.stops ?? []).enumerated().map { .init(longitude: $1.longitude, latitude: $1.latitude, label: "\($0 + 1)", id: $1.itemID ?? "") }
-    }
-
-    // MARK: 글
-
-    private func tag(_ entry: TravelTripDirectory.Entry) -> String {
-        switch entry.state {
-        case .active: language.text("여행 중", "On trip")
-        case .upcoming: "D-\(entry.daysUntilStart ?? 0)"
-        case .past: language.text("지난 여행", "Past")
-        case .someday: language.text("언젠가", "Someday")
-        }
-    }
-
-    private func length(_ entry: TravelTripDirectory.Entry) -> String {
-        entry.isDayTrip
-            ? language.text("당일", "Day trip")
-            : language.text("\(entry.nights)박 \(entry.dayCount)일", "\(entry.nights) nights, \(entry.dayCount) days")
-    }
-
-    private func title(_ entry: TravelTripDirectory.Entry) -> String {
-        entry.trip.title.isEmpty ? language.text("이름 없는 여행", "Untitled trip") : entry.trip.title
-    }
-
     // MARK: 지구본 화면
 
     private func cardColumn(_ entries: [TravelTripDirectory.Entry]) -> some View {
@@ -691,10 +694,11 @@ struct TravelModeView: View {
                 .foregroundStyle(TravelInk.land)
                 .padding(.leading, 9)
                 .padding(.trailing, 34)
-                .frame(height: 26)
+                .padding(.vertical, 5)
+                .frame(minHeight: 26)
                 .background(flagColor.opacity(entry.state == .past ? 0.6 : 1))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title(entry)).font(.subheadline.weight(.medium)).lineLimit(1)
+                    Text(title(entry)).font(.taptionStyle(.subheadline, weight: .medium)).lineLimit(2)
                     Text(length(entry)).font(.caption).opacity(0.8)
                     TripShareMemberBadge(tripID: entry.id, language: language)
                     if let money = book.trip(entry.id).map({ TravelPlanSpend.headline(LedgerTripMath.sheet($0, entries: book.entries)) }) {
@@ -708,9 +712,9 @@ struct TravelModeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(width: 220)
-            .background(Color.white)
+            .background(TravelInk.planTint)
             .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium))
-            .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium).stroke(entry.id == (flyingID ?? focusedID) ? flagColor : .clear, lineWidth: 2.5) }
+            .overlay { RoundedRectangle(cornerRadius: TaptionCorner.medium).stroke(entry.id == (flyingID ?? focusedID) ? flagColor : TravelInk.border, lineWidth: entry.id == (flyingID ?? focusedID) ? 2.5 : TaptionBorder.width) }
             }
         }
         .buttonStyle(.plain)
@@ -751,7 +755,10 @@ struct TravelModeView: View {
 
     /// 여행을 고르면 두 단추로 바로 들어간다(TPB1114A01): 왼쪽 카드(코스), 오른쪽 상세(계획표). 아니면 새 여행·당일치기.
     private func globeFooter(_ entry: TravelTripDirectory.Entry?) -> some View {
-        HStack(spacing: 10) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             if let entry {
                 footerButton("rectangle.stack", language.text("카드로 짜기", "Plan with cards")) { enterPlan(entry, course: true) }
                 footerButton("tablecells", language.text("상세로 짜기", "Plan in detail")) { enterPlan(entry, course: false) }
@@ -794,16 +801,6 @@ struct TravelModeView: View {
         focusedID = entry.id
         openedID = entry.id
         withAnimation(.snappy(duration: 0.25)) { isPlanUp = true }
-    }
-
-    private func footerButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(label, systemImage: symbol).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity).frame(height: TaptionControl.primary)
-                .background(TravelInk.panel, in: Capsule())
-                .overlay { Capsule().stroke(TravelInk.border, lineWidth: TaptionBorder.width) }
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(TravelInk.plan)
     }
 
     // MARK: 여행 화면 뼈대
@@ -888,11 +885,6 @@ struct TravelModeView: View {
         ]
     }
 
-    /// 보낼 일정이 하나라도 있는지(계획표 보내기 단추).
-    private func planSheetHasRows(_ entry: TravelTripDirectory.Entry) -> Bool {
-        (model.settings.travelTripItems ?? []).contains { $0.tripID == entry.id }
-    }
-
     /// 맨 위 돈 표시줄(TRP1215A01, U10 지갑): 메인 금액 + 여행지 통화 현금 + 카드 잔액(+N).
     private func moneyBar(_ entry: TravelTripDirectory.Entry) -> some View {
         // 계획표가 올라와 있으면 재생 헤드의 시각까지 쓴 돈을 보인다(Trip과 같게).
@@ -919,9 +911,11 @@ struct TravelModeView: View {
     }
 
     /// 입력줄의 글을 연결한 AI의 할 일로 올린다. 좌표는 싣지 않고 여행 번호와 보던 날만 붙인다.
-    private func sendToAI(_ entry: TravelTripDirectory.Entry, text: String) -> Bool {
+    private func sendToAI(_ entry: TravelTripDirectory.Entry, text: String, replan: [String: String]?) -> Bool {
         let day = dayDate(dayKey(entry)).addingTimeInterval(12 * 3_600)
-        guard AITaskQueue.enqueue(.other, text: text, day: day, context: ["tripId": entry.id]) else { return false }
+        var context = replan ?? [:]
+        context["tripId"] = entry.id
+        guard AITaskQueue.enqueue(replan == nil ? .other : .replan, text: text, day: day, context: context) else { return false }
         composerSentTripID = entry.id
         return true
     }
@@ -951,6 +945,34 @@ struct TravelModeView: View {
     }
 
     /// 코스에서 곳 더하기(TVV1113A01 C2): 편집기를 거치지 않고 그날 코스 끝에 붙인다. 시각은 앱이 잡는다.
+    private func applyPack(_ entry: TravelTripDirectory.Entry, placements: [TripPackPlacement], slots: [TripPackSlot]) async -> Int {
+        guard placements.count == slots.count else { return 0 }
+        let shared = model.isSharedTrip(entry.id)
+        return await TripPackSlot.apply(slots, current: { index in
+            let key = dayKey(entry)
+            guard key == slots[index].day, shared == model.isSharedTrip(entry.id) else { return nil }
+            let day = makeTable(entry, dayKey: key, now: .now)
+            let previous = index == 0 ? nil : slots[index - 1]
+            let cursor = previous.map { max($0.start + $0.duration, day.nowMinute ?? 0) } ?? day.nowMinute
+            return TripPackSlot.assemble(day: key, kinds: placements[index...].map(\.kind), blocks: day.blocks, now: cursor)
+        }, save: { index in
+            let pack = placements[index], slot = slots[index]
+            guard let kind = TripImportItem.Kind(rawValue: pack.kind) else { return false }
+            let offset = TravelTimeZones.offset(trip: entry.trip, items: model.settings.travelTripItems ?? [], dayKey: slot.day, minute: slot.start)
+            let start = TravelQuickEntrySheet.date(dayKey: slot.day, minute: slot.start, offsetSeconds: offset)
+            guard let id = await TripSharePlanEditor.addItem(
+                model: model, tripID: entry.id, kind: kind, title: pack.title, start: start,
+                end: start.addingTimeInterval(TimeInterval(slot.duration * 60)), offsetSeconds: offset,
+                place: pack.place, note: pack.note, pack: pack
+            ) else { return false }
+            if let added = model.settings.travelTripItems?.first(where: { $0.tripID == entry.id && $0.itemID == id }) {
+                planHistory.record(.existence(added, place: pack.place, exists: true))
+            }
+            playMinute = slot.start
+            return true
+        })
+    }
+
     private func addCourseStop(_ entry: TravelTripDirectory.Entry, name: String, place: TravelItemPlace?, kind: String) {
         let key = dayKey(entry), table = table(entry), kind = TripImportItem.Kind(rawValue: kind) ?? .sight
         let slot = TravelCoursePlanner.nextSlot(blocks: table.blocks, kind: kind.rawValue, nowMinute: table.nowMinute)
@@ -961,7 +983,7 @@ struct TravelModeView: View {
             Task {
                 guard let id = await TripSharePlanEditor.addItem(
                     model: model, tripID: entry.id, kind: kind, title: name, start: start, end: start.addingTimeInterval(TimeInterval(slot.duration * 60)),
-                    offsetSeconds: offset, place: place
+                    offsetSeconds: offset, place: place, note: ""
                 ), let added = (model.settings.travelTripItems ?? []).first(where: { $0.tripID == entry.id && $0.itemID == id }) else { return }
                 planHistory.record(.existence(added, place: place, exists: true))
                 playMinute = slot.start
@@ -1030,12 +1052,10 @@ struct TravelModeView: View {
                         playMinute: currentPlayMinute(entry), photos: model.photoService, selectedID: $planSelectedID,
                         onScrub: { playMinute = $0 }, onEdit: { editEntry(entry, itemID: $0.id) }, onAddStop: { courseAdding = entry }, onAddDetail: { addEntry(entry, detailOf: $0) },
                         onReorder: { step in shareEdit(entry, .reorder(dayKey: dayKey(entry))) { Task { if await TripSharePlanEditor.applyStep(model: model, step) { planHistory.record(step) } } } }, onDelete: { deleteEntry(entry, itemID: $0.id) },
-                        placePhotos: placePhotos.photos, dayKey: dayKey(entry)
+                        placePhotos: placePhotos.photos, dayKey: dayKey(entry),
+                        photoStore: placePhotos, photoTripID: entry.id, photoStops: model.settings.travelPlanStops
                     )
-                    .task(id: "\(entry.id)|\(model.settings.travelPlanStops.count)") {
-                        // 위키백과 사진은 늘 받는다(WPA1114A01, 대표 지시: 메뉴 스위치 없앰). 연락처가 없으면 가게 안에서 받지 않는다.
-                        await placePhotos.load(TravelPlacePhotoStore.Place.places(tripID: entry.id, stops: model.settings.travelPlanStops), tripID: entry.id)
-                    }
+                    .id(entry.id)
                     .frame(height: planDragHeight ?? tableHeight)
                 } else {
                 TravelPlanTable(

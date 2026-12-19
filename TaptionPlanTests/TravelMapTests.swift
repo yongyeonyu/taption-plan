@@ -1,9 +1,48 @@
+import TaptionPlanStore
 import CoreLocation
 import XCTest
 @testable import TaptionPlan
 
 /// TRV1108A01: 도시 여행 지도 — 도시 뽑기·구간 수단·직접 입력·바탕 지도 투영·시간표.
 final class TravelMapTests: XCTestCase {
+    func testDatelinePlayback() throws {
+        for sign in [1.0, -1.0] {
+            let x = sign * 179
+            let stops = [TravelPlayhead.Stop(id: "a", startMinute: 0, endMinute: 10, longitude: x, latitude: 0),
+                         TravelPlayhead.Stop(id: "b", startMinute: 30, endMinute: 40, longitude: -x, latitude: 0)]
+            let spot = try XCTUnwrap(TravelPlayhead.position(at: 20, stops: stops))
+            XCTAssertEqual(abs(spot.longitude), 180)
+            XCTAssertEqual(spot.facesEast, sign > 0)
+            let path = try XCTUnwrap(TravelPlayhead.along([SIMD2(x, 0), SIMD2(-x, 0)], t: 0.75))
+            XCTAssertEqual(path.point.x, -179.5 * sign)
+            XCTAssertEqual(path.facesEast, sign > 0)
+        }
+    }
+
+    @MainActor func testDatelineAndPolarBounds() throws {
+        let frame = CGRect(x: 0, y: 0, width: 800, height: 400)
+        let points = [179.0, -179].map { CLLocationCoordinate2D(latitude: 0, longitude: $0) }
+        let view = TravelMapViewport.fit(points, content: frame, size: frame.size)
+        XCTAssertGreaterThan(view.scale, 10 * frame.width)
+        XCTAssertLessThan(view.point(points[0]).x, view.point(points[1]).x)
+        let poles = [-90.0, 90].map { CLLocationCoordinate2D(latitude: $0, longitude: 0) }
+        let polar = TravelMapViewport.fit(poles, content: frame, size: frame.size)
+        XCTAssertTrue(poles.allSatisfy { frame.contains(polar.point($0)) })
+        let box = try XCTUnwrap(TravelStreetMap.bounds(points.map { .init(longitude: $0.longitude, latitude: 90, label: "") }))
+        XCTAssertLessThan(box.east - box.west, 3)
+        XCTAssertLessThan(box.south, box.north)
+        XCTAssertEqual(box.north, 85)
+        XCTAssertEqual(TravelStreetMap.routeParts([SIMD2(179, 0), SIMD2(-179, 2)]),
+                       [[SIMD2(179, 0), SIMD2(180, 1)], [SIMD2(-180, 1), SIMD2(-179, 2)]])
+    }
+
+    func testDatelineAndPolarCityLookup() {
+        let cities = TravelMapCityCatalog(tsv: "A\t가\t0\t-179.9\t100\nB\t나\t89.9\t90\t100")
+        XCTAssertEqual(cities.nearest(latitude: 0, longitude: 179.9)?.englishName, "A")
+        XCTAssertEqual(cities.nearest(latitude: 89.9, longitude: 0)?.englishName, "B")
+        XCTAssertNil(cities.nearest(latitude: .nan, longitude: 0))
+    }
+
     private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
     private let catalog = TravelMapCityCatalog.bundled
 
@@ -225,6 +264,9 @@ final class TravelMapTests: XCTestCase {
     }
 
     func testLongTripIsCappedAtMaximumLength() {
+        for count in 1...366 {
+            XCTAssertLessThanOrEqual(TravelMapVideoPlan(legCount: count).frameCount(fps: 30), 900)
+        }
         let plan = TravelMapVideoPlan(legCount: 60)
         XCTAssertEqual(plan.totalSeconds, TravelMapVideoPlan.maximumSeconds, accuracy: 1e-9)
         XCTAssertLessThan(plan.legSeconds, TravelMapVideoPlan.legSeconds)

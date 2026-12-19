@@ -579,7 +579,8 @@ struct TravelQuickEntrySheet: View {
     }
 
     private var suggestions: [String] {
-        isEditing ? [] : Self.suggestions(
+        guard !isEditing || kind == .transfer else { return [] }
+        return Self.suggestions(
             items: model.settings.travelTripItems ?? [], tripID: target.tripID, kind: kind, typed: text, vehicles: TravelPlanSpend.vehicles(language)
         )
     }

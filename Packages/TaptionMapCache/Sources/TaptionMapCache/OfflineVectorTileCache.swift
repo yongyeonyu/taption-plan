@@ -28,6 +28,7 @@ public protocol OfflineVectorNetworkPathProviding: Sendable {
 
 public final class OfflineVectorNetworkStatus: OfflineVectorNetworkPathProviding {
     public static let shared = OfflineVectorNetworkStatus()
+    public static let connectivityChanged = Notification.Name("OfflineVectorNetworkStatus.connectivityChanged")
 
     private let path = Mutex(OfflineVectorNetworkPath.unknown)
     private let monitor = NWPathMonitor()
@@ -41,7 +42,15 @@ public final class OfflineVectorNetworkStatus: OfflineVectorNetworkPathProviding
                 isExpensive: update.isExpensive,
                 isConstrained: update.isConstrained
             )
-            self?.path.withLock { $0 = next }
+            guard let self else { return }
+            let changed = self.path.withLock { current in
+                let changed = current.isOnline != next.isOnline
+                current = next
+                return changed
+            }
+            if changed {
+                NotificationCenter.default.post(name: Self.connectivityChanged, object: nil)
+            }
         }
         monitor.start(queue: DispatchQueue(label: "OfflineVectorNetworkStatus"))
     }

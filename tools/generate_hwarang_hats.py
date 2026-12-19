@@ -328,11 +328,17 @@ def write_styles():
     with open(STYLES, "w") as f:
         f.write("\n".join(lines))
 
+def hat_bodies():
+    bodies = {k: HATS[k] + S(HAT_LAYERS[k]) for k in HAT_IDS}
+    # 왼쪽을 보는 프레임은 몸 전체가 뒤집힌다. 모자 챙은 그대로 두고 글자만 미리 반전한다.
+    bodies["kr.namsan.left"] = bodies["kr.namsan"].replace("M27 38V29l10 9V29", "M37 38V29l-10 9V29")
+    return bodies
+
 if __name__ == "__main__":
     assert len(HATS) == 52, len(HATS)
     assert len(HAT_IDS) == 17 and len(SCARVES) == 17 and len(RIBBONS) == 18
     assert set(HATS) == set(HAT_IDS) | set(SCARVES) | set(RIBBONS), "모든 랜드마크가 한 종류씩 가져야 한다"
-    write_group("Hats", "Hat_", {k: HATS[k].replace("</g>", "", 0) + S(HAT_LAYERS[k]) for k in HAT_IDS})
+    write_group("Hats", "Hat_", hat_bodies())
     write_group("Scarves", "Scarf_", {k: scarf(v) for k, v in SCARVES.items()})
     write_group("Ribbons", "Ribbon_", {k: ribbon(v) for k, v in RIBBONS.items()})
     write_styles()

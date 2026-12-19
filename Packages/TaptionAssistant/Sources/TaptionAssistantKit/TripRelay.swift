@@ -5,6 +5,18 @@ import Security
 /// 여행 계획 중계(TRP1110A04). AI 비서가 server/trip-relay로 보낸 계획을 앱을 열 때 가져온다.
 /// 연동 키는 기기 키체인에만 두고, 서버는 키의 해시만 안다. 서버 주소가 없으면 기능을 숨긴다.
 public enum TripRelay {
+    /// 중계 본문과 인증 정보를 공용 캐시·쿠키 저장소에 남기지 않는다.
+    public static let relaySession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        return URLSession(configuration: configuration)
+    }()
+    public static let responseLimit = 8 * 1024 * 1024
+
     private static let service = "com.taption.plan.triprelay"
     private static let account = "relay-key"
 
@@ -66,13 +78,13 @@ public enum TripRelay {
     private static let lastReceivedKey = "tripRelayLastReceivedHash"
 
     /// 도착한 계획을 받는다. 없으면 nil. 반영하기 전에는 서버에서 지우지 않는다.
-    public static func fetch(session: URLSession = .shared) async -> String? {
+    public static func fetch(session: URLSession = TripRelay.relaySession) async -> String? {
         guard let reply = await send(request(method: "GET"), session: session), reply.status == 200 else { return nil }
         return String(data: reply.data, encoding: .utf8)
     }
 
     /// 반영을 마친 뒤 서버에서 지운다.
-    public static func clear(session: URLSession = .shared) async {
+    public static func clear(session: URLSession = TripRelay.relaySession) async {
         _ = await send(request(method: "DELETE"), session: session)
     }
 
@@ -115,7 +127,7 @@ extension TripRelay {
     }
 
     /// 상태 코드만 돌려준다. 실패하면 nil.
-    public static func send(_ request: URLRequest?, session: URLSession = .shared) async -> (status: Int, data: Data)? {
+    public static func send(_ request: URLRequest?, session: URLSession = TripRelay.relaySession) async -> (status: Int, data: Data)? {
         await sendResponse(request, session: session).map { ($0.response.statusCode, $0.data) }
     }
 
@@ -127,21 +139,43 @@ extension TripRelay {
 
     /// 429면 `Retry-After`(없으면 몸통 `retryAfter`)만큼 기다려 두 번까지 다시 보낸다(SEC1110A03).
     /// 기다림이 길거나 하루 한도이거나 작업이 취소되면 받은 429를 그대로 돌려준다(REV1110A06).
-    public static func sendResponse(_ request: URLRequest?, session: URLSession = .shared) async -> (response: HTTPURLResponse, data: Data)? {
+    public static func sendResponse(_ request: URLRequest?, session: URLSession = TripRelay.relaySession) async -> (response: HTTPURLResponse, data: Data)? {
         guard let request else { return nil }
         return try? await sendThrowing(request, session: session)
     }
 
     /// `sendResponse`와 같고, 실패 까닭(시간 초과 등)을 던진다.
-    public static func sendThrowing(_ request: URLRequest, session: URLSession = .shared) async throws -> (response: HTTPURLResponse, data: Data) {
+    public static func sendThrowing(_ request: URLRequest, session: URLSession = TripRelay.relaySession) async throws -> (response: HTTPURLResponse, data: Data) {
         var attempt = 0
         while true {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+            let (http, data) = try await receive(request, session: session)
             guard http.statusCode == 429, attempt < retryLimit, !singleAttempt,
                   let wait = retryWait(header: http.value(forHTTPHeaderField: "Retry-After"), body: data) else { return (http, data) }
             do { try await Task.sleep(for: .seconds(wait)) } catch { return (http, data) }
             attempt += 1
+        }
+    }
+
+    private static func receive(_ request: URLRequest, session: URLSession) async throws -> (HTTPURLResponse, Data) {
+        try Task.checkCancellation()
+        let transport = session === URLSession.shared ? relaySession : session
+        let (bytes, response) = try await transport.bytes(for: request)
+        do {
+            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+            let length = http.expectedContentLength
+            guard length <= Int64(responseLimit) else { throw URLError(.dataLengthExceedsMaximum) }
+            var data = Data()
+            if length > 0 { data.reserveCapacity(min(Int(length), 256 * 1024)) }
+            for try await byte in bytes {
+                guard data.count < responseLimit else { throw URLError(.dataLengthExceedsMaximum) }
+                if data.count & 0x3fff == 0 { try Task.checkCancellation() }
+                data.append(byte)
+            }
+            try Task.checkCancellation()
+            return (http, data)
+        } catch {
+            bytes.task.cancel()
+            throw error
         }
     }
 

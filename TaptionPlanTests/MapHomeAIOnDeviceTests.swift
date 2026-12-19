@@ -80,6 +80,35 @@ final class MapHomeAIOnDeviceTests: XCTestCase {
         XCTAssertNil(MapHomeAIOnDevice.onDeviceReason(for: "지난달 지출 전부 알려줘"))
     }
 
+    func testSpokenKoreanExpenseIsRoutedLocallyAndSiriUsesSameAmount() throws {
+        let cases: [(String, Double, String, String)] = [
+            ("커피 사천오백 원", 4500, "KRW", "커피"),
+            ("방금 택시 이만 삼천오백 원 썼어", 23500, "KRW", "택시"),
+            ("점심 만 이천 원", 12000, "KRW", "점심"),
+            ("간식 4천5백 원", 4500, "KRW", "간식"),
+            ("버스 1만2천원 결제했어", 12000, "KRW", "버스"),
+            ("커피 십이 달러", 12, "USD", "커피"),
+            ("숙소 1.5만원", 15000, "KRW", "숙소"),
+            ("공원 커피 오천원", 5000, "KRW", "공원 커피")
+        ]
+        for (text, amount, currency, title) in cases {
+            XCTAssertEqual(AssistantRequestRoute.reason(for: text), .expense, text)
+            guard case .propose(let command, _)? = outcome(text),
+                  case .addExpense(let entry) = command.action else { XCTFail("지출 제안 없음: \(text)"); continue }
+            XCTAssertEqual(entry.amount, amount, text)
+            XCTAssertEqual(entry.currency, currency, text)
+            XCTAssertEqual(entry.title, title, text)
+            let siri = try XCTUnwrap(AddExpenseIntent.makeEntry(amount: 0, title: text, at: now))
+            XCTAssertEqual(siri.amount, entry.amount)
+            XCTAssertEqual(siri.currency, entry.currency)
+            XCTAssertEqual(siri.title, entry.title)
+        }
+        for text in ["커피 삼천원과 빵 이천원", "오천원 이상 쓴 날", "커피 약 사천원", "택시 오천원 정도", "택시 오천원쯤", "커피 오천원가량", "택시 10000원부터 20000원까지", "커피 1,00원", "일정 내일 오전 3시"] {
+            XCTAssertNil(AddExpenseIntent.makeEntry(amount: 0, title: text, at: now), text)
+        }
+        XCTAssertEqual(AddExpenseIntent.makeEntry(amount: 4500, title: "커피", at: now)?.amount, 4500)
+    }
+
     func testExpenseProposesAnExpenseForConfirmation() throws {
         guard case .propose(let command, let question)? = outcome("커피 4500원") else { return XCTFail("지출 제안이어야 한다") }
         guard case .addExpense(let entry) = command.action else { return XCTFail("addExpense여야 한다") }

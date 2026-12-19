@@ -196,7 +196,7 @@ public enum MapHomePlaybackZoomPolicy {
     public static let walkingCeiling = 2.5
     public static let easing = 0.2
 
-    public static var baselineDistance: Double { MapHomeCameraZoomMath.distance(forScale: baselineScale) }
+    public static let baselineDistance = MapHomeCameraZoomMath.distance(forScale: baselineScale)
 
     /// 탈것의 속도에 맞는 배율(로그 비율, 범위 안으로 자른다).
     public static func scale(forVehicleSpeed speed: Double) -> Double {

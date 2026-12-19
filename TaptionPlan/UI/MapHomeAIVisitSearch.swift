@@ -1,0 +1,140 @@
+import SwiftUI
+import TaptionPlanCore
+
+extension AppModel {
+    func localVisitMatches(_ keyword: String, anchor: Date, now: Date, calendar: Calendar) async -> (AssistantRecordResult, Bool) {
+        let query = AssistantRecordQuery(kind: .activity, keyword: keyword)
+        // 계획만으로 방문을 확정하지 않는다.
+        let sources = AssistantRecordQueryEngine.Sources(sealedDays: Array(self.sealedDays.values), stays: self.snapshot.places)
+        let searched = await AssistantRecordQueryEngine.searchInBackground(
+            record: query, text: keyword, sources: sources, now: now, calendar: calendar, limit: Int.max)
+        var indexed = searched.sources
+        var found = searched.found
+        var incomplete = false
+        guard !Task.isCancelled else { return (found, true) }
+        let initialCount = indexed.routeDays.count
+        var minuteHits = Set<Date>()
+        if let store = self.daySealStore {
+            do {
+                let covered = AssistantRecordQueryEngine.minuteSearchCoverage(found: found, routes: indexed.routeDays, calendar: calendar)
+                let hits = try await StayRegionIndex.historicalHits(store: store, covered: covered,
+                    keyword: keyword, now: now, calendar: calendar)
+                indexed.routeDays += hits
+                minuteHits = Set(hits.map(\.dayStart))
+            } catch { incomplete = true }
+        }
+        guard !Task.isCancelled else { return (found, true) }
+        for date in AssistantRecordQueryEngine.missingVisitDays(around: anchor, found: found, now: now,
+                                                               calendar: calendar, minuteHits: minuteHits) {
+            guard !Task.isCancelled else { return (found, true) }
+            let raw = await self.routeReadingsForRange(in: self.daySpan(containing: date))
+            if !raw.isComplete { incomplete = true }
+            if let hit = await StayRegionIndex.routeHit(raw.readings, day: date, keyword: keyword, calendar: calendar) {
+                indexed.routeDays.append(hit)
+            }
+        }
+        guard !Task.isCancelled else { return (found, true) }
+        if indexed.routeDays.count != initialCount {
+            found = await AssistantRecordQueryEngine.visitResult(query, sources: indexed, now: now, calendar: calendar)
+        }
+        return (found, incomplete)
+    }
+}
+
+#if DEBUG && targetEnvironment(simulator)
+struct VisitChatPreview: View {
+    @State private var access = TaptionProAccessController(readsTrialRecordNow: false)
+    @State private var model: AppModel?
+    var body: some View {
+        if let model {
+            if ProcessInfo.processInfo.arguments.contains("-visitMapPreview") {
+                MapHomeView(model: model, proAccess: access)
+            } else {
+                MapHomeAIMiniChat(model: model, language: .korean, initialText: "나 가람에 언제 갔냐고", onWriteMemo: {})
+            }
+        } else {
+            ProgressView().task {
+                let calendar = Calendar.current
+                let year = calendar.component(.year, from: .now) - 1
+                let bench = MapHomePerfBench.isRequested && ProcessInfo.processInfo.arguments.contains("-visitMapPreview")
+                var directory = FileManager.default.temporaryDirectory
+                if bench {
+                    guard let path = ProcessInfo.processInfo.environment["TAPTION_RAIL_FOLDER"] else { return }
+                    directory = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
+                    guard directory.path.hasPrefix("/Volumes/TaptionPlanBuild/validation/") else { return }
+                }
+                guard let start = calendar.date(from: DateComponents(year: year, month: 12, day: 11, hour: 18)),
+                      let end = calendar.date(from: DateComponents(year: year, month: 12, day: 14)),
+                      let archive = try? SensorReadingArchive(fileURL: directory
+                        .appendingPathComponent(UUID().uuidString).appendingPathComponent("readings.jsonl")) else { return }
+                var data = TaptionDataSnapshot.empty
+                if ProcessInfo.processInfo.arguments.contains("-visitMapPreview") {
+                    let walk = start.addingTimeInterval(16 * 3600)
+                    var samples: [SensorReading] = []
+                    for i in 0...40 {
+                        let point = GeoPoint(latitude: 37.5 + Double(i) * 0.0002, longitude: 127 + Double(i) * 0.0001,
+                                             altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5)
+                        samples.append(SensorReading(timestamp: walk.addingTimeInterval(Double(i * 15)),
+                                                     point: point, speedMetersPerSecond: 1.6, stepCount: i * 25))
+                    }
+                    if bench {
+                        let template = samples
+                        samples.removeAll(keepingCapacity: true)
+                        for offset in 1...3 {
+                            guard let date = calendar.date(byAdding: .day, value: -offset, to: .now),
+                                  let base = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: date) else { return }
+                            for index in 0..<420 {
+                                let phase = index % 80
+                                samples.append(SensorReading(timestamp: base.addingTimeInterval(Double(index * 15)),
+                                    point: template[min(phase, 80 - phase)].point, speedMetersPerSecond: 1.6, stepCount: index * 25))
+                            }
+                            data.actuals.append(ActualRecord(planID: nil, title: "시험 산책", categoryID: "exercise",
+                                startedAt: base, endedAt: base.addingTimeInterval(6300), source: .appleWatch, createdAt: base))
+                        }
+                    } else {
+                        data.actuals = [ActualRecord(planID: nil, title: "시험 산책", categoryID: "exercise",
+                        startedAt: walk, endedAt: walk.addingTimeInterval(600), source: .appleWatch, createdAt: walk)]
+                    }
+                    do { try await archive.append(samples) } catch { return }
+                }
+                data.places = [PlaceStay(placeKey: "fixture", displayName: "", buildingName: "가람 시험관",
+                    span: TimeSpan(start: start, end: end), confidence: .high, point: nil)]
+                let app = AppModel(repository: InMemoryPlanRepository(snapshot: data),
+                    sensorService: AppleSensorDataService(archive: archive), cloudSyncService: nil,
+                    registersHealthBackgroundHandler: false)
+                app.snapshot = data
+                app.isBootstrapped = true
+                if bench {
+                    app.isSceneActive = true
+                } else {
+                    app.selectedDate = end.addingTimeInterval(-1)
+                }
+                model = app
+            }
+        }
+    }
+}
+#endif
+
+extension MapHomeAIMiniChat {
+    /// 불완전한 이력으로 ‘없음’을 답하거나 서버 색인을 지우지 않는다.
+    func recordsReady(needsLedger: Bool) async -> Bool {
+        let loaded = await model.waitForFullHistory()
+        if loaded && needsLedger { await LedgerBook.shared.load() }
+        guard !Task.isCancelled else { return false }
+        let ledger = LedgerBook.shared
+        guard loaded, !needsLedger || (ledger.isLoaded && ledger.unreadable[LedgerBook.entryKind] == nil && ledger.unreadable[LedgerTrip.kind] == nil) else {
+            say(language.text("기록을 모두 읽지 못했어요. 잠시 후 다시 물어봐 주세요.", "Some records could not be loaded. Please try again."))
+            return false
+        }
+        return true
+    }
+
+    /// 기록 질문을 기기에서 찾을 자료. 기간 제한 없이 앱이 가진 전체.
+    func recordSources() -> AssistantRecordQueryEngine.Sources {
+        let snapshot = model.snapshot
+        return .init(sealedDays: Array(model.sealedDays.values), stays: snapshot.places, plans: snapshot.plans,
+                     calendarEvents: snapshot.calendarEvents, memos: snapshot.memos, ledger: LedgerBook.shared.entries,
+                     trips: snapshot.settings.travelTrips ?? [], ledgerTrips: LedgerBook.shared.trips)
+    }
+}

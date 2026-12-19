@@ -4,7 +4,7 @@ import XCTest
 @testable import TaptionPlan
 
 /// PLR1104A01: 합성 여행(서울→방콕 3박 4일)을 실제로 렌더해 시간·메모리·타일 초과·크기를 잰다.
-/// 지도 타일을 받으므로 `TEST_RUNNER_TAPTION_RANGE_RENDER_SECONDS`를 줄 때만 돈다. 사진 앱에는 저장하지 않는다.
+/// 지도 타일을 받으므로 TEST_RUNNER_TAPTION_RANGE_RENDER_SECONDS와 새 출력 폴더 TEST_RUNNER_TAPTION_RANGE_RENDER_DIR을 지정한다. 사진 앱에는 저장하지 않는다.
 @MainActor
 final class MapHomeRangeRenderBenchTests: XCTestCase {
     private func footprintMB() -> Double {
@@ -48,6 +48,12 @@ final class MapHomeRangeRenderBenchTests: XCTestCase {
                                           spot.1 + (hotel.longitude - spot.1) * ratio))
                 }
                 minute += 45
+                // 셋째 외출 뒤까지 숙소에서 다음 날 아침을 맞는다.
+                if day < 3 {
+                    let morning = Double(day + 1) * 1_440 + 500
+                    samples += stride(from: minute, to: morning, by: 5).map { sample($0, hotel.latitude, hotel.longitude) }
+                    minute = morning
+                }
             }
         }
         return samples
@@ -72,16 +78,27 @@ final class MapHomeRangeRenderBenchTests: XCTestCase {
     private func render() async throws {
         let raw = ProcessInfo.processInfo.environment["TAPTION_RANGE_RENDER_SECONDS"] ?? ""
         let seconds = try XCTUnwrap(Double(raw))
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["TAPTION_RANGE_RENDER_DIR"])
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         let style = try XCTUnwrap(MapDisplayStyle.openFreeMapStyles.first?.runtimeStyle.mapHomeVectorStyle)
-        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        let start = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_790_000_000))
         let span = TimeSpan(start: start, end: start.addingTimeInterval(4 * 86_400))
-        let plan = try XCTUnwrap(MapHomeRangeTripPlan.make(samples: tripSamples(start: start), span: span, durationSeconds: seconds))
+        let samples = tripSamples(start: start)
+        let last = try XCTUnwrap(samples.last)
+        XCTAssertGreaterThanOrEqual(last.time, start.timeIntervalSinceReferenceDate + 3 * 86_400)
+        XCTAssertLessThan(last.time, span.end.timeIntervalSinceReferenceDate)
+        let plan = try XCTUnwrap(MapHomeRangeTripPlan.make(samples: samples, span: span, durationSeconds: seconds))
         let renderer = MapHomePlaybackVideoRenderer(
             style: style,
             frames: { plan.frames(fps: $0) },
             overlay: MapHomeRangeVideoOverlay(plan: plan, language: .korean, accessoryID: nil)
         )
         // 실제 여러 날 영상과 같은 프레임 수로 잰다.
+        if ProcessInfo.processInfo.environment["TAPTION_RANGE_RENDER_HEVC"] == "1" { renderer.codec = .hevc }
+        print("PLR_BENCH codec=\(renderer.codec.rawValue)")
+        renderer.workingDirectory = folder
+        renderer.capturesAtPlaybackSpeed = true
         renderer.fps = MapHomePlaybackVideoRenderer.rangeFPS
         // BGM1104A02: 값을 주면 그 곡을 넣어 렌더한다.
         renderer.music = ProcessInfo.processInfo.environment["TAPTION_RANGE_RENDER_MUSIC"]
@@ -114,11 +131,39 @@ final class MapHomeRangeRenderBenchTests: XCTestCase {
         }
         let elapsed = Date().timeIntervalSince(started)
         let bytes = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.doubleValue ?? 0
-        let frames = Int(seconds * Double(MapHomePlaybackVideoRenderer.rangeFPS))
+        let frames = plan.frames(fps: renderer.fps).count
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration).seconds
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let dimensions = try await track.load(.naturalSize)
+        XCTAssertEqual(dimensions, CGSize(width: 1080, height: 1920))
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var positions = Set<Int64>()
+        while let buffer = output.copyNextSampleBuffer() {
+            // AVAssetReader가 마지막에 주는 데이터 없는 종료 표식은 프레임이 아니다.
+            if CMSampleBufferGetNumSamples(buffer) == 0 {
+                XCTAssertEqual(CMSampleBufferGetTotalSampleSize(buffer), 0)
+                continue
+            }
+            XCTAssertEqual(CMSampleBufferGetNumSamples(buffer), 1)
+            XCTAssertGreaterThan(CMSampleBufferGetTotalSampleSize(buffer), 0)
+            let pts = CMSampleBufferGetPresentationTimeStamp(buffer)
+            let index = CMTimeConvertScale(pts, timescale: CMTimeScale(renderer.fps), method: .default)
+            XCTAssertEqual(CMTimeCompare(index, pts), 0)
+            XCTAssertTrue(positions.insert(index.value).inserted)
+        }
+        XCTAssertEqual(reader.status, .completed)
+        XCTAssertEqual(positions.count, frames)
+        XCTAssertEqual(positions.min(), 0)
+        XCTAssertEqual(positions.max(), Int64(frames - 1))
+        XCTAssertGreaterThan(frames, 0)
+        XCTAssertLessThanOrEqual(duration, 30)
+        XCTAssertEqual(duration, Double(frames) / Double(renderer.fps), accuracy: 0.001)
         print("PLR_BENCH frames=\(frames) seconds=\(elapsed) avg_ms=\(elapsed * 1_000 / Double(frames)) timeouts=\(renderer.timeoutCount) mb=\(bytes / 1_048_576) before_mb=\(before) peak_mb=\(peak) items=\(plan.items.count) route=\(plan.route.count) km=\(plan.totalMeters / 1_000)")
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("PLR1104A01", isDirectory: true)
-        try? FileManager.default.removeItem(at: folder)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let kept = folder.appendingPathComponent("trip.mp4")
         try FileManager.default.moveItem(at: url, to: kept)
         print("PLR_BENCH movie=\(kept.path)")
@@ -126,10 +171,11 @@ final class MapHomeRangeRenderBenchTests: XCTestCase {
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
         for ratio in [0.05, 0.3, 0.6, 0.85, 0.999] {
-            let time = CMTime(seconds: seconds * ratio, preferredTimescale: 600)
+            let index = min(frames - 1, Int(Double(frames) * ratio))
+            let time = CMTime(value: CMTimeValue(index), timescale: CMTimeScale(renderer.fps))
             let image = try await generator.image(at: time).image
             let data = try XCTUnwrap(UIImage(cgImage: image).jpegData(compressionQuality: 0.8))
-            try data.write(to: folder.appendingPathComponent("frame-\(Int(ratio * 1_000)).jpg"))
+            try data.write(to: folder.appendingPathComponent("frame-\(String(format: "%03d", index)).jpg"))
         }
     }
 }

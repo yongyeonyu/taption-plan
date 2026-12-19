@@ -477,7 +477,7 @@ struct AssistantPreferenceStore {
         defaults.set(name, forKey: "assistantBubbleTestFile")
         return Self(
             defaults: defaults, isLive: false, bubbleFile: FileManager.default.temporaryDirectory.appendingPathComponent("\(name).json"),
-            ledger: LedgerBook(store: { nil }), review: LedgerReviewStore(defaults: defaults), screens: AssistantScreenRequest(defaults: defaults),
+            ledger: LedgerBook.inMemory(), review: LedgerReviewStore(defaults: defaults), screens: AssistantScreenRequest(defaults: defaults),
             questions: AssistantQuestionStore(defaults: defaults)
         )
     }

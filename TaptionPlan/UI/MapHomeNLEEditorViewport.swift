@@ -33,7 +33,7 @@ extension MapHomeNLEClipEditor {
         loadPreviousDayIfNeeded()
     }
 
-    static var initialVisibleMinutes: Int { 360 }
+    static let initialVisibleMinutes = 360
 
     /// 처음 열면 보고 있던 시각 앞뒤로 6시간을 보여 준다. 확대는 두 손가락으로 한다.
     func fitWholeDayIfNeeded(height: CGFloat) {

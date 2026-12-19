@@ -7,6 +7,259 @@ final class TaptionPlanSmokeUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    #if targetEnvironment(simulator)
+    @MainActor
+    func testSeasonPackActualArtworkAndAudio() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        let cases = [
+            ("christmas", "2026-12-25"), ("newyear", "2027-01-01"), ("seollal", "2027-02-07")
+        ]
+        func open(_ date: String, expected: String, lighting: String) {
+            app.launchArguments = ["-seasonLocalPreview", "-seasonPackDate", date, "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+            app.launchWithoutPrompts()
+            let active = app.staticTexts["seasonActive"]
+            XCTAssertTrue(active.waitForExistence(timeout: 15))
+            let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", expected), object: active)
+            XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 15), .completed)
+            XCTAssertEqual(app.staticTexts["seasonLighting"].label, lighting)
+        }
+
+        for (id, date) in cases {
+            open(date + "T12:00", expected: id, lighting: "day")
+            attachScreenshot(id + "-day")
+            app.terminate()
+
+            open(date + "T21:00", expected: id, lighting: "night")
+            attachScreenshot(id + "-night")
+            let scene = app.otherElements["seasonScene"]
+            XCTAssertTrue(scene.waitForExistence(timeout: 5))
+            // 접근성 Container의 범위는 떠 있는 시즌 아이콘에 따라 달라진다. 고정 미리보기의 트리 중심을 누른다.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.48)).tap()
+            let audio = app.staticTexts["seasonAudio"]
+            let playing = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "playing"), object: audio)
+            XCTAssertEqual(XCTWaiter.wait(for: [playing], timeout: 5), .completed)
+            XCTAssertFalse(app.staticTexts["seasonLyric"].label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            attachScreenshot(id + "-lyrics")
+            app.terminate()
+        }
+        open("2027-02-10T21:00", expected: "inactive", lighting: "day")
+        attachScreenshot("season-inactive")
+    }
+
+    @MainActor
+    func testTravelBudgetLiveActivityStartAndStop() throws {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-ledgerTransitCardPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let live = app.buttons["ledgerTripBudgetActivity"]
+        XCTAssertTrue(live.waitForExistence(timeout: 15))
+        XCTAssertTrue(live.label.contains("여행 예산 실시간 표시"))
+        live.tap()
+        let stoppedLabel = NSPredicate(format: "label CONTAINS %@", "종료")
+        let started = XCTNSPredicateExpectation(predicate: stoppedLabel, object: live)
+        if XCTWaiter.wait(for: [started], timeout: 12) != .completed {
+            if app.alerts.firstMatch.exists { throw XCTSkip("지정 시뮬레이터에서 ActivityKit 시작 불가") }
+            XCTFail("Live Activity 시작 상태를 확인하지 못함")
+            return
+        }
+        live.tap()
+        let stopped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT label CONTAINS %@", "종료"), object: live)
+        XCTAssertEqual(XCTWaiter.wait(for: [stopped], timeout: 12), .completed)
+    }
+
+    @MainActor
+    func testTransitCardTopupFareAndReturn() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-ledgerTransitCardPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let addCard = app.buttons["ledgerAddTransitCard"]
+        XCTAssertTrue(addCard.waitForExistence(timeout: 15))
+        addCard.tap()
+        let name = app.textFields["transitCardName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 8))
+        name.tap()
+        name.typeText("Test card")
+        let amount = app.textFields["transitCardMovementAmount"]
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<5 where !element.isHittable { app.swipeUp() }
+            XCTAssertTrue(element.isHittable)
+        }
+        reveal(amount)
+        amount.tap()
+        amount.typeText("1500")
+        let addMovement = app.buttons["transitCardAddMovement"]
+        reveal(addMovement)
+        addMovement.tap()
+        let fare = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND (value == %@ OR value == %@)", "가상 승차", "연결 안 됨", "연결됨")).firstMatch
+        reveal(fare)
+        fare.tap()
+        XCTAssertEqual(fare.value as? String, "연결됨")
+        let save = app.buttons["저장"].firstMatch
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Test card")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        XCTAssertTrue(card.label.contains("1,000") || card.label.contains("1000"))
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: name)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 8), .completed)
+        reveal(card)
+        card.tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 8))
+        let returned = app.buttons["잔액 반환"].firstMatch
+        reveal(returned)
+        returned.tap()
+        reveal(amount)
+        amount.tap()
+        amount.typeText("200")
+        reveal(addMovement)
+        addMovement.tap()
+        save.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        XCTAssertTrue(card.label.contains("800"))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "교통카드 잔액"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "가상 승차")).firstMatch.exists)
+    }
+
+    @MainActor
+    func testLedgerRetryAcrossProcessRestarts() {
+        let plan = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        plan.launchEnvironment["LEDGER_RUN_ID"] = UUID().uuidString
+        for step in 0..<3 {
+            plan.launchArguments = ["-ledgerRetryPreview"] + (step == 0 ? ["-stageLedgerFailure"] : [])
+            plan.launchWithoutPrompts()
+            let expected = step == 0 ? "복구 대기" : "한 건 복구 확인"
+            XCTAssertTrue(plan.staticTexts[expected].waitForExistence(timeout: 15))
+            plan.terminate()
+            XCTAssertTrue(plan.wait(for: .notRunning, timeout: 8))
+        }
+    }
+
+    @MainActor
+    func testBubbleArchiveAcrossProcessRestarts() {
+        let plan = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        plan.launchEnvironment["BUBBLE_RUN_ID"] = UUID().uuidString
+        for step in 0..<3 {
+            plan.launchArguments = ["-bubbleRestartPreview"] + (step == 0 ? ["-stageBubbleWrite"] : [])
+            plan.launchWithoutPrompts()
+            let expected = step == 0 ? "파일만 변경" : "DB 복구 확인"
+            XCTAssertTrue(plan.staticTexts[expected].waitForExistence(timeout: 15))
+            plan.terminate()
+            XCTAssertTrue(plan.wait(for: .notRunning, timeout: 8))
+        }
+    }
+
+    @MainActor
+    func testTripReviewAcrossProcessRestarts() {
+        let plan = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        func launch(_ flags: [String]) {
+            plan.launchArguments = ["-tripReviewRestartPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"] + flags
+            plan.launchWithoutPrompts()
+        }
+        func stop() {
+            plan.terminate()
+            XCTAssertTrue(plan.wait(for: .notRunning, timeout: 8))
+        }
+        launch(["-seedTripReview"])
+        XCTAssertTrue(plan.staticTexts["수정 저장"].waitForExistence(timeout: 15))
+        stop()
+        let warning = plan.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "5분 안에 AI 변경")).firstMatch
+        launch([])
+        XCTAssertTrue(warning.waitForExistence(timeout: 15))
+        stop()
+        launch(["-afterDeadline"])
+        XCTAssertTrue(warning.waitForExistence(timeout: 15))
+        plan.buttons["반영하지 않기"].firstMatch.tap()
+        XCTAssertTrue(plan.staticTexts["거절 저장"].waitForExistence(timeout: 8))
+        stop()
+        launch(["-afterDeadline"])
+        XCTAssertTrue(plan.staticTexts["거절 유지"].waitForExistence(timeout: 15))
+        XCTAssertFalse(warning.exists)
+    }
+    #endif
+
+    func testPlanJobsAndPermissionsRemainAvailableWithoutManagerSession() throws {
+        #if targetEnvironment(simulator)
+        let plan = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        plan.launchArguments += ["-aiConnectPreview", "-offlineManagerCheck", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        plan.launchWithoutPrompts()
+        let jobs = plan.buttons["planAIJobs"].firstMatch
+        XCTAssertTrue(jobs.waitForExistence(timeout: 20))
+        let original = jobs.label
+        jobs.tap()
+        let jobBar = plan.navigationBars["AI에게 맡긴 일"]
+        XCTAssertTrue(jobBar.waitForExistence(timeout: 8))
+        XCTAssertTrue(plan.switches.firstMatch.waitForExistence(timeout: 5))
+        jobBar.buttons.firstMatch.tap()
+        XCTAssertTrue(jobs.waitForExistence(timeout: 8))
+        XCTAssertEqual(jobs.label, original)
+        plan.buttons["세부 권한"].firstMatch.tap()
+        let permissions = plan.navigationBars["AI가 할 수 있는 일"]
+        XCTAssertTrue(permissions.waitForExistence(timeout: 8))
+        XCTAssertTrue(plan.switches.firstMatch.waitForExistence(timeout: 5))
+        permissions.buttons.firstMatch.tap()
+        XCTAssertTrue(jobs.waitForExistence(timeout: 8))
+        XCTAssertEqual(jobs.label, original)
+        XCTAssertEqual(plan.buttons.matching(identifier: "BOKKI BYOA 열기").count, 1)
+        #else
+        throw XCTSkip("지정 시뮬레이터에서만 실행")
+        #endif
+    }
+
+    func testManagerInstalledOpensLockedManager() throws {
+        #if targetEnvironment(simulator)
+        guard ProcessInfo.processInfo.environment["PLAN_MANAGER_INSTALLED"] == "1" else {
+            throw XCTSkip("관리 앱 설치 확인 후 실행")
+        }
+        let plan = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        let manager = XCUIApplication(bundleIdentifier: "com.bokki.byoa.manager")
+        plan.launchArguments += ["-aiConnectPreview", "-offlineManagerCheck", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        plan.launchWithoutPrompts()
+        let button = plan.buttons["BOKKI BYOA 열기"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        XCTAssertTrue(plan.secureTextFields.count == 0)
+        button.tap()
+        XCTAssertTrue(manager.wait(for: .runningForeground, timeout: 15))
+        XCTAssertTrue(manager.secureTextFields.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertNotEqual(plan.state, .runningForeground)
+        plan.activate()
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        XCTAssertTrue(button.isHittable)
+        XCTAssertFalse(plan.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "BOKKI BYOA를 설치하세요")).firstMatch.exists)
+        #else
+        throw XCTSkip("지정 시뮬레이터에서만 실행")
+        #endif
+    }
+
+    func testManagerMissingKeepsPlanOpen() throws {
+        #if targetEnvironment(simulator)
+        guard ProcessInfo.processInfo.environment["PLAN_MANAGER_ABSENT"] == "1" else {
+            throw XCTSkip("관리 앱 미설치 확인 후 실행")
+        }
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments += ["-aiConnectPreview", "-offlineManagerCheck", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let open = app.buttons["BOKKI BYOA 열기"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 20))
+        XCTAssertTrue(open.isHittable)
+        XCTAssertEqual(app.buttons.matching(identifier: "BOKKI BYOA 열기").count, 1)
+        XCTAssertTrue(app.staticTexts["이 앱의 연결이 필요합니다."].waitForExistence(timeout: 5))
+        app.buttons["연결 상태 다시 확인"].tap()
+        XCTAssertTrue(app.buttons["planAIJobs"].waitForExistence(timeout: 5))
+        open.tap()
+        let notice = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "BOKKI BYOA를 설치하세요")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(open.isHittable)
+        XCTAssertFalse(app.buttons["이 앱의 AI 연결 관리 맡기기"].exists)
+        XCTAssertTrue(app.secureTextFields.count == 0)
+        #else
+        throw XCTSkip("지정 시뮬레이터에서만 실행")
+        #endif
+    }
+
     /// 지도 홈이 뜨고 하단 바가 눌릴 수 있게 될 때까지 기다린다.
     ///
     /// 첫 실행에서는 앱이 직접 띄우는 권한 안내 시트가 하단 바를 덮는다. 이건
@@ -882,24 +1135,22 @@ final class TaptionPlanDateStripSwipeUITests: XCTestCase {
     /// 첫 실행에서는 앱이 직접 그리는 권한 안내 시트가 날짜 배지를 덮는다. 그래서
     /// 배지가 트리에 있어도 탭이 시트에 먹히고 날짜 줄이 펼쳐지지 않는다. 사용자
     /// 데이터를 바꾸지 않도록 허용은 누르지 않고 '전체 건너뛰기'로만 닫는다.
-    private func launch() -> XCUIApplication {
+    private func launch(verifyDay: Bool = false) -> XCUIApplication {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        if verifyDay { app.launchArguments.append("-verifyDayLoad") }
         app.launchWithoutPrompts()
         let skip = app.buttons["전체 건너뛰기"]
-        if skip.waitForExistence(timeout: 20) {
-            skip.tap()
-        }
         let badge = dateBadge(app)
-        XCTAssertTrue(badge.waitForExistence(timeout: 60), "날짜 배지가 없다")
-        let hittable = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "isHittable == true"),
-            object: badge
-        )
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [hittable], timeout: 30),
-            .completed,
-            "날짜 배지가 눌릴 수 있게 되지 않음"
-        )
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline {
+            if skip.exists && skip.isHittable {
+                skip.tap()
+            } else if badge.exists && badge.isHittable {
+                return app
+            }
+            usleep(200_000)
+        }
+        XCTFail("날짜 배지가 눌릴 수 있게 되지 않음")
         return app
     }
 
@@ -980,16 +1231,24 @@ final class TaptionPlanDateStripSwipeUITests: XCTestCase {
 
     /// 오늘이 아닌 날짜를 볼 때 날짜 배지를 한 번 누르면 오늘로 돌아온다(오늘 알약 대신, UIX1031A, 9d2166b).
     func testDateBadgeTapReturnsToTodayFromPastDate() throws {
-        let app = launch()
+        let app = launch(verifyDay: true)
+        func verifyLoaded(_ element: XCUIElement, _ date: (month: Int, day: Int)) {
+            let expected = "\(date.month)-\(date.day)"
+            let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: element)
+            XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 15), .completed,
+                           "지도 기록이 선택 날짜와 다름. 기대 \(expected), 실제 \(String(describing: element.value))")
+        }
         let badge = dateBadge(app)
         let today = try XCTUnwrap(monthDay(badge.label), "날짜를 읽지 못했다: \(badge.label)")
 
+        verifyLoaded(badge, today)
         badge.tap()
         let strip = weekStrip(app)
         XCTAssertTrue(strip.waitForExistence(timeout: 5))
         usleep(500_000)
         strip.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        _ = try XCTUnwrap(waitForDateChange(badge, from: today, timeout: 6), "과거 날짜로 이동하지 않았다")
+        let past = try XCTUnwrap(waitForDateChange(badge, from: today, timeout: 6), "과거 날짜로 이동하지 않았다")
+        verifyLoaded(badge, past)
         attach(app, name: "past-date")
 
         badge.tap()
@@ -997,6 +1256,8 @@ final class TaptionPlanDateStripSwipeUITests: XCTestCase {
         while Date() < deadline, monthDay(badge.label).map({ $0 != today }) ?? true { usleep(200_000) }
         let back = try XCTUnwrap(monthDay(badge.label))
         XCTAssertEqual([back.month, back.day], [today.month, today.day], "배지를 눌렀는데 오늘로 돌아오지 않았다")
+        verifyLoaded(badge, back)
+        attach(app, name: "back-today")
     }
 
     /// 날짜 줄은 선택일 앞뒤 칸을 다시 만들어, 여러 번 밀어도 칸이 끊기지 않고 계속 넘어간다.
@@ -1120,6 +1381,116 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
             try? image.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
         }
     }
+
+    #if targetEnvironment(simulator)
+    @MainActor
+    func testTwoDayBoardEditsAndKeepsDatesSeparate() {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-travelBoardPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let raise = app.buttons["계획표 올리기"].firstMatch
+        XCTAssertTrue(raise.waitForExistence(timeout: 15))
+        raise.tap()
+
+        let first = app.buttons["travelHeaderDay-2035-08-29"]
+        let second = app.buttons["travelHeaderDay-2035-08-30"]
+        let firstItem = app.descendants(matching: .any)["travelPlanBlock-first"].firstMatch
+        let secondItem = app.descendants(matching: .any)["travelPlanBlock-second"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(second.exists)
+        XCTAssertTrue(firstItem.waitForExistence(timeout: 5))
+        XCTAssertFalse(secondItem.exists)
+        shot(app, "board-day1")
+        second.tap()
+        XCTAssertTrue(secondItem.waitForExistence(timeout: 5))
+        XCTAssertFalse(firstItem.exists)
+        shot(app, "board-day2")
+
+        secondItem.tap()
+        let details = app.buttons["속성"].firstMatch
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        details.tap()
+        let duration = app.buttons["travelEntryDuration"]
+        XCTAssertTrue(duration.waitForExistence(timeout: 5))
+        duration.tap()
+        app.buttons["2시간"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["저장됨"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["저장"].exists)
+        shot(app, "board-edited")
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(secondItem.waitForExistence(timeout: 5))
+
+        first.tap()
+        XCTAssertTrue(firstItem.waitForExistence(timeout: 5))
+        XCTAssertFalse(secondItem.exists)
+        firstItem.tap()
+        details.tap()
+        XCTAssertTrue(duration.waitForExistence(timeout: 5))
+        XCTAssertTrue(duration.label.contains("1시간"))
+        app.swipeDown(velocity: .fast)
+        second.tap()
+        XCTAssertTrue(secondItem.waitForExistence(timeout: 5))
+        secondItem.tap()
+        details.tap()
+        XCTAssertTrue(duration.waitForExistence(timeout: 5))
+        XCTAssertTrue(duration.label.contains("2시간"))
+        app.swipeDown(velocity: .fast)
+
+        let handle = app.descendants(matching: .any)["계획표 내리기"].firstMatch
+        let playhead = app.buttons["재생 헤드"].firstMatch
+        XCTAssertTrue(playhead.waitForExistence(timeout: 5))
+        let header = app.staticTexts.matching(NSPredicate(format: "label == %@", "일정")).allElementsBoundByIndex
+            .first { $0.frame.minY > handle.frame.maxY && $0.frame.maxY < playhead.frame.minY }
+        XCTAssertNotNil(header)
+        if let header {
+            let empty = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                dx: header.frame.midX, dy: (header.frame.maxY + playhead.frame.minY) / 2
+            ))
+            empty.tap()
+            let plus = app.buttons["travelPlanCellAdd"]
+            XCTAssertTrue(plus.waitForExistence(timeout: 5))
+            plus.tap()
+            XCTAssertTrue(app.buttons["travelEntryCancel"].waitForExistence(timeout: 5))
+            shot(app, "board-empty-entry")
+            app.buttons["travelEntryCancel"].tap()
+        }
+    }
+
+    func testCityPackPreviewAndSave() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments += ["-tripPackPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        func tap(_ label: String) {
+            let button = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10), label)
+            button.tap()
+        }
+        tap("곳 더하기")
+        tap("도시 팩에서 고르기")
+        tap("가상 도시")
+        for name in ["구름 카페", "노을 공원", "가람 정원"] { tap(name) }
+        shot(app, "pack-choice")
+        tap("일정 미리보기")
+        XCTAssertTrue(app.buttons["일정에 넣기"].waitForExistence(timeout: 5))
+        for time in ["09:00–09:45", "11:00–12:30", "12:30–14:00"] {
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", time)).firstMatch.exists, time)
+        }
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "seed")).firstMatch.exists)
+        shot(app, "pack-preview")
+        tap("취소")
+        tap("일정 미리보기")
+        tap("일정에 넣기")
+        XCTAssertTrue(app.staticTexts["구름 카페 · p1"].waitForExistence(timeout: 10))
+        shot(app, "pack-result")
+        for title in ["구름 카페 · p1", "기존 식사 · 예약", "노을 공원 · p2", "가람 정원 · p0"] {
+            XCTAssertEqual(app.staticTexts.matching(identifier: title).count, 1, title)
+        }
+        let order = app.staticTexts.allElementsBoundByIndex.map { $0.label }
+        XCTAssertEqual(order, ["구름 카페 · p1", "기존 식사 · 예약", "노을 공원 · p2", "가람 정원 · p0"])
+    }
+    #endif
 
     func testEmptyCellSelectsThenPlusOpensEntryAndBlockTapShowsSelectionBar() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
@@ -1459,6 +1830,34 @@ final class TaptionPlanTravelScreensUITests: XCTestCase {
     func testMoveItemEditorForTheRecord() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        #if targetEnvironment(simulator)
+        app.launchArguments += ["-travelBoardPreview"]
+        app.launchWithoutPrompts()
+        let raise = app.buttons["계획표 올리기"].firstMatch
+        XCTAssertTrue(raise.waitForExistence(timeout: 15))
+        raise.tap()
+        let move = app.descendants(matching: .any)["travelPlanBlock-transfer"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        move.tap()
+        let details = app.buttons["속성"].firstMatch
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        details.tap()
+        let title = app.textFields["travelEntryTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "시험 이동")
+        let subway = app.buttons["지하철"].firstMatch
+        XCTAssertTrue(subway.waitForExistence(timeout: 5))
+        subway.tap()
+        XCTAssertEqual(title.value as? String, "지하철")
+        XCTAssertTrue(app.staticTexts["저장됨"].waitForExistence(timeout: 5))
+        note(app, "h-move-editor")
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        move.tap()
+        details.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "지하철")
+        #else
         app.launchWithoutPrompts()
         let travel = app.buttons["여행으로 가기"]
         XCTAssertTrue(travel.waitForExistence(timeout: 40))
@@ -1476,6 +1875,7 @@ final class TaptionPlanTravelScreensUITests: XCTestCase {
         details.tap()
         sleep(2)
         note(app, "h-move-editor")
+        #endif
     }
 
     /// 여행 목록(카드)과 장부 없는 여행의 「여행 장부 만들기」.
@@ -1726,3 +2126,98 @@ final class TaptionPlanMenuHitUITests: XCTestCase {
         print("MNU1118A01 ledger-entry buttons\n" + all.joined(separator: "\n"))
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+final class TaptionPlanVisitUITests: XCTestCase {
+    @MainActor
+    func testVisitVideoOpensSelectedDay() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        let export = ProcessInfo.processInfo.environment["TAPTION_VISIT_EXPORT"]
+        if let export {
+            let folder = URL(fileURLWithPath: export, isDirectory: true)
+            for file in ["clip.mp4", "still.png"] {
+                XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path),
+                              "영상 시험의 합성 매체가 준비되어 있어야 한다: \(file)")
+            }
+        }
+        app.launchEnvironment["TAPTION_VISIT_EXPORT"] = export
+        app.launchArguments = ["-visitChatPreview", "-visitMapPreview", "-playbackVideoRangePreset", "month",
+                               "-playbackVideoStyle", "cities", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let send = app.buttons["보내기"]
+        XCTAssertTrue(send.waitForExistence(timeout: 30))
+        send.tap()
+        let actions = app.buttons.matching(identifier: "이 날짜의 기록 열기")
+        XCTAssertTrue(actions.firstMatch.waitForExistence(timeout: 15))
+        let middle = actions.element(boundBy: 1)
+        XCTAssertTrue(middle.waitForExistence(timeout: 5))
+        middle.tap()
+        let video = app.buttons["여행 영상 만들기"]
+        XCTAssertTrue(video.waitForExistence(timeout: 5))
+        video.tap()
+        let day = app.staticTexts["playbackVideoPeriod"]
+        XCTAssertTrue(day.waitForExistence(timeout: 25))
+        let numbers = day.label.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        XCTAssertEqual(numbers, [Calendar.current.component(.year, from: .now) - 1, 12, 12])
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        shot.name = "visit-editor"
+        add(shot)
+        if export != nil {
+            let picker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "메모·결제·말풍선 추가")).firstMatch
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.tap()
+            for id in ["dayVideoBubble", "dayVideoMemo", "dayVideoPayment"] {
+                let toggle = app.switches[id].firstMatch
+                XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+                XCTAssertEqual(toggle.value as? String, "0")
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                XCTAssertEqual(toggle.value as? String, "1")
+            }
+            picker.tap()
+            app.buttons["dayVideoMedia"].firstMatch.tap()
+            for id in ["dayClip", "dayPhoto"] {
+                let item = app.buttons[id].firstMatch
+                XCTAssertTrue(item.waitForExistence(timeout: 5))
+                XCTAssertFalse(item.isSelected)
+                item.tap()
+                XCTAssertTrue(item.isSelected)
+            }
+            app.buttons["applyDayMedia"].firstMatch.tap()
+            let summary = app.switches["dayVideoSummary"].firstMatch
+            XCTAssertTrue(summary.waitForExistence(timeout: 5))
+            XCTAssertEqual(summary.value as? String, "0")
+            summary.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            XCTAssertEqual(summary.value as? String, "1")
+            app.buttons["영상 만들기"].tap()
+            XCTAssertTrue(app.staticTexts["시험 영상 저장 완료"].firstMatch.waitForExistence(timeout: 900))
+            let saved = XCTAttachment(screenshot: app.screenshot())
+            saved.lifetime = .keepAlways
+            saved.name = "visit-export"
+            add(saved)
+        }
+    }
+
+    @MainActor
+    func testThreeVisitDates() throws {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-visitChatPreview"]
+        app.launchWithoutPrompts()
+        let send = app.buttons["보내기"]
+        XCTAssertTrue(send.waitForExistence(timeout: 30))
+        send.tap()
+        let year = Calendar.current.component(.year, from: .now) - 1
+        let answer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "3일간")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        for day in [13, 12, 11] {
+            let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "가람 시험관", "\(year)-12-\(day)")).firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        shot.name = "visit-cards"
+        add(shot)
+    }
+}
+#endif

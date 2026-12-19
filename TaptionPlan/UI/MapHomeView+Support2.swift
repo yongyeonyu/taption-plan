@@ -499,6 +499,9 @@ extension MapHomeView {
         )
         // 화면 시험에서 이 배지를 이름으로 집는다. 날짜가 든 이름은 날마다 달라진다.
         .accessibilityIdentifier("mapHomeDateBadge")
+        #if DEBUG && targetEnvironment(simulator)
+        .accessibilityValue(Text(verbatim: dateLoadTestValue))
+        #endif
         // 사이드바가 접혀 있으면 아래에 펼치기 화살표를 붙여 날짜 배지와 한 알약으로 묶는다. 펼친 날짜 줄 동안에는 숨긴다.
         let showsArrow = !isSidebarVisible && !isDateWeekExpanded
         let isPlain = !showsArrow
@@ -1061,6 +1064,16 @@ extension MapHomeView {
             longitude: coordinate.longitude
         )
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    private var dateLoadTestValue: String {
+        guard ProcessInfo.processInfo.arguments.contains("-verifyDayLoad") else { return "" }
+        guard !dayDataIsPreview, let snapshot = currentDayDataSnapshot, snapshot.isComplete,
+              routeReadingsLoadState.isLoaded(for: snapshot.day) else { return "pending" }
+        let calendar = Calendar.autoupdatingCurrent
+        return "\(calendar.component(.month, from: snapshot.day))-\(calendar.component(.day, from: snapshot.day))"
+    }
+    #endif
 
     var dateTitle: String {
         MapHomeDateText.string(

@@ -54,23 +54,38 @@ struct TravelStreetMap: UIViewRepresentable {
     var onLoadFailureChanged: (Bool) -> Void = { _ in }
 
     /// 인터넷이 없고 캐시된 벡터 메타데이터도 없거나 지도 로드가 실패했으면 경계 그림으로 내려간다(TVS1112A01).
-    static func shouldUseBoundaryFallback(isOnline: Bool, hasCachedTileJSON: Bool, didFailLoadingMap: Bool) -> Bool {
+    static func shouldUseBoundaryFallback(isOnline: Bool, hasCachedTileJSON: @autoclosure () -> Bool, didFailLoadingMap: Bool) -> Bool {
         guard !isOnline else { return false }
-        return !hasCachedTileJSON || didFailLoadingMap
+        return didFailLoadingMap || !hasCachedTileJSON()
     }
 
     /// 핀들을 품는 상자. 한 점이면 둘레를 조금 넓힌다. 핀이 없으면 nil.
     static func bounds(_ pins: [Pin]) -> (west: Double, south: Double, east: Double, north: Double)? {
-        guard let first = pins.first else { return nil }
-        var west = first.longitude, east = first.longitude, south = first.latitude, north = first.latitude
-        for pin in pins {
-            west = min(west, pin.longitude)
-            east = max(east, pin.longitude)
-            south = min(south, pin.latitude)
-            north = max(north, pin.latitude)
+        guard let range = TravelMapViewport.longitudeRange(pins.map(\.longitude)) else { return nil }
+        let limit = TravelMapViewport.maximumLatitude
+        let latitudes = pins.map { min(limit, max(-limit, $0.latitude)) }
+        guard let south = latitudes.min(), let north = latitudes.max() else { return nil }
+        let pad = max(0.004, max(range.east - range.west, north - south) * 0.08)
+        return (range.west - pad, max(-limit, south - pad), range.east + pad, min(limit, north + pad))
+    }
+
+    static func routeParts(_ points: [SIMD2<Double>]) -> [[SIMD2<Double>]] {
+        guard let first = points.first else { return [] }
+        var result: [[SIMD2<Double>]] = []
+        var part = [first]
+        for (a, b) in zip(points, points.dropFirst()) {
+            if abs(b.x - a.x) > 180 {
+                let edge = a.x > 0 ? 180.0 : -180.0
+                let dx = b.x - a.x + 2 * edge
+                let y = dx == 0 ? a.y : a.y + (b.y - a.y) * ((edge - a.x) / dx)
+                if a.x != edge { part.append(SIMD2(edge, y)) }
+                if part.count > 1 { result.append(part) }
+                part = [SIMD2(-edge, y)]
+            }
+            if part.last != b { part.append(b) }
         }
-        let pad = max(0.004, max(east - west, north - south) * 0.08)
-        return (west - pad, south - pad, east + pad, north + pad)
+        if part.count > 1 { result.append(part) }
+        return result
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -173,8 +188,11 @@ struct TravelStreetMap: UIViewRepresentable {
             let points = line(map)
             guard let routeSource, shownRoute != points else { return }
             shownRoute = points
-            var coordinates = points.map { CLLocationCoordinate2D(latitude: $0.y, longitude: $0.x) }
-            routeSource.shape = coordinates.count > 1 ? MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count)) : nil
+            let features = TravelStreetMap.routeParts(points).map { part in
+                var coordinates = part.map { CLLocationCoordinate2D(latitude: $0.y, longitude: $0.x) }
+                return MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count))
+            }
+            routeSource.shape = features.isEmpty ? nil : MLNShapeCollectionFeature(shapes: features)
         }
 
         private func moveActor(_ mapView: MLNMapView, _ map: TravelStreetMap) {
@@ -421,5 +439,20 @@ enum TravelModeActorCache {
         let image = HwarangDiagnostics.frame(scene: .walkLoop, sec: 0.7, side: 96, small: true, coat: .named(catStyle))
         cached = (key, image)
         return image
+    }
+}
+
+
+/// 연결이 복구되면 다음 오프라인 진입 때 저장된 지도를 다시 시도한다.
+struct TravelMapConnectivity: Equatable {
+    private(set) var online: Bool
+    private(set) var loadFailed = false
+
+    init(online: Bool) { self.online = online }
+
+    mutating func update(online: Bool, failure: Bool? = nil) {
+        if self.online != online { self.online = online }
+        let next = online ? false : failure ?? loadFailed
+        if loadFailed != next { loadFailed = next }
     }
 }

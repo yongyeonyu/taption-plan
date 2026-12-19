@@ -143,6 +143,58 @@ final class TaptionBackupV2Tests: XCTestCase {
 
     // MARK: 왕복
 
+    @MainActor
+    func testBubbleEncryptedMonthRestoresIntoEmptyAndExistingFiles() async throws {
+        let source = try makeHarness()
+        let month = TaptionBackupMonth(year: 2026, month: 10)
+        let day = date(2026, 10, 4)
+        let file = source.temporaryDirectory.appendingPathComponent("source.json")
+        func bubble(_ text: String) -> AssistantBubble {
+            AssistantBubble(start: day, end: day.addingTimeInterval(60), text: text)
+        }
+        let keep = bubble("복원"), hide = bubble("숨김"), remove = bubble("삭제")
+        let original = [keep, hide, remove]
+        let base = AssistantBubbleArchive.Snapshot().replacing(with: original, now: day)
+        try await base.flush(to: source.store)
+        var hidden = hide
+        hidden.hidden = true
+        let pending = base.replacing(with: [keep, hidden], now: day.addingTimeInterval(60))
+        try JSONEncoder().encode(pending).write(to: file)
+        try await AssistantBubbleBackup(store: source.store, file: file).flush()
+        let result = try await engine(source).backup(month: month, password: password, now: date(2026, 10, 10))
+        XCTAssertEqual(result.outcome, .written)
+        XCTAssertEqual(result.header?.recordCount, 3)
+        for existing in [false, true] {
+            let target = try makeHarness()
+            let output = target.temporaryDirectory.appendingPathComponent("cache.json")
+            let boundary = try XCTUnwrap(month.interval(calendar: calendar)).end
+            let unrelated = AssistantBubble(start: boundary, end: boundary.addingTimeInterval(60), text: "다음 달")
+            try await AssistantBubbleArchive.Snapshot().replacing(with: [unrelated]).flush(to: target.store)
+            var local = keep
+            local.text = "기기에서 나중에 편집"
+            let extra = AssistantBubble(start: date(2026, 9, 3), end: date(2026, 9, 4), text: "다른 달")
+            if existing {
+                try await base.flush(to: target.store)
+                try await base.replacing(with: [local, hide, remove], now: day.addingTimeInterval(120)).flush(to: target.store)
+                try JSONEncoder().encode(original + [extra]).write(to: output)
+            }
+            let copy = TaptionBackupEngine(store: target.store, destination: source.destination, calendar: calendar, configuration: fastConfiguration)
+            let bridge = AssistantBubbleBackup(store: target.store, file: output)
+            for _ in 0..<2 {
+                _ = try await copy.restore(month: month, password: password)
+                try await bridge.reload(month: month, calendar: calendar, now: date(2026, 10, 12))
+                let cache = try XCTUnwrap(AssistantBubbleStore.snapshot(output))
+                XCTAssertTrue(cache.pending.isEmpty)
+                XCTAssertEqual(cache.bubbles.count, existing ? 3 : 2)
+                XCTAssertEqual(cache.bubbles.first { $0.id == keep.id }?.text, existing ? local.text : keep.text)
+                XCTAssertTrue(cache.bubbles.contains(hidden))
+                XCTAssertFalse(cache.bubbles.contains { $0.id == remove.id })
+                XCTAssertEqual(cache.bubbles.contains(extra), existing)
+                XCTAssertFalse(cache.bubbles.contains(unrelated))
+            }
+        }
+    }
+
     func testRoundTripRestoresIdenticalReadingsAndRecordsIntoNewStore() async throws {
         let source = try makeHarness()
         var sample: [SensorReading] = []

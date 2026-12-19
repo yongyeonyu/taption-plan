@@ -1,3 +1,4 @@
+import TaptionPlanStore
 import XCTest
 import TaptionPlanCore
 @testable import TaptionPlan
@@ -30,6 +31,44 @@ final class AssistantDirectActionTests: XCTestCase {
         let item: [String: Any] = ["format": "bokki-command", "version": 1, "id": "c-\(UUID().uuidString)", "action": action, "keyId": "aaaa1111"]
         let data = try JSONSerialization.data(withJSONObject: ["commands": [item.merging(extra) { $1 }]])
         return try XCTUnwrap(AssistantCommandParser.parse(data, now: now, calendar: calendar))
+    }
+
+    func testTripApprovalSurvivesJournalRecreationUntilDecision() throws {
+        let store = defaults()
+        let request = try batch("deleteTripItem", ["tripId": "t", "itemId": "i"])
+        let id = try XCTUnwrap(request.commands.first?.id)
+        AssistantCommandJournal(defaults: store).requireReview([id, "other"])
+        XCTAssertTrue(AssistantCommandRunner.needsEditReview(request, defaults: store))
+        XCTAssertFalse(AssistantCommandRunner.needsEditReview(request, defaults: defaults()))
+        AssistantCommandJournal(defaults: store).record([.init(id: id, applied: false, reason: "declined")])
+        XCTAssertFalse(AssistantCommandRunner.needsEditReview(request, defaults: store))
+        XCTAssertEqual(AssistantCommandJournal(defaults: store).reviewIDs, ["other"])
+        AssistantCommandJournal(defaults: store).record([.init(id: "other", applied: true, reason: nil)])
+        XCTAssertTrue(AssistantCommandJournal(defaults: store).reviewIDs.isEmpty)
+    }
+
+    func testTripEditHoldsRelayWithoutAcknowledgement() async throws {
+        let model = await makeModel()
+        let store = defaults(), token = UUID(), trip = UUID().uuidString
+        let journal = AssistantCommandJournal(defaults: store)
+        let sync = AssistantLiveSync.shared
+        let item = TravelTripItem(tripID: trip, itemID: "i", kind: "meal", title: "시험", start: now, end: now.addingTimeInterval(60), startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil)
+        let request = try batch("deleteTripItem", ["tripId": trip, "itemId": "i"])
+        let other = try batch("deleteTripItem", ["tripId": trip, "itemId": "j"])
+        XCTAssertEqual(request.commands.count, 1)
+        sync.beginItemEdit(token, item: item)
+        defer { sync.endItemEdit(token) }
+        let held = await model.applyAssistantCommands(request, defaults: store, journal: journal, confirmed: true)
+        XCTAssertEqual(held?.results.count, 0)
+        XCTAssertTrue(journal.pending.isEmpty)
+        let separate = await model.applyAssistantCommands(other, defaults: store, journal: journal)
+        XCTAssertEqual(separate?.results.count, 1)
+        sync.noteItemChange(item)
+        sync.endItemEdit(token)
+        let delayed = await model.applyAssistantCommands(request, defaults: store, journal: journal)
+        XCTAssertEqual(delayed?.results.count, 0)
+        let reviewed = await model.applyAssistantCommands(request, defaults: store, journal: journal, confirmed: true)
+        XCTAssertEqual(reviewed?.results.first?.id, request.commands.first?.id)
     }
 
     private func send(_ model: AppModel, _ action: String, _ extra: [String: Any] = [:], store: UserDefaults) async throws -> (reason: String?, entry: AssistantLogEntry?) {

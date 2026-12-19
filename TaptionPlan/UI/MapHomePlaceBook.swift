@@ -95,7 +95,7 @@ struct MapHomePlaceBookState: Equatable {
 
     /// 처음 여는 시·도(PLB1109A01).
     static let defaultRegion = "seoul"
-    static var regions: [MapHomeKoreaRegion] { MapHomeKoreaPlaceBookData.regions }
+    static let regions = MapHomeKoreaPlaceBookData.regions
 
     /// 시·도 id, 종류 id, 또는 소문자 나라 코드로 고른다.
     static func places(in selection: String) -> [MapHomeKoreaPlace] {

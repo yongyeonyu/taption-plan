@@ -789,9 +789,12 @@ struct MapHomeRecordingOptionsSheet: View {
                         .background(Color.tpAccent.opacity(0.12), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                Text(language.text(
+                Text(MapHomeRangePreset.stored(rangePresetRaw) == .day ? language.text(
                     "프레임을 한 장씩 그려 60fps 영상으로 만듭니다. 화면 녹화와 달리 끊기지 않지만 만드는 데 몇 분 걸립니다.",
                     "Draws every frame into a 60 fps video. Unlike screen recording it never stutters, but takes a few minutes."
+                ) : language.text(
+                    "여러 날의 이동 경로를 최대 30초 영상으로 만듭니다.",
+                    "Shows your route across multiple days in up to 30 seconds."
                 ))
                 .font(.tp(11, .medium))
                 .foregroundStyle(Color.tpSecondary)

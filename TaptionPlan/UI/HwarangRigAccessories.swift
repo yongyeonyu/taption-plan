@@ -366,7 +366,8 @@ enum HwarangHatRaster {
         return cache
     }()
 
-    static func image(named name: String, pointWidth: CGFloat) -> UIImage? {
+    static func image(named asset: String, pointWidth: CGFloat, facesLeft: Bool = false) -> UIImage? {
+        let name = facesLeft && asset == "Hat_kr_namsan" ? asset + "_left" : asset
         // 8픽셀 단위로 묶어, 표지 크기가 조금씩 달라도 같은 그림을 쓴다.
         let pixels = max(8, Int((pointWidth * pixelScale / 8).rounded(.up)) * 8)
         let key = "\(name)#\(pixels)" as NSString

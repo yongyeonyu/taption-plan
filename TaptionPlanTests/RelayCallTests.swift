@@ -21,6 +21,41 @@ final class RelayCallTests: XCTestCase {
         )
     }
 
+    func testLiveRelayStorageIsIsolated() {
+        let session = AssistantEnvironment.live.session
+        XCTAssertTrue(session === TripRelay.relaySession)
+        XCTAssertFalse(session === URLSession.shared)
+        XCTAssertNil(session.configuration.urlCache)
+        XCTAssertNil(session.configuration.httpCookieStorage)
+        XCTAssertNil(session.configuration.urlCredentialStorage)
+        XCTAssertFalse(session.configuration.httpShouldSetCookies)
+    }
+
+    func testOversizedHeadersAndChunkedBodiesAreRejected() async throws {
+        let env = environment(protocolClass: RelayLengthStub.self)
+        for path in ["/declared", "/chunked"] {
+            let request = try XCTUnwrap(RelayCall(path, method: "GET").request(token: master, env: env))
+            do {
+                _ = try await TripRelay.sendThrowing(request, session: env.session)
+                XCTFail("과대 응답을 수락함")
+            } catch {
+                XCTAssertEqual((error as? URLError)?.code, .dataLengthExceedsMaximum)
+            }
+        }
+    }
+
+    func testCancelledRequestDoesNotStart() async throws {
+        let env = environment()
+        let request = try XCTUnwrap(RelayCall("/app", method: "GET").request(token: master, env: env))
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await TripRelay.send(request, session: env.session)
+        }
+        let reply = await task.value
+        XCTAssertNil(reply)
+        XCTAssertTrue(Phase3RelayStub.requests.isEmpty)
+    }
+
     // MARK: - 요청 만들기
 
     func testRequestCarriesMethodHeadersQueryBodyAndTimeout() throws {
@@ -153,5 +188,24 @@ final class RelayCallOfflineStub: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }
+    override func stopLoading() {}
+}
+
+private final class RelayLengthStub: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let url = request.url else { return }
+        let declared = url.path == "/declared"
+        let headers = declared ? ["Content-Length": String(TripRelay.responseLimit + 1)] : [:]
+        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: headers) else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if !declared {
+            let chunk = Data(repeating: 1, count: 65536)
+            for _ in 0..<(TripRelay.responseLimit / chunk.count) { client?.urlProtocol(self, didLoad: chunk) }
+            client?.urlProtocol(self, didLoad: Data([2]))
+        }
+        client?.urlProtocolDidFinishLoading(self)
+    }
     override func stopLoading() {}
 }

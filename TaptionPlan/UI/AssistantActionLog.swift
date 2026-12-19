@@ -1,5 +1,45 @@
+import CryptoKit
 import Foundation
 import TaptionPlanCore
+
+/// 규칙 우선순위를 되살릴 때 교체되거나 개수 제한으로 밀려난 규칙만 보관한다.
+struct PaymentRuleUndo: Codable, Equatable, Sendable {
+    private struct Removed: Codable, Equatable, Sendable {
+        let index: Int
+        let value: LedgerMessageRules.Rule
+    }
+    private let removed: [Removed]
+    private let afterDigest: Data
+
+    private static func digest(_ rules: [LedgerMessageRules.Rule]) -> Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return (try? encoder.encode(rules)).map { Data(SHA256.hash(data: $0)) }
+    }
+
+    init?(before: [LedgerMessageRules.Rule], added: UUID, defaults: UserDefaults) {
+        let after = LedgerMessageRules.rules(defaults)
+        guard after.last?.id == added, let digest = Self.digest(after) else { return nil }
+        let retained = Set(after.dropLast().map(\.id))
+        removed = before.enumerated().compactMap { index, rule in
+            retained.contains(rule.id) ? nil : Removed(index: index, value: rule)
+        }
+        afterDigest = digest
+    }
+
+    func restore(added: UUID, defaults: UserDefaults) -> Bool {
+        var rules = LedgerMessageRules.rules(defaults)
+        guard rules.last?.id == added, Self.digest(rules) == afterDigest else { return false }
+        rules.removeLast()
+        for old in removed {
+            guard (0...rules.count).contains(old.index), rules.count < LedgerMessageRules.limit else { return false }
+            rules.insert(old.value, at: old.index)
+        }
+        guard let data = try? JSONEncoder().encode(rules) else { return false }
+        defaults.set(data, forKey: LedgerMessageRules.key)
+        return true
+    }
+}
 
 /// AI 명령 하나가 바꾼 값의 전·후(AIR1110A02). 「AI가 한 일」에서 되돌릴 때 쓴다.
 /// 기록은 교정표·사용자 덮개 기록·표시 사본만 담고, 센서 원본은 담지도 고치지도 않는다.
@@ -32,6 +72,7 @@ struct AssistantEditDelta: Codable, Equatable, Sendable {
     var movement: AssistantMovementChange?
     /// 결제 문자 읽기 규칙(PRL1112A01). 예전 기록에는 없다.
     var paymentRuleID: UUID?
+    var paymentRuleUndo: PaymentRuleUndo?
     /// 가계부 설정·정리·화면 열기(ACX1112A01). 예전 기록에는 없다.
     var appChange: AssistantAppChange?
     /// 자주 가는 장소·분류 목록 전·후(ACA1112A01). 예전 기록에는 없다.
@@ -113,8 +154,8 @@ struct AssistantEditDelta: Codable, Equatable, Sendable {
         var result = snapshot
         let plansByID = Dictionary(result.plans.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         let memosByID = Dictionary(result.memos.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        for change in plans where change.after != nil && plansByID[change.id] != change.after { return nil }
-        for change in memos where change.after != nil && memosByID[change.id] != change.after { return nil }
+        for change in plans where plansByID[change.id] != change.after { return nil }
+        for change in memos where memosByID[change.id] != change.after { return nil }
         for change in corrections where result.settings.activityCorrections[change.id] != change.after { return nil }
         if let travel, AssistantTravelState(result.settings) != travel.after { return nil }
         let style = (preferences ?? []).first { $0.key == AssistantPreferenceChange.mapStyleKey }
@@ -197,7 +238,7 @@ struct AssistantEditDelta: Codable, Equatable, Sendable {
 extension AssistantEditDelta {
     static func blocksUndo(_ change: Change<ActualRecord>, current: ActualRecord?) -> Bool {
         guard (change.after ?? change.before)?.source == .manual else { return false }
-        return change.after != nil && current != change.after
+        return current != change.after
     }
 
     /// 되돌린 뒤 그 자리에 둘 기록. nil이면 두지 않는다.
@@ -275,6 +316,8 @@ enum AssistantRejection {
         // 공유 장부가 막은 까닭은 손 편집과 같은 글로(AIF1118A01).
         if let failure = TripShareLedger.Failure(assistantReason: reason) { return failure.message(language) }
         return switch reason {
+        case "bubble_save_failed": language.text("말풍선을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not save the bubble. Try again later.")
+        case "bubble_limit": language.text("하루에 말풍선을 48개까지 추가할 수 있어요.", "You can add up to 48 bubbles per day.")
         case "disabled": language.text("꺼 둔 종류라 하지 않았어요", "This kind of edit is switched off")
         case "invalid", "invalid_time", "invalid_category", "end_before_start", "no_dates":
             language.text("요청 형식이 맞지 않았어요", "The request wasn't valid")
@@ -282,6 +325,8 @@ enum AssistantRejection {
             language.text("앱에서 저장하지 못했어요", "The app couldn't save it")
         case "no_change": language.text("바꿀 것이 없었어요", "There was nothing to change")
         case "shared_trip", AssistantSharedLedger.moved: language.text("함께 쓰는 여행이라 AI가 바꾸지 않았어요", "This trip is shared, so the assistant didn't change it")
+        case "payment_rule_conflict": language.text("직접 분류한 알림과 맞지 않아 규칙을 저장하지 않았어요.", "The rule conflicts with an alert you classified and was not saved.")
+        case "payment_rule_changed": language.text("확인 중 결제 규칙이나 알림이 바뀌었어요. 다시 확인해 주세요.", "Payment rules or alerts changed. Please check again.")
         case "duplicate": language.text("이미 있는 내용이에요", "It was already there")
         case "unknown_category": language.text("없는 분류예요", "That category doesn't exist")
         case _ where reason.hasPrefix("no_"): language.text("고칠 대상을 찾지 못했어요", "Couldn't find the item to change")
@@ -303,8 +348,7 @@ enum AssistantTaskEdits {
     static func undo(_ entries: [AssistantLogEntry], model: AppModel) async -> (undone: Int, failed: Int) {
         var undone = 0, failed = 0
         for entry in entries.filter(\.canUndo).sorted(by: { $0.appliedAt > $1.appliedAt }) {
-            if await model.undoAssistantEntry(entry) {
-                AssistantActionLog.markUndone(entry.id)
+            if await AssistantActionLog.undo(entry, model: model) {
                 undone += 1
             } else {
                 failed += 1
@@ -375,9 +419,23 @@ enum AssistantActionLog {
         }
     }
 
+    private static var undoInProgress: Set<UUID> = []
+
+    /// 여러 화면에 남은 같은 사본을 동시에 또는 뒤늦게 되돌리지 않는다.
+    static func undo(_ entry: AssistantLogEntry, model: AppModel, file: URL = url,
+                     preferences: AssistantPreferenceStore = .live) async -> Bool {
+        guard entry.canUndo, undoInProgress.insert(entry.id).inserted else { return false }
+        defer { undoInProgress.remove(entry.id) }
+        guard let current = load(from: file).first(where: { $0.id == entry.id }),
+              current == entry, current.canUndo,
+              await model.undoAssistantEntry(current, preferences: preferences) else { return false }
+        markUndone(current.id, file: file)
+        return true
+    }
+
     static func markUndone(_ id: UUID, at date: Date = .now, file: URL = url) {
         var entries = load(from: file)
-        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = entries.firstIndex(where: { $0.id == id }), entries[index].undoneAt == nil else { return }
         entries[index].undoneAt = date
         save(entries, to: file)
         NotificationCenter.default.post(name: didChange, object: nil)
@@ -393,9 +451,23 @@ extension AppModel {
     /// 「AI가 한 일」의 되돌리기. 거꾸로 적용한 값을 저장하고, 실패하면 편집 전으로 돌린다.
     func undoAssistantEntry(_ entry: AssistantLogEntry, preferences: AssistantPreferenceStore = .live) async -> Bool {
         guard acceptsDataMutation(), entry.canUndo else { return false }
-        if let added = entry.delta.ledgerEntry {
+        if entry.kind == .setBubble, let bubbleID = entry.delta.bubbleID {
+            return AssistantBubbleStore.remove(bubbleID, file: preferences.bubbleFile)
+        }
+        if let undo = entry.delta.paymentRuleUndo, let id = entry.delta.paymentRuleID {
+            guard undo.restore(added: id, defaults: preferences.defaults) else {
+                userFacingError = AppLanguagePreference.text(
+                    korean: "그 뒤에 결제 규칙이 바뀌었어요. 최근 변경부터 되돌려 주세요.",
+                    english: "Payment rules changed. Undo the latest change first."
+                )
+                return false
+            }
+            return true
+        }
+        if let id = entry.delta.ledgerEntry?.id ?? entry.delta.ledgerBefore?.id {
             await preferences.ledger.load()
-            if let current = preferences.ledger.entries.first(where: { $0.id == added.id }), current != added {
+            let current = preferences.ledger.entries.first { $0.id == id }
+            if current != entry.delta.ledgerEntry {
                 userFacingError = AppLanguagePreference.text(
                     korean: "그 뒤에 바뀐 내용이 있어 되돌리지 못했어요. 앱에서 직접 고쳐 주세요.",
                     english: "It changed afterwards, so it couldn't be undone. Please edit it in the app."
@@ -454,7 +526,7 @@ extension AppModel {
         // 지운 메모는 새 id로 되살아나므로 기록의 id가 아니라 되돌리기 전후에 실제로 바뀐 메모로 맞춘다(AIF1118A01).
         let changedMemos = AppModel.changedMemoIDs(previous.memos, snapshot.memos)
         resyncMemoLedger(changed: changedMemos.subtracting([entry.delta.ledgerEntry?.memoID].compactMap { $0 }))
-        if let bubbleID = entry.delta.bubbleID { AssistantBubbleStore.remove(bubbleID, file: preferences.bubbleFile) }
+
         // 규칙만 지운다. 그 규칙으로 다시 읽어 넣은 가계부 기록은 그대로 둔다(PRL1112A01).
         if let ruleID = entry.delta.paymentRuleID { LedgerMessageRules.remove(ruleID, defaults: preferences.defaults) }
         if ledgerUndone {

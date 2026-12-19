@@ -3,6 +3,63 @@ import XCTest
 @testable import TaptionPlan
 
 final class RouteTimelineDataTests: XCTestCase {
+    @MainActor
+    func testIncompleteLoadFallsBackOnlyToMatchingCompleteDay() async {
+        let selected = date(300)
+        func snapshot(_ day: Date, complete: Bool = true, version: UInt64 = TaptionPlanV3Store.projectionVersion) -> PlanDayDataSnapshot {
+            PlanDayDataSnapshot(day: day, sourceRevision: 1, sourceUpdatedAt: day, projectionVersion: version,
+                                actuals: [], places: [], travel: [], readings: [], isComplete: complete)
+        }
+        let start = Calendar.autoupdatingCurrent.startOfDay(for: selected)
+        let valid = snapshot(start)
+        let invalid = [snapshot(start.addingTimeInterval(-1)), snapshot(selected, complete: false),
+                       snapshot(selected, version: .max)]
+        for candidate in invalid {
+            let recovered = await MapHomeRouteReadingsPolicy.fallbackSnapshot(for: selected, displayed: candidate) { valid }
+            XCTAssertEqual(recovered, valid)
+            let rejected = await MapHomeRouteReadingsPolicy.fallbackSnapshot(for: selected, displayed: nil) { candidate }
+            XCTAssertNil(rejected)
+        }
+        let retained = await MapHomeRouteReadingsPolicy.fallbackSnapshot(for: selected, displayed: valid) {
+            XCTFail("같은 날짜의 완전한 기록을 다시 읽음")
+            return nil
+        }
+        XCTAssertEqual(retained, valid)
+    }
+
+    @MainActor
+    func testCompletedHistoryCancelsPreviewBeforeReading() async {
+        let preview = Task { @MainActor in
+            await MapHomeDayPreview.load(history: true, isCurrent: { true }, read: {
+                XCTFail("본 조회가 끝나면 미리보기를 읽지 않아야 한다")
+            }, apply: { _ in XCTFail("취소한 미리보기") })
+        }
+        await Task.yield()
+        preview.cancel()
+        await preview.value
+    }
+
+    @MainActor
+    func testSlowHistoryWaitsBeforeReadingPreview() async {
+        let start = ContinuousClock.now
+        var applied = 0
+        await MapHomeDayPreview.load(history: true, isCurrent: { true }, read: {
+            XCTAssertGreaterThanOrEqual(start.duration(to: .now), .milliseconds(120))
+            return 1
+        }, apply: { applied += $0 })
+        XCTAssertEqual(applied, 1)
+    }
+
+    @MainActor
+    func testPreviewRejectsSelectionChangeDuringRead() async {
+        var generation = 1
+        await MapHomeDayPreview.load(history: false, isCurrent: { generation == 1 }, read: {
+            generation += 1
+            return 1
+        }, apply: { _ in XCTFail("선택이 바뀐 뒤 이전 미리보기 적용") })
+        XCTAssertEqual(generation, 2)
+    }
+
     func testPlaybackAndScrubbingStayAtOfficeAfterEarlierHomeMovement() throws {
         let readings = [reading(30, latitude: 37), reading(31, latitude: 37.0001),
             reading(600, latitude: 37.1), reading(601, latitude: 37.1)]
@@ -652,6 +709,22 @@ final class RouteTimelineDataTests: XCTestCase {
             span: TimeSpan(start: start, end: start.addingTimeInterval(15 * 60)),
             distanceMeters: 12_000, confidence: .high, evidence: ["사용자 확인"], isConfirmed: true)
         return (segment, readings)
+    }
+
+    func testDateSwitchDoesNotProjectPreviousDayReadings() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let today = Date(timeIntervalSince1970: 86400 * 10)
+        let yesterday = today.addingTimeInterval(-1)
+        func allowed(_ day: Date, _ source: Date?) -> Bool {
+            MapHomeRouteReadingsPolicy.canProjectReadings(
+                selected: day, snapshotDay: source, now: today, calendar: calendar
+            )
+        }
+        XCTAssertFalse(allowed(yesterday, nil))
+        XCTAssertFalse(allowed(yesterday, today))
+        XCTAssertTrue(allowed(yesterday, yesterday.addingTimeInterval(-3600)))
+        XCTAssertTrue(allowed(today, nil))
     }
 
     func testConfirmedBoardingRecoversSparseCatalogRouteAndGrayFootprints() throws {

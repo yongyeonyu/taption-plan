@@ -1135,6 +1135,24 @@ final class TravelTripUnitTests: XCTestCase {
         XCTAssertEqual(history.done.count, TravelPlanHistory.limit)
     }
 
+    @MainActor
+    func testCityPackSourceSurvivesRemovalAndRestore() async throws {
+        let model = try await importedModel()
+        let start = try XCTUnwrap(model.settings.travelTripItems?.first?.start)
+        let pack = TripPackPlacement(kind: "cafe", title: "가상 카페", place: .init(name: "가상 카페", latitude: 1, longitude: 2),
+                                     note: "안내", source: "pack", packID: "fixture.v2", city: "fixture", itemID: "a", externalLink: nil)
+        let id = await TripSharePlanEditor.addItem(model: model, tripID: "t1", kind: .cafe, title: pack.title, start: start,
+                                                   end: start.addingTimeInterval(1800), offsetSeconds: 0, place: pack.place, note: pack.note, pack: pack)
+        let saved = try XCTUnwrap(model.settings.travelTripItems?.first { $0.itemID == id })
+        XCTAssertEqual(saved.packRef, pack.reference)
+        XCTAssertEqual(saved.source, "pack")
+        let deleted = await model.deleteTripItem(tripID: "t1", itemID: saved.itemID)
+        XCTAssertTrue(deleted)
+        let restored = await model.restoreTripItem(saved, place: pack.place)
+        XCTAssertTrue(restored)
+        XCTAssertEqual(model.settings.travelTripItems?.first { $0.itemID == id }?.packRef, pack.reference)
+    }
+
     /// TVU1113A01: 지운 일정을 되돌리면 같은 번호·시각·메모·색·예상 지출·상태로 돌아오고, 다시 하면 또 지워진다. 넣은 일정도 같다.
     @MainActor
     func testDeletingAndAddingItemsCanBeUndone() async throws {
@@ -1565,7 +1583,7 @@ final class TravelPlanBandTests: XCTestCase {
         let band = TravelPlanBand.spans(plan: plan, actual: actual, day: at(0), now: at(16, 40), calendar: calendar)
         let view = MapHomeTimeSidebar(
             date: at(0), selectedMinute: .constant(1_000), visibleStartMinute: .constant(480), visibleDurationMinutes: .constant(720),
-            segments: actual, planBand: band
+            snapshot: MapHomeTimeSidebarRailSnapshot(actual, date: at(0)), planBand: band
         )
         .frame(width: 90, height: 620)
         .background(Color(hex: "#F6F1E4"))

@@ -80,7 +80,7 @@ enum HwarangDiagnostics {
     static func frame(
         scene: HwarangScene, sec: Double, side: CGFloat = 438, small: Bool = false,
         hat: UIImage? = nil, scarf: HwarangClothStyle? = nil, ribbon: HwarangClothStyle? = nil, coat: HwarangCoat = .white,
-        seasonLook: HwarangSeasonLook? = nil
+        seasonLook: HwarangSeasonLook? = nil, facesLeft: Bool = false
     ) -> UIImage {
         let headroom = hat == nil ? 0 : HwarangSceneView.hatHeadroom
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { renderer in
@@ -89,7 +89,7 @@ enum HwarangDiagnostics {
             context.scaleBy(x: k, y: k)
             context.translateBy(x: 14 + headroom / 2, y: headroom - 8)
             var painter = HwarangPainter(c: context, small: small, hatImage: hat, scarf: scarf, ribbon: ribbon, seasonLook: seasonLook, coat: coat)
-            painter.render(scene, sec: CGFloat(sec), facesLeft: false, showsBackdrop: false)
+            painter.render(scene, sec: CGFloat(sec), facesLeft: facesLeft, showsBackdrop: false)
         }
     }
 

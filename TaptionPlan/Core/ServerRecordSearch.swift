@@ -343,10 +343,11 @@ extension RelayServerSearch {
     private struct BatchAnswer: Decodable { let indexed: Int }
 
     private var allowed: Bool {
-        !Task.isCancelled && AssistantAIConsent.current().cloud &&
-        ServerSearchSettings.isOn(AssistantQuotaStore.shared.load()) &&
-        UserDefaults.standard.bool(forKey: PersonalSemanticIndex.enabledKey) &&
-        !UserDefaults.standard.bool(forKey: PersonalSemanticIndex.pendingKey)
+        let defaults = UserDefaults.standard
+        return !Task.isCancelled && AssistantAIConsent.current().cloud &&
+            ServerSearchSettings.isOn(AssistantQuotaStore.shared.load()) &&
+            defaults.bool(forKey: PersonalSemanticIndex.enabledKey) &&
+            !defaults.bool(forKey: PersonalSemanticIndex.pendingKey)
     }
 
     private func post<Body: Encodable, Answer: Decodable>(_ path: String, _ value: Body, as: Answer.Type) async -> Answer? {

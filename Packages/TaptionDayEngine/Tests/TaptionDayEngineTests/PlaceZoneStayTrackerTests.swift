@@ -88,6 +88,22 @@ final class PlaceZoneStayTrackerTests: XCTestCase {
     }
 
     /// 표본이 없는 시간은 머문 것으로 단정하지 않고 관측 안 됨으로 둔다. 너무 길면 잇지도 않는다.
+    func testUnobservedIntervalBreaksUncertainEntryAndExitPairs() throws {
+        let first = sample(0, meters: 10, accuracy: 65)
+        let last = sample(8, meters: 120)
+        XCTAssertEqual(stays([first, sample(5, meters: 10, accuracy: 65), last]).first?.span.start, start)
+        XCTAssertTrue(stays([first, sample(6, meters: 10, accuracy: 65), last]).isEmpty)
+        let later = stays([first, sample(6, meters: 10), last])
+        XCTAssertEqual(later.first?.span.start, start.addingTimeInterval(360))
+
+        let interrupted = stays([sample(0, meters: 10), sample(1, meters: 10),
+                                 sample(2, meters: 120, accuracy: 65), sample(8, meters: 120, accuracy: 65),
+                                 sample(9, meters: 10), sample(10, meters: 10)])
+        XCTAssertEqual(interrupted.count, 1)
+        XCTAssertEqual(interrupted.first?.span.end, start.addingTimeInterval(600))
+        XCTAssertEqual(interrupted.first?.unobserved.first?.duration, 360)
+    }
+
     func testGapsAreUnobserved() throws {
         let readings = [sample(0, meters: 10), sample(5, meters: 10), sample(45, meters: 10), sample(50, meters: 10)]
         let stay = try XCTUnwrap(stays(readings).first)

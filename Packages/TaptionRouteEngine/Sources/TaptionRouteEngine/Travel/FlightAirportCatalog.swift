@@ -20,10 +20,10 @@ public enum FlightAirportCatalog {
         return index[code]
     }
 
-    public static var all: [FlightAirport] { airports }
+    public static let all = airports
 
     /// 한국 공항(국내선 판정·국내 조회 대상).
-    public static var korea: [FlightAirport] { airports.filter { $0.country == "KR" } }
+    public static let korea = airports.filter { $0.country == "KR" }
 
     /// 같은 나라 안 구간이면 국내선.
     public static func isDomestic(from origin: String, to destination: String) -> Bool? {

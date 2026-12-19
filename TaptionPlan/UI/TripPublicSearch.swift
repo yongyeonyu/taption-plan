@@ -106,16 +106,60 @@ actor TripPublicSearch {
     }
 }
 
+/// 검색 키와 결과는 공용 응답·쿠키 캐시를 거치지 않는다.
+enum TripHTTP {
+    static let searchLimit = 512 * 1024
+    static let searchSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        return URLSession(configuration: config)
+    }()
+
+    enum Response: Equatable {
+        case success(Data)
+        case unauthorized
+        case failed
+    }
+
+    static func read(_ request: URLRequest, session: URLSession = searchSession, limit: Int = searchLimit) async -> Response {
+        guard !Task.isCancelled, let (stream, response) = try? await session.bytes(for: request) else { return .failed }
+        let result = await collect(stream, status: (response as? HTTPURLResponse)?.statusCode,
+                                   expected: response.expectedContentLength, limit: limit)
+        if case .success = result { return result }
+        stream.task.cancel()
+        return result
+    }
+
+    static func collect<S: AsyncSequence>(_ bytes: S, status: Int?, expected: Int64, limit: Int) async -> Response where S.Element == UInt8 {
+        guard !Task.isCancelled else { return .failed }
+        if status == 401 { return .unauthorized }
+        guard status == 200, limit >= 0, expected <= Int64(limit) else { return .failed }
+        var data = Data()
+        if expected > 0 { data.reserveCapacity(Int(expected)) }
+        do {
+            for try await byte in bytes {
+                guard data.count < limit else { return .failed }
+                data.append(byte)
+            }
+        } catch { return .failed }
+        return Task.isCancelled ? .failed : .success(data)
+    }
+}
+
 /// 검색 전용 키로 중계 서버의 검색 경로를 부른다(REF1130A01: 공개 검색·여행 묶음 검색이 같은 코드를 따로 갖고 있었다).
 /// 서버 주소를 먼저 보고 키를 받는다(주소가 없으면 등록하지 않는다). 401이면 키를 버리게 알리고, 200일 때만 몸통을 준다.
 enum TripSearchRelayCall {
     static func get(_ path: String, query: [URLQueryItem], timeout: TimeInterval) async -> Data? {
         guard let url = TripRelay.url(path, query: query), let token = await AssistantRegistration.searchToken() else { return nil }
         let request = TripRelay.bearerRequest(url, token: token, timeout: timeout)
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
-        if status == 401 { await AssistantRegistration.searchTokenRejected() }
-        return status == 200 ? data : nil
+        switch await TripHTTP.read(request) {
+        case .success(let data): return data
+        case .unauthorized: await AssistantRegistration.searchTokenRejected()
+        case .failed: break
+        }
+        return nil
     }
 }
 

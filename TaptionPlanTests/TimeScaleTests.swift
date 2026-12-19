@@ -615,6 +615,25 @@ final class TimeScaleTests: XCTestCase {
         XCTAssertNil(projection.finish(with: final, nowUptime: 1.002))
     }
 
+    func testSidebarDragKeepsOnlySameDaySnapshotUntilRelease() throws {
+        let start = Calendar.current.startOfDay(for: .now)
+        let next = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: start))
+        let first = MapHomeTimeRailSegment(startMinute: 10, endMinute: 20, categoryID: "work", title: "이전")
+        let second = MapHomeTimeRailSegment(startMinute: 20, endMinute: 30, categoryID: "study", title: "추가")
+        let held = MapHomeTimeSidebarRailSnapshot([first], date: start)
+        let current = MapHomeTimeSidebarRailSnapshot([second, first], date: start)
+        XCTAssertEqual(current.displayed(on: start.addingTimeInterval(60), dragging: held), held)
+        XCTAssertEqual(current.displayed(on: start, dragging: nil).visibleSegments(in: 0...60), [first, second])
+        XCTAssertEqual(current.source, [second, first])
+        XCTAssertEqual(current.displayed(on: next, dragging: held), .empty)
+        let changed = MapHomeTimeSidebarRailSnapshot([second], date: next)
+        XCTAssertEqual(changed.displayed(on: next, dragging: held), changed)
+        let loading = MapHomeTimeSidebarRailSnapshot.empty.frozenForDrag(on: next)
+        XCTAssertTrue(changed.displayed(on: next, dragging: loading).source.isEmpty)
+        XCTAssertEqual(changed.displayed(on: next, dragging: nil), changed)
+        XCTAssertEqual(held.frozenForDrag(on: next), loading)
+    }
+
     func testMapHomeSidebarRailSnapshotIndexesOnlyVisibleIntervals() {
         let snapshot = MapHomeTimeSidebarRailSnapshot([
             MapHomeTimeRailSegment(
@@ -5535,6 +5554,33 @@ final class MapHomeStartupCameraTests: XCTestCase {
 
 @MainActor
 final class MapHomePerformanceHelperTests: XCTestCase {
+    @MainActor
+    func testAsyncGroupRefreshDoesNotPublishPreviousDayOrDuplicate() async throws {
+        let memo = MapHomeStaleWhileRevalidate<Int, Int, [Int]>()
+        var published: [[Int]] = []
+        var resets = 0
+        memo.onFresh = { published.append($0) }
+        let first = memo.value(group: 1, step: 1, placeholder: [], onReset: { resets += 1 }) {
+            Thread.sleep(forTimeInterval: 0.1)
+            return [1]
+        }
+        XCTAssertEqual(first, [])
+        XCTAssertEqual(memo.value(group: 2, step: 1, placeholder: [], onReset: { resets += 1 }) { [2] }, [])
+        XCTAssertEqual(memo.value(group: 2, step: 1, placeholder: []) { [99] }, [])
+        for _ in 0..<100 {
+            if !published.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(published, [[2]])
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(published, [[2]])
+        XCTAssertEqual(resets, 2)
+        XCTAssertEqual(memo.value(group: 2, step: 1, placeholder: []) { [99] }, [2])
+        memo.invalidate()
+        XCTAssertEqual(memo.value(group: 3, step: 1) { [3] }, [3])
+        XCTAssertEqual(published, [[2], [3]])
+    }
+
     func testGrowthHistoryCacheReturnsDecodedValueAndFollowsStoredData() throws {
         let cache = MapHomeGrowthHistoryCache()
         let first = MapHomeGrowthHistory.initial(for: Date(timeIntervalSince1970: 1_790_000_000))

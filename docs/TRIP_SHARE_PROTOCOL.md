@@ -223,6 +223,8 @@ AAD    = UTF8("taption-share-v1|" + roomId + "|" + 항목 id + "|" + kind + "|" 
 
 ### 6.6 쓰기 — `POST <방>/items`
 
+도시 팩은 시간 대조에 사용한 방의 `rev`를 선택 필드 `expectedRoomRev`로 보낸다. HTTP와 소켓 모두 0 이상의 안전한 정수만 허용한다. 현재 방과 다르면 일괄 쓰기 전에 409 `conflict`, `conflicts: []`, 최신 `rev`를 돌려준다. 앱은 변경분을 다시 읽고 미리보기를 다시 확인하게 한다. 지출 등 다른 변경에도 중단될 수 있다. 필드를 생략한 일반 편집은 기존 항목별 검사만 적용한다. 구 서버는 이 필드를 무시하므로 운영 적용에는 중계 업데이트가 필요하다.
+
 ```json
 { "epoch": 1, "writes": [
   { "id": "<새 id>", "kind": "plan", "baseRev": 0, "cipher": "A…", "group": "<선택>" },

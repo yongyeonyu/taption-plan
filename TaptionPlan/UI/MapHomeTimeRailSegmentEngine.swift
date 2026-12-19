@@ -252,10 +252,15 @@ enum MapHomeUnconfirmedReviewPolicy {
 /// maximum-end index avoids scanning off-screen records for every frame while
 /// retaining long intervals that overlap the visible window.
 struct MapHomeTimeSidebarRailSnapshot: Equatable, Sendable {
+    static let empty = Self([])
+    let source: [MapHomeTimeRailSegment]
+    private let day: Date?
     private let segments: [MapHomeTimeRailSegment]
     private let maximumEnds: [Int]
 
-    init(_ segments: [MapHomeTimeRailSegment]) {
+    init(_ segments: [MapHomeTimeRailSegment], date: Date? = nil) {
+        self.source = segments
+        self.day = date.map { Calendar.current.startOfDay(for: $0) }
         let normalized = segments.sorted {
             if $0.startMinute != $1.startMinute {
                 return $0.startMinute < $1.startMinute
@@ -271,6 +276,17 @@ struct MapHomeTimeSidebarRailSnapshot: Equatable, Sendable {
             maximumEnd = max(maximumEnd, $0.endMinute)
             return maximumEnd
         }
+    }
+
+    func frozenForDrag(on date: Date) -> Self {
+        guard day == Calendar.current.startOfDay(for: date) else { return Self([], date: date) }
+        return self
+    }
+
+    func displayed(on date: Date, dragging frozen: Self?) -> Self {
+        let selected = Calendar.current.startOfDay(for: date)
+        if let frozen, frozen.day == selected { return frozen }
+        return day == nil || day == selected ? self : .empty
     }
 
     func visibleSegments(in window: ClosedRange<Int>) -> [MapHomeTimeRailSegment] {

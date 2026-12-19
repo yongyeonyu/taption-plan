@@ -8,6 +8,228 @@ import TaptionPlanStore
 /// 가계부(LED1110A01): AI 명령 읽기, 환율, 단체 정산, 오늘 손익, 메모리 장부.
 @MainActor
 final class LedgerTests: XCTestCase {
+    func testTravelBudgetLiveActivityProjectsSharesRefundsAndPrivacy() throws {
+        let now = at(12)
+        let trip = LedgerTrip(id: "fixture-trip", name: "가상", start: at(0, day: 9), end: at(23), budgetKRW: 100_000, members: ["A"])
+        let earlier = LedgerEntry(occurredAt: at(10, day: 9), amount: 20_000, amountKRW: 20_000,
+                                  title: "가상", tripID: trip.id)
+        let current = LedgerEntry(occurredAt: at(10), amount: 10_000, amountKRW: 10_000,
+                                  title: "가상", tripID: trip.id, shareNames: [LedgerTrip.me])
+        var refund = LedgerEntry(occurredAt: at(11), amount: 4_000, amountKRW: 4000, kind: .income, title: "환불", tripID: trip.id)
+        refund.refundOf = earlier.id
+        let missing = LedgerEntry(occurredAt: at(11), amount: 100, currency: "JPY", title: "가상", tripID: trip.id)
+        let future = LedgerEntry(occurredAt: at(18), amount: 50_000, amountKRW: 50_000, title: "미래", tripID: trip.id)
+        let rows = [earlier, current, refund, missing, future]
+        let state = try XCTUnwrap(TravelBudgetLiveProjection.make(trip: trip, entries: rows, now: now, calendar: calendar, locked: false))
+        XCTAssertEqual(state.todayKRW, 8000)
+        XCTAssertEqual(state.totalKRW, 18000)
+        XCTAssertEqual(state.remainingKRW, 82000)
+        XCTAssertTrue(state.incomplete)
+        XCTAssertEqual(TravelBudgetLiveProjection.make(trip: trip, entries: rows, now: now, calendar: calendar, locked: true), .concealed)
+        XCTAssertNil(TravelBudgetLiveProjection.make(trip: trip, entries: rows, now: at(12, day: 11), calendar: calendar, locked: false))
+        XCTAssertEqual(try JSONDecoder().decode(TravelBudgetActivityAttributes.ContentState.self, from: JSONEncoder().encode(state)), state)
+    }
+
+    func testIndividualCardBillingMatchesOnceAndConflictingChargeWaits() async throws {
+        let received = at(12)
+        let text = """
+        해외 카드 청구 확정
+        원거래금액: JPY 1,000
+        원화 청구액: 9,150원
+        가맹점: 가상 상점
+        승인일시: 11/10 10:00
+        """
+        let notice = try XCTUnwrap(LedgerMessageParser.cardBilling(text, now: received, calendar: calendar))
+        XCTAssertEqual(notice.originalAmount, 1000)
+        XCTAssertEqual(notice.billedKRW, 9150)
+        XCTAssertEqual(notice.occurredAt, at(10))
+        XCTAssertFalse(LedgerMessageParser.isPaymentCandidate(text))
+        XCTAssertNil(LedgerMessageParser.parse(text, now: received, calendar: calendar))
+        for word in ["예정", "합계", "취소", "3건"] {
+            XCTAssertNil(LedgerMessageParser.cardBilling(text + "\n" + word, now: received, calendar: calendar))
+        }
+        XCTAssertNil(LedgerMessageParser.cardBilling(text + "\n원화 청구액: 10,000원", now: received, calendar: calendar))
+        let book = LedgerBook.inMemory()
+        let original = await book.save(LedgerEntry(occurredAt: at(10), amount: 1000, currency: "JPY", amountKRW: 9000,
+                                                    title: "가상 상점", paymentMethod: .card))
+        let first = await PaymentCardBilling.automatic(notice, receivedAt: received, language: .korean, book: book)
+        XCTAssertEqual(first.1, .added)
+        XCTAssertEqual(book.entries.count, 1)
+        XCTAssertEqual(book.entries.first?.cardBilledKRW, 9150)
+        XCTAssertEqual(book.entries.first?.id, original.id)
+        let repeatResult = await PaymentCardBilling.automatic(notice, receivedAt: received, language: .korean, book: book)
+        XCTAssertEqual(repeatResult.1, .duplicate)
+        var changed = notice
+        changed.billedKRW = 9200
+        let requiresReview = await PaymentCardBilling.automatic(changed, receivedAt: received, language: .korean, book: book)
+        XCTAssertEqual(requiresReview.1, .review)
+        XCTAssertEqual(book.entries.first?.cardBilledKRW, 9150)
+        let latest = try XCTUnwrap(book.entries.first)
+        let manual = await PaymentCardBilling.apply(changed, to: latest, receivedAt: received, book: book)
+        XCTAssertTrue(manual)
+        XCTAssertEqual(book.entries.first?.cardBilledKRW, 9200)
+        let stale = await PaymentCardBilling.apply(notice, to: latest, receivedAt: received, book: book)
+        XCTAssertFalse(stale)
+        _ = await book.save(LedgerEntry(occurredAt: at(10), amount: 1000, currency: "JPY", amountKRW: 9000,
+                                        title: "가상 상점", paymentMethod: .card))
+        let ambiguous = await PaymentCardBilling.automatic(notice, receivedAt: received, language: .korean, book: book)
+        XCTAssertEqual(ambiguous.1, .review)
+        XCTAssertEqual(book.entries.count, 2)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        PaymentInbox.record(text, outcome: .review, message: "확인", now: received, defaults: defaults)
+        let inbox = try XCTUnwrap(PaymentInbox.items(defaults, now: received).first)
+        XCTAssertEqual(inbox.cardBilling?.billedKRW, 9150)
+        XCTAssertEqual(inbox.cardBilling?.originalAmount, 1000)
+    }
+
+    func testForeignCardChargeAndCouponPreserveOriginalReceipt() async throws {
+        let book = LedgerBook.inMemory()
+        let date = at(10)
+        await book.saveExchange(LedgerExchange(occurredAt: at(1), currency: "JPY", amount: 10_000, krwPerUnit: 9))
+        var entry = LedgerEntry(occurredAt: date, amount: 900, currency: "JPY", amountKRW: 8100,
+                                category: .food, title: "가상 결제", tripID: "t1", paymentMethod: .card)
+        entry.couponDiscount = 100
+        entry.applyCardBilling(8600)
+        let recorded = await book.save(entry)
+        XCTAssertEqual(recorded.amount, 900)
+        XCTAssertEqual(recorded.amountKRW, 8600)
+        XCTAssertEqual(recorded.cardBilledKRW, 8600)
+        XCTAssertEqual(book.exchangeRemaining().values.first, 10_000)
+        let data = try JSONEncoder().encode(recorded)
+        let read = try JSONDecoder().decode(LedgerEntry.self, from: data)
+        XCTAssertEqual(read, recorded)
+        var edited = read
+        edited.title = "수정"
+        edited.amountKRW = 8100
+        let savedEdit = await book.save(edited)
+        XCTAssertEqual(savedEdit.amountKRW, 8600)
+        XCTAssertEqual(book.entries.count, 1)
+        edited.applyCardBilling(nil)
+        XCTAssertNil(edited.cardBilledKRW)
+        XCTAssertNil(edited.amountKRW)
+        edited.paymentMethod = .cash
+        edited.applyCardBilling(9000)
+        XCTAssertNil(edited.cardBilledKRW)
+    }
+
+    func testCouponProportionalWeightAllocationUsesCurrencyPrecision() throws {
+        let people = [LedgerTrip.me, "A", "B"]
+        let gross = [LedgerTrip.me: 600.0, "A": 300, "B": 100]
+        let net = try XCTUnwrap(LedgerSplit.discountedWeights(net: 900, discount: 100, currency: "JPY",
+                                     among: people, payer: LedgerTrip.me, grossWeights: gross))
+        XCTAssertEqual(net, [LedgerTrip.me: 540, "A": 270, "B": 90])
+        let cents = try XCTUnwrap(LedgerSplit.discountedWeights(net: 9.99, discount: 0.01, currency: "USD",
+                                     among: people, payer: LedgerTrip.me, grossWeights: [LedgerTrip.me: 3.33, "A": 3.33, "B": 3.34]))
+        XCTAssertEqual(cents.values.reduce(0, +), 9.99, accuracy: 0.000001)
+        XCTAssertNil(LedgerSplit.discountedWeights(net: 900, discount: 100, currency: "JPY",
+                              among: people, payer: LedgerTrip.me, grossWeights: [LedgerTrip.me: 900, "A": 0, "B": 0]))
+    }
+
+    func testTransitCardBalanceAndFareLinksSurviveLedgerReload() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try TaptionStoreV2(url: directory.appendingPathComponent("transit.sqlite"))
+        let book = LedgerBook(store: { store })
+        let trip = LedgerTrip(id: "transit-trip", name: "가상 여행", start: at(0), end: at(23))
+        await book.saveTrip(trip, now: at(0), calendar: calendar)
+        let fare = await book.save(LedgerEntry(occurredAt: at(2), amount: 500, currency: "JPY", amountKRW: 5000,
+                                               category: .transport, title: "가상 승차", tripID: trip.id))
+        var refund = LedgerEntry(occurredAt: at(3), amount: 100, currency: "JPY", amountKRW: 1000,
+                                 kind: .income, title: "부분 환불", tripID: trip.id)
+        refund.refundOf = fare.id
+        await book.save(refund)
+        await book.syncTrip(trip.id)
+        let originalSheet = LedgerTripMath.sheet(trip, entries: book.entries)
+        var card = LedgerTransitCard(name: "가상 교통카드", currency: "JPY")
+        card.movements = [.init(kind: .load, amount: 1500, date: at(1)),
+                          .init(kind: .returnBalance, amount: 200, date: at(4))]
+        card.fareIDs = [fare.id]
+        let saved = await book.updateTrip(trip.id) {
+            $0.setTransitCard(card, replacing: nil, entries: book.tripEntries(trip.id))
+        }
+        XCTAssertEqual(saved, true)
+        let reopened = LedgerBook(store: { store })
+        await reopened.load()
+        var restored = try XCTUnwrap(reopened.trip(trip.id))
+        XCTAssertEqual(restored.transitCards, [card])
+        let entries = reopened.tripEntries(trip.id)
+        XCTAssertEqual(card.balance(tripID: trip.id, entries: entries, refunded: LedgerRefunds.applied(entries).refundedAmount), 900)
+        XCTAssertEqual(LedgerTripMath.sheet(restored, entries: reopened.entries), originalSheet)
+        var duplicate = LedgerTransitCard(name: "다른 카드", currency: "JPY")
+        duplicate.fareIDs = [fare.id]
+        XCTAssertFalse(restored.setTransitCard(duplicate, replacing: nil, entries: entries))
+        var changed = card
+        changed.name = "새 이름"
+        XCTAssertTrue(restored.setTransitCard(changed, replacing: card, entries: entries))
+        XCTAssertFalse(restored.setTransitCard(card, replacing: card, entries: entries))
+        var cancelled = fare
+        cancelled.canceledAt = at(5)
+        XCTAssertEqual(card.spent(tripID: trip.id, entries: [cancelled], refunded: [:]), 0)
+        XCTAssertEqual(card.spent(tripID: "다른 여행", entries: [fare], refunded: [:]), 0)
+        var otherCurrency = fare
+        otherCurrency.currency = "EUR"
+        XCTAssertFalse(card.accepts(otherCurrency, tripID: trip.id))
+    }
+
+    func testTripRetriesCreationAndDeletionAfterStorageReturns() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try TaptionStoreV2(url: directory.appendingPathComponent("recovery.sqlite"))
+        final class Connection { var available = true }
+        let connection = Connection()
+        let book = LedgerBook(store: { connection.available ? store : nil })
+        await book.load()
+        let trip = LedgerTrip(id: "test-retry", name: "임시 여행", start: at(0), end: at(23))
+        connection.available = false
+        await book.saveTrip(trip, now: at(1), calendar: calendar)
+        XCTAssertGreaterThan(book.unsavedCount, 0)
+        connection.available = true
+        await book.load()
+        XCTAssertEqual(book.unsavedCount, 0)
+        let reread = LedgerBook(store: { store })
+        await reread.load()
+        XCTAssertEqual(reread.trip(trip.id)?.name, trip.name)
+        connection.available = false
+        await book.deleteTrip(trip.id)
+        XCTAssertGreaterThan(book.unsavedCount, 0)
+        connection.available = true
+        await book.load()
+        XCTAssertEqual(book.unsavedCount, 0)
+        let final = LedgerBook(store: { store })
+        await final.load()
+        XCTAssertNil(final.trip(trip.id))
+        let memory = LedgerBook.inMemory()
+        await memory.saveTrip(trip, now: at(1), calendar: calendar)
+        await memory.save(LedgerEntry(occurredAt: at(2), amount: 10, title: "기록", tripID: trip.id))
+        XCTAssertEqual(memory.unsavedCount, 0)
+        XCTAssertNotNil(memory.trip(trip.id))
+    }
+
+    func testTripTaxRefundKeepsOriginalRateAndRejectsStaleOrExcessAmounts() throws {
+        let date = Date(timeIntervalSince1970: 100)
+        let purchase = LedgerEntry(occurredAt: date, amount: 100, currency: "EUR", amountKRW: 150000, title: "가상 결제", tripID: "test")
+        func draft(_ amount: Double, _ entries: [LedgerEntry], _ time: Date) -> LedgerEntry? {
+            LedgerTaxRefund.draft(purchase: purchase, amount: amount, date: time, title: "환급", entries: entries)
+        }
+        let partial = try XCTUnwrap(draft(12, [purchase], date.addingTimeInterval(60)))
+        XCTAssertEqual(partial.amountKRW, 18000)
+        XCTAssertEqual(partial.refundOf, purchase.id)
+        XCTAssertEqual(partial.currency, "EUR")
+        let entries = [purchase, partial]
+        for value in [0, -1, 88.01, .nan, .infinity] { XCTAssertNil(draft(value, entries, date)) }
+        XCTAssertNil(draft(1, entries, date.addingTimeInterval(-1)))
+        var cancelled = purchase
+        cancelled.canceledAt = date
+        XCTAssertNil(draft(1, [cancelled], date))
+        XCTAssertEqual(LedgerTaxRefund.remaining(cancelled, refunded: [:]), 0)
+        let final = try XCTUnwrap(draft(88, entries, date))
+        let applied = LedgerRefunds.applied(entries + [final])
+        XCTAssertEqual(applied.refundedKRW[purchase.id], 150000)
+        XCTAssertNil(draft(1, entries + [final], date))
+    }
+
     /// 「AI에게 요청하기」가 여는 AI(AIG1114A01): 고른 AI → OAuth 앱 이름 → Claude.
     func testAITaskRequestPicksConnectedProvider() {
         let name = "ai-request-\(UUID().uuidString)"
@@ -344,7 +566,7 @@ final class LedgerTests: XCTestCase {
 
     /// TSB1213A01: 공유 방이 여행 장부를 만들거나 동행을 고치는 사이 예산을 넣어도 예산이 남는다.
     func testTripCreatedOrUpdatedMeanwhileKeepsTheBudget() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         let start = Date(timeIntervalSince1970: 1_949_900_000), end = Date(timeIntervalSince1970: 1_950_100_000)
         let plain = LedgerTrip(id: "race", name: "가짜 여행", start: start, end: end)
         var budgeted = plain
@@ -371,7 +593,7 @@ final class LedgerTests: XCTestCase {
     }
 
     func testBookSavesDeletesAndComputesTodayNet() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         let lunch = await book.save(LedgerEntry(occurredAt: at(12), amount: 10_000, title: "점심"))
         await book.save(LedgerEntry(occurredAt: at(18), amount: 3_000, kind: .income, title: "용돈"))
         await book.save(LedgerEntry(occurredAt: at(12, day: 9), amount: 7_000, title: "어제"))
@@ -430,7 +652,7 @@ final class LedgerTests: XCTestCase {
 
     /// L8(대표 결정 2026-11-24): 환전한 돈을 다 쓸 때까지 그 환율, 다음 환전은 그 뒤부터, 지운 환전은 풀린다.
     func testBookPricesForeignSpendsFromExchangesFirstInFirstOut() async throws {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         func spend(_ amount: Double, _ hour: Int, source: LedgerEntry.Source = .manual) -> LedgerEntry {
             LedgerEntry(occurredAt: at(hour), amount: amount, currency: "TWD", amountKRW: 999, title: "지출 \(hour)", source: source, createdAt: at(hour))
         }
@@ -472,7 +694,7 @@ final class LedgerTests: XCTestCase {
 
         // 되돌리기: 같은 장부에서 더하고 되돌리면 지워지고, 사용자가 고친 뒤면 되돌리지 않는다.
         var preferences = AssistantPreferenceStore.test(defaults)
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         preferences.ledger = book
         func log(_ result: AssistantEditResult) -> AssistantLogEntry {
             var delta = AssistantEditDelta.difference(from: model.snapshot, to: model.snapshot, actualIDs: [])
@@ -510,7 +732,7 @@ final class LedgerTests: XCTestCase {
         await model.bootstrap()
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "LedgerUpdate-\(UUID())"))
         var preferences = AssistantPreferenceStore.test(defaults)
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         preferences.ledger = book
         let original = await book.save(LedgerEntry(id: id, occurredAt: at(9), amount: 12_000, title: "스타벅스", source: .message))
         let result = await model.applyAssistantAction(.updateExpense(entryID: id, change: change), preferences: preferences)
@@ -547,7 +769,7 @@ final class LedgerTests: XCTestCase {
         let german = Locale(identifier: "de_DE")
         XCTAssertEqual(LedgerNumber.parse(LedgerEntryForm.plain(12.5, locale: german), locale: german), 12.5, "the prefilled amount reads back the same")
         XCTAssertEqual(LedgerNumber.parse(LedgerEntryForm.plain(12_000, locale: german), locale: german), 12_000)
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         await book.save(LedgerEntry(occurredAt: at(9), amount: 1, title: "old"))
         book.reset()
         XCTAssertTrue(book.entries.isEmpty)
@@ -590,7 +812,7 @@ final class LedgerTests: XCTestCase {
         let older = LedgerEntry(occurredAt: at(9), amount: 1_000, title: "먼저", createdAt: at(10))
         let newer = LedgerEntry(occurredAt: at(9), amount: 2_000, title: "나중", createdAt: at(11))
         for order in [[older, newer], [newer, older]] {
-            let book = LedgerBook(store: { nil })
+            let book = LedgerBook.inMemory()
             for entry in order { await book.save(entry) }
             XCTAssertEqual(book.entries.map(\.title), ["나중", "먼저"])
             var edited = order[0]
@@ -619,7 +841,7 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(LedgerCategory.guess("메가박스 코엑스"), .culture)
         XCTAssertEqual(LedgerCategory.guess("메가커피 강남"), .cafe)
         XCTAssertEqual(LedgerCategory.guess("Cucina Italiana"), .other)
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         await book.save(LedgerEntry(occurredAt: at(9), amount: 3_000_000, kind: .income, category: .salary, title: "월급"))
         XCTAssertEqual(book.todayNet(now: at(20), calendar: calendar, monthlyNet: 3_000_000), 100_000, "payday salary is not counted twice")
         let transfers = LedgerSettlement.transfers(
@@ -655,7 +877,7 @@ final class LedgerTests: XCTestCase {
     }
 
     func testMemoSyncCreatesUpdatesAndRemovesLinkedEntry() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         let memo = UUID()
         let defaults = UserDefaults.standard
         LedgerMemoOptOut.set(memo, optedOut: false, defaults: defaults)
@@ -680,7 +902,7 @@ final class LedgerTests: XCTestCase {
 
     /// 리뷰: 메모를 고치고 지우는 모델의 길이 가계부를 따라오게 하는지, 빨리 두 번 고쳐도 기록이 하나인지.
     func testModelMemoEditsKeepTheLedgerInStep() async throws {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         AppModel.memoLedgerBookForTests = book
         defer { AppModel.memoLedgerBookForTests = nil }
         let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
@@ -701,7 +923,7 @@ final class LedgerTests: XCTestCase {
 
     /// SPD1111A01: 하루 지출 카운터는 그날 지출만, 재생·핸들 시각까지 더한다. 수입은 빼고 다른 날도 뺀다.
     func testDailySpendingCounter() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         await book.save(LedgerEntry(occurredAt: at(9), amount: 4_500, title: "커피"))
         await book.save(LedgerEntry(occurredAt: at(13), amount: 9_000, title: "점심"))
         await book.save(LedgerEntry(occurredAt: at(14), amount: 3_000, kind: .income, title: "환불"))
@@ -757,7 +979,7 @@ final class LedgerTests: XCTestCase {
 
     /// 리뷰 LED1111A08: 장부 없는 여행 기록은 일상으로, 오늘 손익은 일상만, 빠진 동행은 자기 줄, 장부 지우기, 시트 이름, 달력 금액.
     func testLedgerReviewFixes() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         await book.save(LedgerEntry(occurredAt: at(12), amount: 15_000, amountKRW: 15_000, title: "예전 여행 점심", tripID: "old-trip"))
         XCTAssertEqual(book.dailyEntries.count, 1, "an entry of a trip without a ledger stays in daily")
 
@@ -802,7 +1024,7 @@ final class LedgerTests: XCTestCase {
 
     /// LTR1214A02: 끝난 여행의 정산 짝(추가 경비 받음·정산 반납)은 「지금 남은 돈」에 든다. 정산할 금액은 그대로다.
     func testSettlementPairCountsInCashLeftButNotInLeftover() async throws {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         await book.saveTrip(LedgerTrip(id: "t8", name: "제주", start: at(0, day: 1), end: at(0, day: 1), budgetKRW: 50_000))
         await book.save(LedgerEntry(occurredAt: at(12, day: 1), amount: 62_000, amountKRW: 62_000, title: "렌터카", tripID: "t8"))
         await book.syncTrip("t8")
@@ -826,7 +1048,7 @@ final class LedgerTests: XCTestCase {
 
     /// LED1111A09: 짝 기록·메모 기록까지 모든 기록을 고치고 지운다.
     func testEveryEntryCanBeEditedAndDeleted() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         await book.saveTrip(LedgerTrip(id: "t9", name: "부산", start: at(0, day: 1), end: at(0, day: 1), budgetKRW: 500_000))
         await book.save(LedgerEntry(occurredAt: at(12, day: 1), amount: 300_000, amountKRW: 300_000, title: "숙소", tripID: "t9"))
         await book.syncTrip("t9")
@@ -940,7 +1162,7 @@ final class LedgerTests: XCTestCase {
 
     /// TSF1115A01: 같은 여행의 짝 기록 맞추기가 동시에 여러 번 돌아도 예산 이체·정산 짝은 하나씩이다.
     func testSyncTripRunningAtOnceKeepsOnePairEach() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         book.trips = [trip(budget: 500_000)]
         let now = at(12, day: 10), cal = calendar
         await withTaskGroup(of: Void.self) { group in
@@ -957,8 +1179,67 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(book.entries.filter { $0.transfer != nil }.count, 4, "다시 불러도 그대로다")
     }
 
+    func testAutomaticReturnSettlementWaitsForMissingRateAndRecalculates() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try TaptionStoreV2(url: directory.appendingPathComponent("settlement.sqlite"))
+        let book = LedgerBook(store: { store })
+        func writeFixture(_ entry: LedgerEntry) async throws {
+            let body = String(decoding: try JSONEncoder().encode(entry), as: UTF8.self)
+            try await store.upsertRecords([TaptionStoreRecord(id: entry.id.uuidString, kind: LedgerBook.entryKind,
+                start: entry.occurredAt, end: entry.occurredAt, updatedAt: .now, origin: .user, body: body)])
+            book.reset()
+            await book.load()
+        }
+        let value = trip(budget: 500_000)
+        let now = at(12, day: 10)
+        await book.saveTrip(value, now: now, calendar: calendar)
+        func settlements() -> [LedgerEntry] {
+            book.entries.filter { $0.transfer?.kind == .settlement && $0.tripID == nil }
+        }
+        XCTAssertEqual(settlements().map(\.amount), [500_000])
+        var fare = LedgerEntry(occurredAt: at(9, day: 7), amount: 1000, currency: "JPY",
+                               category: .transport, title: "가상 승차", tripID: value.id,
+                               shareNames: [LedgerTrip.me])
+        // 원화 환산이 아직 없는 경우를 저장 경로와 별도로 만든다.
+        try await writeFixture(fare)
+        await book.syncTrip(value.id, now: now, calendar: calendar)
+        XCTAssertTrue(settlements().isEmpty)
+        fare.amountKRW = 9000
+        await book.save(fare)
+        var income = LedgerEntry(occurredAt: at(12, day: 7), amount: 100, currency: "JPY", kind: .income, title: "가상 수입", tripID: value.id)
+        try await writeFixture(income)
+        await book.syncTrip(value.id, now: now, calendar: calendar)
+        XCTAssertTrue(settlements().isEmpty)
+        income.refundOf = fare.id
+        try await writeFixture(income)
+        await book.syncTrip(value.id, now: now, calendar: calendar)
+        XCTAssertEqual(settlements().map(\.amount), [491_900])
+        // 환율 미확정이 다시 생겨도 사용자가 입력한 정산은 유지한다.
+        income.refundOf = nil
+        try await writeFixture(income)
+        var manual = value
+        manual.settlementKRW = 123_000
+        await book.saveTrip(manual, now: now, calendar: calendar)
+        XCTAssertEqual(settlements().map(\.amount), [123_000])
+    }
+
+    func testDefaultSettlementDateAcrossDaylightSaving() throws {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        for month in [3, 11] {
+            let day = month == 3 ? 9 : 2
+            let end = try XCTUnwrap(local.date(from: DateComponents(year: 2025, month: month, day: day, hour: 18)))
+            let trip = LedgerTrip(id: "fixture", name: "가상", start: end, end: end)
+            let date = trip.defaultSettlementDate(calendar: local)
+            XCTAssertEqual(local.component(.day, from: date), day + 1)
+            XCTAssertEqual(local.component(.hour, from: date), 9)
+        }
+    }
+
     func testTripBudgetAndSettlementPairs() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         // 짝 기록의 일상 쪽. 저장은 남지만 일상 장부에서는 세지 않는다(LTR1204A01).
         let dailySide = { (kind: LedgerTransfer.Kind) in book.entries.filter { $0.tripID == nil && $0.transfer?.kind == kind } }
         await book.saveTrip(trip(budget: 500_000), now: at(12, day: 7), calendar: calendar)
@@ -2020,8 +2301,8 @@ final class LedgerDecodeSafetyTests: XCTestCase {
         try? JSONDecoder().decode(type, from: Data(json.utf8))
     }
 
-    private func keyCount(_ data: Data) throws -> Int {
-        try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).count
+    private func keys(_ data: Data) throws -> Set<String> {
+        Set(try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys)
     }
 
     func testReadsAnEntryWrittenByBuild316() throws {
@@ -2094,15 +2375,31 @@ final class LedgerDecodeSafetyTests: XCTestCase {
         entry.shareWeights = [LedgerTrip.me: 60, "A": 40] // TRP1215A05
         entry.tripItemID = "item-1" // TAR1215A02
         let data = try JSONEncoder().encode(entry)
-        XCTAssertEqual(try keyCount(data), Mirror(reflecting: entry).children.count, "새 칸이 생겼으면 이 시험 기록에도 채우고 디코더에도 더한다")
         XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: data), entry)
+
+        var purchase = entry
+        purchase.id = UUID()
+        purchase.kind = .expense
+        purchase.title = "결제"
+        purchase.transfer = nil
+        purchase.refundOf = nil
+        purchase.canceledAt = nil
+        purchase.applyCardBilling(21_500)
+        purchase.couponDiscount = 1.5
+        let purchaseData = try JSONEncoder().encode(purchase)
+        let storedFields = try keys(data).union(keys(purchaseData))
+        XCTAssertEqual(storedFields.count, Mirror(reflecting: entry).children.count, "새 칸이 생겼으면 유효한 견본과 디코더에도 더한다")
+        XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: purchaseData), purchase)
 
         var trip = LedgerTrip(id: "t1", name: "오사카", start: Date(timeIntervalSinceReferenceDate: 800_000_000), end: Date(timeIntervalSinceReferenceDate: 800_259_200),
                               budgetKRW: 500_000, members: ["A", "B"], fundingDate: Date(timeIntervalSinceReferenceDate: 799_990_000),
                               settlementKRW: -20_000, settlementDate: Date(timeIntervalSinceReferenceDate: 800_300_000))
         trip.checks = ["A>@me": 20_000] // TRP1215A06
+        var transit = LedgerTransitCard(name: "교통카드", currency: "USD")
+        transit.movements = [.init(kind: .load, amount: 30, date: trip.start)]
+        trip.transitCards = [transit]
         let tripData = try JSONEncoder().encode(trip)
-        XCTAssertEqual(try keyCount(tripData), Mirror(reflecting: trip).children.count, "새 칸이 생겼으면 이 시험 여행에도 채우고 디코더에도 더한다")
+        XCTAssertEqual(try keys(tripData).count, Mirror(reflecting: trip).children.count, "새 칸이 생겼으면 이 시험 여행에도 채우고 디코더에도 더한다")
         XCTAssertEqual(try JSONDecoder().decode(LedgerTrip.self, from: tripData), trip)
     }
 
@@ -3073,6 +3370,46 @@ final class LedgerShareChosenStorageTests: XCTestCase {
         return url
     }
 
+    func testTransitCardSurvivesBothBackupFormats() async throws {
+        let root = try makeDirectory()
+        let source = try TaptionStoreV2(url: root.appendingPathComponent("source.sqlite"), calendar: calendar)
+        let book = LedgerBook(store: { source })
+        let now = Date.now
+        let trip = LedgerTrip(id: "transit-fixture", name: "가상", start: now, end: now)
+        await book.saveTrip(trip, now: now, calendar: calendar)
+        let fare = await book.save(LedgerEntry(occurredAt: now, amount: 500, amountKRW: 500,
+                                               category: .transport, title: "가상 승차", tripID: trip.id))
+        var card = LedgerTransitCard(name: "가상 카드", currency: "KRW")
+        card.movements = [.init(kind: .load, amount: 1500, date: now)]
+        card.fareIDs = [fare.id]
+        let saved = await book.updateTrip(trip.id) { $0.setTransitCard(card, replacing: nil, entries: book.entries) }
+        XCTAssertEqual(saved, true)
+        let parts = calendar.dateComponents([.year, .month], from: now)
+        let month = TaptionBackupMonth(year: parts.year ?? 0, month: parts.month ?? 0)
+        let temporary = root.appendingPathComponent("tmp", isDirectory: true)
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+        for version in [2, 3] {
+            let destination = TaptionLocalFolderBackupDestination(directory: root.appendingPathComponent("v\(version)", isDirectory: true))
+            var config = TaptionBackupEngine.Configuration()
+            config.iterations = 1_000
+            config.minimumIterations = 1
+            config.temporaryDirectory = temporary
+            var writing = config
+            writing.formatVersion = version
+            let writer = TaptionBackupEngine(store: source, destination: destination, calendar: calendar, configuration: writing)
+            _ = try await writer.backup(month: month, password: "482915", now: now.addingTimeInterval(60))
+            _ = try await writer.backupSettings(password: "482915", now: now.addingTimeInterval(60))
+            let target = try TaptionStoreV2(url: root.appendingPathComponent("target-\(version).sqlite"), calendar: calendar)
+            let reader = TaptionBackupEngine(store: target, destination: destination, calendar: calendar, configuration: config)
+            _ = try await reader.restore(month: month, password: "482915")
+            _ = try await reader.restoreSettings(password: "482915")
+            let restored = LedgerBook(store: { target })
+            await restored.load()
+            XCTAssertEqual(restored.trip(trip.id)?.transitCards, [card])
+            XCTAssertEqual(card.balance(tripID: trip.id, entries: restored.entries, refunded: [:]), 1000)
+        }
+    }
+
     func testShareChosenSurvivesTheStoreAndBothBackupFormats() async throws {
         let root = try makeDirectory()
         let source = try TaptionStoreV2(url: root.appendingPathComponent("source.sqlite"), calendar: calendar)
@@ -3133,6 +3470,74 @@ final class LedgerBookFailureTests: XCTestCase {
         return directory.appendingPathComponent("store.sqlite")
     }
 
+    func testPendingLedgerSurvivesReopenAndDeletionWithoutReplay() async throws {
+        let url = storeURL()
+        let directory = url.deletingLastPathComponent().appendingPathComponent("pending")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let store = try TaptionStoreV2(url: url)
+        let failed = LedgerBook(retryDirectory: directory, store: { nil }, defaults: defaults)
+        var entry = LedgerEntry(occurredAt: .now, amount: 100, title: "임시")
+        await failed.save(entry)
+        entry.amount = 200
+        await failed.save(entry)
+        XCTAssertEqual(failed.unsavedCount, 1)
+        let recovered = LedgerBook(retryDirectory: directory, store: { store }, defaults: defaults)
+        await recovered.load()
+        XCTAssertEqual(recovered.entries.map(\.amount), [200])
+        XCTAssertEqual(recovered.unsavedCount, 0)
+        let available = Switch()
+        available.isOn = true
+        let deleting = LedgerBook(retryDirectory: directory, store: { available.isOn ? store : nil }, defaults: defaults)
+        await deleting.load()
+        available.isOn = false
+        await deleting.delete(entry.id)
+        XCTAssertEqual(deleting.unsavedCount, 1)
+        for _ in 0..<2 {
+            let next = LedgerBook(retryDirectory: directory, store: { store }, defaults: defaults)
+            await next.load()
+            XCTAssertTrue(next.entries.isEmpty)
+            XCTAssertEqual(next.unsavedCount, 0)
+        }
+    }
+
+    func testPendingLedgerPreservesNewerDatabaseAndHonorsReset() async throws {
+        let url = storeURL()
+        let directory = url.deletingLastPathComponent().appendingPathComponent("pending")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let store = try TaptionStoreV2(url: url)
+        let failed = LedgerBook(retryDirectory: directory, store: { nil }, defaults: defaults)
+        var entry = LedgerEntry(occurredAt: .now, amount: 100, title: "이전")
+        await failed.save(entry)
+        entry.amount = 300
+        await LedgerBook(store: { store }).save(entry)
+        let recovered = LedgerBook(retryDirectory: directory, store: { store }, defaults: defaults)
+        await recovered.load()
+        XCTAssertEqual(recovered.entries.map(\.amount), [300])
+        let pending = LedgerBook(retryDirectory: directory, store: { nil }, defaults: defaults)
+        await pending.save(LedgerEntry(occurredAt: .now, amount: 400, title: "삭제 전"))
+        pending.reset()
+        let next = LedgerBook(retryDirectory: directory, store: { store }, defaults: defaults)
+        await next.load()
+        XCTAssertEqual(next.entries.map(\.amount), [300])
+    }
+
+    func testUnreadablePendingFileIsPreservedAndDoesNotBlockDatabase() async throws {
+        let url = storeURL()
+        let directory = url.deletingLastPathComponent().appendingPathComponent("pending")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let store = try TaptionStoreV2(url: url)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("v1-initial.json")
+        let broken = Data("[".utf8)
+        try broken.write(to: file)
+        let book = LedgerBook(retryDirectory: directory, store: { store }, defaults: defaults)
+        await book.save(LedgerEntry(occurredAt: .now, amount: 100, title: "정상"))
+        let next = LedgerBook(store: { store })
+        await next.load()
+        XCTAssertEqual(next.entries.count, 1)
+        XCTAssertEqual(try Data(contentsOf: file), broken)
+    }
+
     func testAFailedWriteIsRetriedWithTheNextWrite() async throws {
         let store = try TaptionStoreV2(url: storeURL())
         let available = Switch()
@@ -3184,7 +3589,7 @@ final class LedgerBookExchangePropertyTests: XCTestCase {
         // 하루 환율을 모르는 통화(직접 넣은 값·서버 표 없음): 덮지 못한 몫이 있으면 원화가 비어야 한다.
         let currency = "XTS"
         for round in 0..<40 {
-            let book = LedgerBook(store: { nil })
+            let book = LedgerBook.inMemory()
             var everCovered = Set<UUID>()
             for step in 0..<g.int(5...25) {
                 let at = base.addingTimeInterval(Double(g.int(0...48)) * 3_600)
@@ -3235,8 +3640,77 @@ final class LedgerBookExchangePropertyTests: XCTestCase {
 final class LedgerTripExtrasTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_794_000_000)
 
+    func testSpendingMonthReuseMatchesUncachedCalculationAndInvalidates() async throws {
+        let book = LedgerBook.inMemory()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let first = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 8, day: 1)))
+        let trip = LedgerTrip(id: "benchmark-trip", name: "시험 여행", start: first,
+                              end: first.addingTimeInterval(60 * 86_400), members: ["A"])
+        await book.saveTrip(trip, now: first, calendar: calendar)
+        for day in 0..<60 {
+            for slot in 0..<8 {
+                let date = first.addingTimeInterval(Double(day * 86_400 + slot * 3_600))
+                let entry = LedgerEntry(occurredAt: date, amount: 2_000, amountKRW: 2_000,
+                                        title: "시험", tripID: slot.isMultiple(of: 2) ? trip.id : nil)
+                _ = await book.save(entry)
+            }
+        }
+
+        func reference(day: Date, calendar: Calendar) -> [Double] {
+            let dayInterval = calendar.dateInterval(of: .day, for: day)!
+            let monthInterval = calendar.dateInterval(of: .month, for: day)!
+            let daily = book.entries.filter {
+                $0.kind == .expense && book.isDaily($0) && $0.occurredAt >= monthInterval.start && $0.occurredAt < monthInterval.end
+            }
+            let daySum = daily.filter { $0.occurredAt >= dayInterval.start && $0.occurredAt < dayInterval.end }
+                .reduce(0.0) { $0 + $1.countedKRW }
+            let monthSum = daily.reduce(0.0) { $0 + $1.countedKRW }
+            return [
+                max(0, daySum + book.tripRollups(from: dayInterval.start, to: dayInterval.end).reduce(0.0) { $0 + $1.amountKRW }),
+                max(0, monthSum + book.tripRollups(from: monthInterval.start, to: monthInterval.end).reduce(0.0) { $0 + $1.amountKRW })
+            ]
+        }
+        func current(day: Date, calendar: Calendar) -> [Double] {
+            let totals = book.mySpend(day: day, calendar: calendar)
+            return [totals.day, totals.month]
+        }
+
+        let dates = (0..<30).map { first.addingTimeInterval(Double($0) * 86_400) }
+        let queries = Array(repeating: dates, count: 10).flatMap { $0 }
+        let clock = ContinuousClock()
+        let beforeStart = clock.now
+        let expected = queries.map { reference(day: $0, calendar: calendar) }
+        let before = beforeStart.duration(to: clock.now)
+        let afterStart = clock.now
+        let actual = queries.map { current(day: $0, calendar: calendar) }
+        let after = afterStart.duration(to: clock.now)
+        XCTAssertEqual(actual, expected)
+        print("ledger-spend-benchmark queries=\(queries.count) entries=\(book.entries.count) before=\(before) after=\(after)")
+
+        let nextMonth = first.addingTimeInterval(35 * 86_400)
+        XCTAssertEqual(current(day: nextMonth, calendar: calendar), reference(day: nextMonth, calendar: calendar))
+        var anotherCalendar = calendar
+        anotherCalendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: -9 * 3_600))
+        XCTAssertEqual(current(day: first, calendar: anotherCalendar), reference(day: first, calendar: anotherCalendar))
+
+        let orphan = await book.save(LedgerEntry(occurredAt: first, amount: 10_000, amountKRW: 10_000,
+                                                 title: "시험 추가", tripID: "new-trip"))
+        XCTAssertEqual(current(day: first, calendar: calendar), reference(day: first, calendar: calendar))
+        await book.saveTrip(LedgerTrip(id: "new-trip", name: "시험", start: first, end: first, members: ["A"]),
+                            now: first, calendar: calendar)
+        XCTAssertEqual(current(day: first, calendar: calendar), reference(day: first, calendar: calendar))
+        var changed = orphan
+        changed.amount = 20_000
+        changed.amountKRW = 20_000
+        _ = await book.save(changed)
+        XCTAssertEqual(current(day: first, calendar: calendar), reference(day: first, calendar: calendar))
+        await book.delete(orphan.id)
+        XCTAssertEqual(current(day: first, calendar: calendar), reference(day: first, calendar: calendar))
+    }
+
     func testSavingTripWithAddedMemberSnapshotsPastImplicitEveryoneExpenses() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         let trip = LedgerTrip(id: "trip-u3", name: "부산", start: base, end: base.addingTimeInterval(2 * 86_400), members: ["A"])
         await book.saveTrip(trip, now: base)
 
@@ -3272,7 +3746,7 @@ final class LedgerTripExtrasTests: XCTestCase {
     }
 
     func testToggleSettlementCheckPersistsAndShareTextUsesKoreanParticlesAndFooter() async {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         let trip = LedgerTrip(id: "trip-u7", name: "제주", start: base, end: base.addingTimeInterval(86_400), members: ["민수"])
         await book.saveTrip(trip, now: base)
         let spend = LedgerEntry(occurredAt: base, amount: 20_000, amountKRW: 20_000, title: "점심", payer: LedgerTrip.me, tripID: trip.id)
@@ -3292,7 +3766,7 @@ final class LedgerTripExtrasTests: XCTestCase {
 
         let enText = LedgerTripSettlementShare.text(trip: updatedTrip, sheet: sheet, missingRateCount: 1, language: .english)
         XCTAssertTrue(enText.contains("Calculated with BOKKI Plan."))
-        XCTAssertTrue(enText.contains("1 expenses missing exchange rate"))
+        XCTAssertTrue(enText.contains("1 entries missing exchange rate"))
     }
 
     /// LTR1204A01: 「○○ 여행」 이름의 예산·정산 짝 기록에 「여행 여행 경비」가 겹치지 않고,
@@ -3302,7 +3776,7 @@ final class LedgerTripExtrasTests: XCTestCase {
         XCTAssertEqual(LedgerTripRollup.cleanLabelName("Fake trip"), "Fake")
         XCTAssertEqual(LedgerTripRollup.cleanLabelName("여행"), "여행")
 
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
         let dec10 = calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12))!
@@ -3344,6 +3818,10 @@ final class LedgerTripExtrasTests: XCTestCase {
         XCTAssertEqual(decCounter, 50_000)
         XCTAssertEqual(decMonthSheet.spent, 50_000)
         XCTAssertEqual(decCardSummary.expense, 50_000)
+        let decBreakdown = LedgerMemoHeader.dayBreakdown(book: book, day: dec10, calendar: calendar)
+        XCTAssertEqual(decBreakdown.income, 0)
+        XCTAssertEqual(decBreakdown.spent, 50_000)
+        XCTAssertEqual(decBreakdown.rows.map(\.signedKRW), [20_000, 30_000])
 
         // 1월: 일상 지출 50,000 + 지난 여행 공동 지출 20,000 부분 환불(내 몫 -10,000) = 순지출 40,000으로 네 화면이 일치해야 한다.
         _ = await book.save(LedgerEntry(occurredAt: jan05, amount: 50_000, amountKRW: 50_000, title: "점심"))
@@ -3367,6 +3845,46 @@ final class LedgerTripExtrasTests: XCTestCase {
         XCTAssertEqual(janMonthSheet.spent, 40_000)
         XCTAssertEqual(janCardSummary.expense, 40_000)
         XCTAssertEqual(janCardSummary.income, 0, "여행 환불은 수입을 부풀리지 않고 그 달 지출에서 차감한다")
+        let janBreakdown = LedgerMemoHeader.dayBreakdown(book: book, day: jan05, calendar: calendar)
+        XCTAssertEqual(janBreakdown.income, 10_000)
+        XCTAssertEqual(janBreakdown.spent, 50_000)
+        XCTAssertEqual(janBreakdown.rows.map(\.entry.title), ["숙소 부분 환불", "점심"])
+        XCTAssertEqual(janBreakdown.rows.map(\.signedKRW), [-10_000, 50_000])
+        let janCutoff = jan05.addingTimeInterval(3_600)
+        let janTotal = LedgerDaySpending.total(day: jan05, cutoff: janCutoff, calendar: calendar, book: book)
+        XCTAssertEqual(janTotal, 40_000)
+        let detail = LedgerDaySpending.detail(day: jan05, cutoff: janCutoff,
+                                             total: LedgerMoney.text(janTotal, language: .korean),
+                                             language: .korean, calendar: calendar, book: book)
+        XCTAssertEqual(detail.sections.last?.rows.map(\.title), ["점심", "숙소 부분 환불"])
+        XCTAssertEqual(detail.sections.last?.rows.map(\.value), [
+            LedgerMoney.text(50_000, language: .korean),
+            LedgerMoney.text(-10_000, language: .korean)
+        ])
+        XCTAssertEqual(detail.hourly.count, 24)
+        XCTAssertEqual(detail.hourly[12], 1)
+        XCTAssertTrue(detail.hourly.allSatisfy { (0...1).contains($0) })
+        XCTAssertTrue(detail.sections.first?.rows.allSatisfy { row in
+            row.share.map { (0...1).contains($0) } ?? true
+        } ?? false)
+
+        // 환불만 있는 다음 날도 상세 목록에서 환불액을 확인할 수 있다.
+        let jan06 = calendar.date(byAdding: .day, value: 1, to: jan05)!
+        var nextRefund = LedgerEntry(occurredAt: jan06, amount: 10_000, amountKRW: 10_000,
+                                     kind: .income, title: "추가 환불", payer: LedgerTrip.me, tripID: trip.id)
+        nextRefund.refundOf = shared.id
+        _ = await book.save(nextRefund)
+        let onlyRefund = LedgerDaySpending.detail(day: jan06, cutoff: jan06,
+                                                 total: LedgerMoney.text(0, language: .korean),
+                                                 language: .korean, calendar: calendar, book: book)
+        XCTAssertEqual(onlyRefund.sections.last?.rows.map(\.value), [LedgerMoney.text(-5_000, language: .korean)])
+        XCTAssertTrue(onlyRefund.hourly.isEmpty)
+        XCTAssertNil(onlyRefund.sections.first?.rows.first?.share)
+        XCTAssertEqual(book.mySpend(day: jan06, calendar: calendar).month, 35_000)
+        let refundBreakdown = LedgerMemoHeader.dayBreakdown(book: book, day: jan06, calendar: calendar)
+        XCTAssertEqual(refundBreakdown.income, 5_000)
+        XCTAssertEqual(refundBreakdown.spent, 0)
+        XCTAssertEqual(refundBreakdown.rows.map(\.signedKRW), [-5_000])
     }
 }
 

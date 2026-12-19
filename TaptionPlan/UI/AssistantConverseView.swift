@@ -250,8 +250,12 @@ struct AssistantConverseView: View {
         Task { @MainActor in
             // 「AI가 한 일」에 남겨 하나씩 되돌릴 수 있게 장부를 쓰되, 큐에서 온 명령이 아니므로 서버 결과 보내기에서는 뺀다.
             let journal = AssistantCommandJournal(defaults: .standard)
-            let outcome = await model.applyAssistantCommands(AssistantCommandBatch(commands: chosen, invalidIDs: []), journal: journal)
+            let outcome = await model.applyAssistantCommands(AssistantCommandBatch(commands: chosen, invalidIDs: []), journal: journal, confirmed: true)
             journal.delivered(chosen.map(\.id))
+            if let outcome, outcome.results.count < chosen.count {
+                note = language.text("편집 중인 일정은 반영하지 않았어요. 편집 후 다시 요청해 주세요.", "Items being edited were skipped. Try again after editing.")
+                return
+            }
             note = outcome?.notice(language) ?? language.text("지금은 반영할 수 없어요. 잠시 뒤 다시 해 주세요.", "Can't apply right now. Try again shortly.")
         }
     }

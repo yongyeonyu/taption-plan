@@ -1,3 +1,6 @@
+#if BENCH
+import AVFoundation
+#endif
 import Foundation
 import MachO
 import QuartzCore
@@ -260,9 +263,44 @@ enum LedgerScrollBench {
 /// 숫자만 `PRFBENCH` 줄로 찍는다(PRF1116A01). 기록 내용·좌표는 찍지 않는다.
 @MainActor
 enum MapHomePerfBench {
+    #if BENCH || (DEBUG && targetEnvironment(simulator))
+    // SwiftUI에 최종 시간표가 전달된 시각과 그 이후 첫 화면 주사 시각을 분리한다.
+    @MainActor
+    final class RailProbe: NSObject {
+        static let shared = RailProbe()
+        private var start: CFTimeInterval?
+        private var updated: CFTimeInterval = 0
+        private var link: CADisplayLink?
+
+        func begin() {
+            link?.invalidate()
+            link = nil
+            start = CACurrentMediaTime()
+        }
+
+        func updatedRail(segments: Int) {
+            guard let start, link == nil else { return }
+            updated = CACurrentMediaTime()
+            MapHomePerfBench.emit("rail_update", ["ms": (updated - start) * 1000, "segments": Double(segments)])
+            let next = CADisplayLink(target: self, selector: #selector(tick(_:)))
+            link = next
+            next.add(to: .main, forMode: .common)
+        }
+
+        @objc private func tick(_ sender: CADisplayLink) {
+            guard sender === link, let start, sender.timestamp >= updated else { return }
+            sender.invalidate()
+            link = nil
+            self.start = nil
+            MapHomePerfBench.emit("rail_refresh", ["ms": (sender.timestamp - start) * 1000])
+        }
+    }
+    #endif
+
     struct Actions {
         let measureSearch: () async -> Void
         let isReady: () -> Bool
+        let isLocked: () -> Bool
         let selectDaysAgo: (Int) -> Void
         let isDayLoaded: () -> Bool
         let dayRowCount: () -> Int
@@ -289,18 +327,86 @@ enum MapHomePerfBench {
 
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-autoBenchPerf") }
 
+    #if BENCH
+    /// 측정 전용. 앱 임시 폴더에 준비한 합성 경로와 번호가 붙은 그림만 읽는다.
+    private static func renderRangeFixture(_ folder: URL) async throws {
+        struct Fixture: Decodable {
+            let synthetic: Bool
+            let samples: [MapHomeRangeTripPlan.Sample]
+            let photos: [Double]
+            let videoIndex: Int?
+        }
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: folder.appendingPathComponent("fixture.json")))
+        guard fixture.synthetic, let first = fixture.samples.first, let last = fixture.samples.last,
+              let style = MapDisplayStyle.mapLibreRPG.runtimeStyle.mapHomeVectorStyle,
+              let plan = MapHomeRangeTripPlan.make(samples: fixture.samples,
+                  span: TimeSpan(start: Date(timeIntervalSinceReferenceDate: first.time),
+                                 end: Date(timeIntervalSinceReferenceDate: last.time)),
+                  durationSeconds: 30) else { throw MapHomePlaybackVideoError.empty }
+        let overlay = MapHomeRangeVideoOverlay(plan: plan, language: .korean, accessoryID: nil, samples: fixture.samples)
+        let renderer = MapHomePlaybackVideoRenderer(style: style, frames: { plan.frames(fps: $0) }, overlay: overlay)
+        renderer.fps = MapHomePlaybackVideoRenderer.rangeFPS
+        renderer.capturesAtPlaybackSpeed = true
+        let photos = fixture.photos.enumerated().map { index, time in
+            MapHomeVideoPhotoInserts.Photo(id: String(index), takenAt: Date(timeIntervalSinceReferenceDate: time),
+                                           caption: "여행 기록 \(index + 1)", isVideo: index == fixture.videoIndex)
+        }
+        renderer.photoInserts = MapHomeVideoPhotoInserts(photos: photos, dateOfFrame: { index, _, fps in
+            plan.position(atSecond: Double(index) / Double(fps)).map { Date(timeIntervalSinceReferenceDate: $0.time) }
+        }, videoSource: { _ in AVURLAsset(url: folder.appendingPathComponent("clip.mp4")) }, loadImage: { id in UIImage(contentsOfFile: folder.appendingPathComponent(id + ".png").path) })
+        let start = CACurrentMediaTime()
+        var progress = -1
+        let url = try await renderer.render { value in
+            let step = Int(value * 10)
+            if step > progress {
+                progress = step
+                print("PRFBENCH range step=\(step) timeouts=\(renderer.timeoutCount)")
+            }
+        }
+        try FileManager.default.moveItem(at: url, to: folder.appendingPathComponent("result.mp4"))
+        emit("range", ["ms": (CACurrentMediaTime() - start) * 1000, "timeouts": Double(renderer.timeoutCount),
+                       "photos": Double(photos.count), "days": Double(plan.dayCount)])
+    }
+    #endif
+
     static func run(_ actions: Actions) async {
         let previousIdle = UIApplication.shared.isIdleTimerDisabled
         UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = previousIdle }
+        func reportState() -> Bool {
+            let active = UIApplication.shared.applicationState == .active
+            let live = MapHomeCoverSet.isHomeLive(isSceneActive: active, isCovered: MapHomeLiveGate.shared.isCovered)
+            let locked = actions.isLocked()
+            emit("state", ["active": active ? 1 : 0, "live": live ? 1 : 0, "locked": locked ? 1 : 0])
+            return live && !locked
+        }
         await waitUntil(timeout: 60, actions.isReady)
+        guard actions.isReady() else {
+            _ = reportState()
+            print("PRFBENCH failed shell_timeout")
+            return
+        }
         // 열 상태(0 보통 · 1 약간 · 2 심함 · 3 위험)를 같이 남긴다. 앞 측정의 열기로 CPU가 느려진 회차를 가린다(PRF1117A01).
         emit("launch", [
             "ready_ms": sinceProcessStartMs(), "thermal": Double(ProcessInfo.processInfo.thermalState.rawValue),
             "main_cpu_ms": mainCPUMs(), "all_cpu_ms": processCPUMs(),
         ])
         await waitUntil(timeout: 30, actions.isDayLoaded)
+        guard actions.isDayLoaded() else {
+            _ = reportState()
+            print("PRFBENCH failed initial_day_timeout")
+            return
+        }
         emit("launch", ["day_loaded_ms": sinceProcessStartMs(), "rows": Double(actions.dayRowCount())])
+        #if BENCH
+        if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-benchRange=") }),
+           let key = UUID(uuidString: String(arg.dropFirst("-benchRange=".count))) {
+            do { try await renderRangeFixture(FileManager.default.temporaryDirectory.appendingPathComponent(key.uuidString)) }
+            catch { print("PRFBENCH range failed \(type(of: error))") }
+            print("PRFBENCH done")
+            return
+        }
+        #endif
         // `-benchLaunchOnly`: 콜드 실행만 잰다(PRF1117A01). 늦게 닫히는 시작 게이트까지 받으려고 잠깐 기다린다.
         if ProcessInfo.processInfo.arguments.contains("-benchLaunchOnly") {
             try? await Task.sleep(for: .seconds(3))
@@ -325,21 +431,33 @@ enum MapHomePerfBench {
             // `-benchDateDays=10,20,40`이면 그 날들을 연다(옛 날짜 측정).
             let chosen = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("-benchDateDays=") }
                 .map { $0.dropFirst("-benchDateDays=".count).split(separator: ",").compactMap { Int($0) } } ?? [1, 2, 3]
+            let sampleLoad = ProcessInfo.processInfo.arguments.contains("-benchDateLoadSample")
             for (index, days) in (chosen + chosen).enumerated() {
+                guard reportState() else {
+                    print("PRFBENCH failed home_unavailable")
+                    return
+                }
                 let name = "date_\(index < chosen.count ? "cold" : "warm")"
                 let began = ProcessInfo.processInfo.systemUptime, main = mainCPUMs()
                 MapHomeInteractionMonitor.shared.begin("bench_\(name)", duration: 3)
-                if samples { MapHomeBenchSampler.shared.start() }
+                if samples || sampleLoad { MapHomeBenchSampler.shared.start() }
+                #if BENCH || (DEBUG && targetEnvironment(simulator))
+                RailProbe.shared.begin()
+                #endif
                 stage("date_selected")
                 actions.selectDaysAgo(days)
                 await Task.yield()
                 await waitUntil(timeout: 20, actions.isDayLoaded)
                 guard actions.isDayLoaded() else {
+                    if samples || sampleLoad { MapHomeBenchSampler.shared.stop("date_timeout") }
                     print("PRFBENCH failed date_timeout")
                     return
                 }
                 let loaded = (ProcessInfo.processInfo.systemUptime - began) * 1_000
-                if samples {
+                if sampleLoad {
+                    MapHomeBenchSampler.shared.stop(name + "_load")
+                    try? await Task.sleep(for: .seconds(4))
+                } else if samples {
                     try? await Task.sleep(for: .seconds(max(0, 3 - loaded / 1_000)))
                     MapHomeBenchSampler.shared.stop("date")
                     try? await Task.sleep(for: .seconds(1))

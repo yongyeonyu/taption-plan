@@ -594,7 +594,7 @@ public enum TaptionBackupHeaderCoding {
 
 /// 비밀번호 없이 헤더를 읽고, 비밀번호로 프레임을 풀어 줄을 넘겨 준다.
 public enum TaptionBackupFileReader {
-    public static var headerPrefixBytes: Int { TaptionBackupLayout.magic.count + 4 + TaptionBackupLayout.headerRegionBytes }
+    public static let headerPrefixBytes = TaptionBackupLayout.magic.count + 4 + TaptionBackupLayout.headerRegionBytes
 
     /// 비밀번호 없이 읽는 평문 헤더 부분.
     public static func readPublicHeader(at url: URL) throws -> TaptionBackupPublicHeader {

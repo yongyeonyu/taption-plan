@@ -20,6 +20,7 @@ final class RawSensorReplayVerdictTests: XCTestCase {
 
     private lazy var formatter: DateFormatter = {
         let value = DateFormatter()
+        value.locale = Locale(identifier: "en_US_POSIX")
         value.dateFormat = "MM-dd HH:mm"
         value.timeZone = TimeZone(identifier: "Asia/Seoul")
         return value
@@ -38,37 +39,68 @@ final class RawSensorReplayVerdictTests: XCTestCase {
         return (days, labels)
     }
 
-    private func spans(_ pairs: [[String]]?, day: String) -> [TimeSpan] {
-        (pairs ?? []).compactMap { pair in
-            guard pair.count == 2,
-                  let start = formatter.date(from: "\(day) \(pair[0])"),
-                  let end = formatter.date(from: "\(day) \(pair[1])"), end > start else { return nil }
-            return TimeSpan(start: start, end: end)
-        }
-    }
+    private enum LabelError: Error { case invalid, noComparison }
 
-    /// 라벨은 월·일만 있으므로 원본 연도로 옮겨 맞춘다.
-    private func shifted(_ spans: [TimeSpan], toYearOf date: Date) -> [TimeSpan] {
+    private func spans(_ pairs: [[String]]?, on date: Date) throws -> [TimeSpan] {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
-        let year = calendar.component(.year, from: date)
-        return spans.compactMap { span in
-            var start = calendar.dateComponents([.month, .day, .hour, .minute], from: span.start)
-            var end = calendar.dateComponents([.month, .day, .hour, .minute], from: span.end)
-            start.year = year
-            end.year = year
-            guard let from = calendar.date(from: start), let to = calendar.date(from: end) else { return nil }
+        calendar.timeZone = formatter.timeZone
+        let start = calendar.startOfDay(for: date)
+        func clock(_ text: String) throws -> Date {
+            guard text.wholeMatch(of: /([01][0-9]|2[0-3]):[0-5][0-9]/) != nil,
+                  let hour = Int(text.prefix(2)), let minute = Int(text.suffix(2)) else { throw LabelError.invalid }
+            return start.addingTimeInterval(Double(hour * 3600 + minute * 60))
+        }
+        return try (pairs ?? []).map { pair in
+            guard pair.count == 2 else { throw LabelError.invalid }
+            let from = try clock(pair[0])
+            let to = try clock(pair[1])
+            guard from < to else { throw LabelError.invalid }
             return TimeSpan(start: from, end: to)
         }
     }
 
-    private func covered(_ labels: [TimeSpan], by found: [TimeSpan]) -> (minutes: Double, total: Double) {
-        var minutes = 0.0, total = 0.0
-        for label in labels {
-            total += label.duration / 60
-            minutes += found.compactMap { $0.intersection(with: label)?.duration }.reduce(0, +) / 60
+    private func validate(_ labels: Labels, days: [TodaySensorRawExport], rail: Bool) throws {
+        var seen = Set<String>()
+        var compared = false
+        for label in labels.days {
+            guard seen.insert(label.day).inserted else { throw LabelError.invalid }
+            let pairs = rail ? (label.rail ?? []) + (label.notRail ?? []) : (label.meal ?? []) + (label.notMeal ?? [])
+            guard !pairs.isEmpty else { continue }
+            let matching = days.filter { formatter.string(from: $0.day).prefix(5) == label.day }
+            guard matching.count == 1, let day = matching.first, !day.readings.isEmpty else { throw LabelError.noComparison }
+            _ = try spans(pairs, on: day.day)
+            compared = true
         }
-        return (minutes, total)
+        guard compared else { throw LabelError.noComparison }
+    }
+
+    private func covered(_ labels: [TimeSpan], by found: [TimeSpan]) -> (minutes: Double, total: Double) {
+        let matches = labels.flatMap { label in found.compactMap { $0.intersection(with: label) } }
+        return (TimeSpan.unionDuration(matches) / 60, TimeSpan.unionDuration(labels) / 60)
+    }
+
+    func testLabelCoverageUsesUnion() throws {
+        let date = Date(timeIntervalSince1970: 0)
+        let labels = try spans([["10:00", "10:40"], ["10:30", "11:00"]], on: date)
+        let found = try spans([["09:50", "10:30"], ["10:20", "10:40"]], on: date)
+        let result = covered(labels, by: found)
+        XCTAssertEqual(result.total, 60)
+        XCTAssertEqual(result.minutes, 40)
+        XCTAssertEqual(covered(labels, by: labels).minutes, 60)
+    }
+
+    func testLabelValidation() throws {
+        let date = Date(timeIntervalSince1970: 0)
+        let raw = TodaySensorRawExport(day: date, isComplete: true, readings: [SensorReading(timestamp: date)], travel: [])
+        let label = Labels.Day(day: "01-01", notRail: [["08:00", "10:00"]])
+        let labels = Labels(days: [label])
+        XCTAssertNoThrow(try validate(labels, days: [raw], rail: true))
+        XCTAssertThrowsError(try validate(labels, days: [raw], rail: false))
+        XCTAssertThrowsError(try validate(labels, days: [], rail: true))
+        XCTAssertThrowsError(try validate(labels, days: [raw, raw], rail: true))
+        XCTAssertThrowsError(try validate(Labels(days: [label, label]), days: [raw], rail: true))
+        XCTAssertThrowsError(try spans([["09:10", "09:00"]], on: date))
+        XCTAssertThrowsError(try spans([["09:10", "09:65"]], on: date))
     }
 
     private func digest(_ days: [TodaySensorRawExport]) throws -> String {
@@ -80,6 +112,7 @@ final class RawSensorReplayVerdictTests: XCTestCase {
 
     func testRailJudgementMatchesLabelsAndKeepsRawAndUserRecords() throws {
         let (days, labels) = try load()
+        try validate(labels, days: days, rail: true)
         let before = try digest(days)
         for day in days {
             let key = String(formatter.string(from: day.day).prefix(5))
@@ -88,20 +121,20 @@ final class RawSensorReplayVerdictTests: XCTestCase {
             for journey in journeys {
                 print("ALG rail \(formatter.string(from: journey.span.start))–\(formatter.string(from: journey.span.end)) "
                     + "stations=\(journey.stationNames.count) llr=\(String(format: "%.1f", journey.likelihood.logLikelihoodRatio)) "
-                    + "\(journey.likelihood.evidence.joined(separator: "|"))")
+                    + "evidenceCount=\(journey.likelihood.evidence.count)")
             }
-            for reason in RailJourneyRecognizer.rejections(readings: readings) { print("ALG rail-rejected \(reason)") }
+            print("ALG rail-rejected count=\(RailJourneyRecognizer.rejections(readings: readings).count)")
             // 사용자 기록은 판정이 바꾸지 않는다.
             let actuals = day.actuals ?? []
             let retitled = RailJourneyRecognizer.retitling(actuals, subwaySpans: journeys.map(\.span), asOf: day.day.addingTimeInterval(86_400))
             let owned = actuals.filter { ActualRecord.userOwned($0) }
             let ownedAfter = retitled.filter { ActualRecord.userOwned($0) }
-            XCTAssertEqual(owned, ownedAfter, "사용자 기록이 바뀌었다 \(key)")
+            XCTAssertTrue(owned == ownedAfter, "사용자 기록이 바뀌었다 \(key)")
 
             guard let label = labels.days.first(where: { $0.day == key }) else { continue }
             let found = journeys.map(\.span)
-            let rail = covered(shifted(spans(label.rail, day: key), toYearOf: day.day), by: found)
-            let wrong = covered(shifted(spans(label.notRail, day: key), toYearOf: day.day), by: found)
+            let rail = covered(try spans(label.rail, on: day.day), by: found)
+            let wrong = covered(try spans(label.notRail, on: day.day), by: found)
             print("ALG rail-verdict \(key) recall=\(Int(rail.minutes))/\(Int(rail.total))분 falsePositive=\(Int(wrong.minutes))/\(Int(wrong.total))분")
             if rail.total > 0 { XCTAssertGreaterThanOrEqual(rail.minutes / rail.total, 0.8, "철도 라벨을 놓쳤다 \(key)") }
             XCTAssertEqual(wrong.minutes, 0, accuracy: 1, "철도 아닌 시간을 철도로 봤다 \(key)")
@@ -112,6 +145,7 @@ final class RawSensorReplayVerdictTests: XCTestCase {
     /// 영역별 수치를 낸다. "전"은 기기에 저장된 옛 결과이거나 옛 계산을 그대로 옮긴 값이다.
     func testAreaNumbersAndMealLabels() throws {
         let (days, labels) = try load()
+        try validate(labels, days: days, rail: false)
         for day in days {
             let key = String(formatter.string(from: day.day).prefix(5))
             let readings = day.readings.sorted { $0.timestamp < $1.timestamp }
@@ -125,12 +159,12 @@ final class RawSensorReplayVerdictTests: XCTestCase {
             let meals = UnobservedStayEngine.mealCandidates(readings: readings, footSpans: foot, actuals: actuals, inside: span)
             print("ALG gap \(key) unobserved=\(stays.count) minutes=\(Int(stays.map(\.span.duration).reduce(0, +) / 60)) candidates=\(meals.count)")
             for meal in meals {
-                print("ALG meal \(formatter.string(from: meal.startedAt))–\(formatter.string(from: meal.endedAt ?? meal.startedAt)) \(meal.evidence.joined(separator: "|"))")
+                print("ALG meal \(formatter.string(from: meal.startedAt))–\(formatter.string(from: meal.endedAt ?? meal.startedAt)) evidenceCount=\(meal.evidence.count)")
             }
             if let label = labels.days.first(where: { $0.day == key }) {
                 let found = meals.map { $0.span(asOf: last) }
-                let right = covered(shifted(spans(label.meal, day: key), toYearOf: day.day), by: found)
-                let wrong = covered(shifted(spans(label.notMeal, day: key), toYearOf: day.day), by: found)
+                let right = covered(try spans(label.meal, on: day.day), by: found)
+                let wrong = covered(try spans(label.notMeal, on: day.day), by: found)
                 print("ALG meal-verdict \(key) recall=\(Int(right.minutes))/\(Int(right.total))분 falsePositive=\(Int(wrong.minutes))/\(Int(wrong.total))분")
                 if right.total > 0 { XCTAssertGreaterThanOrEqual(right.minutes / right.total, 0.7, "점심을 놓쳤다 \(key)") }
                 XCTAssertEqual(wrong.minutes, 0, accuracy: 1, "식사 아닌 시간을 후보로 봤다 \(key)")
@@ -259,6 +293,7 @@ final class RawSensorReplayVerdictTests: XCTestCase {
                     sleep += records(readings); thinSleep += records(thinned)
                 }
             }
+            XCTAssertGreaterThan(points, 0, "비교할 위치 표본 없음")
             print("GPSTHIN every=\(Int(fixMinutes))m points=\(points)->\(keptPoints) stays=\(stays)->\(thinStays) stayMinutes=\(stayMin)->\(thinMin) sleepRecords=\(sleep)->\(thinSleep)")
         }
     }
@@ -314,11 +349,12 @@ final class RawSensorReplayVerdictTests: XCTestCase {
                 phoneNights += records.isEmpty ? 0 : 1
                 phoneMinutes += minutes
                 daytimeMinutes += daytime
-                print("SLEEPFUSION \(file.dropFirst(18).prefix(8)) night=\(formatter.string(from: span.end).prefix(5)) wearable=\(wearable.count) "
+                print("SLEEPFUSION night=\(formatter.string(from: span.end).prefix(5)) wearable=\(wearable.count) "
                     + "strict=\(strict.count) phone=\(records.count) minutes=\(Int(minutes)) daytimeMinutes=\(Int(daytime)) "
                     + "fresh=[\(describe(records))] stored=[\(describe(derived.filter { $0.span(asOf: last).intersection(with: span) != nil }))]")
             }
         }
+        XCTAssertGreaterThan(nights, 0, "비교할 밤 구간 없음")
         print("SLEEPFUSION total nights=\(nights) phoneNights=\(phoneNights) phoneMinutes=\(Int(phoneMinutes)) daytimeMinutes=\(Int(daytimeMinutes))")
     }
 }

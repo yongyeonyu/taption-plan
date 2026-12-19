@@ -378,6 +378,17 @@ struct AssistantAppState: Codable, Equatable, Sendable {
 @MainActor
 enum AssistantAppStateSync {
     static let hashKey = "assistantAppStateHash"
+    private static let awaitingDeletion = "pending-clear"
+
+    private static func clearState(master: String, defaults: UserDefaults, env: AssistantRegistration.Environment) async -> Bool {
+        guard let previous = defaults.string(forKey: hashKey) else { return true }
+        guard env.secrets.read(.master) == master,
+              await RelayCall("/app", method: "DELETE").send(token: master, env: env).isSuccess,
+              env.secrets.read(.master) == master, defaults.string(forKey: hashKey) == previous else { return false }
+        defaults.removeObject(forKey: hashKey)
+        defaults.removeObject(forKey: sentAtKey)
+        return true
+    }
     static let sentAtKey = "assistantAppStateSentAt"
     static let entryLimit = 100
     static let inboxTextLimit = 300
@@ -661,12 +672,18 @@ enum AssistantAppStateSync {
         guard let master = env.secrets.read(.master) else { return }
         let sharing = AITaskQueue.isSharing(.init(level: AssistantShareLevel.current(defaults), debug: false, locked: TaptionExternalPrivacyStore.isLocked))
         await syncAICopies(sharing: sharing, master: master, defaults: defaults, env: env)
-        guard AssistantShareLevel.current(defaults) != .off else {
-            guard defaults.string(forKey: hashKey) != nil else { return }
-            if await RelayCall("/app", method: "DELETE").send(token: master, env: env).isSuccess { defaults.removeObject(forKey: hashKey) }
-            return
+        if AssistantShareLevel.current(defaults) == .off || defaults.string(forKey: hashKey) == awaitingDeletion {
+            guard await clearState(master: master, defaults: defaults, env: env), AssistantShareLevel.current(defaults) != .off else { return }
         }
-        guard !TaptionExternalPrivacyStore.isLocked else { return }
+        let level = AssistantShareLevel.current(defaults)
+        let retention = AssistantRetention.current(defaults)
+        func permitted() -> Bool {
+            !Task.isCancelled && !model.isAppLocked && !TaptionExternalPrivacyStore.isLocked &&
+            level != .off && AssistantShareLevel.current(defaults) == level &&
+            AssistantRetention.current(defaults) == retention && env.secrets.read(.master) == master &&
+            !AssistantServerErase.isPending(defaults) && !defaults.bool(forKey: AssistantActivitySync.pendingClearKey)
+        }
+        guard permitted() else { return }
         let calendar = Calendar.autoupdatingCurrent
         let preferences: AssistantPreferenceStore = defaults.isAppSettings ? .live : .test(defaults)
         var state = make(await input(model: model, preferences: preferences, now: now, calendar: calendar))
@@ -674,8 +691,22 @@ enum AssistantAppStateSync {
         let isFresh = now.timeIntervalSince1970 - defaults.double(forKey: sentAtKey) < resendAfter
         guard defaults.string(forKey: hashKey) != tag || !isFresh else { return }
         state.updatedAt = AssistantActivityBuilder.Stamp(calendar: calendar).instant(now)
-        guard let payload = body(state),
-              await RelayCall("/app", method: "POST", body: payload).send(token: master, env: env).status == 201 else { return }
+        guard let payload = body(state), permitted(), state.settings.shareLevel == level.rawValue,
+              state.settings.retentionDays == retention.rawValue else { return }
+        let reply = await RelayCall("/app", method: "POST", body: payload).send(token: master, env: env)
+        guard env.secrets.read(.master) == master, !AssistantServerErase.isPending(defaults) else { return }
+        let reduced = AssistantShareLevel.isDowngrade(from: level, to: AssistantShareLevel.current(defaults))
+            || AssistantRetention.current(defaults).rawValue < retention.rawValue
+        if reduced {
+            // 응답 유실 때도 서버가 이전 범위를 받았을 수 있다. 삭제가 실패하면 다음 동기화에서 재시도한다.
+            defaults.set(awaitingDeletion, forKey: hashKey)
+            _ = await clearState(master: master, defaults: defaults, env: env)
+            return
+        }
+        guard reply.status == 201, permitted() else {
+            if reply.status == 201 { defaults.set("refresh-required", forKey: hashKey) }
+            return
+        }
         defaults.set(tag, forKey: hashKey)
         defaults.set(now.timeIntervalSince1970, forKey: sentAtKey)
         if let plans = state.tripPlans, !plans.isEmpty {

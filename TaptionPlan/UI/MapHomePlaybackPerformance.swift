@@ -411,20 +411,29 @@ final class MapHomeVectorBenchPan: NSObject {
     private var link: CADisplayLink?
     private var start: (uptime: TimeInterval, center: CLLocationCoordinate2D, span: Double)?
     private weak var mapView: MLNMapView?
-    private var observer: NSObjectProtocol?
+    private let observer = MapNotificationSubscription()
     private var publish: (MLNMapView, Bool) -> Void = { _, _ in }
 
     var isRunning: Bool { link != nil }
 
     func observe(on mapView: MLNMapView, publish: @escaping (MLNMapView, Bool) -> Void) {
-        guard ProcessInfo.processInfo.arguments.contains("-autoBenchMapPan"), observer == nil else { return }
+        guard ProcessInfo.processInfo.arguments.contains("-autoBenchMapPan"), observer.token == nil else { return }
         self.mapView = mapView
         self.publish = publish
-        observer = NotificationCenter.default.addObserver(
+        observer.token = NotificationCenter.default.addObserver(
             forName: Self.notification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.begin() }
         }
+    }
+
+    func detach() {
+        observer.token = nil
+        link?.invalidate()
+        link = nil
+        start = nil
+        mapView = nil
+        publish = { _, _ in }
     }
 
     private func begin() {

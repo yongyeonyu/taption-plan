@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// 집 아이콘 자리에 들어가는 팩 그림. `base`(낮)와 `lit`(점등)를 겹쳐 두고 크로스페이드하며, `glow`(별·반짝임)는 점등 중에 고정으로 얹는다.
 /// 점멸은 `lit` 층의 밝기만 오르내린다. 동작 줄이기·저전력에서는 점멸 없이 정지한 `lit` 그림이다. 이벤트가 없으면 아무것도 그리지 않는다.
@@ -21,13 +24,11 @@ public struct SeasonPackHouseView: View {
                 layer(pack, state.baseAsset)
                 if state.litAsset != nil {
                     let bulbs = pack.manifest.slots?.house?.bulbs
-                    TimelineView(.animation(minimumInterval: 1.0 / 20, paused: state.blink == .none || bulbs != nil)) { context in
-                        ZStack {
-                            // 전구 시퀀스가 있으면 그림은 고정이고 불빛만 차례로 깜빡인다.
-                            layer(pack, state.litAsset)
-                                .opacity(state.isLit ? (bulbs != nil ? 1 : SeasonPackRenderer.blinkLevel(state.blink, at: context.date)) : 0)
-                            layer(pack, state.glowAsset).opacity(state.isLit ? 1 : 0)
-                        }
+                    ZStack {
+                        let blink = bulbs == nil && state.isLit ? state.blink : .none
+                        blinkingLayer(pack, state.litAsset, blink: blink)
+                            .opacity(state.isLit ? 1 : 0)
+                        layer(pack, state.glowAsset).opacity(state.isLit ? 1 : 0)
                     }
                     .animation(.easeInOut(duration: 1.5), value: state.isLit)
                     if let bulbs, state.isLit {
@@ -62,6 +63,22 @@ public struct SeasonPackHouseView: View {
     private func layer(_ pack: SeasonPack, _ asset: String?) -> some View {
         if let asset, let image = SeasonPackImageCache.shared.image(pack: pack, asset: asset) {
             Image(decorative: image, scale: 1).resizable().scaledToFit()
+        }
+    }
+
+    @ViewBuilder
+    private func blinkingLayer(_ pack: SeasonPack, _ asset: String?, blink: SeasonPackHouseState.Blink) -> some View {
+        if let asset, let image = SeasonPackImageCache.shared.image(pack: pack, asset: asset) {
+#if canImport(UIKit)
+            SeasonPackBlinkImage(image: image, blink: blink)
+                .frame(width: size, height: size)
+                .clipped()
+#else
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: blink == .none)) { context in
+                Image(decorative: image, scale: 1).resizable().scaledToFit()
+                    .opacity(SeasonPackRenderer.blinkLevel(blink, at: context.date))
+            }
+#endif
         }
     }
 
@@ -100,3 +117,46 @@ public struct SeasonPackCharacterLayersView: View {
         .accessibilityHidden(true)
     }
 }
+
+
+#if canImport(UIKit)
+/// 같은 점멸 곡선을 합성 레이어에서 재생한다. 화면의 상태나 그림을 매 프레임 다시 계산하지 않는다.
+private struct SeasonPackBlinkImage: UIViewRepresentable {
+    let image: CGImage
+    let blink: SeasonPackHouseState.Blink
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView()
+        view.contentMode = .scaleAspectFit
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIImageView, context: Context) -> CGSize? {
+        guard let width = proposal.width, let height = proposal.height else { return nil }
+        return CGSize(width: width, height: height)
+    }
+
+    func updateUIView(_ view: UIImageView, context: Context) {
+        if view.image?.cgImage !== image { view.image = UIImage(cgImage: image) }
+        let key = "seasonPackBlink"
+        let period: Int
+        switch blink {
+        case .none:
+            view.layer.removeAnimation(forKey: key)
+            return
+        case .slow(let ms), .fast(let ms):
+            period = max(60, ms)
+        }
+        let duration = Double(period) / 1000
+        guard view.layer.animation(forKey: key)?.duration != duration else { return }
+        let animation = CAKeyframeAnimation(keyPath: "opacity")
+        animation.values = (0...16).map { index in 0.675 + 0.325 * cos(Double(index) / 16 * 2 * .pi) }
+        animation.duration = duration
+        animation.repeatCount = .infinity
+        let phase = Date().timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: duration)
+        animation.beginTime = view.layer.convertTime(CACurrentMediaTime(), from: nil) - phase
+        view.layer.add(animation, forKey: key)
+    }
+}
+#endif

@@ -5,6 +5,30 @@ import TaptionPlanStore
 
 /// ALG1124A01 5절·7절(앱 9~14): 공용 검색 `GET /search/public`의 앱 쪽 규칙. 서버는 가짜 전송으로 바꾼다. 도시·장소는 전부 시험용 가짜다.
 final class TripPublicSearchTests: XCTestCase {
+    func testPrivateSessionAndBoundedBody() async {
+        let config = TripHTTP.searchSession.configuration
+        XCTAssertNil(config.urlCache)
+        XCTAssertNil(config.httpCookieStorage)
+        XCTAssertNil(config.urlCredentialStorage)
+        func read(_ status: Int, _ expected: Int64, _ count: Int) async -> TripHTTP.Response {
+            let stream = AsyncStream<UInt8> { continuation in
+                for _ in 0..<count { continuation.yield(42) }
+                continuation.finish()
+            }
+            return await TripHTTP.collect(stream, status: status, expected: expected, limit: 3)
+        }
+        let exact = await read(200, 3, 3)
+        let large = await read(200, 4, 0)
+        let chunked = await read(200, -1, 4)
+        let denied = await read(401, 4, 4)
+        let failed = await read(503, 1, 1)
+        XCTAssertEqual(exact, .success(Data([42, 42, 42])))
+        XCTAssertEqual(large, .failed)
+        XCTAssertEqual(chunked, .failed)
+        XCTAssertEqual(denied, .unauthorized)
+        XCTAssertEqual(failed, .failed)
+    }
+
     private final class FakeTransport: TripPublicSearchTransport, Sendable {
         private let calls = Mutex<[TripPublicSearchQuery]>([])
         let hits: [TripPublicSearchHit]?

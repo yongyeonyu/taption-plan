@@ -167,6 +167,59 @@ final class AssistantReviewFixTests: XCTestCase {
 
     // MARK: - 공유 수준 (2)
 
+    func testLateClearDoesNotResetNewConnection() async {
+        let store = defaults()
+        let secrets = AssistantMemorySecrets([.master: master])
+        let env = environment(secrets, store, status: { _ in
+            secrets.write(String(repeating: "Z", count: 43), to: .master)
+            return 204
+        })
+        store.set(true, forKey: AssistantActivitySync.sharedKey)
+        AssistantActivitySync.requestClear(defaults: store)
+        let cleared = await AssistantActivitySync.clearRemote(defaults: store, env: env)
+        XCTAssertFalse(cleared)
+        XCTAssertEqual(Phase3RelayStub.requests.count, 1)
+        XCTAssertTrue(store.bool(forKey: AssistantActivitySync.sharedKey))
+        XCTAssertTrue(store.bool(forKey: AssistantActivitySync.pendingClearKey))
+    }
+
+    func testDayUploadChecksSelectionBeforeAndAfterSending() async {
+        let store = defaults()
+        store.set(AssistantShareLevel.summary.rawValue, forKey: AssistantShareLevel.defaultsKey)
+        let env = readyEnvironment(store) { _ in 201 }
+        func send(_ allowed: @MainActor () -> Bool) async -> Bool {
+            await AssistantActivitySync.postActivity(Data("{}".utf8), days: 1, level: .summary, retentionDays: 7,
+                master: master, env: env, defaults: store, permitted: allowed)
+        }
+        let cancelled = await send { false }
+        XCTAssertFalse(cancelled)
+        XCTAssertTrue(Phase3RelayStub.requests.isEmpty)
+        let changed = await send { Phase3RelayStub.requests.isEmpty }
+        XCTAssertFalse(changed)
+        XCTAssertTrue(store.bool(forKey: AssistantActivitySync.sharedKey))
+        let accepted = await send { true }
+        XCTAssertTrue(accepted)
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /activity", "POST /activity"])
+    }
+
+    func testDayUploadClearsAfterDowngradeOrShorterRetention() async {
+        for shorten in [false, true] {
+            let store = defaults()
+            store.set(AssistantShareLevel.visits.rawValue, forKey: AssistantShareLevel.defaultsKey)
+            let env = readyEnvironment(store) { request in
+                if request.httpMethod == "DELETE" { return 204 }
+                if shorten { store.set(AssistantRetention.oneDay.rawValue, forKey: AssistantRetention.defaultsKey) }
+                else { store.set(AssistantShareLevel.summary.rawValue, forKey: AssistantShareLevel.defaultsKey) }
+                return 201
+            }
+            let accepted = await AssistantActivitySync.postActivity(Data("{}".utf8), days: 1, level: .visits,
+                retentionDays: 7, master: master, env: env, defaults: store, permitted: { true })
+            XCTAssertFalse(accepted)
+            XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /activity", "DELETE /activity"])
+            XCTAssertFalse(store.bool(forKey: AssistantActivitySync.sharedKey))
+        }
+    }
+
     func testLoweringTheShareLevelDeletesServerDataBeforeUploadingAgain() async {
         XCTAssertTrue(AssistantShareLevel.isDowngrade(from: .visits, to: .summary))
         XCTAssertTrue(AssistantShareLevel.isDowngrade(from: .summary, to: .off))
@@ -819,7 +872,7 @@ final class AssistantReviewFixTests: XCTestCase {
 
     /// AIF1118A01: AI가 지운 금액 메모를 되돌리면 새 id로 되살아나고, 그 메모의 가계부 기록도 돌아온다.
     func testUndoingAnAIMemoDeletionBringsItsLedgerEntryBack() async throws {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         AppModel.memoLedgerBookForTests = book
         defer { AppModel.memoLedgerBookForTests = nil }
         let store = defaults()
@@ -885,7 +938,7 @@ final class AssistantSharedLedgerTests: XCTestCase {
         originalStore = TripShareStore.shared
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("AssistantSharedLedgerTests-\(UUID().uuidString)", isDirectory: true)
         suiteName = "AssistantSharedLedgerTests-\(UUID().uuidString)"
-        book = LedgerBook(store: { nil })
+        book = LedgerBook.inMemory()
         TripShareLedger.book = book
         server = ShareFakeServer()
         store = TripShareStore(environment: TripShareEnvironment(

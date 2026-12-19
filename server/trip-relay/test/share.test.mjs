@@ -238,6 +238,23 @@ test("share auth: room requests need a member token; unknown rooms, paths and me
 
 // MARK: 쓰기·충돌·잠금
 
+test("공유 일정 변경 번호가 같으면 서로 다른 항목도 한 요청만 저장한다", async () => {
+  const room = await makeRoom();
+  const guest = await join(room);
+  const save = (member, expectedRoomRev) => call(room.env, "POST", room.path + "/items", {
+    token: member.token, body: { epoch: 1, expectedRoomRev, writes: [{ id: itemId(), kind: "plan", baseRev: 0, cipher: cipher() }] }
+  });
+  const results = await Promise.all([save(room.owner, 0), save(guest, 0)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const stale = results.find(r => r.status === 409);
+  assert.deepEqual(stale.body.conflicts, []);
+  assert.equal(stale.body.rev, 1);
+  for (const bad of [null, true, -1, 0.5, "1"]) assert.equal((await save(guest, bad)).status, 422);
+  assert.equal((await save(guest, 2)).status, 409);
+  assert.equal((await save(guest, 1)).status, 200);
+  assert.equal((await changes(room, room.owner)).body.items.length, 2);
+});
+
 test("share write: an edit needs the right baseRev; a stale one gets 409 with the latest item", async () => {
   const room = await makeRoom();
   const guest = await join(room);

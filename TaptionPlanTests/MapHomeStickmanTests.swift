@@ -89,6 +89,41 @@ final class MapHomeStickmanTests: XCTestCase {
         }
     }
 
+    func testWidgetPoseAssetsHaveVisibleAnimatedFrames() throws {
+        #if targetEnvironment(simulator)
+        let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("TaptionPlanWidget/Assets.xcassets")
+        let cell = TaptionHwarangPose.cellPixels
+        let columns = TaptionHwarangPose.frameCount
+        XCTAssertFalse(HwarangCoat.characters.isEmpty)
+        for style in HwarangCoat.characters {
+            let name = TaptionHwarangPose.assetName(style: style)
+            let path = assets.appendingPathComponent(name + ".imageset/atlas.png")
+            let atlas = try XCTUnwrap(UIImage(contentsOfFile: path.path)?.cgImage, name)
+            XCTAssertEqual(atlas.width, cell.width * columns, name)
+            XCTAssertEqual(atlas.height, cell.height * TaptionHwarangPose.allCases.count, name)
+            for pose in TaptionHwarangPose.allCases {
+                var frames = Set<Data>()
+                for column in 0..<columns {
+                    let label = "\(name) \(pose) \(column)"
+                    let rect = CGRect(x: column * cell.width, y: pose.row * cell.height, width: cell.width, height: cell.height)
+                    let image = try XCTUnwrap(atlas.cropping(to: rect), label)
+                    let bitmap = try XCTUnwrap(CGContext(data: nil, width: cell.width, height: cell.height,
+                        bitsPerComponent: 8, bytesPerRow: cell.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+                    bitmap.draw(image, in: CGRect(origin: .zero, size: rect.size))
+                    let pixels = Data(bytes: try XCTUnwrap(bitmap.data), count: cell.width * cell.height * 4)
+                    XCTAssertTrue(stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] > 0 }, label)
+                    frames.insert(pixels)
+                }
+                XCTAssertGreaterThan(frames.count, 1, "\(name) \(pose) 동작이 정지됨")
+            }
+        }
+        #else
+        throw XCTSkip("위젯 원본 그림은 Mac에서만 검사한다")
+        #endif
+    }
+
     /// `TAPTION_RIG_SHEET=<폴더>`일 때 그루밍 장면을 시트 한 장으로 쓴다. 자세를 눈으로 보려는 도구다.
     /// 장면 22종을 각 8프레임씩 그린 검토 시트. 장식을 걸친 큰 그림·지도 마커 크기 그림·장식 도감을 쓴다(ACC1102A01).
     /// 위젯 에셋을 다시 만든다. `TAPTION_POSE_ATLAS=<TaptionPlanWidget/Assets.xcassets 경로>`로 켠다.
@@ -713,6 +748,34 @@ final class MapHomeStickmanTests: XCTestCase {
         XCTAssertEqual(action([rest], after: 600), .restBox)
         XCTAssertEqual(action([rest, workout], after: 600), .recovery)
         XCTAssertEqual(action([rest, workout], after: 3600), .restBox, "30분이 지나면 평소 휴식이다")
+    }
+
+    func testDirectionalOutfitSheet() throws {
+        let scarf = try XCTUnwrap(HwarangClothStyle.byLandmark["fr.alps"])
+        let ribbon = try XCTUnwrap(HwarangClothStyle.byLandmark["au.opera"])
+        let hats = try [false, true].map { left in
+            try XCTUnwrap(HwarangHatRaster.image(named: "Hat_kr_namsan", pointWidth: 68, facesLeft: left))
+        }
+        XCTAssertNotEqual(hats[0].pngData(), hats[1].pngData())
+        XCTAssertTrue(hats[1] === HwarangHatRaster.image(named: "Hat_kr_namsan", pointWidth: 68, facesLeft: true))
+        let scenes: [HwarangScene] = [.walkLoop, .runLoop, .bicycle, .coffee, .work, .carFront]
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 800, height: 600), format: format).image { renderer in
+            UIColor(white: 0.94, alpha: 1).setFill()
+            renderer.fill(CGRect(x: 0, y: 0, width: 800, height: 600))
+            for (index, scene) in scenes.enumerated() {
+                for direction in 0...1 {
+                    let frame = HwarangDiagnostics.frame(scene: scene, sec: 0.42, side: 200,
+                        hat: hats[direction], scarf: scarf, ribbon: ribbon, facesLeft: direction == 1)
+                    frame.draw(at: CGPoint(x: (index % 2 * 2 + direction) * 200, y: index / 2 * 200))
+                }
+            }
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "Hwarang"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testScarfAndRibbonStayOnTheBodyInEveryScene() throws {

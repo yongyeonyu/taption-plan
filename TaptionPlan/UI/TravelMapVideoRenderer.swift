@@ -2,10 +2,14 @@ import AVFoundation
 import CoreVideo
 import UIKit
 
+// CoreVideo 버퍼는 복사할 수 없는 한 소유자만 갖는다. 그리기가 끝난 뒤에만 인코더로 넘긴다.
+struct TravelVideoFrame: ~Copyable, @unchecked Sendable {
+    let buffer: CVPixelBuffer
+}
+
 /// 도시 여행 지도 영상(TRV1108A01). 앱 안 Natural Earth 바탕 지도 위에 도시·구간·날짜를 코어 그래픽으로 그려
 /// 세로(9:16) MP4로 쓴다. 지도 타일·지도 서비스를 쓰지 않고, 창 없이 그려서 시험에서도 돌아간다.
 /// 카메라가 움직이지 않으므로 바탕 지도는 한 번만 그려 두고 프레임마다 그 위에 선과 글자만 얹는다.
-@MainActor
 final class TravelMapVideoRenderer {
     static let defaultFPS = 30
     static let defaultSize = CGSize(width: 360, height: 640)
@@ -25,6 +29,8 @@ final class TravelMapVideoRenderer {
     private let palette: TravelMapPalette
     private let baseMap: TravelMapBaseMap?
     private let labels: [LabelGroup]
+    private let badgeLegs: [Int]
+    var labelFrames: [CGRect] { labels.map(\.rect) }
     private let stopDates: [String]
     private let title: String
     private let detail: String
@@ -69,6 +75,19 @@ final class TravelMapVideoRenderer {
             }
         }
         labels = Self.placed(groups, dates: stopDates, size: size, curves: scene.legCurves)
+        // 고정 배치는 한 번만 계산한다. 짧은 구간은 이동 중인 배지만 표시한다.
+        var occupied = labels.map(\.rect)
+        occupied += scene.stopPoints.map { CGRect(x: $0.x - 7, y: $0.y - 7, width: 14, height: 14) }
+        var visible: [Int] = []
+        for (leg, curve) in scene.legCurves.enumerated() {
+            let mid = curve[curve.count / 2]
+            let badge = CGRect(x: mid.x - 10, y: mid.y - 10, width: 20, height: 20)
+            if !occupied.contains(where: { $0.intersects(badge) }) {
+                visible.append(leg)
+                occupied.append(badge)
+            }
+        }
+        badgeLegs = visible
         title = Self.routeTitle(trip: trip, width: size.width - 56)
         detail = Self.detailText(trip: trip, cityCount: groups.count, language: language, formatter: formatter)
     }
@@ -78,9 +97,61 @@ final class TravelMapVideoRenderer {
 
     // MARK: - 렌더
 
+    // 배치 결과만 공유한다. 미리보기와 각 내보내기의 그림 캐시는 따로 둔다.
+    private struct Layout: Sendable {
+        let trip: TravelMapTrip
+        let plan: TravelMapVideoPlan
+        let scene: TravelMapVideoScene
+        let size: CGSize
+        let scale: CGFloat
+        let language: MapHomeLanguage
+        let palette: TravelMapPalette
+        let baseMap: TravelMapBaseMap?
+        let labels: [LabelGroup]
+        let badgeLegs: [Int]
+        let stopDates: [String]
+        let title: String
+        let detail: String
+    }
+
+    private init(layout: Layout) {
+        trip = layout.trip
+        plan = layout.plan
+        scene = layout.scene
+        size = layout.size
+        scale = layout.scale
+        language = layout.language
+        palette = layout.palette
+        baseMap = layout.baseMap
+        labels = layout.labels
+        badgeLegs = layout.badgeLegs
+        stopDates = layout.stopDates
+        title = layout.title
+        detail = layout.detail
+    }
+
+    private actor FrameWorker {
+        private let canvas: TravelMapVideoRenderer
+        init(layout: Layout) { canvas = TravelMapVideoRenderer(layout: layout) }
+
+        func paint(_ frame: consuming TravelVideoFrame, second: Double) throws -> TravelVideoFrame {
+            try Task.checkCancellation()
+            canvas.draw(into: frame.buffer, second: second)
+            try Task.checkCancellation()
+            return frame
+        }
+    }
+
     /// 영상을 만들어 임시 `.mp4` 위치를 돌려준다. 취소하면 `CancellationError`.
-    func render(progress: @escaping (Double) -> Void) async throws -> URL {
+    @MainActor func render(progress: @escaping (Double) -> Void) async throws -> URL {
         guard trip.isRenderable else { throw MapHomePlaybackVideoError.empty }
+        try Task.checkCancellation()
+        let worker = FrameWorker(layout: Layout(
+            trip: trip, plan: plan, scene: scene, size: size, scale: scale, language: language,
+            palette: palette, baseMap: baseMap, labels: labels, badgeLegs: badgeLegs,
+            stopDates: stopDates, title: title, detail: detail
+        ))
+        let fps = self.fps
         let frames = plan.frameCount(fps: fps)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("BOKKI-Plan-travel-\(UUID().uuidString).mp4")
         let writer = try MapHomePlaybackVideoWriter(
@@ -92,20 +163,19 @@ final class TravelMapVideoRenderer {
         do {
             for index in 0..<frames {
                 try Task.checkCancellation()
-                let buffer = try writer.makeBuffer()
-                draw(into: buffer, second: Double(index) / Double(fps))
-                try await writer.append(buffer, frameIndex: index)
+                let frame = TravelVideoFrame(buffer: try writer.makeBuffer())
+                let painted = try await worker.paint(frame, second: Double(index) / Double(fps))
+                try await writer.append(painted.buffer, frameIndex: index)
                 let value = Double(index + 1) / Double(frames)
                 if value - reported >= 0.01 || index == frames - 1 {
                     reported = value
                     progress(value)
                 }
-                // 시트의 진행 표시와 취소 단추가 멈추지 않게 한 프레임마다 양보한다.
-                await Task.yield()
+                try Task.checkCancellation()
             }
             try await writer.finish()
         } catch {
-            writer.cancel()
+            await writer.cancel()
             try? FileManager.default.removeItem(at: url)
             throw error
         }
@@ -145,7 +215,7 @@ final class TravelMapVideoRenderer {
         context.scaleBy(x: scale, y: -scale)
         UIGraphicsPushContext(context)
         defer { UIGraphicsPopContext() }
-        drawFrame(atSecond: second, context: context)
+        autoreleasepool { drawFrame(atSecond: second, context: context) }
     }
 
     private func drawFrame(atSecond second: Double, context: CGContext) {
@@ -163,7 +233,7 @@ final class TravelMapVideoRenderer {
         }
         context.restoreGState()
         drawStops(state: state, second: second, context: context)
-        for leg in 0..<min(state.drawnLegs, scene.legCurves.count) {
+        for leg in badgeLegs where leg < state.drawnLegs {
             let curve = scene.legCurves[leg]
             drawBadge(trip.stops[leg + 1].arrivalMode, at: curve[curve.count / 2], radius: 9)
         }
@@ -271,7 +341,9 @@ final class TravelMapVideoRenderer {
         let dots = groups.map { CGRect(x: $0.point.x - 8, y: $0.point.y - 8, width: 16, height: 16) }
         let bounds = CGRect(x: 6, y: size.height * 0.24, width: size.width - 12, height: size.height * 0.7)
         var taken: [CGRect] = []
-        return groups.map { group in
+        var ordered = groups
+        if ordered.count > 2 { ordered.insert(ordered.removeLast(), at: 1) }
+        return ordered.compactMap { group in
             let text = group.stopIndices.map { dates[$0] }.joined(separator: " · ")
             let box = labelSize(name: group.name, dates: text)
             let p = group.point
@@ -281,14 +353,18 @@ final class TravelMapVideoRenderer {
                 CGRect(x: p.x + 12, y: p.y - box.height / 2, width: box.width, height: box.height),
                 CGRect(x: p.x - 12 - box.width, y: p.y - box.height / 2, width: box.width, height: box.height),
             ]
-            let fits = candidates.first { rect in
+            let fits = candidates.map { rect in
+                CGRect(x: min(max(rect.minX, bounds.minX), bounds.maxX - rect.width),
+                       y: rect.minY, width: rect.width, height: rect.height)
+            }.first { rect in
                 bounds.contains(rect) && !taken.contains { $0.intersects(rect) }
                     && !dots.contains { $0.intersects(rect) && !$0.contains(p) }
                     && !route.contains { rect.insetBy(dx: -2, dy: -2).contains($0) }
             }
             var placed = group
-            placed.rect = fits ?? candidates[0]
-            taken.append(placed.rect)
+            guard let fits else { return nil }
+            placed.rect = fits
+            taken.append(fits.insetBy(dx: -3, dy: -3))
             return placed
         }
     }
@@ -324,11 +400,17 @@ final class TravelMapVideoRenderer {
         let rect = CGRect(x: 16, y: size.height * 0.07, width: size.width - 32, height: titleSize.height + detailSize.height + 26)
         palette.card.setFill()
         UIBezierPath(roundedRect: rect, cornerRadius: 14).fill()
-        (title as NSString).draw(at: CGPoint(x: rect.minX + 12, y: rect.minY + 10), withAttributes: [.font: Self.titleFont, .foregroundColor: palette.cardText])
-        (detail as NSString).draw(
-            at: CGPoint(x: rect.minX + 12, y: rect.minY + 14 + titleSize.height),
-            withAttributes: [.font: Self.detailFont, .foregroundColor: palette.cardSecondary]
-        )
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingMiddle
+        func line(_ text: String, y: CGFloat, font: UIFont, color: UIColor) {
+            let width = max(0, rect.width - 24)
+            let natural = (text as NSString).size(withAttributes: [.font: font]).width
+            let scaled = font.withSize(font.pointSize * min(1, max(0.8, width / max(1, natural))))
+            (text as NSString).draw(in: CGRect(x: rect.minX + 12, y: y, width: width, height: ceil(scaled.lineHeight)),
+                                    withAttributes: [.font: scaled, .foregroundColor: color, .paragraphStyle: style])
+        }
+        line(title, y: rect.minY + 10, font: Self.titleFont, color: palette.cardText)
+        line(detail, y: rect.minY + 14 + titleSize.height, font: Self.detailFont, color: palette.cardSecondary)
     }
 
     /// 공개 도메인이라 표기 의무는 없지만, 공유되는 영상이라 출처를 밝힌다.

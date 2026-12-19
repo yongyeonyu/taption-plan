@@ -616,6 +616,104 @@ final class AssistantPhase3Tests: XCTestCase {
         XCTAssertNotNil(AssistantBubbleText("오늘 할 일: 3개"), "a plain colon is fine")
     }
 
+    func testBubbleRecoveryReplaysOnlyUncommittedRowsAndBacksUpTombstone() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try TaptionStoreV2(url: folder.appendingPathComponent("store.sqlite"))
+        let file = folder.appendingPathComponent("bubbles.json")
+        let first = AssistantBubble(start: at(8), end: at(9), text: "첫 기록")
+        let second = AssistantBubble(start: at(9), end: at(10), text: "둘째 기록")
+        try JSONEncoder().encode([first]).write(to: file)
+        XCTAssertEqual(AssistantBubbleStore.load(from: file), [first])
+        let baseline = AssistantBubbleArchive.Snapshot().replacing(with: [first], now: at(7))
+        try await baseline.flush(to: store)
+        XCTAssertNotNil(AssistantBubbleStore.add(second, now: at(8), calendar: calendar, file: file))
+        let intermediate = try XCTUnwrap(AssistantBubbleStore.snapshot(file))
+        XCTAssertEqual(intermediate.pending.map(\.id), [second.id])
+        AssistantBubbleStore.hide(second.id, file: file)
+        XCTAssertTrue(AssistantBubbleStore.remove(first.id, file: file))
+        // SQLite 쓰기를 생략한 채 디스크에 남은 파일만 다시 연다.
+        let recovered = try XCTUnwrap(AssistantBubbleArchive.decode(Data(contentsOf: file)))
+        XCTAssertEqual(recovered.pending.count, 2)
+        let changed = try await recovered.flush(to: store)
+        XCTAssertEqual(changed, 2)
+        let replay = try await recovered.flush(to: store)
+        XCTAssertEqual(replay, 0)
+        let stale = try await intermediate.flush(to: store)
+        XCTAssertEqual(stale, 0)
+        let active = try await store.records(kind: AssistantBubbleArchive.kind)
+        XCTAssertEqual(active.map(\.id), [second.id.uuidString])
+        let record = try XCTUnwrap(active.first)
+        XCTAssertTrue(try JSONDecoder().decode(AssistantBubble.self, from: Data(record.body.utf8)).hidden)
+        let backup = try await store.recordsForBackup(from: at(0).timeIntervalSince1970, to: at(0, day: 11).timeIntervalSince1970)
+        XCTAssertEqual(backup.filter { $0.kind == AssistantBubbleArchive.kind }.count, 2)
+        let deleted = try XCTUnwrap(backup.first { $0.id == first.id.uuidString })
+        XCTAssertTrue(deleted.isDeleted)
+        XCTAssertEqual(deleted.body, "{}")
+    }
+
+    func testIndexedBubblePlaybackMatchesLongHistory() throws {
+        let base = at(0)
+        let rows = (0..<(365 * 48)).map { index in
+            let start = base.addingTimeInterval(Double(index) * 1800)
+            return AssistantBubble(start: start, end: start.addingTimeInterval(1800), text: "시험")
+        }
+        let timeline = AssistantBubbleTimeline(rows)
+        let day = try XCTUnwrap(calendar.dateInterval(of: .day, for: base.addingTimeInterval(150 * 86400)))
+        XCTAssertEqual(timeline.starting(in: day).count, 48)
+        let samples = (0..<120).map { base.addingTimeInterval(Double($0) * 123456) }
+        let start = Date()
+        let slow = samples.map { time in rows.filter { $0.start <= time && time < $0.end }.map(\.id) }
+        let middle = Date()
+        let fast = samples.map { timeline.overlapping($0).map(\.id) }
+        let end = Date()
+        XCTAssertEqual(fast, slow)
+        print("BUBBLE_LOOKUP_MS scan=\(middle.timeIntervalSince(start) * 1000) index=\(end.timeIntervalSince(middle) * 1000)")
+    }
+
+    func testBubbleIndexKeepsOverlapsAndReloadsOnHide() {
+        let (event, routine) = revealSample()
+        let index = AssistantBubbleTimeline([routine, event])
+        XCTAssertEqual(index.overlapping(at(9)), [event, routine])
+        XCTAssertEqual(index.overlapping(at(10)), [event])
+        XCTAssertTrue(index.overlapping(event.end).isEmpty)
+        let board = AssistantBubbleBoard()
+        board.replace([routine, event], file: AssistantBubbleStore.url, now: at(9))
+        XCTAssertEqual(board.videoBubbles(on: at(9), calendar: calendar), [event, routine])
+        var hidden = routine
+        hidden.hidden = true
+        board.replace([hidden], file: AssistantBubbleStore.url, now: at(9))
+        XCTAssertEqual(board.videoBubbles(on: at(9), calendar: calendar), [hidden])
+        XCTAssertNil(board.active)
+    }
+
+    func testBubbleFailedWriteIsNotReportedAsAdded() throws {
+        let blocker = bubbleFile()
+        try Data().write(to: blocker)
+        let file = blocker.appendingPathComponent("nested.json")
+        let (_, routine) = revealSample()
+        XCTAssertEqual(AssistantBubbleStore.insert(routine, now: at(9), calendar: calendar, file: file), .failure(.storage))
+    }
+
+    func testBubbleCommandSeparatesStorageFailureAndRefusesUndoOnDamage() async throws {
+        let model = await makeModel()
+        let blocker = bubbleFile()
+        try Data("invalid".utf8).write(to: blocker)
+        var prefs = AssistantPreferenceStore.test(defaults())
+        prefs.bubbleFile = blocker.appendingPathComponent("nested.json")
+        let result = await model.applyAssistantAction(.setBubble(start: at(9), end: at(10), text: "시험"), preferences: prefs)
+        XCTAssertEqual(result.reason, "bubble_save_failed")
+        XCTAssertNil(result.bubbleID)
+        prefs.bubbleFile = blocker
+        var delta = AssistantEditDelta()
+        delta.bubbleID = UUID()
+        let entry = AssistantLogEntry(commandID: "sample", kind: .setBubble, appliedAt: .now, before: "", after: "시험", delta: delta)
+        let undone = await model.undoAssistantEntry(entry, preferences: prefs)
+        XCTAssertFalse(undone)
+        XCTAssertEqual(try Data(contentsOf: blocker), Data("invalid".utf8))
+    }
+
     func testBubbleWindowSelectionHideAndDayLimit() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("bubbles-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
@@ -634,7 +732,7 @@ final class AssistantPhase3Tests: XCTestCase {
         for index in 2..<AssistantBubbleStore.dayLimit {
             XCTAssertNotNil(AssistantBubbleStore.add(AssistantBubble(start: at(12, index), end: at(13), text: "\(index)"), now: at(8), calendar: calendar, file: file))
         }
-        XCTAssertNil(AssistantBubbleStore.add(AssistantBubble(start: at(14), end: at(15), text: "49"), now: at(8), calendar: calendar, file: file), "48 a day")
+        XCTAssertEqual(AssistantBubbleStore.insert(AssistantBubble(start: at(14), end: at(15), text: "49"), now: at(8), calendar: calendar, file: file), .failure(.dayLimit))
         XCTAssertNotNil(AssistantBubbleStore.add(AssistantBubble(start: at(9, day: 11), end: at(10, day: 11), text: "다음 날"), now: at(8), calendar: calendar, file: file))
     }
 
@@ -813,7 +911,7 @@ final class AssistantPhase3Tests: XCTestCase {
 
     /// HOF1118A01: 어느 길로 지웠든(AI 명령·다른 화면은 `deleteMemo`를 부른다) 지운 메모는 다듬기 대기열과 AI 표시에서 빠진다.
     func testDeletingAMemoTakesItOutOfThePolishQueue() async throws {
-        let book = LedgerBook(store: { nil })
+        let book = LedgerBook.inMemory()
         AppModel.memoLedgerBookForTests = book
         defer { AppModel.memoLedgerBookForTests = nil }
         let store = defaults()
@@ -1332,6 +1430,54 @@ final class AssistantPaymentRuleTests: XCTestCase {
         XCTAssertEqual(LedgerMessageRules.rules(store).last?.name, "바꿈")
         LedgerMessageRules.remove(try XCTUnwrap(LedgerMessageRules.rules(store).last).id, defaults: store)
         XCTAssertEqual(LedgerMessageRules.rules(store).count, 19)
+    }
+
+    func testPaymentRuleRespectsPersonalChoicesOnDevice() async throws {
+        let store = defaults()
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let text = "시험알림 900원"
+        let expression = "시험알림 (?<amount>[0-9]+)원"
+        PaymentInbox.record(text, outcome: .review, message: "", defaults: store)
+        var item = try XCTUnwrap(PaymentInbox.items(store).first)
+        item.choice = .income
+        PaymentInbox.update(item, defaults: store)
+        for kind in ["ignore", "expense", "income"] {
+            let input = try batch([command("kind-" + kind, ["kind": kind, "pattern": expression, "sample": text])])
+            let result = await model.applyAssistantCommands(input, defaults: store)
+            XCTAssertEqual(result?.results.first?.applied, kind == "income")
+            XCTAssertEqual(result?.results.first?.reason, kind == "income" ? nil : "payment_rule_conflict")
+        }
+        XCTAssertEqual(LedgerMessageRules.rules(store).map(\.kind), [.income])
+        XCTAssertEqual(PaymentInbox.items(store).first?.choice, .income)
+    }
+
+    func testPaymentRuleUndoRestoresPriorityAfterReplacementAndEviction() async throws {
+        let store = defaults()
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        for index in 0..<LedgerMessageRules.limit {
+            LedgerMessageRules.add(try rule("규칙\(index)", "(?<amount>[0-9,]+)원.{0,\(index + 1)}"), defaults: store)
+        }
+        let original = LedgerMessageRules.rules(store)
+        let first = await model.applyAssistantCommands(try batch([command("replace",
+            ["pattern": original[4].pattern, "sample": sample])]), defaults: store)
+        let replaced = try XCTUnwrap(first?.entries.first)
+        let intermediate = LedgerMessageRules.rules(store)
+        XCTAssertEqual(intermediate.last?.name, "OO카드")
+        let second = await model.applyAssistantCommands(try batch([command("evict",
+            ["pattern": pattern, "sample": sample])]), defaults: store)
+        let saved = try JSONEncoder().encode(XCTUnwrap(second?.entries.first))
+        let evicted = try JSONDecoder().decode(AssistantLogEntry.self, from: saved)
+        XCTAssertEqual(LedgerMessageRules.rules(store).first?.id, original[1].id)
+        let stale = await model.undoAssistantEntry(replaced, preferences: .test(store))
+        XCTAssertFalse(stale)
+        let recent = await model.undoAssistantEntry(evicted, preferences: .test(store))
+        XCTAssertTrue(recent)
+        XCTAssertEqual(LedgerMessageRules.rules(store), intermediate)
+        let restored = await model.undoAssistantEntry(replaced, preferences: .test(store))
+        XCTAssertTrue(restored)
+        XCTAssertEqual(LedgerMessageRules.rules(store), original)
     }
 
     func testCommandAddsTheRuleAndUndoRemovesIt() async throws {
@@ -2340,6 +2486,85 @@ final class AssistantAppControlTests: XCTestCase {
         XCTAssertLessThan(kept.ledger.entries.count, 100)
         XCTAssertEqual(kept.ledger.entries.first?.amount, 500, "덜어 낼 때도 새 것을 남긴다")
         XCTAssertEqual(kept.rules, large.rules)
+    }
+
+    private func revokedStateWithPendingDeletion() async -> (UserDefaults, AppModel, AssistantRegistration.Environment) {
+        let store = defaults()
+        let model = await model()
+        let master = String((UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "").prefix(43))
+        Phase3RelayStub.reset { request in
+            if request.httpMethod == "POST" {
+                store.set(AssistantShareLevel.off.rawValue, forKey: AssistantShareLevel.defaultsKey)
+                return 201
+            }
+            return 503
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Phase3RelayStub.self]
+        let env = AssistantRegistration.Environment(
+            secrets: AssistantMemorySecrets([.master: master]), defaults: store, session: URLSession(configuration: configuration),
+            host: "relay.invalid", clearConnections: {}, client: { .live }
+        )
+        store.set(AssistantRegistration.rotationTag, forKey: AssistantRegistration.rotationKey)
+        store.set(AssistantKeyStore.keyID(master), forKey: AssistantRegistration.registeredKey)
+        store.set(AssistantShareLevel.summary.rawValue, forKey: AssistantShareLevel.defaultsKey)
+        await AssistantAppStateSync.run(model: model, defaults: store, env: env)
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /app", "DELETE /app"])
+        XCTAssertNil(store.object(forKey: AssistantAppStateSync.sentAtKey))
+        XCTAssertNotNil(store.string(forKey: AssistantAppStateSync.hashKey))
+        return (store, model, env)
+    }
+
+    func testAppStateReenabledWaitsForPriorDeletion() async throws {
+        let (store, model, env) = await revokedStateWithPendingDeletion()
+        store.set(AssistantShareLevel.summary.rawValue, forKey: AssistantShareLevel.defaultsKey)
+        Phase3RelayStub.reset { _ in 503 }
+        await AssistantAppStateSync.run(model: model, defaults: store, env: env)
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["DELETE /app"])
+        Phase3RelayStub.reset { $0.httpMethod == "DELETE" ? 204 : 201 }
+        await AssistantAppStateSync.run(model: model, defaults: store, env: env)
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["DELETE /app", "POST /app"])
+    }
+
+    func testAppStateShareRevokedDuringPostRetriesFailedDeletion() async throws {
+        let (store, model, env) = await revokedStateWithPendingDeletion()
+        Phase3RelayStub.reset { _ in 204 }
+        await AssistantAppStateSync.run(model: model, defaults: store, env: env)
+        XCTAssertTrue(Phase3RelayStub.requests.map(\.summary).contains("DELETE /app"))
+        XCTAssertFalse(Phase3RelayStub.requests.contains { $0.method == "POST" })
+        XCTAssertNil(store.string(forKey: AssistantAppStateSync.hashKey))
+    }
+
+    func testSettingsOnlyPublishesJobAndPermissionWithoutActivityHistory() async throws {
+        let store = defaults()
+        let model = await model()
+        let master = String((UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "").prefix(43))
+        Phase3RelayStub.reset { $0.httpMethod == "DELETE" ? 204 : 201 }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Phase3RelayStub.self]
+        let env = AssistantRegistration.Environment(
+            secrets: AssistantMemorySecrets([.master: master]), defaults: store, session: URLSession(configuration: configuration),
+            host: "relay.invalid", clearConnections: {}, client: { .live }
+        )
+        store.set(AssistantRegistration.rotationTag, forKey: AssistantRegistration.rotationKey)
+        store.set(AssistantKeyStore.keyID(master), forKey: AssistantRegistration.registeredKey)
+        store.set(AssistantShareLevel.summary.rawValue, forKey: AssistantShareLevel.defaultsKey)
+        AssistantActionToggles.set(.deleteMemo, enabled: false, defaults: store)
+        AssistantAIJob.set(.ledger, on: false, defaults: store)
+        await AssistantActivitySync.run(model: model, defaults: store, env: env, settingsOnly: true)
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /app"])
+        let payload = try XCTUnwrap(Phase3RelayStub.requests.first?.body)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        let settings = try XCTUnwrap(body["settings"] as? [String: Any])
+        XCTAssertTrue(try XCTUnwrap(settings["actionsOff"] as? [String]).contains("deleteMemo"))
+        XCTAssertFalse(try XCTUnwrap(settings["aiJobs"] as? [String]).contains("ledger"))
+        AssistantAIJob.set(.ledger, on: true, defaults: store)
+        await AssistantActivitySync.run(model: model, defaults: store, env: env, settingsOnly: true)
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /app", "POST /app"])
+        store.set(AssistantShareLevel.off.rawValue, forKey: AssistantShareLevel.defaultsKey)
+        AssistantActionToggles.set(.deleteMemo, enabled: true, defaults: store)
+        await AssistantActivitySync.run(model: model, defaults: store, env: env, settingsOnly: true)
+        XCTAssertEqual(Phase3RelayStub.requests.count, 2)
     }
 
     func testAppStateUploadsOnceThenOnlyWhenChangedAndIsDeletedWhenSharingIsOff() async throws {

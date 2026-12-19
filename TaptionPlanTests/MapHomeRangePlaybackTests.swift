@@ -28,11 +28,11 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         return samples
     }
 
-    func testFrameCountDependsOnlyOnChosenLength() throws {
+    func testLegacyDurationIsCappedIncludingOverview() throws {
         let short = try XCTUnwrap(Plan.make(samples: localTrip(), span: span, durationSeconds: 30))
         let long = try XCTUnwrap(Plan.make(samples: localTrip(), span: span, durationSeconds: 60))
         XCTAssertEqual(short.frames(fps: 60).count, 1_800)
-        XCTAssertEqual(long.frames(fps: 60).count, 3_600)
+        XCTAssertEqual(long.frames(fps: 60).count, 1_800)
     }
 
     func testItemsFillBodyWithoutGapsAndTimeIncreases() throws {
@@ -50,11 +50,10 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         }
     }
 
-    func testStaysAreShortAndMovesTakeTheTime() throws {
+    func testMovementReceivesEntireBody() throws {
         let plan = try XCTUnwrap(Plan.make(samples: localTrip(), span: span, durationSeconds: 60))
-        XCTAssertEqual(plan.items.map(\.kind), [.stay, .move, .stay])
-        XCTAssertEqual(plan.items[0].endSecond - plan.items[0].startSecond, Plan.Tuning.staySeconds, accuracy: 0.001)
-        XCTAssertGreaterThan(plan.items[1].endSecond - plan.items[1].startSecond, 50)
+        XCTAssertEqual(plan.items.map(\.kind), [.move])
+        XCTAssertEqual(plan.items.first?.endSecond, 28)
     }
 
     func testFlightFollowsGreatCircleAndIsCapped() throws {
@@ -147,7 +146,7 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         }
         let started = Date()
         let plan = try XCTUnwrap(Plan.make(samples: samples, span: span, durationSeconds: 90))
-        XCTAssertEqual(plan.frames(fps: 60).count, 5_400)
+        XCTAssertEqual(plan.frames(fps: 60).count, 1_800)
         XCTAssertLessThan(Date().timeIntervalSince(started), 20)
     }
 
@@ -210,13 +209,35 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         XCTAssertTrue(Plan.masked(frames, hiddenPlaces: [home]).isEmpty)
     }
 
-    func testAutomaticLength() {
-        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 4), 60)
-        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 31), 90)
-        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 365), 120)
+    func testPhotoSequenceKeepsOverviewAndAllPhotosWithinThirtySeconds() throws {
+        for fps in [24, 30, 60] {
+            let n = fps * 30
+            let anchors = (0..<24).map { $0 * n / 25 }
+            let steps = MapHomePlaybackVideoRenderer.photoSequence(frameCount: n, fps: fps, anchors: anchors, isRange: true)
+            XCTAssertEqual(steps.count, n)
+            XCTAssertEqual(steps.first?.frame, 0)
+            XCTAssertEqual(steps.last?.frame, n - 1)
+            XCTAssertEqual(Set(steps.compactMap(\.photo)), Set(anchors.indices))
+            for (a,b) in zip(steps, steps.dropFirst()) {
+                XCTAssertLessThanOrEqual(a.frame, b.frame)
+                if b.photo != nil { XCTAssertEqual(a.frame, b.frame) }
+            }
+            let day = MapHomePlaybackVideoRenderer.photoSequence(frameCount: n, fps: fps, anchors: anchors, isRange: false)
+            XCTAssertGreaterThan(day.count, n)
+        }
     }
 
-    func testFlightOnlyTripGivesLeftoverToStays() throws {
+    func testAutomaticLength() {
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 2), 15)
+        XCTAssertEqual(MapHomeRangePreset.storedSeconds(180), 0)
+        XCTAssertEqual(MapHomeRangePreset.storedSeconds(15), 15)
+        XCTAssertNil(Plan.make(samples: localTrip(), span: span, durationSeconds: .infinity))
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 4), 20)
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 31), 30)
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 365), 30)
+    }
+
+    func testFlightOnlyTripEndsWithoutPaddingAtStops() throws {
         let plan = try XCTUnwrap(Plan.make(samples: flightTrip(), span: span, durationSeconds: 60))
         let flight = try XCTUnwrap(plan.items.first { $0.kind == .flight })
         XCTAssertEqual(plan.items.last?.endSecond ?? 0, plan.bodySeconds, accuracy: 0.001)
@@ -308,10 +329,10 @@ final class MapHomeRangePlaybackTests: XCTestCase {
     }
 
     func testAutomaticLengthRules() {
-        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 14), 60)
-        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 15), 90)
-        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 32), 120)
-        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 366), 120)
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 14), 30)
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 15), 30)
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 32), 30)
+        XCTAssertEqual(MapHomeRangePreset.automaticSeconds(forDays: 366), 30)
     }
 
     func testThinningKeepsStaysAndCapsADay() {
@@ -378,12 +399,34 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         }
         let plan = try XCTUnwrap(Plan.make(samples: samples, span: span, durationSeconds: 120))
         XCTAssertLessThanOrEqual(plan.items.reduce(0) { $0 + $1.points.count }, Plan.Tuning.maximumRoutePoints)
-        XCTAssertEqual(plan.frames(fps: 60).count, 7_200)
+        XCTAssertEqual(plan.frames(fps: 60).count, 1_800)
     }
 
     func testShortTripIsNotCoarsened() throws {
         let plan = try XCTUnwrap(Plan.make(samples: localTrip(), span: span, durationSeconds: 60))
         XCTAssertEqual(plan.meterScale, 1)
+    }
+
+    func testProjectionAlignsCameraWithCroppedMapAcrossDateLine() throws {
+        typealias Renderer = MapHomePlaybackVideoRenderer
+        let size = CGSize(width: 360, height: 640)
+        let center = CLLocationCoordinate2D(latitude: 0, longitude: 179.9)
+        let camera = CLLocationCoordinate2D(latitude: 0.1, longitude: -179.9)
+        let rect = try XCTUnwrap(Renderer.mapRect(center: center, zoom: 6, target: camera, targetZoom: 6.25, size: size))
+        let offset = Renderer.projectedOffset(camera, from: center, zoom: 6)
+        let ratio = rect.width / (1.5 * size.width)
+        XCTAssertGreaterThan(offset.x, 0)
+        XCTAssertLessThan(offset.y, 0)
+        XCTAssertEqual(rect.midX + offset.x * ratio, size.width / 2, accuracy: 0.001)
+        XCTAssertEqual(rect.midY + offset.y * ratio, size.height / 2, accuracy: 0.001)
+    }
+
+    func testArrivalPhotoFinishesBeforeOverview() throws {
+        let steps = MapHomePlaybackVideoRenderer.photoSequence(frameCount: 900, fps: 30, anchors: [899], isRange: true)
+        let last = try XCTUnwrap(steps.lastIndex { $0.photo != nil })
+        XCTAssertLessThan(steps[last].frame, 840)
+        XCTAssertEqual(steps.last?.frame, 899)
+        XCTAssertGreaterThan(steps.count - last, 50)
     }
 
     func testMapPlanCoversMotionAndZoom() {

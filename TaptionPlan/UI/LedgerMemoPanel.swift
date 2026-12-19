@@ -261,27 +261,51 @@ struct LedgerMemoHeader: View {
         }.sorted { $0.occurredAt > $1.occurredAt }
     }
 
+    struct DayBreakdown {
+        struct Row {
+            let entry: LedgerEntry
+            let signedKRW: Double
+            let isTrip: Bool
+        }
+        let income: Double
+        let spent: Double
+        let rows: [Row]
+    }
+
+    static func dayBreakdown(book: LedgerBook, day: Date, calendar: Calendar = .autoupdatingCurrent) -> DayBreakdown {
+        var income = 0.0
+        var spent = 0.0
+        let rows = dailyTransactions(book.entries, day: day, calendar: calendar).compactMap { entry -> DayBreakdown.Row? in
+            let isTrip = !book.isDaily(entry)
+            let signed = isTrip
+                ? LedgerDaySpending.myShareKRW(entry, book: book)
+                : (entry.kind == .income ? -entry.countedKRW : entry.countedKRW)
+            if isTrip && signed == 0 { return nil }
+            if signed < 0 { income -= signed } else { spent += signed }
+            return DayBreakdown.Row(entry: entry, signedKRW: signed, isTrip: isTrip)
+        }
+        return DayBreakdown(income: income, spent: spent, rows: rows)
+    }
+
     private var dailyBreakdown: some View {
-        let start = Calendar.current.startOfDay(for: day)
-        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start
-        let entries = Self.dailyTransactions(book.entries, day: day).filter(book.isDaily)
-        let trips = book.tripRollups(from: start, to: end)
-        let income = LedgerBook.total(entries, .income) + trips.reduce(0) { $0 + max(0, -$1.amountKRW) }
-        let spent = LedgerBook.total(entries, .expense) + trips.reduce(0) { $0 + max(0, $1.amountKRW) }
+        let breakdown = Self.dayBreakdown(book: book, day: day)
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
-                moneyColumn(language.text("입금", "In"), income, Color.tpReferenceBlue)
-                moneyColumn(language.text("출금", "Out"), spent, Color.tpAccent)
+                moneyColumn(language.text("입금", "In"), breakdown.income, Color.tpReferenceBlue)
+                moneyColumn(language.text("출금", "Out"), breakdown.spent, Color.tpAccent)
             }
             Divider()
-            if entries.isEmpty && trips.isEmpty {
+            if breakdown.rows.isEmpty {
                 Text(language.text("입출금 내역 없음", "No transactions")).foregroundStyle(Color.tpSecondary)
             }
-            ForEach(entries.prefix(3)) { entry in
-                transactionRow(entry.title, amount: LedgerMoney.text(entry.amount, currency: entry.currency, language: language), income: entry.kind == .income)
-            }
-            ForEach(trips.prefix(1)) { trip in
-                transactionRow(trip.name, amount: LedgerMoney.text(abs(trip.amountKRW), language: language), income: trip.amountKRW < 0)
+            ForEach(breakdown.rows.prefix(4), id: \.entry.id) { row in
+                transactionRow(
+                    row.entry.title,
+                    amount: row.isTrip
+                        ? LedgerMoney.text(abs(row.signedKRW), language: language)
+                        : LedgerMoney.text(row.entry.amount, currency: row.entry.currency, language: language),
+                    income: row.signedKRW < 0 || (row.signedKRW == 0 && row.entry.kind == .income)
+                )
             }
             HStack {
                 Text(language.text("가계부 전체 보기", "Open ledger"))
@@ -443,12 +467,12 @@ enum LedgerDaySpending {
         return LedgerTripRollups.myShareKRW(entry, trip: trip, entries: book.entries)
     }
 
-    /// 상세 목록에 보일 그날 지출 기록. 내 몫이 없는 여행 기록(나를 빼고 나눈 것)은 뺀다.
+    /// 상세 목록에 보일 그날 순지출 기록. 내 몫이 있는 여행 환불도 포함한다.
     static func entries(day: Date, cutoff: Date, calendar: Calendar = MapHomeGrowthPolicy.localCalendar, book: LedgerBook = .shared) -> [LedgerEntry] {
         if !book.isLoaded { Task { await book.load() } }
         // 실제로 쓴 돈만: 일상↔여행 짝 기록(예산 이체·정산)은 뺀다(LED1111A05).
         return book.entries(on: day, calendar: calendar).filter {
-            $0.kind == .expense && $0.transfer == nil && $0.occurredAt <= cutoff && myShareKRW($0, book: book) > 0
+            $0.transfer == nil && $0.occurredAt <= cutoff && myShareKRW($0, book: book) != 0
         }
     }
     /// 그날 수입: 일상 수입만(여행 이체·친구에게 받은 여행 경비는 뺀다).
@@ -484,14 +508,14 @@ enum LedgerDaySpending {
     }
 
     /// 카운터를 누르면 뜨는 상세: 그날 지출을 시각순으로, 분류별 합계와 함께.
-    static func detail(day: Date, cutoff: Date, total: String, language: MapHomeLanguage) -> MapHomeCounterDetailContent {
-        let list = entries(day: day, cutoff: cutoff).sorted { $0.occurredAt < $1.occurredAt }
-        let shares = list.map { myShareKRW($0) }
-        let sum = max(1, shares.reduce(0, +))
+    static func detail(day: Date, cutoff: Date, total: String, language: MapHomeLanguage,
+                       calendar: Calendar = MapHomeGrowthPolicy.localCalendar, book: LedgerBook = .shared) -> MapHomeCounterDetailContent {
+        let list = entries(day: day, cutoff: cutoff, calendar: calendar, book: book).sorted { $0.occurredAt < $1.occurredAt }
+        let shares = list.map { myShareKRW($0, book: book) }
         let rows = zip(list, shares).enumerated().map { index, pair in
             let (entry, share) = pair
             // 여행에서 나눠 낸 기록은 합계와 맞게 내 몫을 보인다(원래 금액은 가계부 여행 장부에 있다).
-            let isSplit = !LedgerBook.shared.isDaily(entry) && abs(share - entry.countedKRW) >= 1
+            let isSplit = !book.isDaily(entry) && abs(share - entry.countedKRW) >= 1
             return MapHomeCounterDetailContent.Row(
                 id: index, title: entry.title,
                 subtitle: "\(MapHomeCounterDetailBuilder.timeText(entry.occurredAt)) · \(entry.category.title(language))",
@@ -500,14 +524,17 @@ enum LedgerDaySpending {
         }
         let byCategory = Dictionary(grouping: zip(list, shares), by: { $0.0.category })
             .map { ($0.key, $0.value.reduce(0) { $0 + $1.1 }) }.sorted { $0.1 > $1.1 }
+        let positiveTotal = byCategory.reduce(0.0) { $0 + max(0, $1.1) }
         let categoryRows = byCategory.enumerated().map { index, item in
             MapHomeCounterDetailContent.Row(
                 id: index, title: item.0.title(language), subtitle: nil,
-                value: LedgerMoney.text(item.1, language: language), share: item.1 / sum
+                value: LedgerMoney.text(item.1, language: language),
+                share: item.1 > 0 && positiveTotal > 0 ? item.1 / positiveTotal : nil
             )
         }
         var hourly = Array(repeating: 0.0, count: 24)
-        for (entry, share) in zip(list, shares) { hourly[min(23, max(0, MapHomeGrowthPolicy.localCalendar.component(.hour, from: entry.occurredAt)))] += share }
+        for (entry, share) in zip(list, shares) { hourly[min(23, max(0, calendar.component(.hour, from: entry.occurredAt)))] += share }
+        let peak = hourly.max() ?? 0
         return MapHomeCounterDetailContent(
             systemImage: MapHomeCounterKind.spending.systemImage,
             title: language.text("하루 지출", "Daily spending"),
@@ -518,7 +545,7 @@ enum LedgerDaySpending {
             ],
             note: list.isEmpty ? language.text("그날 지출이 없어요. 메모에 「커피 4500」처럼 쓰면 들어가요.", "No spending that day. Write a memo like \"Coffee 4500\" to add one.") : nil,
             caption: language.text("\(list.count)건", "\(list.count) entries"),
-            hourly: list.isEmpty ? [] : hourly
+            hourly: peak > 0 ? hourly.map { max(0, $0) / peak } : []
         )
     }
 }

@@ -288,3 +288,24 @@ public enum TaptionLiveActivityCatPolicy {
         }
     }
 }
+
+/// 여행 예산의 현재 표시 값만 Live Activity에 둔다. 잠겼을 때는 금액을 전부 비운다.
+public struct TravelBudgetActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public var todayKRW: Int?
+        public var totalKRW: Int?
+        public var remainingKRW: Int?
+        public var incomplete: Bool
+
+        public init(todayKRW: Int?, totalKRW: Int?, remainingKRW: Int?, incomplete: Bool) {
+            self.todayKRW = todayKRW
+            self.totalKRW = totalKRW
+            self.remainingKRW = remainingKRW
+            self.incomplete = incomplete
+        }
+
+        public static let concealed = Self(todayKRW: nil, totalKRW: nil, remainingKRW: nil, incomplete: false)
+    }
+    public var tripID: String
+    public init(tripID: String) { self.tripID = tripID }
+}

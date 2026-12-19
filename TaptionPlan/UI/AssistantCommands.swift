@@ -317,7 +317,7 @@ extension AppModel {
     /// 꺼 둔 종류는 거절하고, 반영한 것마다 되돌리기 정보를 남긴다(AIR1110A02).
     /// `journal`을 주면 명령 하나를 마칠 때마다 결과와 「AI가 한 일」을 적어, 도중에 꺼져도 잃지 않는다(REV1110A06).
     func applyAssistantCommands(
-        _ batch: AssistantCommandBatch, defaults: UserDefaults = .standard, journal: AssistantCommandJournal? = nil
+        _ batch: AssistantCommandBatch, defaults: UserDefaults = .standard, journal: AssistantCommandJournal? = nil, confirmed: Bool = false
     ) async -> AssistantCommandOutcome? {
         guard acceptsDataMutation() else { return nil }
         let preferences: AssistantPreferenceStore = defaults.isAppSettings ? .live : .test(defaults)
@@ -331,6 +331,14 @@ extension AppModel {
             }
         })
         for command in batch.commands {
+            if journal != nil {
+                let protection = AssistantLiveSync.shared.protection(for: command.action, plans: snapshot.plans)
+                if protection == .wait {
+                    AssistantLiveSync.shared.deferForEdit()
+                    continue
+                }
+                if protection == .confirm && !confirmed { continue }
+            }
             let kind = command.action.kind
             guard AssistantActionToggles.isEnabled(kind, defaults: defaults) else {
                 let refused = AssistantCommandOutcome.Result(id: command.id, applied: false, reason: "disabled")
@@ -366,6 +374,7 @@ extension AppModel {
         if !result.preferences.isEmpty { delta.preferences = (delta.preferences ?? []) + result.preferences }
         delta.bubbleID = result.bubbleID
         delta.paymentRuleID = result.paymentRuleID
+        delta.paymentRuleUndo = result.paymentRuleUndo
         delta.appChange = result.appChange
         delta.ledgerEntryID = result.ledgerEntryID
         delta.ledgerEntry = result.ledgerEntry

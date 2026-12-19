@@ -148,6 +148,7 @@ enum TripShareMapping {
             colorHex: TravelTripItem.cleanColorHex(content.colorHex),
             plannedSpendKRW: TravelTripItem.cleanPlannedSpend(content.cost.map(Double.init)),
             parentItemID: content.parentItemID.map { localItemID(roomItemID: $0, tripID: tripID, items: existing) },
+            source: old?.source, packRef: old?.packRef, externalLink: old?.externalLink, externalProvider: old?.externalProvider,
             travelMode: old?.travelMode, travelMinutes: old?.travelMinutes
         )
         return PlanDraft(item: item, place: content.place)
@@ -216,6 +217,12 @@ enum TripShareMapping {
             entry.refundOf = nil
         }
         entry.currency = content.currency
+        if let existing, existing.currency != entry.currency || existing.amount != entry.amount || existing.kind != entry.kind {
+            entry.couponDiscount = nil
+            entry.cardBilledKRW = nil
+        } else if entry.cardBilledKRW != entry.amountKRW {
+            entry.cardBilledKRW = nil
+        }
         entry.category = content.category.flatMap(LedgerCategory.init(rawValue:)) ?? .other
         entry.title = content.title ?? ""
         entry.note = content.memo

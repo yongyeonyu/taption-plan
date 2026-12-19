@@ -82,9 +82,10 @@ extension AppModel {
     }
 
     /// 진행 중 편집이 저장소에 반영된 뒤에 백업·복원이 시작되게 한다.
-    private func flushPendingWrites() async {
+    private func flushPendingWrites() async throws {
         _ = await persist()
         _ = await repositoryWriteTask?.result
+        try await bubbleBackup?.flush()
     }
 
     /// 지금 백업: 사용자가 입력한 비밀번호로 로컬 데이터가 있는 모든 달과 설정 파일을 iCloud Drive에 올린다.
@@ -99,7 +100,7 @@ extension AppModel {
         do {
             try await authorizeBackupPassword(password)
             guard let backupService else { throw TaptionBackupError.destinationUnavailable("engine unavailable") }
-            await flushPendingWrites()
+            try await flushPendingWrites()
             let results = try await backupService.backupAll(password: password, now: now) { [weak self] completed, total in
                 Task { @MainActor in self?.updateBackupProgress(completed: completed, total: total) }
             }
@@ -144,7 +145,7 @@ extension AppModel {
             guard let backupService, let securityService else {
                 throw TaptionBackupError.destinationUnavailable("engine unavailable")
             }
-            await flushPendingWrites()
+            try await flushPendingWrites()
             let results = try await backupService.offload(
                 password: password, now: now, keepRecentMonths: securityService.localMonthsToKeep
             )
@@ -182,11 +183,15 @@ extension AppModel {
         var report: PlanBackupReport
         do {
             guard let backupService else { throw TaptionBackupError.destinationUnavailable("engine unavailable") }
-            await flushPendingWrites()
+            try await flushPendingWrites()
             let summary = try await backupService.restore(scope, password: password)
+            calendarSensorStepCache = nil
             securityService?.keepOpenedBackupPassword(password)
             try await reloadSnapshotAfterStoreChange()
             LedgerBook.shared.reset()
+            if case .month(let month) = scope, let bubbleBackup {
+                try await bubbleBackup.reload(month: month, calendar: backupService.engine.calendar, now: now)
+            }
             let detail = AppLanguagePreference.text(
                 korean: "센서 \(summary.newReadings)행 추가, 기록 \(summary.changedRecords)개 반영",
                 english: "\(summary.newReadings) sensor rows added, \(summary.changedRecords) records applied"
@@ -402,6 +407,7 @@ extension AppModel {
         empty.settings.permissions[.cloud] =
             snapshot.settings.permissions[.cloud] ?? .notDetermined
         empty.settings.cloudResetAt = .now
+        calendarSensorStepCache = nil
         snapshot = empty
         pendingSetupCategoryIDs = Set(empty.categories.map(\.id))
         isEditingSetupCategories = false

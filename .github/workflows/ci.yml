@@ -105,3 +105,43 @@ jobs:
             -only-testing:TaptionPlanTests -testLanguage ko -testRegion KR \
             COMPILER_INDEX_STORE_ENABLE=NO \
             OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -disable-sandbox'
+      - name: Replay synthetic sensor history
+        env:
+          TZ: Asia/Seoul
+          TEST_RUNNER_TZ: Asia/Seoul
+        run: |
+          set -euo pipefail
+          folder=$(mktemp -d "$RUNNER_TEMP/taption-replay.XXXXXX")
+          mkdir "$folder/data"
+          common=(
+            -project TaptionPlan.xcodeproj -scheme TaptionPlan
+            -configuration Debug -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
+            -derivedDataPath build/CIDD -skipPackagePluginValidation -parallel-testing-enabled NO
+            -testLanguage ko -testRegion KR
+            COMPILER_INDEX_STORE_ENABLE=NO
+            'OTHER_SWIFT_FLAGS=$(inherited) -Xfrontend -disable-sandbox'
+          )
+          TEST_RUNNER_TAPTION_SYNTHETIC_REPLAY_OUTPUT="$folder/data" \
+            xcodebuild test-without-building "${common[@]}" \
+            -resultBundlePath "$folder/fixture.xcresult" \
+            -only-testing:TaptionPlanTests/PlaybackRideVisibilityTests/testSyntheticReplayExportRoundTrip
+          export TEST_RUNNER_TAPTION_RAW_REPLAY="$folder/data/raw/day.json"
+          export TEST_RUNNER_TAPTION_RAW_REPLAY_DIR="$folder/data/raw"
+          export TEST_RUNNER_TAPTION_REPLAY_PLACES="$folder/data/places.json"
+          export TEST_RUNNER_TAPTION_REPLAY_LABELS="$folder/data/labels.json"
+          export TEST_RUNNER_TAPTION_REPLAY_FROM=16:00
+          export TEST_RUNNER_TAPTION_REPLAY_TO=16:40
+          export TEST_RUNNER_TAPTION_REPLAY_WINDOW=16:00-16:40
+          xcodebuild test-without-building "${common[@]}" \
+            -resultBundlePath "$folder/replay.xcresult" \
+            -only-testing:TaptionPlanTests/PlaybackRideVisibilityTests/testReplayPlaybackVisibility \
+            -only-testing:TaptionPlanTests/SubwayRideTrackTests/testReplayRideGeometry \
+            -only-testing:TaptionPlanTests/RawSensorReplayTests \
+            -only-testing:TaptionPlanTests/RawSensorReplayVerdictTests
+          xcrun xcresulttool get test-results summary --path "$folder/replay.xcresult" > "$folder/summary.json"
+          python3 - "$folder/summary.json" <<'PYTHON'
+          import json, sys
+          with open(sys.argv[1]) as handle:
+              result = json.load(handle)
+          assert result["passedTests"] == 15 and result["failedTests"] == 0 and result["skippedTests"] == 0, result
+          PYTHON

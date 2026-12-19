@@ -22,6 +22,14 @@ struct TaptionPlanWatchApp: App {
         WatchLaunchDiagnostics.mark("app-init-begin")
         let connectivity = WatchConnectivityController()
         let workout = WatchWorkoutManager()
+        #if DEBUG && targetEnvironment(simulator)
+        if WatchLocalPreview.page != nil {
+            connectivity.payload = WatchLocalPreview.payload()
+            _connectivity = StateObject(wrappedValue: connectivity)
+            _workout = StateObject(wrappedValue: workout)
+            return
+        }
+        #endif
         workout.onSensorSummary = { [weak connectivity] summary in
             connectivity?.sendSensorSummary(summary)
         }

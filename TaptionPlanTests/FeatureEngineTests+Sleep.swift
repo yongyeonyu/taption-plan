@@ -1777,6 +1777,24 @@ extension FeatureEngineTests {
     // MARK: - 휴대폰 점수형 수면(SLP1210A01)
 
     /// 걸음 수는 누적값이다. 낮에 걸은 값이 밤 표본에 그대로 실려도 깸으로 끊지 않는다.
+    @MainActor
+    func testScoredSleepSurvivesMotionAndSleepRefresh() {
+        let night = TimeSpan(start: makeDate(2026, 8, 9, 18), end: makeDate(2026, 8, 10, 12))
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        let edited = ActualRecord(planID: nil, title: "수면", categoryID: "sleep",
+                                  startedAt: makeDate(2026, 8, 10, 1), endedAt: makeDate(2026, 8, 10, 7),
+                                  source: .motion, modelVersion: PhoneSleepScoreAdapter.modelVersion, manuallyCorrected: true)
+        var automatic = edited
+        automatic.manuallyCorrected = false
+        for record in [edited, automatic] {
+            model.snapshot.actuals = [record]
+            model.applyMotionActivityRecords([], inside: night)
+            XCTAssertEqual(model.snapshot.actuals, [record])
+            model.applyPhoneSleepScoreRecords(readings: [], motionActivities: [], night: night)
+            XCTAssertEqual(model.snapshot.actuals, record.manuallyCorrected ? [record] : [])
+        }
+    }
+
     func testScoredSleepIgnoresCumulativeStepCountAcrossTheNight() throws {
         let night = TimeSpan(start: makeDate(2026, 8, 9, 18), end: makeDate(2026, 8, 10, 12))
         let motion = [

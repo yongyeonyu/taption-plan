@@ -160,3 +160,16 @@ test("the fixture follows the documented announcement schema", () => {
     if (item.link) assert.ok(item.link.startsWith("https://") && item.link.length <= 300);
   }
 });
+
+test("도시 팩 목록은 5분 캐시하고 버전별 장소는 긴 캐시를 유지한다", async () => {
+  const { env, bucket } = await setup();
+  for (const [file, ttl] of [["index.json", 300], ["sample/1/items.json", 86400]]) {
+    await bucket.put("packs/trip/" + file, "{}");
+    const url = "/public/assets/packs/trip/" + file + "?check=sample";
+    const response = await handle(get(url), env);
+    assert.equal(response.status, 200);
+    const cached = await handle(get(url, { "if-none-match": response.headers.get("etag") }), env);
+    assert.equal(cached.status, 304);
+    for (const result of [response, cached]) assert.equal(result.headers.get("cache-control"), "public, max-age=" + ttl);
+  }
+});

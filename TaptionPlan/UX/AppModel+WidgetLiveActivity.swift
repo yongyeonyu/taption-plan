@@ -347,6 +347,7 @@ extension AppModel {
 
     /// 대분류가 바뀐 경우에만 아일랜드·잠금화면·워치로 밀어 준다.
     func publishCurrentActivityIfChanged(now: Date = .now) async {
+        await TravelBudgetLiveActivityController.shared.refresh()
         let projection = currentLiveActivityProjection(at: now)
         let key = (categoryID: projection.categoryID, title: projection.title)
         if let last = lastPublishedCurrentActivity,
@@ -406,6 +407,7 @@ extension AppModel {
     func endLiveActivitiesForPurge() async {
         await liveActivityController.concealAll()
         await SensorCollectionLiveActivityController.shared.endAll()
+        await TravelBudgetLiveActivityController.shared.stop()
         LiveActivityDaySummaryCache.shared.clear()
     }
 
@@ -550,12 +552,14 @@ extension AppModel {
 
     func setExternalPrivacyLocked(_ isLocked: Bool) {
         TaptionExternalPrivacyStore.setLocked(isLocked)
+        if !isLocked { Task { await TravelBudgetLiveActivityController.shared.refresh() } }
         publishWidgetPayload(hidesSensitiveContent: isLocked)
     }
 
     func concealExternalSurfaces() async {
         setExternalPrivacyLocked(true)
         await liveActivityController.concealAll()
+        await TravelBudgetLiveActivityController.shared.conceal()
         // 센서 수집 활동의 연봉 카운터·오늘 요약도 잠근 즉시 걷는다(WLA1117A01).
         await reconcileSensorCollectionLiveActivity(isForeground: isSceneActive)
     }

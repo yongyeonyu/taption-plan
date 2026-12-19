@@ -12,7 +12,7 @@ struct WatchStatusPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 if let alert = TaptionWatchAlertPolicy.primary(
                     for: workout.measurement, now: date, language: language
                 ) {

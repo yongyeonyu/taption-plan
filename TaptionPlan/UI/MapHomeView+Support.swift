@@ -247,6 +247,13 @@ extension MapHomeView {
             Task { await SeasonPackAdapter.refresh() }
             Task { await FlightShareIntake.drain(into: model) }
         }
+        .onChange(of: AssistantLiveSync.shared.retryAfterEdit && hasReportedInitialDataReady && scenePhase == .active) { _, ready in
+            guard ready else { return }
+            Task { @MainActor in
+                guard scenePhase == .active, AssistantLiveSync.shared.retryAfterEdit else { return }
+                await AssistantLiveSync.shared.refresh(reason: .socket, language: language)
+            }
+        }
         // 켜져 있는 동안 AI 비서 명령을 받는다(RTA1120A01, 대표 결정 2026-11-20): 기본 3초, 통화 중 1초, 끔이면 5분.
         // 갱신 입구는 `AssistantLiveSync.refresh` 하나이고, 전면이 아니면 이 반복이 취소돼 요청이 0건이다.
         .task(id: hasReportedInitialDataReady && scenePhase == .active) {
@@ -355,8 +362,8 @@ extension MapHomeView {
             .presentationDragIndicator(.visible)
             .presentationBackground(Color.tpBackground)
         }
-        .sheet(isPresented: $isPlaybackVideoPresented) {
-            MapHomePlaybackVideoSheet(model: model, language: language, selectedDate: model.selectedDate, accessoryID: homeGrowthHistory.season.equippedAccessory, makeRenderer: makePlaybackVideoRenderer)
+        .sheet(isPresented: $isPlaybackVideoPresented, onDismiss: { isRecordDayVideo = false }) {
+            MapHomePlaybackVideoSheet(model: model, language: language, selectedDate: model.selectedDate, accessoryID: homeGrowthHistory.season.equippedAccessory, makeRenderer: makePlaybackVideoRenderer, startsOnRecordDay: isRecordDayVideo)
                 .presentationDetents([.height(520), .large])
                 .presentationDragIndicator(.visible)
         }
@@ -567,13 +574,18 @@ extension MapHomeView {
         let date = model.selectedDate
         // 날짜 전환 때 원본 경로 조회와 빈 센서 미리보기를 동시에 계산하지 않는다.
         if date < Calendar.autoupdatingCurrent.startOfDay(for: .now), currentDayDataSnapshot == nil {
-            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            // 과거 하루를 처음 불러오는 중에는 빈 센서로 시간표를 중복 구성하지 않는다.
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             guard !Task.isCancelled, isHomeLive,
                   Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
             if let ready = currentDayDataSnapshot, ready.isComplete,
                ready.sourceRevision == model.dayProjectionRevision { return }
         }
-        guard let prepared = await model.planDaySourceSnapshot(for: date, reusing: dayDataIsPreview ? nil : dayDataSnapshot),
+        let day = Calendar.autoupdatingCurrent.startOfDay(for: date)
+        let photoRevision = model.photoRouteRevisions[day, default: 0]
+        guard appliedPhotoRevision == photoRevision,
+              let prepared = await model.planDaySourceSnapshot(for: date, reusing: dayDataIsPreview ? nil : dayDataSnapshot),
+              photoRevision == model.photoRouteRevisions[day, default: 0],
               !Task.isCancelled, prepared.sourceRevision == model.dayProjectionRevision,
               Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
         if currentDayDataSnapshot == nil

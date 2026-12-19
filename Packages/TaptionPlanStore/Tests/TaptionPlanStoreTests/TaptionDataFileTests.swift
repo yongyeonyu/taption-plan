@@ -31,4 +31,19 @@ final class TaptionDataFileTests: XCTestCase {
         lock.unlock()
         XCTAssertNoThrow(try TaptionDataFileLock.acquireIfAvailable(url: url).unlock())
     }
+
+    func testConcurrentUnlockLeavesNextOwnerExclusive() async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lock-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let first = try TaptionDataFileLock.acquireIfAvailable(url: url)
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<16 { group.addTask { first.unlock() } }
+        }
+        let next = try TaptionDataFileLock.acquireIfAvailable(url: url)
+        defer { next.unlock() }
+        // 이전 소유자가 해제를 재시도해도 새 소유자의 파일 잠금은 유지된다.
+        first.unlock()
+        XCTAssertThrowsError(try TaptionDataFileLock.acquireIfAvailable(url: url))
+    }
 }

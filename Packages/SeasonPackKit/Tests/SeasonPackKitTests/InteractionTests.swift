@@ -137,7 +137,7 @@ struct CenterTests {
     }
 
     @Test func noRenderAtAllBeforeAndAfterThePeriod() async {
-        for date in [Fixture.date(2026, 12, 18, 23, 59), Fixture.date(2026, 12, 31, 0, 0), Fixture.date(2026, 7, 4, 12)] {
+        for date in [Fixture.date(2026, 12, 18, 23, 59), Fixture.date(2027, 1, 2), Fixture.date(2027, 2, 10), Fixture.date(2026, 7, 4, 12)] {
             let (center, host) = await make(at: date)
             #expect(center.active == nil)
             #expect(center.houseState() == nil)
@@ -146,6 +146,18 @@ struct CenterTests {
             #expect(center.characterLayers().isEmpty)
             #expect(center.bubblePhrases(language: "ko").isEmpty)
             #expect(host.presentedAnnouncements.isEmpty)
+        }
+    }
+
+    @Test func holidayHandoffReplacesChristmasAndShowsOnlyCurrentArt() async {
+        for (date, id) in [(Fixture.date(2026, 12, 31), "newyear"), (Fixture.date(2027, 2, 6), "seollal")] {
+            let (center, host) = await make(at: date)
+            #expect(center.active?.id == id)
+            #expect(center.houseState() != nil)
+            #expect(center.placedIcons().count == 1)
+            #expect(center.shareCardHouseImage() != nil)
+            #expect(center.bubblePhrases(language: "ko").count == 4)
+            #expect(host.presentedAnnouncements == [id + "-2027"])
         }
     }
 

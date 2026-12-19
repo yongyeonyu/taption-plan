@@ -107,14 +107,51 @@ final class MapHomePlaybackMusicTests: XCTestCase {
         return count
     }
 
-    func testCancelWithMusicDoesNotHang() throws {
+    func testFastAVCRepeatsStillWithMusicAndCancelsCleanly() async throws {
+        for cancel in [false, true] {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("still-\(UUID().uuidString).mp4")
+            addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+            let writer = try MapHomePlaybackVideoWriter(
+                url: url, width: 128, height: 192, fps: fps, codec: .h264, bitRate: 300_000,
+                music: try track(), durationSeconds: 3, fastAVC: true
+            )
+            let still = try writer.makeBuffer()
+            XCTAssertEqual(CVPixelBufferGetPixelFormatType(still), kCVPixelFormatType_32BGRA)
+            CVPixelBufferLockBaseAddress(still, [])
+            if let base = CVPixelBufferGetBaseAddress(still) {
+                memset(base, 255, CVPixelBufferGetBytesPerRow(still) * CVPixelBufferGetHeight(still))
+            }
+            CVPixelBufferUnlockBaseAddress(still, [])
+            let prepared = try await writer.prepareFrame(still)
+            XCTAssertEqual(CVPixelBufferGetPixelFormatType(prepared), kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
+            let reused = try await writer.prepareFrame(prepared)
+            XCTAssertTrue(reused === prepared)
+            for index in 0..<(cancel ? 4 : 3 * fps) {
+                try await writer.append(prepared, frameIndex: index)
+            }
+            if cancel {
+                await writer.cancel()
+                await writer.cancel()
+                XCTAssertThrowsError(try writer.makeBuffer()) { XCTAssertTrue($0 is CancellationError) }
+            } else {
+                try await writer.finish()
+                let count = try await videoSampleCount(url)
+                XCTAssertEqual(count, 3 * fps)
+                try await assertAudioMatchesVideo(url, seconds: 3)
+            }
+        }
+    }
+
+    func testCancelWithMusicDoesNotHang() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("BGM-\(UUID().uuidString).mp4")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let writer = try MapHomePlaybackVideoWriter(
             url: url, width: 64, height: 64, fps: fps, codec: .h264, bitRate: 200_000,
             music: try track(), durationSeconds: 5
         )
-        writer.cancel()
+        await writer.cancel()
+        await writer.cancel()
+        XCTAssertThrowsError(try writer.makeBuffer()) { XCTAssertTrue($0 is CancellationError) }
     }
 
     private func drain(_ stream: MapHomePlaybackMusicStream, visit: (UnsafeBufferPointer<Float>) -> Void) throws {

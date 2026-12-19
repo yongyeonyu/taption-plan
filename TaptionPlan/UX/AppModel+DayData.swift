@@ -5,6 +5,12 @@ extension AppModel {
     func watchSensorTimelineData(
         in span: TimeSpan
     ) async -> WatchSensorTimelineData {
+        await Self.watchSensorTimelineData(in: span, database: dayDatabase)
+    }
+
+    nonisolated private static func watchSensorTimelineData(
+        in span: TimeSpan, database dayDatabase: PlanDayDatabase?
+    ) async -> WatchSensorTimelineData {
         var summaries = [String: TaptionWatchSensorSummary]()
         var chunks = [UUID: TaptionWatchAccelerationChunk]()
 
@@ -68,7 +74,19 @@ extension AppModel {
     func sensorReadingsLoadResult(
         in span: TimeSpan
     ) async -> SensorReadingsLoadResult {
-        async let watchDataTask = watchSensorTimelineData(in: span)
+        let result = await Self.mergedDayReadings(in: span, sensorService: sensorService,
+                                                  database: dayDatabase, photos: snapshot.photos)
+        guard hasCurrentDataGeneration, !Task.isCancelled else {
+            return SensorReadingsLoadResult(readings: [], isComplete: false)
+        }
+        return result
+    }
+
+    @concurrent
+    nonisolated private static func mergedDayReadings(
+        in span: TimeSpan, sensorService: AppleSensorDataService?, database: PlanDayDatabase?, photos: [PhotoMoment]
+    ) async -> SensorReadingsLoadResult {
+        async let watchDataTask = watchSensorTimelineData(in: span, database: database)
         let archived: [SensorReading]
         let isComplete: Bool
         if let sensorService {
@@ -81,7 +99,7 @@ extension AppModel {
                 isComplete = result.isComplete
             } catch {
                 let cancellationReason = Task.isCancelled ? "caller_task_cancelled"
-                    : !hasCurrentDataGeneration ? "data_generation_changed" : "archive_read_failed"
+                    : "archive_read_failed"
                 TaptionDiagnosticsLog.record(
                     "route_readings_load_failed",
                     level: .error,
@@ -100,17 +118,17 @@ extension AppModel {
             isComplete = false
         }
         let watchData = await watchDataTask
-        let photoReadings = photoBackfillReadings(in: span, existingReadings: archived)
-        let worker = Task.detached(priority: .utility) {
+        let photoReadings = photoBackfillReadings(in: span, existingReadings: archived, photos: photos)
+        do {
             try Task.checkCancellation()
             let readings = try RouteTimelineCancellableSort.sorted(
                 (archived + photoReadings).filter { RouteTimelineTimestamp.isValid($0.timestamp) },
                 by: { $0.timestamp < $1.timestamp }, cancellationCheck: { try Task.checkCancellation() })
             return SensorReadingsLoadResult(readings: readings, isComplete: isComplete,
                 watchSummaries: watchData.summaries, watchAccelerationChunks: watchData.accelerationChunks)
+        } catch {
+            return SensorReadingsLoadResult(readings: [], isComplete: false)
         }
-        return (try? await withTaskCancellationHandler(operation: { try await worker.value },
-            onCancel: { worker.cancel() })) ?? SensorReadingsLoadResult(readings: [], isComplete: false)
     }
 
     /// 여러 날 영상용 위치 읽기(PLR1104A02). 하루 읽기를 1년치 되풀이하므로 쓰지 않는 워치 가속도 묶음은 읽지 않는다.
@@ -163,20 +181,43 @@ extension AppModel {
             guard acceptsDataMutation() else { return empty() }
         }
         let sourceRevision = dayProjectionRevision
-        let source = await indexedDaySource(snapshot, for: date)
         if let dayLoadCoordinator {
-            let fingerprint = await cachedDayFingerprint(for: date, source: source, revision: sourceRevision)
-            var stamp: PlanDayLoadCoordinator.ReadStamp?
-            if reuseVerifiedHistory, !forceReload, refreshRawReadings,
-               date < Calendar.current.startOfDay(for: .now), let sensorService {
-                do {
-                    stamp = try await .init(sensor: sensorService.changeStamp(), watch: dayDatabase?.changeStamp(),
-                                            revision: sourceRevision, zone: TimeZone.current.identifier)
-                } catch { stamp = nil }
+            let span = daySpan(containing: date)
+            let zone = TimeZone.current.identifier
+            let cached = daySourceFingerprintCache.value(for: span.start)
+            let verify = reuseVerifiedHistory && !forceReload && refreshRawReadings
+                && date < Calendar.current.startOfDay(for: .now)
+            let input = snapshot
+            let fingerprintHint = cached?.revision == sourceRevision ? cached?.value : nil
+            async let marker = Self.historyReadStamp(verify ? sensorService : nil, database: dayDatabase,
+                                                     revision: sourceRevision, zone: zone)
+            // 캐시가 없으면 표식과 자료 조회를 겹친다. 불일치해도 아래에서 같은 표식을 사용한다.
+            if verify, isBootstrapped, isHistoryComplete, let fingerprintHint,
+               dayLoadCoordinator.hasHistoryCandidate(day: span.start, fingerprint: fingerprintHint,
+                                                       revision: sourceRevision, zone: zone),
+               let stamp = await marker, acceptsDataMutation(), sourceRevision == dayProjectionRevision,
+               zone == TimeZone.current.identifier,
+               let hit = dayLoadCoordinator.verifiedHistory(day: span.start, fingerprint: fingerprintHint, stamp: stamp) {
+                #if BENCH
+                MapHomePerfBench.stage("ahead_hit")
+                #endif
+                return hit
+            }
+            #if BENCH
+            if verify { MapHomePerfBench.stage("ahead_miss") }
+            #endif
+            guard !Task.isCancelled, acceptsDataMutation(), zone == TimeZone.current.identifier else { return empty() }
+            let source = await Self.indexedDaySource(input, in: span, repository: repository,
+                                                     cachedFingerprint: fingerprintHint)
+            let fingerprint = source.fingerprint
+            let stamp = await marker
+            guard !Task.isCancelled, acceptsDataMutation(), zone == TimeZone.current.identifier else { return empty() }
+            if sourceRevision == dayProjectionRevision, cached?.revision != sourceRevision {
+                daySourceFingerprintCache.insert((sourceRevision, fingerprint), for: span.start)
             }
             let loaded = await dayLoadCoordinator.load(
                 day: date,
-                source: source,
+                source: source.snapshot,
                 sourceRevision: sourceRevision,
                 sourceFingerprint: fingerprint,
                 sensorLoader: { [weak self] day in
@@ -196,6 +237,7 @@ extension AppModel {
             return acceptsDataMutation() && PlanDayDataSnapshot.keepsLoadedSnapshot(
                 loaded, currentRevision: dayProjectionRevision) ? loaded : empty()
         }
+        let source = await indexedDaySource(snapshot, for: date)
         let result = await sensorReadingsLoadResult(
             in: daySpan(containing: date)
         )
@@ -464,22 +506,75 @@ extension AppModel {
     }
 
     /// 같은 자료로 완성한 과거 하루만 미리 보기와 재투영을 생략한다.
-    func verifiedHistorySnapshot(for date: Date) async -> PlanDayDataSnapshot? {
-        let day = Calendar.autoupdatingCurrent.startOfDay(for: date)
-        let revision = dayProjectionRevision
-        let zone = TimeZone.current.identifier
-        guard isBootstrapped, isHistoryComplete, acceptsDataMutation(),
-              day < Calendar.autoupdatingCurrent.startOfDay(for: .now),
-              let dayLoadCoordinator, let sensorService,
-              let cached = daySourceFingerprintCache.value(for: day), cached.revision == revision,
-              let fingerprint = cached.value else { return nil }
+    struct HistoryReadAhead {
+        let day: Date
+        let generation: Int
+        let revision: UInt64
+        let rawRevision: UInt64
+        let deletion: UInt64
+        let zone: String
+        let task: Task<PlanDayDataSnapshot?, Never>
+    }
+
+    func cancelHistoryReadAhead() {
+        historyReadAhead?.task.cancel()
+        historyReadAhead = nil
+    }
+
+    // 화면이 날짜 변경을 처리하는 동안 조회를 시작한다. 화면보다 먼저 끝난 결과는 한 번만 넘긴다.
+    func beginHistoryReadAhead() {
+        cancelHistoryReadAhead()
+        let calendar = Calendar.autoupdatingCurrent
+        let day = calendar.startOfDay(for: selectedDate)
+        guard day < calendar.startOfDay(for: .now), isSceneActive, isBootstrapped,
+              isHistoryComplete, !isAppLocked, acceptsDataMutation() else { return }
+        let generation = selectedDateRefreshGeneration
+        let task = Task<PlanDayDataSnapshot?, Never>(priority: .userInitiated) { @MainActor [weak self] in
+            guard let self, !Task.isCancelled else { return nil }
+            #if BENCH
+            MapHomePerfBench.stage("ahead_begin")
+            defer { MapHomePerfBench.stage("ahead_finish") }
+            #endif
+            guard !Task.isCancelled, self.isSceneActive, !self.isAppLocked,
+                  generation == self.selectedDateRefreshGeneration else { return nil }
+            let result = await self.planDayDataSnapshot(for: day, forceReload: false,
+                reuseVerifiedHistory: true, refreshRawReadings: true)
+            guard !Task.isCancelled, self.historyReadAhead?.generation == generation else { return nil }
+            // 화면이 사라져 소비자가 없을 때도 하루치 원본을 붙잡지 않는다.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                if self?.historyReadAhead?.generation == generation { self?.historyReadAhead = nil }
+            }
+            return result
+        }
+        historyReadAhead = HistoryReadAhead(day: day, generation: generation,
+            revision: dayProjectionRevision, rawRevision: rawDataRevision(for: day),
+            deletion: dataDeletionGeneration, zone: TimeZone.current.identifier, task: task)
+    }
+
+    func selectedHistorySnapshot(for date: Date) async -> PlanDayDataSnapshot? {
+        guard let read = historyReadAhead, Calendar.autoupdatingCurrent.isDate(read.day, inSameDayAs: date) else { return nil }
+        let snapshot = await read.task.value
+        guard !Task.isCancelled, historyReadAhead?.task == read.task else { return nil }
+        historyReadAhead = nil
+        if let result = snapshot, !read.task.isCancelled, isSceneActive, !isAppLocked,
+           read.generation == selectedDateRefreshGeneration, read.revision == dayProjectionRevision,
+           read.rawRevision == rawDataRevision(for: date), read.deletion == dataDeletionGeneration,
+           read.zone == TimeZone.current.identifier, acceptsDataMutation(),
+           result.sourceRevision == read.revision, result.isComplete {
+            return result
+        }
+        return nil
+    }
+
+    @concurrent
+    nonisolated private static func historyReadStamp(_ sensor: AppleSensorDataService?, database: PlanDayDatabase?,
+                                                     revision: UInt64, zone: String) async -> PlanDayLoadCoordinator.ReadStamp? {
+        guard let sensor else { return nil }
+        async let watch = database?.changeStamp()
         do {
-            let stamp = try await PlanDayLoadCoordinator.ReadStamp(
-                sensor: sensorService.changeStamp(), watch: dayDatabase?.changeStamp(),
-                revision: revision, zone: zone)
-            guard acceptsDataMutation(), revision == dayProjectionRevision,
-                  zone == TimeZone.current.identifier else { return nil }
-            return dayLoadCoordinator.verifiedHistory(day: day, fingerprint: fingerprint, stamp: stamp)
+            let phone = try await sensor.changeStamp()
+            return try await .init(sensor: phone, watch: watch, revision: revision, zone: zone)
         } catch { return nil }
     }
 
@@ -499,8 +594,13 @@ extension AppModel {
     }
 
     private func indexedDaySource(_ source: TaptionDataSnapshot, for date: Date) async -> TaptionDataSnapshot {
+        await Self.indexedSource(source, in: daySpan(containing: date), repository: repository)
+    }
+
+    nonisolated private static func indexedSource(_ source: TaptionDataSnapshot, in span: TimeSpan,
+                                                 repository: any PlanDataRepository) async -> TaptionDataSnapshot {
         do {
-            guard let actuals = try await repository.actuals(in: daySpan(containing: date), matching: source.actuals) else {
+            guard let actuals = try await repository.actuals(in: span, matching: source.actuals) else {
                 return source
             }
             var value = source
@@ -541,24 +641,42 @@ extension AppModel {
         return value
     }
 
-    private func cachedDayFingerprint(
-        for date: Date, source: TaptionDataSnapshot, revision: UInt64
-    ) async -> String? {
-        let day = Calendar.autoupdatingCurrent.startOfDay(for: date)
-        if let cached = daySourceFingerprintCache.value(for: day), cached.revision == revision {
-            return cached.value
+    @concurrent
+    nonisolated private static func indexedDaySource(
+        _ source: TaptionDataSnapshot, in span: TimeSpan, repository: any PlanDataRepository, cachedFingerprint: String?
+    ) async -> (snapshot: TaptionDataSnapshot, fingerprint: String?) {
+        let value = await indexedSource(source, in: span, repository: repository)
+        if let cachedFingerprint { return (value, cachedFingerprint) }
+        let fingerprint = try? PlanDayDataSnapshot.sourceFingerprint(date: span.start, source: value,
+            cancellationCheck: { try Task.checkCancellation() })
+        return (value, fingerprint)
+    }
+
+    // 사진의 즐겨찾기·연결 대상 변경은 경로와 무관하다. 시각을 옮기면 양쪽 날짜를 갱신한다.
+    func invalidatePhotoLocations(from old: [PhotoMoment], to new: [PhotoMoment]) {
+        struct Fix: Hashable {
+            let id: String
+            let time: Date
+            let point: GeoPoint
+
+            init?(_ photo: PhotoMoment) {
+                guard !photo.isHiddenFromTimeline, let location = photo.location else { return nil }
+                id = photo.id
+                time = photo.capturedAt
+                point = location
+            }
         }
-        let worker = Task.detached(priority: .userInitiated) {
-            try PlanDayDataSnapshot.sourceFingerprint(date: day, source: source,
-                cancellationCheck: { try Task.checkCancellation() })
+        let calendar = Calendar.autoupdatingCurrent
+        let changed = Set(old.compactMap(Fix.init)).symmetricDifference(new.compactMap(Fix.init))
+        let days = Set(changed.map { calendar.startOfDay(for: $0.time) })
+        guard !days.isEmpty else { return }
+        if let read = historyReadAhead, days.contains(read.day) { cancelHistoryReadAhead() }
+        for day in days {
+            photoRouteRevisions[day, default: 0] &+= 1
+            rawDayRevisions[day, default: 0] &+= 1
+            dayLoadCoordinator?.invalidate(day: day, discardPreview: true)
         }
-        let value = await withTaskCancellationHandler(operation: {
-            try? await worker.value
-        }, onCancel: { worker.cancel() })
-        if !Task.isCancelled, revision == dayProjectionRevision {
-            daySourceFingerprintCache.insert((revision, value), for: day)
-        }
-        return value
+        rawDayRevisionSignal &+= 1
     }
 
     func invalidateRawDays(_ dates: [Date]) {
@@ -591,6 +709,12 @@ extension AppModel {
         in span: TimeSpan,
         existingReadings: [SensorReading]
     ) -> [SensorReading] {
+        Self.photoBackfillReadings(in: span, existingReadings: existingReadings, photos: snapshot.photos)
+    }
+
+    nonisolated private static func photoBackfillReadings(
+        in span: TimeSpan, existingReadings: [SensorReading], photos: [PhotoMoment]
+    ) -> [SensorReading] {
         let locationGap: TimeInterval = 5 * 60
         // 사진마다 그날 위치 전체를 훑지 않게 시각을 정렬해 두고 가까운 것만 본다(PRF1211A01).
         let existingLocationTimes = existingReadings
@@ -605,9 +729,9 @@ extension AppModel {
             }
             return low < existingLocationTimes.count && existingLocationTimes[low] <= date.addingTimeInterval(locationGap)
         }
-        return snapshot.photos
+        return photos
             .filter {
-                span.contains($0.capturedAt)
+                span.start <= $0.capturedAt && $0.capturedAt < span.end
                     && $0.location != nil
                     && !$0.isHiddenFromTimeline
             }
@@ -627,7 +751,7 @@ extension AppModel {
 
     func hasPhotoLocations(in span: TimeSpan) -> Bool {
         snapshot.photos.contains {
-            span.contains($0.capturedAt)
+            span.start <= $0.capturedAt && $0.capturedAt < span.end
                 && $0.location != nil
                 && !$0.isHiddenFromTimeline
         }

@@ -115,6 +115,8 @@ extension MapHomeView {
     }
 
     func resetDayScopedMapState(for date: Date) {
+        transitBoardingDerived.invalidate()
+        AssistantBoardingCandidates.current = []
         routeReadingsPreparationTask?.cancel()
         routeReadingsPreparationTask = nil
         routeReadingsPreparationGeneration.advance()

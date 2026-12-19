@@ -32,7 +32,7 @@ enum TransportSearch {
     ]
 
     /// 고를 수 있는 도시(가나다 순).
-    static var cities: [String] { RidePlaceCatalog.cities.keys.sorted() }
+    static let cities = RidePlaceCatalog.cities.keys.sorted()
 
     static func airport(for city: String) -> String? { airports[city] }
 

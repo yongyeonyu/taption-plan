@@ -4,6 +4,40 @@ import TaptionPlanCore
 /// 「AI가 한 일」에 적는 전·후 요약 글(ABA1114A15). 반영할 때 한 번 만들어 기록에 남긴다.
 @MainActor
 enum AssistantChangeSummary {
+    /// 옛 기록에 전후가 똑같이 적혔을 때만 저장된 변경값으로 표시를 보완한다.
+    static func display(_ entry: AssistantLogEntry, language: MapHomeLanguage) -> (before: String, after: String) {
+        let saved = (entry.before, entry.after)
+        guard entry.before == entry.after, !entry.isRejected else { return saved }
+        if entry.kind == .updateExpense, let old = entry.delta.ledgerBefore, let new = entry.delta.ledgerEntry,
+           old.id == new.id {
+            return expensePair(before: old, after: new, language: language)
+        }
+        guard entry.kind == .updateSchedule else { return saved }
+        var old = [entry.before], new = [entry.after]
+        if entry.delta.plans.count == 1, let change = entry.delta.plans.first,
+           let left = change.before, let right = change.after {
+            if left.isImportant != right.isImportant {
+                let important = language.text("중요", "Important"), normal = language.text("일반", "Normal")
+                old.append(left.isImportant ? important : normal)
+                new.append(right.isImportant ? important : normal)
+            }
+            if left.categoryID != right.categoryID {
+                old.append(language.text("기존 분류", "Previous category"))
+                new.append(language.text("분류 변경", "Category changed"))
+            }
+            if left.parentID != right.parentID {
+                old.append(language.text("기존 루틴 설정", "Previous routine setting"))
+                new.append(language.text("루틴 연결 변경", "Routine link changed"))
+            }
+        }
+        if entry.delta.memos.count == 1, let change = entry.delta.memos.first,
+           let note = notePair(change.before?.text, change.after?.text, language: language) {
+            old.append(note.before)
+            new.append(note.after)
+        }
+        return (old.joined(separator: " · "), new.joined(separator: " · "))
+    }
+
     /// 합치기 전: 「걷기 3건 (14:10–14:40)」. 이름이 여럿이면 앞의 둘만 적는다.
     static func merged(_ records: [ActualRecord], language: MapHomeLanguage) -> String {
         let sorted = records.sorted { $0.startedAt < $1.startedAt }
@@ -40,11 +74,57 @@ enum AssistantChangeSummary {
             old.append(left)
             new.append(right)
         }
-        add(AssistantDataText.day(before.occurredAt), AssistantDataText.day(after.occurredAt))
+        if before.occurredAt != after.occurredAt {
+            let calendar = Calendar.autoupdatingCurrent
+            let yearChanged = !calendar.isDate(before.occurredAt, equalTo: after.occurredAt, toGranularity: .year)
+            func day(_ date: Date) -> String {
+                let prefix = yearChanged ? String(calendar.component(.year, from: date)) + "/" : ""
+                return prefix + AssistantDataText.day(date)
+            }
+            add(day(before.occurredAt), day(after.occurredAt))
+            add(AssistantEditText.clock(before.occurredAt), AssistantEditText.clock(after.occurredAt))
+        }
+        if before.kind != after.kind {
+            let income = language.text("수입", "Income"), expense = language.text("지출", "Expense")
+            add(before.kind == .income ? income : expense, after.kind == .income ? income : expense)
+        }
+        if before.effectivePaymentMethod != after.effectivePaymentMethod {
+            let card = language.text("카드", "Card"), cash = language.text("현금", "Cash")
+            add(before.effectivePaymentMethod == .card ? card : cash, after.effectivePaymentMethod == .card ? card : cash)
+        }
         add(before.category.title(language), after.category.title(language))
         add(before.place ?? "–", after.place ?? "–")
-        if before.tripID != after.tripID { add(scope(before, language), scope(after, language)) }
+        if before.tripID != after.tripID {
+            if before.tripID != nil && after.tripID != nil {
+                add(language.text("기존 여행", "Previous trip"), language.text("다른 여행으로 이동", "Moved to another trip"))
+            } else { add(scope(before, language), scope(after, language)) }
+        }
+        if before.shareNames != after.shareNames {
+            func shares(_ names: [String]?) -> String {
+                guard let names else { return language.text("다 같이", "Everyone") }
+                if names == [LedgerTrip.me] { return language.text("나만", "Just me") }
+                return language.text("\(names.count)명 분담", "Split among \(names.count)")
+            }
+            let left = shares(before.shareNames), right = shares(after.shareNames)
+            add(left, left == right ? language.text("분담 대상 변경", "Participants changed") : right)
+        }
+        if before.refundOf != after.refundOf {
+            let none = language.text("환불 연결 없음", "No linked expense")
+            let linked = language.text("환불 연결", "Linked refund")
+            let changed = language.text("환불 대상 변경", "Refund target changed")
+            add(before.refundOf == nil ? none : linked, after.refundOf == nil ? none : before.refundOf == nil ? linked : changed)
+        }
+        if let note = notePair(before.note, after.note, language: language) { add(note.before, note.after) }
         return (old.joined(separator: " · "), new.joined(separator: " · "))
+    }
+
+    static func notePair(_ before: String?, _ after: String?, language: MapHomeLanguage) -> (before: String, after: String)? {
+        guard (before ?? "") != (after ?? "") else { return nil }
+        let none = language.text("메모 없음", "No note")
+        let present = language.text("메모 있음", "Has note")
+        if (before ?? "").isEmpty { return (none, present) }
+        if (after ?? "").isEmpty { return (present, none) }
+        return (present, language.text("메모 수정", "Note edited"))
     }
 
     /// 고친 메모. 앞 80자가 같아 차이가 안 보이면 달라지는 곳 둘레를 보인다.

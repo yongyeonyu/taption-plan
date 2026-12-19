@@ -1,6 +1,7 @@
 import MapKit
 import SwiftUI
 import TaptionPlanCore
+import TaptionPlanStore
 
 extension AppModel {
     /// AI 여행을 반영한다. v2 `merge` 모드는 AI가 보내지 않은 기존 일정을 모두 보존하고, `replace`는 손으로 넣은 일정만 남긴다.
@@ -220,7 +221,8 @@ extension AppModel {
         tripID: String, kind: TripImportItem.Kind, title: String, start: Date, end: Date, offsetSeconds: Int, endOffsetSeconds: Int? = nil,
         place: TravelItemPlace? = nil, note: String = "", colorHex: String? = nil, plannedSpendKRW: Double? = nil,
         itemID restoredID: String? = nil, parentItemID: String? = nil, flight: TravelFlightFields? = nil,
-        travelMode: String? = nil, travelMinutes: Int? = nil
+        travelMode: String? = nil, travelMinutes: Int? = nil,
+        source: String? = nil, packRef: TravelPackRef? = nil, externalLink: String? = nil
     ) async -> String? {
         guard acceptsDataMutation(), !tripID.isEmpty, end > start else { return nil }
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -236,7 +238,7 @@ extension AppModel {
             startOffsetSeconds: offsetSeconds, endOffsetSeconds: endOffsetSeconds ?? offsetSeconds, planID: planID,
             note: Self.cleanTripNote(note),
             colorHex: TravelTripItem.cleanColorHex(colorHex), plannedSpendKRW: TravelTripItem.cleanPlannedSpend(plannedSpendKRW),
-            parentItemID: parentItemID,
+            parentItemID: parentItemID, source: source, packRef: packRef, externalLink: externalLink,
             travelMode: TripLegMode(raw: travelMode)?.rawValue,
             travelMinutes: travelMinutes.flatMap { (1...2_880).contains($0) ? $0 : nil }
         )
@@ -286,7 +288,7 @@ extension AppModel {
         tripID: String, itemID: String, kind: TripImportItem.Kind, title: String, start: Date, end: Date,
         place: TravelItemPlace? = nil, replacesPlace: Bool = false, note: String? = nil,
         style: (colorHex: String?, plannedSpendKRW: Double?)? = nil,
-        travel: (mode: String?, minutes: Int?)? = nil,
+        travel: (mode: String?, minutes: Int?)? = nil, pack: TripPackPlacement? = nil,
         calendar: Calendar = .autoupdatingCurrent
     ) async -> Bool {
         var items = snapshot.settings.travelTripItems ?? []
@@ -297,6 +299,11 @@ extension AppModel {
         items[index].title = name
         items[index].start = start
         items[index].end = end
+        if let pack {
+            items[index].source = pack.source
+            items[index].packRef = pack.reference
+            items[index].externalLink = pack.externalLink
+        }
         // 메모는 넘겨준 때만 바꾼다(빈 글이면 지운다).
         if let note { items[index].note = Self.cleanTripNote(note) }
         // 색·예상 지출도 넘겨준 때만 바꾼다(nil이면 지운다).
@@ -326,7 +333,8 @@ extension AppModel {
         guard let itemID = await addTripItem(
             tripID: item.tripID, kind: TripImportItem.Kind(rawValue: item.kind) ?? .other, title: item.title, start: item.start, end: item.end,
             offsetSeconds: item.startOffsetSeconds, place: place, note: item.note ?? "", colorHex: item.colorHex, plannedSpendKRW: item.plannedSpendKRW,
-            itemID: item.itemID, parentItemID: item.parentItemID
+            itemID: item.itemID, parentItemID: item.parentItemID,
+            source: item.source, packRef: item.packRef, externalLink: item.externalLink
         ) else { return false }
         guard item.status != nil || item.endOffsetSeconds != item.startOffsetSeconds, var items = snapshot.settings.travelTripItems,
               let index = items.firstIndex(where: { $0.tripID == item.tripID && $0.itemID == itemID }) else { return true }

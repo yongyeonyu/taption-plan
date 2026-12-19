@@ -11,7 +11,17 @@ extension View {
     }
 
     @ViewBuilder func flattened(_ isOn: Bool) -> some View {
-        if isOn { drawingGroup() } else { self }
+        #if DEBUG || BENCH
+        if isOn && ProcessInfo.processInfo.arguments.contains("-benchRasterRail") {
+            drawingGroup()
+        } else if isOn {
+            compositingGroup()
+        } else {
+            self
+        }
+        #else
+        if isOn { compositingGroup() } else { self }
+        #endif
     }
 }
 

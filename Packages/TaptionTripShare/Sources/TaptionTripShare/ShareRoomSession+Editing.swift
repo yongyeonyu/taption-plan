@@ -7,14 +7,14 @@ extension ShareRoomSession {
     /// 한 번에 보낸 것은 전부 되거나 전부 안 된다. `plan`·`expense-shared`를 고치거나 지우려면 먼저 `lock`을 잡는다.
     /// 충돌이면 로컬 사본이 서버의 최신본으로 바뀌고 `.conflict`가 돌아온다.
     @discardableResult
-    public func write(_ edits: [ShareEdit]) async throws -> ShareEditOutcome {
+    public func write(_ edits: [ShareEdit], expectedRoomRev: Int? = nil) async throws -> ShareEditOutcome {
         try requireLive()
         guard !edits.isEmpty else { return .done }
         let drafts = try edits.map(draft)
         let writes = drafts.map(\.write)
         let outcome: ShareWriteOutcome
         do {
-            outcome = try await guarded { try await client.write(epoch: epoch, writes: writes) }
+            outcome = try await guarded { try await client.write(epoch: epoch, writes: writes, expectedRoomRev: expectedRoomRev) }
         } catch ShareError.interrupted {
             // 보낸 뒤 응답 전에 끊겼다. 서버에서는 됐을 수 있으니 따라잡아 로컬 사본을 맞춘다(DBG1212A01).
             scheduleCatchUp()

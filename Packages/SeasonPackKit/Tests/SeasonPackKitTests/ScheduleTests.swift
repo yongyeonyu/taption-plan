@@ -34,6 +34,35 @@ struct ScheduleTests {
         #expect(windows([weekend], id: "other").isActive(pack, at: Fixture.date(2026, 12, 24, 20)))
     }
 
+    @Test func malformedHourNeverUnlocksTheWholeDay() {
+        for window in [Fixture.window(12, 19, 12, 30, fromTime: "09::05"),
+                       Fixture.window(12, 19, 12, 30, toTime: "24:00")] {
+            let pack = Fixture.manifest(Fixture.pack(windows: [window]).manifest)
+            #expect(!Fixture.windows.isActive(pack, at: Fixture.date(2026, 12, 24, 12)))
+        }
+    }
+
+    @Test func holidaySeedsRespectLocalMidnightAndAdminDisable() throws {
+        let packs = SeasonPackSeed.bundledPacks(appBuild: 1000)
+        let periods = [
+            ("newyear", Fixture.date(2026, 12, 31), Fixture.date(2027, 1, 2)),
+            ("seollal", Fixture.date(2027, 2, 6), Fixture.date(2027, 2, 10))
+        ]
+        for (id, start, end) in periods {
+            let pack = try #require(packs.first { $0.id == id })
+            let manifest = pack.manifest
+            #expect(!Fixture.windows.isActive(manifest, at: start.addingTimeInterval(-1)))
+            #expect(Fixture.windows.isActive(manifest, at: start))
+            #expect(Fixture.windows.isActive(manifest, at: end.addingTimeInterval(-1)))
+            #expect(!Fixture.windows.isActive(manifest, at: end))
+            #expect(!windows([], id: id).isActive(manifest, at: start))
+            #expect(manifest.slots?.house?.base != manifest.slots?.house?.lit)
+            #expect(manifest.audio?.first?.durationMs == 9000)
+            #expect(manifest.lyrics?.first?.cues.count == 3)
+            #expect(manifest.menuIcons?.first?.menu.sections.first?.items.first?.kind == "memo")
+        }
+    }
+
     @Test func timerWakesAtScheduleEdges() {
         let pack = Fixture.manifest(Fixture.pack(id: "christmas", version: 1).manifest)
         let next = SeasonPackTriggers.nextTransition(packs: [pack], after: Fixture.date(2026, 11, 22, 23, 30), windows: windows([weekend]))
@@ -126,6 +155,9 @@ struct DateParsingTests {
     }
 
     @Test func rejectsBadTimesAndShapes() {
+        for malformed in ["2026--12-19", "2026-12-x-19", "2026-12-19T09::05", "2026-12-19T09:x:05", "2026-12-19T-1:00"] {
+            #expect(parse(malformed) == nil)
+        }
         #expect(parse("2026-12-19T24:00") == nil)
         #expect(parse("2026-12-19T09:60") == nil)
         #expect(parse("2026-12-19T09") == nil)

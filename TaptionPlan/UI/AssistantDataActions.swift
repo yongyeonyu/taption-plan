@@ -98,8 +98,10 @@ extension AppModel {
                 after: AssistantDataText.display(option, isOn: enabled, language), preferences: change.before == change.after ? [] : [change]
             )
         case let .setBubble(start, end, text, kind):
-            guard let added = AssistantBubbleStore.add(AssistantBubble(start: start, end: end, text: text, kind: kind), file: preferences.bubbleFile)
-            else { return .rejected("bubble_limit") }
+            let added = AssistantBubble(start: start, end: end, text: text, kind: kind)
+            if case .failure(let error) = AssistantBubbleStore.insert(added, file: preferences.bubbleFile) {
+                return .rejected(error.rawValue)
+            }
             var result = AssistantEditResult(after: "\(AssistantEditText.clock(start))–\(AssistantEditText.clock(end)) \(added.parsed?.display ?? text)")
             result.bubbleID = added.id
             return result
@@ -121,11 +123,25 @@ extension AppModel {
             result.ledgerEntry = saved
             return result
         case let .addPaymentRule(rule):
+            let before = LedgerMessageRules.rules(preferences.defaults)
+            let choices = PaymentInbox.items(preferences.defaults).filter { $0.choice != nil }
+            if !choices.isEmpty {
+                guard !(await LedgerMessageRules.conflicts(rule, with: choices)) else {
+                    return .rejected("payment_rule_conflict")
+                }
+                guard !Task.isCancelled, acceptsDataMutation(),
+                      before == LedgerMessageRules.rules(preferences.defaults),
+                      choices == PaymentInbox.items(preferences.defaults).filter({ $0.choice != nil }) else {
+                    return .rejected("payment_rule_changed")
+                }
+            }
             LedgerMessageRules.add(rule, defaults: preferences.defaults)
+            let undo = PaymentRuleUndo(before: before, added: rule.id, defaults: preferences.defaults)
             // 시험 저장소로는 실제 받은 문자함·가계부를 건드리지 않는다.
             let added = preferences.isLive ? await PaymentInbox.reprocess(now: .now) : 0
             var result = AssistantEditResult(after: LedgerMessageRules.summary(rule, added: added, language: language))
             result.paymentRuleID = rule.id
+            result.paymentRuleUndo = undo
             return result
         case let .classifyUnconfirmed(start, end, title, categoryID):
             guard isAssistantCategory(categoryID) else { return .rejected("unknown_category") }

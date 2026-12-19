@@ -1,0 +1,214 @@
+{
+  "format": "bokki-season-pack",
+  "schema": 1,
+  "id": "seollal",
+  "version": 1,
+  "requiresAppBuild": 1,
+  "priority": 10,
+  "event": {
+    "id": "seollal",
+    "kind": "holiday",
+    "announcementId": "seollal-2027",
+    "title": {
+      "ko": "설날",
+      "en": "Seollal"
+    },
+    "windows": [
+      {
+        "year": 2027,
+        "from": {
+          "month": 2,
+          "day": 6
+        },
+        "to": {
+          "month": 2,
+          "day": 9
+        }
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "house.day",
+      "path": "day.png",
+      "sha256": "45a1784f30f67c5eee135687436fb44db544f1b1c1924f26b54bc3c29be84f3e",
+      "bytes": 91763,
+      "kind": "image"
+    },
+    {
+      "id": "house.night",
+      "path": "night.png",
+      "sha256": "76a2b56439aa067fa36628f180ae52c0bdde6aa12b2ab2d4ca2792bd91d7da36",
+      "bytes": 92613,
+      "kind": "image"
+    },
+    {
+      "id": "music",
+      "path": "theme.m4a",
+      "sha256": "d66cfe89e1e8721123825c4d0f813dcdd842533d82251cd27ace7c35c3f187ae",
+      "bytes": 65654,
+      "kind": "audio"
+    }
+  ],
+  "slots": {
+    "house": {
+      "base": "house.day",
+      "lit": "house.night",
+      "lights": {
+        "on": "sunset",
+        "off": "sunrise",
+        "blink": {
+          "periodMs": 1800,
+          "fastPeriodMs": 420
+        }
+      }
+    },
+    "costume": {
+      "scarf": {
+        "base": "E34456",
+        "shade": "8B2346",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "bands"
+      },
+      "ribbon": {
+        "base": "209A88",
+        "shade": "12555B",
+        "accent": "FFF4CD",
+        "trim": "FFCD65",
+        "pattern": "dots"
+      }
+    },
+    "bubbles": {
+      "pool": [
+        {
+          "ko": "새해 복 많이 받으세요!",
+          "en": "Happy Lunar New Year!"
+        },
+        {
+          "ko": "따끈한 떡국 한 그릇 어때요?",
+          "en": "How about a bowl of rice cake soup?"
+        },
+        {
+          "ko": "반가운 얼굴들, 오래 기억해요",
+          "en": "Let’s remember these familiar faces."
+        },
+        {
+          "ko": "오늘은 내가 윷을 던질 차례!",
+          "en": "My turn to throw the yut sticks!"
+        }
+      ]
+    },
+    "shareCard": {
+      "house": "house.day",
+      "outfit": true
+    }
+  },
+  "menuIcons": [
+    {
+      "id": "seollal.wish",
+      "icon": "house.day",
+      "label": {
+        "ko": "설날",
+        "en": "Seollal"
+      },
+      "anchor": {
+        "dx": 46,
+        "dy": -30
+      },
+      "priority": 10,
+      "menu": {
+        "title": {
+          "ko": "설날",
+          "en": "Seollal"
+        },
+        "sections": [
+          {
+            "title": {
+              "ko": "설날",
+              "en": "Seollal"
+            },
+            "items": [
+              {
+                "id": "wish",
+                "kind": "memo",
+                "label": {
+                  "ko": "새해 소망",
+                  "en": "My wish for the year"
+                },
+                "maxLength": 200
+              },
+              {
+                "id": "credits",
+                "kind": "credits"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "audio": [
+    {
+      "id": "theme",
+      "asset": "music",
+      "durationMs": 9000,
+      "loop": false,
+      "license": {
+        "title": "Plum Courtyard",
+        "creator": "BOKKI Plan",
+        "license": "Original",
+        "source": "BOKKI Plan"
+      }
+    }
+  ],
+  "lyrics": [
+    {
+      "audio": "theme",
+      "cues": [
+        {
+          "atMs": 0,
+          "ko": "새해 복 많이 받으세요!",
+          "en": "Happy Lunar New Year!"
+        },
+        {
+          "atMs": 2800,
+          "ko": "따끈한 떡국 한 그릇 어때요?",
+          "en": "How about a bowl of rice cake soup?"
+        },
+        {
+          "atMs": 5600,
+          "ko": "반가운 얼굴들, 오래 기억해요",
+          "en": "Let’s remember these familiar faces."
+        }
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "house.tap",
+      "target": "house",
+      "on": "tap",
+      "actions": [
+        {
+          "kind": "blink",
+          "seconds": 6
+        },
+        {
+          "kind": "playAudio",
+          "audio": "theme"
+        },
+        {
+          "kind": "lyrics",
+          "audio": "theme"
+        }
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "ko": "Plum Courtyard · 자체 합성곡",
+      "en": "Plum Courtyard · BOKKI Plan original"
+    }
+  ]
+}

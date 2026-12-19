@@ -140,13 +140,13 @@ final class SeasonPackAdapter: SeasonPackHost {
     // MARK: 화면 어댑터
 
     /// 팩이 모자 칸을 덮어쓰고 있으면 그 그림(`HwarangSceneView`의 `hatImage`). 없으면 nil이라 기존 모자 그대로다.
-    @MainActor static func hatImage() -> UIImage? {
-        SeasonPackCenter.shared.accessoryImage("hat").map { UIImage(cgImage: $0, scale: 3, orientation: .up) }
+    @MainActor static func hatImage(center: SeasonPackCenter = .shared) -> UIImage? {
+        center.accessoryImage("hat").map { UIImage(cgImage: $0, scale: 3, orientation: .up) }
     }
 
     /// 팩이 주는 복장(빨간 코·귀마개·목도리·리본). 리그가 모든 동작에 같게 그린다. 없으면 nil이라 기존 모습 그대로다.
-    @MainActor static func look() -> HwarangSeasonLook? {
-        guard let c = SeasonPackCenter.shared.costume else { return nil }
+    @MainActor static func look(center: SeasonPackCenter = .shared) -> HwarangSeasonLook? {
+        guard let c = center.costume else { return nil }
         func cloth(_ v: SeasonPackManifest.Slots.Costume.Cloth?) -> HwarangClothStyle? {
             guard let v, let base = hex(v.base), let shade = hex(v.shade), let accent = hex(v.accent), let trim = hex(v.trim) else { return nil }
             let pattern: HwarangClothPattern = switch v.pattern {
@@ -162,7 +162,7 @@ final class SeasonPackAdapter: SeasonPackHost {
             return HwarangClothStyle(base: base, shade: shade, accent: accent, trim: trim, pattern: pattern)
         }
         let look = HwarangSeasonLook(redNose: c.redNose ?? false, cape: c.cape ?? false, scarf: cloth(c.scarf), ribbon: cloth(c.ribbon),
-                                     hat: SeasonPackCenter.shared.accessoryImage("hat") != nil)
+                                     hat: center.accessoryImage("hat") != nil)
         return look.isEmpty ? nil : look
     }
 
@@ -200,3 +200,76 @@ struct SeasonCardArt {
     let look: HwarangSeasonLook?
     let layers: [(image: CGImage, layer: SeasonPackManifest.Layer)]
 }
+
+
+#if DEBUG && targetEnvironment(simulator)
+import SwiftUI
+
+private final class SeasonPackLocalHost: SeasonPackHost {
+    let languageCode = "ko"
+    let characterID = "white"
+    let buildNumber: Int? = nil
+    let homeCoordinate: (latitude: Double, longitude: Double)? = nil
+    private let date = SeasonPackClock.debugDateFromLaunchArguments() ?? Date()
+    func now() -> Date { date }
+    func sunEvents(on day: Date) -> (sunrise: Date?, sunset: Date?) {
+        let calendar = Calendar.current
+        return (calendar.date(bySettingHour: 7, minute: 0, second: 0, of: day),
+                calendar.date(bySettingHour: 17, minute: 0, second: 0, of: day))
+    }
+    @MainActor func presentAnnouncement(id: String) -> Bool { false }
+    @MainActor func reportDemoState(_ state: SeasonPackDemoState) {}
+}
+
+/// 실제 렌더러를 쓰되 시드 팩만 읽고 계정·기록·서버에는 접속하지 않는 시험 화면.
+struct SeasonPackLocalPreview: View {
+    @State private var center = SeasonPackCenter()
+    @State private var ready = false
+
+    var body: some View {
+        let state = center.houseState()
+        let lit = state?.isLit == true
+        let look = SeasonPackAdapter.look(center: center)
+        VStack(spacing: 18) {
+            Text(ready ? (center.active?.id ?? "inactive") : "loading")
+                .accessibilityIdentifier("seasonActive")
+            Text(lit ? "night" : "day")
+                .accessibilityIdentifier("seasonLighting")
+            GeometryReader { proxy in
+                let origin = CGPoint(x: proxy.size.width / 2, y: proxy.size.height * 0.47)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 24)
+                        .fill(lit ? Color(red: 0.12, green: 0.19, blue: 0.31) : Color(red: 0.84, green: 0.92, blue: 0.94))
+                    SeasonPackHouseView(center: center, size: 168)
+                        .position(origin)
+                    HwarangSceneView(scene: .stroll, sec: 1, width: 138, anchorHeight: 134,
+                                     hatImage: SeasonPackAdapter.hatImage(center: center),
+                                     scarf: look?.scarf, ribbon: look?.ribbon, seasonLook: look, showsBackdrop: false)
+                        .overlay {
+                            SeasonPackCharacterLayersView(layers: center.characterLayers(includeHat: false))
+                                .frame(width: 138, height: 138)
+                        }
+                        .position(x: origin.x, y: origin.y + 132)
+                    SeasonPackOverlay(center: center, homeOrigin: origin)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("seasonScene")
+            Text(center.stage.lyricText ?? " ")
+                .accessibilityIdentifier("seasonLyric")
+            Text(center.stage.lyricText == nil ? "idle" : (center.stage.isAudioPlaying ? "playing" : "silent"))
+                .accessibilityIdentifier("seasonAudio")
+        }
+        .padding(20)
+        .task {
+            let id = UUID().uuidString
+            center.configure(host: SeasonPackLocalHost(), configuration: .init(
+                storeRoot: FileManager.default.temporaryDirectory.appendingPathComponent(id, isDirectory: true),
+                urlForKey: { _ in nil }, defaultsSuite: "season.preview." + id
+            ))
+            await center.reload()
+            ready = true
+        }
+    }
+}
+#endif

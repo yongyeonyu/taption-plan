@@ -147,6 +147,14 @@ async function sweepTasks(s, now) {
   return rows.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
 }
 
+// 앱이 가져간 뒤에는 같은 ID의 본문을 교체할 수 없다. 명령 본문은 계속 봉인된 채로 둔다.
+const fetchedCommand = (meta, name) => meta.readThrough != null && name <= "cmd:" + pad(meta.readThrough);
+function rememberCommands(meta, tags) {
+  if (!tags.length) return;
+  const added = new Set(tags);
+  meta.done = [...(meta.done ?? []).filter((tag) => !added.has(tag)), ...added].slice(-LIMITS.usedCommandIds);
+}
+
 const OPS = {
   // MARK: 푸시 기기 토큰과 보낸 수 (PSH1114A06). 토큰은 Worker가 봉인해 넘긴다.
 
@@ -863,6 +871,7 @@ const OPS = {
     if ((meta.done ?? []).includes(tag) && !items.some(([, c]) => c.tag === tag)) return { ok: false, error: "id_used" };
     // 같은 id는 같은 연결이 보낸 것만 새 값으로 바꾼다(N10). 다른 연결의 id는 덮지 못한다.
     if (items.some(([, c]) => c.tag === tag && c.keyId !== keyId)) return { ok: false, error: "id_conflict" };
+    if (items.some(([name, c]) => c.tag === tag && fetchedCommand(meta, name))) return { ok: false, error: "id_used" };
     // 일반 명령은 꽉 차면 오래된 것을 버리지 않고 새 것을 거절한다(AIP1114A05). 같은 id를 바꾸는 것은 받는다.
     if (!bubble && items.filter(([, c]) => c.tag !== tag && !c.bubble).length >= keep) return { ok: false, error: "queue_full" };
     for (const [name, c] of items) if (c.tag === tag) await s.delete(name);
@@ -871,16 +880,30 @@ const OPS = {
     await s.put("cmd:" + pad(seq), { tag, keyId, source, sealed, receivedAt: now, ...(bubble ? { bubble: true } : {}) });
     items.push(["cmd:" + pad(seq), { receivedAt: now }]);
     items.sort(([a, x], [b, y]) => x.receivedAt - y.receivedAt || a.localeCompare(b));
-    for (const [name] of items.slice(0, Math.max(0, items.length - keep))) await s.delete(name);
+    const evicted = items.slice(0, Math.max(0, items.length - keep));
+    rememberCommands(meta, evicted.filter(([name]) => fetchedCommand(meta, name)).map(([, c]) => c.tag));
+    for (const [name] of evicted) await s.delete(name);
     await s.put("queueMeta", { ...meta, [field]: recent.concat(now), seq });
     return { ok: true, queued: Math.min(items.length, keep), remaining: limit - recent.length - 1 };
   },
 
   async listQueue(s, { now }) {
-    const items = [];
+    const items = [], expired = [];
     for (const [name, c] of await values(s, "cmd:")) {
-      if (c.receivedAt <= now - 7 * DAY_MS) await s.delete(name);
+      if (c.receivedAt <= now - 7 * DAY_MS) expired.push([name, c]);
       else items.push({ name, ...c });
+    }
+    if (items.length || expired.length) {
+      const meta = await s.get("queueMeta");
+      if (meta) {
+        const retired = expired.filter(([name]) => fetchedCommand(meta, name)).map(([, c]) => c.tag);
+        rememberCommands(meta, retired);
+        // 같은 목록을 반복 조회해도 새 명령이 없으면 저장하지 않는다.
+        if (retired.length || (items.length && meta.readThrough !== meta.seq)) {
+          await s.put("queueMeta", { ...meta, readThrough: meta.seq });
+        }
+      }
+      for (const [name] of expired) await s.delete(name);
     }
     items.sort((a, b) => a.receivedAt - b.receivedAt || a.name.localeCompare(b.name));
     return { aiSeen: (await s.get("aiSeen")) ?? null, aiEnded: (await s.get("aiEnded")) ?? null, commands: items.map(({ tag, keyId, source, sealed, receivedAt }) => ({ tag, keyId, source, sealed, receivedAt })) };
@@ -897,7 +920,8 @@ const OPS = {
     // 골라 지운 것(앱이 처리한 것)의 id만 기억한다. 전부 지우기(공유 끄기)는 처리한 것이 아니다(S1).
     if (used.length) {
       const meta = (await s.get("queueMeta")) ?? { sent: [], seq: 0 };
-      await s.put("queueMeta", { ...meta, done: [...(meta.done ?? []).filter((tag) => !remove.has(tag)), ...used].slice(-LIMITS.usedCommandIds) });
+      rememberCommands(meta, used);
+      await s.put("queueMeta", meta);
     }
     return { removed };
   },

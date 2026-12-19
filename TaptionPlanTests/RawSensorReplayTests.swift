@@ -28,20 +28,18 @@ final class RawSensorReplayTests: XCTestCase {
             let pressure = readings.filter { $0.pressureKilopascals != nil }.count
             print("REPLAY day \(formatter.string(from: day.day)) readings=\(readings.count) pressure=\(pressure) travel=\(day.travel.count) places=\(day.places?.count ?? -1) actuals=\(day.actuals?.count ?? -1)")
             for stay in (day.places ?? []).sorted(by: { $0.span.start < $1.span.start }) {
-                print("REPLAY stay \(formatter.string(from: stay.span.start))–\(formatter.string(from: stay.span.end)) key=\(stay.placeKey.prefix(24)) name=\(stay.displayName) confirmed=\(stay.isConfirmed)")
+                print("REPLAY stay \(formatter.string(from: stay.span.start))–\(formatter.string(from: stay.span.end)) confirmed=\(stay.isConfirmed)")
             }
             for actual in (day.actuals ?? []).sorted(by: { $0.startedAt < $1.startedAt }) where actual.source != .healthKit {
                 print("REPLAY actual \(formatter.string(from: actual.startedAt))–\(formatter.string(from: actual.endedAt ?? actual.startedAt)) \(actual.categoryID) src=\(actual.source.rawValue) model=\(actual.modelVersion ?? "-") locked=\(actual.isClassificationLocked ?? false) manual=\(actual.manuallyCorrected)")
             }
             for journey in RailJourneyRecognizer.journeys(readings: readings) {
                 print("REPLAY rail-journey \(formatter.string(from: journey.span.start))–\(formatter.string(from: journey.span.end)) "
-                    + "stations=\(journey.stationNames.joined(separator: ">")) lines=\(journey.route.lineNames.joined(separator: ">"))")
+                    + "stations=\(journey.stationNames.count) lines=\(journey.route.lineNames.count)")
             }
-            for line in RailJourneyRecognizer.rejections(readings: readings) {
-                print("REPLAY rail-reject \(line)")
-            }
+            print("REPLAY rail-reject count=\(RailJourneyRecognizer.rejections(readings: readings).count)")
             // 몸에 지닌 오디오로 본 기기, 그리고 저장된 구간을 새로 판정해 잠금과 합친 뒤 탑승을 얹은 결과(SUB1111A01).
-            print("REPLAY worn-audio \(CarAudioTravelConfirmation.wornAudioNames(in: readings).sorted().joined(separator: ","))")
+            print("REPLAY worn-audio \(CarAudioTravelConfirmation.wornAudioNames(in: readings).count)")
             let dayReadings = CarAudioTravelConfirmation.withoutWornAudio(readings)
             let reclassified = day.travel.map { segment -> TravelSegment in
                 let inside = dayReadings.filter { segment.span.contains($0.timestamp) }
@@ -59,13 +57,13 @@ final class RawSensorReplayTests: XCTestCase {
             let applied = RailJourneyRecognizer.applying(RailJourneyRecognizer.journeys(readings: readings), to: relocked, corrections: [])
             for segment in applied {
                 print("REPLAY applied \(formatter.string(from: segment.span.start))–\(formatter.string(from: segment.span.end)) "
-                    + "\(segment.mode.rawValue) confirmed=\(segment.isConfirmed) evidence=\(segment.evidence.prefix(3).joined(separator: "|"))")
+                    + "\(segment.mode.rawValue) confirmed=\(segment.isConfirmed) evidenceCount=\(segment.evidence.count)")
             }
             // 원본 표본만으로 역 궤적 엔진이 지하철을 새로 찾는지 본다(EXP1029A02 — 자차 출근에 회색 지하철 경로).
             for detected in SubwayTravelSegmentEngine.segments(from: readings) {
                 print("REPLAY detected-subway \(formatter.string(from: detected.span.start))–\(formatter.string(from: detected.span.end)) "
-                    + "conf=\(detected.confidence) route=\(detected.subwayRoute?.stops.map(\.stationName).joined(separator: ">") ?? "-") "
-                    + "evidence=\(detected.evidence.prefix(6).joined(separator: "|"))")
+                    + "conf=\(detected.confidence) route=\(detected.subwayRoute?.stops.count ?? 0) "
+                    + "evidenceCount=\(detected.evidence.count)")
             }
             for segment in day.travel.sorted(by: { $0.span.start < $1.span.start }) {
                 let inside = readings.filter { segment.span.contains($0.timestamp) }
@@ -77,7 +75,7 @@ final class RawSensorReplayTests: XCTestCase {
                 print("REPLAY \(formatter.string(from: segment.span.start))–\(formatter.string(from: segment.span.end)) "
                     + "stored=\(segment.mode.rawValue) fresh=\(fresh.mode.rawValue) altitude=\(Int(altitude.rounded()))m "
                     + "readings=\(inside.count) pressure=\(inside.filter { $0.pressureKilopascals != nil }.count) "
-                    + "evidence=\(fresh.evidence.prefix(4).joined(separator: "|"))")
+                    + "evidenceCount=\(fresh.evidence.count)")
             }
         }
     }
@@ -184,11 +182,11 @@ final class RawSensorReplayTests: XCTestCase {
                 restaurants: places, readings: readings, inside: TimeSpan(start: start, end: end), asOf: end
             )
             for meal in meals {
-                print("REPLAY meal \(formatter.string(from: meal.startedAt))–\(formatter.string(from: meal.endedAt ?? end)) \(meal.title)")
+                print("REPLAY meal \(formatter.string(from: meal.startedAt))–\(formatter.string(from: meal.endedAt ?? end))")
             }
             let carved = RestaurantMealActualEngine.carvingMeals(from: (day.actuals ?? []) + meals, asOf: end)
             for segment in MapHomeTimeRailSegmentEngine.segments(from: carved, travel: day.travel, on: start, asOf: end, calendar: calendar) {
-                print("REPLAY rail \(formatter.string(from: start)) \(segment.startMinute)–\(segment.endMinute) \(segment.categoryID) \(segment.title)")
+                print("REPLAY rail \(formatter.string(from: start)) \(segment.startMinute)–\(segment.endMinute) \(segment.categoryID)")
             }
         }
     }
@@ -215,7 +213,7 @@ final class RawSensorReplayTests: XCTestCase {
             let actuals = day.actuals ?? []
             for stale in actuals where stale.source == .location && stale.categoryID != "eating"
                 && stale.evidence.contains(where: { $0.hasPrefix("자주가는 곳: 식당") }) {
-                print("REPLAY stale-restaurant \(formatter.string(from: stale.startedAt))–\(formatter.string(from: stale.endedAt ?? end)) \(stale.categoryID) \(stale.title) locked=\(stale.isClassificationLocked)")
+                print("REPLAY stale-restaurant \(formatter.string(from: stale.startedAt))–\(formatter.string(from: stale.endedAt ?? end)) \(stale.categoryID) locked=\(stale.isClassificationLocked)")
             }
             let meals = RestaurantMealActualEngine.records(restaurants: places, readings: readings, inside: TimeSpan(start: start, end: end), asOf: end)
             for meal in meals {
@@ -230,7 +228,7 @@ final class RawSensorReplayTests: XCTestCase {
                 )
                 for segment in rail {
                     print("REPLAY rail-\(label) \(formatter.string(from: start).prefix(5)) \(clock(segment.startMinute))–\(clock(segment.endMinute)) "
-                        + "\(segment.categoryID) \(segment.title) walk=\(segment.walkSpans.map { "\(clock($0.lowerBound))-\(clock($0.upperBound))" }.joined(separator: ","))")
+                        + "\(segment.categoryID) walk=\(segment.walkSpans.map { "\(clock($0.lowerBound))-\(clock($0.upperBound))" }.joined(separator: ","))")
                 }
             }
         }
@@ -252,7 +250,7 @@ final class RawSensorReplayTests: XCTestCase {
             guard let first = readings.first?.timestamp, let last = readings.last?.timestamp else { continue }
             let detected = PlaceDetectionEngine().detectStays(readings: readings, knownNames: [:])
             for stay in FrequentPlaceResolutionEngine().applying(places, to: detected, readings: readings) {
-                print("REPLAY stay \(formatter.string(from: stay.span.start))–\(formatter.string(from: stay.span.end)) \(stay.displayName) confirmed=\(stay.isConfirmed)")
+                print("REPLAY stay \(formatter.string(from: stay.span.start))–\(formatter.string(from: stay.span.end)) confirmed=\(stay.isConfirmed)")
             }
             let walking = readings.filter { $0.motion == .walking }.map { TimeSpan(start: $0.timestamp, end: $0.timestamp.addingTimeInterval(30)) }
             for stay in UnobservedStayEngine.stays(readings: readings, footSpans: walking, inside: TimeSpan(start: first, end: last)) {
@@ -333,7 +331,7 @@ final class RawSensorReplayTests: XCTestCase {
                 let rule = merged.first { $0.id == segment.id }?.mode.rawValue ?? "-"
                 if segment.mode != .walking || rule != "walking" {
                     print("RPL hybrid \(formatter.string(from: segment.span.start))–\(formatter.string(from: segment.span.end)) rule=\(rule) final=\(segment.mode.rawValue) "
-                        + "route=\(segment.subwayRoute?.stops.map(\.stationName).joined(separator: ">") ?? "-")")
+                        + "route=\(segment.subwayRoute?.stops.count ?? 0)")
                 }
                 return ["start": formatter.string(from: segment.span.start), "end": formatter.string(from: segment.span.end),
                         "rule": rule, "final": segment.mode.rawValue]
@@ -351,7 +349,7 @@ final class RawSensorReplayTests: XCTestCase {
                 let actualSpan = actual.span(asOf: last)
                 let hmm = majority(actualSpan)
                 return ["start": formatter.string(from: actualSpan.start), "end": formatter.string(from: actualSpan.end),
-                        "category": actual.categoryID, "title": actual.title, "hmm": hmm.mode, "hmmShare": hmm.share]
+                        "category": actual.categoryID, "hmm": hmm.mode, "hmmShare": hmm.share]
             }
             let agreement = total > 0 ? (Double(agree) / Double(total) * 1000).rounded() / 10 : 0
             print("RPL day \(formatter.string(from: day.day)) minutes=\(total) agree=\(agreement)% segments=\(timeline.count) userOwned=\(userOwned.count)")

@@ -209,6 +209,196 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
     }
 
     @MainActor
+    func testPhotoLocationRefreshDiscardsPreviewAndKeepsSensorReadings() async throws {
+        let model = await makeActiveIntegrationModel()
+        let complete = await model.waitForFullHistory()
+        XCTAssertTrue(complete)
+        let day = Calendar.current.startOfDay(for: Date.now.addingTimeInterval(-864000))
+        let span = model.daySpan(containing: day)
+        let point = GeoPoint(latitude: 0, longitude: 0, altitude: 0, horizontalAccuracy: 1, verticalAccuracy: 1)
+        var photo = PhotoMoment(id: "fixture", capturedAt: day.addingTimeInterval(1200), pixelWidth: 2,
+                                pixelHeight: 2, isFavorite: false, isHiddenFromTimeline: false, location: point)
+        model.snapshot.photos = [photo]
+        let first = await model.planDayDataSnapshot(for: day, forceReload: false)
+        XCTAssertTrue(first.isComplete)
+        let original = try XCTUnwrap(first.readings.first { $0.watchWorkoutKind == "사진 위치" })
+        var real = SensorReading(timestamp: day.addingTimeInterval(60))
+        real.gpsAvailable = true
+        real.point = point
+        let replacement = try XCTUnwrap(model.photoBackfillReadings(in: span, existingReadings: [real]).first)
+        let merged = MapHomeRouteReadingsPolicy.merging(existing: [real, original], loaded: [replacement],
+                                                         in: span, replacingPhotoLocations: true)
+        XCTAssertEqual(merged.map(\.id), [real.id, replacement.id])
+        XCTAssertEqual(MapHomeRouteReadingsPolicy.merging(existing: [original], loaded: [real], in: span).count, 2)
+        let revision = model.rawDataRevision(for: day)
+        photo.isFavorite = true
+        model.snapshot.photos = [photo]
+        XCTAssertEqual(model.rawDataRevision(for: day), revision)
+        let stillCached = await model.cachedPlanDayDataSnapshot(for: day)
+        XCTAssertNotNil(stillCached)
+        photo.isHiddenFromTimeline = true
+        model.snapshot.photos = [photo]
+        XCTAssertGreaterThan(model.rawDataRevision(for: day), revision)
+        let cleared = await model.cachedPlanDayDataSnapshot(for: day)
+        XCTAssertNil(cleared)
+        let refreshed = await model.planDayDataSnapshot(for: day, forceReload: false)
+        XCTAssertFalse(refreshed.readings.contains { $0.watchWorkoutKind == "사진 위치" })
+        photo.isHiddenFromTimeline = false
+        model.snapshot.photos = [photo]
+        let beforeMove = model.rawDataRevision(for: day)
+        let next = model.rawDataRevision(for: span.end)
+        photo.capturedAt = span.end
+        model.snapshot.photos = [photo]
+        XCTAssertGreaterThan(model.rawDataRevision(for: day), beforeMove)
+        XCTAssertGreaterThan(model.rawDataRevision(for: span.end), next)
+        XCTAssertFalse(model.hasPhotoLocations(in: span))
+        XCTAssertTrue(model.photoBackfillReadings(in: span, existingReadings: []).isEmpty)
+        XCTAssertEqual(model.photoBackfillReadings(in: model.daySpan(containing: span.end), existingReadings: []).count, 1)
+    }
+
+    @MainActor
+    func testHistoryRoundTripRestoresRailAndPlayback() async throws {
+        let calendar = Calendar.current
+        let day = try XCTUnwrap(calendar.date(byAdding: .day, value: -3, to: calendar.startOfDay(for: .now)))
+        let other = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: day))
+        let start = try XCTUnwrap(calendar.date(bySettingHour: 10, minute: 0, second: 0, of: day))
+        let samples = (0...10).map { index in
+            SensorReading(timestamp: start.addingTimeInterval(Double(index * 60)),
+                          point: GeoPoint(latitude: 1 + Double(index) * 0.0008, longitude: 2,
+                                          altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5))
+        }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let archive = try SensorReadingArchive(fileURL: directory.appendingPathComponent("readings.jsonl"))
+        try await archive.append(samples)
+        var stored = TaptionDataSnapshot.empty
+        stored.settings.locationEnabled = false
+        stored.settings.healthEnabled = false
+        stored.settings.weatherEnabled = false
+        let walk = ActualRecord(planID: nil, title: "시험 산책", categoryID: "exercise", startedAt: start,
+                                endedAt: start.addingTimeInterval(600), source: .appleWatch, createdAt: start)
+        stored.actuals = [walk]
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: stored),
+                             sensorService: AppleSensorDataService(archive: archive), cloudSyncService: nil,
+                             registersHealthBackgroundHandler: false)
+        await model.sceneBecameActive()
+        await waitForInitialForegroundWorkToSettle(model)
+        let ready = await model.waitForFullHistory()
+        XCTAssertTrue(ready)
+        defer { model.selectedDateRefreshTask?.cancel() }
+        var firstRail: [MapHomeTimeRailSegment]?
+        for selected in [day, other, day] {
+            model.selectedDate = selected
+            let result = await model.selectedHistorySnapshot(for: selected)
+            let data = try XCTUnwrap(result)
+            XCTAssertTrue(data.isComplete)
+            XCTAssertEqual(data.day, selected)
+            let rail = MapHomeTimeRailSegmentEngine.segments(from: data.actuals, travel: data.travel, on: selected)
+            let projection = MapHomeWBSPlaybackProjection.make(selectedDate: selected, places: data.places,
+                travel: data.travel, readings: data.readings, calendar: calendar)
+            if selected == other {
+                XCTAssertTrue(data.readings.isEmpty)
+                XCTAssertFalse(rail.contains { $0.sourceIDs.contains(walk.id) })
+                XCTAssertTrue(projection.legs.isEmpty)
+            } else {
+                XCTAssertEqual(data.readings.map(\.id), samples.map(\.id))
+                XCTAssertTrue(rail.contains { $0.sourceIDs.contains(walk.id) && $0.startMinute == 600 && $0.endMinute == 610 })
+                XCTAssertNotNil(projection.frame(at: start.addingTimeInterval(150)))
+                if let firstRail { XCTAssertEqual(rail, firstRail) } else { firstRail = rail }
+            }
+        }
+        // 화면 무효화 신호가 없어도 실제 DB가 바뀌면 직전 하루를 재사용하지 않는다.
+        let extra = SensorReading(timestamp: start.addingTimeInterval(660), point: samples.last?.point)
+        try await archive.append([extra])
+        let expected = (samples + [extra]).map(\.id)
+        var durations: [Double] = []
+        for attempt in 0...30 {
+            let began = ProcessInfo.processInfo.systemUptime
+            let refreshed = await model.planDayDataSnapshot(for: day, forceReload: false,
+                                                            reuseVerifiedHistory: true, refreshRawReadings: true)
+            let elapsed = (ProcessInfo.processInfo.systemUptime - began) * 1000
+            XCTAssertTrue(refreshed.isComplete)
+            XCTAssertEqual(refreshed.readings.map(\.id), expected)
+            if attempt > 0 { durations.append(elapsed) }
+        }
+        print("HISTORY_VERIFIED_12_ROWS_30_READS_P95_MS=\(durations.sorted()[28])")
+    }
+
+    @MainActor
+    func testReadAheadRefreshesHistoryWithAnOlderPreview() async throws {
+        let model = await makeActiveIntegrationModel()
+        let ready = await model.waitForFullHistory()
+        XCTAssertTrue(ready)
+        let day = Calendar.current.startOfDay(for: Date.now.addingTimeInterval(-172800))
+        let initial = await model.planDayDataSnapshot(for: day, forceReload: false)
+        XCTAssertTrue(initial.isComplete)
+        let previous = await model.cachedPlanDayDataSnapshot(for: day)
+        XCTAssertNotNil(previous)
+        model.dayProjectionRevision &+= 1
+        model.selectedDate = day
+        let read = try XCTUnwrap(model.historyReadAhead)
+        let result = await read.task.value
+        XCTAssertEqual(result?.day, day)
+        XCTAssertEqual(result?.sourceRevision, model.dayProjectionRevision)
+        XCTAssertEqual(result?.isComplete, true)
+    }
+
+    @MainActor
+    func testFinishedReadAheadIsConsumedOnceAndInvalidatedOnChange() async throws {
+        let model = await makeActiveIntegrationModel()
+        let ready = await model.waitForFullHistory()
+        XCTAssertTrue(ready)
+        let day = Calendar.current.startOfDay(for: Date.now.addingTimeInterval(-172800))
+        model.selectedDate = day
+        let first = try XCTUnwrap(model.historyReadAhead)
+        _ = await first.task.value
+        let hit = await model.selectedHistorySnapshot(for: day)
+        XCTAssertEqual(hit?.day, day)
+        let duplicate = await model.selectedHistorySnapshot(for: day)
+        XCTAssertNil(duplicate)
+        let other = day.addingTimeInterval(-86400)
+        model.selectedDate = other
+        let second = try XCTUnwrap(model.historyReadAhead)
+        _ = await second.task.value
+        model.dayProjectionRevision &+= 1
+        let stale = await model.selectedHistorySnapshot(for: other)
+        XCTAssertNil(stale)
+        model.selectedDate = day
+        let last = try XCTUnwrap(model.historyReadAhead)
+        _ = await last.task.value
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertNil(model.historyReadAhead)
+    }
+
+    @MainActor
+    func testHistoryReadAheadOnlyFollowsActiveSelection() async throws {
+        let model = await makeActiveIntegrationModel()
+        let today = Calendar.current.startOfDay(for: .now)
+        let first = today.addingTimeInterval(-86400)
+        let second = first.addingTimeInterval(-86400)
+        let ready = await model.waitForFullHistory()
+        XCTAssertTrue(ready)
+        model.selectedDate = first
+        let abandoned = try XCTUnwrap(model.historyReadAhead)
+        model.selectedDate = second
+        XCTAssertTrue(abandoned.task.isCancelled)
+        let current = try XCTUnwrap(model.historyReadAhead)
+        XCTAssertEqual(current.day, Calendar.current.startOfDay(for: second))
+        let result = await model.selectedHistorySnapshot(for: second)
+        XCTAssertEqual(result?.day, current.day)
+        XCTAssertNil(model.historyReadAhead)
+        model.selectedDate = today
+        XCTAssertNil(model.historyReadAhead)
+        model.selectedDate = first
+        let pending = try XCTUnwrap(model.historyReadAhead)
+        await model.sceneEnteredBackground()
+        XCTAssertTrue(pending.task.isCancelled)
+        XCTAssertNil(model.historyReadAhead)
+        model.selectedDate = second
+        XCTAssertNil(model.historyReadAhead)
+    }
+
+    @MainActor
     func testSelectedDateRapidAssignmentsCoalesceToFinalSelectedDay()
         async {
         let model = await makeActiveIntegrationModel()

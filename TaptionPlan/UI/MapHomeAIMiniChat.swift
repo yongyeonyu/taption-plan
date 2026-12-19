@@ -56,14 +56,21 @@ struct MapHomeAIMiniChat: View {
 
     @Environment(\.dismiss) private var dismiss
     /// 쌓인 대화. 열 때 기기에 남긴 것을 읽고, 바뀔 때마다 다시 적는다(MCH1123A01).
-    @State private var lines: [Line] = MapHomeAIMiniChatStore.lines()
+    private static let visitPreview: Bool = {
+        #if DEBUG && targetEnvironment(simulator)
+        ProcessInfo.processInfo.arguments.contains("-visitChatPreview")
+        #else
+        false
+        #endif
+    }()
+    @State private var lines: [Line] = Self.visitPreview ? [] : MapHomeAIMiniChatStore.lines()
     @State private var input = ""
     @State private var isSending = false
     @State private var pending: Pending?
     /// [수정]으로 고치기 전 답의 지출들. 고친 답의 분류가 다르면 오답 노트로 알린다(학습 동의한 때만, Step 5).
     @State private var correctingFrom: [AssistantLearningFeed.Expense]?
     /// 서버를 못 써서 메모로 남길 수 있는 말.
-    @State private var fallbackText: String?
+    @State var fallbackText: String?
     @State private var dictation = MapHomeDictation()
     /// 말로 한 것이 처리되지 않고 곧바로 다시 말한 짝(학습 동의한 때만 오답 노트, AIG1126A01 [28]). `fromVoice`는 지금 보내는 말이 받아쓰기에서 왔는지.
     @State private var voiceRetry = AssistantLearningFeed.VoiceRetry()
@@ -80,19 +87,19 @@ struct MapHomeAIMiniChat: View {
     @State private var recordSearch: String?
     /// 기록 질문에서 기기가 찾은 원본(AIG1126A01 [14]).
     @State private var recordTask: Task<Void, Never>?
-    @State private var visit = MapHomeAIMiniChatStore.lines().last?.visit
+    @State private var visit = Self.visitPreview ? nil : MapHomeAIMiniChatStore.lines().last?.visit
     private var visitDates: Set<String> { visit?.dates ?? [] }
     @State private var recordCards: AssistantRecordResult?
     /// 고른 AI. 빈 값이면 기본 AI(서버 Bedrock/Azure), 아니면 연결 id.
     @AppStorage("miniChatAITarget") private var aiTarget = ""
     @State private var connections: [Connection] = []
     /// 연결 AI에게 맡기고 답을 기다리는 일: 작업 id → 연결 이름. 닫아도 남아 다음에 열 때 답을 이어 보인다(MCH1123A02).
-    @State private var handedOff: [String: String] = MapHomeAIMiniChatStore.handOffs()
+    @State var handedOff: [String: String] = Self.visitPreview ? [:] : MapHomeAIMiniChatStore.handOffs()
     /// 채팅이 열려 있는 동안 맡긴 일을 확인하는 작업. 닫으면 멈춘다.
-    @State private var handOffWatcher: Task<Void, Never>?
+    @State var handOffWatcher: Task<Void, Never>?
     /// 지금 확인 작업의 표. 멈춘 옛 작업이 늦게 끝나며 새 작업 참조를 지우지 않게 한다. (DBG1212A02)
-    @State private var handOffWatcherID: UUID?
-    @State private var day: AssistantActivityDay?
+    @State var handOffWatcherID: UUID?
+    @State var day: AssistantActivityDay?
     /// 첫 서버 AI 사용 동의를 기다리는 말.
     @State private var consentText: String?
     /// 서버 AI를 거절한 사람에게 [서버 AI 켜기] 칩을 보인다.
@@ -125,11 +132,16 @@ struct MapHomeAIMiniChat: View {
         .padding(.top, 14)
         .padding(.bottom, 8)
         .task {
+            if Self.visitPreview {
+                input = initialText ?? ""
+                return
+            }
             await resumeHandOffs()
             await prepare()
         }
         // 열어 둔 채 연결이 돌아오면 맡겨 둔 말을 바로 이어서 처리한다(AIG1126A01 [25]).
         .task {
+            guard !Self.visitPreview else { return }
             for await _ in AssistantNetworkReturn.stream() where !offlineQueue.items().isEmpty {
                 await processOfflineQueue(base: base(), consent: AssistantAIConsent.current())
             }
@@ -144,7 +156,7 @@ struct MapHomeAIMiniChat: View {
             handOffWatcher = nil
             handOffWatcherID = nil
         }
-        .onChange(of: lines) { _, new in MapHomeAIMiniChatStore.saveLines(new) }
+        .onChange(of: lines) { _, new in if !Self.visitPreview { MapHomeAIMiniChatStore.saveLines(new) } }
         .onChange(of: handedOff) { _, new in MapHomeAIMiniChatStore.saveHandOffs(new) }
         .sheet(item: $tripDraft) { draft in
             MapHomeTripImportSheet(model: model, language: language, initialText: draft.text)
@@ -193,7 +205,7 @@ struct MapHomeAIMiniChat: View {
         leaveFallback()
         recordSearch = nil
         recordCards = nil
-        MapHomeAIMiniChatStore.saveLines([])
+        if !Self.visitPreview { MapHomeAIMiniChatStore.saveLines([]) }
         // 설정 파일(AppSettingsFile)은 백그라운드로 갈 때만 적힌다. 그 전에 앱이 꺼지면 지운 대화가 켤 때 되살아나므로 바로 적는다.
         AppSettingsFile.save()
     }
@@ -586,11 +598,12 @@ struct MapHomeAIMiniChat: View {
         dictation.silenceAutoStop = Self.silenceSeconds
     }
 
-    private func say(_ text: String) { lines.append(Line(role: .assistant, text: text, visit: visit)) }
+    func say(_ text: String) { lines.append(Line(role: .assistant, text: text, visit: visit)) }
 
     private func send() {
         let text = trimmed(input)
         guard !text.isEmpty, !isSending else { return }
+        if Self.visitPreview && AssistantRecordQueryEngine.visitKeyword(text) == nil { return }
         if dictation.isListening { dictation.stop() }
         // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
         let voice = fromVoice
@@ -620,7 +633,7 @@ struct MapHomeAIMiniChat: View {
             handOff(text, to: connection)
             return
         }
-        let compact = text.filter { !$0.isWhitespace && !"?!.？".contains($0) }
+        let compact = AssistantRecordQueryEngine.LocalQuestion.compact(text)
         var followUp = compact
         if var context = visit {
             if ["그전에는", "그전엔", "그전은", "그전에는언제"].contains(compact) {
@@ -643,8 +656,7 @@ struct MapHomeAIMiniChat: View {
                 followUp = "그때" + compact.dropFirst("두번째갔을때".count)
             }
             if ["그날사진보여줘", "그날하루재생해줘", "그날재생해줘"].contains(compact) {
-                let selected = AssistantRecordQueryEngine.dayText(model.selectedDate, .current)
-                guard let key = visitDates.contains(selected) ? selected : (visitDates.count == 1 ? visitDates.first : nil),
+                guard let key = context.singleDay(selected: model.selectedDate, calendar: .current),
                       let date = AssistantRecordQueryEngine.VisitContext.date(key, .current) else {
                     say(language.text("여러 날이에요. 달력에서 하루를 선택해 주세요.", "Select one of the visit dates on the calendar."))
                     return
@@ -654,7 +666,9 @@ struct MapHomeAIMiniChat: View {
                 return
             }
         }
-        let localQuestion = AssistantRecordQueryEngine.LocalQuestion.parse(followUp)
+        let request = AssistantRecordQueryEngine.VisitFollowUp(
+            followUp, context: visit, selected: model.selectedDate, calendar: .current)
+        let localQuestion = request.question
         if localQuestion == nil { visit = nil }
         if text.hasPrefix("의미 검색 ") || text.lowercased().hasPrefix("semantic search ") {
             let query = text.split(separator: " ", maxSplits: 2).last.map(String.init) ?? ""
@@ -699,20 +713,30 @@ struct MapHomeAIMiniChat: View {
                         return
                     }
                 } else { visit = nil }
+                let dates = request.dates ?? visitDates
+                if request.dates?.isEmpty == true {
+                    say(language.text("방문 기간 중 어느 날인지 알려 주세요. 월과 일을 함께 적어 주세요.", "Which visit date? Include the month and day."))
+                    return
+                }
                 let needsLedger: Bool
                 if case .related(_, .memo) = localQuestion { needsLedger = false } else { needsLedger = true }
                 guard await recordsReady(needsLedger: needsLedger) else { return }
-                let stayKeyword = (compact.hasPrefix("거기서") || compact.contains("에서")) && needsLedger ? visit?.keyword : nil
-                let result = await AssistantRecordQueryEngine.localResult(localQuestion, dates: visitDates,
+                visit?.remember(request, selected: model.selectedDate, calendar: .current)
+                let stayKeyword = request.duringStay ? visit?.keyword : nil
+                let result = await AssistantRecordQueryEngine.localResult(localQuestion, dates: dates,
                     sources: recordSources(), now: .now, calendar: .current, stayKeyword: stayKeyword)
                 guard !Task.isCancelled else { return }
                 recordCards = result
                 if stayKeyword != nil && result.isEmpty {
+                    if !needsLedger {
+                        say(language.text("확인된 체류 시간에 작성한 메모를 찾지 못했어요. ‘그때 메모 보여줘’로 방문일 전체를 확인할 수 있어요.", "No notes found during confirmed stays. Ask for notes from the full visit dates instead."))
+                        return
+                    }
                     say(language.text("확인된 체류 시간에 맞는 결제를 찾지 못했어요. ‘그때 얼마 썼어?’로 방문일 전체를 확인할 수 있어요.", "No matching payments during confirmed stays. Ask for the full visit dates instead."))
                     return
                 }
-                let range = [visitDates.min(), visitDates.max()].compactMap { $0 }
-                let prefix = range.isEmpty ? "" : (visitDates.count == 1 ? range[0] : range.joined(separator: " ~ ")) + (stayKeyword == nil ? language.text(" 날짜 기준 · ", " by date · ") : language.text(" 체류 시각 기준 · ", " during stays · "))
+                let range = [dates.min(), dates.max()].compactMap { $0 }
+                let prefix = range.isEmpty ? "" : (dates.count == 1 ? range[0] : range.joined(separator: " ~ ")) + (stayKeyword == nil ? language.text(" 날짜 기준 · ", " by date · ") : language.text(" 체류 시각 기준 · ", " during stays · "))
                 say(prefix + AssistantRecordQueryEngine.sentence(result, query: .init(kind: result.kind), language: language, calendar: .current))
             }
             return
@@ -888,27 +912,6 @@ struct MapHomeAIMiniChat: View {
         return context
     }
 
-    /// 불완전한 이력으로 ‘없음’을 답하거나 서버 색인을 지우지 않는다.
-    private func recordsReady(needsLedger: Bool) async -> Bool {
-        let loaded = await model.waitForFullHistory()
-        if loaded && needsLedger { await LedgerBook.shared.load() }
-        guard !Task.isCancelled else { return false }
-        let ledger = LedgerBook.shared
-        guard loaded, !needsLedger || (ledger.isLoaded && ledger.unreadable[LedgerBook.entryKind] == nil && ledger.unreadable[LedgerTrip.kind] == nil) else {
-            say(language.text("기록을 모두 읽지 못했어요. 잠시 후 다시 물어봐 주세요.", "Some records could not be loaded. Please try again."))
-            return false
-        }
-        return true
-    }
-
-    /// 기록 질문을 기기에서 찾을 자료. 기간 제한 없이 앱이 가진 전체.
-    private func recordSources() -> AssistantRecordQueryEngine.Sources {
-        let snapshot = model.snapshot
-        return .init(sealedDays: Array(model.sealedDays.values), stays: snapshot.places, plans: snapshot.plans,
-                     calendarEvents: snapshot.calendarEvents, memos: snapshot.memos, ledger: LedgerBook.shared.entries,
-                     trips: snapshot.settings.travelTrips ?? [], ledgerTrips: LedgerBook.shared.trips)
-    }
-
     private func answerVisitDates(_ keyword: String, display: Bool = true) async {
         visit = nil
         let calendar = Calendar.current
@@ -926,7 +929,7 @@ struct MapHomeAIMiniChat: View {
         found = AssistantRecordQueryEngine.visitCards(found, anchor: anchor, calendar: calendar)
         recordSearch = keyword
         recordCards = found
-        let reply = AssistantRecordQueryEngine.sentence(found, query: query, language: language, calendar: calendar, now: now)
+        let reply = AssistantRecordQueryEngine.sentence(found, query: query, language: language, calendar: calendar, now: now, summarizeVisit: true)
         if incomplete && found.isEmpty {
             say(language.text("일부 경로를 읽지 못해 방문 여부를 확인할 수 없어요.", "Some routes were unavailable, so I cannot verify this visit."))
         } else if incomplete {
@@ -993,7 +996,7 @@ struct MapHomeAIMiniChat: View {
         PlanAnalytics.perf(operation, milliseconds: ms, outcome: ok ? .ok : .fail)
     }
 
-    private func base() -> AssistantConverse.Context {
+    func base() -> AssistantConverse.Context {
         var base = AssistantConverse.Context.now(language: language == .english ? "en" : "ko")
         base.categories = categoryNames
         return base
@@ -1100,14 +1103,17 @@ struct MapHomeAIMiniChat: View {
         } else {
             foundPlaces = nil
         }
+        let protectedEdit = batch.commands.contains {
+            AssistantLiveSync.shared.protection(for: $0.action, plans: model.snapshot.plans) != .allow
+        }
         switch result.execution {
-        case .auto where !batch.commands.isEmpty && result.draftTripJSON == nil:
+        case .auto where !protectedEdit && !batch.commands.isEmpty && result.draftTripJSON == nil:
             let notice = await applied(batch)
             say(notice ?? (result.reply.isEmpty ? language.text("넣었어요.", "Done.") : result.reply))
         case .none:
             say(result.reply.isEmpty ? language.text("알겠어요.", "Got it.") : result.reply)
         default:
-            let question = result.confirmText ?? result.reply
+            let question = protectedEdit ? language.text("직접 편집한 여행 일정이 있어요. 편집을 마친 뒤 AI 변경을 반영할까요?", "You edited this trip. Apply the AI changes after editing?") : (result.confirmText ?? result.reply)
             say(question.isEmpty ? language.text("이대로 넣을까요?", "Add this?") : question)
             pending = Pending(original: original, question: question, batch: batch, draftTrip: result.draftTripJSON)
         }
@@ -1116,22 +1122,25 @@ struct MapHomeAIMiniChat: View {
     private func apply(_ pending: Pending) {
         self.pending = nil
         Task { @MainActor in
-            say(await applied(pending.batch) ?? language.text("지금은 반영할 수 없어요. 잠시 뒤 다시 해 주세요.", "Can't apply right now. Try again shortly."))
+            say(await applied(pending.batch, confirmed: true) ?? language.text("지금은 반영할 수 없어요. 잠시 뒤 다시 해 주세요.", "Can't apply right now. Try again shortly."))
             if let trip = pending.draftTrip { tripDraft = TripDraft(text: trip) }
         }
     }
 
     /// 「AI가 한 일」에 남겨 하나씩 되돌릴 수 있게 장부를 쓴다. 큐에서 온 명령이 아니므로 서버 결과 보내기에서는 뺀다.
-    private func applied(_ batch: AssistantCommandBatch) async -> String? {
+    private func applied(_ batch: AssistantCommandBatch, confirmed: Bool = false) async -> String? {
         guard !batch.commands.isEmpty else { return nil }
         let journal = AssistantCommandJournal(defaults: .standard)
-        let outcome = await model.applyAssistantCommands(batch, journal: journal)
+        let outcome = await model.applyAssistantCommands(batch, journal: journal, confirmed: confirmed)
         journal.delivered(batch.commands.map(\.id))
+        if let outcome, outcome.results.count < batch.commands.count {
+            return language.text("편집 중인 일정은 반영하지 않았어요. 편집 후 다시 요청해 주세요.", "Items being edited were skipped. Try again after editing.")
+        }
         return outcome?.notice(language)
     }
 
     /// 서버를 못 쓸 때: 하던 말을 메모로 남길 수 있게 한다(기기 안 처리).
-    private func offerMemo(_ text: String, because failure: AssistantCommandGateway.Failure) {
+    func offerMemo(_ text: String, because failure: AssistantCommandGateway.Failure) {
         fallbackText = text
         say(message(for: failure) + " " + language.text("메모로 남겨 둘까요?", "Save it as a memo?"))
     }
@@ -1179,124 +1188,5 @@ struct MapHomeAIMiniChat: View {
         onWriteMemo()
     }
 
-    // MARK: 연결 AI에게 맡기기
 
-    /// 서버에 등록된 연결 중 수정 가능하고 만료되지 않은 것. 이름은 기기 이름표 → AI 이름 → OAuth 앱 이름 순.
-    static func loadConnections(now: Date = .now) async -> [Connection] {
-        guard let keys = await TripRelay.scopedKeys() else { return [] }
-        return connections(from: keys, now: now) { AssistantConnectionName.name(keyID: $0.id, source: $0.source) ?? $0.client }
-    }
-
-    static func connections(from keys: [AssistantScopedKey], now: Date, name: (AssistantScopedKey) -> String?) -> [Connection] {
-        keys.filter { $0.scope == .write && ($0.expiresAt.map { $0 > now } ?? true) }
-            .map { Connection(id: $0.id, name: name($0).flatMap { $0.isEmpty ? nil : String($0.prefix(20)) } ?? "AI \($0.id.prefix(4))") }
-    }
-
-    /// 말과 문맥(오늘 날짜·장소 이름·최근 활동·일정·메모·날씨, 좌표 없음)을 고른 연결의 작업 큐에 넣는다.
-    private func handOff(_ text: String, to connection: Connection) {
-        fallbackText = nil
-        var context = MapHomeAICommandContext.make(day: day, base: base(), timeZone: .current, now: .now)
-        context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: .now)
-        let id = UUID().uuidString
-        guard AITaskQueue.enqueue(.miniChat, text: text, day: model.selectedDate, context: MapHomeAICommandContext.taskContext(context), target: connection.id, id: id) else {
-            offerMemo(text, because: .notConnected)
-            return
-        }
-        handedOff[id] = connection.name
-        // 연결 AI는 서버 큐를 주기적으로 가져가서 바로 답하지 않는다(대표 지시 2026-11-23, MCH1123A03).
-        say(language.text("\(connection.name)에게 보냈어요. 확인하고 반영하면 여기서 알려 드릴게요. (최대 5분 정도 걸릴 수 있어요)",
-                          "Sent to \(connection.name). I'll tell you here when it's done. (May take up to 5 minutes)"))
-        startWatchingHandOffs()
-    }
-
-    /// 열 때(MCH1123A02): 닫혀 있는 동안 끝난 맡긴 일의 답을 바로 채팅에 보이고, 남은 일이 있으면 계속 확인한다.
-    private func resumeHandOffs() async {
-        guard !handedOff.isEmpty else { return }
-        await checkHandOffs()
-        if !handedOff.isEmpty { startWatchingHandOffs() }
-    }
-
-    private func startWatchingHandOffs() {
-        guard handOffWatcher == nil else { return }
-        let id = UUID()
-        handOffWatcherID = id
-        handOffWatcher = Task {
-            await watchHandOffs()
-            // 지금 작업일 때만 참조를 비운다. (DBG1212A02)
-            guard handOffWatcherID == id else { return }
-            handOffWatcher = nil
-            handOffWatcherID = nil
-        }
-    }
-
-    /// 채팅이 열려 있는 동안 맡긴 일이 모두 끝날 때까지 8초마다 확인한다. 닫으면 멈추고, 다음에 열 때 이어 확인한다.
-    private func watchHandOffs() async {
-        while !handedOff.isEmpty, !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(Self.handOffInterval))
-            guard !Task.isCancelled else { return }
-            await checkHandOffs()
-        }
-    }
-
-    static let handOffInterval: TimeInterval = 8
-
-    /// 서버 작업 목록을 한 번 읽어 끝난 일의 답을 채팅에 더하고 기다림에서 뺀다.
-    private func checkHandOffs() async {
-        guard !handedOff.isEmpty, let tasks = await AITaskQueue.refresh() else { return }
-        let resolved = MapHomeAIMiniChatStore.resolve(tasks, handOffs: handedOff, language: language)
-        handedOff = resolved.remaining
-        resolved.messages.forEach(say)
-    }
-
-    private func message(for failure: AssistantCommandGateway.Failure) -> String {
-        switch failure {
-        case .notConnected: language.text("AI 연결이 아직 없어요.", "No AI connection yet.")
-        case .quotaExceeded, .lifetimeExceeded, .proRequired, .budgetPaused:
-            ServerAIQuotaText.failure(failure, language: language, weekly: AssistantQuotaStore.shared.load()?.quota.isWeekly == true) ?? ""
-        case .unavailable: language.text("서버 AI가 아직 켜져 있지 않아요.", "The server AI isn't on yet.")
-        case .limited: language.text("AI가 바빠요.", "The AI is busy.")
-        case .duplicate: language.text("이미 보낸 말이에요.", "Already sent.")
-        case .rejected: language.text("너무 길어요. 짧게 나눠 말해 주세요.", "Too long. Please say it in shorter parts.")
-        case .network: language.text("인터넷 연결을 확인해 주세요.", "Check your internet connection.")
-        case .timeout: language.text("AI 답이 늦어지고 있어요.", "The AI is taking too long.")
-        case .server: language.text("AI가 답하지 못했어요.", "The AI couldn't answer.")
-        }
-    }
-}
-
-
-extension AppModel {
-    func localVisitMatches(_ keyword: String, anchor: Date, now: Date, calendar: Calendar) async -> (AssistantRecordResult, Bool) {
-        let query = AssistantRecordQuery(kind: .activity, keyword: keyword)
-        // 계획만으로 방문을 확정하지 않는다.
-        let sources = AssistantRecordQueryEngine.Sources(sealedDays: Array(self.sealedDays.values), stays: self.snapshot.places)
-        let searched = await AssistantRecordQueryEngine.searchInBackground(
-            record: query, text: keyword, sources: sources, now: now, calendar: calendar, limit: Int.max)
-        var indexed = searched.sources
-        var found = searched.found
-        var incomplete = false
-        if let store = self.daySealStore {
-            do {
-                let covered = Set(indexed.routeDays.map { calendar.startOfDay(for: $0.dayStart) })
-                indexed.routeDays += try await StayRegionIndex.historicalHits(store: store, covered: covered,
-                    keyword: keyword, now: now, calendar: calendar)
-            } catch { incomplete = true }
-        }
-        let minuteHits = indexed.routeDays.count
-        if minuteHits != searched.sources.routeDays.count {
-            found = await AssistantRecordQueryEngine.visitResult(query, sources: indexed, now: now, calendar: calendar)
-        }
-        for date in AssistantRecordQueryEngine.missingVisitDays(around: anchor, found: found, now: now, calendar: calendar) {
-            guard !Task.isCancelled else { return (found, true) }
-            let raw = await self.routeReadingsForRange(in: self.daySpan(containing: date))
-            if !raw.isComplete { incomplete = true }
-            if let hit = await StayRegionIndex.routeHit(raw.readings, day: date, keyword: keyword, calendar: calendar) {
-                indexed.routeDays.append(hit)
-            }
-        }
-        if indexed.routeDays.count != minuteHits {
-            found = await AssistantRecordQueryEngine.visitResult(query, sources: indexed, now: now, calendar: calendar)
-        }
-        return (found, incomplete)
-    }
 }

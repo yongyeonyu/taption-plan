@@ -408,7 +408,7 @@ enum LedgerTripSettlementShare {
         language: MapHomeLanguage
     ) -> String {
         let missingNote: String? = missingRateCount > 0
-            ? language.text("환율을 몰라 빠진 지출 \(missingRateCount)건", "\(missingRateCount) expenses missing exchange rate")
+            ? language.text("환율 미확인 기록 \(missingRateCount)건", "\(missingRateCount) entries missing exchange rate")
             : nil
         let labels = LedgerSettlementShareText.Labels(
             titleSuffix: language.text("정산", "Settle up"),
@@ -486,7 +486,7 @@ struct LedgerTripSettlementCard: View {
             if missingRateCount > 0 {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.tpDanger)
-                    Text(language.text("환율을 몰라 빠진 지출 \(missingRateCount)건", "\(missingRateCount) expenses missing exchange rate"))
+                    Text(language.text("환율 미확인 기록 \(missingRateCount)건", "\(missingRateCount) entries missing exchange rate"))
                         .font(.taptionFixed(size: 12))
                         .foregroundStyle(Color.tpDanger)
                 }

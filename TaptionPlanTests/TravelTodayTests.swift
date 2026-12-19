@@ -243,6 +243,24 @@ final class TravelTodayTests: XCTestCase {
     }
 
     @MainActor
+    func testReplanUsesTransitAndKeepsTravelDetailsPrivate() throws {
+        var booking = block("fixed", 780, 820)
+        booking.tripStatus = .booked
+        var finished = block("late", 690, 750)
+        finished.status = .late
+        let trip = try XCTUnwrap(TravelReplanRequest(blocks: [booking, finished, block("first", 720, 750)],
+            now: 720, travelMinutes: ["first>fixed": 20]))
+        XCTAssertEqual(trip.context(delay: 15), ["from": "12:00", "remaining": "2", "delayMinutes": "15"])
+        XCTAssertEqual(trip.conflict(delay: 15)?.shortage, 5)
+        XCTAssertEqual(trip.conflict(delay: 15)?.minute, 780)
+        XCTAssertNil(trip.conflict(delay: 10))
+        let prompt = trip.prompt(delay: 15, language: .korean)
+        XCTAssertTrue(prompt.contains("이동 20분"))
+        XCTAssertFalse(prompt.contains("fixed"))
+        XCTAssertFalse(prompt.contains("first"))
+        XCTAssertNil(TravelReplanRequest(blocks: [finished], now: 720))
+    }
+
     func testReplanKeepsReservationsAndOmitsPrivateContent() throws {
         var fixed = block("private", 720, 750)
         fixed.tripStatus = .booked

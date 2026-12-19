@@ -76,22 +76,30 @@ struct AddExpenseIntent: AppIntent {
     static let description = IntentDescription("방금 쓴 돈을 가계부에 넣어요. 예: 커피 4500원")
     static let openAppWhenRun = false
 
-    @Parameter(title: "금액(원)")
+    @Parameter(title: "금액(원)", default: 0)
     var amount: Double
 
     @Parameter(title: "내용")
     var title: String
 
+    static func makeEntry(amount: Double, title: String, at date: Date) -> LedgerEntry? {
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if amount > 0, amount <= 1e10, !name.isEmpty {
+            return LedgerEntry(occurredAt: date, amount: amount, category: LedgerCategory.guess(name), title: String(name.prefix(60)), source: .manual)
+        } else if amount == 0, case .found(let draft) = LedgerSpokenExpense.parse(name), draft.kind == .expense {
+            return LedgerEntry(occurredAt: date, amount: draft.amount, currency: draft.currency,
+                               category: LedgerCategory.guess(draft.title), title: draft.title, source: .manual)
+        }
+        return nil
+    }
+
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let language = MapHomeLanguage.current
-        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard amount > 0, amount <= 1e10, !name.isEmpty else {
-            return .result(dialog: IntentDialog(stringLiteral: language.text("금액과 내용을 알려 주세요.", "Tell me the amount and what it was for.")))
+        guard let entry = Self.makeEntry(amount: amount, title: title, at: .now) else {
+            return .result(dialog: IntentDialog(stringLiteral: language.text("금액과 내용을 알려 주세요. 예: 커피 사천오백 원.", "Tell me one payment and its amount.")))
         }
-        let saved = await LedgerBook.shared.save(LedgerEntry(
-            occurredAt: .now, amount: amount, category: LedgerCategory.guess(name), title: String(name.prefix(60)), source: .manual
-        ))
+        let saved = await LedgerBook.shared.save(entry)
         let money = LedgerMoney.text(saved.amount, currency: saved.currency, language: language)
         return .result(dialog: IntentDialog(stringLiteral: language.text("\(saved.title) \(money)을 가계부에 넣었어요.", "Added \(saved.title) \(money) to the ledger.")))
     }

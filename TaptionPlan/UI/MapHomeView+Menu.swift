@@ -1056,11 +1056,18 @@ extension MapHomeView {
                     displayDropdownRow(
                         "map.fill",
                         language.text("지도 스타일", "Map style"),
-                        mapStyleTitle(model.settings.mapDisplayStyle)
+                        mapStyleTitle(model.settings.mapDisplayStyle == .googleStandard && !GoogleMapAvailability.isAvailable
+                                      ? .standard : model.settings.mapDisplayStyle)
                     )
                 }
                 .taptionMenuHitLayout(visualHeight: Self.displayDropdownRowHeight)
                 .accessibilityLabel(language.text("지도 스타일 선택", "Choose map style"))
+                if model.settings.mapDisplayStyle == .googleStandard && !GoogleMapAvailability.isAvailable {
+                    Text("\(mapStyleTitle(.googleStandard)) · \(language.text("연결 상태를 다시 확인해 주세요.", "Check your connection."))")
+                        .font(.footnote)
+                        .foregroundStyle(Color.tpSecondary)
+                        .padding(.horizontal, 12)
+                }
 
                 // 안개 탐험은 지도 스타일 바로 아래에 둔다(대표 지시, ARC1030A11).
                 Menu {

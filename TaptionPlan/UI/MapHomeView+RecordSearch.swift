@@ -271,6 +271,17 @@ final class RecordDayFocus {
     var retention = AssistantRetention.oneDay
     var revision = UUID()
 
+    enum RouteReadiness: Equatable { case waiting, available, failed }
+
+    static func routeReadiness(day: Date, state: MapHomeRouteReadingsLoadState, completeDay: Date?,
+                               isPreview: Bool, preparing: Bool) -> RouteReadiness {
+        guard state.isResolved(for: day) else { return .waiting }
+        guard state.isLoaded(for: day) else { return .failed }
+        guard let completeDay, Calendar.autoupdatingCurrent.isDate(completeDay, inSameDayAs: day),
+              !isPreview, !preparing else { return .waiting }
+        return .available
+    }
+
     func clear() {
         revision = UUID()
         day = nil
@@ -292,9 +303,27 @@ extension MapHomeView {
         model.selectedDate = day
         recordFocus.day = day
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
+            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
             @MainActor func ready() -> Bool {
-                recordFocus.revision == revision && model.selectedDate == day && !model.isAppLocked && scenePhase == .active
+                !Task.isCancelled && recordFocus.revision == revision && model.selectedDate == day &&
+                    !model.isAppLocked && scenePhase == .active
+            }
+            @MainActor func waitForRoute() async -> Bool {
+                let deadline = ContinuousClock.now + .seconds(15)
+                while ready() {
+                    let snapshot = currentDayDataSnapshot
+                    let status = RecordDayFocus.routeReadiness(day: day, state: routeReadingsLoadState,
+                        completeDay: snapshot?.isComplete == true ? snapshot?.day : nil,
+                        isPreview: dayDataIsPreview, preparing: routeReadingsPreparationTask != nil)
+                    if status == .available { return true }
+                    if status == .failed || ContinuousClock.now >= deadline {
+                        recordFocus.notice = language.text("이날의 기록을 모두 읽지 못했어요. 다시 시도해 주세요.",
+                                                           "Could not load the full day. Please try again.")
+                        return false
+                    }
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return false }
+                }
+                return false
             }
             guard ready() else { return }
             switch mode {
@@ -310,20 +339,19 @@ extension MapHomeView {
                 if let photo = browsablePhotos.first(where: { Calendar.current.isDate($0.capturedAt, inSameDayAs: day) }) {
                     photoBrowserSelection = MapHomePhotoBrowserSelection(startID: photo.id)
                 } else { recordFocus.notice = language.text("볼 수 있는 사진·영상이 없어요.", "No accessible media.") }
-            case .playback: startDayPlayback()
+            case .playback:
+                guard await waitForRoute(), ready() else { return }
+                startDayPlayback()
             case .video:
                 await loadPhotoMoments(asksPermission: false)
-                guard ready() else { return }
+                guard await waitForRoute(), ready() else { return }
+                isRecordDayVideo = true
                 isPlaybackVideoPresented = true
             case .map, .expenses:
                 recordFocus.receipt = mode == .expenses
-                for _ in 0..<100 {
-                    guard ready() else { return }
-                    if routeReadingsLoadState.isResolved(for: day), routeReadingsPreparationTask == nil { break }
-                    try? await Task.sleep(for: .milliseconds(100))
-                }
-                guard ready(), routeReadingsLoadState.isLoaded(for: day), mapRouteFitRegion != nil else {
-                    if ready() { recordFocus.notice = language.text("표시할 경로를 확인하지 못했어요.", "Route unavailable.") }
+                guard await waitForRoute(), ready() else { return }
+                guard mapRouteFitRegion != nil else {
+                    recordFocus.notice = language.text("표시할 경로를 확인하지 못했어요.", "Route unavailable.")
                     return
                 }
                 fitMapToRoutes()
@@ -395,8 +423,10 @@ struct RecordDayPanel: View {
                         let level = focus.level, retention = focus.retention, revision = focus.revision
                         Task {
                             guard focus.revision == revision, focus.day == day else { return }
-                            let sent = await AssistantActivitySync.shareRequestedDay(day, model: model, level: level, retention: retention)
-                            guard focus.revision == revision else { return }
+                            let sent = await AssistantActivitySync.shareRequestedDay(day, model: model, level: level, retention: retention) {
+                                focus.revision == revision && focus.day == day
+                            }
+                            guard focus.revision == revision, focus.day == day, model.isSceneActive, !model.isAppLocked else { return }
                             focus.notice = sent ? language.text("공유했어요.", "Shared.") : language.text("공유하지 못했어요.", "Could not share.")
                         }
                     }

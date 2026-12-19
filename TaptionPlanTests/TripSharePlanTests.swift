@@ -132,6 +132,103 @@ final class TripSharePlanTests: XCTestCase {
 
     // MARK: 넣기·고치기·옮기기·지우기가 오간다
 
+    func testRoomRevisionRejectsNewIDAfterLongTripChange() async throws {
+        let shared = try await share()
+        let session = try XCTUnwrap(store.session(tripID: shared.tripID))
+        try await session.catchUp()
+        let before = await session.view()
+        let long = SharePlanContent(day: "2031-10-01", start: 540, end: 4_300, title: "여러 날 이동")
+        let peerID = ShareIdentifiers.itemID()
+        _ = try await shared.other.write([.create(id: peerID, content: .plan(long), group: nil)])
+        let id = ShareIdentifiers.itemID()
+        let edit = ShareEdit.create(id: id, content: .plan(SharePlanContent(day: "2031-10-03", start: 540, end: 600, title: "후보")), group: nil)
+        let outcome = try await session.write([edit], expectedRoomRev: before.rev)
+        XCTAssertEqual(outcome, .conflict([]))
+        try await session.catchUp()
+        let latest = await session.view()
+        XCTAssertGreaterThan(latest.rev, before.rev)
+        XCTAssertTrue(latest.items.contains { $0.id == peerID })
+        XCTAssertFalse(latest.items.contains { $0.id == id })
+    }
+
+    func testPackGuardsPreviousLocalDayAcrossMonthBoundary() async throws {
+        let shared = try await share()
+        let previous = try XCTUnwrap(store.groupName(tripID: shared.tripID, day: "2031-09-30"))
+        let current = try XCTUnwrap(store.groupName(tripID: shared.tripID, day: "2031-10-01"))
+        let pack = TripPackPlacement(kind: "sight", title: "가상 장소", place: .init(name: "가상 장소", latitude: 1.25, longitude: 2.5),
+                                     note: "", source: "pack", packID: "fixture.v2", city: "fixture", itemID: "secret-local-id", externalLink: nil)
+        func insert(_ start: String, _ end: String) async -> String? {
+            await TripSharePlanEditor.addItem(model: shared.model, tripID: shared.tripID, kind: .sight, title: pack.title,
+                start: stamp(start), end: stamp(end), offsetSeconds: 32_400, place: pack.place, pack: pack)
+        }
+        try await shared.other.lock(groups: [previous])
+        let locked = await insert("2031-09-30T15:00:00Z", "2031-09-30T16:00:00Z")
+        XCTAssertNil(locked)
+        let night = SharePlanContent(day: "2031-09-30", start: 1380, end: 1470, startOffset: 540, endOffset: 540, title: "야간 이동")
+        _ = try await shared.other.write([.create(id: ShareIdentifiers.itemID(), content: .plan(night), group: previous)])
+        try await shared.other.unlock(groups: [previous])
+        let overlap = await insert("2031-09-30T15:00:00Z", "2031-09-30T16:00:00Z")
+        XCTAssertNil(overlap)
+        let adjacent = await insert("2031-09-30T15:30:00Z", "2031-09-30T16:30:00Z")
+        XCTAssertNotNil(adjacent)
+        try await shared.other.lock(groups: [previous, current])
+        try await shared.other.unlock(groups: [previous, current])
+        try await shared.other.catchUp()
+        let view = await shared.other.view()
+        XCTAssertEqual(view.items(of: .plan).count, 2)
+    }
+
+    func testPackRechecksPeerSlotAndReleasesDayLock() async throws {
+        let shared = try await share()
+        let group = try XCTUnwrap(store.groupName(tripID: shared.tripID, day: "2031-10-01"))
+        let peer = SharePlanContent(day: "2031-10-01", start: 570, end: 630, startOffset: 540, endOffset: 540, title: "동행 일정")
+        _ = try await shared.other.write([.create(id: ShareIdentifiers.itemID(), content: .plan(peer), group: group)])
+        let pack = TripPackPlacement(kind: "sight", title: "가상 장소", place: .init(name: "가상 장소", latitude: 1.25, longitude: 2.5),
+                                     note: "", source: "pack", packID: "fixture.v2", city: "fixture", itemID: "secret-local-id", externalLink: nil)
+        func insert(_ start: String, _ end: String) async -> String? {
+            await TripSharePlanEditor.addItem(model: shared.model, tripID: shared.tripID, kind: .sight, title: pack.title,
+                start: stamp(start), end: stamp(end), offsetSeconds: 32_400, place: pack.place, pack: pack)
+        }
+        let rejected = await insert("2031-10-01T01:00:00Z", "2031-10-01T02:00:00Z")
+        XCTAssertNil(rejected)
+        try await shared.other.lock(groups: [group])
+        try await shared.other.unlock(groups: [group])
+        let adjacent = await insert("2031-10-01T01:30:00Z", "2031-10-01T02:30:00Z")
+        XCTAssertNotNil(adjacent)
+        try await shared.other.catchUp()
+        let view = await shared.other.view()
+        XCTAssertEqual(view.items(of: .plan).count, 2)
+        let id = try XCTUnwrap(adjacent)
+        var local = try XCTUnwrap(item(shared.model, id))
+        XCTAssertTrue(TripSharePlanEditor.packOverlaps(local, view: view, existing: [local]))
+        var stay = TravelStayFields(stayName: "가상 숙소", checkIn: "2031-10-01", checkOut: "2031-10-02", nights: 1)
+        stay.status = "cancelled"
+        local.stay = stay
+        XCTAssertFalse(TripSharePlanEditor.packOverlaps(local, view: view, existing: [local]))
+    }
+
+    func testPackReferenceRemainsLocalAcrossSharedEdits() async throws {
+        let shared = try await share()
+        let pack = TripPackPlacement(kind: "sight", title: "가상 장소", place: .init(name: "가상 장소", latitude: 1.25, longitude: 2.5),
+                                     note: "", source: "pack", packID: "fixture.v2", city: "fixture", itemID: "secret-local-id", externalLink: nil)
+        let added = await TripSharePlanEditor.addItem(model: shared.model, tripID: shared.tripID, kind: .sight, title: pack.title,
+            start: stamp("2031-10-01T01:00:00Z"), end: stamp("2031-10-01T02:00:00Z"), offsetSeconds: 32_400, place: pack.place, pack: pack)
+        let id = try XCTUnwrap(added)
+        XCTAssertEqual(item(shared.model, id)?.packRef, pack.reference)
+        await eventually("공유 일정 수신") { await shared.other.item(id) != nil }
+        let received = await shared.other.item(id)
+        let json = try XCTUnwrap(received?.json)
+        XCTAssertFalse(json.contains(pack.itemID) || json.contains("1.25") || json.contains("2.5"))
+        let original = await plan(shared.other, id)
+        var edited = try XCTUnwrap(original)
+        edited.title = "수정한 제목"
+        try await shared.other.lock(items: [id])
+        _ = try await shared.other.write([.update(id: id, content: .plan(edited))])
+        try await shared.other.unlock(items: [id])
+        await eventually("공유 변경 수신") { self.item(shared.model, id)?.title == "수정한 제목" }
+        XCTAssertEqual(item(shared.model, id)?.packRef, pack.reference)
+    }
+
     func testAddUpdateMoveAndDeleteTravelBothWays() async throws {
         let shared = try await share()
         let model = shared.model, other = shared.other

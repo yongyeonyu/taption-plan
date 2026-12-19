@@ -8,6 +8,7 @@
 //   (다른 사이트의 스크립트는 사용자 머리글을 붙이면 사전 요청이 필요한데 이 서버는 CORS에 답하지 않는다).
 // - 올리는 길은 기존과 같다: `npx wrangler r2 object put … --remote --config <wrangler.local.toml>`. 비밀값은 다루지 않는다(wrangler 로그인 그대로).
 // - 공지 검사·합치기는 `server/trip-relay/scripts/announce.mjs`, 팩 묶기는 `scripts/season-pack/build_bpack.py`를 그대로 부른다.
+import { catalogKey, inspectTripPacks, publishTripPacks } from "./trip-packs.mjs";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -421,6 +422,7 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
   const logs = [];
   let busy = null;
   const log = (line) => { if (!line) return; for (const part of String(line).split("\n")) logs.push(`${now().toLocaleTimeString("ko-KR", { hour12: false })} ${part}`); while (logs.length > 400) logs.shift(); };
+  let tripBuild;
   const builds = new Map();
   let lastReset = null;
   let usageCache = null; // { at, value } — 서버의 운영자 길을 60초에 한 번만 부른다(「새로 읽기」는 바로 다시 읽는다)
@@ -543,6 +545,32 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       await upload({ config, dryRun, log }, ANNOUNCE_KEY, file, "application/json", "public, max-age=300");
       log("공지를 올렸습니다. 앱은 최대 5분(엣지 캐시)+30분(앱 확인 간격) 안에 받습니다.");
       return { ...plan, file: relative(REPO, file), dryRun };
+    }),
+    "POST /api/trip-packs/build": () => exclusive("도시 팩 생성", async () => {
+      tripBuild = null;
+      const root = join(REPO, "seed/trip");
+      const cities = readdirSync(root, { withFileTypes: true })
+        .filter(d => d.isDirectory() && /^[a-z0-9][a-z0-9-]{1,39}$/.test(d.name))
+        .map(d => join(root, d.name)).sort();
+      const buildId = randomBytes(16).toString("hex");
+      const dir = join(BUILD_ROOT, "trip-" + buildId);
+      const result = await run("python3", ["-B", join(REPO, "scripts/trip-pack/build_trip_pack.py"), "--catalog", ...cities, "--out", dir]);
+      if (!result.ok) return keyError("도시 팩 생성 실패 · " + result.output.slice(-300));
+      const build = inspectTripPacks(dir);
+      tripBuild = { ...build, buildId, config: JSON.stringify(loadConfig()) };
+      return { buildId, packs: build.catalog.packs, dryRun };
+    }),
+    "POST /api/trip-packs/publish": body => exclusive("도시 팩 게시", async () => {
+      const config = loadConfig();
+      if (!tripBuild || body?.confirm !== true || body.buildId !== tripBuild.buildId ||
+          tripBuild.config !== JSON.stringify(config)) return keyError("도시 팩을 다시 만들고 게시를 확인하세요.", 409);
+      const build = tripBuild;
+      tripBuild = null;
+      const readLive = () => dryRun ? null : fetchJSON(`https://${config.host}/public/assets/${catalogKey}?check=${randomBytes(8).toString("hex")}`, null);
+      const count = await publishTripPacks(build, readLive, ({ key, file }) =>
+        upload({ config, dryRun, log }, key, file, "application/json",
+          key === catalogKey ? "public, max-age=300" : "public, max-age=31536000, immutable"));
+      return { count, dryRun };
     }),
     "GET /api/packs": async () => {
       let catalog = null, catalogError = null;
@@ -815,7 +843,7 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
     try {
       const body = req.method === "POST" ? await readBody(req) : {};
       // 설정(호스트·버킷)이 없어도 키 관리는 된다. 서버 시크릿 이름 읽기만 wrangler 설정이 필요하다.
-      if (req.method === "POST" && !url.pathname.startsWith("/api/config") && url.pathname !== "/api/translate" && !(url.pathname.startsWith("/api/keys/") && url.pathname !== "/api/keys/server-list")) {
+      if (req.method === "POST" && !url.pathname.startsWith("/api/config") && url.pathname !== "/api/translate" && url.pathname !== "/api/trip-packs/build" && !(url.pathname.startsWith("/api/keys/") && url.pathname !== "/api/keys/server-list")) {
         const errors = validateConfig(loadConfig());
         if (errors.length) return send(res, 422, { errors: ["먼저 설정을 채우세요", ...errors] });
       }

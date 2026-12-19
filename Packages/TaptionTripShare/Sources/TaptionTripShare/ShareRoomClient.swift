@@ -82,8 +82,8 @@ public actor ShareRoomClient {
     // MARK: 쓰기·잠금·확인
 
     /// 전부 되거나 전부 안 된다. `baseRev` 충돌(409)은 서버의 최신본과 함께 `.conflict`로 돌려준다.
-    public func write(epoch: Int, writes: [ShareWrite]) async throws -> ShareWriteOutcome {
-        let body = ShareWriteBody(epoch: epoch, writes: writes)
+    public func write(epoch: Int, writes: [ShareWrite], expectedRoomRev: Int? = nil) async throws -> ShareWriteOutcome {
+        let body = ShareWriteBody(epoch: epoch, writes: writes, expectedRoomRev: expectedRoomRev)
         do {
             let result = try await viaSocket("write", body, retryOverHTTP: false) {
                 try await self.http("POST", "items", body: body, as: ShareWriteResult.self)

@@ -23,6 +23,17 @@ def write(seed):
 
 
 class BuildTripPackTests(unittest.TestCase):
+    def test_catalog_is_ordered_and_duplicate_city_preserves_previous_catalog(self):
+        out = Path(tempfile.mkdtemp())
+        other = write(seed_with(city="alpha"))
+        path = b.build_catalog([FIXTURE, other], out)
+        before = path.read_bytes()
+        self.assertEqual([e["city"] for e in json.loads(before)["packs"]], ["alpha", "fixture-city"])
+        self.assertEqual(b.build_catalog([other, FIXTURE], out).read_bytes(), before)
+        with self.assertRaises(b.SeedError):
+            b.build_catalog([other, other], out)
+        self.assertEqual(path.read_bytes(), before)
+
     def test_builds_items_and_index_deterministically(self):
         out1, out2 = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
         i1, t1 = b.build(FIXTURE, out1)

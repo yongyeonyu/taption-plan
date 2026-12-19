@@ -2,6 +2,17 @@ import CoreLocation
 import Foundation
 import SwiftUI
 
+/// 화면이나 저장소가 관찰을 교체하거나 사라질 때 등록을 해제한다.
+final class MapNotificationSubscription {
+    var token: (any NSObjectProtocol)? {
+        willSet {
+            if let token, token !== newValue { NotificationCenter.default.removeObserver(token) }
+        }
+    }
+
+    deinit { if let token { NotificationCenter.default.removeObserver(token) } }
+}
+
 /// 하루 센서 기록 합치기 결과를 입력이 바뀔 때까지 들고 있는다(ARC1030A01). 본문 안에서 값을 읽기만 하므로 참조 타입이다.
 @MainActor
 final class MapHomeDayReadingsCache {
@@ -16,6 +27,11 @@ final class MapHomeDayReadingsCache {
 
     private var key: Key?
     private var cached: [SensorReading] = []
+
+    func invalidate() {
+        key = nil
+        cached = []
+    }
 
     func value(for key: Key) -> [SensorReading]? {
         self.key == key ? cached : nil
@@ -70,7 +86,23 @@ final class MapHomeStaleWhileRevalidate<Group: Equatable & Sendable, Step: Equat
     /// 새 값이 만들어질 때마다(그 자리 계산·백그라운드 계산 모두) 그 값을 넘긴다. 로그처럼 메인에서 한 번만 할 일에 쓴다.
     var onFresh: ((Value) -> Void)?
 
-    func value(group: Group, step: Step, compute: @escaping @Sendable () -> Value) -> Value {
+    /// 다른 날짜의 대기 작업은 결과를 적용하지 않는다.
+    func invalidate() {
+        generation += 1
+        group = nil
+        step = nil
+        value = nil
+        pendingStep = nil
+    }
+
+    func value(group: Group, step: Step, placeholder: Value? = nil, onReset: () -> Void = {},
+               compute: @escaping @Sendable () -> Value) -> Value {
+        if self.group != group, let placeholder {
+            invalidate()
+            self.group = group
+            self.value = placeholder
+            onReset()
+        }
         if self.group == group, self.step == step, let value { return value }
         guard self.group == group, let stale = value else {
             let fresh = compute()
@@ -225,7 +257,7 @@ final class MapHomeQuietStorageBox<Value: Equatable> {
     @ObservationIgnored private let key: String
     @ObservationIgnored private let fallback: Value
     @ObservationIgnored private let store: UserDefaults
-    @ObservationIgnored private var token: (any NSObjectProtocol)?
+    @ObservationIgnored private let subscription = MapNotificationSubscription()
 
     /// 홈이 다시 만들어져도 키마다 하나만 둔다.
     static func shared(key: String, fallback: Value, store: UserDefaults) -> MapHomeQuietStorageBox {
@@ -243,7 +275,7 @@ final class MapHomeQuietStorageBox<Value: Equatable> {
         value = Self.read(key, store) ?? fallback
         // 줄(queue)을 `.main`으로 받으면 다른 스레드의 저장이 메인 스레드를 기다린다. 메인이면 그 자리에서,
         // 아니면 기다리지 않고 나중에 따라간다.
-        token = NotificationCenter.default.addObserver(
+        subscription.token = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: store, queue: nil
         ) { @Sendable [weak self] _ in
             if Thread.isMainThread {

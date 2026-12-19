@@ -1,3 +1,4 @@
+import ImageIO
 import MapKit
 import SwiftUI
 import TaptionPlanStore
@@ -199,103 +200,58 @@ enum TravelWikiPhoto {
     }
 }
 
-/// 알림 옵저버 토큰을 들고 있다가 함께 사라질 때 뗀다(REV1124 A8).
-final class TravelPlacePhotoObserverToken {
-    var token: (any NSObjectProtocol)?
-    deinit { if let token { NotificationCenter.default.removeObserver(token) } }
+/// 여행 사진은 한 번에 한 장만 풀고 원본 크기 비트맵을 만들지 않는다.
+actor TravelPhotoDecoder {
+    static let shared = TravelPhotoDecoder()
+
+    func thumbnail(_ data: Data) -> UIImage? {
+        guard !Task.isCancelled, data.count <= TravelPlacePhotoStore.imageByteLimit,
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0 else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: min(640, max(width, height))
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              !Task.isCancelled else { return nil }
+        return UIImage(cgImage: image)
+    }
 }
 
-/// 일정 번호 → 장소 사진. 보이는 곳부터 하나씩 차례로 받는다(위키미디어가 잦은 요청을 막으므로 사이를 둔다).
-/// 받은 사진은 `Caches/TravelPlacePhotos`에 둔다(파생 캐시: 30MB까지, 오래 안 쓴 것부터 지움, 백업에 들지 않음).
-@MainActor @Observable
-final class TravelPlacePhotoStore {
-    struct Place: Equatable {
-        var itemID: String
-        var name: String
-        var latitude: Double
-        var longitude: Double
-    }
-
+actor TravelPhotoDisk {
+    static let shared = TravelPhotoDisk()
     static let limitBytes = 30 * 1_024 * 1_024
     /// 못 찾은 곳을 다시 묻지 않는 동안.
     static let missSeconds: TimeInterval = 7 * 86_400
     /// 웹에서 찾은 사진은 기기에 하루만 둔다(남의 사진이라 오래 저장하지 않는다).
     static let webSeconds: TimeInterval = 86_400
 
-    private(set) var photos: [String: TravelPlacePhoto] = [:]
-    @ObservationIgnored private var asked: Set<String> = []
-    @ObservationIgnored private var shownTripID: String?
-    @ObservationIgnored private let session: URLSession
-    @ObservationIgnored private let folder: URL?
-    @ObservationIgnored private let agent: String?
-    /// 메모리 경고 옵저버 토큰. 가게가 사라질 때 떼어 낸다(REV1124 A8).
-    @ObservationIgnored private let memoryWarningObserver = TravelPlacePhotoObserverToken()
-
-    init(session: URLSession = .shared) {
-        self.session = session
-        folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("TravelPlacePhotos", isDirectory: true)
-        agent = TravelWikiPhoto.userAgent(
-            contact: Bundle.main.object(forInfoDictionaryKey: "WIKIMEDIA_CONTACT") as? String,
-            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
-        )
-        memoryWarningObserver.token = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.dropMemory() }
-        }
+    func store(_ photo: TravelPlacePhoto?, key: String, in folder: URL) {
+        guard !Task.isCancelled else { return }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            guard let photo else {
+                try Data().write(to: folder.appendingPathComponent(key + ".none"))
+                return
+            }
+            guard let data = photo.image.jpegData(compressionQuality: 0.85) else { return }
+            let note = ([photo.source.rawValue, photo.credit] + (photo.page.map { [$0.absoluteString] } ?? [])).joined(separator: "\n")
+            try data.write(to: folder.appendingPathComponent(key + ".jpg"), options: .atomic)
+            try Data(note.utf8).write(to: folder.appendingPathComponent(key + ".txt"), options: .atomic)
+            trim(folder)
+        } catch { return }
     }
 
-    /// 연락처가 설정돼 있어 받을 수 있는지.
-    var isAvailable: Bool { agent != nil }
-
-    /// 메모리 압력: 화면에 올린 그림을 비운다(기기 캐시는 남아 다시 읽힌다).
-    private func dropMemory() {
-        photos.removeAll()
-        asked.removeAll()
-    }
-
-    func load(_ places: [Place], tripID: String? = nil) async {
-        guard let folder else { return }
-        // 다른 여행으로 바꾸면 같은 일정 번호의 앞 사진을 남기지 않는다.
-        if shownTripID != tripID { shownTripID = tripID; photos.removeAll(); asked.removeAll() }
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for place in places {
-            if Task.isCancelled { return }
-            // AI가 준 사진 주소가 있으면 그 주소가 이름표다. 주소가 바뀌면 다시 받는다(AIP1114A08).
-            let link = TravelPhotoLink.link(place.itemID, tripID: tripID)
-            let key = link.map { TravelWikiPhoto.cacheKey(name: $0.url.absoluteString, latitude: 0, longitude: 0) }
-                ?? TravelWikiPhoto.cacheKey(name: place.name, latitude: place.latitude, longitude: place.longitude)
-            guard asked.insert(place.itemID + key).inserted else { continue }
-            if let cached = readCache(key, in: folder) {
-                photos[place.itemID] = cached
-                continue
-            }
-            if isRecentMiss(key, in: folder) {
-                // 사진을 못 찾은 곳은 작은 지도 그림으로 채운다(기기에 저장하지 않는다).
-                if let picture = await fallbackPicture(place) { photos[place.itemID] = picture }
-                continue
-            }
-            var fetched: TravelPlacePhoto?
-            if let link { fetched = await linkedPhoto(link) }
-            if fetched == nil, link == nil || photos[place.itemID] == nil { fetched = await fetch(place) }
-            if let fetched, let data = fetched.image.jpegData(compressionQuality: 0.85) {
-                try? data.write(to: folder.appendingPathComponent(key + ".jpg"))
-                try? Data(([fetched.source.rawValue, fetched.credit] + (fetched.page.map { [$0.absoluteString] } ?? [])).joined(separator: "\n").utf8)
-                    .write(to: folder.appendingPathComponent(key + ".txt"))
-                photos[place.itemID] = fetched
-                trim(folder)
-            } else {
-                // 받는 도중 취소(곳을 더하거나 탭을 바꿈)된 것은 「사진 없음」이 아니다: 7일 동안 막지 않고 다음에 다시 묻는다.
-                if Task.isCancelled { asked.remove(place.itemID + key); return }
-                try? Data().write(to: folder.appendingPathComponent(key + ".none"))
-                if let picture = await fallbackPicture(place) { photos[place.itemID] = picture }
-            }
-            // 잇달아 물으면 막힌다(429). 한 곳에 요청이 셋까지라 사이를 둔다.
-            try? await Task.sleep(for: .milliseconds(1_200))
-        }
-    }
-
-    private func readCache(_ key: String, in folder: URL) -> TravelPlacePhoto? {
+    func readCache(_ key: String, in folder: URL) async -> TravelPlacePhoto? {
         let file = folder.appendingPathComponent(key + ".jpg")
-        guard let data = try? Data(contentsOf: file), let image = UIImage(data: data),
+        guard let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= TravelPlacePhotoStore.imageByteLimit,
+              let data = try? Data(contentsOf: file, options: .mappedIfSafe),
+              let image = await TravelPhotoDecoder.shared.thumbnail(data),
               let note = try? String(contentsOf: folder.appendingPathComponent(key + ".txt"), encoding: .utf8), !note.isEmpty else { return nil }
         // 첫 줄이 출처 종류, 둘째 줄이 출처 표시, 셋째 줄(있으면)이 출처 쪽 주소다. 예전 파일은 한 줄(저작권 표시)뿐이고 위키백과 것이다.
         let lines = note.split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
@@ -314,17 +270,125 @@ final class TravelPlacePhotoStore {
         return TravelPlacePhoto(image: image, credit: credit, source: source, page: page)
     }
 
-    private func isRecentMiss(_ key: String, in folder: URL) -> Bool {
+    func isRecentMiss(_ key: String, in folder: URL) -> Bool {
         let path = folder.appendingPathComponent(key + ".none").path
         guard let date = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date else { return false }
         return Date().timeIntervalSince(date) < Self.missSeconds
+    }
+
+    private func trim(_ folder: URL) {
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
+        let sized = files.compactMap { file -> (name: String, bytes: Int, usedAt: Date)? in
+            guard let values = try? file.resourceValues(forKeys: Set(keys)) else { return nil }
+            return (file.lastPathComponent, values.fileSize ?? 0, values.contentModificationDate ?? .distantPast)
+        }
+        for name in TravelWikiPhoto.evictions(sized, limitBytes: Self.limitBytes) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+}
+
+/// 받은 사진은 `Caches/TravelPlacePhotos`에 둔다(파생 캐시: 30MB까지, 오래 안 쓴 것부터 지움, 백업에 들지 않음).
+@MainActor @Observable
+final class TravelPlacePhotoStore {
+    struct Place: Equatable {
+        var itemID: String
+        var name: String
+        var latitude: Double
+        var longitude: Double
+    }
+
+    private(set) var photos: [String: TravelPlacePhoto] = [:]
+    @ObservationIgnored private var loadedKeys: [String: String] = [:]
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var shownTripID: String?
+    @ObservationIgnored private let session: URLSession
+    @ObservationIgnored private let folder: URL?
+    @ObservationIgnored private let agent: String?
+    /// 메모리 경고 옵저버 토큰. 가게가 사라질 때 떼어 낸다(REV1124 A8).
+    @ObservationIgnored private let memoryWarningObserver = MapNotificationSubscription()
+
+    private static let photoSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration)
+    }()
+
+    init(session: URLSession = TravelPlacePhotoStore.photoSession, cacheFolder: URL? = nil) {
+        self.session = session
+        folder = cacheFolder ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("TravelPlacePhotos", isDirectory: true)
+        agent = TravelWikiPhoto.userAgent(
+            contact: Bundle.main.object(forInfoDictionaryKey: "WIKIMEDIA_CONTACT") as? String,
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+        )
+        memoryWarningObserver.token = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.dropMemory() }
+        }
+    }
+
+    /// 연락처가 설정돼 있어 받을 수 있는지.
+    var isAvailable: Bool { agent != nil }
+
+    /// 메모리 압력: 화면에 올린 그림을 비운다(기기 캐시는 남아 다시 읽힌다).
+    private func dropMemory() {
+        photos.removeAll()
+        loadedKeys.removeAll()
+        generation &+= 1
+    }
+
+    func load(_ places: [Place], tripID: String? = nil) async {
+        guard let folder, !Task.isCancelled else { return }
+        if shownTripID != tripID { shownTripID = tripID; dropMemory() }
+        generation &+= 1
+        let request = generation
+        let window = places.prefix(TravelPhotoWindow.capacity)
+        let ids = Set(window.map(\.itemID))
+        if !photos.keys.allSatisfy(ids.contains) {
+            photos = photos.filter { ids.contains($0.key) }
+            loadedKeys = loadedKeys.filter { ids.contains($0.key) }
+        }
+        let disk = TravelPhotoDisk.shared
+        for place in window {
+            guard generation == request, !Task.isCancelled else { return }
+            let id = place.itemID
+            let link = TravelPhotoLink.link(id, tripID: tripID)
+            let key = link.map { TravelWikiPhoto.cacheKey(name: $0.url.absoluteString, latitude: 0, longitude: 0) }
+                ?? TravelWikiPhoto.cacheKey(name: place.name, latitude: place.latitude, longitude: place.longitude)
+            if loadedKeys[id] == key { continue }
+            if loadedKeys.removeValue(forKey: id) != nil { photos.removeValue(forKey: id) }
+            var photo = await disk.readCache(key, in: folder)
+            guard generation == request, !Task.isCancelled else { return }
+            var queried = false
+            if photo == nil {
+                let missed = await disk.isRecentMiss(key, in: folder)
+                guard generation == request, !Task.isCancelled else { return }
+                if !missed {
+                    queried = true
+                    if let link { photo = await linkedPhoto(link) }
+                    guard generation == request, !Task.isCancelled else { return }
+                    if photo == nil { photo = await fetch(place) }
+                    guard generation == request, !Task.isCancelled else { return }
+                    await disk.store(photo, key: key, in: folder)
+                }
+                guard generation == request, !Task.isCancelled else { return }
+                if photo == nil { photo = await fallbackPicture(place) }
+            }
+            guard generation == request, !Task.isCancelled else { return }
+            if let photo {
+                photos[id] = photo
+                loadedKeys[id] = key
+            }
+            if queried { try? await Task.sleep(for: .milliseconds(1_200)) }
+        }
     }
 
     private func get(_ url: URL?) async -> Data? {
         guard let url, let agent else { return nil }
         var request = URLRequest(url: url, timeoutInterval: 12)
         request.setValue(agent, forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        guard let data = await Self.limitedImage(request, session: session) else { return nil }
         return data
     }
 
@@ -361,28 +425,19 @@ final class TravelPlacePhotoStore {
     /// SEC1130A02: 바깥 사진을 끝까지 메모리에 받은 뒤 크기를 보던 것을, 알려진 길이가 크면 받지 않고
     /// 받는 도중 한도를 넘으면 바로 끊게 바꿈. 200이 아니면 nil.
     nonisolated static func limitedImage(_ request: URLRequest, session: URLSession, limit: Int = imageByteLimit) async -> Data? {
-        guard let (stream, reply) = try? await session.bytes(for: request), (reply as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        if reply.expectedContentLength > Int64(limit) { stream.task.cancel(); return nil }
-        let data = await collect(stream, limit: limit)
-        if data == nil { stream.task.cancel() }
+        guard case .success(let data) = await TripHTTP.read(request, session: session, limit: limit) else { return nil }
         return data
     }
 
     /// 바이트 흐름을 한도까지만 모은다. 한도를 넘거나 중간에 실패하면 nil.
     nonisolated static func collect<S: AsyncSequence>(_ bytes: S, limit: Int) async -> Data? where S.Element == UInt8 {
-        var data = Data()
-        do {
-            for try await byte in bytes {
-                if data.count >= limit { return nil }
-                data.append(byte)
-            }
-        } catch { return nil }
+        guard case .success(let data) = await TripHTTP.collect(bytes, status: 200, expected: -1, limit: limit) else { return nil }
         return data
     }
 
     /// AI가 준 주소의 사진. 허용한 사진 서버에서만 받고, 웹 사진처럼 하루만 둔다.
     private func linkedPhoto(_ link: TravelPhotoLink.Link) async -> TravelPlacePhoto? {
-        guard let bytes = await Self.limitedImage(Self.imageRequest(link.url, agent: agent), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { return nil }
+        guard let bytes = await Self.limitedImage(Self.imageRequest(link.url, agent: agent), session: session), let small = await TravelPhotoDecoder.shared.thumbnail(bytes) else { return nil }
         return TravelPlacePhoto(image: small, credit: link.credit.isEmpty ? (link.url.host ?? "web") : link.credit, source: .web)
     }
 
@@ -392,9 +447,9 @@ final class TravelPlacePhotoStore {
         parts.queryItems = items
         guard let url = parts.url else { return nil }
         let request = URLRequest.bearer(url, token: token, timeout: 10)
-        guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        guard let data = await Self.limitedImage(request, session: session) else { return nil }
         for candidate in TravelWikiPhoto.pickRelay(data).prefix(2) {
-            guard let bytes = await Self.limitedImage(Self.imageRequest(candidate.image, accept: false), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
+            guard let bytes = await Self.limitedImage(Self.imageRequest(candidate.image, accept: false), session: session), let small = await TravelPhotoDecoder.shared.thumbnail(bytes) else { continue }
             return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil
@@ -421,13 +476,13 @@ final class TravelPlacePhotoStore {
         guard let found = await get(TravelWikiPhoto.searchURL(name: place.name, language: language)),
               let pick = TravelWikiPhoto.pick(found, name: place.name, latitude: place.latitude, longitude: place.longitude),
               let meta = await get(TravelWikiPhoto.creditURL(file: pick.file, language: language)), let credit = TravelWikiPhoto.credit(meta),
-              let bytes = await get(pick.thumbnail), let image = UIImage(data: bytes) else { return nil }
+              let bytes = await get(pick.thumbnail), let image = await TravelPhotoDecoder.shared.thumbnail(bytes) else { return nil }
         return TravelPlacePhoto(image: image, credit: credit, source: .wiki)
     }
 
     private func commonsPhoto(_ place: Place) async -> TravelPlacePhoto? {
         guard let found = await get(TravelWikiPhoto.commonsURL(latitude: place.latitude, longitude: place.longitude)),
-              let pick = TravelWikiPhoto.pickCommons(found), let bytes = await get(pick.thumbnail), let image = UIImage(data: bytes) else { return nil }
+              let pick = TravelWikiPhoto.pickCommons(found), let bytes = await get(pick.thumbnail), let image = await TravelPhotoDecoder.shared.thumbnail(bytes) else { return nil }
         return TravelPlacePhoto(image: image, credit: pick.credit, source: .commons)
     }
 
@@ -437,9 +492,9 @@ final class TravelPlacePhotoStore {
         parts.queryItems = [.init(name: "query", value: String(place.name.prefix(100)))]
         guard let url = parts.url else { return nil }
         let request = URLRequest.bearer(url, token: token, timeout: 10)
-        guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        guard let data = await Self.limitedImage(request, session: session) else { return nil }
         for candidate in TravelWikiPhoto.pickWeb(data).prefix(3) {
-            guard let bytes = await Self.limitedImage(Self.imageRequest(candidate.image), session: session), let image = UIImage(data: bytes), let small = image.preparingThumbnail(of: Self.fitted(image.size, longSide: 640)) else { continue }
+            guard let bytes = await Self.limitedImage(Self.imageRequest(candidate.image), session: session), let small = await TravelPhotoDecoder.shared.thumbnail(bytes) else { continue }
             return TravelPlacePhoto(image: small, credit: candidate.site.isEmpty ? (candidate.page?.host ?? "web") : candidate.site, source: .web, page: candidate.page)
         }
         return nil
@@ -461,17 +516,7 @@ final class TravelPlacePhotoStore {
         return TravelPlacePhoto(image: snapshot.image, credit: "", source: .map)
     }
 
-    private func trim(_ folder: URL) {
-        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
-        let sized = files.compactMap { file -> (name: String, bytes: Int, usedAt: Date)? in
-            guard let values = try? file.resourceValues(forKeys: Set(keys)) else { return nil }
-            return (file.lastPathComponent, values.fileSize ?? 0, values.contentModificationDate ?? .distantPast)
-        }
-        for name in TravelWikiPhoto.evictions(sized, limitBytes: Self.limitBytes) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
-        }
-    }
+
 }
 
 /// AI가 여행 일정에 붙여 준 사진 주소(AIP1114A08). 주소와 출처 표시만 기기 설정에 두고, 사진은 카드가 보일 때 받는다.

@@ -259,6 +259,7 @@ final class PlanDayLoadCoordinator {
         let id: UUID
         let task: Task<PlanDayDataSnapshot, Never>
         let forceReload: Bool
+        var waiters = 0
     }
 
     struct ReadStamp: Equatable {
@@ -292,6 +293,11 @@ final class PlanDayLoadCoordinator {
         for request in rawRequests.values { request.task.cancel() }
     }
 
+    func hasPreview(for date: Date) -> Bool {
+        guard TaptionDataDeletionFence.allows(generation: dataDeletionGeneration) else { return false }
+        return lastKnownCache.peek(TaptionPlanDayKey(date: date))?.isComplete == true
+    }
+
     /// 메모리에 있는 마지막으로 확인된 완전한 하루를 즉시 돌려준다.
     /// 센서를 읽거나 다시 계산하지 않으며 일반 캐시를 채우지도 않는다.
     func cachedSnapshot(
@@ -309,6 +315,15 @@ final class PlanDayLoadCoordinator {
             return cached
         }
         return nil
+    }
+
+    /// DB 변경 표식을 먼저 기다릴 가치가 있는지 판단한다. 실제 반환은 두 DB 검증 후에만 한다.
+    func hasHistoryCandidate(day: Date, fingerprint: String, revision: UInt64, zone: String) -> Bool {
+        let key = CacheKey(day: TaptionPlanDayKey(date: day), sourceFingerprint: fingerprint,
+                           projectionVersion: TaptionPlanV3Store.projectionVersion)
+        guard !forceReloadDays.contains(key.day), let stamp = verified[key],
+              stamp.revision == revision, stamp.zone == zone else { return false }
+        return cache.peek(key)?.isComplete == true
     }
 
     func verifiedHistory(day: Date, fingerprint: String, stamp: ReadStamp) -> PlanDayDataSnapshot? {
@@ -434,7 +449,7 @@ final class PlanDayLoadCoordinator {
         cancelRequests(except: key)
         if let existing = inFlight[key] {
             if !forceReload || existing.forceReload {
-                return await existing.task.value
+                return await waitForLoad(existing, key: key)
             }
             existing.task.cancel()
             inFlight.removeValue(forKey: key)
@@ -442,10 +457,13 @@ final class PlanDayLoadCoordinator {
 
         // 진행 중이던 읽기는 이 시각보다 오래됐을 수 있다.
         let freshRead = rawRequests[dayKey] == nil
+        // 파생 작업이 실행될 때까지 기다리지 않고 원본 읽기를 먼저 등록한다.
+        let sensorStartedAt = ProcessInfo.processInfo.systemUptime
+        let raw = sharedSensorRequest(day: dayStart, key: dayKey, loader: sensorLoader)
         let task = Task { @MainActor [self, source] in
             var durations: [String: TimeInterval] = [:]
-            let sensorStartedAt = ProcessInfo.processInfo.systemUptime
-            let sensorResult = await sharedSensorResult(day: dayStart, key: dayKey, loader: sensorLoader)
+            let sensorResult = await raw.task.value
+            if rawRequests[dayKey]?.id == raw.id { rawRequests.removeValue(forKey: dayKey) }
             durations["sensor_ms"] = ProcessInfo.processInfo.systemUptime
                 - sensorStartedAt
             guard !Task.isCancelled else {
@@ -487,11 +505,7 @@ final class PlanDayLoadCoordinator {
         }
         let request = InFlightRequest(id: UUID(), task: task, forceReload: forceReload)
         inFlight[key] = request
-        let result = await withTaskCancellationHandler(operation: {
-            await task.value
-        }, onCancel: {
-            task.cancel()
-        })
+        let result = await waitForLoad(request, key: key)
         guard inFlight[key]?.id == request.id else { return result }
         inFlight[key] = nil
         guard !Task.isCancelled else { return result }
@@ -509,24 +523,29 @@ final class PlanDayLoadCoordinator {
     }
 
 
-    func invalidate(day: Date) {
+    func invalidate(day: Date, discardPreview: Bool = false) {
         let dayKey = TaptionPlanDayKey(date: day)
         // 진행 중인 읽기는 취소하지 않는다. 오늘은 새 위치가 몇 초마다 저장되므로 취소하면 하루치 로드가
         // 끝나지 못하고 지도에 실시간 몇 점만 남는다. 끝난 결과는 새 세대가 아니므로 캐시에 넣지 않는다.
-        rawRequests.removeValue(forKey: dayKey)
+        let pending = rawRequests.removeValue(forKey: dayKey)
+        // 숨긴 사진의 위치를 담을 수 있는 조회는 표시용으로도 재사용하지 않는다.
+        if discardPreview { pending?.task.cancel() }
         TaptionDiagnosticsLog.record("day_load_invalidated", fields: ["reason": "raw_data_changed"])
         dayInvalidationGenerations[dayKey, default: 0] &+= 1
         forceReloadDays.insert(dayKey)
         let keys = Set(cache.keys.filter { $0.day == dayKey })
             .union(inFlight.keys.filter { $0.day == dayKey })
-        if let latestKey = cache.mostRecentKey(where: { keys.contains($0) }),
+        if discardPreview {
+            lastKnownCache.removeValue(for: dayKey)
+        } else if let latestKey = cache.mostRecentKey(where: { keys.contains($0) }),
            let latest = cache.peek(latestKey),
            latest.isComplete {
             insertLastKnown(latest, for: dayKey)
         }
         for key in keys {
             cache.removeValue(for: key)
-            inFlight.removeValue(forKey: key)
+            let projection = inFlight.removeValue(forKey: key)
+            if discardPreview { projection?.task.cancel() }
         }
     }
 
@@ -581,18 +600,37 @@ final class PlanDayLoadCoordinator {
         }
     }
 
-    private func sharedSensorResult(day: Date, key: TaptionPlanDayKey,
-                                    loader: @escaping (Date) async -> SensorReadingsLoadResult) async -> SensorReadingsLoadResult {
-        if let existing = rawRequests[key] { return await existing.task.value }
-        let id = UUID()
+    // 같은 날 같은 출처를 기다리는 마지막 호출자만 원본 읽기를 중단한다.
+    private func waitForLoad(_ request: InFlightRequest, key: CacheKey) async -> PlanDayDataSnapshot {
+        inFlight[key]?.waiters += 1
+        return await withTaskCancellationHandler {
+            await request.task.value
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                guard let self, var current = self.inFlight[key], current.id == request.id else { return }
+                current.waiters -= 1
+                if current.waiters > 0 {
+                    self.inFlight[key] = current
+                    return
+                }
+                self.inFlight[key] = nil
+                current.task.cancel()
+                self.rawRequests.removeValue(forKey: key.day)?.task.cancel()
+            }
+        }
+    }
+
+    private func sharedSensorRequest(day: Date, key: TaptionPlanDayKey,
+                                     loader: @escaping (Date) async -> SensorReadingsLoadResult) -> RawRequest {
+        if let existing = rawRequests[key] { return existing }
         let task = Task { @MainActor in
+            guard !Task.isCancelled else { return SensorReadingsLoadResult(readings: [], isComplete: false) }
             let result = await loader(day)
             return Task.isCancelled ? SensorReadingsLoadResult(readings: [], isComplete: false) : result
         }
-        rawRequests[key] = RawRequest(id: id, task: task)
-        let value = await task.value
-        if rawRequests[key]?.id == id { rawRequests.removeValue(forKey: key) }
-        return value
+        let request = RawRequest(id: UUID(), task: task)
+        rawRequests[key] = request
+        return request
     }
 
     private func insert(_ value: PlanDayDataSnapshot, for key: CacheKey) {

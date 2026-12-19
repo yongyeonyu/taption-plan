@@ -68,8 +68,8 @@ extension LedgerBook {
         }
         if let index = trips.firstIndex(where: { $0.id == trip.id }) { trips[index] = trip } else { trips.append(trip) }
         trips.sort { $0.start > $1.start }
-        if let store = storeFactory(), let body = try? JSONEncoder().encode(trip), let text = String(data: body, encoding: .utf8) {
-            try? await store.upsertRecords([TaptionStoreRecord(id: trip.id, kind: LedgerTrip.kind, updatedAt: .now, origin: .user, isDeleted: false, body: text)])
+        if let body = try? JSONEncoder().encode(trip), let text = String(data: body, encoding: .utf8) {
+            await persist(TaptionStoreRecord(id: trip.id, kind: LedgerTrip.kind, updatedAt: .now, origin: .user, isDeleted: false, body: text))
         }
         await syncTrip(trip.id, now: now, calendar: calendar)
     }
@@ -90,8 +90,8 @@ extension LedgerBook {
         for entry in entries where entry.transfer?.tripID == id { await delete(entry.id) }
         guard let trip = trip(id) else { return }
         trips.removeAll { $0.id == id }
-        if let store = storeFactory(), let body = try? JSONEncoder().encode(trip), let text = String(data: body, encoding: .utf8) {
-            try? await store.upsertRecords([TaptionStoreRecord(id: id, kind: LedgerTrip.kind, updatedAt: .now, origin: .user, isDeleted: true, body: text)])
+        if let body = try? JSONEncoder().encode(trip), let text = String(data: body, encoding: .utf8) {
+            await persist(TaptionStoreRecord(id: id, kind: LedgerTrip.kind, updatedAt: .now, origin: .user, isDeleted: true, body: text))
         }
     }
 
@@ -120,8 +120,13 @@ extension LedgerBook {
             await setPair(trip: trip, kind: .settlement, dailyIsExpense: false, amount: 0, at: now, dailyTitle: "", tripTitle: "")
             return
         }
+        // 환율을 모르는 금액이 있으면 자동 생성된 정산 짝은 보류한다. 직접 입력한 정산은 유지한다.
+        if trip.settlementKRW == nil, !LedgerTripMath.settlementMissingRateEntries(tripID: trip.id, entries: entries).isEmpty {
+            await setPair(trip: trip, kind: .settlement, dailyIsExpense: false, amount: 0, at: now, dailyTitle: "", tripTitle: "")
+            return
+        }
         let leftover = trip.settlementKRW ?? LedgerTripMath.sheet(trip, entries: entries).leftover
-        let settleDay = trip.settlementDate ?? calendar.startOfDay(for: trip.end).addingTimeInterval(86_400 + 9 * 3_600)
+        let settleDay = trip.settlementDate ?? trip.defaultSettlementDate(calendar: calendar)
         if leftover >= 0 {
             await setPair(trip: trip, kind: .settlement, dailyIsExpense: false, amount: leftover, at: settleDay,
                           dailyTitle: language.text("\(label) 여행 정산", "\(label) trip refund"), tripTitle: language.text("정산 반납", "Returned to daily"))

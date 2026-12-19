@@ -7,6 +7,30 @@ import UIKit
 import TaptionPlanCore
 
 enum MapHomeRouteReadingsPolicy {
+    @MainActor
+    static func fallbackSnapshot(
+        for date: Date, displayed: PlanDayDataSnapshot?,
+        cached: @MainActor () async -> PlanDayDataSnapshot?
+    ) async -> PlanDayDataSnapshot? {
+        func usable(_ candidate: PlanDayDataSnapshot) -> Bool {
+            candidate.isComplete && candidate.projectionVersion == TaptionPlanV3Store.projectionVersion &&
+                Calendar.autoupdatingCurrent.isDate(candidate.day, inSameDayAs: date)
+        }
+        guard !Task.isCancelled else { return nil }
+        if let displayed, usable(displayed) { return displayed }
+        guard let snapshot = await cached(), !Task.isCancelled, usable(snapshot) else { return nil }
+        return snapshot
+    }
+
+    static func canProjectReadings(
+        selected: Date, snapshotDay: Date?, now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> Bool {
+        if calendar.isDate(selected, inSameDayAs: now) { return true }
+        guard let snapshotDay else { return false }
+        return calendar.isDate(snapshotDay, inSameDayAs: selected)
+    }
+
     static func dayKey(
         for date: Date,
         calendar: Calendar = .autoupdatingCurrent
@@ -17,7 +41,8 @@ enum MapHomeRouteReadingsPolicy {
     static func merging(
         existing: [SensorReading],
         loaded: [SensorReading],
-        in span: TimeSpan
+        in span: TimeSpan,
+        replacingPhotoLocations: Bool = false
     ) -> [SensorReading] {
         // 같은 id는 나중 것(loaded)이 이긴다. 사전의 값 순서는 뒤섞여 정렬이 처음부터 다시 했는데,
         // 들어온 순서(이미 시간순인 두 묶음)를 지키면 정렬이 거의 한 번 훑기로 끝난다. id가 겹치지 않아
@@ -26,7 +51,11 @@ enum MapHomeRouteReadingsPolicy {
         merged.reserveCapacity(existing.count + loaded.count)
         var indexByID: [UUID: Int] = [:]
         indexByID.reserveCapacity(existing.count + loaded.count)
-        for reading in [existing, loaded].joined() where RouteTimelineTimestamp.isValid(reading.timestamp)
+        // 보충 위치는 재생성 때마다 ID가 바뀐다. 새 하루 원본을 합칠 때만 이전 보충분을 뺀다.
+        let retained = replacingPhotoLocations
+            ? existing.filter { $0.gpsAvailable || $0.watchWorkoutKind != "사진 위치" }
+            : existing
+        for reading in [retained, loaded].joined() where RouteTimelineTimestamp.isValid(reading.timestamp)
             && span.contains(reading.timestamp) {
             if let index = indexByID[reading.id] {
                 merged[index] = reading
@@ -237,18 +266,21 @@ struct MapHomeRouteReadingsTaskKey: Hashable {
     let day: Date
     let isBootstrapped: Bool
     let rawDataRevision: UInt64
+    let photoRevision: UInt64
     let isSceneActive: Bool
 
     init(
         date: Date,
         isBootstrapped: Bool,
         rawDataRevision: UInt64 = 0,
+        photoRevision: UInt64 = 0,
         isSceneActive: Bool = true,
         calendar: Calendar = .autoupdatingCurrent
     ) {
         day = calendar.startOfDay(for: date)
         self.isBootstrapped = isBootstrapped
         self.rawDataRevision = rawDataRevision
+        self.photoRevision = photoRevision
         self.isSceneActive = isSceneActive
     }
 }

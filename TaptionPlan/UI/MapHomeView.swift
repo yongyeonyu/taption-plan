@@ -250,6 +250,7 @@ struct MapHomeView: View {
 
     @State var recordFocus = RecordDayFocus()
     @State var isPlaybackVideoPresented = false
+    @State var isRecordDayVideo = false
 
     @State var recordedVideoShare: URL?
 
@@ -376,7 +377,17 @@ struct MapHomeView: View {
 
     @State var visibleMapCenter = CLLocationCoordinate2D(latitude: 0, longitude: 0)
 
-    @State var timeRailSegments: [MapHomeTimeRailSegment] = []
+    @State var timeRailSnapshot = MapHomeTimeSidebarRailSnapshot.empty
+    var timeRailSegments: [MapHomeTimeRailSegment] {
+        get { timeRailSnapshot.source }
+        nonmutating set {
+            if newValue.isEmpty {
+                if !timeRailSnapshot.source.isEmpty { timeRailSnapshot = .empty }
+            } else {
+                timeRailSnapshot = MapHomeTimeSidebarRailSnapshot(newValue, date: model.selectedDate)
+            }
+        }
+    }
 
     @State var routeProjection: RouteTimelineProjection?
 
@@ -396,6 +407,7 @@ struct MapHomeView: View {
 
     @State var wbsPlaybackProjection: MapHomeWBSPlaybackProjection?
 
+    @State var appliedPhotoRevision: UInt64 = 0
     @State var dayDataSnapshot: PlanDayDataSnapshot?
 
     @State var dayDataIsPreview = false
@@ -571,14 +583,15 @@ struct MapHomeView: View {
         self.onInitialDataReady = onInitialDataReady
         _selectedScope = State(initialValue: .day)
         #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-demoDay") {
-            _timeRailSegments = State(initialValue: MapHomeTimeRailSegmentEngine.segments(
-                from: model.snapshot.actuals, travel: model.snapshot.travel, on: model.selectedDate))
-        } else {
-            _timeRailSegments = State(initialValue: [])
+        if ProcessInfo.processInfo.arguments.contains("-visitMapPreview") {
+            _isAIChatPresented = State(initialValue: true)
+            _aiChatInitialText = State(initialValue: "나 가람에 언제 갔냐고")
         }
-        #else
-        _timeRailSegments = State(initialValue: [])
+        if ProcessInfo.processInfo.arguments.contains("-demoDay") {
+            let initial = MapHomeTimeRailSegmentEngine.segments(
+                from: model.snapshot.actuals, travel: model.snapshot.travel, on: model.selectedDate)
+            _timeRailSnapshot = State(initialValue: MapHomeTimeSidebarRailSnapshot(initial, date: model.selectedDate))
+        }
         #endif
         _cachedWeatherContexts = State(initialValue: MapHomeWeatherDisplayCache.initial(model.snapshot.weather))
     }
@@ -668,10 +681,12 @@ struct MapHomeView: View {
                     MapHomePerfBench.emit("index", ["p50_ms": times[9], "p95_ms": times[18]])
                 },
                 isReady: { hasReportedInitialDataReady },
+                isLocked: { model.isAppLocked },
                 selectDaysAgo: { offset in
-                    MapHomePerfBench.emit("state", ["active": scenePhase == .active ? 1 : 0, "live": isHomeLive ? 1 : 0,
-                                                    "locked": model.isAppLocked ? 1 : 0])
                     model.selectedDate = Calendar.autoupdatingCurrent.date(byAdding: .day, value: -offset, to: .now) ?? .now
+                    #if DEBUG && targetEnvironment(simulator)
+                    if ProcessInfo.processInfo.arguments.contains("-visitMapPreview") { model.selectedDateRefreshTask?.cancel() }
+                    #endif
                 },
                 isDayLoaded: { routeReadingsLoadState.isLoaded(for: model.selectedDate) && !dayDataIsPreview },
                 dayRowCount: { routeReadings.count },

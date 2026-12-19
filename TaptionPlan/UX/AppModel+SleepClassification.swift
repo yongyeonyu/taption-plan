@@ -128,21 +128,27 @@ extension AppModel {
         motionActivities: [MotionActivityRecord],
         night: TimeSpan
     ) {
-        snapshot.actuals.removeAll { actual in
-            AutomaticModelVersion.matches(actual.modelVersion, PhoneSleepScoreAdapter.modelVersion)
-                && actual.span(asOf: night.end).intersection(with: night) != nil
+        let corrections = snapshot.settings.activityCorrections
+        let retained = snapshot.actuals.filter { actual in
+            !AutomaticModelVersion.matches(actual.modelVersion, PhoneSleepScoreAdapter.modelVersion)
+                || actual.span(asOf: night.end).intersection(with: night) == nil
+                || ActualRecord.userOwned(actual, activityCorrections: corrections)
         }
         let home = settings.frequentPlaces.first { $0.kind == .home && $0.isAutomaticRecordingEnabled }
         let assessment = PhoneSleepScoreAdapter.assess(
             night: night,
             readings: readings,
             motionActivities: motionActivities,
-            actuals: snapshot.actuals,
+            actuals: retained,
             homePoint: home?.point,
             homeRadiusMeters: home?.radiusMeters ?? 100,
             wearableSleepSpans: sleepSessions.map(\.span)
         )
-        let records = assessment.records.filter { !snapshot.settings.suppressedActualIDs.contains($0.id) }
+        // 같은 밤의 식별자는 교정으로 시간이 창 밖으로 옮겨져도 유지된다.
+        let records = assessment.records.filter { candidate in
+            !snapshot.settings.suppressedActualIDs.contains(candidate.id)
+                && !retained.contains { $0.id == candidate.id }
+        }
         // 어느 근거로 그 밤을 판정했는지(워치 / HealthKit / 휴대폰 추정 / 근거 부족)를 기기 안에 남긴다.
         TaptionDiagnosticsLog.record(
             "sleep_score_completed",
@@ -162,8 +168,7 @@ extension AppModel {
                     : assessment.factors.joined(separator: ";"),
             ]
         )
-        guard !records.isEmpty else { return }
-        snapshot.actuals.append(contentsOf: records)
-        snapshot.actuals.sort { $0.startedAt < $1.startedAt }
+        guard retained.count != snapshot.actuals.count || !records.isEmpty else { return }
+        snapshot.actuals = records.isEmpty ? retained : (retained + records).sorted { $0.startedAt < $1.startedAt }
     }
 }

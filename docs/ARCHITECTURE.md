@@ -226,7 +226,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - PRF1210A09 · 코드 개선 반영(PRF1215A01: 벡터 지도 4개 소스 차분 갱신·카메라 먼저 적용·패스 내 `publishViewport` 1회 통합). 아이폰 11 Pro 날짜 전환 틱 실측 남음 · 실기기
 - DBM1111A01 · 실제 DB 표·종류별 바이트(`dbstat`)를 재고 가장 큰 것부터 줄이는 안을 다시 낸다(재기만, 형식 그대로). 2-x 경량화의 전제 · 실기기(대표 백업 복원, 비밀번호는 대표)
 - PRF1101A01·SHT1102A01·CTR1103A02·OPT1102A01·LAG1120A01 · 120Hz 프레임 측정과 시즌 팩 120Hz 체감 · 실기기(대표와 함께)
-- RVW1124A01 M7 · 구글 지도가 키를 거절해도 안내·폴백이 없다(`UI/MapHomeGoogleMap.swift`). 잘못된 키에서도 타일 완료 콜백이 와 「콜백 없음」 판정은 못 씀 · 코드(판정 방법 필요)
+- RVW1124A01 M7 · SDK 키 등록 거절·키 없음의 Apple 폴백 및 표시 완료(GML1219A01). SDK 등록 뒤 원격 서버 인증 실패는 공식 완료 delegate로 판별할 수 없어서 실기기 확인과 별도 판정 방법이 필요 · 자료 대기
 
 ### 5-2. 중간
 
@@ -234,7 +234,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - TDB1212A01 5·PLN1111A01 1-7 · 탈출구 줄이기: `Task.detached` 30(이유가 주석에 없는 것부터, 약 14곳은 호출자 취소가 전달되지 않음), `@unchecked Sendable` 18, `nonisolated(unsafe)` 5, `DispatchQueue.main` 7, `fatalError` 2 · 코드, 대표 결정(취소 시점이 바뀌는 것)
 - TDB1212A01 4 · 개인 기록 삭제 11개 파일과 시즌 팩 메모 저장을 `TaptionDiagnosticsLog.removeItemIfPresent`/`attempt`로 전환 완료(TDB1215A01, PIN 저장 유지). 나머지 임시 영상/캐시 `try?`는 화면별 정리 때 이어감 · 코드
 - TDB1212A01 3 · 제품 코드에 시계를 주입해 고정 시간에 기대는 시험(`FeatureEngineTests+Sensors` 200~700ms, `TripShareLedgerTests` 1.3초)을 고친다. 앱 타입이 없는 시험은 패키지로, 공용 스텁(`Phase3RelayStub`)은 시험 도우미 패키지로 · 코드
-- TDB1212A01 12 · 공개해도 되는 합성 기록(실좌표 없음)으로 재생 시험(`TAPTION_RAW_REPLAY` 5·`TAPTION_REPLAY_PLACES` 3) 몇 건을 CI에서 늘 돌린다 · 코드
+- TDB1212A01 12 · 합성 원본 생성 및 15개 재생 검사를 main/매일 CI에 연결(RPL1219A03). 로컬에서 생성 1건·재생 15건 통과, 원격 CI 반영 대기 · 검증 기록 `test.md`
 - PKG1212A01 A · 다중 타깃 파일 8개(1-3)를 패키지로. 먼저 `PlanRepository`·`TaptionStoreRepository`에서 위젯이 쓰는 부분만 자른다. 위젯·Watch·공유 확장 빌드를 모두 확인 · 코드
 - DPL1024A01 D5 · `readings.day`(`YYYYMMDD`)는 쓰기 시점 달력(`.autoupdatingCurrent`)의 파생값이라 시간대를 옮기면 같은 순간이 다른 `day`로 들어가 백업 날짜 범위가 겹치거나 빈다(읽기는 `ts` 기준이라 지도는 무사) · 코드(형식이 바뀌면 대표 결정)
 - AIX1114A01·PKG1114A10·PKG1114A19·RMN1114A25 · AI 코드 패키지 이동의 나머지(`docs/AI_SERVER_PLAN.md`, 호스트 프로토콜·`TaptionAssistantUI`) · 코드, 대표 결정(P9 전 줄 수 기준선 승인)

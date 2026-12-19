@@ -137,7 +137,7 @@ enum MapHomePhotoPolicy {
     }
 }
 
-private final class LockedRequestID: Sendable {
+final class LockedRequestID: Sendable {
     private struct State {
         var id: PHImageRequestID?
         var isCancelled = false

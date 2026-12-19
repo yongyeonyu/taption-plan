@@ -548,6 +548,7 @@
 		A1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift */; };
 		A1L1111A0400000000000001 /* LedgerExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0400000000000001 /* LedgerExport.swift */; };
 		A1L1111A0500000000000002 /* LedgerTripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0500000000000002 /* LedgerTripView.swift */; };
+		85CA233233895AD29519E998 /* LedgerTravelAutomationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F380383EA74B592FA32ACECC /* LedgerTravelAutomationViews.swift */; };
 		A1L1111A0500000000000004 /* LedgerSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1L1111A0500000000000004 /* LedgerSummary.swift */; };
 		A1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift */; };
 		A1A1110A0300000000000008 /* AssistantConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A1110A0300000000000008 /* AssistantConnectView.swift */; };
@@ -662,6 +663,8 @@
 		A100000000000000000000C3 /* LiveActivityCurrentActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000C3 /* LiveActivityCurrentActivity.swift */; };
 		A100000000000000000000C2 /* MapHomePlaybackContinuity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000C2 /* MapHomePlaybackContinuity.swift */; };
 		A1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift */; };
+		5BAA13D3D9BB54D8B436FB5D /* MapHomePlaybackVideoMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C44F500095C50099D294F9C /* MapHomePlaybackVideoMedia.swift */; };
+		CA1504831BEC54FCBD6D0203 /* MapHomePlaybackVideoTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DC5B280DB95675BA9F8069 /* MapHomePlaybackVideoTimeline.swift */; };
 		A1VID1029A0100000000002 /* MapHomePlaybackVideoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1VID1029A0100000000002 /* MapHomePlaybackVideoSheet.swift */; };
 		A1BGM1104A0200000000001 /* 01-sunny-stroll.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F1BGM1104A0200000000001 /* 01-sunny-stroll.m4a */; };
 		A1BGM1104A0200000000002 /* 02-tiptoe-alley.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F1BGM1104A0200000000002 /* 02-tiptoe-alley.m4a */; };
@@ -689,7 +692,10 @@
 		B10807000000000000000109 /* ne-basemap.bin in Resources */ = {isa = PBXBuildFile; fileRef = B10807000000000000000009 /* ne-basemap.bin */; };
 		B1TV11120000000000000102 /* ne-regions.bin in Resources */ = {isa = PBXBuildFile; fileRef = B1TV11120000000000000002 /* ne-regions.bin */; };
 		B1TV11120000000000000101 /* TravelModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV11120000000000000001 /* TravelModeView.swift */; };
+		3D66802017E25626BE9B96C9 /* TravelModePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEC40188FF4553EBBCB9E2F /* TravelModePresentation.swift */; };
+		4DAAD5C6A0955ABB81E8C90C /* TravelModePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16BAD5E9F0AB5CF9AB741665 /* TravelModePreview.swift */; };
 		B1TV11120000000000000103 /* TravelPlanTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV11120000000000000003 /* TravelPlanTable.swift */; };
+		797F8734009753BE84E4498F /* TravelPlanSheetExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACC4FA2CA9555A79D472336 /* TravelPlanSheetExport.swift */; };
 		B1TVZ1116C0100000000B002 /* TravelTodayCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TVZ1116C0100000000F002 /* TravelTodayCard.swift */; };
 		B1TVZ1116C0100000000B001 /* TravelTodayLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TVZ1116C0100000000F001 /* TravelTodayLogic.swift */; };
 		B1TV11120000000000000104 /* TravelQuickEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV11120000000000000004 /* TravelQuickEntrySheet.swift */; };
@@ -703,6 +709,7 @@
 		B1TV11120000000000000107 /* TravelStreetMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV11120000000000000007 /* TravelStreetMap.swift */; };
 		B1TV11120000000000000108 /* TravelGlobeTouch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV11120000000000000008 /* TravelGlobeTouch.swift */; };
 		B1TV11120000000000000109 /* TravelModeSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV11120000000000000009 /* TravelModeSupport.swift */; };
+		50F9DEF7325A539980A3CEFA /* TravelCourseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3253E9123525203B1504DAD /* TravelCourseView.swift */; };
 		B1ST11160000000000000101 /* TravelModeTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ST11160000000000000001 /* TravelModeTransition.swift */; };
 		B1TV1112000000000000010A /* TravelWishViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV1112000000000000000A /* TravelWishViews.swift */; };
 		B1TV1112000000000000010B /* TravelPlacePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1TV1112000000000000000B /* TravelPlacePicker.swift */; };
@@ -776,6 +783,8 @@
 		CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1A1111A010000000000003 /* AITaskPanel.swift */; };
 		A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11121A010000000000001 /* AssistantConverseView.swift */; };
 		A1C11122A030000000000002 /* MapHomeAIMiniChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */; };
+		128592194BA95BE7819C5D4C /* MapHomeAIMiniChatHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370DDDFCFF3559B6A2CA7990 /* MapHomeAIMiniChatHandoff.swift */; };
+		47AA715A723C53148691033C /* MapHomeAIVisitSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 962CD5B360F450BD8DE5813A /* MapHomeAIVisitSearch.swift */; };
 		A1M5C1123A00000000000002 /* MapHomeAIMiniChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1M5C1123A00000000000001 /* MapHomeAIMiniChatStore.swift */; };
 		A1C11122A040000000000002 /* MapHomeRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A040000000000001 /* MapHomeRecordSearch.swift */; };
 		A1C11122A050000000000002 /* MapHomeView+RecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C11122A050000000000001 /* MapHomeView+RecordSearch.swift */; };
@@ -1410,6 +1419,7 @@
 		F1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeUnconfirmedBatchSheet.swift; sourceTree = "<group>"; };
 		F1L1111A0400000000000001 /* LedgerExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerExport.swift; sourceTree = "<group>"; };
 		F1L1111A0500000000000002 /* LedgerTripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTripView.swift; sourceTree = "<group>"; };
+		F380383EA74B592FA32ACECC /* LedgerTravelAutomationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTravelAutomationViews.swift; sourceTree = "<group>"; };
 		F1L1111A0500000000000004 /* LedgerSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerSummary.swift; sourceTree = "<group>"; };
 		F1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeDefaultBubblePool.swift; sourceTree = "<group>"; };
 		F1A1110A0300000000000008 /* AssistantConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantConnectView.swift; sourceTree = "<group>"; };
@@ -1504,6 +1514,8 @@
 		F100000000000000000000C3 /* LiveActivityCurrentActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityCurrentActivity.swift; sourceTree = "<group>"; };
 		F100000000000000000000C2 /* MapHomePlaybackContinuity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackContinuity.swift; sourceTree = "<group>"; };
 		F1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackVideoRenderer.swift; sourceTree = "<group>"; };
+		9C44F500095C50099D294F9C /* MapHomePlaybackVideoMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackVideoMedia.swift; sourceTree = "<group>"; };
+		D4DC5B280DB95675BA9F8069 /* MapHomePlaybackVideoTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackVideoTimeline.swift; sourceTree = "<group>"; };
 		F1VID1029A0100000000002 /* MapHomePlaybackVideoSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaybackVideoSheet.swift; sourceTree = "<group>"; };
 		F1BGM1104A0200000000001 /* 01-sunny-stroll.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = 01-sunny-stroll.m4a; path = Audio/PlaybackMusic/01-sunny-stroll.m4a; sourceTree = "<group>"; };
 		F1BGM1104A0200000000002 /* 02-tiptoe-alley.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = 02-tiptoe-alley.m4a; path = Audio/PlaybackMusic/02-tiptoe-alley.m4a; sourceTree = "<group>"; };
@@ -1531,7 +1543,10 @@
 		B10807000000000000000009 /* ne-basemap.bin */ = {isa = PBXFileReference; lastKnownFileType = file; name = ne-basemap.bin; path = MapData/ne-basemap.bin; sourceTree = "<group>"; };
 		B1TV11120000000000000002 /* ne-regions.bin */ = {isa = PBXFileReference; lastKnownFileType = file; name = "ne-regions.bin"; path = "MapData/ne-regions.bin"; sourceTree = "<group>"; };
 		B1TV11120000000000000001 /* TravelModeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModeView.swift; sourceTree = "<group>"; };
+		5CEC40188FF4553EBBCB9E2F /* TravelModePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModePresentation.swift; sourceTree = "<group>"; };
+		16BAD5E9F0AB5CF9AB741665 /* TravelModePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModePreview.swift; sourceTree = "<group>"; };
 		B1TV11120000000000000003 /* TravelPlanTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelPlanTable.swift; sourceTree = "<group>"; };
+		9ACC4FA2CA9555A79D472336 /* TravelPlanSheetExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelPlanSheetExport.swift; sourceTree = "<group>"; };
 		B1TVZ1116C0100000000F002 /* TravelTodayCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelTodayCard.swift; sourceTree = "<group>"; };
 		B1TVZ1116C0100000000F001 /* TravelTodayLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelTodayLogic.swift; sourceTree = "<group>"; };
 		B1TV11120000000000000004 /* TravelQuickEntrySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelQuickEntrySheet.swift; sourceTree = "<group>"; };
@@ -1545,6 +1560,7 @@
 		B1TV11120000000000000007 /* TravelStreetMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelStreetMap.swift; sourceTree = "<group>"; };
 		B1TV11120000000000000008 /* TravelGlobeTouch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelGlobeTouch.swift; sourceTree = "<group>"; };
 		B1TV11120000000000000009 /* TravelModeSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModeSupport.swift; sourceTree = "<group>"; };
+		F3253E9123525203B1504DAD /* TravelCourseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelCourseView.swift; sourceTree = "<group>"; };
 		B1ST11160000000000000001 /* TravelModeTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelModeTransition.swift; sourceTree = "<group>"; };
 		B1TV1112000000000000000A /* TravelWishViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelWishViews.swift; sourceTree = "<group>"; };
 		B1TV1112000000000000000B /* TravelPlacePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelPlacePicker.swift; sourceTree = "<group>"; };
@@ -1611,6 +1627,8 @@
 		CA1A1111A010000000000003 /* AITaskPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITaskPanel.swift; sourceTree = "<group>"; };
 		A1C11121A010000000000001 /* AssistantConverseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantConverseView.swift; sourceTree = "<group>"; };
 		A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChat.swift; sourceTree = "<group>"; };
+		370DDDFCFF3559B6A2CA7990 /* MapHomeAIMiniChatHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChatHandoff.swift; sourceTree = "<group>"; };
+		962CD5B360F450BD8DE5813A /* MapHomeAIVisitSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIVisitSearch.swift; sourceTree = "<group>"; };
 		A1M5C1123A00000000000001 /* MapHomeAIMiniChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeAIMiniChatStore.swift; sourceTree = "<group>"; };
 		A1C11122A040000000000001 /* MapHomeRecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeRecordSearch.swift; sourceTree = "<group>"; };
 		A1C11122A050000000000001 /* MapHomeView+RecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MapHomeView+RecordSearch.swift"; sourceTree = "<group>"; };
@@ -2134,6 +2152,7 @@
 				F1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift */,
 				F1L1111A0400000000000001 /* LedgerExport.swift */,
 				F1L1111A0500000000000002 /* LedgerTripView.swift */,
+				F380383EA74B592FA32ACECC /* LedgerTravelAutomationViews.swift */,
 				F1L1111A0500000000000004 /* LedgerSummary.swift */,
 				F1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift */,
 				F1A1110A0300000000000008 /* AssistantConnectView.swift */,
@@ -2237,12 +2256,16 @@
 				B10816000000000000000004 /* LiveActivityDaySummary.swift */,
 				F100000000000000000000C2 /* MapHomePlaybackContinuity.swift */,
 				F1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift */,
+				9C44F500095C50099D294F9C /* MapHomePlaybackVideoMedia.swift */,
+				D4DC5B280DB95675BA9F8069 /* MapHomePlaybackVideoTimeline.swift */,
 				F1VID1029A0100000000002 /* MapHomePlaybackVideoSheet.swift */,
 				F1BGM1104A0200000000020 /* MapHomePlaybackMusic.swift */,
 				F1PLR1104A0100000000001 /* MapHomeRangePlayback.swift */,
 				F1PLR1104A0100000000002 /* MapHomeRangeVideoOverlay.swift */,
 				B10807000000000000000001 /* TravelMapBaseMap.swift */,
 				B1TV11120000000000000001 /* TravelModeView.swift */,
+				5CEC40188FF4553EBBCB9E2F /* TravelModePresentation.swift */,
+				16BAD5E9F0AB5CF9AB741665 /* TravelModePreview.swift */,
 				T5H1114A26000000000F0001 /* TravelGlobeRenderer.swift */,
 				T5H1114A26000000000F0002 /* TripShareHost.swift */,
 				T5H1114A26000000000F0003 /* TripSharePanel.swift */,
@@ -2265,6 +2288,7 @@
 				T5H1114A26000000000F0014 /* TripShareNoticeViews.swift */,
 				T5H1114A26000000000F0015 /* TripShareNoticeAlerts.swift */,
 				B1TV11120000000000000003 /* TravelPlanTable.swift */,
+				9ACC4FA2CA9555A79D472336 /* TravelPlanSheetExport.swift */,
 				B1TVZ1116C0100000000F002 /* TravelTodayCard.swift */,
 				B1TVZ1116C0100000000F001 /* TravelTodayLogic.swift */,
 				B1TV11120000000000000004 /* TravelQuickEntrySheet.swift */,
@@ -2278,6 +2302,7 @@
 				B1TV11120000000000000007 /* TravelStreetMap.swift */,
 				B1TV11120000000000000008 /* TravelGlobeTouch.swift */,
 				B1TV11120000000000000009 /* TravelModeSupport.swift */,
+				F3253E9123525203B1504DAD /* TravelCourseView.swift */,
 				B1ST11160000000000000001 /* TravelModeTransition.swift */,
 				B1TV1112000000000000000A /* TravelWishViews.swift */,
 				B1TV1112000000000000000B /* TravelPlacePicker.swift */,
@@ -2302,6 +2327,8 @@
 				CA1A1111A010000000000003 /* AITaskPanel.swift */,
 				A1C11121A010000000000001 /* AssistantConverseView.swift */,
 				A1C11122A030000000000001 /* MapHomeAIMiniChat.swift */,
+				370DDDFCFF3559B6A2CA7990 /* MapHomeAIMiniChatHandoff.swift */,
+				962CD5B360F450BD8DE5813A /* MapHomeAIVisitSearch.swift */,
 				A1M5C1123A00000000000001 /* MapHomeAIMiniChatStore.swift */,
 				A1C11122A040000000000001 /* MapHomeRecordSearch.swift */,
 				A1C11122A050000000000001 /* MapHomeView+RecordSearch.swift */,
@@ -3224,6 +3251,7 @@
 				A1U1111A0100000000000001 /* MapHomeUnconfirmedBatchSheet.swift in Sources */,
 				A1L1111A0400000000000001 /* LedgerExport.swift in Sources */,
 				A1L1111A0500000000000002 /* LedgerTripView.swift in Sources */,
+				85CA233233895AD29519E998 /* LedgerTravelAutomationViews.swift in Sources */,
 				A1L1111A0500000000000004 /* LedgerSummary.swift in Sources */,
 				A1M1110A0300000000000001 /* MapHomeDefaultBubblePool.swift in Sources */,
 				A1A1110A0300000000000008 /* AssistantConnectView.swift in Sources */,
@@ -3323,12 +3351,16 @@
 				B10816000000000000000005 /* LiveActivityDaySummary.swift in Sources */,
 				A100000000000000000000C2 /* MapHomePlaybackContinuity.swift in Sources */,
 				A1VID1029A0100000000001 /* MapHomePlaybackVideoRenderer.swift in Sources */,
+				5BAA13D3D9BB54D8B436FB5D /* MapHomePlaybackVideoMedia.swift in Sources */,
+				CA1504831BEC54FCBD6D0203 /* MapHomePlaybackVideoTimeline.swift in Sources */,
 				A1VID1029A0100000000002 /* MapHomePlaybackVideoSheet.swift in Sources */,
 				A1BGM1104A0200000000020 /* MapHomePlaybackMusic.swift in Sources */,
 				A1PLR1104A0100000000001 /* MapHomeRangePlayback.swift in Sources */,
 				A1PLR1104A0100000000002 /* MapHomeRangeVideoOverlay.swift in Sources */,
 				B10807000000000000000101 /* TravelMapBaseMap.swift in Sources */,
 				B1TV11120000000000000101 /* TravelModeView.swift in Sources */,
+				3D66802017E25626BE9B96C9 /* TravelModePresentation.swift in Sources */,
+				4DAAD5C6A0955ABB81E8C90C /* TravelModePreview.swift in Sources */,
 				T5H1114A26000000000B0001 /* TravelGlobeRenderer.swift in Sources */,
 				T5H1114A26000000000B0002 /* TripShareHost.swift in Sources */,
 				T5H1114A26000000000B0003 /* TripSharePanel.swift in Sources */,
@@ -3359,6 +3391,7 @@
 				T5H1114A26000000000B0019 /* TripShareMapping.swift in Sources */,
 				T5H1114A26000000000B0020 /* AppModel+TripShare.swift in Sources */,
 				B1TV11120000000000000103 /* TravelPlanTable.swift in Sources */,
+				797F8734009753BE84E4498F /* TravelPlanSheetExport.swift in Sources */,
 				B1TVZ1116C0100000000B002 /* TravelTodayCard.swift in Sources */,
 				B1TVZ1116C0100000000B001 /* TravelTodayLogic.swift in Sources */,
 				B1TV11120000000000000104 /* TravelQuickEntrySheet.swift in Sources */,
@@ -3372,6 +3405,7 @@
 				B1TV11120000000000000107 /* TravelStreetMap.swift in Sources */,
 				B1TV11120000000000000108 /* TravelGlobeTouch.swift in Sources */,
 				B1TV11120000000000000109 /* TravelModeSupport.swift in Sources */,
+				50F9DEF7325A539980A3CEFA /* TravelCourseView.swift in Sources */,
 				B1ST11160000000000000101 /* TravelModeTransition.swift in Sources */,
 				B1TV1112000000000000010A /* TravelWishViews.swift in Sources */,
 				B1TV1112000000000000010B /* TravelPlacePicker.swift in Sources */,
@@ -3397,6 +3431,8 @@
 				CA1A1111A010000000000004 /* AITaskPanel.swift in Sources */,
 				A1C11121A010000000000002 /* AssistantConverseView.swift in Sources */,
 				A1C11122A030000000000002 /* MapHomeAIMiniChat.swift in Sources */,
+				128592194BA95BE7819C5D4C /* MapHomeAIMiniChatHandoff.swift in Sources */,
+				47AA715A723C53148691033C /* MapHomeAIVisitSearch.swift in Sources */,
 				A1M5C1123A00000000000002 /* MapHomeAIMiniChatStore.swift in Sources */,
 				A1C11122A040000000000002 /* MapHomeRecordSearch.swift in Sources */,
 				A1C11122A050000000000002 /* MapHomeView+RecordSearch.swift in Sources */,

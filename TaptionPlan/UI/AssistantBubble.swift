@@ -160,7 +160,12 @@ struct AssistantBubble: Codable, Equatable, Identifiable, Sendable {
 enum AssistantBubbleStore {
     static let dayLimit = 48
 
-    static var url: URL { AssistantActionLog.url.deletingLastPathComponent().appendingPathComponent("assistant-bubbles.json") }
+    static var url: URL {
+        #if DEBUG && targetEnvironment(simulator)
+        if let folder = BubbleRestartPreview.folder { return folder.appendingPathComponent("bubbles.json") }
+        #endif
+        return AssistantActionLog.url.deletingLastPathComponent().appendingPathComponent("assistant-bubbles.json")
+    }
 
     static func load(from file: URL = url) -> [AssistantBubble] {
         read(from: file) ?? []
@@ -168,28 +173,43 @@ enum AssistantBubbleStore {
 
     /// 파일이 없으면 빈 목록, 있는데 읽지 못하면(잠금 중·깨짐) nil. nil을 빈 목록으로 보고 쓰면 남은 말풍선이 사라진다(REL1128A01).
     static func read(from file: URL = url) -> [AssistantBubble]? {
-        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
-        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([AssistantBubble].self, from: $0) }
+        snapshot(file)?.bubbles
     }
 
-    /// 고쳐 쓰기 전에 읽는다. 읽을 수 없는 파일은 nil(쓰지 않는다), 내용이 깨진 파일은 `.unreadable`로 옆에 남기고 새로 시작한다.
-    static func editable(_ file: URL = url) -> [AssistantBubble]? {
-        if let bubbles = read(from: file) { return bubbles }
+    static func snapshot(_ file: URL) -> AssistantBubbleArchive.Snapshot? {
+        guard FileManager.default.fileExists(atPath: file.path) else { return .init() }
+        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe),
+              var value = AssistantBubbleArchive.decode(data) else { return nil }
+        if file == url {
+            if AssistantBubbleArchive.isCommitted(value) { value.pending = [] }
+            else { AssistantBubbleArchive.schedule(value) }
+        }
+        return value
+    }
+
+    /// 읽을 수 없는 파일은 건드리지 않고, 깨진 파일은 옆에 보관한다.
+    static func editable(_ file: URL = url) -> AssistantBubbleArchive.Snapshot? {
+        if let stored = snapshot(file) { return stored }
         guard let data = try? Data(contentsOf: file),
               (try? data.write(to: file.appendingPathExtension("unreadable"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
         else { return nil }
-        return []
+        return .init()
     }
 
-    static func save(_ bubbles: [AssistantBubble], to file: URL = url) {
-        if file == url { AssistantBubbleArchive.mirror(from: load(from: file), to: bubbles) }
-        guard let data = try? JSONEncoder().encode(bubbles) else { return }
-        // 저장 실패는 화면을 막지 않지만 진단 로그에 남긴다(TDB1212A04).
-        TaptionDiagnosticsLog.attempt("assistant_bubble_save") {
+    @discardableResult
+    static func save(_ bubbles: [AssistantBubble], to file: URL = url, previous: AssistantBubbleArchive.Snapshot? = nil) -> Bool {
+        guard let old = previous ?? snapshot(file) else { return false }
+        let value = old.replacing(with: bubbles)
+        let written = TaptionDiagnosticsLog.attempt("assistant_bubble_save") {
+            let data = try JSONEncoder().encode(value)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            return true
         }
+        guard written == true else { return false }
+        if file == url { AssistantBubbleArchive.schedule(value) }
         AssistantBubbleBoard.current.replace(bubbles, file: file)
+        return true
     }
 
     /// 날이 지난 event. 그날 끝(다음 날 0시)이 지나면 지운다.
@@ -200,29 +220,44 @@ enum AssistantBubbleStore {
 
     /// 앱을 켤 때·날이 바뀔 때 부른다. 지울 것이 없으면 쓰지 않는다.
     static func cleanExpired(now: Date = .now, calendar: Calendar = .autoupdatingCurrent, file: URL = url) {
-        guard let bubbles = editable(file) else { return }
+        guard let stored = editable(file) else { return }
+        let bubbles = stored.bubbles
         let kept = bubbles.filter { !isExpired($0, now: now, calendar: calendar) }
-        if kept.count != bubbles.count { save(kept, to: file) }
+        if kept.count != bubbles.count { save(kept, to: file, previous: stored) }
     }
 
-    /// 하루 48개를 넘으면 nil. 날이 지난 event는 함께 지운다.
-    static func add(_ bubble: AssistantBubble, now: Date = .now, calendar: Calendar = .autoupdatingCurrent, file: URL = url) -> AssistantBubble? {
-        guard let stored = editable(file) else { return nil }
-        var bubbles = stored.filter { !isExpired($0, now: now, calendar: calendar) }
-        guard bubbles.filter({ calendar.isDate($0.start, inSameDayAs: bubble.start) }).count < dayLimit else { return nil }
+    enum AddFailure: String, Error {
+        case dayLimit = "bubble_limit"
+        case storage = "bubble_save_failed"
+    }
+
+    static func insert(_ bubble: AssistantBubble, now: Date = .now, calendar: Calendar = .autoupdatingCurrent,
+                       file: URL = url) -> Result<AssistantBubble, AddFailure> {
+        guard let stored = editable(file) else { return .failure(.storage) }
+        var bubbles = stored.bubbles.filter { !isExpired($0, now: now, calendar: calendar) }
+        guard bubbles.lazy.filter({ calendar.isDate($0.start, inSameDayAs: bubble.start) }).prefix(dayLimit).count < dayLimit
+        else { return .failure(.dayLimit) }
         bubbles.append(bubble)
-        save(bubbles, to: file)
-        return bubble
+        return save(bubbles, to: file, previous: stored) ? .success(bubble) : .failure(.storage)
     }
 
-    static func remove(_ id: UUID, file: URL = url) {
-        guard let bubbles = editable(file) else { return }
-        save(bubbles.filter { $0.id != id }, to: file)
+    static func add(_ bubble: AssistantBubble, now: Date = .now, calendar: Calendar = .autoupdatingCurrent, file: URL = url) -> AssistantBubble? {
+        try? insert(bubble, now: now, calendar: calendar, file: file).get()
+    }
+
+    @discardableResult
+    static func remove(_ id: UUID, file: URL = url) -> Bool {
+        guard let stored = snapshot(file) else { return false }
+        let bubbles = stored.bubbles
+        guard bubbles.contains(where: { $0.id == id }) else { return true }
+        return save(bubbles.filter { $0.id != id }, to: file, previous: stored)
     }
 
     static func hide(_ id: UUID, file: URL = url) {
-        guard let bubbles = editable(file) else { return }
-        save(bubbles.map { var copy = $0; if copy.id == id { copy.hidden = true }; return copy }, to: file)
+        guard let stored = editable(file) else { return }
+        let bubbles = stored.bubbles
+        guard bubbles.contains(where: { $0.id == id && !$0.hidden }) else { return }
+        save(bubbles.map { var copy = $0; if copy.id == id { copy.hidden = true }; return copy }, to: file, previous: stored)
     }
 
     /// 그 시각에 보일 말풍선(BUB1110A02). 1순위 그날의 event(시간대가 있으면 그 안), 2순위 그 시각의 routine.
@@ -262,6 +297,41 @@ enum AssistantBubbleLaunchReveal {
     }
 }
 
+/// 시작 시각 순으로 찾아 겹치는 긴 말풍선도 빠뜨리지 않는다.
+struct AssistantBubbleTimeline {
+    private let sorted: [AssistantBubble]
+    private let latestEnds: [Date]
+    var isEmpty: Bool { sorted.isEmpty }
+
+    init(_ values: [AssistantBubble]) {
+        sorted = values.sorted { $0.start < $1.start }
+        var latest = Date.distantPast
+        latestEnds = sorted.map { latest = max(latest, $0.end); return latest }
+    }
+
+    private func boundary(_ included: (Date) -> Bool) -> Int {
+        var low = 0, high = sorted.count
+        while low < high {
+            let mid = low + (high - low) / 2
+            if included(sorted[mid].start) { low = mid + 1 } else { high = mid }
+        }
+        return low
+    }
+
+    func overlapping(_ time: Date) -> [AssistantBubble] {
+        let end = boundary { $0 <= time }
+        var start = end
+        while start > 0 && latestEnds[start - 1] > time { start -= 1 }
+        return sorted[start..<end].filter { $0.end > time }
+    }
+
+    func starting(in span: DateInterval) -> [AssistantBubble] {
+        let first = boundary { $0 < span.start }
+        let last = boundary { $0 < span.end }
+        return Array(sorted[first..<last])
+    }
+}
+
 /// 지금 말풍선. 바뀔 때만 값을 바꿔 말풍선 뷰만 다시 그린다.
 /// 파일은 처음 한 번과 저장할 때만 읽고, 시간 창은 메모리의 목록으로 본다(REV1110A06).
 @MainActor
@@ -271,7 +341,18 @@ final class AssistantBubbleBoard {
     var searchPhrase: String?
     private(set) var active: AssistantBubble?
     @ObservationIgnored private var file = AssistantBubbleStore.url
-    @ObservationIgnored private var bubbles: [AssistantBubble]?
+    @ObservationIgnored private var timeline: AssistantBubbleTimeline?
+
+    private func loadTimeline() -> AssistantBubbleTimeline? {
+        if let timeline { return timeline }
+        timeline = AssistantBubbleStore.read(from: file).map(AssistantBubbleTimeline.init)
+        return timeline
+    }
+
+    func videoBubbles(on day: Date, calendar: Calendar = .current) -> [AssistantBubble] {
+        guard let span = calendar.dateInterval(of: .day, for: day) else { return [] }
+        return loadTimeline()?.starting(in: span) ?? []
+    }
 
     var text: AssistantBubbleText? { active?.parsed }
     /// 재생·사이드바 핸들이 보여 주는 시각(BUB1110A02). nil이면 지금.
@@ -339,9 +420,8 @@ final class AssistantBubbleBoard {
 
     func refresh(now: Date = .now) {
         // 읽지 못한 결과는 담아 두지 않고 다음에 다시 읽는다.
-        let read = bubbles ?? AssistantBubbleStore.read(from: file)
-        bubbles = read
-        let list = read ?? []
+        let read = loadTimeline()
+        let list = read?.overlapping(viewedTime ?? now) ?? []
         let next: AssistantBubble?
         if let viewedTime {
             next = AssistantBubbleStore.active(at: viewedTime, in: list)
@@ -358,7 +438,10 @@ final class AssistantBubbleBoard {
             triedArchive = true
             Task { @MainActor in
                 let stored = await AssistantBubbleArchive.all()
-                if !stored.isEmpty, AssistantBubbleStore.read()?.isEmpty == true { AssistantBubbleStore.save(stored, to: AssistantBubbleStore.url) }
+                if !stored.isEmpty, let current = AssistantBubbleStore.snapshot(AssistantBubbleStore.url),
+                   current.bubbles.isEmpty, current.pending.isEmpty {
+                    AssistantBubbleStore.save(stored, to: AssistantBubbleStore.url, previous: .init(bubbles: stored))
+                }
             }
         }
     }
@@ -375,7 +458,7 @@ final class AssistantBubbleBoard {
     /// 저장한 목록을 받아 다시 고른다. 다른 파일(시험)의 저장은 무시한다.
     func replace(_ list: [AssistantBubble], file saved: URL, now: Date = .now) {
         guard saved == file else { return }
-        bubbles = list
+        timeline = AssistantBubbleTimeline(list)
         refresh(now: now)
     }
 }
@@ -470,38 +553,197 @@ struct AssistantBubbleLinkBar: View {
 /// 월별 백업에 함께 들어간다. 파일이 지워져도(새 기기·복원) 여기서 되살린다.
 enum AssistantBubbleArchive {
     static let kind = "assistant-bubble"
-
-    @MainActor
-    static func mirror(from old: [AssistantBubble], to new: [AssistantBubble]) {
-        let before = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
-        let changed = new.filter { before[$0.id] != $0 }
-        let kept = Set(new.map(\.id))
-        let removed = old.filter { !kept.contains($0.id) }
-        guard !changed.isEmpty || !removed.isEmpty else { return }
-        Task(priority: .utility) { await write(changed, removing: removed) }
+    struct Change: Codable, Sendable {
+        let id: UUID
+        let start: Date
+        let end: Date
+        let updated: Date
+        let deleted: Bool
     }
 
-    /// 지운 것은 지움 표시로 남겨 백업·다른 달 복원에서도 되살아나지 않게 한다.
-    static func write(_ bubbles: [AssistantBubble], removing removed: [AssistantBubble]) async {
-        guard let store = try? TaptionStoreV2.applicationSupport() else { return }
-        let encoder = JSONEncoder()
-        func row(_ bubble: AssistantBubble, deleted: Bool) -> TaptionStoreRecord? {
-            guard let body = try? encoder.encode(bubble), let text = String(data: body, encoding: .utf8) else { return nil }
-            var record = TaptionStoreRecord(
-                id: bubble.id.uuidString, kind: kind, start: bubble.start, end: bubble.end,
-                updatedAt: .now, origin: .imported, body: text
-            )
-            record.isDeleted = deleted
-            return record
+    /// 본문은 한 번만 저장한다. 삭제한 것은 백업의 월과 삭제 표시를 복구할 정보만 남긴다.
+    struct Snapshot: Codable, Sendable {
+        var revision = UUID()
+        var bubbles: [AssistantBubble] = []
+        var pending: [Change] = []
+
+        func replacing(with next: [AssistantBubble], now: Date = .now) -> Self {
+            var before = Dictionary(bubbles.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+            var changes = Dictionary(pending.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+            func mark(_ bubble: AssistantBubble, deleted: Bool) {
+                let previous = changes[bubble.id]?.updated.timeIntervalSince1970
+                let updated = previous.map { Date(timeIntervalSince1970: max(now.timeIntervalSince1970, $0.nextUp)) } ?? now
+                changes[bubble.id] = Change(id: bubble.id, start: bubble.start, end: bubble.end, updated: updated, deleted: deleted)
+            }
+            for bubble in next where before.removeValue(forKey: bubble.id) != bubble { mark(bubble, deleted: false) }
+            for bubble in before.values { mark(bubble, deleted: true) }
+            return Snapshot(bubbles: next, pending: Array(changes.values))
         }
-        let rows = bubbles.compactMap { row($0, deleted: false) } + removed.compactMap { row($0, deleted: true) }
-        if !rows.isEmpty { try? await store.upsertRecords(rows) }
+
+        @discardableResult
+        func flush(to store: TaptionStoreV2) async throws -> Int {
+            guard !pending.isEmpty else { return 0 }
+            let index = Dictionary(bubbles.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            let rows = try pending.map { change -> TaptionStoreRecord in
+                let body: String
+                if change.deleted { body = "{}" }
+                else {
+                    guard let bubble = index[change.id] else { throw CocoaError(.fileReadCorruptFile) }
+                    body = String(decoding: try encoder.encode(bubble), as: UTF8.self)
+                }
+                var row = TaptionStoreRecord(id: change.id.uuidString, kind: AssistantBubbleArchive.kind,
+                                             start: change.start, end: change.end, updatedAt: change.updated,
+                                             origin: .imported, body: body)
+                row.isDeleted = change.deleted
+                return row
+            }
+            return try await store.upsertRecordsKeepingNewer(rows)
+        }
+    }
+
+    static func decode(_ data: Data) -> Snapshot? {
+        let decoder = JSONDecoder()
+        if let snapshot = try? decoder.decode(Snapshot.self, from: data) { return snapshot }
+        guard let old = try? decoder.decode([AssistantBubble].self, from: data) else { return nil }
+        return Snapshot(bubbles: old)
+    }
+
+    private static var committedKey: String {
+        #if DEBUG && targetEnvironment(simulator)
+        if BubbleRestartPreview.folder != nil { return "test.bubble.archive.revision" }
+        #endif
+        return "assistantBubbleArchiveRevision"
+    }
+
+    static func database() throws -> TaptionStoreV2 {
+        #if DEBUG && targetEnvironment(simulator)
+        if let folder = BubbleRestartPreview.folder {
+            return try TaptionStoreV2.shared(at: folder.appendingPathComponent("isolated.sqlite"))
+        }
+        #endif
+        return try TaptionStoreV2.applicationSupport()
+    }
+
+    @MainActor private static var pendingWrite: Task<Void, Never>?
+    @MainActor private static var scheduled: UUID?
+
+    @MainActor static func isCommitted(_ value: Snapshot) -> Bool {
+        value.pending.isEmpty || UserDefaults.standard.string(forKey: committedKey) == value.revision.uuidString
+    }
+
+    @MainActor static func schedule(_ value: Snapshot) {
+        guard !isCommitted(value), scheduled != value.revision else { return }
+        let previous = pendingWrite
+        scheduled = value.revision
+        pendingWrite = Task(priority: .utility) {
+            await previous?.value
+            guard scheduled == value.revision else { return }
+            defer { if scheduled == value.revision { scheduled = nil } }
+            do {
+                try await value.flush(to: database())
+                UserDefaults.standard.set(value.revision.uuidString, forKey: committedKey)
+            } catch {
+                TaptionDiagnosticsLog.recordFailure("assistant_bubble_archive", error)
+            }
+        }
+    }
+
+    @MainActor static func waitForWrites() async {
+        await pendingWrite?.value
     }
 
     static func all() async -> [AssistantBubble] {
-        guard let store = try? TaptionStoreV2.applicationSupport(),
+        await pendingWrite?.value
+        guard let store = try? database(),
               let rows = try? await store.records(kind: kind) else { return [] }
         let decoder = JSONDecoder()
         return rows.compactMap { try? decoder.decode(AssistantBubble.self, from: Data($0.body.utf8)) }.sorted { $0.start < $1.start }
+    }
+}
+
+#if DEBUG && targetEnvironment(simulator)
+struct BubbleRestartPreview: View {
+    nonisolated static let folder: URL? = {
+        guard ProcessInfo.processInfo.arguments.contains("-bubbleRestartPreview"),
+              let name = ProcessInfo.processInfo.environment["BUBBLE_RUN_ID"], let id = UUID(uuidString: name) else { return nil }
+        return FileManager.default.temporaryDirectory.appendingPathComponent(id.uuidString, isDirectory: true)
+    }()
+    @State private var status = "준비 중"
+
+    var body: some View {
+        Text(status).task {
+            do {
+                guard let folder = Self.folder else { return }
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let store = try AssistantBubbleArchive.database()
+                let file = AssistantBubbleStore.url
+                if ProcessInfo.processInfo.arguments.contains("-stageBubbleWrite") {
+                    let now = Date()
+                    let one = AssistantBubble(start: now, end: now.addingTimeInterval(60), text: "시험")
+                    let two = AssistantBubble(start: now, end: now.addingTimeInterval(60), text: "보관")
+                    let original = AssistantBubbleArchive.Snapshot().replacing(with: [one], now: now.addingTimeInterval(-60))
+                    try await original.flush(to: store)
+                    // 다른 파일에 저장해 자동 반영을 멈추고, 원자적 교체 직후 종료 시점을 재현한다.
+                    let staged = folder.appendingPathComponent("staged.json")
+                    guard AssistantBubbleStore.save([two], to: staged, previous: original) else { return }
+                    try FileManager.default.moveItem(at: staged, to: file)
+                    status = "파일만 변경"
+                } else {
+                    guard AssistantBubbleStore.load().map(\.text) == ["보관"] else { return }
+                    let live = await AssistantBubbleArchive.all()
+                    let rows = try await store.recordsIncludingDeleted(kind: AssistantBubbleArchive.kind)
+                    guard live.map(\.text) == ["보관"], rows.count == 2, rows.filter(\.isDeleted).count == 1,
+                          AssistantBubbleStore.snapshot(file)?.pending.isEmpty == true else { return }
+                    status = "DB 복구 확인"
+                }
+            } catch { status = "시험 저장 실패" }
+        }
+    }
+}
+#endif
+
+
+/// 월별 백업은 SQLite를 읽는다. 복원 뒤에는 다른 달의 파일 전용 기록도 유지한다.
+@MainActor
+struct AssistantBubbleBackup {
+    let store: TaptionStoreV2
+    let file: URL
+
+    func flush() async throws {
+        if file == AssistantBubbleStore.url { await AssistantBubbleArchive.waitForWrites() }
+        guard let current = AssistantBubbleStore.snapshot(file) else { throw CocoaError(.fileReadCorruptFile) }
+        if !current.pending.isEmpty { try await current.flush(to: store) }
+    }
+
+    func reload(month: TaptionBackupMonth, calendar: Calendar, now: Date) async throws {
+        guard let bounds = month.interval(calendar: calendar) else { throw CocoaError(.fileReadCorruptFile) }
+        let range = DateInterval(start: bounds.start, end: bounds.end)
+        for _ in 0..<3 {
+            guard let saved = AssistantBubbleStore.snapshot(file) else { throw CocoaError(.fileReadCorruptFile) }
+            if !saved.pending.isEmpty { try await saved.flush(to: store) }
+            let rows = try await store.recordsIncludingDeleted(kind: AssistantBubbleArchive.kind, in: range)
+            guard !rows.isEmpty else { return }
+            guard let latest = AssistantBubbleStore.snapshot(file) else { throw CocoaError(.fileReadCorruptFile) }
+            guard latest.bubbles == saved.bubbles else { continue }
+            var merged = Dictionary(saved.bubbles.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+            let decoder = JSONDecoder()
+            for row in rows {
+                guard let id = UUID(uuidString: row.id) else { throw CocoaError(.fileReadCorruptFile) }
+                if row.isDeleted { merged[id] = nil; continue }
+                let bubble = try decoder.decode(AssistantBubble.self, from: Data(row.body.utf8))
+                guard bubble.id == id else { throw CocoaError(.fileReadCorruptFile) }
+                merged[id] = AssistantBubbleStore.isExpired(bubble, now: now, calendar: calendar) ? nil : bubble
+            }
+            var result = saved.bubbles.compactMap { merged.removeValue(forKey: $0.id) }
+            result += merged.values.sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }
+            // DB에서 읽은 값에 새 수정 시각을 붙이면 이후 복원을 가로막는다.
+            guard AssistantBubbleStore.save(result, to: file, previous: .init(bubbles: result)) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            return
+        }
+        throw CocoaError(.fileWriteUnknown)
     }
 }

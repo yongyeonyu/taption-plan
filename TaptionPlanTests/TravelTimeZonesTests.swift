@@ -24,6 +24,33 @@ final class TravelTimeZonesTests: XCTestCase {
         ]
     }
 
+    func testLedgerUsesArrivalInstantAndKeepsDeviceMonth() throws {
+        let device = try XCTUnwrap(TimeZone(secondsFromGMT: seoul))
+        let clock = TravelLedgerClock(trip: bangkokTrip, items: flights.reversed())
+        let arrival = flights[0].end
+        XCTAssertNil(clock.localTime(at: arrival.addingTimeInterval(-1), itemID: nil, device: device))
+        XCTAssertTrue(clock.localTime(at: arrival, itemID: nil, device: device)?.contains("UTC+07:00") == true)
+        XCTAssertNil(clock.localTime(at: flights[1].end, itemID: nil, device: device))
+        let trip = TravelTrip(id: "west", title: "여행", startDay: "2031-11-30", endDay: "2031-12-02", timeZoneID: "America/Los_Angeles")
+        let west = TravelLedgerClock(trip: trip, items: flights)
+        let instant = time("2031-12-01", 1, offset: seoul)
+        let zone = west.zone(at: instant, itemID: "out", device: device)
+        XCTAssertEqual(TravelTripDay.string(for: instant, offsetSeconds: zone.secondsFromGMT(for: instant)), "2031-11-30")
+        XCTAssertEqual(TravelTripDay.string(for: instant, offsetSeconds: device.secondsFromGMT(for: instant)), "2031-12-01")
+        XCTAssertNil(west.localTime(at: flights[1].end, itemID: nil, device: device))
+    }
+
+    func testLedgerLinkedOffsetAndDaylightSaving() throws {
+        let trip = TravelTrip(id: "t1", title: "여행", startDay: "2031-01-01", endDay: "2031-12-31", timeZoneID: "Australia/Sydney")
+        var stop = flights[0]
+        stop.kind = "meal"
+        let clock = TravelLedgerClock(trip: trip, items: [stop])
+        let device = try XCTUnwrap(TimeZone(secondsFromGMT: seoul))
+        XCTAssertNil(clock.localTime(at: stop.start, itemID: stop.itemID, device: device))
+        XCTAssertTrue(clock.localTime(at: stop.start, itemID: nil, device: device)?.contains("UTC+11:00") == true)
+        XCTAssertTrue(clock.localTime(at: time("2031-07-01", 12, offset: seoul), itemID: nil, device: device)?.contains("UTC+10:00") == true)
+    }
+
     func testFlightDurationIsRealWhenEachEndUsesItsOwnZone() {
         let out = flights[0], back = flights[1]
         XCTAssertEqual(out.end.timeIntervalSince(out.start), 6.5 * 3_600, "+9 → +7: 시차 2시간이 비행 시간 안에서 맞는다")

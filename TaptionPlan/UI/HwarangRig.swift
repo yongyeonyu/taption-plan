@@ -1179,7 +1179,7 @@ struct HwarangSceneView: View {
     var body: some View {
         let isWheel = scene == .wheel, coat = HwarangCoat.selected
         let scale = width / Self.worldWidth * (isWheel && keepsBodySize ? 1 / wheelScale : 1)
-        let hat = hatImage ?? hatAssetName.flatMap { HwarangHatRaster.image(named: $0, pointWidth: HwarangPainter.hatWidth * scale) }
+        let hat = hatImage ?? hatAssetName.flatMap { HwarangHatRaster.image(named: $0, pointWidth: HwarangPainter.hatWidth * scale, facesLeft: facesLeft) }
         let small = width < 70
         let headroom = hat == nil ? 0 : Self.hatHeadroom
         let height = (Self.worldHeight + headroom) * scale

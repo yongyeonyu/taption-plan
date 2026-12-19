@@ -1,0 +1,234 @@
+{
+  "format": "bokki-season-pack",
+  "schema": 1,
+  "id": "newyear",
+  "version": 1,
+  "requiresAppBuild": 1,
+  "priority": 10,
+  "event": {
+    "id": "newyear",
+    "kind": "holiday",
+    "announcementId": "newyear-2027",
+    "title": {
+      "ko": "새해",
+      "en": "New Year"
+    },
+    "windows": [
+      {
+        "year": 2026,
+        "from": {
+          "month": 12,
+          "day": 31
+        },
+        "to": {
+          "month": 1,
+          "day": 1
+        }
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "house.day",
+      "path": "day.png",
+      "sha256": "0b14934bd472ec215bff7a3600e411f004bcbccfd6f7ad691750e938d53247a4",
+      "bytes": 97645,
+      "kind": "image"
+    },
+    {
+      "id": "house.night",
+      "path": "night.png",
+      "sha256": "dc4f505aa21f52931c85e918d6c98195c1db0c153c64bb1c45dbefc90b1cc3cb",
+      "bytes": 101797,
+      "kind": "image"
+    },
+    {
+      "id": "music",
+      "path": "theme.m4a",
+      "sha256": "f617043d124f0c69a23389897d064ffed9ab3d44788c06e67f5b63230261c3ad",
+      "bytes": 65743,
+      "kind": "audio"
+    }
+  ],
+  "slots": {
+    "house": {
+      "base": "house.day",
+      "lit": "house.night",
+      "lights": {
+        "on": "sunset",
+        "off": "sunrise",
+        "blink": {
+          "periodMs": 1800,
+          "fastPeriodMs": 420
+        }
+      }
+    },
+    "costume": {
+      "scarf": {
+        "base": "215889",
+        "shade": "182851",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "bands"
+      },
+      "ribbon": {
+        "base": "209A88",
+        "shade": "12555B",
+        "accent": "FFF4CD",
+        "trim": "FFCD65",
+        "pattern": "dots"
+      }
+    },
+    "bubbles": {
+      "pool": [
+        {
+          "ko": "새해 첫 빛이 보여요",
+          "en": "There’s the first light of the year."
+        },
+        {
+          "ko": "올해 꼭 가고 싶은 곳은 어디예요?",
+          "en": "Where would you love to go this year?"
+        },
+        {
+          "ko": "첫걸음부터 함께해요",
+          "en": "Let’s take the first step together."
+        },
+        {
+          "ko": "새해 소망 하나 적어 볼까요?",
+          "en": "Shall we write down a wish?"
+        }
+      ]
+    },
+    "shareCard": {
+      "house": "house.day",
+      "outfit": true
+    }
+  },
+  "menuIcons": [
+    {
+      "id": "newyear.wish",
+      "icon": "house.day",
+      "label": {
+        "ko": "새해",
+        "en": "New Year"
+      },
+      "anchor": {
+        "dx": 46,
+        "dy": -30
+      },
+      "priority": 10,
+      "menu": {
+        "title": {
+          "ko": "새해",
+          "en": "New Year"
+        },
+        "sections": [
+          {
+            "title": {
+              "ko": "새해",
+              "en": "New Year"
+            },
+            "items": [
+              {
+                "id": "wish",
+                "kind": "memo",
+                "label": {
+                  "ko": "새해 소망",
+                  "en": "My wish for the year"
+                },
+                "maxLength": 200
+              },
+              {
+                "id": "credits",
+                "kind": "credits"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "audio": [
+    {
+      "id": "theme",
+      "asset": "music",
+      "durationMs": 9000,
+      "loop": false,
+      "license": {
+        "title": "First Light",
+        "creator": "BOKKI Plan",
+        "license": "Original",
+        "source": "BOKKI Plan"
+      }
+    }
+  ],
+  "lyrics": [
+    {
+      "audio": "theme",
+      "cues": [
+        {
+          "atMs": 0,
+          "ko": "새해 첫 빛이 보여요",
+          "en": "There’s the first light of the year."
+        },
+        {
+          "atMs": 2800,
+          "ko": "올해 꼭 가고 싶은 곳은 어디예요?",
+          "en": "Where would you love to go this year?"
+        },
+        {
+          "atMs": 5600,
+          "ko": "첫걸음부터 함께해요",
+          "en": "Let’s take the first step together."
+        }
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "house.tap",
+      "target": "house",
+      "on": "tap",
+      "actions": [
+        {
+          "kind": "blink",
+          "seconds": 6
+        },
+        {
+          "kind": "playAudio",
+          "audio": "theme"
+        },
+        {
+          "kind": "lyrics",
+          "audio": "theme"
+        }
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "ko": "First Light · 자체 합성곡",
+      "en": "First Light · BOKKI Plan original"
+    }
+  ],
+  "textSlots": [
+    {
+      "id": "year",
+      "rect": [
+        0.32,
+        0.54,
+        0.36,
+        0.12
+      ],
+      "align": "center",
+      "font": {
+        "size": 12,
+        "weight": "bold",
+        "design": "rounded"
+      },
+      "color": "#FFF4CD",
+      "content": "year",
+      "transition": "roll"
+    }
+  ]
+}

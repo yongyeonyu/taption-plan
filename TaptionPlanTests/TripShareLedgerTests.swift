@@ -44,7 +44,7 @@ final class TripShareLedgerTests: XCTestCase {
         alerts = AlertLog()
         TripShareNoticeAlerts.center = alerts.center()
         TripShareNoticeAlerts.defaults = UserDefaults(suiteName: suiteName)!
-        book = LedgerBook(store: { nil })
+        book = LedgerBook.inMemory()
         TripShareLedger.book = book
         server = ShareFakeServer()
         store = TripShareStore(environment: TripShareEnvironment(

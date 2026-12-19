@@ -112,6 +112,9 @@ public enum PlaceZoneStayTracker: Sendable {
                     radiusRunStart = nil
                     pendingEntry = nil
                 } else if gap > unobservedGap {
+                    // 관측 공백 양쪽의 저정확도 표본은 연속된 진입·이탈 근거가 아니다.
+                    pendingEntry = nil
+                    pendingExit = nil
                     if entered != nil { unobserved.append(TimeSpan(start: last, end: sample.time)) }
                     radiusRunStart = nil
                 }
