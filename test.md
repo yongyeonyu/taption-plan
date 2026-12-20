@@ -552,6 +552,7 @@
 ## 검증 기록
 ### PRF1210A05 · 시간 막대 눈금 Canvas 실험 철회 (2026-12-20, 아이폰 11 Pro·지정 시뮬레이터)
 - 눈금 Capsule 24개를 Canvas 한 장으로 묶는 실험은 관련 단위 174건 실패 0, Debug·Release BENCH 빌드 통과. 시뮬레이터 두 경로의 눈금 위치는 육안상 같았으나 권한 알림이 기준 화면을 가려 전체 화면 동등성은 판정하지 않았다. 같은 11 Pro·같은 설치본에서 기존/Canvas/기존/Canvas 순서로 최근 세 날짜씩 측정했다. 여섯 전환의 4초 메인 CPU 합계는 기존 5116.9ms, Canvas 5216.4ms, 화면 틱 합계는 872→853개, 40ms 초과 틱 50→49개, 최장 틱은 기존 최대 100.1ms·Canvas 최대 127.6ms였다. 개선이 일관되지 않아 사용자 코드로 채택하지 않고 원복했다. 근거: 외장 `validation/PRF1210A05/hour-canvas-{old-1,new-1,old-2,new-2}.txt`, `hour-canvas-tests.xcresult`, `hour-canvas-debug-build.log`, `hour-canvas-release-build.log`, `hour-canvas-{old-ready,new}.png`.
+- 계측 후 11 Pro에 서명된 실험 전 Release 425 산출물을 다시 설치하고 설치 목록의 버전 425를 확인했다. 앱 데이터는 지우지 않았다. 근거: 외장 `validation/PRF1210A05/hour-canvas-restore-original.log`.
 
 ### PRF1210A05 · 시간 막대 눈금 재사용 실험 철회 (2026-12-20, 아이폰 11 Pro·지정 시뮬레이터)
 - 눈금 글자를 Equatable 자식 뷰로 분리한 실험판은 관련 단위 시험 174건 실패 0, iOS Debug·Release BENCH 빌드 통과. 같은 11 Pro·같은 Release BENCH 설치본에서 기존/변경/기존/변경 순서로 세 날짜씩 측정했다. 하루 전 첫 전환 4초 메인 CPU는 기존 1012.7·1000.9ms, 변경 1048.3·1007.2ms였고 화면 프레임 수는 기존 각 124, 변경 각 118이었다. 세 날짜 2회 합계 메인 CPU 5110.6→5124.3ms, 40ms 초과 프레임 43→47개로 유의미한 개선이 확인되지 않았다. 날짜별 자료 로드 시간은 변동이 커 눈금 변경 효과로 해석하지 않는다. 사용자 화면 코드는 실험 전으로 되돌렸으며 이 계측판은 제품 배포용이 아니다. 근거: 외장 `validation/PRF1210A05/hour-label/{old-1,new-1,old-2,new-2}.txt`, 같은 폴더 `time-tests.xcresult`, `debug-build.log`, `release-bench-build.log`.
