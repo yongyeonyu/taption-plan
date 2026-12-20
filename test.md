@@ -118,7 +118,7 @@
 
 ### 배포·운영·출시
 
-- CIB1220A01 · 원격 CI에서 공용 BYOA 패키지 누락 · SDK 고정 커밋·전용 SSH 읽기 키 경로 반영, 원격 Actions 앱 빌드·시험 결과 대기 · GitHub Actions CI
+- CIB1220A01 · 원격 CI 앱 컴파일 실패 · SDK 접근은 통과, 기록 검색 뷰 타입 검사·영상 렌더러 동시성 오류 수정 후 원격 재검증 · GitHub Actions CI
 
 
 
@@ -168,7 +168,7 @@
 
 - PBF1220A01 · 지도 홈의 지하철 경로·탑승 후보는 분이 바뀔 때 `MapHomeStaleWhileRevalidate`에서 분리 작업으로 계산한다. 세대 번호가 옛 결과의 화면 적용은 막지만 계산 자체는 취소하지 않아 빠른 시간 끌기 중 CPU를 쓸 수 있었다. 새 분·날짜·자료로 바뀌면 대기 작업을 취소하고 계산 엔진이 중간에 취소를 확인하게 했으며 현재 분의 완성 결과만 표시한다. 합성 단위 시험은 통과했으나 걷기 자료의 시간 끌기 프레임은 개선과 회귀가 섞였다. 과거 날짜 첫 화면에서도 지하철 경로 동기 계산을 미루고, 이전 날짜 경로가 보이지 않게 빈 결과를 먼저 내는 방안을 검증한다. 검증 기준: 날짜 전환 후 옛 경로 노출 없이 최신 경로만 적용, 실제 지하철 자료와 실기기에서 프레임·CPU 전후 측정.
 
-- CIB1220A01 · `TaptionPlan.xcodeproj`가 `../BOKKI BYOA`를 로컬 Swift Package로 참조한다. GitHub Actions 러너에는 해당 형제 폴더가 없어 앱 빌드와 앱 단위 시험의 패키지 해결이 막혔다. 비공개 SDK 고정 커밋과 Plan 전용 읽기 SSH 키가 준비돼 CI의 앱 빌드·시험 작업에 `persist-credentials: false` 체크아웃과 형제 경로 연결을 반영했다. PR에는 키를 주지 않고 main 푸시·수동 실행·main 예약 시험에서만 사용한다. 원격 CI 실행 결과를 확인하기 전에는 완료로 처리하지 않는다. 검증 기준: 같은 커밋의 원격 CI 앱 빌드·앱 단위 시험·합성 원본 재생 모두 실제 실행 성공.
+- CIB1220A01 · `TaptionPlan.xcodeproj`의 로컬 BYOA 패키지 경로가 원격 러너에 없던 문제는 비공개 SDK 고정 커밋과 전용 SSH 읽기 키로 해결해 두 앱 작업의 체크아웃이 통과했다. main `4d99c627`의 CI에서는 구조·패키지·중계 시험은 성공했으나 앱 빌드가 `MapHomeView+RecordSearch.swift:434` 타입 검사 시간 초과로, 앱 단위 시험 빌드가 `MapHomePlaybackVideoRenderer.swift:560`의 `sending 'self' risks causing data races`로 실패했다. 단위 시험 본문과 합성 원본 재생은 실행되지 않았다. PR에는 키를 주지 않고 main에서만 접근한다. 두 컴파일 오류를 고쳐 관련 단위 시험·Debug 빌드·원격 CI를 재검증한다. 검증 기준: 같은 커밋의 원격 CI 앱 빌드·앱 단위 시험·합성 원본 재생 모두 실제 실행 성공.
 
 - BYM1219A04 · 공용 BYOA 관리자에서 Plan 설치 후 제품의 AI 설정 화면을 직접 열 수 있는 진입 경로가 없다. `bokki-byoa-plan://connect`만 등록·수용하고, URL로 인증·등록·실행하지 않는다. 앱 잠금과 기존 이용 자격을 지킨 뒤 설정 화면만 제시한다. 변형 링크 거절·일반 딥링크 보존·지정 시뮬레이터 Debug 빌드·OS 열기·설정 시트 확인을 완료했다. 실기기에서 잠금 상태 보존과 해제 후 진입은 대기, 운영 위임은 별도 요청이다.
 
@@ -551,6 +551,12 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+### DOC1220A01 · 최신 개발 상태와 새 채팅 프롬프트 (2026-12-20, 저장소)
+- `docs/NEXT_PLAN.md`의 배포·CI·실기기·BYOA 상태와 다음 순서를 현재 근거로 다시 쓰고 0절 이어가기 프롬프트를 갱신했다. `docs/TESTFLIGHT.md`에 426 내부·외부 검증 상태를 반영했다. 문서 코드블록·상대 경로와 Git diff를 확인했다. 문서 전용 변경이라 앱 빌드·시험은 실행하지 않았다.
+
+### CIB1220A01 · 원격 CI의 SDK 연결 통과와 앱 컴파일 실패 (2026-12-20, GitHub Actions)
+- main `4d99c627`의 CI 실행에서 구조·공유 패키지·중계 작업 성공. 두 앱 작업의 비공개 BYOA SDK 고정 커밋 체크아웃도 통과했다. 앱 Debug 빌드는 `TaptionPlan/UI/MapHomeView+RecordSearch.swift:434:21` 타입 검사 시간 초과, 앱 단위 시험은 `TaptionPlan/UI/MapHomePlaybackVideoRenderer.swift:560:17`의 `sending 'self' risks causing data races`(반복 24건)로 빌드가 실패했다. 앱 단위 시험 본문·합성 원본 재생은 실행되지 않았다. 두 오류 수정과 원격 재실행이 남는다. 근거: GitHub Actions 실행 50568409968의 app·app-tests 작업 로그.
+
 ### TFB1220A02 · 빌드 426 내부·외부 베타 배포 (2026-12-20, 맥·App Store Connect)
 - 미검증 날짜 최적화 후보는 원복하고 main의 안정 코드를 아카이브했다. 사전 점검 9항목 통과, Release 아카이브·IPA 익스포트 성공, 앱·위젯·공유·Watch·Watch 위젯 5개 번들 모두 426 일치. 426 업로드 후 Apple 처리 `VALID`, 내부 테스트 그룹 연결과 테스터 1명 노출 확인(`testflight-report.json`의 `ok: true`). 외부 `TP 지인 테스트` 그룹 연결 후 베타 심사 `APPROVED`, `externalBuildState: IN_BETA_TESTING` 및 외부 그룹 연결을 재조회했다. 릴리스 스크립트의 별도 전체 단위 시험은 실행하지 않았다.
 - 첫 아카이브는 외장 볼륨 여유 687MiB에서 작업만 중단했고 426 업로드는 없었다. 공간 회복 뒤 같은 426 아카이브를 재시도해 성공했다. 대표 승인 범위의 완료된 Plan 파생 폴더 2개(2,972,784+1,494,148KiB)만 정리해 Plan 볼륨 여유 1,785,456→6,252,388KiB로 늘었다. sparsebundle 바깥 HDD 여유는 즉시 늘지 않았다. 소스·배포본·시험 결과는 보존했다. 근거: `build/validation/TFB1220A02-preflight/`, `build/validation/TFB1220A02/archive-retry.log`, `build/validation/TFB1220A02R01/`.
