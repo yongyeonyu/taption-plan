@@ -8,6 +8,9 @@ on:
     - cron: "0 18 * * *" # 매일 03:00(한국) — 앱 단위 시험
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   architecture:
     if: github.event_name != 'schedule'
@@ -56,24 +59,26 @@ jobs:
         run: node --test tools/admin-console/server.test.mjs tools/admin-console/ai-learning.test.mjs
 
   app:
-    if: github.event_name != 'schedule'
+    # 비공개 SDK 읽기 키는 신뢰된 main 코드에만 전달한다.
+    if: github.repository == 'yongyeonyu/taption-plan' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Check BYOA SDK access
         env:
-          SDK_REPOSITORY: ${{ vars.BOKKI_BYOA_SDK_REPO }}
-          SDK_READ_TOKEN: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+          SDK_READ_KEY: ${{ secrets.BYOA_SDK_READ_KEY }}
         run: |
-          if [ -z "$SDK_REPOSITORY" ] || [ -z "$SDK_READ_TOKEN" ]; then
-            echo 'BYOA SDK 전용 저장소와 읽기 권한이 필요합니다.' >&2
+          if [ -z "$SDK_READ_KEY" ]; then
+            echo 'BYOA SDK 전용 읽기 키가 필요합니다.' >&2
             exit 1
           fi
       - uses: actions/checkout@v4
         with:
-          repository: ${{ vars.BOKKI_BYOA_SDK_REPO }}
+          repository: yongyeonyu/bokki-byoa-swift
           ref: fe08c2fc8e790b39c65397a39771f3d3676061f7
-          token: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+          ssh-key: ${{ secrets.BYOA_SDK_READ_KEY }}
           path: .byoa-sdk
           persist-credentials: false
       - name: Link pinned BYOA SDK
@@ -92,11 +97,13 @@ jobs:
   # CI-3: 앱 단위 시험(TaptionPlanTests). 오래 걸리고 macOS 시간이 들어 PR이 아니라 main 푸시와 매일 밤에만 돈다.
   # 위의 app(빌드) 작업과 따로라서 그 작업의 실패와 상관없이 결과를 낸다.
   app-tests:
-    if: github.event_name != 'pull_request'
+    if: github.repository == 'yongyeonyu/taption-plan' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Pick an iPhone simulator
         id: sim
         run: |
@@ -117,18 +124,17 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO
       - name: Check BYOA SDK access
         env:
-          SDK_REPOSITORY: ${{ vars.BOKKI_BYOA_SDK_REPO }}
-          SDK_READ_TOKEN: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+          SDK_READ_KEY: ${{ secrets.BYOA_SDK_READ_KEY }}
         run: |
-          if [ -z "$SDK_REPOSITORY" ] || [ -z "$SDK_READ_TOKEN" ]; then
-            echo 'BYOA SDK 전용 저장소와 읽기 권한이 필요합니다.' >&2
+          if [ -z "$SDK_READ_KEY" ]; then
+            echo 'BYOA SDK 전용 읽기 키가 필요합니다.' >&2
             exit 1
           fi
       - uses: actions/checkout@v4
         with:
-          repository: ${{ vars.BOKKI_BYOA_SDK_REPO }}
+          repository: yongyeonyu/bokki-byoa-swift
           ref: fe08c2fc8e790b39c65397a39771f3d3676061f7
-          token: ${{ secrets.BOKKI_BYOA_SDK_READ_TOKEN }}
+          ssh-key: ${{ secrets.BYOA_SDK_READ_KEY }}
           path: .byoa-sdk
           persist-credentials: false
       - name: Link pinned BYOA SDK
