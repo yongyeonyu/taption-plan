@@ -370,6 +370,14 @@ struct RecordDayPanel: View {
     @State private var entries: [LedgerEntry] = []
     @State private var loadedDay: Date?
 
+    private func sharingMessage(for day: Date) -> String {
+        let date = AssistantRecordQueryEngine.dayText(day, .current)
+        let retention = String(focus.retention.rawValue)
+        let access = language.text("일 보관. 읽기 권한이 있는 모든 AI가 활동·걸음·수면·메모·일정·목표·여행·예산·지출", " days. All readers can access activity, steps, sleep, memos, plans, goals, trips, budget, expenses")
+        let visits = focus.level == .visits ? language.text("·방문 장소", " and places") : ""
+        return date + " · " + retention + access + visits + language.text("을 볼 수 있어요.", ".")
+    }
+
     var body: some View {
         Group {
             if let day = focus.day, !model.isAppLocked {
@@ -431,7 +439,7 @@ struct RecordDayPanel: View {
                         }
                     }
                 } message: {
-                    Text(AssistantRecordQueryEngine.dayText(day, .current) + " · " + String(focus.retention.rawValue) + language.text("일 보관. 읽기 권한이 있는 모든 AI가 활동·걸음·수면·메모·일정·목표·여행·예산·지출", " days. All readers can access activity, steps, sleep, memos, plans, goals, trips, budget, expenses") + (focus.level == .visits ? language.text("·방문 장소", " and places") : "") + language.text("을 볼 수 있어요.", "."))
+                    Text(sharingMessage(for: day))
                 }
             }
         }

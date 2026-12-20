@@ -539,6 +539,10 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         let job = MLNMapSnapshotter(options: options)
         snapshotter = job
         let jobID = ObjectIdentifier(job)
+        let finish: @MainActor @Sendable (UIImage?) -> Void = { [weak self] image in
+            guard let self, let active = self.snapshotter, ObjectIdentifier(active) == jobID else { return }
+            self.finishSnapshot(active, image: image)
+        }
         let image: UIImage? = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 snapshotWaiter = continuation
@@ -547,18 +551,16 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                     guard let job else { return }
                     self?.finishSnapshot(job, image: nil)
                 }
-                job.start { [weak self] snapshot, _ in
+                job.start { snapshot, _ in
                     let image = snapshot?.image
                     Task { @MainActor in
-                        guard let self, let active = self.snapshotter, ObjectIdentifier(active) == jobID else { return }
-                        self.finishSnapshot(active, image: image)
+                        finish(image)
                     }
                 }
             }
-        } onCancel: { [weak self] in
+        } onCancel: {
             Task { @MainActor in
-                guard let self, let active = self.snapshotter, ObjectIdentifier(active) == jobID else { return }
-                self.finishSnapshot(active, image: nil)
+                finish(nil)
             }
         }
         try Task.checkCancellation()
