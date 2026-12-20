@@ -118,7 +118,6 @@
 
 ### 배포·운영·출시
 
-- TFB1220A03 · 새 코드의 TestFlight 내부 빌드업 · 빌드 번호 증가·아카이브·업로드·Apple 처리와 내부 그룹 노출 확인 대기 · `scripts/testflight/release.sh`
 
 
 
@@ -162,7 +161,6 @@
 
 ### 요청 상세
 
-- TFB1220A03 · TestFlight 426 뒤 컴파일 복구 커밋 `66b78124`와 검증 문서 커밋 `85b6b406`을 내부 시험 빌드로 올려야 한다. `release.sh --yes`로 현재 번호를 하나 올리고 Release 아카이브·익스포트·업로드·내부 그룹 연결을 수행한다. 검증 기준: 소스와 최종 산출물의 앱·위젯·공유·Watch·Watch 위젯 다섯 번들 번호 일치, Apple 처리 `VALID`, 내부 그룹 연결과 테스터 노출을 보고서에서 확인. 실패·미검증 단계는 통과로 처리하지 않는다.
 
 
 - IDC1220A01 · 11 Pro Release+BENCH 대기 10초 CPU 목표는 전체 1,500ms 이하이나 현재 2,239.8~2,296.9ms였다. 지도 SwiftUI 오버레이를 숨기면 189.3~247.2ms, 다시 켜면 2,428.0~2,539.9ms여서 오버레이에 반복 그리기 비용이 있다. 측정 전용으로 하위 층을 분리해 원인을 찾고 실제 기능·그래픽을 유지하며 줄인다. 검증 기준: 같은 기기·판의 정상/후보 교차 대조, 화면 유지, 관련 단위 시험·Debug 빌드, 최종 Release 재측정.
@@ -552,6 +550,11 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### TFB1220A03 · TestFlight 427 내부 빌드업 (2026-12-20, 맥·App Store Connect)
+- `main` `1c875368`의 깨끗한 작업본에서 `bash scripts/testflight/release.sh --yes --request-id TFB1220A03`를 빌드 잠금 안에서 실행해 426→427로 올렸다. Release 아카이브·익스포트·업로드가 성공했고, 소스의 다섯 `Info.plist`와 `project.pbxproj`, 아카이브의 앱·위젯·공유·Watch·Watch 위젯 다섯 번들이 모두 427로 일치했다.
+- Apple 처리 `VALID`, `TP Taption Plan 내부 테스트` 그룹 연결, 테스터 1명 노출을 최종 보고서 `ok: true`로 확인했다. 근거: `build/validation/TFB1220A03/release.log`, `testflight-report.json`. 이번 릴리스 스크립트에서는 `--with-tests`를 쓰지 않아 단위 시험을 새로 실행하지 않았다. 코드 커밋 `66b78124`의 원격 CI·로컬 Debug 검증은 `CIB1220A01` 절에 기록했다.
+- 427은 내부 그룹까지만 연결했다. 새 외부 베타 연결·실기기 기능 확인·정식 출시 상태는 이 검증에 포함되지 않는다.
 
 ### CIB1220A01 · 앱 컴파일 복구와 원격 CI 통과 (2026-12-20, 지정 시뮬레이터·GitHub Actions)
 - main `66b78124`에서 기록 공유 안내문의 긴 문자열 표현식을 작은 함수로 나누고 지도 스냅샷 콜백을 `@MainActor @Sendable` 완료 함수로 전달했다. 로컬 iOS Debug 빌드 성공, 관련 테스트 `MapHomeRecordSearchTests`·`TravelMapVideoRenderTests`·`PlaybackVideoTimelineTests` 41건 통과, 실패·건너뜀 0. 근거: `build/validation/CIB1220A01/local-debug.log`, `related-tests.xcresult`.
