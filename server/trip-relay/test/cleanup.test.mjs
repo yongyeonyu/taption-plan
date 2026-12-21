@@ -71,8 +71,9 @@ test("만료 행과 약속한 보관 기간이 지난 행만 지우고, 만료 �
 
 test("옛 KV가 묶여 있으면 만료된 삭제 표식만 지운다(값 행을 지우면 옛 값이 되살아날 수 있다)", async () => {
   const db = seed();
+  insert(db, "INSERT INTO kv_entries(key,value,expires_at) VALUES(?,?,?)", "mini-session:expired", "sealed", NOW);
   const result = await runCleanup({ RELAY_DB: db, PLANS: new MemoryKV() }, NOW);
-  assert.equal(result.deleted.kv_entries, 1);
+  assert.equal(result.deleted.kv_entries, 2);
   assert.deepEqual(keys(db, "kv_entries", "key"), ["kv:edge", "kv:forever", "kv:gone", "kv:live", "kv:mark-forever"]);
 });
 

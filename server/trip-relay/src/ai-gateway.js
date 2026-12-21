@@ -523,6 +523,12 @@ const fail = (status, error, extra = {}) => json({ error, fallback: "on_device",
  * 관문에서 걸리면 모델·쿼터 카운터·ai_tasks 행이 모두 0이다. 동시 1건 락은 어떤 경우에도 finally에서 푼다.
  */
 export async function commandRoute(ctx, body) {
+  if (ctx.auth?.source === "mini") {
+    if (body?.route?.decided !== "server" || body?.route?.reason !== "travel") return json({ error: "bad_route" }, 400);
+    const { today, timeZone, language } = body.context ?? {};
+    body = { format: body.format, version: body.version, reqId: body.reqId, text: body.text,
+      route: { decided: "server", reason: "travel" }, context: { today, timeZone, language } };
+  }
   const db = ctx.env.RELAY_DB;
   if (!db) return fail(503, "unavailable");
   const parsed = readCommand(body);

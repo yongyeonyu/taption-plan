@@ -27,9 +27,9 @@ export const CLEANUP_LIMITS = Object.freeze({ batch: 500, perTable: 2_000, maxRo
 export function cleanupJobs(now, { legacyKv = false } = {}) {
   const usageBefore = usageDay(now - REPORT_LIMITS.keepDays * DAY_MS);
   return [
-    // 옛 KV(PLANS)가 아직 묶여 있으면 만료된 「삭제 표식」만 지운다(값 행을 지우면 옛 KV 값이 읽기에서 되살아날 수 있다, d1kv.js).
+    // 옛 KV(PLANS)가 아직 묶여 있으면 만료된 「삭제 표식」과 옛 KV에 없는 미니앱 세션을 지운다(값 행을 지우면 옛 KV 값이 읽기에서 되살아날 수 있다, d1kv.js).
     legacyKv
-      ? { table: "kv_entries", where: "expires_at IS NOT NULL AND expires_at <= ? AND value = ?", args: [now, TOMBSTONE] }
+      ? { table: "kv_entries", where: "expires_at IS NOT NULL AND expires_at <= ? AND (value = ? OR key GLOB ?)", args: [now, TOMBSTONE, "mini-session:*"] }
       : { table: "kv_entries", where: "expires_at IS NOT NULL AND expires_at <= ?", args: [now] },
     { table: "misclass_samples", where: "received_at < ?", args: [now - CLASSIFIER_LIMITS.retentionMs] },
     { table: "unknown_merchants", where: "last_at < ?", args: [now - MERCHANT_LIMITS.retentionMs] },
