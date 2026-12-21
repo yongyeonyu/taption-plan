@@ -1444,7 +1444,8 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         secondItem.tap()
         let details = app.buttons["속성"].firstMatch
         XCTAssertTrue(details.waitForExistence(timeout: 5))
-        for id in ["travelPlanSelectionExpense", "travelPlanSelectionDetails", "travelPlanSelectionDelete"] {
+        // SwiftUI가 상위 막대의 식별자를 자식에도 전달하므로 실제 읽기 이름으로 각 단추를 찾는다.
+        for id in ["지출 넣기", "속성", "지우기"] {
             let control = app.buttons[id].firstMatch
             XCTAssertTrue(control.exists, id)
             XCTAssertGreaterThanOrEqual(control.frame.width, 44, id)
@@ -1500,6 +1501,7 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
     @MainActor
     func testCourseStopAndDetailsAreSeparateButtons() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.terminate()
         app.launchArguments = ["-travelCoursePreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launchWithoutPrompts()
         let stop = app.buttons["travelCourseStop-first"]
@@ -1558,12 +1560,17 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
     func testEmptyCellSelectsThenPlusOpensEntryAndBlockTapShowsSelectionBar() throws {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        #if targetEnvironment(simulator)
+        app.launchArguments.append("-travelBoardPreview")
+        app.launchWithoutPrompts()
+        #else
         app.launchWithoutPrompts()
         let travel = app.buttons["여행으로 가기"]
         XCTAssertTrue(travel.waitForExistence(timeout: 40))
         let later = app.buttons["나중에 확인"]
         if later.waitForExistence(timeout: 3) { later.tap() }
         travel.tap()
+        #endif
         // 여행 화면 전체에 식별자가 하나 붙어 있어 안쪽은 읽기 이름으로 찾는다.
         let raise = app.buttons["계획표 올리기"].firstMatch
         try XCTSkipUnless(raise.waitForExistence(timeout: 20), "열 여행이 없는 기기")
@@ -1711,7 +1718,12 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         app.buttons["계획표"].tap()
 
         // 여행 이름을 누르면 여행 속성 시트가 열린다.
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "후쿠오카")).firstMatch.tap()
+        #if targetEnvironment(simulator)
+        let title = "산책 여행"
+        #else
+        let title = "후쿠오카"
+        #endif
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch.tap()
         XCTAssertTrue(app.buttons["취소"].waitForExistence(timeout: 5), "여행 이름을 누르면 여행 고치기 시트가 열린다")
         shot(app, "7-trip-properties")
     }
