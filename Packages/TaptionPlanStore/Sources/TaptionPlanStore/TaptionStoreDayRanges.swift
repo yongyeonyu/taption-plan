@@ -64,3 +64,23 @@ extension TaptionStoreV2 {
         return ranges
     }
 }
+
+/// ts 순서로 읽어 온 행만 검사한다. 날짜 경계에서만 달력을 계산한다.
+struct ReadingDayDriftProbe {
+    let calendar: Calendar
+    private(set) var detected = false
+    private var checkedDay: DateInterval?
+    private var expectedDay = 0
+
+    init(calendar: Calendar) { self.calendar = calendar }
+
+    mutating func observe(_ timestamp: Date, storedDay: Int) {
+        guard !detected, timestamp.timeIntervalSince1970.isFinite else { return }
+        if checkedDay.map({ timestamp < $0.start || timestamp >= $0.end }) ?? true {
+            guard let day = calendar.dateInterval(of: .day, for: timestamp) else { return }
+            checkedDay = day
+            expectedDay = TaptionReadingRowCodec.dayNumber(for: day.start, calendar: calendar)
+        }
+        detected = storedDay != expectedDay
+    }
+}

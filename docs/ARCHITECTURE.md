@@ -255,7 +255,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - TDB1212A01 16·PKG1212A01 B2 · 지도 홈 계산을 화면을 고칠 때마다 `TaptionMapHomeKit`으로(다음 후보: 시간 막대·편집 계산 `TimeRailSegmentEngine`·`TimeSidebarMath`·`NLE*`, 편집기 계산을 먼저 뗀다) · 코드
 - PKG1212A01 D · `TaptionDayEngine`(24,887줄, 의존 7개) 나누기를 다시 잰다. 시험은 162 → 2,031줄로 옮겨짐(PKG1212A02·A07). 앱 시험이 30분을 넘으면 앞당긴다 · 코드
 - PKG1212A01 B3 · 장소 책 자료(`MapHomeKoreaPlaceBookData`·`PlaceBookDescriptions`, 1,611줄)를 JSON 자원으로 · 코드(번역 추출 경로와 함께)
-- DPL1024A01 D6 · `backupDateRanges()`는 부르는 곳이 없고, G4 `store_day_drift` 계측이 이 죽은 길로만 돈다. G4를 살아 있는 경로로 옮긴 뒤 지울지 정한다. `allReadings()`는 시험 4곳만 씀 · 코드
+- DPL1024A01 D6 · PAR1221A01에서 날짜 범위 양끝과 실제 조회 경로의 불일치를 검사한다. 전체 집계와 다른 조회 단위 횟수만 기록한다. 기존 공개 API의 삭제 여부는 별도로 결정한다.
 - DPL1024A01 P2·P3 · `readings_hot`/`readings_body` 표 분리, 이진 코덱. 열당 비용을 없앤 지금도 하루 조회가 예산을 넘을 때만 · 자료
 - PLN1111A01 2-2~2-7 · DB 경량화(`healthkit-sample` 본문, `readings` 글자 열 정수화, `extra` JSON, 오래된 달 열 형식, 백업 조각 LZMA, 옛 설치 `VACUUM`) · 대표 결정(DBM1111A01 뒤)
 - RFT1116A01 · 긴 함수 `vectorMapAnnotationOverlay`(`UI/MapHomeView+Routes.swift`, 325줄). 결과를 고정하는 시험을 먼저 · 코드
