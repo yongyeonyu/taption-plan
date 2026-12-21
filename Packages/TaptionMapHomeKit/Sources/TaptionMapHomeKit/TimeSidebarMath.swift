@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// 지도 시간표의 눈금·확대·드래그·배치 계산(PKG1212A01 B2).

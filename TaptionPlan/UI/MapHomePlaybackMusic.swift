@@ -193,7 +193,15 @@ final class MapHomePlaybackMusicFeeder: @unchecked Sendable {
     }
 
     func start() {
-        input.requestMediaDataWhenReady(on: queue) { [self] in feed() }
+        input.requestMediaDataWhenReady(on: queue) { [weak self] in self?.feed() }
+    }
+
+    /// 먼저 다음 반복을 막고 이미 시작한 표본 추가가 끝나면 저장기 취소를 허용한다.
+    func stopAndDrain() async {
+        state.withLock { if case .running = $0 { $0 = .finished } }
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume() }
+        }
     }
 
     private func feed() {
@@ -304,7 +312,8 @@ enum MapHomeRecordingMusicMuxer {
             }
             if let reason = feeder.failure { throw MapHomePlaybackVideoError.writerFailed(reason) }
         } catch {
-            writer.cancelWriting()
+            await feeder.stopAndDrain()
+            if writer.status == .writing { writer.cancelWriting() }
             try? FileManager.default.removeItem(at: url)
             throw error
         }

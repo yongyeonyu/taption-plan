@@ -329,6 +329,7 @@ curl -s "https://<중계 서버 주소>/activity/summary?range=week" -H "Authori
 - 인증: `Authorization: Bearer <읽기·쓰기 연결 키 또는 OAuth access 토큰>`. 없거나 틀리면 HTTP `401`과 `WWW-Authenticate: Bearer resource_metadata="https://trip.bokkiyaw.com/.well-known/oauth-protected-resource"`(만료·폐기면 `, error="invalid_token"`). OAuth 클라이언트는 이 헤더로 14장 흐름을 시작한다.
 - 도구: 105개이고 정본 목록은 `src/mcp.js`의 `TOOLS`다(`tools/list`가 그 키에 맞게 돌려준다). 묶음은 이렇다.
   - 읽기: `get_activity`·`get_summary`·`get_app_state`·`list_trips`·`get_trip`·`get_polish_requests`·`get_answers`·`get_command_results`·`get_rules`·`list_actions`.
+  - PAR1221A01 로컬 구현(운영 반영 미확인) · MCP `get_activity`에서 `date`로 하루를 지정하거나, `since`(해당 현지 날짜 포함)와 `days`(최신순 1~7일)를 쓴다. `date`와 기간 조건은 함께 쓸 수 없다. `fields`는 도구에 나열된 칸 중 중복 없이 고른다. 날짜·시간대·갱신 시각과 연결 동기화 정보는 유지하며, 기존 공유 수준을 넘는 정보는 제공하지 않는다. REST 규격은 그대로다.
   - 맡긴 일·대화: `get_ai_tasks`(쓰기 연결이면 일을 맡는다)·`complete_ai_task`·`ask_user`·`end_conversation`.
   - 하루 기록·계획·메모: 4장 명령의 짝(`add_memo`, `add_schedule`, `update_activity`, `hide_record`, `merge_records`, `update_record_time`, `update_schedule`, `delete_schedule`, `update_memo`, `delete_memo`, 목표, 여행 일정, `update_sleep`, `set_bubble` 등)과 분류·장소·내 정류장 편집.
   - 가계부: `add_expense`·`update_expense`, 예산·결제 규칙·내 계좌·결제 출처·환율·여행 장부.

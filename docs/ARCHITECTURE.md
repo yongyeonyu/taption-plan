@@ -246,13 +246,13 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - PRF1213A08·PRF1211A03 · 다시 열기 가계부 115ms·여행 67~70ms(합격선 50). 가계부는 줄 10개를 SwiftUI가 만드는 몫이고 줄여도 15~30ms, 모양 변화 위험 · 대표 결정(합격선 또는 모양 변화)
 - PRF1213A07 · 날짜 바꾼 첫 프레임 약 113ms. 지도 본문·승차 후보 계산을 메인 밖으로 옮기면 한 프레임 늦게 보인다 · 대표 결정
 - PRF1202A01 · 앱 켜기 미확인: 저장본 쓰임 비율·배터리, 잠긴 폰, 전체 삭제 끝까지 · 실기기(`test.md` 실기기 확인 목록)
-- PRF1117A02 · 하루 재생(3-2 7번)을 긴 날로 다시 잰다(`-benchPlaybackDaysAgo` 같은 인자가 없어 먼저 만든다), 아이폰 11 집 그림 눈 확인 · 코드, 실기기
+- PRF1117A02 · 과거 날짜 인자 `-benchPlaybackDaysAgo=N`과 입력 경계 시험은 구현됐다. 긴 날의 하루 재생을 실기기에서 다시 잰다, 아이폰 11 집 그림 눈 확인 · 코드, 실기기
 - CTR1103A02 · 애플 지도 재생의 가장 큰 비용인 안개를 실기기에서 잰다(시뮬레이터에서 끄면 44fps) · 실기기
 - TDB1212A01 6 · `static var` 310: 정적 캐시는 `TaptionBoundedCache` 방식(REF1130A01)으로 모은다 · 코드
 - TDB1212A01 10 · `JSONSerialization` 64 중 명령 게이트웨이·대화 쪽과 저장소 칸 변환 · 코드
 - TDB1212A01 2 · `TaptionDiagnostics` 시험 보강(92 → 176줄, 14건 통과, TDB1215A01). 패키지 내보내기/iCloud 경로 추가 시험은 필요 시 · 코드
 - TDB1212A01 13 · 지도 SDK 네 벌(Apple·MapLibre 6.31.0·Google 11.4.0·Kakao 2.9.4). 새 설치 기본은 카카오(한국)·구글(일본). SDK 판 올림은 이 결정 뒤 · 대표 결정
-- TDB1212A01 16·PKG1212A01 B2 · 지도 홈 계산을 화면을 고칠 때마다 `TaptionMapHomeKit`으로(다음 후보: 시간 막대·편집 계산 `TimeRailSegmentEngine`·`TimeSidebarMath`·`NLE*`, 편집기 계산을 먼저 뗀다) · 코드
+- TDB1212A01 16·PKG1212A01 B2 · 지도 홈 계산을 화면을 고칠 때마다 `TaptionMapHomeKit`으로(다음 후보: `TimeRailSegmentEngine`·`NLE*` 편집기 계산. `TimeSidebarMath`의 순수 계산은 PAR1221A01에서 이관했다) · 코드
 - PKG1212A01 D · `TaptionDayEngine`(24,887줄, 의존 7개) 나누기를 다시 잰다. 시험은 162 → 2,031줄로 옮겨짐(PKG1212A02·A07). 앱 시험이 30분을 넘으면 앞당긴다 · 코드
 - PKG1212A01 B3 · 장소 책 자료(`MapHomeKoreaPlaceBookData`·`PlaceBookDescriptions`, 1,611줄)를 JSON 자원으로 · 코드(번역 추출 경로와 함께)
 - DPL1024A01 D6 · PAR1221A01에서 날짜 범위 양끝과 실제 조회 경로의 불일치를 검사한다. 전체 집계와 다른 조회 단위 횟수만 기록한다. 기존 공개 API의 삭제 여부는 별도로 결정한다.
@@ -265,7 +265,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - RVW1124A01 · 참조가 시험뿐인 `MapHomeLocationButtonState`·`TripUnpinnedItemStatusList` 지우기 · 승인(타입 삭제)
 - RVW1124A01 M1·A7 · 구글 지도 재생 발자국 층 겹침 순서, 위치 토글 인텐트의 위젯 프로세스 메모리 · 실기기
 - RVW1124A01 · Watch에서 계획 명령을 보내는 길이 없다(`sendCommand` 삭제, CLN1124A02). Watch 역할 결정(설정은 iPhone, Watch는 백그라운드·페이스)과 맞는지 · 대표 결정(확인)
-- PLN1111A01 3-1~3-9 · MCP 손질: 시작 도구 `get_context`, `get_activity`의 `since`·`fields`·`days`, 칸별 오류 사유, 상태를 바꾸는 도구 3개의 읽기 전용 표시, 묶음 `send_commands`, 결과 기다리기 `wait`, resources·prompts·outputSchema(보류). APNs 무음 푸시는 PSH1114A06·A12 · 대표 결정(서버 배포·비용)
+- PLN1111A01 3-1~3-9 · PAR1221A01에서 MCP 조회 필터·설명·등록부 명령 오류와 쓰기 도구 표시 시험을 보완했다. 개별 명령의 오류 상세화와 운영 검증은 남았다. 시작 도구 `get_context`의 읽기 권한, 묶음 `send_commands` 승인·부분 실패, `wait` 비용·시간 제한은 결정 대기. resources·prompts·outputSchema 보류. APNs 무음 푸시는 PSH1114A06·A12 · 대표 결정(서버 배포·비용)
 - PLN1111A01 5-3·5-6·5-8 · 목록 글자와 지도 위 칩(`TaptionChip`) 공통화 반영. 시트 안 SF Symbols 굵기·크기 규칙(옛 5-4 시트 카드 0.5pt 제안은 DSR1201A01 테두리 1pt 확정으로 대체) · 코드
 - PLN1111A01 5-5·5-7·5-9 · 메모·가계부·미확인 검토를 반 높이 시트로, 시트 배경 종이결, 하단 메뉴 이름 최소 크기(지금 `minimumScaleFactor(0.65)`) · 대표 결정
 - PLN1111A01 6 · 지도 색 P2 「새벽 청자」·P3 「숯과 감」을 더할지, 「백자」를 새 설치 기본 지도로 삼을지(색 값은 옛 `PROPOSALS.md` 6절) · 대표 결정

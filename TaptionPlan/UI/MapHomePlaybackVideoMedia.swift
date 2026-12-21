@@ -197,7 +197,11 @@ final class MapHomePlaybackVideoWriter {
         if let cancellation { return await cancellation.value }
         endConversion()
         let job = Cancellation(writer: writer)
-        let task = Task.detached(priority: .utility) { job.run() }
+        let feeder = musicFeeder
+        let task = Task.detached(priority: .utility) {
+            await feeder?.stopAndDrain()
+            job.run()
+        }
         cancellation = task
         await task.value
     }
