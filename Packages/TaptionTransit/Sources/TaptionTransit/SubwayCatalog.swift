@@ -278,6 +278,8 @@ public enum SubwayStationCatalog: Sendable {
         from readings: [SensorReading],
         route: SubwayRoutePath? = nil
     ) -> [TemporaryLocation] {
+        // 관측 역명이 없으면 임시 위치가 생기지 않으므로 정렬과 전체 역 탐색을 생략한다.
+        guard readings.contains(where: { $0.nearbyStationName != nil }) else { return [] }
         let ordered = orderedReadings(readings)
         let resolvedRoute = route ?? {
             let names = stationNames(from: ordered)

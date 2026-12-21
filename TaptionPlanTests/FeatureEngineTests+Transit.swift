@@ -2157,6 +2157,16 @@ extension FeatureEngineTests {
         XCTAssertEqual(readings[2].locationFixQuality, .approximate)
     }
 
+    func testTemporaryLocationsRequireObservedStationName() {
+        let reading = SensorReading(
+            timestamp: makeDate(2026, 8, 18, 7, 1),
+            gpsAvailable: false,
+            nearbyStation: true,
+            matchesRailRoute: true
+        )
+        XCTAssertTrue(SubwayStationCatalog.temporaryLocations(from: [reading]).isEmpty)
+    }
+
     func testRealtimeMapProjectionFallsBackToTemporaryStationWhenGPSIsMissing() throws {
         let timestamp = makeDate(2026, 8, 18, 7, 1)
         let readings = [
