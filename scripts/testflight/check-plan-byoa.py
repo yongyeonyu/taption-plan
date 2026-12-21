@@ -34,7 +34,7 @@ def main():
         info = plistlib.loads((app / "Info.plist").read_bytes())
         subprocess.run(["codesign", "--verify", "--strict", app], check=True, capture_output=True)
         signed = plistlib.loads(subprocess.check_output(
-            ["codesign", "-d", "--entitlements", "-", app], stderr=subprocess.DEVNULL))
+            ["codesign", "-d", "--entitlements", "-", "--xml", app], stderr=subprocess.DEVNULL))
         profile = plistlib.loads(subprocess.check_output(
             ["security", "cms", "-D", "-i", app / "embedded.mobileprovision"],
             stderr=subprocess.DEVNULL))["Entitlements"]

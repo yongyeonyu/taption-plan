@@ -1,6 +1,6 @@
 # TestFlight 자동 배포
 
-"테스트플라이트 연결해서 빌드업해" 요청 한 줄로 빌드 번호 증가부터 내부 테스터 노출 확인까지 수행한다. 마지막 확인은 2026-12-20 빌드 427(TFB1220A03): Apple 처리 `VALID`, 내부 그룹 테스터 1명 노출. 외부 그룹 베타 심사 `APPROVED`·`IN_BETA_TESTING`은 이전 빌드 426의 확인 결과이며 427은 외부 그룹에 연결하지 않았다. 현재 상태는 다시 조회한다.
+2026-12-21 빌드 428(`TFB1221A01`)은 1.0 내부·외부 베타 배포를 완료했다. 내부 보고서에서 `VALID`·그룹 연결·테스터 1명 노출을 확인했다. 외부 TP 지인 테스트 연결과 베타 심사 `APPROVED`·`IN_BETA_TESTING`도 재조회했다.
 
 `release.sh`는 빌드 잠금을 스스로 잡지 않는다. 빌드 잠금 `/tmp/taptionplan-xcodebuild.lock`(`mkdir` 뒤 `owner`에 「요청ID pid」) 안에서 돌리고 끝나면 같은 명령 끝에서 자기 잠금만 지운다(`AGENTS.md` 5절). 요청 ID는 `--request-id`로 정해 주고, 결과는 `test.md` `## 검증 기록`에 `TFB<MMDD>A<번호>` 절로 남긴다.
 
@@ -67,7 +67,7 @@
 
 ### 산출물의 다섯 번들
 
-`config.json` `app.products`의 다섯 제품이 같은 번호여야 한다: 앱(`com.taption.plan`), 위젯(`.widget`), 공유 확장(`.share`, FLT1119A01), Watch 앱(`.watchkitapp`, `Embed Watch Content`, WCH1105A01), Watch 위젯(`.watchkitapp.widget`). 6/9는 산출물에서 이 다섯을 확인하며 하나라도 없으면 실패한다. 빌드 427에서 다섯 번들이 모두 427로 확인됐다. 스크립트의 1/9·2/9 안내 글은 아직 「네 제품」「4개 번들」로 찍히지만 실제 검사는 `config.json`의 다섯을 읽는다.
+`config.json` `app.products`의 다섯 제품이 같은 번호여야 한다: 앱(`com.taption.plan`), 위젯(`.widget`), 공유 확장(`.share`, FLT1119A01), Watch 앱(`.watchkitapp`, `Embed Watch Content`, WCH1105A01), Watch 위젯(`.watchkitapp.widget`). 6/9는 산출물에서 이 다섯을 확인하며 하나라도 없으면 실패한다. 빌드 428은 아카이브와 IPA 양쪽에서 다섯 번들이 모두 428로 확인됐다. 스크립트의 1/9·2/9 안내 글은 아직 「네 제품」「4개 번들」로 찍히지만 실제 검사는 `config.json`의 다섯을 읽는다.
 
 ## 검증 기준
 
@@ -134,7 +134,7 @@ python3 scripts/testflight/external.py --build <번호> --group <외부 그룹 i
 
 `external.py`는 외부 그룹 연결 → 「테스트할 내용」(ko) → 베타 앱 심사 제출(이미 있으면 넘김) → 상태(`betaReviewState`·`externalBuildState`·그룹 연결)를 읽는다. `--group`은 `--status`가 아니면 꼭 주고, `--notes`를 빼면 빈 글이 들어간다. 심사가 `APPROVED`이고 `externalBuildState`가 `IN_BETA_TESTING`이어야 외부 테스터에게 보인다. 대기 중이면 `--status`로 다시 읽어 기록한다.
 
-426은 내부 보고서의 `ok: true`·`VALID`·테스터 1명과 외부 `--status`의 `APPROVED`·`IN_BETA_TESTING`·그룹 연결을 각각 확인했다. 업로드 성공만으로 외부 노출을 완료로 기록하지 않는다. 검증 근거는 `build/validation/TFB1220A02R01/`에 있다.
+428은 내부 보고서의 `ok: true`·`VALID`·테스터 1명과 외부 `--status`의 `APPROVED`·`IN_BETA_TESTING`·그룹 연결을 각각 확인했다. 업로드 성공만으로 외부 노출을 완료로 기록하지 않는다. 검증 근거는 `build/validation/TFB1221A01/`에 있다.
 
 ## 실행 주의
 
