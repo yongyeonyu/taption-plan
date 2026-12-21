@@ -353,6 +353,9 @@ public actor TaptionStoreV2 {
         }
         var readings: [SensorReading] = []
         var failures: [Error] = []
+        var observedDayDrift = false
+        var checkedDay: DateInterval?
+        var expectedDay = 0
         var code = sqlite3_step(statement)
         while code == SQLITE_ROW {
             defer { code = sqlite3_step(statement) }
@@ -375,7 +378,19 @@ public actor TaptionStoreV2 {
                     ? nil : String(cString: sqlite3_column_text(statement, extraIndex))
             )
             do {
-                readings.append(try TaptionReadingRowCodec.reading(from: row))
+                let reading = try TaptionReadingRowCodec.reading(from: row)
+                readings.append(reading)
+                // 이미 해석한 행만 살핀다. ts 순서이므로 현지 날짜 경계가 바뀔 때만 달력을 계산한다.
+                if !observedDayDrift, row.timestamp.isFinite {
+                    let timestamp = reading.timestamp
+                    if checkedDay.map({ timestamp < $0.start || timestamp >= $0.end }) ?? true {
+                        checkedDay = calendar.dateInterval(of: .day, for: timestamp)
+                        if let checkedDay {
+                            expectedDay = TaptionReadingRowCodec.dayNumber(for: checkedDay.start, calendar: calendar)
+                        }
+                    }
+                    observedDayDrift = checkedDay != nil && row.day != expectedDay
+                }
             } catch {
                 failures.append(error)
                 TaptionStoreQualityLedger.shared.recordUnreadableRow(error)
@@ -384,6 +399,7 @@ public actor TaptionStoreV2 {
         guard code == SQLITE_DONE else {
             throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
         }
+        if observedDayDrift { TaptionStoreQualityLedger.shared.recordDayDriftRead() }
         return (readings, failures)
     }
 

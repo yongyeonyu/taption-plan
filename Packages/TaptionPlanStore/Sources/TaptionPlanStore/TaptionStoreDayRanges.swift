@@ -18,7 +18,10 @@ extension TaptionStoreV2 {
             guard lower.timeIntervalSince1970.isFinite, upper.timeIntervalSince1970.isFinite else {
                 throw TaptionStoreV2Error.sqlFailed("invalid reading time")
             }
-            if TaptionReadingRowCodec.dayNumber(for: lower, calendar: calendar) != stored { driftedDays += 1 }
+            if TaptionReadingRowCodec.dayNumber(for: lower, calendar: calendar) != stored
+                || TaptionReadingRowCodec.dayNumber(for: upper, calendar: calendar) != stored {
+                driftedDays += 1
+            }
             var cursor = calendar.startOfDay(for: lower)
             while cursor <= upper {
                 try Task.checkCancellation()

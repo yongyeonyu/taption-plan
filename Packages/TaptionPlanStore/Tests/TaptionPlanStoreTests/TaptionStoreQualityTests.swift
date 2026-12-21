@@ -158,6 +158,57 @@ final class TaptionStoreQualityTests: XCTestCase {
         XCTAssertEqual(TaptionStoreQualityLedger.shared.snapshot().driftedDays, 1)
     }
 
+    func testDayRangesCountsDriftWhenOnlyTheUpperBoundMovesToAnotherDay() async throws {
+        let utcCalendar = calendar(secondsFromGMT: 0)
+        let utc = try TaptionStoreV2(url: storeURL, calendar: utcCalendar)
+        let first = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 1)))
+        let last = first.addingTimeInterval(19 * 3_600)
+        try await utc.appendImmutableReadings([
+            SensorReading(timestamp: first),
+            SensorReading(timestamp: last)
+        ])
+
+        let shifted = try TaptionStoreV2(url: storeURL, calendar: calendar(secondsFromGMT: 9 * 3_600))
+        let ranges = try await shifted.dayRanges()
+        XCTAssertEqual(ranges, [first...first, last...last])
+        let snapshot = TaptionStoreQualityLedger.shared.snapshot()
+        XCTAssertEqual(snapshot.driftedDays, 1)
+        XCTAssertEqual(snapshot.driftedRows, 0)
+        XCTAssertEqual(snapshot.driftedReadCount, 0)
+    }
+
+    func testOrdinaryReadingObservesDriftOnceWithoutOverwritingWholeStoreCounts() async throws {
+        let utcCalendar = calendar(secondsFromGMT: 0)
+        let utc = try TaptionStoreV2(url: storeURL, calendar: utcCalendar)
+        let first = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 14)))
+        let nextDay = first.addingTimeInterval(3_600)
+        let last = nextDay.addingTimeInterval(3_600)
+        let readings = [first, nextDay, last].map { SensorReading(timestamp: $0) }
+        try await utc.appendImmutableReadings(readings)
+
+        let clean = try await utc.readingsLoadResult(from: first, through: last)
+        XCTAssertEqual(clean.readings.map(\.timestamp), [first, nextDay, last])
+        XCTAssertTrue(clean.isComplete)
+        XCTAssertEqual(TaptionStoreQualityLedger.shared.snapshot().driftedReadCount, 0)
+
+        let shifted = try TaptionStoreV2(url: storeURL, calendar: calendar(secondsFromGMT: 9 * 3_600))
+        // 날짜 전체 계수는 별도로 받은 진단 값이다. 일부 범위의 읽기가 덮어쓰면 안 된다.
+        TaptionStoreQualityLedger.shared.recordDayDrift(days: 7, rows: 20)
+        let result = try await shifted.readingsLoadResult(from: first, through: last)
+        XCTAssertEqual(result.readings.map(\.timestamp), [first, nextDay, last])
+        XCTAssertTrue(result.isComplete)
+        var snapshot = TaptionStoreQualityLedger.shared.snapshot()
+        XCTAssertEqual(snapshot.driftedReadCount, 1)
+        XCTAssertEqual(snapshot.driftedDays, 7)
+        XCTAssertEqual(snapshot.driftedRows, 20)
+
+        _ = try await shifted.readingsLoadResult(from: nextDay, through: last)
+        snapshot = TaptionStoreQualityLedger.shared.snapshot()
+        XCTAssertEqual(snapshot.driftedReadCount, 2)
+        XCTAssertEqual(snapshot.driftedDays, 7)
+        XCTAssertEqual(snapshot.driftedRows, 20)
+    }
+
     func testDayRangesFollowCurrentTimeZoneAndSkipEmptyDays() async throws {
         let utcCalendar = calendar(secondsFromGMT: 0)
         let store = try TaptionStoreV2(url: storeURL, calendar: utcCalendar)
@@ -227,6 +278,7 @@ final class TaptionStoreQualityTests: XCTestCase {
         TaptionStoreQualityLedger.shared.recordDemotedColumn("lat")
         TaptionStoreQualityLedger.shared.recordUnreadableRow(TaptionStoreV2Error.corruptRow("bad"))
         TaptionStoreQualityLedger.shared.recordDayDrift(days: 2, rows: 10)
+        TaptionStoreQualityLedger.shared.recordDayDriftRead()
         TaptionStoreQualityLedger.shared.reset()
         XCTAssertEqual(TaptionStoreQualityLedger.shared.snapshot(), TaptionStoreQualityLedger.Snapshot())
     }

@@ -33,6 +33,8 @@ public final class TaptionStoreQualityLedger: Sendable {
         public var unreadableReasons: [String: Int] = [:]
         public var driftedDays = 0
         public var driftedRows = 0
+        /// 실제 조회에서 저장 날짜가 어긋난 행을 한 번 이상 본 조회 횟수.
+        public var driftedReadCount = 0
         /// 복원 메모 표시는 있는데 준비 파일이 없어 메모를 합치지 못한 횟수(REV1124D8).
         public var missingRestoreMemoFiles = 0
 
@@ -42,13 +44,15 @@ public final class TaptionStoreQualityLedger: Sendable {
             unreadableReasons: [String: Int] = [:],
             driftedDays: Int = 0,
             driftedRows: Int = 0,
-            missingRestoreMemoFiles: Int = 0
+            missingRestoreMemoFiles: Int = 0,
+            driftedReadCount: Int = 0
         ) {
             self.demotedColumns = demotedColumns
             self.unreadableRows = unreadableRows
             self.unreadableReasons = unreadableReasons
             self.driftedDays = driftedDays
             self.driftedRows = driftedRows
+            self.driftedReadCount = driftedReadCount
             self.missingRestoreMemoFiles = missingRestoreMemoFiles
         }
     }
@@ -58,6 +62,7 @@ public final class TaptionStoreQualityLedger: Sendable {
     /// 열 강등은 모델 필드 타입이 바뀔 때만 생기므로 드물다. 500건마다 한 번이면 충분하다.
     private static let demotionEmitEvery = 500
     private static let unreadableEmitEvery = 100
+    private static let driftReadEmitEvery = 100
 
     private struct Counters: Sendable {
         var demotedColumns: [String: Int] = [:]
@@ -65,6 +70,7 @@ public final class TaptionStoreQualityLedger: Sendable {
         var unreadableReasons: [String: Int] = [:]
         var driftedDays = 0
         var driftedRows = 0
+        var driftedReadCount = 0
         var missingRestoreMemoFiles = 0
         var lastDemotionEmitted = 0
         var lastUnreadableEmitted = 0
@@ -145,6 +151,20 @@ public final class TaptionStoreQualityLedger: Sendable {
         )
     }
 
+    /// 일부 읽은 행에서 찾은 불일치다. 전체 저장소의 날짜·행 수를 덮어쓰지 않는다.
+    func recordDayDriftRead() {
+        let total = counters.withLock { state in
+            state.driftedReadCount += 1
+            return state.driftedReadCount
+        }
+        guard total == 1 || total.isMultiple(of: Self.driftReadEmitEvery) else { return }
+        TaptionStoreDiagnostics.record(
+            "store_day_drift_read",
+            fields: ["cause": "timeZoneChanged"],
+            metrics: ["read_count": Double(total)]
+        )
+    }
+
     // MARK: 복원 메모 준비 파일 없음
 
     /// 커밋 뒤 남은 메모 표시를 마저 하려는데 준비 파일이 없다(지워졌거나 옮겨졌다). 그 메모는 이 기기에 합쳐지지 않았으므로
@@ -171,7 +191,8 @@ public final class TaptionStoreQualityLedger: Sendable {
                 unreadableReasons: state.unreadableReasons,
                 driftedDays: state.driftedDays,
                 driftedRows: state.driftedRows,
-                missingRestoreMemoFiles: state.missingRestoreMemoFiles
+                missingRestoreMemoFiles: state.missingRestoreMemoFiles,
+                driftedReadCount: state.driftedReadCount
             )
         }
     }
