@@ -343,6 +343,16 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
         XCTAssertEqual(result?.isComplete, true)
     }
 
+    private actor IndexedReadCounter: PlanDataRepository {
+        private(set) var count = 0
+        func load() async throws -> TaptionDataSnapshot { .empty }
+        func save(_ snapshot: TaptionDataSnapshot) async throws {}
+        func actuals(in span: TimeSpan, matching source: [ActualRecord]) async throws -> [ActualRecord]? {
+            count += 1
+            return nil
+        }
+    }
+
     @MainActor
     func testMinuteHistoryPreviewFillsWithCompleteRawDay() async throws {
         let folder = FileManager.default.temporaryDirectory
@@ -358,7 +368,8 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
                           speedMetersPerSecond: 1, stepCount: index)
         }
         try await archive.append(rows)
-        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty),
+        let repository = IndexedReadCounter()
+        let model = AppModel(repository: repository,
                              sensorService: AppleSensorDataService(archive: archive),
                              cloudSyncService: nil, registersHealthBackgroundHandler: false)
         model.isBootstrapped = true
@@ -372,6 +383,15 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
         XCTAssertEqual(complete?.isComplete, true)
         let expired = await model.selectedMinuteHistoryPreview(for: day)
         XCTAssertNil(expired)
+
+        let coldReads = await repository.count
+        XCTAssertEqual(coldReads, 1)
+        model.selectedDate = .now
+        model.selectedDate = day
+        let revisit = await model.selectedHistorySnapshot(for: day)
+        XCTAssertEqual(revisit?.readings.count, rows.count)
+        let warmReads = await repository.count
+        XCTAssertEqual(warmReads, coldReads)
     }
 
     @MainActor
@@ -421,11 +441,18 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
         model.selectedDate = today
         XCTAssertNil(model.historyReadAhead)
         model.selectedDate = first
+        let invalidated = try XCTUnwrap(model.historyReadAhead)
+        model.invalidateRawDays([second])
+        XCTAssertFalse(invalidated.task.isCancelled)
+        model.invalidateRawDays([first])
+        XCTAssertTrue(invalidated.task.isCancelled)
+        XCTAssertNil(model.historyReadAhead)
+        model.selectedDate = second
         let pending = try XCTUnwrap(model.historyReadAhead)
         await model.sceneEnteredBackground()
         XCTAssertTrue(pending.task.isCancelled)
         XCTAssertNil(model.historyReadAhead)
-        model.selectedDate = second
+        model.selectedDate = first
         XCTAssertNil(model.historyReadAhead)
     }
 
