@@ -351,7 +351,7 @@ extension AppModel {
         return await lastDayPreview(for: date)
     }
 
-    func minuteHistoryPreview(for date: Date) async -> PlanDayDataSnapshot? {
+    private func minuteHistoryPreview(for date: Date, earlySource: HistorySourceRead?) async -> PlanDayDataSnapshot? {
         guard isSceneActive, isBootstrapped, !isAppLocked, acceptsDataMutation(),
               let sensorService else { return nil }
         #if BENCH || (DEBUG && targetEnvironment(simulator))
@@ -373,7 +373,13 @@ extension AppModel {
         #if BENCH || (DEBUG && targetEnvironment(simulator))
         MapHomePerfBench.stage("minute_preview_sampled")
         #endif
-        let source = await indexedDaySource(snapshot, for: date)
+        let source: TaptionDataSnapshot
+        if let earlySource, earlySource.matches(span: daySpan(containing: date), revision: revision,
+                                                zone: TimeZone.current.identifier) {
+            source = await earlySource.task.value.snapshot
+        } else {
+            source = await indexedDaySource(snapshot, for: date)
+        }
         let worker = Task.detached(priority: .userInitiated) {
             try PlanDayDataSnapshot.make(date: date, sourceRevision: revision, source: source,
                 sensorResult: SensorReadingsLoadResult(readings: readings, isComplete: false),
@@ -611,17 +617,7 @@ extension AppModel {
               isHistoryComplete, !isAppLocked, acceptsDataMutation() else { return }
         let generation = selectedDateRefreshGeneration
         // 첫 조회의 날짜별 자료 추출은 화면 재평가 동안 독립 실행한다.
-        let earlySource: HistorySourceRead?
-        if !MapHomeDayPreview.usesLegacyDateLoad, dayLoadCoordinator != nil {
-            let span = daySpan(containing: day)
-            let task = Self.startHistoryRead(snapshot, span: span, repository: repository)
-            let zone = TimeZone.current.identifier
-            let raw = Self.startHistorySensors(span, sensorService, dayDatabase, snapshot.photos, dayProjectionRevision, zone)
-            earlySource = HistorySourceRead(span: span, revision: dayProjectionRevision,
-                                            zone: zone, task: task, readings: raw)
-        } else {
-            earlySource = nil
-        }
+        let earlySource = startHistoryReadIfNeeded(for: day)
         let task = Task<PlanDayDataSnapshot?, Never>(priority: .userInitiated) { @MainActor [weak self] in
             defer { earlySource?.task.cancel(); earlySource?.readings?.cancel() }
             guard let self, !Task.isCancelled else { return nil }
@@ -654,7 +650,7 @@ extension AppModel {
         let minutePreview: Task<PlanDayDataSnapshot?, Never>? = excludesMinutePreview
             || dayLoadCoordinator?.hasPreview(for: day) == true
             ? nil : Task(priority: .utility) { @MainActor [weak self] in
-                await self?.minuteHistoryPreview(for: day)
+                await self?.minuteHistoryPreview(for: day, earlySource: earlySource)
             }
         historyReadAhead = HistoryReadAhead(day: day, generation: generation,
             revision: dayProjectionRevision, rawRevision: rawDataRevision(for: day),
@@ -762,6 +758,21 @@ extension AppModel {
         return value
     }
 
+    private func startHistoryReadIfNeeded(for day: Date) -> HistorySourceRead? {
+        guard !MapHomeDayPreview.usesLegacyDateLoad, let dayLoadCoordinator else { return nil }
+        let span = daySpan(containing: day)
+        let revision = dayProjectionRevision
+        let zone = TimeZone.current.identifier
+        let cached = daySourceFingerprintCache.value(for: span.start)
+        let fingerprint = cached?.revision == revision ? cached?.value : nil
+        // 완성본이 있으면 본 조회에서 DB 표식을 먼저 대조한다. 달라졌으면 원본을 다시 읽는다.
+        if let fingerprint, dayLoadCoordinator.hasHistoryCandidate(day: day, fingerprint: fingerprint,
+                                                                    revision: revision, zone: zone) { return nil }
+        let task = Self.startHistoryRead(snapshot, span: span, repository: repository)
+        let raw = Self.startHistorySensors(span, sensorService, dayDatabase, snapshot.photos, revision, zone)
+        return HistorySourceRead(span: span, revision: revision, zone: zone, task: task, readings: raw)
+    }
+
     // 센서 조회 전에 읽은 DB 표식이 본 조회와 같을 때만 선택 날짜의 원본을 넘긴다.
     nonisolated private static func startHistorySensors(
         _ span: TimeSpan, _ sensor: AppleSensorDataService?, _ database: PlanDayDatabase?,
@@ -825,6 +836,7 @@ extension AppModel {
         let calendar = Calendar.autoupdatingCurrent
         let days = Set(dates.map { calendar.startOfDay(for: $0) })
         guard !days.isEmpty else { return }
+        if let read = historyReadAhead, days.contains(read.day) { cancelHistoryReadAhead() }
         for day in days {
             rawDayRevisions[day, default: 0] &+= 1
             dayLoadCoordinator?.invalidate(day: day)
