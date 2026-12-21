@@ -312,6 +312,7 @@ struct MapHomeTodoButton: View {
                             .background(Color.tpReferenceBlue, in: Capsule())
                     }
                 }
+                .taptionTouchTarget(visualWidth: 40, visualHeight: 40)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(language.text("할 일 목록", "To-do list"))

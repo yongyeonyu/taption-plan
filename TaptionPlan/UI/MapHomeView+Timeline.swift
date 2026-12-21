@@ -115,7 +115,11 @@ extension MapHomeView {
                 .foregroundStyle(Color.tpInk.opacity(0.85))
                 .frame(width: 26, height: 26)
                 // 위쪽은 날짜 배지라 옆과 아래로만 넓힌다(HUX1116A02).
-                .taptionHitOutset(horizontal: 9, vertical: 4)
+                .padding(.horizontal, 9)
+                .padding(.bottom, 18)
+                .contentShape(Rectangle())
+                .padding(.horizontal, -9)
+                .padding(.bottom, -18)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(language.text("사이드바 펼치기", "Show sidebar"))

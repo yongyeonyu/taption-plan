@@ -484,6 +484,7 @@ extension MapHomeView {
         .onTapGesture { handleDateBadgeTap() }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { handleDateBadgeTap() }
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: moveDate(by: 1)
@@ -561,7 +562,8 @@ extension MapHomeView {
                     .lineLimit(1)
                     .minimumScaleFactor(0.76)
                     .layoutPriority(1)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: Layout.headerHitTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
@@ -576,7 +578,7 @@ extension MapHomeView {
                 } label: {
                     Image(systemName: "record.circle")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .bold))
-                        .frame(width: 34, height: Layout.headerHitTarget)
+                        .frame(width: TaptionMenuMetrics.minimumHitSize, height: Layout.headerHitTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

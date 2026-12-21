@@ -413,6 +413,8 @@ struct MapHomePlaybackMusicPicker: View {
                     .frame(width: 40, height: 40)
                     .foregroundStyle(canPreview ? Color.tpInk : Color.tpSecondary)
                     .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+                    .frame(width: TaptionMenuMetrics.minimumHitSize, height: TaptionMenuMetrics.minimumHitSize)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!canPreview)
