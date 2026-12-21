@@ -5,6 +5,7 @@
 // AIR1110A02/SEC1110A01 add scoped AI keys, per-user DEK encryption (v2), summaries, a remote MCP endpoint and OpenAPI.
 // SEC1110A02 requires registration (/register), adds a PIN, a per-master Durable Object (keys, queue, budgets, PIN tries),
 // per-route limits and encrypted metadata. AIR1110A03 adds OAuth 2.1 for MCP connectors and more AI actions.
+import { miniSession, miniSessionOwner } from "./mini-session.js";
 import { runCleanup } from "./cleanup.js";
 import { withD1 } from "./d1kv.js";
 import * as apns from "./apns.js";
@@ -687,9 +688,21 @@ const PUBLIC = {
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, mcp-protocol-version", "access-control-allow-methods": "GET, POST, OPTIONS" };
 const CORS_PATHS = new Set([...Object.keys(PUBLIC), "/oauth/register", "/oauth/token", "/mcp"]);
 
-function withCors(response) {
+const miniMethods = new Map([["/mini/session", "POST"], ["/plan", "GET"], ["/ai/command", "POST"]]);
+function miniCors(request, path, env) {
+  const origin = request.headers.get("origin");
+  const miniOrigins = (env.TOSS_MINI_ORIGINS ?? "").split(",").map(value => value.trim()).filter(value => value.startsWith("https://"));
+  const method = miniMethods.get(path);
+  if (!method || !miniOrigins.includes(origin)) return null;
+  const preflight = request.method === "OPTIONS";
+  if ((preflight ? request.headers.get("access-control-request-method") : request.method) !== method) return null;
+  return { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization, content-type",
+    "access-control-allow-methods": method };
+}
+
+function withCors(response, headers = CORS) {
   const out = new Response(response.body, response);
-  for (const [name, value] of Object.entries(CORS)) out.headers.set(name, value);
+  for (const [name, value] of Object.entries(headers)) out.headers.set(name, value);
   return out;
 }
 
@@ -716,10 +729,16 @@ export function clientInfo(header) {
 }
 
 async function authorized(request, env, url, route, exec, pathKey = null) {
-  const token = pathKey ?? bearer(request);
   const now = env.NOW?.() ?? Date.now(); // 시험에서 시계를 바꿀 수 있게 한다.
+  let token = pathKey ?? bearer(request);
+  let mini = false;
+  if (!token && !pathKey && url.pathname !== "/mini/session" && miniMethods.get(url.pathname) === request.method) {
+    token = await miniSessionOwner(request, env, now);
+    mini = !!token;
+  }
   const auth = token ? await resolveKey(env.PLANS, token, now) : null;
   if (!auth) return unauthorized(url, "unauthorized", !!request.headers.get("authorization") || !!pathKey);
+  if (mini) auth.source = "mini";
   // 주소에 넣는 키는 AI 연결 키만 된다. 주 키(앱·검색)는 주소에 두지 않는다(CLD1110A01).
   if (pathKey && auth.kind !== "key") return json({ error: "forbidden" }, 403);
   const entry = route[request.method];
@@ -777,9 +796,18 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
 export async function handle(request, rawEnv, exec) {
   const env = withD1(rawEnv); // D1R1119A01: RELAY_DB가 있으면 env.PLANS는 D1 어댑터(옛 KV는 읽기 이관용)
   const url = new URL(request.url);
+  const mini = miniCors(request, url.pathname, env);
+  if (mini && request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: { ...mini, vary: "Origin, Access-Control-Request-Method" } });
+  }
   const cors = CORS_PATHS.has(url.pathname);
   if (request.method === "OPTIONS" && cors) return new Response(null, { status: 204, headers: CORS });
   const response = await route(request, env, url, exec);
+  if (miniMethods.has(url.pathname)) {
+    const out = withCors(response, mini ?? {});
+    out.headers.append("vary", "Origin");
+    return out;
+  }
   return cors ? withCors(response) : response;
 }
 
@@ -826,6 +854,7 @@ async function route(request, env, url, exec) {
   // 인증 전에 IP마다 요청 수를 제한한다(finding 3). 카카오는 자기 제한(KAKAO_LIMIT)을 쓴다(N2: 이것도 인증 전).
   if (await limited(url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/trains/") || url.pathname.startsWith("/buses/") || url.pathname.startsWith("/search/") ? env.KAKAO_LIMIT : env.REQUEST_LIMIT, request)) return tooMany();
   switch (url.pathname) {
+    case "/mini/session": return miniSession(request, env, now);
     case "/register": return registerRoute(request, env, now);
     case "/oauth/register": return registerClient(request, env, now);
     case "/oauth/authorize": return authorizeRoute(request, env, now);
