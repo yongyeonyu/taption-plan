@@ -1,13 +1,15 @@
-// 중계 서버 호출은 이 파일 하나를 지난다. HTTPS만, 쿠키 없음, 인증은 x-anon-key 헤더뿐.
+// 중계 서버 호출은 이 파일 하나를 지난다. HTTPS만, 쿠키 없음, 인증은 Authorization의 서버 세션 토큰만 쓴다.
 // 서버 주소는 빌드 변수(VITE_RELAY_BASE)로만 받는다(공개 저장소에 적지 않는다).
 import { hasCoordinates } from '../lib/trip';
+import type { SessionProvider } from './session';
 
-export type RelayError = 'not_configured' | 'no_key' | 'offline' | 'unauthorized' | 'quota' | 'unavailable' | 'bad_request' | 'privacy_blocked';
+export type RelayError = 'not_configured' | 'update_app' | 'no_key' | 'offline' | 'unauthorized' | 'quota' | 'unavailable' | 'bad_request' | 'privacy_blocked';
 export class RelayFailure extends Error {
   constructor(public reason: RelayError, public status = 0) { super(reason); }
 }
 export const RELAY_MESSAGE: Record<RelayError, string> = {
   not_configured: '서버 연결이 아직 준비되지 않았어요.',
+  update_app: '토스 앱을 업데이트하면 AI 일정 만들기를 쓸 수 있어요.',
   no_key: '사용자 확인을 하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
   offline: '인터넷 연결을 확인해 주세요.',
   unauthorized: '사용자 확인에 실패했어요. 다시 시도해 주세요.',
@@ -26,14 +28,18 @@ export function privacyProblem(body: unknown): 'coordinates' | 'card' | 'rrn' | 
   return CARD.test(text) ? 'card' : null;
 }
 
-export interface RelayDeps { base: string; key: () => Promise<string | null>; fetch: typeof fetch }
+export interface RelayDeps { base: string; session: SessionProvider; fetch: typeof fetch }
 
 export function relayBase(raw: string | undefined): string {
   const base = (raw ?? '').trim().replace(/\/+$/, '');
-  return /^https:\/\/[^/]+/.test(base) ? base : '';
+  try {
+    const parsed = new URL(base);
+    return /^https:\/\//i.test(base) && parsed.protocol === 'https:' && !parsed.username && !parsed.password && !parsed.search && !parsed.hash
+      ? parsed.href.replace(/\/+$/, '') : '';
+  } catch { return ''; }
 }
 
-function reasonFor(status: number): RelayError {
+export function reasonFor(status: number): RelayError {
   if (status === 401 || status === 403) return 'unauthorized';
   if (status === 429) return 'quota';
   return status >= 500 ? 'unavailable' : 'bad_request';
@@ -43,17 +49,17 @@ function reasonFor(status: number): RelayError {
 export async function relay<T>(deps: RelayDeps, method: 'GET' | 'POST', path: string, body?: unknown): Promise<T | null> {
   if (!deps.base) throw new RelayFailure('not_configured');
   if (body !== undefined && privacyProblem(body)) throw new RelayFailure('privacy_blocked');
-  const key = await deps.key();
-  if (!key) throw new RelayFailure('no_key');
+  const token = await deps.session.token();
   let response: Response;
   try {
     response = await deps.fetch(`${deps.base}${path}`, {
-      method, credentials: 'omit',
-      headers: { 'x-anon-key': key, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+      method, credentials: 'omit', redirect: 'error', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch { throw new RelayFailure('offline'); }
   if (response.status === 204) return null;
+  if (response.status === 401) deps.session.invalidate(token);
   if (!response.ok) throw new RelayFailure(reasonFor(response.status), response.status);
   try { return (await response.json()) as T; } catch { throw new RelayFailure('unavailable', response.status); }
 }

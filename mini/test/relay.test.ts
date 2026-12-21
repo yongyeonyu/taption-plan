@@ -5,9 +5,9 @@ import { RelayFailure, privacyProblem, relay, relayBase, type RelayDeps } from '
 import { newId } from '../src/lib/id';
 
 const BASE = 'https://relay.example';
-function deps(reply: (url: string, init: RequestInit) => Response | Promise<Response>, key: string | null = 'anon-hash'): RelayDeps & { calls: { url: string; init: RequestInit }[] } {
+function deps(reply: (url: string, init: RequestInit) => Response | Promise<Response>, token: string | null = 'session-token'): RelayDeps & { calls: { url: string; init: RequestInit }[] } {
   const calls: { url: string; init: RequestInit }[] = [];
-  return { base: BASE, key: async () => key, calls, fetch: (async (url: string, init: RequestInit) => { calls.push({ url, init }); return reply(url, init); }) as unknown as typeof fetch };
+  return { base: BASE, session: { token: async () => { if (!token) throw new RelayFailure('no_key'); return token; }, invalidate() {} }, calls, fetch: (async (url: string, init: RequestInit) => { calls.push({ url, init }); return reply(url, init); }) as unknown as typeof fetch };
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const trip = { format: 'bokki-trip', version: 1, tripId: 't1', title: '가짜 여행', items: [{ id: 'a', type: 'activity', title: '가짜 전망대', start: '2026-12-10T19:00' }] };
@@ -16,13 +16,16 @@ describe('중계 서버 호출', () => {
   it('주소는 https만 받는다', () => {
     expect(relayBase(' https://relay.example/ ')).toBe(BASE);
     expect(relayBase('http://relay.example')).toBe('');
+    expect(relayBase('https:relay.example')).toBe('');
     expect(relayBase(undefined)).toBe('');
+    expect(relayBase('https://user@relay.example')).toBe('');
+    expect(relayBase('https://relay.example?elsewhere=1')).toBe('');
   });
-  it('x-anon-key만 붙이고 쿠키는 쓰지 않는다. 주소·키가 없으면 부르지 않는다', async () => {
+  it('Bearer 세션만 붙이고 쿠키는 쓰지 않는다. 주소·세션이 없으면 부르지 않는다', async () => {
     const d = deps(() => json(trip));
     expect((await fetchPlan(d))?.tripId).toBe('t1');
     expect(d.calls[0].url).toBe(`${BASE}/plan`);
-    expect(d.calls[0].init).toMatchObject({ method: 'GET', credentials: 'omit', headers: { 'x-anon-key': 'anon-hash' } });
+    expect(d.calls[0].init).toMatchObject({ method: 'GET', credentials: 'omit', headers: { Authorization: 'Bearer session-token' }, redirect: 'error', cache: 'no-store' });
     const noKey = deps(() => json(trip), null);
     await expect(fetchPlan(noKey)).rejects.toMatchObject({ reason: 'no_key' });
     await expect(relay({ ...d, base: '' }, 'GET', '/plan')).rejects.toMatchObject({ reason: 'not_configured' });

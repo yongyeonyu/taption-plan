@@ -5,7 +5,6 @@ import { DRAFT_TEXT_LIMIT, newRequestId, requestDraft } from '../api/ai';
 import { relayDeps } from '../api/deps';
 import { RELAY_MESSAGE, RelayFailure } from '../api/relay';
 import { localToday, type Trip } from '../lib/trip';
-import { ANON_MESSAGE, anonKey } from '../sdk';
 import { localStore } from '../store/local';
 import { TripTimeline } from './TripDetail';
 
@@ -21,7 +20,11 @@ export function Draft() {
 
   useEffect(() => {
     // 조용히 확인만 한다(창을 띄우지 않는다). 안 되면 안내 한 줄.
-    anonKey().then((found) => { if (!found.ok) setMessage(ANON_MESSAGE[found.reason]); });
+    let alive = true;
+    relayDeps.session.token().catch((error) => {
+      if (alive) setMessage(RELAY_MESSAGE[error instanceof RelayFailure ? error.reason : 'unavailable']);
+    });
+    return () => { alive = false; };
   }, []);
 
   const ask = async () => {
