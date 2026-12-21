@@ -165,6 +165,7 @@ extension AppModel {
             var visibleValue = value
             visibleValue.memos = snapshot.memos
             let sourceRevision = snapshotRevision
+            let sourceGeneration = dataDeletionGeneration
             guard try await saveToRepository(
                 value,
                 expectedRevision: sourceRevision,
@@ -175,6 +176,9 @@ extension AppModel {
             ) else { return false }
             if snapshotRevision == sourceRevision {
                 assignTimestampOnlySnapshot(visibleValue)
+            }
+            if dataDeletionGeneration == sourceGeneration {
+                await synchronizeFlightBriefings(items: value.settings.travelTripItems ?? [], enabled: value.settings.notificationsEnabled, revision: sourceRevision)
             }
             schedulePostSaveRefresh()
             publishWidgetPayload()

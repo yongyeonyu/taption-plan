@@ -83,6 +83,7 @@ final class AppModel {
         set { commitSnapshot(newValue) }
     }
     @ObservationIgnored private var snapshotStorage: TaptionDataSnapshot = .empty
+    @ObservationIgnored var flightBriefingSyncState = FlightBriefingSyncState()
     /// 마지막으로 바뀐 `snapshot.updatedAt`. 저장 시각을 지켜보는 화면은 `snapshot` 대신 이것을 읽는다.
     private(set) var snapshotSavedAt: Date = .distantPast
     /// 내용이 바뀔 때만 오른다. `snapshotRevision`과 달리 시각만 바뀐 저장에는 오르지 않는다.

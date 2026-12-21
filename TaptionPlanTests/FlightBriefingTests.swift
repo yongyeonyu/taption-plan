@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import TaptionPlan
 import TaptionPlanStore
 
@@ -72,6 +73,46 @@ final class FlightBriefingTests: XCTestCase {
         XCTAssertNil(FlightBriefingPolicy.delayBriefing(item: item, delayMinutes: 0, now: now, language: .korean))
         XCTAssertNil(FlightBriefingPolicy.delayBriefing(item: item, delayMinutes: 5, now: item.start.addingTimeInterval(3_600), language: .korean), "이미 출발한 뒤에는 알리지 않는다")
         XCTAssertEqual(FlightBriefingPolicy.delayBriefing(item: item, delayMinutes: 65, now: now, language: .english)?.body.contains("Delayed 65 min"), true)
+    }
+
+    func testSchedulingMatchesTimeAndTextAsWellAsStableID() throws {
+        let now = departure.addingTimeInterval(-3 * 86_400)
+        let original = try XCTUnwrap(FlightBriefingPolicy.briefings(items: [flight()], now: now, language: .korean).first)
+        let components = FlightBriefingScheduler.triggerComponents(original.fireAt)
+        XCTAssertEqual(components.timeZone, .gmt)
+        XCTAssertEqual(components.calendar?.identifier, .gregorian)
+        XCTAssertEqual(components.hour, 11)
+        let content = UNMutableNotificationContent()
+        content.title = original.title
+        content.body = original.body
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        let request = UNNotificationRequest(identifier: original.id, content: content, trigger: trigger)
+        XCTAssertTrue(FlightBriefingScheduler.matches(request, briefing: original))
+        var moved = original
+        moved.fireAt = original.fireAt.addingTimeInterval(86_400)
+        XCTAssertEqual(moved.id, original.id)
+        XCTAssertFalse(FlightBriefingScheduler.matches(request, briefing: moved))
+        var renamed = original
+        renamed.title = "updated"
+        XCTAssertFalse(FlightBriefingScheduler.matches(request, briefing: renamed))
+        renamed = original
+        renamed.body = "updated"
+        XCTAssertFalse(FlightBriefingScheduler.matches(request, briefing: renamed))
+    }
+
+    func testSynchronizesOnlyWhenCommittedFlightsOrSwitchChange() {
+        var state = FlightBriefingSyncState()
+        let flight = self.flight()
+        var ordinary = self.flight(itemID: "i2", kind: "other")
+        ordinary.clearFlight()
+        XCTAssertTrue(state.shouldSynchronize(items: [flight], enabled: true, revision: 1, force: false))
+        XCTAssertFalse(state.shouldSynchronize(items: [flight], enabled: true, revision: 2, force: false))
+        XCTAssertFalse(state.shouldSynchronize(items: [flight, ordinary], enabled: true, revision: 3, force: false))
+        XCTAssertTrue(state.shouldSynchronize(items: [ordinary], enabled: true, revision: 4, force: false))
+        XCTAssertFalse(state.shouldSynchronize(items: [flight, ordinary], enabled: true, revision: 3, force: false), "이전 저장이 늦게 끝나도 최신 결과를 덮지 않는다")
+        XCTAssertTrue(state.shouldSynchronize(items: [ordinary], enabled: false, revision: 5, force: false))
+        XCTAssertFalse(state.shouldSynchronize(items: [ordinary], enabled: false, revision: 6, force: false))
+        XCTAssertTrue(state.shouldSynchronize(items: [ordinary], enabled: false, revision: 6, force: true))
     }
 
     func testFlightWithoutAirportsGetsNoBriefing() {

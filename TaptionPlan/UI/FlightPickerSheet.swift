@@ -395,7 +395,6 @@ struct FlightPickerSheet: View {
         )
         didFail = id == nil
         if let id {
-            await model.syncFlightBriefings()
             onAdded(id)
             dismiss()
         }

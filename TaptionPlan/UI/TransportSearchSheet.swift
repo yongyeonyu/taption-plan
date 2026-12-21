@@ -229,7 +229,6 @@ struct TransportSearchSheet: View {
                 model: model, tripID: trip.id, kind: .flight, title: draft.title, start: draft.start, end: draft.end,
                 offsetSeconds: draft.startOffsetSeconds, endOffsetSeconds: draft.endOffsetSeconds, place: draft.arrivalPlace, flight: draft.fields
             )
-            if id != nil { await model.syncFlightBriefings() }
         case .train, .bus:
             let kind: TripImportItem.Kind = row.mode == .bus ? .bus : .train
             guard let start = AppModel.koreaDate(day: day, minute: row.departureMinute),
