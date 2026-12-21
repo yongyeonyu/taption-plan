@@ -203,6 +203,35 @@ final class PlanAnalyticsTests: XCTestCase {
         XCTAssertEqual(props["$process_person_profile"] as? Bool, false)
     }
 
+    @MainActor
+    func testUsageAnalyticsIDIsIndependentFromDiagnosticID() throws {
+        let suite = "PlanAnalyticsIdentityTests-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let diagnosticsID = PostHogUploadModel.anonymousID(defaults: defaults)
+        let usageID = PlanAnalytics.anonymousID(defaults: defaults)
+        XCTAssertNotEqual(usageID, diagnosticsID)
+        XCTAssertEqual(PlanAnalytics.anonymousID(defaults: defaults), usageID)
+        XCTAssertEqual(PostHogUploadModel.anonymousID(defaults: defaults), diagnosticsID)
+        defaults.removeObject(forKey: PlanAnalytics.anonymousIDKey)
+        XCTAssertNotEqual(PlanAnalytics.anonymousID(defaults: defaults), usageID)
+    }
+
+    @MainActor
+    func testRevokingRawConsentClearsRetryState() throws {
+        let suite = "PlanRawConsentTests-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let upload = PostHogUploadModel(defaults: defaults)
+        upload.setRawConsent(true)
+        upload.canRetryRaw = true
+        upload.rawStatus = "retry"
+        upload.revokeRawConsent()
+        XCTAssertFalse(upload.hasRawConsent)
+        XCTAssertFalse(upload.canRetryRaw)
+        XCTAssertTrue(upload.rawStatus.isEmpty)
+    }
+
     func testInsertIDIsEventNameAndUUID() throws {
         let id = UUID()
         let event = PlanAnalytics.event("app_open", [:], config: config, distinctID: "anon", info: nil, language: nil, channel: .debug, id: id, now: now)

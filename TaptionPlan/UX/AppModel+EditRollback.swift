@@ -52,9 +52,12 @@ extension AppModel {
     }
 
     /// 동기 편집용. 되돌리기 기준은 지금 잡고 저장은 뒤에서 한다.
-    func scheduleUserEditSave(from before: TaptionDataSnapshot, coalescingKey: String? = nil) {
+    func scheduleUserEditSave(from before: TaptionDataSnapshot, coalescingKey: String? = nil, planAction: String? = nil) {
         let rollback = recordRollbackableEdit(from: before, coalescingKey: coalescingKey)
-        Task { await persistOrRollBack(rollback) }
+        Task {
+            let saved = await persistOrRollBack(rollback)
+            if let planAction { PlanAnalytics.feature(.plan_edit, planAction, saved ? .ok : .fail) }
+        }
     }
 
     func userEditRollback(from before: TaptionDataSnapshot, historyItemID: UUID? = nil) -> UserEditRollback {

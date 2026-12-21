@@ -1047,7 +1047,10 @@ extension MapHomeView {
                     // 계절을 맨 위에 두고, 나머지 벡터 스타일, Apple 스타일 순으로 보여 준다(대표 지시 2026-11-14, MDF1114A01).
                     ForEach(MapStyleDefaultPolicy.menuStyles(kakaoAvailable: KakaoMapAvailability.isAvailable, googleAvailable: GoogleMapAvailability.isAvailable), id: \.self) { style in
                         Button {
-                            model.setMapDisplayStyle(style)
+                            if model.settings.mapDisplayStyle != style.runtimeStyle {
+                                model.setMapDisplayStyle(style)
+                                PlanAnalytics.feature(.map_layer, "switch")
+                            }
                         } label: {
                             Label(mapStyleTitle(style), systemImage: mapStyleSystemImage(style))
                         }

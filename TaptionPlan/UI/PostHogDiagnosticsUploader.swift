@@ -236,6 +236,14 @@ struct PostHogDiagnosticsUploader: Sendable {
 /// 앱 target은 파일을 프로젝트에 하나씩 등록하므로 새 파일 대신 PostHog 전송 코드 옆에 둔다.
 enum PlanAnalytics {
     static let schema = 1
+    static let anonymousIDKey = "plan_analytics_anon_id"
+
+    @MainActor static func anonymousID(defaults: UserDefaults = .standard) -> String {
+        if let id = defaults.string(forKey: anonymousIDKey) { return id }
+        let id = UUID().uuidString
+        defaults.set(id, forKey: anonymousIDKey)
+        return id
+    }
 
     enum Screen: String, CaseIterable, Sendable {
         case schedule, goals, review, settings, ledger, travel, assistant, data_protection, day_detail, backup, search, first_run
@@ -345,7 +353,7 @@ enum PlanAnalytics {
     static func record(_ name: String, _ properties: [String: Any] = [:], config: PostHogConfig? = PlanAnalytics.liveConfig,
                        distinctID: String? = nil, uploader: PostHogDiagnosticsUploader = .live) -> Bool {
         guard let config else { return false }
-        let built = event(name, properties, config: config, distinctID: distinctID ?? PostHogUploadModel.anonymousID())
+        let built = event(name, properties, config: config, distinctID: distinctID ?? anonymousID())
         let body = built.body
         Task(priority: .utility) { await deliver(body, config, uploader) }
         return true

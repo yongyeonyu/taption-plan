@@ -558,8 +558,13 @@ final class MapHomeCatBubbleState {
         let point = CGPoint(x: viewportPoint.x + viewportOrigin.x, y: viewportPoint.y + viewportOrigin.y)
         guard let frame, frame.insetBy(dx: -8, dy: -8).contains(point) else { return false }
         // 켤 때 연출 중이면 이 탭은 접기가 아니라 연출 종료(BUB1120A01).
-        if AssistantBubbleBoard.current.endLaunchReveal() { return true }
+        PlanAnalytics.feature(.bubble_action, "tap")
+        if AssistantBubbleBoard.current.endLaunchReveal() {
+            PlanAnalytics.feature(.bubble_action, "dismiss")
+            return true
+        }
         isCollapsed.toggle()
+        if isCollapsed { PlanAnalytics.feature(.bubble_action, "dismiss") }
         return true
     }
 }

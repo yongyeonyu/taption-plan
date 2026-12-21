@@ -324,6 +324,7 @@ struct MapHomeAIMiniChat: View {
                         inputFocused = true
                     }
                     chip(language.text("취소", "Cancel"), "xmark") {
+                        PlanAnalytics.feature(.assistant_command, "reject", .cancel)
                         self.pending = nil
                         say(language.text("넣지 않았어요.", "Nothing was added."))
                     }
@@ -605,6 +606,7 @@ struct MapHomeAIMiniChat: View {
         guard !text.isEmpty, !isSending else { return }
         let periodReply = visit?.periodReply(to: text)
         if Self.visitPreview && periodReply == nil && AssistantRecordQueryEngine.visitKeyword(text) == nil { return }
+        PlanAnalytics.feature(.assistant_command, "send")
         if dictation.isListening { dictation.stop() }
         // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
         let voice = fromVoice
@@ -1137,6 +1139,8 @@ struct MapHomeAIMiniChat: View {
         guard !batch.commands.isEmpty else { return nil }
         let journal = AssistantCommandJournal(defaults: .standard)
         let outcome = await model.applyAssistantCommands(batch, journal: journal, confirmed: confirmed)
+        let appliedAll = outcome.map { $0.results.count == batch.commands.count && $0.results.allSatisfy(\.applied) } ?? false
+        PlanAnalytics.feature(.assistant_command, "apply", appliedAll ? .ok : .fail)
         journal.delivered(batch.commands.map(\.id))
         if let outcome, outcome.results.count < batch.commands.count {
             return language.text("편집 중인 일정은 반영하지 않았어요. 편집 후 다시 요청해 주세요.", "Items being edited were skipped. Try again after editing.")
