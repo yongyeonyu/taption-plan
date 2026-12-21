@@ -1979,6 +1979,32 @@ final class MapHomeLiveGateTests: XCTestCase {
         )
     }
 
+    func testVectorContentProjectsMarkersOnlyWhenViewportNeedsRefresh() {
+        let marker = MapHomeVectorMarker(id: "test-marker", coordinate: .init(latitude: 0, longitude: 0))
+        let movedMarker = MapHomeVectorMarker(id: marker.id, coordinate: .init(latitude: 1, longitude: 0))
+        let frame = CGRect(x: 0, y: 0, width: 300, height: 600)
+
+        func needsProjection(
+            _ markers: [MapHomeVectorMarker], bounds: CGRect? = nil,
+            cameraMoved: Bool = false, hasStyle: Bool = true, forceViewport: Bool = false
+        ) -> Bool {
+            MapHomeVectorViewport.needsContentProjection(
+                cameraMoved: cameraMoved, hasStyle: hasStyle, forceViewport: forceViewport,
+                previousMarkers: [marker], markers: markers, previousBounds: frame, bounds: bounds ?? frame
+            )
+        }
+
+        XCTAssertFalse(needsProjection([marker]))
+        XCTAssertTrue(needsProjection([movedMarker]))
+        XCTAssertTrue(needsProjection([]))
+        XCTAssertTrue(needsProjection([marker], bounds: frame.insetBy(dx: 10, dy: 0)))
+        XCTAssertFalse(needsProjection([movedMarker], hasStyle: false))
+        XCTAssertTrue(needsProjection([marker], forceViewport: true))
+        XCTAssertTrue(needsProjection([marker], hasStyle: false, forceViewport: true))
+        // 새 스타일이나 마커가 들어와도 카메라 명령이 이미 투영했다면 중복하지 않는다.
+        XCTAssertFalse(needsProjection([movedMarker], cameraMoved: true, forceViewport: true))
+    }
+
     /// 4개 벡터 경로 소스 중 바뀐 소스만 골라 `MLNShapeSource.shape` 불필요한 재대입을 막는다(PRF1215A01).
     func testMapHomeVectorSourceDiffOnlyMarksChangedSources() {
         let routeA = MapHomeVectorRouteContentKey(id: "a", geometrySignature: 1, colorHex: "#111111", opacity: 0.9)

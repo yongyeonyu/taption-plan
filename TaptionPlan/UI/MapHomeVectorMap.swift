@@ -139,6 +139,15 @@ struct MapHomeVectorViewport: Equatable {
         )
     }
 
+    static func needsContentProjection(
+        cameraMoved: Bool, hasStyle: Bool, forceViewport: Bool,
+        previousMarkers: [MapHomeVectorMarker], markers: [MapHomeVectorMarker],
+        previousBounds: CGRect, bounds: CGRect
+    ) -> Bool {
+        // 카메라 명령이 이미 위치를 투영했다면 같은 갱신 안에서는 다시 읽지 않는다.
+        !cameraMoved && (forceViewport || (hasStyle && (previousMarkers != markers || previousBounds != bounds)))
+    }
+
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.center.latitude == rhs.center.latitude
             && lhs.center.longitude == rhs.center.longitude
@@ -235,6 +244,7 @@ struct MapHomeVectorMap: UIViewRepresentable {
         let probe = MapHomePlaybackProbe.begin("updateUIView"); defer { MapHomePlaybackProbe.end(probe) }
         context.coordinator.parent = self
         if mapView.contentInset != contentInsets {
+            context.coordinator.invalidateMarkerProjection()
             mapView.contentInset = contentInsets
         }
         context.coordinator.applySeasonColorsIfNeeded(to: mapView)
@@ -345,12 +355,15 @@ struct MapHomeVectorMap: UIViewRepresentable {
             let publishes = now - lastPlaybackViewportUptime >= Self.playbackViewportInterval
             // 발자국 레이어는 지도와 같은 틱(최대 120Hz)에 옮긴다. SwiftUI로 가는 뷰포트만 60Hz로 묶는다.
             guard publishes || !markerLayer.isEmpty else { return }
-            let points = projectedMarkerPoints(in: mapView)
+            let projectionCamera = mapView.camera
+            let bounds = mapView.visibleCoordinateBounds
+            let points = projectedMarkerPoints(in: mapView, camera: projectionCamera, bounds: bounds)
             markerLayer.apply(points: points, at: MapHomeCoordinatorMarkerLayer.revealDate(
                 minute: frame.minute, dayStart: parent.playbackDriver?.inputs.dayStart))
             guard publishes else { return }
             lastPlaybackViewportUptime = now
-            parent.onPlaybackViewport(currentViewport(of: mapView, markerPoints: points))
+            parent.onPlaybackViewport(currentViewport(of: mapView, camera: projectionCamera,
+                                                      bounds: bounds, markerPoints: points))
         }
 
         /// 표시 링크 틱의 흔들림으로 한 틱씩 건너뛰지 않게 2ms 여유를 둔다. 없으면 60Hz 화면에서 평가가 40Hz로 떨어졌다.
@@ -362,9 +375,16 @@ struct MapHomeVectorMap: UIViewRepresentable {
             markerLayer.sync(parent.layerPawprints, in: mapView)
         }
 
-        private func projectedMarkerPoints(in mapView: MLNMapView) -> [String: CGPoint] {
-            let camera = mapView.camera, bounds = mapView.visibleCoordinateBounds
-            return markerProjector.points(
+        func invalidateMarkerProjection() {
+            markerProjector = MapHomeMarkerProjector()
+            // 아직 투영할 수 없는 지도도 다음 유효한 크기에서 빠짐없이 갱신한다.
+            lastProjectionBounds = .zero
+        }
+
+        private func projectedMarkerPoints(
+            in mapView: MLNMapView, camera: MLNMapCamera, bounds: MLNCoordinateBounds
+        ) -> [String: CGPoint] {
+            markerProjector.points(
                 markers: parent.markers,
                 camera: .init(latitude: camera.centerCoordinate.latitude, longitude: camera.centerCoordinate.longitude,
                               altitude: camera.altitude, heading: camera.heading, pitch: camera.pitch, size: mapView.bounds.size),
@@ -373,9 +393,10 @@ struct MapHomeVectorMap: UIViewRepresentable {
             )
         }
 
-        private func currentViewport(of mapView: MLNMapView, markerPoints: [String: CGPoint]) -> MapHomeVectorViewport {
-            let span = MLNCoordinateBoundsGetCoordinateSpan(mapView.visibleCoordinateBounds)
-            let camera = mapView.camera
+        private func currentViewport(
+            of mapView: MLNMapView, camera: MLNMapCamera, bounds: MLNCoordinateBounds, markerPoints: [String: CGPoint]
+        ) -> MapHomeVectorViewport {
+            let span = MLNCoordinateBoundsGetCoordinateSpan(bounds)
             return MapHomeVectorViewport(
                 center: mapView.centerCoordinate,
                 span: MKCoordinateSpan(latitudeDelta: span.latitudeDelta, longitudeDelta: span.longitudeDelta),
@@ -454,8 +475,21 @@ struct MapHomeVectorMap: UIViewRepresentable {
             pendingViewport = nil
         }
 
-        func updateContent(in mapView: MLNMapView, cameraMoved: Bool = false) {
-            guard let style = mapView.style else { return }
+        func updateContent(in mapView: MLNMapView, cameraMoved: Bool = false, forceViewport: Bool = false) {
+            let style = mapView.style
+            // 마커 투영은 경로 source.shape와 독립이다. 먼저 범위를 읽어 렌더 잠금 대기를 피한다.
+            do {
+                let markerProbe = MapHomePlaybackProbe.begin("mapMarkerCompare")
+                defer { MapHomePlaybackProbe.end(markerProbe) }
+                if MapHomeVectorViewport.needsContentProjection(
+                    cameraMoved: cameraMoved, hasStyle: style != nil, forceViewport: forceViewport,
+                    previousMarkers: lastProjectedMarkers, markers: parent.markers,
+                    previousBounds: lastProjectionBounds, bounds: mapView.bounds
+                ) {
+                    publishViewport(from: mapView, force: true)
+                }
+            }
+            guard let style else { return }
             if installRouteLayers(in: style) { lastContentSignature = nil }
             let signature = MapHomeVectorContentKey(
                 historical: parent.historicalRoutes.map(\.contentKey),
@@ -497,12 +531,6 @@ struct MapHomeVectorMap: UIViewRepresentable {
                 }
             }
             lastContentSignature = signature
-            // 카메라가 이미 이동했으면 applyCameraCommandIfNeeded가 publishViewport를 1회 예약했다.
-            guard !cameraMoved else { return }
-            let markerProbe = MapHomePlaybackProbe.begin("mapMarkerCompare"); defer { MapHomePlaybackProbe.end(markerProbe) }
-            if lastProjectedMarkers != parent.markers || lastProjectionBounds != mapView.bounds {
-                publishViewport(from: mapView, force: true)
-            }
         }
 
         @discardableResult
@@ -603,13 +631,13 @@ struct MapHomeVectorMap: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             lastContentSignature = nil
             lastSeasonKey = nil
+            invalidateMarkerProjection()
             applySeasonColorsIfNeeded(to: mapView)
             let cameraMoved = applyCameraCommandIfNeeded(to: mapView)
-            updateContent(in: mapView, cameraMoved: cameraMoved)
+            updateContent(in: mapView, cameraMoved: cameraMoved, forceViewport: true)
             attachPanGestures(in: mapView)
             attachCameraGestures(in: mapView)
             attachTapDependencies(in: mapView)
-            if !cameraMoved { publishViewport(from: mapView, force: true) }
         }
 
         func mapViewRegionIsChanging(_ mapView: MLNMapView) {
@@ -875,20 +903,9 @@ struct MapHomeVectorMap: UIViewRepresentable {
             lastProjectedMarkers = parent.markers
             lastProjectionBounds = mapView.bounds
             let bounds = mapView.visibleCoordinateBounds
-            let span = MLNCoordinateBoundsGetCoordinateSpan(bounds)
-            let points = projectedMarkerPoints(in: mapView)
             let camera = mapView.camera
-            let viewport = MapHomeVectorViewport(
-                center: mapView.centerCoordinate,
-                span: MKCoordinateSpan(
-                    latitudeDelta: span.latitudeDelta,
-                    longitudeDelta: span.longitudeDelta
-                ),
-                cameraDistance: max(camera.altitude, 1),
-                heading: camera.heading,
-                pitch: camera.pitch,
-                markerPoints: points
-            )
+            let points = projectedMarkerPoints(in: mapView, camera: camera, bounds: bounds)
+            let viewport = currentViewport(of: mapView, camera: camera, bounds: bounds, markerPoints: points)
             maximumViewportProjectionMS = max(maximumViewportProjectionMS,
                 (ProcessInfo.processInfo.systemUptime - now) * 1_000)
             if force {
