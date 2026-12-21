@@ -20,7 +20,7 @@ export const RELAY_MESSAGE: Record<RelayError, string> = {
 };
 
 // 카드번호(13~19자리)·주민번호 모양은 서버로 보내지 않는다.
-const CARD = /(?:\d[ -]?){13,19}/, RRN = /\d{6}[ -]?[1-4]\d{6}/;
+const CARD = /(?:\d[ -]?){13,19}/, RRN = /\d{6}\s*-?\s*[1-8]\d{6}/;
 export function privacyProblem(body: unknown): 'coordinates' | 'card' | 'rrn' | null {
   if (hasCoordinates(body)) return 'coordinates';
   const text = JSON.stringify(body ?? '');

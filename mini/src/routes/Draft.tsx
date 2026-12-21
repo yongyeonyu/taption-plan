@@ -43,10 +43,14 @@ export function Draft() {
   };
 
   const save = async () => {
-    if (!draft) return;
-    await localStore().saveTrip(draft);
-    pending.current = null;
-    navigate(`/trips/${encodeURIComponent(draft.tripId)}`, { replace: true });
+    if (!draft || busy) return;
+    setBusy(true); setMessage('');
+    try {
+      await localStore().saveTrip(draft);
+      pending.current = null;
+      navigate(`/trips/${encodeURIComponent(draft.tripId)}`, { replace: true });
+    } catch { setMessage('일정을 저장하지 못했어요. 다시 시도해 주세요.'); }
+    finally { setBusy(false); }
   };
 
   if (draft) {
@@ -57,8 +61,9 @@ export function Draft() {
         {reply && <p className="notice">{reply}</p>}
         <TripTimeline trip={draft} />
         <div className="stack">
-          <Button onClick={save}>이 일정 저장하기</Button>
-          <button className="link" onClick={() => { setDraft(null); setReply(''); }}>다시 적기</button>
+          {message && <p className="notice">{message}</p>}
+          <Button onClick={save} disabled={busy}>이 일정 저장하기</Button>
+          <button className="link" disabled={busy} onClick={() => { setDraft(null); setReply(''); setMessage(''); }}>다시 적기</button>
         </div>
       </main>
     );

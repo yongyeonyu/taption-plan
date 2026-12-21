@@ -23,6 +23,11 @@ const done = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => 
   request.onerror = () => reject(request.error);
 });
 
+const committed = (transaction: IDBTransaction) => new Promise<void>((resolve, reject) => {
+  transaction.oncomplete = () => resolve();
+  transaction.onabort = () => reject(transaction.error ?? new Error('저장이 취소됐어요.'));
+});
+
 export interface LocalStore {
   trips(): Promise<Trip[]>;
   trip(tripId: string): Promise<Trip | null>;
@@ -40,25 +45,40 @@ const DEFAULT_SETTINGS: LedgerSettings = { budget: 0, people: 1 };
 
 export function indexedStore(factory: IDBFactory): LocalStore {
   let db: Promise<IDBDatabase> | null = null;
-  const tx = async (name: StoreName, mode: IDBTransactionMode) => ((db ??= open(factory)), (await db).transaction(name, mode).objectStore(name));
+  const database = () => db ??= open(factory);
+  const read = async (name: StoreName) => (await database()).transaction(name, 'readonly').objectStore(name);
+  const write = async (name: StoreName, operation: (store: IDBObjectStore) => IDBRequest) => {
+    const transaction = (await database()).transaction(name, 'readwrite');
+    operation(transaction.objectStore(name));
+    await committed(transaction);
+  };
   return {
     persistent: true,
-    trips: async () => done((await tx('trips', 'readonly')).getAll() as IDBRequest<Trip[]>),
-    trip: async (id) => (await done((await tx('trips', 'readonly')).get(id) as IDBRequest<Trip | undefined>)) ?? null,
-    saveTrip: async (trip) => { await done((await tx('trips', 'readwrite')).put(trip)); },
+    trips: async () => done((await read('trips')).getAll() as IDBRequest<Trip[]>),
+    trip: async (id) => (await done((await read('trips')).get(id) as IDBRequest<Trip | undefined>)) ?? null,
+    saveTrip: (trip) => write('trips', store => store.put(trip)),
     async deleteTrip(id) {
-      await done((await tx('trips', 'readwrite')).delete(id));
-      for (const e of await this.expenses(id)) await this.deleteExpense(e.id);
-      await done((await tx('settings', 'readwrite')).delete(id));
+      const transaction = (await database()).transaction(['trips', 'expenses', 'settings'], 'readwrite');
+      const expenses = transaction.objectStore('expenses');
+      const cursor = expenses.index('tripId').openKeyCursor(id);
+      cursor.onsuccess = () => {
+        const found = cursor.result;
+        if (!found) return;
+        expenses.delete(found.primaryKey);
+        found.continue();
+      };
+      transaction.objectStore('trips').delete(id);
+      transaction.objectStore('settings').delete(id);
+      await committed(transaction);
     },
-    expenses: async (tripId) => done((await tx('expenses', 'readonly')).index('tripId').getAll(tripId) as IDBRequest<Expense[]>),
-    saveExpense: async (expense) => { await done((await tx('expenses', 'readwrite')).put(expense)); },
-    deleteExpense: async (id) => { await done((await tx('expenses', 'readwrite')).delete(id)); },
+    expenses: async (tripId) => done((await read('expenses')).index('tripId').getAll(tripId) as IDBRequest<Expense[]>),
+    saveExpense: (expense) => write('expenses', store => store.put(expense)),
+    deleteExpense: (id) => write('expenses', store => store.delete(id)),
     async settings(tripId) {
-      const row = await done((await tx('settings', 'readonly')).get(tripId) as IDBRequest<(LedgerSettings & { tripId: string }) | undefined>);
+      const row = await done((await read('settings')).get(tripId) as IDBRequest<(LedgerSettings & { tripId: string }) | undefined>);
       return row ? { budget: row.budget, people: row.people } : { ...DEFAULT_SETTINGS };
     },
-    saveSettings: async (tripId, settings) => { await done((await tx('settings', 'readwrite')).put({ tripId, ...settings })); },
+    saveSettings: (tripId, settings) => write('settings', store => store.put({ tripId, ...settings })),
   };
 }
 

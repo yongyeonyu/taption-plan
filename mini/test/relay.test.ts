@@ -44,7 +44,17 @@ describe('중계 서버 호출', () => {
     expect(privacyProblem({ text: '카드 1234 5678 9012 3456' })).toBe('card');
     expect(privacyProblem({ text: '900101-1234567' })).toBe('rrn');
     const d = deps(() => json({}));
-    await expect(relay(d, 'POST', '/ai/command', { text: 'x', location: { latitude: 1 } })).rejects.toMatchObject({ reason: 'privacy_blocked' });
+    const blocked = [
+      { text: 'x', location: { latitude: 1 } },
+      { text: '1.123, 2.456으로 가는 일정' },
+      { text: '1.123\n2.456' },
+      { text: '1° 23′' },
+      { text: 'https://maps.example/?q=1.2%2C2.3' },
+      { text: '900101 - 5234567' },
+    ];
+    for (const body of blocked) {
+      await expect(relay(d, 'POST', '/ai/command', body)).rejects.toMatchObject({ reason: 'privacy_blocked' });
+    }
     expect(d.calls).toHaveLength(0);
   });
 });
