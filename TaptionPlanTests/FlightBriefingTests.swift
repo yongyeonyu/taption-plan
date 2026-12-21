@@ -115,6 +115,21 @@ final class FlightBriefingTests: XCTestCase {
         XCTAssertTrue(state.shouldSynchronize(items: [ordinary], enabled: false, revision: 6, force: true))
     }
 
+    func testPermissionAndAppSwitchDetermineAllFlightRequestsToClear() {
+        for authorization in [UNAuthorizationStatus.denied, .notDetermined] {
+            XCTAssertFalse(FlightBriefingScheduler.allowsNotifications(enabled: true, authorization: authorization))
+        }
+        for authorization in [UNAuthorizationStatus.authorized, .provisional, .ephemeral] {
+            XCTAssertTrue(FlightBriefingScheduler.allowsNotifications(enabled: true, authorization: authorization))
+            XCTAssertFalse(FlightBriefingScheduler.allowsNotifications(enabled: false, authorization: authorization))
+        }
+        XCTAssertTrue(FlightBriefingScheduler.managesRequest("flight-delay-test", notificationsAllowed: false))
+        XCTAssertTrue(FlightBriefingScheduler.managesRequest("flight-fourHours-test", notificationsAllowed: false))
+        XCTAssertFalse(FlightBriefingScheduler.managesRequest("flight-delay-test", notificationsAllowed: true))
+        XCTAssertTrue(FlightBriefingScheduler.managesRequest("flight-fourHours-test", notificationsAllowed: true))
+        XCTAssertFalse(FlightBriefingScheduler.managesRequest("other-test", notificationsAllowed: false))
+    }
+
     func testFlightWithoutAirportsGetsNoBriefing() {
         var item = flight()
         item.originCode = nil

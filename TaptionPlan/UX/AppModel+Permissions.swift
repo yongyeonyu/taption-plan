@@ -573,6 +573,7 @@ extension AppModel {
             let state = try await notificationScheduler.requestPermission()
             snapshot.settings.permissions[.notifications] = state
             snapshot.settings.notificationsEnabled = state.isGranted
+            refreshFlightBriefingPermission()
             if state.isGranted {
                 try await notificationScheduler.synchronize(
                     plans: snapshot.plans
@@ -584,6 +585,7 @@ extension AppModel {
             snapshot.settings.permissions[.notifications] =
                 await notificationScheduler.authorizationState()
             snapshot.settings.notificationsEnabled = false
+            refreshFlightBriefingPermission()
             userFacingError = AppLanguagePreference.text(
                 korean: "계획 알림을 켜지 못했습니다. \(error.localizedDescription)",
                 english: "Could not turn on plan notifications. \(error.localizedDescription)"
@@ -598,6 +600,7 @@ extension AppModel {
             return
         }
         snapshot.settings.notificationsEnabled = false
+        refreshFlightBriefingPermission()
         await notificationScheduler.cancelAllPlanReminders()
         await persist()
     }
@@ -635,6 +638,8 @@ extension AppModel {
         let locationState = sensorService?.locationPermissionState() ?? .unavailable
         var updatedSettings = snapshot.settings
         let previousCalendarState = updatedSettings.permissions[.calendar] ?? .notDetermined
+        let previousNotificationState = updatedSettings.permissions[.notifications] ?? .notDetermined
+        let previousNotificationsEnabled = updatedSettings.notificationsEnabled
         updatedSettings.permissions[.photos] = photoState
         updatedSettings.permissions[.calendar] = calendarState
         updatedSettings.permissions[.health] = healthState
@@ -684,6 +689,9 @@ extension AppModel {
             location: locationState, notifications: notificationState
         )
         if updatedSettings != snapshot.settings { snapshot.settings = updatedSettings }
+        if previousNotificationState != notificationState || previousNotificationsEnabled != updatedSettings.notificationsEnabled {
+            refreshFlightBriefingPermission()
+        }
     }
 
     private func migratePermissionFlagsIfNeeded(

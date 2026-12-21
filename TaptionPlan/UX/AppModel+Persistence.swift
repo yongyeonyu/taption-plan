@@ -178,7 +178,7 @@ extension AppModel {
                 assignTimestampOnlySnapshot(visibleValue)
             }
             if dataDeletionGeneration == sourceGeneration {
-                await synchronizeFlightBriefings(items: value.settings.travelTripItems ?? [], enabled: value.settings.notificationsEnabled, revision: sourceRevision)
+                scheduleFlightBriefings(items: value.settings.travelTripItems ?? [], enabled: snapshot.settings.notificationsEnabled, revision: sourceRevision)
             }
             schedulePostSaveRefresh()
             publishWidgetPayload()

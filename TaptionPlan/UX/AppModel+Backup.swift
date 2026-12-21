@@ -404,6 +404,8 @@ extension AppModel {
         liveRouteState = .empty
         isSensorCollecting = false
         await notificationScheduler.cancelAllPlanReminders()
+        await flightBriefingTask?.value
+        flightBriefingTask = nil
         flightBriefingSyncState = FlightBriefingSyncState()
         await FlightBriefingScheduler.shared.synchronize(items: [], enabled: false)
         GoogleCalendarAccount.shared.disconnect()

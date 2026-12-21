@@ -90,9 +90,9 @@ enum FlightBriefingPolicy {
 
 /// 저장이 반복되어도 항공 알림에 영향이 없는 변경은 중계하지 않는다.
 struct FlightBriefingSyncState {
-    private var items: [TravelTripItem]?
+    private(set) var items: [TravelTripItem]?
     private var notificationsEnabled: Bool?
-    private var revision: UInt64 = 0
+    private(set) var revision: UInt64 = 0
 
     mutating func shouldSynchronize(items: [TravelTripItem], enabled: Bool, revision: UInt64, force: Bool) -> Bool {
         guard revision >= self.revision else { return false }
@@ -130,6 +130,15 @@ actor FlightBriefingScheduler {
             && trigger.dateComponents == triggerComponents(briefing.fireAt)
     }
 
+    nonisolated static func allowsNotifications(enabled: Bool, authorization: UNAuthorizationStatus) -> Bool {
+        enabled && [.authorized, .provisional, .ephemeral].contains(authorization)
+    }
+
+    nonisolated static func managesRequest(_ identifier: String, notificationsAllowed: Bool) -> Bool {
+        identifier.hasPrefix(FlightBriefingPolicy.identifierPrefix)
+            && (!notificationsAllowed || !identifier.hasPrefix(FlightBriefingPolicy.identifierPrefix + "delay-"))
+    }
+
     func synchronize(items: [TravelTripItem], enabled: Bool, now: Date = .now) async {
         await enqueue { await self.reconcile(items: items, enabled: enabled, now: now) }
     }
@@ -145,16 +154,18 @@ actor FlightBriefingScheduler {
     }
 
     private func reconcile(items: [TravelTripItem], enabled: Bool, now: Date) async {
-        isEnabled = enabled
+        let authorization: UNAuthorizationStatus
         if enabled {
-            let settings = await center.notificationSettings()
-            guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
+            authorization = await center.notificationSettings().authorizationStatus
+        } else {
+            authorization = .denied
         }
-        let desired = enabled ? FlightBriefingPolicy.briefings(items: items, now: now) : []
+        let allowed = Self.allowsNotifications(enabled: enabled, authorization: authorization)
+        isEnabled = allowed
+        let desired = allowed ? FlightBriefingPolicy.briefings(items: items, now: now) : []
         let wanted = Set(desired.map(\.id))
         let pending = await center.pendingNotificationRequests().filter {
-            $0.identifier.hasPrefix(FlightBriefingPolicy.identifierPrefix)
-                && (!enabled || !$0.identifier.hasPrefix(FlightBriefingPolicy.identifierPrefix + "delay-"))
+            Self.managesRequest($0.identifier, notificationsAllowed: allowed)
         }
         let obsolete = pending.map(\.identifier).filter { !wanted.contains($0) }
         if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
@@ -172,7 +183,10 @@ actor FlightBriefingScheduler {
     private func notifyDelayIfEnabled(_ briefing: FlightBriefing) async {
         guard isEnabled else { return }
         let settings = await center.notificationSettings()
-        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
+        guard Self.allowsNotifications(enabled: isEnabled, authorization: settings.authorizationStatus) else {
+            await reconcile(items: [], enabled: false, now: .now)
+            return
+        }
         await schedule(briefing, now: .now)
     }
 
@@ -193,20 +207,36 @@ actor FlightBriefingScheduler {
 }
 
 extension AppModel {
-    /// 처음 열 때와 저장 직후 확정된 일정에 맞춘다.
+    /// 처음 열 때 현재 저장본을 기준으로 알림을 맞춘다.
     @MainActor
     func syncFlightBriefings(now: Date = .now) async {
-        await synchronizeFlightBriefings(items: snapshot.settings.travelTripItems ?? [],
-                                         enabled: snapshot.settings.notificationsEnabled,
-                                         revision: snapshotRevision, force: true, now: now)
+        scheduleFlightBriefings(items: snapshot.settings.travelTripItems ?? [], enabled: snapshot.settings.notificationsEnabled,
+                                revision: snapshotRevision, force: true, now: now)
+        await flightBriefingTask?.value
+    }
+
+    /// 권한 변경은 저장 대기와 무관하게 최근 확정된 여행 일정에 적용한다.
+    @MainActor
+    func refreshFlightBriefingPermission() {
+        scheduleFlightBriefings(items: flightBriefingSyncState.items ?? snapshot.settings.travelTripItems ?? [],
+                                enabled: snapshot.settings.notificationsEnabled,
+                                revision: flightBriefingSyncState.revision, force: true)
     }
 
     @MainActor
-    func synchronizeFlightBriefings(items: [TravelTripItem], enabled: Bool, revision: UInt64, force: Bool = false, now: Date = .now) async {
+    func scheduleFlightBriefings(items: [TravelTripItem], enabled: Bool, revision: UInt64, force: Bool = false, now: Date = .now) {
         guard hasLoadedFullSnapshot, hasCurrentDataGeneration,
               flightBriefingSyncState.shouldSynchronize(items: items, enabled: enabled, revision: revision, force: force) else { return }
-        // 말풍선 동기화는 알림 대기 전에 끝내 예전 계획이 최신 계획을 다시 덮지 않게 한다.
-        FlightBubble.sync(items: items, now: now)
-        await FlightBriefingScheduler.shared.synchronize(items: items, enabled: enabled, now: now)
+        let previous = flightBriefingTask
+        let generation = dataDeletionGeneration
+        flightBriefingTaskSequence &+= 1
+        let sequence = flightBriefingTaskSequence
+        flightBriefingTask = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self, generation == self.dataDeletionGeneration, self.hasCurrentDataGeneration,
+                  sequence == self.flightBriefingTaskSequence else { return }
+            FlightBubble.sync(items: items, now: now)
+            await FlightBriefingScheduler.shared.synchronize(items: items, enabled: enabled, now: now)
+        }
     }
 }

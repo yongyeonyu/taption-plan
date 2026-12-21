@@ -220,8 +220,10 @@ extension AppModel {
             if await createFromLookup(flight: flight, date: date, origin: origin, destination: destination) { created += 1 } else { lookupFailed = true }
         }
         if created + merged > 0 {
-            // 지연 글이면 바로 알린다(앱을 닫아 두었을 때도 단축어로 들어오면 알림이 온다).
-            for card in plan.updatedCards where snapshot.settings.notificationsEnabled && card.currentDelayMinutes > 0 {
+            // 지연 글이면 예약 갱신 뒤 바로 알린다(앱을 닫아 두었을 때도 단축어로 알림이 온다).
+            let delayedCards = plan.updatedCards.filter { $0.currentDelayMinutes > 0 }
+            if !delayedCards.isEmpty, snapshot.settings.notificationsEnabled { await flightBriefingTask?.value }
+            for card in delayedCards where snapshot.settings.notificationsEnabled {
                 guard let ids = FlightCardMapping.split(cardID: card.id),
                       let item = (snapshot.settings.travelTripItems ?? []).first(where: { $0.tripID == ids.tripID && $0.itemID == ids.itemID }),
                       let briefing = FlightBriefingPolicy.delayBriefing(item: item, delayMinutes: card.currentDelayMinutes, now: now) else { continue }
