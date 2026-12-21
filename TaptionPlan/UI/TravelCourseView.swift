@@ -331,44 +331,55 @@ struct TravelCourseView: View {
     private func row(_ block: TravelPlanTableModel.Block, order: Int, isCurrent: Bool) -> some View {
         let detailCount = TravelCourse.details(of: block, in: table.blocks).count
         return HStack(spacing: 10) {
-            Text("\(order)").font(.footnote.weight(.medium).monospacedDigit()).frame(width: 22)
-            thumbnail(block, side: 40)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    Text(block.title).font(.footnote.weight(.medium)).strikethrough(block.isCancelled).lineLimit(1)
-                    if block.isCancelled {
-                        Text(language.text("취소됨", "Canceled")).font(.caption2.weight(.bold)).foregroundStyle(TravelInk.actual)
-                    } else if block.tripStatus == .booked {
-                        TripItemStatusBadge(status: .booked, language: language)
+            // 일정을 선택하는 단추와 속성 단추는 손가락과 VoiceOver에서 각각 눌린다.
+            Button {
+                if selectedID != block.id { selectedID = block.id }
+                onScrub(block.startMinute)
+            } label: {
+                HStack(spacing: 10) {
+                    Text("\(order)").font(.footnote.weight(.medium).monospacedDigit()).frame(width: 22)
+                    thumbnail(block, side: 40).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 4) {
+                            Text(block.title).font(.footnote.weight(.medium)).strikethrough(block.isCancelled).lineLimit(1)
+                            if block.isCancelled {
+                                Text(language.text("취소됨", "Canceled")).font(.caption2.weight(.bold)).foregroundStyle(TravelInk.actual)
+                            } else if block.tripStatus == .booked {
+                                TripItemStatusBadge(status: .booked, language: language)
+                            }
+                            if detailCount > 0, !(isCurrent || selectedID == block.id) {
+                                Text("+\(detailCount)")
+                                    .font(.tp(TaptionType.caption, .medium).monospacedDigit())
+                                    .foregroundStyle(TravelInk.plan.opacity(0.7))
+                                    .fixedSize()
+                            }
+                        }
+                        Text(stayText(block) ?? (clock(block.startMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language)))
+                            .font(.caption2.monospacedDigit()).opacity(0.7)
                     }
-                    if detailCount > 0, !(isCurrent || selectedID == block.id) {
-                        Text("+\(detailCount)")
-                            .font(.tp(TaptionType.caption, .medium).monospacedDigit())
-                            .foregroundStyle(TravelInk.plan.opacity(0.7))
-                            .fixedSize()
-                    }
+                    Spacer(minLength: 0)
+                    if let tripID = items.first?.tripID { TripShareLockBadge(tripID: tripID, itemID: block.id, language: language) }
+                    if isCurrent { Image(systemName: "chart.bar.fill").font(.system(size: 13)).accessibilityHidden(true) }
                 }
-                Text(stayText(block) ?? (clock(block.startMinute) + " · " + TravelQuickEntrySheet.durationText(block.endMinute - block.startMinute, language: language)))
-                    .font(.caption2.monospacedDigit()).opacity(0.7)
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 0)
-            if let tripID = items.first?.tripID { TripShareLockBadge(tripID: tripID, itemID: block.id, language: language) }
-            if isCurrent { Image(systemName: "chart.bar.fill").font(.system(size: 13)).accessibilityHidden(true) }
-            Button { onEdit(block) } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .medium)).frame(width: TaptionControl.round, height: TaptionControl.round).taptionTouchTarget(visualWidth: TaptionControl.round, visualHeight: TaptionControl.round) }
-                .buttonStyle(.plain)
-                .accessibilityLabel(language.text("속성", "Details"))
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isCurrent || selectedID == block.id ? .isSelected : [])
+            .accessibilityIdentifier("travelCourseStop-\(block.id)")
+            Button { onEdit(block) } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: TaptionMenuMetrics.minimumHitSize, height: TaptionMenuMetrics.minimumHitSize)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(language.text("속성", "Details"))
+            .accessibilityIdentifier("travelCourseDetails-\(block.id)")
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 52)
-        .contentShape(Rectangle())
-        // 누르면 재생 헤드가 그 일정 시작으로 가고(지도의 고양이도 따라간다) 그 일정이 선택된다.
-        .onTapGesture {
-            if selectedID != block.id { selectedID = block.id }
-            onScrub(block.startMinute)
-        }
         .id(block.id)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
     }
 
     /// 그 일정 시간에 찍은 사진, 없으면 일정 색 바탕에 종류 아이콘.
