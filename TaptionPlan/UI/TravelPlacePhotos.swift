@@ -253,7 +253,8 @@ actor TravelPhotoDisk {
             }
             try data.write(to: folder.appendingPathComponent(key + ".jpg"), options: .atomic)
             try Data(note.utf8).write(to: metadata, options: .atomic)
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(key + ".none"))
+            let miss = folder.appendingPathComponent(key + ".none")
+            if FileManager.default.fileExists(atPath: miss.path) { try FileManager.default.removeItem(at: miss) }
             trim(folder)
         } catch { return }
     }
