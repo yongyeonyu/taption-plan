@@ -136,10 +136,14 @@ final class TravelPhotoByteLimitTests: XCTestCase {
         let note = folder.appendingPathComponent("a.txt")
         let recent = Date().addingTimeInterval(-60)
         try FileManager.default.setAttributes([.modificationDate: recent], ofItemAtPath: note.path)
-        let saved = try XCTUnwrap(note.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+        func savedDate() throws -> Date {
+            try XCTUnwrap(FileManager.default.attributesOfItem(atPath: note.path)[.modificationDate] as? Date)
+        }
+        let saved = try savedDate()
+        XCTAssertEqual(saved.timeIntervalSince1970, recent.timeIntervalSince1970, accuracy: 1)
         let cached = await disk.readCache("a", in: folder)
         XCTAssertEqual(cached?.source, .web)
-        XCTAssertEqual(try note.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, saved)
+        XCTAssertEqual(try savedDate(), saved)
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-90_000)], ofItemAtPath: note.path)
         let expired = await disk.readCache("a", in: folder)
         XCTAssertNil(expired)

@@ -272,7 +272,7 @@ actor TravelPhotoDisk {
         let credit = lines.count >= 2 ? lines[1] : note
         let page = lines.count == 3 ? TravelWikiPhoto.pageURL(lines[2]) : nil
         if source == .web {
-            let saved = (try? metadata.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let saved = (try? FileManager.default.attributesOfItem(atPath: metadata.path))?[.modificationDate] as? Date ?? .distantPast
             guard Date().timeIntervalSince(saved) < Self.webSeconds else {
                 for suffix in [".jpg", ".txt"] { try? FileManager.default.removeItem(at: folder.appendingPathComponent(key + suffix)) }
                 return nil
