@@ -61,10 +61,6 @@ export function isActivityUpload(value) {
 }
 
 // 기록·계획을 고르는 방법: id 또는 (날짜와 시작 시각).
-const recordTarget = (v) => isDate(v.date) && optional(v.recordId, targetID) && optional(v.startTime, isTime)
-  && (given(v.recordId) || given(v.startTime));
-const planTarget = (v) => (given(v.planId) && targetID(v.planId) && optional(v.date, isDate) && optional(v.startTime, isTime))
-  || (!given(v.planId) && isDate(v.date) && isTime(v.startTime));
 // 가계부 몫을 나누는 사람 이름(ACT1114A07): 1~30자, 20명까지, 서로 다름.
 const shareNames = (min) => (v) => Array.isArray(v) && v.length >= min && v.length <= 20 && v.every((n) => nonEmpty(n, 30))
   && new Set(v.map((n) => n.trim())).size === v.length;
@@ -99,7 +95,6 @@ export const SCHEDULE_PLACE_NAME = 100;
 const schedulePlace = (v) => ([v.placeName, v.latitude, v.longitude].some(given)
   ? nonEmpty(v.placeName, SCHEDULE_PLACE_NAME) && between(-90, 90)(v.latitude) && between(-180, 180)(v.longitude) : true);
 const plannedSpend = (s) => typeof s === "number" && Number.isFinite(s) && s > 0 && s <= 1e10;
-const goalTarget = (v) => optional(v.goalId, targetID) && optional(v.planId, targetID) && (given(v.goalId) || given(v.planId));
 
 // MARK: 말풍선 (BUB1110A01, REV1110A06 N7)
 // 기록을 바꾸지 않고 그 시각에 화랑이 말풍선으로만 보인다. 허용하는 것만 받는 문법 하나를 앱과 같이 쓴다
@@ -391,215 +386,212 @@ export function cleanCommand(value) {
   return out;
 }
 
-// 거절 이유(422 본문의 reason). 등록부의 검사를 그대로 써서 칸별 원인을 알려 준다.
-export function commandReason(value) {
-  if (!commandID(value?.id)) return "bad_id";
-  // 동작 이름을 못 알아본 이유를 알려 AI가 스스로 고치게 한다: MCP 도구 이름(set_calendar_title_detail)을 동작 이름으로 보낸 경우가 흔하다.
-  if (typeof value?.action !== "string" || !ACTIONS.includes(value.action)) {
-    const camel = typeof value?.action === "string" ? value.action.replace(/_([a-z])/g, (_, c) => c.toUpperCase()) : "";
+// 필수·선택 칸의 거절 이유(422 본문). 값 자체는 오류 응답에 넣지 않는다.
+const requiredField = (v, name, check) => !given(v[name]) ? `missing_field:${name}` : !check(v[name]) ? `bad_field:${name}` : undefined;
+const optionalField = (v, name, check) => !optional(v[name], check) ? `bad_field:${name}` : undefined;
+const badCombination = (condition, fields) => condition ? undefined : `invalid_field_combination${fields ? `:${fields}` : ""}`;
+const recordTargetReason = (v) => requiredField(v, "date", isDate) || optionalField(v, "recordId", targetID)
+  || optionalField(v, "startTime", isTime) || badCombination(given(v.recordId) || given(v.startTime), "recordId,startTime");
+const planTargetReason = (v) => given(v.planId)
+  ? requiredField(v, "planId", targetID) || optionalField(v, "date", isDate) || optionalField(v, "startTime", isTime)
+  : requiredField(v, "date", isDate) || requiredField(v, "startTime", isTime);
+const goalTargetReason = (v) => optionalField(v, "goalId", targetID) || optionalField(v, "planId", targetID)
+  || badCombination(given(v.goalId) || given(v.planId), "goalId,planId");
+const expenseAmount = (a) => typeof a === "number" && Number.isFinite(a) && a > 0 && a <= 1e10;
+const currencyCode = (c) => /^[A-Z]{3}$/.test(c);
+const tripCurrency = (c) => typeof c === "string" && currencyCode(c);
+const countryCode = (c) => typeof c === "string" && /^[A-Z]{2}$/.test(c);
+const expenseKind = oneOf(["expense", "income"]);
+const budgetAmount = amountUpTo(BUDGET_MAX_KRW);
+
+export function commandReason(v) {
+  if (!commandID(v?.id)) return "bad_id";
+  if (v.format !== "bokki-command") return "bad_format";
+  if (v.version !== 1) return "bad_version";
+  if (typeof v.action !== "string" || !ACTIONS.includes(v.action)) {
+    const camel = typeof v.action === "string" ? v.action.replace(/_([a-z])/g, (_, c) => c.toUpperCase()) : "";
     return ACTIONS.includes(camel) ? `unknown_action:use_${camel}` : "unknown_action";
   }
-  // 일정 제목 분류(HND1112A01): 칸마다 이유를 준다. detailId는 none 또는 「큰분류.상세」(예: work.meeting)다.
-  if (value.action === "setCalendarTitleDetail") {
-    if (!lengthIn(value.title, 200)) return "bad_title";
-    if (typeof value.detailId !== "string") return "bad_detail_id:missing";
-    if (!DETAIL_ID.test(value.detailId)) return "bad_detail_id:use_none_or_category.detail";
-    return undefined;
-  }
-  const spec = registry.spec(value.action);
+  const spec = registry.spec(v.action);
   if (spec) {
     for (const [name, field] of Object.entries(spec.fields)) {
-      if (!given(value[name])) {
-        if (field.required) return `missing_field:${name}`;
-      } else if (!field.check(value[name])) return `bad_field:${name}`;
+      const reason = field.required ? requiredField(v, name, field.check) : optionalField(v, name, field.check);
+      if (reason) return reason;
     }
-    return spec.check && !spec.check(value) ? "invalid_field_combination" : undefined;
+    return badCombination(!spec.check || spec.check(v) === true);
   }
-  if (value.action !== "setBubble") return undefined;
-  const kind = value.kind ?? "routine";
-  if (kind !== "routine" && kind !== "event") return "bad_kind";
-  if (!isDate(value.date)) return "bad_time";
-  const hasWindow = given(value.start) || given(value.end);
-  if (hasWindow || kind === "routine") {
-    if (!isTime(value.start) || !isTime(value.end)) return "bad_time";
-    if (value.end <= value.start) return "end_before_start";
-  }
-  return bubbleText(value.text).reason;
-}
-
-// 동작마다 필요한 칸을 본다(TRP1110A07). 새 동작은 모두 사용자 교정으로 반영되고 원본은 지우지 않는다(CLN1110A01).
-export function isCommand(value) {
-  if (value?.format !== "bokki-command" || value?.version !== 1 || !commandID(value?.id)) return false;
-  const v = value;
+  const required = (name, check) => requiredField(v, name, check);
+  const optional = (name, check) => optionalField(v, name, check);
   switch (v.action) {
     case "addMemo":
-      return nonEmpty(v.text, MEMO_CHARS) && optional(v.date, isDate) && optional(v.time, isTime);
+      return required("text", title(MEMO_CHARS)) || optional("date", isDate) || optional("time", isTime);
     case "addExpense":
-      return typeof v.amount === "number" && Number.isFinite(v.amount) && v.amount > 0 && v.amount <= 1e10
-        && optional(v.currency, (c) => /^[A-Z]{3}$/.test(c)) && nonEmpty(v.title, 60)
-        && optional(v.category, (c) => EXPENSE_CATEGORIES.includes(c)) && optional(v.kind, (k) => k === "expense" || k === "income")
-        && optional(v.payer, (p) => nonEmpty(p, 30)) && optional(v.date, isDate) && optional(v.time, isTime)
-        && optional(v.tripId, targetID) && optional(v.itemId, (id) => targetID(id) && given(v.tripId))
-        && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
+      return required("amount", expenseAmount) || optional("currency", currencyCode) || required("title", title(60))
+        || optional("category", oneOf(EXPENSE_CATEGORIES)) || optional("kind", expenseKind)
+        || optional("payer", title(30)) || optional("date", isDate) || optional("time", isTime)
+        || optional("tripId", targetID) || optional("itemId", (id) => targetID(id) && given(v.tripId))
+        || optional("shareNames", shareNames(0)) || optional("note", title(200))
         // 환불 연결은 여행 장부의 수입에만(앱과 같은 규칙).
-        && optional(v.refundOf, (r) => typeof r === "string" && UUID.test(r) && v.kind === "income" && given(v.tripId))
-        && optional(v.paymentMethod, (m) => PAYMENT_METHODS.includes(m));
+        || optional("refundOf", (r) => uuid(r) && v.kind === "income" && given(v.tripId))
+        || optional("paymentMethod", oneOf(PAYMENT_METHODS));
     case "updateExpense":
-      return targetID(v.entryId) && optional(v.amount, (a) => typeof a === "number" && Number.isFinite(a) && a > 0 && a <= 1e10)
-        && optional(v.currency, (c) => /^[A-Z]{3}$/.test(c)) && optional(v.title, (t) => nonEmpty(t, 60))
-        && optional(v.category, (c) => EXPENSE_CATEGORIES.includes(c)) && optional(v.kind, (k) => k === "expense" || k === "income")
-        && optional(v.delete, (d) => d === true)
+      return required("entryId", targetID) || optional("amount", expenseAmount)
+        || optional("currency", currencyCode) || optional("title", title(60))
+        || optional("category", oneOf(EXPENSE_CATEGORIES)) || optional("kind", expenseKind)
+        || optional("delete", (d) => d === true)
         // tripId "none"은 일상 가계부로 돌리고, shareNames []는 「다 같이」로 돌린다.
-        && optional(v.tripId, targetID) && optional(v.itemId, (id) => targetID(id) && given(v.tripId))
-        && optional(v.shareNames, shareNames(0)) && optional(v.note, (n) => nonEmpty(n, 200))
-        && optional(v.date, isDate) && optional(v.time, isTime)
-        && optional(v.refundOf, (r) => r === "none" || (typeof r === "string" && UUID.test(r)))
-        && optional(v.paymentMethod, (m) => PAYMENT_METHODS.includes(m))
-        && (v.delete === true || EXPENSE_CHANGES.some((k) => given(v[k])));
+        || optional("tripId", targetID) || optional("itemId", (id) => targetID(id) && given(v.tripId))
+        || optional("shareNames", shareNames(0)) || optional("note", title(200))
+        || optional("date", isDate) || optional("time", isTime)
+        || optional("refundOf", (r) => r === "none" || uuid(r))
+        || optional("paymentMethod", oneOf(PAYMENT_METHODS))
+        || badCombination(v.delete === true || EXPENSE_CHANGES.some((k) => given(v[k])));
     case "addSchedule":
-      return nonEmpty(v.title, 200) && isInstant(v.start)
-        && optional(v.end, (e) => isInstant(e) && Date.parse(e) > Date.parse(v.start)) && optional(v.note, note)
-        && optional(v.categoryId, targetID) && optional(v.detailId, scheduleDetailId) && optional(v.important, isBoolean) && optional(v.parentGoalId, uuid)
-        && schedulePlace(v) && optional(v.plannedSpend, plannedSpend) && optional(v.target, (t) => SCHEDULE_TARGETS.includes(t));
+      return required("title", title(200)) || required("start", isInstant)
+        || optional("end", (e) => isInstant(e) && Date.parse(e) > Date.parse(v.start)) || optional("note", note)
+        || optional("categoryId", targetID) || optional("detailId", scheduleDetailId) || optional("important", isBoolean) || optional("parentGoalId", uuid)
+        || badCombination(schedulePlace(v), "placeName,latitude,longitude") || optional("plannedSpend", plannedSpend) || optional("target", oneOf(SCHEDULE_TARGETS));
     case "updateActivity":
-      return recordTarget(v) && optional(v.title, title(100)) && optional(v.categoryId, targetID)
-        && (given(v.title) || given(v.categoryId));
+      return recordTargetReason(v) || optional("title", title(100)) || optional("categoryId", targetID)
+        || badCombination(given(v.title) || given(v.categoryId), "title,categoryId");
     case "hideRecord":
-      return recordTarget(v);
+      return recordTargetReason(v);
     case "mergeRecords":
-      return isDate(v.date) && distinctIDs(v.recordIds, 2, 20) && optional(v.title, title(100)) && optional(v.categoryId, targetID);
+      return required("date", isDate) || required("recordIds", (ids) => distinctIDs(ids, 2, 20))
+        || optional("title", title(100)) || optional("categoryId", targetID);
     case "updateRecordTime":
-      return isDate(v.date) && targetID(v.recordId) && optional(v.start, isTime) && optional(v.end, isTime)
-        && (given(v.start) || given(v.end)) && !(given(v.start) && v.start === v.end);
+      return required("date", isDate) || required("recordId", targetID) || optional("start", isTime) || optional("end", isTime)
+        || badCombination((given(v.start) || given(v.end)) && !(given(v.start) && v.start === v.end), "start,end");
     case "updateSchedule":
-      return planTarget(v) && optional(v.title, title(200)) && optional(v.start, isClock) && optional(v.end, isClock)
-        && optional(v.note, note)
-        // 빈 메모 글은 앱이 바꿀 것으로 보지 않는다(AIF1118A01): 다른 칸 없이 note만 비우면 받지 않는다.
-        && [v.title, v.start, v.end, nonEmpty(v.note, 1000) ? v.note : undefined, v.categoryId, v.important, v.parentGoalId, v.placeName, v.plannedSpend, v.clearPlace].some(given)
-        // 장소를 지우는 것과 새로 정하는 것은 함께 보내지 않는다.
-        && schedulePlace(v) && optional(v.plannedSpend, plannedSpend) && optional(v.clearPlace, (c) => c === true && !given(v.placeName))
+      return planTargetReason(v) || optional("title", title(200)) || optional("start", isClock) || optional("end", isClock)
+        || optional("note", note)
+        // 빈 메모 글은 앱이 바꿀 것으로 보지 않는다(AIF1118A01).
+        || badCombination([v.title, v.start, v.end, nonEmpty(v.note, 1000) ? v.note : undefined, v.categoryId, v.important, v.parentGoalId, v.placeName, v.plannedSpend, v.clearPlace].some(given))
+        || badCombination(schedulePlace(v), "placeName,latitude,longitude") || optional("plannedSpend", plannedSpend) || optional("clearPlace", (c) => c === true && !given(v.placeName))
         // parentGoalId "none"은 루틴에서 떼어 낸다.
-        && optional(v.categoryId, targetID) && optional(v.important, isBoolean) && optional(v.parentGoalId, (p) => p === "none" || uuid(p))
-        && !(isInstant(v.start) && isInstant(v.end) && Date.parse(v.end) <= Date.parse(v.start));
+        || optional("categoryId", targetID) || optional("important", isBoolean) || optional("parentGoalId", (p) => p === "none" || uuid(p))
+        || badCombination(!(isInstant(v.start) && isInstant(v.end) && Date.parse(v.end) <= Date.parse(v.start)), "start,end");
     case "deleteSchedule":
-      return planTarget(v);
+      return planTargetReason(v);
     case "updateMemo":
-      return targetID(v.memoId) && optional(v.text, (t) => nonEmpty(t, MEMO_CHARS)) && optional(v.date, isDate) && optional(v.time, isTime)
-        && [v.text, v.date, v.time].some(given);
+      return required("memoId", targetID) || optional("text", title(MEMO_CHARS)) || optional("date", isDate) || optional("time", isTime)
+        || badCombination([v.text, v.date, v.time].some(given));
     case "deleteMemo":
-      return targetID(v.memoId);
+      return required("memoId", targetID);
     // 목표 = 상위 계획(AIR1110A03). 날짜는 YYYY-MM-DD, end는 선택.
     case "addGoal":
-      return nonEmpty(v.title, 200) && isDate(v.start) && optional(v.end, isDate) && notBefore(v.start, v.end)
-        && optional(v.categoryId, targetID);
+      return required("title", title(200)) || required("start", isDate) || optional("end", isDate) || badCombination(notBefore(v.start, v.end), "start,end")
+        || optional("categoryId", targetID);
     case "updateGoal":
-      return goalTarget(v) && optional(v.title, title(200)) && optional(v.start, isDate) && optional(v.end, isDate)
-        && optional(v.categoryId, targetID) && [v.title, v.start, v.end, v.categoryId].some(given) && notBefore(v.start, v.end);
+      return goalTargetReason(v) || optional("title", title(200)) || optional("start", isDate) || optional("end", isDate)
+        || optional("categoryId", targetID) || badCombination([v.title, v.start, v.end, v.categoryId].some(given) && notBefore(v.start, v.end));
     case "deleteGoal":
-      return goalTarget(v);
-    // 여행 일정(장소 도감의 여행 칸). date는 그날, order는 그날 안의 순서 0부터.
+      return goalTargetReason(v);
     case "addTripStop":
-      return nonEmpty(v.title, 200) && isDate(v.date) && optional(v.tripId, targetID) && coordinates(v)
-        && optional(v.status, oneOf(TRIP_STATUSES));
+      return required("title", title(200)) || required("date", isDate) || optional("tripId", targetID) || badCombination(coordinates(v), "latitude,longitude,lat,lng")
+        || optional("status", oneOf(TRIP_STATUSES));
     case "updateTripStop":
-      return targetID(v.stopId) && optional(v.title, title(200)) && optional(v.date, isDate) && optional(v.order, int(0, 999))
-        && optional(v.status, oneOf(TRIP_STATUSES)) && [v.title, v.date, v.order, v.status].some(given);
+      return required("stopId", targetID) || optional("title", title(200)) || optional("date", isDate) || optional("order", int(0, 999))
+        || optional("status", oneOf(TRIP_STATUSES)) || badCombination([v.title, v.date, v.order, v.status].some(given));
     case "deleteTripStop":
-      return targetID(v.stopId);
+      return required("stopId", targetID);
     case "setTripItemStatus":
-      return targetID(v.tripId) && targetID(v.itemId) && oneOf(TRIP_STATUSES)(v.status);
-    // 수면 기록의 시작·끝 교정(ISO 오프셋 포함 또는 HH:mm).
+      return required("tripId", targetID) || required("itemId", targetID) || required("status", oneOf(TRIP_STATUSES));
     case "updateSleep":
-      return targetID(v.recordId) && optional(v.start, isClock) && optional(v.end, isClock) && (given(v.start) || given(v.end))
-        && !(given(v.start) && v.start === v.end) && !(isInstant(v.start) && isInstant(v.end) && Date.parse(v.end) <= Date.parse(v.start));
+      return required("recordId", targetID) || optional("start", isClock) || optional("end", isClock)
+        || badCombination((given(v.start) || given(v.end)) && !(given(v.start) && v.start === v.end)
+          && !(isInstant(v.start) && isInstant(v.end) && Date.parse(v.end) <= Date.parse(v.start)), "start,end");
     case "classifyUnconfirmed":
-      return isDate(v.date) && isTime(v.start) && isTime(v.end) && v.end > v.start && targetID(v.categoryId)
-        && optional(v.title, title(100));
+      return required("date", isDate) || required("start", isTime) || required("end", isTime) || badCombination(v.end > v.start, "start,end")
+        || required("categoryId", targetID) || optional("title", title(100));
     case "setTravelMode":
-      return isDate(v.date) && targetID(v.moveId) && oneOf(TRAVEL_MODES)(v.mode) && optional(v.line, title(20));
-    // 같은 날 start < end(HH:mm).
+      return required("date", isDate) || required("moveId", targetID) || required("mode", oneOf(TRAVEL_MODES)) || optional("line", title(20));
     case "setBubble": {
-      // BUB1110A02: kind "routine"(기본, 시간대 필수) | "event"(그날 하루 내내 맨 앞, 날이 지나면 앱이 지움, 시간대는 없어도 됨).
       const kind = v.kind ?? "routine";
-      if (kind !== "routine" && kind !== "event") return false;
-      const window = given(v.start) || given(v.end)
-        ? isTime(v.start) && isTime(v.end) && v.end > v.start
-        : kind === "event";
-      return isDate(v.date) && window && !!bubbleText(v.text).text;
+      if (kind !== "routine" && kind !== "event") return "bad_kind";
+      if (!isDate(v.date)) return "bad_time";
+      if (given(v.start) || given(v.end) || kind === "routine") {
+        if (!isTime(v.start) || !isTime(v.end)) return "bad_time";
+        if (v.end <= v.start) return "end_before_start";
+      }
+      return bubbleText(v.text).reason;
     }
-    // 서버는 모양·길이와 겹친 반복(지수 시간)만 본다. ignore가 아니면 금액 그룹이 있어야 한다. 정규식이 sample에 맞는지는 앱이 확인한다.
+    // 서버는 모양·길이와 겹친 반복(지수 시간)만 본다. 정규식이 sample에 맞는지는 앱이 확인한다.
     case "addPaymentRule":
-      return nonEmpty(v.name, 40) && nonEmpty(v.pattern, 300) && nonEmpty(v.sample, 1000) && safePattern(v.pattern)
-        && optional(v.kind, oneOf(PAYMENT_RULE_KINDS)) && (v.kind === "ignore" || v.pattern.includes("(?<amount>"));
-    // ACX1112A01. amountKRW 0은 그 달 예산을 없앤다. month가 없으면 앱의 이번 달.
+      return required("name", title(40)) || required("pattern", (p) => nonEmpty(p, 300) && safePattern(p)) || required("sample", title(1000))
+        || optional("kind", oneOf(PAYMENT_RULE_KINDS)) || badCombination(v.kind === "ignore" || v.pattern.includes("(?<amount>"), "kind,pattern");
     case "setBudget":
-      return typeof v.amountKRW === "number" && Number.isFinite(v.amountKRW) && v.amountKRW >= 0 && v.amountKRW <= BUDGET_MAX_KRW
-        && optional(v.month, isMonth);
+      return required("amountKRW", budgetAmount) || optional("month", isMonth);
     case "addOwnAccount":
     case "removeOwnAccount":
-      return accountName(v.name);
+      return required("name", accountName);
     case "deletePaymentRule":
-      return uuid(v.ruleId);
+      return required("ruleId", uuid);
     case "resolveReview":
-      return uuid(v.reviewId) && oneOf(REVIEW_DECISIONS)(v.decision);
+      return required("reviewId", uuid) || required("decision", oneOf(REVIEW_DECISIONS));
     case "deleteInboxItem":
-      return uuid(v.inboxId);
+      return required("inboxId", uuid);
     case "openScreen":
-      return oneOf(SCREENS)(v.screen) && ((v.date === undefined && v.recordView === undefined) ||
+      return required("screen", oneOf(SCREENS)) || badCombination((v.date === undefined && v.recordView === undefined) ||
         (v.screen === "dayCard" && isDate(v.date) && oneOf(RECORD_VIEWS)(v.recordView)));
     case "addPlace":
-      return lengthIn(v.name, PLACE_LIMITS.name) && pair(v.latitude, v.longitude) && optional(v.radius, placeRadius) && optional(v.autoRecord, isBoolean);
+      return required("name", (n) => lengthIn(n, PLACE_LIMITS.name)) || badCombination(pair(v.latitude, v.longitude), "latitude,longitude")
+        || optional("radius", placeRadius) || optional("autoRecord", isBoolean);
     case "updatePlace":
-      return uuid(v.placeId) && optional(v.name, (n) => lengthIn(n, PLACE_LIMITS.name)) && pair(v.latitude, v.longitude)
-        && optional(v.radius, placeRadius) && optional(v.autoRecord, isBoolean)
-        && [v.name, v.latitude, v.radius, v.autoRecord].some(given);
+      return required("placeId", uuid) || optional("name", (n) => lengthIn(n, PLACE_LIMITS.name)) || badCombination(pair(v.latitude, v.longitude), "latitude,longitude")
+        || optional("radius", placeRadius) || optional("autoRecord", isBoolean) || badCombination([v.name, v.latitude, v.radius, v.autoRecord].some(given));
     case "deletePlace":
-      return uuid(v.placeId);
+      return required("placeId", uuid);
     case "addCategory":
-      return lengthIn(v.name, PLACE_LIMITS.category) && hexColor(v.color) && optional(v.icon, oneOf(CATEGORY_ICONS));
+      return required("name", (n) => lengthIn(n, PLACE_LIMITS.category)) || required("color", hexColor) || optional("icon", oneOf(CATEGORY_ICONS));
     case "updateCategory":
-      return targetID(v.categoryId) && optional(v.name, (n) => lengthIn(n, PLACE_LIMITS.category)) && optional(v.color, hexColor)
-        && optional(v.icon, oneOf(CATEGORY_ICONS)) && optional(v.hidden, isBoolean) && [v.name, v.color, v.icon, v.hidden].some(given);
+      return required("categoryId", targetID) || optional("name", (n) => lengthIn(n, PLACE_LIMITS.category)) || optional("color", hexColor)
+        || optional("icon", oneOf(CATEGORY_ICONS)) || optional("hidden", isBoolean) || badCombination([v.name, v.color, v.icon, v.hidden].some(given));
     case "addTrip":
-      return lengthIn(v.title, TRIP_LIMITS.title) && optional(v.countryCode, (c) => typeof c === "string" && /^[A-Z]{2}$/.test(c))
-        && optional(v.regionName, (r) => lengthIn(r, TRIP_LIMITS.region)) && optional(v.currency, (c) => typeof c === "string" && /^[A-Z]{3}$/.test(c))
-        && (given(v.wishDays)
-          ? Number.isInteger(v.wishDays) && v.wishDays >= 1 && v.wishDays <= TRIP_LIMITS.wishDays && !given(v.start) && !given(v.end)
-          : isDate(v.start) && optional(v.end, isDate) && notBefore(v.start, v.end));
+      return required("title", (t) => lengthIn(t, TRIP_LIMITS.title)) || optional("countryCode", countryCode)
+        || optional("regionName", (r) => lengthIn(r, TRIP_LIMITS.region)) || optional("currency", tripCurrency)
+        || (given(v.wishDays)
+          ? required("wishDays", int(1, TRIP_LIMITS.wishDays)) || badCombination(!given(v.start) && !given(v.end), "wishDays,start,end")
+          : required("start", isDate) || optional("end", isDate) || badCombination(notBefore(v.start, v.end), "start,end"));
     case "updateTrip":
-      return targetID(v.tripId) && optional(v.title, (t) => lengthIn(t, TRIP_LIMITS.title)) && optional(v.start, isDate) && optional(v.end, isDate)
-        && optional(v.countryCode, (c) => typeof c === "string" && /^[A-Z]{2}$/.test(c))
-        && optional(v.regionName, (r) => lengthIn(r, TRIP_LIMITS.region))
-        && optional(v.currency, (c) => typeof c === "string" && /^[A-Z]{3}$/.test(c))
-        && notBefore(v.start, v.end) && [v.title, v.start, v.end, v.countryCode, v.regionName, v.currency].some(given);
+      return required("tripId", targetID) || optional("title", (t) => lengthIn(t, TRIP_LIMITS.title)) || optional("start", isDate) || optional("end", isDate)
+        || optional("countryCode", countryCode) || optional("regionName", (r) => lengthIn(r, TRIP_LIMITS.region)) || optional("currency", tripCurrency)
+        || badCombination(notBefore(v.start, v.end) && [v.title, v.start, v.end, v.countryCode, v.regionName, v.currency].some(given));
     case "deleteTrip":
-      return targetID(v.tripId);
+      return required("tripId", targetID);
     case "setSetting":
-      return Object.hasOwn(SETTINGS, v.setting) && SETTINGS[v.setting](v.value);
+      return required("setting", (s) => Object.hasOwn(SETTINGS, s)) || (!SETTINGS[v.setting](v.value) ? "bad_field:value" : undefined);
     case "resolvePlaceSuggestion":
-      return oneOf(["register", "dismiss"])(v.decision) && optional(v.name, (n) => lengthIn(n, PLACE_LIMITS.name)) && optional(v.kind, oneOf(PLACE_KINDS))
-        && (v.decision === "register" || (!given(v.name) && !given(v.kind)));
+      return required("decision", oneOf(["register", "dismiss"])) || optional("name", (n) => lengthIn(n, PLACE_LIMITS.name)) || optional("kind", oneOf(PLACE_KINDS))
+        || badCombination(v.decision === "register" || (!given(v.name) && !given(v.kind)));
     case "setTripBudget":
-      return targetID(v.tripId) && typeof v.budgetKRW === "number" && Number.isFinite(v.budgetKRW) && v.budgetKRW >= 0 && v.budgetKRW <= BUDGET_MAX_KRW;
+      return required("tripId", targetID) || required("budgetKRW", budgetAmount);
     case "setCarAudio":
-      return lengthIn(v.name, 60) && isBoolean(v.isMyCar);
+      return required("name", (n) => lengthIn(n, 60)) || required("isMyCar", isBoolean);
     case "setCalendarTitleDetail":
-      return lengthIn(v.title, 200) && typeof v.detailId === "string" && DETAIL_ID.test(v.detailId);
+      if (!lengthIn(v.title, 200)) return "bad_title";
+      if (typeof v.detailId !== "string") return "bad_detail_id:missing";
+      if (!DETAIL_ID.test(v.detailId)) return "bad_detail_id:use_none_or_category.detail";
+      return undefined;
     case "requestApproval":
-      return Object.hasOwn(APPROVALS, v.request) && APPROVALS[v.request](v.value);
+      return required("request", (r) => Object.hasOwn(APPROVALS, r)) || (!APPROVALS[v.request](v.value) ? "bad_field:value" : undefined);
     case "askUser":
-      return questionText(v.question) && answerOptions(v.options) && optional(v.multiSelect, (b) => typeof b === "boolean");
+      return required("question", questionText) || required("options", answerOptions) || optional("multiSelect", isBoolean);
     case "setLanguage":
-      return oneOf(LANGUAGES)(v.language);
+      return required("language", oneOf(LANGUAGES));
     case "setTheme":
-      return oneOf(THEMES)(v.theme);
+      return required("theme", oneOf(THEMES));
     case "setMapStyle":
-      return oneOf(MAP_STYLES)(v.mapStyle);
+      return required("mapStyle", oneOf(MAP_STYLES));
     case "setDisplayOption":
-      return oneOf(DISPLAY_OPTIONS)(v.option) && typeof v.enabled === "boolean";
+      return required("option", oneOf(DISPLAY_OPTIONS)) || required("enabled", isBoolean);
     default:
-      return registry.validate(v) === true;
+      return "unknown_action";
   }
+}
+
+export function isCommand(value) {
+  return commandReason(value) === undefined;
 }
 
 export function isCommandResults(value) {

@@ -406,6 +406,32 @@ test("MCP command errors name invalid registry fields and event text without req
   }
 });
 
+test("legacy command errors are shared by REST and MCP without echoing rejected values", async () => {
+  const { env } = await setup();
+  await register(env, standardKeys());
+  const rejected = [
+    ["add_memo", "addMemo", {}, "missing_field:text"],
+    ["add_memo", "addMemo", { text: "test", date: "2026-02-31" }, "bad_field:date"],
+    ["add_expense", "addExpense", { amount: -1, title: "test" }, "bad_field:amount"],
+    ["update_schedule", "updateSchedule", { planId: "test", parentGoalId: "bad" }, "bad_field:parentGoalId"],
+    ["hide_record", "hideRecord", { date: "2026-11-10" }, "invalid_field_combination:recordId,startTime"],
+    ["add_trip", "addTrip", { title: "test", wishDays: 5, start: "2026-11-10" }, "invalid_field_combination:wishDays,start,end"],
+    ["set_setting", "setSetting", { setting: "notifications", value: "true" }, "bad_field:value"],
+    ["request_approval", "requestApproval", { request: "changePin", value: "synthetic-sensitive" }, "bad_field:value"],
+    ["set_display_option", "setDisplayOption", { option: "mapPhotos", enabled: "false" }, "bad_field:enabled"],
+  ];
+  for (const [tool, action, args, reason] of rejected) {
+    const rest = await handle(req("/command", "POST", { format: "bokki-command", version: 1, id: "legacy-test", action, ...args }, writer), env);
+    assert.equal(rest.status, 422, action);
+    assert.deepEqual(await rest.json(), { error: "not_command", reason });
+    const result = (await mcp(env, rpc("tools/call", { name: tool, arguments: args }), writer)).body.result;
+    assert.equal(result.isError, true, tool);
+    assert.ok(result.content[0].text.includes(reason), tool);
+    assert.ok(!result.content[0].text.includes("synthetic-sensitive"));
+  }
+  assert.equal((await handle(req("/command"), env)).status, 204);
+});
+
 test("MCP tools/call: read tool reads storage, write tool queues a command, read key gets an error for writes", async () => {
   const { env } = await setup();
   await register(env, standardKeys());
