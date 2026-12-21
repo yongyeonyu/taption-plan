@@ -1020,6 +1020,20 @@ final class ClassifierMigrationTests: XCTestCase {
         XCTAssertEqual(recomputed, [calendar.startOfDay(for: days[1])])
     }
 
+    func testIncompleteOutcomesAndTodaysMissingSamplesRemainRetryable() async {
+        let markers = Markers()
+        let coordinator = ClassificationRecomputeCoordinator(markers: markers)
+        for outcome in [ClassificationRecomputeCoordinator.Outcome.failed, .cancelled, .alreadyDone] {
+            await coordinator.complete(outcome, day: start)
+        }
+        let today = Date()
+        await coordinator.complete(.skippedNoRaw, day: today)
+        _ = await coordinator.run(days: [today], rawSampleCount: { _ in 0 }, recompute: { _ in false })
+        XCTAssertTrue(markers.keys.isEmpty)
+        let retried = await coordinator.run(days: [today], rawSampleCount: { _ in 500 }, recompute: { _ in true })
+        XCTAssertEqual(retried.map { $0.outcome }, [.recomputed])
+    }
+
     func testMarkerKeyIsDateScoped() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!

@@ -6,6 +6,10 @@ import TaptionPlanStore
 /// 항공 알림 한 건을 읽어 여행 일정 칸에 반영한다(FLT1119A01). 읽기만 하고 결제·예약·취소는 하지 않는다.
 /// 모호하면(후보 2개 이상) 자동으로 붙이지 않고 묻는다. 이름·예약번호는 기기 안에서만 쓰고 로그·오류 문구에 남기지 않는다.
 enum FlightIngest {
+    nonisolated static func isMarketing(_ text: String) -> Bool {
+        FlightAlertText.isMarketing(text)
+    }
+
     /// 한 번 처리한 결과.
     enum Reply: Equatable {
         /// 카드를 만들거나 기존 카드에 붙였다.

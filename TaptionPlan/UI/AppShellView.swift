@@ -3,7 +3,18 @@ import EventKit
 import SwiftUI
 import UIKit
 
+/// 부모가 셸 값을 다시 만들어도 같은 화면에서는 시작 읽기와 서비스 등록을 반복하지 않는다.
+@MainActor
+private final class AppShellOwner: ObservableObject {
+    let model = AppModel(startsCommerceLocked: true, beginsStartupReadAhead: true)
+    let proAccess = TaptionProAccessController(readsTrialRecordNow: TaptionCommercePolicy.gatesAppAccess)
+}
+
 struct AppShellView: View {
+    @StateObject private var owner = AppShellOwner()
+    private var model: AppModel { owner.model }
+    private var proAccess: TaptionProAccessController { owner.proAccess }
+
     private static let liveActivityTicker = Timer.publish(every: 30, on: .main, in: .common).autoconnect() // body마다 새로 만들지 않는다(PRF1101A01)
 
     @Environment(\.scenePhase) private var scenePhase
@@ -13,8 +24,6 @@ struct AppShellView: View {
     ) private var languageRawValue = AppLanguagePreference.current.rawValue
     /// 테마를 바꾸면 화면을 새로 그려 모든 색을 다시 읽는다(UIX1101A04).
     @AppStorage(TaptionUITheme.storageKey) private var uiThemeRaw = TaptionUITheme.classic.rawValue
-    @State private var model = AppModel(startsCommerceLocked: true, beginsStartupReadAhead: true)
-    @State private var proAccess = TaptionProAccessController(readsTrialRecordNow: TaptionCommercePolicy.gatesAppAccess)
     private let sensorLiveActivityController =
         SensorCollectionLiveActivityController.shared
     @State private var isSecurityStateReady = false
@@ -60,7 +69,7 @@ struct AppShellView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
-        .sheet(isPresented: $model.isPermissionOnboardingPresented) {
+        .sheet(isPresented: Bindable(model).isPermissionOnboardingPresented) {
             PermissionOnboardingSheet(
                 model: model,
                 initialFeature: model.permissionOnboardingStartFeature

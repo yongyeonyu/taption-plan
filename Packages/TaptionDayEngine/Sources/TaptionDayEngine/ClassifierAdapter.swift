@@ -118,7 +118,9 @@ public struct ClassificationRecomputeCoordinator: Sendable {
     /// 갱신이 성공한 뒤에만 표식을 남긴다. 실패·취소한 날은 다음에 이어 한다.
     public func complete(_ outcome: Outcome?, day: Date) async {
         // 오늘은 원본이 아직 쌓이는 중이라 '원본 부족'으로 닫지 않는다.
-        guard let outcome, outcome != .skippedNoRaw || !Calendar.autoupdatingCurrent.isDateInToday(day) else { return }
+        guard !Task.isCancelled, let outcome,
+              outcome == .recomputed || (outcome == .skippedNoRaw && !Calendar.autoupdatingCurrent.isDateInToday(day))
+        else { return }
         await markers.markCompleted(Self.markerKey(for: day), outcome: outcome.rawValue)
         TaptionDiagnosticsLog.record(
             "classifier_recompute_day",
@@ -154,12 +156,19 @@ public struct ClassificationRecomputeCoordinator: Sendable {
                 results.append((day, .alreadyDone))
                 continue
             }
-            guard TaptionClassifier.hasEnoughRawData(sampleCount: await rawSampleCount(day)) else {
-                await markers.markCompleted(key, outcome: Outcome.skippedNoRaw.rawValue)
+            let count = await rawSampleCount(day)
+            guard !Task.isCancelled else {
+                results.append((day, .cancelled))
+                break
+            }
+            guard TaptionClassifier.hasEnoughRawData(sampleCount: count) else {
+                if !calendar.isDateInToday(day) {
+                    await markers.markCompleted(key, outcome: Outcome.skippedNoRaw.rawValue)
+                }
                 results.append((day, .skippedNoRaw))
                 continue
             }
-            if await recompute(day) {
+            if await recompute(day), !Task.isCancelled {
                 await markers.markCompleted(key, outcome: Outcome.recomputed.rawValue)
                 results.append((day, .recomputed))
             } else {

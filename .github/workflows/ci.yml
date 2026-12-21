@@ -147,12 +147,19 @@ jobs:
           TZ: Asia/Seoul
           TEST_RUNNER_TZ: Asia/Seoul
         run: |
-          xcodebuild test -project TaptionPlan.xcodeproj -scheme TaptionPlan \
-            -configuration Debug -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath build/CIDD -skipPackagePluginValidation -parallel-testing-enabled NO \
-            -only-testing:TaptionPlanTests -testLanguage ko -testRegion KR \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -disable-sandbox'
+          set -euo pipefail
+          common=(
+            -project TaptionPlan.xcodeproj -scheme TaptionPlan
+            -configuration Debug -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
+            -derivedDataPath build/CIDD -skipPackagePluginValidation -parallel-testing-enabled NO
+            -testLanguage ko -testRegion KR COMPILER_INDEX_STORE_ENABLE=NO
+            'OTHER_SWIFT_FLAGS=$(inherited) -Xfrontend -disable-sandbox'
+          )
+          # 오디오 디코더 시험은 별도 앱 프로세스에서 전부 실행한다. 어느 쪽이든 실패하면 CI 실패다.
+          music=TaptionPlanTests/MapHomePlaybackMusicTests
+          xcodebuild build-for-testing "${common[@]}" -only-testing:TaptionPlanTests
+          xcodebuild test-without-building "${common[@]}" -only-testing:"$music"
+          xcodebuild test-without-building "${common[@]}" -only-testing:TaptionPlanTests -skip-testing:"$music"
       - name: Replay synthetic sensor history
         env:
           TZ: Asia/Seoul

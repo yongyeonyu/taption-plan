@@ -325,6 +325,36 @@ final class SensorTimelineRefreshTests: XCTestCase {
         XCTAssertEqual(digest(first.model.snapshot), digest(second.model.snapshot))
     }
 
+    private actor RecomputeMarkers: ClassificationRecomputeMarkerStore {
+        private var values: [String: String] = [:]
+        func isCompleted(_ key: String) async -> Bool { values[key] != nil }
+        func markCompleted(_ key: String, outcome: String) async { values[key] = outcome }
+    }
+
+    func testRecomputeRetriesReadFailureAndBypassesFingerprintOnlyOnce() async throws {
+        let harness = try makeHarness(baseSnapshot())
+        harness.loader.readings = fixtureDay()
+        _ = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertFalse(harness.model.snapshot.travel.isEmpty)
+        let coordinator = ClassificationRecomputeCoordinator(markers: RecomputeMarkers())
+        harness.model.classificationRecompute = coordinator
+        harness.model.snapshot.travel = []
+        harness.loader.failsDayRead = true
+        let failed = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertFalse(failed)
+        let needsRetry = await coordinator.needsRecompute(day)
+        XCTAssertTrue(needsRetry)
+        harness.loader.failsDayRead = false
+        let retried = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(retried)
+        XCTAssertFalse(harness.model.snapshot.travel.isEmpty)
+        let pending = await coordinator.needsRecompute(day)
+        XCTAssertFalse(pending)
+        harness.model.snapshot.travel = []
+        _ = await harness.model.refreshSensorTimeline(containing: day)
+        XCTAssertTrue(harness.model.snapshot.travel.isEmpty)
+    }
+
     /// 입력 지문이 같으면 경로·장소를 다시 만들지 않고, 지문이 바뀌면 다시 만든다.
     func testUnchangedFingerprintSkipsRebuildAndChangedInputRebuilds() async throws {
         let harness = try makeHarness(baseSnapshot())

@@ -127,6 +127,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - 시작 읽기(PRF1210A02): 종류마다 따로 묻는다(`readRecentRows`·`rowsByKind`). 살아 있는 행만 담는 부분 색인 `records_live_kind_start`(`deleted = 0`). 장소·층 이동은 최근 8일(적으면 200행)만 먼저 읽고 옛 이력은 첫 화면 뒤 읽기 전용 연결로 합친다(`loadRecentFirst`·`loadDeferredHistory`). 열 때 `sqlite_stat1`이 있으면 지우고 `PRAGMA optimize`는 부르지 않는다(통계가 생기면 표 전체를 훑는 계획으로 바뀜).
 - 스냅샷에 종류를 더하면 `TaptionStoreRepository.Kind`에도 넣는다. 빠뜨리면 그 행이 조용히 적재에서 빠진다.
 - 삭제 표시: 날씨는 표시 없이 바로 지운다(`kindsWithoutTombstones`, PRF1210A05). 자동 기록의 표시는 30일 뒤 한가할 때 지운다(`autoTombstoneRetention`). 사용자·가져온 기록의 표시는 옛 백업 복원 때 되살아나지 않게 남긴다.
+- PAR1221A01 · 셸은 화면 단위 `@StateObject`로 모델과 이용권 컨트롤러를 보유해 부모 갱신 때 중복 생성을 피한다(RVW1124A01 A1). 날짜별 재분류는 실패·취소·오늘 원본 부족을 완료로 기록하지 않는다. 같은 입력 지문에서도 실패 뒤 한 번 재계산하고 완료 뒤 건너뛰는 분기를 시험한다(REF1130A02).
 - 품질 계수(스키마 무변경, `TaptionStoreQuality`): G1 열 강등 `store_column_demoted`, G2 해독 실패 `store_row_unreadable`, G4 `day` 불일치 `store_day_drift`. 쓰기 충돌(G3)은 살아 있는 경로가 이미 던지거나 세서 게이트를 두지 않는다.
 
 ### 2-3. 원칙
@@ -258,11 +259,9 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - DPL1024A01 P2·P3 · `readings_hot`/`readings_body` 표 분리, 이진 코덱. 열당 비용을 없앤 지금도 하루 조회가 예산을 넘을 때만 · 자료
 - PLN1111A01 2-2~2-7 · DB 경량화(`healthkit-sample` 본문, `readings` 글자 열 정수화, `extra` JSON, 오래된 달 열 형식, 백업 조각 LZMA, 옛 설치 `VACUUM`) · 대표 결정(DBM1111A01 뒤)
 - RFT1116A01 · 긴 함수 `vectorMapAnnotationOverlay`(`UI/MapHomeView+Routes.swift`, 325줄). 결과를 고정하는 시험을 먼저 · 코드
-- REF1130A02 · 하루 갱신의 다시 계산(`recomputing`) 분기 시험. `ClassificationBackfillTests`는 준비 단계만 다룬다 · 코드
 - PLN1111A01 9-1·9-2·9-3·9-6 · `DateFormatter()` 제품 소스 53곳 한곳으로, `UserDefaults` 글자 키 리터럴(`forKey: "..."`) 29곳 상수화, 시험 파일 나누기(`TimeScaleTests` 25·`LedgerTests` 30클래스), 번호 붙은 확장 파일 7개 이름(`MapHomeView+Map2`·`+Menu2`·`+Playback2`·`+Routes2`·`+Routes3`·`+Support2`·`+Support3`) · 코드
 - PLN1111A01 9-4 · 거리 함수 사본(`CLLocation.distance` 4곳, haversine 1곳, 평면 근사 1곳) 정리. 구면으로 바꾸면 값이 0.5%까지 달라진다 · 대표 결정
 - PLN1111A01 1-2 · `MapHomeView` 상태(`@State` 208·`@AppStorage` 25)를 기능별 `@Observable`로 · 대표 결정(기기 확인이 필요해 단계별로)
-- RVW1124A01 A1 · `AppShellView`의 `@State` 기본값 `AppModel(...)`이 뷰 초기화마다 만들어져 버려지는 인스턴스가 전역 참조·WCSession delegate를 가져갈 수 있다 · 코드(재현 안 됨, REL1128A10)
 - RVW1124A01 · 참조가 시험뿐인 `MapHomeLocationButtonState`·`TripUnpinnedItemStatusList` 지우기 · 승인(타입 삭제)
 - RVW1124A01 M1·A7 · 구글 지도 재생 발자국 층 겹침 순서, 위치 토글 인텐트의 위젯 프로세스 메모리 · 실기기
 - RVW1124A01 · Watch에서 계획 명령을 보내는 길이 없다(`sendCommand` 삭제, CLN1124A02). Watch 역할 결정(설정은 iPhone, Watch는 백그라운드·페이스)과 맞는지 · 대표 결정(확인)

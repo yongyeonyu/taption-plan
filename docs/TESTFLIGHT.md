@@ -60,14 +60,14 @@
 | 3/9 테스트 | `--with-tests`일 때만 `TaptionPlanTests`(`-only-testing`, 병렬 끔). 시뮬레이터는 `TEST_SIMULATOR_UDID`, 없으면 사용 가능한 첫 iPhone 시뮬레이터. derived data는 Xcode 기본 위치 | 테스트 실패 로그 경로 출력 |
 | 4/9 아카이브 | `xcodebuild archive` (Release, generic/platform=iOS), derived data `build/<요청 ID>-archive-dd`. 기존 `.xcarchive`가 있으면 덮어쓰지 않고 중단 | `archive.log` |
 | 5/9 익스포트 | `-exportArchive` + `ExportOptions.plist` | `export.log` |
-| 6/9 산출물 검증 | 아카이브 안 `com.taption.plan*` 번들을 모두 읽어 목표 빌드 번호와 비교. `config.json`의 다섯 제품이 모두 있어야 한다 | 번들 없음·버전 불일치 시 중단 |
+| 6/9 산출물 검증 | 아카이브와 IPA에서 각각 다섯 제품이 하나씩 있고 모두 목표 번호인지 검사 | 번들 없음·버전 불일치 시 중단 |
 | 7/9 업로드 | `xcrun altool --upload-app --apiKey --apiIssuer` | `No errors uploading`/`UPLOAD SUCCEEDED` 미확인 시 중단 |
 | 8/9 처리 대기·그룹 연결 | `VALID`까지 폴링(기본 30분, 20초 간격) 후 내부 그룹에 POST | `FAILED`/`INVALID`/시간 초과 시 중단 |
 | 9/9 검증 | `VALID` + 그룹 연결 + 테스터 수 > 0을 모두 읽어야 통과 | `verify.log` |
 
 ### 산출물의 다섯 번들
 
-`config.json` `app.products`의 다섯 제품이 같은 번호여야 한다: 앱(`com.taption.plan`), 위젯(`.widget`), 공유 확장(`.share`, FLT1119A01), Watch 앱(`.watchkitapp`, `Embed Watch Content`, WCH1105A01), Watch 위젯(`.watchkitapp.widget`). 6/9는 산출물에서 이 다섯을 확인하며 하나라도 없으면 실패한다. 빌드 429는 아카이브와 IPA 양쪽에서 다섯 번들이 모두 429로 확인됐다. 스크립트의 1/9·2/9 안내 글은 아직 「네 제품」「4개 번들」로 찍히지만 실제 검사는 `config.json`의 다섯을 읽는다.
+`config.json` `app.products`의 다섯 제품이 같은 번호여야 한다: 앱(`com.taption.plan`), 위젯(`.widget`), 공유 확장(`.share`, FLT1119A01), Watch 앱(`.watchkitapp`, `Embed Watch Content`, WCH1105A01), Watch 위젯(`.watchkitapp.widget`). 6/9는 산출물에서 이 다섯을 확인하며 하나라도 없으면 실패한다. 빌드 429는 아카이브와 IPA 양쪽에서 다섯 번들이 모두 429로 확인됐다. 429 이후 1/9·2/9도 설정에서 읽은 제품 수를 표시한다. 목록에 아직 나타나지 않는 동안은 `NOT_VISIBLE_YET`이며, 대기 시간이 끝나면 업로드를 반복하기 전에 빌드 목록과 처리 상태를 재조회한다.
 
 ## 검증 기준
 

@@ -204,19 +204,23 @@ final class MapHomePlaybackMusicTests: XCTestCase {
     /// 일레븐랩스 곡은 끝까지 소리가 있어 꼬리가 없을 수 있다(BGM1115A01).
     func testLoopLengthDropsTrailingSilence() throws {
         for track in MapHomePlaybackMusicTrack.allCases {
-            let url = try XCTUnwrap(track.url)
-            let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: true)
-            let loop = try MapHomePlaybackMusicStream.audibleLength(of: file)
-            let tail = Double(file.length - loop) / file.processingFormat.sampleRate
-            XCTAssertLessThanOrEqual(loop, file.length, track.rawValue)
-            XCTAssertLessThan(tail, 2.5, "\(track.rawValue) 꼬리가 너무 길게 잘림")
-            let channels = Int(file.processingFormat.channelCount)
-            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 64))
-            file.framePosition = loop - 1
-            try file.read(into: buffer, frameCount: 1)
-            let last = try XCTUnwrap(buffer.audioBufferList.pointee.mBuffers.mData).assumingMemoryBound(to: Float.self)
-            let peak = (0..<channels).map { abs(last[$0]) }.max() ?? 0
-            XCTAssertGreaterThan(peak, MapHomePlaybackMusicStream.silenceThreshold, track.rawValue)
+            try autoreleasepool {
+                let url = try XCTUnwrap(track.url)
+                let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: true)
+                let loop = try MapHomePlaybackMusicStream.audibleLength(of: file)
+                let tail = Double(file.length - loop) / file.processingFormat.sampleRate
+                XCTAssertLessThanOrEqual(loop, file.length, track.rawValue)
+                XCTAssertLessThan(tail, 2.5, "\(track.rawValue) 꼬리가 너무 길게 잘림")
+                let channels = Int(file.processingFormat.channelCount)
+                let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 64))
+                guard loop > 0 else { return XCTFail(track.rawValue) }
+                file.framePosition = loop - 1
+                try file.read(into: buffer, frameCount: 1)
+                guard buffer.frameLength == 1 else { return XCTFail(track.rawValue) }
+                let last = try XCTUnwrap(buffer.audioBufferList.pointee.mBuffers.mData).assumingMemoryBound(to: Float.self)
+                let peak = (0..<channels).map { abs(last[$0]) }.max() ?? 0
+                XCTAssertGreaterThan(peak, MapHomePlaybackMusicStream.silenceThreshold, track.rawValue)
+            }
         }
     }
 
