@@ -738,6 +738,8 @@ struct MapHomeRecordingOptionsSheet: View {
                 .taptionMenuHitFrame(visualHeight: 18)
             }
             .taptionMenuHitLayout(visualHeight: 18)
+            .accessibilityLabel(language.text("지도", "Map"))
+            .accessibilityValue(mapStyleTitle)
             toggle(language.text("시간 사이드바", "Time sidebar"), $layers.timeSidebar)
             toggle(language.text("날씨 사이드바", "Weather sidebar"), $layers.weatherSidebar)
             toggle(language.text("사이드바 메모", "Sidebar memos"), $layers.sidebarMemos)
@@ -810,6 +812,7 @@ struct MapHomeRecordingOptionsSheet: View {
         HStack(spacing: 8) {
             Image(systemName: photoAllowed ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(photoAllowed ? Color.green : Color.tpWarning)
+                .accessibilityHidden(true)
             Text(photoAllowed
                  ? language.text("사진 저장 권한 허용됨 · 화면 녹화 권한은 녹화 시작 때 시스템이 묻습니다", "Photo saving allowed · The system asks for screen recording when it starts")
                  : language.text("사진 저장 권한이 필요합니다", "Photo saving permission is needed"))
@@ -818,8 +821,12 @@ struct MapHomeRecordingOptionsSheet: View {
             Spacer(minLength: 0)
             if !photoAllowed, photoStatus != .notDetermined,
                let url = URL(string: UIApplication.openSettingsURLString) {
-                Button(language.text("설정 열기", "Open Settings")) { UIApplication.shared.open(url) }
-                    .font(.tp(12, TaptionWeight.heading))
+                Button { UIApplication.shared.open(url) } label: {
+                    Text(language.text("설정 열기", "Open Settings"))
+                        .font(.tp(12, TaptionWeight.heading))
+                        .frame(minWidth: TaptionMenuMetrics.minimumHitSize, minHeight: TaptionMenuMetrics.minimumHitSize)
+                        .contentShape(Rectangle())
+                }
             }
         }
     }

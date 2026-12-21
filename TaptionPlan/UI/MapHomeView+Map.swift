@@ -813,6 +813,7 @@ extension MapHomeView {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(Color.tpSecondary)
+                    .accessibilityHidden(true)
                 TextField(
                     language.text("장소·일정·메모·가계부 검색", "Search places and your records"),
                     text: $mapSearchText
@@ -979,6 +980,7 @@ extension MapHomeView {
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
                     .foregroundStyle(Color.tpReferenceBlue)
                     .frame(width: 22)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.tp(13, .semibold))
@@ -995,6 +997,7 @@ extension MapHomeView {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(minHeight: MapHomeSearchLayoutMath.searchRowHeight)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

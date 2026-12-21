@@ -677,6 +677,7 @@ struct MapHomePhotoArcBrowser: View {
                     .onTapGesture(perform: onClose)
                     .accessibilityLabel(language.text("닫기", "Close"))
                     .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { onClose() }
             }
             VStack(spacing: 10) {
                 caption

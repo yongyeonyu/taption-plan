@@ -234,12 +234,12 @@ struct MapHomeTimeSidebar: View {
                 ZStack(alignment: .topLeading) {
                     railGlass(layout)
 
-                    railInputSurface(layout)
+                    railInputSurface(layout).accessibilityHidden(true)
 
                     ZStack(alignment: .topLeading) {
                         numericColumnBackground(layout)
                         segmentTrack(layout)
-                        rulerLayer(layout)
+                        rulerLayer(layout).accessibilityHidden(true)
                     }
                     .frame(width: totalWidth, height: railHeight, alignment: .topLeading)
                     // 숫자 칸·구간·눈금·시각 글자를 함께 합성하되 날짜마다 별도 비트맵 생성을 강제하지 않는다.
@@ -304,8 +304,7 @@ struct MapHomeTimeSidebar: View {
                 MapHomeDetailPatternLegend(language: .current, categoryColorHex: categoryColorHex)
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(AppLanguagePreference.text("시간 선택", "Pick a time"))
-            .accessibilityValue(timeLabel(for: minute))
+            .accessibilityLabel(AppLanguagePreference.text("시간 사이드바", "Time sidebar"))
         }
         .frame(width: interactionWidth)
         .onDisappear(perform: resetInteractionState)
@@ -688,8 +687,7 @@ struct MapHomeTimeSidebar: View {
                     )
                 )
                 .zIndex(3)
-                .accessibilityLabel(AppLanguagePreference.text("시간 선택", "Pick a time"))
-                .accessibilityHint(AppLanguagePreference.text("화면 오른쪽 끝까지 끌어 시간을 선택합니다", "Drag along the right edge to pick a time"))
+                .accessibilityHidden(true)
         }
     }
 
@@ -708,7 +706,7 @@ struct MapHomeTimeSidebar: View {
                     .foregroundStyle(Color.tpInk.opacity(0.85))
                     .frame(width: 26, height: 26)
                     .taptionRaised(.circle, fill: .tpSurface)
-                    .frame(width: railWidth, height: verticalInset)
+                    .frame(width: railWidth, height: max(verticalInset, TaptionMenuMetrics.minimumHitSize))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -730,7 +728,7 @@ struct MapHomeTimeSidebar: View {
                     .foregroundStyle(Color.tpInk.opacity(0.85))
                     .frame(width: 26, height: 26)
                     .taptionRaised(.circle, fill: .tpSurface)
-                    .frame(width: railWidth, height: verticalInset)
+                    .frame(width: railWidth, height: max(verticalInset, TaptionMenuMetrics.minimumHitSize))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -840,10 +838,20 @@ struct MapHomeTimeSidebar: View {
                 )
                 .zIndex(3)
                 .simultaneousGesture(handleTapGesture(minute: minute, maxMinute: maxMinute))
-                .accessibilityLabel(
-                    activity?.accessibilityLabel ?? fallbackActivity.accessibilityLabel
-                )
-                .accessibilityHint(AppLanguagePreference.text("드래그하면 시간을 이동하고 두 번 탭하면 섹션 편집을 엽니다", "Drag to move the time, double tap to open the clip editor"))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(AppLanguagePreference.text("시간 선택", "Pick a time"))
+                .accessibilityValue("\(timeLabel(for: minute)) · \(activity?.accessibilityLabel ?? fallbackActivity.accessibilityLabel)")
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: publish(min(maxMinute, selectedMinute + 1))
+                    case .decrement: publish(max(0, selectedMinute - 1))
+                    @unknown default: break
+                    }
+                }
+                .accessibilityAction(named: Text(AppLanguagePreference.text("상세 무늬", "Detail patterns"))) {
+                    isPatternLegendPresented = true
+                }
+                .accessibilityIdentifier("mapHomeTimelineTimeSelection")
 
             Rectangle()
                 .fill(Color.white.opacity(0.001))
@@ -862,10 +870,7 @@ struct MapHomeTimeSidebar: View {
                 )
                 .zIndex(3)
                 .simultaneousGesture(handleTapGesture(minute: minute, maxMinute: maxMinute))
-                .accessibilityLabel(
-                    activity?.accessibilityLabel ?? fallbackActivity.accessibilityLabel
-                )
-                .accessibilityHint(AppLanguagePreference.text("드래그하면 시간을 이동하고 두 번 탭하면 섹션 편집을 엽니다", "Drag to move the time, double tap to open the clip editor"))
+                .accessibilityHidden(true)
         }
         .frame(width: totalWidth, height: railHeight)
         .zIndex(3)
