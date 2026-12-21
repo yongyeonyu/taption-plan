@@ -45,6 +45,31 @@ enum RideParser {
     static let busGrades = ["심야우등", "심야", "프리미엄", "우등", "일반"]
     static let ferryGrades = ["쾌속선", "카페리", "우등실", "일반실", "특실"]
 
+    /// 승차·승선·예약 단서가 있는 이동 알림은 필드가 빠져도 일반 공유 글이나 AI로 넘기지 않는다.
+    static func looksLikeNotice(_ raw: String) -> Bool {
+        guard !FlightAlertText.isMarketing(raw) else { return false }
+        let lower = raw.lowercased()
+        let railway = firstMatch(trainPattern, in: raw) != nil || trainWords.contains(where: lower.contains)
+        let other = busWords.contains(where: lower.contains) || ferryWords.contains(where: lower.contains)
+        guard railway || other else { return false }
+        if !other, lower.contains("항공") || lower.contains("공항") { return false }
+        return ["예약", "예매", "승차권", "승선권", "결항", "운항통제", "운항 통제", "운휴", "반환", "취소", "변경", "탑승 안내", "승선 안내"].contains(where: raw.contains)
+    }
+
+    /// 예약·변경·취소 결과가 아직 확정되지 않은 글은 검토 대상으로 둔다.
+    static func isPending(_ raw: String) -> Bool {
+        let exclusions = ["예약대기", "예약 대기", "예매대기", "예매 대기", "대기자", "대기접수", "대기 접수",
+                          "예약요청", "예약 요청", "예매요청", "예매 요청", "예약가능", "예약 가능", "예매가능", "예매 가능",
+                          "예약안내", "예약 안내", "예매안내", "예매 안내", "예약이 필요", "예매가 필요", "미확정", "미결제", "결제 대기",
+                          "취소 요청", "취소요청", "변경 요청", "변경요청", "취소 가능", "변경 가능", "취소 안내", "변경 안내"]
+        return exclusions.contains(where: raw.contains)
+    }
+
+    static func confirmsBooking(_ raw: String) -> Bool {
+        guard !isPending(raw), status(of: raw) == "booked" else { return false }
+        return ["예약", "예매", "승차권", "승선권", "결제완료", "결제 완료", "발권"].contains(where: raw.contains)
+    }
+
     /// 예약 알림이면 읽은 값, 아니면 nil. 구간(출발·도착)과 날짜가 있어야 한다 — 결제 문자의 승인 날짜를 탑승일로 잡지 않게.
     static func parse(_ raw: String) -> Ride? {
         let text = raw.replacingOccurrences(of: "[Web발신]", with: " ")
@@ -109,8 +134,11 @@ enum RideParser {
               let digits = Int(number.filter(\.isNumber)) else { return nil }
         let matches = result.trains.filter { row in
             guard Int(row.trainNumber) == digits else { return false }
-            if let expected = ride.serviceName, let actual = row.trainType,
-               normalizedTrainType(expected) != normalizedTrainType(actual) { return false }
+            if let expected = ride.serviceName {
+                guard let actual = row.trainType, normalizedTrainType(expected) == normalizedTrainType(actual) else { return false }
+            }
+            if let origin = row.origin, cleanName(origin) != cleanName(ride.origin) { return false }
+            if let destination = row.destination, cleanName(destination) != cleanName(ride.destination) { return false }
             return true
         }
         guard matches.count == 1, let row = matches.first, let departure = time(row.departureTime) else { return nil }
@@ -275,18 +303,39 @@ extension AppModel {
     /// 결항·취소 알림은 카드를 지우지 않고 상태만 `cancelled`로 바꾼다. 그 날 여행이 없으면 여행을 자동으로 만들고(설정에서 끌 수 있음),
     /// 만들 수 없으면 항공과 같은 보관함에 두었다가 여행이 생기면 다시 시도한다.
     @MainActor
-    func ingestRide(_ ride: RideParser.Ride, raw: String, stashesWithoutTrip: Bool = true, now: Date = .now,
+    func ingestRide(_ ride: RideParser.Ride, raw: String, onlyCards: [String]? = nil, stashesWithoutTrip: Bool = true, now: Date = .now,
                     calendar: Calendar = .autoupdatingCurrent,
                     trainLookup: @MainActor (String, String, String, String) async -> TrainLookup.Outcome = {
                         await TrainLookup.fetch(from: $0, to: $1, day: $2, train: $3)
                     }) async -> FlightIngest.Reply {
-        guard acceptsDataMutation(), let day = ride.date.resolved(reference: now, calendar: calendar) else { return .unreadable }
+        guard acceptsDataMutation() else { return .deferred }
+        func review() -> FlightIngest.Reply {
+            if stashesWithoutTrip { FlightInbox.stash(raw, now: now) }
+            return .rideNeedsReview
+        }
+        guard !RideParser.isPending(raw), let day = ride.date.resolved(reference: now, calendar: calendar) else { return review() }
         let dayKey = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
         var items = snapshot.settings.travelTripItems ?? []
-        if let index = Self.rideIndex(for: ride, dayKey: dayKey, in: items) {
+        let matches = Self.rideMatches(for: ride, dayKey: dayKey, in: items)
+        let selected = onlyCards.map { ids in
+            matches.indices.filter { ids.contains(FlightCardMapping.cardID(tripID: items[$0].tripID, itemID: items[$0].itemID)) }
+        }
+        if let onlyCards, !onlyCards.isEmpty, selected?.count != 1 { return review() }
+        if onlyCards == nil, !matches.indices.isEmpty, matches.indices.count > 1 || !matches.certain {
+            if stashesWithoutTrip { FlightInbox.stash(raw, now: now) }
+            let candidates = matches.indices.map { index in
+                let item = items[index]
+                return FlightIngest.Candidate(cardID: FlightCardMapping.cardID(tripID: item.tripID, itemID: item.itemID),
+                                              title: item.title, dateText: dayKey)
+            }
+            return .needsConfirmation(.init(text: raw, candidates: candidates,
+                                            allowsNew: RideParser.confirmsBooking(raw) && ride.departure != nil, receivedAt: now))
+        }
+        if let index = (selected ?? matches.indices).first {
             var fields = items[index].ride ?? Self.rideFields(ride)
             let merged = Self.rideFields(ride)
-            fields.status = ride.status
+            // 상태 안내일 뿐인 글로 예약·취소 상태를 되돌리지 않는다.
+            if ride.status != "booked" || RideParser.confirmsBooking(raw) { fields.status = ride.status }
             fields.serviceNumber = fields.serviceNumber ?? merged.serviceNumber
             fields.serviceName = fields.serviceName ?? merged.serviceName
             if fields.fareAmount == nil {
@@ -310,8 +359,10 @@ extension AppModel {
             let item = items[index]
             let kind = TripImportItem.Kind(rawValue: item.kind) ?? .transfer
             guard await updateTripItem(tripID: item.tripID, itemID: item.itemID, kind: kind, title: item.title, start: item.start, end: item.end) else { return .deferred }
+            FlightInbox.remove(raw)
             return .rideAttached(kind: ride.vehicle.kind, created: false)
         }
+        guard RideParser.confirmsBooking(raw) else { return review() }
         // 시각이 없는 열차 예약은 열차번호로 시간표를 찾아 채운다(D-8-4). 조회가 안 되면 임의 시각을 만들지 않는다.
         var ride = ride
         if ride.departure == nil, ride.vehicle == .train, ride.status != "cancelled", let number = ride.serviceNumber,
@@ -319,8 +370,12 @@ extension AppModel {
            let confirmed = RideParser.applyingTrainSchedule(result, to: ride) {
             ride = confirmed
         }
-        // 취소 알림인데 붙일 카드가 없으면 새로 만들지 않는다.
-        guard ride.status != "cancelled", let start = Self.rideStart(ride, day: dayKey) else { return ride.status == "cancelled" ? .deferred : .lookupFailed }
+        // 출항을 모르는 승선 시각은 출발 시각으로 쓰지 않는다.
+        guard ride.departure != nil, let start = Self.rideStart(ride, day: dayKey) else { return review() }
+        // 네트워크 조회가 끝나는 동안 먼저 반영한 카드가 생겼으면 재확인한다.
+        if onlyCards == nil, (snapshot.settings.travelTripItems ?? []) != items {
+            return await ingestRide(ride, raw: raw, stashesWithoutTrip: stashesWithoutTrip, now: now, calendar: calendar, trainLookup: trainLookup)
+        }
         let leaving = RidePlaceCatalog.city(for: ride.origin).map { [$0.nameKo, $0.nameEn] } ?? []
         if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil,
            await !extendAutomaticTrip(toDay: dayKey, leavingFrom: leaving) {
@@ -344,8 +399,9 @@ extension AppModel {
             items[index].source = "alert"
             items[index].status = "booked"
             snapshot.settings.travelTripItems = items
-            _ = await persist()
-        }
+            guard await persist() else { return review() }
+        } else { return review() }
+        FlightInbox.remove(raw)
         TaptionDiagnosticsLog.record("ride_card", fields: ["kind": ride.vehicle.rawValue])
         return .rideAttached(kind: ride.vehicle.kind, created: true)
     }
@@ -382,21 +438,31 @@ extension AppModel {
 
     static let koreaOffset = 9 * 3_600
 
-    /// 같은 카드인가: 같은 날, 같은 종류, 같은 예약번호이거나 같은 편(열차번호·버스 편·선명), 편이 없으면 같은 구간.
-    static func rideIndex(for ride: RideParser.Ride, dayKey: String, in items: [TravelTripItem]) -> Int? {
-        let kind = ride.vehicle.kind
-        return items.firstIndex { item in
-            guard item.kind == kind, let fields = item.ride, fields.vehicleKind == ride.vehicle.rawValue,
-                  TravelTripDay.string(for: item.start, offsetSeconds: item.startOffsetSeconds) == dayKey else { return false }
-            if let reservation = ride.reservation, let saved = fields.reservationLocal { return saved == reservation }
-            if let number = ride.serviceNumber, let saved = fields.serviceNumber {
-                // 버스 편은 출발 시각이 들어 있어 시각이 바뀐 알림은 구간으로 맞춘다.
-                if saved == number { return true }
-                if ride.vehicle != .train, ride.status == "changed" { return fields.originName == ride.origin && fields.destinationName == ride.destination }
-                return false
+    /// 서로 다른 예약번호나 구간은 같은 편이라는 이유로 합치지 않는다. 약한 후보는 직접 고른다.
+    static func rideMatches(for ride: RideParser.Ride, dayKey: String, in items: [TravelTripItem]) -> (indices: [Int], certain: Bool) {
+        var reservations: [Int] = [], exact: [Int] = [], similar: [Int] = []
+        for index in items.indices {
+            let item = items[index]
+            guard item.kind == ride.vehicle.kind, let fields = item.ride, fields.vehicleKind == ride.vehicle.rawValue,
+                  TravelTripDay.string(for: item.start, offsetSeconds: item.startOffsetSeconds) == dayKey,
+                  fields.originName == ride.origin, fields.destinationName == ride.destination else { continue }
+            if let reservation = ride.reservation, let saved = fields.reservationLocal {
+                if saved == reservation { reservations.append(index) }
+                continue
             }
-            return fields.originName == ride.origin && fields.destinationName == ride.destination
+            if let number = ride.serviceNumber, let saved = fields.serviceNumber {
+                if saved == number {
+                    if ride.departure == nil || fields.departureTime == nil || fields.departureTime == ride.departure?.text || ride.vehicle == .train {
+                        exact.append(index)
+                    }
+                } else if ride.vehicle != .train, ride.status == "changed" { similar.append(index) }
+                continue
+            }
+            if let time = ride.departure, let saved = fields.departureTime, time.text != saved, ride.status != "changed" { continue }
+            similar.append(index)
         }
+        if !reservations.isEmpty { return (reservations, true) }
+        return exact.isEmpty ? (similar, false) : (exact, true)
     }
 
     static func rideFields(_ ride: RideParser.Ride) -> TravelRideFields {
