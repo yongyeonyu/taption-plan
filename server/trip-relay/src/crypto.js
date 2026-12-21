@@ -2,6 +2,9 @@
 // v2: 사용자마다 32바이트 DEK로 값을 잠그고, DEK는 키마다 HKDF(키, "wrap")로 감싸 `dek:<해시>`에 둔다.
 // 어느 쪽이든 KV 이름을 추가 인증 데이터로 써서 값을 다른 이름으로 옮기면 풀리지 않는다.
 
+// 짧은 설정·연결 코드에 사용하는 32자 집합. 헷갈리는 0·O·1·I를 뺀다.
+export const SHORT_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
 const encoder = new TextEncoder();
 // 한 번에 펼치면 큰 값(약 120KB 넘게)에서 호출 스택이 넘친다(AIF1118A01): 조각마다 글자로 바꾼다.
 export const toBase64 = (bytes) => {

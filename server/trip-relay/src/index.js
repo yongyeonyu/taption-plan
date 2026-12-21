@@ -229,6 +229,7 @@ async function chargeSearchIP(ctx, request) {
   const state = await ipState(ctx.env, request);
   const result = await state.call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
   if (result.ok) ctx.chargedSearchIP = state;
+  else ctx.searchIPDenied = true;
   return result;
 }
 
@@ -757,9 +758,12 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
   ctx.defer = (work) => { if (exec?.waitUntil) exec.waitUntil(work); else pending.push(work); };
   const response = await run(request, ctx);
   // S11: 잘못된 입력 또는 설정 키 부재로 상류를 부르지 못한 검색은 검색 예산에서 돌려준다.
-  if (response.status === 400 || response.status === 503) {
+  if ([400, 413, 422, 503].includes(response.status)) {
     if (search) await state.call("refundKakao", { now });
     if (ctx.chargedSearchIP) await ctx.chargedSearchIP.call("refundDaily", { name: "kakao", now });
+  } else if (search && ctx.searchIPDenied) {
+    // IP 한도에서 막혔으면 키별 검색 몫은 소비하지 않는다.
+    await state.call("refundKakao", { now });
   }
   if (auth.kind === "master" && response.ok && ["POST", "DELETE"].includes(request.method)) {
     const entity = { "/activity": "day", "/app": "app", "/tasks": "tasks", "/answers": "answers",

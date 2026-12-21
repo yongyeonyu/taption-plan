@@ -191,6 +191,21 @@ test("N2 / finding 4: KAKAO_LIMIT runs before auth, and each IP gets a daily sea
   });
 });
 
+test("S11: rejected IP and oversized search requests do not consume the key or IP search budget", async () => {
+  const { env } = makeEnv({ KAKAO_REST_API_KEY: "test", FETCH: async () => new Response("{}") });
+  const first = randomKey(), second = randomKey();
+  for (const key of [first, second]) assert.equal((await send(env, "/register", "POST", { purpose: "search" }, key)).status, 201);
+  await withLimits({ kakaoPerDay: 1, kakaoPerIpDay: 1 }, async () => {
+    assert.equal((await send(env, "/kakao/keyword?query=a", "GET", undefined, first)).status, 200);
+    assert.equal((await send(env, "/kakao/keyword?query=a", "GET", undefined, second)).status, 429);
+    const anotherIP = { "cf-connecting-ip": "203.0.113.9" };
+    const large = { unused: "x".repeat(70 * 1024) };
+    assert.equal((await send(env, "/kakao/directions", "POST", large, second, anotherIP)).status, 413);
+    assert.equal((await send(env, "/kakao/keyword?query=a", "GET", undefined, second, anotherIP)).status, 200);
+    assert.equal((await send(env, "/kakao/keyword?query=a", "GET", undefined, second, { "cf-connecting-ip": "203.0.113.10" })).status, 429);
+  });
+});
+
 // MARK: N3, N12 — 등록
 
 test("N3: registering the same key again never uses the per-IP daily cap", async () => {

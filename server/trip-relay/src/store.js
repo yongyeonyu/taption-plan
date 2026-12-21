@@ -10,7 +10,7 @@ import { notify, pushForCommand, pushForTask } from "./apns.js";
 import { nameKey, openJson, sealJson, tagOf } from "./crypto.js";
 import { json, stored, tooMany } from "./http.js";
 import { LIMITS, chargeWrites } from "./state.js";
-import { ACTIVITY_EXTRAS, QUEUE_LIMIT, cleanCommand, commandReason, isActivityUpload, isAnswerList, cleanAnswers, isAppState, cleanAppState, isCommand, isCommandResults, isDate, isPolishList, isTaskResult, isTaskUpload, isTripPlan, cleanTaskOutcome, typedCommandValue } from "./validate.js";
+import { ACTIVITY_EXTRAS, RESULT_LIMIT, cleanCommand, commandReason, isActivityUpload, isAnswerList, cleanAnswers, isAppState, cleanAppState, isCommand, isCommandResults, isDate, isPolishList, isTaskResult, isTaskUpload, isTripPlan, cleanTaskOutcome, typedCommandValue } from "./validate.js";
 
 const DAY = 24 * 60 * 60;
 export const PLAN_TTL_SECONDS = 3 * DAY;
@@ -220,7 +220,6 @@ export async function deleteAppState(ctx) {
 // 글·맥락·결과는 Worker가 봉인해 넘긴다. 예전 KV 문서(`tasks:<주인>`)는 처음 닿을 때 한 번 옮긴다.
 const tasksName = (ctx) => "tasks:" + ctx.master;
 export const TASKS_TTL_SECONDS = 7 * DAY;
-export const TASK_CLAIM_MS = LIMITS.taskClaimMs;
 const taskAad = (ctx, id) => `task|${ctx.master}|${id}`;
 const sealTask = async (ctx, id, body) => sealJson(await ctx.ring.dek(), taskAad(ctx, id), body);
 const tasksReply = (tasks) => (tasks.length ? json({ format: "bokki-tasks", version: 1, tasks }) : json(null, 204));
@@ -700,7 +699,7 @@ export async function saveResults(ctx, value) {
   const ids = new Set(entries.map((e) => e.id));
   const merged = await withLock(ctx, "results", async () => {
     const old = parse((await ctx.store.get(resultName(ctx))) ?? "[]", []);
-    const items = (Array.isArray(old) ? old : []).filter((e) => !ids.has(e.id)).concat(entries).slice(-QUEUE_LIMIT);
+    const items = (Array.isArray(old) ? old : []).filter((e) => !ids.has(e.id)).concat(entries).slice(-RESULT_LIMIT);
     await ctx.store.put(resultName(ctx), JSON.stringify(items), { expirationTtl: QUEUE_TTL_SECONDS });
   });
   return merged.ok ? json({ ok: true }, 201) : json({ error: "busy" }, 503, { "retry-after": "2" });

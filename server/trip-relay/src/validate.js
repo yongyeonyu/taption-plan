@@ -2,8 +2,7 @@
 
 import { realDay, registry } from "./actions.js";
 import { safePattern } from "./rules.js";
-import { LIMITS } from "./state.js";
-export const QUEUE_LIMIT = 50;
+export const RESULT_LIMIT = 50;
 const RETENTION_DAYS = new Set([1, 7, 30]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -589,7 +588,7 @@ export function isCommand(value) {
 }
 
 export function isCommandResults(value) {
-  return Array.isArray(value?.results) && value.results.length >= 1 && value.results.length <= QUEUE_LIMIT
+  return Array.isArray(value?.results) && value.results.length >= 1 && value.results.length <= RESULT_LIMIT
     && value.results.every((r) => itemID(r?.id) && (r.status === "applied" || r.status === "rejected")
       && optional(r.reason, (v) => typeof v === "string" && v.length <= 300));
 }
@@ -599,7 +598,6 @@ export const TASK_KINDS = ["payment_text", "receipt_text", "payment_rule", "noti
 // 특정 연결만 가져가게 할 때의 연결 id(GET /keys의 id, 해시 앞 8자).
 export const isTaskTarget = (v) => typeof v === "string" && /^[a-f0-9]{8}$/.test(v);
 export const TASK_STATUSES = ["waiting", "processing", "asked", "done", "failed", "expired"];
-export const TASK_LIMIT = LIMITS.tasks;
 const contextOK = (v) => !given(v) || (typeof v === "object" && !Array.isArray(v) && JSON.stringify(v).length <= 2000);
 export function isTaskUpload(value) {
   return value?.format === "bokki-tasks" && value?.version === 1 && Array.isArray(value?.tasks)

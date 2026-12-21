@@ -3,7 +3,7 @@
 // 서버는 코드에서 만든 키로 잠가 두고 코드는 해시로만 이름 짓는다. 10분 뒤 또는 세 번 열면 사라진다.
 // SEC1124A01: 채팅 앱의 링크 미리보기 봇(아래 PREVIEW_BOTS)은 안내 글을 받지 못하고 읽은 수도 깎지 않는다(저장소를 열지도 않는다).
 // 세 번은 예전처럼 그대로 둔다(봇으로 알아보지 못한 미리보기가 하나쯤 먼저 열어도 AI가 읽을 수 있게).
-import { decryptBytes, encryptBytes, setupCryptoKey, sha256Hex } from "./crypto.js";
+import { SHORT_CODE_ALPHABET, decryptBytes, encryptBytes, setupCryptoKey, sha256Hex } from "./crypto.js";
 import { json, readBody, tooMany } from "./http.js";
 import { chargeWrites, userState } from "./state.js";
 
@@ -11,7 +11,6 @@ export const SETUP_TTL_SECONDS = 600;
 export const SETUP_READS = 3;
 export const SETUP_TEXT_LIMIT = 8000;
 export const SETUP_PER_DAY = 30;
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 헷갈리는 0·O·1·I 뺌. 32자 × 10자리 = 50비트.
 export const SETUP_CODE = /^[A-HJ-NP-Z2-9]{10}$/;
 const encoder = new TextEncoder();
 
@@ -27,7 +26,7 @@ const nameOf = async (code) => "setup:" + (await sha256Hex("setup|" + code));
 
 function newCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(10));
-  return [...bytes].map((b) => ALPHABET[b & 31]).join("");
+  return [...bytes].map((b) => SHORT_CODE_ALPHABET[b & 31]).join("");
 }
 
 // POST /setup (주인) {"text"}: 맡기고 주소를 받는다.
