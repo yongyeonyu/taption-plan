@@ -86,7 +86,7 @@ final class RouteTimelineDataTests: XCTestCase {
     }
 
     @MainActor
-    func testBenchmarkBaselineWaitsBeforeReadingPreview() async {
+    func testSlowHistoryWaitsBeforeReadingPreview() async {
         let start = ContinuousClock.now
         var applied = 0
         await MapHomeDayPreview.load(delayForFullLoad: true, isCurrent: { true }, read: {
@@ -94,15 +94,6 @@ final class RouteTimelineDataTests: XCTestCase {
             return 1
         }, apply: { applied += $0 })
         XCTAssertEqual(applied, 1)
-    }
-
-    @MainActor
-    func testCachedHistoryPreviewUsesImmediatePathByDefault() async {
-        XCTAssertFalse(MapHomeDayPreview.delaysHistoryPreview)
-        var applied = false
-        await MapHomeDayPreview.load(delayForFullLoad: MapHomeDayPreview.delaysHistoryPreview,
-            isCurrent: { true }, read: { 1 }, apply: { applied = $0 == 1 })
-        XCTAssertTrue(applied)
     }
 
     @MainActor

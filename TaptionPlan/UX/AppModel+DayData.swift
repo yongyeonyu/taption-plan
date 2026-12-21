@@ -154,6 +154,8 @@ extension AppModel {
         let zone: String
         let task: Task<(snapshot: TaptionDataSnapshot, fingerprint: String?), Never>
 
+        var readings: Task<(PlanDayLoadCoordinator.ReadStamp?, SensorReadingsLoadResult?), Never>? = nil
+
         func matches(span: TimeSpan, revision: UInt64, zone: String) -> Bool {
             self.span == span && self.revision == revision && self.zone == zone
         }
@@ -253,9 +255,15 @@ extension AppModel {
                             isComplete: false
                         )
                     }
-                    return await self.sensorReadingsLoadResult(
-                        in: self.daySpan(containing: day)
-                    )
+                    if let stamp, let earlySource,
+                       earlySource.matches(span: span, revision: sourceRevision, zone: zone),
+                       let (before, readings) = await earlySource.readings?.value,
+                       before == stamp, let readings, readings.isComplete,
+                       self.hasCurrentDataGeneration, self.dayProjectionRevision == sourceRevision,
+                       !Task.isCancelled, TimeZone.current.identifier == zone {
+                        return readings
+                    }
+                    return await self.sensorReadingsLoadResult(in: self.daySpan(containing: day))
                 },
                 readStamp: stamp,
                 forceReload: forceReload || refreshRawReadings
@@ -604,18 +612,18 @@ extension AppModel {
         let generation = selectedDateRefreshGeneration
         // 첫 조회의 날짜별 자료 추출은 화면 재평가 동안 독립 실행한다.
         let earlySource: HistorySourceRead?
-        if !MapHomeDayPreview.delaysHistoryPreview, let dayLoadCoordinator, !dayLoadCoordinator.hasPreview(for: day) {
+        if !MapHomeDayPreview.usesLegacyDateLoad, dayLoadCoordinator != nil {
             let span = daySpan(containing: day)
-            let task = Task.detached(priority: .userInitiated) { [repository, input = snapshot] in
-                await Self.indexedDaySource(input, in: span, repository: repository, cachedFingerprint: nil)
-            }
+            let task = Self.startHistoryRead(snapshot, span: span, repository: repository)
+            let zone = TimeZone.current.identifier
+            let raw = Self.startHistorySensors(span, sensorService, dayDatabase, snapshot.photos, dayProjectionRevision, zone)
             earlySource = HistorySourceRead(span: span, revision: dayProjectionRevision,
-                                            zone: TimeZone.current.identifier, task: task)
+                                            zone: zone, task: task, readings: raw)
         } else {
             earlySource = nil
         }
         let task = Task<PlanDayDataSnapshot?, Never>(priority: .userInitiated) { @MainActor [weak self] in
-            defer { earlySource?.task.cancel() }
+            defer { earlySource?.task.cancel(); earlySource?.readings?.cancel() }
             guard let self, !Task.isCancelled else { return nil }
             #if BENCH
             MapHomePerfBench.stage("ahead_begin")
@@ -628,6 +636,7 @@ extension AppModel {
                     reuseVerifiedHistory: true, refreshRawReadings: true, earlySource: earlySource)
             } onCancel: {
                 earlySource?.task.cancel()
+                earlySource?.readings?.cancel()
             }
             guard !Task.isCancelled, self.historyReadAhead?.generation == generation else { return nil }
             // 화면이 사라져 소비자가 없을 때도 하루치 원본을 붙잡지 않는다.
@@ -751,6 +760,27 @@ extension AppModel {
         )
         daySourceFingerprintCache.insert((dayProjectionRevision, value), for: day)
         return value
+    }
+
+    // 센서 조회 전에 읽은 DB 표식이 본 조회와 같을 때만 선택 날짜의 원본을 넘긴다.
+    nonisolated private static func startHistorySensors(
+        _ span: TimeSpan, _ sensor: AppleSensorDataService?, _ database: PlanDayDatabase?,
+        _ photos: [PhotoMoment], _ revision: UInt64, _ zone: String
+    ) -> Task<(PlanDayLoadCoordinator.ReadStamp?, SensorReadingsLoadResult?), Never> {
+        Task(priority: .userInitiated) {
+            guard let stamp = await historyReadStamp(sensor, database: database, revision: revision, zone: zone),
+                  !Task.isCancelled else { return (nil, nil) }
+            let readings = await mergedDayReadings(in: span, sensorService: sensor, database: database, photos: photos)
+            return (stamp, readings)
+        }
+    }
+
+    nonisolated private static func startHistoryRead(
+        _ input: TaptionDataSnapshot, span: TimeSpan, repository: any PlanDataRepository
+    ) -> Task<(snapshot: TaptionDataSnapshot, fingerprint: String?), Never> {
+        Task(priority: .userInitiated) {
+            await indexedDaySource(input, in: span, repository: repository, cachedFingerprint: nil)
+        }
     }
 
     @concurrent

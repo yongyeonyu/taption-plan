@@ -64,11 +64,11 @@ extension MapHomeTimeSidebarMath {
         return Dictionary(uniqueKeysWithValues: centers)
     }
 
-    /// 미확인 아이콘끼리 칩 높이보다 가까우면 한 묶음으로 본다. 위에서 아래 순서로 묶는다.
+    /// 미확인 아이콘끼리 아이콘 크기(26pt)보다 가까우면 한 묶음으로 본다. 위에서 아래 순서로 묶는다.
     static func reviewMarkerGroups(
         segments: [MapHomeTimeRailSegment],
         centers: [String: CGFloat],
-        iconSize: CGFloat = TaptionChip.height
+        iconSize: CGFloat = 26
     ) -> [[MapHomeTimeRailSegment]] {
         let sorted = segments.sorted { (centers[$0.id] ?? 0) < (centers[$1.id] ?? 0) }
         var groups: [[MapHomeTimeRailSegment]] = []

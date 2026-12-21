@@ -1196,6 +1196,4 @@ struct MapHomeAIMiniChat: View {
         dismiss()
         onWriteMemo()
     }
-
-
 }

@@ -20,7 +20,6 @@ final class MapHomePlaybackVideoWriter {
     private let adaptor: AVAssetWriterInputPixelBufferAdaptor
     private var conversion: (pool: CVPixelBufferPool, session: VTPixelTransferSession)?
     private let fps: Int
-    private let readyPollNanoseconds: UInt64
     private var musicFeeder: MapHomePlaybackMusicFeeder?
     private var frameCount = 0
     #if BENCH
@@ -62,13 +61,18 @@ final class MapHomePlaybackVideoWriter {
             fast[AVVideoCompressionPropertiesKey] = compression
             if writer.canApply(outputSettings: fast, forMediaType: .video) { settings = fast }
         }
+        var fastDay = optimizeDayHEVC && codec == .hevc
+        #if BENCH
+        if ProcessInfo.processInfo.arguments.contains("-benchOldEncoder") { fastDay = false }
+        #endif
+        if fastDay {
+            compression[kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality as String] = true
+            var speed = settings
+            speed[AVVideoCompressionPropertiesKey] = compression
+            if writer.canApply(outputSettings: speed, forMediaType: .video) { settings = speed }
+        }
         input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         input.expectsMediaDataInRealTime = false
-        var useSurface = optimizeDayHEVC && codec == .hevc
-        #if BENCH
-        if ProcessInfo.processInfo.arguments.contains("-benchOldEncoder") { useSurface = false }
-        #endif
-        readyPollNanoseconds = useSurface ? 500_000 : 2_000_000
         var drawing: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
             kCVPixelBufferWidthKey as String: width,
@@ -76,8 +80,7 @@ final class MapHomePlaybackVideoWriter {
             kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
             kCVPixelBufferCGImageCompatibilityKey as String: true,
         ]
-        // 같은 BGRA 바이트를 하드웨어 인코더가 직접 참조할 수 있는 표면에 그린다.
-        if useSurface { drawing[kCVPixelBufferIOSurfacePropertiesKey as String] = [:] as [String: Any] }
+        if fastDay { drawing[kCVPixelBufferIOSurfacePropertiesKey as String] = [:] as [String: Any] }
         var pool: CVPixelBufferPool?
         var session: VTPixelTransferSession?
         let attributes: [String: Any]
@@ -169,7 +172,7 @@ final class MapHomePlaybackVideoWriter {
             try Task.checkCancellation()
             // 쓰기가 실패하면 준비 상태가 영영 오지 않는다.
             guard writer.status == .writing else { throw failure() }
-            try await Task.sleep(nanoseconds: readyPollNanoseconds)
+            try await Task.sleep(nanoseconds: 2_000_000)
             guard cancellation == nil else { throw CancellationError() }
         }
         #if BENCH

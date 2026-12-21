@@ -8,7 +8,7 @@ import TaptionPlanCore
 
 @MainActor
 enum MapHomeDayPreview {
-    static let delaysHistoryPreview: Bool = {
+    static let usesLegacyDateLoad: Bool = {
         #if BENCH || DEBUG
         ProcessInfo.processInfo.arguments.contains("-benchOldDate")
         #else
@@ -249,7 +249,7 @@ extension MapHomeView {
         let previewGeneration = TaptionDataDeletionFence.currentGeneration()
         let selection = model.selectedDateRefreshGeneration
         let previewTask: Task<Void, Never>? = needsPreview ? Task { @MainActor in
-            await MapHomeDayPreview.load(delayForFullLoad: isHistory && MapHomeDayPreview.delaysHistoryPreview, isCurrent: {
+            await MapHomeDayPreview.load(delayForFullLoad: isHistory, isCurrent: {
                 scenePhase == .active && !model.isAppLocked &&
                     selection == model.selectedDateRefreshGeneration &&
                     TaptionDataDeletionFence.allows(generation: previewGeneration) &&
@@ -356,7 +356,7 @@ extension MapHomeView {
 
     // 날짜 선택과 onChange 초기화 사이의 본문 평가에서 지난 경로를 다시 그리지 않는다.
     var selectedTimelineRouteOverlays: [MapHomeTimelineRouteOverlay] {
-        if !MapHomeDayPreview.delaysHistoryPreview, let dayDataSnapshot,
+        if !MapHomeDayPreview.usesLegacyDateLoad, let dayDataSnapshot,
            !Calendar.autoupdatingCurrent.isDate(dayDataSnapshot.day, inSameDayAs: model.selectedDate) {
             return []
         }

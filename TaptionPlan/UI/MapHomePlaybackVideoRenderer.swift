@@ -202,12 +202,16 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         }
         let url = workingDirectory
             .appendingPathComponent("BOKKI-Plan-render-\(UUID().uuidString).mp4")
+        var reuseDay = overlay == nil && photoInserts == nil && arrivalStamps == nil && captions.isEmpty
+        #if DEBUG && targetEnvironment(simulator)
+        if story != nil { reuseDay = false }
+        #endif
         let writer = try MapHomePlaybackVideoWriter(
             url: url, width: pixelWidth, height: pixelHeight,
             fps: fps, codec: codec, bitRate: bitRate,
             music: music, durationSeconds: Double(outputCount) / Double(fps),
             fastAVC: explicitCodec == nil && codec == .h264,
-            optimizeDayHEVC: true
+            optimizeDayHEVC: reuseDay && explicitCodec == nil && fps == Self.dayFPS && dayRecords.isEmpty && summaryDate == nil
         )
         #if BENCH || DEBUG
         var drawTime = 0.0, writeTime = 0.0, idleTime = 0.0
@@ -221,10 +225,6 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         var heldPhoto: (index: Int, buffer: CVPixelBuffer)?
         // 같은 배경과 같은 애니메이션 그림일 때만 직전 합성 결과 한 장을 다시 쓴다.
         var lastDayFrame: (map: UIImage, marker: UIImage, pixels: CVPixelBuffer)?
-        var reuseDay = overlay == nil && photoInserts == nil && arrivalStamps == nil && captions.isEmpty
-        #if DEBUG && targetEnvironment(simulator)
-        if story != nil { reuseDay = false }
-        #endif
         #if BENCH
         if ProcessInfo.processInfo.arguments.contains("-benchRedrawDay") { reuseDay = false }
         var reused = 0
