@@ -41,6 +41,12 @@ public enum FlightAlertText {
         return Normalized(text: out.joined(separator: "\n"), marker: marker)
     }
 
+    /// 광고 머리표는 정규화로 제거되기 전에 검사한다. 기차·버스·배·숙소와 항공권 결제도 같은 기준을 쓴다.
+    public static func isMarketing(_ raw: String) -> Bool {
+        let text = halfWidth(raw)
+        return text.contains("(광고)") || text.contains("[광고]")
+    }
+
     /// 전각 숫자·영문·기호(`！`~`～`)를 반각으로. 한글·한자는 건드리지 않는다.
     static func halfWidth(_ text: String) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.map { scalar -> Unicode.Scalar in

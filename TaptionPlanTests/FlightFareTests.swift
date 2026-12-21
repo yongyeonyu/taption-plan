@@ -108,6 +108,12 @@ final class FlightFareTests: XCTestCase {
 }
 
 extension FlightFareTests {
+    func testMarketingFlightOfferIsNotPayment() {
+        for marker in ["(광고)", "[광고]", "（광고）", "［광고］"] {
+            XCTAssertEqual(FlightFare.classify(marker + " KE1234 항공권 89,000원"), .notFlight)
+        }
+    }
+
     func testNightsWordOnlyCountsAfterANumberAndSurnameIsNotLodging() {
         XCTAssertEqual(FlightFare.classify("박OO 대한항공 KE1201 항공권 승인 89,000원"), .flight(airline: "KE"), "이름의 박은 숙박 단서가 아니다")
         XCTAssertEqual(FlightFare.classify("야놀자 2박 3일 제주 89,000원 승인"), .notFlight)

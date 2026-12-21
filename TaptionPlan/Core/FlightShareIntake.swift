@@ -1,4 +1,5 @@
 import Foundation
+import TaptionRouteEngine
 
 /// 공유 확장이 App Group 보관함에 둔 항공 알림·탑승권을 앱이 읽어 일정 칸에 반영한다(FLT1119A01).
 /// 처리한 항목은 모두 지운다(읽지 못한 것도 지운다: 남겨 두면 계속 쌓인다). 여행이 없어 못 붙인 글은 `FlightInbox`가 이어서 보관한다.
@@ -21,7 +22,7 @@ enum FlightShareIntake {
             case .text: text = entry.text
             case .pass: text = FlightShareStore.passData(for: entry, container: container).flatMap(FlightPassReader.text(from:))
             }
-            guard let text else { best = better(best, .unreadable); continue }
+            guard let text, !FlightAlertText.isMarketing(text) else { best = better(best, .unreadable); continue }
             var reply = await model.ingestFlightAlert(text, source: .share, now: entry.at)
             // 항공 알림이 아닌 글은 일정으로 읽거나 AI에게 맡기거나 메모로 남긴다(탑승권 파일은 제외).
             if case .unreadable = reply, entry.kind == .text { reply = await model.routeSharedText(text, now: entry.at) }

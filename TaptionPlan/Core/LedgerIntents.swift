@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import TaptionRouteEngine
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
@@ -47,6 +48,7 @@ enum PaymentTextCapture {
     /// 넘어온 글을 처리하고 결과를 받은 문자함에 남긴다(PRL1112A01). 「AI」 탭이 이것을 보여 준다.
     static func capture(_ text: String, requiresTime: Bool, source: String? = nil, now: Date = .now) async -> String {
         if let blocked = TravelAlertAutomation.blockedMessage(source: source, text: text, language: .current) { return blocked }
+        if FlightAlertText.isMarketing(text) { return MapHomeLanguage.current.text("가계부에 넣지 않는 문자예요.", "This kind of text is not added to the ledger.") }
         // 「BOKKI 결제」는 낱말마다 트리거가 있어 한 문자가 여러 번 넘어온다. 같은 글은 한 번만 처리한다(NTF1112A01).
         if let earlier = repeated(text, now: now) { return earlier }
         inFlight[PaymentInbox.stored(text)] = now
@@ -196,6 +198,7 @@ enum PaymentTextCapture {
     static func process(_ text: String, requiresTime: Bool, source: String? = nil, now: Date = .now) async -> (String, PaymentInbox.Outcome) {
         let language = MapHomeLanguage.current
         if let blocked = TravelAlertAutomation.blockedMessage(source: source, text: text, language: language) { return (blocked, .skipped) }
+        if FlightAlertText.isMarketing(text) { return (language.text("가계부에 넣지 않는 문자예요.", "This kind of text is not added to the ledger."), .skipped) }
         // 사용자가 정한 「넣지 않을 낱말」이 든 글은 넣지 않는다(SMS1114A01).
         if let word = PaymentAlertSources.skipWord(in: text) {
             return (language.text("「\(word)」이(가) 든 글은 넣지 않게 해 두었어요.", "Texts containing “\(word)” are set to be skipped."), .skipped)

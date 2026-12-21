@@ -280,6 +280,16 @@ final class FlightShareTests: XCTestCase {
         XCTAssertEqual(FlightShareStore.pending(now: now, container: container).count, 1)
     }
 
+    @MainActor
+    func testTravelMarketingFromShortcutIsDiscardedBeforeStorage() async {
+        AppModel.live = nil
+        let text = "[광고] " + booking
+        _ = await FlightIntentRunner.run(text, now: now)
+        _ = await SharedTextIntentRunner.run(text, now: now, container: container)
+        XCTAssertTrue(FlightInbox.pending().isEmpty)
+        XCTAssertTrue(FlightShareStore.pending(now: now, container: container).isEmpty)
+    }
+
     func testTravelShortcutWordsCoverRideAndHotelWithoutPaymentTriggers() {
         let words = Set(TravelAlertAutomation.triggerWords)
         XCTAssertEqual(words.count, TravelAlertAutomation.triggerWords.count)

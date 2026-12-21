@@ -24,7 +24,7 @@ enum StayParser {
 
     /// 숙박 예약으로 읽히면 그 내용, 아니면 nil. 편명이 있으면(항공+호텔 묶음) 항공 쪽 몫이라 nil.
     static func parse(_ text: String) -> Stay? {
-        guard text.count <= 2_000, clues.contains(where: text.contains), !text.contains("온라인 체크인"),
+        guard text.count <= 2_000, !FlightAlertText.isMarketing(text), clues.contains(where: text.contains), !text.contains("온라인 체크인"),
               FlightFare.flightNumber(in: text) == nil else { return nil }
         let hasNights = text.range(of: #"\d\s?박"#, options: .regularExpression) != nil
         // 숙박이라는 단서가 문구에 있어야 한다(가게 이름 「○○호텔」 결제만으로는 아니다).

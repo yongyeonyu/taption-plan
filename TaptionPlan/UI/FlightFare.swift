@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import TaptionPlanStore
 import TaptionPlanCore
+import TaptionRouteEngine
 
 /// 항공권 결제 문자·알림 → 항공편 카드 가격(FLT1120A01 C). 이 파일은 순수 판정·매칭만 한다.
 /// 판정은 규칙(무료·결정적)이 먼저이고, 확실하지 않으면 아무것도 붙이지 않는다. 문자 원문은 이 파일 밖으로 나가지 않는다.
@@ -49,6 +50,7 @@ enum FlightFare {
     }
 
     static func classify(_ text: String) -> Verdict {
+        guard !FlightAlertText.isMarketing(text) else { return .notFlight }
         let named = airlines.contains { text.contains($0.name) } || agencies.contains { text.localizedCaseInsensitiveContains($0) }
         // 「2박 3일」처럼 숫자 뒤의 박만 숙박 단서다(이름의 「박」은 아니다).
         if lodgingClues.contains(where: { text.contains($0) }) || text.range(of: #"\d\s?박"#, options: .regularExpression) != nil { return .notFlight }

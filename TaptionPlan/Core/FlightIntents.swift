@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import TaptionRouteEngine
 
 enum TravelAlertAutomation {
     // 메시지 자동화와 단축어 생성기가 같은 낱말을 쓴다. 결제 자동화의 낱말과는 별개다.
@@ -88,6 +89,7 @@ enum SharedTextIntentRunner {
         let language = MapHomeLanguage.current
         let (source, text) = PaymentAlertSources.split(input)
         if let blocked = TravelAlertAutomation.blockedMessage(source: source, text: text, language: language) { return blocked }
+        guard !FlightAlertText.isMarketing(text) else { return FlightIngest.message(for: .unreadable, language: language) }
         guard let model = AppModel.live, model.isBootstrapped else {
             guard FlightShareStore.enqueue(text: text, now: now, container: container) else { return FlightIngest.message(for: .unreadable, language: language) }
             return language.text("받았어요. 앱을 열면 일정으로 넣을게요.", "Got it. I'll add it to your schedule when the app opens.")

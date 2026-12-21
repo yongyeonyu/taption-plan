@@ -31,6 +31,19 @@ final class StayIngestTests: XCTestCase {
         XCTAssertNil(StayParser.parse("[트립닷컴] KE1201 12/20 김포-제주 + 제주 바다 호텔 체크인 12/20"))
     }
 
+    func testMarketingNoticeDoesNotBecomeAStayOrPrepCard() async {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        for marker in ["(광고)", "[광고]", "（광고）", "［광고］"] {
+            let text = marker + " " + confirmed
+            XCTAssertNil(StayParser.parse(text))
+            XCTAssertFalse(FlightIngest.looksLikeFlightAlert(text))
+            let result = await model.ingestFlightAlert(text, source: .intent)
+            XCTAssertEqual(result, .unreadable)
+        }
+        XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).isEmpty)
+    }
+
     func testBookingMakesOneTripAndOneStayAndCancelOnlyChangesTheStatus() async throws {
         let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
         await model.bootstrap()

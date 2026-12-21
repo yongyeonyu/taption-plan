@@ -48,16 +48,18 @@ enum RideParser {
     /// 예약 알림이면 읽은 값, 아니면 nil. 구간(출발·도착)과 날짜가 있어야 한다 — 결제 문자의 승인 날짜를 탑승일로 잡지 않게.
     static func parse(_ raw: String) -> Ride? {
         let text = raw.replacingOccurrences(of: "[Web발신]", with: " ")
-        guard !text.contains("(광고)") else { return nil }
+        guard !FlightAlertText.isMarketing(text) else { return nil }
         let lower = text.lowercased()
         let train = firstMatch(trainPattern, in: text)
         let vehicle: Vehicle
-        if train != nil || trainWords.contains(where: lower.contains) {
+        if train != nil {
             vehicle = .train
         } else if ferryWords.contains(where: lower.contains) || lower.contains("승선") {
             vehicle = .ferry
         } else if busWords.contains(where: lower.contains) {
             vehicle = lower.contains("시외") ? .intercityBus : .expressBus
+        } else if trainWords.contains(where: lower.contains) {
+            vehicle = .train
         } else {
             return nil
         }
@@ -259,6 +261,13 @@ extension AppModel {
             var fields = items[index].ride ?? Self.rideFields(ride)
             let merged = Self.rideFields(ride)
             fields.status = ride.status
+            fields.serviceNumber = fields.serviceNumber ?? merged.serviceNumber
+            fields.serviceName = fields.serviceName ?? merged.serviceName
+            if fields.fareAmount == nil {
+                fields.fareAmount = merged.fareAmount
+                fields.fareCurrency = merged.fareCurrency
+                fields.fareSource = merged.fareSource
+            }
             fields.departureTime = merged.departureTime ?? fields.departureTime
             fields.arrivalTime = merged.arrivalTime ?? fields.arrivalTime
             fields.boardingTime = merged.boardingTime ?? fields.boardingTime
@@ -352,9 +361,9 @@ extension AppModel {
     static func rideIndex(for ride: RideParser.Ride, dayKey: String, in items: [TravelTripItem]) -> Int? {
         let kind = ride.vehicle.kind
         return items.firstIndex { item in
-            guard item.kind == kind, let fields = item.ride,
+            guard item.kind == kind, let fields = item.ride, fields.vehicleKind == ride.vehicle.rawValue,
                   TravelTripDay.string(for: item.start, offsetSeconds: item.startOffsetSeconds) == dayKey else { return false }
-            if let reservation = ride.reservation, fields.reservationLocal == reservation { return true }
+            if let reservation = ride.reservation, let saved = fields.reservationLocal { return saved == reservation }
             if let number = ride.serviceNumber, let saved = fields.serviceNumber {
                 // 버스 편은 출발 시각이 들어 있어 시각이 바뀐 알림은 구간으로 맞춘다.
                 if saved == number { return true }
