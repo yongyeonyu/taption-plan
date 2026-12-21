@@ -508,22 +508,40 @@ const withSync = async (ctx, value) => {
   return sync ? { ...value, sync } : value;
 };
 
-export async function readActivity(ctx, date) {
+// MCP에서 필요 없는 칸과 날을 덜 읽는다. 기존 REST 호출은 옵션 없이 같은 응답을 받는다.
+export const ACTIVITY_READ_FIELDS = ["summary", "records", "memos", "plans", "visits", "moves", "goals", "trips",
+  "sleep", "expenses", "budget", "unconfirmed", "categoryIds", "placeBook"];
+
+export async function readActivity(ctx, date, { since, fields, days: limit } = {}) {
+  if (since !== undefined && !isDate(since)) return json({ error: "bad_since" }, 400);
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 7)) return json({ error: "bad_days" }, 400);
+  if (fields !== undefined && (!Array.isArray(fields) || !fields.length || fields.length > ACTIVITY_READ_FIELDS.length
+    || !fields.every((field) => ACTIVITY_READ_FIELDS.includes(field)) || new Set(fields).size !== fields.length)) {
+    return json({ error: "bad_fields" }, 400);
+  }
+  const project = (value, metadata = []) => fields
+    ? Object.fromEntries(Object.entries(value ?? {}).filter(([name]) => metadata.includes(name) || fields.includes(name)))
+    : value;
+  const projectDay = (day) => project(day, ["date", "timeZone", "updatedAt"]);
   if (date !== null && date !== undefined) {
     if (!isDate(date)) return json({ error: "bad_date" }, 400);
+    if (since !== undefined || limit !== undefined) return json({ error: "conflicting_dates" }, 400);
     await ensureDays(ctx);
     const day = parse((await readDay(ctx, date)) ?? "null", null);
-    return day && typeof day === "object" ? json(await withSync(ctx, day), 200) : json(null, 204);
+    return day && typeof day === "object" ? json(await withSync(ctx, projectDay(day)), 200) : json(null, 204);
   }
-  const newest = (await storedDays(ctx)).reverse().slice(0, 7);
+  const newest = (await storedDays(ctx)).filter((d) => since === undefined || d.date >= since).reverse().slice(0, limit ?? 7);
+  if (!newest.length) return json(null, 204);
   const days = [];
-  // SEC1124A01: 날마다 하나씩 읽지 않고 한 번에 읽는다(D1이면 SELECT 한 번). 순서·모양은 그대로.
-  const [extraText, ...texts] = await ctx.store.getMany([extrasName(ctx), ...newest.map((d) => d.name)]);
+  // SEC1124A01: 날마다 하나씩 읽지 않고 한 번에 읽는다(D1이면 SELECT 한 번).
+  const includeExtras = !fields || ACTIVITY_EXTRAS.some((name) => fields.includes(name));
+  const texts = await ctx.store.getMany([...(includeExtras ? [extrasName(ctx)] : []), ...newest.map((d) => d.name)]);
+  const extraText = includeExtras ? texts.shift() : null;
   for (const text of texts) {
     const day = parse(text ?? "null", null);
-    if (day) days.push(day);
+    if (day) days.push(projectDay(day));
   }
-  const extras = parse(extraText ?? "{}", {});
+  const extras = project(parse(extraText ?? "{}", {}));
   return days.length ? json(await withSync(ctx, { days, ...extras }), 200) : json(null, 204);
 }
 

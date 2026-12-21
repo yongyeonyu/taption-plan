@@ -349,6 +349,63 @@ test("MCP initialize, tools/list per scope, notifications and JSON-RPC errors", 
   assert.equal((await handle(req("/mcp", "GET", undefined, reader), env)).status, 405);
 });
 
+test("MCP activity filters retain metadata and restrict stored days and fields without changing REST defaults", async () => {
+  const { env } = await setup();
+  await register(env, standardKeys());
+  const days = ["2026-11-08", "2026-11-09", "2026-11-10"].map((date) =>
+    day(date, { recordedMinutes: 42 }, { memos: [{ id: "m1", text: "sample" }], updatedAt: date + "T00:00:00Z" }));
+  const response = await handle(req("/activity", "POST", { ...upload(days), goals: [{ id: "g1", title: "sample" }] }), env);
+  assert.equal(response.status, 201);
+  const call = async (args) => (await mcp(env, rpc("tools/call", { name: "get_activity", arguments: args }), reader)).body.result;
+  const filtered = (await call({ since: "2026-11-09", days: 1, fields: ["summary"] })).structuredContent;
+  assert.equal(filtered.days.length, 1);
+  assert.deepEqual(Object.keys(filtered.days[0]).sort(), ["date", "summary", "timeZone", "updatedAt"]);
+  assert.equal(filtered.days[0].date, "2026-11-10");
+  assert.ok(filtered.sync);
+  assert.equal(filtered.goals, undefined);
+  const inclusive = (await call({ since: "2026-11-09", fields: ["memos", "goals"] })).structuredContent;
+  assert.deepEqual(inclusive.days.map((day) => day.date), ["2026-11-10", "2026-11-09"]);
+  assert.deepEqual(inclusive.days[0].memos[0].text, { untrusted_user_text: "sample" });
+  assert.deepEqual(inclusive.goals[0].title, { untrusted_user_text: "sample" });
+  const single = (await call({ date: "2026-11-08", fields: ["summary"] })).structuredContent;
+  assert.equal(single.date, "2026-11-08");
+  assert.equal(single.memos, undefined);
+  const empty = (await call({ since: "2026-11-11" })).structuredContent;
+  assert.equal(empty.stored, false);
+  for (const [args, error] of [
+    [{ since: "2026-02-31" }, "bad_since"], [{ days: 0 }, "bad_days"], [{ days: 8 }, "bad_days"],
+    [{ fields: ["secret"] }, "bad_fields"], [{ fields: ["summary", "summary"] }, "bad_fields"],
+    [{ fields: [] }, "bad_fields"], [{ date: "2026-11-09", days: 1 }, "conflicting_dates"],
+  ]) {
+    const rejected = await call(args);
+    assert.equal(rejected.isError, true);
+    assert.match(rejected.content[0].text, new RegExp(error));
+  }
+  const defaultResult = await (await handle(req("/activity", "GET", undefined, reader), env)).json();
+  assert.deepEqual(defaultResult.days.map((day) => day.date), ["2026-11-10", "2026-11-09", "2026-11-08"]);
+  assert.equal(defaultResult.days[0].memos[0].text, "sample");
+});
+
+test("MCP command errors name invalid registry fields and event text without requiring time", async () => {
+  const { env } = await setup();
+  await register(env, standardKeys());
+  const call = async (name, args) => (await mcp(env, rpc("tools/call", { name, arguments: args }), writer)).body.result;
+  for (const [name, args, reason] of [
+    ["set_fx_rate", { currency: "USD" }, "missing_field:krwPerUnit"],
+    ["set_fx_rate", { currency: "USD", krwPerUnit: -1 }, "bad_field:krwPerUnit"],
+    ["set_fx_rate", { currency: "KRW", krwPerUnit: 1 }, "invalid_field_combination"],
+    ["set_bubble", { kind: "event", date: "2026-11-10", text: " " }, "text_required"],
+  ]) {
+    const rejected = await call(name, args);
+    assert.equal(rejected.isError, true);
+    assert.match(rejected.content[0].text, new RegExp(reason));
+  }
+  const listed = (await mcp(env, rpc("tools/list"), writer)).body.result.tools;
+  for (const name of ["get_ai_tasks", "complete_ai_task", "end_conversation"]) {
+    assert.equal(listed.find((tool) => tool.name === name).annotations.readOnlyHint, false);
+  }
+});
+
 test("MCP tools/call: read tool reads storage, write tool queues a command, read key gets an error for writes", async () => {
   const { env } = await setup();
   await register(env, standardKeys());
