@@ -157,7 +157,7 @@ final class RideIngestTests: XCTestCase {
         XCTAssertFalse((model.snapshot.settings.travelTripItems ?? []).contains { $0.kind == "train" })
     }
 
-    func testWithoutTimeOrTripNothingIsMadeUp() async {
+    func testWithoutTimeOrTripNothingIsMadeUp() async throws {
         UserDefaults.standard.set(false, forKey: FlightAutoCard.autoTripKey)
         let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
         await model.bootstrap()
@@ -165,9 +165,54 @@ final class RideIngestTests: XCTestCase {
         XCTAssertEqual(noTrip, .noTrip)
         XCTAssertEqual(FlightInbox.pending().count, 1, "kept until a trip exists")
         UserDefaults.standard.removeObject(forKey: FlightAutoCard.autoTripKey)
-        let noTime = await model.ingestFlightAlert("[코레일] 12월 20일 KTX 101 서울→부산 예약", source: .paste)
+        let text = "[코레일] 12월 20일 KTX 101 서울→부산 예약"
+        let ride = try XCTUnwrap(RideParser.parse(text))
+        let noTime = await model.ingestRide(ride, raw: text, trainLookup: { _, _, _, _ in .unavailable(.keyMissing) })
         XCTAssertEqual(noTime, .lookupFailed, "no time, no made-up card")
         XCTAssertNil(model.snapshot.settings.travelTrips)
+    }
+
+    func testTrainScheduleRequiresResolvedStationsAndOneMatchingService() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let text = "[가상철도] 2027-12-20 KTX 101 서울역→부산역 예약"
+        let ride = try XCTUnwrap(RideParser.parse(text))
+        XCTAssertNil(ride.departure)
+        let matching = TrainListing(trainNumber: "101", trainType: "KTX", serviceNumber: "KTX 101", origin: "서울", destination: "부산",
+                                    departureTime: "08:00", arrivalTime: "10:39", durationMinutes: 159, dayOffset: 0, fare: 59_800)
+        var wrongNumber = matching
+        wrongNumber.trainNumber = "102"
+        var wrongKind = matching
+        wrongKind.trainType = "SRT"
+        var ambiguous = matching
+        ambiguous.departureTime = "09:00"
+        var result = TrainLookup.Result(trains: [matching], source: "fixture", resolved: false, candidates: nil)
+        XCTAssertNil(RideParser.applyingTrainSchedule(result, to: ride))
+        let unresolved = await model.ingestRide(ride, raw: text, trainLookup: { _, _, _, _ in .found(result) })
+        XCTAssertEqual(unresolved, .lookupFailed)
+        XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).isEmpty)
+        result.resolved = true
+        for rejected in [[wrongNumber], [wrongKind], [matching, ambiguous]] {
+            result.trains = rejected
+            XCTAssertNil(RideParser.applyingTrainSchedule(result, to: ride))
+            let unknown = await model.ingestRide(ride, raw: text, trainLookup: { _, _, _, _ in .found(result) })
+            XCTAssertEqual(unknown, .lookupFailed)
+            XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).isEmpty)
+        }
+        // 잘못된 행이 먼저 오더라도 식별자·종류가 일치하는 하나의 행에서만 시각을 보완한다.
+        result.trains = [wrongNumber, wrongKind, matching]
+        let reply = await model.ingestRide(ride, raw: text, trainLookup: { from, to, day, number in
+            XCTAssertEqual(from, "서울")
+            XCTAssertEqual(to, "부산")
+            XCTAssertEqual(day, "2027-12-20")
+            XCTAssertEqual(number, "KTX 101")
+            return .found(result)
+        })
+        XCTAssertEqual(reply, .rideAttached(kind: "train", created: true))
+        let card = try XCTUnwrap(model.snapshot.settings.travelTripItems?.first(where: { $0.kind == "train" }))
+        XCTAssertEqual(card.ride?.departureTime, "08:00")
+        XCTAssertEqual(card.ride?.arrivalTime, "10:39")
+        XCTAssertEqual(card.end.timeIntervalSince(card.start), 159 * 60)
     }
 
     func testRideFieldsRoundTripAndOldBytesStay() throws {

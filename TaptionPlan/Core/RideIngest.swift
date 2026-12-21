@@ -103,6 +103,28 @@ enum RideParser {
         return ride
     }
 
+    /// 열차번호로 받은 시간표라도 역 후보가 남았거나 편이 둘 이상이면 시각을 임의 선택하지 않는다.
+    static func applyingTrainSchedule(_ result: TrainLookup.Result, to ride: Ride) -> Ride? {
+        guard ride.vehicle == .train, result.resolved, let number = ride.serviceNumber,
+              let digits = Int(number.filter(\.isNumber)) else { return nil }
+        let matches = result.trains.filter { row in
+            guard Int(row.trainNumber) == digits else { return false }
+            if let expected = ride.serviceName, let actual = row.trainType,
+               normalizedTrainType(expected) != normalizedTrainType(actual) { return false }
+            return true
+        }
+        guard matches.count == 1, let row = matches.first, let departure = time(row.departureTime) else { return nil }
+        var confirmed = ride
+        confirmed.departure = departure
+        confirmed.arrival = row.arrivalTime.flatMap(time) ?? ride.arrival
+        return confirmed
+    }
+
+    private static func normalizedTrainType(_ raw: String) -> String {
+        let name = raw.uppercased().filter { !$0.isWhitespace && $0 != "-" }
+        return name.hasSuffix("호") ? String(name.dropLast()) : name
+    }
+
     // MARK: 글 읽기
 
     struct Route: Equatable {
@@ -253,7 +275,11 @@ extension AppModel {
     /// 결항·취소 알림은 카드를 지우지 않고 상태만 `cancelled`로 바꾼다. 그 날 여행이 없으면 여행을 자동으로 만들고(설정에서 끌 수 있음),
     /// 만들 수 없으면 항공과 같은 보관함에 두었다가 여행이 생기면 다시 시도한다.
     @MainActor
-    func ingestRide(_ ride: RideParser.Ride, raw: String, stashesWithoutTrip: Bool = true, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) async -> FlightIngest.Reply {
+    func ingestRide(_ ride: RideParser.Ride, raw: String, stashesWithoutTrip: Bool = true, now: Date = .now,
+                    calendar: Calendar = .autoupdatingCurrent,
+                    trainLookup: @MainActor (String, String, String, String) async -> TrainLookup.Outcome = {
+                        await TrainLookup.fetch(from: $0, to: $1, day: $2, train: $3)
+                    }) async -> FlightIngest.Reply {
         guard acceptsDataMutation(), let day = ride.date.resolved(reference: now, calendar: calendar) else { return .unreadable }
         let dayKey = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
         var items = snapshot.settings.travelTripItems ?? []
@@ -289,10 +315,9 @@ extension AppModel {
         // 시각이 없는 열차 예약은 열차번호로 시간표를 찾아 채운다(D-8-4). 조회가 안 되면 임의 시각을 만들지 않는다.
         var ride = ride
         if ride.departure == nil, ride.vehicle == .train, ride.status != "cancelled", let number = ride.serviceNumber,
-           case .found(let result) = await TrainLookup.fetch(from: ride.origin, to: ride.destination, day: dayKey, train: number),
-           let row = result.trains.first {
-            ride.departure = RideParser.time(row.departureTime)
-            ride.arrival = row.arrivalTime.flatMap(RideParser.time)
+           case .found(let result) = await trainLookup(ride.origin, ride.destination, dayKey, number),
+           let confirmed = RideParser.applyingTrainSchedule(result, to: ride) {
+            ride = confirmed
         }
         // 취소 알림인데 붙일 카드가 없으면 새로 만들지 않는다.
         guard ride.status != "cancelled", let start = Self.rideStart(ride, day: dayKey) else { return ride.status == "cancelled" ? .deferred : .lookupFailed }
