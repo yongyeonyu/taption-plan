@@ -54,7 +54,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>427</string>
+	<string>428</string>
 	<key>GOOGLE_MAPS_API_KEY</key>
 	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>INAlternativeAppNames</key>
@@ -125,14 +125,14 @@
 	<string>$(PAYMENT_ALERT_SHORTCUT_ICLOUD_ID)</string>
 	<key>PAYMENT_SHORTCUT_ICLOUD_ID</key>
 	<string>$(PAYMENT_SHORTCUT_ICLOUD_ID)</string>
-	<key>TRAVEL_ALERT_SHORTCUT_ICLOUD_ID</key>
-	<string>$(TRAVEL_ALERT_SHORTCUT_ICLOUD_ID)</string>
 	<key>POSTHOG_API_KEY</key>
 	<string>$(POSTHOG_API_KEY)</string>
 	<key>POSTHOG_HOST</key>
 	<string>$(POSTHOG_HOST)</string>
 	<key>SHARED_RULES_PUBLIC_KEY</key>
 	<string>$(SHARED_RULES_PUBLIC_KEY)</string>
+	<key>TRAVEL_ALERT_SHORTCUT_ICLOUD_ID</key>
+	<string>$(TRAVEL_ALERT_SHORTCUT_ICLOUD_ID)</string>
 	<key>TRIP_RELAY_HOST</key>
 	<string>$(TRIP_RELAY_HOST)</string>
 	<key>UIAppFonts</key>
