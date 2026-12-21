@@ -379,7 +379,10 @@ struct MapHomeView: View {
 
     @State var timeRailSnapshot = MapHomeTimeSidebarRailSnapshot.empty
     var timeRailSegments: [MapHomeTimeRailSegment] {
-        get { timeRailSnapshot.source }
+        get {
+            if MapHomeDayPreview.delaysHistoryPreview { return timeRailSnapshot.source }
+            return timeRailSnapshot.displayed(on: model.selectedDate, dragging: nil).source
+        }
         nonmutating set {
             if newValue.isEmpty {
                 if !timeRailSnapshot.source.isEmpty { timeRailSnapshot = .empty }

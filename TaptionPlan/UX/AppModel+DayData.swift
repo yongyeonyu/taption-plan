@@ -148,6 +148,17 @@ extension AppModel {
         return MapHomeRangeTripPlan.healthWalkingSpans(from: evidence)
     }
 
+    struct HistorySourceRead {
+        let span: TimeSpan
+        let revision: UInt64
+        let zone: String
+        let task: Task<(snapshot: TaptionDataSnapshot, fingerprint: String?), Never>
+
+        func matches(span: TimeSpan, revision: UInt64, zone: String) -> Bool {
+            self.span == span && self.revision == revision && self.zone == zone
+        }
+    }
+
     /// Loads the WBS-style day snapshot: one source snapshot plus one bounded
     /// sensor read. Every consumer receives derived arrays from that captured
     /// value, so an async load cannot mix two revisions or rewrite raw data.
@@ -155,7 +166,8 @@ extension AppModel {
         for date: Date,
         forceReload: Bool = true,
         reuseVerifiedHistory: Bool = false,
-        refreshRawReadings: Bool = false
+        refreshRawReadings: Bool = false,
+        earlySource: HistorySourceRead? = nil
     ) async -> PlanDayDataSnapshot {
         let empty = {
             PlanDayDataSnapshot.make(
@@ -210,8 +222,13 @@ extension AppModel {
             if verify { MapHomePerfBench.stage("ahead_miss") }
             #endif
             guard !Task.isCancelled, acceptsDataMutation(), zone == TimeZone.current.identifier else { return empty() }
-            let source = await Self.indexedDaySource(input, in: span, repository: repository,
+            let source: (snapshot: TaptionDataSnapshot, fingerprint: String?)
+            if let earlySource, earlySource.matches(span: span, revision: sourceRevision, zone: zone) {
+                source = await earlySource.task.value
+            } else {
+                source = await Self.indexedDaySource(input, in: span, repository: repository,
                                                      cachedFingerprint: fingerprintHint)
+            }
             #if BENCH || (DEBUG && targetEnvironment(simulator))
             MapHomePerfBench.stage("snapshot_source_ready")
             #endif
@@ -585,7 +602,20 @@ extension AppModel {
         guard day < calendar.startOfDay(for: .now), isSceneActive, isBootstrapped,
               isHistoryComplete, !isAppLocked, acceptsDataMutation() else { return }
         let generation = selectedDateRefreshGeneration
+        // 첫 조회의 날짜별 자료 추출은 화면 재평가 동안 독립 실행한다.
+        let earlySource: HistorySourceRead?
+        if !MapHomeDayPreview.delaysHistoryPreview, let dayLoadCoordinator, !dayLoadCoordinator.hasPreview(for: day) {
+            let span = daySpan(containing: day)
+            let task = Task.detached(priority: .userInitiated) { [repository, input = snapshot] in
+                await Self.indexedDaySource(input, in: span, repository: repository, cachedFingerprint: nil)
+            }
+            earlySource = HistorySourceRead(span: span, revision: dayProjectionRevision,
+                                            zone: TimeZone.current.identifier, task: task)
+        } else {
+            earlySource = nil
+        }
         let task = Task<PlanDayDataSnapshot?, Never>(priority: .userInitiated) { @MainActor [weak self] in
+            defer { earlySource?.task.cancel() }
             guard let self, !Task.isCancelled else { return nil }
             #if BENCH
             MapHomePerfBench.stage("ahead_begin")
@@ -593,8 +623,12 @@ extension AppModel {
             #endif
             guard !Task.isCancelled, self.isSceneActive, !self.isAppLocked,
                   generation == self.selectedDateRefreshGeneration else { return nil }
-            let result = await self.planDayDataSnapshot(for: day, forceReload: false,
-                reuseVerifiedHistory: true, refreshRawReadings: true)
+            let result = await withTaskCancellationHandler {
+                await self.planDayDataSnapshot(for: day, forceReload: false,
+                    reuseVerifiedHistory: true, refreshRawReadings: true, earlySource: earlySource)
+            } onCancel: {
+                earlySource?.task.cancel()
+            }
             guard !Task.isCancelled, self.historyReadAhead?.generation == generation else { return nil }
             // 화면이 사라져 소비자가 없을 때도 하루치 원본을 붙잡지 않는다.
             Task { @MainActor [weak self] in
