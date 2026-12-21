@@ -27,6 +27,29 @@ enum FlightSearch {
         var excludedCodeshare: Int
     }
 
+    struct Query: Equatable {
+        let origin: String
+        let destination: String?
+        let day: String
+    }
+
+    /// 응답은 조회한 공항과 날짜에만 표시하고 그 날짜로만 일정에 넣는다.
+    struct Response {
+        let query: Query
+        var result: Result? = nil
+        var failure: FlightLookup.Failure? = nil
+        var sourceIsLive = false
+
+        func matching(_ current: Query) -> Response? {
+            query == current ? self : nil
+        }
+
+        func draft(for row: Row, current: Query) -> FlightPlacement.Draft? {
+            guard matching(current) != nil, result?.rows.contains(row) == true else { return nil }
+            return FlightPlacement.draft(from: row, day: query.day)
+        }
+    }
+
     static func isCodeshare(_ listing: FlightListing) -> Bool {
         listing.codeshare || (listing.master.map { !$0.isEmpty && $0 != listing.flight } ?? false)
     }

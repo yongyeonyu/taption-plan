@@ -230,6 +230,11 @@ actor TravelPhotoDisk {
     static let missSeconds: TimeInterval = 7 * 86_400
     /// 웹에서 찾은 사진은 기기에 하루만 둔다(남의 사진이라 오래 저장하지 않는다).
     static let webSeconds: TimeInterval = 86_400
+    private let byteLimit: Int
+
+    init(limitBytes: Int = TravelPhotoDisk.limitBytes) {
+        byteLimit = limitBytes
+    }
 
     func store(_ photo: TravelPlacePhoto?, key: String, in folder: URL) {
         guard !Task.isCancelled else { return }
@@ -241,32 +246,41 @@ actor TravelPhotoDisk {
             }
             guard let data = photo.image.jpegData(compressionQuality: 0.85) else { return }
             let note = ([photo.source.rawValue, photo.credit] + (photo.page.map { [$0.absoluteString] } ?? [])).joined(separator: "\n")
+            let metadata = folder.appendingPathComponent(key + ".txt")
+            // 쓰기가 중단되어도 새 사진에 예전 출처가 붙지 않도록 한다.
+            if FileManager.default.fileExists(atPath: metadata.path) {
+                try FileManager.default.removeItem(at: metadata)
+            }
             try data.write(to: folder.appendingPathComponent(key + ".jpg"), options: .atomic)
-            try Data(note.utf8).write(to: folder.appendingPathComponent(key + ".txt"), options: .atomic)
+            try Data(note.utf8).write(to: metadata, options: .atomic)
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(key + ".none"))
             trim(folder)
         } catch { return }
     }
 
     func readCache(_ key: String, in folder: URL) async -> TravelPlacePhoto? {
         let file = folder.appendingPathComponent(key + ".jpg")
-        guard let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= TravelPlacePhotoStore.imageByteLimit,
-              let data = try? Data(contentsOf: file, options: .mappedIfSafe),
-              let image = await TravelPhotoDecoder.shared.thumbnail(data),
-              let note = try? String(contentsOf: folder.appendingPathComponent(key + ".txt"), encoding: .utf8), !note.isEmpty else { return nil }
+        let metadata = folder.appendingPathComponent(key + ".txt")
+        guard !Task.isCancelled, let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size <= TravelPlacePhotoStore.imageByteLimit,
+              let data = try? Data(contentsOf: file),
+              let note = try? String(contentsOf: metadata, encoding: .utf8), !note.isEmpty else { return nil }
         // 첫 줄이 출처 종류, 둘째 줄이 출처 표시, 셋째 줄(있으면)이 출처 쪽 주소다. 예전 파일은 한 줄(저작권 표시)뿐이고 위키백과 것이다.
         let lines = note.split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
         let source = lines.count >= 2 ? TravelPlacePhoto.Source(rawValue: lines[0]) ?? .wiki : .wiki
         let credit = lines.count >= 2 ? lines[1] : note
         let page = lines.count == 3 ? TravelWikiPhoto.pageURL(lines[2]) : nil
         if source == .web {
-            let saved = (try? FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(key + ".txt").path))?[.modificationDate] as? Date ?? .distantPast
+            let saved = (try? metadata.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             guard Date().timeIntervalSince(saved) < Self.webSeconds else {
                 for suffix in [".jpg", ".txt"] { try? FileManager.default.removeItem(at: folder.appendingPathComponent(key + suffix)) }
                 return nil
             }
-        } else {
-            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
         }
+        // 출처의 기록 시각은 웹 사진의 만료에 쓰고, 사진 시각만 LRU를 위해 갱신한다.
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
+        // 같은 키를 저장하는 다른 호출이 끼어들 수 있어 출처도 디코딩 전에 읽어 둔다.
+        guard let image = await TravelPhotoDecoder.shared.thumbnail(data), !Task.isCancelled else { return nil }
         return TravelPlacePhoto(image: image, credit: credit, source: source, page: page)
     }
 
@@ -279,12 +293,18 @@ actor TravelPhotoDisk {
     private func trim(_ folder: URL) {
         let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
-        let sized = files.compactMap { file -> (name: String, bytes: Int, usedAt: Date)? in
-            guard let values = try? file.resourceValues(forKeys: Set(keys)) else { return nil }
-            return (file.lastPathComponent, values.fileSize ?? 0, values.contentModificationDate ?? .distantPast)
+        let groups = Dictionary(grouping: files, by: { $0.deletingPathExtension().lastPathComponent })
+        let sized = groups.map { key, members -> (name: String, bytes: Int, usedAt: Date) in
+            let values = members.compactMap { member -> (url: URL, values: URLResourceValues)? in
+                guard let values = try? member.resourceValues(forKeys: Set(keys)) else { return nil }
+                return (member, values)
+            }
+            let bytes = values.reduce(0) { $0 + ($1.values.fileSize ?? 0) }
+            let usedAt = values.first { $0.url.pathExtension == "jpg" }?.values.contentModificationDate ?? .distantPast
+            return (key, bytes, usedAt)
         }
-        for name in TravelWikiPhoto.evictions(sized, limitBytes: Self.limitBytes) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        for key in TravelWikiPhoto.evictions(sized, limitBytes: byteLimit) {
+            for member in groups[key] ?? [] { try? FileManager.default.removeItem(at: member) }
         }
     }
 }

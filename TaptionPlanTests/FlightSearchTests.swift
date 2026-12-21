@@ -93,6 +93,24 @@ final class FlightSearchTests: XCTestCase {
         XCTAssertEqual(FlightPlacement.draft(from: estimated, day: "2027-03-07")?.isEstimated, true)
     }
 
+    func testLookupResultCannotBeSelectedAfterDateOrRouteChanges() throws {
+        let first = FlightSearch.Query(origin: "GMP", destination: "CJU", day: "2027-03-07")
+        let later = FlightSearch.Query(origin: first.origin, destination: first.destination, day: "2027-03-08")
+        let otherRoute = FlightSearch.Query(origin: "CJU", destination: "GMP", day: first.day)
+        let result = FlightSearch.domestic(dep: [row("AB101", "GMP", "CJU", time: "09:00", arr: "10:10")], arr: [], origin: first.origin, destination: "CJU")
+        let response = FlightSearch.Response(query: first, result: result)
+        let listing = try XCTUnwrap(result.rows.first)
+        XCTAssertNotNil(response.matching(first)?.result)
+        XCTAssertEqual(response.draft(for: listing, current: first), FlightPlacement.draft(from: listing, day: first.day))
+        XCTAssertNil(response.matching(later))
+        XCTAssertNil(response.draft(for: listing, current: later))
+        XCTAssertNil(response.matching(otherRoute))
+        XCTAssertNil(response.draft(for: listing, current: otherRoute))
+        let failure = FlightSearch.Response(query: first, failure: .failed)
+        XCTAssertNil(failure.matching(later))
+        XCTAssertNil(failure.draft(for: listing, current: first))
+    }
+
     func testDecodeNewOptionalFieldsAndRouteMissing() {
         let body = #"{"source":"season","flights":[{"flight":"AB101","airline":"AB","origin":"GMP","destination":"CJU","time":"09:00","departureTime":"09:00","arrivalTime":"10:10","durationMinutes":70,"dayOffset":0,"codeshare":false}]}"#
         guard case .found(let found) = FlightLookup.decode(Data(body.utf8), status: 200) else { return XCTFail() }

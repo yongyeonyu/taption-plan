@@ -96,6 +96,56 @@ final class TravelPhotoByteLimitTests: XCTestCase {
         XCTAssertTrue(missed)
     }
 
+    @MainActor func testDiskEvictsPhotoAndCreditTogetherByPhotoAccess() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image { context in
+            context.fill(CGRect(x: 0, y: 0, width: 12, height: 12))
+        }
+        let photo = TravelPlacePhoto(image: picture, credit: "sample", source: .commons)
+        let jpeg = try XCTUnwrap(picture.jpegData(compressionQuality: 0.85))
+        let size = jpeg.count + "commons\nsample".utf8.count
+        let disk = TravelPhotoDisk(limitBytes: size * 2)
+        await disk.store(photo, key: "accessed", in: folder)
+        await disk.store(photo, key: "older", in: folder)
+        let older = Date().addingTimeInterval(-1_000)
+        let oldest = older.addingTimeInterval(-1_000)
+        for suffix in ["jpg", "txt"] {
+            try FileManager.default.setAttributes([.modificationDate: oldest], ofItemAtPath: folder.appendingPathComponent("accessed." + suffix).path)
+            try FileManager.default.setAttributes([.modificationDate: older], ofItemAtPath: folder.appendingPathComponent("older." + suffix).path)
+        }
+        let accessed = await disk.readCache("accessed", in: folder)
+        XCTAssertNotNil(accessed)
+        await disk.store(photo, key: "newer", in: folder)
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)), ["accessed.jpg", "accessed.txt", "newer.jpg", "newer.txt"])
+        let retained = await disk.readCache("accessed", in: folder)
+        XCTAssertEqual(retained?.credit, "sample")
+    }
+
+    @MainActor func testWebPhotoAccessDoesNotExtendExpiryAndClearsEarlierMiss() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image { context in
+            context.fill(CGRect(x: 0, y: 0, width: 12, height: 12))
+        }
+        let disk = TravelPhotoDisk()
+        await disk.store(nil, key: "a", in: folder)
+        await disk.store(TravelPlacePhoto(image: picture, credit: "sample", source: .web), key: "a", in: folder)
+        let missed = await disk.isRecentMiss("a", in: folder)
+        XCTAssertFalse(missed)
+        let note = folder.appendingPathComponent("a.txt")
+        let recent = Date().addingTimeInterval(-60)
+        try FileManager.default.setAttributes([.modificationDate: recent], ofItemAtPath: note.path)
+        let saved = try XCTUnwrap(note.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+        let cached = await disk.readCache("a", in: folder)
+        XCTAssertEqual(cached?.source, .web)
+        XCTAssertEqual(try note.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, saved)
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-90_000)], ofItemAtPath: note.path)
+        let expired = await disk.readCache("a", in: folder)
+        XCTAssertNil(expired)
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+    }
+
     @MainActor func testCourseStoreDropsOldRowsAndRestoresFromDisk() async {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let store = TravelPlacePhotoStore(cacheFolder: folder)

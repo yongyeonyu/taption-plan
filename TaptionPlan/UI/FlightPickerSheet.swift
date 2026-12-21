@@ -31,9 +31,8 @@ struct FlightPickerSheet: View {
     @State private var sort = FlightSearch.Sort.departure
     @State private var side: Side?
     @State private var flightQuery = ""
-    @State private var found: FlightSearch.Result?
-    @State private var failure: FlightLookup.Failure?
-    @State private var isLoading = false
+    @State private var response: FlightSearch.Response?
+    @State private var loadingQuery: FlightSearch.Query?
     @State private var loadToken = 0
     @State private var isSaving = false
     @State private var didFail = false
@@ -41,7 +40,6 @@ struct FlightPickerSheet: View {
     @State private var manualFlight = ""
     @State private var manualTime = Date(timeIntervalSince1970: 9 * 3_600)
     @State private var manualDuration = ""
-    @State private var sourceIsLive = false
     @State private var didApplyPreset = false
 
     private var calendar: Calendar {
@@ -56,7 +54,11 @@ struct FlightPickerSheet: View {
     private var direction: FlightLookup.Direction { isReturning ? .arr : .dep }
     private var koreanCode: String { fromIsKorean ? from.code : (to.map { FlightSearch.isKorean($0.code) ? $0.code : "ICN" } ?? "ICN") }
     private var directOnly: Bool { isDomestic ? directOnlyDomestic : directOnlyInternational }
-    private var conditionKey: String { "\(from.code)|\(to?.code ?? "-")|\(day)" }
+    private var query: FlightSearch.Query { .init(origin: from.code, destination: to?.code, day: day) }
+    private var currentResponse: FlightSearch.Response? { response?.matching(query) }
+    private var found: FlightSearch.Result? { currentResponse?.result }
+    private var failure: FlightLookup.Failure? { currentResponse?.failure }
+    private var isLoading: Bool { loadingQuery == query }
 
     private var stripDays: [String] {
         let today = TravelTripDay.string(for: .now, offsetSeconds: TimeZone.current.secondsFromGMT())
@@ -117,7 +119,7 @@ struct FlightPickerSheet: View {
                     allowed: nil
                 ) { airport in pick(airport, side: which) }
             }
-            .task(id: conditionKey) {
+            .task(id: query) {
                 // 조건이 바뀌면 300ms 뒤 자동 조회. 늦게 온 옛 응답은 토큰으로 버린다.
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
@@ -182,7 +184,7 @@ struct FlightPickerSheet: View {
     @ViewBuilder
     private var resultSection: some View {
         Section {
-            if let found {
+            if let response = currentResponse, let found = response.result {
                 HStack {
                     Picker(language.text("정렬", "Sort"), selection: $sort) {
                         Text(language.text("출발 빠른 순", "Earliest departure")).tag(FlightSearch.Sort.departure)
@@ -203,7 +205,7 @@ struct FlightPickerSheet: View {
                     Text(language.text("이 조건에 맞는 편이 없어요. 날짜나 공항을 바꿔 보세요.", "No flights match. Try another date or airport.")).foregroundStyle(Color.tpSecondary)
                 }
                 ForEach(rows) { row in
-                    Button { Task { await add(row) } } label: { FlightResultRow(language: language, row: row) }
+                    Button { Task { await add(row, from: response) } } label: { FlightResultRow(language: language, row: row) }
                         .buttonStyle(.plain)
                         .disabled(isSaving)
                 }
@@ -284,7 +286,7 @@ struct FlightPickerSheet: View {
     }
 
     private var sourceTitle: String {
-        sourceIsLive && !isDomestic ? language.text("실시간 운항 반영", "With live status") : language.text("정기 스케줄 기준", "Scheduled timetable")
+        currentResponse?.sourceIsLive == true && !isDomestic ? language.text("실시간 운항 반영", "With live status") : language.text("정기 스케줄 기준", "Scheduled timetable")
     }
 
     private func message(for failure: FlightLookup.Failure) -> String {
@@ -309,7 +311,6 @@ struct FlightPickerSheet: View {
     private func swap() {
         let previous = from
         if let to { from = to; self.to = previous } else { to = previous; from = FlightPlacement.AirportChoice(code: "ICN", nameKo: "인천", nameEn: "Incheon") }
-        found = nil; failure = nil
     }
 
     private func pick(_ airport: FlightPlacement.AirportChoice, side which: Side) {
@@ -324,7 +325,6 @@ struct FlightPickerSheet: View {
             if from.code == airport.code { from = incheon }
             if !FlightSearch.isKorean(airport.code), !FlightSearch.isKorean(from.code) { from = incheon }
         }
-        found = nil; failure = nil
     }
 
     private func load() async {
@@ -333,43 +333,45 @@ struct FlightPickerSheet: View {
         if FlightSearch.isKorean(from.code), let to, FlightSearch.isKorean(to.code), !isDomestic { return } // 인천↔국내는 국내선이 아니다
         loadToken += 1
         let token = loadToken
-        isLoading = true
+        let requested = query
+        loadingQuery = requested
         didFail = false
-        defer { if token == loadToken { isLoading = false } }
-        let dayKey = day
+        defer { if token == loadToken { loadingQuery = nil } }
+        let dayKey = requested.day
         if isDomestic, let to {
             async let dep = FlightLookup.fetch(.schedule, airport: from.code, day: dayKey, direction: .dep)
             async let arr = FlightLookup.fetch(.schedule, airport: to.code, day: dayKey, direction: .arr)
             let (first, second) = await (dep, arr)
-            guard token == loadToken else { return }
+            guard !Task.isCancelled, token == loadToken, requested == query else { return }
             var depRows: [FlightListing] = [], arrRows: [FlightListing] = []
             if case .found(let value) = first { depRows = value.flights }
             if case .found(let value) = second { arrRows = value.flights }
-            if case .unavailable(let reason) = first, case .unavailable = second { found = nil; failure = reason; return }
-            found = FlightSearch.domestic(dep: depRows, arr: arrRows, origin: from.code, destination: to.code)
-            failure = nil
+            if case .unavailable(let reason) = first, case .unavailable = second {
+                response = .init(query: requested, failure: reason)
+                return
+            }
+            response = .init(query: requested, result: FlightSearch.domestic(dep: depRows, arr: arrRows, origin: requested.origin, destination: to.code))
             return
         }
         async let schedule = FlightLookup.fetch(.schedule, airport: koreanCode, day: dayKey, direction: direction)
         async let status = FlightLookup.fetch(.status, airport: koreanCode, day: dayKey, direction: direction)
         let (first, second) = await (schedule, status)
-        guard token == loadToken else { return }
+        guard !Task.isCancelled, token == loadToken, requested == query else { return }
         var scheduleResult: FlightListResult?
         var statusResult: FlightListResult?
         if case .found(let value) = first { scheduleResult = value }
         if case .found(let value) = second { statusResult = value }
         if let merged = FlightLookup.merged(schedule: scheduleResult, status: statusResult) {
-            found = FlightSearch.international(merged.flights, direction: direction)
-            failure = nil
-            sourceIsLive = merged.source == .status
+            response = .init(query: requested, result: FlightSearch.international(merged.flights, direction: direction), sourceIsLive: merged.source == .status)
         } else {
-            found = nil
-            failure = { if case .unavailable(let reason) = first { return reason }; return .failed }()
+            let reason: FlightLookup.Failure = { if case .unavailable(let reason) = first { return reason }; return .failed }()
+            response = .init(query: requested, failure: reason)
         }
     }
 
-    private func add(_ row: FlightSearch.Row) async {
-        guard let draft = FlightPlacement.draft(from: row, day: day) else { didFail = true; return }
+    private func add(_ row: FlightSearch.Row, from response: FlightSearch.Response) async {
+        guard response.matching(query) != nil else { return }
+        guard let draft = response.draft(for: row, current: query) else { didFail = true; return }
         await save(draft)
     }
 
