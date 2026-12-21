@@ -269,6 +269,16 @@ final class NotificationReviewDelegationTests: XCTestCase {
     }
 
     @MainActor
+    func testMarketingTravelOfferDoesNotReachPaymentInbox() async {
+        let text = "［광고］ 가상항공 KE1234 항공권 승인 42,000원"
+        let before = PaymentInbox.items(.standard, now: now)
+        _ = await PaymentTextCapture.capture(text, requiresTime: false, source: "가상항공", now: now)
+        XCTAssertEqual(PaymentInbox.items(.standard, now: now), before)
+        let (_, outcome) = await PaymentTextCapture.process(text, requiresTime: false, source: "가상항공", now: now)
+        XCTAssertEqual(outcome, .skipped)
+    }
+
+    @MainActor
     func testKakaoBundleIDDoesNotBypassAutomaticCaptureFilter() async {
         let text = "승인 42,000원 가상가맹점 예약번호 TEST123"
         let before = PaymentInbox.items(.standard, now: now)

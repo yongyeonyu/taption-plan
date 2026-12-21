@@ -81,6 +81,38 @@ final class RideIngestTests: XCTestCase {
         XCTAssertTrue(FlightIngest.looksLikeFlightAlert(Self.flight))
     }
 
+    func testGenericTicketWordDoesNotOverrideExplicitBusOrFerry() {
+        XCTAssertEqual(RideParser.parse(Self.bus + " 승차권")?.vehicle, .expressBus)
+        XCTAssertEqual(RideParser.parse(Self.ferry + " 승차권")?.vehicle, .ferry)
+        XCTAssertEqual(RideParser.parse("[시외버스] 승차권 예매 12/20 10:20 원주→강릉")?.vehicle, .intercityBus)
+    }
+
+    func testMarketingMarkersRejectEveryRideKind() {
+        for marker in ["(광고)", "[광고]", "（광고）", "［광고］"] {
+            for text in [Self.ktx, Self.bus, Self.ferry] {
+                XCTAssertNil(RideParser.parse(marker + " " + text))
+                XCTAssertFalse(FlightIngest.looksLikeFlightAlert(marker + " " + text))
+            }
+        }
+    }
+
+    func testRideMergeFillsAmountAndKeepsDistinctReservationsSeparate() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let first = "[코레일] 12/20 KTX 101 서울(08:00)→부산(10:39) 예약번호 1234-5678"
+        _ = await model.ingestFlightAlert(first, source: .paste)
+        let merged = await model.ingestFlightAlert(Self.ktx, source: .intent)
+        XCTAssertEqual(merged, .rideAttached(kind: "train", created: false))
+        let card = try XCTUnwrap(model.snapshot.settings.travelTripItems?.first(where: { $0.kind == "train" }))
+        XCTAssertEqual(card.ride?.fareAmount, 59_800)
+        XCTAssertEqual(card.ride?.fareCurrency, "KRW")
+        XCTAssertEqual(card.ride?.fareSource, "alert")
+        let distinct = Self.ktx.replacingOccurrences(of: "1234-5678", with: "9876-5432")
+        let created = await model.ingestFlightAlert(distinct, source: .intent)
+        XCTAssertEqual(created, .rideAttached(kind: "train", created: true))
+        XCTAssertEqual((model.snapshot.settings.travelTripItems ?? []).filter { $0.kind == "train" }.count, 2)
+    }
+
     func testTrainNoticeMakesOneCardAndAutoTrip() async throws {
         let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
         await model.bootstrap()
