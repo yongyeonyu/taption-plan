@@ -206,7 +206,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             url: url, width: pixelWidth, height: pixelHeight,
             fps: fps, codec: codec, bitRate: bitRate,
             music: music, durationSeconds: Double(outputCount) / Double(fps),
-            fastAVC: explicitCodec == nil && codec == .h264
+            fastAVC: explicitCodec == nil && codec == .h264,
+            optimizeDayHEVC: true
         )
         #if BENCH || DEBUG
         var drawTime = 0.0, writeTime = 0.0, idleTime = 0.0

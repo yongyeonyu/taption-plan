@@ -176,6 +176,36 @@ final class TravelMapVideoRenderTests: XCTestCase {
         try await assertVertical916Video(url, width: 108, height: 192)
     }
 
+    func testDayHEVCSurfacePreservesEveryRepeatedFrameTime() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("day-\(UUID()).mp4")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let writer = try MapHomePlaybackVideoWriter(url: url, width: 108, height: 192, fps: 60,
+                                                    codec: .hevc, bitRate: 300_000, optimizeDayHEVC: true)
+        let frame = try writer.makeBuffer()
+        XCTAssertNotNil(CVPixelBufferGetIOSurface(frame))
+        XCTAssertEqual(CVPixelBufferGetPixelFormatType(frame), kCVPixelFormatType_32BGRA)
+        for index in 0..<60 { try await writer.append(frame, frameIndex: index) }
+        try await writer.finish()
+        let asset = AVURLAsset(url: url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let descriptions = try await track.load(.formatDescriptions)
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(try XCTUnwrap(descriptions.first)), kCMVideoCodecType_HEVC)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+        ])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var index: Int64 = 0
+        while let sample = output.copyNextSampleBuffer() {
+            XCTAssertEqual(CMSampleBufferGetPresentationTimeStamp(sample), CMTime(value: index, timescale: 60))
+            index += 1
+        }
+        XCTAssertEqual(index, 60)
+        XCTAssertEqual(reader.status, .completed)
+    }
+
     /// 바탕 지도가 실제로 그려진다: 육지(대구 둘레)와 바다(서해) 색이 다르고, 그 둘 모두 중간 톤이다.
     func testFrameDrawsLandAndSeaInDifferentColors() throws {
         let palette = palette()
