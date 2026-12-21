@@ -2230,6 +2230,31 @@ final class TaptionPlanMenuHitUITests: XCTestCase {
         XCTAssertTrue(app.buttons["바로 뒤에 복제"].firstMatch.waitForExistence(timeout: 3), "⋯ 그림 4pt 아래를 눌러도 더 보기 메뉴가 뜬다")
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    func testLedgerMonthButtonsHaveSeparateAccessibleTargets() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-ledgerPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let previous = app.buttons["이전 달"]
+        let next = app.buttons["다음 달"]
+        let month = app.staticTexts["ledgerMonthTitle"]
+        XCTAssertTrue(month.waitForExistence(timeout: 10))
+        let originalMonth = month.label
+        for control in [previous, next] {
+            XCTAssertTrue(control.exists)
+            XCTAssertGreaterThanOrEqual(control.frame.width, 44, control.label)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44, control.label)
+        }
+        XCTAssertLessThanOrEqual(previous.frame.maxX, month.frame.minX)
+        XCTAssertLessThanOrEqual(month.frame.maxX, next.frame.minX)
+        // 화살표 그림 바깥이지만 단추 안쪽인 지점을 눌러 달이 바뀌는지 확인한다.
+        previous.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.85)).tap()
+        XCTAssertTrue(UITestWait.until(3) { month.label != originalMonth })
+        next.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.85)).tap()
+        XCTAssertTrue(UITestWait.until(3) { month.label == originalMonth })
+    }
+    #endif
+
     /// 가계부와 기록 더하기의 작은 단추·시스템 고르기 단추 틀을 잰다(목록 근거).
     func testLedgerButtonsForTheRecord() throws {
         let app = launch()

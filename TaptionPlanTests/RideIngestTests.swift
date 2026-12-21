@@ -68,6 +68,64 @@ final class RideIngestTests: XCTestCase {
         XCTAssertEqual(ferry.serviceName, "일반실")
     }
 
+    func testFerryNoticeSeparatesReservationVesselAndSailingTimes() throws {
+        let notice = "[여객선] 승선권 번호: MOCK-ABCD 예매완료 2027-12-20\n출항지: 가상항 입항지: 견본항\n선박명: 별바다호\n승선 22:30 출항 23:00 입항 01:15"
+        let ride = try XCTUnwrap(RideParser.parse(notice))
+        XCTAssertEqual(ride.vehicle, .ferry)
+        XCTAssertEqual(ride.origin, "가상항")
+        XCTAssertEqual(ride.destination, "견본항")
+        XCTAssertEqual(ride.reservation, "MOCK-ABCD")
+        XCTAssertEqual(ride.serviceNumber, "별바다호")
+        XCTAssertEqual(ride.boarding, FlightAlertTime(hour: 22, minute: 30))
+        XCTAssertEqual(ride.departure, FlightAlertTime(hour: 23, minute: 0))
+        XCTAssertEqual(ride.arrival, FlightAlertTime(hour: 1, minute: 15))
+        let start = try XCTUnwrap(AppModel.rideStart(ride, day: "2027-12-20"))
+        let end = try XCTUnwrap(AppModel.rideEnd(ride, start: start, day: "2027-12-20"))
+        XCTAssertEqual(end.timeIntervalSince(start), 135 * 60)
+        XCTAssertNil(RideParser.parse("[여객선] 승선권번호 MOCK-ABCD 2027-12-20 예약 완료 출항 08:00"), "예약번호를 구간으로 읽으면 안 된다")
+        XCTAssertNil(RideParser.parse("[여객선] 예약번호 2027-12-20 가상항→견본항 출항 08:00"), "예약번호를 탑승 날짜로 읽으면 안 된다")
+        XCTAssertNil(RideParser.parse("[여객선] 2027-12-20 가상항→견본항 좌석번호: 12 승선 08:00")?.serviceNumber, "번호를 선박명으로 읽으면 안 된다")
+        let fallback = try XCTUnwrap(RideParser.parse("[여객선] 2027-12-20 가상항 - 견본항 별바다호 승선권 예매 출항 08:00"))
+        XCTAssertEqual(fallback.origin, "가상항")
+        XCTAssertEqual(fallback.destination, "견본항")
+        XCTAssertEqual(fallback.serviceNumber, "별바다호")
+    }
+
+    func testFerryBoardingChangeDoesNotMoveSailingTime() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let booking = "[여객선] 2027-12-20 가상항→견본항 별바다호 승선권 번호 MOCK-ABCD 예매완료 승선 08:00 출항 08:30"
+        let first = try XCTUnwrap(RideParser.parse(booking))
+        // 가상 장소의 여행을 직접 준비해 실제 지명이나 외부 조회를 쓰지 않는다.
+        let trip = TravelTrip(id: "fixture-trip", title: "시험 여행", startDay: "2027-12-20", endDay: "2027-12-20", countryCode: "KR")
+        let saved = await model.saveTravelTrip(trip)
+        XCTAssertTrue(saved)
+        let inserted = await model.ingestRide(first, raw: booking, now: now)
+        XCTAssertEqual(inserted, .rideAttached(kind: "ferry", created: true))
+        let before = try XCTUnwrap(model.snapshot.settings.travelTripItems?.first)
+        var old = before
+        old.ride?.serviceNumber = "예약번호"
+        old.title = "예약번호 가상항→견본항"
+        model.snapshot.settings.travelTripItems = [old]
+
+        let change = "[여객선] 2027-12-20 가상항→견본항 별바다호 승선권 번호 MOCK-ABCD 예약 변경 승선 08:15"
+        let updated = try XCTUnwrap(RideParser.parse(change))
+        XCTAssertNil(updated.departure)
+        XCTAssertNil(AppModel.rideStart(updated, day: "2027-12-20"))
+        let result = await model.ingestRide(updated, raw: change, now: now)
+        XCTAssertEqual(result, .rideAttached(kind: "ferry", created: false))
+        let after = try XCTUnwrap(model.snapshot.settings.travelTripItems?.first)
+        XCTAssertEqual(after.itemID, before.itemID)
+        XCTAssertEqual(after.title, before.title)
+        XCTAssertEqual(after.ride?.serviceNumber, "별바다호")
+        XCTAssertEqual(after.start, before.start)
+        XCTAssertEqual(after.end, before.end)
+        XCTAssertEqual(after.ride?.departureTime, "08:30")
+        XCTAssertEqual(after.ride?.boardingTime, "08:15")
+        XCTAssertEqual(after.ride?.status, "changed")
+    }
+
     func testFourKindsDoNotCrossOver() {
         XCTAssertEqual(RideParser.parse(Self.ktx)?.vehicle, .train)
         XCTAssertEqual(RideParser.parse(Self.bus)?.vehicle, .expressBus)

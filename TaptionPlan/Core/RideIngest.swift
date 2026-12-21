@@ -94,11 +94,15 @@ enum RideParser {
         // 열차 이름의 「-」를 구간 화살표로 읽지 않게 지운 글에서 구간을 찾는다.
         var body = text
         if let train { body.replaceSubrange(train.range, with: " ") }
+        // 예약번호에 포함된 하이픈이나 「번호」를 구간·선박명으로 읽지 않는다.
+        let reservationMatch = firstMatch(#"(?:예약|예매|승차권|승선권)\s*번호\s*[:：]?\s*([A-Za-z0-9-]{4,24})"#, in: body)
+        let reservation = reservationMatch.map { String(body[$0.groups[0]]) }
+        if let reservationMatch { body.replaceSubrange(reservationMatch.range, with: " ") }
         guard let route = route(in: body), let (date, _) = FlightFare.firstDate(in: body) else { return nil }
 
         var departure = route.departure ?? labeled(["출발", "출항"], in: body)
         let boarding = labeled(["승선"], in: body)
-        var arrival = route.arrival ?? labeled(["도착"], in: body)
+        var arrival = route.arrival ?? labeled(vehicle == .ferry ? ["입항", "도착"] : ["도착"], in: body)
         if departure == nil, let (_, after) = FlightFare.firstDate(in: body) {
             // 날짜 바로 뒤 첫 시각을 출발로 본다. 승선 시각이면 쓰지 않는다.
             if let first = FlightFare.firstTime(in: after), first != boarding, first != arrival { departure = first }
@@ -119,11 +123,13 @@ enum RideParser {
             if let departure { ride.serviceNumber = String(format: "%02d:%02d ", departure.hour, departure.minute) + "\(route.origin)→\(route.destination)" }
         case .ferry:
             ride.serviceName = ferryGrades.first(where: text.contains)
-            ride.serviceNumber = firstMatch(#"([가-힣A-Za-z0-9]{2,12}호)(?![가-힣])"#, in: body).map { String(body[$0.groups[0]]) }
+            let declaredVessel = firstMatch(#"(?:선박명|선명)\s*[:：]\s*([가-힣A-Za-z0-9]{2,16})(?![가-힣A-Za-z0-9])"#, in: body)
+            let namedVessel = declaredVessel ?? firstMatch(#"(?<![가-힣A-Za-z0-9])([가-힣A-Za-z0-9]{2,12}(?<!번)호)(?![가-힣A-Za-z0-9])"#, in: body)
+            ride.serviceNumber = namedVessel.map { String(body[$0.groups[0]]) }
         }
         ride.car = firstMatch(#"(\d{1,2})\s?호차"#, in: text).map { String(text[$0.groups[0]]) }
         ride.seat = firstMatch(#"(?:호차|좌석(?:번호)?\s*[:：]?)\s*(\d{1,2}[A-Da-d]?)(?![\d])"#, in: text).map { String(text[$0.groups[0]]).uppercased() }
-        ride.reservation = firstMatch(#"(?:예약|예매|승차권)번호\s*[:：]?\s*([A-Za-z0-9-]{4,24})"#, in: text).map { String(text[$0.groups[0]]) }
+        ride.reservation = reservation
         ride.fare = firstMatch(#"(\d{1,3}(?:,\d{3})+|\d{4,7})\s?원"#, in: text).flatMap { Int(text[$0.groups[0]].replacingOccurrences(of: ",", with: "")) }
         return ride
     }
@@ -166,7 +172,8 @@ enum RideParser {
     static func route(in text: String) -> Route? {
         let name = #"([가-힣A-Za-z]{1,15})"#
         let clock = #"(?:\s*\(\s*(\d{1,2}:\d{2})\s*\))?"#
-        if let match = firstMatch(name + clock + #"\s*(?:→|->|➝|▶|>|~|-)\s*"# + name + clock, in: text) {
+        func arrowRoute(_ separators: String) -> Route? {
+            guard let match = firstMatch(name + clock + #"\s*"# + separators + #"\s*"# + name + clock, in: text) else { return nil }
             // 시각 칸은 비어 있을 수 있어 `all`(빈 칸은 nil)로 자리를 맞춘다.
             let origin = match.optional(0).map { cleanName(String(text[$0])) } ?? ""
             let destination = match.optional(2).map { cleanName(String(text[$0])) } ?? ""
@@ -174,11 +181,17 @@ enum RideParser {
                 return Route(origin: origin, destination: destination,
                              departure: match.optional(1).flatMap { time(String(text[$0])) }, arrival: match.optional(3).flatMap { time(String(text[$0])) })
             }
+            return nil
         }
-        guard let from = firstMatch(#"출발(?:역|지|터미널|항)?\s*[:：]?\s*([가-힣]{2,15})"#, in: text),
-              let to = firstMatch(#"도착(?:역|지|터미널|항)?\s*[:：]?\s*([가-힣]{2,15})"#, in: text) else { return nil }
-        let origin = cleanName(String(text[from.groups[0]])), destination = cleanName(String(text[to.groups[0]]))
-        return origin.isEmpty || destination.isEmpty || origin == destination ? nil : Route(origin: origin, destination: destination)
+        if let route = arrowRoute(#"(?:→|->|➝|▶|>)"#) { return route }
+        if let from = firstMatch(#"(?:출발(?:역|지|터미널|항)?|출항(?:지|항))\s*[:：]?\s*([가-힣]{2,15})"#, in: text),
+           let to = firstMatch(#"(?:도착(?:역|지|터미널|항)?|입항(?:지|항))\s*[:：]?\s*([가-힣]{2,15})"#, in: text) {
+            let origin = cleanName(String(text[from.groups[0]])), destination = cleanName(String(text[to.groups[0]]))
+            if !origin.isEmpty, !destination.isEmpty, origin != destination {
+                return Route(origin: origin, destination: destination)
+            }
+        }
+        return arrowRoute(#"(?:~|-)"#)
     }
 
     /// 「역」「터미널」「버스터미널」은 떼고, 항구(「인천항」)는 그대로 둔다.
@@ -336,7 +349,13 @@ extension AppModel {
             let merged = Self.rideFields(ride)
             // 상태 안내일 뿐인 글로 예약·취소 상태를 되돌리지 않는다.
             if ride.status != "booked" || RideParser.confirmsBooking(raw) { fields.status = ride.status }
-            fields.serviceNumber = fields.serviceNumber ?? merged.serviceNumber
+            // 예전 알림에서 번호 꼬리표를 선박명으로 읽은 경우, 다음 확인된 알림에서 바로잡는다.
+            let savedService = Self.rideServiceNumber(fields)
+            if let old = fields.serviceNumber, savedService == nil, items[index].source == "alert",
+               items[index].title == "\(old) \(ride.origin)→\(ride.destination)" {
+                items[index].title = Self.rideTitle(ride)
+            }
+            fields.serviceNumber = savedService ?? merged.serviceNumber
             fields.serviceName = fields.serviceName ?? merged.serviceName
             if fields.fareAmount == nil {
                 fields.fareAmount = merged.fareAmount
@@ -441,6 +460,11 @@ extension AppModel {
 
     static let koreaOffset = 9 * 3_600
 
+    private static func rideServiceNumber(_ fields: TravelRideFields) -> String? {
+        if fields.vehicleKind == "ferry", fields.serviceNumber?.hasSuffix("번호") == true { return nil }
+        return fields.serviceNumber
+    }
+
     /// 서로 다른 예약번호나 구간은 같은 편이라는 이유로 합치지 않는다. 약한 후보는 직접 고른다.
     static func rideMatches(for ride: RideParser.Ride, dayKey: String, in items: [TravelTripItem]) -> (indices: [Int], certain: Bool) {
         var reservations: [Int] = [], exact: [Int] = [], similar: [Int] = []
@@ -453,7 +477,7 @@ extension AppModel {
                 if saved == reservation { reservations.append(index) }
                 continue
             }
-            if let number = ride.serviceNumber, let saved = fields.serviceNumber {
+            if let number = ride.serviceNumber, let saved = rideServiceNumber(fields) {
                 if saved == number {
                     if ride.departure == nil || fields.departureTime == nil || fields.departureTime == ride.departure?.text || ride.vehicle == .train {
                         exact.append(index)
@@ -496,9 +520,9 @@ extension AppModel {
         }
     }
 
-    /// 기준 시각: 출발(배는 출항), 없으면 승선. 시각이 하나도 없으면 nil(임의 시각을 만들지 않는다).
+    /// 출발(배는 출항) 시각만 일정의 시작으로 삼는다.
     static func rideStart(_ ride: RideParser.Ride, day: String) -> Date? {
-        guard let time = ride.departure ?? ride.boarding else { return nil }
+        guard let time = ride.departure else { return nil }
         return koreaDate(day: day, time: time)
     }
 

@@ -262,13 +262,22 @@ struct LedgerSheet: View {
         let budget = book.budget(for: month)
         return Section {
             HStack {
-                Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
-                    .accessibilityLabel(language.text("이전 달", "Previous month"))
+                Button { shiftMonth(-1) } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(minWidth: TaptionControl.primary, minHeight: TaptionControl.primary)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(language.text("이전 달", "Previous month"))
                 Spacer()
                 Text(monthTitle).font(.taptionStyle(.headline, weight: TaptionWeight.heading))
+                    .accessibilityIdentifier("ledgerMonthTitle")
                 Spacer()
-                Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
-                    .accessibilityLabel(language.text("다음 달", "Next month"))
+                Button { shiftMonth(1) } label: {
+                    Image(systemName: "chevron.right")
+                        .frame(minWidth: TaptionControl.primary, minHeight: TaptionControl.primary)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(language.text("다음 달", "Next month"))
             }
             .buttonStyle(.borderless)
             // 표준 가계부 순서: 이월잔액 · 수입 · 지출 · 잔액(LED1111A07).
