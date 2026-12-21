@@ -1,8 +1,11 @@
-import { anonKey } from '../sdk';
+import { anonymousAuthCode } from '../sdk';
 import { relayBase, type RelayDeps } from './relay';
+import { createSession } from './session';
 
+const base = relayBase(import.meta.env.VITE_RELAY_BASE as string | undefined);
+const request: typeof fetch = (input, init) => fetch(input, init);
 export const relayDeps: RelayDeps = {
-  base: relayBase(import.meta.env.VITE_RELAY_BASE as string | undefined),
-  key: async () => { const found = await anonKey(); return found.ok ? found.hash : null; },
-  fetch: (input, init) => fetch(input, init),
+  base,
+  fetch: request,
+  session: createSession({ base, fetch: request, issueCode: anonymousAuthCode }),
 };

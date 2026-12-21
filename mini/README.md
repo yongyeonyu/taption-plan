@@ -1,6 +1,6 @@
 # BOKKI Plan 미니앱 (앱인토스) — TOS1208A01
 
-브리지 `20261208-2132-apps-in-toss-bokki-plan.md`의 P1~P4. iOS 프로젝트·CI와 따로 도는 웹 번들이다(Vite + React 18 + 앱인토스 WebView SDK 3.12.2 + TDS).
+브리지 `20261208-2132-apps-in-toss-bokki-plan.md`의 P1~P5 클라이언트. iOS 프로젝트·CI와 따로 도는 웹 번들이다(Vite + React 18 + 앱인토스 WebView SDK 3.12.2 + TDS).
 
 ## 화면
 
@@ -13,8 +13,8 @@
 
 ## 지키는 것
 
-- 로그인 화면·자동 바텀시트 없음. 사용자 식별은 `User.getAnonymousKey()` 하나(`src/sdk.ts`), 실패해도 화면은 뜨고 안내만 한다.
-- 서버 호출은 `src/api/relay.ts` 한 곳을 지난다. HTTPS만, 쿠키 없음, 헤더는 `x-anon-key`. 좌표·카드번호·주민번호 모양이 든 본문은 보내지 않는다. 자동 재시도 없음.
+- 로그인 화면·자동 바텀시트 없음. 서버 사용자 인증은 `User.createAnonymousKeyAuthCode()`로 일회용 코드를 발급한다(`src/sdk.ts`, SDK 3.6.0 이상). 실패해도 화면은 뜨고 안내만 한다.
+- 서버 호출은 `src/api/relay.ts` 한 곳을 지난다. HTTPS만, 쿠키 없음. `POST /mini/session`에 일회용 코드만 보내 서버가 교환을 마치면 세션 토큰을 받는다. `/plan`, `/ai/command` 호출의 `Authorization: Bearer` 헤더로 토큰을 전달한다. 세션 토큰은 메모리에서만 만료 전까지 재사용하며 코드는 저장하거나 재사용하지 않는다. 401은 해당 세션을 무효화하고 다음 사용자 요청에서 새 코드를 받는다. 좌표·카드번호·주민번호 모양이 든 본문은 보내지 않는다. 자동 재시도 없음.
 - 자체 뒤로가기 버튼·자사 로고·iframe·외부 이동 없음. CSR 번들만(SSR 없음). 라이트 모드만.
 - 서버 주소는 `VITE_RELAY_BASE`(`.env.local`)로만 받는다. 저장소에 적지 않는다. 비우면 서버 없이 이 기기 자료만으로 뜬다.
 
@@ -30,6 +30,6 @@ npm run build     # vite build && ait build → bokki-plan.ait
 
 ## 아직 없는 것
 
-- 서버의 익명 키 세션(`POST /mini/session`, mTLS 검증)과 CORS 허용(P5). 그 전에는 서버가 `x-anon-key`를 몰라 목록 받기·AI 초안이 실패 안내로 끝난다.
+- P5 중계 서버의 mTLS 인증서 연결·운영 CORS와 토스 앱 실제 왕복 검증. 클라이언트와 서버 모의 시험은 운영 인증의 증거가 아니다.
 - 인앱 결제(P6), 콘솔 등록·QR 테스트·검수(P7~P9, 대표 몫).
 - TDS는 공급자와 `Button`만 썼다. 입력칸·목록은 기본 요소에 스타일을 입혔다(TDS 부품으로 바꾸는 일은 QR 테스트 때 함께).
