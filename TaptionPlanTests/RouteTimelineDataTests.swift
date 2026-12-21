@@ -3,6 +3,17 @@ import XCTest
 @testable import TaptionPlan
 
 final class RouteTimelineDataTests: XCTestCase {
+    @MainActor
+    func testEarlyHistorySourceRequiresSameSpanRevisionAndZone() {
+        let span = TimeSpan(start: date(0), end: date(1440))
+        let read = AppModel.HistorySourceRead(span: span, revision: 3, zone: "UTC",
+            task: Task { (snapshot: TaptionDataSnapshot.empty, fingerprint: nil) })
+        XCTAssertTrue(read.matches(span: span, revision: 3, zone: "UTC"))
+        XCTAssertFalse(read.matches(span: span, revision: 4, zone: "UTC"))
+        XCTAssertFalse(read.matches(span: span, revision: 3, zone: "Asia/Seoul"))
+        XCTAssertFalse(read.matches(span: TimeSpan(start: date(1440), end: date(2880)), revision: 3, zone: "UTC"))
+    }
+
     func testDaySourceNarrowingKeepsOverlappingRecordsAndFingerprint() {
         let day = TimeSpan(start: date(0), end: date(1440))
         var source = TaptionDataSnapshot.empty

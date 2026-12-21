@@ -8,13 +8,13 @@ import TaptionPlanCore
 
 @MainActor
 enum MapHomeDayPreview {
-    static var delaysHistoryPreview: Bool {
+    static let delaysHistoryPreview: Bool = {
         #if BENCH || DEBUG
         ProcessInfo.processInfo.arguments.contains("-benchOldDate")
         #else
         false
         #endif
-    }
+    }()
 
     static func load<Value: Sendable>(
         delayForFullLoad: Bool,
@@ -354,8 +354,17 @@ extension MapHomeView {
         )
     }
 
+    // 날짜 선택과 onChange 초기화 사이의 본문 평가에서 지난 경로를 다시 그리지 않는다.
+    var selectedTimelineRouteOverlays: [MapHomeTimelineRouteOverlay] {
+        if !MapHomeDayPreview.delaysHistoryPreview, let dayDataSnapshot,
+           !Calendar.autoupdatingCurrent.isDate(dayDataSnapshot.day, inSameDayAs: model.selectedDate) {
+            return []
+        }
+        return timelineRouteOverlays
+    }
+
     var vectorHistoricalRoutes: [MapHomeVectorRoute] {
-        timelineRouteOverlays.dropLast().flatMap { overlay in
+        selectedTimelineRouteOverlays.dropLast().flatMap { overlay in
             vectorRoutes(for: overlay, idPrefix: "")
         }
     }
@@ -395,7 +404,7 @@ extension MapHomeView {
     }
 
     var appleActualRoutes: [MapHomeAppleRoute] {
-        timelineRouteOverlays.flatMap { overlay -> [MapHomeAppleRoute] in
+        selectedTimelineRouteOverlays.flatMap { overlay -> [MapHomeAppleRoute] in
             let opacity = MapHomeWBSTripStyle.actualRouteOpacity
                 * min(max(overlay.opacity, 0), 1)
             guard let slices = mapRenderCache.gradientSlices(
@@ -553,14 +562,14 @@ extension MapHomeView {
     }
 
     var vectorActiveRouteSegments: [MapHomeVectorRoute] {
-        guard let overlay = timelineRouteOverlays.last else { return [] }
+        guard let overlay = selectedTimelineRouteOverlays.last else { return [] }
         let routes = vectorRoutes(for: overlay, idPrefix: "active-")
         return routes.count == 1 && routes[0].id == "active-" + overlay.id
             ? [] : routes
     }
 
     var vectorActiveRoute: MapHomeVectorRoute? {
-        guard let overlay = timelineRouteOverlays.last else { return nil }
+        guard let overlay = selectedTimelineRouteOverlays.last else { return nil }
         return MapHomeVectorRoute(
             id: "active-\(overlay.id)",
             coordinates: overlay.coordinates,
