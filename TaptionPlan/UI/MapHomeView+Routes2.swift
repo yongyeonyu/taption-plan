@@ -756,6 +756,8 @@ extension MapHomeView {
         let probe = MapHomePlaybackProbe.begin("subwayOverlays"); defer { MapHomePlaybackProbe.end(probe) }
         let dayData = currentDayDataSnapshot
         let calendar = Calendar.autoupdatingCurrent
+        // 과거 하루를 읽는 동안 이전 날짜의 지하철 경로를 다시 해석하지 않는다.
+        guard dayData != nil || calendar.isDateInToday(model.selectedDate) else { return [] }
         guard let dayStart = calendar.startOfDay(for: model.selectedDate) as Date?,
               let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)
         else { return [] }
@@ -864,8 +866,14 @@ extension MapHomeView {
         let calendar = Calendar.autoupdatingCurrent
         let dayStart = calendar.startOfDay(for: date)
         let dataGeneration = TaptionDataDeletionFence.currentGeneration()
-        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)
-        else { return }
+        let selectionGeneration = model.selectedDateRefreshGeneration
+        let rawRevision = model.rawDataRevision(for: date)
+        func isCurrent() -> Bool {
+            !Task.isCancelled && (calendar.isDateInToday(date) || (selectionGeneration == model.selectedDateRefreshGeneration
+                && rawRevision == model.rawDataRevision(for: date))) && TaptionDataDeletionFence.allows(generation: dataGeneration)
+                && calendar.isDate(date, inSameDayAs: model.selectedDate) && !model.isAppLocked
+        }
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return }
         var dayData: PlanDayDataSnapshot
         var showsCachedPreview = isPreview
         if let preloadedDayData, !forceReload {
@@ -876,34 +884,24 @@ extension MapHomeView {
                 forceReload: forceReload
             )
         }
-        guard !Task.isCancelled,
-              TaptionDataDeletionFence.allows(generation: dataGeneration),
-              calendar.isDate(date, inSameDayAs: model.selectedDate)
-        else { return }
+        guard isCurrent() else { return }
         if dayData.sourceRevision != model.dayProjectionRevision, model.isBootstrapped {
             guard let rebased = await model.rebasePlanDayDataSnapshot(
                 from: dayData,
                 for: date
             ) else { return }
-            guard !Task.isCancelled,
-                  TaptionDataDeletionFence.allows(generation: dataGeneration),
-                  calendar.isDate(date, inSameDayAs: model.selectedDate)
-            else { return }
+            guard isCurrent() else { return }
             dayData = rebased
         }
         if !isPreview, !dayData.isComplete {
             let previous = await MapHomeRouteReadingsPolicy.fallbackSnapshot(for: date, displayed: dayDataSnapshot) {
                 await model.cachedPlanDayDataSnapshot(for: date)
             }
-            guard !Task.isCancelled,
-                  TaptionDataDeletionFence.allows(generation: dataGeneration),
-                  calendar.isDate(date, inSameDayAs: model.selectedDate) else { return }
+            guard isCurrent() else { return }
             if let previous {
                 if previous.sourceRevision != model.dayProjectionRevision {
                     guard let rebased = await model.rebasePlanDayDataSnapshot(from: previous, for: date),
-                          !Task.isCancelled,
-                          TaptionDataDeletionFence.allows(generation: dataGeneration),
-                          calendar.isDate(date, inSameDayAs: model.selectedDate) else { return }
+                          isCurrent() else { return }
                     dayData = rebased
                 } else {
                     dayData = previous
@@ -913,7 +911,7 @@ extension MapHomeView {
                     fields: ["readings": String(previous.readings.count)])
             }
         }
-        guard !model.isAppLocked, calendar.isDate(dayData.day, inSameDayAs: date),
+        guard isCurrent(), calendar.isDate(dayData.day, inSameDayAs: date),
               dayData.projectionVersion == TaptionPlanV3Store.projectionVersion else { return }
         var snapshotFields = TaptionPlanDiagnosticsTravelSummary.fields(
             for: dayData.travel
@@ -962,7 +960,9 @@ extension MapHomeView {
         if showsCachedPreview {
             refreshTimeRailSegments()
             prepareRouteProjectionReadings()
-            refreshRouteProjection()
+            if routeReadingsPreparationTask == nil || routeProjection != nil {
+                refreshRouteProjection()
+            }
             focusMapIfNeeded()
             return
         }
@@ -985,7 +985,9 @@ extension MapHomeView {
             return
         }
         prepareRouteProjectionReadings()
-        refreshRouteProjection()
+        if routeReadingsPreparationTask == nil || routeProjection != nil {
+            refreshRouteProjection()
+        }
         if selectedTimelineMinute != nil {
             recordCurrentPlaybackAlignment()
             if let point = displayedPlaybackFocusPoint {
@@ -1073,8 +1075,8 @@ extension MapHomeView {
                 coordinates: coordinates
             )
         }
+        // 재생 투영은 호출부가 센서 배열을 준비한 뒤 갱신한다.
         mapRenderCache.invalidateExpectedRoutes()
-        requestWBSPlaybackProjectionRefresh()
         if let subwayMinute = payload.subwayMinute {
             let overlays: [MapHomeSubwayRouteOverlay] =
                 (payload.subway ?? []).compactMap { overlay in

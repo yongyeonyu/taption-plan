@@ -248,17 +248,27 @@ extension MapHomeView {
         // 과거 날짜의 본 조회가 빠르면 미리보기 캐시 접근도 생략한다.
         let previewGeneration = TaptionDataDeletionFence.currentGeneration()
         let selection = model.selectedDateRefreshGeneration
-        let previewTask: Task<Void, Never>? = needsPreview ? Task { @MainActor in
-            await MapHomeDayPreview.load(delayForFullLoad: isHistory, isCurrent: {
+        let rawRevision = model.rawDataRevision(for: date)
+        // 분 단위 미리보기는 본 조회가 느릴 때만 쓰인다. 본 조회와 독립적으로 기다린다.
+        let previewTask = Task { @MainActor in
+            await MapHomeDayPreview.load(delayForFullLoad: isHistory && needsPreview, isCurrent: {
                 scenePhase == .active && !model.isAppLocked &&
                     selection == model.selectedDateRefreshGeneration &&
+                    (!isHistory || rawRevision == model.rawDataRevision(for: date)) &&
                     TaptionDataDeletionFence.allows(generation: previewGeneration) &&
                     Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate)
             }, read: {
-                await model.cachedPlanDayDataSnapshot(for: date)
-            }, apply: { cached in
-                if let cached {
-                    await refreshRouteReadings(for: date, preloadedDayData: cached, isPreview: true)
+                if needsPreview { return await model.cachedPlanDayDataSnapshot(for: date) }
+                return await model.selectedMinuteHistoryPreview(for: date)
+            }, apply: { preview in
+                if let preview {
+                    #if BENCH || (DEBUG && targetEnvironment(simulator))
+                    if !needsPreview { MapHomePerfBench.stage("minute_preview_ready") }
+                    #endif
+                    await refreshRouteReadings(for: date, preloadedDayData: preview, isPreview: true)
+                    #if BENCH || (DEBUG && targetEnvironment(simulator))
+                    if !needsPreview { MapHomePerfBench.stage("minute_preview_applied") }
+                    #endif
                 } else if !isHistory {
                     prepareRouteProjectionReadings()
                     refreshRouteProjection()
@@ -266,22 +276,11 @@ extension MapHomeView {
                     refreshTimeRailSegments()
                 }
             })
-        } : nil
-        defer { previewTask?.cancel() }
+        }
+        defer { previewTask.cancel() }
         #if BENCH || (DEBUG && targetEnvironment(simulator))
         MapHomePerfBench.stage("route_prepared")
         #endif
-        if isHistory, let minutePreview = await model.selectedMinuteHistoryPreview(for: date),
-           !Task.isCancelled,
-           Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) {
-            #if BENCH || (DEBUG && targetEnvironment(simulator))
-            MapHomePerfBench.stage("minute_preview_ready")
-            #endif
-            await refreshRouteReadings(for: date, preloadedDayData: minutePreview, isPreview: true)
-            #if BENCH || (DEBUG && targetEnvironment(simulator))
-            MapHomePerfBench.stage("minute_preview_applied")
-            #endif
-        }
         let mapCacheStartedAt = ProcessInfo.processInfo.systemUptime
         let cachedMapDay = await loadMapDayCache(for: date)
         let mapCacheDuration = ProcessInfo.processInfo.systemUptime
@@ -304,9 +303,11 @@ extension MapHomeView {
             )
         }
         let snapshotReadyAt = ProcessInfo.processInfo.systemUptime
-        previewTask?.cancel()
-        await previewTask?.value
+        // 적용 입구에서 취소를 검사하므로 미리보기의 원본 읽기가 끝날 때까지 본 조회를 늦추지 않는다.
+        previewTask.cancel()
         guard !Task.isCancelled, scenePhase == .active, !model.isAppLocked,
+              Calendar.autoupdatingCurrent.isDateInToday(date) || selection == model.selectedDateRefreshGeneration,
+              !isHistory || rawRevision == model.rawDataRevision(for: date),
               TaptionDataDeletionFence.allows(generation: previewGeneration),
               Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
         let refreshStartedAt = ProcessInfo.processInfo.systemUptime
@@ -320,7 +321,7 @@ extension MapHomeView {
             MapHomePerfBench.emit("date_load_phases", [
                 "map_cache_ms": mapCacheDuration * 1_000,
                 "snapshot_wait_ms": (snapshotReadyAt - snapshotWaitStartedAt) * 1_000,
-                "preview_join_ms": (refreshStartedAt - snapshotReadyAt) * 1_000,
+                "preview_cancel_ms": (refreshStartedAt - snapshotReadyAt) * 1_000,
                 "refresh_ms": (ProcessInfo.processInfo.systemUptime - refreshStartedAt) * 1_000,
                 "total_ms": (ProcessInfo.processInfo.systemUptime - loadStartedAt) * 1_000
             ])
@@ -356,10 +357,8 @@ extension MapHomeView {
 
     // 날짜 선택과 onChange 초기화 사이의 본문 평가에서 지난 경로를 다시 그리지 않는다.
     var selectedTimelineRouteOverlays: [MapHomeTimelineRouteOverlay] {
-        if !MapHomeDayPreview.usesLegacyDateLoad, let dayDataSnapshot,
-           !Calendar.autoupdatingCurrent.isDate(dayDataSnapshot.day, inSameDayAs: model.selectedDate) {
-            return []
-        }
+        if !MapHomeDayPreview.usesLegacyDateLoad,
+           !routeReadingsLoadState.belongs(to: model.selectedDate) { return [] }
         return timelineRouteOverlays
     }
 
@@ -700,22 +699,24 @@ extension MapHomeView {
             routes += wbsGeneratedRouteOverlays.filter { $0.departureDate < cutoff }.map { predictedRoute(for: $0) }
         }
         routes += subwayRouteOverlays.compactMap { predictedRoute(for: $0) }
-        // 하루 전체에서 한 번 구한 틈을 컷오프로 거른다. 틈은 앞뒤 두 위치로 정해지므로 컷오프로 먼저 자르는 것과 같다(ARC1030A01).
-        let allGaps = predictedGapsMemo.value(for: MapHomeReadingsSignature(
-            day: Calendar.autoupdatingCurrent.startOfDay(for: model.selectedDate), sourceRevision: nil,
-            storedCount: normalizedRouteReadings.count, storedLastID: normalizedRouteReadings.last?.id,
-            liveCount: 0, liveLastID: nil, latestID: nil
-        )) {
-            MapHomeGPSGapPredictionPolicy.predictedGaps(from: normalizedRouteReadings)
-        }
-        routes += (isPastDay ? [] : allGaps).filter { $0.end.timestamp <= cutoff }.compactMap { gap in
-            guard let first = gap.start.point, let last = gap.end.point else { return nil }
-            return MapPredictedRoute(source: "gps-gap", travelID: nil, mode: .walking,
-                span: TimeSpan(start: gap.start.timestamp, end: gap.end.timestamp),
-                coordinates: [first] + gap.coordinates.map {
-                    GeoPoint(latitude: $0.latitude, longitude: $0.longitude, altitude: 0,
-                        horizontalAccuracy: -1, verticalAccuracy: -1)
-                } + [last])
+        // 하루 전체에서 구한 틈을 컷오프로 거른다(ARC1030A01). 과거 날짜에서는 계산도 생략한다.
+        if !isPastDay, routeReadingsLoadState.belongs(to: model.selectedDate) {
+            let allGaps = predictedGapsMemo.value(for: MapHomeReadingsSignature(
+                day: Calendar.autoupdatingCurrent.startOfDay(for: model.selectedDate), sourceRevision: nil,
+                storedCount: normalizedRouteReadings.count, storedLastID: normalizedRouteReadings.last?.id,
+                liveCount: 0, liveLastID: nil, latestID: nil
+            )) {
+                MapHomeGPSGapPredictionPolicy.predictedGaps(from: normalizedRouteReadings)
+            }
+            routes += allGaps.filter { $0.end.timestamp <= cutoff }.compactMap { gap in
+                guard let first = gap.start.point, let last = gap.end.point else { return nil }
+                return MapPredictedRoute(source: "gps-gap", travelID: nil, mode: .walking,
+                    span: TimeSpan(start: gap.start.timestamp, end: gap.end.timestamp),
+                    coordinates: [first] + gap.coordinates.map {
+                        GeoPoint(latitude: $0.latitude, longitude: $0.longitude, altitude: 0,
+                            horizontalAccuracy: -1, verticalAccuracy: -1)
+                    } + [last])
+            }
         }
         var seen = Set<String>()
         return routes.filter { $0.isValid && !hasRouteDecision($0) && seen.insert($0.id).inserted }

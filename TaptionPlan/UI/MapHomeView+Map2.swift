@@ -131,6 +131,11 @@ extension MapHomeView {
         selectedPawprintTimestamp = nil
         highlightedPawprintTimestamp = nil
         selectedPawprintCoordinate = nil
+        routeProjectionTask?.cancel()
+        routeProjectionTask = nil
+        routeProjectionInputKey = nil
+        routeProjectionInFlight = false
+        routeProjectionDirty = false
         routeProjection = nil
         wbsPlaybackProjection = nil
         timelineRouteOverlays = []

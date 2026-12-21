@@ -239,6 +239,15 @@ enum MapHomeRouteReadingsLoadState: Equatable {
     case loaded(Date)
     case failed(Date)
 
+    /// 날짜 전환의 첫 본문 평가에서도 이전 날의 배열을 읽지 않도록 한다.
+    func belongs(to date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        switch self {
+        case .idle: return false
+        case .loading(let day), .loaded(let day), .failed(let day):
+            return calendar.isDate(day, inSameDayAs: date)
+        }
+    }
+
     func isLoaded(
         for date: Date,
         calendar: Calendar = .autoupdatingCurrent

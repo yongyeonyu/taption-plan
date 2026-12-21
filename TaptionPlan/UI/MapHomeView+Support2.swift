@@ -1011,7 +1011,7 @@ extension MapHomeView {
     var currentDayReadings: [SensorReading] {
         let probe = MapHomePlaybackProbe.begin("currentDayReadings"); defer { MapHomePlaybackProbe.end(probe) }
         guard let dayData = currentDayDataSnapshot else {
-            return historicalPlaybackReadings
+            return routeReadingsLoadState.belongs(to: model.selectedDate) ? historicalPlaybackReadings : []
         }
         let calendar = Calendar.autoupdatingCurrent
         let start = calendar.startOfDay(for: model.selectedDate)

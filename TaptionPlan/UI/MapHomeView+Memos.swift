@@ -947,7 +947,7 @@ extension MapHomeView {
             }.value
             if routeProjectionRunID == runID { routeProjectionInFlight = false }
             routeProjectionLastMS = (ProcessInfo.processInfo.systemUptime - runStart) * 1000
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, calendar.isDate(selectedDate, inSameDayAs: model.selectedDate) else { return }
             // 재생 중에는 조금 늦은 결과도 쓴다(같은 재생이면 입력이 이미 다음 분으로 넘어가 있어도 괜찮다).
             guard routeProjectionInputKey == inputKey || (isDayPlaybackRunning && inputKey.isPlaying) else { return }
             let overlays = makeTimelineRouteOverlays(next)

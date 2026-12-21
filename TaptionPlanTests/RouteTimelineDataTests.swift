@@ -106,6 +106,24 @@ final class RouteTimelineDataTests: XCTestCase {
         XCTAssertEqual(generation, 2)
     }
 
+    @MainActor
+    func testCancelledMinutePreviewCannotReplaceCompletedDay() async {
+        var pending: CheckedContinuation<Int, Never>?
+        var displayed = 0
+        let preview = Task { @MainActor in
+            await MapHomeDayPreview.load(delayForFullLoad: false, isCurrent: { true }, read: {
+                await withCheckedContinuation { pending = $0 }
+            }, apply: { displayed = $0 })
+        }
+        while pending == nil { await Task.yield() }
+        preview.cancel()
+        // 미리보기의 읽기가 아직 끝나지 않아도 본 조회 결과를 보여 줄 수 있다.
+        displayed = 2
+        pending?.resume(returning: 1)
+        await preview.value
+        XCTAssertEqual(displayed, 2)
+    }
+
     func testPlaybackAndScrubbingStayAtOfficeAfterEarlierHomeMovement() throws {
         let readings = [reading(30, latitude: 37), reading(31, latitude: 37.0001),
             reading(600, latitude: 37.1), reading(601, latitude: 37.1)]
@@ -771,6 +789,20 @@ final class RouteTimelineDataTests: XCTestCase {
         XCTAssertFalse(allowed(yesterday, today))
         XCTAssertTrue(allowed(yesterday, yesterday.addingTimeInterval(-3600)))
         XCTAssertTrue(allowed(today, nil))
+    }
+
+    func testPreparedReadingsBelongOnlyToTheirSelectedDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = Date(timeIntervalSince1970: 86_400 * 10)
+        let sameDay = day.addingTimeInterval(3_600)
+        let anotherDay = day.addingTimeInterval(86_400)
+        let states: [MapHomeRouteReadingsLoadState] = [.loading(day), .loaded(day), .failed(day)]
+        XCTAssertFalse(MapHomeRouteReadingsLoadState.idle.belongs(to: day, calendar: calendar))
+        for state in states {
+            XCTAssertTrue(state.belongs(to: sameDay, calendar: calendar))
+            XCTAssertFalse(state.belongs(to: anotherDay, calendar: calendar))
+        }
     }
 
     func testConfirmedBoardingRecoversSparseCatalogRouteAndGrayFootprints() throws {
