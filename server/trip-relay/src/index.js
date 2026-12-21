@@ -687,9 +687,23 @@ const PUBLIC = {
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, mcp-protocol-version", "access-control-allow-methods": "GET, POST, OPTIONS" };
 const CORS_PATHS = new Set([...Object.keys(PUBLIC), "/oauth/register", "/oauth/token", "/mcp"]);
 
-function withCors(response) {
+const miniMethods = new Map([["/mini/session", "POST"], ["/plan", "GET"], ["/ai/command", "POST"]]);
+const miniOrigins = new Set(["apps", "private-apps", "web", "private-web"]
+  .map(zone => `https://bokki-plan.${zone}.tossmini.com`));
+
+function miniCors(request, path) {
+  const origin = request.headers.get("origin");
+  const method = miniMethods.get(path);
+  if (!method || !miniOrigins.has(origin)) return null;
+  const preflight = request.method === "OPTIONS";
+  if ((preflight ? request.headers.get("access-control-request-method") : request.method) !== method) return null;
+  return { "access-control-allow-origin": origin, "access-control-allow-headers": "x-anon-key, content-type",
+    "access-control-allow-methods": method };
+}
+
+function withCors(response, headers = CORS) {
   const out = new Response(response.body, response);
-  for (const [name, value] of Object.entries(CORS)) out.headers.set(name, value);
+  for (const [name, value] of Object.entries(headers)) out.headers.set(name, value);
   return out;
 }
 
@@ -777,9 +791,18 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
 export async function handle(request, rawEnv, exec) {
   const env = withD1(rawEnv); // D1R1119A01: RELAY_DB가 있으면 env.PLANS는 D1 어댑터(옛 KV는 읽기 이관용)
   const url = new URL(request.url);
+  const mini = miniCors(request, url.pathname);
+  if (mini && request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: { ...mini, vary: "Origin, Access-Control-Request-Method" } });
+  }
   const cors = CORS_PATHS.has(url.pathname);
   if (request.method === "OPTIONS" && cors) return new Response(null, { status: 204, headers: CORS });
   const response = await route(request, env, url, exec);
+  if (miniMethods.has(url.pathname)) {
+    const out = withCors(response, mini ?? {});
+    out.headers.append("vary", "Origin");
+    return out;
+  }
   return cors ? withCors(response) : response;
 }
 
@@ -826,6 +849,9 @@ async function route(request, env, url, exec) {
   // 인증 전에 IP마다 요청 수를 제한한다(finding 3). 카카오는 자기 제한(KAKAO_LIMIT)을 쓴다(N2: 이것도 인증 전).
   if (await limited(url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/trains/") || url.pathname.startsWith("/buses/") || url.pathname.startsWith("/search/") ? env.KAKAO_LIMIT : env.REQUEST_LIMIT, request)) return tooMany();
   switch (url.pathname) {
+    // 검증 API 계약이 연결되기 전에는 세션을 발급하지 않는다.
+    case "/mini/session": return request.method === "POST" ? json({ error: "toss_unavailable" }, 503)
+      : json({ error: "method_not_allowed" }, 405);
     case "/register": return registerRoute(request, env, now);
     case "/oauth/register": return registerClient(request, env, now);
     case "/oauth/authorize": return authorizeRoute(request, env, now);
