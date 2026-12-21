@@ -223,7 +223,9 @@ struct LedgerMemoHeader: View {
                     if expanded { openLedger() } else { withAnimation(.snappy) { expanded = true } }
                 } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: "wonsign.circle.fill").foregroundStyle(Color.tpAccent)
+                        Image(systemName: "wonsign.circle.fill")
+                            .foregroundStyle(Color.tpAccent)
+                            .accessibilityHidden(true)
                         ViewThatFits(in: .horizontal) {
                             Text(summary(totals, compactDay: false, compactMonth: false))
                             Text(summary(totals, compactDay: false, compactMonth: true))
@@ -232,13 +234,14 @@ struct LedgerMemoHeader: View {
                         .lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .padding(.leading, 10).frame(minHeight: 36).contentShape(Rectangle())
+                    .padding(.leading, 10).frame(minHeight: TaptionMenuMetrics.minimumHitSize).contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("memo-ledger-summary")
                 Button { withAnimation(.snappy) { expanded.toggle() } } label: {
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
                         .font(.tp(13, .bold)).foregroundStyle(Color.tpAccent)
-                        .frame(width: 40, height: 36).contentShape(Rectangle())
+                        .frame(width: TaptionMenuMetrics.minimumHitSize, height: TaptionMenuMetrics.minimumHitSize)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(expanded ? language.text("입출금 접기", "Collapse transactions") : language.text("입출금 펼치기", "Expand transactions"))
                 .accessibilityIdentifier("memo-ledger-expand")

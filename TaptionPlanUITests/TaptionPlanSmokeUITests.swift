@@ -1444,6 +1444,12 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
         secondItem.tap()
         let details = app.buttons["속성"].firstMatch
         XCTAssertTrue(details.waitForExistence(timeout: 5))
+        for id in ["travelPlanSelectionExpense", "travelPlanSelectionDetails", "travelPlanSelectionDelete"] {
+            let control = app.buttons[id].firstMatch
+            XCTAssertTrue(control.exists, id)
+            XCTAssertGreaterThanOrEqual(control.frame.width, 44, id)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44, id)
+        }
         details.tap()
         let duration = app.buttons["travelEntryDuration"]
         XCTAssertTrue(duration.waitForExistence(timeout: 5))
@@ -1489,6 +1495,29 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
             shot(app, "board-empty-entry")
             app.buttons["travelEntryCancel"].tap()
         }
+    }
+
+    @MainActor
+    func testCourseStopAndDetailsAreSeparateButtons() throws {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-travelCoursePreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let stop = app.buttons["travelCourseStop-first"]
+        let details = app.buttons["travelCourseDetails-first"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 15), "견본 코스의 일정 선택 단추가 있다")
+        XCTAssertTrue(details.waitForExistence(timeout: 5), "같은 일정의 속성 단추가 따로 있다")
+        XCTAssertTrue(stop.label.contains("첫날 식사"))
+        XCTAssertEqual(details.label, "속성")
+        for control in [stop, details] {
+            XCTAssertGreaterThanOrEqual(control.frame.width, 44, control.identifier)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44, control.identifier)
+        }
+        XCTAssertLessThanOrEqual(stop.frame.maxX, details.frame.minX, "두 단추의 누름 영역은 겹치지 않는다")
+        stop.tap()
+        XCTAssertTrue(UITestWait.until(3) { stop.isSelected })
+        XCTAssertFalse(app.buttons["travelEntryDuration"].exists, "일정 선택은 속성을 열지 않는다")
+        details.tap()
+        XCTAssertTrue(app.buttons["travelEntryDuration"].waitForExistence(timeout: 5), "속성 단추만 편집기를 연다")
     }
 
     func testCityPackPreviewAndSave() throws {
@@ -1552,7 +1581,7 @@ final class TaptionPlanTravelPlanUITests: XCTestCase {
             let plain = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "그대로 더하기")).firstMatch
             XCTAssertTrue(plain.waitForExistence(timeout: 3))
             plain.tap()
-            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "시험 곳")).firstMatch.waitForExistence(timeout: 5), "더한 곳이 코스 목록에 보인다")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "travelCourseStop-", "시험 곳")).firstMatch.waitForExistence(timeout: 5), "더한 곳이 코스 목록에 보인다")
             sleep(1)
             shot(app, "0b-course-stop-added")
             // 방금 더한 곳은 되돌리기로 지운다(시험이 자료를 남기지 않게).
@@ -1759,6 +1788,13 @@ final class TaptionPlanTodoListUITests: XCTestCase {
         shot("movement")
         app.buttons["지출"].firstMatch.tap()
         XCTAssertTrue(expand.waitForExistence(timeout: 5))
+        let ledgerSummary = app.buttons["memo-ledger-summary"].firstMatch
+        XCTAssertTrue(ledgerSummary.exists)
+        for control in [ledgerSummary, expand] {
+            XCTAssertGreaterThanOrEqual(control.frame.width, 44, control.identifier)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44, control.identifier)
+        }
+        XCTAssertLessThanOrEqual(ledgerSummary.frame.maxX, expand.frame.minX, "가계부 요약과 펼침 단추가 겹치지 않는다")
         expand.tap()
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         shot("transactions")

@@ -627,19 +627,27 @@ struct TravelPlanTable: View {
 
     private func nudgeButton(_ block: TravelPlanTableModel.Block, minutes: Int, label: String) -> some View {
         let isOn = TravelPlanSelection.canNudge(minutes, start: block.startMinute, end: block.endMinute)
-        return Button(label) { onMove(block, minutes) }
-            .font(.caption.weight(.medium).monospacedDigit())
-            .buttonStyle(.plain)
-            .padding(.horizontal, 7)
-            .frame(height: TaptionControl.chip)
-            .background(TravelInk.planTint, in: Capsule())
-            .taptionTouchTarget(visualWidth: TaptionControl.primary, visualHeight: TaptionControl.chip)
-            .opacity(isOn ? 1 : 0.35)
-            .disabled(!isOn)
+        return Button { onMove(block, minutes) } label: {
+            Text(label)
+                .font(.caption.weight(.medium).monospacedDigit())
+                .padding(.horizontal, 7)
+                .frame(height: TaptionControl.chip)
+                .background(TravelInk.planTint, in: Capsule())
+                .frame(minWidth: TaptionMenuMetrics.minimumHitSize, minHeight: TaptionMenuMetrics.minimumHitSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isOn ? 1 : 0.35)
+        .disabled(!isOn)
     }
 
     private func barIcon(_ symbol: String, _ label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: TravelPlanGlyph.barIcon, weight: TaptionWeight.emphasis)).frame(width: TaptionControl.round, height: TaptionControl.round).taptionTouchTarget(visualWidth: TaptionControl.round, visualHeight: TaptionControl.round) }
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: TravelPlanGlyph.barIcon, weight: TaptionWeight.emphasis))
+                .frame(width: TaptionMenuMetrics.minimumHitSize, height: TaptionMenuMetrics.minimumHitSize)
+                .contentShape(Rectangle())
+        }
             .buttonStyle(.plain)
             .accessibilityLabel(label)
             .accessibilityIdentifier("travelPlanSelection" + id)
@@ -723,20 +731,24 @@ struct TravelPlanTable: View {
         .shadow(color: Color.tpShadow.opacity(isLifted ? 0.25 : 0), radius: 6, y: 3)
         .contentShape(Rectangle())
         // 들린 칸은 눌러도 그대로 둔다(길게 누른 손을 뗄 때 바로 내려놓이지 않게). 내려놓기는 빈 곳을 누른다.
-        .onTapGesture {
-            guard !isLifted else { return }
-            tap(.elsewhere)
-            let next = TravelPlanSelection.after(tapped: block.id, selected: selectedID)
-            if next.selected != selectedID { selectedID = next.selected }
-            if next.opensEditor { onSelect(block) }
-        }
+        .onTapGesture { selectPlanBlock(block) }
         .gesture(moveGesture(block))
         .foregroundStyle(TravelInk.plan)
         .offset(x: axisWidth + actualWidth + columnWidth * CGFloat(block.column) + 2 + laneX, y: CGFloat(start) * minuteHeight)
         .zIndex(isLifted ? 1 : 0)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selectedID == block.id ? [.isButton, .isSelected] : .isButton)
+        .accessibilityValue(Self.clock(start) + "–" + Self.clock(end))
+        .accessibilityAction { selectPlanBlock(block) }
         .accessibilityIdentifier("travelPlanBlock-\(block.id)")
+    }
+
+    private func selectPlanBlock(_ block: TravelPlanTableModel.Block) {
+        guard liftedID != block.id else { return }
+        tap(.elsewhere)
+        let next = TravelPlanSelection.after(tapped: block.id, selected: selectedID)
+        if next.selected != selectedID { selectedID = next.selected }
+        if next.opensEditor { onSelect(block) }
     }
 
     /// 확정 시안 ②(TUX1215A02): 카드는 장소와 비용만. 끌어 옮기는 중에만 시각 범위를 보인다.
@@ -921,6 +933,14 @@ struct TravelPlanOverviewRail: View {
         .accessibilityElement()
         .accessibilityLabel(language.text("24시간 시간 막대", "24-hour overview bar"))
         .accessibilityValue(playMinute.map { TravelQuickEntrySheet.clock($0) } ?? "")
+        .accessibilityAdjustableAction { direction in
+            let minute = playMinute ?? 0
+            switch direction {
+            case .increment: onJump(min(1_439, minute + 15))
+            case .decrement: onJump(max(0, minute - 15))
+            @unknown default: break
+            }
+        }
         .accessibilityIdentifier("travelPlanOverviewRail")
     }
 }
