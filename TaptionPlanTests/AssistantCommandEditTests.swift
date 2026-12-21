@@ -1540,7 +1540,10 @@ extension AssistantCommandEditTests {
         let day2 = try XCTUnwrap(seoul.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 12)))
 
         await model.saveTravelTrip(TravelTrip(id: tripID, title: "도쿄", startDay: "2026-12-20", endDay: "2026-12-21", countryCode: "JP", regionName: "Tokyo", currencyCode: "JPY"))
-        await book.saveTrip(LedgerTrip(id: tripID, name: "도쿄", start: day1, end: day2, budgetKRW: 1_000_000))
+        // 아래 여행 요약과 같은 기준일에 장부를 만든다. 실행일에 따라 귀국 정산이 발생하면 안 된다.
+        let ledgerTrip = LedgerTrip(id: tripID, name: "시험 여행", start: day1, end: day2, budgetKRW: 1_000_000)
+        await book.saveTrip(ledgerTrip, now: day1, calendar: seoul)
+        XCTAssertFalse(book.tripEntries(tripID).contains { $0.transfer?.kind == .settlement })
 
         // 1) addExchange 명령으로 환전 기록 적재
         let exResult = try await runOp("addExchange", ["currency": "JPY", "amount": 40_000, "krwPerUnit": 10, "date": "2026-12-19"])
