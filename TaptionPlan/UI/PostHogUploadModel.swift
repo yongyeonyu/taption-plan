@@ -35,6 +35,15 @@ final class PostHogUploadModel {
     var hasRawConsent: Bool { defaults.bool(forKey: Self.consentKey) }
     func setRawConsent(_ value: Bool) { defaults.set(value, forKey: Self.consentKey) }
 
+    func revokeRawConsent() {
+        guard !isUploading else { return }
+        setRawConsent(false)
+        rawJob = nil
+        rawSummary = ""
+        rawStatus = ""
+        canRetryRaw = false
+    }
+
     /// 앱이 만든 무작위 값. IDFV·IDFA·기기 이름·계정은 쓰지 않는다.
     static func anonymousID(defaults: UserDefaults = .standard) -> String {
         if let id = defaults.string(forKey: anonIDKey) { return id }
@@ -102,7 +111,7 @@ final class PostHogUploadModel {
             TaptionDiagnosticsLog.removeItemIfPresent("posthog_raw_uploads_erase", at: directory.appendingPathComponent("RawUploads", isDirectory: true))
             TaptionDiagnosticsLog.removeItemIfPresent("posthog_upload_state_erase", at: directory.appendingPathComponent("upload-state.json"))
         }
-        for key in [Self.consentKey, Self.anonIDKey, Self.lastResultKey] {
+        for key in [Self.consentKey, Self.anonIDKey, Self.lastResultKey, PlanAnalytics.anonymousIDKey, PlanAnalyticsSession.firstOpenKey] {
             self.defaults.removeObject(forKey: key)
             defaults.removeObject(forKey: key)
         }

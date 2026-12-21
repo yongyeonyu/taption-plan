@@ -79,7 +79,7 @@ extension AppModel {
             )
         }
         snapshot.plans.sort { $0.span.start < $1.span.start }
-        scheduleUserEditSave(from: previous)
+        scheduleUserEditSave(from: previous, planAction: "create")
         return plan.id
     }
 
@@ -183,7 +183,7 @@ extension AppModel {
             snapshot.plans = candidate.sorted {
                 $0.span.start < $1.span.start
             }
-            scheduleUserEditSave(from: previous)
+            scheduleUserEditSave(from: previous, planAction: "edit")
         } catch PlanningError.parentCycle {
             userFacingError = AppLanguagePreference.text(
                 korean: "계획을 자기 하위 루틴 안으로 옮길 수 없습니다.",
@@ -509,7 +509,8 @@ extension AppModel {
                 majorCategorySystemImage: majorCategory.systemImage
             )
         }
-        await persistOrRollBack(userEditRollback(from: previous))
+        let saved = await persistOrRollBack(userEditRollback(from: previous))
+        PlanAnalytics.feature(.plan_edit, "delete", saved ? .ok : .fail)
     }
 
     private func recordNodePlanID(_ nodeID: String) -> UUID? {
@@ -574,7 +575,8 @@ extension AppModel {
             snapshot.plans.sort { $0.span.start < $1.span.start }
             scheduleUserEditSave(
                 from: previous,
-                coalescingKey: "plan:\(planID.uuidString)"
+                coalescingKey: "plan:\(planID.uuidString)",
+                planAction: "move"
             )
         } catch PlanningError.fixedPlan {
             userFacingError = AppLanguagePreference.text(

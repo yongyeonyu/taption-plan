@@ -94,6 +94,7 @@ extension AppModel {
             lastBackupReport = Self.backupBusyReport(.backup)
             return
         }
+        let started = Date.now
         let logger = TaptionPlanDiagnosticsLogger.shared
         let operation = logger.beginOperation("icloud_backup_manual")
         var report: PlanBackupReport
@@ -129,6 +130,9 @@ extension AppModel {
             logger.finishOperation(operation, outcome: "failure", error: error)
         }
         endBackupOperation(report)
+        let outcome: PlanAnalytics.Outcome = report.failure == nil && !report.items.contains(where: { $0.kind == .rejected }) ? .ok : .fail
+        PlanAnalytics.feature(.backup, "export", outcome)
+        PlanAnalytics.perf("backup_export", milliseconds: max(0, Int(Date.now.timeIntervalSince(started) * 1_000)), outcome: outcome)
         await refreshBackupListings(password: password)
     }
 
@@ -180,6 +184,7 @@ extension AppModel {
             lastBackupReport = Self.backupBusyReport(.restore)
             return
         }
+        let started = Date.now
         var report: PlanBackupReport
         do {
             guard let backupService else { throw TaptionBackupError.destinationUnavailable("engine unavailable") }
@@ -209,6 +214,9 @@ extension AppModel {
             )
         }
         endBackupOperation(report)
+        let outcome: PlanAnalytics.Outcome = report.failure == nil ? .ok : .fail
+        PlanAnalytics.feature(.backup, "restore", outcome)
+        PlanAnalytics.perf("backup_restore", milliseconds: max(0, Int(Date.now.timeIntervalSince(started) * 1_000)), outcome: outcome)
         await refreshBackupListings(password: password)
     }
 

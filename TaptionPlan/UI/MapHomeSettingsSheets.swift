@@ -814,12 +814,14 @@ extension MapHomeSecuritySheet {
         }
         if hasRawConsent {
             Button(language.text("위치 원본 전송에 동의함 · 다시 묻기", "Raw location upload allowed · Ask again")) {
-                PostHogUploadModel.shared.setRawConsent(false)
+                PostHogUploadModel.shared.revokeRawConsent()
+                rawConsentRemember = false
                 hasRawConsent = false
             }
             .font(.tp(10.5, .medium))
             .buttonStyle(.plain)
             .foregroundStyle(Color.tpSecondary)
+            .disabled(upload.isUploading)
         }
         Color.clear.frame(height: 0)
             .confirmationDialog(language.text("위치 원본을 보낼까요?", "Send raw location data?"), isPresented: $isRawConsentPresented, titleVisibility: .visible) {
