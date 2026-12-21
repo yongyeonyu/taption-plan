@@ -219,7 +219,7 @@ PY
     [[ "$actual" == "$TARGET_BUILD" ]] \
       || fail "$plist 갱신 실패: $actual"
   done <<< "$PRODUCT_PLISTS"
-  printf '  빌드 번호 %s → %s (4개 번들 + pbxproj)\n' "$CURRENT_BUILD" "$TARGET_BUILD"
+  printf '  빌드 번호 %s → %s (%s개 번들 + pbxproj)\n' "$CURRENT_BUILD" "$TARGET_BUILD" "${#VERSIONS[@]}"
 fi
 
 # ---------------------------------------------------------------- 3. 테스트(선택)
@@ -300,53 +300,8 @@ printf '  %s\n' "$IPA_PATH"
 # ---------------------------------------------------------------- 6. 산출물 번들 검증
 
 step "6/9 산출물 번들 버전 검증"
-APP_PATH="${ARCHIVE_PATH}/Products/Applications"
-FOUND_BUNDLES=0
-MISMATCH=0
-FOUND_IDS=""
-while IFS= read -r info; do
-  [[ -z "$info" ]] && continue
-  bundle_id="$("$PLIST_BUDDY" -c "Print :CFBundleIdentifier" "$info" 2>/dev/null || echo "?")"
-  bundle_version="$("$PLIST_BUDDY" -c "Print :CFBundleVersion" "$info" 2>/dev/null || echo "?")"
-  case "$bundle_id" in
-    com.taption.plan*) ;;
-    *) continue ;;
-  esac
-  FOUND_BUNDLES=$((FOUND_BUNDLES + 1))
-  FOUND_IDS="${FOUND_IDS}${bundle_id}"$'\n'
-  if [[ "$bundle_version" != "$TARGET_BUILD" ]]; then
-    MISMATCH=$((MISMATCH + 1))
-    printf '  [FAIL] %-42s %s\n' "$bundle_id" "$bundle_version"
-  else
-    printf '  [OK  ] %-42s %s\n' "$bundle_id" "$bundle_version"
-  fi
-done < <(find "$APP_PATH" -name Info.plist -not -path '*/_CodeSignature/*' | sort)
-
-if [[ "$FOUND_BUNDLES" -eq 0 ]]; then
-  fail "산출물에서 com.taption.plan* 번들을 찾지 못했습니다. 아카이브 내용을 확인하세요."
-fi
-if ! printf '%s' "$FOUND_IDS" | grep -qx "com.taption.plan"; then
-  fail "산출물에 앱 번들(com.taption.plan)이 없습니다."
-fi
-[[ "$MISMATCH" -eq 0 ]] || fail "산출물 번들 버전이 ${TARGET_BUILD}과 다릅니다."
-printf '  %s개 번들 모두 %s\n' "$FOUND_BUNDLES" "$TARGET_BUILD"
-
-# 앱·위젯·공유·Watch·Watch 위젯 다섯 제품이 모두 산출물에 있어야 한다(WCH1105A01, REL1214A01).
-MISSING_PRODUCTS=""
-while IFS=$'\t' read -r name bundle_id; do
-  [[ -z "$bundle_id" ]] && continue
-  printf '%s' "$FOUND_IDS" | grep -qx "$bundle_id" || MISSING_PRODUCTS="${MISSING_PRODUCTS} ${name}(${bundle_id})"
-done < <(python3 - <<'PY'
-import json
-from pathlib import Path
-config = json.loads(Path("scripts/testflight/config.json").read_text())
-for product in config["app"]["products"]:
-    print(f"{product['name']}\t{product['bundleId']}")
-PY
-)
-if [[ -n "$MISSING_PRODUCTS" ]]; then
-  fail "산출물에 없는 제품:${MISSING_PRODUCTS}"
-fi
+python3 scripts/testflight/check-products.py "$CONFIG" "$TARGET_BUILD" "$ARCHIVE_PATH" "$IPA_PATH" \
+  || fail "아카이브 또는 IPA의 제품 번들 검증 실패"
 
 if [[ "$MODE" == "no-upload" ]]; then
   printf '\n업로드를 건너뛰었습니다(--no-upload). IPA: %s\n' "$IPA_PATH"

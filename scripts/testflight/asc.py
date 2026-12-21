@@ -382,23 +382,29 @@ def report(checks: list[dict], as_json: bool) -> int:
 
 def cmd_wait(config: dict, version: int, timeout: int) -> int:
     interval = int(config["testflight"]["pollIntervalSeconds"])
-    deadline = time.time() + timeout
+    deadline = time.monotonic() + timeout
+    last_state = None
     while True:
-        build = find_build(config, version)
+        # 목록 동기화가 늦을 때도 내부에서 별도로 기다리지 않고 전체 대기 시간만 지킨다.
+        build = find_build(config, version, timeout=0)
         if build is None:
-            state = "NOT_UPLOADED"
+            state = "NOT_VISIBLE_YET"
+            detail = f" (직전 조회: {last_state})" if last_state else " (빌드 목록 반영 대기)"
         else:
             state = build["processingState"]
-        print(f"[{time.strftime('%H:%M:%S')}] build {version}: {state}", flush=True)
+            last_state = state
+            detail = ""
+        print(f"[{time.strftime('%H:%M:%S')}] build {version}: {state}{detail}", flush=True)
         if state == "VALID":
             return 0
         if state in ("FAILED", "INVALID"):
             print(f"처리가 실패했습니다: {state}", file=sys.stderr)
             return 1
-        if time.time() >= deadline:
-            print(f"{timeout}초 안에 처리가 끝나지 않았습니다.", file=sys.stderr)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            print(f"{timeout}초 안에 VALID를 확인하지 못했습니다. 빌드 목록과 처리를 다시 조회하세요.", file=sys.stderr)
             return 1
-        time.sleep(interval)
+        time.sleep(min(interval, remaining))
 
 
 def cmd_attach(config: dict, version: int, group_id: str | None) -> int:

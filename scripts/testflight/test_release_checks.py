@@ -1,0 +1,91 @@
+"""실제 계정이나 Xcode 없이 배포 상태와 산출물 검증을 시험한다."""
+import contextlib
+import importlib.util
+import io
+import plistlib
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import asc
+
+SPEC = importlib.util.spec_from_file_location("check_products", Path(__file__).with_name("check-products.py"))
+products = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(products)
+
+
+class WaitTests(unittest.TestCase):
+    def run_wait(self, replies, timeout=3):
+        config = {"testflight": {"pollIntervalSeconds": 1}}
+        now = [0]
+        output = io.StringIO()
+        with patch.object(asc, "find_build", side_effect=replies) as lookup, \
+             patch.object(asc.time, "monotonic", side_effect=lambda: now[0]), \
+             patch.object(asc.time, "sleep", side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds)), \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            result = asc.cmd_wait(config, 101, timeout)
+        self.assertTrue(all(call.kwargs == {"timeout": 0} for call in lookup.call_args_list))
+        return result, output.getvalue(), now[0]
+
+    def test_listing_delay_then_processing_then_valid(self):
+        result, log, elapsed = self.run_wait([None, {"processingState": "PROCESSING"}, None, {"processingState": "VALID"}])
+        self.assertEqual((result, elapsed), (0, 3))
+        self.assertIn("NOT_VISIBLE_YET", log)
+        self.assertIn("직전 조회: PROCESSING", log)
+        self.assertIn("VALID", log)
+        self.assertNotIn("NOT_UPLOADED", log)
+
+    def test_missing_at_timeout_never_claims_upload_failed(self):
+        result, log, elapsed = self.run_wait([None, None, None], timeout=2)
+        self.assertEqual((result, elapsed), (1, 2))
+        self.assertIn("VALID를 확인하지 못했습니다", log)
+        self.assertNotIn("NOT_UPLOADED", log)
+
+    def test_explicit_failure_stops_waiting(self):
+        for state in ("FAILED", "INVALID"):
+            result, log, elapsed = self.run_wait([{"processingState": state}])
+            self.assertEqual((result, elapsed), (1, 0))
+            self.assertIn("처리가 실패했습니다", log)
+
+
+class ProductTests(unittest.TestCase):
+    paths = {
+        "example.plan": "Plan.app/Info.plist",
+        "example.plan.widget": "Plan.app/PlugIns/Widget.appex/Info.plist",
+        "example.plan.share": "Plan.app/PlugIns/Share.appex/Info.plist",
+        "example.plan.watch": "Plan.app/Watch/Watch.app/Info.plist",
+        "example.plan.watch.widget": "Plan.app/Watch/Watch.app/PlugIns/Widget.appex/Info.plist",
+    }
+    config = {"app": {"bundleId": "example.plan", "products": [
+        {"bundleId": bundle_id, "name": bundle_id} for bundle_id in paths
+    ]}}
+
+    def check(self, source):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return products.check_products(self.config, "101", source, "시험")
+
+    def test_archive_and_ipa_verify_all_five_products(self):
+        with tempfile.TemporaryDirectory() as root:
+            archive = Path(root) / "Plan.xcarchive"
+            ipa = Path(root) / "Plan.ipa"
+            with ZipFile(ipa, "w") as exported:
+                for bundle_id, name in self.paths.items():
+                    info = {"CFBundleIdentifier": bundle_id, "CFBundleVersion": "101"}
+                    path = archive / "Products" / "Applications" / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML))
+                    exported.writestr("Payload/" + name, plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+            self.assertTrue(self.check(products.archive_products(archive)))
+            self.assertTrue(self.check(products.ipa_products(ipa)))
+
+    def test_missing_duplicate_and_mismatched_ipa_are_rejected(self):
+        plist = [{"CFBundleIdentifier": bundle_id, "CFBundleVersion": "101"} for bundle_id in self.paths]
+        self.assertFalse(self.check(plist[:-1]))
+        self.assertFalse(self.check([*plist, plist[-1]]))
+        self.assertFalse(self.check([*plist[:-1], {**plist[-1], "CFBundleVersion": "100"}]))
+
+
+if __name__ == "__main__":
+    unittest.main()
