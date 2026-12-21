@@ -575,6 +575,12 @@
 
 ## 검증 기록
 
+### TFB1221A03 · TestFlight 1.0 (430) 내부·외부 베타 배포 (2026-12-21, Xcode·App Store Connect)
+
+- 대표 결정 2026-12-21. fd911c4d에서 빌드 번호만 갱신한 배포 소스는 cb93c094이다. 외부 동행 실시간 위치 비활성 확인. Release 아카이브와 IPA에서 앱·공유 확장·위젯·Watch·Watch 위젯 모두 1.0 (430)을 확인했다.
+- Apple 처리 VALID, 내부 그룹 연결 및 테스터 1명 노출, 한국어 테스트 안내 등록, TP 지인 테스트 그룹 연결, 베타 심사 APPROVED, 내부·외부 IN_BETA_TESTING 재조회 완료. 근거는 `build/validation/TFB1221A03/`의 ipa-versions.json, testflight-report.json, external.SIjtUX다.
+- 별도 IPA 검사에서 BYOA 기기 연결·호스트·운영 App Attest 조건 미충족. 실계정 연결과 430 실기기 설치·기능 검증은 미실행이다. 기존 코드 CI 50772155677을 재사용했고 선택 단위 시험은 생략했다. 운영 서버 배포와 정식 심사 제출은 하지 않았다.
+
 ### SPD1221A01·ICO1221A01 · 최종 원격 CI와 지도 복원본 (2026-12-21, GitHub Actions·지정 시뮬레이터·11 Pro)
 
 - 70bd4c2a 실행 50765558456의 러너 미배정 취소 작업만 다시 실행했다. 2차에서 5개 작업 모두 성공했다. 앱 3,714건 중 3,687건 통과, 27건 건너뜀, 실패 0건.

@@ -1,5 +1,7 @@
 # TestFlight 자동 배포
 
+2026-12-21 빌드 430(`TFB1221A03`)은 1.0 내부·외부 베타 배포 완료. Apple 처리 `VALID`, 내부 테스터 1명 노출, 외부 TP 지인 테스트 연결과 `APPROVED`·`IN_BETA_TESTING`을 재조회했다. BYOA 실계정용 기기 연결과 운영 App Attest 조건은 미충족이다.
+
 2026-12-21 빌드 429(`TFB1221A02`)는 1.0 내부·외부 베타 배포를 완료했다. 내부 보고서에서 `VALID`·그룹 연결·테스터 1명 노출을 확인했다. 외부 TP 지인 테스트 연결과 베타 심사 `APPROVED`·`IN_BETA_TESTING`도 재조회했다.
 
 `release.sh`는 빌드 잠금을 스스로 잡지 않는다. 빌드 잠금 `/tmp/taptionplan-xcodebuild.lock`(`mkdir` 뒤 `owner`에 「요청ID pid」) 안에서 돌리고 끝나면 같은 명령 끝에서 자기 잠금만 지운다(`AGENTS.md` 5절). 요청 ID는 `--request-id`로 정해 주고, 결과는 `test.md` `## 검증 기록`에 `TFB<MMDD>A<번호>` 절로 남긴다.
