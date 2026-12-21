@@ -127,12 +127,16 @@ final class MapHomePlaybackMusicTests: XCTestCase {
             let reused = try await writer.prepareFrame(prepared)
             XCTAssertTrue(reused === prepared)
             for index in 0..<(cancel ? 4 : 3 * fps) {
-                try await writer.append(prepared, frameIndex: index)
+                try await writer.append(prepared, frameIndex: index, allowLookahead: true)
             }
             if cancel {
                 await writer.cancel()
                 await writer.cancel()
                 XCTAssertThrowsError(try writer.makeBuffer()) { XCTAssertTrue($0 is CancellationError) }
+                do {
+                    try await writer.finish()
+                    XCTFail("취소된 영상 저장이 완료됨")
+                } catch is CancellationError {}
             } else {
                 try await writer.finish()
                 let count = try await videoSampleCount(url)

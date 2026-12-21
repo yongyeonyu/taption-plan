@@ -22,9 +22,11 @@ final class MapHomePlaybackVideoWriter {
     private let fps: Int
     private var musicFeeder: MapHomePlaybackMusicFeeder?
     private var frameCount = 0
+    private var pendingFrame: (buffer: CVPixelBuffer, index: Int)?
     #if BENCH
     private var inputWait = 0.0
     private var longestWait = 0.0
+    private var deferredFrames = 0
     #endif
     private var cancellation: Task<Void, Never>?
 
@@ -160,11 +162,36 @@ final class MapHomePlaybackVideoWriter {
         return target
     }
 
-    func append(_ buffer: CVPixelBuffer, frameIndex: Int) async throws {
+    func append(_ buffer: CVPixelBuffer, frameIndex: Int, allowLookahead: Bool = false) async throws {
+        try await appendPendingFrame()
+        try Task.checkCancellation()
+        guard cancellation == nil else { throw CancellationError() }
+        let encoded = try await prepareFrame(buffer)
+        try Task.checkCancellation()
+        guard cancellation == nil else { throw CancellationError() }
+        // 한 장만 보류해 다음 지도 프레임을 그리는 동안 인코더가 이전 프레임을 처리하게 한다.
+        // 호출자는 넘긴 픽셀 버퍼를 수정하지 않는다.
+        if allowLookahead, !input.isReadyForMoreMediaData {
+            guard writer.status == .writing else { throw failure() }
+            pendingFrame = (encoded, frameIndex)
+            #if BENCH
+            deferredFrames += 1
+            #endif
+            return
+        }
+        try await appendPreparedFrame(encoded, frameIndex: frameIndex)
+    }
+
+    private func appendPendingFrame() async throws {
+        guard let pendingFrame else { return }
+        try await appendPreparedFrame(pendingFrame.buffer, frameIndex: pendingFrame.index)
+        self.pendingFrame = nil
+    }
+
+    private func appendPreparedFrame(_ buffer: CVPixelBuffer, frameIndex: Int) async throws {
         try Task.checkCancellation()
         guard cancellation == nil else { throw CancellationError() }
         let time = CMTime(value: CMTimeValue(frameIndex), timescale: CMTimeScale(fps))
-        let encoded = try await prepareFrame(buffer)
         #if BENCH
         let started = ProcessInfo.processInfo.systemUptime
         #endif
@@ -180,7 +207,7 @@ final class MapHomePlaybackVideoWriter {
         inputWait += elapsed
         longestWait = max(longestWait, elapsed)
         #endif
-        guard adaptor.append(encoded, withPresentationTime: time) else { throw failure() }
+        guard adaptor.append(buffer, withPresentationTime: time) else { throw failure() }
         frameCount = frameIndex + 1
     }
 
@@ -191,7 +218,9 @@ final class MapHomePlaybackVideoWriter {
     }
 
     func finish() async throws {
+        try Task.checkCancellation()
         guard cancellation == nil else { throw CancellationError() }
+        try await appendPendingFrame()
         endConversion()
         input.markAsFinished()
         try await finishMusic()
@@ -202,7 +231,8 @@ final class MapHomePlaybackVideoWriter {
         }
         guard writer.status == .completed else { throw failure() }
         #if BENCH
-        MapHomePerfBench.emit("encoder", ["wait_ms": inputWait * 1000, "max_wait_ms": longestWait * 1000])
+        MapHomePerfBench.emit("encoder", ["wait_ms": inputWait * 1000, "max_wait_ms": longestWait * 1000,
+                                          "deferred_frames": Double(deferredFrames)])
         #endif
     }
 
@@ -222,6 +252,7 @@ final class MapHomePlaybackVideoWriter {
     func cancel() async {
         // 취소된 작업에서도 정리가 끝난 뒤에만 호출자가 임시 파일을 정리한다.
         if let cancellation { return await cancellation.value }
+        pendingFrame = nil
         endConversion()
         let job = Cancellation(writer: writer)
         let feeder = musicFeeder

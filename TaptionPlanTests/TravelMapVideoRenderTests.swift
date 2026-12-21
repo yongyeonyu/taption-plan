@@ -206,6 +206,74 @@ final class TravelMapVideoRenderTests: XCTestCase {
         XCTAssertEqual(reader.status, .completed)
     }
 
+    func testPlaybackWriterLookaheadPreservesPixelsAndEveryPresentationTime() async throws {
+        let fps: Int32 = 60
+        let levels: [UInt8] = [32, 96, 160, 224, 128]
+        let count = 121
+        let codecs: [AVVideoCodecType] = [.hevc, .h264]
+        for codec in codecs {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("lookahead-\(UUID()).mp4")
+            addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+            let writer = try MapHomePlaybackVideoWriter(
+                url: url, width: 108, height: 192, fps: Int(fps), codec: codec, bitRate: 3_000_000,
+                fastAVC: codec == .h264, optimizeDayHEVC: codec == .hevc
+            )
+            var prepared: CVPixelBuffer?
+            for index in 0..<count {
+                let level: UInt8 = index == count - 1 ? 200 : levels[(index / 3) % levels.count]
+                if index.isMultiple(of: 3) {
+                    let buffer = try writer.makeBuffer()
+                    try fillVideoFrame(buffer, gray: level)
+                    prepared = try await writer.prepareFrame(buffer)
+                }
+                try await writer.append(try XCTUnwrap(prepared), frameIndex: index, allowLookahead: true)
+            }
+            try await writer.finish()
+            let asset = AVURLAsset(url: url)
+            let tracks = try await asset.loadTracks(withMediaType: .video)
+            let track = try XCTUnwrap(tracks.first)
+            let duration = try await asset.load(.duration).seconds
+            XCTAssertEqual(duration, Double(count) / Double(fps), accuracy: 0.005)
+            let reader = try AVAssetReader(asset: asset)
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+            ])
+            reader.add(output)
+            XCTAssertTrue(reader.startReading())
+            var index = 0
+            while let sample = output.copyNextSampleBuffer() {
+                XCTAssertEqual(CMSampleBufferGetPresentationTimeStamp(sample), CMTime(value: Int64(index), timescale: fps))
+                let pixels = try XCTUnwrap(CMSampleBufferGetImageBuffer(sample))
+                let level = index == count - 1 ? 200 : Int(levels[(index / 3) % levels.count])
+                XCTAssertLessThanOrEqual(abs(try centerGray(pixels) - level), 16, "\(codec.rawValue) frame \(index)")
+                index += 1
+            }
+            XCTAssertEqual(index, count)
+            XCTAssertEqual(reader.status, .completed)
+        }
+    }
+
+    private func fillVideoFrame(_ pixels: CVPixelBuffer, gray: UInt8) throws {
+        XCTAssertEqual(CVPixelBufferLockBaseAddress(pixels, []), kCVReturnSuccess)
+        defer { CVPixelBufferUnlockBaseAddress(pixels, []) }
+        let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pixels))
+        let color = 0xff000000 | UInt32(gray) * 0x010101
+        let byteCount = CVPixelBufferGetBytesPerRow(pixels)
+        for y in 0..<CVPixelBufferGetHeight(pixels) {
+            let row = base.advanced(by: y * byteCount).assumingMemoryBound(to: UInt32.self)
+            row.update(repeating: color, count: CVPixelBufferGetWidth(pixels))
+        }
+    }
+
+    private func centerGray(_ pixels: CVPixelBuffer) throws -> Int {
+        XCTAssertEqual(CVPixelBufferLockBaseAddress(pixels, .readOnly), kCVReturnSuccess)
+        defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
+        let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pixels))
+        let offset = (CVPixelBufferGetHeight(pixels) / 2) * CVPixelBufferGetBytesPerRow(pixels)
+            + (CVPixelBufferGetWidth(pixels) / 2) * 4
+        return Int(base.load(fromByteOffset: offset + 1, as: UInt8.self))
+    }
+
     /// 바탕 지도가 실제로 그려진다: 육지(대구 둘레)와 바다(서해) 색이 다르고, 그 둘 모두 중간 톤이다.
     func testFrameDrawsLandAndSeaInDifferentColors() throws {
         let palette = palette()

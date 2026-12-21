@@ -227,8 +227,11 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         var lastDayFrame: (map: UIImage, marker: UIImage, pixels: CVPixelBuffer)?
         #if BENCH
         if ProcessInfo.processInfo.arguments.contains("-benchRedrawDay") { reuseDay = false }
+        let writerLookahead = !ProcessInfo.processInfo.arguments.contains("-benchNoWriterLookahead")
         var reused = 0
         MapHomePerfBench.emit("video_plan", ["frames": Double(outputCount), "fps": Double(fps)])
+        #else
+        let writerLookahead = true
         #endif
         var outputIndex = 0
         var reported = -1.0
@@ -302,7 +305,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 let writeStart = ProcessInfo.processInfo.systemUptime
                 drawTime += writeStart - drawStart
                 #endif
-                try await writer.append(buffer, frameIndex: outputIndex)
+                try await writer.append(buffer, frameIndex: outputIndex, allowLookahead: writerLookahead)
                 outputIndex += 1
                 if let cards = captions[index] {
                     for card in cards {
@@ -314,7 +317,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                         let prepared = try await writer.prepareFrame(stillBuffer)
                         for _ in 0..<holdFrames {
                             try Task.checkCancellation()
-                            try await writer.append(prepared, frameIndex: outputIndex)
+                            try await writer.append(prepared, frameIndex: outputIndex, allowLookahead: writerLookahead)
                             outputIndex += 1
                         }
                     }
