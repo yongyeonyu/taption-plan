@@ -65,7 +65,7 @@ final class RouteTimelineDataTests: XCTestCase {
     @MainActor
     func testCompletedHistoryCancelsPreviewBeforeReading() async {
         let preview = Task { @MainActor in
-            await MapHomeDayPreview.load(history: true, isCurrent: { true }, read: {
+            await MapHomeDayPreview.load(delayForFullLoad: true, isCurrent: { true }, read: {
                 XCTFail("본 조회가 끝나면 미리보기를 읽지 않아야 한다")
             }, apply: { _ in XCTFail("취소한 미리보기") })
         }
@@ -75,10 +75,10 @@ final class RouteTimelineDataTests: XCTestCase {
     }
 
     @MainActor
-    func testSlowHistoryWaitsBeforeReadingPreview() async {
+    func testBenchmarkBaselineWaitsBeforeReadingPreview() async {
         let start = ContinuousClock.now
         var applied = 0
-        await MapHomeDayPreview.load(history: true, isCurrent: { true }, read: {
+        await MapHomeDayPreview.load(delayForFullLoad: true, isCurrent: { true }, read: {
             XCTAssertGreaterThanOrEqual(start.duration(to: .now), .milliseconds(120))
             return 1
         }, apply: { applied += $0 })
@@ -86,9 +86,18 @@ final class RouteTimelineDataTests: XCTestCase {
     }
 
     @MainActor
+    func testCachedHistoryPreviewUsesImmediatePathByDefault() async {
+        XCTAssertFalse(MapHomeDayPreview.delaysHistoryPreview)
+        var applied = false
+        await MapHomeDayPreview.load(delayForFullLoad: MapHomeDayPreview.delaysHistoryPreview,
+            isCurrent: { true }, read: { 1 }, apply: { applied = $0 == 1 })
+        XCTAssertTrue(applied)
+    }
+
+    @MainActor
     func testPreviewRejectsSelectionChangeDuringRead() async {
         var generation = 1
-        await MapHomeDayPreview.load(history: false, isCurrent: { generation == 1 }, read: {
+        await MapHomeDayPreview.load(delayForFullLoad: false, isCurrent: { generation == 1 }, read: {
             generation += 1
             return 1
         }, apply: { _ in XCTFail("선택이 바뀐 뒤 이전 미리보기 적용") })
