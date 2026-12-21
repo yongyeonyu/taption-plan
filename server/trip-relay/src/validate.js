@@ -391,7 +391,7 @@ export function cleanCommand(value) {
   return out;
 }
 
-// 거절 이유(422 본문의 reason). 지금은 말풍선만 자세히 알려 준다.
+// 거절 이유(422 본문의 reason). 등록부의 검사를 그대로 써서 칸별 원인을 알려 준다.
 export function commandReason(value) {
   if (!commandID(value?.id)) return "bad_id";
   // 동작 이름을 못 알아본 이유를 알려 AI가 스스로 고치게 한다: MCP 도구 이름(set_calendar_title_detail)을 동작 이름으로 보낸 경우가 흔하다.
@@ -406,9 +406,24 @@ export function commandReason(value) {
     if (!DETAIL_ID.test(value.detailId)) return "bad_detail_id:use_none_or_category.detail";
     return undefined;
   }
-  if (value?.action !== "setBubble") return undefined;
-  if (!isDate(value.date) || !isTime(value.start) || !isTime(value.end)) return "bad_time";
-  if (value.end <= value.start) return "end_before_start";
+  const spec = registry.spec(value.action);
+  if (spec) {
+    for (const [name, field] of Object.entries(spec.fields)) {
+      if (!given(value[name])) {
+        if (field.required) return `missing_field:${name}`;
+      } else if (!field.check(value[name])) return `bad_field:${name}`;
+    }
+    return spec.check && !spec.check(value) ? "invalid_field_combination" : undefined;
+  }
+  if (value.action !== "setBubble") return undefined;
+  const kind = value.kind ?? "routine";
+  if (kind !== "routine" && kind !== "event") return "bad_kind";
+  if (!isDate(value.date)) return "bad_time";
+  const hasWindow = given(value.start) || given(value.end);
+  if (hasWindow || kind === "routine") {
+    if (!isTime(value.start) || !isTime(value.end)) return "bad_time";
+    if (value.end <= value.start) return "end_before_start";
+  }
   return bubbleText(value.text).reason;
 }
 
