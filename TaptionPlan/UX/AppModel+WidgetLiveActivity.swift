@@ -454,7 +454,9 @@ extension AppModel {
             ?? TaptionExternalPrivacyStore.isLocked
         // 같은 기록·같은 분·같은 잠금이면 위젯 payload를 다시 만들지 않는다(PRF1101A01).
         let input = [Double(snapshotContentRevision), (now.timeIntervalSinceReferenceDate / 60).rounded(.down),
-                     hidesSensitiveContent ? 1 : 0]
+                     hidesSensitiveContent ? 1 : 0,
+                     LedgerWidgetSpending.isEnabled() && !hidesSensitiveContent
+                         ? Double(LedgerBook.shared.revision) : -1]
         // 앱이 앞에 있을 때만 메인 스레드 밖에서 만든다. 잠금은 그 자리에서 가리고,
         // 앱이 뒤에 있으면 멈추기 전에 끝나도록 바로 만든다(PRF1202A01).
         let usesBackground = isSceneActive && !isPrivacyChange && !hidesSensitiveContent
@@ -499,7 +501,13 @@ extension AppModel {
             && !TaptionExternalPrivacyStore.isLocked
     }
 
-    private func commitWidgetPayload(_ payload: TaptionWidgetPayload) {
+    private func commitWidgetPayload(_ source: TaptionWidgetPayload) {
+        var payload = source
+        payload.spending = LedgerWidgetSpending.make(
+            enabled: LedgerWidgetSpending.isEnabled(),
+            locked: source.hidesSensitiveContent || isAppLocked || TaptionExternalPrivacyStore.isLocked,
+            at: source.generatedAt, calendar: .autoupdatingCurrent
+        )
         let identity = normalizedWidgetPayload(payload)
         if lastWidgetPayloadIdentity == identity {
             widgetPayloadSkipCount += 1

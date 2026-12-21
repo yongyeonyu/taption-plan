@@ -93,6 +93,7 @@ extension MapHomeView {
                         .padding(.horizontal, 12)
                         .accessibilityLabel(kind.menuTitle(language))
                     }
+                    LedgerWidgetToggle(language: language)
                 }
                 .padding(.leading, 10)
             }
@@ -492,5 +493,21 @@ extension MapHomeView {
             nowUptime: ProcessInfo.processInfo.systemUptime
         ) else { return }
         displayedStickmanViewportPoint = rendered
+    }
+}
+
+private struct LedgerWidgetToggle: View {
+    let language: MapHomeLanguage
+    @AppStorage(LedgerWidgetSpending.preference) private var enabled = false
+
+    var body: some View {
+        Toggle(isOn: $enabled) {
+            Label(language.text("시간표 위젯에 오늘·이번 달 지출 표시", "Show daily and monthly spending in the schedule widget"),
+                  systemImage: "rectangle.grid.2x2")
+                .font(.tp(13, .semibold))
+        }
+        .tint(Color.tpAccent)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
     }
 }

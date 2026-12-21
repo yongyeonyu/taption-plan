@@ -35,7 +35,13 @@ def main() -> int:
                 if value is None or (not value.strip() and en.strip()):
                     failures.append(f"{language}: 누락 {key!r}")
                     continue
-                if HANGUL.search(value):
+                # 단축어 첫 줄은 PaymentAlertSources.split이 읽는 고정 명령이다.
+                prose = value
+                if "[앱: name]" in en:
+                    if len(re.findall(r"\[앱: [^\]\n]+\]", value)) != 1:
+                        failures.append(f"{language}: 알림 출처 형식 오류 {key!r}")
+                    prose = value.replace("[앱: ", "", 1)
+                if HANGUL.search(prose):
                     failures.append(f"{language}: 한글 남음 {key!r} → {value!r}")
                 if section == "catalog" and specs(value) != specs(en):
                     failures.append(f"{language}: 형식 지정자 불일치 {key!r} → {value!r}")

@@ -12653,7 +12653,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufgaben, die der KI übertragen wurden"
+            "value" : "Aufgaben für die KI"
           }
         },
         "fr" : {
@@ -14627,6 +14627,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Watch लिंक"
+          }
+        }
+      }
+    },
+    "Apple Watch 행동|Apple Watch activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watchのアクティビティ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch 活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch 活動"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch-Aktivität"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activité de l’Apple Watch"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attività di Apple Watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad del Apple Watch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atividade do Apple Watch"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoạt động trên Apple Watch"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivitas Apple Watch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กิจกรรม Apple Watch"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch गतिविधि"
           }
         }
       }
@@ -17091,6 +17168,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BYOA PIN"
+          }
+        }
+      }
+    },
+    "CallKit 통화 기록|CallKit call record" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CallKitの通話記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CallKit 通话记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CallKit 通話記錄"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CallKit-Anrufprotokoll"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historique des appels CallKit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro chiamate CallKit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro de llamadas de CallKit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro de chamadas do CallKit"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản ghi cuộc gọi CallKit"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riwayat panggilan CallKit"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกสายโทร CallKit"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CallKit कॉल रिकॉर्ड"
           }
         }
       }
@@ -22250,6 +22404,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "REM नींद"
+          }
+        }
+      }
+    },
+    "Screen Time {0} · 시각은 그 시간대 합계|Screen Time {0} · Total for that interval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリーンタイム {0} · その時間帯の合計"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "屏幕使用时间 {0} · 该时段的总计"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "螢幕使用時間 {0} · 該時段的總計"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirmzeit {0} · Gesamtzeit im Zeitraum"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps d’écran {0} · total sur cette période"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo di utilizzo {0} · totale nell’intervallo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo de uso {0} · total del intervalo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo de Uso {0} · Total desse intervalo"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời gian sử dụng {0} · Tổng trong khoảng thời gian đó"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durasi Layar {0} · Total untuk rentang waktu tersebut"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เวลาหน้าจอ {0} · ยอดรวมของช่วงเวลานั้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्क्रीन टाइम {0} · उस समयावधि का कुल समय"
           }
         }
       }
@@ -133241,7 +133472,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "cathédrale Notre-Dame-de-Lourdes de Daegu"
+            "value" : "Cathédrale de Gyesan"
           }
         },
         "it" : {
@@ -137760,19 +137991,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホーチミン市工業大学"
+            "value" : "ホーチミン市"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "胡志明市理工大学"
+            "value" : "胡志明市"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "胡志明市理工大學"
+            "value" : "胡志明市"
           }
         },
         "de" : {
@@ -137784,7 +138015,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "université polytechnique d'Hô-Chi-Minh-Ville"
+            "value" : "Hô Chi Minh-Ville"
           }
         },
         "it" : {
@@ -137808,7 +138039,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trường Đại học Bách khoa, Đại học Quốc gia Thành phố Hồ Chí Minh"
+            "value" : "Thành phố Hồ Chí Minh"
           }
         },
         "id" : {
@@ -225688,6 +225919,83 @@
         }
       }
     },
+    "가속도·회전 정지|No acceleration or rotation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加速度・回転なし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无加速度或旋转"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無加速度或轉動"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Beschleunigung oder Drehung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune accélération ni rotation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna accelerazione o rotazione"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin aceleración ni rotación"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem aceleração nem rotação"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có gia tốc hoặc chuyển động xoay"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanpa akselerasi atau rotasi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีความเร่งหรือการหมุน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "त्वरण या घूर्णन नहीं"
+          }
+        }
+      }
+    },
     "가안|Draft" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -231617,6 +231925,83 @@
         }
       }
     },
+    "걸음·거리|Steps and distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歩数・距離"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步数和距离"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步數和距離"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte und Strecke"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas et distance"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passi e distanza"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasos y distancia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passos e distância"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số bước và quãng đường"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langkah dan jarak"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนก้าวและระยะทาง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क़दम और दूरी"
+          }
+        }
+      }
+    },
     "걸음·거리·층수, 걷기·달리기·자전거·자동차 구분, 장소와 이동 경로, 날씨, 앱 사용시간, 사진, 캘린더, 회의·통화·근무 같은 머문 자리 구분은 iPhone만으로 그대로 기록됩니다.|Steps, distance and floors, telling walking, running, cycling and driving apart, places and routes, weather, app usage time, photos, calendar, and stays such as meetings, calls and work are still recorded on the iPhone alone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -236391,6 +236776,83 @@
         }
       }
     },
+    "계속 편집|Keep editing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集を続ける"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續編輯"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter bearbeiten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer la modification"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua a modificare"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir editando"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar editando"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục chỉnh sửa"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjutkan pengeditan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้ไขต่อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संपादन जारी रखें"
+          }
+        }
+      }
+    },
     "계속|Continue" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -239236,6 +239698,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बिल्ली बदलें"
+          }
+        }
+      }
+    },
+    "고양이 애니메이션|Cat animation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "猫のアニメーション"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "猫咪动画"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貓咪動畫"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katzenanimation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animation du chat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animazione del gatto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animación del gato"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animação do gato"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoạt ảnh mèo"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animasi kucing"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอนิเมชันแมว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्ली का ऐनिमेशन"
           }
         }
       }
@@ -273428,6 +273967,83 @@
         }
       }
     },
+    "단축어 › 자동화 › 메시지를 받을 때에서 아래 낱말마다 자동화를 만들고, 받은 메시지를 「항공 알림 넣기」에 연결해요.|In Shortcuts › Automation › Message, add an automation for each keyword below and pass the received message to Add Flight Alert." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカット › オートメーション › メッセージで、以下のキーワードごとにオートメーションを作成し、受信メッセージを「フライト通知を追加」に渡してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在快捷指令 › 自动化 › 信息中，为下列每个关键词创建自动化，并将收到的信息传递给「添加航班提醒」。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在捷徑 › 自動化 › 訊息中，為下列每個關鍵字建立自動化，並將收到的訊息傳遞給「加入航班提醒」。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle in Kurzbefehle › Automation › Nachricht für jedes Stichwort unten eine Automation und übergib die empfangene Nachricht an „Flugbenachrichtigung hinzufügen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Raccourcis › Automatisation › Message, créez une automatisation pour chaque mot-clé ci-dessous et transmettez le message reçu à « Ajouter une notification de vol »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Comandi Rapidi › Automazione › Messaggio, crea un’automazione per ogni parola chiave qui sotto e passa il messaggio ricevuto a «Aggiungi avviso di volo»."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Atajos › Automatización › Mensaje, crea una automatización para cada palabra clave de abajo y envía el mensaje recibido a «Añadir aviso de vuelo»."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Atalhos › Automação › Mensagem, crie uma automação para cada palavra abaixo e encaminhe a mensagem recebida para “Adicionar aviso de voo”."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong Phím tắt › Tự động hóa › Tin nhắn, hãy tạo tự động hóa cho từng từ khóa bên dưới và chuyển tin nhắn nhận được đến “Thêm thông báo chuyến bay”."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Pintasan › Otomatisasi › Pesan, buat otomatisasi untuk setiap kata di bawah, lalu teruskan pesan yang diterima ke “Tambah pemberitahuan penerbangan”."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในคำสั่งลัด › การทำงานอัตโนมัติ › ข้อความ ให้สร้างการทำงานอัตโนมัติสำหรับแต่ละคำด้านล่าง แล้วส่งข้อความที่ได้รับไปยัง “เพิ่มการแจ้งเตือนเที่ยวบิน”"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शॉर्टकट › ऑटोमेशन › संदेश में नीचे दिए गए हर शब्द के लिए ऑटोमेशन बनाएँ और मिले संदेश को “उड़ान सूचना जोड़ें” में भेजें।"
+          }
+        }
+      }
+    },
     "단축어 앱 › 아래 「자동화」|Shortcuts › Automation at the bottom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -303150,6 +303766,83 @@
         }
       }
     },
+    "백업 가능한 크기를 넘는 기록이 있어 이 파일을 올리지 못했습니다.|A record exceeds the backup size limit, so this file could not be uploaded." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップ可能なサイズを超える記録があるため、このファイルをアップロードできませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有记录超出备份大小限制，无法上传此文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有記錄超出備份大小限制，無法上傳此檔案。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Eintrag überschreitet die maximale Sicherungsgröße. Die Datei konnte nicht hochgeladen werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un enregistrement dépasse la taille maximale autorisée pour la sauvegarde. Ce fichier n’a pas pu être téléversé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un record supera il limite di dimensione consentito per il backup. Non è stato possibile caricare questo file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un registro supera el tamaño máximo permitido para la copia de seguridad. No se pudo subir este archivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um registro excede o limite de tamanho do backup, por isso não foi possível enviar este arquivo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có bản ghi vượt quá giới hạn dung lượng sao lưu nên không thể tải tệp này lên."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ada catatan yang melebihi batas ukuran cadangan sehingga file ini tidak dapat diunggah."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีบันทึกที่เกินขนาดสูงสุดของข้อมูลสำรอง จึงไม่สามารถอัปโหลดไฟล์นี้ได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक रिकॉर्ड बैकअप की आकार सीमा से बड़ा है, इसलिए यह फ़ाइल अपलोड नहीं हो सकी।"
+          }
+        }
+      }
+    },
     "백업 내용이 이 기기와 달라 지우지 않았습니다. 지금 백업을 다시 하세요.|The backup differs from this device, so nothing was removed. Back up again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -306765,6 +307458,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बदला गया"
+          }
+        }
+      }
+    },
+    "변경을 저장했어요|Change saved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を保存しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存更改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存變更"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderung gespeichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modification enregistrée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica salvata"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio guardado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alteração salva"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã lưu thay đổi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perubahan disimpan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการเปลี่ยนแปลงแล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बदलाव सहेजा गया"
           }
         }
       }
@@ -310963,13 +311733,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La raccolta dei dati per migliorare la classificazione è disattivata, quindi non è stato inviato nulla."
+            "value" : "Raccolta dati per la classificazione disattivata. Nessun dato inviato."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La recopilación de datos para mejorar la clasificación está desactivada, así que no se envió nada."
+            "value" : "Recopilación para mejorar la clasificación desactivada. No se envió nada."
           }
         },
         "pt-BR" : {
@@ -338185,6 +338955,83 @@
         }
       }
     },
+    "시간표 위젯에 오늘·이번 달 지출 표시|Show daily and monthly spending in the schedule widget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スケジュールウィジェットに今日と今月の支出を表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在日程小组件中显示今日及本月支出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在行程小工具中顯示今日及本月支出"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tages- und Monatsausgaben im Zeitplan-Widget anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les dépenses du jour et du mois dans le widget du planning"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra le spese di oggi e del mese nel widget del programma"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los gastos de hoy y del mes en el widget de horario"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar gastos de hoje e deste mês no widget de horários"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị chi tiêu hôm nay và tháng này trong tiện ích lịch trình"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan pengeluaran hari ini dan bulan ini di widget jadwal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงค่าใช้จ่ายวันนี้และเดือนนี้ในวิดเจ็ตตารางเวลา"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समय-सारणी विजेट में आज और इस महीने का खर्च दिखाएँ"
+          }
+        }
+      }
+    },
     "시간표를 불러오지 못했어요. 직접 넣거나 편명으로 검색해 보세요.|Could not load the timetable. Add it manually or search the flight number." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -342189,6 +343036,83 @@
         }
       }
     },
+    "심박수|Heart rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心拍数"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herzfrequenz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fréquence cardiaque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenza cardiaca"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecuencia cardiaca"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequência cardíaca"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhịp tim"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detak jantung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัตราการเต้นของหัวใจ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हृदय गति"
+          }
+        }
+      }
+    },
     "쓰는 횟수|Usage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -345034,6 +345958,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "अभी कोई ब्लूटूथ डिवाइस नहीं है। अपनी कार का ब्लूटूथ जोड़ें, फिर यहाँ या मेनू › मेरी कार ऑडियो में चुनें।"
+          }
+        }
+      }
+    },
+    "아직 적용하지 않은 편집 내용이 있습니다.|Some edits have not been applied yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ適用されていない編集内容があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分编辑内容尚未应用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分編輯內容尚未套用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Änderungen wurden noch nicht übernommen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certaines modifications n’ont pas encore été appliquées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune modifiche non sono ancora state applicate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay cambios que aún no se han aplicado."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Há alterações ainda não aplicadas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một số nội dung chỉnh sửa chưa được áp dụng."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ada perubahan yang belum diterapkan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีการแก้ไขที่ยังไม่ได้ใช้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुछ बदलाव अभी लागू नहीं किए गए हैं।"
           }
         }
       }
@@ -349962,6 +350963,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ऐप लॉक और iCloud बैकअप यही पासवर्ड साझा करते हैं।"
+          }
+        }
+      }
+    },
+    "앱 푸시 자동화에는 첫 줄에 [앱: 이름]을 붙이고 그 아래 알림 내용을 연결해요. 카카오톡 채널을 확인할 수 없으면 채널 알림을 직접 복사·붙여넣기 또는 공유해 주세요.|For app push automation, place [앱: name] on the first line and the notification body below. If a KakaoTalk channel cannot be verified, copy and paste or share the channel notice yourself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリのプッシュ通知を自動化するには、1行目に [앱: アプリ名] と入力し、その下に通知内容を渡してください。KakaoTalkチャンネルを確認できない場合は、チャンネルの通知を手動でコピー＆ペーストするか、共有してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置应用推送通知自动化时，请在第一行添加 [앱: 应用名称]，并在下一行传递通知内容。如果无法验证 KakaoTalk 频道，请手动复制并粘贴或分享频道通知。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 App 推播通知自動化時，請在第一行加上 [앱: App 名稱]，並在下一行傳遞通知內容。若無法驗證 KakaoTalk 頻道，請手動複製並貼上或分享頻道通知。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setze für die Automation von App-Push-Mitteilungen [앱: Name] in die erste Zeile und den Inhalt der Mitteilung darunter. Wenn der KakaoTalk-Kanal nicht überprüft werden kann, kopiere die Nachricht selbst und füge sie ein oder teile sie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour automatiser les notifications push d’une app, placez [앱: nom] sur la première ligne, puis le contenu de la notification en dessous. Si le canal KakaoTalk ne peut pas être vérifié, copiez-collez ou partagez vous-même sa notification."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per automatizzare le notifiche push delle app, inserisci [앱: nome] nella prima riga e il contenuto della notifica sotto. Se il canale KakaoTalk non può essere verificato, copia e incolla o condividi direttamente la notifica del canale."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para automatizar las notificaciones push de apps, pon [앱: nombre] en la primera línea y el contenido de la notificación debajo. Si no se puede verificar el canal de KakaoTalk, copia y pega o comparte tú mismo el aviso del canal."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para automatizar notificações push de apps, coloque [앱: nome] na primeira linha e o conteúdo da notificação logo abaixo. Se não for possível verificar o canal do KakaoTalk, copie e cole ou compartilhe manualmente a notificação do canal."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để tự động hóa thông báo đẩy từ ứng dụng, hãy thêm [앱: tên ứng dụng] vào dòng đầu tiên và chuyển nội dung thông báo ở dòng dưới. Nếu không xác minh được kênh KakaoTalk, hãy tự sao chép và dán hoặc chia sẻ thông báo của kênh."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk otomatisasi push app, tulis [앱: nama] pada baris pertama dan isi notifikasi di bawahnya. Jika kanal KakaoTalk tidak dapat diverifikasi, salin dan tempel atau bagikan sendiri pemberitahuan kanal tersebut."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำหรับการแจ้งเตือนแบบพุชของแอปผ่านการทำงานอัตโนมัติ ให้ใส่ [앱: ชื่อ] ในบรรทัดแรก แล้วใส่เนื้อหาการแจ้งเตือนด้านล่าง หากตรวจสอบช่อง KakaoTalk ไม่ได้ ให้คัดลอกและวางหรือแชร์การแจ้งเตือนของช่องด้วยตนเอง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप पुश ऑटोमेशन के लिए पहली पंक्ति में [앱: नाम] लिखें और उसके नीचे सूचना का टेक्स्ट जोड़ें। अगर KakaoTalk चैनल की पुष्टि नहीं हो सके, तो चैनल की सूचना खुद कॉपी-पेस्ट या शेयर करें।"
           }
         }
       }
@@ -356819,6 +357897,83 @@
         }
       }
     },
+    "여행 알림 자동화 추가|Add travel alert automation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旅行通知のオートメーションを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加旅行提醒自动化"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入旅行提醒自動化"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation für Reisebenachrichtigungen hinzufügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une automatisation des alertes de voyage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi automazione per avvisi di viaggio"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir automatización de avisos de viaje"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar automação de avisos de viagem"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm tự động hóa thông báo chuyến đi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah otomatisasi pemberitahuan perjalanan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มการทำงานอัตโนมัติสำหรับการแจ้งเตือนการเดินทาง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यात्रा सूचना का ऑटोमेशन जोड़ें"
+          }
+        }
+      }
+    },
     "여행 영상 만들기|Create video" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -357277,6 +358432,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "यह यात्रा का बजट है। बदलने पर रोज़ाना और यात्रा दोनों तरफ़ बदलेगा।"
+          }
+        }
+      }
+    },
+    "여행 예약 알림 넣기|Travel booking alerts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旅行予約通知を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加旅行预订提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入旅行預訂提醒"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen zu Reisebuchungen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertes de réservation de voyage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvisi di prenotazioni di viaggio"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos de reservas de viaje"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos de reservas de viagem"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm thông báo đặt chỗ cho chuyến đi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemberitahuan pemesanan perjalanan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การแจ้งเตือนการจองการเดินทาง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यात्रा बुकिंग की सूचनाएँ"
           }
         }
       }
@@ -393317,6 +394549,83 @@
         }
       }
     },
+    "이동 구간 판정|Travel segment detection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動区間の判定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判断移动路段"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判斷移動路段"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erkennung von Wegabschnitten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détection des segments de déplacement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilevamento dei tratti di spostamento"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detección de tramos de desplazamiento"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detecção de trecho de deslocamento"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hiện đoạn di chuyển"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deteksi segmen perjalanan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตรวจจับช่วงการเดินทาง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यात्रा के हिस्से की पहचान"
+          }
+        }
+      }
+    },
     "이동 구간|Trips" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -400478,6 +401787,83 @@
         }
       }
     },
+    "일정 {0}|Calendar event {0}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定 {0}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程 {0}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行程 {0}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderereignis {0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Événement du calendrier {0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento del calendario {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento del calendario {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento do Calendário {0}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sự kiện lịch {0}"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acara Kalender {0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กิจกรรมในปฏิทิน {0}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैलेंडर इवेंट {0}"
+          }
+        }
+      }
+    },
     "일정 {0}개|{0} plans" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -401860,6 +403246,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "आप एक नियोजित स्थान पर पहुँच गए हैं"
+          }
+        }
+      }
+    },
+    "일정 제목 {0} · 단어 규칙|Calendar event {0} · Keyword rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定名 {0} · キーワードルール"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程标题 {0} · 关键词规则"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行程標題 {0} · 關鍵字規則"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderereignis {0} · Stichwortregel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Événement du calendrier {0} · règle de mots-clés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento del calendario {0} · regola per parole chiave"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento del calendario {0} · regla de palabras clave"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento do Calendário {0} · Regra de palavra-chave"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiêu đề sự kiện {0} · Quy tắc từ khóa"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acara Kalender {0} · Aturan kata kunci"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กิจกรรมในปฏิทิน {0} · กฎคำสำคัญ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैलेंडर इवेंट {0} · कीवर्ड का नियम"
+          }
+        }
+      }
+    },
+    "일정 제목 {0} · 직접 정함|Calendar event {0} · Chosen by user" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定名 {0} · 手動設定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程标题 {0} · 手动设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行程標題 {0} · 手動設定"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderereignis {0} · selbst festgelegt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Événement du calendrier {0} · choix de l’utilisateur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento del calendario {0} · scelto dall’utente"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento del calendario {0} · elegido por el usuario"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento do Calendário {0} · Escolhido pelo usuário"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiêu đề sự kiện {0} · Do người dùng chọn"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acara Kalender {0} · Dipilih pengguna"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กิจกรรมในปฏิทิน {0} · ผู้ใช้กำหนดเอง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैलेंडर इवेंट {0} · उपयोगकर्ता ने चुना"
           }
         }
       }
@@ -405791,6 +407331,83 @@
         }
       }
     },
+    "자동 기록|Automatic record" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動記錄"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatische Aufzeichnung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrazione automatica"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro automático"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro automático"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản ghi tự động"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan otomatis"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกอัตโนมัติ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑटोमैटिक रिकॉर्ड"
+          }
+        }
+      }
+    },
     "자동 기록에 필요한 권한이 꺼져 있어요|Permissions for automatic recording are off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -406200,7 +407817,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatisches Hinzufügen rückgängig"
+            "value" : "Auto-Hinzufügen rückgängig"
           }
         },
         "fr" : {
@@ -432664,6 +434281,237 @@
         }
       }
     },
+    "집 그림을 눌러 성장 카드와 오늘 하루 요약을 엽니다|Tap the home image to open growth and today's summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家のイラストをタップすると、成長カードと今日のまとめが開きます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点房屋图片，打开成长卡片和今日摘要"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下房屋圖片，即可開啟成長卡片和今日摘要"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf das Hausbild, um die Wachstumskarte und die heutige Zusammenfassung zu öffnen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l’image de la maison pour ouvrir la carte de croissance et le résumé du jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca l’immagine della casa per aprire la scheda di crescita e il riepilogo di oggi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca la imagen de la casa para abrir la tarjeta de crecimiento y el resumen de hoy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na imagem da casa para abrir o cartão de crescimento e o resumo de hoje"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm vào hình ngôi nhà để mở thẻ phát triển và tóm tắt hôm nay"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk gambar rumah untuk membuka kartu perkembangan dan rangkuman hari ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะภาพบ้านเพื่อเปิดการ์ดการเติบโตและสรุปวันนี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घर की तस्वीर पर टैप करके बढ़त का कार्ड और आज का सारांश खोलें"
+          }
+        }
+      }
+    },
+    "집 레벨 {0} · 성장 카드와 오늘 하루 요약 열기|Home level {0} · Open growth and today's summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家のレベル {0} · 成長カードと今日のまとめを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房屋等级 {0} · 打开成长卡片和今日摘要"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房屋等級 {0} · 開啟成長卡片和今日摘要"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level des Zuhauses {0} · Wachstumskarte und heutige Zusammenfassung öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau de la maison {0} · ouvrir la carte de croissance et le résumé du jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello della casa {0} · apri la scheda di crescita e il riepilogo di oggi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel de la casa {0} · abrir la tarjeta de crecimiento y el resumen de hoy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nível da casa {0} · Abrir cartão de crescimento e resumo de hoje"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cấp độ ngôi nhà {0} · Mở thẻ phát triển và tóm tắt hôm nay"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level rumah {0} · Buka kartu perkembangan dan rangkuman hari ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระดับบ้าน {0} · เปิดการ์ดการเติบโตและสรุปวันนี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घर का लेवल {0} · बढ़त का कार्ड और आज का सारांश खोलें"
+          }
+        }
+      }
+    },
+    "집 레벨 {0}|Home level {0}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家のレベル {0}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房屋等级 {0}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房屋等級 {0}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level des Zuhauses {0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau de la maison {0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello della casa {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel de la casa {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nível da casa {0}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cấp độ ngôi nhà {0}"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level rumah {0}"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระดับบ้าน {0}"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घर का लेवल {0}"
+          }
+        }
+      }
+    },
     "집 레벨|Home level" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -432737,6 +434585,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "घर का लेवल"
+          }
+        }
+      }
+    },
+    "집 성장과 오늘 하루 요약 보기|View home growth and today's summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家の成長と今日のまとめを表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看房屋成长和今日摘要"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看房屋成長和今日摘要"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachstum des Zuhauses und heutige Zusammenfassung ansehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la croissance de la maison et le résumé du jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza la crescita della casa e il riepilogo di oggi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver el crecimiento de la casa y el resumen de hoy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver crescimento da casa e resumo de hoje"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem sự phát triển của ngôi nhà và tóm tắt hôm nay"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat perkembangan rumah dan rangkuman hari ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูการเติบโตของบ้านและสรุปวันนี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घर की बढ़त और आज का सारांश देखें"
+          }
+        }
+      }
+    },
+    "집 위치 내 지속 움직임|Continuous movement at home" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自宅での継続的な動き"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在家中持续活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在家中持續活動"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anhaltende Bewegung zu Hause"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mouvement continu à la maison"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimento continuo a casa"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimiento continuo en casa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimento contínuo no local da casa"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển động liên tục tại nhà"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerakan terus-menerus di lokasi rumah"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เคลื่อนไหวต่อเนื่องภายในบริเวณบ้าน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घर की जगह पर लगातार हलचल"
           }
         }
       }
@@ -442751,6 +444753,83 @@
         }
       }
     },
+    "카운터 상세|Counter details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カウンターの詳細"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器详情"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "計數器詳細資訊"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zählerdetails"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails du compteur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli del contatore"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles del contador"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalhes do contador"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi tiết bộ đếm"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detail penghitung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายละเอียดตัวนับ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "काउंटर का विवरण"
+          }
+        }
+      }
+    },
     "카운터 위젯|Counter widget" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -443363,6 +445442,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kakao मानचित्र"
+          }
+        }
+      }
+    },
+    "카카오톡 자동 수신 글은 보관하지 않았어요.|The automatic KakaoTalk message was discarded." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動受信したKakaoTalkメッセージは保存されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动接收的 KakaoTalk 消息未保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動接收的 KakaoTalk 訊息未儲存。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die automatisch empfangene KakaoTalk-Nachricht wurde verworfen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le message KakaoTalk reçu automatiquement a été supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il messaggio KakaoTalk ricevuto automaticamente è stato scartato."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se descartó el mensaje de KakaoTalk recibido automáticamente."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mensagem automática do KakaoTalk foi descartada."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin nhắn KakaoTalk nhận tự động đã không được lưu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesan KakaoTalk yang diterima secara otomatis telah dibuang."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิ้งข้อความ KakaoTalk ที่ได้รับโดยอัตโนมัติแล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑटोमैटिक रूप से मिला KakaoTalk संदेश हटा दिया गया।"
+          }
+        }
+      }
+    },
+    "카카오톡 채널인지 확인할 수 없어요. 예약 알림은 직접 공유해 주세요.|The KakaoTalk channel could not be verified. Please share the booking notice yourself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KakaoTalkチャンネルを確認できませんでした。予約通知を手動で共有してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法验证 KakaoTalk 频道，请手动分享预订通知。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法驗證 KakaoTalk 頻道，請手動分享預訂通知。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der KakaoTalk-Kanal konnte nicht überprüft werden. Bitte teile die Buchungsnachricht selbst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le canal KakaoTalk n’a pas pu être vérifié. Veuillez partager vous-même l’avis de réservation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile verificare il canale KakaoTalk. Condividi direttamente l’avviso di prenotazione."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo verificar el canal de KakaoTalk. Comparte tú mismo el aviso de reserva."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar se é um canal do KakaoTalk. Compartilhe o aviso de reserva manualmente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể xác minh kênh KakaoTalk. Hãy tự chia sẻ thông báo đặt chỗ."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanal KakaoTalk tidak dapat diverifikasi. Bagikan sendiri pemberitahuan pemesanan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถตรวจสอบช่อง KakaoTalk ได้ โปรดแชร์การแจ้งเตือนการจองด้วยตนเอง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KakaoTalk चैनल की पुष्टि नहीं हो सकी। कृपया बुकिंग की सूचना खुद शेयर करें।"
           }
         }
       }
@@ -449912,6 +452145,83 @@
         }
       }
     },
+    "파일을 교체했지만 다시 내려받아 확인하지 못했습니다. 잠시 뒤 백업을 다시 시도해 주세요.|The backup file was replaced, but it could not be downloaded for verification. Try backing up again shortly." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップファイルを置き換えましたが、再ダウンロードして確認することができませんでした。しばらくしてからもう一度バックアップしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份文件已替换，但未能重新下载验证。请稍后重试备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份檔案已替換，但未能重新下載驗證。請稍後重試備份。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sicherungsdatei wurde ersetzt, konnte zur Überprüfung aber nicht erneut geladen werden. Versuche es in Kürze erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier de sauvegarde a été remplacé, mais il n’a pas pu être téléchargé pour vérification. Réessayez la sauvegarde dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file di backup è stato sostituito, ma non è stato possibile scaricarlo per verificarlo. Riprova a eseguire il backup tra poco."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reemplazó el archivo de copia de seguridad, pero no se pudo descargar para verificarlo. Vuelve a intentar la copia en unos instantes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo de backup foi substituído, mas não foi possível baixá-lo para verificação. Tente fazer o backup novamente em instantes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã thay thế tệp sao lưu nhưng không tải xuống lại được để xác minh. Hãy thử sao lưu lại sau ít phút."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File cadangan telah diganti, tetapi tidak dapat diunduh untuk diverifikasi. Coba cadangkan lagi dalam beberapa saat."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แทนที่ไฟล์ข้อมูลสำรองแล้ว แต่ไม่สามารถดาวน์โหลดกลับมาตรวจสอบได้ โปรดลองสำรองข้อมูลอีกครั้งในอีกสักครู่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बैकअप फ़ाइल बदल दी गई, लेकिन पुष्टि के लिए इसे डाउनलोड नहीं किया जा सका। थोड़ी देर बाद फिर बैकअप लें।"
+          }
+        }
+      }
+    },
     "파일을 만들지 못했어요.|Couldn't create the file." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -450755,6 +453065,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "उड़ान नंबर नहीं है, इसलिए उड़ान चुनें।"
+          }
+        }
+      }
+    },
+    "편집 내용을 버릴까요?|Discard edits?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集内容を破棄しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要放弃编辑内容吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要捨棄編輯內容嗎？"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen verwerfen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner les modifications ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scartare le modifiche?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Descartar los cambios?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar alterações?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ các chỉnh sửa?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buang perubahan?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ละทิ้งการแก้ไขหรือไม่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बदलाव छोड़ दें?"
           }
         }
       }
@@ -453839,6 +456226,83 @@
         }
       }
     },
+    "하단에서 성장 카드와 오늘 하루 요약을 엽니다|Opens growth and today's summary below" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下部に成長カードと今日のまとめが開きます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方打开成长卡片和今日摘要"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方開啟成長卡片和今日摘要"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet unten die Wachstumskarte und die heutige Zusammenfassung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la carte de croissance et le résumé du jour en bas de l’écran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre in basso la scheda di crescita e il riepilogo di oggi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre en la parte inferior la tarjeta de crecimiento y el resumen de hoy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o cartão de crescimento e o resumo de hoje na parte inferior"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở thẻ phát triển và tóm tắt hôm nay ở phía dưới"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membuka kartu perkembangan dan rangkuman hari ini di bagian bawah"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดการ์ดการเติบโตและสรุปวันนี้ที่ด้านล่าง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे बढ़त का कार्ड और आज का सारांश खुलता है"
+          }
+        }
+      }
+    },
     "하루 기록: 일과의 시각·종류·제목, 메모, 일정|Day records: times, kinds and titles of activities, memos and schedules" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -453912,6 +456376,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "दिन का रिकॉर्ड: गतिविधियों का समय, प्रकार और शीर्षक, मेमो और कार्यक्रम"
+          }
+        }
+      }
+    },
+    "하루 요약 보기|View daily summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日のまとめを表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看每日摘要"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看每日摘要"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tageszusammenfassung ansehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir le résumé du jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza il riepilogo giornaliero"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver el resumen diario"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver resumo do dia"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem tóm tắt ngày"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat rangkuman harian"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูสรุปรายวัน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिन का सारांश देखें"
           }
         }
       }
@@ -465697,6 +468238,83 @@
         }
       }
     },
+    "화면 켜짐 · 걷기 없음|Screen on · no walking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面オン · 歩行なし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "屏幕亮起 · 未步行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "螢幕開啟 · 未步行"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm an · kein Gehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écran allumé · aucune marche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermo acceso · nessuna camminata"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantalla encendida · sin caminar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tela ligada · Sem caminhada"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Màn hình bật · Không đi bộ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layar menyala · Tidak berjalan kaki"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าจอเปิด · ไม่มีการเดิน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्क्रीन चालू · पैदल चलना नहीं"
+          }
+        }
+      }
+    },
     "화면|View" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -465847,6 +468465,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "स्क्रीन·पावर"
+          }
+        }
+      }
+    },
+    "화면을 켠 채 폰을 손에 듦|Holding a phone with the screen on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面がオンのスマートフォンを手に持っている"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手持屏幕亮起的手机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手持螢幕開啟的手機"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon bei eingeschaltetem Bildschirm in der Hand"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléphone en main, écran allumé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefono in mano con schermo acceso"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teléfono en la mano con la pantalla encendida"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segurando o celular com a tela ligada"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cầm điện thoại khi màn hình đang bật"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memegang ponsel dengan layar menyala"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถือโทรศัพท์ขณะเปิดหน้าจอ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्क्रीन चालू रहते हुए फ़ोन हाथ में पकड़ना"
           }
         }
       }
@@ -467541,6 +470236,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} की पुष्टि करनी है"
+          }
+        }
+      }
+    },
+    "확인해 주세요|Please check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ご確認ください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請確認"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte prüfen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À vérifier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa esto"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vui lòng kiểm tra"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mohon periksa"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรดตรวจสอบ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कृपया जाँचें"
           }
         }
       }

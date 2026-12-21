@@ -345,6 +345,12 @@ AI 동작(외부 AI ⇄ 중계 서버 ⇄ 앱, `docs/AI_SERVER_PLAN.md`)
 
 ## 검증 명령
 
+### 합성 방문일 영상 확인
+
+지정 시뮬레이터에서 `TaptionPlanVisitUITests/testVisitVideoOpensSelectedDay`를 실행한다. 합성 매체는 `/Volumes/TaptionPlanBuild/validation/<요청 ID>/`의 새 폴더에 `clip.mp4`와 `still.png`로 준비한다. 이 폴더의 절대 경로를 `TEST_RUNNER_TAPTION_VISIT_EXPORT`로 지정한다. 이 변수를 생략하면 편집기 날짜만 확인한다. 이미 결과물이 있는 폴더는 재사용하지 않는다.
+
+완료 뒤 `python3 scripts/check-visit-video.py "$TEST_RUNNER_TAPTION_VISIT_EXPORT/visit.mp4"`를 실행한다. ffprobe로 영상 전체를 디코딩하고 합성 견본의 H.264 1080×1920, 60fps, 22.4초, 1,344개 표시 시각을 대조한다. 이 수치는 고정 합성 견본에만 해당한다. 카드·사진·동영상·마지막 요약의 실제 화면은 별도로 확인한다.
+
 집 성장 그림은 `HomeEvolution001...366` 자산명과 기존 저장 레벨을 유지합니다. `tools/generate_home_evolution.py`가 `tools/home_evolution/catalog.txt`(건물 목록)와 `draw_*.py`(건물별 벡터 그림)로 자산과 `docs/HOME_EVOLUTION_LIST.md`를 만듭니다(`--check` 목록·그림 검사, `--fit` 화면 안 맞춤 배율 재계산). SVG viewBox는 128이고 기준 크기는 72pt입니다. 표시 최대가 68pt라 기준 크기를 낮춰 카탈로그의 @2x·@3x 래스터 용량을 줄였습니다. 존재·인접 일자 그림 차이·성장 회귀는 `MapHomeGrowthPolicyTests`에 있습니다. 이전 도구 `scripts/generate_home_evolution_artwork.py`와 `scripts/home_evolution_artwork_manifest.json`은 옛 그림 기준이라 쓰지 않습니다.
 
 현재 scheme과 target은 프로젝트에서 확인합니다.

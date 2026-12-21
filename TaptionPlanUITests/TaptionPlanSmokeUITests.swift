@@ -1960,11 +1960,23 @@ final class TaptionPlanPolishScreensUITests: XCTestCase {
     private func openFromMenu(_ app: XCUIApplication, _ title: String) throws {
         app.buttons["메뉴"].tap()
         let row = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-        var tries = 0
-        while !(row.exists && row.isHittable) && tries < 10 { app.swipeUp(); tries += 1 }
-        try XCTSkipUnless(row.waitForExistence(timeout: 5), "메뉴에 \(title) 없음")
-        row.tap()
-        sleep(4)
+        UITestWait.settled(app)
+        let screen = app.frame.insetBy(dx: 0, dy: 60)
+        for _ in 0..<10 {
+            if row.exists {
+                let frame = row.frame
+                if !frame.isEmpty, screen.contains(CGPoint(x: frame.midX, y: frame.midY)) {
+                    row.tap()
+                    UITestWait.settled(app)
+                    return
+                }
+                if frame.midY < screen.minY { app.swipeDown() } else { app.swipeUp() }
+            } else {
+                app.swipeUp()
+            }
+            UITestWait.settled(app)
+        }
+        XCTFail("메뉴에서 \(title) 항목을 화면 안으로 가져오지 못함")
     }
 
     func testCalendarSheetForTheRecord() throws {
@@ -1979,15 +1991,23 @@ final class TaptionPlanPolishScreensUITests: XCTestCase {
 
     func testDaySummaryForTheRecord() throws {
         let app = launch()
-        app.buttons["집"].tap()
-        sleep(4)
+        let band = app.buttons["mapHomeDaySummaryBand"].firstMatch
+        if !band.exists {
+            let movement = app.buttons["이동 요약"].firstMatch
+            XCTAssertTrue(movement.waitForExistence(timeout: 10))
+            movement.tap()
+        }
+        XCTAssertTrue(band.waitForExistence(timeout: 8))
+        band.tap()
+        XCTAssertTrue(app.staticTexts["하루 요약"].firstMatch.waitForExistence(timeout: 10))
+        UITestWait.settled(app)
         note(app, "p2-day-summary")
     }
 
     func testDayCardForTheRecord() throws {
         let app = launch()
         try openFromMenu(app, "하루 카드")
-        sleep(4)
+        XCTAssertTrue(app.buttons["사진에 저장"].firstMatch.waitForExistence(timeout: 10))
         note(app, "p3-day-card")
     }
 
@@ -2078,6 +2098,30 @@ final class TaptionPlanMenuHitUITests: XCTestCase {
     private func tap(_ app: XCUIApplication, _ x: CGFloat, _ y: CGFloat) {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
     }
+
+
+    #if targetEnvironment(simulator)
+    func testWidgetSpendingChoiceCanBeReversed() throws {
+        let app = launch()
+        app.buttons["메뉴"].firstMatch.tap()
+        let display = app.buttons["표시"].firstMatch
+        XCTAssertTrue(display.waitForExistence(timeout: 8))
+        let counters = app.buttons["카운터 메뉴 열기"].firstMatch
+        if !counters.exists { display.tap() }
+        XCTAssertTrue(counters.waitForExistence(timeout: 5))
+        let toggle = app.switches["시간표 위젯에 오늘·이번 달 지출 표시"].firstMatch
+        if !toggle.exists { counters.tap() }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
+        let initial = try XCTUnwrap(toggle.value as? String)
+        XCTAssertTrue(["0", "1"].contains(initial))
+        let target = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+        target.tap()
+        XCTAssertTrue(UITestWait.until(4) { toggle.value as? String == (initial == "0" ? "1" : "0") })
+        target.tap()
+        XCTAssertTrue(UITestWait.until(4) { toggle.value as? String == initial })
+    }
+    #endif
 
     /// 홈 메뉴 「표시」의 지도 스타일·안개 탐험 줄(보이는 높이 약 34pt).
     func testHomeDisplayMenusAnswerOutsideTheirRow() throws {

@@ -67,3 +67,19 @@ enum TaptionWidgetSyncStatus: Equatable, Sendable {
         return .synchronized(cached.generatedAt)
     }
 }
+
+@MainActor
+enum LedgerWidgetSpending {
+    static let preference = "taption.widget.showSpending"
+
+    static func isEnabled(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: preference)
+    }
+
+    static func make(enabled: Bool, locked: Bool, at date: Date, calendar: Calendar,
+                     book: LedgerBook = .shared) -> TaptionWidgetPayload.Spending? {
+        guard enabled, !locked, book.isLoaded, book.unreadable.isEmpty else { return nil }
+        let totals = book.mySpend(day: date, calendar: calendar)
+        return .init(dayKRW: totals.day, monthKRW: totals.month, date: date, calendar: calendar)
+    }
+}

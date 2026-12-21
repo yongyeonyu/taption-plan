@@ -78,6 +78,7 @@ struct AppShellView: View {
             FirstRunTutorialView(model: model) { finishFirstRunTutorial() }
                 .planScreen(.first_run)
         }
+        .background { LedgerWidgetRefresh(model: model) }
         .font(.taption(size: 17))
         .tint(Color.tpPrimaryFill)
         .preferredColorScheme((TaptionUITheme(rawValue: uiThemeRaw) ?? .classic).colorScheme)
@@ -781,5 +782,29 @@ struct AppShellView: View {
 enum PlanBYOAConnectLink {
     static func matches(_ url: URL) -> Bool {
         url.absoluteString == "bokki-byoa-plan://connect"
+    }
+}
+
+/// 장부 변경으로 앱 전체를 다시 그리지 않도록 관찰 범위를 한정한다.
+private struct LedgerWidgetRefresh: View {
+    let model: AppModel
+    @AppStorage(LedgerWidgetSpending.preference) private var enabled = false
+
+    var body: some View {
+        let active = enabled && model.isBootstrapped && !model.isAppLocked
+        Color.clear
+            .allowsHitTesting(false)
+            .task(id: active) {
+                if active { await LedgerBook.shared.load() }
+                if !Task.isCancelled && active { model.refreshWidgetNow() }
+            }
+            .onChange(of: active ? LedgerBook.shared.revision : -1) { _, _ in
+                if active { model.refreshWidgetNow() }
+            }
+            .onChange(of: enabled) { _, on in
+                if !on {
+                    model.publishWidgetPayload(hidesSensitiveContent: model.isAppLocked || TaptionExternalPrivacyStore.isLocked)
+                }
+            }
     }
 }

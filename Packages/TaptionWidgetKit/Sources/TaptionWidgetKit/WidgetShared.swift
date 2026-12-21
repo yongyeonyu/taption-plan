@@ -419,6 +419,30 @@ public struct TaptionWidgetPayload: Codable, Hashable, Sendable {
     public var locationTrackingEnabled: Bool? = nil
     public var locationPermissionState: String? = nil
 
+    public struct Spending: Hashable, Codable, Sendable {
+        public let dayKRW: Double
+        public let monthKRW: Double
+        private let dayStart: Date
+
+        public init?(dayKRW: Double, monthKRW: Double, date: Date, calendar: Calendar) {
+            guard dayKRW.isFinite, monthKRW.isFinite, dayKRW >= 0, monthKRW >= 0 else { return nil }
+            self.dayKRW = dayKRW
+            self.monthKRW = monthKRW
+            self.dayStart = calendar.startOfDay(for: date)
+        }
+
+        public func applies(at date: Date, calendar: Calendar) -> Bool {
+            dayStart == calendar.startOfDay(for: date)
+        }
+    }
+
+    public var spending: Spending? = nil
+
+    public func visibleSpending(at date: Date, locked: Bool, calendar: Calendar = .current) -> Spending? {
+        guard !locked, !hidesSensitiveContent, let spending, spending.applies(at: date, calendar: calendar) else { return nil }
+        return spending
+    }
+
     /// payload는 만든 시각의 끝만 담아 열린 기록 막대가 멈췄다. 그리는 시각을 막 지나도록 늘려
     /// 막대가 자라고 지금 칸으로도 잡히게 한다(WLA1117A01).
     public func extendingOpenEndedItems(to date: Date) -> TaptionWidgetPayload {

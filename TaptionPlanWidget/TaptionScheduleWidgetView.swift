@@ -147,6 +147,20 @@ struct TaptionScheduleWidgetView: View {
                         )
                     )
 
+                    if payload.spending != nil, let totals = payload.visibleSpending(at: playbackDate, locked: TaptionExternalPrivacyStore.isLocked) {
+                        HStack {
+                            Text(AppLanguagePreference.text("오늘 지출", "Spent today"))
+                            Text(totals.dayKRW, format: .currency(code: "KRW").precision(.fractionLength(0)))
+                            Spacer(minLength: 4)
+                            Text(AppLanguagePreference.text("이번 달", "This month"))
+                            Text(totals.monthKRW, format: .currency(code: "KRW").precision(.fractionLength(0)))
+                        }
+                        .font(.caption2.monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .privacySensitive()
+                    }
+
                     if payload.items.isEmpty {
                         emptyWidgetState
                             .frame(maxWidth: .infinity, maxHeight: .infinity)

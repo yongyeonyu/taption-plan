@@ -106,7 +106,6 @@ struct TaptionScheduleWidget: Widget {
             provider: TaptionScheduleProvider()
         ) { entry in
             TaptionScheduleWidgetView(entry: entry)
-                .unredacted()
                 .containerBackground(.white, for: .widget)
                 .environment(
                     \.locale,

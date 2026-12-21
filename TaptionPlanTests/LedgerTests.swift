@@ -3629,6 +3629,7 @@ final class LedgerBookFailureTests: XCTestCase {
         let book = LedgerBook { store }
         await book.load()
         XCTAssertFalse(book.isLoaded, "읽지 못한 장부를 빈 장부로 보면 같은 통행료를 또 넣는다")
+        XCTAssertNil(LedgerWidgetSpending.make(enabled: true, locked: false, at: .now, calendar: .current, book: book))
     }
 
     private final class Switch { var isOn = false }
@@ -3837,6 +3838,22 @@ final class LedgerTripExtrasTests: XCTestCase {
         XCTAssertTrue(enText.contains("1 entries missing exchange rate"))
     }
 
+    func testWidgetSpendingPayloadCompatibility() throws {
+        var payload = TaptionWidgetPayload.empty
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        let old = try encoder.encode(payload)
+        XCTAssertFalse(String(decoding: old, as: UTF8.self).contains("spending"))
+        XCTAssertNil(try decoder.decode(TaptionWidgetPayload.self, from: old).spending)
+        let day = Date(timeIntervalSince1970: 1_700_000_000)
+        payload.hidesSensitiveContent = false
+        payload.spending = .init(dayKRW: 25, monthKRW: 125, date: day, calendar: .current)
+        let copy = try decoder.decode(TaptionWidgetPayload.self, from: encoder.encode(payload))
+        XCTAssertEqual(copy.visibleSpending(at: day, locked: false)?.dayKRW, 25)
+        XCTAssertNil(copy.visibleSpending(at: day.addingTimeInterval(90_000), locked: false))
+        XCTAssertNil(TaptionWidgetPayload.Spending(dayKRW: .nan, monthKRW: 125, date: day, calendar: .current))
+    }
+
     /// LTR1204A01: 「○○ 여행」 이름의 예산·정산 짝 기록에 「여행 여행 경비」가 겹치지 않고,
     /// 홈 지출 띠(`mySpend`)·하루 지출 카운터·가계부 달 요약(`LedgerMonthSummary`)·하루 카드 지출 요약(`LedgerSummary`)이 같은 내 몫 합계를 낸다.
     func testTripNameDeduplicationAndConsistentMonthlySpendingAcrossSurfaces() async {
@@ -3910,6 +3927,19 @@ final class LedgerTripExtrasTests: XCTestCase {
         let janMonthSheet = LedgerMonthSummary(book: book, month: "2027-01", now: jan05, calendar: calendar)
         let janCardSummary = LedgerSummary.make(.month, day: jan05, book: book, language: .korean, calendar: calendar)
         XCTAssertEqual(janBand.month, 40_000)
+        let widget = LedgerWidgetSpending.make(enabled: true, locked: false, at: jan05, calendar: calendar, book: book)
+        XCTAssertEqual(widget?.dayKRW, janBand.day)
+        XCTAssertEqual(widget?.monthKRW, janBand.month)
+        XCTAssertNil(LedgerWidgetSpending.make(enabled: false, locked: false, at: jan05, calendar: calendar, book: book))
+        XCTAssertNil(LedgerWidgetSpending.make(enabled: true, locked: true, at: jan05, calendar: calendar, book: book))
+        var payload = TaptionWidgetPayload.empty
+        payload.hidesSensitiveContent = false
+        payload.spending = widget
+        XCTAssertNotNil(payload.visibleSpending(at: jan05, locked: false, calendar: calendar))
+        XCTAssertNil(payload.visibleSpending(at: jan05, locked: true, calendar: calendar))
+        XCTAssertNil(payload.visibleSpending(at: dec10, locked: false, calendar: calendar))
+        payload.hidesSensitiveContent = true
+        XCTAssertNil(payload.visibleSpending(at: jan05, locked: false, calendar: calendar))
         XCTAssertEqual(janMonthSheet.spent, 40_000)
         XCTAssertEqual(janCardSummary.expense, 40_000)
         XCTAssertEqual(janCardSummary.income, 0, "여행 환불은 수입을 부풀리지 않고 그 달 지출에서 차감한다")
