@@ -27,12 +27,17 @@ export function Ledger() {
   const add = async () => {
     const found = readExpense(tripId, form, newId('exp'));
     if ('error' in found) { setMessage(found.error === 'bad_amount' ? '금액을 숫자로 적어 주세요.' : '날짜를 확인해 주세요.'); return; }
-    await store.saveExpense(found);
+    try { await store.saveExpense(found); }
+    catch { setMessage('지출을 저장하지 못했어요. 다시 시도해 주세요.'); return; }
     setForm({ ...form, amount: '', memo: '' });
     setMessage('');
     await load();
   };
-  const change = async (next: LedgerSettings) => { setSettings(next); await store.saveSettings(tripId, next); };
+  const change = async (next: LedgerSettings) => {
+    setSettings(next);
+    try { await store.saveSettings(tripId, next); }
+    catch { setMessage('예산·인원 설정을 저장하지 못했어요.'); }
+  };
   const sum = summarize(expenses, settings);
   const used = sum.budget ? Math.min(100, Math.round((sum.total / sum.budget) * 100)) : 0;
 

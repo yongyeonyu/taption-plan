@@ -23,6 +23,12 @@ export interface Trip {
 
 const DAY = /^\d{4}-\d{2}-\d{2}/;
 const COORDINATE_KEY = /^(lat|lng|lon|latitude|longitude|coordinate|coordinates|location)$/i;
+// iOS AI 연결과 같은 좌표 표현을 자유 입력에서도 보내기 전에 검사한다.
+const COORDINATE_PATTERNS = [
+  /-?\d{1,3}\.\d{3,}\s*[,/\s]\s*-?\d{1,3}\.\d{3,}/,
+  /\d{1,3}\s*°\s*\d{1,2}\s*['′]/,
+  /(?:[?&](?:q|ll|sll|center|query|daddr|saddr|destination|origin)=|@)-?\d{1,3}\.\d+\s*(?:,|%2C)\s*-?\d{1,3}\.\d+/i,
+];
 
 export function isTrip(value: unknown): value is Trip {
   const v = value as Trip | null;
@@ -60,8 +66,9 @@ export function cleanTrip(value: unknown): Trip | null {
   };
 }
 
-/** 좌표 칸이 어디에도 없는지(서버로 보내기 전 확인용). */
+/** 필드와 글 속 좌표를 기기 밖으로 보내기 전에 확인한다. */
 export function hasCoordinates(value: unknown): boolean {
+  if (typeof value === 'string') return COORDINATE_PATTERNS.some(pattern => pattern.test(value));
   if (Array.isArray(value)) return value.some(hasCoordinates);
   if (!value || typeof value !== 'object') return false;
   return Object.entries(value).some(([key, v]) => COORDINATE_KEY.test(key) || hasCoordinates(v));

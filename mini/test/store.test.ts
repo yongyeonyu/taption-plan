@@ -1,5 +1,5 @@
-import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
+import { describe, expect, it, vi } from 'vitest';
 import { indexedStore, memoryStore, type LocalStore } from '../src/store/local';
 import type { Trip } from '../src/lib/trip';
 
@@ -27,7 +27,34 @@ describe('이 기기 저장소', () => {
     await again.deleteTrip('t1');
     expect(await again.trip('t1')).toBeNull();
     expect(await again.expenses('t1')).toEqual([]);
+    expect(await again.settings('t1')).toEqual({ budget: 0, people: 1 });
     expect((await again.expenses('t2')).map((e) => e.id)).toEqual(['e2']);
+  });
+  it('개별 요청 성공 뒤 트랜잭션이 취소되면 저장·삭제 성공으로 처리하지 않는다', async () => {
+    const store = await exercise(() => indexedStore(new IDBFactory()));
+    const originalPut = IDBObjectStore.prototype.put;
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (this: IDBObjectStore, ...args) {
+      const request = originalPut.apply(this, args);
+      request.addEventListener('success', () => this.transaction.abort());
+      return request;
+    });
+    try {
+      await expect(store.saveTrip(trip('t3'))).rejects.toBeTruthy();
+      expect(await store.trip('t3')).toBeNull();
+    } finally { put.mockRestore(); }
+
+    const originalDelete = IDBObjectStore.prototype.delete;
+    const remove = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementationOnce(function (this: IDBObjectStore, ...args) {
+      const request = originalDelete.apply(this, args);
+      request.addEventListener('success', () => this.transaction.abort());
+      return request;
+    });
+    try {
+      await expect(store.deleteTrip('t1')).rejects.toBeTruthy();
+      expect(await store.trip('t1')).toEqual(trip('t1'));
+      expect((await store.expenses('t1')).map(expense => expense.id)).toEqual(['e1']);
+      expect(await store.settings('t1')).toEqual({ budget: 5000, people: 2 });
+    } finally { remove.mockRestore(); }
   });
   it('메모리 대체 저장소도 같은 동작이고, 유지되지 않음을 알린다', async () => {
     const store = await exercise(memoryStore);
