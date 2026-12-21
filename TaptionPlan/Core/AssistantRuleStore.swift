@@ -127,7 +127,14 @@ enum AssistantRuleStore {
             let body = try? JSONEncoder().encode(OpsBody(baseVersion: uploadVersion, ops: pending, strictVersion: true))
             let call = body.map { RelayCall("/rules/ops", method: "POST", body: $0) }
             guard let response = await call?.send(token: master, env: env).reply else { return false }
-            let result = try? JSONDecoder().decode(OpsReply.self, from: response.data)
+            let result: OpsReply?
+            do {
+                result = try JSONDecoder().decode(OpsReply.self, from: response.data)
+            } catch {
+                // 버전 본문이 없던 이전 서버의 성공 응답도 허용한다.
+                guard (200..<300).contains(response.status) else { return false }
+                result = nil
+            }
             if response.status == 409, result?.error == "stale_version" {
                 // 최신 사본 위에 미전송 편집을 유지하고 다음 동기화에서 다시 보낸다.
                 conflicted = true

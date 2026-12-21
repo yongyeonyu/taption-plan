@@ -404,7 +404,7 @@ enum TaptionChip {
     static let height = TaptionControl.chip
     static let corner = TaptionCorner.small
     static let borderWidth = TaptionBorder.width
-    static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: corner, style: .continuous) }
+    static let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
 }
 
 extension View {
@@ -461,8 +461,8 @@ enum TaptionWeight {
 
 /// 목록 행의 제목과 보조 정보(PLN1111A01).
 enum TaptionListText {
-    static var title: Font { .tp(TaptionType.bodyStrong, TaptionWeight.body) }
-    static var detail: Font { .tp(TaptionType.label, TaptionWeight.body) }
+    static func title() -> Font { .tp(TaptionType.bodyStrong, TaptionWeight.body) }
+    static func detail() -> Font { .tp(TaptionType.label, TaptionWeight.body) }
 }
 
 extension Color {

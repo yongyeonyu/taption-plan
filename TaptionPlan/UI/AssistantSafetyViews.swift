@@ -119,16 +119,16 @@ struct AssistantConnectionsSection: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Label(label(key), systemImage: key.scope == .write ? "pencil.circle" : "eye")
-                    .font(TaptionListText.title)
+                    .font(TaptionListText.title())
                 Spacer()
-                Text(key.scope.title(language)).font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
+                Text(key.scope.title(language)).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
             }
-            if let host = key.host, !host.isEmpty { Text(host).font(TaptionListText.detail.monospaced()).foregroundStyle(Color.tpSecondary) }
+            if let host = key.host, !host.isEmpty { Text(host).font(TaptionListText.detail().monospaced()).foregroundStyle(Color.tpSecondary) }
             if let last = key.searchedAt {
                 Text(language.text("기록 검색 \(key.searchCount)회 · 마지막 ", "Record searches: \(key.searchCount) · Last ") + last.formatted(date: .abbreviated, time: .shortened))
-                    .font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
+                    .font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
             }
-            Text(expiryText(key)).font(TaptionListText.detail).foregroundStyle(expired || key.expiresSoon() ? Color.tpDanger : Color.tpSecondary)
+            Text(expiryText(key)).font(TaptionListText.detail()).foregroundStyle(expired || key.expiresSoon() ? Color.tpDanger : Color.tpSecondary)
             // OAuth 연결의 권한은 승인 화면에서 정해져 여기서 바꾸지 않는다.
             if key.source != "oauth" {
                 Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: Binding(
@@ -334,7 +334,7 @@ struct AssistantActionTogglesView: View {
         }
         .tpListStyle()
         // 다른 설정 목록과 같은 글자(UIF1115A01).
-        .font(TaptionListText.title)
+        .font(TaptionListText.title())
         .navigationTitle(language.text("AI가 할 수 있는 일", "What the AI can do"))
     }
 }
@@ -361,7 +361,7 @@ struct AssistantActionLogView: View {
             .tpListRows()
         }
         .tpListStyle()
-        .font(TaptionListText.title)
+        .font(TaptionListText.title())
         .navigationTitle(language.text("AI가 한 일", "What the AI did"))
         .onAppear { entries = AssistantActionLog.load() }
         // 기록 지우기(ICN1119A04): 되돌리기를 쓸 수 없게 되므로 한 번 더 묻는다. 이미 반영된 변경은 그대로 둔다.
@@ -396,22 +396,22 @@ struct AssistantActionLogView: View {
     private func row(_ entry: AssistantLogEntry) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(entry.kind.title(language)).font(TaptionListText.title)
+                Text(entry.kind.title(language)).font(TaptionListText.title())
                     .foregroundStyle(entry.isRejected ? Color.tpSecondary : Color.tpInk)
                 Spacer()
-                Text(entry.appliedAt.formatted(date: .abbreviated, time: .shortened)).font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
+                Text(entry.appliedAt.formatted(date: .abbreviated, time: .shortened)).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
             }
             // 반영하지 못한 명령은 흐리게, 사유와 함께 보인다. 되돌릴 것이 없다(AIP1114A05).
             Text(AITaskPanel.change(entry, language: language))
-                .font(TaptionListText.detail)
+                .font(TaptionListText.detail())
                 .foregroundStyle(entry.isRejected ? Color.tpSecondary : Color.tpInk)
             if let connection = AssistantConnectionName.shown(entry) {
-                Text(language.text("보낸 연결: \(connection)", "From: \(connection)")).font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
+                Text(language.text("보낸 연결: \(connection)", "From: \(connection)")).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
             }
             if entry.undoneAt != nil {
-                Text(language.text("되돌렸어요", "Undone")).font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
+                Text(language.text("되돌렸어요", "Undone")).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
             } else if entry.irreversible == true {
-                Text(language.text("되돌릴 수 없는 일이에요", "This can't be undone")).font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
+                Text(language.text("되돌릴 수 없는 일이에요", "This can't be undone")).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
             } else if !entry.isRejected {
                 Button(language.text("되돌리기", "Undo")) { undo(entry) }
                     .font(.taptionStyle(.footnote, weight: .semibold))
@@ -499,7 +499,7 @@ struct AssistantRuleListView: View {
             .tpListRows()
         }
         .tpListStyle()
-        .font(TaptionListText.title)
+        .font(TaptionListText.title())
         .navigationTitle(language.text("AI 규칙", "AI rules"))
         .task {
             reload()

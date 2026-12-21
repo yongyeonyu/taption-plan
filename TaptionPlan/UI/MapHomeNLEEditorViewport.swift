@@ -13,6 +13,34 @@ extension MapHomeNLEClipEditor {
         var selectedSubClipID: String?
     }
 
+    var currentSnapshot: NLEEditorSnapshot {
+        NLEEditorSnapshot(
+            main: track.snapshot(),
+            sub: subTrack.snapshot(),
+            selectedClipID: selectedClipID,
+            selectedSubClipID: selectedSubClipID
+        )
+    }
+
+    func undo() {
+        guard let snapshot = undoStack.popLast() else { return }
+        redoStack.append(currentSnapshot)
+        restore(snapshot)
+    }
+
+    func redo() {
+        guard let snapshot = redoStack.popLast() else { return }
+        undoStack.append(currentSnapshot)
+        restore(snapshot)
+    }
+
+    private func restore(_ snapshot: NLEEditorSnapshot) {
+        track.restore(snapshot.main)
+        subTrack.restore(snapshot.sub)
+        selectedClipID = snapshot.selectedClipID
+        selectedSubClipID = snapshot.selectedSubClipID
+    }
+
     /// 지금 화면 높이에 들어오는 분 수.
     var visibleSpanMinutes: Double {
         Double(max(1, containerHeight)) / Double(max(0.01, minuteHeight))

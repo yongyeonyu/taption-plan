@@ -272,7 +272,7 @@ enum TravelPlanGlyph {
     /// 칸 제목 앞 체크·메모 같은 아주 작은 표시.
     static let mark: CGFloat = 8
     /// 칸 안 시각·금액·상태 아이콘.
-    static var micro: CGFloat { TaptionType.scaled(10, textStyle: .caption2) }
+    static func micro() -> CGFloat { TaptionType.scaled(10, textStyle: .caption2) }
     /// 선택 막대의 단추 아이콘.
     static let barIcon: CGFloat = 16
 }
@@ -574,7 +574,7 @@ struct TravelPlanTable: View {
             VStack(spacing: 1) {
                 Image(systemName: "plus").font(.system(size: TaptionType.bodyStrong, weight: .bold))
                 Text(cell.chosenDuration == nil ? Self.clock(cell.minute) : Self.clock(cell.minute) + "–" + Self.clock(cell.endMinute))
-                    .font(.system(size: TravelPlanGlyph.micro, weight: TaptionWeight.emphasis).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.system(size: TravelPlanGlyph.micro(), weight: TaptionWeight.emphasis).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(width: columnWidth - 4, height: max(30, CGFloat(cell.endMinute - cell.minute) * minuteHeight))
             .background(TravelInk.actual.opacity(0.12), in: RoundedRectangle(cornerRadius: TravelPlanTable.blockCorner, style: .continuous))
@@ -596,7 +596,7 @@ struct TravelPlanTable: View {
         HStack(spacing: 2) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(block.title).font(.caption.weight(TaptionWeight.heading)).lineLimit(1)
-                Text(Self.clock(block.startMinute) + "–" + Self.clock(block.endMinute)).font(.system(size: TravelPlanGlyph.micro).monospacedDigit()).opacity(0.75)
+                Text(Self.clock(block.startMinute) + "–" + Self.clock(block.endMinute)).font(.system(size: TravelPlanGlyph.micro()).monospacedDigit()).opacity(0.75)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             nudgeButton(block, minutes: -5, label: language.text("−5분", "−5 min"))
@@ -746,7 +746,7 @@ struct TravelPlanTable: View {
         if let range = card.timeRangeText {
             VStack(alignment: .leading, spacing: 1) {
                 Text(card.title).font(titleFont).strikethrough(card.isCancelled).lineLimit(1)
-                Text(range).font(.system(size: TravelPlanGlyph.micro).monospacedDigit()).opacity(0.75)
+                Text(range).font(.system(size: TravelPlanGlyph.micro()).monospacedDigit()).opacity(0.75)
             }
         } else if card.showsInlineMoney {
             HStack(spacing: 4) {
@@ -765,9 +765,9 @@ struct TravelPlanTable: View {
     @ViewBuilder
     private func cardSubtitle(_ card: TravelPlanCardDisplay) -> some View {
         if card.isCancelled {
-            Text(language.text("취소됨", "Canceled")).font(.system(size: TravelPlanGlyph.micro, weight: .bold)).foregroundStyle(TravelInk.actual)
+            Text(language.text("취소됨", "Canceled")).font(.system(size: TravelPlanGlyph.micro(), weight: .bold)).foregroundStyle(TravelInk.actual)
         } else if let moneyText = card.moneyText {
-            Text(moneyText).font(.system(size: TravelPlanGlyph.micro, weight: TaptionWeight.emphasis).monospacedDigit())
+            Text(moneyText).font(.system(size: TravelPlanGlyph.micro(), weight: TaptionWeight.emphasis).monospacedDigit())
                 .foregroundStyle(card.isPlannedMoney ? TravelInk.plan.opacity(0.7) : TravelInk.actual).lineLimit(1).minimumScaleFactor(0.7)
         }
     }

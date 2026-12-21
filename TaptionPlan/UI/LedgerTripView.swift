@@ -282,11 +282,11 @@ struct LedgerTripRow: View {
                 .frame(width: 24).foregroundStyle(Color.tpAccent)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title).font(TaptionListText.title).lineLimit(1)
+                Text(entry.title).font(TaptionListText.title()).lineLimit(1)
                 if entry.transfer == nil, let local = clock?.localTime(at: entry.occurredAt, itemID: entry.tripItemID) {
-                    Text(language.text("현지 ", "Local ") + local).font(TaptionListText.detail)
+                    Text(language.text("현지 ", "Local ") + local).font(TaptionListText.detail())
                 }
-                Text(detail).font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
+                Text(detail).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -296,7 +296,7 @@ struct LedgerTripRow: View {
                 if entry.kind == .expense, entry.transfer == nil, entry.canceledAt == nil,
                    entry.currency.uppercased() != "KRW", entry.amountKRW == nil {
                     Text(language.text("환율 없음", "No rate"))
-                        .font(TaptionListText.detail)
+                        .font(TaptionListText.detail())
                         .foregroundStyle(Color.tpDanger)
                 }
             }

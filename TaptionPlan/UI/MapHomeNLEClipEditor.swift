@@ -1154,34 +1154,6 @@ struct MapHomeNLEClipEditor: View {
         pushUndo()
     }
 
-    private var currentSnapshot: NLEEditorSnapshot {
-        NLEEditorSnapshot(
-            main: track.snapshot(),
-            sub: subTrack.snapshot(),
-            selectedClipID: selectedClipID,
-            selectedSubClipID: selectedSubClipID
-        )
-    }
-
-    private func undo() {
-        guard let snapshot = undoStack.popLast() else { return }
-        redoStack.append(currentSnapshot)
-        restore(snapshot)
-    }
-
-    private func redo() {
-        guard let snapshot = redoStack.popLast() else { return }
-        undoStack.append(currentSnapshot)
-        restore(snapshot)
-    }
-
-    private func restore(_ snapshot: NLEEditorSnapshot) {
-        track.restore(snapshot.main)
-        subTrack.restore(snapshot.sub)
-        selectedClipID = snapshot.selectedClipID
-        selectedSubClipID = snapshot.selectedSubClipID
-    }
-
     private var saveGate: NLEClipSaveGate {
         NLEClipSaveGate(hasChanges: hasChanges, isSaving: isSaving, isDayLoaded: isDayLoaded, recordsLoaded: model.hasLoadedFullSnapshot)
     }

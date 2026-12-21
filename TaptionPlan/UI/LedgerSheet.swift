@@ -364,12 +364,12 @@ struct LedgerRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
-                    .font(TaptionListText.title)
+                    .font(TaptionListText.title())
                     .foregroundStyle(Color.tpInk)
                 // 시각을 맨 앞에(LDU1111A01).
                 Text([entry.occurredAt.formatted(date: .omitted, time: .shortened), entry.category.title(language), entry.payer, sourceText,
                       entry.canceledAt == nil ? nil : language.text("취소됨", "Canceled")].compactMap { $0 }.joined(separator: " · "))
-                    .font(TaptionListText.detail)
+                    .font(TaptionListText.detail())
                     .foregroundStyle(Color.tpSecondary)
             }
             Spacer()
@@ -381,7 +381,7 @@ struct LedgerRow: View {
                     .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.tpPositive)
                 if entry.currency != "KRW", let krw = entry.amountKRW {
                     Text(LedgerMoney.text(krw, language: language))
-                        .font(TaptionListText.detail)
+                        .font(TaptionListText.detail())
                         .foregroundStyle(Color.tpSecondary)
                 }
             }

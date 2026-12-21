@@ -227,7 +227,7 @@ final class MapHomePhotoImageLoader {
         #if DEBUG && targetEnvironment(simulator)
         if SimulatorDay.active != nil { return UIImage(named: localIdentifier.hasSuffix(".mp4") ? "04-seongsan.png" : localIdentifier) }
         #endif
-        let scale = displayScale ?? AppWindowScreen.currentScene?.screen.scale ?? 1
+        let scale = displayScale ?? AppWindowScreen().currentScene?.screen.scale ?? 1
         let pixels = (side * scale).rounded(.up)
         guard pixels.isFinite, pixels > 0 else { return nil }
         let key = "\(localIdentifier)|\(pixels)" as NSString

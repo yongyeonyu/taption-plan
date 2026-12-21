@@ -6,8 +6,8 @@ import UIKit
 
 /// 앱이 실제로 표시되는 창의 화면. 창이 없는 백그라운드에서는 값을 추정하지 않는다.
 @MainActor
-enum AppWindowScreen {
-    static var currentScene: UIWindowScene? {
+struct AppWindowScreen {
+    var currentScene: UIWindowScene? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .filter { $0.session.role == .windowApplication }
         let active = scenes.filter { $0.activationState == .foregroundActive }
@@ -15,9 +15,9 @@ enum AppWindowScreen {
         return foreground.first { $0.windows.contains(where: \.isKeyWindow) } ?? foreground.first
     }
 
-    static var brightness: Double? { currentScene.map { Double($0.screen.brightness) } }
+    var brightness: Double? { currentScene.map { Double($0.screen.brightness) } }
 
-    static var viewportWidth: CGFloat? {
+    var viewportWidth: CGFloat? {
         guard let scene = currentScene else { return nil }
         return scene.windows.first(where: \.isKeyWindow)?.bounds.width ?? scene.screen.bounds.width
     }

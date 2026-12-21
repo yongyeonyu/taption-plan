@@ -541,13 +541,13 @@ struct MapHomeSecuritySheet: View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title(of: row))
-                    .font(TaptionListText.title)
+                    .font(TaptionListText.title())
                 Text(listingDetail(row))
-                    .font(TaptionListText.detail)
+                    .font(TaptionListText.detail())
                     .foregroundStyle(Color.tpSecondary)
                 if row.isOffloaded {
                     Text(language.text("이 기기에서는 정리됨 · 불러올 수 있음", "Cleared from this device · can be restored"))
-                        .font(TaptionListText.detail)
+                        .font(TaptionListText.detail())
                         .foregroundStyle(Color.tpReferenceBlue)
                 }
             }
@@ -579,7 +579,7 @@ struct MapHomeSecuritySheet: View {
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
                         .foregroundStyle(item.kind == .rejected ? Color.tpReferenceRose : Color.tpReferenceBlue)
                     Text("\(item.name == "settings" ? language.text("설정", "Settings") : item.name) · \(item.detail)")
-                        .font(TaptionListText.detail)
+                        .font(TaptionListText.detail())
                         .foregroundStyle(Color.tpSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

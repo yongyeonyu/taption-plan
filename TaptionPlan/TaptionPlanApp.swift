@@ -566,7 +566,7 @@ final class TaptionPlanAppDelegate:
     func applicationDidEnterBackground(_ application: UIApplication) {
         TaptionPlanDiagnosticsSession.recordPhase(.background)
         PhoneScreenActivityStore.update(
-            brightness: AppWindowScreen.brightness,
+            brightness: AppWindowScreen().brightness,
             isOn: false
         )
         TaptionPlanBackgroundRefresh.schedule(reason: "application-background")
@@ -578,14 +578,14 @@ final class TaptionPlanAppDelegate:
 
     func applicationDidBecomeActive(_ application: UIApplication) {
         PhoneScreenActivityStore.update(
-            brightness: AppWindowScreen.brightness,
+            brightness: AppWindowScreen().brightness,
             isOn: true
         )
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
         PhoneScreenActivityStore.update(
-            brightness: AppWindowScreen.brightness,
+            brightness: AppWindowScreen().brightness,
             isOn: false
         )
     }
@@ -594,7 +594,7 @@ final class TaptionPlanAppDelegate:
         _ application: UIApplication
     ) {
         PhoneScreenActivityStore.update(
-            brightness: AppWindowScreen.brightness,
+            brightness: AppWindowScreen().brightness,
             isOn: false
         )
     }
@@ -607,7 +607,7 @@ final class TaptionPlanAppDelegate:
         }
         guard application.applicationState == .active else { return }
         PhoneScreenActivityStore.update(
-            brightness: AppWindowScreen.brightness,
+            brightness: AppWindowScreen().brightness,
             isOn: true
         )
     }
