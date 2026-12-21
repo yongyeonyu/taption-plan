@@ -5,7 +5,7 @@
 // 세 번은 예전처럼 그대로 둔다(봇으로 알아보지 못한 미리보기가 하나쯤 먼저 열어도 AI가 읽을 수 있게).
 import { decryptBytes, encryptBytes, setupCryptoKey, sha256Hex } from "./crypto.js";
 import { json, readBody, tooMany } from "./http.js";
-import { chargeWrites } from "./state.js";
+import { chargeWrites, userState } from "./state.js";
 
 export const SETUP_TTL_SECONDS = 600;
 export const SETUP_READS = 3;
@@ -65,19 +65,17 @@ export async function readSetup(env, rawCode, now, request) {
   const key = await setupCryptoKey(code);
   const bytes = await decryptBytes(key, name, envelope);
   if (!bytes) return gone();
-  const value = JSON.parse(new TextDecoder().decode(bytes));
+  let value;
+  try { value = JSON.parse(new TextDecoder().decode(bytes)); } catch { return gone(); }
   // KV 만료는 늦게 반영될 수 있어 저장한 만료 시각을 다시 본다.
-  if (!(value.expiresAt > Math.floor(now / 1000))) return gone();
-  const reads = (value.reads ?? 0) + 1;
+  if (!(value?.expiresAt > Math.floor(now / 1000))) return gone();
   const charge = await chargeWrites(env, null, 1, now);
   if (!charge.ok) return tooMany(charge.error, charge.retryAfter);
-  if (reads >= SETUP_READS) {
-    await env.PLANS.delete(name);
-  } else {
-    const resealed = await encryptBytes(key, name, encoder.encode(JSON.stringify({ ...value, reads })));
-    // 남은 시간은 그대로: 처음 만든 때부터 10분.
-    await env.PLANS.put(name, JSON.stringify(resealed), { expiration: value.expiresAt });
-  }
+  const taken = await userState(env, name).call("takeSetupRead", {
+    now, expiresAt: value.expiresAt * 1000, previousReads: value.reads ?? 0, limit: SETUP_READS,
+  });
+  if (!taken.ok) return gone();
+  if (taken.reads === SETUP_READS) await env.PLANS.delete(name);
   return new Response(value.text, {
     status: 200,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer" },

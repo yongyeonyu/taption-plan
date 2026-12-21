@@ -381,7 +381,7 @@ struct LedgerMemoHeader: View {
     }
 }
 
-/// 메모 카드와 같은 모양의 가계부 기록 한 줄: 동그란 아이콘, 13pt 제목, 11pt 금액·시각.
+/// 메모 카드와 같은 모양의 가계부 기록 한 줄: 동그란 아이콘과 공통 목록 글자.
 struct LedgerMemoCard: View {
     let entry: LedgerEntry
     let language: MapHomeLanguage
@@ -401,17 +401,17 @@ struct LedgerMemoCard: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.title)
-                    .font(.tp(13, .medium))
+                    .font(TaptionListText.title)
                     .foregroundStyle(Color.tpInk)
                     .lineLimit(2)
                 // 취소된 결제는 줄을 긋고 합계에서 뺀다(LCN1111A01).
                 Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language)
                      + (entry.canceledAt == nil ? "" : " · " + language.text("취소됨", "Canceled")))
-                    .font(.tp(12, .semibold))
+                    .font(TaptionListText.detail)
                     .strikethrough(entry.canceledAt != nil)
                     .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpAccent : Color.green)
                 Text("\(entry.occurredAt.formatted(date: .omitted, time: .shortened)) · \(entry.category.title(language))")
-                    .font(.tp(11, .regular))
+                    .font(TaptionListText.detail)
                     .foregroundStyle(Color.tpSecondary)
             }
             Spacer(minLength: 0)

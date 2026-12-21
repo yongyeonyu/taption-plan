@@ -76,7 +76,10 @@ public struct ShareKeys: Sendable, Equatable {
     }
 
     private static func pbkdf2(password: Data, salt: Data, iterations: Int) throws -> Data {
-        guard !password.isEmpty, iterations > 0 else { throw ShareError.crypto }
+        guard !password.isEmpty, iterations > 0, UInt32(exactly: iterations) != nil else { throw ShareError.crypto }
+        #if !DEBUG
+        guard iterations >= ShareProtocolV1.pbkdf2Iterations else { throw ShareError.crypto }
+        #endif
         var out = [UInt8](repeating: 0, count: 32)
         let status = password.withUnsafeBytes { passwordBytes in
             salt.withUnsafeBytes { saltBytes in

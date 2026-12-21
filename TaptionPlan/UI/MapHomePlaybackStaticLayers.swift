@@ -39,7 +39,7 @@ enum MapHomePawprintStyle {
 
     static func color(_ waypoint: MapHomeView.PawprintWaypoint, selectedPredictedRouteID: String?) -> Color {
         if waypoint.isPredicted, let route = waypoint.predictedRoute, route.id == selectedPredictedRouteID {
-            return .orange
+            return .tpWarning
         }
         return waypoint.isPredicted
             ? MapHomePawprintSpeedColor.unconfirmedColor(forMetersPerSecond: waypoint.speedMetersPerSecond)
@@ -267,13 +267,13 @@ struct MapHomePlaceZoneRings: View, Equatable {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.orange.opacity(0.85), lineWidth: 1.5)
+                .stroke(Color.tpWarning.opacity(0.85), lineWidth: 1.5)
                 .frame(width: outer * 2, height: outer * 2)
             Circle()
-                .stroke(Color.orange.opacity(0.85), lineWidth: 1.5)
+                .stroke(Color.tpWarning.opacity(0.85), lineWidth: 1.5)
                 .frame(width: inner * 2, height: inner * 2)
             Circle()
-                .stroke(Color.red, lineWidth: 2)
+                .stroke(Color.tpDanger, lineWidth: 2)
                 .frame(width: radius * 2, height: radius * 2)
         }
     }

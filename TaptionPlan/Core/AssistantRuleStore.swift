@@ -103,7 +103,8 @@ enum AssistantRuleStore {
 
     // MARK: 동기화
 
-    private struct OpsBody: Encodable { let baseVersion: Int; let ops: [Op] }
+    private struct OpsBody: Encodable { let baseVersion: Int; let ops: [Op]; var strictVersion: Bool? }
+    private struct OpsReply: Decodable { let version: Int?; let error: String? }
     /// 서버 `/rules/ops`가 한 번에 받는 수.
     static let opsPerRequest = 50
     private struct AckBody: Encodable { let version: Int; let engine: Int; let skipped: [String] }
@@ -118,12 +119,23 @@ enum AssistantRuleStore {
         // 서버와 맞춘 뒤(어느 길로 끝나든) 동의한 사용자의 새 AI 규칙을 공통 규칙 후보로 올린다(SRL1116A01).
         defer { Task { await SharedRuleStore.uploadCandidates(env: env) } }
         // 서버는 한 번에 50개까지 받는다. 그보다 많으면 나눠 올린다(REV1117A02).
+        var uploadVersion = stored(defaults).version
+        var conflicted = false
         for _ in 0..<20 {
             let pending = Array(outbox(defaults).prefix(opsPerRequest))
             if pending.isEmpty { break }
-            let body = try? JSONEncoder().encode(OpsBody(baseVersion: stored(defaults).version, ops: pending))
+            let body = try? JSONEncoder().encode(OpsBody(baseVersion: uploadVersion, ops: pending, strictVersion: true))
             let call = body.map { RelayCall("/rules/ops", method: "POST", body: $0) }
-            guard await call?.send(token: master, env: env).isSuccess == true else { return false }
+            guard let response = await call?.send(token: master, env: env).reply else { return false }
+            let result = try? JSONDecoder().decode(OpsReply.self, from: response.data)
+            if response.status == 409, result?.error == "stale_version" {
+                // 최신 사본 위에 미전송 편집을 유지하고 다음 동기화에서 다시 보낸다.
+                conflicted = true
+                defaults.set(-1, forKey: ackedKey)
+                break
+            }
+            guard (200..<300).contains(response.status) else { return false }
+            if let next = result?.version { uploadVersion = next }
             // 올리는 사이에 더해진 것은 남긴다.
             uploaded.formUnion(pending.filter { $0.op == "put" }.map(\.id))
             let rest = outbox(defaults).filter { !pending.contains($0) }
@@ -158,6 +170,7 @@ enum AssistantRuleStore {
             return false
         }
         refreshSnapshot(defaults)
+        guard !conflicted else { return false }
         let current = stored(defaults)
         let skipped = split(effective(defaults)).skipped
         let signature = current.version * 1_000 + skipped.count

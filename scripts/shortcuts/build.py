@@ -6,8 +6,9 @@
 앱 Assets 데이터로 쓰고, 안내 화면이 공유 시트로 단축어 앱에 넘긴다.
 `shortcuts sign --mode anyone`은 macOS에서만 되고 Apple 계정 로그인이 필요하다.
 사용: python3 scripts/shortcuts/build.py
+여행 알림 서명 전 원본: python3 scripts/shortcuts/build.py --travel-unsigned /tmp/TravelAlerts.shortcut
 """
-import pathlib, plistlib, re, subprocess, tempfile
+import argparse, pathlib, plistlib, re, subprocess, tempfile, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "TaptionPlan/Assets.xcassets/Shortcuts"
@@ -19,7 +20,20 @@ def team() -> str:
     return re.search(r"DEVELOPMENT_TEAM = (\w+);", text).group(1)
 
 
-def workflow(intent: str) -> dict:
+def swift_words(path: str, property_name: str) -> list[str]:
+    source = (ROOT / path).read_text()
+    match = re.search(rf"static let {property_name}\s*=\s*\[([^\]]*)\]", source)
+    if not match:
+        raise ValueError(f"{path}: {property_name} 낱말을 찾지 못했습니다")
+    return re.findall(r'"([^"\\]+)"', match.group(1))
+
+
+def travel_trigger_words() -> list[str]:
+    return (swift_words("TaptionPlan/Core/FlightIntents.swift", "rideTriggerWords")
+            + swift_words("TaptionPlan/Core/StayIngest.swift", "clues"))
+
+
+def workflow(intent: str, trigger_words: list[str] | None = None) -> dict:
     shortcut_input = {"Value": {"string": "￼", "attachmentsByRange": {"{0, 1}": {"Type": "ExtensionInput"}}},
                       "WFSerializationType": "WFTextTokenString"}
     action = {"WFWorkflowActionIdentifier": "com.taption.plan." + intent,
@@ -28,13 +42,17 @@ def workflow(intent: str) -> dict:
                   "AppIntentDescriptor": {"TeamIdentifier": team(), "BundleIdentifier": "com.taption.plan",
                                           "Name": "BOKKI Plan", "AppIntentIdentifier": intent},
                   "text": shortcut_input}}
-    trigger = {"WFTriggerIdentifier": "WFMessageTrigger", "WFTriggerUUID": "6B1F3C2A-9D4E-4F1B-8A7C-2E5D0B9C1A11",
-               "WFTriggerSerializedParameters": {"WFMessageConditions": {
-                   "Value": {"WFActionParameterFilterPrefix": 1, "WFContentPredicateBoundedDate": False,
-                             "WFActionParameterFilterTemplates": [
-                                 {"Operator": 1, "Values": {"Text": "원"}, "Removable": False, "Property": "Message"}]},
-                   "WFSerializationType": "WFContentPredicateTableTemplate"}}}
-    return {"WFWorkflowActions": [action], "WFWorkflowTriggers": [trigger], "WFWorkflowClientVersion": "5114.0.8.3",
+    trigger_namespace = uuid.UUID("6B1F3C2A-9D4E-4F1B-8A7C-2E5D0B9C1A11")
+    triggers = []
+    for word in trigger_words or ["원"]:
+        trigger_id = trigger_namespace if trigger_words is None else uuid.uuid5(trigger_namespace, word)
+        triggers.append({"WFTriggerIdentifier": "WFMessageTrigger", "WFTriggerUUID": str(trigger_id).upper(),
+                         "WFTriggerSerializedParameters": {"WFMessageConditions": {
+                             "Value": {"WFActionParameterFilterPrefix": 1, "WFContentPredicateBoundedDate": False,
+                                       "WFActionParameterFilterTemplates": [
+                                           {"Operator": 1, "Values": {"Text": word}, "Removable": False, "Property": "Message"}]},
+                             "WFSerializationType": "WFContentPredicateTableTemplate"}}})
+    return {"WFWorkflowActions": [action], "WFWorkflowTriggers": triggers, "WFWorkflowClientVersion": "5114.0.8.3",
             "WFWorkflowMinimumClientVersion": 900, "WFWorkflowMinimumClientVersionString": "900",
             "WFWorkflowIcon": {"WFWorkflowIconStartColor": 431817727, "WFWorkflowIconGlyphNumber": 59511},
             "WFWorkflowImportQuestions": [], "WFWorkflowTypes": [], "WFWorkflowHasShortcutInputVariables": True,
@@ -43,6 +61,13 @@ def workflow(intent: str) -> dict:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--travel-unsigned", type=pathlib.Path)
+    args = parser.parse_args()
+    if args.travel_unsigned:
+        data = plistlib.dumps(workflow("AddFlightAlertIntent", travel_trigger_words()), fmt=plistlib.FMT_BINARY)
+        args.travel_unsigned.write_bytes(data)
+        return
     with tempfile.TemporaryDirectory() as tmp:
         for name, intent in SHORTCUTS.items():
             raw = pathlib.Path(tmp) / f"{name}.shortcut"

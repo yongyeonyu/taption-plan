@@ -212,6 +212,51 @@ test("per-master budget covers GET and DELETE; DELETE short-circuits; bodies are
   assert.equal(queued.source, "rest");
 });
 
+test("a missing registration marker is repaired without charging another registration", async () => {
+  const { env } = makeEnv();
+  const master = randomKey();
+  await registerMaster(env, master);
+  const marker = "reg:" + await sha256Hex(master);
+  for (let i = 0; i < 21; i++) {
+    await env.PLANS.delete(marker);
+    assert.equal((await send(env, "/register", "POST", {}, master)).status, 200);
+    assert.ok(env.PLANS.map.has(marker));
+  }
+  assert.equal((await send(env, "/register", "POST", {}, randomKey())).status, 201);
+});
+
+test("concurrent registration of the same scoped key cannot disagree with the stored scope", async () => {
+  const { env } = makeEnv();
+  const master = randomKey(), token = randomKey();
+  await registerMaster(env, master);
+  const responses = await Promise.all(["read", "write"].map((scope) => send(env, "/keys", "POST", { keys: [{ token, scope, expiresAt: null }], pin: PIN }, master)));
+  assert.deepEqual(responses.map((response) => response.status).sort(), [201, 503]);
+  const listed = await (await send(env, "/keys", "GET", undefined, master)).json();
+  assert.equal(listed.keys.length, 1);
+  const winner = await responses.find((response) => response.status === 201).json();
+  assert.equal(listed.keys[0].scope, winner.keys[0].scope);
+});
+
+test("failed legacy day migration releases its lock for the next request", async () => {
+  const { env, master } = await setup();
+  const list = env.PLANS.list.bind(env.PLANS);
+  env.PLANS.list = async () => { throw new Error("temporary storage failure"); };
+  await assert.rejects(send(env, "/activity", "GET", undefined, master), /temporary storage failure/);
+  env.PLANS.list = list;
+  const saved = await send(env, "/activity", "POST", upload([day("2026-11-10")]), master);
+  assert.equal(saved.status, 201);
+});
+
+test("MCP body too large retains a JSON-RPC error object", async () => {
+  const { env, master } = await setup();
+  const reader = await addKey(env, master, "read");
+  const response = await send(env, "/mcp", "POST", "x".repeat(70 * 1024), reader.token);
+  assert.equal(response.status, 413);
+  const reply = await response.json();
+  assert.equal(reply.jsonrpc, "2.0");
+  assert.equal(reply.error.code, -32600);
+});
+
 // MARK: Kakao (finding 4)
 
 test("Kakao proxy needs a registered search or master key and caps each key at 500 a day", async () => {
@@ -224,6 +269,10 @@ test("Kakao proxy needs a registered search or master key and caps each key at 5
   const reader = await addKey(env, master, "read");
   assert.equal((await send(env, "/kakao/keyword?query=cafe", "GET", undefined, null)).status, 401);
   assert.equal((await send(env, "/kakao/keyword?query=cafe", "GET", undefined, reader.token)).status, 403, "AI keys can't search");
+  assert.equal((await send(env, "/kakao/keyword?query=", "GET", undefined, search)).status, 400);
+  delete env.KAKAO_REST_API_KEY;
+  assert.equal((await send(env, "/kakao/keyword?query=cafe", "GET", undefined, search)).status, 503);
+  env.KAKAO_REST_API_KEY = "secret";
   for (let i = 0; i < 500; i++, clock.now += 1000) {
     const response = await send(env, "/kakao/keyword?query=cafe", "GET", undefined, search);
     if (response.status !== 200) assert.fail(`search ${i}: ${response.status}`);

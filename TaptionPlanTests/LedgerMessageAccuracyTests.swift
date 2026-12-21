@@ -163,6 +163,27 @@ final class LedgerMessageAccuracyTests: XCTestCase {
         XCTAssertEqual(drafts.first?.occurredAt, seoul.date(from: DateComponents(year: 2025, month: 12, day: 30, hour: 12)))
     }
 
+    func testNoonCaptureKeepsKnownClockSeparateFromDayOnly() throws {
+        let noon = try XCTUnwrap(LedgerScreenshotReader.rows(
+            ["11월 10일", "테스트상점 12:00 8,000원"], now: captureNow, calendar: seoul
+        ).first)
+        let dayOnly = try XCTUnwrap(LedgerScreenshotReader.rows(
+            ["11월 10일", "테스트상점 8,000원"], now: captureNow, calendar: seoul
+        ).first)
+        XCTAssertEqual(noon.occurredAt, dayOnly.occurredAt)
+        XCTAssertTrue(noon.hasKnownClock)
+        XCTAssertFalse(dayOnly.hasKnownClock)
+
+        let knownEntry = try LedgerMessageParser.entry(noon, now: XCTUnwrap(noon.occurredAt), source: .receipt)
+        let dayOnlyEntry = try LedgerMessageParser.entry(dayOnly, now: XCTUnwrap(dayOnly.occurredAt), source: .receipt)
+        let later = LedgerEntry(occurredAt: knownEntry.occurredAt.addingTimeInterval(3_600), amount: 8_000, title: "다른상점")
+        let near = LedgerEntry(occurredAt: knownEntry.occurredAt.addingTimeInterval(60), amount: 8_000, title: "테스트상점")
+
+        let batch = LedgerCaptureBatch(entries: [knownEntry, dayOnlyEntry], unknownClockIDs: [dayOnlyEntry.id], existing: [later], calendar: seoul)
+        XCTAssertEqual(batch.selected, [knownEntry.id])
+        XCTAssertTrue(LedgerCaptureBatch.exists(knownEntry, hasKnownClock: true, in: [near], calendar: seoul))
+    }
+
     func testUnreadableCaptureGivesNothing() {
         XCTAssertTrue(LedgerScreenshotReader.drafts(["내일 3시 회의", "자료 챙기기"], now: captureNow, calendar: seoul).isEmpty)
     }
@@ -175,7 +196,7 @@ final class LedgerMessageAccuracyTests: XCTestCase {
         let dayOnly = LedgerEntry(occurredAt: noon, amount: 9_000, title: "국밥")
         let existing = [LedgerEntry(occurredAt: at.addingTimeInterval(300), amount: 4_500, title: "스타벅스강남"),
                         LedgerEntry(occurredAt: noon.addingTimeInterval(7 * 3_600), amount: 9_000, title: "원조국밥")]
-        let batch = LedgerCaptureBatch(entries: [fresh, other, dayOnly], existing: existing, calendar: seoul)
+        let batch = LedgerCaptureBatch(entries: [fresh, other, dayOnly], unknownClockIDs: [dayOnly.id], existing: existing, calendar: seoul)
         XCTAssertEqual(batch.selected, [other.id])
     }
 }

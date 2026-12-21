@@ -1,5 +1,4 @@
 import Foundation
-import TaptionPlanEngine
 
 /// 서버 `/flights/*`가 돌려주는 항공편 한 줄(FLT1119A01). 앱은 공항 코드·날짜·방향·편명만 보내고, 개인 정보는 어떤 경로로도 보내지 않는다.
 struct FlightListing: Decodable, Equatable, Identifiable, Sendable {

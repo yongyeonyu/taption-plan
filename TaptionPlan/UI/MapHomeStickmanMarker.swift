@@ -200,7 +200,7 @@ struct MapHomeStickmanMarker: View {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .black))
                         .foregroundStyle(.yellow)
-                        .shadow(color: .orange.opacity(0.8), radius: 2)
+                        .shadow(color: .tpWarning.opacity(0.8), radius: 2)
                         .offset(x: Self.size.width * 0.28, y: -Self.size.height * 0.26)
                 }
             }

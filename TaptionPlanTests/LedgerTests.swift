@@ -2,7 +2,8 @@ import SQLite3
 import CoreLocation
 import XCTest
 @testable import TaptionPlan
-import TaptionPlanEngine
+import TaptionPlanCore
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 가계부(LED1110A01): AI 명령 읽기, 환율, 단체 정산, 오늘 손익, 메모리 장부.
@@ -769,6 +770,11 @@ final class LedgerTests: XCTestCase {
         let german = Locale(identifier: "de_DE")
         XCTAssertEqual(LedgerNumber.parse(LedgerEntryForm.plain(12.5, locale: german), locale: german), 12.5, "the prefilled amount reads back the same")
         XCTAssertEqual(LedgerNumber.parse(LedgerEntryForm.plain(12_000, locale: german), locale: german), 12_000)
+        let american = Locale(identifier: "en_US")
+        XCTAssertEqual(LedgerEntryForm.plain(12_000.5, locale: american), "12000.5")
+        XCTAssertEqual(LedgerNumber.parse("12,000.5", locale: american), 12_000.5)
+        XCTAssertEqual(LedgerEntryForm.plain(12_000.5, locale: german), "12000,5")
+        XCTAssertEqual(LedgerNumber.parse("12.000,5", locale: german), 12_000.5)
         let book = LedgerBook.inMemory()
         await book.save(LedgerEntry(occurredAt: at(9), amount: 1, title: "old"))
         book.reset()
@@ -898,6 +904,64 @@ final class LedgerTests: XCTestCase {
         await book.syncMemo(id: memo, text: "점심 9000", occurredAt: at(12))
         await book.removeMemo(memo)
         XCTAssertTrue(book.entries.isEmpty, "deleting the memo deletes the entry")
+    }
+
+    func testMemoResaveKeepsLedgerCorrectionsWhileUntouchedFieldsFollowMemo() async throws {
+        let book = LedgerBook.inMemory()
+        let memo = UUID()
+        let first = await book.syncMemo(id: memo, text: "커피 4500원", occurredAt: at(9))
+        var corrected = try XCTUnwrap(first)
+        corrected.amount = 6_000
+        corrected.amountKRW = 6_000
+        corrected.title = "직접 수정한 이름"
+        corrected.category = .other
+        corrected.kind = .income
+        corrected.occurredAt = at(10)
+        await book.save(corrected)
+
+        let unchanged = await book.syncMemo(id: memo, text: "커피 4500원", occurredAt: at(9))
+        XCTAssertEqual(unchanged?.amount, 6_000)
+        XCTAssertEqual(unchanged?.amountKRW, 6_000)
+        XCTAssertEqual(unchanged?.title, corrected.title)
+        XCTAssertEqual(unchanged?.category, .other)
+        XCTAssertEqual(unchanged?.kind, .income)
+        XCTAssertEqual(unchanged?.occurredAt, at(10))
+
+        let changed = await book.syncMemo(id: memo, text: "빵 8000원", occurredAt: at(12))
+        XCTAssertEqual(changed?.id, first?.id)
+        XCTAssertEqual(changed?.amount, 6_000)
+        XCTAssertEqual(changed?.title, corrected.title)
+        XCTAssertEqual(changed?.category, .other)
+        XCTAssertEqual(changed?.kind, .income)
+        XCTAssertEqual(changed?.occurredAt, at(10))
+
+        let otherMemo = UUID()
+        let initial = await book.syncMemo(id: otherMemo, text: "커피 4500원", occurredAt: at(9))
+        var amountOnly = try XCTUnwrap(initial)
+        amountOnly.amount = 7_000
+        amountOnly.amountKRW = 7_000
+        await book.save(amountOnly)
+        let updated = await book.syncMemo(id: otherMemo, text: "택시 9000원", occurredAt: at(12))
+        XCTAssertEqual(updated?.amount, 7_000)
+        XCTAssertEqual(updated?.amountKRW, 7_000)
+        XCTAssertEqual(updated?.title, "택시")
+        XCTAssertEqual(updated?.category, LedgerCategory.guess("택시"))
+        XCTAssertEqual(updated?.occurredAt, at(12))
+    }
+
+    func testLegacyLinkedMemoRetainsLedgerValuesWhenEstablishingSourceSnapshot() async throws {
+        let book = LedgerBook.inMemory()
+        let memo = UUID()
+        let legacy = LedgerEntry(occurredAt: at(10), amount: 6_500, title: "직접 수정한 이름", memoID: memo)
+        let saved = await book.save(legacy)
+        XCTAssertNil(saved.memoSourceSnapshot)
+        let synced = await book.syncMemo(id: memo, text: "커피 4500원", occurredAt: at(9))
+        XCTAssertEqual(synced?.amount, 6_500)
+        XCTAssertEqual(synced?.title, legacy.title)
+        XCTAssertEqual(synced?.occurredAt, at(10))
+        XCTAssertEqual(synced?.memoSourceSnapshot?.amount, 4_500)
+        let encoded = try JSONEncoder().encode(XCTUnwrap(synced))
+        XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: encoded), synced)
     }
 
     /// 리뷰: 메모를 고치고 지우는 모델의 길이 가계부를 따라오게 하는지, 빨리 두 번 고쳐도 기록이 하나인지.
@@ -2374,6 +2438,10 @@ final class LedgerDecodeSafetyTests: XCTestCase {
         entry.splitMode = .percent // TRP1215A05
         entry.shareWeights = [LedgerTrip.me: 60, "A": 40] // TRP1215A05
         entry.tripItemID = "item-1" // TAR1215A02
+        entry.memoSourceSnapshot = .init(
+            occurredAt: entry.occurredAt, amount: 12, currency: "USD", kind: .expense,
+            title: "기존 메모", category: .travel
+        )
         let data = try JSONEncoder().encode(entry)
         XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: data), entry)
 

@@ -100,6 +100,17 @@ final class AssistantContractTests: XCTestCase {
     }
 
     @MainActor
+    func testAcknowledgementEvictionCannotResurrectPendingUpload() {
+        let store = defaults()
+        store.set(["old"], forKey: AITaskQueue.ackedKey)
+        AITaskQueue.save(["old", "pending"].map { .init(id: $0, kind: .other, text: "x") }, store)
+        let ids = (0..<AITaskQueue.ackedLimit).map { "done-\($0)" }
+        AITaskQueue.acknowledge(ids + ids, defaults: store)
+        XCTAssertEqual(AITaskQueue.unsent(store).map(\.id), ["pending"])
+        XCTAssertEqual(store.stringArray(forKey: AITaskQueue.ackedKey), ids)
+    }
+
+    @MainActor
     func testTaskQueueStoresUploadsAndAcknowledges() {
         let store = defaults()
         AITaskQueue.save([AITaskQueue.Upload(id: "t1", kind: .paymentText, text: "x"), AITaskQueue.Upload(id: "t2", kind: .other, text: "y")], store)

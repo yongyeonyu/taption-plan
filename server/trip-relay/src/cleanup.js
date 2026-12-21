@@ -8,6 +8,7 @@
 // - 한 번에 지우는 양을 묶는다: 표마다 batch행씩, 표당 perTable행, 전체 maxRows행까지. 남은 것은 다음 날 이어서 지운다.
 //   D1 무료 하루 행 쓰기(10만) 가운데 KV_DAILY_WRITE_BUDGET(8만) 밖의 여유 안에 들도록(인덱스 쓰기 포함) 작게 잡았다.
 // - 내용·식별자는 읽지도 기록하지도 않는다. 결과는 표 이름별 지운 수뿐이다.
+import { DAY_MS } from "./time-units.js";
 import { REPORT_LIMITS } from "./api-usage.js";
 import { CLASSIFIER_LIMITS } from "./classifier.js";
 import { TOMBSTONE } from "./d1kv.js";
@@ -15,7 +16,6 @@ import { MERCHANT_LIMITS } from "./merchants.js";
 import { usageDay } from "./voyage.js";
 import { CREDIT_KEEP_DAYS } from "./ai-usage.js";
 
-const DAY_MS = 86_400_000;
 /**
  * ai_tasks 보관(일). 약속된 기간이 없는 표라 가장 긴 쓰임보다 넉넉히 둔다: 앱 오프라인 큐의 같은 reqId 재전송(맡긴 말은 3일 뒤 지움, PRIVACY.md)과
  * 운영 통계(`/ai/admin/stats`의 7일 처리량, 외부 AI 판정의 7일 창)보다 길다.

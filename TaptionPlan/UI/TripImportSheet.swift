@@ -445,7 +445,7 @@ enum TravelTripRail {
 
     private static func wallClock(_ date: Date, offset: Int) -> WallClock {
         var local = Calendar(identifier: .gregorian)
-        local.timeZone = TimeZone(secondsFromGMT: offset) ?? .current
+        local.timeZone = TimeZone(secondsFromGMT: offset) ?? .gmt
         let parts = local.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         return WallClock(day: DateComponents(year: parts.year, month: parts.month, day: parts.day), minute: (parts.hour ?? 0) * 60 + (parts.minute ?? 0))
     }
@@ -661,32 +661,40 @@ struct MapHomeTripImportSheet: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text(language.text("AI로 여행 계획 만들기", "Plan a trip with AI"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.headline), weight: .bold))
-                if let contextTrip {
-                    let dates = contextTrip.isWish
-                        ? (contextTrip.wishDays.map { language.text("\($0)일", "\($0) days") } ?? "")
-                        : (contextTrip.startDay == contextTrip.endDay ? contextTrip.startDay : "\(contextTrip.startDay) – \(contextTrip.endDay)")
-                    Label(
-                        dates.isEmpty ? contextTrip.title : "\(contextTrip.title) · \(dates)",
-                        systemImage: "sparkles"
-                    )
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(TravelInk.aiText)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(TravelInk.ai.opacity(0.35), in: Capsule())
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(language.text("AI로 여행 계획 만들기", "Plan a trip with AI"))
+                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.headline), weight: .bold))
+                    if let contextTrip {
+                        let dates = contextTrip.isWish
+                            ? (contextTrip.wishDays.map { language.text("\($0)일", "\($0) days") } ?? "")
+                            : (contextTrip.startDay == contextTrip.endDay ? contextTrip.startDay : "\(contextTrip.startDay) – \(contextTrip.endDay)")
+                        Label(
+                            dates.isEmpty ? contextTrip.title : "\(contextTrip.title) · \(dates)",
+                            systemImage: "sparkles"
+                        )
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(TravelInk.aiText)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(TravelInk.ai.opacity(0.35), in: Capsule())
+                    }
+                    AIConnectNudgeSlot(model: model, language: language)
+                    talkStep
+                    if TripRelay.isAvailable { relayStep }
+                    pasteStep
+                    if let plan { preview(plan).id("trip-preview") }
                 }
-                AIConnectNudgeSlot(model: model, language: language)
-                talkStep
-                if TripRelay.isAvailable { relayStep }
-                pasteStep
-                if let plan { preview(plan) }
+                .padding(20)
+                // 여행 화면의 어두운 모드를 물려받아도 밝은 바탕에서 글자가 보이게 한다.
+                .foregroundStyle(Color.tpInk)
             }
-            .padding(20)
-            // 여행 화면의 어두운 모드를 물려받아도 밝은 바탕에서 글자가 보이게 한다.
-            .foregroundStyle(Color.tpInk)
+            .task(id: readGeneration) {
+                guard plan != nil else { return }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                proxy.scrollTo("trip-preview", anchor: .top)
+            }
         }
         .background(Color.tpBackground)
         .onAppear {
@@ -922,8 +930,7 @@ struct MapHomeTripImportSheet: View {
     }
 
     private func distanceText(_ meters: Int) -> String {
-        Measurement(value: Double(meters) / 1_000, unit: UnitLength.kilometers)
-            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1))))
+        AppRegion.current.distanceText(meters: Double(meters))
     }
 
     /// 현지 시각으로 보여 준다(방콕 도착은 방콕 시각).
@@ -1013,14 +1020,14 @@ struct MapHomeTripImportSheet: View {
 
     private func read(_ text: String) {
         pasted = text
+        readGeneration += 1
+        isResolving = false
+        mismatches = [:]
         switch TripImportParser.parse(text) {
         case .success(let parsed):
             message = nil
             plan = parsed
             diff = model.tripImportDiff(for: parsed)
-            mismatches = [:]
-            readGeneration += 1
-            isResolving = false
             let generation = readGeneration
             Task { @MainActor in
                 await resolveMissingPlaces(generation)
@@ -1028,6 +1035,7 @@ struct MapHomeTripImportSheet: View {
             }
         case .failure(let error):
             plan = nil
+            diff = nil
             message = describe(error)
         }
     }

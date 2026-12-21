@@ -151,7 +151,7 @@ enum MapHomeTimeSidebarStyle {
 enum MapHomeWeatherRailLayout {
     static let minimumItemSpacing: CGFloat = 32
     static let widgetScale: CGFloat = 0.8
-    static let itemHeight: CGFloat = 28 * widgetScale
+    static let itemHeight = TaptionChip.height
 
     static func scaled(_ value: CGFloat) -> CGFloat {
         value * widgetScale

@@ -205,9 +205,10 @@ export async function putRules(ctx, value) {
   return json({ ok: true, version: result.version, ids: result.ids, refused: result.refused }, 201);
 }
 
-// POST /rules/ops {baseVersion, ops:[{op: enable|disable|delete, id} | {op: put, rule}]}: 앱에서 사용자가 고친 것.
+// POST /rules/ops {baseVersion, strictVersion?, ops:[{op: enable|disable|delete, id} | {op: put, rule}]}: 앱에서 사용자가 고친 것.
 export async function applyRuleOps(ctx, value) {
   if (!Array.isArray(value?.ops) || value.ops.length < 1 || value.ops.length > 50) return json({ error: "not_rule_ops" }, 422);
+  if (value.strictVersion === true && (!Number.isInteger(value.baseVersion) || value.baseVersion < 0)) return json({ error: "bad_rule_version" }, 422);
   const ops = [];
   for (const op of value.ops) {
     if (op?.op === "put") {
@@ -217,8 +218,9 @@ export async function applyRuleOps(ctx, value) {
     } else if (["enable", "disable", "delete"].includes(op?.op) && ruleID(op.id)) ops.push({ op: op.op, id: op.id });
     else return json({ error: "bad_rule_op" }, 422);
   }
-  const result = await ctx.state.call("ruleOps", { ops, now: ctx.now });
-  if (result.error) return json({ error: result.error }, 409);
+  const result = await ctx.state.call("ruleOps", { ops, now: ctx.now, strictVersion: value.strictVersion === true, baseVersion: value.baseVersion });
+  if (result.error) return json({ error: result.error, ...(result.error === "stale_version" ? { version: result.version } : {}) }, 409);
+  // 기존 앱은 대기 중인 변경을 모두 보낸 뒤 최신 버전을 다시 받으며, 새 앱에서 strictVersion을 명시할 때만 비교 후 저장한다.
   const stale = Number.isInteger(value.baseVersion) && value.baseVersion !== result.before;
   return json({ ok: true, version: result.version, stale }, 200);
 }
@@ -227,7 +229,7 @@ export async function applyRuleOps(ctx, value) {
 export async function deleteRules(ctx, ids) {
   const list = (ids ?? "").split(",").filter(Boolean);
   if (list.length < 1 || list.length > 50 || !list.every(ruleID)) return json({ error: "bad_rule_ids" }, 422);
-  const result = await ctx.state.call("ruleOps", { ops: list.map((id) => ({ op: "delete", id })), now: ctx.now, onlyAI: ctx.auth?.kind !== "master" });
+  const result = await ctx.state.call("ruleOps", { ops: list.map((id) => ({ op: "delete", id })), now: ctx.now, onlyAI: ctx.auth?.kind !== "master", keyId: ctx.auth?.keyId });
   if (result.changed) { notify(ctx, pushForRules()); publish(ctx, { type: "patch", entity: "rules" }); }
   return json({ ok: true, version: result.version, removed: result.changed }, 200);
 }
@@ -235,7 +237,7 @@ export async function deleteRules(ctx, ids) {
 export async function setRuleEnabled(ctx, value) {
   if (!ruleID(value?.id) || typeof value.enabled !== "boolean") return json({ error: "bad_rule_op" }, 422);
   // S1: AI(주인 키가 아닌 키)는 사용자가 만든 규칙을 켜고 끌 수 없다. 지우기(deleteRules)와 같은 검사다.
-  const result = await ctx.state.call("ruleOps", { ops: [{ op: value.enabled ? "enable" : "disable", id: value.id }], now: ctx.now, onlyAI: ctx.auth?.kind !== "master" });
+  const result = await ctx.state.call("ruleOps", { ops: [{ op: value.enabled ? "enable" : "disable", id: value.id }], now: ctx.now, onlyAI: ctx.auth?.kind !== "master", keyId: ctx.auth?.keyId });
   if (result.changed) notify(ctx, pushForRules());
   return result.changed ? json({ ok: true, version: result.version }, 200) : json({ error: "no_rule" }, 404);
 }

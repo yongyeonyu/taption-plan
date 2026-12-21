@@ -1,7 +1,7 @@
 import XCTest
 @testable import TaptionPlan
 import TaptionPlanStore
-import TaptionPlanEngine
+import TaptionRouteEngine
 
 /// 숙박 예약 → 숙소 칸·여행 기간(STAY1120A01, 브리지 20261120-1820 H-5).
 @MainActor

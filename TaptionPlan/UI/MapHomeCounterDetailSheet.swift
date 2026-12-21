@@ -122,7 +122,7 @@ enum MapHomeCounterDetailBuilder {
                 id: index,
                 title: language.runtimeText(entry.mode.summaryKoreanTitle, entry.mode.summaryEnglishTitle),
                 subtitle: nil,
-                value: MapHomeDayTravelSummary.distanceText(entry.meters),
+                value: AppRegion.current.distanceText(meters: entry.meters),
                 share: totalMeters > 0 ? entry.meters / totalMeters : nil
             )
         }
@@ -135,7 +135,7 @@ enum MapHomeCounterDetailBuilder {
                 id: index,
                 title: spanText(segment.span.start, segment.span.end),
                 subtitle: language.runtimeText(segment.mode.summaryKoreanTitle, segment.mode.summaryEnglishTitle),
-                value: MapHomeDayTravelSummary.distanceText(segment.distanceMeters),
+                value: AppRegion.current.distanceText(meters: segment.distanceMeters),
                 share: longest > 0 ? segment.distanceMeters / longest : nil
             )
         }
@@ -306,7 +306,7 @@ struct MapHomeCounterDetailSheet: View {
 
     private var titleBar: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("카운터 상세")
+            Text(MapHomeLanguage.current.text("카운터 상세", "Counter details"))
                 .font(.tp(20, TaptionWeight.heading))
                 .foregroundStyle(Color.tpInk)
             Spacer(minLength: 8)

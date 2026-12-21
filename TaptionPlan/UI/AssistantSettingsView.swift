@@ -40,14 +40,14 @@ struct AssistantSettingsView: View {
                         language.text("좌표는 기기 밖으로 나가지 않아요", "Coordinates never leave your device"),
                         systemImage: "lock.shield"
                     )
-                    .font(.taptionStyle(.footnote, weight: .medium))
+                    .font(TaptionListText.detail)
                     .foregroundStyle(Color.tpSecondary)
                     .accessibilityIdentifier("assistantPrivacyTrustLine")
                 }
                 BYOAAppSettings(product: "plan", hub: model.isAppLocked ? nil : hub) {
                     Text(language.text("연결 수는 등록된 권한을 뜻해요. 온라인 상태나 작업 승인은 별도로 확인해요.",
                                        "Connection counts show registered permissions. Online status and action approval are separate."))
-                        .font(.footnote)
+                        .font(TaptionListText.detail)
                         .foregroundStyle(Color.tpSecondary)
                     NavigationLink { AssistantAIJobsView(model: model, language: language) } label: {
                         LabeledContent(language.text("AI에게 맡긴 일", "Jobs for the AI"), value: "\(jobCount)")
@@ -119,7 +119,7 @@ struct AssistantSettingsView: View {
         }
         .tpListStyle()
         // 대표 지시(AIC1111A01): 메뉴 「AI 연결」 글자를 한 단계 작게.
-        .font(.taptionStyle(.subheadline))
+        .font(TaptionListText.title)
             .navigationTitle(language.text("AI 연결", "AI connections"))
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: selected) { _, next in
@@ -536,7 +536,7 @@ struct AssistantAIJobsView: View {
             .tpListRows()
         }
         .tpListStyle()
-        .font(.taptionStyle(.subheadline))
+        .font(TaptionListText.title)
         .navigationTitle(language.text("AI에게 맡긴 일", "Jobs for the AI"))
         .navigationBarTitleDisplayMode(.inline)
     }

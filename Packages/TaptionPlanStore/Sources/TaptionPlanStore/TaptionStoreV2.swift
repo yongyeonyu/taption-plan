@@ -1175,13 +1175,15 @@ public actor TaptionStoreV2 {
         }
     }
 
-    private static func value(_ statement: OpaquePointer?, _ column: Int32) -> TaptionReadingRowCodec.Value {
+    static func value(_ statement: OpaquePointer?, _ column: Int32) -> TaptionReadingRowCodec.Value {
         switch sqlite3_column_type(statement, column) {
         case SQLITE_INTEGER: .int(sqlite3_column_int64(statement, column))
         case SQLITE_FLOAT: .real(sqlite3_column_double(statement, column))
         case SQLITE_TEXT: .text(String(cString: sqlite3_column_text(statement, column)))
         case SQLITE_BLOB:
-            .blob(Data(bytes: sqlite3_column_blob(statement, column), count: Int(sqlite3_column_bytes(statement, column))))
+            .blob(sqlite3_column_blob(statement, column).map {
+                Data(bytes: $0, count: Int(sqlite3_column_bytes(statement, column)))
+            } ?? Data())
         default: .null
         }
     }

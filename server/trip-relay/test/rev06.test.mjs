@@ -138,7 +138,7 @@ test("N1: per-master and global daily KV-write budgets refuse before writing", a
   });
   const small = await setup({ extra: { KV_DAILY_WRITE_BUDGET: "4" } }); // 등록 1 + 아래 2
   assert.equal((await send(small.env, "/activity", "POST", upload([day("2026-11-08"), day("2026-11-09")]), small.master)).status, 201);
-  const over = await send(small.env, "/plan", "POST", { format: "bokki-trip", version: 1, tripId: "t", title: "t", items: [{ id: "a" }] }, small.master);
+  const over = await send(small.env, "/plan", "POST", { format: "bokki-trip", version: 1, tripId: "t", title: "t", items: [{ id: "a", type: "other", title: "가짜 일정" }] }, small.master);
   assert.equal(over.status, 201);
   const exhausted = await send(small.env, "/command/result", "POST", { results: [{ id: "a", status: "applied" }] }, small.master);
   assert.deepEqual([exhausted.status, (await body(exhausted)).error], [429, "write_budget_exhausted"]);

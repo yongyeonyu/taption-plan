@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
 
 /// 내 차가 아닌 차량 이동을 버스로 본다(TRF1113A01, 대표 신고 2026-11-13: 서비스센터에 차를 맡기고 버스로 왔는데 「자동차」로 기록).
 /// 같은 날 아침 운전(등록한 차 블루투스 연결, 신호 대기 80~160초 7번)과 버스(연결 없음, 15~45초 정차 12번)를 비교해 만든 규칙:

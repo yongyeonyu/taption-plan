@@ -1,5 +1,6 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
+import TaptionActivityEngine
 import TaptionPlanStore
 import TaptionWatchSync
 import TaptionTransit
@@ -237,6 +238,8 @@ public enum TaptionActivityEngineAdapter: Sendable {
                 cancellationCheck: {}
             )
         } catch {
+            // 동기 facade의 취소 콜백은 비어 있다. 백그라운드에서는 throws overload로 취소를 전달한다.
+            // 빈 분류 목록으로 되돌리면 기존 기록을 잃을 수 있으므로 이 계약을 바꾸지 않는다.
             preconditionFailure("Unexpected activity classification cancellation: \(error)")
         }
     }
@@ -722,6 +725,7 @@ public enum TaptionActivityEngineAdapter: Sendable {
                 cancellationCheck: {}
             )
         } catch {
+            // 이 동기 API는 취소 콜백을 비워 두며 실제 취소를 받는 호출은 throws 경로를 쓴다.
             preconditionFailure("Unexpected activity classification cancellation: \(error)")
         }
     }
@@ -757,6 +761,7 @@ public enum TaptionActivityEngineAdapter: Sendable {
         do {
             return try evidence(from: readings, travel: travel, cancellationCheck: {})
         } catch {
+            // evidence의 취소 콜백이 비어 있으므로 동기 계산에서는 throw하지 않는다.
             preconditionFailure("Unexpected activity evidence cancellation: \(error)")
         }
     }

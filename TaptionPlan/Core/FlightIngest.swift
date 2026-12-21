@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 항공 알림 한 건을 읽어 여행 일정 칸에 반영한다(FLT1119A01). 읽기만 하고 결제·예약·취소는 하지 않는다.

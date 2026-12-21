@@ -163,12 +163,12 @@ enum MapHomeAIOnDevice {
             parts.append(language.text("이동 시간 \(time)", "Moving \(time)"))
         }
         if meters > 0 {
-            let distance = MapHomeDayTravelSummary.distanceText(meters)
+            let distance = AppRegion.current.distanceText(meters: meters)
             parts.append(language.text("이동 거리 \(distance)", "Distance \(distance)"))
         }
         let modes = movements.map { movement in
             let title = language.runtimeText(movement.mode.summaryKoreanTitle, movement.mode.summaryEnglishTitle)
-            let distance = MapHomeDayTravelSummary.distanceText(movement.meters)
+            let distance = AppRegion.current.distanceText(meters: movement.meters)
             return movement.seconds >= 60
                 ? "\(title) \(distance) \(duration(Int(movement.seconds / 60), language: language))"
                 : "\(title) \(distance)"

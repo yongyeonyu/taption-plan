@@ -321,7 +321,7 @@ extension MapHomeView {
             earnedText: earned.map { MapHomeSalaryPolicy.wonText($0, language: language) },
             workText: work.map(MapHomeAlarmPolicy.hoursText),
             steps: dayStepCount,
-            distanceText: distance > 0 ? MapHomeDayTravelSummary.distanceText(distance) : nil,
+            distanceText: distance > 0 ? AppRegion.current.distanceText(meters: distance) : nil,
             categories: categories,
             totalText: language.text(
                 isDayObservedToEnd ? "관측 \(MapHomeAlarmPolicy.hoursText(total))" : "관측 \(MapHomeAlarmPolicy.hoursText(total)) · 나머지는 미확인",

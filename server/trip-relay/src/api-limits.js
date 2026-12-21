@@ -1,3 +1,4 @@
+import { DAY_MS } from "./time-units.js";
 // API1124A01: 외부 API의 한도 표 하나. 서버(`GET /admin/api-usage`)·운영 콘솔(`tools/admin-console`)이 모두 이 파일만 본다.
 // 숫자를 두 곳에 적지 않으려는 파일이라 다른 모듈을 import하지 않는다(콘솔이 Node에서 그대로 읽는다).
 // - 모르는 한도는 null이다. 추측해서 채우지 않고 `where`(확인하는 곳)만 적는다.
@@ -26,7 +27,6 @@ export const COUNTERS = Object.freeze([
 ]);
 
 const BY_NAME = new Map(COUNTERS.map((counter) => [counter.name, counter]));
-const DAY_MS = 86_400_000;
 const KST_OFFSET_MS = 9 * 3_600_000;
 const ZONE_FORMATTERS = new Map();
 

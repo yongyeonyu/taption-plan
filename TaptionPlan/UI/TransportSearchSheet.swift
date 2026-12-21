@@ -159,7 +159,7 @@ struct TransportSearchSheet: View {
         return text
     }
 
-    private static func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60 % 24, minute % 60) }
+    private static func clock(_ minute: Int) -> String { TravelPlanTableModel.clock(minute) }
 
     private func symbol(_ mode: TransportSearch.Mode) -> String {
         switch mode {

@@ -3117,6 +3117,27 @@ extension AssistantPhase3Tests {
         AssistantRuleSnapshot.set([])
     }
 
+    func testRuleConflictRefreshesWithoutDroppingOrAcknowledgingPendingEdit() async throws {
+        let store = defaults()
+        store.set(1, forKey: AssistantKeyLabels.serverCountKey)
+        store.set(true, forKey: AssistantRuleStore.migratedKey)
+        AssistantRuleStore.delete("sample", defaults: store)
+        defer { AssistantRuleSnapshot.set([]) }
+        let env = environment(AssistantMemorySecrets([.master: oldMaster]), store, status: { request in
+            if request.httpMethod == "POST" {
+                Phase3RelayStub.body = #"{"error":"stale_version","version":3}"#
+                return 409
+            }
+            Phase3RelayStub.body = #"{"version":3,"rules":[]}"#
+            return 200
+        })
+        let synced = await AssistantRuleStore.sync(env: env)
+        XCTAssertFalse(synced)
+        XCTAssertEqual(AssistantRuleStore.stored(store).version, 3)
+        XCTAssertEqual(AssistantRuleStore.outbox(store).map(\.id), ["sample"])
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /rules/ops", "GET /rules"])
+    }
+
     /// REV1117A02: 서버는 한 번에 50개까지만 받으므로 보낼 것이 많으면 나눠 올린다(전에는 422로 계속 막혔다).
     func testRuleOutboxIsSentInChunksTheServerAccepts() async throws {
         let store = defaults()
@@ -3133,6 +3154,9 @@ extension AssistantPhase3Tests {
             return (body["ops"] as? [Any])?.count ?? 0
         }
         XCTAssertEqual(sizes, [50, 10])
+        let second = try XCTUnwrap(JSONSerialization.jsonObject(with: Phase3RelayStub.requests[1].body) as? [String: Any])
+        XCTAssertEqual(second["baseVersion"] as? Int, 2)
+        XCTAssertEqual(second["strictVersion"] as? Bool, true)
         XCTAssertTrue(AssistantRuleStore.outbox(store).isEmpty)
         AssistantRuleSnapshot.set([])
     }

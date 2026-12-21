@@ -5,12 +5,11 @@
 // 요청은 인스턴스 안에서 차례로(serial) 처리한다. 입력 게이트에만 기대지 않는다.
 // 이름: 주인 해시(64 hex) 또는 검색 키 해시, IP마다 하루 수는 `ip:<해시>`, 연결 코드는 `code:<해시>`,
 // 서버 전체 하루 수는 `global:<이름>`.
+import { DAY_MS, MINUTE_MS } from "./time-units.js";
 import { counterResetZone, msUntilZoneMidnight, zoneDayNumber } from "./api-limits.js";
 import { sha256Hex } from "./crypto.js";
 import { clientIp } from "./http.js";
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 86_400_000;
 
 const COUNTER_NAME = /^[a-z][a-z0-9-]{0,39}$/; // readDaily가 받는 카운터 이름
 
@@ -402,7 +401,7 @@ const OPS = {
     const ids = [], refused = [];
     for (const item of items) {
       const old = await s.get("rule:" + item.id);
-      if (gone.has(item.id) || (old && old.by === "user" && !master)) { refused.push(item.id); continue; }
+      if (gone.has(item.id) || (old && !master && (old.by !== "ai" || !old.keyId || old.keyId !== item.keyId))) { refused.push(item.id); continue; }
       // 사용자가 꺼 둔 규칙은 AI가 다시 올려도 꺼진 채로 둔다(켜려면 enabled를 적어야 한다).
       const enabled = item.enabled ?? old?.enabled ?? true;
       // n: 넣은 순서. 같은 시각에 넣은 규칙도 순서가 흔들리지 않게 한다.
@@ -416,14 +415,27 @@ const OPS = {
   },
 
   // 켜기·끄기·지우기·넣기. onlyAI면 AI가 만든 규칙만 지운다. 지운 id는 기억한다.
-  async ruleOps(s, { ops, now, onlyAI = false }) {
+  async ruleOps(s, { ops, now, onlyAI = false, keyId, strictVersion = false, baseVersion }) {
     const meta = (await s.get("rulesMeta")) ?? { version: 0 };
+    if (strictVersion && baseVersion !== meta.version) return { error: "stale_version", version: meta.version };
+    const canChange = (rule) => rule && (!onlyAI || (rule.by === "ai" && rule.keyId && rule.keyId === keyId));
+    // 묶음의 순서대로 규칙 수를 점검하고 한도를 넘으면 쓰기 전에 거절한다.
+    if (ops.some((op) => op.op === "put")) {
+      const active = new Map((await values(s, "rule:")).map(([, rule]) => [rule.id, rule]));
+      for (const op of ops) {
+        if (op.op === "put" && !active.has(op.item.id)) {
+          if (active.size >= LIMITS.rules) return { error: "too_many_rules" };
+          active.set(op.item.id, op.item);
+        } else if (op.op === "delete" && canChange(active.get(op.id))) {
+          active.delete(op.id);
+        }
+      }
+    }
     const gone = (await s.get("rulesGone")) ?? [];
     let changed = 0;
     for (const op of ops) {
       if (op.op === "put") {
         const old = await s.get("rule:" + op.item.id);
-        if (!old && (await values(s, "rule:")).length >= LIMITS.rules) return { error: "too_many_rules" };
         const item = op.item;
         const n = old?.n ?? (meta.seq = (meta.seq ?? 0) + 1);
         await s.put("rule:" + item.id, { id: item.id, n, type: item.type, by: old?.by ?? item.by, keyId: old?.keyId ?? item.keyId ?? null, enabled: item.enabled ?? old?.enabled ?? true, createdAt: old?.createdAt ?? now, updatedAt: now, sealed: item.sealed });
@@ -433,15 +445,12 @@ const OPS = {
         continue;
       }
       const rule = await s.get("rule:" + op.id);
-      if (!rule) continue;
+      if (!canChange(rule)) continue;
       if (op.op === "delete") {
-        if (onlyAI && rule.by === "user") continue;
         await s.delete("rule:" + op.id);
         gone.push(op.id);
         changed++;
       } else {
-        // S1: onlyAI면 사용자가 만든 규칙은 켜지도 끄지도 못한다.
-        if (onlyAI && rule.by === "user") continue;
         const enabled = op.op === "enable";
         if (rule.enabled === enabled) continue;
         await s.put("rule:" + op.id, { ...rule, enabled, updatedAt: now });
@@ -600,11 +609,11 @@ const OPS = {
   },
 
   // 옮기기 작업을 한 요청만 하게 한다(N11). 1분 지나면 풀린다.
-  async claim(s, { name, now }) {
+  async claim(s, { name, now, readRegistration = false }) {
     const held = (await s.get("lock:" + name)) ?? 0;
     if (held > now - LIMITS.lockMs) return { ok: false };
     await s.put("lock:" + name, now);
-    return { ok: true };
+    return { ok: true, ...(readRegistration ? { purpose: (await s.get("registration"))?.purpose ?? null } : {}) };
   },
 
   // at(잠근 때)을 주면 그때 잠근 것만 푼다. 만료 뒤 늦게 끝난 요청이 남의 잠금을 풀지 않게(REV1126A02).
@@ -655,6 +664,21 @@ const OPS = {
   },
 
   // 하루 수를 읽기만 한다. 쓰지 않고, 한도도 차감하지 않는다(운영 콘솔 전용, API1124A01).
+  // 실패한 요청이 앞서 예약한 하루 횟수만 같은 날짜 버킷에서 돌려준다.
+  async refundDaily(s, { name, now, amount = 1 }) {
+    const day = zoneDayNumber(now, counterResetZone(name));
+    const row = await s.get("count:" + name);
+    if (row?.day === day) await s.put("count:" + name, { day, count: Math.max(0, row.count - amount) });
+    return { ok: true };
+  },
+
+  async refundKakao(s, { now }) {
+    const day = Math.floor(now / DAY_MS);
+    const row = await s.get("kakao");
+    if (row?.day === day) await s.put("kakao", { day, count: Math.max(0, row.count - 1) });
+    return { ok: true };
+  },
+
   // 날짜가 바뀌었으면 0이다(그날 아직 안 씀) — countDaily와 같은 시간대 판정(G4).
   async readDaily(s, { names, now, resetZone }) {
     if (!Array.isArray(names) || names.length < 1 || names.length > 20 || !names.every((name) => typeof name === "string" && COUNTER_NAME.test(name))) return { ok: false, error: "bad_names" };
@@ -854,6 +878,16 @@ const OPS = {
     return { ok: true };
   },
 
+  // S6: 남은 설정 링크 읽기 횟수를 같은 코드의 DO 안에서 차례로 센다.
+  async takeSetupRead(s, { now, expiresAt, previousReads, limit }) {
+    if (expiresAt <= now) return { ok: false };
+    const reads = Math.max((await s.get("setupReads")) ?? 0, previousReads);
+    if (reads >= limit) return { ok: false };
+    await s.put("setupReads", reads + 1);
+    if (s.setAlarm) await s.setAlarm(expiresAt);
+    return { ok: true, reads: reads + 1 };
+  },
+
   // MARK: 명령 큐 (finding 6, 8)
 
   // bubble: 말풍선(BUB1110A01)은 따로 세고(48개) 따로 자른다. 말풍선이 다른 명령을 밀어내지 않는다.
@@ -1000,7 +1034,7 @@ export class UserState {
     return new Response(JSON.stringify(result ?? {}), { headers: { "content-type": "application/json" } });
   }
 
-  // `ip:`·`code:`·`reply:` 인스턴스만 알람을 건다.
+  // `ip:`·`code:`·`reply:`·`setup:` 인스턴스만 알람을 건다.
   async alarm() {
     await this.storage.deleteAll();
   }

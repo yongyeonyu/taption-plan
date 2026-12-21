@@ -16,6 +16,43 @@ final class TaptionBackupFormatVersionTests: XCTestCase {
     // MARK: 버전 2 호환
 
     /// 변경 전 코드(TAPTBK02 작성기)가 만든 파일. 비밀번호 123456, 반복 100,000회, 청크 160바이트(프레임 여러 개).
+    func testDecodeHonorsCancellationBetweenRows() async throws {
+        let (url, header) = try makeFile(version: 3)
+        let key = try open(url).key
+        let decoding = Task {
+            var processed = 0
+            do {
+                _ = try await TaptionBackupFileReader.decode(at: url, header: header, key: key) { _ in
+                    processed += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                XCTFail("취소된 디코딩이 끝까지 실행되었다")
+            } catch is CancellationError {}
+            return processed
+        }
+        let processed = try await decoding.value
+        XCTAssertEqual(processed, 1)
+    }
+
+    func testWriterTruncatesExistingFileAndRejectsOversizedRow() async throws {
+        let existing = try makeDirectory().appendingPathComponent("2026-10.taptionbackup")
+        try Data(repeating: 0xAB, count: 1 << 20).write(to: existing)
+        let (url, header) = try makeFile(version: 3, existingAt: existing)
+        XCTAssertEqual(url, existing)
+        let key = try open(url).key
+        let lines = try await decodedLines(url, header, key)
+        XCTAssertEqual(lines, Self.lines)
+
+        let oversized = try makeDirectory().appendingPathComponent("large.taptionbackup")
+        let writer = try TaptionBackupFileWriter(url: oversized, month: "2026-10", key: key, salt: Self.salt, codec: .zlib, chunkBytes: 160)
+        defer { writer.abort() }
+        let count = TaptionBackupLayout.maxPlainFrameBytes(chunkBytes: 160) + 1
+        XCTAssertThrowsError(try writer.append(Data(count: count))) {
+            XCTAssertEqual($0 as? TaptionBackupError, .rowTooLarge(count))
+        }
+        XCTAssertEqual(writer.plaintextBytes, 0)
+    }
+
     func testVersion2FixtureMadeByThePreviousWriterStillDecodesIdentically() async throws {
         let url = try write(try XCTUnwrap(Data(base64Encoded: Self.version2Fixture.joined())))
         let publicHeader = try TaptionBackupFileReader.readPublicHeader(at: url)
@@ -172,9 +209,9 @@ final class TaptionBackupFormatVersionTests: XCTestCase {
 
     /// 고정 줄로 파일을 쓴다(`extraRows`는 헤더 숫자만 바꿔 봉인 길이가 자릿수를 드러내지 않는지 본다).
     private func makeFile(
-        version: Int, timeZone: String = "Asia/Seoul", extraRows: Int = 0
+        version: Int, timeZone: String = "Asia/Seoul", extraRows: Int = 0, existingAt: URL? = nil
     ) throws -> (URL, TaptionBackupHeader) {
-        let url = try makeDirectory().appendingPathComponent("2026-10.taptionbackup")
+        let url = try existingAt ?? makeDirectory().appendingPathComponent("2026-10.taptionbackup")
         let key = try TaptionBackupCrypto.deriveKey(password: Self.password, salt: Self.salt, iterations: 1_000, minimumIterations: 1)
         let writer = try TaptionBackupFileWriter(
             url: url, month: "2026-10", key: key, salt: Self.salt, codec: .zlib, chunkBytes: 160, version: version

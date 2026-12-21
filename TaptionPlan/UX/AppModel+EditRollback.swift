@@ -70,6 +70,7 @@ extension AppModel {
     @discardableResult
     func persistOrRollBack(_ rollback: UserEditRollback, actualEdit: PlanActualEdit? = nil) async -> Bool {
         if await persist(actualEdit: actualEdit) {
+            if rollback.generation == dataDeletionGeneration { offerUndo(for: rollback.historyItemID) }
             await refreshRunningPlanLiveActivity(before: rollback.before.plans)
             return true
         }

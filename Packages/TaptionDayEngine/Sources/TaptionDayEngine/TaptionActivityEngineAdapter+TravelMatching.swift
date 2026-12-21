@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
 import TaptionPlanStore
 import TaptionWatchSync
 import TaptionTransit
@@ -18,6 +18,7 @@ extension TaptionActivityEngineAdapter {
                 cancellationCheck: {}
             )
         } catch {
+            // 동기 인덱싱은 취소 콜백을 비워 둔다. 취소하는 호출자는 throws overload를 사용한다.
             preconditionFailure("Unexpected travel indexing cancellation: \(error)")
         }
     }

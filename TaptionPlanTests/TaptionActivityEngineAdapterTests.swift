@@ -243,6 +243,38 @@ struct TaptionActivityEngineAdapterTests {
         #expect(checks == 9)
     }
 
+    @Test func synchronousAdapterRemainsDeterministicInCancelledTask() async {
+        let readings = (0..<10).map { reading(TimeInterval($0 * 60)) }
+        let travel = [travelSegment(.walking, 0, 300)]
+        let span = TimeSpan(start: base, end: base.addingTimeInterval(600))
+        let expectedEvidence = TaptionActivityEngineAdapter.evidence(from: readings, travel: travel)
+        let expectedIndices = TaptionActivityEngineAdapter.matchingTravelIndices(for: readings, travel: travel)
+        let expectedState = TaptionActivityEngineAdapter.classify(readings: readings, travel: travel).state
+        let expectedActuals = TaptionActivityEngineAdapter.classifiedActivityActuals(
+            readings: readings, travel: travel, corrections: [:], actuals: [], inside: span, createdAt: span.end
+        )
+        let worker = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return (
+                cancelled: Task.isCancelled,
+                evidence: TaptionActivityEngineAdapter.evidence(from: readings, travel: travel),
+                indices: TaptionActivityEngineAdapter.matchingTravelIndices(for: readings, travel: travel),
+                state: TaptionActivityEngineAdapter.classify(readings: readings, travel: travel).state,
+                actuals: TaptionActivityEngineAdapter.classifiedActivityActuals(
+                    readings: readings, travel: travel, corrections: [:], actuals: [], inside: span, createdAt: span.end
+                )
+            )
+        }
+        let result = await worker.value
+        #expect(result.cancelled)
+        #expect(result.evidence == expectedEvidence)
+        #expect(result.indices.indices == expectedIndices.indices)
+        #expect(result.indices.operationCount == expectedIndices.operationCount)
+        #expect(result.state == expectedState)
+        #expect(result.actuals.map(\.startedAt) == expectedActuals.map(\.startedAt))
+        #expect(result.actuals.map(\.title) == expectedActuals.map(\.title))
+    }
+
     @Test func travelIndexSortPropagatesCancellationWithinBoundedWork() {
         let readings = [reading(0)]
         let travel = (0..<4_096).reversed().map { index in

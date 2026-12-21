@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeEnv } from "./fakes.mjs";
 import { exUnits, pickPlace, unitWithoutLocation } from "../src/expressway.js";
 
 // TGT1119A03: 포털에 위치가 없는 영업소를 카카오 장소 검색으로 채운다. 이름·좌표·키는 모두 가짜다.
@@ -25,7 +26,21 @@ function relay({ rows, kakao }) {
   return { fetcher, calls };
 }
 const fakeStore = () => { const map = new Map(); return { map, async get(k) { return map.get(k) ?? null; }, async put(k, v) { map.set(k, v); } }; };
-const env = (extra = {}) => ({ EX_API_KEY: "secret", KAKAO_REST_API_KEY: "kakao-secret", EX_PREFIX_UNITS: [], ...extra });
+const env = (extra = {}) => ({ ...makeEnv().env, EX_API_KEY: "secret", KAKAO_REST_API_KEY: "kakao-secret", EX_PREFIX_UNITS: [], ...extra });
+
+test("geo cache writes respect the global write budget without discarding the found location", async () => {
+  const { fetcher } = relay({
+    rows: [row("901", "가짜북", 10.1, 20.1), row("951", "가짜청", null, null)],
+    kakao: { "가짜청톨게이트": [place("가짜청톨게이트", TOLL, 37.5, 126.6)] },
+  });
+  const store = fakeStore();
+  const setup = env({ PLANS: store, KV_DAILY_WRITE_BUDGET: 1 });
+  const state = setup.USER_STATE.get(setup.USER_STATE.idFromName("global:writes"));
+  await state.fetch("https://user-state/countDaily", { method: "POST", body: JSON.stringify({ name: "writes", limit: 1, now: setup.NOW() }) });
+  const result = await (await exUnits(get(), setup, fetcher, null)).json();
+  assert.ok(result.units.find((unit) => unit.code === "951"));
+  assert.ok(!store.map.has("geo:951"));
+});
 
 test("a unit without a location is found through Kakao place search and added", async () => {
   const { fetcher, calls } = relay({

@@ -453,8 +453,8 @@ final class MapHomeLiveMapTests: XCTestCase {
         ])
         XCTAssertEqual(entries.map(\.mode), [.subway, .walking])
         XCTAssertEqual(entries[1].meters, 1_050, accuracy: 0.001)
-        XCTAssertEqual(MapHomeDayTravelSummary.distanceText(1_050), "1.1 km")
-        XCTAssertEqual(MapHomeDayTravelSummary.distanceText(420), "420 m")
+        XCTAssertEqual(AppRegion.current.distanceText(meters: 1_050), "1.1 km")
+        XCTAssertEqual(AppRegion.current.distanceText(meters: 420), "420 m")
     }
 
     private func photo(_ id: String, minute: Double, lat: Double, lon: Double, hidden: Bool = false) -> PhotoMoment {
@@ -1833,6 +1833,20 @@ final class MapHomeLiveGateTests: XCTestCase {
         XCTAssertGreaterThan(changes, 0)
         XCTAssertEqual(PhoneScreenActivityStore.snapshot().brightness, 0.5)
         XCTAssertTrue(PhoneScreenActivityStore.snapshot().isOn)
+    }
+
+    func testMissingScreenBrightnessPreservesLastObservation() throws {
+        let name = "ScreenActivityTest-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertEqual(PhoneScreenActivityStore.update(brightness: 0.42, isOn: true, defaults: defaults).brightness, 0.42)
+        let background = PhoneScreenActivityStore.update(brightness: nil, isOn: false, defaults: defaults)
+        XCTAssertEqual(background.brightness, 0.42)
+        XCTAssertFalse(background.isOn)
+        XCTAssertEqual(PhoneScreenActivityStore.snapshot(defaults: defaults), background)
+        let next = PhoneScreenActivityStore.update(brightness: 0.8, isOn: true, defaults: defaults)
+        XCTAssertEqual(next.brightness, 0.8)
+        XCTAssertTrue(next.isOn)
     }
 
     /// 다른 설정이 저장돼도 홈을 깨우지 않고, 같은 키가 밖에서 바뀌면 따라간다(PRF1202A01).

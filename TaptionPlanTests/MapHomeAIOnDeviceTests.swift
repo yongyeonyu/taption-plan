@@ -70,7 +70,7 @@ final class MapHomeAIOnDeviceTests: XCTestCase {
         let line = MapHomeAIOnDevice.movementSentence(movements, movingSeconds: 229 * 60, yesterday: true, language: .korean)
         XCTAssertTrue(line.hasPrefix("어제: 이동 시간 "), line)
         XCTAssertTrue(line.contains("49분"), line)
-        XCTAssertTrue(line.contains(MapHomeDayTravelSummary.distanceText(23_700)), line)
+        XCTAssertTrue(line.contains(AppRegion.current.distanceText(meters: 23_700)), line)
         XCTAssertEqual(MapHomeAIOnDevice.movementSentence([], movingSeconds: 0, yesterday: false, language: .korean), "오늘 이동 기록이 아직 없어요.")
     }
 

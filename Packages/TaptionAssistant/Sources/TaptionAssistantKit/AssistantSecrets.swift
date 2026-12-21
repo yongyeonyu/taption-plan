@@ -36,6 +36,7 @@ public final class AssistantKeychainSecrets: AssistantSecretStore {
         request[kSecReturnData as String] = true
         guard SecItemCopyMatching(request as CFDictionary, &item) == errSecSuccess,
               let data = item as? Data, let value = String(data: data, encoding: .utf8) else { return nil }
+        if slot != .search, !TripRelay.isValidKey(value) { return nil }
         return value
     }
 

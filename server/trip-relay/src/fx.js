@@ -32,7 +32,8 @@ export async function fxRoute(request, ctx) {
   }
   for (const back of [1, 2]) {
     const older = await ctx.kv.get(name(dayOf(ctx.now - back * 86_400_000)));
-    if (older) return json({ ...JSON.parse(older), stale: true }, 200);
+    if (!older) continue;
+    try { return json({ ...JSON.parse(older), stale: true }, 200); } catch {}
   }
   return json({ error: "unavailable" }, 503);
 }

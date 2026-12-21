@@ -196,12 +196,30 @@ struct AppShellView: View {
             lockWindow
         }
         .alert(
-            "확인해 주세요",
+            MapHomeLanguage.current.text("확인해 주세요", "Please check"),
             isPresented: userFacingErrorBinding
         ) {
-            Button("확인") { model.clearError() }
+            Button(MapHomeLanguage.current.text("확인", "OK")) { model.clearError() }
         } message: {
             userFacingErrorMessage
+        }
+        .overlay(alignment: .bottom) {
+            if let id = model.undoNoticeID, !model.isAppLocked, scenePhase == .active, !isInitialLaunchOverlayVisible {
+                HStack {
+                    Text(MapHomeLanguage.current.text("변경을 저장했어요", "Change saved"))
+                    Button(MapHomeLanguage.current.text("되돌리기", "Undo")) { model.undoOfferedEdit(id) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding(10)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                .padding(.bottom, 60)
+                .task(id: id) {
+                    do { try await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 12 : 5)) }
+                    catch { return }
+                    if model.undoNoticeID == id { model.undoNoticeID = nil }
+                }
+                .onDisappear { if model.undoNoticeID == id { model.undoNoticeID = nil } }
+            }
         }
         .overlay(alignment: .top) {
             floorCalibrationNotice

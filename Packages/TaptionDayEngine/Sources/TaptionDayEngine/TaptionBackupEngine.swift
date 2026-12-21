@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import TaptionPlanEngine
 import TaptionPlanStore
 import TaptionWatchSync
 import TaptionTransit
@@ -272,7 +271,7 @@ public actor TaptionBackupEngine {
 
     // MARK: 직렬화·환경
 
-    private func exclusive<T>(_ name: String, _ body: () async throws -> T) async throws -> T {
+    private func exclusive<T>(_ name: String, prepare: Bool = true, _ body: () async throws -> T) async throws -> T {
         if isBusy {
             await withCheckedContinuation { waiters.append($0) }
         } else {
@@ -283,7 +282,7 @@ public actor TaptionBackupEngine {
         try Task.checkCancellation()
         configuration.operationHook?(name, true)
         defer { keyCache = [:]; configuration.operationHook?(name, false) }
-        try await prepareEnvironment()
+        if prepare { try await prepareEnvironment() }
         return try await body()
     }
 
@@ -311,38 +310,42 @@ public actor TaptionBackupEngine {
     /// 비밀번호 없이는 월 이름·파일 크기만(`state == .locked`). 비밀번호를 주면 헤더 블록을 열어 행 수·마지막 시각 등을 채운다.
     /// 내려받지 않은 파일은 기다리지 않고 `.notDownloaded`로 올린 뒤 내려받기만 요청한다.
     public func listBackups(password: String? = nil) async throws -> [Listing] {
-        var listings: [Listing] = []
-        var unrecognized = 0
-        for info in try await destination.list() {
-            guard let scope = TaptionBackupScope(fileName: info.name) else {
-                unrecognized += 1
-                continue
-            }
-            var listing = Listing(info: info, scope: scope, state: .locked, header: nil)
-            if let password, !password.isEmpty {
-                if !info.isDownloaded {
-                    listing.state = .notDownloaded
-                    await destination.requestDownload(name: info.name)
-                    listings.append(listing)
+        try await exclusive("listBackups", prepare: false) {
+            var listings: [Listing] = []
+            var unrecognized = 0
+            for info in try await destination.list() {
+                try Task.checkCancellation()
+                guard let scope = TaptionBackupScope(fileName: info.name) else {
+                    unrecognized += 1
                     continue
                 }
-                do {
-                    let prefix = try await destination.fetchPrefix(
-                        name: info.name, length: TaptionBackupFileReader.headerPrefixBytes
-                    )
-                    listing.header = try openHeader(prefix: prefix, scope: scope, password: password).header
-                    listing.state = .ok
-                } catch TaptionBackupError.wrongPassword {
-                    listing.state = .wrongPassword
-                } catch {
-                    listing.state = .unreadable
+                var listing = Listing(info: info, scope: scope, state: .locked, header: nil)
+                if let password, !password.isEmpty {
+                    if !info.isDownloaded {
+                        listing.state = .notDownloaded
+                        await destination.requestDownload(name: info.name)
+                        listings.append(listing)
+                        continue
+                    }
+                    do {
+                        let prefix = try await destination.fetchPrefix(
+                            name: info.name, length: TaptionBackupFileReader.headerPrefixBytes
+                        )
+                        listing.header = try openHeader(prefix: prefix, scope: scope, password: password).header
+                        listing.state = .ok
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch TaptionBackupError.wrongPassword {
+                        listing.state = .wrongPassword
+                    } catch {
+                        listing.state = .unreadable
+                    }
                 }
+                listings.append(listing)
             }
-            listings.append(listing)
+            unrecognizedFileCount = unrecognized
+            return listings.sorted { $0.info.name < $1.info.name }
         }
-        keyCache = [:]
-        unrecognizedFileCount = unrecognized
-        return listings.sorted { $0.info.name < $1.info.name }
     }
 
     /// 지금 형식으로 열 수 없어 목록에서 뺀 파일 수: 이전 엔진 폴더의 파일과, 마지막 목록에서 이름이 규칙에 맞지 않은 파일.
@@ -545,7 +548,12 @@ public actor TaptionBackupEngine {
         try await verifyFile(at: temporary, header: header, key: key, mustContain: oldIndex)
 
         try await destination.replace(name: name, with: temporary)
-        let uploaded = try await destination.fetch(name: name)
+        let uploaded: URL
+        do {
+            uploaded = try await destination.fetch(name: name)
+        } catch {
+            throw TaptionBackupError.uploadedVerificationUnavailable
+        }
         do {
             let reopened = try openHeader(at: uploaded, scope: scope, password: password).header
             try TaptionBackupFileReader.verifyBodyChecksum(at: uploaded, header: reopened)
@@ -864,9 +872,12 @@ public actor TaptionBackupEngine {
             guard remaining != nil, let entry = TaptionBackupRowIdentity.entry(of: line) else { return }
             if entry.isReading {
                 remaining?.readings.remove(.init(entry.key))
-            } else if let old = remaining?.records[entry.key],
-                      let fields = try? TaptionBackupJSONLine.parse(line), let updated = fields[5].double, updated >= old {
-                remaining?.records[entry.key] = nil
+            } else if let old = remaining?.records[entry.key] {
+                let fields = try TaptionBackupJSONLine.parse(line)
+                let record = try Self.record(from: fields)
+                if record.updatedAt.timeIntervalSince1970 >= old {
+                    remaining?.records[entry.key] = nil
+                }
             }
         }
         if let remaining, !remaining.isEmpty {

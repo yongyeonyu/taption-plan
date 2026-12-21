@@ -28,6 +28,8 @@ public actor ShareRoomSession {
     var unreadable: [String: ShareUnreadableItem] = [:]
     var limits = ShareLimits.v1
     var status = ShareSessionStatus.idle
+    /// 재연결 중 반복 실패를 식별한다. 방·참여자·오류 본문을 남기지 않는다.
+    public private(set) var backgroundFailures = (probe: 0, hello: 0, renewal: 0)
     var held: Set<String> = []
     var rotating = false
     /// 다음 따라잡기는 처음부터 받아 로컬 사본을 통째로 맞춘다.
@@ -244,7 +246,11 @@ public actor ShareRoomSession {
             guard shouldRun else { return }
             setStatus(.live)
             if state.rev > rev || needsFullSync { try await catchUp() } else { emit(.caughtUp) }
-        } catch {}
+        } catch is CancellationError {
+            return
+        } catch {
+            backgroundFailures.probe &+= 1
+        }
     }
 
     private func handle(_ message: ShareSocketMessage) async {
@@ -259,7 +265,11 @@ public actor ShareRoomSession {
             absorbLocations(state)
             guard shouldRun else { return await client.disconnect() }
             setStatus(.live)
-            if state.rev > rev || needsFullSync { try? await catchUp() } else { emit(.caughtUp) }
+            if state.rev > rev || needsFullSync {
+                do { try await catchUp() }
+                catch is CancellationError { return }
+                catch { backgroundFailures.hello &+= 1 }
+            } else { emit(.caughtUp) }
         case .items(let event):
             applyAll(event.items)
             advance(to: event.rev, by: event.items.count)
@@ -610,7 +620,11 @@ public actor ShareRoomSession {
         } catch ShareError.server(let failure) where failure.code == .locked {
             held = [] // 임대가 끊긴 사이 남이 잡았다. 화면은 `locks` 알림으로 안다.
             dropMyLocks()
-        } catch {}
+        } catch is CancellationError {
+            return false
+        } catch {
+            backgroundFailures.renewal &+= 1
+        }
         return true
     }
 

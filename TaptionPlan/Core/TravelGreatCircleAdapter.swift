@@ -1,5 +1,5 @@
 import CoreLocation
-import TaptionPlanEngine
+import TaptionRouteEngine
 
 /// 여행 일정 선(TAU1110A01). 300km 넘는 구간(비행기)은 직선 대신 대권으로 그린다. 경도 180도를 넘으면 선을 나눈다.
 enum TravelGreatCircleAdapter {

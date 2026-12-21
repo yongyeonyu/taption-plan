@@ -1,6 +1,6 @@
 import XCTest
 @testable import TaptionPlan
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// FLT1119A01: 항공 알림 → 여행 일정 칸. 샘플은 전부 가짜(HONG/GILDONG·ABC123·0000-0000·example.com)다.

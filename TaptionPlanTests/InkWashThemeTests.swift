@@ -724,6 +724,18 @@ final class InkWashThemeTests: XCTestCase {
         XCTAssertEqual(second.map(\.endMinute), [7 * 60], "다음 날 아침 7시 현지 기상")
     }
 
+    func testTravelRailFallsBackToUTCForInvalidOffset() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 2)))
+        let item = TravelTripItem(tripID: "trip", itemID: "item", kind: "activity", title: "가상 일정",
+                                  start: day.addingTimeInterval(9 * 3_600), end: day.addingTimeInterval(10 * 3_600),
+                                  startOffsetSeconds: 100_000, endOffsetSeconds: -100_000, planID: nil)
+        let segment = try XCTUnwrap(TravelTripRail.segments([item], day: day, calendar: calendar).first)
+        XCTAssertEqual(segment.startMinute, 9 * 60)
+        XCTAssertEqual(segment.endMinute, 10 * 60)
+    }
+
     func testSettingsDecodeWithoutTripItems() throws {
         let data = try JSONEncoder().encode(AppFeatureSettings.defaults)
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])

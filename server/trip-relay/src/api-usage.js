@@ -4,6 +4,7 @@
 // - 응답에 키·토큰·사용자 식별자는 넣지 않는다. 키가 서버에 있는지는 `configured` 불리언뿐이다.
 // - 모르는 한도는 null로 둔다(추측 없음). D1이 없거나 표가 없으면 그 값만 null이고 나머지는 그대로 준다.
 // - Durable Object 읽기는 이 운영자 길에서만 한다. 요청 경로에는 「상류를 실제로 부를 때 1씩」만 더한다(캐시 적중은 세지 않는다).
+import { DAY_MS } from "./time-units.js";
 import { ROUTE_CODES } from "./ai-core.js";
 import { API_LIMITS, COUNTERS, DEVICE_APIS, counterFailsClosed, counterFor, counterLimit, counterResetZone } from "./api-limits.js";
 import { sameText, sha256Hex } from "./crypto.js";
@@ -12,7 +13,6 @@ import { chargeWrites, userState } from "./state.js";
 import { openSearchStore } from "./search-store.js";
 import { VOYAGE_DEFAULTS, readUsage, usageDay, voyageConfig } from "./voyage.js";
 
-const DAY_MS = 86_400_000;
 const NO_LIMIT = Number.MAX_SAFE_INTEGER; // 한도를 모르는 카운터는 막지 않고 세기만 한다
 
 // MARK: 세기

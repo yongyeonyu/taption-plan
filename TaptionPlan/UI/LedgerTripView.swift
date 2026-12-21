@@ -282,21 +282,21 @@ struct LedgerTripRow: View {
                 .frame(width: 24).foregroundStyle(Color.tpAccent)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title).lineLimit(1)
+                Text(entry.title).font(TaptionListText.title).lineLimit(1)
                 if entry.transfer == nil, let local = clock?.localTime(at: entry.occurredAt, itemID: entry.tripItemID) {
-                    Text(language.text("현지 ", "Local ") + local).font(.taptionStyle(.caption))
+                    Text(language.text("현지 ", "Local ") + local).font(TaptionListText.detail)
                 }
-                Text(detail).font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
+                Text(detail).font(TaptionListText.detail).foregroundStyle(Color.tpSecondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                    .fontWeight(TaptionWeight.emphasis).monospacedDigit()
+                    .font(.tp(TaptionType.bodyStrong, TaptionWeight.emphasis)).monospacedDigit()
                     .foregroundStyle(entry.kind == .expense ? Color.tpInk : Color.tpPositive)
                 if entry.kind == .expense, entry.transfer == nil, entry.canceledAt == nil,
                    entry.currency.uppercased() != "KRW", entry.amountKRW == nil {
                     Text(language.text("환율 없음", "No rate"))
-                        .font(.taptionStyle(.caption2))
+                        .font(TaptionListText.detail)
                         .foregroundStyle(Color.tpDanger)
                 }
             }

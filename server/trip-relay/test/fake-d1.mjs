@@ -14,13 +14,23 @@ export class FakeD1 {
     const stmt = this.db.prepare(sql);
     const isWrite = /^\s*(INSERT|UPDATE|DELETE)/i.test(sql);
     return {
-      bind: (...args) => ({
-        first: async () => stmt.get(...args) ?? null,
-        all: async () => ({ results: stmt.all(...args) }),
-        run: async () => { if (isWrite) this.writes++; const info = stmt.run(...args); return { success: true, meta: { changes: Number(info?.changes ?? 0) } }; },
-      }),
+      bind: (...args) => {
+        const run = () => { if (isWrite) this.writes++; const info = stmt.run(...args); return { success: true, meta: { changes: Number(info?.changes ?? 0) } }; };
+        return { first: async () => stmt.get(...args) ?? null, all: async () => ({ results: stmt.all(...args) }),
+          run: async () => run(), batchRun: () => isWrite ? run() : { success: true, results: stmt.all(...args), meta: { changes: 0 } } };
+      },
     };
   }
-  async batch(statements) { for (const statement of statements) await statement.run(); return []; }
+  async batch(statements) {
+    this.db.exec("SAVEPOINT fake_batch");
+    try {
+      const results = statements.map((statement) => statement.batchRun());
+      this.db.exec("RELEASE fake_batch");
+      return results;
+    } catch (error) {
+      this.db.exec("ROLLBACK TO fake_batch; RELEASE fake_batch");
+      throw error;
+    }
+  }
   rows() { return this.db.prepare("SELECT key, value, expires_at FROM kv_entries ORDER BY key").all(); }
 }

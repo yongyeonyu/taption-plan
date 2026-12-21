@@ -1,5 +1,6 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
+import TaptionClassifierEngine
 import TaptionPlanStore
 import TaptionWatchSync
 import TaptionTransit

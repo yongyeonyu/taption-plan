@@ -307,10 +307,6 @@ enum MapHomeDayTravelSummary {
             .map { MapHomeDayTravelDistanceEntry(mode: $0.key, meters: $0.value) }
             .sorted { $0.meters != $1.meters ? $0.meters > $1.meters : $0.mode.rawValue < $1.mode.rawValue }
     }
-
-    static func distanceText(_ meters: Double) -> String {
-        AppRegion.current.distanceText(meters: meters)
-    }
 }
 
 extension TravelMode {

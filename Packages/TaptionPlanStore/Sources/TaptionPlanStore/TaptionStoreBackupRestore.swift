@@ -83,26 +83,15 @@ extension TaptionStoreV2 {
     }
 
     private static func stagedRow(_ statement: OpaquePointer, offset: Int32, width: Int) -> TaptionReadingRowCodec.Row {
-        let values = (3..<(width - 1)).map { stagedValue(statement, offset + Int32($0)) }
+        let values = (3..<(width - 1)).map { value(statement, offset + Int32($0)) }
         var id = ""
-        if case .blob(let data) = stagedValue(statement, offset) { id = TaptionReadingRowCodec.uuidString(from: data) ?? "" }
+        if case .blob(let data) = value(statement, offset) { id = TaptionReadingRowCodec.uuidString(from: data) ?? "" }
         var extra: String?
-        if case .text(let text) = stagedValue(statement, offset + Int32(width - 1)) { extra = text }
+        if case .text(let text) = value(statement, offset + Int32(width - 1)) { extra = text }
         return TaptionReadingRowCodec.Row(
             id: id, timestamp: sqlite3_column_double(statement, offset + 1),
             day: Int(sqlite3_column_int64(statement, offset + 2)), values: values, extra: extra
         )
-    }
-
-    private static func stagedValue(_ statement: OpaquePointer, _ column: Int32) -> TaptionReadingRowCodec.Value {
-        switch sqlite3_column_type(statement, column) {
-        case SQLITE_INTEGER: .int(sqlite3_column_int64(statement, column))
-        case SQLITE_FLOAT: .real(sqlite3_column_double(statement, column))
-        case SQLITE_TEXT: .text(String(cString: sqlite3_column_text(statement, column)))
-        case SQLITE_BLOB:
-            .blob(Data(bytes: sqlite3_column_blob(statement, column), count: Int(sqlite3_column_bytes(statement, column))))
-        default: .null
-        }
     }
 
     /// 준비 파일은 이 저장소와 같은 달력으로 썼으므로 저장 형태를 그대로 옮긴다. 새로 들어간 행 수를 돌려준다.

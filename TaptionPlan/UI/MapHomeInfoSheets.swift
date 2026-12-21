@@ -590,7 +590,7 @@ struct MapHomeDaySummarySheet: View {
                         .font(.tp(15, .semibold))
                         .foregroundStyle(Color.tpInk)
                     Spacer()
-                    Text(MapHomeDayTravelSummary.distanceText(entry.meters))
+                    Text(AppRegion.current.distanceText(meters: entry.meters))
                         .font(.tp(14, TaptionWeight.heading))
                         .monospacedDigit()
                         .foregroundStyle(Color.tpInk)

@@ -98,7 +98,7 @@ struct MapHomeDailyCardContent {
             },
             workText: work.map(MapHomeAlarmPolicy.hoursText),
             steps: steps,
-            distanceText: distance > 0 ? MapHomeDayTravelSummary.distanceText(distance) : nil,
+            distanceText: distance > 0 ? AppRegion.current.distanceText(meters: distance) : nil,
             categories: categories,
             totalText: language.text(
                 isObservedToEnd ? "관측 \(MapHomeAlarmPolicy.hoursText(total))" : "관측 \(MapHomeAlarmPolicy.hoursText(total)) · 나머지는 미확인",

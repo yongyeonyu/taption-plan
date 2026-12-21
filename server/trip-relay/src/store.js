@@ -2,6 +2,7 @@
 // ctx = { kv, store: 암호화 KV, state: 주인 DO, ring, auth, master: 주인 해시, now: 밀리초, legacy: DO의 이전 표시 }
 // SEC1110A02: 하루 기록 이름은 `act:<주인>:<HMAC(날짜)>`이고 날짜 목록은 DO가 잠근 채 가진다(KV list를 쓰지 않는다).
 // 명령 큐와 24시간 한도는 DO가 가진다. 여행 계획·명령 결과·추가 칸(goals·trips·placeBook)은 KV에 잠가 둔다.
+import { DAY_MS } from "./time-units.js";
 import { publish } from "./realtime.js";
 import { noteExternalTask } from "./ai-learning.js";
 import { registry } from "./actions.js";
@@ -12,13 +13,12 @@ import { LIMITS, chargeWrites } from "./state.js";
 import { ACTIVITY_EXTRAS, QUEUE_LIMIT, cleanCommand, commandReason, isActivityUpload, isAnswerList, cleanAnswers, isAppState, cleanAppState, isCommand, isCommandResults, isDate, isPolishList, isTaskResult, isTaskUpload, isTripPlan, cleanTaskOutcome, typedCommandValue } from "./validate.js";
 
 const DAY = 24 * 60 * 60;
-const DAY_MS = DAY * 1000;
 export const PLAN_TTL_SECONDS = 3 * DAY;
 export const QUEUE_TTL_SECONDS = 7 * DAY;
 // 주인 이름마다 24시간 동안 받은 명령 100개까지(CLN1110A01, 대표 지시 2026-11-14로 30 → 100). 세는 곳은 DO다.
-export const DAILY_COMMAND_LIMIT = 100;
+export const DAILY_COMMAND_LIMIT = LIMITS.commandsPerDay;
 // 말풍선은 따로 24시간 48개(BUB1110A01). 명령 한도에 세지 않는다.
-export const DAILY_BUBBLE_LIMIT = 48;
+export const DAILY_BUBBLE_LIMIT = LIMITS.bubblesPerDay;
 
 const planName = (ctx) => "plan:" + ctx.master;
 const dayPrefix = (ctx) => `act:${ctx.master}:`;
@@ -220,7 +220,7 @@ export async function deleteAppState(ctx) {
 // 글·맥락·결과는 Worker가 봉인해 넘긴다. 예전 KV 문서(`tasks:<주인>`)는 처음 닿을 때 한 번 옮긴다.
 const tasksName = (ctx) => "tasks:" + ctx.master;
 export const TASKS_TTL_SECONDS = 7 * DAY;
-export const TASK_CLAIM_MS = 30 * 60_000;
+export const TASK_CLAIM_MS = LIMITS.taskClaimMs;
 const taskAad = (ctx, id) => `task|${ctx.master}|${id}`;
 const sealTask = async (ctx, id, body) => sealJson(await ctx.ring.dek(), taskAad(ctx, id), body);
 const tasksReply = (tasks) => (tasks.length ? json({ format: "bokki-tasks", version: 1, tasks }) : json(null, 204));
@@ -375,38 +375,41 @@ const MIGRATE_DAYS_PER_REQUEST = 10;
 export async function ensureDays(ctx) {
   if (ctx.legacy.days || (!ctx.ring.owner && ctx.legacy.daysScopedTried)) return true;
   if (!(await ctx.state.call("claim", { name: "days", now: ctx.now })).ok) return false;
-  const prefix = dayPrefix(ctx);
-  const nowSeconds = Math.floor(ctx.now / 1000);
-  const indexed = new Set((await ctx.state.call("listDays")).days.map((d) => d.name));
-  const index = [];
-  let blocked = false;
-  let more = false;
-  for (const { name, expiration } of await listNames(ctx.kv, prefix)) {
-    const left = expiration ? expiration - nowSeconds : 7 * DAY;
-    if (left < 60 || indexed.has(name)) continue;
-    if (index.length >= MIGRATE_DAYS_PER_REQUEST) { more = true; break; }
-    const suffix = name.slice(prefix.length);
-    const text = await ctx.store.get(name, { reseal: false });
-    if (text === null) { if (!ctx.ring.owner) blocked = true; continue; }
-    const day = parse(text, null);
-    if (isDate(suffix)) {
-      const target = await dayName(ctx, suffix);
-      // 새 이름이 목록에 있으면 그것이 더 새롭다.
-      if (!indexed.has(target)) {
-        await ctx.store.put(target, text, { expirationTtl: left });
-        index.push({ name: target, date: await sealDate(ctx, target, suffix), exp: ctx.now + left * 1000 });
+  try {
+    const prefix = dayPrefix(ctx);
+    const nowSeconds = Math.floor(ctx.now / 1000);
+    const indexed = new Set((await ctx.state.call("listDays")).days.map((d) => d.name));
+    const index = [];
+    let blocked = false;
+    let more = false;
+    for (const { name, expiration } of await listNames(ctx.kv, prefix)) {
+      const left = expiration ? expiration - nowSeconds : 7 * DAY;
+      if (left < 60 || indexed.has(name)) continue;
+      if (index.length >= MIGRATE_DAYS_PER_REQUEST) { more = true; break; }
+      const suffix = name.slice(prefix.length);
+      const text = await ctx.store.get(name, { reseal: false });
+      if (text === null) { if (!ctx.ring.owner) blocked = true; continue; }
+      const day = parse(text, null);
+      if (isDate(suffix)) {
+        const target = await dayName(ctx, suffix);
+        // 새 이름이 목록에 있으면 그것이 더 새롭다.
+        if (!indexed.has(target)) {
+          await ctx.store.put(target, text, { expirationTtl: left });
+          index.push({ name: target, date: await sealDate(ctx, target, suffix), exp: ctx.now + left * 1000 });
+        }
+        await ctx.kv.delete(name);
+      } else if (isDate(day?.date)) {
+        index.push({ name, date: await sealDate(ctx, name, day.date), exp: ctx.now + left * 1000 });
       }
-      await ctx.kv.delete(name);
-    } else if (isDate(day?.date)) {
-      index.push({ name, date: await sealDate(ctx, name, day.date), exp: ctx.now + left * 1000 });
     }
+    if (index.length) await ctx.state.call("putDays", { days: index, now: ctx.now });
+    const flags = more ? {} : blocked ? { daysScopedTried: true } : { days: true };
+    if (!more) await ctx.state.call("markLegacy", flags);
+    Object.assign(ctx.legacy, flags);
+    return true;
+  } finally {
+    await ctx.state.call("release", { name: "days", at: ctx.now });
   }
-  if (index.length) await ctx.state.call("putDays", { days: index, now: ctx.now });
-  const flags = more ? {} : blocked ? { daysScopedTried: true } : { days: true };
-  if (!more) await ctx.state.call("markLegacy", flags);
-  Object.assign(ctx.legacy, flags);
-  await ctx.state.call("release", { name: "days" });
-  return true;
 }
 
 // 저장된 날 [{name, date}] 날짜순. 만료된 이름표는 정리한다.
@@ -675,9 +678,12 @@ export async function endConversation(ctx) {
 
 // 지워도 24시간 받은 수는 남긴다. 그래야 앱이 큐를 비울 때마다 한도가 풀리지 않는다.
 export async function deleteCommands(ctx, ids) {
+  const maxIDs = LIMITS.queue + LIMITS.bubbleQueue;
+  const requested = ids ? ids.split(",", maxIDs + 1) : null;
+  if (requested && requested.length > maxIDs) return json({ error: "too_many_ids" }, 422);
   await ensureQueue(ctx);
   // 예전에 받은 id는 앞뒤 공백이 있을 수 있어 그대로와 다듬은 것을 모두 지운다(N10).
-  const list = ids ? [...new Set(ids.split(",").flatMap((id) => [id, id.trim()]).filter(Boolean))] : null;
+  const list = requested ? [...new Set(requested.flatMap((id) => [id, id.trim()]).filter(Boolean))] : null;
   const tags = list ? await Promise.all(list.map((id) => commandTag(ctx, id))) : null;
   await ctx.state.call("removeQueue", { tags });
   return json(null, 204);

@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 공유로 받은 글(카카오톡 메시지 등)에서 일정 하나를 기기 안에서 읽는다(FLT1119A01 확장).

@@ -2,6 +2,26 @@ import CoreLocation
 import Foundation
 import OSLog
 import TaptionPlanCore
+import UIKit
+
+/// 앱이 실제로 표시되는 창의 화면. 창이 없는 백그라운드에서는 값을 추정하지 않는다.
+@MainActor
+enum AppWindowScreen {
+    static var currentScene: UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .filter { $0.session.role == .windowApplication }
+        let active = scenes.filter { $0.activationState == .foregroundActive }
+        let foreground = active.isEmpty ? scenes.filter { $0.activationState == .foregroundInactive } : active
+        return foreground.first { $0.windows.contains(where: \.isKeyWindow) } ?? foreground.first
+    }
+
+    static var brightness: Double? { currentScene.map { Double($0.screen.brightness) } }
+
+    static var viewportWidth: CGFloat? {
+        guard let scene = currentScene else { return nil }
+        return scene.windows.first(where: \.isKeyWindow)?.bounds.width ?? scene.screen.bounds.width
+    }
+}
 
 struct PhoneScreenSnapshot: Codable, Hashable, Sendable {
     var brightness: Double
@@ -19,11 +39,15 @@ enum PhoneScreenActivityStore {
     private static let brightnessKey = "TaptionPlan.screenBrightness"
     private static let isOnKey = "TaptionPlan.screenIsOn"
 
-    static func update(brightness: Double, isOn: Bool, defaults: UserDefaults = .standard) {
+    @discardableResult
+    static func update(brightness: Double?, isOn: Bool, defaults: UserDefaults = .standard) -> PhoneScreenSnapshot {
         // 값이 같으면 쓰지 않는다. 위치마다 쓰면 `@AppStorage`를 가진 화면(홈)이 그때마다 다시 그려졌다(LGS1115A01).
-        let value = min(1, max(0, brightness))
-        if defaults.object(forKey: brightnessKey) as? Double != value { defaults.set(value, forKey: brightnessKey) }
+        let previous = defaults.object(forKey: brightnessKey) as? Double
+        let value = brightness.map { min(1, max(0, $0)) }
+        // 표시 창이 없으면 마지막으로 실제 읽은 밝기를 유지하고 화면 상태만 반영한다.
+        if let value, previous != value { defaults.set(value, forKey: brightnessKey) }
         if defaults.object(forKey: isOnKey) as? Bool != isOn { defaults.set(isOn, forKey: isOnKey) }
+        return PhoneScreenSnapshot(brightness: value ?? previous ?? 0, isOn: isOn)
     }
 
     static func snapshot(defaults: UserDefaults = .standard) -> PhoneScreenSnapshot {

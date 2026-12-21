@@ -68,10 +68,10 @@ struct AssistantProviderRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text(provider.title(language)).font(.taptionStyle(.subheadline, weight: .medium))
+                Text(provider.title(language)).font(TaptionListText.title)
                 if let badge = provider.planBadge(language) {
                     Text(badge)
-                        .font(.taptionStyle(.caption2, weight: .bold))
+                        .font(TaptionListText.detail)
                         .foregroundStyle(provider.isFreePlan ? Color.green : Color.tpWarning)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -79,7 +79,7 @@ struct AssistantProviderRow: View {
                 }
                 Spacer(minLength: 0)
                 Text(isConnected ? language.text("연결됨", "Connected") : language.text("안 됨", "Not connected"))
-                    .font(.taptionStyle(.caption)).foregroundStyle(isConnected ? Color.green : Color.tpSecondary)
+                    .font(TaptionListText.detail).foregroundStyle(isConnected ? Color.green : Color.tpSecondary)
             }
             HStack {
                 if provider.appStoreURL != nil {

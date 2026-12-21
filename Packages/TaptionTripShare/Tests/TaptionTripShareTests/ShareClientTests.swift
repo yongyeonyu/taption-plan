@@ -227,5 +227,11 @@ final class ShareClientTests: XCTestCase {
         XCTAssertEqual(URLSessionShareTransport.url(base: local, path: "/share/rooms", query: [], socket: true)?.absoluteString, "ws://localhost:8787/share/rooms")
         XCTAssertEqual(URLSessionShareTransport.shareError(URLError(.notConnectedToInternet)), .offline)
         XCTAssertEqual(URLSessionShareTransport.shareError(URLError(.badServerResponse)), .transport)
+        for error in [CancellationError() as any Error, URLError(.cancelled)] {
+            XCTAssertThrowsError(try URLSessionShareTransport.propagateCancellation(error)) {
+                XCTAssertTrue($0 is CancellationError)
+            }
+        }
+        XCTAssertNoThrow(try URLSessionShareTransport.propagateCancellation(URLError(.timedOut)))
     }
 }

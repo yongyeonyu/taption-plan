@@ -22,7 +22,7 @@ extension MapHomeView {
 
     var mapSearchWidth: CGFloat {
         MapHomeSearchLayoutMath.searchWidth(
-            viewportWidth: MapHomeWideLayoutPolicy.searchViewportWidth(mapViewportSize.width > 0 ? mapViewportSize.width : UIScreen.main.bounds.width),
+            viewportWidth: MapHomeWideLayoutPolicy.searchViewportWidth(mapViewportSize.width > 0 ? mapViewportSize.width : AppWindowScreen.viewportWidth ?? 0),
             horizontalInset: Layout.horizontalInset,
             trailingControlCount: 1
         )

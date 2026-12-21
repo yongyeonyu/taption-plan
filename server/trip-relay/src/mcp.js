@@ -6,13 +6,13 @@
 import { changes } from "./realtime.js";
 import { registry } from "./actions.js";
 import { deleteRules, putRules, readRules, setRuleEnabled } from "./rules.js";
-import { json, readBody, writeAllowed } from "./http.js";
+import { json, readBody, RELAY_VERSION, writeAllowed } from "./http.js";
 import { allows } from "./keys.js";
 import { TASK_READ_ONLY_HINT, claimTasks, endConversation, finishTask, queueCommand, searchRecords, readActivity, readAnswers, readAppStateLight, readPolish, readResults, readSummary, readSync, readTrip, readTripCompare, readTrips, savePlan } from "./store.js";
 import { ACTIONS, ANSWER_STATUSES, APPROVAL_NAMES, CATEGORY_ICONS, PLACE_KINDS, DISPLAY_OPTIONS, EXPENSE_CATEGORIES, LANGUAGES, MAP_STYLES, PAYMENT_RULE_KINDS, REVIEW_DECISIONS, RECORD_VIEWS, SCREENS, SETTING_NAMES, TASK_KINDS, TASK_STATUSES, THEMES, TRAVEL_MODES, TRIP_STATUSES } from "./validate.js";
 
 export const PROTOCOL_VERSION = "2025-06-18";
-const SERVER_INFO = { name: "taption-plan", title: "Taption Plan", version: "3.1.0" };
+const SERVER_INFO = { name: "taption-plan", title: "Taption Plan", version: RELAY_VERSION };
 export const INSTRUCTIONS = "Reads the user's Taption Plan day records and sends edits back. Edits are queued and applied as undoable user "
   + "corrections the next time the app opens; raw sensor data and automatic records are never deleted. Call get_activity first "
   + "to learn record, memo, plan, goal, trip item and sleep ids. At most 100 edits per 24 hours; an edit that would change more than "
@@ -663,6 +663,7 @@ export async function mcpRoute(request, ctx) {
   const body = await readBody(request);
   if (body.error) {
     if (body.error.status === 400) return json(rpcError(null, -32700, "Parse error"), 400);
+    if (body.error.status === 413) return json(rpcError(null, -32600, "Request too large"), 413);
     return body.error;
   }
   // 2025-06-18은 일괄(batch) 요청을 쓰지 않는다.

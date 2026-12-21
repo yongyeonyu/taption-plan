@@ -27,7 +27,12 @@ enum PaymentAlertSources {
 
     static func isMessenger(_ raw: String) -> Bool {
         let name = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return messengerExact.contains(name) || messengerWords.contains(where: name.contains)
+        return isKakaoTalk(name) || messengerExact.contains(name) || messengerWords.contains(where: name.contains)
+    }
+
+    static func isKakaoTalk(_ raw: String?) -> Bool {
+        let name = raw?.lowercased().filter { !$0.isWhitespace } ?? ""
+        return name.contains("카카오톡") || name.contains("kakaotalk") || name == "com.kakao.talk"
     }
 
     /// AI 알림 분석을 켤 수 있는 출처인가: 문자와 메신저 앱은 아니다.
@@ -208,7 +213,7 @@ struct PaymentAlertSourcesView: View {
                         Button {
                             PaymentAlertSources.removeSkipWord(word)
                             skipWords = PaymentAlertSources.skipWords()
-                        } label: { Image(systemName: "minus.circle.fill").foregroundStyle(Color.red) }
+                        } label: { Image(systemName: "minus.circle.fill").foregroundStyle(Color.tpDanger) }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(language.text("\(word) 지우기", "Remove \(word)"))
                     }

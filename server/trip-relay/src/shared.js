@@ -2,6 +2,7 @@
 // 동의한 사용자의 기기에서 AI가 만든 규칙 가운데 누구에게나 통할 것을 「후보」로 모은다. 설계는 `docs/AI_SERVER_PLAN.md`.
 // 묶음과 후보는 Durable Object 인스턴스 하나(`shared:rules`)에 둔다. 후보에는 누가 올렸는지 적지 않는다.
 // 묶음은 운영자 Mac의 Ed25519 키로 서명하고 서버는 공개 키로 확인만 한다(서버가 뚫려도 규칙을 바꿔 내보낼 수 없다).
+import { DAY_MS } from "./time-units.js";
 import { fromBase64, sameText, sha256Hex } from "./crypto.js";
 import { json, readBody, tooMany } from "./http.js";
 import { RULE_ENGINE, cleanRule, safePattern } from "./rules.js";
@@ -12,7 +13,6 @@ export const SHARED_TYPES = ["payment_text", "text_ignore", "receipt_hint", "mer
 /** 기기에서 올릴 수 있는 종류. 앱별 스위치는 사용자가 고른 값이라 올리지 않고 운영자가 직접 쓴다. */
 export const CANDIDATE_TYPES = ["payment_text", "text_ignore", "receipt_hint", "merchant_category"];
 export const SHARED_LIMITS = { payloadBytes: 100_000, rules: 400, perRequest: 20, perDay: 40, candidates: 2_000, candidateDays: 90, sent: 1_000, minDevices: 2 };
-const DAY_MS = 86_400_000;
 const FORMAT = "bokki-shared-rules";
 const sharedState = (env) => userState(env, "shared:rules");
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);

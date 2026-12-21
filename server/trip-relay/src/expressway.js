@@ -8,6 +8,8 @@
 //   시간대 할인 칸(odn1·odn2)은 넘기지 않는다: 앱이 정상요금에 자기 할인 규칙(LedgerTollDiscount)을 한 번만 적용한다.
 //   이름 변수(dprtrTolofNm 등)는 부분 일치라 쓰지 않고 코드로만 묻는다.
 import { json } from "./http.js";
+import { USER_AGENT, text, cached, keep, methodOnlyGet, upstreamFailed } from "./transport-http.js";
+import { chargeWrites } from "./state.js";
 import { PREFIX_UNITS } from "./ex-unit-prefix.js";
 
 const EX_BASE = "https://data.ex.co.kr/openapi/";
@@ -20,7 +22,6 @@ const FARE_TTL = 86_400;
 // 이 이름은 우리 캐시 열쇠일 뿐 실제로 부르지 않는다. 키·사용자 값이 들어가지 않는다.
 const CACHE_ORIGIN = "https://ex-cache.invalid";
 // 포털 방화벽이 도구 기본 User-Agent를 400으로 막아, 일반 앱 값을 보낸다.
-const USER_AGENT = "Mozilla/5.0 (compatible; TaptionTripRelay/1.0)";
 
 // 위치 없는 영업소를 카카오 장소 검색으로 채운다(TGT1119A03). 한 번 목록을 만들 때 부르는 검색 수를 제한한다.
 const KAKAO_PLACE_URL = "https://dapi.kakao.com/v2/local/search/keyword.json";
@@ -34,22 +35,9 @@ const UNIT_WORD = /(톨게이트|요금소|영업소|IC|JC|나들목|분기점)$
 const UNIT_PLACE = /(톨게이트|요금소|영업소|IC|JC|나들목|분기점|고속도로|교통)/i;
 
 const missingKey = () => json({ error: "ex_key_missing", message: "EX_API_KEY is not set on the relay" }, 503);
-const upstreamFailed = () => json({ error: "upstream_failed" }, 502);
-const text = (value) => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "");
 
 function reply(body, ttl) {
   return json(body, 200, { "cache-control": `private, max-age=${ttl}` });
-}
-
-async function cached(cache, key) {
-  if (!cache) return null;
-  try { return (await cache.match(key)) ?? null; } catch { return null; }
-}
-
-async function keep(cache, key, body, ttl) {
-  if (!cache) return;
-  const copy = new Response(JSON.stringify(body), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `max-age=${ttl}` } });
-  try { await cache.put(key, copy); } catch { /* 캐시가 없어도 응답은 준다 */ }
 }
 
 // 상류 한 쪽. 실패·예외의 원문(서버 키가 섞일 수 있음)은 돌려주거나 던지지 않는다.
@@ -101,6 +89,14 @@ async function searchPlace(fetcher, key, query) {
 }
 
 // 이름 하나의 좌표. 저장소에 있으면 거기서, 없으면 카카오에 묻는다(검색 한도 안에서). 못 물었으면 undefined(다음에 다시).
+async function keepGeo(env, name, value, ttl) {
+  if (!env.PLANS) return;
+  try {
+    const charge = await chargeWrites(env, null, 1, env.NOW?.() ?? Date.now());
+    if (charge.ok) await env.PLANS.put(name, JSON.stringify(value), { expirationTtl: ttl });
+  } catch { /* 다음에 다시 */ }
+}
+
 async function locate(unit, env, fetcher, budget) {
   const limit = geoCalls(env);
   const store = env.PLANS, cacheName = `geo:${unit.code}`;
@@ -120,15 +116,13 @@ async function locate(unit, env, fetcher, budget) {
     asked = true;
     const found = pickPlace(documents, unit.name);
     if (found) {
-      if (store) { try { await store.put(cacheName, JSON.stringify(found), { expirationTtl: GEO_TTL }); } catch { /* 다음에 다시 */ } }
+      await keepGeo(env, cacheName, found, GEO_TTL);
       return found;
     }
   }
-  if (store) { try { await store.put(cacheName, JSON.stringify({ none: 1 }), { expirationTtl: GEO_MISS_TTL }); } catch { /* 다음에 다시 */ } }
+  await keepGeo(env, cacheName, { none: 1 }, GEO_MISS_TTL);
   return null;
 }
-
-const methodOnlyGet = (request) => (request.method === "GET" ? null : json({ error: "method_not_allowed" }, 405));
 
 export async function exUnits(request, env, fetcher = fetch, cache = globalThis.caches?.default) {
   const refused = methodOnlyGet(request);

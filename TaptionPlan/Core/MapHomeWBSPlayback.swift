@@ -1,5 +1,6 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
+import TaptionRouteEngine
 /// 재생 배속·줌 계산 패키지(PKG1212A03). 앱 모듈 전체에 보이게 여기서 한 번만 다시 내보낸다.
 @_exported import TaptionMapHomeKit
 

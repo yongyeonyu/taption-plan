@@ -2421,7 +2421,7 @@ final class TimeScaleTests: XCTestCase {
             48,
             accuracy: 0.001
         )
-        XCTAssertEqual(MapHomeWeatherRailLayout.itemHeight, 22.4, accuracy: 0.001)
+        XCTAssertEqual(MapHomeWeatherRailLayout.itemHeight, 32, accuracy: 0.001)
         XCTAssertEqual(MapHomeWeatherRailLayout.scaled(13), 10.4, accuracy: 0.001)
     }
 

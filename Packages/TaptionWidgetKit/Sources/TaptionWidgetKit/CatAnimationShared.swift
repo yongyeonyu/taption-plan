@@ -1,4 +1,5 @@
 import SwiftUI
+import TaptionPlanStore
 
 /// One animation source for the iPhone preview, iPhone/Watch widgets, and the
 /// Watch app.  The renderer is deliberately stateless: the caller supplies a
@@ -348,7 +349,7 @@ public struct TaptionCatAnimationView: View {
             .scaleEffect(x: pose.facesLeft ? -1 : 1, y: 1)
             .offset(x: available * progress, y: bounce)
         }
-        .accessibilityLabel("고양이 애니메이션")
+        .accessibilityLabel(MapHomeLanguage.current.text("고양이 애니메이션", "Cat animation"))
     }
 
     public init(

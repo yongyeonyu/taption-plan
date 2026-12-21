@@ -1,6 +1,5 @@
 import XCTest
 @testable import TaptionPlan
-import TaptionPlanEngine
 import TaptionPlanStore
 
 /// FLT1119A01: 출발 전 브리핑 알림 계획(출발 전날 저녁 8시·4시간 전·지연 즉시).

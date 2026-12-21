@@ -1,6 +1,6 @@
 import XCTest
 @testable import TaptionPlan
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// FLT1119A01: 여행 부가 예약(eSIM·숙소·면세점) → 준비물 카드. 샘플은 전부 가짜다.

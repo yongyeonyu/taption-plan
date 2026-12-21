@@ -107,6 +107,19 @@ test("a daily limit of 2,000 samples per owner returns 429, and another owner is
   assert.equal((await handle(post(payload([sample()])), env)).status, 201, "24시간 뒤에는 다시 올릴 수 있다");
 });
 
+test("parallel classifier batches near the daily limit cannot overrun it", async () => {
+  const { env, clock } = await fresh();
+  await handle(post(payload([sample()])), env);
+  const hash = env.RELAY_DB.db.prepare("SELECT owner FROM misclass_samples").get().owner;
+  const insert = env.RELAY_DB.db.prepare("INSERT INTO misclass_samples (id, owner, received_at, rule_version, body) VALUES (?, ?, ?, 'r', '{}')");
+  for (let i = 0; i < CLASSIFIER_LIMITS.perDay - 3; i++) insert.run(`filler-${i}`, hash, clock.now);
+  const replies = await Promise.all([1, 2].map(() => handle(post(payload([sample(), sample()])), env)));
+  assert.deepEqual(replies.map((reply) => reply.status).sort(), [201, 429]);
+  const applied = replies.find((reply) => reply.status === 201);
+  assert.equal((await applied.json()).accepted, 2);
+  assert.equal(count(env), CLASSIFIER_LIMITS.perDay);
+});
+
 test("samples older than one year are deleted when anyone uploads", async () => {
   const { env, clock } = await fresh();
   await handle(post(payload([sample()])), env);

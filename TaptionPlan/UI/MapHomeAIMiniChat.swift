@@ -603,7 +603,8 @@ struct MapHomeAIMiniChat: View {
     private func send() {
         let text = trimmed(input)
         guard !text.isEmpty, !isSending else { return }
-        if Self.visitPreview && AssistantRecordQueryEngine.visitKeyword(text) == nil { return }
+        let periodReply = visit?.periodReply(to: text)
+        if Self.visitPreview && periodReply == nil && AssistantRecordQueryEngine.visitKeyword(text) == nil { return }
         if dictation.isListening { dictation.stop() }
         // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
         let voice = fromVoice
@@ -628,7 +629,11 @@ struct MapHomeAIMiniChat: View {
             return
         }
 
-        if let connection = selectedConnection {
+        if let periodReply, selectedConnection == nil || Self.visitPreview {
+            say(periodReply)
+            return
+        }
+        if let connection = selectedConnection, !Self.visitPreview {
             visit = nil
             handOff(text, to: connection)
             return

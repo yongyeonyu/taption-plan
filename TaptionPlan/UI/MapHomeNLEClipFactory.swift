@@ -556,7 +556,7 @@ enum MapHomeNLESensorEvidence {
         lines.append(t("모션 ", "Motion ") + reading.motion.rawValue + " (" + reading.motionConfidence.rawValue + ")")
         if let steps = reading.stepCount { lines.append(t("걸음 ", "Steps ") + steps.formatted()) }
         if let meters = reading.walkingRunningDistanceMeters {
-            lines.append(t("걷고 뛴 거리 ", "Walk/run distance ") + MapHomeDayTravelSummary.distanceText(meters))
+            lines.append(t("걷고 뛴 거리 ", "Walk/run distance ") + AppRegion.current.distanceText(meters: meters))
         }
         if let pace = reading.currentPaceSecondsPerMeter, pace > 0, pace.isFinite {
             let region = AppRegion.current

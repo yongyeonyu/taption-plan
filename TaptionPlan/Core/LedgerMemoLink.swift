@@ -34,18 +34,34 @@ extension LedgerBook {
             if let existing { await delete(existing.id) }
             return nil
         }
-        var value = existing ?? LedgerEntry(occurredAt: occurredAt, amount: found.amount, title: found.title, source: source)
-        let amountChanged = value.amount != found.amount || value.currency != found.currency
+        let category = found.kind == .income
+            ? (found.title.contains("월급") || found.title.contains("급여") ? LedgerCategory.salary : .other)
+            : LedgerCategory.guess(found.title)
+        let proposed = LedgerEntry.MemoSourceSnapshot(
+            occurredAt: occurredAt, amount: found.amount, currency: found.currency,
+            kind: found.kind, title: found.title, category: category
+        )
+        var value = existing ?? LedgerEntry(
+            occurredAt: occurredAt, amount: found.amount, currency: found.currency,
+            kind: found.kind, category: category, title: found.title, source: source
+        )
         value.memoID = id
-        value.occurredAt = occurredAt
-        value.amount = found.amount
-        value.currency = found.currency
-        value.kind = found.kind
-        if existing == nil || value.title != found.title {
-            value.title = found.title
-            value.category = found.kind == .income ? (found.title.contains("월급") || found.title.contains("급여") ? .salary : .other) : LedgerCategory.guess(found.title)
+        if let previous = value.memoSourceSnapshot {
+            // 사용자가 장부에서 직접 바꾸지 않은 칸만 새 메모 값으로 따라간다.
+            if value.occurredAt == previous.occurredAt { value.occurredAt = proposed.occurredAt }
+            if value.amount == previous.amount, value.currency == previous.currency,
+               value.amount != proposed.amount || value.currency != proposed.currency {
+                value.amount = proposed.amount
+                value.currency = proposed.currency
+                value.amountKRW = nil
+            }
+            if value.kind == previous.kind { value.kind = proposed.kind }
+            if value.title == previous.title { value.title = proposed.title }
+            if value.category == previous.category { value.category = proposed.category }
         }
-        if amountChanged || existing == nil { value.amountKRW = nil }
+        // 옛 장부는 직전 메모 값을 모르므로 기존 장부를 보존하고 앞으로의 비교 기준만 남긴다.
+        value.memoSourceSnapshot = proposed
+        if value == existing { return value }
         return await save(value)
     }
 

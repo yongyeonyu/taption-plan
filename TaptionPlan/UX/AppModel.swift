@@ -147,6 +147,7 @@ final class AppModel {
     }
     @ObservationIgnored var snapshotRevision: UInt64 = 0
     var canUndo = false
+    var undoNoticeID: UUID?
     var canRedo = false
     @ObservationIgnored var userEditUndoHistory: [AppModelHistoryItem] = []
     @ObservationIgnored var userEditRedoHistory: [AppModelHistoryItem] = []

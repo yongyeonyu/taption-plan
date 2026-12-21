@@ -2239,23 +2239,53 @@ final class TaptionPlanVisitUITests: XCTestCase {
 
     @MainActor
     func testThreeVisitDates() throws {
+        continueAfterFailure = false
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         app.launchArguments = ["-visitChatPreview"]
         app.launchWithoutPrompts()
-        let send = app.buttons["보내기"]
+        let send = app.buttons["보내기"].firstMatch
         XCTAssertTrue(send.waitForExistence(timeout: 30))
         send.tap()
         let year = Calendar.current.component(.year, from: .now) - 1
-        let answer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "3일간")).firstMatch
-        XCTAssertTrue(answer.waitForExistence(timeout: 10))
-        for day in [13, 12, 11] {
-            let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "가람 시험관", "\(year)-12-\(day)")).firstMatch
-            XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let period = "\(year)년 12월 11일부터 \(year)년 12월 13일까지 3일간 「가람」 방문 기록이 있어요."
+        let answers = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", period))
+        XCTAssertTrue(answers.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(answers.count, 1)
+
+        func checkCards() {
+            for day in [13, 12, 11] {
+                let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "가람 시험관", "\(year)-12-\(day)")).firstMatch
+                XCTAssertTrue(card.waitForExistence(timeout: 10))
+            }
         }
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.lifetime = .keepAlways
-        shot.name = "visit-cards"
-        add(shot)
+        func attachCards(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.lifetime = .keepAlways
+            shot.name = name
+            add(shot)
+        }
+        checkCards()
+        attachCards("visit-cards")
+
+        let followUp = "나 가람에 언제 갔어"
+        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(followUp)
+        XCTAssertEqual(field.value as? String, followUp)
+        XCTAssertTrue(send.isEnabled)
+        send.tap()
+        XCTAssertTrue(app.staticTexts[followUp].waitForExistence(timeout: 10))
+        XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 15), "재질문에도 새 응답이 같은 3일 방문 기간을 안내한다")
+        XCTAssertEqual(answers.count, 2)
+        checkCards()
+        attachCards("visit-follow-up-cards")
+
+        field.tap()
+        field.typeText("그때가 언제였지?")
+        send.tap()
+        let range = "가람 · \(year)-12-11 ~ \(year)-12-13"
+        XCTAssertTrue(app.staticTexts[range].waitForExistence(timeout: 10))
     }
 }
 #endif

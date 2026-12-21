@@ -1,5 +1,4 @@
 import Foundation
-import TaptionPlanEngine
 import TaptionPlanStore
 import TaptionWatchSync
 import TaptionTransit
@@ -251,6 +250,16 @@ extension TaptionBackupError {
             return AppLanguagePreference.text(
                 "iCloud Drive를 사용할 수 없습니다. iCloud 로그인과 설정의 iCloud Drive를 확인해 주세요.",
                 "iCloud Drive is unavailable. Check that you are signed in to iCloud and iCloud Drive is on."
+            )
+        case .uploadedVerificationUnavailable:
+            return AppLanguagePreference.text(
+                "파일을 교체했지만 다시 내려받아 확인하지 못했습니다. 잠시 뒤 백업을 다시 시도해 주세요.",
+                "The backup file was replaced, but it could not be downloaded for verification. Try backing up again shortly."
+            )
+        case .rowTooLarge:
+            return AppLanguagePreference.text(
+                "백업 가능한 크기를 넘는 기록이 있어 이 파일을 올리지 못했습니다.",
+                "A record exceeds the backup size limit, so this file could not be uploaded."
             )
         case .verificationFailed:
             return AppLanguagePreference.text(

@@ -105,6 +105,13 @@ public actor TaptionPlanV3Store {
         outboxItems: [TaptionPlanV3OutboxItem],
         restoreSessionID: UUID? = nil
     ) throws -> Set<TaptionPlanRawEventIdentifier> {
+        // 원본과 아웃박스는 한 번에 확정한다. 상한을 넘으면 쓰기 잠금을 잡기 전에 거절한다.
+        guard events.count <= 4_096 else { throw TaptionPlanV3StoreError.rawBatchTooLarge }
+        var remaining = 64 * 1_024 * 1_024
+        for event in events {
+            guard event.payload.count <= remaining else { throw TaptionPlanV3StoreError.rawBatchTooLarge }
+            remaining -= event.payload.count
+        }
         try validate(events)
         try validate(outboxItems)
         guard !events.isEmpty || !outboxItems.isEmpty else { return [] }
@@ -144,22 +151,47 @@ public actor TaptionPlanV3Store {
     }
 
     public func finishRestoreSession(_ sessionID: UUID, committed: Bool) throws {
-        let changedDays = try withTransaction { () throws -> Set<TaptionPlanDayKey> in
+        let (changedDays, corruptedCount) = try withTransaction { () throws -> (Set<TaptionPlanDayKey>, Int) in
             var changed: Set<TaptionPlanDayKey> = []
-            if !committed {
+            var corrupted = 0
+            if committed {
+                let clear = try prepare("DELETE FROM raw_restore_receipts WHERE device=? AND session=?;")
+                defer { sqlite3_finalize(clear) }
+                try bind(device.rawValue, to: clear, at: 1)
+                try bind(sessionID.uuidString, to: clear, at: 2)
+                guard try step(clear) == SQLITE_DONE else { throw lastError() }
+            } else {
+                var afterRowID: Int64?
                 while true {
-                    let page = try prepare("SELECT event FROM raw_restore_receipts WHERE device=? AND session=? LIMIT 256;")
-                    var events: [TaptionPlanRawEvent] = []
+                    let page = try prepare("""
+                        SELECT rowid,domain,id,event FROM raw_restore_receipts
+                        WHERE device=? AND session=? AND (? = 0 OR rowid > ?)
+                        ORDER BY rowid LIMIT 256;
+                        """)
+                    var receipts: [(rowID: Int64, event: TaptionPlanRawEvent)] = []
+                    var sawReceipt = false
                     do {
                         defer { sqlite3_finalize(page) }
                         try bind(device.rawValue, to: page, at: 1)
                         try bind(sessionID.uuidString, to: page, at: 2)
+                        try bind(Int64(afterRowID == nil ? 0 : 1), to: page, at: 3)
+                        try bind(afterRowID ?? 0, to: page, at: 4)
                         while try step(page) == SQLITE_ROW {
-                            events.append(try JSONDecoder().decode(TaptionPlanRawEvent.self, from: readData(page, at: 0)))
+                            sawReceipt = true
+                            let rowID = sqlite3_column_int64(page, 0)
+                            afterRowID = rowID
+                            guard let domain = sqlite3_column_text(page, 1).map({ String(cString: $0) }),
+                                  let id = sqlite3_column_text(page, 2).map({ String(cString: $0) }),
+                                  let event = try? JSONDecoder().decode(TaptionPlanRawEvent.self, from: readData(page, at: 3)),
+                                  event.device == device, event.domain == domain, event.id == id else {
+                                corrupted += 1
+                                continue
+                            }
+                            receipts.append((rowID, event))
                         }
                     }
-                    if events.isEmpty { break }
-                    for event in events {
+                    if !sawReceipt { break }
+                    for (rowID, event) in receipts {
                         let lookup = try prepare("SELECT device,day_key,timestamp,sequence,id,domain,provenance,payload FROM raw_events WHERE device=? AND domain=? AND id=?;")
                         defer { sqlite3_finalize(lookup) }
                         try bind(device.rawValue, to: lookup, at: 1)
@@ -174,26 +206,22 @@ public actor TaptionPlanV3Store {
                             guard try step(delete) == SQLITE_DONE else { throw lastError() }
                             changed.insert(event.day)
                         }
-                        let receipt = try prepare("DELETE FROM raw_restore_receipts WHERE device=? AND session=? AND domain=? AND id=?;")
+                        let receipt = try prepare("DELETE FROM raw_restore_receipts WHERE rowid=?;")
                         defer { sqlite3_finalize(receipt) }
-                        try bind(device.rawValue, to: receipt, at: 1)
-                        try bind(sessionID.uuidString, to: receipt, at: 2)
-                        try bind(event.domain, to: receipt, at: 3)
-                        try bind(event.id, to: receipt, at: 4)
+                        try bind(rowID, to: receipt, at: 1)
                         guard try step(receipt) == SQLITE_DONE else { throw lastError() }
                     }
                 }
             }
-            let clear = try prepare("DELETE FROM raw_restore_receipts WHERE device=? AND session=?;")
-            defer { sqlite3_finalize(clear) }
-            try bind(device.rawValue, to: clear, at: 1)
-            try bind(sessionID.uuidString, to: clear, at: 2)
-            guard try step(clear) == SQLITE_DONE else { throw lastError() }
             try removePersistedRawDigests(for: changed)
-            return changed
+            return (changed, corrupted)
         }
         if !changedDays.isEmpty { rawEventRevision &+= 1 }
         for day in changedDays { removeCachedRawDigest(for: day) }
+        // 정상 영수증의 롤백은 확정하고, 손상된 영수증과 해당 원본은 보존한다.
+        if corruptedCount > 0 {
+            throw TaptionPlanV3StoreError.databaseCorrupt(message: "\(corruptedCount) damaged restore receipts retained")
+        }
     }
 
     public func pendingOutboxItems(
@@ -413,6 +441,7 @@ public actor TaptionPlanV3Store {
         )
     }
 
+    /// 이 기기의 행만 지운다. migration_markers는 기기별 자료가 아니라 DB 전체의 스키마 이전 기록이다.
     public func deleteAllData() throws {
         guard let database else { throw lastError() }
         var deletedRawEvents = false

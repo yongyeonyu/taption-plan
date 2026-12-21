@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { handle } from "../src/index.js";
 import { RULE_TYPES, cleanRule, patternRisk, safePattern } from "../src/rules.js";
+import { LIMITS } from "../src/state.js";
 import { makeEnv } from "./fakes.mjs";
 
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures/rules.json", import.meta.url), "utf8"));
@@ -18,11 +19,11 @@ const mcp = (env, key, name, args = {}) => send(env, "/mcp", "POST", { jsonrpc: 
 
 async function setup() {
   const { env } = makeEnv();
-  const master = randomKey(), writer = randomKey(), reader = randomKey();
+  const master = randomKey(), writer = randomKey(), reader = randomKey(), secondWriter = randomKey();
   assert.equal((await send(env, "/register", "POST", {}, master)).status, 201);
   assert.equal((await send(env, "/pin", "POST", { pin: PIN }, master)).status, 200);
-  assert.equal((await send(env, "/keys", "POST", { keys: [{ token: writer, scope: "write", expiresAt: null }, { token: reader, scope: "read", expiresAt: null }], pin: PIN }, master)).status, 201);
-  return { env, master, writer, reader };
+  assert.equal((await send(env, "/keys", "POST", { keys: [{ token: writer, scope: "write", expiresAt: null }, { token: reader, scope: "read", expiresAt: null }, { token: secondWriter, scope: "write", expiresAt: null }], pin: PIN }, master)).status, 201);
+  return { env, master, writer, reader, secondWriter };
 }
 const cafe = { type: "merchant_category", match: { contains: ["빵집"] }, result: { category: "cafe" } };
 
@@ -92,6 +93,65 @@ test("rules: the user's edits win — disable survives a re-save, a deleted id i
   assert.deepEqual(overwrite.refused, ["u-1"]);
   listed = await (await send(env, "/rules", "GET", undefined, master)).json();
   assert.deepEqual(listed.rules.map((r) => [r.id, r.source.by, r.match.word]), [["u-1", "user", "광고"]]);
+});
+
+test("rules strictVersion: parallel operations with the same base commit only once", async () => {
+  const { env, master } = await setup();
+  const put = (id) => ({ op: "put", rule: { id, type: "skip_word", match: { word: "가짜 단어" } } });
+  const missingVersion = await send(env, "/rules/ops", "POST", { strictVersion: true, ops: [put("missing")] }, master);
+  assert.equal(missingVersion.status, 422);
+  const replies = await Promise.all(["strict-a", "strict-b"].map((id) => send(env, "/rules/ops", "POST", { strictVersion: true, baseVersion: 0, ops: [put(id)] }, master)));
+  assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 409]);
+  assert.deepEqual(await replies.find((reply) => reply.status === 409).json(), { error: "stale_version", version: 1 });
+  const listed = await (await send(env, "/rules", "GET", undefined, master)).json();
+  assert.equal(listed.rules.length, 1);
+  assert.equal(listed.version, 1);
+  const retried = await send(env, "/rules/ops", "POST", { strictVersion: true, baseVersion: listed.version, ops: [put("strict-retry")] }, master);
+  assert.deepEqual(await retried.json(), { ok: true, version: 2, stale: false });
+  const legacy = await send(env, "/rules/ops", "POST", { baseVersion: 0, ops: [put("legacy")] }, master);
+  assert.deepEqual(await legacy.json(), { ok: true, version: 3, stale: true });
+});
+
+test("rules ops: exceeding the rule cap leaves earlier operations and version untouched", async () => {
+  const { env, master } = await setup();
+  const put = (id) => ({ op: "put", rule: { id, type: "skip_word", match: { word: "가짜 단어" } } });
+  const existing = Array.from({ length: LIMITS.rules - 1 }, (_, i) => put(`seed-${i}`));
+  let version = 0;
+  for (let offset = 0; offset < existing.length; offset += 50) {
+    const response = await send(env, "/rules/ops", "POST", { strictVersion: true, baseVersion: version, ops: existing.slice(offset, offset + 50) }, master);
+    assert.equal(response.status, 200);
+    version = (await response.json()).version;
+  }
+  const refused = await send(env, "/rules/ops", "POST", {
+    baseVersion: version, strictVersion: true,
+    ops: [{ op: "disable", id: "seed-0" }, put("new-a"), put("new-b")],
+  }, master);
+  assert.equal(refused.status, 409);
+  assert.deepEqual(await refused.json(), { error: "too_many_rules" });
+  const listed = await (await send(env, "/rules", "GET", undefined, master)).json();
+  assert.equal(listed.version, version);
+  assert.equal(listed.rules.length, LIMITS.rules - 1);
+  assert.equal(listed.rules.find((rule) => rule.id === "seed-0").enabled, true);
+  assert.ok(!listed.rules.some((rule) => rule.id.startsWith("new-")));
+  const fits = await send(env, "/rules/ops", "POST", { strictVersion: true, baseVersion: version, ops: [{ op: "delete", id: "seed-0" }, put("new-a"), put("new-b")] }, master);
+  assert.equal(fits.status, 200);
+  const final = await (await send(env, "/rules", "GET", undefined, master)).json();
+  assert.equal(final.rules.length, LIMITS.rules);
+  assert.equal(final.version, version + 1);
+});
+
+test("rules: another writer cannot replace, delete or toggle an AI-owned rule", async () => {
+  const { env, master, writer, secondWriter } = await setup();
+  const { ids: [id] } = await (await send(env, "/rules", "POST", { rules: [cafe] }, writer)).json();
+  const overwrite = await (await send(env, "/rules", "POST", { rules: [{ ...cafe, id }] }, secondWriter)).json();
+  assert.deepEqual(overwrite.refused, [id]);
+  const removed = await (await send(env, `/rules?ids=${id}`, "DELETE", undefined, secondWriter)).json();
+  assert.equal(removed.removed, 0);
+  const toggled = await (await mcp(env, secondWriter, "set_rule_enabled", { id, enabled: false })).json();
+  assert.equal(toggled.result.isError ?? false, true);
+  const listed = await (await send(env, "/rules", "GET", undefined, master)).json();
+  assert.ok(listed.rules[0].enabled);
+  assert.equal((await (await send(env, `/rules?ids=${id}`, "DELETE", undefined, writer)).json()).removed, 1);
 });
 
 test("rules: the app acks the version it applied and what it skipped; MCP tools", async () => {

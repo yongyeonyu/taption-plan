@@ -101,6 +101,25 @@ test("setup link: master creates, anyone with the code reads up to 3 times, then
   assert.equal((await send(env, "/setup", "POST", { text: "" }, master)).status, 422);
 });
 
+test("setup link: parallel reads reveal the setup text at most three times", async () => {
+  const { env, master } = await setup();
+  const text = "parallel setup";
+  const { code } = await (await send(env, "/setup", "POST", { text }, master)).json();
+  const replies = await Promise.all(Array.from({ length: 8 }, () => handle(new Request(`${ORIGIN}/s/${code}`), env)));
+  assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 200, 200, 404, 404, 404, 404, 404]);
+  assert.equal((await Promise.all(replies.map((reply) => reply.text()))).filter((body) => body === text).length, 3);
+});
+
+test("command deletion rejects more ids than the combined queues can hold", async () => {
+  const { env, master } = await setup();
+  const max = 148;
+  const ids = Array.from({ length: max }, (_, i) => `command-${i}`);
+  assert.equal((await send(env, `/command?ids=${ids.join(",")}`, "DELETE", undefined, master)).status, 204);
+  const tooMany = await send(env, `/command?ids=${[...ids, "extra"].join(",")}`, "DELETE", undefined, master);
+  assert.equal(tooMany.status, 422);
+  assert.equal((await tooMany.json()).error, "too_many_ids");
+});
+
 // BUB1110A02: 말풍선 kind. routine은 시간대가 있어야 하고, event는 하루짜리라 시간대가 없어도 된다.
 test("setBubble kind: routine needs a window, event may omit it, other kinds are refused", async () => {
   const { env, ai } = await setup();
@@ -173,6 +192,18 @@ test("fx: fetched once a day, cached, stale fallback", async () => {
 const answers = (items) => ({ format: "bokki-answers", version: 1, answers: items });
 const mcpCall = async (env, key, name, args = {}) =>
   (await (await send(env, "/mcp", "POST", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, key)).json()).result;
+
+test("fx: corrupt yesterday's cache falls back to the valid preceding day", async () => {
+  const { env, clock } = makeEnv({ FETCH: async () => new Response("x", { status: 500 }) });
+  const key = randomKey();
+  await send(env, "/register", "POST", { purpose: "search" }, key);
+  const day = (back) => new Date(clock.now - back * 86_400_000).toISOString().slice(0, 10);
+  await env.PLANS.put(`fx:${day(1)}`, "{");
+  await env.PLANS.put(`fx:${day(2)}`, JSON.stringify({ base: "EUR", rates: { KRW: 1500 } }));
+  const reply = await send(env, "/fx", "GET", undefined, key);
+  assert.equal(reply.status, 200);
+  assert.equal((await reply.json()).rates.KRW, 1500);
+});
 
 test("askUser: 2-4 distinct options, a question, optional multiSelect; read keys cannot ask", async () => {
   const { env, master, ai } = await setup();

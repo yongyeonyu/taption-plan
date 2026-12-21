@@ -78,6 +78,7 @@ public struct URLSessionShareTransport: ShareTransport {
             }
             return ShareHTTPResponse(status: http.statusCode, headers: headers, body: data)
         } catch {
+            try Self.propagateCancellation(error)
             throw Self.shareError(error)
         }
     }
@@ -103,6 +104,12 @@ public struct URLSessionShareTransport: ShareTransport {
         return parts.url
     }
 
+    static func propagateCancellation(_ error: any Error) throws {
+        if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+            throw CancellationError()
+        }
+    }
+
     static func shareError(_ error: any Error) -> ShareError {
         if let error = error as? ShareError { return error }
         guard let code = (error as? URLError)?.code else { return .transport }
@@ -123,13 +130,17 @@ final class URLSessionShareSocket: ShareSocket {
     init(task: URLSessionWebSocketTask) { self.task = task }
 
     func send(_ text: String) async throws {
-        do { try await task.send(.string(text)) } catch { throw ShareError.transport }
+        do { try await task.send(.string(text)) } catch {
+            try URLSessionShareTransport.propagateCancellation(error)
+            throw ShareError.transport
+        }
     }
 
     func receive() async throws -> String {
         while true {
             let message: URLSessionWebSocketTask.Message
             do { message = try await task.receive() } catch {
+                try URLSessionShareTransport.propagateCancellation(error)
                 // 서버가 닫았으면 닫힘 코드가 있고, 신호가 끊겼으면 없다(-1 → 1006으로 본다).
                 let code = task.closeCode.rawValue
                 throw ShareSocketClosed(code: code > 0 ? code : 1006)

@@ -83,7 +83,7 @@ public enum LedgerMessageRules: Sendable {
                 amount: value, currency: found["currency"].map { $0.uppercased() }.flatMap { $0.count == 3 ? $0 : nil } ?? "KRW",
                 merchant: merchant.flatMap { $0.isEmpty ? nil : String($0.prefix(40)) }, card: rule.name,
                 // 지출 규칙이 「승인취소」 문자에 맞으면 취소로 읽는다. 지출로 한 건 더 들어가지 않게(RVW1124A02).
-                occurredAt: date(found, now: now, calendar: calendar), isCancel: rule.kind == .expense && text.contains("취소")
+                occurredAt: date(found, now: now, calendar: calendar), isCancel: rule.kind == .expense && LedgerMessageParser.isCancellation(text)
             )
             return .draft(draft, income: rule.kind == .income)
         }
@@ -110,13 +110,8 @@ public enum LedgerMessageRules: Sendable {
         guard let month = found["month"].flatMap(Int.init), let day = found["day"].flatMap(Int.init),
               let hour = found["hour"].flatMap(Int.init), let minute = found["minute"].flatMap(Int.init),
               (1...12).contains(month), (1...31).contains(day), (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
-        var parts = DateComponents(year: calendar.component(.year, from: now), month: month, day: day, hour: hour, minute: minute)
-        guard var value = calendar.date(from: parts) else { return nil }
-        if value > now.addingTimeInterval(86_400) {
-            parts.year = (parts.year ?? 0) - 1
-            value = calendar.date(from: parts) ?? value
-        }
-        return value
+        let parts = DateComponents(year: calendar.component(.year, from: now), month: month, day: day, hour: hour, minute: minute)
+        return LedgerMessageParser.paymentDate(parts, inferYear: true, now: now, calendar: calendar)
     }
 
     static func save(_ list: [Rule], _ defaults: UserDefaults) {

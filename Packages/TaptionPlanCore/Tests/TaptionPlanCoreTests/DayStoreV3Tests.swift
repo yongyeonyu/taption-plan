@@ -19,6 +19,59 @@ private actor ConcurrentOpenBarrier {
 }
 
 final class DayStoreV3Tests: XCTestCase {
+    func testSQLiteByteCountRejectsInt32OverflowBeforeBinding() throws {
+        XCTAssertEqual(try TaptionPlanV3Store.sqliteByteCount(0), 0)
+        XCTAssertEqual(try TaptionPlanV3Store.sqliteByteCount(Int(Int32.max)), Int32.max)
+        XCTAssertThrowsError(try TaptionPlanV3Store.sqliteByteCount(Int(Int32.max) + 1)) {
+            XCTAssertEqual($0 as? TaptionPlanV3StoreError, .integerOverflow)
+        }
+    }
+
+    func testCorruptedRestoreReceiptRetainsItsOriginalAndRollsBackOtherRows() async throws {
+        let url = temporaryURL()
+        defer { removeDatabase(at: url) }
+        let day = TaptionPlanDayKey(year: 2026, month: 9, day: 30)
+        let bad = event(day: day, id: "bad-receipt", timestamp: 10)
+        let good = event(day: day, id: "good-receipt", timestamp: 20)
+        let session = UUID()
+        do {
+            let store = try TaptionPlanV3Store(url: url, device: .iPhone)
+            try await store.appendRawEvents([bad, good], outboxItems: [], restoreSessionID: session)
+        }
+        var database: OpaquePointer?
+        XCTAssertEqual(sqlite3_open_v2(url.path, &database, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil), SQLITE_OK)
+        let db = try XCTUnwrap(database)
+        XCTAssertEqual(sqlite3_exec(db, "UPDATE raw_restore_receipts SET event=X'00' WHERE id='bad-receipt';", nil, nil, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_close(db), SQLITE_OK)
+        let restored = try TaptionPlanV3Store(url: url, device: .iPhone)
+        for _ in 0..<2 {
+            do {
+                try await restored.finishRestoreSession(session, committed: false)
+                XCTFail("손상된 복원 영수증을 보고하지 않았다")
+            } catch {
+                XCTAssertEqual(error as? TaptionPlanV3StoreError, .databaseCorrupt(message: "1 damaged restore receipts retained"))
+            }
+            let remaining = try await restored.rawEvents(for: day)
+            XCTAssertEqual(remaining, [bad])
+        }
+    }
+
+    func testOversizedRawBatchFailsBeforeWriting() async throws {
+        let url = temporaryURL()
+        defer { removeDatabase(at: url) }
+        let store = try TaptionPlanV3Store(url: url, device: .iPhone)
+        let day = TaptionPlanDayKey(year: 2026, month: 10, day: 1)
+        let row = event(day: day, id: "test", timestamp: 10)
+        do {
+            try await store.appendRawEvents(Array(repeating: row, count: 4_097))
+            XCTFail("상한 초과")
+        } catch let error as TaptionPlanV3StoreError {
+            XCTAssertEqual(error, .rawBatchTooLarge)
+        }
+        let days = try await store.allDays()
+        XCTAssertTrue(days.isEmpty)
+    }
+
     func testRestoreReceiptReopenRollbackAndCommitPreserveOriginals() async throws {
         let url = temporaryURL()
         defer { removeDatabase(at: url) }

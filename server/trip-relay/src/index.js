@@ -85,6 +85,7 @@ export async function kakaoKeyword(request, env, fetcher = fetch, category = fal
   let upstream, text;
   try {
     upstream = await fetcher(target, { headers: { authorization: `KakaoAK ${env.KAKAO_REST_API_KEY}` } });
+    if (!upstream.ok) return json({ error: "upstream", status: upstream.status }, 502);
     text = await upstream.text();
   } catch { return json({ error: "upstream_failed" }, 502); }
   return new Response(text, {
@@ -224,9 +225,16 @@ async function googlePhoto(env, fetcher, query, spot) {
   return json({ documents: [{ image: picture.photoUri, site: (typeof author === "string" && author.trim() ? author.trim().slice(0, 40) + " · " : "") + "Google" }] }, 200);
 }
 
+async function chargeSearchIP(ctx, request) {
+  const state = await ipState(ctx.env, request);
+  const result = await state.call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+  if (result.ok) ctx.chargedSearchIP = state;
+  return result;
+}
+
 async function photoRoute(request, ctx) {
   if (request.method === "GET") {
-    const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+    const perIp = await chargeSearchIP(ctx, request);
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
   // API1124A01: 구글 Places·TourAPI는 상류를 부를 때마다 서버 전체 하루 수를 센다(다른 출처는 세지 않는다).
@@ -330,7 +338,7 @@ export async function seoulBusProxy(request, env, fetcher = fetch) {
 
 async function tagoRoute(request, ctx) {
   if (busMethodAllowed(request, new URL(request.url)) && ctx.env.TAGO_SERVICE_KEY) {
-    const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+    const perIp = await chargeSearchIP(ctx, request);
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
   const meter = meteredFetch(ctx); // API1124A01: `global:tago`(한도 없으면 세기만)
@@ -342,7 +350,7 @@ async function tagoRoute(request, ctx) {
 // 고속도로 영업소·통행료(TGT1118A01). 버스 중계와 같은 검색 범위·하루 한도를 쓴다. 좌표는 받지 않는다.
 async function expresswayRoute(request, ctx) {
   if (request.method === "GET" && ctx.env.EX_API_KEY) {
-    const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+    const perIp = await chargeSearchIP(ctx, request);
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
   const meter = meteredFetch(ctx); // API1124A01: `global:ex`(캐시가 맞으면 상류를 안 불러 세지 않는다). 좌표 보정의 카카오 호출은 `global:kakao`.
@@ -354,7 +362,7 @@ async function expresswayRoute(request, ctx) {
 // 기차·고속/시외버스 시각표(TRN1120A01 D-2·D-7). 항공과 같은 자리·같은 IP 한도이고, 상류 호출은 종류마다 서버 전체 하루 예산으로 센다.
 async function ridesRoute(request, ctx) {
   if (request.method === "GET") {
-    const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+    const perIp = await chargeSearchIP(ctx, request);
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
   const isTrain = new URL(request.url).pathname.startsWith("/trains/");
@@ -368,7 +376,7 @@ async function ridesRoute(request, ctx) {
 // 서버 전체 하루 예산(`FLIGHT_DAILY_CALLS`, 기본 400)을 센다. 캐시가 맞으면 세지 않는다. 사용자 값은 받지 않는다.
 async function flightsRoute(request, ctx) {
   if (request.method === "GET") {
-    const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+    const perIp = await chargeSearchIP(ctx, request);
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
   const charge = () => userState(ctx.env, "global:flights").call("countDaily", { name: "flights", limit: dailyBudget(ctx.env), now: ctx.now });
@@ -398,7 +406,7 @@ async function kakaoRoute(request, ctx) {
   // 길찾기(KDR1118A01)는 좌표를 본문으로 받으려고 POST다. 하루 한도는 같은 칸을 센다.
   const counted = request.method === "GET" || (request.method === "POST" && path === "/kakao/directions");
   if (counted && ctx.env.KAKAO_REST_API_KEY) {
-    const perIp = await (await ipState(ctx.env, request)).call("countDaily", { name: "kakao", limit: LIMITS.kakaoPerIpDay, now: ctx.now, expire: true });
+    const perIp = await chargeSearchIP(ctx, request);
     if (!perIp.ok) return tooMany("kakao_daily_limit", perIp.retryAfter);
   }
   // API1124A01: IP·키 한도 옆에, 상류를 실제로 부를 때 서버 전체 하루 수(`global:kakao`)도 센다.
@@ -717,8 +725,9 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
   if (!entry) return json({ error: "method_not_allowed" }, 405);
   const [need, run, part] = entry;
   const state = userState(env, auth.master);
+  const search = url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/trains/") || url.pathname.startsWith("/buses/") || url.pathname.startsWith("/search/");
   const admission = await state.call("admit", {
-    now, registration: auth.kind === "master", entry: auth.entry, adopt: await adoptInfo(auth), kakao: url.pathname.startsWith("/kakao/") || url.pathname.startsWith("/tago/") || url.pathname.startsWith("/seoul/") || url.pathname.startsWith("/ex/") || url.pathname.startsWith("/flights/") || url.pathname.startsWith("/trains/") || url.pathname.startsWith("/buses/") || url.pathname.startsWith("/search/"),
+    now, registration: auth.kind === "master", entry: auth.entry, adopt: await adoptInfo(auth), kakao: search,
     client: auth.kind === "master" ? clientInfo(request.headers.get("x-bokki-client")) : undefined,
   });
   if (!admission.ok) {
@@ -727,13 +736,19 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
     return unauthorized(url, admission.error === "unregistered" ? "unregistered" : "unauthorized", true);
   }
   if (admission.purpose === "search") auth.scope = "search";
-  if (!allows(auth.scope, need)) return json({ error: "forbidden", scope: auth.scope }, 403);
+  if (!allows(auth.scope, need)) {
+    if (search) await state.call("refundKakao", { now });
+    return json({ error: "forbidden", scope: auth.scope }, 403);
+  }
   const ring = keyring(auth);
   const ctx = { env, kv: env.PLANS, store: vault(env.PLANS, ring, now), state, auth, ring, master: auth.master, now, legacy: admission.legacy };
   // QTA1124A01 4-1: 외부 AI 연결(AI 연결 키·OAuth 토큰 — /mcp·/mcp/<연결 키>·REST 모두)은 Pro·베타만. 키 검증(401) 뒤, 도구·라우트 실행 앞.
   if (auth.kind !== "master") {
     const access = await aiCore.externalAiAccess(ctx);
-    if (!access.ok) return access.response();
+    if (!access.ok) {
+      if (search) await state.call("refundKakao", { now });
+      return access.response();
+    }
   }
   if (auth.legacyWrap) await resealLegacyWrap(ctx);
   if (part === "keys" && !ctx.legacy.keys) await importLegacyKeys(ctx);
@@ -741,6 +756,11 @@ async function authorized(request, env, url, route, exec, pathKey = null) {
   const pending = [];
   ctx.defer = (work) => { if (exec?.waitUntil) exec.waitUntil(work); else pending.push(work); };
   const response = await run(request, ctx);
+  // S11: 잘못된 입력 또는 설정 키 부재로 상류를 부르지 못한 검색은 검색 예산에서 돌려준다.
+  if (response.status === 400 || response.status === 503) {
+    if (search) await state.call("refundKakao", { now });
+    if (ctx.chargedSearchIP) await ctx.chargedSearchIP.call("refundDaily", { name: "kakao", now });
+  }
   if (auth.kind === "master" && response.ok && ["POST", "DELETE"].includes(request.method)) {
     const entity = { "/activity": "day", "/app": "app", "/tasks": "tasks", "/answers": "answers",
       "/command/result": "results", "/polish": "polish", "/plan": "plan", "/memo": "memo" }[url.pathname];

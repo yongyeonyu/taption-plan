@@ -41,6 +41,21 @@ final class TaptionBackupFormatTests: XCTestCase {
         }
     }
 
+    func testCompressedFrameRejectsEmptyPayload() throws {
+        for codec in [TaptionBackupCodec.lzfse, .zlib] {
+            XCTAssertThrowsError(try codec.decompress(Data(), expectedSize: 32)) {
+                XCTAssertEqual($0 as? TaptionBackupError, .malformed("compressed frame size"))
+            }
+        }
+        XCTAssertEqual(try TaptionBackupCodec.none.decompress(Data(), expectedSize: 0), Data())
+    }
+
+    func testJSONLineRejectsNonFiniteNumbers() {
+        for token in ["NaN", "Infinity", "-Infinity", "1e1000"] {
+            XCTAssertThrowsError(try TaptionBackupJSONLine.parse(Data("[\(token)]".utf8)), token)
+        }
+    }
+
     func testPBKDF2MatchesPublishedVectorAndRejectsEmptyPassword() throws {
         // PBKDF2-HMAC-SHA256 공개 시험 벡터(4096회)의 앞 32바이트. 파이썬 hashlib.pbkdf2_hmac으로도 같은 값을 확인했다.
         let key = try TaptionBackupCrypto.deriveKey(

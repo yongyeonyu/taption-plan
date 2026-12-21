@@ -14,6 +14,15 @@ final class TaptionBackupV2Tests: XCTestCase {
         super.tearDown()
     }
 
+    func testTruncatedRecordRejectedByBackupRecordDecoder() throws {
+        let line = Data("[\"c\",\"row\",\"memo\"]".utf8)
+        XCTAssertNotNil(TaptionBackupRowIdentity.entry(of: line))
+        let fields = try TaptionBackupJSONLine.parse(line)
+        XCTAssertThrowsError(try TaptionBackupEngine.record(from: fields)) {
+            XCTAssertEqual($0 as? TaptionBackupError, .malformed("record row"))
+        }
+    }
+
     func testReopeningStoreWithoutOrdColumnAddsIt() async throws {
         let url = try makeDirectory().appendingPathComponent("store.sqlite")
         do { _ = try TaptionStoreV2(url: url, calendar: calendar) }
@@ -432,6 +441,31 @@ final class TaptionBackupV2Tests: XCTestCase {
         func remove(name: String) async throws { try await base.remove(name: name) }
     }
 
+    private struct VerifyFetchFailingDestination: TaptionBackupDestination {
+        let base: TaptionLocalFolderBackupDestination
+        func list() async throws -> [TaptionBackupFileInfo] { try await base.list() }
+        func fetch(name: String) async throws -> URL { throw TaptionBackupError.destinationUnavailable("offline") }
+        func replace(name: String, with localFile: URL) async throws { try await base.replace(name: name, with: localFile) }
+        func remove(name: String) async throws { try await base.remove(name: name) }
+    }
+
+    func testSuccessfulReplaceWithFailedVerificationFetchReportsUnverifiedUpload() async throws {
+        let harness = try makeHarness()
+        let month = TaptionBackupMonth(year: 2026, month: 10)
+        try await harness.store.upsertReadings(readings(day: date(2026, 10, 1), count: 5))
+        let backupEngine = engine(harness, destination: VerifyFetchFailingDestination(base: harness.destination))
+        do {
+            _ = try await backupEngine.backup(month: month, password: password, now: date(2026, 10, 3))
+            XCTFail("다시 읽지 못한 파일을 검증 완료로 보고했다")
+        } catch {
+            XCTAssertEqual(error as? TaptionBackupError, .uploadedVerificationUnavailable)
+        }
+        let entries = try await harness.destination.list()
+        XCTAssertEqual(entries.map(\.name), [month.fileName])
+        let epoch = try await harness.store.meta("backup.epoch.2026-10")
+        XCTAssertNil(epoch)
+    }
+
     func testFailuresBeforeAndDuringReplaceKeepExistingBackupAndLeaveNoTemporaryFiles() async throws {
         let harness = try makeHarness()
         let month = TaptionBackupMonth(year: 2026, month: 10)
@@ -714,6 +748,25 @@ final class TaptionBackupV2Tests: XCTestCase {
         XCTAssertEqual(results.map(\.outcome), [.written, .written, .skippedNoData])
         let names = try await harness.destination.list().map(\.name)
         XCTAssertEqual(names, ["2026-08.taptionbackup", "2026-10.taptionbackup"])
+    }
+
+    func testBackupAllMonthsDoesNotWriteSettingsAfterCancellationAtLastMonth() async throws {
+        let harness = try makeHarness()
+        try await harness.store.upsertReadings(readings(day: date(2026, 10, 1), count: 5))
+        try await harness.store.upsertRecords([record("settings-row", start: nil)])
+        let backupEngine = engine(harness)
+        let pw = password, now = date(2026, 10, 19)
+        let backup = Task {
+            try await backupEngine.backupAllMonths(password: pw, now: now) { completed, total in
+                if completed == total - 1 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }
+        do {
+            _ = try await backup.value
+            XCTFail("취소된 작업이 설정 파일을 백업했다")
+        } catch is CancellationError {}
+        let files = try await harness.destination.list()
+        XCTAssertEqual(files.map(\.name), [TaptionBackupMonth(year: 2026, month: 10).fileName])
     }
 
     func testBackupAllMonthsReportsProgressForEveryFile() async throws {
@@ -1230,10 +1283,16 @@ final class TaptionBackupV2Tests: XCTestCase {
         async let deletion = backupEngine.deleteAllBackups()
         async let again = backupEngine.backup(month: september, password: pw, now: third)
         async let restoration = backupEngine.restore(month: september, password: pw)
-        _ = try? await (offload, deletion, again, restoration)
+        async let listing = backupEngine.listBackups(password: pw)
+        _ = try? await offload
+        _ = try? await deletion
+        _ = try? await again
+        _ = try? await restoration
+        _ = try? await listing
 
         let events = log.events
-        XCTAssertGreaterThanOrEqual(events.count, 10)
+        XCTAssertGreaterThanOrEqual(events.count, 12)
+        XCTAssertTrue(events.contains("+listBackups"))
         for index in stride(from: 0, to: events.count - 1, by: 2) {
             XCTAssertTrue(events[index].hasPrefix("+"), "\(events)")
             XCTAssertEqual(events[index + 1], "-" + events[index].dropFirst(), "작업이 겹쳤다: \(events)")

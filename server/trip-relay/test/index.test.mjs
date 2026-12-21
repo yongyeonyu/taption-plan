@@ -61,6 +61,9 @@ test("trip plan contract matches the app", () => {
   assert.ok(isTripPlan({ ...plan, version: 2, mode: "merge", baseRevision: "rev-1" }));
   assert.ok(!isTripPlan({ ...plan, version: 3 }));
   assert.ok(!isTripPlan({ ...plan, items: [] }));
+  assert.ok(!isTripPlan({ ...plan, title: "x".repeat(201) }));
+  assert.ok(!isTripPlan({ ...plan, items: [{ id: "x" }] }));
+  assert.ok(isTripPlan({ ...plan, items: [{ id: "x", type: "future-type", title: "가짜 일정" }] }));
 });
 
 test("post is refused with 429 once the per-IP limit is used up", async () => {
@@ -69,6 +72,13 @@ test("post is refused with 429 once the per-IP limit is used up", async () => {
   assert.equal((await handle(call("POST", plan), env)).status, 201);
   assert.equal((await handle(call("POST", plan), env)).status, 429);
   assert.equal((await handle(call("GET"), env)).status, 200, "reads are not limited");
+});
+
+test("kakao keyword errors use the same JSON 502 contract as photo requests", async () => {
+  const env = await fresh({ KAKAO_REST_API_KEY: "fake-key", FETCH: async () => new Response("bad upstream", { status: 503 }) });
+  const reply = await handle(new Request("https://relay.example.com/kakao/keyword?query=cafe", { headers: { authorization: `Bearer ${token}` } }), env);
+  assert.equal(reply.status, 502);
+  assert.deepEqual(await reply.json(), { error: "upstream", status: 503 });
 });
 
 test("kakao proxy forwards allowed params with the secret key and hides it from the app", async () => {

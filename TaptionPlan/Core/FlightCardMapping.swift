@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 병합 엔진의 `FlightCard`와 여행 일정 칸(`TravelTripItem`, kind `flight`)을 오가는 변환(FLT1119A01).

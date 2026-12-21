@@ -133,16 +133,17 @@ public enum AITaskQueue {
 
     public static func acknowledge(_ ids: [String], defaults: UserDefaults = .standard) {
         guard !ids.isEmpty else { return }
-        var acked = defaults.stringArray(forKey: ackedKey) ?? []
-        let known = Set(acked)
-        let fresh = ids.filter { !known.contains($0) }
-        if !fresh.isEmpty {
-            acked.append(contentsOf: fresh)
-            defaults.set(Array(acked.suffix(ackedLimit)), forKey: ackedKey)
-        }
-        let done = Set(ids)
+        let previous = defaults.stringArray(forKey: ackedKey) ?? []
+        var done = Set(previous)
+        let fresh = ids.filter { done.insert($0).inserted }
+        // 이전 실행이 확인 저장 직후 중단된 경우에도, 밀려날 ID의 원본부터 큐에서 뺀다.
         let pending = pendingUploads(defaults)
-        if pending.contains(where: { done.contains($0.id) }) { save(pending.filter { !done.contains($0.id) }, defaults) }
+        if pending.contains(where: { done.contains($0.id) }) {
+            save(pending.filter { !done.contains($0.id) }, defaults)
+        }
+        if !fresh.isEmpty {
+            defaults.set(Array((previous + fresh).suffix(ackedLimit)), forKey: ackedKey)
+        }
     }
 
     /// 아직 서버가 받지 않은 일만.

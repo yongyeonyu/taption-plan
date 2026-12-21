@@ -1,6 +1,8 @@
 import CoreLocation
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
+import TaptionActivityEngine
+import TaptionClassifierEngine
 import TaptionTransit
 
 /// 휴대폰 점수형 수면(SLP1110A01, SLP1210A01)을 앱 기록으로 바꾼다.

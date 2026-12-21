@@ -101,7 +101,7 @@ enum FlightSearch {
 
     static func clockText(_ minute: Int?) -> String {
         guard let minute else { return "--:--" }
-        return String(format: "%02d:%02d", minute / 60 % 24, minute % 60)
+        return TravelPlanTableModel.clock(minute)
     }
 
     /// `1시간 10분` / `1h 10m` 꼴의 분 표시를 위한 값(시간, 분).

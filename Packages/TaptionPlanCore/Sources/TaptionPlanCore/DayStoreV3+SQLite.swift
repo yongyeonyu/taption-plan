@@ -157,16 +157,21 @@ extension TaptionPlanV3Store {
         }
     }
 
-    func bindText(_ value: Data, to statement: OpaquePointer, at index: Int32) throws {
-        guard value.count <= Int(Int32.max) else {
+    static func sqliteByteCount(_ count: Int) throws -> Int32 {
+        guard let length = Int32(exactly: count), length >= 0 else {
             throw TaptionPlanV3StoreError.integerOverflow
         }
+        return length
+    }
+
+    func bindText(_ value: Data, to statement: OpaquePointer, at index: Int32) throws {
+        let length = try Self.sqliteByteCount(value.count)
         let result = value.withUnsafeBytes { bytes in
             sqlite3_bind_text(
                 statement,
                 index,
                 bytes.baseAddress?.assumingMemoryBound(to: CChar.self),
-                Int32(value.count),
+                length,
                 Self.sqliteTransient
             )
         }
@@ -195,6 +200,7 @@ extension TaptionPlanV3Store {
     }
 
     func bind(_ value: Data, to statement: OpaquePointer, at index: Int32) throws {
+        let length = try Self.sqliteByteCount(value.count)
         if value.isEmpty {
             guard sqlite3_bind_zeroblob(statement, index, 0) == SQLITE_OK else { throw lastError() }
             return
@@ -204,7 +210,7 @@ extension TaptionPlanV3Store {
                 statement,
                 index,
                 bytes.baseAddress,
-                Int32(value.count),
+                length,
                 Self.sqliteTransient
             )
         }

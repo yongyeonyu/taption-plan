@@ -15,7 +15,7 @@ enum LiveActivityDaySummaryBuilder {
         meters: Double,
         categoryColors: [String: String],
         language: MapHomeLanguage,
-        distanceText: (Double) -> String = { MapHomeDayTravelSummary.distanceText($0) }
+        distanceText: (Double) -> String = { AppRegion.current.distanceText(meters: $0) }
     ) -> SensorCollectionDaySummary {
         let safeMeters = meters.isFinite ? max(0, meters) : 0
         let categories = categorySeconds

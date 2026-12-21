@@ -1,6 +1,6 @@
 import XCTest
 @testable import TaptionPlan
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// FLT1119A01: 고른 항공편을 여행 일정 칸으로. 시차·도착은 `FlightTimeMath`·`FlightAirportCatalog`만 쓴다.

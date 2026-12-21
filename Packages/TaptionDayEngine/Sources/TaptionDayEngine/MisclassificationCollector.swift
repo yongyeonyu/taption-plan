@@ -1,6 +1,6 @@
 import Foundation
 import Synchronization
-import TaptionPlanEngine
+import TaptionPlanCore
 import TaptionPlanStore
 import TaptionWatchSync
 import TaptionTransit

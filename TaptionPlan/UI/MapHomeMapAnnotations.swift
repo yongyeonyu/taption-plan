@@ -106,10 +106,11 @@ struct MapHomePlacePin: View {
     var onOpenDaySummary: (() -> Void)? = nil
 
     var body: some View {
+        let language = MapHomeLanguage.current
         if destination == .home, let growthLevel {
             homeMarker(level: growthLevel)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("집 레벨 \(growthLevel), \(growthStatus ?? "하루 요약 보기")")
+                .accessibilityLabel(language.text("집 레벨 \(growthLevel)", "Home level \(growthLevel)") + ", " + (growthStatus ?? language.text("하루 요약 보기", "View daily summary")))
         } else {
             VStack(spacing: 5) {
                 MapHomeMarkerLabel(title: name, color: destination.tint)
@@ -138,7 +139,7 @@ struct MapHomePlacePin: View {
                     .taptionShadow(.floating)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(name), \(FloorLabel.korean(floor ?? 1))")
+            .accessibilityLabel("\(name), \(AppLanguagePreference.runtimeText(FloorLabel.korean(floor ?? 1), FloorLabel.english(floor ?? 1)))")
         }
     }
 
@@ -222,8 +223,8 @@ struct MapHomePlacePin: View {
         .contentShape(Circle())
         .onTapGesture { onOpenDaySummary?() }
         .accessibilityElement()
-        .accessibilityLabel("집 성장과 오늘 하루 요약 보기")
-        .accessibilityHint("집 그림을 눌러 성장 카드와 오늘 하루 요약을 엽니다")
+        .accessibilityLabel(MapHomeLanguage.current.text("집 성장과 오늘 하루 요약 보기", "View home growth and today's summary"))
+        .accessibilityHint(MapHomeLanguage.current.text("집 그림을 눌러 성장 카드와 오늘 하루 요약을 엽니다", "Tap the home image to open growth and today's summary"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onOpenDaySummary?() }
     }
@@ -246,8 +247,8 @@ struct MapHomePlacePin: View {
         if let onOpenDaySummary {
             Button(action: onOpenDaySummary) { label }
                 .buttonStyle(.plain)
-                .accessibilityLabel("집 레벨 \(level) · 성장 카드와 오늘 하루 요약 열기")
-                .accessibilityHint("하단에서 성장 카드와 오늘 하루 요약을 엽니다")
+                .accessibilityLabel(MapHomeLanguage.current.text("집 레벨 \(level) · 성장 카드와 오늘 하루 요약 열기", "Home level \(level) · Open growth and today's summary"))
+                .accessibilityHint(MapHomeLanguage.current.text("하단에서 성장 카드와 오늘 하루 요약을 엽니다", "Opens growth and today's summary below"))
         } else {
             label
         }

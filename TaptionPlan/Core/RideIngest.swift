@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 기차·고속/시외버스·여객선 예약 알림을 읽는다(TRN1120A01 D-3~D-5). 항공과 같은 통로(단축어·공유·붙여넣기)로 들어오고

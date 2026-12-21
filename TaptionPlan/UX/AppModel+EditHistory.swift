@@ -257,6 +257,18 @@ struct AppModelHistoryItem {
 }
 
 extension AppModel {
+    func offerUndo(for id: UUID?) {
+        guard let id, userEditUndoHistory.last?.id == id, !isAppLocked, acceptsDataMutation() else { return }
+        undoNoticeID = id
+    }
+
+    func undoOfferedEdit(_ id: UUID) {
+        guard undoNoticeID == id, userEditUndoHistory.last?.id == id,
+              !isAppLocked, acceptsDataMutation() else { return }
+        undoNoticeID = nil
+        undoLastUserEdit()
+    }
+
     func undoLastUserEdit() {
         guard let item = userEditUndoHistory.last else { return }
         guard let restored = item.entry.applying(to: snapshot, undo: true) else {
@@ -350,6 +362,7 @@ extension AppModel {
     }
 
     func synchronizeUserEditHistoryAvailability() {
+        if undoNoticeID != userEditUndoHistory.last?.id { undoNoticeID = nil }
         canUndo = !userEditUndoHistory.isEmpty
         canRedo = !userEditRedoHistory.isEmpty
     }

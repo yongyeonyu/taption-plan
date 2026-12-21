@@ -404,7 +404,7 @@ test("openapi.json is public, valid JSON and lists the AI routes with bearer aut
   const doc = JSON.parse(await response.text());
   assert.equal(doc.openapi, "3.1.0");
   assert.equal(doc.servers[0].url, "https://trip.bokkiyaw.com");
-  assert.deepEqual(Object.keys(doc.paths).sort(), ["/actions", "/activity", "/activity/search", "/activity/summary", "/answers", "/app", "/command", "/command/result", "/events", "/plan", "/polish", "/session/end", "/tasks/claim", "/tasks/result", "/trips", "/trips/compare", "/trips/detail"]);
+  assert.deepEqual(Object.keys(doc.paths).sort(), ["/actions", "/activity", "/activity/search", "/activity/summary", "/answers", "/app", "/command", "/command/result", "/events", "/plan", "/polish", "/rules", "/session/end", "/tasks", "/tasks/claim", "/tasks/result", "/trips", "/trips/compare", "/trips/detail"]);
   assert.equal(doc.components.securitySchemes.bearer.scheme, "bearer");
   const ids = Object.values(doc.paths).flatMap((p) => Object.values(p).map((op) => op.operationId));
   assert.equal(new Set(ids).size, ids.length, "unique operationIds");

@@ -46,7 +46,7 @@ struct LedgerReviewSheet: View {
                 }
             }
             .tpListStyle()
-            .font(.taptionStyle(.subheadline))
+            .font(TaptionListText.title)
             .navigationTitle(language.text("확인 필요", "Needs review"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } } }
@@ -58,13 +58,13 @@ struct LedgerReviewSheet: View {
     private func row(_ item: LedgerReviewStore.Item) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(item.entry.title).font(.taptionStyle(.subheadline, weight: .medium))
+                Text(item.entry.title).font(TaptionListText.title)
                 Spacer(minLength: 8)
                 Text(LedgerMoney.text(item.entry.amount, currency: item.entry.currency, language: language))
-                    .font(.taptionStyle(.subheadline, weight: .semibold))
+                    .font(.tp(TaptionType.bodyStrong, TaptionWeight.emphasis))
             }
             Text("\(item.entry.occurredAt.formatted(date: .abbreviated, time: .shortened)) · \(reasonText(item.reason))")
-                .font(.taptionStyle(.footnote))
+                .font(TaptionListText.detail)
                 .foregroundStyle(Color.tpSecondary)
             HStack(spacing: 10) {
                 // 줄마다 채운 단추가 겹치지 않게 테두리 단추로 둔다(DSR1201A01, 강조 하나 규칙).
@@ -125,7 +125,7 @@ struct LedgerOwnAccountsSheet: View {
                 .tpListRows()
             }
             .tpListStyle()
-            .font(.taptionStyle(.subheadline))
+            .font(TaptionListText.title)
             .navigationTitle(language.text("내 계좌 이름", "My account names"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } } }
@@ -157,7 +157,7 @@ struct LedgerCapturePreviewSheet: View {
                     Text(language.text("넣을 것만 골라 주세요. 이미 가계부에 있는 것 같은 줄은 꺼 두었어요.", "Pick the ones to add. Lines that look already recorded are turned off."))
                 }
             }
-            .font(.taptionStyle(.subheadline))
+            .font(TaptionListText.title)
             .navigationTitle(language.text("캡처에서 읽은 결제", "Payments in the capture"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

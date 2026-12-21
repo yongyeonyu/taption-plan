@@ -18,6 +18,8 @@ public enum LedgerMessageParser: Sendable {
         public var merchant: String?
         public var card: String?
         public var occurredAt: Date?
+        /// 날짜만 알아낸 경우에는 임시 시각을 넣어도 이 값은 false다.
+        public let hasKnownClock: Bool
         public var isCancel: Bool
 
         public init(
@@ -26,6 +28,7 @@ public enum LedgerMessageParser: Sendable {
             merchant: String? = nil,
             card: String? = nil,
             occurredAt: Date? = nil,
+            hasKnownClock: Bool? = nil,
             isCancel: Bool
         ) {
             self.amount = amount
@@ -33,6 +36,7 @@ public enum LedgerMessageParser: Sendable {
             self.merchant = merchant
             self.card = card
             self.occurredAt = occurredAt
+            self.hasKnownClock = hasKnownClock ?? (occurredAt != nil)
             self.isCancel = isCancel
         }
     }
@@ -60,7 +64,11 @@ public enum LedgerMessageParser: Sendable {
     public static func isTopUp(_ text: String) -> Bool {
         if topUpTargets.contains(where: text.contains) { return true }
         if outflows.contains(where: text.contains), localCurrencies.contains(where: text.contains) { return true }
-        return text.contains("충전") && !spendingCharges.contains(where: text.contains)
+        guard text.contains("충전"), !spendingCharges.contains(where: text.contains) else { return false }
+        if text.contains("승인") || text.contains("결제") {
+            return text.contains(/(?:자동|선불|머니|캐시|잔액|카드|페이)\s*충전|충전(?:\s|완료|금액|했|되|승인|$)/)
+        }
+        return true
     }
     /// 「승인」이 있어도 결제 한 건이 아닌 글: 광고, 인증 번호, 나라 밖에서 온 사칭 문자, 가맹점 매출 집계.
     private static let neverPayments = ["(광고)", "[광고]", "인증번호", "국제발신", "집계"]
@@ -69,9 +77,14 @@ public enum LedgerMessageParser: Sendable {
     public static func isNotice(_ text: String) -> Bool {
         if isCardBillingNotice(text) || neverPayments.contains(where: text.contains) || declined.contains(where: text.contains) || isTopUp(text) { return true }
         // 「12건 340,000원」처럼 여러 건을 묶은 글. 「GS25건대점」의 「5건」은 아니다.
-        if text.contains(/(?:^|\s)[0-9]+건(?:\s|$)/) { return true }
+        if text.contains(/(?:^|\s)[0-9]+건(?:\s|$)/),
+           text.contains(/(?:합계|이용내역|매출접수|총\s*\d+건)/) { return true }
         return !text.contains("승인") && notPayments.contains(where: text.contains)
     }
+    public static func isCancellation(_ text: String) -> Bool {
+        text.replacing(/취소\s*(?:수수료|위약금|비용|불가|안내|방법|기한)/, with: "").contains("취소")
+    }
+
     public static let paymentWords = ["승인", "결제", "사용", "출금", "approved", "Approved"]
     /// 결제 낱말 없이 오는 카드 문자(KB·하나·롯데)는 카드 이름과 이 낱말로 알아본다.
     private static let cardSigns = ["일시불", "할부", "누적", "취소", "정상처리"]
@@ -114,7 +127,7 @@ public enum LedgerMessageParser: Sendable {
         return Draft(
             amount: money.value, currency: money.currency, merchant: merchant(flat, after: time?.range),
             card: card(flat).map { cardLabel($0, in: flat) },
-            occurredAt: time?.date, isCancel: flat.contains("취소")
+            occurredAt: time?.date, isCancel: isCancellation(flat)
         )
     }
 
@@ -277,13 +290,19 @@ public enum LedgerMessageParser: Sendable {
     private static func date(year: Int?, _ fields: [Substring], now: Date, calendar: Calendar) -> Date? {
         let values = fields.compactMap { Int($0) }
         guard values.count == 4, (1...12).contains(values[0]), (1...31).contains(values[1]), (0..<24).contains(values[2]), (0..<60).contains(values[3]) else { return nil }
-        var parts = DateComponents(year: year ?? calendar.component(.year, from: now), month: values[0], day: values[1], hour: values[2], minute: values[3])
-        guard var date = calendar.date(from: parts) else { return nil }
-        if year == nil, date > now.addingTimeInterval(86_400) {
-            parts.year = (parts.year ?? 0) - 1
-            date = calendar.date(from: parts) ?? date
+        let parts = DateComponents(year: year ?? calendar.component(.year, from: now), month: values[0], day: values[1], hour: values[2], minute: values[3])
+        return paymentDate(parts, inferYear: year == nil, now: now, calendar: calendar)
+    }
+
+    public static func paymentDate(_ input: DateComponents, inferYear: Bool, now: Date, calendar: Calendar) -> Date? {
+        var parts = input
+        guard let candidate = calendar.date(from: parts) else { return nil }
+        if inferYear, candidate > now.addingTimeInterval(86_400) {
+            guard let year = parts.year else { return nil }
+            parts.year = year - 1
         }
-        return date
+        guard parts.isValidDate(in: calendar) else { return nil }
+        return calendar.date(from: parts)
     }
 
     /// 「사용처」 줄이 있으면 그것, 아니면 시각 뒤의 첫 이름, 그것도 없으면 시각 앞의 마지막 이름(롯데·KB처럼 가게가 먼저 오는 문자).

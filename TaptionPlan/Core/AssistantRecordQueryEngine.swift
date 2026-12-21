@@ -3,7 +3,7 @@ import os
 import TaptionAssistantKit
 import TaptionLedgerCore
 import TaptionPlanCore
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 기록 질문을 기기 안에서 푼다(RQY1123A01, 브리지 20261123-1822).
@@ -114,6 +114,14 @@ enum AssistantRecordQueryEngine {
             let selection: String
         }
         private var focus: Focus?
+
+        func periodReply(to text: String) -> String? {
+            guard ["그때가언제였지", "그때가언제야", "그때언제였어", "그때가언제였어", "그때가언제였나요"]
+                .contains(LocalQuestion.compact(text)),
+                  periods.indices.contains(index),
+                  let start = periods[index].last, let end = periods[index].first else { return nil }
+            return keyword + " · " + (start == end ? start : start + " ~ " + end)
+        }
 
         func singleDay(selected: Date, calendar: Calendar) -> String? {
             let selection = dayText(selected, calendar)

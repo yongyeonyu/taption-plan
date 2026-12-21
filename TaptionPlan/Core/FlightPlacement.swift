@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 고른 항공편을 여행 일정 한 칸으로 만든다(FLT1119A01). 시차·도착 시각은 `FlightTimeMath`와 `FlightAirportCatalog`만 쓰고,

@@ -11,7 +11,9 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../TaptionPlanCore"),
-        .package(path: "../TaptionPlanEngine"),
+        .package(path: "../TaptionActivityEngine"),
+        .package(path: "../TaptionRouteEngine"),
+        .package(path: "../TaptionClassifierEngine"),
         .package(path: "../TaptionPlanStore"),
         .package(path: "../TaptionWatchSync"),
         .package(path: "../TaptionTransit"),
@@ -23,7 +25,9 @@ let package = Package(
             name: "TaptionDayEngine",
             dependencies: [
                 .product(name: "TaptionPlanCore", package: "TaptionPlanCore"),
-                .product(name: "TaptionPlanEngine", package: "TaptionPlanEngine"),
+                .product(name: "TaptionActivityEngine", package: "TaptionActivityEngine"),
+                .product(name: "TaptionRouteEngine", package: "TaptionRouteEngine"),
+                .product(name: "TaptionClassifierEngine", package: "TaptionClassifierEngine"),
                 .product(name: "TaptionPlanStore", package: "TaptionPlanStore"),
                 .product(name: "TaptionWatchSync", package: "TaptionWatchSync"),
                 .product(name: "TaptionTransit", package: "TaptionTransit"),

@@ -81,6 +81,8 @@ public struct ActivityClassificationEngine: Sendable {
                 cancellationCheck: { _ in }
             )
         } catch {
+            // 이 동기 API의 체크포인트는 비어 있어 현재 작업 취소 여부와 관계없이 throw하지 않는다.
+            // 취소가 필요한 호출자는 체크포인트를 받는 throws 경로를 사용한다.
             preconditionFailure("Unexpected activity classification failure: \(error)")
         }
     }
@@ -124,6 +126,7 @@ public struct ActivityClassificationEngine: Sendable {
                 cancellationCheck: { _ in }
             )
         } catch {
+            // 취소를 검사하지 않는 동기 append다. 기존 상태를 일부 결과로 대체하지 않는다.
             preconditionFailure("Unexpected activity append failure: \(error)")
         }
     }
@@ -217,6 +220,7 @@ public struct ActivityClassificationEngine: Sendable {
             try checkpoints.check(.normalization)
             return try normalize(evidence, checkpoints: &checkpoints)
         } catch {
+            // normalize의 유일한 throw 원인은 주입한 체크포인트이며 여기서는 비어 있다.
             preconditionFailure("Unexpected activity normalization failure: \(error)")
         }
     }

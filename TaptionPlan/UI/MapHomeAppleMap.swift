@@ -875,7 +875,7 @@ struct MapHomeAppleMap: UIViewRepresentable {
             annotation: MapHomeAppleMapAnnotation
         ) {
             guard case .pawprint(let paw) = annotation.kind else { return }
-            let color: Color = paw.isSelectedRoute ? .orange
+            let color: Color = paw.isSelectedRoute ? .tpWarning
                 : paw.isPredicted ? MapHomePawprintSpeedColor.unconfirmedColor(forMetersPerSecond: paw.speedMetersPerSecond)
                 : MapHomePawprintSpeedColor.color(forMetersPerSecond: paw.speedMetersPerSecond)
             view.annotation = annotation
@@ -1067,7 +1067,7 @@ struct MapHomeAppleMap: UIViewRepresentable {
                     centerOffset: CGPoint(x: 0, y: -37)
                 )
             case .pawprint(let paw):
-                let color: Color = paw.isSelectedRoute ? .orange
+                let color: Color = paw.isSelectedRoute ? .tpWarning
                     : paw.isPredicted ? MapHomePawprintSpeedColor.unconfirmedColor(forMetersPerSecond: paw.speedMetersPerSecond)
                     : MapHomePawprintSpeedColor.color(forMetersPerSecond: paw.speedMetersPerSecond)
                 return MapHomeAppleHostedDescriptor(

@@ -77,6 +77,10 @@
 4. **TestFlight 반영** — `verify.sh --build N` 또는 9/9 단계가 `processingState == VALID`, `buildAttached == true`, `testerCount > 0`을 확인. 보고서는 `build/validation/<요청 ID>/testflight-report.json`(`ok: true`).
 5. **개인키 비노출** — `asc.py`는 키를 읽기만 하고 경로·크기만 출력한다. 로그에 `PRIVATE KEY` 블록이 없어야 한다(`grep -c 'PRIVATE KEY' build/validation/<ID>/*.log` → 0).
 
+### BYOA 실계정 시험 전 확인
+
+익스포트한 IPA에서 꺼낸 앱을 대상으로 `python3 scripts/testflight/check-plan-byoa.py "/경로/Payload/TaptionPlan.app"`을 실행한다. 앱 서명 유효성, 번들·프로파일 식별자 일치, 기기 연결 설정과 호스트 형식, 양쪽의 운영 App Attest 권한을 확인한다. 이 검사는 배포 스크립트와 별개다. 호스트 신뢰 여부와 사용자 승인·운영 인증은 따로 확인한다.
+
 ## 실패 대응
 
 | 증상 | 원인 | 조치 |

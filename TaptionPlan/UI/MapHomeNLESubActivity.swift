@@ -15,7 +15,43 @@ struct NLESubActivityProvenance: Hashable, Sendable {
     func label(_ language: MapHomeLanguage) -> String {
         switch origin {
         case .manual: language.text("수동", "Manual")
-        case .automatic: language.text("자동 · ", "Auto · ") + evidence
+        case .automatic: language.text("자동 · ", "Auto · ") + displayedEvidence(language)
+        }
+    }
+
+    // 분류에 쓰거나 저장한 근거는 그대로 두고 화면에서만 번역한다.
+    private func displayedEvidence(_ language: MapHomeLanguage) -> String {
+        guard language != .korean else { return evidence }
+        switch evidence {
+        case "자동 기록": return language.text("자동 기록", "Automatic record")
+        case "이동 구간 판정": return language.text("이동 구간 판정", "Travel segment detection")
+        case "CallKit 통화 기록": return language.text("CallKit 통화 기록", "CallKit call record")
+        case "Apple Watch 행동": return language.text("Apple Watch 행동", "Apple Watch activity")
+        case "화면 켜짐 · 걷기 없음": return language.text("화면 켜짐 · 걷기 없음", "Screen on · no walking")
+        case "화면을 켠 채 폰을 손에 듦": return language.text("화면을 켠 채 폰을 손에 듦", "Holding a phone with the screen on")
+        case "심박수": return language.text("심박수", "Heart rate")
+        case "걸음·거리": return language.text("걸음·거리", "Steps and distance")
+        case "가속도·회전 정지": return language.text("가속도·회전 정지", "No acceleration or rotation")
+        case "집 위치 내 지속 움직임": return language.text("집 위치 내 지속 움직임", "Continuous movement at home")
+        default:
+            if evidence.hasPrefix("Screen Time "), evidence.hasSuffix(" · 시각은 그 시간대 합계") {
+                let name = String(evidence.dropFirst("Screen Time ".count).dropLast(" · 시각은 그 시간대 합계".count))
+                return language.text("Screen Time \(name) · 시각은 그 시간대 합계", "Screen Time \(name) · Total for that interval")
+            }
+            if let prefix = CalendarTitleClassification.titleEvidencePrefixes.first(where: evidence.hasPrefix) {
+                let value = (prefix.hasSuffix("'") ? "'" : "") + String(evidence.dropFirst(prefix.count))
+                if value.hasSuffix(" · 직접 정함") {
+                    let title = String(value.dropLast(" · 직접 정함".count))
+                    return language.text("일정 제목 \(title) · 직접 정함", "Calendar event \(title) · Chosen by user")
+                }
+                if value.hasSuffix(" · 단어 규칙") {
+                    let title = String(value.dropLast(" · 단어 규칙".count))
+                    return language.text("일정 제목 \(title) · 단어 규칙", "Calendar event \(title) · Keyword rule")
+                }
+                let title = String(value)
+                return language.text("일정 \(title)", "Calendar event \(title)")
+            }
+            return evidence
         }
     }
 }

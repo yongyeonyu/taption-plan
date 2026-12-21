@@ -41,7 +41,9 @@ enum LedgerReceiptReader {
         let fallback = lines.compactMap { line in line.firstMatch(of: /([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\s*원/).flatMap { LedgerMessageParser.number(String($0.1)) } }.max()
         guard let amount = total ?? fallback, amount > 0 else { return nil }
         let merchant = lines.first { line in
-            line.count >= 2 && line.count <= 30 && line.contains(where: \.isLetter) && !line.contains(where: \.isNumber)
+            let heading = line.filter { $0.isLetter }.lowercased()
+            guard !["영수증", "매출전표", "현금영수증", "거래명세서", "신용카드매출전표", "receipt"].contains(heading) else { return false }
+            return line.count >= 2 && line.count <= 30 && line.contains(where: \.isLetter) && !line.contains(where: \.isNumber)
         }
         return .init(amount: amount, currency: currency(lines), merchant: merchant, card: nil, occurredAt: nil, isCancel: false)
     }
@@ -83,7 +85,7 @@ enum LedgerScreenshotReader {
                 .filter { LedgerMessageParser.wonAmounts($0).isEmpty }
             result.append(Draft(
                 amount: amount.value, currency: "KRW", merchant: ([line] + above).lazy.compactMap(name).first, card: nil,
-                occurredAt: date(day: day, time: time, now: now, calendar: calendar), isCancel: (near + above).contains { $0.contains("취소") }
+                occurredAt: date(day: day, time: time, now: now, calendar: calendar), hasKnownClock: time != nil, isCancel: (near + above).contains(where: LedgerMessageParser.isCancellation)
             ))
         }
         return result
@@ -120,10 +122,7 @@ enum LedgerScreenshotReader {
         if let day { parts.month = day.month; parts.day = day.day }
         parts.hour = time?.hour ?? 12
         parts.minute = time?.minute ?? 0
-        guard let date = calendar.date(from: parts) else { return nil }
-        guard date > now.addingTimeInterval(86_400) else { return date }
-        parts.year = (parts.year ?? 0) - 1
-        return calendar.date(from: parts) ?? date
+        return LedgerMessageParser.paymentDate(parts, inferYear: true, now: now, calendar: calendar)
     }
 }
 
@@ -133,16 +132,17 @@ struct LedgerCaptureBatch: Identifiable {
     var entries: [LedgerEntry]
     var selected: Set<LedgerEntry.ID>
 
-    init(entries: [LedgerEntry], existing: [LedgerEntry], calendar: Calendar = .autoupdatingCurrent) {
+    init(entries: [LedgerEntry], unknownClockIDs: Set<LedgerEntry.ID>, existing: [LedgerEntry], calendar: Calendar = .autoupdatingCurrent) {
         self.entries = entries
-        selected = Set(entries.filter { !Self.exists($0, in: existing, calendar: calendar) }.map(\.id))
+        selected = Set(entries.filter {
+            !Self.exists($0, hasKnownClock: !unknownClockIDs.contains($0.id), in: existing, calendar: calendar)
+        }.map(\.id))
     }
 
-    static func exists(_ entry: LedgerEntry, in existing: [LedgerEntry], calendar: Calendar = .autoupdatingCurrent) -> Bool {
-        let hasClock = calendar.dateComponents([.hour, .minute], from: entry.occurredAt) != DateComponents(hour: 12, minute: 0)
+    static func exists(_ entry: LedgerEntry, hasKnownClock: Bool, in existing: [LedgerEntry], calendar: Calendar = .autoupdatingCurrent) -> Bool {
         return existing.contains { other in
             guard other.amount == entry.amount, other.currency == entry.currency, other.kind == entry.kind else { return false }
-            return hasClock ? abs(other.occurredAt.timeIntervalSince(entry.occurredAt)) <= 600
+            return hasKnownClock ? abs(other.occurredAt.timeIntervalSince(entry.occurredAt)) <= 600
                 : calendar.isDate(other.occurredAt, inSameDayAs: entry.occurredAt)
         }
     }

@@ -143,7 +143,11 @@ test("share create: only a registered app key makes a room, and the server keeps
 test("share create: one app key makes at most five rooms a day", async () => {
   const room = await makeRoom();
   const make = () => call(room.env, "POST", "/share/rooms", { token: room.master, body: { roomId: base64url(random(16)), proof: secret(), ownerKey: secret(), expiresAt: room.expiresAt } });
-  // makeRoom이 하나, room_exists 없이 넷 더.
+  const duplicate = { roomId: room.roomId, proof: secret(), ownerKey: secret(), expiresAt: room.expiresAt };
+  for (let i = 0; i < SHARE.roomsPerOwnerDay; i++) {
+    assert.equal((await call(room.env, "POST", "/share/rooms", { token: room.master, body: duplicate })).status, 409);
+  }
+  // makeRoom이 하나, room_exists 중복은 예산을 차감하지 않아 새 방을 넷 더 만든다.
   for (let i = 0; i < SHARE.roomsPerOwnerDay - 1; i++) assert.equal((await make()).status, 201);
   const over = await make();
   assert.equal(over.status, 429);

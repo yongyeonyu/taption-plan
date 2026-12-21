@@ -30,6 +30,24 @@ public enum LedgerCategory: String, Codable, CaseIterable, Identifiable, Sendabl
 public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable { case expense, income }
     public enum Source: String, Codable, Sendable { case manual, assistant, message, receipt }
+    /// 마지막으로 메모가 제안한 값. 장부에서 직접 고친 값과 메모의 새 변경을 구분한다.
+    public struct MemoSourceSnapshot: Codable, Equatable, Sendable {
+        public var occurredAt: Date
+        public var amount: Double
+        public var currency: String
+        public var kind: Kind
+        public var title: String
+        public var category: LedgerCategory
+
+        public init(occurredAt: Date, amount: Double, currency: String, kind: Kind, title: String, category: LedgerCategory) {
+            self.occurredAt = occurredAt
+            self.amount = amount
+            self.currency = currency
+            self.kind = kind
+            self.title = title
+            self.category = category
+        }
+    }
     /// 결제 수단(TRP1215A01, U10 지갑): 현금과 카드를 가른다. 예전 기록에는 없다(`source == .message`면 카드, 그 밖은 현금).
     public enum PaymentMethod: String, Codable, CaseIterable, Sendable { case cash, card }
     /// 여행 지출 나누기 방식(TRP1215A05, U4): 똑같이·금액·퍼센트. 비어 있으면 똑같이(`.even`).
@@ -51,6 +69,7 @@ public struct LedgerEntry: Codable, Identifiable, Equatable, Sendable {
     public var tripID: String?
     /// 메모에서 금액을 알아봐 만든 기록이면 그 메모 id(LED1111A03). 메모를 고치거나 지우면 따라간다.
     public var memoID: UUID?
+    public var memoSourceSnapshot: MemoSourceSnapshot?
     public var note: String?
     public var source: Source = .manual
     public var createdAt = Date()
@@ -165,6 +184,7 @@ extension LedgerEntry {
         payer = try values.decodeIfPresent(String.self, forKey: .payer)
         tripID = try values.decodeIfPresent(String.self, forKey: .tripID)
         memoID = try values.decodeIfPresent(UUID.self, forKey: .memoID)
+        memoSourceSnapshot = try? values.decodeIfPresent(MemoSourceSnapshot.self, forKey: .memoSourceSnapshot)
         note = try values.decodeIfPresent(String.self, forKey: .note)
         source = try values.decodeIfPresent(String.self, forKey: .source).flatMap(Source.init(rawValue:)) ?? .manual
         createdAt = try values.decodeIfPresent(Date.self, forKey: .createdAt) ?? occurredAt

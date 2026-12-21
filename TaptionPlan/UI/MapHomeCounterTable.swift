@@ -6,7 +6,7 @@ import SwiftUI
 /// 그 위에 표를 쌓아 두 덩어리로 보였는데, 연봉을 표의 마지막 줄(머리에 가장 가까운 줄)로
 /// 넣어 창 하나로 만들었다.
 ///
-/// 줄이 하나면 지금까지처럼 알약 하나로 두고, 둘부터는 한 상자 안에 줄을 붙여 세로로 길어지게 한다.
+/// 줄이 하나면 공통 지도 칩 하나로 두고, 둘부터는 한 상자 안에 줄을 붙여 세로로 길어지게 한다.
 struct MapHomeCounterTable: View {
     /// 값이 같으면 다시 그리지 않는 층 아래에 있어, 글꼴을 고르면 바로 새로 그리게 직접 지켜본다.
     @AppStorage(TaptionFont.storageKey) private var fontSelection = TaptionFont.jua.rawValue
@@ -287,7 +287,7 @@ struct MapHomeCounterContentGate<Content: View>: View, Equatable {
     var body: some View { content() }
 }
 
-/// 카운터가 하나뿐일 때의 알약. 창으로 묶기 전과 같은 모양이다.
+/// 카운터가 하나뿐일 때의 공통 지도 칩.
 private struct MapHomeCounterPill: View {
     let kind: MapHomeCounterKind
     let text: String
@@ -304,8 +304,7 @@ private struct MapHomeCounterPill: View {
                 .contentTransition(.numericText())
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .mapHomeCounterPlate(in: Capsule())
+        .taptionChip(fill: Color.tpSurface.opacity(0.92))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(kind.badgeTitle(language)) \(text)")
     }
@@ -341,7 +340,7 @@ private struct MapHomeCounterSalaryRow: View {
     }
 }
 
-/// 연봉이 유일한 줄일 때의 알약. 창으로 묶기 전과 같은 모양이다.
+/// 연봉이 유일한 줄일 때의 공통 지도 칩.
 private struct MapHomeCounterSalaryPill: View {
     let salary: MapHomeCounterSalary
     let language: MapHomeLanguage
@@ -358,8 +357,7 @@ private struct MapHomeCounterSalaryPill: View {
         .font(.tp(13, TaptionWeight.heading))
         .foregroundStyle(Color.tpInk)
         .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .mapHomeCounterPlate(in: Capsule())
+        .taptionChip(fill: Color.tpSurface.opacity(0.92))
         .animation(isPlaying ? nil : .snappy, value: salary.text)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(salary.title(language: language)) \(salary.text)")
@@ -368,8 +366,9 @@ private struct MapHomeCounterSalaryPill: View {
 
 extension View {
     /// 카운터 창 바탕. 지도 위 유리는 밝은 지도 색이 비치면 밝은 글자가 묻혀, 테마 면 색을 깔아 읽히게 한다.
-    func mapHomeCounterPlate<S: Shape>(in shape: S) -> some View {
+    func mapHomeCounterPlate<S: InsettableShape>(in shape: S) -> some View {
         background(Color.tpSurface.opacity(0.92), in: shape)
+            .overlay(shape.strokeBorder(Color.tpBorder, lineWidth: TaptionChip.borderWidth))
     }
 }
 

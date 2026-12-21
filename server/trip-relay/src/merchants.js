@@ -4,6 +4,7 @@
 //   DELETE /merchants/unknown  주인 키. 내가 보낸 이름을 모두 지운다.
 //   GET    /merchants/admin    운영자 토큰(CLASSIFIER_ADMIN_TOKEN과 같은 값을 쓴다). `?limit=<n≤200>&min=<보낸 사람 수>`로 이름별 건수를 읽는다.
 // 이름 안에 숫자 연속·`*`·@·주소 꼴이 있으면 받지 않는다(사람 이름·카드·전화 번호·계정이 섞이지 못하게). 보관은 1년.
+import { DAY_MS } from "./time-units.js";
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, readText } from "./http.js";
 
@@ -17,7 +18,6 @@ export const MERCHANT_LIMITS = {
   retentionMs: 365 * 24 * 60 * 60 * 1000,
   adminMax: 200,
 };
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const NUMBER_RUN = /\d{4,}/;

@@ -40,6 +40,7 @@ struct MapHomeNLEClipEditor: View {
     @State var dragMode: NLEEditorDragMode = .none
     @State private var didPushUndoForDrag = false
     @State private var isSaving = false
+    @State private var confirmsDiscardChanges = false
     /// 그날 기록을 다 읽기 전에는 저장하지 않는다(NLE1103A04).
     @State private var isDayLoaded = false
     @State var didCenter = false
@@ -179,6 +180,15 @@ struct MapHomeNLEClipEditor: View {
                 ))
             }
         }
+        .alert(
+            language.text("편집 내용을 버릴까요?", "Discard edits?"), isPresented: $confirmsDiscardChanges
+        ) {
+            Button(language.text("버리기", "Discard"), role: .destructive) { dismiss() }
+            Button(language.text("계속 편집", "Keep editing"), role: .cancel) {}
+        } message: {
+            Text(language.text("아직 적용하지 않은 편집 내용이 있습니다.", "Some edits have not been applied yet."))
+        }
+        .interactiveDismissDisabled(saveGate.closeAction != .dismiss)
         .sheet(isPresented: $isOverwritePresented) { overwriteSheet }
         .overlay(alignment: .top) { editorNoticeBanner }
         #if DEBUG
@@ -205,7 +215,11 @@ struct MapHomeNLEClipEditor: View {
     var header: some View {
         HStack {
             Button {
-                dismiss()
+                switch saveGate.closeAction {
+                case .dismiss: dismiss()
+                case .confirmDiscard: confirmsDiscardChanges = true
+                case .blocked: break
+                }
             } label: {
                 Text(language.text("닫기", "Close"))
                     .font(.tp(14, .semibold))
@@ -215,6 +229,7 @@ struct MapHomeNLEClipEditor: View {
                     .background(Color.tpReferenceRose.opacity(0.10), in: Capsule())
             }
             .buttonStyle(.plain)
+            .disabled(saveGate.closeAction == .blocked)
             if let onAddMemo {
                 Button {
                     onAddMemo(selectedClip?.startMinute ?? playheadMinute)
@@ -224,8 +239,8 @@ struct MapHomeNLEClipEditor: View {
                 }
                 .buttonStyle(.plain)
                 // 적용하지 않은 편집이 있으면 닫으며 사라지므로 적용한 뒤에 쓰게 한다.
-                .disabled(hasChanges)
-                .opacity(hasChanges ? 0.45 : 1)
+                .disabled(saveGate.closeAction != .dismiss)
+                .opacity(saveGate.closeAction == .dismiss ? 1 : 0.45)
                 .accessibilityLabel(language.text("이 활동에 메모 추가", "Add a memo to this activity"))
             }
             Spacer()

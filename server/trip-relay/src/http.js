@@ -1,5 +1,6 @@
 // HTTP helpers shared by every route.
 
+export const RELAY_VERSION = "3.1.0";
 export const MAX_BODY_BYTES = 64 * 1024;
 export const KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/; // 32 random bytes, base64url without padding
 // OAuth 토큰은 48바이트(64자)라 주인·연결 키로 등록될 수 없다(AIR1110A03).

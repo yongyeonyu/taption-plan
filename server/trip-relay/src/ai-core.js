@@ -9,6 +9,7 @@
 //   - 외부 AI 연결(커넥터·/mcp·AI 연결 키·/ai/agents)은 Pro·베타만(`hasProAccess`, 레버 byo_agent_requires_pro).
 //   - 운영 레버: `system_ai_config`(없으면 아래 기본값). 운영자 토큰(CLASSIFIER_ADMIN_TOKEN)으로만 읽고 바꾼다.
 // 사용자 신원은 주인 키의 해시뿐이다. 좌표·글 원문·거래 ID 원문은 이 모듈에 남지 않는다.
+import { DAY_MS } from "./time-units.js";
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, readBody, tooMany } from "./http.js";
 import { learningAdmin } from "./ai-learning.js";
@@ -47,7 +48,7 @@ export const BUILT_IN_AGENT = "agt_BokkiHouseAgent2";
 
 // MARK: 상수(대표 결정 2026-11-24, QTA1124A01)
 
-export const DAY_MS = 86_400_000;
+export { DAY_MS };
 export const WEEK_MS = 7 * DAY_MS;
 export const FREE_TRIAL_DAYS = 28;        // 대표 결정 2026-11-24: 등록 후 28일
 export const FREE_WEEKLY_LIMIT = 5;       // 대표 결정 2026-11-24: 무료 주 5회(28일 ÷ 7일 × 5회 = 최대 20회). 레버로 두지 않는다

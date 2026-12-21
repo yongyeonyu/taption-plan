@@ -85,6 +85,30 @@ final class UserEditRollbackTests: XCTestCase {
         snapshot.actuals.contains { $0.source == .manual && $0.categoryID == "work" && $0.startedAt == day }
     }
 
+    func testOnlyLatestSavedEditCanBeUndoneFromNotice() async throws {
+        let source = stored
+        let first = PlanRecord(title: "첫 일정", span: span, categoryID: "work")
+        let second = PlanRecord(title: "둘째 일정", span: span, categoryID: "work")
+        let model = await makeModel(InMemoryPlanRepository(snapshot: source))
+        let before = model.snapshot
+        model.snapshot.plans.append(first)
+        let saved = await model.saveUserEdit(from: before)
+        XCTAssertTrue(saved)
+        let older = try XCTUnwrap(model.undoNoticeID)
+        let next = model.snapshot
+        model.snapshot.plans.append(second)
+        let savedAgain = await model.saveUserEdit(from: next)
+        XCTAssertTrue(savedAgain)
+        let latest = try XCTUnwrap(model.undoNoticeID)
+        XCTAssertNotEqual(older, latest)
+        model.undoOfferedEdit(older)
+        XCTAssertEqual(model.snapshot.plans.count, before.plans.count + 2)
+        model.undoOfferedEdit(latest)
+        XCTAssertEqual(model.snapshot.plans.map(\.id), before.plans.map(\.id) + [first.id])
+        XCTAssertNil(model.undoNoticeID)
+        await drainWrites(model)
+    }
+
     func testFailedSaveRollsBackEditAndShowsError() async {
         var source = stored
         let plan = PlanRecord(title: "지울 계획", span: span, categoryID: "work")
@@ -95,6 +119,7 @@ final class UserEditRollbackTests: XCTestCase {
         await model.classifyUnconfirmedSpan(span, with: option)
         XCTAssertFalse(hasManualWork(model.snapshot))
         XCTAssertEqual(model.userEditUndoHistory.count, undoCount)
+        XCTAssertNil(model.undoNoticeID)
         XCTAssertNotNil(model.userFacingError)
 
         model.userFacingError = nil
@@ -191,6 +216,12 @@ final class UserEditRollbackTests: XCTestCase {
         await model.prepareLocalDataForDisplay()
         await model.waitForBootstrapPreparation()
         XCTAssertEqual(model.snapshot.actuals.map(\.id), [actual.id])
+    }
+
+    func testClipCloseGateConfirmsDirtyEditsAndBlocksWhileSaving() {
+        XCTAssertEqual(NLEClipSaveGate(hasChanges: false, isSaving: false, isDayLoaded: true, recordsLoaded: true).closeAction, .dismiss)
+        XCTAssertEqual(NLEClipSaveGate(hasChanges: true, isSaving: false, isDayLoaded: true, recordsLoaded: true).closeAction, .confirmDiscard)
+        XCTAssertEqual(NLEClipSaveGate(hasChanges: true, isSaving: true, isDayLoaded: true, recordsLoaded: true).closeAction, .blocked)
     }
 
     func testClipSaveGateWaitsForDayAndRecords() {

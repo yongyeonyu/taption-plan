@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
 
 /// 강한 근거(ACC1114A01 B1): 결제 확인·사용자 확인·노선 확정. 이런 근거가 붙은 새 판정은 잠긴 자동 기록의
 /// 분류·이름을 물려받지 않는다. 사용자가 고친 기록은 그대로 이긴다.

@@ -223,15 +223,17 @@ final class MapHomePhotoImageLoader {
         }
     }
 
-    func image(localIdentifier: String, side: CGFloat) async -> UIImage? {
+    func image(localIdentifier: String, side: CGFloat, displayScale: CGFloat? = nil) async -> UIImage? {
         #if DEBUG && targetEnvironment(simulator)
         if SimulatorDay.active != nil { return UIImage(named: localIdentifier.hasSuffix(".mp4") ? "04-seongsan.png" : localIdentifier) }
         #endif
-        let key = "\(localIdentifier)|\(Int(side))" as NSString
+        let scale = displayScale ?? AppWindowScreen.currentScene?.screen.scale ?? 1
+        let pixels = (side * scale).rounded(.up)
+        guard pixels.isFinite, pixels > 0 else { return nil }
+        let key = "\(localIdentifier)|\(pixels)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
-        let scale = UIScreen.main.scale
         if PerfBenchBefore.has("photo") { _ = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject }
-        let image = await Self.requestImage(localIdentifier, size: CGSize(width: side * scale, height: side * scale))
+        let image = await Self.requestImage(localIdentifier, size: CGSize(width: pixels, height: pixels))
         if let image { cache.setObject(image, forKey: key, cost: Self.byteCost(of: image)) }
         return image
     }
@@ -271,6 +273,7 @@ struct MapHomePhotoThumbnail: View {
     let localIdentifier: String
     let side: CGFloat
     var contentMode: ContentMode = .fill
+    @Environment(\.displayScale) private var displayScale
     @State private var image: UIImage?
     @State private var videoDuration: TimeInterval?
     @State private var isReceipt = false
@@ -291,13 +294,16 @@ struct MapHomePhotoThumbnail: View {
         .frame(width: side, height: side)
         .overlay(alignment: .topLeading) { if isReceipt, side >= 100 { MapHomeReceiptBadge(photoID: localIdentifier) } }
         .clipped()
-        .task(id: localIdentifier) {
+        .task(id: "\(localIdentifier)|\(displayScale)") {
             if image != nil { image = nil }
             let marked = ReceiptPhotoMarks.contains(localIdentifier)
             if marked != isReceipt { isReceipt = marked }
             let duration = await MapHomePhotoImageLoader.shared.videoDuration(localIdentifier: localIdentifier)
+            guard !Task.isCancelled else { return }
             if duration != videoDuration { videoDuration = duration }
-            image = await MapHomePhotoImageLoader.shared.image(localIdentifier: localIdentifier, side: side)
+            let next = await MapHomePhotoImageLoader.shared.image(localIdentifier: localIdentifier, side: side, displayScale: displayScale)
+            guard !Task.isCancelled else { return }
+            image = next
         }
     }
 }
@@ -358,7 +364,7 @@ struct MapHomePhotoPin: View {
             }
             .shadow(color: Color.tpShadow.opacity(0.28), radius: 4, y: 2)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("사진 \(count)장"))
+            .accessibilityLabel(MapHomeLanguage.current.text("사진 \(count)장", "\(count) photos"))
             .accessibilityAddTraits(.isButton)
     }
 }
@@ -404,6 +410,7 @@ struct MapHomeReceiptBadge: View {
 /// 전체 화면 사진·영상. 정사각 칸에 가두지 않고 화면에 맞춘다. 영상은 누를 때만 재생한다.
 struct MapHomePhotoFullImage: View {
     let localIdentifier: String
+    @Environment(\.displayScale) private var displayScale
     @State private var image: UIImage?
     @State private var isVideo = false
     @State private var player: AVPlayer?
@@ -426,8 +433,14 @@ struct MapHomePhotoFullImage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: localIdentifier) {
             stopVideo()
-            isVideo = await MapHomePhotoImageLoader.shared.videoDuration(localIdentifier: localIdentifier) != nil
-            image = await MapHomePhotoImageLoader.shared.image(localIdentifier: localIdentifier, side: 1_000)
+            let next = await MapHomePhotoImageLoader.shared.videoDuration(localIdentifier: localIdentifier) != nil
+            guard !Task.isCancelled else { return }
+            isVideo = next
+        }
+        .task(id: "\(localIdentifier)|\(displayScale)") {
+            let next = await MapHomePhotoImageLoader.shared.image(localIdentifier: localIdentifier, side: 1_000, displayScale: displayScale)
+            guard !Task.isCancelled else { return }
+            image = next
         }
         // 옆으로 넘기면 소리가 남지 않게 멈춘다. 받는 중이던 영상도 재생하지 않는다.
         .onDisappear { stopVideo() }

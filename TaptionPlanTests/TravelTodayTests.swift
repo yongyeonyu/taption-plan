@@ -286,6 +286,10 @@ final class TravelTodayTests: XCTestCase {
     func testTexts() {
         XCTAssertEqual(TravelTodayText.clock(14 * 60 + 5), "14:05")
         XCTAssertEqual(TravelTodayText.clock(1_440), "00:00")
+        XCTAssertEqual(TravelPlanTableModel.clock(-5), "23:55")
+        XCTAssertEqual(TravelTodayText.clock(-5), "23:55")
+        XCTAssertEqual(TravelQuickEntrySheet.clock(-5), "23:55")
+        XCTAssertEqual(FlightSearch.clockText(-5), "23:55")
         XCTAssertEqual(TravelTodayText.left(35, .korean), "35분 남음")
         XCTAssertEqual(TravelTodayText.left(120, .korean), "2시간 남음")
         XCTAssertEqual(TravelTodayText.left(65, .english), "1 h 5 min left")

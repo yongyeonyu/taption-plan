@@ -578,7 +578,7 @@
 		A60000000000000000000003 /* HealthKitImportCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000003 /* HealthKitImportCoordinator.swift */; };
 		A60000000000000000000004 /* HealthKitBehaviorProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000004 /* HealthKitBehaviorProjection.swift */; };
 		A60000000000000000000005 /* HealthKitIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000005 /* HealthKitIntegrationTests.swift */; };
-		A70000000000000000000001 /* TaptionPlanEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X70000000000000000000002 /* TaptionPlanEngine */; };
+		A80000000000000000000001 /* TaptionClassifierEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X80000000000000000000002 /* TaptionClassifierEngine */; };
 		C0FFEE000000000000000011 /* TaptionPlanStore in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE000000000000000002 /* TaptionPlanStore */; };
 		WKT1212A0600000000000P03 /* TaptionWidgetKit in Frameworks */ = {isa = PBXBuildFile; productRef = WKT1212A0600000000000P02 /* TaptionWidgetKit */; };
 		WKT1212A0600000000000P04 /* TaptionWidgetKit in Frameworks */ = {isa = PBXBuildFile; productRef = WKT1212A0600000000000P02 /* TaptionWidgetKit */; };
@@ -1678,7 +1678,9 @@
 				CTR1208A0200000000000B01 /* FluidAudio in Frameworks */,
 				A50000000000000000000007 /* GoogleMaps in Frameworks */,
 				A30000000000000000000001 /* TaptionPlanCore in Frameworks */,
-				A70000000000000000000001 /* TaptionPlanEngine in Frameworks */,
+				A40000000000000000000001 /* TaptionActivityEngine in Frameworks */,
+				A40000000000000000000002 /* TaptionRouteEngine in Frameworks */,
+				A80000000000000000000001 /* TaptionClassifierEngine in Frameworks */,
 				C0FFEE000000000000000011 /* TaptionPlanStore in Frameworks */,
 				WKT1212A0600000000000P03 /* TaptionWidgetKit in Frameworks */,
 				C0FFEE0000000000000000A3 /* TaptionRules in Frameworks */,
@@ -2645,7 +2647,9 @@
 				DGN1128A0400000000000P02 /* TaptionDiagnostics */,
 				C0FFEE000000000000000004 /* TaptionWatchSync */,
 				X30000000000000000000002 /* TaptionPlanCore */,
-				X70000000000000000000002 /* TaptionPlanEngine */,
+				X40000000000000000000002 /* TaptionActivityEngine */,
+				X40000000000000000000004 /* TaptionRouteEngine */,
+				X80000000000000000000002 /* TaptionClassifierEngine */,
 				C0FFEE000000000000000002 /* TaptionPlanStore */,
 				WKT1212A0600000000000P02 /* TaptionWidgetKit */,
 				C0FFEE0000000000000000A2 /* TaptionRules */,
@@ -2902,7 +2906,6 @@
 				X30000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanCore" */,
 				X40000000000000000000001 /* XCLocalSwiftPackageReference "TaptionActivityEngine" */,
 				X40000000000000000000003 /* XCLocalSwiftPackageReference "TaptionRouteEngine" */,
-				X70000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanEngine" */,
 				C0FFEE000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanStore" */,
 				B10A180000000000000000A1 /* XCLocalSwiftPackageReference "BOKKI BYOA" */,
 				C0FFEE0000000000000000A1 /* XCLocalSwiftPackageReference "TaptionAssistant" */,
@@ -4337,10 +4340,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionRouteEngine;
 		};
-		X70000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanEngine" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/TaptionPlanEngine;
-		};
 		C0FFEE000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanStore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TaptionPlanStore;
@@ -4456,10 +4455,10 @@
 			package = X40000000000000000000003 /* XCLocalSwiftPackageReference "TaptionRouteEngine" */;
 			productName = TaptionRouteEngine;
 		};
-		X70000000000000000000002 /* TaptionPlanEngine */ = {
+		X80000000000000000000002 /* TaptionClassifierEngine */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = X70000000000000000000001 /* XCLocalSwiftPackageReference "TaptionPlanEngine" */;
-			productName = TaptionPlanEngine;
+			package = X80000000000000000000001 /* XCLocalSwiftPackageReference "TaptionClassifierEngine" */;
+			productName = TaptionClassifierEngine;
 		};
 		X50000000000000000000002 /* MapLibre */ = {
 			isa = XCSwiftPackageProductDependency;

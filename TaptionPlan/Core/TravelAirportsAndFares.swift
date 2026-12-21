@@ -1,5 +1,5 @@
 import CoreLocation
-import TaptionPlanEngine
+import TaptionRouteEngine
 
 /// 공항 좌표(TAU1111A01). AI가 항공편 위치를 비워 보내도 도착 공항 코드(IATA)로 지도에 놓고 대권 선을 그린다.
 /// 좌표의 정본은 `FlightAirportCatalog`(FLT1119A01, 좌표·시간대·이름)다. 이 표를 따로 두지 않는다.

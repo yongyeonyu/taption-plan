@@ -9,6 +9,22 @@ final class LedgerReviewTests: XCTestCase {
         LedgerEntry(occurredAt: base.addingTimeInterval(minutes * 60), amount: amount, title: title, note: note, source: source)
     }
 
+    func testPaymentNoticesDatesAndReceiptHeadings() {
+        XCTAssertFalse(LedgerMessageParser.isTopUp("가람충전카페 5,000원 승인"))
+        XCTAssertTrue(LedgerMessageParser.isTopUp("선불카드 자동충전 5,000원 승인"))
+        XCTAssertFalse(LedgerMessageParser.isNotice("가람 2건 15,000원 결제 승인"))
+        XCTAssertTrue(LedgerMessageParser.isNotice("승인 2건 합계 15,000원"))
+        XCTAssertFalse(LedgerMessageParser.isCancellation("예약 취소 수수료 5,000원 승인"))
+        XCTAssertTrue(LedgerMessageParser.isCancellation("취소수수료 5,000원 승인취소"))
+        let calendar = Calendar(identifier: .gregorian)
+        for (year, day, valid) in [(2024, 29, true), (2025, 29, false), (2024, 31, false)] {
+            let date = LedgerMessageParser.paymentDate(DateComponents(year: year, month: 2, day: day, hour: 12, minute: 0),
+                                                       inferYear: false, now: .now, calendar: calendar)
+            XCTAssertEqual(date != nil, valid)
+        }
+        XCTAssertEqual(LedgerReceiptReader.draft(["[영 수 증]", "매출전표", "가람상점", "합계 5,000원"])?.merchant, "가람상점")
+    }
+
     func testDuplicateVerdictSeparatesTheSamePaymentFromANearbyOne() {
         let saved = [entry("스타벅스")]
         XCTAssertEqual(LedgerMessageParser.duplicateVerdict(entry("스타벅스", minutes: 2), in: saved), .same, "문자와 앱 알림이 같은 결제를 넘김")
@@ -236,8 +252,30 @@ final class NotificationReviewDelegationTests: XCTestCase {
         XCTAssertEqual(received, [flight])
     }
 
+    func testTravelAlertsUseTheSameRouteForRailBusFerryAndStay() async {
+        let stay = "[가상숙소] 가상호텔 예약 확정 체크인 12/20 15:00 체크아웃 12/23 11:00 (3박)"
+        let texts = [RideIngestTests.ktx, RideIngestTests.bus, RideIngestTests.ferry, stay]
+        var received: [String] = []
+        for text in texts {
+            let reply = await PaymentTextCapture.routeFlightAlert(text, now: now) { body, _ in received.append(body); return "카드" }
+            XCTAssertEqual(reply, "카드")
+        }
+        XCTAssertEqual(received, texts)
+    }
+
     func testNonPaymentNotificationIsNotAddedToTheLedger() async {
         let (message, outcome) = await PaymentTextCapture.process(booking, requiresTime: false, source: "가짜앱", now: now)
         XCTAssertEqual(outcome, .skipped, "AI에 연결되지 않은 기기에서는 가계부에도 AI에도 가지 않는다: \(message)")
+    }
+
+    @MainActor
+    func testKakaoBundleIDDoesNotBypassAutomaticCaptureFilter() async {
+        let text = "승인 42,000원 가상가맹점 예약번호 TEST123"
+        let before = PaymentInbox.items(.standard, now: now)
+        XCTAssertTrue(PaymentAlertSources.isMessenger("com.kakao.talk"))
+        _ = await PaymentTextCapture.capture(text, requiresTime: false, source: "com.kakao.talk", now: now)
+        XCTAssertEqual(PaymentInbox.items(.standard, now: now), before)
+        let (_, outcome) = await PaymentTextCapture.process(text, requiresTime: false, source: "카카오톡", now: now)
+        XCTAssertEqual(outcome, .skipped)
     }
 }

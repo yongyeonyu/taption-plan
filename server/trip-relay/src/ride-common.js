@@ -1,14 +1,15 @@
 // 기차·고속/시외버스 시각표 중계(TRN1120A01 D-2·D-7)가 함께 쓰는 것. 공공데이터포털(TAGO) 응답 봉투 풀기, JSON이 아니면 XML로 읽기,
 // 한국 날짜, 시각·소요 계산, 캐시. 키는 Worker 비밀값 TAGO_SERVICE_KEY 하나이고 응답·오류·로그에 넣지 않는다.
+import { DAY_MS } from "./time-units.js";
 import { json } from "./http.js";
+import { USER_AGENT } from "./transport-http.js";
+export { USER_AGENT, keep, methodOnlyGet, upstreamFailed } from "./transport-http.js";
 import { unwrap } from "./flights.js";
 
-export const USER_AGENT = "Mozilla/5.0 (compatible; TaptionTripRelay/1.0)";
 // 앱이 받는 응답 상한(FlightLookup.maximumBytes와 같은 값).
 export const MAX_BYTES = 600_000;
 export const DEFAULT_DAILY_CALLS = 300;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DAY_MS = 86_400_000;
 
 export function validDate(text) {
   const match = DATE.exec(text ?? "");
@@ -102,19 +103,11 @@ export async function cached(cache, key) {
   } catch { return null; }
 }
 
-export async function keep(cache, key, body, ttl) {
-  if (!cache) return;
-  const copy = new Response(JSON.stringify(body), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `max-age=${ttl}` } });
-  try { await cache.put(key, copy); } catch { /* 캐시가 없어도 응답은 준다 */ }
-}
-
 export function budget(env, name) {
   const configured = Number(env[name]);
   return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_DAILY_CALLS;
 }
 
-export const upstreamFailed = () => json({ error: "upstream_failed" }, 502);
-export const methodOnlyGet = (request) => (request.method === "GET" ? null : json({ error: "method_not_allowed" }, 405));
 export const tooMany = (error, limited) => json({ error, retryAfter: limited.retryAfter ?? 3600 }, 429, { "retry-after": String(limited.retryAfter ?? 3600) });
 
 // 상한을 넘기면 행을 줄여 600KB 안으로.

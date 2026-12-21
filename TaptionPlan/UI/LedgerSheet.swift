@@ -1,4 +1,5 @@
 import AppIntents
+import os
 import PhotosUI
 import SwiftUI
 
@@ -250,7 +251,10 @@ struct LedgerSheet: View {
             entry.tripID = tripID
             return entry
         }
-        captureBatch = LedgerCaptureBatch(entries: entries, existing: book.entries)
+        let unknownClockIDs = Set<LedgerEntry.ID>(zip(entries, drafts).compactMap { entry, parsed in
+            parsed.hasKnownClock ? nil : entry.id
+        })
+        captureBatch = LedgerCaptureBatch(entries: entries, unknownClockIDs: unknownClockIDs, existing: book.entries)
     }
 
     private var summarySection: some View {
@@ -259,10 +263,12 @@ struct LedgerSheet: View {
         return Section {
             HStack {
                 Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
+                    .accessibilityLabel(language.text("이전 달", "Previous month"))
                 Spacer()
                 Text(monthTitle).font(.taptionStyle(.headline, weight: TaptionWeight.heading))
                 Spacer()
                 Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
+                    .accessibilityLabel(language.text("다음 달", "Next month"))
             }
             .buttonStyle(.borderless)
             // 표준 가계부 순서: 이월잔액 · 수입 · 지출 · 잔액(LED1111A07).
@@ -358,24 +364,24 @@ struct LedgerRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
-                    .font(.tp(15, .regular))
+                    .font(TaptionListText.title)
                     .foregroundStyle(Color.tpInk)
                 // 시각을 맨 앞에(LDU1111A01).
                 Text([entry.occurredAt.formatted(date: .omitted, time: .shortened), entry.category.title(language), entry.payer, sourceText,
                       entry.canceledAt == nil ? nil : language.text("취소됨", "Canceled")].compactMap { $0 }.joined(separator: " · "))
-                    .font(.tp(12, .regular))
+                    .font(TaptionListText.detail)
                     .foregroundStyle(Color.tpSecondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text((entry.kind == .expense ? "−" : "+") + LedgerMoney.text(entry.amount, currency: entry.currency, language: language))
-                    .font(.tp(15, TaptionWeight.heading))
+                    .font(.tp(TaptionType.bodyStrong, TaptionWeight.emphasis))
                     .monospacedDigit()
                     .strikethrough(entry.canceledAt != nil)
                     .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.tpPositive)
                 if entry.currency != "KRW", let krw = entry.amountKRW {
                     Text(LedgerMoney.text(krw, language: language))
-                        .font(.tp(12, .regular))
+                        .font(TaptionListText.detail)
                         .foregroundStyle(Color.tpSecondary)
                 }
             }
@@ -740,12 +746,7 @@ struct LedgerEntryForm: View {
 
     /// 입력 칸에 넣을 글. 저장 때 읽는 방식과 같은 지역 소수점을 쓴다(독일어 12,5).
     static func plain(_ value: Double, locale: Locale = .current) -> String {
-        let formatter = NumberFormatter()
-        formatter.locale = locale
-        formatter.numberStyle = .decimal
-        formatter.usesGroupingSeparator = false
-        formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: value)) ?? String(value)
+        LedgerNumber.plain(value, locale: locale)
     }
 }
 
@@ -844,16 +845,45 @@ struct LedgerSettleView: View {
 
 /// 입력 칸 숫자. 기기 지역의 소수점·자리 구분을 따른다(독일어 12,50 = 12.5).
 enum LedgerNumber {
+    /// 입력마다 새 포매터를 만들지 않는다. 지역이 바뀌면 교체하고, 동시에 접근해도 설정이 섞이지 않도록 잠근다.
+    private struct Formatters {
+        let locale: Locale
+        let parser: NumberFormatter
+        let plain: NumberFormatter
+
+        init(locale: Locale) {
+            self.locale = locale
+            parser = NumberFormatter()
+            parser.locale = locale
+            parser.numberStyle = .decimal
+            plain = NumberFormatter()
+            plain.locale = locale
+            plain.numberStyle = .decimal
+            plain.usesGroupingSeparator = false
+            plain.maximumFractionDigits = 2
+        }
+    }
+
+    private static let cache = OSAllocatedUnfairLock<Formatters?>(uncheckedState: nil)
+
+    static func plain(_ value: Double, locale: Locale) -> String {
+        cache.withLockUnchecked { cached in
+            if cached?.locale != locale { cached = Formatters(locale: locale) }
+            return cached?.plain.string(from: NSNumber(value: value)) ?? String(value)
+        }
+    }
+
     static func parse(_ text: String, locale: Locale = .current) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
-        let formatter = NumberFormatter()
-        formatter.locale = locale
-        formatter.numberStyle = .decimal
         // 「inf」·「nan」처럼 유한하지 않은 값은 숫자로 받지 않는다(HOF1118A01).
         // 1천조 이상도 받지 않는다(REL1130A04, 문자·메모 금액과 같은 상한).
         func accepted(_ value: Double) -> Double? { value.isFinite && abs(value) < LedgerMessageParser.maximumAmount ? value : nil }
-        if let value = formatter.number(from: trimmed)?.doubleValue { return accepted(value) }
+        let value = cache.withLockUnchecked { cached in
+            if cached?.locale != locale { cached = Formatters(locale: locale) }
+            return cached?.parser.number(from: trimmed)?.doubleValue
+        }
+        if let value { return accepted(value) }
         let grouping = locale.groupingSeparator ?? ","
         let decimal = locale.decimalSeparator ?? "."
         return Double(trimmed.replacingOccurrences(of: grouping, with: "").replacingOccurrences(of: decimal, with: ".")).flatMap(accepted)

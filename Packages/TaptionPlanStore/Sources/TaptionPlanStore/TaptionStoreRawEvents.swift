@@ -208,7 +208,18 @@ extension TaptionStoreV2 {
 
     /// 쓰기 로그(WAL)를 본 파일에 합친다. 앱이 백그라운드로 가기 전에 부른다.
     public func checkpoint() throws {
-        try exec(try handle(), "PRAGMA wal_checkpoint(PASSIVE)")
+        let db = try handle()
+        let statement = try prepare(db, "PRAGMA wal_checkpoint(PASSIVE)")
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW else {
+            throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
+        }
+        let busy = sqlite3_column_int(statement, 0)
+        let frames = sqlite3_column_int(statement, 1)
+        let copied = sqlite3_column_int(statement, 2)
+        guard busy == 0, copied == frames else {
+            throw TaptionStoreV2Error.sqlFailed("WAL checkpoint incomplete (\(copied)/\(frames))")
+        }
     }
 
     public func deleteMeta(_ key: String) throws {

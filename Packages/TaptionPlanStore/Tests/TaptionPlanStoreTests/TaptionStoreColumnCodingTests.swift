@@ -17,6 +17,21 @@ import TaptionWatchSync
 /// `extra` 텍스트가 마지막 비트에서 달라질 수 있고, 여기서는 그 차이만 허용한다
 /// (`TaptionReadingRowCodec.sameReal`).
 final class TaptionStoreColumnCodingTests: XCTestCase {
+    func testSQLiteEmptyBlobRemainsBlobRatherThanNull() throws {
+        var database: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(":memory:", &database), SQLITE_OK)
+        let db = try XCTUnwrap(database)
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(db, "SELECT X'', NULL, X'AB';", -1, &statement, nil), SQLITE_OK)
+        let row = try XCTUnwrap(statement)
+        defer { sqlite3_finalize(row) }
+        XCTAssertEqual(sqlite3_step(row), SQLITE_ROW)
+        XCTAssertEqual(TaptionStoreV2.value(row, 0), .blob(Data()))
+        XCTAssertEqual(TaptionStoreV2.value(row, 1), .null)
+        XCTAssertEqual(TaptionStoreV2.value(row, 2), .blob(Data([0xAB])))
+    }
+
     private var root: URL!
 
     private var storeURL: URL { root.appendingPathComponent("store.sqlite") }

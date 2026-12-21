@@ -2,6 +2,7 @@
 // 크레딧 금액·만료일은 코드가 아니라 D1 행(`credit_grants`)이다. 이 파일은 판정(evaluate)과 응답만 만든다.
 // 모르는 값은 0으로 채우지 않고 null로 둔다. 표가 아직 없으면(0008 전) 그 부분만 null로 주고 200.
 // 자동 조절(절약 모드·`server_ai_mode`)은 2단계다. 여기서는 보여 주기만 하고 관문 동작은 바꾸지 않는다.
+import { DAY_MS } from "./time-units.js";
 import { budgetState, readSystem } from "./ai-core.js";
 import { MICROS_PER_USD } from "./ai-pricing.js";
 import { counterResetZone, zoneDayString } from "./api-limits.js";
@@ -29,7 +30,6 @@ const UNIT = /^[a-z_]{1,16}$/;
 const METRIC = /^[a-z_]{1,24}$/;
 const ZONE = /^[A-Za-z_/+-]{1,40}$/;
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
-const DAY_MS = 86_400_000;
 const NO_STORE = { "cache-control": "no-store" };
 
 const isDay = (text) => typeof text === "string" && DAY_TEXT.test(text) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);

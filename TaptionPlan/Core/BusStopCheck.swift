@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionPlanCore
 
 /// 버스 승하차 지점이 버스정류장인지(BST1113A01, 대표 지시 「버스는 버스정류장을 잡아야지」 → 「오픈맵에 버스 정류장 나오던데」).
 /// 앱의 벡터 지도(OpenFreeMap, 오픈스트리트맵)가 이미 받는 z14 타일의 `poi` 층에서 `bus_stop`을 꺼내 쓴다. 따로 묻는 곳이 없고,

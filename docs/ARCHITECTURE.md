@@ -33,7 +33,7 @@
 | 저장·공유 모델 | `TaptionPlanStore` | SQLite 정본 `TaptionStoreV2`, 스냅샷 `TaptionDataSnapshot`·`PlanDataRepository`, 품질 계수 | 14,358 / 2,847 |
 | | `TaptionWatchSync` | Watch 동기 값(+ `TaptionWatchBehaviorML`, Watch만 링크) | 5,433 / 1,165 |
 | 엔진(순수 계산) | `TaptionClassifierEngine` · `TaptionActivityEngine` · `TaptionRouteEngine` | 분류·활동·경로 | 1,675/491 · 2,552/1,264 · 3,957/2,028 |
-| | `TaptionPlanEngine` | 위 셋과 `TaptionPlanCore`를 `@_exported`로 다시 내보내는 배럴(4줄) | 4 / 14 |
+| | `TaptionPlanEngine` | 위 셋과 `TaptionPlanCore`를 `@_exported`로 다시 내보내는 예전 배럴(4줄, 앱·하루 엔진에서 참조 제거, 파일은 삭제 승인 대기) | 4 / 14 |
 | 앱 로직 | `TaptionDayEngine` | 하루 판정·백업 엔진·정지 맥락 분류·예상 경로 | 24,887 / 2,031 |
 | | `TaptionTransit` | 이동 수단·지하철 | 5,663 / 1,870 |
 | | `TaptionLedgerRules` | 가계부 규칙·결제 문자 읽기 | 2,427 / 420 |
@@ -59,11 +59,11 @@ TaptionDiagnostics      → PlanCore, PlanStore, WatchSync
 TaptionTransit          → PlanCore, PlanStore, WatchSync
 TaptionAssistant        → PlanCore, PlanStore, WatchSync, LedgerCore
 TaptionWidgetKit        → PlanCore, PlanStore, Diagnostics, WatchSync
-TaptionDayEngine        → PlanCore, PlanEngine, PlanStore, WatchSync, Transit, Diagnostics, Assistant(TaptionRules)
+TaptionDayEngine        → PlanCore, ActivityEngine, RouteEngine, ClassifierEngine, PlanStore, WatchSync, Transit, Diagnostics, Assistant(TaptionRules)
 TaptionLedgerRules      → LedgerCore, PlanCore, PlanStore, DayEngine, WatchSync, Assistant(Rules·Protocol)
 ```
 
-배럴 `TaptionPlanEngine`을 import하는 곳: 앱 `TaptionPlan/Core/` 18개 파일, `TaptionDayEngine` 원본 80개 파일.
+앱 `TaptionPlan/Core/` 18개 파일, 앱 시험 12개 파일과 `TaptionDayEngine` 원본 80개 파일의 배럴 import를 정리했다. 각 엔진을 직접 의존하도록 앱 타깃과 하루 엔진의 `Package.swift`를 바꿨고, 배럴 import는 독립 배럴 패키지의 자체 시험 1곳에 남아 있다.
 
 앱은 패키지를 파일마다 import하지 않고 한 곳의 `@_exported import`로 모듈 전체에 보인다: `Core/FeatureModels.swift`(PlanCore·PlanStore·Diagnostics·WidgetKit, 앱·위젯), `Core/LedgerCore.swift`(LedgerCore·Transit·DayEngine·LedgerRules), `Core/OfflineVectorTileCache.swift`(MapCache), `Core/MapHomeWBSPlayback.swift`(MapHomeKit), `Core/WatchSyncModels.swift`(WatchSync), `Core/TaptionStoreRepository.swift`(PlanStore), `Core/AssistantRuleStore.swift`(TaptionRules), `UI/TripRelay.swift`(AssistantKit), `UI/AssistantCommands.swift`(AssistantProtocol).
 
@@ -71,8 +71,8 @@ TaptionLedgerRules      → LedgerCore, PlanCore, PlanStore, DayEngine, WatchSyn
 
 ### 1-4. 경계 검사 (`scripts/check-app-engine-import-boundary.sh`)
 
-1. 앱 소스는 구체 엔진(`TaptionRouteEngine`·`TaptionActivityEngine`·`TaptionClassifierEngine`)을 직접 import하지 않는다. `TaptionPlanEngine`만 통과한다.
-2. `UI/`·`UX/`는 엔진을 모른다. 엔진은 `Core/` 어댑터 뒤에만 있다.
+1. 앱 소스에서 구체 엔진(`TaptionRouteEngine`·`TaptionActivityEngine`·`TaptionClassifierEngine`)은 `Core/` 어댑터에서만 직접 import한다.
+2. 앱 소스·앱 시험·`TaptionDayEngine`은 배럴 `TaptionPlanEngine`을 import하지 않는다.
 3. `TaptionAssistant`는 엔진·UIKit·MapKit·Photos·AppIntents·Vision을 모른다(화면 타깃 `TaptionAssistantUI`만 SwiftUI).
 4. `TaptionLedgerCore`도 같고 SwiftUI도 쓰지 않는다.
 5. 앱 로직 패키지(`TaptionTransit`·`TaptionDayEngine`·`TaptionDiagnostics`·`TaptionLedgerRules`·`TaptionMapCache`·`TaptionMapHomeKit`)는 화면·기기 프레임워크(SwiftUI·UIKit·MapKit·MapLibre·Photos·Vision·WidgetKit·ActivityKit·SwiftData·CoreLocation·CoreMotion·HealthKit·EventKit·AppIntents)를 모른다.
@@ -212,7 +212,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 
 | 2026-12-14 | 채택: 저장소 쓰기 경계는 「아이폰 `TaptionStoreV2` ↔ Watch `TaptionPlanV3Store`」로 확정(ADR-004). 옛 로드맵의 「V2·V3 쓰기 경로 이중화」 전제는 아이폰이 `TaptionStoreV2` 하나로 통합되며 해소됨 | 코드 확인: `TaptionPlanV3Store` 인스턴스는 `WatchDayDatabase`만 생성하고 아이폰은 `projectionVersion` 상수만 참조 | ADR-004, STO1019B01 |
 
-제안 상태로 남은 결정(대표 승인 전): ADR-002 배럴 삭제, ADR-003 `AppModel` 조립 — 5절.
+제안 상태로 남은 결정(대표 승인 전): ADR-002 독립 배럴 패키지 파일 삭제, ADR-003 `AppModel` 조립 — 5절.
 
 ---
 
@@ -230,7 +230,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 
 ### 5-2. 중간
 
-- PLN1111A01 1-1·TDB1212A01 14 · 배럴 `TaptionPlanEngine` 없애기(ADR-002): 앱 `Core/` 18개 파일과 `TaptionDayEngine` 80개 파일이 필요한 엔진을 직접 import하게 하고, 경계 검사 1번을 「`Core/` 어댑터만 엔진 허용」으로 바꾼 뒤 패키지를 지운다. 끝난 증거는 `rg 'import TaptionPlanEngine'` 0 · 대표 결정(패키지 삭제 승인)
+- PLN1111A01 1-1·TDB1212A01 14 · 배럴 `TaptionPlanEngine` 없애기(ADR-002): 앱 `Core/` 18개 파일·앱 시험 12개 파일·`TaptionDayEngine` 80개 파일의 직접 import 전환 및 경계 검사 수정까지 반영. 앱·앱 시험·하루 엔진의 배럴 import 0건, Swift 문법 파싱 및 경계 검사 통과. Debug 빌드·관련 선택 시험 통과. 독립 배럴 패키지는 삭제 승인 대기
 - TDB1212A01 5·PLN1111A01 1-7 · 탈출구 줄이기: `Task.detached` 30(이유가 주석에 없는 것부터, 약 14곳은 호출자 취소가 전달되지 않음), `@unchecked Sendable` 18, `nonisolated(unsafe)` 5, `DispatchQueue.main` 7, `fatalError` 2 · 코드, 대표 결정(취소 시점이 바뀌는 것)
 - TDB1212A01 4 · 개인 기록 삭제 11개 파일과 시즌 팩 메모 저장을 `TaptionDiagnosticsLog.removeItemIfPresent`/`attempt`로 전환 완료(TDB1215A01, PIN 저장 유지). 나머지 임시 영상/캐시 `try?`는 화면별 정리 때 이어감 · 코드
 - TDB1212A01 3 · 제품 코드에 시계를 주입해 고정 시간에 기대는 시험(`FeatureEngineTests+Sensors` 200~700ms, `TripShareLedgerTests` 1.3초)을 고친다. 앱 타입이 없는 시험은 패키지로, 공용 스텁(`Phase3RelayStub`)은 시험 도우미 패키지로 · 코드
@@ -267,10 +267,10 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - RVW1124A01 M1·A7 · 구글 지도 재생 발자국 층 겹침 순서, 위치 토글 인텐트의 위젯 프로세스 메모리 · 실기기
 - RVW1124A01 · Watch에서 계획 명령을 보내는 길이 없다(`sendCommand` 삭제, CLN1124A02). Watch 역할 결정(설정은 iPhone, Watch는 백그라운드·페이스)과 맞는지 · 대표 결정(확인)
 - PLN1111A01 3-1~3-9 · MCP 손질: 시작 도구 `get_context`, `get_activity`의 `since`·`fields`·`days`, 칸별 오류 사유, 상태를 바꾸는 도구 3개의 읽기 전용 표시, 묶음 `send_commands`, 결과 기다리기 `wait`, resources·prompts·outputSchema(보류). APNs 무음 푸시는 PSH1114A06·A12 · 대표 결정(서버 배포·비용)
-- PLN1111A01 5-3·5-6·5-8 · 목록 글자 절제, 지도 위 칩 하나로(`TaptionChip` 없음), 시트 안 SF Symbols 굵기·크기 규칙(옛 5-4 시트 카드 0.5pt 제안은 DSR1201A01 테두리 1pt 확정으로 대체) · 코드
+- PLN1111A01 5-3·5-6·5-8 · 목록 글자와 지도 위 칩(`TaptionChip`) 공통화 반영. 시트 안 SF Symbols 굵기·크기 규칙(옛 5-4 시트 카드 0.5pt 제안은 DSR1201A01 테두리 1pt 확정으로 대체) · 코드
 - PLN1111A01 5-5·5-7·5-9 · 메모·가계부·미확인 검토를 반 높이 시트로, 시트 배경 종이결, 하단 메뉴 이름 최소 크기(지금 `minimumScaleFactor(0.65)`) · 대표 결정
 - PLN1111A01 6 · 지도 색 P2 「새벽 청자」·P3 「숯과 감」을 더할지, 「백자」를 새 설치 기본 지도로 삼을지(색 값은 옛 `PROPOSALS.md` 6절) · 대표 결정
-- PLN1111A01 7 · UX 시나리오 남은 것: 적용 뒤 「되돌리기」 띠(`undoLastUserEdit`은 `AppModel+EditHistory.swift`에 있으나 화면 호출 없음), 자동 기록 표식, 「닫기」가 묻지 않고 편집을 버림, 가계부에서 고친 값을 메모 다시 저장이 덮어씀, 빈 화면 문구 두 곳, AI 여행 가져오기 뒤 미리보기 자동 이동, 백업 오류를 단추 가까이에 · 코드(여행 전체 지우기·백업 카드 순서는 대표 결정)
+- PLN1111A01 7 · 저장 후 되돌리기, 클립 닫기 확인, 메모 재저장 시 장부 수정 유지, 여행 미리보기 이동, 비밀번호·복원 안내 위치 반영. 자동 기록 표식·빈 화면·백업 안내는 화면 대조 대기. 여행 전체 지우기·백업 카드 순서는 대표 결정.
 - PLN1111A01 8-3·8-6·8-9~8-12 · 자동 가계부: 발급사별 규칙표와 실제 문자 시험(대표가 표본을 줘야 함), 출처와 상관없는 중복 판정(가게 이름 포함), 고친 것에서 가게 → 분류 배우기(기기 안), 스크린샷 다시 읽기·여러 건 미리보기, 결제 문자 할부 개월 파싱(외화 원화 환산·남은 외화는 여행 가계부 구현 완료), 「마지막 결제 문자 받은 때」 표시 · 코드, 대표 결정(8-3)
 
 ### 5-4. ID 없음 (메인 세션이 ID를 붙일 것)

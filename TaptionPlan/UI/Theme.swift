@@ -399,6 +399,22 @@ enum TaptionControl {
     static let roundSymbol = Font.system(size: 17, weight: .semibold)
 }
 
+/// 지도 위 칩의 공통 모양(PLN1111A01). 내용과 선택 상태는 화면에서 지정한다.
+enum TaptionChip {
+    static let height = TaptionControl.chip
+    static let corner = TaptionCorner.small
+    static let borderWidth = TaptionBorder.width
+    static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: corner, style: .continuous) }
+}
+
+extension View {
+    func taptionChip(fill: Color = .tpSurface, line: Color = .tpBorder) -> some View {
+        frame(minHeight: TaptionChip.height)
+            .background(fill, in: TaptionChip.shape)
+            .overlay(TaptionChip.shape.strokeBorder(line, lineWidth: TaptionChip.borderWidth))
+    }
+}
+
 /// 그림자 높이(UIR1111A01): 지도 위에 뜬 것, 위에서 내려오는 알림 띠, 시트 안 카드, 없음.
 enum TaptionShadowLevel {
     case floating, banner, card, none
@@ -441,6 +457,12 @@ enum TaptionWeight {
     static let heading: Font.Weight = .semibold
     static let emphasis: Font.Weight = .medium
     static let body: Font.Weight = .regular
+}
+
+/// 목록 행의 제목과 보조 정보(PLN1111A01).
+enum TaptionListText {
+    static var title: Font { .tp(TaptionType.bodyStrong, TaptionWeight.body) }
+    static var detail: Font { .tp(TaptionType.label, TaptionWeight.body) }
 }
 
 extension Color {

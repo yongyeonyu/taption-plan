@@ -146,8 +146,7 @@ struct TravelQuickEntrySheet: View {
     }
 
     static func clock(_ minute: Int) -> String {
-        let wrapped = ((minute % 1_440) + 1_440) % 1_440
-        return String(format: "%02d:%02d", wrapped / 60, wrapped % 60)
+        TravelPlanTableModel.clock(minute)
     }
 
     static func durationText(_ minutes: Int, language: MapHomeLanguage) -> String {

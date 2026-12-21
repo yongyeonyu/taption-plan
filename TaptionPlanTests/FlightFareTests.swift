@@ -1,10 +1,36 @@
 import XCTest
 @testable import TaptionPlan
 import TaptionPlanStore
-import TaptionPlanEngine
+import TaptionRouteEngine
 
 /// FLT1120A01 C: 항공권 결제 판정·카드 매칭·취소 처리. 편명·금액은 전부 익명이다.
 final class FlightFareTests: XCTestCase {
+    @MainActor
+    func testAmbiguousFlightPaymentUsesOnlyStableSingleCandidate() async {
+        let first = LedgerEntry(occurredAt: day, amount: 50000, currency: "KRW", title: "가람항공", source: .message)
+        var other = LedgerEntry(occurredAt: day, amount: 50000, currency: "KRW", title: "GARAM AIR", source: .message)
+        typealias Capture = PaymentTextCapture
+        func check(_ expected: Capture.PaymentMatch, _ result: Bool?, _ entries: [LedgerEntry],
+                   text: String = "KE1234 승인", changed: Bool = false) async {
+            var book = entries
+            let actual = await Capture.paymentMatch(other, text: text, canceled: false, entries: { book }) { _, _ in
+                if changed { book = [] }
+                return result
+            }
+            XCTAssertEqual(actual, expected)
+        }
+        await check(.merge(first), true, [first])
+        await check(.separate, false, [first])
+        await check(.review, nil, [first])
+        await check(.review, true, [first], changed: true)
+        await check(.review, true, [first, first])
+        await check(.review, true, [first], text: "일반 결제")
+        other.occurredAt = day.addingTimeInterval(90)
+        await check(.review, true, [first])
+        other.currency = "USD"
+        await check(.separate, true, [first])
+    }
+
     private let day = Date(timeIntervalSinceReferenceDate: 700_000_000)
 
     private func card(_ number: String, trip: String = "t1", item: String = "i1", hour: Double = 9) -> TravelTripItem {

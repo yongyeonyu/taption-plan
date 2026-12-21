@@ -8,6 +8,12 @@ import UniformTypeIdentifiers
 
 /// 계획표 하루치: 분류 열에 놓인 계획 칸, 그 옆에 나란히 보일 실제 기록, 지금 시각.
 struct TravelPlanTableModel: Equatable {
+    /// 현지 자정을 넘나드는 분을 하루 안의 시각으로 표시한다.
+    nonisolated static func clock(_ minute: Int) -> String {
+        let wrapped = ((minute % 1_440) + 1_440) % 1_440
+        return String(format: "%02d:%02d", wrapped / 60, wrapped % 60)
+    }
+
     /// 열 구성(TVU1113A01). 기본은 이동 · 식사 · 관광 · 숙소이고, 여행마다 이름·순서·종류 묶음을 바꿀 수 있다.
     var columns = TravelPlanColumns.defaults
 
@@ -266,7 +272,7 @@ enum TravelPlanGlyph {
     /// 칸 제목 앞 체크·메모 같은 아주 작은 표시.
     static let mark: CGFloat = 8
     /// 칸 안 시각·금액·상태 아이콘.
-    static let micro: CGFloat = 10
+    static var micro: CGFloat { TaptionType.scaled(10, textStyle: .caption2) }
     /// 선택 막대의 단추 아이콘.
     static let barIcon: CGFloat = 16
 }
@@ -529,7 +535,7 @@ struct TravelPlanTable: View {
                 context.stroke(line, with: .color(TravelInk.border.opacity(0.7)), lineWidth: 0.5)
                 guard hour < 24 else { continue }
                 context.draw(
-                    Text(String(format: "%02d", hour)).font(.system(size: TaptionType.caption).monospacedDigit()).foregroundStyle(TravelInk.plan.opacity(0.7)),
+                    Text(String(format: "%02d", hour)).font(.system(size: TaptionType.scaled(TaptionType.caption, textStyle: .caption2)).monospacedDigit()).foregroundStyle(TravelInk.plan.opacity(0.7)),
                     at: CGPoint(x: axisWidth - 6, y: y + 8), anchor: .trailing
                 )
             }
@@ -776,7 +782,7 @@ struct TravelPlanTable: View {
         ZStack(alignment: .leading) {
             Rectangle().fill(TravelInk.plan).frame(width: width, height: 2).allowsHitTesting(false)
             Button { onExpenseAt(minute) } label: {
-                Text(Self.clock(minute)).font(.system(size: TaptionType.caption, weight: TaptionWeight.emphasis).monospacedDigit()).foregroundStyle(TravelInk.land)
+                Text(Self.clock(minute)).font(.system(size: TaptionType.scaled(TaptionType.caption, textStyle: .caption2), weight: TaptionWeight.emphasis).monospacedDigit()).foregroundStyle(TravelInk.land)
                     .frame(width: Self.leading - 4, height: 24)
                     .background(TravelInk.plan, in: Capsule())
                     .taptionTouchTarget(visualWidth: Self.leading - 4, visualHeight: 24)
@@ -790,7 +796,7 @@ struct TravelPlanTable: View {
         .frame(width: width, height: 24, alignment: .leading)
     }
 
-    private static func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60 % 24, minute % 60) }
+    private static func clock(_ minute: Int) -> String { TravelPlanTableModel.clock(minute) }
 
     /// 길게 누르면 들리고, 그대로 끌면 옮겨진다. 손을 떼면 그 자리에 놓는다(들린 채로 남아 길이 손잡이를 쓸 수 있다).
     private func moveGesture(_ block: TravelPlanTableModel.Block) -> some Gesture {

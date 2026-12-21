@@ -49,6 +49,16 @@ final class NLESubActivityTests: XCTestCase {
 
     // MARK: - 하위 행동
 
+    func testEvidenceLabelTranslatesWithoutChangingSourceOrUserTitle() {
+        let travel = NLESubActivityProvenance(origin: .automatic, evidence: "이동 구간 판정")
+        XCTAssertEqual(travel.label(.korean), "자동 · 이동 구간 판정")
+        XCTAssertEqual(travel.label(.english), "Auto · Travel segment detection")
+        XCTAssertEqual(travel.evidence, "이동 구간 판정")
+        let event = NLESubActivityProvenance(origin: .automatic, evidence: "일정 제목 '가상 일정' · 직접 정함")
+        XCTAssertEqual(event.label(.english), "Auto · Calendar event '가상 일정' · Chosen by user")
+        XCTAssertEqual(event.label(.korean), "자동 · 일정 제목 '가상 일정' · 직접 정함")
+    }
+
     /// 업무 구간에 회의·메일·통화·휴식이 나오고, 근거 없는 시간과 근무 자체는 비어 있다.
     func testWorkSegmentShowsSubActivitiesAndLeavesTheRestEmpty() {
         let details = NLESubActivityEngine.details(

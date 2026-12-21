@@ -211,7 +211,7 @@ struct TripLiveLocationSheet: View {
 
     private func distanceText(_ meters: Double) -> String {
         let walk = ShareLocationMath.walkingMinutes(meters: meters)
-        let far = meters >= 1000 ? String(format: "%.1fkm", meters / 1000) : "\(Int(meters.rounded()))m"
+        let far = AppRegion.current.distanceText(meters: meters, compact: true)
         return language.text("직선 \(far) · 걸어서 약 \(walk)분", "\(far) away · ~\(walk) min walk")
     }
 

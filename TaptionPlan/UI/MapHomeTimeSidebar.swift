@@ -123,7 +123,7 @@ struct MapHomeTimeSidebar: View {
         centers: [String: CGFloat],
         segments: [MapHomeTimeRailSegment]
     ) -> some View {
-                // 아이콘 크기(26pt)만큼 가까운 미확인 구간은 아이콘 하나로 묶는다.
+                // 칩 높이만큼 가까운 미확인 구간은 아이콘 하나로 묶는다.
                 ForEach(MapHomeTimeSidebarMath.reviewMarkerGroups(segments: segments, centers: centers), id: \.first?.id) { group in
                     let y = centers[group.first?.id ?? ""] ?? verticalInset
                     Button {
@@ -137,8 +137,8 @@ struct MapHomeTimeSidebar: View {
                             Image(systemName: group.count == 1 ? group.first.flatMap { unconfirmedMode?($0)?.outlineSymbolName } ?? "questionmark" : "questionmark")
                                 .font(.tp(12, TaptionWeight.heading))
                                 .foregroundStyle(Color.tpInk)
-                                .frame(width: 26, height: 26)
-                                .taptionRaised(.circle, fill: .tpSurface)
+                                .frame(width: TaptionChip.height, height: TaptionChip.height)
+                                .taptionChip()
                             if group.count > 1 {
                                 Text("\(group.count)")
                                     .font(.tp(9, .bold))

@@ -201,6 +201,8 @@ struct MapHomeSecuritySheet: View {
     /// 복원 카드에서 넣는 비밀번호. 앱 비밀번호가 없는 기기나 다른 비밀번호로 만든 백업을 열 때 쓴다.
     @State private var restorePassword = ""
     @State private var remembered: String?
+    private enum FeedbackArea { case password, lock, restore }
+    @State private var feedbackArea: FeedbackArea = .password
     @State private var message: String?
     @State private var restoreTarget: PlanBackupListingRow?
     @State private var isOffloadConfirmationPresented = false
@@ -307,6 +309,7 @@ struct MapHomeSecuritySheet: View {
                     .tint(Color.tpReferenceRose)
                     .disabled(pin.count != PlanPINVerifier.currentDigits
                         || confirmation.count != PlanPINVerifier.currentDigits)
+                    feedback(.password)
                     if hasPIN { BackupPasswordForgotView(model: model, language: language) }
                     // 잊으면 못 연다는 말은 정하는 자리에서 먼저 보인다(PLN1111A01 제안 7-6).
                     Text(language.text("이 비밀번호를 잊으면 백업을 열 수 없어요. 꼭 기억해 두세요.", "If you forget this password, your backups can't be opened. Keep it safe."))
@@ -331,6 +334,7 @@ struct MapHomeSecuritySheet: View {
                         )
                     )
                     .tint(Color.tpReferenceMint)
+                    feedback(.lock)
                 }
 
                 card(language.text("Face ID 보호 사본", "Face ID protected copy")) {
@@ -348,11 +352,6 @@ struct MapHomeSecuritySheet: View {
                     SeasonPackCreditsRow(language: language)
                 }
 
-                if let message {
-                    Text(message)
-                        .font(.tp(12, .medium))
-                        .foregroundStyle(Color.tpReferenceBlue)
-                }
             }
             .padding(22)
             // 비밀번호 칸 밖의 빈 곳을 누르면 숫자 키패드를 내린다.
@@ -491,6 +490,7 @@ struct MapHomeSecuritySheet: View {
                     .focused($focusedField, equals: .restore)
                     .textContentType(.password)
                     .onChange(of: restorePassword) { _, value in
+                        if feedbackArea == .restore { message = nil }
                         let digits = numericPIN(value)
                         if digits != value { restorePassword = digits }
                         guard digits.count == securityPINDigits || digits.isEmpty else { return }
@@ -498,6 +498,7 @@ struct MapHomeSecuritySheet: View {
                     }
                 BackupPasswordForgotView(model: model, language: language) { restorePassword = $0 }
             }
+            if listingPassword == nil { feedback(.restore) }
             if case .restoring(let name) = activity {
                 ProgressView(language.text("\(name) 불러오는 중", "Restoring \(name)"))
                     .controlSize(.small)
@@ -540,19 +541,20 @@ struct MapHomeSecuritySheet: View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title(of: row))
-                    .font(.tp(13, .semibold))
+                    .font(TaptionListText.title)
                 Text(listingDetail(row))
-                    .font(.tp(11, .medium))
+                    .font(TaptionListText.detail)
                     .foregroundStyle(Color.tpSecondary)
                 if row.isOffloaded {
                     Text(language.text("이 기기에서는 정리됨 · 불러올 수 있음", "Cleared from this device · can be restored"))
-                        .font(.tp(11, .medium))
+                        .font(TaptionListText.detail)
                         .foregroundStyle(Color.tpReferenceBlue)
                 }
             }
             Spacer(minLength: 8)
             Button(language.text("불러오기", "Restore")) {
                 guard listingPassword != nil else {
+                    feedbackArea = .restore
                     message = language.text(
                         "비밀번호를 먼저 입력해 주세요.",
                         "Enter your password first."
@@ -577,7 +579,7 @@ struct MapHomeSecuritySheet: View {
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
                         .foregroundStyle(item.kind == .rejected ? Color.tpReferenceRose : Color.tpReferenceBlue)
                     Text("\(item.name == "settings" ? language.text("설정", "Settings") : item.name) · \(item.detail)")
-                        .font(.tp(11, .medium))
+                        .font(TaptionListText.detail)
                         .foregroundStyle(Color.tpSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -616,7 +618,17 @@ struct MapHomeSecuritySheet: View {
         String(value.filter(\.isNumber).prefix(PlanPINVerifier.currentDigits))
     }
 
+    @ViewBuilder
+    private func feedback(_ area: FeedbackArea) -> some View {
+        if feedbackArea == area, let message {
+            Text(message)
+                .font(.tp(12, .medium))
+                .foregroundStyle(Color.tpReferenceBlue)
+        }
+    }
+
     private func savePIN() {
+        feedbackArea = .password
         guard pin == confirmation else {
             message = language.text("비밀번호 확인이 일치하지 않습니다.", "Passwords do not match.")
             return
@@ -643,6 +655,7 @@ struct MapHomeSecuritySheet: View {
     }
 
     private func configure(_ value: PlanAppLockSettings) {
+        feedbackArea = .lock
         perform {
             try model.configureAppLock(value)
             message = language.text("보안 설정을 저장했습니다.", "Security settings saved.")

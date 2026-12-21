@@ -90,7 +90,7 @@ struct PaymentInboxDetail: View {
                             .disabled(item.ruleRequested || item.cardBilling != nil || LedgerMessageParser.isCardBillingNotice(item.text))
                             .opacity(item.ruleRequested || item.cardBilling != nil ? 0.45 : 1)
                             .accessibilityHint(language.text("AI에게 이 형식을 읽는 규칙을 부탁해요", "Asks your AI for a rule that reads this format"))
-                        actionButton(language.text("삭제", "Delete"), "trash", tint: Color.red) {
+                        actionButton(language.text("삭제", "Delete"), "trash", tint: Color.tpDanger) {
                             PaymentInbox.remove(item.id)
                             dismiss()
                         }

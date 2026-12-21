@@ -530,3 +530,9 @@ npx wrangler deploy --config wrangler.local.toml
 - **`/ai/command` 예외**: 답을 만들다 예외가 나면 작업을 실패로 닫고 `503 unavailable`(`fallback: on_device`). 같은 `reqId`를 바로 다시 보낼 수 있습니다.
 - 시험: `test/sec1128.test.mjs`, `test/push.test.mjs`. 운영 서버 배포 완료(SRV1214A02 기준 `930e20be`에 포함).
 
+
+### 개인 규칙 동기화 경로
+
+- AI용 OpenAPI에는 `GET/POST/DELETE /rules`를 제공한다. 쓰기 연결은 자신의 규칙만 수정·삭제할 수 있다.
+- `POST /rules/ops`의 `{baseVersion, strictVersion?, ops}`와 `POST /rules/ack`의 `{version, engine, skipped}`는 앱 주인 키 전용이므로 AI용 OpenAPI에는 노출하지 않는다.
+- 현재 앱은 대기 중인 규칙 변경을 묶음으로 모두 보낸 뒤 최신 규칙을 다시 읽는다. `baseVersion` 불일치는 변경 적용 후 `stale:true`로 알린다. 새 클라이언트는 `strictVersion:true`와 현재 `baseVersion`을 함께 보내면 버전 불일치 시 변경 전에 `409 {error:"stale_version",version}`을 받을 수 있다. 이때 최신 규칙을 다시 읽고 충돌을 처리한 뒤 재시도한다. 기존 앱은 명시하지 않으므로 기존 동작을 유지한다.

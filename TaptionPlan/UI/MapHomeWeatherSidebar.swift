@@ -114,11 +114,9 @@ struct MapHomeWeatherSidebar: View {
                             height: MapHomeWeatherRailLayout.itemHeight
                         )
                         // 활성(남은) 칸은 테마 색으로 채우고, 글자·아이콘은 흰색.
-                        .taptionRaised(
-                            .capsule,
-                            fill: isPastSpan ? nil : Color(hex: MapHomeHomeWeatherKind(symbolName: entry.context.symbolName).sidebarFillHex),
-                            line: isSelected ? .tpPastelRose : nil,
-                            lineWidth: isSelected ? 1.4 : 1
+                        .taptionChip(
+                            fill: isPastSpan ? Color.tpSurface.opacity(0.92) : Color(hex: MapHomeHomeWeatherKind(symbolName: entry.context.symbolName).sidebarFillHex),
+                            line: isSelected ? .tpPastelRose : .tpBorder
                         )
                         .position(
                             x: MapHomeWeatherRailLayout.itemCenterX(

@@ -4,6 +4,7 @@
 //   DELETE /classifier-samples        주인 키. 내가 올린 표본을 모두 지운다.
 //   GET    /classifier-samples/admin  운영자 토큰(CLASSIFIER_ADMIN_TOKEN). `?since=<seq>&limit=<n≤500>`로 학습용 표본을 읽는다.
 // 보관은 1년(대표 결정 2026-11-19): 올릴 때마다 지난 것을 지운다.
+import { DAY_MS } from "./time-units.js";
 import { sameText, sha256Hex } from "./crypto.js";
 import { json, readText } from "./http.js";
 
@@ -14,7 +15,6 @@ export const CLASSIFIER_LIMITS = {
   retentionMs: 365 * 24 * 60 * 60 * 1000,
   adminPage: 500,
 };
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const CODE = /^[a-z][A-Za-z0-9_-]{0,31}$/; // 분류 대분류 코드·이동 수단·"custom"·"unconfirmed"
 const DETAIL = /^[a-z][A-Za-z0-9._-]{0,47}$/; // 분류표의 behavior 코드
@@ -74,16 +74,25 @@ export async function upload(request, ctx) {
   }
   const owner = await ownerHash(ctx.master);
   const now = ctx.now;
-  const used = await db.prepare("SELECT COUNT(*) AS n FROM misclass_samples WHERE owner = ? AND received_at >= ?").bind(owner, now - DAY_MS).first();
-  if ((used?.n ?? 0) + valid.length > CLASSIFIER_LIMITS.perDay) return tooManyToday();
+  // S10: 같은 D1 트랜잭션의 읽기와 조건부 삽입이므로 동시에 올려도 한도를 넘지 않는다.
+  const cutoff = now - DAY_MS;
+  const usage = db.prepare("SELECT COUNT(*) AS n FROM misclass_samples WHERE owner = ? AND received_at >= ?").bind(owner, cutoff);
+  const rows = valid.map((sample) => ({
+    id: sample.id.toLowerCase(), ruleVersion: sample.ruleVersion,
+    body: JSON.stringify({ ...sample, id: sample.id.toLowerCase() }),
+  }));
+  const insert = db.prepare(`INSERT OR IGNORE INTO misclass_samples (id, owner, received_at, rule_version, body)
+    SELECT json_extract(value, '$.id'), ?, ?, json_extract(value, '$.ruleVersion'), json_extract(value, '$.body')
+    FROM json_each(?) WHERE (SELECT COUNT(*) FROM misclass_samples WHERE owner = ? AND received_at >= ?) <= ?`)
+    .bind(owner, now, JSON.stringify(rows), owner, cutoff, CLASSIFIER_LIMITS.perDay - rows.length);
   // 1년이 지난 표본을 올릴 때마다 지운다(예약 작업이 따로 없다).
-  await db.prepare("DELETE FROM misclass_samples WHERE received_at < ?").bind(now - CLASSIFIER_LIMITS.retentionMs).run();
-  const before = await db.prepare("SELECT COUNT(*) AS n FROM misclass_samples WHERE owner = ?").bind(owner).first();
-  const statements = valid.map((sample) => db.prepare("INSERT OR IGNORE INTO misclass_samples (id, owner, received_at, rule_version, body) VALUES (?, ?, ?, ?, ?)")
-    .bind(sample.id.toLowerCase(), owner, now, sample.ruleVersion, JSON.stringify({ ...sample, id: sample.id.toLowerCase() })));
-  if (typeof db.batch === "function") { if (statements.length) await db.batch(statements); } else for (const statement of statements) await statement.run();
-  const after = await db.prepare("SELECT COUNT(*) AS n FROM misclass_samples WHERE owner = ?").bind(owner).first();
-  const accepted = Math.max(0, (after?.n ?? 0) - (before?.n ?? 0));
+  const cleanup = db.prepare(`DELETE FROM misclass_samples WHERE received_at < ?
+    AND (SELECT COUNT(*) FROM misclass_samples WHERE owner = ? AND received_at >= ?) <= ?`)
+    .bind(now - CLASSIFIER_LIMITS.retentionMs, owner, cutoff, CLASSIFIER_LIMITS.perDay - rows.length);
+  // 한도 초과는 예전대로 429이며, 중복 표본은 새 삽입 수에서 제외한다.
+  const [used, , inserted] = await db.batch([usage, cleanup, insert]);
+  if ((used.results?.[0]?.n ?? 0) + rows.length > CLASSIFIER_LIMITS.perDay) return tooManyToday();
+  const accepted = Number(inserted.meta?.changes ?? 0);
   return json({ ok: true, accepted, duplicates: valid.length - accepted, rejected }, 201);
 }
 

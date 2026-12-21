@@ -1,6 +1,6 @@
 import Foundation
 import CryptoKit
-import TaptionPlanEngine
+import TaptionPlanCore
 import TaptionPlanStore
 import TaptionWatchSync
 import TaptionTransit

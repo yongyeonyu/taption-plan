@@ -1,5 +1,5 @@
 import Foundation
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// 여행 부가 예약(eSIM·숙소·면세점) 알림을 준비물 카드로 만든다(FLT1119A01). 순수 계산이라 저장은 부른 쪽이 한다.

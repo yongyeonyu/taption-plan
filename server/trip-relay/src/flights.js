@@ -9,7 +9,9 @@
 // 오류 코드 22(일 한도)·23(초당 한도). **응답 칸 이름은 상세 페이지에 없어** 아래 `FIELD`의 후보 이름(대소문자 무시)으로 읽는다.
 // 출발 조회·당일 운항현황·한국공항공사 주소는 같은 계열 이름을 따른 추정이므로, 키를 받은 뒤 `scripts/flights-probe.mjs`로
 // 실제 칸 이름을 확인해 어긋나면 이 파일의 `SOURCES`·`FIELD`만 고친다.
+import { DAY_MS } from "./time-units.js";
 import { json } from "./http.js";
+import { USER_AGENT, text, cached, keep, methodOnlyGet, upstreamFailed } from "./transport-http.js";
 
 const CACHE_ORIGIN = "https://flights-cache.invalid";
 // 정기 스케줄 캐시 30분(FLT1120A01, 대표 지시 10~30분).
@@ -18,7 +20,6 @@ const STATUS_TTL = 90;
 const PAGE_ROWS = 1_000;
 const MAX_PAGES = 5;
 const MAX_FLIGHTS = 800;
-const USER_AGENT = "Mozilla/5.0 (compatible; TaptionTripRelay/1.0)";
 const STATUS_PAST_DAYS = 3;
 const STATUS_FUTURE_DAYS = 6;
 export const DEFAULT_DAILY_CALLS = 400;
@@ -58,8 +59,6 @@ const WEEKDAYS = [
   ["sunday", "sun", "domesticsun"], ["monday", "mon", "domesticmon"], ["tuesday", "tue", "domestictue"], ["wednesday", "wed", "domesticwed"],
   ["thursday", "thu", "domesticthu"], ["friday", "fri", "domesticfri"], ["saturday", "sat", "domesticsat"],
 ];
-
-const text = (value) => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "");
 
 function lowerKeys(row) {
   const out = {};
@@ -201,20 +200,7 @@ export function unwrap(body) {
   return { rows: list, total: Number(inner?.body?.totalCount ?? list.length) || list.length };
 }
 
-const upstreamFailed = () => json({ error: "upstream_failed" }, 502);
 const missingKey = () => json({ error: "flight_key_missing", message: "flight API key is not set on the relay" }, 503);
-const methodOnlyGet = (request) => (request.method === "GET" ? null : json({ error: "method_not_allowed" }, 405));
-
-async function cached(cache, key) {
-  if (!cache) return null;
-  try { return (await cache.match(key)) ?? null; } catch { return null; }
-}
-
-async function keep(cache, key, body, ttl) {
-  if (!cache) return;
-  const copy = new Response(JSON.stringify(body), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `max-age=${ttl}` } });
-  try { await cache.put(key, copy); } catch { /* 캐시가 없어도 응답은 준다 */ }
-}
 
 // 상류 한 쪽. 실패·예외의 원문은 돌려주거나 던지지 않는다. 호출 예산은 부르기 전에 한 번 센다.
 async function fetchPage(fetcher, source, operation, params, key, charge) {
@@ -301,8 +287,6 @@ export async function flightsSchedule(request, env, fetcher = fetch, cache = glo
   await keep(cache, cacheKey, { flights, updatedAt }, SCHEDULE_TTL);
   return respond(shape, flights, q, { updatedAt });
 }
-
-const DAY_MS = 86_400_000;
 
 export async function flightsStatus(request, env, fetcher = fetch, cache = globalThis.caches?.default, charge = async () => ({ ok: true })) {
   const refused = methodOnlyGet(request);

@@ -539,6 +539,8 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         let day = ask("2일엔 얼마 썼어?")
         context.remember(day, selected: selected, calendar: calendar)
         context = try JSONDecoder().decode(Engine.VisitContext.self, from: JSONEncoder().encode(context))
+        XCTAssertEqual(context.periodReply(to: "그때가 언제였지?"), "가람 · 2026-11-01 ~ 2026-11-03")
+        XCTAssertNil(context.periodReply(to: "그때 얼마 썼어?"))
         let meal = ask("그날은 점심 어디에서 먹었지?")
         XCTAssertEqual(meal.question, .related(place: nil, kind: .food))
         XCTAssertEqual(meal.dates, ["2026-11-02"])
@@ -551,6 +553,7 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         XCTAssertEqual(ask("그날 메모 보여줘").dates, ["2026-11-03"])
         context.remember(day, selected: selected, calendar: calendar)
         context.index = 1
+        XCTAssertEqual(context.periodReply(to: "그때가 언제야"), "가람 · 2026-10-15")
         XCTAssertEqual(ask("그날 메모 보여줘").dates, ["2026-10-15"])
         context.index = 0
         XCTAssertEqual(ask("그날 메모 보여줘").dates, ["2026-11-03"])

@@ -1,7 +1,7 @@
 import Compression
 import XCTest
 @testable import TaptionPlan
-import TaptionPlanEngine
+import TaptionRouteEngine
 import TaptionPlanStore
 
 /// FLT1119A01: 공유 확장 보관함·탑승권 읽기·앱 수신. 샘플은 전부 가짜다.
@@ -252,6 +252,40 @@ final class FlightShareTests: XCTestCase {
         let reply = await SharedTextIntentRunner.run("내일 오후 3시 치과 예약", now: now, container: container)
         XCTAssertFalse(reply.isEmpty)
         XCTAssertEqual(FlightShareStore.pending(now: now.addingTimeInterval(1), container: container).count, 1)
+    }
+
+    @MainActor
+    func testKakaoAutomaticAlertsRequireManualSharingBeforeStorage() async {
+        AppModel.live = nil
+        let friend = "[앱: 카카오톡]\n내일 보자"
+        let channel = "[앱: com.kakao.talk]\n" + booking
+        let language = MapHomeLanguage.current
+        let rejected = TravelAlertAutomation.blockedMessage(source: "카카오톡", text: "내일 보자", language: language)
+        let needsSharing = TravelAlertAutomation.blockedMessage(source: "KakaoTalk", text: booking + " 탑승권 도착", language: language)
+        XCTAssertNotNil(rejected)
+        XCTAssertNotNil(needsSharing)
+        XCTAssertNotEqual(rejected, needsSharing)
+        XCTAssertNil(TravelAlertAutomation.blockedMessage(source: "가상항공", text: booking, language: language))
+
+        _ = await FlightIntentRunner.run(channel, now: now)
+        _ = await SharedTextIntentRunner.run(friend, now: now, container: container)
+        _ = await SharedTextIntentRunner.run(channel, now: now, container: container)
+        XCTAssertTrue(FlightInbox.pending().isEmpty)
+        XCTAssertTrue(FlightShareStore.pending(now: now, container: container).isEmpty)
+
+        // 직접 공유하는 기존 통로와 카카오톡이 아닌 앱의 자동 수신은 계속 사용할 수 있다.
+        XCTAssertTrue(FlightShareStore.enqueue(text: booking, now: now, container: container))
+        _ = await FlightIntentRunner.run("[앱: 가상항공]\n" + booking, now: now)
+        XCTAssertEqual(FlightInbox.pending().map(\.text), [booking])
+        XCTAssertEqual(FlightShareStore.pending(now: now, container: container).count, 1)
+    }
+
+    func testTravelShortcutWordsCoverRideAndHotelWithoutPaymentTriggers() {
+        let words = Set(TravelAlertAutomation.triggerWords)
+        XCTAssertEqual(words.count, TravelAlertAutomation.triggerWords.count)
+        XCTAssertTrue(Set(["편명", "탑승", "승차권", "승선", "버스", "터미널", "항구", "체크인", "체크아웃", "숙소", "박"]).isSubset(of: words))
+        XCTAssertTrue(Set(StayParser.clues).isSubset(of: words))
+        XCTAssertTrue(words.isDisjoint(with: Set(BokkiPaymentShortcut.triggerWords)))
     }
 
     @MainActor

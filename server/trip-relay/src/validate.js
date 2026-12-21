@@ -2,6 +2,7 @@
 
 import { realDay, registry } from "./actions.js";
 import { safePattern } from "./rules.js";
+import { LIMITS } from "./state.js";
 export const QUEUE_LIMIT = 50;
 const RETENTION_DAYS = new Set([1, 7, 30]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,8 +32,10 @@ const isClock = (v) => isInstant(v) || isTime(v);
 export function isTripPlan(value) {
   return value?.format === "bokki-trip" && (value?.version === 1 || value?.version === 2)
     && typeof value?.tripId === "string" && value.tripId.trim().length > 0 && value.tripId.length <= 100
-    && typeof value?.title === "string" && Array.isArray(value?.items) && value.items.length > 0
+    && nonEmpty(value.title, 200) && Array.isArray(value.items) && value.items.length > 0
     && value.items.length <= 500
+    // 모르는 type은 앱에서 other로 처리하므로 문자열의 길이만 제한한다.
+    && value.items.every((item) => nonEmpty(item?.id, 100) && nonEmpty(item?.title, 200) && nonEmpty(item?.type, 40))
     && (value.mode === undefined || value.mode === "merge" || value.mode === "replace")
     && (value.baseRevision === undefined || (typeof value.baseRevision === "string" && value.baseRevision.trim().length > 0 && value.baseRevision.length <= 64));
 }
@@ -596,7 +599,7 @@ export const TASK_KINDS = ["payment_text", "receipt_text", "payment_rule", "noti
 // 특정 연결만 가져가게 할 때의 연결 id(GET /keys의 id, 해시 앞 8자).
 export const isTaskTarget = (v) => typeof v === "string" && /^[a-f0-9]{8}$/.test(v);
 export const TASK_STATUSES = ["waiting", "processing", "asked", "done", "failed", "expired"];
-export const TASK_LIMIT = 100;
+export const TASK_LIMIT = LIMITS.tasks;
 const contextOK = (v) => !given(v) || (typeof v === "object" && !Array.isArray(v) && JSON.stringify(v).length <= 2000);
 export function isTaskUpload(value) {
   return value?.format === "bokki-tasks" && value?.version === 1 && Array.isArray(value?.tasks)

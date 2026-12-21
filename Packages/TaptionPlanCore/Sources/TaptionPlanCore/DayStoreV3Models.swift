@@ -249,6 +249,7 @@ public enum TaptionPlanV3StoreError: Error, Equatable, Sendable {
     case rawEventPageItemTooLarge(limit: Int)
     case payloadConflict(device: TaptionPlanStoreDevice, domain: String, id: String)
     case outboxConflict(id: String)
+    case rawBatchTooLarge
     case outboxLimitExceeded(limit: Int)
     case outboxPayloadTooLarge(limit: Int)
     case outboxByteLimitExceeded(limit: Int)

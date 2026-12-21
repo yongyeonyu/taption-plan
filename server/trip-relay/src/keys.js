@@ -2,6 +2,7 @@
 // 모든 값은 주인 해시 이름 아래에 있고, 연결 키·OAuth 토큰은 자기 `dek:<해시>` 감싼 기록으로 주인 이름과 DEK를 얻는다.
 // v3 감싼 기록(SEC1110A02): `{"v":3,"iv","ct"}` 하나뿐이다. 범위·만료·주인·종류는 모두 토큰에서 만든 키로 잠근 안에 있다.
 // 어느 키가 살아 있는지는 Durable Object(`state.js`)가 정본이다. `tomb:<해시>`는 연결 키였던 토큰의 영구 표시다.
+import { DAY_MS } from "./time-units.js";
 import {
   decryptBytes, fromBase64, importDek, masterDekBytes, openJson, pinMac, sameBytes, sealJson, sha256Hex, storageCryptoKey,
   toBase64, wrapCryptoKey,
@@ -9,7 +10,6 @@ import {
 import { KEY_PATTERN, bearer, json, limited, readBody, tooMany } from "./http.js";
 import { LIMITS, chargeWrites, countPerIpAndGlobal, userState } from "./state.js";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 // 키 수명은 사용자가 고른다: 30일·90일·1년·만료 없음(null), 두 범위 모두(AIR1110A02).
 const MAX_DAYS = { read: 365, write: 365 };
 // 기기와 서버 시계 차이를 하루 미만까지 봐준다(366일째는 거절).
@@ -250,21 +250,36 @@ export async function registerRoute(request, env, now) {
   if (purpose !== "master" && purpose !== "search") return json({ error: "bad_purpose" }, 400);
   // 예전 앱이 보내는 pinVerifier는 무시한다(SEC1110A03: PIN은 POST /pin으로만).
   const hash = await sha256Hex(token);
-  // 연결 키였던 토큰(살아 있든 폐기됐든)은 주인이 될 수 없다(finding 10).
-  if ((await env.PLANS.get(wrapName(hash))) != null || (await env.PLANS.get(tombName(hash))) != null) return json({ error: "key_conflict" }, 409);
-  // 이미 등록된 키가 다시 오면 IP 하루 수에 세지 않는다(N3). 앱은 켤 때마다 등록을 다시 불러도 된다.
-  const marker = await openJson(await wrapCryptoKey(token), "reg:" + hash, (await env.PLANS.get("reg:" + hash)) ?? "null");
-  if (marker?.purpose) {
-    return marker.purpose === purpose ? json({ ok: true, purpose, created: false }, 200) : json({ error: "purpose_conflict" }, 409);
+  const state = userState(env, hash);
+  const claim = await state.call("claim", { name: "registration", now, readRegistration: true });
+  if (!claim.ok) return json({ error: "busy" }, 503, { "retry-after": "2" });
+  try {
+    // 연결 키였던 토큰(살아 있든 폐기됐든)은 주인이 될 수 없다(finding 10).
+    if ((await env.PLANS.get(wrapName(hash))) != null || (await env.PLANS.get(tombName(hash))) != null) return json({ error: "key_conflict" }, 409);
+    // 이미 등록된 키가 다시 오면 IP 하루 수에 세지 않는다(N3). 앱은 켤 때마다 등록을 다시 불러도 된다.
+    const marker = await openJson(await wrapCryptoKey(token), "reg:" + hash, (await env.PLANS.get("reg:" + hash)) ?? "null");
+    if (marker?.purpose) {
+      return marker.purpose === purpose ? json({ ok: true, purpose, created: false }, 200) : json({ error: "purpose_conflict" }, 409);
+    }
+    const existing = claim;
+    if (existing.purpose && existing.purpose !== purpose) return json({ error: "purpose_conflict" }, 409);
+    // DO에 이미 등록되어 있으면 표시가 유실되어도 등록 횟수를 다시 세지 않는다.
+    const charge = await chargeWrites(env, null, 1, now);
+    if (!charge.ok) return tooMany(charge.error, charge.retryAfter);
+    if (!existing.purpose) {
+      const counted = await countPerIpAndGlobal(env, request, "registrations", LIMITS.registrationsPerIpDay, LIMITS.registrationsPerDay, now);
+      if (!counted.ok) {
+        await userState(env, "global:writes").call("refundDaily", { name: "writes", now });
+        return tooMany("rate_limited", counted.retryAfter);
+      }
+    }
+    const result = await state.call("register", { purpose, now });
+    if (!result.ok) return json({ error: result.error }, 409);
+    await env.PLANS.put("reg:" + hash, await sealJson(await wrapCryptoKey(token), "reg:" + hash, { purpose }));
+    return json({ ok: true, purpose, created: result.created }, result.created ? 201 : 200);
+  } finally {
+    await state.call("release", { name: "registration", at: now });
   }
-  const counted = await countPerIpAndGlobal(env, request, "registrations", LIMITS.registrationsPerIpDay, LIMITS.registrationsPerDay, now);
-  if (!counted.ok) return tooMany("rate_limited", counted.retryAfter);
-  const result = await userState(env, hash).call("register", { purpose, now });
-  if (!result.ok) return json({ error: result.error }, 409);
-  // DO에는 있는데 표시가 없으면(예전에 쓰다 실패) 다시 쓴다.
-  const charge = await chargeWrites(env, null, 1, now);
-  if (charge.ok) await env.PLANS.put("reg:" + hash, await sealJson(await wrapCryptoKey(token), "reg:" + hash, { purpose }));
-  return json({ ok: true, purpose, created: result.created }, result.created ? 201 : 200);
 }
 
 // MARK: 연결 키 목록
@@ -318,41 +333,54 @@ async function addKeys(request, ctx) {
   if (!keys) return json({ error: "not_keys" }, 422);
   const pin = await verifyPin(ctx.env, ctx.state, await ring.dek(), master, body.value.pin, now);
   if (!pin.ok) return pinRefusal(pin, now);
-  const charge = await chargeWrites(ctx.env, ctx.state, keys.length * 2, now);
-  if (!charge.ok) return tooMany(charge.error, charge.retryAfter);
-  const entries = [];
-  for (const key of keys) {
-    const hash = await sha256Hex(key.token);
-    if ((await kv.get("reg:" + hash)) != null) return json({ error: "key_conflict" }, 409);
-    const raw = await kv.get(wrapName(hash));
-    if (raw != null) {
-      const record = parse(raw);
-      const owner = record?.v === 3 ? (await readWrap(kv, key.token, hash))?.master : record?.master;
-      if (owner !== master) return json({ error: "key_conflict" }, 409);
-    }
-    const tombed = (await kv.get(tombName(hash))) != null;
-    // 다른 사람의 값이 있는 이름은 덮지 않는다.
-    if (raw == null && !tombed && (await namespaceInUse(kv, hash))) return json({ error: "key_conflict" }, 409);
-    const info = { scope: key.scope, expiresAt: key.expiresAt, source: "rest" };
-    entries.push({ key, hash, keyId: hash.slice(0, 8), kind: "key", tombed, info, sealed: await sealInfo(ring, master, hash, info) });
-  }
-  const { expired } = await listKeys(ctx);
-  const added = await ctx.state.call("addEntries", {
-    entries: entries.map((e) => ({ hash: e.hash, keyId: e.keyId, kind: e.kind, info: e.sealed, tombed: e.tombed })), prune: expired, now,
-  });
-  if (!added.ok) return json({ error: added.error }, KEY_ERRORS[added.error] ?? 409);
-  const dek = toBase64(await ring.dekBytes());
+  // S16: 키별 DO 잠금을 잡아 같은 토큰의 등록 검사와 wrap 저장을 직렬화한다.
+  const hashed = await Promise.all(keys.map(async (key) => ({ key, hash: await sha256Hex(key.token) })));
+  const locked = [];
   try {
-    for (const e of entries) {
-      await writeWrap(kv, e.key.token, e.hash, { kind: "key", scope: e.key.scope, expiresAt: e.key.expiresAt, master, dek, entry: e.hash, keyId: e.keyId, source: "rest" }, now);
-      if (!e.tombed) await kv.put(tombName(e.hash), "1");
+    for (const hash of hashed.map((item) => item.hash).sort()) {
+      const state = userState(ctx.env, hash);
+      const claim = await state.call("claim", { name: "registration", now, readRegistration: true });
+      if (!claim.ok) return json({ error: "busy" }, 503, { "retry-after": "2" });
+      locked.push(state);
+      if (claim.purpose) return json({ error: "key_conflict" }, 409);
     }
-  } catch {
-    // KV가 쓰기를 거절하면(하루 한도 등) 방금 만든 줄을 지워 감싼 기록 없는 연결이 남지 않게 한다.
-    await ctx.state.call("dropEntries", { hashes: added.created });
-    return json({ error: "storage_unavailable" }, 503, { "retry-after": "60" });
+    const charge = await chargeWrites(ctx.env, ctx.state, keys.length * 2, now);
+    if (!charge.ok) return tooMany(charge.error, charge.retryAfter);
+    const entries = [];
+    for (const { key, hash } of hashed) {
+      if ((await kv.get("reg:" + hash)) != null) return json({ error: "key_conflict" }, 409);
+      const raw = await kv.get(wrapName(hash));
+      if (raw != null) {
+        const record = parse(raw);
+        const owner = record?.v === 3 ? (await readWrap(kv, key.token, hash))?.master : record?.master;
+        if (owner !== master) return json({ error: "key_conflict" }, 409);
+      }
+      const tombed = (await kv.get(tombName(hash))) != null;
+      // 다른 사람의 값이 있는 이름은 덮지 않는다.
+      if (raw == null && !tombed && (await namespaceInUse(kv, hash))) return json({ error: "key_conflict" }, 409);
+      const info = { scope: key.scope, expiresAt: key.expiresAt, source: "rest" };
+      entries.push({ key, hash, keyId: hash.slice(0, 8), kind: "key", tombed, info, sealed: await sealInfo(ring, master, hash, info) });
+    }
+    const { expired } = await listKeys(ctx);
+    const added = await ctx.state.call("addEntries", {
+      entries: entries.map((e) => ({ hash: e.hash, keyId: e.keyId, kind: e.kind, info: e.sealed, tombed: e.tombed })), prune: expired, now,
+    });
+    if (!added.ok) return json({ error: added.error }, KEY_ERRORS[added.error] ?? 409);
+    const dek = toBase64(await ring.dekBytes());
+    try {
+      for (const e of entries) {
+        await writeWrap(kv, e.key.token, e.hash, { kind: "key", scope: e.key.scope, expiresAt: e.key.expiresAt, master, dek, entry: e.hash, keyId: e.keyId, source: "rest" }, now);
+        if (!e.tombed) await kv.put(tombName(e.hash), "1");
+      }
+    } catch {
+      // KV가 쓰기를 거절하면(하루 한도 등) 방금 만든 줄을 지워 감싼 기록 없는 연결이 남지 않게 한다.
+      await ctx.state.call("dropEntries", { hashes: added.created });
+      return json({ error: "storage_unavailable" }, 503, { "retry-after": "60" });
+    }
+    return json({ ok: true, keys: entries.map((e) => publicEntry(e, e.info)) }, 201);
+  } finally {
+    await Promise.all(locked.map((state) => state.call("release", { name: "registration", at: now })));
   }
-  return json({ ok: true, keys: entries.map((e) => publicEntry(e, e.info)) }, 201);
 }
 
 // 폐기: DO가 먼저 표시하고 그 키의 명령을 지운 뒤, KV의 감싼 기록을 지운다(finding 5, 6, 10).

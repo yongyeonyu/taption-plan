@@ -465,15 +465,10 @@ extension AppleSensorCollector {
 
     private func screenSnapshot() -> PhoneScreenSnapshot {
         if UIApplication.shared.applicationState == .active {
-            let snapshot = PhoneScreenSnapshot(
-                brightness: Double(UIScreen.main.brightness),
+            return PhoneScreenActivityStore.update(
+                brightness: AppWindowScreen.brightness,
                 isOn: true
             )
-            PhoneScreenActivityStore.update(
-                brightness: snapshot.brightness,
-                isOn: snapshot.isOn
-            )
-            return snapshot
         }
         return PhoneScreenActivityStore.snapshot()
     }

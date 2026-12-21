@@ -125,6 +125,8 @@
 	<string>$(PAYMENT_ALERT_SHORTCUT_ICLOUD_ID)</string>
 	<key>PAYMENT_SHORTCUT_ICLOUD_ID</key>
 	<string>$(PAYMENT_SHORTCUT_ICLOUD_ID)</string>
+	<key>TRAVEL_ALERT_SHORTCUT_ICLOUD_ID</key>
+	<string>$(TRAVEL_ALERT_SHORTCUT_ICLOUD_ID)</string>
 	<key>POSTHOG_API_KEY</key>
 	<string>$(POSTHOG_API_KEY)</string>
 	<key>POSTHOG_HOST</key>

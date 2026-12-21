@@ -1,6 +1,5 @@
 import XCTest
 @testable import TaptionPlan
-import TaptionPlanEngine
 import TaptionPlanStore
 
 /// FLT1119A01: 항공편 조회 응답 읽기·합치기·쿼리. 값은 전부 익명이다.

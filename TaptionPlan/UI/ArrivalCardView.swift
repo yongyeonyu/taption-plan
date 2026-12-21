@@ -95,7 +95,9 @@ struct ArrivalCardView: View {
 
     private var timeText: String? {
         guard let start = card.start else { return nil }
-        let zone = card.offsetSeconds.flatMap { TimeZone(secondsFromGMT: $0) } ?? .current
+        // 현지 오프셋이 아직 없는 카드의 시각은 기기의 현재 시간대로 표시한다.
+        // 오프셋을 받았지만 잘못된 경우에는 다른 여행 시간 계산처럼 UTC로 표시한다.
+        let zone = card.offsetSeconds.map { TimeZone(secondsFromGMT: $0) ?? .gmt } ?? .current
         let style = Date.FormatStyle(locale: language.locale, timeZone: zone).hour().minute()
         guard let end = card.end, end > start else { return start.formatted(style) }
         return "\(start.formatted(style)) – \(end.formatted(style))"

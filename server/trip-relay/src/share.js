@@ -2,12 +2,11 @@
 // 방 하나 = Durable Object `ShareRoom` 하나(이름 `room:<방 id>`). 기기가 암호화한 덩어리(cipher)만 받고 풀 수 없다.
 // 서버가 아는 것: 방 id, 참여자 번호와 수, 항목 id·종류(kind)·묶음 이름(group)·크기·개정 번호·시각, 잠금, 공지 확인.
 // 링크 비밀 값·비밀번호·닉네임은 오지 않는다. 입장 증명·주인 열쇠·참여 토큰은 SHA-256 검증값으로만 둔다. 아무것도 로그에 쓰지 않는다.
+import { DAY_MS, MINUTE_MS } from "./time-units.js";
 import { randomToken, sameText, sha256Hex } from "./crypto.js";
 import { MAX_BODY_BYTES, json, limited, readText, tooMany } from "./http.js";
 import { ipState, userState } from "./state.js";
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 86_400_000;
 
 export const SHARE = {
   members: 10, // 주인 포함, 지금 들어와 있는 수
@@ -769,9 +768,16 @@ export async function createRoom(ctx, value) {
   if (!isInt(expiresAt) || expiresAt < ctx.now + SHARE.minLifeMs || expiresAt > ctx.now + SHARE.maxLifeMs) return json({ error: "bad_expiry", max: ctx.now + SHARE.maxLifeMs }, 422);
   const own = await ctx.state.call("countDaily", { name: "shareRooms", limit: SHARE.roomsPerOwnerDay, now: ctx.now });
   if (!own.ok) return tooMany("room_daily_limit", own.retryAfter);
-  const all = await userState(ctx.env, "global:shareRooms").call("countDaily", { name: "shareRooms", limit: SHARE.roomsPerDay, now: ctx.now });
-  if (!all.ok) return tooMany("room_daily_limit", all.retryAfter);
-  return roomStub(ctx.env, roomId).fetch("https://share-room/create", { method: "POST", body: JSON.stringify({ roomId, proof, ownerKey, expiresAt }) });
+  const global = userState(ctx.env, "global:shareRooms");
+  const refund = { name: "shareRooms", now: ctx.now };
+  const all = await global.call("countDaily", { ...refund, limit: SHARE.roomsPerDay });
+  if (!all.ok) {
+    await ctx.state.call("refundDaily", refund);
+    return tooMany("room_daily_limit", all.retryAfter);
+  }
+  const response = await roomStub(ctx.env, roomId).fetch("https://share-room/create", { method: "POST", body: JSON.stringify({ roomId, proof, ownerKey, expiresAt }) });
+  if (response.status === 409) await Promise.all([ctx.state.call("refundDaily", refund), global.call("refundDaily", refund)]);
+  return response;
 }
 
 // /share/rooms/<방 id>[/…]: 방 DO로 그대로 넘긴다. 비밀번호를 대 보는 요청(join·rekey)은 IP마다 분·하루 수를 먼저 센다.

@@ -39,6 +39,10 @@ public enum TaptionBackupError: Error, Equatable {
     case fileMissing(String)
     case destinationUnavailable(String)
     case verificationFailed(String)
+    /// 대상 파일 교체 뒤 다시 내려받지 못해 검증이 끝나지 않았다.
+    case uploadedVerificationUnavailable
+    /// 한 기록의 줄이 프레임에 들어갈 수 있는 최대 크기를 넘었다.
+    case rowTooLarge(Int)
     /// 쓰려는 비밀번호가 그 달 파일에 이미 쓰인 비밀번호와 다르다(`wrongPassword`는 복원·열기용). 오타나 변경으로
     /// 기존 파일과 읽을 수 없는 새 파일이 섞이는 것을 막는다. 연관값은 파일 이름.
     case passwordDiffersFromExistingBackup(String)
@@ -292,7 +296,7 @@ public enum TaptionBackupCodec: UInt8, Sendable {
             guard data.count == expectedSize else { throw TaptionBackupError.malformed("frame size") }
             return data
         }
-        guard expectedSize > 0 else { return Data() }
+        guard expectedSize > 0, !data.isEmpty else { throw TaptionBackupError.malformed("compressed frame size") }
         var output = Data(count: expectedSize)
         let size = output.withUnsafeMutableBytes { destination in
             data.withUnsafeBytes { source in
@@ -481,12 +485,16 @@ public final class TaptionBackupFileWriter {
         self.salt = salt
         self.codec = codec
         self.chunkBytes = min(max(1, chunkBytes), TaptionBackupLayout.maxChunkBytes)
+        try handle.truncate(atOffset: 0)
         try handle.write(contentsOf: magic)
         try handle.write(contentsOf: TaptionBackupCrypto.bigEndian(UInt32(TaptionBackupLayout.headerRegionBytes)))
         try handle.write(contentsOf: Data(repeating: 0x20, count: TaptionBackupLayout.headerRegionBytes))
     }
 
     public func append(_ line: Data) throws {
+        guard line.count <= TaptionBackupLayout.maxPlainFrameBytes(chunkBytes: chunkBytes) else {
+            throw TaptionBackupError.rowTooLarge(line.count)
+        }
         if !pending.isEmpty, pending.count + line.count > chunkBytes {
             try flush(isFinal: false)
         }
@@ -711,6 +719,7 @@ public enum TaptionBackupFileReader {
         var trailer: [TaptionBackupJSONLine.Field]?
         var consumed = 0
         for index in 0..<header.chunkCount {
+            try Task.checkCancellation()
             let frame = FrameContext(
                 handle: handle, key: key, salt: salt, month: header.month, index: index,
                 isFinal: index == header.chunkCount - 1, maxPlain: maxPlain
@@ -720,6 +729,7 @@ public enum TaptionBackupFileReader {
             consumed += opened.frameBytes
             let plain = try opened.codec.decompress(opened.payload, expectedSize: opened.plainSize)
             for line in plain.split(separator: 0x0A, omittingEmptySubsequences: true) {
+                try Task.checkCancellation()
                 guard trailer == nil else { throw TaptionBackupError.malformed("data after trailer") }
                 if line.starts(with: Data("[\"#end\"".utf8)) {
                     trailer = try TaptionBackupJSONLine.parse(line)
@@ -1015,7 +1025,7 @@ public enum TaptionBackupJSONLine {
                 let start = index
                 while index < bytes.count, bytes[index] != 0x2C, bytes[index] != 0x5D { index += 1 }
                 let token = String(decoding: bytes[start..<index], as: UTF8.self).trimmingCharacters(in: .whitespaces)
-                guard !token.isEmpty, Double(token) != nil else { throw fail("number") }
+                guard let value = Double(token), value.isFinite else { throw fail("number") }
                 fields.append(.number(token))
             }
             skipSpaces()
