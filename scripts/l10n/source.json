@@ -3682,7 +3682,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:528"
+    "AppModel+Backup.swift:532"
    ],
    "args": [],
    "targets": [
@@ -3943,8 +3943,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:468",
-    "AppModel+Backup.swift:473"
+    "AppModel+Backup.swift:472",
+    "AppModel+Backup.swift:477"
    ],
    "args": [],
    "targets": [
@@ -3993,7 +3993,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:560"
+    "AppModel+Backup.swift:564"
    ],
    "args": [],
    "targets": [
@@ -4041,7 +4041,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:603"
+    "AppModel+Backup.swift:607"
    ],
    "args": [],
    "targets": [
@@ -4203,7 +4203,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:497"
+    "AppModel+Backup.swift:501"
    ],
    "args": [],
    "targets": [
@@ -4377,7 +4377,7 @@
    "en": "Confirm boarding at {0} {1}",
    "files": [
     "MapHomeView+Map.swift:458",
-    "MapHomeView+Routes.swift:894"
+    "MapHomeView+Routes.swift:895"
    ],
    "args": [
     "candidate.name",
@@ -4886,7 +4886,7 @@
    "en": "{0} memo sticker",
    "files": [
     "MapHomeView+Map.swift:474",
-    "MapHomeView+Routes.swift:917"
+    "MapHomeView+Routes.swift:918"
    ],
    "args": [
     "sticker.title"
@@ -5304,7 +5304,7 @@
    "en": "Add {0} location",
    "files": [
     "MapHomeView+Map.swift:524",
-    "MapHomeView+Routes.swift:1065"
+    "MapHomeView+Routes.swift:1066"
    ],
    "args": [
     "selectedSearchPin.title"
@@ -5473,7 +5473,7 @@
    "en": "{0} map memo, {1}",
    "files": [
     "MapHomeView+Map.swift:500",
-    "MapHomeView+Routes.swift:961"
+    "MapHomeView+Routes.swift:962"
    ],
    "args": [
     "memo.text",
@@ -5517,7 +5517,7 @@
    "en": "{0} temporary subway location",
    "files": [
     "MapHomeView+Map.swift:419",
-    "MapHomeView+Routes.swift:823"
+    "MapHomeView+Routes.swift:824"
    ],
    "args": [
     "location.stationName"
@@ -15133,7 +15133,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:480"
+    "AppModel+Backup.swift:484"
    ],
    "args": [],
    "targets": [
@@ -16837,7 +16837,7 @@
    "ko": "캘린더",
    "en": "Calendar",
    "files": [
-    "AppModel.swift:372"
+    "AppModel.swift:375"
    ],
    "args": [],
    "targets": [
@@ -18387,7 +18387,7 @@
    "ko": "변경 내용을 저장하지 못했습니다. {0}",
    "en": "Could not save changes. {0}",
    "files": [
-    "AppModel+Persistence.swift:202"
+    "AppModel+Persistence.swift:206"
    ],
    "args": [
     "error.localizedDescription"
@@ -18465,7 +18465,7 @@
    "ko": "계획 알림을 켜지 못했습니다. {0}",
    "en": "Could not turn on plan notifications. {0}",
    "files": [
-    "AppModel+Permissions.swift:588"
+    "AppModel+Permissions.swift:590"
    ],
    "args": [
     "error.localizedDescription"
@@ -18479,7 +18479,7 @@
    "ko": "계획 알림을 갱신하지 못했습니다. {0}",
    "en": "Could not update plan notifications. {0}",
    "files": [
-    "AppModel+Persistence.swift:191"
+    "AppModel+Persistence.swift:195"
    ],
    "args": [
     "error.localizedDescription"
@@ -19276,7 +19276,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:519"
+    "AppModel+Backup.swift:523"
    ],
    "args": [],
    "targets": [
@@ -19312,7 +19312,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:596"
+    "AppModel+Backup.swift:600"
    ],
    "args": [],
    "targets": [
@@ -22396,7 +22396,7 @@
    "ko": "건강 데이터",
    "en": "Health data",
    "files": [
-    "AppModel.swift:366"
+    "AppModel.swift:369"
    ],
    "args": [],
    "targets": [
@@ -22420,7 +22420,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:507"
+    "AppModel+Backup.swift:511"
    ],
    "args": [],
    "targets": [
@@ -24949,7 +24949,7 @@
    "ko": "최근 전송: {0} · {1}",
    "en": "Last upload: {0} · {1}",
    "files": [
-    "AppModel.swift:304"
+    "AppModel.swift:307"
    ],
    "args": [
     "savedText",
@@ -25185,7 +25185,7 @@
    "ko": "위치·이동",
    "en": "Location & movement",
    "files": [
-    "AppModel.swift:360"
+    "AppModel.swift:363"
    ],
    "args": [],
    "targets": [
@@ -27036,7 +27036,7 @@
    "ko": "최근 전송 없음",
    "en": "No recent upload",
    "files": [
-    "AppModel.swift:298"
+    "AppModel.swift:301"
    ],
    "args": [],
    "targets": [
@@ -27048,7 +27048,7 @@
    "ko": "오늘 기록 없음",
    "en": "No records today",
    "files": [
-    "AppModel.swift:322"
+    "AppModel.swift:325"
    ],
    "args": [],
    "targets": [
@@ -27849,7 +27849,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:538"
+    "AppModel+Backup.swift:542"
    ],
    "args": [],
    "targets": [
@@ -28252,7 +28252,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:547"
+    "AppModel+Backup.swift:551"
    ],
    "args": [],
    "targets": [
@@ -29254,7 +29254,7 @@
    "ko": "켤 때 보일 하루",
    "en": "Saved startup day",
    "files": [
-    "AppModel+Backup.swift:487"
+    "AppModel+Backup.swift:491"
    ],
    "args": [],
    "targets": [
@@ -31347,7 +31347,7 @@
    "ko": "동기화 중",
    "en": "Syncing",
    "files": [
-    "AppModel.swift:334"
+    "AppModel.swift:337"
    ],
    "args": [],
    "targets": [
@@ -32893,7 +32893,7 @@
    "ko": "오늘 {0} · {1}개",
    "en": "Today {0} · {1} items",
    "files": [
-    "AppModel.swift:327"
+    "AppModel.swift:330"
    ],
    "args": [
     "total",
@@ -33937,7 +33937,7 @@
    "ko": "동기화 대기",
    "en": "Waiting to sync",
    "files": [
-    "AppModel.swift:315"
+    "AppModel.swift:318"
    ],
    "args": [],
    "targets": [
@@ -34150,7 +34150,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:528"
+    "AppModel+Backup.swift:532"
    ],
    "args": [],
    "targets": [
@@ -34282,7 +34282,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:588"
+    "AppModel+Backup.swift:592"
    ],
    "args": [],
    "targets": [
@@ -35420,7 +35420,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:560"
+    "AppModel+Backup.swift:564"
    ],
    "args": [],
    "targets": [
@@ -35432,7 +35432,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:603"
+    "AppModel+Backup.swift:607"
    ],
    "args": [],
    "targets": [
@@ -35457,8 +35457,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:468",
-    "AppModel+Backup.swift:473"
+    "AppModel+Backup.swift:472",
+    "AppModel+Backup.swift:477"
    ],
    "args": [],
    "targets": [
@@ -35485,7 +35485,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:497"
+    "AppModel+Backup.swift:501"
    ],
    "args": [],
    "targets": [
@@ -37169,7 +37169,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:507"
+    "AppModel+Backup.swift:511"
    ],
    "args": [],
    "targets": [
@@ -37205,7 +37205,7 @@
    "ko": "건강 데이터",
    "en": "Health data",
    "files": [
-    "AppModel.swift:365"
+    "AppModel.swift:368"
    ],
    "args": [],
    "targets": [
@@ -38549,7 +38549,7 @@
    "ko": "계획 알림을 갱신하지 못했습니다. {0}",
    "en": "Could not update plan notifications. {0}",
    "files": [
-    "AppModel+Persistence.swift:190"
+    "AppModel+Persistence.swift:194"
    ],
    "args": [
     "error.localizedDescription"
@@ -38563,7 +38563,7 @@
    "ko": "계획 알림을 켜지 못했습니다. {0}",
    "en": "Could not turn on plan notifications. {0}",
    "files": [
-    "AppModel+Permissions.swift:587"
+    "AppModel+Permissions.swift:589"
    ],
    "args": [
     "error.localizedDescription"
@@ -39499,7 +39499,7 @@
    "ko": "공항 코드·날짜·방향·편명만 서버로 보냅니다. 예약번호·이름은 보내지 않습니다.",
    "en": "Only the airport code, date, direction and flight number are sent. Booking numbers and names are never sent.",
    "files": [
-    "FlightPickerSheet.swift:161"
+    "FlightPickerSheet.swift:163"
    ],
    "args": [],
    "targets": [
@@ -40094,7 +40094,7 @@
    "ko": "국내선",
    "en": "Domestic",
    "files": [
-    "FlightPickerSheet.swift:144"
+    "FlightPickerSheet.swift:146"
    ],
    "args": [],
    "targets": [
@@ -40256,7 +40256,7 @@
    "ko": "귀국편",
    "en": "Return",
    "files": [
-    "FlightPickerSheet.swift:148"
+    "FlightPickerSheet.swift:150"
    ],
    "args": [],
    "targets": [
@@ -41041,7 +41041,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:519"
+    "AppModel+Backup.swift:523"
    ],
    "args": [],
    "targets": [
@@ -41269,7 +41269,7 @@
    "en": "Recorded paw ",
    "files": [
     "MapHomeView+Map.swift:549",
-    "MapHomeView+Routes.swift:783"
+    "MapHomeView+Routes.swift:784"
    ],
    "args": [],
    "targets": [
@@ -42799,7 +42799,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:538"
+    "AppModel+Backup.swift:542"
    ],
    "args": [],
    "targets": [
@@ -44396,7 +44396,7 @@
    "ko": "다시 시도",
    "en": "Try again",
    "files": [
-    "FlightPickerSheet.swift:218"
+    "FlightPickerSheet.swift:220"
    ],
    "args": [],
    "targets": [
@@ -45631,7 +45631,7 @@
    "ko": "도착 공항",
    "en": "To",
    "files": [
-    "FlightPickerSheet.swift:116"
+    "FlightPickerSheet.swift:118"
    ],
    "args": [],
    "targets": [
@@ -45657,7 +45657,7 @@
    "ko": "도착 빠른 순",
    "en": "Earliest arrival",
    "files": [
-    "FlightPickerSheet.swift:189"
+    "FlightPickerSheet.swift:191"
    ],
    "args": [],
    "targets": [
@@ -45681,7 +45681,7 @@
    "ko": "도착",
    "en": "To",
    "files": [
-    "FlightPickerSheet.swift:141",
+    "FlightPickerSheet.swift:143",
     "TransportSearchSheet.swift:81"
    ],
    "args": [],
@@ -45718,7 +45718,7 @@
    "ko": "도착할 공항을 골라 주세요.",
    "en": "Pick an arrival airport.",
    "files": [
-    "FlightPickerSheet.swift:220"
+    "FlightPickerSheet.swift:222"
    ],
    "args": [],
    "targets": [
@@ -45770,7 +45770,7 @@
    "ko": "동기화 대기",
    "en": "Waiting to sync",
    "files": [
-    "AppModel.swift:314"
+    "AppModel.swift:317"
    ],
    "args": [],
    "targets": [
@@ -45782,7 +45782,7 @@
    "ko": "동기화 중",
    "en": "Syncing",
    "files": [
-    "AppModel.swift:334"
+    "AppModel.swift:337"
    ],
    "args": [],
    "targets": [
@@ -49442,7 +49442,7 @@
    "ko": "방향",
    "en": "Direction",
    "files": [
-    "FlightPickerSheet.swift:146"
+    "FlightPickerSheet.swift:148"
    ],
    "args": [],
    "targets": [
@@ -50138,7 +50138,7 @@
    "ko": "변경 내용을 저장하지 못했습니다. {0}",
    "en": "Could not save changes. {0}",
    "files": [
-    "AppModel+Persistence.swift:201"
+    "AppModel+Persistence.swift:205"
    ],
    "args": [
     "error.localizedDescription"
@@ -50725,7 +50725,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:547"
+    "AppModel+Backup.swift:551"
    ],
    "args": [],
    "targets": [
@@ -51478,7 +51478,7 @@
    "ko": "비행 시간(분, 비우면 거리로 어림)",
    "en": "Flight minutes (empty = estimate)",
    "files": [
-    "FlightPickerSheet.swift:270"
+    "FlightPickerSheet.swift:272"
    ],
    "args": [],
    "targets": [
@@ -53576,7 +53576,7 @@
    "ko": "설명 보기",
    "en": "Show info",
    "files": [
-    "MapHomeView+Routes.swift:1030"
+    "MapHomeView+Routes.swift:1031"
    ],
    "args": [],
    "targets": [
@@ -54223,7 +54223,7 @@
    "ko": "소요 짧은 순",
    "en": "Shortest",
    "files": [
-    "FlightPickerSheet.swift:190"
+    "FlightPickerSheet.swift:192"
    ],
    "args": [],
    "targets": [
@@ -55384,7 +55384,7 @@
    "ko": "시간표를 불러오지 못했어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "Could not load the timetable. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:297"
+    "FlightPickerSheet.swift:299"
    ],
    "args": [],
    "targets": [
@@ -55803,7 +55803,7 @@
    "ko": "실시간 운항 반영",
    "en": "With live status",
    "files": [
-    "FlightPickerSheet.swift:287"
+    "FlightPickerSheet.swift:289"
    ],
    "args": [],
    "targets": [
@@ -57108,7 +57108,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:480"
+    "AppModel+Backup.swift:484"
    ],
    "args": [],
    "targets": [
@@ -60648,7 +60648,7 @@
    "en": "Select predicted route",
    "files": [
     "MapHomeView+Map.swift:547",
-    "MapHomeView+Routes.swift:790"
+    "MapHomeView+Routes.swift:791"
    ],
    "args": [],
    "targets": [
@@ -60783,7 +60783,7 @@
    "ko": "오늘 {0} · {1}개",
    "en": "Today {0} · {1} items",
    "files": [
-    "AppModel.swift:326"
+    "AppModel.swift:329"
    ],
    "args": [
     "total",
@@ -60885,7 +60885,7 @@
    "ko": "오늘 기록 없음",
    "en": "No records today",
    "files": [
-    "AppModel.swift:321"
+    "AppModel.swift:324"
    ],
    "args": [],
    "targets": [
@@ -61114,7 +61114,7 @@
    "ko": "오늘 조회 한도에 도달했어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "Today's lookup limit is reached. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:296"
+    "FlightPickerSheet.swift:298"
    ],
    "args": [],
    "targets": [
@@ -62288,7 +62288,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:588"
+    "AppModel+Backup.swift:592"
    ],
    "args": [],
    "targets": [
@@ -62833,7 +62833,7 @@
    "ko": "위치·이동",
    "en": "Location & movement",
    "files": [
-    "AppModel.swift:359"
+    "AppModel.swift:362"
    ],
    "args": [],
    "targets": [
@@ -63795,7 +63795,7 @@
    "ko": "이 날짜는 조회할 수 없어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "This date can't be looked up. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:295"
+    "FlightPickerSheet.swift:297"
    ],
    "args": [],
    "targets": [
@@ -64320,7 +64320,7 @@
    "ko": "이 조건에 맞는 편이 없어요. 날짜나 공항을 바꿔 보세요.",
    "en": "No flights match. Try another date or airport.",
    "files": [
-    "FlightPickerSheet.swift:203"
+    "FlightPickerSheet.swift:205"
    ],
    "args": [],
    "targets": [
@@ -66277,7 +66277,7 @@
    "ko": "일정에 넣지 못했어요. 시각이나 공항을 확인해 주세요.",
    "en": "Could not add it. Check the time and airports.",
    "files": [
-    "FlightPickerSheet.swift:92"
+    "FlightPickerSheet.swift:94"
    ],
    "args": [],
    "targets": [
@@ -66519,7 +66519,7 @@
    "en": "Temporary",
    "files": [
     "MapHomeView+Map.swift:417",
-    "MapHomeView+Routes.swift:809"
+    "MapHomeView+Routes.swift:810"
    ],
    "args": [],
    "targets": [
@@ -68254,7 +68254,7 @@
    "en": "Scheduled timetable",
    "files": [
     "FlightDayBanner.swift:20",
-    "FlightPickerSheet.swift:287"
+    "FlightPickerSheet.swift:289"
    ],
    "args": [],
    "targets": [
@@ -68266,7 +68266,7 @@
    "ko": "정렬",
    "en": "Sort",
    "files": [
-    "FlightPickerSheet.swift:187"
+    "FlightPickerSheet.swift:189"
    ],
    "args": [],
    "targets": [
@@ -68710,7 +68710,7 @@
    "ko": "조회 서버에 항공편 경로가 아직 없어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "The lookup server has no flight route yet. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:292"
+    "FlightPickerSheet.swift:294"
    ],
    "args": [],
    "targets": [
@@ -68722,7 +68722,7 @@
    "ko": "조회",
    "en": "Search",
    "files": [
-    "FlightPickerSheet.swift:158"
+    "FlightPickerSheet.swift:160"
    ],
    "args": [],
    "targets": [
@@ -69218,7 +69218,7 @@
    "ko": "중계 서버 주소가 없어 조회할 수 없어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "No relay server address, so it can't be looked up. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:294"
+    "FlightPickerSheet.swift:296"
    ],
    "args": [],
    "targets": [
@@ -70835,8 +70835,8 @@
    "ko": "직접 넣기",
    "en": "Add manually",
    "files": [
-    "FlightPickerSheet.swift:272",
-    "FlightPickerSheet.swift:279",
+    "FlightPickerSheet.swift:274",
+    "FlightPickerSheet.swift:281",
     "TravelModeView.swift:178"
    ],
    "args": [],
@@ -71046,7 +71046,7 @@
    "ko": "직항 {0}편 · 공동운항 {1}편 제외",
    "en": "{0} direct · {1} codeshare hidden",
    "files": [
-    "FlightPickerSheet.swift:211"
+    "FlightPickerSheet.swift:213"
    ],
    "args": [
     "found.rows.count",
@@ -71073,7 +71073,7 @@
    "ko": "직항만",
    "en": "Direct only",
    "files": [
-    "FlightPickerSheet.swift:195"
+    "FlightPickerSheet.swift:197"
    ],
    "args": [],
    "targets": [
@@ -71085,7 +71085,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:596"
+    "AppModel+Backup.swift:600"
    ],
    "args": [],
    "targets": [
@@ -71918,7 +71918,7 @@
    "ko": "최근 전송 없음",
    "en": "No recent upload",
    "files": [
-    "AppModel.swift:297"
+    "AppModel.swift:300"
    ],
    "args": [],
    "targets": [
@@ -71930,7 +71930,7 @@
    "ko": "최근 전송: {0} · {1}",
    "en": "Last upload: {0} · {1}",
    "files": [
-    "AppModel.swift:303"
+    "AppModel.swift:306"
    ],
    "args": [
     "savedText",
@@ -72176,7 +72176,7 @@
    "ko": "출국편",
    "en": "Outbound",
    "files": [
-    "FlightPickerSheet.swift:147"
+    "FlightPickerSheet.swift:149"
    ],
    "args": [],
    "targets": [
@@ -72238,7 +72238,7 @@
    "ko": "출발 공항",
    "en": "From",
    "files": [
-    "FlightPickerSheet.swift:116"
+    "FlightPickerSheet.swift:118"
    ],
    "args": [],
    "targets": [
@@ -72250,7 +72250,7 @@
    "ko": "출발 빠른 순",
    "en": "Earliest departure",
    "files": [
-    "FlightPickerSheet.swift:188"
+    "FlightPickerSheet.swift:190"
    ],
    "args": [],
    "targets": [
@@ -72274,7 +72274,7 @@
    "ko": "출발 시각",
    "en": "Departure time",
    "files": [
-    "FlightPickerSheet.swift:267"
+    "FlightPickerSheet.swift:269"
    ],
    "args": [],
    "targets": [
@@ -72286,7 +72286,7 @@
    "ko": "출발",
    "en": "From",
    "files": [
-    "FlightPickerSheet.swift:135",
+    "FlightPickerSheet.swift:137",
     "TransportSearchSheet.swift:76"
    ],
    "args": [],
@@ -72311,7 +72311,7 @@
    "ko": "출발·도착 바꾸기",
    "en": "Swap airports",
    "files": [
-    "FlightPickerSheet.swift:138"
+    "FlightPickerSheet.swift:140"
    ],
    "args": [],
    "targets": [
@@ -73272,7 +73272,7 @@
    "files": [
     "FirstRunTutorialGuides.swift:698",
     "PermissionOnboardingSheet.swift:82",
-    "AppModel.swift:371"
+    "AppModel.swift:374"
    ],
    "args": [],
    "targets": [
@@ -73463,7 +73463,7 @@
    "ko": "켤 때 보일 하루",
    "en": "Saved startup day",
    "files": [
-    "AppModel+Backup.swift:487"
+    "AppModel+Backup.swift:491"
    ],
    "args": [],
    "targets": [
@@ -74250,7 +74250,7 @@
    "ko": "편명(예: AB123)",
    "en": "Flight number (e.g. AB123)",
    "files": [
-    "FlightPickerSheet.swift:264"
+    "FlightPickerSheet.swift:266"
    ],
    "args": [],
    "targets": [
@@ -74262,7 +74262,7 @@
    "ko": "편명으로 검색",
    "en": "Search the flight number",
    "files": [
-    "FlightPickerSheet.swift:276"
+    "FlightPickerSheet.swift:278"
    ],
    "args": [],
    "targets": [
@@ -74286,7 +74286,7 @@
    "ko": "편명으로 좁히기(선택)",
    "en": "Filter by flight number (optional)",
    "files": [
-    "FlightPickerSheet.swift:154"
+    "FlightPickerSheet.swift:156"
    ],
    "args": [],
    "targets": [
@@ -75840,7 +75840,7 @@
    "ko": "항공사 문자나 알림톡을 복사한 뒤 붙이면 읽어서 이 여행의 항공편 카드에 붙입니다. 이름·예약번호는 이 기기 안에서만 쓰고 보내지 않습니다.",
    "en": "Copy an airline text or notice, then paste it: it is read and attached to this trip's flight card. Names and booking numbers stay on this device and are never sent.",
    "files": [
-    "FlightPickerSheet.swift:256"
+    "FlightPickerSheet.swift:258"
    ],
    "args": [],
    "targets": [
@@ -75852,7 +75852,7 @@
    "ko": "항공사 알림 붙여넣기",
    "en": "Paste an airline notice",
    "files": [
-    "FlightPickerSheet.swift:253"
+    "FlightPickerSheet.swift:255"
    ],
    "args": [],
    "targets": [
@@ -75877,7 +75877,7 @@
    "en": "Could not read this as a flight notice.",
    "files": [
     "FlightIngest.swift:132",
-    "FlightPickerSheet.swift:250"
+    "FlightPickerSheet.swift:252"
    ],
    "args": [],
    "targets": [
@@ -75889,7 +75889,7 @@
    "ko": "항공편 조회 키가 아직 등록되지 않았어요. 직접 넣거나 편명으로 검색해 보세요.",
    "en": "The flight lookup key is not registered yet. Add it manually or search the flight number.",
    "files": [
-    "FlightPickerSheet.swift:293"
+    "FlightPickerSheet.swift:295"
    ],
    "args": [],
    "targets": [
@@ -75901,7 +75901,7 @@
    "ko": "항공편 찾기",
    "en": "Find a flight",
    "files": [
-    "FlightPickerSheet.swift:100",
+    "FlightPickerSheet.swift:102",
     "TravelModeView.swift:871"
    ],
    "args": [],
@@ -76168,7 +76168,7 @@
    "ko": "행선지를 위에서 고른 뒤 시각을 적으면 그 공항의 현지 시각으로 넣습니다. 도착 시각은 비행 시간이나 거리로 어림합니다.",
    "en": "Pick the other airport above, then enter the local time. The arrival is computed from the flight time or estimated from the distance.",
    "files": [
-    "FlightPickerSheet.swift:282"
+    "FlightPickerSheet.swift:284"
    ],
    "args": [],
    "targets": [
