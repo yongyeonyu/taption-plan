@@ -20,6 +20,7 @@ struct FlightAlertNotice: View {
     @State private var pickedItem = false
     @State private var reviewingRides = false
     @State private var pendingRides: [FlightInbox.Entry] = []
+    @State private var retryingRide: FlightInbox.Entry?
 
     var body: some View {
         // 알림 글이 없을 때도 확인 창이 붙을 자리가 있어야 한다(빈 Group에 붙인 창은 뜨지 않았다).
@@ -70,7 +71,7 @@ struct FlightAlertNotice: View {
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         }
         .background { draftDialogHost }
-        .sheet(isPresented: $reviewingRides) { rideReviewSheet }
+        .sheet(isPresented: $reviewingRides, onDismiss: retryRide) { rideReviewSheet }
         .sheet(item: $picking, onDismiss: finishPicking) { item in
             FlightPickerSheet(
                 model: model, language: language, trip: item.trip,
@@ -97,6 +98,11 @@ struct FlightAlertNotice: View {
                                 Text([date, ride.departure?.text].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(Color.tpSecondary)
                             }
+                            Button(language.text("다시 확인", "Check again")) {
+                                retryingRide = entry
+                                reviewingRides = false
+                            }
+                            .font(.caption)
                             Button(language.text("지우기", "Delete"), role: .destructive) {
                                 FlightInbox.remove(entry.text)
                                 pendingRides.removeAll { $0.text == entry.text }
@@ -112,6 +118,14 @@ struct FlightAlertNotice: View {
             .navigationTitle(language.text("확인 필요", "Needs review"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(language.text("닫기", "Close")) { reviewingRides = false } } }
+        }
+    }
+
+    private func retryRide() {
+        guard let entry = retryingRide else { return }
+        retryingRide = nil
+        Task { @MainActor in
+            center.show(await model.ingestFlightAlert(entry.text, source: .paste, now: entry.at, reviewingRide: true))
         }
     }
 
