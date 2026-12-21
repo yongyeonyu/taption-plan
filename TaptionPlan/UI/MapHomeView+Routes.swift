@@ -8,13 +8,21 @@ import TaptionPlanCore
 
 @MainActor
 enum MapHomeDayPreview {
+    static var delaysHistoryPreview: Bool {
+        #if BENCH || DEBUG
+        ProcessInfo.processInfo.arguments.contains("-benchOldDate")
+        #else
+        false
+        #endif
+    }
+
     static func load<Value: Sendable>(
-        history: Bool,
+        delayForFullLoad: Bool,
         isCurrent: () -> Bool,
         read: @MainActor () async -> Value,
         apply: @MainActor (Value) async -> Void
     ) async {
-        if history {
+        if delayForFullLoad {
             do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
         }
         guard !Task.isCancelled, isCurrent() else { return }
@@ -241,7 +249,7 @@ extension MapHomeView {
         let previewGeneration = TaptionDataDeletionFence.currentGeneration()
         let selection = model.selectedDateRefreshGeneration
         let previewTask: Task<Void, Never>? = needsPreview ? Task { @MainActor in
-            await MapHomeDayPreview.load(history: isHistory, isCurrent: {
+            await MapHomeDayPreview.load(delayForFullLoad: isHistory && MapHomeDayPreview.delaysHistoryPreview, isCurrent: {
                 scenePhase == .active && !model.isAppLocked &&
                     selection == model.selectedDateRefreshGeneration &&
                     TaptionDataDeletionFence.allows(generation: previewGeneration) &&
