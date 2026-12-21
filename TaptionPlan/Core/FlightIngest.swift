@@ -178,12 +178,12 @@ extension AppModel {
     /// 항공 알림 글을 반영한다. `onlyCards`는 확인 팝업에서 고른 카드(빈 배열 = 새로 만들기).
     @MainActor
     func ingestFlightAlert(
-        _ raw: String, source: FlightFieldSource = .paste, onlyCards: [String]? = nil, now: Date = .now, calendar: Calendar = .autoupdatingCurrent
+        _ raw: String, source: FlightFieldSource = .paste, onlyCards: [String]? = nil, now: Date = .now, calendar: Calendar = .autoupdatingCurrent, reviewingRide: Bool = false
     ) async -> FlightIngest.Reply {
         // 기차·버스·배 예약이면 그쪽으로(열차 번호·버스·여객선 낱말이 있을 때만 — 항공 알림은 여기서 걸리지 않는다).
-        if let ride = RideParser.parse(raw) { return await ingestRide(ride, raw: raw, onlyCards: onlyCards, now: now, calendar: calendar) }
+        if let ride = RideParser.parse(raw) { return await ingestRide(ride, raw: raw, onlyCards: onlyCards, now: now, calendar: calendar, reviewing: reviewingRide) }
         if RideParser.looksLikeNotice(raw) {
-            FlightInbox.stash(raw, now: now)
+            FlightInbox.stash(raw, now: now, needsRideReview: true)
             return .rideNeedsReview
         }
         // 숙박 예약(체크인~체크아웃)이면 일정의 숙소 칸으로(STAY1120A01). 날짜를 못 읽은 숙소 글은 전처럼 준비물 카드로 간다.
@@ -401,15 +401,19 @@ enum FlightInbox {
     struct Entry: Codable, Equatable {
         var text: String
         var at: Date
+        var needsRideReview: Bool? = nil
     }
 
     static func pending(_ defaults: UserDefaults = .standard) -> [Entry] {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
     }
 
-    static func stash(_ text: String, now: Date = .now, defaults: UserDefaults = .standard) {
-        var list = pending(defaults).filter { now.timeIntervalSince($0.at) < lifetime && $0.text != text }
-        list.append(Entry(text: text, at: now))
+    static func stash(_ text: String, now: Date = .now, defaults: UserDefaults = .standard, needsRideReview: Bool = false) {
+        var list = pending(defaults).filter { now.timeIntervalSince($0.at) < lifetime }
+        let existing = list.first(where: { $0.text == text })
+        list.removeAll { $0.text == text }
+        list.append(Entry(text: text, at: existing?.needsRideReview == true ? (existing?.at ?? now) : now,
+                          needsRideReview: needsRideReview || existing?.needsRideReview == true ? true : nil))
         if let data = try? JSONEncoder().encode(Array(list.suffix(maximum))) { defaults.set(data, forKey: key) }
     }
 
@@ -430,6 +434,11 @@ enum FlightInbox {
         guard !list.isEmpty else { return }
         var review: FlightIngest.Reply?
         for entry in list {
+            if entry.needsRideReview == true {
+                stash(entry.text, now: entry.at, defaults: defaults, needsRideReview: true)
+                review = FlightShareIntake.better(review, .rideNeedsReview)
+                continue
+            }
             // 같은 글이 다시 못 붙으면 `ingestFlightAlert`가 보관함에 다시 넣는다.
             let reply = await model.ingestFlightAlert(entry.text, source: .intent, now: entry.at)
             if case .needsConfirmation = reply { review = FlightShareIntake.better(review, reply) }

@@ -275,6 +275,30 @@ final class RideIngestTests: XCTestCase {
         XCTAssertTrue(FlightInbox.pending().isEmpty)
     }
 
+    func testStoredCancellationNeedsExplicitRetryAndSelection() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let calendar = Calendar(identifier: .gregorian)
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 12, day: 1)))
+        let cancelled = "[코레일] 12/20 KTX 101 서울→부산 예약 취소"
+        let received = await model.ingestFlightAlert(cancelled, source: .share, now: now, calendar: calendar)
+        XCTAssertEqual(received, .rideNeedsReview)
+        XCTAssertEqual(FlightInbox.pending().first?.needsRideReview, true)
+        let created = await model.ingestFlightAlert(Self.ktx, source: .paste, now: now, calendar: calendar)
+        XCTAssertEqual(created, .rideAttached(kind: "train", created: true))
+        await FlightInbox.drain(into: model, now: now.addingTimeInterval(60))
+        XCTAssertEqual(model.snapshot.settings.travelTripItems?.first?.ride?.status, "booked")
+        let retry = await model.ingestFlightAlert(cancelled, source: .paste, now: now, calendar: calendar, reviewingRide: true)
+        guard case .needsConfirmation(let request) = retry else { return XCTFail("취소할 카드를 직접 골라야 한다") }
+        XCTAssertFalse(request.allowsNew)
+        XCTAssertEqual(request.candidates.count, 1)
+        XCTAssertEqual(model.snapshot.settings.travelTripItems?.first?.ride?.status, "booked")
+        let resolved = await model.resolveFlightConfirmation(request, attachTo: request.candidates.first?.cardID)
+        XCTAssertEqual(resolved, .rideAttached(kind: "train", created: false))
+        XCTAssertEqual(model.snapshot.settings.travelTripItems?.first?.ride?.status, "cancelled")
+        XCTAssertTrue(FlightInbox.pending().isEmpty)
+    }
+
     func testRideFieldsRoundTripAndOldBytesStay() throws {
         var item = TravelTripItem(tripID: "t", itemID: "i", kind: "train", title: "x", start: .init(timeIntervalSince1970: 0), end: .init(timeIntervalSince1970: 60),
                                   startOffsetSeconds: 0, endOffsetSeconds: 0, planID: nil)

@@ -307,10 +307,10 @@ extension AppModel {
                     calendar: Calendar = .autoupdatingCurrent,
                     trainLookup: @MainActor (String, String, String, String) async -> TrainLookup.Outcome = {
                         await TrainLookup.fetch(from: $0, to: $1, day: $2, train: $3)
-                    }) async -> FlightIngest.Reply {
+                    }, reviewing: Bool = false) async -> FlightIngest.Reply {
         guard acceptsDataMutation() else { return .deferred }
         func review() -> FlightIngest.Reply {
-            if stashesWithoutTrip { FlightInbox.stash(raw, now: now) }
+            if stashesWithoutTrip { FlightInbox.stash(raw, now: now, needsRideReview: true) }
             return .rideNeedsReview
         }
         guard !RideParser.isPending(raw), let day = ride.date.resolved(reference: now, calendar: calendar) else { return review() }
@@ -321,8 +321,8 @@ extension AppModel {
             matches.indices.filter { ids.contains(FlightCardMapping.cardID(tripID: items[$0].tripID, itemID: items[$0].itemID)) }
         }
         if let onlyCards, !onlyCards.isEmpty, selected?.count != 1 { return review() }
-        if onlyCards == nil, !matches.indices.isEmpty, matches.indices.count > 1 || !matches.certain {
-            if stashesWithoutTrip { FlightInbox.stash(raw, now: now) }
+        if onlyCards == nil, !matches.indices.isEmpty, reviewing || matches.indices.count > 1 || !matches.certain {
+            if stashesWithoutTrip { FlightInbox.stash(raw, now: now, needsRideReview: true) }
             let candidates = matches.indices.map { index in
                 let item = items[index]
                 return FlightIngest.Candidate(cardID: FlightCardMapping.cardID(tripID: item.tripID, itemID: item.itemID),
@@ -374,7 +374,10 @@ extension AppModel {
         guard ride.departure != nil, let start = Self.rideStart(ride, day: dayKey) else { return review() }
         // 네트워크 조회가 끝나는 동안 먼저 반영한 카드가 생겼으면 재확인한다.
         if onlyCards == nil, (snapshot.settings.travelTripItems ?? []) != items {
-            return await ingestRide(ride, raw: raw, stashesWithoutTrip: stashesWithoutTrip, now: now, calendar: calendar, trainLookup: trainLookup)
+            return await ingestRide(ride, raw: raw, stashesWithoutTrip: stashesWithoutTrip, now: now, calendar: calendar, trainLookup: trainLookup, reviewing: reviewing)
+        }
+        if reviewing, onlyCards == nil {
+            return .needsConfirmation(.init(text: raw, candidates: [], allowsNew: true, receivedAt: now))
         }
         let leaving = RidePlaceCatalog.city(for: ride.origin).map { [$0.nameKo, $0.nameEn] } ?? []
         if FlightIngest.trip(on: dayKey, in: snapshot.settings.travelTrips ?? []) == nil,
