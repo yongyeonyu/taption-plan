@@ -18,6 +18,8 @@ struct FlightAlertNotice: View {
     /// 시트가 닫힐 때 `picking`은 이미 nil이라 따로 둔다.
     @State private var opened: Picking?
     @State private var pickedItem = false
+    @State private var reviewingRides = false
+    @State private var pendingRides: [FlightInbox.Entry] = []
 
     var body: some View {
         // 알림 글이 없을 때도 확인 창이 붙을 자리가 있어야 한다(빈 Group에 붙인 창은 뜨지 않았다).
@@ -31,6 +33,15 @@ struct FlightAlertNotice: View {
                         .foregroundStyle(Color.tpInk)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
+                    if center.hasRideReview {
+                        Button(language.text("확인", "Review")) {
+                            pendingRides = FlightInbox.pending().filter {
+                                RideParser.parse($0.text) != nil || RideParser.looksLikeNotice($0.text)
+                            }
+                            reviewingRides = true
+                        }
+                        .font(.taptionStyle(.callout, weight: .semibold))
+                    }
                     Button { center.clearMessage() } label: {
                         Image(systemName: "xmark").frame(width: 32, height: 44).contentShape(Rectangle())
                     }
@@ -59,6 +70,7 @@ struct FlightAlertNotice: View {
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         }
         .background { draftDialogHost }
+        .sheet(isPresented: $reviewingRides) { rideReviewSheet }
         .sheet(item: $picking, onDismiss: finishPicking) { item in
             FlightPickerSheet(
                 model: model, language: language, trip: item.trip,
@@ -67,6 +79,39 @@ struct FlightAlertNotice: View {
                 pickedItem = true
                 Task { @MainActor in await model.attachDraftFare(item.draft, tripID: item.trip.id, itemID: itemID) }
             }
+        }
+    }
+
+    private var rideReviewSheet: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(pendingRides, id: \.text) { entry in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(RideParser.parse(entry.text).map(AppModel.rideTitle) ?? language.text("이동 알림", "Transport notice"))
+                            Text(entry.at.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption).foregroundStyle(Color.tpSecondary)
+                            if let ride = RideParser.parse(entry.text) {
+                                let day = ride.date.resolved(reference: entry.at, calendar: .autoupdatingCurrent)
+                                let date = day.map { String(format: "%04d-%02d-%02d", $0.year, $0.month, $0.day) } ?? ""
+                                Text([date, ride.departure?.text].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(Color.tpSecondary)
+                            }
+                            Button(language.text("지우기", "Delete"), role: .destructive) {
+                                FlightInbox.remove(entry.text)
+                                pendingRides.removeAll { $0.text == entry.text }
+                            }
+                            .font(.caption)
+                        }
+                    }
+                } footer: {
+                    Text(FlightIngest.message(for: .rideNeedsReview, language: language))
+                }
+            }
+            .tpListStyle()
+            .navigationTitle(language.text("확인 필요", "Needs review"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(language.text("닫기", "Close")) { reviewingRides = false } } }
         }
     }
 

@@ -153,7 +153,7 @@ final class RideIngestTests: XCTestCase {
         XCTAssertEqual(after.ride?.departureTime, "08:30")
         // 붙일 카드가 없는 취소는 새 카드를 만들지 않는다.
         let stray = await model.ingestFlightAlert("[코레일] 12/22 KTX 205 부산(18:00)→서울(20:40) 예약 취소되었습니다", source: .paste)
-        XCTAssertEqual(stray, .deferred)
+        XCTAssertEqual(stray, .rideNeedsReview)
         XCTAssertFalse((model.snapshot.settings.travelTripItems ?? []).contains { $0.kind == "train" })
     }
 
@@ -168,7 +168,8 @@ final class RideIngestTests: XCTestCase {
         let text = "[코레일] 12월 20일 KTX 101 서울→부산 예약"
         let ride = try XCTUnwrap(RideParser.parse(text))
         let noTime = await model.ingestRide(ride, raw: text, trainLookup: { _, _, _, _ in .unavailable(.keyMissing) })
-        XCTAssertEqual(noTime, .lookupFailed, "no time, no made-up card")
+        XCTAssertEqual(noTime, .rideNeedsReview, "no time, no made-up card")
+        XCTAssertTrue(FlightInbox.pending().contains { $0.text == text })
         XCTAssertNil(model.snapshot.settings.travelTrips)
     }
 
@@ -186,17 +187,21 @@ final class RideIngestTests: XCTestCase {
         wrongKind.trainType = "SRT"
         var ambiguous = matching
         ambiguous.departureTime = "09:00"
+        var unknownKind = matching
+        unknownKind.trainType = nil
+        var wrongRoute = matching
+        wrongRoute.destination = "가상역"
         var result = TrainLookup.Result(trains: [matching], source: "fixture", resolved: false, candidates: nil)
         XCTAssertNil(RideParser.applyingTrainSchedule(result, to: ride))
         let unresolved = await model.ingestRide(ride, raw: text, trainLookup: { _, _, _, _ in .found(result) })
-        XCTAssertEqual(unresolved, .lookupFailed)
+        XCTAssertEqual(unresolved, .rideNeedsReview)
         XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).isEmpty)
         result.resolved = true
-        for rejected in [[wrongNumber], [wrongKind], [matching, ambiguous]] {
+        for rejected in [[wrongNumber], [wrongKind], [unknownKind], [wrongRoute], [matching, ambiguous]] {
             result.trains = rejected
             XCTAssertNil(RideParser.applyingTrainSchedule(result, to: ride))
             let unknown = await model.ingestRide(ride, raw: text, trainLookup: { _, _, _, _ in .found(result) })
-            XCTAssertEqual(unknown, .lookupFailed)
+            XCTAssertEqual(unknown, .rideNeedsReview)
             XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).isEmpty)
         }
         // 잘못된 행이 먼저 오더라도 식별자·종류가 일치하는 하나의 행에서만 시각을 보완한다.
@@ -213,6 +218,61 @@ final class RideIngestTests: XCTestCase {
         XCTAssertEqual(card.ride?.departureTime, "08:00")
         XCTAssertEqual(card.ride?.arrivalTime, "10:39")
         XCTAssertEqual(card.end.timeIntervalSince(card.start), 159 * 60)
+        XCTAssertFalse(FlightInbox.pending().contains { $0.text == text })
+    }
+
+    func testUnconfirmedAndIncompleteRideAlertsStayInLocalInbox() async {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let notices = [
+            "[가상철도] 2027-12-20 KTX 101 서울(08:00)→부산(10:40) 예약 대기",
+            "[고속버스] 예매번호 TEST123 2027-12-20",
+            "[여객선] 2027-12-20 인천항→백령도 승선권 예매 승선 08:00",
+            "[고속버스] 2027-12-20 10:00 서울경부→부산 시간표"
+        ]
+        for notice in notices {
+            XCTAssertTrue(FlightIngest.looksLikeFlightAlert(notice, now: now))
+            let reply = await model.ingestFlightAlert(notice, source: .share, now: now)
+            XCTAssertEqual(reply, .rideNeedsReview)
+        }
+        XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).isEmpty)
+        XCTAssertTrue((model.snapshot.settings.travelTrips ?? []).isEmpty)
+        XCTAssertEqual(FlightInbox.pending().map(\.text), notices)
+        await FlightInbox.drain(into: model, now: now.addingTimeInterval(86_400))
+        XCTAssertEqual(FlightInbox.pending().map(\.text), notices)
+        XCTAssertTrue((model.snapshot.settings.travelTripItems ?? []).isEmpty)
+        XCTAssertFalse(FlightIngest.message(for: .rideNeedsReview, language: .korean).contains("TEST123"))
+    }
+
+    func testAmbiguousRideNoticeRequiresChoiceAndKeepsReceiptDate() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 12, day: 1)))
+        let first = Self.ktx
+        let second = Self.ktx.replacingOccurrences(of: "1234-5678", with: "1111-2222")
+        let firstReply = await model.ingestFlightAlert(first, source: .paste, now: now, calendar: calendar)
+        let secondReply = await model.ingestFlightAlert(second, source: .paste, now: now, calendar: calendar)
+        XCTAssertEqual(firstReply, .rideAttached(kind: "train", created: true))
+        XCTAssertEqual(secondReply, .rideAttached(kind: "train", created: true))
+        let change = "[코레일] 12/20 KTX 101 서울(08:20)→부산(10:58) 예약 변경"
+        let reply = await model.ingestFlightAlert(change, source: .share, now: now, calendar: calendar)
+        guard case .needsConfirmation(let request) = reply else { return XCTFail("카드를 직접 골라야 한다") }
+        XCTAssertEqual(request.receivedAt, now)
+        XCTAssertEqual(request.candidates.count, 2)
+        XCTAssertFalse(request.allowsNew)
+        XCTAssertEqual(FlightInbox.pending().map(\.text), [change])
+        let before = try XCTUnwrap(model.snapshot.settings.travelTripItems)
+        XCTAssertTrue(before.allSatisfy { $0.ride?.departureTime == "08:00" })
+        let result = await model.resolveFlightConfirmation(request, attachTo: request.candidates[1].cardID)
+        XCTAssertEqual(result, .rideAttached(kind: "train", created: false))
+        let after = try XCTUnwrap(model.snapshot.settings.travelTripItems)
+        XCTAssertEqual(after.count, 2)
+        XCTAssertEqual(after[0].ride?.departureTime, "08:00")
+        XCTAssertEqual(after[1].ride?.departureTime, "08:20")
+        XCTAssertTrue(FlightInbox.pending().isEmpty)
     }
 
     func testRideFieldsRoundTripAndOldBytesStay() throws {

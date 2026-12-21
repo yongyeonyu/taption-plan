@@ -34,6 +34,8 @@ enum FlightIngest {
         case savedAsMemo
         /// 기차·버스·배 카드를 만들거나(created) 기존 카드의 시각·상태를 고쳤다(TRN1120A01). `kind`는 `train`·`bus`·`ferry`.
         case rideAttached(kind: String, created: Bool)
+        /// 불확실한 지상·해상 이동 알림을 기기 안에 보관했다.
+        case rideNeedsReview
         /// 숙소 칸을 만들거나(created) 상태를 고쳤다(STAY1120A01). `cancelled`면 취소로 표시했다.
         case stayAttached(created: Bool, cancelled: Bool)
     }
@@ -52,6 +54,7 @@ enum FlightIngest {
         var candidates: [Candidate]
         /// 새 카드로 만들 수 있는가(안내형은 만들 수 없다).
         var allowsNew: Bool
+        var receivedAt: Date? = nil
     }
 
     /// 계획 결과(순수 계산): 새로 만들 카드, 바뀐 카드, 엔진이 돌려준 결과들.
@@ -112,7 +115,7 @@ enum FlightIngest {
     /// 알림 글이 항공·기차·버스·배 알림(또는 여행 부가 예약)으로 읽히는가. 붙여넣기 경로가 여행 JSON 가져오기와 가르는 데 쓴다.
     /// 기차·버스·배는 `RideParser`가 읽는다(TRN1120A01 D-3-4: 이름·시그니처는 그대로).
     static func looksLikeFlightAlert(_ text: String, now: Date = .now) -> Bool {
-        if RideParser.parse(text) != nil { return true }
+        if RideParser.parse(text) != nil || RideParser.looksLikeNotice(text) { return true }
         if StayParser.parse(text) != nil { return true }
         if case .alert = FlightAlertParser.parse(text, receivedAt: now) { return true }
         return false
@@ -134,6 +137,8 @@ enum FlightIngest {
         case .planAdded: return language.text("일정으로 넣었어요.", "Added it to your schedule.")
         case .sentToAI: return language.text("AI에게 일정으로 만들어 달라고 맡겼어요. 메모 › AI에서 볼 수 있어요.", "Asked your AI to turn it into a plan. See Memo › AI.")
         case .savedAsMemo: return language.text("AI 연결이 없어 메모로 남겼어요.", "No AI connection, so it was saved as a memo.")
+        case .rideNeedsReview:
+            return language.text("이동 알림을 기기에 보관했어요. 예약 내용과 출발 시각을 확인한 뒤 여행에 넣어 주세요.", "The transport notice is saved on this device. Check the booking and departure time before adding it to your trip.")
         case .rideAttached(let kind, let created):
             let name = TripImportItem.Kind(rawValue: kind)?.planName ?? kind
             return created ? language.text("\(name) 카드를 만들었어요.", "Created the \(name.lowercased()) card.")
@@ -151,20 +156,22 @@ enum FlightIngest {
 final class FlightAlertCenter {
     static let shared = FlightAlertCenter()
     private(set) var message: String?
+    private(set) var hasRideReview = false
     var confirmation: FlightIngest.Confirmation?
     /// 편명 없는 항공권 결제(확신도 ②). 사용자가 고르기 전에는 일정에 아무것도 넣지 않는다. 메모리에만 둔다.
     var draft: FlightFareDraft?
 
     func offer(_ draft: FlightFareDraft) { self.draft = draft }
 
-    func say(_ text: String) { message = text }
+    func say(_ text: String) { message = text; hasRideReview = false }
 
     func show(_ reply: FlightIngest.Reply) {
+        hasRideReview = reply == .rideNeedsReview
         if case .needsConfirmation(let request) = reply { confirmation = request; message = nil; return }
         message = FlightIngest.message(for: reply)
     }
 
-    func clearMessage() { message = nil }
+    func clearMessage() { message = nil; hasRideReview = false }
 }
 
 extension AppModel {
@@ -174,7 +181,11 @@ extension AppModel {
         _ raw: String, source: FlightFieldSource = .paste, onlyCards: [String]? = nil, now: Date = .now, calendar: Calendar = .autoupdatingCurrent
     ) async -> FlightIngest.Reply {
         // 기차·버스·배 예약이면 그쪽으로(열차 번호·버스·여객선 낱말이 있을 때만 — 항공 알림은 여기서 걸리지 않는다).
-        if let ride = RideParser.parse(raw) { return await ingestRide(ride, raw: raw, now: now, calendar: calendar) }
+        if let ride = RideParser.parse(raw) { return await ingestRide(ride, raw: raw, onlyCards: onlyCards, now: now, calendar: calendar) }
+        if RideParser.looksLikeNotice(raw) {
+            FlightInbox.stash(raw, now: now)
+            return .rideNeedsReview
+        }
         // 숙박 예약(체크인~체크아웃)이면 일정의 숙소 칸으로(STAY1120A01). 날짜를 못 읽은 숙소 글은 전처럼 준비물 카드로 간다.
         if let stay = StayParser.parse(raw), StayParser.period(stay, now: now, calendar: calendar) != nil {
             return await ingestStay(stay, raw: raw, now: now, calendar: calendar)
@@ -282,7 +293,7 @@ extension AppModel {
     /// 확인 팝업에서 고른 뒤 다시 처리한다. `cardID`가 nil이면 새 카드로 만든다.
     @MainActor
     func resolveFlightConfirmation(_ request: FlightIngest.Confirmation, attachTo cardID: String?) async -> FlightIngest.Reply {
-        await ingestFlightAlert(request.text, source: .paste, onlyCards: cardID.map { [$0] } ?? [])
+        await ingestFlightAlert(request.text, source: .paste, onlyCards: cardID.map { [$0] } ?? [], now: request.receivedAt ?? .now)
     }
 }
 
@@ -402,17 +413,29 @@ enum FlightInbox {
         if let data = try? JSONEncoder().encode(Array(list.suffix(maximum))) { defaults.set(data, forKey: key) }
     }
 
+    static func remove(_ text: String, defaults: UserDefaults = .standard) {
+        let list = pending(defaults)
+        let remaining = list.filter { $0.text != text }
+        guard remaining.count != list.count else { return }
+        if remaining.isEmpty { defaults.removeObject(forKey: key) }
+        else if let data = try? JSONEncoder().encode(remaining) { defaults.set(data, forKey: key) }
+    }
+
     /// 앱이 열릴 때 다시 시도한다. 붙은 글은 지우고, 아직 여행이 없는 글은 남긴다.
     @MainActor
     static func drain(into model: AppModel, now: Date = .now, defaults: UserDefaults = .standard) async {
+        guard model.isBootstrapped else { return }
         let list = pending(defaults).filter { now.timeIntervalSince($0.at) < lifetime }
-        guard !list.isEmpty, model.isBootstrapped else { return }
         defaults.removeObject(forKey: key)
+        guard !list.isEmpty else { return }
+        var review: FlightIngest.Reply?
         for entry in list {
             // 같은 글이 다시 못 붙으면 `ingestFlightAlert`가 보관함에 다시 넣는다.
             let reply = await model.ingestFlightAlert(entry.text, source: .intent, now: entry.at)
-            if case .needsConfirmation = reply { FlightAlertCenter.shared.show(reply) }
+            if case .needsConfirmation = reply { review = FlightShareIntake.better(review, reply) }
+            if case .rideNeedsReview = reply { review = FlightShareIntake.better(review, reply) }
         }
+        if let review { FlightAlertCenter.shared.show(review) }
     }
 }
 
