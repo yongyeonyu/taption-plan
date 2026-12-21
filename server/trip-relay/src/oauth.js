@@ -4,7 +4,7 @@
 // 예전 것이 다시 오면 연결 폐기). REV1110A06: KV 쓰기를 줄이려고 access 수명을 늘리고 refresh를 매번 바꾸지 않는다.
 // 연결(grant)은 DO 키 목록의 한 줄이다: GET /keys에 source "oauth"·client 이름으로 보이고 DELETE /keys?id=로 끊는다.
 import {
-  deriveToken, fromBase64, importDek, openJson, pepperedKey, randomHex, randomToken, sameText, sealJson, sha256Base64Url, sha256Hex,
+  SHORT_CODE_ALPHABET, deriveToken, fromBase64, importDek, openJson, pepperedKey, randomHex, randomToken, sameText, sealJson, sha256Base64Url, sha256Hex,
   toBase64, wrapCryptoKey,
 } from "./crypto.js";
 import { escapeHtml, json, limited, readText, tooMany } from "./http.js";
@@ -20,7 +20,6 @@ const CONNECT_SECONDS = 600;
 const CLIENT_UNUSED_TTL_SECONDS = 7 * 86400;
 const CLIENT_TTL_SECONDS = 365 * 86400;
 const CLIENT_RENEW_MS = 30 * 86400_000;
-const CONNECT_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 헷갈리는 0·O·1·I 없음, 32자 × 8 = 40비트
 const CSRF_COOKIE = "__Host-tp_csrf";
 // 규격 그대로(phase3-contract). 승인 뒤 이동은 form-action에 걸리지 않게 302 대신 meta refresh 화면으로 한다.
 export const AUTHORIZE_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'";
@@ -66,7 +65,7 @@ const oauthError = (status, error, description) => json({ error, ...(description
 
 function connectCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return [...bytes].map((b) => CONNECT_ALPHABET[b & 31]).join("");
+  return [...bytes].map((b) => SHORT_CODE_ALPHABET[b & 31]).join("");
 }
 const normalizeCode = (text) => String(text ?? "").toUpperCase().replace(/[\s-]/g, "");
 const codeHash = (code) => sha256Hex("connect|" + code);
@@ -299,7 +298,7 @@ export async function authorizeRoute(request, env, now) {
   const retry = (message) => approvalPage(client, params, csrf, message);
   const code = normalizeCode(form.get("connect_code"));
   const wrongCode = "연결 코드가 맞지 않거나 시간이 지났어요. 앱에서 새 코드를 받아 주세요. · Wrong or expired connection code.";
-  if (code.length !== 8 || [...code].some((c) => !CONNECT_ALPHABET.includes(c))) return retry(wrongCode);
+  if (code.length !== 8 || [...code].some((c) => !SHORT_CODE_ALPHABET.includes(c))) return retry(wrongCode);
   const hash = await codeHash(code);
   const record = await openConnectCode(env, code, hash, now);
   if (!record) return retry(wrongCode);
