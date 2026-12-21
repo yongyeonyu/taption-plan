@@ -246,7 +246,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - PRF1213A08·PRF1211A03 · 다시 열기 가계부 115ms·여행 67~70ms(합격선 50). 가계부는 줄 10개를 SwiftUI가 만드는 몫이고 줄여도 15~30ms, 모양 변화 위험 · 대표 결정(합격선 또는 모양 변화)
 - PRF1213A07 · 날짜 바꾼 첫 프레임 약 113ms. 지도 본문·승차 후보 계산을 메인 밖으로 옮기면 한 프레임 늦게 보인다 · 대표 결정
 - PRF1202A01 · 앱 켜기 미확인: 저장본 쓰임 비율·배터리, 잠긴 폰, 전체 삭제 끝까지 · 실기기(`test.md` 실기기 확인 목록)
-- PRF1117A02 · 과거 날짜 인자 `-benchPlaybackDaysAgo=N`과 입력 경계 시험은 구현됐다. 긴 날의 하루 재생을 실기기에서 다시 잰다, 아이폰 11 집 그림 눈 확인 · 코드, 실기기
+- PRF1117A02 · 과거 날짜 인자 `-benchPlaybackDaysAgo=N`과 입력 경계 시험은 구현됐다. 11 Pro 852행 재생 3회 측정(DEV1221A01), 아이폰 11 집 그림 눈 확인 · 코드, 실기기
 - CTR1103A02 · 애플 지도 재생의 가장 큰 비용인 안개를 실기기에서 잰다(시뮬레이터에서 끄면 44fps) · 실기기
 - TDB1212A01 6 · `static var` 310: 정적 캐시는 `TaptionBoundedCache` 방식(REF1130A01)으로 모은다 · 코드
 - TDB1212A01 10 · `JSONSerialization` 64 중 명령 게이트웨이·대화 쪽과 저장소 칸 변환 · 코드
@@ -265,7 +265,7 @@ Watch 요약·가속도      ─→ raw_events (불변, provenance)             
 - RVW1124A01 · 참조가 시험뿐인 `MapHomeLocationButtonState`·`TripUnpinnedItemStatusList` 지우기 · 승인(타입 삭제)
 - RVW1124A01 M1·A7 · 구글 지도 재생 발자국 층 겹침 순서, 위치 토글 인텐트의 위젯 프로세스 메모리 · 실기기
 - RVW1124A01 · Watch에서 계획 명령을 보내는 길이 없다(`sendCommand` 삭제, CLN1124A02). Watch 역할 결정(설정은 iPhone, Watch는 백그라운드·페이스)과 맞는지 · 대표 결정(확인)
-- PLN1111A01 3-1~3-9 · PAR1221A01에서 MCP 조회 필터·설명·등록부 명령 오류와 쓰기 도구 표시 시험을 보완했다. 개별 명령의 오류 상세화와 운영 검증은 남았다. 시작 도구 `get_context`의 읽기 권한, 묶음 `send_commands` 승인·부분 실패, `wait` 비용·시간 제한은 결정 대기. resources·prompts·outputSchema 보류. APNs 무음 푸시는 PSH1114A06·A12 · 대표 결정(서버 배포·비용)
+- PLN1111A01 3-1~3-9 · PAR1221A01에서 MCP 조회 필터·설명·등록부 명령 오류와 쓰기 도구 표시 시험을 보완했다. DEV1221A01에서 개별 명령 거절 사유를 MCP·REST에 반영했다. 운영 검증은 남았다. 시작 도구 `get_context`의 읽기 권한, 묶음 `send_commands` 승인·부분 실패, `wait` 비용·시간 제한은 결정 대기. resources·prompts·outputSchema 보류. APNs 무음 푸시는 PSH1114A06·A12 · 대표 결정(서버 배포·비용)
 - PLN1111A01 5-3·5-6·5-8 · 목록 글자와 지도 위 칩(`TaptionChip`) 공통화 반영. 시트 안 SF Symbols 굵기·크기 규칙(옛 5-4 시트 카드 0.5pt 제안은 DSR1201A01 테두리 1pt 확정으로 대체) · 코드
 - PLN1111A01 5-5·5-7·5-9 · 메모·가계부·미확인 검토를 반 높이 시트로, 시트 배경 종이결, 하단 메뉴 이름 최소 크기(지금 `minimumScaleFactor(0.65)`) · 대표 결정
 - PLN1111A01 6 · 지도 색 P2 「새벽 청자」·P3 「숯과 감」을 더할지, 「백자」를 새 설치 기본 지도로 삼을지(색 값은 옛 `PROPOSALS.md` 6절) · 대표 결정

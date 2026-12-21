@@ -272812,6 +272812,83 @@
         }
       }
     },
+    "다시 확인|Check again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度確認"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新確認"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut prüfen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier à nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla di nuovo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar de nuevo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar novamente"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra lại"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa lagi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से जाँचें"
+          }
+        }
+      }
+    },
     "다시 환전|Sell back" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -282818,83 +282895,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "वापस"
-          }
-        }
-      }
-    },
-    "드래그하면 시간을 이동하고 두 번 탭하면 섹션 편집을 엽니다|Drag to move the time, double tap to open the clip editor" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ドラッグで時刻を移動、ダブルタップでクリップ編集を開きます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拖动可移动时间，轻点两下可打开片段编辑"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拖移可移動時間，點兩下可打開片段編輯"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziehen verschiebt die Zeit, Doppeltippen öffnet den Clip-Editor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites glisser pour changer l’heure, touchez deux fois pour ouvrir l’éditeur de clips"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trascina per spostare l’ora, tocca due volte per aprire l’editor delle clip"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra para mover la hora, toca dos veces para abrir el editor de clips"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arraste para mudar a hora, toque duas vezes para abrir o editor de clipes"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kéo để đổi giờ, chạm hai lần để mở trình sửa clip"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seret untuk memindahkan waktu, ketuk dua kali untuk membuka editor klip"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลากเพื่อเลื่อนเวลา แตะสองครั้งเพื่อเปิดตัวแก้ไขคลิป"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "समय बदलने के लिए खींचें, क्लिप संपादक खोलने के लिए दो बार टैप करें"
           }
         }
       }
@@ -395165,6 +395165,160 @@
         }
       }
     },
+    "이동 알림|Transport notice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交通機関の通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交通出行通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交通出行通知"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fahrthinweis"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification de trajet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avviso di trasporto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviso de transporte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviso de transporte"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thông báo phương tiện đi lại"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemberitahuan transportasi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การแจ้งเตือนการเดินทาง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यात्रा की सूचना"
+          }
+        }
+      }
+    },
+    "이동 알림을 기기에 보관했어요. 예약 내용과 출발 시각을 확인한 뒤 여행에 넣어 주세요.|The transport notice is saved on this device. Check the booking and departure time before adding it to your trip." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交通機関の通知をこの端末に保存しました。予約内容と出発時刻を確認してから、旅行に追加してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交通出行通知已保存在此设备上。请确认预订详情和出发时间后，再将其添加到旅行计划中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交通出行通知已儲存在此裝置上。請確認預訂詳情和出發時間後，再將其加入旅行計畫。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Fahrthinweis wurde auf diesem Gerät gespeichert. Prüfen Sie die Buchungsdetails und die Abfahrtszeit, bevor Sie ihn Ihrer Reise hinzufügen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La notification de trajet est enregistrée sur cet appareil. Vérifiez les détails de la réservation et l’heure de départ avant de l’ajouter à votre voyage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’avviso di trasporto è stato salvato su questo dispositivo. Controlla i dettagli della prenotazione e l’orario di partenza prima di aggiungerlo al tuo viaggio."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El aviso de transporte se ha guardado en este dispositivo. Revisa los datos de la reserva y la hora de salida antes de añadirlo a tu viaje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O aviso de transporte foi salvo neste dispositivo. Confira os dados da reserva e o horário de partida antes de adicioná-lo à sua viagem."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thông báo phương tiện đi lại đã được lưu trên thiết bị này. Hãy kiểm tra thông tin đặt chỗ và giờ khởi hành trước khi thêm vào chuyến đi của bạn."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemberitahuan transportasi telah disimpan di perangkat ini. Periksa detail pemesanan dan waktu keberangkatan sebelum menambahkannya ke perjalanan Anda."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการแจ้งเตือนการเดินทางไว้ในอุปกรณ์นี้แล้ว โปรดตรวจสอบรายละเอียดการจองและเวลาออกเดินทางก่อนเพิ่มลงในทริปของคุณ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यात्रा की सूचना इस डिवाइस पर सहेज ली गई है। इसे अपनी यात्रा में जोड़ने से पहले बुकिंग का विवरण और प्रस्थान का समय जाँच लें।"
+          }
+        }
+      }
+    },
     "이동 요약|Movement" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -468084,83 +468238,6 @@
         }
       }
     },
-    "화면 오른쪽 끝까지 끌어 시간을 선택합니다|Drag along the right edge to pick a time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画面の右端をドラッグして時刻を選びます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沿屏幕右边缘拖动以选择时间"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沿螢幕右邊緣拖移以選擇時間"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Am rechten Rand ziehen, um eine Zeit zu wählen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites glisser le long du bord droit pour choisir une heure"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trascina lungo il bordo destro per scegliere un’ora"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra por el borde derecho para elegir una hora"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arraste pela borda direita para escolher uma hora"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kéo dọc mép phải để chọn giờ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seret di tepi kanan untuk memilih waktu"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลากตามขอบขวาเพื่อเลือกเวลา"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "समय चुनने के लिए दाएँ किनारे पर खींचें"
-          }
-        }
-      }
-    },
     "화면 익히기|Learn the screen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -469543,6 +469620,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ठीक है"
+          }
+        }
+      }
+    },
+    "확인|Review" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認する"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看確認"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जाँचें"
           }
         }
       }

@@ -22,6 +22,10 @@ final class MapHomePlaybackVideoWriter {
     private let fps: Int
     private var musicFeeder: MapHomePlaybackMusicFeeder?
     private var frameCount = 0
+    #if BENCH
+    private var inputWait = 0.0
+    private var longestWait = 0.0
+    #endif
     private var cancellation: Task<Void, Never>?
 
     // 저장을 중단한 뒤 한 번만 넘긴다. 다른 작업에는 AVAssetWriter를 노출하지 않는다.
@@ -149,6 +153,9 @@ final class MapHomePlaybackVideoWriter {
         guard cancellation == nil else { throw CancellationError() }
         let time = CMTime(value: CMTimeValue(frameIndex), timescale: CMTimeScale(fps))
         let encoded = try await prepareFrame(buffer)
+        #if BENCH
+        let started = ProcessInfo.processInfo.systemUptime
+        #endif
         while !input.isReadyForMoreMediaData {
             try Task.checkCancellation()
             // 쓰기가 실패하면 준비 상태가 영영 오지 않는다.
@@ -156,6 +163,11 @@ final class MapHomePlaybackVideoWriter {
             try await Task.sleep(nanoseconds: 2_000_000)
             guard cancellation == nil else { throw CancellationError() }
         }
+        #if BENCH
+        let elapsed = ProcessInfo.processInfo.systemUptime - started
+        inputWait += elapsed
+        longestWait = max(longestWait, elapsed)
+        #endif
         guard adaptor.append(encoded, withPresentationTime: time) else { throw failure() }
         frameCount = frameIndex + 1
     }
@@ -177,6 +189,9 @@ final class MapHomePlaybackVideoWriter {
             writer.finishWriting { continuation.resume() }
         }
         guard writer.status == .completed else { throw failure() }
+        #if BENCH
+        MapHomePerfBench.emit("encoder", ["wait_ms": inputWait * 1000, "max_wait_ms": longestWait * 1000])
+        #endif
     }
 
     /// 음악을 끝까지 넣고, AAC 묶음 단위로 남는 꼬리를 영상 길이에 맞춰 자른다.

@@ -638,6 +638,10 @@ struct MapHomeView: View {
                     let sources = AssistantRecordQueryEngine.Sources(sealedDays: Array(model.sealedDays.values), stays: model.snapshot.places)
                     let now = Date.now, calendar = Calendar.current
                     #if BENCH
+                    if ProcessInfo.processInfo.arguments.contains("-benchLocalVisit") {
+                        await model.measureLocalVisitContinuity(now: now, calendar: calendar)
+                        return
+                    }
                     let env = ProcessInfo.processInfo.environment
                     if let question = env["VISIT_QUESTION"], let keyword = AssistantRecordQueryEngine.visitKeyword(question),
                        let key = env["VISIT_ANCHOR"], let anchor = AssistantRecordQueryEngine.VisitContext.date(key, calendar) {
@@ -707,7 +711,8 @@ struct MapHomeView: View {
                 setCalendar: { isCalendarPresented = $0 },
                 setMenu: { if $0 { openMenu() } else { isMenuOpen = false } },
                 startPlayback: { startDayPlayback(fromMidnight: true) },
-                isPlaybackRunning: { isDayPlaybackRunning }
+                isPlaybackRunning: { isDayPlaybackRunning },
+                makeVideo: { makePlaybackVideoRenderer(hiddenPlaces: []) }
             ))
             return
         }

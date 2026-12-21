@@ -471,3 +471,13 @@ xcodebuild test -project TaptionPlan.xcodeproj -scheme TaptionPlan \
 ## 공통 규칙 (SRL1116A01)
 
 운영자가 서명한 규칙 묶음을 앱이 서버에서 받아 쓴다(서버 `server/trip-relay/src/shared.js`, 앱 `TaptionPlan/Core/SharedRuleStore.swift`·`UI/SharedRulesView.swift`, 개인 정보 거르기 `Packages/TaptionAssistant/Sources/TaptionRules/SharedRuleFilter.swift`). 판단 순서는 내가 정한 규칙 → 내 AI 규칙 → 공통 규칙 → 코드 표. 서버와 앱의 거르기 표는 `server/trip-relay/test/fixtures/shared-rules.json` 하나로 맞춘다(바꿀 때 양쪽 시험을 같이 돌린다). 앱의 서명 확인용 공개 키는 `AppSecrets.local.xcconfig`의 `SHARED_RULES_PUBLIC_KEY`이며 비어 있으면 공통 규칙을 쓰지 않는다. 검토·배포는 `scripts/shared-rules/admin.mjs`. 자세한 것은 `docs/AI_SERVER_PLAN.md`.
+
+### 시뮬레이터 AVC 지연 원인 분리
+
+같은 빌드에서 빠른 AVC 한 건을 비교할 때만 사용한다. 원본과 같은 폴더에서 새 이름을 지정한다. 복사본에서 앱 시험의 libRPAC 주입만 빼며 원본 및 일반 CI 설정을 유지한다.
+
+```bash
+python3 scripts/avc-simulator-run.py "$source" "$copy"
+```
+
+두 파일을 각각 같은 시뮬레이터의 `test-without-building -xctestrun`에 지정한다. 실행 순서를 뒤집어 재측정하고, 지연이 재현되지 않으면 진단 도구를 원인으로 단정하지 않는다.

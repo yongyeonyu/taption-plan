@@ -2,6 +2,39 @@ import SwiftUI
 import TaptionPlanCore
 
 extension AppModel {
+    #if BENCH
+    /// 기기에 있는 연속 방문 사례를 고른다. 장소·날짜·답변은 기기 밖에 기록하지 않는다.
+    func measureLocalVisitContinuity(now: Date, calendar: Calendar) async {
+        typealias Engine = AssistantRecordQueryEngine
+        var visits: [String: Set<String>] = [:]
+        for stay in snapshot.places where stay.span.start < now {
+            let name = stay.displayName
+            guard Engine.visitKeyword(name + " 언제 갔어?") == name else { continue }
+            visits[name, default: []].insert(Engine.dayText(stay.span.start, calendar))
+        }
+        var best: (word: String, anchor: Date, period: Set<String>)?
+        for (word, dates) in visits {
+            for key in dates.sorted(by: >) {
+                guard let day = Engine.VisitContext.date(key, calendar) else { continue }
+                let period = Engine.visitPeriod(dates, anchor: day, calendar: calendar)
+                if period.count > (best?.period.count ?? 0) { best = (word, day, period) }
+                if period.count >= 3 { break }
+            }
+            if (best?.period.count ?? 0) >= 3 { break }
+        }
+        guard let best else { return MapHomePerfBench.emit("visit", ["sample": 0]) }
+        let (found, partial) = await localVisitMatches(best.word, anchor: best.anchor, now: now, calendar: calendar)
+        let cards = Engine.visitCards(found, anchor: best.anchor, calendar: calendar)
+        let context = Engine.VisitContext(keyword: best.word, dates: Set(found.items.map(\.date)), anchor: best.anchor, calendar: calendar)
+        let reply = context.periodReply(to: "그때가 언제였지?")
+        MapHomePerfBench.emit("visit", [
+            "expected": Double(best.period.count), "partial": partial ? 1 : 0,
+            "matched": Double(best.period.intersection(cards.items.map(\.date)).count),
+            "follow_up": reply != nil && best.period.isSubset(of: context.dates) ? 1 : 0
+        ])
+    }
+    #endif
+
     func localVisitMatches(_ keyword: String, anchor: Date, now: Date, calendar: Calendar) async -> (AssistantRecordResult, Bool) {
         let query = AssistantRecordQuery(kind: .activity, keyword: keyword)
         // 계획만으로 방문을 확정하지 않는다.

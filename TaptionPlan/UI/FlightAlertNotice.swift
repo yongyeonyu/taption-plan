@@ -37,11 +37,12 @@ struct FlightAlertNotice: View {
                     if center.hasRideReview {
                         Button(language.text("확인", "Review")) {
                             pendingRides = FlightInbox.pending().filter {
-                                RideParser.parse($0.text) != nil || RideParser.looksLikeNotice($0.text)
+                                $0.needsRideReview == true && Date.now.timeIntervalSince($0.at) < FlightInbox.lifetime
                             }
                             reviewingRides = true
                         }
                         .font(.taptionStyle(.callout, weight: .semibold))
+                        .frame(minWidth: 44, minHeight: 44)
                     }
                     Button { center.clearMessage() } label: {
                         Image(systemName: "xmark").frame(width: 32, height: 44).contentShape(Rectangle())
@@ -98,16 +99,22 @@ struct FlightAlertNotice: View {
                                 Text([date, ride.departure?.text].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(Color.tpSecondary)
                             }
-                            Button(language.text("다시 확인", "Check again")) {
-                                retryingRide = entry
-                                reviewingRides = false
+                            HStack(spacing: 16) {
+                                Button {
+                                    retryingRide = entry
+                                    reviewingRides = false
+                                } label: {
+                                    Text(language.text("다시 확인", "Check again")).frame(minWidth: 44, minHeight: 44)
+                                }
+                                Button(role: .destructive) {
+                                    FlightInbox.remove(entry.text)
+                                    pendingRides.removeAll { $0.text == entry.text }
+                                } label: {
+                                    Text(language.text("지우기", "Delete")).frame(minWidth: 44, minHeight: 44)
+                                }
                             }
-                            .font(.caption)
-                            Button(language.text("지우기", "Delete"), role: .destructive) {
-                                FlightInbox.remove(entry.text)
-                                pendingRides.removeAll { $0.text == entry.text }
-                            }
-                            .font(.caption)
+                            .buttonStyle(.borderless)
+                            .font(.callout)
                         }
                     }
                 } footer: {

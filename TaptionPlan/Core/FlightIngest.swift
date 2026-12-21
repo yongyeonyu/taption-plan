@@ -414,15 +414,19 @@ enum FlightInbox {
         list.removeAll { $0.text == text }
         list.append(Entry(text: text, at: existing?.needsRideReview == true ? (existing?.at ?? now) : now,
                           needsRideReview: needsRideReview || existing?.needsRideReview == true ? true : nil))
-        if let data = try? JSONEncoder().encode(Array(list.suffix(maximum))) { defaults.set(data, forKey: key) }
+        store(Array(list.suffix(maximum)), defaults: defaults)
+    }
+
+    private static func store(_ entries: [Entry], defaults: UserDefaults) {
+        if entries.isEmpty { defaults.removeObject(forKey: key) }
+        else if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: key) }
     }
 
     static func remove(_ text: String, defaults: UserDefaults = .standard) {
         let list = pending(defaults)
         let remaining = list.filter { $0.text != text }
         guard remaining.count != list.count else { return }
-        if remaining.isEmpty { defaults.removeObject(forKey: key) }
-        else if let data = try? JSONEncoder().encode(remaining) { defaults.set(data, forKey: key) }
+        store(remaining, defaults: defaults)
     }
 
     /// 앱이 열릴 때 다시 시도한다. 붙은 글은 지우고, 아직 여행이 없는 글은 남긴다.

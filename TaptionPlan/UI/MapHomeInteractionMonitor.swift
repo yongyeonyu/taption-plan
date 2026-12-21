@@ -320,6 +320,7 @@ enum MapHomePerfBench {
         var setMenu: (Bool) -> Void = { _ in }
         let startPlayback: () -> Void
         let isPlaybackRunning: () -> Bool
+        var makeVideo: () -> MapHomePlaybackVideoRenderer? = { nil }
     }
 
     /// `-benchOnly=idle,date,playback`처럼 고른 항목만 잰다(PRF1117A02). 없으면 예전 순서(재생 빼고) 그대로다.
@@ -561,6 +562,28 @@ enum MapHomePerfBench {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
+        #if BENCH
+        if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-benchDayVideo=") }),
+           let key = UUID(uuidString: String(arg.dropFirst("-benchDayVideo=".count))) {
+            actions.selectDaysAgo(playbackDaysAgo(), dateAnchor)
+            await waitUntil(timeout: 20, actions.isDayLoaded)
+            do { try await Task.sleep(for: .seconds(3)) }
+            catch { return report("failed video_cancelled") }
+            // 처음 로드된 뒤에도 센서 갱신으로 같은 날의 자료를 다시 읽을 수 있다.
+            await waitUntil(timeout: 20) { actions.isDayLoaded() && actions.dayRowCount() > 0 }
+            let sourceRows = actions.dayRowCount()
+            guard !Task.isCancelled, reportState(), actions.isDayLoaded(), sourceRows > 0,
+                  let renderer = actions.makeVideo() else { return report("failed video_source") }
+            let start = CACurrentMediaTime()
+            do {
+                let url = try await renderer.render { _ in }
+                let target = FileManager.default.temporaryDirectory.appendingPathComponent(key.uuidString + ".mp4")
+                try FileManager.default.moveItem(at: url, to: target)
+                emit("video", ["ms": (CACurrentMediaTime() - start) * 1000,
+                               "timeouts": Double(renderer.timeoutCount), "rows": Double(sourceRows)])
+            } catch { return report("failed video_render") }
+        }
+        #endif
         actions.selectDaysAgo(0, dateAnchor)
         try? await Task.sleep(for: .seconds(3))
         let memory = footprintMB()

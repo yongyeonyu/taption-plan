@@ -218,6 +218,17 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         #endif
         // 사진이 가운데 정지한 구간은 지도·화랑이 시각도 같아 완성된 한 프레임을 재사용한다.
         var heldPhoto: (index: Int, buffer: CVPixelBuffer)?
+        // 같은 배경과 같은 애니메이션 그림일 때만 직전 합성 결과 한 장을 다시 쓴다.
+        var lastDayFrame: (map: UIImage, marker: UIImage, pixels: CVPixelBuffer)?
+        var reuseDay = overlay == nil && photoInserts == nil && arrivalStamps == nil && captions.isEmpty
+        #if DEBUG && targetEnvironment(simulator)
+        if story != nil { reuseDay = false }
+        #endif
+        #if BENCH
+        if ProcessInfo.processInfo.arguments.contains("-benchRedrawDay") { reuseDay = false }
+        var reused = 0
+        MapHomePerfBench.emit("video_plan", ["frames": Double(outputCount), "fps": Double(fps)])
+        #endif
         var outputIndex = 0
         var reported = -1.0
         do {
@@ -261,18 +272,29 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                           MapHomeVideoPhotoInserts.hold.contains(step.progress) else { return nil }
                     return index
                 }
+                let marker = reuseDay && fixedBackground != nil
+                    ? dayMarker(minute: frame.minute, videoSeconds: videoSeconds) : nil
                 var buffer: CVPixelBuffer
-                if let heldPhoto, heldPhoto.index == still {
+                if let lastDayFrame, lastDayFrame.map === fixedBackground, lastDayFrame.marker === marker {
+                    buffer = lastDayFrame.pixels
+                    #if BENCH
+                    reused += 1
+                    #endif
+                } else if let heldPhoto, heldPhoto.index == still {
                     buffer = heldPhoto.buffer
                 } else {
                     heldPhoto = nil
+                    lastDayFrame = nil
                     buffer = try writer.makeBuffer()
                     autoreleasepool {
-                        draw(into: buffer, frameIndex: step.frame, frame: frame, videoSeconds: videoSeconds, keepBackground: keepBackground, photo: step.photo.map { ($0, step.progress) })
+                        draw(into: buffer, frameIndex: step.frame, frame: frame, videoSeconds: videoSeconds, keepBackground: keepBackground, photo: step.photo.map { ($0, step.progress) }, preparedMarker: marker)
                     }
                     if let still {
                         buffer = try await writer.prepareFrame(buffer)
                         heldPhoto = (still, buffer)
+                    } else if let marker, let fixedBackground, keepBackground {
+                        buffer = try await writer.prepareFrame(buffer)
+                        lastDayFrame = (fixedBackground, marker, buffer)
                     }
                 }
                 #if BENCH || DEBUG
@@ -311,6 +333,9 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             try? FileManager.default.removeItem(at: url)
             throw error
         }
+        #if BENCH
+        MapHomePerfBench.emit("video_output", ["frames": Double(outputIndex), "reused": Double(reused)])
+        #endif
         logFinished(frames: outputIndex, started: started)
         return url
     }
@@ -764,7 +789,8 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         videoSeconds: Double,
         keepBackground: Bool,
         photo: (index: Int, progress: Double)? = nil,
-        caption: DayVideoRecord.Caption? = nil
+        caption: DayVideoRecord.Caption? = nil,
+        preparedMarker: UIImage? = nil
     ) {
         let minute = frame.minute
         CVPixelBufferLockBaseAddress(buffer, [])
@@ -821,7 +847,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         #endif
         #if DEBUG && targetEnvironment(simulator)
         if let story {
-            drawStickman(minute: minute, videoSeconds: videoSeconds)
+            drawStickman(minute: minute, videoSeconds: videoSeconds, prepared: preparedMarker)
             story.drawRecord(at: videoSeconds, minute: minute)
             drawAttribution()
             return
@@ -853,7 +879,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             overlayLabelTime += labelEnd - stickmanEnd
             #endif
         } else {
-            drawStickman(minute: minute, videoSeconds: videoSeconds)
+            drawStickman(minute: minute, videoSeconds: videoSeconds, prepared: preparedMarker)
         }
         #if BENCH
         overlayTime += ProcessInfo.processInfo.systemUptime - overlayStart
@@ -988,12 +1014,16 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         ))
     }
 
-    private func drawStickman(minute: Double, videoSeconds: Double) {
-        guard let state = stickman(minute) else { return }
+    private func dayMarker(minute: Double, videoSeconds: Double) -> UIImage? {
+        guard let state = stickman(minute) else { return nil }
         if let lastCamera {
             facing.advance(to: lastCamera.coordinate, camera: heading, action: state.action, seconds: videoSeconds)
         }
-        let image = stickmanImage(state, phase: Self.animationPhase(state, videoSeconds: videoSeconds))
+        return stickmanImage(state, phase: Self.animationPhase(state, videoSeconds: videoSeconds))
+    }
+
+    private func drawStickman(minute: Double, videoSeconds: Double, prepared: UIImage?) {
+        guard let image = prepared ?? dayMarker(minute: minute, videoSeconds: videoSeconds) else { return }
         let offset = MapHomeStickmanAnnotationLayout.centerOffset
         let center = CGPoint(x: size.width / 2 + offset.x, y: size.height / 2 + offset.y)
         image.draw(in: CGRect(
