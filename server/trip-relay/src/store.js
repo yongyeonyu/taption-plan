@@ -10,7 +10,7 @@ import { notify, pushForCommand, pushForTask } from "./apns.js";
 import { nameKey, openJson, sealJson, tagOf } from "./crypto.js";
 import { json, stored, tooMany } from "./http.js";
 import { LIMITS, chargeWrites } from "./state.js";
-import { ACTIVITY_EXTRAS, RESULT_LIMIT, cleanCommand, commandReason, isActivityUpload, isAnswerList, cleanAnswers, isAppState, cleanAppState, isCommand, isCommandResults, isDate, isPolishList, isTaskResult, isTaskUpload, isTripPlan, cleanTaskOutcome, typedCommandValue } from "./validate.js";
+import { ACTIVITY_EXTRAS, RESULT_LIMIT, cleanCommand, commandReason, isActivityUpload, isAnswerList, cleanAnswers, isAppState, cleanAppState, isCommandResults, isDate, isPolishList, isTaskResult, isTaskUpload, isTripPlan, cleanTaskOutcome, typedCommandValue } from "./validate.js";
 
 const DAY = 24 * 60 * 60;
 export const PLAN_TTL_SECONDS = 3 * DAY;
@@ -642,11 +642,9 @@ export async function ensureQueue(ctx) {
 // source: rest(REST 연결 키·주인) | mcp(MCP에 연결 키) | oauth(MCP에 OAuth 토큰).
 export async function queueCommand(ctx, raw, source = "rest") {
   const value = typedCommandValue(raw);
-  const command = isCommand(value) ? cleanCommand(value) : null;
-  if (!command) {
-    const reason = commandReason(value);
-    return json({ error: "not_command", ...(reason ? { reason } : {}) }, 422);
-  }
+  const reason = commandReason(value);
+  if (reason) return json({ error: "not_command", reason }, 422);
+  const command = cleanCommand(value);
   // 앱 빌드가 낮아 아직 못 하는 동작은 큐에 넣지 않고 알려 준다(AIX1114A01).
   if (registry.spec(command.action)?.since) {
     const needsBuild = registry.needsBuild(command.action, (await readSync(ctx))?.appBuild);
