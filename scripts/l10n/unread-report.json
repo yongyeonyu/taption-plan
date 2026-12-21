@@ -538,55 +538,55 @@
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 282,
+   "line": 291,
    "ko": "left",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 295,
+   "line": 304,
    "ko": "net",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 303,
+   "line": 312,
    "ko": "value",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 377,
+   "line": 386,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 383,
+   "line": 392,
    "ko": "krw",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 561,
+   "line": 570,
    "ko": "net + discount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 842,
+   "line": 851,
    "ko": "krw",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 290,
+   "line": 299,
    "ko": "summary.tripSpent",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 289,
+   "line": 298,
    "ko": "summary.tripSpent",
    "en": "language"
   },

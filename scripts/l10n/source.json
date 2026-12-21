@@ -335,7 +335,7 @@
    "ko": "1 {0} ≈ {1}원",
    "en": "1 {0} ≈ ₩{1}",
    "files": [
-    "LedgerSheet.swift:581"
+    "LedgerSheet.swift:590"
    ],
    "args": [
     "code",
@@ -1681,7 +1681,7 @@
    "ko": "AI가 넣음",
    "en": "Added by AI",
    "files": [
-    "LedgerSheet.swift:395"
+    "LedgerSheet.swift:404"
    ],
    "args": [],
    "targets": [
@@ -2686,7 +2686,7 @@
    "ko": "BOKKI 가계부 {0}",
    "en": "BOKKI ledger {0}",
    "files": [
-    "LedgerSheet.swift:329"
+    "LedgerSheet.swift:338"
    ],
    "args": [
     "monthTitle"
@@ -2700,7 +2700,7 @@
    "ko": "BOKKI 가계부 전체",
    "en": "BOKKI ledger (all)",
    "files": [
-    "LedgerSheet.swift:336"
+    "LedgerSheet.swift:345"
    ],
    "args": [],
    "targets": [
@@ -4517,7 +4517,7 @@
    "ko": "{0} · {1} {2} · 1 = {3}원 · 남은 {4}",
    "en": "{0} · {1} {2} · 1 = ₩{3} · {4} left",
    "files": [
-    "LedgerSheet.swift:616"
+    "LedgerSheet.swift:625"
    ],
    "args": [
     "lot.occurredAt.formatted(date: .abbreviated, time: .omitted)",
@@ -4653,7 +4653,7 @@
    "ko": "{0} · 예산의 {1}%",
    "en": "{0} · {1}% of budget",
    "files": [
-    "LedgerSheet.swift:289"
+    "LedgerSheet.swift:298"
    ],
    "args": [
     "LedgerMoney.text(summary.tripSpent, language: language)",
@@ -6161,7 +6161,7 @@
    "ko": "{0}년 {1}월",
    "en": "{0}/{1}",
    "files": [
-    "LedgerSheet.swift:345",
+    "LedgerSheet.swift:354",
     "MapHomeSettingsSheets.swift:692"
    ],
    "args": [
@@ -36285,7 +36285,7 @@
    "ko": "가계부 {0} 표",
    "en": "Ledger {0} table",
    "files": [
-    "LedgerSheet.swift:330"
+    "LedgerSheet.swift:339"
    ],
    "args": [
     "monthTitle"
@@ -36374,7 +36374,7 @@
    "ko": "가계부 전체 표",
    "en": "Whole ledger table",
    "files": [
-    "LedgerSheet.swift:337"
+    "LedgerSheet.swift:346"
    ],
    "args": [],
    "targets": [
@@ -38001,7 +38001,7 @@
    "en": "Payment text",
    "files": [
     "LedgerExport.swift:50",
-    "LedgerSheet.swift:396"
+    "LedgerSheet.swift:405"
    ],
    "args": [],
    "targets": [
@@ -38073,7 +38073,7 @@
    "ko": "결제 수단",
    "en": "Payment",
    "files": [
-    "LedgerSheet.swift:533"
+    "LedgerSheet.swift:542"
    ],
    "args": [],
    "targets": [
@@ -40499,7 +40499,7 @@
    "ko": "그중 여행",
    "en": "Of which trips",
    "files": [
-    "LedgerSheet.swift:288"
+    "LedgerSheet.swift:297"
    ],
    "args": [],
    "targets": [
@@ -40726,7 +40726,7 @@
    "ko": "금액(원)",
    "en": "Amount (KRW)",
    "files": [
-    "LedgerSheet.swift:647"
+    "LedgerSheet.swift:656"
    ],
    "args": [],
    "targets": [
@@ -40738,7 +40738,7 @@
    "ko": "금액",
    "en": "Amount",
    "files": [
-    "LedgerSheet.swift:548",
+    "LedgerSheet.swift:557",
     "LedgerSummary.swift:151",
     "LedgerSummary.swift:156"
    ],
@@ -40957,7 +40957,7 @@
    "ko": "기기 시각",
    "en": "Device time",
    "files": [
-    "LedgerSheet.swift:595"
+    "LedgerSheet.swift:604"
    ],
    "args": [],
    "targets": [
@@ -41219,7 +41219,7 @@
    "ko": "기록 고치기",
    "en": "Edit entry",
    "files": [
-    "LedgerSheet.swift:510"
+    "LedgerSheet.swift:519"
    ],
    "args": [],
    "targets": [
@@ -41256,7 +41256,7 @@
    "en": "Add entry",
    "files": [
     "LedgerSheet.swift:85",
-    "LedgerSheet.swift:510"
+    "LedgerSheet.swift:519"
    ],
    "args": [],
    "targets": [
@@ -42414,7 +42414,7 @@
    "ko": "나",
    "en": "Me",
    "files": [
-    "LedgerSheet.swift:815",
+    "LedgerSheet.swift:824",
     "LedgerTripView.swift:474",
     "TripShareMembersView.swift:74"
    ],
@@ -42500,7 +42500,7 @@
    "ko": "나도 포함해 똑같이 나눠요. 기록의 「낸 사람」이 비었으면 내가 낸 것이에요.",
    "en": "Split equally including you. A blank payer means you paid.",
    "files": [
-    "LedgerSheet.swift:813"
+    "LedgerSheet.swift:822"
    ],
    "args": [],
    "targets": [
@@ -43667,7 +43667,7 @@
    "ko": "내용 (예: 커피)",
    "en": "What (e.g. Coffee)",
    "files": [
-    "LedgerSheet.swift:543"
+    "LedgerSheet.swift:552"
    ],
    "args": [],
    "targets": [
@@ -43693,7 +43693,7 @@
    "ko": "낸 사람 (비우면 나)",
    "en": "Paid by (blank = me)",
    "files": [
-    "LedgerSheet.swift:473"
+    "LedgerSheet.swift:482"
    ],
    "args": [],
    "targets": [
@@ -43717,7 +43717,7 @@
    "ko": "낸 사람을 적으면 「정산하기」에서 나눌 돈을 계산해요.",
    "en": "Add who paid to split costs in Settle up.",
    "files": [
-    "LedgerSheet.swift:478"
+    "LedgerSheet.swift:487"
    ],
    "args": [],
    "targets": [
@@ -44517,7 +44517,7 @@
    "ko": "다음 달",
    "en": "Next month",
    "files": [
-    "LedgerSheet.swift:271",
+    "LedgerSheet.swift:280",
     "MapHomeCalendarSheet.swift:535"
    ],
    "args": [],
@@ -46378,8 +46378,8 @@
    "ko": "때",
    "en": "When",
    "files": [
-    "LedgerSheet.swift:598",
-    "LedgerSheet.swift:651",
+    "LedgerSheet.swift:607",
+    "LedgerSheet.swift:660",
     "LedgerTravelAutomationViews.swift:108"
    ],
    "args": [],
@@ -47756,7 +47756,7 @@
    "ko": "메모",
    "en": "Note",
    "files": [
-    "LedgerSheet.swift:476",
+    "LedgerSheet.swift:485",
     "MapHomePlaybackVideoTimeline.swift:205"
    ],
    "args": [],
@@ -50428,7 +50428,7 @@
    "ko": "보낼 돈",
    "en": "Transfers",
    "files": [
-    "LedgerSheet.swift:818"
+    "LedgerSheet.swift:827"
    ],
    "args": [],
    "targets": [
@@ -51003,7 +51003,7 @@
    "ko": "분류",
    "en": "Category",
    "files": [
-    "LedgerSheet.swift:591",
+    "LedgerSheet.swift:600",
     "MapHomeNLEClipEditor.swift:606",
     "MapHomeNLERawDetail.swift:50"
    ],
@@ -55928,7 +55928,7 @@
    "ko": "실제 카드 청구액 (원, 선택)",
    "en": "Actual card charge (KRW, optional)",
    "files": [
-    "LedgerSheet.swift:569"
+    "LedgerSheet.swift:578"
    ],
    "args": [],
    "targets": [
@@ -56256,7 +56256,7 @@
    "files": [
     "LedgerExport.swift:161",
     "LedgerIconRequest.swift:184",
-    "LedgerSheet.swift:485"
+    "LedgerSheet.swift:494"
    ],
    "args": [],
    "targets": [
@@ -58588,7 +58588,7 @@
    "ko": "여행 예산이에요. 고치면 일상의 「여행 경비」와 여행의 「경비 받음」이 함께 바뀌어요.",
    "en": "This is the trip budget. Editing it changes both the daily and trip sides.",
    "files": [
-    "LedgerSheet.swift:654"
+    "LedgerSheet.swift:663"
    ],
    "args": [],
    "targets": [
@@ -58842,7 +58842,7 @@
    "ko": "여행 정산이에요. 고치면 그 금액으로 고정돼요. 일상 쪽 수입이면 반납, 지출이면 추가 경비예요.",
    "en": "This is the trip settlement. Editing fixes it to this amount. Daily income means returned, expense means extra.",
    "files": [
-    "LedgerSheet.swift:655"
+    "LedgerSheet.swift:664"
    ],
    "args": [],
    "targets": [
@@ -60443,7 +60443,7 @@
    "en": "Receipt",
    "files": [
     "LedgerExport.swift:51",
-    "LedgerSheet.swift:397"
+    "LedgerSheet.swift:406"
    ],
    "args": [],
    "targets": [
@@ -60558,7 +60558,7 @@
    "ko": "예산 남음",
    "en": "Budget left",
    "files": [
-    "LedgerSheet.swift:282",
+    "LedgerSheet.swift:291",
     "LedgerSummary.swift:104"
    ],
    "args": [],
@@ -60607,7 +60607,7 @@
    "ko": "예산",
    "en": "Budget",
    "files": [
-    "LedgerSheet.swift:771",
+    "LedgerSheet.swift:780",
     "LedgerSummary.swift:104",
     "LedgerTripView.swift:51"
    ],
@@ -60993,7 +60993,7 @@
    "ko": "오늘 손익(세후 월급 기준)",
    "en": "Today's net (after-tax pay)",
    "files": [
-    "LedgerSheet.swift:295"
+    "LedgerSheet.swift:304"
    ],
    "args": [],
    "targets": [
@@ -63893,7 +63893,7 @@
    "ko": "이 달 지출 예산(원)",
    "en": "Spending budget this month (KRW)",
    "files": [
-    "LedgerSheet.swift:764"
+    "LedgerSheet.swift:773"
    ],
    "args": [],
    "targets": [
@@ -65052,7 +65052,7 @@
    "ko": "이름을 넣으면 계산해요.",
    "en": "Enter names to calculate.",
    "files": [
-    "LedgerSheet.swift:820"
+    "LedgerSheet.swift:829"
    ],
    "args": [],
    "targets": [
@@ -65419,7 +65419,7 @@
    "en": "Carried over",
    "files": [
     "LedgerExport.swift:86",
-    "LedgerSheet.swift:276",
+    "LedgerSheet.swift:285",
     "LedgerSummary.swift:102"
    ],
    "args": [],
@@ -65445,7 +65445,7 @@
    "ko": "이전 달",
    "en": "Previous month",
    "files": [
-    "LedgerSheet.swift:266",
+    "LedgerSheet.swift:270",
     "MapHomeCalendarSheet.swift:506"
    ],
    "args": [],
@@ -66779,7 +66779,7 @@
    "ko": "자동 정산으로 되돌리기",
    "en": "Back to automatic settlement",
    "files": [
-    "LedgerSheet.swift:659"
+    "LedgerSheet.swift:668"
    ],
    "args": [],
    "targets": [
@@ -67199,7 +67199,7 @@
    "en": "Balance",
    "files": [
     "LedgerExport.swift:24",
-    "LedgerSheet.swift:279",
+    "LedgerSheet.swift:288",
     "LedgerSummary.swift:103"
    ],
    "args": [],
@@ -67478,7 +67478,7 @@
    "ko": "장소",
    "en": "Place",
    "files": [
-    "LedgerSheet.swift:475",
+    "LedgerSheet.swift:484",
     "MapHomeNLEClipEditor.swift:293"
    ],
    "args": [],
@@ -67690,8 +67690,8 @@
    "ko": "저장",
    "en": "Save",
    "files": [
-    "LedgerSheet.swift:519",
-    "LedgerSheet.swift:777",
+    "LedgerSheet.swift:528",
+    "LedgerSheet.swift:786",
     "LedgerTravelAutomationViews.swift:127"
    ],
    "args": [],
@@ -68451,7 +68451,7 @@
    "en": "Settle up",
    "files": [
     "LedgerExport.swift:155",
-    "LedgerSheet.swift:834"
+    "LedgerSheet.swift:843"
    ],
    "args": [],
    "targets": [
@@ -68800,8 +68800,8 @@
    "ko": "종류",
    "en": "Type",
    "files": [
-    "LedgerSheet.swift:527",
-    "LedgerSheet.swift:640",
+    "LedgerSheet.swift:536",
+    "LedgerSheet.swift:649",
     "LedgerTravelAutomationViews.swift:207"
    ],
    "args": [],
@@ -70427,7 +70427,7 @@
    "ko": "지우면 이 메모는 「메모로만」이 돼 다시 가계부에 들어오지 않아요.",
    "en": "Deleting makes this memo note-only so it won't come back to the ledger.",
    "files": [
-    "LedgerSheet.swift:501"
+    "LedgerSheet.swift:510"
    ],
    "args": [],
    "targets": [
@@ -70617,7 +70617,7 @@
    "ko": "지출",
    "en": "Spent",
    "files": [
-    "LedgerSheet.swift:278",
+    "LedgerSheet.swift:287",
     "MapHomeInteractionPolicy.swift:508"
    ],
    "args": [],
@@ -70849,7 +70849,7 @@
    "ko": "직접 넣는 환율 (1단위 = 원)",
    "en": "Manual rate (1 unit = KRW)",
    "files": [
-    "LedgerSheet.swift:585"
+    "LedgerSheet.swift:594"
    ],
    "args": [],
    "targets": [
@@ -72608,7 +72608,7 @@
    "files": [
     "FlightFare.swift:114",
     "LedgerMemoPanel.swift:412",
-    "LedgerSheet.swift:371"
+    "LedgerSheet.swift:380"
    ],
    "args": [],
    "targets": [
@@ -72787,7 +72787,7 @@
    "ko": "카드 결제 · 1 {0} ≈ {1}원 (환전 현금에서 빼지 않아요)",
    "en": "Card · 1 {0} ≈ ₩{1} (doesn't use exchanged cash)",
    "files": [
-    "LedgerSheet.swift:572"
+    "LedgerSheet.swift:581"
    ],
    "args": [
     "code",
@@ -72802,7 +72802,7 @@
    "ko": "카드 결제 · 환율을 몰라요. 아래에 직접 넣어 주세요.",
    "en": "Card · rate unknown. Enter it below.",
    "files": [
-    "LedgerSheet.swift:573"
+    "LedgerSheet.swift:582"
    ],
    "args": [],
    "targets": [
@@ -72901,7 +72901,7 @@
    "en": "Card",
    "files": [
     "AssistantDigest.swift:92",
-    "LedgerSheet.swift:538",
+    "LedgerSheet.swift:547",
     "LedgerTripView.swift:320"
    ],
    "args": [],
@@ -73596,7 +73596,7 @@
    "ko": "쿠폰 할인 금액 (선택)",
    "en": "Coupon discount (optional)",
    "files": [
-    "LedgerSheet.swift:555"
+    "LedgerSheet.swift:564"
    ],
    "args": [],
    "targets": [
@@ -75520,7 +75520,7 @@
    "ko": "할인 전 금액",
    "en": "Before discount",
    "files": [
-    "LedgerSheet.swift:560"
+    "LedgerSheet.swift:569"
    ],
    "args": [],
    "targets": [
@@ -75664,7 +75664,7 @@
    "ko": "함께 쓴 돈",
    "en": "Total spent",
    "files": [
-    "LedgerSheet.swift:827"
+    "LedgerSheet.swift:836"
    ],
    "args": [],
    "targets": [
@@ -75691,7 +75691,7 @@
    "ko": "함께한 사람 (쉼표로, 예: 민수, 지영)",
    "en": "People (comma separated)",
    "files": [
-    "LedgerSheet.swift:811"
+    "LedgerSheet.swift:820"
    ],
    "args": [],
    "targets": [
@@ -76279,7 +76279,7 @@
    "en": "Cash",
    "files": [
     "AssistantDigest.swift:92",
-    "LedgerSheet.swift:537"
+    "LedgerSheet.swift:546"
    ],
    "args": [],
    "targets": [
@@ -76570,7 +76570,7 @@
    "ko": "현지 시각",
    "en": "Local time",
    "files": [
-    "LedgerSheet.swift:596"
+    "LedgerSheet.swift:605"
    ],
    "args": [],
    "targets": [
@@ -77313,7 +77313,7 @@
    "ko": "환율을 몰라요. 아래에 직접 넣어 주세요.",
    "en": "Rate unknown. Enter it below.",
    "files": [
-    "LedgerSheet.swift:582"
+    "LedgerSheet.swift:591"
    ],
    "args": [],
    "targets": [
@@ -77337,7 +77337,7 @@
    "ko": "환전 기록",
    "en": "Exchanges",
    "files": [
-    "LedgerSheet.swift:626"
+    "LedgerSheet.swift:635"
    ],
    "args": [],
    "targets": [
@@ -77349,7 +77349,7 @@
    "ko": "환전한 금액 ({0}, 비우면 환율만)",
    "en": "Amount exchanged ({0}, blank = rate only)",
    "files": [
-    "LedgerSheet.swift:586"
+    "LedgerSheet.swift:595"
    ],
    "args": [
     "code"
@@ -77363,7 +77363,7 @@
    "ko": "환전한 돈으로 셈해요: 1 {0} = {1}원 · 남은 돈 {2} {3}",
    "en": "Using exchanged cash: 1 {0} = ₩{1} · {2} {3} left",
    "files": [
-    "LedgerSheet.swift:577"
+    "LedgerSheet.swift:586"
    ],
    "args": [
     "code",
@@ -77380,7 +77380,7 @@
    "ko": "환전한 돈을 다 쓸 때까지 그 환율로 셈하고, 다 쓰면 그날 환율로 셈해요. 밀어서 지울 수 있어요.",
    "en": "Spending uses each exchange's rate until that cash runs out, then the daily rate. Swipe to delete.",
    "files": [
-    "LedgerSheet.swift:629"
+    "LedgerSheet.swift:638"
    ],
    "args": [],
    "targets": [
