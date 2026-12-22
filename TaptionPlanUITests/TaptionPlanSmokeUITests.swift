@@ -2281,6 +2281,27 @@ final class TaptionPlanMenuHitUITests: XCTestCase {
 #if DEBUG && targetEnvironment(simulator)
 final class TaptionPlanVisitUITests: XCTestCase {
     @MainActor
+    func testExpenseDateChatAnswers() throws {
+        continueAfterFailure = false
+        for (flag, offset, target) in [("-paymentDate", -35, "결제"), ("-dailyDate", -36, "하루 지출")] {
+            let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+            app.launchArguments = ["-visitChatPreview", flag]
+            app.launchWithoutPrompts()
+            let send = app.buttons["보내기"].firstMatch
+            XCTAssertTrue(send.waitForExistence(timeout: 30))
+            send.tap()
+            let calendar = Calendar.current
+            let date = try XCTUnwrap(calendar.date(byAdding: .day, value: offset, to: .now))
+            let day = "\(calendar.component(.month, from: date))월 \(calendar.component(.day, from: date))일"
+            let answer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@ AND label CONTAINS %@",
+                target + " · ", day, "23,000원")).firstMatch
+            XCTAssertTrue(answer.waitForExistence(timeout: 12), flag)
+            XCTAssertFalse(app.buttons["적용"].exists)
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testSpendingChatAnswers() throws {
         continueAfterFailure = false
         for (flag, amount) in [("-ledgerToday", "4,500"), ("-ledgerLastWeek", "10,000")] {

@@ -28,15 +28,6 @@ enum AssistantRecordQueryEngine {
     typealias Query = AssistantRecordQuery
     typealias Result = AssistantRecordResult
 
-    struct ExpenseDateQuestion: Equatable, Sendable {
-        enum Target: Sendable { case payment, day }
-        enum Comparison: Sendable { case equal, atLeast, atMost, over, under }
-        var amount: Double
-        var target: Target
-        var comparison: Comparison
-        var relative: AssistantRecordQuery.Relative?
-    }
-
     // 기간 한정과 미래 계획은 명령 해석기에 남긴다. 표현식은 매 질문마다 컴파일하지 않는다.
     private static let visitPatterns: [NSRegularExpression] = {
         let subject = #"^(?:(?:나|내가|나는|저|제가|저는)\s+)?"#
@@ -203,6 +194,7 @@ enum AssistantRecordQueryEngine {
 
     enum LocalQuestion: Equatable, Sendable {
         case minimum(Double)
+        case expenseDates(ExpenseDateQuestion)
         case related(place: String?, kind: Related)
         enum Related: Sendable { case coffee, spending, memo, food }
 
@@ -213,9 +205,11 @@ enum AssistantRecordQueryEngine {
 
         static func parse(_ text: String) -> Self? {
             let t = compact(text).replacingOccurrences(of: "어디에서", with: "어디서")
-            if let m = t.wholeMatch(of: #/^(?:하루에?|일일)?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:[.][0-9]{1,4})?)(만)?원이상(?:을)?(?:쓴|썼던|사용한|지출한|결제한)날(?:짜)?(?:이|은)?(?:알려줘|보여줘|언제(?:지|야|였어|인가요)?)?$/#),
-               let n = Double(m.1.replacingOccurrences(of: ",", with: "")), n > 0 {
-                return .minimum(n * (m.2 == nil ? 1 : 10000))
+            if let request = ExpenseDateQuestion.parse(text) {
+                if request.target == .day, request.comparison == .atLeast, request.relative == nil {
+                    return .minimum(request.amount)
+                }
+                return .expenseDates(request)
             }
             if t.wholeMatch(of: #/^(그때|그날|거기서)(?:에는|엔|에|은|는)?(?:뭐|아침|점심|저녁)(?:어디서)?먹었(?:지|어|나요)$/#) != nil { return .related(place: nil, kind: .food) }
             guard let m = t.wholeMatch(of: #/^(그때|그날|거기서|[가-힣A-Za-z]{2,16}에서)(?:에는|엔|에|은|는)?(?:어디서|작성한|총)?(커피|카페|메모|지출|결제|얼마|쓴돈)(?:를|는|한|내역|가게|어디서|어디|얼마|했어|했지|샀지|샀어|먹었지|마셨지|마신곳|썼어|썼지|보여줘|알려줘|찾아줘|있어|뭐였지|야)*$/#) else { return nil }
@@ -255,16 +249,10 @@ enum AssistantRecordQueryEngine {
         var data = sources
         switch question {
         case .minimum(let minimum):
-            var totals: [String: Double] = [:]
-            let shares = personalShares(data.ledgerTrips, data.ledger)
-            for entry in data.ledger where entry.occurredAt <= now {
-                guard let amount = personalAmount(entry, kind: .expense, shares: shares) else { continue }
-                totals[dayText(entry.occurredAt, calendar), default: 0] += amount
-            }
-            let items = totals.filter { $0.value >= minimum }.sorted { $0.key > $1.key }.map {
-                Result.Item(date: $0.key, title: "하루 지출", amountKRW: $0.value)
-            }
-            return listing(Result(kind: .ledger, aggregation: .list, total: items.count), items, Result.maxItems)
+            return await expenseDates(.init(amount: minimum, target: .day, comparison: .atLeast),
+                                      sources: sources, now: now, calendar: calendar)
+        case .expenseDates(let request):
+            return await expenseDates(request, sources: sources, now: now, calendar: calendar)
         case .related(_, let kind):
             if kind == .memo {
                 let memos = data.memos.filter { $0.occurredAt <= now && dates.contains(dayText($0.occurredAt, calendar)) }
@@ -288,14 +276,16 @@ enum AssistantRecordQueryEngine {
                                          calendar: Calendar) async -> Result {
         let span = range(Query(kind: .ledger, relative: request.relative), now: now, calendar: calendar)
         let entries = sources.ledger.filter { entry in
-            entry.kind == .expense && entry.canceledAt == nil && entry.transfer == nil &&
+            entry.canceledAt == nil && entry.transfer == nil &&
                 entry.occurredAt <= now && contains(span, entry.occurredAt)
         }
         let shares = request.target == .day && entries.contains(where: { $0.tripID != nil })
             ? personalShares(sources.ledgerTrips, sources.ledger) : [:]
         func matches(_ value: Double) -> Bool {
+            guard value.isFinite else { return false }
+            let value = value.rounded()
             switch request.comparison {
-            case .equal: return abs(value - request.amount) < 0.5
+            case .equal: return value == request.amount
             case .atLeast: return value >= request.amount
             case .atMost: return value <= request.amount
             case .over: return value > request.amount
@@ -304,12 +294,19 @@ enum AssistantRecordQueryEngine {
         }
         switch request.target {
         case .payment:
-            let found = entries.compactMap { entry -> Result.Item? in
-                guard let amount = krw(entry), matches(amount) else { return nil }
-                return Result.Item(date: dayText(entry.occurredAt, calendar), time: timeText(entry.occurredAt, calendar),
-                                   title: entry.title, place: entry.place, amountKRW: amount)
-            }.sorted { ($0.date, $0.time ?? "") > ($1.date, $1.time ?? "") }
-            return listing(Result(kind: .ledger, aggregation: .list, total: found.count, unit: "KRW"), found, Result.maxItems)
+            var latest: [String: LedgerEntry] = [:]
+            for entry in entries where entry.kind == .expense {
+                guard let amount = krw(entry), matches(amount) else { continue }
+                let day = dayText(entry.occurredAt, calendar)
+                if let prior = latest[day], prior.occurredAt >= entry.occurredAt { continue }
+                latest[day] = entry
+            }
+            let found = latest.keys.sorted(by: >).prefix(Result.maxItems).compactMap { day -> Result.Item? in
+                guard let entry = latest[day] else { return nil }
+                return Result.Item(date: day, time: timeText(entry.occurredAt, calendar),
+                                   title: entry.title, place: entry.place, amountKRW: krw(entry))
+            }
+            return Result(kind: .ledger, aggregation: .list, total: latest.count, unit: "KRW", items: found)
         case .day:
             var totals: [String: Double] = [:]
             for entry in entries {
@@ -317,7 +314,7 @@ enum AssistantRecordQueryEngine {
                 let day = dayText(entry.occurredAt, calendar)
                 totals[day, default: 0] += amount
             }
-            let found = totals.filter { matches(max(0, $0.value)) }.map {
+            let found = totals.filter { $0.value > 0 && matches($0.value) }.map {
                 Result.Item(date: $0.key, title: "하루 지출", amountKRW: max(0, $0.value))
             }.sorted { $0.date > $1.date }
             return listing(Result(kind: .ledger, aggregation: .list, total: found.count, unit: "KRW"), found, Result.maxItems)

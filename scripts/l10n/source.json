@@ -96,7 +96,7 @@
    "ko": " (이동 경로)",
    "en": " (route only)",
    "files": [
-    "AssistantRecordQueryEngine.swift:748"
+    "AssistantRecordQueryEngine.swift:795"
    ],
    "args": [],
    "targets": [
@@ -132,7 +132,7 @@
    "ko": " {0}건",
    "en": ": {0}",
    "files": [
-    "AssistantRecordQueryEngine.swift:754"
+    "AssistantRecordQueryEngine.swift:801"
    ],
    "args": [
     "result.total"
@@ -187,7 +187,7 @@
    "ko": " 날짜 기준 · ",
    "en": " by date · ",
    "files": [
-    "MapHomeAIMiniChat.swift:739"
+    "MapHomeAIMiniChat.swift:742"
    ],
    "args": [],
    "targets": [
@@ -237,7 +237,7 @@
    "ko": " 일부 날짜의 경로는 읽지 못했어요.",
    "en": " Some daily routes could not be read.",
    "files": [
-    "MapHomeAIMiniChat.swift:925"
+    "MapHomeAIMiniChat.swift:934"
    ],
    "args": [],
    "targets": [
@@ -249,7 +249,7 @@
    "ko": " 체류 시각 기준 · ",
    "en": " during stays · ",
    "files": [
-    "MapHomeAIMiniChat.swift:739"
+    "MapHomeAIMiniChat.swift:742"
    ],
    "args": [],
    "targets": [
@@ -4754,7 +4754,7 @@
    "ko": "{0} 기록",
    "en": "Records for {0}",
    "files": [
-    "AssistantRecordQueryEngine.swift:754"
+    "AssistantRecordQueryEngine.swift:801"
    ],
    "args": [
     "$0"
@@ -4783,7 +4783,7 @@
    "ko": "{0} 날은 {1}이에요({2}).",
    "en": "{0} day was {1} ({2}).",
    "files": [
-    "AssistantRecordQueryEngine.swift:718"
+    "AssistantRecordQueryEngine.swift:765"
    ],
    "args": [
     "most",
@@ -6029,7 +6029,7 @@
    "ko": "{0}건이에요.",
    "en": "{0} found.",
    "files": [
-    "AssistantRecordQueryEngine.swift:726"
+    "AssistantRecordQueryEngine.swift:773"
    ],
    "args": [
     "result.total"
@@ -6043,7 +6043,7 @@
    "ko": "{0}걸음",
    "en": "{0} steps",
    "files": [
-    "AssistantRecordQueryEngine.swift:707",
+    "AssistantRecordQueryEngine.swift:754",
     "MapHomeCalendarPolicies.swift:462",
     "MapHomeCounterDetailSheet.swift:97"
    ],
@@ -6101,7 +6101,7 @@
    "ko": "{0}까지 {1}일 남았어요({2}).",
    "en": "{0} days to {1} ({2}).",
    "files": [
-    "AssistantRecordQueryEngine.swift:729"
+    "AssistantRecordQueryEngine.swift:776"
    ],
    "args": [
     "Int(value)",
@@ -6145,7 +6145,7 @@
    "ko": "{0}년 {1}월 {2}일",
    "en": "{0}/{1}/{2}",
    "files": [
-    "AssistantRecordQueryEngine.swift:698"
+    "AssistantRecordQueryEngine.swift:745"
    ],
    "args": [
     "parts[1]",
@@ -6321,7 +6321,7 @@
    "ko": "{0}부터 {1}까지 {2}일간 {3} 방문 기록이 있어요.",
    "en": "I found visits to {0} on {1} consecutive days, from {2} to {3}.",
    "files": [
-    "AssistantRecordQueryEngine.swift:739"
+    "AssistantRecordQueryEngine.swift:786"
    ],
    "args": [
     "word",
@@ -6457,7 +6457,7 @@
    "en": "{0} min",
    "files": [
     "WatchFacePolicy.swift:121",
-    "AssistantRecordQueryEngine.swift:706",
+    "AssistantRecordQueryEngine.swift:753",
     "ScreenTimeUsageService.swift:714"
    ],
    "args": [
@@ -6562,7 +6562,7 @@
    "en": "{0}h {1}m",
    "files": [
     "RecordSummaryEngine.swift:39",
-    "AssistantRecordQueryEngine.swift:706",
+    "AssistantRecordQueryEngine.swift:753",
     "FlightSearchViews.swift:138"
    ],
    "args": [
@@ -6888,7 +6888,7 @@
    "en": "₩{0}",
    "files": [
     "LedgerMoney.swift:25",
-    "AssistantRecordQueryEngine.swift:701",
+    "AssistantRecordQueryEngine.swift:748",
     "MapHomeAIOnDevice.swift:88"
    ],
    "args": [
@@ -6903,7 +6903,7 @@
    "ko": "{0}월 {1}일",
    "en": "{0}/{1}",
    "files": [
-    "AssistantRecordQueryEngine.swift:699"
+    "AssistantRecordQueryEngine.swift:746"
    ],
    "args": [
     "parts[1]",
@@ -7031,7 +7031,7 @@
    "ko": "{0}일",
    "en": "{0} days",
    "files": [
-    "AssistantRecordQueryEngine.swift:710",
+    "AssistantRecordQueryEngine.swift:757",
     "MapHomeGrowthSheet.swift:422",
     "TripImportSheet.swift:671"
    ],
@@ -36033,7 +36033,7 @@
    "ko": "「{0}」",
    "en": "\"{0}\"",
    "files": [
-    "AssistantRecordQueryEngine.swift:687"
+    "AssistantRecordQueryEngine.swift:734"
    ],
    "args": [
     "$0"
@@ -36709,7 +36709,7 @@
    "ko": "가장 많았던",
    "en": "The highest",
    "files": [
-    "AssistantRecordQueryEngine.swift:717"
+    "AssistantRecordQueryEngine.swift:764"
    ],
    "args": [],
    "targets": [
@@ -36721,7 +36721,7 @@
    "ko": "가장 적었던",
    "en": "The lowest",
    "files": [
-    "AssistantRecordQueryEngine.swift:717"
+    "AssistantRecordQueryEngine.swift:764"
    ],
    "args": [],
    "targets": [
@@ -38171,6 +38171,7 @@
    "ko": "결제",
    "en": "Payment",
    "files": [
+    "MapHomeAIMiniChat.swift:746",
     "MapHomePlaybackVideoTimeline.swift:210"
    ],
    "args": [],
@@ -40921,7 +40922,7 @@
    "ko": "기기 검색 · ",
    "en": "On-device search · ",
    "files": [
-    "MapHomeAIMiniChat.swift:694"
+    "MapHomeAIMiniChat.swift:695"
    ],
    "args": [],
    "targets": [
@@ -41129,7 +41130,7 @@
    "ko": "기기에서 해 드릴 수 있는 건 아래와 같아요.",
    "en": "Here's what I can do on this device.",
    "files": [
-    "MapHomeAIMiniChat.swift:834"
+    "MapHomeAIMiniChat.swift:843"
    ],
    "args": [],
    "targets": [
@@ -41457,7 +41458,7 @@
    "ko": "기록에서 {0}{1} 찾지 못했어요.",
    "en": "Couldn't find {0} in your records.",
    "files": [
-    "AssistantRecordQueryEngine.swift:690"
+    "AssistantRecordQueryEngine.swift:737"
    ],
    "args": [
     "$0"
@@ -41483,7 +41484,7 @@
    "ko": "기록에서 찾지 못했어요.",
    "en": "Couldn't find it in your records.",
    "files": [
-    "AssistantRecordQueryEngine.swift:691"
+    "AssistantRecordQueryEngine.swift:738"
    ],
    "args": [],
    "targets": [
@@ -41519,7 +41520,7 @@
    "ko": "기록을 모두 읽지 못했어요. 잠시 후 다시 물어봐 주세요.",
    "en": "Some records could not be loaded. Please try again.",
    "files": [
-    "MapHomeAIVisitSearch.swift:229"
+    "MapHomeAIVisitSearch.swift:237"
    ],
    "args": [],
    "targets": [
@@ -43789,7 +43790,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:1101"
+    "MapHomeAIMiniChat.swift:1110"
    ],
    "args": [],
    "targets": [
@@ -45230,7 +45231,7 @@
    "ko": "더 이전 방문은 찾지 못했어요.",
    "en": "No earlier visit found.",
    "files": [
-    "MapHomeAIMiniChat.swift:641"
+    "MapHomeAIMiniChat.swift:642"
    ],
    "args": [],
    "targets": [
@@ -46169,7 +46170,7 @@
    "ko": "두 번째 방문은 찾지 못했어요.",
    "en": "No second visit found.",
    "files": [
-    "MapHomeAIMiniChat.swift:651"
+    "MapHomeAIMiniChat.swift:652"
    ],
    "args": [],
    "targets": [
@@ -47239,7 +47240,7 @@
    "ko": "먼저 방문 장소를 알려 주세요.",
    "en": "Which place did you visit?",
    "files": [
-    "MapHomeAIMiniChat.swift:712"
+    "MapHomeAIMiniChat.swift:713"
    ],
    "args": [],
    "targets": [
@@ -47841,8 +47842,8 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:858",
-    "MapHomeAIMiniChat.swift:1136"
+    "MapHomeAIMiniChat.swift:867",
+    "MapHomeAIMiniChat.swift:1145"
    ],
    "args": [],
    "targets": [
@@ -47854,7 +47855,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:1160"
+    "MapHomeAIMiniChat.swift:1169"
    ],
    "args": [],
    "targets": [
@@ -49334,7 +49335,7 @@
    "ko": "방문 기간 중 어느 날인지 알려 주세요. 월과 일을 함께 적어 주세요.",
    "en": "Which visit date? Include the month and day.",
    "files": [
-    "MapHomeAIMiniChat.swift:718"
+    "MapHomeAIMiniChat.swift:719"
    ],
    "args": [],
    "targets": [
@@ -53147,7 +53148,7 @@
    "ko": "서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
    "en": "You chose not to use server AI, so this stays on the device. Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:1143"
+    "MapHomeAIMiniChat.swift:1152"
    ],
    "args": [],
    "targets": [
@@ -56574,7 +56575,7 @@
    "ko": "아직 일부 기록만 색인됐어요. 이 창을 닫으면 멈추고 다음 채팅 때 이어갑니다.",
    "en": "Only part of your history is indexed. Closing chat pauses indexing until chat reopens.",
    "files": [
-    "MapHomeAIMiniChat.swift:683"
+    "MapHomeAIMiniChat.swift:684"
    ],
    "args": [],
    "targets": [
@@ -56781,7 +56782,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:1103"
+    "MapHomeAIMiniChat.swift:1112"
    ],
    "args": [],
    "targets": [
@@ -57729,7 +57730,7 @@
    "ko": "어떤 기간과 항목을 조회할까요? 예: 오늘 지출 합계",
    "en": "Which period and item? For example, today's expenses.",
    "files": [
-    "MapHomeAIMiniChat.swift:768"
+    "MapHomeAIMiniChat.swift:777"
    ],
    "args": [],
    "targets": [
@@ -58328,7 +58329,7 @@
    "ko": "여러 날이에요. 달력에서 하루를 선택해 주세요.",
    "en": "Select one of the visit dates on the calendar.",
    "files": [
-    "MapHomeAIMiniChat.swift:661"
+    "MapHomeAIMiniChat.swift:662"
    ],
    "args": [],
    "targets": [
@@ -59977,7 +59978,7 @@
    "ko": "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
    "en": "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.",
    "files": [
-    "MapHomeAIMiniChat.swift:825"
+    "MapHomeAIMiniChat.swift:834"
    ],
    "args": [],
    "targets": [
@@ -59989,7 +59990,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:1066"
+    "MapHomeAIMiniChat.swift:1075"
    ],
    "args": [
     "handled"
@@ -63244,7 +63245,7 @@
    "ko": "의미 검색을 사용할 수 없어 기기에서 찾았어요. ",
    "en": "Semantic search unavailable. Searched on device. ",
    "files": [
-    "MapHomeAIMiniChat.swift:693"
+    "MapHomeAIMiniChat.swift:694"
    ],
    "args": [],
    "targets": [
@@ -63268,7 +63269,7 @@
    "ko": "의미가 비슷한 기록 후보예요. 날짜와 내용을 확인해 주세요.",
    "en": "Possible matches. Check the dates and details.",
    "files": [
-    "MapHomeAIMiniChat.swift:687"
+    "MapHomeAIMiniChat.swift:688"
    ],
    "args": [],
    "targets": [
@@ -64624,7 +64625,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:1106"
+    "MapHomeAIMiniChat.swift:1115"
    ],
    "args": [],
    "targets": [
@@ -65782,7 +65783,7 @@
    "ko": "일부 경로를 읽지 못해 방문 여부를 확인할 수 없어요.",
    "en": "Some routes were unavailable, so I cannot verify this visit.",
    "files": [
-    "MapHomeAIMiniChat.swift:923"
+    "MapHomeAIMiniChat.swift:932"
    ],
    "args": [],
    "targets": [
@@ -69625,7 +69626,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:1168"
+    "MapHomeAIMiniChat.swift:1177"
    ],
    "args": [],
    "targets": [
@@ -69637,7 +69638,7 @@
    "ko": "지금 있는 곳과 하던 일에 메모로 남겼어요.",
    "en": "Saved as a memo at your current place and activity.",
    "files": [
-    "MapHomeAIMiniChat.swift:1155"
+    "MapHomeAIMiniChat.swift:1164"
    ],
    "args": [],
    "targets": [
@@ -69812,7 +69813,7 @@
    "en": "Can't apply right now. Try again shortly.",
    "files": [
     "AssistantConverseView.swift:259",
-    "MapHomeAIMiniChat.swift:1114"
+    "MapHomeAIMiniChat.swift:1123"
    ],
    "args": [],
    "targets": [
@@ -71134,7 +71135,7 @@
    "ko": "직접 편집한 여행 일정이 있어요. 편집을 마친 뒤 AI 변경을 반영할까요?",
    "en": "You edited this trip. Apply the AI changes after editing?",
    "files": [
-    "MapHomeAIMiniChat.swift:1105"
+    "MapHomeAIMiniChat.swift:1114"
    ],
    "args": [],
    "targets": [
@@ -71648,7 +71649,7 @@
    "ko": "찾은 기록",
    "en": "Found",
    "files": [
-    "AssistantRecordQueryEngine.swift:754"
+    "AssistantRecordQueryEngine.swift:801"
    ],
    "args": [],
    "targets": [
@@ -74471,7 +74472,7 @@
    "en": "Items being edited were skipped. Try again after editing.",
    "files": [
     "AssistantConverseView.swift:256",
-    "MapHomeAIMiniChat.swift:1128"
+    "MapHomeAIMiniChat.swift:1137"
    ],
    "args": [],
    "targets": [
@@ -74522,7 +74523,7 @@
    "ko": "평균 {0}예요.",
    "en": "Average {0}.",
    "files": [
-    "AssistantRecordQueryEngine.swift:724"
+    "AssistantRecordQueryEngine.swift:771"
    ],
    "args": [
     "measure(value, result.unit)"
@@ -75134,7 +75135,9 @@
    "ko": "하루 지출",
    "en": "Daily spending",
    "files": [
-    "LedgerMemoPanel.swift:543"
+    "LedgerMemoPanel.swift:543",
+    "MapHomeAIMiniChat.swift:745",
+    "MapHomeAIMiniChat.swift:746"
    ],
    "args": [],
    "targets": [
@@ -75827,7 +75830,7 @@
    "ko": "합계 {0}예요({1}건).",
    "en": "Total {0} ({1} items).",
    "files": [
-    "AssistantRecordQueryEngine.swift:721"
+    "AssistantRecordQueryEngine.swift:768"
    ],
    "args": [
     "measure(value, result.unit)",
@@ -76160,7 +76163,7 @@
    "ko": "해당 장소의 방문일을 확인하지 못했어요.",
    "en": "I could not verify a visit date.",
    "files": [
-    "MapHomeAIMiniChat.swift:712"
+    "MapHomeAIMiniChat.swift:713"
    ],
    "args": [],
    "targets": [
@@ -76622,7 +76625,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:1171"
+    "MapHomeAIMiniChat.swift:1180"
    ],
    "args": [],
    "targets": [
@@ -77140,7 +77143,7 @@
    "ko": "확인된 체류 시간에 맞는 결제를 찾지 못했어요. ‘그때 얼마 썼어?’로 방문일 전체를 확인할 수 있어요.",
    "en": "No matching payments during confirmed stays. Ask for the full visit dates instead.",
    "files": [
-    "MapHomeAIMiniChat.swift:735"
+    "MapHomeAIMiniChat.swift:738"
    ],
    "args": [],
    "targets": [
@@ -77152,7 +77155,7 @@
    "ko": "확인된 체류 시간에 작성한 메모를 찾지 못했어요. ‘그때 메모 보여줘’로 방문일 전체를 확인할 수 있어요.",
    "en": "No notes found during confirmed stays. Ask for notes from the full visit dates instead.",
    "files": [
-    "MapHomeAIMiniChat.swift:732"
+    "MapHomeAIMiniChat.swift:735"
    ],
    "args": [],
    "targets": [

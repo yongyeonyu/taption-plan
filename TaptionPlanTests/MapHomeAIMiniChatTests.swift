@@ -262,3 +262,20 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         XCTAssertEqual(MapHomeAIRecordCards.detail(.init(date: "2026-11-20", title: "x"), language: .korean), "2026-11-20")
     }
 }
+
+extension MapHomeAIMiniChatTests {
+    func testTravelPlanHandOffShowsOnlyMatchingSyntheticReplyOnce() {
+        XCTAssertEqual(AssistantRequestRoute.reason(for: "주말 1박 2일 여행 코스 짜줘"), .travel)
+        let pending = MapHomeAIMiniChatStore.resolve([
+            .init(id: "trip", kind: .miniChat, status: .processing),
+            .init(id: "other", kind: .miniChat, status: .done, result: "다른 계획")
+        ], handOffs: ["trip": "시험 AI"], language: .korean)
+        XCTAssertTrue(pending.messages.isEmpty)
+        let itinerary = "첫날은 전시관과 공원, 둘째 날은 산책로와 시장을 추천해요."
+        let reply = AITaskQueue.Task(id: "trip", kind: .miniChat, status: .done, result: itinerary)
+        let resolved = MapHomeAIMiniChatStore.resolve([reply], handOffs: pending.remaining, language: .korean)
+        XCTAssertEqual(resolved.messages, ["시험 AI: " + itinerary])
+        XCTAssertTrue(resolved.remaining.isEmpty)
+        XCTAssertTrue(MapHomeAIMiniChatStore.resolve([reply], handOffs: resolved.remaining, language: .korean).messages.isEmpty)
+    }
+}

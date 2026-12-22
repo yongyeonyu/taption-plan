@@ -12,6 +12,7 @@ struct MiniLedgerQuestion: Sendable {
     /// 지원하지 않는 조건이 붙은 금액 질문은 등록이나 자동 전송으로 넘기지 않는다.
     static func needsClarification(_ text: String) -> Bool {
         let s = AssistantRecordQueryEngine.LocalQuestion.compact(text)
+        if s.contains("원"), ["언제", "날짜", "쓴날", "결제한날", "지출한날", "찾아봐", "있나"].contains(where: s.contains) { return true }
         guard ["지출", "결제", "썼", "쓴돈", "수입", "원넘", "원이상"].contains(where: s.contains),
               !["기록해", "저장해", "추가해", "등록해"].contains(where: s.contains) else { return false }
         return text.contains("?") || text.contains("？") ||

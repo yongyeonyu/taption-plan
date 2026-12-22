@@ -235,6 +235,7 @@ extension MapHomeAIOnDeviceTests {
         if case .quickMemo = AssistantConverseRouter.intent(text, isFirstTurn: true) { return "메모저장" }
         let follow = Engine.VisitFollowUp(text, context: nil, selected: now, calendar: calendar)
         switch follow.question {
+        case .expenseDates: return "금액별날짜"
         case .minimum(let n): return "지출일검색-\(Int(n))"
         case .related(let place, let kind): return (place == nil ? "장소필요" : "장소조회") + "-\(kind)"
         case nil: break

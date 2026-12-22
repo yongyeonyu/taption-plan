@@ -287,6 +287,13 @@ public enum LedgerSpokenExpense {
         return .found(Draft(amount: amount, currency: currency, title: title, kind: income ? .income : .expense))
     }
 
+    /// 검색에서 분리한 원화 숫자만 해석한다. 문장을 지출 초안으로 만들지 않는다.
+    public static func wonValue(_ token: String) -> Double? {
+        guard token.count <= 40, let value = number(token), value > 0, value < 1e10,
+              value.rounded() == value else { return nil }
+        return value
+    }
+
     private static func number(_ token: String) -> Double? {
         let compact = token.filter { !$0.isWhitespace }
         guard !compact.isEmpty else { return nil }

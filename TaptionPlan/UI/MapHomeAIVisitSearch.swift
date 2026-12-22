@@ -79,6 +79,8 @@ extension AppModel {
 struct VisitChatPreview: View {
     private var question: String {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-paymentDate") { return "23000원 지출한 날이 언제냐" }
+        if args.contains("-dailyDate") { return "하루 총지출이 정확히 23000원인 날짜" }
         if args.contains("-ledgerToday") { return "나 오늘 얼마 썼어" }
         if args.contains("-ledgerLastWeek") { return "나 저번 주에 총 얼마 썼어" }
         return "나 가람에 언제 갔냐고"
@@ -87,7 +89,13 @@ struct VisitChatPreview: View {
     static func ledgerSources(now: Date, calendar: Calendar) -> AssistantRecordQueryEngine.Sources {
         var data = AssistantRecordQueryEngine.Sources()
         guard let lastWeek = calendar.date(byAdding: .day, value: -7, to: now) else { return data }
+        guard let payment = calendar.date(byAdding: .day, value: -35, to: now),
+              let split = calendar.date(byAdding: .day, value: -36, to: now) else { return data }
         data.ledger = [
+            LedgerEntry(occurredAt: payment, amount: 23000, category: .food, title: "시험 단건"),
+            LedgerEntry(occurredAt: payment, amount: 500, category: .cafe, title: "시험 추가"),
+            LedgerEntry(occurredAt: split, amount: 20000, category: .food, title: "시험 분할"),
+            LedgerEntry(occurredAt: split, amount: 3000, category: .cafe, title: "시험 분할"),
             LedgerEntry(occurredAt: now, amount: 4500, category: .cafe, title: "시험 커피"),
             LedgerEntry(occurredAt: lastWeek, amount: 10000, category: .food, title: "시험 식사")
         ]
@@ -181,11 +189,11 @@ struct VisitChatPreview: View {
 #endif
 
 extension MapHomeAIMiniChat {
-    func lookupSources(_ lookup: MiniChatLookup, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
+    func lookupSources(needsLedger: Bool, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
         #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("-visitChatPreview") { return VisitChatPreview.ledgerSources(now: now, calendar: calendar) }
         #endif
-        guard await recordsReady(needsLedger: lookup.query.kind == .ledger || lookup.query.kind == .trips) else { return nil }
+        guard await recordsReady(needsLedger: needsLedger) else { return nil }
         return recordSources()
     }
 

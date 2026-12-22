@@ -598,6 +598,7 @@ struct MapHomeAIMiniChat: View {
         previousLookup = nil
         let periodReply = visit?.periodReply(to: text)
         if Self.visitPreview && periodReply == nil && AssistantRecordQueryEngine.visitKeyword(text) == nil
+            && ExpenseDateQuestion.parse(text) == nil
             && MiniChatLookup.parse(text, previous: prior, now: .now, calendar: .current) == nil { return }
         PlanAnalytics.feature(.assistant_command, "send")
         if dictation.isListening { dictation.stop() }
@@ -720,11 +721,13 @@ struct MapHomeAIMiniChat: View {
                 }
                 let needsLedger: Bool
                 if case .related(_, .memo) = localQuestion { needsLedger = false } else { needsLedger = true }
-                guard await recordsReady(needsLedger: needsLedger) else { return }
+                let now = Date.now
+                let calendar = Calendar.current
+                guard let sources = await lookupSources(needsLedger: needsLedger, now: now, calendar: calendar) else { return }
                 visit?.remember(request, selected: model.selectedDate, calendar: .current)
                 let stayKeyword = request.duringStay ? visit?.keyword : nil
                 let result = await AssistantRecordQueryEngine.localResult(localQuestion, dates: dates,
-                    sources: recordSources(), now: .now, calendar: .current, stayKeyword: stayKeyword)
+                    sources: sources, now: now, calendar: calendar, stayKeyword: stayKeyword)
                 guard !Task.isCancelled else { return }
                 recordCards = result
                 if stayKeyword != nil && result.isEmpty {
@@ -737,7 +740,13 @@ struct MapHomeAIMiniChat: View {
                 }
                 let range = [dates.min(), dates.max()].compactMap { $0 }
                 let prefix = range.isEmpty ? "" : (dates.count == 1 ? range[0] : range.joined(separator: " ~ ")) + (stayKeyword == nil ? language.text(" 날짜 기준 · ", " by date · ") : language.text(" 체류 시각 기준 · ", " during stays · "))
-                say(prefix + AssistantRecordQueryEngine.sentence(result, query: .init(kind: result.kind), language: language, calendar: .current))
+                let target: String
+                switch localQuestion {
+                case .minimum: target = language.text("하루 지출", "Daily spending") + " · "
+                case .expenseDates(let q): target = (q.target == .payment ? language.text("결제", "Payment") : language.text("하루 지출", "Daily spending")) + " · "
+                case .related: target = ""
+                }
+                say(target + prefix + AssistantRecordQueryEngine.sentence(result, query: .init(kind: result.kind), language: language, calendar: .current))
             }
             return
         }
@@ -755,7 +764,7 @@ struct MapHomeAIMiniChat: View {
             isSending = true
             recordTask = Task { @MainActor in
                 defer { isSending = false; recordTask = nil }
-                guard let sources = await lookupSources(lookup, now: now, calendar: calendar) else { return }
+                guard let sources = await lookupSources(needsLedger: lookup.query.kind == .ledger || lookup.query.kind == .trips, now: now, calendar: calendar) else { return }
                 let (result, yesterday) = await lookup.search(sources, now: now, calendar: calendar)
                 guard !Task.isCancelled else { return }
                 if lookup.query.kind == .ledger { previousLookup = lookup.query }

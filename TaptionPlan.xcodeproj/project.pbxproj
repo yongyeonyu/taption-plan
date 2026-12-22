@@ -303,6 +303,7 @@
 		AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000002 /* MiniChatLookup.swift */; };
 		AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000001 /* MiniRecordQuestion.swift */; };
 		AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000000 /* MiniLedgerQuestion.swift */; };
+		AB1222A04000000000000000 /* ExpenseDateQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A04000000000000000 /* ExpenseDateQuestion.swift */; };
 		A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61124A010000000000001 /* ServerRecordSearch.swift */; };
 		A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000001A /* AssistantServerErase.swift */; };
 		A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ANN1119A01000000000001 /* AnnouncementFeed.swift */; };
@@ -1179,6 +1180,7 @@
 		FB1222A02000000000000002 /* MiniChatLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniChatLookup.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000001 /* MiniRecordQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniRecordQuestion.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000000 /* MiniLedgerQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniLedgerQuestion.swift; sourceTree = "<group>"; };
+		FB1222A04000000000000000 /* ExpenseDateQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseDateQuestion.swift; sourceTree = "<group>"; };
 		F1C61124A010000000000001 /* ServerRecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRecordSearch.swift; sourceTree = "<group>"; };
 		F1CD1124A50100000000001A /* AssistantServerErase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerErase.swift; sourceTree = "<group>"; };
 		F1ANN1119A01000000000001 /* AnnouncementFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementFeed.swift; sourceTree = "<group>"; };
@@ -2472,6 +2474,7 @@
 				FB1222A02000000000000002 /* MiniChatLookup.swift */,
 				FB1222A02000000000000001 /* MiniRecordQuestion.swift */,
 				FB1222A02000000000000000 /* MiniLedgerQuestion.swift */,
+				FB1222A04000000000000000 /* ExpenseDateQuestion.swift */,
 				F1C61124A010000000000001 /* ServerRecordSearch.swift */,
 				F1CD1124A50100000000001A /* AssistantServerErase.swift */,
 				F1ANN1119A01000000000001 /* AnnouncementFeed.swift */,
@@ -3513,6 +3516,7 @@
 				AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */,
 				AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */,
 				AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */,
+				AB1222A04000000000000000 /* ExpenseDateQuestion.swift in Sources */,
 				A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */,
 				A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */,
 				A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */,

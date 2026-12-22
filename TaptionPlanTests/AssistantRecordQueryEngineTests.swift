@@ -410,7 +410,7 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
             ]
             for (text, kind) in examples { check(Engine.LocalQuestion.parse(prefix + " " + text) == .related(place: nil, kind: kind)) }
         }
-        for text in ["거기 언제 갔어", "어디 언제 갔어", "내일 가람에 가자", "다음주 가람 일정", "지난달 가람에 언제 갔어", "가람에 언제 갈까", "커피 마실까", "20만원 미만 쓴 날", "0만원 이상 쓴 날", "5만원 이상 번 날",
+        for text in ["거기 언제 갔어", "어디 언제 갔어", "내일 가람에 가자", "다음주 가람 일정", "지난달 가람에 언제 갔어", "가람에 언제 갈까", "커피 마실까", "20만원 미만 쓴 날 삭제해", "0만원 이상 쓴 날", "5만원 이상 번 날",
                      "지난번 언제 갔다 왔어", "어제 언제 갔는지 알려줘", "그날 언제 갔더라", "다음 주 가람에 언제 갈까",
                      "지난달 가람엔 언제 갔다 왔어"] {
             check(Engine.visitKeyword(text) == nil && Engine.LocalQuestion.parse(text) == nil)
@@ -691,7 +691,7 @@ extension AssistantRecordQueryEngineTests {
     func testKoreanExpenseDateQuestionCompositionalMatrixAndBoundaries() async throws {
         let endings = ["언제냐", "언제지", "언제였더라", "찾아봐", "있나"]
         let cases: [(String, ExpenseDateQuestion.Target, ExpenseDateQuestion.Comparison)] = [
-            ("23000원 지출한 날이", .day, .equal),
+            ("23000원 지출한 날이", .payment, .equal),
             ("23,000원짜리 결제를 한 날짜", .payment, .equal),
             ("하루 총지출이 정확히 23000원인 날짜", .day, .equal),
             ("23000원 이상 지출한 날", .day, .atLeast),
@@ -722,6 +722,14 @@ extension AssistantRecordQueryEngineTests {
             LedgerEntry(occurredAt: at(11, 22, 11), amount: 22_999, category: .food, title: "취소 항목", canceledAt: now),
             LedgerEntry(occurredAt: at(11, 22, 12), amount: 23_000, kind: .income, category: .other, title: "가짜 환급")
         ]
+        for amount in ["23000", "23,000", "2.3만", "2만3천", "이만 삼천"] {
+            let question = try XCTUnwrap(ExpenseDateQuestion.parse(amount + "원 지출한 날이 언제냐"))
+            XCTAssertEqual(question.amount, 23000)
+            XCTAssertEqual(question.target, .payment)
+        }
+        for text in ["오늘 5만원 넘게 썼어?", "23000원 지출 기록해줘", "23000원 결제", "하루 0원 쓴 날", "23,00원 지출한 날", "2만원 3만원 쓴 날", "3만원 미만 쓴 날 삭제해"] {
+            XCTAssertNil(ExpenseDateQuestion.parse(text), text)
+        }
         let day = try XCTUnwrap(ExpenseDateQuestion.parse("하루 총지출이 정확히 23000원인 날짜"))
         let dayResult = await AssistantRecordQueryEngine.expenseDates(day, sources: data, now: now, calendar: calendar)
         XCTAssertEqual(dayResult.items.map(\.date), ["2026-11-21", "2026-11-20"])
@@ -735,6 +743,20 @@ extension AssistantRecordQueryEngineTests {
         let overResult = await AssistantRecordQueryEngine.expenseDates(over, sources: data, now: now, calendar: calendar)
         XCTAssertEqual(overResult.items.map(\.date), ["2026-11-22"])
         XCTAssertTrue(paymentResult.items.allSatisfy { $0.title != "취소 항목" })
+        data.ledger += [
+            LedgerEntry(occurredAt: at(11, 21, 15), amount: 23_000, title: "같은 날 두 번째"),
+            LedgerEntry(occurredAt: at(11, 19), amount: 22_999, title: "경계 아래"),
+            LedgerEntry(occurredAt: at(11, 24), amount: 23_000, title: "미래")
+        ]
+        for (text, days) in [("23000원 지출한 날이 언제냐", [21]), ("23000원 이상 쓴 날", [22,21,20]),
+                             ("23000원 초과 쓴 날", [22,21]), ("23000원 이하 쓴 날", [20,19]),
+                             ("23000원 미만 쓴 날", [19]), ("하루 합계가 23000원인 날", [20]),
+                             ("어제 23000원 초과 지출한 날", [22])] {
+            let q = try XCTUnwrap(AssistantRecordQueryEngine.LocalQuestion.parse(text), text)
+            let result = await AssistantRecordQueryEngine.localResult(q, dates: [], sources: data, now: now, calendar: calendar)
+            XCTAssertEqual(result.items.map(\.date), days.map { "2026-11-\($0)" }, text)
+            XCTAssertEqual(result.total, days.count, text)
+        }
     }
 }
 
