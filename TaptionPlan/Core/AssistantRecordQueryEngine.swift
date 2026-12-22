@@ -599,6 +599,26 @@ enum AssistantRecordQueryEngine {
         entry.amountKRW ?? (entry.currency == "KRW" ? entry.amount : nil)
     }
 
+    /// 지출 합계와 같은 조건으로, 잘리지 않은 순지출 구성 요소를 반환한다.
+    /// 날짜는 하루로 자르지 않고 거래의 실제 시각을 보존하며 여행 환불은 음수다.
+    static func spendingDays(_ query: Query, sources: Sources, now: Date, calendar: Calendar) -> [(date: Date, amount: Double, title: String)] {
+        let span = range(query, now: now, calendar: calendar)
+        let keys = MapHomeRecordSearch.tokens(query.keyword ?? "")
+        let shares = sources.ledger.contains { $0.tripID != nil }
+            ? personalShares(sources.ledgerTrips, sources.ledger) : [:]
+        return sources.ledger.compactMap { entry in
+            guard entry.canceledAt == nil, entry.transfer == nil,
+                  contains(span, entry.occurredAt), entry.occurredAt <= now,
+                  let amount = personalAmount(entry, kind: query.income ? .income : .expense, shares: shares),
+                  amount.isFinite,
+                  (keys.isEmpty || MapHomeRecordSearch.matches(keys, [entry.title, entry.place, entry.note])),
+                  (query.categoryID.map { $0 == entry.category.rawValue } ?? true),
+                  (query.amount.map { value in krw(entry).map { abs($0 - value) < 0.5 } ?? (abs(entry.amount - value) < 0.005) } ?? true)
+            else { return nil }
+            return (date: entry.occurredAt, amount: amount, title: entry.title)
+        }.sorted { $0.date > $1.date }
+    }
+
     private static func ledger(_ query: Query, candidates: [LedgerEntry], keys: [String], span: (start: Date?, end: Date?), sources: Sources, now: Date, calendar: Calendar, limit: Int) -> Result {
         let kind: LedgerEntry.Kind = query.income ? .income : .expense
         // 개별 결제 조회는 영수증 원액을, 금액 집계는 가계부에 잡힌 내 몫을 쓴다.

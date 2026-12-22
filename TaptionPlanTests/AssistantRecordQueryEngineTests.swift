@@ -133,6 +133,33 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         XCTAssertEqual(run(.init(kind: .ledger, aggregation: .sum, income: true)).value, 2_000)
     }
 
+    func testSpendingDaysKeepsAllFilteredSignedComponents() {
+        let trip = LedgerTrip(id: "spending-trip", name: "가상 여행", start: at(11, 1), end: at(11, 30), members: ["동행"])
+        let paid = LedgerEntry(occurredAt: at(11, 20, 9), amount: 30_000, amountKRW: 30_000,
+                               category: .food, title: "가짜 환불 대상", tripID: trip.id)
+        var refund = LedgerEntry(occurredAt: at(11, 20, 18), amount: 10_000, amountKRW: 10_000,
+                                 kind: .income, category: .food, title: "가짜 환불", tripID: trip.id)
+        refund.refundOf = paid.id
+        var data = AssistantRecordQueryEngine.Sources(ledgerTrips: [trip])
+        data.ledger = [paid, refund]
+        data.ledger += (0..<12).map { index in
+            LedgerEntry(occurredAt: at(11, 19, 8 + index % 10, index), amount: 1_000 + Double(index),
+                        category: .food, title: "가짜 항목 \(index)")
+        }
+        data.ledger.append(LedgerEntry(occurredAt: at(11, 19, 19), amount: 99_000,
+                                      category: .food, title: "가짜 취소", canceledAt: now))
+
+        let rows = AssistantRecordQueryEngine.spendingDays(
+            .init(kind: .ledger, aggregation: .sum, relative: .thisMonth, keyword: "가짜"),
+            sources: data, now: now, calendar: calendar)
+
+        XCTAssertEqual(rows.count, 14, "10건 제한 없이 취소 항목만 제외")
+        XCTAssertEqual(rows.first?.title, "가짜 환불")
+        XCTAssertEqual(try XCTUnwrap(rows.first?.amount), -5_000, accuracy: 0.001, "여행 환불은 내 몫을 음수로 보존")
+        XCTAssertFalse(rows.contains { $0.title == "가짜 취소" })
+        XCTAssertEqual(rows.filter { $0.title.hasPrefix("가짜 항목") }.count, 12)
+    }
+
     func testMemoSnippetSurroundsTheKeyword() throws {
         let result = run(.init(kind: .memos, keyword: "우산"))
         let title = try XCTUnwrap(result.items.first?.title)
