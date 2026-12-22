@@ -440,6 +440,13 @@ xcodebuild test -project TaptionPlan.xcodeproj -scheme TaptionPlan \
 
 `xcodebuild test`가 `** TEST FAILED **`로 끝나는데 `Failing tests:` 목록이 비어 있으면 시험 실패가 아니다. 2026-10-28 릴리스에서 이 모양으로 두 번 막혔고, 로그 끝에 `App installation failed … No space left on device`가 있었다. 범인은 `~/Library/Developer/XCTestDevices`로, xcodebuild가 병렬 워커마다 시뮬레이터를 통째로 복제해 두고 **지우지 않는다**. 그때 97개 복제본이 134GB까지 쌓여 있었다. 그래서 `release.sh`의 시험 단계는 `-parallel-testing-enabled NO`로 복제를 1개로 묶고, 실패 로그에 `No space left on device`가 보이면 「시험 실패 아님」으로 갈라서 알린다. 디스크가 의심되면 `du -sh ~/Library/Developer/XCTestDevices`로 재고, 필요할 때만 `rm -rf ~/Library/Developer/XCTestDevices/*`로 비운다(지워도 다음 시험에서 다시 만든다).
 
+## 11 Pro의 별도 시험 앱과 입력 경로
+
+- **자료 보존**. TestFlight 430과 Plan Check는 별도 컨테이너를 쓴다. 같은 버전 표기만 보고 설치 대상을 고르지 않는다. 시험판의 데이터 보호 시트는 `SecurityPreviewHost`에서 로컬 스냅샷을 읽는다. 자료가 준비되기 전에 복원을 재시도하지 않는다. 이미 복원한 달은 [실장부 질문표](docs/CHAT_QUESTION_AUDIT.md)부터 확인한다.
+- **음성 입력**. 미러링을 끄고 기본 음성 메모의 파형과 재생을 먼저 확인한다. 무음이면 Bluetooth 연결, 재생 출력과 내장 입력을 분리하고 전면·후면 카메라 동영상 소리도 비교한다. 기본 녹음까지 무음이면 앱의 질문 해석 문제로 단정하지 않는다. 채팅이 이미 듣는 중일 때 짧게 누르면 녹음이 끝난다.
+- **실패 지점**. `MapHomeDictation`에서 권한과 입력 음소거 → 녹음 시작 → 첫 버퍼 → 신호 감지 → 전사 → 답변을 구분한다. Debug의 `voice_first_buffer`는 오디오 버퍼 도착, `voice_signal_detected`는 레벨 기준 초과만 뜻한다. 둘 다 올바른 발화나 전사 성공을 보장하지 않는다. 빈 결과·오류·중단 뒤 듣기 상태가 풀리고 빈 메시지가 전송되지 않아야 한다.
+- **경로**. `-checkPlanReadiness`와 `-checkRestoredDay`는 Plan Check의 Debug 실행 경로다. `-routeDay`는 시간대가 포함된 ISO 8601 시각을 받는다. 같은 날의 원본과 사본에서 자료 개수, 표본, 연속 구간, 그려진 선과 카메라 범위를 따로 확인한다. 단절 지점을 임의로 잇거나 화면에 표시된 위치·음성·개인 장부를 검증 문서에 넣지 않는다.
+
 ## 자주 걸리는 함정
 
 - `@MainActor` 작업 안에서 만든 클로저를 WatchConnectivity처럼 백그라운드 대기열에서 부르는 API에 넘기면 실행 중에 죽습니다(SIGTRAP). `@Sendable`로 표시합니다(CRS1125A01).

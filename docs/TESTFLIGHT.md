@@ -1,5 +1,7 @@
 # TestFlight 자동 배포
 
+2026-12-23 기준으로 11 Pro에서 430을 보존하고 별도 Debug 앱 Plan Check로 12월 백업 사본을 복원했다. 장부 월 수입·지출을 대조했다. 아래에서 제거했다고 적은 앱은 이전 합성 성능 측정용이다. 질문 해석·지도 범위·데이터 보호·음성 변경은 430에 포함되지 않았다. [후속 검증 순서](NEXT_PLAN.md)를 따른다.
+
 2026-12-22 11 Pro에서 430을 유지한 채 별도 앱으로 합성 성능을 측정했다. 측정 앱 제거 후 430 설치·실행을 재확인했다. OPT1222A01 변경은 430에 포함되지 않았다.
 
 2026-12-21 11 Pro에서 TestFlight 430 첫 실행, 날짜 전환·하루 재생, 도시 영상 저장과 사진 앱 재생을 확인했다. 실제 하루 경로 저장과 방문일 채팅 결과는 미검증이다. 자세한 제한은 `test.md`의 VER1221A01에 기록했다.
@@ -82,6 +84,10 @@
 3. **빌드 성공** — `--no-upload`로 아카이브·익스포트·산출물 번들 버전까지 확인. 다섯 plist와 `project.pbxproj`의 일치는 1/9이 따로 본다.
 4. **TestFlight 반영** — `verify.sh --build N` 또는 9/9 단계가 `processingState == VALID`, `buildAttached == true`, `testerCount > 0`을 확인. 보고서는 `build/validation/<요청 ID>/testflight-report.json`(`ok: true`).
 5. **개인키 비노출** — `asc.py`는 키를 읽기만 하고 경로·크기만 출력한다. 로그에 `PRIVATE KEY` 블록이 없어야 한다(`grep -c 'PRIVATE KEY' build/validation/<ID>/*.log` → 0).
+
+### 430의 BYOA 확인 결과
+
+2026-12-23에 보관된 430 IPA를 검사했다. `PlanBYOADeviceEnabled`와 `PlanBYOADeviceHost` 설정이 없고 앱 서명과 내장 프로파일 양쪽 모두 운영 App Attest 권한이 없었다. 확인한 로컬 전용 프로파일 3개에도 권한이 없었다. 관리 앱의 Plan 추가 화면까지는 열렸다. 위임 코드 발급과 실제 AI 연결은 확인되지 않았다. 후속 빌드에서는 다음 검사 후 사용자 승인과 쓰기 가능한 연결, 실제 응답 수신을 각각 확인한다.
 
 ### BYOA 실계정 시험 전 확인
 
