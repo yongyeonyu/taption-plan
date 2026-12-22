@@ -130,6 +130,7 @@ struct MapHomeAIMiniChat: View {
             RelayServerSearch.stopIndexing()
             holdTask?.cancel()
             heldMic = false
+            dictation.onRecognitionFailure = nil
             dictation.stop()
             handOffWatcher?.cancel()
             handOffWatcher = nil
@@ -413,6 +414,7 @@ struct MapHomeAIMiniChat: View {
             Image(systemName: dictation.isListening ? "waveform.circle.fill" : "mic.circle.fill")
                 .font(.title2)
                 .foregroundStyle(dictation.isListening ? Color.tpDanger : Color.tpAccent)
+                .frame(minWidth: 44, minHeight: 44)
                 .symbolEffect(.pulse, isActive: dictation.isListening)
                 .contentShape(Rectangle())
                 // AIG1126A01 [19]: 짧게 누르면 듣기 시작·멈춤, 꾹 누르고 말하다 떼면 바로 보낸다(떼면 받아쓰기가 끝나 마지막 글이 보내진다).
@@ -519,6 +521,7 @@ struct MapHomeAIMiniChat: View {
         }
         dictation.contextualStrings = MapHomeAICommandContext.hints(day: day, categories: categoryNames.map(\.name), model: model)
         dictation.silenceAutoStop = Self.silenceSeconds
+        dictation.onRecognitionFailure = { say($0) }
         dictation.onPartial = { input = $0 }
         dictation.onTranscribed = { text in
             input = text

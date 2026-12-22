@@ -660,6 +660,7 @@ extension MapHomeView {
     }
 
     func beginInitialLocationRequest(using proxy: MapProxy?) {
+        guard Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate) else { return }
         guard MapHomePlaybackCameraPolicy.allowsInitialFocus(
             isPlaybackRunning: isDayPlaybackRunning
         ),
@@ -674,6 +675,7 @@ extension MapHomeView {
             )
             guard !Task.isCancelled,
                   isAvailable,
+                  Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate),
                   !hasCancelledInitialLocationFocus,
                   !hasAppliedInitialMapFocus,
                   MapHomePlaybackCameraPolicy.allowsInitialFocus(

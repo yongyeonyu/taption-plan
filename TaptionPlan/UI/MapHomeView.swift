@@ -301,6 +301,7 @@ struct MapHomeView: View {
     @State var hasAppliedInitialLocation = false
 
     @State var hasAppliedInitialMapFocus = false
+    @State var hasFittedHistoryRoute = false
 
     @State var startupCameraPolicy = MapHomeStartupCameraPolicy()
 

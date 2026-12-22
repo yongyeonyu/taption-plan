@@ -100,6 +100,18 @@ final class AppleSensorCollector: NSObject, @preconcurrency CLLocationManagerDel
     var stationaryStopTask: Task<Void, Never>?
     var backgroundWakeTask: Task<Void, Never>?
     var configuration: SensorCollectionConfiguration = .standard
+    // 권한이 항상 허용이어도 앱에 location 모드가 없으면 Core Location이 종료된다.
+    nonisolated static func permitsBackgroundLocation(requested: Bool, modes: [String]?) -> Bool {
+        requested && modes?.contains("location") == true
+    }
+
+    var canUseBackgroundLocation: Bool {
+        Self.permitsBackgroundLocation(
+            requested: configuration.allowsBackgroundLocation,
+            modes: Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
+        )
+    }
+
     var isCollecting = false
     var isLocationDenied = false
     var sensorStreamsRunning = false
@@ -469,7 +481,7 @@ final class AppleSensorCollector: NSObject, @preconcurrency CLLocationManagerDel
         isLocationDenied = false
         applyLocationPolicy(isMoving: false)
         locationManager.allowsBackgroundLocationUpdates =
-            configuration.allowsBackgroundLocation
+            canUseBackgroundLocation
             && locationManager.authorizationStatus == .authorizedAlways
         updateBackgroundWakeMonitoring()
         restartSamplingTask()
@@ -480,7 +492,7 @@ final class AppleSensorCollector: NSObject, @preconcurrency CLLocationManagerDel
     /// 예약된 간격 기록이 포그라운드에서만 동작한다.
     func updateBackgroundWakeMonitoring() {
         guard isCollecting,
-              configuration.allowsBackgroundLocation,
+              canUseBackgroundLocation,
               locationManager.authorizationStatus == .authorizedAlways else {
             locationManager.stopMonitoringSignificantLocationChanges()
             locationManager.stopMonitoringVisits()
@@ -617,7 +629,7 @@ final class AppleSensorCollector: NSObject, @preconcurrency CLLocationManagerDel
         UIDevice.current.isBatteryMonitoringEnabled = true
         refreshConnectedWiFiIfNeeded(force: true)
         locationManager.allowsBackgroundLocationUpdates =
-            configuration.allowsBackgroundLocation
+            canUseBackgroundLocation
             && locationManager.authorizationStatus == .authorizedAlways
         locationManager.showsBackgroundLocationIndicator =
             locationManager.allowsBackgroundLocationUpdates

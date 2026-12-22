@@ -976,9 +976,8 @@ extension MapHomeView {
             routeDocumentProjectionGate.deferRefresh(preparingReadings: true)
             return
         }
-        if restoredCachedRoutes,
-           selectedTimelineMinute == nil,
-           !isDayPlaybackRunning {
+        if restoredCachedRoutes, selectedTimelineMinute == nil, !isDayPlaybackRunning {
+            fitHistoryRouteIfReady()
             // 선을 복원해도 재생용 시간순 위치 배열은 별도로 준비해야 한다.
             prepareRouteProjectionReadings()
             focusMapIfNeeded()

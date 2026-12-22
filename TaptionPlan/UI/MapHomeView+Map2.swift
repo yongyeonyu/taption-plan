@@ -159,6 +159,7 @@ extension MapHomeView {
         timeSidebarVisibleDurationMinutes = MapHomeTimeSidebarMath.fullDayMinutes
         zoomResetToken += 1
         hasAppliedInitialMapFocus = false
+        hasFittedHistoryRoute = false
         routeDocumentProjectionGate.reset()
         mapRenderCache.invalidateRouteData()
     }

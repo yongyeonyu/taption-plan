@@ -192,7 +192,7 @@ struct MapHomeCategoryAddSheet: View {
 }
 
 struct MapHomeSecuritySheet: View {
-    @Environment(\.dismiss) private var dismiss
+    @Binding var isPresented: Bool
     @Bindable var model: AppModel
     let language: MapHomeLanguage
     @State private var pin = ""
@@ -212,8 +212,6 @@ struct MapHomeSecuritySheet: View {
     @FocusState private var focusedField: PINField?
 
     private enum PINField { case pin, confirmation, backup, restore }
-    /// 등록된 비밀번호는 다시 보여줄 수 없으므로, 등록돼 있으면 빈 칸 대신 점 6개로 표시한다.
-    private var registeredPINDots: String { String(repeating: "●", count: securityPINDigits) }
 
     private var security: PlanSecurityStatus { model.securityStatus }
     private var hasPIN: Bool { security.hasPIN }
@@ -283,22 +281,24 @@ struct MapHomeSecuritySheet: View {
                         .foregroundStyle(Color.tpSecondary)
                     }
                     Spacer()
-                    Button(language.text("닫기", "Close")) { dismiss() }
-                        .font(.tp(14, .medium))
+                    Button {
+                        focusedField = nil
+                        isPresented = false
+                    } label: {
+                        Text(language.text("닫기", "Close"))
+                            .font(.tp(14, .medium))
+                            .frame(minWidth: 48, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("security.close")
                 }
 
                 card(language.text("포스트호그 로그 업로드", "PostHog Log Upload")) { postHogUploadCard }
 
                 card(language.text("\(PlanPINVerifier.currentDigits)자리 비밀번호", "\(PlanPINVerifier.currentDigits)-digit password")) {
-                    SecureField(hasPIN ? registeredPINDots : language.text("비밀번호", "Password"), text: $pin)
-                        .keyboardType(.numberPad)
-                        .textContentType(.newPassword)
-                        .focused($focusedField, equals: .pin)
+                    pinInput(hasPIN ? language.text("새 비밀번호", "New password") : language.text("비밀번호", "Password"), text: $pin, field: .pin)
                         .onChange(of: pin) { _, value in pin = numericPIN(value) }
-                    SecureField(hasPIN ? registeredPINDots : language.text("비밀번호 확인", "Confirm password"), text: $confirmation)
-                        .keyboardType(.numberPad)
-                        .textContentType(.newPassword)
-                        .focused($focusedField, equals: .confirmation)
+                    pinInput(hasPIN ? language.text("새 비밀번호 확인", "Confirm new password") : language.text("비밀번호 확인", "Confirm password"), text: $confirmation, field: .confirmation)
                         .onChange(of: confirmation) { _, value in confirmation = numericPIN(value) }
                     Button(language.text("비밀번호 저장", "Save password")) {
                         savePIN()
@@ -363,6 +363,8 @@ struct MapHomeSecuritySheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.tpSurface)
+        .environment(\.colorScheme, TaptionUITheme.current.colorScheme)
+        .preferredColorScheme(TaptionUITheme.current.colorScheme)
         .task { await model.refreshBackupListings(password: listingPassword) }
         .task(id: hasDownloadingBackups) {
             guard hasDownloadingBackups else { return }
@@ -380,14 +382,15 @@ struct MapHomeSecuritySheet: View {
             isPresented: Binding(
                 get: { restoreTarget != nil },
                 set: { if !$0 { restoreTarget = nil } }
-            )
-        ) {
-            Button(language.text("취소", "Cancel"), role: .cancel) { restoreTarget = nil }
-            Button(language.text("불러오기", "Restore")) { restoreConfirmed() }
-        } message: {
+            ),
+            presenting: restoreTarget
+        ) { target in
+            Button(language.text("취소", "Cancel"), role: .cancel) {}
+            Button(language.text("불러오기", "Restore")) { restoreConfirmed(target) }
+        } message: { target in
             Text(language.text(
-                "\(restoreTarget.map(title(of:)) ?? "")의 백업을 이 기기로 가져옵니다. 이 기기에 더 새로운 기록이 있으면 그대로 유지됩니다. 위 입력란의 비밀번호는 그 백업을 만들 때 쓴 비밀번호여야 합니다.",
-                "Brings the backup for \(restoreTarget.map(title(of:)) ?? "") onto this device. Newer records already on this device are kept. The password above must be the one used when that backup was made."
+                "\(title(of: target))의 백업을 이 기기로 가져옵니다. 이 기기에 더 새로운 기록이 있으면 그대로 유지됩니다. 위 입력란의 비밀번호는 그 백업을 만들 때 쓴 비밀번호여야 합니다.",
+                "Brings the backup for \(title(of: target)) onto this device. Newer records already on this device are kept. The password above must be the one used when that backup was made."
             ))
         }
         .alert(
@@ -409,10 +412,7 @@ struct MapHomeSecuritySheet: View {
     private var backupCard: some View {
         card(language.text("iCloud 백업", "iCloud Backup")) {
             if needsPasswordEntry {
-                SecureField(language.text("비밀번호", "Password"), text: $backupPassword)
-                    .keyboardType(.numberPad)
-                    .focused($focusedField, equals: .backup)
-                    .textContentType(.password)
+                pinInput(language.text("비밀번호", "Password"), text: $backupPassword, field: .backup)
                     .onChange(of: backupPassword) { _, value in
                         backupPassword = numericPIN(value)
                         let shown = backupPassword.count == securityPINDigits ? backupPassword : nil
@@ -485,10 +485,7 @@ struct MapHomeSecuritySheet: View {
     private var restoreCard: some View {
         card(language.text("백업 목록과 복원", "Backups and restore")) {
             if showsRestorePasswordField {
-                SecureField(language.text("백업 비밀번호", "Backup password"), text: $restorePassword)
-                    .keyboardType(.numberPad)
-                    .focused($focusedField, equals: .restore)
-                    .textContentType(.password)
+                pinInput(language.text("백업 비밀번호", "Backup password"), text: $restorePassword, field: .restore)
                     .onChange(of: restorePassword) { _, value in
                         if feedbackArea == .restore { message = nil }
                         let digits = numericPIN(value)
@@ -614,6 +611,25 @@ struct MapHomeSecuritySheet: View {
 
     // MARK: 동작
 
+    private func pinInput(_ label: String, text: Binding<String>, field: PINField) -> some View {
+        SecureField(label, text: text, prompt: Text(label).foregroundColor(.tpSecondary))
+            .foregroundStyle(Color.tpInk)
+            .tint(Color.tpReferenceBlue)
+            .keyboardType(.numberPad)
+            .textContentType(field == .pin || field == .confirmation ? .newPassword : .password)
+            .focused($focusedField, equals: field)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .overlay {
+                RoundedRectangle(cornerRadius: TaptionCorner.medium)
+                    .strokeBorder(focusedField == field ? Color.tpReferenceBlue : Color.tpSecondary.opacity(0.45))
+                    .allowsHitTesting(false)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { focusedField = field }
+            .accessibilityIdentifier("security.\(field)")
+    }
+
     private func numericPIN(_ value: String) -> String {
         String(value.filter(\.isNumber).prefix(PlanPINVerifier.currentDigits))
     }
@@ -667,8 +683,7 @@ struct MapHomeSecuritySheet: View {
         Task { await model.offloadLocalMonths(password: password) }
     }
 
-    private func restoreConfirmed() {
-        guard let target = restoreTarget else { return }
+    private func restoreConfirmed(_ target: PlanBackupListingRow) {
         restoreTarget = nil
         guard let password = listingPassword else { return }
         Task { await model.restoreBackup(target.scope, password: password) }

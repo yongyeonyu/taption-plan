@@ -404,7 +404,7 @@ extension MapHomeView {
         }
         .sheet(isPresented: $isCalendarConnectPresented) { MapHomeCalendarConnectSheet(model: model, language: language) }
         .sheet(isPresented: $isDataProtectionPresented) {
-            MapHomeSecuritySheet(model: model, language: language)
+            MapHomeSecuritySheet(isPresented: $isDataProtectionPresented, model: model, language: language)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .planScreen(.data_protection)

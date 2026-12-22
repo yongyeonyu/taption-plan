@@ -9,6 +9,35 @@ final class TaptionPlanSmokeUITests: XCTestCase {
 
     #if targetEnvironment(simulator)
     @MainActor
+    func testSecurityCloseAndReopen() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-securityPreview", "-AppleLanguages", "(ko)"]
+        app.launchWithoutPrompts()
+        let close = app.buttons["security.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 20))
+        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        app.buttons["security.open"].tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSecurityPINInput() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-securityPreview", "-AppleLanguages", "(ko)"]
+        app.launchWithoutPrompts()
+        let pin = app.secureTextFields["security.pin"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 20))
+        if !pin.isHittable { app.swipeUp() }
+        pin.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keys["1"].exists)
+        app.keys["1"].tap()
+        XCTAssertTrue(UITestWait.until(4) { (pin.value as? String)?.count == 1 })
+    }
+
+    @MainActor
     func testSeasonPackActualArtworkAndAudio() {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         let cases = [

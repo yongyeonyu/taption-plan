@@ -149,6 +149,9 @@ final class MapHomeDictation {
     /// 이전 인식 작업이 늦게 보낸 결과를 버린다.
     private var taskToken = 0
     private var taskStartedAt: TimeInterval = 0
+    private var receivedBuffer = false
+    private var receivedSignal = false
+    var onRecognitionFailure: ((String) -> Void)?
     private var interruptionObserver: NSObjectProtocol?
     private var liveRequest: SFSpeechAudioBufferRecognitionRequest?
     private var liveTask: SFSpeechRecognitionTask?
@@ -158,10 +161,10 @@ final class MapHomeDictation {
 
     /// 음성 스레드에서 도는 결과 블록은 메인 액터 밖에서 만든다(메인 액터로 만들면 충돌한다).
     private nonisolated static func resultBlock(
-        _ deliver: @escaping @Sendable (String?, Bool) -> Void
+        _ deliver: @escaping @Sendable (String?, Bool, Int?) -> Void
     ) -> (SFSpeechRecognitionResult?, Error?) -> Void {
         { result, error in
-            deliver(result?.bestTranscription.formattedString, (result?.isFinal ?? false) || error != nil)
+            deliver(result?.bestTranscription.formattedString, result?.isFinal == true, error.map { ($0 as NSError).code })
         }
     }
 
@@ -222,8 +225,10 @@ final class MapHomeDictation {
         level: @escaping @Sendable (Double) -> Void
     ) -> AVAudioNodeTapBlock {
         { buffer, _ in
-            requestBox.append(buffer)
-            try? file.write(from: buffer)
+            defer {
+                requestBox.append(buffer)
+                try? file.write(from: buffer)
+            }
             guard let data = buffer.floatChannelData?[0] else { return }
             let count = Int(buffer.frameLength)
             guard count > 0 else { return }
@@ -274,14 +279,30 @@ final class MapHomeDictation {
         }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .default, options: [.duckOthers, .defaultToSpeaker])
+            try session.setCategory(.record, mode: .measurement)
             try session.setActive(true)
+            guard !AVAudioApplication.shared.isInputMuted else {
+                deactivateRecordingSession()
+                errorMessage = "앱의 마이크 입력이 음소거되어 있습니다. 음소거를 해제하고 다시 말해 주세요."
+                return
+            }
+            #if DEBUG
+            TaptionDiagnosticsLog.record(session.currentRoute.inputs.contains { $0.portType == .builtInMic }
+                ? "voice_builtin_input" : "voice_other_input")
+            #endif
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("memo-voice-\(UUID().uuidString).m4a")
             let engine = AVAudioEngine()
             self.engine = engine
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                deactivateRecordingSession()
+                errorMessage = "마이크 입력 장치가 없습니다. 미러링을 끄고 다시 시도해 주세요."
+                return
+            }
+            receivedBuffer = false
+            receivedSignal = false
             let file = try AVAudioFile(forWriting: url, settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
                 AVSampleRateKey: format.sampleRate,
@@ -295,7 +316,22 @@ final class MapHomeDictation {
                 file: file,
                 samples: sampleBox,
                 level: { [weak self] value in
-                    Task { @MainActor [weak self] in self?.level = value }
+                    Task { @MainActor [weak self] in
+                        guard let self, self.isListening else { return }
+                        #if DEBUG
+                        if !self.receivedBuffer {
+                            self.receivedBuffer = true
+                            TaptionDiagnosticsLog.record("voice_first_buffer")
+                        }
+                        #endif
+                        self.level = value
+                        if !self.receivedSignal, value > 0.05 {
+                            self.receivedSignal = true
+                            #if DEBUG
+                            TaptionDiagnosticsLog.record("voice_signal_detected")
+                            #endif
+                        }
+                    }
                 }
             ))
             engine.prepare()
@@ -332,7 +368,15 @@ final class MapHomeDictation {
             engine = nil
             file = nil
             liveRequest = nil
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            deactivateRecordingSession()
+        }
+    }
+
+    private func deactivateRecordingSession() {
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            TaptionDiagnosticsLog.record("voice_session_deactivation_failed")
         }
     }
 
@@ -347,15 +391,41 @@ final class MapHomeDictation {
         taskToken &+= 1
         let token = taskToken
         taskStartedAt = ProcessInfo.processInfo.systemUptime
-        liveTask = recognizer.recognitionTask(with: request, resultHandler: Self.resultBlock { [weak self] text, finished in
+        liveTask = recognizer.recognitionTask(with: request, resultHandler: Self.resultBlock { [weak self] text, finished, failed in
             Task { @MainActor [weak self] in
                 guard let self, token == self.taskToken else { return }
+                if let failed, !finished {
+                    #if DEBUG
+                    TaptionDiagnosticsLog.record("voice_recognizer_code_\(failed)")
+                    #endif
+                    self.handleRecognitionFailure()
+                    return
+                }
                 self.receive(text ?? "", finished: finished)
             }
         })
     }
 
-    private func receive(_ text: String, finished: Bool) {
+    // 인식기가 종료된 뒤 녹음만 남지 않게 한다. 미완성 문장은 자동 전송하지 않는다.
+    func handleRecognitionFailure() {
+        taskToken &+= 1
+        liveTask = nil
+        isTranscribing = false
+        let partial = collected.text
+        collected = MapHomeDictationTranscript()
+        stop()
+        let message = receivedSignal
+            ? "소리는 들어왔지만 음성을 인식하지 못했습니다. 마이크를 눌러 다시 말해 주세요."
+            : "마이크에서 소리가 감지되지 않았습니다. 미러링을 끄고 iPhone에서 다시 말해 주세요."
+        errorMessage = message
+        if !partial.isEmpty { onPartial?(partial) }
+        onRecognitionFailure?(message)
+        #if DEBUG
+        TaptionDiagnosticsLog.record("voice_recognition_failed")
+        #endif
+    }
+
+    func receive(_ text: String, finished: Bool) {
         collected.receive(text)
         let full = collected.text
         guard finished else {
@@ -366,11 +436,22 @@ final class MapHomeDictation {
             return
         }
         liveTask = nil
+        if full.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            handleRecognitionFailure()
+            return
+        }
         if isListening {
             // 녹음 중에 인식만 끝났다(긴 침묵 등). 확정한 글자 뒤로 이어서 다시 인식한다. 바로 또 끝나면 되풀이하지 않는다.
             collected.commitSegment()
             if !full.isEmpty { onPartial?(full) }
-            if ProcessInfo.processInfo.systemUptime - taskStartedAt >= 1 { startRecognitionTask() }
+            if ProcessInfo.processInfo.systemUptime - taskStartedAt >= 1 {
+                startRecognitionTask()
+            } else {
+                stop()
+                transcript = full
+                collected = MapHomeDictationTranscript()
+                onTranscribed?(full)
+            }
             return
         }
         isTranscribing = false
@@ -421,7 +502,7 @@ final class MapHomeDictation {
         file = nil
         liveRequest = nil
         requestBox = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        deactivateRecordingSession()
         if let url = recordedURL { onRecorded?(url) }
         finishCohere()
     }

@@ -116,11 +116,41 @@ extension MapHomeView {
         return TimeSpan(start: start, end: end)
     }
 
+    /// 과거 날짜의 선은 원본 조회보다 늦게 준비된다. 사용자가 옮긴 지도는 유지한다.
+    func fitHistoryRouteIfReady() {
+        let calendar = Calendar.autoupdatingCurrent
+        guard !hasFittedHistoryRoute, !dayDataIsPreview,
+              model.selectedDate < calendar.startOfDay(for: .now),
+              routeReadingsLoadState.isLoaded(for: model.selectedDate),
+              selectedTimelineMinute == nil, !isTimelineInteractionActive,
+              !userTrackingMode.keepsCameraLocked,
+              MapHomePlaybackCameraPolicy.allowsAutomaticFit(
+                  isPlaybackRunning: isDayPlaybackRunning, hasUserAdjustedMap: hasUserAdjustedMap
+              ) else { return }
+        guard !selectedTimelineRouteOverlays.isEmpty || historySampleRegion != nil,
+              let region = mapRouteFitRegion else { return }
+        hasFittedHistoryRoute = true
+        hasAppliedInitialMapFocus = true
+        setMapPosition(.region(region))
+    }
+
+    // 경로 재계산과 자동 배율 갱신 모두 같은 날짜의 관측 범위를 쓴다.
+    private var historySampleRegion: MKCoordinateRegion? {
+        let calendar = Calendar.autoupdatingCurrent
+        guard model.selectedDate < calendar.startOfDay(for: .now), !dayDataIsPreview,
+              let projection = routeProjection, projection.segments.isEmpty,
+              calendar.isDate(projection.selectedDate, inSameDayAs: model.selectedDate) else { return nil }
+        return MapHomeRouteFitMath.region(for: projection.samples.compactMap {
+            MapHomePlaybackLocation.drawableCoordinate($0.point)
+        })
+    }
+
     var mapRouteFitRegion: MKCoordinateRegion? {
         var coordinates = timelineRouteOverlays.flatMap(\.coordinates)
             + displayedExpectedRouteOverlays.flatMap(\.coordinates)
             + displayedWBSGeneratedRouteOverlays.flatMap(\.coordinates)
             + subwayRouteOverlays.flatMap(\.coordinates)
+        if coordinates.isEmpty, let historySampleRegion { return historySampleRegion }
         // 기록이 없는 날: 오늘은 지금 위치, 다른 날은 등록한 집(MAP1110A01).
         if coordinates.isEmpty,
            let fallback = Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate)

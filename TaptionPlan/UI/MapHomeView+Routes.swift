@@ -316,6 +316,24 @@ extension MapHomeView {
             preloadedDayData: completed,
             cachedMapDay: cachedMapDay
         )
+        #if DEBUG
+        if Bundle.main.bundleIdentifier == "com.taption.plan.querycheck",
+           ProcessInfo.processInfo.arguments.contains("-checkRestoredDay"),
+           !Task.isCancelled, Calendar.current.isDate(date, inSameDayAs: model.selectedDate) {
+            let data = [
+                "durationMS": Int((ProcessInfo.processInfo.systemUptime - loadStartedAt) * 1000),
+                "overlays": selectedTimelineRouteOverlays.count,
+                "appleSegments": appleActualRoutes.count,
+                "samples": completed.readings.count
+            ]
+            let file = URL.cachesDirectory.appendingPathComponent("RouteCheck-" + UUID().uuidString + ".json")
+            do {
+                try JSONEncoder().encode(data).write(to: file, options: .atomic)
+            } catch {
+                TaptionDiagnosticsLog.record("route_check_write_failed")
+            }
+        }
+        #endif
         #if DEBUG && targetEnvironment(simulator)
         if MapHomePerfBench.isRequested {
             MapHomePerfBench.emit("date_load_phases", [

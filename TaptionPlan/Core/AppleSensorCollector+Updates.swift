@@ -169,7 +169,7 @@ extension AppleSensorCollector {
         batch: [CLLocation]
     ) {
         guard isCollecting,
-              configuration.allowsBackgroundLocation,
+              canUseBackgroundLocation,
               TrackingSessionPolicy.allowsAutomaticTracking(
                 interval: configuration.minimumEmissionInterval
               ),
@@ -294,7 +294,7 @@ extension AppleSensorCollector {
         if permissionState() == .authorized {
             isLocationDenied = false
             manager.allowsBackgroundLocationUpdates =
-                configuration.allowsBackgroundLocation
+                canUseBackgroundLocation
                 && manager.authorizationStatus == .authorizedAlways
             updateBackgroundWakeMonitoring()
             if sensorStreamsRunning {

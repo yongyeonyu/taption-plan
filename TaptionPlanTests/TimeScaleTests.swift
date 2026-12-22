@@ -5182,6 +5182,13 @@ final class MapHomeSubwayRouteCacheTests: XCTestCase {
 
 @MainActor
 final class MapHomeStartupCameraTests: XCTestCase {
+    func testBackgroundLocationRequiresDeclaredModeAndRequest() {
+        XCTAssertFalse(AppleSensorCollector.permitsBackgroundLocation(requested: true, modes: nil))
+        XCTAssertFalse(AppleSensorCollector.permitsBackgroundLocation(requested: true, modes: ["fetch"]))
+        XCTAssertFalse(AppleSensorCollector.permitsBackgroundLocation(requested: false, modes: ["location"]))
+        XCTAssertTrue(AppleSensorCollector.permitsBackgroundLocation(requested: true, modes: ["fetch", "location"]))
+    }
+
     private let center = CLLocationCoordinate2D(latitude: 37.55, longitude: 126.95)
 
     private func map(revision: Int = 1, position: MapCameraPosition? = nil,

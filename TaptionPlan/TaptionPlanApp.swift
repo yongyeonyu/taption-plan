@@ -82,6 +82,13 @@ struct TaptionPlanApp: App {
             #if DEBUG
             if Self.hostsUnitTests {
                 Color.clear
+            } else if Bundle.main.bundleIdentifier == "com.taption.plan.querycheck",
+                      ProcessInfo.processInfo.arguments.contains("-checkPlanReadiness") {
+                PlanReadinessView()
+            } else if Bundle.main.bundleIdentifier == "com.taption.plan.querycheck",
+                      ProcessInfo.processInfo.arguments.contains("-checkRestoredDay") {
+                TaptionFontRoot { RestoredDayCheck() }
+                    .preferredColorScheme(TaptionUITheme.current.colorScheme)
             } else if Self.isSeasonLocalPreview {
                 #if targetEnvironment(simulator)
                 SeasonPackLocalPreview()
@@ -181,6 +188,7 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-ledgerPreview") {
                 // 가계부 화면 모양 확인용(DSN1201A01, Debug 전용). 이 시뮬레이터의 시험용 장부를 그대로 보여 준다.
                 TaptionFontRoot { LedgerSheet(language: .korean) }
+                    .preferredColorScheme(TaptionUITheme.current.colorScheme)
             } else if ProcessInfo.processInfo.arguments.contains("-planTablePreview") {
                 // 여행 계획표 모양 확인용(DSN1201A03, Debug 전용). 지어낸 하루를 보인다.
                 TaptionFontRoot { TravelPlanTablePreviewHost() }
@@ -253,7 +261,7 @@ struct TaptionPlanApp: App {
                 TaptionFontRoot { MapHomeStickerEditorSheet(model: AppModel(), target: .newMemo(UUID()), language: .korean) }
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
-                TaptionFontRoot { MapHomeSecuritySheet(model: AppModel(), language: .korean) }
+                TaptionFontRoot { SecurityPreviewHost() }
             } else if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview") {
                 // AI 연결 화면 모양 확인용(AIS1111A01, Debug 전용).
                 TaptionFontRoot {
@@ -773,6 +781,109 @@ private struct LedgerRetryPreview: View {
                     status = "한 건 복구 확인"
                 }
             } catch { status = "복구 실패" }
+        }
+    }
+}
+#endif
+
+#if DEBUG
+import AVFoundation
+import Speech
+
+private func requestedRouteDay(_ arguments: [String]) -> Date? {
+    guard let index = arguments.firstIndex(of: "-routeDay"), arguments.indices.contains(index + 1) else { return nil }
+    return try? Date.ISO8601FormatStyle().parse(arguments[index + 1])
+}
+
+private struct RestoredDayCheck: View {
+    @State private var access = TaptionProAccessController(readsTrialRecordNow: false)
+    @State private var model = AppModel()
+    @State private var ready = false
+    private let args = ProcessInfo.processInfo.arguments
+    var body: some View {
+        Group {
+            if ready && !model.isAppLocked {
+                if args.contains("-checkVoice") {
+                    MapHomeAIMiniChat(model: model, language: .korean, onWriteMemo: {})
+                } else {
+                    MapHomeView(model: model, proAccess: access)
+                }
+            } else {
+                ProgressView().task {
+                    await model.bootstrapLocalSnapshot()
+                    guard model.hasLoadedFullSnapshot, !model.isAppLocked else { return }
+                    if let day = requestedRouteDay(args) {
+                        model.selectedDate = day
+                    }
+                    ready = true
+                }
+            }
+        }
+    }
+}
+
+private struct SecurityPreviewHost: View {
+    @State private var model = AppModel()
+
+    @State private var presented = true
+    @State private var height: PresentationDetent = .large
+
+    var body: some View {
+        Button("데이터 보호 열기") { presented = true }
+            .accessibilityIdentifier("security.open")
+            .sheet(isPresented: $presented) {
+                MapHomeSecuritySheet(isPresented: $presented, model: model, language: .korean)
+                    .presentationDetents([.medium, .large], selection: $height)
+                    .presentationDragIndicator(.visible)
+            }
+            .task { await model.bootstrapLocalSnapshot() }
+    }
+}
+
+private struct PlanReadinessView: View {
+    @State private var status = "검증 준비 중"
+    var body: some View {
+        Text(status).padding().task {
+            let mic = AVAudioApplication.shared.recordPermission
+            let speech = SFSpeechRecognizer.authorizationStatus()
+            let book = LedgerBook.shared
+            await book.load()
+            let args = ProcessInfo.processInfo.arguments
+            let ready = book.isLoaded && book.unreadable[LedgerBook.entryKind] == nil
+            let files = try? await TaptionLocalFolderBackupDestination(directory: .documentsDirectory).list()
+            let keys = await TripRelay.scopedKeys()
+            let active = keys.map { MapHomeAIMiniChat.connections(from: $0, now: .now, name: { _ in nil }).count }
+            var result = [
+                "ledgerReadable": ready,
+                "hasExpenses": ready && book.entries.contains { $0.kind == .expense && $0.canceledAt == nil && $0.transfer == nil },
+                "backupsReadable": files != nil,
+                "hasBackup": files?.isEmpty == false,
+                "micGranted": mic == .granted, "micNotAsked": mic == .undetermined,
+                "speechGranted": speech == .authorized, "speechNotAsked": speech == .notDetermined,
+                "aiRegistered": AssistantRegistration.Environment.live.secrets.read(.master) != nil,
+                "aiListReceived": active != nil, "aiWritable": (active ?? 0) > 0
+            ]
+            if let date = requestedRouteDay(args),
+               let range = Calendar.current.dateInterval(of: .day, for: date) {
+                do {
+                    let store = try TaptionStoreV2.applicationSupport()
+                    let readings = try await store.readings(from: range.start, to: range.end)
+                    let points = readings.filter { $0.locationFixQuality != .approximate }.compactMap(\.point)
+                    result["dayReadable"] = true
+                    result["hasReadings"] = !readings.isEmpty
+                    result["hasLocation"] = readings.contains { $0.point != nil }
+                    result["hasDistinctFixes"] = points.first.map { first in
+                        points.contains { $0.latitude != first.latitude || $0.longitude != first.longitude }
+                    } ?? false
+                } catch {
+                    result["dayReadable"] = false
+                }
+            }
+            do {
+                let url = URL.cachesDirectory.appendingPathComponent("PlanReadiness-" + UUID().uuidString + ".json")
+                try JSONEncoder().encode(result).write(to: url, options: .atomic)
+                status = "검증 준비 상태 확인 완료"
+            } catch { status = "검증 상태 저장 실패" }
         }
     }
 }

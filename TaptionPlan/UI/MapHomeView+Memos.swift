@@ -954,6 +954,29 @@ extension MapHomeView {
             mapRenderCache.invalidateRouteData()
             routeProjection = next
             timelineRouteOverlays = overlays
+            fitHistoryRouteIfReady()
+            #if DEBUG
+            if Bundle.main.bundleIdentifier == "com.taption.plan.querycheck",
+               ProcessInfo.processInfo.arguments.contains("-checkRestoredDay"), !isDayPlaybackRunning {
+                let index = RouteTimelineDataEngine.CoordinateIndex(
+                    readings: readings, includesApproximateLocations: true, filtersSparseConnections: true
+                )
+                let pairs = zip(next.samples, next.samples.dropFirst()).filter {
+                    $0.point.latitude != $1.point.latitude || $0.point.longitude != $1.point.longitude
+                }
+                let continuous = pairs.filter { index.isContinuous(from: $0.timestamp, to: $1.timestamp) }
+                let metrics = ["overlays": overlays.count, "display": readings.count,
+                               "samples": next.samples.count, "segments": next.segments.count,
+                               "distinctPairs": pairs.count, "continuous": continuous.count,
+                               "fitted": hasFittedHistoryRoute ? 1 : 0, "projectionMS": Int(routeProjectionLastMS)]
+                let file = URL.cachesDirectory.appendingPathComponent("ProjectionCheck-" + UUID().uuidString + ".json")
+                do {
+                    try JSONEncoder().encode(metrics).write(to: file, options: .atomic)
+                } catch {
+                    TaptionDiagnosticsLog.record("projection_check_write_failed")
+                }
+            }
+            #endif
             routeProjectionApplied += 1
             if routeProjectionDirty, isDayPlaybackRunning {
                 routeProjectionDirty = false

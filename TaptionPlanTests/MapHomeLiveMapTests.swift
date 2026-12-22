@@ -7,6 +7,32 @@ import XCTest
 
 /// MAP1019C01: 날씨 상태·집 날씨 아이콘·경로 속도 그라데이션·실시간 자동 줌·GPS 로그.
 final class MapHomeLiveMapTests: XCTestCase {
+    @MainActor
+    func testDictationFailureClearsBusyStateWithoutSending() {
+        let dictation = MapHomeDictation()
+        dictation.isTranscribing = true
+        var failure: String?
+        dictation.onRecognitionFailure = { failure = $0 }
+        dictation.onTranscribed = { _ in XCTFail("실패한 입력을 전송하면 안 된다") }
+        dictation.handleRecognitionFailure()
+        XCTAssertFalse(dictation.isListening)
+        XCTAssertFalse(dictation.isTranscribing)
+        XCTAssertNotNil(failure)
+        XCTAssertEqual(failure, dictation.errorMessage)
+    }
+
+    @MainActor
+    func testDictationEmptyFinalAfterStopReportsFailure() {
+        let dictation = MapHomeDictation()
+        dictation.isTranscribing = true
+        var failures = 0
+        dictation.onRecognitionFailure = { _ in failures += 1 }
+        dictation.onTranscribed = { _ in XCTFail("빈 결과를 보내면 안 된다") }
+        dictation.receive("  ", finished: true)
+        XCTAssertEqual(failures, 1)
+        XCTAssertFalse(dictation.isTranscribing)
+    }
+
     // MARK: - Past weather split (WTH1101A01)
 
     func testWeatherSpanCrossingNowSplitsIntoPastAndRemainingParts() {

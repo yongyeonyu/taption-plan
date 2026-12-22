@@ -123,6 +123,18 @@ extension MapHomeView {
         VStack(alignment: .leading, spacing: 6) {
             // 하루 요약 띠는 왼쪽 위 할 일 판으로 옮겼다(HOM1212A01).
             if browsablePhotos.isEmpty {
+                if let route = routeProjection, hasFittedHistoryRoute, !dayDataIsPreview,
+                   selectedTimelineMinute == nil, !route.samples.isEmpty, route.segments.isEmpty,
+                   selectedTimelineRouteOverlays.isEmpty, expectedRouteOverlays.isEmpty,
+                   Calendar.current.isDate(route.selectedDate, inSameDayAs: model.selectedDate) {
+                    Text(language.text("이어지는 이동 구간이 없어요", "No continuous route"))
+                        .font(.tp(12, .medium))
+                        .foregroundStyle(Color.tpInk)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(Color.tpSurface, in: Capsule())
+                        .padding(.bottom, 44)
+                        .allowsHitTesting(false)
+                }
                 MapHomeStatusBand(
                     language: language,
                     dayKey: MapHomeStatusBandPolicy.dayKey(model.selectedDate),
