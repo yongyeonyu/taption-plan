@@ -730,11 +730,17 @@ final class AppModel {
             self.backupService = PlanBackupEngineAdapter(engine: backupEngine)
         } else if repository == nil, let store = try? TaptionStoreV2.applicationSupport() {
             self.bubbleBackup = AssistantBubbleBackup(store: store, file: AssistantBubbleStore.url)
+            var destination: any TaptionBackupDestination = TaptionICloudDriveBackupDestination()
+            #if DEBUG
+            if Bundle.main.bundleIdentifier == "com.taption.plan.querycheck" {
+                destination = QueryBackupCopies()
+            }
+            #endif
             self.backupService = PlanBackupEngineAdapter(
                 engine: TaptionBackupEngine(
                     store: store,
                     memoStore: try? TaptionStoreV2.applicationSupportMemos(),
-                    destination: TaptionICloudDriveBackupDestination()
+                    destination: destination
                 ))
         } else {
             self.backupService = nil
@@ -1053,3 +1059,19 @@ final class AppModel {
 
     #endif
 }
+
+#if DEBUG
+/// 별도 검증 앱의 파일 공유 폴더에 사용자가 직접 복사한 백업만 읽는다.
+private struct QueryBackupCopies: TaptionBackupDestination {
+    let folder = TaptionLocalFolderBackupDestination(directory: URL.documentsDirectory)
+    func list() async throws -> [TaptionBackupFileInfo] { try await folder.list() }
+    func fetch(name: String) async throws -> URL {
+        guard name == (name as NSString).lastPathComponent, name.hasSuffix(".taptionbackup") else {
+            throw CocoaError(.fileReadInvalidFileName)
+        }
+        return try await folder.fetch(name: name)
+    }
+    func replace(name: String, with localFile: URL) async throws { throw CocoaError(.fileWriteNoPermission) }
+    func remove(name: String) async throws { throw CocoaError(.fileWriteNoPermission) }
+}
+#endif

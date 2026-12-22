@@ -17,8 +17,9 @@ struct MiniChatLookup: Sendable {
         let horizon: Horizon
         let days: Int
     }
+    var analysis: MiniSpendingAnalysis?
     var forecast: Forecast?
-    var canContinue: Bool { forecast == nil && review == nil && memoDates == nil && threshold == nil && !compareYesterday }
+    var canContinue: Bool { analysis == nil && forecast == nil && review == nil && memoDates == nil && threshold == nil && !compareYesterday }
 
     static func parse(_ text: String, previous: AssistantRecordQuery? = nil, now: Date, calendar: Calendar) -> Self? {
         var s = Engine.LocalQuestion.compact(text)
@@ -52,6 +53,9 @@ struct MiniChatLookup: Sendable {
             query.from = Engine.dayText(start, calendar)
             query.to = Engine.dayText(end, calendar)
             return Self(query: query, forecast: Forecast(horizon: horizon, days: days))
+        }
+        if let analysis = MiniSpendingAnalysis.parse(s, now: now, calendar: calendar) {
+            return Self(query: analysis.query, analysis: analysis)
         }
         if var query = previous {
             for prefix in ["그러면", "그럼"] where s.hasPrefix(prefix) { s.removeFirst(prefix.count); break }

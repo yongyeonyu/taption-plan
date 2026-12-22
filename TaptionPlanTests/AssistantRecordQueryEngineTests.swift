@@ -915,3 +915,24 @@ extension AssistantRecordQueryEngineTests {
         }
     }
 }
+
+extension AssistantRecordQueryEngineTests {
+    func testEightLocalAnalysesAndSparseHistory() async throws {
+        var data = AssistantRecordQueryEngine.Sources()
+        data.ledger = [2, 9, 16].map { LedgerEntry(occurredAt: at(11, $0), amount: 1000, category: .food, title: "가상 반복") }
+        data.ledger.append(LedgerEntry(occurredAt: at(11, 22), amount: 18000, category: .food, title: "가상 식사"))
+        data.ledger.append(LedgerEntry(occurredAt: at(10, 30), amount: 3000, category: .food, title: "가상 식사"))
+        data.ledger.append(LedgerEntry(occurredAt: now, amount: 90000, category: .food, title: "오늘 제외"))
+        for (tail, expected) in [("지출 이상한 날 찾아줘","2,000원 초과 1일"), ("평소보다 많이 쓴 날은?","1,000원 초과 1일"),
+                                 ("정기 결제 추려줘","가상 반복 1,000원 × 3"), ("가장 아낄 수 있는 항목은?","가상 식사 18,000원"),
+                                 ("예산 추천해줘","18,900원"), ("얼마나 줄이면 좋을까","2,100원"),
+                                 ("주말 소비 패턴 분석해줘","주말 6일 평균 3,000원"), ("지출 증가 이유 알려줘","가상 식사 +15,000원")] {
+            let lookup = try XCTUnwrap(MiniChatLookup.parse("최근 21일 식비 기준으로 " + tail, now: now, calendar: calendar))
+            let analysis = try XCTUnwrap(lookup.analysis)
+            let line = await analysis.answer(data, now: now, calendar: calendar)
+            XCTAssertTrue(line.contains(expected), line)
+            let empty = await analysis.answer(.init(), now: now, calendar: calendar)
+            XCTAssertTrue(empty.contains("지출 기록이 없어요"), empty)
+        }
+    }
+}

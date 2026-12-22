@@ -151,7 +151,7 @@ enum MapHomeAIOnDevice {
         }
     }
 
-    static func movementSentence(_ movements: [Movement], movingSeconds: TimeInterval, yesterday: Bool, language: MapHomeLanguage) -> String {
+    static func movementSentence(_ movements: [Movement], movingSeconds: TimeInterval, yesterday: Bool, language: MapHomeLanguage, metric: LiveMovementIntent.Metric? = nil) -> String {
         let head = yesterday ? language.text("어제", "Yesterday") : language.text("오늘", "Today")
         let meters = movements.reduce(0) { $0 + $1.meters }
         guard meters > 0 || movingSeconds >= 60 else {
@@ -166,6 +166,7 @@ enum MapHomeAIOnDevice {
             let distance = AppRegion.current.distanceText(meters: meters)
             parts.append(language.text("이동 거리 \(distance)", "Distance \(distance)"))
         }
+        if metric == .distance, parts.count == 2 { parts.reverse() }
         let modes = movements.map { movement in
             let title = language.runtimeText(movement.mode.summaryKoreanTitle, movement.mode.summaryEnglishTitle)
             let distance = AppRegion.current.distanceText(meters: movement.meters)

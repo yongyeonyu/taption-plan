@@ -97,6 +97,8 @@ final class MapHomeAIOnDeviceTests: XCTestCase {
         XCTAssertEqual(movements.reduce(0) { $0 + $1.meters }, 23_700)
         let line = MapHomeAIOnDevice.movementSentence(movements, movingSeconds: 229 * 60, yesterday: true, language: .korean)
         XCTAssertTrue(line.hasPrefix("어제: 이동 시간 "), line)
+        let distance = MapHomeAIOnDevice.movementSentence(movements, movingSeconds: 229 * 60, yesterday: false, language: .korean, metric: .distance)
+        XCTAssertTrue(distance.hasPrefix("오늘: 이동 거리 "), distance)
         XCTAssertTrue(line.contains("49분"), line)
         XCTAssertTrue(line.contains(AppRegion.current.distanceText(meters: 23_700)), line)
         XCTAssertEqual(MapHomeAIOnDevice.movementSentence([], movingSeconds: 0, yesterday: false, language: .korean), "오늘 이동 기록이 아직 없어요.")
@@ -296,6 +298,9 @@ extension MapHomeAIOnDeviceTests {
         }
         if let place = E.visitKeyword(text) { return "visit." + place }
         if let lookup = MiniChatLookup.parse(text, previous: prior, now: now, calendar: calendar) {
+            if let a = lookup.analysis {
+                return "analysis.\(a.days).\(a.query.categoryID ?? a.query.keyword ?? "-").\(a.intent.rawValue)"
+            }
             if let f = lookup.forecast, lookup.query.aggregation == .avg {
                 return "analysis.\(f.days).\(lookup.query.categoryID ?? lookup.query.keyword ?? "-").\(f.horizon.rawValue)"
             }
@@ -312,7 +317,12 @@ extension MapHomeAIOnDeviceTests {
         guard let action = outcome(text) else { return "server" }
         switch action {
         case .propose: return "write." + AssistantRequestRoute.reason(for: text).rawValue
-        case .answer: return "summary"
+        case .answer:
+            if AssistantRequestRoute.asksDayMovement(text), let m = LiveMovementIntent.parse(text) {
+                return signature(.init(kind: .activity, metric: m.metric == .distance ? .distance : .minutes,
+                                       aggregation: .sum, relative: m.isYesterday ? .yesterday : .today))
+            }
+            return "summary"
         case .unsupported: return "unsupported"
         }
     }
@@ -337,11 +347,7 @@ extension MapHomeAIOnDeviceTests {
             let key = (prior.map(signature) ?? "") + ":" + text
             XCTAssertTrue(unique.insert(key).inserted, key)
             let actual = classified(text, prior: prior)
-            if section == "예측", expected != actual { XCTAssertEqual(actual, "clarify", text) }
-            if section == "장소이동", expected != actual {
-                XCTAssertTrue(AssistantRequestRoute.asksDayMovement(text), text)
-                XCTAssertEqual(actual, "summary", text)
-            }
+            XCTAssertEqual(actual, expected, text)
             totals[section, default: 0] += 1
             if expected == actual { correct[section, default: 0] += 1 }
             print("QA5ROW|\(section)|\(prior.map(signature) ?? "")|\(text)|\(expected)|\(actual)")
@@ -426,7 +432,10 @@ extension MapHomeAIOnDeviceTests {
                 for tail in ["월말 예상액 알려줘","다음 달 예상액 알려줘","일주일 예상액 알려줘","내일 예상 지출은?","한 달 예상 지출은?",
                              "얼마나 줄이면 좋을까","지출 이상한 날 찾아줘","평소보다 많이 쓴 날은?","정기 결제 추려줘","가장 아낄 수 있는 항목은?",
                              "예산 추천해줘","주말 소비 패턴 분석해줘","지출 증가 이유 알려줘","다음 주 얼마나 쓸까","다음 달 얼마나 쓸까"] {
-                    let horizons = ["월말 예상액 알려줘":"monthEnd", "다음 달 예상액 알려줘":"nextMonth",
+                    let horizons = ["얼마나 줄이면 좋을까":"savings", "지출 이상한 날 찾아줘":"unusual", "평소보다 많이 쓴 날은?":"aboveAverage",
+                                    "정기 결제 추려줘":"recurring", "가장 아낄 수 있는 항목은?":"largest", "예산 추천해줘":"budget",
+                                    "주말 소비 패턴 분석해줘":"weekend", "지출 증가 이유 알려줘":"growth",
+                                    "월말 예상액 알려줘":"monthEnd", "다음 달 예상액 알려줘":"nextMonth",
                                     "일주일 예상액 알려줘":"week", "내일 예상 지출은?":"tomorrow", "한 달 예상 지출은?":"month",
                                     "다음 주 얼마나 쓸까":"week", "다음 달 얼마나 쓸까":"nextMonth"]
                     let expected = horizons[tail].map { "analysis.\(days).\(id).\($0)" } ?? "analysis." + tail
@@ -437,8 +446,7 @@ extension MapHomeAIOnDeviceTests {
         for key in totals.keys.sorted() { print("QA5TOTAL", key, correct[key, default: 0], totals[key]!) }
         XCTAssertEqual(unique.count, 10_000)
         for (section, count) in totals {
-            let floor = section == "예측" ? 700 : section == "장소이동" ? 992 : count
-            XCTAssertGreaterThanOrEqual(correct[section, default: 0], floor, section)
+            XCTAssertEqual(correct[section, default: 0], count, section)
         }
     }
 }

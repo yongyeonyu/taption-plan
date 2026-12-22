@@ -765,6 +765,11 @@ struct MapHomeAIMiniChat: View {
             recordTask = Task { @MainActor in
                 defer { isSending = false; recordTask = nil }
                 guard let sources = await lookupSources(needsLedger: lookup.memoDates != nil || lookup.query.kind == .ledger || lookup.query.kind == .trips, now: now, calendar: calendar) else { return }
+                if let analysis = lookup.analysis {
+                    let response = await analysis.answer(sources, now: now, calendar: calendar)
+                    if !Task.isCancelled { say(response) }
+                    return
+                }
                 let (result, yesterday) = await lookup.search(sources, now: now, calendar: calendar)
                 guard !Task.isCancelled else { return }
                 if lookup.canContinue { previousLookup = lookup.query }
@@ -849,9 +854,9 @@ struct MapHomeAIMiniChat: View {
     /// 기기에서 처리한다(QTA1124A01 5-1·5-2). 못 하면 메모 저장을 제안하고, 서버로는 사용자가 직접 누를 때만 간다.
     private func runOnDevice(_ text: String, reason: AssistantRequestRoute.Reason) {
         Task { @MainActor in
-            if reason == .shortSummary, AssistantRequestRoute.asksDayMovement(text),
-               let movementIntent = LiveMovementIntent.parse(text) {
-                say(await onDeviceMovement(intent: movementIntent))
+            if reason == .shortSummary, AssistantRequestRoute.asksDayMovement(text) {
+                let intent = LiveMovementIntent.parse(text)
+                say(await onDeviceMovement(yesterday: intent?.isYesterday ?? MapHomeAIOnDevice.asksYesterday(text), metric: intent?.metric))
                 DeviceUsageReport.recordAIRoute(.onDevice, reason: reason)
                 return
             }
