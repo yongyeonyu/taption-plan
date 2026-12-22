@@ -855,3 +855,36 @@ extension AssistantRecordQueryEngineTests {
         }
     }
 }
+
+extension AssistantRecordQueryEngineTests {
+    func testMemoDatesBeforeDisplayLimit() async throws {
+        var data = AssistantRecordQueryEngine.Sources()
+        for day in 1...15 {
+            data.ledger.append(LedgerEntry(occurredAt: at(11, day), amount: 23000, title: "가상 지출"))
+        }
+        data.memos = [1, 16].map { ActionMemo(occurredAt: at(11, $0), kind: .idea, text: "가상 메모") }
+        let query = try XCTUnwrap(MiniChatLookup.parse("이번 달 하루에 23000원 쓴 날 메모 보여줘", now: now, calendar: calendar))
+        let result = await query.search(data, now: now, calendar: calendar).0
+        XCTAssertEqual(result.total, 1)
+        XCTAssertEqual(result.items.first?.date, "2026-11-01")
+        data.ledger = []
+        let empty = await query.search(data, now: now, calendar: calendar).0
+        XCTAssertTrue(empty.isEmpty)
+    }
+
+    func testLocalForecastUsesCompletedDaysOnly() async throws {
+        var data = AssistantRecordQueryEngine.Sources()
+        data.ledger = [
+            LedgerEntry(occurredAt: at(11, 20), amount: 3000, category: .food, title: "가상 식사"),
+            LedgerEntry(occurredAt: at(11, 22), amount: 9000, category: .transport, title: "가상 교통"),
+            LedgerEntry(occurredAt: at(11, 23), amount: 5000, category: .food, title: "가상 점심")
+        ]
+        for (tail, total) in [("월말 예상액 알려줘","15,000"), ("다음 달 얼마나 쓸까","31,000"), ("일주일 예상액 알려줘","7,000")] {
+            let query = try XCTUnwrap(MiniChatLookup.parse("최근 3일 식비 기준으로 " + tail, now: now, calendar: calendar))
+            let (result, base) = await query.search(data, now: now, calendar: calendar)
+            XCTAssertEqual(result.value, 1000)
+            let line = query.answer(result, yesterday: base, language: .korean, now: now, calendar: calendar)
+            XCTAssertTrue(line.hasSuffix(total), line)
+        }
+    }
+}

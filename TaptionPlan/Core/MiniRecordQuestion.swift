@@ -29,6 +29,10 @@ enum MiniRecordQuestion {
             s.removeFirst(2)
             if s.hasPrefix("에") { s.removeFirst() }
         }
+        for ending in ["좀알려줘", "좀보여줘", "알려줄래", "보여줄래", "확인해봐", "확인해줘", "조회해줘", "찾아줘"] where s.hasSuffix(ending) {
+            s = String(s.dropLast(ending.count)) + "알려줘"
+            break
+        }
         if s.wholeMatch(of: #/^(?:내)?(?:일정|약속|할일|할것|스케줄|스케쥴)(?:이|은|는|을|를|목록|리스트)?(?:뭐야|뭐지|뭐있어|뭐가있어|있어|있니|알려줘|보여줘|확인해줘|몇개야|조회해줘|목록보여줘)$/#) != nil {
             return .init(kind: .schedule, from: day, to: day, relative: day == nil ? relative ?? .today : nil)
         }
@@ -36,29 +40,32 @@ enum MiniRecordQuestion {
         if s.wholeMatch(of: #/^(?:쓴|작성한|저장한|내)?(?:메모|메모들|노트)(?:를|목록|기록|리스트)?(?:보여줘|알려줘|찾아줘|있어|뭐야|뭐있어|조회해줘|목록보여줘)$/#) != nil {
             return .init(kind: .memos, relative: relative ?? .today)
         }
-        if ["여행목록보여줘", "여행목록알려줘", "여행기록보여줘", "여행리스트보여줘", "여행들보여줘", "다녀온여행보여줘", "여행목록알려줘", "여행뭐했어"].contains(s) {
+        if s.wholeMatch(of: #/^(?:여행(?:목록|기록|계획목록|일정목록|리스트|들)|다녀온여행)(?:보여줘|알려줘|뭐있어)$/#) != nil {
             return .init(kind: .trips, relative: relative ?? .all)
         }
-        let metricText = s.replacingOccurrences(of: "평균값", with: "").replacingOccurrences(of: "평균", with: "")
-            .replacingOccurrences(of: "최대", with: "").replacingOccurrences(of: "최소", with: "")
-            .replacingOccurrences(of: "가장많이", with: "").replacingOccurrences(of: "가장적게", with: "")
-        let metric: AssistantRecordQuery.Metric
-        if metricText.wholeMatch(of: #/^(?:몇걸음(?:걸었어|걸었지|이야)?|걸음수|걸음|총걸음수)(?:알려줘|보여줘|얼마야|몇이야|합계|합산)?$/#) != nil {
-            metric = .steps
-        } else if metricText.wholeMatch(of: #/^(?:몇시간잤어|얼마나잤어|몇시간잤지|수면시간|수면|잠)(?:이몇분이야|알려줘|보여줘|얼마야|몇이야|합계)?$/#) != nil {
-            metric = .sleepMinutes
-        } else if metricText.wholeMatch(of: #/^(?:차|자동차|운전|차량)(?:로)?(?:몇킬로|몇키로|주행거리|이동거리|얼마나갔어|얼마나달렸어)(?:알려줘|보여줘|얼마야|몇이야)?$/#) != nil {
-            metric = .driveDistance
-        } else if metricText.wholeMatch(of: #/^(?:몇킬로|몇키로|이동거리|걸은거리|총거리|거리)(?:알려줘|보여줘|얼마야|몇이야|합계)?$/#) != nil {
-            metric = .distance
-        } else if metricText.wholeMatch(of: #/^(?:얼마나|총)?(?:움직였어|움직였지|이동했어|이동했지|활동했어|활동시간|움직인시간|이동시간)(?:알려줘|보여줘|얼마야|몇분이야|합계)?$/#) != nil {
-            metric = .minutes
-        } else { return nil }
+        if AssistantRequestRoute.asksDayMovement(text), ["이동거리알려줘", "이동시간알려줘", "이동거리보여줘", "이동시간보여줘"].contains(s) { return nil }
         let aggregation: AssistantRecordQuery.Aggregation
-        if s.contains("평균") || s.contains("평균값") { aggregation = .avg }
-        else if s.contains("최대") || s.contains("가장많") || s.contains("제일많") { aggregation = .max }
-        else if s.contains("최소") || s.contains("가장적") || s.contains("제일적") { aggregation = .min }
+        if s.contains("평균") { aggregation = .avg }
+        else if s.contains("최대") || s.contains("가장긴") { aggregation = .max }
+        else if s.contains("최소") || s.contains("가장짧은") { aggregation = .min }
         else { aggregation = .sum }
+        for ending in ["알려줘", "보여줘", "뭐야", "얼마야", "몇이야", "이몇분이야", "몇분이야"] where s.hasSuffix(ending) {
+            s.removeLast(ending.count)
+            break
+        }
+        for suffix in ["하루평균", "평균", "최대인날", "최소인날", "가장긴날", "가장짧은날", "합계", "총합", "합산"] where s.hasSuffix(suffix) {
+            s.removeLast(suffix.count)
+            break
+        }
+        let metric: AssistantRecordQuery.Metric
+        switch s {
+        case "몇걸음걸었어", "몇걸음걸었지", "몇걸음이야", "걸음수", "총걸음수": metric = .steps
+        case "몇시간잤어", "얼마나잤어", "몇시간잤지", "수면시간", "잠을얼마나잤어": metric = .sleepMinutes
+        case "자동차이동거리", "운전거리", "주행거리", "차량이동거리": metric = .driveDistance
+        case "이동거리", "총거리": metric = .distance
+        case "이동시간", "활동중이동시간": metric = .minutes
+        default: return nil
+        }
         return .init(kind: .activity, metric: metric, aggregation: aggregation, relative: relative ?? .today)
     }
 }

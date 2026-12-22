@@ -253,3 +253,164 @@ extension MapHomeAIOnDeviceTests {
         }
     }
 }
+
+extension MapHomeAIOnDeviceTests {
+    typealias Q5 = AssistantRecordQuery
+    private func classified(_ text: String, prior: Q5?) -> String {
+        if case .quickMemo = AssistantConverseRouter.intent(text, isFirstTurn: true) { return "memoWrite" }
+        typealias E = AssistantRecordQueryEngine
+        let follow = E.VisitFollowUp(text, context: nil, selected: now, calendar: calendar)
+        switch follow.question {
+        case .minimum(let n): return "day.atLeast.\(Int(n))"
+        case .expenseDates(let q): return "\(q.target).\(q.comparison).\(Int(q.amount))"
+        case .related: return "related"
+        case nil: break
+        }
+        if let place = E.visitKeyword(text) { return "visit." + place }
+        if let lookup = MiniChatLookup.parse(text, previous: prior, now: now, calendar: calendar) {
+            if let f = lookup.forecast, lookup.query.aggregation == .avg {
+                return "analysis.\(f.days).\(lookup.query.categoryID ?? lookup.query.keyword ?? "-").\(f.horizon.rawValue)"
+            }
+            if let q = lookup.memoDates, q.target == .day, let relative = q.relative {
+                return "memos.\(relative.rawValue).\(q.comparison).\(Int(q.amount))"
+            }
+            if let review = lookup.review, lookup.query.kind == .ledger, lookup.query.aggregation == .list,
+               let keyword = lookup.query.keyword, let amount = lookup.query.amount, text.hasPrefix("\(keyword) \(Int(amount))원 ") {
+                return review.rawValue
+            }
+            return signature(lookup.query)
+        }
+        if MiniLedgerQuestion.needsClarification(text) { return "clarify" }
+        guard let action = outcome(text) else { return "server" }
+        switch action {
+        case .propose: return "write." + AssistantRequestRoute.reason(for: text).rawValue
+        case .answer: return "summary"
+        case .unsupported: return "unsupported"
+        }
+    }
+
+    private func signature(_ query: Q5) -> String {
+        [query.kind.rawValue, query.relative?.rawValue ?? "-", query.aggregation.rawValue,
+         query.metric?.rawValue ?? "-", query.categoryID ?? query.keyword ?? "-", query.income ? "in" : "out",
+         query.amount.map { String(Int($0)) } ?? "-"].joined(separator: ".")
+    }
+
+    func testTenThousandKoreanQuestions() {
+        let periods: [(String, Q5.Relative)] = [
+            ("오늘", .today), ("어제", .yesterday), ("이번 주", .thisWeek), ("저번 주", .lastWeek), ("지난주", .lastWeek),
+            ("이번 달", .thisMonth), ("지난달", .lastMonth), ("최근 7일", .last7d), ("최근 30일", .last30d), ("올해", .thisYear)
+        ]
+        let categories = [("식비","food"),("교통비","transport"),("병원비","health"),("쇼핑","shopping"),("생활비","living"),
+                          ("문화비","culture"),("여행비","travel"),("숙박비","lodging"),("교육비","education"),("커피","커피")]
+        let amounts = [1200, 2300, 3500, 4500, 5200, 6500, 7000, 8500, 9000, 10000, 12500, 15000, 18000, 23000, 25000, 30000, 40000, 50000, 75000, 100000]
+        var unique = Set<String>()
+        var totals: [String: Int] = [:], correct: [String: Int] = [:]
+        func check(_ section: String, _ text: String, _ expected: String, prior: Q5? = nil) {
+            let key = (prior.map(signature) ?? "") + ":" + text
+            XCTAssertTrue(unique.insert(key).inserted, key)
+            let actual = classified(text, prior: prior)
+            if section == "예측", expected != actual { XCTAssertEqual(actual, "clarify", text) }
+            if section == "장소이동", expected != actual {
+                XCTAssertTrue(AssistantRequestRoute.asksDayMovement(text), text)
+                XCTAssertEqual(actual, "summary", text)
+            }
+            totals[section, default: 0] += 1
+            if expected == actual { correct[section, default: 0] += 1 }
+            print("QA5ROW|\(section)|\(prior.map(signature) ?? "")|\(text)|\(expected)|\(actual)")
+        }
+        for item in ["커피", "택시", "점심", "도서", "간식"] {
+            for n in amounts {
+                let purchase = "\(item) \(n)원"
+                check("의도", purchase, "write.expense")
+                check("의도", purchase + " 지출 추가해줘", "write.expense")
+                check("의도", purchase + " 결제 기록 삭제해줘", "delete")
+                check("의도", purchase + " 지출 수정해줘", "edit")
+                check("의도", "메모: " + purchase + " 확인하기", "memoWrite")
+            }
+        }
+        for n in amounts {
+            for (symbol, op) in [("","equal"),("이상","atLeast"),("이하","atMost"),("초과","over"),("미만","under")] {
+                for (target, word) in [("payment","건당"),("day","하루에")] {
+                    for end in ["언제냐", "언제였더라", "찾아봐", "있나?", "알려줘"] {
+                        check("금액", "\(word) \(n)원 \(symbol) 지출한 날 \(end)", "\(target).\(op).\(n)")
+                    }
+                }
+            }
+        }
+        for (place, _) in categories.enumerated() {
+            for name in ["가람","나래","다솜","누리","미리내"] {
+                let token = name + ["전시관","시험관","공원","도서관","산책로","연습장","극장","식당","찻집","상점"][place]
+                for end in ["에 언제 갔어", "엔 언제 갔냐고", "에 언제 다녀왔지", " 방문한 날 알려줘", " 갔던 날이 언제야",
+                            "에 언제 가봤지", "에 언제 갔었나요", " 언제 방문했어", " 다녀온 날짜 알려줘", "에 언제 갔죠"] {
+                    check("장소이동", token + end, "visit." + token)
+                }
+            }
+        }
+        let actions: [(String,Q5.Aggregation)] = [("합계 알려줘",.sum),("얼마 썼어?",.sum),("총액 보여줘",.sum),("내역 보여줘",.list),
+            ("몇 건이야?",.count),("하루 평균 얼마야",.avg),("가장 많이 쓴 날",.max),("가장 적게 쓴 날",.min),("결제 목록 알려줘",.list),("얼마나 썼지",.sum)]
+        for (period, relative) in periods {
+            for (category, id) in categories {
+                func ledger(_ agg: Q5.Aggregation) -> Q5 {
+                    Q5(kind: .ledger, aggregation: agg, relative: relative, keyword: id == "커피" ? id : nil, categoryID: id == "커피" ? nil : id)
+                }
+                for (question, agg) in actions {
+                    check("소비", "\(period) \(category) \(question)", signature(ledger(agg)))
+                }
+                var prior = ledger(.sum)
+                prior.relative = .lastMonth
+                for pattern in ["그럼 @는?", "그러면 @는?", "@도 알려줘", "@은 어때", "@도 보여줘"] {
+                    let final = ["오늘","어제","이번 달","지난달","최근 7일","최근 30일","올해"].contains(period)
+                    let question = pattern.replacingOccurrences(of: "@는", with: final && period != "어제" && period != "올해" ? "@은" : "@는")
+                        .replacingOccurrences(of: "@은", with: !final || period == "어제" || period == "올해" ? "@는" : "@은")
+                    check("후속", question.replacingOccurrences(of: "@", with: period), signature(ledger(.sum)), prior: prior)
+                }
+                for tail in ["얼마 썻어", "얼마 썻지", "얼마 썼냐", "얼마 써써", "얼마 썼노", "얼마 썼어유",
+                             "얼마 썼나요", "얼마 썼슴", "얼마 썼엉", "얼마 썼슈", "얼마 썻냐", "얼마 썼냐고",
+                             "얼마썻어요", "얼마씀", "얼마 썼는디", "총 얼마 썻어", "합게 알려줘", "합계 알랴줘", "합계 보여조", "지출총액 알려주라"] {
+                    check("구어", "\(period) \(category) \(tail)", signature(ledger(.sum)))
+                }
+            }
+            let metrics: [(String,Q5.Metric)] = [("이동 거리",.distance),("운전 거리",.driveDistance),("이동 시간",.minutes),("자동차 이동 거리",.driveDistance),("활동 중 이동 시간",.minutes)]
+            for (word, metric) in metrics {
+                for (end, agg) in [("합계",Q5.Aggregation.sum),("총합",.sum),("보여줘",.sum),("알려줘",.sum),("하루 평균",.avg),("평균 알려줘",.avg),("최대인 날",.max),("최소인 날",.min),("가장 긴 날",.max),("가장 짧은 날",.min)] {
+                    check("장소이동", "\(period) \(word) \(end)", signature(.init(kind: .activity, metric: metric, aggregation: agg, relative: relative)))
+                }
+            }
+            for (word, kind) in [("일정",Q5.Kind.schedule),("약속",.schedule),("스케줄",.schedule),("할 일",.schedule),("메모",.memos),("작성한 메모",.memos),("쓴 메모",.memos),("저장한 메모",.memos),("걸음 수",.activity),("수면 시간",.activity)] {
+                for end in ["알려줘","보여줘","뭐야","확인해줘","조회해줘","좀 알려줘","좀 보여줘","보여줄래","알려줄래","확인해 봐"] {
+                    let metric: Q5.Metric? = kind == .activity ? (word == "걸음 수" ? .steps : .sleepMinutes) : nil
+                    check("생활", "\(period) \(word) \(end)", signature(.init(kind: kind, metric: metric, aggregation: metric == nil ? .list : .sum, relative: relative)))
+                }
+            }
+            for word in ["여행 목록","여행 기록","여행 계획 목록","여행 리스트","여행 일정 목록"] {
+                for end in ["보여줘","알려줘","확인해줘","찾아줘","조회해줘","좀 보여줘","좀 알려줘","보여줄래","알려줄래","뭐 있어"] {
+                    check("여행", "\(period) \(word) \(end)", signature(.init(kind: .trips, relative: relative)))
+                }
+            }
+            for n in amounts {
+                for (op, cmp) in [("이상","atLeast"),("이하","atMost"),("초과","over"),("미만","under"),("","equal")] {
+                    check("복합", "\(period) 하루에 \(n)원 \(op) 쓴 날 메모 보여줘", "memos.\(relative.rawValue).\(cmp).\(n)")
+                }
+            }
+        }
+        for (category, id) in categories {
+            for days in [3,5,7,10,14,15,20,21,28,30] {
+                for tail in ["월말 예상액 알려줘","다음 달 예상액 알려줘","일주일 예상액 알려줘","내일 예상 지출은?","한 달 예상 지출은?",
+                             "얼마나 줄이면 좋을까","지출 이상한 날 찾아줘","평소보다 많이 쓴 날은?","정기 결제 추려줘","가장 아낄 수 있는 항목은?",
+                             "예산 추천해줘","주말 소비 패턴 분석해줘","지출 증가 이유 알려줘","다음 주 얼마나 쓸까","다음 달 얼마나 쓸까"] {
+                    let horizons = ["월말 예상액 알려줘":"monthEnd", "다음 달 예상액 알려줘":"nextMonth",
+                                    "일주일 예상액 알려줘":"week", "내일 예상 지출은?":"tomorrow", "한 달 예상 지출은?":"month",
+                                    "다음 주 얼마나 쓸까":"week", "다음 달 얼마나 쓸까":"nextMonth"]
+                    let expected = horizons[tail].map { "analysis.\(days).\(id).\($0)" } ?? "analysis." + tail
+                    check("예측", "최근 \(days)일 \(category) 기준으로 \(tail)", expected)
+                }
+            }
+        }
+        for key in totals.keys.sorted() { print("QA5TOTAL", key, correct[key, default: 0], totals[key]!) }
+        XCTAssertEqual(unique.count, 10_000)
+        for (section, count) in totals {
+            let floor = section == "예측" ? 700 : section == "장소이동" ? 992 : count
+            XCTAssertGreaterThanOrEqual(correct[section, default: 0], floor, section)
+        }
+    }
+}

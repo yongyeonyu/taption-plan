@@ -207,7 +207,7 @@ struct MapHomeAIMiniChat: View {
                     if let recordCards, !recordCards.items.isEmpty {
                         MapHomeAIRecordCards(items: recordCards.items, total: recordCards.total, language: language, onOpen: onSearch, onDay: onOpenDay)
                     }
-                    if let previousLookup, selectedConnection == nil, input.isEmpty, !isSending {
+                    if let previousLookup, previousLookup.kind == .ledger, selectedConnection == nil, input.isEmpty, !isSending {
                         HStack {
                             if previousLookup.aggregation == .sum {
                                 chip(language.text("내역 보기", "Details"), "list.bullet") { input = "내역 보기"; send() }
@@ -764,10 +764,10 @@ struct MapHomeAIMiniChat: View {
             isSending = true
             recordTask = Task { @MainActor in
                 defer { isSending = false; recordTask = nil }
-                guard let sources = await lookupSources(needsLedger: lookup.query.kind == .ledger || lookup.query.kind == .trips, now: now, calendar: calendar) else { return }
+                guard let sources = await lookupSources(needsLedger: lookup.memoDates != nil || lookup.query.kind == .ledger || lookup.query.kind == .trips, now: now, calendar: calendar) else { return }
                 let (result, yesterday) = await lookup.search(sources, now: now, calendar: calendar)
                 guard !Task.isCancelled else { return }
-                if lookup.query.kind == .ledger { previousLookup = lookup.query }
+                if lookup.canContinue { previousLookup = lookup.query }
                 recordCards = result
                 say(lookup.answer(result, yesterday: yesterday, language: language, now: now, calendar: calendar))
             }

@@ -31,7 +31,7 @@ enum AssistantRecordQueryEngine {
     // 기간 한정과 미래 계획은 명령 해석기에 남긴다. 표현식은 매 질문마다 컴파일하지 않는다.
     private static let visitPatterns: [NSRegularExpression] = {
         let subject = #"^(?:(?:나|내가|나는|저|제가|저는)\s+)?"#
-        let place = #"([가-힣A-Za-z]{2,24}?)(?:에는|에|엔|으로|로)?\s*"#
+        let place = #"([가-힣A-Za-z]{2,24}?)(?:에는|에|엔|으로|(?<!산책)로)?\s*"#
         let past = #"(?:갔다\s*왔|갔|다녀\s*왔|방문했|가\s*봤)(?:었)?"#
         let ending = #"(?:어|지|니|나요|냐|냐고|어요|죠|더라|더라고|는지\s*(?:알려|보여)\s*줘)?$"#
         let dateRequest = #"(?:갔던|갔다\s*온|다녀\s*온|방문한|방문했던)\s*(?:날짜|날)(?:이|은)?\s*(?:알려\s*줘|보여\s*줘|언제(?:야|지|였어)?)$"#
@@ -273,7 +273,12 @@ enum AssistantRecordQueryEngine {
 
     /// 금액 조건에 맞는 결제일을 찾는다. 결제는 개별 원화 금액, 하루는 내 몫의 합계를 비교한다.
     @concurrent static func expenseDates(_ request: ExpenseDateQuestion, sources: Sources, now: Date,
-                                         calendar: Calendar) async -> Result {
+                                         calendar: Calendar, matchingMemos: Bool = false) async -> Result {
+        func notes(_ dates: Set<String>) -> Result {
+            var data = Sources()
+            data.memos = sources.memos.filter { $0.occurredAt <= now && dates.contains(dayText($0.occurredAt, calendar)) }
+            return run(.init(kind: .memos), sources: data, now: now, calendar: calendar)
+        }
         let span = range(Query(kind: .ledger, relative: request.relative), now: now, calendar: calendar)
         let entries = sources.ledger.filter { entry in
             entry.canceledAt == nil && entry.transfer == nil &&
@@ -301,6 +306,7 @@ enum AssistantRecordQueryEngine {
                 if let prior = latest[day], prior.occurredAt >= entry.occurredAt { continue }
                 latest[day] = entry
             }
+            if matchingMemos { return notes(Set(latest.keys)) }
             let found = latest.keys.sorted(by: >).prefix(Result.maxItems).compactMap { day -> Result.Item? in
                 guard let entry = latest[day] else { return nil }
                 return Result.Item(date: day, time: timeText(entry.occurredAt, calendar),
@@ -317,6 +323,7 @@ enum AssistantRecordQueryEngine {
             let found = totals.filter { $0.value > 0 && matches($0.value) }.map {
                 Result.Item(date: $0.key, title: "하루 지출", amountKRW: max(0, $0.value))
             }.sorted { $0.date > $1.date }
+            if matchingMemos { return notes(Set(found.map(\.date))) }
             return listing(Result(kind: .ledger, aggregation: .list, total: found.count, unit: "KRW"), found, Result.maxItems)
         }
     }

@@ -4,6 +4,12 @@ import TaptionLedgerCore
 
 /// 금액이 있다는 이유만으로 결제 확인 질문을 새 지출로 처리하지 않는다.
 struct MiniLedgerQuestion: Sendable {
+    static let categoryNames: [(String, LedgerCategory)] = [
+        ("식비", .food), ("밥값", .food), ("교통비", .transport), ("병원비", .health),
+        ("쇼핑", .shopping), ("생활비", .living), ("문화비", .culture), ("여행비", .travel),
+        ("숙박비", .lodging), ("교육비", .education)
+    ]
+
     var query: AssistantRecordQuery
     var threshold: Double?
     var inclusive = false
@@ -12,6 +18,9 @@ struct MiniLedgerQuestion: Sendable {
     /// 지원하지 않는 조건이 붙은 금액 질문은 등록이나 자동 전송으로 넘기지 않는다.
     static func needsClarification(_ text: String) -> Bool {
         let s = AssistantRecordQueryEngine.LocalQuestion.compact(text)
+        if s.contains("원") && ["삭제", "수정", "지워", "바꿔"].contains(where: s.contains) { return true }
+        if s.contains("기준으로"), s.hasPrefix("최근"),
+           categoryNames.contains(where: { s.contains($0.0) }) || s.contains("커피") || s.contains("지출") { return true }
         if s.contains("원"), ["언제", "날짜", "쓴날", "결제한날", "지출한날", "찾아봐", "있나"].contains(where: s.contains) { return true }
         guard ["지출", "결제", "썼", "쓴돈", "수입", "원넘", "원이상"].contains(where: s.contains),
               !["기록해", "저장해", "추가해", "등록해"].contains(where: s.contains) else { return false }
@@ -52,21 +61,19 @@ struct MiniLedgerQuestion: Sendable {
         guard starts.contains(where: s.hasPrefix) else { return nil }
         // 한 번에 여러 조건을 섞으면 부분 조건만 적용하지 않고 되묻는다.
         guard !["그리고", "또", "및", "하면서", "대신"].contains(where: s.contains) else { return nil }
+        guard !["기준으로", "예상", "추천", "줄이", "줄여", "쓸까", "예산", "분석", "원인", "이유", "빼고", "제외"].contains(where: s.contains) else { return nil }
         let income = s.contains("수입") || s.contains("번돈")
-        let categoryNames: [(String, LedgerCategory)] = [
-            ("식비", .food), ("밥값", .food), ("교통비", .transport), ("병원비", .health),
-            ("쇼핑", .shopping), ("생활비", .living), ("문화비", .culture), ("여행비", .travel),
-            ("숙박비", .lodging), ("교육비", .education)
-        ]
         let matchedCategories = categoryNames.filter { s.contains($0.0) }
         guard matchedCategories.count <= 1 else { return nil }
         let category = matchedCategories.first?.1
         let keyword = s.contains("커피") ? "커피" : nil
         // 지원 목록 밖의 `…비`는 전체 지출로 넓혀 답하지 않는다.
-        if category == nil, keyword == nil, s.contains("비") { return nil }
+        if income && (category != nil || keyword != nil || s.contains("지출")) { return nil }
+        if category != nil && keyword != nil { return nil }
+        if category == nil, s.replacingOccurrences(of: "소비", with: "").contains("비") { return nil }
         let financial = ["지출", "쓴돈", "쓴금액", "쓴내역", "결제", "소비", "사용한금액", "썼", "돈을", "쓴거"].contains(where: s.contains)
         guard financial || income || category != nil || keyword != nil else { return nil }
-        guard ["얼마", "합계", "총액", "합산", "합쳐", "내역", "목록", "몇건", "건수", "평균", "최대", "최소", "가장많이", "가장적게", "알려", "궁금", "보여", "찾아", "기록있", "총지출"].contains(where: s.contains)
+        guard ["얼마", "합계", "합게", "총액", "합산", "합쳐", "내역", "목록", "몇건", "건수", "평균", "최대", "최소", "가장많이", "가장적게", "알려", "궁금", "보여", "찾아", "기록있", "총지출"].contains(where: s.contains)
         else { return nil }
         guard !["내일", "작년", "다음", "지난", "저번", "그날", "그때", "어디", "언제", "에서", "보다"].contains(where: s.contains) else { return nil }
         let list = ["내역", "목록", "찾아", "기록있"].contains(where: s.contains)
