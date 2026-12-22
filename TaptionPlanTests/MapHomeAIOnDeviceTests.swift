@@ -158,3 +158,91 @@ final class MapHomeAIOnDeviceTests: XCTestCase {
         XCTAssertFalse(MapHomeAIOnDevice.offersAlternatives(.quotaExceeded(resetAt: nil)))
     }
 }
+
+extension MapHomeAIOnDeviceTests {
+    // 외부 연결과 이전 방문 문맥이 없는 첫 질문. 서버 후보는 전송하지 않는다.
+    func testKoreanMiniChatRoutingSurvey() {
+        let samples = """
+        나 오늘 얼마 썼어
+        나 저번 주에 총 얼마 썼어
+        오늘 얼마 썼어?
+        오늘얼마썼어
+        오늘 얼마 썼지
+        오늘 지출 합계 알려줘
+        오늘 쓴 돈이 얼마야
+        어제 총 얼마 결제했어
+        저번주에 얼마 썼어
+        지난주에 얼마 썼어
+        지난 주에 얼마 썼어
+        이번 주 얼마 썼어
+        이번 달 얼마 썼어
+        이번달 지출 합계
+        지난달 총 지출은?
+        최근 7일 동안 얼마 썼어
+        오늘 밥값 얼마 썼어
+        이번 달 교통비 얼마야
+        어제 커피에 얼마 썼어
+        오늘 수입 얼마야
+        오늘 어제보다 더 썼어?
+        오늘 커피 4500원 결제했어?
+        오늘 5만원 넘게 썼어?
+        5만원 이상 쓴 날
+        하루에 10만 원 이상 지출한 날짜 알려줘
+        가람에 언제 갔어
+        나 가람 언제 다녀왔지?
+        가람에서 얼마 썼어
+        가람에서 메모 보여줘
+        그날 얼마 썼어?
+        그때 메모 보여줘
+        그날 점심 어디서 먹었어?
+        오늘 하루 요약해 줘
+        어제 요약
+        오늘 얼마나 걸었어
+        어제 이동 거리 알려줘
+        오늘 몇 걸음 걸었어?
+        어제 몇 시간 잤어
+        오늘 일정 뭐야?
+        내일 약속 알려줘
+        어제 쓴 메모 보여줘
+        주말 여행 코스 짜줘
+        커피 4500원
+        오늘 점심 9000원 썼어
+        택시비 만 이천 원 결제했어
+        내일 3시 치과
+        메모: 우유 사기
+        빵 사기 메모해줘
+        """.split(separator: "\n").map(String.init)
+        XCTAssertEqual(Set(samples).count, 48)
+        let controls = [
+            24: "지출일검색-50000", 25: "지출일검색-100000", 26: "방문일-가람", 27: "방문일-가람",
+            28: "장소조회-spending", 29: "장소조회-memo", 30: "장소필요-spending", 31: "장소필요-memo",
+            32: "장소필요-food", 33: "하루요약", 34: "하루요약", 35: "이동", 36: "이동",
+            43: "입력제안-expense", 44: "입력제안-expense", 45: "입력제안-expense",
+            46: "입력제안-plan", 47: "메모저장", 48: "메모저장"
+        ]
+        for (index, text) in samples.enumerated() {
+            let result = surveyRoute(text)
+            if let expected = controls[index + 1] { XCTAssertEqual(result, expected, text) }
+            print("QRY1222", index + 1, result)
+        }
+    }
+
+    private func surveyRoute(_ text: String) -> String {
+        typealias Engine = AssistantRecordQueryEngine
+        if case .quickMemo = AssistantConverseRouter.intent(text, isFirstTurn: true) { return "메모저장" }
+        let follow = Engine.VisitFollowUp(text, context: nil, selected: now, calendar: calendar)
+        switch follow.question {
+        case .minimum(let n): return "지출일검색-\(Int(n))"
+        case .related(let place, let kind): return (place == nil ? "장소필요" : "장소조회") + "-\(kind)"
+        case nil: break
+        }
+        if let place = Engine.visitKeyword(text) { return "방문일-\(place)" }
+        let reason = AssistantRequestRoute.reason(for: text)
+        guard let action = outcome(text) else { return "서버후보-\(reason.rawValue)" }
+        switch action {
+        case .unsupported(let message): return "입력실패-\(reason.rawValue)-\(message.prefix(14))"
+        case .propose: return "입력제안-\(reason.rawValue)"
+        case .answer: return AssistantRequestRoute.asksDayMovement(text) ? "이동" : "하루요약"
+        }
+    }
+}

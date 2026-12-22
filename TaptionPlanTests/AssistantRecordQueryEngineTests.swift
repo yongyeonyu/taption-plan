@@ -661,3 +661,27 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
         for word in ["latitude", "longitude", "\"lat\"", "\"lng\""] { XCTAssertFalse(text.contains(word), word) }
     }
 }
+
+extension AssistantRecordQueryEngineTests {
+    func testTodayAndLastWeekExpenseTotalsWithoutLanguageRouting() {
+        var week = calendar
+        week.firstWeekday = 2
+        var data = AssistantRecordQueryEngine.Sources()
+        data.ledger = [
+            LedgerEntry(occurredAt: at(11, 15), amount: 100, category: .food, title: "기간 전"),
+            LedgerEntry(occurredAt: at(11, 16, 0), amount: 7_000, category: .food, title: "첫날"),
+            LedgerEntry(occurredAt: at(11, 22, 23, 59), amount: 3_000, category: .food, title: "마지막 날"),
+            LedgerEntry(occurredAt: at(11, 23, 0), amount: 4_500, category: .cafe, title: "오늘"),
+            LedgerEntry(occurredAt: at(11, 23), amount: 900, kind: .income, category: .other, title: "수입"),
+            LedgerEntry(occurredAt: at(11, 23), amount: 800, category: .food, title: "취소", canceledAt: now)
+        ]
+        let today = AssistantRecordQueryEngine.run(.init(kind: .ledger, aggregation: .sum, relative: .today),
+                                                   sources: data, now: now, calendar: week)
+        let lastWeek = AssistantRecordQueryEngine.run(.init(kind: .ledger, aggregation: .sum, relative: .lastWeek),
+                                                      sources: data, now: now, calendar: week)
+        XCTAssertEqual(today.value, 4_500)
+        XCTAssertEqual(today.total, 1)
+        XCTAssertEqual(lastWeek.value, 10_000)
+        XCTAssertEqual(lastWeek.total, 2)
+    }
+}
