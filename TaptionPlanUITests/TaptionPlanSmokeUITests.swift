@@ -2281,6 +2281,24 @@ final class TaptionPlanMenuHitUITests: XCTestCase {
 #if DEBUG && targetEnvironment(simulator)
 final class TaptionPlanVisitUITests: XCTestCase {
     @MainActor
+    func testSpendingChatAnswers() throws {
+        continueAfterFailure = false
+        for (flag, amount) in [("-ledgerToday", "4,500"), ("-ledgerLastWeek", "10,000")] {
+            let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+            app.launchArguments = ["-visitChatPreview", flag]
+            app.launchWithoutPrompts()
+            let send = app.buttons["보내기"].firstMatch
+            XCTAssertTrue(send.waitForExistence(timeout: 30))
+            send.tap()
+            let total = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "합계 " + amount + "원")).firstMatch
+            XCTAssertTrue(total.waitForExistence(timeout: 10), flag)
+            XCTAssertFalse(app.buttons["메모로 저장"].exists)
+            XCTAssertFalse(app.buttons["적용"].exists)
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testVisitVideoOpensSelectedDay() throws {
         continueAfterFailure = false
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")

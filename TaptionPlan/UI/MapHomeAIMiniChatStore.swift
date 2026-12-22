@@ -62,3 +62,27 @@ enum MapHomeAIMiniChatStore {
         return (messages, remaining)
     }
 }
+
+extension MapHomeAIMiniChat {
+    /// 미니 채팅에서 고를 수 있는 연결 AI(수정 가능 연결만: 일을 맡고 끝낼 수 있다).
+    struct Connection: Identifiable, Equatable {
+        let id: String
+        let name: String
+    }
+
+    /// 대화 한 줄. 기기에 남겨 다음에 열어도 이어진다(MCH1123A01).
+    struct Line: Identifiable, Equatable, Codable {
+        var id = UUID()
+        var role: AssistantConverse.Role
+        var text: String
+        var visit: AssistantRecordQueryEngine.VisitContext?
+    }
+
+    /// 확인을 기다리는 제안.
+    struct Pending {
+        var original: String
+        var question: String
+        var batch: AssistantCommandBatch
+        var draftTrip: String?
+    }
+}

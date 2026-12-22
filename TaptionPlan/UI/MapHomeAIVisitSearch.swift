@@ -1,4 +1,5 @@
 import SwiftUI
+import TaptionLedgerCore
 import TaptionPlanCore
 
 extension AppModel {
@@ -76,6 +77,23 @@ extension AppModel {
 
 #if DEBUG && targetEnvironment(simulator)
 struct VisitChatPreview: View {
+    private var question: String {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-ledgerToday") { return "나 오늘 얼마 썼어" }
+        if args.contains("-ledgerLastWeek") { return "나 저번 주에 총 얼마 썼어" }
+        return "나 가람에 언제 갔냐고"
+    }
+
+    static func ledgerSources(now: Date, calendar: Calendar) -> AssistantRecordQueryEngine.Sources {
+        var data = AssistantRecordQueryEngine.Sources()
+        guard let lastWeek = calendar.date(byAdding: .day, value: -7, to: now) else { return data }
+        data.ledger = [
+            LedgerEntry(occurredAt: now, amount: 4500, category: .cafe, title: "시험 커피"),
+            LedgerEntry(occurredAt: lastWeek, amount: 10000, category: .food, title: "시험 식사")
+        ]
+        return data
+    }
+
     @State private var access = TaptionProAccessController(readsTrialRecordNow: false)
     @State private var model: AppModel?
     var body: some View {
@@ -83,7 +101,7 @@ struct VisitChatPreview: View {
             if ProcessInfo.processInfo.arguments.contains("-visitMapPreview") {
                 MapHomeView(model: model, proAccess: access)
             } else {
-                MapHomeAIMiniChat(model: model, language: .korean, initialText: "나 가람에 언제 갔냐고", onWriteMemo: {})
+                MapHomeAIMiniChat(model: model, language: .korean, initialText: question, onWriteMemo: {})
             }
         } else {
             ProgressView().task {
@@ -163,6 +181,44 @@ struct VisitChatPreview: View {
 #endif
 
 extension MapHomeAIMiniChat {
+    func lookupSources(_ lookup: MiniChatLookup, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-visitChatPreview") { return VisitChatPreview.ledgerSources(now: now, calendar: calendar) }
+        #endif
+        guard await recordsReady(needsLedger: lookup.query.kind == .ledger || lookup.query.kind == .trips) else { return nil }
+        return recordSources()
+    }
+
+    /// 이동 거리·시간: 하루 카드처럼 그날 기록에서 만든다. 확정한 날의 이동 시간은 저장해 둔 값을 먼저 쓴다.
+    func onDeviceMovement(yesterday: Bool) async -> String {
+        let calendar = Calendar.current
+        let now = Date.now
+        let today = calendar.startOfDay(for: now)
+        let start = yesterday ? calendar.date(byAdding: .day, value: -1, to: today) ?? today : today
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+        var snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
+        // 읽는 사이 기록이 바뀌면 빈 하루가 온다. 「기록 없음」으로 답하기 전에 두 번 더 읽는다.
+        for _ in 0..<2 where snapshot.actuals.isEmpty && snapshot.travel.isEmpty && snapshot.places.isEmpty {
+            try? await Task.sleep(for: .milliseconds(400))
+            snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
+        }
+        let day = TimeSpan(start: start, end: min(end, now))
+        let seconds: [String: TimeInterval]
+        if let sealed = model.sealedDay(for: start), !sealed.categorySeconds.isEmpty {
+            seconds = sealed.categoryDurations
+        } else {
+            seconds = TaptionSealedDayBuilder.categoryDurations(
+                actuals: snapshot.actuals, travel: snapshot.travel, stays: snapshot.places,
+                placeKinds: FrequentPlaceResolutionEngine().kindsByPlaceKey(model.snapshot.settings.frequentPlaces),
+                day: TimeSpan(start: start, end: end), asOf: now
+            )
+        }
+        return MapHomeAIOnDevice.movementSentence(
+            MapHomeAIOnDevice.movements(snapshot.travel, day: day), movingSeconds: seconds["movement"] ?? 0,
+            yesterday: yesterday, language: language
+        )
+    }
+
     /// 불완전한 이력으로 ‘없음’을 답하거나 서버 색인을 지우지 않는다.
     func recordsReady(needsLedger: Bool) async -> Bool {
         let loaded = await model.waitForFullHistory()

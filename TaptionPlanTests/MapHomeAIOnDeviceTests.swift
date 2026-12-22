@@ -223,6 +223,9 @@ extension MapHomeAIOnDeviceTests {
         for (index, text) in samples.enumerated() {
             let result = surveyRoute(text)
             if let expected = controls[index + 1] { XCTAssertEqual(result, expected, text) }
+            if index < 23 || (36...40).contains(index) {
+                XCTAssertTrue(result.hasPrefix("기기조회-"), text + " " + result)
+            }
             print("QRY1222", index + 1, result)
         }
     }
@@ -237,6 +240,9 @@ extension MapHomeAIOnDeviceTests {
         case nil: break
         }
         if let place = Engine.visitKeyword(text) { return "방문일-\(place)" }
+        if let lookup = MiniChatLookup.parse(text, now: now, calendar: calendar) {
+            return "기기조회-\(lookup.query.kind.rawValue)-\(lookup.query.aggregation.rawValue)"
+        }
         let reason = AssistantRequestRoute.reason(for: text)
         guard let action = outcome(text) else { return "서버후보-\(reason.rawValue)" }
         switch action {

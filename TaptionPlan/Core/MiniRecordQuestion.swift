@@ -1,55 +1,50 @@
 import Foundation
 import TaptionAssistantKit
 
-/// 짧고 명확한 한국어 기록 질문을 기기 기록 조회 조건으로 바꾼다.
-/// 질문으로 확정할 수 없는 말은 nil로 남겨 기존 명령(특히 쓰기·여행 계획)으로 흘려보낸다.
 enum MiniRecordQuestion {
-    static func parse(_ text: String, now: Date, calendar: Calendar) -> AssistantRecordQuery? {
-        let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !source.isEmpty else { return nil }
-        let value = source.lowercased()
-        let lookupWords = ["보여", "찾아", "찾아줘", "알려", "뭐였", "언제", "얼마", "몇", "있어", "기록", "목록", "조회"]
-        let writeWords = ["추가", "등록", "저장", "남겨", "만들", "짜 줘", "짜줘", "계획해"]
-        guard !writeWords.contains(where: value.contains) else { return nil }
-
-        let date = { (offset: Int) -> String in
-            let day = calendar.date(byAdding: .day, value: offset, to: now) ?? now
-            let f = DateFormatter(); f.calendar = calendar; f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "yyyy-MM-dd"
-            return f.string(from: day)
+    static func takePeriod(_ text: inout String) -> AssistantRecordQuery.Relative? {
+        let periods: [(String, AssistantRecordQuery.Relative)] = [
+            ("오늘", .today), ("어제", .yesterday), ("이번주", .thisWeek), ("지난주", .lastWeek),
+            ("저번주", .lastWeek), ("이번달", .thisMonth), ("지난달", .lastMonth), ("저번달", .lastMonth),
+            ("최근7일", .last7d), ("최근일주일", .last7d), ("최근30일", .last30d), ("올해", .thisYear)
+        ]
+        guard let (word, period) = periods.first(where: { text.hasPrefix($0.0) }) else { return nil }
+        text.removeFirst(word.count)
+        for suffix in ["동안", "에는", "에", "엔", "은", "는"] where text.hasPrefix(suffix) {
+            text.removeFirst(suffix.count)
+            break
         }
-        var from: String?
-        var to: String?
-        var relative: AssistantRecordQuery.Relative?
-        if value.contains("오늘") || value.contains("today") { relative = .today }
-        else if value.contains("어제") || value.contains("yesterday") { relative = .yesterday }
-        else if value.contains("내일") || value.contains("tomorrow") { from = date(1); to = date(1) }
-        else if value.contains("모레") { from = date(2); to = date(2) }
-
-        if value.contains("걸음") || value.contains("걸었") || value.contains("걸은") {
-            return AssistantRecordQuery(kind: .activity, metric: .steps, aggregation: .sum, from: from, to: to, relative: relative)
-        }
-        if value.contains("수면") || value.contains("잠") {
-            return AssistantRecordQuery(kind: .activity, metric: .sleepMinutes, aggregation: .sum, from: from, to: to, relative: relative)
-        }
-        if value.contains("메모") || value.contains("note") {
-            guard lookupWords.contains(where: value.contains) else { return nil }
-            let keyword = recordKeyword(source, removing: ["메모", "보여줘", "보여 줘", "찾아줘", "찾아 줘", "기록"])
-            return AssistantRecordQuery(kind: .memos, aggregation: .list, from: from, to: to, relative: relative, keyword: keyword)
-        }
-        if value.contains("여행") && (value.contains("목록") || value.contains("기록") || value.contains("언제") || value.contains("다녀")) {
-            return AssistantRecordQuery(kind: .trips, aggregation: .list, from: from, to: to, relative: relative)
-        }
-        if (value.contains("일정") || value.contains("약속") || value.contains("할 일") || value.contains("스케줄")), lookupWords.contains(where: value.contains) {
-            return AssistantRecordQuery(kind: .schedule, aggregation: .list, from: from, to: to, relative: relative)
-        }
-        return nil
+        return period
     }
 
-    private static func recordKeyword(_ text: String, removing words: [String]) -> String? {
-        var result = text
-        for word in words { result = result.replacingOccurrences(of: word, with: "", options: .caseInsensitive) }
-        let cleaned = result.trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty ? nil : String(cleaned.prefix(40))
+    static func parse(_ text: String, now: Date, calendar: Calendar) -> AssistantRecordQuery? {
+        var s = AssistantRecordQueryEngine.LocalQuestion.compact(text)
+        if s.hasPrefix("내가") { s.removeFirst(2) }
+        let relative = takePeriod(&s)
+        var day: String?
+        if relative == nil, s.hasPrefix("내일") || s.hasPrefix("모레") {
+            let offset = s.hasPrefix("내일") ? 1 : 2
+            guard let date = calendar.date(byAdding: .day, value: offset, to: now) else { return nil }
+            day = AssistantRecordQueryEngine.dayText(date, calendar)
+            s.removeFirst(2)
+            if s.hasPrefix("에") { s.removeFirst() }
+        }
+        if s.wholeMatch(of: #/^(?:내)?(?:일정|약속|할일|스케줄)(?:이|은|는|을|를|목록)?(?:뭐야|뭐지|뭐있어|뭐가있어|있어|있니|알려줘|보여줘|확인해줘|몇개야|조회해줘)$/#) != nil {
+            return .init(kind: .schedule, from: day, to: day, relative: day == nil ? relative ?? .today : nil)
+        }
+        guard day == nil else { return nil }
+        if s.wholeMatch(of: #/^(?:쓴|작성한|저장한|내)?메모(?:를|목록|기록)?(?:보여줘|알려줘|찾아줘|있어|뭐야|뭐있어|조회해줘)$/#) != nil {
+            return .init(kind: .memos, relative: relative ?? .today)
+        }
+        if ["여행목록보여줘", "여행목록알려줘", "여행기록보여줘"].contains(s) {
+            return .init(kind: .trips, relative: relative ?? .all)
+        }
+        let metric: AssistantRecordQuery.Metric
+        if s.wholeMatch(of: #/^(?:몇걸음(?:걸었어|걸었지|이야)|걸음수(?:알려줘|보여줘|얼마야|몇이야)|총걸음수알려줘)$/#) != nil {
+            metric = .steps
+        } else if s.wholeMatch(of: #/^(?:몇시간잤어|얼마나잤어|몇시간잤지|수면시간(?:이몇분이야|알려줘|보여줘|얼마야)|잠을얼마나잤어)$/#) != nil {
+            metric = .sleepMinutes
+        } else { return nil }
+        return .init(kind: .activity, metric: metric, aggregation: .sum, relative: relative ?? .today)
     }
 }

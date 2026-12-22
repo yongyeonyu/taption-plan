@@ -300,6 +300,9 @@
 		A1PAS1113A01000000000001 /* PaymentAlertSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1PAS1113A01000000000001 /* PaymentAlertSources.swift */; };
 		A1TRF1113A01000000000001 /* LedgerTransitFare.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRF1113A01000000000001 /* LedgerTransitFare.swift */; };
 		A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */; };
+		AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000002 /* MiniChatLookup.swift */; };
+		AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000001 /* MiniRecordQuestion.swift */; };
+		AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000000 /* MiniLedgerQuestion.swift */; };
 		A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C61124A010000000000001 /* ServerRecordSearch.swift */; };
 		A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CD1124A50100000000001A /* AssistantServerErase.swift */; };
 		A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1ANN1119A01000000000001 /* AnnouncementFeed.swift */; };
@@ -1173,6 +1176,9 @@
 		F1PAS1113A01000000000001 /* PaymentAlertSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentAlertSources.swift; sourceTree = "<group>"; };
 		F1TRF1113A01000000000001 /* LedgerTransitFare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTransitFare.swift; sourceTree = "<group>"; };
 		F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRecordQueryEngine.swift; sourceTree = "<group>"; };
+		FB1222A02000000000000002 /* MiniChatLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniChatLookup.swift; sourceTree = "<group>"; };
+		FB1222A02000000000000001 /* MiniRecordQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniRecordQuestion.swift; sourceTree = "<group>"; };
+		FB1222A02000000000000000 /* MiniLedgerQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniLedgerQuestion.swift; sourceTree = "<group>"; };
 		F1C61124A010000000000001 /* ServerRecordSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRecordSearch.swift; sourceTree = "<group>"; };
 		F1CD1124A50100000000001A /* AssistantServerErase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantServerErase.swift; sourceTree = "<group>"; };
 		F1ANN1119A01000000000001 /* AnnouncementFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementFeed.swift; sourceTree = "<group>"; };
@@ -2463,6 +2469,9 @@
 				F1PAS1113A01000000000001 /* PaymentAlertSources.swift */,
 				F1TRF1113A01000000000001 /* LedgerTransitFare.swift */,
 				F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */,
+				FB1222A02000000000000002 /* MiniChatLookup.swift */,
+				FB1222A02000000000000001 /* MiniRecordQuestion.swift */,
+				FB1222A02000000000000000 /* MiniLedgerQuestion.swift */,
 				F1C61124A010000000000001 /* ServerRecordSearch.swift */,
 				F1CD1124A50100000000001A /* AssistantServerErase.swift */,
 				F1ANN1119A01000000000001 /* AnnouncementFeed.swift */,
@@ -3501,6 +3510,9 @@
 				A1PAS1113A01000000000001 /* PaymentAlertSources.swift in Sources */,
 				A1TRF1113A01000000000001 /* LedgerTransitFare.swift in Sources */,
 				A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */,
+				AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */,
+				AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */,
+				AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */,
 				A1C61124A010000000000001 /* ServerRecordSearch.swift in Sources */,
 				A1CD1124A50100000000001A /* AssistantServerErase.swift in Sources */,
 				A1ANN1119A01000000000001 /* AnnouncementFeed.swift in Sources */,

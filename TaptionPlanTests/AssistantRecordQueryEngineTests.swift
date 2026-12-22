@@ -703,42 +703,81 @@ extension AssistantRecordQueryEngineTests {
             "총 지출을 보여 줘", "내가 쓴 돈을 찾아줘", "지출 목록을 알려줘", "소비 합계 보여줘",
             "결제 금액을 합쳐 줘", "얼마나 소비했는지 알려줘", "쓴 내역을 확인해 줘", "지출 기록 있어?"
         ]
-        var ledgerCount = 0
+        var unique = Set<String>()
         for (period, relative) in ledgerPeriods {
             for question in ledgerQuestions {
-                let text = "가짜 식비 포함 " + period + "에 " + question
+                let text = period + " " + question
+                XCTAssertTrue(unique.insert(text).inserted)
                 let query = try XCTUnwrap(MiniLedgerQuestion.parse(text)?.query, text)
                 XCTAssertEqual(query.kind, .ledger, text)
                 XCTAssertEqual(query.relative, relative, text)
-                ledgerCount += 1
+                let lists = ["내역", "목록", "찾아줘", "기록 있어"].contains(where: question.contains)
+                XCTAssertEqual(query.aggregation, question.contains("몇 건") ? .count : lists ? .list : .sum, text)
+                XCTAssertNil(query.amount, text)
             }
         }
-        XCTAssertEqual(ledgerCount, 360)
-
-        let recordPeriods = ["오늘", "어제", "이번 주", "지난주", "이번 달", "지난달", "최근 7일", "최근 30일"]
-        let recordQuestions: [(String, AssistantRecordQuery.Metric)] = [
-            ("몇 걸음 걸었어?", .steps), ("걸음 수 알려줘", .steps), ("얼마나 걸었지?", .distance),
-            ("몇 분 움직였어?", .minutes), ("수면 시간이 몇 분이야?", .sleepMinutes), ("얼마나 잤어?", .sleepMinutes),
-            ("운전 거리가 얼마야?", .driveDistance), ("이동 기록 보여줘", .distance), ("활동량 알려줘", .minutes),
-            ("기록을 요약해 줘", .count)
+        XCTAssertEqual(unique.count, 345)
+        let groups: [(AssistantRecordQuery.Kind, AssistantRecordQuery.Metric?, [String])] = [
+            (.activity, .steps, ["몇 걸음 걸었어?", "걸음 수 알려줘", "걸음 수 보여줘", "몇 걸음 걸었지?", "걸음 수 얼마야?"]),
+            (.activity, .sleepMinutes, ["몇 시간 잤어?", "수면 시간 알려줘", "수면 시간 보여줘", "얼마나 잤어?", "잠을 얼마나 잤어?"]),
+            (.schedule, nil, ["일정 뭐야?", "약속 알려줘", "일정 보여줘", "할 일 있어?", "스케줄 뭐 있어?"]),
+            (.memos, nil, ["메모 찾아줘", "쓴 메모 보여줘", "작성한 메모 알려줘", "메모 목록 보여줘", "메모 있어?"])
         ]
-        var recordCount = 0
-        for period in recordPeriods {
-            for (question, metric) in recordQuestions {
-                let text = period + " " + question
-                let query = try XCTUnwrap(MiniRecordQuestion.parse(text, now: now, calendar: calendar)?.query, text)
-                XCTAssertEqual(query.kind, .activity, text)
-                XCTAssertEqual(query.metric, metric, text)
-                XCTAssertNotNil(query.relative, text)
-                recordCount += 1
+        for (period, relative) in ledgerPeriods {
+            for (kind, metric, questions) in groups {
+                for question in questions {
+                    let text = period + " " + question
+                    XCTAssertTrue(unique.insert(text).inserted)
+                    let lookup = try XCTUnwrap(MiniChatLookup.parse(text, now: now, calendar: calendar), text)
+                    XCTAssertEqual(lookup.query.kind, kind, text)
+                    XCTAssertEqual(lookup.query.metric, metric, text)
+                    XCTAssertEqual(lookup.query.relative, relative, text)
+                }
             }
         }
-        XCTAssertEqual(recordCount, 80)
+        XCTAssertEqual(unique.count, 645)
+        for text in ["커피 4500원", "내일 3시 가짜 치과", "메모해 줘 우산 사기", "지출을 추가해 줘", "일정 만들어 줘",
+                     "오늘 점심 9000원 썼어", "택시비 만 이천 원 결제했어", "오늘 얼마나 걸었어", "내일 3시 약속 알려줘"] {
+            XCTAssertNil(MiniChatLookup.parse(text, now: now, calendar: calendar), text)
+        }
+    }
+}
 
-        let controls = ["커피 4500원", "내일 3시 가짜 치과", "메모해 줘 우산 사기", "지출을 추가해 줘", "일정 만들어 줘"]
-        for text in controls {
-            XCTAssertNil(MiniLedgerQuestion.parse(text)?.query, text)
-            XCTAssertNil(MiniRecordQuestion.parse(text, now: now, calendar: calendar)?.query, text)
+extension AssistantRecordQueryEngineTests {
+    func testLedgerConversationAndAmountBoundaries() async throws {
+        func parse(_ text: String, _ prior: AssistantRecordQuery? = nil) throws -> MiniChatLookup {
+            try XCTUnwrap(MiniChatLookup.parse(text, previous: prior, now: now, calendar: calendar), text)
+        }
+        let today = try parse("나 오늘 얼마 썼어")
+        let yesterday = try parse("그럼 어제는?", today.query)
+        let coffee = try parse("커피만 보면?", yesterday.query)
+        XCTAssertEqual(coffee.query.relative, .yesterday)
+        let month = try parse("이번 달은?", coffee.query)
+        XCTAssertEqual(month.query.keyword, "커피")
+        XCTAssertEqual(month.query.relative, .thisMonth)
+        let (result, _) = await month.search(sources, now: now, calendar: calendar)
+        XCTAssertEqual(result.value, 7_000)
+        XCTAssertEqual(try parse("식비만", today.query).query.categoryID, "food")
+        XCTAssertEqual(try parse("내역 보기", month.query).query.aggregation, .list)
+        XCTAssertEqual(try parse("오늘 커피 4,500원 결제했어?").query.amount, 4_500)
+        XCTAssertTrue(try parse("오늘 수입 얼마야").query.income)
+        XCTAssertEqual(try parse("이번 달 교통비 얼마야").query.categoryID, "transport")
+        XCTAssertEqual(try parse("내일 약속 알려줘").query.from, "2026-11-24")
+        XCTAssertNil(MiniChatLookup.parse("그럼 어제는?", now: now, calendar: calendar))
+        XCTAssertTrue(MiniLedgerQuestion.needsClarification("택시 25000원 결제했어?"))
+        XCTAssertFalse(MiniLedgerQuestion.needsClarification("택시 25000원 결제했어"))
+        var data = AssistantRecordQueryEngine.Sources()
+        data.ledger = [
+            LedgerEntry(occurredAt: now, amount: 50_000, category: .food, title: "시험 식사"),
+            LedgerEntry(occurredAt: at(11, 22), amount: 47_000, category: .food, title: "어제 식사")
+        ]
+        for (text, expected) in [("오늘 5만원 넘게 썼어?", "아니요"), ("오늘 5만원 이상 썼어?", "네"),
+                                 ("오늘 어제보다 더 썼어?", "3,000")] {
+            let lookup = try parse(text)
+            let (total, prior) = await lookup.search(data, now: now, calendar: calendar)
+            XCTAssertEqual(total.value, 50_000)
+            let reply = lookup.answer(total, yesterday: prior, language: .korean, now: now, calendar: calendar)
+            XCTAssertTrue(reply.contains(expected), reply)
         }
     }
 }

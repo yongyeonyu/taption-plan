@@ -27,28 +27,6 @@ struct MapHomeAIMiniChat: View {
     /// 연결한 AI가 없을 때 「AI 연결하기」: 시트를 닫고 AI 연결 화면을 연다.
     var onOpenAIConnections: () -> Void = {}
 
-    /// 미니 채팅에서 고를 수 있는 연결 AI(수정 가능 연결만: 일을 맡고 끝낼 수 있다).
-    struct Connection: Identifiable, Equatable {
-        let id: String
-        let name: String
-    }
-
-    /// 대화 한 줄. 기기에 남겨 다음에 열어도 이어진다(MCH1123A01).
-    struct Line: Identifiable, Equatable, Codable {
-        var id = UUID()
-        var role: AssistantConverse.Role
-        var text: String
-        var visit: AssistantRecordQueryEngine.VisitContext?
-    }
-
-    /// 확인을 기다리는 제안.
-    struct Pending {
-        var original: String
-        var question: String
-        var batch: AssistantCommandBatch
-        var draftTrip: String?
-    }
-
     private struct TripDraft: Identifiable {
         let id = UUID()
         let text: String
@@ -89,6 +67,7 @@ struct MapHomeAIMiniChat: View {
     @State private var recordTask: Task<Void, Never>?
     @State private var visit = Self.visitPreview ? nil : MapHomeAIMiniChatStore.lines().last?.visit
     private var visitDates: Set<String> { visit?.dates ?? [] }
+    @State private var previousLookup: AssistantRecordQuery?
     @State private var recordCards: AssistantRecordResult?
     /// 고른 AI. 빈 값이면 기본 AI(서버 Bedrock/Azure), 아니면 연결 id.
     @AppStorage("miniChatAITarget") private var aiTarget = ""
@@ -199,6 +178,7 @@ struct MapHomeAIMiniChat: View {
         recordTask?.cancel()
         RelayServerSearch.stopIndexing()
         visit = nil
+        previousLookup = nil
         lines = []
         foundPlaces = nil
         pending = nil
@@ -226,6 +206,16 @@ struct MapHomeAIMiniChat: View {
                     if let foundPlaces { placeResults(foundPlaces) }
                     if let recordCards, !recordCards.items.isEmpty {
                         MapHomeAIRecordCards(items: recordCards.items, total: recordCards.total, language: language, onOpen: onSearch, onDay: onOpenDay)
+                    }
+                    if let previousLookup, selectedConnection == nil, input.isEmpty, !isSending {
+                        HStack {
+                            if previousLookup.aggregation == .sum {
+                                chip(language.text("내역 보기", "Details"), "list.bullet") { input = "내역 보기"; send() }
+                            }
+                            if !previousLookup.income && previousLookup.categoryID == nil {
+                                chip(language.text("식비만", "Food only"), "fork.knife") { input = "식비만"; send() }
+                            }
+                        }
                     }
                     if let recordSearch {
                         chip(language.text("검색 결과 보기", "Show search results"), "magnifyingglass") { onSearch(recordSearch) }
@@ -604,8 +594,11 @@ struct MapHomeAIMiniChat: View {
     private func send() {
         let text = trimmed(input)
         guard !text.isEmpty, !isSending else { return }
+        let prior = previousLookup
+        previousLookup = nil
         let periodReply = visit?.periodReply(to: text)
-        if Self.visitPreview && periodReply == nil && AssistantRecordQueryEngine.visitKeyword(text) == nil { return }
+        if Self.visitPreview && periodReply == nil && AssistantRecordQueryEngine.visitKeyword(text) == nil
+            && MiniChatLookup.parse(text, previous: prior, now: .now, calendar: .current) == nil { return }
         PlanAnalytics.feature(.assistant_command, "send")
         if dictation.isListening { dictation.stop() }
         // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
@@ -756,6 +749,25 @@ struct MapHomeAIMiniChat: View {
             }
             return
         }
+        let now = Date.now
+        let calendar = Calendar.current
+        if let lookup = MiniChatLookup.parse(text, previous: prior, now: now, calendar: calendar) {
+            isSending = true
+            recordTask = Task { @MainActor in
+                defer { isSending = false; recordTask = nil }
+                guard let sources = await lookupSources(lookup, now: now, calendar: calendar) else { return }
+                let (result, yesterday) = await lookup.search(sources, now: now, calendar: calendar)
+                guard !Task.isCancelled else { return }
+                if lookup.query.kind == .ledger { previousLookup = lookup.query }
+                recordCards = result
+                say(lookup.answer(result, yesterday: yesterday, language: language, now: now, calendar: calendar))
+            }
+            return
+        }
+        if MiniLedgerQuestion.needsClarification(text) {
+            say(language.text("어떤 기간과 항목을 조회할까요? 예: 오늘 지출 합계", "Which period and item? For example, today's expenses."))
+            return
+        }
         // QTA1124A01 5-1(대표 결정 2026-11-24): 정해진 명령은 기기에서 끝내고 서버로 보내지 않는다. 기기에서 못 해도 올리지 않는다(5-2).
         if let reason = MapHomeAIOnDevice.onDeviceReason(for: text) {
             runOnDevice(text, reason: reason)
@@ -847,36 +859,6 @@ struct MapHomeAIMiniChat: View {
             }
             DeviceUsageReport.recordAIRoute(.onDevice, reason: reason)
         }
-    }
-
-    /// 이동 거리·시간: 하루 카드처럼 그날 기록에서 만든다. 확정한 날의 이동 시간은 저장해 둔 값을 먼저 쓴다.
-    private func onDeviceMovement(yesterday: Bool) async -> String {
-        let calendar = Calendar.current
-        let now = Date.now
-        let today = calendar.startOfDay(for: now)
-        let start = yesterday ? calendar.date(byAdding: .day, value: -1, to: today) ?? today : today
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
-        var snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
-        // 읽는 사이 기록이 바뀌면 빈 하루가 온다. 「기록 없음」으로 답하기 전에 두 번 더 읽는다.
-        for _ in 0..<2 where snapshot.actuals.isEmpty && snapshot.travel.isEmpty && snapshot.places.isEmpty {
-            try? await Task.sleep(for: .milliseconds(400))
-            snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
-        }
-        let day = TimeSpan(start: start, end: min(end, now))
-        let seconds: [String: TimeInterval]
-        if let sealed = model.sealedDay(for: start), !sealed.categorySeconds.isEmpty {
-            seconds = sealed.categoryDurations
-        } else {
-            seconds = TaptionSealedDayBuilder.categoryDurations(
-                actuals: snapshot.actuals, travel: snapshot.travel, stays: snapshot.places,
-                placeKinds: FrequentPlaceResolutionEngine().kindsByPlaceKey(model.snapshot.settings.frequentPlaces),
-                day: TimeSpan(start: start, end: end), asOf: now
-            )
-        }
-        return MapHomeAIOnDevice.movementSentence(
-            MapHomeAIOnDevice.movements(snapshot.travel, day: day), movingSeconds: seconds["movement"] ?? 0,
-            yesterday: yesterday, language: language
-        )
     }
 
     /// 짧은 요약 숫자: 어제는 확정한 하루, 오늘은 열 때 만든 하루(공유를 꺼 두었으면 기기 안에서만 다시 만든다).
