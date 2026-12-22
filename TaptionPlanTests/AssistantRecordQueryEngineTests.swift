@@ -685,3 +685,60 @@ extension AssistantRecordQueryEngineTests {
         XCTAssertEqual(lastWeek.total, 2)
     }
 }
+
+extension AssistantRecordQueryEngineTests {
+    /// QRY1222A02: 기간 표현과 질문 어순을 폭넓게 조합한다. 금액·기간을 실제 조건으로 읽었는지도 확인한다.
+    func testKoreanRecordQuestionsHaveSemanticQueriesAcross500Utterances() throws {
+        let ledgerPeriods: [(String, AssistantRecordQuery.Relative)] = [
+            ("오늘", .today), ("어제", .yesterday), ("이번 주", .thisWeek), ("이번주", .thisWeek),
+            ("지난주", .lastWeek), ("지난 주", .lastWeek), ("저번주", .lastWeek), ("저번 주", .lastWeek),
+            ("이번 달", .thisMonth), ("이번달", .thisMonth), ("지난달", .lastMonth), ("지난 달", .lastMonth),
+            ("최근 7일", .last7d), ("최근 일주일", .last7d), ("최근 30일", .last30d)
+        ]
+        let ledgerQuestions = [
+            "총 얼마 썼어?", "지출 합계 알려줘", "쓴 돈이 얼마야?", "결제 내역 보여줘",
+            "얼마나 지출했지?", "지출을 합산해 줘", "내 소비 금액 알려줘", "사용한 금액이 궁금해",
+            "돈을 얼마나 썼는지 알려줘", "지출 총액 계산해 줘", "쓴 금액 합계가 얼마야?",
+            "소비 내역 확인해 줘", "결제한 돈을 알려줘", "지출이 몇 건이야?", "얼마 결제했어?",
+            "총 지출을 보여 줘", "내가 쓴 돈을 찾아줘", "지출 목록을 알려줘", "소비 합계 보여줘",
+            "결제 금액을 합쳐 줘", "얼마나 소비했는지 알려줘", "쓴 내역을 확인해 줘", "지출 기록 있어?"
+        ]
+        var ledgerCount = 0
+        for (period, relative) in ledgerPeriods {
+            for question in ledgerQuestions {
+                let text = "가짜 식비 포함 " + period + "에 " + question
+                let query = try XCTUnwrap(MiniLedgerQuestion.parse(text)?.query, text)
+                XCTAssertEqual(query.kind, .ledger, text)
+                XCTAssertEqual(query.relative, relative, text)
+                ledgerCount += 1
+            }
+        }
+        XCTAssertEqual(ledgerCount, 360)
+
+        let recordPeriods = ["오늘", "어제", "이번 주", "지난주", "이번 달", "지난달", "최근 7일", "최근 30일"]
+        let recordQuestions: [(String, AssistantRecordQuery.Metric)] = [
+            ("몇 걸음 걸었어?", .steps), ("걸음 수 알려줘", .steps), ("얼마나 걸었지?", .distance),
+            ("몇 분 움직였어?", .minutes), ("수면 시간이 몇 분이야?", .sleepMinutes), ("얼마나 잤어?", .sleepMinutes),
+            ("운전 거리가 얼마야?", .driveDistance), ("이동 기록 보여줘", .distance), ("활동량 알려줘", .minutes),
+            ("기록을 요약해 줘", .count)
+        ]
+        var recordCount = 0
+        for period in recordPeriods {
+            for (question, metric) in recordQuestions {
+                let text = period + " " + question
+                let query = try XCTUnwrap(MiniRecordQuestion.parse(text, now: now, calendar: calendar)?.query, text)
+                XCTAssertEqual(query.kind, .activity, text)
+                XCTAssertEqual(query.metric, metric, text)
+                XCTAssertNotNil(query.relative, text)
+                recordCount += 1
+            }
+        }
+        XCTAssertEqual(recordCount, 80)
+
+        let controls = ["커피 4500원", "내일 3시 가짜 치과", "메모해 줘 우산 사기", "지출을 추가해 줘", "일정 만들어 줘"]
+        for text in controls {
+            XCTAssertNil(MiniLedgerQuestion.parse(text)?.query, text)
+            XCTAssertNil(MiniRecordQuestion.parse(text, now: now, calendar: calendar)?.query, text)
+        }
+    }
+}
