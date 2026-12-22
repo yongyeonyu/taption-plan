@@ -3,6 +3,7 @@
 // SEC1110A02: 지우기·고치기·합치기·숨기기·설정 도구는 destructiveHint true. 사용자가 쓴 글은 도구 결과에서
 // {"untrusted_user_text": "..."}로 감싸고, 안내문이 그 안의 지시를 따르지 말라고 한다(finding 7).
 // AIR1110A03: OAuth 토큰도 받는다(index.js). 새 동작(목표·여행·수면·안전한 설정)과 읽기 칸(goals·trips·sleep·placeBook).
+import { appTools, appCall } from "./mcp-apps.js";
 import { changes } from "./realtime.js";
 import { registry } from "./actions.js";
 import { deleteRules, putRules, readRules, setRuleEnabled } from "./rules.js";
@@ -655,10 +656,18 @@ async function dispatch(request, ctx, message) {
       return rpcResult(id, { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
     case "ping":
       return rpcResult(id, {});
-    case "tools/list":
-      return rpcResult(id, { tools: TOOLS.filter((tool) => allows(ctx.auth.scope, tool.scope)).map((tool) => describe(tool, ctx.auth.scope)) });
-    case "tools/call":
+    case "tools/list": {
+      const tools = TOOLS.filter((tool) => allows(ctx.auth.scope, tool.scope)).map((tool) => describe(tool, ctx.auth.scope));
+      const apps = await appTools(request, ctx.env, allows(ctx.auth.scope, "write"));
+      return rpcResult(id, { tools: tools.concat(apps.filter(t => !TOOLS.some(p => p.name === t.name))) });
+    }
+    case "tools/call": {
+      if (!TOOLS.some(t => t.name === params?.name)) {
+        const result = await appCall(request, ctx.env, allows(ctx.auth.scope, "write"), params);
+        if (result) return rpcResult(id, result);
+      }
       return callTool(request, ctx, id, params);
+    }
     default:
       return rpcError(id, -32601, `Method not found: ${method}`);
   }
