@@ -53,6 +53,34 @@ final class MapHomeAIOnDeviceTests: XCTestCase {
         XCTAssertFalse(AssistantRequestRoute.asksDayMovement("내일 얼마나 이동해야 해"))
     }
 
+    func testEightLiveMovementQuestionsKeepMetricAndPeriodTyped() {
+        let cases: [(String, LiveMovementIntent.Metric, LiveMovementIntent.Period)] = [
+            ("오늘 이동 거리 알려줘", .distance, .today),
+            ("오늘 이동 거리 보여줘", .distance, .today),
+            ("오늘 이동 시간 알려줘", .time, .today),
+            ("오늘 이동 시간 보여줘", .time, .today),
+            ("어제 이동 거리 알려줘", .distance, .yesterday),
+            ("어제 이동 거리 보여줘", .distance, .yesterday),
+            ("어제 이동 시간 알려줘", .time, .yesterday),
+            ("어제 이동 시간 보여줘", .time, .yesterday)
+        ]
+        for (text, metric, period) in cases {
+            XCTAssertEqual(LiveMovementIntent.parse(text), .init(metric: metric, period: period), text)
+            XCTAssertNil(MiniRecordQuestion.parse(text, now: now, calendar: calendar), "일반 기록 요약으로 낮추지 않음: \(text)")
+            XCTAssertEqual(MapHomeAIOnDevice.onDeviceReason(for: text), .shortSummary, text)
+        }
+    }
+
+    func testLiveMovementIntentRejectsAmbiguousOrNonDayQuestions() {
+        for text in [
+            "오늘 이동 거리 늘었어?", "오늘과 어제 이동 거리 비교해줘", "지난주 이동 거리 알려줘",
+            "내일 이동 시간 보여줘", "오늘 이동 거리와 이동 시간 알려줘", "오늘 요약 보여줘",
+            "오늘 몸무게 몇 키로야"
+        ] {
+            XCTAssertNil(LiveMovementIntent.parse(text), text)
+        }
+    }
+
     func testMovementSentenceSumsTheDayByMode() {
         let start = calendar.startOfDay(for: now)
         let day = TimeSpan(start: start, end: start.addingTimeInterval(86_400))

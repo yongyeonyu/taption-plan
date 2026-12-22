@@ -198,11 +198,11 @@ extension MapHomeAIMiniChat {
     }
 
     /// 이동 거리·시간: 하루 카드처럼 그날 기록에서 만든다. 확정한 날의 이동 시간은 저장해 둔 값을 먼저 쓴다.
-    func onDeviceMovement(yesterday: Bool) async -> String {
+    func onDeviceMovement(intent: LiveMovementIntent) async -> String {
         let calendar = Calendar.current
         let now = Date.now
         let today = calendar.startOfDay(for: now)
-        let start = yesterday ? calendar.date(byAdding: .day, value: -1, to: today) ?? today : today
+        let start = intent.isYesterday ? calendar.date(byAdding: .day, value: -1, to: today) ?? today : today
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
         var snapshot = await model.planDayDataSnapshot(for: start, forceReload: false)
         // 읽는 사이 기록이 바뀌면 빈 하루가 온다. 「기록 없음」으로 답하기 전에 두 번 더 읽는다.
@@ -223,7 +223,7 @@ extension MapHomeAIMiniChat {
         }
         return MapHomeAIOnDevice.movementSentence(
             MapHomeAIOnDevice.movements(snapshot.travel, day: day), movingSeconds: seconds["movement"] ?? 0,
-            yesterday: yesterday, language: language
+            yesterday: intent.isYesterday, language: language
         )
     }
 

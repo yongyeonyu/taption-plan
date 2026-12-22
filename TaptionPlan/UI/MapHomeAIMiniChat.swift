@@ -849,8 +849,9 @@ struct MapHomeAIMiniChat: View {
     /// 기기에서 처리한다(QTA1124A01 5-1·5-2). 못 하면 메모 저장을 제안하고, 서버로는 사용자가 직접 누를 때만 간다.
     private func runOnDevice(_ text: String, reason: AssistantRequestRoute.Reason) {
         Task { @MainActor in
-            if reason == .shortSummary, AssistantRequestRoute.asksDayMovement(text) {
-                say(await onDeviceMovement(yesterday: MapHomeAIOnDevice.asksYesterday(text)))
+            if reason == .shortSummary, AssistantRequestRoute.asksDayMovement(text),
+               let movementIntent = LiveMovementIntent.parse(text) {
+                say(await onDeviceMovement(intent: movementIntent))
                 DeviceUsageReport.recordAIRoute(.onDevice, reason: reason)
                 return
             }

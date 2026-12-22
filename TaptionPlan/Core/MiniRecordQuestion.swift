@@ -1,6 +1,48 @@
 import Foundation
 import TaptionAssistantKit
 
+/// 하루 이동 질의의 기간과 지표를 보존한다. 일반 하루 요약으로 낮추지 않는다.
+struct LiveMovementIntent: Equatable {
+    enum Metric: Equatable { case distance, time }
+    enum Period: Equatable { case today, yesterday }
+
+    let metric: Metric
+    let period: Period
+
+    var isYesterday: Bool { period == .yesterday }
+
+    static func parse(_ text: String) -> Self? {
+        let compact = text
+            .filter { !$0.isWhitespace }
+            .trimmingCharacters(in: CharacterSet(charactersIn: "?!.？"))
+            .lowercased()
+        let period: Period
+        let body: String
+        if compact.hasPrefix("오늘") || compact.hasPrefix("today") {
+            period = .today
+            body = compact.hasPrefix("오늘") ? String(compact.dropFirst(2)) : String(compact.dropFirst(5))
+        } else if compact.hasPrefix("어제") || compact.hasPrefix("yesterday") {
+            period = .yesterday
+            body = compact.hasPrefix("어제") ? String(compact.dropFirst(2)) : String(compact.dropFirst(9))
+        } else {
+            return nil
+        }
+        guard !body.contains("보다"), !body.contains("비교"), !body.contains("늘었"), !body.contains("줄었") else { return nil }
+        let query = body
+            .replacingOccurrences(of: "알려줘", with: "")
+            .replacingOccurrences(of: "보여줘", with: "")
+            .replacingOccurrences(of: "확인해줘", with: "")
+        guard query != body || body.contains("이동") else { return nil }
+        if query.contains("이동거리") || query.contains("걸은거리") || query.contains("몇km") || query.contains("몇킬로") || query.contains("몇키로") || query.contains("howfar") || query.contains("distance") {
+            return query.contains("이동시간") || query.contains("걸은시간") ? nil : Self(metric: .distance, period: period)
+        }
+        if query.contains("이동시간") || query.contains("걸은시간") || query.contains("얼마나걸었") || query.contains("몇시간걸었") || query.contains("howlong") {
+            return Self(metric: .time, period: period)
+        }
+        return nil
+    }
+}
+
 enum MiniRecordQuestion {
     static func takePeriod(_ text: inout String) -> AssistantRecordQuery.Relative? {
         let periods: [(String, AssistantRecordQuery.Relative)] = [
