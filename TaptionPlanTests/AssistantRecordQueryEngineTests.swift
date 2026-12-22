@@ -687,6 +687,58 @@ extension AssistantRecordQueryEngineTests {
 }
 
 extension AssistantRecordQueryEngineTests {
+    /// QRY1222A04: 금액·대상·비교·기간·질문 종결어의 조합을 실제 장부 경계와 함께 검증한다.
+    func testKoreanExpenseDateQuestionCompositionalMatrixAndBoundaries() async throws {
+        let endings = ["언제냐", "언제지", "언제였더라", "찾아봐", "있나"]
+        let cases: [(String, ExpenseDateQuestion.Target, ExpenseDateQuestion.Comparison)] = [
+            ("23000원 지출한 날이", .day, .equal),
+            ("23,000원짜리 결제를 한 날짜", .payment, .equal),
+            ("하루 총지출이 정확히 23000원인 날짜", .day, .equal),
+            ("23000원 이상 지출한 날", .day, .atLeast),
+            ("23000원 이하 지출한 날", .day, .atMost),
+            ("23000원 초과 지출한 날", .day, .over),
+            ("23000원 미만 지출한 날", .day, .under),
+            ("개별 23000원 결제한 날짜", .payment, .equal),
+            ("건당 23000원 이상 결제한 날", .payment, .atLeast)
+        ]
+        for (stem, target, comparison) in cases {
+            for ending in endings {
+                let request = try XCTUnwrap(ExpenseDateQuestion.parse(stem + ending), stem + ending)
+                XCTAssertEqual(request.amount, 23_000)
+                XCTAssertEqual(request.target, target, stem + ending)
+                XCTAssertEqual(request.comparison, comparison, stem + ending)
+            }
+        }
+        XCTAssertEqual(ExpenseDateQuestion.parse("오늘 23000원 지출한 날이 언제냐")?.relative, .today)
+        XCTAssertEqual(ExpenseDateQuestion.parse("지난주 하루 총지출 23000원 날짜")?.relative, .lastWeek)
+        XCTAssertEqual(ExpenseDateQuestion.parse("어제 23,000원 결제한 날짜")?.relative, .yesterday)
+
+        var data = AssistantRecordQueryEngine.Sources()
+        data.ledger = [
+            LedgerEntry(occurredAt: at(11, 20, 9), amount: 20_000, category: .food, title: "가짜 아침"),
+            LedgerEntry(occurredAt: at(11, 20, 18), amount: 3_000, category: .cafe, title: "가짜 커피"),
+            LedgerEntry(occurredAt: at(11, 21, 10), amount: 23_000, category: .food, title: "가짜 점심"),
+            LedgerEntry(occurredAt: at(11, 22, 10), amount: 23_001, category: .food, title: "가짜 저녁"),
+            LedgerEntry(occurredAt: at(11, 22, 11), amount: 22_999, category: .food, title: "취소 항목", canceledAt: now),
+            LedgerEntry(occurredAt: at(11, 22, 12), amount: 23_000, kind: .income, category: .other, title: "가짜 환급")
+        ]
+        let day = try XCTUnwrap(ExpenseDateQuestion.parse("하루 총지출이 정확히 23000원인 날짜"))
+        let dayResult = await AssistantRecordQueryEngine.expenseDates(day, sources: data, now: now, calendar: calendar)
+        XCTAssertEqual(dayResult.items.map(\.date), ["2026-11-21", "2026-11-20"])
+        XCTAssertEqual(dayResult.items.map(\.amountKRW), [23_000, 23_000])
+
+        let payment = try XCTUnwrap(ExpenseDateQuestion.parse("개별 23000원 결제한 날짜"))
+        let paymentResult = await AssistantRecordQueryEngine.expenseDates(payment, sources: data, now: now, calendar: calendar)
+        XCTAssertEqual(paymentResult.items.map(\.date), ["2026-11-21"])
+        XCTAssertEqual(paymentResult.items.first?.time, "10:00")
+        let over = try XCTUnwrap(ExpenseDateQuestion.parse("23000원 초과 지출한 날"))
+        let overResult = await AssistantRecordQueryEngine.expenseDates(over, sources: data, now: now, calendar: calendar)
+        XCTAssertEqual(overResult.items.map(\.date), ["2026-11-22"])
+        XCTAssertTrue(paymentResult.items.allSatisfy { $0.title != "취소 항목" })
+    }
+}
+
+extension AssistantRecordQueryEngineTests {
     /// QRY1222A02: 기간 표현과 질문 어순을 폭넓게 조합한다. 금액·기간을 실제 조건으로 읽었는지도 확인한다.
     func testKoreanRecordQuestionsHaveSemanticQueriesAcross500Utterances() throws {
         let ledgerPeriods: [(String, AssistantRecordQuery.Relative)] = [
