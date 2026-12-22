@@ -10,23 +10,30 @@ struct MiniChatLookup: Sendable {
     var compareYesterday = false
 
     static func parse(_ text: String, previous: AssistantRecordQuery? = nil, now: Date, calendar: Calendar) -> Self? {
-        if var query = previous, query.kind == .ledger {
+        if var query = previous {
             var s = Engine.LocalQuestion.compact(text)
-            if s.hasPrefix("그럼") { s.removeFirst(2) }
-            if let period = MiniRecordQuestion.takePeriod(&s), s.isEmpty {
-                query.relative = period
-                return Self(query: query)
-            }
-            if ["커피만", "커피만보면", "식비만", "교통비만"].contains(s), !query.income {
-                query.keyword = s.hasPrefix("커피") ? "커피" : nil
-                query.categoryID = query.keyword == nil ? (s == "식비만" ? "food" : "transport") : nil
-                query.amount = nil
-                query.aggregation = .sum
-                return Self(query: query)
-            }
-            if ["내역보기", "내역보여줘"].contains(s) {
-                query.aggregation = .list
-                return Self(query: query)
+            // 후속 질문은 명시적으로 이어지는 말일 때만 이전 조건을 상속한다.
+            let followup = ["그럼", "그러면", "이번", "저번", "지난", "목록"].contains(where: s.hasPrefix)
+            if followup {
+                for prefix in ["그러면", "그럼"] where s.hasPrefix(prefix) { s.removeFirst(prefix.count); break }
+                if let period = MiniRecordQuestion.takePeriod(&s),
+                   s.isEmpty || ["도알려줘", "알려줘", "어때", "보여줘"].contains(s) {
+                    query.from = nil
+                    query.to = nil
+                    query.relative = period
+                    return Self(query: query)
+                }
+                if query.kind == .ledger && ["커피만", "커피만보면", "식비만", "교통비만"].contains(s), !query.income {
+                    query.keyword = s.hasPrefix("커피") ? "커피" : nil
+                    query.categoryID = query.keyword == nil ? (s == "식비만" ? "food" : "transport") : nil
+                    query.amount = nil
+                    query.aggregation = .sum
+                    return Self(query: query)
+                }
+                if ["내역보기", "내역보여줘", "목록보여줘"].contains(s) {
+                    query.aggregation = .list
+                    return Self(query: query)
+                }
             }
         }
         if let ledger = MiniLedgerQuestion.parse(text) {
