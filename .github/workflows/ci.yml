@@ -77,13 +77,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: yongyeonyu/bokki-byoa-swift
-          ref: fe08c2fc8e790b39c65397a39771f3d3676061f7
+          ref: 7e39d4d2a1ab7150f10613b46e47fa7ef4755a0b
           ssh-key: ${{ secrets.BYOA_SDK_READ_KEY }}
           path: .byoa-sdk
           persist-credentials: false
       - name: Link pinned BYOA SDK
         run: |
-          test "$(git -C .byoa-sdk rev-parse HEAD)" = fe08c2fc8e790b39c65397a39771f3d3676061f7
+          test "$(git -C .byoa-sdk rev-parse HEAD)" = 7e39d4d2a1ab7150f10613b46e47fa7ef4755a0b
           test -f .byoa-sdk/Package.swift
           ln -s "$GITHUB_WORKSPACE/.byoa-sdk" "$GITHUB_WORKSPACE/../BOKKI BYOA"
       - name: Build app (Debug, generic iOS)
@@ -133,13 +133,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: yongyeonyu/bokki-byoa-swift
-          ref: fe08c2fc8e790b39c65397a39771f3d3676061f7
+          ref: 7e39d4d2a1ab7150f10613b46e47fa7ef4755a0b
           ssh-key: ${{ secrets.BYOA_SDK_READ_KEY }}
           path: .byoa-sdk
           persist-credentials: false
       - name: Link pinned BYOA SDK
         run: |
-          test "$(git -C .byoa-sdk rev-parse HEAD)" = fe08c2fc8e790b39c65397a39771f3d3676061f7
+          test "$(git -C .byoa-sdk rev-parse HEAD)" = 7e39d4d2a1ab7150f10613b46e47fa7ef4755a0b
           test -f .byoa-sdk/Package.swift
           ln -s "$GITHUB_WORKSPACE/.byoa-sdk" "$GITHUB_WORKSPACE/../BOKKI BYOA"
       - name: Test app (unit tests)

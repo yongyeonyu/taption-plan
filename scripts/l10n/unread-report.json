@@ -862,7 +862,7 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeAIOnDevice.swift",
-   "line": 170,
+   "line": 171,
    "ko": "movement.mode.summaryKoreanTitle",
    "en": "movement.mode.summaryEnglishTitle"
   },
@@ -1066,19 +1066,19 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeSettingsSheets.swift",
-   "line": 963,
+   "line": 978,
    "ko": "destination.koreanName",
    "en": "destination.englishName"
   },
   {
    "file": "TaptionPlan/UI/MapHomeSettingsSheets.swift",
-   "line": 971,
+   "line": 986,
    "ko": "FloorLabel.korean(place.floor ?? 1)",
    "en": "FloorLabel.english(place.floor ?? 1)"
   },
   {
    "file": "TaptionPlan/UI/MapHomeSettingsSheets.swift",
-   "line": 1020,
+   "line": 1035,
    "ko": "FloorLabel.korean(floor)",
    "en": "FloorLabel.english(floor)"
   },
@@ -1348,7 +1348,7 @@
   },
   {
    "file": "TaptionPlan/UI/TripImportSheet.swift",
-   "line": 658,
+   "line": 646,
    "ko": "TripImportPrompt.currentLanguageCode",
    "en": "contextTrip"
   },

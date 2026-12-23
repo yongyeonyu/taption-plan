@@ -82,7 +82,9 @@ struct MapHomeAIMiniChat: View {
     /// 첫 서버 AI 사용 동의를 기다리는 말.
     @State private var consentText: String?
     /// 서버 AI를 거절한 사람에게 [서버 AI 켜기] 칩을 보인다.
-    @State private var offersConsent = false
+    @State var offersConsent = false
+    /// 외부 AI로 보내기 전 개인 문맥 포함 여부를 묻는 대기 요청(BYO1223A01).
+    @State var pendingHandoff: PendingHandoff?
     /// 기기에서 못 한 말. 사용자가 [서버 AI로 물어보기]를 눌렀을 때만 서버로 보낸다(QTA1124A01 5-2, 자동 승격 없음).
     @State private var askServerText: String?
     /// 답이 늦어 끊긴 말. [다시 보내기]는 같은 요청 ID로 보내 두 번 처리되지 않게 한다(REV1126A02).
@@ -156,6 +158,16 @@ struct MapHomeAIMiniChat: View {
             }
             .presentationDetents([.large])
             .interactiveDismissDisabled()
+        }
+        .confirmationDialog(
+            pendingHandoff.map { language.text("\($0.connection.name)에게 요청을 보낼까요?", "Send this request to \($0.connection.name)?") } ?? "",
+            isPresented: Binding(get: { pendingHandoff != nil }, set: { if !$0 { pendingHandoff = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingHandoff
+        ) { item in
+            handoffDialogActions(item)
+        } message: { _ in
+            Text(language.text("좌표는 보내지 않아요. 개인 문맥을 포함할지 선택해 주세요.", "Coordinates are never sent. Choose whether to include personal context."))
         }
     }
 
@@ -271,11 +283,6 @@ struct MapHomeAIMiniChat: View {
                                      "Add \"\(place.name)\" as a 1-hour plan from \(start.formatted(date: .omitted, time: .shortened))?")
         say(question)
         pending = Pending(original: place.name, question: question, batch: AssistantCommandBatch(commands: [command], invalidIDs: []), draftTrip: nil)
-    }
-
-    static func nextHour(after date: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
-        let hour = calendar.dateInterval(of: .hour, for: date)?.start ?? date
-        return hour.addingTimeInterval(3_600)
     }
 
     private func bubble(_ line: Line) -> some View {
@@ -449,12 +456,6 @@ struct MapHomeAIMiniChat: View {
                 .disabled(isSending || trimmed(input).isEmpty)
                 .accessibilityLabel(language.text("보내기", "Send"))
         }
-    }
-
-    /// 엔터 한 번이 입력 끝에 들어왔으면 그 줄바꿈을 뺀 글. 붙여 넣기·중간 줄바꿈은 nil(그대로 둔다).
-    static func returnPressed(old: String, new: String) -> String? {
-        guard new.hasSuffix("\n"), new.count == old.count + 1, new.hasPrefix(old) else { return nil }
-        return old
     }
 
     private var selectedConnection: Connection? { aiTarget.isEmpty ? nil : connections.first { $0.id == aiTarget } }
@@ -997,12 +998,6 @@ struct MapHomeAIMiniChat: View {
         }
     }
 
-    /// AI 답 기다린 시간을 `perf`로(RVQ1208A02).
-    private static func noteWait(_ operation: String, since started: TimeInterval, ok: Bool) {
-        let ms = Int((ProcessInfo.processInfo.systemUptime - started) * 1_000)
-        PlanAnalytics.perf(operation, milliseconds: ms, outcome: ok ? .ok : .fail)
-    }
-
     func base() -> AssistantConverse.Context {
         var base = AssistantConverse.Context.now(language: language == .english ? "en" : "ko")
         base.categories = categoryNames
@@ -1146,20 +1141,6 @@ struct MapHomeAIMiniChat: View {
             return language.text("편집 중인 일정은 반영하지 않았어요. 편집 후 다시 요청해 주세요.", "Items being edited were skipped. Try again after editing.")
         }
         return outcome?.notice(language)
-    }
-
-    /// 서버를 못 쓸 때: 하던 말을 메모로 남길 수 있게 한다(기기 안 처리).
-    func offerMemo(_ text: String, because failure: AssistantCommandGateway.Failure) {
-        fallbackText = text
-        say(message(for: failure) + " " + language.text("메모로 남겨 둘까요?", "Save it as a memo?"))
-    }
-
-    /// 서버 AI를 거절했다: 메모로 남길 수 있게 하고, 마음이 바뀌면 켤 칩을 둔다.
-    private func declinedCloud(_ text: String) {
-        fallbackText = text
-        offersConsent = true
-        say(language.text("서버 AI를 쓰지 않기로 해서 기기 안에서만 처리해요. 메모로 남겨 둘까요?",
-                          "You chose not to use server AI, so this stays on the device. Save it as a memo?"))
     }
 
     private func saveMemo(_ raw: String) {

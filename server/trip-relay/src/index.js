@@ -10,6 +10,7 @@ import { runCleanup } from "./cleanup.js";
 import { withD1 } from "./d1kv.js";
 import * as apns from "./apns.js";
 import * as rules from "./rules.js";
+import { deleteDeviceQueries, readPendingDeviceQueries, saveDeviceQueryResult } from "./device-query.js";
 import * as share from "./share.js";
 import { createInvite, exchange } from "./invites.js";
 import { changes, signalAgents, realtimeRoute } from "./realtime.js";
@@ -532,6 +533,14 @@ const ROUTES = {
   "/push/token": {
     POST: ["master", withBody(apns.saveToken)],
     DELETE: ["master", (request, ctx) => apns.deleteToken(ctx)],
+  },
+  // BYO1224A01: 기기 깨우기 SQLite 조회 요청·결과(앱 주인 키 전용).
+  "/device-queries": {
+    GET: ["master", (request, ctx) => readPendingDeviceQueries(ctx)],
+    DELETE: ["master", (request, ctx) => deleteDeviceQueries(ctx)],
+  },
+  "/device-queries/result": {
+    POST: ["master", withBody(saveDeviceQueryResult)],
   },
   // AIG1122A01 Step 1: 복희 AI 쿼터·에이전트(설계서 3·10절). 앱(주인 키)만.
   "/ai/quota": {

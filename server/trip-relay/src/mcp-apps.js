@@ -20,7 +20,7 @@ function bind(request, env, source) {
     const send = source.key === "TALK" && env.BOKKI_TALK_SERVICE
       ? (endpoint, init) => env.BOKKI_TALK_SERVICE.fetch(endpoint.href, init) : fetch;
     const response = await send(target, {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25" },
       body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
     });

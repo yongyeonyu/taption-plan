@@ -75,6 +75,7 @@ export const pushForCommand = (command) => QUESTION_ACTIONS.has(command.action)
   ? visible("q", "PUSH_AI_QUESTION", ("q-" + command.id).slice(0, 64)) : silent("cmd");
 export const pushForTask = (outcome) => outcome?.needsUser === true ? visible("task", "PUSH_AI_NEEDS_YOU", "task-alert") : silent("task");
 export const pushForRules = () => silent("rules");
+export const pushForQuery = () => silent("query");
 
 async function deliver(ctx, push) {
   // 간격·하루 수를 DO가 보고 통과한 것만 토큰을 돌려준다.

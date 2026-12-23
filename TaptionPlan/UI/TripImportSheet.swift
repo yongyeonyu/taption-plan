@@ -1,3 +1,4 @@
+import BOKKIBYOA
 import MapKit
 import SwiftUI
 import TaptionPlanCore
@@ -627,17 +628,10 @@ struct MapHomeTripImportSheet: View {
     var onApplied: (Date) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @State private var pasted = ""
     @State private var plan: TripImportPlan?
     @State private var diff: TripImportDiff?
     @State private var message: String?
-    @State private var copiedFor: TripImportAIApp?
-    /// 피클을 누른 뒤 안내. 중계 구역에서 눌렀으면 그 아래에 보인다(TRP1110A08).
-    @State private var pickleNote: (text: String, inRelay: Bool)?
-    /// 복사한 뒤 AI를 열기 전에 「붙여 넣어 주세요」를 보이는 창. PIN 시트가 떠 있으면 닫힌 뒤에 띄운다.
-    @State private var pasteGuide: TripPasteGuide?
-    @State private var pendingPasteGuide: TripPasteGuide?
     @State private var isResolving = false
     /// 붙여넣을 때마다 오르는 번호. 앞 붙여넣기의 좌표 찾기가 늦게 끝나 새 계획을 덮지 못하게 한다.
     @State private var readGeneration = 0
@@ -648,12 +642,6 @@ struct MapHomeTripImportSheet: View {
 
     @State private var isLoadingRelay = false
     /// 프롬프트에 넣은 그 AI의 연결 키. 주 키는 넣지 않는다(SEC1110A02).
-    @State private var promptKey: String?
-    @State private var store = AssistantConnectionStore()
-    /// 연결 키가 없어 PIN을 묻는 중인 AI. 취소하면 키 없이 복사한다.
-    @State private var pinApp: TripImportAIApp?
-    @State private var pendingApp: (app: TripImportAIApp, inRelay: Bool)?
-
     private func prompt(key: String?) -> String {
         let base = TripImportPrompt.text(languageCode: TripImportPrompt.currentLanguageCode, trip: contextTrip)
         guard let endpoint = TripRelay.endpoint, let key else { return base }
@@ -701,40 +689,6 @@ struct MapHomeTripImportSheet: View {
             guard plan == nil, let initialText else { return }
             read(initialText)
         }
-        .alert(language.text("프롬프트를 복사했어요", "Prompt copied"), isPresented: Binding(
-            get: { pasteGuide != nil }, set: { if !$0 { pasteGuide = nil } }
-        ), presenting: pasteGuide) { guide in
-            Button(language.text("\(guide.name) 열기", "Open \(guide.name)")) { openURL(guide.url) }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
-        } message: { guide in
-            Text(guide.hasKey
-                 ? language.text("\(guide.name) 채팅창에 붙여 넣고 보내 주세요. 연결 키가 들어 있어 계획이 앱으로 바로 와요. 클립보드는 10분 뒤 지워져요.",
-                                 "Paste it into the \(guide.name) chat and send. It includes a connection key, so the plan comes straight to the app. The clipboard is cleared in 10 minutes.")
-                 : language.text("\(guide.name) 채팅창에 붙여 넣고 보내 주세요.", "Paste it into the \(guide.name) chat and send."))
-        }
-        .sheet(item: $pinApp, onDismiss: {
-            if let pendingPasteGuide {
-                pasteGuide = pendingPasteGuide
-                self.pendingPasteGuide = nil
-            }
-            // PIN을 넣지 않고 닫으면 키 없이 복사하고 연다.
-            if let pending = pendingApp { finishOpen(pending.app, key: nil, inRelay: pending.inRelay) }
-        }) { app in
-            let name = app.title(language)
-            AssistantPINSheet.gate(language: language, purpose: language.text(
-                "\(name)에 넣을 연결 키를 만들어요. 취소하면 키 없이 복사해요.",
-                "Creates a connection key for \(name). Cancel to copy without a key."
-            )) { pin in
-                switch await store.create(for: app.provider, pin: pin, language: language) {
-                case let .failure(text): return text
-                case let .key(_, token):
-                    let inRelay = pendingApp?.inRelay ?? false
-                    pendingApp = nil
-                    finishOpen(app, key: token, inRelay: inRelay)
-                    return nil
-                }
-            }
-        }
         #if DEBUG
         // 시뮬레이터 시험용: SIMCTL_CHILD_TRIP_IMPORT_SAMPLE=<파일>로 붙여 넣은 것처럼 읽는다.
         .onAppear {
@@ -749,22 +703,11 @@ struct MapHomeTripImportSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             stepTitle("1", language.text("AI와 대화하기", "Talk with an AI"))
             caption(language.text(
-                "AI 앱이 열리면 객관식 질문에 답하며 항공편·숙소·관광지를 정해요. 마지막에 나오는 JSON을 복사해 돌아오세요.",
-                "In the AI app, answer multiple-choice questions to pick flights, hotels and places. Copy the JSON it gives you at the end and come back."
+                "BOKKI BYOA로 연결한 AI와 대화하며 항공편·숙소·관광지를 정해요. 마지막에 나오는 JSON을 복사해 돌아오거나 도착한 계획을 불러오세요.",
+                "Chat with an AI connected through BOKKI BYOA to plan flights, hotels and places. Copy the JSON it returns or load the delivered plan."
             ))
-            ForEach(TripImportAIApp.allCases) { app in
-                let name = app.title(language)
-                wideButton(app == .pickle
-                    ? language.text("피클에서 계획 세우기 (자동 연동)", "Plan in Pickle (Auto Sync)")
-                    : language.text("\(name)에서 계획 세우기", "Plan in \(name)"), prominent: app == .pickle) { open(app) }
-                if app == .pickle, let pickleNote, !pickleNote.inRelay { caption(pickleNote.text) }
-            }
-            if let copiedFor, copiedFor != .pickle, !copiedFor.prefillsPrompt || promptKey != nil {
-                let name = copiedFor.title(language)
-                caption(language.text("프롬프트를 복사했어요. \(name)에 붙여 넣고 보내 주세요.", "The prompt is copied. Paste it into \(name) and send."))
-            }
-            wideButton(language.text("프롬프트만 복사", "Copy prompt only"), prominent: false) {
-                // 키 없는 프롬프트. 키를 넣으려면 AI를 골라 연다.
+            BYOAManagerLink(product: "plan", hub: nil)
+            wideButton(language.text("프롬프트만 복사", "Copy prompt only"), prominent: true) {
                 UIPasteboard.general.string = prompt(key: nil)
                 TripClipboardWatch.promptCopied()
                 message = language.text("프롬프트를 복사했어요.", "Prompt copied.")
@@ -772,20 +715,18 @@ struct MapHomeTripImportSheet: View {
         }
     }
 
-    /// AI 비서 자동 연결. 키를 만들면 프롬프트에 전달 주소가 붙고, 계획은 앱을 열 때 도착한다.
+    /// AI 비서 자동 연결. 계획은 앱을 열 때 도착한다.
     private var relayStep: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(language.text("AI 비서가 앱으로 바로 보내기", "Let the AI send it to the app"), systemImage: "paperplane.fill")
+            Label(language.text("도착한 계획 불러오기", "Load the delivered plan"), systemImage: "paperplane.fill")
                 .font(.taptionFixed(size: TaptionType.scaled(TaptionType.bodyStrong), weight: .bold))
                 .foregroundStyle(Color.tpInk)
             caption(language.text(
-                "웹 요청을 할 수 있는 AI 비서는 복사하지 않아도 계획을 보낼 수 있어요. AI를 고르면 그 AI의 연결 키가 프롬프트에 들어가고, 없으면 PIN을 물어 만들어요. 계획은 서버에 최대 3일 머물고 앱이 받으면 바로 지워져요.",
-                "AI assistants that can make web requests can send the plan without copying. Pick an AI and its connection key goes into the prompt; if it has none, you're asked for your PIN to make one. Plans stay on the server for up to 3 days and are deleted as soon as the app receives them."
+                "BOKKI BYOA로 연결한 AI가 보낸 여행 계획은 미리보기에서 확인한 뒤에만 반영돼요.",
+                "Trip plans sent through BOKKI BYOA are only applied after you review them."
             ))
             wideButton(language.text("도착한 계획 불러오기", "Load the delivered plan"), prominent: false) { loadRelayPlan() }
                 .disabled(isLoadingRelay)
-            wideButton(language.text("피클 열기 / 받기", "Open / Get Pickle"), prominent: false) { open(.pickle, inRelay: true) }
-            if let pickleNote, pickleNote.inRelay { caption(pickleNote.text) }
         }
     }
 
@@ -938,69 +879,6 @@ struct MapHomeTripImportSheet: View {
         var style = Date.FormatStyle(date: .omitted, time: .shortened)
         style.timeZone = timeZone
         return date.formatted(style)
-    }
-
-    /// 그 AI의 연결 키를 찾고, 없으면 PIN을 물어 만든다(SEC1110A02). 중계가 없으면 키 없이 연다.
-    private func open(_ app: TripImportAIApp, inRelay: Bool = false) {
-        guard TripRelay.isAvailable else { return finishOpen(app, key: nil, inRelay: inRelay) }
-        Task { @MainActor in
-            if store.keys == nil { await store.reload() }
-            if let found = store.token(for: app.provider), found.key.scope == .write {
-                finishOpen(app, key: found.token, inRelay: inRelay)
-            } else {
-                pendingApp = (app, inRelay)
-                pinApp = app
-            }
-        }
-    }
-
-    private func finishOpen(_ app: TripImportAIApp, key: String?, inRelay: Bool) {
-        pendingApp = nil
-        promptKey = key
-        let text = prompt(key: key)
-        Task { @MainActor in
-            // 복사를 끝낸 뒤에 복사 표시·붙여넣기 안내를 띄운다(늦게 복사되면 앱의 프롬프트를 계획으로 묻거나 옛 글을 붙여 넣게 된다).
-            await copyPrompt(text, key: key)
-            TripClipboardWatch.promptCopied()
-            copiedFor = app
-            presentAfterCopy(app, text: text, key: key, inRelay: inRelay)
-        }
-    }
-
-    /// 키는 글에 넣지 않고 1회용 주소(10분·3번)로 건넨다(SET1110A01). 서버에 닿지 못하면 키가 든 글을 이 기기에만 10분 둔다.
-    private func copyPrompt(_ text: String, key: String?) async {
-        guard let key else { UIPasteboard.general.string = text; return }
-        if let endpoint = TripRelay.endpoint {
-            let base = TripImportPrompt.text(languageCode: TripImportPrompt.currentLanguageCode)
-            let delivery = TripRelay.deliveryInstruction(endpoint: endpoint, key: key)
-            if let link = await TripRelay.setupLinkText(for: delivery) { return AssistantClipboard.copy(base + "\n\n" + link) }
-        }
-        AssistantClipboard.copy(text)
-    }
-
-    private func presentAfterCopy(_ app: TripImportAIApp, text: String, key: String?, inRelay: Bool) {
-        guard app == .pickle else {
-            let prefills = app.prefillsPrompt && key == nil
-            guard let url = app.url(prompt: prefills ? text : nil) else { return }
-            // 프롬프트가 채워져 열리면 붙여 넣을 일이 없다.
-            if prefills { openURL(url) } else { showPasteGuide(TripPasteGuide(name: app.title(language), url: url, hasKey: key != nil)) }
-            return
-        }
-        // 피클은 앱이 없으면 App Store를 연다(TRP1110A08).
-        let installed = AssistantAIProvider.pickle.isInstalled
-        let note = !installed
-            ? language.text("피클이 없어서 App Store를 열었어요. 설치한 뒤 다시 눌러 주세요.", "Pickle isn't installed, so the App Store opened. Install it and tap again.")
-            : key != nil
-                ? language.text("프롬프트와 피클 연결 키를 복사했어요. 피클 채팅창에 붙여 넣으면 계획이 앱으로 바로 와요.", "The prompt and Pickle's connection key are copied. Paste them into the Pickle chat and the plan comes straight to the app.")
-                : language.text("프롬프트를 복사했어요. 피클에 붙여 넣고 보내 주세요.", "The prompt is copied. Paste it into Pickle and send.")
-        pickleNote = (note, inRelay)
-        guard let url = AssistantAIProvider.pickle.destination(installed: installed) else { return }
-        // 피클이 없으면 붙여 넣을 곳이 없으니 App Store를 바로 연다.
-        if installed { showPasteGuide(TripPasteGuide(name: AssistantAIProvider.pickle.title(language), url: url, hasKey: key != nil)) } else { openURL(url) }
-    }
-
-    private func showPasteGuide(_ guide: TripPasteGuide) {
-        if pinApp != nil { pendingPasteGuide = guide } else { pasteGuide = guide }
     }
 
     /// 반영하지 않고 닫았던 계획도 서버에 남아 있으면(최대 3일) 다시 불러온다.

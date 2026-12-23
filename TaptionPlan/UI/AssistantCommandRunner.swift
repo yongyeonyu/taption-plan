@@ -146,10 +146,11 @@ enum AssistantCommandRunner {
         let bulk = AssistantBatchPolicy.needsConfirmation(batch, defaults: defaults, plans: plans)
         var held = Set<String>(), reviewIDs = Set<String>()
         for command in batch.commands {
+            let needsBYOA = AssistantBYOAWritePolicy.requiresApproval(command, defaults: defaults)
             switch AssistantLiveSync.shared.protection(for: command.action, plans: plans) {
             case .wait: held.insert(command.id)
             case .confirm: reviewIDs.insert(command.id)
-            case .allow: break
+            case .allow: if needsBYOA { reviewIDs.insert(command.id) }
             }
         }
         journal.requireReview(reviewIDs)
@@ -158,7 +159,17 @@ enum AssistantCommandRunner {
             if bulk { return .nothing }
         }
         batch = batch.excluding(held)
-        if bulk || needsEditReview(batch, defaults: defaults) { return .needsConfirmation(batch) }
+        if bulk { return .needsConfirmation(batch) }
+        let activeReviewIDs = journal.reviewIDs
+        let reviewCommands = batch.commands.filter { activeReviewIDs.contains($0.id) }
+        if !reviewCommands.isEmpty {
+            let reviewSet = Set(reviewCommands.map(\.id))
+            let autoBatch = batch.excluding(reviewSet)
+            if !autoBatch.commands.isEmpty || !autoBatch.invalidIDs.isEmpty {
+                _ = await apply(autoBatch, model: model, defaults: defaults, env: env)
+            }
+            return .needsConfirmation(AssistantCommandBatch(commands: reviewCommands, invalidIDs: []))
+        }
         return await apply(batch, model: model, defaults: defaults, env: env).map(Result.applied) ?? .nothing
     }
 
@@ -235,6 +246,8 @@ enum AssistantCommandRunner {
             }
             if force, Date.now < deadline, !Task.isCancelled { await AssistantQuestionStore.shared.uploadIfNeeded() }
             guard Date.now < deadline, !Task.isCancelled else { return }
+            await DeviceRecordQueryRunner.run(model: model)
+            guard Date.now < deadline, !Task.isCancelled else { return }
             await AssistantActivitySync.run(model: model)
             // 규칙 묶음과 맡긴 일의 상태도 함께 맞춘다(AIX1114A01 P3·P5).
             guard Date.now < deadline, !Task.isCancelled else { return }
@@ -286,7 +299,7 @@ enum AssistantCommandRefresh {
     /// `manual`(현재 위치 단추·당겨서 새로고침)이면 빠른 확인을 다시 시작한다.
     @discardableResult
     /// `light`는 짧은 실시간 확인용: 명령 받기·반영·결과 보고만 하고 무거운 곁일(규칙·영수증·질문 올리기)은 5분 경로에 둔다(RTA1120A01).
-    static func now(language: MapHomeLanguage = .current, manual: Bool = false, light: Bool = false) async -> Bool {
+    static func now(language: MapHomeLanguage = .current, manual: Bool = false, light: Bool = false, checkDeviceQueries: Bool = false) async -> Bool {
         if manual { AssistantCommandPolling.manualAt = .now }
         guard let model else {
             // 모델이 아직 없어도 못 올린 일은 다시 올린다(AIP1114A05).
@@ -294,6 +307,7 @@ enum AssistantCommandRefresh {
             return false
         }
         if !light { await AssistantPush.syncRegistration() }
+        if checkDeviceQueries || !light { await DeviceRecordQueryRunner.run(model: model) }
         let result = await TripRelay.$singleAttempt.withValue(true) { await AssistantCommandRunner.run(model: model) }
         if !light {
             // 새 질문(답 기다림)과 아직 못 올린 답을 올린다(ASK1112A01).
@@ -323,7 +337,7 @@ enum AssistantCommandRefresh {
 /// 푸시가 오지 않아도 5분 확인이 같은 일을 하므로, 푸시에 기대는 것은 빠르기뿐이다.
 @MainActor
 enum AssistantPush {
-    enum Kind: String { case cmd, q, task, rules }
+    enum Kind: String { case cmd, q, task, rules, query }
 
     nonisolated static let uploadedKey = AssistantRegistration.pushUploadedKey
     nonisolated static let uploadedAtKey = "assistantPushUploadedAt"

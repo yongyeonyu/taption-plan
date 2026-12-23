@@ -5,6 +5,8 @@
 요청을 닫을 때는 색인 줄과 `### 요청 상세`의 같은 ID를 함께 지우고 결과를 `## 검증 기록`에 남깁니다. 2026-12-14에 끝난 요청을 지우고 같은 ID 줄을 합쳤습니다.
 
 ### AI·PCC
+- BYO1224A01 · `PLAN-BYOA-RESPONSE-01.md` 대표 결정 반영: BYOA 위임 키 쓰기 규칙(일반 자동 반영·삭제/민감 매번 승인), 기본 권한 쓰기, 깨우기 SQLite 전체 기간 조회(`query_device_records`·`get_device_query_result`) · 로컬 구현·정적 검사·서버 649건·Debug 빌드·시뮬레이터 187건·Release 배포 IPA `production` App Attest 서명 통과, 커밋/푸시·운영 동시 배포·실기기 왕복 대기 · 아래 상세, `docs/BYOA_PLAN_REPLY.md`
+- BYO1223A01 · 외부 AI 연결 입구를 BOKKI BYOA로 일원화·SDK 1.0.0 고정·설정/권한 반영·`/v1/app/plan-link` 위임 키 클라이언트·여행/미니채팅 위임 연결 · 로컬 구현·정적 검사·Debug 빌드·시뮬레이터 175건·서버 646건 통과, BYOA Worker 보완 2건·운영 배포·App Attest 프로파일/실기기 왕복 대기 · 아래 상세, `docs/BYOA_PLAN_REPLY.md`
 - MIC1223A01 · 11 Pro 내장 입력 버퍼 도착, 인식 오류 1110 및 기본 음성 메모 무음 제보 · 정상 입력에서 발화와 답변 대조 필요
 - QRY1222A06 · 11 Pro 12월 복원·월 수입과 지출 대조 완료 · 키보드 질문과 실제 장부 대조, 정상 입력에서 발화, 승인 후 외부 AI 응답 확인 대기
 - QRY1222A05 · 후속·복합·예상액 실장부 대조 대기 · 분석과 이동은 QRY1222A06에서 구현
@@ -209,6 +211,10 @@
 
 
 - BYM1219A04 · 공용 BYOA 관리자에서 Plan 설치 후 제품의 AI 설정 화면을 직접 열 수 있는 진입 경로가 없다. `bokki-byoa-plan://connect`만 등록·수용하고, URL로 인증·등록·실행하지 않는다. 앱 잠금과 기존 이용 자격을 지킨 뒤 설정 화면만 제시한다. 변형 링크 거절·일반 딥링크 보존·지정 시뮬레이터 Debug 빌드·OS 열기·설정 시트 확인을 완료했다. 실기기에서 잠금 상태 보존과 해제 후 진입은 대기, 운영 위임은 별도 요청이다.
+
+- BYO1224A01 · 대표 결정 2026-12-24(`PLAN-BYOA-RESPONSE-01.md`): (1) 2-1 BYOA 위임 키(`write`)로 들어온 일반 기록 추가·수정은 자동 반영하고, 삭제·제거·공유/보관 확대(`raiseShareLevel`·`extendRetention`)·되돌릴 수 없는 동작(`stopTracking` 등)·기록 합치기(`mergeRecords`)는 매번 Plan 앱 확인 카드로 승인한다(`AssistantBYOAWritePolicy`). (2) 2-2 `PlanBYOALinkSection` 기본 권한을 `.write`(읽기+쓰기)로 둔다. (3) 2-3 업로드 범위 밖 전체 기간 조회는 서버 장기 저장을 늘리지 않고 단기 암호화 티켓(10분 TTL) + WebSocket/무음 APNs(`k: "query"`)로 기기를 깨워 온디바이스 SQLite(`AssistantRecordQueryEngine`)에서 비좌표 결과(총액·월별/분류별 합계·페이지네이션)를 반환한다(`query_device_records`·`get_device_query_result`). 검증 기준: 구조 지표·import 경계·다국어 12종·서버 전체 시험(신규 `device-query.test.mjs` 포함)·Generic iOS Debug 빌드·시뮬레이터 단위/UI 시험 통과.
+
+- BYO1223A01 · 대표 결정 2026-12-23: 외부 AI 연결 입구를 BOKKI BYOA 하나로 일원화하고, BOKKI BYOA를 마스터(`plan-byoa-integration.md`)로 맞춰 개발한다. 해결: (1) `.github/workflows/ci.yml` SDK 핀을 정식 `1.0.0`(`7e39d4d2a1ab7150f10613b46e47fa7ef4755a0b`)으로 갱신, (2) `Info.plist`에 `PlanBYOADeviceEnabled`·`PlanBYOADeviceHost`·`bokkibyoa` scheme 추가(실제 호스트는 gitignore된 `AppSecrets.local.xcconfig`에만 보관), (3) `TaptionPlan.entitlements`·`TaptionPlanDebug.entitlements`에 App Attest `development` 추가, (4) `PlanBYOALock`·`PlanBYOAGate` 제거 및 `HubKeychain.loadValidated` 기반 `PlanDeviceIdentity.restoreValidated` 추가, (5) `/v1/app/plan-link` 전용 위임 키 발급·예치·상태 조회·폐기 클라이언트(`PlanBYOALink`)와 UI 연결(기존 `trip.bokkiyaw.com` 발급 키 유지·해제 경로 보존), (6) 설정·튜토리얼·여행 가져오기·미니채팅(`PendingHandoff` 개인 문맥 승인 게이트)을 BOKKI BYOA 단일 입구로 통합. 검증 기준: 구조 지표(`architecture-metrics.py --check`)·import 경계·다국어 12종 통과, Generic iOS Debug 빌드 성공 및 `Info.plist` 주입 확인, 지정 시뮬레이터 관련 단위·UI 시험 통과. BYOA 마스터 교차 확인 필요(`send_message`는 프로젝트 경계 제한으로 직접 전달 불가): ① `Adapters/planLink.ts:162` — Plan 중계 `mcp.js:212`의 `end_conversation`(`scope: "read", changes: true` → `readOnlyHint: false`) 때문에 실제 `read` 범위 키 예치 시 HTTP 409 거절됨(예외 처리 필요), ② `Adapters/connection.ts:39` — `GET /v1/app/session`이 `app.product === "chart"` 전용이라 Plan `loadValidated` 재검증이 막힘(`"plan"` 허용 필요), ③ `PLAN_AUTHORITY` 로컬 제안은 `plan.open_rules` 기본 유지 여부 확인, ④ 전체 기간 장부 질의는 SQLite 정본·개인정보 원칙상 미업로드 기간을 앱 알림/작업으로 기기에서 조회해 비좌표 결과만 반환하는 ①안 제안.
 
 
 
@@ -604,6 +610,63 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### BYO1224A02 · App Attest `production` 배포 IPA 서명 권한 검증 및 피클 브라우저 MCP 한국어 안내 보강 (2026-12-24, 로컬 Release 아카이브·익스포트·지정 시뮬레이터·서버 시험)
+
+- **권한·안내 반영**:
+  - `TaptionPlan/TaptionPlan.entitlements`·`TaptionPlanDebug.entitlements`: `com.apple.developer.devicecheck.appattest-environment`를 `development` → `production`으로 변경(BYOA 서버 `allowDevelopmentEnvironment: false` 일치).
+  - `server/trip-relay/src/mcp.js`: 피클(`/browser/plan`) 가독성을 위해 주요 읽기 도구 8개와 쓰기·작업 도구 22개(총 30개) 설명 앞에 한국어 요약을 추가하고 빈 결과(`empty`) 문구 전체를 한국어 우선 문장으로 보강(기존 영문 설명·문구 100% 보존). `search_records`·`query_device_records`에 `partial` 확인 및 64 KiB 제한 대응 `nextOffset` 분할 조회 안내 추가.
+  - `AGENTS.md` 4절: 2026-12-24 대표 결정(BYOA 단일 입구·`.write` 기본·삭제/공유·보관 확대/비되돌리기/`mergeRecords` 매번 승인·깨우기 온디바이스 SQLite 조회) 영구 기록.
+- **실제 Release 배포 산출물 검증 (`release.sh --no-upload --no-bump --allow-dirty --request-id BYO1224A02`, `build 431`, `/tmp` 심볼릭 링크 사용)**:
+  - 아카이브·익스포트 성공, 5개 제품 번들(앱·위젯·공유·Watch·Watch 위젯) 모두 `431` 일치(`check-products.py` 통과).
+  - `codesign --verify --deep --strict Payload/TaptionPlan.app`: **OK** (`Apple Distribution`).
+  - 최종 서명 권한: `com.apple.developer.devicecheck.appattest-environment = production`, `get-task-allow = false`, `beta-reports-active = true`, `com.apple.developer.icloud-container-environment = Production`, 번들 ID(`com.taption.plan`), HealthKit·WeatherKit·Wi-Fi·App Group(`group.com.taption.plan`) 유지.
+  - 내장 프로파일: `iOS Team Store Provisioning Profile: com.taption.plan` (`ce3570e5-c535-4bf0-957a-ecb8d13fbc10`, 만료 `2027-08-03`, `appattest: ['development', 'production']`).
+  - `Info.plist`: `PlanBYOADeviceEnabled = true`, `PlanBYOADeviceHost` 주입(길이 30, 미치환 변수 없음, 호스트명 비공개), `LSApplicationQueriesSchemes`에 `bokkibyoa` 포함.
+- **자동 시험·정적 검사**:
+  - `npm --prefix server/trip-relay test`: **649/649 통과** (실패 0).
+  - 지정 시뮬레이터(`BOKKI-STL`, `AssistantRealtimeTests`): **24/24 통과** (실패 0, 건너뜀 0).
+  - `architecture-metrics.py --check` 통과, `check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0·긴 문구 0, 개인정보/호스트명/비밀 grep **0건**.
+- **미검증**: 커밋·`main` 푸시·원격 CI, 운영 `PLAN_AUTHORITY` 등록 및 `trip-relay` + BYOA Worker 동시 배포, TestFlight(`432`) 업로드, `iPhone 18` 실기기 왕복 시험.
+
+### BYO1224A01 · Plan App Attest 배포 프로파일 발급 (2026-12-24)
+
+- Apple에서 `com.taption.plan`의 APP_ATTEST 활성화 확인. App Store 프로파일 `BOKKI Plan App Store App Attest 20261224` (2YN7L4D672, ACTIVE, 2027-08-03 만료)을 Xcode에 설치했다.
+- 별도 서명 시험용 앱에서 배포 인증서 서명과 내장 프로파일 일치, codesign 검증 통과, App Attest production 및 get-task-allow false 확인. 시험 로그는 `/Volumes/TaptionPlanBuild/dd/ATT1224A01/dist.log`.
+- Plan 소스의 현재 값은 development. 다음 배포 시 실제 내보낸 IPA의 App Attest production 서명과 실기기 인증 왕복을 확인해야 한다. 운영 배포는 진행하지 않았다.
+
+### BYO1224A01 · BYOA 위임 쓰기 규칙·기본 권한 쓰기·깨우기 SQLite 기간 조회 (2026-12-24, 로컬·지정 시뮬레이터·서버 시험)
+
+- **코드 반영 (`PLAN-BYOA-RESPONSE-01.md` 2-1·2-2·2-3)**:
+  - `TaptionPlan/UI/AssistantSettingsView.swift`: `PlanBYOALinkSection` 기본 권한 `.read` → `.write`.
+  - `TaptionPlan/UI/AssistantKeys.swift`: `PlanBYOALink.isDelegatedKey`, `AssistantBYOAWritePolicy`(일반 추가·수정은 자동 반영; 삭제·제거·`raiseShareLevel`·`extendRetention`·`stopTracking`·`turnOffHealth`·`mergeRecords` 등 매번 승인), `DeviceRecordQueryRequest`/`Submission`, `TripRelay.fetchDeviceQueries`/`postDeviceQueryResult`, `DeviceRecordQueryRunner`(월별 `byMonth`·분류별 `byCategory`·페이지네이션, `shareLevel`·잠금 보호).
+  - `TaptionPlan/UI/AssistantCommandRunner.swift`·`AssistantCommands.swift`·`AssistantSafetyViews.swift`·`AssistantLiveSync.swift`: 배치 분리(자동 반영 먼저 처리 후 승인 필수 명령만 확인 카드 표시), `AssistantPush.Kind.query`, 전면 소켓/푸시·배경 푸시에서 `DeviceRecordQueryRunner.run` 호출.
+  - `server/trip-relay/src/device-query.js`·`apns.js`·`state.js`·`mcp.js`·`index.js`·`account.js`: 10분 TTL 암호화 티켓(`dq:<master>`), 무음 APNs(`k: "query"`, 간격 5초) + WebSocket 신호, `readOnlyHint: true` MCP 도구 2개(`query_device_records`, `get_device_query_result`), 좌표 키 422 차단, `DELETE /account/data` `deviceQueries` 단계 추가.
+  - 12개 언어 신규 문구 1건(`AI 비서가 삭제 또는 민감한 변경을 요청했어요. 확인 후 반영할까요?`) 번역 반영(`check.py` 실패 0·긴 문구 0).
+- **검증 결과**:
+  - `architecture-metrics.py --check docs/architecture-baseline.json`: 통과. `check-app-engine-import-boundary.sh`: 통과.
+  - `npm --prefix server/trip-relay test`: **649/649 통과**(실패 0, 신규 `device-query.test.mjs` 3건 포함).
+  - Generic iOS Debug 빌드(`CODE_SIGNING_ALLOWED=NO`, `/tmp/taptionplan-dd/BYO1223A01`): **BUILD SUCCEEDED**.
+  - 지정 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, `-parallel-testing-enabled NO`): 단위 시험 6개 타깃(`AssistantRealtimeTests`, `AssistantLiveSyncTests`, `AssistantRelayTests`, `AssistantPhase3Tests`, `AssistantCommandEditTests`, `MapHomeAIMiniChatTests`) **186/186 통과**(실패 0, 건너뜀 0), UI 시험 1개(`testPlanJobsAndPermissionsRemainAvailableWithoutManagerSession`) **1/1 통과**.
+- **미검증·남은 것**: 운영 Worker/`trip-relay` 동시 배포, App Attest 배포 프로파일·`com.taption.plan` 활성화(대표 몫), `iPhone 18` 실기기 왕복 및 피클·Claude·ChatGPT·Gemini 실계정 확인.
+
+### BYO1223A01 · 외부 AI 연결 BOKKI BYOA 단일화·SDK 1.0.0 고정·`/v1/app/plan-link` 위임 구현 (2026-12-23, 로컬·지정 시뮬레이터·서버 시험)
+
+- **마스터 조율**: `BOKKI BYOA` 마스터 세션(`be34c015-b874-4d3f-bb4b-129ede80e4f8`)의 `send_message`는 `cross-project messaging is not allowed` 오류로 거부되어 우회하지 않았고, 마스터 요청서(`BOKKI BYOA/Docs/PLAN-BYOA-REQUEST.md`) 1~8 항목을 직접 읽어 반영한 뒤 회신 문서 [`docs/BYOA_PLAN_REPLY.md`](docs/BYOA_PLAN_REPLY.md)에 정리했다.
+- **코드 반영**:
+  - `.github/workflows/ci.yml` 4곳을 정식 `1.0.0`(`7e39d4d2a1ab7150f10613b46e47fa7ef4755a0b`)으로 고정(로컬 `../BOKKI BYOA`의 `Package.swift` 및 `Sources/BOKKIBYOA/*.swift` 14개 파일 SHA-1 git blob 100% 일치 확인).
+  - `TaptionPlan/AppSecrets.xcconfig`(빈 기본값), gitignore된 `AppSecrets.local.xcconfig`(실호스트 비출력 주입), `Info.plist`(`PlanBYOADeviceEnabled=true`, `PlanBYOADeviceHost=$(PLAN_BYOA_DEVICE_HOST)`, `LSApplicationQueriesSchemes` `bokkibyoa`), 양쪽 `*.entitlements`(App Attest `development`).
+  - `PlanBYOALock`·`PlanBYOAGate` 제거, `PlanDeviceIdentity.restoreValidated`·`hasSavedSession` 추가, `AssistantKeys.swift`에 `PlanBYOALink`(`GET/PUT/DELETE /v1/app/plan-link`, `AgentGrantDuration`, `"expires": null` 명시 직렬화, 실패 시 롤백 폐기, 전면 `linked: false`/401 회수 동기화).
+  - `AssistantSettingsView`·`AssistantSafetyViews`·`FirstRunAIConnectPage`·`AIConnectNudge`·`TripImportSheet`를 BOKKI BYOA 단일 입구로 통합(기존 발급 키가 있으면 해제 전용 유지). `MapHomeAIMiniChat`·`MapHomeAIMiniChatHandoff`에 `"BOKKI BYOA"` 연결 노출 및 `PendingHandoff` 개인 문맥 승인 게이트 추가(미승인 시 빈 문맥 `[:]`).
+  - `server/trip-relay/src/mcp-apps.js:23` `redirect: "error"` → `"manual"`, `test/mcp-apps.test.mjs:35` 갱신, `store.js` `searchRecords`에 `partial: missing.length > 0` 추가, MCP 112개 도구 `readOnlyHint` 감사 완료(`true` 13개 중 의심 쓰기 도구 0건, `end_conversation`만 `scope: "read", changes: true`로 `false`).
+  - 12개 언어 번역 23개 키 반영(`extract.py` → `check.py` 실패 0·긴 문구 0 → `generate.py`, `unread-report.json` 원복).
+- **검증 결과**:
+  - `architecture-metrics.py --check docs/architecture-baseline.json`: 통과(기준선 변경 없음). `check-app-engine-import-boundary.sh`: 통과.
+  - `npm --prefix server/trip-relay test`: **646/646 통과**(실패 0).
+  - Generic iOS Debug 빌드(`CODE_SIGNING_ALLOWED=NO`, `/tmp/taptionplan-dd/BYO1223A01`): **BUILD SUCCEEDED**, 빌드 산출물 `Info.plist` `PlanBYOADeviceEnabled: True`, `has_bokkibyoa_scheme: True`, `PlanBYOADeviceHost_valid: True`(길이 30, 값 비출력).
+  - 지정 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, `-parallel-testing-enabled NO`): 단위 시험 7개 타깃 **173/173 통과**(실패 0, 건너뜀 0), UI 시험 2개 타깃(`testPlanJobsAndPermissionsRemainAvailableWithoutManagerSession`, `testSkipStepAndBack`) **2/2 통과**(실패 0, 건너뜀 0).
+  - 기밀 점검: `git status --short`에서 `AppSecrets.local.xcconfig` 미추적 확인, `git diff` 및 `docs/BYOA_PLAN_REPLY.md` 개인정보·비밀 grep 0건.
+- **미검증·남은 것**: BYOA Worker 보완 2건(`Adapters/planLink.ts:162` `end_conversation` read 키 409·`Adapters/connection.ts:39` `GET /v1/app/session` plan 허용) 및 SDK `1.0.1` 공개 메서드 권장, Apple Developer Portal `com.taption.plan` App Attest 활성화·프로파일 재발급, 운영 Worker·`trip-relay` 배포 승인 및 실기기 왕복 검증.
 
 ### TFB1223A01 · TestFlight 1.0 (431) 내부·외부 베타 배포 (2026-12-23, Xcode·App Store Connect)
 

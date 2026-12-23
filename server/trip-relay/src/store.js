@@ -783,6 +783,6 @@ export async function searchRecords(ctx, args) {
     const date = new Date(t).toISOString().slice(0, 10);
     if (!covered.includes(date)) missing.push(date);
   }
-  return json({ covered, missing, updatedAt, sync, total: hits.length, items: hits.slice(offset, offset + 50),
+  return json({ partial: missing.length > 0, covered, missing, updatedAt, sync, total: hits.length, items: hits.slice(offset, offset + 50),
     nextOffset: hits.length > offset + 50 ? offset + 50 : null }, 200);
 }

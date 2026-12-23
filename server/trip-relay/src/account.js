@@ -5,6 +5,7 @@
 // 여행 공유 방(방은 주인 키와 이어 두지 않는다. 앱이 방 비밀로 만든 방은 지우고 들어간 방은 나간다, ASR1124A02).
 import { revokeKeys } from "./keys.js";
 import * as store from "./store.js";
+import { deleteDeviceQueries } from "./device-query.js";
 import { deleteToken } from "./apns.js";
 import * as merchants from "./merchants.js";
 import * as classifier from "./classifier.js";
@@ -43,6 +44,7 @@ const STEPS = [
   ["app", async (ctx) => ok(await store.deleteAppState(ctx))],
   ["polish", async (ctx) => ok(await store.deletePolish(ctx))],
   ["answers", async (ctx) => ok(await store.deleteAnswers(ctx))],
+  ["deviceQueries", async (ctx) => ok(await deleteDeviceQueries(ctx))],
   ["tasks", async (ctx) => ok(await store.deleteFinishedTasks(ctx, true))],
   ["rules", async (ctx) => { await ctx.state.call("ruleClear", { now: ctx.now }); return true; }],
   ["push", async (ctx) => ok(await deleteToken(ctx))],

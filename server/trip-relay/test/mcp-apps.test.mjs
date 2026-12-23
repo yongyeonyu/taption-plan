@@ -32,7 +32,7 @@ test("Plan unchanged; independent Talk and BYOA credentials, read scopes, outage
   assert.equal((await route("tools/call",{name:"talk_reply"})).isError,true);
   assert.deepEqual((await route("tools/list",{})).tools.map(t=>t.name),[...toolNames(),"byoa_encoder_status","byoa_plan_changes"]);
   for(const [url,auth,redirect,method,name] of calls){
-    assert.equal(redirect,"error");
+    assert.equal(redirect,"manual");
     assert.equal(auth,"Bearer "+headers[url===env.BOKKI_TALK_MCP_URL?"X-Bokki-Talk":"X-Bokki-BYOA"]);
     if(method==="tools/call")assert.notEqual(name,"talk_reply");
   }

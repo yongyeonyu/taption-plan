@@ -81,8 +81,8 @@ struct AIConnectNudgeSlot: View {
 
 @MainActor
 enum AssistantProviderConnections {
-    /// 지원하는 AI 중 하나라도 연결돼 있는가.
+    /// BOKKI BYOA 세션 또는 기존 활성 연결 키가 하나라도 있는가.
     static func hasAny(_ store: AssistantConnectionStore) -> Bool {
-        AssistantAIProvider.allCases.contains { store.isConnected($0) }
+        PlanDeviceIdentity.hasSavedSession() || (store.keys ?? []).contains { $0.isActive() }
     }
 }

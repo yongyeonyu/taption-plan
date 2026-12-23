@@ -8009,79 +8009,79 @@
         }
       }
     },
-    "AI 비서가 앱으로 바로 보내기|Let the AI send it to the app" : {
+    "AI 비서가 삭제 또는 민감한 변경을 요청했어요. 확인 후 반영할까요?|The AI assistant requested a deletion or sensitive change. Review and apply?" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AIからアプリに直接送る"
+            "value" : "AIアシスタントが削除または重要な変更をリクエストしました。確認して反映しますか？"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 AI 直接发送到应用"
+            "value" : "AI 助手请求删除或敏感更改。确认后应用吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讓 AI 直接傳送到 App"
+            "value" : "AI 助理要求刪除或敏感變更。確認後套用嗎？"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KI sendet direkt an die App"
+            "value" : "Der KI-Assistent hat eine Löschung oder sensible Änderung angefordert. Prüfen und anwenden?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laisser l'IA l'envoyer à l'app"
+            "value" : "L'assistant IA a demandé une suppression ou une modification sensible. Vérifier et appliquer ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lascia che l'IA lo invii all'app"
+            "value" : "L'assistente IA ha richiesto un'eliminazione o una modifica sensibile. Rivedere e applicare?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Que la IA lo envíe a la app"
+            "value" : "El asistente de IA solicitó eliminar datos o un cambio sensible. ¿Revisar y aplicar?"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deixe a IA enviar ao app"
+            "value" : "O assistente de IA solicitou uma exclusão ou alteração sensível. Revisar e aplicar?"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Để AI gửi thẳng vào ứng dụng"
+            "value" : "Trợ lý AI yêu cầu xóa hoặc thay đổi nhạy cảm. Xem lại và áp dụng?"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Biarkan AI mengirim ke aplikasi"
+            "value" : "Asisten AI meminta penghapusan atau perubahan sensitif. Tinjau dan terapkan?"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ให้ AI ส่งเข้าแอปโดยตรง"
+            "value" : "ผู้ช่วย AI ขอให้ลบหรือเปลี่ยนแปลงข้อมูลสำคัญ ตรวจสอบและนำไปใช้หรือไม่?"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI को सीधे ऐप में भेजने दें"
+            "value" : "AI सहायक ने हटाने या संवेदनशील बदलाव का अनुरोध किया है। समीक्षा करके लागू करें?"
           }
         }
       }
@@ -8621,83 +8621,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI सूचना विश्लेषण"
-          }
-        }
-      }
-    },
-    "AI 앱이 열리면 객관식 질문에 답하며 항공편·숙소·관광지를 정해요. 마지막에 나오는 JSON을 복사해 돌아오세요.|In the AI app, answer multiple-choice questions to pick flights, hotels and places. Copy the JSON it gives you at the end and come back." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AIアプリで選択式の質問に答えて、航空便・宿・観光地を決めます。最後に出るJSONをコピーして戻ってください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 AI 应用中回答选择题来选定航班、住宿和景点。最后复制给出的 JSON 回来。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 AI App 中回答選擇題來選定航班、住宿和景點。最後複製給出的 JSON 回來。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beantworte in der KI-App Multiple-Choice-Fragen, um Flüge, Hotels und Orte zu wählen. Kopiere am Ende das JSON und komm zurück."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans l'app d'IA, répondez à des questions à choix multiples pour choisir vols, hôtels et lieux. Copiez le JSON final et revenez."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nell'app di IA rispondi a domande a scelta multipla per scegliere voli, hotel e luoghi. Copia il JSON finale e torna qui."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En la app de IA, responde preguntas de opción múltiple para elegir vuelos, hoteles y lugares. Copia el JSON final y vuelve."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No app de IA, responda perguntas de múltipla escolha para escolher voos, hotéis e lugares. Copie o JSON final e volte."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trong ứng dụng AI, trả lời câu hỏi trắc nghiệm để chọn chuyến bay, khách sạn và địa điểm. Sao chép JSON ở cuối rồi quay lại."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di aplikasi AI, jawab pertanyaan pilihan ganda untuk memilih penerbangan, hotel, dan tempat. Salin JSON di akhir lalu kembali."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ในแอป AI ให้ตอบคำถามแบบตัวเลือกเพื่อเลือกเที่ยวบิน โรงแรม และสถานที่ แล้วคัดลอก JSON ตอนท้ายกลับมา"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI ऐप में बहुविकल्पी सवालों के जवाब देकर उड़ान, होटल और जगहें चुनें। अंत में मिला JSON कॉपी करके वापस आएँ।"
           }
         }
       }
@@ -13168,83 +13091,6 @@
         }
       }
     },
-    "AI에는 여기서 만든 연결 키만 건네세요. 「기록 수정 허용」을 끄면 기록을 읽기만 해요. 연결을 만들면 연결 안내가 복사돼요.|Give the AI only connection keys made here. With \"Allow record edits\" off it can only read. Creating a connection copies the setup." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AIにはここで作った接続キーだけを渡してください。「記録の修正を許可」をオフにすると読み取りのみです。連携を作ると接続ガイドがコピーされます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只把在这里创建的连接密钥交给 AI。关闭“允许修改记录”后，AI 只能读取。创建连接时会复制连接说明。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只把在這裡建立的連線金鑰交給 AI。關閉「允許修改記錄」後，AI 只能讀取。建立連線時會拷貝連線說明。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gib der KI nur hier erstellte Verbindungsschlüssel. Ist „Einträge bearbeiten erlauben“ aus, kann sie nur lesen. Beim Erstellen wird die Einrichtung kopiert."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ne donnez à l’IA que les clés de connexion créées ici. Si « Autoriser les modifications » est désactivé, elle peut seulement lire. Créer une connexion copie la configuration."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dai all’IA solo chiavi di connessione create qui. Con «Consenti modifiche alle registrazioni» disattivato può solo leggere. Creando una connessione si copia la configurazione."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Da a la IA solo claves de conexión creadas aquí. Con «Permitir editar registros» desactivado, solo puede leer. Al crear una conexión se copia la configuración."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dê à IA só chaves de conexão criadas aqui. Com “Permitir editar registros” desativado, ela só pode ler. Ao criar uma conexão, a configuração é copiada."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chỉ đưa cho AI khóa kết nối tạo ở đây. Khi tắt “Cho phép sửa bản ghi”, AI chỉ có thể đọc. Tạo kết nối sẽ sao chép hướng dẫn kết nối."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Berikan ke AI hanya kunci koneksi yang dibuat di sini. Jika \"Izinkan ubah catatan\" mati, AI hanya bisa membaca. Membuat koneksi akan menyalin panduan koneksi."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ให้ AI เฉพาะคีย์การเชื่อมต่อที่สร้างที่นี่ หากปิด “อนุญาตให้แก้บันทึก” AI จะอ่านได้อย่างเดียว เมื่อสร้างการเชื่อมต่อจะคัดลอกวิธีเชื่อมต่อให้"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI को सिर्फ़ यहाँ बनी कनेक्शन कुंजियाँ दें। “रिकॉर्ड बदलने दें” बंद होने पर AI केवल पढ़ सकता है। कनेक्शन बनाने पर कनेक्शन गाइड कॉपी हो जाती है।"
-          }
-        }
-      }
-    },
     "AI에서 복사한 여행 계획을 가져올까요?|Import the trip plan you copied from the AI?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15401,6 +15247,160 @@
         }
       }
     },
+    "BOKKI BYOA로 연결한 AI가 보낸 여행 계획은 미리보기에서 확인한 뒤에만 반영돼요.|Trip plans sent through BOKKI BYOA are only applied after you review them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOKKI BYOA経由で接続したAIが送った旅行計画は、プレビューで確認した後にのみ反映されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 BOKKI BYOA 连接的 AI 发送的旅行计划只会在您预览确认后应用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過 BOKKI BYOA 連線的 AI 所傳送的旅遊計畫只會在您預覽確認後套用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über BOKKI BYOA gesendete Reisepläne werden erst nach Ihrer Prüfung übernommen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les plans de voyage envoyés via BOKKI BYOA ne sont appliqués qu'après votre vérification."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I piani di viaggio inviati tramite BOKKI BYOA vengono applicati solo dopo la revisione."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los planes de viaje enviados por una IA conectada con BOKKI BYOA solo se aplican tras revisarlos."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planos de viagem enviados pelo BOKKI BYOA só são aplicados após sua revisão."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kế hoạch du lịch gửi qua BOKKI BYOA chỉ được áp dụng sau khi bạn xem lại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rencana perjalanan dari AI yang terhubung lewat BOKKI BYOA hanya diterapkan setelah Anda meninjaunya."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนการเดินทางที่ส่งผ่าน BOKKI BYOA จะถูกนำมาใช้หลังจากที่คุณตรวจสอบแล้วเท่านั้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOKKI BYOA से जुड़े AI द्वारा भेजी गई यात्रा योजनाएँ समीक्षा के बाद ही लागू होती हैं।"
+          }
+        }
+      }
+    },
+    "BOKKI BYOA로 연결한 AI와 대화하며 항공편·숙소·관광지를 정해요. 마지막에 나오는 JSON을 복사해 돌아오거나 도착한 계획을 불러오세요.|Chat with an AI connected through BOKKI BYOA to plan flights, hotels and places. Copy the JSON it returns or load the delivered plan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOKKI BYOAで接続したAIと会話してフライト・宿泊・観光地を決めます。返されたJSONをコピーして戻るか、届いた計画を読み込んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与通过 BOKKI BYOA 连接的 AI 对话来规划航班、住宿和景点。复制返回的 JSON 或加载已送达的计划。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與透過 BOKKI BYOA 連線的 AI 對話以規劃航班、住宿與景點。複製回傳的 JSON 或載入已送達的計畫。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planen Sie Flüge, Hotels und Orte im Chat mit einer über BOKKI BYOA verbundenen KI. Kopieren Sie das JSON oder laden Sie den zugestellten Plan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échangez avec une IA connectée via BOKKI BYOA pour planifier vols, hôtels et lieux. Copiez le JSON ou chargez le plan reçu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chatta con un'IA collegata tramite BOKKI BYOA per pianificare voli, hotel e luoghi. Copia il JSON o carica il piano ricevuto."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversa con una IA conectada mediante BOKKI BYOA para elegir vuelos, hoteles y lugares. Copia el JSON o carga el plan recibido."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converse com uma IA conectada pelo BOKKI BYOA para planejar voos, hotéis e lugares. Copie o JSON ou carregue o plano recebido."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trò chuyện với AI kết nối qua BOKKI BYOA để lên lịch chuyến bay, khách sạn và địa điểm. Sao chép JSON hoặc tải kế hoạch đã gửi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngobrol dengan AI yang terhubung lewat BOKKI BYOA untuk merencanakan penerbangan, hotel, dan tempat. Salin JSON atau muat rencana yang diterima."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สนทนากับ AI ที่เชื่อมต่อผ่าน BOKKI BYOA เพื่อวางแผนเที่ยวบิน ที่พัก และสถานที่ คัดลอก JSON หรือโหลดแผนที่ส่งมา"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOKKI BYOA से जुड़े AI के साथ चैट कर उड़ान, होटल और स्थान तय करें। मिला हुआ JSON कॉपी करें या प्राप्त योजना लोड करें।"
+          }
+        }
+      }
+    },
     "BOKKI Plan AI에게 맡겨|Ask BOKKI Plan AI" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17014,160 +17014,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BOKKI भुगतान"
-          }
-        }
-      }
-    },
-    "BYOA 잠금 해제|Unlock BYOA" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOAのロック解除"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解锁 BYOA"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解鎖 BYOA"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOA entsperren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déverrouiller BYOA"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sblocca BYOA"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desbloquear BYOA"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desbloquear BYOA"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mở khóa BYOA"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buka kunci BYOA"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ปลดล็อก BYOA"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOA अनलॉक करें"
-          }
-        }
-      }
-    },
-    "BYOA 전용 PIN|BYOA PIN" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOA専用PIN"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOA 专用 PIN"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOA 專用 PIN"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOA-PIN"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Code PIN BYOA"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN BYOA"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN de BYOA"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN do BYOA"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN BYOA"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN BYOA"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN ของ BYOA"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BYOA PIN"
           }
         }
       }
@@ -20637,83 +20483,6 @@
         }
       }
     },
-    "PIN 다시 입력|Repeat PIN" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PINを再入力"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再次输入 PIN"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再次輸入 PIN"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN wiederholen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirmer le code PIN"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ripeti il PIN"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repetir PIN"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repetir PIN"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhập lại PIN"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masukkan ulang PIN"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กรอก PIN อีกครั้ง"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN दोहराएँ"
-          }
-        }
-      }
-    },
     "PIN 복사 {0}|Copy PIN {0}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20864,83 +20633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PIN कॉपी करें"
-          }
-        }
-      }
-    },
-    "PIN 설정|Set PIN" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PINを設定"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置 PIN"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定 PIN"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN festlegen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définir le code PIN"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imposta PIN"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurar PIN"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Definir PIN"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đặt PIN"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atur PIN"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตั้ง PIN"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PIN सेट करें"
           }
         }
       }
@@ -21788,6 +21480,314 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PIN गलत है।"
+          }
+        }
+      }
+    },
+    "Plan 도구 위임 연결|Link Plan tools" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planツール委任を接続"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关联 Plan 工具授权"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結 Plan 工具委派"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan-Tools verknüpfen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Associer les outils Plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega strumenti Plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular herramientas de Plan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular ferramentas do Plan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liên kết công cụ Plan"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tautkan alat Plan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมโยงเครื่องมือ Plan"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan टूल लिंक करें"
+          }
+        }
+      }
+    },
+    "Plan 도구 위임|Plan tool link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planツール委任"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan 工具授权"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan 工具委派"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan-Tool-Verknüpfung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien outils Plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegamento strumenti Plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vínculo de herramientas Plan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vínculo de ferramentas Plan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liên kết công cụ Plan"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tautan alat Plan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมโยงเครื่องมือ Plan"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan टूल लिंक"
+          }
+        }
+      }
+    },
+    "Plan 도구 위임을 연결했어요.|Plan tools linked." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planツール委任を接続しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关联 Plan 工具授权。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已連結 Plan 工具委派。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan-Tools verknüpft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outils Plan associés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti Plan collegati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas de Plan vinculadas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramentas do Plan vinculadas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã liên kết công cụ Plan."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alat Plan berhasil ditautkan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมโยงเครื่องมือ Plan แล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan टूल लिंक हो गए।"
+          }
+        }
+      }
+    },
+    "Plan 도구 위임이 연결되지 않았어요.|Plan tools are not linked yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planツール委任はまだ接続されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未关联 Plan 工具授权。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未連結 Plan 工具委派。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan-Tools sind noch nicht verknüpft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les outils Plan ne sont pas encore associés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli strumenti Plan non sono ancora collegati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las herramientas de Plan aún no están vinculadas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As ferramentas do Plan ainda não estão vinculadas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa liên kết công cụ Plan."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alat Plan belum ditautkan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เชื่อมโยงเครื่องมือ Plan"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan टूल अभी लिंक नहीं हैं।"
           }
         }
       }
@@ -32264,83 +32264,6 @@
         }
       }
     },
-    "{0} 채팅창에 붙여 넣고 보내 주세요. 연결 키가 들어 있어 계획이 앱으로 바로 와요. 클립보드는 10분 뒤 지워져요.|Paste it into the {0} chat and send. It includes a connection key, so the plan comes straight to the app. The clipboard is cleared in 10 minutes." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{0}のチャットに貼り付けて送信してください。接続キーが含まれているので、プランがアプリに直接届きます。クリップボードは10分後に消去されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请粘贴到 {0} 聊天并发送。其中包含连接密钥，计划会直接发送到 App。剪贴板将在 10 分钟后清除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請貼到 {0} 聊天並傳送。其中包含連線金鑰，計畫會直接傳到 App。剪貼簿將在 10 分鐘後清除。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge es im {0}-Chat ein und sende es. Es enthält einen Verbindungsschlüssel, daher kommt der Plan direkt in die App. Die Zwischenablage wird nach 10 Minuten geleert."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collez-le dans la discussion {0} et envoyez. Il contient une clé de connexion, le plan arrive donc directement dans l’app. Le presse-papiers est vidé après 10 minutes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incollalo nella chat di {0} e invia. Contiene una chiave di connessione, quindi il piano arriva direttamente nell’app. Gli appunti vengono svuotati dopo 10 minuti."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pégalo en el chat de {0} y envíalo. Incluye una clave de conexión, así que el plan llega directamente a la app. El portapapeles se borra en 10 minutos."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cole no chat do {0} e envie. Ele inclui uma chave de conexão, então o plano chega direto ao app. A área de transferência é limpa em 10 minutos."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dán vào cuộc trò chuyện {0} và gửi. Nội dung có khóa kết nối nên kế hoạch sẽ đến thẳng ứng dụng. Bộ nhớ tạm sẽ bị xóa sau 10 phút."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tempel di chat {0} lalu kirim. Isinya ada kunci koneksi, jadi rencana langsung masuk ke aplikasi. Papan klip dihapus setelah 10 menit."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "วางในแชท {0} แล้วส่ง มีคีย์เชื่อมต่ออยู่ แผนจึงจะเข้ามาในแอปโดยตรง คลิปบอร์ดจะถูกล้างใน 10 นาที"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इसे {0} चैट में पेस्ट करके भेजें। इसमें कनेक्शन कुंजी है, इसलिए योजना सीधे ऐप में आ जाएगी। क्लिपबोर्ड 10 मिनट में साफ़ हो जाएगा।"
-          }
-        }
-      }
-    },
     "{0} 채팅창에 붙여 넣고 보내 주세요.|Paste it into the {0} chat and send." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38347,83 +38270,6 @@
         }
       }
     },
-    "{0}에 넣을 연결 키를 만들어요. 취소하면 키 없이 복사해요.|Creates a connection key for {0}. Cancel to copy without a key." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{0}用の接続キーを作成します。キャンセルするとキーなしでコピーします。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为 {0} 创建连接密钥。取消则不带密钥复制。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "為 {0} 建立連線金鑰。取消則不含金鑰拷貝。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstellt einen Verbindungsschlüssel für {0}. Abbrechen kopiert ohne Schlüssel."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crée une clé de connexion pour {0}. Annulez pour copier sans clé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea una chiave di connessione per {0}. Annulla per copiare senza chiave."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea una clave de conexión para {0}. Cancele para copiar sin clave."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cria uma chave de conexão para {0}. Cancele para copiar sem chave."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tạo khóa kết nối cho {0}. Hủy để sao chép không kèm khóa."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Membuat kunci koneksi untuk {0}. Batalkan untuk menyalin tanpa kunci."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สร้างคีย์เชื่อมต่อสำหรับ {0} กดยกเลิกเพื่อคัดลอกโดยไม่มีคีย์"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{0} के लिए कनेक्शन कुंजी बनाता है। कुंजी के बिना कॉपी करने के लिए रद्द करें।"
-          }
-        }
-      }
-    },
     "{0}에 다시 열려요|opens again {0}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38886,6 +38732,83 @@
         }
       }
     },
+    "{0}에게 요청을 보낼까요?|Send this request to {0}?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{0}にリクエストを送りますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将此请求发送给 {0} 吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將此請求傳送給 {0} 嗎？"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Anfrage an {0} senden?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer cette demande à {0} ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviare questa richiesta a {0}?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Enviar esta solicitud a {0}?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar esta solicitação para {0}?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi yêu cầu này tới {0}?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirim permintaan ini ke {0}?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งคำขอนี้ไปยัง {0} หรือไม่?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या यह अनुरोध {0} को भेजें?"
+          }
+        }
+      }
+    },
     "{0}에게 줄 돈|To {0}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38959,83 +38882,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} को देना"
-          }
-        }
-      }
-    },
-    "{0}에서 계획 세우기|Plan in {0}" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{0}で計画する"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 {0} 中规划"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 {0} 中規劃"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In {0} planen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planifier dans {0}"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pianifica in {0}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planificar en {0}"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planejar no {0}"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lập kế hoạch trong {0}"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rencanakan di {0}"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "วางแผนใน {0}"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{0} में योजना बनाएँ"
           }
         }
       }
@@ -247248,6 +247094,83 @@
         }
       }
     },
+    "권한|Permission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "権限"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "權限"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechtigung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permesso"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permiso"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissão"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izin"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमति"
+          }
+        }
+      }
+    },
     "권한·기간을 고르고 앱 비밀번호를 넣으면 Muse에만 쓰는 연결 키를 만들어요. 다시 하면 새 키가 만들어지고 옛 키는 끊겨요.|Pick access and period, then enter your app password to make a key just for Muse. Doing it again makes a new key and cuts the old one." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -251406,6 +251329,83 @@
         }
       }
     },
+    "기간|Duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durata"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duração"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời hạn"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durasi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระยะเวลา"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अवधि"
+          }
+        }
+      }
+    },
     "기간|Period" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -252711,83 +252711,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "डिवाइस कैलेंडर"
-          }
-        }
-      }
-    },
-    "기기를 연결하지 못했어요.|Could not connect this device." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この端末を接続できませんでした。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接此设备。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法連接此裝置。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Gerät konnte nicht verbunden werden."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de connecter cet appareil."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile collegare questo dispositivo."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo conectar este dispositivo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível conectar este dispositivo."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể kết nối thiết bị này."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tidak dapat menghubungkan perangkat ini."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เชื่อมต่ออุปกรณ์นี้ไม่ได้"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस डिवाइस को कनेक्ट नहीं किया जा सका।"
           }
         }
       }
@@ -257716,6 +257639,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पिछली यात्रा"
+          }
+        }
+      }
+    },
+    "기존 연결 키 관리|Existing connection keys" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既存の接続キー管理"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现有连接密钥管理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既有連線金鑰管理"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhandene Verbindungsschlüssel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clés de connexion existantes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiavi di connessione esistenti"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claves de conexión existentes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaves de conexão existentes"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quản lý khóa kết nối hiện có"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelola kunci koneksi yang ada"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จัดการคีย์เชื่อมต่อเดิม"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौजूदा कनेक्शन कुंजियाँ"
           }
         }
       }
@@ -272808,83 +272808,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "फिर जोड़ें"
-          }
-        }
-      }
-    },
-    "다시 잠그기|Lock again" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再ロック"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新锁定"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新鎖定"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erneut sperren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verrouiller à nouveau"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blocca di nuovo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bloquear de nuevo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bloquear novamente"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khóa lại"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kunci lagi"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ล็อกอีกครั้ง"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "फिर लॉक करें"
           }
         }
       }
@@ -335875,83 +335798,6 @@
         }
       }
     },
-    "숫자 6자리|Six digits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "6桁の数字"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "六位数字"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "六位數字"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sechs Ziffern"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Six chiffres"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sei cifre"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seis dígitos"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seis dígitos"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sáu chữ số"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enam digit"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตัวเลข 6 หลัก"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "छह अंक"
-          }
-        }
-      }
-    },
     "숫자를 가린 짧은 말의 모양, 가게 이름·분류, 내가 고친 이동 수단·노선, 처리되지 않아 다시 말한 말 같은 패턴만 이름·기기를 떼고 암호화해 모두의 규칙을 고치는 데 씁니다. 「AI 연결」에서 언제든 끌 수 있어요.|Only patterns such as the shape of short messages with numbers masked, shop names and categories, travel modes and lines you corrected, and phrases you had to say again are encrypted without your name or device and used to improve shared rules. You can turn this off anytime in AI Connection." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -353046,83 +352892,6 @@
         }
       }
     },
-    "어떤 AI를 쓰세요?|Which AI do you use?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "どのAIを使っていますか？"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你用哪个 AI？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你用哪個 AI？"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welche KI nutzt du?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quelle IA utilisez-vous ?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quale IA usi?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Qué IA usas?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qual IA você usa?"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn dùng AI nào?"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI mana yang Anda pakai?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คุณใช้ AI ตัวไหน"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आप कौन-सा AI इस्तेमाल करते हैं?"
-          }
-        }
-      }
-    },
     "어떤 기간과 항목을 조회할까요? 예: 오늘 지출 합계|Which period and item? For example, today's expenses." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -364134,83 +363903,6 @@
         }
       }
     },
-    "연결 키 관리|Connection keys" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接続キーの管理"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接密钥管理"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連線金鑰管理"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbindungsschlüssel"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clés de connexion"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiavi di connessione"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claves de conexión"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaves de conexão"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quản lý khóa kết nối"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kelola kunci koneksi"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "จัดการคีย์เชื่อมต่อ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "कनेक्शन कुंजियाँ"
-          }
-        }
-      }
-    },
     "연결 키 만들기|Make a key" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -364592,6 +364284,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "कुंजी बन गई। अगले चरण में सेटअप निर्देश कॉपी करें।"
+          }
+        }
+      }
+    },
+    "연결 키를 만들지 못했어요.|Couldn't create a connection key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続キーを作成できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法创建连接密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法建立連線金鑰。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungsschlüssel konnte nicht erstellt werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer la clé de connexion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile creare la chiave di connessione."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la clave de conexión."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar a chave de conexão."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể tạo khóa kết nối."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal membuat kunci koneksi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถสร้างคีย์เชื่อมต่อได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्शन कुंजी नहीं बन सकी।"
           }
         }
       }
@@ -366902,6 +366671,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "कनेक्शन बदल गया। AI में दोबारा पेस्ट करने की ज़रूरत नहीं।"
+          }
+        }
+      }
+    },
+    "연결을 해제하지 못했어요.|Couldn't unlink Plan tools." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planツール委任を解除できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解除 Plan 工具授权。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法解除 Plan 工具委派。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan-Tools konnten nicht getrennt werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de dissocier les outils Plan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile scollegare gli strumenti Plan."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron desvincular las herramientas de Plan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível desvincular as ferramentas do Plan."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể hủy liên kết công cụ Plan."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal melepas tautan alat Plan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถยกเลิกการเชื่อมโยงเครื่องมือ Plan ได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan टूल अनलिंक नहीं हो सके।"
           }
         }
       }
@@ -373682,6 +373528,83 @@
         }
       }
     },
+    "오늘 요약 포함해 보내기|Send with today's summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の要約を含めて送信"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附带今日摘要发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附帶今日摘要傳送"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit heutiger Zusammenfassung senden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer avec le résumé du jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia con il riepilogo di oggi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar con resumen de hoy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar com resumo de hoje"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi kèm tóm tắt hôm nay"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirim dengan ringkasan hari ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งพร้อมสรุปวันนี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आज के सारांश के साथ भेजें"
+          }
+        }
+      }
+    },
     "오늘 요약|Today's summary" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -376835,6 +376758,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+{0} और"
+          }
+        }
+      }
+    },
+    "외부 AI 연결과 권한 관리는 BOKKI BYOA에서 한 번에 진행해요.|Manage all external AI connections and permissions in BOKKI BYOA." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外部AIの接続と権限管理はBOKKI BYOAでまとめて行います。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有外部 AI 连接和权限都在 BOKKI BYOA 中统一管理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有外部 AI 連線與權限都在 BOKKI BYOA 中統一管理。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle externen KI-Verbindungen und Berechtigungen werden in BOKKI BYOA verwaltet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérez toutes les connexions IA externes et autorisations dans BOKKI BYOA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci tutte le connessioni IA esterne e i permessi in BOKKI BYOA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestiona todas las conexiones de IA externas y permisos en BOKKI BYOA."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerencie todas as conexões de IA externas e permissões no BOKKI BYOA."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quản lý mọi kết nối AI bên ngoài và quyền trong BOKKI BYOA."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelola semua koneksi AI eksternal dan izin di BOKKI BYOA."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จัดการการเชื่อมต่อ AI ภายนอกและสิทธิ์ทั้งหมดได้ใน BOKKI BYOA"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी बाहरी AI कनेक्शन और अनुमतियाँ BOKKI BYOA में प्रबंधित करें।"
           }
         }
       }
@@ -380612,83 +380612,6 @@
         }
       }
     },
-    "웹 요청을 할 수 있는 AI 비서는 복사하지 않아도 계획을 보낼 수 있어요. AI를 고르면 그 AI의 연결 키가 프롬프트에 들어가고, 없으면 PIN을 물어 만들어요. 계획은 서버에 최대 3일 머물고 앱이 받으면 바로 지워져요.|AI assistants that can make web requests can send the plan without copying. Pick an AI and its connection key goes into the prompt; if it has none, you're asked for your PIN to make one. Plans stay on the server for up to 3 days and are deleted as soon as the app receives them." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WebリクエストができるAIアシスタントなら、コピーしなくても計画を送れます。AIを選ぶとそのAIの接続キーがプロンプトに入り、なければPINを確認して作成します。計画はサーバーに最大3日間保管され、アプリが受け取るとすぐに削除されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能发起网络请求的 AI 助理无需复制即可发送计划。选择 AI 后，其连接密钥会写入提示词；若没有，会询问 PIN 来创建。计划在服务器上最多保留 3 天，App 接收后立即删除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能發出網路請求的 AI 助理無須拷貝即可傳送計畫。選擇 AI 後，其連線金鑰會寫入提示詞；若沒有，會詢問 PIN 來建立。計畫在伺服器上最多保留 3 天，App 接收後立即刪除。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KI-Assistenten, die Web-Anfragen senden können, schicken den Plan ohne Kopieren. Wähle eine KI, dann kommt ihr Verbindungsschlüssel in den Prompt; fehlt er, wirst du nach deiner PIN gefragt. Pläne bleiben bis zu 3 Tage auf dem Server und werden gelöscht, sobald die App sie empfängt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les assistants IA capables de faire des requêtes web peuvent envoyer le plan sans copier-coller. Choisissez une IA : sa clé de connexion est ajoutée au prompt ; s'il n'y en a pas, votre PIN est demandé pour la créer. Les plans restent sur le serveur 3 jours au plus et sont supprimés dès que l'app les reçoit."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gli assistenti IA che possono fare richieste web inviano il piano senza copia e incolla. Scegli un'IA: la sua chiave di connessione entra nel prompt; se manca, ti viene chiesto il PIN per crearla. I piani restano sul server al massimo 3 giorni e vengono eliminati appena l'app li riceve."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los asistentes de IA que pueden hacer solicitudes web envían el plan sin copiar y pegar. Al elegir una IA, su clave de conexión se incluye en el prompt; si no existe, se pide el PIN para crearla. Los planes permanecen en el servidor 3 días como máximo y se eliminan en cuanto la app los recibe."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Assistentes de IA que fazem requisições web podem enviar o plano sem copiar e colar. Escolha uma IA e a chave de conexão dela entra no prompt; se não houver, seu PIN é pedido para criá-la. Os planos ficam no servidor por até 3 dias e são excluídos assim que o app os recebe."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trợ lý AI có thể gửi yêu cầu web sẽ gửi được kế hoạch mà không cần sao chép. Khi bạn chọn AI, khóa kết nối của AI đó được đưa vào lời nhắc; nếu chưa có, ứng dụng sẽ hỏi PIN để tạo. Kế hoạch lưu trên máy chủ tối đa 3 ngày và bị xóa ngay khi ứng dụng nhận được."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asisten AI yang bisa membuat permintaan web dapat mengirim rencana tanpa menyalin. Pilih AI dan kunci koneksinya masuk ke prompt; jika belum ada, Anda diminta PIN untuk membuatnya. Rencana disimpan di server hingga 3 hari dan langsung dihapus setelah diterima aplikasi."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ผู้ช่วย AI ที่ส่งคำขอเว็บได้สามารถส่งแผนได้โดยไม่ต้องคัดลอก เมื่อเลือก AI คีย์เชื่อมต่อของ AI นั้นจะถูกใส่ในพรอมต์ หากยังไม่มี ระบบจะถาม PIN เพื่อสร้าง แผนจะอยู่บนเซิร์ฟเวอร์ได้สูงสุด 3 วัน และถูกลบทันทีเมื่อแอปได้รับ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वेब अनुरोध कर सकने वाले AI सहायक बिना कॉपी किए योजना भेज सकते हैं। AI चुनने पर उसकी कनेक्शन कुंजी प्रॉम्प्ट में जुड़ जाती है; कुंजी न हो तो बनाने के लिए PIN पूछा जाता है। योजना सर्वर पर अधिकतम 3 दिन रहती है और ऐप को मिलते ही मिट जाती है।"
-          }
-        }
-      }
-    },
     "웹 요청을 할 수 있는 AI의 채팅창에 붙여 넣고 보내 주세요.|Paste it into the chat of an AI that can make web requests, then send." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -380993,6 +380916,314 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बदलने के लिए ऊपर या नीचे स्वाइप करें, बड़ा करने के लिए दो बार टैप करें"
+          }
+        }
+      }
+    },
+    "위임 연결 해제|Unlink Plan tools" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "委任接続を解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解除工具授权"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解除委派連線"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfung trennen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dissocier les outils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scollega strumenti"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desvincular herramientas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desvincular ferramentas"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hủy liên kết công cụ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lepas tautan alat"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกการเชื่อมโยง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टूल लिंक हटाएँ"
+          }
+        }
+      }
+    },
+    "위임 연결에 실패했어요. 잠시 뒤 다시 시도해 주세요.|Couldn't link Plan tools. Try again shortly." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "委任接続に失敗しました。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具授权关联失败，请稍后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "委派連線失敗，請稍後再試。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfung fehlgeschlagen. Bitte versuchen Sie es gleich erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de l'association. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegamento non riuscito. Riprova tra poco."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo vincular. Inténtalo de nuevo en un momento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha ao vincular. Tente novamente em instantes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liên kết thất bại. Vui lòng thử lại sau giây lát."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal menautkan alat. Coba lagi sebentar lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมโยงไม่สำเร็จ โปรดลองอีกครั้งในอีกสักครู่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan टूल लिंक नहीं हो सके। थोड़ी देर बाद फिर प्रयास करें।"
+          }
+        }
+      }
+    },
+    "위임 연결을 해제했어요.|Plan tools unlinked." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "委任接続を解除しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解除工具授权。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解除委派連線。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfung getrennt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outils dissociés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti scollegati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas desvinculadas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramentas desvinculadas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hủy liên kết công cụ."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tautan alat dilepas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกการเชื่อมโยงแล้ว"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan टूल अनलिंक हो गए।"
+          }
+        }
+      }
+    },
+    "위임 키 다시 연결|Reconnect tool key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "委任キーを再接続"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新关联授权密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新連結委派金鑰"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel neu verknüpfen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecter la clé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricollega chiave"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectar clave"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectar chave"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối lại khóa"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan ulang kunci"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อคีย์ใหม่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टूल कुंजी फिर लिंक करें"
           }
         }
       }
@@ -386387,6 +386618,160 @@
         }
       }
     },
+    "이 BYOA 등록 전용 Plan 연결 키를 발급해요.|Issues a Plan key dedicated to this BYOA registration." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このBYOA登録専用のPlan接続キーを発行します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为此 BYOA 注册签发专用的 Plan 连接密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為此 BYOA 註冊簽發專用的 Plan 連線金鑰。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt einen eigenen Plan-Schlüssel für diese BYOA-Registrierung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Émet une clé Plan dédiée à cet enregistrement BYOA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emette una chiave Plan dedicata a questa registrazione BYOA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emite una clave de Plan exclusiva para este registro BYOA."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emite uma chave do Plan dedicada a este registro BYOA."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cấp khóa Plan riêng cho đăng ký BYOA này."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menerbitkan kunci Plan khusus untuk pendaftaran BYOA ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออกคีย์ Plan เฉพาะสำหรับการลงทะเบียน BYOA นี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस BYOA पंजीकरण के लिए अलग Plan कनेक्शन कुंजी जारी करता है।"
+          }
+        }
+      }
+    },
+    "이 BYOA 등록 전용 키를 따로 발급해 서버에 맡겨요. 주 키는 넘기지 않고, 해제하면 양쪽에서 함께 끊겨요.|Issues a dedicated key for this BYOA registration. Your owner key never leaves, and unlinking revokes both sides." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このBYOA登録専用のキーを別途発行してサーバーに預けます。オーナーキーは渡さず、解除すると両方で切断されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为此 BYOA 注册单独签发并托管专用密钥。主密钥不会离开设备，解除时双方同时撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為此 BYOA 註冊另行簽發並託管專用金鑰。主金鑰不會離開裝置，解除時雙方會一併撤銷。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt einen eigenen Schlüssel für diese BYOA-Registrierung. Ihr Hauptschlüssel bleibt auf dem Gerät, und beim Trennen werden beide Seiten widerrufen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Émet une clé dédiée pour cet enregistrement BYOA. Votre clé principale reste sur l'appareil et la dissociation révoque les deux côtés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emette una chiave dedicata a questa registrazione BYOA. La chiave principale resta sul dispositivo e lo scollegamento revoca entrambi i lati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emite una clave exclusiva para este registro BYOA. Tu clave principal no sale del dispositivo y desvincular revoca ambos lados."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emite uma chave dedicada a este registro BYOA. Sua chave principal não sai do aparelho e desvincular revoga ambos os lados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cấp khóa riêng cho đăng ký BYOA này. Khóa chính không rời thiết bị và hủy liên kết sẽ thu hồi cả hai phía."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menerbitkan kunci khusus untuk pendaftaran BYOA ini. Kunci utama tidak pernah keluar, dan melepas tautan mencabut kedua sisi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออกคีย์เฉพาะสำหรับการลงทะเบียน BYOA นี้ คีย์หลักจะไม่ออกจากอุปกรณ์ และเมื่อยกเลิกจะเพิกถอนทั้งสองฝั่ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस BYOA पंजीकरण के लिए अलग कुंजी जारी करता है। मुख्य कुंजी डिवाइस से बाहर नहीं जाती, और अनलिंक करने पर दोनों तरफ़ निरस्त होती है।"
+          }
+        }
+      }
+    },
     "이 iPhone에서 사용 불가|Unavailable on this iPhone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -387615,83 +388000,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "यह आपकी कार लगती है"
-          }
-        }
-      }
-    },
-    "이 기기로 연결|Connect this device" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この端末を接続"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接此设备"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連接此裝置"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Gerät verbinden"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecter cet appareil"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collega questo dispositivo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectar este dispositivo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectar este dispositivo"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kết nối thiết bị này"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hubungkan perangkat ini"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เชื่อมต่ออุปกรณ์นี้"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस डिवाइस को कनेक्ट करें"
           }
         }
       }
@@ -399242,6 +399550,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "यह मुख्य श्रेणी आइकन पहले से इस्तेमाल में है।"
+          }
+        }
+      }
+    },
+    "이미 연결한 키를 확인하거나 끊을 수 있어요. 새 외부 AI 연결은 BOKKI BYOA에서 진행해요.|Review or disconnect existing keys here. Connect new external AIs in BOKKI BYOA." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続済みのキーの確認や切断ができます。新しい外部AI接続はBOKKI BYOAで行います。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此查看或断开现有密钥。新的外部 AI 连接请在 BOKKI BYOA 中进行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此檢視或中斷既有金鑰。新的外部 AI 連線請在 BOKKI BYOA 中進行。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier können vorhandene Schlüssel geprüft oder getrennt werden. Neue KI-Verbindungen werden in BOKKI BYOA eingerichtet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultez ou déconnectez les clés existantes ici. Connectez de nouvelles IA externes dans BOKKI BYOA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla o disconnetti le chiavi esistenti qui. Collega nuove IA esterne in BOKKI BYOA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa o desconecta claves existentes aquí. Conecta nuevas IAs externas en BOKKI BYOA."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revise ou desconecte chaves existentes aqui. Conecte novas IAs externas no BOKKI BYOA."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem lại hoặc ngắt khóa hiện có tại đây. Kết nối AI bên ngoài mới trong BOKKI BYOA."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinjau atau putuskan kunci yang ada di sini. Hubungkan AI eksternal baru di BOKKI BYOA."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบหรือตัดการเชื่อมต่อคีย์เดิมได้ที่นี่ เชื่อมต่อ AI ภายนอกใหม่ใน BOKKI BYOA"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यहाँ मौजूदा कुंजियाँ देखें या हटाएँ। नए बाहरी AI कनेक्शन BOKKI BYOA में जोड़ें।"
           }
         }
       }
@@ -411566,83 +411951,6 @@
         }
       }
     },
-    "잠금 해제|Unlock" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ロック解除"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解锁"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解鎖"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entsperren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déverrouiller"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sblocca"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desbloquear"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desbloquear"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mở khóa"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buka kunci"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ปลดล็อก"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अनलॉक करें"
-          }
-        }
-      }
-    },
     "잠금화면 · 실시간 현황|Lock Screen · Live Activities" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -421726,6 +422034,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "निर्देशांक कभी डिवाइस से बाहर नहीं जाते"
+          }
+        }
+      }
+    },
+    "좌표는 보내지 않아요. 개인 문맥을 포함할지 선택해 주세요.|Coordinates are never sent. Choose whether to include personal context." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座標は送信されません。個人コンテキストを含めるか選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会发送坐标。请选择是否包含个人上下文。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不會傳送座標。請選擇是否包含個人脈絡。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koordinaten werden nie gesendet. Wählen Sie, ob persönlicher Kontext enthalten sein soll."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les coordonnées ne sont jamais envoyées. Choisissez d'inclure ou non le contexte personnel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coordinate non vengono mai inviate. Scegli se includere il contesto personale."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca se envían coordenadas. Elige si deseas incluir contexto personal."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordenadas nunca são enviadas. Escolha se deseja incluir contexto pessoal."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tọa độ không bao giờ được gửi. Hãy chọn có kèm ngữ cảnh cá nhân không."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koordinat tidak pernah dikirim. Pilih apakah akan menyertakan konteks pribadi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จะไม่ส่งพิกัด โปรดเลือกว่าจะรวมบริบทส่วนตัวหรือไม่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "निर्देशांक कभी नहीं भेजे जाते। चुनें कि व्यक्तिगत संदर्भ शामिल करें या नहीं।"
           }
         }
       }
@@ -435355,6 +435740,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} प्रश्न"
+          }
+        }
+      }
+    },
+    "질문만 보내기|Send question only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "質問のみ送信"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅发送问题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅傳送問題"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Frage senden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer la question seule"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia solo la domanda"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar solo la pregunta"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar apenas a pergunta"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ gửi câu hỏi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirim pertanyaan saja"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งเฉพาะคำถาม"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल प्रश्न भेजें"
           }
         }
       }
@@ -456226,160 +456688,6 @@
         }
       }
     },
-    "프롬프트를 복사했어요. {0}에 붙여 넣고 보내 주세요.|The prompt is copied. Paste it into {0} and send." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロンプトをコピーしました。{0}に貼り付けて送信してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已复制提示词。粘贴到 {0} 并发送。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已複製提示詞。貼到 {0} 並送出。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt kopiert. Füge ihn in {0} ein und sende ihn."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invite copiée. Collez-la dans {0} et envoyez."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiato. Incollalo in {0} e invialo."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiado. Pégalo en {0} y envíalo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiado. Cole no {0} e envie."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã sao chép lời nhắc. Dán vào {0} rồi gửi."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt disalin. Tempel di {0} lalu kirim."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกพรอมต์แล้ว วางใน {0} แล้วส่ง"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्रॉम्प्ट कॉपी हो गया। इसे {0} में चिपकाकर भेजें।"
-          }
-        }
-      }
-    },
-    "프롬프트를 복사했어요. 피클에 붙여 넣고 보내 주세요.|The prompt is copied. Paste it into Pickle and send." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロンプトをコピーしました。Pickleに貼り付けて送信してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已复制提示词。请粘贴到 Pickle 并发送。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已拷貝提示詞。請貼到 Pickle 並傳送。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt kopiert. Füge ihn in Pickle ein und sende ihn."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copié. Collez-le dans Pickle et envoyez."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiato. Incollalo in Pickle e invia."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiado. Pégalo en Pickle y envíalo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiado. Cole no Pickle e envie."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã sao chép prompt. Hãy dán vào Pickle và gửi."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt disalin. Tempel ke Pickle lalu kirim."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกพรอมต์แล้ว โปรดวางใน Pickle แล้วส่ง"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्रॉम्प्ट कॉपी हो गया। इसे Pickle में पेस्ट करके भेजें।"
-          }
-        }
-      }
-    },
     "프롬프트를 복사했어요.|Prompt copied." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -456453,83 +456761,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "प्रॉम्प्ट कॉपी हो गया।"
-          }
-        }
-      }
-    },
-    "프롬프트를 복사했어요|Prompt copied" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロンプトをコピーしました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已复制提示词"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已拷貝提示詞"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt kopiert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copié"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiato"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiado"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt copiado"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã sao chép lời nhắc"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt disalin"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกพรอมต์แล้ว"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्रॉम्प्ट कॉपी हो गया"
           }
         }
       }
@@ -456611,83 +456842,6 @@
         }
       }
     },
-    "프롬프트와 피클 연결 키를 복사했어요. 피클 채팅창에 붙여 넣으면 계획이 앱으로 바로 와요.|The prompt and Pickle's connection key are copied. Paste them into the Pickle chat and the plan comes straight to the app." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロンプトとPickleの接続キーをコピーしました。Pickleのチャットに貼り付けると、計画がアプリに直接届きます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已复制提示词和 Pickle 的连接密钥。粘贴到 Pickle 聊天框，计划就会直接发到 App。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已拷貝提示詞和 Pickle 的連線金鑰。貼到 Pickle 聊天框，計畫就會直接傳到 App。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt und Pickle-Verbindungsschlüssel sind kopiert. Füge sie in den Pickle-Chat ein, dann kommt der Plan direkt in die App."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le prompt et la clé de connexion de Pickle sont copiés. Collez-les dans le chat de Pickle et le plan arrive directement dans l'app."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt e chiave di connessione di Pickle copiati. Incollali nella chat di Pickle e il piano arriva direttamente nell'app."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se copiaron el prompt y la clave de conexión de Pickle. Péguelos en el chat de Pickle y el plan llega directo a la app."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O prompt e a chave de conexão do Pickle foram copiados. Cole-os no chat do Pickle e o plano chega direto ao app."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã sao chép lời nhắc và khóa kết nối Pickle. Dán vào khung chat Pickle, kế hoạch sẽ đến thẳng ứng dụng."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt dan kunci koneksi Pickle disalin. Tempel ke obrolan Pickle dan rencana langsung masuk ke aplikasi."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกพรอมต์และคีย์เชื่อมต่อของ Pickle แล้ว วางในแชต Pickle แล้วแผนจะเข้าแอปทันที"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्रॉम्प्ट और Pickle की कनेक्शन कुंजी कॉपी हो गई। Pickle चैट में पेस्ट करें, योजना सीधे ऐप में आ जाएगी।"
-          }
-        }
-      }
-    },
     "프리텐다드|Pretendard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -456765,83 +456919,6 @@
         }
       }
     },
-    "피클 열기 / 받기|Open / Get Pickle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickleを開く / 入手"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 / 获取 Pickle"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開 / 取得 Pickle"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle öffnen / laden"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir / Obtenir Pickle"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri / Scarica Pickle"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir / Obtener Pickle"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir / Baixar Pickle"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mở / Tải Pickle"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buka / Dapatkan Pickle"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิด / รับ Pickle"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle खोलें / पाएँ"
-          }
-        }
-      }
-    },
     "피클|Pickle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -456915,160 +456992,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pickle"
-          }
-        }
-      }
-    },
-    "피클에서 계획 세우기 (자동 연동)|Plan in Pickle (Auto Sync)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickleで計画を立てる（自動連携）"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Pickle 中制定计划（自动同步）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Pickle 中規劃（自動同步）"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Pickle planen (Auto-Sync)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planifier dans Pickle (synchro auto)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pianifica in Pickle (sincronizzazione automatica)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planear en Pickle (sincronización automática)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planejar no Pickle (sincronização automática)"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lập kế hoạch trong Pickle (tự đồng bộ)"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rencanakan di Pickle (sinkron otomatis)"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "วางแผนใน Pickle (เชื่อมอัตโนมัติ)"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle में योजना बनाएँ (ऑटो सिंक)"
-          }
-        }
-      }
-    },
-    "피클이 없어서 App Store를 열었어요. 설치한 뒤 다시 눌러 주세요.|Pickle isn't installed, so the App Store opened. Install it and tap again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickleがないため App Store を開きました。インストールしてからもう一度タップしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未安装 Pickle，已打开 App Store。安装后请再点一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未安裝 Pickle，已打開 App Store。安裝後請再點一次。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle ist nicht installiert, daher wurde der App Store geöffnet. Installiere es und tippe erneut."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle n’est pas installé, l’App Store s’est ouvert. Installez-le puis touchez à nouveau."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle non è installato, quindi si è aperto l’App Store. Installalo e tocca di nuovo."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle no está instalado, así que se abrió el App Store. Instálalo y vuelve a tocar."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Pickle não está instalado, então a App Store foi aberta. Instale e toque de novo."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa cài Pickle nên đã mở App Store. Hãy cài đặt rồi chạm lại."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle belum terpasang, jadi App Store dibuka. Pasang lalu ketuk lagi."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ไม่มี Pickle จึงเปิด App Store ให้ ติดตั้งแล้วแตะอีกครั้ง"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pickle इंस्टॉल नहीं है, इसलिए App Store खोला गया। इंस्टॉल करके फिर टैप करें।"
           }
         }
       }
@@ -471083,83 +471006,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "सत्यापन के दौरान नया डेटा आया, इसलिए कुछ हटाया नहीं गया।"
-          }
-        }
-      }
-    },
-    "확인하지 못했어요. PIN을 확인해 주세요. 5회 실패하면 30초 후 다시 시도할 수 있어요.|Check your PIN. After five failed attempts, wait 30 seconds." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PINを確認してください。5回失敗した場合は30秒待ってください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请检查 PIN。连续 5 次失败后请等待 30 秒。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請檢查 PIN。連續 5 次失敗後請等待 30 秒。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prüfe deine PIN. Warte nach fünf Fehlversuchen 30 Sekunden."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vérifie ton code PIN. Après cinq échecs, attends 30 secondes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controlla il PIN. Dopo cinque tentativi falliti, attendi 30 secondi."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprueba tu PIN. Tras cinco intentos fallidos, espera 30 segundos."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verifique o PIN. Após cinco tentativas incorretas, aguarde 30 segundos."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kiểm tra mã PIN. Sau năm lần nhập sai, hãy đợi 30 giây."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Periksa PIN Anda. Setelah lima kali gagal, tunggu 30 detik."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตรวจสอบ PIN ของคุณ หากผิด 5 ครั้ง ให้รอ 30 วินาที"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अपना PIN जाँचें। पाँच असफल प्रयासों के बाद 30 सेकंड प्रतीक्षा करें।"
           }
         }
       }

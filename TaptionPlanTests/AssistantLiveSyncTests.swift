@@ -15,7 +15,7 @@ final class AssistantLiveSyncTests: XCTestCase {
     private final class Counter { var commands = 0, plans = 0, lights: [Bool] = []; var failed = false }
 
     private func hooks(_ c: Counter) -> AssistantLiveSync.Hooks {
-        .init(commands: { light in c.commands += 1; c.lights.append(light) }, plan: { c.plans += 1 }, failed: { c.failed })
+        .init(commands: { light, _ in c.commands += 1; c.lights.append(light) }, plan: { c.plans += 1 }, failed: { c.failed })
     }
 
     func testIntervalsFollowModeLowPowerAndHeat() {

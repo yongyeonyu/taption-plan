@@ -150,6 +150,25 @@ final class MapHomeAIMiniChatTests: XCTestCase {
         let list = MapHomeAIMiniChat.connections(from: keys, now: now) { $0.id == "aaaa1111" ? "피클" : nil }
         XCTAssertEqual(list.map(\.id), ["aaaa1111", "dddd4444"])
         XCTAssertEqual(list.map(\.name), ["피클", "AI dddd"])
+
+        let withBYOA = MapHomeAIMiniChat.connections(from: keys, hasBYOA: true, now: now) { _ in nil }
+        XCTAssertEqual(withBYOA.first?.id, MapHomeAIMiniChat.byoaConnectionID)
+        XCTAssertEqual(withBYOA.first?.name, "BOKKI BYOA")
+        XCTAssertEqual(withBYOA.count, 3)
+    }
+
+    func testApprovedHandoffContextDropsPersonalDataWithoutConsent() {
+        let base = AssistantConverse.Context(today: "2026-12-23", timeZone: "+09:00", language: "ko")
+        let denied = MapHomeAIMiniChat.approvedHandoffContext(
+            includeContext: false, day: day(), base: base, weather: [], timeZone: seoul, now: now
+        )
+        XCTAssertTrue(denied.isEmpty, "개인 문맥 포함 승인 없이는 아무 문맥도 나가지 않아야 한다")
+        let allowed = MapHomeAIMiniChat.approvedHandoffContext(
+            includeContext: true, day: day(), base: base, weather: [], timeZone: seoul, now: now
+        )
+        XCTAssertFalse(allowed.isEmpty)
+        XCTAssertNil(allowed["latitude"])
+        XCTAssertNil(allowed["longitude"])
     }
 
     func testPlacePlanStartsAtTheNextFullHour() {

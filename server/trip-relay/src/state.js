@@ -51,7 +51,7 @@ export const LIMITS = {
   bubbleQueue: 48,
   activeKeys: 20,
   // 푸시(PSH1114A06): 조용한 것은 종류마다 간격을 두고 하루 60번, 보이는 것은 하루 20번.
-  pushGapMs: { cmd: 2 * MINUTE_MS, task: MINUTE_MS, rules: 2 * MINUTE_MS },
+  pushGapMs: { cmd: 2 * MINUTE_MS, task: MINUTE_MS, rules: 2 * MINUTE_MS, query: 5_000 },
   pushSilentPerDay: 60,
   pushVisiblePerDay: 20,
   pinFailures: 5,

@@ -1,3 +1,4 @@
+import BOKKIBYOA
 import SwiftUI
 
 /// 처음 실행 튜토리얼 「AI 연결」 단계(AIR1110A04, AIT1116A01에서 첫 소개 바로 뒤로·내용 교체).
@@ -174,42 +175,34 @@ enum AIConnectDemoCuts {
     }
 }
 
-/// 「지금 연결」을 누르면 뜨는 AI 고르기. 「AI 연결」 메뉴와 같은 줄·배지를 쓰고, 「연결」은 같은 AI별 연결 화면을 연다.
+/// 「지금 연결」을 누르면 뜨는 BOKKI BYOA 연결 안내. 외부 AI 연결과 권한 관리는 BYOA 관리 앱으로 일원화했다(BYO1223A01).
 struct FirstRunAIProviderChooser: View {
     let language: MapHomeLanguage
     let store: AssistantConnectionStore
     let onClose: () -> Void
 
-    @State private var selected: AssistantAIProvider?
-
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(language.text("어떤 AI를 쓰세요?", "Which AI do you use?"))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.headline), weight: .bold))
-                        .foregroundStyle(Color.tpInk)
-                    VStack(spacing: 0) {
-                        ForEach(AssistantAIProvider.featured) { provider in
-                            AssistantProviderRow(provider: provider, language: language, isConnected: store.isConnected(provider)) {
-                                selected = provider
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            if provider != AssistantAIProvider.featured.last { Divider().padding(.leading, 14) }
-                        }
-                    }
-                    .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-                    Text(AssistantAIProvider.planFootnote(language))
-                        .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
-                        .foregroundStyle(Color.tpSecondary)
+            Form {
+                Section {
+                    Label(
+                        language.text("좌표는 기기 밖으로 나가지 않아요", "Coordinates never leave your device"),
+                        systemImage: "lock.shield"
+                    )
+                    .font(TaptionListText.detail())
+                    .foregroundStyle(Color.tpSecondary)
+                    Text(language.text(
+                        "외부 AI 연결과 권한 관리는 BOKKI BYOA에서 한 번에 진행해요.",
+                        "Manage all external AI connections and permissions in BOKKI BYOA."
+                    ))
+                    .font(TaptionListText.detail())
+                    .foregroundStyle(Color.tpSecondary)
                 }
-                .padding(18)
+                BYOAAppSettings(product: "plan", hub: nil) { EmptyView() }
             }
-            .background(Color.tpBackground)
-            .navigationDestination(item: $selected) { provider in
-                AssistantProviderView(provider: provider, language: language, store: store)
-            }
+            .tpListStyle()
+            .navigationTitle("BOKKI BYOA")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done"), action: onClose) }
             }

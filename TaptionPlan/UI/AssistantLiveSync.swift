@@ -216,13 +216,15 @@ final class AssistantLiveSync {
     @ObservationIgnored private var noticeShown: String?
 
     struct Hooks {
-        var commands: (_ light: Bool) async -> Void
+        var commands: (_ light: Bool, _ checkDeviceQueries: Bool) async -> Void
         var plan: () async -> Void
         var failed: () -> Bool
 
         @MainActor static func live(language: MapHomeLanguage) -> Hooks {
             Hooks(
-                commands: { light in await AssistantCommandRefresh.now(language: language, light: light) },
+                commands: { light, checkDeviceQueries in
+                    await AssistantCommandRefresh.now(language: language, light: light, checkDeviceQueries: checkDeviceQueries)
+                },
                 plan: {
                     guard TripRelay.isAvailable, TripRelay.key != nil, let text = await TripRelay.fetch() else { return }
                     AssistantLiveSync.shared.offer(plan: text)
@@ -251,7 +253,8 @@ final class AssistantLiveSync {
         let heavy = reason == .manual || Self.heavyDue(last: lastHeavyAt, now: now)
         if heavy { lastHeavyAt = now }
         refreshSequence &+= 1
-        await hooks.commands(!heavy)
+        let checkQueries = reason == .socket || reason == .push || reason == .manual || heavy
+        await hooks.commands(!heavy, checkQueries)
         if editing > 0 { deferForEdit() }
         else if screens["travel"] != nil { await hooks.plan() }
         record(failed: hooks.failed(), language: language, now: now)

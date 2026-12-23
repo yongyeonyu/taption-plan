@@ -78,6 +78,7 @@
 	<string>$(KAKAO_NATIVE_APP_KEY)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
+		<string>bokkibyoa</string>
 		<string>pickle</string>
 		<string>chatgpt</string>
 		<string>claude</string>
@@ -123,6 +124,10 @@
 	</dict>
 	<key>PAYMENT_ALERT_SHORTCUT_ICLOUD_ID</key>
 	<string>$(PAYMENT_ALERT_SHORTCUT_ICLOUD_ID)</string>
+	<key>PlanBYOADeviceEnabled</key>
+	<true/>
+	<key>PlanBYOADeviceHost</key>
+	<string>$(PLAN_BYOA_DEVICE_HOST)</string>
 	<key>PAYMENT_SHORTCUT_ICLOUD_ID</key>
 	<string>$(PAYMENT_SHORTCUT_ICLOUD_ID)</string>
 	<key>POSTHOG_API_KEY</key>

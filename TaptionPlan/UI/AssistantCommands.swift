@@ -337,7 +337,7 @@ extension AppModel {
                     AssistantLiveSync.shared.deferForEdit()
                     continue
                 }
-                if protection == .confirm && !confirmed { continue }
+                if (protection == .confirm || AssistantBYOAWritePolicy.requiresApproval(command, defaults: defaults)) && !confirmed { continue }
             }
             let kind = command.action.kind
             guard AssistantActionToggles.isEnabled(kind, defaults: defaults) else {

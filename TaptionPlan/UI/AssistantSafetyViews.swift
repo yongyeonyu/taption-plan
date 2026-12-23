@@ -69,15 +69,14 @@ struct AssistantConnectionsSection: View {
             } else {
                 ProgressView()
             }
-            Button(language.text("AI 연결 추가", "Add AI connection")) { isAdding = true }.disabled(isWorking)
             if let message { Text(message).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary) }
         } header: {
-            Text(language.text("연결 키 관리", "Connection keys"))
+            Text(language.text("기존 연결 키 관리", "Existing connection keys"))
                 .tpSectionHeader()
         } footer: {
             Text(language.text(
-                "AI에는 여기서 만든 연결 키만 건네세요. 「기록 수정 허용」을 끄면 기록을 읽기만 해요. 연결을 만들면 연결 안내가 복사돼요.",
-                "Give the AI only connection keys made here. With \"Allow record edits\" off it can only read. Creating a connection copies the setup."
+                "이미 연결한 키를 확인하거나 끊을 수 있어요. 새 외부 AI 연결은 BOKKI BYOA에서 진행해요.",
+                "Review or disconnect existing keys here. Connect new external AIs in BOKKI BYOA."
             ))
         }
         .task(id: masterKey) { await reload() }
@@ -458,7 +457,8 @@ struct AssistantConfirmHost: View {
     private func confirmSheet(_ batch: AssistantCommandBatch) -> some View {
         AssistantReviewSheet(
             batch: batch, language: language, total: AssistantBatchPolicy.changeCount(batch, plans: model.snapshot.plans),
-            editReview: AssistantCommandRunner.needsEditReview(batch)
+            editReview: AssistantCommandRunner.needsEditReview(batch),
+            byoaSensitiveReview: AssistantBYOAWritePolicy.containsApprovalRequired(batch)
         ) { finish(batch, apply: $0) }
     }
 
@@ -574,6 +574,7 @@ private struct AssistantReviewSheet: View {
     let language: MapHomeLanguage
     let total: Int
     let editReview: Bool
+    var byoaSensitiveReview = false
     let decide: (Bool) -> Void
 
     var body: some View {
@@ -582,7 +583,9 @@ private struct AssistantReviewSheet: View {
             List {
             Group {
                 Section {
-                    if editReview {
+                    if byoaSensitiveReview {
+                        Text(language.text("AI 비서가 삭제 또는 민감한 변경을 요청했어요. 확인 후 반영할까요?", "The AI assistant requested a deletion or sensitive change. Review and apply?"))
+                    } else if editReview {
                         Text(language.text("직접 수정한 뒤 5분 안에 AI 변경 요청이 온 여행 일정이 있어요. 함께 반영할까요?", "An AI change was requested within five minutes of your trip edit. Apply these changes?"))
                     } else {
                         Text(language.text(

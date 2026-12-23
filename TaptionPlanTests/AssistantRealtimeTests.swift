@@ -1,5 +1,6 @@
 import BOKKIBYOA
 import Synchronization
+import TaptionLedgerCore
 import XCTest
 @testable import TaptionPlan
 
@@ -192,47 +193,107 @@ final class AssistantRealtimeTests: XCTestCase {
 }
 
 extension AssistantRealtimeTests {
-    func testBYOABiometricsRequireEnrollmentAndExplicitChoice() async throws {
-        let input = String(Int.random(in: 100000...999999))
-        for enabled in [false, true] {
-            let vault = PlanBYOALock(store: InMemoryPlanCredentialStore())
-            let auth = MockPlanLocalBiometricAuthenticator()
-            let before = try await vault.verifyBiometric(using: auth, reason: "시험")
-            XCTAssertFalse(before)
-            try await vault.enroll(input, confirmation: input, biometric: enabled)
-            let granted = try await vault.verifyBiometric(using: auth, reason: "시험")
-            XCTAssertEqual(granted, enabled)
-            let cancelled = try await vault.verifyBiometric(using: MockPlanLocalBiometricAuthenticator(result: false), reason: "시험")
-            XCTAssertFalse(cancelled)
-        }
+    private func sampleHub(host: String = "sample.invalid", expires: Int = 4_102_444_800) throws -> BYOAHub {
+        let token = String((UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "").prefix(43))
+        struct Fixture: Encodable { let host: String; let expires: Int; let token: String }
+        let session = try JSONDecoder().decode(BYOAHub.Session.self, from: JSONEncoder().encode(Fixture(host: host, expires: expires, token: token)))
+        return try BYOAHub(connection: XCTUnwrap(AgentConnection(host: host)), session: session)
     }
 
-    func testBYOALocalCredentialIsolationAndRetry() async throws {
-        let vault = PlanBYOALock(store: InMemoryPlanCredentialStore())
-        let correct = String(Int.random(in: 100000...999999))
-        let wrong = String(correct.dropLast()) + (correct.last == "0" ? "1" : "0")
-        do {
-            try await vault.enroll(correct, confirmation: wrong, biometric: true)
-            XCTFail("불일치한 입력을 저장함")
-        } catch PlanSecurityError.invalidPIN {}
-        let initial = try await vault.configuredBiometric()
-        XCTAssertNil(initial)
-        try await vault.enroll(correct, confirmation: correct, biometric: false)
-        let option = try await vault.configuredBiometric()
-        XCTAssertEqual(option, false)
-        do {
-            try await vault.enroll(wrong, confirmation: wrong, biometric: true)
-            XCTFail("등록된 검증값을 덮어씀")
-        } catch PlanSecurityError.invalidPIN {}
-        let start = Date.now
-        for _ in 0..<5 {
-            let allowed = try await vault.verify(wrong, now: start)
-            XCTAssertFalse(allowed)
+    func testPlanBYOALinkEncodesExplicitNullExpiryAndDepositsAndRollsBackOnFailure() async throws {
+        let hub = try sampleHub()
+        let token = String(repeating: "A", count: 43)
+        let captured = Mutex<Data>(Data())
+        let ok = try await PlanBYOALink.deposit(hub: hub, token: token, scope: .write, keyID: "abcd1234", expires: nil) { request in
+            XCTAssertEqual(request.httpMethod, "PUT")
+            XCTAssertEqual(request.url?.path, "/v1/app/plan-link")
+            let auth = try XCTUnwrap(request.value(forHTTPHeaderField: "Authorization"))
+            XCTAssertTrue(auth.hasPrefix("Bearer "))
+            let bearer = String(auth.dropFirst("Bearer ".count))
+            XCTAssertEqual(bearer.count, 43)
+            XCTAssertNotEqual(bearer, token, "BYOA 세션 토큰과 Plan 위임 키는 서로 달라야 한다")
+            captured.withLock { $0 = request.httpBody ?? Data() }
+            return (200, Data(#"{"linked":true,"scope":"write","keyId":"abcd1234","tools":105,"expires":null}"#.utf8))
         }
-        let blocked = try await vault.verify(correct, now: start.addingTimeInterval(29))
-        let valid = try await vault.verify(correct, now: start.addingTimeInterval(30))
-        XCTAssertFalse(blocked)
-        XCTAssertTrue(valid)
+        let capturedBody = captured.withLock { $0 }
+        XCTAssertTrue(ok.linked)
+        XCTAssertEqual(ok.scope, .write)
+        XCTAssertEqual(ok.tools, 105)
+        let jsonObject = try XCTUnwrap(JSONSerialization.jsonObject(with: capturedBody) as? [String: Any])
+        XCTAssertTrue(jsonObject.keys.contains("expires"), "expires: null must be encoded explicitly")
+        XCTAssertTrue(jsonObject["expires"] is NSNull)
+        XCTAssertEqual(jsonObject["keyId"] as? String, "abcd1234")
+    }
+
+    func testPlanBYOALinkStatusAndUnlinkRevokeBothSides() async throws {
+        let hub = try sampleHub()
+        let state = try await PlanBYOALink.status(hub: hub) { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            return (200, Data(#"{"linked":true,"scope":"read","keyId":"deadbeef","expires":null}"#.utf8))
+        }
+        XCTAssertEqual(state.scope, .read)
+        XCTAssertEqual(state.keyId, "deadbeef")
+
+        var revoked: [String] = []
+        let unlinked = try await PlanBYOALink.unlink(hub: hub, keyID: "deadbeef", transport: { request in
+            XCTAssertEqual(request.httpMethod, "DELETE")
+            return (200, Data(#"{"linked":false}"#.utf8))
+        }, revoke: { id in
+            revoked.append(id)
+            return true
+        })
+        XCTAssertFalse(unlinked.linked)
+        XCTAssertEqual(revoked, ["deadbeef"])
+
+        let d = defaults()
+        PlanBYOALink.rememberLinkedKeyID("cafebabe", defaults: d)
+        var syncedRevoked: [String] = []
+        let synced = await PlanBYOALink.syncRevocationIfNeeded(hub: hub, defaults: d, transport: { _ in
+            (200, Data(#"{"linked":false}"#.utf8))
+        }, revoke: { id in
+            syncedRevoked.append(id)
+            return true
+        })
+        XCTAssertEqual(synced?.linked, false)
+        XCTAssertEqual(syncedRevoked, ["cafebabe"])
+        XCTAssertNil(PlanBYOALink.rememberedLinkedKeyID(defaults: d))
+
+        PlanBYOALink.rememberLinkedKeyID("feedface", defaults: d)
+        var authRevoked: [String] = []
+        let unauthorized = await PlanBYOALink.syncRevocationIfNeeded(hub: hub, defaults: d, transport: { _ in
+            (401, Data())
+        }, revoke: { id in
+            authRevoked.append(id)
+            return true
+        })
+        XCTAssertNil(unauthorized)
+        XCTAssertEqual(authRevoked, ["feedface"])
+        XCTAssertNil(PlanBYOALink.rememberedLinkedKeyID(defaults: d))
+    }
+
+    func testManagerValidatedRestoreChecksMatchingHostAndExpiry() async throws {
+        let host = "sample.invalid"
+        let info: [String: Any] = ["PlanBYOADeviceHost": host, "PlanBYOADeviceEnabled": true]
+        let account = UUID()
+        let data = try JSONEncoder().encode(PlanDeviceIdentity.Binding(account: account, host: host, keyID: UUID().uuidString))
+        let now = Date(timeIntervalSince1970: 1_000)
+
+        let expired = try await PlanDeviceIdentity.restoreValidated(info: info, now: now, read: { _ in data }) { conn, id in
+            XCTAssertEqual(conn.host, host)
+            XCTAssertEqual(id, account)
+            return try self.sampleHub(host: host, expires: 1_000)
+        }
+        XCTAssertNil(expired)
+
+        let mismatch = try await PlanDeviceIdentity.restoreValidated(info: info, now: now, read: { _ in data }) { _, _ in
+            return try self.sampleHub(host: "other.invalid", expires: 1_001)
+        }
+        XCTAssertNil(mismatch)
+
+        let valid = try await PlanDeviceIdentity.restoreValidated(info: info, now: now, read: { _ in data }) { _, _ in
+            return try self.sampleHub(host: host, expires: 1_001)
+        }
+        XCTAssertNotNil(valid)
     }
 }
 
@@ -323,42 +384,18 @@ extension AssistantRealtimeTests {
 }
 
 extension AssistantRealtimeTests {
-    private final class CancelledFaceResponse: PlanLocalBiometricAuthenticator {
-        func authenticate(reason: String) async -> Bool {
-            withUnsafeCurrentTask { $0?.cancel() }
-            return true
-        }
-    }
-
-    func testBYOACancellationPreventsEnrollmentAndLateUnlock() async throws {
-        let vault = PlanBYOALock(store: InMemoryPlanCredentialStore())
-        let input = String(Int.random(in: 100000...999999))
-        let setup = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
-            try await vault.enroll(input, confirmation: input, biometric: true)
-        }
+    func testPlanBYOALinkRejectsUnexpectedResponseOrHTTPStatus() async throws {
+        let hub = try sampleHub()
         do {
-            try await setup.value
-            XCTFail("취소 후 PIN이 저장됨")
-        } catch is CancellationError {}
-        let saved = try await vault.configuredBiometric()
-        XCTAssertNil(saved)
-        try await vault.enroll(input, confirmation: input, biometric: true)
-        let face = Task {
-            try await vault.verifyBiometric(using: CancelledFaceResponse(), reason: "시험")
-        }
-        let allowed = try await face.value
-        XCTAssertFalse(allowed)
-        let verify = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
-            return try await vault.verify(input)
-        }
+            _ = try await PlanBYOALink.status(hub: hub) { _ in (409, Data()) }
+            XCTFail("HTTP 409 must throw")
+        } catch PlanBYOALink.Failure.rejected(409) {}
         do {
-            _ = try await verify.value
-            XCTFail("취소된 PIN 검증이 반환됨")
-        } catch is CancellationError {}
-        let next = try await vault.verify(input)
-        XCTAssertTrue(next)
+            _ = try await PlanBYOALink.deposit(hub: hub, token: String(repeating: "B", count: 43), scope: .read, keyID: "12345678", expires: nil) { _ in
+                (200, Data(#"{"linked":false}"#.utf8))
+            }
+            XCTFail("linked: false must throw after PUT")
+        } catch PlanBYOALink.Failure.invalidResponse {}
     }
 }
 
@@ -391,5 +428,101 @@ extension AssistantRealtimeTests {
         XCTAssertEqual(sent, [2, 4])
         await queue.submit { sent.append(5) }.value
         XCTAssertEqual(sent, [2, 4, 5])
+    }
+
+    func testBYOAWritePolicyAutoAppliesEditsAndRequiresApprovalForDeletesAndSensitiveActions() {
+        let d = defaults()
+        PlanBYOALink.rememberLinkedKeyID("byoa1234", defaults: d)
+        func cmd(_ action: AssistantCommand.Action, keyID: String = "byoa1234") -> AssistantCommand {
+            AssistantCommand(id: UUID().uuidString, action: action, keyID: keyID, source: "mcp")
+        }
+
+        // 일반 추가·수정은 자동 반영
+        XCTAssertFalse(AssistantBYOAWritePolicy.requiresApproval(cmd(.addMemo(text: "시험", at: .now)), defaults: d))
+        XCTAssertFalse(AssistantBYOAWritePolicy.requiresApproval(
+            cmd(.addExpense(LedgerEntry(occurredAt: .now, amount: 4500, category: .cafe, title: "커피"))), defaults: d
+        ))
+        var editOnly = AssistantExpenseChange()
+        editOnly.amount = 5000
+        XCTAssertFalse(AssistantBYOAWritePolicy.requiresApproval(cmd(.updateExpense(entryID: UUID(), change: editOnly)), defaults: d))
+        let lowerShare = AssistantOperations.parse(AssistantFields(values: [
+            "format": .text("bokki-command"), "version": .number(1), "action": .text("lowerShareLevel"), "level": .text("summary"),
+        ]))!
+        XCTAssertFalse(AssistantBYOAWritePolicy.requiresApproval(cmd(.operation(lowerShare)), defaults: d))
+
+        // 삭제·제거·공유 확대·되돌릴 수 없는 동작·기록 합치기는 매번 승인 필수
+        XCTAssertTrue(AssistantBYOAWritePolicy.requiresApproval(cmd(.deleteMemo(memoID: "m1")), defaults: d))
+        XCTAssertTrue(AssistantBYOAWritePolicy.requiresApproval(cmd(.deleteSchedule(target: .init(planID: UUID().uuidString, startTime: nil))), defaults: d))
+        XCTAssertTrue(AssistantBYOAWritePolicy.requiresApproval(cmd(.mergeRecords(day: .now, recordIDs: ["a", "b"], title: nil, categoryID: nil)), defaults: d))
+        var deleteExpense = AssistantExpenseChange()
+        deleteExpense.delete = true
+        XCTAssertTrue(AssistantBYOAWritePolicy.requiresApproval(cmd(.updateExpense(entryID: UUID(), change: deleteExpense)), defaults: d))
+        XCTAssertTrue(AssistantBYOAWritePolicy.requiresApproval(cmd(.resolveReview(UUID(), add: false)), defaults: d))
+        XCTAssertFalse(AssistantBYOAWritePolicy.requiresApproval(cmd(.resolveReview(UUID(), add: true)), defaults: d))
+        for (name, extra) in [
+            ("raiseShareLevel", ["level": AssistantJSON.text("visits")]),
+            ("extendRetention", ["days": AssistantJSON.number(30)]),
+            ("stopTracking", [:]),
+            ("turnOffHealth", [:]),
+            ("deleteTripItem", ["tripId": AssistantJSON.text("t1"), "itemId": AssistantJSON.text("i1")]),
+        ] {
+            var fields: [String: AssistantJSON] = ["format": .text("bokki-command"), "version": .number(1), "action": .text(name)]
+            fields.merge(extra) { _, new in new }
+            let op = AssistantOperations.parse(AssistantFields(values: fields))!
+            XCTAssertTrue(AssistantBYOAWritePolicy.requiresApproval(cmd(.operation(op)), defaults: d), name)
+        }
+
+        // 비-BYOA 키는 이 정책의 대상이 아님
+        XCTAssertFalse(AssistantBYOAWritePolicy.requiresApproval(cmd(.deleteMemo(memoID: "m1"), keyID: "other999"), defaults: d))
+    }
+
+    func testDeviceRecordQueryRunnerAnswersFullPeriodLedgerWithoutCoordinatesAndRespectsShareLevelAndLock() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let jan = calendar.date(from: DateComponents(year: 2026, month: 1, day: 10, hour: 12))!
+        let feb = calendar.date(from: DateComponents(year: 2026, month: 2, day: 15, hour: 13))!
+        let mar = calendar.date(from: DateComponents(year: 2026, month: 3, day: 20, hour: 19))!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 4, day: 1, hour: 9))!
+        let sources = AssistantRecordQueryEngine.Sources(ledger: [
+            LedgerEntry(occurredAt: jan, amount: 5000, category: .cafe, title: "가짜 커피", place: "가짜 거리"),
+            LedgerEntry(occurredAt: feb, amount: 12000, category: .food, title: "가짜 점심", place: "가짜 역"),
+            LedgerEntry(occurredAt: mar, amount: 3000, category: .cafe, title: "가짜 음료", place: "가짜 공원"),
+        ])
+        let request = DeviceRecordQueryRequest(
+            id: "dq-0123456789abcdef",
+            createdAt: "2026-04-01T00:00:00Z",
+            query: .init(kind: "ledger", aggregation: "sum", from: "2026-01-01", to: "2026-03-31",
+                         metric: nil, query: nil, categoryId: nil, income: false, limit: 2, offset: 0)
+        )
+
+        let summaryReply = DeviceRecordQueryRunner.answer(
+            request: request, sources: sources, shareLevel: .summary, isLocked: false, now: now, calendar: calendar
+        )
+        XCTAssertEqual(summaryReply.status, "completed")
+        XCTAssertEqual(summaryReply.result?.total, 3)
+        XCTAssertEqual(summaryReply.result?.value, 20000)
+        XCTAssertEqual(summaryReply.result?.byMonth, ["2026-01": 5000, "2026-02": 12000, "2026-03": 3000])
+        XCTAssertEqual(summaryReply.result?.byCategory, ["cafe": 8000, "food": 12000])
+        XCTAssertEqual(summaryReply.result?.items.count, 2)
+        XCTAssertEqual(summaryReply.result?.nextOffset, 2)
+        XCTAssertTrue(summaryReply.result?.items.allSatisfy { $0.place == nil } == true, "summary 수준에서는 장소 이름을 비워야 한다")
+
+        let visitsReply = DeviceRecordQueryRunner.answer(
+            request: request, sources: sources, shareLevel: .visits, isLocked: false, now: now, calendar: calendar
+        )
+        XCTAssertEqual(visitsReply.result?.items.first?.place, "가짜 공원")
+
+        let lockedReply = DeviceRecordQueryRunner.answer(
+            request: request, sources: sources, shareLevel: .visits, isLocked: true, now: now, calendar: calendar
+        )
+        XCTAssertEqual(lockedReply.status, "locked")
+        XCTAssertNil(lockedReply.result)
+
+        let offReply = DeviceRecordQueryRunner.answer(
+            request: request, sources: sources, shareLevel: .off, isLocked: false, now: now, calendar: calendar
+        )
+        XCTAssertEqual(offReply.status, "failed")
+        XCTAssertEqual(offReply.reason, "sharing_off")
+        XCTAssertNil(offReply.result)
     }
 }
