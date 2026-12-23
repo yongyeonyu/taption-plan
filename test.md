@@ -605,6 +605,15 @@
 
 ## 검증 기록
 
+### TFB1223A01 · TestFlight 1.0 (431) 내부·외부 베타 배포 (2026-12-23, Xcode·App Store Connect)
+
+- 배포 소스 커밋 `5ed35905`(`DEV1223A01` 포함), 빌드 번호 커밋 `15199019`(430 → 431). 외부 베타 안전 플래그(`TripLiveLocationService.isAvailable = false`, `AppleModelEnvironment.isPrivateCloudComputeEnabled = false`) 확인.
+- `/Volumes/TaptionPlanBuild` 여유 343 MiB 회피를 위해 삭제 없이 `/tmp/taptionplan-tfb/` 심볼릭 링크로 `release.sh --yes --request-id TFB1223A01` 실행(빌드 잠금 안, `RELEASE_RC=0`). 아카이브·IPA 모두 5개 제품 번들(`com.taption.plan`, `.share`, `.widget`, `.watchkitapp`, `.watchkitapp.widget`) 버전 `431` 일치, 로그 7개 `PRIVATE KEY` 0건.
+- `build/validation/TFB1223A01/testflight-report.json`: `processingState: VALID`, 내부 그룹(`TP Taption Plan 내부 테스트`) `buildAttached: true`, `testerCount: 1`, `ok: true`.
+- 외부 그룹(`TP 지인 테스트`) 연결·한국어 테스트 안내 등록·베타 심사 제출 후 재조회(`external-status.json`): `betaReviewState: APPROVED`, `externalBuildState: IN_BETA_TESTING`, `internalBuildState: IN_BETA_TESTING`, `inExternalGroup: true`.
+- 431 IPA 읽기 전용 BYOA 검사(`check-plan-byoa.py`): `Plan 번들`·`앱과 프로파일 식별자 일치` 확인, `기기 연결 활성화`·`호스트 형식`·`앱 운영 App Attest`·`프로파일 운영 App Attest` 미충족(430과 동일).
+- 실기기 431 설치·체험·실제 장부/음성/경로/영상 재측정은 **미검증**. 원격 `git push`, 운영 서버 배포, 정식 App Store 심사 제출은 하지 않음.
+
 ### DEV1223A01 · CI 51121294983 복구, KOR1222A01 완료, 날짜·영상·경로 진단 개선 및 BYOA 점검 (2026-12-23, GitHub Actions·로컬·지정 시뮬레이터·11 Pro 기준 확인)
 
 - **원격 CI (`51121294983`, `47fd5369`)**: 최초 실패 원인은 코드 오류가 아니라 `packages` 작업(`157867330415`)의 GitHub 호스팅 macOS arm64 러너 미배정(`cancelled`)이었다. 실패 작업만 재실행(`Attempt 2`)해 `packages`·`app`·`app-tests`·`relay`·`architecture` **5개 작업 전부 `success`** 확인.
